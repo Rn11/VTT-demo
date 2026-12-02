@@ -366,8 +366,14 @@ export const de = {
   wallsTitle: 'Wände halten das Licht der Figuren auf (wirkt bei Dunkelheit)',
   wallDraw: 'Wand zeichnen',
   wallUndo: 'Letzte Wand weg',
-  wallClear: 'Alle Wände löschen',
-  wallClearTarget: 'alle Wände dieser Szene',
+  wallClear: 'Alle Wände und Türen löschen',
+  wallClearTarget: 'alle Wände und Türen dieser Szene',
+  doorDraw: 'Tür setzen',
+  doorTitle:
+    'Türen öffnen und schließen alle mit Klick auf den Griff; geschlossene halten Licht auf',
+  doorUndo: 'Letzte Tür weg',
+  doorHint:
+    'Tür aufziehen: drücken, ziehen, loslassen · Griff anklicken: öffnen/schließen · Esc: fertig',
   wallHint: 'Klicken: Ecke setzen · Doppelklick/Enter: Wand fertig · Esc: abbrechen',
   fogHintPoly: 'Klicken: Ecke setzen · Doppelklick/Enter: fertig · Esc: abbrechen',
   mapHintTouch: 'Ein Finger: Karte verschieben · Zwei Finger: zoomen',

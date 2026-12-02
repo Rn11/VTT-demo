@@ -1,4 +1,4 @@
-import type { Wall } from './walls';
+import type { Door, Wall } from './walls';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
@@ -57,6 +57,8 @@ export interface Scene {
   weather: Weather;
   /** Wände: halten das Licht der Figuren auf (siehe walls.ts). */
   walls: Wall[];
+  /** Türen in Wänden; geschlossene halten Licht auf. */
+  doors: Door[];
 }
 
 export interface Token {

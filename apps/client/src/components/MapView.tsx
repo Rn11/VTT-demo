@@ -11,6 +11,7 @@ import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
 import { WallEditor } from './map/WallEditor';
+import { DoorLayer } from './map/DoorLayer';
 import { WeatherLayer } from './map/WeatherLayer';
 import { LightingLayer, type LightSource } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
@@ -79,6 +80,7 @@ class MapRenderer {
   private weather = new WeatherLayer();
   private preview = new Graphics();
   private walls = new WallEditor(() => this.sceneId);
+  private doors = new DoorLayer();
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
@@ -129,6 +131,7 @@ class MapRenderer {
       this.fog.root,
       this.preview,
       this.walls.root,
+      this.doors.root,
       this.measureLayer.root,
     );
     this.fog.root.eventMode = 'none';
@@ -207,8 +210,10 @@ class MapRenderer {
     this.syncSignals(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
     const isGm = s.me?.role === 'gm';
-    const walling = s.mapTool === 'wall';
-    this.walls.sync(scene, isGm && (walling || scene.darkness > 0), this.world.scale.x);
+    const walling = s.mapTool === 'wall' || s.mapTool === 'door';
+    const zoom = this.world.scale.x;
+    this.walls.sync(scene, isGm && (walling || scene.darkness > 0), zoom);
+    this.doors.sync(scene, (isGm && walling) || scene.darkness > 0, zoom);
     if (!walling && this.walls.active) this.walls.cancel();
     const drawing = isFogTool(s.mapTool);
     const blocking = drawing || walling || s.mapTool === 'ruler' || isDrawTool(s.mapTool);
@@ -356,6 +361,10 @@ class MapRenderer {
     if (e.button === 0 && this.fogEditor.down(tool, this.world.toLocal(e.global))) return;
     if (e.button === 0 && tool === 'wall') {
       this.walls.down(this.world.toLocal(e.global));
+      return;
+    }
+    if (e.button === 0 && tool === 'door') {
+      this.walls.doorDown(this.world.toLocal(e.global));
       return;
     }
     if (tool === 'pan' && e.button === 0 && e.altKey) {
@@ -506,6 +515,7 @@ class MapRenderer {
     this.stopSharedRuler();
     this.draw.up();
     this.fogEditor.up();
+    if (useGame.getState().mapTool === 'door') this.walls.doorUp();
     const d = this.drag;
     this.drag = null;
     if (!d || !d.moved) return;
@@ -649,6 +659,7 @@ class MapRenderer {
     this.fog.destroy();
     this.lighting.destroy();
     this.walls.destroy();
+    this.doors.destroy();
     this.weather.destroy();
     const c = this.app.canvas;
     c.removeEventListener('wheel', this.onWheel);
@@ -686,6 +697,7 @@ function hintFor(tool: MapTool): string {
   if (isBrushTool(tool)) return t('fogHintBrush');
   if (isFogTool(tool)) return t('fogHintPoly');
   if (tool === 'wall') return t('wallHint');
+  if (tool === 'door') return t('doorHint');
   return isCoarsePointer() ? t('mapHintTouch') : `${t('mapHint')} · ${t('pingHint')}`;
 }
 

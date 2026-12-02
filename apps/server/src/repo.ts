@@ -25,6 +25,7 @@ import type {
   Token,
   Weather,
   Wall,
+  Door,
 } from '@vtt/shared';
 import { EMPTY_COMBAT, EMPTY_FOG, WEATHERS, upgradeAudio } from '@vtt/shared';
 import type { Db } from './db';
@@ -94,6 +95,7 @@ export const toScene = (r: Row): Scene => ({
     ? (str(r.weather) as Weather)
     : 'none',
   walls: parseJson<Wall[]>(r.walls, []),
+  doors: parseJson<Door[]>(r.doors, []),
 });
 
 export const toToken = (r: Row): Token => ({

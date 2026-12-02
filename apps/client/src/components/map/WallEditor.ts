@@ -1,11 +1,12 @@
 import { Container, Graphics } from 'pixi.js';
-import { WALL_MAX_POINTS, type Scene } from '@vtt/shared';
+import { MIN_DOOR_LENGTH, WALL_MAX_POINTS, type Scene } from '@vtt/shared';
 import { send } from '../../lib/socket';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Ecken eines Wandzugs. */
 const MIN_STEP = 4;
 const WALL_COLOR = '#e0b252';
 const PREVIEW_COLOR = '#ffdd88';
+const DOOR_COLOR = '#8a5a2b';
 
 type Point = { x: number; y: number };
 
@@ -28,7 +29,38 @@ export class WallEditor {
   }
 
   get active(): boolean {
-    return this.points.length > 0;
+    return this.points.length > 0 || this.doorStart !== null;
+  }
+
+  /** Tür: Strecke aufziehen (drücken, ziehen, loslassen). */
+  private doorStart: Point | null = null;
+
+  doorDown(p: Point): void {
+    this.doorStart = { x: Math.round(p.x), y: Math.round(p.y) };
+    this.cursor = p;
+    this.drawDoorPreview();
+  }
+
+  doorUp(): void {
+    const a = this.doorStart;
+    const b = this.cursor;
+    const sceneId = this.sceneId();
+    this.cancel();
+    if (!a || !b || !sceneId || Math.hypot(b.x - a.x, b.y - a.y) < MIN_DOOR_LENGTH) return;
+    send({
+      type: 'walls.update',
+      sceneId,
+      addDoor: [a.x, a.y, Math.round(b.x), Math.round(b.y)],
+    });
+  }
+
+  private drawDoorPreview(): void {
+    const g = this.preview.clear();
+    const a = this.doorStart;
+    if (!a || !this.cursor) return;
+    g.moveTo(a.x, a.y)
+      .lineTo(this.cursor.x, this.cursor.y)
+      .stroke({ width: 6, color: DOOR_COLOR, alpha: 0.9, cap: 'round' });
   }
 
   /** Vorhandene Wände zeichnen (nur SL; bei Spielern unsichtbar). */
@@ -59,7 +91,8 @@ export class WallEditor {
   move(p: Point): boolean {
     if (!this.active) return false;
     this.cursor = p;
-    this.drawPreview();
+    if (this.doorStart) this.drawDoorPreview();
+    else this.drawPreview();
     return true;
   }
 
@@ -72,6 +105,7 @@ export class WallEditor {
 
   cancel(): void {
     this.points = [];
+    this.doorStart = null;
     this.cursor = null;
     this.preview.clear();
   }

@@ -146,6 +146,24 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect.poll(walls).toBe(0);
   await gm.keyboard.press('Escape');
 
+  // Tür: SL zieht eine Tür auf, öffnet sie per Griff, nimmt sie wieder weg
+  const door = async () => {
+    const st = await state(player);
+    return st.scenes[st.adventure.activeSceneId!]!.doors.map((d) => d.open);
+  };
+  await gm.getByRole('button', { name: 'Tür setzen' }).click();
+  await gm.mouse.move(w0.x, w0.y);
+  await gm.mouse.down();
+  await gm.mouse.move(w1.x, w1.y, { steps: 4 });
+  await gm.mouse.up();
+  await expect.poll(door).toEqual([false]);
+  const handle = await toPage(gm, hero.x + 60, hero.y);
+  await gm.mouse.click(handle.x, handle.y);
+  await expect.poll(door).toEqual([true]);
+  await gm.getByRole('button', { name: 'Letzte Tür weg' }).click();
+  await expect.poll(door).toEqual([]);
+  await gm.keyboard.press('Escape');
+
   // Lineal: auch Spieler können messen
   const rulerBtn = player.getByRole('button', { name: 'Lineal' });
   await rulerBtn.click();
