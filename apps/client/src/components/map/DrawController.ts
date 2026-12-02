@@ -17,6 +17,8 @@ const KIND = {
   'draw-line': 'line',
   'draw-rect': 'rect',
   'draw-circle': 'circle',
+  'draw-cone': 'cone',
+  'draw-burst': 'burst',
   'draw-text': 'text',
 } as const;
 
@@ -62,6 +64,15 @@ export class DrawController {
     const { color, width } = useGame.getState().drawStyle;
     this.layer.preview.clear();
     drawShape(this.layer.preview, KIND[s.tool], s.points, color, width);
+  }
+
+  /** Laufende Schablone (Kegel/Explosion) als Start + Ende, für die Größenanzeige. */
+  templateLine(): [number, number, number, number] | null {
+    const s = this.stroke;
+    if (!s || (s.tool !== 'draw-cone' && s.tool !== 'draw-burst') || s.points.length < 4)
+      return null;
+    const [a, b, c, d] = s.points as [number, number, number, number];
+    return [a, b, c, d];
   }
 
   up(): void {

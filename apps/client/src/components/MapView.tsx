@@ -141,6 +141,8 @@ class MapRenderer {
 
   private tickTokens = (ticker: { deltaMS: number }): void => {
     const now = performance.now();
+    this.draw.layer.setSparkle(!useMotion.getState().reduced);
+    this.draw.layer.tick(now);
     let busy = false;
     for (const v of this.tokens.values()) busy = v.tick(now, ticker.deltaMS) || busy;
     this.tokenFx = busy;
@@ -344,6 +346,8 @@ class MapRenderer {
     } else if (isDrawTool(useGame.getState().mapTool)) {
       const p = this.world.toLocal(e.global);
       this.draw.move(p.x, p.y);
+      const line = this.draw.templateLine();
+      if (line) this.showMeasure(...line);
     } else if (this.ruler) {
       const p = this.world.toLocal(e.global);
       this.showMeasure(this.ruler.x, this.ruler.y, p.x, p.y, true);
@@ -615,6 +619,11 @@ class MapRenderer {
     return this.world.toLocal({ x: width / 2, y: height / 2 });
   }
 
+  /** Dezente Daueranimation (Funken in Schablonen): reicht mit niedriger Bildrate. */
+  get ambient(): boolean {
+    return this.draw.layer.animated;
+  }
+
   /** Läuft eine Animation, die jedes Bild neu gezeichnet werden muss? */
   get animating(): boolean {
     return this.pings.busy || this.tokenFx;
@@ -691,7 +700,12 @@ export function MapView() {
         current = renderer;
         (window as unknown as { __vttMap: MapRenderer }).__vttMap = renderer;
         const r = renderer;
-        loop = renderOnDemand(app, host, () => r.animating);
+        loop = renderOnDemand(
+          app,
+          host,
+          () => r.animating,
+          () => r.ambient,
+        );
         renderer.render(useGame.getState());
         unsub = useGame.subscribe((s) => {
           loop?.wake();

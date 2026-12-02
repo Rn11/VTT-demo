@@ -15,6 +15,7 @@ import {
   removeAudioAsset,
   type LibraryAsset,
   type Scene,
+  type Message,
   type Snapshot,
 } from '@vtt/shared';
 
@@ -43,6 +44,7 @@ import {
   toAdventureRow,
   toAssetRow,
   toScene,
+  toMessage,
   uniquePlayerName,
   type AdventureRow,
 } from './repo';
@@ -61,7 +63,10 @@ import {
 } from './assets';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent } from './samples';
-import type { Viewer } from './visibility';
+import { visibleMessage, type Viewer } from './visibility';
+
+/** Höchstens so viele Einträge im Protokoll-Export. */
+const LOG_EXPORT_MAX = 20_000;
 import { scheduleBackups } from './backup';
 import {
   RateLimiter,
@@ -125,6 +130,7 @@ export async function buildApp(config: Config) {
     upload: new RateLimiter(60, 60_000),
     /** Vernebelte Kartenbilder sind teuer (sharp). */
     fogMap: new RateLimiter(60, 60_000),
+    log: new RateLimiter(10, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -376,6 +382,28 @@ export async function buildApp(config: Config) {
     const { id } = parse(idParam, req.params);
     const v = viewerFor(req.cookies, id);
     return { role: v?.role ?? null };
+  });
+
+  /** Protokoll (neueste LOG_EXPORT_MAX Einträge, gefiltert wie live) für den Export als Datei. */
+  app.get('/api/adventures/:id/log', async (req, reply) => {
+    const { id } = parse(idParam, req.params);
+    const v = viewerFor(req.cookies, id);
+    if (!v) return fail(404, 'notFound', { what: 'adventure' });
+    enforce(limits.log, `log:${id}:${clientKey(req)}`);
+    reply.header('Cache-Control', 'private, no-store');
+    const rows = db
+      .prepare(
+        'SELECT * FROM messages WHERE adventure_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?',
+      )
+      .all(id, LOG_EXPORT_MAX + 1) as Record<string, unknown>[];
+    const truncated = rows.length > LOG_EXPORT_MAX;
+    const messages = rows
+      .slice(0, LOG_EXPORT_MAX)
+      .reverse()
+      .map(toMessage)
+      .map((m) => visibleMessage(v, m))
+      .filter((m): m is Message => m !== null);
+    return { messages, truncated };
   });
 
   /* ---------- Dateien ---------- */

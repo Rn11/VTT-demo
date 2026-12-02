@@ -362,6 +362,44 @@ describe('Zeichnen', () => {
   });
 });
 
+describe('Zauber-Schablonen', () => {
+  it('Kegel und Explosion sind Zeichnungen: Spieler-Schablone sehen alle, SL-geheime nur die SL', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const base = { sceneId, color: '#ff8800', width: 4, text: '' };
+
+    const seen = g.next((m) => m.type === 'upsert' && m.kind === 'drawing');
+    const echo = a.next((m) => m.type === 'upsert' && m.kind === 'drawing');
+    a.send({ type: 'drawing.create', ...base, kind: 'cone', points: [0, 0, 90, 0], gmOnly: false });
+    await expect(seen).resolves.toMatchObject({ item: { kind: 'cone', points: [0, 0, 90, 0] } });
+    await echo;
+
+    const aSince = a.messages.length;
+    await g.act(
+      { type: 'drawing.create', ...base, kind: 'burst', points: [5, 5, 45, 5], gmOnly: true },
+      (m) => m.type === 'upsert' && m.kind === 'drawing' && m.item.kind === 'burst',
+    );
+    const aMsgs = await a.settle(aSince);
+    expect(aMsgs.some((m) => m.type === 'upsert' && m.kind === 'drawing')).toBe(false);
+
+    const broken = await a.act(
+      { type: 'drawing.create', ...base, kind: 'burst', points: [1, 1], gmOnly: false },
+      isError,
+    );
+    expect(broken.type).toBe('error');
+
+    const huge = await a.act(
+      { type: 'drawing.create', ...base, kind: 'burst', points: [0, 0, 90_000, 0], gmOnly: false },
+      isError,
+    );
+    expect(huge.type).toBe('error');
+  });
+});
+
 describe('Kartensignal', () => {
   it('verteilt Pings der aktiven Szene an alle, andere Szenen nur an die SL', async () => {
     const gm = await setupGm(srv.base);
@@ -1001,5 +1039,33 @@ describe('Lebenspunkte mit Bogen verknüpfen', () => {
       isError,
     );
     expect(bad.type === 'error' && bad.code).toBe('notFound');
+  });
+});
+
+describe('Protokoll-Export', () => {
+  it('liefert das ganze Protokoll, gefiltert wie live', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const kim = await joinPlayer(srv.base, adv.inviteToken, 'Kim');
+    const g = await connect(srv.base, adv.id, gm);
+    const k = await connect(srv.base, adv.id, kim);
+    const isMsg = (m: ServerMessage) => m.type === 'message';
+    await g.act({ type: 'chat.send', text: 'Offen' }, isMsg);
+    await g.act({ type: 'dice.roll', expression: 'd6', label: 'Geheimwurf', hidden: true }, isMsg);
+    await k.act({ type: 'chat.send', text: 'Nur SL', to: ['gm'] }, isMsg);
+
+    const forAlex = await alex.get(`/api/adventures/${adv.id}/log`);
+    expect(forAlex.status).toBe(200);
+    expect(forAlex.raw.headers.get('cache-control')).toContain('no-store');
+    expect((forAlex.json as { truncated: boolean }).truncated).toBe(false);
+    const text = JSON.stringify(forAlex.json);
+    expect(text).toContain('Offen');
+    expect(text).not.toContain('Geheimwurf');
+    expect(text).not.toContain('Nur SL');
+    const forGm = JSON.stringify((await gm.get(`/api/adventures/${adv.id}/log`)).json);
+    expect(forGm).toContain('Geheimwurf');
+    expect(forGm).toContain('Nur SL');
+    expect((await new Agent(srv.base).get(`/api/adventures/${adv.id}/log`)).status).toBe(404);
   });
 });

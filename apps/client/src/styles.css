@@ -858,6 +858,11 @@ button.clock-face {
   max-width: 9.5rem;
   flex: 0 0 auto;
 }
+.log-tools {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0 4px;
+}
 .msg-head {
   display: flex;
   gap: 6px;

@@ -28,7 +28,14 @@ export type SidebarTab =
   'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
-export type DrawTool = 'draw-free' | 'draw-line' | 'draw-rect' | 'draw-circle' | 'draw-text';
+export type DrawTool =
+  | 'draw-free'
+  | 'draw-line'
+  | 'draw-rect'
+  | 'draw-circle'
+  | 'draw-cone'
+  | 'draw-burst'
+  | 'draw-text';
 export type MapTool =
   | 'pan'
   | 'ruler'
@@ -91,6 +98,8 @@ export interface GameState {
   apply(msg: ServerMessage): void;
   setStatus(s: Status): void;
   dismissError(id: number): void;
+  /** Fehler aus REST-Aufrufen als Hinweis anzeigen. */
+  pushError(text: string): void;
   markHandoutsSeen(): void;
   setViewScene(id: string | null): void;
   selectToken(id: string | null): void;
@@ -283,6 +292,7 @@ export const useGame = create<GameState>((set, get) => ({
 
   setStatus: (status) => set({ status }),
   dismissError: (id) => set({ errors: get().errors.filter((e) => e.id !== id) }),
+  pushError: (text) => set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text }] }),
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null }),
   selectToken: (selectedTokenId) => set({ selectedTokenId }),
