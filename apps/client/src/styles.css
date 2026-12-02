@@ -1911,21 +1911,15 @@ input.init-badge:focus {
     box-shadow 250ms ease;
 }
 .initiative-bar li.current {
-  animation: turn-glow 2.4s ease-in-out 1;
+  animation: turn-glow 3.2s ease-in-out infinite;
   box-shadow: 0 0 0 1px var(--gold);
 }
 .combatant.current {
-  animation: turn-glow 2.4s ease-in-out 1;
+  animation: turn-glow 3.2s ease-in-out infinite;
 }
 @keyframes turn-glow {
-  16%,
-  50%,
-  83% {
-    filter: brightness(1.45);
-  }
-  33%,
-  66% {
-    filter: brightness(1);
+  50% {
+    filter: brightness(1.35);
   }
 }
 
@@ -2065,4 +2059,27 @@ button {
     transform: scale(1.5);
     filter: brightness(1.8);
   }
+}
+
+/* Kartenstapel (neben den Uhren) */
+.deck-back {
+  font-size: 1.9rem;
+  line-height: 1;
+  padding-left: 4px;
+  color: #e9dcbc;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.clock-actions [aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

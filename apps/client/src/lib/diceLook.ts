@@ -2,7 +2,15 @@
  * Oberflächen der 3D-Würfel. Marmor-Adern entstehen im Shader aus der Objektposition
  * (keine Bilddateien, keine UV-Koordinaten nötig).
  */
-import { BackSide, Color, FrontSide, Mesh, MeshPhysicalMaterial, type BufferGeometry } from 'three';
+import {
+  BackSide,
+  Color,
+  FrontSide,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  type BufferGeometry,
+} from 'three';
 
 export const DICE_STYLES = ['glass', 'marble', 'gem', 'classic'] as const;
 export type DiceStyle = (typeof DICE_STYLES)[number];
@@ -93,21 +101,17 @@ function glassy(
   geometry: BufferGeometry,
   body: Color,
   core: Color,
-  seed: number,
   frontOpacity: number,
 ): { meshes: Mesh[]; glow: MeshPhysicalMaterial } {
-  // Innen: Rückseiten in kräftiger Farbe mit leichten Schlieren → wirkt wie Tiefe im Harz.
-  // Leuchtet leicht selbst, damit das Innere nicht grau wirkt (Licht „im“ Harz).
-  const inner = new MeshPhysicalMaterial({
-    color: core.clone().multiplyScalar(0.6),
-    emissive: core.clone().multiplyScalar(0.55),
-    roughness: 0.6,
+  // Innen: Rückseiten als gleichmäßig leuchtender Kern (unbeleuchtet). Beleuchtete Rückseiten
+  // zeigten ihre Kanten durch die Hülle – z. B. die Bodenseite als Dreieck.
+  const inner = new MeshBasicMaterial({
+    color: core.clone().multiplyScalar(0.42),
     side: BackSide,
     transparent: true,
-    opacity: 0.94,
+    opacity: 0.9,
     depthWrite: false,
   });
-  swirl(inner, core.clone().multiplyScalar(0.45), seed, 0.55);
   // Außen: fast klare, hochglänzende Hülle mit Spiegelungen.
   const outer = new MeshPhysicalMaterial({
     color: body,
@@ -140,13 +144,13 @@ export function makeLook(
   if (style === 'glass') {
     const body = tone(color, rng, 0.3, 0.42, 0.75);
     const core = tone(color, rng, 0.3, 0.4, 0.8);
-    const { meshes, glow } = glassy(geometry, body, core, seed, 0.3);
+    const { meshes, glow } = glassy(geometry, body, core, 0.3);
     return { meshes, glow, ink: '#fbf7ef', inkMetal: false };
   }
   if (style === 'gem') {
     const body = tone(color, rng, 0.12, 0.2, 0.7);
     const core = tone(color, rng, 0.14, 0.22, 0.8);
-    const { meshes, glow } = glassy(geometry, body, core, seed, 0.72);
+    const { meshes, glow } = glassy(geometry, body, core, 0.72);
     return { meshes, glow, ink: '#f0c75e', inkMetal: true };
   }
   if (style === 'marble') {

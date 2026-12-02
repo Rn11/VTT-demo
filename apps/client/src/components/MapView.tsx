@@ -16,6 +16,7 @@ import { send } from '../lib/socket';
 import { isBrushTool, shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
 import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
+import { WeatherLayer } from './map/WeatherLayer';
 import { LightingLayer, type LightSource } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer } from './map/MeasureLayer';
@@ -83,6 +84,7 @@ class MapRenderer {
   private tokens = new Map<string, TokenView>();
   private fog = new FogLayer();
   private lighting = new LightingLayer();
+  private weather = new WeatherLayer();
   private preview = new Graphics();
   /** Begonnene Nebelform: Rechteck (Start + aktuelle Ecke) oder Polygonecken. */
   private brush: { op: 'reveal' | 'hide'; radius: number; points: number[] } | null = null;
@@ -136,7 +138,7 @@ class MapRenderer {
       this.measureLayer.root,
     );
     this.fog.root.eventMode = 'none';
-    app.stage.addChild(this.world);
+    app.stage.addChild(this.world, this.weather.root);
     app.stage.eventMode = 'static';
     app.stage.hitArea = app.screen;
     app.stage.on('pointerdown', (e) => this.onBackgroundDown(e));
@@ -161,9 +163,16 @@ class MapRenderer {
     this.draw.layer.setSparkle(!useMotion.getState().reduced);
     this.draw.layer.tick(now);
     let busy = false;
-    for (const v of this.tokens.values()) busy = v.tick(now, ticker.deltaMS) || busy;
+    const zoom = this.world.scale.x;
+    for (const v of this.tokens.values()) {
+      v.setZoom(zoom);
+      busy = v.tick(now, ticker.deltaMS) || busy;
+    }
     this.tokenFx = busy;
     this.updateLighting(now);
+    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
+    this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
+    this.weather.tick(now, this.app.screen.width, this.app.screen.height);
   };
 
   /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen). */
@@ -285,7 +294,11 @@ class MapRenderer {
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
       const highlighted = (isGm && s.selectedTokenId === tok.id) || tok.id === turnTokenId;
       const onTurn = s.combat.active && tok.id === turnTokenId;
-      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor, { onTurn, animate });
+      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor, {
+        onTurn,
+        animate,
+        motion: !useMotion.getState().reduced,
+      });
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
       const settling = this.dropped?.id === tok.id && now < this.dropped.until;
       if (this.drag?.id !== tok.id && !settling) view.moveTo(tok.x, tok.y, animate && !added);
@@ -726,7 +739,12 @@ class MapRenderer {
 
   /** Dezente Daueranimation (Funken in Schablonen): reicht mit niedriger Bildrate. */
   get ambient(): boolean {
-    return this.draw.layer.animated || this.lighting.animated;
+    return (
+      this.draw.layer.animated ||
+      this.lighting.animated ||
+      this.weather.animated ||
+      [...this.tokens.values()].some((v) => v.pulsing)
+    );
   }
 
   /** Läuft eine Animation, die jedes Bild neu gezeichnet werden muss? */
@@ -741,6 +759,7 @@ class MapRenderer {
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
     this.lighting.destroy();
+    this.weather.destroy();
     const c = this.app.canvas;
     c.removeEventListener('wheel', this.onWheel);
     c.removeEventListener('pointerdown', this.onTouchDown);

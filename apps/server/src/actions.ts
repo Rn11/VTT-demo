@@ -45,6 +45,7 @@ import type { Conn, Rooms } from './rooms';
 import { handleCombat, type CombatMessage } from './combat';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
+import { handleDeck, type DeckMessage } from './decks';
 import { hpFromSheet, linkedTokens, sheetHasField } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
@@ -270,6 +271,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     return;
   }
 
+  if (msg.type.startsWith('deck.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleDeck({ db, rooms, advId, viewer: conn.viewer, post }, msg as DeckMessage);
+    return;
+  }
+
   if (msg.type.startsWith('table.')) {
     handleTable({ db, rooms, advId: adv.id, post: (m) => addMessage(ctx, m) }, msg as TableMessage);
     return;
@@ -301,6 +308,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         grid_distance: msg.gridDistance,
         grid_unit: msg.gridUnit,
         darkness: msg.darkness,
+        weather: msg.weather,
       };
       if (msg.mapAssetId !== undefined) {
         fields.map_asset_id = msg.mapAssetId;

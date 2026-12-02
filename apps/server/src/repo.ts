@@ -17,12 +17,14 @@ import type {
   MessageI18n,
   RollTable,
   Clock,
+  Deck,
   Drawing,
   DrawingKind,
   Scene,
   Token,
+  Weather,
 } from '@vtt/shared';
-import { EMPTY_COMBAT, EMPTY_FOG, upgradeAudio } from '@vtt/shared';
+import { EMPTY_COMBAT, EMPTY_FOG, WEATHERS, upgradeAudio } from '@vtt/shared';
 import type { Db } from './db';
 
 /* Zeilen aus SQLite haben einen null-Prototyp; wir lesen sie über diese Hilfstypen. */
@@ -86,6 +88,9 @@ export const toScene = (r: Row): Scene => ({
   sort: Number(r.sort),
   fog: parseJson<Fog>(r.fog, EMPTY_FOG),
   darkness: Number(r.darkness ?? 0),
+  weather: (WEATHERS as readonly string[]).includes(str(r.weather ?? 'none'))
+    ? (str(r.weather) as Weather)
+    : 'none',
 });
 
 export const toToken = (r: Row): Token => ({
@@ -144,6 +149,31 @@ export const toClock = (r: Row): Clock => ({
   visible: Boolean(r.visible),
   playersCanEdit: Boolean(r.players_can_edit),
   createdAt: Number(r.created_at),
+});
+
+/** Stapel für Clients: nur Anzahlen, nie Karten oder Reihenfolge. */
+export const toDeck = (r: Row): Deck => ({
+  id: str(r.id),
+  name: str(r.name),
+  size: parseJson<string[]>(r.cards, []).length,
+  remaining: parseJson<number[]>(r.pile, []).length,
+  visible: Boolean(r.visible),
+  playersCanDraw: Boolean(r.players_can_draw),
+  createdAt: Number(r.created_at),
+});
+
+/** Gespeicherter Stapel mit Karten und verdeckter Reihenfolge (nur Server). */
+export interface DeckRow {
+  deck: Deck;
+  cards: string[];
+  /** Kartenindizes, oberste zuletzt. */
+  pile: number[];
+}
+
+export const toDeckRow = (r: Row): DeckRow => ({
+  deck: toDeck(r),
+  cards: parseJson<string[]>(r.cards, []),
+  pile: parseJson<number[]>(r.pile, []),
 });
 
 export const toRollTable = (r: Row): RollTable => ({
@@ -220,6 +250,7 @@ export interface AdventureData {
   rollTables: RollTable[];
   drawings: Drawing[];
   clocks: Clock[];
+  decks: Deck[];
   messages: Message[];
 }
 
@@ -256,6 +287,7 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     clocks: all('SELECT * FROM clocks WHERE adventure_id = ? ORDER BY created_at, rowid').map(
       toClock,
     ),
+    decks: all('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid').map(toDeck),
     messages: (
       db
         .prepare(

@@ -5,6 +5,7 @@ import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { DICE_STYLES, type DiceStyle } from '../lib/diceLook';
 import { useMotion } from '../lib/motion';
+import { diceHits, useSfx } from '../lib/sfx';
 
 const KEY = 'vtt.dice3d';
 const STYLE_KEY = 'vtt.diceStyle';
@@ -69,6 +70,7 @@ const STYLE_LABEL = {
 export function Dice3DToggle() {
   const { on, toggle, style, setStyle } = useDice3D();
   const motion = useMotion();
+  const sfx = useSfx();
   return (
     <details className="dice-options">
       <summary title={t('diceOptions')}>🎲 {t('diceOptions')}</summary>
@@ -96,6 +98,21 @@ export function Dice3DToggle() {
         <label className="check reduce-motion-toggle">
           <input type="checkbox" checked={motion.reduced} onChange={motion.toggle} />{' '}
           {t('reduceMotion')}
+        </label>
+        <label className="check sfx-toggle">
+          <input type="checkbox" checked={sfx.on} onChange={sfx.toggle} /> {t('sfxOn')}
+        </label>
+        <label className="inline">
+          {t('tableSfxVolume')}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={sfx.volume}
+            disabled={!sfx.on}
+            onChange={(e) => sfx.setVolume(Number(e.target.value))}
+          />
         </label>
       </div>
     </details>
@@ -133,7 +150,9 @@ export function Dice3DOverlay() {
         // Hauptthread (auf langsamen Geräten spürbar), der Wurf soll trotzdem sofort im Protokoll stehen.
         void afterPaint()
           .then(() => import('../lib/dice3d'))
-          .then((mod) => mod.playDice(el, dice, color, useDice3D.getState().style))
+          .then((mod) =>
+            mod.playDice(el, dice, color, useDice3D.getState().style, { onHits: diceHits }),
+          )
           .catch(() => useDice3D.setState({ on: false }));
       }),
     [],

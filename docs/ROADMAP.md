@@ -46,15 +46,23 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 
 ## Phase 5: Am Tisch (eigene Vorschläge, autonom umgesetzt)
 
-19. **[+] Vollständig Englisch:** Server-Fehler mit Code (`packages/shared/src/errors.ts`), Bogenfelder,
-    Systemmeldungen im Protokoll übersetzbar.
-20. **[+] Flüstern:** private Nachricht an einen Spieler oder die Spielleitung; SL sieht alles Geflüsterte.
-21. **[+] Fortschrittsuhren:** Segment-Uhren/Countdowns (4/6/8 Felder) für alle sichtbar oder nur SL,
-    SL füllt Segmente, optional Spieler.
-22. **[+] Tastaturkürzel + a11y-Durchgang:** Kürzel für Reiter/Werkzeuge, Hilfe-Dialog (`?`), Fokusführung,
-    Kontraste, Screenreader-Texte.
-23. **[+] Protokoll exportieren:** Sitzungsprotokoll als Markdown herunterladen (nur Sichtbares des Betrachters).
-24. **[+] Kartenstapel:** Spielkarten-/Tarot-Stapel mischen, ziehen, offen/verdeckt ausspielen (Server mischt).
+19. ✓ **[+] Vollständig Englisch:** Server-Fehler mit Code (`packages/shared/src/errors.ts`), Bogenfelder,
+    Systemmeldungen im Protokoll übersetzbar. (#19, #21)
+20. ✓ **[+] Flüstern:** private Nachricht an einen Spieler oder die Spielleitung; SL sieht alles Geflüsterte. (#21)
+21. ✓ **[+] Fortschrittsuhren:** Segment-Uhren/Countdowns (2–12 Felder) für alle sichtbar oder nur SL,
+    SL füllt Segmente, optional Spieler. (#22)
+22. ✓ **[+] Tastaturkürzel + a11y-Durchgang:** Kürzel für Reiter (`1`–`9`), Chat (`/`), Hilfe-Dialog (`?`),
+    Reiterleiste nach WAI-ARIA, Dialoge mit Fokusführung. (#26)
+23. ✓ **[+] Protokoll exportieren:** Sitzungsprotokoll als Markdown herunterladen (nur Sichtbares des Betrachters). (#32)
+24. ✓ **[+] Kartenstapel:** Spielkarten (52/54) oder eigene Karten; Server mischt, Spieler sehen nur Anzahlen;
+    offen oder verdeckt ziehen, SL gibt Ziehen frei.
+25. ✓ **[+] Nebel im Kartenbild:** Spieler bekommen das Kartenbild mit eingebranntem Nebel (sharp), verdeckte
+    Bereiche lassen sich nicht über die Bilddatei ansehen. (#24)
+26. ✓ **[+] Lebenspunkte mit Bogen verknüpft:** SL verknüpft Figur und Charakterbogen, LP fließen in beide Richtungen. (#30)
+27. ✓ **[+] Nebel-Pinsel:** Aufdecken/Zudecken mit Pinsel (1–8 Felder breit), exakt gleich in Bild, Textur und
+    Figuren-Sichtbarkeit. (#33)
+28. **[+] Chat-Befehle:** `/w Name Text` flüstern, `/r 2W6+3` würfeln, `/gm` an die SL – schneller ohne Maus.
+29. **[+] Gemeinsames Tagebuch:** Notizen, die alle Spieler gemeinsam bearbeiten (SL liest mit), z. B. Questlog.
 
 ## Später / offen
 
