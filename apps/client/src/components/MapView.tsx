@@ -13,6 +13,7 @@ import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
+import { InitiativeBar } from './CombatPanel';
 
 /* ---------- Texturen ---------- */
 
@@ -204,6 +205,8 @@ class MapRenderer {
 
   private syncTokens(s: GameState, scene: Scene): void {
     const isGm = s.me?.role === 'gm';
+    const turnTokenId =
+      s.combat.combatants.find((c) => c.id === s.combat.currentId)?.tokenId ?? null;
     const seen = new Set<string>();
     for (const tok of Object.values(s.tokens)) {
       if (tok.sceneId !== scene.id) continue;
@@ -219,7 +222,8 @@ class MapRenderer {
       const draggable =
         isGm || (tok.ownerPlayerId !== null && tok.ownerPlayerId === s.me?.playerId);
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
-      view.update(tok, scene.gridSize, isGm && s.selectedTokenId === tok.id, draggable, ownerColor);
+      const highlighted = (isGm && s.selectedTokenId === tok.id) || tok.id === turnTokenId;
+      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor);
       if (this.drag?.id !== tok.id) view.root.position.set(tok.x, tok.y);
     }
     for (const [id, view] of this.tokens) {
@@ -401,6 +405,7 @@ export function MapView() {
     <div className="map">
       <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!hasScene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
+      <InitiativeBar />
       <div className="map-hint">{t('mapHint')}</div>
     </div>
   );

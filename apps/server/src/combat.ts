@@ -1,0 +1,264 @@
+import { randomInt } from 'node:crypto';
+import {
+  MAX_COMBATANTS,
+  MAX_EFFECTS,
+  fieldRollExpression,
+  getTemplate,
+  rollDice,
+  type ClientMessage,
+  type Combat,
+  type Combatant,
+} from '@vtt/shared';
+import type { Db } from './db';
+import { newId } from './db';
+import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
+import type { Conn, Rooms } from './rooms';
+import { ActionError, type NewMessage } from './actions';
+
+export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
+
+export interface CombatCtx {
+  db: Db;
+  rooms: Rooms;
+  conn: Conn;
+  adv: AdventureRow;
+  post: (m: NewMessage, asGm?: boolean) => void;
+}
+
+const INITIATIVE_FIELD = 'init';
+const DEFAULT_INITIATIVE = 'd20';
+
+/** Absteigend nach Initiative; ohne Wert ans Ende; bei Gleichstand bleibt die Reihenfolge. */
+export function sortCombatants(list: readonly Combatant[]): Combatant[] {
+  const rank = (c: Combatant) => c.initiative ?? -Infinity;
+  return [...list].sort((a, b) => rank(b) - rank(a));
+}
+
+export interface Expired {
+  combatant: Combatant;
+  effect: string;
+}
+
+/** Nächster Zug. Zu Beginn eines Zugs zählen dessen Effekte herunter; abgelaufene fallen weg. */
+export function advance(combat: Combat): { combat: Combat; expired: Expired[] } {
+  const list = combat.combatants;
+  if (list.length === 0) return { combat, expired: [] };
+  const idx = list.findIndex((c) => c.id === combat.currentId);
+  const wraps = idx === -1 || idx + 1 >= list.length;
+  const nextIdx = wraps ? 0 : idx + 1;
+  const round = idx === -1 ? Math.max(combat.round, 1) : wraps ? combat.round + 1 : combat.round;
+  const next = list[nextIdx]!;
+  const expired: Expired[] = [];
+  const effects = next.effects
+    .map((e) => ({ ...e, rounds: e.rounds - 1 }))
+    .filter((e) => {
+      if (e.rounds > 0) return true;
+      expired.push({ combatant: next, effect: e.name });
+      return false;
+    });
+  const combatants = list.map((c, i) => (i === nextIdx ? { ...c, effects } : c));
+  return { combat: { ...combat, round, currentId: next.id, combatants }, expired };
+}
+
+/** Einen Zug zurück (ohne Effekte zurückzuzählen). */
+export function retreat(combat: Combat): Combat {
+  const list = combat.combatants;
+  const idx = list.findIndex((c) => c.id === combat.currentId);
+  if (idx === -1) return combat;
+  if (idx > 0) return { ...combat, currentId: list[idx - 1]!.id };
+  if (combat.round <= 1) return combat;
+  return { ...combat, round: combat.round - 1, currentId: list[list.length - 1]!.id };
+}
+
+function initiativeExpression(ctx: CombatCtx, c: Combatant): string {
+  if (!c.characterId) return DEFAULT_INITIATIVE;
+  const ch = getOne(ctx.db, 'characters', toCharacter, c.characterId, ctx.adv.id);
+  if (!ch) return DEFAULT_INITIATIVE;
+  const field = getTemplate(ch.templateId)
+    .sections.flatMap((s) => s.fields)
+    .find((f) => f.key === INITIATIVE_FIELD);
+  return (field && fieldRollExpression(field, ch.values[INITIATIVE_FIELD])) ?? DEFAULT_INITIATIVE;
+}
+
+/** Gehört der Eintrag (über Charakter oder Figur) dem Spieler? */
+function ownedBy(ctx: CombatCtx, c: Combatant, playerId: string): boolean {
+  const advId = ctx.adv.id;
+  if (c.characterId) {
+    const ch = getOne(ctx.db, 'characters', toCharacter, c.characterId, advId);
+    if (ch?.ownerPlayerId === playerId) return true;
+  }
+  if (c.tokenId) {
+    const t = getOne(ctx.db, 'tokens', toToken, c.tokenId, advId);
+    if (t?.ownerPlayerId === playerId) return true;
+  }
+  return false;
+}
+
+function save(ctx: CombatCtx, combat: Combat): void {
+  ctx.db
+    .prepare('UPDATE adventures SET combat = ? WHERE id = ?')
+    .run(JSON.stringify(combat), ctx.adv.id);
+  ctx.rooms.broadcastCombat(ctx.adv.id, combat);
+}
+
+const deny = (): never => {
+  throw new ActionError('Dafür fehlt dir die Berechtigung.');
+};
+
+function find(combat: Combat, id: string): Combatant {
+  const c = combat.combatants.find((x) => x.id === id);
+  if (!c) throw new ActionError('Kampfteilnehmer nicht gefunden.');
+  return c;
+}
+
+const patch = (combat: Combat, id: string, fn: (c: Combatant) => Combatant): Combat => ({
+  ...combat,
+  combatants: combat.combatants.map((c) => (c.id === id ? fn(c) : c)),
+});
+
+function announceExpired(ctx: CombatCtx, expired: Expired[]): void {
+  for (const e of expired) {
+    ctx.post(
+      {
+        kind: 'system',
+        text: `Effekt „${e.effect}“ auf ${e.combatant.name} endet.`,
+        roll: null,
+        hidden: e.combatant.hidden,
+        characterName: null,
+        target: null,
+      },
+      true,
+    );
+  }
+}
+
+function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
+  const v = ctx.conn.viewer;
+  let next = combat;
+  for (const id of new Set(ids)) {
+    const c = find(next, id);
+    if (v.role === 'player' && (c.hidden || !ownedBy(ctx, c, v.playerId))) deny();
+    const roll = rollDice(initiativeExpression(ctx, c), (sides) => randomInt(1, sides + 1));
+    next = patch(next, id, (x) => ({ ...x, initiative: roll.total }));
+    ctx.post({
+      kind: 'roll',
+      text: 'Initiative',
+      roll,
+      hidden: c.hidden,
+      characterName: c.name,
+      target: null,
+    });
+  }
+  return { ...next, combatants: sortCombatants(next.combatants) };
+}
+
+function requireRef(ctx: CombatCtx, table: 'tokens' | 'characters', id: string | null): void {
+  if (!id) return;
+  const row = ctx.db
+    .prepare(`SELECT 1 FROM ${table} WHERE id = ? AND adventure_id = ?`)
+    .get(id, ctx.adv.id);
+  if (!row)
+    throw new ActionError(
+      table === 'tokens' ? 'Spielfigur nicht gefunden.' : 'Charakter nicht gefunden.',
+    );
+}
+
+export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
+  const v = ctx.conn.viewer;
+  const combat = ctx.adv.combat;
+
+  switch (msg.type) {
+    case 'combat.start': {
+      const started: Combat = { ...combat, active: true, round: 0, currentId: null };
+      const { combat: next, expired } = advance(started);
+      save(ctx, { ...next, round: 1 });
+      announceExpired(ctx, expired);
+      return;
+    }
+    case 'combat.end':
+      save(ctx, { active: false, round: 0, currentId: null, combatants: [] });
+      return;
+    case 'combat.add': {
+      if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)
+        throw new ActionError('Zu viele Kampfteilnehmer.');
+      const added: Combatant[] = msg.entries.map((e) => {
+        requireRef(ctx, 'tokens', e.tokenId);
+        requireRef(ctx, 'characters', e.characterId);
+        return {
+          id: newId(),
+          name: e.name,
+          tokenId: e.tokenId,
+          characterId: e.characterId,
+          hidden: e.hidden,
+          initiative: e.initiative ?? null,
+          effects: [],
+        };
+      });
+      save(ctx, { ...combat, combatants: sortCombatants([...combat.combatants, ...added]) });
+      return;
+    }
+    case 'combat.update': {
+      find(combat, msg.id);
+      const next = patch(combat, msg.id, (c) => ({
+        ...c,
+        name: msg.name ?? c.name,
+        initiative: msg.initiative === undefined ? c.initiative : msg.initiative,
+        hidden: msg.hidden ?? c.hidden,
+      }));
+      save(ctx, { ...next, combatants: sortCombatants(next.combatants) });
+      return;
+    }
+    case 'combat.remove': {
+      find(combat, msg.id);
+      const list = combat.combatants;
+      const idx = list.findIndex((c) => c.id === msg.id);
+      const rest = list.filter((c) => c.id !== msg.id);
+      const currentId =
+        combat.currentId === msg.id
+          ? ((rest[idx] ?? rest[0] ?? null)?.id ?? null)
+          : combat.currentId;
+      save(ctx, { ...combat, currentId, combatants: rest });
+      return;
+    }
+    case 'combat.roll':
+      save(ctx, rollInitiative(ctx, combat, msg.ids));
+      return;
+    case 'combat.next': {
+      if (!combat.active) throw new ActionError('Es läuft kein Kampf.');
+      if (v.role === 'player') {
+        const cur = combat.combatants.find((c) => c.id === combat.currentId);
+        if (!cur || cur.hidden || !ownedBy(ctx, cur, v.playerId)) deny();
+      }
+      const { combat: next, expired } = advance(combat);
+      save(ctx, next);
+      announceExpired(ctx, expired);
+      return;
+    }
+    case 'combat.prev':
+      if (!combat.active) throw new ActionError('Es läuft kein Kampf.');
+      save(ctx, retreat(combat));
+      return;
+    case 'combat.effect.add': {
+      const c = find(combat, msg.id);
+      if (c.effects.length >= MAX_EFFECTS) throw new ActionError('Zu viele Effekte.');
+      save(
+        ctx,
+        patch(combat, msg.id, (x) => ({
+          ...x,
+          effects: [...x.effects, { id: newId(), name: msg.name, rounds: msg.rounds }],
+        })),
+      );
+      return;
+    }
+    case 'combat.effect.remove':
+      find(combat, msg.id);
+      save(
+        ctx,
+        patch(combat, msg.id, (x) => ({
+          ...x,
+          effects: x.effects.filter((e) => e.id !== msg.effectId),
+        })),
+      );
+      return;
+  }
+}

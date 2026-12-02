@@ -182,6 +182,24 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   expect(Object.keys((await state(player)).tokens)).toHaveLength(0);
   await expect(player.locator('.topbar')).toContainText('Taverne');
 
+  // Kampf: verdeckter Gegner bleibt beim Spieler unsichtbar
+  await gm.getByRole('tab', { name: 'Kampf' }).click();
+  await gm.getByLabel('Name', { exact: true }).fill('Wache');
+  await gm.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await gm.getByLabel('Name', { exact: true }).fill('Lauernder Ork');
+  await gm.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  const ork = gm.locator('.combatant', { hasText: 'Lauernder Ork' });
+  await ork.getByRole('button', { name: 'Vor Spielern verbergen' }).click();
+  await expect(ork).toHaveClass(/hidden/);
+  await gm.getByRole('button', { name: /Kampf beginnen/ }).click();
+  await expect(gm.locator('.initiative-bar')).toContainText('Runde 1');
+  await expect(player.locator('.initiative-bar')).toContainText('Wache');
+  await expect(player.locator('.initiative-bar')).not.toContainText('Ork');
+  await gm.getByRole('button', { name: /Nächster Zug/ }).click();
+  gm.once('dialog', (d) => void d.accept());
+  await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+  await expect(player.locator('.initiative-bar')).toHaveCount(0);
+
   // Teilnehmerverwaltung: umbenennen und entfernen
   await gm.getByRole('tab', { name: 'Spieler' }).click();
   const card = gm.getByTestId('player-card');
