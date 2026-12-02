@@ -8,7 +8,7 @@ import {
 } from '@vtt/shared';
 import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
 import { api } from '../lib/api';
-import { downloadText, logToMarkdown } from '../lib/logExport';
+import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
 import { send } from '../lib/socket';
 import { setSpeaker, speakerOptions, useSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame } from '../lib/store';
@@ -239,7 +239,7 @@ function WhisperNote({ to }: { to: string[] }) {
 
 /** Für das Kürzel „/“ (Chat fokussieren). */
 export const CHAT_INPUT_ID = 'chat-input';
-/** Ganzes Protokoll vom Server holen und als Markdown speichern. */
+/** Protokoll vom Server holen und als Markdown speichern. */
 function LogDownload() {
   const adventure = useGame((s) => s.adventure);
   const players = useGame((s) => s.players);
@@ -248,11 +248,13 @@ function LogDownload() {
   const save = async () => {
     setBusy(true);
     try {
-      const { messages } = await api.get<{ messages: Message[] }>(
+      const { messages, truncated } = await api.get<{ messages: Message[]; truncated?: boolean }>(
         `/api/adventures/${adventure.id}/log`,
       );
-      const name = adventure.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'log';
-      downloadText(`${name}.md`, logToMarkdown(adventure.name, messages, players));
+      downloadText(
+        `${safeFileName(adventure.name)}.md`,
+        logToMarkdown(adventure.name, messages, players, new Date(), truncated === true),
+      );
     } catch (e) {
       useGame.getState().pushError((e as Error).message);
     } finally {

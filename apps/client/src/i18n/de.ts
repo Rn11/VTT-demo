@@ -136,6 +136,7 @@ export const de = {
   keysEnter: 'Form fertig zeichnen (Nebel)',
   keysButton: 'Tastaturkürzel anzeigen',
   logHidden: 'verdeckt',
+  logTruncated: 'Nur die neuesten Einträge – ältere sind nicht enthalten.',
   logExported: 'Exportiert am {date}',
   logDownload: 'Protokoll speichern',
   logDownloadHint: 'Ganzes Protokoll als Markdown-Datei herunterladen (nur, was du sehen darfst)',

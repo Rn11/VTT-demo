@@ -986,6 +986,8 @@ describe('Protokoll-Export', () => {
 
     const forAlex = await alex.get(`/api/adventures/${adv.id}/log`);
     expect(forAlex.status).toBe(200);
+    expect(forAlex.raw.headers.get('cache-control')).toContain('no-store');
+    expect((forAlex.json as { truncated: boolean }).truncated).toBe(false);
     const text = JSON.stringify(forAlex.json);
     expect(text).toContain('Offen');
     expect(text).not.toContain('Geheimwurf');

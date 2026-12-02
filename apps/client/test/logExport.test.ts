@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from '@vtt/shared';
-import { logToMarkdown } from '../src/lib/logExport';
+import { logToMarkdown, safeFileName } from '../src/lib/logExport';
 
 const msg = (over: Partial<Message>): Message => ({
   id: 'm',
@@ -43,5 +43,28 @@ describe('Protokoll-Export', () => {
     expect(md).toContain('Spielleitung: 🎲 Angriff: W20+5 = **17** _(🔒 verdeckt)_');
     expect(md).toContain('Psst _(🤫 geflüstert an Kim, Spielleitung)_');
     expect(md).toContain('Effekt „Gift“ auf Ork endet.');
+  });
+
+  it('entschärft Markdown in Fremdtext und meldet Kürzung', () => {
+    const md = logToMarkdown(
+      'Titel\n# Böse',
+      [msg({ authorName: 'Eve', text: '![x](http://tracker/p.png)' })],
+      {},
+      new Date(),
+      true,
+    );
+    expect(md).not.toContain('![x](http');
+    expect(md).toContain('\\!\\[x\\]\\(http://tracker/p.png\\)');
+    expect(md.split('\n')[0]).toBe('# Titel \\# Böse – Protokoll');
+    expect(md).toContain('Nur die neuesten Einträge');
+  });
+});
+
+describe('safeFileName', () => {
+  it('kürzt, säubert und meidet reservierte Namen', () => {
+    expect(safeFileName('../Gruft: des <Grauens>')).toBe('Gruft des Grauens');
+    expect(safeFileName('CON')).toBe('log');
+    expect(safeFileName('???')).toBe('log');
+    expect(safeFileName('x'.repeat(200))).toHaveLength(80);
   });
 });

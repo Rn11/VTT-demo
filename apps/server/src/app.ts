@@ -128,6 +128,7 @@ export async function buildApp(config: Config) {
     upload: new RateLimiter(60, 60_000),
     /** Vernebelte Kartenbilder sind teuer (sharp). */
     fogMap: new RateLimiter(60, 60_000),
+    log: new RateLimiter(10, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -371,22 +372,26 @@ export async function buildApp(config: Config) {
     return { role: v?.role ?? null };
   });
 
-  /** Ganzes Protokoll (gefiltert wie live) für den Export als Datei. */
-  app.get('/api/adventures/:id/log', async (req) => {
+  /** Protokoll (neueste LOG_EXPORT_MAX Einträge, gefiltert wie live) für den Export als Datei. */
+  app.get('/api/adventures/:id/log', async (req, reply) => {
     const { id } = parse(idParam, req.params);
     const v = viewerFor(req.cookies, id);
     if (!v) return fail(404, 'notFound', { what: 'adventure' });
+    enforce(limits.log, `log:${id}:${clientKey(req)}`);
+    reply.header('Cache-Control', 'private, no-store');
     const rows = db
       .prepare(
         'SELECT * FROM messages WHERE adventure_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?',
       )
-      .all(id, LOG_EXPORT_MAX) as Record<string, unknown>[];
+      .all(id, LOG_EXPORT_MAX + 1) as Record<string, unknown>[];
+    const truncated = rows.length > LOG_EXPORT_MAX;
     const messages = rows
+      .slice(0, LOG_EXPORT_MAX)
       .reverse()
       .map(toMessage)
       .map((m) => visibleMessage(v, m))
       .filter((m): m is Message => m !== null);
-    return { messages };
+    return { messages, truncated };
   });
 
   /* ---------- Dateien ---------- */

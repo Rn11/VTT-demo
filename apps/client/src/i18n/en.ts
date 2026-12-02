@@ -129,6 +129,7 @@ export const en: Dict = {
   keysEnter: 'Finish shape (fog)',
   keysButton: 'Show keyboard shortcuts',
   logHidden: 'hidden',
+  logTruncated: 'Only the newest entries – older ones are not included.',
   logExported: 'Exported on {date}',
   logDownload: 'Save log',
   logDownloadHint: 'Download the whole log as a Markdown file (only what you may see)',
