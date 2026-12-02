@@ -1,4 +1,4 @@
-import type { Combat, Fog, Message, Token } from '@vtt/shared';
+import type { Combat, Door, Fog, Message, Token } from '@vtt/shared';
 
 /** Alle Geräusche des Spieltischs. Erzeugt in `sfx.ts`, keine Audiodateien nötig. */
 export type SfxKind =
@@ -12,7 +12,8 @@ export type SfxKind =
   | 'heal'
   | 'reveal'
   | 'conceal'
-  | 'click';
+  | 'click'
+  | 'door';
 
 /** Ausschnitt des Spielzustands, aus dem Geräusche abgeleitet werden. */
 export interface SfxView {
@@ -20,7 +21,7 @@ export interface SfxView {
   messages: readonly Message[];
   combat: Combat;
   tokens: Readonly<Record<string, Token>>;
-  scenes: Readonly<Record<string, { fog: Fog }>>;
+  scenes: Readonly<Record<string, { fog: Fog; doors?: readonly Door[] }>>;
   ping: { n: number } | null;
 }
 
@@ -58,6 +59,18 @@ function fogSounds(prev: SfxView, next: SfxView): SfxKind[] {
   return [];
 }
 
+/** Eine Tür ging auf oder zu (gleiche ID, anderer Zustand). */
+function doorSounds(prev: SfxView, next: SfxView): SfxKind[] {
+  if (next.scenes === prev.scenes) return [];
+  for (const [id, scene] of Object.entries(next.scenes)) {
+    const before = prev.scenes[id]?.doors;
+    if (!before || !scene.doors || before === scene.doors) continue;
+    const was = new Map(before.map((d) => [d.id, d.open]));
+    if (scene.doors.some((d) => was.has(d.id) && was.get(d.id) !== d.open)) return ['door'];
+  }
+  return [];
+}
+
 /**
  * Geräusche für eine Zustandsänderung (außer Würfeln, die laufen über `newRoll`).
  * Nach einem Neuladen/Wiederverbinden (neues `me`) bleibt es still.
@@ -73,5 +86,5 @@ export function sfxFor(prev: SfxView, next: SfxView): SfxKind[] {
   )
     out.push('turn');
   if (next.ping && next.ping !== prev.ping) out.push('ping');
-  return [...out, ...hpSounds(prev, next), ...fogSounds(prev, next)];
+  return [...out, ...hpSounds(prev, next), ...fogSounds(prev, next), ...doorSounds(prev, next)];
 }

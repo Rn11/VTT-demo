@@ -62,4 +62,18 @@ describe('sfxFor', () => {
     const off = { s: { fog: { ...fog(['reveal']), enabled: false } } };
     expect(sfxFor(prev, view({ scenes: off }))).toEqual([]);
   });
+
+  it('knarzt, wenn eine Tür auf- oder zugeht', () => {
+    const door = { id: 'd', x1: 0, y1: 0, x2: 50, y2: 0, open: false };
+    const prev = view({ scenes: { s: { fog: { enabled: false, shapes: [] }, doors: [door] } } });
+    const opened = view({
+      scenes: { s: { fog: { enabled: false, shapes: [] }, doors: [{ ...door, open: true }] } },
+    });
+    expect(sfxFor(prev, opened)).toEqual(['door']);
+    // Neue Tür gezeichnet: kein Knarzen.
+    const added = view({
+      scenes: { s: { fog: { enabled: false, shapes: [] }, doors: [door, { ...door, id: 'e' }] } },
+    });
+    expect(sfxFor(prev, added)).toEqual([]);
+  });
 });

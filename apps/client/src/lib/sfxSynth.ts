@@ -226,6 +226,37 @@ const RECIPES: Record<SfxKind, (ctx: Ctx, out: AudioNode, t: number, strength: n
       decay: 0.035,
     });
   },
+  door(ctx, out, t) {
+    // Knarzende Angel (gleitender Sägezahn) und dumpfer Holzanschlag am Ende.
+    tone(ctx, out, {
+      t,
+      freq: 190,
+      to: 260,
+      type: 'sawtooth',
+      peak: 0.035,
+      attack: 0.08,
+      decay: 0.3,
+    });
+    burst(ctx, out, {
+      t,
+      type: 'bandpass',
+      freq: 900,
+      to: 1400,
+      q: 6,
+      peak: 0.06,
+      attack: 0.1,
+      decay: 0.25,
+    });
+    burst(ctx, out, {
+      t: t + 0.32,
+      type: 'lowpass',
+      freq: 400,
+      peak: 0.3,
+      attack: 0.002,
+      decay: 0.12,
+    });
+    tone(ctx, out, { t: t + 0.32, freq: 110, to: 70, peak: 0.2, attack: 0.002, decay: 0.15 });
+  },
 };
 
 /** Spielt ein Geräusch sofort (oder nach `delay` Sekunden) über `out`. */
