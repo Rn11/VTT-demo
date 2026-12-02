@@ -296,6 +296,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         grid_type: msg.gridType,
         grid_distance: msg.gridDistance,
         grid_unit: msg.gridUnit,
+        darkness: msg.darkness,
       };
       if (msg.mapAssetId !== undefined) {
         fields.map_asset_id = msg.mapAssetId;
@@ -382,6 +383,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         locked: bool(msg.locked),
         character_id: msg.characterId,
+        light: msg.light,
       });
       const after = token(msg.id);
       if (after.characterId) {

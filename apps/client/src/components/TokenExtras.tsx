@@ -11,6 +11,29 @@ const HP_MAX = 99_999;
 
 type Patch = Omit<Extract<Parameters<typeof send>[0], { type: 'token.update' }>, 'type' | 'id'>;
 
+/** Übliche Lichtquellen (Radius hellen Lichts in Feldern). */
+const LIGHTS = [0, 1, 4, 6, 12] as const;
+
+function LightSelect({ token, onChange }: { token: Token; onChange: (light: number) => void }) {
+  const values = [...new Set<number>([...LIGHTS, token.light])].sort((a, b) => a - b);
+  const label = (n: number) =>
+    (LIGHTS as readonly number[]).includes(n)
+      ? t(`light_${n}` as TextKey)
+      : t('lightCustom', { n: String(n) });
+  return (
+    <label className="inline">
+      {t('tokenLight')}
+      <select value={token.light} onChange={(e) => onChange(Number(e.target.value))}>
+        {values.map((n) => (
+          <option key={n} value={n}>
+            {label(n)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Bogen-Verknüpfung: Lebenspunkte laufen zwischen Figur und Bogen mit. */
 function SheetLink({ token, onChange }: { token: Token; onChange: (id: string | null) => void }) {
   const characters = useGame((s) => s.characters);
@@ -116,6 +139,7 @@ export function TokenExtras({ token }: { token: Token }) {
           {t('tokenLocked')}
         </label>
       </div>
+      <LightSelect token={token} onChange={(light) => update({ light })} />
       <div className="conditions" role="group" aria-label={t('conditions')}>
         {CONDITIONS.map((c) => (
           <button

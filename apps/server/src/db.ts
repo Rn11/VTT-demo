@@ -180,6 +180,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'grid_unit', "grid_unit TEXT NOT NULL DEFAULT 'm'");
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'adventures', 'combat', "combat TEXT NOT NULL DEFAULT '{}'");
 }
 

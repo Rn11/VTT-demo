@@ -10,6 +10,7 @@ import {
   clampFilled,
   CodedError,
   DRAWING_KINDS,
+  LIGHT_MAX,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
   validDrawingShape,
@@ -60,6 +61,7 @@ const exportSchema = z.object({
         gridType: z.enum(['square', 'hex']).optional(),
         gridDistance: z.number().min(0.01).max(10_000).optional(),
         gridUnit: z.string().trim().min(1).max(8).optional(),
+        darkness: z.number().min(0).max(1).optional(),
         sort: z.number().int(),
         fog: z
           .object({
@@ -95,6 +97,7 @@ const exportSchema = z.object({
         conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
         locked: z.boolean().optional(),
         characterId: idS.nullable().optional(),
+        light: z.number().min(0).max(LIGHT_MAX).optional(),
       }),
     )
     .max(20000),
@@ -333,7 +336,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -348,13 +351,14 @@ async function writeImport(
         s.gridUnit ?? 'm',
         s.sort,
         JSON.stringify(s.fog ?? EMPTY_FOG),
+        s.darkness ?? 0,
       );
     }
     for (const t of parsed.tokens) {
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_visible, conditions, locked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_visible, conditions, locked, light) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -371,6 +375,7 @@ async function writeImport(
         t.hpVisible ? 1 : 0,
         JSON.stringify(t.conditions ?? []),
         t.locked ? 1 : 0,
+        t.light ?? 0,
       );
     }
     for (const h of parsed.handouts) {
