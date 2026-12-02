@@ -14,6 +14,7 @@ import {
   clientMessage,
   removeAudioAsset,
   type LibraryAsset,
+  type Scene,
   type Snapshot,
 } from '@vtt/shared';
 
@@ -34,11 +35,21 @@ import {
   playerFromToken,
   type Gm,
 } from './auth';
-import { getAdventure, getAssetRow, toAdventureRow, toAssetRow, type AdventureRow } from './repo';
+import {
+  getAdventure,
+  getAssetRow,
+  getOne,
+  toAdventureRow,
+  toAssetRow,
+  toScene,
+  type AdventureRow,
+} from './repo';
+import { foggedMap } from './fogmap';
 import { Rooms, type Conn } from './rooms';
 import { ActionError, handleAction } from './actions';
 import {
   AssetError,
+  assetPath,
   copyAsset,
   deleteAsset,
   publicAsset,
@@ -110,6 +121,8 @@ export async function buildApp(config: Config) {
     loginIp: new RateLimiter(30, 15 * 60_000),
     join: new RateLimiter(30, 60_000),
     upload: new RateLimiter(60, 60_000),
+    /** Vernebelte Kartenbilder sind teuer (sharp). */
+    fogMap: new RateLimiter(60, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -434,13 +447,30 @@ export async function buildApp(config: Config) {
     return { ok: true };
   });
 
+  /** Aktive Szene mit Nebel, deren Kartenbild diese Datei ist (sonst null). */
+  const foggedSceneFor = (adventureId: string, assetId: string): Scene | null => {
+    const adv = getAdventure(db, adventureId);
+    if (!adv?.activeSceneId) return null;
+    const scene = getOne(db, 'scenes', toScene, adv.activeSceneId, adventureId);
+    return scene && scene.fog.enabled && scene.mapAssetId === assetId ? scene : null;
+  };
+
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {
     const { id } = parse(idParam, req.params);
     const row = getAssetRow(db, id);
-    if (!row || !viewerFor(req.cookies, row.adventureId)) fail(404, 'notFound', { what: 'file' });
+    const viewer = row ? viewerFor(req.cookies, row.adventureId) : null;
+    if (!row || !viewer) return fail(404, 'notFound', { what: 'file' });
+    reply.header('X-Content-Type-Options', 'nosniff');
+    // Karte der aktiven Szene unter Nebel: Spieler bekommen das Bild mit eingebranntem Nebel.
+    const fogged = viewer.role === 'player' ? foggedSceneFor(row.adventureId, id) : null;
+    if (fogged) {
+      enforce(limits.fogMap, `fog:${clientKey(req)}`);
+      reply.header('Cache-Control', 'private, no-cache');
+      reply.type('image/webp');
+      return foggedMap(assetPath(config.dataDir, row.file), fogged.fog, fogged);
+    }
     const thumb = (req.query as Record<string, string | undefined>).thumb === '1' && row.thumb;
     reply.header('Cache-Control', 'private, max-age=31536000, immutable');
-    reply.header('X-Content-Type-Options', 'nosniff');
     reply.type(thumb ? 'image/webp' : row.mime);
     return reply.sendFile(thumb || row.file);
   });

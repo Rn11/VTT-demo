@@ -39,3 +39,12 @@ export function isRevealed(fog: Fog, x: number, y: number): boolean {
   }
   return false;
 }
+
+/** Kurzer Schlüssel für einen Nebelstand (FNV-1a über die Formen), z. B. für Bild-URLs. */
+export function fogKey(fog: Fog): string {
+  if (!fog.enabled) return 'off';
+  let h = 0x811c9dc5;
+  const s = JSON.stringify(fog.shapes);
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
