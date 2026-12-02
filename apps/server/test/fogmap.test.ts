@@ -6,6 +6,44 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+describe('Dunkelmaske mit Wänden', () => {
+  const px = async (svg: string, x: number, y: number) => {
+    const { data } = await sharp(Buffer.from(svg))
+      .greyscale()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    return data[y * 100 + x]!;
+  };
+  const off = { enabled: false, shapes: [] };
+  const map = { mapWidth: 100, mapHeight: 100 };
+  // Wand senkrecht bei x = 50; Licht links, reicht über die ganze Karte.
+  const walls: [number, number, number, number][] = [[50, -10, 50, 110]];
+  const lights = [{ x: 20, y: 50, r: 200 }];
+
+  it('Licht endet an der Wand', async () => {
+    const svg = fogMaskSvg(off, map, 100, 100, { lights, walls, eyes: [] });
+    expect(await px(svg, 30, 50)).toBe(255);
+    expect(await px(svg, 80, 50)).toBe(0);
+  });
+
+  it('Sichtlinien: was keine eigene Figur sieht, bleibt schwarz', async () => {
+    const open = { lights: [{ x: 50, y: 50, r: 200 }], walls: [] as typeof walls, eyes: [] };
+    expect(await px(fogMaskSvg(off, map, 100, 100, open), 90, 50)).toBe(255);
+    // Licht auf der Wand (beidseitig), Auge links: rechts dunkel.
+    const both = {
+      lights: [
+        { x: 50, y: 50, r: 200 },
+        { x: 80, y: 50, r: 200 },
+      ],
+      walls,
+      eyes: [{ x: 20, y: 50 }],
+    };
+    const svg = fogMaskSvg(off, map, 100, 100, both);
+    expect(await px(svg, 30, 50)).toBe(255);
+    expect(await px(svg, 80, 50)).toBe(0);
+  });
+});
+
 describe('Nebelmaske', () => {
   it('nutzt evenodd und begrenzt Koordinaten', () => {
     const svg = fogMaskSvg(

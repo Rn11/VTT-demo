@@ -2,7 +2,15 @@
 import 'pixi.js/unsafe-eval';
 import { useEffect, useRef } from 'react';
 import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } from 'pixi.js';
-import { fogKey, hexCenter, hexRadius, type Scene } from '@vtt/shared';
+import {
+  darkKey,
+  fogKey,
+  hexCenter,
+  hexRadius,
+  isDarkBurned,
+  darkView,
+  type Scene,
+} from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
@@ -41,7 +49,14 @@ const DROP_SETTLE_MS = 400;
 function mapUrl(s: GameState, scene: Scene): string | null {
   if (!scene.mapAssetId) return null;
   const params = new URLSearchParams();
-  if (s.me?.role === 'player' && scene.fog.enabled) params.set('f', fogKey(scene.fog));
+  // Spieler: Nebel und tiefe Dunkelheit brennt der Server ein; der Schlüssel lädt bei Änderung neu.
+  if (s.me?.role === 'player') {
+    const dark = isDarkBurned(scene)
+      ? darkKey(scene, darkView(scene, Object.values(s.tokens), s.me.playerId ?? ''))
+      : '';
+    const key = [scene.fog.enabled ? fogKey(scene.fog) : '', dark].filter(Boolean).join('-');
+    if (key) params.set('f', key);
+  }
   // Zu große Karten verkleinert anfordern, sonst bleibt die Fläche auf schwachen Geräten leer.
   const limit = mapTextureLimit();
   if (Math.max(scene.mapWidth, scene.mapHeight) > limit) params.set('max', String(limit));

@@ -4,6 +4,7 @@ export * from './protocol';
 export * from './sheets';
 export * from './constants';
 export * from './fog';
+export * from './darkness';
 export * from './audio';
 export * from './combat';
 export * from './tables';

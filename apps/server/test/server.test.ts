@@ -777,6 +777,72 @@ describe('Nebel im Kartenbild', () => {
   });
 });
 
+describe('Dunkelheit im Kartenbild', () => {
+  const pixelAt = async (res: { raw: Response }, x: number, y: number) => {
+    const { data, info } = await sharp(Buffer.from(await res.raw.arrayBuffer()))
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const i = (Math.floor(y) * info.width + Math.floor(x)) * info.channels;
+    return [data[i]!, data[i + 1]!, data[i + 2]!];
+  };
+
+  it('brennt tiefe Dunkelheit für Spieler ein, nur Lichtkreise bleiben sichtbar', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const scene = g.state.scenes.find((sc) => sc.id === g.state.adventure.activeSceneId)!;
+    const mapId = scene.mapAssetId!;
+    // Eine sichtbare Figur mit Licht, alle anderen ohne.
+    const torch = g.state.tokens.find((t) => !t.hidden)!;
+    const isUp = (m: ServerMessage) => m.type === 'upsert';
+    for (const t of g.state.tokens)
+      await g.act({ type: 'token.update', id: t.id, light: t.id === torch.id ? 1 : 0 }, isUp);
+    await g.act({ type: 'scene.update', id: scene.id, darkness: 1 }, isUp);
+
+    const res = await alex.get(`/api/assets/${mapId}`);
+    expect(res.raw.headers.get('cache-control')).toContain('no-cache');
+    const lit = await pixelAt(res, torch.x, torch.y);
+    expect(lit).not.toEqual([0, 0, 0]);
+    // Weit weg vom Licht: schwarz. Die Spielleitung sieht das Original.
+    const fx = torch.x > scene.mapWidth / 2 ? 5 : scene.mapWidth - 5;
+    const fy = torch.y > scene.mapHeight / 2 ? 5 : scene.mapHeight - 5;
+    expect(await pixelAt(await alex.get(`/api/assets/${mapId}?d=1`), fx, fy)).toEqual([0, 0, 0]);
+    expect(await pixelAt(await gm.get(`/api/assets/${mapId}`), fx, fy)).not.toEqual([0, 0, 0]);
+
+    // Wand zwischen Licht und Nachbarfeld: dahinter bleibt es schwarz (wie im Browser).
+    const dir = torch.x > scene.mapWidth / 2 ? -1 : 1;
+    const behind = torch.x + dir * 50;
+    expect(await pixelAt(await alex.get(`/api/assets/${mapId}?d=w0`), behind, torch.y)).not.toEqual(
+      [0, 0, 0],
+    );
+    const wx = torch.x + dir * 30;
+    await g.act(
+      { type: 'walls.update', sceneId: scene.id, add: [wx, torch.y - 400, wx, torch.y + 400] },
+      isUp,
+    );
+    const walled = await alex.get(`/api/assets/${mapId}?d=w1`);
+    expect(await pixelAt(walled, behind, torch.y)).toEqual([0, 0, 0]);
+    await g.act({ type: 'walls.update', sceneId: scene.id, clear: true }, isUp);
+
+    // Dämmerung (unter der Schwelle) bleibt unverändert.
+    await g.act({ type: 'scene.update', id: scene.id, darkness: 0.5 }, isUp);
+    const dusk = await alex.get(`/api/assets/${mapId}?d=2`);
+    expect(dusk.raw.headers.get('cache-control')).toContain('immutable');
+    await dusk.raw.arrayBuffer();
+
+    // Tiefe Dunkelheit einer nicht aktiven Szene: Karte gar nicht für Spieler.
+    await g.act({ type: 'scene.update', id: scene.id, darkness: 1 }, isUp);
+    const other = (await g.act(
+      { type: 'scene.create', name: 'Lichtung' },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.id !== scene.id,
+    )) as Extract<ServerMessage, { type: 'upsert'; kind: 'scene' }>;
+    await g.act({ type: 'scene.activate', id: other.item.id }, isUp);
+    expect((await alex.get(`/api/assets/${mapId}?d=3`)).status).toBe(404);
+  });
+});
+
 describe('Dateien', () => {
   it('liefert große Karten auf Wunsch verkleinert (schwache Geräte), auch vernebelt', async () => {
     const gm = await setupGm(srv.base);
