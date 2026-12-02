@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { parseChatCommand } from '../src/lib/chatCommands';
+
+const players = [
+  { id: 'p1', name: 'Alex' },
+  { id: 'p2', name: 'Alex der Große' },
+  { id: 'p3', name: 'Kim' },
+];
+
+describe('parseChatCommand', () => {
+  it('lässt normalen Text und // unverändert', () => {
+    expect(parseChatCommand(' Hallo ', players)).toEqual({ kind: 'chat', text: 'Hallo' });
+    expect(parseChatCommand('//shrug', players)).toEqual({ kind: 'chat', text: '/shrug' });
+  });
+
+  it('würfelt offen und verdeckt mit Beschriftung', () => {
+    expect(parseChatCommand('/r 2W6+3 Angriff mit Axt', players)).toEqual({
+      kind: 'roll',
+      expression: '2W6+3',
+      label: 'Angriff mit Axt',
+      hidden: false,
+    });
+    expect(parseChatCommand('/GR w20', players)).toEqual({
+      kind: 'roll',
+      expression: 'w20',
+      label: undefined,
+      hidden: true,
+    });
+  });
+
+  it('flüstert an den passendsten Spieler oder die SL', () => {
+    expect(parseChatCommand('/w alex der große psst', players)).toEqual({
+      kind: 'chat',
+      text: 'psst',
+      to: ['p2'],
+    });
+    expect(parseChatCommand('/w Alex hallo', players)).toMatchObject({ to: ['p1'], text: 'hallo' });
+    expect(parseChatCommand('/gm Ich schleiche', players)).toEqual({
+      kind: 'chat',
+      text: 'Ich schleiche',
+      to: ['gm'],
+    });
+  });
+
+  it('meldet unbekannte Befehle, Spieler und fehlenden Text', () => {
+    expect(parseChatCommand('/w Bob hi', players)).toMatchObject({ key: 'cmdNoPlayer' });
+    expect(parseChatCommand('/w Kim', players)).toMatchObject({ key: 'cmdHelp' });
+    expect(parseChatCommand('/xyz', players)).toMatchObject({ key: 'cmdUnknown' });
+    expect(parseChatCommand('/r', players)).toMatchObject({ key: 'cmdHelp' });
+  });
+});

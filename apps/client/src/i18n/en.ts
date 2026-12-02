@@ -95,7 +95,11 @@ export const en: Dict = {
   rollLabel: 'What for? (optional)',
   hiddenRoll: 'hidden',
   hiddenRollHint: 'Only you and the game master see the roll',
-  chatPlaceholder: 'Write a message …',
+  chatPlaceholder: 'Write a message … (/? for commands)',
+  cmdHelp:
+    'Commands: /r 2d6+3 text (roll) · /gr d20 (secret roll) · /w Name text (whisper) · /gm text (to the GM) · //text (literal)',
+  cmdUnknown: 'Unknown command {cmd}. /? lists all commands.',
+  cmdNoPlayer: 'No player “{name}” found.',
   send: 'Send',
   hiddenTag: 'hidden',
   emptyLog: 'Nothing has happened yet. Roll or write something!',

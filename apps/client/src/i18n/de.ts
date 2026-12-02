@@ -102,7 +102,11 @@ export const de = {
   rollLabel: 'Wofür? (optional)',
   hiddenRoll: 'verdeckt',
   hiddenRollHint: 'Nur du und die Spielleitung sehen den Wurf',
-  chatPlaceholder: 'Nachricht schreiben …',
+  chatPlaceholder: 'Nachricht schreiben … (/? für Befehle)',
+  cmdHelp:
+    'Befehle: /r 2W6+3 Text (würfeln) · /gr W20 (verdeckt würfeln) · /w Name Text (flüstern) · /gm Text (an die Spielleitung) · //Text (wörtlich)',
+  cmdUnknown: 'Unbekannter Befehl {cmd}. /? zeigt alle Befehle.',
+  cmdNoPlayer: 'Keinen Spieler „{name}“ gefunden.',
   send: 'Senden',
   hiddenTag: 'verdeckt',
   emptyLog: 'Noch nichts passiert. Würfle oder schreib etwas!',

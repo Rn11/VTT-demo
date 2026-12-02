@@ -306,6 +306,18 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await gm.getByRole('tab', { name: 'Protokoll' }).click();
   await expect(gm.locator('.log')).toContainText('zieht aus „Initiative“');
 
+  // Chat-Befehle: Flüstern an die SL und Würfeln per Text
+  await player.getByRole('tab', { name: 'Protokoll' }).click();
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  const chatBox = player.getByLabel('Nachricht schreiben');
+  await chatBox.fill('/gm Ich stehle den Schlüssel');
+  await chatBox.press('Enter');
+  await expect(gm.locator('.log')).toContainText('Ich stehle den Schlüssel');
+  await chatBox.fill('/r 1W4+100 Glück');
+  await chatBox.press('Enter');
+  await expect(gm.getByTestId('log-entry').last()).toContainText('Glück');
+  await expect(chatBox).toHaveValue('');
+
   // Teilnehmerverwaltung: umbenennen und entfernen
   await gm.getByRole('tab', { name: 'Spieler' }).click();
   const card = gm.getByTestId('player-card');
