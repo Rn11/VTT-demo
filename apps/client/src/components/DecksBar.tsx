@@ -10,6 +10,7 @@ import { parseCards } from '../lib/decks';
 import { send } from '../lib/socket';
 import { t, type TextKey } from '../i18n';
 import { confirmDelete } from './ui';
+import { Icon } from './Icon';
 
 type Source = DeckPreset | 'custom';
 
@@ -60,7 +61,7 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
             aria-disabled={empty}
             onClick={() => draw(true)}
           >
-            🤫
+            <Icon name="whisper" />
           </button>
         </span>
       )}
@@ -73,7 +74,7 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
             aria-label={`${t('deckShuffle')}: ${deck.name}`}
             onClick={() => send({ type: 'deck.shuffle', id: deck.id })}
           >
-            🔀
+            <Icon name="shuffle" />
           </button>
           <button
             type="button"
@@ -85,7 +86,7 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
               send({ type: 'deck.update', id: deck.id, playersCanDraw: !deck.playersCanDraw })
             }
           >
-            ✋
+            <Icon name="card" />
           </button>
           <button
             type="button"
@@ -95,7 +96,7 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
             aria-pressed={deck.visible}
             onClick={() => send({ type: 'deck.update', id: deck.id, visible: !deck.visible })}
           >
-            {deck.visible ? '👁️' : '🙈'}
+            {deck.visible ? <Icon name="eye" /> : <Icon name="eyeOff" />}
           </button>
           <button
             type="button"

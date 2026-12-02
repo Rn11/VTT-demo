@@ -9,6 +9,7 @@ import { mapCenter } from './MapView';
 import { TokenExtras } from './TokenExtras';
 import { LibraryPicker } from './LibraryPicker';
 import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
+import { Icon } from './Icon';
 
 function Scenes() {
   const scenes = Object.values(useGame((s) => s.scenes)).sort((a, b) => a.sort - b.sort);
@@ -55,7 +56,7 @@ function Scenes() {
                 if (n?.trim()) send({ type: 'scene.update', id: s.id, name: n.trim() });
               }}
             >
-              ✎
+              <Icon name="pencil" />
             </button>
             <button
               type="button"

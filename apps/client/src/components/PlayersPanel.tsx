@@ -5,6 +5,7 @@ import { send } from '../lib/socket';
 import { shownSceneId, useGame } from '../lib/store';
 import { t } from '../i18n';
 import { Section } from './ui';
+import { Icon } from './Icon';
 
 function useCopied(): [boolean, () => void] {
   const [copied, setCopied] = useState(false);
@@ -160,7 +161,7 @@ function PlayerCard({ p }: { p: Player }) {
           onClick={() => void personalLink()}
           title={t('personalLinkHint')}
         >
-          🔗 {copied ? t('copied') : t('personalLink')}
+          <Icon name="link" /> {copied ? t('copied') : t('personalLink')}
         </button>
         <button
           type="button"

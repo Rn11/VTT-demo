@@ -5,6 +5,7 @@ import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { isOwn } from './CombatPanel';
+import { Icon } from './Icon';
 
 const QUICK_DICE = [20, 12, 10, 8, 6, 4] as const;
 const NO_QUICK_ROLLS: QuickRoll[] = [];
@@ -98,7 +99,7 @@ export function MonsterTurn() {
                 className="small"
                 onClick={() => roll(q.expression, q.label)}
               >
-                🎲 {q.label}
+                <Icon name="dice" /> {q.label}
               </button>
             ))}
           </div>

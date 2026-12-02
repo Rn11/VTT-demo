@@ -5,9 +5,13 @@ import { CONDITION_ICONS } from './conditions';
 import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { labelBoost } from './nameTag';
+import { badgeSpots } from './tokenArt';
 
 const FONT = 'Inter Variable, system-ui, sans-serif';
 const GOLD = '#ebcf86';
+const BRONZE = '#9c7a3c';
+/** Plakettenschrift schärfer rendern, damit sie beim Hineinzoomen nicht verschwimmt. */
+const BADGE_RESOLUTION = 3;
 
 /** Dauer der Effekte (ms). */
 const FX = { flash: 450, float: 1200, pop: 320, badge: 420 } as const;
@@ -72,15 +76,9 @@ export class TokenView {
   });
   private assetId: string | null = null;
   private hpBar = new Graphics();
-  private badges = new Text({
-    text: '',
-    style: {
-      fontFamily: 'system-ui, sans-serif',
-      fontSize: 14,
-      fill: '#ffffff',
-      stroke: { color: '#000000', width: 3 },
-    },
-  });
+  /** Zustands-Plaketten rund um den Rand. */
+  private badges = new Container();
+  private badgeKey = '';
 
   /** Effekte: Treffer-Blitz, Zug-Ring, schwebende Zahlen. */
   private flash = new Graphics();
@@ -99,7 +97,6 @@ export class TokenView {
     this.letters.anchor.set(0.5);
     this.label.anchor.set(0.5, 0);
     this.nameTag.addChild(this.plate, this.label);
-    this.badges.anchor.set(0.5, 1);
     this.flash.visible = false;
     this.halo.visible = false;
     this.root.addChild(
@@ -152,19 +149,27 @@ export class TokenView {
       .fill({ color: 0xffffff, alpha: 0.12 });
     this.mask.clear().circle(0, 0, inner).fill('#ffffff');
 
-    // Rahmen: dunkle Kante, Farbring, feine helle Innenlinie; Auswahl leuchtet golden.
+    // Rahmen: Bronzering mit Lichtkante oben links und Schattenkante unten rechts,
+    // innen ein Farbband (Besitzer/Figur); Auswahl leuchtet golden.
+    const mid = r - rim / 2;
     this.frame.clear();
     if (selected)
       this.frame.circle(0, 0, r + rim * 0.9).stroke({ width: rim * 1.4, color: GOLD, alpha: 0.45 });
     this.frame
-      .circle(0, 0, r)
-      .stroke({ width: 1.5, color: 0x000000, alpha: 0.7 })
-      .circle(0, 0, r - rim / 2)
-      .stroke({ width: rim, color: selected ? GOLD : accent })
-      .circle(0, 0, inner)
-      .stroke({ width: 1, color: 0xffffff, alpha: 0.35 })
-      .arc(0, 0, r - rim / 2, Math.PI * 1.1, Math.PI * 1.6)
-      .stroke({ width: rim * 0.45, color: 0xffffff, alpha: 0.35 });
+      .circle(0, 0, r + 0.5)
+      .stroke({ width: 1.5, color: 0x000000, alpha: 0.75 })
+      .circle(0, 0, mid)
+      .stroke({ width: rim, color: selected ? GOLD : BRONZE })
+      .moveTo(Math.cos(Math.PI * 1.05) * mid, Math.sin(Math.PI * 1.05) * mid)
+      .arc(0, 0, mid, Math.PI * 1.05, Math.PI * 1.7)
+      .stroke({ width: rim * 0.5, color: 0xfff1c8, alpha: 0.55 })
+      .moveTo(Math.cos(Math.PI * 0.05) * mid, Math.sin(Math.PI * 0.05) * mid)
+      .arc(0, 0, mid, Math.PI * 0.05, Math.PI * 0.7)
+      .stroke({ width: rim * 0.6, color: 0x000000, alpha: 0.35 })
+      .circle(0, 0, inner + rim * 0.15)
+      .stroke({ width: Math.max(1.5, rim * 0.45), color: accent })
+      .circle(0, 0, inner - rim * 0.1)
+      .stroke({ width: 1, color: 0x000000, alpha: 0.5 });
 
     this.letters.text = initials(tok.name);
     this.letters.style.fontSize = Math.max(
@@ -303,7 +308,8 @@ export class TokenView {
     const tp = (now - this.started.pop) / FX.pop;
     const tb = (now - this.started.badge) / FX.badge;
     this.root.scale.set(tp < 1 ? Math.max(0.01, easeOutBack(tp)) : 1);
-    this.badges.scale.set(tb < 1 ? 1 + 0.6 * Math.sin(tb * Math.PI) * (1 - tb) : 1);
+    const badgeScale = tb < 1 ? 1 + 0.6 * Math.sin(tb * Math.PI) * (1 - tb) : 1;
+    for (const b of this.badges.children) b.scale.set(badgeScale);
     return tp < 1 || tb < 1;
   }
 
@@ -382,15 +388,51 @@ export class TokenView {
       const share = Math.max(0, Math.min(1, tok.hp / tok.hpMax));
       const color = share > 0.5 ? '#5cbf60' : share > 0.25 ? '#e0a030' : '#d0463a';
       this.hpBar
-        .roundRect(-w / 2 - 1, top - 1, w + 2, h + 2, (h + 2) / 2)
-        .fill({ color: 0x000000, alpha: 0.75 });
-      if (share > 0) this.hpBar.roundRect(-w / 2, top, w * share, h, h / 2).fill(color);
+        .roundRect(-w / 2 - 1.5, top - 1.5, w + 3, h + 3, (h + 3) / 2)
+        .fill({ color: 0x0d0a07, alpha: 0.85 })
+        .stroke({ width: 1, color: GOLD, alpha: 0.55 });
+      if (share > 0)
+        this.hpBar
+          .roundRect(-w / 2, top, w * share, h, h / 2)
+          .fill(color)
+          .roundRect(-w / 2 + 1, top + 0.5, Math.max(0, w * share - 2), h * 0.4, h * 0.2)
+          .fill({ color: 0xffffff, alpha: 0.28 });
+      for (const q of [0.25, 0.5, 0.75])
+        this.hpBar
+          .moveTo(-w / 2 + w * q, top)
+          .lineTo(-w / 2 + w * q, top + h)
+          .stroke({ width: 1, color: 0x000000, alpha: 0.35 });
     }
     const icons = tok.conditions.map((c) => CONDITION_ICONS[c]);
     if (tok.locked) icons.push('🔒');
-    this.badges.text = icons.join(' ');
-    this.badges.style.fontSize = Math.max(11, Math.min(20, grid * 0.24));
-    this.badges.position.set(0, tok.hp !== null && tok.hpMax ? top - 2 : -r - 2);
+    this.drawBadges(icons, r, grid);
+  }
+
+  /** Zustände als kleine Plaketten am Rand (oben rechts beginnend). */
+  private drawBadges(icons: string[], r: number, grid: number): void {
+    const size = Math.max(12, Math.min(22, grid * 0.26));
+    const key = `${icons.join('|')}:${r}:${size}`;
+    if (key === this.badgeKey) return;
+    this.badgeKey = key;
+    this.badges.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const spots = badgeSpots(icons.length, r + size * 0.1, size);
+    icons.forEach((icon, i) => {
+      const spot = spots[i]!;
+      const disc = new Graphics()
+        .circle(0, 0, size / 2)
+        .fill({ color: 0x15100b, alpha: 0.92 })
+        .stroke({ width: 1.25, color: GOLD, alpha: 0.85 });
+      const glyph = new Text({
+        text: icon,
+        style: { fontFamily: 'system-ui, sans-serif', fontSize: size * 0.62, fill: '#f5ecd9' },
+        resolution: BADGE_RESOLUTION,
+      });
+      glyph.anchor.set(0.5);
+      const badge = new Container();
+      badge.addChild(disc, glyph);
+      badge.position.set(spot.x, spot.y);
+      this.badges.addChild(badge);
+    });
   }
 
   private fitSprite(inner: number): void {

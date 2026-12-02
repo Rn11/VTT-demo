@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { DICE_STYLES, type DiceStyle } from '../lib/diceLook';
 import { useMotion } from '../lib/motion';
 import { diceHits, useSfx } from '../lib/sfx';
+import { Icon } from './Icon';
 
 const KEY = 'vtt.dice3d';
 const STYLE_KEY = 'vtt.diceStyle';
@@ -73,7 +74,9 @@ export function Dice3DToggle() {
   const sfx = useSfx();
   return (
     <details className="dice-options">
-      <summary title={t('diceOptions')}>🎲 {t('diceOptions')}</summary>
+      <summary title={t('diceOptions')}>
+        <Icon name="dice" /> {t('diceOptions')}
+      </summary>
       <div className="dice-options-panel">
         <label className="check" title={t('dice3dHint')}>
           <input type="checkbox" checked={on} onChange={toggle} /> {t('dice3dHint')}
