@@ -10,6 +10,7 @@ import { isBrushTool, shownSceneId, useGame, type GameState, type MapTool } from
 import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
+import { WallEditor } from './map/WallEditor';
 import { WeatherLayer } from './map/WeatherLayer';
 import { LightingLayer, type LightSource } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
@@ -77,6 +78,7 @@ class MapRenderer {
   private lighting = new LightingLayer();
   private weather = new WeatherLayer();
   private preview = new Graphics();
+  private walls = new WallEditor(() => this.sceneId);
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
@@ -126,6 +128,7 @@ class MapRenderer {
       this.lighting.dark,
       this.fog.root,
       this.preview,
+      this.walls.root,
       this.measureLayer.root,
     );
     this.fog.root.eventMode = 'none';
@@ -203,8 +206,12 @@ class MapRenderer {
     this.draw.sync(s, scene.id);
     this.syncSignals(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
+    const isGm = s.me?.role === 'gm';
+    const walling = s.mapTool === 'wall';
+    this.walls.sync(scene, isGm && (walling || scene.darkness > 0), this.world.scale.x);
+    if (!walling && this.walls.active) this.walls.cancel();
     const drawing = isFogTool(s.mapTool);
-    const blocking = drawing || s.mapTool === 'ruler' || isDrawTool(s.mapTool);
+    const blocking = drawing || walling || s.mapTool === 'ruler' || isDrawTool(s.mapTool);
     this.tokenLayer.eventMode = blocking ? 'none' : 'passive';
     this.app.canvas.style.cursor = blocking ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
@@ -222,6 +229,7 @@ class MapRenderer {
     this.lighting.reset();
     this.draw.clear();
     this.fogEditor.cancel();
+    this.walls.cancel();
   }
 
   private drawScene(scene: Scene, url: string | null): void {
@@ -346,6 +354,10 @@ class MapRenderer {
   private onBackgroundDown(e: FederatedPointerEvent): void {
     const tool = useGame.getState().mapTool;
     if (e.button === 0 && this.fogEditor.down(tool, this.world.toLocal(e.global))) return;
+    if (e.button === 0 && tool === 'wall') {
+      this.walls.down(this.world.toLocal(e.global));
+      return;
+    }
     if (tool === 'pan' && e.button === 0 && e.altKey) {
       this.sendPing(e.global.x, e.global.y, e.shiftKey);
       return;
@@ -387,6 +399,8 @@ class MapRenderer {
     } else if (this.ruler) {
       const p = this.world.toLocal(e.global);
       this.showMeasure(this.ruler.x, this.ruler.y, p.x, p.y, true);
+    } else if (this.walls.move(this.world.toLocal(e.global))) {
+      // Wandzug folgt dem Zeiger
     } else if (this.fogEditor.move(this.world.toLocal(e.global), e.buttons)) {
       // Nebel bearbeitet
     } else if (this.pan) {
@@ -476,6 +490,10 @@ class MapRenderer {
       this.fogEditor.finish();
       return;
     }
+    if (tool === 'wall') {
+      this.walls.finish();
+      return;
+    }
     if (tool !== 'pan') return;
     const rect = this.app.canvas.getBoundingClientRect();
     this.sendPing(e.clientX - rect.left, e.clientY - rect.top, e.shiftKey);
@@ -522,6 +540,14 @@ class MapRenderer {
     if (el?.closest('input, textarea, select, [contenteditable]')) return;
     if (tool === 'ruler' || isDrawTool(tool)) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
+      return;
+    }
+    if (tool === 'wall') {
+      if (e.key === 'Enter') this.walls.finish();
+      else if (e.key === 'Escape') {
+        if (this.walls.active) this.walls.cancel();
+        else useGame.getState().setMapTool('pan');
+      }
       return;
     }
     if (e.key === 'Enter' && !this.fogEditor.brushing) this.fogEditor.finish();
@@ -622,6 +648,7 @@ class MapRenderer {
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
     this.lighting.destroy();
+    this.walls.destroy();
     this.weather.destroy();
     const c = this.app.canvas;
     c.removeEventListener('wheel', this.onWheel);
@@ -658,6 +685,7 @@ function hintFor(tool: MapTool): string {
   if (tool === 'fog-reveal-rect' || tool === 'fog-hide-rect') return t('fogHintRect');
   if (isBrushTool(tool)) return t('fogHintBrush');
   if (isFogTool(tool)) return t('fogHintPoly');
+  if (tool === 'wall') return t('wallHint');
   return isCoarsePointer() ? t('mapHintTouch') : `${t('mapHint')} · ${t('pingHint')}`;
 }
 

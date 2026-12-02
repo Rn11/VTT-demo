@@ -58,17 +58,20 @@ function ToolButton({
   current,
   label,
   toggle,
+  title,
 }: {
   tool: MapTool;
   current: MapTool;
   label: TextKey;
   toggle: (next: MapTool) => void;
+  title?: string;
 }) {
   return (
     <button
       type="button"
       className={current === tool ? '' : 'secondary'}
       aria-pressed={current === tool}
+      title={title}
       onClick={() => toggle(tool)}
     >
       {t(label)}
@@ -100,8 +103,42 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
         {t('draw')}
       </button>
       {isGm && <FogTools scene={scene} tool={tool} toggle={toggle} />}
+      {isGm && <WallTools scene={scene} tool={tool} toggle={toggle} />}
       {drawOpen && <DrawTools scene={scene} tool={tool} toggle={toggle} isGm={isGm} />}
     </div>
+  );
+}
+
+function WallTools({ scene, tool, toggle }: ToolProps) {
+  const count = scene.walls.length;
+  const clear = () => {
+    if (confirmDelete(t('wallClearTarget')))
+      send({ type: 'walls.update', sceneId: scene.id, clear: true });
+  };
+  return (
+    <>
+      <ToolButton
+        tool="wall"
+        current={tool}
+        label="wallDraw"
+        toggle={toggle}
+        title={t('wallsTitle')}
+      />
+      {tool === 'wall' && count > 0 && (
+        <>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => send({ type: 'walls.update', sceneId: scene.id, undo: 1 })}
+          >
+            {t('wallUndo')}
+          </button>
+          <button type="button" className="secondary" onClick={clear}>
+            {t('wallClear')}
+          </button>
+        </>
+      )}
+    </>
   );
 }
 

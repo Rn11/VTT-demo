@@ -350,6 +350,12 @@ export const en: Dict = {
   fogRevealAll: 'Reveal all',
   fogHideAll: 'Cover all',
   fogHintRect: 'Drag a rectangle · Esc: leave tool',
+  wallsTitle: 'Walls block token light (takes effect in darkness)',
+  wallDraw: 'Draw wall',
+  wallUndo: 'Remove last wall',
+  wallClear: 'Clear all walls',
+  wallClearTarget: 'all walls in this scene',
+  wallHint: 'Click: add corner · Double-click/Enter: finish wall · Esc: cancel',
   fogHintPoly: 'Click: add corner · Double-click/Enter: done · Esc: cancel',
 
   playersTitle: 'Participants',
