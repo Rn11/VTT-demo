@@ -337,6 +337,7 @@ export const de = {
 
   dice3dHint: '3D-Würfel über der Karte zeigen (nur auf diesem Gerät)',
   diceOptions: 'Würfel',
+  reduceMotion: 'Weniger Bewegung (keine Animationen auf der Karte)',
   diceStyle: 'Würfel-Aussehen',
   diceStyleGlass: 'Glas',
   diceStyleMarble: 'Marmor',

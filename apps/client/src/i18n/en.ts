@@ -321,6 +321,7 @@ export const en: Dict = {
 
   dice3dHint: 'Show 3D dice over the map (this device only)',
   diceOptions: 'Dice',
+  reduceMotion: 'Reduce motion (no animations on the map)',
   diceStyle: 'Dice look',
   diceStyleGlass: 'Glass',
   diceStyleMarble: 'Marble',

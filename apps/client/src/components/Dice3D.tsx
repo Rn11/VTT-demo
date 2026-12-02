@@ -4,6 +4,7 @@ import type { Message } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { DICE_STYLES, type DiceStyle } from '../lib/diceLook';
+import { useMotion } from '../lib/motion';
 
 const KEY = 'vtt.dice3d';
 const STYLE_KEY = 'vtt.diceStyle';
@@ -64,9 +65,10 @@ const STYLE_LABEL = {
   classic: 'diceStyleClassic',
 } as const;
 
-/** Würfel-Optionen (pro Gerät): 3D an/aus und Aussehen der Würfel. */
+/** Würfel- und Effekt-Optionen (pro Gerät): 3D an/aus, Aussehen der Würfel, weniger Bewegung. */
 export function Dice3DToggle() {
   const { on, toggle, style, setStyle } = useDice3D();
+  const motion = useMotion();
   return (
     <details className="dice-options">
       <summary title={t('diceOptions')}>🎲 {t('diceOptions')}</summary>
@@ -91,6 +93,10 @@ export function Dice3DToggle() {
             </button>
           ))}
         </div>
+        <label className="check reduce-motion-toggle">
+          <input type="checkbox" checked={motion.reduced} onChange={motion.toggle} />{' '}
+          {t('reduceMotion')}
+        </label>
       </div>
     </details>
   );
