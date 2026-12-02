@@ -14,6 +14,7 @@ import {
   CodedError,
   DRAWING_KINDS,
   LIGHT_MAX,
+  WEATHERS,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
   validDrawingShape,
@@ -69,6 +70,7 @@ const exportSchema = z.object({
         gridDistance: z.number().min(0.01).max(10_000).optional(),
         gridUnit: z.string().trim().min(1).max(8).optional(),
         darkness: z.number().min(0).max(1).optional(),
+        weather: z.enum(WEATHERS).optional(),
         sort: z.number().int(),
         fog: z
           .object({
@@ -389,7 +391,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -405,6 +407,7 @@ async function writeImport(
         s.sort,
         JSON.stringify(s.fog ?? EMPTY_FOG),
         s.darkness ?? 0,
+        s.weather ?? 'none',
       );
     }
     for (const t of parsed.tokens) {

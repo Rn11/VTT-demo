@@ -442,6 +442,15 @@ describe('Licht und Dunkelheit', () => {
     g.send({ type: 'scene.update', id: sceneId, darkness: 0.8 });
     await expect(dark).resolves.toMatchObject({ item: { darkness: 0.8 } });
 
+    const rain = a.next((m) => m.type === 'upsert' && m.kind === 'scene');
+    g.send({ type: 'scene.update', id: sceneId, weather: 'rain' });
+    await expect(rain).resolves.toMatchObject({ item: { weather: 'rain', darkness: 0.8 } });
+    const badWeather = await g.act(
+      { type: 'scene.update', id: sceneId, weather: 'hail' } as never,
+      isError,
+    );
+    expect(badWeather.type).toBe('error');
+
     const torch = g.state.tokens.find((t) => !t.hidden && t.sceneId === sceneId)!;
     const lit = a.next((m) => m.type === 'upsert' && m.kind === 'token');
     g.send({ type: 'token.update', id: torch.id, light: 4 });
@@ -745,6 +754,11 @@ describe('Export und Import', () => {
       { type: 'deck.draw', id: deckId },
       (m) => m.type === 'upsert' && m.kind === 'deck' && m.item.remaining === 2,
     );
+    const firstScene = before.state.scenes[0]!.id;
+    await before.act(
+      { type: 'scene.update', id: firstScene, weather: 'snow', darkness: 0.4 },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.weather === 'snow',
+    );
 
     const exp = await gm.get(`/api/adventures/${adv.id}/export`);
     expect(exp.status).toBe(200);
@@ -767,6 +781,7 @@ describe('Export und Import', () => {
       { name: 'Alarm', segments: 6, filled: 0, visible: false, playersCanEdit: true },
     ]);
     expect(after.state.decks).toMatchObject([{ name: 'Omen', size: 3, remaining: 2 }]);
+    expect(after.state.scenes[0]).toMatchObject({ weather: 'snow', darkness: 0.4 });
     expect(after.state.adventure.activeSceneId).toBeTruthy();
     expect(after.state.adventure.activeSceneId).not.toBe(before.state.adventure.activeSceneId);
     expect(after.state.scenes[0]!.mapAssetId).toBe(

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONDITIONS, DRAWING_KINDS } from './types';
+import { CONDITIONS, DRAWING_KINDS, WEATHERS } from './types';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -58,6 +58,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     gridDistance: z.number().min(0.01).max(10_000).optional(),
     gridUnit: z.string().trim().min(1).max(8).optional(),
     darkness: z.number().min(0).max(1).optional(),
+    weather: z.enum(WEATHERS).optional(),
   }),
   z.object({ type: z.literal('scene.delete'), id }),
   z.object({

@@ -16,6 +16,7 @@ import { send } from '../lib/socket';
 import { isBrushTool, shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
 import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
+import { WeatherLayer } from './map/WeatherLayer';
 import { LightingLayer, type LightSource } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer } from './map/MeasureLayer';
@@ -83,6 +84,7 @@ class MapRenderer {
   private tokens = new Map<string, TokenView>();
   private fog = new FogLayer();
   private lighting = new LightingLayer();
+  private weather = new WeatherLayer();
   private preview = new Graphics();
   /** Begonnene Nebelform: Rechteck (Start + aktuelle Ecke) oder Polygonecken. */
   private brush: { op: 'reveal' | 'hide'; radius: number; points: number[] } | null = null;
@@ -136,7 +138,7 @@ class MapRenderer {
       this.measureLayer.root,
     );
     this.fog.root.eventMode = 'none';
-    app.stage.addChild(this.world);
+    app.stage.addChild(this.world, this.weather.root);
     app.stage.eventMode = 'static';
     app.stage.hitArea = app.screen;
     app.stage.on('pointerdown', (e) => this.onBackgroundDown(e));
@@ -161,9 +163,16 @@ class MapRenderer {
     this.draw.layer.setSparkle(!useMotion.getState().reduced);
     this.draw.layer.tick(now);
     let busy = false;
-    for (const v of this.tokens.values()) busy = v.tick(now, ticker.deltaMS) || busy;
+    const zoom = this.world.scale.x;
+    for (const v of this.tokens.values()) {
+      v.setZoom(zoom);
+      busy = v.tick(now, ticker.deltaMS) || busy;
+    }
     this.tokenFx = busy;
     this.updateLighting(now);
+    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
+    this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
+    this.weather.tick(now, this.app.screen.width, this.app.screen.height);
   };
 
   /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen). */
@@ -733,6 +742,7 @@ class MapRenderer {
     return (
       this.draw.layer.animated ||
       this.lighting.animated ||
+      this.weather.animated ||
       [...this.tokens.values()].some((v) => v.pulsing)
     );
   }
@@ -749,6 +759,7 @@ class MapRenderer {
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
     this.lighting.destroy();
+    this.weather.destroy();
     const c = this.app.canvas;
     c.removeEventListener('wheel', this.onWheel);
     c.removeEventListener('pointerdown', this.onTouchDown);
