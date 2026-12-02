@@ -51,6 +51,10 @@ const TEXTS = {
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
   tooManyClocks: ['Zu viele Uhren.', 'Too many clocks.'],
+  tooManyCharacters: [
+    'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
+    'You already have a lot of characters. Please have old ones deleted.',
+  ],
   tooManyDecks: ['Zu viele Kartenstapel.', 'Too many decks.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
   tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],
@@ -87,6 +91,7 @@ const TEXTS = {
     'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF) and audio (MP3, OGG, WAV, M4A).',
   ],
   importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
+  importTooLarge: ['Das Archiv ist entpackt zu groß.', 'The archive is too large once unpacked.'],
   importMissingJson: [
     'In der Datei fehlt adventure.json.',
     'adventure.json is missing from the file.',

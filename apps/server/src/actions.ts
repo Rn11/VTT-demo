@@ -52,6 +52,9 @@ import { handlePointer, type PointerMessage } from './pointers';
 
 export class ActionError extends CodedError {}
 
+/** Höchstzahl eigener Charaktere je Spieler (Schutz vor vollgemüllter Datenbank). */
+export const CHARACTER_MAX_PER_PLAYER = 20;
+
 interface Ctx {
   db: Db;
   rooms: Rooms;
@@ -487,6 +490,14 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (!isTemplateId(msg.templateId)) throw new ActionError('unknownTemplate');
       const owner = isGm ? msg.ownerPlayerId : playerId;
       requirePlayer(ctx, owner);
+      if (!isGm) {
+        const own = db
+          .prepare(
+            'SELECT COUNT(*) AS n FROM characters WHERE adventure_id = ? AND owner_player_id = ?',
+          )
+          .get(advId, owner) as { n: number };
+        if (Number(own.n) >= CHARACTER_MAX_PER_PLAYER) throw new ActionError('tooManyCharacters');
+      }
       const id = newId();
       db.prepare(
         'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id) VALUES (?, ?, ?, ?, ?)',

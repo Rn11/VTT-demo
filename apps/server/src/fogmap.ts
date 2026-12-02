@@ -56,16 +56,51 @@ export function fogMaskSvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#000"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}</g></svg>`;
 }
 
-async function render(file: string, fog: Fog, scene: Scene): Promise<Buffer> {
-  const meta = await sharp(file).metadata();
-  const w = meta.width ?? scene.mapWidth;
-  const h = meta.height ?? scene.mapHeight;
-  const mask = Buffer.from(fogMaskSvg(fog, scene, w, h));
+/** Dekodierte, auf Schwarz geplättete Karte (Rohpixel). Dekodieren kostet bei großen Karten Sekunden. */
+interface Base {
+  file: string;
+  data: Buffer;
+  width: number;
+  height: number;
+  channels: 3;
+}
+/** Nur Karten bis zu dieser Pixelzahl im Speicher halten (40 MP ≈ 120 MB roh). */
+const BASE_MAX_PIXELS = 40_000_000;
+/** Rohbild wird nach so langer Nichtnutzung freigegeben. */
+const BASE_IDLE_MS = 5 * 60_000;
+let base: Base | null = null;
+let baseTimer: ReturnType<typeof setTimeout> | null = null;
+
+function keepBase(b: Base): void {
+  base = b;
+  if (baseTimer) clearTimeout(baseTimer);
+  baseTimer = setTimeout(() => (base = null), BASE_IDLE_MS);
+  baseTimer.unref();
+}
+
+async function loadBase(file: string): Promise<Base> {
+  if (base?.file === file) {
+    keepBase(base);
+    return base;
+  }
   // Erst auf Schwarz plätten: auch der Alphakanal darf unter dem Nebel nichts verraten.
-  return sharp(file)
+  const { data, info } = await sharp(file)
     .flatten({ background: '#000000' })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const b: Base = { file, data, width: info.width, height: info.height, channels: 3 };
+  if (info.width * info.height <= BASE_MAX_PIXELS) keepBase(b);
+  return b;
+}
+
+async function render(file: string, fog: Fog, scene: Scene): Promise<Buffer> {
+  const b = await loadBase(file);
+  const mask = Buffer.from(fogMaskSvg(fog, scene, b.width, b.height));
+  // JPEG statt WebP: Bild ist ohnehin deckend, kodiert bei großen Karten mehrfach schneller.
+  return sharp(b.data, { raw: { width: b.width, height: b.height, channels: b.channels } })
     .composite([{ input: mask, blend: 'multiply' }])
-    .webp({ quality: 85 })
+    .jpeg({ quality: 90 })
     .toBuffer();
 }
 

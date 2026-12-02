@@ -76,6 +76,7 @@ export const de = {
   back: 'Zur Übersicht',
   gm: 'Spielleitung',
   online: 'online',
+  notSentOffline: 'Keine Verbindung – nicht gesendet. Bitte gleich noch einmal versuchen.',
   offlineShort: 'offline',
   soundOn: 'Ton an',
   soundOnHint: 'Klicke hier, damit du Musik und Geräusche hörst.',

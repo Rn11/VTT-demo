@@ -71,6 +71,7 @@ export const en: Dict = {
   back: 'Back to overview',
   gm: 'Game master',
   online: 'online',
+  notSentOffline: 'Not connected – not sent. Please try again in a moment.',
   offlineShort: 'offline',
   soundOn: 'Sound on',
   soundOnHint: 'Click here to hear music and sounds.',
