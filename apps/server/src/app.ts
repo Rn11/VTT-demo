@@ -15,6 +15,7 @@ import {
   removeAudioAsset,
   type LibraryAsset,
   type Scene,
+  type Message,
   type Snapshot,
 } from '@vtt/shared';
 
@@ -42,6 +43,7 @@ import {
   toAdventureRow,
   toAssetRow,
   toScene,
+  toMessage,
   type AdventureRow,
 } from './repo';
 import { foggedMap } from './fogmap';
@@ -59,7 +61,10 @@ import {
 } from './assets';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent } from './samples';
-import type { Viewer } from './visibility';
+import { visibleMessage, type Viewer } from './visibility';
+
+/** Höchstens so viele Einträge im Protokoll-Export. */
+const LOG_EXPORT_MAX = 20_000;
 import { scheduleBackups } from './backup';
 import {
   RateLimiter,
@@ -364,6 +369,24 @@ export async function buildApp(config: Config) {
     const { id } = parse(idParam, req.params);
     const v = viewerFor(req.cookies, id);
     return { role: v?.role ?? null };
+  });
+
+  /** Ganzes Protokoll (gefiltert wie live) für den Export als Datei. */
+  app.get('/api/adventures/:id/log', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const v = viewerFor(req.cookies, id);
+    if (!v) return fail(404, 'notFound', { what: 'adventure' });
+    const rows = db
+      .prepare(
+        'SELECT * FROM messages WHERE adventure_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?',
+      )
+      .all(id, LOG_EXPORT_MAX) as Record<string, unknown>[];
+    const messages = rows
+      .reverse()
+      .map(toMessage)
+      .map((m) => visibleMessage(v, m))
+      .filter((m): m is Message => m !== null);
+    return { messages };
   });
 
   /* ---------- Dateien ---------- */
