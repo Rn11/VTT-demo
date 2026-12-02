@@ -1,0 +1,16 @@
+# Spieltisch nur auf 127.0.0.1:3000, nginx auf dem Host übernimmt HTTPS (siehe nginx/vtt.conf).
+# Start (im Ordner deploy/): docker compose -f docker-compose.nginx.yml --env-file .env up -d --build
+services:
+  vtt:
+    build: ..
+    restart: unless-stopped
+    environment:
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-4}
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - vtt-data:/data
+
+volumes:
+  vtt-data:

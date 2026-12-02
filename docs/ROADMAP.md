@@ -1,0 +1,50 @@
+# Fahrplan
+
+Stand: 2026-12-02. Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
+und weitere Features nach Ermessen. three.js erlaubt für Effekte/Animationen, aber sparsam. Reihenfolge = Umsetzung, je Block ein PR.
+
+Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
+
+## Phase 1: Online spielen
+
+1. **[F] Hosting mit HTTPS:** Caddy als Reverse Proxy mit automatischem Let's-Encrypt-Zertifikat in `docker-compose`,
+   `.env` für Domain, Anleitung für VPS und Heimserver.
+2. **[+] Absicherung fürs Internet:** Rate-Limit für Login/Beitritt/Uploads, Sicherheits-Header (CSP, HSTS,
+   frame-ancestors), Sperre nach Fehlversuchen, Healthcheck-Endpoint.
+3. **[+] Automatische Sicherung:** tägliche SQLite-Sicherung (`VACUUM INTO`) mit Aufbewahrung (7 täglich, 4 wöchentlich),
+   Wiederherstellen per Anleitung.
+4. **[+] Verbindungsanzeige:** Hinweis bei Verbindungsabbruch, automatisches Neuverbinden, „wer ist online“ in der Spielerliste.
+
+## Phase 2: Karte
+
+5. **[F] Nebel des Krieges:** SL deckt Bereiche auf/zu (Rechteck, Polygon, Pinsel), „alles aufdecken/zudecken“,
+   SL sieht Nebel halbtransparent. Server filtert verdeckte Figuren auch unter Nebel.
+6. **[F] Messwerkzeug:** Lineal in Feldern und Metern/Fuß (pro Szene einstellbar), Distanzanzeige beim Ziehen einer Figur,
+   optional für alle sichtbar.
+7. **[F] Zeichnen und Markieren:** Freihand, Linie, Kreis, Rechteck, Text; Farbe/Stärke; eigene Zeichnungen löschen,
+   SL löscht alle; SL-only-Ebene.
+8. **[+] Ping:** Doppelklick/Alt-Klick erzeugt kurzes Signal für alle, SL kann alle Ansichten dorthin ziehen.
+9. **[+] Figuren-Extras:** Lebenspunkte-Balken (optional mit Bogen verknüpft), Zustandsmarker (z. B. vergiftet,
+   bewusstlos, liegend), Figur sperren, Hex-Raster als Alternative.
+
+## Phase 3: Kampf und Regeln
+
+10. **[F] Initiative-Leiste:** Reihenfolge, Würfeln aus dem Bogen oder manuell, aktueller Zug hervorgehoben,
+    Runden-Zähler, verdeckte Gegner, Zug weitergeben.
+11. **[+] Effekte mit Dauer:** Zustände mit Rundenzahl, laufen automatisch ab.
+12. **[+] Würfel-Komfort:** Vorteil/Nachteil-Knöpfe, gespeicherte Schnellwürfe pro Charakter, Würfe erneut würfeln aus dem Protokoll.
+13. **[+] 3D-Würfel (three.js, dezent):** kurze Würfelanimation beim Wurf, Ergebnis kommt weiter vom Server,
+    pro Spieler abschaltbar, nur nachgeladen wenn an. Sonst bleibt alles 2D in PixiJS.
+14. **[+] Zufallstabellen:** SL legt Tabellen an (z. B. Begegnungen), würfelt offen oder verdeckt.
+
+## Phase 4: Komfort
+
+15. **[+] Bedienung auf Tablet/Handy:** Touch-Zoom, Ziehen, größere Bedienelemente.
+16. **[+] Englische Oberfläche** (Sprache umschaltbar, `i18n/en.ts`).
+17. **[+] Musik-Playlisten** und mehrere Hintergrund-Spuren gleichzeitig (Ambiente + Musik).
+18. **[+] Bild-Bibliothek:** hochgeladene Karten/Figuren über Abenteuer hinweg wiederverwenden.
+
+## Später / offen
+
+- Dynamisches Licht und Sichtlinien (Wände), baut auf Nebel auf.
+- Lizenz (Vorschlag MIT).
