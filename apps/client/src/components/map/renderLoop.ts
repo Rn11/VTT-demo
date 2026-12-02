@@ -4,6 +4,8 @@ import { UPDATE_PRIORITY, type Application } from 'pixi.js';
 const ACTIVE_MS = 800;
 /** Im Leerlauf trotzdem gelegentlich zeichnen (z. B. nachgeladene Bilder). */
 const IDLE_MS = 500;
+/** Daueranimationen (Funken) laufen mit ~20 Bildern pro Sekunde. */
+const AMBIENT_MS = 50;
 
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown'] as const;
 
@@ -16,6 +18,8 @@ export function renderOnDemand(
   host: HTMLElement,
   /** Läuft gerade eine Animation (z. B. Kartensignal)? */
   busy: () => boolean = () => false,
+  /** Läuft eine dezente Daueranimation (niedrige Bildrate genügt)? */
+  ambient: () => boolean = () => false,
 ): {
   wake: () => void;
   destroy: () => void;
@@ -27,7 +31,8 @@ export function renderOnDemand(
   };
   const tick = () => {
     const now = performance.now();
-    if (now < activeUntil || busy() || now - lastRender >= IDLE_MS) {
+    const gap = now - lastRender;
+    if (now < activeUntil || busy() || gap >= IDLE_MS || (ambient() && gap >= AMBIENT_MS)) {
       lastRender = now;
       app.render();
     }

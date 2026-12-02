@@ -17,6 +17,8 @@ const DRAW_TOOLS: { tool: MapTool; label: TextKey }[] = [
   { tool: 'draw-line', label: 'drawLine' },
   { tool: 'draw-rect', label: 'drawRect' },
   { tool: 'draw-circle', label: 'drawCircle' },
+  { tool: 'draw-cone', label: 'drawCone' },
+  { tool: 'draw-burst', label: 'drawBurst' },
   { tool: 'draw-text', label: 'drawText' },
   { tool: 'draw-erase', label: 'drawErase' },
 ];

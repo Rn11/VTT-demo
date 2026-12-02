@@ -269,6 +269,8 @@ export const de = {
   drawLine: 'Linie',
   drawRect: 'Rechteck',
   drawCircle: 'Kreis',
+  drawCone: 'Kegel ✨',
+  drawBurst: 'Explosion ✨',
   drawText: 'Text',
   drawErase: 'Radierer',
   drawColor: 'Farbe',
