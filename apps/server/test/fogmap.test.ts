@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import sharp from 'sharp';
+import { foggedMap, fogMaskSvg } from '../src/fogmap';
+import type { Scene } from '@vtt/shared';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+describe('Nebelmaske', () => {
+  it('nutzt evenodd und begrenzt Koordinaten', () => {
+    const svg = fogMaskSvg(
+      { enabled: true, shapes: [{ op: 'reveal', points: [0, 0, 1e30, 0, 0, 10] }] },
+      { mapWidth: 100, mapHeight: 100 },
+      200,
+      200,
+    );
+    expect(svg).toContain('fill-rule="evenodd"');
+    expect(svg).not.toContain('e+');
+    expect(svg).toContain('1000000.0,0.0');
+  });
+
+  it('macht auch durchsichtige Bereiche unter dem Nebel deckend schwarz', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fog-'));
+    const file = path.join(dir, 'map.png');
+    // Halb durchsichtiges, rotes Bild.
+    await sharp({
+      create: {
+        width: 20,
+        height: 20,
+        channels: 4,
+        background: { r: 255, g: 0, b: 0, alpha: 0.5 },
+      },
+    })
+      .png()
+      .toFile(file);
+    const scene = { mapWidth: 20, mapHeight: 20 } as Scene;
+    const buf = await foggedMap(file, { enabled: true, shapes: [] }, scene);
+    const { data, info } = await sharp(buf).raw().toBuffer({ resolveWithObject: true });
+    const px = Array.from(data.subarray(0, info.channels));
+    expect(px.slice(0, 3)).toEqual([0, 0, 0]);
+    if (info.channels === 4) expect(px[3]).toBe(255);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});

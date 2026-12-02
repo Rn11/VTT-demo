@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import sharp from 'sharp';
 import type { ServerMessage } from '@vtt/shared';
 import {
   Agent,
@@ -425,6 +426,78 @@ describe('Figuren-Extras', () => {
     await owned;
     const denied = await a.act({ type: 'token.move', id: token.id, x: 1, y: 1 }, isError);
     expect(denied.type).toBe('error');
+  });
+});
+
+describe('Nebel im Kartenbild', () => {
+  const pixel = async (res: { raw: Response }, x: number, y: number) => {
+    const buf = Buffer.from(await res.raw.arrayBuffer());
+    const { data, info } = await sharp(buf)
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const i = (Math.floor(y) * info.width + Math.floor(x)) * info.channels;
+    return { rgb: [data[i]!, data[i + 1]!, data[i + 2]!], width: info.width, height: info.height };
+  };
+
+  it('brennt den Nebel für Spieler ins Kartenbild, SL sieht das Original', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const scene = g.state.scenes.find((sc) => sc.id === g.state.adventure.activeSceneId)!;
+    const mapId = scene.mapAssetId!;
+    expect(mapId).toBeTruthy();
+
+    const fogOn = g.next((m) => m.type === 'upsert' && m.kind === 'scene');
+    g.send({
+      type: 'fog.update',
+      sceneId: scene.id,
+      enabled: true,
+      add: {
+        op: 'reveal',
+        points: [
+          0,
+          0,
+          scene.mapWidth / 2,
+          0,
+          scene.mapWidth / 2,
+          scene.mapHeight,
+          0,
+          scene.mapHeight,
+        ],
+      },
+    });
+    await fogOn;
+
+    const orig = await gm.get(`/api/assets/${mapId}`);
+    const fogged = await alex.get(`/api/assets/${mapId}`);
+    expect(fogged.raw.headers.get('cache-control')).toContain('no-cache');
+    const o = await pixel(orig, 0, 0);
+    // Rechte Hälfte (verdeckt) ist schwarz, linke Hälfte (aufgedeckt) wie im Original.
+    const right = await pixel(await alex.get(`/api/assets/${mapId}`), o.width * 0.75, o.height / 2);
+    expect(right.rgb).toEqual([0, 0, 0]);
+    const rightOrig = await pixel(
+      await gm.get(`/api/assets/${mapId}`),
+      o.width * 0.75,
+      o.height / 2,
+    );
+    expect(rightOrig.rgb).not.toEqual([0, 0, 0]);
+    const leftOrig = await pixel(
+      await gm.get(`/api/assets/${mapId}`),
+      o.width * 0.25,
+      o.height / 2,
+    );
+    const leftFog = await pixel(fogged, o.width * 0.25, o.height / 2);
+    for (let c = 0; c < 3; c++)
+      expect(Math.abs(leftFog.rgb[c]! - leftOrig.rgb[c]!)).toBeLessThan(12);
+    // Auch die Vorschau verrät nichts.
+    const thumb = await pixel(
+      await alex.get(`/api/assets/${mapId}?thumb=1`),
+      o.width * 0.75,
+      o.height / 2,
+    );
+    expect(thumb.rgb).toEqual([0, 0, 0]);
   });
 });
 
