@@ -1,72 +1,335 @@
 /**
- * Dezente 3D-Würfelanimation (three.js). Wird nur nachgeladen, wenn 3D-Würfel an sind.
- * Rein kosmetisch: Das Ergebnis kommt immer vom Server und wird nur angezeigt.
+ * 3D-Würfel über der Karte (three.js). Wird nur nachgeladen, wenn 3D-Würfel an sind.
+ * Rein kosmetisch: Das Ergebnis kommt immer vom Server. Jeder Wurf wird physikalisch
+ * simuliert (zufällige Richtung, Drall, Abpraller), danach wird die oben liegende Seite
+ * mit dem echten Ergebnis beschriftet.
  */
 import {
-  AmbientLight,
+  ACESFilmicToneMapping,
+  AdditiveBlending,
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
+  Color,
   DirectionalLight,
   DodecahedronGeometry,
+  Group,
+  HemisphereLight,
   IcosahedronGeometry,
   Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
-  OrthographicCamera,
+  PCFSoftShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  Points,
+  PointsMaterial,
+  Raycaster,
+  RingGeometry,
   Scene,
+  ShadowMaterial,
+  SRGBColorSpace,
   Sprite,
   SpriteMaterial,
   TetrahedronGeometry,
+  Vector2,
+  Vector3,
   WebGLRenderer,
-  type BufferGeometry,
+  type Material,
+  type Texture,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {
+  FPS,
+  assignLabels,
+  d10Triangles,
+  facesFromTriangles,
+  makeShape,
+  randomThrows,
+  simulate,
+  type Bounds,
+  type DieFace,
+  type DieShape,
+  type DieTrack,
+} from './diceSim';
 
 export interface Die3D {
   sides: number;
   value: number;
 }
 
-const MAX_DICE = 6;
-const ROLL_MS = 900;
-const HOLD_MS = 1000;
-const FADE_MS = 350;
-const SIZE = 0.9;
-const REST = { x: 0.5, y: 0.6, z: 0.15 };
+const MAX_DICE = 10;
+const HOLD_MS = 1500;
+const FADE_MS = 450;
+const LABEL_FONT = '700 86px "Inter Variable", system-ui, sans-serif';
 
-function geometryFor(sides: number): BufferGeometry {
-  if (sides <= 4) return new TetrahedronGeometry(SIZE);
-  if (sides <= 6) return new BoxGeometry(SIZE * 1.15, SIZE * 1.15, SIZE * 1.15);
-  if (sides <= 8) return new OctahedronGeometry(SIZE);
-  if (sides <= 12) return new DodecahedronGeometry(SIZE);
-  return new IcosahedronGeometry(SIZE);
+type ShapeKey = 4 | 6 | 8 | 10 | 12 | 20;
+
+interface Kind {
+  key: ShapeKey;
+  shape: DieShape;
+  /** Sichtbare Geometrie (W6 mit abgerundeten Kanten). */
+  geometry: () => BufferGeometry;
+  /** Größe der Ziffern relativ zur Würfelgröße. */
+  labelSize: number;
 }
 
-function label(value: number): Sprite {
+/** Was ein Würfel zeigen soll. */
+interface Spec {
+  kind: Kind;
+  result: string;
+  pool: string[];
+  sides: number;
+  value: number;
+}
+
+const kinds = new Map<ShapeKey, Kind>();
+
+function kindFor(key: ShapeKey): Kind {
+  let k = kinds.get(key);
+  if (k) return k;
+  const base: Record<ShapeKey, () => BufferGeometry> = {
+    4: () => new TetrahedronGeometry(0.95),
+    6: () => new RoundedBoxGeometry(1.1, 1.1, 1.1, 3, 0.12),
+    8: () => new OctahedronGeometry(0.85),
+    10: () => {
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(d10Triangles()), 3));
+      g.computeVertexNormals();
+      return g;
+    },
+    12: () => new DodecahedronGeometry(0.85),
+    20: () => new IcosahedronGeometry(0.9),
+  };
+  // Für die Physik zählt die kantige Form; der W6 nutzt einen gewöhnlichen Würfel.
+  const raw = key === 6 ? new BoxGeometry(1.1, 1.1, 1.1) : base[key]();
+  const hard = raw.index ? raw.toNonIndexed() : raw;
+  if (hard !== raw) raw.dispose();
+  const faces = facesFromTriangles(hard.getAttribute('position').array);
+  hard.dispose();
+  const labelSize = { 4: 0.36, 6: 0.72, 8: 0.6, 10: 0.5, 12: 0.55, 20: 0.46 }[key];
+  k = { key, shape: makeShape(faces, key === 4), geometry: base[key], labelSize };
+  kinds.set(key, k);
+  return k;
+}
+
+const range = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+
+function specsFor(dice: Die3D[]): Spec[] {
+  const out: Spec[] = [];
+  for (const d of dice) {
+    if (d.sides === 100) {
+      const tens = Math.floor((d.value % 100) / 10);
+      out.push({
+        kind: kindFor(10),
+        result: `${tens}0`,
+        pool: range(0, 9).map((n) => `${n}0`),
+        sides: 100,
+        value: d.value,
+      });
+      out.push({
+        kind: kindFor(10),
+        result: String(d.value % 10),
+        pool: range(0, 9),
+        sides: 100,
+        value: d.value,
+      });
+      continue;
+    }
+    const key: ShapeKey =
+      d.sides <= 4
+        ? 4
+        : d.sides <= 6
+          ? 6
+          : d.sides <= 8
+            ? 8
+            : d.sides <= 10
+              ? 10
+              : d.sides <= 12
+                ? 12
+                : 20;
+    const result = key === 10 && d.sides === 10 ? String(d.value % 10) : String(d.value);
+    const pool = key === 10 && d.sides === 10 ? range(0, 9) : range(1, d.sides);
+    out.push({ kind: kindFor(key), result, pool, sides: d.sides, value: d.value });
+  }
+  return out.slice(0, MAX_DICE);
+}
+
+/* ---------- Beschriftung ---------- */
+
+function numberTexture(text: string, ink: string): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
-  g.font = 'bold 64px Georgia, serif';
+  g.font =
+    text.length > 2
+      ? LABEL_FONT.replace('86px', '58px')
+      : text.length > 1
+        ? LABEL_FONT.replace('86px', '70px')
+        : LABEL_FONT;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.lineWidth = 8;
-  g.strokeStyle = 'rgba(10,8,6,0.9)';
-  g.strokeText(String(value), 64, 68);
-  g.fillStyle = '#ebcf86';
-  g.fillText(String(value), 64, 68);
-  const s = new Sprite(new SpriteMaterial({ map: new CanvasTexture(c), transparent: true }));
-  s.scale.set(1.1, 1.1, 1);
-  return s;
+  g.lineJoin = 'round';
+  g.lineWidth = 10;
+  g.strokeStyle = 'rgba(0,0,0,0.55)';
+  g.strokeText(text, 64, 66);
+  g.fillStyle = ink;
+  g.fillText(text, 64, 66);
+  if (text === '6' || text === '9') g.fillRect(40, 104, 48, 7);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function decal(tex: Texture, size: number, at: Vector3, normal: Vector3, up: Vector3): Mesh {
+  const m = new Mesh(
+    new PlaneGeometry(size, size),
+    new MeshStandardMaterial({
+      map: tex,
+      transparent: true,
+      roughness: 0.35,
+      metalness: 0.4,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      depthWrite: false,
+    }),
+  );
+  m.position.copy(at).addScaledVector(normal, 0.004);
+  m.up.copy(up);
+  m.lookAt(at.clone().add(normal));
+  return m;
+}
+
+/** Ausrichtung der Ziffer auf einer Seite: zur entferntesten Ecke bzw. kantenparallel beim W6. */
+function faceUp(face: DieFace, key: ShapeKey): Vector3 {
+  if (key === 6) {
+    const axes = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
+    const a = axes.sort((p, q) => Math.abs(p.dot(face.normal)) - Math.abs(q.dot(face.normal)))[0]!;
+    return a.projectOnPlane(face.normal).normalize();
+  }
+  const far = face.vertices.reduce((best, v) =>
+    v.distanceToSquared(face.center) > best.distanceToSquared(face.center) ? v : best,
+  );
+  return far.clone().sub(face.center).normalize();
+}
+
+function labelDie(
+  group: Group,
+  spec: Spec,
+  track: DieTrack,
+  ink: string,
+  rng: () => number,
+): Texture[] {
+  const { shape, key, labelSize } = spec.kind;
+  const textures = new Map<string, Texture>();
+  const tex = (t: string) => {
+    let x = textures.get(t);
+    if (!x) textures.set(t, (x = numberTexture(t, ink)));
+    return x;
+  };
+  if (key === 4) {
+    // W4: Zahl an jeder Ecke; die obere Ecke (gegenüber der Standfläche) zeigt das Ergebnis.
+    const bottom = shape.faces[track.face]!;
+    const topIndex = shape.vertices.findIndex(
+      (v) => !bottom.vertices.some((w) => w.distanceToSquared(v) < 1e-8),
+    );
+    const labels = assignLabels(shape.vertices.length, topIndex, spec.result, spec.pool, rng);
+    for (const f of shape.faces)
+      for (const v of f.vertices) {
+        const vi = shape.vertices.findIndex((w) => w.distanceToSquared(v) < 1e-8);
+        const dir = v.clone().sub(f.center).normalize();
+        const at = f.center.clone().lerp(v, 0.52);
+        group.add(decal(tex(labels[vi]!), labelSize, at, f.normal, dir));
+      }
+  } else {
+    const labels = assignLabels(shape.faces.length, track.face, spec.result, spec.pool, rng);
+    shape.faces.forEach((f, i) => {
+      // Gerundeter W6: Ziffer sitzt auf der echten Oberfläche.
+      const at = f.center.clone();
+      group.add(decal(tex(labels[i]!), labelSize, at, f.normal, faceUp(f, key)));
+    });
+  }
+  return [...textures.values()];
+}
+
+/* ---------- Szene ---------- */
+
+/** Bereich des Tisches (y = 0), der im Bild sichtbar ist. */
+function visibleBounds(camera: PerspectiveCamera): Bounds {
+  const ray = new Raycaster();
+  const hit = (x: number, y: number) => {
+    ray.setFromCamera(new Vector2(x, y), camera);
+    const t = -ray.ray.origin.y / ray.ray.direction.y;
+    return ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
+  };
+  const tl = hit(-0.9, 0.85);
+  const tr = hit(0.9, 0.85);
+  const bl = hit(-0.9, -0.85);
+  const br = hit(0.9, -0.85);
+  return {
+    minX: Math.max(tl.x, bl.x),
+    maxX: Math.min(tr.x, br.x),
+    minZ: Math.max(tl.z, tr.z),
+    maxZ: Math.min(bl.z, br.z),
+  };
+}
+
+function shade(hex: string, rng: () => number): Color {
+  const c = new Color(hex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  return c.setHSL(
+    hsl.h,
+    Math.min(1, hsl.s * 0.95 + 0.05),
+    Math.min(0.62, Math.max(0.22, hsl.l + (rng() - 0.5) * 0.08)),
+  );
+}
+
+interface Burst {
+  points: Points;
+  velocities: Float32Array;
+  start: number;
+}
+
+function sparkle(at: Vector3, color: string, count: number, startMs: number): Burst {
+  const pos = new Float32Array(count * 3);
+  const vel = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    pos.set([at.x, at.y + 0.4, at.z], i * 3);
+    const a = Math.random() * Math.PI * 2;
+    const s = 1.5 + Math.random() * 3;
+    vel.set([Math.cos(a) * s, 3 + Math.random() * 5, Math.sin(a) * s], i * 3);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  const points = new Points(
+    g,
+    new PointsMaterial({
+      color,
+      size: 0.16,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  points.visible = false;
+  return { points, velocities: vel, start: startMs };
 }
 
 /** Nur eine Animation gleichzeitig: schont WebGL-Kontexte bei schnellen Würfen. */
 let stopCurrent: (() => void) | null = null;
 
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
-
-/** Spielt eine kurze Animation in `host` ab und räumt danach alles weg. */
+/** Spielt einen Wurf in `host` ab und räumt danach alles weg. */
 export function playDice(host: HTMLElement, dice: Die3D[], color: string): void {
-  const shown = dice.slice(0, MAX_DICE);
-  if (shown.length === 0) return;
+  const specs = specsFor(dice);
+  if (specs.length === 0) return;
   stopCurrent?.();
   const width = host.clientWidth;
   const height = host.clientHeight;
@@ -75,53 +338,138 @@ export function playDice(host: HTMLElement, dice: Die3D[], color: string): void 
   const renderer = new WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(width, height);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.outputColorSpace = SRGBColorSpace;
   const canvas = renderer.domElement;
   canvas.className = 'dice3d';
   host.appendChild(canvas);
 
-  const aspect = width / height;
-  const viewH = 13;
-  const camera = new OrthographicCamera(
-    (-viewH * aspect) / 2,
-    (viewH * aspect) / 2,
-    viewH / 2,
-    -viewH / 2,
-    0.1,
-    50,
-  );
-  camera.position.set(0, 0, 10);
-  const scene = new Scene();
-  scene.add(new AmbientLight(0xffffff, 1.1));
-  const sun = new DirectionalLight(0xffffff, 2.2);
-  sun.position.set(3, 5, 8);
-  scene.add(sun);
+  const camera = new PerspectiveCamera(30, width / height, 0.5, 80);
+  camera.position.set(0, 25, 10);
+  camera.lookAt(0, 0, 0.6);
+  camera.updateMatrixWorld();
+  const bounds = visibleBounds(camera);
 
-  const material = new MeshStandardMaterial({ color, flatShading: true, roughness: 0.45 });
-  const gap = 1.8;
-  const startX = -((shown.length - 1) * gap) / 2;
-  const items = shown.map((d, i) => {
-    const mesh = new Mesh(geometryFor(d.sides), material);
-    const target = { x: startX + i * gap, y: -viewH / 2 + 1.6 };
-    const from = { x: target.x + (viewH * aspect) / 3, y: target.y + 2.5 };
-    const spin = { x: 8 + Math.random() * 6, y: 6 + Math.random() * 6, z: Math.random() * 4 };
-    scene.add(mesh);
-    const tag = label(d.value);
-    tag.position.set(target.x, target.y + 1.1, 1);
+  const scene = new Scene();
+  const pmrem = new PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = env;
+  scene.environmentIntensity = 0.4;
+  scene.add(new HemisphereLight(0xfff1dc, 0x2a2018, 0.9));
+  const sun = new DirectionalLight(0xffe2b8, 2.6);
+  sun.position.set(-7, 16, 9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.radius = 4;
+  const sc = sun.shadow.camera;
+  sc.left = sc.bottom = -16;
+  sc.right = sc.top = 16;
+  sc.near = 1;
+  sc.far = 50;
+  scene.add(sun);
+  const rim = new DirectionalLight(0x9fc4ff, 0.9);
+  rim.position.set(9, 6, -12);
+  scene.add(rim);
+  const ground = new Mesh(new PlaneGeometry(80, 80), new ShadowMaterial({ opacity: 0.4 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const rng = Math.random;
+  const throws = randomThrows(specs.length, bounds, rng);
+  const tracks = simulate(
+    specs.map((s) => s.kind.shape),
+    throws,
+    bounds,
+  );
+  const lastFrame = Math.max(...tracks.map((t) => t.positions.length - 1));
+
+  const materials: Material[] = [ground.material];
+  const textures: Texture[] = [env];
+  const geometries: BufferGeometry[] = [ground.geometry];
+  const items = specs.map((spec, i) => {
+    const track = tracks[i]!;
+    const body = shade(color, rng);
+    const light = body.getHSL({ h: 0, s: 0, l: 0 }).l > 0.5;
+    const material = new MeshPhysicalMaterial({
+      color: body,
+      roughness: 0.3,
+      metalness: 0.05,
+      clearcoat: 1,
+      clearcoatRoughness: 0.12,
+      sheen: 0.3,
+      flatShading: spec.kind.key !== 6,
+      emissive: new Color(0x000000),
+    });
+    const geometry = spec.kind.geometry();
+    const group = new Group();
+    const mesh = new Mesh(geometry, material);
+    mesh.castShadow = true;
+    group.add(mesh);
+    textures.push(...labelDie(group, spec, track, light ? '#2a1d10' : '#fff3d6', rng));
+    group.traverse((o) => {
+      if (o instanceof Mesh && o !== mesh) {
+        materials.push(o.material as Material);
+        geometries.push(o.geometry);
+      }
+    });
+    materials.push(material);
+    geometries.push(geometry);
+    scene.add(group);
+
+    const crit = spec.sides === 20 && (spec.value === 20 || spec.value === 1);
+    const rest = track.positions[track.restFrame]!;
+    const ring = new Mesh(
+      new RingGeometry(0.8, 0.9, 48),
+      new MeshBasicMaterial({
+        color: crit && spec.value === 1 ? 0xd9473a : 0xf2c46b,
+        transparent: true,
+        opacity: 0,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(rest.x, 0.02, rest.z);
+    scene.add(ring);
+    materials.push(ring.material);
+    geometries.push(ring.geometry);
+    const restMs = (track.restFrame / FPS) * 1000;
+    const burst = crit
+      ? sparkle(rest, spec.value === 20 ? '#ffd76a' : '#ff5a45', 60, restMs)
+      : null;
+    if (burst) {
+      scene.add(burst.points);
+      materials.push(burst.points.material as Material);
+      geometries.push(burst.points.geometry);
+    }
+    const tag = new Sprite(
+      new SpriteMaterial({
+        map: numberTexture(spec.result, '#ffe7a8'),
+        transparent: true,
+        depthTest: false,
+      }),
+    );
     tag.visible = false;
+    tag.position.set(rest.x, spec.kind.shape.restHeight * 2 + 0.6, rest.z);
     scene.add(tag);
-    return { mesh, tag, target, from, spin };
+    materials.push(tag.material);
+    textures.push(tag.material.map!);
+    return { group, track, ring, burst, tag, restMs, material, crit };
   });
 
+  const totalMs = (lastFrame / FPS) * 1000 + HOLD_MS;
   const start = performance.now();
   let frame = 0;
+  let last = start;
   const dispose = () => {
     cancelAnimationFrame(frame);
-    for (const it of items) {
-      it.mesh.geometry.dispose();
-      it.tag.material.map?.dispose();
-      it.tag.material.dispose();
-    }
-    material.dispose();
+    for (const g of geometries) g.dispose();
+    for (const m of materials) m.dispose();
+    for (const t of textures) t.dispose();
+    pmrem.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();
@@ -129,24 +477,46 @@ export function playDice(host: HTMLElement, dice: Die3D[], color: string): void 
   };
 
   const tick = (now: number) => {
-    const elapsed = now - start;
-    const p = Math.min(elapsed / ROLL_MS, 1);
-    const e = easeOut(p);
+    // rAF-Zeitstempel kann vor `start` liegen.
+    const elapsed = Math.max(0, now - start);
+    const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
+    last = now;
+    const f = Math.min(lastFrame, (elapsed / 1000) * FPS);
     for (const it of items) {
-      it.mesh.position.set(
-        it.from.x + (it.target.x - it.from.x) * e,
-        it.from.y + (it.target.y - it.from.y) * e + Math.sin(p * Math.PI) * 0.8,
-        0,
-      );
-      // Endlage leicht schräg, damit man die Form erkennt.
-      it.mesh.rotation.set(
-        REST.x + it.spin.x * (1 - e),
-        REST.y + it.spin.y * (1 - e),
-        REST.z + it.spin.z * (1 - e),
-      );
-      it.tag.visible = p >= 1;
+      const n = it.track.positions.length - 1;
+      const i0 = Math.min(n, Math.floor(f));
+      const i1 = Math.min(n, i0 + 1);
+      const k = f - Math.floor(f);
+      it.group.position.lerpVectors(it.track.positions[i0]!, it.track.positions[i1]!, k);
+      it.group.quaternion.slerpQuaternions(it.track.rotations[i0]!, it.track.rotations[i1]!, k);
+      const since = elapsed - it.restMs;
+      if (since > 0) {
+        const p = Math.min(1, since / 700);
+        it.ring.scale.setScalar(1 + p * 0.9);
+        (it.ring.material as MeshBasicMaterial).opacity = (1 - p) * 0.55;
+        const pop = Math.min(1, since / 220);
+        it.tag.visible = true;
+        it.tag.scale.setScalar(0.9 + 0.35 * Math.sin(pop * Math.PI) + 0.1 * pop);
+        if (it.crit) it.material.emissive.setRGB(0.25 * (1 - p), 0.18 * (1 - p), 0.02);
+      }
+      if (it.burst && since > 0) {
+        const b = it.burst;
+        b.points.visible = true;
+        const pos = b.points.geometry.getAttribute('position') as BufferAttribute;
+        for (let j = 0; j < pos.count; j++) {
+          b.velocities[j * 3 + 1]! -= 9 * dt;
+          pos.setXYZ(
+            j,
+            pos.getX(j) + b.velocities[j * 3]! * dt,
+            Math.max(0.05, pos.getY(j) + b.velocities[j * 3 + 1]! * dt),
+            pos.getZ(j) + b.velocities[j * 3 + 2]! * dt,
+          );
+        }
+        pos.needsUpdate = true;
+        (b.points.material as PointsMaterial).opacity = Math.max(0, 1 - since / 1300);
+      }
     }
-    const fade = elapsed - ROLL_MS - HOLD_MS;
+    const fade = elapsed - totalMs;
     canvas.style.opacity = fade > 0 ? String(Math.max(0, 1 - fade / FADE_MS)) : '1';
     renderer.render(scene, camera);
     if (fade >= FADE_MS) dispose();

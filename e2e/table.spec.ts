@@ -269,7 +269,7 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect(gm.locator('.initiative-bar')).toContainText('Runde 1');
   await expect(player.locator('.initiative-bar')).toContainText('Wache');
   await expect(player.locator('.initiative-bar')).not.toContainText('Ork');
-  await gm.getByRole('button', { name: /Nächster Zug/ }).click();
+  await gm.locator('.initiative-bar').getByRole('button', { name: /Nächster Zug/ }).click();
   gm.once('dialog', (d) => void d.accept());
   await gm.getByRole('button', { name: 'Kampf beenden' }).click();
   await expect(player.locator('.initiative-bar')).toHaveCount(0);

@@ -267,6 +267,11 @@ export function CombatPanel() {
 /** Schmale Leiste über der Karte: Reihenfolge, aktueller Zug, Runde. */
 export function InitiativeBar() {
   const combat = useGame((s) => s.combat);
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const ownTurn = useGame((s) => {
+    const cur = s.combat.combatants.find((c) => c.id === s.combat.currentId);
+    return Boolean(cur && isOwn(s, cur));
+  });
   if (!combat.active || combat.combatants.length === 0) return null;
   return (
     <ol className="initiative-bar" aria-label={t('combatRound', { n: combat.round })}>
@@ -282,6 +287,17 @@ export function InitiativeBar() {
           {c.effects.length > 0 && <span className="fx"> ✦{c.effects.length}</span>}
         </li>
       ))}
+      {(isGm || ownTurn) && (
+        <li className="next">
+          <button
+            type="button"
+            className={ownTurn && !isGm ? 'small attention' : 'small'}
+            onClick={() => send({ type: 'combat.next' })}
+          >
+            {isGm ? t('combatNext') : t('combatPass')} ▶
+          </button>
+        </li>
+      )}
     </ol>
   );
 }
