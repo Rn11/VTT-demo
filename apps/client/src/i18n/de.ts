@@ -400,6 +400,8 @@ export const de = {
   sfxOn: 'Soundeffekte (Würfel, Zug, Treffer …)',
   tableSfxVolume: 'Effekt-Lautstärke',
   diceStyle: 'Würfel-Aussehen',
+  diceSize: 'Würfelgröße',
+  dicePreview: 'Probewurf',
   diceStyleGlass: 'Glas',
   diceStyleMarble: 'Marmor',
   diceStyleGem: 'Edelstein',
