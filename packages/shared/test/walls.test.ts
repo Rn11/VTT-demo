@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { pointInPolygon as inside } from '../src/fog';
 import { visibilityPolygon, wallsFromPolyline, type Wall } from '../src/walls';
-
-/** Punkt-in-Polygon (Strahlmethode). */
-function inside(poly: number[], x: number, y: number): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
-    const [xi, yi, xj, yj] = [poly[i]!, poly[i + 1]!, poly[j]!, poly[j + 1]!];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-  }
-  return hit;
-}
 
 describe('Wände', () => {
   it('zerlegt Wandzüge in Strecken und lässt Nullstrecken weg', () => {

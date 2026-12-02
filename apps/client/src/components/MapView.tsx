@@ -13,7 +13,7 @@ import { FogEditor, isFogTool } from './map/FogEditor';
 import { WallEditor } from './map/WallEditor';
 import { DoorLayer } from './map/DoorLayer';
 import { WeatherLayer } from './map/WeatherLayer';
-import { LightingLayer, type LightSource } from './map/LightingLayer';
+import { LightingLayer, type LightSource, type Viewer } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer } from './map/MeasureLayer';
 import { renderOnDemand } from './map/renderLoop';
@@ -187,7 +187,7 @@ class MapRenderer {
       }
     // Sichtlinien: Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen.
     const me = s.me?.role === 'player' ? s.me.playerId : null;
-    const viewers: { id: string; x: number; y: number }[] = [];
+    const viewers: Viewer[] = [];
     if (me && scene.darkness > 0)
       for (const [id, view] of this.tokens)
         if (s.tokens[id]?.ownerPlayerId === me)
