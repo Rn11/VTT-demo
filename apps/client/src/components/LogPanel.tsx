@@ -239,6 +239,7 @@ function WhisperNote({ to }: { to: string[] }) {
 
 /** Für das Kürzel „/“ (Chat fokussieren). */
 export const CHAT_INPUT_ID = 'chat-input';
+
 /** Protokoll vom Server holen und als Markdown speichern. */
 function LogDownload() {
   const adventure = useGame((s) => s.adventure);
