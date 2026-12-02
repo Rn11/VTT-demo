@@ -61,5 +61,5 @@ export function describeDice(term: Extract<RolledTerm, { type: 'dice' }>): strin
 
 /** Text einer Bogenvorlage (Name, Abschnitt, Feld) in der aktuellen Sprache. */
 export function sheetText(german: string): string {
-  return lang === 'de' ? german : (SHEET_EN[german] ?? german);
+  return lang === 'de' ? german : Object.hasOwn(SHEET_EN, german) ? SHEET_EN[german]! : german;
 }

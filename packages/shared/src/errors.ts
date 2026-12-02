@@ -117,9 +117,10 @@ export function errorText(
     vars['what'] = ENTITIES[what as ErrorEntity][i];
   const reason = params['reason'];
   if (isErrorCode(reason) && reason !== code) vars['detail'] = errorText(reason, params, lang);
-  let s: string = TEXTS[code][i];
-  for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
-  return s;
+  // Ein Durchgang mit Funktion: Werte wie `$&` oder `{detail}` bleiben wörtlich.
+  return TEXTS[code][i].replace(/\{(\w+)\}/g, (m, k: string) =>
+    Object.hasOwn(vars, k) ? String(vars[k]) : m,
+  );
 }
 
 /** Fehler mit Code; `message` ist der deutsche Text (Logs, Rückfall). */

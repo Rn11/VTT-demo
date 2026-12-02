@@ -41,3 +41,12 @@ describe('Fehlercodes', () => {
     expect(localizeError({}, 'en')).toBe('Internal error.');
   });
 });
+
+describe('Fehlertext mit Sonderzeichen', () => {
+  it('setzt Werte wörtlich ein, auch $& und Platzhalter', () => {
+    const params = { label: 'a$&b{detail}', reason: 'diceEmpty' };
+    expect(errorText('quickRollInvalid', params)).toBe(
+      'Schnellwurf „a$&b{detail}“: Leerer Ausdruck',
+    );
+  });
+});

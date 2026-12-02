@@ -22,7 +22,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   if (!res.ok)
     throw new ApiError(
       res.status,
-      data && typeof data === 'object'
+      data && typeof data === 'object' && ('code' in data || 'error' in data)
         ? localizeError({ ...data, message: (data as { error?: string }).error }, lang)
         : `${t('error')} ${res.status}`,
     );
