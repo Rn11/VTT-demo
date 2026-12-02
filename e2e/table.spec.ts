@@ -100,7 +100,9 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
     .toEqual([hero.x + 140, hero.y + 70]);
 
   // Nebel des Krieges: alles verdeckt, dann Bereich um die Heldin aufziehen
-  await gm.getByLabel('Nebel').check();
+  // Häkchen folgt dem Server (kontrolliert): klicken und auf Bestätigung warten.
+  await gm.getByLabel('Nebel').click();
+  await expect(gm.getByLabel('Nebel')).toBeChecked();
   await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(0);
   await gm.getByRole('button', { name: 'Aufdecken ▭' }).click();
   const c0 = await toPage(gm, hero.x + 90, hero.y + 20);
@@ -113,7 +115,8 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await gm.getByRole('button', { name: 'Alles aufdecken' }).click();
   await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(2);
   await gm.keyboard.press('Escape');
-  await gm.getByLabel('Nebel').uncheck();
+  await gm.getByLabel('Nebel').click();
+  await expect(gm.getByLabel('Nebel')).not.toBeChecked();
 
   // Lineal: auch Spieler können messen
   const rulerBtn = player.getByRole('button', { name: 'Lineal' });
