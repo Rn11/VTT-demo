@@ -169,7 +169,8 @@ function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>):
   if (msg.reset) shapes = msg.reset === 'reveal' ? [fullRect('reveal')] : [];
   if (msg.add) {
     if (shapes.length >= FOG_MAX_SHAPES) throw new ActionError('tooManyFogShapes');
-    shapes = [...shapes, { op: msg.add.op, points: msg.add.points }];
+    const { op, points, brush } = msg.add;
+    shapes = [...shapes, brush ? { op, points, brush } : { op, points }];
   }
   return { enabled: msg.enabled ?? fog.enabled, shapes };
 }
