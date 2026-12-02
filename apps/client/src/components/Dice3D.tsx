@@ -3,8 +3,21 @@ import { create } from 'zustand';
 import type { Message } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { DICE_STYLES, type DiceStyle } from '../lib/diceLook';
 
 const KEY = 'vtt.dice3d';
+const STYLE_KEY = 'vtt.diceStyle';
+
+function initialStyle(): DiceStyle {
+  try {
+    const v = localStorage.getItem(STYLE_KEY);
+    const found = DICE_STYLES.find((s) => s === v);
+    if (found) return found;
+  } catch {
+    /* Speicher gesperrt */
+  }
+  return 'glass';
+}
 
 function initial(): boolean {
   try {
@@ -17,8 +30,22 @@ function initial(): boolean {
 }
 
 /** Pro Gerät/Spieler: 3D-Würfel an oder aus. */
-export const useDice3D = create<{ on: boolean; toggle(): void }>((set, get) => ({
+export const useDice3D = create<{
+  on: boolean;
+  style: DiceStyle;
+  toggle(): void;
+  setStyle(style: DiceStyle): void;
+}>((set, get) => ({
   on: initial(),
+  style: initialStyle(),
+  setStyle(style) {
+    try {
+      localStorage.setItem(STYLE_KEY, style);
+    } catch {
+      /* gilt dann nur bis zum Neuladen */
+    }
+    set({ style });
+  },
   toggle() {
     const on = !get().on;
     try {
@@ -30,12 +57,42 @@ export const useDice3D = create<{ on: boolean; toggle(): void }>((set, get) => (
   },
 }));
 
+const STYLE_LABEL = {
+  glass: 'diceStyleGlass',
+  marble: 'diceStyleMarble',
+  gem: 'diceStyleGem',
+  classic: 'diceStyleClassic',
+} as const;
+
+/** Würfel-Optionen (pro Gerät): 3D an/aus und Aussehen der Würfel. */
 export function Dice3DToggle() {
-  const { on, toggle } = useDice3D();
+  const { on, toggle, style, setStyle } = useDice3D();
   return (
-    <label className="check" title={t('dice3dHint')}>
-      <input type="checkbox" checked={on} onChange={toggle} /> {t('dice3d')}
-    </label>
+    <details className="dice-options">
+      <summary title={t('diceOptions')}>🎲 {t('diceOptions')}</summary>
+      <div className="dice-options-panel">
+        <label className="check" title={t('dice3dHint')}>
+          <input type="checkbox" checked={on} onChange={toggle} /> {t('dice3dHint')}
+        </label>
+        <div className="dice-style-label">{t('diceStyle')}</div>
+        <div className="dice-styles" role="radiogroup" aria-label={t('diceStyle')}>
+          {DICE_STYLES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="radio"
+              aria-checked={style === s}
+              className={`dice-style dice-style-${s}${style === s ? '' : ' secondary'}`}
+              disabled={!on}
+              onClick={() => setStyle(s)}
+            >
+              <span className="swatch" aria-hidden="true" />
+              {t(STYLE_LABEL[s])}
+            </button>
+          ))}
+        </div>
+      </div>
+    </details>
   );
 }
 
@@ -62,7 +119,7 @@ export function Dice3DOverlay() {
         if (!el || dice.length === 0) return;
         const color = m.authorId === 'gm' ? '#9b7ad1' : (s.players[m.authorId]?.color ?? '#c9a24a');
         void import('../lib/dice3d')
-          .then((mod) => mod.playDice(el, dice, color))
+          .then((mod) => mod.playDice(el, dice, color, useDice3D.getState().style))
           .catch(() => useDice3D.setState({ on: false }));
       }),
     [],

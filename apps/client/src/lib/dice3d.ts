@@ -11,7 +11,6 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
-  Color,
   DirectionalLight,
   DodecahedronGeometry,
   Group,
@@ -19,7 +18,6 @@ import {
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
   PCFSoftShadowMap,
@@ -42,7 +40,6 @@ import {
   type Material,
   type Texture,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   FPS,
@@ -57,6 +54,8 @@ import {
   type DieShape,
   type DieTrack,
 } from './diceSim';
+import { makeLook, type DiceStyle } from './diceLook';
+import { roundedDie } from './diceGeometry';
 
 export interface Die3D {
   sides: number;
@@ -66,6 +65,14 @@ export interface Die3D {
 const MAX_DICE = 10;
 const HOLD_MS = 1500;
 const FADE_MS = 450;
+const EDGE_RADIUS: Record<ShapeKey, number> = {
+  4: 0.06,
+  6: 0.11,
+  8: 0.07,
+  10: 0.06,
+  12: 0.07,
+  20: 0.07,
+};
 const LABEL_FONT = '700 86px "Inter Variable", system-ui, sans-serif';
 
 type ShapeKey = 4 | 6 | 8 | 10 | 12 | 20;
@@ -73,8 +80,8 @@ type ShapeKey = 4 | 6 | 8 | 10 | 12 | 20;
 interface Kind {
   key: ShapeKey;
   shape: DieShape;
-  /** Sichtbare Geometrie (W6 mit abgerundeten Kanten). */
-  geometry: () => BufferGeometry;
+  /** Sichtbare Geometrie mit abgerundeten Kanten (geteilt, nie freigeben). */
+  geometry: BufferGeometry;
   /** Größe der Ziffern relativ zur Würfelgröße. */
   labelSize: number;
 }
@@ -95,25 +102,25 @@ function kindFor(key: ShapeKey): Kind {
   if (k) return k;
   const base: Record<ShapeKey, () => BufferGeometry> = {
     4: () => new TetrahedronGeometry(0.95),
-    6: () => new RoundedBoxGeometry(1.1, 1.1, 1.1, 3, 0.12),
+    6: () => new BoxGeometry(1.1, 1.1, 1.1),
     8: () => new OctahedronGeometry(0.85),
     10: () => {
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(new Float32Array(d10Triangles()), 3));
-      g.computeVertexNormals();
       return g;
     },
     12: () => new DodecahedronGeometry(0.85),
     20: () => new IcosahedronGeometry(0.9),
   };
-  // Für die Physik zählt die kantige Form; der W6 nutzt einen gewöhnlichen Würfel.
-  const raw = key === 6 ? new BoxGeometry(1.1, 1.1, 1.1) : base[key]();
+  const raw = base[key]();
   const hard = raw.index ? raw.toNonIndexed() : raw;
   if (hard !== raw) raw.dispose();
   const faces = facesFromTriangles(hard.getAttribute('position').array);
   hard.dispose();
+  const shape = makeShape(faces, key === 4);
   const labelSize = { 4: 0.36, 6: 0.72, 8: 0.6, 10: 0.5, 12: 0.55, 20: 0.46 }[key];
-  k = { key, shape: makeShape(faces, key === 4), geometry: base[key], labelSize };
+  // Sichtbarer Körper mit weichen Kanten; wird einmal gebaut und wiederverwendet.
+  k = { key, shape, geometry: roundedDie(shape, EDGE_RADIUS[key]), labelSize };
   kinds.set(key, k);
   return k;
 }
@@ -176,8 +183,8 @@ function numberTexture(text: string, ink: string): CanvasTexture {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
-  g.lineWidth = 10;
-  g.strokeStyle = 'rgba(0,0,0,0.55)';
+  g.lineWidth = 8;
+  g.strokeStyle = 'rgba(0,0,0,0.35)';
   g.strokeText(text, 64, 66);
   g.fillStyle = ink;
   g.fillText(text, 64, 66);
@@ -188,20 +195,28 @@ function numberTexture(text: string, ink: string): CanvasTexture {
   return tex;
 }
 
-function decal(tex: Texture, size: number, at: Vector3, normal: Vector3, up: Vector3): Mesh {
+function decal(
+  tex: Texture,
+  size: number,
+  at: Vector3,
+  normal: Vector3,
+  up: Vector3,
+  metal: boolean,
+): Mesh {
   const m = new Mesh(
     new PlaneGeometry(size, size),
     new MeshStandardMaterial({
       map: tex,
       transparent: true,
-      roughness: 0.35,
-      metalness: 0.4,
+      roughness: metal ? 0.28 : 0.55,
+      metalness: metal ? 0.9 : 0,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       depthWrite: false,
     }),
   );
   m.position.copy(at).addScaledVector(normal, 0.004);
+  m.renderOrder = 3;
   m.up.copy(up);
   m.lookAt(at.clone().add(normal));
   return m;
@@ -225,6 +240,7 @@ function labelDie(
   spec: Spec,
   track: DieTrack,
   ink: string,
+  metal: boolean,
   rng: () => number,
 ): Texture[] {
   const { shape, key, labelSize } = spec.kind;
@@ -246,14 +262,13 @@ function labelDie(
         const vi = shape.vertices.findIndex((w) => w.distanceToSquared(v) < 1e-8);
         const dir = v.clone().sub(f.center).normalize();
         const at = f.center.clone().lerp(v, 0.52);
-        group.add(decal(tex(labels[vi]!), labelSize, at, f.normal, dir));
+        group.add(decal(tex(labels[vi]!), labelSize, at, f.normal, dir, metal));
       }
   } else {
     const labels = assignLabels(shape.faces.length, track.face, spec.result, spec.pool, rng);
     shape.faces.forEach((f, i) => {
-      // Gerundeter W6: Ziffer sitzt auf der echten Oberfläche.
       const at = f.center.clone();
-      group.add(decal(tex(labels[i]!), labelSize, at, f.normal, faceUp(f, key)));
+      group.add(decal(tex(labels[i]!), labelSize, at, f.normal, faceUp(f, key), metal));
     });
   }
   return [...textures.values()];
@@ -279,17 +294,6 @@ function visibleBounds(camera: PerspectiveCamera): Bounds {
     minZ: Math.max(tl.z, tr.z),
     maxZ: Math.min(bl.z, br.z),
   };
-}
-
-function shade(hex: string, rng: () => number): Color {
-  const c = new Color(hex);
-  const hsl = { h: 0, s: 0, l: 0 };
-  c.getHSL(hsl);
-  return c.setHSL(
-    hsl.h,
-    Math.min(1, hsl.s * 0.95 + 0.05),
-    Math.min(0.62, Math.max(0.22, hsl.l + (rng() - 0.5) * 0.08)),
-  );
 }
 
 interface Burst {
@@ -327,7 +331,12 @@ function sparkle(at: Vector3, color: string, count: number, startMs: number): Bu
 let stopCurrent: (() => void) | null = null;
 
 /** Spielt einen Wurf in `host` ab und räumt danach alles weg. */
-export function playDice(host: HTMLElement, dice: Die3D[], color: string): void {
+export function playDice(
+  host: HTMLElement,
+  dice: Die3D[],
+  color: string,
+  style: DiceStyle = 'glass',
+): void {
   const specs = specsFor(dice);
   if (specs.length === 0) return;
   stopCurrent?.();
@@ -356,13 +365,15 @@ export function playDice(host: HTMLElement, dice: Die3D[], color: string): void 
   const pmrem = new PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = env;
-  scene.environmentIntensity = 0.4;
+  scene.environmentIntensity = style === 'classic' ? 0.4 : 0.6;
   scene.add(new HemisphereLight(0xfff1dc, 0x2a2018, 0.9));
   const sun = new DirectionalLight(0xffe2b8, 2.6);
   sun.position.set(-7, 16, 9);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.radius = 4;
+  sun.shadow.bias = -0.0008;
+  sun.shadow.normalBias = 0.03;
   const sc = sun.shadow.camera;
   sc.left = sc.bottom = -16;
   sc.right = sc.top = 16;
@@ -391,32 +402,18 @@ export function playDice(host: HTMLElement, dice: Die3D[], color: string): void 
   const geometries: BufferGeometry[] = [ground.geometry];
   const items = specs.map((spec, i) => {
     const track = tracks[i]!;
-    const body = shade(color, rng);
-    const light = body.getHSL({ h: 0, s: 0, l: 0 }).l > 0.5;
-    const material = new MeshPhysicalMaterial({
-      color: body,
-      roughness: 0.3,
-      metalness: 0.05,
-      clearcoat: 1,
-      clearcoatRoughness: 0.12,
-      sheen: 0.3,
-      flatShading: spec.kind.key !== 6,
-      emissive: new Color(0x000000),
-    });
-    const geometry = spec.kind.geometry();
+    const look = makeLook(style, color, spec.kind.geometry, rng);
+    const material = look.glow;
     const group = new Group();
-    const mesh = new Mesh(geometry, material);
-    mesh.castShadow = true;
-    group.add(mesh);
-    textures.push(...labelDie(group, spec, track, light ? '#2a1d10' : '#fff3d6', rng));
+    for (const m of look.meshes) group.add(m);
+    textures.push(...labelDie(group, spec, track, look.ink, look.inkMetal, rng));
     group.traverse((o) => {
-      if (o instanceof Mesh && o !== mesh) {
+      if (o instanceof Mesh && !look.meshes.includes(o)) {
         materials.push(o.material as Material);
         geometries.push(o.geometry);
       }
     });
-    materials.push(material);
-    geometries.push(geometry);
+    for (const m of look.meshes) materials.push(m.material as Material);
     scene.add(group);
 
     const crit = spec.sides === 20 && (spec.value === 20 || spec.value === 1);

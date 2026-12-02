@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import { Section } from './ui';
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
-function isOwn(s: GameState, c: Combatant): boolean {
+export function isOwn(s: GameState, c: Combatant): boolean {
   const me = s.me?.playerId;
   if (!me) return false;
   const ch = c.characterId ? s.characters[c.characterId] : undefined;

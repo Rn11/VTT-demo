@@ -53,7 +53,11 @@ const GRAVITY = 24;
 const BOUNCE = 0.42;
 const WALL_BOUNCE = 0.55;
 const GROUND_FRICTION = 1.5;
-const SPIN_DAMPING = 1.3;
+const SPIN_DAMPING = 3;
+/** Wirksamer Rollradius eines Würfels (zwischen In- und Umkreis). */
+const ROLL_RADIUS = 0.7;
+/** Wie schnell die Drehung beim Bodenkontakt an das Rollen angepasst wird (je Teilschritt). */
+const ROLL_GRIP = 0.3;
 /** Schwerkraft-Drehmoment, das den Würfel auf die nächste Seite kippt. */
 const TIP_STRENGTH = 60;
 const SETTLE_FRAMES = 14;
@@ -194,16 +198,17 @@ export function randomThrows(count: number, bounds: Bounds, rng: Rng): Throw[] {
       .clone()
       .addScaledVector(across, offset)
       .addScaledVector(dir, -rand(rng, 0, 1.2));
-    position.y = rand(rng, 1.8, 4);
-    const speed = rand(rng, 13, 19);
+    position.y = rand(rng, 0.9, 1.8);
+    const speed = rand(rng, 12, 17);
     const velocity = dir
       .clone()
       .applyAxisAngle(UP, rand(rng, -0.18, 0.18))
       .multiplyScalar(speed);
-    velocity.y = rand(rng, -1, 3);
-    const spin = new Vector3(rand(rng, -1, 1), rand(rng, -1, 1), rand(rng, -1, 1))
-      .normalize()
-      .multiplyScalar(rand(rng, 12, 26));
+    velocity.y = rand(rng, 0, 1.5);
+    // Vorwärts-Überschlag passend zur Geschwindigkeit, dazu etwas zufälliger Drall.
+    const spin = new Vector3(velocity.z, 0, -velocity.x)
+      .multiplyScalar(rand(rng, 0.5, 0.9) / ROLL_RADIUS)
+      .add(new Vector3(rand(rng, -2, 2), rand(rng, -3, 3), rand(rng, -2, 2)));
     const rotation = new Quaternion()
       .setFromAxisAngle(
         new Vector3(rand(rng, -1, 1), rand(rng, -1, 1), rand(rng, -1, 1)).normalize(),
@@ -249,19 +254,16 @@ function stepBody(b: Body, bounds: Bounds): boolean {
     if (b.v.y < 0) {
       impact = b.v.y < -4;
       b.v.y = b.v.y < -1.2 ? -b.v.y * BOUNCE : 0;
-      // Aufprall bringt etwas Drall aus der Seitwärtsbewegung.
-      b.w.x += b.v.z * 0.35;
-      b.w.z -= b.v.x * 0.35;
     }
   }
   if (b.grounded) {
     const f = Math.max(0, 1 - GROUND_FRICTION * DT);
     b.v.x *= f;
     b.v.z *= f;
-    b.w.multiplyScalar(Math.max(0, 1 - SPIN_DAMPING * DT));
-    // Rollen: Drehung folgt der Bewegung.
-    const roll = new Vector3(b.v.z, 0, -b.v.x).divideScalar(b.shape.restHeight * 1.6);
-    b.w.lerp(roll.add(new Vector3(0, b.w.y, 0)), 0.02);
+    // Rollen: Auf dem Tisch folgt die Drehung der Bewegung (kein Schweben).
+    const roll = new Vector3(b.v.z, 0, -b.v.x).divideScalar(ROLL_RADIUS);
+    roll.y = b.w.y * Math.max(0, 1 - SPIN_DAMPING * DT);
+    b.w.lerp(roll, ROLL_GRIP);
     if (b.v.length() < 3) tip(b);
   }
   const r = b.shape.radius;

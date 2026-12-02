@@ -17,6 +17,7 @@ import { PingLayer } from './map/PingLayer';
 import { loadTexture } from './map/textures';
 import { TokenView } from './map/TokenView';
 import { InitiativeBar } from './CombatPanel';
+import { MonsterTurn } from './MonsterTurn';
 import { Dice3DOverlay } from './Dice3D';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Polygonecken bzw. Mindestgröße eines Rechtecks. */
@@ -675,6 +676,7 @@ export function MapView() {
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
       {scene && <MapToolbar scene={scene} isGm={isGm} />}
       <InitiativeBar />
+      <MonsterTurn />
       <Dice3DOverlay />
       <div className="map-hint">{hint}</div>
     </div>
