@@ -185,6 +185,7 @@ export const de = {
   noImages: 'Noch keine Bilder hochgeladen.',
   deleteAssetConfirm: '„{name}“ löschen? Karten, Figuren und Handouts verlieren dieses Bild.',
   mapHint: 'Ziehen: Karte verschieben · Mausrad: zoomen',
+  mapHintTouch: 'Ein Finger: Karte verschieben · Zwei Finger: zoomen',
 
   // Spielerverwaltung
   playersTitle: 'Teilnehmer',
