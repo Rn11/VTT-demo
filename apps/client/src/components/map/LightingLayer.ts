@@ -1,5 +1,11 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { blockingWalls, visibilityPolygon, type Scene, type Wall } from '@vtt/shared';
+import {
+  blockingWalls,
+  pointInPolygon,
+  visibilityPolygon,
+  type Scene,
+  type Wall,
+} from '@vtt/shared';
 
 /** Größte Kantenlänge der Dunkelheits-Textur (Licht ist weich, mehr braucht es nicht). */
 const MAX_TEXTURE = 1024;
@@ -13,6 +19,18 @@ const GLOW_COLOR = 0xffa64d;
 const GLOW_ALPHA = 0.32;
 /** Spielraum fürs Flackern: Sichtbereich etwas größer als der Lichtkreis berechnen. */
 const FLICKER_MAX = 1.06;
+/** Raster (Kartenpixel), in dem Sichtlinien beim Bewegen neu berechnet werden. */
+const VIEW_STEP = 12;
+/** Etwas Rand, damit die Sicht sicher bis in die Kartenecken reicht. */
+const REACH_MARGIN = 1.05;
+
+export interface Viewer {
+  id: string;
+  x: number;
+  y: number;
+}
+
+const snap = (v: number) => Math.round(v / VIEW_STEP) * VIEW_STEP;
 
 export interface LightSource {
   id: string;
@@ -64,6 +82,12 @@ export class LightingLayer {
   readonly dark = new Sprite();
   private canvas = document.createElement('canvas');
   private ctx = this.canvas.getContext('2d');
+  /** Sichtbereiche der eigenen Figuren aus dem letzten Zeichnen (leer = keine Einschränkung). */
+  private sight: number[][] = [];
+  private blockers: { walls: unknown; doors: unknown; list: Wall[] } | null = null;
+  /** Hilfsfläche für Sichtlinien. */
+  private mask = document.createElement('canvas');
+  private maskCtx = this.mask.getContext('2d');
   private glowTex: Texture | null = null;
   private glows = new Map<string, Sprite>();
   private key = '';
@@ -93,7 +117,11 @@ export class LightingLayer {
     isGm: boolean,
     now: number,
     flickering: boolean,
+    /** Eigene Figuren des Spielers: außerhalb ihrer Sicht (Wände, Türen) bleibt es dunkel. */
+    viewersIn: readonly Viewer[] = [],
   ): void {
+    // Sicht nur in groben Schritten neu berechnen (Ziehen kostet sonst jedes Bild).
+    const viewers = viewersIn.map((v) => ({ id: v.id, x: snap(v.x), y: snap(v.y) }));
     const on = scene.darkness > 0;
     this.dark.visible = on;
     this.glow.visible = on;
@@ -104,18 +132,24 @@ export class LightingLayer {
     }
     const key = `${scene.id}|${scene.darkness}|${isGm}|${scene.mapWidth}x${scene.mapHeight}|${lights
       .map((l) => `${l.id}:${Math.round(l.x)},${Math.round(l.y)},${l.bright}`)
-      .join(';')}`;
+      .join(';')}|${viewers.map((v) => `${v.id}:${Math.round(v.x)},${Math.round(v.y)}`).join(';')}`;
     const due = this.animated && now - this.lastDraw >= FLICKER_MS;
     if (key === this.key && !due && this.scene === scene) return;
     this.key = key;
     this.scene = scene;
     this.lastDraw = now;
-    this.draw(scene, lights, now, flickering);
+    this.draw(scene, lights, now, flickering, viewers);
     this.dark.alpha = scene.darkness * (isGm ? GM_FACTOR : 1);
     this.syncGlows(lights, now, flickering);
   }
 
-  private draw(scene: Scene, lights: LightSource[], now: number, flickering: boolean): void {
+  private draw(
+    scene: Scene,
+    lights: LightSource[],
+    now: number,
+    flickering: boolean,
+    viewers: readonly Viewer[],
+  ): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const scale = Math.min(1, MAX_TEXTURE / Math.max(scene.mapWidth, scene.mapHeight));
@@ -132,7 +166,9 @@ export class LightingLayer {
     ctx.fillStyle = DARK_COLOR;
     ctx.fillRect(0, 0, scene.mapWidth, scene.mapHeight);
     ctx.globalCompositeOperation = 'destination-out';
-    const blockers = blockingWalls(scene.walls, scene.doors);
+    const blockers = this.blockersFor(scene);
+    this.sight = [];
+    this.pruneShadows(lights, viewers);
     for (const l of lights) {
       const f = flickering ? flicker(l.id, now) : 1;
       const outer = l.bright * 2 * f;
@@ -154,6 +190,7 @@ export class LightingLayer {
       }
       ctx.fill();
     }
+    if (viewers.length && blockers.length) this.hideUnseen(scene, scale, viewers, blockers);
     if (resized || this.dark.texture === Texture.EMPTY) {
       const old = this.dark.texture;
       this.dark.texture = Texture.from(this.canvas);
@@ -163,6 +200,62 @@ export class LightingLayer {
     }
     this.dark.width = scene.mapWidth;
     this.dark.height = scene.mapHeight;
+  }
+
+  /** Sichtlinien: alles, was keine eigene Figur sehen kann, wieder ganz abdunkeln. */
+  private hideUnseen(
+    scene: Scene,
+    scale: number,
+    viewers: readonly Viewer[],
+    blockers: readonly Wall[],
+  ): void {
+    const ctx = this.ctx;
+    const m = this.maskCtx;
+    if (!ctx || !m) return;
+    this.sight = [];
+    if (this.mask.width !== this.canvas.width || this.mask.height !== this.canvas.height) {
+      this.mask.width = this.canvas.width;
+      this.mask.height = this.canvas.height;
+    }
+    m.setTransform(scale, 0, 0, scale, 0, 0);
+    m.globalCompositeOperation = 'source-over';
+    m.clearRect(0, 0, scene.mapWidth, scene.mapHeight);
+    m.fillStyle = DARK_COLOR;
+    m.fillRect(0, 0, scene.mapWidth, scene.mapHeight);
+    m.globalCompositeOperation = 'destination-out';
+    m.fillStyle = '#000';
+    // Sicht reicht über die ganze Karte, nur Wände und geschlossene Türen begrenzen sie.
+    const reach = (Math.hypot(scene.mapWidth, scene.mapHeight) * REACH_MARGIN) / (2 * FLICKER_MAX);
+    for (const v of viewers) {
+      const poly = this.shadowFor({ id: `sight:${v.id}`, x: v.x, y: v.y, bright: reach }, blockers);
+      if (!poly) continue;
+      this.sight.push(poly);
+      m.beginPath();
+      m.moveTo(poly[0]!, poly[1]!);
+      for (let i = 2; i < poly.length; i += 2) m.lineTo(poly[i]!, poly[i + 1]!);
+      m.closePath();
+      m.fill();
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(this.mask, 0, 0);
+    ctx.restore();
+  }
+
+  /** Wände + geschlossene Türen, nur neu bei geänderten Wänden oder Türen. */
+  private blockersFor(scene: Scene): Wall[] {
+    const b = this.blockers;
+    if (b && b.walls === scene.walls && b.doors === scene.doors) return b.list;
+    const list = blockingWalls(scene.walls, scene.doors);
+    this.blockers = { walls: scene.walls, doors: scene.doors, list };
+    return list;
+  }
+
+  /** Zwischenspeicher von Lichtern/Figuren entfernen, die es nicht mehr gibt. */
+  private pruneShadows(lights: readonly LightSource[], viewers: readonly Viewer[]): void {
+    const live = new Set([...lights.map((l) => l.id), ...viewers.map((v) => `sight:${v.id}`)]);
+    for (const id of this.shadows.keys()) if (!live.has(id)) this.shadows.delete(id);
   }
 
   private shadowFor(l: LightSource, walls: readonly Wall[]): number[] | null {
@@ -197,6 +290,8 @@ export class LightingLayer {
         this.glows.set(l.id, s);
       }
       const f = flickering ? flicker(l.id, now) : 1;
+      // Schein hinter Wänden würde sonst durch die Sichtlinien-Dunkelheit leuchten.
+      s.visible = this.sight.length === 0 || this.sight.some((p) => pointInPolygon(p, l.x, l.y));
       s.position.set(l.x, l.y);
       s.width = s.height = l.bright * 3 * f;
       s.alpha = GLOW_ALPHA * (0.85 + (f - 1) * 6);
@@ -215,6 +310,9 @@ export class LightingLayer {
     this.shadows.clear();
     this.shadowWalls = null;
     this.shadowSig = '';
+    this.sight = [];
+    this.blockers = null;
+    this.mask.width = this.mask.height = 0;
     this.dark.visible = false;
     this.glow.visible = false;
     this.animated = false;
@@ -224,5 +322,7 @@ export class LightingLayer {
     this.glow.destroy({ children: true });
     this.dark.destroy({ texture: true, textureSource: true });
     this.glowTex?.destroy(true);
+    this.canvas.width = this.canvas.height = 0;
+    this.mask.width = this.mask.height = 0;
   }
 }

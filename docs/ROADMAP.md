@@ -64,9 +64,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 28. ✓ **[+] Chat-Befehle:** `/w Name Text` flüstern, `/r 2W6+3` würfeln, `/gm` an die SL – schneller ohne Maus. (#40)
 29. ✓ **[+] Gemeinsames Tagebuch:** Notizen, die alle Spieler gemeinsam bearbeiten (SL liest mit), z. B. Questlog. (#40)
 30. ✓ **[+] Wände:** SL zeichnet Wände, das Licht der Figuren endet daran (Schatten bei Dunkelheit). (#50)
-31. ✓ **[+] Türen:** SL setzt Türen in Wände, alle öffnen/schließen per Griff; geschlossene halten Licht auf.
+31. ✓ **[+] Türen:** SL setzt Türen in Wände, alle öffnen/schließen per Griff; geschlossene halten Licht auf. (#51)
+32. ✓ **[+] Sichtlinien:** Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen (Wände und geschlossene Türen verdecken).
 
 ## Später / offen
 
-- Sichtlinien für Spieler (nur sehen, was die eigene Figur sieht).
 - Lizenz (Vorschlag MIT).
