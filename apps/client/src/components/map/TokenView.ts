@@ -2,6 +2,7 @@ import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import type { Token } from '@vtt/shared';
 import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
+import { ConditionAura } from './ConditionAura';
 import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { labelBoost } from './nameTag';
@@ -83,6 +84,8 @@ export class TokenView {
   /** Effekte: Treffer-Blitz, Zug-Ring, schwebende Zahlen. */
   private flash = new Graphics();
   private halo = new Graphics();
+  /** Zustands-Auren (Schein unten, Teilchen oben). */
+  private aura = new ConditionAura();
   private floaters: { text: Text; start: number; y: number }[] = [];
   private lastHp: number | null | undefined = undefined;
   private onTurn = false;
@@ -100,12 +103,14 @@ export class TokenView {
     this.flash.visible = false;
     this.halo.visible = false;
     this.root.addChild(
+      this.aura.back,
       this.halo,
       this.shadow,
       this.body,
       this.letters,
       this.mask,
       this.frame,
+      this.aura.front,
       this.nameTag,
       this.hpBar,
       this.badges,
@@ -180,7 +185,8 @@ export class TokenView {
     this.drawLabel(tok.name, r, grid);
     this.drawExtras(tok, r, grid);
     this.updateFx(tok, r, rim, fx);
-    this.root.alpha = tok.hidden ? 0.5 : 1;
+    // Unsichtbar: nur schemenhaft (wer sie sieht, soll es merken).
+    this.root.alpha = tok.hidden ? 0.5 : tok.conditions.includes('invisible') ? 0.6 : 1;
     this.root.cursor = draggable ? 'grab' : 'default';
     this.root.hitArea = { contains: (x: number, y: number) => x * x + y * y <= r * r };
     this.syncImage(tok.assetId, inner);
@@ -196,6 +202,7 @@ export class TokenView {
     const added = tok.conditions.some((c) => !this.conditions.includes(c));
     if (fx.animate && added) this.started.badge = now;
     this.conditions = tok.conditions;
+    this.aura.set(tok.conditions, r, fx.motion);
     this.onTurn = fx.onTurn;
     this.motion = fx.motion;
     this.halo.visible = fx.onTurn;
@@ -273,6 +280,7 @@ export class TokenView {
     busy = this.tickFloaters(now) || busy;
     busy = this.tickScale(now) || busy;
     busy = this.tickHalo(now) || busy;
+    this.aura.tick(now);
     return busy;
   }
 
@@ -314,7 +322,7 @@ export class TokenView {
   }
 
   private tickHalo(now: number): boolean {
-    if (!this.pulsing) return false;
+    if (!(this.onTurn && this.motion)) return false;
     // Sanftes Ein- und Ausatmen; nie ganz unsichtbar, damit klar bleibt, wer dran ist.
     const wave = 0.5 - 0.5 * Math.cos((now / TURN_PERIOD) * Math.PI * 2);
     this.halo.alpha = 0.25 + 0.6 * wave;
@@ -323,9 +331,9 @@ export class TokenView {
     return false;
   }
 
-  /** Pulsiert der Zug-Ring gerade (Daueranimation)? */
+  /** Läuft eine Daueranimation (Zug-Ring, Zustands-Aura)? Niedrige Bildrate genügt. */
   get pulsing(): boolean {
-    return this.onTurn && this.motion;
+    return (this.onTurn && this.motion) || this.aura.animated;
   }
 
   private drawLabel(name: string, r: number, grid: number): void {
@@ -443,6 +451,7 @@ export class TokenView {
   }
 
   destroy(): void {
+    // Aura-Grafiken hängen an root und werden mit entsorgt.
     this.root.destroy({ children: true });
   }
 }

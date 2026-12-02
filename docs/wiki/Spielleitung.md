@@ -109,7 +109,7 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 
 - **LP** und **max.**: setzen einen Balken über der Figur (grün → gelb → rot). **−**/**+** ändern um 1, leeres Feld entfernt den Balken.
 - **LP für Spieler sichtbar**: ohne Haken sehen Spieler den Balken nur bei eigenen Figuren; der Server schickt die Werte sonst nicht.
-- **Zustände** (vergiftet, bewusstlos, liegend, …): Symbol über der Figur, für alle sichtbar.
+- **Zustände** (vergiftet, bewusstlos, liegend, brennend, gesegnet, …): Symbol über der Figur, für alle sichtbar. Viele haben zusätzlich eine animierte Aura (z. B. grüne Blasen bei Gift, Funken bei Feuer, Sterne bei Betäubung); bei „Weniger Bewegung“ bleibt nur der farbige Schein. Unsichtbare Figuren erscheinen durchscheinend.
 - **Gesperrt**: Figur lässt sich nicht ziehen, auch nicht von dir (Schloss-Symbol). Zum Bewegen Haken entfernen.
 
 ### Wer darf Figuren ziehen
