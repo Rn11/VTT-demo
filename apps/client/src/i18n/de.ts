@@ -298,6 +298,8 @@ export const de = {
     'Mit Charakterbogen verknüpfen: Lebenspunkte (Felder TP aktuell/maximal) laufen in beide Richtungen mit.',
   tokenLocked: 'Gesperrt',
   tokenLight: 'Licht',
+  tokenDarkvision: 'Dunkelsicht',
+  tokenDarkvisionHint: 'Nur der Besitzer der Figur sieht so weit ins Dunkel (ohne Lichtschein).',
   light_0: 'keins',
   light_1: 'Kerze (1 Feld)',
   light_4: 'Fackel (4 Felder)',

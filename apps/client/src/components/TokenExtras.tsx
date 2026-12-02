@@ -34,6 +34,25 @@ function LightSelect({ token, onChange }: { token: Token; onChange: (light: numb
   );
 }
 
+/** Übliche Dunkelsicht (Felder à 1,5 m: 12 = 18 m/60 ft). */
+const DARKVISIONS = [0, 6, 12, 24] as const;
+
+function DarkvisionSelect({ token, onChange }: { token: Token; onChange: (n: number) => void }) {
+  const values = [...new Set<number>([...DARKVISIONS, token.darkvision])].sort((a, b) => a - b);
+  return (
+    <label className="inline" title={t('tokenDarkvisionHint')}>
+      {t('tokenDarkvision')}
+      <select value={token.darkvision} onChange={(e) => onChange(Number(e.target.value))}>
+        {values.map((n) => (
+          <option key={n} value={n}>
+            {n === 0 ? t('none') : t('lightCustom', { n: String(n) })}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Bogen-Verknüpfung: Lebenspunkte laufen zwischen Figur und Bogen mit. */
 function SheetLink({ token, onChange }: { token: Token; onChange: (id: string | null) => void }) {
   const characters = useGame((s) => s.characters);
@@ -140,6 +159,7 @@ export function TokenExtras({ token }: { token: Token }) {
         </label>
       </div>
       <LightSelect token={token} onChange={(light) => update({ light })} />
+      <DarkvisionSelect token={token} onChange={(darkvision) => update({ darkvision })} />
       <div className="conditions" role="group" aria-label={t('conditions')}>
         {CONDITIONS.map((c) => (
           <button

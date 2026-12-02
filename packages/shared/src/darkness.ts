@@ -46,9 +46,30 @@ export interface DarkView {
   eyes: { x: number; y: number }[];
 }
 
+/**
+ * Dunkelsicht der eigenen Figuren: Kreis mit Radius in Feldern + halbe Figur (ohne dämmrigen Saum).
+ * Nur der Besitzer sieht sie, andere Spieler nicht.
+ */
+export function darkvisionCircles(
+  scene: Pick<Scene, 'id' | 'gridSize'>,
+  tokens: readonly Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'darkvision' | 'ownerPlayerId'>[],
+  playerId: string,
+): LitCircle[] {
+  const out: LitCircle[] = [];
+  for (const t of tokens) {
+    if (t.sceneId !== scene.id || t.ownerPlayerId !== playerId || !(t.darkvision > 0)) continue;
+    const r = t.darkvision * scene.gridSize + (t.size * scene.gridSize) / 2;
+    out.push({ x: Math.round(t.x), y: Math.round(t.y), r: Math.round(r) });
+  }
+  return out;
+}
+
 export function darkView(
   scene: Pick<Scene, 'id' | 'gridSize' | 'walls' | 'doors'>,
-  tokens: readonly Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light' | 'ownerPlayerId'>[],
+  tokens: readonly Pick<
+    Token,
+    'sceneId' | 'x' | 'y' | 'size' | 'light' | 'darkvision' | 'ownerPlayerId'
+  >[],
   playerId: string,
 ): DarkView {
   const walls = blockingWalls(scene.walls, scene.doors);
@@ -58,7 +79,10 @@ export function darkView(
         .map((t) => ({ x: Math.round(t.x), y: Math.round(t.y) }))
         .sort((a, b) => a.x - b.x || a.y - b.y)
     : [];
-  return { lights: litCircles(scene, tokens), walls, eyes };
+  const lights = [...litCircles(scene, tokens), ...darkvisionCircles(scene, tokens, playerId)].sort(
+    (a, b) => a.x - b.x || a.y - b.y || a.r - b.r,
+  );
+  return { lights, walls, eyes };
 }
 
 /** Kurzer Schlüssel für eingebrannte Dunkelheit (für Bild-URLs), leer wenn nichts eingebrannt wird. */

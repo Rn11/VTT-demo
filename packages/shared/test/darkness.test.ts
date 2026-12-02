@@ -15,6 +15,7 @@ const tok = (x: number, light: number, sceneId = 's1', ownerPlayerId: string | n
   y: 100,
   size: 1,
   light,
+  darkvision: 0,
   ownerPlayerId,
 });
 
@@ -50,5 +51,13 @@ describe('Dunkelheit einbrennen', () => {
     const opened = { ...walled, doors: [{ ...door, open: true }] };
     expect(darkKey(opened, darkView(opened, toks, 'p1'))).not.toBe(a);
     expect(darkKey(walled, darkView(walled, [{ ...own, x: 60 }, toks[1]!], 'p1'))).not.toBe(a);
+  });
+
+  it('Dunkelsicht nur für den Besitzer, ohne dämmrigen Saum', () => {
+    const elf = { ...tok(200, 0, 's1', 'p1'), darkvision: 4 };
+    // 4 Felder * 50 + halbe Figur 25 = 225
+    expect(darkView(scene, [elf], 'p1').lights).toEqual([{ x: 200, y: 100, r: 225 }]);
+    expect(darkView(scene, [elf], 'p2').lights).toEqual([]);
+    expect(darkView(scene, [{ ...elf, sceneId: 'andere' }], 'p1').lights).toEqual([]);
   });
 });
