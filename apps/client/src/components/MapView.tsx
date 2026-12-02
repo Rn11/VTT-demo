@@ -44,8 +44,8 @@ import { useMotion } from '../lib/motion';
 const RULER_SEND_MS = 80;
 /** So lange nach dem Loslassen werden Positions-Echos der gezogenen Figur ignoriert (ms). */
 const DROP_SETTLE_MS = 400;
-/** So lange muss ein neuer Nebel-/Lichtstand stillhalten, bevor das Kartenbild neu kommt. */
-const MAP_SETTLE_MS = 350;
+/** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
+const MAP_REFRESH_MS = 700;
 
 /**
  * Kartenbild-URL. Spieler bekommen bei Nebel ein serverseitig vernebeltes Bild;
@@ -247,7 +247,7 @@ class MapRenderer {
       this.clearScene();
       return;
     }
-    const url = this.settledUrl(mapUrl(s, scene));
+    const url = this.settledUrl(mapUrl(s, scene), scene.id);
     const key = `${scene.id}|${url}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
     if (key !== this.sceneKey) {
       const first = this.sceneId !== scene.id;
@@ -274,30 +274,40 @@ class MapRenderer {
   }
 
   /**
-   * Neuer Nebel-/Lichtstand derselben Karte erst laden, wenn er kurz stillhält: Beim Ziehen einer
+   * Neuer Nebel-/Lichtstand derselben Karte höchstens alle MAP_REFRESH_MS laden: Beim Ziehen einer
    * Lichtfigur ändert er sich alle 80 ms, jedes Mal ein neues Bild vom Server wäre zu viel.
    */
-  private settledUrl(url: string | null): string | null {
+  private settledUrl(url: string | null, sceneId: string): string | null {
     const shown = this.mapAsset;
-    if (!url || !shown || url === shown || baseUrl(url) !== baseUrl(shown)) {
+    const immediate =
+      !url ||
+      !shown ||
+      url === shown ||
+      sceneId !== this.sceneId ||
+      baseUrl(url) !== baseUrl(shown);
+    if (immediate) {
       clearTimeout(this.urlTimer);
+      this.urlTimer = undefined;
       this.wantedUrl = url;
+      this.readyUrl = null;
       return url;
     }
     if (url === this.readyUrl) return url;
-    if (url !== this.wantedUrl) {
-      this.wantedUrl = url;
-      clearTimeout(this.urlTimer);
-      this.urlTimer = setTimeout(() => {
-        this.readyUrl = url;
-        if (this.state && !this.destroyed) this.render(this.state);
-      }, MAP_SETTLE_MS);
-    }
+    this.wantedUrl = url;
+    // Laufenden Timer nicht verlängern: so kommt beim Ziehen regelmäßig ein Zwischenstand.
+    this.urlTimer ??= setTimeout(() => {
+      this.urlTimer = undefined;
+      this.readyUrl = this.wantedUrl;
+      if (this.state && !this.destroyed) this.render(this.state);
+    }, MAP_REFRESH_MS);
     return shown;
   }
 
   private clearScene(): void {
     this.sceneKey = '';
+    this.mapAsset = null;
+    clearTimeout(this.urlTimer);
+    this.urlTimer = undefined;
     this.tokensShown = null;
     this.sceneId = null;
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
