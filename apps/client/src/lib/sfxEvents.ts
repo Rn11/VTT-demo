@@ -1,4 +1,4 @@
-import type { Combat, Door, Fog, Message, Token } from '@vtt/shared';
+import type { Combat, Door, Drawing, Fog, Message, Token } from '@vtt/shared';
 
 /** Alle Geräusche des Spieltischs. Erzeugt in `sfx.ts`, keine Audiodateien nötig. */
 export type SfxKind =
@@ -13,7 +13,8 @@ export type SfxKind =
   | 'reveal'
   | 'conceal'
   | 'click'
-  | 'door';
+  | 'door'
+  | 'spell';
 
 /** Ausschnitt des Spielzustands, aus dem Geräusche abgeleitet werden. */
 export interface SfxView {
@@ -23,6 +24,7 @@ export interface SfxView {
   tokens: Readonly<Record<string, Token>>;
   scenes: Readonly<Record<string, { fog: Fog; doors?: readonly Door[] }>>;
   ping: { n: number } | null;
+  drawings?: Readonly<Record<string, Pick<Drawing, 'kind'>>>;
 }
 
 /** Neu angehängter Würfelwurf, sonst null. */
@@ -59,6 +61,17 @@ function fogSounds(prev: SfxView, next: SfxView): SfxKind[] {
   return [];
 }
 
+/** Neue Zauber-Schablone (Kegel oder Explosion) gewirkt. */
+function spellSounds(prev: SfxView, next: SfxView): SfxKind[] {
+  const before = prev.drawings;
+  const now = next.drawings;
+  if (!before || !now || before === now) return [];
+  const cast = Object.entries(now).some(
+    ([id, d]) => !before[id] && (d.kind === 'cone' || d.kind === 'burst'),
+  );
+  return cast ? ['spell'] : [];
+}
+
 /** Eine Tür ging auf oder zu (gleiche ID, anderer Zustand). */
 function doorSounds(prev: SfxView, next: SfxView): SfxKind[] {
   if (next.scenes === prev.scenes) return [];
@@ -86,5 +99,11 @@ export function sfxFor(prev: SfxView, next: SfxView): SfxKind[] {
   )
     out.push('turn');
   if (next.ping && next.ping !== prev.ping) out.push('ping');
-  return [...out, ...hpSounds(prev, next), ...fogSounds(prev, next), ...doorSounds(prev, next)];
+  return [
+    ...out,
+    ...hpSounds(prev, next),
+    ...fogSounds(prev, next),
+    ...doorSounds(prev, next),
+    ...spellSounds(prev, next),
+  ];
 }

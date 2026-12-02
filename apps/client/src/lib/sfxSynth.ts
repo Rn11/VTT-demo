@@ -226,6 +226,38 @@ const RECIPES: Record<SfxKind, (ctx: Ctx, out: AudioNode, t: number, strength: n
       decay: 0.035,
     });
   },
+  spell(ctx, out, t) {
+    // Aufsteigendes Rauschen (Wirken), heller Glanz und dumpfer Einschlag.
+    burst(ctx, out, {
+      t,
+      type: 'bandpass',
+      freq: 400,
+      to: 3200,
+      q: 1.2,
+      peak: 0.3,
+      attack: 0.18,
+      decay: 0.2,
+    });
+    tone(ctx, out, {
+      t: t + 0.05,
+      freq: 880,
+      to: 1760,
+      type: 'triangle',
+      peak: 0.05,
+      attack: 0.1,
+      decay: 0.35,
+    });
+    burst(ctx, out, {
+      t: t + 0.2,
+      type: 'lowpass',
+      freq: 600,
+      to: 120,
+      peak: 0.45,
+      attack: 0.005,
+      decay: 0.45,
+    });
+    tone(ctx, out, { t: t + 0.2, freq: 90, to: 45, peak: 0.25, attack: 0.005, decay: 0.4 });
+  },
   door(ctx, out, t) {
     // Knarzende Angel (gleitender Sägezahn) und dumpfer Holzanschlag am Ende.
     tone(ctx, out, {
