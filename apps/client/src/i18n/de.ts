@@ -347,6 +347,8 @@ export const de = {
   cond_bleeding: 'blutend',
   cond_concentrating: 'konzentriert',
   cond_dead: 'tot',
+  cond_burning: 'brennend',
+  cond_blessed: 'gesegnet',
   gridType: 'Raster',
   gridSquare: 'Quadrate',
   gridHex: 'Sechsecke',

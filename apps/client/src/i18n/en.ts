@@ -331,6 +331,8 @@ export const en: Dict = {
   cond_bleeding: 'bleeding',
   cond_concentrating: 'concentrating',
   cond_dead: 'dead',
+  cond_burning: 'burning',
+  cond_blessed: 'blessed',
   gridType: 'Grid',
   gridSquare: 'Squares',
   gridHex: 'Hexes',
