@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react';
+import { CONDITIONS, type Condition, type Token } from '@vtt/shared';
+import { send } from '../lib/socket';
+import { t, type TextKey } from '../i18n';
+import { CONDITION_ICONS } from './map/conditions';
+
+type Patch = Omit<Extract<Parameters<typeof send>[0], { type: 'token.update' }>, 'type' | 'id'>;
+
+/** Lebenspunkte, Zustände und Sperre einer Figur (Spielleitung; Änderungen gelten sofort). */
+export function TokenExtras({ token }: { token: Token }) {
+  const [hp, setHp] = useState(token.hp?.toString() ?? '');
+  const [hpMax, setHpMax] = useState(token.hpMax?.toString() ?? '');
+  useEffect(() => setHp(token.hp?.toString() ?? ''), [token.hp]);
+  useEffect(() => setHpMax(token.hpMax?.toString() ?? ''), [token.hpMax]);
+
+  const update = (patch: Patch) => send({ type: 'token.update', id: token.id, ...patch });
+  const num = (v: string) => (v.trim() === '' ? null : Math.round(Number(v)));
+  const commit = () => {
+    const nextHp = num(hp);
+    const nextMax = num(hpMax);
+    if (Number.isNaN(nextHp) || Number.isNaN(nextMax)) return;
+    if (nextHp !== token.hp || nextMax !== token.hpMax)
+      update({ hp: nextHp, hpMax: nextMax !== null && nextMax < 1 ? null : nextMax });
+  };
+  const step = (d: number) => update({ hp: (token.hp ?? token.hpMax ?? 0) + d });
+  const toggle = (c: Condition) =>
+    update({
+      conditions: token.conditions.includes(c)
+        ? token.conditions.filter((x) => x !== c)
+        : [...token.conditions, c],
+    });
+
+  return (
+    <div className="stack token-extras">
+      <div className="row">
+        <label className="inline">
+          {t('hp')}
+          <button
+            type="button"
+            className="secondary small"
+            aria-label={t('hpMinus')}
+            onClick={() => step(-1)}
+          >
+            −
+          </button>
+          <input
+            className="narrow"
+            inputMode="numeric"
+            value={hp}
+            onChange={(e) => setHp(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === 'Enter' && commit()}
+          />
+          <button
+            type="button"
+            className="secondary small"
+            aria-label={t('hpPlus')}
+            onClick={() => step(1)}
+          >
+            +
+          </button>
+        </label>
+        <label className="inline">
+          {t('hpMax')}
+          <input
+            className="narrow"
+            inputMode="numeric"
+            value={hpMax}
+            onChange={(e) => setHpMax(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === 'Enter' && commit()}
+          />
+        </label>
+      </div>
+      <div className="row">
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={token.hpVisible}
+            onChange={(e) => update({ hpVisible: e.target.checked })}
+          />
+          {t('hpVisible')}
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={token.locked}
+            onChange={(e) => update({ locked: e.target.checked })}
+          />
+          {t('tokenLocked')}
+        </label>
+      </div>
+      <div className="conditions" role="group" aria-label={t('conditions')}>
+        {CONDITIONS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className={token.conditions.includes(c) ? 'small' : 'secondary small'}
+            aria-pressed={token.conditions.includes(c)}
+            onClick={() => toggle(c)}
+          >
+            {CONDITION_ICONS[c]} {t(`cond_${c}` as TextKey)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

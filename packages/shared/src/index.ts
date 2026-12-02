@@ -8,3 +8,4 @@ export * from './audio';
 export * from './combat';
 export * from './tables';
 export * from './measure';
+export * from './hex';

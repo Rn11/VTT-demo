@@ -4,6 +4,7 @@ import type {
   AudioState,
   Character,
   Combat,
+  Condition,
   CustomField,
   Fog,
   Handout,
@@ -77,6 +78,7 @@ export const toScene = (r: Row): Scene => ({
   mapHeight: Number(r.map_height),
   gridSize: Number(r.grid_size),
   gridVisible: Boolean(r.grid_visible),
+  gridType: str(r.grid_type ?? 'square') === 'hex' ? 'hex' : 'square',
   gridDistance: Number(r.grid_distance ?? 1.5),
   gridUnit: str(r.grid_unit ?? 'm'),
   sort: Number(r.sort),
@@ -94,6 +96,11 @@ export const toToken = (r: Row): Token => ({
   size: Number(r.size),
   hidden: Boolean(r.hidden),
   ownerPlayerId: strOrNull(r.owner_player_id),
+  hp: numOrNull(r.hp),
+  hpMax: numOrNull(r.hp_max),
+  hpVisible: Boolean(r.hp_visible),
+  conditions: parseJson<Condition[]>(r.conditions, []),
+  locked: Boolean(r.locked),
 });
 
 export const toHandout = (r: Row): Handout => ({

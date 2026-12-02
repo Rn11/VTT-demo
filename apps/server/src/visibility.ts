@@ -37,7 +37,9 @@ export function visibleEntity<K extends EntityKind>(
       if (t.hidden || t.sceneId !== ctx.activeSceneId) return null;
       // Eigene Figuren bleiben sichtbar, fremde nur außerhalb des Nebels.
       const own = t.ownerPlayerId === viewer.playerId;
-      return own || !ctx.activeFog || isRevealed(ctx.activeFog, t.x, t.y) ? item : null;
+      if (!own && ctx.activeFog && !isRevealed(ctx.activeFog, t.x, t.y)) return null;
+      // Lebenspunkte nur für eigene oder freigegebene Figuren.
+      return (own || t.hpVisible ? t : { ...t, hp: null, hpMax: null }) as EntityMap[K];
     }
     case 'handout': {
       const h = item as EntityMap['handout'];
