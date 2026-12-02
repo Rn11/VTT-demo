@@ -79,6 +79,11 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect(player.locator('canvas')).toBeVisible();
   await expect(gm.locator('.presence')).toContainText('Alex');
 
+  // Erste Schritte: einmal je Gerät, nach „Verstanden“ auch nach Neuladen weg.
+  await expect(player.getByRole('heading', { name: 'Willkommen am Tisch, Alex!' })).toBeVisible();
+  await player.getByRole('button', { name: 'Verstanden' }).click();
+  await expect(player.locator('.welcome')).toHaveCount(0);
+
   // Versteckte Figur und SL-Notizen erreichen den Spieler nicht
   await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
   const pState = await state(player);

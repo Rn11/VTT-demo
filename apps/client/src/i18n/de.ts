@@ -168,6 +168,23 @@ export const de = {
   keysTabArrows: 'In der Reiterleiste: vor/zurück, erster/letzter',
   keysChat: 'Ins Chatfeld springen',
   keysHelp: 'Diese Hilfe',
+  keysTour: 'Erste Schritte zeigen',
+  welcomeTitle: 'Willkommen am Tisch, {name}!',
+  welcomeDone: 'Verstanden',
+  welcomeTipMove:
+    'Deine Figur ziehst du mit der Maus über die Karte; ein farbiger Ring zeigt, welche dir gehört.',
+  welcomeTipDice: 'Würfeln unten rechts per Knopf (W20 …) oder im Chat mit /r 2W6+3.',
+  welcomeTipPing: 'Doppelklick auf die Karte setzt ein Signal, das alle sehen.',
+  welcomeTipTabs:
+    'Oben in der Leiste: Protokoll, Handouts, Charakterbogen und das gemeinsame Tagebuch.',
+  welcomeTipKeys: 'Taste ? zeigt alle Tastaturkürzel.',
+  welcomeTipInvite:
+    '„Einladungslink kopieren“ oben und an die Gruppe schicken; Spieler brauchen kein Konto.',
+  welcomeTipScene:
+    'Reiter Szene: Karte hochladen, Raster, Dunkelheit und Wetter; „Den Spielern zeigen“ schaltet um.',
+  welcomeTipFog:
+    'Unter der Karte: Nebel an, dann Bereiche aufdecken; Wände und Türen halten Licht auf.',
+  welcomeTipSecret: 'Versteckte Figuren, Notizen und verdeckte Würfe siehst nur du.',
   keysEscape: 'Dialog schließen, Kartenwerkzeug beenden',
   keysEnter: 'Form fertig zeichnen (Nebel)',
   keysButton: 'Tastaturkürzel anzeigen',

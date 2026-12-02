@@ -2155,3 +2155,36 @@ button {
     transform: scale(1.03);
   }
 }
+
+/* Erste Schritte (einmal je Gerät und Rolle) */
+.welcome {
+  margin: 8px 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(201, 162, 74, 0.14), rgba(201, 162, 74, 0.04));
+  animation: welcome-in 0.4s ease-out;
+}
+.welcome h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  color: var(--gold-hi);
+}
+.welcome ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.welcome li + li {
+  margin-top: 3px;
+}
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.reduce-motion .welcome {
+  animation: none;
+}
