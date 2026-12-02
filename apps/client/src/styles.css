@@ -675,12 +675,13 @@ button.clock-face {
   box-shadow: -4px 0 12px rgba(0, 0, 0, 0.5);
 }
 .tabs {
-  display: flex;
+  /* Raster statt einer Zeile: bei 9 SL-Reitern bleiben die Beschriftungen lesbar (5 + 4). */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
   border-bottom: 1px solid var(--line);
   background: #15100c;
 }
 .tabs button {
-  flex: 1 1 0;
   min-width: 0;
   flex-direction: column;
   gap: 1px;
@@ -1362,6 +1363,7 @@ legend {
 }
 .map-toolbar-check {
   display: inline-flex;
+  flex-direction: row;
   gap: 6px;
   align-items: center;
   font-size: 0.85rem;
