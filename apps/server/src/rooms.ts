@@ -6,10 +6,11 @@ import type {
   EntityMap,
   Message,
   ServerMessage,
+  Snapshot,
 } from '@vtt/shared';
 import { audioForPlayer } from '@vtt/shared';
 import type { Db } from './db';
-import { getAdventure, getOne, loadAdventureData, toScene } from './repo';
+import { getAdventure, getOne, loadAdventureData, toScene, toToken } from './repo';
 import {
   buildSnapshot,
   visibleCombat,
@@ -24,6 +25,29 @@ export const WS_MAX_PER_VIEWER = 10;
 
 /** Schlüssel einer Person im Abenteuer: Spielleitung oder Spieler-ID. */
 export const viewerKey = (v: Viewer): string => (v.role === 'gm' ? 'gm' : v.playerId);
+
+/** Liste im Gesamtzustand je Objektart (Record: neue Arten erzwingen hier einen Eintrag). */
+const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> = {
+  player: 'players',
+  scene: 'scenes',
+  token: 'tokens',
+  handout: 'handouts',
+  note: 'notes',
+  character: 'characters',
+  asset: 'assets',
+  rollTable: 'rollTables',
+  drawing: 'drawings',
+  clock: 'clocks',
+  deck: 'decks',
+};
+
+function knownFromSnapshot(state: Snapshot): Map<EntityKind, Set<string>> {
+  const map = new Map<EntityKind, Set<string>>();
+  for (const [kind, key] of Object.entries(SNAPSHOT_LISTS) as [EntityKind, keyof Snapshot][])
+    map.set(kind, new Set((state[key] as { id: string }[]).map((x) => x.id)));
+  map.set('adventure', new Set([state.adventure.id]));
+  return map;
+}
 
 export interface Conn {
   ws: WebSocket;
@@ -71,8 +95,30 @@ export class Rooms {
     return [...ids];
   }
 
+  /** Welche Objekte kennt diese Verbindung? `remove` nur dafür, sonst verrät es Verstecktes. */
+  private known = new WeakMap<Conn, Map<EntityKind, Set<string>>>();
+
+  /** Führt Buch über bekannte Objekte; `false` = Nachricht wäre für diesen Empfänger sinnlos. */
+  private track(conn: Conn, msg: ServerMessage): boolean {
+    if (msg.type === 'snapshot') {
+      this.known.set(conn, knownFromSnapshot(msg.state));
+      return true;
+    }
+    if (msg.type !== 'upsert' && msg.type !== 'remove') return true;
+    let byKind = this.known.get(conn);
+    if (!byKind) this.known.set(conn, (byKind = new Map()));
+    let ids = byKind.get(msg.kind);
+    if (!ids) byKind.set(msg.kind, (ids = new Set()));
+    if (msg.type === 'upsert') {
+      ids.add(msg.item.id);
+      return true;
+    }
+    return ids.delete(msg.id);
+  }
+
   send(conn: Conn, msg: ServerMessage): void {
-    if (conn.ws.readyState === conn.ws.OPEN) conn.ws.send(JSON.stringify(msg));
+    if (conn.ws.readyState !== conn.ws.OPEN) return;
+    if (this.track(conn, msg)) conn.ws.send(JSON.stringify(msg));
   }
 
   sendSnapshot(conn: Conn): void {
@@ -91,6 +137,30 @@ export class Rooms {
   resyncPlayers(adventureId: string): void {
     for (const c of this.connections(adventureId))
       if (c.viewer.role === 'player') this.sendSnapshot(c);
+  }
+
+  /**
+   * Nach einer Nebeländerung: Spieler bekommen nur Figuren, die auftauchen oder verschwinden,
+   * statt eines kompletten Gesamtzustands bei jedem Pinselstrich.
+   */
+  refreshTokenVisibility(adventureId: string): void {
+    const ctx = this.visibilityContext(adventureId);
+    if (!ctx.activeSceneId) return;
+    const tokens = (
+      this.db
+        .prepare('SELECT * FROM tokens WHERE scene_id = ? AND adventure_id = ?')
+        .all(ctx.activeSceneId, adventureId) as Record<string, unknown>[]
+    ).map(toToken);
+    for (const c of this.connections(adventureId)) {
+      if (c.viewer.role !== 'player') continue;
+      const known = this.known.get(c)?.get('token');
+      for (const t of tokens) {
+        const v = visibleEntity(c.viewer, 'token', t, ctx);
+        const knows = known?.has(t.id) ?? false;
+        if (v && !knows) this.send(c, { type: 'upsert', kind: 'token', item: v });
+        else if (!v && knows) this.send(c, { type: 'remove', kind: 'token', id: t.id });
+      }
+    }
   }
 
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */

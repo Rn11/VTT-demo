@@ -31,6 +31,16 @@ afterEach(async () => {
 });
 
 const isError = (m: ServerMessage) => m.type === 'error';
+/** Figuren, die ein Client gerade kennt: letzter Gesamtzustand plus spätere upsert/remove. */
+const knownTokens = (c: Client): string[] => {
+  const last = c.messages.map((m) => m.type).lastIndexOf('snapshot');
+  const ids = new Set(c.state.tokens.map((t) => t.id));
+  for (const m of c.messages.slice(last + 1)) {
+    if (m.type === 'upsert' && m.kind === 'token') ids.add(m.item.id);
+    if (m.type === 'remove' && m.kind === 'token') ids.delete(m.id);
+  }
+  return [...ids];
+};
 
 describe('Konten', () => {
   it('erlaubt die Einrichtung nur einmal und prüft Passwörter', async () => {
@@ -261,25 +271,22 @@ describe('Nebel des Krieges', () => {
     const a = await connect(srv.base, adv.id, alex);
     const sceneId = g.state.adventure.activeSceneId!;
     const token = a.state.tokens[0]!;
-    const covered = a.next((m) => m.type === 'snapshot');
     g.send({ type: 'fog.update', sceneId, enabled: true });
-    const s1 = await covered;
-    expect(s1.type === 'snapshot' && s1.state.tokens).toEqual([]);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).toEqual([]);
 
     const { x, y } = token;
-    const revealed = a.next((m) => m.type === 'snapshot');
     g.send({
       type: 'fog.update',
       sceneId,
       add: { op: 'reveal', points: [x - 200, y + 20, x + 200, y + 20], brush: 30 },
     });
-    const s2 = await revealed;
-    expect(s2.type === 'snapshot' && s2.state.tokens.map((t) => t.id)).toEqual([token.id]);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).toEqual([token.id]);
 
-    const hidden = a.next((m) => m.type === 'snapshot');
     g.send({ type: 'fog.update', sceneId, add: { op: 'hide', points: [x, y], brush: 10 } });
-    const s3 = await hidden;
-    expect(s3.type === 'snapshot' && s3.state.tokens).toEqual([]);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).toEqual([]);
   });
 
   it('verbirgt fremde Figuren unter dem Nebel und zeigt aufgedeckte', async () => {
@@ -296,15 +303,17 @@ describe('Nebel des Krieges', () => {
     const denied = await a.act({ type: 'fog.update', sceneId, enabled: true }, isError);
     expect(denied.type).toBe('error');
 
-    const covered = a.next((m) => m.type === 'snapshot');
+    // Kein kompletter Gesamtzustand je Pinselstrich: nur Entfernen bzw. Auftauchen von Figuren.
+    const sinceFog = a.messages.length;
+    const fogOn = a.next((m) => m.type === 'upsert' && m.kind === 'scene');
     g.send({ type: 'fog.update', sceneId, enabled: true });
-    const s1 = await covered;
-    expect(s1.type === 'snapshot' && s1.state.tokens).toEqual([]);
-    expect(s1.type === 'snapshot' && s1.state.scenes[0]!.fog.enabled).toBe(true);
+    await expect(fogOn).resolves.toMatchObject({ item: { fog: { enabled: true } } });
+    const afterFog = await a.settle(sinceFog);
+    expect(afterFog.some((m) => m.type === 'snapshot')).toBe(false);
+    expect(knownTokens(a)).toEqual([]);
     expect(g.state.tokens.length).toBeGreaterThan(0);
 
     const { x, y } = token;
-    const revealed = a.next((m) => m.type === 'snapshot');
     g.send({
       type: 'fog.update',
       sceneId,
@@ -313,8 +322,8 @@ describe('Nebel des Krieges', () => {
         points: [x - 10, y - 10, x + 10, y - 10, x + 10, y + 10, x - 10, y + 10],
       },
     });
-    const s2 = await revealed;
-    expect(s2.type === 'snapshot' && s2.state.tokens.map((t) => t.id)).toEqual([token.id]);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).toEqual([token.id]);
 
     // Figur wandert in den Nebel → verschwindet beim Spieler.
     const gone = a.next((m) => m.type === 'remove' && m.kind === 'token');
@@ -326,10 +335,12 @@ describe('Nebel des Krieges', () => {
     g.send({ type: 'token.update', id: token.id, ownerPlayerId: a.state.me.playerId });
     await expect(own).resolves.toMatchObject({ item: { id: token.id } });
 
-    const all = a.next((m) => m.type === 'snapshot');
+    const all = a.next((m) => m.type === 'upsert' && m.kind === 'scene');
     g.send({ type: 'fog.update', sceneId, reset: 'reveal' });
     const s3 = await all;
-    expect(s3.type === 'snapshot' && s3.state.scenes[0]!.fog.shapes).toHaveLength(1);
+    expect(s3.type === 'upsert' && s3.kind === 'scene' && s3.item.fog.shapes).toHaveLength(1);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a).length).toBe(g.state.tokens.filter((t) => !t.hidden).length);
   });
 });
 
@@ -650,6 +661,33 @@ describe('Nebel im Kartenbild', () => {
 });
 
 describe('Dateien', () => {
+  it('liefert große Karten auf Wunsch verkleinert (schwache Geräte), auch vernebelt', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const scene = g.state.scenes.find((sc) => sc.id === g.state.adventure.activeSceneId)!;
+    const mapId = scene.mapAssetId!;
+    const size = async (r: Promise<{ status: number; raw: Response }>) => {
+      const res = await r;
+      expect(res.status).toBe(200);
+      const meta = await sharp(Buffer.from(await res.raw.arrayBuffer())).metadata();
+      return Math.max(meta.width!, meta.height!);
+    };
+    const full = await size(gm.get(`/api/assets/${mapId}`));
+    expect(full).toBeGreaterThan(1024);
+    expect(await size(gm.get(`/api/assets/${mapId}?max=1024`))).toBe(1024);
+    // Größer als das Original: unverändert.
+    expect(await size(gm.get(`/api/assets/${mapId}?max=8192`))).toBe(full);
+    // Unsinnige Werte werden abgelehnt.
+    expect((await gm.get(`/api/assets/${mapId}?max=1000`)).status).toBe(400);
+
+    const fogOn = g.next((m) => m.type === 'upsert' && m.kind === 'scene');
+    g.send({ type: 'fog.update', sceneId: scene.id, enabled: true });
+    await fogOn;
+    expect(await size(alex.get(`/api/assets/${mapId}?f=x&max=1024`))).toBe(1024);
+  });
+
   it('liefert Dateien nur an Mitglieder des Abenteuers', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm, true);
@@ -1329,5 +1367,57 @@ describe('Grenzen gegen Missbrauch', () => {
     await expect(Client.connect(srv.base, adv.id, alex)).rejects.toThrow('closed 4429');
     // Die Spielleitung kommt trotzdem herein.
     await connect(srv.base, adv.id, gm);
+  });
+});
+
+describe('Versteckte Figuren verraten sich nicht', () => {
+  it('schickt Spielern weder Änderung noch Löschung einer nie gesehenen Figur', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const isTok = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'token';
+    const created = (await g.act(
+      {
+        type: 'token.create',
+        sceneId,
+        name: 'Lauernder Ghul',
+        assetId: null,
+        color: '#335533',
+        x: 100,
+        y: 100,
+        size: 1,
+        hidden: true,
+        ownerPlayerId: null,
+      },
+      isTok,
+    )) as Extract<ServerMessage, { type: 'upsert'; kind: 'token' }>;
+    const id = created.item.id;
+    const since = a.messages.length;
+    await g.act({ type: 'token.update', id, name: 'Ghul (wach)' }, isTok);
+    await g.act({ type: 'token.delete', id }, (m) => m.type === 'remove');
+    const seen = await a.settle(since);
+    expect(JSON.stringify(seen)).not.toContain(id);
+
+    // Sichtbare Figur: Löschen kommt weiterhin an.
+    const aSees = a.next((m) => isTok(m) && 'item' in m && m.item.id !== id);
+    g.send({
+      type: 'token.create',
+      sceneId,
+      name: 'Wache',
+      assetId: null,
+      color: '#335533',
+      x: 1,
+      y: 1,
+      size: 1,
+      hidden: false,
+      ownerPlayerId: null,
+    });
+    const shown = (await aSees) as Extract<ServerMessage, { type: 'upsert'; kind: 'token' }>;
+    const removed = a.next((m) => m.type === 'remove' && m.id === shown.item.id);
+    g.send({ type: 'token.delete', id: shown.item.id });
+    await removed;
   });
 });
