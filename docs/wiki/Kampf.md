@@ -1,0 +1,68 @@
+# Kampf
+
+Reiter **Kampf** (⚔️) für alle. Über der Karte erscheint während des Kampfs die **Initiative-Leiste**. Die Spielleitung steuert den Kampf, Spieler dürfen nur für sich würfeln und ihren Zug weitergeben.
+
+## Kampf starten und beenden
+
+Nur Spielleitung:
+
+1. Teilnehmer hinzufügen (siehe unten). **Kampf beginnen** ist erst mit mindestens einem Eintrag klickbar.
+2. **Kampf beginnen**: Runde 1 beginnt, der erste Eintrag der Liste ist am Zug.
+3. **Kampf beenden** (mit Rückfrage: „Kampf beenden? Initiative-Liste und Effekte werden geleert.“): Liste und Effekte werden geleert.
+
+Ohne laufenden Kampf zeigt der Reiter „Gerade kein Kampf.“ (Spieler) bzw. „Noch niemand im Kampf.“ (Spielleitung).
+
+## Teilnehmer
+
+Nur Spielleitung (bis zu 100 Einträge):
+
+- **Name** + **Hinzufügen**: freier Eintrag ohne Figur, z. B. ein Gegner.
+- **Figuren der Szene hinzufügen**: übernimmt alle Figuren der angezeigten Szene (höchstens 50 auf einmal), die noch nicht im Kampf sind. Passt ein Charakter mit gleichem Namen und Besitzer, wird er verknüpft. Versteckte Figuren kommen versteckt in den Kampf.
+- **Aus dem Kampf nehmen** (✕): entfernt einen Eintrag. War er am Zug, geht der Zug an den nächsten.
+
+## Initiative
+
+- Die Liste ist immer **absteigend nach Initiative** sortiert. Einträge ohne Wert stehen am Ende (angezeigt als „–“). Bei Gleichstand bleibt die bisherige Reihenfolge.
+- **Initiative würfeln** (🎲 am Eintrag): würfelt auf dem Server.
+  - Hängt ein Charakter dran, dessen Bogen-Vorlage ein Feld `init` hat, wird dessen Würfelausdruck genommen. Sonst `W20`.
+  - Der Wurf steht im Protokoll als „Initiative“ mit dem Namen des Eintrags.
+- **Fehlende würfeln**: würfelt für alle Einträge ohne Wert (nur Spielleitung, nur sichtbar, wenn welche fehlen).
+- Spielleitung kann den Wert im Zahlenfeld per Hand setzen (leer = kein Wert) und jederzeit neu würfeln.
+- **Spieler** sehen 🎲 nur an eigenen Einträgen (über Charakter oder Figur) und nur, solange noch keine Initiative gesetzt ist. Neuwürfe bleiben der Spielleitung vorbehalten.
+
+## Zug und Runden
+
+- Zeile oben: **Zug zurück** (◀, nur Spielleitung) und **Nächster Zug** (▶). Spieler sehen statt „Nächster Zug“ den Knopf **Zug beenden**, aber nur wenn ihr eigener Eintrag dran ist; dazu die Meldung **Du bist am Zug!**
+- Der aktuelle Eintrag ist in Liste und Leiste hervorgehoben.
+- Nach dem letzten Eintrag beginnt die nächste **Runde** (Anzeige „Runde {n}“ als Titel des Abschnitts und in der Leiste). Die Runde zählt hoch, wenn die Reihenfolge von vorn beginnt.
+- **Zug zurück** wechselt zum Vorgänger, bei Beginn einer Runde in die vorige Runde (nicht unter Runde 1). Effekte werden dabei **nicht** zurückgezählt.
+- Ohne laufenden Kampf lehnt der Server Zugwechsel ab („Es läuft kein Kampf.“).
+
+## Verdeckte Gegner
+
+- 👁️ / 🙈 am Eintrag: **Vor Spielern verbergen** bzw. **Spielern zeigen** (nur Spielleitung).
+- Verdeckte Einträge schickt der Server **nicht** an Spieler: weder in Liste noch Leiste.
+- Ist ein verdeckter Eintrag am Zug, sehen Spieler in der Leiste „Verdeckter Zug“. Spieler können für verdeckte Einträge nicht würfeln oder den Zug beenden.
+- Initiative-Würfe und Meldungen zu endenden Effekten verdeckter Einträge sind im Protokoll verdeckt (nur Spielleitung).
+
+## Initiative-Leiste
+
+Schmale Leiste über der Karte, nur während eines Kampfs:
+
+- links „Runde {n}“, dann alle sichtbaren Einträge in Reihenfolge
+- aktueller Zug hervorgehoben
+- Effekte erscheinen als ✦ mit Anzahl; im Tooltip stehen Name und Restdauer
+
+## Effekte mit Rundendauer
+
+Nur Spielleitung legt sie an: am Eintrag Name unter **Effekt** (bis 40 Zeichen), Zahl unter **Runden** (1 bis 100), dann **+ Effekt** (bis zu 20 Effekte je Eintrag).
+
+- Alle sehen den Effekt als Marke „{Name} · {n} Rd.“.
+- Die Dauer zählt **zu Beginn des Zugs** des Betroffenen um 1 herunter. Beispiel: „Segen“ mit 3 Runden zeigt nach dem nächsten Beginn seines Zugs „2 Rd.“, nach dem dritten Zugbeginn endet er.
+- Erreicht die Dauer 0, fällt der Effekt weg und das Protokoll meldet: „Effekt „{Name}“ auf {Eintrag} endet.“
+- **Effekt entfernen** (✕ an der Marke): vorzeitig löschen.
+- Beim Kampfbeginn zählen die Effekte des ersten Eintrags ebenfalls herunter.
+
+---
+
+← [Startseite](Home.md)

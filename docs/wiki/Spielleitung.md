@@ -1,0 +1,263 @@
+# Spielleitung
+
+Alles, was die Spielleitung (SL) im Spieltisch tut: Abenteuer anlegen, Szenen und Karten vorbereiten, Figuren und Nebel steuern, Spieler verwalten.
+
+Gegenstücke: [Spieler](Spieler.md) · [Charakterbögen](Charakterboegen.md)
+
+## Konto anlegen und anmelden
+
+1. Beim ersten Start öffnest du den Spieltisch im Browser. Es erscheint „Willkommen! Lege das erste Spielleiter-Konto an“.
+2. Trage **Name** und **Passwort** ein (mindestens 8 Zeichen) und klicke **Konto anlegen**.
+3. Später meldest du dich über „Anmeldung für Spielleiter“ mit **Anmelden** an. **Abmelden** findest du oben rechts.
+
+Weitere SL-Konten: Auf der Übersicht unten **+ Weiteres Spielleiter-Konto anlegen**, Name und Passwort eintragen, **Anlegen**.
+
+Hinweis: Auf einem frisch ins Netz gestellten Server wird die erste Person, die das Konto anlegt, Spielleitung. Lege es sofort an.
+
+## Abenteuer
+
+Die Übersicht „Deine Abenteuer“ listet alle Abenteuer.
+
+1. Unter **Neues Abenteuer** den Namen eintragen.
+2. Optional den Haken bei „Mit Beispielkarte und -figuren zum Ausprobieren“ lassen (siehe [Beispielabenteuer](#beispielabenteuer)).
+3. **Anlegen** klicken.
+
+Pro Abenteuer gibt es: **Öffnen**, **Exportieren**, **Umbenennen**, **Löschen** sowie den Einladungslink (siehe [Spielerverwaltung](#spielerverwaltung)).
+
+## Der Spieltisch im Überblick
+
+Links die Karte, rechts die Reiter. Als SL siehst du alle Reiter:
+
+| Reiter     | Inhalt                                          |
+| ---------- | ----------------------------------------------- |
+| Protokoll  | Würfe und Chat                                  |
+| Kampf      | Initiative und Runden                           |
+| Handouts   | Briefe, Hinweise, Bilder                        |
+| Charaktere | Charakterbögen                                  |
+| Musik      | Musik und Geräusche                             |
+| Szene      | Szenen, Karte, Raster, Figuren, Bilder (nur SL) |
+| Notizen    | private Notizen (nur SL)                        |
+| Tabellen   | Zufallstabellen (nur SL)                        |
+| Spieler    | Einladung und Teilnehmer (nur SL)               |
+
+Oben stehen der Abenteuername, „Spieler sehen gerade: …“, wer online ist, **Ton an** (nur solange der Ton noch nicht freigeschaltet ist) und **Einladungslink kopieren**. **← Zur Übersicht** bringt dich zurück.
+
+## Szenen
+
+Eine Szene ist eine Karte samt Figuren, Raster und Nebel. Ein Abenteuer kann mehrere Szenen haben.
+
+### Szene anlegen
+
+1. Reiter **Szene**, Abschnitt „Szenen“.
+2. Namen unter „Name der Szene“ eintragen, **+ Neue Szene** klicken.
+3. Mit dem Stift (✎) benennst du um, mit ✕ löschst du.
+
+### Karte hochladen und setzen
+
+1. Reiter **Szene**, unten im Abschnitt „Bilder“ auf **Hochladen** klicken und ein Bild wählen. Bilder werden in WebP umgewandelt (maximal 8192 Pixel Kantenlänge, Upload bis 30 MB).
+2. Wähle die Szene in der Liste aus.
+3. Im Abschnitt „Karte: …“ über „Karte auswählen“ das Bild setzen.
+
+Mit **Aus anderen Abenteuern** (im Abschnitt „Bilder“) übernimmst du Dateien aus deinen anderen Abenteuern, ohne sie neu hochzuladen.
+
+### Raster und Maßstab
+
+Im Abschnitt „Karte: …“ der gewählten Szene:
+
+- **Raster anzeigen**: Raster ein- oder ausblenden.
+- **Rastergröße (Pixel pro Feld)**: zwischen 10 und 500. Passe sie an die Kästchen deiner Karte an.
+- **Maßstab pro Feld** und **Einheit** (m, ft, km oder mi): Das Lineal rechnet damit Felder in Strecke um.
+
+Ist das Raster sichtbar, rasten Figuren nach dem Ziehen im Raster ein.
+
+### Aktive Szene und Vorbereiten
+
+Zwei Dinge sind getrennt:
+
+- Die **aktive Szene** sehen die Spieler. Sie ist in der Liste mit **aktiv** markiert, oben steht „Spieler sehen gerade: …“.
+- Die Szene, die du in der Liste anklickst, **bearbeitest** du. Ist es nicht die aktive, zeigt die Kopfzeile „Du bearbeitest: …“. Spieler bekommen davon nichts mit.
+
+So bereitest du eine Szene vor, während die Runde noch in der alten spielt:
+
+1. Szene in der Liste anklicken, Karte, Raster, Figuren und Nebel einrichten.
+2. Wenn es soweit ist, bei dieser Szene **Den Spielern zeigen** klicken (alternativ der gleichnamige Knopf oben in der Kopfzeile).
+
+Solange keine Szene freigegeben ist, steht bei Spielern „Der Spielleiter hat noch keine Szene freigegeben.“
+
+Spieler sehen nie andere Szenen als die aktive, auch keine Figuren daraus.
+
+## Figuren (Tokens)
+
+Figuren legst du im Reiter **Szene** für die gerade bearbeitete Szene an.
+
+1. Wähle die Szene. Ist keine Figur angeklickt, zeigt der Abschnitt „Neue Figur“.
+2. Trage **Name**, **Farbe** und **Größe (Felder)** ein (0,25 bis 20). Optional ein **Bild**.
+3. Unter **Gehört** wählst du, wem die Figur gehört (Spielleitung oder ein Spieler).
+4. Klicke **Figur auf die Karte setzen**. Sie erscheint in der Kartenmitte.
+5. Ziehe sie mit der Maus an den richtigen Platz.
+
+Bestehende Figur ändern: Auf der Karte anklicken, dann erscheint „Ausgewählte Figur“. Änderungen mit **Speichern** übernehmen, **Löschen** entfernt die Figur.
+
+### Figuren verstecken
+
+Hake **Für Spieler versteckt** an. Auf deiner Karte ist die Figur dann halbtransparent, Spieler sehen sie nicht. Der Server schickt versteckte Figuren gar nicht erst an Spieler. Zum Aufdecken den Haken wieder entfernen und speichern.
+
+### Wer darf Figuren ziehen
+
+- Du (SL) kannst alle Figuren ziehen.
+- Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur nicht versteckt ist.
+
+## Nebel des Krieges
+
+Der Nebel verdeckt Teile der Karte vor den Spielern.
+
+### Einschalten
+
+1. Szene anzeigen, über der Karte die Werkzeugleiste „Kartenwerkzeuge“ nutzen.
+2. Haken bei **Nebel** setzen. Danach ist die ganze Karte zugedeckt, bis du Bereiche aufdeckst.
+
+Erst wenn der Nebel an ist, erscheinen die Knöpfe:
+
+| Knopf           | Wirkung                                           |
+| --------------- | ------------------------------------------------- |
+| Aufdecken ▭     | Rechteck aufziehen, Bereich wird aufgedeckt       |
+| Zudecken ▭      | Rechteck aufziehen, Bereich wird wieder zugedeckt |
+| Aufdecken ⬠     | Polygon aufdecken                                 |
+| Zudecken ⬠      | Polygon zudecken                                  |
+| Alles aufdecken | Gesamten Nebel entfernen                          |
+| Alles zudecken  | Alles wieder zudecken                             |
+
+Einen Pinsel gibt es nicht.
+
+### Rechteck
+
+1. **Aufdecken ▭** oder **Zudecken ▭** anklicken.
+2. Auf der Karte ein Rechteck aufziehen. Beim Loslassen wird es angewendet.
+3. **Esc** beendet das Werkzeug.
+
+### Polygon
+
+1. **Aufdecken ⬠** oder **Zudecken ⬠** anklicken.
+2. Auf der Karte nacheinander Ecken anklicken.
+3. **Doppelklick** oder **Enter** schließt die Form ab, **Esc** bricht ab.
+
+Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klicken auf den aktiven Werkzeugknopf schaltet ihn wieder ab.
+
+### Was Spieler sehen
+
+- Die Karte unter dem Nebel ist für Spieler vollständig verdeckt (undurchsichtig).
+- Du siehst den Nebel nur halbtransparent und kannst darunter weiterarbeiten.
+- Figuren der Spielleitung und anderer Spieler unter dem Nebel schickt der Server nicht an Spieler. Eigene Figuren bleiben für den jeweiligen Spieler sichtbar.
+- Einschränkung: Das Kartenbild selbst wird nur überdeckt, nicht serverseitig beschnitten. Wer den Browser technisch genau untersucht, kann das Bild laden.
+
+## Lineal und Maßstab
+
+Das Lineal steht allen offen, auch Spielern.
+
+1. In „Kartenwerkzeuge“ auf **Lineal** klicken.
+2. Auf der Karte ziehen. Die Anzeige lautet z. B. „4 Felder · 6 m“.
+3. **Esc** beendet das Lineal.
+
+Auch beim Ziehen einer Figur erscheint die zurückgelegte Strecke. Die Umrechnung stellst du pro Szene mit **Maßstab pro Feld** und **Einheit** ein, siehe [Raster und Maßstab](#raster-und-maßstab).
+
+## Notizen
+
+Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
+
+1. **+ Neue Notiz** klicken.
+2. Titel und Text eintragen. Gespeichert wird, sobald du das Feld verlässt.
+3. Mit „Gehört zu Szene“ bindest du eine Notiz an eine Szene, „Ganzes Abenteuer“ gilt für alle. Notizen der gerade bearbeiteten Szene stehen oben.
+4. **Löschen** entfernt die Notiz.
+
+## Handouts
+
+Handouts sind Briefe, Hinweise oder Bilder für die Spieler.
+
+1. Reiter **Handouts**, **+ Neues Handout**.
+2. **Titel** eintragen, **Text** und/oder **Bild** hinzufügen, **Anlegen**.
+3. Wähle unter **Sichtbar für**:
+   - „Niemand (noch verdeckt)“: Spieler sehen nichts davon.
+   - „Alle Spieler“
+   - „Ausgewählte Spieler“: dann die Namen anhaken.
+4. Spieler erhalten das Handout, sobald es für sie sichtbar ist. Ein neues Handout ist beim Spieler mit „neu“ markiert.
+
+**Bearbeiten** ändert Titel, Text und Bild, **Löschen** entfernt das Handout. Titel oder Bild anklicken zeigt es in Großansicht.
+
+## Spielerverwaltung
+
+Der Reiter **Spieler** ist deine Zentrale.
+
+### Einladungslink
+
+1. Reiter **Spieler**, Abschnitt „Neue Spieler einladen“.
+2. **Einladungslink kopieren** klicken und den Link an die Runde schicken (z. B. per Discord). Den Knopf gibt es auch oben in der Kopfzeile und auf der Übersicht.
+3. Wer den Link öffnet, gibt einen Namen ein und sitzt am Tisch.
+
+Link ungültig machen: Auf der Übersicht **Neuen Link erzeugen**. Der alte Link funktioniert danach nicht mehr, bereits beigetretene Spieler bleiben drin.
+
+### Teilnehmer
+
+Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spieler online ist. Du kannst dort:
+
+- den **Namen** ändern und die **Farbe** wählen,
+- Charaktere und Figuren zuweisen (siehe [Charaktere zuweisen](#charaktere-zuweisen)),
+- **Persönlichen Link kopieren**,
+- den Spieler **Entfernen**.
+
+### Wiederbeitritt
+
+Der Browser merkt sich den Zugang. Wechselt ein Spieler das Gerät oder hat Browserdaten gelöscht:
+
+1. Auf seiner Karte **Persönlichen Link kopieren** klicken.
+2. Link an den Spieler schicken. Er ist **nur einmal nutzbar** („Einmal nutzbar – z. B. für ein anderes Gerät.“).
+3. Ist der Link schon benutzt, erscheint beim Spieler „Dieser persönliche Link ist ungültig oder wurde schon benutzt. Bitte die Spielleitung um einen neuen.“ Dann einfach einen neuen kopieren.
+
+### Entfernen
+
+1. Auf der Spielerkarte **Entfernen** klicken und bestätigen.
+2. Figuren und Charaktere des Spielers bleiben erhalten und gehören dann der Spielleitung.
+3. Der Spieler sieht „Die Spielleitung hat dich aus diesem Abenteuer entfernt.“
+
+## Charaktere zuweisen
+
+Auf der Spielerkarte im Reiter **Spieler**:
+
+1. Bei „Charaktere“ im Auswahlfeld **Charakter zuweisen …** einen Charakter wählen.
+2. Bei „Figuren (aktuelle Szene)“ genauso **Figur zuweisen …**.
+3. Mit ✕ am Namen hebst du die Zuordnung auf („Zuordnung lösen“).
+
+Alternativ stellst du **Gehört** direkt am Charakter oder an der Figur ein. „NSC (nur Spielleitung)“ heißt: kein Spieler besitzt ihn.
+
+Wichtig: Spieler sehen nur Charaktere, die einem Spieler zugewiesen sind. NSC-Bögen bleiben bei dir. Ein Spieler darf nur als eigener Charakter sprechen und würfeln, siehe [Charakterbögen](Charakterboegen.md).
+
+## Export und Import
+
+### Exportieren
+
+Auf der Übersicht beim Abenteuer **Exportieren** klicken. Du erhältst eine ZIP-Datei mit dem Abenteuer samt Karten, Bildern und Audio.
+
+Nicht enthalten: Spieler und Protokoll. Zuordnungen zu Spielern entfallen.
+
+### Importieren
+
+1. Auf der Übersicht **Abenteuer importieren (ZIP)** klicken.
+2. ZIP-Datei wählen. Das Abenteuer erscheint in der Liste.
+
+Spieler-Charaktere werden beim Import zu NSC. Handouts, die nur für „Ausgewählte Spieler“ sichtbar waren, sind danach „Niemand (noch verdeckt)“.
+
+Für die Sicherung der ganzen Datenbank siehe README.
+
+## Beispielabenteuer
+
+Mit dem Haken „Mit Beispielkarte und -figuren zum Ausprobieren“ beim Anlegen entsteht ein Abenteuer mit selbst erzeugten Inhalten, ohne fremde Bilder:
+
+- Szene **Das alte Gewölbe** mit Raster, bereits die aktive Szene.
+- Figuren **Heldin** und **Händlerin** (sichtbar) sowie **Lauerndes Ungeheuer** (für Spieler versteckt).
+- Handout **Ein zerknitterter Brief**, noch verdeckt.
+- Notiz **Was hier passiert** mit Hinweisen für dich.
+
+Probe zu zweit: Einladungslink in einem privaten Fenster öffnen und prüfen, dass der Spieler das Ungeheuer und die Notiz nicht sieht.
+
+---
+
+← [Startseite](Home.md)

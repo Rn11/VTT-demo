@@ -1,0 +1,122 @@
+# Charakterbögen
+
+Bögen sind Formulare zum Ausfüllen. Es gibt **keine Regelautomatik**: Werte werden nicht berechnet, nur gespeichert. Würfel-Knöpfe an passenden Feldern würfeln auf dem Server und tragen das Ergebnis ins Protokoll ein.
+
+Siehe auch: [Spielleitung](Spielleitung.md) · [Spieler](Spieler.md)
+
+## Charakter anlegen
+
+1. Reiter **Charaktere** öffnen.
+2. **+ Neuer Charakter** klicken.
+3. **Name** eintragen und eine **Bogen-Vorlage** wählen.
+4. Nur Spielleitung: bei **Gehört** einen Spieler wählen oder „NSC (nur Spielleitung)“.
+5. **Anlegen** klicken, dann den Charakter anklicken, um den Bogen zu öffnen.
+
+Spieler legen Charaktere automatisch für sich selbst an. Die Vorlage lässt sich nach dem Anlegen nicht wechseln.
+
+## Wer darf was
+
+- Besitzer und Spielleitung können den Bogen bearbeiten.
+- Andere Spieler sehen zugewiesene Bögen nur lesend („Nur ansehen – gehört …“).
+- NSC-Bögen sieht nur die Spielleitung.
+- **Löschen** gibt es nur für die Spielleitung.
+
+## Vorlagen
+
+Jede Vorlage ist in Abschnitte gegliedert. Felder mit 🎲 haben einen Würfel-Knopf (siehe [Würfel-Knöpfe](#würfel-knöpfe)).
+
+### Frei (eigene Felder)
+
+Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kommen über [Zusatzfelder](#zusatzfelder) dazu.
+
+### Dungeons & Dragons 5e
+
+- **Grunddaten**: Klasse & Stufe, Volk, Hintergrund, Gesinnung
+- **Attribute**: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma
+- **Kampf**: Rüstungsklasse, Initiative 🎲 (`W20` + Wert), Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Übungsbonus
+- **Fähigkeiten**: Fertigkeiten & Rettungswürfe, Angriffe & Zauber, Merkmale, Ausrüstung
+
+### Call of Cthulhu
+
+- **Ermittler**: Beruf, Alter, Wohnort
+- **Eigenschaften** 🎲: Stärke (ST), Konstitution (KO), Größe (GR), Geschicklichkeit (GE), Erscheinung (ER), Intelligenz (IN), Mana (MA), Bildung (BI)
+- **Zustand**: Trefferpunkte, Magiepunkte, Stabilität 🎲, Glück 🎲, Bewegungsweite
+- **Fertigkeiten** 🎲: Verborgenes erkennen, Horchen, Bibliotheksnutzung, Psychologie, Überreden, Verbergen, Erste Hilfe, Okkultismus, Ausweichen, Nahkampf (Handgemenge), Schusswaffen (Faustfeuerwaffe), dazu „Weitere Fertigkeiten“ als Freitext
+- **Hintergrund**: Hintergrundgeschichte, Ausrüstung & Besitz
+
+### Delta Green
+
+- **Agent**: Beruf, Arbeitgeber, Alter
+- **Werte**: Stärke, Konstitution, Geschicklichkeit, Intelligenz, Willenskraft, Charisma
+- **Abgeleitete Werte**: Trefferpunkte, Willenskraftpunkte, Geistige Gesundheit 🎲, Bruchpunkt
+- **Fertigkeiten** 🎲: Wachsamkeit, Durchsuchen, Heimlichkeit, Überzeugen, Erste Hilfe, Schusswaffen, Nahkampfwaffen, Ausweichen, Okkultismus, Bürokratie, dazu „Weitere Fertigkeiten“
+- **Bindungen**: Bindungen, Motivationen & Störungen, Ausrüstung
+
+### Shadowdark
+
+- **Grunddaten**: Abstammung, Klasse, Stufe, Titel, Gesinnung, Hintergrund, Gottheit
+- **Attribute**: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma
+- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld)
+- **Ausrüstung**: Ausrüstung (Plätze), Gold, Talente, Zauber
+
+### Mörk Borg
+
+- **Grunddaten**: Klasse, Eigenschaften & Gebrechen
+- **Fähigkeiten** 🎲: Stärke, Gewandtheit, Präsenz, Zähigkeit (je `W20` + Wert)
+- **Zustand**: TP maximal, TP aktuell, Omen, Silber
+- **Ausrüstung**: Waffe, Rüstung, Ausrüstung, Schriftrollen & Kräfte
+
+## Felder ausfüllen
+
+- Textfelder, Zahlenfelder und mehrzeilige Felder speichern, sobald du das Feld verlässt (bei Einzeilern auch mit Enter).
+- Zahlenfelder nehmen auch ein Komma als Dezimaltrenner.
+- Ankreuzfelder speichern sofort.
+- Der Name steht oben im Bogen und lässt sich dort ändern.
+
+## Zusatzfelder
+
+Unter „Eigene Felder“ am Ende jedes Bogens:
+
+1. **+ Feld hinzufügen** klicken.
+2. Bei **Bezeichnung** den Namen eintragen, bei **Wert** den Inhalt.
+3. Mit ✕ entfernst du das Feld.
+
+Das geht in jeder Vorlage, auch in „Frei“. Zusatzfelder haben keinen Würfel-Knopf. Für Würfe dienen [Schnellwürfe](#schnellwürfe).
+
+## Würfel-Knöpfe
+
+An Feldern mit hinterlegtem Wurf erscheint ein 🎲 (Tooltip „Würfeln“). Beim Klicken würfelt der Server für diesen Charakter, das Protokoll nennt den Feldnamen als Grund.
+
+Zwei Arten:
+
+- **Wurf plus Wert** (D&D 5e „Initiative“, Mörk Borg Fähigkeiten): Der Feldwert wird dem W20 zugerechnet. Steht im Feld `-2`, wird `W20-2` gewürfelt. Ein leeres Feld zählt als 0.
+- **Prozentwurf gegen Wert** (Call of Cthulhu und Delta Green, markierte Felder): Es wird `W100` gewürfelt und gegen den Feldwert gewertet. Das Protokoll zeigt „gegen {Wert}“ und das Ergebnis: Extremer Erfolg, Schwieriger Erfolg, Erfolg, Misserfolg oder Patzer. Bei W20-Würfen erscheinen außerdem „Natürliche 20!“ und „Natürliche 1“.
+
+Nur Besitzer und Spielleitung sehen die Knöpfe.
+
+## Schnellwürfe
+
+Eigene Würfe pro Charakter, am Ende des Bogens unter „Schnellwürfe“:
+
+1. **+ Schnellwurf** klicken. Es entsteht eine Zeile „Angriff“ mit `d20`.
+2. Bei **Bezeichnung** den Namen ändern (z. B. „Langschwert“).
+3. Bei **Würfelausdruck** den Ausdruck eintragen, z. B. `W20+5` oder `1W8+3`.
+4. Mit ✕ entfernst du den Schnellwurf. Maximal 30 pro Charakter.
+
+Im Reiter **Protokoll** erscheinen die Schnellwürfe des gewählten Sprechers als Knöpfe „🎲 Bezeichnung“ über den Würfeln. Ein Klick würfelt sofort. Gilt **Vorteil** oder **Nachteil**, wirkt das auf den nächsten W20-Wurf. Auch **verdeckt** gilt.
+
+## Sprecher-Auswahl
+
+Im Reiter **Protokoll** über den Würfeln steht **Ich spiele als**. Damit bestimmst du, als wer du würfelst und schreibst.
+
+- Spieler wählen zwischen „{Name} (ohne Charakter)“ und ihren eigenen Charakteren. Hat ein Spieler genau einen Charakter, wird er automatisch benutzt.
+- Die Spielleitung wählt „Spielleitung“ oder einen beliebigen Charakter, auch NSC.
+- Im Protokoll steht dann der Charaktername mit dem Spielernamen in Klammern. Die Würfel-Knöpfe am Bogen würfeln immer für den jeweiligen Charakter.
+- Die Auswahl merkt sich der Browser pro Abenteuer.
+- Der Server prüft die Wahl: Ein Spieler kann nur für eigene Charaktere sprechen.
+
+Hinweis: Wirft ein Spieler eigene Würfel als Charakter, sehen alle im Protokoll Figur- und Spielernamen. Verdeckte Würfe sehen nur Werfer und Spielleitung.
+
+---
+
+← [Startseite](Home.md)

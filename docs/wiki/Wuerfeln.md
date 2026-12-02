@@ -1,0 +1,85 @@
+# Würfeln
+
+Gewürfelt wird im Reiter **Protokoll**. Alle Würfe werden **auf dem Server** ausgewürfelt, nie im Browser. Der Client schickt nur den Ausdruck.
+
+## Würfel-Syntax
+
+Statt `d` kann man `W` schreiben (Groß-/Kleinschreibung egal, Leerzeichen werden ignoriert). Im Protokoll steht immer die deutsche Schreibweise (`W`).
+
+| Eingabe      | Bedeutung                                         |
+| ------------ | ------------------------------------------------- |
+| `W20`        | ein W20                                           |
+| `2W6+3`      | zwei W6, dazu 3                                   |
+| `W100`, `d%` | Prozentwurf (`d%` wird als W100 angezeigt)        |
+| `4W6kh3`     | vier W6, die 3 höchsten zählen (`kh` = keep high) |
+| `2W20kl1`    | zwei W20, der niedrigste zählt (`kl` = keep low)  |
+| `4W6k3`      | `k` allein wirkt wie `kh`                         |
+| `W8+W6-1`    | mehrere Terme, auch mit Minus                     |
+
+Nicht mitgezählte Würfel werden im Protokoll als „nicht gezählt“ gekennzeichnet (Text „(zählt nicht)“).
+
+Grenzen:
+
+- höchstens 20 Terme
+- 1 bis 100 Würfel je Term und insgesamt höchstens 100
+- 2 bis 1000 Seiten
+- Behalten-Anzahl zwischen 1 und der Würfelanzahl
+- feste Zahlen bis 1 000 000
+
+Bei ungültigen Ausdrücken meldet der Server „Würfelausdruck: …“ mit dem Grund.
+
+## Offen oder verdeckt
+
+- Standard: **offen**, alle sehen den Wurf.
+- Haken **verdeckt** (Tooltip: „Nur du und die Spielleitung sehen den Wurf“): Der Wurf geht nur an den Werfenden und die Spielleitung. Andere Spieler bekommen die Nachricht gar nicht vom Server.
+- Verdeckte Einträge tragen im Protokoll den Hinweis „verdeckt – nur der Werfende und die Spielleitung sehen das“.
+
+## Bezeichnung und Sprecher
+
+- Feld **Wofür? (optional)**: Text, der im Protokoll statt des Ausdrucks fett steht (der Ausdruck folgt dahinter).
+- **Ich spiele als**: Würfe laufen unter dem Namen eines eigenen Charakters. Spieler können nur ihre eigenen Charaktere wählen (serverseitig geprüft), die Spielleitung wählt „Spielleitung“ oder einen Charakter.
+
+## Vorteil / Nachteil
+
+Drei Knöpfe: **Normal**, **Vorteil**, **Nachteil**. Tooltip: „Gilt für den nächsten W20-Wurf: zwei Würfel, der höhere bzw. niedrigere zählt.“
+
+- Der erste einzelne W20 im Ausdruck wird zu `2W20kh1` (Vorteil) bzw. `2W20kl1` (Nachteil).
+- Beispiel: `W20+5` mit Vorteil wird zu `2W20kh1+5`.
+- Ausdrücke ohne einzelnen W20 bleiben unverändert.
+- Nach jedem Wurf springt die Auswahl auf **Normal** zurück.
+- Gilt auch für die Würfel-Knöpfe und Schnellwürfe.
+
+## Würfel-Knöpfe und Schnellwürfe
+
+- **Würfel-Knöpfe** W4, W6, W8, W10, W12, W20, W100: würfeln sofort einen Würfel (mit gewähltem Vorteil/Nachteil und Haken „verdeckt“).
+- **Schnellwürfe**: Knöpfe mit Bezeichnung und Ausdruck, die am Charakter hängen (je Charakter bis zu 30). Sie erscheinen über den Würfel-Knöpfen, sobald unter „Ich spiele als“ ein Charakter mit Schnellwürfen gewählt ist. Der Ausdruck steht im Tooltip. Ein Klick würfelt mit der Bezeichnung als Beschriftung.
+- Schnellwürfe werden im Charakterbogen gepflegt (Bezeichnung: „Bezeichnung“, Ausdruck: „Würfelausdruck“, Vorgabe „Angriff“, Knopf „Schnellwurf“).
+- Am Charakterbogen gibt es außerdem Würfel-Knöpfe an passenden Feldern („Würfeln“). Bei Call of Cthulhu und Delta Green kann ein Wurf gegen einen Zielwert laufen („Ziel {value}“).
+
+## Erneut würfeln
+
+Am eigenen Wurf im Protokoll steht der Knopf **↻** („Erneut würfeln“). Er wiederholt den Wurf mit gleichem Ausdruck, gleicher Bezeichnung, gleicher Sichtbarkeit und gleichem Sprecher (und Zielwert, falls vorhanden). Es wird neu gewürfelt, nicht das alte Ergebnis kopiert. Bei fremden Würfen gibt es den Knopf nicht; die Spielleitung sieht ihn bei Würfen, die sie selbst gemacht hat.
+
+## Protokoll
+
+Jeder Wurf erscheint als Eintrag mit Name, Uhrzeit und „würfelt …“:
+
+- die einzelnen Würfel mit Augenzahl, dahinter `=` und das **Ergebnis**
+- bei Behalten-Würfen eine Notiz, z. B. „4W6, die 3 höchsten zählen“
+- einfacher Einzelwurf: ein Würfelsymbol und das Ergebnis
+- **Natürliche 20!** / **Natürliche 1** bei einem einzelnen W20
+- Wurf gegen Zielwert („gegen {target}“): Extremer Erfolg, Schwieriger Erfolg, Erfolg, Misserfolg oder Patzer. Extrem bei höchstens Ziel/5, schwierig bis Ziel/2, Erfolg bis Ziel; 100 ist immer Patzer, bei Ziel unter 50 auch 96 bis 100.
+
+Darunter stehen Eingabefeld für Würfel, Chat (**Senden**) und der Schalter für 3D-Würfel. Das Protokoll enthält auch Chat-Nachrichten und Systemmeldungen (z. B. Initiative-Würfe, endende Effekte).
+
+## 3D-Würfel
+
+- Schalter **3D** neben „verdeckt“ (Tooltip: „3D-Würfel über der Karte zeigen (nur auf diesem Gerät)“).
+- Die Einstellung gilt **pro Gerät** und wird im Browser gespeichert. Ohne gespeicherte Wahl ist sie an, außer das Gerät meldet „weniger Bewegung“.
+- Neue Würfe anderer und eigene werden über der Karte abgespielt (nur die zählenden Würfel). Verdeckte Würfe fremder Spieler kommen gar nicht an.
+- Die 3D-Bibliothek wird erst beim ersten Wurf nachgeladen. Schlägt das fehl, schaltet sich 3D von selbst aus.
+- Das Ergebnis steht immer auch im Protokoll; 3D ist nur Anzeige.
+
+---
+
+← [Startseite](Home.md)

@@ -1,0 +1,23 @@
+# Tablet und Sprache
+
+## Touch
+
+- Ein Finger: Karte verschieben. Zwei Finger: zoomen (Hinweis „Ein Finger: Karte verschieben · Zwei Finger: zoomen“).
+- Zoom (`apps/client/src/lib/pinch.ts`): Der Punkt unter der Fingermitte bleibt stehen. Maßstab zwischen 0,05 und 5.
+- Ton: Knopf **Ton an** per Tipp.
+- Würfel-Anzeige **3D** gilt nur auf diesem Gerät.
+- Auf Touch-Geräten (`pointer: coarse`) sind Knöpfe größer (mind. 40 px, Reiter 44 px), Eingabefelder haben 16 px Schrift (kein automatischer iOS-Zoom). Unter 900 px Breite steht die Seitenleiste unter der Karte (`styles.css`).
+
+## Sprache
+
+- Oberfläche auf Deutsch und Englisch. Texte: `apps/client/src/i18n/de.ts` und `en.ts`.
+- Umschalten per Knopf in der Oberfläche; die Seite lädt neu. Die Wahl liegt im Browser (`localStorage`, Schlüssel `vtt.lang`).
+- Ohne gespeicherte Wahl entscheidet die Browsersprache: `de-*` → Deutsch, sonst Englisch.
+- Bleibt (noch) Deutsch:
+  - Server-Fehlertexte, z. B. „Dieser Dateityp wird nicht unterstützt …“, „Das Bild konnte nicht gelesen werden.“
+  - ZIP-Import-Fehler: „Die Datei ist kein gültiges ZIP-Archiv.“, „In der Datei fehlt adventure.json.“, „adventure.json hat ein unbekanntes Format.“
+  - Bogen-Feldnamen (Vorlagen in `packages/shared/src/sheets.ts`, Projektvorgabe Deutsch).
+- Technische Namen bleiben englisch: `adventure.json`, `files/` im ZIP.
+- Würfel: `W` statt `d`, z. B. `2W6+3`, `W20`. `W100` und `d%` sind als Eingabe erlaubt.
+
+← [Startseite](Home.md)
