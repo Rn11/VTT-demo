@@ -137,8 +137,8 @@ export function visibilityPolygon(
 }
 
 /**
- * Kreuzt der Weg (x1,y1)→(x2,y2) eine Wand oder geschlossene Tür? Wer direkt auf der Wand
- * startet (z. B. in einer eben geschlossenen Tür), darf sich wegbewegen.
+ * Kreuzt oder berührt der Weg (x1,y1)→(x2,y2) eine Wand oder geschlossene Tür? Wer genau auf
+ * der Wand startet (z. B. in einer eben geschlossenen Tür), darf sich wegbewegen.
  */
 export function crossesWall(
   x1: number,
@@ -150,5 +150,26 @@ export function crossesWall(
   const dx = x2 - x1;
   const dy = y2 - y1;
   if (dx === 0 && dy === 0) return false;
-  return walls.some((w) => rayHit(x1, y1, dx, dy, w) <= 1);
+  return walls.some(([wx1, wy1, wx2, wy2]) => {
+    const sx = wx2 - wx1;
+    const sy = wy2 - wy1;
+    const den = dx * sy - dy * sx;
+    if (Math.abs(den) < 1e-12) return false; // parallel: entlang der Wand ist erlaubt
+    const t = ((wx1 - x1) * sy - (wy1 - y1) * sx) / den; // Anteil des Wegs bis zur Wand
+    const u = ((wx1 - x1) * dy - (wy1 - y1) * dx) / den; // Stelle auf der Wand
+    return t > 1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9;
+  });
 }
+
+/** Wie weit (Kartenpixel) ein Punkt von einer Strecke entfernt ist. */
+export function distanceToSegment(px: number, py: number, w: Wall): number {
+  const [x1, y1, x2, y2] = w;
+  const sx = x2 - x1;
+  const sy = y2 - y1;
+  const len2 = sx * sx + sy * sy;
+  const t = len2 ? Math.max(0, Math.min(1, ((px - x1) * sx + (py - y1) * sy) / len2)) : 0;
+  return Math.hypot(x1 + t * sx - px, y1 + t * sy - py);
+}
+
+/** Spieler erreichen eine Tür nur mit eigener Figur in dieser Nähe (Felder ab Figurrand). */
+export const DOOR_REACH_CELLS = 1.5;

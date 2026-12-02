@@ -118,8 +118,6 @@ class MapRenderer {
     /** Letzte Stelle ohne Wand dazwischen bzw. zuletzt gesendete (Spieler laufen nicht durch Wände). */
     ok: { x: number; y: number };
     sent: { x: number; y: number };
-    /** Wände und geschlossene Türen; leer für die Spielleitung. */
-    blockers: Wall[];
   } | null = null;
   private measureLayer = new MeasureLayer();
   /** Startpunkt des Lineals (Kartenkoordinaten). */
@@ -379,9 +377,9 @@ class MapRenderer {
     if (!this.canDrag(id)) return;
     const view = this.tokens.get(id)!;
     const p = this.world.toLocal(e.global);
-    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
-    const isGm = this.state?.me?.role === 'gm';
-    const start = { x: Math.round(view.root.x), y: Math.round(view.root.y) };
+    // Wie der Server: ab der gespeicherten Stelle prüfen (nicht ab der gezeichneten).
+    const tok = this.state?.tokens[id];
+    const start = tok ? { x: tok.x, y: tok.y } : { x: view.root.x, y: view.root.y };
     this.drag = {
       id,
       dx: view.root.x - p.x,
@@ -392,7 +390,6 @@ class MapRenderer {
       lastSent: 0,
       ok: start,
       sent: start,
-      blockers: scene && !isGm ? blockingWalls(scene.walls, scene.doors) : [],
     };
     view.stopGlide();
     view.root.cursor = 'grabbing';
@@ -433,13 +430,14 @@ class MapRenderer {
       const view = this.tokens.get(this.drag.id);
       if (!view) return;
       const d = this.drag;
+      const blockers = this.blockers();
       const p = this.world.toLocal(e.global);
       const x = Math.round(p.x + d.dx);
       const y = Math.round(p.y + d.dy);
       // An der Wand stehen bleiben statt hindurch.
-      if (crossesWall(d.ok.x, d.ok.y, x, y, d.blockers)) return;
+      if (crossesWall(d.ok.x, d.ok.y, x, y, blockers)) return;
       // Server prüft ab der zuletzt gesendeten Stelle: um Ecken erst den letzten freien Punkt senden.
-      if (crossesWall(d.sent.x, d.sent.y, x, y, d.blockers)) this.sendDrag(d, d.ok);
+      if (crossesWall(d.sent.x, d.sent.y, x, y, blockers)) this.sendDrag(d, d.ok);
       d.ok = { x, y };
       view.root.position.set(x, y);
       d.moved = true;
@@ -582,13 +580,22 @@ class MapRenderer {
     x = Math.round(x);
     y = Math.round(y);
     // Einrasten hinter eine Wand: dann ohne Einrasten stehen bleiben.
-    if (crossesWall(d.ok.x, d.ok.y, x, y, d.blockers)) ({ x, y } = d.ok);
-    if (crossesWall(d.sent.x, d.sent.y, x, y, d.blockers)) this.sendDrag(d, d.ok);
+    const blockers = this.blockers();
+    if (crossesWall(d.ok.x, d.ok.y, x, y, blockers)) ({ x, y } = d.ok);
+    if (crossesWall(d.sent.x, d.sent.y, x, y, blockers)) this.sendDrag(d, d.ok);
     view.root.position.set(x, y);
     view.root.cursor = 'grab';
     this.dropped = { id: d.id, until: performance.now() + DROP_SETTLE_MS };
     useGame.getState().moveTokenLocal(d.id, x, y);
     send({ type: 'token.move', id: d.id, x, y });
+  }
+
+  /** Wände und geschlossene Türen, die Spieler aufhalten (jetziger Stand); leer für die SL. */
+  private blockers(): Wall[] {
+    const s = this.state;
+    const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
+    if (!scene || s?.me?.role === 'gm') return [];
+    return blockingWalls(scene.walls, scene.doors);
   }
 
   private sendDrag(d: NonNullable<MapRenderer['drag']>, at: { x: number; y: number }): void {

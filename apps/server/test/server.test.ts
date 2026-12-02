@@ -548,6 +548,19 @@ describe('Türen', () => {
     const [door] = doorsOf(await seen)!;
     expect(door).toMatchObject({ x1: 10, y1: 10, x2: 10, y2: 60, open: false });
 
+    // Ohne eigene Figur in der Nähe: zu weit weg.
+    const far = await a.act({ type: 'door.toggle', sceneId, id: door!.id, open: true }, isError);
+    expect(far.type === 'error' && far.code).toBe('doorTooFar');
+    const tok = a.state.tokens[0]!;
+    await g.act(
+      { type: 'token.update', id: tok.id, ownerPlayerId: a.state.me.playerId },
+      (m) => m.type === 'upsert' && m.kind === 'token',
+    );
+    await g.act(
+      { type: 'token.move', id: tok.id, x: 30, y: 35 },
+      (m) => m.type === 'upsert' && m.kind === 'token' && m.item.x === 30,
+    );
+
     const opened = await a.act(
       { type: 'door.toggle', sceneId, id: door!.id, open: true },
       (m) => doorsOf(m)?.[0]?.open === true,
