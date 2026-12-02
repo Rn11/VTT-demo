@@ -48,6 +48,9 @@ export type MapTool =
   | DrawTool
   | 'draw-erase';
 
+/** Nebel-Pinsel (Aufdecken oder Zudecken)? */
+export const isBrushTool = (tool: MapTool): boolean => tool.endsWith('-brush');
+
 export interface DrawStyle {
   color: string;
   width: number;

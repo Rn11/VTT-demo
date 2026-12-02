@@ -20,10 +20,6 @@ const queue: (() => void)[] = [];
 /** Koordinate fürs SVG: endlich und begrenzt (kein „1e+21“). */
 const coord = (v: number) => Math.max(-1e6, Math.min(1e6, v)).toFixed(1);
 
-/**
- * SVG-Maske in Bildpixeln: weiß = sichtbar, schwarz = verdeckt (spätere Form gewinnt).
- * `evenodd` wie `pointInPolygon`, damit Bild und Figuren-Sichtbarkeit übereinstimmen.
- */
 /** Pinselstrich als runde Linie; ein einzelner Tupfer als Kreis. */
 function brushSvg(pts: string[], radius: number, fill: string): string {
   const r = coord(radius);
@@ -34,6 +30,11 @@ function brushSvg(pts: string[], radius: number, fill: string): string {
   return `<polyline points="${pts.join(' ')}" fill="none" stroke="${fill}" stroke-width="${coord(2 * radius)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
+/**
+ * SVG-Maske in Bildpixeln: weiß = sichtbar, schwarz = verdeckt (spätere Form gewinnt).
+ * Formen in Kartenkoordinaten, per `scale` aufs Bild gebracht (auch Pinsel bei sx ≠ sy exakt).
+ * `evenodd` wie `pointInPolygon`, damit Bild und Figuren-Sichtbarkeit übereinstimmen.
+ */
 export function fogMaskSvg(
   fog: Fog,
   scene: Pick<Scene, 'mapWidth' | 'mapHeight'>,
@@ -46,13 +47,13 @@ export function fogMaskSvg(
     .map((s) => {
       const pts: string[] = [];
       for (let i = 0; i + 1 < s.points.length; i += 2)
-        pts.push(`${coord(s.points[i]! * sx)},${coord(s.points[i + 1]! * sy)}`);
+        pts.push(`${coord(s.points[i]!)},${coord(s.points[i + 1]!)}`);
       const fill = s.op === 'reveal' ? '#fff' : '#000';
-      if (s.brush) return brushSvg(pts, s.brush * Math.max(sx, sy), fill);
+      if (s.brush) return brushSvg(pts, s.brush, fill);
       return `<polygon points="${pts.join(' ')}" fill="${fill}" fill-rule="evenodd"/>`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#000"/>${polys}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#000"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}</g></svg>`;
 }
 
 async function render(file: string, fog: Fog, scene: Scene): Promise<Buffer> {

@@ -17,6 +17,7 @@ import {
   FOG_ALL,
   FOG_BRUSH_MAX,
   FOG_BRUSH_MIN,
+  validFogShape,
   FOG_MAX_POINTS,
   FOG_MAX_SHAPES,
 } from '@vtt/shared';
@@ -70,11 +71,13 @@ const exportSchema = z.object({
             enabled: z.boolean(),
             shapes: z
               .array(
-                z.object({
-                  op: z.enum(['reveal', 'hide']),
-                  points: z.array(z.number().min(-FOG_ALL).max(FOG_ALL)).max(FOG_MAX_POINTS * 2),
-                  brush: z.number().min(FOG_BRUSH_MIN).max(FOG_BRUSH_MAX).optional(),
-                }),
+                z
+                  .object({
+                    op: z.enum(['reveal', 'hide']),
+                    points: z.array(z.number().min(-FOG_ALL).max(FOG_ALL)).max(FOG_MAX_POINTS * 2),
+                    brush: z.number().min(FOG_BRUSH_MIN).max(FOG_BRUSH_MAX).optional(),
+                  })
+                  .refine(validFogShape),
               )
               .max(FOG_MAX_SHAPES),
           })

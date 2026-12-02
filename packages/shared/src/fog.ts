@@ -33,31 +33,42 @@ export function pointInPolygon(points: readonly number[], x: number, y: number):
   return inside;
 }
 
-/** Abstand von (x, y) zur Strecke a–b. */
-function distToSegment(ax: number, ay: number, bx: number, by: number, x: number, y: number) {
+/** Quadrierter Abstand von (x, y) zur Strecke a–b. */
+function dist2ToSegment(ax: number, ay: number, bx: number, by: number, x: number, y: number) {
   const dx = bx - ax;
   const dy = by - ay;
   const len = dx * dx + dy * dy;
   const k = len === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
-  return Math.hypot(x - (ax + k * dx), y - (ay + k * dy));
+  const ex = x - (ax + k * dx);
+  const ey = y - (ay + k * dy);
+  return ex * ex + ey * ey;
 }
 
 /** Liegt der Punkt im Pinselstrich (Linie mit Radius, runde Enden)? */
 export function pointInStroke(points: readonly number[], radius: number, x: number, y: number) {
-  const n = points.length / 2;
+  const n = Math.floor(points.length / 2);
+  const r2 = radius * radius;
   for (let i = 0; i < n; i++) {
     const j = Math.min(i + 1, n - 1);
-    const d = distToSegment(
-      points[2 * i]!,
-      points[2 * i + 1]!,
-      points[2 * j]!,
-      points[2 * j + 1]!,
-      x,
-      y,
-    );
-    if (d <= radius) return true;
+    const px = points[2 * i]!;
+    const py = points[2 * i + 1]!;
+    // Schneller Ausschluss über das Rechteck um die Strecke.
+    if (Math.min(px, points[2 * j]!) - radius > x || Math.max(px, points[2 * j]!) + radius < x)
+      continue;
+    if (
+      Math.min(py, points[2 * j + 1]!) - radius > y ||
+      Math.max(py, points[2 * j + 1]!) + radius < y
+    )
+      continue;
+    const d = dist2ToSegment(px, py, points[2 * j]!, points[2 * j + 1]!, x, y);
+    if (d <= r2) return true;
   }
   return false;
+}
+
+/** Gerade Koordinatenzahl; Polygon ab drei Ecken, Pinsel ab einem Punkt. */
+export function validFogShape(s: Pick<FogShape, 'points' | 'brush'>): boolean {
+  return s.points.length % 2 === 0 && s.points.length >= (s.brush ? 2 : 6);
 }
 
 /** Liegt der Punkt in einem Nebelbereich (Polygon oder Pinselstrich)? */

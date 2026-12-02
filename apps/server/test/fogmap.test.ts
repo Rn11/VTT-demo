@@ -30,12 +30,13 @@ describe('Nebelmaske', () => {
       },
       { mapWidth: 100, mapHeight: 100 },
       200,
-      200,
+      400,
     );
+    expect(svg).toContain('<g transform="scale(2.000000 4.000000)">');
     expect(svg).toContain(
-      '<polyline points="0.0,0.0 100.0,0.0" fill="none" stroke="#fff" stroke-width="40.0"',
+      '<polyline points="0.0,0.0 50.0,0.0" fill="none" stroke="#fff" stroke-width="20.0"',
     );
-    expect(svg).toContain('<circle cx="10.0" cy="10.0" r="8.0" fill="#000"/>');
+    expect(svg).toContain('<circle cx="5.0" cy="5.0" r="4.0" fill="#000"/>');
   });
 
   it('macht auch durchsichtige Bereiche unter dem Nebel deckend schwarz', async () => {

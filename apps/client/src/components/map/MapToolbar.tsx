@@ -1,7 +1,7 @@
 import type { Scene } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import { useState } from 'react';
-import { useGame, type MapTool } from '../../lib/store';
+import { isBrushTool, useGame, type MapTool } from '../../lib/store';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 
@@ -183,7 +183,7 @@ function FogTools({ scene, tool, toggle }: ToolProps) {
           {FOG_TOOLS.map((x) => (
             <ToolButton key={x.tool} tool={x.tool} current={tool} label={x.label} toggle={toggle} />
           ))}
-          {tool.endsWith('-brush') && <BrushSize />}
+          {isBrushTool(tool) && <BrushSize />}
           <button
             type="button"
             className="secondary"

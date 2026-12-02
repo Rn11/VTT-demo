@@ -13,7 +13,7 @@ import {
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
-import { shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
+import { isBrushTool, shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
 import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
 import { LightingLayer, type LightSource } from './map/LightingLayer';
@@ -35,7 +35,8 @@ const MIN_SHAPE_STEP = 4;
 
 const fogOp = (tool: MapTool) => (tool.startsWith('fog-reveal') ? 'reveal' : 'hide');
 const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
-const isBrushTool = (tool: MapTool) => tool.endsWith('-brush');
+/** Kleinster Abstand zwischen Pinselpunkten (Kartenpixel). */
+const BRUSH_MIN_STEP = 6;
 /** Punkte je Pinsel-Nachricht (Server erlaubt 400 Koordinaten). */
 const BRUSH_MAX_POINTS = 200;
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
@@ -83,7 +84,7 @@ class MapRenderer {
   private lighting = new LightingLayer();
   private preview = new Graphics();
   /** Begonnene Nebelform: Rechteck (Start + aktuelle Ecke) oder Polygonecken. */
-  private brush: { radius: number; points: number[] } | null = null;
+  private brush: { op: 'reveal' | 'hide'; radius: number; points: number[] } | null = null;
   private shape: { rect: boolean; points: number[]; cursor: { x: number; y: number } } | null =
     null;
   private sceneKey = '';
@@ -389,7 +390,9 @@ class MapRenderer {
       const p = this.world.toLocal(e.global);
       this.showMeasure(this.ruler.x, this.ruler.y, p.x, p.y, true);
     } else if (this.brush) {
-      this.extendBrush(this.world.toLocal(e.global));
+      // Loslassen verpasst (z. B. außerhalb des Fensters): Strich beenden.
+      if (e.buttons === 0) this.finishBrush();
+      else this.extendBrush(this.world.toLocal(e.global));
     } else if (this.shape) {
       const p = this.world.toLocal(e.global);
       this.shape.cursor = { x: p.x, y: p.y };
@@ -586,7 +589,7 @@ class MapRenderer {
       FOG_BRUSH_MAX,
       Math.max(FOG_BRUSH_MIN, (scene.gridSize * s.fogBrush) / 2),
     );
-    this.brush = { radius, points: [Math.round(p.x), Math.round(p.y)] };
+    this.brush = { op: fogOp(s.mapTool), radius, points: [Math.round(p.x), Math.round(p.y)] };
     this.drawBrushPreview();
   }
 
@@ -594,12 +597,13 @@ class MapRenderer {
     const b = this.brush;
     if (!b) return;
     const n = b.points.length;
-    if (Math.hypot(b.points[n - 2]! - p.x, b.points[n - 1]! - p.y) < b.radius / 3) return;
+    const step = Math.max(b.radius / 3, BRUSH_MIN_STEP);
+    if (Math.hypot(b.points[n - 2]! - p.x, b.points[n - 1]! - p.y) < step) return;
     b.points.push(Math.round(p.x), Math.round(p.y));
     if (b.points.length >= BRUSH_MAX_POINTS * 2) {
       // Langer Strich: Teil schicken, am letzten Punkt weitermachen.
       const last = b.points.slice(-2);
-      this.sendBrush(b.points, b.radius);
+      this.sendBrush(b);
       b.points = last;
     }
     this.drawBrushPreview();
@@ -609,21 +613,20 @@ class MapRenderer {
     const b = this.brush;
     this.brush = null;
     this.preview.clear();
-    if (b) this.sendBrush(b.points, b.radius);
+    if (b) this.sendBrush(b);
   }
 
-  private sendBrush(points: number[], radius: number): void {
+  private sendBrush(b: { op: 'reveal' | 'hide'; radius: number; points: number[] }): void {
     const sceneId = this.sceneId;
-    const tool = useGame.getState().mapTool;
-    if (!sceneId || !isBrushTool(tool)) return;
-    send({ type: 'fog.update', sceneId, add: { op: fogOp(tool), points, brush: radius } });
+    if (!sceneId) return;
+    send({ type: 'fog.update', sceneId, add: { op: b.op, points: b.points, brush: b.radius } });
   }
 
   private drawBrushPreview(): void {
     const b = this.brush;
     this.preview.clear();
     if (!b) return;
-    const color = fogOp(useGame.getState().mapTool) === 'reveal' ? '#ebcf86' : '#9b2c2c';
+    const color = b.op === 'reveal' ? '#ebcf86' : '#9b2c2c';
     const [x0, y0] = b.points as [number, number];
     if (b.points.length === 2) {
       this.preview.circle(x0, y0, b.radius).fill({ color, alpha: 0.35 });
@@ -644,7 +647,7 @@ class MapRenderer {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
-    if (e.key === 'Enter') this.finishShape();
+    if (e.key === 'Enter' && !this.brush) this.finishShape();
     else if (e.key === 'Escape') {
       if (this.shape) this.cancelShape();
       else useGame.getState().setMapTool('pan');
@@ -673,6 +676,7 @@ class MapRenderer {
       scale,
       anchor: { x: (mid.x - this.world.x) / scale, y: (mid.y - this.world.y) / scale },
     };
+    this.brush = null; // Zwei Finger = zoomen, kein Pinseltupfer
     this.onUp(); // laufendes Ziehen sauber beenden
   };
 
