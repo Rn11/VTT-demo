@@ -134,10 +134,16 @@ Erst wenn der Nebel an ist, erscheinen die Knöpfe:
 | Zudecken ▭      | Rechteck aufziehen, Bereich wird wieder zugedeckt |
 | Aufdecken ⬠     | Polygon aufdecken                                 |
 | Zudecken ⬠      | Polygon zudecken                                  |
+| Aufdecken 🖌     | Mit dem Pinsel aufdecken                          |
+| Zudecken 🖌      | Mit dem Pinsel zudecken                           |
 | Alles aufdecken | Gesamten Nebel entfernen                          |
 | Alles zudecken  | Alles wieder zudecken                             |
 
-Einen Pinsel gibt es nicht.
+### Pinsel
+
+1. **Aufdecken 🖌** oder **Zudecken 🖌** anklicken.
+2. Unter **Pinsel (Felder)** die Breite wählen (1, 2, 4 oder 8 Felder).
+3. Mit gedrückter Maustaste über die Karte malen. Beim Loslassen wird der Strich angewendet.
 
 ### Rechteck
 
@@ -159,6 +165,45 @@ Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klic
 - Du siehst den Nebel nur halbtransparent und kannst darunter weiterarbeiten.
 - Figuren der Spielleitung und anderer Spieler unter dem Nebel schickt der Server nicht an Spieler. Eigene Figuren bleiben für den jeweiligen Spieler sichtbar.
 - Einschränkung: Das Kartenbild selbst wird nur überdeckt, nicht serverseitig beschnitten. Wer den Browser technisch genau untersucht, kann das Bild laden.
+
+## Licht, Dunkelheit und Wetter
+
+Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Du siehst die Dunkelheit nur halb so stark wie die Spieler.
+
+### Wände
+
+Wände halten das Licht der Figuren auf. Dahinter bleibt es dunkel.
+
+1. In der Kartenleiste **Wand zeichnen** anklicken.
+2. Nacheinander Ecken anklicken. **Doppelklick** oder **Enter** schließt den Wandzug ab, **Esc** bricht ab.
+3. **Letzte Wand weg** nimmt das zuletzt gezeichnete Stück zurück. **Alle Wände und Türen löschen** leert die Szene.
+
+Du siehst die Wände als goldene Linien, sobald die Szene dunkel ist oder das Werkzeug aktiv ist. Spieler sehen die Linien nicht, nur ihre Wirkung.
+
+### Türen
+
+1. **Tür setzen** anklicken.
+2. Die Tür auf der Karte aufziehen (drücken, ziehen, loslassen).
+3. Ein Klick auf den runden Griff öffnet oder schließt die Tür. **Letzte Tür weg** entfernt die zuletzt gesetzte Tür.
+
+Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler können Türen in der laufenden Szene selbst öffnen und schließen. Die Griffe sehen sie nur in dunklen Szenen.
+
+### Sichtlinien
+
+In dunklen Szenen sehen Spieler nur, was ihre eigenen Figuren sehen. Wände und geschlossene Türen verdecken die Sicht. Spieler ohne eigene Figur in der Szene sehen alles Beleuchtete. Du siehst immer alles.
+
+Wichtig: Licht, Wände und Sichtlinien sind Darstellung, kein Geheimnisschutz. Was Spieler wirklich nicht sehen dürfen, deckst du mit dem Nebel zu oder versteckst es.
+
+## Uhren und Kartenstapel
+
+Über der Karte legst du mit **Fortschrittsuhr** und **Stapel** an:
+
+- **Fortschrittsuhr:** Name und Abschnitte (2–12). Ein Klick füllt ein Feld, Rechtsklick oder Umschalt+Klick leert es. Mit **Für Spieler sichtbar** und **Spieler dürfen füllen** bestimmst du, wer sie sieht und bedient.
+- **Kartenstapel:** Spielkarten (52 oder 54 mit Jokern) oder eigene Karten, eine pro Zeile. **Karte ziehen** legt die Karte offen ins Protokoll, verdeckt gezogen sehen sie nur du und der Ziehende. **Alle Karten zurück und mischen** setzt den Stapel zurück. Mit **Spieler dürfen ziehen** gibst du ihn frei.
+
+## Tagebuch
+
+Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen, ändern und löschen. Unter jedem Eintrag steht, wer zuletzt geändert hat. Für Geheimes nimm die **Notizen**, die nur du siehst.
 
 ## Lineal und Maßstab
 
