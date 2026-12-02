@@ -126,14 +126,15 @@ function SceneSettings() {
           <input
             type="number"
             min={0.01}
+            max={10_000}
             step={0.5}
             value={dist}
             onChange={(e) => setDist(Number(e.target.value))}
-            onBlur={() =>
-              dist > 0 &&
-              dist !== scene.gridDistance &&
-              send({ type: 'scene.update', id: scene.id, gridDistance: dist })
-            }
+            onBlur={() => {
+              if (!(dist > 0 && dist <= 10_000)) setDist(scene.gridDistance);
+              else if (dist !== scene.gridDistance)
+                send({ type: 'scene.update', id: scene.id, gridDistance: dist });
+            }}
           />
         </label>
         <label className="inline">
@@ -142,7 +143,7 @@ function SceneSettings() {
             value={scene.gridUnit}
             onChange={(e) => send({ type: 'scene.update', id: scene.id, gridUnit: e.target.value })}
           >
-            {['m', 'ft', 'km', 'mi'].map((u) => (
+            {[...new Set(['m', 'ft', 'km', 'mi', scene.gridUnit])].map((u) => (
               <option key={u} value={u}>
                 {u}
               </option>

@@ -44,7 +44,7 @@ const exportSchema = z.object({
         gridSize: z.number().int().min(10).max(500),
         gridVisible: z.boolean(),
         gridDistance: z.number().min(0.01).max(10_000).optional(),
-        gridUnit: z.string().max(8).optional(),
+        gridUnit: z.string().trim().min(1).max(8).optional(),
         sort: z.number().int(),
         fog: z
           .object({
