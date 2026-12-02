@@ -33,7 +33,10 @@ export function MonsterTurn() {
   const [expr, setExpr] = useState('');
   const [label, setLabel] = useState('');
   const [hiddenOverride, setHidden] = useState<boolean | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  // Auf schmalen Bildschirmen eingeklappt starten, sonst verdeckt die Box fast die ganze Karte.
+  const [collapsed, setCollapsed] = useState(
+    () => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches,
+  );
   if (!turn) return null;
   const { c, speaker, quickRolls } = turn;
   // Verborgene Monster würfeln standardmäßig verdeckt.

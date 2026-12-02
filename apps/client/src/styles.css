@@ -1398,6 +1398,7 @@ legend {
 /* Kartenwerkzeuge */
 .map-toolbar {
   position: absolute;
+  z-index: 4; /* über dem 3D-Würfel */
   bottom: 36px;
   left: 10px;
   right: 10px;
@@ -1943,4 +1944,27 @@ button {
 .reduce-motion *::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* Handy: Werkzeuge kompakt, Initiative-Leiste unter dem Uhr-Knopf statt darüber */
+@media (max-width: 700px) {
+  .map-toolbar {
+    gap: 4px;
+  }
+  .map-toolbar button,
+  .map-toolbar-check {
+    min-height: 32px;
+    padding: 3px 8px;
+    font-size: 0.78rem;
+  }
+  .initiative-bar {
+    top: 48px;
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: none;
+  }
+  .monster-turn {
+    top: 92px;
+  }
 }

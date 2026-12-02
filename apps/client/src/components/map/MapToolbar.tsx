@@ -142,8 +142,18 @@ function DrawTools({ scene, tool, toggle, isGm }: ToolProps & { isGm: boolean })
   );
 }
 
+/** Schmale Bildschirme: Werkzeuggruppen starten eingeklappt, damit die Karte frei bleibt. */
+const NARROW = '(max-width: 700px)';
+const startOpen = () => typeof matchMedia !== 'function' || !matchMedia(NARROW).matches;
+
 function FogTools({ scene, tool, toggle }: ToolProps) {
   const fog = scene.fog;
+  const [open, setOpen] = useState(startOpen);
+  const setTool = useGame((s) => s.setMapTool);
+  const flip = () => {
+    if (open && tool.startsWith('fog-')) setTool('pan');
+    setOpen(!open);
+  };
   return (
     <>
       <label className="map-toolbar-check">
@@ -157,6 +167,17 @@ function FogTools({ scene, tool, toggle }: ToolProps) {
         {t('fogEnabled')}
       </label>
       {fog.enabled && (
+        <button
+          type="button"
+          className={open ? '' : 'secondary'}
+          aria-expanded={open}
+          title={t('fogToolsHint')}
+          onClick={flip}
+        >
+          {t('fogTools')} {open ? '▴' : '▾'}
+        </button>
+      )}
+      {fog.enabled && open && (
         <>
           {FOG_TOOLS.map((x) => (
             <ToolButton key={x.tool} tool={x.tool} current={tool} label={x.label} toggle={toggle} />

@@ -300,6 +300,8 @@ export const de = {
   fogHideRect: 'Zudecken ▭',
   fogRevealPoly: 'Aufdecken ⬠',
   fogHidePoly: 'Zudecken ⬠',
+  fogTools: 'Nebel-Werkzeuge',
+  fogToolsHint: 'Aufdecken- und Zudecken-Werkzeuge ein- oder ausblenden',
   fogRevealAll: 'Alles aufdecken',
   fogHideAll: 'Alles zudecken',
   fogHintRect: 'Rechteck aufziehen · Esc: Werkzeug beenden',
