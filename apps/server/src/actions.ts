@@ -30,6 +30,8 @@ import {
   MAX_DOORS,
   MAX_WALLS,
   wallsFromPolyline,
+  blockingWalls,
+  crossesWall,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -510,6 +512,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const t = token(msg.id);
       const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
       if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
+      // Spieler laufen nicht durch Wände und geschlossene Türen (sonst Sicht und Licht dahinter).
+      if (!isGm) {
+        const sc = scene(t.sceneId);
+        const blockers = blockingWalls(sc.walls, sc.doors);
+        if (crossesWall(t.x, t.y, msg.x, msg.y, blockers)) throw new ActionError('blockedByWall');
+      }
       update(db, 'tokens', msg.id, { x: msg.x, y: msg.y });
       rooms.broadcastEntity(advId, 'token', { ...t, x: msg.x, y: msg.y });
       return;

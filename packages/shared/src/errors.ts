@@ -31,6 +31,7 @@ export type ErrorEntity = keyof typeof ENTITIES;
 const TEXTS = {
   forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
+  blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
   tooManyDoors: ['Zu viele Türen in dieser Szene.', 'Too many doors in this scene.'],
   tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],

@@ -135,3 +135,20 @@ export function visibilityPolygon(
   }
   return out;
 }
+
+/**
+ * Kreuzt der Weg (x1,y1)→(x2,y2) eine Wand oder geschlossene Tür? Wer direkt auf der Wand
+ * startet (z. B. in einer eben geschlossenen Tür), darf sich wegbewegen.
+ */
+export function crossesWall(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  walls: readonly Wall[],
+): boolean {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  if (dx === 0 && dy === 0) return false;
+  return walls.some((w) => rayHit(x1, y1, dx, dy, w) <= 1);
+}
