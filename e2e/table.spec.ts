@@ -50,336 +50,382 @@ function silentWav(seconds = 2, rate = 8000): Buffer {
   return buf;
 }
 
-test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
-  // Spielt einen ganzen Abend durch; auf CI-Rechnern schwankt die Dauer stark (1,7–3 min), daher großzügig.
-  test.setTimeout(300_000);
-  const gmCtx = await browser.newContext();
-  const gm = await gmCtx.newPage();
+/*
+ * Ein Spielabend in Abschnitten: gemeinsamer Tisch (SL + Spieler) in beforeAll, die Tests laufen
+ * nacheinander auf demselben Zustand. Je Abschnitt eigenes Zeitlimit, damit langsame CI-Rechner
+ * nicht am Gesamtlimit scheitern und ein Fehler den Abschnitt nennt.
+ */
+test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
+  test.describe.configure({ mode: 'serial', timeout: 90_000 });
+
+  let gm: Page;
+  let player: Page;
+  let hero: StoreState['tokens'][string];
   const pageErrors: string[] = [];
-  gm.on('pageerror', (e) => pageErrors.push(`SL: ${e.message}`));
 
-  // Einrichtung und Abenteuer mit Beispielinhalten
-  await gm.goto('/');
-  await gm.getByLabel('Name').fill('Leitung');
-  await gm.getByLabel(/Passwort/).fill('geheim123');
-  await gm.getByRole('button', { name: 'Konto anlegen' }).click();
-  await gm.getByLabel('Name des Abenteuers').fill('Die Gruft');
-  await gm.getByRole('button', { name: 'Anlegen', exact: true }).click();
-  const invite = (await gm.getByTestId('invite-url').textContent())!;
-  await gm.getByRole('button', { name: 'Öffnen' }).click();
-  await expect(gm.locator('canvas')).toBeVisible();
+  test.beforeAll(async ({ browser }) => {
+    const gmCtx = await browser.newContext();
+    gm = await gmCtx.newPage();
+    gm.on('pageerror', (e) => pageErrors.push(`SL: ${e.message}`));
+    // Einrichtung und Abenteuer mit Beispielinhalten
+    await gm.goto('/');
+    await gm.getByLabel('Name').fill('Leitung');
+    await gm.getByLabel(/Passwort/).fill('geheim123');
+    await gm.getByRole('button', { name: 'Konto anlegen' }).click();
+    await gm.getByLabel('Name des Abenteuers').fill('Die Gruft');
+    await gm.getByRole('button', { name: 'Anlegen', exact: true }).click();
+    const invite = (await gm.getByTestId('invite-url').textContent())!;
+    await gm.getByRole('button', { name: 'Öffnen' }).click();
+    await expect(gm.locator('canvas')).toBeVisible();
 
-  // Spieler tritt per Link bei
-  const pCtx = await browser.newContext();
-  const player = await pCtx.newPage();
-  player.on('pageerror', (e) => pageErrors.push(`Spieler: ${e.message}`));
-  await player.goto(new URL(invite).pathname);
-  await player.getByLabel('Dein Name').fill('Alex');
-  await player.getByRole('button', { name: 'Beitreten' }).click();
-  await expect(player.locator('canvas')).toBeVisible();
-  await expect(gm.locator('.presence')).toContainText('Alex');
+    // Spieler tritt per Link bei
+    const pCtx = await browser.newContext();
+    player = await pCtx.newPage();
+    player.on('pageerror', (e) => pageErrors.push(`Spieler: ${e.message}`));
+    await player.goto(new URL(invite).pathname);
+    await player.getByLabel('Dein Name').fill('Alex');
+    await player.getByRole('button', { name: 'Beitreten' }).click();
+    await expect(player.locator('canvas')).toBeVisible();
+    await expect(gm.locator('.presence')).toContainText('Alex');
+  });
 
-  // Erste Schritte: einmal je Gerät, nach „Verstanden“ auch nach Neuladen weg.
-  await expect(player.getByRole('heading', { name: 'Willkommen am Tisch, Alex!' })).toBeVisible();
-  await player.getByRole('button', { name: 'Verstanden' }).click();
-  await expect(player.locator('.welcome')).toHaveCount(0);
+  test.afterEach(() => {
+    expect(pageErrors).toEqual([]);
+  });
 
-  // Versteckte Figur und SL-Notizen erreichen den Spieler nicht
-  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
-  const pState = await state(player);
-  expect(Object.values(pState.tokens).some((t) => t.name === 'Lauerndes Ungeheuer')).toBe(false);
-  expect(Object.keys(pState.notes)).toHaveLength(0);
-  expect(Object.keys((await state(gm)).tokens)).toHaveLength(5);
+  test.afterAll(async () => {
+    await gm?.context().close();
+    await player?.context().close();
+  });
 
-  // Spielleitung zieht die Heldin per Maus; der Spieler sieht die neue Position
-  const hero = Object.values((await state(gm)).tokens).find((t) => t.name === 'Heldin')!;
-  await gm.waitForTimeout(500); // Bilder laden lassen
-  const from = await toPage(gm, hero.x, hero.y);
-  const to = await toPage(gm, hero.x + 140, hero.y + 70);
-  await gm.mouse.move(from.x, from.y);
-  await gm.mouse.down();
-  await gm.mouse.move(to.x, to.y, { steps: 8 });
-  await gm.mouse.up();
-  await expect
-    .poll(async () => {
-      const t = (await state(player)).tokens[hero.id]!;
-      return [t.x, t.y];
-    })
-    .toEqual([hero.x + 140, hero.y + 70]);
+  test('Erste Schritte; Geheimes der SL erreicht den Spieler nicht', async () => {
+    // Erste Schritte: einmal je Gerät, nach „Verstanden“ auch nach Neuladen weg.
+    await expect(player.getByRole('heading', { name: 'Willkommen am Tisch, Alex!' })).toBeVisible();
+    await player.getByRole('button', { name: 'Verstanden' }).click();
+    await expect(player.locator('.welcome')).toHaveCount(0);
 
-  // Nebel des Krieges: alles verdeckt, dann Bereich um die Heldin aufziehen
-  // Häkchen folgt dem Server (kontrolliert): klicken und auf Bestätigung warten.
-  await gm.getByLabel('Nebel').click();
-  await expect(gm.getByLabel('Nebel')).toBeChecked();
-  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(0);
-  await gm.getByRole('button', { name: 'Aufdecken ▭' }).click();
-  const c0 = await toPage(gm, hero.x + 90, hero.y + 20);
-  const c1 = await toPage(gm, hero.x + 190, hero.y + 120);
-  await gm.mouse.move(c0.x, c0.y);
-  await gm.mouse.down();
-  await gm.mouse.move(c1.x, c1.y, { steps: 5 });
-  await gm.mouse.up();
-  await expect.poll(async () => Object.keys((await state(player)).tokens)).toEqual([hero.id]);
-  // Pinsel: Heldin wieder zudecken
-  await gm.getByRole('button', { name: 'Zudecken 🖌' }).click();
-  const b0 = await toPage(gm, hero.x + 100, hero.y + 70);
-  const b1 = await toPage(gm, hero.x + 180, hero.y + 70);
-  await gm.mouse.move(b0.x, b0.y);
-  await gm.mouse.down();
-  await gm.mouse.move(b1.x, b1.y, { steps: 6 });
-  await gm.mouse.up();
-  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(0);
-  await gm.getByRole('button', { name: 'Alles aufdecken' }).click();
-  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
-  await gm.keyboard.press('Escape');
-  await gm.getByLabel('Nebel').click();
-  await expect(gm.getByLabel('Nebel')).not.toBeChecked();
+    // Versteckte Figur und SL-Notizen erreichen den Spieler nicht
+    await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
+    const pState = await state(player);
+    expect(Object.values(pState.tokens).some((t) => t.name === 'Lauerndes Ungeheuer')).toBe(false);
+    expect(Object.keys(pState.notes)).toHaveLength(0);
+    expect(Object.keys((await state(gm)).tokens)).toHaveLength(5);
+  });
 
-  // Wände: SL zieht eine Wand, Spieler bekommt sie (für das Licht), dann wieder weg
-  const walls = async () => {
-    const st = await state(player);
-    return st.scenes[st.adventure.activeSceneId!]!.walls.length;
-  };
-  await gm.getByRole('button', { name: 'Wand zeichnen' }).click();
-  const w0 = await toPage(gm, hero.x + 60, hero.y - 60);
-  const w1 = await toPage(gm, hero.x + 60, hero.y + 60);
-  await gm.mouse.click(w0.x, w0.y);
-  await gm.mouse.click(w1.x, w1.y);
-  await gm.keyboard.press('Enter');
-  await expect.poll(walls).toBe(1);
-  await gm.getByRole('button', { name: 'Letzte Wand weg' }).click();
-  await expect.poll(walls).toBe(0);
-  await gm.keyboard.press('Escape');
+  test('SL zieht die Heldin, Spieler sieht die neue Position', async () => {
+    // Spielleitung zieht die Heldin per Maus; der Spieler sieht die neue Position
+    hero = Object.values((await state(gm)).tokens).find((t) => t.name === 'Heldin')!;
+    await gm.waitForTimeout(500); // Bilder laden lassen
+    const from = await toPage(gm, hero.x, hero.y);
+    const to = await toPage(gm, hero.x + 140, hero.y + 70);
+    await gm.mouse.move(from.x, from.y);
+    await gm.mouse.down();
+    await gm.mouse.move(to.x, to.y, { steps: 8 });
+    await gm.mouse.up();
+    await expect
+      .poll(async () => {
+        const t = (await state(player)).tokens[hero.id]!;
+        return [t.x, t.y];
+      })
+      .toEqual([hero.x + 140, hero.y + 70]);
+  });
 
-  // Tür: SL zieht eine Tür auf, öffnet sie per Griff, nimmt sie wieder weg
-  const door = async () => {
-    const st = await state(player);
-    return st.scenes[st.adventure.activeSceneId!]!.doors.map((d) => d.open);
-  };
-  await gm.getByRole('button', { name: 'Tür setzen' }).click();
-  await gm.mouse.move(w0.x, w0.y);
-  await gm.mouse.down();
-  await gm.mouse.move(w1.x, w1.y, { steps: 4 });
-  await gm.mouse.up();
-  await expect.poll(door).toEqual([false]);
-  const handle = await toPage(gm, hero.x + 60, hero.y);
-  await gm.mouse.click(handle.x, handle.y);
-  await expect.poll(door).toEqual([true]);
-  await gm.getByRole('button', { name: 'Letzte Tür weg' }).click();
-  await expect.poll(door).toEqual([]);
-  await gm.keyboard.press('Escape');
+  test('Nebel des Krieges: aufziehen und mit dem Pinsel zudecken', async () => {
+    // Nebel des Krieges: alles verdeckt, dann Bereich um die Heldin aufziehen
+    // Häkchen folgt dem Server (kontrolliert): klicken und auf Bestätigung warten.
+    await gm.getByLabel('Nebel').click();
+    await expect(gm.getByLabel('Nebel')).toBeChecked();
+    await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(0);
+    await gm.getByRole('button', { name: 'Aufdecken ▭' }).click();
+    const c0 = await toPage(gm, hero.x + 90, hero.y + 20);
+    const c1 = await toPage(gm, hero.x + 190, hero.y + 120);
+    await gm.mouse.move(c0.x, c0.y);
+    await gm.mouse.down();
+    await gm.mouse.move(c1.x, c1.y, { steps: 5 });
+    await gm.mouse.up();
+    await expect.poll(async () => Object.keys((await state(player)).tokens)).toEqual([hero.id]);
+    // Pinsel: Heldin wieder zudecken
+    await gm.getByRole('button', { name: 'Zudecken 🖌' }).click();
+    const b0 = await toPage(gm, hero.x + 100, hero.y + 70);
+    const b1 = await toPage(gm, hero.x + 180, hero.y + 70);
+    await gm.mouse.move(b0.x, b0.y);
+    await gm.mouse.down();
+    await gm.mouse.move(b1.x, b1.y, { steps: 6 });
+    await gm.mouse.up();
+    await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(0);
+    await gm.getByRole('button', { name: 'Alles aufdecken' }).click();
+    await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
+    await gm.keyboard.press('Escape');
+    await gm.getByLabel('Nebel').click();
+    await expect(gm.getByLabel('Nebel')).not.toBeChecked();
+  });
 
-  // Lineal: auch Spieler können messen
-  const rulerBtn = player.getByRole('button', { name: 'Lineal' });
-  await rulerBtn.click();
-  await expect(rulerBtn).toHaveAttribute('aria-pressed', 'true');
-  await player.keyboard.press('Escape');
-  await expect(rulerBtn).toHaveAttribute('aria-pressed', 'false');
+  test('Wände und Türen', async () => {
+    // Wände: SL zieht eine Wand, Spieler bekommt sie (für das Licht), dann wieder weg
+    const walls = async () => {
+      const st = await state(player);
+      return st.scenes[st.adventure.activeSceneId!]!.walls.length;
+    };
+    await gm.getByRole('button', { name: 'Wand zeichnen' }).click();
+    const w0 = await toPage(gm, hero.x + 60, hero.y - 60);
+    const w1 = await toPage(gm, hero.x + 60, hero.y + 60);
+    await gm.mouse.click(w0.x, w0.y);
+    await gm.mouse.click(w1.x, w1.y);
+    await gm.keyboard.press('Enter');
+    await expect.poll(walls).toBe(1);
+    await gm.getByRole('button', { name: 'Letzte Wand weg' }).click();
+    await expect.poll(walls).toBe(0);
+    await gm.keyboard.press('Escape');
 
-  // Zeichnen: Spieler zieht eine Linie, SL sieht sie; Spieler radiert sie wieder weg
-  await player.getByRole('button', { name: 'Zeichnen' }).click();
-  await player.getByRole('button', { name: 'Linie' }).click();
-  const l0 = await toPage(player, hero.x + 300, hero.y - 100);
-  const l1 = await toPage(player, hero.x + 450, hero.y - 100);
-  await player.mouse.move(l0.x, l0.y);
-  await player.mouse.down();
-  await player.mouse.move(l1.x, l1.y, { steps: 5 });
-  await player.mouse.up();
-  await expect
-    .poll(async () => Object.values((await state(gm)).drawings).map((d) => d.kind))
-    .toEqual(['line']);
-  await player.getByRole('button', { name: 'Radierer' }).click();
-  const mid = await toPage(player, hero.x + 375, hero.y - 100);
-  await player.mouse.click(mid.x, mid.y);
-  await expect.poll(async () => Object.keys((await state(gm)).drawings).length).toBe(0);
-  await player.keyboard.press('Escape');
-  await player.getByRole('button', { name: 'Zeichnen' }).click();
+    // Tür: SL zieht eine Tür auf, öffnet sie per Griff, nimmt sie wieder weg
+    const door = async () => {
+      const st = await state(player);
+      return st.scenes[st.adventure.activeSceneId!]!.doors.map((d) => d.open);
+    };
+    await gm.getByRole('button', { name: 'Tür setzen' }).click();
+    await gm.mouse.move(w0.x, w0.y);
+    await gm.mouse.down();
+    await gm.mouse.move(w1.x, w1.y, { steps: 4 });
+    await gm.mouse.up();
+    await expect.poll(door).toEqual([false]);
+    const handle = await toPage(gm, hero.x + 60, hero.y);
+    await gm.mouse.click(handle.x, handle.y);
+    await expect.poll(door).toEqual([true]);
+    await gm.getByRole('button', { name: 'Letzte Tür weg' }).click();
+    await expect.poll(door).toEqual([]);
+    await gm.keyboard.press('Escape');
+  });
 
-  // Ping: Doppelklick der SL erscheint beim Spieler
-  const pingAt = await toPage(gm, hero.x + 40, hero.y + 40);
-  await gm.mouse.dblclick(pingAt.x, pingAt.y);
-  await expect
-    .poll(async () => Math.abs(((await state(player)).ping?.x ?? -1e6) - (hero.x + 40)))
-    .toBeLessThan(2);
+  test('Lineal, Zeichnen und Ping', async () => {
+    // Lineal: auch Spieler können messen
+    const rulerBtn = player.getByRole('button', { name: 'Lineal' });
+    await rulerBtn.click();
+    await expect(rulerBtn).toHaveAttribute('aria-pressed', 'true');
+    await player.keyboard.press('Escape');
+    await expect(rulerBtn).toHaveAttribute('aria-pressed', 'false');
 
-  // Zustand an der Heldin: Figur anklicken, über „Bearbeiten“ in den Reiter Szene, Spieler sieht ihn
-  const heroNow = await toPage(gm, hero.x + 140, hero.y + 70);
-  await gm.mouse.click(heroNow.x, heroNow.y);
-  await gm
-    .getByTestId('selected-token-chip')
-    .getByRole('button', { name: /Bearbeiten/ })
-    .click();
-  await expect(gm.getByRole('tab', { name: 'Szene' })).toHaveAttribute('aria-selected', 'true');
-  await expect(gm.getByTestId('selected-token-chip')).toHaveCount(0);
-  await gm.getByRole('button', { name: /vergiftet/ }).click();
-  await expect
-    .poll(async () => (await state(player)).tokens[hero.id]?.conditions)
-    .toEqual(['poisoned']);
+    // Zeichnen: Spieler zieht eine Linie, SL sieht sie; Spieler radiert sie wieder weg
+    await player.getByRole('button', { name: 'Zeichnen' }).click();
+    await player.getByRole('button', { name: 'Linie' }).click();
+    const l0 = await toPage(player, hero.x + 300, hero.y - 100);
+    const l1 = await toPage(player, hero.x + 450, hero.y - 100);
+    await player.mouse.move(l0.x, l0.y);
+    await player.mouse.down();
+    await player.mouse.move(l1.x, l1.y, { steps: 5 });
+    await player.mouse.up();
+    await expect
+      .poll(async () => Object.values((await state(gm)).drawings).map((d) => d.kind))
+      .toEqual(['line']);
+    await player.getByRole('button', { name: 'Radierer' }).click();
+    const mid = await toPage(player, hero.x + 375, hero.y - 100);
+    await player.mouse.click(mid.x, mid.y);
+    await expect.poll(async () => Object.keys((await state(gm)).drawings).length).toBe(0);
+    await player.keyboard.press('Escape');
+    await player.getByRole('button', { name: 'Zeichnen' }).click();
 
-  // Handout aufdecken
-  await gm.getByRole('tab', { name: 'Handouts' }).click();
-  await gm.getByLabel('Sichtbar für').selectOption('all');
-  await expect(player.getByRole('tab', { name: /Handouts/ })).toContainText('1');
-  await player.getByRole('tab', { name: /Handouts/ }).click();
-  await expect(player.getByTestId('handout')).toContainText('Ein zerknitterter Brief');
-  await player.getByTestId('handout').click();
-  await expect(player.getByRole('dialog')).toContainText('Wasserbecken');
-  await player.keyboard.press('Escape');
-  await expect(player.getByRole('dialog')).toHaveCount(0);
+    // Ping: Doppelklick der SL erscheint beim Spieler
+    const pingAt = await toPage(gm, hero.x + 40, hero.y + 40);
+    await gm.mouse.dblclick(pingAt.x, pingAt.y);
+    await expect
+      .poll(async () => Math.abs(((await state(player)).ping?.x ?? -1e6) - (hero.x + 40)))
+      .toBeLessThan(2);
+  });
 
-  // Würfeln: offen sehen alle, verdeckt nur SL und Werfender
-  await player.getByRole('tab', { name: 'Protokoll' }).click();
-  await player.getByLabel('Würfeln', { exact: true }).fill('2W6+3');
-  await player.getByRole('button', { name: 'Würfeln', exact: true }).click();
-  await gm.getByRole('tab', { name: 'Protokoll' }).click();
-  await expect(gm.getByTestId('log-entry')).toHaveCount(1);
-  const total = Number(await gm.getByTestId('roll-total').first().textContent());
-  expect(total).toBeGreaterThanOrEqual(5);
-  expect(total).toBeLessThanOrEqual(15);
-  await gm.getByLabel('verdeckt').check();
-  await gm.getByRole('button', { name: 'W20' }).click();
-  await expect(gm.getByTestId('log-entry')).toHaveCount(2);
-  await player.waitForTimeout(400);
-  await expect(player.getByTestId('log-entry')).toHaveCount(1);
+  test('Zustand an der Figur und Handout aufdecken', async () => {
+    // Zustand an der Heldin: Figur anklicken, über „Bearbeiten“ in den Reiter Szene, Spieler sieht ihn
+    const heroNow = await toPage(gm, hero.x + 140, hero.y + 70);
+    await gm.mouse.click(heroNow.x, heroNow.y);
+    await gm
+      .getByTestId('selected-token-chip')
+      .getByRole('button', { name: /Bearbeiten/ })
+      .click();
+    await expect(gm.getByRole('tab', { name: 'Szene' })).toHaveAttribute('aria-selected', 'true');
+    await expect(gm.getByTestId('selected-token-chip')).toHaveCount(0);
+    await gm.getByRole('button', { name: /vergiftet/ }).click();
+    await expect
+      .poll(async () => (await state(player)).tokens[hero.id]?.conditions)
+      .toEqual(['poisoned']);
 
-  // Charakterbogen: Spieler legt eigenen Charakter an, SL sieht ihn
-  await player.getByRole('tab', { name: 'Charaktere' }).click();
-  await player.getByRole('button', { name: /Neuer Charakter/ }).click();
-  await player.getByRole('dialog').getByLabel('Name').fill('Grimm');
-  await player.getByLabel('Bogen-Vorlage').selectOption('coc7');
-  await player.getByRole('button', { name: 'Anlegen', exact: true }).click();
-  await player.getByTestId('character').click();
-  await player.getByLabel('Horchen').fill('45');
-  await player.getByLabel('Horchen').blur();
-  // Prozentwurf direkt vom Bogen: Protokoll nennt Charakter, Fertigkeit und Ergebnis
-  await player
-    .getByRole('dialog')
-    .locator('.field', { hasText: 'Horchen' })
-    .getByRole('button')
-    .click();
-  await player.keyboard.press('Escape');
-  await gm.getByRole('tab', { name: 'Charaktere' }).click();
-  await expect(gm.getByTestId('character')).toContainText('Grimm');
-  await gm.getByRole('tab', { name: 'Protokoll' }).click();
-  const sheetRoll = gm.getByTestId('log-entry').last();
-  await expect(sheetRoll.getByTestId('log-speaker')).toHaveText('Grimm (Alex)');
-  await expect(sheetRoll).toContainText('Horchen');
-  await expect(sheetRoll.getByTestId('roll-outcome')).toHaveText(
-    /Extremer Erfolg|Schwieriger Erfolg|Erfolg|Misserfolg|Patzer/,
-  );
+    // Handout aufdecken
+    await gm.getByRole('tab', { name: 'Handouts' }).click();
+    await gm.getByLabel('Sichtbar für').selectOption('all');
+    await expect(player.getByRole('tab', { name: /Handouts/ })).toContainText('1');
+    await player.getByRole('tab', { name: /Handouts/ }).click();
+    await expect(player.getByTestId('handout')).toContainText('Ein zerknitterter Brief');
+    await player.getByTestId('handout').click();
+    await expect(player.getByRole('dialog')).toContainText('Wasserbecken');
+    await player.keyboard.press('Escape');
+    await expect(player.getByRole('dialog')).toHaveCount(0);
+  });
 
-  // „Ich spiele als …“: mit nur einem Charakter wählt der Spieler automatisch ihn
-  await player.getByRole('tab', { name: 'Protokoll' }).click();
-  await expect(player.getByLabel('Ich spiele als')).toHaveValue(/.+/);
-  await player.getByLabel('Nachricht schreiben').fill('Ich lausche an der Tür.');
-  await player.getByRole('button', { name: 'Senden' }).click();
-  await expect(gm.getByTestId('log-entry').last().getByTestId('log-speaker')).toHaveText(
-    'Grimm (Alex)',
-  );
+  test('Würfeln: offen und verdeckt', async () => {
+    // Würfeln: offen sehen alle, verdeckt nur SL und Werfender
+    await player.getByRole('tab', { name: 'Protokoll' }).click();
+    await player.getByLabel('Würfeln', { exact: true }).fill('2W6+3');
+    await player.getByRole('button', { name: 'Würfeln', exact: true }).click();
+    await gm.getByRole('tab', { name: 'Protokoll' }).click();
+    await expect(gm.getByTestId('log-entry')).toHaveCount(1);
+    const total = Number(await gm.getByTestId('roll-total').first().textContent());
+    expect(total).toBeGreaterThanOrEqual(5);
+    expect(total).toBeLessThanOrEqual(15);
+    await gm.getByLabel('verdeckt').check();
+    await gm.getByRole('button', { name: 'W20' }).click();
+    await expect(gm.getByTestId('log-entry')).toHaveCount(2);
+    await player.waitForTimeout(400);
+    await expect(player.getByTestId('log-entry')).toHaveCount(1);
+  });
 
-  // Musik: SL lädt eine Datei hoch und spielt sie ab; der Spieler bekommt den Zustand
-  await gm.getByRole('tab', { name: 'Musik' }).click();
-  const chooser = gm.waitForEvent('filechooser');
-  await gm.getByRole('button', { name: 'Hochladen' }).click();
-  await (
-    await chooser
-  ).setFiles({ name: 'Taverne.wav', mimeType: 'audio/wav', buffer: silentWav() });
-  await expect(gm.getByTestId('track')).toContainText('Taverne');
-  await gm.getByRole('button', { name: 'Abspielen auf Musik: Taverne' }).click();
-  await expect.poll(async () => (await state(player)).audio?.music.playing).toBe(true);
-  expect((await state(player)).audio?.music.assetId).toBeTruthy();
-  // Zweite Spur gleichzeitig: Ambiente
-  await gm.getByRole('button', { name: 'Abspielen auf Ambiente: Taverne' }).click();
-  await expect.poll(async () => (await state(player)).audio?.ambience.playing).toBe(true);
-  expect((await state(player)).audio?.music.playing).toBe(true);
-  await player.getByRole('button', { name: /Ton an/ }).click();
+  test('Charakterbogen und Probe vom Bogen', async () => {
+    // Charakterbogen: Spieler legt eigenen Charakter an, SL sieht ihn
+    await player.getByRole('tab', { name: 'Charaktere' }).click();
+    await player.getByRole('button', { name: /Neuer Charakter/ }).click();
+    await player.getByRole('dialog').getByLabel('Name').fill('Grimm');
+    await player.getByLabel('Bogen-Vorlage').selectOption('coc7');
+    await player.getByRole('button', { name: 'Anlegen', exact: true }).click();
+    await player.getByTestId('character').click();
+    await player.getByLabel('Horchen').fill('45');
+    await player.getByLabel('Horchen').blur();
+    // Prozentwurf direkt vom Bogen: Protokoll nennt Charakter, Fertigkeit und Ergebnis
+    await player
+      .getByRole('dialog')
+      .locator('.field', { hasText: 'Horchen' })
+      .getByRole('button')
+      .click();
+    await player.keyboard.press('Escape');
+    await gm.getByRole('tab', { name: 'Charaktere' }).click();
+    await expect(gm.getByTestId('character')).toContainText('Grimm');
+    await gm.getByRole('tab', { name: 'Protokoll' }).click();
+    const sheetRoll = gm.getByTestId('log-entry').last();
+    await expect(sheetRoll.getByTestId('log-speaker')).toHaveText('Grimm (Alex)');
+    await expect(sheetRoll).toContainText('Horchen');
+    await expect(sheetRoll.getByTestId('roll-outcome')).toHaveText(
+      /Extremer Erfolg|Schwieriger Erfolg|Erfolg|Misserfolg|Patzer/,
+    );
 
-  // Szenenwechsel: Spieler sehen nur die neue, leere Szene
-  await gm.getByRole('tab', { name: 'Szene' }).click();
-  await gm.getByLabel('Name der Szene').fill('Taverne');
-  await gm.getByRole('button', { name: '+ Neue Szene' }).click();
-  await gm.getByRole('button', { name: 'Den Spielern zeigen' }).first().click();
-  await expect
-    .poll(async () => Object.values((await state(player)).scenes).map((s) => s.name))
-    .toEqual(['Taverne']);
-  expect(Object.keys((await state(player)).tokens)).toHaveLength(0);
-  await expect(player.locator('.topbar')).toContainText('Taverne');
+    // „Ich spiele als …“: mit nur einem Charakter wählt der Spieler automatisch ihn
+    await player.getByRole('tab', { name: 'Protokoll' }).click();
+    await expect(player.getByLabel('Ich spiele als')).toHaveValue(/.+/);
+    await player.getByLabel('Nachricht schreiben').fill('Ich lausche an der Tür.');
+    await player.getByRole('button', { name: 'Senden' }).click();
+    await expect(gm.getByTestId('log-entry').last().getByTestId('log-speaker')).toHaveText(
+      'Grimm (Alex)',
+    );
+  });
 
-  // Würfel mit Vorteil
-  await gm.getByRole('tab', { name: 'Protokoll' }).click();
-  await gm.getByRole('button', { name: 'Vorteil' }).click();
-  await gm.getByRole('button', { name: 'W20', exact: true }).click();
-  await expect(gm.getByTestId('log-entry').last()).toContainText('2W20');
-  await expect(gm.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true');
+  test('Musik und Ambiente', async () => {
+    // Musik: SL lädt eine Datei hoch und spielt sie ab; der Spieler bekommt den Zustand
+    await gm.getByRole('tab', { name: 'Musik' }).click();
+    const chooser = gm.waitForEvent('filechooser');
+    await gm.getByRole('button', { name: 'Hochladen' }).click();
+    await (
+      await chooser
+    ).setFiles({ name: 'Taverne.wav', mimeType: 'audio/wav', buffer: silentWav() });
+    await expect(gm.getByTestId('track')).toContainText('Taverne');
+    await gm.getByRole('button', { name: 'Abspielen auf Musik: Taverne' }).click();
+    await expect.poll(async () => (await state(player)).audio?.music.playing).toBe(true);
+    expect((await state(player)).audio?.music.assetId).toBeTruthy();
+    // Zweite Spur gleichzeitig: Ambiente
+    await gm.getByRole('button', { name: 'Abspielen auf Ambiente: Taverne' }).click();
+    await expect.poll(async () => (await state(player)).audio?.ambience.playing).toBe(true);
+    expect((await state(player)).audio?.music.playing).toBe(true);
+    await player.getByRole('button', { name: /Ton an/ }).click();
+  });
 
-  // Kampf: verdeckter Gegner bleibt beim Spieler unsichtbar
-  await gm.getByRole('tab', { name: 'Kampf' }).click();
-  await gm.getByLabel('Name', { exact: true }).fill('Wache');
-  await gm.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-  await gm.getByLabel('Name', { exact: true }).fill('Lauernder Ork');
-  await gm.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-  const ork = gm.locator('.combatant', { hasText: 'Lauernder Ork' });
-  await ork.getByRole('button', { name: 'Vor Spielern verbergen' }).click();
-  await expect(ork).toHaveClass(/hidden/);
-  await gm.getByRole('button', { name: /Kampf beginnen/ }).click();
-  await expect(gm.locator('.initiative-bar')).toContainText('Runde 1');
-  await expect(player.locator('.initiative-bar')).toContainText('Wache');
-  await expect(player.locator('.initiative-bar')).not.toContainText('Ork');
-  await gm
-    .locator('.initiative-bar')
-    .getByRole('button', { name: /Nächster Zug/ })
-    .click();
-  gm.once('dialog', (d) => void d.accept());
-  await gm.getByRole('button', { name: 'Kampf beenden' }).click();
-  await expect(player.locator('.initiative-bar')).toHaveCount(0);
+  test('Szenenwechsel und Würfel mit Vorteil', async () => {
+    // Szenenwechsel: Spieler sehen nur die neue, leere Szene
+    await gm.getByRole('tab', { name: 'Szene' }).click();
+    await gm.getByLabel('Name der Szene').fill('Taverne');
+    await gm.getByRole('button', { name: '+ Neue Szene' }).click();
+    await gm.getByRole('button', { name: 'Den Spielern zeigen' }).first().click();
+    await expect
+      .poll(async () => Object.values((await state(player)).scenes).map((s) => s.name))
+      .toEqual(['Taverne']);
+    expect(Object.keys((await state(player)).tokens)).toHaveLength(0);
+    await expect(player.locator('.topbar')).toContainText('Taverne');
 
-  // Kartenstapel: SL legt Spielkarten an, Spieler zieht
-  await gm.getByRole('button', { name: /Stapel/ }).click();
-  await gm.getByLabel('Name des Stapels').fill('Initiative');
-  await gm.getByLabel('Spieler dürfen ziehen').check();
-  await gm.getByRole('button', { name: 'Anlegen (52 Karten)' }).click();
-  const deck = player.getByTestId('deck');
-  await expect(deck).toContainText('52/52');
-  await player.getByRole('button', { name: 'Karte ziehen: Initiative' }).click();
-  await expect(deck).toContainText('51/52');
-  await gm.getByRole('tab', { name: 'Protokoll' }).click();
-  await expect(gm.locator('.log')).toContainText('zieht aus „Initiative“');
+    // Würfel mit Vorteil
+    await gm.getByRole('tab', { name: 'Protokoll' }).click();
+    await gm.getByRole('button', { name: 'Vorteil' }).click();
+    await gm.getByRole('button', { name: 'W20', exact: true }).click();
+    await expect(gm.getByTestId('log-entry').last()).toContainText('2W20');
+    await expect(gm.getByRole('button', { name: 'Normal' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
 
-  // Chat-Befehle: Flüstern an die SL und Würfeln per Text
-  await player.getByRole('tab', { name: 'Protokoll' }).click();
-  await gm.getByRole('tab', { name: 'Protokoll' }).click();
-  const chatBox = player.getByLabel('Nachricht schreiben');
-  await chatBox.fill('/gm Ich stehle den Schlüssel');
-  await chatBox.press('Enter');
-  await expect(gm.locator('.log')).toContainText('Ich stehle den Schlüssel');
-  await chatBox.fill('/r 1W4+100 Glück');
-  await chatBox.press('Enter');
-  await expect(gm.getByTestId('log-entry').last()).toContainText('Glück');
-  await expect(chatBox).toHaveValue('');
+  test('Kampf mit verdecktem Gegner', async () => {
+    // Kampf: verdeckter Gegner bleibt beim Spieler unsichtbar
+    await gm.getByRole('tab', { name: 'Kampf' }).click();
+    await gm.getByLabel('Name', { exact: true }).fill('Wache');
+    await gm.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+    await gm.getByLabel('Name', { exact: true }).fill('Lauernder Ork');
+    await gm.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+    const ork = gm.locator('.combatant', { hasText: 'Lauernder Ork' });
+    await ork.getByRole('button', { name: 'Vor Spielern verbergen' }).click();
+    await expect(ork).toHaveClass(/hidden/);
+    await gm.getByRole('button', { name: /Kampf beginnen/ }).click();
+    await expect(gm.locator('.initiative-bar')).toContainText('Runde 1');
+    await expect(player.locator('.initiative-bar')).toContainText('Wache');
+    await expect(player.locator('.initiative-bar')).not.toContainText('Ork');
+    await gm
+      .locator('.initiative-bar')
+      .getByRole('button', { name: /Nächster Zug/ })
+      .click();
+    gm.once('dialog', (d) => void d.accept());
+    await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+    await expect(player.locator('.initiative-bar')).toHaveCount(0);
+  });
 
-  // Gemeinsames Tagebuch: Spieler schreibt, SL liest
-  await player.getByRole('tab', { name: 'Tagebuch' }).click();
-  await player.getByRole('button', { name: '+ Neuer Eintrag' }).click();
-  const entry = player.getByTestId('journal-entry');
-  await entry.getByRole('textbox', { name: /Text/ }).fill('Der Wirt lügt.');
-  await entry.getByLabel('Titel').click();
-  await gm.getByRole('tab', { name: 'Tagebuch' }).click();
-  await expect(gm.getByTestId('journal-entry').getByRole('textbox', { name: /Text/ })).toHaveValue(
-    'Der Wirt lügt.',
-  );
+  test('Kartenstapel und Chat-Befehle', async () => {
+    // Kartenstapel: SL legt Spielkarten an, Spieler zieht
+    await gm.getByRole('button', { name: /Stapel/ }).click();
+    await gm.getByLabel('Name des Stapels').fill('Initiative');
+    await gm.getByLabel('Spieler dürfen ziehen').check();
+    await gm.getByRole('button', { name: 'Anlegen (52 Karten)' }).click();
+    const deck = player.getByTestId('deck');
+    await expect(deck).toContainText('52/52');
+    await player.getByRole('button', { name: 'Karte ziehen: Initiative' }).click();
+    await expect(deck).toContainText('51/52');
+    await gm.getByRole('tab', { name: 'Protokoll' }).click();
+    await expect(gm.locator('.log')).toContainText('zieht aus „Initiative“');
 
-  // Teilnehmerverwaltung: umbenennen und entfernen
-  await gm.getByRole('tab', { name: 'Spieler' }).click();
-  const card = gm.getByTestId('player-card');
-  await card.getByLabel('Name').fill('Alexandra');
-  await card.getByLabel('Name').press('Enter');
-  await expect(player.locator('.presence')).toContainText('Alexandra');
-  gm.once('dialog', (d) => void d.accept());
-  await card.getByRole('button', { name: 'Entfernen' }).click();
-  await expect(player.getByText('aus diesem Abenteuer entfernt')).toBeVisible();
-  await expect(gm.getByTestId('player-card')).toHaveCount(0);
+    // Chat-Befehle: Flüstern an die SL und Würfeln per Text
+    await player.getByRole('tab', { name: 'Protokoll' }).click();
+    await gm.getByRole('tab', { name: 'Protokoll' }).click();
+    const chatBox = player.getByLabel('Nachricht schreiben');
+    await chatBox.fill('/gm Ich stehle den Schlüssel');
+    await chatBox.press('Enter');
+    await expect(gm.locator('.log')).toContainText('Ich stehle den Schlüssel');
+    await chatBox.fill('/r 1W4+100 Glück');
+    await chatBox.press('Enter');
+    await expect(gm.getByTestId('log-entry').last()).toContainText('Glück');
+    await expect(chatBox).toHaveValue('');
+  });
 
-  expect(pageErrors).toEqual([]);
+  test('Tagebuch und Teilnehmerverwaltung', async () => {
+    // Gemeinsames Tagebuch: Spieler schreibt, SL liest
+    await player.getByRole('tab', { name: 'Tagebuch' }).click();
+    await player.getByRole('button', { name: '+ Neuer Eintrag' }).click();
+    const entry = player.getByTestId('journal-entry');
+    await entry.getByRole('textbox', { name: /Text/ }).fill('Der Wirt lügt.');
+    await entry.getByLabel('Titel').click();
+    await gm.getByRole('tab', { name: 'Tagebuch' }).click();
+    await expect(
+      gm.getByTestId('journal-entry').getByRole('textbox', { name: /Text/ }),
+    ).toHaveValue('Der Wirt lügt.');
+
+    // Teilnehmerverwaltung: umbenennen und entfernen
+    await gm.getByRole('tab', { name: 'Spieler' }).click();
+    const card = gm.getByTestId('player-card');
+    await card.getByLabel('Name').fill('Alexandra');
+    await card.getByLabel('Name').press('Enter');
+    await expect(player.locator('.presence')).toContainText('Alexandra');
+    gm.once('dialog', (d) => void d.accept());
+    await card.getByRole('button', { name: 'Entfernen' }).click();
+    await expect(player.getByText('aus diesem Abenteuer entfernt')).toBeVisible();
+    await expect(gm.getByTestId('player-card')).toHaveCount(0);
+  });
 });
 
 test('ohne Einladung kein Zugang', async ({ page }) => {
