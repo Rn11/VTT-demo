@@ -53,6 +53,7 @@ import {
   type DieFace,
   type DieShape,
   type DieTrack,
+  type Impact,
 } from './diceSim';
 import { makeLook, type DiceStyle } from './diceLook';
 import { roundedDie } from './diceGeometry';
@@ -361,10 +362,32 @@ function sparkle(at: Vector3, color: string, count: number, startMs: number): Bu
 /** Nur eine Animation gleichzeitig: schont WebGL-Kontexte bei schnellen Würfen. */
 let stopCurrent: (() => void) | null = null;
 
-/** Rückmeldungen für Geräusche, synchron zur Animation. */
+/** Ein Klang-Ereignis des Wurfs, `at` in Sekunden ab Animationsbeginn, `pan` −1 (links) bis 1. */
+export interface DiceHit {
+  at: number;
+  strength: number;
+  kind: Impact['kind'];
+  pan: number;
+}
+
+/** Rückmeldung für Geräusche: alle Kontakte auf einmal, die Tonausgabe plant sie exakt ein. */
 export interface DiceSoundHooks {
-  /** Anzahl Aufpralle seit dem letzten Bild. */
-  onHits(count: number): void;
+  onStart(hits: DiceHit[]): void;
+}
+
+function hitsOf(tracks: DieTrack[], bounds: Bounds): DiceHit[] {
+  const half = Math.max(1, (bounds.maxX - bounds.minX) / 2);
+  const mid = (bounds.maxX + bounds.minX) / 2;
+  return tracks
+    .flatMap((t) =>
+      t.impacts.map((i) => ({
+        at: i.frame / FPS,
+        strength: i.strength,
+        kind: i.kind,
+        pan: Math.max(-1, Math.min(1, ((t.positions[i.frame]?.x ?? mid) - mid) / half)),
+      })),
+    )
+    .sort((a, b) => a.at - b.at);
 }
 
 /** Spielt einen Wurf in `host` ab und räumt danach alles weg. */
@@ -500,7 +523,6 @@ export function playDice(
   const start = performance.now();
   let frame = 0;
   let last = start;
-  let lastF = -1;
   const dispose = () => {
     cancelAnimationFrame(frame);
     for (const g of geometries) g.dispose();
@@ -519,14 +541,6 @@ export function playDice(
     const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     const f = Math.min(lastFrame, (elapsed / 1000) * FPS);
-    if (sound) {
-      const hits = items.reduce(
-        (n, it) => n + it.track.impacts.filter((i) => i > lastF && i <= f).length,
-        0,
-      );
-      if (hits > 0) sound.onHits(hits);
-    }
-    lastF = f;
     for (const it of items) {
       const n = it.track.positions.length - 1;
       const i0 = Math.min(n, Math.floor(f));
@@ -569,5 +583,6 @@ export function playDice(
     else frame = requestAnimationFrame(tick);
   };
   stopCurrent = dispose;
+  sound?.onStart(hitsOf(tracks, bounds));
   frame = requestAnimationFrame(tick);
 }

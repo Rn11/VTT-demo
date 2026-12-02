@@ -53,6 +53,24 @@ describe('Wurfsimulation', () => {
     }
   });
 
+  it('zeichnet hörbare Kontakte mit Stärke auf (Aufprall, Kanten, Würfel)', () => {
+    const shape = makeShape(facesFromTriangles(positions(new IcosahedronGeometry(0.9))));
+    const kinds = new Set<string>();
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const tracks = simulate([shape, shape, shape], randomThrows(3, bounds, seeded(seed)), bounds);
+      for (const t of tracks) {
+        for (const i of t.impacts) {
+          kinds.add(i.kind);
+          expect(i.strength).toBeGreaterThan(0);
+          expect(i.strength).toBeLessThanOrEqual(1);
+          expect(i.frame).toBeLessThanOrEqual(t.restFrame);
+        }
+        expect(t.impacts.some((i) => i.kind === 'floor')).toBe(true);
+      }
+    }
+    expect(kinds.has('edge')).toBe(true);
+  });
+
   it('W4 steht auf einer Seite (Ergebnis an der oberen Ecke)', () => {
     const shape = makeShape(facesFromTriangles(positions(new TetrahedronGeometry(0.95))), true);
     const [t] = simulate([shape], randomThrows(1, bounds, seeded(9)), bounds);

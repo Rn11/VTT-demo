@@ -5,7 +5,7 @@ import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { DICE_STYLES, type DiceStyle } from '../lib/diceLook';
 import { useMotion } from '../lib/motion';
-import { diceHits, useSfx } from '../lib/sfx';
+import { scheduleDiceHits, useSfx } from '../lib/sfx';
 
 const KEY = 'vtt.dice3d';
 const STYLE_KEY = 'vtt.diceStyle';
@@ -151,7 +151,9 @@ export function Dice3DOverlay() {
         void afterPaint()
           .then(() => import('../lib/dice3d'))
           .then((mod) =>
-            mod.playDice(el, dice, color, useDice3D.getState().style, { onHits: diceHits }),
+            mod.playDice(el, dice, color, useDice3D.getState().style, {
+              onStart: scheduleDiceHits,
+            }),
           )
           .catch(() => useDice3D.setState({ on: false }));
       }),

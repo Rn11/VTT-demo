@@ -2,14 +2,15 @@ import { create } from 'zustand';
 import { useSound } from './audio';
 import { useGame } from './store';
 import { rollDrama } from './rollDrama';
-import { newRoll, sfxFor, type SfxKind } from './sfxEvents';
-import { synth } from './sfxSynth';
+import { newRoll, sfxFor, thinHits, type SfxKind } from './sfxEvents';
+import { diceContact, synth } from './sfxSynth';
+import type { DiceHit } from './dice3d';
 
 const ON_KEY = 'vtt.sfx';
 const VOL_KEY = 'vtt.sfxVolume';
-const DEFAULT_VOLUME = 0.6;
-/** Höchstens so viele gleichzeitige Würfelklacks (viele Würfel = sonst Krach). */
-const MAX_HITS_PER_FRAME = 3;
+const DEFAULT_VOLUME = 0.8;
+/** Ausgleich nach dem Kompressor, damit Effekte neben der Musik hörbar bleiben. */
+const MAKEUP_GAIN = 1.5;
 
 function load<T>(key: string, parse: (v: string) => T | undefined, fallback: T): T {
   try {
@@ -72,7 +73,16 @@ function unlock(): void {
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.connect(ctx.destination);
+    // Kompressor: kräftige Klacks ohne Übersteuern, wenn viele Würfel gleichzeitig landen.
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 8;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.12;
+    const makeup = ctx.createGain();
+    makeup.gain.value = MAKEUP_GAIN;
+    master.connect(comp).connect(makeup).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
 }
@@ -84,16 +94,24 @@ function gain(): number {
 
 /** Spielt ein Geräusch, falls erlaubt und freigeschaltet. Leise ignoriert sonst. */
 export function sound(kind: SfxKind, strength = 1, delay = 0): void {
-  const g = gain();
-  if (!ctx || !master || ctx.state !== 'running' || g <= 0) return;
-  master.gain.value = g;
-  synth(ctx, master, kind, strength, delay);
+  const o = output();
+  if (o) synth(o.ctx, o.out, kind, strength, delay);
 }
 
-/** Für die 3D-Würfel: Aufprall-Klacks eines Bildes bündeln. */
-export function diceHits(count: number): void {
-  for (let i = 0; i < Math.min(count, MAX_HITS_PER_FRAME); i++)
-    sound('diceHit', 1 - i * 0.25, i * 0.012);
+/** Bereit zum Abspielen? Gibt Kontext und Ausgang zurück und setzt die Lautstärke. */
+function output(): { ctx: AudioContext; out: GainNode } | null {
+  const g = gain();
+  if (!ctx || !master || ctx.state !== 'running' || g <= 0) return null;
+  master.gain.value = g;
+  return { ctx, out: master };
+}
+
+/** Für die 3D-Würfel: alle Kontakte eines Wurfs exakt zeitgleich zur Animation einplanen. */
+export function scheduleDiceHits(hits: readonly DiceHit[]): void {
+  const o = output();
+  if (!o) return;
+  const t0 = o.ctx.currentTime + 0.01;
+  for (const h of thinHits(hits)) diceContact(o.ctx, o.out, t0 + h.at, h.strength, h.kind, h.pan);
 }
 
 const CLICKABLE = 'button, summary, [role="tab"], [role="radio"], input[type="checkbox"]';

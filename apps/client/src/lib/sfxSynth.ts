@@ -83,25 +83,70 @@ function burst(
   src.stop(o.t + (o.attack ?? 0.002) + o.decay + 0.05);
 }
 
-/** Würfel trifft Holztisch: heller Klack plus dumpfer Körper. */
+/** Gedämpfte Eigenschwingung (Mode): Sinus mit sofortigem Anschlag und exponentiellem Abklingen. */
+function mode(
+  ctx: Ctx,
+  out: AudioNode,
+  t: number,
+  freq: number,
+  peak: number,
+  decay: number,
+): void {
+  tone(ctx, out, { t, freq, peak, attack: 0.0015, decay });
+}
+
+const jitter = (v: number, spread: number) => v * (1 + (Math.random() * 2 - 1) * spread);
+
+/** Kunstharz-Würfel: hohe, unharmonische Moden, kurz und hart. */
+const DIE_RATIOS = [1, 1.47, 2.09, 2.56, 3.21] as const;
+/** Holztisch: tiefer Körper, gibt dem Aufprall das „Tock“. */
+const TABLE_MODES = [
+  [110, 0.55, 0.11],
+  [235, 0.38, 0.08],
+  [520, 0.2, 0.05],
+  [930, 0.1, 0.035],
+] as const;
+
+export type ContactKind = 'floor' | 'edge' | 'die';
+
+/**
+ * Würfelkontakt per Modalsynthese: Anschlag (Rauschimpuls) + Moden des Würfels
+ * + bei Bodenkontakt Moden der Tischplatte. Jeder Schlag klingt leicht anders.
+ */
+export function diceContact(
+  ctx: Ctx,
+  out: AudioNode,
+  t: number,
+  strength: number,
+  kind: ContactKind,
+  pan = 0,
+): void {
+  const s = Math.max(0.08, Math.min(1, strength));
+  const bus = ctx.createStereoPanner();
+  bus.pan.value = Math.max(-1, Math.min(1, pan * 0.7));
+  bus.connect(out);
+  // Härtere Schläge klingen heller (Anschlagsfilter öffnet).
+  burst(ctx, bus, {
+    t,
+    type: 'highpass',
+    freq: 1200 + 2500 * s,
+    peak: (kind === 'die' ? 0.55 : 0.45) * s,
+    attack: 0.0005,
+    decay: kind === 'die' ? 0.006 : 0.009,
+  });
+  const base = kind === 'die' ? jitter(4300, 0.18) : jitter(3400, 0.2);
+  DIE_RATIOS.forEach((r, i) =>
+    mode(ctx, bus, t, jitter(base * r, 0.03), (0.22 / (i + 1)) * s, jitter(0.05 - i * 0.007, 0.25)),
+  );
+  if (kind === 'die') return;
+  const body = kind === 'edge' ? 0.45 : 1;
+  for (const [f, a, d] of TABLE_MODES)
+    mode(ctx, bus, t, jitter(f, 0.1), a * s * s * body, jitter(d, 0.2));
+}
+
+/** Würfel trifft Holztisch (ohne Ortsangabe). */
 function diceHit(ctx: Ctx, out: AudioNode, t: number, strength: number): void {
-  const s = Math.max(0.15, Math.min(1, strength));
-  burst(ctx, out, {
-    t,
-    type: 'bandpass',
-    freq: 2200 + Math.random() * 2200,
-    q: 2.5,
-    peak: 0.5 * s,
-    decay: 0.035,
-  });
-  tone(ctx, out, { t, freq: 180 + Math.random() * 60, to: 90, peak: 0.35 * s, decay: 0.06 });
-  tone(ctx, out, {
-    t,
-    freq: 900 + Math.random() * 700,
-    type: 'triangle',
-    peak: 0.08 * s,
-    decay: 0.03,
-  });
+  diceContact(ctx, out, t, strength, 'floor', Math.random() * 0.6 - 0.3);
 }
 
 const NOTE = (semi: number) => 440 * 2 ** (semi / 12);
@@ -110,11 +155,20 @@ const RECIPES: Record<SfxKind, (ctx: Ctx, out: AudioNode, t: number, strength: n
   diceHit,
   diceRattle(ctx, out, t) {
     // Ohne 3D-Würfel: kurzes Klappern, das ausläuft.
-    let at = t;
-    for (let i = 0; i < 7; i++) {
-      diceHit(ctx, out, at, 1 - i * 0.12);
-      at += 0.05 + Math.random() * 0.07 + i * 0.012;
-    }
+    // Ohne 3D-Würfel: Aufprall, Abpraller, zwei Würfel stoßen, Kanten beim Ausrollen.
+    const pan = Math.random() * 0.8 - 0.4;
+    const seq: [number, number, ContactKind][] = [
+      [0, 1, 'floor'],
+      [0.03, 0.55, 'die'],
+      [0.16, 0.6, 'floor'],
+      [0.27, 0.35, 'floor'],
+      [0.33, 0.3, 'edge'],
+      [0.39, 0.25, 'edge'],
+      [0.44, 0.2, 'edge'],
+      [0.5, 0.12, 'edge'],
+    ];
+    for (const [at, str, kind] of seq)
+      diceContact(ctx, out, t + jitter(at, 0.15), jitter(str, 0.2), kind, pan);
   },
   crit(ctx, out, t) {
     [3, 7, 10, 15].forEach((s, i) =>
@@ -191,7 +245,18 @@ const RECIPES: Record<SfxKind, (ctx: Ctx, out: AudioNode, t: number, strength: n
     });
   },
   click(ctx, out, t) {
-    burst(ctx, out, { t, type: 'highpass', freq: 3000, peak: 0.08, attack: 0.001, decay: 0.012 });
+    // Holzknopf: kurzer Anschlag, heller Klick, kleiner Körper.
+    burst(ctx, out, {
+      t,
+      type: 'bandpass',
+      freq: jitter(3200, 0.08),
+      q: 1.5,
+      peak: 0.3,
+      attack: 0.0005,
+      decay: 0.008,
+    });
+    mode(ctx, out, t, jitter(1900, 0.04), 0.14, 0.018);
+    mode(ctx, out, t, jitter(620, 0.05), 0.18, 0.03);
   },
 };
 
