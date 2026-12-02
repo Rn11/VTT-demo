@@ -68,14 +68,21 @@ export function UploadButton({
 export function ImagePicker({
   value,
   onChange,
+  label,
 }: {
   value: string | null;
   onChange: (id: string | null) => void;
+  /** Name für Screenreader, wenn kein umgebendes <label> da ist. */
+  label?: string;
 }) {
   const images = useAssets('image');
   return (
     <div className="image-picker">
-      <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+      <select
+        value={value ?? ''}
+        aria-label={label}
+        onChange={(e) => onChange(e.target.value || null)}
+      >
         <option value="">{t('none')}</option>
         {images.map((a) => (
           <option key={a.id} value={a.id}>
@@ -101,7 +108,7 @@ export function Section({
   return (
     <section className="panel-section">
       <header>
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         {actions}
       </header>
       {children}

@@ -37,7 +37,8 @@
 
 html,
 body,
-#root {
+#root,
+#root > main {
   height: 100%;
   margin: 0;
 }
@@ -69,7 +70,8 @@ h2 {
   margin: 0 0 0.4em;
   color: var(--gold-hi);
 }
-h3 {
+h3,
+.panel-section > header > h2 {
   font-size: 0.85rem;
   margin: 0;
   text-transform: uppercase;
@@ -492,6 +494,8 @@ label.check {
   letter-spacing: 0.06em;
 }
 .adv-name {
+  margin: 0;
+  font-weight: inherit;
   font-family: var(--font-title);
   font-size: 1.15rem;
   color: var(--gold-hi);
@@ -1726,7 +1730,7 @@ input.init-badge:focus {
   white-space: normal;
 }
 /* Übersicht hat den Umschalter in der Kopfzeile; sonst verdeckte er „Abmelden“. */
-#root:has(.dashboard) > .lang-corner {
+#root > main:has(.dashboard) > .lang-corner {
   display: none;
 }
 

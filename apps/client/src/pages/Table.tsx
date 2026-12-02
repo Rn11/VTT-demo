@@ -105,7 +105,7 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
           ← {t('back')}
         </button>
       )}
-      <strong className="adv-name">{adventure?.name}</strong>
+      <h1 className="adv-name">{adventure?.name}</h1>
       {isGm ? (
         <span className="scene-info">
           {viewing && viewing.id !== active?.id && (

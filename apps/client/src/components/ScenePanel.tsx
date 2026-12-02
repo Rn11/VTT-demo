@@ -104,6 +104,7 @@ function SceneSettings() {
     <Section title={`${t('map')}: ${scene.name}`}>
       <div className="stack">
         <ImagePicker
+          label={t('map')}
           value={scene.mapAssetId}
           onChange={(id) => send({ type: 'scene.update', id: scene.id, mapAssetId: id })}
         />
