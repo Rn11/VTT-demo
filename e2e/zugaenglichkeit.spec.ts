@@ -7,6 +7,12 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 async function audit(page: Page, name: string) {
+  // Einblend-Animationen abwarten, sonst misst axe halb durchsichtige Farben.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+  );
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
     .analyze();
