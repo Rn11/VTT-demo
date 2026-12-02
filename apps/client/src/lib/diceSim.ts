@@ -42,8 +42,16 @@ export interface DieTrack {
   face: number;
   /** Bild, ab dem der Würfel ruht. */
   restFrame: number;
-  /** Bilder mit hartem Aufprall (für Staub/Klang). */
-  impacts: number[];
+  /** Aufpralle und Kantenschläge (für Klang), zeitlich sortiert. */
+  impacts: Impact[];
+}
+
+/** Ein hörbarer Kontakt: Boden (Aufprall, Kante beim Rollen) oder anderer Würfel. */
+export interface Impact {
+  frame: number;
+  /** 0–1, grob nach Aufprallgeschwindigkeit. */
+  strength: number;
+  kind: 'floor' | 'edge' | 'die';
 }
 
 export const FPS = 60;
@@ -62,6 +70,11 @@ const ROLL_GRIP = 0.3;
 const TIP_STRENGTH = 60;
 const SETTLE_FRAMES = 14;
 const MAX_SECONDS = 4.5;
+/** Ab dieser Fallgeschwindigkeit klackt ein Aufprall; bei `LOUD_SPEED` volle Stärke. */
+const HIT_SPEED = 1.5;
+const LOUD_SPEED = 12;
+/** Gerollter Winkel (rad) zwischen zwei Kantenschlägen. */
+const EDGE_ANGLE = 1.1;
 const UP = new Vector3(0, 1, 0);
 const DOWN = new Vector3(0, -1, 0);
 
@@ -160,6 +173,8 @@ interface Body {
   entered: boolean;
   grounded: boolean;
   calm: number;
+  /** Seit dem letzten Kantenschlag gerollter Winkel. */
+  rolled: number;
   settle: { from: Quaternion; to: Quaternion; y0: number; frame: number; face: number } | null;
   track: DieTrack;
 }
@@ -242,17 +257,20 @@ function tip(b: Body): void {
   b.w.addScaledVector(axis.divideScalar(len), Math.asin(Math.min(1, len)) * TIP_STRENGTH * DT);
 }
 
-function stepBody(b: Body, bounds: Bounds): boolean {
+const strengthOf = (speed: number) => Math.min(1, speed / LOUD_SPEED);
+
+/** Ein Teilschritt; gibt einen hörbaren Bodenkontakt zurück (oder null). */
+function stepBody(b: Body, bounds: Bounds): Omit<Impact, 'frame'> | null {
   b.v.y -= GRAVITY * DT;
   b.p.addScaledVector(b.v, DT);
   integrateRotation(b.q, b.w, DT);
-  let impact = false;
+  let impact: Omit<Impact, 'frame'> | null = null;
   const floor = lowestPoint(b);
   b.grounded = b.p.y <= floor + 0.02;
   if (b.p.y < floor) {
     b.p.y = floor;
     if (b.v.y < 0) {
-      impact = b.v.y < -4;
+      if (b.v.y < -HIT_SPEED) impact = { strength: strengthOf(-b.v.y), kind: 'floor' };
       b.v.y = b.v.y < -1.2 ? -b.v.y * BOUNCE : 0;
     }
   }
@@ -265,6 +283,13 @@ function stepBody(b: Body, bounds: Bounds): boolean {
     roll.y = b.w.y * Math.max(0, 1 - SPIN_DAMPING * DT);
     b.w.lerp(roll, ROLL_GRIP);
     if (b.v.length() < 3) tip(b);
+    // Rollen: bei jeder überrollten Kante ein leiser Schlag.
+    b.rolled += b.w.length() * DT;
+    if (b.rolled > EDGE_ANGLE) {
+      b.rolled = 0;
+      const speed = b.v.length();
+      if (!impact && speed > 0.5) impact = { strength: strengthOf(speed) * 0.5, kind: 'edge' };
+    }
   }
   const r = b.shape.radius;
   if (!b.entered)
@@ -294,22 +319,24 @@ function stepBody(b: Body, bounds: Bounds): boolean {
   return impact;
 }
 
-function collide(a: Body, b: Body): void {
+/** Stoß zweier Würfel; gibt die Stoßgeschwindigkeit zurück (0 = kein Stoß). */
+function collide(a: Body, b: Body): number {
   const d = new Vector3().subVectors(b.p, a.p);
   const dist = d.length();
   const min = a.shape.radius + b.shape.radius;
-  if (dist >= min || dist < 1e-6) return;
+  if (dist >= min || dist < 1e-6) return 0;
   const n = d.divideScalar(dist);
   const push = (min - dist) / 2;
   a.p.addScaledVector(n, -push);
   b.p.addScaledVector(n, push);
   const rel = new Vector3().subVectors(b.v, a.v).dot(n);
-  if (rel >= 0) return;
+  if (rel >= 0) return 0;
   const j = (-(1 + 0.5) * rel) / 2;
   a.v.addScaledVector(n, -j);
   b.v.addScaledVector(n, j);
   a.w.add(new Vector3(n.z, 0, -n.x).multiplyScalar(j));
   b.w.add(new Vector3(-n.z, 0, n.x).multiplyScalar(j));
+  return -rel;
 }
 
 function record(b: Body): void {
@@ -330,6 +357,7 @@ export function simulate(shapes: DieShape[], throws: Throw[], bounds: Bounds): D
       entered: false,
       grounded: false,
       calm: 0,
+      rolled: 0,
       settle: null,
       track: { positions: [], rotations: [], face: 0, restFrame: -1, impacts: [] },
     };
@@ -346,7 +374,10 @@ export function simulate(shapes: DieShape[], throws: Throw[], bounds: Bounds): D
         if (t >= 1) b.track.restFrame = frame;
         continue;
       }
-      for (let s = 0; s < SUBSTEPS; s++) if (stepBody(b, bounds)) b.track.impacts.push(frame);
+      for (let s = 0; s < SUBSTEPS; s++) {
+        const hit = stepBody(b, bounds);
+        if (hit) b.track.impacts.push({ frame, ...hit });
+      }
       const slow = b.grounded && b.v.length() < 0.35 && b.w.length() < 1.2;
       b.calm = slow ? b.calm + 1 : 0;
       if (b.calm > 6 || frame > maxFrames - SETTLE_FRAMES - 2) {
@@ -365,7 +396,13 @@ export function simulate(shapes: DieShape[], throws: Throw[], bounds: Bounds): D
     }
     for (let i = 0; i < bodies.length; i++)
       for (let j = i + 1; j < bodies.length; j++)
-        if (!bodies[i]!.settle || !bodies[j]!.settle) collide(bodies[i]!, bodies[j]!);
+        if (!bodies[i]!.settle || !bodies[j]!.settle) {
+          const speed = collide(bodies[i]!, bodies[j]!);
+          if (speed > HIT_SPEED) {
+            // Klang nur einmal (beim ersten Würfel) eintragen.
+            bodies[i]!.track.impacts.push({ frame, strength: strengthOf(speed), kind: 'die' });
+          }
+        }
     for (const b of bodies) record(b);
     if (bodies.every((b) => b.track.restFrame >= 0)) break;
   }

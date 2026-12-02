@@ -1,4 +1,5 @@
 import type { Combat, Fog, Message, Token } from '@vtt/shared';
+import type { DiceHit } from './dice3d';
 
 /** Alle Geräusche des Spieltischs. Erzeugt in `sfx.ts`, keine Audiodateien nötig. */
 export type SfxKind =
@@ -74,4 +75,22 @@ export function sfxFor(prev: SfxView, next: SfxView): SfxKind[] {
     out.push('turn');
   if (next.ping && next.ping !== prev.ping) out.push('ping');
   return [...out, ...hpSounds(prev, next), ...fogSounds(prev, next)];
+}
+
+/** Höchstens so viele Würfelklacks je Zeitfenster (viele Würfel = sonst Krach). */
+const MAX_HITS_PER_WINDOW = 3;
+const HIT_WINDOW_S = 0.02;
+const MAX_HITS_PER_ROLL = 120;
+
+/** Wählt hörbare Kontakte aus: je Zeitfenster nur die lautesten, insgesamt begrenzt. */
+export function thinHits(hits: readonly DiceHit[]): DiceHit[] {
+  const kept: DiceHit[] = [];
+  let i = 0;
+  while (i < hits.length && kept.length < MAX_HITS_PER_ROLL) {
+    const start = hits[i]!.at;
+    const group: DiceHit[] = [];
+    while (i < hits.length && hits[i]!.at - start < HIT_WINDOW_S) group.push(hits[i++]!);
+    kept.push(...group.sort((a, b) => b.strength - a.strength).slice(0, MAX_HITS_PER_WINDOW));
+  }
+  return kept.slice(0, MAX_HITS_PER_ROLL);
 }

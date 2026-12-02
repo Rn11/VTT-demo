@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_COMBAT, type Message, type Token } from '@vtt/shared';
-import { newRoll, sfxFor, type SfxView } from '../src/lib/sfxEvents';
+import { newRoll, sfxFor, thinHits, type SfxView } from '../src/lib/sfxEvents';
 
 const me = { role: 'player' };
 
@@ -61,5 +61,18 @@ describe('sfxFor', () => {
     expect(sfxFor(prev, view({ scenes: { s: { fog: fog(['hide']) } } }))).toEqual(['conceal']);
     const off = { s: { fog: { ...fog(['reveal']), enabled: false } } };
     expect(sfxFor(prev, view({ scenes: off }))).toEqual([]);
+  });
+});
+
+describe('thinHits', () => {
+  const hit = (at: number, strength: number) => ({ at, strength, kind: 'floor' as const, pan: 0 });
+  it('behält je Zeitfenster nur die drei lautesten Kontakte', () => {
+    const hits = [hit(0, 0.1), hit(0.001, 0.9), hit(0.002, 0.5), hit(0.003, 0.7), hit(0.5, 0.2)];
+    const kept = thinHits(hits);
+    expect(kept.map((h) => h.strength)).toEqual([0.9, 0.7, 0.5, 0.2]);
+  });
+  it('begrenzt die Gesamtzahl', () => {
+    const many = Array.from({ length: 500 }, (_, i) => hit(i * 0.05, 0.5));
+    expect(thinHits(many)).toHaveLength(120);
   });
 });
