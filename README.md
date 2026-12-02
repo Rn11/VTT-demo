@@ -19,6 +19,8 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 
 Bewusst (noch) nicht enthalten: Sprach-/Videochat (Discord & Co. bleiben).
 
+Ausführliche Anleitungen für Spielleitung, Spieler, Betrieb und Entwicklung: **[Wiki](docs/wiki/Home.md)**.
+
 ## Schnellstart (lokal)
 
 Voraussetzung: [Node.js](https://nodejs.org) ab Version 22.13.

@@ -1,0 +1,41 @@
+# Bibliothek
+
+Die Bibliothek („Aus anderen Abenteuern“, Schlüssel `library`) holt Dateien aus deinen anderen Abenteuern in das aktuelle.
+
+## Nutzen
+
+1. Knopf **📚 Aus anderen Abenteuern** drücken (im Tab **Musik** für Audio).
+2. Liste ist nach Abenteuer gruppiert (Abenteuername in Grau).
+3. **Übernehmen** klicken. Danach steht ✓.
+4. ✕ schließt die Liste.
+
+- Bilder: Vorschau als Kachel. Audio: Namensliste.
+- Leer: „In deinen anderen Abenteuern gibt es keine passenden Dateien.“
+- Ladefehler: „Fehler“.
+
+## Eigenschaften
+
+- Zeigt nur eigene Abenteuer der Spielleitung.
+- Übernehmen erstellt eine **Kopie** (Datei und Vorschau). Löschen in einem Abenteuer betrifft das andere nicht.
+
+## Upload-Grenzen
+
+Bilder (Karten, Figuren, Handouts):
+
+- Erlaubt: PNG, JPG, WebP, GIF. Im Code zusätzlich AVIF.
+- Max. 30 MB (README).
+- Wird in WebP umgewandelt, max. 8192 px Kantenlänge. Vorschau 256 px.
+- Nicht lesbar: „Das Bild konnte nicht gelesen werden.“
+
+Audio:
+
+- Erlaubt: MP3, OGG, WAV, M4A. Im Code zusätzlich WebM, AAC, FLAC.
+- Max. 60 MB (README).
+
+Allgemein:
+
+- Anderer Dateityp: „Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF) und Audio (MP3, OGG, WAV, M4A).“
+- Dateiname: Endung und Steuerzeichen werden entfernt, max. 120 Zeichen.
+- Löschen eines Bildes: „„{name}“ löschen? Karten, Figuren und Handouts verlieren dieses Bild.“ Die Verweise werden entfernt, Karten und Figuren bleiben.
+
+← [Startseite](Home.md)

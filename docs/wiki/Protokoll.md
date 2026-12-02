@@ -1,0 +1,156 @@
+# Protokoll
+
+Alle Echtzeit-Nachrichten laufen als JSON über **einen** WebSocket pro Client (`/ws?adventure=<id>`).
+
+- **Client → Server:** `ClientMessage`, definiert als zod-`discriminatedUnion('type', …)` in
+  `packages/shared/src/protocol.ts` (Teile in `combat.ts` und `tables.ts`).
+- **Server → Client:** `ServerMessage`, ein reiner TypeScript-Typ in `packages/shared/src/types.ts`.
+- **Rechte:** `PLAYER_ACTIONS` (`protocol.ts`) nennt, was Spieler grundsätzlich senden dürfen. Alles andere ist
+  Spielleitung. Die Feinprüfung steht in `apps/server/src/actions.ts` (und `combat.ts`).
+
+Fehler gehen als `{ type: 'error', message }` nur an den Absender zurück.
+
+## Server → Client
+
+| Nachricht                     | Wirkung im Client (`useGame.apply`)                                            | Wann                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `snapshot { state }`          | ersetzt den gesamten Zustand (gefiltert für diesen Empfänger)                  | Verbindungsaufbau, Szenenwechsel, Nebel, Datei gelöscht |
+| `upsert { kind, item }`       | legt eine Entität an oder ersetzt sie                                          | jede Änderung, die der Empfänger sehen darf             |
+| `remove { kind, id }`         | entfernt die Entität (auch wenn sie nur für diesen Empfänger unsichtbar wurde) | Löschen oder Unsichtbar-Werden                          |
+| `message { item }`            | hängt einen Protokolleintrag an (max. 500 im Speicher)                         | Chat, Wurf, Systemmeldung                               |
+| `audio { state, serverTime }` | setzt den Audio-Zustand und die Zeit-Abweichung                                | jede Audio-Änderung                                     |
+| `sfx { assetId, volume }`     | löst ein einmaliges Geräusch aus                                               | `sfx.play`                                              |
+| `combat { state }`            | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                 | jede Kampf-Änderung                                     |
+| `presence { online }`         | Liste der Verbundenen (`'gm'` oder Spieler-ID)                                 | Verbinden/Trennen                                       |
+| `error { message }`           | zeigt einen Fehler an                                                          | Ablehnung einer Aktion                                  |
+
+`kind` in `upsert`/`remove` ist ein `EntityKind`: `adventure`, `player`, `scene`, `token`, `handout`, `note`,
+`character`, `asset`, `rollTable`.
+
+## Client → Server
+
+Legende Rechte: **SL** = nur Spielleitung; **SL+S** = auch Spieler (Einschränkung in der Spalte Wirkung).
+Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechtigung.“
+
+### Szenen und Nebel
+
+| Nachricht        | Richtung | Rechte | Wirkung                                                                                                              |
+| ---------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------- |
+| `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                        |
+| `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridDistance`, `gridUnit`) |
+| `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                |
+| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler                                                       |
+| `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche  |
+
+### Spielfiguren
+
+| Nachricht      | Richtung | Rechte | Wirkung                                                                       |
+| -------------- | -------- | ------ | ----------------------------------------------------------------------------- |
+| `token.create` | C→S      | SL     | neue Figur (Szene, Bild, Farbe, Position, Größe, `hidden`, Besitzer)          |
+| `token.update` | C→S      | SL     | Name, Bild, Farbe, Größe, `hidden`, `ownerPlayerId`                           |
+| `token.move`   | C→S      | SL+S   | Spieler nur eigene, nicht versteckte Figur in der aktiven Szene; sonst `deny` |
+| `token.delete` | C→S      | SL     | löscht die Figur                                                              |
+
+### Handouts, Notizen
+
+| Nachricht        | Richtung | Rechte | Wirkung                                                            |
+| ---------------- | -------- | ------ | ------------------------------------------------------------------ |
+| `handout.create` | C→S      | SL     | neues Handout (zunächst `visibility: 'none'`)                      |
+| `handout.update` | C→S      | SL     | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds` |
+| `handout.delete` | C→S      | SL     | löscht das Handout                                                 |
+| `note.create`    | C→S      | SL     | private Notiz, optional einer Szene zugeordnet                     |
+| `note.update`    | C→S      | SL     | Titel, Text, Szene                                                 |
+| `note.delete`    | C→S      | SL     | löscht die Notiz                                                   |
+
+### Charaktere und Teilnehmer
+
+| Nachricht          | Richtung | Rechte | Wirkung                                                                                                                                            |
+| ------------------ | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `character.create` | C→S      | SL+S   | Spieler legen nur für sich an (Besitzer wird serverseitig gesetzt); `templateId` muss existieren                                                   |
+| `character.update` | C→S      | SL+S   | Spieler nur eigene und ohne `ownerPlayerId` zu ändern; `values` werden gemergt (max. 300 Felder); `quickRolls` müssen gültige Würfelausdrücke sein |
+| `character.delete` | C→S      | SL     | löscht den Charakter                                                                                                                               |
+| `player.update`    | C→S      | SL     | Name, Farbe eines Spielers                                                                                                                         |
+| `player.remove`    | C→S      | SL     | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                 |
+
+### Protokoll und Würfel
+
+| Nachricht   | Richtung | Rechte | Wirkung                                                                                                        |
+| ----------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------- |
+| `chat.send` | C→S      | SL+S   | Chatnachricht; `as` = Charakter als Sprecher, Spieler nur eigene (`speakerName`)                               |
+| `dice.roll` | C→S      | SL+S   | Server würfelt `expression`; `hidden` (nur Werfer + SL sehen es), `as`, `label`, `target` (Prozentwurf ≤ Ziel) |
+
+### Musik und Geräusche (nur SL)
+
+| Nachricht                                     | Richtung | Rechte | Wirkung                                                    |
+| --------------------------------------------- | -------- | ------ | ---------------------------------------------------------- |
+| `audio.play`                                  | C→S      | SL     | Einzeltitel auf Kanal `music` oder `ambience`              |
+| `audio.playlist`                              | C→S      | SL     | Playlist (max. 100 Titel)                                  |
+| `audio.next`                                  | C→S      | SL     | nächster Titel; `from` verhindert doppeltes Weiterschalten |
+| `audio.pause` / `audio.resume` / `audio.stop` | C→S      | SL     | Kanal steuern                                              |
+| `audio.loop`                                  | C→S      | SL     | Wiederholen an/aus                                         |
+| `audio.volume`                                | C→S      | SL     | Lautstärke 0–1                                             |
+| `sfx.play`                                    | C→S      | SL     | einmaliges Geräusch an alle (nicht gespeichert)            |
+
+### Kampf (`packages/shared/src/combat.ts`, Logik `apps/server/src/combat.ts`)
+
+| Nachricht              | Richtung | Rechte | Wirkung                                                                                                                    |
+| ---------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `combat.start`         | C→S      | SL     | Kampf beginnt, Runde 1, erster Eintrag am Zug                                                                              |
+| `combat.end`           | C→S      | SL     | Kampf zurücksetzen                                                                                                         |
+| `combat.add`           | C→S      | SL     | Teilnehmer (max. 100) mit optionalem Token/Charakter, optional verdeckt                                                    |
+| `combat.update`        | C→S      | SL     | Name, Initiative, `hidden`; Liste wird neu sortiert                                                                        |
+| `combat.remove`        | C→S      | SL     | Teilnehmer entfernen                                                                                                       |
+| `combat.roll`          | C→S      | SL+S   | Initiative würfeln (Ausdruck aus Feld `init` des Bogens, sonst `d20`); Spieler nur eigene, nicht verdeckte, noch ohne Wert |
+| `combat.next`          | C→S      | SL+S   | Zug weitergeben; Effekte des neuen Zugs zählen herunter; Spieler nur wenn ihr Eintrag dran ist                             |
+| `combat.prev`          | C→S      | SL     | ein Zug zurück                                                                                                             |
+| `combat.effect.add`    | C→S      | SL     | Effekt mit Rundenzahl (max. 20 je Teilnehmer)                                                                              |
+| `combat.effect.remove` | C→S      | SL     | Effekt entfernen                                                                                                           |
+
+### Zufallstabellen (`packages/shared/src/tables.ts`, Logik `apps/server/src/tables.ts`)
+
+| Nachricht      | Richtung | Rechte | Wirkung                                                                 |
+| -------------- | -------- | ------ | ----------------------------------------------------------------------- |
+| `table.create` | C→S      | SL     | Tabelle mit Zeilen (max. 200)                                           |
+| `table.update` | C→S      | SL     | Name, Zeilen                                                            |
+| `table.delete` | C→S      | SL     | löscht die Tabelle                                                      |
+| `table.roll`   | C→S      | SL     | würfelt eine Zeile, schreibt einen Wurf ins Protokoll, `hidden` möglich |
+
+## Nicht über WebSocket
+
+Konten, Abenteuer anlegen/umbenennen/löschen, Einladungslink erneuern, Beitritt, Datei-Upload, Bibliothek,
+Export/Import laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
+`upsert`/`remove`/`snapshot` (z. B. neues `asset`, umbenanntes `adventure`).
+
+## Neue Nachricht ergänzen
+
+Beispiel: `scene.rename` (hypothetisch). Reihenfolge, die sich bewährt hat (erst Test, dann Code):
+
+1. **Test schreiben** in `apps/server/test/` (siehe [Sichtbarkeit](Sichtbarkeit.md#testmuster)): Spieler sendet → `error`,
+   Spielleitung sendet → Spieler bekommt (oder bekommt nicht) das Update.
+2. **Schema** in `packages/shared/src/protocol.ts` zur Union hinzufügen. Grenzen setzen (`max`, `min`, `shortText`,
+   `coord`, …); alles, was Nutzer liefern, bekommt eine Obergrenze.
+
+   ```ts
+   z.object({ type: z.literal('scene.rename'), id, name: shortText.min(1) }),
+   ```
+
+   Gruppen mit gemeinsamem Präfix können wie `combat.ts`/`tables.ts` in einer eigenen Datei als `as const`-Array
+   liegen und per `...spread` in die Union kommen (Export in `packages/shared/src/index.ts` nicht vergessen).
+
+3. **Rechte:** Soll ein Spieler es senden dürfen, den Typ in `PLAYER_ACTIONS` aufnehmen **und** in `handleAction`
+   feiner prüfen (Besitz, Szene, Sichtbarkeit). Sonst nichts tun: Spieler werden automatisch abgewiesen.
+4. **Handler** in `apps/server/src/actions.ts` als `case` im `switch` (der Compiler meldet fehlende Fälle nicht
+   zuverlässig, also den `switch` prüfen):
+   - Entität laden mit den Helfern (`scene(id)`, `token(id)` … werfen `ActionError` bei „nicht gefunden“ und
+     prüfen die Abenteuer-Zugehörigkeit).
+   - Verweise prüfen (`requireAsset`, `requirePlayer`).
+   - Schreiben mit parametrisierten Statements bzw. `update(db, table, id, fields)`.
+   - Verteilen mit `rooms.broadcastEntity` / `broadcastRemove` / `broadcastMessage`, nie mit eigenem Senden an alle.
+   - Bei einer Präfix-Gruppe (`combat.`, `table.`) steht oben in `handleAction` eine Weiterleitung an das Modul.
+5. **Neue Entitätsart?** Dann zusätzlich: `EntityMap`/`Snapshot` in `types.ts`, Tabelle + `migrate()` in `db.ts`,
+   Mapper und `loadAdventureData` in `repo.ts`, Regel in `visibleEntity`, `buildSnapshot`, `keyOf` und `empty` im
+   Client-Store, Export/Import in `exporter.ts`. Details in der Checkliste unter [Sichtbarkeit](Sichtbarkeit.md#checkliste-neue-nachricht-oder-entitaet).
+6. **Client:** Aufruf per `send({ type: 'scene.rename', … })` (`apps/client/src/lib/socket.ts`); Texte in `de.ts` **und** `en.ts`.
+7. `npm run check`, bei Nutzerfluss-Änderung zusätzlich `npm run e2e`.
+
+← [Startseite](Home.md)

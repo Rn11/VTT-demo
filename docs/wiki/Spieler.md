@@ -1,0 +1,99 @@
+# Spieler
+
+So spielst du mit: ohne Konto, direkt über den Einladungslink der Spielleitung (SL).
+
+Gegenstücke: [Spielleitung](Spielleitung.md) · [Charakterbögen](Charakterboegen.md)
+
+## Beitreten
+
+1. Öffne den Einladungslink, den du von der SL bekommen hast.
+2. Du siehst „Einladung zu „…““ und die Frage „Wie sollen dich die anderen am Tisch sehen?“.
+3. Gib unter **Dein Name** einen Namen ein und klicke **Beitreten**.
+4. Du bist am Tisch. Ein Konto oder Passwort brauchst du nicht.
+
+Zeigt der Link „Dieser Einladungslink ist ungültig oder wurde erneuert“, frag die SL nach dem aktuellen Link.
+
+Solange die SL keine Szene freigegeben hat, steht auf der Karte „Der Spielleiter hat noch keine Szene freigegeben.“
+
+## Oberfläche
+
+- **Kopfzeile**: Abenteuername, aktuelle Szene, wer online ist (du bist mit „(du)“ markiert), **Ton an**.
+- **Karte** links.
+- **Reiter** rechts: **Protokoll**, **Kampf**, **Handouts**, **Charaktere**, **Musik**.
+
+Die Reiter Szene, Notizen, Tabellen und Spieler gibt es nur für die SL.
+
+## Die Karte bedienen
+
+| Aktion               | Maus         | Touch             |
+| -------------------- | ------------ | ----------------- |
+| Karte verschieben    | Ziehen       | ein Finger ziehen |
+| Zoomen               | Mausrad      | zwei Finger       |
+| Eigene Figur bewegen | Figur ziehen | Figur ziehen      |
+
+Unter der Karte steht jeweils ein Hinweis, z. B. „Ziehen: Karte verschieben · Mausrad: zoomen“.
+
+### Eigene Figur bewegen
+
+Du kannst nur Figuren ziehen, die dir die SL zugewiesen hat. Hat das Raster an, rastet die Figur nach dem Loslassen im Feld ein. Beim Ziehen siehst du die Strecke, z. B. „3 Felder · 4,5 m“.
+
+Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
+
+### Lineal
+
+1. In der Leiste „Kartenwerkzeuge“ **Lineal** klicken.
+2. Auf der Karte ziehen: Du siehst die Strecke in Feldern und Metern (bzw. der eingestellten Einheit).
+3. **Esc** oder erneut **Lineal** beendet es.
+
+### Nebel
+
+Dunkel verdeckte Bereiche der Karte sind noch nicht aufgedeckt. Die SL deckt sie nach und nach auf. Nur du selbst siehst deine eigenen Figuren auch dort.
+
+## Eigener Charakter
+
+1. Reiter **Charaktere** öffnen. Deine Charaktere stehen oben.
+2. **+ Neuer Charakter**: Name eintragen, **Bogen-Vorlage** wählen, **Anlegen**. Details in [Charakterbögen](Charakterboegen.md).
+3. Den Charakter anklicken, um den Bogen zu öffnen und auszufüllen. Eingaben werden gespeichert, sobald du ein Feld verlässt.
+
+Bögen, die der SL gehören oder anderen Spielern, siehst du nur, wenn sie einem Spieler zugewiesen sind, und dann nur lesend („Nur ansehen – gehört …“).
+
+## Würfeln und Chat
+
+Im Reiter **Protokoll**:
+
+1. Mit den Würfelknöpfen (W4 bis W100) würfelst du sofort.
+2. Oder einen Ausdruck wie `2W6+3`, `W20` oder `4W6kh3` eintragen und **Würfeln** klicken.
+3. Optional unter „Wofür? (optional)“ eine Bezeichnung angeben.
+4. Mit dem Haken **verdeckt** sehen nur du und die SL den Wurf.
+5. **Vorteil** und **Nachteil** wirken auf den nächsten W20-Wurf.
+6. Nachricht schreiben und **Senden** schreibt in den Chat.
+
+Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, für welchen Charakter du sprichst, siehe [Sprecher-Auswahl](Charakterboegen.md#sprecher-auswahl).
+
+## Handouts
+
+Im Reiter **Handouts** erscheinen Briefe, Hinweise und Bilder, sobald die SL sie für dich aufdeckt. Neue sind mit „neu“ markiert, am Reiter zeigt eine Zahl, wie viele du noch nicht gesehen hast. Anklicken öffnet die Großansicht.
+
+Steht dort „Noch keine Handouts aufgedeckt.“, ist noch nichts für dich freigegeben.
+
+## Ton und Lautstärke
+
+Browser spielen Ton erst nach einem Klick ab:
+
+1. Klicke in der Kopfzeile auf **Ton an**, damit du Musik und Geräusche hörst.
+2. Im Reiter **Musik** stellst du mit **Meine Lautstärke** deine eigene Lautstärke ein. Das betrifft nur dich.
+
+Musik und Geräusche startet allein die SL. Du siehst dort, ob gerade Musik oder Ambiente läuft.
+
+## Wiederbeitritt
+
+- **Gleicher Browser**: Der Browser merkt sich dich. Öffnest du den Einladungslink erneut, steht dort **Weiter als „Name“**. Du kannst den Namen vorher ändern.
+- **Anderes Gerät oder Browserdaten gelöscht**: Bitte die SL um einen **persönlichen Link**. Er funktioniert nur einmal. Nach dem Öffnen bist du direkt wieder drin, mit deinen Charakteren und Figuren.
+- **Verbindung weg**: Es erscheint „Verbindung unterbrochen – versuche es erneut …“. Der Spieltisch verbindet sich selbst wieder.
+- Hat die SL den Einladungslink erneuert, bleibst du als bereits beigetretener Spieler dabei.
+
+Wurdest du entfernt, siehst du „Die Spielleitung hat dich aus diesem Abenteuer entfernt.“
+
+---
+
+← [Startseite](Home.md)

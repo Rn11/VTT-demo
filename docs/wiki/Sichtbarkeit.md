@@ -1,0 +1,144 @@
+# Sichtbarkeit
+
+**Invariante:** SL-Geheimnisse (versteckte Figuren, Notizen, verdeckte Handouts, verdeckte Würfe, verdeckte
+Kampfteilnehmer, Einladungslink) verlassen den Server nie in Richtung Spieler. Es wird nicht erst im Client
+ausgeblendet, sondern gar nicht erst gesendet.
+
+Zentrale Datei: `apps/server/src/visibility.ts`. Verteilt wird über `apps/server/src/rooms.ts`.
+
+## Der Betrachter
+
+```ts
+export type Viewer =
+  | { role: 'gm'; gmId: string; name: string }
+  | { role: 'player'; playerId: string; name: string };
+```
+
+`viewerFor` in `app.ts` bestimmt ihn beim WebSocket-Aufbau aus den Cookies. Die Spielleitung des Abenteuers geht vor
+einem Spieler-Cookie. Die Spielleitung sieht alles, Spieler nur das Freigegebene.
+
+## Regeln je Entität (`visibleEntity`)
+
+| Entität     | Spielleitung | Spieler                                                                                                                                                 |
+| ----------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adventure` | alles        | ohne `inviteToken`                                                                                                                                      |
+| `player`    | alle         | alle (Name, Farbe)                                                                                                                                      |
+| `scene`     | alle         | nur die **aktive** Szene (inkl. ihrer Nebelformen, die der Client zum Zeichnen braucht)                                                                 |
+| `token`     | alle         | nicht `hidden`, nur aktive Szene; fremde Figuren nur, wenn sie nicht unter Nebel liegen (`isRevealed`); **eigene** Figuren bleiben unter Nebel sichtbar |
+| `handout`   | alle         | `visibility: 'all'`, oder `'some'` und eigene ID in `playerIds`; `playerIds` wird für Spieler geleert                                                   |
+| `note`      | alle         | nie                                                                                                                                                     |
+| `character` | alle         | nur mit Besitzer (`ownerPlayerId` gesetzt); NSC-Bögen nie. Es sind alle Spieler-Charaktere sichtbar, nicht nur eigene                                   |
+| `asset`     | alle         | nie (Listen); Dateien liefert `GET /api/assets/:id` nur an Mitglieder des Abenteuers                                                                    |
+| `rollTable` | alle         | nie                                                                                                                                                     |
+| unbekannt   | alle         | `default: return null`, also **standardmäßig unsichtbar**                                                                                               |
+
+Weitere Filter außerhalb von `visibleEntity`:
+
+| Was       | Funktion                             | Regel für Spieler                                                                                 |
+| --------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Protokoll | `visibleMessage`                     | verdeckte Nachrichten (`hidden`) nur für den Autor (`authorId === playerId`) und die Spielleitung |
+| Kampf     | `visibleCombat`                      | verdeckte Teilnehmer entfernt; ist ein verdeckter Teilnehmer am Zug, ist `currentId` `null`       |
+| Audio     | `audioForPlayer` (`shared/audio.ts`) | Playlists gekürzt: Spieler sehen nur den aktuellen Titel, keine kommenden                         |
+| Snapshot  | `buildSnapshot`                      | wendet alles oben auf einmal an; `me` enthält Rolle und eigene ID                                 |
+
+Systemmeldungen, die etwas Verdecktes betreffen, werden mit `hidden` erzeugt (z. B. „Effekt … endet“ bei verdecktem
+Teilnehmer in `combat.ts`, `announceExpired`). Initiative-Würfe verdeckter Teilnehmer sind ebenfalls `hidden`.
+
+## Pro-Empfänger-Filter
+
+Es gibt **keinen** Broadcast der Rohdaten. Jede Verteilfunktion in `Rooms` läuft über die Verbindungen und filtert je
+`Conn`:
+
+```ts
+broadcastEntity(adventureId, kind, item) {
+  // ctx = aktive Szene + deren Nebel
+  for (const c of this.connections(adventureId)) {
+    const v = visibleEntity(c.viewer, kind, item, ctx);
+    if (v) this.send(c, { type: 'upsert', kind, item: v });
+    else this.send(c, { type: 'remove', kind, id: item.id });
+  }
+}
+```
+
+Wichtige Folgen:
+
+- Wird etwas unsichtbar (Figur versteckt, Handout zugedeckt, Charakter zum NSC), bekommt der Spieler ein `remove`.
+  Das ist gewollt und löscht den Eintrag im Client-Store.
+- Wechselt die aktive Szene oder ändert sich der Nebel der aktiven Szene, reicht ein einzelnes `upsert` nicht
+  (viele Figuren ändern ihre Sichtbarkeit). Dann: `rooms.resyncPlayers(advId)` → neuer Snapshot für alle Spieler.
+- `token.move` schickt `upsert` je Empfänger; zieht die SL eine Figur in den Nebel, kommt beim Spieler ein `remove`.
+- Wird eine Datei gelöscht, werden Verweise entfernt und alle bekommen einen frischen Snapshot (`app.ts`).
+- Verdeckte Würfe zeigt `visibleMessage` auch dem werfenden Spieler selbst.
+
+Bekannte Grenze (steht auch in der README): Das Kartenbild selbst wird vom Nebel nur überdeckt, nicht serverseitig
+beschnitten. Spieler können das Bild der aktiven Szene laden.
+
+## Checkliste: neue Nachricht oder Entität
+
+- [ ] Wer darf senden? Nur SL (Standard) oder auch Spieler (`PLAYER_ACTIONS` + Feinprüfung in `actions.ts`)?
+- [ ] Wer darf das Ergebnis sehen? Regel in `visibleEntity` (neuer `case`; `default` liefert `null`, vergessen heißt unsichtbar).
+- [ ] Neue Entität: `EntityMap` und `Snapshot` in `packages/shared/src/types.ts`, Feld in `AdventureData` (`repo.ts`),
+      `buildSnapshot` in `visibility.ts`, `keyOf`/`empty` im Client-Store.
+- [ ] Verteilt nur über `Rooms.broadcast*`, nie `ws.send` an alle.
+- [ ] Alles Geheime in **Teilfeldern** (wie `Handout.playerIds`, `Adventure.inviteToken`) wird für Spieler entfernt, nicht
+      nur das Gesamtobjekt gefiltert.
+- [ ] Sichtbarkeit hängt von anderem Zustand ab (Szene, Nebel, Besitzer)? Dann muss eine Änderung dieses Zustands
+      neu verteilen: `broadcastEntity` der betroffenen Entitäten oder `resyncPlayers`.
+- [ ] Systemmeldungen/Protokolleinträge zu Verdecktem mit `hidden: true` anlegen.
+- [ ] Derivate prüfen: Export/Import (`exporter.ts`) enthält nie Spieler-Zugangsdaten oder Einladungslink; `GET /api/assets/:id`.
+- [ ] DB-Änderung mit Migration (`ensureColumn` in `db.ts`).
+- [ ] Test im Muster unten: Spieler sieht es **nicht**, SL sieht es, Wechsel in beide Richtungen.
+- [ ] Texte in `de.ts` und `en.ts`.
+- [ ] Vor dem PR bei Auth-, Upload- oder WebSocket-Änderungen den Agenten `security-reviewer` laufen lassen.
+
+## Testmuster
+
+Server-Tests starten einen echten Server auf zufälligem Port mit temporärem `DATA_DIR`
+(`apps/server/test/helpers.ts`: `startServer`, `setupGm`, `createAdventure(gm, samples)`, `joinPlayer`,
+`Client.connect`). `Client` sammelt alle Servernachrichten (`messages`), hält den letzten Snapshot (`state`) und
+bietet `send`, `next(pred)`, `act(msg, pred)` und `settle(since)`.
+
+Muster 1: Snapshot vergleichen (`apps/server/test/server.test.ts`, „Sichtbarkeit“):
+
+```ts
+const gm = await setupGm(srv.base);
+const adv = await createAdventure(gm, true); // true = Beispielinhalte inkl. verstecktem Monster
+const player = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+const g = await connect(srv.base, adv.id, gm);
+const p = await connect(srv.base, adv.id, player);
+
+expect(p.state.tokens.some((t) => t.hidden)).toBe(false);
+expect(p.state.notes).toEqual([]);
+expect(p.state.adventure.inviteToken).toBeUndefined();
+expect(JSON.stringify(p.messages)).not.toContain('Lauerndes Ungeheuer'); // nichts davon im ganzen Strom
+```
+
+Muster 2: Es darf **nichts** ankommen (Negativtest) mit `settle`:
+
+```ts
+const since = k.messages.length;
+a.send({ type: 'dice.roll', expression: '2W6+1', hidden: true });
+expect((await k.settle(since)).some((m) => m.type === 'message')).toBe(false);
+```
+
+Muster 3: Übergang beobachten (Figur verschwindet/taucht auf), siehe „Nebel des Krieges“ im selben File:
+
+```ts
+const gone = a.next((m) => m.type === 'remove' && m.kind === 'token');
+g.send({ type: 'token.move', id: token.id, x: x + 500, y });
+await expect(gone).resolves.toMatchObject({ id: token.id });
+```
+
+Muster 4: Spieler darf Aktion nicht ausführen:
+
+```ts
+const denied = await a.act(
+  { type: 'fog.update', sceneId, enabled: true },
+  (m) => m.type === 'error',
+);
+```
+
+Reine Logik (z. B. `isRevealed`, `advance`, `sortCombatants`) wird ohne Server getestet
+(`packages/shared/test/fog.test.ts`, `apps/server/test/combat.test.ts`).
+
+← [Startseite](Home.md)

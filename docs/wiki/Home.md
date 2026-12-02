@@ -1,0 +1,40 @@
+# Spieltisch – Wiki
+
+Kostenloser, selbst betreibbarer virtueller Spieltisch für Pen-&-Paper-Runden (D&D 5e, Call of Cthulhu,
+Delta Green, Shadowdark, Mörk Borg oder frei). Spieler brauchen kein Konto, nur einen Einladungslink.
+
+## Spielen
+
+| Seite                                          | Inhalt                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| [Spielleitung](Spielleitung.md)                | Abenteuer, Szenen, Figuren, Nebel, Lineal, Handouts, Spielerverwaltung |
+| [Spieler](Spieler.md)                          | Beitreten, Karte bedienen, eigener Charakter                           |
+| [Charakterbögen](Charakterboegen.md)           | Vorlagen, Zusatzfelder, Würfel-Knöpfe                                  |
+| [Würfeln](Wuerfeln.md)                         | Syntax, Vorteil/Nachteil, Schnellwürfe, 3D-Würfel                      |
+| [Kampf](Kampf.md)                              | Initiative-Leiste, Effekte, Runden                                     |
+| [Zufallstabellen](Zufallstabellen.md)          | Tabellen anlegen und würfeln                                           |
+| [Musik und Geräusche](Musik-und-Geraeusche.md) | Playlists, Ambiente, Lautstärke                                        |
+| [Bibliothek](Bibliothek.md)                    | Bilder und Töne über Abenteuer hinweg                                  |
+| [Tablet und Sprache](Tablet-und-Sprache.md)    | Touch-Bedienung, Deutsch/Englisch                                      |
+| [Export und Import](Export-und-Import.md)      | Abenteuer als ZIP sichern und teilen                                   |
+
+## Betreiben
+
+| Seite                                               | Inhalt                                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| [Installation](Installation.md)                     | Lokal, Windows, Docker                                                |
+| [Hosting](Hosting.md)                               | Server, Caddy, nginx, Cloudflare                                      |
+| [Sicherheit und Backups](Sicherheit-und-Backups.md) | Absicherung, tägliche Sicherung, Wiederherstellen, Umgebungsvariablen |
+| [Fehlersuche](Fehlersuche.md)                       | Häufige Probleme                                                      |
+
+## Entwickeln
+
+| Seite                           | Inhalt                                     |
+| ------------------------------- | ------------------------------------------ |
+| [Architektur](Architektur.md)   | Aufbau, Datenfluss, Persistenz             |
+| [Protokoll](Protokoll.md)       | WebSocket-Nachrichten                      |
+| [Sichtbarkeit](Sichtbarkeit.md) | Geheimnisse der Spielleitung, Filterregeln |
+| [Entwicklung](Entwicklung.md)   | Befehle, Tests, CI, Konventionen           |
+
+Gliederung der Wiki-Seiten: Markdown unter `docs/wiki/`. Stand: siehe `git log`; neue Funktionen
+(z. B. Zeichnen, Ping) werden hier ergänzt, sobald sie auf `main` sind.
