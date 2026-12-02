@@ -14,6 +14,8 @@ export const de = {
   confirmDelete: '„{name}“ wirklich löschen?',
   copied: 'Kopiert!',
   error: 'Fehler',
+  crashed: 'Hier ist etwas schiefgelaufen. Neu laden hilft meistens.',
+  reload: 'Neu laden',
   /** Knopf zum Umschalten: zeigt die jeweils andere Sprache. */
   language: 'Language: English',
   diceLetter: 'W',
@@ -93,6 +95,12 @@ export const de = {
   tabCharacters: 'Charaktere',
   tabAudio: 'Musik',
   tabScene: 'Szene',
+  tabJournal: 'Tagebuch',
+  journalNew: 'Neuer Eintrag',
+  journalHint:
+    'Gemeinsam für alle am Tisch: Questlog, Namen, Hinweise. Alle können lesen und ändern.',
+  journalEmpty: 'Noch keine Einträge.',
+  journalEdited: 'Zuletzt geändert von {name},',
   tabNotes: 'Notizen',
   tabPlayers: 'Spieler',
 
@@ -102,7 +110,15 @@ export const de = {
   rollLabel: 'Wofür? (optional)',
   hiddenRoll: 'verdeckt',
   hiddenRollHint: 'Nur du und die Spielleitung sehen den Wurf',
-  chatPlaceholder: 'Nachricht schreiben …',
+  chatPlaceholder: 'Nachricht schreiben … (/? für Befehle)',
+  cmdHelp:
+    'Befehle: /r 2W6+3 Text (würfeln) · /gr W20 (verdeckt würfeln) · /w Name Text (flüstern) · /gm Text (an die Spielleitung) · //Text (wörtlich)',
+  cmdUnknown: 'Unbekannter Befehl {cmd}. /? zeigt alle Befehle, //Text schickt ihn wörtlich.',
+  cmdNoPlayer: 'Kein Spieler passt zu „{name}“.',
+  cmdAmbiguous: 'Mehrere Spieler heißen so: „{name}“. Bitte über die Auswahl flüstern.',
+  cmdNoText: 'Bitte auch einen Text angeben.',
+  cmdNoExpr: 'Bitte einen Würfelausdruck angeben, z. B. /r 2W6+3.',
+  chatLabel: 'Nachricht schreiben',
   send: 'Senden',
   hiddenTag: 'verdeckt',
   emptyLog: 'Noch nichts passiert. Würfle oder schreib etwas!',

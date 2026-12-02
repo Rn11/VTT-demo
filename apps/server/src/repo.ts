@@ -18,6 +18,7 @@ import type {
   RollTable,
   Clock,
   Deck,
+  JournalEntry,
   Drawing,
   DrawingKind,
   Scene,
@@ -151,6 +152,14 @@ export const toClock = (r: Row): Clock => ({
   createdAt: Number(r.created_at),
 });
 
+export const toJournal = (r: Row): JournalEntry => ({
+  id: str(r.id),
+  title: str(r.title),
+  body: str(r.body),
+  editedBy: str(r.edited_by),
+  updatedAt: Number(r.updated_at),
+});
+
 /** Stapel für Clients: nur Anzahlen, nie Karten oder Reihenfolge. */
 export const toDeck = (r: Row): Deck => ({
   id: str(r.id),
@@ -251,6 +260,7 @@ export interface AdventureData {
   drawings: Drawing[];
   clocks: Clock[];
   decks: Deck[];
+  journal: JournalEntry[];
   messages: Message[];
 }
 
@@ -288,6 +298,9 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
       toClock,
     ),
     decks: all('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid').map(toDeck),
+    journal: all('SELECT * FROM journal WHERE adventure_id = ? ORDER BY updated_at DESC').map(
+      toJournal,
+    ),
     messages: (
       db
         .prepare(

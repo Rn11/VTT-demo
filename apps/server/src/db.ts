@@ -124,6 +124,14 @@ CREATE TABLE IF NOT EXISTS clocks (
   players_can_edit INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS journal (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  edited_by TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS decks (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,

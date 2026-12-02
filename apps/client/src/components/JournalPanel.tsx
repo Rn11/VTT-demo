@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react';
+import type { JournalEntry } from '@vtt/shared';
+import { JOURNAL_BODY_MAX } from '@vtt/shared';
+import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
+import { t } from '../i18n';
+import { Section, confirmDelete } from './ui';
+
+/** Wartezeit bis zum automatischen Speichern beim Tippen. */
+const AUTOSAVE_MS = 800;
+
+interface Draft {
+  title: string;
+  body: string;
+}
+
+/** Nur geänderte Felder; leerer Titel zählt nicht als Änderung. */
+function changes(entry: Draft, draft: Draft): Partial<Draft> | null {
+  const title = draft.title.trim();
+  const out: Partial<Draft> = {};
+  if (title && title !== entry.title) out.title = title;
+  if (draft.body !== entry.body) out.body = draft.body;
+  return Object.keys(out).length ? out : null;
+}
+
+function EntryEditor({ entry }: { entry: JournalEntry }) {
+  const [draft, setDraft] = useState<Draft>({ title: entry.title, body: entry.body });
+  const [seen, setSeen] = useState<Draft>({ title: entry.title, body: entry.body });
+  const [dirty, setDirty] = useState(false);
+  const latest = useRef({ entry, draft, dirty });
+  latest.current = { entry, draft, dirty };
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // Änderungen anderer übernehmen, aber nie einen ungespeicherten Entwurf überschreiben.
+  if (entry.title !== seen.title || entry.body !== seen.body) {
+    setSeen({ title: entry.title, body: entry.body });
+    if (!dirty) setDraft({ title: entry.title, body: entry.body });
+  }
+
+  const flush = () => {
+    clearTimeout(timer.current);
+    const { entry: e, draft: d, dirty: isDirty } = latest.current;
+    if (!isDirty) return;
+    const diff = changes(e, d);
+    if (diff) send({ type: 'journal.update', id: e.id, ...diff });
+    setDirty(false);
+  };
+
+  // Beim Verlassen (Reiterwechsel, Löschen) nichts verlieren.
+  useEffect(() => () => flush(), []);
+
+  const edit = (patch: Partial<Draft>) => {
+    setDraft((d) => ({ ...d, ...patch }));
+    setDirty(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, AUTOSAVE_MS);
+  };
+
+  const blurTitle = () => {
+    flush();
+    if (!draft.title.trim()) setDraft((d) => ({ ...d, title: entry.title }));
+  };
+
+  const updated = new Date(entry.updatedAt);
+  const time = updated.toLocaleString(t('timeLocale'), { dateStyle: 'short', timeStyle: 'short' });
+
+  return (
+    <li className="card note" data-testid="journal-entry">
+      <div className="grow stack">
+        <input
+          className="title-input"
+          value={draft.title}
+          maxLength={120}
+          onChange={(e) => edit({ title: e.target.value })}
+          onBlur={blurTitle}
+          aria-label={`${t('title')}: ${entry.title}`}
+        />
+        <textarea
+          rows={6}
+          value={draft.body}
+          maxLength={JOURNAL_BODY_MAX}
+          onChange={(e) => edit({ body: e.target.value })}
+          onBlur={flush}
+          aria-label={`${t('text')}: ${entry.title}`}
+        />
+        <div className="row">
+          <small className="muted grow" aria-live="polite">
+            {t('journalEdited', { name: entry.editedBy })}{' '}
+            <time dateTime={updated.toISOString()}>{time}</time>
+          </small>
+          <button
+            type="button"
+            className="link danger"
+            aria-label={`${t('delete')}: ${entry.title}`}
+            onClick={() =>
+              confirmDelete(entry.title) && send({ type: 'journal.delete', id: entry.id })
+            }
+          >
+            {t('delete')}
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** Feste Reihenfolge (Titel, dann id), damit nichts beim Tippen springt. */
+const byTitle = (a: JournalEntry, b: JournalEntry) =>
+  a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+
+/** Gemeinsames Tagebuch: alle am Tisch schreiben mit (Questlog, Hinweise, Namen). */
+export function JournalPanel() {
+  const entries = Object.values(useGame((s) => s.journal)).sort(byTitle);
+  return (
+    <div className="panel">
+      <Section
+        title={t('tabJournal')}
+        actions={
+          <button
+            type="button"
+            onClick={() => send({ type: 'journal.create', title: t('journalNew'), body: '' })}
+          >
+            + {t('journalNew')}
+          </button>
+        }
+      >
+        <p className="muted">{t('journalHint')}</p>
+        {entries.length === 0 && <p className="empty">{t('journalEmpty')}</p>}
+        <ul className="cards">
+          {entries.map((e) => (
+            <EntryEditor key={e.id} entry={e} />
+          ))}
+        </ul>
+      </Section>
+    </div>
+  );
+}

@@ -836,6 +836,11 @@ describe('Export und Import', () => {
       (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.weather === 'snow',
     );
 
+    await before.act(
+      { type: 'journal.create', title: 'Questlog', body: 'Drache' },
+      (m) => m.type === 'upsert' && m.kind === 'journal',
+    );
+
     const exp = await gm.get(`/api/adventures/${adv.id}/export`);
     expect(exp.status).toBe(200);
     const zip = new Uint8Array(await exp.raw.arrayBuffer());
@@ -858,6 +863,7 @@ describe('Export und Import', () => {
     ]);
     expect(after.state.decks).toMatchObject([{ name: 'Omen', size: 3, remaining: 2 }]);
     expect(after.state.scenes[0]).toMatchObject({ weather: 'snow', darkness: 0.4 });
+    expect(after.state.journal).toMatchObject([{ title: 'Questlog', body: 'Drache' }]);
     expect(after.state.adventure.activeSceneId).toBeTruthy();
     expect(after.state.adventure.activeSceneId).not.toBe(before.state.adventure.activeSceneId);
     expect(after.state.scenes[0]!.mapAssetId).toBe(
@@ -1127,6 +1133,60 @@ describe('Fortschrittsuhren', () => {
     const removed = a.next((m) => m.type === 'remove' && m.kind === 'clock');
     await g.act({ type: 'clock.update', id: secret.id, visible: false }, isClock);
     expect((await removed).type).toBe('remove');
+  });
+});
+
+describe('Gemeinsames Tagebuch', () => {
+  it('alle am Tisch lesen und schreiben, Bearbeiter wird vermerkt', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const kim = await joinPlayer(srv.base, adv.inviteToken, 'Kim');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const k = await connect(srv.base, adv.id, kim);
+    const entryOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'journal' ? m.item : null;
+    const isEntry = (m: ServerMessage) => entryOf(m) !== null;
+
+    const kimSees = k.next(isEntry);
+    const created = entryOf(
+      await a.act(
+        { type: 'journal.create', title: 'Questlog', body: 'Finde den Schlüssel' },
+        isEntry,
+      ),
+    )!;
+    expect(created).toMatchObject({ title: 'Questlog', editedBy: 'Alex' });
+    expect(entryOf(await kimSees)?.body).toBe('Finde den Schlüssel');
+
+    const edited = entryOf(
+      await g.act(
+        { type: 'journal.update', id: created.id, body: 'Schlüssel gefunden' },
+        (m) => entryOf(m)?.body === 'Schlüssel gefunden',
+      ),
+    );
+    expect(edited?.title).toBe('Questlog');
+    const k2 = await connect(srv.base, adv.id, kim);
+    expect(k2.state.journal.map((j) => j.body)).toEqual(['Schlüssel gefunden']);
+
+    // Unveränderte Änderung schreibt nichts und überschreibt den Bearbeiter nicht.
+    const editor = k2.state.journal[0]!.editedBy;
+    k.send({ type: 'journal.update', id: created.id, body: 'Schlüssel gefunden' });
+    await k.act({ type: 'journal.update', id: 'gibt-es-nicht', body: '' }, isError); // Sperre: vorige Nachricht ist verarbeitet
+    const k3 = await connect(srv.base, adv.id, kim);
+    expect(k3.state.journal[0]!.editedBy).toBe(editor);
+
+    // Fremdes Abenteuer kommt nicht an den Eintrag.
+    const other = await createAdventure(gm);
+    const o = await connect(srv.base, other.id, gm);
+    const foreign = await o.act({ type: 'journal.delete', id: created.id }, isError);
+    expect(foreign.type === 'error' && foreign.code).toBe('notFound');
+
+    const gone = g.next((m) => m.type === 'remove' && m.kind === 'journal');
+    k.send({ type: 'journal.delete', id: created.id });
+    await expect(gone).resolves.toMatchObject({ id: created.id });
+    const missing = await a.act({ type: 'journal.update', id: created.id, body: 'x' }, isError);
+    expect(missing.type === 'error' && missing.code).toBe('notFound');
   });
 });
 

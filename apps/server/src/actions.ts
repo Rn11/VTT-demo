@@ -46,6 +46,7 @@ import { handleCombat, type CombatMessage } from './combat';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
+import { handleJournal, type JournalMessage } from './journal';
 import { hpFromSheet, linkedTokens, sheetHasField } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
@@ -306,6 +307,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
   if (msg.type.startsWith('clock.')) {
     handleClock({ db, rooms, advId, viewer: conn.viewer }, msg as ClockMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('journal.')) {
+    handleJournal({ db, rooms, advId, viewer: conn.viewer }, msg as JournalMessage);
     return;
   }
 
