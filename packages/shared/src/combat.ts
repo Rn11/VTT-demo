@@ -1,0 +1,78 @@
+import { z } from 'zod';
+
+/** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
+export interface CombatEffect {
+  id: string;
+  name: string;
+  /** Verbleibende Runden; zählt zu Beginn des eigenen Zugs herunter. */
+  rounds: number;
+}
+
+export interface Combatant {
+  id: string;
+  name: string;
+  tokenId: string | null;
+  characterId: string | null;
+  initiative: number | null;
+  /** Verdeckt: nur der Spielleiter sieht den Eintrag. */
+  hidden: boolean;
+  effects: CombatEffect[];
+}
+
+export interface Combat {
+  active: boolean;
+  round: number;
+  /** Wer gerade am Zug ist. Bei Spielern null, wenn ein verdeckter Eintrag dran ist. */
+  currentId: string | null;
+  /** Immer nach Initiative sortiert (absteigend, ohne Wert zuletzt). */
+  combatants: Combatant[];
+}
+
+export const EMPTY_COMBAT: Combat = { active: false, round: 0, currentId: null, combatants: [] };
+
+export const MAX_COMBATANTS = 100;
+export const MAX_EFFECTS = 20;
+
+const id = z.string().min(1).max(64);
+const name = z.string().trim().min(1).max(60);
+const initiative = z.number().int().min(-99).max(999);
+
+export const combatMessages = [
+  z.object({ type: z.literal('combat.start') }),
+  z.object({ type: z.literal('combat.end') }),
+  z.object({
+    type: z.literal('combat.add'),
+    entries: z
+      .array(
+        z.object({
+          name,
+          tokenId: id.nullable(),
+          characterId: id.nullable(),
+          hidden: z.boolean(),
+          initiative: initiative.nullable().optional(),
+        }),
+      )
+      .min(1)
+      .max(50),
+  }),
+  z.object({
+    type: z.literal('combat.update'),
+    id,
+    name: name.optional(),
+    initiative: initiative.nullable().optional(),
+    hidden: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal('combat.remove'), id }),
+  /** Initiative würfeln; Spieler nur für eigene Einträge. */
+  z.object({ type: z.literal('combat.roll'), ids: z.array(id).min(1).max(MAX_COMBATANTS) }),
+  /** Zug weitergeben; Spieler nur, wenn ihr eigener Eintrag dran ist. */
+  z.object({ type: z.literal('combat.next') }),
+  z.object({ type: z.literal('combat.prev') }),
+  z.object({
+    type: z.literal('combat.effect.add'),
+    id,
+    name: z.string().trim().min(1).max(40),
+    rounds: z.number().int().min(1).max(100),
+  }),
+  z.object({ type: z.literal('combat.effect.remove'), id, effectId: id }),
+] as const;

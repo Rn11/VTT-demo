@@ -14,11 +14,13 @@ import { AudioPanel } from '../components/AudioPanel';
 import { ScenePanel } from '../components/ScenePanel';
 import { NotesPanel } from '../components/NotesPanel';
 import { PlayersPanel } from '../components/PlayersPanel';
+import { CombatPanel } from '../components/CombatPanel';
 
-type Tab = 'log' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'players';
+type Tab = 'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'players';
 
 const TABS: { id: Tab; label: TextKey; icon: string; gmOnly?: boolean }[] = [
   { id: 'log', label: 'tabLog', icon: '📜' },
+  { id: 'combat', label: 'tabCombat', icon: '⚔️' },
   { id: 'handouts', label: 'tabHandouts', icon: '✉️' },
   { id: 'characters', label: 'tabCharacters', icon: '🛡️' },
   { id: 'audio', label: 'tabAudio', icon: '🎵' },
@@ -171,6 +173,7 @@ function Sidebar() {
       </nav>
       <div className="tab-body">
         {tab === 'log' && <LogPanel />}
+        {tab === 'combat' && <CombatPanel />}
         {tab === 'handouts' && <HandoutsPanel />}
         {tab === 'characters' && <CharactersPanel />}
         {tab === 'audio' && <AudioPanel />}

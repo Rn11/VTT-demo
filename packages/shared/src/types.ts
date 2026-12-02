@@ -1,3 +1,4 @@
+import type { Combat } from './combat';
 import type { RollResult } from './dice';
 
 export type Role = 'gm' | 'player';
@@ -134,6 +135,7 @@ export interface Snapshot {
   assets: Asset[];
   messages: Message[];
   audio: AudioState;
+  combat: Combat;
   online: string[];
   serverTime: number;
 }
@@ -158,5 +160,6 @@ export type ServerMessage =
   | { type: 'message'; item: Message }
   | { type: 'audio'; state: AudioState; serverTime: number }
   | { type: 'sfx'; assetId: string; volume: number }
+  | { type: 'combat'; state: Combat }
   | { type: 'presence'; online: string[] }
   | { type: 'error'; message: string };

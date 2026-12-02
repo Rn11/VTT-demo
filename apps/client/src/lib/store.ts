@@ -4,6 +4,7 @@ import type {
   Asset,
   AudioState,
   Character,
+  Combat,
   EntityKind,
   Handout,
   Me,
@@ -14,6 +15,7 @@ import type {
   ServerMessage,
   Token,
 } from '@vtt/shared';
+import { EMPTY_COMBAT } from '@vtt/shared';
 
 export type Status = 'idle' | 'connecting' | 'online' | 'offline' | 'denied' | 'gone' | 'kicked';
 
@@ -32,6 +34,7 @@ export interface GameState {
   assets: Rec<Asset>;
   messages: Message[];
   audio: AudioState | null;
+  combat: Combat;
   online: string[];
   /** serverzeit − lokale Zeit in ms */
   serverOffset: number;
@@ -82,6 +85,7 @@ const empty = {
   assets: {},
   messages: [],
   audio: null,
+  combat: EMPTY_COMBAT,
   online: [],
   serverOffset: 0,
   errors: [],
@@ -121,6 +125,7 @@ export const useGame = create<GameState>((set, get) => ({
           assets: byId(s.assets),
           messages: s.messages,
           audio: s.audio,
+          combat: s.combat,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
@@ -176,6 +181,9 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'audio':
         set({ audio: msg.state, serverOffset: msg.serverTime - Date.now() });
+        return;
+      case 'combat':
+        set({ combat: msg.state });
         return;
       case 'sfx':
         set({ sfx: { assetId: msg.assetId, volume: msg.volume, n: (get().sfx?.n ?? 0) + 1 } });
