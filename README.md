@@ -58,6 +58,29 @@ docker compose up -d
 
 Der Spieltisch läuft auf Port 3000, die Daten liegen im Docker-Volume `vtt-data`.
 
+### Online mit HTTPS
+
+Vorlagen liegen in `deploy/`. Vorher: Server mit Docker, Domain, deren DNS-Eintrag auf den Server zeigt.
+
+1. `cp deploy/.env.example deploy/.env` und `DOMAIN` sowie `ACME_EMAIL` eintragen.
+2. Einen der beiden Wege wählen:
+   - **Caddy (am einfachsten):** `cd deploy && docker compose -f docker-compose.caddy.yml --env-file .env up -d --build`.
+     Caddy holt das Zertifikat selbst. Ports 80 und 443 müssen offen sein.
+   - **nginx auf dem Server:** `cd deploy && docker compose -f docker-compose.nginx.yml --env-file .env up -d --build`,
+     dann `deploy/nginx/vtt.conf` anpassen und einbinden, Zertifikat z. B. mit certbot.
+3. Im Browser `https://<DOMAIN>` öffnen und das Spielleiter-Konto anlegen. **Das sofort tun:** Wer zuerst kommt, wird Spielleitung.
+
+**Mit Cloudflare davor:** Proxy-Modus (orange Wolke) einschalten, SSL-Modus auf **„Full (strict)“** stellen.
+Die Caddy-Vorlage übernimmt die echte Besucher-IP schon aus `CF-Connecting-IP`; für nginx die
+Datei `deploy/nginx/cloudflare-realip.conf` einbinden (siehe Kommentar in `vtt.conf`), sonst teilen sich alle Besucher ein Rate-Limit. WebSockets laufen über Cloudflare ohne Zusatzeinstellung.
+
+Der Spieltisch glaubt `X-Forwarded-For` nur von Proxys aus privaten Netzen (localhost, Docker). Anders mit
+`TRUST_PROXY` (`all`, `off` oder kommagetrennte Adressen/CIDRs).
+
+**Schutz eingebaut:** Begrenzung von Anmelde- und Beitrittsversuchen (HTTP 429), Sicherheits-Header
+(CSP, HSTS über HTTPS, kein Einbetten in fremde Seiten, keine Weitergabe von Einladungslinks als Referrer),
+Gesundheitsprüfung unter `/api/health`.
+
 ## Demo ausprobieren
 
 So spielst du allein beide Rollen durch:
@@ -84,7 +107,11 @@ Alles liegt im Ordner `data/` (in Docker unter `/data`):
 - `vtt.sqlite`: Datenbank (Abenteuer, Szenen, Figuren, Handouts, Notizen, Charaktere, Protokoll)
 - `uploads/`: hochgeladene Bilder und Audiodateien
 
-Zum Sichern den Ordner kopieren, während der Server gestoppt ist. Einzelne Abenteuer lassen sich auch über „Exportieren“ als ZIP-Datei sichern. Spieler und Protokoll werden dabei nicht exportiert, und Spieler-Charaktere werden beim Import zu Nichtspielercharakteren.
+Im Produktivbetrieb legt der Server **jeden Tag automatisch** eine Sicherung der Datenbank in `data/backups/` an
+(`vtt-JJJJ-MM-TT.sqlite`, behalten werden 7 Tage und 4 Sonntage). Zum Wiederherstellen den Server stoppen und die
+gewünschte Datei als `vtt.sqlite` zurückkopieren. Hochgeladene Dateien (`uploads/`) sind darin nicht enthalten.
+
+Zum vollständigen Sichern den Ordner kopieren, während der Server gestoppt ist. Einzelne Abenteuer lassen sich auch über „Exportieren“ als ZIP-Datei sichern. Spieler und Protokoll werden dabei nicht exportiert, und Spieler-Charaktere werden beim Import zu Nichtspielercharakteren.
 
 Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel Kantenlänge verkleinert. Erlaubt sind Bilder bis 30 MB und Audio bis 60 MB.
 
@@ -92,12 +119,16 @@ Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel K
 
 Über Umgebungsvariablen:
 
-| Variable   | Standard                       | Bedeutung                                    |
-| ---------- | ------------------------------ | -------------------------------------------- |
-| `PORT`     | `3000`                         | Port des Servers                             |
-| `HOST`     | `127.0.0.1` (Produktion: alle) | Adresse, auf der der Server lauscht          |
-| `DATA_DIR` | `./data`                       | Ablage für Datenbank und Dateien             |
-| `NODE_ENV` | –                              | `production` liefert den gebauten Client aus |
+| Variable            | Standard                        | Bedeutung                                    |
+| ------------------- | ------------------------------- | -------------------------------------------- |
+| `PORT`              | `3000`                          | Port des Servers                             |
+| `HOST`              | `127.0.0.1` (Produktion: alle)  | Adresse, auf der der Server lauscht          |
+| `DATA_DIR`          | `./data`                        | Ablage für Datenbank und Dateien             |
+| `NODE_ENV`          | –                               | `production` liefert den gebauten Client aus |
+| `BACKUP`            | `on` in Produktion, sonst `off` | Tägliche Datenbank-Sicherung                 |
+| `BACKUP_DIR`        | `<DATA_DIR>/backups`            | Ablage der Sicherungen                       |
+| `BACKUP_KEEP_DAYS`  | `7`                             | Anzahl täglicher Sicherungen                 |
+| `BACKUP_KEEP_WEEKS` | `4`                             | Zusätzlich behaltene Sonntags-Sicherungen    |
 
 Hinter einem Reverse Proxy (z. B. Caddy oder nginx) muss der Proxy WebSockets für `/ws` durchreichen. Für HTTPS setzt der Server Cookies automatisch als `secure`.
 
@@ -125,7 +156,6 @@ Alle Oberflächentexte stehen in `apps/client/src/i18n/de.ts`. Für eine weitere
 - Nebel des Krieges (Bereiche aufdecken)
 - Zeichnen und Markieren auf der Karte
 - Englische Oberfläche
-- Hosting auf einem eigenen Server mit HTTPS
 
 ## Lizenz
 

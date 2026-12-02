@@ -1,0 +1,36 @@
+# Spieltisch + Caddy mit automatischem HTTPS.
+# Start (im Ordner deploy/): docker compose -f docker-compose.caddy.yml --env-file .env up -d --build
+services:
+  vtt:
+    build: ..
+    restart: unless-stopped
+    environment:
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-4}
+    volumes:
+      - vtt-data:/data
+    # Kein veröffentlichter Port: nur Caddy spricht mit dem Spieltisch.
+    expose:
+      - '3000'
+
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    depends_on:
+      - vtt
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN in .env setzen}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL in .env setzen}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  vtt-data:
+  caddy-data:
+  caddy-config:

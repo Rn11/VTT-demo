@@ -36,6 +36,14 @@ import {
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent } from './samples';
 import type { Viewer } from './visibility';
+import { scheduleBackups } from './backup';
+import {
+  RateLimiter,
+  TooManyRequests,
+  clientKey,
+  enforce,
+  registerSecurityHeaders,
+} from './security';
 
 class HttpError extends Error {
   constructor(
@@ -69,15 +77,28 @@ export async function buildApp(config: Config) {
   const rooms = new Rooms(db);
   const app = Fastify({
     logger: { level: config.production ? 'warn' : 'error' },
-    trustProxy: true,
+    trustProxy: config.trustProxy,
     bodyLimit: 1024 * 1024,
   });
 
+  registerSecurityHeaders(app, config.production);
   await app.register(cookie);
+
+  // Schutz gegen Durchprobieren von Passwörtern und Links.
+  const limits = {
+    login: new RateLimiter(10, 15 * 60_000),
+    loginIp: new RateLimiter(30, 15 * 60_000),
+    join: new RateLimiter(30, 60_000),
+    upload: new RateLimiter(60, 60_000),
+  };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
 
   app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof TooManyRequests) {
+      reply.header('Retry-After', String(err.retryAfter));
+      return reply.status(429).send({ error: err.message });
+    }
     if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message });
     if (err instanceof AssetError || err instanceof ImportError)
       return reply.status(400).send({ error: err.message });
@@ -110,12 +131,15 @@ export async function buildApp(config: Config) {
 
   /* ---------- Spielleiter-Konten ---------- */
 
+  app.get('/api/health', async () => ({ ok: true }));
+
   app.get('/api/me', async (req) => {
     const gm = currentGm(req);
     return { gm, needsSetup: gmCount(db) === 0 };
   });
 
   app.post('/api/setup', async (req, reply) => {
+    enforce(limits.login, `setup:${clientKey(req)}`);
     if (gmCount(db) > 0) fail(403, 'Die Einrichtung ist bereits abgeschlossen.');
     const { name, password } = parse(credentials, req.body);
     const gm = await createGm(db, name, password);
@@ -125,8 +149,14 @@ export async function buildApp(config: Config) {
 
   app.post('/api/login', async (req, reply) => {
     const { name, password } = parse(loginSchema, req.body);
+    const ipKey = clientKey(req);
+    // Pro IP und pro IP+Name: ein Angreifer kann so den Spielleiter nicht für alle aussperren.
+    const nameKey = `${ipKey}|${name.toLowerCase()}`;
+    enforce(limits.loginIp, ipKey);
+    enforce(limits.login, nameKey);
     const gm = await loginGm(db, name, password);
     if (!gm) fail(401, 'Name oder Passwort stimmt nicht.');
+    limits.login.clear(nameKey);
     reply.setCookie(GM_COOKIE, createSession(db, gm.id), { ...COOKIE_OPTS, maxAge: 60 * 86400 });
     return { gm };
   });
@@ -210,7 +240,8 @@ export async function buildApp(config: Config) {
 
   /* ---------- Beitritt für Spieler ---------- */
 
-  const byInvite = (token: string): AdventureRow => {
+  const byInvite = (req: FastifyRequest, token: string): AdventureRow => {
+    enforce(limits.join, clientKey(req));
     const r = db.prepare('SELECT * FROM adventures WHERE invite_token = ?').get(token) as
       Record<string, unknown> | undefined;
     if (!r) fail(404, 'Dieser Einladungslink ist ungültig oder wurde erneuert.');
@@ -219,7 +250,7 @@ export async function buildApp(config: Config) {
 
   app.get('/api/join/:token', async (req) => {
     const { token } = parse(z.object({ token: z.string().min(1).max(64) }), req.params);
-    const adv = byInvite(token);
+    const adv = byInvite(req, token);
     const existing = playerFromToken(db, adv.id, req.cookies[playerCookie(adv.id)]);
     return { adventureId: adv.id, adventureName: adv.name, playerName: existing?.name ?? null };
   });
@@ -227,7 +258,7 @@ export async function buildApp(config: Config) {
   app.post('/api/join/:token', async (req, reply) => {
     const { token } = parse(z.object({ token: z.string().min(1).max(64) }), req.params);
     const { name } = parse(z.object({ name: nameSchema }), req.body);
-    const adv = byInvite(token);
+    const adv = byInvite(req, token);
     const existing = playerFromToken(db, adv.id, req.cookies[playerCookie(adv.id)]);
     if (existing) {
       db.prepare('UPDATE players SET name = ? WHERE id = ?').run(name, existing.id);
@@ -270,6 +301,7 @@ export async function buildApp(config: Config) {
   });
 
   app.post('/api/rejoin/:code', async (req, reply) => {
+    enforce(limits.join, clientKey(req));
     const { code } = parse(z.object({ code: z.string().min(1).max(64) }), req.params);
     const r = db
       .prepare('SELECT id, adventure_id, token FROM players WHERE rejoin_code = ?')
@@ -307,6 +339,7 @@ export async function buildApp(config: Config) {
   app.post('/api/adventures/:id/assets', async (req) => {
     const { id } = parse(idParam, req.params);
     ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
     const file = await req.file({
       limits: { fileSize: Math.max(config.maxImageBytes, config.maxAudioBytes) },
     });
@@ -379,6 +412,7 @@ export async function buildApp(config: Config) {
 
   app.post('/api/import', async (req) => {
     const gm = requireGm(req);
+    enforce(limits.upload, clientKey(req));
     const file = await req.file();
     if (!file) fail(400, 'Keine Datei empfangen.');
     const buffer = await file.toBuffer();
@@ -470,7 +504,12 @@ export async function buildApp(config: Config) {
     rooms.join(conn);
   }
 
+  const stopBackups = config.backup
+    ? scheduleBackups(db, config.backup, (msg, err) => app.log.error({ err }, msg))
+    : () => {};
+
   app.addHook('onClose', async () => {
+    stopBackups();
     for (const ws of wss.clients) ws.terminate();
     wss.close();
     db.close();
