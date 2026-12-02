@@ -276,7 +276,7 @@ function TokenForm({ token }: { token?: Token }) {
       </label>
       <div className="row">
         <label className="inline grow">
-          {t('owner')}
+          <span className="nowrap">{t('owner')}</span>
           <select value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">{t('gm')}</option>
             {players.map((p) => (

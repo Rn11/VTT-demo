@@ -625,10 +625,14 @@ export async function buildApp(config: Config) {
     ? scheduleBackups(db, config.backup, (msg, err) => app.log.error({ err }, msg))
     : () => {};
 
-  app.addHook('onClose', async () => {
-    stopBackups();
+  // Offene WebSockets vor dem Schließen des HTTP-Servers beenden: Sonst wartet server.close()
+  // ewig auf sie, und Strg+C bzw. `docker stop` hängen, solange ein Browser offen ist.
+  app.addHook('preClose', async () => {
     for (const ws of wss.clients) ws.terminate();
     wss.close();
+  });
+  app.addHook('onClose', async () => {
+    stopBackups();
     db.close();
   });
 

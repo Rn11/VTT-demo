@@ -22,3 +22,6 @@ Status: ✅ behoben · 🔧 in Arbeit · 📝 offen · 💡 Idee
 | 13  | Übersicht       | Sprach-Umschalter (fest oben rechts) verdeckte Name und „Abmelden“ der SL. Jetzt in der Kopfzeile.                                                                              | ✅     |
 | 14  | Übersicht       | Häkchen „Mit Beispielkarte …“ lief auf dem Handy über den Rand.                                                                                                                 | ✅     |
 | 15  | Würfeln         | Ungültiger Ausdruck („quatsch“) → verständliche Meldung, ok.                                                                                                                    | ✅ ok  |
+| 16  | Server          | Strg+C / `docker stop` hing, solange ein Browser verbunden war (offene WebSockets blockierten `server.close`). Jetzt `preClose` beendet sie, 5 s Notausstieg.                   | ✅     |
+| 17  | Figur           | Feld „Gehört zu“ brach im Figuren-Formular um.                                                                                                                                  | ✅     |
+| 18  | Karte           | Figur ohne Bild auf leerer Szene: Namensschild winzig (≈6 px), unlesbar.                                                                                                        | 📝     |
