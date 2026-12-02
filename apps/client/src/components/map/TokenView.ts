@@ -414,7 +414,7 @@ export class TokenView {
     const key = `${icons.join('|')}:${r}:${size}`;
     if (key === this.badgeKey) return;
     this.badgeKey = key;
-    this.badges.removeChildren().forEach((c) => c.destroy());
+    this.badges.removeChildren().forEach((c) => c.destroy({ children: true }));
     const spots = badgeSpots(icons.length, r + size * 0.1, size);
     icons.forEach((icon, i) => {
       const spot = spots[i]!;

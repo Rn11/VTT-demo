@@ -14,14 +14,16 @@ export function SceneCurtain() {
   });
   const reduced = useMotion((s) => s.reduced);
   const [prevId, setPrevId] = useState(sceneId);
-  const [curtain, setCurtain] = useState<{ n: number } | null>(null);
+  const [curtain, setCurtain] = useState<{ n: number; name: string } | null>(null);
 
   // Wechsel während des Renderns erkennen (React-Muster „vorherigen Wert merken“), ohne Effekt.
   if (sceneId !== prevId) {
     setPrevId(sceneId);
-    if (prevId && sceneId && !reduced) setCurtain({ n: (curtain?.n ?? 0) + 1 });
+    if (prevId && sceneId && !reduced) setCurtain({ n: (curtain?.n ?? 0) + 1, name });
   }
 
+  // Während des Vorhangs auf „weniger Bewegung“ umgestellt: Vorhang verwerfen, nicht später nachholen.
+  if (reduced && curtain) setCurtain(null);
   if (!curtain || reduced) return null;
   return (
     <div
@@ -32,7 +34,7 @@ export function SceneCurtain() {
         if (e.target === e.currentTarget) setCurtain(null);
       }}
     >
-      <div className="scene-curtain-title">{name}</div>
+      <div className="scene-curtain-title">{curtain.name}</div>
     </div>
   );
 }
