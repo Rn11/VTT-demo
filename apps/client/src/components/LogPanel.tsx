@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { applyAdvantage, type Advantage, type Message, type RolledTerm } from '@vtt/shared';
 import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
 import { send } from '../lib/socket';
-import { setSpeaker, speakableCharacters, useSpeaker } from '../lib/speaker';
-import { useGame } from '../lib/store';
+import { setSpeaker, speakerOptions, useSpeaker } from '../lib/speaker';
+import { shownSceneId, useGame } from '../lib/store';
 import { describeDice, diceExpr, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
 import { Dice3DToggle } from './Dice3D';
@@ -20,7 +20,7 @@ const ADVANTAGE: { mode: Advantage; key: TextKey }[] = [
 function reroll(m: Message): void {
   const s = useGame.getState();
   const me = s.me;
-  const char = speakableCharacters(s.characters, me?.role, me?.playerId).find(
+  const char = speakerOptions(s.characters, s.tokens, shownSceneId(s), me?.role, me?.playerId).find(
     (c) => c.name === m.characterName,
   );
   send({
@@ -155,9 +155,13 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
 function SpeakerSelect() {
   const adventureId = useGame((s) => s.adventure?.id);
   const characters = useGame((s) => s.characters);
+  const tokens = useGame((s) => s.tokens);
+  const sceneId = useGame(shownSceneId);
   const me = useGame((s) => s.me);
   const current = useSpeaker();
-  const options = speakableCharacters(characters, me?.role, me?.playerId);
+  const options = speakerOptions(characters, tokens, sceneId, me?.role, me?.playerId);
+  const chars = options.filter((o) => o.kind === 'character');
+  const figures = options.filter((o) => o.kind === 'token');
   if (!adventureId || !me) return null;
   return (
     <label className="inline speaker-select">
@@ -168,11 +172,20 @@ function SpeakerSelect() {
         onChange={(e) => setSpeaker(adventureId, e.target.value || null)}
       >
         <option value="">{me.role === 'gm' ? t('asGm') : t('asMyself', { name: me.name })}</option>
-        {options.map((c) => (
+        {chars.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
         ))}
+        {figures.length > 0 && (
+          <optgroup label={t('speakerFigures')}>
+            {figures.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
       </select>
     </label>
   );

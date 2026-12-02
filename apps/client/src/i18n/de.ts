@@ -333,6 +333,15 @@ export const de = {
   effectName: 'Effekt',
   effectRounds: 'Runden',
   effectAdd: '+ Effekt',
+  effectNamePlaceholder: 'z. B. Vergiftet, Segen, Brennt',
+  effectDuration: 'Dauer',
+  effectHelp:
+    'Zählt zu Beginn jedes Zugs dieser Figur eine Runde herunter und endet dann von selbst.',
+  combatActAs: 'Als {name} würfeln und sprechen (Protokoll)',
+  combatOnTurn: 'am Zug',
+  combatHelpGm:
+    'Initiative eintragen oder 🎲 würfeln, dann „Kampf beginnen“. Für Monster 🗣️ wählen und im Protokoll würfeln – der Wurf erscheint unter dem Monsternamen.',
+  speakerFigures: 'Figuren auf der Karte',
   effectRemove: 'Effekt entfernen',
   effectLeft: '{n} Rd.',
 } as const;

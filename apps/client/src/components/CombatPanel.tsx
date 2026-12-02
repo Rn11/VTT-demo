@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Combatant } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { setSpeaker, useSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { Section } from './ui';
@@ -14,106 +15,164 @@ function isOwn(s: GameState, c: Combatant): boolean {
   return ch?.ownerPlayerId === me || tok?.ownerPlayerId === me;
 }
 
-function EffectForm({ id }: { id: string }) {
+const MAX_EFFECT_ROUNDS = 100;
+
+function EffectForm({ id, onDone }: { id: string; onDone: () => void }) {
   const [name, setName] = useState('');
   const [rounds, setRounds] = useState(1);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     send({ type: 'combat.effect.add', id, name: name.trim(), rounds });
-    setName('');
+    onDone();
   };
   return (
-    <form className="row effect-form" onSubmit={submit}>
-      <input
-        value={name}
-        maxLength={40}
-        placeholder={t('effectName')}
-        aria-label={t('effectName')}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <input
-        type="number"
-        min={1}
-        max={100}
-        value={rounds}
-        aria-label={t('effectRounds')}
-        className="num"
-        onChange={(e) => setRounds(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
-      />
-      <button type="submit" className="small">
-        {t('effectAdd')}
-      </button>
+    <form className="effect-form" onSubmit={submit}>
+      <div className="effect-fields">
+        <label className="field grow">
+          <span>{t('effectName')}</span>
+          <input
+            value={name}
+            maxLength={40}
+            autoFocus
+            placeholder={t('effectNamePlaceholder')}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>{t('effectDuration')}</span>
+          <span className="with-unit">
+            <input
+              type="number"
+              min={1}
+              max={MAX_EFFECT_ROUNDS}
+              value={rounds}
+              className="num"
+              onChange={(e) =>
+                setRounds(Math.max(1, Math.min(MAX_EFFECT_ROUNDS, Number(e.target.value) || 1)))
+              }
+            />
+            {t('effectRounds')}
+          </span>
+        </label>
+      </div>
+      <p className="hint">{t('effectHelp')}</p>
+      <div className="row">
+        <button type="submit" className="small" disabled={!name.trim()}>
+          {t('combatAdd')}
+        </button>
+        <button type="button" className="small secondary" onClick={onDone}>
+          {t('cancel')}
+        </button>
+      </div>
     </form>
+  );
+}
+
+/** Initiative als runde Plakette; die Spielleitung kann sie direkt ändern. */
+function InitiativeBadge({ c, editable }: { c: Combatant; editable: boolean }) {
+  const [init, setInit] = useState<string | null>(null);
+  const save = () => {
+    if (init === null) return;
+    const n = init.trim() === '' ? null : Math.trunc(Number(init));
+    if (n === null || Number.isFinite(n)) send({ type: 'combat.update', id: c.id, initiative: n });
+    setInit(null);
+  };
+  if (!editable) return <span className="init-badge">{c.initiative ?? '–'}</span>;
+  return (
+    <input
+      className="init-badge"
+      type="number"
+      title={t('combatInitiative')}
+      aria-label={`${t('combatInitiative')}: ${c.name}`}
+      placeholder="–"
+      value={init ?? c.initiative ?? ''}
+      onChange={(e) => setInit(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => e.key === 'Enter' && save()}
+    />
+  );
+}
+
+/** Spielleitung: Würfe und Nachrichten im Protokoll laufen ab jetzt unter dieser Figur. */
+function ActAsButton({ c }: { c: Combatant }) {
+  const adventureId = useGame((s) => s.adventure?.id);
+  const speaker = useSpeaker();
+  const npc = useGame((s) => {
+    const tok = c.tokenId ? s.tokens[c.tokenId] : undefined;
+    return tok && tok.ownerPlayerId === null ? tok.id : null;
+  });
+  const speakerId = c.characterId ?? npc;
+  if (!adventureId || !speakerId) return null;
+  const active = speaker === speakerId;
+  return (
+    <button
+      type="button"
+      className={`icon${active ? ' active' : ''}`}
+      title={t('combatActAs', { name: c.name })}
+      aria-label={t('combatActAs', { name: c.name })}
+      aria-pressed={active}
+      onClick={() => setSpeaker(adventureId, active ? null : speakerId)}
+    >
+      🗣️
+    </button>
   );
 }
 
 function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const own = useGame((s) => isOwn(s, c));
-  const [init, setInit] = useState<string | null>(null);
-  const saveInit = () => {
-    if (init === null) return;
-    const n = init.trim() === '' ? null : Math.trunc(Number(init));
-    if (n === null || Number.isFinite(n)) send({ type: 'combat.update', id: c.id, initiative: n });
-    setInit(null);
-  };
+  const [addingEffect, setAddingEffect] = useState(false);
   return (
-    <li className={`card combatant${current ? ' current' : ''}${c.hidden ? ' hidden' : ''}`}>
-      <div className="row">
-        {isGm ? (
-          <input
-            className="num"
-            type="number"
-            aria-label={`${t('combatInitiative')}: ${c.name}`}
-            value={init ?? c.initiative ?? ''}
-            onChange={(e) => setInit(e.target.value)}
-            onBlur={saveInit}
-            onKeyDown={(e) => e.key === 'Enter' && saveInit()}
-          />
-        ) : (
-          <span className="init">{c.initiative ?? '–'}</span>
-        )}
-        <strong className="grow">{c.name}</strong>
-        {(isGm || (own && c.initiative === null)) && (
-          <button
-            type="button"
-            className="icon"
-            title={t('combatRoll')}
-            aria-label={`${t('combatRoll')}: ${c.name}`}
-            onClick={() => send({ type: 'combat.roll', ids: [c.id] })}
-          >
-            🎲
-          </button>
-        )}
-        {isGm && (
-          <>
+    <li className={`combatant${current ? ' current' : ''}${c.hidden ? ' hidden' : ''}`}>
+      <div className="combatant-main">
+        <InitiativeBadge c={c} editable={isGm} />
+        <div className="combatant-name">
+          <strong>{c.name}</strong>
+          {current && <span className="turn-tag">{t('combatOnTurn')}</span>}
+        </div>
+        <div className="combatant-tools">
+          {(isGm || (own && c.initiative === null)) && (
             <button
               type="button"
               className="icon"
-              title={c.hidden ? t('combatShow') : t('combatHide')}
-              aria-label={`${c.hidden ? t('combatShow') : t('combatHide')}: ${c.name}`}
-              onClick={() => send({ type: 'combat.update', id: c.id, hidden: !c.hidden })}
+              title={t('combatRoll')}
+              aria-label={`${t('combatRoll')}: ${c.name}`}
+              onClick={() => send({ type: 'combat.roll', ids: [c.id] })}
             >
-              {c.hidden ? '🙈' : '👁️'}
+              🎲
             </button>
-            <button
-              type="button"
-              className="icon"
-              title={t('combatRemove')}
-              aria-label={`${t('combatRemove')}: ${c.name}`}
-              onClick={() => send({ type: 'combat.remove', id: c.id })}
-            >
-              ✕
-            </button>
-          </>
-        )}
+          )}
+          {isGm && (
+            <>
+              <ActAsButton c={c} />
+              <button
+                type="button"
+                className="icon"
+                title={c.hidden ? t('combatShow') : t('combatHide')}
+                aria-label={`${c.hidden ? t('combatShow') : t('combatHide')}: ${c.name}`}
+                onClick={() => send({ type: 'combat.update', id: c.id, hidden: !c.hidden })}
+              >
+                {c.hidden ? '🙈' : '👁️'}
+              </button>
+              <button
+                type="button"
+                className="icon"
+                title={t('combatRemove')}
+                aria-label={`${t('combatRemove')}: ${c.name}`}
+                onClick={() => send({ type: 'combat.remove', id: c.id })}
+              >
+                ✕
+              </button>
+            </>
+          )}
+        </div>
       </div>
-      {c.effects.length > 0 && (
+      {(c.effects.length > 0 || (isGm && !addingEffect)) && (
         <ul className="effects">
           {c.effects.map((e) => (
-            <li key={e.id} className="badge">
-              {e.name} · {t('effectLeft', { n: e.rounds })}
+            <li key={e.id} className="effect-chip" title={t('effectHelp')}>
+              ✦ {e.name} <span className="left">{t('effectLeft', { n: e.rounds })}</span>
               {isGm && (
                 <button
                   type="button"
@@ -126,9 +185,20 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
               )}
             </li>
           ))}
+          {isGm && !addingEffect && (
+            <li>
+              <button
+                type="button"
+                className="link add-effect"
+                onClick={() => setAddingEffect(true)}
+              >
+                {t('effectAdd')}
+              </button>
+            </li>
+          )}
         </ul>
       )}
-      {isGm && <EffectForm id={c.id} />}
+      {isGm && addingEffect && <EffectForm id={c.id} onDone={() => setAddingEffect(false)} />}
     </li>
   );
 }
@@ -251,10 +321,11 @@ export function CombatPanel() {
           </div>
         )}
         {isGm && <AddForm />}
+        {isGm && <p className="hint">{t('combatHelpGm')}</p>}
         {combat.combatants.length === 0 && (
           <p className="empty">{isGm ? t('combatEmpty') : t('combatIdle')}</p>
         )}
-        <ol className="cards combatants">
+        <ol className="combatants">
           {combat.combatants.map((c) => (
             <CombatantRow key={c.id} c={c} current={combat.active && c.id === combat.currentId} />
           ))}

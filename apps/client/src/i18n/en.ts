@@ -317,6 +317,15 @@ export const en: Dict = {
   effectName: 'Effect',
   effectRounds: 'Rounds',
   effectAdd: '+ Effect',
+  effectNamePlaceholder: 'e.g. Poisoned, Blessed, Burning',
+  effectDuration: 'Duration',
+  effectHelp:
+    'Counts down one round at the start of each of this figure’s turns and then ends on its own.',
+  combatActAs: 'Roll and speak as {name} (log)',
+  combatOnTurn: 'on turn',
+  combatHelpGm:
+    'Enter initiative or roll 🎲, then “Start combat”. For monsters pick 🗣️ and roll in the log – the roll shows under the monster’s name.',
+  speakerFigures: 'Figures on the map',
   effectRemove: 'Remove effect',
   effectLeft: '{n} rd.',
 };

@@ -93,14 +93,23 @@ function saveAudio(ctx: Ctx, state: AudioState): void {
   ctx.rooms.broadcastAudio(ctx.adv.id, state);
 }
 
-/** Name des Charakters, für den gesprochen wird; Spieler nur für eigene Charaktere. */
-function speakerName(ctx: Ctx, characterId: string | null | undefined): string | null {
-  if (!characterId) return null;
-  const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.adv.id);
-  if (!c) notFound('character');
+/**
+ * Name, unter dem gesprochen bzw. gewürfelt wird: ein Charakter (Spieler nur eigene)
+ * oder – nur für die Spielleitung – eine Figur, z. B. ein Monster.
+ */
+function speakerName(ctx: Ctx, speakerId: string | null | undefined): string | null {
+  if (!speakerId) return null;
   const v = ctx.conn.viewer;
-  if (v.role === 'player' && c!.ownerPlayerId !== v.playerId) deny();
-  return c!.name;
+  const c = getOne(ctx.db, 'characters', toCharacter, speakerId, ctx.adv.id);
+  if (c) {
+    if (v.role === 'player' && c.ownerPlayerId !== v.playerId) deny();
+    return c.name;
+  }
+  if (v.role === 'gm') {
+    const tok = getOne(ctx.db, 'tokens', toToken, speakerId, ctx.adv.id);
+    if (tok) return tok.name || null;
+  }
+  return notFound('character');
 }
 
 export type NewMessage = Omit<Message, 'id' | 'createdAt' | 'authorId' | 'authorName'>;
