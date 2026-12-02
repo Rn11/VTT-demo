@@ -8,6 +8,7 @@ import {
   playPlaylist,
   playTrack,
   resumeChannel,
+  parseDice,
   rollDice,
   setChannelLoop,
   setChannelVolume,
@@ -16,6 +17,7 @@ import {
   type AudioState,
   type ClientMessage,
   type Message,
+  type QuickRoll,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -123,6 +125,20 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
       msg.createdAt,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
+}
+
+/** Gespeicherte Würfe müssen gültige Ausdrücke sein. */
+function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
+  for (const q of list) {
+    try {
+      parseDice(q.expression);
+    } catch (err) {
+      if (err instanceof DiceError)
+        throw new ActionError(`Schnellwurf „${q.label}“: ${err.message}`);
+      throw err;
+    }
+  }
+  return list;
 }
 
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
@@ -359,6 +375,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         name: msg.name,
         data,
         custom: msg.custom ? JSON.stringify(msg.custom) : undefined,
+        quick_rolls: msg.quickRolls ? JSON.stringify(checkQuickRolls(msg.quickRolls)) : undefined,
         owner_player_id: msg.ownerPlayerId,
       });
       const after = character(msg.id);

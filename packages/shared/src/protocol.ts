@@ -101,6 +101,15 @@ export const clientMessage = z.discriminatedUnion('type', [
       .array(z.object({ label: shortText, value: z.string().max(5000) }))
       .max(100)
       .optional(),
+    quickRolls: z
+      .array(
+        z.object({
+          label: z.string().trim().min(1).max(40),
+          expression: z.string().trim().min(1).max(200),
+        }),
+      )
+      .max(30)
+      .optional(),
     ownerPlayerId: id.nullable().optional(),
   }),
   z.object({ type: z.literal('character.delete'), id }),

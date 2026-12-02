@@ -122,6 +122,8 @@ function Sheet({ c }: { c: Character }) {
 
   const setCustom = (custom: Character['custom']) =>
     send({ type: 'character.update', id: c.id, custom });
+  const setQuick = (quickRolls: Character['quickRolls']) =>
+    send({ type: 'character.update', id: c.id, quickRolls });
 
   return (
     <div className="sheet">
@@ -226,6 +228,60 @@ function Sheet({ c }: { c: Character }) {
             onClick={() => setCustom([...c.custom, { label: t('fieldLabel'), value: '' }])}
           >
             + {t('addField')}
+          </button>
+        )}
+      </fieldset>
+      <fieldset>
+        <legend>{t('quickRolls')}</legend>
+        {c.quickRolls.map((q, i) => (
+          <div key={`${i}|${q.label}|${q.expression}`} className="row custom-field">
+            <input
+              aria-label={t('quickRollLabel')}
+              defaultValue={q.label}
+              disabled={!editable}
+              maxLength={40}
+              onBlur={(e) =>
+                e.target.value.trim() &&
+                e.target.value !== q.label &&
+                setQuick(
+                  c.quickRolls.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                )
+              }
+            />
+            <input
+              aria-label={t('quickRollExpression')}
+              defaultValue={q.expression}
+              disabled={!editable}
+              maxLength={200}
+              onBlur={(e) =>
+                e.target.value.trim() &&
+                e.target.value !== q.expression &&
+                setQuick(
+                  c.quickRolls.map((x, j) => (j === i ? { ...x, expression: e.target.value } : x)),
+                )
+              }
+            />
+            {editable && (
+              <button
+                type="button"
+                className="icon"
+                aria-label={`${t('delete')}: ${q.label}`}
+                onClick={() => setQuick(c.quickRolls.filter((_, j) => j !== i))}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        ))}
+        {editable && c.quickRolls.length < 30 && (
+          <button
+            type="button"
+            className="link"
+            onClick={() =>
+              setQuick([...c.quickRolls, { label: t('quickRollNew'), expression: 'd20' }])
+            }
+          >
+            + {t('quickRollAdd')}
           </button>
         )}
       </fieldset>

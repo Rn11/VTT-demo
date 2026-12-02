@@ -95,6 +95,10 @@ const exportSchema = z.object({
         custom: z
           .array(z.object({ label: z.string().max(120), value: z.string().max(5000) }))
           .max(100),
+        quickRolls: z
+          .array(z.object({ label: z.string().max(40), expression: z.string().max(200) }))
+          .max(30)
+          .default([]),
       }),
     )
     .max(5000),
@@ -305,7 +309,7 @@ async function writeImport(
     }
     for (const c of parsed.characters) {
       db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls) VALUES (?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(c.id),
         advId,
@@ -313,6 +317,7 @@ async function writeImport(
         c.templateId,
         JSON.stringify(c.values),
         JSON.stringify(c.custom),
+        JSON.stringify(c.quickRolls),
       );
     }
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(

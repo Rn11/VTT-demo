@@ -186,6 +186,13 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   expect(Object.keys((await state(player)).tokens)).toHaveLength(0);
   await expect(player.locator('.topbar')).toContainText('Taverne');
 
+  // Würfel mit Vorteil
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  await gm.getByRole('button', { name: 'Vorteil' }).click();
+  await gm.getByRole('button', { name: 'W20', exact: true }).click();
+  await expect(gm.getByTestId('log-entry').last()).toContainText('2W20');
+  await expect(gm.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true');
+
   // Kampf: verdeckter Gegner bleibt beim Spieler unsichtbar
   await gm.getByRole('tab', { name: 'Kampf' }).click();
   await gm.getByLabel('Name', { exact: true }).fill('Wache');
