@@ -13,6 +13,7 @@ import type {
   Player,
   RollTable,
   Drawing,
+  RulerLine,
   Scene,
   ServerMessage,
   Token,
@@ -70,6 +71,12 @@ export interface GameState {
   sfx: { assetId: string; volume: number; n: number } | null;
   mapTool: MapTool;
   drawStyle: DrawStyle;
+  /** Zuletzt empfangenes Kartensignal; `n` zählt hoch, damit gleiche Pings erkannt werden. */
+  ping: { from: string; sceneId: string; x: number; y: number; focus: boolean; n: number } | null;
+  /** Geteilte Lineale anderer Teilnehmer, nach Absender. */
+  rulers: Rec<{ sceneId: string; line: RulerLine }>;
+  /** Eigenes Lineal für alle sichtbar machen. */
+  shareRuler: boolean;
 
   apply(msg: ServerMessage): void;
   setStatus(s: Status): void;
@@ -79,6 +86,7 @@ export interface GameState {
   selectToken(id: string | null): void;
   setMapTool(tool: MapTool): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
+  setShareRuler(on: boolean): void;
   /** Optimistische Bewegung während des Ziehens. */
   moveTokenLocal(id: string, x: number, y: number): void;
   reset(): void;
@@ -126,6 +134,9 @@ const empty = {
   sfx: null,
   mapTool: 'pan' as MapTool,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
+  ping: null as GameState['ping'],
+  rulers: {} as Rec<{ sceneId: string; line: RulerLine }>,
+  shareRuler: false,
 };
 
 export const useGame = create<GameState>((set, get) => ({
@@ -164,6 +175,7 @@ export const useGame = create<GameState>((set, get) => ({
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
+          rulers: {},
           unseenHandouts: [...new Set([...prev.unseenHandouts, ...unseen])],
           selectedTokenId:
             prev.selectedTokenId && s.tokens.some((x) => x.id === prev.selectedTokenId)
@@ -178,6 +190,7 @@ export const useGame = create<GameState>((set, get) => ({
           const st = get();
           set({
             adventure: adv,
+            rulers: {},
             viewSceneId:
               st.me?.role === 'gm' ? (st.viewSceneId ?? adv.activeSceneId) : adv.activeSceneId,
           });
@@ -220,12 +233,31 @@ export const useGame = create<GameState>((set, get) => ({
       case 'combat':
         set({ combat: msg.state });
         return;
+      case 'ping': {
+        const { type: _t, ...p } = msg;
+        set({ ping: { ...p, n: (get().ping?.n ?? 0) + 1 } });
+        return;
+      }
+      case 'ruler': {
+        const { [msg.from]: _old, ...rest } = get().rulers;
+        set({
+          rulers: msg.line
+            ? { ...rest, [msg.from]: { sceneId: msg.sceneId, line: msg.line } }
+            : rest,
+        });
+        return;
+      }
       case 'sfx':
         set({ sfx: { assetId: msg.assetId, volume: msg.volume, n: (get().sfx?.n ?? 0) + 1 } });
         return;
-      case 'presence':
-        set({ online: msg.online });
+      case 'presence': {
+        // Lineale von Teilnehmern, die gegangen sind, verschwinden.
+        const rulers = Object.fromEntries(
+          Object.entries(get().rulers).filter(([from]) => msg.online.includes(from)),
+        );
+        set({ online: msg.online, rulers });
         return;
+      }
       case 'error':
         set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text: msg.message }] });
         return;
@@ -238,6 +270,7 @@ export const useGame = create<GameState>((set, get) => ({
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null }),
   selectToken: (selectedTokenId) => set({ selectedTokenId }),
   setMapTool: (mapTool) => set({ mapTool }),
+  setShareRuler: (shareRuler) => set({ shareRuler }),
   setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),
   moveTokenLocal(id, x, y) {
     const t = get().tokens[id];

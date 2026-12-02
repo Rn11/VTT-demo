@@ -8,6 +8,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Nebel des Krieges:** Spielleitung deckt Bereiche per Rechteck oder Polygon auf und zu (oder alles auf einmal) und sieht den Nebel halbtransparent. Fremde Figuren unter dem Nebel schickt der Server gar nicht erst an Spieler. Hinweis: Das Kartenbild selbst wird nur überdeckt, nicht serverseitig beschnitten.
 - **Lineal:** alle messen in Feldern und Metern/Fuß (Maßstab pro Szene); beim Ziehen einer Figur erscheint die Strecke.
 - **Zeichnen:** Freihand, Linie, Rechteck, Kreis, Text mit Farbe und Stärke; Spieler radieren eigene Zeichnungen, die Spielleitung alle. Zeichnungen „nur für mich“ sieht nur die Spielleitung.
+- **Signal und geteiltes Lineal:** Doppelklick oder Alt+Klick setzt ein kurzes Signal für alle; die Spielleitung kann mit Umschalt alle Ansichten dorthin ziehen. Das Lineal lässt sich für alle sichtbar machen.
 - **Geheimnisse der Spielleitung:** versteckte Figuren, private Notizen und noch nicht aufgedeckte Handouts verlassen den Server nie in Richtung der Spieler.
 - **Würfeln:** `2W6+3`, `W20`, `W100`/`d%`, `4W6kh3`, `2W20kl1`, mehrere Terme; offen oder verdeckt. Gewürfelt wird auf dem Server.
 - **Handouts:** Text und/oder Bild, für alle oder ausgewählte Spieler aufdecken; neue Handouts werden markiert.

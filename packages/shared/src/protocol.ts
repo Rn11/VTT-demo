@@ -84,6 +84,21 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('token.move'), id, x: coord, y: coord }),
   z.object({ type: z.literal('token.delete'), id }),
 
+  // Kartensignal und geteiltes Lineal (flüchtig, nicht gespeichert)
+  z.object({
+    type: z.literal('map.ping'),
+    sceneId: id,
+    x: coord,
+    y: coord,
+    /** Nur Spielleitung: alle Ansichten dorthin ziehen. */
+    focus: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('map.ruler'),
+    sceneId: id,
+    line: z.object({ ax: coord, ay: coord, bx: coord, by: coord }).nullable(),
+  }),
+
   // Zeichnen (Spieler dürfen eigene Zeichnungen anlegen und löschen)
   z.object({
     type: z.literal('drawing.create'),
@@ -223,6 +238,8 @@ export type ClientMessageType = ClientMessage['type'];
 /** Aktionen, die Spieler grundsätzlich ausführen dürfen (Feinprüfung im Server). */
 export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>([
   'token.move',
+  'map.ping',
+  'map.ruler',
   'drawing.create',
   'drawing.delete',
   'character.create',

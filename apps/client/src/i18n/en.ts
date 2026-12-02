@@ -197,6 +197,8 @@ export const en: Dict = {
   measureLabel: '{cells} squares · {distance} {unit}',
   gridScale: 'Scale per square',
   gridUnit: 'Unit',
+  rulerShare: 'Show to everyone',
+  pingHint: "Double-click or Alt+click: ping · GM with Shift: move everyone's view there",
   draw: 'Draw',
   drawFree: 'Freehand',
   drawLine: 'Line',

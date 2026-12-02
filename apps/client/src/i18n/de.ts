@@ -210,6 +210,8 @@ export const de = {
   measureLabel: '{cells} Felder · {distance} {unit}',
   gridScale: 'Maßstab pro Feld',
   gridUnit: 'Einheit',
+  rulerShare: 'Für alle zeigen',
+  pingHint: 'Doppelklick oder Alt+Klick: Signal · SL mit Umschalt: alle Ansichten dorthin',
   draw: 'Zeichnen',
   drawFree: 'Freihand',
   drawLine: 'Linie',

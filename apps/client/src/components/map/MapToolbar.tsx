@@ -66,6 +66,7 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
   return (
     <div className="map-toolbar" role="toolbar" aria-label={t('mapTools')}>
       <ToolButton tool="ruler" current={tool} label="ruler" toggle={toggle} />
+      {tool === 'ruler' && <ShareRuler />}
       <button
         type="button"
         className={drawOpen ? '' : 'secondary'}
@@ -77,6 +78,17 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
       {isGm && <FogTools scene={scene} tool={tool} toggle={toggle} />}
       {drawOpen && <DrawTools scene={scene} tool={tool} toggle={toggle} isGm={isGm} />}
     </div>
+  );
+}
+
+function ShareRuler() {
+  const share = useGame((s) => s.shareRuler);
+  const setShare = useGame((s) => s.setShareRuler);
+  return (
+    <label className="map-toolbar-check">
+      <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+      {t('rulerShare')}
+    </label>
   );
 }
 

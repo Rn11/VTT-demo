@@ -1,0 +1,59 @@
+import type { ClientMessage, ServerMessage } from '@vtt/shared';
+import type { Db } from './db';
+import { getOne, toScene } from './repo';
+import type { Conn, Rooms } from './rooms';
+import { ActionError } from './actions';
+
+export type PointerMessage = Extract<ClientMessage, { type: `map.${string}` }>;
+
+/** Mindestabstand zwischen zwei Pings bzw. Lineal-Updates einer Verbindung (ms). */
+const PING_INTERVAL = 400;
+const RULER_INTERVAL = 50;
+
+const lastPing = new WeakMap<Conn, number>();
+const lastRuler = new WeakMap<Conn, number>();
+
+function tooSoon(map: WeakMap<Conn, number>, conn: Conn, interval: number): boolean {
+  const now = Date.now();
+  if (now - (map.get(conn) ?? 0) < interval) return true;
+  map.set(conn, now);
+  return false;
+}
+
+/**
+ * Flüchtige Kartensignale. Spieler nur auf der aktiven Szene; Signale auf anderen Szenen
+ * (SL bereitet vor) erreichen nur die Spielleitung.
+ */
+export function handlePointer(
+  ctx: { db: Db; rooms: Rooms; conn: Conn; advId: string; activeSceneId: string | null },
+  msg: PointerMessage,
+): void {
+  const { conn, rooms, advId } = ctx;
+  const isGm = conn.viewer.role === 'gm';
+  if (!isGm && msg.sceneId !== ctx.activeSceneId)
+    throw new ActionError('Dafür fehlt dir die Berechtigung.');
+  // Drosseln vor dem Datenbankzugriff; das Ende des Messens (null) nie verwerfen.
+  if (msg.type === 'map.ping' && tooSoon(lastPing, conn, PING_INTERVAL)) return;
+  if (msg.type === 'map.ruler' && msg.line && tooSoon(lastRuler, conn, RULER_INTERVAL)) return;
+  if (!getOne(ctx.db, 'scenes', toScene, msg.sceneId, advId))
+    throw new ActionError('Szene nicht gefunden.');
+  const from = conn.viewer.role === 'gm' ? 'gm' : conn.viewer.playerId;
+  const toPlayers = msg.sceneId === ctx.activeSceneId;
+  let out: ServerMessage;
+  if (msg.type === 'map.ping') {
+    out = {
+      type: 'ping',
+      from,
+      sceneId: msg.sceneId,
+      x: msg.x,
+      y: msg.y,
+      focus: isGm && !!msg.focus,
+    };
+  } else {
+    out = { type: 'ruler', from, sceneId: msg.sceneId, line: msg.line };
+  }
+  for (const c of rooms.connections(advId)) {
+    if (msg.type === 'map.ruler' && c === conn) continue;
+    if (c.viewer.role === 'gm' || toPlayers) rooms.send(c, out);
+  }
+}

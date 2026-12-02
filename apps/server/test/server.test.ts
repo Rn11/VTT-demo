@@ -312,6 +312,40 @@ describe('Zeichnen', () => {
   });
 });
 
+describe('Kartensignal', () => {
+  it('verteilt Pings der aktiven Szene an alle, andere Szenen nur an die SL', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+
+    const seen = g.next((m) => m.type === 'ping');
+    a.send({ type: 'map.ping', sceneId, x: 10, y: 20, focus: true });
+    await expect(seen).resolves.toMatchObject({ x: 10, y: 20, focus: false });
+
+    const other = await g.act(
+      { type: 'scene.create', name: 'Vorbereitung' },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.name === 'Vorbereitung',
+    );
+    const otherId = other.type === 'upsert' ? other.item.id : '';
+    const since = a.messages.length;
+    const gSince = g.messages.length;
+    g.send({ type: 'map.ruler', sceneId: otherId, line: { ax: 0, ay: 0, bx: 5, by: 5 } });
+    g.send({ type: 'map.ping', sceneId: otherId, x: 1, y: 1 });
+    await g.next((m) => m.type === 'ping' && m.sceneId === otherId);
+    expect((await a.settle(since)).some((m) => m.type === 'ping' || m.type === 'ruler')).toBe(
+      false,
+    );
+    // Eigenes Lineal kommt nicht zurück; die SL sieht nur fremde.
+    expect((await g.settle(gSince)).some((m) => m.type === 'ruler')).toBe(false);
+
+    const denied = await a.act({ type: 'map.ping', sceneId: otherId, x: 1, y: 1 }, isError);
+    expect(denied.type).toBe('error');
+  });
+});
+
 describe('Dateien', () => {
   it('liefert Dateien nur an Mitglieder des Abenteuers', async () => {
     const gm = await setupGm(srv.base);
