@@ -17,3 +17,10 @@ export function loadTexture(url: string): Promise<Texture> {
   }
   return p;
 }
+
+/** Bild aus dem Speicher werfen (z. B. veralteter Nebelstand der Karte). */
+export function dropTexture(url: string): void {
+  const p = textures.get(url);
+  textures.delete(url);
+  void p?.then((tex) => tex.destroy(true)).catch(() => undefined);
+}
