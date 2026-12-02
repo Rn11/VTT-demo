@@ -6,7 +6,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 
 - **Karten und Spielfiguren:** mehrere Szenen pro Abenteuer, Karte hochladen, Figuren ziehen, Raster mit Einrasten, Zoom und Verschieben. Die Spielleitung entscheidet, welche Szene die Spieler sehen, und kann währenddessen andere Szenen vorbereiten.
 - **Nebel des Krieges:** Spielleitung deckt Bereiche per Rechteck, Polygon oder Pinsel auf und zu (oder alles auf einmal) und sieht den Nebel halbtransparent. Fremde Figuren unter dem Nebel schickt der Server gar nicht erst an Spieler. Hinweis: Das Kartenbild selbst wird nur überdeckt, nicht serverseitig beschnitten.
-- **Licht, Wände und Sicht:** Dunkelheit pro Szene, Figuren mit Fackel oder Laterne, Wände und Türen halten Licht auf; Spieler sehen im Dunkeln nur, was ihre Figuren sehen. Dazu Wetter (Regen, Schnee, Nebelschwaden).
+- **Licht, Wände und Sicht:** Dunkelheit pro Szene, Figuren mit Fackel oder Laterne, Dunkelsicht für Spielerfiguren, Wände und Türen halten Licht auf; Spieler sehen im Dunkeln nur, was ihre Figuren sehen. Dazu Wetter (Regen, Schnee, Nebelschwaden).
 - **Lineal:** alle messen in Feldern und Metern/Fuß (Maßstab pro Szene); beim Ziehen einer Figur erscheint die Strecke.
 - **Zeichnen:** Freihand, Linie, Rechteck, Kreis, Text mit Farbe und Stärke; Spieler radieren eigene Zeichnungen, die Spielleitung alle. Zeichnungen „nur für mich“ sieht nur die Spielleitung.
 - **Signal und geteiltes Lineal:** Doppelklick oder Alt+Klick setzt ein kurzes Signal für alle; die Spielleitung kann mit Umschalt alle Ansichten dorthin ziehen. Das Lineal lässt sich für alle sichtbar machen.

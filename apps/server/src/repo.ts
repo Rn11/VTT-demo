@@ -116,6 +116,7 @@ export const toToken = (r: Row): Token => ({
   locked: Boolean(r.locked),
   characterId: strOrNull(r.character_id),
   light: Number(r.light ?? 0),
+  darkvision: Number(r.darkvision ?? 0),
 });
 
 export const toHandout = (r: Row): Handout => ({

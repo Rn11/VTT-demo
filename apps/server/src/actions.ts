@@ -495,6 +495,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         locked: bool(msg.locked),
         character_id: msg.characterId,
         light: msg.light,
+        darkvision: msg.darkvision,
       });
       const after = token(msg.id);
       if (after.characterId) {

@@ -85,6 +85,8 @@ export interface Token {
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */
   light: number;
+  /** Dunkelsicht in Rasterfeldern: nur der Besitzer sieht so weit ins Dunkel (ohne Lichtschein). 0 = keine. */
+  darkvision: number;
 }
 
 export const CONDITIONS = [

@@ -193,15 +193,25 @@ class MapRenderer {
     const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
     if (!s || !scene) return;
     const lights: LightSource[] = [];
+    // Sichtlinien: Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen.
+    const me = s.me?.role === 'player' ? s.me.playerId : null;
     if (scene.darkness > 0)
       for (const [id, view] of this.tokens) {
         const tok = s.tokens[id];
-        if (!tok || tok.light <= 0) continue;
-        const bright = tok.light * scene.gridSize + (tok.size * scene.gridSize) / 2;
-        lights.push({ id, x: view.root.x, y: view.root.y, bright });
+        if (!tok) continue;
+        const half = (tok.size * scene.gridSize) / 2;
+        const { x, y } = view.root;
+        if (tok.light > 0) lights.push({ id, x, y, bright: tok.light * scene.gridSize + half });
+        // Dunkelsicht wie darkvisionCircles: nur eigene Figuren, Kreis ohne dämmrigen Saum.
+        if (me && tok.ownerPlayerId === me && tok.darkvision > 0)
+          lights.push({
+            id: `dv:${id}`,
+            x,
+            y,
+            bright: (tok.darkvision * scene.gridSize + half) / 2,
+            sightOnly: true,
+          });
       }
-    // Sichtlinien: Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen.
-    const me = s.me?.role === 'player' ? s.me.playerId : null;
     const viewers: Viewer[] = [];
     if (me && scene.darkness > 0)
       for (const [id, view] of this.tokens)

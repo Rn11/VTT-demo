@@ -608,6 +608,15 @@ describe('Licht und Dunkelheit', () => {
     expect(denied.type).toBe('error');
     const tooBright = await g.act({ type: 'token.update', id: torch.id, light: 99 }, isError);
     expect(tooBright.type).toBe('error');
+
+    // Dunkelsicht: SL setzt sie, Spieler nicht; Grenze wie beim Licht.
+    const dv = a.next((m) => m.type === 'upsert' && m.kind === 'token');
+    g.send({ type: 'token.update', id: torch.id, darkvision: 12 });
+    await expect(dv).resolves.toMatchObject({ item: { id: torch.id, darkvision: 12 } });
+    const dvDenied = await a.act({ type: 'token.update', id: torch.id, darkvision: 6 }, isError);
+    expect(dvDenied.type).toBe('error');
+    const dvTooFar = await g.act({ type: 'token.update', id: torch.id, darkvision: 99 }, isError);
+    expect(dvTooFar.type).toBe('error');
   });
 });
 

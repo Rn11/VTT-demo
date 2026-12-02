@@ -38,6 +38,8 @@ export interface LightSource {
   y: number;
   /** Helles Licht in Kartenpixeln; dämmriges reicht bis zum Doppelten. */
   bright: number;
+  /** Dunkelsicht: kein Schein, kein Flackern. */
+  sightOnly?: boolean;
 }
 
 /** Sanftes, je Lichtquelle versetztes Flackern um 1 (ca. ±4 %). */
@@ -125,7 +127,7 @@ export class LightingLayer {
     const on = scene.darkness > 0;
     this.dark.visible = on;
     this.glow.visible = on;
-    this.animated = on && flickering && lights.length > 0;
+    this.animated = on && flickering && lights.some((l) => !l.sightOnly);
     if (!on) {
       this.syncGlows([], now, false);
       return;
@@ -170,7 +172,7 @@ export class LightingLayer {
     this.sight = [];
     this.pruneShadows(lights, viewers);
     for (const l of lights) {
-      const f = flickering ? flicker(l.id, now) : 1;
+      const f = flickering && !l.sightOnly ? flicker(l.id, now) : 1;
       const outer = l.bright * 2 * f;
       const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, outer);
       g.addColorStop(0, 'rgba(0,0,0,1)');
@@ -278,6 +280,7 @@ export class LightingLayer {
   private syncGlows(lights: LightSource[], now: number, flickering: boolean): void {
     const seen = new Set<string>();
     for (const l of lights) {
+      if (l.sightOnly) continue;
       seen.add(l.id);
       let s = this.glows.get(l.id);
       if (!s) {
