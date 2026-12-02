@@ -25,11 +25,12 @@ Die Reiter Szene, Notizen, Tabellen und Spieler gibt es nur für die SL.
 
 ## Die Karte bedienen
 
-| Aktion               | Maus         | Touch             |
-| -------------------- | ------------ | ----------------- |
-| Karte verschieben    | Ziehen       | ein Finger ziehen |
-| Zoomen               | Mausrad      | zwei Finger       |
-| Eigene Figur bewegen | Figur ziehen | Figur ziehen      |
+| Aktion               | Maus                       | Touch             |
+| -------------------- | -------------------------- | ----------------- |
+| Karte verschieben    | Ziehen                     | ein Finger ziehen |
+| Zoomen               | Mausrad                    | zwei Finger       |
+| Eigene Figur bewegen | Figur ziehen               | Figur ziehen      |
+| Signal setzen        | Doppelklick oder Alt+Klick | –                 |
 
 Unter der Karte steht jeweils ein Hinweis, z. B. „Ziehen: Karte verschieben · Mausrad: zoomen“.
 
@@ -44,6 +45,16 @@ Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
 1. In der Leiste „Kartenwerkzeuge“ **Lineal** klicken.
 2. Auf der Karte ziehen: Du siehst die Strecke in Feldern und Metern (bzw. der eingestellten Einheit).
 3. **Esc** oder erneut **Lineal** beendet es.
+
+Mit **Für alle zeigen** sehen die anderen dein Lineal mit.
+
+### Zeichnen
+
+**Zeichnen** öffnet Freihand, Linie, Rechteck, Kreis, Text und Radierer. Deine Zeichnungen sehen alle; löschen kannst du nur deine eigenen.
+
+### Lebenspunkte und Zustände
+
+Über Figuren zeigen Balken die Lebenspunkte (bei eigenen Figuren immer, bei anderen nur, wenn die SL sie freigibt) und Symbole die Zustände. Ein Schloss heißt: Die Figur ist gesperrt und lässt sich gerade nicht ziehen.
 
 ### Nebel
 

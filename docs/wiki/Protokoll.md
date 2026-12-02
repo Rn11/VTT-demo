@@ -12,20 +12,22 @@ Fehler gehen als `{ type: 'error', message }` nur an den Absender zurück.
 
 ## Server → Client
 
-| Nachricht                     | Wirkung im Client (`useGame.apply`)                                            | Wann                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `snapshot { state }`          | ersetzt den gesamten Zustand (gefiltert für diesen Empfänger)                  | Verbindungsaufbau, Szenenwechsel, Nebel, Datei gelöscht |
-| `upsert { kind, item }`       | legt eine Entität an oder ersetzt sie                                          | jede Änderung, die der Empfänger sehen darf             |
-| `remove { kind, id }`         | entfernt die Entität (auch wenn sie nur für diesen Empfänger unsichtbar wurde) | Löschen oder Unsichtbar-Werden                          |
-| `message { item }`            | hängt einen Protokolleintrag an (max. 500 im Speicher)                         | Chat, Wurf, Systemmeldung                               |
-| `audio { state, serverTime }` | setzt den Audio-Zustand und die Zeit-Abweichung                                | jede Audio-Änderung                                     |
-| `sfx { assetId, volume }`     | löst ein einmaliges Geräusch aus                                               | `sfx.play`                                              |
-| `combat { state }`            | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                 | jede Kampf-Änderung                                     |
-| `presence { online }`         | Liste der Verbundenen (`'gm'` oder Spieler-ID)                                 | Verbinden/Trennen                                       |
-| `error { message }`           | zeigt einen Fehler an                                                          | Ablehnung einer Aktion                                  |
+| Nachricht                             | Wirkung im Client (`useGame.apply`)                                            | Wann                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `snapshot { state }`                  | ersetzt den gesamten Zustand (gefiltert für diesen Empfänger)                  | Verbindungsaufbau, Szenenwechsel, Nebel, Datei gelöscht |
+| `upsert { kind, item }`               | legt eine Entität an oder ersetzt sie                                          | jede Änderung, die der Empfänger sehen darf             |
+| `remove { kind, id }`                 | entfernt die Entität (auch wenn sie nur für diesen Empfänger unsichtbar wurde) | Löschen oder Unsichtbar-Werden                          |
+| `message { item }`                    | hängt einen Protokolleintrag an (max. 500 im Speicher)                         | Chat, Wurf, Systemmeldung                               |
+| `audio { state, serverTime }`         | setzt den Audio-Zustand und die Zeit-Abweichung                                | jede Audio-Änderung                                     |
+| `sfx { assetId, volume }`             | löst ein einmaliges Geräusch aus                                               | `sfx.play`                                              |
+| `ping { from, sceneId, x, y, focus }` | pulsierendes Signal; `focus` zentriert die Ansicht                             | `map.ping`                                              |
+| `ruler { from, sceneId, line }`       | geteiltes Lineal setzen/entfernen (`line: null`)                               | `map.ruler`                                             |
+| `combat { state }`                    | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                 | jede Kampf-Änderung                                     |
+| `presence { online }`                 | Liste der Verbundenen (`'gm'` oder Spieler-ID)                                 | Verbinden/Trennen                                       |
+| `error { message }`                   | zeigt einen Fehler an                                                          | Ablehnung einer Aktion                                  |
 
 `kind` in `upsert`/`remove` ist ein `EntityKind`: `adventure`, `player`, `scene`, `token`, `handout`, `note`,
-`character`, `asset`, `rollTable`.
+`character`, `asset`, `rollTable`, `drawing`.
 
 ## Client → Server
 
@@ -34,22 +36,32 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Szenen und Nebel
 
-| Nachricht        | Richtung | Rechte | Wirkung                                                                                                              |
-| ---------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------- |
-| `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                        |
-| `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridDistance`, `gridUnit`) |
-| `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                |
-| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler                                                       |
-| `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche  |
+| Nachricht        | Richtung | Rechte | Wirkung                                                                                                                          |
+| ---------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                                    |
+| `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridType`, `gridDistance`, `gridUnit`) |
+| `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                            |
+| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler                                                                   |
+| `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche              |
 
 ### Spielfiguren
 
-| Nachricht      | Richtung | Rechte | Wirkung                                                                       |
-| -------------- | -------- | ------ | ----------------------------------------------------------------------------- |
-| `token.create` | C→S      | SL     | neue Figur (Szene, Bild, Farbe, Position, Größe, `hidden`, Besitzer)          |
-| `token.update` | C→S      | SL     | Name, Bild, Farbe, Größe, `hidden`, `ownerPlayerId`                           |
-| `token.move`   | C→S      | SL+S   | Spieler nur eigene, nicht versteckte Figur in der aktiven Szene; sonst `deny` |
-| `token.delete` | C→S      | SL     | löscht die Figur                                                              |
+| Nachricht      | Richtung | Rechte | Wirkung                                                                                                 |
+| -------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `token.create` | C→S      | SL     | neue Figur (Szene, Bild, Farbe, Position, Größe, `hidden`, Besitzer)                                    |
+| `token.update` | C→S      | SL     | Name, Bild, Farbe, Größe, `hidden`, `ownerPlayerId`, `hp`, `hpMax`, `hpVisible`, `conditions`, `locked` |
+| `token.move`   | C→S      | SL+S   | Spieler nur eigene, nicht versteckte, nicht gesperrte Figur in der aktiven Szene; sonst `deny`          |
+| `token.delete` | C→S      | SL     | löscht die Figur                                                                                        |
+
+### Zeichnen, Signal, geteiltes Lineal
+
+| Nachricht        | Richtung | Rechte | Wirkung                                                                                                                                                                                  |
+| ---------------- | -------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `drawing.create` | C→S      | SL+S   | `kind` (free/line/rect/circle/text), `points`, `color`, `width`, `text`, `gmOnly`; Spieler nur aktive Szene, kein `gmOnly`; Punktzahl je Art geprüft; max. 200 je Spieler, 2000 je Szene |
+| `drawing.delete` | C→S      | SL+S   | Spieler nur eigene                                                                                                                                                                       |
+| `drawing.clear`  | C→S      | SL     | alle Zeichnungen einer Szene                                                                                                                                                             |
+| `map.ping`       | C→S      | SL+S   | flüchtig; Spieler nur aktive Szene; `focus` nur SL; max. alle 400 ms                                                                                                                     |
+| `map.ruler`      | C→S      | SL+S   | flüchtig; `line` oder `null`; max. alle 50 ms; kein Echo an Absender                                                                                                                     |
 
 ### Handouts, Notizen
 
