@@ -10,7 +10,7 @@ import {
   Texture,
   type FederatedPointerEvent,
 } from 'pixi.js';
-import { hexCenter, hexRadius, type Scene, type Token } from '@vtt/shared';
+import { fogKey, hexCenter, hexRadius, type Scene, type Token } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
@@ -52,6 +52,23 @@ function drawHexGrid(g: Graphics, w: number, h: number, size: number): void {
 }
 
 /* ---------- Texturen ---------- */
+
+/**
+ * Kartenbild-URL. Spieler bekommen bei Nebel ein serverseitig vernebeltes Bild;
+ * `?f=` wechselt mit dem Nebelstand, damit der Browser es neu lädt.
+ */
+function mapUrl(s: GameState, scene: Scene): string | null {
+  if (!scene.mapAssetId) return null;
+  const base = assetUrl(scene.mapAssetId);
+  return s.me?.role === 'player' && scene.fog.enabled ? `${base}?f=${fogKey(scene.fog)}` : base;
+}
+const baseUrl = (url: string) => url.split('?')[0];
+
+function dropTexture(url: string): void {
+  const p = textures.get(url);
+  textures.delete(url);
+  void p?.then((tex) => tex.destroy(true));
+}
 
 const textures = new Map<string, Promise<Texture>>();
 function loadTexture(url: string): Promise<Texture> {
@@ -268,12 +285,12 @@ class MapRenderer {
       this.clearScene();
       return;
     }
-    const key = `${scene.id}|${scene.mapAssetId}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
+    const key = `${scene.id}|${mapUrl(s, scene)}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
     if (key !== this.sceneKey) {
       const first = this.sceneId !== scene.id;
       this.sceneKey = key;
       this.sceneId = scene.id;
-      this.drawScene(scene);
+      this.drawScene(scene, mapUrl(s, scene));
       if (first) this.fit(scene);
     }
     this.syncTokens(s, scene);
@@ -299,21 +316,27 @@ class MapRenderer {
     this.cancelShape();
   }
 
-  private drawScene(scene: Scene): void {
+  private drawScene(scene: Scene, url: string | null): void {
     const w = scene.mapWidth;
     const h = scene.mapHeight;
-    if (this.mapAsset !== scene.mapAssetId || this.mapLayer.children.length === 0) {
-      this.mapAsset = scene.mapAssetId;
-      this.mapLayer.removeChildren().forEach((c) => c.destroy());
-      this.mapLayer.addChild(new Graphics().rect(0, 0, w, h).fill('#3a332b'));
-      if (scene.mapAssetId) {
-        const id = scene.mapAssetId;
-        void loadTexture(assetUrl(id)).then((tex) => {
-          if (this.mapAsset !== id || this.destroyed) return;
+    if (this.mapAsset !== url || this.mapLayer.children.length === 0) {
+      const sameImage = Boolean(url && this.mapAsset && baseUrl(url) === baseUrl(this.mapAsset));
+      const previous = this.mapAsset;
+      this.mapAsset = url;
+      // Neuer Nebelstand derselben Karte: altes Bild stehen lassen, bis das neue geladen ist.
+      if (!sameImage) {
+        this.mapLayer.removeChildren().forEach((c) => c.destroy());
+        this.mapLayer.addChild(new Graphics().rect(0, 0, w, h).fill('#3a332b'));
+      }
+      if (url) {
+        void loadTexture(url).then((tex) => {
+          if (this.mapAsset !== url || this.destroyed) return;
           const sprite = new Sprite(tex);
           sprite.width = w;
           sprite.height = h;
+          if (sameImage) this.mapLayer.removeChildren(1).forEach((c) => c.destroy());
           this.mapLayer.addChild(sprite);
+          if (previous && previous !== url && previous.includes('?f=')) dropTexture(previous);
         });
       }
     }
