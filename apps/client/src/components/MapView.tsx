@@ -44,6 +44,8 @@ import { useMotion } from '../lib/motion';
 const RULER_SEND_MS = 80;
 /** So lange nach dem Loslassen werden Positions-Echos der gezogenen Figur ignoriert (ms). */
 const DROP_SETTLE_MS = 400;
+/** So lange muss ein neuer Nebel-/Lichtstand stillhalten, bevor das Kartenbild neu kommt. */
+const MAP_SETTLE_MS = 350;
 
 /**
  * Kartenbild-URL. Spieler bekommen bei Nebel ein serverseitig vernebeltes Bild;
@@ -106,6 +108,9 @@ class MapRenderer {
   private sceneKey = '';
   private sceneId: string | null = null;
   private mapAsset: string | null = null;
+  private wantedUrl: string | null = null;
+  private readyUrl: string | null = null;
+  private urlTimer: ReturnType<typeof setTimeout> | undefined;
   private drag: {
     id: string;
     dx: number;
@@ -242,12 +247,13 @@ class MapRenderer {
       this.clearScene();
       return;
     }
-    const key = `${scene.id}|${mapUrl(s, scene)}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
+    const url = this.settledUrl(mapUrl(s, scene));
+    const key = `${scene.id}|${url}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
     if (key !== this.sceneKey) {
       const first = this.sceneId !== scene.id;
       this.sceneKey = key;
       this.sceneId = scene.id;
-      this.drawScene(scene, mapUrl(s, scene));
+      this.drawScene(scene, url);
       if (first) this.fit(scene);
     }
     this.syncTokens(s, scene);
@@ -265,6 +271,29 @@ class MapRenderer {
     this.tokenLayer.eventMode = blocking ? 'none' : 'passive';
     this.app.canvas.style.cursor = blocking ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
+  }
+
+  /**
+   * Neuer Nebel-/Lichtstand derselben Karte erst laden, wenn er kurz stillhält: Beim Ziehen einer
+   * Lichtfigur ändert er sich alle 80 ms, jedes Mal ein neues Bild vom Server wäre zu viel.
+   */
+  private settledUrl(url: string | null): string | null {
+    const shown = this.mapAsset;
+    if (!url || !shown || url === shown || baseUrl(url) !== baseUrl(shown)) {
+      clearTimeout(this.urlTimer);
+      this.wantedUrl = url;
+      return url;
+    }
+    if (url === this.readyUrl) return url;
+    if (url !== this.wantedUrl) {
+      this.wantedUrl = url;
+      clearTimeout(this.urlTimer);
+      this.urlTimer = setTimeout(() => {
+        this.readyUrl = url;
+        if (this.state && !this.destroyed) this.render(this.state);
+      }, MAP_SETTLE_MS);
+    }
+    return shown;
   }
 
   private clearScene(): void {
@@ -724,6 +753,7 @@ class MapRenderer {
 
   destroy(): void {
     this.destroyed = true;
+    clearTimeout(this.urlTimer);
     this.app.ticker.remove(this.tickTokens);
     this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKey);
