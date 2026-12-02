@@ -50,6 +50,7 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
 - Spieler dürfen nur eigene Charaktere als Sprecher nutzen (serverseitig geprüft).
 - DB-Änderungen: kleine Migration für bestehende Datenbanken mitliefern.
 - Keine fremden Bilder/Assets; Beispielinhalte im Code erzeugt. Schriften lokal via `@fontsource` (SIL OFL).
+- Sounds: per Web Audio erzeugt (`lib/sfxSynth.ts`) oder nur CC0/eigene Aufnahmen, jede Datei in `assets/sounds/CREDITS.md`.
 - Kein externer Server zur Laufzeit (keine CDNs, kein Tracking).
 
 ## Stand (2026-12-02)

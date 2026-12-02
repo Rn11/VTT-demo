@@ -361,12 +361,19 @@ function sparkle(at: Vector3, color: string, count: number, startMs: number): Bu
 /** Nur eine Animation gleichzeitig: schont WebGL-Kontexte bei schnellen Würfen. */
 let stopCurrent: (() => void) | null = null;
 
+/** Rückmeldungen für Geräusche, synchron zur Animation. */
+export interface DiceSoundHooks {
+  /** Anzahl Aufpralle seit dem letzten Bild. */
+  onHits(count: number): void;
+}
+
 /** Spielt einen Wurf in `host` ab und räumt danach alles weg. */
 export function playDice(
   host: HTMLElement,
   dice: Die3D[],
   color: string,
   style: DiceStyle = 'glass',
+  sound?: DiceSoundHooks,
 ): void {
   const specs = specsFor(dice);
   if (specs.length === 0) return;
@@ -493,6 +500,7 @@ export function playDice(
   const start = performance.now();
   let frame = 0;
   let last = start;
+  let lastF = -1;
   const dispose = () => {
     cancelAnimationFrame(frame);
     for (const g of geometries) g.dispose();
@@ -511,6 +519,14 @@ export function playDice(
     const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     const f = Math.min(lastFrame, (elapsed / 1000) * FPS);
+    if (sound) {
+      const hits = items.reduce(
+        (n, it) => n + it.track.impacts.filter((i) => i > lastF && i <= f).length,
+        0,
+      );
+      if (hits > 0) sound.onHits(hits);
+    }
+    lastF = f;
     for (const it of items) {
       const n = it.track.positions.length - 1;
       const i0 = Math.min(n, Math.floor(f));
