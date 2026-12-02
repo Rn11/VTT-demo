@@ -225,6 +225,21 @@ export const de = {
   advHint: 'Gilt für den nächsten W20-Wurf: zwei Würfel, der höhere bzw. niedrigere zählt.',
   reroll: 'Erneut würfeln',
 
+  // Zufallstabellen
+  tabTables: 'Tabellen',
+  newTable: 'Neue Tabelle',
+  noTables: 'Noch keine Zufallstabellen.',
+  tablesHint: 'Eine Zeile pro Ergebnis. Häufigere Ergebnisse einfach mehrfach eintragen.',
+  tableName: 'Name der Tabelle',
+  tableRows: 'Einträge',
+  tableRowsHint: '3 Goblins\nEin verirrter Händler\nNichts passiert',
+  tableCount: '{n} Einträge',
+  tableRollOpen: 'Würfeln',
+  tableRollHidden: 'Verdeckt',
+
+  dice3d: '3D',
+  dice3dHint: '3D-Würfel über der Karte zeigen (nur auf diesem Gerät)',
+
   // Kampf
   tabCombat: 'Kampf',
   combatRound: 'Runde {n}',

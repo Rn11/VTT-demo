@@ -72,6 +72,12 @@ const exportSchema = z.object({
       }),
     )
     .max(5000),
+  rollTables: z
+    .array(
+      z.object({ id: idS, name: z.string().max(80), rows: z.array(z.string().max(500)).max(200) }),
+    )
+    .max(1000)
+    .default([]),
   notes: z
     .array(
       z.object({
@@ -147,6 +153,7 @@ export function exportAdventure(
       visibility: h.visibility === 'some' ? 'none' : h.visibility,
     })),
     notes: data.notes.map(({ updatedAt: _u, ...n }) => n),
+    rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
   };
   files['adventure.json'] = strToU8(JSON.stringify(json, null, 2));
@@ -301,6 +308,11 @@ async function writeImport(
         h.visibility === 'some' ? 'none' : h.visibility,
         now,
       );
+    }
+    for (const rt of parsed.rollTables) {
+      db.prepare(
+        'INSERT INTO roll_tables (id, adventure_id, name, rows, updated_at) VALUES (?, ?, ?, ?, ?)',
+      ).run(fresh(rt.id), advId, rt.name, JSON.stringify(rt.rows), now);
     }
     for (const n of parsed.notes) {
       db.prepare(
