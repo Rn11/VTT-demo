@@ -6,6 +6,9 @@ import type { Condition } from '@vtt/shared';
  * Alles aus der Zeit berechnet (kein Zustand je Teilchen), daher billig und ohne Drift.
  */
 
+/** Wie renderLoop AMBIENT_MS: öfter wird bei Daueranimationen ohnehin nicht gezeichnet. */
+const DRAW_MS = 50;
+
 type Motion = 'rise' | 'fall' | 'orbit' | 'crown' | 'spin' | 'wisp';
 
 interface AuraStyle {
@@ -125,6 +128,7 @@ export class ConditionAura {
   private active: Condition[] = [];
   private radius = 0;
   private motion = true;
+  private lastDraw = -Infinity;
 
   constructor() {
     this.back.eventMode = 'none';
@@ -144,8 +148,11 @@ export class ConditionAura {
     return this.motion && this.active.length > 0;
   }
 
+  /** Neu zeichnen höchstens mit der Bildrate der Daueranimationen (Geometrie neu bauen kostet). */
   tick(now: number): void {
-    if (this.animated) this.draw(now);
+    if (!this.animated || now - this.lastDraw < DRAW_MS) return;
+    this.lastDraw = now;
+    this.draw(now);
   }
 
   private draw(now: number): void {
