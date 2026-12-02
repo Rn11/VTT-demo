@@ -10,6 +10,7 @@ import type {
   Message,
   Note,
   Player,
+  QuickRoll,
   RollResult,
   Scene,
   Token,
@@ -121,6 +122,7 @@ export const toCharacter = (r: Row): Character => ({
   templateId: str(r.template_id),
   values: parseJson<Character['values']>(r.data, {}),
   custom: parseJson<CustomField[]>(r.custom, []),
+  quickRolls: parseJson<QuickRoll[]>(r.quick_rolls, []),
   ownerPlayerId: strOrNull(r.owner_player_id),
 });
 

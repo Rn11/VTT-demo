@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { Message, RolledTerm } from '@vtt/shared';
+import { applyAdvantage, type Advantage, type Message, type RolledTerm } from '@vtt/shared';
 import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
 import { send } from '../lib/socket';
 import { setSpeaker, speakableCharacters, useSpeaker } from '../lib/speaker';
@@ -8,6 +8,29 @@ import { describeDice, diceExpr, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
+
+const ADVANTAGE: { mode: Advantage; key: TextKey }[] = [
+  { mode: 'normal', key: 'advNormal' },
+  { mode: 'advantage', key: 'advAdvantage' },
+  { mode: 'disadvantage', key: 'advDisadvantage' },
+];
+
+/** Denselben Wurf noch einmal: gleicher Ausdruck, gleiche Bezeichnung, gleiche Sichtbarkeit. */
+function reroll(m: Message): void {
+  const s = useGame.getState();
+  const me = s.me;
+  const char = speakableCharacters(s.characters, me?.role, me?.playerId).find(
+    (c) => c.name === m.characterName,
+  );
+  send({
+    type: 'dice.roll',
+    expression: m.roll!.expression,
+    label: m.text || undefined,
+    hidden: m.hidden,
+    as: char?.id ?? null,
+    ...(m.target !== null ? { target: m.target } : {}),
+  });
+}
 
 const OUTCOME: Record<SuccessLevel, { key: TextKey; cls: string }> = {
   extreme: { key: 'outcomeExtreme', cls: 'success' },
@@ -91,6 +114,9 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
     minute: '2-digit',
   });
   const author = m.authorId === 'gm' ? t('asGm') : m.authorName;
+  const mine = useGame((s) =>
+    s.me?.role === 'gm' ? m.authorId === 'gm' : m.authorId === s.me?.playerId,
+  );
   return (
     <li className={`msg msg-${m.kind}${m.hidden ? ' msg-hidden' : ''}`} data-testid="log-entry">
       <div className="msg-head">
@@ -107,6 +133,17 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           )}
         </span>
         <time>{time}</time>
+        {mine && m.kind === 'roll' && m.roll && (
+          <button
+            type="button"
+            className="icon reroll"
+            title={t('reroll')}
+            aria-label={t('reroll')}
+            onClick={() => reroll(m)}
+          >
+            ↻
+          </button>
+        )}
       </div>
       {m.kind === 'roll' && m.roll ? <RollBody m={m} /> : <div className="msg-text">{m.text}</div>}
       {m.hidden && <div className="hidden-note">🔒 {t('hiddenRollInfo')}</div>}
@@ -147,6 +184,8 @@ export function LogPanel() {
   const [expr, setExpr] = useState('');
   const [label, setLabel] = useState('');
   const [hidden, setHidden] = useState(false);
+  const [advantage, setAdvantage] = useState<Advantage>('normal');
+  const quickRolls = useGame((s) => (speaker ? s.characters[speaker]?.quickRolls : undefined));
   const [chat, setChat] = useState('');
   const list = useRef<HTMLOListElement>(null);
 
@@ -155,10 +194,17 @@ export function LogPanel() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
-  const roll = (expression: string) => {
+  const roll = (expression: string, fixedLabel?: string) => {
     if (!expression.trim()) return;
-    send({ type: 'dice.roll', expression, label: label.trim() || undefined, hidden, as: speaker });
+    send({
+      type: 'dice.roll',
+      expression: applyAdvantage(expression, advantage),
+      label: fixedLabel ?? (label.trim() || undefined),
+      hidden,
+      as: speaker,
+    });
     setLabel('');
+    setAdvantage('normal');
   };
 
   const onRoll = (e: FormEvent) => {
@@ -187,6 +233,34 @@ export function LogPanel() {
       </ol>
       <div className="dice-box">
         <SpeakerSelect />
+        {quickRolls && quickRolls.length > 0 && (
+          <div className="quick-rolls" data-testid="quick-rolls">
+            {quickRolls.map((q, i) => (
+              <button
+                key={i}
+                type="button"
+                className="small secondary"
+                title={q.expression}
+                onClick={() => roll(q.expression, q.label)}
+              >
+                🎲 {q.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="advantage" role="group" title={t('advHint')}>
+          {ADVANTAGE.map((a) => (
+            <button
+              key={a.mode}
+              type="button"
+              className={`small ${advantage === a.mode ? '' : 'secondary'}`}
+              aria-pressed={advantage === a.mode}
+              onClick={() => setAdvantage(a.mode)}
+            >
+              {t(a.key)}
+            </button>
+          ))}
+        </div>
         <div className="quick-dice">
           {QUICK.map((s) => (
             <button
