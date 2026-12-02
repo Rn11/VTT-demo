@@ -65,6 +65,7 @@ Mit **Aus anderen Abenteuern** (im Abschnitt „Bilder“) übernimmst du Dateie
 Im Abschnitt „Karte: …“ der gewählten Szene:
 
 - **Raster anzeigen**: Raster ein- oder ausblenden.
+- **Raster**: Quadrate oder Sechsecke (Hex, Spitze oben). Figuren rasten auf Feldmitten ein, das Lineal zählt Hex-Felder.
 - **Rastergröße (Pixel pro Feld)**: zwischen 10 und 500. Passe sie an die Kästchen deiner Karte an.
 - **Maßstab pro Feld** und **Einheit** (m, ft, km oder mi): Das Lineal rechnet damit Felder in Strecke um.
 
@@ -102,10 +103,19 @@ Bestehende Figur ändern: Auf der Karte anklicken, dann erscheint „Ausgewählt
 
 Hake **Für Spieler versteckt** an. Auf deiner Karte ist die Figur dann halbtransparent, Spieler sehen sie nicht. Der Server schickt versteckte Figuren gar nicht erst an Spieler. Zum Aufdecken den Haken wieder entfernen und speichern.
 
+### Lebenspunkte, Zustände, Sperre
+
+Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
+
+- **LP** und **max.**: setzen einen Balken über der Figur (grün → gelb → rot). **−**/**+** ändern um 1, leeres Feld entfernt den Balken.
+- **LP für Spieler sichtbar**: ohne Haken sehen Spieler den Balken nur bei eigenen Figuren; der Server schickt die Werte sonst nicht.
+- **Zustände** (vergiftet, bewusstlos, liegend, …): Symbol über der Figur, für alle sichtbar.
+- **Gesperrt**: Figur lässt sich nicht ziehen, auch nicht von dir (Schloss-Symbol). Zum Bewegen Haken entfernen.
+
 ### Wer darf Figuren ziehen
 
-- Du (SL) kannst alle Figuren ziehen.
-- Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur nicht versteckt ist.
+- Du (SL) kannst alle nicht gesperrten Figuren ziehen.
+- Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur weder versteckt noch gesperrt ist.
 
 ## Nebel des Krieges
 
@@ -158,7 +168,25 @@ Das Lineal steht allen offen, auch Spielern.
 2. Auf der Karte ziehen. Die Anzeige lautet z. B. „4 Felder · 6 m“.
 3. **Esc** beendet das Lineal.
 
+Haken **Für alle zeigen** (erscheint bei aktivem Lineal): Die anderen sehen dein Lineal live mit.
+
 Auch beim Ziehen einer Figur erscheint die zurückgelegte Strecke. Die Umrechnung stellst du pro Szene mit **Maßstab pro Feld** und **Einheit** ein, siehe [Raster und Maßstab](#raster-und-maßstab).
+
+## Zeichnen und Markieren
+
+In „Kartenwerkzeuge“ **Zeichnen** öffnet die Zeichenleiste (für alle, auch Spieler):
+
+- **Freihand**, **Linie**, **Rechteck**, **Kreis**: auf der Karte ziehen. **Text**: klicken und Text eingeben.
+- **Farbe** und **Stärke** gelten für neue Zeichnungen.
+- **Radierer**: Zeichnung anklicken löscht sie. Spieler löschen nur eigene, du alle.
+- **Nur für mich** (nur SL): Zeichnungen sehen nur du, z. B. Fallen oder Notizen auf der Karte. Sie erscheinen bei dir halbtransparent.
+- **Alle Zeichnungen löschen** (nur SL): räumt die Karte der Szene auf.
+
+Grenzen: 200 Zeichnungen pro Spieler und 2000 pro Szene.
+
+## Signal (Ping)
+
+**Doppelklick** oder **Alt+Klick** auf die Karte setzt ein kurzes, pulsierendes Signal für alle (in deiner bzw. der Spielerfarbe). Mit **Umschalt** dazu ziehst du als SL alle Ansichten an diese Stelle. Signale auf einer Szene, die du nur vorbereitest, sehen Spieler nicht.
 
 ## Notizen
 

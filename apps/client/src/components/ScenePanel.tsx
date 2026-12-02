@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Token } from '@vtt/shared';
+import { hexCenter, type Token } from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { mapCenter } from './MapView';
+import { TokenExtras } from './TokenExtras';
 import { LibraryPicker } from './LibraryPicker';
 import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
 
@@ -104,6 +105,22 @@ function SceneSettings() {
             }
           />
           {t('grid')}
+        </label>
+        <label className="inline">
+          {t('gridType')}
+          <select
+            value={scene.gridType}
+            onChange={(e) =>
+              send({
+                type: 'scene.update',
+                id: scene.id,
+                gridType: e.target.value === 'hex' ? 'hex' : 'square',
+              })
+            }
+          >
+            <option value="square">{t('gridSquare')}</option>
+            <option value="hex">{t('gridHex')}</option>
+          </select>
         </label>
         <label className="inline">
           {t('gridSize')}
@@ -208,8 +225,12 @@ function TokenForm({ token }: { token?: Token }) {
     }
     const c = mapCenter() ?? { x: scene.mapWidth / 2, y: scene.mapHeight / 2 };
     const g = scene.gridSize;
-    const x = scene.gridVisible ? (Math.floor(c.x / g) + 0.5) * g : c.x;
-    const y = scene.gridVisible ? (Math.floor(c.y / g) + 0.5) * g : c.y;
+    const square = {
+      x: scene.gridVisible ? (Math.floor(c.x / g) + 0.5) * g : c.x,
+      y: scene.gridVisible ? (Math.floor(c.y / g) + 0.5) * g : c.y,
+    };
+    const { x, y } =
+      scene.gridVisible && scene.gridType === 'hex' ? hexCenter(c.x, c.y, g) : square;
     send({
       type: 'token.create',
       sceneId,
@@ -329,6 +350,7 @@ export function ScenePanel() {
       {hasScene && (
         <Section title={selected ? `${t('selectedToken')}: ${selected.name}` : t('newToken')}>
           {selected ? <TokenForm key={selected.id} token={selected} /> : <TokenForm key="new" />}
+          {selected && <TokenExtras token={selected} />}
           {!selected && <p className="muted small">{t('noSelection')}</p>}
         </Section>
       )}

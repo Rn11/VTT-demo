@@ -5,7 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 type StoreState = {
-  tokens: Record<string, { id: string; name: string; x: number; y: number; hidden: boolean }>;
+  tokens: Record<
+    string,
+    { id: string; name: string; x: number; y: number; hidden: boolean; conditions: string[] }
+  >;
   handouts: Record<string, { title: string }>;
   notes: Record<string, unknown>;
   drawings: Record<string, { kind: string }>;
@@ -147,6 +150,15 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect
     .poll(async () => Math.abs(((await state(player)).ping?.x ?? -1e6) - (hero.x + 40)))
     .toBeLessThan(2);
+
+  // Zustand an der Heldin: Spieler sieht ihn
+  await gm.getByRole('tab', { name: 'Szene' }).click();
+  const heroNow = await toPage(gm, hero.x + 140, hero.y + 70);
+  await gm.mouse.click(heroNow.x, heroNow.y);
+  await gm.getByRole('button', { name: /vergiftet/ }).click();
+  await expect
+    .poll(async () => (await state(player)).tokens[hero.id]?.conditions)
+    .toEqual(['poisoned']);
 
   // Handout aufdecken
   await gm.getByRole('tab', { name: 'Handouts' }).click();

@@ -10,8 +10,7 @@ Zentrale Datei: `apps/server/src/visibility.ts`. Verteilt wird über `apps/serve
 
 ```ts
 export type Viewer =
-  | { role: 'gm'; gmId: string; name: string }
-  | { role: 'player'; playerId: string; name: string };
+  { role: 'gm'; gmId: string; name: string } | { role: 'player'; playerId: string; name: string };
 ```
 
 `viewerFor` in `app.ts` bestimmt ihn beim WebSocket-Aufbau aus den Cookies. Die Spielleitung des Abenteuers geht vor
@@ -19,27 +18,29 @@ einem Spieler-Cookie. Die Spielleitung sieht alles, Spieler nur das Freigegebene
 
 ## Regeln je Entität (`visibleEntity`)
 
-| Entität     | Spielleitung | Spieler                                                                                                                                                 |
-| ----------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adventure` | alles        | ohne `inviteToken`                                                                                                                                      |
-| `player`    | alle         | alle (Name, Farbe)                                                                                                                                      |
-| `scene`     | alle         | nur die **aktive** Szene (inkl. ihrer Nebelformen, die der Client zum Zeichnen braucht)                                                                 |
-| `token`     | alle         | nicht `hidden`, nur aktive Szene; fremde Figuren nur, wenn sie nicht unter Nebel liegen (`isRevealed`); **eigene** Figuren bleiben unter Nebel sichtbar |
-| `handout`   | alle         | `visibility: 'all'`, oder `'some'` und eigene ID in `playerIds`; `playerIds` wird für Spieler geleert                                                   |
-| `note`      | alle         | nie                                                                                                                                                     |
-| `character` | alle         | nur mit Besitzer (`ownerPlayerId` gesetzt); NSC-Bögen nie. Es sind alle Spieler-Charaktere sichtbar, nicht nur eigene                                   |
-| `asset`     | alle         | nie (Listen); Dateien liefert `GET /api/assets/:id` nur an Mitglieder des Abenteuers                                                                    |
-| `rollTable` | alle         | nie                                                                                                                                                     |
-| unbekannt   | alle         | `default: return null`, also **standardmäßig unsichtbar**                                                                                               |
+| Entität     | Spielleitung | Spieler                                                                                                                                                                                                              |
+| ----------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adventure` | alles        | ohne `inviteToken`                                                                                                                                                                                                   |
+| `player`    | alle         | alle (Name, Farbe)                                                                                                                                                                                                   |
+| `scene`     | alle         | nur die **aktive** Szene (inkl. ihrer Nebelformen, die der Client zum Zeichnen braucht)                                                                                                                              |
+| `token`     | alle         | nicht `hidden`, nur aktive Szene; fremde Figuren nur, wenn sie nicht unter Nebel liegen (`isRevealed`); **eigene** Figuren bleiben unter Nebel sichtbar; `hp`/`hpMax` nur bei eigenen oder `hpVisible`, sonst `null` |
+| `handout`   | alle         | `visibility: 'all'`, oder `'some'` und eigene ID in `playerIds`; `playerIds` wird für Spieler geleert                                                                                                                |
+| `note`      | alle         | nie                                                                                                                                                                                                                  |
+| `character` | alle         | nur mit Besitzer (`ownerPlayerId` gesetzt); NSC-Bögen nie. Es sind alle Spieler-Charaktere sichtbar, nicht nur eigene                                                                                                |
+| `asset`     | alle         | nie (Listen); Dateien liefert `GET /api/assets/:id` nur an Mitglieder des Abenteuers                                                                                                                                 |
+| `drawing`   | alle         | nicht `gmOnly`, nur aktive Szene; Entfernen geht nur an Empfänger, die sie sehen durften (`broadcastRemoveVisible`)                                                                                                  |
+| `rollTable` | alle         | nie                                                                                                                                                                                                                  |
+| unbekannt   | alle         | `default: return null`, also **standardmäßig unsichtbar**                                                                                                                                                            |
 
 Weitere Filter außerhalb von `visibleEntity`:
 
-| Was       | Funktion                             | Regel für Spieler                                                                                 |
-| --------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Protokoll | `visibleMessage`                     | verdeckte Nachrichten (`hidden`) nur für den Autor (`authorId === playerId`) und die Spielleitung |
-| Kampf     | `visibleCombat`                      | verdeckte Teilnehmer entfernt; ist ein verdeckter Teilnehmer am Zug, ist `currentId` `null`       |
-| Audio     | `audioForPlayer` (`shared/audio.ts`) | Playlists gekürzt: Spieler sehen nur den aktuellen Titel, keine kommenden                         |
-| Snapshot  | `buildSnapshot`                      | wendet alles oben auf einmal an; `me` enthält Rolle und eigene ID                                 |
+| Was         | Funktion                             | Regel für Spieler                                                                                 |
+| ----------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Protokoll   | `visibleMessage`                     | verdeckte Nachrichten (`hidden`) nur für den Autor (`authorId === playerId`) und die Spielleitung |
+| Kampf       | `visibleCombat`                      | verdeckte Teilnehmer entfernt; ist ein verdeckter Teilnehmer am Zug, ist `currentId` `null`       |
+| Audio       | `audioForPlayer` (`shared/audio.ts`) | Playlists gekürzt: Spieler sehen nur den aktuellen Titel, keine kommenden                         |
+| Ping/Lineal | `pointers.ts`                        | flüchtig; nur Signale der aktiven Szene an Spieler, Vorbereitungsszene nur SL                     |
+| Snapshot    | `buildSnapshot`                      | wendet alles oben auf einmal an; `me` enthält Rolle und eigene ID                                 |
 
 Systemmeldungen, die etwas Verdecktes betreffen, werden mit `hidden` erzeugt (z. B. „Effekt … endet“ bei verdecktem
 Teilnehmer in `combat.ts`, `announceExpired`). Initiative-Würfe verdeckter Teilnehmer sind ebenfalls `hidden`.

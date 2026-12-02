@@ -10,7 +10,7 @@ import {
   Texture,
   type FederatedPointerEvent,
 } from 'pixi.js';
-import type { Scene, Token } from '@vtt/shared';
+import { hexCenter, hexRadius, type Scene, type Token } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
@@ -21,6 +21,7 @@ import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer } from './map/MeasureLayer';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { PingLayer } from './map/PingLayer';
+import { CONDITION_ICONS } from './map/conditions';
 import { InitiativeBar } from './CombatPanel';
 import { Dice3DOverlay } from './Dice3D';
 
@@ -31,6 +32,23 @@ const fogOp = (tool: MapTool) => (tool.startsWith('fog-reveal') ? 'reveal' : 'hi
 const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
+
+/** Zeichnet ein Hex-Raster (Spitze oben) über die Kartenfläche. */
+function drawHexGrid(g: Graphics, w: number, h: number, size: number): void {
+  const R = hexRadius(size);
+  const rowH = R * 1.5;
+  for (let row = 0; row * rowH <= h + R; row++) {
+    const cy = row * rowH;
+    const offset = row % 2 === 0 ? 0 : size / 2;
+    for (let cx = -offset; cx <= w + size; cx += size) {
+      // Nur drei Kanten je Feld, die übrigen zeichnen die Nachbarn.
+      g.moveTo(cx - size / 2, cy - R / 2)
+        .lineTo(cx, cy - R)
+        .lineTo(cx + size / 2, cy - R / 2)
+        .lineTo(cx + size / 2, cy + R / 2);
+    }
+  }
+}
 
 /* ---------- Texturen ---------- */
 
@@ -60,6 +78,18 @@ class TokenView {
   private sprite: Sprite | null = null;
   private label: Text;
   private assetId: string | null = null;
+  /** Lebenspunkte-Balken. */
+  private hpBar = new Graphics();
+  /** Zustände und Schloss über der Figur. */
+  private badges = new Text({
+    text: '',
+    style: {
+      fontFamily: 'system-ui, sans-serif',
+      fontSize: 14,
+      fill: '#ffffff',
+      stroke: { color: '#000000', width: 3 },
+    },
+  });
 
   constructor() {
     this.label = new Text({
@@ -72,7 +102,8 @@ class TokenView {
       },
     });
     this.label.anchor.set(0.5, 0);
-    this.root.addChild(this.body, this.mask, this.ring, this.label);
+    this.badges.anchor.set(0.5, 1);
+    this.root.addChild(this.body, this.mask, this.ring, this.label, this.hpBar, this.badges);
     this.root.eventMode = 'static';
   }
 
@@ -99,6 +130,7 @@ class TokenView {
       });
     this.label.text = tok.name;
     this.label.position.set(0, r + 2);
+    this.drawExtras(tok, r, grid);
     this.label.style.fontSize = Math.max(11, Math.min(18, grid * 0.22));
     this.root.alpha = tok.hidden ? 0.45 : 1;
     this.root.cursor = draggable ? 'grab' : 'default';
@@ -121,6 +153,26 @@ class TokenView {
       }
     }
     this.fitSprite(r);
+  }
+
+  private drawExtras(tok: Token, r: number, grid: number): void {
+    const h = Math.max(4, grid * 0.08);
+    const top = -r - h - 3;
+    this.hpBar.clear();
+    if (tok.hp !== null && tok.hpMax) {
+      const share = Math.max(0, Math.min(1, tok.hp / tok.hpMax));
+      const color = share > 0.5 ? '#4caf50' : share > 0.25 ? '#e0a030' : '#c0392b';
+      this.hpBar
+        .rect(-r, top, r * 2, h)
+        .fill({ color: '#000000', alpha: 0.7 })
+        .rect(-r, top, r * 2 * share, h)
+        .fill(color);
+    }
+    const icons = tok.conditions.map((c) => CONDITION_ICONS[c]);
+    if (tok.locked) icons.push('🔒');
+    this.badges.text = icons.join(' ');
+    this.badges.style.fontSize = Math.max(11, Math.min(20, grid * 0.24));
+    this.badges.position.set(0, tok.hp !== null && tok.hpMax ? top - 1 : -r - 2);
   }
 
   private fitSprite(r: number): void {
@@ -215,7 +267,7 @@ class MapRenderer {
       this.clearScene();
       return;
     }
-    const key = `${scene.id}|${scene.mapAssetId}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}`;
+    const key = `${scene.id}|${scene.mapAssetId}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
     if (key !== this.sceneKey) {
       const first = this.sceneId !== scene.id;
       this.sceneKey = key;
@@ -265,7 +317,10 @@ class MapRenderer {
       }
     }
     this.grid.clear();
-    if (scene.gridVisible) {
+    if (scene.gridVisible && scene.gridType === 'hex') {
+      drawHexGrid(this.grid, w, h, scene.gridSize);
+      this.grid.stroke({ width: 1, color: '#000000', alpha: 0.35 });
+    } else if (scene.gridVisible) {
       const g = scene.gridSize;
       for (let x = 0; x <= w; x += g) this.grid.moveTo(x, 0).lineTo(x, h);
       for (let y = 0; y <= h; y += g) this.grid.moveTo(0, y).lineTo(w, y);
@@ -289,8 +344,7 @@ class MapRenderer {
         this.tokenLayer.addChild(v.root);
         v.root.on('pointerdown', (e) => this.onTokenDown(e, tok.id));
       }
-      const draggable =
-        isGm || (tok.ownerPlayerId !== null && tok.ownerPlayerId === s.me?.playerId);
+      const draggable = this.canDrag(tok.id);
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
       const highlighted = (isGm && s.selectedTokenId === tok.id) || tok.id === turnTokenId;
       view.update(tok, scene.gridSize, highlighted, draggable, ownerColor);
@@ -317,7 +371,7 @@ class MapRenderer {
   private canDrag(id: string): boolean {
     const s = this.state;
     const tok = s?.tokens[id];
-    if (!s || !tok) return false;
+    if (!s || !tok || tok.locked) return false;
     return (
       s.me?.role === 'gm' || (tok.ownerPlayerId !== null && tok.ownerPlayerId === s.me?.playerId)
     );
@@ -500,7 +554,9 @@ class MapRenderer {
     const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
     if (!view || !tok || !scene) return;
     let { x, y } = view.root;
-    if (scene.gridVisible) {
+    if (scene.gridVisible && scene.gridType === 'hex') {
+      ({ x, y } = hexCenter(x, y, scene.gridSize));
+    } else if (scene.gridVisible) {
       const g = scene.gridSize;
       const odd = Math.round(tok.size) % 2 === 1 || tok.size < 1;
       const snap = (v: number) => (odd ? (Math.floor(v / g) + 0.5) * g : Math.round(v / g) * g);

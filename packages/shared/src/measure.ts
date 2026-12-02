@@ -1,3 +1,5 @@
+import { hexDistance } from './hex';
+
 export interface Measurement {
   /** Rasterfelder (Diagonale zählt wie ein gerades Feld, wie bei D&D 5e). */
   cells: number;
@@ -13,7 +15,12 @@ export function measure(
   by: number,
   gridSize: number,
   gridDistance: number,
+  gridType: 'square' | 'hex' = 'square',
 ): Measurement {
+  if (gridType === 'hex') {
+    const cells = hexDistance(ax, ay, bx, by, gridSize);
+    return { cells, distance: Math.round(cells * gridDistance * 100) / 100 };
+  }
   const dx = Math.abs(bx - ax) / gridSize;
   const dy = Math.abs(by - ay) / gridSize;
   const cells = Math.round(Math.max(dx, dy));

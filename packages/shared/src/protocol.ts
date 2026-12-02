@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONDITIONS } from './types';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -25,6 +26,8 @@ const longText = z.string().max(20_000);
 const channel = z.enum(['music', 'ambience']);
 export const MAX_PLAYLIST = 100;
 
+const hpValue = z.number().int().min(-9999).max(99_999);
+
 export const fieldValue = z.union([z.string().max(5000), z.number().finite(), z.boolean()]);
 
 export const clientMessage = z.discriminatedUnion('type', [
@@ -37,6 +40,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     mapAssetId: id.nullable().optional(),
     gridSize: z.number().int().min(10).max(500).optional(),
     gridVisible: z.boolean().optional(),
+    gridType: z.enum(['square', 'hex']).optional(),
     gridDistance: z.number().min(0.01).max(10_000).optional(),
     gridUnit: z.string().trim().min(1).max(8).optional(),
   }),
@@ -80,6 +84,11 @@ export const clientMessage = z.discriminatedUnion('type', [
     size: z.number().min(0.25).max(20).optional(),
     hidden: z.boolean().optional(),
     ownerPlayerId: id.nullable().optional(),
+    hp: hpValue.nullable().optional(),
+    hpMax: hpValue.min(1).nullable().optional(),
+    hpVisible: z.boolean().optional(),
+    conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
+    locked: z.boolean().optional(),
   }),
   z.object({ type: z.literal('token.move'), id, x: coord, y: coord }),
   z.object({ type: z.literal('token.delete'), id }),
