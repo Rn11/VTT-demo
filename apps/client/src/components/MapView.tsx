@@ -195,7 +195,8 @@ class MapRenderer {
       busy = v.tick(now, ticker.deltaMS) || busy;
     }
     const fading = this.updateLighting(now, ticker.deltaMS);
-    this.tokenFx = this.doors.tick(now) || fading || busy;
+    const casting = this.draw.layer.tickCasts(now);
+    this.tokenFx = this.doors.tick(now) || fading || casting || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
     this.weather.tick(now, this.app.screen.width, this.app.screen.height);

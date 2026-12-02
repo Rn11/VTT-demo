@@ -76,4 +76,14 @@ describe('sfxFor', () => {
     });
     expect(sfxFor(prev, added)).toEqual([]);
   });
+
+  it('zischt beim Wirken einer neuen Schablone, nicht bei anderen Zeichnungen', () => {
+    const prev = view({ drawings: { a: { kind: 'line' } } });
+    expect(sfxFor(prev, view({ drawings: { a: { kind: 'line' }, b: { kind: 'burst' } } }))).toEqual(
+      ['spell'],
+    );
+    expect(sfxFor(prev, view({ drawings: { a: { kind: 'line' }, c: { kind: 'free' } } }))).toEqual(
+      [],
+    );
+  });
 });

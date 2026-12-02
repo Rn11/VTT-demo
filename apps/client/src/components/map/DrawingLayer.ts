@@ -7,6 +7,7 @@ import {
   seededRandom,
   templateSize,
 } from './templates';
+import { CastBurst } from './CastBurst';
 
 /** Sichtbarkeit von SL-Zeichnungen für die SL selbst (zur Unterscheidung). */
 const GM_ONLY_ALPHA = 0.55;
@@ -181,6 +182,10 @@ export class DrawingLayer {
   /** Funken an (aus bei „Weniger Bewegung“). */
   private sparkle = true;
   private lastSparkDraw = 0;
+  /** Wirk-Effekte neu erschienener Schablonen. */
+  private casts = new Map<string, CastBurst>();
+  /** Erst nach dem ersten Abgleich gelten Schablonen als „neu gewirkt“ (nicht beim Laden). */
+  private primed = false;
 
   constructor() {
     this.root.eventMode = 'none';
@@ -205,13 +210,33 @@ export class DrawingLayer {
         view.addChild(fx.g);
         this.sparks.set(d.id, fx);
       }
+      if (!known && this.primed && this.sparkle && isTemplateKind(d.kind) && d.points.length >= 4)
+        this.cast(d.id, d.kind, d.points, d.color);
     }
+    this.primed = true;
     for (const [id, v] of this.views)
       if (!seen.has(id)) {
         this.dropSparks(id);
         v.view.destroy();
         this.views.delete(id);
       }
+  }
+
+  private cast(id: string, kind: 'cone' | 'burst', points: readonly number[], color: string) {
+    this.casts.get(id)?.g.destroy();
+    const fx = new CastBurst(kind, points, color, id, performance.now());
+    this.root.addChild(fx.g);
+    this.casts.set(id, fx);
+  }
+
+  /** Wirk-Effekte weiterzeichnen (jedes Bild); true, solange einer läuft. */
+  tickCasts(now: number): boolean {
+    for (const [id, fx] of this.casts)
+      if (!fx.draw(now)) {
+        fx.g.destroy();
+        this.casts.delete(id);
+      }
+    return this.casts.size > 0;
   }
 
   private dropSparks(id: string): void {
@@ -262,6 +287,9 @@ export class DrawingLayer {
   }
 
   clear(): void {
+    for (const fx of this.casts.values()) fx.g.destroy();
+    this.casts.clear();
+    this.primed = false;
     for (const fx of this.sparks.values()) fx.g.destroy();
     this.sparks.clear();
     for (const v of this.views.values()) v.view.destroy();
