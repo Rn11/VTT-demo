@@ -2098,3 +2098,53 @@ button {
 .tabs button.active .tab-icon {
   filter: drop-shadow(0 0 4px rgba(235, 207, 134, 0.45));
 }
+
+/* Szenenwechsel: dunkler Vorhang mit Szenennamen, löst sich auf. */
+.scene-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #1f1810 0%, #0b0806 75%);
+  animation: scene-curtain 1.6s ease-in forwards;
+}
+.scene-curtain-title {
+  font-family: var(--font-title);
+  font-size: clamp(1.6rem, 4.5vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-hi);
+  text-shadow:
+    0 0 22px rgba(235, 207, 134, 0.45),
+    0 3px 0 rgba(0, 0, 0, 0.85);
+  padding: 0 24px;
+  text-align: center;
+  animation: scene-curtain-title 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes scene-curtain {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes scene-curtain-title {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+    letter-spacing: 0.2em;
+  }
+  35% {
+    opacity: 1;
+    transform: none;
+    letter-spacing: 0.08em;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}

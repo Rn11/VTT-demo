@@ -30,6 +30,7 @@ import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { Dice3DOverlay } from './Dice3D';
 import { CritFlash } from './CritFlash';
+import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Polygonecken bzw. Mindestgröße eines Rechtecks. */
@@ -868,6 +869,7 @@ export function MapView() {
       <SelectedTokenChip />
       <Dice3DOverlay />
       <CritFlash />
+      <SceneCurtain />
       <div className="map-hint">{hint}</div>
     </div>
   );
