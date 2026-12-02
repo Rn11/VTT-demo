@@ -1967,4 +1967,11 @@ button {
   .monster-turn {
     top: 92px;
   }
+  /* Ohne Uhren-Leiste (Spieler ohne Uhren) bleibt die Initiative oben. */
+  .table-main:not(:has(.clocks-bar)) .initiative-bar {
+    top: 8px;
+  }
+  .table-main:not(:has(.clocks-bar)) .monster-turn {
+    top: 52px;
+  }
 }
