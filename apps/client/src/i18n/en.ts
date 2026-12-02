@@ -302,6 +302,8 @@ export const en: Dict = {
   fogHideRect: 'Cover ▭',
   fogRevealPoly: 'Reveal ⬠',
   fogHidePoly: 'Cover ⬠',
+  fogTools: 'Fog tools',
+  fogToolsHint: 'Show or hide the reveal and cover tools',
   fogRevealBrush: 'Reveal 🖌',
   fogHideBrush: 'Cover 🖌',
   fogBrushSize: 'Brush (squares)',

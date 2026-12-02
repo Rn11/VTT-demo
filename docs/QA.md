@@ -22,3 +22,10 @@ Status: ✅ behoben · 🔧 in Arbeit · 📝 offen · 💡 Idee
 | 13  | Übersicht       | Sprach-Umschalter (fest oben rechts) verdeckte Name und „Abmelden“ der SL. Jetzt in der Kopfzeile.                                                                              | ✅     |
 | 14  | Übersicht       | Häkchen „Mit Beispielkarte …“ lief auf dem Handy über den Rand.                                                                                                                 | ✅     |
 | 15  | Würfeln         | Ungültiger Ausdruck („quatsch“) → verständliche Meldung, ok.                                                                                                                    | ✅ ok  |
+| 16  | Server          | Strg+C / `docker stop` hing, solange ein Browser verbunden war (offene WebSockets blockierten `server.close`). Jetzt `preClose` beendet sie, 5 s Notausstieg.                   | ✅     |
+| 17  | Figur           | Feld „Gehört zu“ brach im Figuren-Formular um.                                                                                                                                  | ✅     |
+| 18  | Karte           | Figur ohne Bild auf leerer Szene: Namensschild winzig (≈6 px), unlesbar.                                                                                                        | 📝     |
+| 19  | Handy           | Nebel-Werkzeuge (6 Knöpfe) und Monster-Zug-Box verdeckten fast die ganze Karte. Jetzt einklappbar „Nebel-Werkzeuge ▾“, auf schmalen Bildschirmen eingeklappt, Knöpfe kleiner.   | ✅     |
+| 20  | Handy           | Initiative-Leiste lag über dem Uhr-Knopf, Namen abgeschnitten. Jetzt darunter in voller Breite.                                                                                 | ✅     |
+| 21  | Karte           | 3D-Würfel landete über den Werkzeug-Knöpfen. Jetzt liegt die Leiste darüber.                                                                                                    | ✅     |
+| 22  | Vorschau        | Spieler sahen nur graues Raster: Vorschau hängte `?f=` an `data:`-URL. Echter Server liefert gleiche Detailtiefe (geprüft). Fix im Vorschau-Bau.                                | ✅     |

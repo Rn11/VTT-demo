@@ -1132,3 +1132,18 @@ describe('Protokoll-Export', () => {
     expect((await new Agent(srv.base).get(`/api/adventures/${adv.id}/log`)).status).toBe(404);
   });
 });
+
+describe('Herunterfahren', () => {
+  it('beendet offene Verbindungen, statt beim Schließen zu hängen', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const g = await Client.connect(srv.base, adv.id, gm); // bewusst offen lassen
+
+    const closed = Promise.race([
+      srv.app.close().then(() => 'zu'),
+      new Promise((resolve) => setTimeout(() => resolve('hängt'), 2000)),
+    ]);
+    expect(await closed).toBe('zu');
+    expect(await g.closed).toBe(1006);
+  });
+});

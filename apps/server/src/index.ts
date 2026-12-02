@@ -8,8 +8,12 @@ console.log(
   `Virtueller Spieltisch läuft auf http://${config.host === '0.0.0.0' ? 'localhost' : config.host}:${config.port}`,
 );
 
+/** Spätestens dann beenden, falls beim Herunterfahren doch etwas hängt. */
+const SHUTDOWN_TIMEOUT_MS = 5000;
+
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, () => {
+    setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
     void app.close().then(() => process.exit(0));
   });
 }

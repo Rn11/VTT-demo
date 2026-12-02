@@ -315,6 +315,8 @@ export const de = {
   fogHideRect: 'Zudecken ▭',
   fogRevealPoly: 'Aufdecken ⬠',
   fogHidePoly: 'Zudecken ⬠',
+  fogTools: 'Nebel-Werkzeuge',
+  fogToolsHint: 'Aufdecken- und Zudecken-Werkzeuge ein- oder ausblenden',
   fogRevealBrush: 'Aufdecken 🖌',
   fogHideBrush: 'Zudecken 🖌',
   fogBrushSize: 'Pinsel (Felder)',
