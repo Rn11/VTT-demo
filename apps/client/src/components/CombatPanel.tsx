@@ -65,7 +65,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
           <input
             className="num"
             type="number"
-            aria-label={t('combatInitiative')}
+            aria-label={`${t('combatInitiative')}: ${c.name}`}
             value={init ?? c.initiative ?? ''}
             onChange={(e) => setInit(e.target.value)}
             onBlur={saveInit}
@@ -80,7 +80,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
             type="button"
             className="icon"
             title={t('combatRoll')}
-            aria-label={t('combatRoll')}
+            aria-label={`${t('combatRoll')}: ${c.name}`}
             onClick={() => send({ type: 'combat.roll', ids: [c.id] })}
           >
             🎲
@@ -92,7 +92,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
               type="button"
               className="icon"
               title={c.hidden ? t('combatShow') : t('combatHide')}
-              aria-label={c.hidden ? t('combatShow') : t('combatHide')}
+              aria-label={`${c.hidden ? t('combatShow') : t('combatHide')}: ${c.name}`}
               onClick={() => send({ type: 'combat.update', id: c.id, hidden: !c.hidden })}
             >
               {c.hidden ? '🙈' : '👁️'}
@@ -101,7 +101,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
               type="button"
               className="icon"
               title={t('combatRemove')}
-              aria-label={t('combatRemove')}
+              aria-label={`${t('combatRemove')}: ${c.name}`}
               onClick={() => send({ type: 'combat.remove', id: c.id })}
             >
               ✕
@@ -118,7 +118,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
                 <button
                   type="button"
                   className="link"
-                  aria-label={t('effectRemove')}
+                  aria-label={`${t('effectRemove')}: ${e.name}`}
                   onClick={() => send({ type: 'combat.effect.remove', id: c.id, effectId: e.id })}
                 >
                   ✕
