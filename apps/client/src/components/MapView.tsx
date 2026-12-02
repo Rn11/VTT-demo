@@ -39,6 +39,7 @@ import { Dice3DOverlay } from './Dice3D';
 import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
+import { stepLight } from '../lib/lightFade';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -138,6 +139,8 @@ class MapRenderer {
   private tokensShown: string | null = null;
   /** Laufen gerade Figuren-Animationen? */
   private tokenFx = false;
+  /** Gezeigter Lichtradius je Figur (blendet beim Entzünden/Löschen weich). */
+  private litShown = new Map<string, number>();
   /** Gerade losgelassene Figur: Server-Echos vom Ziehen eine Weile ignorieren. */
   private dropped: { id: string; until: number } | null = null;
 
@@ -186,19 +189,22 @@ class MapRenderer {
       v.setZoom(zoom);
       busy = v.tick(now, ticker.deltaMS) || busy;
     }
-    this.tokenFx = this.doors.tick(now) || busy;
-    this.updateLighting(now);
+    const fading = this.updateLighting(now, ticker.deltaMS);
+    this.tokenFx = this.doors.tick(now) || fading || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
     this.weather.tick(now, this.app.screen.width, this.app.screen.height);
   };
 
   /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen). */
-  private updateLighting(now: number): void {
+  private updateLighting(now: number, dtMs: number): boolean {
     const s = this.state;
     const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
-    if (!s || !scene) return;
+    if (!s || !scene) return false;
     const lights: LightSource[] = [];
+    const reduced = useMotion.getState().reduced;
+    let fading = false;
+    const shown = new Map<string, number>();
     // Sichtlinien: Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen.
     const me = s.me?.role === 'player' ? s.me.playerId : null;
     if (scene.darkness > 0)
@@ -207,7 +213,11 @@ class MapRenderer {
         if (!tok) continue;
         const half = (tok.size * scene.gridSize) / 2;
         const { x, y } = view.root;
-        if (tok.light > 0) lights.push({ id, x, y, bright: tok.light * scene.gridSize + half });
+        const target = tok.light > 0 ? tok.light * scene.gridSize + half : 0;
+        const step = stepLight(this.litShown.get(id), target, dtMs, reduced);
+        shown.set(id, step.shown);
+        fading ||= step.busy;
+        if (step.shown > 0) lights.push({ id, x, y, bright: step.shown });
         // Dunkelsicht wie darkvisionCircles: nur eigene Figuren, Kreis ohne dämmrigen Saum.
         if (me && tok.ownerPlayerId === me && tok.darkvision > 0)
           lights.push({
@@ -218,19 +228,14 @@ class MapRenderer {
             sightOnly: true,
           });
       }
+    this.litShown = shown;
     const viewers: Viewer[] = [];
     if (me && scene.darkness > 0)
       for (const [id, view] of this.tokens)
         if (s.tokens[id]?.ownerPlayerId === me)
           viewers.push({ id, x: view.root.x, y: view.root.y });
-    this.lighting.update(
-      scene,
-      lights,
-      s.me?.role === 'gm',
-      now,
-      !useMotion.getState().reduced,
-      viewers,
-    );
+    this.lighting.update(scene, lights, s.me?.role === 'gm', now, !reduced, viewers);
+    return fading;
   }
 
   render(s: GameState): void {
