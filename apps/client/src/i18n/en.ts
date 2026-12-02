@@ -286,7 +286,7 @@ export const en: Dict = {
   tokenLocked: 'Locked',
   tokenLight: 'Light',
   tokenDarkvision: 'Darkvision',
-  tokenDarkvisionHint: 'Only the token\'s owner sees this far into the dark (no glow).',
+  tokenDarkvisionHint: "Only the token's owner sees this far into the dark (no glow).",
   light_0: 'none',
   light_1: 'Candle (1 square)',
   light_4: 'Torch (4 squares)',
