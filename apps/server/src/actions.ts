@@ -32,6 +32,7 @@ import {
   type AdventureRow,
 } from './repo';
 import type { Conn, Rooms } from './rooms';
+import { handleCombat, type CombatMessage } from './combat';
 
 export class ActionError extends Error {}
 
@@ -92,17 +93,17 @@ function speakerName(ctx: Ctx, characterId: string | null | undefined): string |
   return c!.name;
 }
 
-function addMessage(
-  ctx: Ctx,
-  m: Omit<Message, 'id' | 'createdAt' | 'authorId' | 'authorName'>,
-): void {
+export type NewMessage = Omit<Message, 'id' | 'createdAt' | 'authorId' | 'authorName'>;
+
+/** `asGm`: Nachricht gilt als vom Spielleiter (verdeckte Systemmeldungen sieht dann nur er). */
+function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
   const v = ctx.conn.viewer;
   const msg: Message = {
     ...m,
     id: newId(),
     createdAt: Date.now(),
-    authorId: v.role === 'gm' ? 'gm' : v.playerId,
-    authorName: v.name,
+    authorId: asGm || v.role === 'gm' ? 'gm' : v.playerId,
+    authorName: v.role === 'gm' || !asGm ? v.name : 'Spielleitung',
   };
   ctx.db
     .prepare(
@@ -153,6 +154,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     });
     rooms.resyncPlayers(advId);
   };
+
+  if (msg.type.startsWith('combat.')) {
+    handleCombat({ ...ctx, post: (m, asGm) => addMessage(ctx, m, asGm) }, msg as CombatMessage);
+    return;
+  }
 
   switch (msg.type) {
     case 'scene.create': {

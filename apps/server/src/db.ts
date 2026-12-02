@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   invite_token TEXT NOT NULL UNIQUE,
   active_scene_id TEXT,
   audio TEXT NOT NULL DEFAULT '{}',
+  combat TEXT NOT NULL DEFAULT '{}',
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS players (
@@ -135,6 +136,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'character_name', 'character_name TEXT');
   ensureColumn(db, 'messages', 'target', 'target INTEGER');
   ensureColumn(db, 'players', 'rejoin_code', 'rejoin_code TEXT');
+  ensureColumn(db, 'adventures', 'combat', "combat TEXT NOT NULL DEFAULT '{}'");
 }
 
 /** Führt `fn` in einer Transaktion aus. */

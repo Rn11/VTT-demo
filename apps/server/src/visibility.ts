@@ -1,4 +1,4 @@
-import type { Adventure, EntityKind, EntityMap, Message, Snapshot } from '@vtt/shared';
+import type { Adventure, Combat, EntityKind, EntityMap, Message, Snapshot } from '@vtt/shared';
 import { audioForPlayer } from '@vtt/shared';
 import type { AdventureData } from './repo';
 import { toAdventure } from './repo';
@@ -57,6 +57,14 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
   return m.authorId === viewer.playerId ? m : null;
 }
 
+/** Verdeckte Kampfteilnehmer (und wer von ihnen am Zug ist) bleiben beim Spielleiter. */
+export function visibleCombat(viewer: Viewer, combat: Combat): Combat {
+  if (viewer.role === 'gm') return combat;
+  const combatants = combat.combatants.filter((c) => !c.hidden);
+  const currentId = combatants.some((c) => c.id === combat.currentId) ? combat.currentId : null;
+  return { ...combat, currentId, combatants };
+}
+
 function filterList<K extends EntityKind>(
   viewer: Viewer,
   kind: K,
@@ -96,6 +104,7 @@ export function buildSnapshot(
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),
     audio: viewer.role === 'gm' ? data.adventure.audio : audioForPlayer(data.adventure.audio),
+    combat: visibleCombat(viewer, data.adventure.combat),
     online,
     serverTime: now,
   };
