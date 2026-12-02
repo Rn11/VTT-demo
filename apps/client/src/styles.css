@@ -553,6 +553,23 @@ label.check {
   gap: 6px;
   pointer-events: none;
 }
+.selected-token-chip {
+  position: absolute;
+  bottom: 36px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 260px;
+  padding: 4px 4px 4px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--gold-hi);
+  background: rgba(10, 8, 6, 0.85);
+  border: 1px solid var(--gold-lo);
+  border-radius: 6px;
+}
 .clocks-bar:focus-within {
   /* Offenes Formular liegt über Kampfleiste und Monster-Zug-Box. */
   z-index: 8;

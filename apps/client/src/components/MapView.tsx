@@ -17,6 +17,7 @@ import { PingLayer } from './map/PingLayer';
 import { dropTexture, loadTexture } from './map/textures';
 import { TokenView } from './map/TokenView';
 import { InitiativeBar } from './CombatPanel';
+import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { Dice3DOverlay } from './Dice3D';
 
@@ -694,6 +695,7 @@ export function MapView() {
       {scene && <MapToolbar scene={scene} isGm={isGm} />}
       <InitiativeBar />
       <MonsterTurn />
+      <SelectedTokenChip />
       <Dice3DOverlay />
       <div className="map-hint">{hint}</div>
     </div>

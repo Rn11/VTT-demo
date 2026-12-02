@@ -10,5 +10,5 @@ test('Sprache umschalten: Englisch und zurück, Wahl bleibt nach Neuladen', asyn
   await page.reload();
   await expect(page.getByTestId('lang-toggle')).toHaveText('Sprache: Deutsch');
   await page.getByTestId('lang-toggle').click();
-  await expect(page.getByText(/Spielleitung/).first()).toBeVisible();
+  await expect(page.getByText(/Spielleiter/).first()).toBeVisible();
 });

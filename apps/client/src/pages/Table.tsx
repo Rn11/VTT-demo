@@ -4,7 +4,7 @@ import { api, copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
-import { useGame } from '../lib/store';
+import { useGame, type SidebarTab } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
 import { LanguageToggle } from '../components/ui';
@@ -19,8 +19,7 @@ import { CombatPanel } from '../components/CombatPanel';
 import { TablesPanel } from '../components/TablesPanel';
 import { ClocksBar } from '../components/ClocksBar';
 
-type Tab =
-  'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
+type Tab = SidebarTab;
 
 const TABS: { id: Tab; label: TextKey; icon: string; gmOnly?: boolean }[] = [
   { id: 'log', label: 'tabLog', icon: '📜' },
@@ -154,8 +153,11 @@ function TopBar() {
 function Sidebar() {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const unseen = useGame((s) => s.unseenHandouts.length);
-  const [tab, setTab] = useState<Tab>('log');
+  const stored = useGame((s) => s.sidebarTab);
+  const setTab = useGame((s) => s.setSidebarTab);
   const tabs = TABS.filter((x) => isGm || !x.gmOnly);
+  // Ein SL-Reiter aus einem anderen Abenteuer gilt für Spieler nicht.
+  const tab = tabs.some((x) => x.id === stored) ? stored : 'log';
   return (
     <aside className="sidebar">
       <nav className="tabs" role="tablist">
