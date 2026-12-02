@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DiceError,
+  applyAdvantage,
   describeRoll,
   describeTerm,
   germanExpression,
@@ -151,5 +152,20 @@ describe('Klartext fürs Protokoll', () => {
     expect(naturalD20(rollDice('d20', seq(12)))).toBeNull();
     expect(naturalD20(rollDice('2d20', seq(20, 20)))).toBeNull();
     expect(naturalD20(rollDice('d12', seq(12)))).toBeNull();
+  });
+});
+
+describe('applyAdvantage', () => {
+  it('macht aus dem ersten einzelnen W20 zwei Würfel', () => {
+    expect(applyAdvantage('d20+5', 'advantage')).toBe('2d20kh1+5');
+    expect(applyAdvantage('W20-1', 'disadvantage')).toBe('2d20kl1-1');
+    expect(applyAdvantage('3+1d20', 'advantage')).toBe('3+2d20kh1');
+  });
+  it('lässt andere Ausdrücke unverändert', () => {
+    expect(applyAdvantage('d20+5', 'normal')).toBe('d20+5');
+    expect(applyAdvantage('2d20kh1', 'advantage')).toBe('2d20kh1');
+    expect(applyAdvantage('d100', 'advantage')).toBe('d100');
+    expect(applyAdvantage('d200', 'advantage')).toBe('d200');
+    expect(applyAdvantage('2d6+3', 'disadvantage')).toBe('2d6+3');
   });
 });

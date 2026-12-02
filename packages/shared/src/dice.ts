@@ -181,3 +181,18 @@ export function naturalD20(r: RollResult): 20 | 1 | null {
   const v = kept[0]!.value;
   return v === 20 ? 20 : v === 1 ? 1 : null;
 }
+
+export type Advantage = 'normal' | 'advantage' | 'disadvantage';
+
+/**
+ * Vorteil/Nachteil: der erste einzelne W20 wird zu 2W20, höherer bzw. niedrigerer zählt.
+ * Ausdrücke ohne einzelnen W20 bleiben unverändert.
+ */
+export function applyAdvantage(expression: string, mode: Advantage): string {
+  if (mode === 'normal') return expression;
+  const keep = mode === 'advantage' ? 'kh1' : 'kl1';
+  return expression.replace(
+    /(^|[+\-\s])1?[dw]20(?![0-9%k])/i,
+    (_m, pre: string) => `${pre}2d20${keep}`,
+  );
+}
