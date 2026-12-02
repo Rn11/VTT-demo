@@ -65,8 +65,12 @@ export function visibleEntity<K extends EntityKind>(
 }
 
 export function visibleMessage(viewer: Viewer, m: Message): Message | null {
-  if (!m.hidden || viewer.role === 'gm') return m;
-  return m.authorId === viewer.playerId ? m : null;
+  if (viewer.role === 'gm') return m;
+  if (m.authorId === viewer.playerId) return m;
+  if (m.hidden) return null;
+  // Geflüstertes nur für Empfänger (und Spielleitung).
+  if (m.whisperTo && !m.whisperTo.includes(viewer.playerId)) return null;
+  return m;
 }
 
 /** Verdeckte Kampfteilnehmer (und wer von ihnen am Zug ist) bleiben beim Spielleiter. */

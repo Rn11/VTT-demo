@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { applyAdvantage, type Advantage, type Message, type RolledTerm } from '@vtt/shared';
+import {
+  WHISPER_GM,
+  applyAdvantage,
+  type Advantage,
+  type Message,
+  type RolledTerm,
+} from '@vtt/shared';
 import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
 import { send } from '../lib/socket';
 import { setSpeaker, speakableCharacters, useSpeaker } from '../lib/speaker';
@@ -119,7 +125,10 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
     s.me?.role === 'gm' ? m.authorId === 'gm' : m.authorId === s.me?.playerId,
   );
   return (
-    <li className={`msg msg-${m.kind}${m.hidden ? ' msg-hidden' : ''}`} data-testid="log-entry">
+    <li
+      className={`msg msg-${m.kind}${m.hidden ? ' msg-hidden' : ''}${m.whisperTo ? ' msg-whisper' : ''}`}
+      data-testid="log-entry"
+    >
       <div className="msg-head">
         <span className="speaker" data-testid="log-speaker">
           {m.characterName ? (
@@ -151,6 +160,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
       ) : (
         <div className="msg-text">{messageText(m)}</div>
       )}
+      {m.whisperTo && <WhisperNote to={m.whisperTo} />}
       {m.hidden && <div className="hidden-note">🔒 {t('hiddenRollInfo')}</div>}
     </li>
   );
@@ -182,6 +192,36 @@ function SpeakerSelect() {
   );
 }
 
+/** Empfänger fürs Flüstern: alle, Spielleitung oder ein Spieler (nicht man selbst). */
+function WhisperSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const players = useGame((s) => s.players);
+  const me = useGame((s) => s.me);
+  const others = Object.values(players).filter((p) => me?.role === 'gm' || p.id !== me?.playerId);
+  return (
+    <select
+      className="whisper-select"
+      aria-label={t('whisperTo')}
+      title={t('whisperHint')}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">{t('whisperAll')}</option>
+      {me?.role !== 'gm' && <option value={WHISPER_GM}>{t('whisperGm')}</option>}
+      {others.map((p) => (
+        <option key={p.id} value={p.id}>
+          {t('whisperToName', { name: p.name })}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function WhisperNote({ to }: { to: string[] }) {
+  const players = useGame((s) => s.players);
+  const names = to.map((id) => (id === WHISPER_GM ? t('asGm') : (players[id]?.name ?? '?')));
+  return <div className="hidden-note">🤫 {t('whisperedTo', { names: names.join(', ') })}</div>;
+}
+
 export function LogPanel() {
   const messages = useGame((s) => s.messages);
   const players = useGame((s) => s.players);
@@ -192,6 +232,7 @@ export function LogPanel() {
   const [advantage, setAdvantage] = useState<Advantage>('normal');
   const quickRolls = useGame((s) => (speaker ? s.characters[speaker]?.quickRolls : undefined));
   const [chat, setChat] = useState('');
+  const [whisper, setWhisper] = useState('');
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -220,7 +261,12 @@ export function LogPanel() {
   const onChat = (e: FormEvent) => {
     e.preventDefault();
     if (!chat.trim()) return;
-    send({ type: 'chat.send', text: chat.trim(), as: speaker });
+    send({
+      type: 'chat.send',
+      text: chat.trim(),
+      as: speaker,
+      to: whisper ? [whisper] : undefined,
+    });
     setChat('');
   };
 
@@ -307,9 +353,10 @@ export function LogPanel() {
           <Dice3DToggle />
         </div>
         <form className="row" onSubmit={onChat}>
+          <WhisperSelect value={whisper} onChange={setWhisper} />
           <input
             aria-label={t('chatPlaceholder')}
-            placeholder={t('chatPlaceholder')}
+            placeholder={whisper ? t('whisperPlaceholder') : t('chatPlaceholder')}
             value={chat}
             onChange={(e) => setChat(e.target.value)}
             maxLength={2000}

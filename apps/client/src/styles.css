@@ -691,6 +691,14 @@ label.check {
   border-color: var(--parch-muted);
   background: linear-gradient(180deg, #ddd0b3, #cfbd96);
 }
+.msg-whisper {
+  border-style: dotted;
+  border-color: var(--crimson-ink);
+}
+.whisper-select {
+  max-width: 9.5rem;
+  flex: 0 0 auto;
+}
 .msg-head {
   display: flex;
   gap: 6px;

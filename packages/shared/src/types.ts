@@ -161,7 +161,13 @@ export interface Message {
   createdAt: number;
   /** Systemmeldung als Textschlüssel (Client übersetzt); `text` bleibt deutscher Rückfall. */
   i18n?: MessageI18n | null;
+  /** Geflüstert an diese Spieler-IDs bzw. `gm`; null = alle. Die Spielleitung sieht alles. */
+  whisperTo?: string[] | null;
 }
+
+/** Empfänger-ID für die Spielleitung beim Flüstern. */
+export const WHISPER_GM = 'gm';
+export const WHISPER_MAX_RECIPIENTS = 20;
 
 export interface MessageI18n {
   key: string;

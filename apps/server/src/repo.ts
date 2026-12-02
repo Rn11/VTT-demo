@@ -183,6 +183,7 @@ export const toMessage = (r: Row): Message => ({
   hidden: Boolean(r.hidden),
   createdAt: Number(r.created_at),
   i18n: parseJson<MessageI18n | null>(r.i18n, null),
+  whisperTo: parseJson<string[] | null>(r.whisper_to, null),
 });
 
 /** Kompletter Rohzustand eines Abenteuers (ungefiltert). */

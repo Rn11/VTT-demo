@@ -193,6 +193,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     type: z.literal('chat.send'),
     text: z.string().min(1).max(2000),
     as: id.nullable().optional(),
+    /** Flüstern: Spieler-IDs bzw. `gm`; leer/fehlend = an alle. */
+    to: z.array(z.string().min(1).max(64)).max(20).optional(),
   }),
   z.object({
     type: z.literal('dice.roll'),
