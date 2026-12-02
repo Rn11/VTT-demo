@@ -5,6 +5,7 @@ import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { confirmDelete } from './ui';
 import { DeckItems, NewDeckForm } from './DecksBar';
+import { Icon } from './Icon';
 
 const SIZE = 44;
 const R = SIZE / 2 - 3;
@@ -90,7 +91,7 @@ function ClockItem({ clock, isGm }: { clock: Clock; isGm: boolean }) {
             aria-pressed={clock.visible}
             onClick={() => send({ type: 'clock.update', id: clock.id, visible: !clock.visible })}
           >
-            {clock.visible ? '👁️' : '🙈'}
+            {clock.visible ? <Icon name="eye" /> : <Icon name="eyeOff" />}
           </button>
           <button
             type="button"
@@ -202,7 +203,7 @@ export function ClocksBar() {
             onClick={() => setAdding('clock')}
             title={t('clockAddHint')}
           >
-            ⏱ {t('clockAdd')}
+            <Icon name="hourglass" /> {t('clockAdd')}
           </button>
           <button
             ref={deckRef}

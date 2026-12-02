@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { navigate } from '../lib/router';
 import { t } from '../i18n';
+import { Icon } from '../components/Icon';
 
 interface Invite {
   adventureId: string;
@@ -43,7 +44,9 @@ export function JoinPage({ token }: { token: string }) {
   return (
     <div className="auth">
       <form className="card stack" onSubmit={(e) => void submit(e)}>
-        <h1>🎲 {t('joinTitle', { name: invite.adventureName })}</h1>
+        <h1>
+          <Icon name="dice" /> {t('joinTitle', { name: invite.adventureName })}
+        </h1>
         <p className="muted">{t('joinHint')}</p>
         <label>
           {t('yourName')}

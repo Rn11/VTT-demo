@@ -4,6 +4,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { Section, confirmDelete } from './ui';
+import { Icon } from './Icon';
 
 const toText = (rows: string[]) => rows.join('\n');
 
@@ -51,7 +52,7 @@ function TableEditor({ table }: { table: RollTable }) {
             disabled={count === 0}
             onClick={() => send({ type: 'table.roll', id: table.id, hidden: false })}
           >
-            🎲 {t('tableRollOpen')}
+            <Icon name="dice" /> {t('tableRollOpen')}
           </button>
           <button
             type="button"
@@ -59,7 +60,7 @@ function TableEditor({ table }: { table: RollTable }) {
             disabled={count === 0}
             onClick={() => send({ type: 'table.roll', id: table.id, hidden: true })}
           >
-            🔒 {t('tableRollHidden')}
+            <Icon name="lock" /> {t('tableRollHidden')}
           </button>
           <button
             type="button"

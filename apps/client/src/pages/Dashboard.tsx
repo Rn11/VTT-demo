@@ -3,6 +3,7 @@ import { api, copyText, inviteUrl, type AdventureSummary, type Gm } from '../lib
 import { navigate } from '../lib/router';
 import { t } from '../i18n';
 import { LanguageToggle } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 function AdventureRow({ a, onChange }: { a: AdventureSummary; onChange: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -182,7 +183,9 @@ export function Dashboard({ gm, onLogout }: { gm: Gm; onLogout: () => void }) {
   return (
     <div className="dashboard">
       <header className="topbar">
-        <strong>🎲 {t('appName')}</strong>
+        <strong>
+          <Icon name="dice" /> {t('appName')}
+        </strong>
         <span className="grow" />
         <span className="muted">{gm.name}</span>
         <button type="button" className="link" onClick={() => void logout()}>

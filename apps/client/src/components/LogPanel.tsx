@@ -16,6 +16,7 @@ import { describeDice, diceExpr, messageText, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
 import { Dice3DToggle } from './Dice3D';
 import { rollDrama } from '../lib/rollDrama';
+import { Icon } from './Icon';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
 
@@ -165,7 +166,11 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         <div className="msg-text">{messageText(m)}</div>
       )}
       {m.whisperTo && <WhisperNote to={m.whisperTo} />}
-      {m.hidden && <div className="hidden-note">🔒 {t('hiddenRollInfo')}</div>}
+      {m.hidden && (
+        <div className="hidden-note">
+          <Icon name="lock" /> {t('hiddenRollInfo')}
+        </div>
+      )}
     </li>
   );
 }
@@ -236,7 +241,11 @@ function WhisperSelect({ value, onChange }: { value: string; onChange: (v: strin
 function WhisperNote({ to }: { to: string[] }) {
   const players = useGame((s) => s.players);
   const names = to.map((id) => (id === WHISPER_GM ? t('asGm') : (players[id]?.name ?? '?')));
-  return <div className="hidden-note">🤫 {t('whisperedTo', { names: names.join(', ') })}</div>;
+  return (
+    <div className="hidden-note">
+      <Icon name="whisper" /> {t('whisperedTo', { names: names.join(', ') })}
+    </div>
+  );
 }
 
 /** Für das Kürzel „/“ (Chat fokussieren). */
@@ -352,7 +361,7 @@ export function LogPanel() {
                 title={q.expression}
                 onClick={() => roll(q.expression, q.label)}
               >
-                🎲 {q.label}
+                <Icon name="dice" /> {q.label}
               </button>
             ))}
           </div>

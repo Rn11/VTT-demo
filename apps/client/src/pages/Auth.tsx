@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, type Gm } from '../lib/api';
 import { t } from '../i18n';
+import { Icon } from '../components/Icon';
 
 /** Tisch, an dem dieser Browser schon als Spieler sitzt. */
 export interface PlayerTable {
@@ -51,7 +52,9 @@ export function AuthPage({ mode, tables = [], onDone }: AuthPageProps) {
         </nav>
       )}
       <form className="card stack" onSubmit={(e) => void submit(e)}>
-        <h1>🎲 {t('appName')}</h1>
+        <h1>
+          <Icon name="dice" /> {t('appName')}
+        </h1>
         <h2>{mode === 'setup' ? t('setupTitle') : t('loginTitle')}</h2>
         <p className="muted">{mode === 'setup' ? t('setupHint') : t('loginHint')}</p>
         <label>

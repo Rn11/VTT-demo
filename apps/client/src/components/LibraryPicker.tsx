@@ -3,6 +3,7 @@ import type { AssetKind, LibraryAsset } from '@vtt/shared';
 import { api, assetUrl } from '../lib/api';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { Icon } from './Icon';
 
 type LoadState = 'idle' | 'loading' | 'error';
 
@@ -36,7 +37,7 @@ export function LibraryPicker({ kind }: { kind: AssetKind }) {
   if (items === null) {
     return (
       <button type="button" className="secondary small" onClick={load} data-testid="library-open">
-        📚 {state === 'loading' ? t('loading') : t('library')}
+        <Icon name="books" /> {state === 'loading' ? t('loading') : t('library')}
       </button>
     );
   }
@@ -47,7 +48,9 @@ export function LibraryPicker({ kind }: { kind: AssetKind }) {
   return (
     <div className="library" data-testid="library">
       <div className="row">
-        <strong className="grow">📚 {t('library')}</strong>
+        <strong className="grow">
+          <Icon name="books" /> {t('library')}
+        </strong>
         <button
           type="button"
           className="icon"

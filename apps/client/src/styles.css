@@ -2083,3 +2083,18 @@ button {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Eigene Strich-Symbole (Icon.tsx) statt Emojis */
+.svg-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.2em;
+}
+.tab-icon .svg-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: 0;
+}
+.tabs button.active .tab-icon {
+  filter: drop-shadow(0 0 4px rgba(235, 207, 134, 0.45));
+}

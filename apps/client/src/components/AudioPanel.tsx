@@ -7,6 +7,7 @@ import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { LibraryPicker } from './LibraryPicker';
 import { Section, UploadButton, useAssets } from './ui';
+import { Icon } from './Icon';
 
 function fmt(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -28,7 +29,7 @@ export function MyVolume() {
     <div className="row">
       {!enabled && (
         <button type="button" onClick={enable}>
-          🔈 {t('soundOn')}
+          <Icon name="speaker" /> {t('soundOn')}
         </button>
       )}
       <label className="inline grow">
@@ -138,8 +139,16 @@ function PlayerAudioView() {
   return (
     <div className="panel">
       <Section title={t('tabAudio')}>
-        {music && <p>🎵 {t('musicPlaying')}</p>}
-        {ambience && <p>🌲 {t('ambiencePlaying')}</p>}
+        {music && (
+          <p>
+            <Icon name="music" /> {t('musicPlaying')}
+          </p>
+        )}
+        {ambience && (
+          <p>
+            <Icon name="tree" /> {t('ambiencePlaying')}
+          </p>
+        )}
         {!music && !ambience && <p>{t('nothingPlaying')}</p>}
         <MyVolume />
       </Section>
@@ -218,7 +227,7 @@ export function AudioPanel() {
                     aria-label={`${t('playOn', { channel: t(CHANNEL_LABEL[channel]) })}: ${a.name}`}
                     onClick={() => send({ type: 'audio.play', channel, assetId: a.id, loop })}
                   >
-                    {channel === 'music' ? '▶' : '🌲'}
+                    {channel === 'music' ? '▶' : <Icon name="tree" />}
                   </button>
                 ))}
                 <button
@@ -228,7 +237,7 @@ export function AudioPanel() {
                   aria-label={`${t('sfx')}: ${a.name}`}
                   onClick={() => send({ type: 'sfx.play', assetId: a.id, volume: sfxVolume })}
                 >
-                  🔔
+                  <Icon name="bell" />
                 </button>
                 <button
                   type="button"
@@ -264,7 +273,7 @@ export function AudioPanel() {
         )}
         {tracks.length > 0 && (
           <label className="inline">
-            🔔 {t('sfxVolume')}
+            <Icon name="bell" /> {t('sfxVolume')}
             <input
               type="range"
               min={0}

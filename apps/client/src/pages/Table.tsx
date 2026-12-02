@@ -28,19 +28,20 @@ import { PlayersPanel } from '../components/PlayersPanel';
 import { CombatPanel } from '../components/CombatPanel';
 import { TablesPanel } from '../components/TablesPanel';
 import { ClocksBar } from '../components/ClocksBar';
+import { Icon, type IconName } from '../components/Icon';
 
 type Tab = SidebarTab;
 
-const TABS: { id: Tab; label: TextKey; icon: string; gmOnly?: boolean }[] = [
-  { id: 'log', label: 'tabLog', icon: '📜' },
-  { id: 'combat', label: 'tabCombat', icon: '⚔️' },
-  { id: 'handouts', label: 'tabHandouts', icon: '✉️' },
-  { id: 'characters', label: 'tabCharacters', icon: '🛡️' },
-  { id: 'audio', label: 'tabAudio', icon: '🎵' },
-  { id: 'scene', label: 'tabScene', icon: '🗺️', gmOnly: true },
-  { id: 'notes', label: 'tabNotes', icon: '📝', gmOnly: true },
-  { id: 'tables', label: 'tabTables', icon: '🎲', gmOnly: true },
-  { id: 'players', label: 'tabPlayers', icon: '👥', gmOnly: true },
+const TABS: { id: Tab; label: TextKey; icon: IconName; gmOnly?: boolean }[] = [
+  { id: 'log', label: 'tabLog', icon: 'scroll' },
+  { id: 'combat', label: 'tabCombat', icon: 'swords' },
+  { id: 'handouts', label: 'tabHandouts', icon: 'envelope' },
+  { id: 'characters', label: 'tabCharacters', icon: 'shield' },
+  { id: 'audio', label: 'tabAudio', icon: 'music' },
+  { id: 'scene', label: 'tabScene', icon: 'map', gmOnly: true },
+  { id: 'notes', label: 'tabNotes', icon: 'quill', gmOnly: true },
+  { id: 'tables', label: 'tabTables', icon: 'dice', gmOnly: true },
+  { id: 'players', label: 'tabPlayers', icon: 'people', gmOnly: true },
 ];
 
 function Errors() {
@@ -76,7 +77,7 @@ function SoundButton() {
       onClick={enable}
       title={t('soundOnHint')}
     >
-      🔈 {t('soundOn')}
+      <Icon name="speaker" /> {t('soundOn')}
     </button>
   );
 }
@@ -162,7 +163,7 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
             setTimeout(() => setCopied(false), 1500);
           }}
         >
-          🔗 {copied ? t('copied') : t('copyInvite')}
+          <Icon name="link" /> {copied ? t('copied') : t('copyInvite')}
         </button>
       )}
     </header>
@@ -257,7 +258,7 @@ function Sidebar({ onHelp }: { onHelp: () => void }) {
             onKeyDown={(e) => onTabKey(e, i)}
           >
             <span className="tab-icon" aria-hidden="true">
-              {x.icon}
+              <Icon name={x.icon} />
             </span>
             <span className="tab-label">{t(x.label)}</span>
             {x.id === 'handouts' && unseen > 0 && tab !== 'handouts' && (
