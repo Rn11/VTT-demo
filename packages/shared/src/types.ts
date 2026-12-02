@@ -81,12 +81,19 @@ export interface CustomField {
   value: string;
 }
 
+/** Gespeicherter Wurf am Charakter, z. B. „Langschwert“ = d20+5. */
+export interface QuickRoll {
+  label: string;
+  expression: string;
+}
+
 export interface Character {
   id: string;
   name: string;
   templateId: string;
   values: Record<string, string | number | boolean>;
   custom: CustomField[];
+  quickRolls: QuickRoll[];
   /** null = Nichtspielercharakter, nur für den Spielleiter sichtbar. */
   ownerPlayerId: string | null;
 }

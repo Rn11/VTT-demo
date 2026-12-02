@@ -223,6 +223,18 @@ export const de = {
     '„{name}“ aus dem Abenteuer entfernen? Figuren und Charaktere bleiben erhalten und gehören dann der Spielleitung.',
   nothingAssigned: 'nichts',
 
+  // Würfel-Komfort
+  quickRolls: 'Schnellwürfe',
+  quickRollLabel: 'Bezeichnung',
+  quickRollExpression: 'Würfelausdruck',
+  quickRollNew: 'Angriff',
+  quickRollAdd: 'Schnellwurf',
+  advNormal: 'Normal',
+  advAdvantage: 'Vorteil',
+  advDisadvantage: 'Nachteil',
+  advHint: 'Gilt für den nächsten W20-Wurf: zwei Würfel, der höhere bzw. niedrigere zählt.',
+  reroll: 'Erneut würfeln',
+
   // Kampf
   tabCombat: 'Kampf',
   combatRound: 'Runde {n}',

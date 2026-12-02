@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS characters (
   template_id TEXT NOT NULL,
   data TEXT NOT NULL DEFAULT '{}',
   custom TEXT NOT NULL DEFAULT '[]',
+  quick_rolls TEXT NOT NULL DEFAULT '[]',
   owner_player_id TEXT
 );
 CREATE TABLE IF NOT EXISTS messages (
@@ -137,6 +138,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'target', 'target INTEGER');
   ensureColumn(db, 'players', 'rejoin_code', 'rejoin_code TEXT');
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
+  ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'combat', "combat TEXT NOT NULL DEFAULT '{}'");
 }
 
