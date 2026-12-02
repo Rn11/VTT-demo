@@ -2066,3 +2066,26 @@ button {
     filter: brightness(1.8);
   }
 }
+
+/* Kartenstapel (neben den Uhren) */
+.deck-back {
+  font-size: 1.9rem;
+  line-height: 1;
+  padding-left: 4px;
+  color: #e9dcbc;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.clock-actions [aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

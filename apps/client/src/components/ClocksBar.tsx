@@ -4,6 +4,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { confirmDelete } from './ui';
+import { DeckItems, NewDeckForm } from './DecksBar';
 
 const SIZE = 44;
 const R = SIZE / 2 - 3;
@@ -167,38 +168,53 @@ function NewClockForm({ onDone }: { onDone: () => void }) {
 /** Fortschrittsuhren oben links über der Karte. */
 export function ClocksBar() {
   const clocks = useGame((s) => s.clocks);
+  const deckMap = useGame((s) => s.decks);
   const isGm = useGame((s) => s.me?.role === 'gm');
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<'clock' | 'deck' | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  const deckRef = useRef<HTMLButtonElement>(null);
   const closeForm = () => {
-    setAdding(false);
-    requestAnimationFrame(() => addRef.current?.focus());
+    const ref = adding === 'deck' ? deckRef : addRef;
+    setAdding(null);
+    requestAnimationFrame(() => ref.current?.focus());
   };
   const list = Object.values(clocks).sort((a, b) => a.createdAt - b.createdAt);
-  if (list.length === 0 && !isGm) return null;
+  const decks = Object.values(deckMap).sort((a, b) => a.createdAt - b.createdAt);
+  if (list.length === 0 && decks.length === 0 && !isGm) return null;
   return (
-    <section className="clocks-bar" aria-label={t('clocks')}>
-      {list.length > 0 && (
+    <section className="clocks-bar" aria-label={t('clocksAndDecks')}>
+      {list.length + decks.length > 0 && (
         <ul>
           {list.map((c) => (
             <ClockItem key={c.id} clock={c} isGm={isGm} />
           ))}
+          <DeckItems decks={decks} isGm={isGm} />
         </ul>
       )}
-      {isGm &&
-        (adding ? (
-          <NewClockForm onDone={closeForm} />
-        ) : (
+      {isGm && adding === 'clock' && <NewClockForm onDone={closeForm} />}
+      {isGm && adding === 'deck' && <NewDeckForm onDone={closeForm} />}
+      {isGm && !adding && (
+        <div className="row">
           <button
             ref={addRef}
             type="button"
             className="secondary small clock-add"
-            onClick={() => setAdding(true)}
+            onClick={() => setAdding('clock')}
             title={t('clockAddHint')}
           >
             ⏱ {t('clockAdd')}
           </button>
-        ))}
+          <button
+            ref={deckRef}
+            type="button"
+            className="secondary small clock-add"
+            onClick={() => setAdding('deck')}
+            title={t('deckAddHint')}
+          >
+            🂠 {t('deckAdd')}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

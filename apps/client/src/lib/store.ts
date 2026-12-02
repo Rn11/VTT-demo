@@ -13,6 +13,7 @@ import type {
   Player,
   RollTable,
   Clock,
+  Deck,
   Drawing,
   RulerLine,
   Scene,
@@ -76,6 +77,7 @@ export interface GameState {
   rollTables: Rec<RollTable>;
   drawings: Rec<Drawing>;
   clocks: Rec<Clock>;
+  decks: Rec<Deck>;
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
@@ -134,6 +136,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   rollTable: 'rollTables',
   drawing: 'drawings',
   clock: 'clocks',
+  deck: 'decks',
 };
 
 let errorSeq = 0;
@@ -152,6 +155,7 @@ const empty = {
   rollTables: {},
   drawings: {},
   clocks: {},
+  decks: {},
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
@@ -202,6 +206,7 @@ export const useGame = create<GameState>((set, get) => ({
           rollTables: byId(s.rollTables),
           drawings: byId(s.drawings),
           clocks: byId(s.clocks),
+          decks: byId(s.decks),
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,

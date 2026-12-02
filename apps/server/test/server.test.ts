@@ -736,6 +736,15 @@ describe('Export und Import', () => {
       { type: 'clock.create', name: 'Alarm', segments: 6, visible: false, playersCanEdit: true },
       (m) => m.type === 'upsert' && m.kind === 'clock',
     );
+    const deckMsg = await before.act(
+      { type: 'deck.create', name: 'Omen', cards: ['A', 'B', 'C'], visible: true },
+      (m) => m.type === 'upsert' && m.kind === 'deck',
+    );
+    const deckId = deckMsg.type === 'upsert' ? deckMsg.item.id : '';
+    await before.act(
+      { type: 'deck.draw', id: deckId },
+      (m) => m.type === 'upsert' && m.kind === 'deck' && m.item.remaining === 2,
+    );
 
     const exp = await gm.get(`/api/adventures/${adv.id}/export`);
     expect(exp.status).toBe(200);
@@ -757,6 +766,7 @@ describe('Export und Import', () => {
     expect(after.state.clocks).toMatchObject([
       { name: 'Alarm', segments: 6, filled: 0, visible: false, playersCanEdit: true },
     ]);
+    expect(after.state.decks).toMatchObject([{ name: 'Omen', size: 3, remaining: 2 }]);
     expect(after.state.adventure.activeSceneId).toBeTruthy();
     expect(after.state.adventure.activeSceneId).not.toBe(before.state.adventure.activeSceneId);
     expect(after.state.scenes[0]!.mapAssetId).toBe(
@@ -1010,6 +1020,82 @@ describe('Fortschrittsuhren', () => {
     // Wieder verbergen: Spieler bekommt „remove“.
     const removed = a.next((m) => m.type === 'remove' && m.kind === 'clock');
     await g.act({ type: 'clock.update', id: secret.id, visible: false }, isClock);
+    expect((await removed).type).toBe('remove');
+  });
+});
+
+describe('Kartenstapel', () => {
+  it('verrät Spielern weder Karten noch Reihenfolge und regelt das Ziehen', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const kim = await joinPlayer(srv.base, adv.inviteToken, 'Kim');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const k = await connect(srv.base, adv.id, kim);
+    const isDeck = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'deck';
+    const deckOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'deck' ? m.item : null);
+    const isMsg = (m: ServerMessage) => m.type === 'message';
+    const cards = ['Drachenkarte', 'Schattenkarte', 'Sternkarte'];
+
+    // Verdeckter Stapel: Spieler erfährt nichts, Ziehen wirkt wie nicht vorhanden.
+    const aSince = a.messages.length;
+    const secret = deckOf(
+      await g.act({ type: 'deck.create', name: 'Omen', cards, visible: false }, isDeck),
+    )!;
+    expect(secret).toMatchObject({ size: 3, remaining: 3 });
+    expect(JSON.stringify(secret)).not.toContain('Drachenkarte');
+    const afterCreate = await a.settle(aSince);
+    expect(afterCreate.some((m) => 'kind' in m && m.kind === 'deck')).toBe(false);
+    const hiddenDraw = await a.act({ type: 'deck.draw', id: secret.id }, isError);
+    expect(hiddenDraw.type === 'error' && hiddenDraw.code).toBe('notFound');
+    // SL mischt/zieht im verdeckten Stapel: Spieler bekommt kein Ereignis.
+    const aQuiet = a.messages.length;
+    await g.act({ type: 'deck.shuffle', id: secret.id }, isDeck);
+    await g.act({ type: 'deck.draw', id: secret.id }, isDeck);
+    await g.act({ type: 'deck.shuffle', id: secret.id }, isDeck);
+    const quiet = await a.settle(aQuiet);
+    expect(quiet.some((m) => ('kind' in m && m.kind === 'deck') || m.type === 'message')).toBe(
+      false,
+    );
+
+    // Aufgedeckt, aber ohne Freigabe: Spieler sieht Anzahl, darf nicht ziehen oder mischen.
+    const shown = a.next(isDeck);
+    await g.act({ type: 'deck.update', id: secret.id, visible: true }, isDeck);
+    expect(deckOf(await shown)).toMatchObject({ remaining: 3 });
+    const denied = await a.act({ type: 'deck.draw', id: secret.id }, isError);
+    expect(denied.type === 'error' && denied.code).toBe('forbidden');
+    const noShuffle = await a.act({ type: 'deck.shuffle', id: secret.id }, isError);
+    expect(noShuffle.type === 'error' && noShuffle.code).toBe('forbidden');
+    const a2 = await connect(srv.base, adv.id, alex);
+    expect(JSON.stringify(a2.state.decks)).not.toMatch(/karte/);
+
+    // Freigabe: verdeckt ziehen → nur Alex und SL sehen die Karte, Kim nicht.
+    await g.act({ type: 'deck.update', id: secret.id, playersCanDraw: true }, isDeck);
+    const kSince = k.messages.length;
+    const gmSees = g.next(isMsg);
+    const drawn = await a.act({ type: 'deck.draw', id: secret.id, hidden: true }, isMsg);
+    const card = drawn.type === 'message' ? drawn.item.i18n?.params['card'] : undefined;
+    expect(cards).toContain(card);
+    expect((await gmSees).type === 'message').toBe(true);
+    const kimGot = await k.settle(kSince);
+    expect(JSON.stringify(kimGot)).not.toContain(String(card));
+    expect(kimGot.some((m) => isDeck(m) && deckOf(m)?.remaining === 2)).toBe(true);
+
+    // Offen ziehen: alle sehen es; leerer Stapel → Fehler; Mischen füllt auf.
+    await a.act({ type: 'deck.draw', id: secret.id }, isMsg);
+    await a.act({ type: 'deck.draw', id: secret.id }, isMsg);
+    const empty = await a.act({ type: 'deck.draw', id: secret.id }, isError);
+    expect(empty.type === 'error' && empty.code).toBe('deckEmpty');
+    const full = await g.act(
+      { type: 'deck.shuffle', id: secret.id },
+      (m) => deckOf(m)?.remaining === 3,
+    );
+    expect(deckOf(full)?.remaining).toBe(3);
+
+    // Löschen: Spieler bekommt „remove“.
+    const removed = a.next((m) => m.type === 'remove' && m.kind === 'deck');
+    g.send({ type: 'deck.delete', id: secret.id });
     expect((await removed).type).toBe('remove');
   });
 });

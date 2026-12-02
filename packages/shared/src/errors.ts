@@ -21,6 +21,7 @@ const ENTITIES = {
   combatant: ['Kampfteilnehmer', 'Combatant'],
   drawing: ['Zeichnung', 'Drawing'],
   clock: ['Uhr', 'Clock'],
+  deck: ['Kartenstapel', 'Deck'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -50,6 +51,8 @@ const TEXTS = {
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
   tooManyClocks: ['Zu viele Uhren.', 'Too many clocks.'],
+  tooManyDecks: ['Zu viele Kartenstapel.', 'Too many decks.'],
+  deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
   tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],
   tooManyActions: ['Zu viele Aktionen auf einmal.', 'Too many actions at once.'],
   invalidMessage: ['Ungültige Nachricht.', 'Invalid message.'],

@@ -294,6 +294,18 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await gm.getByRole('button', { name: 'Kampf beenden' }).click();
   await expect(player.locator('.initiative-bar')).toHaveCount(0);
 
+  // Kartenstapel: SL legt Spielkarten an, Spieler zieht
+  await gm.getByRole('button', { name: /Stapel/ }).click();
+  await gm.getByLabel('Name des Stapels').fill('Initiative');
+  await gm.getByLabel('Spieler dürfen ziehen').check();
+  await gm.getByRole('button', { name: 'Anlegen (52 Karten)' }).click();
+  const deck = player.getByTestId('deck');
+  await expect(deck).toContainText('52/52');
+  await player.getByRole('button', { name: 'Karte ziehen: Initiative' }).click();
+  await expect(deck).toContainText('51/52');
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  await expect(gm.locator('.log')).toContainText('zieht aus „Initiative“');
+
   // Teilnehmerverwaltung: umbenennen und entfernen
   await gm.getByRole('tab', { name: 'Spieler' }).click();
   const card = gm.getByTestId('player-card');

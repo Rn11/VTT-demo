@@ -62,7 +62,7 @@ export function handleClock(ctx: ClockCtx, msg: ClockMessage): void {
         (msg.playersCanEdit ?? c.playersCanEdit) ? 1 : 0,
         msg.id,
       );
-      rooms.broadcastEntity(advId, 'clock', clock(msg.id));
+      rooms.broadcastChanged(advId, 'clock', c, clock(msg.id));
       return;
     }
     case 'clock.tick': {
@@ -72,7 +72,7 @@ export function handleClock(ctx: ClockCtx, msg: ClockMessage): void {
         clampFilled(c.filled + msg.delta, c.segments),
         msg.id,
       );
-      rooms.broadcastEntity(advId, 'clock', clock(msg.id));
+      rooms.broadcastChanged(advId, 'clock', c, clock(msg.id));
       return;
     }
     case 'clock.delete': {

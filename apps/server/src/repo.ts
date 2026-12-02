@@ -17,6 +17,7 @@ import type {
   MessageI18n,
   RollTable,
   Clock,
+  Deck,
   Drawing,
   DrawingKind,
   Scene,
@@ -146,6 +147,31 @@ export const toClock = (r: Row): Clock => ({
   createdAt: Number(r.created_at),
 });
 
+/** Stapel für Clients: nur Anzahlen, nie Karten oder Reihenfolge. */
+export const toDeck = (r: Row): Deck => ({
+  id: str(r.id),
+  name: str(r.name),
+  size: parseJson<string[]>(r.cards, []).length,
+  remaining: parseJson<number[]>(r.pile, []).length,
+  visible: Boolean(r.visible),
+  playersCanDraw: Boolean(r.players_can_draw),
+  createdAt: Number(r.created_at),
+});
+
+/** Gespeicherter Stapel mit Karten und verdeckter Reihenfolge (nur Server). */
+export interface DeckRow {
+  deck: Deck;
+  cards: string[];
+  /** Kartenindizes, oberste zuletzt. */
+  pile: number[];
+}
+
+export const toDeckRow = (r: Row): DeckRow => ({
+  deck: toDeck(r),
+  cards: parseJson<string[]>(r.cards, []),
+  pile: parseJson<number[]>(r.pile, []),
+});
+
 export const toRollTable = (r: Row): RollTable => ({
   id: str(r.id),
   name: str(r.name),
@@ -220,6 +246,7 @@ export interface AdventureData {
   rollTables: RollTable[];
   drawings: Drawing[];
   clocks: Clock[];
+  decks: Deck[];
   messages: Message[];
 }
 
@@ -256,6 +283,7 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     clocks: all('SELECT * FROM clocks WHERE adventure_id = ? ORDER BY created_at, rowid').map(
       toClock,
     ),
+    decks: all('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid').map(toDeck),
     messages: (
       db
         .prepare(
