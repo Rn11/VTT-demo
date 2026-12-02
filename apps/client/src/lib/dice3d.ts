@@ -54,9 +54,9 @@ import {
   type DieShape,
   type DieTrack,
 } from './diceSim';
-import { makeLook, type DiceStyle } from './diceLook';
+import { makeLook } from './diceLook';
 import { roundedDie } from './diceGeometry';
-import { DICE_SIZE_DEFAULT } from './diceSize';
+import { DICE_SIZE_DEFAULT, type DiceStyle } from './diceOptions';
 
 export interface Die3D {
   sides: number;

@@ -12,8 +12,7 @@ import {
   type BufferGeometry,
 } from 'three';
 
-export const DICE_STYLES = ['glass', 'marble', 'gem', 'classic'] as const;
-export type DiceStyle = (typeof DICE_STYLES)[number];
+import type { DiceStyle } from './diceOptions';
 
 export interface DieLook {
   /** Sichtbare Teile (innen/außen), schon fertig mit Material. */

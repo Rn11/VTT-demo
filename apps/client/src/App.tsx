@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, type Gm } from './lib/api';
 import { usePath } from './lib/router';
 import { t } from './i18n';
@@ -7,7 +7,9 @@ import { AuthPage, type PlayerTable } from './pages/Auth';
 import { Dashboard } from './pages/Dashboard';
 import { JoinPage } from './pages/Join';
 import { RejoinPage } from './pages/Rejoin';
-import { TablePage } from './pages/Table';
+
+/** Spieltisch (PixiJS, Karte, Würfel) erst laden, wenn er gebraucht wird: Anmeldung und Übersicht starten schneller. */
+const TablePage = lazy(() => import('./pages/Table').then((m) => ({ default: m.TablePage })));
 
 type Me = { gm: Gm | null; needsSetup: boolean; tables?: PlayerTable[] };
 
@@ -51,6 +53,11 @@ function Page({ path }: { path: string }) {
   const rejoin = /^\/rejoin\/([^/]+)$/.exec(path);
   if (rejoin) return <RejoinPage code={decodeURIComponent(rejoin[1]!)} />;
   const table = /^\/a\/([^/]+)$/.exec(path);
-  if (table) return <TablePage key={table[1]} adventureId={decodeURIComponent(table[1]!)} />;
+  if (table)
+    return (
+      <Suspense fallback={<div className="center-msg">{t('loading')}</div>}>
+        <TablePage key={table[1]} adventureId={decodeURIComponent(table[1]!)} />
+      </Suspense>
+    );
   return <Home />;
 }

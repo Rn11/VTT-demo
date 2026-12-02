@@ -3,9 +3,8 @@ import { create } from 'zustand';
 import type { Message } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
-import { DICE_STYLES, type DiceStyle } from '../lib/diceLook';
 import { useMotion } from '../lib/motion';
-import { DICE_SIZE_DEFAULT } from '../lib/diceSize';
+import { DICE_SIZE_DEFAULT, DICE_STYLES, type DiceStyle } from '../lib/diceOptions';
 import { diceHits, useSfx } from '../lib/sfx';
 import { Icon } from './Icon';
 
