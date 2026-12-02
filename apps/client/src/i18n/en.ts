@@ -348,8 +348,10 @@ export const en: Dict = {
   tableRollHidden: 'Hidden',
 
   dice3dHint: 'Show 3D dice over the map (this device only)',
-  diceOptions: 'Dice',
+  diceOptions: 'Dice & effects',
   reduceMotion: 'Reduce motion (no animations on the map)',
+  sfxOn: 'Sound effects (dice, turn, hits …)',
+  tableSfxVolume: 'Effects volume',
   diceStyle: 'Dice look',
   diceStyleGlass: 'Glass',
   diceStyleMarble: 'Marble',

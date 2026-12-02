@@ -364,8 +364,10 @@ export const de = {
   tableRollHidden: 'Verdeckt',
 
   dice3dHint: '3D-Würfel über der Karte zeigen (nur auf diesem Gerät)',
-  diceOptions: 'Würfel',
+  diceOptions: 'Würfel & Effekte',
   reduceMotion: 'Weniger Bewegung (keine Animationen auf der Karte)',
+  sfxOn: 'Soundeffekte (Würfel, Zug, Treffer …)',
+  tableSfxVolume: 'Effekt-Lautstärke',
   diceStyle: 'Würfel-Aussehen',
   diceStyleGlass: 'Glas',
   diceStyleMarble: 'Marmor',

@@ -8,6 +8,8 @@ import {
 import { AUDIO_CHANNELS } from '@vtt/shared';
 import { api, copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
+import { startSfx } from '../lib/sfx';
+import { useDice3D } from '../components/Dice3D';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
 import { useGame, type SidebarTab } from '../lib/store';
@@ -308,9 +310,11 @@ export function TablePage({ adventureId }: { adventureId: string }) {
     useGame.getState().reset();
     socket.connect(adventureId);
     const stopAudio = startAudio();
+    const stopSfx = startSfx(() => useDice3D.getState().on);
     return () => {
       socket.disconnect();
       stopAudio();
+      stopSfx();
       useGame.getState().reset();
     };
   }, [access, adventureId]);
