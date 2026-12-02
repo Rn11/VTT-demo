@@ -33,6 +33,7 @@ import {
   loginGm,
   parseCookies,
   playerCookie,
+  PLAYER_COOKIE_PREFIX,
   playerFromToken,
   type Gm,
 } from './auth';
@@ -44,6 +45,7 @@ import {
   toAssetRow,
   toScene,
   toMessage,
+  uniquePlayerName,
   type AdventureRow,
 } from './repo';
 import { foggedMap } from './fogmap';
@@ -171,9 +173,18 @@ export async function buildApp(config: Config) {
 
   app.get('/api/health', async () => ({ ok: true }));
 
+  /** Tische, an denen dieser Browser als Spieler sitzt (aus den Spieler-Cookies). */
+  const playerTables = (cookies: Record<string, string | undefined>) =>
+    Object.entries(cookies).flatMap(([key, token]) => {
+      if (!key.startsWith(PLAYER_COOKIE_PREFIX)) return [];
+      const adv = getAdventure(db, key.slice(PLAYER_COOKIE_PREFIX.length));
+      const player = adv && playerFromToken(db, adv.id, token);
+      return player ? [{ id: adv.id, name: adv.name, playerName: player.name }] : [];
+    });
+
   app.get('/api/me', async (req) => {
     const gm = currentGm(req);
-    return { gm, needsSetup: gmCount(db) === 0 };
+    return { gm, needsSetup: gmCount(db) === 0, tables: playerTables(req.cookies) };
   });
 
   app.post('/api/setup', async (req, reply) => {
@@ -295,9 +306,10 @@ export async function buildApp(config: Config) {
 
   app.post('/api/join/:token', async (req, reply) => {
     const { token } = parse(z.object({ token: z.string().min(1).max(64) }), req.params);
-    const { name } = parse(z.object({ name: nameSchema }), req.body);
+    const { name: wanted } = parse(z.object({ name: nameSchema }), req.body);
     const adv = byInvite(req, token);
     const existing = playerFromToken(db, adv.id, req.cookies[playerCookie(adv.id)]);
+    const name = uniquePlayerName(db, adv.id, wanted, existing?.id ?? null);
     if (existing) {
       db.prepare('UPDATE players SET name = ? WHERE id = ?').run(name, existing.id);
       const row = db.prepare('SELECT * FROM players WHERE id = ?').get(existing.id) as Record<

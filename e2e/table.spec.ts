@@ -154,10 +154,15 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
     .poll(async () => Math.abs(((await state(player)).ping?.x ?? -1e6) - (hero.x + 40)))
     .toBeLessThan(2);
 
-  // Zustand an der Heldin: Spieler sieht ihn
-  await gm.getByRole('tab', { name: 'Szene' }).click();
+  // Zustand an der Heldin: Figur anklicken, über „Bearbeiten“ in den Reiter Szene, Spieler sieht ihn
   const heroNow = await toPage(gm, hero.x + 140, hero.y + 70);
   await gm.mouse.click(heroNow.x, heroNow.y);
+  await gm
+    .getByTestId('selected-token-chip')
+    .getByRole('button', { name: /Bearbeiten/ })
+    .click();
+  await expect(gm.getByRole('tab', { name: 'Szene' })).toHaveAttribute('aria-selected', 'true');
+  await expect(gm.getByTestId('selected-token-chip')).toHaveCount(0);
   await gm.getByRole('button', { name: /vergiftet/ }).click();
   await expect
     .poll(async () => (await state(player)).tokens[hero.id]?.conditions)

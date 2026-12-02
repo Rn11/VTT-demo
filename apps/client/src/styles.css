@@ -278,6 +278,9 @@ label.check {
   flex-direction: column;
   gap: 10px;
 }
+.nowrap {
+  white-space: nowrap;
+}
 .grow {
   flex: 1;
   min-width: 0;
@@ -385,6 +388,8 @@ label.check {
 .auth {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 16px;
   min-height: 100%;
   padding: 24px;
 }
@@ -392,6 +397,12 @@ label.check {
   width: min(440px, 100%);
   padding: 28px;
   border-color: var(--gold-lo);
+}
+.auth .my-tables {
+  padding: 18px 28px;
+}
+.auth .my-tables .button {
+  text-align: center;
 }
 .auth h1 {
   text-align: center;
@@ -493,7 +504,9 @@ label.check {
 }
 .presence {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -503,6 +516,7 @@ label.check {
   display: flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
 }
 .presence li.off {
   opacity: 0.45;
@@ -565,6 +579,27 @@ kbd {
   align-items: flex-start;
   gap: 6px;
   pointer-events: none;
+}
+.selected-token-chip {
+  position: absolute;
+  bottom: 36px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 260px;
+  padding: 4px 4px 4px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--gold-hi);
+  background: rgba(10, 8, 6, 0.85);
+  border: 1px solid var(--gold-lo);
+  border-radius: 6px;
+}
+.clocks-bar:focus-within {
+  /* Offenes Formular liegt über Kampfleiste und Monster-Zug-Box. */
+  z-index: 8;
 }
 .clocks-bar > * {
   pointer-events: auto;
@@ -1685,6 +1720,13 @@ input.init-badge:focus {
   top: 10px;
   right: 12px;
   z-index: 50;
+}
+.dashboard label.check {
+  white-space: normal;
+}
+/* Übersicht hat den Umschalter in der Kopfzeile; sonst verdeckte er „Abmelden“. */
+#root:has(.dashboard) > .lang-corner {
+  display: none;
 }
 
 /* Würfel-Komfort */

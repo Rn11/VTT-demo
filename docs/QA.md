@@ -5,9 +5,20 @@ Status: ✅ behoben · 🔧 in Arbeit · 📝 offen · 💡 Idee
 
 ## 2026-12-02
 
-| #   | Bereich         | Fund                                                                                                                           | Status |
-| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| 1   | Seitenleiste    | SL hat 9 Reiter in einer Zeile → Beschriftungen abgeschnitten („Proto…“, „Hand…“, „Chara…“, „Tabell…“). Jetzt Raster (5 + 4).  | ✅     |
-| 2   | Kartenwerkzeuge | Häkchen „Nebel“ (und andere Werkzeug-Häkchen) standen über statt neben der Beschriftung (globale `label`-Spalte schlug durch). | ✅     |
-| 3   | Spieler         | Gleiche Namen möglich (z. B. dreimal „Alex“) → in Flüstern, „Gehört“ und Figur zuweisen nicht unterscheidbar.                  | 📝     |
-| 4   | Start           | Spieler, der `/` öffnet, sieht nur die SL-Anmeldung, kein Weg zurück an seinen Tisch.                                          | 📝     |
+| #   | Bereich         | Fund                                                                                                                                                                            | Status |
+| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Seitenleiste    | SL hat 9 Reiter in einer Zeile → Beschriftungen abgeschnitten („Proto…“, „Hand…“, „Chara…“, „Tabell…“). Jetzt Raster (5 + 4).                                                   | ✅     |
+| 2   | Kartenwerkzeuge | Häkchen „Nebel“ (und andere Werkzeug-Häkchen) standen über statt neben der Beschriftung (globale `label`-Spalte schlug durch).                                                  | ✅     |
+| 3   | Spieler         | Gleiche Namen möglich (z. B. dreimal „Alex“) → in Flüstern, „Gehört“ und Figur zuweisen nicht unterscheidbar. Jetzt „Alex 2“ usw. (Beitritt + Umbenennen).                      | ✅     |
+| 4   | Start           | Spieler, der `/` öffnet, sieht nur die SL-Anmeldung, kein Weg zurück an seinen Tisch. Jetzt Kasten „Zurück an deinen Tisch“.                                                    | ✅     |
+| 5   | Texte           | Anmeldeseite sagte „Spielleiter“, Rest der UI „Spielleitung“.                                                                                                                   | ✅     |
+| 6   | Uhren           | Knopf hieß nur „Uhr“ (klingt nach Uhrzeit), Feld „Felder“ (wie Rasterfelder). Jetzt „Fortschrittsuhr“ und „Abschnitte“.                                                         | ✅     |
+| 7   | Uhren           | Formular „Neue Uhr“ lag unter Kampfleiste/Monster-Zug-Box.                                                                                                                      | ✅     |
+| 8   | Musik           | Knöpfe ▶ 🌲 🔔 ohne Erklärung (Tooltip fehlt auf Tablet); zwei Regler „Lautstärke für alle“. Jetzt Legende + „Geräusche: Lautstärke für alle“.                                  | ✅     |
+| 9   | Tabellen        | „0 Einträge“ brach in zwei Zeilen um.                                                                                                                                           | ✅     |
+| 10  | Figur           | Feld „Gehört“ → „Gehört zu“.                                                                                                                                                    | ✅     |
+| 11  | Figur           | Figur anklicken bearbeitet sie nur im Reiter „Szene“; ist ein anderer Reiter offen, passiert scheinbar nichts. Jetzt Hinweis „Skelett ✎ Bearbeiten“ unten rechts auf der Karte. | ✅     |
+| 12  | Handy           | Spielerliste in der Kopfzeile brach nicht um → Seite breiter als Bildschirm (390 px), Knöpfe teils verdeckt.                                                                    | ✅     |
+| 13  | Übersicht       | Sprach-Umschalter (fest oben rechts) verdeckte Name und „Abmelden“ der SL. Jetzt in der Kopfzeile.                                                                              | ✅     |
+| 14  | Übersicht       | Häkchen „Mit Beispielkarte …“ lief auf dem Handy über den Rand.                                                                                                                 | ✅     |
+| 15  | Würfeln         | Ungültiger Ausdruck („quatsch“) → verständliche Meldung, ok.                                                                                                                    | ✅ ok  |

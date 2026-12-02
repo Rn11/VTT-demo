@@ -283,3 +283,28 @@ export function getAssetRow(db: Db, id: string): AssetRow | null {
   const r = db.prepare('SELECT * FROM assets WHERE id = ?').get(id) as Row | undefined;
   return r ? toAssetRow(r) : null;
 }
+
+/** Längster erlaubter Spielername (wie im Beitritts-Schema). */
+const MAX_PLAYER_NAME = 40;
+
+/**
+ * Macht einen Spielernamen im Abenteuer eindeutig („Alex“ → „Alex 2“), damit SL und Mitspieler
+ * Flüster-Empfänger, Besitzer und Teilnehmer auseinanderhalten können. Groß-/Kleinschreibung zählt nicht.
+ */
+export function uniquePlayerName(
+  db: Db,
+  adventureId: string,
+  name: string,
+  exceptPlayerId: string | null = null,
+): string {
+  const rows = db
+    .prepare('SELECT name FROM players WHERE adventure_id = ? AND id IS NOT ?')
+    .all(adventureId, exceptPlayerId) as Row[];
+  const taken = new Set(rows.map((r) => str(r.name).toLowerCase()));
+  if (!taken.has(name.toLowerCase())) return name;
+  for (let n = 2; ; n++) {
+    const suffix = ` ${n}`;
+    const candidate = name.slice(0, MAX_PLAYER_NAME - suffix.length).trimEnd() + suffix;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}

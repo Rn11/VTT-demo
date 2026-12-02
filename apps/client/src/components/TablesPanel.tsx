@@ -44,7 +44,7 @@ function TableEditor({ table }: { table: RollTable }) {
           aria-label={`${t('tableRows')}: ${table.name}`}
         />
         <div className="row">
-          <span className="muted grow">{t('tableCount', { n: count })}</span>
+          <span className="muted grow nowrap">{t('tableCount', { n: count })}</span>
           <button
             type="button"
             className="small"

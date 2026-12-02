@@ -10,7 +10,7 @@ import { api, copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
-import { useGame } from '../lib/store';
+import { useGame, type SidebarTab } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
 import { LanguageToggle, Modal } from '../components/ui';
@@ -27,8 +27,7 @@ import { CombatPanel } from '../components/CombatPanel';
 import { TablesPanel } from '../components/TablesPanel';
 import { ClocksBar } from '../components/ClocksBar';
 
-type Tab =
-  'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
+type Tab = SidebarTab;
 
 const TABS: { id: Tab; label: TextKey; icon: string; gmOnly?: boolean }[] = [
   { id: 'log', label: 'tabLog', icon: '📜' },
@@ -199,7 +198,8 @@ const focusChat = () =>
 function Sidebar({ onHelp }: { onHelp: () => void }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const unseen = useGame((s) => s.unseenHandouts.length);
-  const [chosen, setTab] = useState<Tab>('log');
+  const chosen = useGame((s) => s.sidebarTab);
+  const setTab = useGame((s) => s.setSidebarTab);
   const tabs = useMemo(() => TABS.filter((x) => isGm || !x.gmOnly), [isGm]);
   const tab: Tab = tabs.some((x) => x.id === chosen) ? chosen : 'log';
 
@@ -227,7 +227,7 @@ function Sidebar({ onHelp }: { onHelp: () => void }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tabs, onHelp]);
+  }, [tabs, onHelp, setTab]);
 
   const onTabKey = (e: ReactKeyboardEvent, index: number) => {
     const next = nextTabIndex(e.key, index, tabs.length);

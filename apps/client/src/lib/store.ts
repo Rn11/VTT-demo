@@ -19,8 +19,13 @@ import type {
   ServerMessage,
   Token,
 } from '@vtt/shared';
+
 import { EMPTY_COMBAT, localizeError } from '@vtt/shared';
 import { lang } from '../i18n';
+
+/** Reiter der Seitenleiste. */
+export type SidebarTab =
+  'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
 export type DrawTool =
@@ -78,6 +83,8 @@ export interface GameState {
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */
   viewSceneId: string | null;
   selectedTokenId: string | null;
+  /** Lokal: offener Reiter der Seitenleiste. */
+  sidebarTab: SidebarTab;
   sfx: { assetId: string; volume: number; n: number } | null;
   mapTool: MapTool;
   drawStyle: DrawStyle;
@@ -96,6 +103,7 @@ export interface GameState {
   markHandoutsSeen(): void;
   setViewScene(id: string | null): void;
   selectToken(id: string | null): void;
+  setSidebarTab(tab: SidebarTab): void;
   setMapTool(tool: MapTool): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
   setShareRuler(on: boolean): void;
@@ -145,6 +153,7 @@ const empty = {
   unseenHandouts: [],
   viewSceneId: null,
   selectedTokenId: null,
+  sidebarTab: 'log' as SidebarTab,
   sfx: null,
   mapTool: 'pan' as MapTool,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
@@ -287,6 +296,7 @@ export const useGame = create<GameState>((set, get) => ({
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null }),
   selectToken: (selectedTokenId) => set({ selectedTokenId }),
+  setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setMapTool: (mapTool) => set({ mapTool }),
   setShareRuler: (shareRuler) => set({ shareRuler }),
   setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),
