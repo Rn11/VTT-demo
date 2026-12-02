@@ -13,6 +13,9 @@ export default defineConfig({
     viewport: { width: 1400, height: 900 },
     trace: 'retain-on-failure',
     locale: 'de-DE',
+    // Daueranimationen (Auren, Funken) kosten im Software-Rendering der CI-Rechner viel Zeit
+    // und prüfen hier nichts; „Weniger Bewegung“ schaltet sie ab.
+    reducedMotion: 'reduce',
   },
   projects: [
     {
