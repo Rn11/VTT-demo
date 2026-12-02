@@ -128,7 +128,7 @@ export async function buildApp(config: Config) {
     join: new RateLimiter(30, 60_000),
     upload: new RateLimiter(60, 60_000),
     /** Vernebelte Kartenbilder sind teuer (sharp). */
-    fogMap: new RateLimiter(60, 60_000),
+    fogMap: new RateLimiter(120, 60_000),
     log: new RateLimiter(10, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
@@ -513,9 +513,10 @@ export async function buildApp(config: Config) {
     if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
     if (view !== 'raw') {
       const fogged = view;
-      enforce(limits.fogMap, `fog:${clientKey(req)}`);
+      // Je Spieler, nicht je IP: Eine Gruppe im selben WLAN teilt sich sonst das Limit.
+      if (viewer.role === 'player') enforce(limits.fogMap, `fog:${viewer.playerId}`);
       reply.header('Cache-Control', 'private, no-cache');
-      reply.type('image/webp');
+      reply.type('image/jpeg');
       return foggedMap(assetPath(config.dataDir, row.file), fogged.fog, fogged);
     }
     const thumb = (req.query as Record<string, string | undefined>).thumb === '1' && row.thumb;
