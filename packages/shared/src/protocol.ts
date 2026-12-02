@@ -22,6 +22,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     mapAssetId: id.nullable().optional(),
     gridSize: z.number().int().min(10).max(500).optional(),
     gridVisible: z.boolean().optional(),
+    gridDistance: z.number().min(0.01).max(10_000).optional(),
+    gridUnit: z.string().trim().min(1).max(8).optional(),
   }),
   z.object({ type: z.literal('scene.delete'), id }),
   z.object({

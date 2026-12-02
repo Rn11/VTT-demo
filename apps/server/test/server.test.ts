@@ -191,6 +191,11 @@ describe('Spielfiguren und Szenen', () => {
     const snap = await resync;
     expect(snap.type === 'snapshot' && snap.state.scenes.map((s) => s.name)).toEqual(['Taverne']);
     expect(snap.type === 'snapshot' && snap.state.tokens).toEqual([]);
+
+    // Maßstab der Szene erreicht die Spieler
+    const scaled = a.next((m) => m.type === 'upsert' && m.kind === 'scene');
+    g.send({ type: 'scene.update', id: sceneId, gridDistance: 5, gridUnit: 'ft' });
+    await expect(scaled).resolves.toMatchObject({ item: { gridDistance: 5, gridUnit: 'ft' } });
   });
 });
 

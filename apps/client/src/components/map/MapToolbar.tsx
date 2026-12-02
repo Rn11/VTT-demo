@@ -11,14 +11,38 @@ const FOG_TOOLS: { tool: MapTool; label: string }[] = [
 ];
 
 /** Werkzeugleiste über der Karte (nur Spielleiter). */
-export function MapToolbar({ scene }: { scene: Scene }) {
+export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
   const tool = useGame((s) => s.mapTool);
   const setTool = useGame((s) => s.setMapTool);
-  const fog = scene.fog;
   const toggle = (next: MapTool) => setTool(tool === next ? 'pan' : next);
 
   return (
     <div className="map-toolbar" role="toolbar" aria-label={t('mapTools')}>
+      <button
+        type="button"
+        className={tool === 'ruler' ? '' : 'secondary'}
+        aria-pressed={tool === 'ruler'}
+        onClick={() => toggle('ruler')}
+      >
+        {t('ruler')}
+      </button>
+      {isGm && <FogTools scene={scene} tool={tool} toggle={toggle} />}
+    </div>
+  );
+}
+
+function FogTools({
+  scene,
+  tool,
+  toggle,
+}: {
+  scene: Scene;
+  tool: MapTool;
+  toggle: (next: MapTool) => void;
+}) {
+  const fog = scene.fog;
+  return (
+    <>
       <label className="map-toolbar-check">
         <input
           type="checkbox"
@@ -58,6 +82,6 @@ export function MapToolbar({ scene }: { scene: Scene }) {
           </button>
         </>
       )}
-    </div>
+    </>
   );
 }

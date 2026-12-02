@@ -20,7 +20,7 @@ import { EMPTY_COMBAT } from '@vtt/shared';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
 export type MapTool =
-  'pan' | 'fog-reveal-rect' | 'fog-hide-rect' | 'fog-reveal-poly' | 'fog-hide-poly';
+  'pan' | 'ruler' | 'fog-reveal-rect' | 'fog-hide-rect' | 'fog-reveal-poly' | 'fog-hide-poly';
 
 export type Status = 'idle' | 'connecting' | 'online' | 'offline' | 'denied' | 'gone' | 'kicked';
 

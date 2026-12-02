@@ -85,6 +85,8 @@ function SceneSettings() {
   const scene = useGame((s) => (s.viewSceneId ? s.scenes[s.viewSceneId] : undefined));
   const [grid, setGrid] = useState(scene?.gridSize ?? 70);
   useEffect(() => setGrid(scene?.gridSize ?? 70), [scene?.gridSize]);
+  const [dist, setDist] = useState(scene?.gridDistance ?? 1.5);
+  useEffect(() => setDist(scene?.gridDistance ?? 1.5), [scene?.gridDistance]);
   if (!scene) return null;
   return (
     <Section title={`${t('map')}: ${scene.name}`}>
@@ -118,6 +120,35 @@ function SceneSettings() {
               send({ type: 'scene.update', id: scene.id, gridSize: Math.round(grid) })
             }
           />
+        </label>
+        <label className="inline">
+          {t('gridScale')}
+          <input
+            type="number"
+            min={0.01}
+            max={10_000}
+            step={0.5}
+            value={dist}
+            onChange={(e) => setDist(Number(e.target.value))}
+            onBlur={() => {
+              if (!(dist > 0 && dist <= 10_000)) setDist(scene.gridDistance);
+              else if (dist !== scene.gridDistance)
+                send({ type: 'scene.update', id: scene.id, gridDistance: dist });
+            }}
+          />
+        </label>
+        <label className="inline">
+          {t('gridUnit')}
+          <select
+            value={scene.gridUnit}
+            onChange={(e) => send({ type: 'scene.update', id: scene.id, gridUnit: e.target.value })}
+          >
+            {[...new Set(['m', 'ft', 'km', 'mi', scene.gridUnit])].map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
     </Section>
