@@ -47,14 +47,19 @@ export function App() {
   const path = usePath();
   const isTable = /^\/a\//.test(path);
   useEffect(prefetchTable, []);
+  const page = (
+    // Neuer Pfad = neuer Versuch nach einem Fehler.
+    <ErrorBoundary key={path}>
+      <Page path={path} />
+    </ErrorBoundary>
+  );
+  // Spieltisch hat eigene Bereiche (Kopf, Karte als <main>, Seitenleiste).
+  if (isTable) return page;
   return (
-    <>
-      {/* Neuer Pfad = neuer Versuch nach einem Fehler. */}
-      <ErrorBoundary key={path}>
-        <Page path={path} />
-      </ErrorBoundary>
-      {!isTable && <LanguageToggle className="secondary small lang-corner" />}
-    </>
+    <main>
+      {page}
+      <LanguageToggle className="secondary small lang-corner" />
+    </main>
   );
 }
 
