@@ -1,4 +1,19 @@
 import { z } from 'zod';
+
+/** Größte Punktzahl einer Freihandzeichnung. */
+export const DRAWING_MAX_POINTS = 1000;
+/** Größte Anzahl Zeichnungen je Szene. */
+export const DRAWING_MAX_PER_SCENE = 2000;
+/** Größte Anzahl Zeichnungen eines Spielers je Szene. */
+export const DRAWING_MAX_PER_PLAYER = 200;
+
+/** Punktzahl passend zur Art: Text 1 Punkt, Linie/Rechteck/Kreis 2, Freihand ≥ 2 (gerade). */
+export function validDrawingShape(d: { kind: string; points: number[]; text: string }): boolean {
+  const n = d.points.length;
+  if (d.kind === 'text') return n === 2 && d.text.trim().length > 0;
+  if (d.kind === 'free') return n >= 4 && n % 2 === 0;
+  return n === 4;
+}
 import { combatMessages } from './combat';
 import { tableMessages } from './tables';
 
@@ -68,6 +83,23 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('token.move'), id, x: coord, y: coord }),
   z.object({ type: z.literal('token.delete'), id }),
+
+  // Zeichnen (Spieler dürfen eigene Zeichnungen anlegen und löschen)
+  z.object({
+    type: z.literal('drawing.create'),
+    sceneId: id,
+    kind: z.enum(['free', 'line', 'rect', 'circle', 'text']),
+    points: z
+      .array(coord)
+      .min(2)
+      .max(DRAWING_MAX_POINTS * 2),
+    color,
+    width: z.number().min(1).max(40),
+    text: z.string().max(200),
+    gmOnly: z.boolean(),
+  }),
+  z.object({ type: z.literal('drawing.delete'), id }),
+  z.object({ type: z.literal('drawing.clear'), sceneId: id }),
 
   // Handouts
   z.object({
@@ -191,6 +223,8 @@ export type ClientMessageType = ClientMessage['type'];
 /** Aktionen, die Spieler grundsätzlich ausführen dürfen (Feinprüfung im Server). */
 export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>([
   'token.move',
+  'drawing.create',
+  'drawing.delete',
   'character.create',
   'character.update',
   'chat.send',

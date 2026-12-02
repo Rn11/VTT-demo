@@ -123,6 +123,19 @@ CREATE TABLE IF NOT EXISTS roll_tables (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_adv ON messages(adventure_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_tokens_scene ON tokens(scene_id);
+CREATE TABLE IF NOT EXISTS drawings (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  scene_id TEXT NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+  author_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  points TEXT NOT NULL,
+  color TEXT NOT NULL,
+  width REAL NOT NULL,
+  text TEXT NOT NULL DEFAULT '',
+  gm_only INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_drawings_scene ON drawings(scene_id);
 `;
 
 export function openDb(dataDir: string): Db {
