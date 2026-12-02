@@ -334,8 +334,6 @@ let stopCurrent: (() => void) | null = null;
 export interface DiceSoundHooks {
   /** Anzahl Aufpralle seit dem letzten Bild. */
   onHits(count: number): void;
-  /** Ein W20 bleibt mit 20 (crit) oder 1 (fumble) liegen. */
-  onCrit(kind: 'crit' | 'fumble'): void;
 }
 
 /** Spielt einen Wurf in `host` ab und räumt danach alles weg. */
@@ -463,7 +461,7 @@ export function playDice(
     scene.add(tag);
     materials.push(tag.material);
     textures.push(tag.material.map!);
-    return { group, track, ring, burst, tag, restMs, material, crit, value: spec.value };
+    return { group, track, ring, burst, tag, restMs, material, crit };
   });
 
   const totalMs = (lastFrame / FPS) * 1000 + HOLD_MS;
@@ -471,7 +469,6 @@ export function playDice(
   let frame = 0;
   let last = start;
   let lastF = -1;
-  const critPlayed = new Set<number>();
   const dispose = () => {
     cancelAnimationFrame(frame);
     for (const g of geometries) g.dispose();
@@ -496,11 +493,6 @@ export function playDice(
         0,
       );
       if (hits > 0) sound.onHits(hits);
-      items.forEach((it, idx) => {
-        if (!it.crit || critPlayed.has(idx) || elapsed < it.restMs) return;
-        critPlayed.add(idx);
-        sound.onCrit(it.value === 20 ? 'crit' : 'fumble');
-      });
     }
     lastF = f;
     for (const it of items) {

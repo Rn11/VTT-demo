@@ -21,8 +21,10 @@ export interface Player {
 
 export interface FogShape {
   op: 'reveal' | 'hide';
-  /** Polygon-Ecken in Kartenpixeln: [x0, y0, x1, y1, …]. */
+  /** Polygon-Ecken in Kartenpixeln: [x0, y0, x1, y1, …]; beim Pinsel die Strichpunkte. */
   points: number[];
+  /** Pinselstrich: Radius in Kartenpixeln (dann ist `points` eine Linie, kein Polygon). */
+  brush?: number;
 }
 
 /** Nebel des Krieges: ohne Bereich ist alles verdeckt; spätere Bereiche überdecken frühere. */

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { useSound } from './audio';
 import { useGame } from './store';
-import { critOf, newRoll, sfxFor, type SfxKind } from './sfxEvents';
+import { rollDrama } from './rollDrama';
+import { newRoll, sfxFor, type SfxKind } from './sfxEvents';
 import { synth } from './sfxSynth';
 
 const ON_KEY = 'vtt.sfx';
@@ -95,14 +96,11 @@ export function diceHits(count: number): void {
     sound('diceHit', 1 - i * 0.25, i * 0.012);
 }
 
-/** Ergebnis-Klang eines Wurfs (Krit/Patzer), sonst nichts. */
-export function rollResultSound(kind: 'crit' | 'fumble' | null, delay = 0): void {
-  if (kind) sound(kind, 1, delay);
-}
-
 const CLICKABLE = 'button, summary, [role="tab"], [role="radio"], input[type="checkbox"]';
 /** Ungefähre Dauer des Klapperns ohne 3D-Würfel, danach Krit/Patzer. */
 const RATTLE_S = 0.55;
+/** Bis die 3D-Würfel liegen; gleicher Zeitpunkt wie das Banner in `CritFlash`. */
+const AFTER_DICE_S = 1.3;
 
 let started = false;
 /**
@@ -123,9 +121,11 @@ export function startSfx(rollHandledBy3D: () => boolean): () => void {
   const unsub = useGame.subscribe((s, prev) => {
     for (const k of sfxFor(prev, s)) sound(k);
     const roll = newRoll(prev, s);
-    if (!roll || s.me !== prev.me || rollHandledBy3D()) return;
-    sound('diceRattle');
-    rollResultSound(critOf(roll), RATTLE_S);
+    if (!roll || s.me !== prev.me) return;
+    const in3D = rollHandledBy3D();
+    if (!in3D) sound('diceRattle');
+    const drama = rollDrama(roll);
+    if (drama) sound(drama, 1, in3D ? AFTER_DICE_S : RATTLE_S);
   });
   return () => {
     unsub();

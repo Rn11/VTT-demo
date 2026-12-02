@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_COMBAT, type Message, type Token } from '@vtt/shared';
-import { critOf, newRoll, sfxFor, type SfxView } from '../src/lib/sfxEvents';
+import { newRoll, sfxFor, type SfxView } from '../src/lib/sfxEvents';
 
 const me = { role: 'player' };
 
@@ -16,19 +16,6 @@ function roll(values: number[], sides = 20, kept = true): Message {
 }
 
 const tok = (hp: number | null) => ({ hp }) as Token;
-
-describe('critOf', () => {
-  it('erkennt natürliche 20 und 1 auf dem W20', () => {
-    expect(critOf(roll([20]))).toBe('crit');
-    expect(critOf(roll([1]))).toBe('fumble');
-    expect(critOf(roll([1, 20]))).toBe('crit');
-    expect(critOf(roll([7]))).toBeNull();
-  });
-  it('ignoriert andere Würfel und verworfene Würfel', () => {
-    expect(critOf(roll([1], 6))).toBeNull();
-    expect(critOf(roll([20], 20, false))).toBeNull();
-  });
-});
 
 describe('newRoll', () => {
   it('meldet nur neu angehängte Würfe', () => {

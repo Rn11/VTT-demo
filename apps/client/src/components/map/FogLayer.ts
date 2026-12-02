@@ -7,6 +7,23 @@ const FOG_COLOR = '#0b0907';
 /** Spielleiter sieht durch den Nebel hindurch. */
 const GM_ALPHA = 0.5;
 
+/** Pinselstrich: runde Linie, einzelner Punkt als Kreis. */
+function drawStroke(ctx: CanvasRenderingContext2D, points: readonly number[], radius: number) {
+  ctx.beginPath();
+  if (points.length === 2) {
+    ctx.arc(points[0]!, points[1]!, radius, 0, 2 * Math.PI);
+    ctx.fillStyle = FOG_COLOR;
+    ctx.fill();
+    return;
+  }
+  for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i]!, points[i + 1]!);
+  ctx.strokeStyle = FOG_COLOR;
+  ctx.lineWidth = 2 * radius;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
 /** Zeichnet den Nebel des Krieges per Canvas 2D (Aufdecken = Radieren) als eine Textur. */
 export class FogLayer {
   readonly root = new Sprite();
@@ -30,6 +47,10 @@ export class FogLayer {
     ctx.fillRect(0, 0, scene.mapWidth, scene.mapHeight);
     for (const shape of scene.fog.shapes) {
       ctx.globalCompositeOperation = shape.op === 'reveal' ? 'destination-out' : 'source-over';
+      if (shape.brush) {
+        drawStroke(ctx, shape.points, shape.brush);
+        continue;
+      }
       ctx.beginPath();
       for (let i = 0; i < shape.points.length; i += 2)
         ctx.lineTo(shape.points[i]!, shape.points[i + 1]!);

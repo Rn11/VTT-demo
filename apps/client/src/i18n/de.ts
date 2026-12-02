@@ -154,6 +154,8 @@ export const de = {
   outcomeFumble: 'Patzer',
   nat20: 'Natürliche 20!',
   nat1: 'Natürliche 1',
+  critBanner: 'Kritisch!',
+  fumbleBanner: 'Patzer!',
   total: 'Ergebnis',
 
   // Handouts
@@ -313,6 +315,10 @@ export const de = {
   fogHideRect: 'Zudecken ▭',
   fogRevealPoly: 'Aufdecken ⬠',
   fogHidePoly: 'Zudecken ⬠',
+  fogRevealBrush: 'Aufdecken 🖌',
+  fogHideBrush: 'Zudecken 🖌',
+  fogBrushSize: 'Pinsel (Felder)',
+  fogHintBrush: 'Ziehen: malen · Esc: Werkzeug beenden',
   fogRevealAll: 'Alles aufdecken',
   fogHideAll: 'Alles zudecken',
   fogHintRect: 'Rechteck aufziehen · Esc: Werkzeug beenden',

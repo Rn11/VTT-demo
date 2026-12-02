@@ -24,20 +24,6 @@ export interface SfxView {
   ping: { n: number } | null;
 }
 
-/** Natürliche 20 oder 1 auf einem W20 (wie die Funken der 3D-Würfel). */
-export function critOf(m: Message): 'crit' | 'fumble' | null {
-  let result: 'crit' | 'fumble' | null = null;
-  for (const term of m.roll?.terms ?? []) {
-    if (term.type !== 'dice' || term.sides !== 20) continue;
-    for (const r of term.rolls) {
-      if (!r.kept) continue;
-      if (r.value === 20) return 'crit';
-      if (r.value === 1) result = 'fumble';
-    }
-  }
-  return result;
-}
-
 /** Neu angehängter Würfelwurf, sonst null. */
 export function newRoll(prev: SfxView, next: SfxView): Message | null {
   if (next.messages === prev.messages) return null;
