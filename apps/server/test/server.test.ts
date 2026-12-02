@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
+import { strToU8, zipSync } from 'fflate';
 import type { ServerMessage } from '@vtt/shared';
 import {
   Agent,
@@ -10,6 +11,8 @@ import {
   startServer,
   type Server,
 } from './helpers';
+import { CHARACTER_MAX_PER_PLAYER } from '../src/actions';
+import { WS_MAX_PER_VIEWER } from '../src/rooms';
 
 let srv: Server;
 const open: Client[] = [];
@@ -600,6 +603,41 @@ describe('Nebel im Kartenbild', () => {
     );
     expect(thumb.rgb).toEqual([0, 0, 0]);
   });
+
+  it('gibt die Karte einer vernebelten Szene nach dem Szenenwechsel nicht unverhüllt heraus', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const scene = g.state.scenes.find((sc) => sc.id === g.state.adventure.activeSceneId)!;
+    const mapId = scene.mapAssetId!;
+    const fogOn = g.next((m) => m.type === 'upsert' && m.kind === 'scene');
+    g.send({ type: 'fog.update', sceneId: scene.id, enabled: true });
+    await fogOn;
+    // Antwortkörper lesen, sonst bleibt die Verbindung offen und der Server schließt nicht.
+    const status = async (r: Promise<{ status: number; raw: Response }>) => {
+      const res = await r;
+      if (!res.raw.bodyUsed) await res.raw.arrayBuffer();
+      return res.status;
+    };
+    expect(await status(alex.get(`/api/assets/${mapId}`))).toBe(200);
+
+    const created = g.next(
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.id !== scene.id,
+    );
+    g.send({ type: 'scene.create', name: 'Taverne' });
+    const other = (await created) as Extract<ServerMessage, { type: 'upsert' }>;
+    const switched = g.next(
+      (m) => m.type === 'snapshot' || (m.type === 'upsert' && m.kind === 'adventure'),
+    );
+    g.send({ type: 'scene.activate', id: other.item.id });
+    await switched;
+
+    // Spieler kennt die ID noch, bekommt das Original aber weder ganz noch als Vorschau.
+    expect(await status(alex.get(`/api/assets/${mapId}`))).toBe(404);
+    expect(await status(alex.get(`/api/assets/${mapId}?thumb=1`))).toBe(404);
+    expect(await status(gm.get(`/api/assets/${mapId}`))).toBe(200);
+  });
 });
 
 describe('Dateien', () => {
@@ -766,6 +804,21 @@ describe('Export und Import', () => {
     const bad = new FormData();
     bad.append('file', new Blob(['kein zip'], { type: 'application/zip' }), 'x.zip');
     expect((await gm.request('POST', '/api/import', bad)).status).toBe(400);
+  });
+
+  it('lehnt ZIP-Bomben ab, bevor sie entpackt werden', async () => {
+    const gm = await setupGm(srv.base);
+    // 80 MB Nullen packen sich auf wenige KB, entpackt sprengen sie die Grenze je Datei.
+    const zip = zipSync({
+      'adventure.json': strToU8('{}'),
+      'files/x.bin': new Uint8Array(80 * 1024 * 1024),
+    });
+    expect(zip.length).toBeLessThan(1024 * 1024);
+    const form = new FormData();
+    form.append('file', new Blob([zip], { type: 'application/zip' }), 'bombe.zip');
+    const res = await gm.request('POST', '/api/import', form);
+    expect(res.status).toBe(400);
+    expect(res.json.code).toBe('importTooLarge');
   });
 });
 
@@ -1145,5 +1198,35 @@ describe('Herunterfahren', () => {
     ]);
     expect(await closed).toBe('zu');
     expect(await g.closed).toBe(1006);
+  });
+});
+
+describe('Grenzen gegen Missbrauch', () => {
+  it('begrenzt die Zahl der Charaktere pro Spieler', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const a = await connect(srv.base, adv.id, alex);
+    const isChar = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'character';
+    for (let i = 0; i < CHARACTER_MAX_PER_PLAYER; i++)
+      await a.act(
+        { type: 'character.create', name: `Held ${i}`, templateId: 'free', ownerPlayerId: null },
+        isChar,
+      );
+    const err = await a.act(
+      { type: 'character.create', name: 'Einer zu viel', templateId: 'free', ownerPlayerId: null },
+      (m) => isChar(m) || isError(m),
+    );
+    expect(err).toMatchObject({ type: 'error', code: 'tooManyCharacters' });
+  });
+
+  it('begrenzt gleichzeitige Verbindungen pro Person', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    for (let i = 0; i < WS_MAX_PER_VIEWER; i++) await connect(srv.base, adv.id, alex);
+    await expect(Client.connect(srv.base, adv.id, alex)).rejects.toThrow('closed 4429');
+    // Die Spielleitung kommt trotzdem herein.
+    await connect(srv.base, adv.id, gm);
   });
 });

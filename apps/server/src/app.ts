@@ -40,7 +40,6 @@ import {
 import {
   getAdventure,
   getAssetRow,
-  getOne,
   toAdventureRow,
   toAssetRow,
   toScene,
@@ -487,12 +486,21 @@ export async function buildApp(config: Config) {
     return { ok: true };
   });
 
-  /** Aktive Szene mit Nebel, deren Kartenbild diese Datei ist (sonst null). */
-  const foggedSceneFor = (adventureId: string, assetId: string): Scene | null => {
-    const adv = getAdventure(db, adventureId);
-    if (!adv?.activeSceneId) return null;
-    const scene = getOne(db, 'scenes', toScene, adv.activeSceneId, adventureId);
-    return scene && scene.fog.enabled && scene.mapAssetId === assetId ? scene : null;
+  /**
+   * Was darf ein Spieler von dieser Datei sehen? Karte der aktiven Szene unter Nebel: nur mit
+   * eingebranntem Nebel (Szene). Karte einer anderen vernebelten Szene: gar nicht ('deny'), sonst
+   * reicht die alte ID nach einem Szenenwechsel für die unverhüllte Karte. Alles andere: 'raw'.
+   * Bewusst streng: Dient dieselbe Datei zugleich als Figur- oder Handout-Bild, fehlt sie dort.
+   */
+  const playerAssetView = (adventureId: string, assetId: string): Scene | 'deny' | 'raw' => {
+    const activeId = getAdventure(db, adventureId)?.activeSceneId ?? null;
+    const rows = db
+      .prepare('SELECT * FROM scenes WHERE adventure_id = ? AND map_asset_id = ?')
+      .all(adventureId, assetId) as Record<string, unknown>[];
+    const scenes = rows.map(toScene);
+    const active = scenes.find((sc) => sc.id === activeId);
+    if (active) return active.fog.enabled ? active : 'raw';
+    return scenes.some((sc) => sc.fog.enabled) ? 'deny' : 'raw';
   };
 
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {
@@ -501,9 +509,10 @@ export async function buildApp(config: Config) {
     const viewer = row ? viewerFor(req.cookies, row.adventureId) : null;
     if (!row || !viewer) return fail(404, 'notFound', { what: 'file' });
     reply.header('X-Content-Type-Options', 'nosniff');
-    // Karte der aktiven Szene unter Nebel: Spieler bekommen das Bild mit eingebranntem Nebel.
-    const fogged = viewer.role === 'player' ? foggedSceneFor(row.adventureId, id) : null;
-    if (fogged) {
+    const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id) : 'raw';
+    if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
+    if (view !== 'raw') {
+      const fogged = view;
       enforce(limits.fogMap, `fog:${clientKey(req)}`);
       reply.header('Cache-Control', 'private, no-cache');
       reply.type('image/webp');
@@ -581,6 +590,7 @@ export async function buildApp(config: Config) {
     const viewer = viewerFor(parseCookies(req.headers.cookie), adventureId);
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (!viewer) return ws.close(4401, 'Kein Zugang');
+      if (rooms.isFull(adventureId, viewer)) return ws.close(4429, 'Zu viele Verbindungen');
       attach(ws, { ws, viewer, adventureId });
     });
   });

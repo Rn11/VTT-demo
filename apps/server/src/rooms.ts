@@ -19,6 +19,12 @@ import {
   type VisibilityContext,
 } from './visibility';
 
+/** Höchstzahl gleichzeitiger Verbindungen einer Person (Tabs, Geräte) je Abenteuer. */
+export const WS_MAX_PER_VIEWER = 10;
+
+/** Schlüssel einer Person im Abenteuer: Spielleitung oder Spieler-ID. */
+export const viewerKey = (v: Viewer): string => (v.role === 'gm' ? 'gm' : v.playerId);
+
 export interface Conn {
   ws: WebSocket;
   viewer: Viewer;
@@ -47,14 +53,21 @@ export class Rooms {
     else this.broadcastPresence(conn.adventureId);
   }
 
+  /** Hat diese Person schon die Höchstzahl an Verbindungen offen? */
+  isFull(adventureId: string, viewer: Viewer): boolean {
+    const key = viewerKey(viewer);
+    let n = 0;
+    for (const c of this.rooms.get(adventureId) ?? []) if (viewerKey(c.viewer) === key) n++;
+    return n >= WS_MAX_PER_VIEWER;
+  }
+
   connections(adventureId: string): Conn[] {
     return [...(this.rooms.get(adventureId) ?? [])];
   }
 
   online(adventureId: string): string[] {
     const ids = new Set<string>();
-    for (const c of this.connections(adventureId))
-      ids.add(c.viewer.role === 'gm' ? 'gm' : c.viewer.playerId);
+    for (const c of this.connections(adventureId)) ids.add(viewerKey(c.viewer));
     return [...ids];
   }
 

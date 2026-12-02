@@ -237,6 +237,11 @@ export function exportAdventure(
   return { name: data.adventure.name, zip: zipSync(files) };
 }
 
+/** Grenzen beim Entpacken: je Datei (größte erlaubte Audiodatei + Puffer) und insgesamt. */
+const IMPORT_MAX_ENTRY = 64 * 1024 * 1024;
+// Bilder/Audio packen kaum: knapp über der Upload-Grenze (500 MB) reicht für echte Exporte.
+const IMPORT_MAX_UNPACKED = 600 * 1024 * 1024;
+
 export async function importAdventure(
   db: Db,
   dataDir: string,
@@ -245,11 +250,21 @@ export async function importAdventure(
   inviteToken: string,
 ): Promise<string> {
   let entries: Record<string, Uint8Array>;
+  let unpacked = 0;
+  let tooLarge = false;
   try {
-    entries = unzipSync(zip);
+    // Größen aus dem Inhaltsverzeichnis prüfen, bevor etwas entpackt wird (ZIP-Bomben).
+    entries = unzipSync(zip, {
+      filter: (f) => {
+        unpacked += f.originalSize;
+        if (f.originalSize > IMPORT_MAX_ENTRY || unpacked > IMPORT_MAX_UNPACKED) tooLarge = true;
+        return !tooLarge;
+      },
+    });
   } catch {
     throw new ImportError('importNotZip');
   }
+  if (tooLarge) throw new ImportError('importTooLarge');
   const raw = entries['adventure.json'];
   if (!raw) throw new ImportError('importMissingJson');
   let parsed: ExportData;
