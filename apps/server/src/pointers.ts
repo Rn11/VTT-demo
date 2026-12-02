@@ -32,13 +32,15 @@ export function handlePointer(
   const isGm = conn.viewer.role === 'gm';
   if (!isGm && msg.sceneId !== ctx.activeSceneId)
     throw new ActionError('Dafür fehlt dir die Berechtigung.');
+  // Drosseln vor dem Datenbankzugriff; das Ende des Messens (null) nie verwerfen.
+  if (msg.type === 'map.ping' && tooSoon(lastPing, conn, PING_INTERVAL)) return;
+  if (msg.type === 'map.ruler' && msg.line && tooSoon(lastRuler, conn, RULER_INTERVAL)) return;
   if (!getOne(ctx.db, 'scenes', toScene, msg.sceneId, advId))
     throw new ActionError('Szene nicht gefunden.');
   const from = conn.viewer.role === 'gm' ? 'gm' : conn.viewer.playerId;
   const toPlayers = msg.sceneId === ctx.activeSceneId;
   let out: ServerMessage;
   if (msg.type === 'map.ping') {
-    if (tooSoon(lastPing, conn, PING_INTERVAL)) return;
     out = {
       type: 'ping',
       from,
@@ -48,8 +50,6 @@ export function handlePointer(
       focus: isGm && !!msg.focus,
     };
   } else {
-    // Ende des Messens (null) nie verwerfen, sonst bleibt das Lineal bei anderen stehen.
-    if (msg.line && tooSoon(lastRuler, conn, RULER_INTERVAL)) return;
     out = { type: 'ruler', from, sceneId: msg.sceneId, line: msg.line };
   }
   for (const c of rooms.connections(advId)) {

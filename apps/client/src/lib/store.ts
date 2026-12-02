@@ -175,6 +175,7 @@ export const useGame = create<GameState>((set, get) => ({
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
+          rulers: {},
           unseenHandouts: [...new Set([...prev.unseenHandouts, ...unseen])],
           selectedTokenId:
             prev.selectedTokenId && s.tokens.some((x) => x.id === prev.selectedTokenId)
@@ -189,6 +190,7 @@ export const useGame = create<GameState>((set, get) => ({
           const st = get();
           set({
             adventure: adv,
+            rulers: {},
             viewSceneId:
               st.me?.role === 'gm' ? (st.viewSceneId ?? adv.activeSceneId) : adv.activeSceneId,
           });
@@ -248,9 +250,14 @@ export const useGame = create<GameState>((set, get) => ({
       case 'sfx':
         set({ sfx: { assetId: msg.assetId, volume: msg.volume, n: (get().sfx?.n ?? 0) + 1 } });
         return;
-      case 'presence':
-        set({ online: msg.online });
+      case 'presence': {
+        // Lineale von Teilnehmern, die gegangen sind, verschwinden.
+        const rulers = Object.fromEntries(
+          Object.entries(get().rulers).filter(([from]) => msg.online.includes(from)),
+        );
+        set({ online: msg.online, rulers });
         return;
+      }
       case 'error':
         set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text: msg.message }] });
         return;
