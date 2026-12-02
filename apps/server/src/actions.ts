@@ -175,6 +175,35 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
       msg.whisperTo ? JSON.stringify(msg.whisperTo) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
+  trimMessagesSometimes(ctx.db, ctx.adv.id);
+}
+
+/** So viele Protokolleinträge pro Abenteuer bleiben gespeichert (älteste fallen weg). */
+export const MESSAGES_KEEP = 20_000;
+/** Nur jede n-te neue Nachricht prüft das Limit (spart Arbeit bei normalem Spiel). */
+const TRIM_EVERY = 200;
+const sinceTrim = new Map<string, number>();
+
+function trimMessagesSometimes(db: Db, adventureId: string): void {
+  const n = (sinceTrim.get(adventureId) ?? 0) + 1;
+  if (n < TRIM_EVERY) {
+    sinceTrim.set(adventureId, n);
+    return;
+  }
+  sinceTrim.delete(adventureId);
+  trimMessages(db, adventureId);
+}
+
+/** Löscht alles außer den neuesten `keep` Nachrichten eines Abenteuers. Liefert die Anzahl gelöschter. */
+export function trimMessages(db: Db, adventureId: string, keep = MESSAGES_KEEP): number {
+  const r = db
+    .prepare(
+      `DELETE FROM messages WHERE adventure_id = ? AND rowid NOT IN (
+         SELECT rowid FROM messages WHERE adventure_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?
+       )`,
+    )
+    .run(adventureId, adventureId, keep);
+  return Number(r.changes);
 }
 
 function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>): Fog {

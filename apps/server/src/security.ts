@@ -34,6 +34,44 @@ export class RateLimiter {
   }
 }
 
+/**
+ * Tokeneimer pro Teilnehmer (nicht pro Verbindung): mehrere offene Tabs teilen sich das Budget,
+ * sonst ließe sich die WebSocket-Bremse mit zusätzlichen Verbindungen vervielfachen.
+ */
+/** Wie oft volle Eimer aufgeräumt werden. */
+const PRUNE_INTERVAL_MS = 60_000;
+
+export class ActionBudget {
+  private buckets = new Map<string, { tokens: number; at: number }>();
+  private lastPrune = 0;
+
+  constructor(
+    private readonly perSecond = 40,
+    private readonly burst = 80,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  /** Verbraucht eine Aktion; `false`, wenn das Budget erschöpft ist. */
+  take(key: string): boolean {
+    const t = this.now();
+    const b = this.buckets.get(key) ?? { tokens: this.burst, at: t };
+    b.tokens = Math.min(this.burst, b.tokens + ((t - b.at) / 1000) * this.perSecond);
+    b.at = t;
+    const ok = b.tokens >= 1;
+    if (ok) b.tokens -= 1;
+    this.buckets.set(key, b);
+    if (t - this.lastPrune > PRUNE_INTERVAL_MS) this.prune(t);
+    return ok;
+  }
+
+  private prune(t: number): void {
+    this.lastPrune = t;
+    // Volle Eimer sind gleichwertig mit „unbekannt“ und dürfen weg.
+    for (const [key, b] of this.buckets)
+      if (b.tokens + ((t - b.at) / 1000) * this.perSecond >= this.burst) this.buckets.delete(key);
+  }
+}
+
 export class TooManyRequests extends CodedError {
   constructor(public readonly retryAfter: number) {
     super('tooManyAttempts');
