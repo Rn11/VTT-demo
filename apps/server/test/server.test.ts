@@ -400,6 +400,40 @@ describe('Zauber-Schablonen', () => {
   });
 });
 
+describe('Licht und Dunkelheit', () => {
+  it('speichert Dunkelheit und Lichtradius; Licht versteckter Figuren erreicht Spieler nicht', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+
+    const dark = a.next((m) => m.type === 'upsert' && m.kind === 'scene');
+    g.send({ type: 'scene.update', id: sceneId, darkness: 0.8 });
+    await expect(dark).resolves.toMatchObject({ item: { darkness: 0.8 } });
+
+    const torch = g.state.tokens.find((t) => !t.hidden && t.sceneId === sceneId)!;
+    const lit = a.next((m) => m.type === 'upsert' && m.kind === 'token');
+    g.send({ type: 'token.update', id: torch.id, light: 4 });
+    await expect(lit).resolves.toMatchObject({ item: { id: torch.id, light: 4 } });
+
+    const secret = g.state.tokens.find((t) => t.hidden)!;
+    const aSince = a.messages.length;
+    await g.act(
+      { type: 'token.update', id: secret.id, light: 6 },
+      (m) => m.type === 'upsert' && m.kind === 'token' && m.item.id === secret.id,
+    );
+    const aMsgs = await a.settle(aSince);
+    expect(aMsgs.some((m) => m.type === 'upsert' && m.kind === 'token')).toBe(false);
+
+    const denied = await a.act({ type: 'token.update', id: torch.id, light: 1 }, isError);
+    expect(denied.type).toBe('error');
+    const tooBright = await g.act({ type: 'token.update', id: torch.id, light: 99 }, isError);
+    expect(tooBright.type).toBe('error');
+  });
+});
+
 describe('Kartensignal', () => {
   it('verteilt Pings der aktiven Szene an alle, andere Szenen nur an die SL', async () => {
     const gm = await setupGm(srv.base);

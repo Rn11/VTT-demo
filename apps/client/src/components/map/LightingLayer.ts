@@ -1,0 +1,186 @@
+import { Container, Sprite, Texture } from 'pixi.js';
+import type { Scene } from '@vtt/shared';
+
+/** Größte Kantenlänge der Dunkelheits-Textur (Licht ist weich, mehr braucht es nicht). */
+const MAX_TEXTURE = 1024;
+const DARK_COLOR = '#06050a';
+/** Spielleitung sieht durch die Dunkelheit hindurch. */
+const GM_FACTOR = 0.5;
+/** Flackern höchstens so oft neu zeichnen (ms). */
+const FLICKER_MS = 70;
+/** Warmer Fackelschein. */
+const GLOW_COLOR = 0xffa64d;
+const GLOW_ALPHA = 0.32;
+
+export interface LightSource {
+  id: string;
+  x: number;
+  y: number;
+  /** Helles Licht in Kartenpixeln; dämmriges reicht bis zum Doppelten. */
+  bright: number;
+}
+
+/** Sanftes, je Lichtquelle versetztes Flackern um 1 (ca. ±4 %). */
+export function flicker(id: string, now: number): number {
+  let seed = 0;
+  for (let i = 0; i < id.length; i++) seed = (seed * 31 + id.charCodeAt(i)) % 1000;
+  const t = now / 1000 + seed;
+  return (
+    1 + 0.025 * Math.sin(t * 7.3) + 0.015 * Math.sin(t * 13.1 + 1.7) + 0.01 * Math.sin(t * 23.9)
+  );
+}
+
+function radialTexture(): Texture {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return Texture.from(c);
+}
+
+/**
+ * Dunkelheit der Szene mit Lichtkreisen der Figuren (Canvas 2D: Licht = Radieren),
+ * darunter ein warmer, flackernder Schein.
+ */
+export class LightingLayer {
+  /** Schein unter den Figuren. */
+  readonly glow = new Container();
+  /** Dunkelheit über den Figuren. */
+  readonly dark = new Sprite();
+  private canvas = document.createElement('canvas');
+  private ctx = this.canvas.getContext('2d');
+  private glowTex: Texture | null = null;
+  private glows = new Map<string, Sprite>();
+  private key = '';
+  private lastDraw = 0;
+  private scene: Scene | null = null;
+
+  constructor() {
+    this.glow.eventMode = 'none';
+    this.dark.eventMode = 'none';
+    this.dark.visible = false;
+  }
+
+  /** Läuft Flackern, für das laufend neu gezeichnet werden muss? */
+  animated = false;
+
+  /**
+   * Zeichnet neu, wenn sich Szene, Lichter oder Rolle geändert haben bzw. (mit `flickering`)
+   * regelmäßig für das Flackern.
+   */
+  update(
+    scene: Scene,
+    lights: LightSource[],
+    isGm: boolean,
+    now: number,
+    flickering: boolean,
+  ): void {
+    const on = scene.darkness > 0;
+    this.dark.visible = on;
+    this.glow.visible = on;
+    this.animated = on && flickering && lights.length > 0;
+    if (!on) {
+      this.syncGlows([], now, false);
+      return;
+    }
+    const key = `${scene.id}|${scene.darkness}|${isGm}|${scene.mapWidth}x${scene.mapHeight}|${lights
+      .map((l) => `${l.id}:${Math.round(l.x)},${Math.round(l.y)},${l.bright}`)
+      .join(';')}`;
+    const due = this.animated && now - this.lastDraw >= FLICKER_MS;
+    if (key === this.key && !due && this.scene === scene) return;
+    this.key = key;
+    this.scene = scene;
+    this.lastDraw = now;
+    this.draw(scene, lights, now, flickering);
+    this.dark.alpha = scene.darkness * (isGm ? GM_FACTOR : 1);
+    this.syncGlows(lights, now, flickering);
+  }
+
+  private draw(scene: Scene, lights: LightSource[], now: number, flickering: boolean): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const scale = Math.min(1, MAX_TEXTURE / Math.max(scene.mapWidth, scene.mapHeight));
+    const w = Math.max(1, Math.round(scene.mapWidth * scale));
+    const h = Math.max(1, Math.round(scene.mapHeight * scale));
+    const resized = this.canvas.width !== w || this.canvas.height !== h;
+    if (resized) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, scene.mapWidth, scene.mapHeight);
+    ctx.fillStyle = DARK_COLOR;
+    ctx.fillRect(0, 0, scene.mapWidth, scene.mapHeight);
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const l of lights) {
+      const f = flickering ? flicker(l.id, now) : 1;
+      const outer = l.bright * 2 * f;
+      const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, outer);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(0.45, 'rgba(0,0,0,0.95)');
+      g.addColorStop(0.55, 'rgba(0,0,0,0.6)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, outer, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (resized || this.dark.texture === Texture.EMPTY) {
+      const old = this.dark.texture;
+      this.dark.texture = Texture.from(this.canvas);
+      if (old !== Texture.EMPTY) old.destroy(true);
+    } else {
+      this.dark.texture.source.update();
+    }
+    this.dark.width = scene.mapWidth;
+    this.dark.height = scene.mapHeight;
+  }
+
+  private syncGlows(lights: LightSource[], now: number, flickering: boolean): void {
+    const seen = new Set<string>();
+    for (const l of lights) {
+      seen.add(l.id);
+      let s = this.glows.get(l.id);
+      if (!s) {
+        this.glowTex ??= radialTexture();
+        s = new Sprite(this.glowTex);
+        s.anchor.set(0.5);
+        s.tint = GLOW_COLOR;
+        s.blendMode = 'add';
+        this.glow.addChild(s);
+        this.glows.set(l.id, s);
+      }
+      const f = flickering ? flicker(l.id, now) : 1;
+      s.position.set(l.x, l.y);
+      s.width = s.height = l.bright * 3 * f;
+      s.alpha = GLOW_ALPHA * (0.85 + (f - 1) * 6);
+    }
+    for (const [id, s] of this.glows)
+      if (!seen.has(id)) {
+        s.destroy();
+        this.glows.delete(id);
+      }
+  }
+
+  /** Ausblenden; beim nächsten `update` wird neu gezeichnet. */
+  reset(): void {
+    this.key = '';
+    this.scene = null;
+    this.dark.visible = false;
+    this.glow.visible = false;
+    this.animated = false;
+  }
+
+  destroy(): void {
+    this.glow.destroy({ children: true });
+    this.dark.destroy({ texture: true, textureSource: true });
+    this.glowTex?.destroy(true);
+  }
+}

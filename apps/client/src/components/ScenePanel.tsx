@@ -4,7 +4,7 @@ import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { mapCenter } from './MapView';
 import { TokenExtras } from './TokenExtras';
 import { LibraryPicker } from './LibraryPicker';
@@ -82,6 +82,16 @@ function Scenes() {
   );
 }
 
+/** Stufen der Dunkelheit in Prozent. */
+const DARKNESS = [0, 40, 75, 100] as const;
+
+function nearestDarkness(d: number): number {
+  return DARKNESS.reduce(
+    (best, x) => (Math.abs(x - d * 100) < Math.abs(best - d * 100) ? x : best),
+    0,
+  );
+}
+
 function SceneSettings() {
   const scene = useGame((s) => (s.viewSceneId ? s.scenes[s.viewSceneId] : undefined));
   const [grid, setGrid] = useState(scene?.gridSize ?? 70);
@@ -153,6 +163,21 @@ function SceneSettings() {
                 send({ type: 'scene.update', id: scene.id, gridDistance: dist });
             }}
           />
+        </label>
+        <label className="inline" title={t('darknessHint')}>
+          {t('darkness')}
+          <select
+            value={nearestDarkness(scene.darkness)}
+            onChange={(e) =>
+              send({ type: 'scene.update', id: scene.id, darkness: Number(e.target.value) / 100 })
+            }
+          >
+            {DARKNESS.map((d) => (
+              <option key={d} value={d}>
+                {t(`darkness_${d}` as TextKey)}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="inline">
           {t('gridUnit')}

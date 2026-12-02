@@ -85,6 +85,7 @@ export const toScene = (r: Row): Scene => ({
   gridUnit: str(r.grid_unit ?? 'm'),
   sort: Number(r.sort),
   fog: parseJson<Fog>(r.fog, EMPTY_FOG),
+  darkness: Number(r.darkness ?? 0),
 });
 
 export const toToken = (r: Row): Token => ({
@@ -104,6 +105,7 @@ export const toToken = (r: Row): Token => ({
   conditions: parseJson<Condition[]>(r.conditions, []),
   locked: Boolean(r.locked),
   characterId: strOrNull(r.character_id),
+  light: Number(r.light ?? 0),
 });
 
 export const toHandout = (r: Row): Handout => ({

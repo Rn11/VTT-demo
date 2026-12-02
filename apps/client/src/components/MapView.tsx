@@ -9,6 +9,7 @@ import { send } from '../lib/socket';
 import { shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
 import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
+import { LightingLayer, type LightSource } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer } from './map/MeasureLayer';
 import { renderOnDemand } from './map/renderLoop';
@@ -68,6 +69,7 @@ class MapRenderer {
   private tokenLayer = new Container();
   private tokens = new Map<string, TokenView>();
   private fog = new FogLayer();
+  private lighting = new LightingLayer();
   private preview = new Graphics();
   /** Begonnene Nebelform: Rechteck (Start + aktuelle Ecke) oder Polygonecken. */
   private shape: { rect: boolean; points: number[]; cursor: { x: number; y: number } } | null =
@@ -112,7 +114,9 @@ class MapRenderer {
       this.mapLayer,
       this.grid,
       this.draw.layer.root,
+      this.lighting.glow,
       this.tokenLayer,
+      this.lighting.dark,
       this.fog.root,
       this.preview,
       this.measureLayer.root,
@@ -145,7 +149,24 @@ class MapRenderer {
     let busy = false;
     for (const v of this.tokens.values()) busy = v.tick(now, ticker.deltaMS) || busy;
     this.tokenFx = busy;
+    this.updateLighting(now);
   };
+
+  /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen). */
+  private updateLighting(now: number): void {
+    const s = this.state;
+    const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
+    if (!s || !scene) return;
+    const lights: LightSource[] = [];
+    if (scene.darkness > 0)
+      for (const [id, view] of this.tokens) {
+        const tok = s.tokens[id];
+        if (!tok || tok.light <= 0) continue;
+        const bright = tok.light * scene.gridSize + (tok.size * scene.gridSize) / 2;
+        lights.push({ id, x: view.root.x, y: view.root.y, bright });
+      }
+    this.lighting.update(scene, lights, s.me?.role === 'gm', now, !useMotion.getState().reduced);
+  }
 
   render(s: GameState): void {
     if (this.destroyed) return;
@@ -184,6 +205,7 @@ class MapRenderer {
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
     this.fog.reset();
+    this.lighting.reset();
     this.draw.clear();
     this.cancelShape();
   }
@@ -620,7 +642,7 @@ class MapRenderer {
 
   /** Dezente Daueranimation (Funken in Schablonen): reicht mit niedriger Bildrate. */
   get ambient(): boolean {
-    return this.draw.layer.animated;
+    return this.draw.layer.animated || this.lighting.animated;
   }
 
   /** Läuft eine Animation, die jedes Bild neu gezeichnet werden muss? */
@@ -634,6 +656,7 @@ class MapRenderer {
     this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
+    this.lighting.destroy();
     const c = this.app.canvas;
     c.removeEventListener('wheel', this.onWheel);
     c.removeEventListener('pointerdown', this.onTouchDown);

@@ -46,6 +46,8 @@ export interface Scene {
   gridUnit: string;
   sort: number;
   fog: Fog;
+  /** Dunkelheit 0 (hell) bis 1 (stockfinster); Lichtquellen der Figuren hellen auf. */
+  darkness: number;
 }
 
 export interface Token {
@@ -70,6 +72,8 @@ export interface Token {
   locked: boolean;
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
   characterId: string | null;
+  /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */
+  light: number;
 }
 
 export const CONDITIONS = [
