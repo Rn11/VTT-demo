@@ -2118,10 +2118,33 @@ button {
   pointer-events: none;
   display: grid;
   place-items: center;
+  animation: scene-curtain 1.8s ease-in forwards;
+}
+/* Vorhang öffnet sich als Iris von der Mitte aus (ohne @property: einfaches Ausblenden). */
+@property --iris {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+.scene-curtain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: radial-gradient(ellipse at center, #1f1810 0%, #0b0806 75%);
-  animation: scene-curtain 1.6s ease-in forwards;
+  -webkit-mask-image: radial-gradient(
+    circle at center,
+    transparent var(--iris),
+    #000 calc(var(--iris) + 14%)
+  );
+  mask-image: radial-gradient(
+    circle at center,
+    transparent var(--iris),
+    #000 calc(var(--iris) + 14%)
+  );
+  animation: scene-iris 1.8s cubic-bezier(0.55, 0, 0.35, 1) forwards;
 }
 .scene-curtain-title {
+  position: relative;
   font-family: var(--font-title);
   font-size: clamp(1.6rem, 4.5vw, 3.2rem);
   font-weight: 700;
@@ -2130,17 +2153,38 @@ button {
   text-shadow:
     0 0 22px rgba(235, 207, 134, 0.45),
     0 3px 0 rgba(0, 0, 0, 0.85);
-  padding: 0 24px;
+  padding: 0 24px 14px;
   text-align: center;
-  animation: scene-curtain-title 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  animation: scene-curtain-title 1.8s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+/* Goldene Zierlinie unter dem Namen, wächst von der Mitte. */
+.scene-curtain-title::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(70%, 420px);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-hi), transparent);
+  transform: translateX(-50%) scaleX(0);
+  animation: scene-curtain-rule 1.8s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
 @keyframes scene-curtain {
   0%,
-  45% {
+  80% {
     opacity: 1;
   }
   100% {
     opacity: 0;
+  }
+}
+@keyframes scene-iris {
+  0%,
+  40% {
+    --iris: 0%;
+  }
+  100% {
+    --iris: 90%;
   }
 }
 @keyframes scene-curtain-title {
@@ -2149,14 +2193,28 @@ button {
     transform: translateY(8px);
     letter-spacing: 0.2em;
   }
-  35% {
+  30% {
     opacity: 1;
     transform: none;
     letter-spacing: 0.08em;
   }
-  100% {
+  70% {
     opacity: 1;
-    transform: scale(1.03);
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+@keyframes scene-curtain-rule {
+  0%,
+  15% {
+    transform: translateX(-50%) scaleX(0);
+  }
+  45%,
+  100% {
+    transform: translateX(-50%) scaleX(1);
   }
 }
 

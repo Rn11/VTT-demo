@@ -6,8 +6,8 @@ const ACTIVE_MS = 800;
 const IDLE_MS = 500;
 /** Daueranimationen (Funken, Auren) laufen mit bis zu ~20 Bildern pro Sekunde. */
 const AMBIENT_MS = 50;
-/** Langsamste Bildrate für Daueranimationen auf schwachen Geräten (~4 B/s). */
-const AMBIENT_MAX_MS = 250;
+/** Langsamste Bildrate für Daueranimationen auf sehr schwachen Geräten (~1 B/s). */
+const AMBIENT_MAX_MS = 1000;
 /** Daueranimationen dürfen höchstens etwa 1/LOAD der Zeit mit Zeichnen verbringen. */
 const AMBIENT_LOAD = 5;
 /** Glättung der gemessenen Zeichendauer. */
