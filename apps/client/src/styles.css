@@ -385,6 +385,8 @@ label.check {
 .auth {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 16px;
   min-height: 100%;
   padding: 24px;
 }
@@ -392,6 +394,12 @@ label.check {
   width: min(440px, 100%);
   padding: 28px;
   border-color: var(--gold-lo);
+}
+.auth .my-tables {
+  padding: 18px 28px;
+}
+.auth .my-tables .button {
+  text-align: center;
 }
 .auth h1 {
   text-align: center;

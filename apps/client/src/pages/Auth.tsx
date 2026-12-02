@@ -2,7 +2,20 @@ import { useState, type FormEvent } from 'react';
 import { api, type Gm } from '../lib/api';
 import { t } from '../i18n';
 
-export function AuthPage({ mode, onDone }: { mode: 'setup' | 'login'; onDone: (gm: Gm) => void }) {
+/** Tisch, an dem dieser Browser schon als Spieler sitzt. */
+export interface PlayerTable {
+  id: string;
+  name: string;
+  playerName: string;
+}
+
+interface AuthPageProps {
+  mode: 'setup' | 'login';
+  tables?: PlayerTable[];
+  onDone: (gm: Gm) => void;
+}
+
+export function AuthPage({ mode, tables = [], onDone }: AuthPageProps) {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +40,16 @@ export function AuthPage({ mode, onDone }: { mode: 'setup' | 'login'; onDone: (g
 
   return (
     <div className="auth">
+      {tables.length > 0 && (
+        <nav className="card stack my-tables" aria-label={t('myTablesTitle')}>
+          <h2>{t('myTablesTitle')}</h2>
+          {tables.map((x) => (
+            <a key={x.id} className="button" href={`/a/${encodeURIComponent(x.id)}`}>
+              {t('myTablesOpen', { name: x.name, player: x.playerName })}
+            </a>
+          ))}
+        </nav>
+      )}
       <form className="card stack" onSubmit={(e) => void submit(e)}>
         <h1>🎲 {t('appName')}</h1>
         <h2>{mode === 'setup' ? t('setupTitle') : t('loginTitle')}</h2>

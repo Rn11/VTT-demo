@@ -729,6 +729,39 @@ describe('Teilnehmerverwaltung', () => {
     await expect(Client.connect(srv.base, adv.id, alex)).rejects.toThrow('closed 4401');
   });
 
+  it('macht gleiche Spielernamen beim Beitritt und Umbenennen eindeutig', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    await joinPlayer(srv.base, adv.inviteToken, 'alex');
+    const bea = await joinPlayer(srv.base, adv.inviteToken, 'Bea');
+    const g = await connect(srv.base, adv.id, gm);
+    expect(g.state.players.map((p) => p.name).sort()).toEqual(['Alex', 'Bea', 'alex 2']);
+
+    // Erneuter Beitritt mit eigenem Namen behält ihn (kein „Bea 2“).
+    await bea.post(`/api/join/${adv.inviteToken}`, { name: 'Bea' });
+    const b = await connect(srv.base, adv.id, bea);
+    expect(b.state.players.find((p) => p.id === b.state.me.playerId)?.name).toBe('Bea');
+
+    const renamed = g.next((m) => m.type === 'upsert' && m.kind === 'player');
+    g.send({ type: 'player.update', id: b.state.me.playerId!, name: 'ALEX' });
+    await expect(renamed).resolves.toMatchObject({ item: { name: 'ALEX 3' } });
+  });
+
+  it('nennt auf der Startseite die Tische, an denen der Browser als Spieler sitzt', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const me = await alex.get('/api/me');
+    expect(me.json.gm).toBeNull();
+    expect(me.json.tables).toEqual([{ id: adv.id, name: 'Testabenteuer', playerName: 'Alex' }]);
+
+    // Gefälschtes oder fremdes Cookie verrät nichts.
+    const stranger = new Agent(srv.base);
+    stranger.cookies.set(`vtt_p_${adv.id}`, 'falsch');
+    expect((await stranger.get('/api/me')).json.tables).toEqual([]);
+  });
+
   it('lässt Spieler per persönlichem Link einmalig zurückkehren', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm);

@@ -3,13 +3,13 @@ import { api, type Gm } from './lib/api';
 import { usePath } from './lib/router';
 import { t } from './i18n';
 import { LanguageToggle } from './components/ui';
-import { AuthPage } from './pages/Auth';
+import { AuthPage, type PlayerTable } from './pages/Auth';
 import { Dashboard } from './pages/Dashboard';
 import { JoinPage } from './pages/Join';
 import { RejoinPage } from './pages/Rejoin';
 import { TablePage } from './pages/Table';
 
-type Me = { gm: Gm | null; needsSetup: boolean };
+type Me = { gm: Gm | null; needsSetup: boolean; tables?: PlayerTable[] };
 
 function Home() {
   const [me, setMe] = useState<Me | null>(null);
@@ -27,7 +27,10 @@ function Home() {
   if (!me) return <div className="center-msg">{t('loading')}</div>;
   if (me.needsSetup)
     return <AuthPage mode="setup" onDone={(gm) => setMe({ gm, needsSetup: false })} />;
-  if (!me.gm) return <AuthPage mode="login" onDone={(gm) => setMe({ gm, needsSetup: false })} />;
+  if (!me.gm)
+    return (
+      <AuthPage mode="login" tables={me.tables} onDone={(gm) => setMe({ gm, needsSetup: false })} />
+    );
   return <Dashboard gm={me.gm} onLogout={() => setMe({ gm: null, needsSetup: false })} />;
 }
 

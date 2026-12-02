@@ -25,8 +25,10 @@ export const de = {
   setupTitle: 'Willkommen! Lege das erste Spielleiter-Konto an',
   setupHint:
     'Dieses Konto verwaltet Abenteuer. Spieler brauchen kein Konto – sie kommen per Einladungslink.',
-  loginTitle: 'Anmeldung für Spielleiter',
-  loginHint: 'Spieler brauchen keine Anmeldung, sondern den Einladungslink vom Spielleiter.',
+  loginTitle: 'Anmeldung für die Spielleitung',
+  loginHint: 'Spieler brauchen keine Anmeldung, sondern den Einladungslink der Spielleitung.',
+  myTablesTitle: 'Zurück an deinen Tisch',
+  myTablesOpen: '{name} – als {player} ▶',
   name: 'Name',
   password: 'Passwort',
   passwordHint: 'mindestens 8 Zeichen',

@@ -6,7 +6,8 @@ import { newId } from './db';
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
 export const GM_COOKIE = 'vtt_gm';
-export const playerCookie = (adventureId: string) => `vtt_p_${adventureId}`;
+export const PLAYER_COOKIE_PREFIX = 'vtt_p_';
+export const playerCookie = (adventureId: string) => `${PLAYER_COOKIE_PREFIX}${adventureId}`;
 const SESSION_DAYS = 60;
 
 export async function hashPassword(password: string): Promise<string> {

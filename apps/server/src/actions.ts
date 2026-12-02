@@ -38,6 +38,7 @@ import {
   toPlayer,
   toScene,
   toToken,
+  uniquePlayerName,
   type AdventureRow,
 } from './repo';
 import type { Conn, Rooms } from './rooms';
@@ -480,7 +481,9 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
     case 'player.update': {
       requirePlayer(ctx, msg.id);
-      update(db, 'players', msg.id, { name: msg.name, color: msg.color });
+      const name =
+        msg.name === undefined ? undefined : uniquePlayerName(db, advId, msg.name, msg.id);
+      update(db, 'players', msg.id, { name, color: msg.color });
       const r = db.prepare('SELECT * FROM players WHERE id = ?').get(msg.id) as Record<
         string,
         unknown

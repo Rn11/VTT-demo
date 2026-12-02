@@ -27,6 +27,8 @@ export const en: Dict = {
     'This account manages adventures. Players need no account – they join via invite link.',
   loginTitle: 'Game master sign-in',
   loginHint: 'Players don’t sign in – they use the invite link from the game master.',
+  myTablesTitle: 'Back to your table',
+  myTablesOpen: '{name} – as {player} ▶',
   name: 'Name',
   password: 'Password',
   passwordHint: 'at least 8 characters',
