@@ -43,6 +43,8 @@ const exportSchema = z.object({
         mapHeight: z.number(),
         gridSize: z.number().int().min(10).max(500),
         gridVisible: z.boolean(),
+        gridDistance: z.number().min(0.01).max(10_000).optional(),
+        gridUnit: z.string().max(8).optional(),
         sort: z.number().int(),
         fog: z
           .object({
@@ -279,7 +281,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, sort, fog) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_distance, grid_unit, sort, fog) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -289,6 +291,8 @@ async function writeImport(
         s.mapHeight,
         s.gridSize,
         s.gridVisible ? 1 : 0,
+        s.gridDistance ?? 1.5,
+        s.gridUnit ?? 'm',
         s.sort,
         JSON.stringify(s.fog ?? EMPTY_FOG),
       );

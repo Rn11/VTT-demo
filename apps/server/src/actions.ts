@@ -219,6 +219,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         name: msg.name,
         grid_size: msg.gridSize,
         grid_visible: bool(msg.gridVisible),
+        grid_distance: msg.gridDistance,
+        grid_unit: msg.gridUnit,
       };
       if (msg.mapAssetId !== undefined) {
         fields.map_asset_id = msg.mapAssetId;

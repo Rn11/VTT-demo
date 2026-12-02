@@ -75,6 +75,8 @@ export const toScene = (r: Row): Scene => ({
   mapHeight: Number(r.map_height),
   gridSize: Number(r.grid_size),
   gridVisible: Boolean(r.grid_visible),
+  gridDistance: Number(r.grid_distance ?? 1.5),
+  gridUnit: str(r.grid_unit ?? 'm'),
   sort: Number(r.sort),
   fog: parseJson<Fog>(r.fog, EMPTY_FOG),
 });

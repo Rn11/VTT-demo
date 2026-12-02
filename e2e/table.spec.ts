@@ -113,6 +113,13 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await gm.keyboard.press('Escape');
   await gm.getByLabel('Nebel').uncheck();
 
+  // Lineal: auch Spieler können messen
+  const rulerBtn = player.getByRole('button', { name: 'Lineal' });
+  await rulerBtn.click();
+  await expect(rulerBtn).toHaveAttribute('aria-pressed', 'true');
+  await player.keyboard.press('Escape');
+  await expect(rulerBtn).toHaveAttribute('aria-pressed', 'false');
+
   // Handout aufdecken
   await gm.getByRole('tab', { name: 'Handouts' }).click();
   await gm.getByLabel('Sichtbar für').selectOption('all');

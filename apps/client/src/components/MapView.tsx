@@ -18,6 +18,7 @@ import { shownSceneId, useGame, type GameState, type MapTool } from '../lib/stor
 import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
 import { MapToolbar } from './map/MapToolbar';
+import { MeasureLayer } from './map/MeasureLayer';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Polygonecken bzw. Mindestgröße eines Rechtecks. */
 const MIN_SHAPE_STEP = 4;
@@ -145,8 +146,19 @@ class MapRenderer {
   private sceneKey = '';
   private sceneId: string | null = null;
   private mapAsset: string | null = null;
-  private drag: { id: string; dx: number; dy: number; moved: boolean; lastSent: number } | null =
-    null;
+  private drag: {
+    id: string;
+    dx: number;
+    dy: number;
+    /** Startpunkt der Figur (für die Distanzanzeige). */
+    sx: number;
+    sy: number;
+    moved: boolean;
+    lastSent: number;
+  } | null = null;
+  private measureLayer = new MeasureLayer();
+  /** Startpunkt des Lineals (Kartenkoordinaten). */
+  private ruler: { x: number; y: number } | null = null;
   private pan: { x: number; y: number; wx: number; wy: number } | null = null;
   private state: GameState | null = null;
   private destroyed = false;
@@ -155,7 +167,14 @@ class MapRenderer {
   private pinch: PinchStart | null = null;
 
   constructor(private app: Application) {
-    this.world.addChild(this.mapLayer, this.grid, this.tokenLayer, this.fog.root, this.preview);
+    this.world.addChild(
+      this.mapLayer,
+      this.grid,
+      this.tokenLayer,
+      this.fog.root,
+      this.preview,
+      this.measureLayer.root,
+    );
     this.fog.root.eventMode = 'none';
     app.stage.addChild(this.world);
     app.stage.eventMode = 'static';
@@ -194,8 +213,9 @@ class MapRenderer {
     this.syncTokens(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
     const drawing = isFogTool(s.mapTool);
-    this.tokenLayer.eventMode = drawing ? 'none' : 'passive';
-    this.app.canvas.style.cursor = drawing ? 'crosshair' : '';
+    const blocking = drawing || s.mapTool === 'ruler';
+    this.tokenLayer.eventMode = blocking ? 'none' : 'passive';
+    this.app.canvas.style.cursor = blocking ? 'crosshair' : '';
     if (!drawing && this.shape) this.cancelShape();
   }
 
@@ -294,7 +314,15 @@ class MapRenderer {
     if (!this.canDrag(id)) return;
     const view = this.tokens.get(id)!;
     const p = this.world.toLocal(e.global);
-    this.drag = { id, dx: view.root.x - p.x, dy: view.root.y - p.y, moved: false, lastSent: 0 };
+    this.drag = {
+      id,
+      dx: view.root.x - p.x,
+      dy: view.root.y - p.y,
+      sx: view.root.x,
+      sy: view.root.y,
+      moved: false,
+      lastSent: 0,
+    };
     view.root.cursor = 'grabbing';
     this.tokenLayer.addChild(view.root); // nach oben holen
   }
@@ -303,6 +331,11 @@ class MapRenderer {
     const tool = useGame.getState().mapTool;
     if (isFogTool(tool) && e.button === 0) {
       this.addShapePoint(tool, this.world.toLocal(e.global));
+      return;
+    }
+    if (tool === 'ruler' && e.button === 0) {
+      const p = this.world.toLocal(e.global);
+      this.ruler = { x: p.x, y: p.y };
       return;
     }
     if (useGame.getState().selectedTokenId && e.button === 0) useGame.getState().selectToken(null);
@@ -319,11 +352,15 @@ class MapRenderer {
       const y = p.y + this.drag.dy;
       view.root.position.set(x, y);
       this.drag.moved = true;
+      this.showMeasure(this.drag.sx, this.drag.sy, x, y);
       const now = performance.now();
       if (now - this.drag.lastSent > 80) {
         this.drag.lastSent = now;
         send({ type: 'token.move', id: this.drag.id, x: Math.round(x), y: Math.round(y) });
       }
+    } else if (this.ruler) {
+      const p = this.world.toLocal(e.global);
+      this.showMeasure(this.ruler.x, this.ruler.y, p.x, p.y);
     } else if (this.shape) {
       const p = this.world.toLocal(e.global);
       this.shape.cursor = { x: p.x, y: p.y };
@@ -336,8 +373,15 @@ class MapRenderer {
     }
   }
 
+  private showMeasure(ax: number, ay: number, bx: number, by: number): void {
+    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
+    if (scene) this.measureLayer.show(scene, ax, ay, bx, by, this.world.scale.x);
+  }
+
   private onUp(): void {
     this.pan = null;
+    this.ruler = null;
+    this.measureLayer.hide();
     if (this.shape?.rect) this.finishShape();
     const d = this.drag;
     this.drag = null;
@@ -418,9 +462,14 @@ class MapRenderer {
   }
 
   private onKey = (e: KeyboardEvent): void => {
-    if (!isFogTool(useGame.getState().mapTool)) return;
+    const tool = useGame.getState().mapTool;
+    if (tool === 'pan') return;
     const el = e.target as HTMLElement | null;
     if (el?.closest('input, textarea, select, [contenteditable]')) return;
+    if (tool === 'ruler') {
+      if (e.key === 'Escape') useGame.getState().setMapTool('pan');
+      return;
+    }
     if (e.key === 'Enter') this.finishShape();
     else if (e.key === 'Escape') {
       if (this.shape) this.cancelShape();
@@ -498,7 +547,6 @@ class MapRenderer {
 
   destroy(): void {
     this.destroyed = true;
-    this.app.canvas.removeEventListener('wheel', this.onWheel);
     this.app.canvas.removeEventListener('dblclick', this.finishShape);
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
@@ -508,6 +556,7 @@ class MapRenderer {
     c.removeEventListener('pointermove', this.onTouchMove);
     c.removeEventListener('pointerup', this.onTouchEnd);
     c.removeEventListener('pointercancel', this.onTouchEnd);
+    this.measureLayer.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
   }
@@ -570,17 +619,20 @@ export function MapView() {
   });
   const isGm = useGame((s) => s.me?.role === 'gm');
   const tool = useGame((s) => s.mapTool);
-  const hint = !isFogTool(tool)
-    ? t(isCoarsePointer() ? 'mapHintTouch' : 'mapHint')
-    : tool.endsWith('-rect')
-      ? t('fogHintRect')
-      : t('fogHintPoly');
+  const hint =
+    tool === 'ruler'
+      ? t('rulerHint')
+      : !isFogTool(tool)
+        ? t(isCoarsePointer() ? 'mapHintTouch' : 'mapHint')
+        : tool.endsWith('-rect')
+          ? t('fogHintRect')
+          : t('fogHintPoly');
 
   return (
     <div className="map">
       <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
-      {isGm && scene && <MapToolbar scene={scene} />}
+      {scene && <MapToolbar scene={scene} isGm={isGm} />}
       <InitiativeBar />
       <Dice3DOverlay />
       <div className="map-hint">{hint}</div>

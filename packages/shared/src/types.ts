@@ -38,6 +38,9 @@ export interface Scene {
   mapHeight: number;
   gridSize: number;
   gridVisible: boolean;
+  /** Strecke pro Rasterfeld, z. B. 1,5 (m) oder 5 (ft). */
+  gridDistance: number;
+  gridUnit: string;
   sort: number;
   fog: Fog;
 }
