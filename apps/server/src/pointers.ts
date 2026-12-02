@@ -31,12 +31,12 @@ export function handlePointer(
   const { conn, rooms, advId } = ctx;
   const isGm = conn.viewer.role === 'gm';
   if (!isGm && msg.sceneId !== ctx.activeSceneId)
-    throw new ActionError('Dafür fehlt dir die Berechtigung.');
+    throw new ActionError('forbidden');
   // Drosseln vor dem Datenbankzugriff; das Ende des Messens (null) nie verwerfen.
   if (msg.type === 'map.ping' && tooSoon(lastPing, conn, PING_INTERVAL)) return;
   if (msg.type === 'map.ruler' && msg.line && tooSoon(lastRuler, conn, RULER_INTERVAL)) return;
   if (!getOne(ctx.db, 'scenes', toScene, msg.sceneId, advId))
-    throw new ActionError('Szene nicht gefunden.');
+    throw new ActionError('notFound', { what: 'scene' });
   const from = conn.viewer.role === 'gm' ? 'gm' : conn.viewer.playerId;
   const toPlayers = msg.sceneId === ctx.activeSceneId;
   let out: ServerMessage;

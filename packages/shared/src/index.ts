@@ -9,3 +9,4 @@ export * from './combat';
 export * from './tables';
 export * from './measure';
 export * from './hex';
+export * from './errors';

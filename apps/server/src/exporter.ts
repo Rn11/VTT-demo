@@ -4,6 +4,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
 import {
   CONDITIONS,
+  CodedError,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
   validDrawingShape,
@@ -157,7 +158,7 @@ const exportSchema = z.object({
 
 export type ExportData = z.infer<typeof exportSchema>;
 
-export class ImportError extends Error {}
+export class ImportError extends CodedError {}
 
 export function exportAdventure(
   db: Db,
@@ -217,15 +218,15 @@ export async function importAdventure(
   try {
     entries = unzipSync(zip);
   } catch {
-    throw new ImportError('Die Datei ist kein gültiges ZIP-Archiv.');
+    throw new ImportError('importNotZip');
   }
   const raw = entries['adventure.json'];
-  if (!raw) throw new ImportError('In der Datei fehlt adventure.json.');
+  if (!raw) throw new ImportError('importMissingJson');
   let parsed: ExportData;
   try {
     parsed = exportSchema.parse(JSON.parse(strFromU8(raw)));
   } catch {
-    throw new ImportError('adventure.json hat ein unbekanntes Format.');
+    throw new ImportError('importUnknownFormat');
   }
 
   const advId = newId();

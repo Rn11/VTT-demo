@@ -8,7 +8,7 @@ import {
 } from '@vtt/shared/sheets';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
-import { t } from '../i18n';
+import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 
 type Value = string | number | boolean;
@@ -82,7 +82,7 @@ function Field({
 
   return (
     <div className={`field field-${field.type}`}>
-      <label htmlFor={id}>{field.label}</label>
+      <label htmlFor={id}>{sheetText(field.label)}</label>
       <div className="field-input">
         {input}
         {expr && editable && (
@@ -115,7 +115,7 @@ function Sheet({ c }: { c: Character }) {
     send({
       type: 'dice.roll',
       expression: expr,
-      label: field.label,
+      label: sheetText(field.label),
       as: c.id,
       ...(target !== null ? { target } : {}),
     });
@@ -166,11 +166,11 @@ function Sheet({ c }: { c: Character }) {
             </select>
           </label>
         )}
-        <span className="muted">{template.name}</span>
+        <span className="muted">{sheetText(template.name)}</span>
       </div>
       {template.sections.map((sec) => (
         <fieldset key={sec.title}>
-          <legend>{sec.title}</legend>
+          <legend>{sheetText(sec.title)}</legend>
           <div
             className={`fields${sec.fields.every((f) => f.type !== 'textarea') ? ' compact' : ''}`}
           >
@@ -318,7 +318,7 @@ function NewCharacter({ onDone }: { onDone: () => void }) {
         <select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
           {SHEET_TEMPLATES.map((tpl) => (
             <option key={tpl.id} value={tpl.id}>
-              {tpl.name}
+              {sheetText(tpl.name)}
             </option>
           ))}
         </select>
@@ -382,7 +382,7 @@ export function CharactersPanel() {
               <div className="grow">
                 <strong>{c.name}</strong>
                 <div className="muted small">
-                  {getTemplate(c.templateId).name} ·{' '}
+                  {sheetText(getTemplate(c.templateId).name)} ·{' '}
                   {c.ownerPlayerId ? (players[c.ownerPlayerId]?.name ?? '?') : t('npc')}
                 </div>
               </div>

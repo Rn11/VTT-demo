@@ -262,4 +262,4 @@ export type ServerMessage =
   | { type: 'ruler'; from: string; sceneId: string; line: RulerLine | null }
   | { type: 'combat'; state: Combat }
   | { type: 'presence'; online: string[] }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

@@ -1,3 +1,4 @@
+import { CodedError } from './errors';
 /**
  * Würfel-Parser für Ausdrücke wie `2d6+3`, `W20`, `d100`, `d%`, `4d6kh3`, `2d20kl1`, `d8+d6-1`.
  * "w" wird wie "d" behandelt (deutsche Schreibweise).
@@ -36,7 +37,7 @@ export interface RollResult {
   total: number;
 }
 
-export class DiceError extends Error {}
+export class DiceError extends CodedError {}
 
 /** Zufallsfunktion: liefert eine Ganzzahl in [1, sides]. */
 export type Rng = (sides: number) => number;
@@ -55,12 +56,12 @@ export function normalizeExpression(input: string): string {
 
 export function parseDice(input: string): Term[] {
   const expr = normalizeExpression(input);
-  if (!expr) throw new DiceError('Leerer Ausdruck');
-  if (!/^[0-9dwkhl%+-]+$/.test(expr)) throw new DiceError('Ungültige Zeichen im Ausdruck');
+  if (!expr) throw new DiceError('diceEmpty');
+  if (!/^[0-9dwkhl%+-]+$/.test(expr)) throw new DiceError('diceBadChars');
 
   const parts = expr.match(/[+-]?[^+-]+/g);
-  if (!parts || parts.join('') !== expr) throw new DiceError('Ungültiger Ausdruck');
-  if (parts.length > MAX_TERMS) throw new DiceError(`Höchstens ${MAX_TERMS} Teile`);
+  if (!parts || parts.join('') !== expr) throw new DiceError('diceBadExpr');
+  if (parts.length > MAX_TERMS) throw new DiceError('diceTooManyTerms', { max: MAX_TERMS });
 
   let diceTotal = 0;
   const terms = parts.map((raw): Term => {
@@ -73,22 +74,21 @@ export function parseDice(input: string): Term[] {
     }
     if (/^\d+$/.test(body)) {
       const value = Number(body);
-      if (value > 1_000_000) throw new DiceError('Zahl zu groß');
+      if (value > 1_000_000) throw new DiceError('diceNumberTooBig');
       return { type: 'number', sign, value };
     }
     const m = TERM_RE.exec(body);
-    if (!m) throw new DiceError(`Unbekannter Teil: ${raw}`);
+    if (!m) throw new DiceError('diceUnknownPart', { part: raw });
     const count = m[1] ? Number(m[1]) : 1;
     const sides = m[2] === '%' ? 100 : Number(m[2]);
-    if (count < 1 || count > MAX_DICE) throw new DiceError(`Anzahl der Würfel: 1 bis ${MAX_DICE}`);
-    if (sides < 2 || sides > MAX_SIDES) throw new DiceError(`Seitenzahl: 2 bis ${MAX_SIDES}`);
+    if (count < 1 || count > MAX_DICE) throw new DiceError('diceCount', { max: MAX_DICE });
+    if (sides < 2 || sides > MAX_SIDES) throw new DiceError('diceSides', { max: MAX_SIDES });
     diceTotal += count;
-    if (diceTotal > MAX_DICE) throw new DiceError(`Höchstens ${MAX_DICE} Würfel insgesamt`);
+    if (diceTotal > MAX_DICE) throw new DiceError('diceTooManyDice', { max: MAX_DICE });
     let keep: Keep = null;
     if (m[3]) {
       const n = Number(m[4]);
-      if (n < 1 || n > count)
-        throw new DiceError('Behalten-Anzahl muss zwischen 1 und der Würfelanzahl liegen');
+      if (n < 1 || n > count) throw new DiceError('diceKeep');
       keep = { mode: m[3] === 'kl' ? 'low' : 'high', count: n };
     }
     return { type: 'dice', sign, count, sides, keep };
