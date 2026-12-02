@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import type { IncomingMessage } from 'node:http';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
@@ -623,12 +624,21 @@ export async function buildApp(config: Config) {
 
   if (config.clientDir && fs.existsSync(config.clientDir)) {
     const clientDir = config.clientDir;
+    const hashedDir = path.join(path.resolve(clientDir), 'assets') + path.sep;
     await app.register(fastifyStatic, {
       root: clientDir,
       prefix: '/',
       decorateReply: false,
       wildcard: false,
       index: false,
+      // .br/.gz legt der Client-Build an (vite.config.ts): spart auf dem Handy 2/3 der Ladezeit.
+      preCompressed: true,
+      // Dateinamen unter /assets/ enthalten einen Hash: dürfen dauerhaft im Cache bleiben.
+      setHeaders: (res, filePath) => {
+        if (path.resolve(filePath).startsWith(hashedDir)) {
+          res.header('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
     });
     app.setNotFoundHandler((req, reply) => {
       if (req.method !== 'GET' || req.url.startsWith('/api/') || req.url.startsWith('/ws')) {
