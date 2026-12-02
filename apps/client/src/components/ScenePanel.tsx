@@ -6,6 +6,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { mapCenter } from './MapView';
+import { LibraryPicker } from './LibraryPicker';
 import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
 
 function Scenes() {
@@ -261,6 +262,7 @@ function Images() {
   const adventureId = useGame((s) => s.adventure?.id);
   return (
     <Section title={t('images')} actions={<UploadButton accept="image/*" label={t('upload')} />}>
+      <LibraryPicker kind="image" />
       {images.length === 0 && <p className="empty">{t('noImages')}</p>}
       <ul className="image-grid">
         {images.map((a) => (

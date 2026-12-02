@@ -6,7 +6,16 @@ import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z } from 'zod';
-import { PLAYER_COLORS, clientMessage, removeAudioAsset, type Snapshot } from '@vtt/shared';
+import {
+  PLAYER_COLORS,
+  clientMessage,
+  removeAudioAsset,
+  type LibraryAsset,
+  type Snapshot,
+} from '@vtt/shared';
+
+/** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
+const LIBRARY_LIMIT = 500;
 import type { Config } from './config';
 import { newId, openDb, type Db } from './db';
 import {
@@ -22,11 +31,12 @@ import {
   playerFromToken,
   type Gm,
 } from './auth';
-import { getAdventure, getAssetRow, toAdventureRow, type AdventureRow } from './repo';
+import { getAdventure, getAssetRow, toAdventureRow, toAssetRow, type AdventureRow } from './repo';
 import { Rooms, type Conn } from './rooms';
 import { ActionError, handleAction } from './actions';
 import {
   AssetError,
+  copyAsset,
   deleteAsset,
   publicAsset,
   removeAdventureFiles,
@@ -356,6 +366,43 @@ export async function buildApp(config: Config) {
       buffer,
     });
     const asset = publicAsset(row);
+    rooms.broadcastEntity(id, 'asset', asset);
+    return { asset };
+  });
+
+  /* ---------- Bibliothek: Dateien aus eigenen anderen Abenteuern ---------- */
+
+  app.get('/api/adventures/:id/library', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ownAdventure(req, id);
+    const rows = db
+      .prepare(
+        `SELECT assets.*, adventures.name AS adventure_name FROM assets
+         JOIN adventures ON adventures.id = assets.adventure_id
+         WHERE adventures.gm_id = ? AND assets.adventure_id != ?
+         ORDER BY adventures.name, assets.created_at DESC
+         LIMIT ${LIBRARY_LIMIT}`,
+      )
+      .all(adv.gmId, id) as Record<string, unknown>[];
+    const assets: LibraryAsset[] = rows.map((r) => ({
+      ...publicAsset(toAssetRow(r as Parameters<typeof toAssetRow>[0])),
+      adventureId: String(r.adventure_id),
+      adventureName: String(r.adventure_name),
+    }));
+    return { assets };
+  });
+
+  app.post('/api/adventures/:id/library/:assetId', async (req) => {
+    const { id, assetId } = parse(
+      z.object({ id: z.string().max(64), assetId: z.string().max(64) }),
+      req.params,
+    );
+    const adv = ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const src = getAssetRow(db, assetId);
+    const owner = src ? getAdventure(db, src.adventureId) : null;
+    if (!src || !owner || owner.gmId !== adv.gmId) fail(404, 'Datei nicht gefunden.');
+    const asset = publicAsset(copyAsset(db, config.dataDir, src, id));
     rooms.broadcastEntity(id, 'asset', asset);
     return { asset };
   });
