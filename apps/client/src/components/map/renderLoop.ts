@@ -4,8 +4,23 @@ import { UPDATE_PRIORITY, type Application } from 'pixi.js';
 const ACTIVE_MS = 800;
 /** Im Leerlauf trotzdem gelegentlich zeichnen (z. B. nachgeladene Bilder). */
 const IDLE_MS = 500;
-/** Daueranimationen (Funken) laufen mit ~20 Bildern pro Sekunde. */
+/** Daueranimationen (Funken, Auren) laufen mit bis zu ~20 Bildern pro Sekunde. */
 const AMBIENT_MS = 50;
+/** Langsamste Bildrate für Daueranimationen auf schwachen Geräten (~4 B/s). */
+const AMBIENT_MAX_MS = 250;
+/** Daueranimationen dürfen höchstens etwa 1/LOAD der Zeit mit Zeichnen verbringen. */
+const AMBIENT_LOAD = 5;
+/** Glättung der gemessenen Zeichendauer. */
+const RENDER_EMA = 0.2;
+
+/**
+ * Abstand zwischen zwei Bildern einer Daueranimation: schnelle Geräte 50 ms, bei teurem
+ * Zeichnen (Software-Rendering, alte Tablets) entsprechend seltener, damit nichts hängt.
+ */
+export function ambientInterval(avgRenderMs: number): number {
+  const wanted = avgRenderMs * AMBIENT_LOAD;
+  return Math.min(AMBIENT_MAX_MS, Math.max(AMBIENT_MS, Number.isFinite(wanted) ? wanted : 0));
+}
 
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown'] as const;
 
@@ -26,15 +41,18 @@ export function renderOnDemand(
 } {
   let activeUntil = performance.now() + ACTIVE_MS;
   let lastRender = 0;
+  let avgRender = 0;
   const wake = () => {
     activeUntil = performance.now() + ACTIVE_MS;
   };
   const tick = () => {
     const now = performance.now();
     const gap = now - lastRender;
-    if (now < activeUntil || busy() || gap >= IDLE_MS || (ambient() && gap >= AMBIENT_MS)) {
+    const ambientDue = ambient() && gap >= ambientInterval(avgRender);
+    if (now < activeUntil || busy() || gap >= IDLE_MS || ambientDue) {
       lastRender = now;
       app.render();
+      avgRender += (performance.now() - now - avgRender) * RENDER_EMA;
     }
   };
   app.ticker.remove(app.render, app);
