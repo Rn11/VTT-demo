@@ -160,7 +160,11 @@ describe('Kampf', () => {
     expect((await gmSaw).type === 'message').toBe(true);
     const ended = a.next((m) => m.type === 'message' && m.item.text.includes('Vergiftet'));
     await g.act({ type: 'combat.next' }, isCombat); // Held ist dran
-    expect((await ended).type).toBe('message');
+    const endedMsg = await ended;
+    expect(endedMsg.type === 'message' && endedMsg.item.i18n).toEqual({
+      key: 'logEffectEnded',
+      params: { effect: 'Vergiftet', name: 'Held' },
+    });
     const playerMsgs = (await a.settle(before)).filter((m) => m.type === 'message');
     expect(JSON.stringify(playerMsgs)).not.toContain('Gebannt');
 

@@ -30,8 +30,7 @@ export function handlePointer(
 ): void {
   const { conn, rooms, advId } = ctx;
   const isGm = conn.viewer.role === 'gm';
-  if (!isGm && msg.sceneId !== ctx.activeSceneId)
-    throw new ActionError('forbidden');
+  if (!isGm && msg.sceneId !== ctx.activeSceneId) throw new ActionError('forbidden');
   // Drosseln vor dem Datenbankzugriff; das Ende des Messens (null) nie verwerfen.
   if (msg.type === 'map.ping' && tooSoon(lastPing, conn, PING_INTERVAL)) return;
   if (msg.type === 'map.ruler' && msg.line && tooSoon(lastRuler, conn, RULER_INTERVAL)) return;

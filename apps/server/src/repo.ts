@@ -14,6 +14,7 @@ import type {
   Player,
   QuickRoll,
   RollResult,
+  MessageI18n,
   RollTable,
   Drawing,
   DrawingKind,
@@ -188,6 +189,8 @@ export const toMessage = (r: Row): Message => ({
   target: numOrNull(r.target),
   hidden: Boolean(r.hidden),
   createdAt: Number(r.created_at),
+  i18n: parseJson<MessageI18n | null>(r.i18n, null),
+  whisperTo: parseJson<string[] | null>(r.whisper_to, null),
 });
 
 /** Kompletter Rohzustand eines Abenteuers (ungefiltert). */
