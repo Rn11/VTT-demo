@@ -14,6 +14,11 @@ export class PingLayer {
     ticker.add(this.tick);
   }
 
+  /** Läuft noch ein Signal? (Zeichnen nach Bedarf) */
+  get busy(): boolean {
+    return this.active.length > 0;
+  }
+
   add(x: number, y: number, color: string): void {
     const g = new Graphics();
     this.root.addChild(g);

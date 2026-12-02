@@ -1,0 +1,204 @@
+import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { CLOCK_MAX_SEGMENTS, CLOCK_MIN_SEGMENTS, type Clock } from '@vtt/shared';
+import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
+import { t } from '../i18n';
+import { confirmDelete } from './ui';
+
+const SIZE = 44;
+const R = SIZE / 2 - 3;
+
+/** Kuchen-Uhr als SVG: gefüllte Segmente dunkel, Rest hell. */
+function ClockFace({ clock }: { clock: Clock }) {
+  const c = SIZE / 2;
+  const n = clock.segments;
+  const point = (i: number) => {
+    const a = (i / n) * 2 * Math.PI - Math.PI / 2;
+    return `${c + R * Math.cos(a)},${c + R * Math.sin(a)}`;
+  };
+  return (
+    <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <path
+          key={i}
+          d={`M${c},${c} L${point(i)} A${R},${R} 0 0 1 ${point(i + 1)} Z`}
+          className={i < clock.filled ? 'seg filled' : 'seg'}
+        />
+      ))}
+    </svg>
+  );
+}
+
+function ClockItem({ clock, isGm }: { clock: Clock; isGm: boolean }) {
+  const canTick = isGm || clock.playersCanEdit;
+  const tick = (delta: number) => send({ type: 'clock.tick', id: clock.id, delta });
+  const onClick = (e: MouseEvent) => tick(e.shiftKey ? -1 : 1);
+  const onContext = (e: MouseEvent) => {
+    e.preventDefault();
+    tick(-1);
+  };
+  const label = t('clockState', {
+    name: clock.name,
+    filled: clock.filled,
+    segments: clock.segments,
+  });
+  return (
+    <li className={`clock${clock.visible ? '' : ' clock-hidden'}`} data-testid="clock">
+      {canTick ? (
+        <button
+          type="button"
+          className="clock-face"
+          title={`${label}\n${t('clockTickHint')}`}
+          aria-label={`${label}. ${t('clockTickHint')}`}
+          onClick={onClick}
+          onContextMenu={onContext}
+        >
+          <ClockFace clock={clock} />
+        </button>
+      ) : (
+        <span className="clock-face" role="img" aria-label={label} title={label}>
+          <ClockFace clock={clock} />
+        </span>
+      )}
+      {canTick && (
+        <button
+          type="button"
+          className="icon clock-minus"
+          title={t('clockClear')}
+          aria-label={`${t('clockClear')}: ${clock.name}`}
+          disabled={clock.filled === 0}
+          onClick={() => tick(-1)}
+        >
+          −
+        </button>
+      )}
+      <span className="clock-name">
+        {clock.name}
+        {!clock.visible && <span className="clock-badge">{t('clockHiddenBadge')}</span>}
+        <small>
+          {clock.filled}/{clock.segments}
+        </small>
+      </span>
+      {isGm && (
+        <span className="clock-actions">
+          <button
+            type="button"
+            className="icon"
+            title={clock.visible ? t('clockHide') : t('clockShow')}
+            aria-label={t('clockVisible')}
+            aria-pressed={clock.visible}
+            onClick={() => send({ type: 'clock.update', id: clock.id, visible: !clock.visible })}
+          >
+            {clock.visible ? '👁️' : '🙈'}
+          </button>
+          <button
+            type="button"
+            className="icon"
+            title={t('delete')}
+            aria-label={`${t('delete')}: ${clock.name}`}
+            onClick={() =>
+              confirmDelete(clock.name) && send({ type: 'clock.delete', id: clock.id })
+            }
+          >
+            ✕
+          </button>
+        </span>
+      )}
+    </li>
+  );
+}
+
+function NewClockForm({ onDone }: { onDone: () => void }) {
+  const [name, setName] = useState('');
+  const [segments, setSegments] = useState(6);
+  const [visible, setVisible] = useState(true);
+  const [playersCanEdit, setPlayersCanEdit] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    send({ type: 'clock.create', name: name.trim(), segments, visible, playersCanEdit });
+    onDone();
+  };
+  return (
+    <form className="clock-form" onSubmit={submit}>
+      <input
+        autoFocus
+        aria-label={t('clockName')}
+        placeholder={t('clockName')}
+        value={name}
+        maxLength={80}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <label>
+        {t('clockSegments')}{' '}
+        <select value={segments} onChange={(e) => setSegments(Number(e.target.value))}>
+          {Array.from({ length: CLOCK_MAX_SEGMENTS - CLOCK_MIN_SEGMENTS + 1 }, (_, i) => {
+            const n = i + CLOCK_MIN_SEGMENTS;
+            return (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            );
+          })}
+        </select>
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />{' '}
+        {t('clockVisible')}
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={playersCanEdit}
+          onChange={(e) => setPlayersCanEdit(e.target.checked)}
+        />{' '}
+        {t('clockPlayersEdit')}
+      </label>
+      <div className="row">
+        <button type="submit">{t('create')}</button>
+        <button type="button" className="secondary" onClick={onDone}>
+          {t('cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Fortschrittsuhren oben links über der Karte. */
+export function ClocksBar() {
+  const clocks = useGame((s) => s.clocks);
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const [adding, setAdding] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const closeForm = () => {
+    setAdding(false);
+    requestAnimationFrame(() => addRef.current?.focus());
+  };
+  const list = Object.values(clocks).sort((a, b) => a.createdAt - b.createdAt);
+  if (list.length === 0 && !isGm) return null;
+  return (
+    <section className="clocks-bar" aria-label={t('clocks')}>
+      {list.length > 0 && (
+        <ul>
+          {list.map((c) => (
+            <ClockItem key={c.id} clock={c} isGm={isGm} />
+          ))}
+        </ul>
+      )}
+      {isGm &&
+        (adding ? (
+          <NewClockForm onDone={closeForm} />
+        ) : (
+          <button
+            ref={addRef}
+            type="button"
+            className="secondary small clock-add"
+            onClick={() => setAdding(true)}
+            title={t('clockAddHint')}
+          >
+            ⏱ {t('clockAdd')}
+          </button>
+        ))}
+    </section>
+  );
+}

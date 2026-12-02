@@ -4,6 +4,10 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
 import {
   CONDITIONS,
+  CLOCK_MAX_SEGMENTS,
+  CLOCK_MIN_SEGMENTS,
+  MAX_CLOCKS,
+  clampFilled,
   CodedError,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
@@ -108,6 +112,19 @@ const exportSchema = z.object({
     )
     .max(1000)
     .default([]),
+  clocks: z
+    .array(
+      z.object({
+        id: idS,
+        name: z.string().trim().min(1).max(80),
+        segments: z.number().int().min(CLOCK_MIN_SEGMENTS).max(CLOCK_MAX_SEGMENTS),
+        filled: z.number().int().min(0).max(CLOCK_MAX_SEGMENTS),
+        visible: z.boolean(),
+        playersCanEdit: z.boolean(),
+      }),
+    )
+    .max(MAX_CLOCKS)
+    .default([]),
   drawings: z
     .array(
       z.object({
@@ -200,6 +217,7 @@ export function exportAdventure(
     })),
     notes: data.notes.map(({ updatedAt: _u, ...n }) => n),
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
+    clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
     drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
   };
@@ -369,6 +387,20 @@ async function writeImport(
       db.prepare(
         'INSERT INTO roll_tables (id, adventure_id, name, rows, updated_at) VALUES (?, ?, ?, ?, ?)',
       ).run(fresh(rt.id), advId, rt.name, JSON.stringify(rt.rows), now);
+    }
+    for (const c of parsed.clocks) {
+      db.prepare(
+        'INSERT INTO clocks (id, adventure_id, name, segments, filled, visible, players_can_edit, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(c.id),
+        advId,
+        c.name,
+        c.segments,
+        clampFilled(c.filled, c.segments),
+        c.visible ? 1 : 0,
+        c.playersCanEdit ? 1 : 0,
+        now,
+      );
     }
     for (const d of parsed.drawings) {
       const sceneId = remap(d.sceneId);

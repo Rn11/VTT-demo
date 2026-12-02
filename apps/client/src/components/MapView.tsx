@@ -19,6 +19,7 @@ import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
 import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer } from './map/MeasureLayer';
+import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { PingLayer } from './map/PingLayer';
 import { CONDITION_ICONS } from './map/conditions';
@@ -709,6 +710,11 @@ class MapRenderer {
     return this.world.toLocal({ x: width / 2, y: height / 2 });
   }
 
+  /** Läuft eine Animation, die jedes Bild neu gezeichnet werden muss? */
+  get animating(): boolean {
+    return this.pings.busy;
+  }
+
   destroy(): void {
     this.destroyed = true;
     this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
@@ -759,6 +765,7 @@ export function MapView() {
     let cancelled = false;
     let renderer: MapRenderer | null = null;
     let unsub: (() => void) | null = null;
+    let loop: ReturnType<typeof renderOnDemand> | null = null;
     const app = new Application();
     void app
       .init({
@@ -777,12 +784,18 @@ export function MapView() {
         renderer = new MapRenderer(app);
         current = renderer;
         (window as unknown as { __vttMap: MapRenderer }).__vttMap = renderer;
+        const r = renderer;
+        loop = renderOnDemand(app, host, () => r.animating);
         renderer.render(useGame.getState());
-        unsub = useGame.subscribe((s) => renderer?.render(s));
+        unsub = useGame.subscribe((s) => {
+          loop?.wake();
+          renderer?.render(s);
+        });
       });
     return () => {
       cancelled = true;
       unsub?.();
+      loop?.destroy();
       if (renderer) {
         renderer.destroy();
         if (current === renderer) current = null;

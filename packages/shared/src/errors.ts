@@ -20,6 +20,7 @@ const ENTITIES = {
   table: ['Tabelle', 'Table'],
   combatant: ['Kampfteilnehmer', 'Combatant'],
   drawing: ['Zeichnung', 'Drawing'],
+  clock: ['Uhr', 'Clock'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -48,6 +49,7 @@ const TEXTS = {
   tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
+  tooManyClocks: ['Zu viele Uhren.', 'Too many clocks.'],
   tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],
   tooManyActions: ['Zu viele Aktionen auf einmal.', 'Too many actions at once.'],
   invalidMessage: ['Ungültige Nachricht.', 'Invalid message.'],

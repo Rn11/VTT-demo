@@ -17,6 +17,7 @@ import { NotesPanel } from '../components/NotesPanel';
 import { PlayersPanel } from '../components/PlayersPanel';
 import { CombatPanel } from '../components/CombatPanel';
 import { TablesPanel } from '../components/TablesPanel';
+import { ClocksBar } from '../components/ClocksBar';
 
 type Tab =
   'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
@@ -236,6 +237,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       <TopBar />
       <main className="table-main">
         <MapView />
+        <ClocksBar />
         <Sidebar />
       </main>
       <Errors />

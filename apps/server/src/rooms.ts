@@ -98,6 +98,15 @@ export class Rooms {
     }
   }
 
+  /** Neues Objekt nur an Empfänger, die es sehen (kein `remove` an andere: verrät keine Existenz). */
+  broadcastCreated<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
+    const ctx = this.visibilityContext(adventureId);
+    for (const c of this.connections(adventureId)) {
+      const v = visibleEntity(c.viewer, kind, item, ctx);
+      if (v) this.send(c, { type: 'upsert', kind, item: v } as ServerMessage);
+    }
+  }
+
   /** Entfernung nur an Empfänger, die das Objekt sehen durften (verrät keine Geheimnisse). */
   broadcastRemoveVisible<K extends EntityKind>(
     adventureId: string,
