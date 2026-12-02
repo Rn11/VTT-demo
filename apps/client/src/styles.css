@@ -1910,21 +1910,15 @@ input.init-badge:focus {
     box-shadow 250ms ease;
 }
 .initiative-bar li.current {
-  animation: turn-glow 2.4s ease-in-out 1;
+  animation: turn-glow 3.2s ease-in-out infinite;
   box-shadow: 0 0 0 1px var(--gold);
 }
 .combatant.current {
-  animation: turn-glow 2.4s ease-in-out 1;
+  animation: turn-glow 3.2s ease-in-out infinite;
 }
 @keyframes turn-glow {
-  16%,
-  50%,
-  83% {
-    filter: brightness(1.45);
-  }
-  33%,
-  66% {
-    filter: brightness(1);
+  50% {
+    filter: brightness(1.35);
   }
 }
 

@@ -9,11 +9,11 @@ const FONT = 'Inter Variable, system-ui, sans-serif';
 const GOLD = '#ebcf86';
 
 /** Dauer der Effekte (ms). */
-const FX = { flash: 450, float: 1200, pop: 320, badge: 420, turn: 2400 } as const;
+const FX = { flash: 450, float: 1200, pop: 320, badge: 420 } as const;
+/** Ein Atemzug des Zug-Rings (ms): langsam und fortlaufend, solange die Figur am Zug ist. */
+const TURN_PERIOD = 3200;
 /** Zeitkonstante beim Gleiten zu einer neuen Position (ms). */
 const GLIDE_TAU = 70;
-/** Wie oft der Zug-Ring zu Beginn eines Zugs pulsiert. */
-const TURN_PULSES = 3;
 
 /** Wie sich eine Figur bei diesem Update verhalten soll. */
 export interface TokenFx {
@@ -21,6 +21,8 @@ export interface TokenFx {
   onTurn: boolean;
   /** Änderungen animieren (aus bei „Bewegung reduzieren“ und beim ersten Laden). */
   animate: boolean;
+  /** Dauerhafte Bewegung erlaubt (aus bei „Weniger Bewegung“). */
+  motion: boolean;
 }
 
 /** Anfangsbuchstaben für Figuren ohne Bild („Lauerndes Ungeheuer“ → „LU“). */
@@ -84,7 +86,8 @@ export class TokenView {
   private onTurn = false;
   private conditions: readonly string[] = [];
   private target: { x: number; y: number } | null = null;
-  private started = { flash: -Infinity, pop: -Infinity, badge: -Infinity, turn: -Infinity };
+  private started = { flash: -Infinity, pop: -Infinity, badge: -Infinity };
+  private motion = false;
   private radius = 0;
   private grid = 0;
 
@@ -116,7 +119,7 @@ export class TokenView {
     selected: boolean,
     draggable: boolean,
     ownerColor: string | null,
-    fx: TokenFx = { onTurn: false, animate: false },
+    fx: TokenFx = { onTurn: false, animate: false, motion: false },
   ): void {
     const r = (tok.size * grid) / 2;
     this.radius = r;
@@ -184,8 +187,13 @@ export class TokenView {
     const added = tok.conditions.some((c) => !this.conditions.includes(c));
     if (fx.animate && added) this.started.badge = now;
     this.conditions = tok.conditions;
-    if (fx.animate && fx.onTurn && !this.onTurn) this.started.turn = now;
     this.onTurn = fx.onTurn;
+    this.motion = fx.motion;
+    this.halo.visible = fx.onTurn;
+    if (!fx.motion) {
+      this.halo.alpha = 0.7;
+      this.halo.scale.set(1);
+    }
     this.halo
       .clear()
       .circle(0, 0, r + rim * 2.2)
@@ -296,13 +304,18 @@ export class TokenView {
   }
 
   private tickHalo(now: number): boolean {
-    const t = (now - this.started.turn) / FX.turn;
-    this.halo.visible = t < 1;
-    if (t >= 1) return false;
-    const wave = Math.sin(t * TURN_PULSES * Math.PI);
-    this.halo.alpha = wave * wave * (1 - t * 0.5);
-    this.halo.scale.set(1 + 0.08 * wave * wave);
-    return true;
+    if (!this.pulsing) return false;
+    // Sanftes Ein- und Ausatmen; nie ganz unsichtbar, damit klar bleibt, wer dran ist.
+    const wave = 0.5 - 0.5 * Math.cos((now / TURN_PERIOD) * Math.PI * 2);
+    this.halo.alpha = 0.25 + 0.6 * wave;
+    this.halo.scale.set(1 + 0.07 * wave);
+    // Niedrige Bildrate genügt: zählt als Daueranimation, nicht als „beschäftigt“.
+    return false;
+  }
+
+  /** Pulsiert der Zug-Ring gerade (Daueranimation)? */
+  get pulsing(): boolean {
+    return this.onTurn && this.motion;
   }
 
   private drawLabel(name: string, r: number, grid: number): void {

@@ -273,7 +273,11 @@ class MapRenderer {
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
       const highlighted = (isGm && s.selectedTokenId === tok.id) || tok.id === turnTokenId;
       const onTurn = s.combat.active && tok.id === turnTokenId;
-      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor, { onTurn, animate });
+      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor, {
+        onTurn,
+        animate,
+        motion: !useMotion.getState().reduced,
+      });
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
       const settling = this.dropped?.id === tok.id && now < this.dropped.until;
       if (this.drag?.id !== tok.id && !settling) view.moveTo(tok.x, tok.y, animate && !added);
@@ -644,7 +648,11 @@ class MapRenderer {
 
   /** Dezente Daueranimation (Funken in Schablonen): reicht mit niedriger Bildrate. */
   get ambient(): boolean {
-    return this.draw.layer.animated || this.lighting.animated;
+    return (
+      this.draw.layer.animated ||
+      this.lighting.animated ||
+      [...this.tokens.values()].some((v) => v.pulsing)
+    );
   }
 
   /** Läuft eine Animation, die jedes Bild neu gezeichnet werden muss? */
