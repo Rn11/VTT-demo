@@ -25,6 +25,9 @@ import {
   type ClientMessage,
   type Message,
   type QuickRoll,
+  type Wall,
+  MAX_WALLS,
+  wallsFromPolyline,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -218,6 +221,17 @@ function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>):
   return { enabled: msg.enabled ?? fog.enabled, shapes };
 }
 
+function nextWalls(walls: Wall[], msg: Extract<ClientMessage, { type: 'walls.update' }>): Wall[] {
+  let out = msg.clear ? [] : walls;
+  if (msg.undo) out = out.slice(0, Math.max(0, out.length - msg.undo));
+  if (msg.add) {
+    const added = wallsFromPolyline(msg.add);
+    if (out.length + added.length > MAX_WALLS) throw new ActionError('tooManyWalls');
+    out = [...out, ...added];
+  }
+  return out;
+}
+
 /** Gespeicherte Würfe müssen gültige Ausdrücke sein. */
 function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
   for (const q of list) {
@@ -390,6 +404,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       rooms.broadcastEntity(advId, 'scene', { ...s, fog });
       // Figuren können unter dem Nebel verschwinden oder auftauchen.
       if (s.id === adv.activeSceneId) rooms.refreshTokenVisibility(advId);
+      return;
+    }
+    case 'walls.update': {
+      const s = scene(msg.sceneId);
+      const walls = nextWalls(s.walls ?? [], msg);
+      db.prepare('UPDATE scenes SET walls = ? WHERE id = ?').run(JSON.stringify(walls), s.id);
+      rooms.broadcastEntity(advId, 'scene', { ...s, walls });
       return;
     }
     case 'scene.activate': {

@@ -443,6 +443,44 @@ describe('Zauber-Schablonen', () => {
   });
 });
 
+describe('Wände', () => {
+  it('nur die SL zeichnet Wände; alle sehen sie für das Licht', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const wallsOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'scene' ? m.item.walls : undefined;
+
+    const seen = a.next((m) => (wallsOf(m)?.length ?? 0) === 2);
+    g.send({ type: 'walls.update', sceneId, add: [0, 0, 100, 0, 100, 100] });
+    expect(wallsOf(await seen)).toEqual([
+      [0, 0, 100, 0],
+      [100, 0, 100, 100],
+    ]);
+
+    const undone = await g.act(
+      { type: 'walls.update', sceneId, undo: 1 },
+      (m) => wallsOf(m)?.length === 1,
+    );
+    expect(wallsOf(undone)).toEqual([[0, 0, 100, 0]]);
+
+    const denied = await a.act({ type: 'walls.update', sceneId, clear: true }, isError);
+    expect(denied.type === 'error' && denied.code).toBe('forbidden');
+
+    const odd = await g.act({ type: 'walls.update', sceneId, add: [0, 0, 5] }, isError);
+    expect(odd.type).toBe('error');
+
+    const cleared = await g.act(
+      { type: 'walls.update', sceneId, clear: true },
+      (m) => wallsOf(m)?.length === 0,
+    );
+    expect(wallsOf(cleared)).toEqual([]);
+  });
+});
+
 describe('Licht und Dunkelheit', () => {
   it('speichert Dunkelheit und Lichtradius; Licht versteckter Figuren erreicht Spieler nicht', async () => {
     const gm = await setupGm(srv.base);
@@ -835,6 +873,10 @@ describe('Export und Import', () => {
       { type: 'scene.update', id: firstScene, weather: 'snow', darkness: 0.4 },
       (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.weather === 'snow',
     );
+    await before.act(
+      { type: 'walls.update', sceneId: firstScene, add: [10, 10, 50, 10] },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.walls.length === 1,
+    );
 
     await before.act(
       { type: 'journal.create', title: 'Questlog', body: 'Drache' },
@@ -862,7 +904,11 @@ describe('Export und Import', () => {
       { name: 'Alarm', segments: 6, filled: 0, visible: false, playersCanEdit: true },
     ]);
     expect(after.state.decks).toMatchObject([{ name: 'Omen', size: 3, remaining: 2 }]);
-    expect(after.state.scenes[0]).toMatchObject({ weather: 'snow', darkness: 0.4 });
+    expect(after.state.scenes[0]).toMatchObject({
+      weather: 'snow',
+      darkness: 0.4,
+      walls: [[10, 10, 50, 10]],
+    });
     expect(after.state.journal).toMatchObject([{ title: 'Questlog', body: 'Drache' }]);
     expect(after.state.adventure.activeSceneId).toBeTruthy();
     expect(after.state.adventure.activeSceneId).not.toBe(before.state.adventure.activeSceneId);
