@@ -1961,6 +1961,13 @@ button {
   .monster-turn {
     top: 92px;
   }
+  /* Uhr- und Stapel-Knopf nebeneinander, sonst rutscht der zweite unter die Initiative-Leiste. */
+  .clocks-bar {
+    max-width: calc(100% - 20px);
+  }
+  .clocks-bar > .row {
+    flex-wrap: nowrap;
+  }
   /* Ohne Uhren-Leiste (Spieler ohne Uhren) bleibt die Initiative oben. */
   .table-main:not(:has(.clocks-bar)) .initiative-bar {
     top: 8px;
