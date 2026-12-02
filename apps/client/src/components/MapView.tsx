@@ -1,16 +1,8 @@
 // Pixi ohne eval: nötig, weil die Content-Security-Policy kein 'unsafe-eval' erlaubt.
 import 'pixi.js/unsafe-eval';
 import { useEffect, useRef } from 'react';
-import {
-  Application,
-  Container,
-  Graphics,
-  Sprite,
-  Text,
-  Texture,
-  type FederatedPointerEvent,
-} from 'pixi.js';
-import { hexCenter, hexRadius, type Scene, type Token } from '@vtt/shared';
+import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } from 'pixi.js';
+import { hexCenter, hexRadius, type Scene } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
@@ -22,7 +14,8 @@ import { MeasureLayer } from './map/MeasureLayer';
 import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { PingLayer } from './map/PingLayer';
-import { CONDITION_ICONS } from './map/conditions';
+import { loadTexture } from './map/textures';
+import { TokenView } from './map/TokenView';
 import { InitiativeBar } from './CombatPanel';
 import { Dice3DOverlay } from './Dice3D';
 
@@ -48,142 +41,6 @@ function drawHexGrid(g: Graphics, w: number, h: number, size: number): void {
         .lineTo(cx + size / 2, cy - R / 2)
         .lineTo(cx + size / 2, cy + R / 2);
     }
-  }
-}
-
-/* ---------- Texturen ---------- */
-
-const textures = new Map<string, Promise<Texture>>();
-function loadTexture(url: string): Promise<Texture> {
-  let p = textures.get(url);
-  if (!p) {
-    p = (async () => {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      return Texture.from(img);
-    })();
-    p.catch(() => textures.delete(url));
-    textures.set(url, p);
-  }
-  return p;
-}
-
-/* ---------- Figuren ---------- */
-
-class TokenView {
-  root = new Container();
-  private body = new Graphics();
-  private ring = new Graphics();
-  private mask = new Graphics();
-  private sprite: Sprite | null = null;
-  private label: Text;
-  private assetId: string | null = null;
-  /** Lebenspunkte-Balken. */
-  private hpBar = new Graphics();
-  /** Zustände und Schloss über der Figur. */
-  private badges = new Text({
-    text: '',
-    style: {
-      fontFamily: 'system-ui, sans-serif',
-      fontSize: 14,
-      fill: '#ffffff',
-      stroke: { color: '#000000', width: 3 },
-    },
-  });
-
-  constructor() {
-    this.label = new Text({
-      text: '',
-      style: {
-        fontFamily: 'Alegreya Sans, system-ui, sans-serif',
-        fontSize: 14,
-        fill: '#ffffff',
-        stroke: { color: '#000000', width: 4 },
-      },
-    });
-    this.label.anchor.set(0.5, 0);
-    this.badges.anchor.set(0.5, 1);
-    this.root.addChild(this.body, this.mask, this.ring, this.label, this.hpBar, this.badges);
-    this.root.eventMode = 'static';
-  }
-
-  update(
-    tok: Token,
-    grid: number,
-    selected: boolean,
-    draggable: boolean,
-    ownerColor: string | null,
-  ): void {
-    const r = (tok.size * grid) / 2;
-    this.body.clear().circle(0, 0, r).fill(tok.color);
-    this.mask
-      .clear()
-      .circle(0, 0, r * 0.94)
-      .fill('#ffffff');
-    this.ring
-      .clear()
-      .circle(0, 0, r)
-      .stroke({
-        width: selected ? 5 : 3,
-        color: selected ? '#ebcf86' : (ownerColor ?? '#ffffff'),
-        alpha: 0.95,
-      });
-    this.label.text = tok.name;
-    this.label.position.set(0, r + 2);
-    this.drawExtras(tok, r, grid);
-    this.label.style.fontSize = Math.max(11, Math.min(18, grid * 0.22));
-    this.root.alpha = tok.hidden ? 0.45 : 1;
-    this.root.cursor = draggable ? 'grab' : 'default';
-    this.root.hitArea = { contains: (x: number, y: number) => x * x + y * y <= r * r };
-
-    if (tok.assetId !== this.assetId) {
-      this.assetId = tok.assetId;
-      this.sprite?.destroy();
-      this.sprite = null;
-      if (tok.assetId) {
-        const id = tok.assetId;
-        void loadTexture(assetUrl(id)).then((tex) => {
-          if (this.assetId !== id || this.root.destroyed) return;
-          this.sprite = new Sprite(tex);
-          this.sprite.anchor.set(0.5);
-          this.sprite.mask = this.mask;
-          this.root.addChildAt(this.sprite, 1);
-          this.fitSprite(r);
-        });
-      }
-    }
-    this.fitSprite(r);
-  }
-
-  private drawExtras(tok: Token, r: number, grid: number): void {
-    const h = Math.max(4, grid * 0.08);
-    const top = -r - h - 3;
-    this.hpBar.clear();
-    if (tok.hp !== null && tok.hpMax) {
-      const share = Math.max(0, Math.min(1, tok.hp / tok.hpMax));
-      const color = share > 0.5 ? '#4caf50' : share > 0.25 ? '#e0a030' : '#c0392b';
-      this.hpBar
-        .rect(-r, top, r * 2, h)
-        .fill({ color: '#000000', alpha: 0.7 })
-        .rect(-r, top, r * 2 * share, h)
-        .fill(color);
-    }
-    const icons = tok.conditions.map((c) => CONDITION_ICONS[c]);
-    if (tok.locked) icons.push('🔒');
-    this.badges.text = icons.join(' ');
-    this.badges.style.fontSize = Math.max(11, Math.min(20, grid * 0.24));
-    this.badges.position.set(0, tok.hp !== null && tok.hpMax ? top - 1 : -r - 2);
-  }
-
-  private fitSprite(r: number): void {
-    if (!this.sprite) return;
-    const s = (r * 2) / Math.max(this.sprite.texture.width, this.sprite.texture.height);
-    this.sprite.scale.set(s);
-  }
-
-  destroy(): void {
-    this.root.destroy({ children: true });
   }
 }
 

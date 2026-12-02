@@ -642,6 +642,30 @@ describe('Charakter als Sprecher', () => {
     const w = await heard;
     expect(w.type === 'message' && w.item.characterName).toBe('Wirtin');
   });
+
+  it('Spielleitung würfelt als Figur (Monster), Spieler nicht', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const monster = g.state.tokens.find((t) => t.name === 'Lauerndes Ungeheuer')!;
+    const npc = g.state.tokens.find((t) => t.name === 'Händlerin')!;
+
+    const heard = a.next((m) => m.type === 'message');
+    g.send({ type: 'dice.roll', expression: 'd20+4', label: 'Biss', as: npc.id });
+    const r = await heard;
+    expect(r.type === 'message' && r.item.characterName).toBe('Händlerin');
+
+    const own = await g.act(
+      { type: 'dice.roll', expression: 'd20', as: monster.id },
+      (m) => m.type === 'message',
+    );
+    expect(own.type === 'message' && own.item.characterName).toBe('Lauerndes Ungeheuer');
+
+    const denied = await a.act({ type: 'dice.roll', expression: 'd20', as: npc.id }, isError);
+    expect(denied.type).toBe('error');
+  });
 });
 
 describe('Teilnehmerverwaltung', () => {
