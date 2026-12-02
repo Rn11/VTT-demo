@@ -76,7 +76,7 @@ describe('Kampf', () => {
       {
         type: 'combat.add',
         entries: [
-          { name: 'Grimm', tokenId: null, characterId: grimm, hidden: false, initiative: 15 },
+          { name: 'Grimm', tokenId: null, characterId: grimm, hidden: false, initiative: null },
           {
             name: 'Ork im Schatten',
             tokenId: null,
@@ -127,6 +127,8 @@ describe('Kampf', () => {
     const own = playerView.combatants[0]!.id;
     const rolled = await a.act({ type: 'combat.roll', ids: [own] }, (m) => m.type === 'message');
     expect(rolled.type === 'message' && rolled.item.roll?.expression).toMatch(/^d20/);
+    // Kein zweiter Versuch für Spieler.
+    expect((await a.act({ type: 'combat.roll', ids: [own] }, isError)).type).toBe('error');
     const passed = await a.act({ type: 'combat.next' }, isCombat);
     expect(stateOf(passed).round).toBe(2);
   });

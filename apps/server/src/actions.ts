@@ -92,12 +92,11 @@ export type NewMessage = Omit<Message, 'id' | 'createdAt' | 'authorId' | 'author
 /** `asGm`: Nachricht gilt als vom Spielleiter (verdeckte Systemmeldungen sieht dann nur er). */
 function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
   const v = ctx.conn.viewer;
-  const gm = asGm || v.role === 'gm';
   const msg: Message = {
     ...m,
     id: newId(),
     createdAt: Date.now(),
-    authorId: gm ? 'gm' : (v as { playerId: string }).playerId,
+    authorId: asGm || v.role === 'gm' ? 'gm' : v.playerId,
     authorName: v.role === 'gm' || !asGm ? v.name : 'Spielleitung',
   };
   ctx.db

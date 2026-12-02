@@ -134,10 +134,16 @@ function announceExpired(ctx: CombatCtx, expired: Expired[]): void {
 
 function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
   const v = ctx.conn.viewer;
+  const targets = [...new Set(ids)].map((id) => find(combat, id));
+  // Erst alles prüfen, dann würfeln: kein halber Wurf bei Ablehnung.
+  // Spieler würfeln nur einmal; Neuwurf bleibt der Spielleitung vorbehalten.
+  if (v.role === 'player') {
+    for (const c of targets)
+      if (c.hidden || c.initiative !== null || !ownedBy(ctx, c, v.playerId)) deny();
+  }
   let next = combat;
-  for (const id of new Set(ids)) {
-    const c = find(next, id);
-    if (v.role === 'player' && (c.hidden || !ownedBy(ctx, c, v.playerId))) deny();
+  for (const c of targets) {
+    const id = c.id;
     const roll = rollDice(initiativeExpression(ctx, c), (sides) => randomInt(1, sides + 1));
     next = patch(next, id, (x) => ({ ...x, initiative: roll.total }));
     ctx.post({

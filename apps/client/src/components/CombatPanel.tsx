@@ -75,7 +75,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
           <span className="init">{c.initiative ?? '–'}</span>
         )}
         <strong className="grow">{c.name}</strong>
-        {(isGm || own) && (
+        {(isGm || (own && c.initiative === null)) && (
           <button
             type="button"
             className="icon"
