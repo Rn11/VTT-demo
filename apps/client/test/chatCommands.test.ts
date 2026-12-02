@@ -30,6 +30,23 @@ describe('parseChatCommand', () => {
     });
   });
 
+  it('versteht die Langformen /roll, /gmroll, /whisper, /help', () => {
+    expect(parseChatCommand('/roll W20 Initiative', players)).toEqual({
+      kind: 'roll',
+      expression: 'W20',
+      label: 'Initiative',
+      hidden: false,
+    });
+    expect(parseChatCommand('/gmroll 2W6', players)).toMatchObject({ kind: 'roll', hidden: true });
+    expect(parseChatCommand('/whisper Kim hallo', players)).toEqual({
+      kind: 'chat',
+      text: 'hallo',
+      to: ['p3'],
+    });
+    expect(parseChatCommand('/help', players)).toMatchObject({ kind: 'notice', key: 'cmdHelp' });
+    expect(parseChatCommand('/hilfe', players)).toMatchObject({ kind: 'notice', key: 'cmdHelp' });
+  });
+
   it('flüstert an den passendsten Spieler oder die SL', () => {
     expect(parseChatCommand('/w alex der große psst', players)).toEqual({
       kind: 'chat',
