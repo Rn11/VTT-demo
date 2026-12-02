@@ -6,6 +6,7 @@ import {
   FOG_BRUSH_MAX,
   FOG_BRUSH_MIN,
   darkKey,
+  isDarkBurned,
   litCircles,
   fogKey,
   hexCenter,
@@ -58,7 +59,9 @@ function mapUrl(s: GameState, scene: Scene): string | null {
   const params = new URLSearchParams();
   // Spieler: Nebel und tiefe Dunkelheit brennt der Server ein; der Schlüssel lädt bei Änderung neu.
   if (s.me?.role === 'player') {
-    const dark = darkKey(scene, litCircles(scene, Object.values(s.tokens)));
+    const dark = isDarkBurned(scene)
+      ? darkKey(scene, litCircles(scene, Object.values(s.tokens)))
+      : '';
     const key = [scene.fog.enabled ? fogKey(scene.fog) : '', dark].filter(Boolean).join('-');
     if (key) params.set('f', key);
   }
