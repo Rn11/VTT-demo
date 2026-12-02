@@ -24,6 +24,16 @@ const coord = (v: number) => Math.max(-1e6, Math.min(1e6, v)).toFixed(1);
  * SVG-Maske in Bildpixeln: weiß = sichtbar, schwarz = verdeckt (spätere Form gewinnt).
  * `evenodd` wie `pointInPolygon`, damit Bild und Figuren-Sichtbarkeit übereinstimmen.
  */
+/** Pinselstrich als runde Linie; ein einzelner Tupfer als Kreis. */
+function brushSvg(pts: string[], radius: number, fill: string): string {
+  const r = coord(radius);
+  if (pts.length === 1) {
+    const [x, y] = pts[0]!.split(',');
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+  }
+  return `<polyline points="${pts.join(' ')}" fill="none" stroke="${fill}" stroke-width="${coord(2 * radius)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
 export function fogMaskSvg(
   fog: Fog,
   scene: Pick<Scene, 'mapWidth' | 'mapHeight'>,
@@ -38,6 +48,7 @@ export function fogMaskSvg(
       for (let i = 0; i + 1 < s.points.length; i += 2)
         pts.push(`${coord(s.points[i]! * sx)},${coord(s.points[i + 1]! * sy)}`);
       const fill = s.op === 'reveal' ? '#fff' : '#000';
+      if (s.brush) return brushSvg(pts, s.brush * Math.max(sx, sy), fill);
       return `<polygon points="${pts.join(' ')}" fill="${fill}" fill-rule="evenodd"/>`;
     })
     .join('');

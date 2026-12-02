@@ -6,6 +6,9 @@ export const FOG_MAX_SHAPES = 500;
 export const FOG_MAX_POINTS = 200;
 /** Deckt jede Karte vollständig ab. */
 export const FOG_ALL = 100_000;
+/** Grenzen für den Pinselradius (Kartenpixel). */
+export const FOG_BRUSH_MIN = 4;
+export const FOG_BRUSH_MAX = 2000;
 
 export const EMPTY_FOG: Fog = { enabled: false, shapes: [] };
 
@@ -30,12 +33,44 @@ export function pointInPolygon(points: readonly number[], x: number, y: number):
   return inside;
 }
 
+/** Abstand von (x, y) zur Strecke a–b. */
+function distToSegment(ax: number, ay: number, bx: number, by: number, x: number, y: number) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = dx * dx + dy * dy;
+  const k = len === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
+  return Math.hypot(x - (ax + k * dx), y - (ay + k * dy));
+}
+
+/** Liegt der Punkt im Pinselstrich (Linie mit Radius, runde Enden)? */
+export function pointInStroke(points: readonly number[], radius: number, x: number, y: number) {
+  const n = points.length / 2;
+  for (let i = 0; i < n; i++) {
+    const j = Math.min(i + 1, n - 1);
+    const d = distToSegment(
+      points[2 * i]!,
+      points[2 * i + 1]!,
+      points[2 * j]!,
+      points[2 * j + 1]!,
+      x,
+      y,
+    );
+    if (d <= radius) return true;
+  }
+  return false;
+}
+
+/** Liegt der Punkt in einem Nebelbereich (Polygon oder Pinselstrich)? */
+export function pointInFogShape(s: FogShape, x: number, y: number): boolean {
+  return s.brush ? pointInStroke(s.points, s.brush, x, y) : pointInPolygon(s.points, x, y);
+}
+
 /** Ist der Punkt für Spieler sichtbar? Ohne Nebel immer; sonst zählt der zuletzt passende Bereich. */
 export function isRevealed(fog: Fog, x: number, y: number): boolean {
   if (!fog.enabled) return true;
   for (let i = fog.shapes.length - 1; i >= 0; i--) {
     const s = fog.shapes[i]!;
-    if (pointInPolygon(s.points, x, y)) return s.op === 'reveal';
+    if (pointInFogShape(s, x, y)) return s.op === 'reveal';
   }
   return false;
 }

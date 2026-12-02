@@ -10,7 +10,29 @@ const FOG_TOOLS: { tool: MapTool; label: TextKey }[] = [
   { tool: 'fog-hide-rect', label: 'fogHideRect' },
   { tool: 'fog-reveal-poly', label: 'fogRevealPoly' },
   { tool: 'fog-hide-poly', label: 'fogHidePoly' },
+  { tool: 'fog-reveal-brush', label: 'fogRevealBrush' },
+  { tool: 'fog-hide-brush', label: 'fogHideBrush' },
 ];
+
+/** Pinseldurchmesser in Feldern. */
+const BRUSH_SIZES = [1, 2, 4, 8];
+
+function BrushSize() {
+  const size = useGame((s) => s.fogBrush);
+  const setSize = useGame((s) => s.setFogBrush);
+  return (
+    <label className="map-toolbar-check">
+      {t('fogBrushSize')}{' '}
+      <select value={size} onChange={(e) => setSize(Number(e.target.value))}>
+        {BRUSH_SIZES.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 const DRAW_TOOLS: { tool: MapTool; label: TextKey }[] = [
   { tool: 'draw-free', label: 'drawFree' },
@@ -161,6 +183,7 @@ function FogTools({ scene, tool, toggle }: ToolProps) {
           {FOG_TOOLS.map((x) => (
             <ToolButton key={x.tool} tool={x.tool} current={tool} label={x.label} toggle={toggle} />
           ))}
+          {tool.endsWith('-brush') && <BrushSize />}
           <button
             type="button"
             className="secondary"

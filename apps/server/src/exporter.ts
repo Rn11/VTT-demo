@@ -15,6 +15,8 @@ import {
   EMPTY_FOG,
   validDrawingShape,
   FOG_ALL,
+  FOG_BRUSH_MAX,
+  FOG_BRUSH_MIN,
   FOG_MAX_POINTS,
   FOG_MAX_SHAPES,
 } from '@vtt/shared';
@@ -71,6 +73,7 @@ const exportSchema = z.object({
                 z.object({
                   op: z.enum(['reveal', 'hide']),
                   points: z.array(z.number().min(-FOG_ALL).max(FOG_ALL)).max(FOG_MAX_POINTS * 2),
+                  brush: z.number().min(FOG_BRUSH_MIN).max(FOG_BRUSH_MAX).optional(),
                 }),
               )
               .max(FOG_MAX_SHAPES),

@@ -43,6 +43,8 @@ export type MapTool =
   | 'fog-hide-rect'
   | 'fog-reveal-poly'
   | 'fog-hide-poly'
+  | 'fog-reveal-brush'
+  | 'fog-hide-brush'
   | DrawTool
   | 'draw-erase';
 
@@ -88,6 +90,8 @@ export interface GameState {
   sfx: { assetId: string; volume: number; n: number } | null;
   mapTool: MapTool;
   drawStyle: DrawStyle;
+  /** Pinseldurchmesser für den Nebel in Feldern. */
+  fogBrush: number;
   /** Zuletzt empfangenes Kartensignal; `n` zählt hoch, damit gleiche Pings erkannt werden. */
   ping: { from: string; sceneId: string; x: number; y: number; focus: boolean; n: number } | null;
   /** Geteilte Lineale anderer Teilnehmer, nach Absender. */
@@ -105,6 +109,7 @@ export interface GameState {
   selectToken(id: string | null): void;
   setSidebarTab(tab: SidebarTab): void;
   setMapTool(tool: MapTool): void;
+  setFogBrush(cells: number): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
   setShareRuler(on: boolean): void;
   /** Optimistische Bewegung während des Ziehens. */
@@ -157,6 +162,7 @@ const empty = {
   sfx: null,
   mapTool: 'pan' as MapTool,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
+  fogBrush: 2,
   ping: null as GameState['ping'],
   rulers: {} as Rec<{ sceneId: string; line: RulerLine }>,
   shareRuler: false,
@@ -298,6 +304,7 @@ export const useGame = create<GameState>((set, get) => ({
   selectToken: (selectedTokenId) => set({ selectedTokenId }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setMapTool: (mapTool) => set({ mapTool }),
+  setFogBrush: (fogBrush) => set({ fogBrush }),
   setShareRuler: (shareRuler) => set({ shareRuler }),
   setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),
   moveTokenLocal(id, x, y) {

@@ -24,6 +24,7 @@ export function validDrawingShape(d: { kind: string; points: number[]; text: str
 import { combatMessages } from './combat';
 import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
+import { FOG_BRUSH_MAX, FOG_BRUSH_MIN } from './fog';
 
 const id = z.string().min(1).max(64);
 /** Größter Lichtradius einer Figur (Rasterfelder). */
@@ -66,9 +67,11 @@ export const clientMessage = z.discriminatedUnion('type', [
     add: z
       .object({
         op: z.enum(['reveal', 'hide']),
-        points: z.array(coord).min(6).max(400),
+        points: z.array(coord).min(2).max(400),
+        /** Pinselstrich mit diesem Radius statt Polygon. */
+        brush: z.number().min(FOG_BRUSH_MIN).max(FOG_BRUSH_MAX).optional(),
       })
-      .refine((s) => s.points.length % 2 === 0)
+      .refine((s) => s.points.length % 2 === 0 && (s.brush || s.points.length >= 6))
       .optional(),
     /** Alles aufdecken bzw. zudecken (ersetzt alle Bereiche). */
     reset: z.enum(['reveal', 'hide']).optional(),
