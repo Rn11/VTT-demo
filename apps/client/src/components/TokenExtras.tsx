@@ -4,6 +4,10 @@ import { send } from '../lib/socket';
 import { t, type TextKey } from '../i18n';
 import { CONDITION_ICONS } from './map/conditions';
 
+/** Grenzen wie im Protokoll (`hpValue`). */
+const HP_MIN = -9999;
+const HP_MAX = 99_999;
+
 type Patch = Omit<Extract<Parameters<typeof send>[0], { type: 'token.update' }>, 'type' | 'id'>;
 
 /** Lebenspunkte, Zustände und Sperre einer Figur (Spielleitung; Änderungen gelten sofort). */
@@ -14,7 +18,8 @@ export function TokenExtras({ token }: { token: Token }) {
   useEffect(() => setHpMax(token.hpMax?.toString() ?? ''), [token.hpMax]);
 
   const update = (patch: Patch) => send({ type: 'token.update', id: token.id, ...patch });
-  const num = (v: string) => (v.trim() === '' ? null : Math.round(Number(v)));
+  const clamp = (n: number) => Math.max(HP_MIN, Math.min(HP_MAX, Math.round(n)));
+  const num = (v: string) => (v.trim() === '' ? null : clamp(Number(v)));
   const commit = () => {
     const nextHp = num(hp);
     const nextMax = num(hpMax);
@@ -22,7 +27,7 @@ export function TokenExtras({ token }: { token: Token }) {
     if (nextHp !== token.hp || nextMax !== token.hpMax)
       update({ hp: nextHp, hpMax: nextMax !== null && nextMax < 1 ? null : nextMax });
   };
-  const step = (d: number) => update({ hp: (token.hp ?? token.hpMax ?? 0) + d });
+  const step = (d: number) => update({ hp: clamp((token.hp ?? token.hpMax ?? 0) + d) });
   const toggle = (c: Condition) =>
     update({
       conditions: token.conditions.includes(c)
