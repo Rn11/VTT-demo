@@ -45,6 +45,8 @@ import { stepLight } from '../lib/lightFade';
 const RULER_SEND_MS = 80;
 /** So lange nach dem Loslassen werden Positions-Echos der gezogenen Figur ignoriert (ms). */
 const DROP_SETTLE_MS = 400;
+/** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
+const MAP_REFRESH_MS = 700;
 
 /**
  * Kartenbild-URL. Spieler bekommen bei Nebel ein serverseitig vernebeltes Bild;
@@ -107,6 +109,9 @@ class MapRenderer {
   private sceneKey = '';
   private sceneId: string | null = null;
   private mapAsset: string | null = null;
+  private wantedUrl: string | null = null;
+  private readyUrl: string | null = null;
+  private urlTimer: ReturnType<typeof setTimeout> | undefined;
   private drag: {
     id: string;
     dx: number;
@@ -247,12 +252,13 @@ class MapRenderer {
       this.clearScene();
       return;
     }
-    const key = `${scene.id}|${mapUrl(s, scene)}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
+    const url = this.settledUrl(mapUrl(s, scene), scene.id);
+    const key = `${scene.id}|${url}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
     if (key !== this.sceneKey) {
       const first = this.sceneId !== scene.id;
       this.sceneKey = key;
       this.sceneId = scene.id;
-      this.drawScene(scene, mapUrl(s, scene));
+      this.drawScene(scene, url);
       if (first) this.fit(scene);
     }
     this.syncTokens(s, scene);
@@ -277,8 +283,41 @@ class MapRenderer {
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
   }
 
+  /**
+   * Neuer Nebel-/Lichtstand derselben Karte höchstens alle MAP_REFRESH_MS laden: Beim Ziehen einer
+   * Lichtfigur ändert er sich alle 80 ms, jedes Mal ein neues Bild vom Server wäre zu viel.
+   */
+  private settledUrl(url: string | null, sceneId: string): string | null {
+    const shown = this.mapAsset;
+    const immediate =
+      !url ||
+      !shown ||
+      url === shown ||
+      sceneId !== this.sceneId ||
+      baseUrl(url) !== baseUrl(shown);
+    if (immediate) {
+      clearTimeout(this.urlTimer);
+      this.urlTimer = undefined;
+      this.wantedUrl = url;
+      this.readyUrl = null;
+      return url;
+    }
+    if (url === this.readyUrl) return url;
+    this.wantedUrl = url;
+    // Laufenden Timer nicht verlängern: so kommt beim Ziehen regelmäßig ein Zwischenstand.
+    this.urlTimer ??= setTimeout(() => {
+      this.urlTimer = undefined;
+      this.readyUrl = this.wantedUrl;
+      if (this.state && !this.destroyed) this.render(this.state);
+    }, MAP_REFRESH_MS);
+    return shown;
+  }
+
   private clearScene(): void {
     this.sceneKey = '';
+    this.mapAsset = null;
+    clearTimeout(this.urlTimer);
+    this.urlTimer = undefined;
     this.tokensShown = null;
     this.sceneId = null;
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
@@ -734,6 +773,7 @@ class MapRenderer {
 
   destroy(): void {
     this.destroyed = true;
+    clearTimeout(this.urlTimer);
     this.app.ticker.remove(this.tickTokens);
     this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKey);

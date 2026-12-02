@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { foggedMap, fogMaskSvg } from '../src/fogmap';
+import { foggedMap, fogMaskSvg, maskLayers } from '../src/fogmap';
 import type { Scene } from '@vtt/shared';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 describe('Dunkelmaske mit Wänden', () => {
-  const px = async (svg: string, x: number, y: number) => {
-    const { data } = await sharp(Buffer.from(svg))
+  const px = async (layers: string[], x: number, y: number) => {
+    const { data } = await sharp({
+      create: { width: 100, height: 100, channels: 3, background: '#fff' },
+    })
+      .composite(layers.map((l) => ({ input: Buffer.from(l), blend: 'multiply' as const })))
       .greyscale()
       .raw()
       .toBuffer({ resolveWithObject: true });
@@ -21,14 +24,14 @@ describe('Dunkelmaske mit Wänden', () => {
   const lights = [{ x: 20, y: 50, r: 200 }];
 
   it('Licht endet an der Wand', async () => {
-    const svg = fogMaskSvg(off, map, 100, 100, { lights, walls, eyes: [] });
+    const svg = maskLayers(off, map, 100, 100, { lights, walls, eyes: [] });
     expect(await px(svg, 30, 50)).toBe(255);
     expect(await px(svg, 80, 50)).toBe(0);
   });
 
   it('Sichtlinien: was keine eigene Figur sieht, bleibt schwarz', async () => {
     const open = { lights: [{ x: 50, y: 50, r: 200 }], walls: [] as typeof walls, eyes: [] };
-    expect(await px(fogMaskSvg(off, map, 100, 100, open), 90, 50)).toBe(255);
+    expect(await px(maskLayers(off, map, 100, 100, open), 90, 50)).toBe(255);
     // Licht auf der Wand (beidseitig), Auge links: rechts dunkel.
     const both = {
       lights: [
@@ -38,7 +41,7 @@ describe('Dunkelmaske mit Wänden', () => {
       walls,
       eyes: [{ x: 20, y: 50 }],
     };
-    const svg = fogMaskSvg(off, map, 100, 100, both);
+    const svg = maskLayers(off, map, 100, 100, both);
     expect(await px(svg, 30, 50)).toBe(255);
     expect(await px(svg, 80, 50)).toBe(0);
   });
