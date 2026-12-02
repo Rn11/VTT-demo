@@ -93,6 +93,12 @@ export const de = {
   tabCharacters: 'Charaktere',
   tabAudio: 'Musik',
   tabScene: 'Szene',
+  tabJournal: 'Tagebuch',
+  journalNew: 'Neuer Eintrag',
+  journalHint:
+    'Gemeinsam für alle am Tisch: Questlog, Namen, Hinweise. Alle können lesen und ändern.',
+  journalEmpty: 'Noch keine Einträge.',
+  journalEdited: 'Zuletzt geändert von {name}, {time}',
   tabNotes: 'Notizen',
   tabPlayers: 'Spieler',
 

@@ -87,6 +87,12 @@ export const en: Dict = {
   tabCharacters: 'Characters',
   tabAudio: 'Music',
   tabScene: 'Scene',
+  tabJournal: 'Journal',
+  journalNew: 'New entry',
+  journalHint:
+    'Shared by everyone at the table: quest log, names, clues. Everyone can read and edit.',
+  journalEmpty: 'No entries yet.',
+  journalEdited: 'Last edited by {name}, {time}',
   tabNotes: 'Notes',
   tabPlayers: 'Players',
 

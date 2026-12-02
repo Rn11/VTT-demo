@@ -26,6 +26,7 @@ import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
+import { journalMessages } from './journal';
 
 const id = z.string().min(1).max(64);
 /** Größter Lichtradius einer Figur (Rasterfelder). */
@@ -266,6 +267,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...clockMessages,
   // Kartenstapel (siehe decks.ts)
   ...deckMessages,
+  // Gemeinsames Tagebuch (siehe journal.ts)
+  ...journalMessages,
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
@@ -286,4 +289,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'combat.next',
   'clock.tick',
   'deck.draw',
+  'journal.create',
+  'journal.update',
+  'journal.delete',
 ]);

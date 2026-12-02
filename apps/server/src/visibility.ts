@@ -62,6 +62,9 @@ export function visibleEntity<K extends EntityKind>(
       return (item as EntityMap['clock']).visible ? item : null;
     case 'deck':
       return (item as EntityMap['deck']).visible ? item : null;
+    case 'journal':
+      // Gemeinsames Tagebuch: alle am Tisch lesen mit (enthält keine SL-Geheimnisse).
+      return item;
     case 'drawing': {
       // SL-Zeichnungen bleiben geheim; sonst nur auf der aktiven Szene.
       const d = item as EntityMap['drawing'];
@@ -132,6 +135,7 @@ export function buildSnapshot(
     drawings: filterList(viewer, 'drawing', data.drawings, ctx),
     clocks: filterList(viewer, 'clock', data.clocks, ctx),
     decks: filterList(viewer, 'deck', data.decks, ctx),
+    journal: filterList(viewer, 'journal', data.journal, ctx),
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),

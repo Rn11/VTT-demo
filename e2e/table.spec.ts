@@ -318,6 +318,17 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect(gm.getByTestId('log-entry').last()).toContainText('Glück');
   await expect(chatBox).toHaveValue('');
 
+  // Gemeinsames Tagebuch: Spieler schreibt, SL liest
+  await player.getByRole('tab', { name: 'Tagebuch' }).click();
+  await player.getByRole('button', { name: '+ Neuer Eintrag' }).click();
+  const entry = player.getByTestId('journal-entry');
+  await entry.getByRole('textbox', { name: /Text/ }).fill('Der Wirt lügt.');
+  await entry.getByLabel('Titel').click();
+  await gm.getByRole('tab', { name: 'Tagebuch' }).click();
+  await expect(gm.getByTestId('journal-entry').getByRole('textbox', { name: /Text/ })).toHaveValue(
+    'Der Wirt lügt.',
+  );
+
   // Teilnehmerverwaltung: umbenennen und entfernen
   await gm.getByRole('tab', { name: 'Spieler' }).click();
   const card = gm.getByTestId('player-card');

@@ -3,6 +3,7 @@ import type { RollResult } from './dice';
 import type { RollTable } from './tables';
 import type { Clock } from './clocks';
 import type { Deck } from './decks';
+import type { JournalEntry } from './journal';
 
 export type Role = 'gm' | 'player';
 
@@ -261,6 +262,7 @@ export interface Snapshot {
   drawings: Drawing[];
   clocks: Clock[];
   decks: Deck[];
+  journal: JournalEntry[];
   messages: Message[];
   audio: AudioState;
   combat: Combat;
@@ -281,6 +283,7 @@ export interface EntityMap {
   drawing: Drawing;
   clock: Clock;
   deck: Deck;
+  journal: JournalEntry;
 }
 
 export type EntityKind = keyof EntityMap;

@@ -14,6 +14,7 @@ import type {
   RollTable,
   Clock,
   Deck,
+  JournalEntry,
   Drawing,
   RulerLine,
   Scene,
@@ -26,7 +27,16 @@ import { lang } from '../i18n';
 
 /** Reiter der Seitenleiste. */
 export type SidebarTab =
-  'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
+  | 'log'
+  | 'combat'
+  | 'handouts'
+  | 'characters'
+  | 'journal'
+  | 'audio'
+  | 'scene'
+  | 'notes'
+  | 'tables'
+  | 'players';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
 export type DrawTool =
@@ -78,6 +88,7 @@ export interface GameState {
   drawings: Rec<Drawing>;
   clocks: Rec<Clock>;
   decks: Rec<Deck>;
+  journal: Rec<JournalEntry>;
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
@@ -137,6 +148,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   drawing: 'drawings',
   clock: 'clocks',
   deck: 'decks',
+  journal: 'journal',
 };
 
 let errorSeq = 0;
@@ -156,6 +168,7 @@ const empty = {
   drawings: {},
   clocks: {},
   decks: {},
+  journal: {},
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
@@ -207,6 +220,7 @@ export const useGame = create<GameState>((set, get) => ({
           drawings: byId(s.drawings),
           clocks: byId(s.clocks),
           decks: byId(s.decks),
+          journal: byId(s.journal),
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,

@@ -8,6 +8,8 @@ import {
   CLOCK_MIN_SEGMENTS,
   MAX_CLOCKS,
   MAX_DECKS,
+  MAX_JOURNAL_ENTRIES,
+  JOURNAL_BODY_MAX,
   MAX_DECK_CARDS,
   DECK_CARD_MAX_LENGTH,
   clampFilled,
@@ -143,6 +145,17 @@ const exportSchema = z.object({
     )
     .max(MAX_CLOCKS)
     .default([]),
+  journal: z
+    .array(
+      z.object({
+        id: idS,
+        title: z.string().trim().min(1).max(120),
+        body: z.string().max(JOURNAL_BODY_MAX),
+        editedBy: z.string().max(120),
+      }),
+    )
+    .max(MAX_JOURNAL_ENTRIES)
+    .default([]),
   decks: z
     .array(
       z.object({
@@ -265,6 +278,7 @@ export function exportAdventure(
     notes: data.notes.map(({ updatedAt: _u, ...n }) => n),
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
     clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
+    journal: data.journal.map(({ updatedAt: _u, ...j }) => j),
     decks: (
       db
         .prepare('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid')
@@ -480,6 +494,11 @@ async function writeImport(
         c.playersCanEdit ? 1 : 0,
         now,
       );
+    }
+    for (const j of parsed.journal) {
+      db.prepare(
+        'INSERT INTO journal (id, adventure_id, title, body, edited_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      ).run(fresh(j.id), advId, j.title, j.body, j.editedBy, now);
     }
     for (const d of parsed.decks) {
       db.prepare(
