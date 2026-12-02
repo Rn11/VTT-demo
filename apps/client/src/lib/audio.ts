@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { AudioState } from '@vtt/shared';
+import { AUDIO_CHANNELS, type AudioChannel, type AudioChannelName } from '@vtt/shared';
 import { assetUrl } from './api';
+import { send } from './socket';
 import { useGame } from './store';
 
 /*
@@ -36,14 +37,16 @@ export const useSound = create<SoundState>((set) => ({
   enable() {
     set({ enabled: true, blocked: false });
     // Ein leerer Abspielversuch im Klick-Ereignis schaltet Audio für die Seite frei.
-    music.muted = true;
-    void music
-      .play()
-      .catch(() => undefined)
-      .finally(() => {
-        music.muted = false;
-        sync();
-      });
+    for (const p of Object.values(players)) {
+      p.el.muted = true;
+      void p.el
+        .play()
+        .catch(() => undefined)
+        .finally(() => {
+          p.el.muted = false;
+          sync();
+        });
+    }
   },
   setVolume(volume) {
     try {
@@ -55,52 +58,79 @@ export const useSound = create<SoundState>((set) => ({
   },
 }));
 
-const music = new Audio();
-music.preload = 'auto';
-let currentAsset: string | null = null;
+/** Ein Audio-Element pro Spur; Musik und Ambiente laufen gleichzeitig. */
+class ChannelPlayer {
+  readonly el = new Audio();
+  private currentAsset: string | null = null;
+  private ch: AudioChannel | null = null;
 
-function targetPosition(a: AudioState): number {
-  const offset = useGame.getState().serverOffset;
-  const now = Date.now() + offset;
-  let pos = a.playing ? a.position + (now - a.anchor) / 1000 : a.position;
-  const d = music.duration;
-  if (Number.isFinite(d) && d > 0) pos = a.loop ? pos % d : Math.min(pos, d);
-  return Math.max(0, pos);
+  constructor(private readonly name: AudioChannelName) {
+    this.el.preload = 'auto';
+    this.el.addEventListener('loadedmetadata', sync);
+    this.el.addEventListener('ended', () => this.onEnded());
+  }
+
+  /** Playlist: Spielleitung meldet das Ende, Server schaltet weiter (für alle gleich). */
+  private onEnded(): void {
+    const ch = this.ch;
+    if (!ch || ch.playlist.length === 0 || useGame.getState().me?.role !== 'gm') return;
+    send({ type: 'audio.next', channel: this.name, from: ch.index });
+  }
+
+  private targetPosition(ch: AudioChannel, repeat: boolean): number {
+    const now = Date.now() + useGame.getState().serverOffset;
+    let pos = ch.playing ? ch.position + (now - ch.anchor) / 1000 : ch.position;
+    const d = this.el.duration;
+    if (Number.isFinite(d) && d > 0) pos = repeat ? pos % d : Math.min(pos, d);
+    return Math.max(0, pos);
+  }
+
+  stop(): void {
+    this.el.pause();
+    this.currentAsset = null;
+    this.el.removeAttribute('src');
+  }
+
+  sync(ch: AudioChannel | undefined, enabled: boolean, volume: number): void {
+    this.ch = ch ?? null;
+    if (!ch || !ch.assetId) {
+      this.stop();
+      return;
+    }
+    const el = this.el;
+    if (this.currentAsset !== ch.assetId) {
+      this.currentAsset = ch.assetId;
+      el.src = assetUrl(ch.assetId);
+    }
+    const repeat = ch.loop && ch.playlist.length === 0;
+    el.loop = repeat;
+    el.volume = Math.min(1, ch.volume * volume);
+    if (!ch.playing || !enabled) {
+      el.pause();
+      if (!ch.playing && el.readyState > 0) el.currentTime = this.targetPosition(ch, repeat);
+      return;
+    }
+    const pos = this.targetPosition(ch, repeat);
+    const d = el.duration;
+    if (!repeat && Number.isFinite(d) && pos >= d) {
+      el.pause();
+      return;
+    }
+    if (el.readyState > 0 && Math.abs(el.currentTime - pos) > 0.75) el.currentTime = pos;
+    if (el.paused) el.play().catch(() => useSound.setState({ blocked: true }));
+  }
 }
+
+const players: Record<AudioChannelName, ChannelPlayer> = {
+  music: new ChannelPlayer('music'),
+  ambience: new ChannelPlayer('ambience'),
+};
 
 function sync(): void {
   const a = useGame.getState().audio;
   const { enabled, volume } = useSound.getState();
-  if (!a || !a.assetId) {
-    music.pause();
-    currentAsset = null;
-    music.removeAttribute('src');
-    return;
-  }
-  if (currentAsset !== a.assetId) {
-    currentAsset = a.assetId;
-    music.src = assetUrl(a.assetId);
-  }
-  music.loop = a.loop;
-  music.volume = Math.min(1, a.volume * volume);
-  if (!a.playing || !enabled) {
-    music.pause();
-    if (!a.playing && music.readyState > 0) music.currentTime = targetPosition(a);
-    return;
-  }
-  const pos = targetPosition(a);
-  const d = music.duration;
-  if (!a.loop && Number.isFinite(d) && pos >= d) {
-    music.pause();
-    return;
-  }
-  if (music.readyState > 0 && Math.abs(music.currentTime - pos) > 0.75) music.currentTime = pos;
-  if (music.paused) {
-    music.play().catch(() => useSound.setState({ blocked: true }));
-  }
+  for (const name of AUDIO_CHANNELS) players[name].sync(a?.[name], enabled, volume);
 }
-
-music.addEventListener('loadedmetadata', sync);
 
 let lastSfx = 0;
 function playSfx(): void {
@@ -128,8 +158,7 @@ export function startAudio(): () => void {
   return () => {
     unsubGame();
     unsubSound();
-    music.pause();
-    currentAsset = null;
+    for (const p of Object.values(players)) p.stop();
     started = false;
   };
 }

@@ -7,6 +7,7 @@ import type {
   Message,
   ServerMessage,
 } from '@vtt/shared';
+import { audioForPlayer } from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, loadAdventureData } from './repo';
 import {
@@ -101,8 +102,11 @@ export class Rooms {
   }
 
   broadcastAudio(adventureId: string, state: AudioState): void {
-    for (const c of this.connections(adventureId))
-      this.send(c, { type: 'audio', state, serverTime: Date.now() });
+    const forPlayers = audioForPlayer(state);
+    for (const c of this.connections(adventureId)) {
+      const visible = c.viewer.role === 'gm' ? state : forPlayers;
+      this.send(c, { type: 'audio', state: visible, serverTime: Date.now() });
+    }
   }
 
   broadcastCombat(adventureId: string, combat: Combat): void {

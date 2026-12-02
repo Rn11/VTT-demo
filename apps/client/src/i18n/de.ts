@@ -166,6 +166,16 @@ export const de = {
   nowPlaying: 'Es läuft: {name}',
   nothingPlaying: 'Gerade läuft nichts.',
   musicPlaying: 'Die Spielleitung spielt Musik.',
+  channelMusic: 'Musik',
+  channelAmbience: 'Ambiente',
+  playOn: 'Abspielen auf {channel}',
+  nextTrack: 'Nächster',
+  trackOf: 'Titel {n} von {total}',
+  ambiencePlaying: 'Im Hintergrund läuft Ambiente.',
+  addToPlaylist: 'Zur Playlist',
+  playlistHint:
+    'Für eine Playlist Titel ankreuzen (Reihenfolge = Klickreihenfolge), dann Spur wählen.',
+  playlistFromSelection: '{n} Titel als Playlist abspielen auf:',
   noTracks: 'Noch keine Audiodateien.',
 
   // Szene

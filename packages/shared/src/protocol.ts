@@ -7,6 +7,8 @@ const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const coord = z.number().finite().min(-100_000).max(100_000);
 const shortText = z.string().max(120);
 const longText = z.string().max(20_000);
+const channel = z.enum(['music', 'ambience']);
+export const MAX_PLAYLIST = 100;
 
 export const fieldValue = z.union([z.string().max(5000), z.number().finite(), z.boolean()]);
 
@@ -139,12 +141,24 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
 
   // Musik und Geräusche (nur Spielleiter)
-  z.object({ type: z.literal('audio.play'), assetId: id, loop: z.boolean() }),
-  z.object({ type: z.literal('audio.pause') }),
-  z.object({ type: z.literal('audio.resume') }),
-  z.object({ type: z.literal('audio.stop') }),
-  z.object({ type: z.literal('audio.loop'), loop: z.boolean() }),
-  z.object({ type: z.literal('audio.volume'), volume: z.number().min(0).max(1) }),
+  z.object({ type: z.literal('audio.play'), channel, assetId: id, loop: z.boolean() }),
+  z.object({
+    type: z.literal('audio.playlist'),
+    channel,
+    assetIds: z.array(id).min(1).max(MAX_PLAYLIST),
+    loop: z.boolean(),
+  }),
+  /** Nächster Titel; `from` = Index des endenden Titels (verhindert doppeltes Weiterschalten). */
+  z.object({
+    type: z.literal('audio.next'),
+    channel,
+    from: z.number().int().min(0).optional(),
+  }),
+  z.object({ type: z.literal('audio.pause'), channel }),
+  z.object({ type: z.literal('audio.resume'), channel }),
+  z.object({ type: z.literal('audio.stop'), channel }),
+  z.object({ type: z.literal('audio.loop'), channel, loop: z.boolean() }),
+  z.object({ type: z.literal('audio.volume'), channel, volume: z.number().min(0).max(1) }),
   z.object({ type: z.literal('sfx.play'), assetId: id, volume: z.number().min(0).max(1) }),
 
   // Kampf und Initiative (siehe combat.ts)
