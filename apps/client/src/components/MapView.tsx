@@ -21,6 +21,7 @@ import { InitiativeBar } from './CombatPanel';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { Dice3DOverlay } from './Dice3D';
+import { CritFlash } from './CritFlash';
 import { useMotion } from '../lib/motion';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Polygonecken bzw. Mindestgröße eines Rechtecks. */
@@ -764,6 +765,7 @@ export function MapView() {
       <MonsterTurn />
       <SelectedTokenChip />
       <Dice3DOverlay />
+      <CritFlash />
       <div className="map-hint">{hint}</div>
     </div>
   );

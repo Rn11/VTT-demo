@@ -154,6 +154,8 @@ export const de = {
   outcomeFumble: 'Patzer',
   nat20: 'Natürliche 20!',
   nat1: 'Natürliche 1',
+  critBanner: 'Kritisch!',
+  fumbleBanner: 'Patzer!',
   total: 'Ergebnis',
 
   // Handouts
