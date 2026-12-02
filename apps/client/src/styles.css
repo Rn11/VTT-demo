@@ -278,6 +278,9 @@ label.check {
   flex-direction: column;
   gap: 10px;
 }
+.nowrap {
+  white-space: nowrap;
+}
 .grow {
   flex: 1;
   min-width: 0;
@@ -549,6 +552,10 @@ label.check {
   align-items: flex-start;
   gap: 6px;
   pointer-events: none;
+}
+.clocks-bar:focus-within {
+  /* Offenes Formular liegt über Kampfleiste und Monster-Zug-Box. */
+  z-index: 8;
 }
 .clocks-bar > * {
   pointer-events: auto;

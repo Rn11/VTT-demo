@@ -180,7 +180,12 @@ export function AudioPanel() {
       >
         <LibraryPicker kind="audio" />
         {tracks.length === 0 && <p className="empty">{t('noTracks')}</p>}
-        {tracks.length > 0 && <p className="muted">{t('playlistHint')}</p>}
+        {tracks.length > 0 && (
+          <>
+            <p className="muted">{t('playlistHint')}</p>
+            <p className="muted audio-legend">{t('audioLegend')}</p>
+          </>
+        )}
         <label className="check">
           <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />{' '}
           {t('loop')}
@@ -259,7 +264,7 @@ export function AudioPanel() {
         )}
         {tracks.length > 0 && (
           <label className="inline">
-            🔔 {t('masterVolume')}
+            🔔 {t('sfxVolume')}
             <input
               type="range"
               min={0}
