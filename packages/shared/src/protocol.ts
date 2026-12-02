@@ -24,6 +24,21 @@ export const clientMessage = z.discriminatedUnion('type', [
     gridVisible: z.boolean().optional(),
   }),
   z.object({ type: z.literal('scene.delete'), id }),
+  z.object({
+    type: z.literal('fog.update'),
+    sceneId: id,
+    enabled: z.boolean().optional(),
+    /** Neuer Bereich, der aufdeckt oder zudeckt. */
+    add: z
+      .object({
+        op: z.enum(['reveal', 'hide']),
+        points: z.array(coord).min(6).max(400),
+      })
+      .refine((s) => s.points.length % 2 === 0)
+      .optional(),
+    /** Alles aufdecken bzw. zudecken (ersetzt alle Bereiche). */
+    reset: z.enum(['reveal', 'hide']).optional(),
+  }),
   z.object({ type: z.literal('scene.activate'), id }),
 
   // Spielfiguren

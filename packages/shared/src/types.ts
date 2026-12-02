@@ -18,6 +18,18 @@ export interface Player {
   color: string;
 }
 
+export interface FogShape {
+  op: 'reveal' | 'hide';
+  /** Polygon-Ecken in Kartenpixeln: [x0, y0, x1, y1, …]. */
+  points: number[];
+}
+
+/** Nebel des Krieges: ohne Bereich ist alles verdeckt; spätere Bereiche überdecken frühere. */
+export interface Fog {
+  enabled: boolean;
+  shapes: FogShape[];
+}
+
 export interface Scene {
   id: string;
   name: string;
@@ -27,6 +39,7 @@ export interface Scene {
   gridSize: number;
   gridVisible: boolean;
   sort: number;
+  fog: Fog;
 }
 
 export interface Token {

@@ -5,6 +5,7 @@ import type {
   Character,
   Combat,
   CustomField,
+  Fog,
   Handout,
   HandoutVisibility,
   Message,
@@ -16,7 +17,7 @@ import type {
   Scene,
   Token,
 } from '@vtt/shared';
-import { EMPTY_COMBAT, upgradeAudio } from '@vtt/shared';
+import { EMPTY_COMBAT, EMPTY_FOG, upgradeAudio } from '@vtt/shared';
 import type { Db } from './db';
 
 /* Zeilen aus SQLite haben einen null-Prototyp; wir lesen sie über diese Hilfstypen. */
@@ -75,6 +76,7 @@ export const toScene = (r: Row): Scene => ({
   gridSize: Number(r.grid_size),
   gridVisible: Boolean(r.grid_visible),
   sort: Number(r.sort),
+  fog: parseJson<Fog>(r.fog, EMPTY_FOG),
 });
 
 export const toToken = (r: Row): Token => ({

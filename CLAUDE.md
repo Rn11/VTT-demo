@@ -55,6 +55,6 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
 
 - PR #1 Erste Version, #2 Windows-Start (`cross-env`, `npm run demo`), #3 Fantasy-Design, verständliches
   Protokoll, Teilnehmerverwaltung (Reiter „Spieler“, Wiederbeitritts-Link, Entfernen). 41 Vitest-Tests.
-- Bewusst noch nicht: Initiative-Leiste, Messwerkzeug, Sprach-/Videochat, Nebel des Krieges, Zeichnen.
+- Bewusst noch nicht: Initiative-Leiste, Messwerkzeug, Sprach-/Videochat, Zeichnen.
 - Ideen: Nebel des Krieges, Zeichnen/Markieren, englische UI, Hosting mit HTTPS.
 - Lizenz: noch offen (evtl. MIT).

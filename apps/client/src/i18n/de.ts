@@ -204,6 +204,16 @@ export const de = {
   noImages: 'Noch keine Bilder hochgeladen.',
   deleteAssetConfirm: '„{name}“ löschen? Karten, Figuren und Handouts verlieren dieses Bild.',
   mapHint: 'Ziehen: Karte verschieben · Mausrad: zoomen',
+  mapTools: 'Kartenwerkzeuge',
+  fogEnabled: 'Nebel',
+  fogRevealRect: 'Aufdecken ▭',
+  fogHideRect: 'Zudecken ▭',
+  fogRevealPoly: 'Aufdecken ⬠',
+  fogHidePoly: 'Zudecken ⬠',
+  fogRevealAll: 'Alles aufdecken',
+  fogHideAll: 'Alles zudecken',
+  fogHintRect: 'Rechteck aufziehen · Esc: Werkzeug beenden',
+  fogHintPoly: 'Klicken: Ecke setzen · Doppelklick/Enter: fertig · Esc: abbrechen',
   mapHintTouch: 'Ein Finger: Karte verschieben · Zwei Finger: zoomen',
 
   // Spielerverwaltung

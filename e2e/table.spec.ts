@@ -97,6 +97,22 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
     })
     .toEqual([hero.x + 140, hero.y + 70]);
 
+  // Nebel des Krieges: alles verdeckt, dann Bereich um die Heldin aufziehen
+  await gm.getByLabel('Nebel').check();
+  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(0);
+  await gm.getByRole('button', { name: 'Aufdecken ▭' }).click();
+  const c0 = await toPage(gm, hero.x + 90, hero.y + 20);
+  const c1 = await toPage(gm, hero.x + 190, hero.y + 120);
+  await gm.mouse.move(c0.x, c0.y);
+  await gm.mouse.down();
+  await gm.mouse.move(c1.x, c1.y, { steps: 5 });
+  await gm.mouse.up();
+  await expect.poll(async () => Object.keys((await state(player)).tokens)).toEqual([hero.id]);
+  await gm.getByRole('button', { name: 'Alles aufdecken' }).click();
+  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(2);
+  await gm.keyboard.press('Escape');
+  await gm.getByLabel('Nebel').uncheck();
+
   // Handout aufdecken
   await gm.getByRole('tab', { name: 'Handouts' }).click();
   await gm.getByLabel('Sichtbar für').selectOption('all');

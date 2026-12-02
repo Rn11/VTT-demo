@@ -9,7 +9,7 @@ import type {
 } from '@vtt/shared';
 import { audioForPlayer } from '@vtt/shared';
 import type { Db } from './db';
-import { getAdventure, loadAdventureData } from './repo';
+import { getAdventure, getOne, loadAdventureData, toScene } from './repo';
 import {
   buildSnapshot,
   visibleCombat,
@@ -81,8 +81,11 @@ export class Rooms {
 
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */
   broadcastEntity<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
-    const adv = getAdventure(this.db, adventureId);
-    const ctx = { activeSceneId: adv?.activeSceneId ?? null };
+    const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
+    const active = activeSceneId
+      ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
+      : null;
+    const ctx = { activeSceneId, activeFog: active?.fog ?? null };
     for (const c of this.connections(adventureId)) {
       const v = visibleEntity(c.viewer, kind, item, ctx);
       if (v) this.send(c, { type: 'upsert', kind, item: v } as ServerMessage);
