@@ -122,6 +122,7 @@ function announceExpired(ctx: CombatCtx, expired: Expired[]): void {
       {
         kind: 'system',
         text: `Effekt „${e.effect}“ auf ${e.combatant.name} endet.`,
+        i18n: { key: 'logEffectEnded', params: { effect: e.effect, name: e.combatant.name } },
         roll: null,
         hidden: e.combatant.hidden,
         characterName: null,

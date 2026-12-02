@@ -151,6 +151,48 @@ describe('Sichtbarkeit', () => {
   });
 });
 
+describe('Flüstern', () => {
+  it('zeigt Geflüstertes nur Empfänger, Absender und Spielleitung', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const kim = await joinPlayer(srv.base, adv.inviteToken, 'Kim');
+    const jo = await joinPlayer(srv.base, adv.inviteToken, 'Jo');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const k = await connect(srv.base, adv.id, kim);
+    const j = await connect(srv.base, adv.id, jo);
+    const kimId = k.state.me.playerId ?? '';
+
+    const jSince = j.messages.length;
+    const gmGot = g.next((m) => m.type === 'message');
+    const kimGot = k.next((m) => m.type === 'message');
+    const sent = await a.act(
+      { type: 'chat.send', text: 'Psst, Falle!', to: [kimId] },
+      (m) => m.type === 'message',
+    );
+    expect(sent.type === 'message' && sent.item.whisperTo).toEqual([kimId]);
+    expect((await kimGot).type).toBe('message');
+    expect((await gmGot).type).toBe('message');
+    expect(JSON.stringify(await j.settle(jSince))).not.toContain('Falle');
+
+    // Nach Neuverbinden bleibt es geheim (Snapshot).
+    const j2 = await connect(srv.base, adv.id, jo);
+    expect(JSON.stringify(j2.state.messages)).not.toContain('Falle');
+    const k2 = await connect(srv.base, adv.id, kim);
+    expect(JSON.stringify(k2.state.messages)).toContain('Falle');
+
+    // An die Spielleitung: andere Spieler sehen nichts.
+    const kSince = k.messages.length;
+    await a.act({ type: 'chat.send', text: 'Nur SL', to: ['gm'] }, (m) => m.type === 'message');
+    expect(JSON.stringify(await k.settle(kSince))).not.toContain('Nur SL');
+
+    // Unbekannte Empfänger werden abgelehnt.
+    const err = await a.act({ type: 'chat.send', text: 'x', to: ['gibtsnicht'] }, isError);
+    expect(err.type === 'error' && err.code).toBe('notFound');
+  });
+});
+
 describe('Spielfiguren und Szenen', () => {
   it('lässt Spieler nur eigene Figuren bewegen', async () => {
     const gm = await setupGm(srv.base);

@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
   CodedError,
+  WHISPER_GM,
   type ErrorEntity,
   DiceError,
   PLAYER_ACTIONS,
@@ -114,6 +115,20 @@ function speakerName(ctx: Ctx, speakerId: string | null | undefined): string | n
 
 export type NewMessage = Omit<Message, 'id' | 'createdAt' | 'authorId' | 'authorName'>;
 
+/** Flüster-Empfänger prüfen: nur Spieler dieses Abenteuers oder die Spielleitung. */
+function whisperRecipients(ctx: Ctx, to: string[] | undefined): string[] | null {
+  if (!to || to.length === 0) return null;
+  const ids = [...new Set(to)];
+  for (const id of ids) {
+    if (id === WHISPER_GM) continue;
+    const row = ctx.db
+      .prepare('SELECT 1 FROM players WHERE id = ? AND adventure_id = ?')
+      .get(id, ctx.adv.id);
+    if (!row) notFound('player');
+  }
+  return ids;
+}
+
 /** `asGm`: Nachricht gilt als vom Spielleiter (verdeckte Systemmeldungen sieht dann nur er). */
 function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
   const v = ctx.conn.viewer;
@@ -126,7 +141,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -140,6 +155,8 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
       msg.target,
       msg.hidden ? 1 : 0,
       msg.createdAt,
+      msg.i18n ? JSON.stringify(msg.i18n) : null,
+      msg.whisperTo ? JSON.stringify(msg.whisperTo) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
 }
@@ -518,6 +535,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         hidden: false,
         characterName: speakerName(ctx, msg.as),
         target: null,
+        whisperTo: whisperRecipients(ctx, msg.to),
       });
       return;
     }

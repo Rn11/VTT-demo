@@ -44,6 +44,18 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 17. **[+] Musik-Playlisten** und mehrere Hintergrund-Spuren gleichzeitig (Ambiente + Musik).
 18. **[+] Bild-Bibliothek:** hochgeladene Karten/Figuren über Abenteuer hinweg wiederverwenden.
 
+## Phase 5: Am Tisch (eigene Vorschläge, autonom umgesetzt)
+
+19. **[+] Vollständig Englisch:** Server-Fehler mit Code (`packages/shared/src/errors.ts`), Bogenfelder,
+    Systemmeldungen im Protokoll übersetzbar.
+20. **[+] Flüstern:** private Nachricht an einen Spieler oder die Spielleitung; SL sieht alles Geflüsterte.
+21. **[+] Fortschrittsuhren:** Segment-Uhren/Countdowns (4/6/8 Felder) für alle sichtbar oder nur SL,
+    SL füllt Segmente, optional Spieler.
+22. **[+] Tastaturkürzel + a11y-Durchgang:** Kürzel für Reiter/Werkzeuge, Hilfe-Dialog (`?`), Fokusführung,
+    Kontraste, Screenreader-Texte.
+23. **[+] Protokoll exportieren:** Sitzungsprotokoll als Markdown herunterladen (nur Sichtbares des Betrachters).
+24. **[+] Kartenstapel:** Spielkarten-/Tarot-Stapel mischen, ziehen, offen/verdeckt ausspielen (Server mischt).
+
 ## Später / offen
 
 - Dynamisches Licht und Sichtlinien (Wände), baut auf Nebel auf.
