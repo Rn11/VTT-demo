@@ -395,6 +395,39 @@ describe('Kartensignal', () => {
   });
 });
 
+describe('Figuren-Extras', () => {
+  it('zeigt Lebenspunkte nur freigegeben und sperrt Figuren', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const token = a.state.tokens[0]!;
+    const isTok = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'token';
+
+    const secret = a.next(isTok);
+    g.send({ type: 'token.update', id: token.id, hp: 7, hpMax: 12, conditions: ['poisoned'] });
+    await expect(secret).resolves.toMatchObject({
+      item: { hp: null, hpMax: null, conditions: ['poisoned'] },
+    });
+
+    const shown = a.next(isTok);
+    g.send({ type: 'token.update', id: token.id, hpVisible: true });
+    await expect(shown).resolves.toMatchObject({ item: { hp: 7, hpMax: 12 } });
+
+    const owned = a.next(isTok);
+    g.send({
+      type: 'token.update',
+      id: token.id,
+      ownerPlayerId: a.state.me.playerId,
+      locked: true,
+    });
+    await owned;
+    const denied = await a.act({ type: 'token.move', id: token.id, x: 1, y: 1 }, isError);
+    expect(denied.type).toBe('error');
+  });
+});
+
 describe('Dateien', () => {
   it('liefert Dateien nur an Mitglieder des Abenteuers', async () => {
     const gm = await setupGm(srv.base);

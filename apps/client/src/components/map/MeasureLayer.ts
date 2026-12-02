@@ -26,7 +26,7 @@ export class MeasureLayer {
   }
 
   show(scene: Scene, ax: number, ay: number, bx: number, by: number, zoom: number): void {
-    const m = measure(ax, ay, bx, by, scene.gridSize, scene.gridDistance);
+    const m = measure(ax, ay, bx, by, scene.gridSize, scene.gridDistance, scene.gridType);
     const w = 3 / zoom;
     this.line
       .clear()

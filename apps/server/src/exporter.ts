@@ -3,6 +3,7 @@ import path from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
 import {
+  CONDITIONS,
   CodedError,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
@@ -50,6 +51,7 @@ const exportSchema = z.object({
         mapHeight: z.number(),
         gridSize: z.number().int().min(10).max(500),
         gridVisible: z.boolean(),
+        gridType: z.enum(['square', 'hex']).optional(),
         gridDistance: z.number().min(0.01).max(10_000).optional(),
         gridUnit: z.string().trim().min(1).max(8).optional(),
         sort: z.number().int(),
@@ -81,6 +83,11 @@ const exportSchema = z.object({
         y: z.number().finite(),
         size: z.number().min(0.25).max(20),
         hidden: z.boolean(),
+        hp: z.number().int().nullable().optional(),
+        hpMax: z.number().int().nullable().optional(),
+        hpVisible: z.boolean().optional(),
+        conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
+        locked: z.boolean().optional(),
       }),
     )
     .max(20000),
@@ -305,7 +312,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_distance, grid_unit, sort, fog) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -315,6 +322,7 @@ async function writeImport(
         s.mapHeight,
         s.gridSize,
         s.gridVisible ? 1 : 0,
+        s.gridType ?? 'square',
         s.gridDistance ?? 1.5,
         s.gridUnit ?? 'm',
         s.sort,
@@ -325,7 +333,7 @@ async function writeImport(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_visible, conditions, locked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -337,6 +345,11 @@ async function writeImport(
         t.y,
         t.size,
         t.hidden ? 1 : 0,
+        t.hp ?? null,
+        t.hpMax ?? null,
+        t.hpVisible ? 1 : 0,
+        JSON.stringify(t.conditions ?? []),
+        t.locked ? 1 : 0,
       );
     }
     for (const h of parsed.handouts) {

@@ -159,6 +159,12 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'i18n', 'i18n TEXT');
   ensureColumn(db, 'messages', 'whisper_to', 'whisper_to TEXT');
   ensureColumn(db, 'players', 'rejoin_code', 'rejoin_code TEXT');
+  ensureColumn(db, 'scenes', 'grid_type', "grid_type TEXT NOT NULL DEFAULT 'square'");
+  ensureColumn(db, 'tokens', 'hp', 'hp INTEGER');
+  ensureColumn(db, 'tokens', 'hp_max', 'hp_max INTEGER');
+  ensureColumn(db, 'tokens', 'hp_visible', 'hp_visible INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tokens', 'conditions', "conditions TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'tokens', 'locked', 'locked INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'grid_distance', 'grid_distance REAL NOT NULL DEFAULT 1.5');
   ensureColumn(db, 'scenes', 'grid_unit', "grid_unit TEXT NOT NULL DEFAULT 'm'");
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);

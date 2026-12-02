@@ -1435,3 +1435,10 @@ legend {
   max-height: 320px;
   overflow: auto;
 }
+
+/* Figuren-Extras */
+.conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

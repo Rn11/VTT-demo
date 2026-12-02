@@ -38,6 +38,8 @@ export interface Scene {
   mapHeight: number;
   gridSize: number;
   gridVisible: boolean;
+  /** Quadrat- oder Hex-Raster (Spitze oben). */
+  gridType: GridType;
   /** Strecke pro Rasterfeld, z. B. 1,5 (m) oder 5 (ft). */
   gridDistance: number;
   gridUnit: string;
@@ -57,7 +59,33 @@ export interface Token {
   size: number;
   hidden: boolean;
   ownerPlayerId: string | null;
+  /** Lebenspunkte; null = kein Balken. Bei Spielern null, solange nicht freigegeben. */
+  hp: number | null;
+  hpMax: number | null;
+  /** Lebenspunkte auch Spielern zeigen. */
+  hpVisible: boolean;
+  conditions: Condition[];
+  /** Gesperrt: niemand zieht die Figur versehentlich (SL entsperrt). */
+  locked: boolean;
 }
+
+export const CONDITIONS = [
+  'poisoned',
+  'unconscious',
+  'prone',
+  'blinded',
+  'stunned',
+  'restrained',
+  'frightened',
+  'charmed',
+  'invisible',
+  'bleeding',
+  'concentrating',
+  'dead',
+] as const;
+export type Condition = (typeof CONDITIONS)[number];
+
+export type GridType = 'square' | 'hex';
 
 export type DrawingKind = 'free' | 'line' | 'rect' | 'circle' | 'text';
 

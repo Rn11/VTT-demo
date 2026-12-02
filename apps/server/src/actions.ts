@@ -254,6 +254,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         name: msg.name,
         grid_size: msg.gridSize,
         grid_visible: bool(msg.gridVisible),
+        grid_type: msg.gridType,
         grid_distance: msg.gridDistance,
         grid_unit: msg.gridUnit,
       };
@@ -335,14 +336,19 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         size: msg.size,
         hidden: bool(msg.hidden),
         owner_player_id: msg.ownerPlayerId,
+        hp: msg.hp,
+        hp_max: msg.hpMax,
+        hp_visible: bool(msg.hpVisible),
+        conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
+        locked: bool(msg.locked),
       });
       rooms.broadcastEntity(advId, 'token', token(msg.id));
       return;
     }
     case 'token.move': {
       const t = token(msg.id);
-      if (!isGm && (t.ownerPlayerId !== playerId || t.hidden || t.sceneId !== adv.activeSceneId))
-        deny();
+      const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
+      if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
       update(db, 'tokens', msg.id, { x: msg.x, y: msg.y });
       rooms.broadcastEntity(advId, 'token', { ...t, x: msg.x, y: msg.y });
       return;
