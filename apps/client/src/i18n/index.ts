@@ -40,9 +40,11 @@ export function switchLang(): void {
 
 /** Text holen und Platzhalter wie {name} ersetzen. */
 export function t(key: TextKey, vars?: Record<string, string | number>): string {
-  let s = dict[key];
-  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
-  return s;
+  if (!vars) return dict[key];
+  // Ein Durchgang mit Funktion: Werte wie `$&` oder `{name}` bleiben wörtlich.
+  return dict[key].replace(/\{(\w+)\}/g, (m, k: string) =>
+    Object.hasOwn(vars, k) ? String(vars[k]) : m,
+  );
 }
 
 /** Würfelausdruck für die Anzeige: W (Deutsch) bzw. d (Englisch). */

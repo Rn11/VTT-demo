@@ -51,3 +51,14 @@ describe('Protokoll-Systemmeldungen', () => {
     expect(messageText({ text: 'alt' })).toBe('alt');
   });
 });
+
+describe('Platzhalter wörtlich', () => {
+  it('setzt $& und {name} aus Spielereingaben unverändert ein', () => {
+    expect(
+      messageText({
+        text: '',
+        i18n: { key: 'logEffectEnded', params: { effect: '$&{name}', name: 'A' } },
+      }),
+    ).toBe('Effekt „$&{name}“ auf A endet.');
+  });
+});
