@@ -84,6 +84,7 @@ const exportSchema = z.object({
         doors: z
           .array(
             z.object({
+              id: z.string().max(64).optional(),
               x1: wallCoord,
               y1: wallCoord,
               x2: wallCoord,
@@ -458,7 +459,7 @@ async function writeImport(
         s.darkness ?? 0,
         s.weather ?? 'none',
         JSON.stringify(s.walls ?? []),
-        JSON.stringify(s.doors ?? []),
+        JSON.stringify((s.doors ?? []).map((d) => ({ ...d, id: newId() }))),
       );
     }
     for (const t of parsed.tokens) {

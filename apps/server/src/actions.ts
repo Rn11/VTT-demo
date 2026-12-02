@@ -236,11 +236,11 @@ function nextWalls(walls: Wall[], msg: Extract<ClientMessage, { type: 'walls.upd
 
 function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.update' }>): Door[] {
   let out = msg.clear ? [] : doors;
-  if (msg.removeDoor !== undefined) out = out.filter((_, i) => i !== msg.removeDoor);
+  if (msg.removeDoor !== undefined) out = out.filter((d) => d.id !== msg.removeDoor);
   if (msg.addDoor) {
     if (out.length >= MAX_DOORS) throw new ActionError('tooManyDoors');
     const [x1, y1, x2, y2] = msg.addDoor;
-    out = [...out, { x1, y1, x2, y2, open: false }];
+    out = [...out, { id: newId(), x1, y1, x2, y2, open: false }];
   }
   return out;
 }
@@ -425,6 +425,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (!msg.add && !msg.undo && !msg.clear && !doorChange) return;
       const walls = nextWalls(s.walls ?? [], msg);
       const doors = nextDoors(s.doors ?? [], msg);
+      if (walls === s.walls && doors.length === (s.doors ?? []).length && !msg.addDoor) return;
       db.prepare('UPDATE scenes SET walls = ?, doors = ? WHERE id = ?').run(
         JSON.stringify(walls),
         JSON.stringify(doors),
@@ -437,10 +438,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const s = scene(msg.sceneId);
       // Spieler nur in der laufenden Szene.
       if (!isGm && s.id !== adv.activeSceneId) deny();
-      const door = (s.doors ?? [])[msg.index];
+      const door = (s.doors ?? []).find((d) => d.id === msg.id);
       if (!door) throw new ActionError('notFound', { what: 'door' });
       if (door.open === msg.open) return;
-      const doors = s.doors.map((d, i) => (i === msg.index ? { ...d, open: msg.open } : d));
+      const doors = s.doors.map((d) => (d.id === msg.id ? { ...d, open: msg.open } : d));
       db.prepare('UPDATE scenes SET doors = ? WHERE id = ?').run(JSON.stringify(doors), s.id);
       rooms.broadcastEntity(advId, 'scene', { ...s, doors });
       return;

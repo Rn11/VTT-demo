@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { WALL_MAX_POINTS, type Scene } from '@vtt/shared';
+import { MIN_DOOR_LENGTH, WALL_MAX_POINTS, type Scene } from '@vtt/shared';
 import { send } from '../../lib/socket';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Ecken eines Wandzugs. */
@@ -7,8 +7,6 @@ const MIN_STEP = 4;
 const WALL_COLOR = '#e0b252';
 const PREVIEW_COLOR = '#ffdd88';
 const DOOR_COLOR = '#8a5a2b';
-/** Kürzeste Tür (Kartenpixel). */
-const MIN_DOOR = 10;
 
 type Point = { x: number; y: number };
 
@@ -48,7 +46,7 @@ export class WallEditor {
     const b = this.cursor;
     const sceneId = this.sceneId();
     this.cancel();
-    if (!a || !b || !sceneId || Math.hypot(b.x - a.x, b.y - a.y) < MIN_DOOR) return;
+    if (!a || !b || !sceneId || Math.hypot(b.x - a.x, b.y - a.y) < MIN_DOOR_LENGTH) return;
     send({
       type: 'walls.update',
       sceneId,

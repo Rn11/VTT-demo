@@ -111,7 +111,7 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
 
 function WallTools({ scene, tool, toggle }: ToolProps) {
   const count = scene.walls.length;
-  const doors = scene.doors.length;
+  const lastDoor = scene.doors.at(-1);
   const clear = () => {
     if (confirmDelete(t('wallClearTarget')))
       send({ type: 'walls.update', sceneId: scene.id, clear: true });
@@ -132,11 +132,11 @@ function WallTools({ scene, tool, toggle }: ToolProps) {
         toggle={toggle}
         title={t('doorTitle')}
       />
-      {tool === 'door' && doors > 0 && (
+      {tool === 'door' && lastDoor && (
         <button
           type="button"
           className="secondary"
-          onClick={() => send({ type: 'walls.update', sceneId: scene.id, removeDoor: doors - 1 })}
+          onClick={() => send({ type: 'walls.update', sceneId: scene.id, removeDoor: lastDoor.id })}
         >
           {t('doorUndo')}
         </button>

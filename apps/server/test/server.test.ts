@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { strToU8, zipSync } from 'fflate';
-import type { ServerMessage } from '@vtt/shared';
+import type { ClientMessage, ServerMessage } from '@vtt/shared';
 import {
   Agent,
   Client,
@@ -494,22 +494,34 @@ describe('Türen', () => {
 
     const seen = a.next((m) => doorsOf(m)?.length === 1);
     g.send({ type: 'walls.update', sceneId, addDoor: [10, 10, 10, 60] });
-    expect(doorsOf(await seen)).toEqual([{ x1: 10, y1: 10, x2: 10, y2: 60, open: false }]);
+    const [door] = doorsOf(await seen)!;
+    expect(door).toMatchObject({ x1: 10, y1: 10, x2: 10, y2: 60, open: false });
 
     const opened = await a.act(
-      { type: 'door.toggle', sceneId, index: 0, open: true },
+      { type: 'door.toggle', sceneId, id: door!.id, open: true },
       (m) => doorsOf(m)?.[0]?.open === true,
     );
     expect(doorsOf(opened)?.[0]?.open).toBe(true);
 
-    const noDoor = await a.act({ type: 'door.toggle', sceneId, index: 5, open: true }, isError);
-    expect(noDoor.type === 'error' && noDoor.code).toBe('notFound');
+    // Wiederverbinden: Zustand bleibt erhalten.
+    const a2 = await connect(srv.base, adv.id, alex);
+    expect(a2.state.scenes.find((x) => x.id === sceneId)!.doors[0]!.open).toBe(true);
 
-    const addDenied = await a.act(
-      { type: 'walls.update', sceneId, addDoor: [0, 0, 5, 5] },
+    const noDoor = await a.act(
+      { type: 'door.toggle', sceneId, id: 'gibt-es-nicht', open: true },
       isError,
     );
-    expect(addDenied.type === 'error' && addDenied.code).toBe('forbidden');
+    expect(noDoor.type === 'error' && noDoor.code).toBe('notFound');
+
+    for (const bad of [
+      { type: 'walls.update', sceneId, addDoor: [0, 0, 50, 5] },
+      { type: 'walls.update', sceneId, removeDoor: door!.id },
+    ] satisfies ClientMessage[]) {
+      const denied = await a.act(bad, isError);
+      expect(denied.type === 'error' && denied.code).toBe('forbidden');
+    }
+    const tiny = await g.act({ type: 'walls.update', sceneId, addDoor: [0, 0, 2, 2] }, isError);
+    expect(tiny.type).toBe('error');
 
     // Andere Szene: Spieler dürfen dort keine Türen bedienen.
     const other = (await g.act(
@@ -517,21 +529,34 @@ describe('Türen', () => {
       (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.name === 'Keller',
     )) as Extract<ServerMessage, { type: 'upsert' }>;
     const otherId = (other.item as { id: string }).id;
-    await g.act(
+    const otherDoor = await g.act(
       { type: 'walls.update', sceneId: otherId, addDoor: [0, 0, 0, 40] },
       (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.id === otherId,
     );
+    const otherDoorId =
+      otherDoor.type === 'upsert' && otherDoor.kind === 'scene' ? otherDoor.item.doors[0]!.id : '';
     const elsewhere = await a.act(
-      { type: 'door.toggle', sceneId: otherId, index: 0, open: true },
+      { type: 'door.toggle', sceneId: otherId, id: otherDoorId, open: true },
       isError,
     );
-    expect(elsewhere.type).toBe('error');
+    expect(elsewhere.type === 'error' && elsewhere.code).toBe('forbidden');
 
     const removed = await g.act(
-      { type: 'walls.update', sceneId, removeDoor: 0 },
+      { type: 'walls.update', sceneId, removeDoor: door!.id },
       (m) => doorsOf(m)?.length === 0,
     );
     expect(doorsOf(removed)).toEqual([]);
+
+    // Alles löschen nimmt auch Türen mit.
+    await g.act(
+      { type: 'walls.update', sceneId, addDoor: [0, 0, 0, 40] },
+      (m) => doorsOf(m)?.length === 1,
+    );
+    const cleared = await g.act(
+      { type: 'walls.update', sceneId, clear: true },
+      (m) => doorsOf(m)?.length === 0,
+    );
+    expect(doorsOf(cleared)).toEqual([]);
   });
 });
 
@@ -931,6 +956,10 @@ describe('Export und Import', () => {
       { type: 'walls.update', sceneId: firstScene, add: [10, 10, 50, 10] },
       (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.walls.length === 1,
     );
+    await before.act(
+      { type: 'walls.update', sceneId: firstScene, addDoor: [50, 10, 50, 60] },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.doors.length === 1,
+    );
 
     await before.act(
       { type: 'journal.create', title: 'Questlog', body: 'Drache' },
@@ -962,6 +991,7 @@ describe('Export und Import', () => {
       weather: 'snow',
       darkness: 0.4,
       walls: [[10, 10, 50, 10]],
+      doors: [{ x1: 50, y1: 10, x2: 50, y2: 60, open: false }],
     });
     expect(after.state.journal).toMatchObject([{ title: 'Questlog', body: 'Drache' }]);
     expect(after.state.adventure.activeSceneId).toBeTruthy();

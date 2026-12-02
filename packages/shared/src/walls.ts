@@ -8,6 +8,7 @@ export type Wall = [number, number, number, number];
 
 /** Tür als Strecke wie eine Wand; geschlossen (`open: false`) hält sie Licht auf. */
 export interface Door {
+  id: string;
   x1: number;
   y1: number;
   x2: number;
@@ -17,6 +18,8 @@ export interface Door {
 
 export const MAX_WALLS = 1000;
 export const MAX_DOORS = 200;
+/** Kürzeste Tür (Kartenpixel). */
+export const MIN_DOOR_LENGTH = 10;
 /** Ecken je gezeichnetem Wandzug. */
 export const WALL_MAX_POINTS = 100;
 const COORD_MAX = 100_000;
@@ -39,15 +42,18 @@ export const wallMessages = [
     undo: z.number().int().min(1).max(WALL_MAX_POINTS).optional(),
     clear: z.boolean().optional(),
     /** Neue (geschlossene) Tür [x1, y1, x2, y2]. */
-    addDoor: z.tuple([coord, coord, coord, coord]).optional(),
-    /** Tür an dieser Stelle der Liste entfernen. */
-    removeDoor: z.number().int().min(0).max(MAX_DOORS).optional(),
+    addDoor: z
+      .tuple([coord, coord, coord, coord])
+      .refine(([x1, y1, x2, y2]) => Math.hypot(x2 - x1, y2 - y1) >= MIN_DOOR_LENGTH)
+      .optional(),
+    /** Diese Tür entfernen. */
+    removeDoor: id.optional(),
   }),
   /** Tür öffnen/schließen: SL und Spieler (nur in der Szene, die gerade läuft). */
   z.object({
     type: z.literal('door.toggle'),
     sceneId: id,
-    index: z.number().int().min(0).max(MAX_DOORS),
+    id,
     open: z.boolean(),
   }),
 ] as const;

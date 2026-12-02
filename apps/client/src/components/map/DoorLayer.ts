@@ -25,10 +25,10 @@ export class DoorLayer {
     this.shown = scene.doors;
     for (const c of this.root.removeChildren()) c.destroy();
     if (!show) return;
-    scene.doors.forEach((d, i) => this.root.addChild(this.door(scene.id, d, i, r)));
+    for (const d of scene.doors) this.root.addChild(this.door(scene.id, d, r));
   }
 
-  private door(sceneId: string, d: Door, index: number, r: number): Graphics {
+  private door(sceneId: string, d: Door, r: number): Graphics {
     const color = d.open ? OPEN_COLOR : CLOSED_COLOR;
     const g = new Graphics()
       .moveTo(d.x1, d.y1)
@@ -46,7 +46,7 @@ export class DoorLayer {
     g.on('pointerdown', (e: FederatedPointerEvent) => {
       if (e.button !== 0) return;
       e.stopPropagation();
-      send({ type: 'door.toggle', sceneId, index, open: !d.open });
+      send({ type: 'door.toggle', sceneId, id: d.id, open: !d.open });
     });
     return g;
   }
