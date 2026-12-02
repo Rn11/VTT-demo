@@ -305,6 +305,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         grid_distance: msg.gridDistance,
         grid_unit: msg.gridUnit,
         darkness: msg.darkness,
+        weather: msg.weather,
       };
       if (msg.mapAssetId !== undefined) {
         fields.map_asset_id = msg.mapAssetId;

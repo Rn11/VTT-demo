@@ -51,6 +51,8 @@ export interface Scene {
   fog: Fog;
   /** Dunkelheit 0 (hell) bis 1 (stockfinster); Lichtquellen der Figuren hellen auf. */
   darkness: number;
+  /** Wetter-Effekt über der Karte (nur Darstellung). */
+  weather: Weather;
 }
 
 export interface Token {
@@ -96,6 +98,9 @@ export const CONDITIONS = [
 export type Condition = (typeof CONDITIONS)[number];
 
 export type GridType = 'square' | 'hex';
+
+export const WEATHERS = ['none', 'rain', 'snow', 'mist'] as const;
+export type Weather = (typeof WEATHERS)[number];
 
 /** Arten von Zeichnungen; `cone`/`burst` = Flächen-Schablonen für Zauber (Kegel, Explosion). */
 export const DRAWING_KINDS = ['free', 'line', 'rect', 'circle', 'text', 'cone', 'burst'] as const;

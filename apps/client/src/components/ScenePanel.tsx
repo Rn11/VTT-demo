@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { hexCenter, type Token } from '@vtt/shared';
+import { hexCenter, WEATHERS, type Token } from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
@@ -175,6 +175,25 @@ function SceneSettings() {
             {DARKNESS.map((d) => (
               <option key={d} value={d}>
                 {t(`darkness_${d}` as TextKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline">
+          {t('weather')}
+          <select
+            value={scene.weather}
+            onChange={(e) =>
+              send({
+                type: 'scene.update',
+                id: scene.id,
+                weather: WEATHERS.find((w) => w === e.target.value) ?? 'none',
+              })
+            }
+          >
+            {WEATHERS.map((w) => (
+              <option key={w} value={w}>
+                {t(`weather_${w}` as TextKey)}
               </option>
             ))}
           </select>

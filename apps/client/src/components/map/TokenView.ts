@@ -4,6 +4,7 @@ import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
 import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
+import { labelBoost } from './nameTag';
 
 const FONT = 'Inter Variable, system-ui, sans-serif';
 const GOLD = '#ebcf86';
@@ -62,6 +63,9 @@ export class TokenView {
     },
   });
   private plate = new Graphics();
+  /** Schild + Name; wird gegen den Zoom skaliert. */
+  private nameTag = new Container();
+  private zoom = 1;
   private label = new Text({
     text: '',
     style: { fontFamily: FONT, fontWeight: '600', fill: '#f5ecd9' },
@@ -94,6 +98,7 @@ export class TokenView {
   constructor() {
     this.letters.anchor.set(0.5);
     this.label.anchor.set(0.5, 0);
+    this.nameTag.addChild(this.plate, this.label);
     this.badges.anchor.set(0.5, 1);
     this.flash.visible = false;
     this.halo.visible = false;
@@ -104,8 +109,7 @@ export class TokenView {
       this.letters,
       this.mask,
       this.frame,
-      this.plate,
-      this.label,
+      this.nameTag,
       this.hpBar,
       this.badges,
       this.flash,
@@ -321,15 +325,28 @@ export class TokenView {
   private drawLabel(name: string, r: number, grid: number): void {
     this.label.text = name;
     this.label.style.fontSize = Math.max(10, Math.min(15, grid * 0.19));
-    this.label.position.set(0, r + 4);
+    this.label.position.set(0, 1.5);
+    this.nameTag.position.set(0, r + 2.5);
     const w = this.label.width + 12;
     const h = this.label.height + 3;
     this.plate.clear();
+    this.applyZoom();
     if (!name) return;
     this.plate
-      .roundRect(-w / 2, r + 2.5, w, h, h / 2)
+      .roundRect(-w / 2, 0, w, h, h / 2)
       .fill({ color: 0x14100c, alpha: 0.78 })
       .stroke({ width: 1, color: GOLD, alpha: 0.35 });
+  }
+
+  /** Aktueller Kartenzoom; hält das Namensschild lesbar. */
+  setZoom(zoom: number): void {
+    if (zoom === this.zoom) return;
+    this.zoom = zoom;
+    this.applyZoom();
+  }
+
+  private applyZoom(): void {
+    this.nameTag.scale.set(labelBoost(Number(this.label.style.fontSize), this.zoom));
   }
 
   private syncImage(assetId: string | null, inner: number): void {
