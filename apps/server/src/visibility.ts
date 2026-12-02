@@ -46,6 +46,8 @@ export function visibleEntity<K extends EntityKind>(
       return (item as EntityMap['character']).ownerPlayerId ? item : null;
     case 'asset':
       return null;
+    case 'rollTable':
+      return null;
     default:
       return null;
   }
@@ -99,6 +101,7 @@ export function buildSnapshot(
     notes: filterList(viewer, 'note', data.notes, ctx),
     characters: filterList(viewer, 'character', data.characters, ctx),
     assets: filterList(viewer, 'asset', data.assets, ctx),
+    rollTables: filterList(viewer, 'rollTable', data.rollTables, ctx),
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),

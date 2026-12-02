@@ -26,6 +26,7 @@ import {
 } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { handleCombat, type CombatMessage } from './combat';
+import { handleTable, type TableMessage } from './tables';
 
 export class ActionError extends Error {}
 
@@ -166,6 +167,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
   if (msg.type.startsWith('combat.')) {
     handleCombat({ ...ctx, post: (m, asGm) => addMessage(ctx, m, asGm) }, msg as CombatMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('table.')) {
+    handleTable({ db, rooms, advId: adv.id, post: (m) => addMessage(ctx, m) }, msg as TableMessage);
     return;
   }
 

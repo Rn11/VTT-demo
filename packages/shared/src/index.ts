@@ -4,3 +4,4 @@ export * from './protocol';
 export * from './sheets';
 export * from './constants';
 export * from './combat';
+export * from './tables';

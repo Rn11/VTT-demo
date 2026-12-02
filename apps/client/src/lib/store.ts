@@ -11,6 +11,7 @@ import type {
   Message,
   Note,
   Player,
+  RollTable,
   Scene,
   ServerMessage,
   Token,
@@ -32,6 +33,7 @@ export interface GameState {
   notes: Rec<Note>;
   characters: Rec<Character>;
   assets: Rec<Asset>;
+  rollTables: Rec<RollTable>;
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
@@ -68,6 +70,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   note: 'notes',
   character: 'characters',
   asset: 'assets',
+  rollTable: 'rollTables',
 };
 
 let errorSeq = 0;
@@ -83,6 +86,7 @@ const empty = {
   notes: {},
   characters: {},
   assets: {},
+  rollTables: {},
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
@@ -123,6 +127,7 @@ export const useGame = create<GameState>((set, get) => ({
           notes: byId(s.notes),
           characters: byId(s.characters),
           assets: byId(s.assets),
+          rollTables: byId(s.rollTables),
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,

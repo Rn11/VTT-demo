@@ -210,6 +210,18 @@ export const en: Dict = {
   advHint: 'Applies to the next d20 roll: two dice, the higher or lower one counts.',
   reroll: 'Roll again',
 
+  // Random tables
+  tabTables: 'Tables',
+  newTable: 'New table',
+  noTables: 'No random tables yet.',
+  tablesHint: 'One result per line. Enter more common results several times.',
+  tableName: 'Table name',
+  tableRows: 'Entries',
+  tableRowsHint: '3 goblins\nA lost merchant\nNothing happens',
+  tableCount: '{n} entries',
+  tableRollOpen: 'Roll',
+  tableRollHidden: 'Hidden',
+
   // Combat
   tabCombat: 'Combat',
   combatRound: 'Round {n}',
