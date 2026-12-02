@@ -9,6 +9,9 @@ import { z } from 'zod';
 import {
   CodedError,
   PLAYER_COLORS,
+  isDarkBurned,
+  litCircles,
+  type LitCircle,
   type ErrorCode,
   type ErrorParams,
   clientMessage,
@@ -46,6 +49,7 @@ import {
   toAdventureRow,
   toAssetRow,
   toScene,
+  toToken,
   toMessage,
   uniquePlayerName,
   type AdventureRow,
@@ -65,7 +69,7 @@ import {
 } from './assets';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent } from './samples';
-import { visibleMessage, type Viewer } from './visibility';
+import { visibleEntity, visibleMessage, type Viewer } from './visibility';
 
 /** Höchstens so viele Einträge im Protokoll-Export. */
 const LOG_EXPORT_MAX = 20_000;
@@ -515,15 +519,35 @@ export async function buildApp(config: Config) {
    * reicht die alte ID nach einem Szenenwechsel für die unverhüllte Karte. Alles andere: 'raw'.
    * Bewusst streng: Dient dieselbe Datei zugleich als Figur- oder Handout-Bild, fehlt sie dort.
    */
-  const playerAssetView = (adventureId: string, assetId: string): Scene | 'deny' | 'raw' => {
+  const playerAssetView = (
+    adventureId: string,
+    assetId: string,
+    viewer: Viewer,
+  ): { scene: Scene; lit: LitCircle[] | null } | 'deny' | 'raw' => {
     const activeId = getAdventure(db, adventureId)?.activeSceneId ?? null;
     const rows = db
       .prepare('SELECT * FROM scenes WHERE adventure_id = ? AND map_asset_id = ?')
       .all(adventureId, assetId) as Record<string, unknown>[];
     const scenes = rows.map(toScene);
+    const secret = (sc: Scene) => sc.fog.enabled || isDarkBurned(sc);
     const active = scenes.find((sc) => sc.id === activeId);
-    if (active) return active.fog.enabled ? active : 'raw';
-    return scenes.some((sc) => sc.fog.enabled) ? 'deny' : 'raw';
+    if (!active) return scenes.some(secret) ? 'deny' : 'raw';
+    if (!secret(active)) return 'raw';
+    return { scene: active, lit: isDarkBurned(active) ? visibleLights(active, viewer) : null };
+  };
+
+  /** Lichtkreise der Figuren, die dieser Spieler sieht (wie seine Karte sie zeichnet). */
+  const visibleLights = (scene: Scene, viewer: Viewer): LitCircle[] => {
+    const ctx = { activeSceneId: scene.id, activeFog: scene.fog };
+    const tokens = (
+      db.prepare('SELECT * FROM tokens WHERE scene_id = ?').all(scene.id) as Record<
+        string,
+        unknown
+      >[]
+    )
+      .map(toToken)
+      .filter((t) => visibleEntity(viewer, 'token', t, ctx));
+    return litCircles(scene, tokens);
   };
 
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {
@@ -532,7 +556,7 @@ export async function buildApp(config: Config) {
     const viewer = row ? viewerFor(req.cookies, row.adventureId) : null;
     if (!row || !viewer) return fail(404, 'notFound', { what: 'file' });
     reply.header('X-Content-Type-Options', 'nosniff');
-    const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id) : 'raw';
+    const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id, viewer) : 'raw';
     if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
     const query = req.query as Record<string, string | undefined>;
     const askedEdge = query.max === undefined ? null : parse(maxEdgeSchema, query.max);
@@ -547,7 +571,13 @@ export async function buildApp(config: Config) {
       if (viewer.role === 'player') enforce(limits.fogMap, `fog:${viewer.playerId}`);
       reply.header('Cache-Control', 'private, no-cache');
       reply.type('image/jpeg');
-      return foggedMap(assetPath(config.dataDir, row.file), fogged.fog, fogged, maxEdge);
+      return foggedMap(
+        assetPath(config.dataDir, row.file),
+        fogged.scene.fog,
+        fogged.scene,
+        maxEdge,
+        fogged.lit,
+      );
     }
     if (maxEdge !== null && row.kind === 'image') {
       const who = viewer.role === 'gm' ? viewer.gmId : viewer.playerId;
@@ -559,7 +589,8 @@ export async function buildApp(config: Config) {
     const thumb = query.thumb === '1' && row.thumb;
     reply.header('Cache-Control', 'private, max-age=31536000, immutable');
     reply.type(thumb ? 'image/webp' : row.mime);
-    return reply.sendFile(thumb || row.file);
+    // Eigener Cache-Control-Kopf, nicht den von @fastify/static (public, max-age=0).
+    return reply.sendFile(thumb || row.file, { cacheControl: false });
   });
 
   /* ---------- Export / Import ---------- */

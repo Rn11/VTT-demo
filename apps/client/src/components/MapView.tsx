@@ -5,6 +5,8 @@ import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } 
 import {
   FOG_BRUSH_MAX,
   FOG_BRUSH_MIN,
+  darkKey,
+  litCircles,
   fogKey,
   hexCenter,
   hexRadius,
@@ -54,7 +56,12 @@ const DROP_SETTLE_MS = 400;
 function mapUrl(s: GameState, scene: Scene): string | null {
   if (!scene.mapAssetId) return null;
   const params = new URLSearchParams();
-  if (s.me?.role === 'player' && scene.fog.enabled) params.set('f', fogKey(scene.fog));
+  // Spieler: Nebel und tiefe Dunkelheit brennt der Server ein; der Schlüssel lädt bei Änderung neu.
+  if (s.me?.role === 'player') {
+    const dark = darkKey(scene, litCircles(scene, Object.values(s.tokens)));
+    const key = [scene.fog.enabled ? fogKey(scene.fog) : '', dark].filter(Boolean).join('-');
+    if (key) params.set('f', key);
+  }
   // Zu große Karten verkleinert anfordern, sonst bleibt die Fläche auf schwachen Geräten leer.
   const limit = mapTextureLimit();
   if (Math.max(scene.mapWidth, scene.mapHeight) > limit) params.set('max', String(limit));

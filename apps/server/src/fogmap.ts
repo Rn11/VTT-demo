@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import type { Fog, Scene } from '@vtt/shared';
+import { FOG_ALL, type Fog, type LitCircle, type Scene } from '@vtt/shared';
 
 /**
  * Kartenbild für Spieler mit eingebranntem Nebel: verdeckte Bereiche werden schwarz.
@@ -40,10 +40,12 @@ export function fogMaskSvg(
   scene: Pick<Scene, 'mapWidth' | 'mapHeight'>,
   w: number,
   h: number,
+  lit: readonly LitCircle[] | null = null,
 ): string {
   const sx = w / scene.mapWidth;
   const sy = h / scene.mapHeight;
-  const polys = fog.shapes
+  const shapes = fog.enabled ? fog.shapes : [];
+  const polys = shapes
     .map((s) => {
       const pts: string[] = [];
       for (let i = 0; i + 1 < s.points.length; i += 2)
@@ -53,7 +55,17 @@ export function fogMaskSvg(
       return `<polygon points="${pts.join(' ')}" fill="${fill}" fill-rule="evenodd"/>`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#000"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}</g></svg>`;
+  const base = fog.enabled ? '#000' : '#fff';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${base}"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}${lit ? darknessSvg(lit) : ''}</g></svg>`;
+}
+
+/** Dunkelheit: alles schwarz außer den Lichtkreisen (SVG-Maske, Kartenkoordinaten). */
+function darknessSvg(lit: readonly LitCircle[]): string {
+  const all = `x="${-FOG_ALL}" y="${-FOG_ALL}" width="${2 * FOG_ALL}" height="${2 * FOG_ALL}"`;
+  const holes = lit
+    .map((c) => `<circle cx="${coord(c.x)}" cy="${coord(c.y)}" r="${coord(c.r)}" fill="#000"/>`)
+    .join('');
+  return `<mask id="lit" maskUnits="userSpaceOnUse" ${all}><rect ${all} fill="#fff"/>${holes}</mask><rect ${all} fill="#000" mask="url(#lit)"/>`;
 }
 
 /** Dekodierte, auf Schwarz geplättete Karte (Rohpixel). Dekodieren kostet bei großen Karten Sekunden. */
@@ -105,11 +117,12 @@ async function render(
   fog: Fog,
   scene: Scene,
   maxEdge: number | null,
+  lit: readonly LitCircle[] | null,
 ): Promise<Buffer> {
   const b = await loadBase(file);
   const [w, h] = fitInside(b.width, b.height, maxEdge);
   // Maske gleich in Zielgröße: sharp verkleinert vor dem Überlagern.
-  const mask = Buffer.from(fogMaskSvg(fog, scene, w, h));
+  const mask = Buffer.from(fogMaskSvg(fog, scene, w, h, lit));
   // JPEG statt WebP: Bild ist ohnehin deckend, kodiert bei großen Karten mehrfach schneller.
   const img = sharp(b.data, { raw: { width: b.width, height: b.height, channels: b.channels } });
   return (w === b.width && h === b.height ? img : img.resize(w, h))
@@ -145,8 +158,10 @@ export function foggedMap(
   fog: Fog,
   scene: Scene,
   maxEdge: number | null = null,
+  lit: readonly LitCircle[] | null = null,
 ): Promise<Buffer> {
-  const key = `${file}|${maxEdge}|${scene.mapWidth}x${scene.mapHeight}|${JSON.stringify(fog.shapes)}`;
+  const fogPart = fog.enabled ? JSON.stringify(fog.shapes) : 'off';
+  const key = `${file}|${maxEdge}|${scene.mapWidth}x${scene.mapHeight}|${fogPart}|${JSON.stringify(lit)}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
@@ -155,7 +170,7 @@ export function foggedMap(
   }
   const inFlight = pending.get(key);
   if (inFlight) return inFlight;
-  const p = limited(() => render(file, fog, scene, maxEdge))
+  const p = limited(() => render(file, fog, scene, maxEdge, lit))
     .then((buf) => {
       remember(key, buf);
       return buf;
