@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { pointInPolygon as inside } from '../src/fog';
-import { visibilityPolygon, wallsFromPolyline, type Wall } from '../src/walls';
+import {
+  crossesWall,
+  distanceToSegment,
+  visibilityPolygon,
+  wallsFromPolyline,
+  type Wall,
+} from '../src/walls';
 
 describe('Wände', () => {
   it('zerlegt Wandzüge in Strecken und lässt Nullstrecken weg', () => {
@@ -45,4 +51,27 @@ describe('Wände', () => {
     const far: Wall = [1000, 0, 1000, 10];
     expect(visibilityPolygon(0, 0, 50, [far], 8)).toHaveLength(16);
   });
+});
+
+describe('Wege durch Wände', () => {
+  const wall: Wall = [100, 0, 100, 200];
+  it('erkennt Kreuzen, nicht aber Wege daneben oder ab der Wand', () => {
+    expect(crossesWall(50, 100, 150, 100, [wall])).toBe(true);
+    expect(crossesWall(50, 100, 90, 100, [wall])).toBe(false);
+    expect(crossesWall(50, 250, 150, 250, [wall])).toBe(false);
+    expect(crossesWall(100, 100, 150, 100, [wall])).toBe(false);
+    expect(crossesWall(50, 100, 50, 100, [wall])).toBe(false);
+    expect(crossesWall(50, 100, 150, 100, [])).toBe(false);
+  });
+
+  it('auch lange Wege direkt neben der Wand und Wege bis auf die Wand', () => {
+    expect(crossesWall(95, 100, 100_095, 100, [wall])).toBe(true);
+    expect(crossesWall(99.99, 100, 1000, 100, [wall])).toBe(true);
+    expect(crossesWall(50, 100, 100, 100, [wall])).toBe(true);
+  });
+});
+
+it('Abstand Punkt–Strecke', () => {
+  expect(distanceToSegment(0, 0, [10, -5, 10, 5])).toBe(10);
+  expect(distanceToSegment(13, 9, [10, -5, 10, 5])).toBe(5);
 });

@@ -25,11 +25,16 @@ import {
   type ClientMessage,
   type Message,
   type QuickRoll,
+  type Scene,
   type Wall,
   type Door,
   MAX_DOORS,
   MAX_WALLS,
   wallsFromPolyline,
+  blockingWalls,
+  crossesWall,
+  distanceToSegment,
+  DOOR_REACH_CELLS,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -275,6 +280,14 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const now = Date.now();
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
+  const ownTokenNear = (s: Scene, w: Wall): boolean =>
+    (
+      db
+        .prepare('SELECT * FROM tokens WHERE scene_id = ? AND owner_player_id = ?')
+        .all(s.id, playerId) as Record<string, unknown>[]
+    )
+      .map(toToken)
+      .some((t) => distanceToSegment(t.x, t.y, w) <= (DOOR_REACH_CELLS + t.size / 2) * s.gridSize);
   const token = (id: string) => getOne(db, 'tokens', toToken, id, advId) ?? notFound('token');
   const handout = (id: string) =>
     getOne(db, 'handouts', toHandout, id, advId) ?? notFound('handout');
@@ -442,6 +455,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const door = (s.doors ?? []).find((d) => d.id === msg.id);
       if (!door) throw new ActionError('notFound', { what: 'door' });
       if (door.open === msg.open) return;
+      // Spieler nur mit eigener Figur an der Tür, sonst öffnet man jede Tür aus der Ferne.
+      if (!isGm && !ownTokenNear(s, [door.x1, door.y1, door.x2, door.y2])) {
+        throw new ActionError('doorTooFar');
+      }
       const doors = s.doors.map((d) => (d.id === msg.id ? { ...d, open: msg.open } : d));
       db.prepare('UPDATE scenes SET doors = ? WHERE id = ?').run(JSON.stringify(doors), s.id);
       rooms.broadcastEntity(advId, 'scene', { ...s, doors });
@@ -512,6 +529,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const t = token(msg.id);
       const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
       if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
+      // Spieler laufen nicht durch Wände und geschlossene Türen (sonst Sicht und Licht dahinter).
+      if (!isGm) {
+        const sc = scene(t.sceneId);
+        const blockers = blockingWalls(sc.walls, sc.doors);
+        if (crossesWall(t.x, t.y, msg.x, msg.y, blockers)) throw new ActionError('blockedByWall');
+      }
       update(db, 'tokens', msg.id, { x: msg.x, y: msg.y });
       rooms.broadcastEntity(advId, 'token', { ...t, x: msg.x, y: msg.y });
       return;

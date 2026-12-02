@@ -3,6 +3,8 @@ import 'pixi.js/unsafe-eval';
 import { useEffect, useRef } from 'react';
 import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import {
+  blockingWalls,
+  crossesWall,
   darkKey,
   fogKey,
   hexCenter,
@@ -10,6 +12,7 @@ import {
   isDarkBurned,
   darkView,
   type Scene,
+  type Wall,
 } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
@@ -112,6 +115,9 @@ class MapRenderer {
     sy: number;
     moved: boolean;
     lastSent: number;
+    /** Letzte Stelle ohne Wand dazwischen bzw. zuletzt gesendete (Spieler laufen nicht durch Wände). */
+    ok: { x: number; y: number };
+    sent: { x: number; y: number };
   } | null = null;
   private measureLayer = new MeasureLayer();
   /** Startpunkt des Lineals (Kartenkoordinaten). */
@@ -381,6 +387,9 @@ class MapRenderer {
     if (!this.canDrag(id)) return;
     const view = this.tokens.get(id)!;
     const p = this.world.toLocal(e.global);
+    // Wie der Server: ab der gespeicherten Stelle prüfen (nicht ab der gezeichneten).
+    const tok = this.state?.tokens[id];
+    const start = tok ? { x: tok.x, y: tok.y } : { x: view.root.x, y: view.root.y };
     this.drag = {
       id,
       dx: view.root.x - p.x,
@@ -389,6 +398,8 @@ class MapRenderer {
       sy: view.root.y,
       moved: false,
       lastSent: 0,
+      ok: start,
+      sent: start,
     };
     view.stopGlide();
     view.root.cursor = 'grabbing';
@@ -428,17 +439,20 @@ class MapRenderer {
     if (this.drag) {
       const view = this.tokens.get(this.drag.id);
       if (!view) return;
+      const d = this.drag;
+      const blockers = this.blockers();
       const p = this.world.toLocal(e.global);
-      const x = p.x + this.drag.dx;
-      const y = p.y + this.drag.dy;
+      const x = Math.round(p.x + d.dx);
+      const y = Math.round(p.y + d.dy);
+      // An der Wand stehen bleiben statt hindurch.
+      if (crossesWall(d.ok.x, d.ok.y, x, y, blockers)) return;
+      // Server prüft ab der zuletzt gesendeten Stelle: um Ecken erst den letzten freien Punkt senden.
+      if (crossesWall(d.sent.x, d.sent.y, x, y, blockers)) this.sendDrag(d, d.ok);
+      d.ok = { x, y };
       view.root.position.set(x, y);
-      this.drag.moved = true;
-      this.showMeasure(this.drag.sx, this.drag.sy, x, y);
-      const now = performance.now();
-      if (now - this.drag.lastSent > 80) {
-        this.drag.lastSent = now;
-        send({ type: 'token.move', id: this.drag.id, x: Math.round(x), y: Math.round(y) });
-      }
+      d.moved = true;
+      this.showMeasure(d.sx, d.sy, x, y);
+      if (performance.now() - d.lastSent > 80) this.sendDrag(d, d.ok);
     } else if (isDrawTool(useGame.getState().mapTool)) {
       const p = this.world.toLocal(e.global);
       this.draw.move(p.x, p.y);
@@ -575,11 +589,29 @@ class MapRenderer {
     }
     x = Math.round(x);
     y = Math.round(y);
+    // Einrasten hinter eine Wand: dann ohne Einrasten stehen bleiben.
+    const blockers = this.blockers();
+    if (crossesWall(d.ok.x, d.ok.y, x, y, blockers)) ({ x, y } = d.ok);
+    if (crossesWall(d.sent.x, d.sent.y, x, y, blockers)) this.sendDrag(d, d.ok);
     view.root.position.set(x, y);
     view.root.cursor = 'grab';
     this.dropped = { id: d.id, until: performance.now() + DROP_SETTLE_MS };
     useGame.getState().moveTokenLocal(d.id, x, y);
     send({ type: 'token.move', id: d.id, x, y });
+  }
+
+  /** Wände und geschlossene Türen, die Spieler aufhalten (jetziger Stand); leer für die SL. */
+  private blockers(): Wall[] {
+    const s = this.state;
+    const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
+    if (!scene || s?.me?.role === 'gm') return [];
+    return blockingWalls(scene.walls, scene.doors);
+  }
+
+  private sendDrag(d: NonNullable<MapRenderer['drag']>, at: { x: number; y: number }): void {
+    d.lastSent = performance.now();
+    d.sent = at;
+    send({ type: 'token.move', id: d.id, x: at.x, y: at.y });
   }
 
   private onKey = (e: KeyboardEvent): void => {

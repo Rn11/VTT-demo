@@ -452,6 +452,57 @@ describe('Zauber-Schablonen', () => {
 });
 
 describe('Wände', () => {
+  it('Spieler laufen nicht durch Wände oder geschlossene Türen, die SL schon', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const token = a.state.tokens[0]!;
+    const isScene = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'scene';
+    const movedTo = (x: number) => (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'token' && m.item.x === x;
+    await g.act(
+      { type: 'token.update', id: token.id, ownerPlayerId: a.state.me.playerId },
+      (m) => m.type === 'upsert' && m.kind === 'token',
+    );
+    // Wand rechts der Figur, darin eine Tür.
+    const wx = token.x + 50;
+    await g.act(
+      { type: 'walls.update', sceneId, add: [wx, token.y - 300, wx, token.y - 20] },
+      isScene,
+    );
+    const withDoor = await g.act(
+      { type: 'walls.update', sceneId, addDoor: [wx, token.y - 20, wx, token.y + 300] },
+      (m) => isScene(m) && m.kind === 'scene' && m.item.doors.length === 1,
+    );
+    if (withDoor.type !== 'upsert' || withDoor.kind !== 'scene') throw new Error('Szene erwartet');
+    const door = withDoor.item.doors[0]!;
+
+    const blocked = await a.act(
+      { type: 'token.move', id: token.id, x: token.x + 100, y: token.y },
+      isError,
+    );
+    expect(blocked.type === 'error' && blocked.code).toBe('blockedByWall');
+    // Diesseits der Wand geht es.
+    await a.act(
+      { type: 'token.move', id: token.id, x: token.x + 20, y: token.y },
+      movedTo(token.x + 20),
+    );
+    // Tür auf → durch.
+    await g.act({ type: 'door.toggle', sceneId, id: door.id, open: true }, isScene);
+    await a.act(
+      { type: 'token.move', id: token.id, x: token.x + 100, y: token.y },
+      movedTo(token.x + 100),
+    );
+    // Tür zu: zurück nur für die SL.
+    await g.act({ type: 'door.toggle', sceneId, id: door.id, open: false }, isScene);
+    const back = await a.act({ type: 'token.move', id: token.id, x: token.x, y: token.y }, isError);
+    expect(back.type === 'error' && back.code).toBe('blockedByWall');
+    await g.act({ type: 'token.move', id: token.id, x: token.x, y: token.y }, movedTo(token.x));
+  });
+
   it('nur die SL zeichnet Wände; alle sehen sie für das Licht', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm, true);
@@ -504,6 +555,19 @@ describe('Türen', () => {
     g.send({ type: 'walls.update', sceneId, addDoor: [10, 10, 10, 60] });
     const [door] = doorsOf(await seen)!;
     expect(door).toMatchObject({ x1: 10, y1: 10, x2: 10, y2: 60, open: false });
+
+    // Ohne eigene Figur in der Nähe: zu weit weg.
+    const far = await a.act({ type: 'door.toggle', sceneId, id: door!.id, open: true }, isError);
+    expect(far.type === 'error' && far.code).toBe('doorTooFar');
+    const tok = a.state.tokens[0]!;
+    await g.act(
+      { type: 'token.update', id: tok.id, ownerPlayerId: a.state.me.playerId },
+      (m) => m.type === 'upsert' && m.kind === 'token',
+    );
+    await g.act(
+      { type: 'token.move', id: tok.id, x: 30, y: 35 },
+      (m) => m.type === 'upsert' && m.kind === 'token' && m.item.x === 30,
+    );
 
     const opened = await a.act(
       { type: 'door.toggle', sceneId, id: door!.id, open: true },
