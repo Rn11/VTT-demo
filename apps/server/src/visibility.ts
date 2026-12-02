@@ -1,4 +1,5 @@
-import type { Adventure, EntityKind, EntityMap, Message, Snapshot } from '@vtt/shared';
+import type { Adventure, EntityKind, EntityMap, Fog, Message, Snapshot } from '@vtt/shared';
+import { isRevealed } from '@vtt/shared';
 import type { AdventureData } from './repo';
 import { toAdventure } from './repo';
 
@@ -11,6 +12,8 @@ export type Viewer =
 
 export interface VisibilityContext {
   activeSceneId: string | null;
+  /** Nebel der aktiven Szene (null = keine aktive Szene). */
+  activeFog: Fog | null;
 }
 
 export function visibleEntity<K extends EntityKind>(
@@ -31,7 +34,10 @@ export function visibleEntity<K extends EntityKind>(
       return (item as EntityMap['scene']).id === ctx.activeSceneId ? item : null;
     case 'token': {
       const t = item as EntityMap['token'];
-      return !t.hidden && t.sceneId === ctx.activeSceneId ? item : null;
+      if (t.hidden || t.sceneId !== ctx.activeSceneId) return null;
+      // Eigene Figuren bleiben sichtbar, fremde nur außerhalb des Nebels.
+      const own = t.ownerPlayerId === viewer.playerId;
+      return own || !ctx.activeFog || isRevealed(ctx.activeFog, t.x, t.y) ? item : null;
     }
     case 'handout': {
       const h = item as EntityMap['handout'];
@@ -76,7 +82,11 @@ export function buildSnapshot(
   online: string[],
   now: number,
 ): Snapshot {
-  const ctx: VisibilityContext = { activeSceneId: data.adventure.activeSceneId };
+  const activeSceneId = data.adventure.activeSceneId;
+  const ctx: VisibilityContext = {
+    activeSceneId,
+    activeFog: data.scenes.find((s) => s.id === activeSceneId)?.fog ?? null,
+  };
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
     adventure,

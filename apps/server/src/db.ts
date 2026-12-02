@@ -135,6 +135,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'character_name', 'character_name TEXT');
   ensureColumn(db, 'messages', 'target', 'target INTEGER');
   ensureColumn(db, 'players', 'rejoin_code', 'rejoin_code TEXT');
+  ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
 }
 
 /** Führt `fn` in einer Transaktion aus. */

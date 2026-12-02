@@ -4,7 +4,11 @@ import {
   PLAYER_ACTIONS,
   isTemplateId,
   rollDice,
+  EMPTY_FOG,
+  FOG_MAX_SHAPES,
+  fullRect,
   type AudioState,
+  type Fog,
   type ClientMessage,
   type Message,
 } from '@vtt/shared';
@@ -118,6 +122,17 @@ function addMessage(
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
 }
 
+function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>): Fog {
+  let shapes = fog.shapes;
+  if (msg.reset) shapes = msg.reset === 'reveal' ? [fullRect('reveal')] : [];
+  if (msg.add) {
+    if (shapes.length >= FOG_MAX_SHAPES)
+      throw new ActionError('Zu viele Nebelbereiche. Bitte einmal alles auf- oder zudecken.');
+    shapes = [...shapes, { op: msg.add.op, points: msg.add.points }];
+  }
+  return { enabled: msg.enabled ?? fog.enabled, shapes };
+}
+
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   const adv = getAdventure(db, conn.adventureId);
   if (!adv) throw new ActionError('Abenteuer nicht gefunden.');
@@ -197,6 +212,15 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           .get(advId) as { id: string } | undefined;
         setActiveScene(next ? String(next.id) : null);
       }
+      return;
+    }
+    case 'fog.update': {
+      const s = scene(msg.sceneId);
+      const fog = nextFog(s.fog ?? EMPTY_FOG, msg);
+      db.prepare('UPDATE scenes SET fog = ? WHERE id = ?').run(JSON.stringify(fog), s.id);
+      rooms.broadcastEntity(advId, 'scene', { ...s, fog });
+      // Figuren können unter dem Nebel verschwinden oder auftauchen.
+      if (s.id === adv.activeSceneId) rooms.resyncPlayers(advId);
       return;
     }
     case 'scene.activate': {

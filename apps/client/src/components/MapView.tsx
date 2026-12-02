@@ -13,8 +13,16 @@ import {
 import type { Scene, Token } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
-import { shownSceneId, useGame, type GameState } from '../lib/store';
+import { shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
 import { t } from '../i18n';
+import { FogLayer } from './map/FogLayer';
+import { MapToolbar } from './map/MapToolbar';
+
+/** Mindestabstand (Kartenpixel) zwischen zwei Polygonecken bzw. Mindestgröße eines Rechtecks. */
+const MIN_SHAPE_STEP = 4;
+
+const fogOp = (tool: MapTool) => (tool.startsWith('fog-reveal') ? 'reveal' : 'hide');
+const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
 
 /* ---------- Texturen ---------- */
 
@@ -126,6 +134,11 @@ class MapRenderer {
   private grid = new Graphics();
   private tokenLayer = new Container();
   private tokens = new Map<string, TokenView>();
+  private fog = new FogLayer();
+  private preview = new Graphics();
+  /** Begonnene Nebelform: Rechteck (Start + aktuelle Ecke) oder Polygonecken. */
+  private shape: { rect: boolean; points: number[]; cursor: { x: number; y: number } } | null =
+    null;
   private sceneKey = '';
   private sceneId: string | null = null;
   private mapAsset: string | null = null;
@@ -136,7 +149,8 @@ class MapRenderer {
   private destroyed = false;
 
   constructor(private app: Application) {
-    this.world.addChild(this.mapLayer, this.grid, this.tokenLayer);
+    this.world.addChild(this.mapLayer, this.grid, this.tokenLayer, this.fog.root, this.preview);
+    this.fog.root.eventMode = 'none';
     app.stage.addChild(this.world);
     app.stage.eventMode = 'static';
     app.stage.hitArea = app.screen;
@@ -146,6 +160,8 @@ class MapRenderer {
     app.stage.on('pointerupoutside', () => this.onUp());
     app.canvas.addEventListener('wheel', this.onWheel, { passive: false });
     app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    app.canvas.addEventListener('dblclick', this.finishShape);
+    window.addEventListener('keydown', this.onKey);
   }
 
   render(s: GameState): void {
@@ -166,6 +182,11 @@ class MapRenderer {
       if (first) this.fit(scene);
     }
     this.syncTokens(s, scene);
+    this.fog.update(scene, s.me?.role === 'gm');
+    const drawing = isFogTool(s.mapTool);
+    this.tokenLayer.eventMode = drawing ? 'none' : 'passive';
+    this.app.canvas.style.cursor = drawing ? 'crosshair' : '';
+    if (!drawing && this.shape) this.cancelShape();
   }
 
   private clearScene(): void {
@@ -175,6 +196,8 @@ class MapRenderer {
     this.grid.clear();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
+    this.fog.root.visible = false;
+    this.cancelShape();
   }
 
   private drawScene(scene: Scene): void {
@@ -264,6 +287,11 @@ class MapRenderer {
   }
 
   private onBackgroundDown(e: FederatedPointerEvent): void {
+    const tool = useGame.getState().mapTool;
+    if (isFogTool(tool) && e.button === 0) {
+      this.addShapePoint(tool, this.world.toLocal(e.global));
+      return;
+    }
     if (useGame.getState().selectedTokenId && e.button === 0) useGame.getState().selectToken(null);
     this.pan = { x: e.global.x, y: e.global.y, wx: this.world.x, wy: this.world.y };
   }
@@ -282,6 +310,10 @@ class MapRenderer {
         this.drag.lastSent = now;
         send({ type: 'token.move', id: this.drag.id, x: Math.round(x), y: Math.round(y) });
       }
+    } else if (this.shape) {
+      const p = this.world.toLocal(e.global);
+      this.shape.cursor = { x: p.x, y: p.y };
+      this.drawPreview();
     } else if (this.pan) {
       this.world.position.set(
         this.pan.wx + e.global.x - this.pan.x,
@@ -292,6 +324,7 @@ class MapRenderer {
 
   private onUp(): void {
     this.pan = null;
+    if (this.shape?.rect) this.finishShape();
     const d = this.drag;
     this.drag = null;
     if (!d || !d.moved) return;
@@ -315,6 +348,69 @@ class MapRenderer {
     useGame.getState().moveTokenLocal(d.id, x, y);
     send({ type: 'token.move', id: d.id, x, y });
   }
+
+  /* --- Nebel zeichnen --- */
+
+  private addShapePoint(tool: MapTool, p: { x: number; y: number }): void {
+    const rect = tool.endsWith('-rect');
+    if (!this.shape) this.shape = { rect, points: [], cursor: { x: p.x, y: p.y } };
+    const pts = this.shape.points;
+    const n = pts.length;
+    const far = n === 0 || Math.hypot(pts[n - 2]! - p.x, pts[n - 1]! - p.y) >= MIN_SHAPE_STEP;
+    if (far && (!rect || n === 0)) pts.push(Math.round(p.x), Math.round(p.y));
+    this.drawPreview();
+  }
+
+  /** Ecken der begonnenen Form inklusive Mauszeiger (Rechteck: vier Ecken). */
+  private shapePoints(): number[] {
+    const s = this.shape;
+    if (!s || s.points.length === 0) return [];
+    if (!s.rect) return s.points;
+    const [x0, y0] = s.points as [number, number];
+    const x1 = Math.round(s.cursor.x);
+    const y1 = Math.round(s.cursor.y);
+    return [x0, y0, x1, y0, x1, y1, x0, y1];
+  }
+
+  private drawPreview(): void {
+    const s = this.shape;
+    const pts = this.shapePoints();
+    this.preview.clear();
+    if (!s || pts.length === 0) return;
+    const color = fogOp(useGame.getState().mapTool) === 'reveal' ? '#ebcf86' : '#9b2c2c';
+    const all = s.rect ? pts : [...pts, s.cursor.x, s.cursor.y];
+    this.preview.poly(all, true).fill({ color, alpha: 0.25 }).stroke({ width: 2, color });
+  }
+
+  private finishShape = (): void => {
+    const s = this.shape;
+    const sceneId = this.sceneId;
+    const tool = useGame.getState().mapTool;
+    const pts = this.shapePoints();
+    this.cancelShape();
+    if (!s || !sceneId || !isFogTool(tool) || pts.length < 6) return;
+    const xs = pts.filter((_, i) => i % 2 === 0);
+    const ys = pts.filter((_, i) => i % 2 === 1);
+    const tiny =
+      Math.max(...xs) - Math.min(...xs) < MIN_SHAPE_STEP ||
+      Math.max(...ys) - Math.min(...ys) < MIN_SHAPE_STEP;
+    if (tiny) return;
+    send({ type: 'fog.update', sceneId, add: { op: fogOp(tool), points: pts } });
+  };
+
+  private cancelShape(): void {
+    this.shape = null;
+    this.preview.clear();
+  }
+
+  private onKey = (e: KeyboardEvent): void => {
+    if (!isFogTool(useGame.getState().mapTool)) return;
+    if (e.key === 'Enter') this.finishShape();
+    else if (e.key === 'Escape') {
+      if (this.shape) this.cancelShape();
+      else useGame.getState().setMapTool('pan');
+    }
+  };
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
@@ -344,6 +440,9 @@ class MapRenderer {
   destroy(): void {
     this.destroyed = true;
     this.app.canvas.removeEventListener('wheel', this.onWheel);
+    this.app.canvas.removeEventListener('dblclick', this.finishShape);
+    window.removeEventListener('keydown', this.onKey);
+    this.fog.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
   }
@@ -396,14 +495,24 @@ export function MapView() {
     };
   }, []);
 
-  const hasScene = useGame((s) => Boolean(shownSceneId(s) && s.scenes[shownSceneId(s)!]));
+  const scene = useGame((s) => {
+    const id = shownSceneId(s);
+    return id ? s.scenes[id] : undefined;
+  });
   const isGm = useGame((s) => s.me?.role === 'gm');
+  const tool = useGame((s) => s.mapTool);
+  const hint = !isFogTool(tool)
+    ? t('mapHint')
+    : tool.endsWith('-rect')
+      ? t('fogHintRect')
+      : t('fogHintPoly');
 
   return (
     <div className="map">
       <div ref={hostRef} className="map-canvas" data-testid="map" />
-      {!hasScene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
-      <div className="map-hint">{t('mapHint')}</div>
+      {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
+      {isGm && scene && <MapToolbar scene={scene} />}
+      <div className="map-hint">{hint}</div>
     </div>
   );
 }

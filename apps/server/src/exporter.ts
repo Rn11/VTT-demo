@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
+import { EMPTY_FOG, FOG_MAX_POINTS, FOG_MAX_SHAPES } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
@@ -43,6 +44,19 @@ const exportSchema = z.object({
         gridSize: z.number().int().min(10).max(500),
         gridVisible: z.boolean(),
         sort: z.number().int(),
+        fog: z
+          .object({
+            enabled: z.boolean(),
+            shapes: z
+              .array(
+                z.object({
+                  op: z.enum(['reveal', 'hide']),
+                  points: z.array(z.number().finite()).max(FOG_MAX_POINTS * 2),
+                }),
+              )
+              .max(FOG_MAX_SHAPES),
+          })
+          .optional(),
       }),
     )
     .max(1000),
@@ -254,7 +268,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, sort, fog) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -265,6 +279,7 @@ async function writeImport(
         s.gridSize,
         s.gridVisible ? 1 : 0,
         s.sort,
+        JSON.stringify(s.fog ?? EMPTY_FOG),
       );
     }
     for (const t of parsed.tokens) {

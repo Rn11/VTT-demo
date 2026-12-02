@@ -194,6 +194,58 @@ describe('Spielfiguren und Szenen', () => {
   });
 });
 
+describe('Nebel des Krieges', () => {
+  it('verbirgt fremde Figuren unter dem Nebel und zeigt aufgedeckte', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const token = a.state.tokens[0]!;
+    expect(token).toBeTruthy();
+
+    // Spieler dürfen den Nebel nicht ändern.
+    const denied = await a.act({ type: 'fog.update', sceneId, enabled: true }, isError);
+    expect(denied.type).toBe('error');
+
+    const covered = a.next((m) => m.type === 'snapshot');
+    g.send({ type: 'fog.update', sceneId, enabled: true });
+    const s1 = await covered;
+    expect(s1.type === 'snapshot' && s1.state.tokens).toEqual([]);
+    expect(s1.type === 'snapshot' && s1.state.scenes[0]!.fog.enabled).toBe(true);
+    expect(g.state.tokens.length).toBeGreaterThan(0);
+
+    const { x, y } = token;
+    const revealed = a.next((m) => m.type === 'snapshot');
+    g.send({
+      type: 'fog.update',
+      sceneId,
+      add: {
+        op: 'reveal',
+        points: [x - 10, y - 10, x + 10, y - 10, x + 10, y + 10, x - 10, y + 10],
+      },
+    });
+    const s2 = await revealed;
+    expect(s2.type === 'snapshot' && s2.state.tokens.map((t) => t.id)).toEqual([token.id]);
+
+    // Figur wandert in den Nebel → verschwindet beim Spieler.
+    const gone = a.next((m) => m.type === 'remove' && m.kind === 'token');
+    g.send({ type: 'token.move', id: token.id, x: x + 500, y });
+    await expect(gone).resolves.toMatchObject({ id: token.id });
+
+    // Eigene Figuren bleiben im Nebel sichtbar.
+    const own = a.next((m) => m.type === 'upsert' && m.kind === 'token');
+    g.send({ type: 'token.update', id: token.id, ownerPlayerId: a.state.me.playerId });
+    await expect(own).resolves.toMatchObject({ item: { id: token.id } });
+
+    const all = a.next((m) => m.type === 'snapshot');
+    g.send({ type: 'fog.update', sceneId, reset: 'reveal' });
+    const s3 = await all;
+    expect(s3.type === 'snapshot' && s3.state.scenes[0]!.fog.shapes).toHaveLength(1);
+  });
+});
+
 describe('Dateien', () => {
   it('liefert Dateien nur an Mitglieder des Abenteuers', async () => {
     const gm = await setupGm(srv.base);

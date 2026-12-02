@@ -15,6 +15,10 @@ import type {
   Token,
 } from '@vtt/shared';
 
+/** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
+export type MapTool =
+  'pan' | 'fog-reveal-rect' | 'fog-hide-rect' | 'fog-reveal-poly' | 'fog-hide-poly';
+
 export type Status = 'idle' | 'connecting' | 'online' | 'offline' | 'denied' | 'gone' | 'kicked';
 
 type Rec<T> = Record<string, T>;
@@ -42,6 +46,7 @@ export interface GameState {
   viewSceneId: string | null;
   selectedTokenId: string | null;
   sfx: { assetId: string; volume: number; n: number } | null;
+  mapTool: MapTool;
 
   apply(msg: ServerMessage): void;
   setStatus(s: Status): void;
@@ -49,6 +54,7 @@ export interface GameState {
   markHandoutsSeen(): void;
   setViewScene(id: string | null): void;
   selectToken(id: string | null): void;
+  setMapTool(tool: MapTool): void;
   /** Optimistische Bewegung während des Ziehens. */
   moveTokenLocal(id: string, x: number, y: number): void;
   reset(): void;
@@ -89,6 +95,7 @@ const empty = {
   viewSceneId: null,
   selectedTokenId: null,
   sfx: null,
+  mapTool: 'pan' as MapTool,
 };
 
 export const useGame = create<GameState>((set, get) => ({
@@ -194,6 +201,7 @@ export const useGame = create<GameState>((set, get) => ({
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null }),
   selectToken: (selectedTokenId) => set({ selectedTokenId }),
+  setMapTool: (mapTool) => set({ mapTool }),
   moveTokenLocal(id, x, y) {
     const t = get().tokens[id];
     if (t) set({ tokens: { ...get().tokens, [id]: { ...t, x, y } } });
