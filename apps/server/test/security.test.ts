@@ -3,7 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { RateLimiter, ipKey } from '../src/security';
+import { ActionBudget, RateLimiter, ipKey } from '../src/security';
+import { trimMessages } from '../src/actions';
+import { openDb } from '../src/db';
 import { backupNow, backupsToDelete } from '../src/backup';
 import { purgeSessions } from '../src/auth';
 import { loadConfig } from '../src/config';
@@ -146,5 +148,42 @@ describe('ipKey', () => {
     expect(ipKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64');
     expect(ipKey('2001:db8:1:2:bbbb:cccc:dddd:eeee')).toBe('2001:db8:1:2::/64');
     expect(ipKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+  });
+});
+
+describe('ActionBudget', () => {
+  it('lehnt nach dem Vorrat ab und füllt mit der Zeit nach', () => {
+    let now = 0;
+    const budget = new ActionBudget(10, 3, () => now);
+    expect([budget.take('a'), budget.take('a'), budget.take('a')]).toEqual([true, true, true]);
+    expect(budget.take('a')).toBe(false);
+    expect(budget.take('b')).toBe(true); // eigener Eimer pro Teilnehmer
+    now = 100; // 0,1 s × 10/s = 1 neue Aktion
+    expect(budget.take('a')).toBe(true);
+    expect(budget.take('a')).toBe(false);
+  });
+});
+
+describe('trimMessages', () => {
+  it('behält nur die neuesten Nachrichten eines Abenteuers', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vtt-trim-'));
+    const db = openDb(dir);
+    try {
+      db.exec('PRAGMA foreign_keys = OFF');
+      const ins = db.prepare(
+        "INSERT INTO messages (id, adventure_id, kind, author_id, author_name, text, created_at) VALUES (?, ?, 'chat', 'x', 'X', ?, ?)",
+      );
+      for (let i = 0; i < 10; i++) ins.run(`a${i}`, 'adv1', `t${i}`, i);
+      ins.run('b0', 'adv2', 'andere', 0);
+      expect(trimMessages(db, 'adv1', 4)).toBe(6);
+      const left = db
+        .prepare('SELECT id FROM messages ORDER BY adventure_id, created_at')
+        .all()
+        .map((r) => String(r.id));
+      expect(left).toEqual(['a6', 'a7', 'a8', 'a9', 'b0']);
+    } finally {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

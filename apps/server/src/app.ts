@@ -71,6 +71,7 @@ import { visibleMessage, type Viewer } from './visibility';
 const LOG_EXPORT_MAX = 20_000;
 import { scheduleBackups } from './backup';
 import {
+  ActionBudget,
   RateLimiter,
   TooManyRequests,
   clientKey,
@@ -582,7 +583,8 @@ export async function buildApp(config: Config) {
     const file = await req.file();
     if (!file) fail(400, 'noFile');
     const buffer = await file.toBuffer();
-    const id = await importAdventure(db, config.dataDir, gm.id, new Uint8Array(buffer), newId(18));
+    // Buffer ist schon ein Uint8Array: keine zweite Kopie im Speicher.
+    const id = await importAdventure(db, config.dataDir, gm.id, buffer, newId(18));
     return { adventure: summary(getAdventure(db, id)!) };
   });
 
@@ -632,10 +634,13 @@ export async function buildApp(config: Config) {
     });
   });
 
+  const actionBudget = new ActionBudget();
+  const viewerKey = (c: Conn) =>
+    `${c.adventureId}|${c.viewer.role === 'gm' ? `gm:${c.viewer.gmId}` : c.viewer.playerId}`;
+
   function attach(ws: WebSocket, conn: Conn) {
     let alive = true;
-    let budget = 40;
-    const refill = setInterval(() => (budget = Math.min(80, budget + 40)), 1000);
+    const budgetKey = viewerKey(conn);
     const ping = setInterval(() => {
       if (!alive) return ws.terminate();
       alive = false;
@@ -643,12 +648,12 @@ export async function buildApp(config: Config) {
     }, 30_000);
     ws.on('pong', () => (alive = true));
     ws.on('close', () => {
-      clearInterval(refill);
       clearInterval(ping);
       rooms.leave(conn);
     });
     ws.on('message', (raw) => {
-      if (--budget < 0) return rooms.send(conn, wsError(new CodedError('tooManyActions')));
+      if (!actionBudget.take(budgetKey))
+        return rooms.send(conn, wsError(new CodedError('tooManyActions')));
       let data: unknown;
       try {
         data = JSON.parse(String(raw));

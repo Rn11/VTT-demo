@@ -53,10 +53,13 @@ export interface ImageResult {
   height: number;
 }
 
+/** Größtes angenommenes Bild (150 Megapixel, z. B. 14 000 × 10 700): begrenzt den Arbeitsspeicher beim Umwandeln. */
+const MAX_INPUT_PIXELS = 150_000_000;
+
 /** Wandelt ein Bild in WebP um (dreht nach EXIF, verkleinert auf max. 8192 px Kantenlänge). */
 export async function processImage(input: Buffer): Promise<ImageResult> {
   try {
-    const img = sharp(input, { limitInputPixels: 400_000_000 }).rotate();
+    const img = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS }).rotate();
     const { data, info } = await img
       .clone()
       .resize({
