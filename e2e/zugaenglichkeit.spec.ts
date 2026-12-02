@@ -55,7 +55,7 @@ test('Start, Übersicht und Spieltisch ohne WCAG-Verstöße', async ({ browser }
     const tab = tabs.nth(i);
     const label = (await tab.textContent())?.trim() ?? String(i);
     await tab.click();
-    await gm.waitForTimeout(200);
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
     found.push(...(await audit(gm, `SL-Reiter ${label}`)));
   }
 
