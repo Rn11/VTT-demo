@@ -41,6 +41,7 @@ import type { Conn, Rooms } from './rooms';
 import { handleCombat, type CombatMessage } from './combat';
 import { handleTable, type TableMessage } from './tables';
 import { handleDrawing, type DrawingMessage } from './drawings';
+import { handlePointer, type PointerMessage } from './pointers';
 
 export class ActionError extends Error {}
 
@@ -190,6 +191,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
   if (msg.type.startsWith('combat.')) {
     handleCombat({ ...ctx, post: (m, asGm) => addMessage(ctx, m, asGm) }, msg as CombatMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('map.')) {
+    const ctxP = { db, rooms, conn, advId, activeSceneId: adv.activeSceneId };
+    handlePointer(ctxP, msg as PointerMessage);
     return;
   }
 

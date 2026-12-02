@@ -76,6 +76,14 @@ export interface Drawing {
   gmOnly: boolean;
 }
 
+/** Geteiltes Lineal: Start- und Endpunkt in Kartenpixeln. */
+export interface RulerLine {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+}
+
 export type HandoutVisibility = 'none' | 'all' | 'some';
 
 export interface Handout {
@@ -222,6 +230,8 @@ export type ServerMessage =
   | { type: 'message'; item: Message }
   | { type: 'audio'; state: AudioState; serverTime: number }
   | { type: 'sfx'; assetId: string; volume: number }
+  | { type: 'ping'; from: string; sceneId: string; x: number; y: number; focus: boolean }
+  | { type: 'ruler'; from: string; sceneId: string; line: RulerLine | null }
   | { type: 'combat'; state: Combat }
   | { type: 'presence'; online: string[] }
   | { type: 'error'; message: string };

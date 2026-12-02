@@ -9,6 +9,7 @@ type StoreState = {
   handouts: Record<string, { title: string }>;
   notes: Record<string, unknown>;
   drawings: Record<string, { kind: string }>;
+  ping: { x: number; y: number } | null;
   audio: { assetId: string | null; playing: boolean } | null;
   adventure: { activeSceneId: string | null };
   scenes: Record<string, { name: string }>;
@@ -139,6 +140,13 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect.poll(async () => Object.keys((await state(gm)).drawings).length).toBe(0);
   await player.keyboard.press('Escape');
   await player.getByRole('button', { name: 'Zeichnen' }).click();
+
+  // Ping: Doppelklick der SL erscheint beim Spieler
+  const pingAt = await toPage(gm, hero.x + 40, hero.y + 40);
+  await gm.mouse.dblclick(pingAt.x, pingAt.y);
+  await expect
+    .poll(async () => Math.abs(((await state(player)).ping?.x ?? -1e6) - (hero.x + 40)))
+    .toBeLessThan(2);
 
   // Handout aufdecken
   await gm.getByRole('tab', { name: 'Handouts' }).click();

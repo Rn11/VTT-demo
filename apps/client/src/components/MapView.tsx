@@ -20,6 +20,7 @@ import { FogLayer } from './map/FogLayer';
 import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer } from './map/MeasureLayer';
 import { DrawController, isDrawTool } from './map/DrawController';
+import { PingLayer } from './map/PingLayer';
 import { InitiativeBar } from './CombatPanel';
 import { Dice3DOverlay } from './Dice3D';
 
@@ -28,6 +29,8 @@ const MIN_SHAPE_STEP = 4;
 
 const fogOp = (tool: MapTool) => (tool.startsWith('fog-reveal') ? 'reveal' : 'hide');
 const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
+/** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
+const RULER_SEND_MS = 80;
 
 /* ---------- Texturen ---------- */
 
@@ -161,6 +164,11 @@ class MapRenderer {
   /** Startpunkt des Lineals (Kartenkoordinaten). */
   private ruler: { x: number; y: number } | null = null;
   private draw = new DrawController();
+  private pings: PingLayer;
+  private lastPing = 0;
+  private remoteRulers = new Map<string, MeasureLayer>();
+  /** Zeitpunkt des letzten gesendeten Lineal-Updates; 0 = nichts geteilt. */
+  private rulerSent = 0;
   private pan: { x: number; y: number; wx: number; wy: number } | null = null;
   private state: GameState | null = null;
   private destroyed = false;
@@ -188,7 +196,9 @@ class MapRenderer {
     app.stage.on('pointerupoutside', () => this.onUp());
     app.canvas.addEventListener('wheel', this.onWheel, { passive: false });
     app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    app.canvas.addEventListener('dblclick', this.finishShape);
+    this.pings = new PingLayer(app.ticker);
+    this.world.addChild(this.pings.root);
+    app.canvas.addEventListener('dblclick', this.onDoubleClick);
     window.addEventListener('keydown', this.onKey);
     app.canvas.addEventListener('pointerdown', this.onTouchDown);
     app.canvas.addEventListener('pointermove', this.onTouchMove);
@@ -215,6 +225,7 @@ class MapRenderer {
     }
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
+    this.syncSignals(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
     const drawing = isFogTool(s.mapTool);
     const blocking = drawing || s.mapTool === 'ruler' || isDrawTool(s.mapTool);
@@ -338,6 +349,10 @@ class MapRenderer {
       this.addShapePoint(tool, this.world.toLocal(e.global));
       return;
     }
+    if (tool === 'pan' && e.button === 0 && e.altKey) {
+      this.sendPing(e.global.x, e.global.y, e.shiftKey);
+      return;
+    }
     if (e.button === 0) {
       const p = this.world.toLocal(e.global);
       if (this.draw.down(tool, p.x, p.y, this.world.scale.x)) return;
@@ -372,7 +387,7 @@ class MapRenderer {
       this.draw.move(p.x, p.y);
     } else if (this.ruler) {
       const p = this.world.toLocal(e.global);
-      this.showMeasure(this.ruler.x, this.ruler.y, p.x, p.y);
+      this.showMeasure(this.ruler.x, this.ruler.y, p.x, p.y, true);
     } else if (this.shape) {
       const p = this.world.toLocal(e.global);
       this.shape.cursor = { x: p.x, y: p.y };
@@ -385,15 +400,95 @@ class MapRenderer {
     }
   }
 
-  private showMeasure(ax: number, ay: number, bx: number, by: number): void {
+  private showMeasure(ax: number, ay: number, bx: number, by: number, share = false): void {
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
-    if (scene) this.measureLayer.show(scene, ax, ay, bx, by, this.world.scale.x);
+    if (!scene) return;
+    this.measureLayer.show(scene, ax, ay, bx, by, this.world.scale.x);
+    const now = performance.now();
+    if (share && useGame.getState().shareRuler && now - this.rulerSent > RULER_SEND_MS) {
+      this.rulerSent = now;
+      const r = Math.round;
+      send({
+        type: 'map.ruler',
+        sceneId: scene.id,
+        line: { ax: r(ax), ay: r(ay), bx: r(bx), by: r(by) },
+      });
+    }
   }
+
+  private stopSharedRuler(): void {
+    if (!this.rulerSent || !this.sceneId) return;
+    this.rulerSent = 0;
+    send({ type: 'map.ruler', sceneId: this.sceneId, line: null });
+  }
+
+  /* --- Ping und geteilte Lineale --- */
+
+  private syncSignals(s: GameState, scene: Scene): void {
+    const p = s.ping;
+    if (p && p.n !== this.lastPing) {
+      this.lastPing = p.n;
+      if (p.sceneId === scene.id) {
+        const color = p.from === 'gm' ? '#ebcf86' : (s.players[p.from]?.color ?? '#ffffff');
+        this.pings.add(p.x, p.y, color);
+        if (p.focus) this.centerOn(p.x, p.y);
+      }
+    }
+    const seen = new Set<string>();
+    for (const [from, r] of Object.entries(s.rulers)) {
+      if (r.sceneId !== scene.id) continue;
+      seen.add(from);
+      let layer = this.remoteRulers.get(from);
+      if (!layer) {
+        layer = new MeasureLayer();
+        this.remoteRulers.set(from, layer);
+        this.world.addChild(layer.root);
+      }
+      const { ax, ay, bx, by } = r.line;
+      layer.show(scene, ax, ay, bx, by, this.world.scale.x);
+    }
+    for (const [from, layer] of this.remoteRulers)
+      if (!seen.has(from)) {
+        layer.destroy();
+        this.remoteRulers.delete(from);
+      }
+  }
+
+  private centerOn(x: number, y: number): void {
+    const { width, height } = this.app.screen;
+    const sc = this.world.scale.x;
+    this.world.position.set(width / 2 - x * sc, height / 2 - y * sc);
+  }
+
+  private sendPing(globalX: number, globalY: number, focus: boolean): void {
+    if (!this.sceneId) return;
+    const p = this.world.toLocal({ x: globalX, y: globalY });
+    const isGm = useGame.getState().me?.role === 'gm';
+    send({
+      type: 'map.ping',
+      sceneId: this.sceneId,
+      x: Math.round(p.x),
+      y: Math.round(p.y),
+      focus: isGm && focus,
+    });
+  }
+
+  private onDoubleClick = (e: MouseEvent): void => {
+    const tool = useGame.getState().mapTool;
+    if (isFogTool(tool)) {
+      this.finishShape();
+      return;
+    }
+    if (tool !== 'pan') return;
+    const rect = this.app.canvas.getBoundingClientRect();
+    this.sendPing(e.clientX - rect.left, e.clientY - rect.top, e.shiftKey);
+  };
 
   private onUp(): void {
     this.pan = null;
     this.ruler = null;
     this.measureLayer.hide();
+    this.stopSharedRuler();
     this.draw.up();
     if (this.shape?.rect) this.finishShape();
     const d = this.drag;
@@ -560,7 +655,7 @@ class MapRenderer {
 
   destroy(): void {
     this.destroyed = true;
-    this.app.canvas.removeEventListener('dblclick', this.finishShape);
+    this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
     const c = this.app.canvas;
@@ -571,6 +666,8 @@ class MapRenderer {
     c.removeEventListener('pointercancel', this.onTouchEnd);
     this.measureLayer.destroy();
     this.draw.destroy();
+    this.pings.destroy();
+    for (const r of this.remoteRulers.values()) r.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
   }
@@ -585,6 +682,17 @@ export function mapCenter(): { x: number; y: number } | null {
 
 function isCoarsePointer(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
+}
+
+/** Bedienhinweis unten links, passend zum Werkzeug. */
+function hintFor(tool: MapTool): string {
+  if (tool === 'ruler') return t('rulerHint');
+  if (tool === 'draw-erase') return t('eraseHint');
+  if (tool === 'draw-text') return t('drawTextHint');
+  if (isDrawTool(tool)) return t('drawHint');
+  if (tool === 'fog-reveal-rect' || tool === 'fog-hide-rect') return t('fogHintRect');
+  if (isFogTool(tool)) return t('fogHintPoly');
+  return isCoarsePointer() ? t('mapHintTouch') : `${t('mapHint')} · ${t('pingHint')}`;
 }
 
 export function MapView() {
@@ -633,22 +741,7 @@ export function MapView() {
   });
   const isGm = useGame((s) => s.me?.role === 'gm');
   const tool = useGame((s) => s.mapTool);
-  const hint =
-    tool === 'ruler'
-      ? t('rulerHint')
-      : isDrawTool(tool)
-        ? t(
-            tool === 'draw-erase'
-              ? 'eraseHint'
-              : tool === 'draw-text'
-                ? 'drawTextHint'
-                : 'drawHint',
-          )
-        : !isFogTool(tool)
-          ? t(isCoarsePointer() ? 'mapHintTouch' : 'mapHint')
-          : tool.endsWith('-rect')
-            ? t('fogHintRect')
-            : t('fogHintPoly');
+  const hint = hintFor(tool);
 
   return (
     <div className="map">
