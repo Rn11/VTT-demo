@@ -80,11 +80,11 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect(gm.locator('.presence')).toContainText('Alex');
 
   // Versteckte Figur und SL-Notizen erreichen den Spieler nicht
-  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(2);
+  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
   const pState = await state(player);
   expect(Object.values(pState.tokens).some((t) => t.name === 'Lauerndes Ungeheuer')).toBe(false);
   expect(Object.keys(pState.notes)).toHaveLength(0);
-  expect(Object.keys((await state(gm)).tokens)).toHaveLength(3);
+  expect(Object.keys((await state(gm)).tokens)).toHaveLength(5);
 
   // Spielleitung zieht die Heldin per Maus; der Spieler sieht die neue Position
   const hero = Object.values((await state(gm)).tokens).find((t) => t.name === 'Heldin')!;
@@ -116,7 +116,7 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await gm.mouse.up();
   await expect.poll(async () => Object.keys((await state(player)).tokens)).toEqual([hero.id]);
   await gm.getByRole('button', { name: 'Alles aufdecken' }).click();
-  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(2);
+  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
   await gm.keyboard.press('Escape');
   await gm.getByLabel('Nebel').click();
   await expect(gm.getByLabel('Nebel')).not.toBeChecked();
@@ -272,7 +272,10 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect(gm.locator('.initiative-bar')).toContainText('Runde 1');
   await expect(player.locator('.initiative-bar')).toContainText('Wache');
   await expect(player.locator('.initiative-bar')).not.toContainText('Ork');
-  await gm.getByRole('button', { name: /Nächster Zug/ }).click();
+  await gm
+    .locator('.initiative-bar')
+    .getByRole('button', { name: /Nächster Zug/ })
+    .click();
   gm.once('dialog', (d) => void d.accept());
   await gm.getByRole('button', { name: 'Kampf beenden' }).click();
   await expect(player.locator('.initiative-bar')).toHaveCount(0);

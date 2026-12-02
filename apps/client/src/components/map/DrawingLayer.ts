@@ -102,7 +102,7 @@ export class DrawingLayer {
       const txt = new Text({
         text: d.text,
         style: {
-          fontFamily: 'Alegreya Sans, system-ui, sans-serif',
+          fontFamily: 'Inter Variable, system-ui, sans-serif',
           fontSize: 10 + d.width * 4,
           fill: d.color,
           stroke: { color: '#000000', width: 3 },

@@ -11,7 +11,7 @@ export class MeasureLayer {
   private label = new Text({
     text: '',
     style: {
-      fontFamily: 'Alegreya Sans, system-ui, sans-serif',
+      fontFamily: 'Inter Variable, system-ui, sans-serif',
       fontSize: 16,
       fill: '#ffffff',
       stroke: { color: '#000000', width: 4 },

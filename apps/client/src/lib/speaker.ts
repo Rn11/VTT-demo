@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import type { Character } from '@vtt/shared';
-import { useGame } from './store';
+import type { Character, Token } from '@vtt/shared';
+import { shownSceneId, useGame } from './store';
 
 /*
  * „Ich spiele als …“: Für welchen Charakter dieser Browser spricht und würfelt.
@@ -41,10 +41,42 @@ export function speakableCharacters(
     : all.filter((c) => c.ownerPlayerId !== null && c.ownerPlayerId === playerId);
 }
 
-/** Aktuell gewählter Charakter (oder null = ohne Charakter). */
+export interface SpeakerOption {
+  id: string;
+  name: string;
+  kind: 'character' | 'token';
+}
+
+/**
+ * Alles, wofür dieser Browser sprechen und würfeln darf: Charaktere und – nur für die
+ * Spielleitung – Figuren ohne Spieler (Monster, NSC) der gezeigten Szene.
+ */
+export function speakerOptions(
+  characters: Record<string, Character>,
+  tokens: Record<string, Token>,
+  sceneId: string | null,
+  role: 'gm' | 'player' | undefined,
+  playerId: string | null | undefined,
+): SpeakerOption[] {
+  const chars: SpeakerOption[] = speakableCharacters(characters, role, playerId).map((c) => ({
+    id: c.id,
+    name: c.name,
+    kind: 'character',
+  }));
+  if (role !== 'gm') return chars;
+  const figures: SpeakerOption[] = Object.values(tokens)
+    .filter((tok) => tok.sceneId === sceneId && tok.ownerPlayerId === null && tok.name.trim())
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((tok) => ({ id: tok.id, name: tok.name, kind: 'token' }));
+  return [...chars, ...figures];
+}
+
+/** Aktuell gewählter Sprecher (oder null = ohne Charakter). */
 export function useSpeaker(): string | null {
   const adventureId = useGame((s) => s.adventure?.id);
   const characters = useGame((s) => s.characters);
+  const tokens = useGame((s) => s.tokens);
+  const sceneId = useGame(shownSceneId);
   const me = useGame((s) => s.me);
   const stored = useSyncExternalStore(
     (cb) => {
@@ -53,7 +85,7 @@ export function useSpeaker(): string | null {
     },
     () => read(adventureId),
   );
-  const options = speakableCharacters(characters, me?.role, me?.playerId);
+  const options = speakerOptions(characters, tokens, sceneId, me?.role, me?.playerId);
   if (stored === null) return null;
   if (stored && options.some((c) => c.id === stored)) return stored;
   // Nichts (Gültiges) gewählt: Spieler mit genau einem Charakter sprechen automatisch als dieser.

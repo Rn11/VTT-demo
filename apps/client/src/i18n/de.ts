@@ -326,8 +326,13 @@ export const de = {
   tableRollOpen: 'Würfeln',
   tableRollHidden: 'Verdeckt',
 
-  dice3d: '3D',
   dice3dHint: '3D-Würfel über der Karte zeigen (nur auf diesem Gerät)',
+  diceOptions: 'Würfel',
+  diceStyle: 'Würfel-Aussehen',
+  diceStyleGlass: 'Glas',
+  diceStyleMarble: 'Marmor',
+  diceStyleGem: 'Edelstein',
+  diceStyleClassic: 'Klassisch',
 
   // Kampf
   tabCombat: 'Kampf',
@@ -354,6 +359,20 @@ export const de = {
   effectName: 'Effekt',
   effectRounds: 'Runden',
   effectAdd: '+ Effekt',
+  effectNamePlaceholder: 'z. B. Vergiftet, Segen, Brennt',
+  effectDuration: 'Dauer',
+  effectHelp:
+    'Zählt zu Beginn jedes Zugs dieser Figur eine Runde herunter und endet dann von selbst.',
+  combatActAs: 'Als {name} würfeln und sprechen (Protokoll)',
+  combatOnTurn: 'am Zug',
+  combatHelpGm:
+    'Initiative eintragen oder 🎲 würfeln, dann „Kampf beginnen“. Für Monster 🗣️ wählen und im Protokoll würfeln – der Wurf erscheint unter dem Monsternamen.',
+  speakerFigures: 'Figuren auf der Karte',
+  expand: 'Aufklappen',
+  collapse: 'Einklappen',
+  monsterTurn: '{name} ist am Zug',
+  monsterExpr: 'z. B. 1W20+4',
+  monsterLabel: 'Wofür? z. B. Angriff',
   effectRemove: 'Effekt entfernen',
   effectLeft: '{n} Rd.',
 } as const;

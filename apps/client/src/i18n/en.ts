@@ -310,8 +310,13 @@ export const en: Dict = {
   tableRollOpen: 'Roll',
   tableRollHidden: 'Hidden',
 
-  dice3d: '3D',
   dice3dHint: 'Show 3D dice over the map (this device only)',
+  diceOptions: 'Dice',
+  diceStyle: 'Dice look',
+  diceStyleGlass: 'Glass',
+  diceStyleMarble: 'Marble',
+  diceStyleGem: 'Gem',
+  diceStyleClassic: 'Classic',
 
   // Combat
   tabCombat: 'Combat',
@@ -338,6 +343,20 @@ export const en: Dict = {
   effectName: 'Effect',
   effectRounds: 'Rounds',
   effectAdd: '+ Effect',
+  effectNamePlaceholder: 'e.g. Poisoned, Blessed, Burning',
+  effectDuration: 'Duration',
+  effectHelp:
+    'Counts down one round at the start of each of this figure’s turns and then ends on its own.',
+  combatActAs: 'Roll and speak as {name} (log)',
+  combatOnTurn: 'on turn',
+  combatHelpGm:
+    'Enter initiative or roll 🎲, then “Start combat”. For monsters pick 🗣️ and roll in the log – the roll shows under the monster’s name.',
+  speakerFigures: 'Figures on the map',
+  expand: 'Expand',
+  collapse: 'Collapse',
+  monsterTurn: '{name}’s turn',
+  monsterExpr: 'e.g. 1d20+4',
+  monsterLabel: 'What for? e.g. Attack',
   effectRemove: 'Remove effect',
   effectLeft: '{n} rd.',
 };
