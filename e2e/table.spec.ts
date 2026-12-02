@@ -115,6 +115,15 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await gm.mouse.move(c1.x, c1.y, { steps: 5 });
   await gm.mouse.up();
   await expect.poll(async () => Object.keys((await state(player)).tokens)).toEqual([hero.id]);
+  // Pinsel: Heldin wieder zudecken
+  await gm.getByRole('button', { name: 'Zudecken 🖌' }).click();
+  const b0 = await toPage(gm, hero.x + 100, hero.y + 70);
+  const b1 = await toPage(gm, hero.x + 180, hero.y + 70);
+  await gm.mouse.move(b0.x, b0.y);
+  await gm.mouse.down();
+  await gm.mouse.move(b1.x, b1.y, { steps: 6 });
+  await gm.mouse.up();
+  await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(0);
   await gm.getByRole('button', { name: 'Alles aufdecken' }).click();
   await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
   await gm.keyboard.press('Escape');

@@ -250,6 +250,35 @@ describe('Spielfiguren und Szenen', () => {
 });
 
 describe('Nebel des Krieges', () => {
+  it('Pinselstrich deckt fremde Figuren für Spieler auf', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const token = a.state.tokens[0]!;
+    const covered = a.next((m) => m.type === 'snapshot');
+    g.send({ type: 'fog.update', sceneId, enabled: true });
+    const s1 = await covered;
+    expect(s1.type === 'snapshot' && s1.state.tokens).toEqual([]);
+
+    const { x, y } = token;
+    const revealed = a.next((m) => m.type === 'snapshot');
+    g.send({
+      type: 'fog.update',
+      sceneId,
+      add: { op: 'reveal', points: [x - 200, y + 20, x + 200, y + 20], brush: 30 },
+    });
+    const s2 = await revealed;
+    expect(s2.type === 'snapshot' && s2.state.tokens.map((t) => t.id)).toEqual([token.id]);
+
+    const hidden = a.next((m) => m.type === 'snapshot');
+    g.send({ type: 'fog.update', sceneId, add: { op: 'hide', points: [x, y], brush: 10 } });
+    const s3 = await hidden;
+    expect(s3.type === 'snapshot' && s3.state.tokens).toEqual([]);
+  });
+
   it('verbirgt fremde Figuren unter dem Nebel und zeigt aufgedeckte', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm, true);
