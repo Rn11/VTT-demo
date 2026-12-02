@@ -1,12 +1,59 @@
+import { describeTerm, germanExpression, type RolledTerm } from '@vtt/shared';
 import { de, type Dict } from './de';
+import { en } from './en';
 
 export type TextKey = keyof Dict;
+export type Lang = 'de' | 'en';
 
-const dict: Dict = de;
+const STORAGE_KEY = 'vtt.lang';
+const dicts: Record<Lang, Dict> = { de, en };
+
+/** Gespeicherte Wahl, sonst Browsersprache (Deutsch für de-*, sonst Englisch). */
+export function detectLang(stored: string | null, browser: string | undefined): Lang {
+  if (stored === 'de' || stored === 'en') return stored;
+  return (browser ?? 'de').toLowerCase().startsWith('de') ? 'de' : 'en';
+}
+
+function readStored(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export const lang: Lang =
+  typeof window === 'undefined' ? 'de' : detectLang(readStored(), navigator.language);
+const dict: Dict = dicts[lang];
+if (typeof document !== 'undefined') document.documentElement.lang = lang;
+
+/** Sprache wechseln: speichern und Seite neu laden (Texte sind nicht reaktiv). */
+export function switchLang(): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, lang === 'de' ? 'en' : 'de');
+  } catch {
+    /* privates Fenster: Wechsel gilt dann nicht dauerhaft */
+  }
+  location.reload();
+}
 
 /** Text holen und Platzhalter wie {name} ersetzen. */
 export function t(key: TextKey, vars?: Record<string, string | number>): string {
   let s = dict[key];
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
+}
+
+/** Würfelausdruck für die Anzeige: W (Deutsch) bzw. d (Englisch). */
+export function diceExpr(expression: string): string {
+  if (lang === 'de') return germanExpression(expression);
+  return expression.replace(/[dw]%/gi, 'd100').replace(/[dw]/gi, 'd');
+}
+
+/** Beschreibung eines Würfelterms in der aktuellen Sprache. */
+export function describeDice(term: Extract<RolledTerm, { type: 'dice' }>): string {
+  if (lang === 'de') return describeTerm(term);
+  const base = `${term.count > 1 ? term.count : ''}d${term.sides}`;
+  if (!term.keep) return base;
+  return `${base}, keep ${term.keep.mode === 'high' ? 'highest' : 'lowest'} ${term.keep.count}`;
 }

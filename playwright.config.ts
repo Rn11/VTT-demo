@@ -12,6 +12,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1400, height: 900 },
     trace: 'retain-on-failure',
+    locale: 'de-DE',
   },
   projects: [
     {

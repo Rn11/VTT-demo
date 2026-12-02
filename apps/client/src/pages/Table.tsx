@@ -6,6 +6,7 @@ import { socket, send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
+import { LanguageToggle } from '../components/ui';
 import { LogPanel } from '../components/LogPanel';
 import { HandoutsPanel } from '../components/HandoutsPanel';
 import { CharactersPanel } from '../components/CharactersPanel';
@@ -104,7 +105,7 @@ function TopBar() {
       )}
       <span className="grow" />
       {status === 'offline' && <span className="badge warn">{t('offline')}</span>}
-      <ul className="presence" aria-label="Spieler">
+      <ul className="presence" aria-label={t('tabPlayers')}>
         <li
           className={online.includes('gm') ? 'on' : 'off'}
           title={`${t('gm')} – ${online.includes('gm') ? t('online') : t('offlineShort')}`}
@@ -118,11 +119,12 @@ function TopBar() {
             title={online.includes(p.id) ? t('online') : t('offlineShort')}
           >
             <span className="dot" style={{ background: p.color }} /> {p.name}
-            {me?.playerId === p.id ? ' (du)' : ''}
+            {me?.playerId === p.id ? ` ${t('youSuffix')}` : ''}
           </li>
         ))}
       </ul>
       <SoundButton />
+      <LanguageToggle />
       {isGm && adventure?.inviteToken && (
         <button
           type="button"

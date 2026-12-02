@@ -14,6 +14,12 @@ export const de = {
   confirmDelete: '„{name}“ wirklich löschen?',
   copied: 'Kopiert!',
   error: 'Fehler',
+  /** Knopf zum Umschalten: zeigt die jeweils andere Sprache. */
+  language: 'Language: English',
+  diceLetter: 'W',
+  timeLocale: 'de-DE',
+  dieNotCounted: '(zählt nicht)',
+  youSuffix: '(du)',
 
   // Anmeldung
   setupTitle: 'Willkommen! Lege das erste Spielleiter-Konto an',

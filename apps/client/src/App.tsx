@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type Gm } from './lib/api';
 import { usePath } from './lib/router';
 import { t } from './i18n';
+import { LanguageToggle } from './components/ui';
 import { AuthPage } from './pages/Auth';
 import { Dashboard } from './pages/Dashboard';
 import { JoinPage } from './pages/Join';
@@ -32,6 +33,16 @@ function Home() {
 
 export function App() {
   const path = usePath();
+  const isTable = /^\/a\//.test(path);
+  return (
+    <>
+      <Page path={path} />
+      {!isTable && <LanguageToggle className="secondary small lang-corner" />}
+    </>
+  );
+}
+
+function Page({ path }: { path: string }) {
   const join = /^\/join\/([^/]+)$/.exec(path);
   if (join) return <JoinPage token={decodeURIComponent(join[1]!)} />;
   const rejoin = /^\/rejoin\/([^/]+)$/.exec(path);

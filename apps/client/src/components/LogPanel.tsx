@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Message, RolledTerm } from '@vtt/shared';
-import {
-  describeTerm,
-  germanExpression,
-  naturalD20,
-  percentileOutcome,
-  type SuccessLevel,
-} from '@vtt/shared/dice';
+import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
 import { send } from '../lib/socket';
 import { setSpeaker, speakableCharacters, useSpeaker } from '../lib/speaker';
 import { useGame } from '../lib/store';
-import { t, type TextKey } from '../i18n';
+import { describeDice, diceExpr, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
@@ -35,7 +29,7 @@ function Term({ term, first }: { term: RolledTerm; first: boolean }) {
     );
   }
   return (
-    <span className="term" title={describeTerm(term)}>
+    <span className="term" title={describeDice(term)}>
       {sign && <span className="op">{sign}</span>}
       {term.rolls.map((d, i) => (
         <RolledDie key={i} sides={term.sides} value={d.value} kept={d.kept} />
@@ -47,7 +41,7 @@ function Term({ term, first }: { term: RolledTerm; first: boolean }) {
 function RollBody({ m }: { m: Message }) {
   const r = m.roll!;
   const dice = r.terms.filter((x): x is Extract<RolledTerm, { type: 'dice' }> => x.type === 'dice');
-  const keepNote = dice.filter((d) => d.keep).map(describeTerm);
+  const keepNote = dice.filter((d) => d.keep).map(describeDice);
   const nat = naturalD20(r);
   const outcome = m.target !== null ? percentileOutcome(r.total, m.target) : null;
   const simple = r.terms.length === 1 && dice.length === 1 && dice[0]!.count === 1;
@@ -55,8 +49,8 @@ function RollBody({ m }: { m: Message }) {
   return (
     <div className="roll">
       <div className="roll-what">
-        {t('rolls')} <strong>{m.text || germanExpression(r.expression)}</strong>
-        {m.text && <span className="expr"> · {germanExpression(r.expression)}</span>}
+        {t('rolls')} <strong>{m.text || diceExpr(r.expression)}</strong>
+        {m.text && <span className="expr"> · {diceExpr(r.expression)}</span>}
       </div>
       {keepNote.length > 0 && <div className="roll-note">{keepNote.join(' · ')}</div>}
       <div className="roll-line">
@@ -92,7 +86,7 @@ function RollBody({ m }: { m: Message }) {
 }
 
 function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
-  const time = new Date(m.createdAt).toLocaleTimeString('de-DE', {
+  const time = new Date(m.createdAt).toLocaleTimeString(t('timeLocale'), {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -200,11 +194,14 @@ export function LogPanel() {
               type="button"
               className="die-btn"
               onClick={() => roll(`d${s}`)}
-              title={`W${s}`}
-              aria-label={`W${s}`}
+              title={`${t('diceLetter')}${s}`}
+              aria-label={`${t('diceLetter')}${s}`}
             >
               <DieIcon sides={s} size={20} />
-              <span>W{s}</span>
+              <span>
+                {t('diceLetter')}
+                {s}
+              </span>
             </button>
           ))}
         </div>

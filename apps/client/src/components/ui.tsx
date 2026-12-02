@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Asset, AssetKind } from '@vtt/shared';
 import { assetUrl, uploadAsset } from '../lib/api';
 import { useGame } from '../lib/store';
-import { t } from '../i18n';
+import { switchLang, t } from '../i18n';
 
 export function useAssets(kind: AssetKind): Asset[] {
   const assets = useGame((s) => s.assets);
@@ -144,5 +144,14 @@ export function Modal({
         <div className="modal-body">{children}</div>
       </div>
     </div>
+  );
+}
+
+/** Umschalter Deutsch/Englisch (zeigt die jeweils andere Sprache). */
+export function LanguageToggle({ className = 'secondary small' }: { className?: string }) {
+  return (
+    <button type="button" className={className} onClick={switchLang} data-testid="lang-toggle">
+      {t('language')}
+    </button>
   );
 }
