@@ -17,6 +17,7 @@ import { send } from '../lib/socket';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { InitiativeBar } from './CombatPanel';
+import { Dice3DOverlay } from './Dice3D';
 
 /* ---------- Texturen ---------- */
 
@@ -469,6 +470,7 @@ export function MapView() {
       <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!hasScene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
       <InitiativeBar />
+      <Dice3DOverlay />
       <div className="map-hint">{t(isCoarsePointer() ? 'mapHintTouch' : 'mapHint')}</div>
     </div>
   );

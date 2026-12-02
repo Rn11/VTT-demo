@@ -222,6 +222,9 @@ export const en: Dict = {
   tableRollOpen: 'Roll',
   tableRollHidden: 'Hidden',
 
+  dice3d: '3D',
+  dice3dHint: 'Show 3D dice over the map (this device only)',
+
   // Combat
   tabCombat: 'Combat',
   combatRound: 'Round {n}',

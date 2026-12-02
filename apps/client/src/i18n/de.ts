@@ -237,6 +237,9 @@ export const de = {
   tableRollOpen: 'Würfeln',
   tableRollHidden: 'Verdeckt',
 
+  dice3d: '3D',
+  dice3dHint: '3D-Würfel über der Karte zeigen (nur auf diesem Gerät)',
+
   // Kampf
   tabCombat: 'Kampf',
   combatRound: 'Runde {n}',
