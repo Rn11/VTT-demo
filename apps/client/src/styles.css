@@ -2035,3 +2035,11 @@ button {
     filter: brightness(1.8);
   }
 }
+
+/* Kartenstapel (neben den Uhren) */
+.deck-back {
+  font-size: 1.9rem;
+  line-height: 1;
+  padding-left: 4px;
+  color: #e9dcbc;
+}

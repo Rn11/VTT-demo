@@ -124,6 +124,16 @@ CREATE TABLE IF NOT EXISTS clocks (
   players_can_edit INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS decks (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  cards TEXT NOT NULL,
+  pile TEXT NOT NULL,
+  visible INTEGER NOT NULL DEFAULT 1,
+  players_can_draw INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS roll_tables (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,

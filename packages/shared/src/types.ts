@@ -2,6 +2,7 @@ import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
 import type { Clock } from './clocks';
+import type { Deck } from './decks';
 
 export type Role = 'gm' | 'player';
 
@@ -254,6 +255,7 @@ export interface Snapshot {
   rollTables: RollTable[];
   drawings: Drawing[];
   clocks: Clock[];
+  decks: Deck[];
   messages: Message[];
   audio: AudioState;
   combat: Combat;
@@ -273,6 +275,7 @@ export interface EntityMap {
   rollTable: RollTable;
   drawing: Drawing;
   clock: Clock;
+  deck: Deck;
 }
 
 export type EntityKind = keyof EntityMap;

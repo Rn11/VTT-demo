@@ -7,6 +7,9 @@ import {
   CLOCK_MAX_SEGMENTS,
   CLOCK_MIN_SEGMENTS,
   MAX_CLOCKS,
+  MAX_DECKS,
+  MAX_DECK_CARDS,
+  DECK_CARD_MAX_LENGTH,
   clampFilled,
   CodedError,
   DRAWING_KINDS,
@@ -24,7 +27,8 @@ import {
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
-import { loadAdventureData, toAssetRow, type AssetRow } from './repo';
+import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
+import { shuffledPile } from './decks';
 
 /*
  * Export eines Abenteuers als ZIP: adventure.json + Dateien unter files/.
@@ -137,6 +141,30 @@ const exportSchema = z.object({
     )
     .max(MAX_CLOCKS)
     .default([]),
+  decks: z
+    .array(
+      z.object({
+        id: idS,
+        name: z.string().trim().min(1).max(80),
+        cards: z
+          .array(z.string().trim().min(1).max(DECK_CARD_MAX_LENGTH))
+          .min(1)
+          .max(MAX_DECK_CARDS),
+        pile: z
+          .array(
+            z
+              .number()
+              .int()
+              .min(0)
+              .max(MAX_DECK_CARDS - 1),
+          )
+          .max(MAX_DECK_CARDS),
+        visible: z.boolean(),
+        playersCanDraw: z.boolean(),
+      }),
+    )
+    .max(MAX_DECKS)
+    .default([]),
   drawings: z
     .array(
       z.object({
@@ -189,6 +217,11 @@ export type ExportData = z.infer<typeof exportSchema>;
 
 export class ImportError extends CodedError {}
 
+/** Stapelreihenfolge aus einer Datei: jede Karte höchstens einmal, alle Indizes gültig. */
+function validPile(pile: number[], size: number): boolean {
+  return pile.every((i) => i < size) && new Set(pile).size === pile.length;
+}
+
 export function exportAdventure(
   db: Db,
   dataDir: string,
@@ -230,6 +263,20 @@ export function exportAdventure(
     notes: data.notes.map(({ updatedAt: _u, ...n }) => n),
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
     clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
+    decks: (
+      db
+        .prepare('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid')
+        .all(adventureId) as Record<string, unknown>[]
+    )
+      .map(toDeckRow)
+      .map(({ deck, cards, pile }) => ({
+        id: deck.id,
+        name: deck.name,
+        cards,
+        pile,
+        visible: deck.visible,
+        playersCanDraw: deck.playersCanDraw,
+      })),
     drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
   };
@@ -413,6 +460,20 @@ async function writeImport(
         clampFilled(c.filled, c.segments),
         c.visible ? 1 : 0,
         c.playersCanEdit ? 1 : 0,
+        now,
+      );
+    }
+    for (const d of parsed.decks) {
+      db.prepare(
+        'INSERT INTO decks (id, adventure_id, name, cards, pile, visible, players_can_draw, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(d.id),
+        advId,
+        d.name,
+        JSON.stringify(d.cards),
+        JSON.stringify(validPile(d.pile, d.cards.length) ? d.pile : shuffledPile(d.cards.length)),
+        d.visible ? 1 : 0,
+        d.playersCanDraw ? 1 : 0,
         now,
       );
     }
