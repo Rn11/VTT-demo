@@ -1,3 +1,5 @@
+// Pixi ohne eval: nötig, weil die Content-Security-Policy kein 'unsafe-eval' erlaubt.
+import 'pixi.js/unsafe-eval';
 import { useEffect, useRef } from 'react';
 import {
   Application,
