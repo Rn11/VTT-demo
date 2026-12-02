@@ -14,6 +14,8 @@ export const de = {
   confirmDelete: '„{name}“ wirklich löschen?',
   copied: 'Kopiert!',
   error: 'Fehler',
+  crashed: 'Hier ist etwas schiefgelaufen. Neu laden hilft meistens.',
+  reload: 'Neu laden',
   /** Knopf zum Umschalten: zeigt die jeweils andere Sprache. */
   language: 'Language: English',
   diceLetter: 'W',

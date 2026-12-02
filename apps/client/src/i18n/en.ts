@@ -16,6 +16,8 @@ export const en: Dict = {
   confirmDelete: 'Really delete “{name}”?',
   copied: 'Copied!',
   error: 'Error',
+  crashed: 'Something went wrong. Reloading usually helps.',
+  reload: 'Reload',
   language: 'Sprache: Deutsch',
   diceLetter: 'd',
   timeLocale: 'en-GB',
