@@ -63,6 +63,11 @@ export interface Die3D {
 }
 
 const MAX_DICE = 10;
+/** Kamerahöhe über dem Tisch: kleiner = größere Würfel. */
+const CAMERA_HEIGHT = 15;
+/** Wurfbereich in Bildkoordinaten (−1…1): Rand frei, damit große Würfel nicht angeschnitten werden. */
+const EDGE_X = 0.78;
+const EDGE_Y = 0.62;
 const HOLD_MS = 1500;
 const FADE_MS = 450;
 const EDGE_RADIUS: Record<ShapeKey, number> = {
@@ -183,12 +188,22 @@ function numberTexture(text: string, ink: string): CanvasTexture {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
-  g.lineWidth = 8;
-  g.strokeStyle = 'rgba(0,0,0,0.35)';
+  const underline = (dx: number, dy: number) => {
+    if (text === '6' || text === '9') g.fillRect(40 + dx, 104 + dy, 48, 7);
+  };
+  // Eingraviert: dunkle Kante oben links, heller Grat unten rechts, darauf die Farbe.
+  g.fillStyle = 'rgba(0,0,0,0.55)';
+  g.fillText(text, 62, 63);
+  underline(-2, -3);
+  g.fillStyle = 'rgba(255,255,255,0.28)';
+  g.fillText(text, 65.5, 68);
+  underline(1.5, 2);
+  g.lineWidth = 3;
+  g.strokeStyle = 'rgba(0,0,0,0.3)';
   g.strokeText(text, 64, 66);
   g.fillStyle = ink;
   g.fillText(text, 64, 66);
-  if (text === '6' || text === '9') g.fillRect(40, 104, 48, 7);
+  underline(0, 0);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   tex.anisotropy = 4;
@@ -217,6 +232,8 @@ function decal(
   );
   m.position.copy(at).addScaledVector(normal, 0.004);
   m.renderOrder = 3;
+  // Seitennormale merken: abgewandte Ziffern werden ausgeblendet (sonst scheinen sie durch).
+  m.userData.faceNormal = normal.clone();
   m.up.copy(up);
   m.lookAt(at.clone().add(normal));
   return m;
@@ -276,6 +293,20 @@ function labelDie(
 
 /* ---------- Szene ---------- */
 
+const tmpNormal = new Vector3();
+const tmpView = new Vector3();
+
+/** Ziffern auf abgewandten Seiten ausblenden – bei durchsichtigen Würfeln schienen sie durch. */
+function hideAwayLabels(group: Group, eye: Vector3): void {
+  for (const c of group.children) {
+    const n = c.userData.faceNormal as Vector3 | undefined;
+    if (!n) continue;
+    tmpNormal.copy(n).applyQuaternion(group.quaternion);
+    tmpView.copy(eye).sub(group.position).normalize();
+    c.visible = tmpNormal.dot(tmpView) > 0.05;
+  }
+}
+
 /** Bereich des Tisches (y = 0), der im Bild sichtbar ist. */
 function visibleBounds(camera: PerspectiveCamera): Bounds {
   const ray = new Raycaster();
@@ -284,10 +315,10 @@ function visibleBounds(camera: PerspectiveCamera): Bounds {
     const t = -ray.ray.origin.y / ray.ray.direction.y;
     return ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
   };
-  const tl = hit(-0.9, 0.85);
-  const tr = hit(0.9, 0.85);
-  const bl = hit(-0.9, -0.85);
-  const br = hit(0.9, -0.85);
+  const tl = hit(-EDGE_X, EDGE_Y);
+  const tr = hit(EDGE_X, EDGE_Y);
+  const bl = hit(-EDGE_X, -EDGE_Y);
+  const br = hit(EDGE_X, -EDGE_Y);
   return {
     minX: Math.max(tl.x, bl.x),
     maxX: Math.min(tr.x, br.x),
@@ -355,8 +386,9 @@ export function playDice(
   canvas.className = 'dice3d';
   host.appendChild(canvas);
 
-  const camera = new PerspectiveCamera(30, width / height, 0.5, 80);
-  camera.position.set(0, 25, 10);
+  // Nah dran: Würfel wirken groß und plastisch (früher 25/10 – zu weit weg).
+  const camera = new PerspectiveCamera(32, width / height, 0.5, 80);
+  camera.position.set(0, CAMERA_HEIGHT, CAMERA_HEIGHT * 0.42);
   camera.lookAt(0, 0, 0.6);
   camera.updateMatrixWorld();
   const bounds = visibleBounds(camera);
@@ -365,13 +397,13 @@ export function playDice(
   const pmrem = new PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = env;
-  scene.environmentIntensity = style === 'classic' ? 0.4 : 0.6;
+  scene.environmentIntensity = style === 'glass' || style === 'gem' ? 0.9 : 0.5;
   scene.add(new HemisphereLight(0xfff1dc, 0x2a2018, 0.9));
   const sun = new DirectionalLight(0xffe2b8, 2.6);
   sun.position.set(-7, 16, 9);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.radius = 4;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 7;
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.03;
   const sc = sun.shadow.camera;
@@ -383,7 +415,7 @@ export function playDice(
   const rim = new DirectionalLight(0x9fc4ff, 0.9);
   rim.position.set(9, 6, -12);
   scene.add(rim);
-  const ground = new Mesh(new PlaneGeometry(80, 80), new ShadowMaterial({ opacity: 0.4 }));
+  const ground = new Mesh(new PlaneGeometry(80, 80), new ShadowMaterial({ opacity: 0.5 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -486,6 +518,7 @@ export function playDice(
       const k = f - Math.floor(f);
       it.group.position.lerpVectors(it.track.positions[i0]!, it.track.positions[i1]!, k);
       it.group.quaternion.slerpQuaternions(it.track.rotations[i0]!, it.track.rotations[i1]!, k);
+      hideAwayLabels(it.group, camera.position);
       const since = elapsed - it.restMs;
       if (since > 0) {
         const p = Math.min(1, since / 700);
