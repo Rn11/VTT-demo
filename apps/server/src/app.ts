@@ -47,7 +47,7 @@ import {
   uniquePlayerName,
   type AdventureRow,
 } from './repo';
-import { foggedMap } from './fogmap';
+import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, type Conn } from './rooms';
 import { ActionError, handleAction } from './actions';
 import {
@@ -101,6 +101,12 @@ const nameSchema = z.string().trim().min(1).max(40);
 const credentials = z.object({ name: nameSchema, password: z.string().min(8).max(200) });
 const loginSchema = z.object({ name: nameSchema, password: z.string().min(1).max(200) });
 const idParam = z.object({ id: z.string().min(1).max(64) });
+/** `?max=` für verkleinerte Karten: nur Zweierpotenzen (übliche Texturgrenzen), begrenzt Cache-Varianten. */
+const MAX_EDGES = [512, 1024, 2048, 4096, 8192, 16384];
+const maxEdgeSchema = z.coerce
+  .number()
+  .int()
+  .refine((n) => MAX_EDGES.includes(n));
 
 const COOKIE_OPTS = {
   httpOnly: true,
@@ -511,15 +517,29 @@ export async function buildApp(config: Config) {
     reply.header('X-Content-Type-Options', 'nosniff');
     const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id) : 'raw';
     if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
+    const query = req.query as Record<string, string | undefined>;
+    const askedEdge = query.max === undefined ? null : parse(maxEdgeSchema, query.max);
+    // Nur verkleinern, wenn das Bild wirklich größer ist (sonst gleiche Arbeit unter neuem Schlüssel).
+    const maxEdge =
+      askedEdge !== null && Math.max(row.width ?? 0, row.height ?? 0) > askedEdge
+        ? askedEdge
+        : null;
     if (view !== 'raw') {
       const fogged = view;
       // Je Spieler, nicht je IP: Eine Gruppe im selben WLAN teilt sich sonst das Limit.
       if (viewer.role === 'player') enforce(limits.fogMap, `fog:${viewer.playerId}`);
       reply.header('Cache-Control', 'private, no-cache');
       reply.type('image/jpeg');
-      return foggedMap(assetPath(config.dataDir, row.file), fogged.fog, fogged);
+      return foggedMap(assetPath(config.dataDir, row.file), fogged.fog, fogged, maxEdge);
     }
-    const thumb = (req.query as Record<string, string | undefined>).thumb === '1' && row.thumb;
+    if (maxEdge !== null && row.kind === 'image') {
+      const who = viewer.role === 'gm' ? viewer.gmId : viewer.playerId;
+      enforce(limits.fogMap, `resize:${who}`);
+      reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+      reply.type('image/webp');
+      return resizedImage(assetPath(config.dataDir, row.file), maxEdge);
+    }
+    const thumb = query.thumb === '1' && row.thumb;
     reply.header('Cache-Control', 'private, max-age=31536000, immutable');
     reply.type(thumb ? 'image/webp' : row.mime);
     return reply.sendFile(thumb || row.file);

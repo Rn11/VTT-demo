@@ -23,7 +23,7 @@ import { MeasureLayer } from './map/MeasureLayer';
 import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { PingLayer } from './map/PingLayer';
-import { dropTexture, loadTexture } from './map/textures';
+import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
 import { InitiativeBar } from './CombatPanel';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
@@ -53,8 +53,13 @@ const DROP_SETTLE_MS = 400;
  */
 function mapUrl(s: GameState, scene: Scene): string | null {
   if (!scene.mapAssetId) return null;
-  const base = assetUrl(scene.mapAssetId);
-  return s.me?.role === 'player' && scene.fog.enabled ? `${base}?f=${fogKey(scene.fog)}` : base;
+  const params = new URLSearchParams();
+  if (s.me?.role === 'player' && scene.fog.enabled) params.set('f', fogKey(scene.fog));
+  // Zu große Karten verkleinert anfordern, sonst bleibt die Fläche auf schwachen Geräten leer.
+  const limit = mapTextureLimit();
+  if (Math.max(scene.mapWidth, scene.mapHeight) > limit) params.set('max', String(limit));
+  const query = params.toString();
+  return query ? `${assetUrl(scene.mapAssetId)}?${query}` : assetUrl(scene.mapAssetId);
 }
 const baseUrl = (url: string) => url.split('?')[0];
 

@@ -24,3 +24,26 @@ export function dropTexture(url: string): void {
   textures.delete(url);
   void p?.then((tex) => tex.destroy(true)).catch(() => undefined);
 }
+
+/** Handys/Tablets: auch bei großer GPU-Grenze nicht mehr laden (Speicher). */
+const TOUCH_TEXTURE_LIMIT = 4096;
+const FALLBACK_TEXTURE_LIMIT = 4096;
+let textureLimit: number | null = null;
+
+/** Größte Kantenlänge, die dieses Gerät als Kartenbild sicher darstellt. */
+export function mapTextureLimit(): number {
+  if (textureLimit !== null) return textureLimit;
+  let gpu = FALLBACK_TEXTURE_LIMIT;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (gl) gpu = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || gpu;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    // ohne WebGL: vorsichtiger Standardwert
+  }
+  const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  // Auf Zweierpotenz abrunden: Der Server kennt nur diese Stufen.
+  const capped = touch ? Math.min(gpu, TOUCH_TEXTURE_LIMIT) : gpu;
+  textureLimit = 2 ** Math.floor(Math.log2(Math.max(512, capped)));
+  return textureLimit;
+}

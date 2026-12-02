@@ -94,11 +94,25 @@ async function loadBase(file: string): Promise<Base> {
   return b;
 }
 
-async function render(file: string, fog: Fog, scene: Scene): Promise<Buffer> {
+/** Zielgröße: höchstens `maxEdge` an der längeren Kante, nie vergrößert. */
+export function fitInside(w: number, h: number, maxEdge: number | null): [number, number] {
+  const k = maxEdge ? Math.min(1, maxEdge / Math.max(w, h)) : 1;
+  return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
+}
+
+async function render(
+  file: string,
+  fog: Fog,
+  scene: Scene,
+  maxEdge: number | null,
+): Promise<Buffer> {
   const b = await loadBase(file);
-  const mask = Buffer.from(fogMaskSvg(fog, scene, b.width, b.height));
+  const [w, h] = fitInside(b.width, b.height, maxEdge);
+  // Maske gleich in Zielgröße: sharp verkleinert vor dem Überlagern.
+  const mask = Buffer.from(fogMaskSvg(fog, scene, w, h));
   // JPEG statt WebP: Bild ist ohnehin deckend, kodiert bei großen Karten mehrfach schneller.
-  return sharp(b.data, { raw: { width: b.width, height: b.height, channels: b.channels } })
+  const img = sharp(b.data, { raw: { width: b.width, height: b.height, channels: b.channels } });
+  return (w === b.width && h === b.height ? img : img.resize(w, h))
     .composite([{ input: mask, blend: 'multiply' }])
     .jpeg({ quality: 90 })
     .toBuffer();
@@ -126,8 +140,13 @@ function remember(key: string, buf: Buffer): void {
 }
 
 /** Vernebeltes Kartenbild (Cache je Datei + vollständigem Nebelstand). */
-export function foggedMap(file: string, fog: Fog, scene: Scene): Promise<Buffer> {
-  const key = `${file}|${scene.mapWidth}x${scene.mapHeight}|${JSON.stringify(fog.shapes)}`;
+export function foggedMap(
+  file: string,
+  fog: Fog,
+  scene: Scene,
+  maxEdge: number | null = null,
+): Promise<Buffer> {
+  const key = `${file}|${maxEdge}|${scene.mapWidth}x${scene.mapHeight}|${JSON.stringify(fog.shapes)}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
@@ -136,7 +155,29 @@ export function foggedMap(file: string, fog: Fog, scene: Scene): Promise<Buffer>
   }
   const inFlight = pending.get(key);
   if (inFlight) return inFlight;
-  const p = limited(() => render(file, fog, scene))
+  const p = limited(() => render(file, fog, scene, maxEdge))
+    .then((buf) => {
+      remember(key, buf);
+      return buf;
+    })
+    .finally(() => pending.delete(key));
+  pending.set(key, p);
+  return p;
+}
+
+/** Verkleinerte Fassung eines Bildes für Geräte mit kleiner Höchst-Texturgröße (gleicher Cache). */
+export function resizedImage(file: string, maxEdge: number): Promise<Buffer> {
+  const key = `${file}|${maxEdge}|resized`;
+  const hit = cache.get(key);
+  if (hit) return Promise.resolve(hit);
+  const inFlight = pending.get(key);
+  if (inFlight) return inFlight;
+  const p = limited(() =>
+    sharp(file)
+      .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .toBuffer(),
+  )
     .then((buf) => {
       remember(key, buf);
       return buf;

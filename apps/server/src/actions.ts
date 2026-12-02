@@ -345,7 +345,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       db.prepare('UPDATE scenes SET fog = ? WHERE id = ?').run(JSON.stringify(fog), s.id);
       rooms.broadcastEntity(advId, 'scene', { ...s, fog });
       // Figuren können unter dem Nebel verschwinden oder auftauchen.
-      if (s.id === adv.activeSceneId) rooms.resyncPlayers(advId);
+      if (s.id === adv.activeSceneId) rooms.refreshTokenVisibility(advId);
       return;
     }
     case 'scene.activate': {
