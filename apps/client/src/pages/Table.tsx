@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AUDIO_CHANNELS } from '@vtt/shared';
 import { api, copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
 import { navigate } from '../lib/router';
@@ -49,7 +50,9 @@ function Errors() {
 
 function SoundButton() {
   const { enabled, blocked, enable } = useSound();
-  const playing = useGame((s) => Boolean(s.audio?.playing && s.audio.assetId));
+  const playing = useGame((s) =>
+    AUDIO_CHANNELS.some((c) => Boolean(s.audio?.[c].playing && s.audio[c].assetId)),
+  );
   if (enabled && !blocked) return null;
   return (
     <button

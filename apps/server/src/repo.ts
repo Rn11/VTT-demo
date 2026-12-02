@@ -13,6 +13,7 @@ import type {
   Scene,
   Token,
 } from '@vtt/shared';
+import { upgradeAudio } from '@vtt/shared';
 import type { Db } from './db';
 
 /* Zeilen aus SQLite haben einen null-Prototyp; wir lesen sie über diese Hilfstypen. */
@@ -39,15 +40,6 @@ export interface AdventureRow {
   audio: AudioState;
 }
 
-export const DEFAULT_AUDIO: AudioState = {
-  assetId: null,
-  playing: false,
-  loop: true,
-  volume: 0.6,
-  position: 0,
-  anchor: 0,
-};
-
 export function toAdventureRow(r: Row): AdventureRow {
   return {
     id: str(r.id),
@@ -55,7 +47,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     name: str(r.name),
     inviteToken: str(r.invite_token),
     activeSceneId: strOrNull(r.active_scene_id),
-    audio: { ...DEFAULT_AUDIO, ...parseJson<Partial<AudioState>>(r.audio, {}) },
+    audio: upgradeAudio(parseJson<unknown>(r.audio, {})),
   };
 }
 
