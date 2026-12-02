@@ -1,0 +1,138 @@
+import { useState, type FormEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import type { QuickRoll } from '@vtt/shared';
+import { send } from '../lib/socket';
+import { useGame, type GameState } from '../lib/store';
+import { t } from '../i18n';
+import { isOwn } from './CombatPanel';
+
+const QUICK_DICE = [20, 12, 10, 8, 6, 4] as const;
+const NO_QUICK_ROLLS: QuickRoll[] = [];
+
+/** Aktueller Kampfteilnehmer, wenn er von der Spielleitung geführt wird (Monster, NSC). */
+function gmTurn(s: GameState) {
+  if (s.me?.role !== 'gm' || !s.combat.active) return null;
+  const c = s.combat.combatants.find((x) => x.id === s.combat.currentId);
+  if (!c || isOwn(s, c)) return null;
+  const ch = c.characterId ? s.characters[c.characterId] : undefined;
+  if (ch?.ownerPlayerId) return null;
+  const tok = c.tokenId ? s.tokens[c.tokenId] : undefined;
+  if (tok?.ownerPlayerId) return null;
+  // Würfe laufen unter dem Charakter bzw. der Figur; ohne beides unter „Spielleitung“.
+  const speaker = ch?.id ?? tok?.id ?? null;
+  return { c, speaker, quickRolls: ch?.quickRolls ?? NO_QUICK_ROLLS };
+}
+
+/**
+ * Spielleitung: Ist ein Monster/NSC am Zug, erscheint diese Box auf der Karte.
+ * Würfeln als dieses Monster und Zug weitergeben, ohne Reiter zu wechseln.
+ */
+export function MonsterTurn() {
+  // useShallow: Selektor liefert ein neues Objekt, Inhalt ist aber stabil.
+  const turn = useGame(useShallow(gmTurn));
+  const [expr, setExpr] = useState('');
+  const [label, setLabel] = useState('');
+  const [hiddenOverride, setHidden] = useState<boolean | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  if (!turn) return null;
+  const { c, speaker, quickRolls } = turn;
+  // Verborgene Monster würfeln standardmäßig verdeckt.
+  const hidden = hiddenOverride ?? c.hidden;
+
+  const roll = (expression: string, fixedLabel?: string) => {
+    if (!expression.trim()) return;
+    const text = (fixedLabel ?? label).trim();
+    send({
+      type: 'dice.roll',
+      expression: expression.trim(),
+      label: text || undefined,
+      hidden,
+      as: speaker,
+    });
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    roll(expr);
+  };
+  const next = () => {
+    setExpr('');
+    setLabel('');
+    setHidden(null);
+    send({ type: 'combat.next' });
+  };
+
+  return (
+    <section className="monster-turn" aria-label={t('monsterTurn', { name: c.name })}>
+      <header>
+        <strong>{t('monsterTurn', { name: c.name })}</strong>
+        <button
+          type="button"
+          className="icon"
+          aria-expanded={!collapsed}
+          title={collapsed ? t('expand') : t('collapse')}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          {collapsed ? '▾' : '▴'}
+        </button>
+      </header>
+      {!collapsed && (
+        <>
+          <div className="monster-dice">
+            {QUICK_DICE.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="small secondary"
+                onClick={() => roll(`d${n}`)}
+              >
+                W{n}
+              </button>
+            ))}
+            {quickRolls.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                className="small"
+                onClick={() => roll(q.expression, q.label)}
+              >
+                🎲 {q.label}
+              </button>
+            ))}
+          </div>
+          <form className="monster-form" onSubmit={submit}>
+            <input
+              value={expr}
+              maxLength={200}
+              placeholder={t('monsterExpr')}
+              aria-label={t('rollField')}
+              onChange={(e) => setExpr(e.target.value)}
+            />
+            <input
+              value={label}
+              maxLength={120}
+              placeholder={t('monsterLabel')}
+              aria-label={t('rollLabel')}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+            <button type="submit" disabled={!expr.trim()}>
+              {t('roll')}
+            </button>
+          </form>
+          <footer>
+            <label className="check" title={t('hiddenRollHint')}>
+              <input
+                type="checkbox"
+                checked={hidden}
+                onChange={(e) => setHidden(e.target.checked)}
+              />{' '}
+              {t('hiddenRoll')}
+            </label>
+            <button type="button" onClick={next}>
+              {t('combatNext')} ▶
+            </button>
+          </footer>
+        </>
+      )}
+    </section>
+  );
+}
