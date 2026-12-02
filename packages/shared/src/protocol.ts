@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONDITIONS } from './types';
+import { CONDITIONS, DRAWING_KINDS } from './types';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -8,12 +8,18 @@ export const DRAWING_MAX_PER_SCENE = 2000;
 /** Größte Anzahl Zeichnungen eines Spielers je Szene. */
 export const DRAWING_MAX_PER_PLAYER = 200;
 
-/** Punktzahl passend zur Art: Text 1 Punkt, Linie/Rechteck/Kreis 2, Freihand ≥ 2 (gerade). */
+/** Größter Radius/Länge einer Zauber-Schablone (Kartenpixel). */
+export const TEMPLATE_MAX_SIZE = 5000;
+
+/** Punktzahl passend zur Art: Text 1 Punkt, Linie/Rechteck/Kreis/Schablone 2, Freihand ≥ 2 (gerade). */
 export function validDrawingShape(d: { kind: string; points: number[]; text: string }): boolean {
   const n = d.points.length;
   if (d.kind === 'text') return n === 2 && d.text.trim().length > 0;
   if (d.kind === 'free') return n >= 4 && n % 2 === 0;
-  return n === 4;
+  if (n !== 4) return false;
+  if (d.kind !== 'cone' && d.kind !== 'burst') return true;
+  const [x0, y0, x1, y1] = d.points as [number, number, number, number];
+  return Math.hypot(x1 - x0, y1 - y0) <= TEMPLATE_MAX_SIZE;
 }
 import { combatMessages } from './combat';
 import { tableMessages } from './tables';
@@ -117,7 +123,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('drawing.create'),
     sceneId: id,
-    kind: z.enum(['free', 'line', 'rect', 'circle', 'text']),
+    kind: z.enum(DRAWING_KINDS),
     points: z
       .array(coord)
       .min(2)

@@ -90,7 +90,9 @@ export type Condition = (typeof CONDITIONS)[number];
 
 export type GridType = 'square' | 'hex';
 
-export type DrawingKind = 'free' | 'line' | 'rect' | 'circle' | 'text';
+/** Arten von Zeichnungen; `cone`/`burst` = Flächen-Schablonen für Zauber (Kegel, Explosion). */
+export const DRAWING_KINDS = ['free', 'line', 'rect', 'circle', 'text', 'cone', 'burst'] as const;
+export type DrawingKind = (typeof DRAWING_KINDS)[number];
 
 /** Zeichnung auf der Karte; `gmOnly` = nur für den Spielleiter sichtbar. */
 export interface Drawing {
@@ -99,7 +101,7 @@ export interface Drawing {
   /** 'gm' oder Spieler-ID. */
   authorId: string;
   kind: DrawingKind;
-  /** Kartenpixel [x0, y0, x1, y1, …]; Linie/Rechteck/Kreis: Start + Ende, Text: Ankerpunkt. */
+  /** Kartenpixel [x0, y0, x1, y1, …]; Linie/Rechteck/Kreis/Schablone: Start + Ende, Text: Ankerpunkt. */
   points: number[];
   color: string;
   width: number;

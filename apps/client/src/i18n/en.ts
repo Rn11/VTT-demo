@@ -259,6 +259,8 @@ export const en: Dict = {
   drawLine: 'Line',
   drawRect: 'Rectangle',
   drawCircle: 'Circle',
+  drawCone: 'Cone ✨',
+  drawBurst: 'Burst ✨',
   drawText: 'Text',
   drawErase: 'Eraser',
   drawColor: 'Color',

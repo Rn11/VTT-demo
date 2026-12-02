@@ -23,7 +23,14 @@ import { EMPTY_COMBAT, localizeError } from '@vtt/shared';
 import { lang } from '../i18n';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
-export type DrawTool = 'draw-free' | 'draw-line' | 'draw-rect' | 'draw-circle' | 'draw-text';
+export type DrawTool =
+  | 'draw-free'
+  | 'draw-line'
+  | 'draw-rect'
+  | 'draw-circle'
+  | 'draw-cone'
+  | 'draw-burst'
+  | 'draw-text';
 export type MapTool =
   | 'pan'
   | 'ruler'

@@ -9,6 +9,7 @@ import {
   MAX_CLOCKS,
   clampFilled,
   CodedError,
+  DRAWING_KINDS,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
   validDrawingShape,
@@ -132,8 +133,8 @@ const exportSchema = z.object({
       z.object({
         id: idS,
         sceneId: idS,
-        kind: z.enum(['free', 'line', 'rect', 'circle', 'text']),
-        points: z.array(z.number().finite()).max(DRAWING_MAX_POINTS * 2),
+        kind: z.enum(DRAWING_KINDS),
+        points: z.array(z.number().finite().min(-100_000).max(100_000)).max(DRAWING_MAX_POINTS * 2),
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
         width: z.number().min(1).max(40),
         text: z.string().max(200),
