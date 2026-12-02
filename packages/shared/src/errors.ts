@@ -47,6 +47,11 @@ const TEXTS = {
   ],
   unknownTemplate: ['Unbekannte Bogenvorlage.', 'Unknown sheet template.'],
   tooManyFields: ['Zu viele Felder.', 'Too many fields.'],
+  sheetTooLarge: ['Der Bogen ist zu groß.', 'The sheet is too large.'],
+  tooManyPlayers: [
+    'Das Abenteuer hat schon {max} Spieler.',
+    'This adventure already has {max} players.',
+  ],
   tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],

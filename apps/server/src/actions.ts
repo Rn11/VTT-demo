@@ -62,6 +62,9 @@ interface Ctx {
   adv: AdventureRow;
 }
 
+/** Höchstgröße eines Charakterbogens (Werte bzw. eigene Felder, als JSON). */
+const SHEET_MAX_CHARS = 64_000;
+
 const deny = (): never => {
   throw new ActionError('forbidden');
 };
@@ -89,6 +92,12 @@ function update(db: Db, table: string, id: string, fields: Record<string, unknow
   if (entries.length === 0) return;
   const sql = `UPDATE ${table} SET ${entries.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`;
   db.prepare(sql).run(...(entries.map(([, v]) => v) as (string | number | null)[]), id);
+}
+
+function sheetJson(value: unknown): string {
+  const json = JSON.stringify(value);
+  if (json.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
+  return json;
 }
 
 const bool = (v: boolean | undefined) => (v === undefined ? undefined : v ? 1 : 0);
@@ -514,11 +523,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         const merged = { ...c.values, ...msg.values };
         if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
+        if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       }
       update(db, 'characters', msg.id, {
         name: msg.name,
         data,
-        custom: msg.custom ? JSON.stringify(msg.custom) : undefined,
+        custom: msg.custom ? sheetJson(msg.custom) : undefined,
         quick_rolls: msg.quickRolls ? JSON.stringify(checkQuickRolls(msg.quickRolls)) : undefined,
         owner_player_id: msg.ownerPlayerId,
       });

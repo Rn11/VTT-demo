@@ -5,6 +5,8 @@ services:
     build: ..
     restart: unless-stopped
     environment:
+      # Proxy-Container im selben Docker-Netz darf die Besucher-IP setzen.
+      TRUST_PROXY: uniquelocal
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
       BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-4}
     volumes:

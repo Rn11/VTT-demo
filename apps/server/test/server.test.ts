@@ -1278,6 +1278,15 @@ describe('Lebenspunkte mit Bogen verknüpfen', () => {
     );
     expect(renamed?.hp).toBe(2);
 
+    // Übergroße Bögen werden abgelehnt (Schutz vor Speicher-/Broadcast-Flut), auch stückweise.
+    const chunk = (from: number) =>
+      Object.fromEntries(
+        Array.from({ length: 10 }, (_, i) => [`feld${from + i}`, 'x'.repeat(3500)]),
+      );
+    await a.act({ type: 'character.update', id: c.id, values: chunk(0) }, isChar);
+    const tooBig = await a.act({ type: 'character.update', id: c.id, values: chunk(10) }, isError);
+    expect(tooBig).toMatchObject({ type: 'error', code: 'sheetTooLarge' });
+
     // SL leert LP an der Figur → Bogenfeld leer.
     const cleared = a.next((m) => charOf(m)?.values['hp'] === '');
     await g.act({ type: 'token.update', id: tok.id, hp: null }, (m) => tokOf(m)?.hp === null);

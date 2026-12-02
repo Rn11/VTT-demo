@@ -3,13 +3,27 @@ import { create } from 'zustand';
 import type { Message } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
-import { DICE_STYLES, type DiceStyle } from '../lib/diceLook';
 import { useMotion } from '../lib/motion';
+import { DICE_SIZE_DEFAULT, DICE_STYLES, type DiceStyle } from '../lib/diceOptions';
 import { diceHits, useSfx } from '../lib/sfx';
 import { Icon } from './Icon';
 
 const KEY = 'vtt.dice3d';
 const STYLE_KEY = 'vtt.diceStyle';
+const SIZE_KEY = 'vtt.diceSize';
+/** Probewurf erst, wenn der Regler kurz ruht (ms). */
+const PREVIEW_DELAY_MS = 350;
+
+function initialSize(): number {
+  try {
+    const v = Number(localStorage.getItem(SIZE_KEY));
+    if (localStorage.getItem(SIZE_KEY) !== null && Number.isFinite(v))
+      return Math.min(1, Math.max(0, v));
+  } catch {
+    /* Speicher gesperrt */
+  }
+  return DICE_SIZE_DEFAULT;
+}
 
 function initialStyle(): DiceStyle {
   try {
@@ -36,11 +50,31 @@ function initial(): boolean {
 export const useDice3D = create<{
   on: boolean;
   style: DiceStyle;
+  /** Würfelgröße 0 (klein) … 1 (groß). */
+  size: number;
+  /** Zähler für Probewürfe (nur lokal, kein echter Wurf). */
+  preview: number;
   toggle(): void;
   setStyle(style: DiceStyle): void;
+  setSize(size: number): void;
+  requestPreview(): void;
 }>((set, get) => ({
   on: initial(),
   style: initialStyle(),
+  size: initialSize(),
+  preview: 0,
+  setSize(size) {
+    const v = Math.min(1, Math.max(0, size));
+    try {
+      localStorage.setItem(SIZE_KEY, String(v));
+    } catch {
+      /* gilt dann nur bis zum Neuladen */
+    }
+    set({ size: v });
+  },
+  requestPreview() {
+    set({ preview: get().preview + 1 });
+  },
   setStyle(style) {
     try {
       localStorage.setItem(STYLE_KEY, style);
@@ -69,7 +103,19 @@ const STYLE_LABEL = {
 
 /** Würfel- und Effekt-Optionen (pro Gerät): 3D an/aus, Aussehen der Würfel, weniger Bewegung. */
 export function Dice3DToggle() {
-  const { on, toggle, style, setStyle } = useDice3D();
+  const { on, toggle, style, setStyle, size, setSize, requestPreview } = useDice3D();
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (previewTimer.current) clearTimeout(previewTimer.current);
+    },
+    [],
+  );
+  const changeSize = (v: number) => {
+    setSize(v);
+    if (previewTimer.current) clearTimeout(previewTimer.current);
+    previewTimer.current = setTimeout(requestPreview, PREVIEW_DELAY_MS);
+  };
   const motion = useMotion();
   const sfx = useSfx();
   return (
@@ -98,6 +144,22 @@ export function Dice3DToggle() {
             </button>
           ))}
         </div>
+        <label className="inline dice-size">
+          {t('diceSize')}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={size}
+            disabled={!on}
+            aria-valuetext={`${Math.round(size * 100)} %`}
+            onChange={(e) => changeSize(Number(e.target.value))}
+          />
+        </label>
+        <button type="button" className="secondary" disabled={!on} onClick={requestPreview}>
+          <Icon name="dice" /> {t('dicePreview')}
+        </button>
         <label className="check reduce-motion-toggle">
           <input type="checkbox" checked={motion.reduced} onChange={motion.toggle} />{' '}
           {t('reduceMotion')}
@@ -153,9 +215,29 @@ export function Dice3DOverlay() {
         // Hauptthread (auf langsamen Geräten spürbar), der Wurf soll trotzdem sofort im Protokoll stehen.
         void afterPaint()
           .then(() => import('../lib/dice3d'))
-          .then((mod) =>
-            mod.playDice(el, dice, color, useDice3D.getState().style, { onHits: diceHits }),
-          )
+          .then((mod) => {
+            const { style, size } = useDice3D.getState();
+            mod.playDice(el, dice, color, style, { onHits: diceHits }, size);
+          })
+          .catch(() => useDice3D.setState({ on: false }));
+      }),
+    [],
+  );
+  // Probewurf aus den Einstellungen: ein W20 in Spielerfarbe, nur auf diesem Gerät.
+  useEffect(
+    () =>
+      useDice3D.subscribe((d, prev) => {
+        const el = host.current;
+        if (d.preview === prev.preview || !d.on || !el) return;
+        const s = useGame.getState();
+        const own = s.me?.playerId ? s.players[s.me.playerId] : undefined;
+        const color = own?.color ?? (s.me?.role === 'gm' ? '#9b7ad1' : '#c9a24a');
+        const value = 1 + Math.floor(Math.random() * 20);
+        void import('../lib/dice3d')
+          .then((mod) => {
+            if (mod.isPlaying()) return;
+            mod.playDice(el, [{ sides: 20, value }], color, d.style, { onHits: diceHits }, d.size);
+          })
           .catch(() => useDice3D.setState({ on: false }));
       }),
     [],

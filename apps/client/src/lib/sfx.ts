@@ -72,7 +72,14 @@ function unlock(): void {
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.connect(ctx.destination);
+    // Begrenzer: viele Würfel gleichzeitig dürfen laut sein, aber nicht übersteuern.
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 4;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.12;
+    master.connect(limiter).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
 }

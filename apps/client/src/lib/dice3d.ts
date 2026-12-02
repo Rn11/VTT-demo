@@ -54,17 +54,27 @@ import {
   type DieShape,
   type DieTrack,
 } from './diceSim';
-import { makeLook, type DiceStyle } from './diceLook';
+import { makeLook } from './diceLook';
 import { roundedDie } from './diceGeometry';
+import { DICE_SIZE_DEFAULT, type DiceStyle } from './diceOptions';
 
 export interface Die3D {
   sides: number;
   value: number;
 }
 
+export { DICE_SIZE_DEFAULT };
+
 const MAX_DICE = 10;
-/** Kamerahöhe über dem Tisch: kleiner = größere Würfel. */
-const CAMERA_HEIGHT = 15;
+/** Kamerahöhe über dem Tisch: kleiner = größere Würfel (Größe 1 = nah, 0 = weit weg wie früher). */
+const CAMERA_NEAR = 15;
+const CAMERA_FAR = 25;
+
+/** Kamerahöhe für eine Würfelgröße 0…1 (Werte außerhalb werden begrenzt). */
+export function cameraHeightFor(size: number): number {
+  const s = Number.isFinite(size) ? Math.min(1, Math.max(0, size)) : DICE_SIZE_DEFAULT;
+  return CAMERA_FAR + (CAMERA_NEAR - CAMERA_FAR) * s;
+}
 /** Wurfbereich in Bildkoordinaten (−1…1): Rand frei, damit große Würfel nicht angeschnitten werden. */
 const EDGE_X = 0.78;
 const EDGE_Y = 0.62;
@@ -207,6 +217,28 @@ function numberTexture(text: string, ink: string): CanvasTexture {
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   tex.anisotropy = 4;
+  return tex;
+}
+
+/** Ergebnis als dunkle Plakette mit Goldrand – klar vom Würfel unterscheidbar. */
+function resultTagTexture(text: string): CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.beginPath();
+  g.arc(64, 64, 52, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(18,13,8,0.88)';
+  g.fill();
+  g.lineWidth = 5;
+  g.strokeStyle = '#e6c36f';
+  g.stroke();
+  g.font = LABEL_FONT.replace('86px', text.length > 2 ? '40px' : text.length > 1 ? '50px' : '60px');
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#ffe7a8';
+  g.fillText(text, 64, 67);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
   return tex;
 }
 
@@ -367,6 +399,11 @@ export interface DiceSoundHooks {
   onHits(count: number): void;
 }
 
+/** Läuft gerade ein Wurf? (Probewürfe sollen echte Würfe nicht abbrechen.) */
+export function isPlaying(): boolean {
+  return stopCurrent !== null;
+}
+
 /** Spielt einen Wurf in `host` ab und räumt danach alles weg. */
 export function playDice(
   host: HTMLElement,
@@ -374,6 +411,7 @@ export function playDice(
   color: string,
   style: DiceStyle = 'glass',
   sound?: DiceSoundHooks,
+  size = DICE_SIZE_DEFAULT,
 ): void {
   const specs = specsFor(dice);
   if (specs.length === 0) return;
@@ -395,7 +433,8 @@ export function playDice(
 
   // Nah dran: Würfel wirken groß und plastisch (früher 25/10 – zu weit weg).
   const camera = new PerspectiveCamera(32, width / height, 0.5, 80);
-  camera.position.set(0, CAMERA_HEIGHT, CAMERA_HEIGHT * 0.42);
+  const height3d = cameraHeightFor(size);
+  camera.position.set(0, height3d, height3d * 0.42);
   camera.lookAt(0, 0, 0.6);
   camera.updateMatrixWorld();
   const bounds = visibleBounds(camera);
@@ -483,13 +522,19 @@ export function playDice(
     }
     const tag = new Sprite(
       new SpriteMaterial({
-        map: numberTexture(spec.result, '#ffe7a8'),
+        map: resultTagTexture(spec.result),
         transparent: true,
         depthTest: false,
+        depthWrite: false,
       }),
     );
     tag.visible = false;
-    tag.position.set(rest.x, spec.kind.shape.restHeight * 2 + 0.6, rest.z);
+    // Ergebnis-Plakette über dem Würfel (bildschirmoben = −z), nie hinter ihm: zuletzt gezeichnet.
+    tag.renderOrder = 20;
+    const reach = Math.max(...spec.kind.shape.vertices.map((v) => v.length()));
+    const above = rest.z - reach - 0.55;
+    const tagZ = above > bounds.minZ - 0.6 ? above : rest.z + reach + 0.55;
+    tag.position.set(rest.x, spec.kind.shape.restHeight * 2 + 0.2, tagZ);
     scene.add(tag);
     materials.push(tag.material);
     textures.push(tag.material.map!);

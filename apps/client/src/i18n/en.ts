@@ -384,6 +384,8 @@ export const en: Dict = {
   sfxOn: 'Sound effects (dice, turn, hits …)',
   tableSfxVolume: 'Effects volume',
   diceStyle: 'Dice look',
+  diceSize: 'Dice size',
+  dicePreview: 'Test roll',
   diceStyleGlass: 'Glass',
   diceStyleMarble: 'Marble',
   diceStyleGem: 'Gem',

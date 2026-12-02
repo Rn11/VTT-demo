@@ -49,8 +49,11 @@ function intOr(value: string | undefined, fallback: number): number {
 }
 
 /**
- * Standard: nur Proxys aus privaten Netzen (Docker, localhost) dürfen die Client-IP setzen.
- * `TRUST_PROXY=all` vertraut jedem, `off` keinem, sonst kommagetrennte Adressen/CIDRs.
+ * Standard: nur ein Proxy auf demselben Rechner (localhost) darf die Client-IP setzen.
+ * Private Netze (Docker-Brücke) zählen nicht mehr automatisch: bei direkt veröffentlichtem
+ * Port sähe der Server dort jeden Besucher als „Proxy“, und gefälschte X-Forwarded-For-Köpfe
+ * würden die Login-Bremse aushebeln. Die Compose-Vorlagen mit Caddy/nginx setzen
+ * `TRUST_PROXY=uniquelocal` selbst. `all` vertraut jedem, `off` keinem, sonst Adressen/CIDRs.
  */
 function parseTrustProxy(value: string | undefined): boolean | string[] {
   if (value === 'all') return true;
@@ -60,5 +63,5 @@ function parseTrustProxy(value: string | undefined): boolean | string[] {
       .split(',')
       .map((v) => v.trim())
       .filter(Boolean);
-  return ['loopback', 'linklocal', 'uniquelocal'];
+  return ['loopback'];
 }

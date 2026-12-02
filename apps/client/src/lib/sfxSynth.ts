@@ -83,25 +83,40 @@ function burst(
   src.stop(o.t + (o.attack ?? 0.002) + o.decay + 0.05);
 }
 
-/** Würfel trifft Holztisch: heller Klack plus dumpfer Körper. */
+/** Würfel trifft Holztisch: harter Kunstharz-Klack, kurzes Nachklingen, dumpfer Tischkörper. */
 function diceHit(ctx: Ctx, out: AudioNode, t: number, strength: number): void {
   const s = Math.max(0.15, Math.min(1, strength));
+  // Anschlag: breitbandiger, heller Klack.
   burst(ctx, out, {
     t,
-    type: 'bandpass',
-    freq: 2200 + Math.random() * 2200,
-    q: 2.5,
-    peak: 0.5 * s,
-    decay: 0.035,
+    type: 'highpass',
+    freq: 1500,
+    peak: 0.45 * s,
+    attack: 0.0008,
+    decay: 0.012,
   });
-  tone(ctx, out, { t, freq: 180 + Math.random() * 60, to: 90, peak: 0.35 * s, decay: 0.06 });
+  // Würfelkörper: zwei Resonanzen, je Aufprall leicht anders.
+  for (const base of [2600, 4100])
+    burst(ctx, out, {
+      t,
+      type: 'bandpass',
+      freq: base * (0.85 + Math.random() * 0.3),
+      q: 7,
+      peak: 0.55 * s,
+      attack: 0.001,
+      decay: 0.05,
+    });
+  // Kurzes, helles Nachklingen des Harzes.
   tone(ctx, out, {
     t,
-    freq: 900 + Math.random() * 700,
+    freq: 3000 + Math.random() * 1500,
     type: 'triangle',
-    peak: 0.08 * s,
-    decay: 0.03,
+    peak: 0.1 * s,
+    attack: 0.001,
+    decay: 0.07,
   });
+  // Holztisch: tiefer, kurzer Plopp.
+  tone(ctx, out, { t, freq: 170 + Math.random() * 50, to: 80, peak: 0.5 * s, decay: 0.08 });
 }
 
 const NOTE = (semi: number) => 440 * 2 ** (semi / 12);
@@ -191,7 +206,25 @@ const RECIPES: Record<SfxKind, (ctx: Ctx, out: AudioNode, t: number, strength: n
     });
   },
   click(ctx, out, t) {
-    burst(ctx, out, { t, type: 'highpass', freq: 3000, peak: 0.08, attack: 0.001, decay: 0.012 });
+    // Satter, hölzerner Klick (wie ein Spielstein): Anschlag plus kurzer Körper.
+    burst(ctx, out, {
+      t,
+      type: 'bandpass',
+      freq: 2400,
+      q: 3,
+      peak: 0.22,
+      attack: 0.0008,
+      decay: 0.018,
+    });
+    tone(ctx, out, {
+      t,
+      freq: 520,
+      to: 260,
+      type: 'sine',
+      peak: 0.16,
+      attack: 0.001,
+      decay: 0.035,
+    });
   },
 };
 
