@@ -98,6 +98,8 @@ Im Reiter **Protokoll**:
 | `/?`               | alle Befehle anzeigen                      |
 | `//Text`           | Text mit Schrägstrich wörtlich senden      |
 
+Langformen gehen auch: `/roll`, `/gmroll`, `/whisper`, `/help` (oder `/hilfe`).
+
 ## Tagebuch
 
 Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen und ändern. Gespeichert wird automatisch beim Tippen.

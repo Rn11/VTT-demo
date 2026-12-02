@@ -112,7 +112,7 @@ export const de = {
   hiddenRollHint: 'Nur du und die Spielleitung sehen den Wurf',
   chatPlaceholder: 'Nachricht schreiben … (/? für Befehle)',
   cmdHelp:
-    'Befehle: /r 2W6+3 Text (würfeln) · /gr W20 (verdeckt würfeln) · /w Name Text (flüstern) · /gm Text (an die Spielleitung) · //Text (wörtlich)',
+    'Befehle: /r 2W6+3 Text (würfeln) · /gr W20 (verdeckt würfeln) · /w Name Text (flüstern) · /gm Text (an die Spielleitung) · //Text (wörtlich). Auch: /roll, /gmroll, /whisper, /help',
   cmdUnknown: 'Unbekannter Befehl {cmd}. /? zeigt alle Befehle, //Text schickt ihn wörtlich.',
   cmdNoPlayer: 'Kein Spieler passt zu „{name}“.',
   cmdAmbiguous: 'Mehrere Spieler heißen so: „{name}“. Bitte über die Auswahl flüstern.',

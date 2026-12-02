@@ -105,7 +105,7 @@ export const en: Dict = {
   hiddenRollHint: 'Only you and the game master see the roll',
   chatPlaceholder: 'Write a message … (/? for commands)',
   cmdHelp:
-    'Commands: /r 2d6+3 text (roll) · /gr d20 (secret roll) · /w Name text (whisper) · /gm text (to the GM) · //text (literal)',
+    'Commands: /r 2d6+3 text (roll) · /gr d20 (secret roll) · /w Name text (whisper) · /gm text (to the GM) · //text (literal). Also: /roll, /gmroll, /whisper, /help',
   cmdUnknown: 'Unknown command {cmd}. /? lists all commands, //text sends it literally.',
   cmdNoPlayer: 'No player matches “{name}”.',
   cmdAmbiguous: 'Several players share that name: “{name}”. Please whisper via the selection.',

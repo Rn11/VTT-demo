@@ -56,6 +56,7 @@ function rollCommand(rest: string, hidden: boolean): ChatCommand {
 
 /**
  * Chat-Befehle: `/r 2W6+3 Angriff`, `/gr W20` (verdeckt), `/w Name Text`, `/gm Text`, `/?`.
+ * Langformen wie in anderen Tischen: `/roll`, `/gmroll`, `/whisper`, `/help` (auch `/hilfe`).
  * `//text` schickt „/text“ wörtlich. Alles andere ist normaler Chat.
  * `players`: mögliche Flüster-Empfänger (ohne den Schreibenden selbst).
  */
@@ -68,14 +69,19 @@ export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCom
   const rest = space < 0 ? '' : text.slice(space).trim();
   switch (cmd) {
     case '/r':
+    case '/roll':
       return rollCommand(rest, false);
     case '/gr':
+    case '/gmroll':
       return rollCommand(rest, true);
     case '/?':
+    case '/help':
+    case '/hilfe':
       return notice('cmdHelp');
     case '/gm':
       return rest ? { kind: 'chat', text: rest, to: [WHISPER_GM] } : notice('cmdNoText');
-    case '/w': {
+    case '/w':
+    case '/whisper': {
       const hit = matchPlayer(rest, players);
       if (hit === 'ambiguous') return notice('cmdAmbiguous', { name: echo(rest) });
       if (!hit) return notice('cmdNoPlayer', { name: echo(rest) });
