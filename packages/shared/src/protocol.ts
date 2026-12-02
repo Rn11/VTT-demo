@@ -4,6 +4,16 @@ import { z } from 'zod';
 export const DRAWING_MAX_POINTS = 1000;
 /** Größte Anzahl Zeichnungen je Szene. */
 export const DRAWING_MAX_PER_SCENE = 2000;
+/** Größte Anzahl Zeichnungen eines Spielers je Szene. */
+export const DRAWING_MAX_PER_PLAYER = 200;
+
+/** Punktzahl passend zur Art: Text 1 Punkt, Linie/Rechteck/Kreis 2, Freihand ≥ 2 (gerade). */
+export function validDrawingShape(d: { kind: string; points: number[]; text: string }): boolean {
+  const n = d.points.length;
+  if (d.kind === 'text') return n === 2 && d.text.trim().length > 0;
+  if (d.kind === 'free') return n >= 4 && n % 2 === 0;
+  return n === 4;
+}
 import { combatMessages } from './combat';
 import { tableMessages } from './tables';
 

@@ -7,6 +7,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Karten und Spielfiguren:** mehrere Szenen pro Abenteuer, Karte hochladen, Figuren ziehen, Raster mit Einrasten, Zoom und Verschieben. Die Spielleitung entscheidet, welche Szene die Spieler sehen, und kann währenddessen andere Szenen vorbereiten.
 - **Nebel des Krieges:** Spielleitung deckt Bereiche per Rechteck oder Polygon auf und zu (oder alles auf einmal) und sieht den Nebel halbtransparent. Fremde Figuren unter dem Nebel schickt der Server gar nicht erst an Spieler. Hinweis: Das Kartenbild selbst wird nur überdeckt, nicht serverseitig beschnitten.
 - **Lineal:** alle messen in Feldern und Metern/Fuß (Maßstab pro Szene); beim Ziehen einer Figur erscheint die Strecke.
+- **Zeichnen:** Freihand, Linie, Rechteck, Kreis, Text mit Farbe und Stärke; Spieler radieren eigene Zeichnungen, die Spielleitung alle. Zeichnungen „nur für mich“ sieht nur die Spielleitung.
 - **Geheimnisse der Spielleitung:** versteckte Figuren, private Notizen und noch nicht aufgedeckte Handouts verlassen den Server nie in Richtung der Spieler.
 - **Würfeln:** `2W6+3`, `W20`, `W100`/`d%`, `4W6kh3`, `2W20kl1`, mehrere Terme; offen oder verdeckt. Gewürfelt wird auf dem Server.
 - **Handouts:** Text und/oder Bild, für alle oder ausgewählte Spieler aufdecken; neue Handouts werden markiert.
@@ -16,7 +17,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Export/Import** eines Abenteuers als ZIP-Datei.
 - **Beispielinhalte:** Auf Wunsch wird ein Abenteuer mit selbst erzeugter Beispielkarte und -figuren angelegt (keine fremden Bilder, keine Lizenzfragen).
 
-Bewusst (noch) nicht enthalten: Sprach-/Videochat (Discord & Co. bleiben), Zeichnen.
+Bewusst (noch) nicht enthalten: Sprach-/Videochat (Discord & Co. bleiben).
 
 ## Schnellstart (lokal)
 

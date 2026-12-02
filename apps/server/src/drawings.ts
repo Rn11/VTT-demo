@@ -1,4 +1,10 @@
-import { DRAWING_MAX_PER_SCENE, type ClientMessage, type Drawing } from '@vtt/shared';
+import {
+  DRAWING_MAX_PER_PLAYER,
+  DRAWING_MAX_PER_SCENE,
+  validDrawingShape,
+  type ClientMessage,
+  type Drawing,
+} from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
 import { getOne, toDrawing, toScene } from './repo';
@@ -28,14 +34,20 @@ export function handleDrawing(ctx: DrawingCtx, msg: DrawingMessage): void {
 
   switch (msg.type) {
     case 'drawing.create': {
+      if (!isGm && (msg.gmOnly || msg.sceneId !== ctx.activeSceneId)) deny();
+      if (!validDrawingShape(msg)) throw new ActionError('Ungültige Zeichnung.');
       if (!getOne(db, 'scenes', toScene, msg.sceneId, advId))
         throw new ActionError('Szene nicht gefunden.');
-      if (!isGm && (msg.gmOnly || msg.sceneId !== ctx.activeSceneId)) deny();
-      const { n } = db
-        .prepare('SELECT COUNT(*) AS n FROM drawings WHERE scene_id = ?')
-        .get(msg.sceneId) as { n: number };
-      if (Number(n) >= DRAWING_MAX_PER_SCENE)
+      const count = (sql: string, ...args: string[]) =>
+        Number((db.prepare(sql).get(...args) as { n: number }).n);
+      const sceneSql = 'SELECT COUNT(*) AS n FROM drawings WHERE scene_id = ?';
+      if (count(sceneSql, msg.sceneId) >= DRAWING_MAX_PER_SCENE)
         throw new ActionError('Zu viele Zeichnungen auf dieser Karte. Bitte aufräumen.');
+      if (
+        !isGm &&
+        count(`${sceneSql} AND author_id = ?`, msg.sceneId, authorId) >= DRAWING_MAX_PER_PLAYER
+      )
+        throw new ActionError('Du hast hier schon sehr viele Zeichnungen. Bitte alte wegradieren.');
       const id = newId();
       db.prepare(
         'INSERT INTO drawings (id, adventure_id, scene_id, author_id, kind, points, color, width, text, gm_only) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

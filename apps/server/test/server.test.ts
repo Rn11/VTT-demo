@@ -279,6 +279,12 @@ describe('Zeichnen', () => {
     );
     expect(denied.type).toBe('error');
 
+    const broken = await a.act(
+      { type: 'drawing.create', ...base, kind: 'free', points: [1, 1, 2], gmOnly: false },
+      isError,
+    );
+    expect(broken.type).toBe('error');
+
     // … aber eigene, die alle sehen.
     const seen = k.next((m) => m.type === 'upsert' && m.kind === 'drawing');
     a.send({

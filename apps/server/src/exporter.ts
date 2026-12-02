@@ -2,7 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
-import { DRAWING_MAX_POINTS, EMPTY_FOG, FOG_MAX_POINTS, FOG_MAX_SHAPES } from '@vtt/shared';
+import {
+  DRAWING_MAX_POINTS,
+  EMPTY_FOG,
+  validDrawingShape,
+  FOG_MAX_POINTS,
+  FOG_MAX_SHAPES,
+} from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
@@ -108,6 +114,7 @@ const exportSchema = z.object({
       }),
     )
     .max(20000)
+    .transform((list) => list.filter(validDrawingShape))
     .default([]),
   notes: z
     .array(
