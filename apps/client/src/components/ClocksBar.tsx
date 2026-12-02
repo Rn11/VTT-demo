@@ -182,7 +182,7 @@ export function ClocksBar() {
   const decks = Object.values(deckMap).sort((a, b) => a.createdAt - b.createdAt);
   if (list.length === 0 && decks.length === 0 && !isGm) return null;
   return (
-    <section className="clocks-bar" aria-label={t('clocks')}>
+    <section className="clocks-bar" aria-label={t('clocksAndDecks')}>
       {list.length + decks.length > 0 && (
         <ul>
           {list.map((c) => (

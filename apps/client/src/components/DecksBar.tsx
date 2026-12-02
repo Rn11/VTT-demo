@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { DECK_PRESETS, type Deck, type DeckPreset } from '@vtt/shared';
+import {
+  DECK_CARD_MAX_LENGTH,
+  DECK_PRESETS,
+  MAX_DECK_CARDS,
+  type Deck,
+  type DeckPreset,
+} from '@vtt/shared';
 import { parseCards } from '../lib/decks';
 import { send } from '../lib/socket';
 import { t, type TextKey } from '../i18n';
@@ -17,7 +23,8 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
   const canDraw = isGm || deck.playersCanDraw;
   const empty = deck.remaining === 0;
   const label = t('deckState', { name: deck.name, remaining: deck.remaining, size: deck.size });
-  const draw = (hidden: boolean) => send({ type: 'deck.draw', id: deck.id, hidden });
+  // aria-disabled statt disabled: Fokus bleibt beim letzten Zug auf dem Knopf.
+  const draw = (hidden: boolean) => !empty && send({ type: 'deck.draw', id: deck.id, hidden });
   return (
     <li className={`clock deck${deck.visible ? '' : ' clock-hidden'}`} data-testid="deck">
       <span className="deck-back" aria-hidden="true">
@@ -26,8 +33,11 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
       <span className="clock-name">
         {deck.name}
         {!deck.visible && <span className="clock-badge">{t('clockHiddenBadge')}</span>}
-        <small aria-label={label}>
-          {deck.remaining}/{deck.size}
+        <small>
+          <span aria-hidden="true">
+            {deck.remaining}/{deck.size}
+          </span>
+          <span className="sr-only">{label}</span>
         </small>
       </span>
       {canDraw && (
@@ -37,7 +47,7 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
             className="icon"
             title={t('deckDraw')}
             aria-label={`${t('deckDraw')}: ${deck.name}`}
-            disabled={empty}
+            aria-disabled={empty}
             onClick={() => draw(false)}
           >
             ⤴
@@ -47,7 +57,7 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
             className="icon"
             title={t('deckDrawHidden')}
             aria-label={`${t('deckDrawHidden')}: ${deck.name}`}
-            disabled={empty}
+            aria-disabled={empty}
             onClick={() => draw(true)}
           >
             🤫
@@ -68,8 +78,8 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
           <button
             type="button"
             className="icon"
-            title={deck.playersCanDraw ? t('deckPlayersDrawOff') : t('deckPlayersDrawOn')}
-            aria-label={t('deckPlayersDraw')}
+            title={t('deckPlayersDraw')}
+            aria-label={`${t('deckPlayersDraw')}: ${deck.name}`}
             aria-pressed={deck.playersCanDraw}
             onClick={() =>
               send({ type: 'deck.update', id: deck.id, playersCanDraw: !deck.playersCanDraw })
@@ -81,7 +91,7 @@ function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
             type="button"
             className="icon"
             title={deck.visible ? t('clockHide') : t('clockShow')}
-            aria-label={t('clockVisible')}
+            aria-label={`${t('clockVisible')}: ${deck.name}`}
             aria-pressed={deck.visible}
             onClick={() => send({ type: 'deck.update', id: deck.id, visible: !deck.visible })}
           >
@@ -147,6 +157,7 @@ export function NewDeckForm({ onDone }: { onDone: () => void }) {
       </label>
       {source === 'custom' && (
         <textarea
+          maxLength={MAX_DECK_CARDS * (DECK_CARD_MAX_LENGTH + 1)}
           aria-label={t('deckCustomHint')}
           placeholder={t('deckCustomHint')}
           rows={5}
@@ -168,7 +179,7 @@ export function NewDeckForm({ onDone }: { onDone: () => void }) {
       </label>
       <div className="row">
         <button type="submit" disabled={!name.trim() || cards.length === 0}>
-          {t('create')} ({cards.length})
+          {t('create')} ({t('deckCardCount', { n: cards.length })})
         </button>
         <button type="button" className="secondary" onClick={onDone}>
           {t('cancel')}

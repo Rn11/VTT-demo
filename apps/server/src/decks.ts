@@ -82,7 +82,7 @@ export function handleDeck(ctx: DeckCtx, msg: DeckMessage): void {
         (msg.playersCanDraw ?? d.playersCanDraw) ? 1 : 0,
         msg.id,
       );
-      rooms.broadcastEntity(advId, 'deck', deck(msg.id));
+      rooms.broadcastChanged(advId, 'deck', d, deck(msg.id));
       return;
     }
     case 'deck.shuffle': {
@@ -91,7 +91,7 @@ export function handleDeck(ctx: DeckCtx, msg: DeckMessage): void {
         JSON.stringify(shuffledPile(r.cards.length)),
         msg.id,
       );
-      rooms.broadcastEntity(advId, 'deck', deck(msg.id));
+      rooms.broadcastChanged(advId, 'deck', r.deck, deck(msg.id));
       ctx.post({ ...deckEvent('logDeckShuffled', r.deck.name), hidden: !r.deck.visible });
       return;
     }
@@ -104,7 +104,7 @@ export function handleDeck(ctx: DeckCtx, msg: DeckMessage): void {
         JSON.stringify(r.pile.slice(0, -1)),
         msg.id,
       );
-      rooms.broadcastEntity(advId, 'deck', deck(msg.id));
+      rooms.broadcastChanged(advId, 'deck', r.deck, deck(msg.id));
       const event = deckEvent('logDeckDrew', r.deck.name, r.cards[top] ?? '?');
       // Verdeckt: SL-Zug nur für die SL, Spielerzug nur für Spieler und SL.
       const secret = msg.hidden || !r.deck.visible;

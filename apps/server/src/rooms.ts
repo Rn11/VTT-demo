@@ -98,6 +98,25 @@ export class Rooms {
     }
   }
 
+  /**
+   * Geändertes Objekt: `upsert` an alle, die es jetzt sehen; `remove` nur an die, die es vorher
+   * sahen. Wer es nie sah, bekommt nichts (verrät keine Existenz oder Aktivität).
+   */
+  broadcastChanged<K extends EntityKind>(
+    adventureId: string,
+    kind: K,
+    before: EntityMap[K],
+    after: EntityMap[K],
+  ): void {
+    const ctx = this.visibilityContext(adventureId);
+    for (const c of this.connections(adventureId)) {
+      const v = visibleEntity(c.viewer, kind, after, ctx);
+      if (v) this.send(c, { type: 'upsert', kind, item: v } as ServerMessage);
+      else if (visibleEntity(c.viewer, kind, before, ctx))
+        this.send(c, { type: 'remove', kind, id: after.id });
+    }
+  }
+
   /** Neues Objekt nur an Empfänger, die es sehen (kein `remove` an andere: verrät keine Existenz). */
   broadcastCreated<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
     const ctx = this.visibilityContext(adventureId);

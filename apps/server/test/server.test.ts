@@ -1049,6 +1049,15 @@ describe('Kartenstapel', () => {
     expect(afterCreate.some((m) => 'kind' in m && m.kind === 'deck')).toBe(false);
     const hiddenDraw = await a.act({ type: 'deck.draw', id: secret.id }, isError);
     expect(hiddenDraw.type === 'error' && hiddenDraw.code).toBe('notFound');
+    // SL mischt/zieht im verdeckten Stapel: Spieler bekommt kein Ereignis.
+    const aQuiet = a.messages.length;
+    await g.act({ type: 'deck.shuffle', id: secret.id }, isDeck);
+    await g.act({ type: 'deck.draw', id: secret.id }, isDeck);
+    await g.act({ type: 'deck.shuffle', id: secret.id }, isDeck);
+    const quiet = await a.settle(aQuiet);
+    expect(quiet.some((m) => ('kind' in m && m.kind === 'deck') || m.type === 'message')).toBe(
+      false,
+    );
 
     // Aufgedeckt, aber ohne Freigabe: Spieler sieht Anzahl, darf nicht ziehen oder mischen.
     const shown = a.next(isDeck);
