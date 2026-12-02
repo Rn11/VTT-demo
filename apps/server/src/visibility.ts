@@ -54,6 +54,11 @@ export function visibleEntity<K extends EntityKind>(
       return null;
     case 'rollTable':
       return null;
+    case 'drawing': {
+      // SL-Zeichnungen bleiben geheim; sonst nur auf der aktiven Szene.
+      const d = item as EntityMap['drawing'];
+      return !d.gmOnly && d.sceneId === ctx.activeSceneId ? item : null;
+    }
     default:
       return null;
   }
@@ -112,6 +117,7 @@ export function buildSnapshot(
     characters: filterList(viewer, 'character', data.characters, ctx),
     assets: filterList(viewer, 'asset', data.assets, ctx),
     rollTables: filterList(viewer, 'rollTable', data.rollTables, ctx),
+    drawings: filterList(viewer, 'drawing', data.drawings, ctx),
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),

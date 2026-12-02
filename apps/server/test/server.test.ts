@@ -251,6 +251,61 @@ describe('Nebel des Krieges', () => {
   });
 });
 
+describe('Zeichnen', () => {
+  it('zeigt SL-Zeichnungen nur der SL und lässt Spieler nur eigene löschen', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const kim = await joinPlayer(srv.base, adv.inviteToken, 'Kim');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const k = await connect(srv.base, adv.id, kim);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const base = { sceneId, color: '#ff0000', width: 3, text: '' };
+
+    const kSince = k.messages.length;
+    const secret = await g.act(
+      { type: 'drawing.create', ...base, kind: 'line', points: [0, 0, 50, 50], gmOnly: true },
+      (m) => m.type === 'upsert' && m.kind === 'drawing',
+    );
+    const secretId = secret.type === 'upsert' ? secret.item.id : '';
+    const kMsgs = await k.settle(kSince);
+    expect(kMsgs.some((m) => m.type === 'upsert' && m.kind === 'drawing')).toBe(false);
+
+    // Spieler dürfen keine SL-Zeichnungen anlegen …
+    const denied = await a.act(
+      { type: 'drawing.create', ...base, kind: 'rect', points: [0, 0, 9, 9], gmOnly: true },
+      isError,
+    );
+    expect(denied.type).toBe('error');
+
+    // … aber eigene, die alle sehen.
+    const seen = k.next((m) => m.type === 'upsert' && m.kind === 'drawing');
+    a.send({
+      type: 'drawing.create',
+      ...base,
+      kind: 'free',
+      points: [1, 1, 2, 2, 3, 3],
+      gmOnly: false,
+    });
+    const mine = await seen;
+    const mineId = mine.type === 'upsert' ? mine.item.id : '';
+
+    const notYours = await k.act({ type: 'drawing.delete', id: mineId }, isError);
+    expect(notYours.type).toBe('error');
+    const gone = k.next((m) => m.type === 'remove' && m.kind === 'drawing');
+    a.send({ type: 'drawing.delete', id: mineId });
+    await expect(gone).resolves.toMatchObject({ id: mineId });
+
+    // Aufräumen verrät die geheime Zeichnung nicht.
+    const kBefore = k.messages.length;
+    const cleared = g.next((m) => m.type === 'remove' && m.kind === 'drawing');
+    g.send({ type: 'drawing.clear', sceneId });
+    await expect(cleared).resolves.toMatchObject({ id: secretId });
+    expect((await k.settle(kBefore)).length).toBe(0);
+  });
+});
+
 describe('Dateien', () => {
   it('liefert Dateien nur an Mitglieder des Abenteuers', async () => {
     const gm = await setupGm(srv.base);

@@ -14,6 +14,8 @@ import type {
   QuickRoll,
   RollResult,
   RollTable,
+  Drawing,
+  DrawingKind,
   Scene,
   Token,
 } from '@vtt/shared';
@@ -129,6 +131,18 @@ export const toRollTable = (r: Row): RollTable => ({
   updatedAt: Number(r.updated_at),
 });
 
+export const toDrawing = (r: Row): Drawing => ({
+  id: str(r.id),
+  sceneId: str(r.scene_id),
+  authorId: str(r.author_id),
+  kind: str(r.kind) as DrawingKind,
+  points: parseJson<number[]>(r.points, []),
+  color: str(r.color),
+  width: Number(r.width),
+  text: str(r.text),
+  gmOnly: Boolean(r.gm_only),
+});
+
 export interface AssetRow extends Asset {
   adventureId: string;
   file: string;
@@ -180,6 +194,7 @@ export interface AdventureData {
   characters: Character[];
   assets: Asset[];
   rollTables: RollTable[];
+  drawings: Drawing[];
   messages: Message[];
 }
 
@@ -212,6 +227,7 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     rollTables: all('SELECT * FROM roll_tables WHERE adventure_id = ? ORDER BY name').map(
       toRollTable,
     ),
+    drawings: all('SELECT * FROM drawings WHERE adventure_id = ? ORDER BY rowid').map(toDrawing),
     messages: (
       db
         .prepare(

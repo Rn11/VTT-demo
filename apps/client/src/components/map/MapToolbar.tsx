@@ -1,45 +1,134 @@
 import type { Scene } from '@vtt/shared';
 import { send } from '../../lib/socket';
+import { useState } from 'react';
 import { useGame, type MapTool } from '../../lib/store';
-import { t } from '../../i18n';
+import { t, type TextKey } from '../../i18n';
+import { confirmDelete } from '../ui';
 
-const FOG_TOOLS: { tool: MapTool; label: string }[] = [
-  { tool: 'fog-reveal-rect', label: t('fogRevealRect') },
-  { tool: 'fog-hide-rect', label: t('fogHideRect') },
-  { tool: 'fog-reveal-poly', label: t('fogRevealPoly') },
-  { tool: 'fog-hide-poly', label: t('fogHidePoly') },
+const FOG_TOOLS: { tool: MapTool; label: TextKey }[] = [
+  { tool: 'fog-reveal-rect', label: 'fogRevealRect' },
+  { tool: 'fog-hide-rect', label: 'fogHideRect' },
+  { tool: 'fog-reveal-poly', label: 'fogRevealPoly' },
+  { tool: 'fog-hide-poly', label: 'fogHidePoly' },
 ];
 
-/** Werkzeugleiste über der Karte (nur Spielleiter). */
+const DRAW_TOOLS: { tool: MapTool; label: TextKey }[] = [
+  { tool: 'draw-free', label: 'drawFree' },
+  { tool: 'draw-line', label: 'drawLine' },
+  { tool: 'draw-rect', label: 'drawRect' },
+  { tool: 'draw-circle', label: 'drawCircle' },
+  { tool: 'draw-text', label: 'drawText' },
+  { tool: 'draw-erase', label: 'drawErase' },
+];
+
+const WIDTHS = [2, 4, 8, 14];
+
+interface ToolProps {
+  scene: Scene;
+  tool: MapTool;
+  toggle: (next: MapTool) => void;
+}
+
+function ToolButton({
+  tool,
+  current,
+  label,
+  toggle,
+}: {
+  tool: MapTool;
+  current: MapTool;
+  label: TextKey;
+  toggle: (next: MapTool) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={current === tool ? '' : 'secondary'}
+      aria-pressed={current === tool}
+      onClick={() => toggle(tool)}
+    >
+      {t(label)}
+    </button>
+  );
+}
+
+/** Werkzeugleiste über der Karte (Lineal und Zeichnen für alle, Nebel nur Spielleitung). */
 export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
   const tool = useGame((s) => s.mapTool);
   const setTool = useGame((s) => s.setMapTool);
   const toggle = (next: MapTool) => setTool(tool === next ? 'pan' : next);
+  const [drawOpen, setDrawOpen] = useState(false);
+  const openDraw = () => {
+    if (drawOpen && tool.startsWith('draw-')) setTool('pan');
+    setDrawOpen(!drawOpen);
+  };
 
   return (
     <div className="map-toolbar" role="toolbar" aria-label={t('mapTools')}>
+      <ToolButton tool="ruler" current={tool} label="ruler" toggle={toggle} />
       <button
         type="button"
-        className={tool === 'ruler' ? '' : 'secondary'}
-        aria-pressed={tool === 'ruler'}
-        onClick={() => toggle('ruler')}
+        className={drawOpen ? '' : 'secondary'}
+        aria-expanded={drawOpen}
+        onClick={openDraw}
       >
-        {t('ruler')}
+        {t('draw')}
       </button>
       {isGm && <FogTools scene={scene} tool={tool} toggle={toggle} />}
+      {drawOpen && <DrawTools scene={scene} tool={tool} toggle={toggle} isGm={isGm} />}
     </div>
   );
 }
 
-function FogTools({
-  scene,
-  tool,
-  toggle,
-}: {
-  scene: Scene;
-  tool: MapTool;
-  toggle: (next: MapTool) => void;
-}) {
+function DrawTools({ scene, tool, toggle, isGm }: ToolProps & { isGm: boolean }) {
+  const style = useGame((s) => s.drawStyle);
+  const setStyle = useGame((s) => s.setDrawStyle);
+  const clearAll = () => {
+    if (confirmDelete(t('drawClearTarget'))) send({ type: 'drawing.clear', sceneId: scene.id });
+  };
+  return (
+    <div className="map-toolbar-row" role="group" aria-label={t('draw')}>
+      {DRAW_TOOLS.map((x) => (
+        <ToolButton key={x.tool} tool={x.tool} current={tool} label={x.label} toggle={toggle} />
+      ))}
+      <label className="map-toolbar-check">
+        {t('drawColor')}
+        <input
+          type="color"
+          value={style.color}
+          onChange={(e) => setStyle({ color: e.target.value })}
+        />
+      </label>
+      <label className="map-toolbar-check">
+        {t('drawWidth')}
+        <select value={style.width} onChange={(e) => setStyle({ width: Number(e.target.value) })}>
+          {WIDTHS.map((w) => (
+            <option key={w} value={w}>
+              {w}
+            </option>
+          ))}
+        </select>
+      </label>
+      {isGm && (
+        <>
+          <label className="map-toolbar-check">
+            <input
+              type="checkbox"
+              checked={style.gmOnly}
+              onChange={(e) => setStyle({ gmOnly: e.target.checked })}
+            />
+            {t('drawGmOnly')}
+          </label>
+          <button type="button" className="secondary" onClick={clearAll}>
+            {t('drawClear')}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function FogTools({ scene, tool, toggle }: ToolProps) {
   const fog = scene.fog;
   return (
     <>
@@ -56,15 +145,7 @@ function FogTools({
       {fog.enabled && (
         <>
           {FOG_TOOLS.map((x) => (
-            <button
-              key={x.tool}
-              type="button"
-              className={tool === x.tool ? '' : 'secondary'}
-              aria-pressed={tool === x.tool}
-              onClick={() => toggle(x.tool)}
-            >
-              {x.label}
-            </button>
+            <ToolButton key={x.tool} tool={x.tool} current={tool} label={x.label} toggle={toggle} />
           ))}
           <button
             type="button"

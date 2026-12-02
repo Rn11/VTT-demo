@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
-import { EMPTY_FOG, FOG_MAX_POINTS, FOG_MAX_SHAPES } from '@vtt/shared';
+import { DRAWING_MAX_POINTS, EMPTY_FOG, FOG_MAX_POINTS, FOG_MAX_SHAPES } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
@@ -94,6 +94,21 @@ const exportSchema = z.object({
     )
     .max(1000)
     .default([]),
+  drawings: z
+    .array(
+      z.object({
+        id: idS,
+        sceneId: idS,
+        kind: z.enum(['free', 'line', 'rect', 'circle', 'text']),
+        points: z.array(z.number().finite()).max(DRAWING_MAX_POINTS * 2),
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        width: z.number().min(1).max(40),
+        text: z.string().max(200),
+        gmOnly: z.boolean(),
+      }),
+    )
+    .max(20000)
+    .default([]),
   notes: z
     .array(
       z.object({
@@ -170,6 +185,7 @@ export function exportAdventure(
     })),
     notes: data.notes.map(({ updatedAt: _u, ...n }) => n),
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
+    drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
   };
   files['adventure.json'] = strToU8(JSON.stringify(json, null, 2));
@@ -332,6 +348,24 @@ async function writeImport(
       db.prepare(
         'INSERT INTO roll_tables (id, adventure_id, name, rows, updated_at) VALUES (?, ?, ?, ?, ?)',
       ).run(fresh(rt.id), advId, rt.name, JSON.stringify(rt.rows), now);
+    }
+    for (const d of parsed.drawings) {
+      const sceneId = remap(d.sceneId);
+      if (!sceneId) continue;
+      db.prepare(
+        'INSERT INTO drawings (id, adventure_id, scene_id, author_id, kind, points, color, width, text, gm_only) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(d.id),
+        advId,
+        sceneId,
+        'gm',
+        d.kind,
+        JSON.stringify(d.points),
+        d.color,
+        d.width,
+        d.text,
+        d.gmOnly ? 1 : 0,
+      );
     }
     for (const n of parsed.notes) {
       db.prepare(

@@ -16,6 +16,7 @@ import {
   visibleEntity,
   visibleMessage,
   type Viewer,
+  type VisibilityContext,
 } from './visibility';
 
 export interface Conn {
@@ -80,17 +81,33 @@ export class Rooms {
   }
 
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */
-  broadcastEntity<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
+  private visibilityContext(adventureId: string): VisibilityContext {
     const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
     const active = activeSceneId
       ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
       : null;
-    const ctx = { activeSceneId, activeFog: active?.fog ?? null };
+    return { activeSceneId, activeFog: active?.fog ?? null };
+  }
+
+  broadcastEntity<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
+    const ctx = this.visibilityContext(adventureId);
     for (const c of this.connections(adventureId)) {
       const v = visibleEntity(c.viewer, kind, item, ctx);
       if (v) this.send(c, { type: 'upsert', kind, item: v } as ServerMessage);
       else this.send(c, { type: 'remove', kind, id: item.id });
     }
+  }
+
+  /** Entfernung nur an Empfänger, die das Objekt sehen durften (verrät keine Geheimnisse). */
+  broadcastRemoveVisible<K extends EntityKind>(
+    adventureId: string,
+    kind: K,
+    item: EntityMap[K],
+  ): void {
+    const ctx = this.visibilityContext(adventureId);
+    for (const c of this.connections(adventureId))
+      if (visibleEntity(c.viewer, kind, item, ctx))
+        this.send(c, { type: 'remove', kind, id: item.id });
   }
 
   broadcastRemove(adventureId: string, kind: EntityKind, id: string): void {
