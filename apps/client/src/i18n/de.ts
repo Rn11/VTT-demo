@@ -122,6 +122,8 @@ export const de = {
   clockPlayersEdit: 'Spieler dürfen füllen',
   clockState: '{name}: {filled} von {segments}',
   clockTickHint: 'Klick: Feld füllen, Rechtsklick oder Umschalt+Klick: leeren',
+  clockClear: 'Feld leeren',
+  clockHiddenBadge: 'verdeckt',
   clockHide: 'Vor Spielern verbergen',
   clockShow: 'Spielern zeigen',
   logEffectEnded: 'Effekt „{effect}“ auf {name} endet.',

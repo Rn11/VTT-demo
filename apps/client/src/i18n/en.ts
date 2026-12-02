@@ -115,6 +115,8 @@ export const en: Dict = {
   clockPlayersEdit: 'Players may fill',
   clockState: '{name}: {filled} of {segments}',
   clockTickHint: 'Click: fill a segment, right-click or Shift+click: clear',
+  clockClear: 'Clear a segment',
+  clockHiddenBadge: 'hidden',
   clockHide: 'Hide from players',
   clockShow: 'Show to players',
   logEffectEnded: 'Effect “{effect}” on {name} ends.',

@@ -46,7 +46,7 @@ export function handleClock(ctx: ClockCtx, msg: ClockMessage): void {
         msg.playersCanEdit ? 1 : 0,
         Date.now(),
       );
-      rooms.broadcastEntity(advId, 'clock', clock(id));
+      rooms.broadcastCreated(advId, 'clock', clock(id));
       return;
     }
     case 'clock.update': {

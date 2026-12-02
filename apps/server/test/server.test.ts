@@ -743,7 +743,9 @@ describe('Fortschrittsuhren', () => {
     const secret = clockOf(
       await g.act({ type: 'clock.create', name: 'Ritual', segments: 4, visible: false }, isClock),
     )!;
-    expect(JSON.stringify(await a.settle(aSince))).not.toContain('Ritual');
+    // Nicht einmal ein „remove“: Spieler erfährt nicht, dass es die Uhr gibt.
+    const afterCreate = await a.settle(aSince);
+    expect(afterCreate.some((m) => 'kind' in m && m.kind === 'clock')).toBe(false);
     const a2 = await connect(srv.base, adv.id, alex);
     expect(a2.state.clocks).toEqual([]);
     // … und kann sie auch nicht ticken (wirkt wie nicht vorhanden).

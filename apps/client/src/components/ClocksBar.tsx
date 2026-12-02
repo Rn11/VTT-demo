@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type MouseEvent } from 'react';
+import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { CLOCK_MAX_SEGMENTS, CLOCK_MIN_SEGMENTS, type Clock } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
@@ -60,8 +60,21 @@ function ClockItem({ clock, isGm }: { clock: Clock; isGm: boolean }) {
           <ClockFace clock={clock} />
         </span>
       )}
+      {canTick && (
+        <button
+          type="button"
+          className="icon clock-minus"
+          title={t('clockClear')}
+          aria-label={`${t('clockClear')}: ${clock.name}`}
+          disabled={clock.filled === 0}
+          onClick={() => tick(-1)}
+        >
+          −
+        </button>
+      )}
       <span className="clock-name">
         {clock.name}
+        {!clock.visible && <span className="clock-badge">{t('clockHiddenBadge')}</span>}
         <small>
           {clock.filled}/{clock.segments}
         </small>
@@ -72,7 +85,8 @@ function ClockItem({ clock, isGm }: { clock: Clock; isGm: boolean }) {
             type="button"
             className="icon"
             title={clock.visible ? t('clockHide') : t('clockShow')}
-            aria-label={clock.visible ? t('clockHide') : t('clockShow')}
+            aria-label={t('clockVisible')}
+            aria-pressed={clock.visible}
             onClick={() => send({ type: 'clock.update', id: clock.id, visible: !clock.visible })}
           >
             {clock.visible ? '👁️' : '🙈'}
@@ -155,6 +169,11 @@ export function ClocksBar() {
   const clocks = useGame((s) => s.clocks);
   const isGm = useGame((s) => s.me?.role === 'gm');
   const [adding, setAdding] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const closeForm = () => {
+    setAdding(false);
+    requestAnimationFrame(() => addRef.current?.focus());
+  };
   const list = Object.values(clocks).sort((a, b) => a.createdAt - b.createdAt);
   if (list.length === 0 && !isGm) return null;
   return (
@@ -168,9 +187,10 @@ export function ClocksBar() {
       )}
       {isGm &&
         (adding ? (
-          <NewClockForm onDone={() => setAdding(false)} />
+          <NewClockForm onDone={closeForm} />
         ) : (
           <button
+            ref={addRef}
             type="button"
             className="secondary small clock-add"
             onClick={() => setAdding(true)}
