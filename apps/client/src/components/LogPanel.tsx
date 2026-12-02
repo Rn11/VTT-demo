@@ -329,9 +329,14 @@ export function LogPanel() {
   const onChat = (e: FormEvent) => {
     e.preventDefault();
     if (!chat.trim()) return;
-    const cmd = parseChatCommand(chat, Object.values(players));
+    const myId = useGame.getState().me?.playerId;
+    const cmd = parseChatCommand(
+      chat,
+      Object.values(players).filter((p) => p.id !== myId),
+    );
     if (cmd.kind === 'notice') {
       useGame.getState().pushError(t(cmd.key, cmd.params));
+      if (cmd.key === 'cmdHelp') setChat('');
       return;
     }
     const sent =
@@ -440,7 +445,7 @@ export function LogPanel() {
           <WhisperSelect value={whisper} onChange={setWhisper} />
           <input
             id={CHAT_INPUT_ID}
-            aria-label={t('chatPlaceholder')}
+            aria-label={t('chatLabel')}
             placeholder={whisper ? t('whisperPlaceholder') : t('chatPlaceholder')}
             value={chat}
             onChange={(e) => setChat(e.target.value)}

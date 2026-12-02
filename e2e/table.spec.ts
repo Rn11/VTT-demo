@@ -232,7 +232,7 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   // „Ich spiele als …“: mit nur einem Charakter wählt der Spieler automatisch ihn
   await player.getByRole('tab', { name: 'Protokoll' }).click();
   await expect(player.getByLabel('Ich spiele als')).toHaveValue(/.+/);
-  await player.getByLabel('Nachricht schreiben …').fill('Ich lausche an der Tür.');
+  await player.getByLabel('Nachricht schreiben').fill('Ich lausche an der Tür.');
   await player.getByRole('button', { name: 'Senden' }).click();
   await expect(gm.getByTestId('log-entry').last().getByTestId('log-speaker')).toHaveText(
     'Grimm (Alex)',

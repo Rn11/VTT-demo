@@ -1,49 +1,63 @@
 import { WHISPER_GM } from '@vtt/shared';
 
+type NoticeKey =
+  'cmdHelp' | 'cmdUnknown' | 'cmdNoPlayer' | 'cmdAmbiguous' | 'cmdNoText' | 'cmdNoExpr';
+
 /** Ergebnis einer Chat-Eingabe: normale Nachricht, Wurf oder Hinweis (Textschlüssel). */
 export type ChatCommand =
   | { kind: 'chat'; text: string; to?: string[] }
   | { kind: 'roll'; expression: string; label?: string; hidden: boolean }
-  | {
-      kind: 'notice';
-      key: 'cmdHelp' | 'cmdUnknown' | 'cmdNoPlayer';
-      params: Record<string, string>;
-    };
+  | { kind: 'notice'; key: NoticeKey; params: Record<string, string> };
 
 interface NamedPlayer {
   id: string;
   name: string;
 }
 
-const ROLL = new Set(['/r', '/roll']);
-const HIDDEN_ROLL = new Set(['/gr', '/vr']);
-const WHISPER = new Set(['/w', '/whisper', '/f']);
-const TO_GM = new Set(['/gm', '/sl']);
-const HELP = new Set(['/?', '/help', '/hilfe']);
+/** Längster angezeigter Teil fremder Eingaben in Hinweisen. */
+const ECHO_MAX = 30;
+const echo = (s: string) => (s.length > ECHO_MAX ? `${s.slice(0, ECHO_MAX)}…` : s);
+const notice = (key: NoticeKey, params: Record<string, string> = {}): ChatCommand => ({
+  kind: 'notice',
+  key,
+  params,
+});
 
-/** Längster Spielername am Textanfang (Groß/klein egal), danach Leerzeichen oder Ende. */
+/** Spielername am Textanfang (Groß/klein egal, Unicode normalisiert), danach Leerzeichen oder Ende. */
 function matchPlayer(rest: string, players: NamedPlayer[]) {
-  const lower = rest.toLowerCase();
+  const text = rest.normalize('NFC');
   const hits = players
-    .filter((p) => {
-      const n = p.name.toLowerCase();
-      return lower.startsWith(n) && (lower.length === n.length || /\s/.test(lower[n.length]!));
+    .map((p) => ({ p, name: p.name.normalize('NFC') }))
+    .filter(({ name }) => {
+      const next = text[name.length];
+      const same =
+        text.slice(0, name.length).localeCompare(name, undefined, { sensitivity: 'accent' }) === 0;
+      return same && (next === undefined || /\s/.test(next));
     })
     .sort((a, b) => b.name.length - a.name.length);
-  const p = hits[0];
-  return p ? { player: p, text: rest.slice(p.name.length).trim() } : null;
+  const [best, second] = hits;
+  if (!best) return null;
+  if (second && second.name.length === best.name.length) return 'ambiguous' as const;
+  return { player: best.p, text: text.slice(best.name.length).trim() };
 }
 
+/** Teil eines Würfelausdrucks (z. B. „2W6“, „+“, „3“, „4W6kh3“). */
+const DICE_TOKEN = /^[\dWwDd+\-()khlKHL%]+$/;
+
 function rollCommand(rest: string, hidden: boolean): ChatCommand {
-  const [expression = '', ...label] = rest.split(/\s+/);
-  if (!expression) return { kind: 'notice', key: 'cmdHelp', params: {} };
-  const text = label.join(' ').trim();
-  return { kind: 'roll', expression, label: text || undefined, hidden };
+  const tokens = rest.split(/\s+/).filter(Boolean);
+  let n = 0;
+  while (n < tokens.length && DICE_TOKEN.test(tokens[n]!)) n++;
+  const expression = tokens.slice(0, n).join('');
+  if (!expression) return notice('cmdNoExpr');
+  const label = tokens.slice(n).join(' ');
+  return { kind: 'roll', expression, label: label || undefined, hidden };
 }
 
 /**
  * Chat-Befehle: `/r 2W6+3 Angriff`, `/gr W20` (verdeckt), `/w Name Text`, `/gm Text`, `/?`.
  * `//text` schickt „/text“ wörtlich. Alles andere ist normaler Chat.
+ * `players`: mögliche Flüster-Empfänger (ohne den Schreibenden selbst).
  */
 export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCommand {
   const text = input.trim();
@@ -52,20 +66,23 @@ export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCom
   const space = text.search(/\s/);
   const cmd = (space < 0 ? text : text.slice(0, space)).toLowerCase();
   const rest = space < 0 ? '' : text.slice(space).trim();
-  if (ROLL.has(cmd)) return rollCommand(rest, false);
-  if (HIDDEN_ROLL.has(cmd)) return rollCommand(rest, true);
-  if (HELP.has(cmd)) return { kind: 'notice', key: 'cmdHelp', params: {} };
-  if (TO_GM.has(cmd)) {
-    return rest
-      ? { kind: 'chat', text: rest, to: [WHISPER_GM] }
-      : { kind: 'notice', key: 'cmdHelp', params: {} };
+  switch (cmd) {
+    case '/r':
+      return rollCommand(rest, false);
+    case '/gr':
+      return rollCommand(rest, true);
+    case '/?':
+      return notice('cmdHelp');
+    case '/gm':
+      return rest ? { kind: 'chat', text: rest, to: [WHISPER_GM] } : notice('cmdNoText');
+    case '/w': {
+      const hit = matchPlayer(rest, players);
+      if (hit === 'ambiguous') return notice('cmdAmbiguous', { name: echo(rest) });
+      if (!hit) return notice('cmdNoPlayer', { name: echo(rest) });
+      if (!hit.text) return notice('cmdNoText');
+      return { kind: 'chat', text: hit.text, to: [hit.player.id] };
+    }
+    default:
+      return notice('cmdUnknown', { cmd: echo(cmd) });
   }
-  if (WHISPER.has(cmd)) {
-    const hit = matchPlayer(rest, players);
-    if (!hit)
-      return { kind: 'notice', key: 'cmdNoPlayer', params: { name: rest.split(/\s+/)[0] ?? '' } };
-    if (!hit.text) return { kind: 'notice', key: 'cmdHelp', params: {} };
-    return { kind: 'chat', text: hit.text, to: [hit.player.id] };
-  }
-  return { kind: 'notice', key: 'cmdUnknown', params: { cmd } };
 }
