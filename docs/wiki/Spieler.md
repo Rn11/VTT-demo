@@ -19,7 +19,7 @@ Solange die SL keine Szene freigegeben hat, steht auf der Karte „Der Spielleit
 
 - **Kopfzeile**: Abenteuername, aktuelle Szene, wer online ist (du bist mit „(du)“ markiert), **Ton an**.
 - **Karte** links.
-- **Reiter** rechts: **Protokoll**, **Kampf**, **Handouts**, **Charaktere**, **Musik**.
+- **Reiter** rechts: **Protokoll**, **Kampf**, **Handouts**, **Charaktere**, **Tagebuch**, **Musik**.
 
 Die Reiter Szene, Notizen, Tabellen und Spieler gibt es nur für die SL.
 
@@ -60,6 +60,14 @@ Mit **Für alle zeigen** sehen die anderen dein Lineal mit.
 
 Dunkel verdeckte Bereiche der Karte sind noch nicht aufgedeckt. Die SL deckt sie nach und nach auf. Nur du selbst siehst deine eigenen Figuren auch dort.
 
+### Dunkelheit, Sicht und Türen
+
+In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du eine eigene Figur, siehst du nur, was sie sieht. Wände und geschlossene Türen versperren die Sicht. Türen öffnest und schließt du mit einem Klick auf den runden Griff.
+
+### Uhren und Kartenstapel
+
+Über der Karte stehen Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
+
 ## Eigener Charakter
 
 1. Reiter **Charaktere** öffnen. Deine Charaktere stehen oben.
@@ -77,7 +85,22 @@ Im Reiter **Protokoll**:
 3. Optional unter „Wofür? (optional)“ eine Bezeichnung angeben.
 4. Mit dem Haken **verdeckt** sehen nur du und die SL den Wurf.
 5. **Vorteil** und **Nachteil** wirken auf den nächsten W20-Wurf.
-6. Nachricht schreiben und **Senden** schreibt in den Chat.
+6. Nachricht schreiben und **Senden** schreibt in den Chat. Über die Auswahl daneben flüsterst du an einen Spieler oder die SL.
+
+### Chat-Befehle
+
+| Befehl             | Wirkung                                    |
+| ------------------ | ------------------------------------------ |
+| `/r 2W6+3 Angriff` | würfeln, Text dahinter ist die Bezeichnung |
+| `/gr W20`          | verdeckt würfeln (nur du und die SL)       |
+| `/w Name Text`     | an einen Spieler flüstern                  |
+| `/gm Text`         | an die SL flüstern                         |
+| `/?`               | alle Befehle anzeigen                      |
+| `//Text`           | Text mit Schrägstrich wörtlich senden      |
+
+## Tagebuch
+
+Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen und ändern. Gespeichert wird automatisch beim Tippen.
 
 Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, für welchen Charakter du sprichst, siehe [Sprecher-Auswahl](Charakterboegen.md#sprecher-auswahl).
 

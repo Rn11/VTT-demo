@@ -55,8 +55,8 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
 
 ## Stand (2026-12-02)
 
-- PR #1 Erste Version, #2 Windows-Start (`cross-env`, `npm run demo`), #3 Fantasy-Design, verständliches
-  Protokoll, Teilnehmerverwaltung (Reiter „Spieler“, Wiederbeitritts-Link, Entfernen). 41 Vitest-Tests.
-- Bewusst noch nicht: Initiative-Leiste, Messwerkzeug, Sprach-/Videochat, Zeichnen.
-- Ideen: Nebel des Krieges, Zeichnen/Markieren, englische UI, Hosting mit HTTPS.
+- Fortschritt und Nummern: `docs/ROADMAP.md` (Phasen 1–5, bis #52 umgesetzt: Nebel inkl. Pinsel, Licht, Wände, Türen,
+  Sichtlinien, Kampf/Initiative, Uhren, Kartenstapel, Tagebuch, Chat-Befehle, englische UI).
+- Licht/Wände/Sichtlinien sind reine Darstellung im Client; Geheimes gehört unter den Nebel (serverseitig gefiltert).
+- Bewusst nicht: Sprach-/Videochat.
 - Lizenz: noch offen (evtl. MIT).
