@@ -1,0 +1,129 @@
+import { Container, Graphics, Text } from 'pixi.js';
+import type { Drawing, DrawingKind } from '@vtt/shared';
+
+/** Sichtbarkeit von SL-Zeichnungen für die SL selbst (zur Unterscheidung). */
+const GM_ONLY_ALPHA = 0.55;
+
+/** Zeichnet eine Form in eine Graphics (auch für die Vorschau). */
+export function drawShape(
+  g: Graphics,
+  kind: Exclude<DrawingKind, 'text'>,
+  p: readonly number[],
+  color: string,
+  width: number,
+): void {
+  const stroke = { width, color, cap: 'round' as const, join: 'round' as const };
+  if (p.length < 4) {
+    g.circle(p[0] ?? 0, p[1] ?? 0, width / 2).fill(color);
+    return;
+  }
+  const [x0, y0, x1, y1] = p as [number, number, number, number];
+  switch (kind) {
+    case 'free':
+      g.moveTo(x0, y0);
+      for (let i = 2; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!);
+      g.stroke(stroke);
+      return;
+    case 'line':
+      g.moveTo(x0, y0).lineTo(x1, y1).stroke(stroke);
+      return;
+    case 'rect':
+      g.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)).stroke(
+        stroke,
+      );
+      return;
+    case 'circle':
+      g.circle(x0, y0, Math.hypot(x1 - x0, y1 - y0)).stroke(stroke);
+      return;
+  }
+}
+
+function distToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = dx * dx + dy * dy;
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** Abstand eines Punkts zur Kontur einer Zeichnung (für den Radierer). */
+export function distanceTo(d: Drawing, x: number, y: number): number {
+  const p = d.points;
+  if (d.kind === 'text' || p.length < 4) return Math.hypot(x - p[0]!, y - p[1]!);
+  const [x0, y0, x1, y1] = p as [number, number, number, number];
+  if (d.kind === 'circle')
+    return Math.abs(Math.hypot(x - x0, y - y0) - Math.hypot(x1 - x0, y1 - y0));
+  if (d.kind === 'rect') {
+    const c = [x0, y0, x1, y0, x1, y1, x0, y1, x0, y0];
+    let best = Infinity;
+    for (let i = 0; i < 8; i += 2)
+      best = Math.min(best, distToSegment(x, y, c[i]!, c[i + 1]!, c[i + 2]!, c[i + 3]!));
+    return best;
+  }
+  let best = Infinity;
+  for (let i = 0; i + 3 < p.length; i += 2)
+    best = Math.min(best, distToSegment(x, y, p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!));
+  return best;
+}
+
+/** Alle Zeichnungen einer Szene; neu aufgebaut nur für geänderte Objekte. */
+export class DrawingLayer {
+  readonly root = new Container();
+  readonly preview = new Graphics();
+  private views = new Map<string, { drawing: Drawing; view: Graphics | Text }>();
+  private shapes = new Container();
+
+  constructor() {
+    this.root.eventMode = 'none';
+    this.root.addChild(this.shapes, this.preview);
+  }
+
+  sync(drawings: Drawing[], isGm: boolean): void {
+    const seen = new Set<string>();
+    for (const d of drawings) {
+      seen.add(d.id);
+      const known = this.views.get(d.id);
+      if (known?.drawing === d) continue;
+      known?.view.destroy();
+      const view = this.build(d);
+      view.alpha = isGm && d.gmOnly ? GM_ONLY_ALPHA : 1;
+      this.shapes.addChild(view);
+      this.views.set(d.id, { drawing: d, view });
+    }
+    for (const [id, v] of this.views)
+      if (!seen.has(id)) {
+        v.view.destroy();
+        this.views.delete(id);
+      }
+  }
+
+  private build(d: Drawing): Graphics | Text {
+    if (d.kind === 'text') {
+      const txt = new Text({
+        text: d.text,
+        style: {
+          fontFamily: 'Alegreya Sans, system-ui, sans-serif',
+          fontSize: 10 + d.width * 4,
+          fill: d.color,
+          stroke: { color: '#000000', width: 3 },
+        },
+      });
+      txt.anchor.set(0, 0.5);
+      txt.position.set(d.points[0] ?? 0, d.points[1] ?? 0);
+      return txt;
+    }
+    const g = new Graphics();
+    drawShape(g, d.kind, d.points, d.color, d.width);
+    return g;
+  }
+
+  clear(): void {
+    for (const v of this.views.values()) v.view.destroy();
+    this.views.clear();
+    this.preview.clear();
+  }
+
+  destroy(): void {
+    this.root.destroy({ children: true });
+  }
+}

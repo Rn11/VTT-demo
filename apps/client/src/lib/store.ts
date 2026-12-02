@@ -12,6 +12,7 @@ import type {
   Note,
   Player,
   RollTable,
+  Drawing,
   Scene,
   ServerMessage,
   Token,
@@ -20,8 +21,23 @@ import { EMPTY_COMBAT, localizeError } from '@vtt/shared';
 import { lang } from '../i18n';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
+export type DrawTool = 'draw-free' | 'draw-line' | 'draw-rect' | 'draw-circle' | 'draw-text';
 export type MapTool =
-  'pan' | 'ruler' | 'fog-reveal-rect' | 'fog-hide-rect' | 'fog-reveal-poly' | 'fog-hide-poly';
+  | 'pan'
+  | 'ruler'
+  | 'fog-reveal-rect'
+  | 'fog-hide-rect'
+  | 'fog-reveal-poly'
+  | 'fog-hide-poly'
+  | DrawTool
+  | 'draw-erase';
+
+export interface DrawStyle {
+  color: string;
+  width: number;
+  /** Nur für die Spielleitung sichtbar. */
+  gmOnly: boolean;
+}
 
 export type Status = 'idle' | 'connecting' | 'online' | 'offline' | 'denied' | 'gone' | 'kicked';
 
@@ -39,6 +55,7 @@ export interface GameState {
   characters: Rec<Character>;
   assets: Rec<Asset>;
   rollTables: Rec<RollTable>;
+  drawings: Rec<Drawing>;
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
@@ -53,6 +70,7 @@ export interface GameState {
   selectedTokenId: string | null;
   sfx: { assetId: string; volume: number; n: number } | null;
   mapTool: MapTool;
+  drawStyle: DrawStyle;
 
   apply(msg: ServerMessage): void;
   setStatus(s: Status): void;
@@ -61,6 +79,7 @@ export interface GameState {
   setViewScene(id: string | null): void;
   selectToken(id: string | null): void;
   setMapTool(tool: MapTool): void;
+  setDrawStyle(patch: Partial<DrawStyle>): void;
   /** Optimistische Bewegung während des Ziehens. */
   moveTokenLocal(id: string, x: number, y: number): void;
   reset(): void;
@@ -78,6 +97,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   character: 'characters',
   asset: 'assets',
   rollTable: 'rollTables',
+  drawing: 'drawings',
 };
 
 let errorSeq = 0;
@@ -94,6 +114,7 @@ const empty = {
   characters: {},
   assets: {},
   rollTables: {},
+  drawings: {},
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
@@ -105,6 +126,7 @@ const empty = {
   selectedTokenId: null,
   sfx: null,
   mapTool: 'pan' as MapTool,
+  drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
 };
 
 export const useGame = create<GameState>((set, get) => ({
@@ -136,6 +158,7 @@ export const useGame = create<GameState>((set, get) => ({
           characters: byId(s.characters),
           assets: byId(s.assets),
           rollTables: byId(s.rollTables),
+          drawings: byId(s.drawings),
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,
@@ -218,6 +241,7 @@ export const useGame = create<GameState>((set, get) => ({
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null }),
   selectToken: (selectedTokenId) => set({ selectedTokenId }),
   setMapTool: (mapTool) => set({ mapTool }),
+  setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),
   moveTokenLocal(id, x, y) {
     const t = get().tokens[id];
     if (t) set({ tokens: { ...get().tokens, [id]: { ...t, x, y } } });

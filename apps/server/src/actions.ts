@@ -42,6 +42,7 @@ import {
 import type { Conn, Rooms } from './rooms';
 import { handleCombat, type CombatMessage } from './combat';
 import { handleTable, type TableMessage } from './tables';
+import { handleDrawing, type DrawingMessage } from './drawings';
 
 export class ActionError extends CodedError {}
 
@@ -193,6 +194,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
   if (msg.type.startsWith('combat.')) {
     handleCombat({ ...ctx, post: (m, asGm) => addMessage(ctx, m, asGm) }, msg as CombatMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('drawing.')) {
+    const ctxD = { db, rooms, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+    handleDrawing(ctxD, msg as DrawingMessage);
     return;
   }
 

@@ -59,6 +59,23 @@ export interface Token {
   ownerPlayerId: string | null;
 }
 
+export type DrawingKind = 'free' | 'line' | 'rect' | 'circle' | 'text';
+
+/** Zeichnung auf der Karte; `gmOnly` = nur für den Spielleiter sichtbar. */
+export interface Drawing {
+  id: string;
+  sceneId: string;
+  /** 'gm' oder Spieler-ID. */
+  authorId: string;
+  kind: DrawingKind;
+  /** Kartenpixel [x0, y0, x1, y1, …]; Linie/Rechteck/Kreis: Start + Ende, Text: Ankerpunkt. */
+  points: number[];
+  color: string;
+  width: number;
+  text: string;
+  gmOnly: boolean;
+}
+
 export type HandoutVisibility = 'none' | 'all' | 'some';
 
 export interface Handout {
@@ -175,6 +192,7 @@ export interface Snapshot {
   characters: Character[];
   assets: Asset[];
   rollTables: RollTable[];
+  drawings: Drawing[];
   messages: Message[];
   audio: AudioState;
   combat: Combat;
@@ -192,6 +210,7 @@ export interface EntityMap {
   character: Character;
   asset: Asset;
   rollTable: RollTable;
+  drawing: Drawing;
 }
 
 export type EntityKind = keyof EntityMap;

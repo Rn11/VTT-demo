@@ -8,6 +8,7 @@ type StoreState = {
   tokens: Record<string, { id: string; name: string; x: number; y: number; hidden: boolean }>;
   handouts: Record<string, { title: string }>;
   notes: Record<string, unknown>;
+  drawings: Record<string, { kind: string }>;
   audio: { assetId: string | null; playing: boolean } | null;
   adventure: { activeSceneId: string | null };
   scenes: Record<string, { name: string }>;
@@ -119,6 +120,25 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect(rulerBtn).toHaveAttribute('aria-pressed', 'true');
   await player.keyboard.press('Escape');
   await expect(rulerBtn).toHaveAttribute('aria-pressed', 'false');
+
+  // Zeichnen: Spieler zieht eine Linie, SL sieht sie; Spieler radiert sie wieder weg
+  await player.getByRole('button', { name: 'Zeichnen' }).click();
+  await player.getByRole('button', { name: 'Linie' }).click();
+  const l0 = await toPage(player, hero.x + 300, hero.y - 100);
+  const l1 = await toPage(player, hero.x + 450, hero.y - 100);
+  await player.mouse.move(l0.x, l0.y);
+  await player.mouse.down();
+  await player.mouse.move(l1.x, l1.y, { steps: 5 });
+  await player.mouse.up();
+  await expect
+    .poll(async () => Object.values((await state(gm)).drawings).map((d) => d.kind))
+    .toEqual(['line']);
+  await player.getByRole('button', { name: 'Radierer' }).click();
+  const mid = await toPage(player, hero.x + 375, hero.y - 100);
+  await player.mouse.click(mid.x, mid.y);
+  await expect.poll(async () => Object.keys((await state(gm)).drawings).length).toBe(0);
+  await player.keyboard.press('Escape');
+  await player.getByRole('button', { name: 'Zeichnen' }).click();
 
   // Handout aufdecken
   await gm.getByRole('tab', { name: 'Handouts' }).click();

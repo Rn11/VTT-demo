@@ -1239,6 +1239,20 @@ legend {
   padding: 3px 10px;
   font-size: 0.82rem;
 }
+.map-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  flex-basis: 100%;
+}
+.map-toolbar-check input[type='color'] {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+}
 .map-toolbar-check {
   display: inline-flex;
   gap: 6px;

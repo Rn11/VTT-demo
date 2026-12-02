@@ -19,14 +19,15 @@ import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
 import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer } from './map/MeasureLayer';
+import { DrawController, isDrawTool } from './map/DrawController';
+import { InitiativeBar } from './CombatPanel';
+import { Dice3DOverlay } from './Dice3D';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Polygonecken bzw. Mindestgröße eines Rechtecks. */
 const MIN_SHAPE_STEP = 4;
 
 const fogOp = (tool: MapTool) => (tool.startsWith('fog-reveal') ? 'reveal' : 'hide');
 const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
-import { InitiativeBar } from './CombatPanel';
-import { Dice3DOverlay } from './Dice3D';
 
 /* ---------- Texturen ---------- */
 
@@ -159,6 +160,7 @@ class MapRenderer {
   private measureLayer = new MeasureLayer();
   /** Startpunkt des Lineals (Kartenkoordinaten). */
   private ruler: { x: number; y: number } | null = null;
+  private draw = new DrawController();
   private pan: { x: number; y: number; wx: number; wy: number } | null = null;
   private state: GameState | null = null;
   private destroyed = false;
@@ -170,6 +172,7 @@ class MapRenderer {
     this.world.addChild(
       this.mapLayer,
       this.grid,
+      this.draw.layer.root,
       this.tokenLayer,
       this.fog.root,
       this.preview,
@@ -211,9 +214,10 @@ class MapRenderer {
       if (first) this.fit(scene);
     }
     this.syncTokens(s, scene);
+    this.draw.sync(s, scene.id);
     this.fog.update(scene, s.me?.role === 'gm');
     const drawing = isFogTool(s.mapTool);
-    const blocking = drawing || s.mapTool === 'ruler';
+    const blocking = drawing || s.mapTool === 'ruler' || isDrawTool(s.mapTool);
     this.tokenLayer.eventMode = blocking ? 'none' : 'passive';
     this.app.canvas.style.cursor = blocking ? 'crosshair' : '';
     if (!drawing && this.shape) this.cancelShape();
@@ -227,6 +231,7 @@ class MapRenderer {
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
     this.fog.reset();
+    this.draw.clear();
     this.cancelShape();
   }
 
@@ -333,6 +338,10 @@ class MapRenderer {
       this.addShapePoint(tool, this.world.toLocal(e.global));
       return;
     }
+    if (e.button === 0) {
+      const p = this.world.toLocal(e.global);
+      if (this.draw.down(tool, p.x, p.y, this.world.scale.x)) return;
+    }
     if (tool === 'ruler' && e.button === 0) {
       const p = this.world.toLocal(e.global);
       this.ruler = { x: p.x, y: p.y };
@@ -358,6 +367,9 @@ class MapRenderer {
         this.drag.lastSent = now;
         send({ type: 'token.move', id: this.drag.id, x: Math.round(x), y: Math.round(y) });
       }
+    } else if (isDrawTool(useGame.getState().mapTool)) {
+      const p = this.world.toLocal(e.global);
+      this.draw.move(p.x, p.y);
     } else if (this.ruler) {
       const p = this.world.toLocal(e.global);
       this.showMeasure(this.ruler.x, this.ruler.y, p.x, p.y);
@@ -382,6 +394,7 @@ class MapRenderer {
     this.pan = null;
     this.ruler = null;
     this.measureLayer.hide();
+    this.draw.up();
     if (this.shape?.rect) this.finishShape();
     const d = this.drag;
     this.drag = null;
@@ -466,7 +479,7 @@ class MapRenderer {
     if (tool === 'pan') return;
     const el = e.target as HTMLElement | null;
     if (el?.closest('input, textarea, select, [contenteditable]')) return;
-    if (tool === 'ruler') {
+    if (tool === 'ruler' || isDrawTool(tool)) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -557,6 +570,7 @@ class MapRenderer {
     c.removeEventListener('pointerup', this.onTouchEnd);
     c.removeEventListener('pointercancel', this.onTouchEnd);
     this.measureLayer.destroy();
+    this.draw.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
   }
@@ -622,11 +636,19 @@ export function MapView() {
   const hint =
     tool === 'ruler'
       ? t('rulerHint')
-      : !isFogTool(tool)
-        ? t(isCoarsePointer() ? 'mapHintTouch' : 'mapHint')
-        : tool.endsWith('-rect')
-          ? t('fogHintRect')
-          : t('fogHintPoly');
+      : isDrawTool(tool)
+        ? t(
+            tool === 'draw-erase'
+              ? 'eraseHint'
+              : tool === 'draw-text'
+                ? 'drawTextHint'
+                : 'drawHint',
+          )
+        : !isFogTool(tool)
+          ? t(isCoarsePointer() ? 'mapHintTouch' : 'mapHint')
+          : tool.endsWith('-rect')
+            ? t('fogHintRect')
+            : t('fogHintPoly');
 
   return (
     <div className="map">

@@ -19,6 +19,7 @@ const ENTITIES = {
   file: ['Datei', 'File'],
   table: ['Tabelle', 'Table'],
   combatant: ['Kampfteilnehmer', 'Combatant'],
+  drawing: ['Zeichnung', 'Drawing'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -33,6 +34,15 @@ const TEXTS = {
   ],
   quickRollInvalid: ['Schnellwurf „{label}“: {detail}', 'Quick roll “{label}”: {detail}'],
   diceExpression: ['Würfelausdruck: {detail}', 'Dice expression: {detail}'],
+  invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],
+  tooManyDrawings: [
+    'Zu viele Zeichnungen auf dieser Karte. Bitte aufräumen.',
+    'Too many drawings on this map. Please clean up.',
+  ],
+  tooManyOwnDrawings: [
+    'Du hast hier schon sehr viele Zeichnungen. Bitte alte wegradieren.',
+    'You already have a lot of drawings here. Please erase old ones.',
+  ],
   unknownTemplate: ['Unbekannte Bogenvorlage.', 'Unknown sheet template.'],
   tooManyFields: ['Zu viele Felder.', 'Too many fields.'],
   tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
