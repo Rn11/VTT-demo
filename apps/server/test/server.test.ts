@@ -558,6 +558,10 @@ describe('Export und Import', () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm, true);
     const before = await connect(srv.base, adv.id, gm);
+    await before.act(
+      { type: 'clock.create', name: 'Alarm', segments: 6, visible: false, playersCanEdit: true },
+      (m) => m.type === 'upsert' && m.kind === 'clock',
+    );
 
     const exp = await gm.get(`/api/adventures/${adv.id}/export`);
     expect(exp.status).toBe(200);
@@ -576,6 +580,9 @@ describe('Export und Import', () => {
       s.assets.length,
     ];
     expect(count(after.state)).toEqual(count(before.state));
+    expect(after.state.clocks).toMatchObject([
+      { name: 'Alarm', segments: 6, filled: 0, visible: false, playersCanEdit: true },
+    ]);
     expect(after.state.adventure.activeSceneId).toBeTruthy();
     expect(after.state.adventure.activeSceneId).not.toBe(before.state.adventure.activeSceneId);
     expect(after.state.scenes[0]!.mapAssetId).toBe(
@@ -717,5 +724,59 @@ describe('Teilnehmerverwaltung', () => {
     expect(second.state.me.playerId).toBe(pid);
 
     expect((await new Agent(srv.base).post(`/api/rejoin/${code}`)).status).toBe(404);
+  });
+});
+
+describe('Fortschrittsuhren', () => {
+  it('zeigt verdeckte Uhren nur der SL und lässt Spieler nur freigegebene füllen', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const isClock = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'clock';
+    const clockOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'clock' ? m.item : null;
+
+    // Verdeckte Uhr: Spieler erfährt nichts.
+    const aSince = a.messages.length;
+    const secret = clockOf(
+      await g.act({ type: 'clock.create', name: 'Ritual', segments: 4, visible: false }, isClock),
+    )!;
+    expect(JSON.stringify(await a.settle(aSince))).not.toContain('Ritual');
+    const a2 = await connect(srv.base, adv.id, alex);
+    expect(a2.state.clocks).toEqual([]);
+    // … und kann sie auch nicht ticken (wirkt wie nicht vorhanden).
+    const hiddenTick = await a.act({ type: 'clock.tick', id: secret.id, delta: 1 }, isError);
+    expect(hiddenTick.type === 'error' && hiddenTick.code).toBe('notFound');
+
+    // Aufdecken: Spieler bekommt sie.
+    const shown = a.next(isClock);
+    await g.act({ type: 'clock.update', id: secret.id, visible: true }, isClock);
+    expect(clockOf(await shown)?.name).toBe('Ritual');
+
+    // Spieler darf ohne Freigabe nicht füllen, Anlegen ist SL-Sache.
+    const denied = await a.act({ type: 'clock.tick', id: secret.id, delta: 1 }, isError);
+    expect(denied.type === 'error' && denied.code).toBe('forbidden');
+    const noCreate = await a.act(
+      { type: 'clock.create', name: 'X', segments: 4, visible: true },
+      isError,
+    );
+    expect(noCreate.type).toBe('error');
+
+    // Mit Freigabe: füllen, aber nie über die Felderzahl.
+    await g.act({ type: 'clock.update', id: secret.id, playersCanEdit: true }, isClock);
+    const full = (m: ServerMessage) => clockOf(m)?.filled === 4;
+    const ticked = clockOf(await a.act({ type: 'clock.tick', id: secret.id, delta: 9 }, full));
+    expect(ticked?.filled).toBe(4);
+    const shrunk = clockOf(
+      await g.act({ type: 'clock.update', id: secret.id, segments: 3 }, isClock),
+    );
+    expect(shrunk?.filled).toBe(3);
+
+    // Wieder verbergen: Spieler bekommt „remove“.
+    const removed = a.next((m) => m.type === 'remove' && m.kind === 'clock');
+    await g.act({ type: 'clock.update', id: secret.id, visible: false }, isClock);
+    expect((await removed).type).toBe('remove');
   });
 });

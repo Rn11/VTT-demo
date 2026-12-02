@@ -17,6 +17,7 @@ export function validDrawingShape(d: { kind: string; points: number[]; text: str
 }
 import { combatMessages } from './combat';
 import { tableMessages } from './tables';
+import { clockMessages } from './clocks';
 
 const id = z.string().min(1).max(64);
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -241,6 +242,9 @@ export const clientMessage = z.discriminatedUnion('type', [
 
   // Zufallstabellen (nur Spielleiter, siehe tables.ts)
   ...tableMessages,
+
+  // Fortschrittsuhren (siehe clocks.ts)
+  ...clockMessages,
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
@@ -259,4 +263,5 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'dice.roll',
   'combat.roll',
   'combat.next',
+  'clock.tick',
 ]);

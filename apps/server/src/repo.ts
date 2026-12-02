@@ -16,6 +16,7 @@ import type {
   RollResult,
   MessageI18n,
   RollTable,
+  Clock,
   Drawing,
   DrawingKind,
   Scene,
@@ -132,6 +133,16 @@ export const toCharacter = (r: Row): Character => ({
   ownerPlayerId: strOrNull(r.owner_player_id),
 });
 
+export const toClock = (r: Row): Clock => ({
+  id: str(r.id),
+  name: str(r.name),
+  segments: Number(r.segments),
+  filled: Number(r.filled),
+  visible: Boolean(r.visible),
+  playersCanEdit: Boolean(r.players_can_edit),
+  createdAt: Number(r.created_at),
+});
+
 export const toRollTable = (r: Row): RollTable => ({
   id: str(r.id),
   name: str(r.name),
@@ -205,6 +216,7 @@ export interface AdventureData {
   assets: Asset[];
   rollTables: RollTable[];
   drawings: Drawing[];
+  clocks: Clock[];
   messages: Message[];
 }
 
@@ -238,6 +250,9 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
       toRollTable,
     ),
     drawings: all('SELECT * FROM drawings WHERE adventure_id = ? ORDER BY rowid').map(toDrawing),
+    clocks: all('SELECT * FROM clocks WHERE adventure_id = ? ORDER BY created_at, rowid').map(
+      toClock,
+    ),
     messages: (
       db
         .prepare(

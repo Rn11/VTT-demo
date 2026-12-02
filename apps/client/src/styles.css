@@ -526,6 +526,96 @@ label.check {
   flex: 1;
   display: flex;
   min-height: 0;
+  position: relative;
+}
+
+/* Fortschrittsuhren oben links über der Karte */
+.clocks-bar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 5;
+  max-width: min(46%, 520px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+.clocks-bar > * {
+  pointer-events: auto;
+}
+.clocks-bar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 3px;
+  border-radius: 999px;
+  background: rgba(20, 14, 8, 0.78);
+  color: #f3e6c8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.clock-hidden {
+  outline: 1px dashed #c9a0ff;
+  opacity: 0.85;
+}
+.clock-face {
+  display: inline-flex;
+  padding: 0;
+  background: none;
+  border: none;
+  min-height: 0;
+  cursor: default;
+}
+button.clock-face {
+  cursor: pointer;
+}
+.clock-face:focus-visible {
+  outline: 2px solid #f3c969;
+  border-radius: 50%;
+}
+.clock .seg {
+  fill: #e9dcbc;
+  stroke: #3a2a18;
+  stroke-width: 1.5;
+}
+.clock .seg.filled {
+  fill: #9b2c2c;
+}
+.clock-name {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  line-height: 1.1;
+  max-width: 12rem;
+  overflow-wrap: anywhere;
+}
+.clock-name small {
+  opacity: 0.75;
+}
+.clock-actions {
+  display: flex;
+  gap: 2px;
+}
+.clock-actions .icon {
+  color: inherit;
+}
+.clock-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(20, 14, 8, 0.9);
+  color: #f3e6c8;
 }
 .map {
   flex: 1;

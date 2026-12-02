@@ -43,6 +43,7 @@ import {
 import type { Conn, Rooms } from './rooms';
 import { handleCombat, type CombatMessage } from './combat';
 import { handleTable, type TableMessage } from './tables';
+import { handleClock, type ClockMessage } from './clocks';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 
@@ -224,6 +225,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   if (msg.type.startsWith('drawing.')) {
     const ctxD = { db, rooms, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
     handleDrawing(ctxD, msg as DrawingMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('clock.')) {
+    handleClock({ db, rooms, advId, viewer: conn.viewer }, msg as ClockMessage);
     return;
   }
 
