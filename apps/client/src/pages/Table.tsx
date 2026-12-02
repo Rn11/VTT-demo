@@ -15,8 +15,10 @@ import { ScenePanel } from '../components/ScenePanel';
 import { NotesPanel } from '../components/NotesPanel';
 import { PlayersPanel } from '../components/PlayersPanel';
 import { CombatPanel } from '../components/CombatPanel';
+import { TablesPanel } from '../components/TablesPanel';
 
-type Tab = 'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'players';
+type Tab =
+  'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
 
 const TABS: { id: Tab; label: TextKey; icon: string; gmOnly?: boolean }[] = [
   { id: 'log', label: 'tabLog', icon: '📜' },
@@ -26,6 +28,7 @@ const TABS: { id: Tab; label: TextKey; icon: string; gmOnly?: boolean }[] = [
   { id: 'audio', label: 'tabAudio', icon: '🎵' },
   { id: 'scene', label: 'tabScene', icon: '🗺️', gmOnly: true },
   { id: 'notes', label: 'tabNotes', icon: '📝', gmOnly: true },
+  { id: 'tables', label: 'tabTables', icon: '🎲', gmOnly: true },
   { id: 'players', label: 'tabPlayers', icon: '👥', gmOnly: true },
 ];
 
@@ -179,6 +182,7 @@ function Sidebar() {
         {tab === 'audio' && <AudioPanel />}
         {tab === 'scene' && isGm && <ScenePanel />}
         {tab === 'notes' && isGm && <NotesPanel />}
+        {tab === 'tables' && isGm && <TablesPanel />}
         {tab === 'players' && isGm && <PlayersPanel />}
       </div>
     </aside>

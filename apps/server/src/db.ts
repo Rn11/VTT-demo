@@ -114,6 +114,13 @@ CREATE TABLE IF NOT EXISTS messages (
   hidden INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS roll_tables (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  rows TEXT NOT NULL DEFAULT '[]',
+  updated_at INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_messages_adv ON messages(adventure_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_tokens_scene ON tokens(scene_id);
 `;

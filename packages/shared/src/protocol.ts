@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { combatMessages } from './combat';
+import { tableMessages } from './tables';
 
 const id = z.string().min(1).max(64);
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -163,6 +164,9 @@ export const clientMessage = z.discriminatedUnion('type', [
 
   // Kampf und Initiative (siehe combat.ts)
   ...combatMessages,
+
+  // Zufallstabellen (nur Spielleiter, siehe tables.ts)
+  ...tableMessages,
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;

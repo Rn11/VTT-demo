@@ -25,6 +25,7 @@ const MIN_SHAPE_STEP = 4;
 const fogOp = (tool: MapTool) => (tool.startsWith('fog-reveal') ? 'reveal' : 'hide');
 const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
 import { InitiativeBar } from './CombatPanel';
+import { Dice3DOverlay } from './Dice3D';
 
 /* ---------- Texturen ---------- */
 
@@ -581,6 +582,7 @@ export function MapView() {
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
       {isGm && scene && <MapToolbar scene={scene} />}
       <InitiativeBar />
+      <Dice3DOverlay />
       <div className="map-hint">{hint}</div>
     </div>
   );

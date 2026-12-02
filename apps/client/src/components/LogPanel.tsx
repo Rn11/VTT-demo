@@ -6,6 +6,7 @@ import { setSpeaker, speakableCharacters, useSpeaker } from '../lib/speaker';
 import { useGame } from '../lib/store';
 import { describeDice, diceExpr, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
+import { Dice3DToggle } from './Dice3D';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
 
@@ -299,6 +300,7 @@ export function LogPanel() {
             <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />{' '}
             {t('hiddenRoll')}
           </label>
+          <Dice3DToggle />
         </div>
         <form className="row" onSubmit={onChat}>
           <input

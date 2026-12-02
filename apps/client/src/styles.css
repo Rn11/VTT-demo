@@ -1390,3 +1390,16 @@ legend {
 .msg-head .reroll:hover {
   opacity: 1;
 }
+
+/* 3D-Würfel */
+.dice3d-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.dice3d {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

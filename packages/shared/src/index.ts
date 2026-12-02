@@ -5,3 +5,4 @@ export * from './sheets';
 export * from './constants';
 export * from './fog';
 export * from './combat';
+export * from './tables';

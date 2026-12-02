@@ -1,5 +1,6 @@
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
+import type { RollTable } from './tables';
 
 export type Role = 'gm' | 'player';
 
@@ -153,6 +154,7 @@ export interface Snapshot {
   notes: Note[];
   characters: Character[];
   assets: Asset[];
+  rollTables: RollTable[];
   messages: Message[];
   audio: AudioState;
   combat: Combat;
@@ -169,6 +171,7 @@ export interface EntityMap {
   note: Note;
   character: Character;
   asset: Asset;
+  rollTable: RollTable;
 }
 
 export type EntityKind = keyof EntityMap;
