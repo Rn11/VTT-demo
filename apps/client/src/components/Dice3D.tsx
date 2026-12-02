@@ -102,6 +102,11 @@ export function Dice3DToggle() {
   );
 }
 
+/** Wartet, bis der Browser das nächste Bild gezeichnet hat. */
+function afterPaint(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
+
 function diceOf(m: Message) {
   return (m.roll?.terms ?? []).flatMap((term) =>
     term.type === 'dice'
@@ -124,7 +129,10 @@ export function Dice3DOverlay() {
         const el = host.current;
         if (!el || dice.length === 0) return;
         const color = m.authorId === 'gm' ? '#9b7ad1' : (s.players[m.authorId]?.color ?? '#c9a24a');
-        void import('../lib/dice3d')
+        // Erst das Protokoll zeichnen lassen: three.js-Start und Simulation blockieren kurz den
+        // Hauptthread (auf langsamen Geräten spürbar), der Wurf soll trotzdem sofort im Protokoll stehen.
+        void afterPaint()
+          .then(() => import('../lib/dice3d'))
           .then((mod) => mod.playDice(el, dice, color, useDice3D.getState().style))
           .catch(() => useDice3D.setState({ on: false }));
       }),

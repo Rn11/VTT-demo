@@ -147,6 +147,8 @@ export const en: Dict = {
   outcomeFumble: 'Fumble',
   nat20: 'Natural 20!',
   nat1: 'Natural 1',
+  critBanner: 'Critical!',
+  fumbleBanner: 'Fumble!',
   total: 'Result',
 
   newHandout: 'New handout',
