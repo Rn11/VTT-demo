@@ -205,4 +205,4 @@ export type ServerMessage =
   | { type: 'sfx'; assetId: string; volume: number }
   | { type: 'combat'; state: Combat }
   | { type: 'presence'; online: string[] }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

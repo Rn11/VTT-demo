@@ -1,0 +1,145 @@
+/**
+ * Fehlermeldungen des Servers mit Code. Der Server schickt `code` + `params` mit,
+ * der Client zeigt den Text in der gewählten Sprache. Deutsch ist zugleich der Rückfall-Text.
+ */
+
+export type ErrorLang = 'de' | 'en';
+export type ErrorParams = Record<string, string | number>;
+
+const ENTITIES = {
+  adventure: ['Abenteuer', 'Adventure'],
+  scene: ['Szene', 'Scene'],
+  token: ['Spielfigur', 'Token'],
+  handout: ['Handout', 'Handout'],
+  note: ['Notiz', 'Note'],
+  character: ['Charakter', 'Character'],
+  player: ['Spieler', 'Player'],
+  image: ['Bild', 'Image'],
+  audio: ['Audiodatei', 'Audio file'],
+  file: ['Datei', 'File'],
+  table: ['Tabelle', 'Table'],
+  combatant: ['Kampfteilnehmer', 'Combatant'],
+} as const satisfies Record<string, readonly [string, string]>;
+
+export type ErrorEntity = keyof typeof ENTITIES;
+
+const TEXTS = {
+  forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
+  notFound: ['{what} nicht gefunden.', '{what} not found.'],
+  notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
+  tooManyFogShapes: [
+    'Zu viele Nebelbereiche. Bitte einmal alles auf- oder zudecken.',
+    'Too many fog areas. Please reveal or cover everything once.',
+  ],
+  quickRollInvalid: ['Schnellwurf „{label}“: {detail}', 'Quick roll “{label}”: {detail}'],
+  diceExpression: ['Würfelausdruck: {detail}', 'Dice expression: {detail}'],
+  unknownTemplate: ['Unbekannte Bogenvorlage.', 'Unknown sheet template.'],
+  tooManyFields: ['Zu viele Felder.', 'Too many fields.'],
+  tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
+  noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
+  tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
+  tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],
+  tooManyActions: ['Zu viele Aktionen auf einmal.', 'Too many actions at once.'],
+  invalidMessage: ['Ungültige Nachricht.', 'Invalid message.'],
+  invalidInput: ['Ungültige Eingabe.', 'Invalid input.'],
+  invalidRequest: ['Ungültige Anfrage.', 'Invalid request.'],
+  internal: ['Interner Fehler.', 'Internal error.'],
+  tooManyAttempts: [
+    'Zu viele Versuche. Bitte kurz warten.',
+    'Too many attempts. Please wait a moment.',
+  ],
+  loginRequired: ['Bitte als Spielleiter anmelden.', 'Please sign in as game master.'],
+  setupDone: ['Die Einrichtung ist bereits abgeschlossen.', 'Setup has already been completed.'],
+  wrongLogin: ['Name oder Passwort stimmt nicht.', 'Name or password is incorrect.'],
+  nameTaken: ['Diesen Namen gibt es schon.', 'This name is already taken.'],
+  inviteInvalid: [
+    'Dieser Einladungslink ist ungültig oder wurde erneuert.',
+    'This invite link is invalid or has been renewed.',
+  ],
+  rejoinInvalid: [
+    'Dieser persönliche Link ist ungültig oder wurde schon benutzt.',
+    'This personal link is invalid or has already been used.',
+  ],
+  noFile: ['Keine Datei empfangen.', 'No file received.'],
+  fileTooLarge: ['Die Datei ist zu groß.', 'The file is too large.'],
+  fileTooLargeMax: [
+    'Die Datei ist zu groß (höchstens {mb} MB).',
+    'The file is too large (at most {mb} MB).',
+  ],
+  imageUnreadable: ['Das Bild konnte nicht gelesen werden.', 'The image could not be read.'],
+  unsupportedFileType: [
+    'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF) und Audio (MP3, OGG, WAV, M4A).',
+    'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF) and audio (MP3, OGG, WAV, M4A).',
+  ],
+  importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
+  importMissingJson: [
+    'In der Datei fehlt adventure.json.',
+    'adventure.json is missing from the file.',
+  ],
+  importUnknownFormat: [
+    'adventure.json hat ein unbekanntes Format.',
+    'adventure.json has an unknown format.',
+  ],
+  diceEmpty: ['Leerer Ausdruck', 'Empty expression'],
+  diceBadChars: ['Ungültige Zeichen im Ausdruck', 'Invalid characters in expression'],
+  diceBadExpr: ['Ungültiger Ausdruck', 'Invalid expression'],
+  diceTooManyTerms: ['Höchstens {max} Teile', 'At most {max} parts'],
+  diceNumberTooBig: ['Zahl zu groß', 'Number too large'],
+  diceUnknownPart: ['Unbekannter Teil: {part}', 'Unknown part: {part}'],
+  diceCount: ['Anzahl der Würfel: 1 bis {max}', 'Number of dice: 1 to {max}'],
+  diceSides: ['Seitenzahl: 2 bis {max}', 'Number of sides: 2 to {max}'],
+  diceTooManyDice: ['Höchstens {max} Würfel insgesamt', 'At most {max} dice in total'],
+  diceKeep: [
+    'Behalten-Anzahl muss zwischen 1 und der Würfelanzahl liegen',
+    'Keep count must be between 1 and the number of dice',
+  ],
+} as const satisfies Record<string, readonly [string, string]>;
+
+export type ErrorCode = keyof typeof TEXTS;
+
+export function isErrorCode(code: unknown): code is ErrorCode {
+  return typeof code === 'string' && Object.hasOwn(TEXTS, code);
+}
+
+/**
+ * Text zu einem Fehlercode. Besondere Parameter:
+ * `what` = Entitätsart (übersetzt), `reason` = innerer Fehlercode (wird zu `{detail}`).
+ */
+export function errorText(
+  code: ErrorCode,
+  params: ErrorParams = {},
+  lang: ErrorLang = 'de',
+): string {
+  const i = lang === 'de' ? 0 : 1;
+  const vars: ErrorParams = { ...params };
+  const what = params['what'];
+  if (typeof what === 'string' && Object.hasOwn(ENTITIES, what))
+    vars['what'] = ENTITIES[what as ErrorEntity][i];
+  const reason = params['reason'];
+  if (isErrorCode(reason) && reason !== code) vars['detail'] = errorText(reason, params, lang);
+  let s: string = TEXTS[code][i];
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+
+/** Fehler mit Code; `message` ist der deutsche Text (Logs, Rückfall). */
+export class CodedError extends Error {
+  constructor(
+    public readonly code: ErrorCode,
+    public readonly params: ErrorParams = {},
+  ) {
+    super(errorText(code, params, 'de'));
+  }
+}
+
+/** Fehler aus Server-Antwort in der gewünschten Sprache; unbekannte Codes → mitgelieferter Text. */
+export function localizeError(
+  e: { message?: string; code?: unknown; params?: unknown },
+  lang: ErrorLang,
+): string {
+  if (isErrorCode(e.code)) {
+    const params = e.params && typeof e.params === 'object' ? (e.params as ErrorParams) : undefined;
+    return errorText(e.code, params, lang);
+  }
+  return e.message ?? errorText('internal', {}, lang);
+}

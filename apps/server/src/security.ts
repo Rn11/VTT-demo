@@ -1,3 +1,4 @@
+import { CodedError } from '@vtt/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 /** Einfaches Rate-Limit im Speicher (feste Zeitfenster pro Schlüssel). */
@@ -33,9 +34,9 @@ export class RateLimiter {
   }
 }
 
-export class TooManyRequests extends Error {
+export class TooManyRequests extends CodedError {
   constructor(public readonly retryAfter: number) {
-    super('Zu viele Versuche. Bitte kurz warten.');
+    super('tooManyAttempts');
   }
 }
 

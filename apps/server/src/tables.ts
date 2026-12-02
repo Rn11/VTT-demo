@@ -22,7 +22,7 @@ export function handleTable(ctx: TableCtx, msg: TableMessage): void {
   const table = (id: string) =>
     getOne(db, 'roll_tables', toRollTable, id, advId) ??
     (() => {
-      throw new ActionError('Tabelle nicht gefunden.');
+      throw new ActionError('notFound', { what: 'table' });
     })();
 
   switch (msg.type) {
@@ -52,7 +52,7 @@ export function handleTable(ctx: TableCtx, msg: TableMessage): void {
       return;
     case 'table.roll': {
       const t = table(msg.id);
-      if (t.rows.length === 0) throw new ActionError('Die Tabelle ist leer.');
+      if (t.rows.length === 0) throw new ActionError('tableEmpty');
       const n = t.rows.length;
       const value = randomInt(1, n + 1);
       ctx.post({

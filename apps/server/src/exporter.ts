@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
-import { EMPTY_FOG, FOG_MAX_POINTS, FOG_MAX_SHAPES } from '@vtt/shared';
+import { CodedError, EMPTY_FOG, FOG_MAX_POINTS, FOG_MAX_SHAPES } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
@@ -128,7 +128,7 @@ const exportSchema = z.object({
 
 export type ExportData = z.infer<typeof exportSchema>;
 
-export class ImportError extends Error {}
+export class ImportError extends CodedError {}
 
 export function exportAdventure(
   db: Db,
@@ -187,15 +187,15 @@ export async function importAdventure(
   try {
     entries = unzipSync(zip);
   } catch {
-    throw new ImportError('Die Datei ist kein gültiges ZIP-Archiv.');
+    throw new ImportError('importNotZip');
   }
   const raw = entries['adventure.json'];
-  if (!raw) throw new ImportError('In der Datei fehlt adventure.json.');
+  if (!raw) throw new ImportError('importMissingJson');
   let parsed: ExportData;
   try {
     parsed = exportSchema.parse(JSON.parse(strFromU8(raw)));
   } catch {
-    throw new ImportError('adventure.json hat ein unbekanntes Format.');
+    throw new ImportError('importUnknownFormat');
   }
 
   const advId = newId();

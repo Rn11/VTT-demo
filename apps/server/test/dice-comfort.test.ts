@@ -41,6 +41,12 @@ describe('Schnellwürfe', () => {
       (m) => m.type === 'error',
     );
     expect(bad.type).toBe('error');
+    // Fehler kommt mit Code, damit der Client ihn übersetzen kann.
+    expect(bad.type === 'error' && bad.code).toBe('quickRollInvalid');
+    expect(bad.type === 'error' && bad.params).toMatchObject({
+      label: 'Kaputt',
+      reason: 'diceBadChars',
+    });
 
     // NSC-Schnellwürfe der Spielleitung bleiben geheim.
     const before = a.messages.length;

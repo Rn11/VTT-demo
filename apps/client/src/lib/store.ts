@@ -16,7 +16,8 @@ import type {
   ServerMessage,
   Token,
 } from '@vtt/shared';
-import { EMPTY_COMBAT } from '@vtt/shared';
+import { EMPTY_COMBAT, localizeError } from '@vtt/shared';
+import { lang } from '../i18n';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
 export type MapTool =
@@ -204,7 +205,9 @@ export const useGame = create<GameState>((set, get) => ({
         set({ online: msg.online });
         return;
       case 'error':
-        set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text: msg.message }] });
+        set({
+          errors: [...get().errors.slice(-4), { id: ++errorSeq, text: localizeError(msg, lang) }],
+        });
         return;
     }
   },

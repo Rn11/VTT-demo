@@ -102,12 +102,12 @@ function save(ctx: CombatCtx, combat: Combat): void {
 }
 
 const deny = (): never => {
-  throw new ActionError('Dafür fehlt dir die Berechtigung.');
+  throw new ActionError('forbidden');
 };
 
 function find(combat: Combat, id: string): Combatant {
   const c = combat.combatants.find((x) => x.id === id);
-  if (!c) throw new ActionError('Kampfteilnehmer nicht gefunden.');
+  if (!c) throw new ActionError('notFound', { what: 'combatant' });
   return c;
 }
 
@@ -163,10 +163,7 @@ function requireRef(ctx: CombatCtx, table: 'tokens' | 'characters', id: string |
   const row = ctx.db
     .prepare(`SELECT 1 FROM ${table} WHERE id = ? AND adventure_id = ?`)
     .get(id, ctx.adv.id);
-  if (!row)
-    throw new ActionError(
-      table === 'tokens' ? 'Spielfigur nicht gefunden.' : 'Charakter nicht gefunden.',
-    );
+  if (!row) throw new ActionError('notFound', { what: table === 'tokens' ? 'token' : 'character' });
 }
 
 export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
@@ -186,7 +183,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       return;
     case 'combat.add': {
       if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)
-        throw new ActionError('Zu viele Kampfteilnehmer.');
+        throw new ActionError('tooManyCombatants');
       const added: Combatant[] = msg.entries.map((e) => {
         requireRef(ctx, 'tokens', e.tokenId);
         requireRef(ctx, 'characters', e.characterId);
@@ -230,7 +227,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       save(ctx, rollInitiative(ctx, combat, msg.ids));
       return;
     case 'combat.next': {
-      if (!combat.active) throw new ActionError('Es läuft kein Kampf.');
+      if (!combat.active) throw new ActionError('noCombat');
       if (v.role === 'player') {
         const cur = combat.combatants.find((c) => c.id === combat.currentId);
         if (!cur || cur.hidden || !ownedBy(ctx, cur, v.playerId)) deny();
@@ -241,12 +238,12 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       return;
     }
     case 'combat.prev':
-      if (!combat.active) throw new ActionError('Es läuft kein Kampf.');
+      if (!combat.active) throw new ActionError('noCombat');
       save(ctx, retreat(combat));
       return;
     case 'combat.effect.add': {
       const c = find(combat, msg.id);
-      if (c.effects.length >= MAX_EFFECTS) throw new ActionError('Zu viele Effekte.');
+      if (c.effects.length >= MAX_EFFECTS) throw new ActionError('tooManyEffects');
       save(
         ctx,
         patch(combat, msg.id, (x) => ({
