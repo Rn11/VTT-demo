@@ -231,3 +231,31 @@ test('ohne Einladung kein Zugang', async ({ page }) => {
   await page.goto('/join/falsch');
   await expect(page.getByText('ungültig')).toBeVisible();
 });
+
+test('Bibliothek: Bild aus anderem Abenteuer übernehmen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Name').fill('Leitung');
+  await page.getByLabel(/Passwort/).fill('geheim123');
+  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await page.getByLabel('Name des Abenteuers').fill('Zweites Abenteuer');
+  await page.getByLabel(/Beispielkarte/).uncheck();
+  await page.getByRole('button', { name: 'Anlegen', exact: true }).click();
+  await expect(page.getByText('Zweites Abenteuer')).toBeVisible();
+  const list = (await (await page.request.get('/api/adventures')).json()) as {
+    adventures: { id: string; name: string }[];
+  };
+  const second = list.adventures.find((a) => a.name === 'Zweites Abenteuer')!;
+  await page.goto(`/a/${second.id}`);
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.getByRole('tab', { name: 'Szene' }).click();
+  const own = page.locator('.image-grid:not(.library-grid) > li');
+  const before = await own.count();
+  await page.getByTestId('library-open').click();
+  const lib = page.getByTestId('library');
+  await expect(lib).toContainText('Die Gruft');
+  await lib
+    .getByRole('button', { name: /^Übernehmen/ })
+    .first()
+    .click();
+  await expect(own).toHaveCount(before + 1);
+});

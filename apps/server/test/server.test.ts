@@ -283,6 +283,42 @@ describe('Musik-Playlisten', () => {
   });
 });
 
+describe('Bibliothek', () => {
+  it('übernimmt Bilder aus eigenen Abenteuern, nie aus fremden', async () => {
+    const gm = await setupGm(srv.base);
+    const source = await createAdventure(gm, true);
+    const target = await createAdventure(gm);
+    const lib = await gm.get(`/api/adventures/${target.id}/library`);
+    expect(lib.status).toBe(200);
+    const entries = (lib.json as { assets: { id: string; adventureName: string }[] }).assets;
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.every((a) => a.adventureName === 'Testabenteuer')).toBe(true);
+    expect(source.id).not.toBe(target.id);
+
+    const g = await connect(srv.base, target.id, gm);
+    const seen = g.next((m) => m.type === 'upsert' && m.kind === 'asset');
+    const r = await gm.post(`/api/adventures/${target.id}/library/${entries[0]!.id}`);
+    expect(r.status).toBe(200);
+    const copy = (r.json as { asset: { id: string } }).asset;
+    expect(copy.id).not.toBe(entries[0]!.id);
+    await seen;
+    expect((await gm.get(`/api/assets/${copy.id}?thumb=1`)).status).toBe(200);
+
+    // Fremde Spielleitung und Spieler kommen nicht heran
+    await gm.post('/api/gms', { name: 'Zweite', password: 'geheim456' });
+    const other = new Agent(srv.base);
+    await other.post('/api/login', { name: 'Zweite', password: 'geheim456' });
+    const foreign = await createAdventure(other);
+    expect((await other.get(`/api/adventures/${target.id}/library`)).status).toBe(404);
+    const steal = await other.post(`/api/adventures/${foreign.id}/library/${entries[0]!.id}`);
+    expect(steal.status).toBe(404);
+    const foreignLib = await other.get(`/api/adventures/${foreign.id}/library`);
+    expect((foreignLib.json as { assets: unknown[] }).assets).toEqual([]);
+    const alex = await joinPlayer(srv.base, target.inviteToken, 'Alex');
+    expect((await alex.get(`/api/adventures/${target.id}/library`)).status).toBe(401);
+  });
+});
+
 describe('Export und Import', () => {
   it('überträgt ein Abenteuer vollständig mit neuen IDs', async () => {
     const gm = await setupGm(srv.base);

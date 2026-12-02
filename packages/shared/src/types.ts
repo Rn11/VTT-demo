@@ -97,6 +97,12 @@ export interface Asset {
   height: number | null;
 }
 
+/** Eintrag der Bild-/Ton-Bibliothek: Datei aus einem anderen Abenteuer derselben Spielleitung. */
+export interface LibraryAsset extends Asset {
+  adventureId: string;
+  adventureName: string;
+}
+
 export type MessageKind = 'chat' | 'roll' | 'system';
 
 export interface Message {

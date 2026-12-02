@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import type { AssetKind, LibraryAsset } from '@vtt/shared';
+import { api, assetUrl } from '../lib/api';
+import { useGame } from '../lib/store';
+import { t } from '../i18n';
+
+type LoadState = 'idle' | 'loading' | 'error';
+
+/** Dateien aus anderen eigenen Abenteuern anzeigen und ins aktuelle übernehmen. */
+export function LibraryPicker({ kind }: { kind: AssetKind }) {
+  const adventureId = useGame((s) => s.adventure?.id);
+  const [items, setItems] = useState<LibraryAsset[] | null>(null);
+  const [state, setState] = useState<LoadState>('idle');
+  const [taken, setTaken] = useState<string[]>([]);
+
+  const load = () => {
+    if (!adventureId) return;
+    setState('loading');
+    api
+      .get<{ assets: LibraryAsset[] }>(`/api/adventures/${adventureId}/library`)
+      .then((r) => {
+        setItems(r.assets.filter((a) => a.kind === kind));
+        setState('idle');
+      })
+      .catch(() => setState('error'));
+  };
+
+  const take = (id: string) => {
+    if (!adventureId) return;
+    api
+      .post(`/api/adventures/${adventureId}/library/${id}`)
+      .then(() => setTaken((x) => [...x, id]))
+      .catch(() => setState('error'));
+  };
+
+  if (items === null) {
+    return (
+      <button type="button" className="secondary small" onClick={load} data-testid="library-open">
+        📚 {state === 'loading' ? t('loading') : t('library')}
+      </button>
+    );
+  }
+
+  const groups = new Map<string, LibraryAsset[]>();
+  for (const a of items) groups.set(a.adventureName, [...(groups.get(a.adventureName) ?? []), a]);
+
+  return (
+    <div className="library" data-testid="library">
+      <div className="row">
+        <strong className="grow">📚 {t('library')}</strong>
+        <button
+          type="button"
+          className="icon"
+          aria-label={t('close')}
+          onClick={() => setItems(null)}
+        >
+          ✕
+        </button>
+      </div>
+      {state === 'error' && <p className="error-text">{t('error')}</p>}
+      {items.length === 0 && <p className="empty">{t('libraryEmpty')}</p>}
+      {[...groups].map(([name, list]) => (
+        <div key={name}>
+          <div className="muted small">{name}</div>
+          <ul className={kind === 'image' ? 'image-grid library-grid' : 'tracks'}>
+            {list.map((a) => (
+              <li key={a.id} title={a.name}>
+                {kind === 'image' && <img src={assetUrl(a.id, true)} alt={a.name} />}
+                <span className="small clamp grow">{a.name}</span>
+                <button
+                  type="button"
+                  className="small"
+                  disabled={taken.includes(a.id)}
+                  aria-label={`${t('libraryTake')}: ${a.name}`}
+                  onClick={() => take(a.id)}
+                >
+                  {taken.includes(a.id) ? '✓' : t('libraryTake')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -148,6 +148,26 @@ export function insertAssetRow(db: Db, row: AssetRow): void {
   );
 }
 
+/** Kopiert eine Datei (samt Vorschaubild) in ein anderes Abenteuer. */
+export function copyAsset(db: Db, dataDir: string, src: AssetRow, adventureId: string): AssetRow {
+  const id = newId(16);
+  fs.mkdirSync(advDir(dataDir, adventureId), { recursive: true });
+  const target = (rel: string, suffix: string) => {
+    const file = `${adventureId}/${id}${suffix}${path.extname(rel)}`;
+    fs.copyFileSync(assetPath(dataDir, rel), assetPath(dataDir, file));
+    return file;
+  };
+  const row: AssetRow = {
+    ...src,
+    id,
+    adventureId,
+    file: target(src.file, ''),
+    thumb: src.thumb ? target(src.thumb, '.thumb') : null,
+  };
+  insertAssetRow(db, row);
+  return row;
+}
+
 /** Entfernt eine Datei und alle Verweise darauf. */
 export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   db.prepare('UPDATE scenes SET map_asset_id = NULL WHERE map_asset_id = ?').run(row.id);

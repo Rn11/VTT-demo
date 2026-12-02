@@ -5,6 +5,7 @@ import { useSound } from '../lib/audio';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
+import { LibraryPicker } from './LibraryPicker';
 import { Section, UploadButton, useAssets } from './ui';
 
 function fmt(sec: number): string {
@@ -177,6 +178,7 @@ export function AudioPanel() {
         title={t('uploadAudio')}
         actions={<UploadButton accept="audio/*" label={t('upload')} />}
       >
+        <LibraryPicker kind="audio" />
         {tracks.length === 0 && <p className="empty">{t('noTracks')}</p>}
         {tracks.length > 0 && <p className="muted">{t('playlistHint')}</p>}
         <label className="check">
