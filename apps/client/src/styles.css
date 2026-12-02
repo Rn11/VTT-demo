@@ -1300,6 +1300,9 @@ legend {
   z-index: 50;
   padding: 24px;
 }
+.modal:focus {
+  outline: none;
+}
 .modal {
   background: linear-gradient(180deg, var(--wood-2), var(--wood));
   border: 1px solid var(--gold-lo);

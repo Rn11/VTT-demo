@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { AUDIO_CHANNELS } from '@vtt/shared';
 import { api, copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
@@ -74,7 +80,7 @@ function SoundButton() {
   );
 }
 
-function TopBar() {
+function TopBar({ onHelp }: { onHelp: () => void }) {
   const adventure = useGame((s) => s.adventure);
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
@@ -140,9 +146,7 @@ function TopBar() {
         className="secondary small"
         title={t('keysButton')}
         aria-label={t('keysButton')}
-        onClick={() =>
-          window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }))
-        }
+        onClick={onHelp}
       >
         ⌨
       </button>
@@ -192,22 +196,29 @@ function ShortcutsHelp({ onClose }: { onClose: () => void }) {
 const focusChat = () =>
   requestAnimationFrame(() => document.getElementById(CHAT_INPUT_ID)?.focus());
 
-function Sidebar() {
+function Sidebar({ onHelp }: { onHelp: () => void }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const unseen = useGame((s) => s.unseenHandouts.length);
-  const [tab, setTab] = useState<Tab>('log');
-  const [help, setHelp] = useState(false);
+  const [chosen, setTab] = useState<Tab>('log');
   const tabs = useMemo(() => TABS.filter((x) => isGm || !x.gmOnly), [isGm]);
+  const tab: Tab = tabs.some((x) => x.id === chosen) ? chosen : 'log';
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const s = shortcutFor({ ...e, key: e.key, typing: isTypingTarget(e.target) });
-      if (!s || document.querySelector('.modal')) return;
+      if (e.defaultPrevented || e.isComposing) return;
+      const s = shortcutFor({
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        metaKey: e.metaKey,
+        typing: isTypingTarget(e.target),
+      });
+      if (!s || document.querySelector('[aria-modal="true"]')) return;
       if (s.kind === 'tab') {
         const target = tabs[s.index];
         if (!target) return;
         setTab(target.id);
-      } else if (s.kind === 'help') setHelp(true);
+      } else if (s.kind === 'help') onHelp();
       else {
         setTab('log');
         focusChat();
@@ -216,7 +227,7 @@ function Sidebar() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tabs]);
+  }, [tabs, onHelp]);
 
   const onTabKey = (e: ReactKeyboardEvent, index: number) => {
     const next = nextTabIndex(e.key, index, tabs.length);
@@ -228,8 +239,7 @@ function Sidebar() {
 
   return (
     <aside className="sidebar">
-      {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
-      <nav className="tabs" role="tablist" aria-label={t('tabsLabel')}>
+      <div className="tabs" role="tablist" aria-label={t('tabsLabel')}>
         {tabs.map((x, i) => (
           <button
             key={x.id}
@@ -253,8 +263,14 @@ function Sidebar() {
             )}
           </button>
         ))}
-      </nav>
-      <div className="tab-body" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
+      </div>
+      <div
+        className="tab-body"
+        role="tabpanel"
+        id="tab-panel"
+        tabIndex={0}
+        aria-labelledby={`tab-${tab}`}
+      >
         {tab === 'log' && <LogPanel />}
         {tab === 'combat' && <CombatPanel />}
         {tab === 'handouts' && <HandoutsPanel />}
@@ -273,6 +289,8 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const status = useGame((s) => s.status);
   const name = useGame((s) => s.adventure?.name);
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>('checking');
+  const [help, setHelp] = useState(false);
+  const openHelp = useCallback(() => setHelp(true), []);
 
   useEffect(() => {
     let alive = true;
@@ -310,12 +328,13 @@ export function TablePage({ adventureId }: { adventureId: string }) {
 
   return (
     <div className="table">
-      <TopBar />
+      <TopBar onHelp={openHelp} />
       <main className="table-main">
         <MapView />
         <ClocksBar />
-        <Sidebar />
+        <Sidebar onHelp={openHelp} />
       </main>
+      {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
       <Errors />
     </div>
   );
