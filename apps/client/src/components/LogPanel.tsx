@@ -4,7 +4,7 @@ import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/di
 import { send } from '../lib/socket';
 import { setSpeaker, speakableCharacters, useSpeaker } from '../lib/speaker';
 import { useGame } from '../lib/store';
-import { describeDice, diceExpr, t, type TextKey } from '../i18n';
+import { describeDice, diceExpr, messageText, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
 import { Dice3DToggle } from './Dice3D';
 
@@ -146,7 +146,11 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           </button>
         )}
       </div>
-      {m.kind === 'roll' && m.roll ? <RollBody m={m} /> : <div className="msg-text">{m.text}</div>}
+      {m.kind === 'roll' && m.roll ? (
+        <RollBody m={m} />
+      ) : (
+        <div className="msg-text">{messageText(m)}</div>
+      )}
       {m.hidden && <div className="hidden-note">🔒 {t('hiddenRollInfo')}</div>}
     </li>
   );

@@ -117,7 +117,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -131,6 +131,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
       msg.target,
       msg.hidden ? 1 : 0,
       msg.createdAt,
+      msg.i18n ? JSON.stringify(msg.i18n) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
 }

@@ -1,4 +1,4 @@
-import { describeTerm, germanExpression, type RolledTerm } from '@vtt/shared';
+import { describeTerm, germanExpression, type Message, type RolledTerm } from '@vtt/shared';
 import { de, type Dict } from './de';
 import { en } from './en';
 import { SHEET_EN } from './sheets-en';
@@ -62,4 +62,10 @@ export function describeDice(term: Extract<RolledTerm, { type: 'dice' }>): strin
 /** Text einer Bogenvorlage (Name, Abschnitt, Feld) in der aktuellen Sprache. */
 export function sheetText(german: string): string {
   return lang === 'de' ? german : Object.hasOwn(SHEET_EN, german) ? SHEET_EN[german]! : german;
+}
+
+/** Protokolltext: Systemmeldungen mit Textschlüssel übersetzen, sonst gespeicherter Text. */
+export function messageText(m: Pick<Message, 'text' | 'i18n'>): string {
+  const key = m.i18n?.key;
+  return key && Object.hasOwn(dict, key) ? t(key as TextKey, m.i18n!.params) : m.text;
 }

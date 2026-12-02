@@ -99,6 +99,7 @@ export const en: Dict = {
   speakingAs: 'Playing as',
   asMyself: '{name} (no character)',
   asGm: 'Game master',
+  logEffectEnded: 'Effect “{effect}” on {name} ends.',
   rolls: 'rolls',
   says: 'says',
   hiddenRollInfo: 'hidden – only the roller and the game master see this',

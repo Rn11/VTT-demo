@@ -106,6 +106,7 @@ export const de = {
   speakingAs: 'Ich spiele als',
   asMyself: '{name} (ohne Charakter)',
   asGm: 'Spielleitung',
+  logEffectEnded: 'Effekt „{effect}“ auf {name} endet.',
   rolls: 'würfelt',
   says: 'sagt',
   hiddenRollInfo: 'verdeckt – nur der Werfende und die Spielleitung sehen das',

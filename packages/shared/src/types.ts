@@ -159,6 +159,13 @@ export interface Message {
   target: number | null;
   hidden: boolean;
   createdAt: number;
+  /** Systemmeldung als Textschlüssel (Client übersetzt); `text` bleibt deutscher Rückfall. */
+  i18n?: MessageI18n | null;
+}
+
+export interface MessageI18n {
+  key: string;
+  params: Record<string, string | number>;
 }
 
 export type AudioChannelName = 'music' | 'ambience';
