@@ -295,4 +295,5 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'journal.create',
   'journal.update',
   'journal.delete',
+  'door.toggle',
 ]);

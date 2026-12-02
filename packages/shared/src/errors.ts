@@ -23,6 +23,7 @@ const ENTITIES = {
   clock: ['Uhr', 'Clock'],
   deck: ['Kartenstapel', 'Deck'],
   journal: ['Tagebucheintrag', 'Journal entry'],
+  door: ['Tür', 'Door'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -31,6 +32,7 @@ const TEXTS = {
   forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
+  tooManyDoors: ['Zu viele Türen in dieser Szene.', 'Too many doors in this scene.'],
   tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],
   tooManyFogShapes: [
     'Zu viele Nebelbereiche. Bitte einmal alles auf- oder zudecken.',

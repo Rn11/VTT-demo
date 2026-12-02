@@ -481,6 +481,60 @@ describe('Wände', () => {
   });
 });
 
+describe('Türen', () => {
+  it('SL setzt Türen; Spieler öffnen sie nur in der laufenden Szene', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const doorsOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'scene' && m.item.id === sceneId ? m.item.doors : undefined;
+
+    const seen = a.next((m) => doorsOf(m)?.length === 1);
+    g.send({ type: 'walls.update', sceneId, addDoor: [10, 10, 10, 60] });
+    expect(doorsOf(await seen)).toEqual([{ x1: 10, y1: 10, x2: 10, y2: 60, open: false }]);
+
+    const opened = await a.act(
+      { type: 'door.toggle', sceneId, index: 0, open: true },
+      (m) => doorsOf(m)?.[0]?.open === true,
+    );
+    expect(doorsOf(opened)?.[0]?.open).toBe(true);
+
+    const noDoor = await a.act({ type: 'door.toggle', sceneId, index: 5, open: true }, isError);
+    expect(noDoor.type === 'error' && noDoor.code).toBe('notFound');
+
+    const addDenied = await a.act(
+      { type: 'walls.update', sceneId, addDoor: [0, 0, 5, 5] },
+      isError,
+    );
+    expect(addDenied.type === 'error' && addDenied.code).toBe('forbidden');
+
+    // Andere Szene: Spieler dürfen dort keine Türen bedienen.
+    const other = (await g.act(
+      { type: 'scene.create', name: 'Keller' },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.name === 'Keller',
+    )) as Extract<ServerMessage, { type: 'upsert' }>;
+    const otherId = (other.item as { id: string }).id;
+    await g.act(
+      { type: 'walls.update', sceneId: otherId, addDoor: [0, 0, 0, 40] },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.id === otherId,
+    );
+    const elsewhere = await a.act(
+      { type: 'door.toggle', sceneId: otherId, index: 0, open: true },
+      isError,
+    );
+    expect(elsewhere.type).toBe('error');
+
+    const removed = await g.act(
+      { type: 'walls.update', sceneId, removeDoor: 0 },
+      (m) => doorsOf(m)?.length === 0,
+    );
+    expect(doorsOf(removed)).toEqual([]);
+  });
+});
+
 describe('Licht und Dunkelheit', () => {
   it('speichert Dunkelheit und Lichtradius; Licht versteckter Figuren erreicht Spieler nicht', async () => {
     const gm = await setupGm(srv.base);

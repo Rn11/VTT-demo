@@ -6,7 +6,17 @@ import { z } from 'zod';
  */
 export type Wall = [number, number, number, number];
 
+/** Tür als Strecke wie eine Wand; geschlossen (`open: false`) hält sie Licht auf. */
+export interface Door {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  open: boolean;
+}
+
 export const MAX_WALLS = 1000;
+export const MAX_DOORS = 200;
 /** Ecken je gezeichnetem Wandzug. */
 export const WALL_MAX_POINTS = 100;
 const COORD_MAX = 100_000;
@@ -28,8 +38,25 @@ export const wallMessages = [
     /** Die letzten n Wandstücke entfernen (Rückgängig). */
     undo: z.number().int().min(1).max(WALL_MAX_POINTS).optional(),
     clear: z.boolean().optional(),
+    /** Neue (geschlossene) Tür [x1, y1, x2, y2]. */
+    addDoor: z.tuple([coord, coord, coord, coord]).optional(),
+    /** Tür an dieser Stelle der Liste entfernen. */
+    removeDoor: z.number().int().min(0).max(MAX_DOORS).optional(),
+  }),
+  /** Tür öffnen/schließen: SL und Spieler (nur in der Szene, die gerade läuft). */
+  z.object({
+    type: z.literal('door.toggle'),
+    sceneId: id,
+    index: z.number().int().min(0).max(MAX_DOORS),
+    open: z.boolean(),
   }),
 ] as const;
+
+/** Was Licht aufhält: alle Wände plus geschlossene Türen. */
+export function blockingWalls(walls: readonly Wall[], doors: readonly Door[]): Wall[] {
+  const closed = doors.filter((d) => !d.open).map((d): Wall => [d.x1, d.y1, d.x2, d.y2]);
+  return closed.length ? [...walls, ...closed] : (walls as Wall[]);
+}
 
 /** Wandzug in einzelne Strecken zerlegen (Strecken ohne Länge fallen weg). */
 export function wallsFromPolyline(points: number[]): Wall[] {
