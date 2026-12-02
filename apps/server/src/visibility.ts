@@ -1,5 +1,5 @@
 import type { Adventure, Combat, EntityKind, EntityMap, Fog, Message, Snapshot } from '@vtt/shared';
-import { isRevealed } from '@vtt/shared';
+import { audioForPlayer, isRevealed } from '@vtt/shared';
 import type { AdventureData } from './repo';
 import { toAdventure } from './repo';
 
@@ -115,7 +115,7 @@ export function buildSnapshot(
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),
-    audio: data.adventure.audio,
+    audio: viewer.role === 'gm' ? data.adventure.audio : audioForPlayer(data.adventure.audio),
     combat: visibleCombat(viewer, data.adventure.combat),
     online,
     serverTime: now,

@@ -274,6 +274,67 @@ describe('Dateien', () => {
   });
 });
 
+describe('Musik-Playlisten', () => {
+  const wav = () => {
+    const buf = Buffer.alloc(44 + 800);
+    buf.write('RIFF', 0);
+    buf.writeUInt32LE(36 + 800, 4);
+    buf.write('WAVEfmt ', 8);
+    buf.writeUInt32LE(16, 16);
+    buf.writeUInt16LE(1, 20);
+    buf.writeUInt16LE(1, 22);
+    buf.writeUInt32LE(8000, 24);
+    buf.writeUInt32LE(8000, 28);
+    buf.writeUInt16LE(1, 32);
+    buf.writeUInt16LE(8, 34);
+    buf.write('data', 36);
+    buf.writeUInt32LE(800, 40);
+    return new Blob([buf], { type: 'audio/wav' });
+  };
+
+  it('spielt Musik und Ambiente gleichzeitig, verrät Spielern keine kommenden Titel', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const ids: string[] = [];
+    for (const name of ['eins', 'zwei', 'drei']) {
+      const form = new FormData();
+      form.append('file', wav(), `${name}.wav`);
+      const r = await gm.request('POST', `/api/adventures/${adv.id}/assets`, form);
+      expect(r.status).toBe(200);
+      ids.push((r.json as { asset: { id: string } }).asset.id);
+    }
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const p = await connect(srv.base, adv.id, alex);
+
+    const isAudio = (m: ServerMessage) => m.type === 'audio';
+    const seen = p.next(isAudio);
+    await g.act({ type: 'audio.playlist', channel: 'music', assetIds: ids, loop: false }, isAudio);
+    const pm = await seen;
+    if (pm.type !== 'audio') throw new Error('erwartet audio');
+    expect(pm.state.music.playlist).toEqual([ids[0]]);
+    expect(JSON.stringify(pm)).not.toContain(ids[1]);
+    expect(JSON.stringify(pm)).not.toContain(ids[2]);
+
+    await g.act({ type: 'audio.play', channel: 'ambience', assetId: ids[2]!, loop: true }, isAudio);
+    const both = await g.act({ type: 'audio.next', channel: 'music', from: 0 }, isAudio);
+    if (both.type !== 'audio') throw new Error('erwartet audio');
+    expect(both.state.music).toMatchObject({ assetId: ids[1], index: 1, playing: true });
+    expect(both.state.ambience).toMatchObject({ assetId: ids[2], playing: true });
+
+    // Doppelte Endmeldung für Titel 0 ändert nichts; Spieler dürfen nicht weiterschalten
+    const since = g.messages.length;
+    g.send({ type: 'audio.next', channel: 'music', from: 0 });
+    p.send({ type: 'audio.next', channel: 'music' });
+    const after = await g.settle(since);
+    expect(after.filter(isAudio)).toEqual([]);
+
+    // Neuer Spieler-Snapshot zeigt ebenfalls nur den laufenden Titel
+    const p2 = await connect(srv.base, adv.id, alex);
+    expect(p2.state.audio.music.playlist).toEqual([ids[1]]);
+  });
+});
+
 describe('Export und Import', () => {
   it('überträgt ein Abenteuer vollständig mit neuen IDs', async () => {
     const gm = await setupGm(srv.base);

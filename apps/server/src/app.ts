@@ -6,7 +6,7 @@ import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z } from 'zod';
-import { PLAYER_COLORS, clientMessage, type Snapshot } from '@vtt/shared';
+import { PLAYER_COLORS, clientMessage, removeAudioAsset, type Snapshot } from '@vtt/shared';
 import type { Config } from './config';
 import { newId, openDb, type Db } from './db';
 import {
@@ -369,14 +369,8 @@ export async function buildApp(config: Config) {
     const row = getAssetRow(db, assetId);
     if (!row || row.adventureId !== id) fail(404, 'Datei nicht gefunden.');
     deleteAsset(db, config.dataDir, row);
-    if (adv.audio.assetId === assetId) {
-      const audio = {
-        ...adv.audio,
-        assetId: null,
-        playing: false,
-        position: 0,
-        anchor: Date.now(),
-      };
+    const audio = removeAudioAsset(adv.audio, assetId, Date.now());
+    if (audio.music !== adv.audio.music || audio.ambience !== adv.audio.ambience) {
       db.prepare('UPDATE adventures SET audio = ? WHERE id = ?').run(JSON.stringify(audio), id);
     }
     // Verweise wurden entfernt: alle bekommen einen frischen Zustand.

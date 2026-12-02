@@ -3,11 +3,20 @@ import {
   DiceError,
   PLAYER_ACTIONS,
   isTemplateId,
+  nextTrack,
+  pauseChannel,
+  playPlaylist,
+  playTrack,
+  resumeChannel,
   parseDice,
   rollDice,
   EMPTY_FOG,
   FOG_MAX_SHAPES,
   fullRect,
+  setChannelLoop,
+  setChannelVolume,
+  stopChannel,
+  updateChannel,
   type AudioState,
   type Fog,
   type ClientMessage,
@@ -73,11 +82,8 @@ function update(db: Db, table: string, id: string, fields: Record<string, unknow
 
 const bool = (v: boolean | undefined) => (v === undefined ? undefined : v ? 1 : 0);
 
-function currentPosition(a: AudioState, now: number): number {
-  return a.playing ? a.position + (now - a.anchor) / 1000 : a.position;
-}
-
 function saveAudio(ctx: Ctx, state: AudioState): void {
+  if (state === ctx.adv.audio) return;
   ctx.db
     .prepare('UPDATE adventures SET audio = ? WHERE id = ?')
     .run(JSON.stringify(state), ctx.adv.id);
@@ -159,6 +165,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const ctx: Ctx = { db, rooms, conn, adv };
   const playerId = conn.viewer.role === 'player' ? conn.viewer.playerId : null;
   const advId = adv.id;
+  const now = Date.now();
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('Szene');
   const token = (id: string) => getOne(db, 'tokens', toToken, id, advId) ?? notFound('Spielfigur');
@@ -500,60 +507,60 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
     case 'audio.play': {
       requireAsset(ctx, msg.assetId, 'audio');
-      saveAudio(ctx, {
-        ...adv.audio,
-        assetId: msg.assetId,
-        playing: true,
-        loop: msg.loop,
-        position: 0,
-        anchor: Date.now(),
-      });
+      const { assetId, loop } = msg;
+      saveAudio(
+        ctx,
+        updateChannel(adv.audio, msg.channel, (c) => playTrack(c, assetId, loop, now)),
+      );
       return;
     }
-    case 'audio.pause': {
-      if (!adv.audio.playing) return;
-      const now = Date.now();
-      saveAudio(ctx, {
-        ...adv.audio,
-        playing: false,
-        position: currentPosition(adv.audio, now),
-        anchor: now,
-      });
+    case 'audio.playlist': {
+      for (const a of msg.assetIds) requireAsset(ctx, a, 'audio');
+      const { assetIds, loop } = msg;
+      saveAudio(
+        ctx,
+        updateChannel(adv.audio, msg.channel, (c) => playPlaylist(c, assetIds, loop, now)),
+      );
       return;
     }
-    case 'audio.resume': {
-      if (adv.audio.playing || !adv.audio.assetId) return;
-      saveAudio(ctx, { ...adv.audio, playing: true, anchor: Date.now() });
+    case 'audio.next':
+      saveAudio(
+        ctx,
+        updateChannel(adv.audio, msg.channel, (c) => nextTrack(c, now, msg.from)),
+      );
       return;
-    }
-    case 'audio.stop': {
-      saveAudio(ctx, {
-        ...adv.audio,
-        assetId: null,
-        playing: false,
-        position: 0,
-        anchor: Date.now(),
-      });
+    case 'audio.pause':
+      saveAudio(
+        ctx,
+        updateChannel(adv.audio, msg.channel, (c) => pauseChannel(c, now)),
+      );
       return;
-    }
+    case 'audio.resume':
+      saveAudio(
+        ctx,
+        updateChannel(adv.audio, msg.channel, (c) => resumeChannel(c, now)),
+      );
+      return;
+    case 'audio.stop':
+      saveAudio(
+        ctx,
+        updateChannel(adv.audio, msg.channel, (c) => stopChannel(c, now)),
+      );
+      return;
     case 'audio.loop': {
-      const now = Date.now();
-      saveAudio(ctx, {
-        ...adv.audio,
-        loop: msg.loop,
-        position: currentPosition(adv.audio, now),
-        anchor: now,
-      });
+      const { loop } = msg;
+      saveAudio(
+        ctx,
+        updateChannel(adv.audio, msg.channel, (c) => setChannelLoop(c, loop, now)),
+      );
       return;
     }
     case 'audio.volume': {
-      const now = Date.now();
-      saveAudio(ctx, {
-        ...adv.audio,
-        volume: msg.volume,
-        position: currentPosition(adv.audio, now),
-        anchor: now,
-      });
+      const { volume } = msg;
+      saveAudio(
+        ctx,
+        updateChannel(adv.audio, msg.channel, (c) => setChannelVolume(c, volume, now)),
+      );
       return;
     }
     case 'sfx.play': {

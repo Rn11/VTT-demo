@@ -182,9 +182,13 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
     await chooser
   ).setFiles({ name: 'Taverne.wav', mimeType: 'audio/wav', buffer: silentWav() });
   await expect(gm.getByTestId('track')).toContainText('Taverne');
-  await gm.getByRole('button', { name: 'Abspielen: Taverne' }).click();
-  await expect.poll(async () => (await state(player)).audio?.playing).toBe(true);
-  expect((await state(player)).audio?.assetId).toBeTruthy();
+  await gm.getByRole('button', { name: 'Abspielen auf Musik: Taverne' }).click();
+  await expect.poll(async () => (await state(player)).audio?.music.playing).toBe(true);
+  expect((await state(player)).audio?.music.assetId).toBeTruthy();
+  // Zweite Spur gleichzeitig: Ambiente
+  await gm.getByRole('button', { name: 'Abspielen auf Ambiente: Taverne' }).click();
+  await expect.poll(async () => (await state(player)).audio?.ambience.playing).toBe(true);
+  expect((await state(player)).audio?.music.playing).toBe(true);
   await player.getByRole('button', { name: /Ton an/ }).click();
 
   // Szenenwechsel: Spieler sehen nur die neue, leere Szene

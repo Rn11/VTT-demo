@@ -127,16 +127,27 @@ export interface Message {
   createdAt: number;
 }
 
-export interface AudioState {
+export type AudioChannelName = 'music' | 'ambience';
+export const AUDIO_CHANNELS: readonly AudioChannelName[] = ['music', 'ambience'];
+
+/** Eine Tonspur (Musik oder Ambiente), läuft unabhängig von der anderen. */
+export interface AudioChannel {
   assetId: string | null;
   playing: boolean;
+  /** Einzeltitel: Titel wiederholen. Playlist: ganze Liste wiederholen. */
   loop: boolean;
   volume: number;
   /** Abspielposition in Sekunden zum Zeitpunkt `anchor`. */
   position: number;
   /** Serverzeit (ms) zu der `position` galt. */
   anchor: number;
+  /** Titel der Playlist (leer = Einzeltitel). Spieler sehen nur den aktuellen. */
+  playlist: string[];
+  /** Position des aktuellen Titels in `playlist`. */
+  index: number;
 }
+
+export type AudioState = Record<AudioChannelName, AudioChannel>;
 
 export interface Me {
   role: Role;

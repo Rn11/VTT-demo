@@ -17,7 +17,7 @@ import type {
   Scene,
   Token,
 } from '@vtt/shared';
-import { EMPTY_COMBAT, EMPTY_FOG } from '@vtt/shared';
+import { EMPTY_COMBAT, EMPTY_FOG, upgradeAudio } from '@vtt/shared';
 import type { Db } from './db';
 
 /* Zeilen aus SQLite haben einen null-Prototyp; wir lesen sie über diese Hilfstypen. */
@@ -45,15 +45,6 @@ export interface AdventureRow {
   combat: Combat;
 }
 
-export const DEFAULT_AUDIO: AudioState = {
-  assetId: null,
-  playing: false,
-  loop: true,
-  volume: 0.6,
-  position: 0,
-  anchor: 0,
-};
-
 export function toAdventureRow(r: Row): AdventureRow {
   return {
     id: str(r.id),
@@ -61,7 +52,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     name: str(r.name),
     inviteToken: str(r.invite_token),
     activeSceneId: strOrNull(r.active_scene_id),
-    audio: { ...DEFAULT_AUDIO, ...parseJson<Partial<AudioState>>(r.audio, {}) },
+    audio: upgradeAudio(parseJson<unknown>(r.audio, {})),
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
   };
 }
