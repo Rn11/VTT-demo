@@ -17,6 +17,7 @@ import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
 import { LanguageToggle, Modal } from '../components/ui';
 import { CHAT_INPUT_ID } from '../components/LogPanel';
+import { Welcome } from '../components/Welcome';
 import { isTypingTarget, nextTabIndex, shortcutFor } from '../lib/shortcuts';
 import { LogPanel } from '../components/LogPanel';
 import { HandoutsPanel } from '../components/HandoutsPanel';
@@ -172,7 +173,7 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
   );
 }
 
-function ShortcutsHelp({ onClose }: { onClose: () => void }) {
+function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () => void }) {
   const rows: [string, TextKey][] = [
     ['1 – 9', 'keysTabs'],
     ['← → Home End', 'keysTabArrows'],
@@ -193,6 +194,9 @@ function ShortcutsHelp({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </dl>
+      <button type="button" className="secondary small" onClick={onTour}>
+        {t('keysTour')}
+      </button>
     </Modal>
   );
 }
@@ -200,7 +204,15 @@ function ShortcutsHelp({ onClose }: { onClose: () => void }) {
 const focusChat = () =>
   requestAnimationFrame(() => document.getElementById(CHAT_INPUT_ID)?.focus());
 
-function Sidebar({ onHelp }: { onHelp: () => void }) {
+function Sidebar({
+  onHelp,
+  tour,
+  onTourDone,
+}: {
+  onHelp: () => void;
+  tour: boolean;
+  onTourDone: () => void;
+}) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const unseen = useGame((s) => s.unseenHandouts.length);
   const chosen = useGame((s) => s.sidebarTab);
@@ -269,6 +281,7 @@ function Sidebar({ onHelp }: { onHelp: () => void }) {
           </button>
         ))}
       </div>
+      <Welcome forceOpen={tour} onClose={onTourDone} />
       <div
         className="tab-body"
         role="tabpanel"
@@ -297,6 +310,8 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>('checking');
   const [help, setHelp] = useState(false);
   const openHelp = useCallback(() => setHelp(true), []);
+  const [tour, setTour] = useState(false);
+  const endTour = useCallback(() => setTour(false), []);
 
   useEffect(() => {
     let alive = true;
@@ -340,9 +355,17 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       <main className="table-main">
         <MapView />
         <ClocksBar />
-        <Sidebar onHelp={openHelp} />
+        <Sidebar onHelp={openHelp} tour={tour} onTourDone={endTour} />
       </main>
-      {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
+      {help && (
+        <ShortcutsHelp
+          onClose={() => setHelp(false)}
+          onTour={() => {
+            setHelp(false);
+            setTour(true);
+          }}
+        />
+      )}
       <Errors />
     </div>
   );
