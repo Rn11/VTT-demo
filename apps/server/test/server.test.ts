@@ -1169,6 +1169,19 @@ describe('Gemeinsames Tagebuch', () => {
     const k2 = await connect(srv.base, adv.id, kim);
     expect(k2.state.journal.map((j) => j.body)).toEqual(['Schlüssel gefunden']);
 
+    // Unveränderte Änderung schreibt nichts und überschreibt den Bearbeiter nicht.
+    const editor = k2.state.journal[0]!.editedBy;
+    k.send({ type: 'journal.update', id: created.id, body: 'Schlüssel gefunden' });
+    await k.act({ type: 'journal.update', id: 'gibt-es-nicht', body: '' }, isError); // Sperre: vorige Nachricht ist verarbeitet
+    const k3 = await connect(srv.base, adv.id, kim);
+    expect(k3.state.journal[0]!.editedBy).toBe(editor);
+
+    // Fremdes Abenteuer kommt nicht an den Eintrag.
+    const other = await createAdventure(gm);
+    const o = await connect(srv.base, other.id, gm);
+    const foreign = await o.act({ type: 'journal.delete', id: created.id }, isError);
+    expect(foreign.type === 'error' && foreign.code).toBe('notFound');
+
     const gone = g.next((m) => m.type === 'remove' && m.kind === 'journal');
     k.send({ type: 'journal.delete', id: created.id });
     await expect(gone).resolves.toMatchObject({ id: created.id });

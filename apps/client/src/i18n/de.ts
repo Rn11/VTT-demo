@@ -98,7 +98,7 @@ export const de = {
   journalHint:
     'Gemeinsam für alle am Tisch: Questlog, Namen, Hinweise. Alle können lesen und ändern.',
   journalEmpty: 'Noch keine Einträge.',
-  journalEdited: 'Zuletzt geändert von {name}, {time}',
+  journalEdited: 'Zuletzt geändert von {name},',
   tabNotes: 'Notizen',
   tabPlayers: 'Spieler',
 

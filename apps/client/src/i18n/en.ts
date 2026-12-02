@@ -92,7 +92,7 @@ export const en: Dict = {
   journalHint:
     'Shared by everyone at the table: quest log, names, clues. Everyone can read and edit.',
   journalEmpty: 'No entries yet.',
-  journalEdited: 'Last edited by {name}, {time}',
+  journalEdited: 'Last edited by {name},',
   tabNotes: 'Notes',
   tabPlayers: 'Players',
 

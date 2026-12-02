@@ -39,15 +39,18 @@ export function handleJournal(ctx: JournalCtx, msg: JournalMessage): void {
     }
     case 'journal.update': {
       const e = entry(msg.id);
+      const title = msg.title ?? e.title;
+      const body = msg.body ?? e.body;
+      if (title === e.title && body === e.body) return; // nichts geändert: kein Schreiben, kein Broadcast
       db.prepare(
-        'UPDATE journal SET title = ?, body = ?, edited_by = ?, updated_at = ? WHERE id = ?',
-      ).run(msg.title ?? e.title, msg.body ?? e.body, viewer.name, Date.now(), msg.id);
+        'UPDATE journal SET title = ?, body = ?, edited_by = ?, updated_at = ? WHERE id = ? AND adventure_id = ?',
+      ).run(title, body, viewer.name, Date.now(), msg.id, advId);
       rooms.broadcastEntity(advId, 'journal', entry(msg.id));
       return;
     }
     case 'journal.delete': {
       entry(msg.id);
-      db.prepare('DELETE FROM journal WHERE id = ?').run(msg.id);
+      db.prepare('DELETE FROM journal WHERE id = ? AND adventure_id = ?').run(msg.id, advId);
       rooms.broadcastRemove(advId, 'journal', msg.id);
       return;
     }
