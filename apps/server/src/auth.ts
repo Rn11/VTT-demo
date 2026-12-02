@@ -34,15 +34,35 @@ export function gmCount(db: Db): number {
   return Number(r.n);
 }
 
-export async function createGm(db: Db, name: string, password: string): Promise<Gm> {
+/**
+ * Legt eine Spielleitung an. Mit `onlyIfFirst` nur, solange es noch keine gibt: Hash zuerst,
+ * dann Prüfen und Einfügen ohne `await` dazwischen – zwei gleichzeitige Einrichtungen
+ * können so nicht beide durchkommen.
+ */
+export async function createGm(
+  db: Db,
+  name: string,
+  password: string,
+  onlyIfFirst = false,
+): Promise<Gm | null> {
+  const hash = await hashPassword(password);
+  if (onlyIfFirst && gmCount(db) > 0) return null;
   const id = newId();
   db.prepare('INSERT INTO gm_users (id, name, pass_hash, created_at) VALUES (?, ?, ?, ?)').run(
     id,
     name,
-    await hashPassword(password),
+    hash,
     Date.now(),
   );
   return { id, name };
+}
+
+/** Abgelaufene Sitzungen löschen (beim Start und stündlich). */
+export function purgeSessions(db: Db, now = Date.now()): number {
+  const r = db
+    .prepare('DELETE FROM sessions WHERE created_at < ?')
+    .run(now - SESSION_DAYS * 86_400_000);
+  return Number(r.changes);
 }
 
 export async function loginGm(db: Db, name: string, password: string): Promise<Gm | null> {

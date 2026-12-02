@@ -81,8 +81,9 @@ Vorlagen liegen in `deploy/`. Vorher: Server mit Docker, Domain, deren DNS-Eintr
 Die Caddy-Vorlage übernimmt die echte Besucher-IP schon aus `CF-Connecting-IP`; für nginx die
 Datei `deploy/nginx/cloudflare-realip.conf` einbinden (siehe Kommentar in `vtt.conf`), sonst teilen sich alle Besucher ein Rate-Limit. WebSockets laufen über Cloudflare ohne Zusatzeinstellung.
 
-Der Spieltisch glaubt `X-Forwarded-For` nur von Proxys aus privaten Netzen (localhost, Docker). Anders mit
-`TRUST_PROXY` (`all`, `off` oder kommagetrennte Adressen/CIDRs).
+Der Spieltisch glaubt `X-Forwarded-For` standardmäßig nur einem Proxy auf demselben Rechner (localhost);
+die Caddy-/nginx-Vorlagen setzen `TRUST_PROXY=uniquelocal` (Proxy-Container im Docker-Netz). Anders mit
+`TRUST_PROXY` (`all`, `off`, `uniquelocal` oder kommagetrennte Adressen/CIDRs).
 
 **Schutz eingebaut:** Begrenzung von Anmelde- und Beitrittsversuchen (HTTP 429), Sicherheits-Header
 (CSP, HSTS über HTTPS, kein Einbetten in fremde Seiten, keine Weitergabe von Einladungslinks als Referrer),

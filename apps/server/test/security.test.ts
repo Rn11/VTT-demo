@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RateLimiter, ipKey } from '../src/security';
 import { backupNow, backupsToDelete } from '../src/backup';
+import { purgeSessions } from '../src/auth';
+import { loadConfig } from '../src/config';
 import { Agent, setupGm, startServer, type Server } from './helpers';
 
 describe('RateLimiter', () => {
@@ -88,11 +90,52 @@ describe('HTTP-Schutz', () => {
     expect(Number(blocked.raw.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 
+  it('lässt bei gleichzeitiger Einrichtung nur eine Spielleitung zu', async () => {
+    const [a, b] = [new Agent(srv.base), new Agent(srv.base)];
+    const res = await Promise.all([
+      a.post('/api/setup', { name: 'Erste', password: 'geheim123' }),
+      b.post('/api/setup', { name: 'Zweite', password: 'geheim123' }),
+    ]);
+    expect(res.map((r) => r.status).sort()).toEqual([200, 403]);
+    expect(srv.db.prepare('SELECT COUNT(*) AS n FROM gm_users').get()).toEqual({ n: 1 });
+  });
+
+  it('begrenzt die Zahl der Spieler pro Abenteuer', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = (await gm.post('/api/adventures', { name: 'Voll', samples: false })).json
+      .adventure as { id: string; inviteToken: string };
+    const insert = srv.db.prepare(
+      'INSERT INTO players (id, adventure_id, name, color, token, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    for (let i = 0; i < 50; i++) insert.run(`p${i}`, adv.id, `Spieler ${i}`, '#fff', `t${i}`, 0);
+    const res = await new Agent(srv.base).post(`/api/join/${adv.inviteToken}`, { name: 'Neu' });
+    expect(res.status).toBe(409);
+    expect(res.json.code).toBe('tooManyPlayers');
+  });
+
+  it('räumt abgelaufene Sitzungen weg', async () => {
+    await setupGm(srv.base);
+    const gmId = (srv.db.prepare('SELECT id FROM gm_users').get() as { id: string }).id;
+    srv.db
+      .prepare('INSERT INTO sessions (token, gm_id, created_at) VALUES (?, ?, ?)')
+      .run('alt', gmId, 0);
+    expect(purgeSessions(srv.db)).toBe(1);
+    expect(srv.db.prepare("SELECT 1 FROM sessions WHERE token = 'alt'").get()).toBeUndefined();
+  });
+
   it('bremst das Durchprobieren von Einladungslinks', async () => {
     const a = new Agent(srv.base);
     let last = 0;
     for (let i = 0; i < 31; i++) last = (await a.get(`/api/join/falsch${i}`)).status;
     expect(last).toBe(429);
+  });
+});
+
+describe('Proxy-Vertrauen', () => {
+  it('glaubt X-Forwarded-For standardmäßig nur localhost', () => {
+    expect(loadConfig({}).trustProxy).toEqual(['loopback']);
+    expect(loadConfig({ TRUST_PROXY: 'uniquelocal' }).trustProxy).toEqual(['uniquelocal']);
+    expect(loadConfig({ TRUST_PROXY: 'off' }).trustProxy).toBe(false);
   });
 });
 

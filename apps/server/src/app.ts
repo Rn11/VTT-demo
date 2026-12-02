@@ -21,11 +21,14 @@ import {
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
 const LIBRARY_LIMIT = 500;
+/** Höchstzahl Spieler pro Abenteuer (gegen massenhaftes Beitreten über den Einladungslink). */
+const MAX_PLAYERS = 50;
 import type { Config } from './config';
 import { newId, openDb, type Db } from './db';
 import {
   GM_COOKIE,
   createGm,
+  purgeSessions,
   createSession,
   deleteSession,
   gmCount,
@@ -121,10 +124,16 @@ export async function buildApp(config: Config) {
   registerSecurityHeaders(app, config.production);
   await app.register(cookie);
 
+  // Abgelaufene Sitzungen regelmäßig entfernen.
+  purgeSessions(db);
+  const sessionSweep = setInterval(() => purgeSessions(db), 60 * 60_000);
+  sessionSweep.unref();
+
   // Schutz gegen Durchprobieren von Passwörtern und Links.
   const limits = {
     login: new RateLimiter(10, 15 * 60_000),
     loginIp: new RateLimiter(30, 15 * 60_000),
+    loginName: new RateLimiter(100, 60 * 60_000),
     join: new RateLimiter(30, 60_000),
     upload: new RateLimiter(60, 60_000),
     /** Vernebelte Kartenbilder sind teuer (sharp). */
@@ -190,7 +199,8 @@ export async function buildApp(config: Config) {
     enforce(limits.login, `setup:${clientKey(req)}`);
     if (gmCount(db) > 0) fail(403, 'setupDone');
     const { name, password } = parse(credentials, req.body);
-    const gm = await createGm(db, name, password);
+    const gm = await createGm(db, name, password, true);
+    if (!gm) fail(403, 'setupDone');
     reply.setCookie(GM_COOKIE, createSession(db, gm.id), { ...COOKIE_OPTS, maxAge: 60 * 86400 });
     return { gm };
   });
@@ -200,10 +210,14 @@ export async function buildApp(config: Config) {
     const ipKey = clientKey(req);
     // Pro IP und pro IP+Name: ein Angreifer kann so den Spielleiter nicht für alle aussperren.
     const nameKey = `${ipKey}|${name.toLowerCase()}`;
+    // Zusätzlich pro Name ohne IP: bremst auch Angriffe von vielen Adressen aus.
+    const nameOnly = `name|${name.toLowerCase()}`;
     enforce(limits.loginIp, ipKey);
     enforce(limits.login, nameKey);
+    enforce(limits.loginName, nameOnly);
     const gm = await loginGm(db, name, password);
     if (!gm) fail(401, 'wrongLogin');
+    limits.loginName.clear(nameOnly);
     limits.login.clear(nameKey);
     reply.setCookie(GM_COOKIE, createSession(db, gm.id), { ...COOKIE_OPTS, maxAge: 60 * 86400 });
     return { gm };
@@ -221,7 +235,8 @@ export async function buildApp(config: Config) {
     const { name, password } = parse(credentials, req.body);
     const exists = db.prepare('SELECT 1 FROM gm_users WHERE name = ?').get(name);
     if (exists) fail(409, 'nameTaken');
-    return { gm: await createGm(db, name, password) };
+    const gm = await createGm(db, name, password);
+    return { gm };
   });
 
   /* ---------- Abenteuer ---------- */
@@ -323,6 +338,7 @@ export async function buildApp(config: Config) {
         n: number;
       }
     ).n;
+    if (Number(count) >= MAX_PLAYERS) fail(409, 'tooManyPlayers', { max: MAX_PLAYERS });
     const id = newId();
     const secret = newId(32);
     const color = PLAYER_COLORS[Number(count) % PLAYER_COLORS.length]!;
@@ -643,6 +659,7 @@ export async function buildApp(config: Config) {
     wss.close();
   });
   app.addHook('onClose', async () => {
+    clearInterval(sessionSweep);
     stopBackups();
     db.close();
   });
