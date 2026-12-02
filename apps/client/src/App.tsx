@@ -1,15 +1,22 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { api, type Gm } from './lib/api';
 import { usePath } from './lib/router';
 import { t } from './i18n';
 import { LanguageToggle } from './components/ui';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthPage, type PlayerTable } from './pages/Auth';
 import { Dashboard } from './pages/Dashboard';
 import { JoinPage } from './pages/Join';
 import { RejoinPage } from './pages/Rejoin';
 
-/** Spieltisch (PixiJS, Karte, Würfel) erst laden, wenn er gebraucht wird: Anmeldung und Übersicht starten schneller. */
-const TablePage = lazy(() => import('./pages/Table').then((m) => ({ default: m.TablePage })));
+/** Spieltisch samt PixiJS erst laden, wenn er gebraucht wird: Anmelde- und Beitrittsseite starten schneller. */
+const loadTable = () => import('./pages/Table');
+const TablePage = lazy(() => loadTable().then((m) => ({ default: m.TablePage })));
+/** Nach dem ersten Bild im Leerlauf vorladen, damit der Wechsel an den Tisch sofort geht. */
+const prefetchTable = () => {
+  const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+  idle(() => void loadTable().catch(() => undefined));
+};
 
 type Me = { gm: Gm | null; needsSetup: boolean; tables?: PlayerTable[] };
 
@@ -39,9 +46,13 @@ function Home() {
 export function App() {
   const path = usePath();
   const isTable = /^\/a\//.test(path);
+  useEffect(prefetchTable, []);
   return (
     <>
-      <Page path={path} />
+      {/* Neuer Pfad = neuer Versuch nach einem Fehler. */}
+      <ErrorBoundary key={path}>
+        <Page path={path} />
+      </ErrorBoundary>
       {!isTable && <LanguageToggle className="secondary small lang-corner" />}
     </>
   );

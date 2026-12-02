@@ -8,6 +8,8 @@ import {
   CLOCK_MIN_SEGMENTS,
   MAX_CLOCKS,
   MAX_DECKS,
+  MAX_JOURNAL_ENTRIES,
+  JOURNAL_BODY_MAX,
   MAX_DECK_CARDS,
   DECK_CARD_MAX_LENGTH,
   clampFilled,
@@ -24,12 +26,16 @@ import {
   validFogShape,
   FOG_MAX_POINTS,
   FOG_MAX_SHAPES,
+  MAX_WALLS,
+  MAX_DOORS,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
+
+const wallCoord = z.number().min(-FOG_ALL).max(FOG_ALL);
 
 /*
  * Export eines Abenteuers als ZIP: adventure.json + Dateien unter files/.
@@ -71,6 +77,23 @@ const exportSchema = z.object({
         gridUnit: z.string().trim().min(1).max(8).optional(),
         darkness: z.number().min(0).max(1).optional(),
         weather: z.enum(WEATHERS).optional(),
+        walls: z
+          .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord]))
+          .max(MAX_WALLS)
+          .optional(),
+        doors: z
+          .array(
+            z.object({
+              id: z.string().max(64).optional(),
+              x1: wallCoord,
+              y1: wallCoord,
+              x2: wallCoord,
+              y2: wallCoord,
+              open: z.boolean(),
+            }),
+          )
+          .max(MAX_DOORS)
+          .optional(),
         sort: z.number().int(),
         fog: z
           .object({
@@ -142,6 +165,17 @@ const exportSchema = z.object({
       }),
     )
     .max(MAX_CLOCKS)
+    .default([]),
+  journal: z
+    .array(
+      z.object({
+        id: idS,
+        title: z.string().trim().min(1).max(120),
+        body: z.string().max(JOURNAL_BODY_MAX),
+        editedBy: z.string().max(120),
+      }),
+    )
+    .max(MAX_JOURNAL_ENTRIES)
     .default([]),
   decks: z
     .array(
@@ -265,6 +299,7 @@ export function exportAdventure(
     notes: data.notes.map(({ updatedAt: _u, ...n }) => n),
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
     clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
+    journal: data.journal.map(({ updatedAt: _u, ...j }) => j),
     decks: (
       db
         .prepare('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid')
@@ -406,7 +441,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, walls, doors) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -423,6 +458,8 @@ async function writeImport(
         JSON.stringify(s.fog ?? EMPTY_FOG),
         s.darkness ?? 0,
         s.weather ?? 'none',
+        JSON.stringify(s.walls ?? []),
+        JSON.stringify((s.doors ?? []).map((d) => ({ ...d, id: newId() }))),
       );
     }
     for (const t of parsed.tokens) {
@@ -480,6 +517,11 @@ async function writeImport(
         c.playersCanEdit ? 1 : 0,
         now,
       );
+    }
+    for (const j of parsed.journal) {
+      db.prepare(
+        'INSERT INTO journal (id, adventure_id, title, body, edited_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      ).run(fresh(j.id), advId, j.title, j.body, j.editedBy, now);
     }
     for (const d of parsed.decks) {
       db.prepare(

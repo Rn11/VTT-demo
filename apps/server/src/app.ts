@@ -10,8 +10,8 @@ import {
   CodedError,
   PLAYER_COLORS,
   isDarkBurned,
-  litCircles,
-  type LitCircle,
+  darkView,
+  type DarkView,
   type ErrorCode,
   type ErrorParams,
   clientMessage,
@@ -522,8 +522,8 @@ export async function buildApp(config: Config) {
   const playerAssetView = (
     adventureId: string,
     assetId: string,
-    viewer: Viewer,
-  ): { scene: Scene; lit: LitCircle[] | null } | 'deny' | 'raw' => {
+    viewer: Viewer & { role: 'player' },
+  ): { scene: Scene; dark: DarkView | null } | 'deny' | 'raw' => {
     const activeId = getAdventure(db, adventureId)?.activeSceneId ?? null;
     const rows = db
       .prepare('SELECT * FROM scenes WHERE adventure_id = ? AND map_asset_id = ?')
@@ -533,11 +533,11 @@ export async function buildApp(config: Config) {
     const active = scenes.find((sc) => sc.id === activeId);
     if (!active) return scenes.some(secret) ? 'deny' : 'raw';
     if (!secret(active)) return 'raw';
-    return { scene: active, lit: isDarkBurned(active) ? visibleLights(active, viewer) : null };
+    return { scene: active, dark: isDarkBurned(active) ? playerDarkView(active, viewer) : null };
   };
 
-  /** Lichtkreise der Figuren, die dieser Spieler sieht (wie seine Karte sie zeichnet). */
-  const visibleLights = (scene: Scene, viewer: Viewer): LitCircle[] => {
+  /** Licht der Figuren, die dieser Spieler sieht, samt Wänden und Sichtlinien (wie seine Karte). */
+  const playerDarkView = (scene: Scene, viewer: Viewer & { role: 'player' }): DarkView => {
     const ctx = { activeSceneId: scene.id, activeFog: scene.fog };
     const tokens = (
       db.prepare('SELECT * FROM tokens WHERE scene_id = ?').all(scene.id) as Record<
@@ -547,7 +547,7 @@ export async function buildApp(config: Config) {
     )
       .map(toToken)
       .filter((t) => visibleEntity(viewer, 'token', t, ctx));
-    return litCircles(scene, tokens);
+    return darkView(scene, tokens, viewer.playerId);
   };
 
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {
@@ -576,7 +576,7 @@ export async function buildApp(config: Config) {
         fogged.scene.fog,
         fogged.scene,
         maxEdge,
-        fogged.lit,
+        fogged.dark,
       );
     }
     if (maxEdge !== null && row.kind === 'image') {

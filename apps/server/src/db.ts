@@ -124,6 +124,14 @@ CREATE TABLE IF NOT EXISTS clocks (
   players_can_edit INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS journal (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  edited_by TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS decks (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
@@ -191,6 +199,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'weather', "weather TEXT NOT NULL DEFAULT 'none'");
+  ensureColumn(db, 'scenes', 'walls', "walls TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'scenes', 'doors', "doors TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'adventures', 'combat', "combat TEXT NOT NULL DEFAULT '{}'");

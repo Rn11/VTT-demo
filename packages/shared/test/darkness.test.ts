@@ -1,14 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { DARK_BURN_MIN, darkKey, isDarkBurned, litCircles } from '../src/darkness';
+import { DARK_BURN_MIN, darkKey, darkView, isDarkBurned, litCircles } from '../src/darkness';
+import type { Door, Wall } from '../src/walls';
 
-const scene = { id: 's1', gridSize: 50, darkness: 1 };
-const tok = (x: number, light: number, sceneId = 's1') => ({ sceneId, x, y: 100, size: 1, light });
+const scene = {
+  id: 's1',
+  gridSize: 50,
+  darkness: 1,
+  walls: [] as Wall[],
+  doors: [] as Door[],
+};
+const tok = (x: number, light: number, sceneId = 's1', ownerPlayerId: string | null = null) => ({
+  sceneId,
+  x,
+  y: 100,
+  size: 1,
+  light,
+  ownerPlayerId,
+});
 
 describe('Dunkelheit einbrennen', () => {
   it('brennt erst ab der Schwelle ein', () => {
     expect(isDarkBurned({ darkness: DARK_BURN_MIN })).toBe(true);
     expect(isDarkBurned({ darkness: DARK_BURN_MIN - 0.01 })).toBe(false);
-    expect(darkKey({ darkness: 0.5 }, litCircles(scene, [tok(10, 2)]))).toBe('');
+    expect(darkKey({ darkness: 0.5 }, darkView(scene, [tok(10, 2)], 'p1'))).toBe('');
   });
 
   it('nimmt nur leuchtende Figuren dieser Szene, Radius = doppeltes helles Licht', () => {
@@ -18,8 +32,23 @@ describe('Dunkelheit einbrennen', () => {
   });
 
   it('ändert den Schlüssel, wenn ein Licht wandert, sonst nicht', () => {
-    const a = darkKey(scene, litCircles(scene, [tok(300, 2)]));
-    expect(darkKey(scene, litCircles(scene, [tok(300, 2), tok(10, 0)]))).toBe(a);
-    expect(darkKey(scene, litCircles(scene, [tok(320, 2)]))).not.toBe(a);
+    const a = darkKey(scene, darkView(scene, [tok(300, 2)], 'p1'));
+    expect(darkKey(scene, darkView(scene, [tok(300, 2), tok(10, 0)], 'p1'))).toBe(a);
+    expect(darkKey(scene, darkView(scene, [tok(320, 2)], 'p1'))).not.toBe(a);
+  });
+
+  it('Augen nur bei Wänden; Tür öffnen oder eigene Figur bewegen ändert den Schlüssel', () => {
+    const own = tok(50, 0, 's1', 'p1');
+    expect(darkView(scene, [own], 'p1').eyes).toEqual([]);
+    const door: Door = { id: 'd1', x1: 200, y1: 0, x2: 200, y2: 400, open: false };
+    const walled = { ...scene, walls: [[0, 0, 400, 0] as Wall], doors: [door] };
+    const toks = [own, tok(300, 2, 's1', 'p2')];
+    const view = darkView(walled, toks, 'p1');
+    expect(view.eyes).toEqual([{ x: 50, y: 100 }]);
+    expect(view.walls).toHaveLength(2);
+    const a = darkKey(walled, view);
+    const opened = { ...walled, doors: [{ ...door, open: true }] };
+    expect(darkKey(opened, darkView(opened, toks, 'p1'))).not.toBe(a);
+    expect(darkKey(walled, darkView(walled, [{ ...own, x: 60 }, toks[1]!], 'p1'))).not.toBe(a);
   });
 });

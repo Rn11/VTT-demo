@@ -42,7 +42,7 @@ test('ohne Verbindung bleibt der Chat-Text stehen, danach geht es weiter', async
   await player.goto(`/join/${adv.inviteToken}`);
   await player.getByLabel('Dein Name').fill('Bodo');
   await player.getByRole('button', { name: /Beitreten|Platz nehmen/ }).click();
-  const input = player.getByLabel('Nachricht schreiben …');
+  const input = player.getByLabel('Nachricht schreiben');
   await expect(input).toBeVisible();
 
   await socket.cut();

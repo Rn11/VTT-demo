@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { FOG_ALL, type Fog, type LitCircle, type Scene } from '@vtt/shared';
+import { FOG_ALL, visibilityPolygon, type DarkView, type Fog, type Scene } from '@vtt/shared';
 
 /**
  * Kartenbild für Spieler mit eingebranntem Nebel: verdeckte Bereiche werden schwarz.
@@ -40,7 +40,7 @@ export function fogMaskSvg(
   scene: Pick<Scene, 'mapWidth' | 'mapHeight'>,
   w: number,
   h: number,
-  lit: readonly LitCircle[] | null = null,
+  dark: DarkView | null = null,
 ): string {
   const sx = w / scene.mapWidth;
   const sy = h / scene.mapHeight;
@@ -56,16 +56,45 @@ export function fogMaskSvg(
     })
     .join('');
   const base = fog.enabled ? '#000' : '#fff';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${base}"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}${lit ? darknessSvg(lit) : ''}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${base}"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}${dark ? darknessSvg(dark, scene) : ''}</g></svg>`;
 }
 
-/** Dunkelheit: alles schwarz außer den Lichtkreisen (SVG-Maske, Kartenkoordinaten). */
-function darknessSvg(lit: readonly LitCircle[]): string {
+/** Sicht reicht wie im Browser über die ganze Karte; nur Wände begrenzen sie. */
+const SIGHT_MARGIN = 1.05;
+
+const polygonSvg = (pts: readonly number[]): string => {
+  const out: string[] = [];
+  for (let i = 0; i + 1 < pts.length; i += 2) out.push(`${coord(pts[i]!)},${coord(pts[i + 1]!)}`);
+  return `<polygon points="${out.join(' ')}" fill="#000"/>`;
+};
+
+/** Schwarzes Rechteck über alles, nur die Löcher bleiben frei (SVG-Maske, Kartenkoordinaten). */
+function blackExcept(id: string, holes: string): string {
   const all = `x="${-FOG_ALL}" y="${-FOG_ALL}" width="${2 * FOG_ALL}" height="${2 * FOG_ALL}"`;
-  const holes = lit
-    .map((c) => `<circle cx="${coord(c.x)}" cy="${coord(c.y)}" r="${coord(c.r)}" fill="#000"/>`)
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" ${all}><rect ${all} fill="#fff"/>${holes}</mask><rect ${all} fill="#000" mask="url(#${id})"/>`;
+}
+
+/**
+ * Dunkelheit: alles schwarz außer dem Licht (an Wänden abgeschnitten). Mit Augen zusätzlich
+ * schwarz, was keine eigene Figur sehen kann (Sichtlinien).
+ */
+function darknessSvg(dark: DarkView, scene: Pick<Scene, 'mapWidth' | 'mapHeight'>): string {
+  const lit = dark.lights
+    .map((c) =>
+      dark.walls.length
+        ? polygonSvg(visibilityPolygon(c.x, c.y, c.r, dark.walls))
+        : `<circle cx="${coord(c.x)}" cy="${coord(c.y)}" r="${coord(c.r)}" fill="#000"/>`,
+    )
     .join('');
-  return `<mask id="lit" maskUnits="userSpaceOnUse" ${all}><rect ${all} fill="#fff"/>${holes}</mask><rect ${all} fill="#000" mask="url(#lit)"/>`;
+  let out = blackExcept('lit', lit);
+  if (dark.eyes.length && dark.walls.length) {
+    const reach = Math.hypot(scene.mapWidth, scene.mapHeight) * SIGHT_MARGIN;
+    const seen = dark.eyes
+      .map((e) => polygonSvg(visibilityPolygon(e.x, e.y, reach, dark.walls)))
+      .join('');
+    out += blackExcept('seen', seen);
+  }
+  return out;
 }
 
 /** Dekodierte, auf Schwarz geplättete Karte (Rohpixel). Dekodieren kostet bei großen Karten Sekunden. */
@@ -117,12 +146,12 @@ async function render(
   fog: Fog,
   scene: Scene,
   maxEdge: number | null,
-  lit: readonly LitCircle[] | null,
+  dark: DarkView | null,
 ): Promise<Buffer> {
   const b = await loadBase(file);
   const [w, h] = fitInside(b.width, b.height, maxEdge);
   // Maske gleich in Zielgröße: sharp verkleinert vor dem Überlagern.
-  const mask = Buffer.from(fogMaskSvg(fog, scene, w, h, lit));
+  const mask = Buffer.from(fogMaskSvg(fog, scene, w, h, dark));
   // JPEG statt WebP: Bild ist ohnehin deckend, kodiert bei großen Karten mehrfach schneller.
   const img = sharp(b.data, { raw: { width: b.width, height: b.height, channels: b.channels } });
   return (w === b.width && h === b.height ? img : img.resize(w, h))
@@ -158,10 +187,10 @@ export function foggedMap(
   fog: Fog,
   scene: Scene,
   maxEdge: number | null = null,
-  lit: readonly LitCircle[] | null = null,
+  dark: DarkView | null = null,
 ): Promise<Buffer> {
   const fogPart = fog.enabled ? JSON.stringify(fog.shapes) : 'off';
-  const key = `${file}|${maxEdge}|${scene.mapWidth}x${scene.mapHeight}|${fogPart}|${JSON.stringify(lit)}`;
+  const key = `${file}|${maxEdge}|${scene.mapWidth}x${scene.mapHeight}|${fogPart}|${JSON.stringify(dark)}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
@@ -170,7 +199,7 @@ export function foggedMap(
   }
   const inFlight = pending.get(key);
   if (inFlight) return inFlight;
-  const p = limited(() => render(file, fog, scene, maxEdge, lit))
+  const p = limited(() => render(file, fog, scene, maxEdge, dark))
     .then((buf) => {
       remember(key, buf);
       return buf;

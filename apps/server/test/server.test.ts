@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { strToU8, zipSync } from 'fflate';
-import type { ServerMessage } from '@vtt/shared';
+import type { ClientMessage, ServerMessage } from '@vtt/shared';
 import {
   Agent,
   Client,
@@ -443,6 +443,123 @@ describe('Zauber-Schablonen', () => {
   });
 });
 
+describe('Wände', () => {
+  it('nur die SL zeichnet Wände; alle sehen sie für das Licht', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const wallsOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'scene' ? m.item.walls : undefined;
+
+    const seen = a.next((m) => (wallsOf(m)?.length ?? 0) === 2);
+    g.send({ type: 'walls.update', sceneId, add: [0, 0, 100, 0, 100, 100] });
+    expect(wallsOf(await seen)).toEqual([
+      [0, 0, 100, 0],
+      [100, 0, 100, 100],
+    ]);
+
+    const undone = await g.act(
+      { type: 'walls.update', sceneId, undo: 1 },
+      (m) => wallsOf(m)?.length === 1,
+    );
+    expect(wallsOf(undone)).toEqual([[0, 0, 100, 0]]);
+
+    const denied = await a.act({ type: 'walls.update', sceneId, clear: true }, isError);
+    expect(denied.type === 'error' && denied.code).toBe('forbidden');
+
+    const odd = await g.act({ type: 'walls.update', sceneId, add: [0, 0, 5] }, isError);
+    expect(odd.type).toBe('error');
+
+    const cleared = await g.act(
+      { type: 'walls.update', sceneId, clear: true },
+      (m) => wallsOf(m)?.length === 0,
+    );
+    expect(wallsOf(cleared)).toEqual([]);
+  });
+});
+
+describe('Türen', () => {
+  it('SL setzt Türen; Spieler öffnen sie nur in der laufenden Szene', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const doorsOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'scene' && m.item.id === sceneId ? m.item.doors : undefined;
+
+    const seen = a.next((m) => doorsOf(m)?.length === 1);
+    g.send({ type: 'walls.update', sceneId, addDoor: [10, 10, 10, 60] });
+    const [door] = doorsOf(await seen)!;
+    expect(door).toMatchObject({ x1: 10, y1: 10, x2: 10, y2: 60, open: false });
+
+    const opened = await a.act(
+      { type: 'door.toggle', sceneId, id: door!.id, open: true },
+      (m) => doorsOf(m)?.[0]?.open === true,
+    );
+    expect(doorsOf(opened)?.[0]?.open).toBe(true);
+
+    // Wiederverbinden: Zustand bleibt erhalten.
+    const a2 = await connect(srv.base, adv.id, alex);
+    expect(a2.state.scenes.find((x) => x.id === sceneId)!.doors[0]!.open).toBe(true);
+
+    const noDoor = await a.act(
+      { type: 'door.toggle', sceneId, id: 'gibt-es-nicht', open: true },
+      isError,
+    );
+    expect(noDoor.type === 'error' && noDoor.code).toBe('notFound');
+
+    for (const bad of [
+      { type: 'walls.update', sceneId, addDoor: [0, 0, 50, 5] },
+      { type: 'walls.update', sceneId, removeDoor: door!.id },
+    ] satisfies ClientMessage[]) {
+      const denied = await a.act(bad, isError);
+      expect(denied.type === 'error' && denied.code).toBe('forbidden');
+    }
+    const tiny = await g.act({ type: 'walls.update', sceneId, addDoor: [0, 0, 2, 2] }, isError);
+    expect(tiny.type).toBe('error');
+
+    // Andere Szene: Spieler dürfen dort keine Türen bedienen.
+    const other = (await g.act(
+      { type: 'scene.create', name: 'Keller' },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.name === 'Keller',
+    )) as Extract<ServerMessage, { type: 'upsert' }>;
+    const otherId = (other.item as { id: string }).id;
+    const otherDoor = await g.act(
+      { type: 'walls.update', sceneId: otherId, addDoor: [0, 0, 0, 40] },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.id === otherId,
+    );
+    const otherDoorId =
+      otherDoor.type === 'upsert' && otherDoor.kind === 'scene' ? otherDoor.item.doors[0]!.id : '';
+    const elsewhere = await a.act(
+      { type: 'door.toggle', sceneId: otherId, id: otherDoorId, open: true },
+      isError,
+    );
+    expect(elsewhere.type === 'error' && elsewhere.code).toBe('forbidden');
+
+    const removed = await g.act(
+      { type: 'walls.update', sceneId, removeDoor: door!.id },
+      (m) => doorsOf(m)?.length === 0,
+    );
+    expect(doorsOf(removed)).toEqual([]);
+
+    // Alles löschen nimmt auch Türen mit.
+    await g.act(
+      { type: 'walls.update', sceneId, addDoor: [0, 0, 0, 40] },
+      (m) => doorsOf(m)?.length === 1,
+    );
+    const cleared = await g.act(
+      { type: 'walls.update', sceneId, clear: true },
+      (m) => doorsOf(m)?.length === 0,
+    );
+    expect(doorsOf(cleared)).toEqual([]);
+  });
+});
+
 describe('Licht und Dunkelheit', () => {
   it('speichert Dunkelheit und Lichtradius; Licht versteckter Figuren erreicht Spieler nicht', async () => {
     const gm = await setupGm(srv.base);
@@ -694,6 +811,21 @@ describe('Dunkelheit im Kartenbild', () => {
     expect(await pixelAt(await alex.get(`/api/assets/${mapId}?d=1`), fx, fy)).toEqual([0, 0, 0]);
     expect(await pixelAt(await gm.get(`/api/assets/${mapId}`), fx, fy)).not.toEqual([0, 0, 0]);
 
+    // Wand zwischen Licht und Nachbarfeld: dahinter bleibt es schwarz (wie im Browser).
+    const dir = torch.x > scene.mapWidth / 2 ? -1 : 1;
+    const behind = torch.x + dir * 50;
+    expect(await pixelAt(await alex.get(`/api/assets/${mapId}?d=w0`), behind, torch.y)).not.toEqual(
+      [0, 0, 0],
+    );
+    const wx = torch.x + dir * 30;
+    await g.act(
+      { type: 'walls.update', sceneId: scene.id, add: [wx, torch.y - 400, wx, torch.y + 400] },
+      isUp,
+    );
+    const walled = await alex.get(`/api/assets/${mapId}?d=w1`);
+    expect(await pixelAt(walled, behind, torch.y)).toEqual([0, 0, 0]);
+    await g.act({ type: 'walls.update', sceneId: scene.id, clear: true }, isUp);
+
     // Dämmerung (unter der Schwelle) bleibt unverändert.
     await g.act({ type: 'scene.update', id: scene.id, darkness: 0.5 }, isUp);
     const dusk = await alex.get(`/api/assets/${mapId}?d=2`);
@@ -886,6 +1018,19 @@ describe('Export und Import', () => {
       { type: 'scene.update', id: firstScene, weather: 'snow', darkness: 0.4 },
       (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.weather === 'snow',
     );
+    await before.act(
+      { type: 'walls.update', sceneId: firstScene, add: [10, 10, 50, 10] },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.walls.length === 1,
+    );
+    await before.act(
+      { type: 'walls.update', sceneId: firstScene, addDoor: [50, 10, 50, 60] },
+      (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.doors.length === 1,
+    );
+
+    await before.act(
+      { type: 'journal.create', title: 'Questlog', body: 'Drache' },
+      (m) => m.type === 'upsert' && m.kind === 'journal',
+    );
 
     const exp = await gm.get(`/api/adventures/${adv.id}/export`);
     expect(exp.status).toBe(200);
@@ -908,7 +1053,13 @@ describe('Export und Import', () => {
       { name: 'Alarm', segments: 6, filled: 0, visible: false, playersCanEdit: true },
     ]);
     expect(after.state.decks).toMatchObject([{ name: 'Omen', size: 3, remaining: 2 }]);
-    expect(after.state.scenes[0]).toMatchObject({ weather: 'snow', darkness: 0.4 });
+    expect(after.state.scenes[0]).toMatchObject({
+      weather: 'snow',
+      darkness: 0.4,
+      walls: [[10, 10, 50, 10]],
+      doors: [{ x1: 50, y1: 10, x2: 50, y2: 60, open: false }],
+    });
+    expect(after.state.journal).toMatchObject([{ title: 'Questlog', body: 'Drache' }]);
     expect(after.state.adventure.activeSceneId).toBeTruthy();
     expect(after.state.adventure.activeSceneId).not.toBe(before.state.adventure.activeSceneId);
     expect(after.state.scenes[0]!.mapAssetId).toBe(
@@ -1178,6 +1329,60 @@ describe('Fortschrittsuhren', () => {
     const removed = a.next((m) => m.type === 'remove' && m.kind === 'clock');
     await g.act({ type: 'clock.update', id: secret.id, visible: false }, isClock);
     expect((await removed).type).toBe('remove');
+  });
+});
+
+describe('Gemeinsames Tagebuch', () => {
+  it('alle am Tisch lesen und schreiben, Bearbeiter wird vermerkt', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const kim = await joinPlayer(srv.base, adv.inviteToken, 'Kim');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const k = await connect(srv.base, adv.id, kim);
+    const entryOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'journal' ? m.item : null;
+    const isEntry = (m: ServerMessage) => entryOf(m) !== null;
+
+    const kimSees = k.next(isEntry);
+    const created = entryOf(
+      await a.act(
+        { type: 'journal.create', title: 'Questlog', body: 'Finde den Schlüssel' },
+        isEntry,
+      ),
+    )!;
+    expect(created).toMatchObject({ title: 'Questlog', editedBy: 'Alex' });
+    expect(entryOf(await kimSees)?.body).toBe('Finde den Schlüssel');
+
+    const edited = entryOf(
+      await g.act(
+        { type: 'journal.update', id: created.id, body: 'Schlüssel gefunden' },
+        (m) => entryOf(m)?.body === 'Schlüssel gefunden',
+      ),
+    );
+    expect(edited?.title).toBe('Questlog');
+    const k2 = await connect(srv.base, adv.id, kim);
+    expect(k2.state.journal.map((j) => j.body)).toEqual(['Schlüssel gefunden']);
+
+    // Unveränderte Änderung schreibt nichts und überschreibt den Bearbeiter nicht.
+    const editor = k2.state.journal[0]!.editedBy;
+    k.send({ type: 'journal.update', id: created.id, body: 'Schlüssel gefunden' });
+    await k.act({ type: 'journal.update', id: 'gibt-es-nicht', body: '' }, isError); // Sperre: vorige Nachricht ist verarbeitet
+    const k3 = await connect(srv.base, adv.id, kim);
+    expect(k3.state.journal[0]!.editedBy).toBe(editor);
+
+    // Fremdes Abenteuer kommt nicht an den Eintrag.
+    const other = await createAdventure(gm);
+    const o = await connect(srv.base, other.id, gm);
+    const foreign = await o.act({ type: 'journal.delete', id: created.id }, isError);
+    expect(foreign.type === 'error' && foreign.code).toBe('notFound');
+
+    const gone = g.next((m) => m.type === 'remove' && m.kind === 'journal');
+    k.send({ type: 'journal.delete', id: created.id });
+    await expect(gone).resolves.toMatchObject({ id: created.id });
+    const missing = await a.act({ type: 'journal.update', id: created.id, body: 'x' }, isError);
+    expect(missing.type === 'error' && missing.code).toBe('notFound');
   });
 });
 

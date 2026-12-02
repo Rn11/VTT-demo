@@ -1,4 +1,5 @@
 import type { Scene, Token } from './types';
+import { blockingWalls, type Wall } from './walls';
 
 /**
  * Ab dieser Dunkelheit brennt der Server sie für Spieler ins Kartenbild ein: Unbeleuchtetes wird
@@ -34,11 +35,42 @@ export function litCircles(
   return out.sort((a, b) => a.x - b.x || a.y - b.y || a.r - b.r);
 }
 
+/**
+ * Alles, was das eingebrannte Dunkelbild eines Spielers bestimmt: Lichtkreise, Wände samt
+ * geschlossener Türen und die Augen (eigene Figuren) für Sichtlinien – wie die Karte im Browser.
+ */
+export interface DarkView {
+  lights: LitCircle[];
+  walls: Wall[];
+  /** Eigene Figuren; nur bei Wänden, sonst sieht der Spieler alles Beleuchtete. */
+  eyes: { x: number; y: number }[];
+}
+
+export function darkView(
+  scene: Pick<Scene, 'id' | 'gridSize' | 'walls' | 'doors'>,
+  tokens: readonly Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light' | 'ownerPlayerId'>[],
+  playerId: string,
+): DarkView {
+  const walls = blockingWalls(scene.walls, scene.doors);
+  const eyes = walls.length
+    ? tokens
+        .filter((t) => t.sceneId === scene.id && t.ownerPlayerId === playerId)
+        .map((t) => ({ x: Math.round(t.x), y: Math.round(t.y) }))
+        .sort((a, b) => a.x - b.x || a.y - b.y)
+    : [];
+  return { lights: litCircles(scene, tokens), walls, eyes };
+}
+
 /** Kurzer Schlüssel für eingebrannte Dunkelheit (für Bild-URLs), leer wenn nichts eingebrannt wird. */
-export function darkKey(scene: Pick<Scene, 'darkness'>, lit: readonly LitCircle[]): string {
+export function darkKey(scene: Pick<Scene, 'darkness'>, view: DarkView): string {
   if (!isDarkBurned(scene)) return '';
-  const s = lit.map((c) => `${c.x}.${c.y}.${c.r}`).join('_');
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
-  return `d${(h >>> 0).toString(36)}`;
+  const s = JSON.stringify(view);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995) + i;
+  }
+  return `d${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
 }

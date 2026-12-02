@@ -18,11 +18,14 @@ import type {
   RollTable,
   Clock,
   Deck,
+  JournalEntry,
   Drawing,
   DrawingKind,
   Scene,
   Token,
   Weather,
+  Wall,
+  Door,
 } from '@vtt/shared';
 import { EMPTY_COMBAT, EMPTY_FOG, WEATHERS, upgradeAudio } from '@vtt/shared';
 import type { Db } from './db';
@@ -91,6 +94,8 @@ export const toScene = (r: Row): Scene => ({
   weather: (WEATHERS as readonly string[]).includes(str(r.weather ?? 'none'))
     ? (str(r.weather) as Weather)
     : 'none',
+  walls: parseJson<Wall[]>(r.walls, []),
+  doors: parseJson<Door[]>(r.doors, []),
 });
 
 export const toToken = (r: Row): Token => ({
@@ -149,6 +154,14 @@ export const toClock = (r: Row): Clock => ({
   visible: Boolean(r.visible),
   playersCanEdit: Boolean(r.players_can_edit),
   createdAt: Number(r.created_at),
+});
+
+export const toJournal = (r: Row): JournalEntry => ({
+  id: str(r.id),
+  title: str(r.title),
+  body: str(r.body),
+  editedBy: str(r.edited_by),
+  updatedAt: Number(r.updated_at),
 });
 
 /** Stapel für Clients: nur Anzahlen, nie Karten oder Reihenfolge. */
@@ -251,6 +264,7 @@ export interface AdventureData {
   drawings: Drawing[];
   clocks: Clock[];
   decks: Deck[];
+  journal: JournalEntry[];
   messages: Message[];
 }
 
@@ -288,6 +302,9 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
       toClock,
     ),
     decks: all('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid').map(toDeck),
+    journal: all('SELECT * FROM journal WHERE adventure_id = ? ORDER BY updated_at DESC').map(
+      toJournal,
+    ),
     messages: (
       db
         .prepare(

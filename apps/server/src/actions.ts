@@ -25,6 +25,11 @@ import {
   type ClientMessage,
   type Message,
   type QuickRoll,
+  type Wall,
+  type Door,
+  MAX_DOORS,
+  MAX_WALLS,
+  wallsFromPolyline,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -46,6 +51,7 @@ import { handleCombat, type CombatMessage } from './combat';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
+import { handleJournal, type JournalMessage } from './journal';
 import { hpFromSheet, linkedTokens, sheetHasField } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
@@ -217,6 +223,28 @@ function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>):
   return { enabled: msg.enabled ?? fog.enabled, shapes };
 }
 
+function nextWalls(walls: Wall[], msg: Extract<ClientMessage, { type: 'walls.update' }>): Wall[] {
+  let out = msg.clear ? [] : walls;
+  if (msg.undo) out = out.slice(0, Math.max(0, out.length - msg.undo));
+  if (msg.add) {
+    const added = wallsFromPolyline(msg.add);
+    if (out.length + added.length > MAX_WALLS) throw new ActionError('tooManyWalls');
+    out = [...out, ...added];
+  }
+  return out;
+}
+
+function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.update' }>): Door[] {
+  let out = msg.clear ? [] : doors;
+  if (msg.removeDoor !== undefined) out = out.filter((d) => d.id !== msg.removeDoor);
+  if (msg.addDoor) {
+    if (out.length >= MAX_DOORS) throw new ActionError('tooManyDoors');
+    const [x1, y1, x2, y2] = msg.addDoor;
+    out = [...out, { id: newId(), x1, y1, x2, y2, open: false }];
+  }
+  return out;
+}
+
 /** Gespeicherte Würfe müssen gültige Ausdrücke sein. */
 function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
   for (const q of list) {
@@ -309,6 +337,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     return;
   }
 
+  if (msg.type.startsWith('journal.')) {
+    handleJournal({ db, rooms, advId, viewer: conn.viewer }, msg as JournalMessage);
+    return;
+  }
+
   if (msg.type.startsWith('deck.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleDeck({ db, rooms, advId, viewer: conn.viewer, post }, msg as DeckMessage);
@@ -384,6 +417,33 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       rooms.broadcastEntity(advId, 'scene', { ...s, fog });
       // Figuren können unter dem Nebel verschwinden oder auftauchen.
       if (s.id === adv.activeSceneId) rooms.refreshTokenVisibility(advId);
+      return;
+    }
+    case 'walls.update': {
+      const s = scene(msg.sceneId);
+      const doorChange = msg.addDoor !== undefined || msg.removeDoor !== undefined;
+      if (!msg.add && !msg.undo && !msg.clear && !doorChange) return;
+      const walls = nextWalls(s.walls ?? [], msg);
+      const doors = nextDoors(s.doors ?? [], msg);
+      if (walls === s.walls && doors.length === (s.doors ?? []).length && !msg.addDoor) return;
+      db.prepare('UPDATE scenes SET walls = ?, doors = ? WHERE id = ?').run(
+        JSON.stringify(walls),
+        JSON.stringify(doors),
+        s.id,
+      );
+      rooms.broadcastEntity(advId, 'scene', { ...s, walls, doors });
+      return;
+    }
+    case 'door.toggle': {
+      const s = scene(msg.sceneId);
+      // Spieler nur in der laufenden Szene.
+      if (!isGm && s.id !== adv.activeSceneId) deny();
+      const door = (s.doors ?? []).find((d) => d.id === msg.id);
+      if (!door) throw new ActionError('notFound', { what: 'door' });
+      if (door.open === msg.open) return;
+      const doors = s.doors.map((d) => (d.id === msg.id ? { ...d, open: msg.open } : d));
+      db.prepare('UPDATE scenes SET doors = ? WHERE id = ?').run(JSON.stringify(doors), s.id);
+      rooms.broadcastEntity(advId, 'scene', { ...s, doors });
       return;
     }
     case 'scene.activate': {

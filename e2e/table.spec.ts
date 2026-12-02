@@ -130,6 +130,40 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await gm.getByLabel('Nebel').click();
   await expect(gm.getByLabel('Nebel')).not.toBeChecked();
 
+  // Wände: SL zieht eine Wand, Spieler bekommt sie (für das Licht), dann wieder weg
+  const walls = async () => {
+    const st = await state(player);
+    return st.scenes[st.adventure.activeSceneId!]!.walls.length;
+  };
+  await gm.getByRole('button', { name: 'Wand zeichnen' }).click();
+  const w0 = await toPage(gm, hero.x + 60, hero.y - 60);
+  const w1 = await toPage(gm, hero.x + 60, hero.y + 60);
+  await gm.mouse.click(w0.x, w0.y);
+  await gm.mouse.click(w1.x, w1.y);
+  await gm.keyboard.press('Enter');
+  await expect.poll(walls).toBe(1);
+  await gm.getByRole('button', { name: 'Letzte Wand weg' }).click();
+  await expect.poll(walls).toBe(0);
+  await gm.keyboard.press('Escape');
+
+  // Tür: SL zieht eine Tür auf, öffnet sie per Griff, nimmt sie wieder weg
+  const door = async () => {
+    const st = await state(player);
+    return st.scenes[st.adventure.activeSceneId!]!.doors.map((d) => d.open);
+  };
+  await gm.getByRole('button', { name: 'Tür setzen' }).click();
+  await gm.mouse.move(w0.x, w0.y);
+  await gm.mouse.down();
+  await gm.mouse.move(w1.x, w1.y, { steps: 4 });
+  await gm.mouse.up();
+  await expect.poll(door).toEqual([false]);
+  const handle = await toPage(gm, hero.x + 60, hero.y);
+  await gm.mouse.click(handle.x, handle.y);
+  await expect.poll(door).toEqual([true]);
+  await gm.getByRole('button', { name: 'Letzte Tür weg' }).click();
+  await expect.poll(door).toEqual([]);
+  await gm.keyboard.press('Escape');
+
   // Lineal: auch Spieler können messen
   const rulerBtn = player.getByRole('button', { name: 'Lineal' });
   await rulerBtn.click();
@@ -232,7 +266,7 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   // „Ich spiele als …“: mit nur einem Charakter wählt der Spieler automatisch ihn
   await player.getByRole('tab', { name: 'Protokoll' }).click();
   await expect(player.getByLabel('Ich spiele als')).toHaveValue(/.+/);
-  await player.getByLabel('Nachricht schreiben …').fill('Ich lausche an der Tür.');
+  await player.getByLabel('Nachricht schreiben').fill('Ich lausche an der Tür.');
   await player.getByRole('button', { name: 'Senden' }).click();
   await expect(gm.getByTestId('log-entry').last().getByTestId('log-speaker')).toHaveText(
     'Grimm (Alex)',
@@ -305,6 +339,29 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await expect(deck).toContainText('51/52');
   await gm.getByRole('tab', { name: 'Protokoll' }).click();
   await expect(gm.locator('.log')).toContainText('zieht aus „Initiative“');
+
+  // Chat-Befehle: Flüstern an die SL und Würfeln per Text
+  await player.getByRole('tab', { name: 'Protokoll' }).click();
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  const chatBox = player.getByLabel('Nachricht schreiben');
+  await chatBox.fill('/gm Ich stehle den Schlüssel');
+  await chatBox.press('Enter');
+  await expect(gm.locator('.log')).toContainText('Ich stehle den Schlüssel');
+  await chatBox.fill('/r 1W4+100 Glück');
+  await chatBox.press('Enter');
+  await expect(gm.getByTestId('log-entry').last()).toContainText('Glück');
+  await expect(chatBox).toHaveValue('');
+
+  // Gemeinsames Tagebuch: Spieler schreibt, SL liest
+  await player.getByRole('tab', { name: 'Tagebuch' }).click();
+  await player.getByRole('button', { name: '+ Neuer Eintrag' }).click();
+  const entry = player.getByTestId('journal-entry');
+  await entry.getByRole('textbox', { name: /Text/ }).fill('Der Wirt lügt.');
+  await entry.getByLabel('Titel').click();
+  await gm.getByRole('tab', { name: 'Tagebuch' }).click();
+  await expect(gm.getByTestId('journal-entry').getByRole('textbox', { name: /Text/ })).toHaveValue(
+    'Der Wirt lügt.',
+  );
 
   // Teilnehmerverwaltung: umbenennen und entfernen
   await gm.getByRole('tab', { name: 'Spieler' }).click();
