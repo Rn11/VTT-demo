@@ -121,6 +121,8 @@ export async function buildApp(config: Config) {
     loginIp: new RateLimiter(30, 15 * 60_000),
     join: new RateLimiter(30, 60_000),
     upload: new RateLimiter(60, 60_000),
+    /** Vernebelte Kartenbilder sind teuer (sharp). */
+    fogMap: new RateLimiter(60, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -462,6 +464,7 @@ export async function buildApp(config: Config) {
     // Karte der aktiven Szene unter Nebel: Spieler bekommen das Bild mit eingebranntem Nebel.
     const fogged = viewer.role === 'player' ? foggedSceneFor(row.adventureId, id) : null;
     if (fogged) {
+      enforce(limits.fogMap, `fog:${clientKey(req)}`);
       reply.header('Cache-Control', 'private, no-cache');
       reply.type('image/webp');
       return foggedMap(assetPath(config.dataDir, row.file), fogged.fog, fogged);
