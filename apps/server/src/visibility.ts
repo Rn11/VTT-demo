@@ -39,7 +39,9 @@ export function visibleEntity<K extends EntityKind>(
       const own = t.ownerPlayerId === viewer.playerId;
       if (!own && ctx.activeFog && !isRevealed(ctx.activeFog, t.x, t.y)) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
-      return (own || t.hpVisible ? t : { ...t, hp: null, hpMax: null }) as EntityMap[K];
+      // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs).
+      const shown = { ...t, characterId: null };
+      return (own || t.hpVisible ? shown : { ...shown, hp: null, hpMax: null }) as EntityMap[K];
     }
     case 'handout': {
       const h = item as EntityMap['handout'];

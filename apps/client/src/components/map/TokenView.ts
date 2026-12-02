@@ -3,9 +3,25 @@ import type { Token } from '@vtt/shared';
 import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
 import { loadTexture } from './textures';
+import { approach, easeOut, easeOutBack } from '../../lib/easing';
 
 const FONT = 'Inter Variable, system-ui, sans-serif';
 const GOLD = '#ebcf86';
+
+/** Dauer der Effekte (ms). */
+const FX = { flash: 450, float: 1200, pop: 320, badge: 420, turn: 2400 } as const;
+/** Zeitkonstante beim Gleiten zu einer neuen Position (ms). */
+const GLIDE_TAU = 70;
+/** Wie oft der Zug-Ring zu Beginn eines Zugs pulsiert. */
+const TURN_PULSES = 3;
+
+/** Wie sich eine Figur bei diesem Update verhalten soll. */
+export interface TokenFx {
+  /** Figur ist gerade am Zug (Initiative). */
+  onTurn: boolean;
+  /** Änderungen animieren (aus bei „Bewegung reduzieren“ und beim ersten Laden). */
+  animate: boolean;
+}
 
 /** Anfangsbuchstaben für Figuren ohne Bild („Lauerndes Ungeheuer“ → „LU“). */
 export function initials(name: string): string {
@@ -60,11 +76,26 @@ export class TokenView {
     },
   });
 
+  /** Effekte: Treffer-Blitz, Zug-Ring, schwebende Zahlen. */
+  private flash = new Graphics();
+  private halo = new Graphics();
+  private floaters: { text: Text; start: number; y: number }[] = [];
+  private lastHp: number | null | undefined = undefined;
+  private onTurn = false;
+  private conditions: readonly string[] = [];
+  private target: { x: number; y: number } | null = null;
+  private started = { flash: -Infinity, pop: -Infinity, badge: -Infinity, turn: -Infinity };
+  private radius = 0;
+  private grid = 0;
+
   constructor() {
     this.letters.anchor.set(0.5);
     this.label.anchor.set(0.5, 0);
     this.badges.anchor.set(0.5, 1);
+    this.flash.visible = false;
+    this.halo.visible = false;
     this.root.addChild(
+      this.halo,
       this.shadow,
       this.body,
       this.letters,
@@ -74,6 +105,7 @@ export class TokenView {
       this.label,
       this.hpBar,
       this.badges,
+      this.flash,
     );
     this.root.eventMode = 'static';
   }
@@ -84,8 +116,11 @@ export class TokenView {
     selected: boolean,
     draggable: boolean,
     ownerColor: string | null,
+    fx: TokenFx = { onTurn: false, animate: false },
   ): void {
     const r = (tok.size * grid) / 2;
+    this.radius = r;
+    this.grid = grid;
     const rim = Math.max(2.5, r * 0.09);
     const inner = r - rim;
     const accent = ownerColor ?? tok.color;
@@ -132,10 +167,142 @@ export class TokenView {
 
     this.drawLabel(tok.name, r, grid);
     this.drawExtras(tok, r, grid);
+    this.updateFx(tok, r, rim, fx);
     this.root.alpha = tok.hidden ? 0.5 : 1;
     this.root.cursor = draggable ? 'grab' : 'default';
     this.root.hitArea = { contains: (x: number, y: number) => x * x + y * y <= r * r };
     this.syncImage(tok.assetId, inner);
+  }
+
+  private updateFx(tok: Token, r: number, rim: number, fx: TokenFx): void {
+    const now = performance.now();
+    const prevHp = this.lastHp;
+    this.lastHp = tok.hp;
+    if (fx.animate && typeof prevHp === 'number' && tok.hp !== null && tok.hp !== prevHp)
+      this.hpChanged(tok.hp - prevHp, r, now);
+    // Neuer Zustand: Symbole kurz aufploppen lassen.
+    const added = tok.conditions.some((c) => !this.conditions.includes(c));
+    if (fx.animate && added) this.started.badge = now;
+    this.conditions = tok.conditions;
+    if (fx.animate && fx.onTurn && !this.onTurn) this.started.turn = now;
+    this.onTurn = fx.onTurn;
+    this.halo
+      .clear()
+      .circle(0, 0, r + rim * 2.2)
+      .stroke({ width: rim * 1.6, color: GOLD });
+    this.flash.clear().circle(0, 0, r).fill('#ffffff');
+  }
+
+  /** Treffer (rot) oder Heilung (grün): Blitz und aufsteigende Zahl. */
+  private hpChanged(delta: number, r: number, now: number): void {
+    const hurt = delta < 0;
+    this.flash.tint = hurt ? 0xff3b2f : 0x6dff8a;
+    this.started.flash = now;
+    const text = new Text({
+      text: hurt ? `−${-delta}` : `+${delta}`,
+      style: {
+        fontFamily: FONT,
+        fontWeight: '800',
+        fontSize: Math.max(16, Math.min(32, this.grid * 0.4)),
+        fill: hurt ? '#ff6a5c' : '#7dff9a',
+        stroke: { color: '#000000', width: 4 },
+      },
+    });
+    text.anchor.set(0.5, 1);
+    // Mehrere Zahlen kurz hintereinander nicht übereinander legen.
+    const y = -r * 0.85 - this.floaters.length * text.height * 0.8;
+    text.position.set(0, y);
+    this.root.addChild(text);
+    this.floaters.push({ text, start: now, y });
+  }
+
+  /** Neu auf der Karte: kurz aufploppen. */
+  appear(): void {
+    this.started.pop = performance.now();
+    this.root.scale.set(0.01);
+  }
+
+  /** Zur Position gleiten (animiert) oder springen. */
+  moveTo(x: number, y: number, animate: boolean): void {
+    if (!animate || (this.root.x === x && this.root.y === y)) {
+      this.target = null;
+      this.root.position.set(x, y);
+      return;
+    }
+    this.target = { x, y };
+  }
+
+  /** Laufendes Gleiten abbrechen (z. B. beim Ziehen). */
+  stopGlide(): void {
+    this.target = null;
+  }
+
+  /** Ein Animationsschritt. Liefert true, solange noch etwas läuft. */
+  tick(now: number, dt: number): boolean {
+    let busy = false;
+    if (this.target) {
+      const { x, y } = this.target;
+      const nx = approach(this.root.x, x, dt, GLIDE_TAU);
+      const ny = approach(this.root.y, y, dt, GLIDE_TAU);
+      if (Math.hypot(x - nx, y - ny) < 0.5) {
+        this.root.position.set(x, y);
+        this.target = null;
+      } else {
+        this.root.position.set(nx, ny);
+        busy = true;
+      }
+    }
+    busy = this.tickFlash(now) || busy;
+    busy = this.tickFloaters(now) || busy;
+    busy = this.tickScale(now) || busy;
+    busy = this.tickHalo(now) || busy;
+    return busy;
+  }
+
+  private tickFlash(now: number): boolean {
+    const t = (now - this.started.flash) / FX.flash;
+    this.flash.visible = t < 1;
+    if (t >= 1) return false;
+    this.flash.alpha = 0.7 * (1 - t) * (1 - t);
+    this.flash.scale.set(1 + 0.15 * easeOut(t));
+    return true;
+  }
+
+  private tickFloaters(now: number): boolean {
+    if (this.floaters.length === 0) return false;
+    const rise = Math.max(32, this.radius * 1.3);
+    this.floaters = this.floaters.filter((f) => {
+      const t = (now - f.start) / FX.float;
+      if (t >= 1) {
+        f.text.destroy();
+        return false;
+      }
+      f.text.y = f.y - rise * easeOut(t);
+      f.text.alpha = t < 0.6 ? 1 : (1 - t) / 0.4;
+      f.text.scale.set(
+        t < 0.15 ? 0.6 + (0.4 * t) / 0.15 + 0.25 * Math.sin((t / 0.15) * Math.PI) : 1,
+      );
+      return true;
+    });
+    return true;
+  }
+
+  private tickScale(now: number): boolean {
+    const tp = (now - this.started.pop) / FX.pop;
+    const tb = (now - this.started.badge) / FX.badge;
+    this.root.scale.set(tp < 1 ? Math.max(0.01, easeOutBack(tp)) : 1);
+    this.badges.scale.set(tb < 1 ? 1 + 0.6 * Math.sin(tb * Math.PI) * (1 - tb) : 1);
+    return tp < 1 || tb < 1;
+  }
+
+  private tickHalo(now: number): boolean {
+    const t = (now - this.started.turn) / FX.turn;
+    this.halo.visible = t < 1;
+    if (t >= 1) return false;
+    const wave = Math.sin(t * TURN_PULSES * Math.PI);
+    this.halo.alpha = wave * wave * (1 - t * 0.5);
+    this.halo.scale.set(1 + 0.08 * wave * wave);
+    return true;
   }
 
   private drawLabel(name: string, r: number, grid: number): void {

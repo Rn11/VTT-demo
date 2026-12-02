@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { nextTabIndex, shortcutFor, type KeyInfo } from '../src/lib/shortcuts';
+
+const key = (k: string, extra: Partial<KeyInfo> = {}): KeyInfo => ({
+  key: k,
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+  typing: false,
+  ...extra,
+});
+
+describe('Tastaturkürzel', () => {
+  it('Ziffern wählen Reiter, ? öffnet Hilfe, / springt in den Chat', () => {
+    expect(shortcutFor(key('1'))).toEqual({ kind: 'tab', index: 0 });
+    expect(shortcutFor(key('9'))).toEqual({ kind: 'tab', index: 8 });
+    expect(shortcutFor(key('?'))).toEqual({ kind: 'help' });
+    expect(shortcutFor(key('/'))).toEqual({ kind: 'chat' });
+  });
+
+  it('ignoriert Eingabefelder, Modifier und andere Tasten', () => {
+    expect(shortcutFor(key('1', { typing: true }))).toBeNull();
+    expect(shortcutFor(key('1', { ctrlKey: true }))).toBeNull();
+    expect(shortcutFor(key('2', { altKey: true }))).toBeNull();
+    expect(shortcutFor(key('0'))).toBeNull();
+    expect(shortcutFor(key('r'))).toBeNull();
+  });
+
+  it('Pfeiltasten wandern zyklisch durch die Reiter', () => {
+    expect(nextTabIndex('ArrowRight', 2, 3)).toBe(0);
+    expect(nextTabIndex('ArrowLeft', 0, 3)).toBe(2);
+    expect(nextTabIndex('Home', 2, 3)).toBe(0);
+    expect(nextTabIndex('End', 0, 3)).toBe(2);
+    expect(nextTabIndex('Enter', 0, 3)).toBeNull();
+    expect(nextTabIndex('ArrowRight', 0, 0)).toBeNull();
+  });
+});

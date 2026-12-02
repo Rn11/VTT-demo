@@ -1,0 +1,45 @@
+/** Tastaturkürzel am Spieltisch. Buchstaben bleiben frei für Kartenwerkzeuge. */
+export type Shortcut = { kind: 'tab'; index: number } | { kind: 'help' } | { kind: 'chat' };
+
+export interface KeyInfo {
+  key: string;
+  ctrlKey: boolean;
+  altKey: boolean;
+  metaKey: boolean;
+  /** Fokus liegt in einem Eingabefeld (dann keine Kürzel). */
+  typing: boolean;
+}
+
+export function isTypingTarget(el: EventTarget | null): boolean {
+  if (!el || !(el instanceof Element)) return false;
+  return Boolean(
+    el.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'),
+  );
+}
+
+export function shortcutFor(k: KeyInfo): Shortcut | null {
+  if (k.typing || k.ctrlKey || k.altKey || k.metaKey) return null;
+  if (/^[1-9]$/.test(k.key)) return { kind: 'tab', index: Number(k.key) - 1 };
+  if (k.key === '?') return { kind: 'help' };
+  if (k.key === '/') return { kind: 'chat' };
+  return null;
+}
+
+/** Pfeiltasten in einer Reiterleiste (WAI-ARIA Tabs): nächster Index oder null. */
+export function nextTabIndex(key: string, current: number, count: number): number | null {
+  if (count <= 0) return null;
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return (current + 1) % count;
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return (current - 1 + count) % count;
+    case 'Home':
+      return 0;
+    case 'End':
+      return count - 1;
+    default:
+      return null;
+  }
+}

@@ -93,6 +93,7 @@ const exportSchema = z.object({
         hpVisible: z.boolean().optional(),
         conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
         locked: z.boolean().optional(),
+        characterId: idS.nullable().optional(),
       }),
     )
     .max(20000),
@@ -438,6 +439,13 @@ async function writeImport(
         JSON.stringify(c.custom),
         JSON.stringify(c.quickRolls),
       );
+    }
+    // Verknüpfungen erst jetzt: Charaktere haben neue IDs.
+    for (const t of parsed.tokens) {
+      const tokenId = remap(t.id);
+      const characterId = remap(t.characterId ?? null);
+      if (tokenId && characterId)
+        db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(characterId, tokenId);
     }
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(
       remap(parsed.adventure.activeSceneId),

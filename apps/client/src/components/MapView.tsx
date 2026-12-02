@@ -20,6 +20,7 @@ import { InitiativeBar } from './CombatPanel';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { Dice3DOverlay } from './Dice3D';
+import { useMotion } from '../lib/motion';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Polygonecken bzw. Mindestgröße eines Rechtecks. */
 const MIN_SHAPE_STEP = 4;
@@ -28,6 +29,8 @@ const fogOp = (tool: MapTool) => (tool.startsWith('fog-reveal') ? 'reveal' : 'hi
 const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
+/** So lange nach dem Loslassen werden Positions-Echos der gezogenen Figur ignoriert (ms). */
+const DROP_SETTLE_MS = 400;
 
 /**
  * Kartenbild-URL. Spieler bekommen bei Nebel ein serverseitig vernebeltes Bild;
@@ -98,6 +101,12 @@ class MapRenderer {
   /** Aktive Finger (Touch) für Zwei-Finger-Zoom. */
   private touches = new Map<number, { x: number; y: number }>();
   private pinch: PinchStart | null = null;
+  /** Szene, deren Figuren schon einmal gezeichnet wurden (danach wird animiert). */
+  private tokensShown: string | null = null;
+  /** Laufen gerade Figuren-Animationen? */
+  private tokenFx = false;
+  /** Gerade losgelassene Figur: Server-Echos vom Ziehen eine Weile ignorieren. */
+  private dropped: { id: string; until: number } | null = null;
 
   constructor(private app: Application) {
     this.world.addChild(
@@ -127,7 +136,15 @@ class MapRenderer {
     app.canvas.addEventListener('pointermove', this.onTouchMove);
     app.canvas.addEventListener('pointerup', this.onTouchEnd);
     app.canvas.addEventListener('pointercancel', this.onTouchEnd);
+    app.ticker.add(this.tickTokens);
   }
+
+  private tickTokens = (ticker: { deltaMS: number }): void => {
+    const now = performance.now();
+    let busy = false;
+    for (const v of this.tokens.values()) busy = v.tick(now, ticker.deltaMS) || busy;
+    this.tokenFx = busy;
+  };
 
   render(s: GameState): void {
     if (this.destroyed) return;
@@ -159,6 +176,7 @@ class MapRenderer {
 
   private clearScene(): void {
     this.sceneKey = '';
+    this.tokensShown = null;
     this.sceneId = null;
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
     this.grid.clear();
@@ -209,11 +227,16 @@ class MapRenderer {
     const isGm = s.me?.role === 'gm';
     const turnTokenId =
       s.combat.combatants.find((c) => c.id === s.combat.currentId)?.tokenId ?? null;
+    const animate = !useMotion.getState().reduced && this.tokensShown === scene.id;
+    // Erst animieren, wenn die Figuren der Szene einmal da waren (nicht beim Laden aufploppen).
+    if (Object.values(s.tokens).some((t) => t.sceneId === scene.id)) this.tokensShown = scene.id;
+    const now = performance.now();
     const seen = new Set<string>();
     for (const tok of Object.values(s.tokens)) {
       if (tok.sceneId !== scene.id) continue;
       seen.add(tok.id);
       let view = this.tokens.get(tok.id);
+      const added = !view;
       if (!view) {
         const v = new TokenView();
         view = v;
@@ -224,8 +247,12 @@ class MapRenderer {
       const draggable = this.canDrag(tok.id);
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
       const highlighted = (isGm && s.selectedTokenId === tok.id) || tok.id === turnTokenId;
-      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor);
-      if (this.drag?.id !== tok.id) view.root.position.set(tok.x, tok.y);
+      const onTurn = s.combat.active && tok.id === turnTokenId;
+      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor, { onTurn, animate });
+      // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
+      const settling = this.dropped?.id === tok.id && now < this.dropped.until;
+      if (this.drag?.id !== tok.id && !settling) view.moveTo(tok.x, tok.y, animate && !added);
+      if (added && animate) view.appear();
     }
     for (const [id, view] of this.tokens) {
       if (!seen.has(id)) {
@@ -270,6 +297,7 @@ class MapRenderer {
       moved: false,
       lastSent: 0,
     };
+    view.stopGlide();
     view.root.cursor = 'grabbing';
     this.tokenLayer.addChild(view.root); // nach oben holen
   }
@@ -444,6 +472,7 @@ class MapRenderer {
     y = Math.round(y);
     view.root.position.set(x, y);
     view.root.cursor = 'grab';
+    this.dropped = { id: d.id, until: performance.now() + DROP_SETTLE_MS };
     useGame.getState().moveTokenLocal(d.id, x, y);
     send({ type: 'token.move', id: d.id, x, y });
   }
@@ -588,11 +617,12 @@ class MapRenderer {
 
   /** Läuft eine Animation, die jedes Bild neu gezeichnet werden muss? */
   get animating(): boolean {
-    return this.pings.busy;
+    return this.pings.busy || this.tokenFx;
   }
 
   destroy(): void {
     this.destroyed = true;
+    this.app.ticker.remove(this.tickTokens);
     this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();

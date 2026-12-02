@@ -235,6 +235,9 @@ function WhisperNote({ to }: { to: string[] }) {
   return <div className="hidden-note">🤫 {t('whisperedTo', { names: names.join(', ') })}</div>;
 }
 
+/** Für das Kürzel „/“ (Chat fokussieren). */
+export const CHAT_INPUT_ID = 'chat-input';
+
 export function LogPanel() {
   const messages = useGame((s) => s.messages);
   const players = useGame((s) => s.players);
@@ -368,6 +371,7 @@ export function LogPanel() {
         <form className="row" onSubmit={onChat}>
           <WhisperSelect value={whisper} onChange={setWhisper} />
           <input
+            id={CHAT_INPUT_ID}
             aria-label={t('chatPlaceholder')}
             placeholder={whisper ? t('whisperPlaceholder') : t('chatPlaceholder')}
             value={chat}

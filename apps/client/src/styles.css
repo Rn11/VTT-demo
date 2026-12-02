@@ -536,6 +536,30 @@ label.check {
     0 0 6px currentColor;
 }
 
+.keys-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.keys-list > div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+.keys-list dd {
+  margin: 0;
+}
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
 .table-main {
   flex: 1;
   display: flex;
@@ -1312,6 +1336,9 @@ legend {
   z-index: 50;
   padding: 24px;
 }
+.modal:focus {
+  outline: none;
+}
 .modal {
   background: linear-gradient(180deg, var(--wood-2), var(--wood));
   border: 1px solid var(--gold-lo);
@@ -1829,4 +1856,86 @@ input.init-badge:focus {
 }
 .dice-style-classic .swatch {
   background: #c9a24a;
+}
+
+/* ---------- Animationen & Effekte ---------- */
+
+.dice-options-panel .reduce-motion-toggle {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* Neuer Protokoll-Eintrag gleitet sanft herein. */
+.log .msg:last-child {
+  animation: msg-in 260ms ease-out;
+}
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Reiterwechsel: Inhalt blendet kurz ein. */
+.tab-body > * {
+  animation: fade-in 180ms ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Ausklappbare Optionen erscheinen mit leichtem Hub. */
+.dice-options[open] .dice-options-panel {
+  animation: pop-in 160ms ease-out;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+/* Wer am Zug ist, glimmt in der Initiative-Leiste; Wechsel gleitet. */
+.initiative-bar li {
+  transition:
+    background-color 250ms ease,
+    color 250ms ease,
+    box-shadow 250ms ease;
+}
+.initiative-bar li.current {
+  animation: turn-glow 2.4s ease-in-out 1;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.combatant.current {
+  animation: turn-glow 2.4s ease-in-out 1;
+}
+@keyframes turn-glow {
+  16%,
+  50%,
+  83% {
+    filter: brightness(1.45);
+  }
+  33%,
+  66% {
+    filter: brightness(1);
+  }
+}
+
+/* Schaltflächen reagieren spürbar. */
+button {
+  transition:
+    filter 120ms ease,
+    transform 120ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+/* „Weniger Bewegung“: alle CSS-Animationen und Übergänge aus. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
 }

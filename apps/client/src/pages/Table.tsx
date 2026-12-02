@@ -1,4 +1,10 @@
-import { useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { AUDIO_CHANNELS } from '@vtt/shared';
 import { api, copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
@@ -7,7 +13,9 @@ import { socket, send } from '../lib/socket';
 import { useGame, type SidebarTab } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
-import { LanguageToggle } from '../components/ui';
+import { LanguageToggle, Modal } from '../components/ui';
+import { CHAT_INPUT_ID } from '../components/LogPanel';
+import { isTypingTarget, nextTabIndex, shortcutFor } from '../lib/shortcuts';
 import { LogPanel } from '../components/LogPanel';
 import { HandoutsPanel } from '../components/HandoutsPanel';
 import { CharactersPanel } from '../components/CharactersPanel';
@@ -71,7 +79,7 @@ function SoundButton() {
   );
 }
 
-function TopBar() {
+function TopBar({ onHelp }: { onHelp: () => void }) {
   const adventure = useGame((s) => s.adventure);
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
@@ -132,6 +140,15 @@ function TopBar() {
         ))}
       </ul>
       <SoundButton />
+      <button
+        type="button"
+        className="secondary small"
+        title={t('keysButton')}
+        aria-label={t('keysButton')}
+        onClick={onHelp}
+      >
+        ⌨
+      </button>
       <LanguageToggle />
       {isGm && adventure?.inviteToken && (
         <button
@@ -150,25 +167,92 @@ function TopBar() {
   );
 }
 
-function Sidebar() {
+function ShortcutsHelp({ onClose }: { onClose: () => void }) {
+  const rows: [string, TextKey][] = [
+    ['1 – 9', 'keysTabs'],
+    ['← → Home End', 'keysTabArrows'],
+    ['/', 'keysChat'],
+    ['?', 'keysHelp'],
+    ['Esc', 'keysEscape'],
+    ['Enter', 'keysEnter'],
+  ];
+  return (
+    <Modal title={t('keysTitle')} onClose={onClose}>
+      <dl className="keys-list">
+        {rows.map(([k, label]) => (
+          <div key={label}>
+            <dt>
+              <kbd>{k}</kbd>
+            </dt>
+            <dd>{t(label)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Modal>
+  );
+}
+
+const focusChat = () =>
+  requestAnimationFrame(() => document.getElementById(CHAT_INPUT_ID)?.focus());
+
+function Sidebar({ onHelp }: { onHelp: () => void }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const unseen = useGame((s) => s.unseenHandouts.length);
-  const stored = useGame((s) => s.sidebarTab);
+  const chosen = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
-  const tabs = TABS.filter((x) => isGm || !x.gmOnly);
-  // Ein SL-Reiter aus einem anderen Abenteuer gilt für Spieler nicht.
-  const tab = tabs.some((x) => x.id === stored) ? stored : 'log';
+  const tabs = useMemo(() => TABS.filter((x) => isGm || !x.gmOnly), [isGm]);
+  const tab: Tab = tabs.some((x) => x.id === chosen) ? chosen : 'log';
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      const s = shortcutFor({
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        metaKey: e.metaKey,
+        typing: isTypingTarget(e.target),
+      });
+      if (!s || document.querySelector('[aria-modal="true"]')) return;
+      if (s.kind === 'tab') {
+        const target = tabs[s.index];
+        if (!target) return;
+        setTab(target.id);
+      } else if (s.kind === 'help') onHelp();
+      else {
+        setTab('log');
+        focusChat();
+      }
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tabs, onHelp, setTab]);
+
+  const onTabKey = (e: ReactKeyboardEvent, index: number) => {
+    const next = nextTabIndex(e.key, index, tabs.length);
+    if (next === null) return;
+    e.preventDefault();
+    setTab(tabs[next]!.id);
+    document.getElementById(`tab-${tabs[next]!.id}`)?.focus();
+  };
+
   return (
     <aside className="sidebar">
-      <nav className="tabs" role="tablist">
-        {tabs.map((x) => (
+      <div className="tabs" role="tablist" aria-label={t('tabsLabel')}>
+        {tabs.map((x, i) => (
           <button
             key={x.id}
+            id={`tab-${x.id}`}
             type="button"
             role="tab"
             aria-selected={tab === x.id}
+            aria-controls="tab-panel"
+            tabIndex={tab === x.id ? 0 : -1}
+            title={`${t(x.label)} (${i + 1})`}
             className={tab === x.id ? 'active' : ''}
             onClick={() => setTab(x.id)}
+            onKeyDown={(e) => onTabKey(e, i)}
           >
             <span className="tab-icon" aria-hidden="true">
               {x.icon}
@@ -179,8 +263,14 @@ function Sidebar() {
             )}
           </button>
         ))}
-      </nav>
-      <div className="tab-body">
+      </div>
+      <div
+        className="tab-body"
+        role="tabpanel"
+        id="tab-panel"
+        tabIndex={0}
+        aria-labelledby={`tab-${tab}`}
+      >
         {tab === 'log' && <LogPanel />}
         {tab === 'combat' && <CombatPanel />}
         {tab === 'handouts' && <HandoutsPanel />}
@@ -199,6 +289,8 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const status = useGame((s) => s.status);
   const name = useGame((s) => s.adventure?.name);
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>('checking');
+  const [help, setHelp] = useState(false);
+  const openHelp = useCallback(() => setHelp(true), []);
 
   useEffect(() => {
     let alive = true;
@@ -236,12 +328,13 @@ export function TablePage({ adventureId }: { adventureId: string }) {
 
   return (
     <div className="table">
-      <TopBar />
+      <TopBar onHelp={openHelp} />
       <main className="table-main">
         <MapView />
         <ClocksBar />
-        <Sidebar />
+        <Sidebar onHelp={openHelp} />
       </main>
+      {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
       <Errors />
     </div>
   );
