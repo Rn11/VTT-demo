@@ -79,6 +79,8 @@ export const clientMessage = z.discriminatedUnion('type', [
       .optional(),
     /** Alles aufdecken bzw. zudecken (ersetzt alle Bereiche). */
     reset: z.enum(['reveal', 'hide']).optional(),
+    /** Nimmt den zuletzt gezeichneten Bereich zurück. */
+    undo: z.boolean().optional(),
   }),
   z.object({ type: z.literal('scene.activate'), id }),
 

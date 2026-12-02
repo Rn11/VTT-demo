@@ -349,6 +349,7 @@ export const en: Dict = {
   fogHintBrush: 'Drag: paint · Esc: leave tool',
   fogRevealAll: 'Reveal all',
   fogHideAll: 'Cover all',
+  fogUndo: 'Undo last area',
   fogHintRect: 'Drag a rectangle · Esc: leave tool',
   wallsTitle: 'Walls block token light (takes effect in darkness)',
   wallDraw: 'Draw wall',

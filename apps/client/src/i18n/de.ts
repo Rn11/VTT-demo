@@ -362,6 +362,7 @@ export const de = {
   fogHintBrush: 'Ziehen: malen · Esc: Werkzeug beenden',
   fogRevealAll: 'Alles aufdecken',
   fogHideAll: 'Alles zudecken',
+  fogUndo: 'Letzten Bereich zurück',
   fogHintRect: 'Rechteck aufziehen · Esc: Werkzeug beenden',
   wallsTitle: 'Wände halten das Licht der Figuren auf (wirkt bei Dunkelheit)',
   wallDraw: 'Wand zeichnen',

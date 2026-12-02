@@ -341,6 +341,14 @@ describe('Nebel des Krieges', () => {
     expect(s3.type === 'upsert' && s3.kind === 'scene' && s3.item.fog.shapes).toHaveLength(1);
     await a.settle(a.messages.length);
     expect(knownTokens(a).length).toBe(g.state.tokens.filter((t) => !t.hidden).length);
+
+    // Rückgängig nimmt den letzten Bereich weg; leerer Nebel bleibt leer.
+    const undone = a.next((m) => m.type === 'upsert' && m.kind === 'scene');
+    g.send({ type: 'fog.update', sceneId, undo: true });
+    const s4 = await undone;
+    expect(s4.type === 'upsert' && s4.kind === 'scene' && s4.item.fog.shapes).toHaveLength(0);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).toEqual([token.id]);
   });
 });
 
