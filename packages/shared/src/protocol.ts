@@ -27,7 +27,10 @@ const longText = z.string().max(20_000);
 const channel = z.enum(['music', 'ambience']);
 export const MAX_PLAYLIST = 100;
 
-const hpValue = z.number().int().min(-9999).max(99_999);
+/** Grenzen für Lebenspunkte von Spielfiguren. */
+export const TOKEN_HP_MIN = -9999;
+export const TOKEN_HP_MAX = 99_999;
+const hpValue = z.number().int().min(TOKEN_HP_MIN).max(TOKEN_HP_MAX);
 
 export const fieldValue = z.union([z.string().max(5000), z.number().finite(), z.boolean()]);
 

@@ -44,7 +44,7 @@ import type { Conn, Rooms } from './rooms';
 import { handleCombat, type CombatMessage } from './combat';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
-import { hpFromSheet, linkedTokens } from './hplink';
+import { hpFromSheet, linkedTokens, sheetHasField } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 
@@ -213,17 +213,20 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const writeHpToSheet = (charId: string, hp?: number | null, hpMax?: number | null) => {
     const c = character(charId);
     const values = { ...c.values };
-    if (hp !== undefined && hp !== null) values['hp'] = hp;
-    if (hpMax !== undefined && hpMax !== null) values['hpMax'] = hpMax;
+    // null = LP leeren; `hpMax` nur, wenn der Bogen so ein Feld kennt.
+    if (hp !== undefined) values['hp'] = hp ?? '';
+    if (hpMax !== undefined && sheetHasField(c, 'hpMax')) values['hpMax'] = hpMax ?? '';
     update(db, 'characters', charId, { data: JSON.stringify(values) });
     rooms.broadcastEntity(advId, 'character', character(charId));
   };
-  /** Alle verknüpften Figuren auf den Stand des Bogens bringen und verteilen. */
-  const syncTokensFromSheet = (charId: string) => {
+  /** Verknüpfte Figuren auf den Stand des Bogens bringen; `touchedId` wird immer verteilt. */
+  const syncTokensFromSheet = (charId: string, touchedId?: string) => {
     const c = character(charId);
     for (const t of linkedTokens(db, advId, charId)) {
       const { hp, hpMax } = hpFromSheet(c, t);
-      update(db, 'tokens', t.id, { hp, hp_max: hpMax });
+      const same = hp === t.hp && hpMax === t.hpMax;
+      if (same && t.id !== touchedId) continue;
+      if (!same) update(db, 'tokens', t.id, { hp, hp_max: hpMax });
       rooms.broadcastEntity(advId, 'token', token(t.id));
     }
   };
@@ -384,7 +387,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         // Neu verknüpft: Bogen gibt die Werte vor. Sonst geänderte LP in den Bogen schreiben.
         const hpChanged = !msg.characterId && (msg.hp !== undefined || msg.hpMax !== undefined);
         if (hpChanged) writeHpToSheet(after.characterId, msg.hp, msg.hpMax);
-        syncTokensFromSheet(after.characterId);
+        syncTokensFromSheet(after.characterId, after.id);
         return;
       }
       rooms.broadcastEntity(advId, 'token', after);
@@ -505,7 +508,9 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     case 'character.delete': {
       character(msg.id);
       const linked = linkedTokens(db, advId, msg.id);
-      db.prepare('UPDATE tokens SET character_id = NULL WHERE character_id = ?').run(msg.id);
+      db.prepare(
+        'UPDATE tokens SET character_id = NULL WHERE character_id = ? AND adventure_id = ?',
+      ).run(msg.id, advId);
       for (const t of linked) rooms.broadcastEntity(advId, 'token', token(t.id));
       db.prepare('DELETE FROM characters WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'character', msg.id);

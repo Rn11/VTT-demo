@@ -940,10 +940,27 @@ describe('Lebenspunkte mit Bogen verknüpfen', () => {
     await g.act({ type: 'token.update', id: tok.id, hp: 2 }, (m) => tokOf(m)?.hp === 2);
     expect(charOf(await sheet)?.values['hp']).toBe(2);
 
+    // Spieler darf nicht verknüpfen; riesige Bogenwerte erreichen die Figur nicht.
+    const denied = await a.act({ type: 'token.update', id: tok.id, characterId: null }, isError);
+    expect(denied.type).toBe('error');
+    await a.act({ type: 'character.update', id: c.id, values: { hp: 1e300 } }, isChar);
+    const renamed = tokOf(
+      await g.act(
+        { type: 'token.update', id: tok.id, name: 'Ada!' },
+        (m) => tokOf(m)?.name === 'Ada!',
+      ),
+    );
+    expect(renamed?.hp).toBe(2);
+
+    // SL leert LP an der Figur → Bogenfeld leer.
+    const cleared = a.next((m) => charOf(m)?.values['hp'] === '');
+    await g.act({ type: 'token.update', id: tok.id, hp: null }, (m) => tokOf(m)?.hp === null);
+    expect(charOf(await cleared)?.values['hp']).toBe('');
+
     // Bogen gelöscht → Verknüpfung weg, LP bleiben.
     const unlinked = g.next((m) => tokOf(m)?.id === tok.id && tokOf(m)?.characterId === null);
     g.send({ type: 'character.delete', id: c.id });
-    expect(tokOf(await unlinked)?.hp).toBe(2);
+    expect(tokOf(await unlinked)?.hp).toBeNull();
 
     // Fremde Bögen lassen sich nicht verknüpfen.
     const bad = await g.act(
