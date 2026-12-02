@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CONDITIONS, type Condition, type Token } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { CONDITION_ICONS } from './map/conditions';
 
@@ -9,6 +10,25 @@ const HP_MIN = -9999;
 const HP_MAX = 99_999;
 
 type Patch = Omit<Extract<Parameters<typeof send>[0], { type: 'token.update' }>, 'type' | 'id'>;
+
+/** Bogen-Verknüpfung: Lebenspunkte laufen zwischen Figur und Bogen mit. */
+function SheetLink({ token, onChange }: { token: Token; onChange: (id: string | null) => void }) {
+  const characters = useGame((s) => s.characters);
+  const list = Object.values(characters).sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <label title={t('tokenSheetHint')}>
+      {t('tokenSheet')}{' '}
+      <select value={token.characterId ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">{t('none')}</option>
+        {list.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 /** Lebenspunkte, Zustände und Sperre einer Figur (Spielleitung; Änderungen gelten sofort). */
 export function TokenExtras({ token }: { token: Token }) {
@@ -37,6 +57,7 @@ export function TokenExtras({ token }: { token: Token }) {
 
   return (
     <div className="stack token-extras">
+      <SheetLink token={token} onChange={(characterId) => update({ characterId })} />
       <div className="row">
         <label className="inline">
           {t('hp')}

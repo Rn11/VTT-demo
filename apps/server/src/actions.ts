@@ -44,6 +44,7 @@ import type { Conn, Rooms } from './rooms';
 import { handleCombat, type CombatMessage } from './combat';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
+import { hpFromSheet, linkedTokens } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 
@@ -208,6 +209,25 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const character = (id: string) =>
     getOne(db, 'characters', toCharacter, id, advId) ?? notFound('character');
 
+  /** Lebenspunkte einer Figur in den verknüpften Bogen schreiben. */
+  const writeHpToSheet = (charId: string, hp?: number | null, hpMax?: number | null) => {
+    const c = character(charId);
+    const values = { ...c.values };
+    if (hp !== undefined && hp !== null) values['hp'] = hp;
+    if (hpMax !== undefined && hpMax !== null) values['hpMax'] = hpMax;
+    update(db, 'characters', charId, { data: JSON.stringify(values) });
+    rooms.broadcastEntity(advId, 'character', character(charId));
+  };
+  /** Alle verknüpften Figuren auf den Stand des Bogens bringen und verteilen. */
+  const syncTokensFromSheet = (charId: string) => {
+    const c = character(charId);
+    for (const t of linkedTokens(db, advId, charId)) {
+      const { hp, hpMax } = hpFromSheet(c, t);
+      update(db, 'tokens', t.id, { hp, hp_max: hpMax });
+      rooms.broadcastEntity(advId, 'token', token(t.id));
+    }
+  };
+
   const setActiveScene = (id: string | null) => {
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(id, advId);
     const updated = getAdventure(db, advId)!;
@@ -343,6 +363,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     case 'token.update': {
       token(msg.id);
       if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
+      if (msg.characterId) character(msg.characterId);
       if (msg.ownerPlayerId !== undefined) requirePlayer(ctx, msg.ownerPlayerId);
       update(db, 'tokens', msg.id, {
         name: msg.name,
@@ -356,8 +377,17 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         hp_visible: bool(msg.hpVisible),
         conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         locked: bool(msg.locked),
+        character_id: msg.characterId,
       });
-      rooms.broadcastEntity(advId, 'token', token(msg.id));
+      const after = token(msg.id);
+      if (after.characterId) {
+        // Neu verknüpft: Bogen gibt die Werte vor. Sonst geänderte LP in den Bogen schreiben.
+        const hpChanged = !msg.characterId && (msg.hp !== undefined || msg.hpMax !== undefined);
+        if (hpChanged) writeHpToSheet(after.characterId, msg.hp, msg.hpMax);
+        syncTokensFromSheet(after.characterId);
+        return;
+      }
+      rooms.broadcastEntity(advId, 'token', after);
       return;
     }
     case 'token.move': {
@@ -468,11 +498,15 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
+      if (msg.values && ('hp' in msg.values || 'hpMax' in msg.values)) syncTokensFromSheet(msg.id);
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
     }
     case 'character.delete': {
       character(msg.id);
+      const linked = linkedTokens(db, advId, msg.id);
+      db.prepare('UPDATE tokens SET character_id = NULL WHERE character_id = ?').run(msg.id);
+      for (const t of linked) rooms.broadcastEntity(advId, 'token', token(t.id));
       db.prepare('DELETE FROM characters WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'character', msg.id);
       return;

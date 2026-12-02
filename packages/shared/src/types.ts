@@ -68,6 +68,8 @@ export interface Token {
   conditions: Condition[];
   /** Gesperrt: niemand zieht die Figur versehentlich (SL entsperrt). */
   locked: boolean;
+  /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
+  characterId: string | null;
 }
 
 export const CONDITIONS = [

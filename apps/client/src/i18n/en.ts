@@ -234,6 +234,9 @@ export const en: Dict = {
   hpMinus: 'Remove a hit point',
   hpPlus: 'Add a hit point',
   hpVisible: 'HP visible to players',
+  tokenSheet: 'Sheet',
+  tokenSheetHint:
+    'Link to a character sheet: hit points (current/max fields) stay in sync both ways.',
   tokenLocked: 'Locked',
   conditions: 'Conditions',
   cond_poisoned: 'poisoned',

@@ -103,6 +103,7 @@ export const toToken = (r: Row): Token => ({
   hpVisible: Boolean(r.hp_visible),
   conditions: parseJson<Condition[]>(r.conditions, []),
   locked: Boolean(r.locked),
+  characterId: strOrNull(r.character_id),
 });
 
 export const toHandout = (r: Row): Handout => ({

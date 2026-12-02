@@ -90,6 +90,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     hpVisible: z.boolean().optional(),
     conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
     locked: z.boolean().optional(),
+    characterId: id.nullable().optional(),
   }),
   z.object({ type: z.literal('token.move'), id, x: coord, y: coord }),
   z.object({ type: z.literal('token.delete'), id }),
