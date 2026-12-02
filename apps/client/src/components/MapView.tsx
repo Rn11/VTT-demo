@@ -185,7 +185,21 @@ class MapRenderer {
         const bright = tok.light * scene.gridSize + (tok.size * scene.gridSize) / 2;
         lights.push({ id, x: view.root.x, y: view.root.y, bright });
       }
-    this.lighting.update(scene, lights, s.me?.role === 'gm', now, !useMotion.getState().reduced);
+    // Sichtlinien: Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen.
+    const me = s.me?.role === 'player' ? s.me.playerId : null;
+    const viewers: { id: string; x: number; y: number }[] = [];
+    if (me && scene.darkness > 0)
+      for (const [id, view] of this.tokens)
+        if (s.tokens[id]?.ownerPlayerId === me)
+          viewers.push({ id, x: view.root.x, y: view.root.y });
+    this.lighting.update(
+      scene,
+      lights,
+      s.me?.role === 'gm',
+      now,
+      !useMotion.getState().reduced,
+      viewers,
+    );
   }
 
   render(s: GameState): void {

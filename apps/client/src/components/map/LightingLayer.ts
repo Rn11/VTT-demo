@@ -64,6 +64,9 @@ export class LightingLayer {
   readonly dark = new Sprite();
   private canvas = document.createElement('canvas');
   private ctx = this.canvas.getContext('2d');
+  /** Hilfsfläche für Sichtlinien. */
+  private mask = document.createElement('canvas');
+  private maskCtx = this.mask.getContext('2d');
   private glowTex: Texture | null = null;
   private glows = new Map<string, Sprite>();
   private key = '';
@@ -93,6 +96,8 @@ export class LightingLayer {
     isGm: boolean,
     now: number,
     flickering: boolean,
+    /** Eigene Figuren des Spielers: außerhalb ihrer Sicht (Wände, Türen) bleibt es dunkel. */
+    viewers: readonly { id: string; x: number; y: number }[] = [],
   ): void {
     const on = scene.darkness > 0;
     this.dark.visible = on;
@@ -104,18 +109,24 @@ export class LightingLayer {
     }
     const key = `${scene.id}|${scene.darkness}|${isGm}|${scene.mapWidth}x${scene.mapHeight}|${lights
       .map((l) => `${l.id}:${Math.round(l.x)},${Math.round(l.y)},${l.bright}`)
-      .join(';')}`;
+      .join(';')}|${viewers.map((v) => `${v.id}:${Math.round(v.x)},${Math.round(v.y)}`).join(';')}`;
     const due = this.animated && now - this.lastDraw >= FLICKER_MS;
     if (key === this.key && !due && this.scene === scene) return;
     this.key = key;
     this.scene = scene;
     this.lastDraw = now;
-    this.draw(scene, lights, now, flickering);
+    this.draw(scene, lights, now, flickering, viewers);
     this.dark.alpha = scene.darkness * (isGm ? GM_FACTOR : 1);
     this.syncGlows(lights, now, flickering);
   }
 
-  private draw(scene: Scene, lights: LightSource[], now: number, flickering: boolean): void {
+  private draw(
+    scene: Scene,
+    lights: LightSource[],
+    now: number,
+    flickering: boolean,
+    viewers: readonly { id: string; x: number; y: number }[],
+  ): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const scale = Math.min(1, MAX_TEXTURE / Math.max(scene.mapWidth, scene.mapHeight));
@@ -154,6 +165,7 @@ export class LightingLayer {
       }
       ctx.fill();
     }
+    if (viewers.length && blockers.length) this.hideUnseen(scene, scale, viewers, blockers);
     if (resized || this.dark.texture === Texture.EMPTY) {
       const old = this.dark.texture;
       this.dark.texture = Texture.from(this.canvas);
@@ -163,6 +175,45 @@ export class LightingLayer {
     }
     this.dark.width = scene.mapWidth;
     this.dark.height = scene.mapHeight;
+  }
+
+  /** Sichtlinien: alles, was keine eigene Figur sehen kann, wieder ganz abdunkeln. */
+  private hideUnseen(
+    scene: Scene,
+    scale: number,
+    viewers: readonly { id: string; x: number; y: number }[],
+    blockers: readonly Wall[],
+  ): void {
+    const ctx = this.ctx;
+    const m = this.maskCtx;
+    if (!ctx || !m) return;
+    if (this.mask.width !== this.canvas.width || this.mask.height !== this.canvas.height) {
+      this.mask.width = this.canvas.width;
+      this.mask.height = this.canvas.height;
+    }
+    m.setTransform(scale, 0, 0, scale, 0, 0);
+    m.globalCompositeOperation = 'source-over';
+    m.clearRect(0, 0, scene.mapWidth, scene.mapHeight);
+    m.fillStyle = DARK_COLOR;
+    m.fillRect(0, 0, scene.mapWidth, scene.mapHeight);
+    m.globalCompositeOperation = 'destination-out';
+    m.fillStyle = '#000';
+    // Sicht reicht über die ganze Karte, nur Wände und geschlossene Türen begrenzen sie.
+    const reach = Math.hypot(scene.mapWidth, scene.mapHeight) / (2 * FLICKER_MAX);
+    for (const v of viewers) {
+      const poly = this.shadowFor({ id: `sight:${v.id}`, x: v.x, y: v.y, bright: reach }, blockers);
+      if (!poly) continue;
+      m.beginPath();
+      m.moveTo(poly[0]!, poly[1]!);
+      for (let i = 2; i < poly.length; i += 2) m.lineTo(poly[i]!, poly[i + 1]!);
+      m.closePath();
+      m.fill();
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(this.mask, 0, 0);
+    ctx.restore();
   }
 
   private shadowFor(l: LightSource, walls: readonly Wall[]): number[] | null {
