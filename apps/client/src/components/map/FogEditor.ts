@@ -79,6 +79,7 @@ export class FogEditor {
 
   /** Zwei Finger = zoomen, kein Pinseltupfer. */
   dropBrush(): void {
+    if (!this.brush) return;
     this.brush = null;
     this.preview.clear();
   }
@@ -93,9 +94,10 @@ export class FogEditor {
   finish(): void {
     const s = this.shape;
     const ctx = this.scene();
+    const tool = useGame.getState().mapTool;
     const pts = this.shapePoints();
     this.cancel();
-    if (!s || !ctx || !isFogTool(ctx.state.mapTool) || pts.length < 6) return;
+    if (!s || !ctx || !isFogTool(tool) || pts.length < 6) return;
     const xs = pts.filter((_, i) => i % 2 === 0);
     const ys = pts.filter((_, i) => i % 2 === 1);
     const tiny =
@@ -105,7 +107,7 @@ export class FogEditor {
     send({
       type: 'fog.update',
       sceneId: ctx.sceneId,
-      add: { op: fogOp(ctx.state.mapTool), points: pts },
+      add: { op: fogOp(tool), points: pts },
     });
   }
 

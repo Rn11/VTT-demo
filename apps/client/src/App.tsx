@@ -3,6 +3,7 @@ import { api, type Gm } from './lib/api';
 import { usePath } from './lib/router';
 import { t } from './i18n';
 import { LanguageToggle } from './components/ui';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthPage, type PlayerTable } from './pages/Auth';
 import { Dashboard } from './pages/Dashboard';
 import { JoinPage } from './pages/Join';
@@ -48,7 +49,10 @@ export function App() {
   useEffect(prefetchTable, []);
   return (
     <>
-      <Page path={path} />
+      {/* Neuer Pfad = neuer Versuch nach einem Fehler. */}
+      <ErrorBoundary key={path}>
+        <Page path={path} />
+      </ErrorBoundary>
       {!isTable && <LanguageToggle className="secondary small lang-corner" />}
     </>
   );
