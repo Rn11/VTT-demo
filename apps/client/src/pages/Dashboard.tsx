@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, copyText, inviteUrl, type AdventureSummary, type Gm } from '../lib/api';
 import { navigate } from '../lib/router';
 import { t } from '../i18n';
+import { LanguageToggle } from '../components/ui';
 
 function AdventureRow({ a, onChange }: { a: AdventureSummary; onChange: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -187,6 +188,7 @@ export function Dashboard({ gm, onLogout }: { gm: Gm; onLogout: () => void }) {
         <button type="button" className="link" onClick={() => void logout()}>
           {t('logout')}
         </button>
+        <LanguageToggle />
       </header>
       <div className="dashboard-body">
         <h1>{t('dashboardTitle')}</h1>

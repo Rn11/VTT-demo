@@ -18,3 +18,7 @@ Status: ✅ behoben · 🔧 in Arbeit · 📝 offen · 💡 Idee
 | 9   | Tabellen        | „0 Einträge“ brach in zwei Zeilen um.                                                                                                                                           | ✅     |
 | 10  | Figur           | Feld „Gehört“ → „Gehört zu“.                                                                                                                                                    | ✅     |
 | 11  | Figur           | Figur anklicken bearbeitet sie nur im Reiter „Szene“; ist ein anderer Reiter offen, passiert scheinbar nichts. Jetzt Hinweis „Skelett ✎ Bearbeiten“ unten rechts auf der Karte. | ✅     |
+| 12  | Handy           | Spielerliste in der Kopfzeile brach nicht um → Seite breiter als Bildschirm (390 px), Knöpfe teils verdeckt.                                                                    | ✅     |
+| 13  | Übersicht       | Sprach-Umschalter (fest oben rechts) verdeckte Name und „Abmelden“ der SL. Jetzt in der Kopfzeile.                                                                              | ✅     |
+| 14  | Übersicht       | Häkchen „Mit Beispielkarte …“ lief auf dem Handy über den Rand.                                                                                                                 | ✅     |
+| 15  | Würfeln         | Ungültiger Ausdruck („quatsch“) → verständliche Meldung, ok.                                                                                                                    | ✅ ok  |

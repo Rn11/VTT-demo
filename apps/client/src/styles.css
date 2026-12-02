@@ -504,7 +504,9 @@ label.check {
 }
 .presence {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -514,6 +516,7 @@ label.check {
   display: flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
 }
 .presence li.off {
   opacity: 0.45;
@@ -1685,6 +1688,13 @@ input.init-badge:focus {
   top: 10px;
   right: 12px;
   z-index: 50;
+}
+.dashboard label.check {
+  white-space: normal;
+}
+/* Übersicht hat den Umschalter in der Kopfzeile; sonst verdeckte er „Abmelden“. */
+#root:has(.dashboard) > .lang-corner {
+  display: none;
 }
 
 /* Würfel-Komfort */

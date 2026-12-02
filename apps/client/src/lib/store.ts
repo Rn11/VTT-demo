@@ -20,10 +20,12 @@ import type {
   Token,
 } from '@vtt/shared';
 
-export type SidebarTab =
-  'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
 import { EMPTY_COMBAT, localizeError } from '@vtt/shared';
 import { lang } from '../i18n';
+
+/** Reiter der Seitenleiste. */
+export type SidebarTab =
+  'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'tables' | 'players';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
 export type DrawTool = 'draw-free' | 'draw-line' | 'draw-rect' | 'draw-circle' | 'draw-text';

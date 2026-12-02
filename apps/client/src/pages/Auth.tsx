@@ -42,7 +42,7 @@ export function AuthPage({ mode, tables = [], onDone }: AuthPageProps) {
     <div className="auth">
       {tables.length > 0 && (
         <nav className="card stack my-tables" aria-label={t('myTablesTitle')}>
-          <h2>{t('myTablesTitle')}</h2>
+          <p className="muted">{t('myTablesTitle')}</p>
           {tables.map((x) => (
             <a key={x.id} className="button" href={`/a/${encodeURIComponent(x.id)}`}>
               {t('myTablesOpen', { name: x.name, player: x.playerName })}
