@@ -169,7 +169,8 @@ function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>):
   if (msg.reset) shapes = msg.reset === 'reveal' ? [fullRect('reveal')] : [];
   if (msg.add) {
     if (shapes.length >= FOG_MAX_SHAPES) throw new ActionError('tooManyFogShapes');
-    shapes = [...shapes, { op: msg.add.op, points: msg.add.points }];
+    const { op, points, brush } = msg.add;
+    shapes = [...shapes, brush ? { op, points, brush } : { op, points }];
   }
   return { enabled: msg.enabled ?? fog.enabled, shapes };
 }
@@ -296,6 +297,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         grid_type: msg.gridType,
         grid_distance: msg.gridDistance,
         grid_unit: msg.gridUnit,
+        darkness: msg.darkness,
       };
       if (msg.mapAssetId !== undefined) {
         fields.map_asset_id = msg.mapAssetId;
@@ -382,6 +384,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         locked: bool(msg.locked),
         character_id: msg.characterId,
+        light: msg.light,
       });
       const after = token(msg.id);
       if (after.characterId) {

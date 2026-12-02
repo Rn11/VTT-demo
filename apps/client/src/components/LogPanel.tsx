@@ -15,6 +15,7 @@ import { shownSceneId, useGame } from '../lib/store';
 import { describeDice, diceExpr, messageText, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
 import { Dice3DToggle } from './Dice3D';
+import { rollDrama } from '../lib/rollDrama';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
 
@@ -77,9 +78,10 @@ function RollBody({ m }: { m: Message }) {
   const nat = naturalD20(r);
   const outcome = m.target !== null ? percentileOutcome(r.total, m.target) : null;
   const simple = r.terms.length === 1 && dice.length === 1 && dice[0]!.count === 1;
+  const drama = rollDrama(m);
 
   return (
-    <div className="roll">
+    <div className={drama ? `roll roll-${drama}` : 'roll'}>
       <div className="roll-what">
         {t('rolls')} <strong>{m.text || diceExpr(r.expression)}</strong>
         {m.text && <span className="expr"> · {diceExpr(r.expression)}</span>}

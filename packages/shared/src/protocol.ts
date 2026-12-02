@@ -24,8 +24,11 @@ export function validDrawingShape(d: { kind: string; points: number[]; text: str
 import { combatMessages } from './combat';
 import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
+import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 
 const id = z.string().min(1).max(64);
+/** Größter Lichtradius einer Figur (Rasterfelder). */
+export const LIGHT_MAX = 30;
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const coord = z.number().finite().min(-100_000).max(100_000);
 const shortText = z.string().max(120);
@@ -53,6 +56,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     gridType: z.enum(['square', 'hex']).optional(),
     gridDistance: z.number().min(0.01).max(10_000).optional(),
     gridUnit: z.string().trim().min(1).max(8).optional(),
+    darkness: z.number().min(0).max(1).optional(),
   }),
   z.object({ type: z.literal('scene.delete'), id }),
   z.object({
@@ -63,9 +67,11 @@ export const clientMessage = z.discriminatedUnion('type', [
     add: z
       .object({
         op: z.enum(['reveal', 'hide']),
-        points: z.array(coord).min(6).max(400),
+        points: z.array(coord).min(2).max(400),
+        /** Pinselstrich mit diesem Radius statt Polygon. */
+        brush: z.number().min(FOG_BRUSH_MIN).max(FOG_BRUSH_MAX).optional(),
       })
-      .refine((s) => s.points.length % 2 === 0)
+      .refine(validFogShape)
       .optional(),
     /** Alles aufdecken bzw. zudecken (ersetzt alle Bereiche). */
     reset: z.enum(['reveal', 'hide']).optional(),
@@ -100,6 +106,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
     locked: z.boolean().optional(),
     characterId: id.nullable().optional(),
+    light: z.number().min(0).max(LIGHT_MAX).optional(),
   }),
   z.object({ type: z.literal('token.move'), id, x: coord, y: coord }),
   z.object({ type: z.literal('token.delete'), id }),

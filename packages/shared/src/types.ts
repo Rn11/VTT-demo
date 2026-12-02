@@ -21,8 +21,10 @@ export interface Player {
 
 export interface FogShape {
   op: 'reveal' | 'hide';
-  /** Polygon-Ecken in Kartenpixeln: [x0, y0, x1, y1, …]. */
+  /** Polygon-Ecken in Kartenpixeln: [x0, y0, x1, y1, …]; beim Pinsel die Strichpunkte. */
   points: number[];
+  /** Pinselstrich: Radius in Kartenpixeln (dann ist `points` eine Linie, kein Polygon). */
+  brush?: number;
 }
 
 /** Nebel des Krieges: ohne Bereich ist alles verdeckt; spätere Bereiche überdecken frühere. */
@@ -46,6 +48,8 @@ export interface Scene {
   gridUnit: string;
   sort: number;
   fog: Fog;
+  /** Dunkelheit 0 (hell) bis 1 (stockfinster); Lichtquellen der Figuren hellen auf. */
+  darkness: number;
 }
 
 export interface Token {
@@ -70,6 +74,8 @@ export interface Token {
   locked: boolean;
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
   characterId: string | null;
+  /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */
+  light: number;
 }
 
 export const CONDITIONS = [

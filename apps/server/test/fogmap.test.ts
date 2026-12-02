@@ -19,6 +19,26 @@ describe('Nebelmaske', () => {
     expect(svg).toContain('1000000.0,0.0');
   });
 
+  it('zeichnet Pinselstriche als runde Linie bzw. Kreis', () => {
+    const svg = fogMaskSvg(
+      {
+        enabled: true,
+        shapes: [
+          { op: 'reveal', points: [0, 0, 50, 0], brush: 10 },
+          { op: 'hide', points: [5, 5], brush: 4 },
+        ],
+      },
+      { mapWidth: 100, mapHeight: 100 },
+      200,
+      400,
+    );
+    expect(svg).toContain('<g transform="scale(2.000000 4.000000)">');
+    expect(svg).toContain(
+      '<polyline points="0.0,0.0 50.0,0.0" fill="none" stroke="#fff" stroke-width="20.0"',
+    );
+    expect(svg).toContain('<circle cx="5.0" cy="5.0" r="4.0" fill="#000"/>');
+  });
+
   it('macht auch durchsichtige Bereiche unter dem Nebel deckend schwarz', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fog-'));
     const file = path.join(dir, 'map.png');
