@@ -20,6 +20,7 @@ export class WallEditor {
   private points: number[] = [];
   private cursor: Point | null = null;
   private key = '';
+  private shown: readonly unknown[] | null = null;
 
   constructor(private sceneId: () => string | null) {
     this.root.eventMode = 'none';
@@ -34,9 +35,10 @@ export class WallEditor {
   sync(scene: Scene, show: boolean, scale: number): void {
     this.root.visible = show;
     const width = Math.max(1.5, 3 / scale);
-    const key = `${scene.id}|${show}|${width.toFixed(2)}|${JSON.stringify(scene.walls)}`;
-    if (key === this.key) return;
+    const key = `${scene.id}|${show}|${width.toFixed(2)}`;
+    if (key === this.key && scene.walls === this.shown) return;
     this.key = key;
+    this.shown = scene.walls;
     this.walls.clear();
     if (!show) return;
     for (const [x1, y1, x2, y2] of scene.walls) this.walls.moveTo(x1, y1).lineTo(x2, y2);

@@ -61,10 +61,11 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 26. ✓ **[+] Lebenspunkte mit Bogen verknüpft:** SL verknüpft Figur und Charakterbogen, LP fließen in beide Richtungen. (#30)
 27. ✓ **[+] Nebel-Pinsel:** Aufdecken/Zudecken mit Pinsel (1–8 Felder breit), exakt gleich in Bild, Textur und
     Figuren-Sichtbarkeit. (#33)
-28. **[+] Chat-Befehle:** `/w Name Text` flüstern, `/r 2W6+3` würfeln, `/gm` an die SL – schneller ohne Maus.
-29. **[+] Gemeinsames Tagebuch:** Notizen, die alle Spieler gemeinsam bearbeiten (SL liest mit), z. B. Questlog.
+28. ✓ **[+] Chat-Befehle:** `/w Name Text` flüstern, `/r 2W6+3` würfeln, `/gm` an die SL – schneller ohne Maus. (#40)
+29. ✓ **[+] Gemeinsames Tagebuch:** Notizen, die alle Spieler gemeinsam bearbeiten (SL liest mit), z. B. Questlog. (#40)
+30. ✓ **[+] Wände:** SL zeichnet Wände, das Licht der Figuren endet daran (Schatten bei Dunkelheit).
 
 ## Später / offen
 
-- Dynamisches Licht und Sichtlinien (Wände), baut auf Nebel auf.
+- Sichtlinien für Spieler (nur sehen, was die eigene Figur sieht), Türen in Wänden.
 - Lizenz (Vorschlag MIT).

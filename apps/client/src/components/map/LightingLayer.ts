@@ -32,6 +32,13 @@ export function flicker(id: string, now: number): number {
   );
 }
 
+/** Kurzer Fingerabdruck der Wände (Anzahl + Prüfsumme), um Neuberechnungen zu sparen. */
+function wallSignature(walls: readonly Wall[]): string {
+  let h = 0;
+  for (const w of walls) for (const v of w) h = (h * 31 + Math.round(v * 10)) | 0;
+  return `${walls.length}:${h}`;
+}
+
 function radialTexture(): Texture {
   const size = 128;
   const c = document.createElement('canvas');
@@ -65,6 +72,7 @@ export class LightingLayer {
   /** Sichtbereiche je Licht; neu berechnet, wenn Wände oder Position sich ändern. */
   private shadows = new Map<string, { key: string; poly: number[] }>();
   private shadowWalls: readonly Wall[] | null = null;
+  private shadowSig = '';
 
   constructor() {
     this.glow.eventMode = 'none';
@@ -159,7 +167,10 @@ export class LightingLayer {
   private shadowFor(l: LightSource, walls: readonly Wall[]): number[] | null {
     if (walls.length === 0) return null;
     if (walls !== this.shadowWalls) {
-      this.shadows.clear();
+      // Neue Szene-Daten bringen oft nur eine neue Kopie derselben Wände.
+      const sig = wallSignature(walls);
+      if (sig !== this.shadowSig) this.shadows.clear();
+      this.shadowSig = sig;
       this.shadowWalls = walls;
     }
     const key = `${Math.round(l.x)},${Math.round(l.y)},${l.bright}`;
@@ -202,6 +213,7 @@ export class LightingLayer {
     this.scene = null;
     this.shadows.clear();
     this.shadowWalls = null;
+    this.shadowSig = '';
     this.dark.visible = false;
     this.glow.visible = false;
     this.animated = false;

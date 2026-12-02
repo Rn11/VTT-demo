@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-/** Wandstück als Strecke [x1, y1, x2, y2] in Kartenpixeln. Wände halten Licht auf. */
+/**
+ * Wandstück als Strecke [x1, y1, x2, y2] in Kartenpixeln. Wände halten Licht auf.
+ * Kein SL-Geheimnis: Spieler brauchen die Wände, um das Licht selbst zu berechnen.
+ */
 export type Wall = [number, number, number, number];
 
 export const MAX_WALLS = 1000;
@@ -39,6 +42,8 @@ export function wallsFromPolyline(points: number[]): Wall[] {
 }
 
 const EPS = 1e-4;
+/** Treffer näher als das (Kartenpixel) zählen nicht. */
+const MIN_HIT = 0.01;
 
 /** Abstand entlang des Strahls (origin + t·dir) bis zur Strecke, oder Infinity. */
 function rayHit(ox: number, oy: number, dx: number, dy: number, w: Wall): number {
@@ -49,7 +54,8 @@ function rayHit(ox: number, oy: number, dx: number, dy: number, w: Wall): number
   if (Math.abs(den) < 1e-12) return Infinity;
   const t = ((x1 - ox) * sy - (y1 - oy) * sx) / den;
   const u = ((x1 - ox) * dy - (y1 - oy) * dx) / den;
-  return t >= 0 && u >= -1e-9 && u <= 1 + 1e-9 ? t : Infinity;
+  // Steht das Licht direkt auf der Wand (Tür), hält diese Wand es nicht auf.
+  return t >= MIN_HIT && u >= -1e-9 && u <= 1 + 1e-9 ? t : Infinity;
 }
 
 /** Liegt die Strecke (grob) im Kreis um den Ursprung? */

@@ -43,6 +43,13 @@ describe('Wände', () => {
     expect(inside(poly, 100, 10)).toBe(false);
   });
 
+  it('Licht direkt auf einer Wand (Tür) leuchtet trotzdem', () => {
+    const wall: Wall = [100, 0, 100, 200];
+    const poly = visibilityPolygon(100, 100, 50, [wall]);
+    expect(inside(poly, 130, 100)).toBe(true);
+    expect(inside(poly, 70, 100)).toBe(true);
+  });
+
   it('ignoriert ferne Wände', () => {
     const far: Wall = [1000, 0, 1000, 10];
     expect(visibilityPolygon(0, 0, 50, [far], 8)).toHaveLength(16);

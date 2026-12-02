@@ -408,6 +408,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     }
     case 'walls.update': {
       const s = scene(msg.sceneId);
+      if (!msg.add && !msg.undo && !msg.clear) return;
       const walls = nextWalls(s.walls ?? [], msg);
       db.prepare('UPDATE scenes SET walls = ? WHERE id = ?').run(JSON.stringify(walls), s.id);
       rooms.broadcastEntity(advId, 'scene', { ...s, walls });
