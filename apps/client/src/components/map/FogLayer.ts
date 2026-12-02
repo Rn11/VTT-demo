@@ -45,6 +45,12 @@ export class FogLayer {
     this.root.alpha = isGm ? GM_ALPHA : 1;
   }
 
+  /** Ausblenden; beim nächsten `update` wird neu gezeichnet. */
+  reset(): void {
+    this.last = null;
+    this.root.visible = false;
+  }
+
   destroy(): void {
     this.root.destroy({ texture: true, textureSource: true });
   }
