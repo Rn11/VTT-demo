@@ -77,7 +77,7 @@ export async function buildApp(config: Config) {
   const rooms = new Rooms(db);
   const app = Fastify({
     logger: { level: config.production ? 'warn' : 'error' },
-    trustProxy: true,
+    trustProxy: config.trustProxy,
     bodyLimit: 1024 * 1024,
   });
 
@@ -87,6 +87,7 @@ export async function buildApp(config: Config) {
   // Schutz gegen Durchprobieren von Passwörtern und Links.
   const limits = {
     login: new RateLimiter(10, 15 * 60_000),
+    loginIp: new RateLimiter(30, 15 * 60_000),
     join: new RateLimiter(30, 60_000),
     upload: new RateLimiter(60, 60_000),
   };
@@ -149,12 +150,12 @@ export async function buildApp(config: Config) {
   app.post('/api/login', async (req, reply) => {
     const { name, password } = parse(loginSchema, req.body);
     const ipKey = clientKey(req);
-    const nameKey = `name:${name.toLowerCase()}`;
-    enforce(limits.login, ipKey);
+    // Pro IP und pro IP+Name: ein Angreifer kann so den Spielleiter nicht für alle aussperren.
+    const nameKey = `${ipKey}|${name.toLowerCase()}`;
+    enforce(limits.loginIp, ipKey);
     enforce(limits.login, nameKey);
     const gm = await loginGm(db, name, password);
     if (!gm) fail(401, 'Name oder Passwort stimmt nicht.');
-    limits.login.clear(ipKey);
     limits.login.clear(nameKey);
     reply.setCookie(GM_COOKIE, createSession(db, gm.id), { ...COOKIE_OPTS, maxAge: 60 * 86400 });
     return { gm };

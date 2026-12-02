@@ -72,10 +72,10 @@ Vorlagen liegen in `deploy/`. Vorher: Server mit Docker, Domain, deren DNS-Eintr
 
 **Mit Cloudflare davor:** Proxy-Modus (orange Wolke) einschalten, SSL-Modus auf **„Full (strict)“** stellen.
 Die Caddy-Vorlage übernimmt die echte Besucher-IP schon aus `CF-Connecting-IP`; für nginx die
-auskommentierten `real_ip`-Zeilen aktivieren. WebSockets laufen über Cloudflare ohne Zusatzeinstellung.
+Datei `deploy/nginx/cloudflare-realip.conf` einbinden (siehe Kommentar in `vtt.conf`), sonst teilen sich alle Besucher ein Rate-Limit. WebSockets laufen über Cloudflare ohne Zusatzeinstellung.
 
-Wichtig: Der Spieltisch vertraut dem Header `X-Forwarded-For`. Port 3000 darf deshalb nicht direkt aus dem
-Internet erreichbar sein (die Vorlagen sorgen dafür).
+Der Spieltisch glaubt `X-Forwarded-For` nur von Proxys aus privaten Netzen (localhost, Docker). Anders mit
+`TRUST_PROXY` (`all`, `off` oder kommagetrennte Adressen/CIDRs).
 
 **Schutz eingebaut:** Begrenzung von Anmelde- und Beitrittsversuchen (HTTP 429), Sicherheits-Header
 (CSP, HSTS über HTTPS, kein Einbetten in fremde Seiten, keine Weitergabe von Einladungslinks als Referrer),

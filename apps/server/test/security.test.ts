@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { RateLimiter } from '../src/security';
+import { RateLimiter, ipKey } from '../src/security';
 import { backupNow, backupsToDelete } from '../src/backup';
 import { Agent, setupGm, startServer, type Server } from './helpers';
 
@@ -93,5 +93,15 @@ describe('HTTP-Schutz', () => {
     let last = 0;
     for (let i = 0; i < 31; i++) last = (await a.get(`/api/join/falsch${i}`)).status;
     expect(last).toBe(429);
+  });
+});
+
+describe('ipKey', () => {
+  it('fasst IPv6 auf /64 zusammen und lässt IPv4 unverändert', () => {
+    expect(ipKey('203.0.113.7')).toBe('203.0.113.7');
+    expect(ipKey('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(ipKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64');
+    expect(ipKey('2001:db8:1:2:bbbb:cccc:dddd:eeee')).toBe('2001:db8:1:2::/64');
+    expect(ipKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
   });
 });

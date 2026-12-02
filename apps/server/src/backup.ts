@@ -18,13 +18,15 @@ function day(date: Date): string {
 
 /** Legt die Sicherung für heute an, falls sie fehlt. Liefert den Pfad oder null. */
 export function backupNow(db: Db, opts: BackupOptions, now = new Date()): string | null {
-  fs.mkdirSync(opts.dir, { recursive: true });
+  // Enthält Passwort-Hashes und Zugangs-Tokens: nur für den Server-Benutzer lesbar.
+  fs.mkdirSync(opts.dir, { recursive: true, mode: 0o700 });
   const file = path.join(opts.dir, `vtt-${day(now)}.sqlite`);
   if (fs.existsSync(file)) return null;
   const tmp = `${file}.tmp`;
   fs.rmSync(tmp, { force: true });
   // VACUUM INTO schreibt eine konsistente Kopie, auch während der Server läuft.
   db.prepare('VACUUM INTO ?').run(tmp);
+  fs.chmodSync(tmp, 0o600);
   fs.renameSync(tmp, file);
   return file;
 }
@@ -35,7 +37,8 @@ export function backupsToDelete(names: string[], keepDaily: number, keepWeekly: 
     .map((name) => ({ name, date: FILE_RE.exec(name)?.[1] }))
     .filter((b): b is { name: string; date: string } => Boolean(b.date))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const keep = new Set(dated.slice(0, keepDaily).map((b) => b.name));
+  // Die neueste Sicherung bleibt immer.
+  const keep = new Set(dated.slice(0, Math.max(1, keepDaily)).map((b) => b.name));
   const sundays = dated.filter((b) => new Date(`${b.date}T00:00:00Z`).getUTCDay() === 0);
   for (const b of sundays.slice(0, keepWeekly)) keep.add(b.name);
   return dated.filter((b) => !keep.has(b.name)).map((b) => b.name);

@@ -45,8 +45,23 @@ export function enforce(limiter: RateLimiter, key: string): void {
   if (wait > 0) throw new TooManyRequests(wait);
 }
 
+/** Schlüssel für das Rate-Limit: IPv4-Adresse oder IPv6-/64-Netz (sonst wechselt man einfach die Adresse). */
 export function clientKey(req: FastifyRequest): string {
-  return req.ip;
+  return ipKey(req.ip);
+}
+
+export function ipKey(ip: string): string {
+  const v4 = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (v4) return v4[1]!;
+  if (!ip.includes(':')) return ip;
+  const [head = '', tail = ''] = ip.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...h, ...Array(8 - h.length - t.length).fill('0'), ...t] : h;
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.toLowerCase().replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
 }
 
 const CSP = [
@@ -57,7 +72,7 @@ const CSP = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "font-src 'self' data:",
-  "connect-src 'self' ws: wss:",
+  "connect-src 'self'",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -77,7 +92,7 @@ export function registerSecurityHeaders(app: FastifyInstance, production: boolea
     if (production) {
       reply.header('Content-Security-Policy', CSP);
       if (req.protocol === 'https') {
-        reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        reply.header('Strict-Transport-Security', 'max-age=31536000');
       }
     }
   });
