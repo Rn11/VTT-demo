@@ -14,4 +14,6 @@ export const CONDITION_ICONS: Record<Condition, string> = {
   bleeding: '♦',
   concentrating: '◎',
   dead: '✝',
+  burning: '♨',
+  blessed: '✧',
 };
