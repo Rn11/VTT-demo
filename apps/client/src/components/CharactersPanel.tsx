@@ -10,6 +10,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
+import { Icon } from './Icon';
 
 type Value = string | number | boolean;
 
@@ -92,7 +93,7 @@ function Field({
             title={t('rollField')}
             onClick={() => onRoll(expr, field.under ? Number(local) || 0 : null)}
           >
-            🎲
+            <Icon name="dice" />
           </button>
         )}
       </div>

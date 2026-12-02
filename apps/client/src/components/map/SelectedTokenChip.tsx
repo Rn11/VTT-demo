@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import { useGame } from '../../lib/store';
+import { Icon } from '../Icon';
 
 /**
  * Zeigt der SL die angeklickte Figur mit einem Knopf zum Bearbeiten, solange der Reiter „Szene“
@@ -16,7 +17,7 @@ export function SelectedTokenChip() {
     <div className="selected-token-chip" data-testid="selected-token-chip">
       <span className="grow">{name}</span>
       <button type="button" className="small" onClick={() => setTab('scene')}>
-        ✎ {t('editToken')}
+        <Icon name="pencil" /> {t('editToken')}
       </button>
     </div>
   );

@@ -5,6 +5,7 @@ import { setSpeaker, useSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { Section } from './ui';
+import { Icon } from './Icon';
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
 export function isOwn(s: GameState, c: Combatant): boolean {
@@ -114,7 +115,7 @@ function ActAsButton({ c }: { c: Combatant }) {
       aria-pressed={active}
       onClick={() => setSpeaker(adventureId, active ? null : speakerId)}
     >
-      🗣️
+      <Icon name="speak" />
     </button>
   );
 }
@@ -140,7 +141,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
               aria-label={`${t('combatRoll')}: ${c.name}`}
               onClick={() => send({ type: 'combat.roll', ids: [c.id] })}
             >
-              🎲
+              <Icon name="dice" />
             </button>
           )}
           {isGm && (
@@ -153,7 +154,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
                 aria-label={`${c.hidden ? t('combatShow') : t('combatHide')}: ${c.name}`}
                 onClick={() => send({ type: 'combat.update', id: c.id, hidden: !c.hidden })}
               >
-                {c.hidden ? '🙈' : '👁️'}
+                {c.hidden ? <Icon name="eyeOff" /> : <Icon name="eye" />}
               </button>
               <button
                 type="button"
@@ -172,7 +173,8 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
         <ul className="effects">
           {c.effects.map((e) => (
             <li key={e.id} className="effect-chip" title={t('effectHelp')}>
-              ✦ {e.name} <span className="left">{t('effectLeft', { n: e.rounds })}</span>
+              <Icon name="sparkle" /> {e.name}{' '}
+              <span className="left">{t('effectLeft', { n: e.rounds })}</span>
               {isGm && (
                 <button
                   type="button"
@@ -270,7 +272,7 @@ export function CombatPanel() {
         disabled={combat.combatants.length === 0}
         onClick={() => send({ type: 'combat.start' })}
       >
-        ⚔️ {t('combatStart')}
+        <Icon name="swords" /> {t('combatStart')}
       </button>
     )
   ) : null;
@@ -315,7 +317,7 @@ export function CombatPanel() {
                 className="secondary"
                 onClick={() => send({ type: 'combat.roll', ids: missing })}
               >
-                🎲 {t('combatRollAll')}
+                <Icon name="dice" /> {t('combatRollAll')}
               </button>
             )}
           </div>
@@ -355,7 +357,13 @@ export function InitiativeBar() {
           title={c.effects.map((e) => `${e.name} (${t('effectLeft', { n: e.rounds })})`).join(', ')}
         >
           {c.name}
-          {c.effects.length > 0 && <span className="fx"> ✦{c.effects.length}</span>}
+          {c.effects.length > 0 && (
+            <span className="fx">
+              {' '}
+              <Icon name="sparkle" />
+              {c.effects.length}
+            </span>
+          )}
         </li>
       ))}
       {(isGm || ownTurn) && (

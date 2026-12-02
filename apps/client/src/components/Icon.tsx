@@ -1,0 +1,57 @@
+/**
+ * Eigene Strich-Symbole (24×24, `currentColor`) statt Emojis: einheitlicher Look im
+ * Dark-Fantasy-Stil, auf allen Systemen gleich. Alle Pfade selbst gezeichnet.
+ */
+
+const PATHS = {
+  scroll:
+    'M7 4h10a2 2 0 0 1 2 2v10 M5 4a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2H9v2a2 2 0 0 1-4 0 M5 4a2 2 0 0 0-2 2v1h4 M10 9h5 M10 12h5',
+  swords:
+    'M4 4l11 11 M4 4h3l9 9 M20 4L9 15 M20 4h-3l-9 9 M7 14l3 3 M17 14l-3 3 M5 20l3-3 M19 20l-3-3',
+  envelope: 'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z M3 7l9 6 9-6',
+  shield: 'M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z M12 7v10 M8.5 11h7',
+  music: 'M9 18V6l11-2v12 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
+  quill: 'M20 3c-7 1-12 6-14 14 M20 3c0 6-4 11-11 12 M9 15l-3 2 M4 21h9 M14 7l-3 3',
+  dice: 'M12 2l9 5v10l-9 5-9-5V7z M12 7l4.5 8h-9z M3 7l4.5 8 M21 7l-4.5 8 M12 2v5 M7.5 15L12 22l4.5-7',
+  people:
+    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6 M16 4.5a3 3 0 0 1 0 6 M18 14c2 .5 3.5 2.5 3.5 5',
+  speaker: 'M4 9h4l5-4v14l-5-4H4z M16.5 9a4 4 0 0 1 0 6 M19 6.5a7.5 7.5 0 0 1 0 11',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  eyeOff:
+    'M3 3l18 18 M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9 M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.5-.6 4.9-1.4 M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  speak: 'M4 5h16v11H10l-5 4v-4H4z M8 9.5h8 M8 12.5h5',
+  whisper: 'M4 5h16v11H10l-5 4v-4H4z M9 10.5h.01 M12 10.5h.01 M15 10.5h.01',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 20.5a2 2 0 0 0 4 0',
+  tree: 'M12 3l6 8h-3l4 6H5l4-6H6z M12 17v4',
+  lock: 'M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z M8 11V8a4 4 0 0 1 8 0v3 M12 15v2',
+  sparkle: 'M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5z',
+  hourglass: 'M6 3h12 M6 21h12 M8 3c0 5 8 5.5 8 9s-8 4-8 9 M16 3c0 5-8 5.5-8 9s8 4 8 9',
+  shuffle: 'M3 7h4l10 10h4 M3 17h4l3-3 M14 10l3-3h4 M18 4l3 3-3 3 M18 14l3 3-3 3',
+  card: 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M12 8l1.5 4L12 16l-1.5-4z',
+  books: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5.5l3.5-1 3 14.5-3.5 1z M4 8h4 M10 8h4',
+  pencil: 'M4 20l1-5L16 4l4 4L9 19z M13.5 6.5l4 4',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+export const ICON_NAMES = Object.keys(PATHS) as IconName[];
+
+export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
+  return (
+    <svg
+      className="svg-icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
