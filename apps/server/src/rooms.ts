@@ -39,6 +39,7 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   drawing: 'drawings',
   clock: 'clocks',
   deck: 'decks',
+  journal: 'journal',
 };
 
 function knownFromSnapshot(state: Snapshot): Map<EntityKind, Set<string>> {
