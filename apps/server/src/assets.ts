@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import type { Asset } from '@vtt/shared';
+import { CodedError, type Asset } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
 import { toAsset, type AssetRow } from './repo';
 
-export class AssetError extends Error {}
+export class AssetError extends CodedError {}
 
 export const MAX_IMAGE_EDGE = 8192;
 const THUMB_EDGE = 256;
@@ -73,7 +73,7 @@ export async function processImage(input: Buffer): Promise<ImageResult> {
       .toBuffer();
     return { data, thumb, width: info.width, height: info.height };
   } catch {
-    throw new AssetError('Das Bild konnte nicht gelesen werden.');
+    throw new AssetError('imageUnreadable');
   }
 }
 
@@ -86,10 +86,7 @@ export interface StoreInput {
 
 export async function storeAsset(db: Db, dataDir: string, input: StoreInput): Promise<AssetRow> {
   const kind = assetKindForMime(input.mime);
-  if (!kind)
-    throw new AssetError(
-      'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF) und Audio (MP3, OGG, WAV, M4A).',
-    );
+  if (!kind) throw new AssetError('unsupportedFileType');
   const id = newId(16);
   const dir = advDir(dataDir, input.adventureId);
   fs.mkdirSync(dir, { recursive: true });

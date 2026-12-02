@@ -7,7 +7,10 @@ import fastifyStatic from '@fastify/static';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z } from 'zod';
 import {
+  CodedError,
   PLAYER_COLORS,
+  type ErrorCode,
+  type ErrorParams,
   clientMessage,
   removeAudioAsset,
   type LibraryAsset,
@@ -55,18 +58,25 @@ import {
   registerSecurityHeaders,
 } from './security';
 
-class HttpError extends Error {
+class HttpError extends CodedError {
   constructor(
     public status: number,
-    message: string,
+    code: ErrorCode,
+    params?: ErrorParams,
   ) {
-    super(message);
+    super(code, params);
   }
 }
 
+/** Fehler-Antwort: deutscher Text + Code für die Übersetzung im Client. */
+const errorBody = (err: CodedError) => ({ error: err.message, code: err.code, params: err.params });
+const codedBody = (code: ErrorCode) => errorBody(new CodedError(code));
+const wsError = (err: CodedError) =>
+  ({ type: 'error', message: err.message, code: err.code, params: err.params }) as const;
+
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const r = schema.safeParse(value);
-  if (!r.success) throw new HttpError(400, 'Ungültige Eingabe.');
+  if (!r.success) throw new HttpError(400, 'invalidInput');
   return r.data;
 }
 
@@ -107,34 +117,33 @@ export async function buildApp(config: Config) {
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof TooManyRequests) {
       reply.header('Retry-After', String(err.retryAfter));
-      return reply.status(429).send({ error: err.message });
+      return reply.status(429).send(errorBody(err));
     }
-    if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message });
+    if (err instanceof HttpError) return reply.status(err.status).send(errorBody(err));
     if (err instanceof AssetError || err instanceof ImportError)
-      return reply.status(400).send({ error: err.message });
+      return reply.status(400).send(errorBody(err));
     const status = (err as { statusCode?: number }).statusCode;
     if (status === 413 || (err as { code?: string }).code === 'FST_REQ_FILE_TOO_LARGE') {
-      return reply.status(413).send({ error: 'Die Datei ist zu groß.' });
+      return reply.status(413).send(codedBody('fileTooLarge'));
     }
     if (status && status >= 400 && status < 500)
-      return reply.status(status).send({ error: 'Ungültige Anfrage.' });
+      return reply.status(status).send(codedBody('invalidRequest'));
     app.log.error(err);
-    return reply.status(500).send({ error: 'Interner Fehler.' });
+    return reply.status(500).send(codedBody('internal'));
   });
 
   /* ---------- Hilfen ---------- */
 
   const currentGm = (req: FastifyRequest): Gm | null => gmFromSession(db, req.cookies[GM_COOKIE]);
-  const requireGm = (req: FastifyRequest): Gm =>
-    currentGm(req) ?? fail(401, 'Bitte als Spielleiter anmelden.');
-  function fail(status: number, message: string): never {
-    throw new HttpError(status, message);
+  const requireGm = (req: FastifyRequest): Gm => currentGm(req) ?? fail(401, 'loginRequired');
+  function fail(status: number, code: ErrorCode, params?: ErrorParams): never {
+    throw new HttpError(status, code, params);
   }
   /** Abenteuer, das dem angemeldeten Spielleiter gehört. */
   const ownAdventure = (req: FastifyRequest, id: string): AdventureRow => {
     const gm = requireGm(req);
     const adv = getAdventure(db, id);
-    if (!adv || adv.gmId !== gm.id) fail(404, 'Abenteuer nicht gefunden.');
+    if (!adv || adv.gmId !== gm.id) fail(404, 'notFound', { what: 'adventure' });
     return adv;
   };
   const summary = (a: AdventureRow) => ({ id: a.id, name: a.name, inviteToken: a.inviteToken });
@@ -150,7 +159,7 @@ export async function buildApp(config: Config) {
 
   app.post('/api/setup', async (req, reply) => {
     enforce(limits.login, `setup:${clientKey(req)}`);
-    if (gmCount(db) > 0) fail(403, 'Die Einrichtung ist bereits abgeschlossen.');
+    if (gmCount(db) > 0) fail(403, 'setupDone');
     const { name, password } = parse(credentials, req.body);
     const gm = await createGm(db, name, password);
     reply.setCookie(GM_COOKIE, createSession(db, gm.id), { ...COOKIE_OPTS, maxAge: 60 * 86400 });
@@ -165,7 +174,7 @@ export async function buildApp(config: Config) {
     enforce(limits.loginIp, ipKey);
     enforce(limits.login, nameKey);
     const gm = await loginGm(db, name, password);
-    if (!gm) fail(401, 'Name oder Passwort stimmt nicht.');
+    if (!gm) fail(401, 'wrongLogin');
     limits.login.clear(nameKey);
     reply.setCookie(GM_COOKIE, createSession(db, gm.id), { ...COOKIE_OPTS, maxAge: 60 * 86400 });
     return { gm };
@@ -182,7 +191,7 @@ export async function buildApp(config: Config) {
     requireGm(req);
     const { name, password } = parse(credentials, req.body);
     const exists = db.prepare('SELECT 1 FROM gm_users WHERE name = ?').get(name);
-    if (exists) fail(409, 'Diesen Namen gibt es schon.');
+    if (exists) fail(409, 'nameTaken');
     return { gm: await createGm(db, name, password) };
   });
 
@@ -254,7 +263,7 @@ export async function buildApp(config: Config) {
     enforce(limits.join, clientKey(req));
     const r = db.prepare('SELECT * FROM adventures WHERE invite_token = ?').get(token) as
       Record<string, unknown> | undefined;
-    if (!r) fail(404, 'Dieser Einladungslink ist ungültig oder wurde erneuert.');
+    if (!r) fail(404, 'inviteInvalid');
     return toAdventureRow(r);
   };
 
@@ -306,7 +315,7 @@ export async function buildApp(config: Config) {
     const r = db
       .prepare('UPDATE players SET rejoin_code = ? WHERE id = ? AND adventure_id = ?')
       .run(code, playerId, id);
-    if (Number(r.changes) === 0) fail(404, 'Spieler nicht gefunden.');
+    if (Number(r.changes) === 0) fail(404, 'notFound', { what: 'player' });
     return { path: `/rejoin/${code}` };
   });
 
@@ -316,7 +325,7 @@ export async function buildApp(config: Config) {
     const r = db
       .prepare('SELECT id, adventure_id, token FROM players WHERE rejoin_code = ?')
       .get(code) as { id: string; adventure_id: string; token: string } | undefined;
-    if (!r) fail(404, 'Dieser persönliche Link ist ungültig oder wurde schon benutzt.');
+    if (!r) fail(404, 'rejoinInvalid');
     db.prepare('UPDATE players SET rejoin_code = NULL WHERE id = ?').run(r.id);
     reply.setCookie(playerCookie(String(r.adventure_id)), String(r.token), {
       ...COOKIE_OPTS,
@@ -353,12 +362,12 @@ export async function buildApp(config: Config) {
     const file = await req.file({
       limits: { fileSize: Math.max(config.maxImageBytes, config.maxAudioBytes) },
     });
-    if (!file) fail(400, 'Keine Datei empfangen.');
+    if (!file) fail(400, 'noFile');
     const buffer = await file.toBuffer();
     const isAudio = file.mimetype.startsWith('audio/');
     const limit = isAudio ? config.maxAudioBytes : config.maxImageBytes;
     if (buffer.length > limit)
-      fail(413, `Die Datei ist zu groß (höchstens ${Math.round(limit / 1024 / 1024)} MB).`);
+      fail(413, 'fileTooLargeMax', { mb: Math.round(limit / 1024 / 1024) });
     const row = await storeAsset(db, config.dataDir, {
       adventureId: id,
       name: file.filename,
@@ -401,7 +410,7 @@ export async function buildApp(config: Config) {
     enforce(limits.upload, clientKey(req));
     const src = getAssetRow(db, assetId);
     const owner = src ? getAdventure(db, src.adventureId) : null;
-    if (!src || !owner || owner.gmId !== adv.gmId) fail(404, 'Datei nicht gefunden.');
+    if (!src || !owner || owner.gmId !== adv.gmId) fail(404, 'notFound', { what: 'file' });
     const asset = publicAsset(copyAsset(db, config.dataDir, src, id));
     rooms.broadcastEntity(id, 'asset', asset);
     return { asset };
@@ -414,7 +423,7 @@ export async function buildApp(config: Config) {
     );
     const adv = ownAdventure(req, id);
     const row = getAssetRow(db, assetId);
-    if (!row || row.adventureId !== id) fail(404, 'Datei nicht gefunden.');
+    if (!row || row.adventureId !== id) fail(404, 'notFound', { what: 'file' });
     deleteAsset(db, config.dataDir, row);
     const audio = removeAudioAsset(adv.audio, assetId, Date.now());
     if (audio.music !== adv.audio.music || audio.ambience !== adv.audio.ambience) {
@@ -428,7 +437,7 @@ export async function buildApp(config: Config) {
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {
     const { id } = parse(idParam, req.params);
     const row = getAssetRow(db, id);
-    if (!row || !viewerFor(req.cookies, row.adventureId)) fail(404, 'Datei nicht gefunden.');
+    if (!row || !viewerFor(req.cookies, row.adventureId)) fail(404, 'notFound', { what: 'file' });
     const thumb = (req.query as Record<string, string | undefined>).thumb === '1' && row.thumb;
     reply.header('Cache-Control', 'private, max-age=31536000, immutable');
     reply.header('X-Content-Type-Options', 'nosniff');
@@ -455,7 +464,7 @@ export async function buildApp(config: Config) {
     const gm = requireGm(req);
     enforce(limits.upload, clientKey(req));
     const file = await req.file();
-    if (!file) fail(400, 'Keine Datei empfangen.');
+    if (!file) fail(400, 'noFile');
     const buffer = await file.toBuffer();
     const id = await importAdventure(db, config.dataDir, gm.id, new Uint8Array(buffer), newId(18));
     return { adventure: summary(getAdventure(db, id)!) };
@@ -474,7 +483,7 @@ export async function buildApp(config: Config) {
     });
     app.setNotFoundHandler((req, reply) => {
       if (req.method !== 'GET' || req.url.startsWith('/api/') || req.url.startsWith('/ws')) {
-        return reply.status(404).send({ error: 'Nicht gefunden.' });
+        return reply.status(404).send(codedBody('notFoundGeneric'));
       }
       return reply.type('text/html').send(fs.createReadStream(`${clientDir}/index.html`));
     });
@@ -522,24 +531,21 @@ export async function buildApp(config: Config) {
       rooms.leave(conn);
     });
     ws.on('message', (raw) => {
-      if (--budget < 0)
-        return rooms.send(conn, { type: 'error', message: 'Zu viele Aktionen auf einmal.' });
+      if (--budget < 0) return rooms.send(conn, wsError(new CodedError('tooManyActions')));
       let data: unknown;
       try {
         data = JSON.parse(String(raw));
       } catch {
-        return rooms.send(conn, { type: 'error', message: 'Ungültige Nachricht.' });
+        return rooms.send(conn, wsError(new CodedError('invalidMessage')));
       }
       const parsed = clientMessage.safeParse(data);
-      if (!parsed.success)
-        return rooms.send(conn, { type: 'error', message: 'Ungültige Eingabe.' });
+      if (!parsed.success) return rooms.send(conn, wsError(new CodedError('invalidInput')));
       try {
         handleAction(db, rooms, conn, parsed.data);
       } catch (err) {
-        if (err instanceof ActionError)
-          return rooms.send(conn, { type: 'error', message: err.message });
+        if (err instanceof ActionError) return rooms.send(conn, wsError(err));
         app.log.error(err);
-        rooms.send(conn, { type: 'error', message: 'Interner Fehler.' });
+        rooms.send(conn, wsError(new CodedError('internal')));
       }
     });
     rooms.join(conn);

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { de } from '../src/i18n/de';
 import { en } from '../src/i18n/en';
 import { detectLang } from '../src/i18n';
+import { SHEET_EN } from '../src/i18n/sheets-en';
+import { SHEET_TEMPLATES } from '@vtt/shared/sheets';
 
 describe('i18n', () => {
   it('Englisch hat genau dieselben Schlüssel wie Deutsch', () => {
@@ -20,5 +22,18 @@ describe('i18n', () => {
     expect(detectLang(null, 'en-US')).toBe('en');
     expect(detectLang('xx', 'fr')).toBe('en');
     expect(detectLang(null, undefined)).toBe('de');
+  });
+});
+
+describe('Bogenvorlagen auf Englisch', () => {
+  it('jede Vorlage, jeder Abschnitt und jedes Feld hat eine Übersetzung', () => {
+    const missing: string[] = [];
+    for (const tpl of SHEET_TEMPLATES)
+      for (const s of [
+        tpl.name,
+        ...tpl.sections.flatMap((sec) => [sec.title, ...sec.fields.map((f) => f.label)]),
+      ])
+        if (!(s in SHEET_EN)) missing.push(s);
+    expect(missing).toEqual([]);
   });
 });

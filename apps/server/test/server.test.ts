@@ -50,7 +50,12 @@ describe('Konten', () => {
   it('verweigert Abenteuer ohne Anmeldung und fremde Abenteuer', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm);
-    expect((await new Agent(srv.base).get('/api/adventures')).status).toBe(401);
+    const anon = await new Agent(srv.base).get('/api/adventures');
+    expect(anon.status).toBe(401);
+    expect(anon.json).toMatchObject({
+      code: 'loginRequired',
+      error: 'Bitte als Spielleiter anmelden.',
+    });
     await gm.post('/api/gms', { name: 'Zweite', password: 'geheim456' });
     const other = new Agent(srv.base);
     await other.post('/api/login', { name: 'Zweite', password: 'geheim456' });
@@ -105,6 +110,7 @@ describe('Sichtbarkeit', () => {
       isError,
     );
     expect(denied.type).toBe('error');
+    expect(denied.type === 'error' && denied.code).toBe('forbidden');
 
     // … der Spielleiter darf.
     const revealed = a.next((m) => m.type === 'upsert' && m.kind === 'handout');
@@ -141,6 +147,7 @@ describe('Sichtbarkeit', () => {
 
     const err = await a.act({ type: 'dice.roll', expression: '1000d6' }, isError);
     expect(err.type === 'error' && err.message).toContain('Würfel');
+    expect(err.type === 'error' && err.code).toBe('diceExpression');
   });
 });
 

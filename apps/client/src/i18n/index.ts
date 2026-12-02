@@ -1,6 +1,7 @@
 import { describeTerm, germanExpression, type RolledTerm } from '@vtt/shared';
 import { de, type Dict } from './de';
 import { en } from './en';
+import { SHEET_EN } from './sheets-en';
 
 export type TextKey = keyof Dict;
 export type Lang = 'de' | 'en';
@@ -56,4 +57,9 @@ export function describeDice(term: Extract<RolledTerm, { type: 'dice' }>): strin
   const base = `${term.count > 1 ? term.count : ''}d${term.sides}`;
   if (!term.keep) return base;
   return `${base}, keep ${term.keep.mode === 'high' ? 'highest' : 'lowest'} ${term.keep.count}`;
+}
+
+/** Text einer Bogenvorlage (Name, Abschnitt, Feld) in der aktuellen Sprache. */
+export function sheetText(german: string): string {
+  return lang === 'de' ? german : Object.hasOwn(SHEET_EN, german) ? SHEET_EN[german]! : german;
 }

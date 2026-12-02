@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
+  CodedError,
+  type ErrorEntity,
   DiceError,
   PLAYER_ACTIONS,
   isTemplateId,
@@ -43,7 +45,7 @@ import { handleTable, type TableMessage } from './tables';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 
-export class ActionError extends Error {}
+export class ActionError extends CodedError {}
 
 interface Ctx {
   db: Db;
@@ -53,16 +55,15 @@ interface Ctx {
 }
 
 const deny = (): never => {
-  throw new ActionError('Dafür fehlt dir die Berechtigung.');
+  throw new ActionError('forbidden');
 };
-const notFound = (what: string): never => {
-  throw new ActionError(`${what} nicht gefunden.`);
+const notFound = (what: ErrorEntity): never => {
+  throw new ActionError('notFound', { what });
 };
 
 function requireAsset(ctx: Ctx, id: string, kind: 'image' | 'audio') {
   const a = getAssetRow(ctx.db, id);
-  if (!a || a.adventureId !== ctx.adv.id || a.kind !== kind)
-    notFound(kind === 'image' ? 'Bild' : 'Audiodatei');
+  if (!a || a.adventureId !== ctx.adv.id || a.kind !== kind) notFound(kind);
   return a!;
 }
 
@@ -71,7 +72,7 @@ function requirePlayer(ctx: Ctx, id: string | null): void {
   const r = ctx.db
     .prepare('SELECT 1 FROM players WHERE id = ? AND adventure_id = ?')
     .get(id, ctx.adv.id);
-  if (!r) notFound('Spieler');
+  if (!r) notFound('player');
 }
 
 /** Baut ein UPDATE nur für die übergebenen Felder. */
@@ -96,7 +97,7 @@ function saveAudio(ctx: Ctx, state: AudioState): void {
 function speakerName(ctx: Ctx, characterId: string | null | undefined): string | null {
   if (!characterId) return null;
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.adv.id);
-  if (!c) notFound('Charakter');
+  if (!c) notFound('character');
   const v = ctx.conn.viewer;
   if (v.role === 'player' && c!.ownerPlayerId !== v.playerId) deny();
   return c!.name;
@@ -138,8 +139,7 @@ function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>):
   let shapes = fog.shapes;
   if (msg.reset) shapes = msg.reset === 'reveal' ? [fullRect('reveal')] : [];
   if (msg.add) {
-    if (shapes.length >= FOG_MAX_SHAPES)
-      throw new ActionError('Zu viele Nebelbereiche. Bitte einmal alles auf- oder zudecken.');
+    if (shapes.length >= FOG_MAX_SHAPES) throw new ActionError('tooManyFogShapes');
     shapes = [...shapes, { op: msg.add.op, points: msg.add.points }];
   }
   return { enabled: msg.enabled ?? fog.enabled, shapes };
@@ -152,7 +152,11 @@ function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
       parseDice(q.expression);
     } catch (err) {
       if (err instanceof DiceError)
-        throw new ActionError(`Schnellwurf „${q.label}“: ${err.message}`);
+        throw new ActionError('quickRollInvalid', {
+          ...err.params,
+          label: q.label,
+          reason: err.code,
+        });
       throw err;
     }
   }
@@ -161,7 +165,7 @@ function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
 
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   const adv = getAdventure(db, conn.adventureId);
-  if (!adv) throw new ActionError('Abenteuer nicht gefunden.');
+  if (!adv) return notFound('adventure');
   const isGm = conn.viewer.role === 'gm';
   if (!isGm && !PLAYER_ACTIONS.has(msg.type)) deny();
   const ctx: Ctx = { db, rooms, conn, adv };
@@ -169,13 +173,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const advId = adv.id;
   const now = Date.now();
 
-  const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('Szene');
-  const token = (id: string) => getOne(db, 'tokens', toToken, id, advId) ?? notFound('Spielfigur');
+  const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
+  const token = (id: string) => getOne(db, 'tokens', toToken, id, advId) ?? notFound('token');
   const handout = (id: string) =>
-    getOne(db, 'handouts', toHandout, id, advId) ?? notFound('Handout');
-  const note = (id: string) => getOne(db, 'notes', toNote, id, advId) ?? notFound('Notiz');
+    getOne(db, 'handouts', toHandout, id, advId) ?? notFound('handout');
+  const note = (id: string) => getOne(db, 'notes', toNote, id, advId) ?? notFound('note');
   const character = (id: string) =>
-    getOne(db, 'characters', toCharacter, id, advId) ?? notFound('Charakter');
+    getOne(db, 'characters', toCharacter, id, advId) ?? notFound('character');
 
   const setActiveScene = (id: string | null) => {
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(id, advId);
@@ -397,7 +401,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     }
 
     case 'character.create': {
-      if (!isTemplateId(msg.templateId)) throw new ActionError('Unbekannte Bogenvorlage.');
+      if (!isTemplateId(msg.templateId)) throw new ActionError('unknownTemplate');
       const owner = isGm ? msg.ownerPlayerId : playerId;
       requirePlayer(ctx, owner);
       const id = newId();
@@ -414,7 +418,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       let data: string | undefined;
       if (msg.values) {
         const merged = { ...c.values, ...msg.values };
-        if (Object.keys(merged).length > 300) throw new ActionError('Zu viele Felder.');
+        if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
       }
       update(db, 'characters', msg.id, {
@@ -515,7 +519,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           target: msg.target ?? null,
         });
       } catch (err) {
-        if (err instanceof DiceError) throw new ActionError(`Würfelausdruck: ${err.message}`);
+        if (err instanceof DiceError)
+          throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
       return;

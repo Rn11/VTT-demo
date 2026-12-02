@@ -45,7 +45,8 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
 - SL-Geheimnisse (versteckte Figuren, Notizen, verdeckte Handouts, verdeckte Würfe) verlassen nie den
   Server Richtung Spieler. Jede neue Nachricht/Entität braucht Sichtbarkeitsregel + Test.
 - Würfeln nur auf dem Server. Deutsche Schreibweise `W` statt `d` in der Anzeige.
-- Alle UI-Texte zentral in `apps/client/src/i18n/de.ts`.
+- Alle UI-Texte zentral in `apps/client/src/i18n/de.ts` + `en.ts`; Bogen-Texte englisch in `i18n/sheets-en.ts`.
+- Server-Fehler nur mit Code (`CodedError`, Texte de/en in `packages/shared/src/errors.ts`); Client übersetzt per `localizeError`.
 - Spieler dürfen nur eigene Charaktere als Sprecher nutzen (serverseitig geprüft).
 - DB-Änderungen: kleine Migration für bestehende Datenbanken mitliefern.
 - Keine fremden Bilder/Assets; Beispielinhalte im Code erzeugt. Schriften lokal via `@fontsource` (SIL OFL).
