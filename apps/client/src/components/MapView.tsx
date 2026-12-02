@@ -180,7 +180,7 @@ class MapRenderer {
       v.setZoom(zoom);
       busy = v.tick(now, ticker.deltaMS) || busy;
     }
-    this.tokenFx = busy;
+    this.tokenFx = this.doors.tick(now) || busy;
     this.updateLighting(now);
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
@@ -252,7 +252,12 @@ class MapRenderer {
     const walling = s.mapTool === 'wall' || s.mapTool === 'door';
     const zoom = this.world.scale.x;
     this.walls.sync(scene, isGm && (walling || scene.darkness > 0), zoom);
-    this.doors.sync(scene, (isGm && walling) || scene.darkness > 0, zoom);
+    this.doors.sync(
+      scene,
+      (isGm && walling) || scene.darkness > 0,
+      zoom,
+      useMotion.getState().reduced,
+    );
     if (!walling && this.walls.active) this.walls.cancel();
     const drawing = isFogTool(s.mapTool);
     const blocking = drawing || walling || s.mapTool === 'ruler' || isDrawTool(s.mapTool);
