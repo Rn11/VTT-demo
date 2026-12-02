@@ -262,6 +262,14 @@ function FogTools({ scene, tool, toggle }: ToolProps) {
           <button
             type="button"
             className="secondary"
+            disabled={fog.shapes.length === 0}
+            onClick={() => send({ type: 'fog.update', sceneId: scene.id, undo: true })}
+          >
+            {t('fogUndo')}
+          </button>
+          <button
+            type="button"
+            className="secondary"
             onClick={() => send({ type: 'fog.update', sceneId: scene.id, reset: 'reveal' })}
           >
             {t('fogRevealAll')}

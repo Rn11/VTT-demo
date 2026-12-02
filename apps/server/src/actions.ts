@@ -215,6 +215,7 @@ export function trimMessages(db: Db, adventureId: string, keep = MESSAGES_KEEP):
 function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>): Fog {
   let shapes = fog.shapes;
   if (msg.reset) shapes = msg.reset === 'reveal' ? [fullRect('reveal')] : [];
+  if (msg.undo) shapes = shapes.slice(0, -1);
   if (msg.add) {
     if (shapes.length >= FOG_MAX_SHAPES) throw new ActionError('tooManyFogShapes');
     const { op, points, brush } = msg.add;
