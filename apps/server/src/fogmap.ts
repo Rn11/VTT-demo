@@ -94,13 +94,6 @@ async function loadBase(file: string): Promise<Base> {
   return b;
 }
 
-/** Gibt das zwischengespeicherte Rohbild frei (Tests, Herunterfahren). */
-export function clearFogCache(): void {
-  base = null;
-  cache.clear();
-  cacheBytes = 0;
-}
-
 async function render(file: string, fog: Fog, scene: Scene): Promise<Buffer> {
   const b = await loadBase(file);
   const mask = Buffer.from(fogMaskSvg(fog, scene, b.width, b.height));

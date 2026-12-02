@@ -299,13 +299,14 @@ export function LogPanel() {
 
   const roll = (expression: string, fixedLabel?: string) => {
     if (!expression.trim()) return;
-    send({
+    const sent = send({
       type: 'dice.roll',
       expression: applyAdvantage(expression, advantage),
       label: fixedLabel ?? (label.trim() || undefined),
       hidden,
       as: speaker,
     });
+    if (!sent) return;
     setLabel('');
     setAdvantage('normal');
   };
@@ -318,13 +319,14 @@ export function LogPanel() {
   const onChat = (e: FormEvent) => {
     e.preventDefault();
     if (!chat.trim()) return;
-    send({
+    const sent = send({
       type: 'chat.send',
       text: chat.trim(),
       as: speaker,
       to: whisper ? [whisper] : undefined,
     });
-    setChat('');
+    // Ohne Verbindung bleibt der Text stehen, damit nichts verloren geht.
+    if (sent) setChat('');
   };
 
   return (
