@@ -1,3 +1,4 @@
+import type { Wall } from './walls';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
@@ -54,6 +55,8 @@ export interface Scene {
   darkness: number;
   /** Wetter-Effekt über der Karte (nur Darstellung). */
   weather: Weather;
+  /** Wände: halten das Licht der Figuren auf (siehe walls.ts). */
+  walls: Wall[];
 }
 
 export interface Token {

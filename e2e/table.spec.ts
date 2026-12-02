@@ -130,6 +130,22 @@ test('Spielleitung und Spieler spielen gemeinsam', async ({ browser }) => {
   await gm.getByLabel('Nebel').click();
   await expect(gm.getByLabel('Nebel')).not.toBeChecked();
 
+  // Wände: SL zieht eine Wand, Spieler bekommt sie (für das Licht), dann wieder weg
+  const walls = async () => {
+    const st = await state(player);
+    return st.scenes[st.adventure.activeSceneId!]!.walls.length;
+  };
+  await gm.getByRole('button', { name: 'Wand zeichnen' }).click();
+  const w0 = await toPage(gm, hero.x + 60, hero.y - 60);
+  const w1 = await toPage(gm, hero.x + 60, hero.y + 60);
+  await gm.mouse.click(w0.x, w0.y);
+  await gm.mouse.click(w1.x, w1.y);
+  await gm.keyboard.press('Enter');
+  await expect.poll(walls).toBe(1);
+  await gm.getByRole('button', { name: 'Letzte Wand weg' }).click();
+  await expect.poll(walls).toBe(0);
+  await gm.keyboard.press('Escape');
+
   // Lineal: auch Spieler können messen
   const rulerBtn = player.getByRole('button', { name: 'Lineal' });
   await rulerBtn.click();

@@ -31,6 +31,7 @@ const TEXTS = {
   forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
+  tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],
   tooManyFogShapes: [
     'Zu viele Nebelbereiche. Bitte einmal alles auf- oder zudecken.',
     'Too many fog areas. Please reveal or cover everything once.',

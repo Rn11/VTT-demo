@@ -1,0 +1,104 @@
+import { z } from 'zod';
+
+/**
+ * Wandstück als Strecke [x1, y1, x2, y2] in Kartenpixeln. Wände halten Licht auf.
+ * Kein SL-Geheimnis: Spieler brauchen die Wände, um das Licht selbst zu berechnen.
+ */
+export type Wall = [number, number, number, number];
+
+export const MAX_WALLS = 1000;
+/** Ecken je gezeichnetem Wandzug. */
+export const WALL_MAX_POINTS = 100;
+const COORD_MAX = 100_000;
+
+const coord = z.number().min(-COORD_MAX).max(COORD_MAX);
+const id = z.string().min(1).max(64);
+
+export const wallMessages = [
+  z.object({
+    type: z.literal('walls.update'),
+    sceneId: id,
+    /** Wandzug: Ecken [x, y, x, y, …], mindestens eine Strecke. */
+    add: z
+      .array(coord)
+      .min(4)
+      .max(WALL_MAX_POINTS * 2)
+      .refine((p) => p.length % 2 === 0)
+      .optional(),
+    /** Die letzten n Wandstücke entfernen (Rückgängig). */
+    undo: z.number().int().min(1).max(WALL_MAX_POINTS).optional(),
+    clear: z.boolean().optional(),
+  }),
+] as const;
+
+/** Wandzug in einzelne Strecken zerlegen (Strecken ohne Länge fallen weg). */
+export function wallsFromPolyline(points: number[]): Wall[] {
+  const out: Wall[] = [];
+  for (let i = 0; i + 3 < points.length; i += 2) {
+    const w: Wall = [points[i]!, points[i + 1]!, points[i + 2]!, points[i + 3]!];
+    if (w[0] !== w[2] || w[1] !== w[3]) out.push(w);
+  }
+  return out;
+}
+
+const EPS = 1e-4;
+/** Treffer näher als das (Kartenpixel) zählen nicht. */
+const MIN_HIT = 0.01;
+
+/** Abstand entlang des Strahls (origin + t·dir) bis zur Strecke, oder Infinity. */
+function rayHit(ox: number, oy: number, dx: number, dy: number, w: Wall): number {
+  const [x1, y1, x2, y2] = w;
+  const sx = x2 - x1;
+  const sy = y2 - y1;
+  const den = dx * sy - dy * sx;
+  if (Math.abs(den) < 1e-12) return Infinity;
+  const t = ((x1 - ox) * sy - (y1 - oy) * sx) / den;
+  const u = ((x1 - ox) * dy - (y1 - oy) * dx) / den;
+  // Steht das Licht direkt auf der Wand (Tür), hält diese Wand es nicht auf.
+  return t >= MIN_HIT && u >= -1e-9 && u <= 1 + 1e-9 ? t : Infinity;
+}
+
+/** Liegt die Strecke (grob) im Kreis um den Ursprung? */
+function near(ox: number, oy: number, r: number, w: Wall): boolean {
+  const [x1, y1, x2, y2] = w;
+  const sx = x2 - x1;
+  const sy = y2 - y1;
+  const len2 = sx * sx + sy * sy;
+  const t = len2 ? Math.max(0, Math.min(1, ((ox - x1) * sx + (oy - y1) * sy) / len2)) : 0;
+  return Math.hypot(x1 + t * sx - ox, y1 + t * sy - oy) <= r;
+}
+
+/**
+ * Sichtbereich ab einem Punkt bis zum Radius, begrenzt durch Wände (Strahlen zu allen Wandecken).
+ * Ergebnis: Polygon [x, y, x, y, …] im Uhrzeigersinn nach Winkel sortiert.
+ */
+export function visibilityPolygon(
+  ox: number,
+  oy: number,
+  radius: number,
+  walls: readonly Wall[],
+  circleSteps = 48,
+): number[] {
+  const relevant = walls.filter((w) => near(ox, oy, radius, w));
+  const angles: number[] = [];
+  for (let i = 0; i < circleSteps; i++) angles.push((i / circleSteps) * Math.PI * 2 - Math.PI);
+  for (const w of relevant) {
+    for (const [x, y] of [
+      [w[0], w[1]],
+      [w[2], w[3]],
+    ] as const) {
+      const a = Math.atan2(y - oy, x - ox);
+      angles.push(a - EPS, a, a + EPS);
+    }
+  }
+  angles.sort((a, b) => a - b);
+  const out: number[] = [];
+  for (const a of angles) {
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    let t = radius;
+    for (const w of relevant) t = Math.min(t, rayHit(ox, oy, dx, dy, w));
+    out.push(ox + dx * t, oy + dy * t);
+  }
+  return out;
+}

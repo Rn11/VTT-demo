@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import type { Scene } from '@vtt/shared';
+import { visibilityPolygon, type Scene, type Wall } from '@vtt/shared';
 
 /** Größte Kantenlänge der Dunkelheits-Textur (Licht ist weich, mehr braucht es nicht). */
 const MAX_TEXTURE = 1024;
@@ -11,6 +11,8 @@ const FLICKER_MS = 70;
 /** Warmer Fackelschein. */
 const GLOW_COLOR = 0xffa64d;
 const GLOW_ALPHA = 0.32;
+/** Spielraum fürs Flackern: Sichtbereich etwas größer als der Lichtkreis berechnen. */
+const FLICKER_MAX = 1.06;
 
 export interface LightSource {
   id: string;
@@ -28,6 +30,13 @@ export function flicker(id: string, now: number): number {
   return (
     1 + 0.025 * Math.sin(t * 7.3) + 0.015 * Math.sin(t * 13.1 + 1.7) + 0.01 * Math.sin(t * 23.9)
   );
+}
+
+/** Kurzer Fingerabdruck der Wände (Anzahl + Prüfsumme), um Neuberechnungen zu sparen. */
+function wallSignature(walls: readonly Wall[]): string {
+  let h = 0;
+  for (const w of walls) for (const v of w) h = (h * 31 + Math.round(v * 10)) | 0;
+  return `${walls.length}:${h}`;
 }
 
 function radialTexture(): Texture {
@@ -60,6 +69,10 @@ export class LightingLayer {
   private key = '';
   private lastDraw = 0;
   private scene: Scene | null = null;
+  /** Sichtbereiche je Licht; neu berechnet, wenn Wände oder Position sich ändern. */
+  private shadows = new Map<string, { key: string; poly: number[] }>();
+  private shadowWalls: readonly Wall[] | null = null;
+  private shadowSig = '';
 
   constructor() {
     this.glow.eventMode = 'none';
@@ -129,7 +142,15 @@ export class LightingLayer {
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(l.x, l.y, outer, 0, Math.PI * 2);
+      const poly = this.shadowFor(l, scene.walls);
+      if (poly) {
+        // Wände halten das Licht auf: nur im Sichtbereich aufhellen.
+        ctx.moveTo(poly[0]!, poly[1]!);
+        for (let i = 2; i < poly.length; i += 2) ctx.lineTo(poly[i]!, poly[i + 1]!);
+        ctx.closePath();
+      } else {
+        ctx.arc(l.x, l.y, outer, 0, Math.PI * 2);
+      }
       ctx.fill();
     }
     if (resized || this.dark.texture === Texture.EMPTY) {
@@ -141,6 +162,23 @@ export class LightingLayer {
     }
     this.dark.width = scene.mapWidth;
     this.dark.height = scene.mapHeight;
+  }
+
+  private shadowFor(l: LightSource, walls: readonly Wall[]): number[] | null {
+    if (walls.length === 0) return null;
+    if (walls !== this.shadowWalls) {
+      // Neue Szene-Daten bringen oft nur eine neue Kopie derselben Wände.
+      const sig = wallSignature(walls);
+      if (sig !== this.shadowSig) this.shadows.clear();
+      this.shadowSig = sig;
+      this.shadowWalls = walls;
+    }
+    const key = `${Math.round(l.x)},${Math.round(l.y)},${l.bright}`;
+    const hit = this.shadows.get(l.id);
+    if (hit?.key === key) return hit.poly;
+    const poly = visibilityPolygon(l.x, l.y, l.bright * 2 * FLICKER_MAX, walls);
+    this.shadows.set(l.id, { key, poly });
+    return poly;
   }
 
   private syncGlows(lights: LightSource[], now: number, flickering: boolean): void {
@@ -173,6 +211,9 @@ export class LightingLayer {
   reset(): void {
     this.key = '';
     this.scene = null;
+    this.shadows.clear();
+    this.shadowWalls = null;
+    this.shadowSig = '';
     this.dark.visible = false;
     this.glow.visible = false;
     this.animated = false;

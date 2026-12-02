@@ -363,6 +363,12 @@ export const de = {
   fogRevealAll: 'Alles aufdecken',
   fogHideAll: 'Alles zudecken',
   fogHintRect: 'Rechteck aufziehen · Esc: Werkzeug beenden',
+  wallsTitle: 'Wände halten das Licht der Figuren auf (wirkt bei Dunkelheit)',
+  wallDraw: 'Wand zeichnen',
+  wallUndo: 'Letzte Wand weg',
+  wallClear: 'Alle Wände löschen',
+  wallClearTarget: 'alle Wände dieser Szene',
+  wallHint: 'Klicken: Ecke setzen · Doppelklick/Enter: Wand fertig · Esc: abbrechen',
   fogHintPoly: 'Klicken: Ecke setzen · Doppelklick/Enter: fertig · Esc: abbrechen',
   mapHintTouch: 'Ein Finger: Karte verschieben · Zwei Finger: zoomen',
 

@@ -26,12 +26,15 @@ import {
   validFogShape,
   FOG_MAX_POINTS,
   FOG_MAX_SHAPES,
+  MAX_WALLS,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
+
+const wallCoord = z.number().min(-FOG_ALL).max(FOG_ALL);
 
 /*
  * Export eines Abenteuers als ZIP: adventure.json + Dateien unter files/.
@@ -73,6 +76,10 @@ const exportSchema = z.object({
         gridUnit: z.string().trim().min(1).max(8).optional(),
         darkness: z.number().min(0).max(1).optional(),
         weather: z.enum(WEATHERS).optional(),
+        walls: z
+          .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord]))
+          .max(MAX_WALLS)
+          .optional(),
         sort: z.number().int(),
         fog: z
           .object({
@@ -420,7 +427,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, walls) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -437,6 +444,7 @@ async function writeImport(
         JSON.stringify(s.fog ?? EMPTY_FOG),
         s.darkness ?? 0,
         s.weather ?? 'none',
+        JSON.stringify(s.walls ?? []),
       );
     }
     for (const t of parsed.tokens) {
