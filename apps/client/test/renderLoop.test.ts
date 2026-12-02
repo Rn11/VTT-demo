@@ -7,9 +7,10 @@ describe('ambientInterval', () => {
     expect(ambientInterval(4)).toBe(50);
   });
 
-  it('wird bei teurem Zeichnen seltener, aber nie langsamer als 4 B/s', () => {
+  it('wird bei teurem Zeichnen seltener, aber nie seltener als 1 B/s', () => {
     expect(ambientInterval(20)).toBe(100);
-    expect(ambientInterval(500)).toBe(250);
+    expect(ambientInterval(150)).toBe(750);
+    expect(ambientInterval(500)).toBe(1000);
     expect(ambientInterval(Number.NaN)).toBe(50);
   });
 });
