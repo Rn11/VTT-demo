@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { visibilityPolygon, type Scene, type Wall } from '@vtt/shared';
+import { blockingWalls, visibilityPolygon, type Scene, type Wall } from '@vtt/shared';
 
 /** Größte Kantenlänge der Dunkelheits-Textur (Licht ist weich, mehr braucht es nicht). */
 const MAX_TEXTURE = 1024;
@@ -132,6 +132,7 @@ export class LightingLayer {
     ctx.fillStyle = DARK_COLOR;
     ctx.fillRect(0, 0, scene.mapWidth, scene.mapHeight);
     ctx.globalCompositeOperation = 'destination-out';
+    const blockers = blockingWalls(scene.walls, scene.doors);
     for (const l of lights) {
       const f = flickering ? flicker(l.id, now) : 1;
       const outer = l.bright * 2 * f;
@@ -142,7 +143,7 @@ export class LightingLayer {
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      const poly = this.shadowFor(l, scene.walls);
+      const poly = this.shadowFor(l, blockers);
       if (poly) {
         // Wände halten das Licht auf: nur im Sichtbereich aufhellen.
         ctx.moveTo(poly[0]!, poly[1]!);

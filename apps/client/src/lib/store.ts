@@ -57,6 +57,7 @@ export type MapTool =
   | 'fog-reveal-brush'
   | 'fog-hide-brush'
   | 'wall'
+  | 'door'
   | DrawTool
   | 'draw-erase';
 
