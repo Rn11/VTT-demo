@@ -11,8 +11,11 @@ describe('Gebauter Client', () => {
   const js = 'console.log("Spieltisch");'.repeat(200);
 
   beforeAll(async () => {
-    clientDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vtt-client-'));
-    fs.mkdirSync(path.join(clientDir, 'assets'));
+    // Liegt selbst unter einem Ordner „assets“: nur <clientDir>/assets/ darf immutable sein.
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'vtt-client-'));
+    clientDir = path.join(parent, 'assets', 'client');
+    fs.mkdirSync(path.join(clientDir, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(clientDir, 'robots.txt'), 'User-agent: *');
     fs.writeFileSync(
       path.join(clientDir, 'index.html'),
       '<!doctype html><title>Spieltisch</title>',
@@ -25,7 +28,7 @@ describe('Gebauter Client', () => {
   });
   afterAll(async () => {
     await srv.close();
-    fs.rmSync(clientDir, { recursive: true, force: true });
+    fs.rmSync(path.dirname(path.dirname(clientDir)), { recursive: true, force: true });
   });
 
   it('liefert vorab komprimierte Dateien und lässt gehashte Dateien dauerhaft im Cache', async () => {
@@ -44,6 +47,13 @@ describe('Gebauter Client', () => {
     });
     expect(res.headers.get('content-encoding')).toBeNull();
     expect(await res.text()).toBe(js);
+  });
+
+  it('Dateien außerhalb von /assets/ nicht dauerhaft cachen', async () => {
+    const res = await fetch(`${srv.base}/robots.txt`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control') ?? '').not.toContain('immutable');
+    await res.text();
   });
 
   it('Seiten-HTML wird nicht dauerhaft gecacht', async () => {

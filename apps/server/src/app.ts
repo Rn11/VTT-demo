@@ -624,6 +624,7 @@ export async function buildApp(config: Config) {
 
   if (config.clientDir && fs.existsSync(config.clientDir)) {
     const clientDir = config.clientDir;
+    const hashedDir = path.join(path.resolve(clientDir), 'assets') + path.sep;
     await app.register(fastifyStatic, {
       root: clientDir,
       prefix: '/',
@@ -634,7 +635,7 @@ export async function buildApp(config: Config) {
       preCompressed: true,
       // Dateinamen unter /assets/ enthalten einen Hash: dürfen dauerhaft im Cache bleiben.
       setHeaders: (res, filePath) => {
-        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        if (path.resolve(filePath).startsWith(hashedDir)) {
           res.header('Cache-Control', 'public, max-age=31536000, immutable');
         }
       },
