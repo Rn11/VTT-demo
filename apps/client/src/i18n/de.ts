@@ -195,6 +195,7 @@ export const de = {
   fogHideAll: 'Alles zudecken',
   fogHintRect: 'Rechteck aufziehen · Esc: Werkzeug beenden',
   fogHintPoly: 'Klicken: Ecke setzen · Doppelklick/Enter: fertig · Esc: abbrechen',
+  mapHintTouch: 'Ein Finger: Karte verschieben · Zwei Finger: zoomen',
 
   // Spielerverwaltung
   playersTitle: 'Teilnehmer',

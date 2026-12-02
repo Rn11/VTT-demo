@@ -1249,3 +1249,48 @@ legend {
   border-radius: 4px;
   padding: 3px 9px;
 }
+
+/* ---------- Tablet/Handy ---------- */
+.map-canvas canvas {
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  button,
+  .button {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+  button.small {
+    min-height: 34px;
+    padding: 6px 11px;
+  }
+  button.icon {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* verhindert Auto-Zoom auf iOS */
+  }
+  .tabs button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 900px) {
+  .table-main {
+    flex-direction: column;
+  }
+  .map {
+    min-height: 55vh;
+  }
+  .sidebar {
+    width: auto;
+    max-height: 45vh;
+    border-left: 0;
+    border-top: 1px solid var(--gold-lo);
+  }
+  .topbar {
+    flex-wrap: wrap;
+  }
+}

@@ -12,6 +12,7 @@ import {
 } from 'pixi.js';
 import type { Scene, Token } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
+import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
 import { shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
 import { t } from '../i18n';
@@ -147,6 +148,9 @@ class MapRenderer {
   private pan: { x: number; y: number; wx: number; wy: number } | null = null;
   private state: GameState | null = null;
   private destroyed = false;
+  /** Aktive Finger (Touch) für Zwei-Finger-Zoom. */
+  private touches = new Map<number, { x: number; y: number }>();
+  private pinch: PinchStart | null = null;
 
   constructor(private app: Application) {
     this.world.addChild(this.mapLayer, this.grid, this.tokenLayer, this.fog.root, this.preview);
@@ -162,6 +166,10 @@ class MapRenderer {
     app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     app.canvas.addEventListener('dblclick', this.finishShape);
     window.addEventListener('keydown', this.onKey);
+    app.canvas.addEventListener('pointerdown', this.onTouchDown);
+    app.canvas.addEventListener('pointermove', this.onTouchMove);
+    app.canvas.addEventListener('pointerup', this.onTouchEnd);
+    app.canvas.addEventListener('pointercancel', this.onTouchEnd);
   }
 
   render(s: GameState): void {
@@ -297,6 +305,7 @@ class MapRenderer {
   }
 
   private onMove(e: FederatedPointerEvent): void {
+    if (this.pinch) return;
     if (this.drag) {
       const view = this.tokens.get(this.drag.id);
       if (!view) return;
@@ -414,13 +423,56 @@ class MapRenderer {
     }
   };
 
+  /* --- Touch: zwei Finger = zoomen + verschieben --- */
+
+  private localPoint(e: PointerEvent): { x: number; y: number } {
+    const rect = this.app.canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  private onTouchDown = (e: PointerEvent): void => {
+    if (e.pointerType !== 'touch') return;
+    this.touches.set(e.pointerId, this.localPoint(e));
+    if (this.touches.size !== 2) return;
+    const [a, b] = [...this.touches.values()] as [
+      { x: number; y: number },
+      { x: number; y: number },
+    ];
+    const mid = midpoint(a, b);
+    const scale = this.world.scale.x;
+    this.pinch = {
+      dist: distance(a, b),
+      scale,
+      anchor: { x: (mid.x - this.world.x) / scale, y: (mid.y - this.world.y) / scale },
+    };
+    this.onUp(); // laufendes Ziehen sauber beenden
+  };
+
+  private onTouchMove = (e: PointerEvent): void => {
+    if (!this.touches.has(e.pointerId)) return;
+    this.touches.set(e.pointerId, this.localPoint(e));
+    if (!this.pinch || this.touches.size < 2) return;
+    const [a, b] = [...this.touches.values()] as [
+      { x: number; y: number },
+      { x: number; y: number },
+    ];
+    const r = pinchTransform(this.pinch, midpoint(a, b), distance(a, b));
+    this.world.scale.set(r.scale);
+    this.world.position.set(r.x, r.y);
+  };
+
+  private onTouchEnd = (e: PointerEvent): void => {
+    this.touches.delete(e.pointerId);
+    if (this.touches.size < 2) this.pinch = null;
+  };
+
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
     const rect = this.app.canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
     const old = this.world.scale.x;
-    const next = Math.max(0.05, Math.min(5, old * Math.exp(-e.deltaY * 0.0015)));
+    const next = clampScale(old * Math.exp(-e.deltaY * 0.0015));
     const wx = (mx - this.world.x) / old;
     const wy = (my - this.world.y) / old;
     this.world.scale.set(next);
@@ -445,6 +497,12 @@ class MapRenderer {
     this.app.canvas.removeEventListener('dblclick', this.finishShape);
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
+    const c = this.app.canvas;
+    c.removeEventListener('wheel', this.onWheel);
+    c.removeEventListener('pointerdown', this.onTouchDown);
+    c.removeEventListener('pointermove', this.onTouchMove);
+    c.removeEventListener('pointerup', this.onTouchEnd);
+    c.removeEventListener('pointercancel', this.onTouchEnd);
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
   }
@@ -455,6 +513,10 @@ let current: MapRenderer | null = null;
 /** Mitte des sichtbaren Kartenausschnitts in Kartenkoordinaten. */
 export function mapCenter(): { x: number; y: number } | null {
   return current?.center() ?? null;
+}
+
+function isCoarsePointer(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
 }
 
 export function MapView() {
@@ -504,7 +566,7 @@ export function MapView() {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const tool = useGame((s) => s.mapTool);
   const hint = !isFogTool(tool)
-    ? t('mapHint')
+    ? t(isCoarsePointer() ? 'mapHintTouch' : 'mapHint')
     : tool.endsWith('-rect')
       ? t('fogHintRect')
       : t('fogHintPoly');
