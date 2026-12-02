@@ -1008,3 +1008,31 @@ describe('Lebenspunkte mit Bogen verknüpfen', () => {
     expect(bad.type === 'error' && bad.code).toBe('notFound');
   });
 });
+
+describe('Protokoll-Export', () => {
+  it('liefert das ganze Protokoll, gefiltert wie live', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const kim = await joinPlayer(srv.base, adv.inviteToken, 'Kim');
+    const g = await connect(srv.base, adv.id, gm);
+    const k = await connect(srv.base, adv.id, kim);
+    const isMsg = (m: ServerMessage) => m.type === 'message';
+    await g.act({ type: 'chat.send', text: 'Offen' }, isMsg);
+    await g.act({ type: 'dice.roll', expression: 'd6', label: 'Geheimwurf', hidden: true }, isMsg);
+    await k.act({ type: 'chat.send', text: 'Nur SL', to: ['gm'] }, isMsg);
+
+    const forAlex = await alex.get(`/api/adventures/${adv.id}/log`);
+    expect(forAlex.status).toBe(200);
+    expect(forAlex.raw.headers.get('cache-control')).toContain('no-store');
+    expect((forAlex.json as { truncated: boolean }).truncated).toBe(false);
+    const text = JSON.stringify(forAlex.json);
+    expect(text).toContain('Offen');
+    expect(text).not.toContain('Geheimwurf');
+    expect(text).not.toContain('Nur SL');
+    const forGm = JSON.stringify((await gm.get(`/api/adventures/${adv.id}/log`)).json);
+    expect(forGm).toContain('Geheimwurf');
+    expect(forGm).toContain('Nur SL');
+    expect((await new Agent(srv.base).get(`/api/adventures/${adv.id}/log`)).status).toBe(404);
+  });
+});

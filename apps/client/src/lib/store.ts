@@ -91,6 +91,8 @@ export interface GameState {
   apply(msg: ServerMessage): void;
   setStatus(s: Status): void;
   dismissError(id: number): void;
+  /** Fehler aus REST-Aufrufen als Hinweis anzeigen. */
+  pushError(text: string): void;
   markHandoutsSeen(): void;
   setViewScene(id: string | null): void;
   selectToken(id: string | null): void;
@@ -281,6 +283,7 @@ export const useGame = create<GameState>((set, get) => ({
 
   setStatus: (status) => set({ status }),
   dismissError: (id) => set({ errors: get().errors.filter((e) => e.id !== id) }),
+  pushError: (text) => set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text }] }),
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null }),
   selectToken: (selectedTokenId) => set({ selectedTokenId }),
