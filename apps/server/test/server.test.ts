@@ -879,3 +879,94 @@ describe('Fortschrittsuhren', () => {
     expect((await removed).type).toBe('remove');
   });
 });
+
+describe('Lebenspunkte mit Bogen verknüpfen', () => {
+  it('überträgt LP zwischen Figur und Bogen und verrät Spielern keine Verknüpfung', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const alexId = a.state.me.playerId!;
+    const sceneId = g.state.adventure.activeSceneId!;
+    const isChar = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'character';
+    const isTok = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'token';
+    const tokOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'token' ? m.item : null);
+    const charOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'character' ? m.item : null;
+
+    const c = charOf(
+      await g.act(
+        { type: 'character.create', name: 'Ada', templateId: 'dnd5e', ownerPlayerId: alexId },
+        isChar,
+      ),
+    )!;
+    await g.act({ type: 'character.update', id: c.id, values: { hp: 9, hpMax: 12 } }, isChar);
+    const tok = tokOf(
+      await g.act(
+        {
+          type: 'token.create',
+          sceneId,
+          name: 'Ada',
+          assetId: null,
+          color: '#aa3333',
+          x: 100,
+          y: 100,
+          size: 1,
+          hidden: false,
+          ownerPlayerId: alexId,
+        },
+        isTok,
+      ),
+    )!;
+
+    // Verknüpfen: Figur übernimmt die LP aus dem Bogen.
+    const linked = tokOf(
+      await g.act(
+        { type: 'token.update', id: tok.id, characterId: c.id },
+        (m) => tokOf(m)?.hp === 9,
+      ),
+    )!;
+    expect(linked).toMatchObject({ hp: 9, hpMax: 12, characterId: c.id });
+
+    // Spieler ändert eigenen Bogen → Figur folgt; Verknüpfung bleibt für ihn verborgen.
+    const seen = a.next((m) => tokOf(m)?.hp === 4);
+    await a.act({ type: 'character.update', id: c.id, values: { hp: '4' } }, isChar);
+    expect(tokOf(await seen)?.characterId).toBeNull();
+    expect(JSON.stringify(a.state.tokens)).not.toContain(c.id);
+
+    // SL ändert LP an der Figur → Bogen folgt.
+    const sheet = a.next((m) => charOf(m)?.values['hp'] === 2);
+    await g.act({ type: 'token.update', id: tok.id, hp: 2 }, (m) => tokOf(m)?.hp === 2);
+    expect(charOf(await sheet)?.values['hp']).toBe(2);
+
+    // Spieler darf nicht verknüpfen; riesige Bogenwerte erreichen die Figur nicht.
+    const denied = await a.act({ type: 'token.update', id: tok.id, characterId: null }, isError);
+    expect(denied.type).toBe('error');
+    await a.act({ type: 'character.update', id: c.id, values: { hp: 1e300 } }, isChar);
+    const renamed = tokOf(
+      await g.act(
+        { type: 'token.update', id: tok.id, name: 'Ada!' },
+        (m) => tokOf(m)?.name === 'Ada!',
+      ),
+    );
+    expect(renamed?.hp).toBe(2);
+
+    // SL leert LP an der Figur → Bogenfeld leer.
+    const cleared = a.next((m) => charOf(m)?.values['hp'] === '');
+    await g.act({ type: 'token.update', id: tok.id, hp: null }, (m) => tokOf(m)?.hp === null);
+    expect(charOf(await cleared)?.values['hp']).toBe('');
+
+    // Bogen gelöscht → Verknüpfung weg, LP bleiben.
+    const unlinked = g.next((m) => tokOf(m)?.id === tok.id && tokOf(m)?.characterId === null);
+    g.send({ type: 'character.delete', id: c.id });
+    expect(tokOf(await unlinked)?.hp).toBeNull();
+
+    // Fremde Bögen lassen sich nicht verknüpfen.
+    const bad = await g.act(
+      { type: 'token.update', id: tok.id, characterId: 'gibtsnicht' },
+      isError,
+    );
+    expect(bad.type === 'error' && bad.code).toBe('notFound');
+  });
+});

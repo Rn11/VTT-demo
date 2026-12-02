@@ -247,6 +247,9 @@ export const de = {
   hpMinus: 'Lebenspunkt abziehen',
   hpPlus: 'Lebenspunkt dazu',
   hpVisible: 'LP für Spieler sichtbar',
+  tokenSheet: 'Bogen',
+  tokenSheetHint:
+    'Mit Charakterbogen verknüpfen: Lebenspunkte (Felder TP aktuell/maximal) laufen in beide Richtungen mit.',
   tokenLocked: 'Gesperrt',
   conditions: 'Zustände',
   cond_poisoned: 'vergiftet',

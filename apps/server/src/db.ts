@@ -175,6 +175,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'tokens', 'hp_visible', 'hp_visible INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'conditions', "conditions TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'tokens', 'locked', 'locked INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tokens', 'character_id', 'character_id TEXT');
   ensureColumn(db, 'scenes', 'grid_distance', 'grid_distance REAL NOT NULL DEFAULT 1.5');
   ensureColumn(db, 'scenes', 'grid_unit', "grid_unit TEXT NOT NULL DEFAULT 'm'");
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
