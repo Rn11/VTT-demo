@@ -6,6 +6,7 @@ import { socket, send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
+import { LanguageToggle } from '../components/ui';
 import { LogPanel } from '../components/LogPanel';
 import { HandoutsPanel } from '../components/HandoutsPanel';
 import { CharactersPanel } from '../components/CharactersPanel';
@@ -13,11 +14,13 @@ import { AudioPanel } from '../components/AudioPanel';
 import { ScenePanel } from '../components/ScenePanel';
 import { NotesPanel } from '../components/NotesPanel';
 import { PlayersPanel } from '../components/PlayersPanel';
+import { CombatPanel } from '../components/CombatPanel';
 
-type Tab = 'log' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'players';
+type Tab = 'log' | 'combat' | 'handouts' | 'characters' | 'audio' | 'scene' | 'notes' | 'players';
 
 const TABS: { id: Tab; label: TextKey; icon: string; gmOnly?: boolean }[] = [
   { id: 'log', label: 'tabLog', icon: '📜' },
+  { id: 'combat', label: 'tabCombat', icon: '⚔️' },
   { id: 'handouts', label: 'tabHandouts', icon: '✉️' },
   { id: 'characters', label: 'tabCharacters', icon: '🛡️' },
   { id: 'audio', label: 'tabAudio', icon: '🎵' },
@@ -104,7 +107,7 @@ function TopBar() {
       )}
       <span className="grow" />
       {status === 'offline' && <span className="badge warn">{t('offline')}</span>}
-      <ul className="presence" aria-label="Spieler">
+      <ul className="presence" aria-label={t('tabPlayers')}>
         <li
           className={online.includes('gm') ? 'on' : 'off'}
           title={`${t('gm')} – ${online.includes('gm') ? t('online') : t('offlineShort')}`}
@@ -118,11 +121,12 @@ function TopBar() {
             title={online.includes(p.id) ? t('online') : t('offlineShort')}
           >
             <span className="dot" style={{ background: p.color }} /> {p.name}
-            {me?.playerId === p.id ? ' (du)' : ''}
+            {me?.playerId === p.id ? ` ${t('youSuffix')}` : ''}
           </li>
         ))}
       </ul>
       <SoundButton />
+      <LanguageToggle />
       {isGm && adventure?.inviteToken && (
         <button
           type="button"
@@ -169,6 +173,7 @@ function Sidebar() {
       </nav>
       <div className="tab-body">
         {tab === 'log' && <LogPanel />}
+        {tab === 'combat' && <CombatPanel />}
         {tab === 'handouts' && <HandoutsPanel />}
         {tab === 'characters' && <CharactersPanel />}
         {tab === 'audio' && <AudioPanel />}

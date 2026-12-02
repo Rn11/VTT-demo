@@ -1,8 +1,21 @@
 import type { WebSocket } from 'ws';
-import type { AudioState, EntityKind, EntityMap, Message, ServerMessage } from '@vtt/shared';
+import type {
+  AudioState,
+  Combat,
+  EntityKind,
+  EntityMap,
+  Message,
+  ServerMessage,
+} from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, getOne, loadAdventureData, toScene } from './repo';
-import { buildSnapshot, visibleEntity, visibleMessage, type Viewer } from './visibility';
+import {
+  buildSnapshot,
+  visibleCombat,
+  visibleEntity,
+  visibleMessage,
+  type Viewer,
+} from './visibility';
 
 export interface Conn {
   ws: WebSocket;
@@ -93,6 +106,11 @@ export class Rooms {
   broadcastAudio(adventureId: string, state: AudioState): void {
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'audio', state, serverTime: Date.now() });
+  }
+
+  broadcastCombat(adventureId: string, combat: Combat): void {
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'combat', state: visibleCombat(c.viewer, combat) });
   }
 
   broadcastSfx(adventureId: string, assetId: string, volume: number): void {

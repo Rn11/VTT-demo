@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { combatMessages } from './combat';
 
 const id = z.string().min(1).max(64);
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -150,6 +151,9 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('audio.loop'), loop: z.boolean() }),
   z.object({ type: z.literal('audio.volume'), volume: z.number().min(0).max(1) }),
   z.object({ type: z.literal('sfx.play'), assetId: id, volume: z.number().min(0).max(1) }),
+
+  // Kampf und Initiative (siehe combat.ts)
+  ...combatMessages,
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
@@ -162,4 +166,6 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.update',
   'chat.send',
   'dice.roll',
+  'combat.roll',
+  'combat.next',
 ]);

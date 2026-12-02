@@ -24,6 +24,7 @@ const MIN_SHAPE_STEP = 4;
 
 const fogOp = (tool: MapTool) => (tool.startsWith('fog-reveal') ? 'reveal' : 'hide');
 const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
+import { InitiativeBar } from './CombatPanel';
 
 /* ---------- Texturen ---------- */
 
@@ -237,6 +238,8 @@ class MapRenderer {
 
   private syncTokens(s: GameState, scene: Scene): void {
     const isGm = s.me?.role === 'gm';
+    const turnTokenId =
+      s.combat.combatants.find((c) => c.id === s.combat.currentId)?.tokenId ?? null;
     const seen = new Set<string>();
     for (const tok of Object.values(s.tokens)) {
       if (tok.sceneId !== scene.id) continue;
@@ -252,7 +255,8 @@ class MapRenderer {
       const draggable =
         isGm || (tok.ownerPlayerId !== null && tok.ownerPlayerId === s.me?.playerId);
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
-      view.update(tok, scene.gridSize, isGm && s.selectedTokenId === tok.id, draggable, ownerColor);
+      const highlighted = (isGm && s.selectedTokenId === tok.id) || tok.id === turnTokenId;
+      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor);
       if (this.drag?.id !== tok.id) view.root.position.set(tok.x, tok.y);
     }
     for (const [id, view] of this.tokens) {
@@ -576,6 +580,7 @@ export function MapView() {
       <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
       {isGm && scene && <MapToolbar scene={scene} />}
+      <InitiativeBar />
       <div className="map-hint">{hint}</div>
     </div>
   );

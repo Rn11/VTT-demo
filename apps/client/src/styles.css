@@ -1223,7 +1223,7 @@ legend {
 /* Kartenwerkzeuge */
 .map-toolbar {
   position: absolute;
-  top: 8px;
+  bottom: 36px;
   left: 10px;
   right: 10px;
   display: flex;
@@ -1248,6 +1248,78 @@ legend {
   border: 1px solid var(--line-soft);
   border-radius: 4px;
   padding: 3px 9px;
+}
+
+/* Kampf / Initiative */
+.combatants .combatant.current {
+  outline: 2px solid var(--gold-hi);
+  box-shadow: 0 0 12px rgba(235, 207, 134, 0.35);
+}
+.combatant.hidden {
+  opacity: 0.6;
+}
+.combatant .num,
+.effect-form .num {
+  width: 4.2rem;
+}
+.combatant .init {
+  min-width: 2.2rem;
+  text-align: center;
+  font-weight: bold;
+  color: var(--gold-hi);
+}
+.combatant .effects {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.effect-form {
+  margin-top: 6px;
+}
+.effect-form input:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.initiative-bar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: rgba(10, 8, 6, 0.78);
+  border: 1px solid var(--gold-lo);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  z-index: 2;
+}
+.initiative-bar li {
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.initiative-bar li.round {
+  color: var(--gold);
+  font-family: var(--font-title);
+}
+.initiative-bar li.current {
+  background: var(--gold-lo);
+  color: #fff;
+}
+.initiative-bar li.hidden {
+  font-style: italic;
+  opacity: 0.6;
+}
+.initiative-bar .fx {
+  color: var(--gold-hi);
 }
 
 /* ---------- Tablet/Handy ---------- */
@@ -1293,4 +1365,10 @@ legend {
   .topbar {
     flex-wrap: wrap;
   }
+}
+.lang-corner {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 50;
 }

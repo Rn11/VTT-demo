@@ -14,6 +14,12 @@ export const de = {
   confirmDelete: '„{name}“ wirklich löschen?',
   copied: 'Kopiert!',
   error: 'Fehler',
+  /** Knopf zum Umschalten: zeigt die jeweils andere Sprache. */
+  language: 'Language: English',
+  diceLetter: 'W',
+  timeLocale: 'de-DE',
+  dieNotCounted: '(zählt nicht)',
+  youSuffix: '(du)',
 
   // Anmeldung
   setupTitle: 'Willkommen! Lege das erste Spielleiter-Konto an',
@@ -216,6 +222,34 @@ export const de = {
   removePlayerConfirm:
     '„{name}“ aus dem Abenteuer entfernen? Figuren und Charaktere bleiben erhalten und gehören dann der Spielleitung.',
   nothingAssigned: 'nichts',
+
+  // Kampf
+  tabCombat: 'Kampf',
+  combatRound: 'Runde {n}',
+  combatStart: 'Kampf beginnen',
+  combatEnd: 'Kampf beenden',
+  combatEndConfirm: 'Kampf beenden? Initiative-Liste und Effekte werden geleert.',
+  combatNext: 'Nächster Zug',
+  combatPrev: 'Zug zurück',
+  combatPass: 'Zug beenden',
+  combatRollAll: 'Fehlende würfeln',
+  combatRoll: 'Initiative würfeln',
+  combatAddScene: 'Figuren der Szene hinzufügen',
+  combatAddName: 'Name',
+  combatAdd: 'Hinzufügen',
+  combatInitiative: 'Initiative',
+  combatHide: 'Vor Spielern verbergen',
+  combatShow: 'Spielern zeigen',
+  combatRemove: 'Aus dem Kampf nehmen',
+  combatEmpty: 'Noch niemand im Kampf.',
+  combatIdle: 'Gerade kein Kampf.',
+  combatHiddenTurn: 'Verdeckter Zug',
+  combatYourTurn: 'Du bist am Zug!',
+  effectName: 'Effekt',
+  effectRounds: 'Runden',
+  effectAdd: '+ Effekt',
+  effectRemove: 'Effekt entfernen',
+  effectLeft: '{n} Rd.',
 } as const;
 
 export type Dict = { [K in keyof typeof de]: string };

@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 /** Kleine Würfelsymbole (W4 … W20, W100) als SVG, eingefärbt über `currentColor`. */
 
 const SHAPES: Record<string, string> = {
@@ -48,7 +50,10 @@ export function RolledDie({ sides, value, kept }: { sides: number; value: number
   else if (value === sides) cls.push('max');
   else if (value === 1) cls.push('min');
   return (
-    <span className={cls.join(' ')} title={`W${sides}: ${value}${kept ? '' : ' (zählt nicht)'}`}>
+    <span
+      className={cls.join(' ')}
+      title={`${t('diceLetter')}${sides}: ${value}${kept ? '' : ` ${t('dieNotCounted')}`}`}
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <polygon points={shapeFor(sides)} strokeLinejoin="round" />
       </svg>
