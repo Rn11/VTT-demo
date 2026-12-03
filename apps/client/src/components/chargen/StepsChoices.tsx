@@ -124,7 +124,7 @@ export function StepEquipment({ d, set }: StepProps) {
   const bg = BACKGROUNDS[d.background];
   return (
     <div className="stack">
-      <div className="chargen-cards" role="radiogroup">
+      <div className="chargen-cards" role="radiogroup" aria-label={t('chargenStepEquipment')}>
         {cls.packs.map((p, i) => (
           <label key={i} className={`chargen-card${d.pack === i ? ' active' : ''}`}>
             <input
@@ -192,7 +192,7 @@ export function StepSpells({ d, set }: StepProps) {
       <SpellChecks
         testId="chargen-cantrips"
         legend={t('chargenCantrips', { n: n.cantrips, picked: d.cantrips.length })}
-        options={classSpellOptions(d.cls, 0)}
+        options={classSpellOptions(d.cls, 0).filter((e) => spellKey(e.id) !== d.speciesCantrip)}
         picked={d.cantrips}
         max={n.cantrips}
         onToggle={(k) => set({ cantrips: toggle(d.cantrips, k, n.cantrips) })}

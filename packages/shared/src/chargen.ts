@@ -273,7 +273,9 @@ function checkSpells(c: ChargenChoice, scores: Scores) {
     const options = classSpellOptions(c.cls, level).map(keyOf);
     return picked.length === n && distinct(picked) && picked.every((k) => options.includes(k));
   };
-  if (!ok(c.cantrips, 0, counts.cantrips) || !ok(c.spells, 1, counts.spells))
+  // Hochelf-Zaubertrick zählt nicht doppelt.
+  const twice = c.speciesCantrip !== undefined && c.cantrips.includes(c.speciesCantrip);
+  if (twice || !ok(c.cantrips, 0, counts.cantrips) || !ok(c.spells, 1, counts.spells))
     throw new ChargenError('chargenSpells');
 }
 

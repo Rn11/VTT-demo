@@ -1,7 +1,10 @@
 import { randomInt } from 'node:crypto';
 import {
+  ABILITY_ROLL_EXPRESSION,
   ChargenError,
   buildCharacter,
+  scoresFromRoll,
+  type RollResult,
   CodedError,
   WHISPER_GM,
   type ErrorEntity,
@@ -652,6 +655,23 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     return;
   }
 
+  /**
+   * 4W6-Methode: die Werte müssen zum letzten offenen Attributswurf dieses Autors passen
+   * (Würfeln nur auf dem Server).
+   */
+  const requireAbilityRoll = (author: string | null, scores: Record<string, number>) => {
+    const rows = db
+      .prepare(
+        'SELECT roll FROM messages WHERE adventure_id = ? AND author_id = ? AND hidden = 0 AND roll IS NOT NULL ORDER BY created_at DESC LIMIT 50',
+      )
+      .all(advId, author ?? '') as { roll: string }[];
+    const last = rows
+      .map((r) => JSON.parse(r.roll) as RollResult)
+      .find((r) => r.expression === ABILITY_ROLL_EXPRESSION);
+    const sorted = (xs: readonly number[]) => [...xs].sort((a, b) => a - b).join();
+    if (!last || sorted(scoresFromRoll(last)) !== sorted(Object.values(scores)))
+      throw new ActionError('chargenScores');
+  };
   /** Neuen Bogen anlegen; Spieler nur für sich und höchstens CHARACTER_MAX_PER_PLAYER. */
   const insertCharacter = (
     name: string,
@@ -1077,6 +1097,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     }
     case 'character.build': {
       // Geführte Erstellung: Server prüft die Wahl und baut den Bogen (Sinne inklusive).
+      if (msg.choice.method === 'roll')
+        requireAbilityRoll(isGm ? 'gm' : playerId, msg.choice.scores);
       let built;
       try {
         built = buildCharacter(msg.choice, msg.lang ?? 'de');

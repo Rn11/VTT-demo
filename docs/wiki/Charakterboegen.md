@@ -25,7 +25,7 @@ Im Dialog **+ Neuer Charakter** führt **✨ Geführt erstellen (D&D 5e)** Schri
 1. **Volk**: Hügelzwerg, Hochelf, Leichtfuß-Halbling, Mensch, Drachenblütiger, Felsgnom, Halbelf, Halbork, Tiefling. Drachenblütige wählen die Abstammung (Resistenz + Odemwaffe), Halbelfen zwei Attribute +1, Hochelfen einen Zaubertrick der Magierliste.
 2. **Klasse**: alle 12 SRD-Klassen (Trefferwürfel, Rettungswürfe, Zauberwirker auf einen Blick).
 3. **Hintergrund**: Tempeldiener (SRD) oder **eigener** (Name frei, zwei Fertigkeiten nach Wahl), dazu Gesinnung.
-4. **Attribute**: **Standardreihe** (15, 14, 13, 12, 10, 8), **Punktekauf** (27 Punkte, 8–15) oder **4W6 würfeln** (Server würfelt sechsmal 4W6, der niedrigste fällt weg; der Wurf steht für alle im Protokoll). Werte per Auswahl tauschen, **Passend zur Klasse verteilen** legt die höchsten auf die wichtigsten Attribute. Daneben die Werte mit Volksboni.
+4. **Attribute**: **Standardreihe** (15, 14, 13, 12, 10, 8), **Punktekauf** (27 Punkte, 8–15) oder **4W6 würfeln** (Server würfelt sechsmal 4W6, der niedrigste fällt weg; der Wurf steht für alle im Protokoll und nur dein letzter Wurf zählt). Werte per Auswahl tauschen, **Passend zur Klasse verteilen** legt die höchsten auf die wichtigsten Attribute. Daneben die Werte mit Volksboni.
 5. **Fertigkeiten**: aus der Klassenliste, Volk/Hintergrund-Fertigkeiten sind schon gesetzt; Schurken wählen zwei für **Expertise**.
 6. **Ausrüstung**: zwei Startpakete je Klasse (aus den SRD-Wahlmöglichkeiten) plus Hintergrundausrüstung und Gold.
 7. **Zauber** (nur Zauberwirker auf Stufe 1): Zaubertricks und Zauber Grad 1 nach Klasse; Kleriker/Druiden bereiten Modifikator + 1 vor, Magier füllen ihr Zauberbuch mit 6.

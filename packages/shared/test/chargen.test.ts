@@ -57,6 +57,7 @@ function choiceFor(cls: DndClassKey, species: SpeciesKey): ChargenChoice {
     skills,
     ...(CHARGEN_CLASSES[cls].expertise ? { expertise: skills.slice(0, 2) } : {}),
     cantrips: classSpellOptions(cls, 0)
+      .filter((e) => keyOf(e.id) !== base.speciesCantrip)
       .slice(0, n.cantrips)
       .map((e) => keyOf(e.id)),
     spells: classSpellOptions(cls, 1)

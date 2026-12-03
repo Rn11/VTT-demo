@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { SRD_ATTRIBUTION, SRD_ATTRIBUTION_EN } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
@@ -52,7 +52,8 @@ export function CharacterWizard({ onDone }: { onDone: () => void }) {
   const steps = stepsFor(d.cls);
   const step = steps[Math.min(at, steps.length - 1)]!;
   const set = (patch: Partial<Draft>) => setD((prev) => normalize({ ...prev, ...patch }));
-  const built = step === 'summary' ? preview(d) : null;
+  const summary = useMemo(() => preview(d), [d]);
+  const built = step === 'summary' ? summary : null;
   const done = built ? typeof built !== 'string' : stepDone(step, d);
   const View = VIEWS[step];
 

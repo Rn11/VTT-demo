@@ -172,7 +172,11 @@ export function normalize(d: Draft): Draft {
     freeSkills,
     skills,
     expertise: keep(d.expertise, (s) => all.includes(s), CHARGEN_CLASSES[d.cls].expertise ?? 0),
-    cantrips: keep(d.cantrips, (k) => opts(0).includes(k), counts.cantrips),
+    cantrips: keep(
+      d.cantrips,
+      (k) => opts(0).includes(k) && !(sp.wizardCantrip && k === d.speciesCantrip),
+      counts.cantrips,
+    ),
     spells: keep(d.spells, (k) => opts(1).includes(k), counts.spells),
   };
 }

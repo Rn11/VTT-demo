@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Character, ChargenChoice, ServerMessage } from '@vtt/shared';
+import {
+  ABILITY_ROLL_EXPRESSION,
+  scoresFromRoll,
+  suggestScores,
+  type Character,
+  type ChargenChoice,
+  type ServerMessage,
+} from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -120,5 +127,30 @@ describe('Geführte Charaktererstellung', () => {
       (m) => errCode(m) !== null,
     );
     expect(errCode(skills)).toBe('chargenSkills');
+  });
+
+  it('4W6: nur mit eigenem Serverwurf', async () => {
+    const { a } = await setup();
+    const build = (scores: ChargenChoice['scores']) =>
+      a.act(
+        {
+          type: 'character.build',
+          name: 'Rolf',
+          ownerPlayerId: null,
+          choice: { ...fighter, method: 'roll', scores },
+        },
+        (m) => errCode(m) !== null || charOf(m)?.name === 'Rolf',
+      );
+    const fake = { str: 18, dex: 18, con: 18, int: 18, wis: 18, cha: 18 };
+    expect(errCode(await build(fake))).toBe('chargenScores');
+    const rolled = await a.act(
+      { type: 'dice.roll', expression: ABILITY_ROLL_EXPRESSION },
+      (m) => m.type === 'message' && m.item.roll?.expression === ABILITY_ROLL_EXPRESSION,
+    );
+    const values = scoresFromRoll(
+      (rolled as Extract<ServerMessage, { type: 'message' }>).item.roll!,
+    );
+    const ok = await build(suggestScores('fighter', values));
+    expect(charOf(ok)?.name).toBe('Rolf');
   });
 });

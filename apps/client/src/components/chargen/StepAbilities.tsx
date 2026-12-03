@@ -26,6 +26,7 @@ const METHODS: readonly [AbilityMethod, Parameters<typeof t>[0]][] = [
   ['roll', 'chargenMethodRoll'],
 ];
 const ROLL_GROUPS = 6;
+const ROLL_TIMEOUT_MS = 8000;
 
 /**
  * Würfeln läuft auf dem Server (öffentlich im Protokoll); das Ergebnis kommt als eigene
@@ -35,6 +36,8 @@ function useAbilityRoll(onRolled: (values: number[]) => void) {
   const messages = useGame((s) => s.messages);
   const me = useGame((s) => s.me);
   const before = useRef<Set<string> | null>(null);
+  const handler = useRef(onRolled);
+  handler.current = onRolled;
   const [waiting, setWaiting] = useState(false);
   const author = me?.role === 'gm' ? 'gm' : me?.playerId;
 
@@ -50,8 +53,18 @@ function useAbilityRoll(onRolled: (values: number[]) => void) {
     if (values.length !== ROLL_GROUPS) return;
     before.current = null;
     setWaiting(false);
-    onRolled(values);
-  }, [messages, author, onRolled]);
+    handler.current(values);
+  }, [messages, author]);
+
+  // Kein Ergebnis (Fehler, Verbindung): Knopf wieder freigeben.
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setTimeout(() => {
+      before.current = null;
+      setWaiting(false);
+    }, ROLL_TIMEOUT_MS);
+    return () => clearTimeout(id);
+  }, [waiting]);
 
   const roll = () => {
     before.current = new Set(messages.map((m) => m.id));
@@ -63,13 +76,15 @@ function useAbilityRoll(onRolled: (values: number[]) => void) {
 
 function pointBuyOps({ d, set }: StepProps) {
   const left = POINT_BUY_BUDGET - pointBuySpent(d.pointBuy);
-  const bump = (k: AsiAbility, by: number) => {
-    const next = { ...d.pointBuy, [k]: d.pointBuy[k] + by };
-    if (next[k] < POINT_BUY_MIN || next[k] > POINT_BUY_MAX) return;
-    if (pointBuySpent(next) > POINT_BUY_BUDGET) return;
-    set({ pointBuy: next });
+  const next = (k: AsiAbility, by: number) => ({ ...d.pointBuy, [k]: d.pointBuy[k] + by });
+  const can = (k: AsiAbility, by: number) => {
+    const n = next(k, by);
+    return n[k] >= POINT_BUY_MIN && n[k] <= POINT_BUY_MAX && pointBuySpent(n) <= POINT_BUY_BUDGET;
   };
-  return { left, bump };
+  const bump = (k: AsiAbility, by: number) => {
+    if (can(k, by)) set({ pointBuy: next(k, by) });
+  };
+  return { left, bump, can };
 }
 
 export function StepAbilities({ d, set }: StepProps) {
@@ -83,11 +98,25 @@ export function StepAbilities({ d, set }: StepProps) {
     if (d.method === 'pointBuy')
       return (
         <span className="chargen-stepper">
-          <button type="button" className="secondary" onClick={() => pb.bump(k, -1)}>
+          <button
+            type="button"
+            className="secondary"
+            aria-label={`${tr(ABILITY_SHORT[k])} −1`}
+            disabled={!pb.can(k, -1)}
+            onClick={() => pb.bump(k, -1)}
+          >
             −
           </button>
-          <span className="num">{base[k]}</span>
-          <button type="button" className="secondary" onClick={() => pb.bump(k, 1)}>
+          <span className="num" aria-live="polite">
+            {base[k]}
+          </span>
+          <button
+            type="button"
+            className="secondary"
+            aria-label={`${tr(ABILITY_SHORT[k])} +1`}
+            disabled={!pb.can(k, 1)}
+            onClick={() => pb.bump(k, 1)}
+          >
             +
           </button>
         </span>
@@ -110,7 +139,7 @@ export function StepAbilities({ d, set }: StepProps) {
 
   return (
     <div className="stack">
-      <div className="chargen-methods" role="radiogroup">
+      <div className="chargen-methods" role="radiogroup" aria-label={t('chargenStepAbilities')}>
         {METHODS.map(([m, label]) => (
           <label key={m} className="check">
             <input

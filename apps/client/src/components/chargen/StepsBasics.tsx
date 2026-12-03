@@ -32,6 +32,7 @@ export interface StepProps {
 /** Auswahlkarten (Radio) mit Titel und Kurzinfo. */
 function Cards<K extends string>({
   name,
+  label,
   keys,
   value,
   onChange,
@@ -39,6 +40,7 @@ function Cards<K extends string>({
   info,
 }: {
   name: string;
+  label: string;
   keys: readonly K[];
   value: K;
   onChange: (k: K) => void;
@@ -46,7 +48,7 @@ function Cards<K extends string>({
   info: (k: K) => string;
 }) {
   return (
-    <div className="chargen-cards" role="radiogroup">
+    <div className="chargen-cards" role="radiogroup" aria-label={label}>
       {keys.map((k) => (
         <label key={k} className={`chargen-card${k === value ? ' active' : ''}`}>
           <input
@@ -85,6 +87,7 @@ export function StepSpecies({ d, set }: StepProps) {
     <div className="stack">
       <Cards
         name="species"
+        label={t('chargenStepSpecies')}
         keys={SPECIES_KEYS}
         value={d.species}
         onChange={(species) => set({ species })}
@@ -157,6 +160,7 @@ export function StepClass({ d, set }: StepProps) {
   return (
     <Cards
       name="class"
+      label={t('chargenStepClass')}
       keys={DND_CLASS_KEYS}
       value={d.cls}
       onChange={(cls) => set({ cls })}
@@ -180,6 +184,7 @@ export function StepBackground({ d, set }: StepProps) {
     <div className="stack">
       <Cards
         name="background"
+        label={t('chargenStepBackground')}
         keys={BACKGROUND_KEYS}
         value={d.background}
         onChange={(background) => set({ background })}
