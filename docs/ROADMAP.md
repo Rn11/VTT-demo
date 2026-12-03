@@ -100,8 +100,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Nebel; Leiste zieht beim Auftauchen nach). „Ausgewählte hinzufügen“ für den Kampf; volle Namen beim Überfahren/Auswählen. (#97, #98)
 45. ✓ **Lizenz MIT** + einsatzbereites Hosting (Sicherung/Wiederherstellung). (#96)
 46. ✓ **[+] Gefallene NSC überspringen:** „Nächster Zug“ überspringt NSC-Figuren auf 0 LP (Spielerfiguren nicht). (#99)
+47. ✓ **[+] Mehrere Ziele für Spieler:** Umschalt+Klick wählt mehrere Angriffs-/Zauberziele; Server lehnt unsichtbare
+    Ziele ab (Nebel, Dunkelheit, verborgen).
+48. ✓ **[+] Kompendium nach System des Abenteuers:** Einträge des häufigsten Systems der
+    Spielerbögen stehen in der Liste oben (nichts ausgeblendet).
 
 ## Später / offen
-
-- Spieler-Mehrfachauswahl (Umschalt+Klick) für Zauber auf mehrere Ziele ohne Schablone.
-- Kompendium-Suche nach Spielsystem des Abenteuers vorfiltern (Goblin aus Shadowdark stand vor D&D-Goblin).

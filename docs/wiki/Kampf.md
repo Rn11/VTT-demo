@@ -57,7 +57,7 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
 
 ## Angriffe mit Ziel
 
-1. **Ziel anklicken** (SL: Umschalt+Klick für mehrere). Spieler sehen unten rechts „🎯 Ziel: …“.
+1. **Ziel anklicken**, **Umschalt+Klick** nimmt weitere Ziele dazu (SL und Spieler). Spieler sehen unten rechts „🎯 Ziel: …“ mit allen Zielen. Der Server prüft jedes Ziel: Figuren, die der Spieler nicht sieht (Nebel, Dunkelheit, verborgen), lehnt er ab.
 2. **Angriffs-Schnellwurf** würfeln: im Protokoll (Schnellwürfe des Bogens, mit 🎯 markiert) oder in der **Monster-Zug-Box**. Als Angriff zählt ein Schnellwurf mit W20; folgt ihm einer mit „⚔“ im Namen (z. B. „Krummsäbel“ und „Krummsäbel ⚔“), ist das sein Schaden. Monster aus dem Kompendium haben diese Paare schon, **Waffen im Inventar** (D&D 5e, Shadowdark) erzeugen sie automatisch, siehe [Charakterbögen](Charakterboegen#waffen-dd-5e-shadowdark).
 3. Der Server vergleicht mit der **Rüstungsklasse** (Feld „Rüstungsklasse“ im verknüpften Bogen): **Treffer**, **Daneben**, natürliche 20 = **Kritisch**, natürliche 1 = immer daneben. Ohne Bogen/RK steht „RK unbekannt“.
 4. Bei Treffer würfelt er gleich den **Schaden** (Krit: doppelte Würfel). Die SL wendet ihn mit **−Summe**/**½**/**+** direkt unter dem Wurf auf die getroffenen Ziele an.

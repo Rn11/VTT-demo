@@ -36,13 +36,18 @@ function rank(e: CompendiumEntry): number {
 /** Eingebauter Eintrag in der Sprache der Oberfläche. */
 const builtinShown = BUILTIN_ENTRIES.map((e) => localizeEntry(e, lang));
 
-/** Eingebaute + eigene Einträge, gefiltert (Art, System, Suche) und sortiert. */
+/**
+ * Eingebaute + eigene Einträge, gefiltert (Art, System, Suche) und sortiert.
+ * `prefer` (System des Abenteuers): dessen Einträge zuerst, z. B. D&D-Goblin vor Shadowdark-Goblin.
+ */
 export function filterEntries(
   custom: readonly CompendiumEntry[],
   kind: CompendiumKind,
   query: string,
   system: CompendiumSystem | 'all' = 'all',
+  prefer: CompendiumSystem | null = null,
 ): CompendiumEntry[] {
+  const first = (e: CompendiumEntry) => (prefer && e.system !== prefer ? 1 : 0);
   return [...custom, ...builtinShown]
     .filter(
       (e) =>
@@ -51,7 +56,10 @@ export function filterEntries(
         (system === 'all' || e.system === system || e.source === 'custom') &&
         matchesQuery(e, query),
     )
-    .sort((a, b) => rank(a) - rank(b) || entryName(a).localeCompare(entryName(b)));
+    .sort(
+      (a, b) =>
+        first(a) - first(b) || rank(a) - rank(b) || entryName(a).localeCompare(entryName(b)),
+    );
 }
 
 const portraitCache = new Map<Portrait, string>();

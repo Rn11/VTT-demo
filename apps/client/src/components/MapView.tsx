@@ -476,9 +476,9 @@ class MapRenderer {
   private onTokenDown(e: FederatedPointerEvent, id: string): void {
     if (e.button !== 0) return;
     e.stopPropagation();
-    // SL wählt mit Umschalt mehrere; Spieler wählen eine Figur (eigene: LP, fremde: Angriffsziel).
-    const gm = this.state?.me?.role === 'gm';
-    useGame.getState().selectToken(id, gm && e.shiftKey);
+    // Umschalt wählt mehrere (SL: Gruppen bewegen; Spieler: mehrere Ziele für Angriff/Zauber,
+    // der Server prüft jedes Ziel auf Sicht).
+    useGame.getState().selectToken(id, e.shiftKey);
     if (!this.canDrag(id)) return;
     const view = this.tokens.get(id)!;
     const p = this.world.toLocal(e.global);
