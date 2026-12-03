@@ -12,6 +12,13 @@ import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { isOwn } from './CombatPanel';
+import {
+  combatantSheet,
+  readiedPayload,
+  readyChoices,
+  releasable,
+  releaseReadied,
+} from '../lib/ready';
 
 type Props = { c: Combatant };
 
@@ -60,10 +67,20 @@ export function StandardActions({ c }: Props) {
   const allowed = useGame((s) => s.me?.role === 'gm' || isOwn(s, c));
   const target = useGame((s) => helpTarget(s, c));
   const asBonus = useGame((s) => cunning(s, c));
+  const sheet = useGame((s) => combatantSheet(s, c));
   const [readying, setReadying] = useState(false);
   const [trigger, setTrigger] = useState('');
+  const [what, setWhat] = useState('');
   if (!allowed) return null;
-  const run = (action: StandardAction, extra: { targetId?: string; trigger?: string } = {}) => {
+  const choices = readyChoices(sheet);
+  const run = (
+    action: StandardAction,
+    extra: {
+      targetId?: string;
+      trigger?: string;
+      readied?: ReturnType<typeof readiedPayload>;
+    } = {},
+  ) => {
     const bonus = asBonus && CUNNING_ACTIONS.includes(action);
     send({ type: 'combat.standard', action, ...extra, ...(bonus ? { bonus } : {}) });
   };
@@ -73,9 +90,11 @@ export function StandardActions({ c }: Props) {
   };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    run('ready', { trigger: trigger.trim() });
+    const readied = sheet && what ? readiedPayload(sheet, what) : undefined;
+    run('ready', { trigger: trigger.trim(), ...(readied ? { readied } : {}) });
     setReadying(false);
     setTrigger('');
+    setWhat('');
   };
   return (
     <span className="std-actions" data-testid="std-actions">
@@ -106,6 +125,24 @@ export function StandardActions({ c }: Props) {
             aria-label={t('stdReadyTrigger')}
             onChange={(e) => setTrigger(e.target.value)}
           />
+          {choices.length > 0 && (
+            <select
+              className="small"
+              data-testid="ready-what"
+              value={what}
+              aria-label={t('stdReadyWhat')}
+              title={t('stdReadyWhatHint')}
+              onChange={(e) => setWhat(e.target.value)}
+            >
+              <option value="">{t('stdReadyFree')}</option>
+              {choices.map((q) => (
+                <option key={q.label} value={q.label}>
+                  {q.label}
+                  {q.use?.slot ? ' ✦' : ''}
+                </option>
+              ))}
+            </select>
+          )}
           <button type="submit" className="small">
             {t('stdReadyOk')}
           </button>
@@ -122,22 +159,40 @@ const BADGES: { key: 'disengage' | 'dodge' | 'help' | 'ready'; icon: string; lab
   { key: 'ready', icon: '⏳', label: 'stdReadyOn' },
 ];
 
-/** Laufende Wirkungen der Standardaktionen als kleine Symbole. */
+/** Laufende Wirkungen der Standardaktionen als kleine Symbole (plus Auslösen-Knopf). */
 export function StandardBadges({ c }: Props) {
+  const own = useGame((s) => isOwn(s, c));
+  const canRelease = useGame((s) => releasable(s, c, own));
+  const hidden = useGame((s) => s.me?.role === 'gm' && c.hidden);
+  // Zauber ohne Konzentration: verloren.
+  const lost = useGame(
+    (s) => !!c.readied?.spell && !combatantSheet(s, c)?.conditions.includes('concentrating'),
+  );
   const on = BADGES.filter((b) => !!c[b.key]);
   if (!on.length) return null;
+  const what = c.readied?.label;
   return (
     <span className="std-badges" data-testid="std-badges">
-      {on.map((b) => (
-        <span
-          key={b.key}
-          className={`std-badge ${b.key}`}
-          title={t(b.label)}
-          aria-label={t(b.label)}
+      {on.map((b) => {
+        const label = b.key === 'ready' && what ? `${t(b.label)}: ${what}` : t(b.label);
+        return (
+          <span key={b.key} className={`std-badge ${b.key}`} title={label} aria-label={label}>
+            {b.icon}
+          </span>
+        );
+      })}
+      {canRelease && (
+        <button
+          type="button"
+          className="small ready-release"
+          data-testid="ready-release"
+          disabled={lost}
+          title={lost ? t('stdReadyLost') : t('stdReadyReleaseHint', { what: what ?? '' })}
+          onClick={() => releaseReadied(useGame.getState(), c, hidden)}
         >
-          {b.icon}
-        </span>
-      ))}
+          ⏳ {t('stdReadyRelease', { what: what ?? '' })}
+        </button>
+      )}
     </span>
   );
 }

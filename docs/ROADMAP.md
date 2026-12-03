@@ -149,5 +149,10 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     (nächster Angriff eines Verbündeten aufs ausgewählte Ziel mit Vorteil), 🫥 Verstecken (Heimlichkeitswurf, Zustand
     „versteckt“ = Vorteil, Angriff beendet ihn), ⏳ Bereithalten (Auslöser im Protokoll). Verbrauchen die Aktion;
     Raffinierte Aktion (Schurke) erlaubt Rückzug/Verstecken als Bonusaktion. Wirkungen als Symbole in Leiste/Reiter.
+62. ✓ **[+] Bereithalten und Verstecken automatisch (D&D 5e):** Bereithalten merkt sich einen Angriff/Zauber aus den
+    Schnellwürfen; Knopf „⏳ Auslösen“ würfelt ihn per Reaktion gegen die ausgewählten Ziele. Zauber verbrauchen den
+    Platz sofort und halten ihn per Konzentration (bricht sie, ist er weg; nicht ausgelöst: verfällt zum eigenen Zug).
+    Verstecken würfelt Heimlichkeit gegen die passive Wahrnehmung sichtbarer Feinde im Kampf (Wände/Türen schützen);
+    Spieler sehen nur „versteckt“/„bemerkt“, Werte der Feinde nur die SL. Bereithalten eines NSC bleibt SL-Wissen.
 
 ## Später / offen

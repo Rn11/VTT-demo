@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Character, ClientMessage, Combat, ServerMessage, Token } from '@vtt/shared';
+import {
+  characterQuickRolls,
+  type Character,
+  type ClientMessage,
+  type Combat,
+  type ServerMessage,
+  type Token,
+} from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -301,9 +308,27 @@ describe('Standardaktionen', { timeout: 20_000 }, () => {
     expect((await attack(g, bob.id, orcTok.id)).reasons).not.toContain('help');
   });
 
+  /** Ork-Figur mit Bogen verknüpfen und dessen Wahrnehmung setzen. */
+  const perceive = async (g: Client, orcTok: Token, ork: Character, perception: number) => {
+    await g.act(
+      { type: 'character.update', id: ork.id, values: { hp: 20, hpMax: 20, ac: 1, perception } },
+      (m) => charOf(m)?.id === ork.id && charOf(m)!.values['perception'] === perception,
+    );
+    await g.act(
+      { type: 'token.update', id: orcTok.id, characterId: ork.id },
+      (m) => tokOf(m)?.id === orcTok.id && tokOf(m)!.characterId === ork.id,
+    );
+  };
+
   it('Verstecken: Heimlichkeitswurf, Zustand versteckt, Vorteil beim Angriff, danach sichtbar', async () => {
-    const { g, a, ada, orcTok, state } = await setup();
+    const { g, a, ada, ork, orcTok, state } = await setup();
+    // Passive Wahrnehmung des Orks -10: jeder Wurf reicht.
+    await perceive(g, orcTok, ork, -20);
     expect(await standard(a, { action: 'hide' })).toBeNull();
+    expect(system(a, 'logHideOk')).toHaveLength(1);
+    // Werte der Feinde nur für die SL.
+    expect(system(g, 'logHideDetail')).toHaveLength(1);
+    expect(system(a, 'logHideDetail')).toHaveLength(0);
     expect(state(a, 'Ada').action).toBe('hide');
     const rolled = a.messages.find((m) => m.type === 'message' && m.item.i18n?.key === 'hideRoll');
     expect(rolled && rolled.type === 'message' && rolled.item.roll?.total).toBeTypeOf('number');
@@ -312,6 +337,25 @@ describe('Standardaktionen', { timeout: 20_000 }, () => {
     expect(await attack(g, ada.id, orcTok.id)).toEqual({ mode: 'advantage', reasons: ['hidden'] });
     await a.settle(a.messages.length);
     expect(lastChar(a, ada.id).conditions).not.toContain('hidden');
+  });
+
+  it('Verstecken misslingt gegen hohe passive Wahrnehmung; Wand dazwischen schützt', async () => {
+    const { g, a, ada, ork, orcTok, scene, cell, center, next } = await setup();
+    await perceive(g, orcTok, ork, 40);
+    expect(await standard(a, { action: 'hide' })).toBeNull();
+    expect(system(a, 'logHideSeen')).toHaveLength(1);
+    expect(lastChar(a, ada.id).conditions).not.toContain('hidden');
+    // Neuer Zug für Ada; Wand zwischen Ada und Ork.
+    await next();
+    await next();
+    const x = center(2) + cell / 2;
+    await g.act(
+      { type: 'walls.update', sceneId: scene.id, add: [x, center(2) - cell, x, center(2) + cell] },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
+    expect(await standard(a, { action: 'hide' })).toBeNull();
+    expect(system(a, 'logHideOk')).toHaveLength(1);
+    expect(lastChar(a, ada.id).conditions).toContain('hidden');
   });
 
   it('Raffinierte Aktion: Rückzug/Verstecken als Bonusaktion nur mit Merkmal', async () => {
@@ -339,5 +383,138 @@ describe('Standardaktionen', { timeout: 20_000 }, () => {
     expect(await standard(g, { action: 'ready', trigger: 'Geheimplan' })).toBeNull();
     expect(system(g, 'logReady')).toHaveLength(2);
     expect(system(a, 'logReady')).toHaveLength(1);
+  });
+
+  /** Ada mit Langschwert (Angriff) und Zauber „Feuerball“ (Platz Grad 3). */
+  const arm = async (g: Client, ada: Character) => {
+    const items = [
+      {
+        kind: 'ability' as const,
+        name: 'Feuerball',
+        qty: 1,
+        note: '',
+        roll: '8d6',
+        uses: null,
+        usesMax: null,
+        level: 3,
+      },
+    ];
+    const quickRolls = [
+      { label: 'Langschwert', expression: 'd20+5' },
+      { label: 'Langschwert Schaden', expression: '1d8+3' },
+    ];
+    const c = charOf(
+      await g.act(
+        {
+          type: 'character.update',
+          id: ada.id,
+          items,
+          quickRolls,
+          values: { hp: 20, hpMax: 20, ac: 1, slotMax3: 2, slot3: 2 },
+        },
+        (m) => charOf(m)?.id === ada.id && charOf(m)!.items.length === 1,
+      ),
+    )!;
+    const spell = characterQuickRolls(c).find((q) => q.use?.slot)!;
+    return { spell };
+  };
+
+  it('Bereithalten mit Angriff: Auslösen per Reaktion außerhalb des Zugs, nur einmal', async () => {
+    const { g, a, ada, orcTok, state, next } = await setup();
+    await arm(g, ada);
+    expect(
+      await standard(a, {
+        action: 'ready',
+        trigger: 'Wenn der Ork näher kommt',
+        readied: { label: 'Langschwert' },
+      }),
+    ).toBeNull();
+    expect(state(a, 'Ada').readied).toEqual({ label: 'Langschwert' });
+    expect(system(a, 'logReadyWhat')).toHaveLength(1);
+    // Unbekannter Schnellwurf: abgelehnt.
+    await next();
+    await next();
+    expect(await standard(a, { action: 'ready', readied: { label: 'Quatsch' } })).toBe('notFound');
+    expect(
+      await standard(a, { action: 'ready', trigger: 'x', readied: { label: 'Langschwert' } }),
+    ).toBeNull();
+    await next();
+    const hit = await a.act(
+      {
+        type: 'dice.roll',
+        expression: 'd20+5',
+        label: 'Langschwert',
+        as: ada.id,
+        attack: { targetIds: [orcTok.id], damage: '1d8+3' },
+        cost: 'reaction',
+        readied: true,
+      },
+      (x) => x.type === 'error' || (x.type === 'message' && !!x.item.attack),
+    );
+    expect(hit.type).toBe('message');
+    await a.settle(a.messages.length);
+    expect(state(a, 'Ada')).toMatchObject({ reaction: true });
+    expect(state(a, 'Ada').ready).toBeUndefined();
+    expect(state(a, 'Ada').readied).toBeUndefined();
+    const again = await a.act(
+      { type: 'dice.roll', expression: 'd20', label: 'Langschwert', as: ada.id, readied: true },
+      (x) => x.type === 'error' || x.type === 'message',
+    );
+    expect(again).toMatchObject({ type: 'error', code: 'notReadied' });
+  });
+
+  it('Bereithalten mit Zauber: Platz sofort, Konzentration bis Auslösen bzw. Verfall', async () => {
+    const { g, a, ada, state, next } = await setup();
+    const { spell } = await arm(g, ada);
+    // Client-Angaben zu Grad/Konzentration zählen nicht unter dem Zaubergrad.
+    const readied = { label: spell.label, use: { ...spell.use!, slot: 1 }, concentration: true };
+    expect(await standard(a, { action: 'ready', trigger: 'Tür', readied })).toBeNull();
+    expect(state(a, 'Ada').readied).toMatchObject({ label: spell.label, spell: true, slot: 3 });
+    expect(lastChar(a, ada.id).values['slot3']).toBe(1);
+    expect(lastChar(a, ada.id).conditions).toContain('concentrating');
+    await next();
+    // Anderer Wurf als der bereitgehaltene: abgelehnt (kein Zauber ohne Platz).
+    const swap = await a.act(
+      { type: 'dice.roll', expression: '9d6', label: 'Anderes', as: ada.id, readied: true },
+      (x) => x.type === 'error' || x.type === 'message',
+    );
+    expect(swap).toMatchObject({ type: 'error', code: 'notReadied' });
+    const cast = await a.act(
+      {
+        type: 'dice.roll',
+        expression: spell.expression,
+        label: spell.label,
+        as: ada.id,
+        use: spell.use,
+        cost: 'reaction',
+        readied: true,
+      },
+      (x) => x.type === 'error' || (x.type === 'message' && x.item.kind === 'roll'),
+    );
+    expect(cast.type).toBe('message');
+    await a.settle(a.messages.length);
+    // Kein zweiter Platz; Konzentration (Zauber ohne Konzentration) endet still.
+    expect(lastChar(a, ada.id).values['slot3']).toBe(1);
+    expect(lastChar(a, ada.id).conditions).not.toContain('concentrating');
+    expect(state(a, 'Ada').reaction).toBe(true);
+
+    // Erneut bereithalten, aber nicht auslösen: verfällt zu Beginn des eigenen Zugs.
+    await next();
+    expect(await standard(a, { action: 'ready', trigger: 'Tür', readied })).toBeNull();
+    expect(lastChar(a, ada.id).values['slot3']).toBe(0);
+    await next();
+    await next();
+    expect(system(a, 'logReadyLapsed')).toHaveLength(1);
+    expect(lastChar(a, ada.id).conditions).not.toContain('concentrating');
+    expect(state(a, 'Ada').readied).toBeUndefined();
+  });
+
+  it('Bereithalten eines NSC: Spieler sehen weder Bereithalten noch Inhalt', async () => {
+    const { g, a, state, next } = await setup();
+    await next();
+    expect(await standard(g, { action: 'ready', trigger: 'Geheim' })).toBeNull();
+    expect(state(g, 'Ork')).toMatchObject({ ready: true, readied: { secret: true } });
+    expect(state(a, 'Ork').ready).toBeUndefined();
+    expect(state(a, 'Ork').readied).toBeUndefined();
   });
 });

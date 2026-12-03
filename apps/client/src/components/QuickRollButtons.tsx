@@ -162,7 +162,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
 }
 
 /** Zauberangriff mit höherem Platz: Schaden des „⚔“-Paars skaliert mit. */
-function upcastAttack(
+export function upcastAttack(
   attack: QuickAttack,
   dmg: QuickRoll | undefined,
   slot: { level: number } | null,
@@ -179,7 +179,7 @@ const rollCost = (q: QuickRoll, attack: QuickAttack): ActionCost | undefined =>
   q.cost ?? (attack ? 'attack' : undefined);
 
 /** Zauberplatz eines Zaubers: freie Grade ab Mindestgrad und gewählter (sonst niedrigster). */
-function slotChoice(q: QuickRoll, values: Character['values'] | undefined, wanted?: number) {
+export function slotChoice(q: QuickRoll, values: Character['values'] | undefined, wanted?: number) {
   const min = q.use?.slot;
   if (!min) return null;
   const free = values ? freeSlots(values, min) : [];

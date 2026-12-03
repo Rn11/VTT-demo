@@ -51,6 +51,8 @@ export interface CastOptions extends SaveEffect {
   concentration?: boolean;
   /** Aktionsökonomie (Wirkzeit); fehlt = Aktion. */
   cost?: ActionCost;
+  /** Bereitgehaltenen Zauber auslösen (Reaktion, Platz schon verbraucht). */
+  readied?: boolean;
 }
 
 /** Zauber wirken: Server würfelt Schaden, Ziele würfeln danach ihre Rettung. */
@@ -69,6 +71,7 @@ export function castSpell(o: CastOptions): boolean {
     use: o.use,
     concentration: o.concentration || undefined,
     cost: o.cost,
+    ...(o.readied ? { readied: true } : {}),
     ...saveEffectOf(o),
   });
 }

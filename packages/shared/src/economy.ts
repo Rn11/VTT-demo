@@ -137,6 +137,7 @@ export function freshTurn(c: Combatant): Combatant {
     dodge: _o,
     help: _h,
     ready: _y,
+    readied: _z,
     ...rest
   } = c;
   return rest;

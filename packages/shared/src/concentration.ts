@@ -35,4 +35,6 @@ export interface Concentration {
   /** Name der Kampfeffekte (wie in conditions.ts: bei verdeckten Würfen „?“). */
   effectName: string;
   effects: ConcentrationEffect[];
+  /** Bereitgehaltener Zauber: Konzentration hält nur den Platz bis zum Auslösen. */
+  held?: boolean;
 }

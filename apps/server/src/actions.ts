@@ -72,7 +72,8 @@ import {
   overLimit,
   planMove,
 } from './movement';
-import { planSpend } from './economy';
+import { planSpend, type EconomyCtx } from './economy';
+import { planRelease } from './standard';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
@@ -93,6 +94,8 @@ import {
 } from './conditions';
 import {
   concentrationDamage,
+  endReadied,
+  holdsReadied,
   noteConcentrationEffects,
   startConcentration,
   syncConcentration,
@@ -238,6 +241,21 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
  */
 function conditionCtxOf(ctx: Ctx): ConditionCtx {
   return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => addMessage(ctx, m) };
+}
+
+/** Bereitgehaltene Aktion auslösen; ein Zauber ist verloren, wenn die Konzentration brach. */
+function planReleaseChecked(
+  ctx: Ctx,
+  econ: EconomyCtx,
+  as: string | null | undefined,
+  label: string | undefined,
+) {
+  const release = planRelease(econ, as);
+  // Nur genau der bereitgehaltene Schnellwurf (sonst ginge ein anderer Zauber ohne Platz).
+  if (label?.trim() !== release.readied.label) throw new ActionError('notReadied');
+  if (release.readied.spell && !holdsReadied(conditionCtxOf(ctx), as))
+    throw new ActionError('readyLost');
+  return release;
 }
 
 /** Versteck endet: Zustand „versteckt“ vom Bogen bzw. der Figur nehmen. */
@@ -1101,12 +1119,16 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         };
         // Angriffe würfelt resolveAttack selbst (Vorteil/Nachteil aus Zuständen).
         // Aktionsökonomie: Angriffe zählen auch ohne Angabe (Mehrfachangriff beachtet).
-        const spent = planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
+        // Bereitgehaltene Aktion: kostet die Reaktion, Zauberplatz ist schon verbraucht.
+        const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
+        const spent =
+          release?.combat ??
+          planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
         const { roll, attack, used } = msg.attack
           ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
           : { roll: rollDice(msg.expression, rng), attack: null, used: null };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
-        spendForRoll(usesCtx, msg.as, msg.use);
+        spendForRoll(usesCtx, msg.as, release?.readied.spell ? undefined : msg.use);
         if (spent) commitCombat(spent);
         if (used?.helpers.length) commitCombat(consumeHelp(ctx.adv.combat, used.helpers));
         // Angriff verrät den Versteckten.
@@ -1121,7 +1143,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           target: msg.target ?? null,
         });
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
-        if (msg.concentration)
+        if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
+        if (release ? release.readied.concentration : msg.concentration)
           startConcentration(conditionCtxOf(ctx), msg.as, sent.text || '?', sent.id, sent.hidden);
       } catch (err) {
         if (err instanceof DiceError)
@@ -1136,9 +1159,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const rng = (sides: number) => randomInt(1, sides + 1);
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
       try {
-        const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
+        const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
+        const spent = release?.combat ?? planSpend(econ, msg.as, msg.cost ?? 'action');
         const { roll, save } = castSpell(saveCtx, msg, rng);
-        spendForRoll(usesCtx, msg.as, msg.use);
+        spendForRoll(usesCtx, msg.as, release?.readied.spell ? undefined : msg.use);
         if (spent) commitCombat(spent);
         const sent = addMessage(ctx, {
           kind: roll ? 'roll' : 'chat',
@@ -1149,7 +1173,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           characterName,
           target: null,
         });
-        if (msg.concentration)
+        if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
+        if (release ? release.readied.concentration : msg.concentration)
           startConcentration(conditionCtxOf(ctx), msg.as, msg.label, sent.id, sent.hidden);
       } catch (err) {
         if (err instanceof DiceError)
