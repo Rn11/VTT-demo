@@ -18,6 +18,8 @@ import { DieIcon, RolledDie } from './DieIcon';
 import { Dice3DToggle } from './Dice3D';
 import { rollDrama } from '../lib/rollDrama';
 import { Icon } from './Icon';
+import { HpButtons, hpTargets } from './HpQuick';
+import { useShallow } from 'zustand/react/shallow';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
 
@@ -121,6 +123,17 @@ function RollBody({ m }: { m: Message }) {
   );
 }
 
+/** SL: Wurfsumme als Schaden/Heilung auf die ausgewählten Figuren (nur bei Auswahl sichtbar). */
+function RollHp({ total }: { total: number }) {
+  const ids = useGame(useShallow((s) => (s.me?.role === 'gm' ? hpTargets(s) : [])));
+  if (!ids.length || total <= 0) return null;
+  return (
+    <div className="msg-hp" data-testid="roll-hp">
+      <HpButtons ids={ids} amount={total} compact />
+    </div>
+  );
+}
+
 function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
   const time = new Date(m.createdAt).toLocaleTimeString(t('timeLocale'), {
     hour: '2-digit',
@@ -162,7 +175,10 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         )}
       </div>
       {m.kind === 'roll' && m.roll ? (
-        <RollBody m={m} />
+        <>
+          <RollBody m={m} />
+          <RollHp total={m.roll.total} />
+        </>
       ) : (
         <div className="msg-text">{messageText(m)}</div>
       )}

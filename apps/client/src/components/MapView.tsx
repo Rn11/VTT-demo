@@ -434,7 +434,7 @@ class MapRenderer {
       }
       const draggable = this.canDrag(tok.id);
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
-      const highlighted = (isGm && s.selectedTokenId === tok.id) || tok.id === turnTokenId;
+      const highlighted = (isGm && s.selectedTokenIds.includes(tok.id)) || tok.id === turnTokenId;
       const onTurn = s.combat.active && tok.id === turnTokenId;
       view.update(tok, scene.gridSize, highlighted, draggable, ownerColor, {
         onTurn,
@@ -476,7 +476,7 @@ class MapRenderer {
   private onTokenDown(e: FederatedPointerEvent, id: string): void {
     if (e.button !== 0) return;
     e.stopPropagation();
-    if (this.state?.me?.role === 'gm') useGame.getState().selectToken(id);
+    if (this.state?.me?.role === 'gm') useGame.getState().selectToken(id, e.shiftKey);
     if (!this.canDrag(id)) return;
     const view = this.tokens.get(id)!;
     const p = this.world.toLocal(e.global);
@@ -523,7 +523,8 @@ class MapRenderer {
       this.ruler = { x: p.x, y: p.y };
       return;
     }
-    if (useGame.getState().selectedTokenId && e.button === 0) useGame.getState().selectToken(null);
+    if (useGame.getState().selectedTokenIds.length && e.button === 0 && !e.shiftKey)
+      useGame.getState().selectToken(null);
     this.pan = { x: e.global.x, y: e.global.y, wx: this.world.x, wy: this.world.y };
   }
 

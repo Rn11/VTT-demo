@@ -75,6 +75,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Ziehen auf die Karte (Bogen + Figur + Porträt), Gegenstände/Zauber in Bögen.
 36. ✓ **[+] Kompendium erweitert:** englische SRD-Texte, eigene Einträge für CoC/Delta Green/Shadowdark mit
     Systemfilter und Bögen im jeweiligen Format, 6 neue Porträts (Tier, Drache, Schleim, Wiedergänger, Grauen, Agent).
+37. ✓ **[+] Schaden und Heilung:** SL wählt mehrere Figuren (Umschalt+Klick), wendet Betrag oder Wurfsumme aus dem
+    Protokoll als Schaden, halben Schaden oder Heilung an; endet bei 0 bzw. Maximum, Bögen ziehen mit.
 
 ## Später / offen
 

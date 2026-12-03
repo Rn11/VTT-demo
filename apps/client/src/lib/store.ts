@@ -106,6 +106,8 @@ export interface GameState {
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */
   viewSceneId: string | null;
   selectedTokenId: string | null;
+  /** Lokal (SL): alle ausgewählten Figuren (Umschalt+Klick), enthält `selectedTokenId`. */
+  selectedTokenIds: string[];
   /** Lokal: offener Reiter der Seitenleiste. */
   sidebarTab: SidebarTab;
   sfx: { assetId: string; volume: number; n: number } | null;
@@ -127,7 +129,8 @@ export interface GameState {
   pushError(text: string): void;
   markHandoutsSeen(): void;
   setViewScene(id: string | null): void;
-  selectToken(id: string | null): void;
+  /** `additive`: Figur zur Auswahl hinzufügen bzw. wieder herausnehmen (Umschalt+Klick). */
+  selectToken(id: string | null, additive?: boolean): void;
   setSidebarTab(tab: SidebarTab): void;
   setMapTool(tool: MapTool): void;
   setFogBrush(cells: number): void;
@@ -185,6 +188,7 @@ const empty = {
   unseenHandouts: [],
   viewSceneId: null,
   selectedTokenId: null,
+  selectedTokenIds: [],
   sidebarTab: 'log' as SidebarTab,
   sfx: null,
   mapTool: 'pan' as MapTool,
@@ -241,6 +245,7 @@ export const useGame = create<GameState>((set, get) => ({
             prev.selectedTokenId && s.tokens.some((x) => x.id === prev.selectedTokenId)
               ? prev.selectedTokenId
               : null,
+          selectedTokenIds: prev.selectedTokenIds.filter((id) => s.tokens.some((x) => x.id === id)),
         });
         return;
       }
@@ -277,6 +282,8 @@ export const useGame = create<GameState>((set, get) => ({
         delete current[msg.id];
         const patch: Partial<GameState> = { [key]: current } as Partial<GameState>;
         if (msg.kind === 'token' && get().selectedTokenId === msg.id) patch.selectedTokenId = null;
+        if (msg.kind === 'token' && get().selectedTokenIds.includes(msg.id))
+          patch.selectedTokenIds = get().selectedTokenIds.filter((x) => x !== msg.id);
         if (msg.kind === 'scene' && get().viewSceneId === msg.id)
           patch.viewSceneId = get().adventure?.activeSceneId ?? null;
         if (msg.kind === 'handout')
@@ -330,8 +337,15 @@ export const useGame = create<GameState>((set, get) => ({
   dismissError: (id) => set({ errors: get().errors.filter((e) => e.id !== id) }),
   pushError: (text) => set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text }] }),
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
-  setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null }),
-  selectToken: (selectedTokenId) => set({ selectedTokenId }),
+  setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null, selectedTokenIds: [] }),
+  selectToken: (id, additive = false) => {
+    if (id === null) return set({ selectedTokenId: null, selectedTokenIds: [] });
+    if (!additive) return set({ selectedTokenId: id, selectedTokenIds: [id] });
+    const ids = get().selectedTokenIds;
+    if (!ids.includes(id)) return set({ selectedTokenId: id, selectedTokenIds: [...ids, id] });
+    const rest = ids.filter((x) => x !== id);
+    set({ selectedTokenId: rest.at(-1) ?? null, selectedTokenIds: rest });
+  },
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setMapTool: (mapTool) => set({ mapTool }),
   setFogBrush: (fogBrush) => set({ fogBrush }),

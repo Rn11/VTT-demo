@@ -45,6 +45,15 @@ Nur Spielleitung (bis zu 100 Einträge):
 - Ist ein verdeckter Eintrag am Zug, sehen Spieler in der Leiste „Verdeckter Zug“. Spieler können für verdeckte Einträge nicht würfeln oder den Zug beenden.
 - Initiative-Würfe und Meldungen zu endenden Effekten verdeckter Einträge sind im Protokoll verdeckt (nur Spielleitung).
 
+## Schaden und Heilung
+
+Nur Spielleitung. Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten:
+
+- Figur anklicken wählt sie aus, **Umschalt+Klick** nimmt weitere dazu (oder wieder heraus). Klick auf leere Karte hebt die Auswahl auf.
+- Kasten unten rechts auf der Karte (bzw. „LP ändern“ im Figuren-Formular): **Betrag** eintippen, dann **Schaden**, **Halb** (halber Schaden, abgerundet, z. B. Rettungswurf geschafft) oder **Heilen**.
+- Im **Protokoll** stehen bei ausgewählten Figuren unter jedem Wurf Knöpfe **−Summe**, **½ Summe**, **+Summe**: Schadenswurf mit einem Klick anwenden.
+- Schaden endet bei 0, Heilung beim Maximum. Verknüpfte Charakterbögen ziehen mit. Der Server rechnet; Spieler dürfen das nicht.
+
 ## Initiative-Leiste
 
 ![Kampf aus Sicht der Spielleitung: Initiative-Leiste oben, Reihenfolge rechts, Zug-Fenster für Monster](bilder/kampf-sl.webp)

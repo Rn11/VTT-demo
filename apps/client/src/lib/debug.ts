@@ -65,6 +65,7 @@ export function summarizeState(s: GameState) {
     activeSceneId: s.adventure?.activeSceneId ?? null,
     viewSceneId: s.viewSceneId,
     selectedTokenId: s.selectedTokenId,
+    selectedTokenIds: s.selectedTokenIds,
     sidebarTab: s.sidebarTab,
     mapTool: s.mapTool,
     online: s.online,

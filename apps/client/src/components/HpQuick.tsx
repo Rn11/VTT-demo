@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { hpDelta, type HpChange, type Token } from '@vtt/shared';
+import { send } from '../lib/socket';
+import { useGame, type GameState } from '../lib/store';
+import { t, type TextKey } from '../i18n';
+
+const CHANGES: { change: HpChange; label: TextKey; hint: TextKey; sign: string }[] = [
+  { change: 'damage', label: 'hpDamage', hint: 'hpDamageHint', sign: '−' },
+  { change: 'half', label: 'hpHalf', hint: 'hpHalfHint', sign: '½' },
+  { change: 'heal', label: 'hpHeal', hint: 'hpHealHint', sign: '+' },
+];
+
+const hasHp = (tok: Token | undefined): tok is Token =>
+  !!tok && (tok.hp !== null || tok.hpMax !== null);
+
+/** Ausgewählte Figuren der SL, die Lebenspunkte haben. */
+export function hpTargets(s: GameState): string[] {
+  return s.selectedTokenIds.filter((id) => hasHp(s.tokens[id]));
+}
+
+/** Schaden/Heilung auf Figuren schicken (Server rechnet, schreibt verknüpfte Bögen mit). */
+export function applyHp(ids: string[], amount: number, change: HpChange): void {
+  const delta = hpDelta(amount, change);
+  if (ids.length && delta !== 0) send({ type: 'token.hpDelta', ids, delta });
+}
+
+/** Die drei Knöpfe Schaden / Halb / Heilen für einen Betrag. */
+export function HpButtons({
+  ids,
+  amount,
+  compact = false,
+}: {
+  ids: string[];
+  amount: number | null;
+  compact?: boolean;
+}) {
+  const ok = ids.length > 0 && amount !== null && amount > 0;
+  return (
+    <span className="hp-buttons" role="group" aria-label={t('hpApply')}>
+      {CHANGES.map(({ change, label, hint, sign }) => (
+        <button
+          key={change}
+          type="button"
+          className={`small ${change === 'heal' ? 'secondary' : 'danger'}`}
+          title={t(hint, { n: String(ids.length) })}
+          aria-label={compact ? t(hint, { n: String(ids.length) }) : undefined}
+          disabled={!ok}
+          data-testid={`hp-${change}`}
+          onClick={() => ok && applyHp(ids, amount, change)}
+        >
+          {compact ? (change === 'half' ? `½ ${amount}` : `${sign}${amount}`) : t(label)}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** Betrag eintippen und auf alle ausgewählten Figuren anwenden (SL). */
+export function HpQuick() {
+  const ids = useGame(useShallow(hpTargets));
+  const [text, setText] = useState('');
+  if (!ids.length) return null;
+  const n = Number(text);
+  const amount = text.trim() !== '' && Number.isInteger(n) && n > 0 && n <= 99_999 ? n : null;
+  return (
+    <div className="hp-quick" data-testid="hp-quick">
+      <label className="inline">
+        {ids.length > 1 ? t('hpApplyMany', { n: String(ids.length) }) : t('hpApply')}
+        <input
+          className="narrow"
+          inputMode="numeric"
+          placeholder={t('hpAmount')}
+          aria-label={t('hpAmount')}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <HpButtons ids={ids} amount={amount} />
+    </div>
+  );
+}
