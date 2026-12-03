@@ -262,6 +262,7 @@ export const de = {
   advDodge: 'Ziel weicht aus',
   advHelp: 'Hilfe eines Verbündeten',
   cond_hidden: 'versteckt',
+  cond_flying: 'fliegend',
   logSaveRepeatOk: '{name} wiederholt den Rettungswurf gegen „{effect}“ (SG {dc}): geschafft.',
   logConcSaveOk: '{name}: Konzentrationswurf (KO-Rettung, SG {dc}) geschafft – Zauber hält.',
   logConcSaveFail: '{name}: Konzentrationswurf (KO-Rettung, SG {dc}) misslungen.',
@@ -459,6 +460,8 @@ export const de = {
   tokenTremorsenseHint:
     'Spürt Figuren in Reichweite durch den Boden, auch unsichtbare und im Dunkeln. Zeigt keine Karte.',
   tokenTruesight: 'Wahre Sicht',
+  tokenFlyingProne:
+    'Liegt im Flug: stürzt ab (1W6 Wucht je 3 m Fallhöhe), außer die Figur kann schweben.',
   tokenTruesightHint:
     'Sieht in Reichweite Unsichtbares und in jeder Dunkelheit wie bei hellem Licht.',
   light_0: 'keins',
@@ -532,6 +535,7 @@ export const de = {
   drawCircle: 'Kreis',
   drawCone: 'Kegel',
   drawBurst: 'Explosion',
+  drawDarkness: 'Magische Dunkelheit',
   drawText: 'Text',
   drawErase: 'Radierer',
   drawColor: 'Farbe',

@@ -14,6 +14,7 @@ import {
   type Scene,
   type Wall,
   darkReach,
+  inDarkZone,
 } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
@@ -24,6 +25,7 @@ import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
 import { WallEditor } from './map/WallEditor';
 import { DoorLayer } from './map/DoorLayer';
+import { DarkZoneLayer } from './map/DarkZoneLayer';
 import { WeatherLayer } from './map/WeatherLayer';
 import { LightingLayer, type LightSource, type Viewer } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
@@ -108,6 +110,7 @@ class MapRenderer {
   private preview = new Graphics();
   private walls = new WallEditor(() => this.sceneId);
   private doors = new DoorLayer();
+  private darkZones = new DarkZoneLayer();
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
@@ -163,6 +166,7 @@ class MapRenderer {
       this.grid,
       this.draw.layer.root,
       this.lighting.glow,
+      this.darkZones.root,
       this.trail.root,
       this.tokenLayer,
       this.lighting.dark,
@@ -252,7 +256,9 @@ class MapRenderer {
         if (!tok) continue;
         const half = (tok.size * scene.gridSize) / 2;
         const { x, y } = view.root;
-        const target = tok.light > 0 ? tok.light * scene.gridSize + half : 0;
+        // Lichtquellen in magischer Dunkelheit leuchten nicht (wie litCircles).
+        const lit = tok.light > 0 && !inDarkZone(scene, tok.x, tok.y);
+        const target = lit ? tok.light * scene.gridSize + half : 0;
         const step = stepLight(this.litShown.get(id), target, dtMs, reduced);
         shown.set(id, step.shown);
         fading ||= step.busy;
@@ -308,6 +314,7 @@ class MapRenderer {
     }
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
+    this.darkZones.sync(scene.darkZones ?? [], s.me?.role === 'gm');
     this.syncSignals(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
     const isGm = s.me?.role === 'gm';
@@ -373,6 +380,7 @@ class MapRenderer {
     this.fog.reset();
     this.lighting.reset();
     this.draw.clear();
+    this.darkZones.clear();
     this.fogEditor.cancel();
     this.walls.cancel();
   }
@@ -857,6 +865,7 @@ class MapRenderer {
     this.lighting.destroy();
     this.walls.destroy();
     this.doors.destroy();
+    this.darkZones.destroy();
     this.weather.destroy();
     this.motes.destroy();
     const c = this.app.canvas;

@@ -10,7 +10,7 @@ import {
   type Rng,
   type Token,
 } from '@vtt/shared';
-import { getOne, parseJson, toCharacter, toToken } from './repo';
+import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 
@@ -177,6 +177,27 @@ function dropCombatEffects(ctx: ConditionCtx, rec: Concentration): Set<string> {
   return kept;
 }
 
+/** Laufende Konzentration des Sprechers (Bogen- bzw. Figuren-ID als Schlüssel), sonst null. */
+export function concentrationKeyOf(ctx: ConditionCtx, as: string): string | null {
+  const caster = casterOf(ctx, as);
+  return caster && load(ctx)[caster.key] ? caster.key : null;
+}
+
+/** Magische Dunkelheit, die an dieser Konzentration hängt, verschwindet mit ihr. */
+function dropDarkZones(ctx: ConditionCtx, key: string): void {
+  const rows = ctx.db
+    .prepare('SELECT * FROM scenes WHERE adventure_id = ?')
+    .all(ctx.advId) as Record<string, unknown>[];
+  for (const sc of rows.map(toScene)) {
+    const darkZones = sc.darkZones.filter((z) => z.concentration !== key);
+    if (darkZones.length === sc.darkZones.length) continue;
+    ctx.db
+      .prepare('UPDATE scenes SET dark_zones = ? WHERE id = ?')
+      .run(JSON.stringify(darkZones), sc.id);
+    ctx.rooms.broadcastEntity(ctx.advId, 'scene', { ...sc, darkZones });
+  }
+}
+
 /** Konzentration beenden: Zustände des Zaubers fallen weg, Wirker verliert „konzentriert“. */
 export function endConcentration(ctx: ConditionCtx, key: string, why: ConcentrationEnd): void {
   const s = load(ctx);
@@ -185,6 +206,7 @@ export function endConcentration(ctx: ConditionCtx, key: string, why: Concentrat
   if (rec) {
     const { [key]: _gone, ...rest } = s;
     store(ctx, rest);
+    dropDarkZones(ctx, key);
     const kept = dropCombatEffects(ctx, rec);
     for (const e of rec.effects)
       if (!kept.has(`${e.tokenId}:${e.condition}`))

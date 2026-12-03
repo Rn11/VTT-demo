@@ -15,6 +15,7 @@ export * from './clocks';
 export * from './decks';
 export * from './journal';
 export * from './walls';
+export * from './magicDarkness';
 export * from './compendium';
 export * from './srd';
 export * from './compendium-i18n';

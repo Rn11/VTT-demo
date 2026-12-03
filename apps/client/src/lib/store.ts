@@ -49,6 +49,7 @@ export type DrawTool =
   | 'draw-circle'
   | 'draw-cone'
   | 'draw-burst'
+  | 'draw-darkness'
   | 'draw-text';
 export type MapTool =
   | 'pan'

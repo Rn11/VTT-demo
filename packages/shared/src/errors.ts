@@ -25,6 +25,7 @@ const ENTITIES = {
   deck: ['Kartenstapel', 'Deck'],
   journal: ['Tagebucheintrag', 'Journal entry'],
   door: ['Tür', 'Door'],
+  darkZone: ['Dunkelzone', 'Darkness area'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
 } as const satisfies Record<string, readonly [string, string]>;
 
@@ -98,6 +99,10 @@ const TEXTS = {
   quickRollInvalid: ['Schnellwurf „{label}“: {detail}', 'Quick roll “{label}”: {detail}'],
   diceExpression: ['Würfelausdruck: {detail}', 'Dice expression: {detail}'],
   invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],
+  tooManyDarkZones: [
+    'Zu viele Zonen magischer Dunkelheit auf dieser Karte.',
+    'Too many areas of magical darkness on this map.',
+  ],
   tooManyDrawings: [
     'Zu viele Zeichnungen auf dieser Karte. Bitte aufräumen.',
     'Too many drawings on this map. Please clean up.',

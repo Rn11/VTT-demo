@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Character, Token } from '@vtt/shared';
-import { shownSceneId, useGame } from './store';
+import { shownSceneId, useGame, type GameState } from './store';
 
 /*
  * „Ich spiele als …“: Für welchen Charakter dieser Browser spricht und würfelt.
@@ -71,6 +71,17 @@ export function speakerOptions(
   return [...chars, ...figures];
 }
 
+type SpeakerState = Pick<GameState, 'characters' | 'tokens' | 'me'> & { sceneId: string | null };
+
+function pickSpeaker(st: SpeakerState, stored: string | null | undefined): string | null {
+  const { me } = st;
+  const options = speakerOptions(st.characters, st.tokens, st.sceneId, me?.role, me?.playerId);
+  if (stored === null) return null;
+  if (stored && options.some((c) => c.id === stored)) return stored;
+  // Nichts (Gültiges) gewählt: Spieler mit genau einem Charakter sprechen automatisch als dieser.
+  return me?.role === 'player' && options.length === 1 ? options[0]!.id : null;
+}
+
 /** Aktuell gewählter Sprecher (oder null = ohne Charakter). */
 export function useSpeaker(): string | null {
   const adventureId = useGame((s) => s.adventure?.id);
@@ -85,9 +96,11 @@ export function useSpeaker(): string | null {
     },
     () => read(adventureId),
   );
-  const options = speakerOptions(characters, tokens, sceneId, me?.role, me?.playerId);
-  if (stored === null) return null;
-  if (stored && options.some((c) => c.id === stored)) return stored;
-  // Nichts (Gültiges) gewählt: Spieler mit genau einem Charakter sprechen automatisch als dieser.
-  return me?.role === 'player' && options.length === 1 ? options[0]!.id : null;
+  return pickSpeaker({ characters, tokens, me, sceneId }, stored);
+}
+
+/** Sprecher außerhalb von React (z. B. Kartenwerkzeuge). */
+export function currentSpeaker(): string | null {
+  const s = useGame.getState();
+  return pickSpeaker({ ...s, sceneId: shownSceneId(s) }, read(s.adventure?.id));
 }

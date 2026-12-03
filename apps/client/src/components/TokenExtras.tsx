@@ -222,6 +222,11 @@ export function TokenExtras({ token }: { token: Token }) {
           </button>
         ))}
       </div>
+      {token.conditions.includes('flying') && token.conditions.includes('prone') && (
+        <p className="fall-hint" role="note" data-testid="fall-hint">
+          {t('tokenFlyingProne')}
+        </p>
+      )}
     </div>
   );
 }

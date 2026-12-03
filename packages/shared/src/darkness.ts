@@ -1,5 +1,6 @@
 import type { Scene, Token } from './types';
 import { pointInPolygon } from './fog';
+import { inDarkZone } from './magicDarkness';
 import { blockingWalls, distanceToSegment, visibilityPolygon, type Wall } from './walls';
 
 /**
@@ -22,14 +23,15 @@ export const isDarkBurned = (scene: Pick<Scene, 'darkness'>): boolean =>
 /**
  * Lichtkreise der übergebenen Figuren dieser Szene, wie sie die Karte zeichnet:
  * helles Licht = Radius in Feldern + halbe Figur, dämmriges reicht doppelt so weit.
+ * Lichter in magischer Dunkelheit leuchten nicht.
  */
 export function litCircles(
-  scene: Pick<Scene, 'id' | 'gridSize'>,
+  scene: Pick<Scene, 'id' | 'gridSize'> & Partial<Pick<Scene, 'darkZones'>>,
   tokens: readonly Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light'>[],
 ): LitCircle[] {
   const out: LitCircle[] = [];
   for (const t of tokens) {
-    if (t.sceneId !== scene.id || t.light <= 0) continue;
+    if (t.sceneId !== scene.id || t.light <= 0 || inDarkZone(scene, t.x, t.y)) continue;
     const bright = t.light * scene.gridSize + (t.size * scene.gridSize) / 2;
     out.push({ x: Math.round(t.x), y: Math.round(t.y), r: Math.round(2 * bright) });
   }
@@ -76,7 +78,7 @@ export function darkvisionCircles(
 }
 
 export function darkView(
-  scene: Pick<Scene, 'id' | 'gridSize' | 'walls' | 'doors'>,
+  scene: Pick<Scene, 'id' | 'gridSize' | 'walls' | 'doors'> & Partial<Pick<Scene, 'darkZones'>>,
   tokens: readonly (SensingToken & Pick<Token, 'light'>)[],
   playerId: string,
 ): DarkView {

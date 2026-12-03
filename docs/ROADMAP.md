@@ -166,5 +166,10 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     automatisch. Blindsicht/Erschütterungssinn ignorieren Dunkelheit, blind, unsichtbar; Wahre Sicht sieht Unsichtbares und
     im Dunkeln. Hebt Vorteil/Nachteil aus „blind“/„unsichtbar“ auf, gilt beim Verstecken. Unsichtbare SL-Figuren erreichen
     Spieler nur, wenn eine eigene Figur sie wahrnimmt; Blindsicht/Wahre Sicht zeigen im Dunkeln ihren Umkreis.
+66. ✓ **[+] Magische Dunkelheit und Fliegen (D&D 5e):** Werkzeug „Magische Dunkelheit“ (Zeichnen; Klick = Zauber
+    „Dunkelheit“, 4,5 m) für SL und Spieler, hängt an der Konzentration des Sprechers und endet mit ihr. Darin kein Licht,
+    Dunkelsicht hilft nicht (auch nicht hindurch); Blindsicht, Erschütterungssinn, Wahre Sicht schon. Figuren darin erreichen
+    Spieler nur bei Wahrnehmung. Zustand „fliegend“: Erschütterungssinn spürt sie nicht, Flugbewegung (Bogenfeld
+    „Fliegen (m)“, Kompendium) zählt im Kampf; liegend im Flug zeigt einen Sturz-Hinweis. Zauber „Dunkelheit“ im Kompendium.
 
 ## Später / offen

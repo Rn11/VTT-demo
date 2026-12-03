@@ -88,6 +88,7 @@ import {
   tempOrNull,
 } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
+import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { resolveAttack } from './attack';
@@ -565,6 +566,15 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   if (msg.type.startsWith('drawing.')) {
     const ctxD = { db, rooms, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
     handleDrawing(ctxD, msg as DrawingMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('darkzone.')) {
+    const cc = conditionCtxOf(ctx);
+    handleDarkZone(
+      { ...cc, activeSceneId: adv.activeSceneId, viewer: conn.viewer },
+      msg as DarkZoneMessage,
+    );
     return;
   }
 

@@ -19,4 +19,5 @@ export const CONDITION_ICONS: Record<Condition, string> = {
   paralyzed: '‖',
   grappled: '✊',
   hidden: '◍',
+  flying: '⇡',
 };

@@ -68,6 +68,20 @@ export interface Scene {
   walls: Wall[];
   /** Türen in Wänden; geschlossene halten Licht auf. */
   doors: Door[];
+  /** Magische Dunkelheit (siehe magicDarkness.ts). */
+  darkZones: DarkZone[];
+}
+
+/** Kreis magischer Dunkelheit in Kartenpixeln. */
+export interface DarkZone {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  /** 'gm' oder Spieler-ID (Spieler entfernen nur eigene). */
+  authorId: string;
+  /** Bogen-/Figuren-ID des Wirkers, an dessen Konzentration die Zone hängt; Spieler sehen null. */
+  concentration: string | null;
 }
 
 export interface Token {
@@ -124,6 +138,7 @@ export const CONDITIONS = [
   'paralyzed',
   'grappled',
   'hidden',
+  'flying',
 ] as const;
 export type Condition = (typeof CONDITIONS)[number];
 

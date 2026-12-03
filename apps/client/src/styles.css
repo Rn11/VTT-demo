@@ -3020,3 +3020,11 @@ button {
   gap: 0.3rem;
   margin-top: 0.3rem;
 }
+
+/* Liegend im Flug: Hinweis auf Sturz (Fliegen). */
+.fall-hint {
+  margin: 0.4rem 0 0;
+  padding: 0.3rem 0.5rem;
+  border-left: 3px solid var(--warn);
+  font-size: 0.85em;
+}

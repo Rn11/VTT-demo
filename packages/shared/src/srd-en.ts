@@ -175,6 +175,10 @@ const SPELLS: Record<string, Pair> = {
     '3rd level · Abjuration · 120 ft',
     'Ends spells of 3rd level or lower; higher: check DC 10 + spell level.',
   ],
+  darkness: [
+    '2nd level · Evocation · 60 ft, 15-ft radius, concentration',
+    "Magical darkness (10 minutes): darkvision can't see through it, nonmagical light can't illuminate it.",
+  ],
   fly: [
     '3rd level · Transmutation · touch, concentration',
     'The target gains a flying speed of 60 ft for 10 minutes.',

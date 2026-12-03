@@ -21,7 +21,8 @@ function combatantToken(s: GameState, c: Combatant): Token | undefined {
 export function moveBudget(s: GameState, c: Combatant): MoveBudget {
   const tok = combatantToken(s, c);
   const charId = tok?.characterId ?? c.characterId;
-  const base = speedFromValues(charId ? s.characters[charId]?.values : undefined);
+  const values = charId ? s.characters[charId]?.values : undefined;
+  const base = speedFromValues(values, tok?.conditions ?? []);
   const dash = c.dash ?? false;
   return {
     moved: c.moved ?? 0,

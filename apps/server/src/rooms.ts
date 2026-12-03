@@ -206,14 +206,15 @@ export class Rooms {
       this.refreshCombat(adventureId);
     if (kind === 'scene') return this.refreshPlayerViews(adventureId);
     if (kind !== 'token') return;
-    // Figuren bewegen Licht, Augen und Sinne: Fremdes hängt nur in eingebrannter Dunkelheit oder
-    // bei unsichtbaren SL-Figuren (Blindsicht, Wahre Sicht …) davon ab.
+    // Figuren bewegen Licht, Augen und Sinne: Fremdes hängt nur in eingebrannter oder magischer
+    // Dunkelheit oder bei unsichtbaren SL-Figuren (Blindsicht, Wahre Sicht …) davon ab.
     const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
     const active = activeSceneId
       ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
       : null;
     if (!active) return;
-    if (isDarkBurned(active) || this.hasInvisibleNpc(adventureId, active.id))
+    const magicDark = active.darkZones.length > 0;
+    if (isDarkBurned(active) || magicDark || this.hasInvisibleNpc(adventureId, active.id))
       this.refreshPlayerViews(adventureId);
   }
 
