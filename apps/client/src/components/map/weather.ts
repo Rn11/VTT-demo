@@ -19,12 +19,12 @@ export function hash01(i: number, k: number): number {
 
 const wrap = (v: number, size: number) => ((v % size) + size) % size;
 
-/** Anzahl Partikel je Wetter und Bildschirmfläche (gedeckelt). */
-export function particleCount(weather: Weather, width: number, height: number): number {
+/** Anzahl Partikel je Wetter und Bildschirmfläche (gedeckelt), `share` = Anteil je Grafikqualität. */
+export function particleCount(weather: Weather, width: number, height: number, share = 1): number {
   const per = { none: 0, rain: 6000, snow: 14000, mist: 120000 }[weather];
   if (!per) return 0;
   const max = { none: 0, rain: 300, snow: 160, mist: 14 }[weather];
-  return Math.min(max, Math.max(4, Math.round((width * height) / per)));
+  return Math.max(4, Math.round(Math.min(max, (width * height) / per) * share));
 }
 
 /** Position von Partikel i zur Zeit t (Sekunden) auf einer Fläche w × h. */

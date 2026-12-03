@@ -1,13 +1,11 @@
 import { Graphics } from 'pixi.js';
 import type { Condition } from '@vtt/shared';
+import { qualityParams } from '../../lib/quality';
 
 /**
  * Animierte Auren für Zustände: farbiger Schein unter der Figur, kleine Teilchen darüber.
  * Alles aus der Zeit berechnet (kein Zustand je Teilchen), daher billig und ohne Drift.
  */
-
-/** Wie renderLoop AMBIENT_MS: öfter wird bei Daueranimationen ohnehin nicht gezeichnet. */
-const DRAW_MS = 50;
 
 type Motion = 'rise' | 'fall' | 'orbit' | 'crown' | 'spin' | 'wisp';
 
@@ -150,7 +148,8 @@ export class ConditionAura {
 
   /** Neu zeichnen höchstens mit der Bildrate der Daueranimationen (Geometrie neu bauen kostet). */
   tick(now: number): void {
-    if (!this.animated || now - this.lastDraw < DRAW_MS) return;
+    // Öfter als die Bildrate der Daueranimationen (Grafikqualität) wird ohnehin nicht gezeichnet.
+    if (!this.animated || now - this.lastDraw < qualityParams().ambientMs) return;
     this.lastDraw = now;
     this.draw(now);
   }

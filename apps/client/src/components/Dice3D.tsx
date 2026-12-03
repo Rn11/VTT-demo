@@ -4,6 +4,12 @@ import type { Message } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { useMotion } from '../lib/motion';
+import {
+  pauseQualityWatch,
+  QUALITY_SETTINGS,
+  useQuality,
+  type QualitySetting,
+} from '../lib/quality';
 import { DICE_SIZE_DEFAULT, DICE_STYLES, type DiceStyle } from '../lib/diceOptions';
 import { diceHits, useSfx } from '../lib/sfx';
 import { Icon } from './Icon';
@@ -103,6 +109,15 @@ const STYLE_LABEL = {
   classic: 'diceStyleClassic',
 } as const;
 
+const QUALITY_LABEL = {
+  high: 'qualityHigh',
+  medium: 'qualityMedium',
+  low: 'qualityLow',
+} as const;
+
+/** 3D-Würfel blockieren beim Start und Rollen den Hauptthread: Qualitätsmessung so lange aus. */
+const DICE_WATCH_PAUSE_MS = 6000;
+
 /** Würfel- und Effekt-Optionen (pro Gerät): 3D an/aus, Aussehen der Würfel, weniger Bewegung. */
 export function Dice3DToggle() {
   const { on, toggle, style, setStyle, size, setSize, requestPreview } = useDice3D();
@@ -120,6 +135,7 @@ export function Dice3DToggle() {
   };
   const motion = useMotion();
   const sfx = useSfx();
+  const quality = useQuality();
   return (
     <details className="dice-options">
       <summary title={t('diceOptions')}>
@@ -165,6 +181,21 @@ export function Dice3DToggle() {
         <label className="check reduce-motion-toggle">
           <input type="checkbox" checked={motion.reduced} onChange={motion.toggle} />{' '}
           {t('reduceMotion')}
+        </label>
+        <label className="inline" title={t('qualityHint')}>
+          {t('quality')}
+          <select
+            value={quality.setting}
+            onChange={(e) => quality.setSetting(e.target.value as QualitySetting)}
+          >
+            {QUALITY_SETTINGS.map((q) => (
+              <option key={q} value={q}>
+                {q === 'auto'
+                  ? t('qualityAutoNow', { level: t(QUALITY_LABEL[quality.level]) })
+                  : t(QUALITY_LABEL[q])}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="check sfx-toggle">
           <input type="checkbox" checked={sfx.on} onChange={sfx.toggle} /> {t('sfxOn')}
@@ -220,6 +251,7 @@ export function Dice3DOverlay() {
         const el = host.current;
         if (!el || dice.length === 0) return;
         const color = m.authorId === 'gm' ? '#9b7ad1' : (s.players[m.authorId]?.color ?? '#c9a24a');
+        pauseQualityWatch(DICE_WATCH_PAUSE_MS);
         // Erst das Protokoll zeichnen lassen: three.js-Start und Simulation blockieren kurz den
         // Hauptthread (auf langsamen Geräten spürbar), der Wurf soll trotzdem sofort im Protokoll stehen.
         void afterPaint()
@@ -242,6 +274,7 @@ export function Dice3DOverlay() {
       const idle =
         window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, PREWARM_DELAY_MS));
       idle(() => {
+        pauseQualityWatch(DICE_WATCH_PAUSE_MS);
         void import('../lib/dice3d')
           .then((mod) => mod.prewarmDice(el, ownColor(), useDice3D.getState().style))
           .catch(() => undefined);
@@ -260,6 +293,7 @@ export function Dice3DOverlay() {
         if (d.preview === prev.preview || !d.on || !el) return;
         const color = ownColor();
         const value = 1 + Math.floor(Math.random() * 20);
+        pauseQualityWatch(DICE_WATCH_PAUSE_MS);
         void import('../lib/dice3d')
           .then((mod) => {
             if (mod.isPlaying()) return;

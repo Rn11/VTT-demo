@@ -21,7 +21,8 @@
     "test": "cross-env NODE_OPTIONS=--disable-warning=ExperimentalWarning vitest run",
     "e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test",
-    "wiki:bilder": "npm run build && playwright test -c scripts/wiki-bilder/playwright.config.ts"
+    "wiki:bilder": "npm run build && playwright test -c scripts/wiki-bilder/playwright.config.ts",
+    "leistung": "playwright test -c scripts/leistung/playwright.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

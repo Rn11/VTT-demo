@@ -39,6 +39,7 @@ import { Dice3DOverlay } from './Dice3D';
 import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
+import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepLight } from '../lib/lightFade';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
@@ -200,6 +201,7 @@ class MapRenderer {
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
     this.weather.tick(now, this.app.screen.width, this.app.screen.height);
+    reportFrame(ticker.deltaMS, this.ambient);
   };
 
   /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen). */
@@ -240,7 +242,17 @@ class MapRenderer {
       for (const [id, view] of this.tokens)
         if (s.tokens[id]?.ownerPlayerId === me)
           viewers.push({ id, x: view.root.x, y: view.root.y });
-    this.lighting.update(scene, lights, s.me?.role === 'gm', now, !reduced, viewers);
+    const q = qualityParams();
+    this.lighting.update(
+      scene,
+      lights,
+      s.me?.role === 'gm',
+      now,
+      !reduced,
+      viewers,
+      q.flickerDark,
+      q.ambientMs,
+    );
     return fading;
   }
 
@@ -805,6 +817,11 @@ export function mapCenter(): { x: number; y: number } | null {
   return current?.center() ?? null;
 }
 
+/** Pixeldichte der Karte: höchstens die des Geräts, gedeckelt je Grafikqualität. */
+function mapResolution(): number {
+  return Math.min(qualityParams().maxResolution, window.devicePixelRatio || 1);
+}
+
 function isCoarsePointer(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
 }
@@ -839,7 +856,7 @@ export function MapView() {
         background: '#120f0b',
         antialias: true,
         autoDensity: true,
-        resolution: Math.min(2, window.devicePixelRatio || 1),
+        resolution: mapResolution(),
       })
       .then(() => {
         if (cancelled) {
@@ -858,10 +875,21 @@ export function MapView() {
           () => r.ambient,
         );
         renderer.render(useGame.getState());
-        unsub = useGame.subscribe((s) => {
+        const unsubGame = useGame.subscribe((s) => {
           loop?.wake();
           renderer?.render(s);
         });
+        // Schwächere Grafikstufe: weniger Pixel (Handys haben oft 3× Pixeldichte).
+        const unsubQuality = useQuality.subscribe(() => {
+          const res = mapResolution();
+          if (res === app.renderer.resolution) return;
+          app.renderer.resize(app.screen.width, app.screen.height, res);
+          loop?.wake();
+        });
+        unsub = () => {
+          unsubGame();
+          unsubQuality();
+        };
       });
     return () => {
       cancelled = true;
