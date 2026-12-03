@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import type { ClientMessage } from '@vtt/shared';
+import { TABLE_EVENT_KEY, type ClientMessage, type ServerMessage } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
 import { getOne, toRollTable } from './repo';
@@ -13,6 +13,8 @@ export interface TableCtx {
   rooms: Rooms;
   advId: string;
   post: (m: NewMessage) => void;
+  /** Antwort nur an die anfragende Verbindung. */
+  reply: (m: ServerMessage) => void;
 }
 
 const clean = (rows: string[]) => rows.map((r) => r.trim()).filter(Boolean);
@@ -53,26 +55,24 @@ export function handleTable(ctx: TableCtx, msg: TableMessage): void {
     case 'table.roll': {
       const t = table(msg.id);
       if (t.rows.length === 0) throw new ActionError('tableEmpty');
-      const n = t.rows.length;
-      const value = randomInt(1, n + 1);
+      // Nur ein Vorschlag an die würfelnde SL; ins Protokoll kommt erst die Übernahme.
+      ctx.reply({
+        type: 'tableResult',
+        tableId: t.id,
+        index: randomInt(0, t.rows.length),
+        hidden: msg.hidden,
+      });
+      return;
+    }
+    case 'table.accept': {
+      const t = table(msg.id);
+      const result = t.rows[msg.index];
+      if (result === undefined) throw new ActionError('notFound', { what: 'table' });
       ctx.post({
-        kind: 'roll',
-        text: `${t.name}: ${t.rows[value - 1]}`,
-        roll: {
-          expression: `d${n}`,
-          terms: [
-            {
-              type: 'dice',
-              sign: 1,
-              count: 1,
-              sides: n,
-              keep: null,
-              rolls: [{ value, kept: true }],
-              subtotal: value,
-            },
-          ],
-          total: value,
-        },
+        kind: 'event',
+        text: `${t.name}: ${result}`,
+        i18n: { key: TABLE_EVENT_KEY, params: { table: t.name, result } },
+        roll: null,
         hidden: msg.hidden,
         characterName: null,
         target: null,

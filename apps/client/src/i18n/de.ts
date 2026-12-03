@@ -697,7 +697,17 @@ export const de = {
   tableRowsHint: '3 Goblins\nEin verirrter Händler\nNichts passiert',
   tableCount: '{n} Einträge',
   tableRollOpen: 'Würfeln',
-  tableRollHidden: 'Verdeckt',
+  tableRollHidden: 'Verdeckt würfeln',
+  tableFlowHint:
+    'Gewürfelte Ergebnisse siehst nur du. Erst „Übernehmen“ legt eine Ereigniskarte ins Protokoll.',
+  tableResultTitle: 'Gewürfelt – nur du siehst das',
+  tableResultPick: 'Anderes Ergebnis wählen',
+  tableResultHidden: 'Verdeckt (Karte nur für die Spielleitung)',
+  tableAccept: 'Übernehmen',
+  tableReroll: 'Neu würfeln',
+  tableDiscard: 'Verwerfen',
+  logTableEvent: '{table}: {result}',
+  hiddenEventInfo: 'verdeckt – nur die Spielleitung sieht das',
 
   dice3dHint: '3D-Würfel über der Karte zeigen (nur auf diesem Gerät)',
   diceOptions: 'Würfel & Effekte',

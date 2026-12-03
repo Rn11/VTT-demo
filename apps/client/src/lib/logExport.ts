@@ -16,6 +16,7 @@ function author(m: Message): string {
 }
 
 function body(m: Message): string {
+  if (m.kind === 'event') return `📜 ${escapeMd(messageText(m))}`;
   if (m.kind === 'roll' && m.roll) {
     const what = m.text ? `${escapeMd(m.text)}: ` : '';
     return `🎲 ${what}${diceExpr(m.roll.expression)} = **${m.roll.total}**`;
@@ -60,7 +61,8 @@ export function logToMarkdown(
       lines.push('', `## ${d}`, '');
       lastDay = d;
     }
-    lines.push(`- **${time(m.createdAt)}** ${author(m)}: ${indent(body(m))}${extras(m, players)}`);
+    const who = m.kind === 'event' ? '' : `${author(m)}: `;
+    lines.push(`- **${time(m.createdAt)}** ${who}${indent(body(m))}${extras(m, players)}`);
   }
   if (messages.length === 0) lines.push('', t('emptyLog'));
   return `${lines.join('\n')}\n`;

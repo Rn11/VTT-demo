@@ -115,7 +115,8 @@ export function cellsBetween(a: Footprint, b: Footprint, gridSize: number): numb
 
 /** Urteil über einen Angriff auf ein Ziel in `dist` Metern. */
 export type RangeVerdict =
-  { kind: AttackKind; long: boolean } | { blocked: 'reach' | 'range'; dist: number };
+  | { kind: AttackKind; long: boolean }
+  | { blocked: 'reach' | 'range'; dist: number };
 
 const EPS = 0.01;
 

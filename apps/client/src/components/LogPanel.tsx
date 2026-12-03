@@ -143,6 +143,23 @@ function RollHp({ total }: { total: number }) {
   );
 }
 
+/** Übernommenes Tabellenergebnis: Ereigniskarte ohne Werfenden und ohne Würfel. */
+function EventItem({ m }: { m: Message }) {
+  const table = String(m.i18n?.params.table ?? '');
+  const result = String(m.i18n?.params.result ?? m.text);
+  return (
+    <li className={`msg msg-event${m.hidden ? ' msg-hidden' : ''}`} data-testid="log-event">
+      {table && <div className="event-title">{table}</div>}
+      <div className="msg-text">{result}</div>
+      {m.hidden && (
+        <div className="hidden-note">
+          <Icon name="lock" /> {t('hiddenEventInfo')}
+        </div>
+      )}
+    </li>
+  );
+}
+
 function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
   const time = new Date(m.createdAt).toLocaleTimeString(t('timeLocale'), {
     hour: '2-digit',
@@ -418,13 +435,17 @@ export function LogPanel() {
       <LogDownload />
       <ol className="log" ref={list}>
         {messages.length === 0 && <li className="empty">{t('emptyLog')}</li>}
-        {messages.map((m) => (
-          <MessageItem
-            key={m.id}
-            m={m}
-            color={m.authorId === 'gm' ? 'var(--gm-ink)' : players[m.authorId]?.color}
-          />
-        ))}
+        {messages.map((m) =>
+          m.kind === 'event' ? (
+            <EventItem key={m.id} m={m} />
+          ) : (
+            <MessageItem
+              key={m.id}
+              m={m}
+              color={m.authorId === 'gm' ? 'var(--gm-ink)' : players[m.authorId]?.color}
+            />
+          ),
+        )}
       </ol>
       <div className="dice-box">
         <SpeakerSelect />

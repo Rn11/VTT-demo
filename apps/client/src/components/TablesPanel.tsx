@@ -24,6 +24,7 @@ function TableEditor({ table }: { table: RollTable }) {
     rows !== toText(table.rows) &&
     send({ type: 'table.update', id: table.id, rows: rows.split('\n').slice(0, 200) });
   const count = table.rows.length;
+  const roll = (hidden: boolean) => send({ type: 'table.roll', id: table.id, hidden });
 
   return (
     <li className="card roll-table" data-testid="roll-table">
@@ -50,7 +51,7 @@ function TableEditor({ table }: { table: RollTable }) {
             type="button"
             className="small"
             disabled={count === 0}
-            onClick={() => send({ type: 'table.roll', id: table.id, hidden: false })}
+            onClick={() => roll(false)}
           >
             <Icon name="dice" /> {t('tableRollOpen')}
           </button>
@@ -58,7 +59,7 @@ function TableEditor({ table }: { table: RollTable }) {
             type="button"
             className="small secondary"
             disabled={count === 0}
-            onClick={() => send({ type: 'table.roll', id: table.id, hidden: true })}
+            onClick={() => roll(true)}
           >
             <Icon name="lock" /> {t('tableRollHidden')}
           </button>
@@ -72,8 +73,67 @@ function TableEditor({ table }: { table: RollTable }) {
             {t('delete')}
           </button>
         </div>
+        <TableResult table={table} onReroll={roll} />
       </div>
     </li>
+  );
+}
+
+interface TableResultProps {
+  table: RollTable;
+  onReroll: (hidden: boolean) => void;
+}
+
+/** Vorschlag nach dem Würfeln: nur lokal bei der SL, bis er übernommen wird. */
+function TableResult({ table, onReroll }: TableResultProps) {
+  const result = useGame((s) => (s.tableResult?.tableId === table.id ? s.tableResult : null));
+  const setResult = useGame((s) => s.setTableResult);
+  if (!result || result.index >= table.rows.length) return null;
+  const update = (patch: Partial<typeof result>) => setResult({ ...result, ...patch });
+  const accept = () => {
+    send({ type: 'table.accept', id: table.id, index: result.index, hidden: result.hidden });
+    setResult(null);
+  };
+  return (
+    <div
+      className="table-result"
+      role="group"
+      aria-label={t('tableResultTitle')}
+      data-testid="table-result"
+    >
+      <span className="muted">{t('tableResultTitle')}</span>
+      <strong className="table-result-text">{table.rows[result.index]}</strong>
+      <select
+        value={result.index}
+        aria-label={t('tableResultPick')}
+        onChange={(e) => update({ index: Number(e.target.value) })}
+      >
+        {table.rows.map((row, i) => (
+          <option key={i} value={i}>
+            {i + 1}. {row}
+          </option>
+        ))}
+      </select>
+      <label className="row">
+        <input
+          type="checkbox"
+          checked={result.hidden}
+          onChange={(e) => update({ hidden: e.target.checked })}
+        />
+        {t('tableResultHidden')}
+      </label>
+      <div className="row">
+        <button type="button" className="small" onClick={accept}>
+          {t('tableAccept')}
+        </button>
+        <button type="button" className="small secondary" onClick={() => onReroll(result.hidden)}>
+          <Icon name="dice" /> {t('tableReroll')}
+        </button>
+        <button type="button" className="link" onClick={() => setResult(null)}>
+          {t('tableDiscard')}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -94,6 +154,7 @@ export function TablesPanel() {
         }
       >
         <p className="muted">{t('tablesHint')}</p>
+        <p className="muted">{t('tableFlowHint')}</p>
         {sorted.length === 0 && <p className="empty">{t('noTables')}</p>}
         <ul className="cards">
           {sorted.map((x) => (

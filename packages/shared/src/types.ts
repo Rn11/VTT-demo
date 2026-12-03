@@ -280,7 +280,8 @@ export interface LibraryAsset extends Asset {
   adventureName: string;
 }
 
-export type MessageKind = 'chat' | 'roll' | 'system';
+/** `event` = übernommenes Tabellenergebnis als Ereigniskarte (ohne Würfel, ohne Werfenden). */
+export type MessageKind = 'chat' | 'roll' | 'system' | 'event';
 
 export interface Message {
   id: string;
@@ -398,4 +399,6 @@ export type ServerMessage =
   | { type: 'ruler'; from: string; sceneId: string; line: RulerLine | null }
   | { type: 'combat'; state: Combat }
   | { type: 'presence'; online: string[] }
+  /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
+  | { type: 'tableResult'; tableId: string; index: number; hidden: boolean }
   | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };
