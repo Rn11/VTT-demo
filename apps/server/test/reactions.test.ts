@@ -160,7 +160,7 @@ async function setup(orcCell = 3) {
   };
   const cast = async (c: Client, extra: Partial<ClientMessage>) =>
     c.act({ type: 'reaction.cast', ...extra } as ClientMessage, (m) =>
-      m.type === 'error' ? true : m.type === 'message' && m.item.i18n?.key?.startsWith('log'),
+      m.type === 'error' ? true : m.type === 'message' && !!m.item.i18n?.key?.startsWith('log'),
     );
   return { g, a, b, ada, ork, adaTok, orcTok, state, sheet, message, attackUntilOffer, cast };
 }
@@ -247,6 +247,15 @@ describe('Reaktionszauber', { timeout: 30_000 }, () => {
     // Spieler sehen den Grad nicht.
     expect(message(a, fire.id)!.reactions!.level).toBeUndefined();
 
+    // Eintrag ohne Grad mit Nutzungen: kostet trotzdem einen Platz Grad 3.
+    await g.act(
+      {
+        type: 'character.update',
+        id: ada.id,
+        items: [{ ...spell('Gegenzauber', 0), uses: 5, usesMax: 5 }],
+      },
+      (m) => charOf(m)?.id === ada.id && charOf(m)!.items.length === 1,
+    );
     const res = await cast(a, { messageId: fire.id, tokenId: adaTok.id, spell: 'counterspell' });
     expect(res.type === 'message' && res.item.i18n?.key).toBe('logCounterOk');
     await g.settle(g.messages.length);

@@ -12,6 +12,7 @@ import {
   rollDice,
   shieldTurnsMiss,
   signed,
+  slotKey,
   spellcastingModifier,
   SHIELD_AC,
   type AttackResult,
@@ -30,7 +31,7 @@ import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
 import { attacker, playerSide } from './attack';
 import { spendFor, type EconomyCtx } from './economy';
-import { spendForRoll, type UsesCtx } from './uses';
+import type { UsesCtx } from './uses';
 import { endConcentrationFor } from './concentration';
 import type { ConditionCtx } from './conditions';
 import {
@@ -192,20 +193,34 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   if (!ctx.combat.active || ctx.combat.round !== o.round) return expired();
   const tok = getOne(ctx.db, 'tokens', toToken, o.tokenId, ctx.advId) ?? expired();
   const sheet = reactor(ctx, tok, req.spell) ?? expired();
-  const item = reactionSpellItem(sheet.items, req.spell)!;
   const c = combatantOf(ctx.combat, tok)!;
   const check = req.spell === 'shield' ? shieldTarget(msg, tok.id) : counterTarget(msg, r);
   // Reaktion erst prüfen, dann Platz abbuchen, dann Kampfstand speichern.
   const spent = spendFor(ctx.econ, c, 'reaction', sheet) ?? ctx.combat;
-  const slot =
-    spendForRoll(ctx.uses, sheet.id, {
-      item: item.name,
-      ...(req.slot ? { slot: req.slot } : {}),
-    }) ?? REACTION_LEVEL[req.spell];
+  const slot = spendSlot(ctx, sheet, REACTION_LEVEL[req.spell], req.slot);
   const base = { msg, reactions: r, tok, sheet, spent };
   if (check.kind === 'shield') applyShield(ctx, base, check.ac);
   else applyCounter(ctx, base, slot, check.level, rng);
 }
+
+/**
+ * Zauberplatz ab Mindestgrad abbuchen (gewünschter Grad, sonst niedrigster freier). Unabhängig von
+ * Grad/Nutzungen des Bogeneintrags, die der Spieler selbst setzen kann.
+ */
+function spendSlot(ctx: CastCtx, sheet: Character, min: number, wanted?: number): number {
+  const free = freeSlots(sheet.values, min);
+  const pick = free.find((x) => x.level === wanted) ?? free[0];
+  if (!pick) throw new ActionError('noSpellSlot');
+  const values = { ...sheet.values, [slotKey(pick.level)]: pick.left - 1 };
+  ctx.db
+    .prepare('UPDATE characters SET data = ? WHERE id = ? AND adventure_id = ?')
+    .run(JSON.stringify(values), sheet.id, ctx.advId);
+  ctx.uses.broadcastCharacter(sheet.id);
+  return pick.level;
+}
+
+/** Name des Reagierenden; verdeckte Figur der SL bleibt für Spieler namenlos. */
+const reactorName = (t: Token): string => (t.hidden ? '?' : t.name);
 
 function shieldTarget(msg: Message, tokenId: string): { kind: 'shield'; ac: number } {
   const x = msg.attack?.targets.find((t) => t.tokenId === tokenId);
@@ -273,7 +288,7 @@ function applyShield(ctx: CastCtx, a: Applied, ac: number): void {
     attack: { ...attack, targets, damage: hit ? attack.damage : null },
     reactions: { ...a.reactions, offers },
   });
-  const name = a.tok.name;
+  const name = reactorName(a.tok);
   ctx.post(
     miss
       ? notice(
@@ -293,7 +308,7 @@ function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng
   const dc = counterDc(level);
   const roll = auto ? null : rollDice(`1d20${signed(spellcastingModifier(a.sheet.values))}`, rng);
   const ok = auto || (roll?.total ?? 0) >= dc;
-  const name = a.tok.name;
+  const name = reactorName(a.tok);
   if (roll)
     ctx.post({
       kind: 'roll',
