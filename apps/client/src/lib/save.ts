@@ -6,6 +6,7 @@ import {
   type SaveAbility,
   type SaveEffect,
   type SaveTarget,
+  type ItemUse,
   type Token,
 } from '@vtt/shared';
 import { send } from './socket';
@@ -41,6 +42,8 @@ export interface CastOptions extends SaveEffect {
   damage?: string;
   targetIds: string[];
   hidden?: boolean;
+  /** Verbrauch (Zauberplatz, Ladung) im Bogen des Wirkenden. */
+  use?: ItemUse;
 }
 
 /** Zauber wirken: Server würfelt Schaden, Ziele würfeln danach ihre Rettung. */
@@ -55,6 +58,7 @@ export function castSpell(o: CastOptions): boolean {
     damage: o.damage || undefined,
     targetIds: o.targetIds,
     hidden: o.hidden,
+    use: o.use,
     ...saveEffectOf(o),
   });
 }

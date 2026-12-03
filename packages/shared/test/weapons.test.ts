@@ -122,7 +122,12 @@ describe('itemQuickRolls / Inventar im Kampf', () => {
     const s = sheet({ int: 16, prof: 2 }, [spell, potion]);
     expect(itemQuickRolls(s)).toEqual([
       { label: 'Feuerball', expression: '8d6', save: { ability: 'dex', half: true, dc: 13 } },
-      { label: 'Heiltrank', expression: '2d4+2' },
+      {
+        label: 'Heiltrank',
+        expression: '2d4+2',
+        use: { item: 'Heiltrank' },
+        usable: true,
+      },
     ]);
   });
 

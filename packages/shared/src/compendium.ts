@@ -338,6 +338,7 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
       ? optionalWeapon(weaponAbilityFromMeta(e.meta))
       : {}),
     ...(e.kind === 'spell' && SAVE_TEMPLATES.has(e.system) ? spellSaveOf(e.text) : {}),
+    ...(e.kind === 'spell' && e.level !== null ? { level: e.level } : {}),
   };
 }
 

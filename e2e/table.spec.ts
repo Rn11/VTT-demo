@@ -513,10 +513,25 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     ).toContainText('gelähmt · 10 Rd.');
     const spell = gm.getByTestId('spell-Feuerball');
     await expect(spell.getByTestId('spell-stats')).toContainText('SG 8');
+    // Ein Zauberplatz Grad 3: Wirken verbraucht ihn, danach gesperrt, lange Rast füllt auf.
+    await gm.getByLabel('Zauberplätze Grad 3 maximal').fill('1');
+    await gm.getByLabel('Zauberplätze Grad 3 maximal').press('Tab');
+    const slot3 = async () =>
+      Object.values((await state(gm)).characters).find((c) => c.name === 'Zauberin')?.values[
+        'slot3'
+      ];
+    await expect.poll(slot3).toBe(1);
     await spell.getByRole('button', { name: /^Wirken/ }).click();
     await expect
-      .poll(async () => (await state(gm)).messages.some((m) => m.text === 'Feuerball' && !!m.save))
+      .poll(async () =>
+        (await state(gm)).messages.some((m) => m.text === 'Feuerball (Grad 3)' && !!m.save),
+      )
       .toBe(true);
+    await expect.poll(slot3).toBe(0);
+    await expect(spell.getByRole('button', { name: /^Wirken/ })).toBeDisabled();
+    await gm.getByRole('button', { name: /Lange Rast/ }).click();
+    await expect.poll(slot3).toBe(1);
+    await expect(spell.getByRole('button', { name: /^Wirken/ })).toBeEnabled();
     await gm.keyboard.press('Escape');
     await gm.getByRole('tab', { name: 'Kompendium' }).click();
     await gm.getByRole('button', { name: 'Monster', exact: true }).click();
@@ -593,6 +608,23 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
             ?.items.find((i) => i.name.startsWith('Heiltrank'))?.qty,
       )
       .toBe(2);
+
+    // Trank trinken (Würfelknopf im Bogen): Anzahl 2 → 1.
+    await player.getByRole('tab', { name: 'Charaktere' }).click();
+    await player.getByTestId('character').click();
+    await player
+      .getByTestId('items-item')
+      .getByRole('button', { name: /^Würfeln: Heiltrank/ })
+      .click();
+    await expect
+      .poll(
+        async () =>
+          Object.values((await state(player)).characters)
+            .find((c) => c.name === 'Grimm')
+            ?.items.find((i) => i.name.startsWith('Heiltrank'))?.qty,
+      )
+      .toBe(1);
+    await player.keyboard.press('Escape');
   });
 
   test('Tagebuch und Teilnehmerverwaltung', async () => {

@@ -195,6 +195,15 @@ export interface SheetItem {
   save?: SpellSave;
   /** Waffe: Zusatzwirkung bei Treffer (Gift, Lähmung …). */
   onHit?: AttackRider;
+  /** Zauber: Grad (0 = Zaubertrick); ab 1 kostet Wirken einen Zauberplatz. */
+  level?: number;
+}
+
+/** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */
+export interface ItemUse {
+  item: string;
+  /** Zauber: gewählter Grad bzw. (im Schnellwurf) Mindestgrad. */
+  slot?: number;
 }
 
 /** Attribut eines Waffenangriffs. */
@@ -207,6 +216,9 @@ export interface QuickRoll {
   save?: SpellSave;
   /** Angriffswurf: Zusatzwirkung bei Treffer (Rettungswurf, Zustand, Zusatzschaden). */
   onHit?: AttackRider;
+  /** Aus dem Inventar: was der Wurf verbraucht; `usable` false = nichts mehr übrig. */
+  use?: ItemUse;
+  usable?: boolean;
 }
 
 export interface Character {

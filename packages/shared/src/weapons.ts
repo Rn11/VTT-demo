@@ -2,6 +2,7 @@ import { parseDice } from './dice';
 import { abilityModifier, signed } from './sheets';
 import { SAVE_TEMPLATES, spellDc } from './save';
 import type { Character, QuickRoll, SheetItem, WeaponAbility } from './types';
+import { canUse, itemUse } from './uses';
 
 /**
  * Waffenangriffe aus dem Inventar: Angriffswurf W20 + Attributsmodifikator (+ Übungsbonus
@@ -70,11 +71,22 @@ export function weaponQuickRolls(
     const a = it.qty > 0 ? weaponAttack(c, it) : null;
     return a
       ? [
-          { label: it.name, expression: a.attack, ...(it.onHit ? { onHit: it.onHit } : {}) },
+          {
+            label: it.name,
+            expression: a.attack,
+            ...(it.onHit ? { onHit: it.onHit } : {}),
+            ...useOf(c, it),
+          },
           { label: `${it.name} ⚔`, expression: a.damage },
         ]
       : [];
   });
+}
+
+/** Verbrauch (Munition, Ladung, Zauberplatz, Anzahl) eines abgeleiteten Wurfs. */
+function useOf(c: Pick<Character, 'templateId' | 'values' | 'items'>, it: SheetItem) {
+  const use = itemUse(c, it);
+  return use ? { use, usable: canUse(c, it) } : {};
 }
 
 /** Hat der Ausdruck echte Würfel (kein fester Wert, kein Text)? */
@@ -102,9 +114,10 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
           label: it.name,
           expression: dice ? it.roll : '',
           save: { ...it.save, dc: spellDc(c) },
+          ...useOf(c, it),
         },
       ];
-    return dice ? [{ label: it.name, expression: it.roll }] : [];
+    return dice ? [{ label: it.name, expression: it.roll, ...useOf(c, it) }] : [];
   });
 }
 

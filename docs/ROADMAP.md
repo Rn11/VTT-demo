@@ -112,5 +112,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Spieler nur in eigene Bögen, Server prüft (`compendium.give`).
 51. ✓ **[+] Bogen-Angriffe direkt im Kampf:** Waffen, Zauber (🛡, SG vom Bogen) und Inventarwürfe erscheinen ohne
     Nachtragen als Knöpfe in Monster-Zug-Box, Protokoll und Kampf-Reiter („Würfe von …“ für die Figur am Zug).
+52. ✓ **[+] Verbrauch beim Würfeln und Rast:** Wirken kostet einen Zauberplatz (D&D 5e: Plätze je Grad im Bogen,
+    niedrigster freier oder per Auswahl höher), Ladungen/Nutzungen −1, Tränke & Co. Anzahl −1, Fernkampfwaffen
+    Munition aus dem Inventar (Pfeile, Bolzen …). Leer = Knopf gesperrt, Server lehnt ab. Kurze/lange Rast füllt auf
+    (lang: alle Nutzungen, Plätze, in D&D/Shadowdark TP), Protokoll meldet sie.
 
 ## Später / offen

@@ -6,6 +6,7 @@ import {
   type Advantage,
   type Message,
   type RolledTerm,
+  type ItemUse,
 } from '@vtt/shared';
 import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
 import { api } from '../lib/api';
@@ -334,7 +335,7 @@ export function LogPanel() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
-  const roll = (expression: string, fixedLabel?: string, attack?: QuickAttack) => {
+  const roll = (expression: string, fixedLabel?: string, attack?: QuickAttack, use?: ItemUse) => {
     if (!expression.trim()) return;
     const sent = send({
       type: 'dice.roll',
@@ -343,6 +344,7 @@ export function LogPanel() {
       hidden,
       as: speaker,
       attack,
+      use,
     });
     if (!sent) return;
     setLabel('');
@@ -403,7 +405,13 @@ export function LogPanel() {
         <SpeakerSelect />
         {quickRolls && quickRolls.length > 0 && (
           <div className="quick-rolls" data-testid="quick-rolls">
-            <QuickRollButtons rolls={quickRolls} speaker={speaker} hidden={hidden} onRoll={roll} />
+            <QuickRollButtons
+              rolls={quickRolls}
+              speaker={speaker}
+              hidden={hidden}
+              values={sheet?.values}
+              onRoll={roll}
+            />
           </div>
         )}
         <div className="advantage" role="group" title={t('advHint')}>

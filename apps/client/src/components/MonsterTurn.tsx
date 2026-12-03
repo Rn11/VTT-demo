@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { characterQuickRolls, type QuickRoll } from '@vtt/shared';
+import { characterQuickRolls, type ItemUse, type QuickRoll } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
@@ -54,7 +54,7 @@ export function MonsterTurn() {
   // Verborgene Monster würfeln standardmäßig verdeckt.
   const hidden = hiddenOverride ?? c.hidden;
 
-  const roll = (expression: string, fixedLabel?: string, attack?: QuickAttack) => {
+  const roll = (expression: string, fixedLabel?: string, attack?: QuickAttack, use?: ItemUse) => {
     if (!expression.trim()) return;
     const text = (fixedLabel ?? label).trim();
     send({
@@ -64,6 +64,7 @@ export function MonsterTurn() {
       hidden,
       as: speaker,
       attack,
+      use,
     });
   };
   const hasAttacks = hasTargetedRolls(quickRolls);
@@ -105,7 +106,13 @@ export function MonsterTurn() {
                 W{n}
               </button>
             ))}
-            <QuickRollButtons rolls={quickRolls} speaker={speaker} hidden={hidden} onRoll={roll} />
+            <QuickRollButtons
+              rolls={quickRolls}
+              speaker={speaker}
+              hidden={hidden}
+              values={sheet?.values}
+              onRoll={roll}
+            />
           </div>
           {hasAttacks && (
             <div className="attack-target muted" data-testid="attack-target">
