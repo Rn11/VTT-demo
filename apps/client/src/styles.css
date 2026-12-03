@@ -2878,3 +2878,11 @@ button {
 .turn-rolls .quick-rolls {
   margin: 4px 0 2px;
 }
+
+/* Konzentration an einer Zauberzeile: aus = blass, an = blau wie die Token-Aura. */
+.conc-toggle[aria-pressed='false'] {
+  opacity: 0.35;
+}
+.conc-toggle[aria-pressed='true'] {
+  color: #6ab8ff;
+}

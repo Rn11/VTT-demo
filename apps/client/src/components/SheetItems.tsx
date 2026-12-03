@@ -93,6 +93,7 @@ export function SheetItems({ c, kind, editable }: Props) {
       label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
       as: c.id,
       use,
+      concentration: !w && it.concentration ? true : undefined,
     });
   };
   const withSlots = kind === 'ability' && SLOT_TEMPLATES.has(c.templateId);
@@ -138,6 +139,19 @@ export function SheetItems({ c, kind, editable }: Props) {
                 maxLength={SCALE_MAX_LENGTH}
                 onCommit={(v) => patch(index, { scale: v.trim() || undefined })}
               />
+            )}
+            {withSlots && (
+              <button
+                type="button"
+                className="icon conc-toggle"
+                aria-pressed={!!it.concentration}
+                aria-label={`${t('spellConcentration')}: ${it.name}`}
+                title={t('spellConcentrationHint')}
+                disabled={!editable}
+                onClick={() => patch(index, { concentration: !it.concentration || undefined })}
+              >
+                ◎
+              </button>
             )}
             {kind === 'item' ? (
               <CommitInput

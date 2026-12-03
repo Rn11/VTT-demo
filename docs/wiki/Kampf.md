@@ -82,6 +82,14 @@ Spieler sehen den SG und ihre eigenen Würfe; Würfe der SL nur als Ergebnis. Ve
 - **Ablauf** der Dauer, **✕** am Effekt (SL), Entfernen aus der Leiste oder **Kampfende** nimmt den Zustand wieder ab. Ohne Dauer (z. B. liegend) oder außerhalb eines Kampfs bleibt der Zustand, bis die SL ihn entfernt.
 - Im **D&D-Bogen** lässt sich je Zauber einstellen: Zustand bei Misserfolg, Runden, Wiederholung am Zugende. Aus dem Kompendium kommt das schon mit; eigene Einträge erkennen „… oder 1 Minute gelähmt; Wiederholung am Zugende“ bzw. „… or paralyzed for 1 minute; repeats the save at the end of each turn“.
 
+### Konzentration
+
+- Zauber mit **Konzentration** (D&D 5e) tragen im Bogen ein blaues **◎** neben Grad und +/Grad; Kompendium-Zauber bringen es mit (Person festhalten, Segen, Verstricken, Fliegen, Verwandlung …), eigene Einträge, wenn die Kurzinfo „Konzentration“ nennt. Ein Klick auf ◎ schaltet es um. Knöpfe solcher Zauber zeigen ◎.
+- **Wirken** gibt dem Wirkenden den Zustand **konzentriert** (dezenter blauer Kranz an der Figur). Ein **neuer Konzentrationszauber** beendet den alten: Zustände, die er bei misslungener Rettung gesetzt hat (z. B. gelähmt), fallen samt Kampfeffekt weg. Das Protokoll meldet es.
+- **Schaden** an einer konzentrierten Figur (LP-Kasten, LP im Figuren-Formular oder im Bogen) würfelt der Server sofort: KO-Rettung (W20 + Rettungswurfbonus des Bogens) gegen **SG 10 oder halben Schaden**, je nachdem was höher ist. Misslungen = Konzentration und Zauberwirkungen enden. **0 LP** beendet sie ohne Wurf.
+- Den Zustand **konzentriert** von Hand abnehmen beendet den Zauber ebenfalls (ohne Meldung). Von Hand gesetzt, verlangt er bei Schaden ebenso den Wurf.
+- Verdeckt gewirkte Zauber bleiben geheim: Endmeldungen sieht dann nur die SL; Würfe für NSC-Figuren, die Spieler nicht sehen, auch.
+
 ### Angriffe mit Zusatzwirkung
 
 - Manche Angriffe wirken bei **Treffer** zusätzlich: **Ghul-Klauen** lähmen (KO-Rettung SG 10, 1 Minute, Wiederholung am Zugende), der **Wolfsbiss** wirft um (ST-Rettung SG 11 oder liegend), der **Biss der Riesenspinne** vergiftet (KO-Rettung SG 11, sonst 2W8 Gift, halb bei Erfolg). Solche Schnellwürfe tragen ein **✦**; der Hinweis am Knopf nennt Rettung, SG und Folge.

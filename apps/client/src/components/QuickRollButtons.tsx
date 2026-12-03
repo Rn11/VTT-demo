@@ -25,7 +25,13 @@ interface Props {
   hidden: boolean;
   /** Werte des Bogens (Zauberplätze); fehlt = keine Plätze. */
   values?: Character['values'];
-  onRoll: (expression: string, label: string, attack: QuickAttack, use?: ItemUse) => void;
+  onRoll: (
+    expression: string,
+    label: string,
+    attack: QuickAttack,
+    use?: ItemUse,
+    concentration?: boolean,
+  ) => void;
 }
 
 /** Zeigt die Ziel-Zeile (🎯 …) nur, wenn es Angriffe oder Zauber gibt. */
@@ -106,10 +112,12 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
                     targetIds: spellIds,
                     hidden,
                     use,
+                    concentration: q.concentration,
                   })
                 }
               >
-                <Icon name="dice" /> {q.label} 🛡{spellIds.length > 0 && ' 🎯'}
+                <Icon name="dice" /> {q.label} 🛡{q.concentration && ' ◎'}
+                {spellIds.length > 0 && ' 🎯'}
               </button>
               {select}
             </Fragment>
@@ -127,10 +135,11 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
                   ? t(slot ? 'noSlotLeft' : 'useEmpty')
                   : withRider(attack ? t('attackHint', { names }) : expression, q)
               }
-              onClick={() => onRoll(expression, label, attack, use)}
+              onClick={() => onRoll(expression, label, attack, use, q.concentration)}
             >
               <Icon name="dice" /> {q.label}
               {q.onHit && ' ✦'}
+              {q.concentration && ' ◎'}
               {attack && ' 🎯'}
             </button>
             {select}

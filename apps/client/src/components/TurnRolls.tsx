@@ -30,9 +30,24 @@ export function TurnRolls() {
   if (!turn) return null;
   const rolls = characterQuickRolls(turn.sheet);
   if (!rolls.length) return null;
-  const roll = (expression: string, label: string, attack: QuickAttack, use?: ItemUse) => {
+  const roll = (
+    expression: string,
+    label: string,
+    attack: QuickAttack,
+    use?: ItemUse,
+    concentration?: boolean,
+  ) => {
     if (!expression.trim()) return;
-    send({ type: 'dice.roll', expression, label, hidden: turn.hidden, as: speaker, attack, use });
+    send({
+      type: 'dice.roll',
+      expression,
+      label,
+      hidden: turn.hidden,
+      as: speaker,
+      attack,
+      use,
+      concentration,
+    });
   };
   return (
     <div

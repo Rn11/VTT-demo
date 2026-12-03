@@ -41,6 +41,8 @@ import {
   damagedTargets,
   type AttackRider,
   type Rng,
+  type Token,
+  type Character,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -63,13 +65,19 @@ import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleJournal, type JournalMessage } from './journal';
-import { hpFromSheet, linkedTokens, sheetHasField, tempOrNull } from './hplink';
+import { hpFromSheet, linkedTokens, sheetHasField, sheetNumber, tempOrNull } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { resolveAttack } from './attack';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
-import { applyFailedSaves } from './conditions';
+import { applyFailedSaves, type ConditionCtx } from './conditions';
+import {
+  concentrationDamage,
+  noteConcentrationEffects,
+  startConcentration,
+  syncConcentration,
+} from './concentration';
 import { restCharacter, spendForRoll } from './uses';
 
 export class ActionError extends CodedError {}
@@ -209,15 +217,45 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
  * Gewürfelte Rettungen verteilen; Misserfolg setzt den Zustand, im Kampf mit Dauer und
  * Wiederholung am Zugende.
  */
+function conditionCtxOf(ctx: Ctx): ConditionCtx {
+  return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => addMessage(ctx, m) };
+}
+
+/** Würfelquelle des Servers (W1…Wn). */
+const serverRng: Rng = (sides) => randomInt(1, sides + 1);
+
+/** Figur bearbeitet: weniger TP = Schaden (Konzentrationswurf), Zustände abgleichen. */
+function tokenConcentration(
+  ctx: Ctx,
+  before: Token,
+  msg: { hp?: number | null; conditions?: unknown },
+): void {
+  const cc = conditionCtxOf(ctx);
+  if (msg.conditions) syncConcentration(cc, before.characterId ?? before.id);
+  if (typeof msg.hp === 'number' && before.hp !== null && msg.hp < before.hp)
+    concentrationDamage(cc, before.characterId ?? before.id, before.hp - msg.hp, msg.hp, serverRng);
+}
+
+/** Bogen bearbeitet: gesunkene TP = Schaden (Konzentrationswurf), Zustände abgleichen. */
+function sheetConcentration(ctx: Ctx, before: Character, hp: unknown, conditions: boolean): void {
+  const cc = conditionCtxOf(ctx);
+  if (conditions) syncConcentration(cc, before.id);
+  const old = sheetNumber(before.values['hp']);
+  const now = sheetNumber(hp);
+  if (old === null || now === null || now >= old) return;
+  concentrationDamage(cc, before.id, old - now, now, serverRng);
+}
+
 function finishSaves(ctx: Ctx, updated: { message: Message; failed: string[] }): void {
   const { db, rooms, adv } = ctx;
   rooms.broadcastMessage(adv.id, updated.message);
   const result = updated.message.save;
   if (!result?.condition || updated.failed.length === 0) return;
-  const condCtx = { db, rooms, advId: adv.id, post: (m: NewMessage) => addMessage(ctx, m) };
+  const condCtx = conditionCtxOf(ctx);
   // Verdeckter Wurf: Zauber-/Angriffsname bleibt SL-Wissen, Effekt heißt neutral.
   const label = updated.message.hidden ? '?' : updated.message.text;
   const combat = applyFailedSaves(condCtx, adv.combat, result, label, updated.failed);
+  noteConcentrationEffects(condCtx, updated.message.id, result.condition, updated.failed);
   if (combat === adv.combat) return;
   db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(JSON.stringify(combat), adv.id);
   rooms.broadcastCombat(adv.id, combat);
@@ -700,9 +738,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         if ((!fresh && msg.conditions) || (sheetEmpty && after.conditions.length))
           writeConditionsToSheet(after.characterId, after.conditions);
         syncTokensFromSheet(after.characterId, after.id);
-        return;
-      }
-      rooms.broadcastEntity(advId, 'token', after);
+      } else rooms.broadcastEntity(advId, 'token', after);
+      tokenConcentration(ctx, before, msg);
       return;
     }
     case 'token.move': {
@@ -749,6 +786,16 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         update(db, 'tokens', t.id, { hp, hp_temp: hpTemp });
         writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
+      }
+      // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
+      if (msg.delta < 0) {
+        const seen = new Set<string>();
+        for (const t of targets) {
+          const key = t.characterId ?? t.id;
+          if (t.hp === null || seen.has(key)) continue;
+          seen.add(key);
+          concentrationDamage(conditionCtxOf(ctx), key, -msg.delta, token(t.id).hp, serverRng);
+        }
       }
       return;
     }
@@ -865,6 +912,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       rooms.broadcastEntity(advId, 'character', after);
       if (msg.conditions || (msg.values && ['hp', 'hpMax', 'hpTemp'].some((k) => k in msg.values!)))
         syncTokensFromSheet(msg.id);
+      sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions));
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
     }
@@ -986,6 +1034,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           target: msg.target ?? null,
         });
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
+        if (msg.concentration)
+          startConcentration(conditionCtxOf(ctx), msg.as, sent.text || '?', sent.id, sent.hidden);
       } catch (err) {
         if (err instanceof DiceError)
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
@@ -1001,7 +1051,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       try {
         const { roll, save } = castSpell(saveCtx, msg, rng);
         spendForRoll(usesCtx, msg.as, msg.use);
-        addMessage(ctx, {
+        const sent = addMessage(ctx, {
           kind: roll ? 'roll' : 'chat',
           text: msg.label,
           roll,
@@ -1010,6 +1060,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           characterName,
           target: null,
         });
+        if (msg.concentration)
+          startConcentration(conditionCtxOf(ctx), msg.as, msg.label, sent.id, sent.hidden);
       } catch (err) {
         if (err instanceof DiceError)
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });

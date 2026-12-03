@@ -50,7 +50,7 @@ const str = (v: unknown) => String(v);
 const strOrNull = (v: unknown) => (v === null || v === undefined ? null : String(v));
 const numOrNull = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
-function parseJson<T>(v: unknown, fallback: T): T {
+export function parseJson<T>(v: unknown, fallback: T): T {
   try {
     return typeof v === 'string' ? (JSON.parse(v) as T) : fallback;
   } catch {

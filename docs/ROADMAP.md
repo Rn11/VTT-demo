@@ -119,5 +119,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 53. ✓ **[+] Zauber skalieren:** Feld „+/Grad“ (Kompendium-Zauber bringen es mit, z. B. Feuerball +1W6): höherer
     Zauberplatz addiert die Würfel je Grad über dem Zaubergrad (Feuerball Grad 5 = 10W6), Zaubertricks je
     Charakterstufe 5/11/17 (Stufe aus „Klasse & Stufe“, Mehrklassen addiert). Gilt für Bogen, Schnellwürfe, Kampf.
+54. ✓ **[+] Konzentration (D&D 5e):** Konzentrationszauber (◎, Kompendium geflaggt) machen den Wirkenden
+    „konzentriert“; ein neuer beendet den alten samt seiner Zustände/Kampfeffekte. Schaden → Server würfelt
+    KO-Rettung gegen SG max(10, Schaden/2), Misslingen oder 0 LP beendet die Konzentration.
 
 ## Später / offen
