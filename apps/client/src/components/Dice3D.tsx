@@ -13,6 +13,8 @@ const STYLE_KEY = 'vtt.diceStyle';
 const SIZE_KEY = 'vtt.diceSize';
 /** Probewurf erst, wenn der Regler kurz ruht (ms). */
 const PREVIEW_DELAY_MS = 350;
+/** Ersatz für requestIdleCallback (Safari): Vorwärmen etwas später (ms). */
+const PREWARM_DELAY_MS = 1500;
 
 function initialSize(): number {
   try {
@@ -197,6 +199,13 @@ function diceOf(m: Message) {
   );
 }
 
+/** Farbe der eigenen Würfel (Spielerfarbe, SL violett). */
+function ownColor(): string {
+  const s = useGame.getState();
+  const own = s.me?.playerId ? s.players[s.me.playerId] : undefined;
+  return own?.color ?? (s.me?.role === 'gm' ? '#9b7ad1' : '#c9a24a');
+}
+
 /** Lauscht auf neue Würfe und spielt sie über der Karte ab. three.js wird erst dann geladen. */
 export function Dice3DOverlay() {
   const host = useRef<HTMLDivElement>(null);
@@ -223,15 +232,33 @@ export function Dice3DOverlay() {
       }),
     [],
   );
+  // Im Leerlauf vorwärmen (Bühne + Shader), damit der erste Wurf nicht ruckelt. Auch nach
+  // Wechsel von Aussehen oder Einschalten.
+  useEffect(() => {
+    const warm = () => {
+      const d = useDice3D.getState();
+      const el = host.current;
+      if (!d.on || !el) return;
+      const idle =
+        window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, PREWARM_DELAY_MS));
+      idle(() => {
+        void import('../lib/dice3d')
+          .then((mod) => mod.prewarmDice(el, ownColor(), useDice3D.getState().style))
+          .catch(() => undefined);
+      });
+    };
+    warm();
+    return useDice3D.subscribe((d, prev) => {
+      if (d.on !== prev.on || d.style !== prev.style) warm();
+    });
+  }, []);
   // Probewurf aus den Einstellungen: ein W20 in Spielerfarbe, nur auf diesem Gerät.
   useEffect(
     () =>
       useDice3D.subscribe((d, prev) => {
         const el = host.current;
         if (d.preview === prev.preview || !d.on || !el) return;
-        const s = useGame.getState();
-        const own = s.me?.playerId ? s.players[s.me.playerId] : undefined;
-        const color = own?.color ?? (s.me?.role === 'gm' ? '#9b7ad1' : '#c9a24a');
+        const color = ownColor();
         const value = 1 + Math.floor(Math.random() * 20);
         void import('../lib/dice3d')
           .then((mod) => {
