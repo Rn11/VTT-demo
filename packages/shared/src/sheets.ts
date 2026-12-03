@@ -1,7 +1,8 @@
 /**
  * Vorlagen für Charakterbögen. Bewusst ohne Regelautomatik: nur Felder zum Ausfüllen.
  * `roll` ist ein optionaler Würfelausdruck für einen Würfel-Knopf neben dem Feld;
- * `@` wird durch den Feldwert ersetzt (z. B. "d20+@" bei Mörk Borg).
+ * `@` wird durch den Feldwert ersetzt (z. B. "d20+@" bei Mörk Borg), `@mod` durch den
+ * Attributsmodifikator nach D&D-Art ((Wert − 10) / 2, abgerundet), z. B. Stärke 14 → "d20+2".
  * Bei `under: true` wird gegen den Feldwert gewürfelt (Prozentwurf ≤ Wert = Erfolg).
  */
 
@@ -66,12 +67,12 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Attribute',
         fields: [
-          num('str', 'Stärke'),
-          num('dex', 'Geschicklichkeit'),
-          num('con', 'Konstitution'),
-          num('int', 'Intelligenz'),
-          num('wis', 'Weisheit'),
-          num('cha', 'Charisma'),
+          num('str', 'Stärke', 'd20+@mod'),
+          num('dex', 'Geschicklichkeit', 'd20+@mod'),
+          num('con', 'Konstitution', 'd20+@mod'),
+          num('int', 'Intelligenz', 'd20+@mod'),
+          num('wis', 'Weisheit', 'd20+@mod'),
+          num('cha', 'Charisma', 'd20+@mod'),
         ],
       },
       {
@@ -225,12 +226,12 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Attribute',
         fields: [
-          num('str', 'Stärke'),
-          num('dex', 'Geschicklichkeit'),
-          num('con', 'Konstitution'),
-          num('int', 'Intelligenz'),
-          num('wis', 'Weisheit'),
-          num('cha', 'Charisma'),
+          num('str', 'Stärke', 'd20+@mod'),
+          num('dex', 'Geschicklichkeit', 'd20+@mod'),
+          num('con', 'Konstitution', 'd20+@mod'),
+          num('int', 'Intelligenz', 'd20+@mod'),
+          num('wis', 'Weisheit', 'd20+@mod'),
+          num('cha', 'Charisma', 'd20+@mod'),
         ],
       },
       {
@@ -306,5 +307,6 @@ export function fieldRollExpression(field: SheetField, value: unknown): string |
   if (!field.roll.includes('@')) return field.roll;
   const n = typeof value === 'number' ? value : Number(value);
   const v = Number.isFinite(n) ? Math.trunc(n) : 0;
-  return field.roll.replace('@', String(v)).replace('+-', '-');
+  const mod = Number.isFinite(n) && value !== '' && value != null ? Math.floor((v - 10) / 2) : 0;
+  return field.roll.replace('@mod', String(mod)).replace('@', String(v)).replace('+-', '-');
 }

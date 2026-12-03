@@ -32,8 +32,13 @@ class FakeRenderer {
   setSize = vi.fn();
   dispose = vi.fn();
   forceContextLoss = vi.fn();
-  compileAsync = vi.fn(async () => {
+  extensions = { has: () => true };
+  /** Material-Zustand wie bei three: nach Freigabe fehlt `currentProgram`. */
+  programs = new Map<object, { isReady(): boolean } | undefined>();
+  properties = { get: (m: object) => ({ currentProgram: this.programs.get(m) }) };
+  compile = vi.fn(() => {
     this.visibleWhileCompiling = this.probe?.visible ?? null;
+    return new Set(this.programs.keys());
   });
   probe: { visible: boolean } | null = null;
   visibleWhileCompiling: boolean | null = null;
@@ -116,5 +121,20 @@ describe('Würfel-Bühne', () => {
     await precompile(stage, new PerspectiveCamera());
     expect(created[0]!.visibleWhileCompiling).toBe(true);
     expect(hidden.visible).toBe(false);
+  });
+
+  it('wartet auf Shader und übersteht zwischendurch freigegebene Materialien', async () => {
+    const { acquireStage, precompile } = await stageModule();
+    const { PerspectiveCamera } = await import('three');
+    const stage = acquireStage(new FakeHost() as unknown as HTMLElement, 800, 600);
+    let checks = 0;
+    const slow = {};
+    const disposed = {};
+    created[0]!.programs.set(slow, { isReady: () => ++checks > 2 });
+    created[0]!.programs.set(disposed, undefined);
+    const done = precompile(stage, new PerspectiveCamera());
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(done).resolves.toBeUndefined();
+    expect(checks).toBe(3);
   });
 });

@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { hexCenter, SCENE_PARTICLES, WEATHERS, type Token } from '@vtt/shared';
+import { SCENE_PARTICLES, WEATHERS, type Token } from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { mapCenter } from './MapView';
+import { freeTokenSpot } from '../lib/tokenPlacement';
 import { TokenExtras } from './TokenExtras';
 import { LibraryPicker } from './LibraryPicker';
 import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
@@ -289,13 +290,10 @@ function TokenForm({ token }: { token?: Token }) {
       return;
     }
     const c = mapCenter() ?? { x: scene.mapWidth / 2, y: scene.mapHeight / 2 };
-    const g = scene.gridSize;
-    const square = {
-      x: scene.gridVisible ? (Math.floor(c.x / g) + 0.5) * g : c.x,
-      y: scene.gridVisible ? (Math.floor(c.y / g) + 0.5) * g : c.y,
-    };
-    const { x, y } =
-      scene.gridVisible && scene.gridType === 'hex' ? hexCenter(c.x, c.y, g) : square;
+    const occupied = Object.values(useGame.getState().tokens).filter(
+      (tk) => tk.sceneId === sceneId,
+    );
+    const { x, y } = freeTokenSpot(c, occupied, scene);
     send({
       type: 'token.create',
       sceneId,

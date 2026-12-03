@@ -17,6 +17,7 @@ import {
   SRGBColorSpace,
   WebGLRenderer,
   type Camera,
+  type Material,
   type Object3D,
   type Texture,
 } from 'three';
@@ -128,9 +129,36 @@ export async function precompile(stage: Stage, camera: Camera): Promise<void> {
       o.visible = true;
     }
   });
+  let pending: Set<Material>;
   try {
-    await stage.renderer.compileAsync(stage.scene, camera);
+    pending = stage.renderer.compile(stage.scene, camera);
   } finally {
     for (const o of hidden) o.visible = false;
+  }
+  await waitForPrograms(stage.renderer, pending);
+}
+
+/** Längstens so lange auf parallel übersetzte Shader warten (ms). */
+const COMPILE_WAIT_MAX_MS = 3000;
+const COMPILE_POLL_MS = 10;
+
+interface ProgramProps {
+  currentProgram?: { isReady(): boolean };
+}
+
+/**
+ * Wartet, bis die Shader der Materialien fertig sind. Ersetzt `compileAsync`: dessen
+ * Abfrageschleife warf einen nicht abfangbaren Fehler („reading 'isReady'“), wenn ein
+ * Material zwischendurch freigegeben wurde – etwa bei mehreren Würfen kurz hintereinander.
+ */
+async function waitForPrograms(renderer: WebGLRenderer, pending: Set<Material>): Promise<void> {
+  if (!renderer.extensions.has('KHR_parallel_shader_compile')) return;
+  const deadline = performance.now() + COMPILE_WAIT_MAX_MS;
+  while (pending.size > 0 && performance.now() < deadline) {
+    for (const m of [...pending]) {
+      const program = (renderer.properties.get(m) as ProgramProps).currentProgram;
+      if (!program || program.isReady()) pending.delete(m);
+    }
+    if (pending.size > 0) await new Promise((r) => setTimeout(r, COMPILE_POLL_MS));
   }
 }
