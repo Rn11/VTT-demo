@@ -179,8 +179,7 @@ test('Wiki-Bilder', async ({ browser }) => {
   await saveShot(gm, 'kampf-sl');
   await settle(player);
   await saveShot(player, 'kampf-spieler');
-  gm.once('dialog', (d) => void d.accept());
-  await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+  await endCombat(gm);
   await expect(player.locator('.initiative-bar')).toHaveCount(0);
 
   // Handout aufdecken
@@ -258,4 +257,13 @@ function silentWav(seconds = 2, rate = 8000): Buffer {
   buf.writeUInt32LE(samples, 40);
   buf.fill(128, 44);
   return buf;
+}
+
+/** Kampf beenden (Rückfrage bestätigen) und den Belohnungsdialog überspringen, falls er kommt. */
+async function endCombat(gm: Page) {
+  gm.once('dialog', (d) => void d.accept());
+  await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+  // Der Dialog öffnet im selben Klick (synchron gerendert): kein Warten nötig.
+  const reward = gm.getByRole('dialog', { name: 'Belohnung verteilen' });
+  if (await reward.isVisible()) await reward.getByRole('button', { name: 'Überspringen' }).click();
 }
