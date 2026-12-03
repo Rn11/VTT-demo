@@ -16,6 +16,7 @@ import {
   CodedError,
   DRAWING_KINDS,
   LIGHT_MAX,
+  SCENE_PARTICLES,
   WEATHERS,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
@@ -77,6 +78,7 @@ const exportSchema = z.object({
         gridUnit: z.string().trim().min(1).max(8).optional(),
         darkness: z.number().min(0).max(1).optional(),
         weather: z.enum(WEATHERS).optional(),
+        particles: z.enum(SCENE_PARTICLES).optional(),
         walls: z
           .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord]))
           .max(MAX_WALLS)
@@ -442,7 +444,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, walls, doors) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -459,6 +461,7 @@ async function writeImport(
         JSON.stringify(s.fog ?? EMPTY_FOG),
         s.darkness ?? 0,
         s.weather ?? 'none',
+        s.particles ?? 'none',
         JSON.stringify(s.walls ?? []),
         JSON.stringify((s.doors ?? []).map((d) => ({ ...d, id: newId() }))),
       );

@@ -30,6 +30,7 @@ import { MeasureLayer } from './map/MeasureLayer';
 import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { PingLayer } from './map/PingLayer';
+import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
@@ -100,6 +101,7 @@ class MapRenderer {
   private fog = new FogLayer();
   private lighting = new LightingLayer();
   private weather = new WeatherLayer();
+  private motes = new ParticleLayer();
   private preview = new Graphics();
   private walls = new WallEditor(() => this.sceneId);
   private doors = new DoorLayer();
@@ -168,7 +170,7 @@ class MapRenderer {
       this.measureLayer.root,
     );
     this.fog.root.eventMode = 'none';
-    app.stage.addChild(this.world, this.weather.root);
+    app.stage.addChild(this.world, this.motes.root, this.weather.root);
     app.stage.eventMode = 'static';
     app.stage.hitArea = app.screen;
     app.stage.on('pointerdown', (e) => this.onBackgroundDown(e));
@@ -205,6 +207,9 @@ class MapRenderer {
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
     this.weather.tick(now, this.app.screen.width, this.app.screen.height);
+    this.motes.set(scene?.particles ?? 'none', !useMotion.getState().reduced);
+    const { width, height } = this.app.screen;
+    this.motes.tick(now, width, height, this.world.position.x, this.world.position.y);
   };
 
   /** Laufende Figuren (gezogen oder gleitend) hinterlassen Fußspuren. */
@@ -577,8 +582,12 @@ class MapRenderer {
     if (p && p.n !== this.lastPing) {
       this.lastPing = p.n;
       if (p.sceneId === scene.id) {
-        const color = p.from === 'gm' ? '#ebcf86' : (s.players[p.from]?.color ?? '#ffffff');
-        this.pings.add(p.x, p.y, color);
+        const isGm = p.from === 'gm';
+        const color = isGm ? '#ebcf86' : (s.players[p.from]?.color ?? '#ffffff');
+        const mine = isGm ? s.me?.role === 'gm' : s.me?.playerId === p.from;
+        const name = isGm ? t('gm') : s.players[p.from]?.name;
+        this.pings.setReduced(useMotion.getState().reduced);
+        this.pings.add(p.x, p.y, color, mine ? undefined : name);
         if (p.focus) this.centerOn(p.x, p.y);
       }
     }
@@ -788,6 +797,7 @@ class MapRenderer {
       this.draw.layer.animated ||
       this.lighting.animated ||
       this.weather.animated ||
+      this.motes.animated ||
       [...this.tokens.values()].some((v) => v.pulsing)
     );
   }
@@ -808,6 +818,7 @@ class MapRenderer {
     this.walls.destroy();
     this.doors.destroy();
     this.weather.destroy();
+    this.motes.destroy();
     const c = this.app.canvas;
     c.removeEventListener('wheel', this.onWheel);
     c.removeEventListener('pointerdown', this.onTouchDown);

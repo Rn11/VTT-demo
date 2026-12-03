@@ -654,6 +654,19 @@ describe('Licht und Dunkelheit', () => {
     );
     expect(badWeather.type).toBe('error');
 
+    const flies = a.next((m) => m.type === 'upsert' && m.kind === 'scene');
+    g.send({ type: 'scene.update', id: sceneId, particles: 'fireflies' });
+    await expect(flies).resolves.toMatchObject({
+      item: { particles: 'fireflies', weather: 'rain' },
+    });
+    const badParticles = await g.act(
+      { type: 'scene.update', id: sceneId, particles: 'confetti' } as never,
+      isError,
+    );
+    expect(badParticles.type).toBe('error');
+    const playerTry = await a.act({ type: 'scene.update', id: sceneId, particles: 'ash' }, isError);
+    expect(playerTry.type).toBe('error');
+
     const torch = g.state.tokens.find((t) => !t.hidden && t.sceneId === sceneId)!;
     const lit = a.next((m) => m.type === 'upsert' && m.kind === 'token');
     g.send({ type: 'token.update', id: torch.id, light: 4 });
@@ -1096,7 +1109,7 @@ describe('Export und Import', () => {
     );
     const firstScene = before.state.scenes[0]!.id;
     await before.act(
-      { type: 'scene.update', id: firstScene, weather: 'snow', darkness: 0.4 },
+      { type: 'scene.update', id: firstScene, weather: 'snow', darkness: 0.4, particles: 'dust' },
       (m) => m.type === 'upsert' && m.kind === 'scene' && m.item.weather === 'snow',
     );
     await before.act(
@@ -1136,6 +1149,7 @@ describe('Export und Import', () => {
     expect(after.state.decks).toMatchObject([{ name: 'Omen', size: 3, remaining: 2 }]);
     expect(after.state.scenes[0]).toMatchObject({
       weather: 'snow',
+      particles: 'dust',
       darkness: 0.4,
       walls: [[10, 10, 50, 10]],
       doors: [{ x1: 50, y1: 10, x2: 50, y2: 60, open: false }],
