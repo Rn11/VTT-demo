@@ -17,6 +17,7 @@ import type { Db } from './db';
 import { defenseField } from './damage';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError } from './actions';
+import { canResist } from './legendary';
 import {
   sceneTokens,
   visibilityContext,
@@ -135,7 +136,7 @@ export function rollSaves(
   messageId: string,
   tokenIds: string[],
   rng: Rng,
-): { message: Message; failed: string[] } | null {
+): { message: Message; failed: string[]; resisted: string[] } | null {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
     .get(messageId, ctx.advId);
@@ -153,6 +154,8 @@ export function rollSaves(
   }
   let changed = false;
   const failed: string[] = [];
+  const resisted: string[] = [];
+  const econ = ctx.combat && { db: ctx.db, advId: ctx.advId, combat: ctx.combat, isGm: true };
   const targets = save.targets.map((x): SaveTarget => {
     if (!wanted.has(x.tokenId) || x.outcome !== 'pending') return x;
     changed = true;
@@ -165,17 +168,22 @@ export function rollSaves(
       saveExpression(c ?? null, save.ability, dodge ? 'advantage' : 'normal'),
       rng,
     );
-    const outcome = roll.total >= save.dc ? 'success' : 'fail';
+    // Legendäre Resistenz (nur von der SL gewürfelte Monster): Misserfolg wird Erfolg.
+    const resist =
+      roll.total < save.dc && ctx.viewer.role === 'gm' && econ ? canResist(econ, x.tokenId) : null;
+    if (resist) resisted.push(resist.id);
+    const outcome = roll.total >= save.dc || resist ? 'success' : 'fail';
     if (outcome === 'fail') failed.push(x.tokenId);
     return {
       ...x,
       roll,
       outcome,
+      ...(resist ? { legendary: true } : {}),
       ...(ctx.viewer.role === 'gm' ? { byGm: true } : {}),
     };
   });
   if (!changed) return null;
   const next: SaveResult = { ...save, targets };
   ctx.db.prepare('UPDATE messages SET save = ? WHERE id = ?').run(JSON.stringify(next), msg.id);
-  return { message: { ...msg, save: next }, failed };
+  return { message: { ...msg, save: next }, failed, resisted };
 }

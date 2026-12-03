@@ -3,6 +3,7 @@ import type { Condition } from './types';
 import type { SaveAbility } from './save';
 import { ECONOMY_SLOTS, type ActionUse } from './economy';
 import { MAX_TRIGGER, STANDARD_ACTIONS, readiedSchema, type Readied } from './standard';
+import { legendaryMessage } from './legendary';
 
 /** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
 export interface CombatEffect {
@@ -49,6 +50,12 @@ export interface Combatant {
   readied?: Readied;
   /** Schild (Reaktionszauber): +5 RK bis zum eigenen Zugbeginn. */
   shield?: boolean;
+  /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */
+  recharge?: string[];
+  /** Diese Runde genutzte legendäre Aktionen (Kosten). Nur SL. */
+  legendary?: number;
+  /** Genutzte legendäre Resistenzen. Nur SL. */
+  legendaryResist?: number;
 }
 
 export interface Combat {
@@ -126,4 +133,6 @@ export const combatMessages = [
     rounds: z.number().int().min(1).max(100),
   }),
   z.object({ type: z.literal('combat.effect.remove'), id, effectId: id }),
+  /** Legendäre Aktion eines Monsters außerhalb seines Zugs (nur SL). */
+  legendaryMessage,
 ] as const;

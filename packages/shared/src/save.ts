@@ -68,6 +68,8 @@ export interface SaveTarget {
   secret?: boolean;
   /** Abwehr des Ziels gegen die Schadensart (nur SL-Ansicht). */
   defense?: Defense;
+  /** Misslungen, per legendärer Resistenz doch bestanden. */
+  legendary?: boolean;
 }
 
 export interface SaveResult extends SaveEffect {

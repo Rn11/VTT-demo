@@ -879,6 +879,64 @@ const MONSTERS: CompendiumEntry[] = [
       ],
     },
   ),
+  monster(
+    'adult-red-dragon',
+    'Ausgewachsener Roter Drache',
+    'Adult Red Dragon',
+    'Uralter Schrecken der Berge: speit Feuer, handelt auch in fremden Zügen.',
+    {
+      type: 'Riesiger Drache',
+      alignment: 'chaotisch böse',
+      ac: 19,
+      hp: 256,
+      hitDice: '19d12+133',
+      speed: 12,
+      speedNote: 'Klettern 12 m, Fliegen 24 m',
+      abilities: [27, 10, 25, 16, 13, 21],
+      cr: '17',
+      bonuses: { saveDex: 6, saveCon: 13, saveWis: 7, saveCha: 11, perception: 13, stealth: 6 },
+      senses: 'Blindsicht 18 m, Dunkelsicht 36 m',
+      languages: 'Gemeinsprache, Drakonisch',
+      portrait: 'dragon',
+      immune: ['fire'],
+      traits: [
+        tr('Immun gegen Feuer', 'Erleidet keinen Feuerschaden.'),
+        tr(
+          'Legendäre Resistenz (3/Tag)',
+          'Misslingt ein Rettungswurf, kann der Drache ihn stattdessen bestehen.',
+        ),
+        tr(
+          'Mehrfachangriff',
+          'Ein Biss und zwei Klauenangriffe; davor kann er Furchterregende Präsenz einsetzen.',
+        ),
+        tr(
+          'Furchterregende Präsenz',
+          'Jede Kreatur nach Wahl in 36 m: WE-Rettungswurf SG 19 oder 1 Minute verängstigt; Wiederholung am Zugende.',
+        ),
+        tr(
+          'Legendäre Aktionen (3)',
+          'Entdecken; Schwanzangriff; Flügelangriff (kostet 2 Aktionen). Nur am Ende des Zugs einer anderen Kreatur; frischt zu Beginn seines Zugs auf.',
+        ),
+      ],
+      actions: [
+        a('Biss', 14, '2d10+8', 'Nahkampf, 3 m. 19 (2W10+8) Stich plus 7 (2W6) Feuer.'),
+        a('Klaue', 14, '2d6+8', 'Nahkampf, 1,5 m. 15 (2W6+8) Hieb.'),
+        a('Schwanz', 14, '2d8+8', 'Nahkampf, 4,5 m. 17 (2W8+8) Wucht.'),
+        a(
+          'Feuerodem (Aufladung 5–6)',
+          null,
+          '18d6',
+          'Kegel 18 m: GE-Rettungswurf SG 21, 63 (18W6) Feuer (halb bei Erfolg).',
+        ),
+        a(
+          'Flügelangriff',
+          null,
+          '2d6+8',
+          'Kugel 3 m Radius um den Drachen: GE-Rettungswurf SG 22, 15 (2W6+8) Wucht und liegend; danach Flug mit halber Geschwindigkeit.',
+        ),
+      ],
+    },
+  ),
 ];
 
 const ITEMS: CompendiumEntry[] = [

@@ -41,6 +41,7 @@ import { TokenView } from './map/TokenView';
 import { InitiativeBar } from './CombatPanel';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
+import { LegendaryBar } from './LegendaryBar';
 import { Dice3DOverlay } from './Dice3D';
 import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
@@ -1005,6 +1006,7 @@ export function MapView() {
       {scene && <MapToolbar scene={scene} isGm={isGm} />}
       <InitiativeBar />
       <MonsterTurn />
+      <LegendaryBar />
       <SelectedTokenChip />
       <Dice3DOverlay />
       <CritFlash />

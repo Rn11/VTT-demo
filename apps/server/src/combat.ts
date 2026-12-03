@@ -23,6 +23,7 @@ import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
 import { endReadied } from './concentration';
+import { monsterTurnStart, useLegendary } from './legendary';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
 
@@ -308,7 +309,10 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       }
       // Zugende: Rettungswürfe gegen Zustände wiederholen, dann weiter.
       const afterSaves = endTurnSaves(conditionCtx(ctx), combat, rng);
-      const { combat: next, expired } = advance(afterSaves, (c) => fallenNpc(ctx, c));
+      const advanced = advance(afterSaves, (c) => fallenNpc(ctx, c));
+      const { expired } = advanced;
+      // Monster: legendäre Aktionen frisch, Aufladung würfeln.
+      const next = monsterTurnStart(ctx, advanced.combat, rng);
       save(ctx, next);
       announceExpired(ctx, next, expired);
       // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
@@ -357,6 +361,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       );
       return;
     }
+    case 'combat.legendary':
+      save(ctx, useLegendary(ctx, combat, msg.id, msg.option));
+      return;
     case 'combat.effect.remove': {
       const c = find(combat, msg.id);
       const ended = c.effects.filter((e) => e.id === msg.effectId);

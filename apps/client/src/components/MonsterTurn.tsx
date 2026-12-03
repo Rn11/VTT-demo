@@ -1,11 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { characterQuickRolls, type ActionCost, type ItemUse, type QuickRoll } from '@vtt/shared';
+import {
+  characterQuickRolls,
+  hasD20,
+  multiattackPlan,
+  rechargeSpent,
+  type ActionCost,
+  type ItemUse,
+  type QuickRoll,
+} from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { isOwn } from './CombatPanel';
-import { attackTargets, targetNames } from '../lib/attack';
+import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
 
 const QUICK_DICE = [20, 12, 10, 8, 6, 4] as const;
@@ -40,6 +48,7 @@ export function MonsterTurn() {
     }),
   );
   const names = useGame((s) => targetNames(s, targets));
+  const cover = useGame((s) => s.attackCover);
   const [expr, setExpr] = useState('');
   const [label, setLabel] = useState('');
   const [hiddenOverride, setHidden] = useState<boolean | null>(null);
@@ -77,6 +86,18 @@ export function MonsterTurn() {
     });
   };
   const hasAttacks = hasTargetedRolls(quickRolls);
+  // Mehrfachangriff: alle Angriffe der Folge mit einem Klick (jeder gegen die gewählten Ziele).
+  const plan = multiattackPlan(
+    sheet?.values,
+    quickRolls.filter((q) => hasD20(q.expression) && !q.label.endsWith('⚔')).map((q) => q.label),
+  );
+  const multiattack = () => {
+    for (const label of plan) {
+      const i = quickRolls.findIndex((q) => q.label === label);
+      const attack = quickAttack(quickRolls, i, targets, cover);
+      roll(quickRolls[i]!.expression, label, attack, undefined, undefined, 'attack');
+    }
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     roll(expr);
@@ -115,11 +136,23 @@ export function MonsterTurn() {
                 W{n}
               </button>
             ))}
+            {plan.length > 1 && (
+              <button
+                type="button"
+                className={`small ${targets.length ? '' : 'secondary'}`}
+                data-testid="multiattack"
+                title={t('multiattackHint', { list: plan.join(', ') })}
+                onClick={multiattack}
+              >
+                ⚔ {t('multiattack')} ×{plan.length}
+              </button>
+            )}
             <QuickRollButtons
               rolls={quickRolls}
               speaker={speaker}
               hidden={hidden}
               values={sheet?.values}
+              spent={(label) => rechargeSpent(c, label)}
               onRoll={roll}
             />
           </div>

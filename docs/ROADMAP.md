@@ -188,5 +188,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 71. ✓ **[+] Geführte Charaktererstellung (D&D 5e):** Assistent Volk → Klasse → Hintergrund → Attribute (Standardreihe,
     Punktekauf, 4W6 auf dem Server) → Fertigkeiten (Expertise) → Startpaket → Zauber → fertiger Bogen Stufe 1 mit
     angelegter Rüstung, RK, Zauberplätzen und Klassenfähigkeiten. Server prüft die Wahl (`character.build`).
+72. ✓ **[+] Monster-Spezialfähigkeiten (D&D 5e):** Mehrfachangriff als ein Knopf, Aufladung (W6 zu Zugbeginn, nur SL),
+    Flächenangriffe schalten ohne Ziele auf Kegel/Explosion, legendäre Aktionen (Vorrat, nur fremde Züge, frisch zu
+    Zugbeginn) und legendäre Resistenz (automatisch). SRD: Ausgewachsener Roter Drache.
 
 ## Später / offen

@@ -9,7 +9,13 @@ import type {
   Snapshot,
   Token,
 } from '@vtt/shared';
-import { audioForPlayer, clearReady, combineAdvantage, publicDarkZone } from '@vtt/shared';
+import {
+  audioForPlayer,
+  clearReady,
+  combineAdvantage,
+  publicDarkZone,
+  stripMonsterState,
+} from '@vtt/shared';
 import type { AdventureData } from './repo';
 import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
@@ -238,6 +244,8 @@ export function visibleCombat(
   if (viewer.role === 'gm') return combat;
   const combatants = combat.combatants
     .filter((c) => !c.hidden && (!c.tokenId || seesToken(c.tokenId)))
+    // Aufladung und legendäre Vorräte bleiben SL-Wissen.
+    .map(stripMonsterState)
     // Bereithalten eines NSC bleibt SL-Wissen (ob und was).
     .map((c) => (c.readied?.secret ? clearReady(c) : c))
     // Helfen gegen eine Figur, die der Spieler nicht sieht: Ziel bleibt beim SL.
