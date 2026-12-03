@@ -412,7 +412,6 @@ class MapRenderer {
   }
 
   private syncTokens(s: GameState, scene: Scene): void {
-    const isGm = s.me?.role === 'gm';
     const turnTokenId =
       s.combat.combatants.find((c) => c.id === s.combat.currentId)?.tokenId ?? null;
     const animate = !useMotion.getState().reduced && this.tokensShown === scene.id;
@@ -434,7 +433,7 @@ class MapRenderer {
       }
       const draggable = this.canDrag(tok.id);
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
-      const highlighted = (isGm && s.selectedTokenIds.includes(tok.id)) || tok.id === turnTokenId;
+      const highlighted = s.selectedTokenIds.includes(tok.id) || tok.id === turnTokenId;
       const onTurn = s.combat.active && tok.id === turnTokenId;
       view.update(tok, scene.gridSize, highlighted, draggable, ownerColor, {
         onTurn,
@@ -476,7 +475,9 @@ class MapRenderer {
   private onTokenDown(e: FederatedPointerEvent, id: string): void {
     if (e.button !== 0) return;
     e.stopPropagation();
-    if (this.state?.me?.role === 'gm') useGame.getState().selectToken(id, e.shiftKey);
+    // SL wählt mit Umschalt mehrere; Spieler wählen eine Figur (eigene: LP, fremde: Angriffsziel).
+    const gm = this.state?.me?.role === 'gm';
+    useGame.getState().selectToken(id, gm && e.shiftKey);
     if (!this.canDrag(id)) return;
     const view = this.tokens.get(id)!;
     const p = this.world.toLocal(e.global);

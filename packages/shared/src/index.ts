@@ -21,3 +21,4 @@ export * from './compendium-i18n';
 export { creatureSheetValues, CREATURE_ATTACK_FIELD } from './compendium-systems';
 export * from './portraits';
 export * from './hp';
+export * from './attack';

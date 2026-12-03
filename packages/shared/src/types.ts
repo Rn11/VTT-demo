@@ -6,6 +6,7 @@ import type { Clock } from './clocks';
 import type { Deck } from './decks';
 import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
+import type { AttackResult } from './attack';
 
 export type Role = 'gm' | 'player';
 
@@ -241,6 +242,8 @@ export interface Message {
   i18n?: MessageI18n | null;
   /** Geflüstert an diese Spieler-IDs bzw. `gm`; null = alle. Die Spielleitung sieht alles. */
   whisperTo?: string[] | null;
+  /** Angriffswurf mit Zielen, Treffern und Schaden. */
+  attack?: AttackResult | null;
 }
 
 /** Empfänger-ID für die Spielleitung beim Flüstern. */

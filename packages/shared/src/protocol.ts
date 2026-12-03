@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
+import { ATTACK_MAX_TARGETS } from './attack';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -135,7 +136,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('token.move'), id, x: coord, y: coord }),
   z.object({ type: z.literal('token.delete'), id }),
-  /** Nur SL: Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren; siehe `applyHpDelta`. */
+  /** Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren (Spieler: nur eigene); siehe `applyHpDelta`. */
   z.object({
     type: z.literal('token.hpDelta'),
     ids: z.array(id).min(1).max(HP_DELTA_MAX_TARGETS),
@@ -271,6 +272,13 @@ export const clientMessage = z.discriminatedUnion('type', [
     as: id.nullable().optional(),
     /** Zielwert für Prozentwürfe (Erfolg bei Ergebnis ≤ Ziel). */
     target: z.number().int().min(0).max(1000).optional(),
+    /** Angriff: Wurf gegen die RK der Ziele prüfen, bei Treffer `damage` würfeln (Krit doppelt). */
+    attack: z
+      .object({
+        targetIds: z.array(id).min(1).max(ATTACK_MAX_TARGETS),
+        damage: z.string().trim().min(1).max(200).optional(),
+      })
+      .optional(),
   }),
 
   // Musik und Geräusche (nur Spielleiter)
@@ -335,4 +343,5 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'journal.update',
   'journal.delete',
   'door.toggle',
+  'token.hpDelta',
 ]);

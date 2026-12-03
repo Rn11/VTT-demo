@@ -77,6 +77,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Systemfilter und Bögen im jeweiligen Format, 6 neue Porträts (Tier, Drache, Schleim, Wiedergänger, Grauen, Agent).
 37. ✓ **[+] Schaden und Heilung:** SL wählt mehrere Figuren (Umschalt+Klick), wendet Betrag oder Wurfsumme aus dem
     Protokoll als Schaden, halben Schaden oder Heilung an; endet bei 0 bzw. Maximum, Bögen ziehen mit.
+38. ✓ **[+] Angriffe mit Ziel:** Ziel anklicken, Angriffs-Schnellwurf (Bogen oder Monster-Zug-Box) prüft der Server
+    gegen die RK des verknüpften Bogens (nat. 20 = Krit, nat. 1 = daneben); bei Treffer würfelt er den Schaden
+    (Krit: doppelte Würfel), SL wendet ihn per Klick an. RK bleibt SL-Wissen. Spieler ändern LP eigener Figuren selbst.
 
 ## Später / offen
 

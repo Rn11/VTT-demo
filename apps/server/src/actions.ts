@@ -64,6 +64,7 @@ import { hpFromSheet, linkedTokens, sheetHasField } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
+import { resolveAttack } from './attack';
 
 export class ActionError extends CodedError {}
 
@@ -174,7 +175,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -190,6 +191,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
       msg.createdAt,
       msg.i18n ? JSON.stringify(msg.i18n) : null,
       msg.whisperTo ? JSON.stringify(msg.whisperTo) : null,
+      msg.attack ? JSON.stringify(msg.attack) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -644,6 +646,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     case 'token.hpDelta': {
       // Erst alle prüfen (fremde ID → nichts ändern), dann anwenden; verknüpfte Bögen ziehen mit.
       const targets = [...new Set(msg.ids)].map(token);
+      // Spieler: nur eigene Figuren (direkt oder über den eigenen Bogen).
+      if (playerId) {
+        for (const t of targets) {
+          const ownSheet = t.characterId && character(t.characterId).ownerPlayerId === playerId;
+          if (t.ownerPlayerId !== playerId && !ownSheet) deny();
+        }
+      }
       const sheetsDone = new Set<string>();
       for (const t of targets) {
         const hp = applyHpDelta(t.hp, t.hpMax, msg.delta);
@@ -862,8 +871,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     case 'dice.roll': {
       const characterName = speakerName(ctx, msg.as);
       try {
-        const roll = rollDice(msg.expression, (sides) => randomInt(1, sides + 1));
+        const rng = (sides: number) => randomInt(1, sides + 1);
+        const roll = rollDice(msg.expression, rng);
+        const attackCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+        const attack = msg.attack ? resolveAttack(attackCtx, roll, msg.attack, rng) : null;
         addMessage(ctx, {
+          attack,
           kind: 'roll',
           text: msg.label?.trim() ?? '',
           roll,

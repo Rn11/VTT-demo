@@ -84,10 +84,18 @@ export function visibleEntity<K extends EntityKind>(
 
 export function visibleMessage(viewer: Viewer, m: Message): Message | null {
   if (viewer.role === 'gm') return m;
-  if (m.authorId === viewer.playerId) return m;
-  if (m.hidden) return null;
-  // Geflüstertes nur für Empfänger (und Spielleitung).
-  if (m.whisperTo && !m.whisperTo.includes(viewer.playerId)) return null;
+  if (m.authorId !== viewer.playerId) {
+    if (m.hidden) return null;
+    // Geflüstertes nur für Empfänger (und Spielleitung).
+    if (m.whisperTo && !m.whisperTo.includes(viewer.playerId)) return null;
+  }
+  // Angriffe: RK bleibt SL-Wissen, unsichtbare Ziele fallen weg.
+  if (m.attack) {
+    const targets = m.attack.targets.filter((x) => !x.secret).map((x) => ({ ...x, ac: null }));
+    // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
+    const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
+    return { ...m, attack: { ...m.attack, targets, damage } };
+  }
   return m;
 }
 
