@@ -3,6 +3,7 @@ import { abilityModifier, fieldNumber } from './sheets';
 import { slotKey, spellSlots } from './uses';
 import { DND_CLASSES, pactSlots } from './levelup-data';
 import { parseClasses } from './levelup';
+import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
 
 /**
  * Rast (kurz/lang) und Trefferwürfel (D&D 5e, SRD 5.1).
@@ -21,7 +22,6 @@ export const REST_HEAL_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e', 'shado
 export const HIT_DICE_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e']);
 export const HIT_DIE_SIZES = [6, 8, 10, 12] as const;
 export type HitDieSize = (typeof HIT_DIE_SIZES)[number];
-export const EXHAUSTION_MAX = 6;
 
 export const hdSpentKey = (die: number): string => `hdSpent${die}`;
 
@@ -97,7 +97,7 @@ export function spendHitDie(
 ): HitDieResult {
   const pool = hitDicePools(c).find((p) => p.die === die);
   if (!pool || pool.left <= 0) throw new RestError('noHitDice');
-  const hpMax = fieldNumber(c.values['hpMax']);
+  const hpMax = effectiveHpMax(c.values);
   const hp = nonNeg(c.values['hp']);
   if (hpMax !== null && hpMax > 0 && hp >= hpMax) throw new RestError('hpFull');
   const roll = rng(die);
@@ -172,17 +172,18 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
   }
   const values: Values = { ...c.values };
   for (const s of spellSlots(c.values)) values[slotKey(s.level)] = s.max;
-  if (REST_HEAL_TEMPLATES.has(c.templateId)) {
-    const hpMax = fieldNumber(c.values['hpMax']);
-    if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
-    if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
-  }
   if (dnd) {
     Object.assign(values, regainHitDice(c));
     const ex = nonNeg(c.values['exhaustion']);
     if (ex > 0) values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
     if (nonNeg(c.values['deathSuccess'])) values['deathSuccess'] = 0;
     if (nonNeg(c.values['deathFail'])) values['deathFail'] = 0;
+  }
+  if (REST_HEAL_TEMPLATES.has(c.templateId)) {
+    // Nach dem Abbau der Erschöpfung: TP bis zum dann wirksamen Maximum.
+    const hpMax = effectiveHpMax(values);
+    if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
+    if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
   }
   return { items, values };
 }

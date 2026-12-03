@@ -7,13 +7,17 @@ import {
   deathSavesFromValues,
   deathState,
   rollDice,
+  applyAdvantage,
+  effectiveHpMax,
+  exhaustionLevel,
+  exhaustionMode,
   type Character,
   type DeathSaves,
   type DeathStep,
   type Rng,
 } from '@vtt/shared';
 import { getOne, toCharacter } from './repo';
-import { sheetHasField, sheetNumber } from './hplink';
+import { sheetHasField } from './hplink';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { ActionError } from './actions';
 
@@ -86,7 +90,11 @@ export function rollDeathSave(
   const before = deathSavesFromValues(c.values);
   if (hp === null || hp > 0 || deathState(before) !== 'dying')
     throw new ActionError('deathSaveNotDying');
-  const roll = rollDice('1d20', rng);
+  // Erschöpfung ab Stufe 3: Nachteil auch beim Todesrettungswurf.
+  const roll = rollDice(
+    applyAdvantage('1d20', exhaustionMode('normal', exhaustionLevel(c.values), 'save')),
+    rng,
+  );
   const step = deathSaveStep(before, roll.total);
   writeSaves(ctx, c, step.saves, step.state === 'revived' ? 1 : undefined, sync);
   applyState(ctx, c.id, step.state);
@@ -123,7 +131,7 @@ export function deathAfterHp(
   const saves = deathSavesFromValues(c.values);
   // Tote bleiben tot (die SL nimmt den Zustand von Hand ab).
   if (deathState(saves) === 'dead') return;
-  const max = sheetNumber(c.values['hpMax'], 1);
+  const max = effectiveHpMax(c.values);
   if (before > 0 && after <= 0 && max !== null && damage - before >= max) {
     // Massiver Schaden: Rest nach 0 TP mindestens TP-Maximum = sofort tot.
     writeSaves(ctx, c, { success: 0, fail: DEATH_SAVES_NEEDED });

@@ -19,6 +19,8 @@ import {
   type Combat,
   type Condition,
   dodging,
+  exhaustionDisadvantage,
+  exhaustionLevel,
   helpersFor,
   type DamageType,
   type Scene,
@@ -168,20 +170,29 @@ export function attacker(
   ctx: DbCtx,
   scene: Scene | null,
   as: string | null | undefined,
-): { conditions: readonly Condition[]; tokens: Token[]; players: boolean } {
-  if (!as) return { conditions: [], tokens: [], players: false };
+): { conditions: readonly Condition[]; tokens: Token[]; players: boolean; exhaustion: number } {
+  if (!as) return { conditions: [], tokens: [], players: false, exhaustion: 0 };
   const c = getOne(ctx.db, 'characters', toCharacter, as, ctx.advId);
   if (c) {
     const tokens = scene
       ? sceneTokens(ctx.db, ctx.advId, scene).filter((t) => t.characterId === c.id)
       : [];
-    return { conditions: c.conditions, tokens, players: c.ownerPlayerId !== null };
+    return {
+      conditions: c.conditions,
+      tokens,
+      players: c.ownerPlayerId !== null,
+      exhaustion: exhaustionLevel(c.values),
+    };
   }
   const tok = getOne(ctx.db, 'tokens', toToken, as, ctx.advId);
+  const sheet = tok?.characterId
+    ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId)
+    : null;
   return {
     conditions: tok?.conditions ?? [],
     tokens: tok && tok.sceneId === scene?.id ? [tok] : [],
     players: tok ? playerSide(ctx, tok) : false,
+    exhaustion: exhaustionLevel(sheet?.values),
   };
 }
 
@@ -344,6 +355,8 @@ function attackSituation(
   if (combat && target && dodging(combat, target))
     sources.push({ reason: 'dodge', effect: 'disadvantage' });
   if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });
+  if (exhaustionDisadvantage(self.exhaustion, 'attack'))
+    sources.push({ reason: 'exhaustion', effect: 'disadvantage' });
   const used = { helpers: helpers.map((c) => c.id), reveal: self.conditions.includes('hidden') };
   return {
     sources,

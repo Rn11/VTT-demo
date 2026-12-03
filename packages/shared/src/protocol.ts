@@ -341,6 +341,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     as: id.nullable().optional(),
     /** Zielwert für Prozentwürfe (Erfolg bei Ergebnis ≤ Ziel). */
     target: z.number().int().min(0).max(1000).optional(),
+    /** Art des W20-Wurfs (Attribut, Angriff, Rettung): Server baut Nachteil aus Erschöpfung ein. */
+    rollKind: z.enum(['check', 'attack', 'save']).optional(),
     /** Angriff: Wurf gegen die RK der Ziele prüfen, bei Treffer `damage` würfeln (Krit doppelt). */
     attack: z
       .object({

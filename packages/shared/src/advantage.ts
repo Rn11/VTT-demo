@@ -16,10 +16,17 @@ export interface ConditionSource {
 
 /**
  * Lage statt Zustand: lange Reichweite, Feind daneben, Ziel weicht aus, Hilfe eines Verbündeten,
- * Ziel bzw. Angreifer nicht zu sehen (Dunkelheit, Wand).
+ * Ziel bzw. Angreifer nicht zu sehen (Dunkelheit, Wand), Erschöpfung ab Stufe 3.
  */
 export interface SituationSource {
-  reason: 'longRange' | 'enemyClose' | 'dodge' | 'help' | 'unseenTarget' | 'unseenAttacker';
+  reason:
+    | 'longRange'
+    | 'enemyClose'
+    | 'dodge'
+    | 'help'
+    | 'unseenTarget'
+    | 'unseenAttacker'
+    | 'exhaustion';
   effect: 'advantage' | 'disadvantage';
 }
 

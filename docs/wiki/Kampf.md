@@ -119,6 +119,7 @@ Der Server liest beim Angriff die **Zustände** von Angreifer und Ziel und würf
 | Ziel      | liegend                                             | Nahkampf direkt daneben Vorteil, Fernkampf/Abstand Nachteil |
 | Angreifer | sieht das Ziel nicht (Dunkelheit, Wand)             | Nachteil                                                    |
 | Ziel      | sieht den Angreifer nicht (Dunkelheit, Wand)        | Vorteil                                                     |
+| Angreifer | Erschöpfung ab Stufe 3 (Bogen)                      | Nachteil                                                    |
 
 - Vorteil und Nachteil **heben sich auf**, egal wie viele Gründe es gibt. Der Vorteil/Nachteil-Knopf im Protokoll zählt als weiterer Grund.
 - **Treffer aus nächster Nähe** (Figuren nebeneinander) gegen **gelähmte** oder **bewusstlose** Ziele sind immer **kritisch** (doppelte Schadenswürfel).

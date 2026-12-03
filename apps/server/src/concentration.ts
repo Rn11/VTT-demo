@@ -2,8 +2,7 @@ import {
   EMPTY_COMBAT,
   concentrationDc,
   rollDice,
-  saveModifier,
-  signed,
+  saveExpression,
   type Combat,
   type Concentration,
   type Condition,
@@ -254,9 +253,8 @@ export function concentrationDamage(
     return;
   }
   const ch = caster.sheet ? getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId) : null;
-  const mod = saveModifier(ch, 'con');
   const dc = concentrationDc(damage);
-  const roll = rollDice(mod === 0 ? 'd20' : `d20${signed(mod)}`, rng);
+  const roll = rollDice(saveExpression(ch, 'con'), rng);
   const ok = roll.total >= dc;
   ctx.post({
     kind: 'roll',

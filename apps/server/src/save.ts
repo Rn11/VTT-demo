@@ -7,13 +7,11 @@ import {
   type SaveEffect,
   type SaveResult,
   type SaveTarget,
-  applyAdvantage,
   dodging,
   parseDice,
   rollDice,
   saveEffectOf,
-  saveModifier,
-  signed,
+  saveExpression,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { defenseField } from './damage';
@@ -162,10 +160,11 @@ export function rollSaves(
     const c = tok?.characterId
       ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId)
       : null;
-    const mod = saveModifier(c ?? null, save.ability);
-    const base = mod === 0 ? 'd20' : `d20${signed(mod)}`;
     const dodge = save.ability === 'dex' && !!tok && !!ctx.combat && dodging(ctx.combat, tok);
-    const roll = rollDice(dodge ? applyAdvantage(base, 'advantage') : base, rng);
+    const roll = rollDice(
+      saveExpression(c ?? null, save.ability, dodge ? 'advantage' : 'normal'),
+      rng,
+    );
     const outcome = roll.total >= save.dc ? 'success' : 'fail';
     if (outcome === 'fail') failed.push(x.tokenId);
     return {

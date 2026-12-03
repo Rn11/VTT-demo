@@ -33,7 +33,13 @@ export interface TokenFx {
   animate: boolean;
   /** Dauerhafte Bewegung erlaubt (aus bei „Weniger Bewegung“). */
   motion: boolean;
+  /** Erschöpfungsstufe aus dem verknüpften Bogen (0/fehlt = keine). */
+  exhaustion?: number;
 }
+
+/** Plakette der Erschöpfung: Stufe als Ziffer (Präfix unterscheidet sie von Zustands-Symbolen). */
+const EXHAUSTION_BADGE = '#';
+const EXHAUSTION_FILL = '#f0a35e';
 
 /** Anfangsbuchstaben für Figuren ohne Bild („Lauerndes Ungeheuer“ → „LU“). */
 export function initials(name: string): string {
@@ -175,7 +181,7 @@ export class TokenView {
     this.letters.y = inner * 0.03;
 
     this.drawLabel(tok.name, r, grid);
-    this.drawExtras(tok, r, rim, grid);
+    this.drawExtras(tok, r, rim, grid, fx.exhaustion ?? 0);
     this.updateFx(tok, r, rim, fx);
     // Unsichtbar: nur schemenhaft (wer sie sieht, soll es merken).
     this.root.alpha = tok.hidden ? 0.5 : tok.conditions.includes('invisible') ? 0.6 : 1;
@@ -462,11 +468,15 @@ export class TokenView {
     this.fitSprite(inner);
   }
 
-  private drawExtras(tok: Token, r: number, rim: number, grid: number): void {
+  private drawExtras(tok: Token, r: number, rim: number, grid: number, exhaustion: number): void {
     const share = tok.hp !== null && tok.hpMax ? tok.hp / tok.hpMax : null;
     const temp = share !== null && tok.hpTemp && tok.hpMax ? tok.hpTemp / tok.hpMax : 0;
     drawHpArc(this.hpBar, r, rim, share, temp);
-    const icons = tok.conditions.map((c) => CONDITION_ICONS[c]);
+    // Erschöpfung zuerst, damit sie bei vielen Zuständen nicht im „+N“ verschwindet.
+    const icons = [
+      ...(exhaustion > 0 ? [`${EXHAUSTION_BADGE}${exhaustion}`] : []),
+      ...tok.conditions.map((c) => CONDITION_ICONS[c]),
+    ];
     if (tok.locked) icons.push('🔒');
     this.drawBadges(visibleBadges(icons), r, rim, grid);
   }
@@ -486,13 +496,15 @@ export class TokenView {
         .fill({ color: 0x15100b, alpha: 0.92 })
         .stroke({ width: 1.25, color: GOLD, alpha: 0.85 });
       const more = icon.startsWith('+');
+      const tired = icon.startsWith(EXHAUSTION_BADGE);
+      const digits = more || tired;
       const glyph = new Text({
-        text: icon,
+        text: tired ? icon.slice(EXHAUSTION_BADGE.length) : icon,
         style: {
-          fontFamily: more ? FONT : 'system-ui, sans-serif',
-          fontWeight: more ? '700' : '400',
-          fontSize: size * (more ? 0.5 : 0.62),
-          fill: '#f5ecd9',
+          fontFamily: digits ? FONT : 'system-ui, sans-serif',
+          fontWeight: digits ? '700' : '400',
+          fontSize: size * (more ? 0.5 : tired ? 0.58 : 0.62),
+          fill: tired ? EXHAUSTION_FILL : '#f5ecd9',
         },
         resolution: BADGE_RESOLUTION,
       });
