@@ -540,6 +540,60 @@ label.check {
     0 0 6px currentColor;
 }
 
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  box-shadow: none;
+}
+.icon-btn:hover,
+.icon-btn[aria-expanded='true'] {
+  border-color: var(--gold-lo);
+  background: rgba(212, 175, 95, 0.12);
+}
+.scene-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.presence li {
+  padding: 2px 9px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.more-menu {
+  position: relative;
+}
+.more-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 220px;
+  padding: 8px;
+  background: #1a140f;
+  border: 1px solid var(--gold-lo);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+.more-panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+}
+
 .keys-list {
   display: grid;
   gap: 6px;
@@ -1399,50 +1453,135 @@ legend {
   border-color: var(--crimson);
 }
 
-/* Kartenwerkzeuge */
-.map-toolbar {
+/* Kartenwerkzeuge: senkrechte Symbolleiste unten links, Optionen als Feld daneben */
+.map-tools {
   position: absolute;
   z-index: 4; /* über dem 3D-Würfel */
-  bottom: 36px;
   left: 10px;
-  right: 10px;
+  bottom: 36px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+  align-items: flex-end;
+  gap: 8px;
   pointer-events: none;
+  max-width: calc(100% - 20px);
 }
-.map-toolbar > * {
+.map-tools > * {
   pointer-events: auto;
 }
-.map-toolbar button {
-  padding: 3px 10px;
-  font-size: 0.82rem;
+.map-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  background: rgba(14, 11, 8, 0.88);
+  border: 1px solid var(--gold-lo);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
 }
-.map-toolbar-row {
+.rail-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.rail-btn:hover {
+  background: rgba(212, 175, 95, 0.12);
+  border-color: var(--line-soft);
+}
+.rail-btn.active {
+  color: #1a140f;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+  border-color: var(--gold-hi);
+}
+.rail-sep {
+  height: 1px;
+  margin: 2px 4px;
+  background: var(--line-soft);
+}
+.map-flyout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 200px;
+  max-width: 300px;
+  padding: 10px 12px;
+  background: rgba(14, 11, 8, 0.92);
+  border: 1px solid var(--gold-lo);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  font-size: 0.85rem;
+}
+.flyout-title {
+  font-family: var(--font-title);
+  color: var(--gold-hi);
+  letter-spacing: 0.05em;
+  font-size: 0.9rem;
+}
+.flyout-note {
+  margin: 0;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.flyout-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.flyout-row {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  flex-basis: 100%;
 }
-.map-toolbar-check input[type='color'] {
+.flyout-label {
+  min-width: 78px;
+}
+.map-flyout button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  font-size: 0.82rem;
+}
+.flyout-tool {
+  justify-content: flex-start;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-soft);
+  color: inherit;
+  box-shadow: none;
+}
+.flyout-row .flyout-tool {
+  width: 34px;
+  height: 32px;
+  justify-content: center;
+  padding: 0;
+}
+.flyout-tool.active {
+  color: #1a140f;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+  border-color: var(--gold-hi);
+}
+.flyout-check {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 6px;
+  align-items: center;
+}
+.flyout-check input[type='color'] {
   width: 28px;
   height: 22px;
   padding: 0;
   border: none;
   background: none;
 }
-.map-toolbar-check {
-  display: inline-flex;
-  flex-direction: row;
-  gap: 6px;
-  align-items: center;
-  font-size: 0.85rem;
-  background: rgba(10, 8, 6, 0.75);
-  border: 1px solid var(--line-soft);
-  border-radius: 4px;
-  padding: 3px 9px;
+.map-flyout .danger-soft:hover {
+  border-color: var(--crimson);
 }
 
 /* Kampf / Initiative */
@@ -1946,14 +2085,15 @@ button {
 
 /* Handy: Werkzeuge kompakt, Initiative-Leiste unter dem Uhr-Knopf statt darüber */
 @media (max-width: 700px) {
-  .map-toolbar {
-    gap: 4px;
+  .rail-btn {
+    width: 34px;
+    height: 34px;
   }
-  .map-toolbar button,
-  .map-toolbar-check {
-    min-height: 32px;
-    padding: 3px 8px;
-    font-size: 0.78rem;
+  .map-flyout {
+    min-width: 0;
+    max-width: calc(100vw - 80px);
+    max-height: 60vh;
+    overflow-y: auto;
   }
   .initiative-bar {
     top: 48px;

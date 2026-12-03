@@ -133,10 +133,11 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
   test('Nebel des Krieges: aufziehen und mit dem Pinsel zudecken', async () => {
     // Nebel des Krieges: alles verdeckt, dann Bereich um die Heldin aufziehen
     // Häkchen folgt dem Server (kontrolliert): klicken und auf Bestätigung warten.
-    await gm.getByLabel('Nebel').click();
-    await expect(gm.getByLabel('Nebel')).toBeChecked();
+    await gm.getByRole('button', { name: 'Nebel-Werkzeuge' }).click();
+    await gm.getByRole('checkbox', { name: 'Nebel' }).click();
+    await expect(gm.getByRole('checkbox', { name: 'Nebel' })).toBeChecked();
     await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(0);
-    await gm.getByRole('button', { name: 'Aufdecken ▭' }).click();
+    await gm.getByRole('button', { name: 'Aufdecken: Rechteck' }).click();
     const c0 = await toPage(gm, hero.x + 90, hero.y + 20);
     const c1 = await toPage(gm, hero.x + 190, hero.y + 120);
     await gm.mouse.move(c0.x, c0.y);
@@ -145,7 +146,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.mouse.up();
     await expect.poll(async () => Object.keys((await state(player)).tokens)).toEqual([hero.id]);
     // Pinsel: Heldin wieder zudecken
-    await gm.getByRole('button', { name: 'Zudecken 🖌' }).click();
+    await gm.getByRole('button', { name: 'Zudecken: Pinsel' }).click();
     const b0 = await toPage(gm, hero.x + 100, hero.y + 70);
     const b1 = await toPage(gm, hero.x + 180, hero.y + 70);
     await gm.mouse.move(b0.x, b0.y);
@@ -156,8 +157,8 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.getByRole('button', { name: 'Alles aufdecken' }).click();
     await expect.poll(async () => Object.keys((await state(player)).tokens).length).toBe(4);
     await gm.keyboard.press('Escape');
-    await gm.getByLabel('Nebel').click();
-    await expect(gm.getByLabel('Nebel')).not.toBeChecked();
+    await gm.getByRole('checkbox', { name: 'Nebel' }).click();
+    await expect(gm.getByRole('checkbox', { name: 'Nebel' })).not.toBeChecked();
   });
 
   test('Wände und Türen', async () => {
