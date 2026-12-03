@@ -1,0 +1,239 @@
+import { useState } from 'react';
+import { abilityMod, signed, type CompendiumEntry, type MonsterStats } from '@vtt/shared';
+import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
+import { entryName, giveToCharacter, spawnMonster } from '../lib/compendium';
+import { diceExpr, t } from '../i18n';
+import { confirmDelete } from './ui';
+import { Icon } from './Icon';
+import { mapCenter } from './MapView';
+
+interface Props {
+  entry: CompendiumEntry;
+  onEdit: (e: CompendiumEntry) => void;
+}
+
+function RollButton({
+  label,
+  expression,
+  hidden,
+}: {
+  label: string;
+  expression: string;
+  hidden: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className="small secondary"
+      title={`${label} (${diceExpr(expression)})`}
+      onClick={() => send({ type: 'dice.roll', expression, label, hidden })}
+    >
+      <Icon name="dice" /> {diceExpr(expression)}
+    </button>
+  );
+}
+
+function StatBlock({ m, name, hidden }: { m: MonsterStats; name: string; hidden: boolean }) {
+  const labels = t('compAbilities').split(' ');
+  return (
+    <div className="stack comp-stats">
+      <div className="row wrap comp-core">
+        <span>
+          <b>{t('compAc')}</b> {m.ac}
+        </span>
+        <span>
+          <b>{t('compHp')}</b> {m.hp} ({diceExpr(m.hitDice)})
+        </span>
+        <span>
+          <b>{t('compSpeed')}</b> {String(m.speed).replace('.', ',')} m
+          {m.speedNote && `, ${m.speedNote}`}
+        </span>
+        <span>
+          <b>{t('compCr')}</b> {m.cr}
+        </span>
+      </div>
+      <div className="comp-abilities">
+        {m.abilities.map((score, i) => {
+          const mod = abilityMod(score);
+          return (
+            <button
+              key={i}
+              type="button"
+              className="secondary comp-ability"
+              title={`${labels[i]}: ${diceExpr(`d20${signed(mod)}`)}`}
+              onClick={() =>
+                send({
+                  type: 'dice.roll',
+                  expression: `d20${signed(mod)}`,
+                  label: `${name}: ${labels[i]}`,
+                  hidden,
+                })
+              }
+            >
+              <span className="small muted">{labels[i]}</span>
+              <b>{score}</b>
+              <span className="small">{signed(mod)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {m.senses && (
+        <p className="small">
+          <b>{t('compSenses')}</b> {m.senses}
+        </p>
+      )}
+      {m.languages && (
+        <p className="small">
+          <b>{t('compLanguages')}</b> {m.languages}
+        </p>
+      )}
+      {m.traits.length > 0 && <h4>{t('compTraits')}</h4>}
+      {m.traits.map((tr, i) => (
+        <p key={i} className="small">
+          <b>{tr.name}.</b> {tr.text}
+        </p>
+      ))}
+      {m.actions.length > 0 && <h4>{t('compActions')}</h4>}
+      {m.actions.map((a, i) => (
+        <div key={i} className="comp-action">
+          <p className="small">
+            <b>{a.name}.</b> {a.text}
+          </p>
+          <div className="row wrap">
+            {a.hit !== null && (
+              <RollButton
+                label={`${name}: ${a.name} (${t('compAttack')})`}
+                expression={`d20${signed(a.hit)}`}
+                hidden={hidden}
+              />
+            )}
+            {a.damage && (
+              <RollButton
+                label={`${name}: ${a.name} (${t('compDamage')})`}
+                expression={a.damage}
+                hidden={hidden}
+              />
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Bogen auswählen und Gegenstand/Zauber hineinlegen. */
+function GiveTo({ entry }: { entry: CompendiumEntry }) {
+  const me = useGame((s) => s.me);
+  const characters = useGame((s) => s.characters);
+  const own = Object.values(characters).filter(
+    (c) => me?.role === 'gm' || c.ownerPlayerId === me?.playerId,
+  );
+  const [target, setTarget] = useState('');
+  const [done, setDone] = useState<string | null>(null);
+  if (own.length === 0) return null;
+  const chosen = characters[target] ?? (own.length === 1 ? own[0] : undefined);
+  return (
+    <div className="row wrap">
+      {own.length > 1 && (
+        <select
+          value={target}
+          aria-label={t('compChooseCharacter')}
+          onChange={(e) => setTarget(e.target.value)}
+        >
+          <option value="">{t('compChooseCharacter')}</option>
+          {own.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      )}
+      <button
+        type="button"
+        className="small"
+        disabled={!chosen}
+        onClick={() => {
+          if (!chosen) return;
+          giveToCharacter(entry, chosen);
+          setDone(t('compGiven', { item: entryName(entry), name: chosen.name }));
+        }}
+      >
+        {t('compGive')}
+        {own.length === 1 && chosen ? `: ${chosen.name}` : ''}
+      </button>
+      {done && (
+        <span className="muted small" role="status">
+          {done}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Aufgeklappter Eintrag: Werte, Würfelknöpfe, Aktionen. */
+export function CompendiumDetail({ entry, onEdit }: Props) {
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const [hidden, setHidden] = useState(true);
+  const name = entryName(entry);
+  return (
+    <div className="stack comp-detail">
+      {entry.text && <p className="small">{entry.text}</p>}
+      {entry.monster && <StatBlock m={entry.monster} name={name} hidden={isGm && hidden} />}
+      {!entry.monster && entry.roll && (
+        <div className="row">
+          <RollButton label={name} expression={entry.roll} hidden={false} />
+        </div>
+      )}
+      {!entry.monster && <GiveTo entry={entry} />}
+      {isGm && (
+        <div className="row wrap comp-gm">
+          {entry.monster && (
+            <>
+              <button
+                type="button"
+                className="small"
+                onClick={() => void spawnMonster(entry, hidden, mapCenter())}
+              >
+                {t('compSpawn')}
+              </button>
+              <label className="check small" title={t('compRollHidden')}>
+                <input
+                  type="checkbox"
+                  checked={hidden}
+                  onChange={(e) => setHidden(e.target.checked)}
+                />
+                {t('compSpawnHidden')}
+              </label>
+            </>
+          )}
+          <span className="grow" />
+          {entry.source === 'custom' ? (
+            <>
+              <button type="button" className="small secondary" onClick={() => onEdit(entry)}>
+                {t('edit')}
+              </button>
+              <button
+                type="button"
+                className="small secondary"
+                onClick={() =>
+                  confirmDelete(entry.name) && send({ type: 'compendium.delete', id: entry.id })
+                }
+              >
+                {t('delete')}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="small secondary"
+              onClick={() => onEdit({ ...entry, id: '', source: 'custom' })}
+            >
+              {t('compCopy')}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

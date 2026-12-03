@@ -15,3 +15,6 @@ export * from './clocks';
 export * from './decks';
 export * from './journal';
 export * from './walls';
+export * from './compendium';
+export * from './srd';
+export * from './portraits';

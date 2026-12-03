@@ -15,6 +15,7 @@ import type {
   Clock,
   Deck,
   JournalEntry,
+  CompendiumEntry,
   Drawing,
   RulerLine,
   Scene,
@@ -32,6 +33,7 @@ export type SidebarTab =
   | 'handouts'
   | 'characters'
   | 'journal'
+  | 'compendium'
   | 'audio'
   | 'scene'
   | 'notes'
@@ -91,6 +93,7 @@ export interface GameState {
   clocks: Rec<Clock>;
   decks: Rec<Deck>;
   journal: Rec<JournalEntry>;
+  compendium: Rec<CompendiumEntry>;
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
@@ -151,6 +154,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   clock: 'clocks',
   deck: 'decks',
   journal: 'journal',
+  compendium: 'compendium',
 };
 
 let errorSeq = 0;
@@ -171,6 +175,7 @@ const empty = {
   clocks: {},
   decks: {},
   journal: {},
+  compendium: {},
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
@@ -223,6 +228,7 @@ export const useGame = create<GameState>((set, get) => ({
           clocks: byId(s.clocks),
           decks: byId(s.decks),
           journal: byId(s.journal),
+          compendium: byId(s.compendium),
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,

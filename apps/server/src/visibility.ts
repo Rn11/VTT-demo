@@ -65,6 +65,11 @@ export function visibleEntity<K extends EntityKind>(
     case 'journal':
       // Gemeinsames Tagebuch: alle am Tisch lesen mit (enthält keine SL-Geheimnisse).
       return item;
+    case 'compendium': {
+      // Monster bleiben SL-Sache; Gegenstände/Zauber sehen alle (für ihre Bögen).
+      const e = item as EntityMap['compendium'];
+      return e.kind === 'monster' ? null : ({ ...e, monster: null, assetId: null } as EntityMap[K]);
+    }
     case 'drawing': {
       // SL-Zeichnungen bleiben geheim; sonst nur auf der aktiven Szene.
       const d = item as EntityMap['drawing'];
@@ -136,6 +141,7 @@ export function buildSnapshot(
     clocks: filterList(viewer, 'clock', data.clocks, ctx),
     decks: filterList(viewer, 'deck', data.decks, ctx),
     journal: filterList(viewer, 'journal', data.journal, ctx),
+    compendium: filterList(viewer, 'compendium', data.compendium, ctx),
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),

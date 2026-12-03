@@ -9,6 +9,7 @@ import { z } from 'zod';
 import {
   CodedError,
   PLAYER_COLORS,
+  PORTRAITS,
   isDarkBurned,
   darkView,
   type DarkView,
@@ -69,7 +70,7 @@ import {
   uploadsDir,
 } from './assets';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
-import { createSampleContent } from './samples';
+import { createSampleContent, ensurePortrait } from './samples';
 import { buildScene, sceneLayout } from './mapbuild';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { visibleEntity, visibleMessage, type Viewer } from './visibility';
@@ -564,6 +565,21 @@ export async function buildApp(config: Config) {
     if (!src || !owner || owner.gmId !== adv.gmId) fail(404, 'notFound', { what: 'file' });
     const asset = publicAsset(copyAsset(db, config.dataDir, src, id));
     rooms.broadcastEntity(id, 'asset', asset);
+    return { asset };
+  });
+
+  /* ---------- Kompendium: Porträts für Monster ---------- */
+
+  app.post('/api/adventures/:id/portraits/:kind', async (req) => {
+    const { id, kind } = parse(
+      z.object({ id: z.string().max(64), kind: z.enum(PORTRAITS) }),
+      req.params,
+    );
+    ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const { row, created } = await ensurePortrait(db, config.dataDir, id, kind);
+    const asset = publicAsset(row);
+    if (created) rooms.broadcastEntity(id, 'asset', asset);
     return { asset };
   });
 

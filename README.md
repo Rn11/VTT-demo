@@ -171,3 +171,7 @@ Alle Oberflächentexte stehen in `apps/client/src/i18n/de.ts`. Für eine weitere
 ## Lizenz
 
 Noch keine Lizenz festgelegt. Bis dahin gilt: alle Rechte vorbehalten.
+
+Ausnahme Kompendium (`packages/shared/src/srd.ts`): enthält Material aus dem System Reference Document 5.1
+(„SRD 5.1“) von Wizards of the Coast LLC, lizenziert unter
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode); übersetzt und gekürzt.

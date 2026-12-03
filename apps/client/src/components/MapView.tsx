@@ -43,6 +43,7 @@ import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepLight } from '../lib/lightFade';
+import { DRAG_MONSTER, findCompendiumEntry, spawnMonster } from '../lib/compendium';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -798,6 +799,12 @@ class MapRenderer {
     return { x: rect.left + p.x, y: rect.top + p.y };
   }
 
+  /** Seitenkoordinaten (z. B. Mauszeiger beim Ablegen) in Kartenkoordinaten. */
+  pageToWorld(px: number, py: number): { x: number; y: number } {
+    const rect = this.app.canvas.getBoundingClientRect();
+    return this.world.toLocal({ x: px - rect.left, y: py - rect.top });
+  }
+
   center(): { x: number; y: number } {
     const { width, height } = this.app.screen;
     return this.world.toLocal({ x: width / 2, y: height / 2 });
@@ -951,7 +958,23 @@ export function MapView() {
 
   return (
     <div className="map">
-      <div ref={hostRef} className="map-canvas" data-testid="map" />
+      <div
+        ref={hostRef}
+        className="map-canvas"
+        data-testid="map"
+        onDragOver={(e) => {
+          if (!isGm || !e.dataTransfer.types.includes(DRAG_MONSTER)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }}
+        onDrop={(e) => {
+          const id = e.dataTransfer.getData(DRAG_MONSTER);
+          if (!isGm || !id || !current) return;
+          e.preventDefault();
+          const entry = findCompendiumEntry(id);
+          if (entry) void spawnMonster(entry, true, current.pageToWorld(e.clientX, e.clientY));
+        }}
+      />
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
       {scene && <MapToolbar scene={scene} isGm={isGm} />}
       <InitiativeBar />

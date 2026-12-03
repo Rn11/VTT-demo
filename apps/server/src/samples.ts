@@ -2,9 +2,10 @@ import sharp from 'sharp';
 import type { Db } from './db';
 import { newId } from './db';
 import { storeAsset } from './assets';
-import { tokenSvg } from './tokenPortraits';
+import { tokenSvg, type Portrait } from '@vtt/shared';
+import { toAssetRow, type AssetRow } from './repo';
 
-export { tokenSvg, type SampleToken } from './tokenPortraits';
+export { tokenSvg, type SampleToken } from '@vtt/shared';
 
 /*
  * Beispielinhalte, die komplett im Code erzeugt werden (keine fremden Bilder, keine Lizenzfragen).
@@ -206,6 +207,36 @@ export function dungeonSvg(): string {
 }
 
 const png = (svg: string) => sharp(Buffer.from(svg)).png().toBuffer();
+
+/** Name der Porträt-Datei je Art (so findet ein zweiter Aufruf dieselbe Datei wieder). */
+export const PORTRAIT_NAMES: Record<Portrait, string> = {
+  monster: 'Kompendium: Ungeheuer',
+  skeleton: 'Kompendium: Untoter',
+  npc: 'Kompendium: Mensch',
+  dwarf: 'Kompendium: Hüne',
+  hero: 'Kompendium: Held',
+};
+
+/** Porträt-Bild im Abenteuer: vorhandenes wiederverwenden, sonst im Code malen und speichern. */
+export async function ensurePortrait(
+  db: Db,
+  dataDir: string,
+  adventureId: string,
+  kind: Portrait,
+): Promise<{ row: AssetRow; created: boolean }> {
+  const name = PORTRAIT_NAMES[kind];
+  const found = db
+    .prepare("SELECT * FROM assets WHERE adventure_id = ? AND name = ? AND kind = 'image' LIMIT 1")
+    .get(adventureId, name) as Record<string, unknown> | undefined;
+  if (found) return { row: toAssetRow(found), created: false };
+  const row = await storeAsset(db, dataDir, {
+    adventureId,
+    name,
+    mime: 'image/png',
+    buffer: await png(tokenSvg(kind)),
+  });
+  return { row, created: true };
+}
 
 export async function createSampleContent(
   db: Db,

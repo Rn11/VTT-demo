@@ -1,0 +1,150 @@
+import {
+  COMPENDIUM_MAX,
+  monsterQuickRolls,
+  monsterSheetValues,
+  monsterSize,
+  srdEntry,
+  type ClientMessage,
+  type CompendiumData,
+  type CompendiumEntry,
+} from '@vtt/shared';
+import type { Db } from './db';
+import { newId } from './db';
+import { getAssetRow, getOne, toCompendium, toScene } from './repo';
+import type { Rooms } from './rooms';
+import { ActionError } from './actions';
+
+export type CompendiumMessage = Extract<ClientMessage, { type: `compendium.${string}` }>;
+
+export interface CompendiumCtx {
+  db: Db;
+  rooms: Rooms;
+  advId: string;
+  /** Verknüpfte Figuren auf den Stand des Bogens bringen und `tokenId` verteilen. */
+  syncTokens: (characterId: string, tokenId: string) => void;
+  broadcastCharacter: (characterId: string) => void;
+}
+
+/** Farbe neuer Monsterfiguren (dunkles Rot). */
+const MONSTER_COLOR = '#8b2a2a';
+
+const notFound = (): never => {
+  throw new ActionError('notFound', { what: 'compendium' });
+};
+
+/** Monster brauchen Werte, alles andere keine. */
+function cleanData(d: CompendiumData): CompendiumData {
+  if (d.kind === 'monster' && !d.monster) throw new ActionError('monsterMissing');
+  return { ...d, monster: d.kind === 'monster' ? d.monster : null };
+}
+
+/** Eingebauter oder eigener Eintrag dieses Abenteuers. */
+export function findEntry(db: Db, advId: string, id: string): CompendiumEntry | null {
+  return srdEntry(id) ?? getOne(db, 'compendium', toCompendium, id, advId);
+}
+
+/** „Goblin“, „Goblin 2“, … je nach vorhandenen Bögen gleichen Namens. */
+function numberedName(db: Db, advId: string, base: string): string {
+  const names = new Set(
+    (
+      db.prepare('SELECT name FROM characters WHERE adventure_id = ?').all(advId) as {
+        name: string;
+      }[]
+    ).map((r) => String(r.name)),
+  );
+  if (!names.has(base)) return base;
+  for (let n = 2; ; n++) if (!names.has(`${base} ${n}`)) return `${base} ${n}`;
+}
+
+export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): void {
+  const { db, rooms, advId } = ctx;
+  /** Bild des Abenteuers oder null (gelöschte/fremde Bilder fallen still weg). */
+  const validImage = (assetId: string | null): string | null => {
+    if (!assetId) return null;
+    const a = getAssetRow(db, assetId);
+    return a && a.adventureId === advId && a.kind === 'image' ? assetId : null;
+  };
+  const own = (id: string) => getOne(db, 'compendium', toCompendium, id, advId) ?? notFound();
+
+  switch (msg.type) {
+    case 'compendium.create': {
+      const raw = cleanData(msg.entry);
+      const data = { ...raw, assetId: validImage(raw.assetId) };
+      const n = db
+        .prepare('SELECT COUNT(*) AS n FROM compendium WHERE adventure_id = ?')
+        .get(advId) as { n: number };
+      if (Number(n.n) >= COMPENDIUM_MAX) throw new ActionError('compendiumFull');
+      const id = newId();
+      db.prepare(
+        'INSERT INTO compendium (id, adventure_id, kind, data, updated_at) VALUES (?, ?, ?, ?, ?)',
+      ).run(id, advId, data.kind, JSON.stringify(data), Date.now());
+      rooms.broadcastEntity(advId, 'compendium', own(id));
+      return;
+    }
+    case 'compendium.update': {
+      const before = own(msg.id);
+      const raw = cleanData(msg.entry);
+      const data = { ...raw, assetId: validImage(raw.assetId) };
+      db.prepare('UPDATE compendium SET kind = ?, data = ?, updated_at = ? WHERE id = ?').run(
+        data.kind,
+        JSON.stringify(data),
+        Date.now(),
+        msg.id,
+      );
+      // Wird aus einem Gegenstand ein Monster, muss er bei Spielern verschwinden.
+      if (before.kind !== data.kind && data.kind === 'monster')
+        rooms.broadcastRemove(advId, 'compendium', msg.id);
+      rooms.broadcastEntity(advId, 'compendium', own(msg.id));
+      return;
+    }
+    case 'compendium.delete':
+      own(msg.id);
+      db.prepare('DELETE FROM compendium WHERE id = ?').run(msg.id);
+      rooms.broadcastRemove(advId, 'compendium', msg.id);
+      return;
+    case 'compendium.spawn': {
+      const entry = findEntry(db, advId, msg.entryId) ?? notFound();
+      if (entry.kind !== 'monster' || !entry.monster) throw new ActionError('notAMonster');
+      const scene =
+        getOne(db, 'scenes', toScene, msg.sceneId, advId) ??
+        (() => {
+          throw new ActionError('notFound', { what: 'scene' });
+        })();
+      const assetId = validImage(msg.assetId) ?? validImage(entry.assetId);
+      const m = entry.monster;
+      const name = numberedName(db, advId, entry.name).slice(0, 120);
+      const charId = newId();
+      db.prepare(
+        'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, quick_rolls) VALUES (?, ?, ?, ?, NULL, ?, ?)',
+      ).run(
+        charId,
+        advId,
+        name,
+        'dnd5e',
+        JSON.stringify(monsterSheetValues(m, 'HG')),
+        JSON.stringify(monsterQuickRolls(m)),
+      );
+      ctx.broadcastCharacter(charId);
+      const x = Math.min(Math.max(msg.x, 0), scene.mapWidth);
+      const y = Math.min(Math.max(msg.y, 0), scene.mapHeight);
+      const tokenId = newId();
+      db.prepare(
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
+      ).run(
+        tokenId,
+        advId,
+        scene.id,
+        name,
+        assetId,
+        MONSTER_COLOR,
+        x,
+        y,
+        monsterSize(m.type),
+        msg.hidden ? 1 : 0,
+        charId,
+      );
+      ctx.syncTokens(charId, tokenId);
+      return;
+    }
+  }
+}

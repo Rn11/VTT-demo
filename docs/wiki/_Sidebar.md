@@ -9,6 +9,7 @@
 - [Würfeln](Wuerfeln.md)
 - [Kampf](Kampf.md)
 - [Zufallstabellen](Zufallstabellen.md)
+- [Kompendium](Kompendium.md)
 - [Musik und Geräusche](Musik-und-Geraeusche.md)
 - [Bibliothek](Bibliothek.md)
 - [Tablet und Sprache](Tablet-und-Sprache.md)

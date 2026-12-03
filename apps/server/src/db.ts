@@ -166,6 +166,14 @@ CREATE TABLE IF NOT EXISTS drawings (
   gm_only INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_drawings_scene ON drawings(scene_id);
+CREATE TABLE IF NOT EXISTS compendium (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  data TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_compendium_adv ON compendium(adventure_id);
 `;
 
 export function openDb(dataDir: string): Db {
