@@ -2,13 +2,15 @@ import {
   SAVE_MAX_TARGETS,
   hasD20,
   type QuickRoll,
+  saveEffectOf,
   type SaveAbility,
+  type SaveEffect,
   type SaveTarget,
   type Token,
 } from '@vtt/shared';
 import { send } from './socket';
 import type { GameState } from './store';
-import type { TextKey } from '../i18n';
+import { t, type TextKey } from '../i18n';
 
 /** Kurzname des Attributs für Anzeige (Textschlüssel). */
 export const SAVE_ABILITY_KEY: Record<SaveAbility, TextKey> = {
@@ -30,7 +32,7 @@ export function saveTargets(s: GameState, caster: string | null): string[] {
     .slice(0, SAVE_MAX_TARGETS);
 }
 
-export interface CastOptions {
+export interface CastOptions extends SaveEffect {
   label: string;
   as: string | null;
   ability: SaveAbility;
@@ -53,6 +55,7 @@ export function castSpell(o: CastOptions): boolean {
     damage: o.damage || undefined,
     targetIds: o.targetIds,
     hidden: o.hidden,
+    ...saveEffectOf(o),
   });
 }
 
@@ -83,6 +86,15 @@ export function npcPending(s: GameState, targets: readonly SaveTarget[]): string
       return !c?.ownerPlayerId;
     })
     .map((x) => x.tokenId);
+}
+
+/** Kurztext zum Zustand bei Misserfolg, z. B. „bei Misserfolg: ‖ gelähmt · 10 Rd. · …“; leer = keiner. */
+export function saveEffectText(e: SaveEffect, icon = ''): string {
+  if (!e.condition) return '';
+  const parts = [t('saveOnFail', { cond: `${icon}${t(`cond_${e.condition}` as TextKey)}` })];
+  if (e.rounds) parts.push(t('saveForRounds', { n: e.rounds }));
+  if (e.repeat) parts.push(t('saveRepeatShort'));
+  return parts.join(' · ');
 }
 
 export function rollSaves(messageId: string, tokenIds: string[]): void {

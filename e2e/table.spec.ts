@@ -481,8 +481,16 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
     await gm.getByLabel('Bogen wählen …').selectOption({ label: 'Zauberin' });
     await gm.getByRole('button', { name: /^In Bogen legen/ }).click();
+    // Zauber mit Zustand: Person festhalten lähmt 1 Minute, Rettung am Zugende.
+    await gm.getByLabel(/^Suchen/).fill('person festhalten');
+    await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await gm.getByLabel('Bogen wählen …').selectOption({ label: 'Zauberin' });
+    await gm.getByRole('button', { name: /^In Bogen legen/ }).click();
     await gm.getByRole('tab', { name: 'Charaktere' }).click();
     await gm.getByTestId('character').filter({ hasText: 'Zauberin' }).click();
+    await expect(
+      gm.getByTestId('spell-Person festhalten').getByTestId('spell-stats'),
+    ).toContainText('gelähmt · 10 Rd.');
     const spell = gm.getByTestId('spell-Feuerball');
     await expect(spell.getByTestId('spell-stats')).toContainText('SG 8');
     await spell.getByRole('button', { name: /^Wirken/ }).click();

@@ -1,0 +1,163 @@
+import {
+  saveModifier,
+  signed,
+  rollDice,
+  type Combat,
+  type CombatEffect,
+  type Combatant,
+  type Condition,
+  type Rng,
+  type SaveResult,
+} from '@vtt/shared';
+import { newId, type Db } from './db';
+import { getOne, toCharacter, toToken } from './repo';
+import { linkedTokens } from './hplink';
+import type { Rooms } from './rooms';
+import type { NewMessage } from './actions';
+
+/**
+ * Zustände aus Zaubern: Misslungene Rettung setzt den Zustand an der Figur (und am verknüpften
+ * Bogen) und trägt im Kampf einen Effekt mit Rundendauer ein. Am Zugende wiederholt das Ziel
+ * die Rettung; Erfolg oder Ablauf entfernt den Zustand wieder.
+ */
+
+export interface ConditionCtx {
+  db: Db;
+  rooms: Rooms;
+  advId: string;
+  post: (m: NewMessage) => void;
+}
+
+/** Zustand an einer Figur setzen oder entfernen; läuft über den Bogen in alle verknüpften Figuren. */
+export function setTokenCondition(
+  ctx: ConditionCtx,
+  tokenId: string,
+  condition: Condition,
+  on: boolean,
+): void {
+  const { db, rooms, advId } = ctx;
+  const tok = getOne(db, 'tokens', toToken, tokenId, advId);
+  if (!tok) return;
+  const toggle = (list: readonly Condition[]): Condition[] =>
+    on ? [...new Set([...list, condition])] : list.filter((c) => c !== condition);
+  const ch = tok.characterId ? getOne(db, 'characters', toCharacter, tok.characterId, advId) : null;
+  if (!ch) {
+    const next = toggle(tok.conditions);
+    if (next.length === tok.conditions.length) return;
+    db.prepare('UPDATE tokens SET conditions = ? WHERE id = ?').run(JSON.stringify(next), tok.id);
+    rooms.broadcastEntity(advId, 'token', { ...tok, conditions: next });
+    return;
+  }
+  const next = toggle(ch.conditions);
+  const json = JSON.stringify(next);
+  db.prepare('UPDATE characters SET conditions = ? WHERE id = ?').run(json, ch.id);
+  rooms.broadcastEntity(advId, 'character', { ...ch, conditions: next });
+  for (const t of linkedTokens(db, advId, ch.id)) {
+    db.prepare('UPDATE tokens SET conditions = ? WHERE id = ?').run(json, t.id);
+    rooms.broadcastEntity(advId, 'token', { ...t, conditions: next });
+  }
+}
+
+/** Kampfeintrag zu einer Figur (direkt oder über denselben Bogen). */
+function combatantOf(ctx: ConditionCtx, combat: Combat, tokenId: string): Combatant | undefined {
+  const direct = combat.combatants.find((c) => c.tokenId === tokenId);
+  if (direct) return direct;
+  const tok = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
+  return tok?.characterId
+    ? combat.combatants.find((c) => c.characterId === tok.characterId)
+    : undefined;
+}
+
+/**
+ * Misslungene Rettungswürfe: Zustand setzen, im laufenden Kampf mit Dauer als Effekt eintragen
+ * (ein gleicher Zustand desselben Zaubers wird ersetzt). Gibt den neuen Kampfstand zurück.
+ */
+export function applyFailedSaves(
+  ctx: ConditionCtx,
+  combat: Combat,
+  save: SaveResult,
+  label: string,
+  failedTokenIds: readonly string[],
+): Combat {
+  const condition = save.condition;
+  if (!condition) return combat;
+  let next = combat;
+  for (const tokenId of failedTokenIds) {
+    setTokenCondition(ctx, tokenId, condition, true);
+    if (!combat.active || !save.rounds) continue;
+    const c = combatantOf(ctx, next, tokenId);
+    if (!c) continue;
+    const effect: CombatEffect = {
+      id: newId(),
+      name: label.slice(0, 60),
+      rounds: save.rounds,
+      condition,
+      ...(save.repeat ? { save: { ability: save.ability, dc: save.dc } } : {}),
+    };
+    const same = (e: CombatEffect) => e.condition === condition && e.name === effect.name;
+    next = {
+      ...next,
+      combatants: next.combatants.map((x) =>
+        x.id === c.id ? { ...x, effects: [...x.effects.filter((e) => !same(e)), effect] } : x,
+      ),
+    };
+  }
+  return next;
+}
+
+/** Figuren eines Kampfeintrags (direkt verknüpft oder über den Bogen). */
+function tokensOf(ctx: ConditionCtx, c: Combatant): string[] {
+  if (c.tokenId) return [c.tokenId];
+  return c.characterId ? linkedTokens(ctx.db, ctx.advId, c.characterId).map((t) => t.id) : [];
+}
+
+/** Zustände beendeter Effekte entfernen, sofern kein verbliebener Effekt denselben Zustand hält. */
+export function clearEffectConditions(
+  ctx: ConditionCtx,
+  c: Combatant,
+  ended: readonly CombatEffect[],
+): void {
+  for (const e of ended) {
+    if (!e.condition) continue;
+    if (c.effects.some((x) => x.id !== e.id && x.condition === e.condition)) continue;
+    for (const id of tokensOf(ctx, c)) setTokenCondition(ctx, id, e.condition, false);
+  }
+}
+
+/**
+ * Ende des Zugs von `c`: Effekte mit Rettungswurf würfelt der Server neu (W20 + Bonus des
+ * Bogens gegen den SG). Erfolg beendet Effekt und Zustand. Gibt den neuen Kampfstand zurück.
+ */
+export function endTurnSaves(ctx: ConditionCtx, combat: Combat, rng: Rng): Combat {
+  const c = combat.combatants.find((x) => x.id === combat.currentId);
+  if (!c || !c.effects.some((e) => e.save)) return combat;
+  const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId) : null;
+  const charId = c.characterId ?? tok?.characterId ?? null;
+  const ch = charId ? getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId) : null;
+  const ended: CombatEffect[] = [];
+  for (const e of c.effects) {
+    if (!e.save) continue;
+    const mod = saveModifier(ch ?? null, e.save.ability);
+    const roll = rollDice(mod === 0 ? 'd20' : `d20${signed(mod)}`, rng);
+    const success = roll.total >= e.save.dc;
+    if (success) ended.push(e);
+    const params = { name: c.name, effect: e.name, dc: e.save.dc };
+    ctx.post({
+      kind: 'roll',
+      text: `${c.name} wiederholt den Rettungswurf gegen „${e.name}“ (SG ${e.save.dc}).`,
+      i18n: { key: success ? 'logSaveRepeatOk' : 'logSaveRepeatFail', params },
+      roll,
+      hidden: c.hidden,
+      characterName: c.name,
+      target: null,
+    });
+  }
+  if (ended.length === 0) return combat;
+  const effects = c.effects.filter((e) => !ended.includes(e));
+  const after = { ...c, effects };
+  clearEffectConditions(ctx, after, ended);
+  return {
+    ...combat,
+    combatants: combat.combatants.map((x) => (x.id === c.id ? after : x)),
+  };
+}

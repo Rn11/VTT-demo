@@ -4,6 +4,7 @@ import {
   entryToSheetItem,
   monsterQuickRolls,
   parseSave,
+  parseSaveEffect,
   saveDamage,
   saveModifier,
   spellDc,
@@ -18,7 +19,11 @@ describe('Rettungswürfe', () => {
       half: true,
       dc: 14,
     });
-    expect(parseSave('WE-Rettungswurf oder gelähmt.')).toEqual({ ability: 'wis', half: false });
+    expect(parseSave('WE-Rettungswurf oder gelähmt.')).toEqual({
+      ability: 'wis',
+      half: false,
+      condition: 'paralyzed',
+    });
     expect(parseSave('30-ft cone: DC 17 Dex save, 56 (16d6) fire (half on success).')).toEqual({
       ability: 'dex',
       half: true,
@@ -54,5 +59,48 @@ describe('Rettungswürfe', () => {
     const dragon = entry('srd-m-young-red-dragon').monster!;
     const breath = monsterQuickRolls(dragon).find((q) => q.save);
     expect(breath?.save).toEqual({ ability: 'dex', half: true, dc: 17 });
+  });
+
+  it('liest Zustand, Dauer und Wiederholung am Zugende', () => {
+    expect(
+      parseSaveEffect('WE-Rettungswurf oder 1 Minute gelähmt; Wiederholung am Zugende.'),
+    ).toEqual({ condition: 'paralyzed', rounds: 10, repeat: true });
+    expect(
+      parseSaveEffect(
+        'Con save or blinded for 1 minute; repeats the save at the end of each turn.',
+      ),
+    ).toEqual({ condition: 'blinded', rounds: 10, repeat: true });
+    expect(parseSaveEffect('KO-Probe oder 1 Runde betäubt.')).toEqual({
+      condition: 'stunned',
+      rounds: 1,
+    });
+    expect(parseSaveEffect('ST-Rettungswurf SG 11 oder liegend.')).toEqual({ condition: 'prone' });
+    // Früheste Fundstelle gewinnt; „Blindsicht“ ist kein Zustand.
+    expect(parseSaveEffect('Blindsicht 3 m. GE-Rettungswurf oder festgesetzt.')).toEqual({
+      condition: 'restrained',
+    });
+    expect(parseSaveEffect('GE-Rettungswurf, 8W6 Feuer (halb bei Erfolg).')).toEqual({});
+  });
+
+  it('zeichnet SRD-Zauber und Monsteraktionen mit Zustand aus', () => {
+    expect(entryToSheetItem(entry('srd-s-hold-person')).save).toEqual({
+      ability: 'wis',
+      half: false,
+      condition: 'paralyzed',
+      rounds: 10,
+      repeat: true,
+    });
+    expect(entryToSheetItem(entry('srd-s-entangle')).save).toMatchObject({
+      condition: 'restrained',
+      rounds: 10,
+    });
+    expect(entryToSheetItem(entry('srd-s-entangle')).save?.repeat).toBeUndefined();
+    expect(entryToSheetItem(entry('srd-s-blindness-deafness')).save).toMatchObject({
+      ability: 'con',
+      condition: 'blinded',
+      repeat: true,
+    });
+    expect(entryToSheetItem(entry('srd-s-hypnotic-pattern')).save?.condition).toBe('charmed');
+    expect(entryToSheetItem(entry('srd-s-hold-monster')).save?.condition).toBe('paralyzed');
   });
 });

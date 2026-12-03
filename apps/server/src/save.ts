@@ -2,10 +2,12 @@ import {
   type Message,
   type Rng,
   type SaveAbility,
+  type SaveEffect,
   type SaveResult,
   type SaveTarget,
   parseDice,
   rollDice,
+  saveEffectOf,
   saveModifier,
   signed,
 } from '@vtt/shared';
@@ -21,7 +23,7 @@ interface SaveCtx {
   viewer: Viewer;
 }
 
-export interface CastRequest {
+export interface CastRequest extends SaveEffect {
   targetIds: string[];
   ability: SaveAbility;
   dc: number;
@@ -67,7 +69,14 @@ export function castSpell(
     };
   });
   const roll = req.damage ? rollDice(req.damage, rng) : null;
-  return { roll, save: { dc: req.dc, ability: req.ability, half: req.half, targets } };
+  const save: SaveResult = {
+    dc: req.dc,
+    ability: req.ability,
+    half: req.half,
+    ...saveEffectOf(req),
+    targets,
+  };
+  return { roll, save };
 }
 
 /** Darf der Betrachter für diese Figur würfeln? SL immer, Spieler nur für eigene Figuren. */
@@ -85,14 +94,15 @@ function mayRoll(ctx: SaveCtx, tokenId: string): boolean {
 
 /**
  * Rettungswürfe offener Ziele würfeln: W20 + Rettungswurfbonus des verknüpften Bogens
- * gegen den SG. Gibt die aktualisierte Nachricht zurück (oder null, wenn nichts offen war).
+ * gegen den SG. Gibt die aktualisierte Nachricht und die neu gescheiterten Figuren zurück
+ * (oder null, wenn nichts offen war).
  */
 export function rollSaves(
   ctx: SaveCtx,
   messageId: string,
   tokenIds: string[],
   rng: Rng,
-): Message | null {
+): { message: Message; failed: string[] } | null {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
     .get(messageId, ctx.advId);
@@ -107,6 +117,7 @@ export function rollSaves(
     if (!mayRoll(ctx, id)) throw new ActionError('forbidden');
   }
   let changed = false;
+  const failed: string[] = [];
   const targets = save.targets.map((x): SaveTarget => {
     if (!wanted.has(x.tokenId) || x.outcome !== 'pending') return x;
     changed = true;
@@ -116,15 +127,17 @@ export function rollSaves(
       : null;
     const mod = saveModifier(c ?? null, save.ability);
     const roll = rollDice(mod === 0 ? 'd20' : `d20${signed(mod)}`, rng);
+    const outcome = roll.total >= save.dc ? 'success' : 'fail';
+    if (outcome === 'fail') failed.push(x.tokenId);
     return {
       ...x,
       roll,
-      outcome: roll.total >= save.dc ? 'success' : 'fail',
+      outcome,
       ...(ctx.viewer.role === 'gm' ? { byGm: true } : {}),
     };
   });
   if (!changed) return null;
   const next: SaveResult = { ...save, targets };
   ctx.db.prepare('UPDATE messages SET save = ? WHERE id = ?').run(JSON.stringify(next), msg.id);
-  return { ...msg, save: next };
+  return { message: { ...msg, save: next }, failed };
 }

@@ -1,6 +1,6 @@
 import type { RollResult } from './dice';
 import { abilityModifier, fieldBonus, getTemplate } from './sheets';
-import type { Character } from './types';
+import type { Character, Condition } from './types';
 
 /**
  * Zauber mit Rettungswurf (D&D 5e): Ziele würfeln W20 + Rettungswurfbonus gegen den SG.
@@ -14,8 +14,37 @@ export type SaveAbility = (typeof SAVE_ABILITIES)[number];
 /** Höchstzahl Ziele eines Zaubers. */
 export const SAVE_MAX_TARGETS = 20;
 
+/** Zustände, die ein Zauber bei misslungener Rettung setzen darf (kein „tot“ o. Ä.). */
+export const SAVE_CONDITIONS = [
+  'paralyzed',
+  'stunned',
+  'unconscious',
+  'frightened',
+  'charmed',
+  'restrained',
+  'poisoned',
+  'blinded',
+  'prone',
+] as const satisfies readonly Condition[];
+export type SaveCondition = (typeof SAVE_CONDITIONS)[number];
+
+/** Höchstdauer eines Zustands in Runden (10 Runden = 1 Minute). */
+export const SAVE_MAX_ROUNDS = 100;
+/** Runden je Minute (eine Runde = 6 Sekunden). */
+export const ROUNDS_PER_MINUTE = 10;
+
+/**
+ * Zustand bei misslungenem Rettungswurf. `rounds` fehlt = bleibt, bis die SL ihn entfernt;
+ * `repeat` = Ziel wiederholt die Rettung am Ende jedes eigenen Zugs.
+ */
+export interface SaveEffect {
+  condition?: SaveCondition;
+  rounds?: number;
+  repeat?: boolean;
+}
+
 /** Rettungswurf eines Zaubers/einer Fähigkeit; `dc` fehlt = SG vom Bogen. */
-export interface SpellSave {
+export interface SpellSave extends SaveEffect {
   ability: SaveAbility;
   half: boolean;
   dc?: number;
@@ -35,7 +64,7 @@ export interface SaveTarget {
   secret?: boolean;
 }
 
-export interface SaveResult {
+export interface SaveResult extends SaveEffect {
   dc: number;
   ability: SaveAbility;
   half: boolean;
@@ -69,7 +98,63 @@ export function parseSave(text: string): SpellSave | null {
   if (!ability) return null;
   const dcMatch = /\b(?:SG|DC)\s*(\d{1,2})\b/.exec(text);
   const half = /halb|half/i.test(text);
-  return dcMatch ? { ability, half, dc: Number(dcMatch[1]) } : { ability, half };
+  return {
+    ability,
+    half,
+    ...(dcMatch ? { dc: Number(dcMatch[1]) } : {}),
+    ...parseSaveEffect(text),
+  };
+}
+
+/** Zustandswörter (deutsch/englisch); früheste Fundstelle im Text gewinnt. */
+const CONDITION_WORDS: readonly [RegExp, SaveCondition][] = [
+  [/gelähmt|\bparaly[sz]ed/i, 'paralyzed'],
+  [/betäubt|\bstunned/i, 'stunned'],
+  [/bewusstlos|\bunconscious/i, 'unconscious'],
+  [/verängstigt|\bfrightened/i, 'frightened'],
+  [/bezaubert|\bcharmed/i, 'charmed'],
+  [/festgesetzt|festgehalten|\brestrained/i, 'restrained'],
+  [/vergiftet|\bpoisoned/i, 'poisoned'],
+  [/\bblind\b|geblendet|\bblinded/i, 'blinded'],
+  [/liegend|\bprone/i, 'prone'],
+];
+
+/**
+ * Zustand bei Misserfolg aus einem Regeltext: „… oder 1 Minute gelähmt; Wiederholung am
+ * Zugende“ bzw. „… or paralyzed for 1 minute; repeats the save at the end of each turn“.
+ */
+export function parseSaveEffect(text: string): SaveEffect {
+  let found: { at: number; condition: SaveCondition } | null = null;
+  for (const [re, condition] of CONDITION_WORDS) {
+    const m = re.exec(text);
+    if (m && (!found || m.index < found.at)) found = { at: m.index, condition };
+  }
+  if (!found) return {};
+  const repeat = /Wiederholung am Zugende|repeat[^.;]*end of[^.;]*turn/i.test(text);
+  const minutes = /(\d{1,2})\s*(?:Minuten?|minutes?)\b/i.exec(text);
+  const rounds = /(\d{1,2})\s*(?:Runden?|rounds?)\b/i.exec(text);
+  const n = minutes
+    ? Number(minutes[1]) * ROUNDS_PER_MINUTE
+    : rounds
+      ? Number(rounds[1])
+      : repeat
+        ? ROUNDS_PER_MINUTE
+        : 0;
+  return {
+    condition: found.condition,
+    ...(n > 0 ? { rounds: Math.min(n, SAVE_MAX_ROUNDS) } : {}),
+    ...(repeat ? { repeat: true } : {}),
+  };
+}
+
+/** Nur die Zustandsfelder (für Nachricht und Bogen). */
+export function saveEffectOf(s: SaveEffect): SaveEffect {
+  if (!s.condition) return {};
+  return {
+    condition: s.condition,
+    ...(s.rounds ? { rounds: s.rounds } : {}),
+    ...(s.repeat ? { repeat: true } : {}),
+  };
 }
 
 /** Schaden eines Ziels nach Rettungswurf; null = noch offen. */
