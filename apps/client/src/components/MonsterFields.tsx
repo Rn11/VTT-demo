@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import type { MonsterAction, MonsterStats } from '@vtt/shared';
+import {
+  DEFENSES,
+  parseDamageTypes,
+  type Defense,
+  type MonsterAction,
+  type MonsterStats,
+} from '@vtt/shared';
 import { t } from '../i18n';
+import { DEFENSE_LABEL, damageTypeName } from './DamageType';
 import { NumField } from './NumField';
 import { PortraitPicker } from './PortraitPicker';
 import { SheetRider } from './SheetRider';
@@ -25,6 +32,37 @@ function textToTraits(text: string): MonsterStats['traits'] {
           }
         : { name: p.slice(0, 80), text: '' };
     });
+}
+
+/** Abwehr-Liste als Text eintippen („Feuer, Gift“), beim Verlassen in Schadensarten lesen. */
+function DefenseInput({
+  m,
+  k,
+  set,
+}: {
+  m: MonsterStats;
+  k: Defense;
+  set: (m: MonsterStats) => void;
+}) {
+  const shown = (m[k] ?? []).map(damageTypeName).join(', ');
+  const [text, setText] = useState(shown);
+  return (
+    <label className="grow">
+      {t(DEFENSE_LABEL[k])}
+      <input
+        value={text}
+        maxLength={200}
+        title={t('defenseHint')}
+        data-testid={`monster-${k}`}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          const list = parseDamageTypes(text);
+          setText(list.map(damageTypeName).join(', '));
+          set({ ...m, [k]: list.length ? list : undefined });
+        }}
+      />
+    </label>
+  );
 }
 
 export function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterStats) => void }) {
@@ -137,6 +175,11 @@ export function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterSta
             onChange={(e) => set({ ...m, languages: e.target.value })}
           />
         </label>
+      </div>
+      <div className="row wrap">
+        {DEFENSES.map((k) => (
+          <DefenseInput key={k} m={m} k={k} set={set} />
+        ))}
       </div>
       <PortraitPicker value={m.portrait} onChange={(portrait) => set({ ...m, portrait })} />
       <label>

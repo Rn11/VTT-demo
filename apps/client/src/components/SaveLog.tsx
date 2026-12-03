@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { saveDamage, type SaveOutcome, type SaveResult, type SaveTarget } from '@vtt/shared';
+import {
+  applyDefense,
+  saveDamage,
+  type SaveOutcome,
+  type SaveResult,
+  type SaveTarget,
+} from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { applyHp } from './HpQuick';
 import { canRollSave, npcPending, rollSaves, saveEffectText, SAVE_ABILITY_KEY } from '../lib/save';
 import { CONDITION_ICONS } from './map/conditions';
 import { t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
+import { DefenseTag, damageTypeName } from './DamageType';
 
 const OUTCOME: Record<SaveOutcome, { key: TextKey; cls: string }> = {
   pending: { key: 'savePending', cls: '' },
@@ -40,8 +47,13 @@ export function SaveLog({ messageId, save, damage }: Props) {
   );
   // Schon angewendeter Schaden (nur diese Ansicht), damit kein Ziel doppelt getroffen wird.
   const [applied, setApplied] = useState<string[]>([]);
-  const amountOf = (x: SaveTarget) =>
+  // Schaden nach Rettung; angezeigt nach Abwehr (Server rechnet sie beim Anwenden selbst ein).
+  const rawOf = (x: SaveTarget) =>
     damage === null ? null : saveDamage(damage, save.half, x.outcome);
+  const amountOf = (x: SaveTarget) => {
+    const n = rawOf(x);
+    return n === null ? null : applyDefense(n, x.defense);
+  };
   const applicable = (x: SaveTarget) => {
     const n = amountOf(x);
     return (
@@ -49,7 +61,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
     );
   };
   const apply = (list: SaveTarget[]) => {
-    for (const x of list) applyHp([x.tokenId], amountOf(x) ?? 0, 'damage');
+    for (const x of list) applyHp([x.tokenId], rawOf(x) ?? 0, 'damage', save.damageType);
     setApplied([...applied, ...list.map((x) => x.tokenId)]);
   };
   const open = save.targets.filter(applicable);
@@ -59,6 +71,9 @@ export function SaveLog({ messageId, save, damage }: Props) {
       <div className="small muted save-head">
         🛡 {t('saveDc', { dc: save.dc })} · {t(SAVE_ABILITY_KEY[save.ability])} ·{' '}
         {t(save.half ? 'saveHalfOnSuccess' : 'saveNoneOnSuccess')}
+        {save.damageType && (
+          <span data-testid="damage-type"> · {damageTypeName(save.damageType)}</span>
+        )}
         {save.condition && (
           <span data-testid="save-effect">
             {' · '}
@@ -82,6 +97,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
               <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="save-outcome">
                 {t(OUTCOME[x.outcome].key)}
               </span>
+              {n !== null && <DefenseTag defense={x.defense} />}
               {n !== null && (
                 <span className="muted" data-testid="save-damage">
                   {' '}

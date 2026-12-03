@@ -58,6 +58,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
       rounds: save.rounds,
       repeat: save.repeat,
       damage: hasDice(it.roll) ? spellRoll(c, it, use?.slot) : undefined,
+      damageType: it.damageType,
       targetIds: targets,
       concentration: it.concentration,
     });

@@ -696,6 +696,42 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await player.getByLabel('Ich spiele als').selectOption({ label: 'Grimm' });
   });
 
+  test('Schadensarten: Skelett ist immun gegen Gift, verwundbar gegen Wucht', async () => {
+    await gm.getByRole('tab', { name: 'Kompendium' }).click();
+    await gm.getByLabel('System').selectOption('dnd5e');
+    await gm.getByRole('button', { name: 'Monster', exact: true }).click();
+    await gm.getByLabel(/^Suchen/).fill('skelett');
+    await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await expect(gm.getByTestId('monster-defenses')).toContainText('Verwundbarkeiten Wucht');
+    await expect(gm.getByTestId('monster-defenses')).toContainText('Immunitäten Gift');
+    await gm.getByLabel('verdeckt (Figur & Würfe)').uncheck();
+    await gm.getByRole('button', { name: 'Auf Karte setzen' }).click();
+    let skel: { id: string; x: number; y: number } | undefined;
+    await expect
+      .poll(async () => {
+        // Beispielkarte hat schon ein Skelett ohne Bogen: das neue ist mit dem Bogen verknüpft.
+        skel = Object.values((await state(gm)).tokens).find(
+          (t) => t.name.startsWith('Skelett') && t.characterId,
+        );
+        return skel?.id;
+      })
+      .toBeTruthy();
+    const hp = async () => (await state(gm)).tokens[skel!.id]?.hp;
+    await expect.poll(hp).toBe(13);
+
+    // Figur wählen, Schaden mit Art anwenden: Gift prallt ab, Wucht zählt doppelt.
+    const at = await toPage(gm, skel!.x, skel!.y);
+    await gm.mouse.click(at.x, at.y);
+    const quick = gm.getByTestId('hp-quick').first();
+    await quick.getByLabel('Betrag').fill('3');
+    await quick.getByTestId('dmg-type').selectOption('poison');
+    await quick.getByTestId('hp-damage').click();
+    await quick.getByTestId('dmg-type').selectOption('bludgeoning');
+    await quick.getByTestId('hp-damage').click();
+    await expect.poll(hp).toBe(7);
+    await gm.keyboard.press('Escape');
+  });
+
   test('Tagebuch und Teilnehmerverwaltung', async () => {
     // Gemeinsames Tagebuch: Spieler schreibt, SL liest
     await player.getByRole('tab', { name: 'Tagebuch' }).click();

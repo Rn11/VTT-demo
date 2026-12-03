@@ -78,7 +78,7 @@ export function weaponQuickRolls(
             ...(it.onHit ? { onHit: it.onHit } : {}),
             ...useOf(c, it),
           },
-          { label: `${it.name} ⚔`, expression: a.damage },
+          { label: `${it.name} ⚔`, expression: a.damage, ...typeOf(it) },
         ]
       : [];
   });
@@ -119,10 +119,20 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
           ...useOf(c, it),
           ...upcastOf(it),
           ...concOf(it),
+          ...typeOf(it),
         },
       ];
     return dice
-      ? [{ label: it.name, expression, ...useOf(c, it), ...upcastOf(it), ...concOf(it) }]
+      ? [
+          {
+            label: it.name,
+            expression,
+            ...useOf(c, it),
+            ...upcastOf(it),
+            ...concOf(it),
+            ...typeOf(it),
+          },
+        ]
       : [];
   });
 }
@@ -130,6 +140,10 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
 /** Zauber ab Grad 1 mit Skalierung: Würfel je höherem Platz (Knopf wählt den Grad). */
 const upcastOf = (it: SheetItem): Pick<QuickRoll, 'scale'> =>
   it.scale && (it.level ?? 0) >= 1 && hasDice(it.roll) ? { scale: it.scale } : {};
+
+/** Schadensart des Eintrags. */
+const typeOf = (it: SheetItem): Pick<QuickRoll, 'damageType'> =>
+  it.damageType ? { damageType: it.damageType } : {};
 
 /** Konzentrationszauber (nur Fähigkeiten). */
 const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { damageTypeSchema } from './damage';
 import { SAVE_ABILITIES, SAVE_CONDITIONS, SAVE_MAX_ROUNDS } from './save';
 
 /** Zustand bei misslungener Rettung (Dauer in Runden, Wiederholung am Zugende). */
@@ -17,5 +18,6 @@ export const attackRiderSchema = z
     dc: z.number().int().min(1).max(40),
     half: z.boolean(),
     damage: z.string().trim().min(1).max(200).optional(),
+    damageType: damageTypeSchema.optional(),
   })
   .extend(saveEffectShape());

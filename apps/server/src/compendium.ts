@@ -78,7 +78,7 @@ function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en') {
   if (e.monster)
     return {
       template: 'dnd5e',
-      values: monsterSheetValues(e.monster, lang === 'en' ? 'CR' : 'HG'),
+      values: monsterSheetValues(e.monster, lang === 'en' ? 'CR' : 'HG', lang),
       rolls: monsterQuickRolls(e.monster),
       size: monsterSize(e.monster.type),
     };

@@ -8,6 +8,7 @@ import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
 import type { SaveResult, SpellSave } from './save';
+import type { DamageType } from './damage';
 
 export type Role = 'gm' | 'player';
 
@@ -201,6 +202,8 @@ export interface SheetItem {
   scale?: string;
   /** Zauber: Konzentration (neuer Konzentrationszauber beendet den alten, Schaden verlangt Rettung). */
   concentration?: boolean;
+  /** Schadensart des Wurfs (Waffe, Zauber); fehlt = ohne Art. */
+  damageType?: DamageType;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */
@@ -227,6 +230,8 @@ export interface QuickRoll {
   scale?: string;
   /** Zauber mit Konzentration. */
   concentration?: boolean;
+  /** Schadensart (am Schadenswurf bzw. Zauber). */
+  damageType?: DamageType;
 }
 
 export interface Character {

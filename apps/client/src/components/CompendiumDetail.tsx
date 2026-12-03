@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  DEFENSES,
   SHEET_TEMPLATES,
   abilityMod,
   creatureAttackRoll,
@@ -25,6 +26,7 @@ import { riderText } from './SheetRider';
 import { diceExpr, sheetText, t } from '../i18n';
 import { confirmDelete } from './ui';
 import { Icon } from './Icon';
+import { DEFENSE_LABEL, damageTypeName } from './DamageType';
 import { mapCenter } from './MapView';
 
 interface Props {
@@ -53,6 +55,21 @@ function RollButton({
   );
 }
 
+/** Resistenzen/Immunitäten/Verwundbarkeiten eines Monsters (nur vorhandene). */
+function MonsterDefenses({ m }: { m: MonsterStats }) {
+  const rows = DEFENSES.filter((k) => m[k]?.length);
+  if (!rows.length) return null;
+  return (
+    <div className="row wrap comp-core" data-testid="monster-defenses">
+      {rows.map((k) => (
+        <span key={k}>
+          <b>{t(DEFENSE_LABEL[k])}</b> {m[k]!.map(damageTypeName).join(', ')}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function StatBlock({ m, name, hidden }: { m: MonsterStats; name: string; hidden: boolean }) {
   const labels = t('compAbilities').split(' ');
   return (
@@ -73,6 +90,7 @@ function StatBlock({ m, name, hidden }: { m: MonsterStats; name: string; hidden:
           <b>{t('compCr')}</b> {m.cr}
         </span>
       </div>
+      <MonsterDefenses m={m} />
       <div className="comp-abilities">
         {m.abilities.map((score, i) => {
           const mod = abilityMod(score);

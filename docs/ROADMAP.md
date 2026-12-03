@@ -128,5 +128,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 56. ✓ **[+] Todesrettungswürfe (D&D 5e):** Spielercharakter bei 0 TP bewusstlos, Knopf ☠ im Protokoll/Kampf-Reiter,
     Server würfelt (10+, nat. 1 doppelt, nat. 20 = 1 TP), 3 Erfolge stabil, 3 Misserfolge tot, Schaden bei 0 TP =
     Misserfolg, Heilung setzt zurück.
+57. ✓ **[+] Schadensarten und Resistenzen (D&D 5e):** Waffen, Zauber, Monsterangriffe und Zusatzschaden tragen
+    eine Schadensart (aus dem Kompendium gelesen, im Bogen/Schnellwurf wählbar). Bogenfelder Resistenzen,
+    Immunitäten, Verwundbarkeiten (SRD-Monster bringen sie mit); beim Anwenden rechnet der Server je Ziel halb/0/doppelt
+    (vor temp. TP, Konzentration/Todesrettung mit echtem Schaden). Protokoll zeigt Art und (SL) 🛡 resistent → Betrag.
 
 ## Später / offen

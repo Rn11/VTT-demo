@@ -6,6 +6,13 @@ import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 import { parseRider, type AttackRider } from './attack';
 import { attackRiderSchema } from './rider-schema';
 import { SCALE_MAX_LENGTH } from './upcast';
+import {
+  DAMAGE_TYPES,
+  damageTypeSchema,
+  defenseSheetValues,
+  parseDamageType,
+  type DamageType,
+} from './damage';
 
 /**
  * Kompendium: durchsuchbare Bibliothek aus Monstern, Gegenständen und Zaubern.
@@ -100,6 +107,10 @@ export interface MonsterStats {
   traits: MonsterTrait[];
   actions: MonsterAction[];
   portrait: Portrait;
+  /** Resistenzen, Immunitäten, Verwundbarkeiten gegen Schadensarten. */
+  resist?: DamageType[];
+  immune?: DamageType[];
+  vulnerable?: DamageType[];
 }
 
 export interface CompendiumEntry {
@@ -139,6 +150,8 @@ const short = z.string().trim().max(120);
 const dice = z.string().trim().max(200);
 const score = z.number().int().min(0).max(30);
 
+const damageTypeList = z.array(damageTypeSchema).max(DAMAGE_TYPES.length).optional();
+
 export const monsterSchema = z.object({
   type: short,
   alignment: short,
@@ -167,6 +180,9 @@ export const monsterSchema = z.object({
     )
     .max(20),
   portrait: z.enum(PORTRAITS),
+  resist: damageTypeList,
+  immune: damageTypeList,
+  vulnerable: damageTypeList,
 });
 
 export const creatureSchema = z.object({
@@ -266,10 +282,12 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
     if (!a.damage) continue;
     // Ohne Angriffswurf mit Rettungswurf (Feuerball, Odem): Schaden samt SG.
     const save = a.hit === null ? parseSave(a.text) : null;
+    const damageType = parseDamageType(a.text);
     out.push({
       label: `${a.name.slice(0, 30)} ⚔`,
       expression: a.damage,
       ...(save?.dc ? { save } : {}),
+      ...(damageType ? { damageType } : {}),
     });
   }
   return out.slice(0, 30);
@@ -312,6 +330,7 @@ export const entryPortrait = (e: CompendiumEntry): Portrait | null =>
 export function monsterSheetValues(
   m: MonsterStats,
   crLabel: string,
+  lang: 'de' | 'en' = 'de',
 ): Record<string, string | number> {
   const values: Record<string, string | number> = {
     class: `${crLabel} ${m.cr}`,
@@ -328,7 +347,7 @@ export function monsterSheetValues(
   };
   ABILITY_KEYS.forEach((k, i) => (values[k] = m.abilities[i]!));
   for (const [k, v] of Object.entries(m.bonuses)) values[k] = v;
-  return values;
+  return { ...values, ...defenseSheetValues(m, lang) };
 }
 
 /** Eintrag als Inventar- bzw. Fähigkeitszeile für einen Bogen. */
@@ -349,7 +368,15 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
     ...(e.kind === 'spell' && e.level !== null ? { level: e.level } : {}),
     ...(e.kind === 'spell' && e.level !== null && e.scale ? { scale: e.scale } : {}),
     ...(entryConcentration(e) ? { concentration: true } : {}),
+    ...entryDamageType(e),
   };
+}
+
+/** Schadensart aus Kurzinfo/Text (nur Einträge mit Würfel, nur D&D 5e). */
+function entryDamageType(e: CompendiumEntry): Pick<SheetItem, 'damageType'> {
+  if (!e.roll || e.system !== 'dnd5e') return {};
+  const type = parseDamageType(`${e.text} ${e.meta}`);
+  return type ? { damageType: type } : {};
 }
 
 /** Zauber mit Konzentration: eigenes Flag, sonst Kurzinfo („Konzentration“). */

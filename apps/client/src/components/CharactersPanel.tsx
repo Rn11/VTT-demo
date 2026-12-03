@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { germanExpression, hasD20, type Character } from '@vtt/shared';
+import { DAMAGE_TYPE_TEMPLATE, germanExpression, hasD20, type Character } from '@vtt/shared';
 import {
   SHEET_TEMPLATES,
   fieldBonus,
@@ -17,6 +17,7 @@ import { Icon } from './Icon';
 import { SheetItems } from './SheetItems';
 import { SheetResources } from './SheetResources';
 import { SheetRider } from './SheetRider';
+import { DamageTypeSelect } from './DamageType';
 import { SheetConditions } from './SheetConditions';
 import { mapCenter } from './MapView';
 import { freeTokenSpot } from '../lib/tokenPlacement';
@@ -331,6 +332,18 @@ function Sheet({ c }: { c: Character }) {
                 </button>
               )}
             </div>
+            {c.templateId === DAMAGE_TYPE_TEMPLATE &&
+              (!hasD20(q.expression) || q.label.endsWith('⚔')) &&
+              (editable || q.damageType) && (
+                <DamageTypeSelect
+                  value={q.damageType}
+                  label={q.label}
+                  disabled={!editable}
+                  onChange={(damageType) =>
+                    setQuick(c.quickRolls.map((x, j) => (j === i ? { ...x, damageType } : x)))
+                  }
+                />
+              )}
             {hasD20(q.expression) && !q.label.endsWith('⚔') && (
               <SheetRider
                 rider={q.onHit}

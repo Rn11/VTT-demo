@@ -39,7 +39,12 @@ function attackWith(c: Character, it: SheetItem): void {
     as: c.id,
     use: itemUse(c, it) ?? undefined,
     attack: targetIds.length
-      ? { targetIds, damage: a.damage, ...(it.onHit ? { onHit: it.onHit } : {}) }
+      ? {
+          targetIds,
+          damage: a.damage,
+          ...(it.damageType ? { damageType: it.damageType } : {}),
+          ...(it.onHit ? { onHit: it.onHit } : {}),
+        }
       : undefined,
   });
 }

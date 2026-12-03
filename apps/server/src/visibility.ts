@@ -151,13 +151,13 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
     // Geflüstertes nur für Empfänger (und Spielleitung).
     if (m.whisperTo && !m.whisperTo.includes(viewer.playerId)) return null;
   }
-  // Angriffe: RK bleibt SL-Wissen, unsichtbare Ziele fallen weg.
+  // Angriffe: RK und Abwehr (Resistenz …) bleiben SL-Wissen, unsichtbare Ziele fallen weg.
   // Eigene Würfe: Ziele, die nur der Werfer sieht (z. B. per Dunkelsicht), bleiben bei ihm.
   const mine = m.authorId === viewer.playerId;
   if (m.attack) {
     const targets = m.attack.targets
       .filter((x) => mine || !x.secret)
-      .map((x) => ({ ...x, ac: null }));
+      .map(({ defense: _d, ...x }) => ({ ...x, ac: null }));
     // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
@@ -182,7 +182,7 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
   if (m.save) {
     const targets = m.save.targets
       .filter((x) => mine || !x.secret)
-      .map((x) => (x.byGm ? { ...x, roll: null } : x));
+      .map(({ defense: _d, ...x }) => (x.byGm ? { ...x, roll: null } : x));
     return { ...m, save: { ...m.save, targets } };
   }
   return m;

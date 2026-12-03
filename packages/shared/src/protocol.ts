@@ -4,6 +4,7 @@ import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
 import { SCALE_MAX_LENGTH } from './upcast';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
+import { damageTypeSchema } from './damage';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -64,6 +65,7 @@ export const sheetItemSchema = z.object({
   level: z.number().int().min(0).max(SPELL_LEVEL_MAX).optional(),
   scale: z.string().trim().min(1).max(SCALE_MAX_LENGTH).optional(),
   concentration: z.boolean().optional(),
+  damageType: damageTypeSchema.optional(),
 });
 /** Verbrauch eines Wurfs (Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad). */
 const itemUseSchema = z.object({
@@ -175,6 +177,8 @@ export const clientMessage = z.discriminatedUnion('type', [
       .min(-TOKEN_HP_MAX)
       .max(TOKEN_HP_MAX)
       .refine((n) => n !== 0),
+    /** Schadensart: Server rechnet Resistenz/Immunität/Verwundbarkeit je Ziel ein. */
+    damageType: damageTypeSchema.optional(),
   }),
 
   // Kartensignal und geteiltes Lineal (flüchtig, nicht gespeichert)
@@ -266,6 +270,7 @@ export const clientMessage = z.discriminatedUnion('type', [
           expression: z.string().trim().min(1).max(200),
           save: spellSaveSchema.optional(),
           onHit: attackRiderSchema.optional(),
+          damageType: damageTypeSchema.optional(),
         }),
       )
       .max(30)
@@ -310,6 +315,7 @@ export const clientMessage = z.discriminatedUnion('type', [
       .object({
         targetIds: z.array(id).min(1).max(ATTACK_MAX_TARGETS),
         damage: z.string().trim().min(1).max(200).optional(),
+        damageType: damageTypeSchema.optional(),
         /** Zusatzwirkung bei Treffer: getroffene Ziele würfeln Rettung (NSC sofort durch den Server). */
         onHit: attackRiderSchema.optional(),
       })
@@ -327,6 +333,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     as: id.nullable().optional(),
     hidden: z.boolean().optional(),
     damage: z.string().trim().min(1).max(200).optional(),
+    damageType: damageTypeSchema.optional(),
     targetIds: z.array(id).max(SAVE_MAX_TARGETS),
     ability: z.enum(SAVE_ABILITIES),
     dc: z.number().int().min(1).max(40),

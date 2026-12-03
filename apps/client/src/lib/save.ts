@@ -2,6 +2,7 @@ import {
   SAVE_MAX_TARGETS,
   hasD20,
   type QuickRoll,
+  type DamageType,
   saveEffectOf,
   type SaveAbility,
   type SaveEffect,
@@ -40,6 +41,7 @@ export interface CastOptions extends SaveEffect {
   dc: number;
   half: boolean;
   damage?: string;
+  damageType?: DamageType;
   targetIds: string[];
   hidden?: boolean;
   /** Verbrauch (Zauberplatz, Ladung) im Bogen des Wirkenden. */
@@ -58,6 +60,7 @@ export function castSpell(o: CastOptions): boolean {
     dc: o.dc,
     half: o.half,
     damage: o.damage || undefined,
+    ...(o.damage && o.damageType ? { damageType: o.damageType } : {}),
     targetIds: o.targetIds,
     hidden: o.hidden,
     use: o.use,

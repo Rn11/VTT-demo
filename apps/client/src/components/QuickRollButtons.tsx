@@ -109,6 +109,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
                     half: save.half,
                     ...saveEffectOf(save),
                     damage: expression,
+                    damageType: q.damageType,
                     targetIds: spellIds,
                     hidden,
                     use,

@@ -1,5 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import {
+  applyDefense,
   damagedTargets,
   type AttackAdvantage,
   type AttackOutcome,
@@ -9,6 +10,7 @@ import { useGame } from '../lib/store';
 import { diceExpr, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { HpButtons } from './HpQuick';
+import { DefenseTag, damageTypeName } from './DamageType';
 
 const MODE: Record<AttackAdvantage['mode'], TextKey> = {
   advantage: 'advAdvantage',
@@ -66,13 +68,26 @@ export function AttackLog({ attack }: { attack: AttackResult }) {
             <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
               {t(OUTCOME[x.outcome].key)}
             </span>
+            {dmg && x.outcome !== 'miss' && x.defense && (
+              <>
+                <DefenseTag defense={x.defense} />
+                <span className="muted" data-testid="defense-damage">
+                  {' '}
+                  → {applyDefense(dmg.total, x.defense)}
+                </span>
+              </>
+            )}
           </li>
         ))}
       </ul>
       {dmg && (
         <div className="attack-damage">
           <span className="muted">
-            {t(attack.crit ? 'attackDamageCrit' : 'attackDamage')} {diceExpr(dmg.expression)}:
+            {t(attack.crit ? 'attackDamageCrit' : 'attackDamage')} {diceExpr(dmg.expression)}
+            {attack.damageType && (
+              <span data-testid="damage-type"> ({damageTypeName(attack.damageType)})</span>
+            )}
+            :
           </span>{' '}
           {dmg.terms.map((term, i) =>
             term.type === 'dice'
@@ -86,7 +101,7 @@ export function AttackLog({ attack }: { attack: AttackResult }) {
           </strong>
           {applyIds.length > 0 && dmg.total > 0 && (
             <div className="msg-hp">
-              <HpButtons ids={applyIds} amount={dmg.total} compact />
+              <HpButtons ids={applyIds} amount={dmg.total} compact damageType={attack.damageType} />
             </div>
           )}
         </div>

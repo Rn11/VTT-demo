@@ -1,4 +1,5 @@
 import {
+  type DamageType,
   type Message,
   type Rng,
   type SaveAbility,
@@ -12,6 +13,7 @@ import {
   signed,
 } from '@vtt/shared';
 import type { Db } from './db';
+import { defenseField } from './damage';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError } from './actions';
 import {
@@ -35,6 +37,7 @@ export interface CastRequest extends SaveEffect {
   dc: number;
   half: boolean;
   damage?: string;
+  damageType?: DamageType;
 }
 
 const notFound = (what: 'token' | 'message'): never => {
@@ -91,6 +94,7 @@ export function castSpell(
       outcome: 'pending',
       roll: null,
       ...(secret ? { secret: true } : {}),
+      ...(req.damage ? defenseField(ctx.db, ctx.advId, t, req.damageType) : {}),
     };
   });
   const roll = req.damage ? rollDice(req.damage, rng) : null;
@@ -99,6 +103,7 @@ export function castSpell(
     ability: req.ability,
     half: req.half,
     ...saveEffectOf(req),
+    ...(req.damage && req.damageType ? { damageType: req.damageType } : {}),
     targets,
   };
   return { roll, save };

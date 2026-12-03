@@ -2,6 +2,7 @@ import {
   type AttackAdvantage,
   type AttackResult,
   type Condition,
+  type DamageType,
   type Scene,
   type Token,
   adjacent,
@@ -21,6 +22,7 @@ import {
   rollDice,
 } from '@vtt/shared';
 import type { Db } from './db';
+import { defenseField } from './damage';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
 import { sceneTokens, visibilityContext, visibleEntity, type Viewer } from './visibility';
@@ -28,6 +30,7 @@ import { sceneTokens, visibilityContext, visibleEntity, type Viewer } from './vi
 export interface AttackRequest {
   targetIds: string[];
   damage?: string;
+  damageType?: DamageType;
   onHit?: { damage?: string };
 }
 
@@ -90,14 +93,31 @@ export function resolveAttack(
     const secret = !visibleEntity(ANY_PLAYER, 'token', t, vis);
     let outcome = die === null ? ('unknown' as const) : attackOutcome(roll.total, nat, ac);
     if (outcome === 'hit' && situation.autoCrit) outcome = 'crit';
-    return { tokenId: t.id, name: t.name, ac, outcome, ...(secret ? { secret: true } : {}) };
+    return {
+      tokenId: t.id,
+      name: t.name,
+      ac,
+      outcome,
+      ...(secret ? { secret: true } : {}),
+      ...(req.damage ? defenseField(ctx.db, ctx.advId, t, req.damageType) : {}),
+    };
   });
   const crit = targets.some((x) => x.outcome === 'crit');
   const anyHit = targets.some((x) => x.outcome !== 'miss');
   const damage = req.damage && anyHit ? rollDamage(req.damage, crit, rng) : null;
   // Ohne echten W20 greift kein Vorteil/Nachteil.
   const shown = die === null ? undefined : advantage;
-  return { roll, attack: { targets, damage, crit, ...(shown ? { advantage: shown } : {}) } };
+  const damageType = req.damage ? req.damageType : undefined;
+  return {
+    roll,
+    attack: {
+      targets,
+      damage,
+      crit,
+      ...(damageType ? { damageType } : {}),
+      ...(shown ? { advantage: shown } : {}),
+    },
+  };
 }
 
 /** Zustände des Angreifers und seine Figur auf der aktiven Szene (für Abstand zum Ziel). */

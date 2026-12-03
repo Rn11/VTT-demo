@@ -127,7 +127,7 @@ describe('Angriffs-Zusatzwirkung', () => {
       parseRider(
         'Nahkampf, 1,5 m. 7 (1W8+3) Stich; KO-Rettungswurf SG 11, sonst 9 (2W8) Gift (halb bei Erfolg).',
       ),
-    ).toEqual({ ability: 'con', dc: 11, half: true, damage: '2d8' });
+    ).toEqual({ ability: 'con', dc: 11, half: true, damage: '2d8', damageType: 'poison' });
     // Ohne Zustand und ohne Zusatzschaden bzw. ohne SG: keine Zusatzwirkung.
     expect(
       parseRider(

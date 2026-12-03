@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
-import type { Character, SheetItem } from '@vtt/shared';
+import { DAMAGE_TYPE_TEMPLATE, type Character, type SheetItem } from '@vtt/shared';
 import {
   SLOT_TEMPLATES,
   SCALE_MAX_LENGTH,
@@ -15,6 +15,7 @@ import { t } from '../i18n';
 import { Icon } from './Icon';
 import { SheetWeapon } from './SheetWeapon';
 import { SheetSpell } from './SheetSpell';
+import { DamageTypeSelect } from './DamageType';
 import { SheetRider } from './SheetRider';
 
 type Kind = SheetItem['kind'];
@@ -250,6 +251,14 @@ export function SheetItems({ c, kind, editable }: Props) {
               >
                 <Icon name="dice" />
               </button>
+            )}
+            {it.roll && c.templateId === DAMAGE_TYPE_TEMPLATE && (editable || it.damageType) && (
+              <DamageTypeSelect
+                value={it.damageType}
+                label={it.name}
+                disabled={!editable}
+                onChange={(damageType) => patch(index, { damageType })}
+              />
             )}
             <CommitInput
               className="grow"
