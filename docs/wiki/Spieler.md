@@ -81,7 +81,7 @@ In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du ei
 ## Eigener Charakter
 
 1. Reiter **Charaktere** öffnen. Deine Charaktere stehen oben.
-2. **+ Neuer Charakter**: Name eintragen, **Bogen-Vorlage** wählen, **Anlegen**. Details in [Charakterbögen](Charakterboegen.md).
+2. **+ Neuer Charakter**: Name eintragen, **Bogen-Vorlage** wählen, **Anlegen**. Details in [Charakterbögen](Charakterboegen.md). Für D&D 5e führt **✨ Geführt erstellen** Schritt für Schritt zum fertigen Bogen ([Anleitung](Charakterboegen.md#geführt-erstellen-dd-5e)).
 3. Den Charakter anklicken, um den Bogen zu öffnen und auszufüllen. Eingaben werden gespeichert, sobald du ein Feld verlässt.
 
 Bögen, die der SL gehören oder anderen Spielern, siehst du nur, wenn sie einem Spieler zugewiesen sind, und dann nur lesend („Nur ansehen – gehört …“).

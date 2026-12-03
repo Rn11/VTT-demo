@@ -24,6 +24,10 @@ const ITEMS: Record<string, Pair> = {
   greatsword: ['Martial weapon · heavy, two-handed', '2d6 slashing.'],
   longbow: ['Martial ranged weapon · 150/600 ft, heavy, two-handed', '1d8 piercing.'],
   'heavy-crossbow': ['Martial ranged weapon · 100/400 ft, loading, heavy', '1d10 piercing.'],
+  handaxe: ['Simple melee weapon · light, thrown 20/60 ft', '1d6 slashing.'],
+  javelin: ['Simple melee weapon · thrown 30/120 ft', '1d6 piercing.'],
+  dart: ['Simple ranged weapon · finesse, thrown 20/60 ft', '1d4 piercing.'],
+  scimitar: ['Martial weapon · finesse, light', '1d6 slashing.'],
   padded: ['Light armor · AC 11 + Dex', 'Quilted layers of cloth. Disadvantage on Stealth.'],
   leather: ['Light armor · AC 11 + Dex', 'Stiffened leather.'],
   'studded-leather': ['Light armor · AC 12 + Dex', 'Leather reinforced with rivets.'],
@@ -247,6 +251,71 @@ const SPELLS: Record<string, Pair> = {
     'Wis save or the target turns into a beast (CR ≤ level).',
   ],
   'cone-of-cold': ['5th level · Evocation · 60-ft cone', 'Con save, 8d8 cold (half on success).'],
+  'chill-touch': [
+    'Cantrip · Necromancy · 120 ft',
+    "Ranged spell attack, 1d8 necrotic; the target can't regain HP until your next turn.",
+  ],
+  'poison-spray': ['Cantrip · Conjuration · 10 ft', 'Con save or 1d12 poison.'],
+  'produce-flame': [
+    'Cantrip · Conjuration · self, thrown 30 ft',
+    'A flame in your hand sheds light 10 ft; thrown: ranged spell attack, 1d8 fire.',
+  ],
+  shillelagh: [
+    'Cantrip · Transmutation · bonus action, touch',
+    'Club or quarterstaff: attack with your spellcasting ability, 1d8 bludgeoning, 1 minute.',
+  ],
+  'vicious-mockery': [
+    'Cantrip · Enchantment · 60 ft',
+    'Wis save or 1d4 psychic and disadvantage on its next attack.',
+  ],
+  'minor-illusion': [
+    'Cantrip · Illusion · 30 ft',
+    'A sound or the image of an object (5-ft cube) for 1 minute.',
+  ],
+  prestidigitation: [
+    'Cantrip · Transmutation · 10 ft',
+    'Minor magical tricks: sparks, clean, warm, flavor, small marks.',
+  ],
+  thaumaturgy: [
+    'Cantrip · Transmutation · 30 ft',
+    'A minor wonder: booming voice, flickering flames, harmless tremors.',
+  ],
+  druidcraft: [
+    'Cantrip · Transmutation · 30 ft',
+    'Minor nature tricks: predict weather, make a flower bloom, harmless sensory effects.',
+  ],
+  'mage-armor': [
+    '1st level · Abjuration · touch',
+    'Unarmored target: AC 13 + Dex modifier for 8 hours.',
+  ],
+  'detect-magic': [
+    '1st level · Divination · self, concentration',
+    'Sense magic within 30 ft for 10 minutes.',
+  ],
+  'charm-person': [
+    '1st level · Enchantment · 30 ft',
+    'Wis save (advantage in combat) or charmed for 1 hour.',
+  ],
+  'hellish-rebuke': [
+    '1st level · Evocation · reaction, 60 ft',
+    'Dex save, 2d10 fire (half on success).',
+  ],
+  'faerie-fire': [
+    '1st level · Evocation · 20-ft cube, concentration',
+    'Dex save or outlined in light: attacks against it have advantage, 1 minute.',
+  ],
+  'shield-of-faith': [
+    '1st level · Abjuration · bonus action, 60 ft, concentration',
+    'One creature gains +2 AC for 10 minutes.',
+  ],
+  'inflict-wounds': [
+    '1st level · Necromancy · touch',
+    'Melee spell attack, 3d10 necrotic (+1d10 per higher level).',
+  ],
+  'expeditious-retreat': [
+    '1st level · Transmutation · bonus action, self, concentration',
+    'Dash as a bonus action for 10 minutes.',
+  ],
 };
 
 const DV60 = 'darkvision 60 ft';

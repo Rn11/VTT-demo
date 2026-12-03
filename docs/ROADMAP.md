@@ -185,5 +185,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 70. ✓ **[+] Unterklassen und Attributswerterhöhungen beim Aufstieg:** SRD-Unterklasse (mit Merkmalen je Stufe),
     eigene oder später; ASI +2 / +1+1 (max. 20) mit Nachführen von Rettungswürfen, Fertigkeiten, Zauber-SG und
     rückwirkenden KO-TP, oder Talent als Freitext.
+71. ✓ **[+] Geführte Charaktererstellung (D&D 5e):** Assistent Volk → Klasse → Hintergrund → Attribute (Standardreihe,
+    Punktekauf, 4W6 auf dem Server) → Fertigkeiten (Expertise) → Startpaket → Zauber → fertiger Bogen Stufe 1 mit
+    angelegter Rüstung, RK, Zauberplätzen und Klassenfähigkeiten. Server prüft die Wahl (`character.build`).
 
 ## Später / offen

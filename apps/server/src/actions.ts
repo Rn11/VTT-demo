@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
+  ChargenError,
+  buildCharacter,
   CodedError,
   WHISPER_GM,
   type ErrorEntity,
@@ -650,6 +652,30 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     return;
   }
 
+  /** Neuen Bogen anlegen; Spieler nur für sich und höchstens CHARACTER_MAX_PER_PLAYER. */
+  const insertCharacter = (
+    name: string,
+    templateId: string,
+    ownerPlayerId: string | null,
+    data = '{}',
+    items = '[]',
+  ) => {
+    const owner = isGm ? ownerPlayerId : playerId;
+    requirePlayer(ctx, owner);
+    if (!isGm) {
+      const own = db
+        .prepare(
+          'SELECT COUNT(*) AS n FROM characters WHERE adventure_id = ? AND owner_player_id = ?',
+        )
+        .get(advId, owner) as { n: number };
+      if (Number(own.n) >= CHARACTER_MAX_PER_PLAYER) throw new ActionError('tooManyCharacters');
+    }
+    const id = newId();
+    db.prepare(
+      'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ).run(id, advId, name, templateId, owner, data, items);
+    rooms.broadcastEntity(advId, 'character', character(id));
+  };
   switch (msg.type) {
     case 'scene.create': {
       const id = newId();
@@ -1046,21 +1072,21 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
     case 'character.create': {
       if (!isTemplateId(msg.templateId)) throw new ActionError('unknownTemplate');
-      const owner = isGm ? msg.ownerPlayerId : playerId;
-      requirePlayer(ctx, owner);
-      if (!isGm) {
-        const own = db
-          .prepare(
-            'SELECT COUNT(*) AS n FROM characters WHERE adventure_id = ? AND owner_player_id = ?',
-          )
-          .get(advId, owner) as { n: number };
-        if (Number(own.n) >= CHARACTER_MAX_PER_PLAYER) throw new ActionError('tooManyCharacters');
+      insertCharacter(msg.name, msg.templateId, msg.ownerPlayerId);
+      return;
+    }
+    case 'character.build': {
+      // Geführte Erstellung: Server prüft die Wahl und baut den Bogen (Sinne inklusive).
+      let built;
+      try {
+        built = buildCharacter(msg.choice, msg.lang ?? 'de');
+      } catch (err) {
+        if (err instanceof ChargenError) throw new ActionError(err.code);
+        throw err;
       }
-      const id = newId();
-      db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id) VALUES (?, ?, ?, ?, ?)',
-      ).run(id, advId, msg.name, msg.templateId, owner);
-      rooms.broadcastEntity(advId, 'character', character(id));
+      const data = JSON.stringify(built.values);
+      if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
+      insertCharacter(msg.name, 'dnd5e', msg.ownerPlayerId, data, sheetJson(built.items));
       return;
     }
     case 'character.update': {

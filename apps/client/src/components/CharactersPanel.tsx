@@ -24,6 +24,7 @@ import { Icon } from './Icon';
 import { SheetItems } from './SheetItems';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
+import { CharacterWizard } from './chargen/CharacterWizard';
 import { QuickRange } from './QuickRange';
 import { SheetRider } from './SheetRider';
 import { DamageTypeSelect } from './DamageType';
@@ -423,7 +424,7 @@ function Sheet({ c }: { c: Character }) {
   );
 }
 
-function NewCharacter({ onDone }: { onDone: () => void }) {
+function NewCharacter({ onDone, onGuided }: { onDone: () => void; onGuided: () => void }) {
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
   const [name, setName] = useState(me?.role === 'player' ? me.name : '');
@@ -471,6 +472,9 @@ function NewCharacter({ onDone }: { onDone: () => void }) {
         </label>
       )}
       <div className="row end">
+        <button type="button" className="secondary" onClick={onGuided} data-testid="chargen-open">
+          {t('chargenOpen')}
+        </button>
         <button type="button" className="secondary" onClick={onDone}>
           {t('cancel')}
         </button>
@@ -485,7 +489,7 @@ export function CharactersPanel() {
   const players = useGame((s) => s.players);
   const me = useGame((s) => s.me);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<false | 'simple' | 'guided'>(false);
   const open = openId ? characters.find((c) => c.id === openId) : undefined;
   const isGm = me?.role === 'gm';
 
@@ -499,7 +503,7 @@ export function CharactersPanel() {
       <Section
         title={t('tabCharacters')}
         actions={
-          <button type="button" onClick={() => setCreating(true)}>
+          <button type="button" onClick={() => setCreating('simple')}>
             + {t('newCharacter')}
           </button>
         }
@@ -536,9 +540,14 @@ export function CharactersPanel() {
           ))}
         </ul>
       </Section>
-      {creating && (
+      {creating === 'simple' && (
         <Modal title={t('newCharacter')} onClose={() => setCreating(false)}>
-          <NewCharacter onDone={() => setCreating(false)} />
+          <NewCharacter onDone={() => setCreating(false)} onGuided={() => setCreating('guided')} />
+        </Modal>
+      )}
+      {creating === 'guided' && (
+        <Modal title={t('chargenTitle')} onClose={() => setCreating(false)}>
+          <CharacterWizard onDone={() => setCreating(false)} />
         </Modal>
       )}
       {open && (

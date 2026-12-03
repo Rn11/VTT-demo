@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ABILITY_ROLL_EXPRESSION,
+  ABILITY_SHORT,
+  ASI_ABILITIES,
+  POINT_BUY_BUDGET,
+  POINT_BUY_MAX,
+  POINT_BUY_MIN,
+  abilityModifier,
+  finalScores,
+  pointBuySpent,
+  scoresFromRoll,
+  signed,
+  type AbilityMethod,
+  type AsiAbility,
+} from '@vtt/shared';
+import { send } from '../../lib/socket';
+import { useGame } from '../../lib/store';
+import { t } from '../../i18n';
+import { assignSlot, baseScores, poolOf, suggestOrder, type Draft } from './draft';
+import { tr, type StepProps } from './StepsBasics';
+
+const METHODS: readonly [AbilityMethod, Parameters<typeof t>[0]][] = [
+  ['standard', 'chargenMethodStandard'],
+  ['pointBuy', 'chargenMethodPointBuy'],
+  ['roll', 'chargenMethodRoll'],
+];
+const ROLL_GROUPS = 6;
+
+/**
+ * Würfeln läuft auf dem Server (öffentlich im Protokoll); das Ergebnis kommt als eigene
+ * Würfelnachricht zurück und wird hier erkannt.
+ */
+function useAbilityRoll(onRolled: (values: number[]) => void) {
+  const messages = useGame((s) => s.messages);
+  const me = useGame((s) => s.me);
+  const before = useRef<Set<string> | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const author = me?.role === 'gm' ? 'gm' : me?.playerId;
+
+  useEffect(() => {
+    if (!before.current) return;
+    const seen = before.current;
+    const hit = messages.find(
+      (m) =>
+        !seen.has(m.id) && m.authorId === author && m.roll?.expression === ABILITY_ROLL_EXPRESSION,
+    );
+    if (!hit?.roll) return;
+    const values = scoresFromRoll(hit.roll);
+    if (values.length !== ROLL_GROUPS) return;
+    before.current = null;
+    setWaiting(false);
+    onRolled(values);
+  }, [messages, author, onRolled]);
+
+  const roll = () => {
+    before.current = new Set(messages.map((m) => m.id));
+    setWaiting(true);
+    send({ type: 'dice.roll', expression: ABILITY_ROLL_EXPRESSION, label: t('chargenRollLabel') });
+  };
+  return { roll, waiting };
+}
+
+function pointBuyOps({ d, set }: StepProps) {
+  const left = POINT_BUY_BUDGET - pointBuySpent(d.pointBuy);
+  const bump = (k: AsiAbility, by: number) => {
+    const next = { ...d.pointBuy, [k]: d.pointBuy[k] + by };
+    if (next[k] < POINT_BUY_MIN || next[k] > POINT_BUY_MAX) return;
+    if (pointBuySpent(next) > POINT_BUY_BUDGET) return;
+    set({ pointBuy: next });
+  };
+  return { left, bump };
+}
+
+export function StepAbilities({ d, set }: StepProps) {
+  const { roll, waiting } = useAbilityRoll((pool) => set({ pool, order: suggestOrder(d.cls) }));
+  const pool = poolOf(d);
+  const base = baseScores(d);
+  const final = finalScores({ ...d, scores: base });
+  const pb = pointBuyOps({ d, set });
+
+  const cell = (k: AsiAbility) => {
+    if (d.method === 'pointBuy')
+      return (
+        <span className="chargen-stepper">
+          <button type="button" className="secondary" onClick={() => pb.bump(k, -1)}>
+            −
+          </button>
+          <span className="num">{base[k]}</span>
+          <button type="button" className="secondary" onClick={() => pb.bump(k, 1)}>
+            +
+          </button>
+        </span>
+      );
+    if (!pool) return <span className="muted">–</span>;
+    return (
+      <select
+        aria-label={tr(ABILITY_SHORT[k])}
+        value={d.order.indexOf(k)}
+        onChange={(e) => set({ order: assignSlot(d.order, k, Number(e.target.value)) })}
+      >
+        {pool.map((v, i) => (
+          <option key={i} value={i}>
+            {v}
+          </option>
+        ))}
+      </select>
+    );
+  };
+
+  return (
+    <div className="stack">
+      <div className="chargen-methods" role="radiogroup">
+        {METHODS.map(([m, label]) => (
+          <label key={m} className="check">
+            <input
+              type="radio"
+              name="method"
+              checked={d.method === m}
+              onChange={() => set({ method: m as Draft['method'] })}
+            />
+            {t(label)}
+          </label>
+        ))}
+      </div>
+      <div className="row">
+        {d.method === 'roll' && (
+          <button type="button" onClick={roll} disabled={waiting}>
+            {waiting ? t('chargenRollWait') : t('chargenRoll')}
+          </button>
+        )}
+        {d.method !== 'pointBuy' && pool && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => set({ order: suggestOrder(d.cls) })}
+          >
+            {t('chargenSuggest')}
+          </button>
+        )}
+        {d.method === 'pointBuy' && (
+          <span className="muted">{t('chargenPointsLeft', { n: pb.left })}</span>
+        )}
+        {d.method === 'roll' && !pool && <span className="muted">{t('chargenRollFirst')}</span>}
+      </div>
+      <table className="chargen-scores">
+        <tbody>
+          {ASI_ABILITIES.map((k) => (
+            <tr key={k}>
+              <th>{tr(ABILITY_SHORT[k])}</th>
+              <td>{cell(k)}</td>
+              <td className="muted small">{t('chargenFinal')}</td>
+              <td data-testid={`chargen-final-${k}`}>
+                <strong>{final[k]}</strong> ({signed(abilityModifier(final[k]))})
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

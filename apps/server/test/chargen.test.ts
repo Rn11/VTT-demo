@@ -1,0 +1,124 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Character, ChargenChoice, ServerMessage } from '@vtt/shared';
+import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
+
+let srv: Server;
+const open: Client[] = [];
+
+beforeEach(async () => {
+  srv = await startServer();
+});
+afterEach(async () => {
+  open.splice(0).forEach((c) => c.close());
+  await srv.close();
+});
+
+const charOf = (m: ServerMessage): Character | null =>
+  m.type === 'upsert' && m.kind === 'character' ? (m.item as Character) : null;
+const errCode = (m: ServerMessage) => (m.type === 'error' ? m.code : null);
+
+const fighter: ChargenChoice = {
+  species: 'hillDwarf',
+  cls: 'fighter',
+  background: 'acolyte',
+  method: 'standard',
+  scores: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
+  skills: ['athletics', 'perception'],
+  pack: 0,
+  cantrips: [],
+  spells: [],
+};
+
+async function setup() {
+  const gm = await setupGm(srv.base);
+  const adv = await createAdventure(gm);
+  const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+  const g = await Client.connect(srv.base, adv.id, gm);
+  const a = await Client.connect(srv.base, adv.id, alex);
+  open.push(g, a);
+  const alexId = g.state.players.find((p) => p.name === 'Alex')!.id;
+  return { g, a, alexId };
+}
+
+describe('Geführte Charaktererstellung', () => {
+  it('Spieler baut fertigen Bogen: Werte, Sinne, Ausrüstung angelegt, RK', async () => {
+    const { a, alexId } = await setup();
+    const got = await a.act(
+      { type: 'character.build', name: 'Brom', ownerPlayerId: null, choice: fighter, lang: 'de' },
+      (m) => charOf(m)?.name === 'Brom',
+    );
+    const c = charOf(got)!;
+    expect(c.ownerPlayerId).toBe(alexId);
+    expect(c.templateId).toBe('dnd5e');
+    expect(c.values).toMatchObject({
+      class: 'Kämpfer 1',
+      species: 'Hügelzwerg',
+      con: 16,
+      wis: 13,
+      hpMax: 14,
+      darkvision: 18,
+      dmgResist: 'Gift',
+      saveStr: 4,
+      athletics: 4,
+      insight: 3,
+      ac: 18,
+      acAuto: true,
+    });
+    expect(c.items.find((i) => i.name === 'Kettenpanzer')?.equipped).toBe(true);
+    expect(c.items.find((i) => i.name === 'Langschwert')?.weapon).toBe('str');
+  });
+
+  it('Zauberwirker erhält Zauber und Plätze; NSC bleibt beim Spieler unsichtbar', async () => {
+    const { g, a } = await setup();
+    const since = a.messages.length;
+    const got = await g.act(
+      {
+        type: 'character.build',
+        name: 'Mira',
+        ownerPlayerId: null,
+        lang: 'en',
+        choice: {
+          ...fighter,
+          species: 'tiefling',
+          cls: 'warlock',
+          skills: ['arcana', 'deception'],
+          cantrips: ['eldritch-blast', 'mage-hand'],
+          spells: ['hellish-rebuke', 'charm-person'],
+        },
+      },
+      (m) => charOf(m)?.name === 'Mira',
+    );
+    const c = charOf(got)!;
+    expect(c.ownerPlayerId).toBeNull();
+    const seen = await a.settle(since);
+    expect(seen.some((m) => charOf(m)?.id === c.id)).toBe(false);
+    expect(c.values).toMatchObject({ class: 'Warlock 1', slotMax1: 1, slot1: 1 });
+    expect(c.items.map((i) => i.name)).toEqual(
+      expect.arrayContaining(['Eldritch Blast', 'Thaumaturgy', 'Hellish Rebuke']),
+    );
+  });
+
+  it('lehnt ungültige Wahl mit Code ab', async () => {
+    const { a } = await setup();
+    const bad = await a.act(
+      {
+        type: 'character.build',
+        name: 'X',
+        ownerPlayerId: null,
+        choice: { ...fighter, scores: { ...fighter.scores, str: 18 } },
+      },
+      (m) => errCode(m) !== null,
+    );
+    expect(errCode(bad)).toBe('chargenScores');
+    const skills = await a.act(
+      {
+        type: 'character.build',
+        name: 'X',
+        ownerPlayerId: null,
+        choice: { ...fighter, skills: ['insight', 'perception'] },
+      },
+      (m) => errCode(m) !== null,
+    );
+    expect(errCode(skills)).toBe('chargenSkills');
+  });
+});
