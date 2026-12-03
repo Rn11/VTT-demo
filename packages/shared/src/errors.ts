@@ -34,6 +34,10 @@ const TEXTS = {
   forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
+  movementExceeded: [
+    'Zu weit: in diesem Zug bleiben noch {left} m Bewegung.',
+    'Too far: {left} m of movement left this turn.',
+  ],
   outOfReach: [
     '{name} ist außer Reichweite: {dist} m entfernt, Nahkampf reicht {reach} m.',
     '{name} is out of reach: {dist} m away, melee reaches {reach} m.',

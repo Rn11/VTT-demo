@@ -710,7 +710,7 @@ class MapRenderer {
   private sendDrag(d: NonNullable<MapRenderer['drag']>, at: { x: number; y: number }): void {
     d.lastSent = performance.now();
     d.sent = at;
-    send({ type: 'token.move', id: d.id, x: at.x, y: at.y });
+    send({ type: 'token.move', id: d.id, x: at.x, y: at.y, drag: true });
   }
 
   private onKey = (e: KeyboardEvent): void => {

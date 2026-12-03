@@ -61,7 +61,15 @@ import {
   type AdventureRow,
 } from './repo';
 import type { Conn, Rooms } from './rooms';
-import { handleCombat, type CombatMessage } from './combat';
+import { handleCombat, saveCombat, type CombatMessage } from './combat';
+import {
+  cancelDrag,
+  countMove,
+  opportunityMessage,
+  opportunityThreats,
+  overLimit,
+  planMove,
+} from './movement';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
@@ -759,8 +767,26 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           throw new ActionError('blockedByWall');
         }
       }
-      update(db, 'tokens', msg.id, { x: msg.x, y: msg.y });
-      rooms.broadcastEntity(advId, 'token', { ...t, x: msg.x, y: msg.y });
+      // Im Kampf: Strecke der Figur am Zug zählen; Spieler höchstens bis zur Bewegungsrate.
+      const sc = scene(t.sceneId);
+      const to = { x: msg.x, y: msg.y };
+      const mctx = { db, rooms, advId, combat: adv.combat, isGm };
+      const plan = planMove(mctx, t, sc, to, msg.drag ?? false);
+      const left = plan ? overLimit(mctx, plan) : null;
+      if (plan && left !== null) {
+        // Zurück an den Start dieser Bewegung (Zwischenstände wurden schon verteilt).
+        cancelDrag(advId, t.id);
+        update(db, 'tokens', msg.id, plan.start);
+        rooms.broadcastEntity(advId, 'token', { ...t, ...plan.start });
+        throw new ActionError('movementExceeded', { left });
+      }
+      update(db, 'tokens', msg.id, to);
+      rooms.broadcastEntity(advId, 'token', { ...t, ...to });
+      const counted = plan && countMove(adv.combat, plan);
+      if (!plan || !counted) return;
+      saveCombat(db, rooms, advId, counted);
+      for (const foe of opportunityThreats(mctx, sc, t, plan.start, to))
+        addMessage(ctx, opportunityMessage(mctx, foe, { ...t, ...to }), true);
       return;
     }
     case 'token.hpDelta': {

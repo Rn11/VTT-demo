@@ -136,5 +136,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Zauberangriffe als W20-Paar, Feld im Schnellwurf). Server misst den Abstand: Nah-/Fernkampf, lange Reichweite =
     Nachteil, darüber abgelehnt; Fernkampf mit Feind daneben = Nachteil; liegendes Ziel nach Kampfart. Deckung aus
     Wänden (halb +2, drei Viertel +5, voll gesperrt) oder von Hand (🧱).
+59. ✓ **[+] Bewegung im Kampf (D&D 5e):** Server zählt die Strecke der Figur am Zug (Bewegungsrate aus Bogen/Monster),
+    👣 Restbewegung in Initiative-Leiste und Kampf-Reiter, 🏃 Spurt doppelt, liegend halb, gepackt/festgesetzt 0,
+    Reset bei Zugwechsel; Spieler gestoppt, SL darf überschreiten. Neuer Zustand „gepackt“. Verlässt die Figur die
+    Nahkampfreichweite eines Feindes: Hinweis „Gelegenheitsangriff möglich“ mit Knopf (NSC-Angriffe nur für die SL).
 
 ## Später / offen

@@ -23,6 +23,10 @@ export interface Combatant {
   /** Verdeckt: nur der Spielleiter sieht den Eintrag. */
   hidden: boolean;
   effects: CombatEffect[];
+  /** Bewegung in diesem Zug (Meter); setzt sich bei Zugbeginn zurück. */
+  moved?: number;
+  /** Spurt in diesem Zug: doppelte Bewegungsrate. */
+  dash?: boolean;
 }
 
 export interface Combat {
@@ -74,6 +78,8 @@ export const combatMessages = [
   /** Zug weitergeben; Spieler nur, wenn ihr eigener Eintrag dran ist. */
   z.object({ type: z.literal('combat.next') }),
   z.object({ type: z.literal('combat.prev') }),
+  /** Spurt für den Zug am Zug an/aus; Spieler nur für den eigenen Zug. */
+  z.object({ type: z.literal('combat.dash'), on: z.boolean() }),
   z.object({
     type: z.literal('combat.effect.add'),
     id,

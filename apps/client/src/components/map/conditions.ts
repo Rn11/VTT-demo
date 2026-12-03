@@ -17,4 +17,5 @@ export const CONDITION_ICONS: Record<Condition, string> = {
   burning: '♨',
   blessed: '✧',
   paralyzed: '‖',
+  grappled: '✊',
 };

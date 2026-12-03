@@ -2886,3 +2886,24 @@ button {
 .conc-toggle[aria-pressed='true'] {
   color: #6ab8ff;
 }
+
+/* Bewegung im Kampf: Restbewegung der Figur am Zug */
+.move-budget {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.85em;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.move-budget.over {
+  color: var(--crimson);
+}
+.move-budget .dash {
+  padding: 0 2px;
+  font-size: 0.95em;
+  opacity: 0.55;
+}
+.move-budget .dash.active {
+  opacity: 1;
+}

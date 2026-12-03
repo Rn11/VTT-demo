@@ -167,7 +167,14 @@ export const clientMessage = z.discriminatedUnion('type', [
     light: z.number().min(0).max(LIGHT_MAX).optional(),
     darkvision: z.number().min(0).max(LIGHT_MAX).optional(),
   }),
-  z.object({ type: z.literal('token.move'), id, x: coord, y: coord }),
+  z.object({
+    type: z.literal('token.move'),
+    id,
+    x: coord,
+    y: coord,
+    /** Zwischenstand beim Ziehen (zählt im Kampf erst beim Loslassen). */
+    drag: z.boolean().optional(),
+  }),
   z.object({ type: z.literal('token.delete'), id }),
   /** Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren (Spieler: nur eigene); siehe `applyHpDelta`. */
   z.object({
@@ -419,6 +426,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'death.save',
   'combat.roll',
   'combat.next',
+  'combat.dash',
   'clock.tick',
   'deck.draw',
   'journal.create',

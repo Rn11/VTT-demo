@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import {
+  exceedsSpeed,
+  moveMeters,
+  movementLeft,
+  speedFromValues,
+  turnSpeed,
+} from '../src/movement';
+
+describe('Bewegung im Kampf', () => {
+  it('liest die Bewegungsrate aus dem Bogen', () => {
+    expect(speedFromValues({ speed: 9 })).toBe(9);
+    expect(speedFromValues({ speed: '7,5' })).toBe(7.5);
+    expect(speedFromValues({ speed: '' })).toBeNull();
+    expect(speedFromValues({})).toBeNull();
+    expect(speedFromValues(undefined)).toBeNull();
+    expect(speedFromValues({ speed: 'schnell' })).toBeNull();
+  });
+
+  it('Spurt verdoppelt, liegend halbiert, gepackt/festgesetzt = 0', () => {
+    expect(turnSpeed(9, [], false)).toBe(9);
+    expect(turnSpeed(9, [], true)).toBe(18);
+    expect(turnSpeed(9, ['prone'], false)).toBe(4.5);
+    expect(turnSpeed(9, ['prone'], true)).toBe(9);
+    expect(turnSpeed(9, ['grappled'], true)).toBe(0);
+    expect(turnSpeed(9, ['restrained'], false)).toBe(0);
+    expect(turnSpeed(9, ['unconscious'], false)).toBe(0);
+    expect(turnSpeed(9, ['poisoned'], false)).toBe(9);
+  });
+
+  it('misst Felder, Diagonale zählt wie gerade', () => {
+    expect(moveMeters({ x: 0, y: 0 }, { x: 300, y: 0 }, 100, 1.5)).toBe(4.5);
+    expect(moveMeters({ x: 0, y: 0 }, { x: 300, y: 200 }, 100, 1.5)).toBe(4.5);
+    expect(moveMeters({ x: 0, y: 0 }, { x: 40, y: 0 }, 100, 1.5)).toBe(0);
+    expect(moveMeters({ x: 0, y: 0 }, { x: 200, y: 0 }, 100, 1.5)).toBe(3);
+  });
+
+  it('Restbewegung und Überschreiten', () => {
+    expect(movementLeft(9, 4.5)).toBe(4.5);
+    expect(movementLeft(9, 12)).toBe(0);
+    expect(exceedsSpeed(9, 9)).toBe(false);
+    expect(exceedsSpeed(9, 10.5)).toBe(true);
+  });
+});
