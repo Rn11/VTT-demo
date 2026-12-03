@@ -153,6 +153,9 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           num('spellDc', 'Zauber-SG'),
           num('deathSuccess', 'Todesrettung Erfolge'),
           num('deathFail', 'Todesrettung Misserfolge'),
+          text('dmgResist', 'Resistenzen'),
+          text('dmgImmune', 'Immunitäten'),
+          text('dmgVuln', 'Verwundbarkeiten'),
         ],
       },
       {

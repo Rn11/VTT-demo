@@ -298,6 +298,8 @@ const MONSTERS: CompendiumEntry[] = [
     senses: DV18,
     languages: 'versteht Sprachen aus seinem Leben',
     portrait: 'skeleton',
+    vulnerable: ['bludgeoning'],
+    immune: ['poison'],
     traits: [
       tr(
         'Verwundbar und immun',
@@ -321,6 +323,7 @@ const MONSTERS: CompendiumEntry[] = [
     bonuses: { saveWis: 0 },
     senses: DV18,
     portrait: 'zombie',
+    immune: ['poison'],
     traits: [
       tr(
         'Untote Zähigkeit',
@@ -467,6 +470,7 @@ const MONSTERS: CompendiumEntry[] = [
     senses: DV18,
     languages: 'Gemeinsprache',
     portrait: 'zombie',
+    immune: ['poison'],
     traits: [tr('Immunitäten', 'Immun gegen Gift, bezaubert, erschöpft und vergiftet.')],
     actions: [
       a('Biss', 2, '2d6+2', 'Nahkampf, 1,5 m, ein Ziel. 9 (2W6+2) Stich.'),
@@ -628,6 +632,7 @@ const MONSTERS: CompendiumEntry[] = [
     bonuses: { stealth: 5 },
     senses: DV18,
     portrait: 'horror',
+    immune: ['acid'],
     traits: [
       tr('Klebrig', 'In Gegenstandsform klebt alles fest, was ihn berührt (Ringen SG 13).'),
       tr('Falsches Erscheinungsbild', 'Reglos nicht von einem Gegenstand zu unterscheiden.'),
@@ -727,6 +732,9 @@ const MONSTERS: CompendiumEntry[] = [
     senses: DV18,
     languages: 'Sprachen aus seinem Leben',
     portrait: 'skeleton',
+    // SRD: Wucht/Stich/Hieb nur nichtmagisch und nicht versilbert (SL passt ggf. an).
+    resist: ['necrotic', 'bludgeoning', 'piercing', 'slashing'],
+    immune: ['poison'],
     traits: [
       tr(
         'Empfindlich gegen Sonnenlicht',
@@ -844,6 +852,7 @@ const MONSTERS: CompendiumEntry[] = [
       senses: 'Blindsicht 9 m, Dunkelsicht 36 m',
       languages: 'Gemeinsprache, Drakonisch',
       portrait: 'dragon',
+      immune: ['fire'],
       traits: [
         tr('Immun gegen Feuer', 'Erleidet keinen Feuerschaden.'),
         tr('Mehrfachangriff', 'Ein Biss und zwei Klauenangriffe.'),

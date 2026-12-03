@@ -2,6 +2,7 @@ import { parseDice, type RollResult, type RolledTerm } from './dice';
 import { parseSave, saveEffectOf, type SaveAbility, type SaveEffect } from './save';
 import type { AttackAdvantage } from './advantage';
 import type { QuickRoll } from './types';
+import { parseDamageTypes, type DamageType, type Defense } from './damage';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
 export type AttackOutcome = 'crit' | 'hit' | 'miss' | 'unknown';
@@ -17,6 +18,8 @@ export interface AttackTarget {
   outcome: AttackOutcome;
   /** Ziel war für Spieler unsichtbar (verborgen/im Nebel): nur die SL sieht diesen Eintrag. */
   secret?: boolean;
+  /** Abwehr des Ziels gegen die Schadensart (nur SL-Ansicht). */
+  defense?: Defense;
 }
 
 export interface AttackResult {
@@ -24,6 +27,8 @@ export interface AttackResult {
   /** Schadenswurf (nur bei mindestens einem Treffer); bei Krit mit doppelten Würfeln. */
   damage: RollResult | null;
   crit: boolean;
+  /** Schadensart des Schadenswurfs. */
+  damageType?: DamageType;
   /** Vorteil/Nachteil aus Zuständen (nur wenn es Gründe gab). */
   advantage?: AttackAdvantage;
 }
@@ -89,6 +94,12 @@ export function pairedDamage(rolls: readonly QuickRoll[], i: number): string | u
   return next.label.endsWith('⚔') ? next.expression : undefined;
 }
 
+/** Schadensart des „⚔“-Paars (bzw. des Angriffswurfs selbst). */
+export function pairedDamageType(rolls: readonly QuickRoll[], i: number): DamageType | undefined {
+  if (!pairedDamage(rolls, i)) return undefined;
+  return rolls[i + 1]?.damageType ?? rolls[i]?.damageType;
+}
+
 /**
  * Zusatzwirkung eines Angriffs (Ghul-Klaue, Wolfsbiss, Giftbiss): Bei Treffer würfeln die
  * getroffenen Ziele einen Rettungswurf gegen `dc`; Misserfolg = Zustand und/oder Zusatzschaden.
@@ -100,6 +111,8 @@ export interface AttackRider extends SaveEffect {
   half: boolean;
   /** Zusatzschaden bei Misserfolg, z. B. „2d8“. */
   damage?: string;
+  /** Schadensart des Zusatzschadens. */
+  damageType?: DamageType;
 }
 
 /** Würfelausdruck in Klammern hinter dem Rettungswurf („… sonst 9 (2W8) Gift“). */
@@ -117,11 +130,13 @@ export function parseRider(text: string): AttackRider | null {
   const dm = RIDER_DAMAGE.exec(text.slice(at));
   const damage = dm ? dm[1]!.replace(/W/g, 'd').replace(/\s/g, '') : undefined;
   if (!s.condition && !damage) return null;
+  const damageType = dm ? parseDamageTypes(text.slice(at + dm.index))[0] : undefined;
   return {
     ability: s.ability,
     dc: s.dc,
     half: Boolean(damage) && s.half,
     ...(damage ? { damage } : {}),
+    ...(damageType ? { damageType } : {}),
     ...saveEffectOf(s),
   };
 }

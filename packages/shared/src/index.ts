@@ -30,3 +30,4 @@ export * from './upcast';
 export * from './concentration';
 export * from './advantage';
 export * from './deathsave';
+export * from './damage';

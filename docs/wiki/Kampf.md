@@ -93,6 +93,15 @@ Gilt für **Spielercharaktere** mit D&D-Bogen (Felder „Todesrettung Erfolge/Mi
 - **Massiver Schaden:** Bleibt nach 0 TP noch Schaden in Höhe des TP-Maximums übrig, ist die Figur sofort **tot**. Tote bleiben tot, auch nach Heilung (Zustand von Hand abnehmen).
 - NSC-Bögen haben keine Todesrettungswürfe: Wann Monster sterben, entscheidet die SL.
 
+## Schadensarten und Resistenzen (D&D 5e)
+
+- **Schadensart** (Hieb, Stich, Wucht, Feuer, Gift …) hängt am Schaden: Waffen und Zauber aus dem Kompendium bringen sie mit, Monsterangriffe lesen sie aus dem Text („5 (1W6+2) Hieb“). Im Bogen steht sie als Auswahl neben dem Würfelausdruck (Gegenstände, Zauber, Schnellwürfe ohne W20).
+- **Abwehr** im D&D-Bogen, Abschnitt Kampf: **Resistenzen**, **Immunitäten**, **Verwundbarkeiten**, je als Text mit Komma („Feuer, Gift“; Englisch geht auch). SRD-Monster bringen ihre Werte mit (Skelett: verwundbar gegen Wucht, immun gegen Gift), im Monster-Editor sind drei Felder dafür.
+- **Anwenden:** Knöpfe unter Angriff/Zauber schicken den Schaden samt Art; der Server rechnet je Ziel **resistent = halb (abgerundet)**, **immun = 0**, **verwundbar = doppelt**. Immunität schlägt alles, Resistenz und Verwundbarkeit zugleich heben sich auf. Erst danach greifen temporäre TP; Konzentrations- und Todesrettung zählen den tatsächlichen Schaden.
+- Im **LP-Kasten** einer gewählten Figur lässt sich die Art vor **Schaden** ebenfalls wählen.
+- **Protokoll:** Art steht beim Schaden („Schaden 1W6+2 (Hieb)“). Die SL sieht hinter jedem Ziel **🛡 resistent → 3** bzw. **⚠ verwundbar → 14**; Spieler sehen die Abwehr nicht (wie die RK).
+- Wight-Resistenz gegen Hieb/Stich/Wucht gilt im SRD nur für nichtmagische Waffen: Bei magischen Waffen Feld anpassen oder Schaden ohne Art anwenden.
+
 ## Zauber mit Rettungswurf
 
 1. **Fläche zeichnen:** Werkzeug **Kegel** oder **Explosion** in der Kartenleiste. Alle Figuren in der Fläche sind danach ausgewählt (oder Ziele per Umschalt+Klick wählen).

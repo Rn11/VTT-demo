@@ -2,6 +2,8 @@ import {
   ATTACK_MAX_TARGETS,
   hasD20,
   pairedDamage,
+  pairedDamageType,
+  type DamageType,
   type AttackRider,
   type QuickRoll,
 } from '@vtt/shared';
@@ -25,13 +27,17 @@ export function quickAttack(
   rolls: readonly QuickRoll[],
   i: number,
   targetIds: string[],
-): { targetIds: string[]; damage?: string; onHit?: AttackRider } | undefined {
+):
+  | { targetIds: string[]; damage?: string; damageType?: DamageType; onHit?: AttackRider }
+  | undefined {
   const q = rolls[i];
   if (!q || !targetIds.length || !hasD20(q.expression) || q.label.endsWith('⚔')) return undefined;
   const damage = pairedDamage(rolls, i);
+  const damageType = pairedDamageType(rolls, i);
   return {
     targetIds,
     ...(damage ? { damage } : {}),
+    ...(damageType ? { damageType } : {}),
     ...(q.onHit ? { onHit: q.onHit } : {}),
   };
 }

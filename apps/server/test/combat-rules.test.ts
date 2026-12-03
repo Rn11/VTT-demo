@@ -61,7 +61,11 @@ async function setup() {
         (m) => tokOf(m)?.name === name,
       ),
     )!;
-  const makeSheet = async (name: string, owner: string | null, values: Record<string, number>) => {
+  const makeSheet = async (
+    name: string,
+    owner: string | null,
+    values: Record<string, number | string>,
+  ) => {
     const c = charOf(
       await g.act(
         { type: 'character.create', name, templateId: 'dnd5e', ownerPlayerId: owner },
@@ -249,5 +253,94 @@ describe('Sichtbarkeit der Gründe', () => {
     expect(player.attack!.advantage!.mode).toBe('disadvantage');
     const gm = visibleMessage({ role: 'gm', gmId: 'g1', name: 'SL' }, m)!;
     expect(gm.attack!.advantage!.sources).toHaveLength(2);
+  });
+});
+
+describe('Schadensarten und Abwehr', () => {
+  /** Ork: resistent gegen Feuer, immun gegen Gift, verwundbar gegen Wucht. */
+  async function withDefenses() {
+    const s = await setup();
+    await s.g.act(
+      {
+        type: 'character.update',
+        id: s.orcSheet.id,
+        values: {
+          hp: 40,
+          hpMax: 40,
+          dmgResist: 'Feuer',
+          dmgImmune: 'Gift',
+          dmgVuln: 'bludgeoning',
+        },
+      },
+      (m) => tokOf(m)?.id === s.orc.id && tokOf(m)!.hp === 40,
+    );
+    await s.a.settle(s.a.messages.length);
+    return s;
+  }
+  const hit = (
+    g: Client,
+    orcId: string,
+    damageType: 'fire' | 'poison' | 'bludgeoning',
+    hp: number,
+  ) =>
+    g.act({ type: 'token.hpDelta', ids: [orcId], delta: -10, damageType }, (m) => {
+      const t = tokOf(m);
+      return isError(m) || (t?.id === orcId && t.hp === hp);
+    });
+
+  it('Schaden anwenden: halb, verdoppelt; Immunität lässt TP unverändert', async () => {
+    const { g, orc } = await withDefenses();
+    expect(tokOf(await hit(g, orc.id, 'fire', 35))?.hp).toBe(35);
+    expect(tokOf(await hit(g, orc.id, 'bludgeoning', 15))?.hp).toBe(15);
+    const n = g.messages.length;
+    g.send({ type: 'token.hpDelta', ids: [orc.id], delta: -10, damageType: 'poison' });
+    await g.act({ type: 'token.hpDelta', ids: [orc.id], delta: -1 }, (m) => tokOf(m)?.hp === 14);
+    const updates = g.messages
+      .slice(n)
+      .map(tokOf)
+      .filter((t) => t?.id === orc.id);
+    // Nur der Schaden ohne Art kommt an.
+    expect(updates.map((t) => t!.hp)).toEqual([14]);
+  });
+
+  it('Angriff: Art und Abwehr im Protokoll, Abwehr nur für die SL', async () => {
+    const { g, a, ada, orc } = await withDefenses();
+    const n = g.messages.length;
+    const res = await a.act(
+      {
+        type: 'dice.roll',
+        expression: 'd20+50',
+        as: ada.id,
+        attack: { targetIds: [orc.id], damage: '1d6', damageType: 'fire' },
+      },
+      (m) => isError(m) || !!msgOf(m)?.attack,
+    );
+    const mine = msgOf(res)!.attack!;
+    if (mine.targets[0]!.outcome === 'miss') return; // natürliche 1: nichts zu prüfen
+    expect(mine.damageType).toBe('fire');
+    expect(mine.targets[0]!.defense).toBeUndefined();
+    await g.settle(n);
+    const gm = g.messages.map(msgOf).find((m) => m?.id === msgOf(res)!.id)!.attack!;
+    expect(gm.targets[0]!.defense).toBe('resist');
+  });
+
+  it('Zauber mit Rettungswurf trägt Art und Abwehr', async () => {
+    const { g, orc } = await withDefenses();
+    const res = await g.act(
+      {
+        type: 'spell.cast',
+        label: 'Giftwolke',
+        targetIds: [orc.id],
+        ability: 'con',
+        dc: 12,
+        half: true,
+        damage: '2d6',
+        damageType: 'poison',
+      },
+      (m) => isError(m) || !!msgOf(m)?.save,
+    );
+    const save = msgOf(res)!.save!;
+    expect(save.damageType).toBe('poison');
+    expect(save.targets[0]!.defense).toBe('immune');
   });
 });

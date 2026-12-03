@@ -1,6 +1,7 @@
 import type { RollResult } from './dice';
 import { abilityModifier, fieldBonus, getTemplate } from './sheets';
 import type { Character, Condition } from './types';
+import type { DamageType, Defense } from './damage';
 
 /**
  * Zauber mit Rettungswurf (D&D 5e): Ziele würfeln W20 + Rettungswurfbonus gegen den SG.
@@ -62,6 +63,8 @@ export interface SaveTarget {
   byGm?: boolean;
   /** Ziel war für Spieler unsichtbar: nur die SL sieht diesen Eintrag. */
   secret?: boolean;
+  /** Abwehr des Ziels gegen die Schadensart (nur SL-Ansicht). */
+  defense?: Defense;
 }
 
 export interface SaveResult extends SaveEffect {
@@ -69,6 +72,8 @@ export interface SaveResult extends SaveEffect {
   ability: SaveAbility;
   half: boolean;
   targets: SaveTarget[];
+  /** Schadensart des Zaubers. */
+  damageType?: DamageType;
 }
 
 /** Vorlagen, deren Bögen Zauber-SG und Rettungswürfe kennen. */

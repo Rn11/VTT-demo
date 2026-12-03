@@ -6,6 +6,7 @@ import {
   DiceError,
   PLAYER_ACTIONS,
   applyHpChange,
+  applyDefense,
   isTemplateId,
   nextTrack,
   pauseChannel,
@@ -70,6 +71,7 @@ import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { resolveAttack } from './attack';
+import { tokenDefense } from './damage';
 import { deathAfterHp, rollDeathSave } from './deathsave';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
 import { applyFailedSaves, type ConditionCtx } from './conditions';
@@ -771,10 +773,15 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           if (t.ownerPlayerId !== playerId && !ownSheet) deny();
         }
       }
+      // Schadensart: Resistenz/Immunität/Verwundbarkeit je Ziel (vor temporären LP).
+      const deltaOf = (t: Token) =>
+        msg.delta < 0
+          ? -applyDefense(-msg.delta, tokenDefense(db, advId, t, msg.damageType))
+          : msg.delta;
       const sheetsDone = new Set<string>();
       for (const t of targets) {
         // Schaden zieht zuerst temporäre LP ab.
-        const { hp, hpTemp } = applyHpChange(t, msg.delta);
+        const { hp, hpTemp } = applyHpChange(t, deltaOf(t));
         if (hp === null || (hp === t.hp && hpTemp === t.hpTemp)) continue;
         if (!t.characterId) {
           update(db, 'tokens', t.id, { hp, hp_temp: hpTemp });
@@ -793,7 +800,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       for (const t of targets) {
         if (!t.characterId || deathSeen.has(t.characterId)) continue;
         deathSeen.add(t.characterId);
-        const damage = Math.max(0, -msg.delta - (t.hpTemp ?? 0));
+        const damage = Math.max(0, -deltaOf(t) - (t.hpTemp ?? 0));
         deathAfterHp(conditionCtxOf(ctx), t.characterId, t.hp, damage);
         syncTokensFromSheet(t.characterId);
       }
@@ -802,9 +809,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         const seen = new Set<string>();
         for (const t of targets) {
           const key = t.characterId ?? t.id;
-          if (t.hp === null || seen.has(key)) continue;
+          const taken = -deltaOf(t);
+          if (t.hp === null || taken <= 0 || seen.has(key)) continue;
           seen.add(key);
-          concentrationDamage(conditionCtxOf(ctx), key, -msg.delta, token(t.id).hp, serverRng);
+          concentrationDamage(conditionCtxOf(ctx), key, taken, token(t.id).hp, serverRng);
         }
       }
       return;

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { hpDelta, type HpChange, type Token } from '@vtt/shared';
+import { hpDelta, type DamageType, type HpChange, type Token } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
+import { DamageTypeSelect } from './DamageType';
 
 const CHANGES: { change: HpChange; label: TextKey; hint: TextKey; sign: string }[] = [
   { change: 'damage', label: 'hpDamage', hint: 'hpDamageHint', sign: '−' },
@@ -24,10 +25,24 @@ export function hpTargets(s: GameState): string[] {
   });
 }
 
-/** Schaden/Heilung auf Figuren schicken (Server rechnet, schreibt verknüpfte Bögen mit). */
-export function applyHp(ids: string[], amount: number, change: HpChange): void {
+/**
+ * Schaden/Heilung auf Figuren schicken (Server rechnet, schreibt verknüpfte Bögen mit).
+ * Mit Schadensart rechnet der Server Resistenz/Immunität/Verwundbarkeit je Ziel ein.
+ */
+export function applyHp(
+  ids: string[],
+  amount: number,
+  change: HpChange,
+  damageType?: DamageType,
+): void {
   const delta = hpDelta(amount, change);
-  if (ids.length && delta !== 0) send({ type: 'token.hpDelta', ids, delta });
+  if (!ids.length || delta === 0) return;
+  send({
+    type: 'token.hpDelta',
+    ids,
+    delta,
+    ...(damageType && delta < 0 ? { damageType } : {}),
+  });
 }
 
 /** Die drei Knöpfe Schaden / Halb / Heilen für einen Betrag. */
@@ -35,10 +50,13 @@ export function HpButtons({
   ids,
   amount,
   compact = false,
+  damageType,
 }: {
   ids: string[];
   amount: number | null;
   compact?: boolean;
+  /** Schadensart (Server rechnet Abwehr je Ziel ein). */
+  damageType?: DamageType;
 }) {
   const ok = ids.length > 0 && amount !== null && amount > 0;
   return (
@@ -52,7 +70,7 @@ export function HpButtons({
           aria-label={compact ? t(hint, { n: String(ids.length) }) : undefined}
           disabled={!ok}
           data-testid={`hp-${change}`}
-          onClick={() => ok && applyHp(ids, amount, change)}
+          onClick={() => ok && applyHp(ids, amount, change, damageType)}
         >
           {compact ? (change === 'half' ? `½ ${amount}` : `${sign}${amount}`) : t(label)}
         </button>
@@ -65,6 +83,7 @@ export function HpButtons({
 export function HpQuick() {
   const ids = useGame(useShallow(hpTargets));
   const [text, setText] = useState('');
+  const [type, setType] = useState<DamageType | undefined>();
   if (!ids.length) return null;
   const n = Number(text);
   const amount = text.trim() !== '' && Number.isInteger(n) && n > 0 && n <= 99_999 ? n : null;
@@ -81,7 +100,8 @@ export function HpQuick() {
           onChange={(e) => setText(e.target.value)}
         />
       </label>
-      <HpButtons ids={ids} amount={amount} />
+      <DamageTypeSelect value={type} onChange={setType} label={t('hpApply')} />
+      <HpButtons ids={ids} amount={amount} damageType={type} />
     </div>
   );
 }
