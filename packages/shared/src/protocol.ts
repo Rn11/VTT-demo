@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
-import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
+import { SAVE_ABILITIES, SAVE_MAX_ROUNDS, SAVE_MAX_TARGETS } from './save';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -51,14 +51,27 @@ export const sheetItemSchema = z.object({
   uses: usesValue,
   usesMax: usesValue,
   weapon: z.enum(['str', 'dex', 'finesse']).optional(),
-  save: z.object({ ability: z.enum(SAVE_ABILITIES), half: z.boolean() }).optional(),
+  save: z
+    .object({ ability: z.enum(SAVE_ABILITIES), half: z.boolean() })
+    .extend(saveEffectShape())
+    .optional(),
 });
+/** Zustand bei misslungener Rettung (Dauer in Runden, Wiederholung am Zugende). */
+function saveEffectShape() {
+  return {
+    condition: z.enum(CONDITIONS).optional(),
+    rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
+    repeat: z.boolean().optional(),
+  };
+}
 /** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
-export const spellSaveSchema = z.object({
-  ability: z.enum(SAVE_ABILITIES),
-  half: z.boolean(),
-  dc: z.number().int().min(1).max(40).optional(),
-});
+export const spellSaveSchema = z
+  .object({
+    ability: z.enum(SAVE_ABILITIES),
+    half: z.boolean(),
+    dc: z.number().int().min(1).max(40).optional(),
+  })
+  .extend(saveEffectShape());
 const shortText = z.string().max(120);
 const longText = z.string().max(20_000);
 const channel = z.enum(['music', 'ambience']);
@@ -303,6 +316,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     ability: z.enum(SAVE_ABILITIES),
     dc: z.number().int().min(1).max(40),
     half: z.boolean(),
+    ...saveEffectShape(),
   }),
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({

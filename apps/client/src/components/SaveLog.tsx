@@ -3,7 +3,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { saveDamage, type SaveOutcome, type SaveResult, type SaveTarget } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { applyHp } from './HpQuick';
-import { canRollSave, npcPending, rollSaves, SAVE_ABILITY_KEY } from '../lib/save';
+import { canRollSave, npcPending, rollSaves, saveEffectText, SAVE_ABILITY_KEY } from '../lib/save';
+import { CONDITION_ICONS } from './map/conditions';
 import { t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 
@@ -58,6 +59,12 @@ export function SaveLog({ messageId, save, damage }: Props) {
       <div className="small muted save-head">
         🛡 {t('saveDc', { dc: save.dc })} · {t(SAVE_ABILITY_KEY[save.ability])} ·{' '}
         {t(save.half ? 'saveHalfOnSuccess' : 'saveNoneOnSuccess')}
+        {save.condition && (
+          <span data-testid="save-effect">
+            {' · '}
+            {saveEffectText(save, `${CONDITION_ICONS[save.condition]} `)}
+          </span>
+        )}
       </div>
       <ul className="attack-targets">
         {save.targets.map((x) => {

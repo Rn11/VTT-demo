@@ -1,9 +1,12 @@
 import {
+  CONDITIONS,
   SAVE_ABILITIES,
+  SAVE_MAX_ROUNDS,
   SAVE_TEMPLATES,
   germanExpression,
   spellDc,
   type Character,
+  type Condition,
   type SaveAbility,
   type SheetItem,
   type SpellSave,
@@ -11,8 +14,9 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
 import { targetNames } from '../lib/attack';
-import { castSpell, saveTargets, SAVE_ABILITY_KEY } from '../lib/save';
-import { t } from '../i18n';
+import { castSpell, saveEffectText, saveTargets, SAVE_ABILITY_KEY } from '../lib/save';
+import { t, type TextKey } from '../i18n';
+import { CONDITION_ICONS } from './map/conditions';
 
 interface Props {
   c: Character;
@@ -33,7 +37,7 @@ export function SheetSpell({ c, it, editable, onChange }: Props) {
   if (!editable && !save) return null;
   const dc = spellDc(c);
   const set = (p: Partial<SpellSave>) =>
-    onChange({ ability: save?.ability ?? 'dex', half: save?.half ?? true, ...p });
+    onChange({ ...save, ability: save?.ability ?? 'dex', half: save?.half ?? true, ...p });
   const cast = () =>
     save &&
     castSpell({
@@ -42,6 +46,9 @@ export function SheetSpell({ c, it, editable, onChange }: Props) {
       ability: save.ability,
       dc,
       half: save.half,
+      condition: save.condition,
+      rounds: save.rounds,
+      repeat: save.repeat,
       damage: hasDice(it.roll) ? it.roll : undefined,
       targetIds: targets,
     });
@@ -74,11 +81,13 @@ export function SheetSpell({ c, it, editable, onChange }: Props) {
           {t('saveHalf')}
         </label>
       )}
+      {save && editable && <SpellCondition save={save} set={set} name={it.name} />}
       {save && (
         <>
           <span className="small weapon-stats" data-testid="spell-stats">
             🛡 {t('saveDc', { dc })}
             {hasDice(it.roll) && ` · ${germanExpression(it.roll)}`}
+            {save.condition && ` · ${saveEffectText(save, `${CONDITION_ICONS[save.condition]} `)}`}
           </span>
           {editable && (
             <button
@@ -94,5 +103,62 @@ export function SheetSpell({ c, it, editable, onChange }: Props) {
         </>
       )}
     </div>
+  );
+}
+
+interface ConditionProps {
+  save: SpellSave;
+  set: (p: Partial<SpellSave>) => void;
+  name: string;
+}
+
+/** Zustand bei Misserfolg: Art, Dauer in Runden, Wiederholung am Zugende. */
+function SpellCondition({ save, set, name }: ConditionProps) {
+  const setRounds = (v: string) => {
+    const n = Math.trunc(Number(v));
+    set({ rounds: v && n > 0 ? Math.min(n, SAVE_MAX_ROUNDS) : undefined });
+  };
+  return (
+    <>
+      <select
+        aria-label={`${t('saveCondition')}: ${name}`}
+        title={t('saveCondition')}
+        value={save.condition ?? ''}
+        onChange={(e) =>
+          e.target.value
+            ? set({ condition: e.target.value as Condition })
+            : set({ condition: undefined, rounds: undefined, repeat: undefined })
+        }
+      >
+        <option value="">{t('saveConditionNone')}</option>
+        {CONDITIONS.map((c) => (
+          <option key={c} value={c}>
+            {CONDITION_ICONS[c]} {t(`cond_${c}` as TextKey)}
+          </option>
+        ))}
+      </select>
+      {save.condition && (
+        <>
+          <input
+            type="number"
+            className="narrow"
+            min={1}
+            max={SAVE_MAX_ROUNDS}
+            aria-label={`${t('saveRounds')}: ${name}`}
+            title={t('saveRounds')}
+            value={save.rounds ?? ''}
+            onChange={(e) => setRounds(e.target.value)}
+          />
+          <label className="inline small">
+            <input
+              type="checkbox"
+              checked={!!save.repeat}
+              onChange={(e) => set({ repeat: e.target.checked || undefined })}
+            />
+            {t('saveRepeat')}
+          </label>
+        </>
+      )}
+    </>
   );
 }

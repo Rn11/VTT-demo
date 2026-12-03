@@ -2259,6 +2259,148 @@ describe('Zauber mit Rettungswurf', () => {
   });
 });
 
+describe('Zustände aus Zaubern', () => {
+  it('setzt Zustand bei Misserfolg, wiederholt die Rettung am Zugende und entfernt ihn', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const tokOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'token' ? m.item : null);
+    const charOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'character' ? m.item : null;
+    const msgOf = (m: ServerMessage) => (m.type === 'message' ? m.item : null);
+    const combatOf = (m: ServerMessage) => (m.type === 'combat' ? m.state : null);
+    const orc = tokOf(
+      await g.act(
+        {
+          type: 'token.create',
+          sceneId,
+          name: 'Ork',
+          assetId: null,
+          color: '#aa3333',
+          x: 100,
+          y: 100,
+          size: 1,
+          hidden: false,
+          ownerPlayerId: null,
+        },
+        (m) => tokOf(m)?.name === 'Ork',
+      ),
+    )!;
+    // Bogen mit WE-Rettung −5: gegen SG 40 misslingt jede Rettung, gegen SG 1 gelingt sie.
+    const sheet = charOf(
+      await g.act(
+        { type: 'character.create', name: 'Ork', templateId: 'dnd5e', ownerPlayerId: null },
+        (m) => charOf(m)?.name === 'Ork',
+      ),
+    )!;
+    await g.act(
+      { type: 'token.update', id: orc.id, characterId: sheet.id },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)?.characterId === sheet.id,
+    );
+    await g.act(
+      {
+        type: 'combat.add',
+        entries: [
+          { name: 'Ork', tokenId: orc.id, characterId: null, hidden: false, initiative: 10 },
+        ],
+      },
+      (m) => (combatOf(m)?.combatants.length ?? 0) === 1,
+    );
+    await g.act({ type: 'combat.start' }, (m) => !!combatOf(m)?.active);
+
+    const cast = async (label: string, dc: number, rounds: number) => {
+      const msg = msgOf(
+        await g.act(
+          {
+            type: 'spell.cast',
+            label,
+            targetIds: [orc.id],
+            ability: 'wis',
+            dc,
+            half: false,
+            condition: 'paralyzed',
+            rounds,
+            repeat: true,
+          },
+          (m) => msgOf(m)?.text === label,
+        ),
+      )!;
+      expect(msg.save).toMatchObject({ condition: 'paralyzed', rounds, repeat: true });
+      return msg;
+    };
+
+    // Misserfolg: Zustand an Figur und Bogen, Effekt mit Dauer im Kampf; Spieler sieht beides.
+    const held = await cast('Person festhalten', 40, 3);
+    const alexToken = a.next((m) => !!tokOf(m)?.conditions.includes('paralyzed'));
+    const effectSet = g.next(
+      (m) => combatOf(m)?.combatants[0]?.effects[0]?.condition === 'paralyzed',
+    );
+    await g.act(
+      { type: 'save.roll', messageId: held.id, tokenIds: [orc.id] },
+      (m) => msgOf(m)?.id === held.id && msgOf(m)?.save?.targets[0]?.outcome === 'fail',
+    );
+    expect(tokOf(await alexToken)!.id).toBe(orc.id);
+    const effect = combatOf(await effectSet)!.combatants[0]!.effects[0]!;
+    expect(effect).toMatchObject({
+      name: 'Person festhalten',
+      rounds: 3,
+      save: { ability: 'wis', dc: 40 },
+    });
+
+    // Zugende: Rettung misslingt gegen SG 40, Zustand bleibt.
+    const repeat = msgOf(
+      await g.act({ type: 'combat.next' }, (m) => msgOf(m)?.i18n?.key === 'logSaveRepeatFail'),
+    )!;
+    expect(repeat.roll).not.toBeNull();
+    expect(repeat.i18n!.params).toMatchObject({ name: 'Ork', dc: 40 });
+
+    // Manuell entfernen nimmt den Zustand von Figur und Bogen.
+    const orcEntry = combatOf(await effectSet)!.combatants[0]!.id;
+    const cleared = g.next(
+      (m) => tokOf(m)?.id === orc.id && !tokOf(m)!.conditions.includes('paralyzed'),
+    );
+    const sheetCleared = g.next(
+      (m) => charOf(m)?.id === sheet.id && charOf(m)!.conditions.length === 0,
+    );
+    await g.act(
+      { type: 'combat.effect.remove', id: orcEntry, effectId: effect.id },
+      (m) => combatOf(m)?.combatants[0]?.effects.length === 0,
+    );
+    await cleared;
+    await sheetCleared;
+
+    // Ohne Wiederholung, 1 Runde: läuft zu Beginn des nächsten eigenen Zugs ab.
+    const short = msgOf(
+      await g.act(
+        {
+          type: 'spell.cast',
+          label: 'Kurz',
+          targetIds: [orc.id],
+          ability: 'wis',
+          dc: 40,
+          half: false,
+          condition: 'stunned',
+          rounds: 1,
+        },
+        (m) => msgOf(m)?.text === 'Kurz',
+      ),
+    )!;
+    await g.act(
+      { type: 'save.roll', messageId: short.id, tokenIds: [orc.id] },
+      (m) => !!tokOf(m)?.conditions.includes('stunned'),
+    );
+    const expired = g.next((m) => msgOf(m)?.i18n?.key === 'logEffectEnded');
+    await g.act(
+      { type: 'combat.next' },
+      (m) => tokOf(m)?.id === orc.id && !tokOf(m)!.conditions.includes('stunned'),
+    );
+    expect(msgOf(await expired)!.i18n!.params).toMatchObject({ effect: 'Kurz' });
+  });
+});
+
 describe('Protokoll-Export', () => {
   it('liefert das ganze Protokoll, gefiltert wie live', async () => {
     const gm = await setupGm(srv.base);

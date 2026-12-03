@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import type { Combatant } from '@vtt/shared';
+import { CONDITION_ICONS } from './map/conditions';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
 import { Icon } from './Icon';
 
@@ -172,8 +173,15 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
       {(c.effects.length > 0 || (isGm && !addingEffect)) && (
         <ul className="effects">
           {c.effects.map((e) => (
-            <li key={e.id} className="effect-chip" title={t('effectHelp')}>
-              <Icon name="sparkle" /> {e.name}{' '}
+            <li
+              key={e.id}
+              className="effect-chip"
+              title={e.save ? t('effectSaveHint', { dc: e.save.dc }) : t('effectHelp')}
+              data-testid="effect-chip"
+            >
+              {e.condition ? CONDITION_ICONS[e.condition] : <Icon name="sparkle" />} {e.name}
+              {e.condition && ` (${t(`cond_${e.condition}` as TextKey)})`}
+              {e.save && ` 🛡${e.save.dc}`}{' '}
               <span className="left">{t('effectLeft', { n: e.rounds })}</span>
               {isGm && (
                 <button

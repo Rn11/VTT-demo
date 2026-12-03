@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { QuickRoll, SheetItem, WeaponAbility } from './types';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
-import { SAVE_TEMPLATES, parseSave } from './save';
+import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 
 /**
  * Kompendium: durchsuchbare Bibliothek aus Monstern, Gegenständen und Zaubern.
@@ -316,7 +316,7 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
 /** Rettungswurf eines Zaubers (SG kommt vom Bogen). */
 function spellSaveOf(text: string): Pick<SheetItem, 'save'> {
   const s = parseSave(text);
-  return s ? { save: { ability: s.ability, half: s.half } } : {};
+  return s ? { save: { ability: s.ability, half: s.half, ...saveEffectOf(s) } } : {};
 }
 
 const optionalWeapon = (w: WeaponAbility | undefined): { weapon?: WeaponAbility } =>

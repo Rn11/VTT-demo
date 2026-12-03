@@ -7,8 +7,10 @@ import {
   rollDice,
   type ClientMessage,
   type Combat,
+  type CombatEffect,
   type Combatant,
 } from '@vtt/shared';
+import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
 import { newId } from './db';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
@@ -37,6 +39,7 @@ export function sortCombatants(list: readonly Combatant[]): Combatant[] {
 export interface Expired {
   combatant: Combatant;
   effect: string;
+  ended: CombatEffect;
 }
 
 /** Nächster Zug. Zu Beginn eines Zugs zählen dessen Effekte herunter; abgelaufene fallen weg. */
@@ -53,7 +56,7 @@ export function advance(combat: Combat): { combat: Combat; expired: Expired[] } 
     .map((e) => ({ ...e, rounds: e.rounds - 1 }))
     .filter((e) => {
       if (e.rounds > 0) return true;
-      expired.push({ combatant: next, effect: e.name });
+      expired.push({ combatant: next, effect: e.name, ended: e });
       return false;
     });
   const combatants = list.map((c, i) => (i === nextIdx ? { ...c, effects } : c));
@@ -119,8 +122,17 @@ const patch = (combat: Combat, id: string, fn: (c: Combatant) => Combatant): Com
   combatants: combat.combatants.map((c) => (c.id === id ? fn(c) : c)),
 });
 
-function announceExpired(ctx: CombatCtx, expired: Expired[]): void {
+const rng = (sides: number) => randomInt(1, sides + 1);
+
+function conditionCtx(ctx: CombatCtx): ConditionCtx {
+  return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => ctx.post(m) };
+}
+
+/** Abgelaufene Effekte melden und ihre Zustände von den Figuren nehmen. */
+function announceExpired(ctx: CombatCtx, combat: Combat, expired: Expired[]): void {
   for (const e of expired) {
+    const now = combat.combatants.find((c) => c.id === e.combatant.id) ?? e.combatant;
+    clearEffectConditions(conditionCtx(ctx), now, [e.ended]);
     ctx.post(
       {
         kind: 'system',
@@ -148,7 +160,7 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
   let next = combat;
   for (const c of targets) {
     const id = c.id;
-    const roll = rollDice(initiativeExpression(ctx, c), (sides) => randomInt(1, sides + 1));
+    const roll = rollDice(initiativeExpression(ctx, c), rng);
     next = patch(next, id, (x) => ({ ...x, initiative: roll.total }));
     ctx.post({
       kind: 'roll',
@@ -179,7 +191,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const started: Combat = { ...combat, active: true, round: 0, currentId: null };
       const { combat: next, expired } = advance(started);
       save(ctx, { ...next, round: 1 });
-      announceExpired(ctx, expired);
+      announceExpired(ctx, next, expired);
       return;
     }
     case 'combat.end':
@@ -236,9 +248,11 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
         const cur = combat.combatants.find((c) => c.id === combat.currentId);
         if (!cur || cur.hidden || !ownedBy(ctx, cur, v.playerId)) deny();
       }
-      const { combat: next, expired } = advance(combat);
+      // Zugende: Rettungswürfe gegen Zustände wiederholen, dann weiter.
+      const afterSaves = endTurnSaves(conditionCtx(ctx), combat, rng);
+      const { combat: next, expired } = advance(afterSaves);
       save(ctx, next);
-      announceExpired(ctx, expired);
+      announceExpired(ctx, next, expired);
       return;
     }
     case 'combat.prev':
@@ -257,15 +271,16 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       );
       return;
     }
-    case 'combat.effect.remove':
-      find(combat, msg.id);
+    case 'combat.effect.remove': {
+      const c = find(combat, msg.id);
+      const ended = c.effects.filter((e) => e.id === msg.effectId);
+      const after = { ...c, effects: c.effects.filter((e) => e.id !== msg.effectId) };
       save(
         ctx,
-        patch(combat, msg.id, (x) => ({
-          ...x,
-          effects: x.effects.filter((e) => e.id !== msg.effectId),
-        })),
+        patch(combat, msg.id, () => after),
       );
+      clearEffectConditions(conditionCtx(ctx), after, ended);
       return;
+    }
   }
 }

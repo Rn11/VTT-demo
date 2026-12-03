@@ -86,6 +86,10 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 40. ✓ **[+] Zauber mit Rettungswurf:** Kegel/Explosion wählt die Figuren in der Fläche; Wirken (Bogen, Schnellwurf,
     Monster-Zug-Box) würfelt den Schaden einmal, jedes Ziel würfelt Rettung (Spieler eigene, SL per „NSC würfeln“)
     gegen den SG; voller/halber Schaden je Ziel per Klick. SG aus Feld „Zauber-SG“ oder 8 + Übung + Modifikator.
+41. ✓ **[+] Zustände aus Zaubern:** „Rettung oder Zustand“ (z. B. Person festhalten, Blindheit, Verstricken) setzt bei
+    Misserfolg den Zustand an Figur und Bogen; im Kampf als Effekt mit Rundendauer. Am Zugende würfelt der Server
+    die Rettung neu (Erfolg beendet), Ablauf oder Entfernen nimmt den Zustand ab. Kompendium liest Zustand, Dauer und
+    Wiederholung aus dem Text; im Bogen einstellbar. Neuer Zustand „gelähmt“.
 
 ## Später / offen
 

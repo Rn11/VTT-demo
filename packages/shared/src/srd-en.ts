@@ -131,9 +131,25 @@ const SPELLS: Record<string, Pair> = {
     '2nd level · Conjuration · bonus action, self',
     'Teleport up to 30 ft to a spot you can see.',
   ],
+  entangle: [
+    '1st level · Conjuration · 90 ft, 20-ft square, concentration',
+    'Str save or restrained for 1 minute; escape with a Str check as an action.',
+  ],
+  'blindness-deafness': [
+    '2nd level · Necromancy · 30 ft',
+    'Con save or blinded for 1 minute; repeats the save at the end of each turn.',
+  ],
+  'hypnotic-pattern': [
+    '3rd level · Illusion · 120 ft, 30-ft cube, concentration',
+    'Wis save or charmed and incapacitated for 1 minute; damage or a shake ends it.',
+  ],
+  'hold-monster': [
+    '5th level · Enchantment · 90 ft, concentration',
+    'Wis save or paralyzed for 1 minute; repeats the save at the end of each turn.',
+  ],
   'hold-person': [
     '2nd level · Enchantment · 60 ft, concentration',
-    'Wis save or paralyzed; repeats the save at the end of each turn.',
+    'Wis save or paralyzed for 1 minute; repeats the save at the end of each turn.',
   ],
   'scorching-ray': [
     '2nd level · Evocation · 120 ft',

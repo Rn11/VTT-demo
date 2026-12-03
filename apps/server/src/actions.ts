@@ -66,6 +66,7 @@ import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { resolveAttack } from './attack';
 import { castSpell, rollSaves } from './save';
+import { applyFailedSaves } from './conditions';
 
 export class ActionError extends CodedError {}
 
@@ -935,7 +936,22 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const rng = (sides: number) => randomInt(1, sides + 1);
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
       const updated = rollSaves(saveCtx, msg.messageId, msg.tokenIds, rng);
-      if (updated) rooms.broadcastMessage(advId, updated);
+      if (!updated) return;
+      rooms.broadcastMessage(advId, updated.message);
+      const result = updated.message.save;
+      if (!result?.condition || updated.failed.length === 0) return;
+      // Misserfolg: Zustand setzen, im Kampf mit Dauer und Wiederholung am Zugende.
+      const condCtx = { db, rooms, advId, post: (m: NewMessage) => addMessage(ctx, m) };
+      // Verdeckter Wurf: Zaubername bleibt SL-Wissen, Effekt heißt neutral.
+      const label = updated.message.hidden ? '?' : updated.message.text;
+      const combat = applyFailedSaves(condCtx, adv.combat, result, label, updated.failed);
+      if (combat !== adv.combat) {
+        db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(
+          JSON.stringify(combat),
+          advId,
+        );
+        rooms.broadcastCombat(advId, combat);
+      }
       return;
     }
 

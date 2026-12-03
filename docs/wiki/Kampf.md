@@ -73,6 +73,14 @@ Spieler sehen Treffer oder Daneben, aber nie die RK. Verborgene Figuren oder Fig
 
 Spieler sehen den SG und ihre eigenen Würfe; Würfe der SL nur als Ergebnis. Verborgene Ziele erscheinen bei Spielern nicht.
 
+### Zustände aus Zaubern
+
+- Zauber und Fähigkeiten mit „Rettung oder Zustand“ (z. B. **Person festhalten**, **Monster festhalten**, **Blindheit/Taubheit**, **Verstricken**, **Hypnotisches Muster**) setzen bei **misslungener** Rettung den Zustand automatisch an der Figur (und am verknüpften Bogen). Im Protokoll steht dazu z. B. „bei Misserfolg: ‖ gelähmt · 10 Rd. · Wiederholung am Zugende“.
+- **Im Kampf** erscheint der Zustand als Effekt mit Rundendauer am Eintrag der Initiative-Leiste (🛡 SG bei Wiederholung). 1 Minute = 10 Runden.
+- **Am Ende ihres Zugs** würfelt der Server für betroffene Figuren die Rettung neu (Meldung im Protokoll). Erfolg beendet Effekt und Zustand.
+- **Ablauf** der Dauer oder **✕** am Effekt (SL) nimmt den Zustand wieder ab. Ohne Dauer (z. B. liegend) bleibt der Zustand, bis die SL ihn entfernt.
+- Im **D&D-Bogen** lässt sich je Zauber einstellen: Zustand bei Misserfolg, Runden, Wiederholung am Zugende. Aus dem Kompendium kommt das schon mit; eigene Einträge erkennen „… oder 1 Minute gelähmt; Wiederholung am Zugende“ bzw. „… or paralyzed for 1 minute; repeats the save at the end of each turn“.
+
 ## Initiative-Leiste
 
 ![Kampf aus Sicht der Spielleitung: Initiative-Leiste oben, Reihenfolge rechts, Zug-Fenster für Monster](bilder/kampf-sl.webp)

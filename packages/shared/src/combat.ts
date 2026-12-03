@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Condition } from './types';
+import type { SaveAbility } from './save';
 
 /** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
 export interface CombatEffect {
@@ -6,6 +8,10 @@ export interface CombatEffect {
   name: string;
   /** Verbleibende Runden; zählt zu Beginn des eigenen Zugs herunter. */
   rounds: number;
+  /** Zustand an der Figur, der mit dem Effekt endet (z. B. aus einem Zauber). */
+  condition?: Condition;
+  /** Rettungswurf am Ende jedes eigenen Zugs; Erfolg beendet den Effekt. */
+  save?: { ability: SaveAbility; dc: number };
 }
 
 export interface Combatant {

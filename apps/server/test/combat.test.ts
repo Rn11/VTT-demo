@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Combat, Combatant, ServerMessage } from '@vtt/shared';
 import { advance, retreat, sortCombatants } from '../src/combat';
+import { endTurnSaves, type ConditionCtx } from '../src/conditions';
+import type { NewMessage } from '../src/actions';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -170,5 +172,51 @@ describe('Kampf', () => {
 
     const done = await g.act({ type: 'combat.end' }, isCombat);
     expect(stateOf(done).combatants).toEqual([]);
+  });
+});
+
+describe('Wiederholung der Rettung am Zugende', () => {
+  const held = (dc: number): Combat => ({
+    active: true,
+    round: 1,
+    currentId: 'a',
+    combatants: [
+      {
+        ...entry('a', 10),
+        effects: [
+          {
+            id: 'e1',
+            name: 'Halten',
+            rounds: 10,
+            condition: 'paralyzed',
+            save: { ability: 'wis', dc },
+          },
+          { id: 'e2', name: 'Segen', rounds: 3 },
+        ],
+      },
+    ],
+  });
+  const ctx = (posted: NewMessage[]): ConditionCtx => ({
+    db: null as never,
+    rooms: null as never,
+    advId: 'x',
+    post: (m) => posted.push(m),
+  });
+
+  it('beendet den Effekt bei Erfolg und meldet den Wurf', () => {
+    const posted: NewMessage[] = [];
+    const next = endTurnSaves(ctx(posted), held(15), () => 20);
+    expect(next.combatants[0]!.effects.map((e) => e.id)).toEqual(['e2']);
+    expect(posted).toHaveLength(1);
+    expect(posted[0]!.i18n).toMatchObject({ key: 'logSaveRepeatOk', params: { dc: 15 } });
+    expect(posted[0]!.roll!.total).toBe(20);
+  });
+
+  it('lässt den Effekt bei Misserfolg stehen', () => {
+    const posted: NewMessage[] = [];
+    const start = held(15);
+    const next = endTurnSaves(ctx(posted), start, () => 1);
+    expect(next).toBe(start);
+    expect(posted[0]!.i18n!.key).toBe('logSaveRepeatFail');
   });
 });
