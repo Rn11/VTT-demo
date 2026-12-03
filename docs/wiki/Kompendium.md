@@ -12,9 +12,8 @@ Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
 
 - Oben zwischen **Monster**, **Gegenstände** und **Zauber** wechseln.
 - **System** wählen: Alle Systeme, D&D 5e, Call of Cthulhu, Delta Green, Shadowdark. Eigene Einträge bleiben
-  immer sichtbar. Voreingestellt ist das **System des Abenteuers**: die häufigste Bogenvorlage der
-  Spielercharaktere (ohne solche die der übrigen Bögen). Auch bei „Alle Systeme“ stehen dessen Einträge oben
-  (D&D-Goblin vor Shadowdark-Goblin).
+  immer sichtbar. Einträge des **Systems des Abenteuers** stehen oben (D&D-Goblin vor Shadowdark-Goblin):
+  das ist die häufigste Bogenvorlage der Spielercharaktere (ohne solche die der übrigen Bögen).
 - Suchfeld: Name (deutsch oder englisch), Typ oder Herausforderungsgrad, z. B. `untoter`, `owl`, `hg 1/4`.
   Groß-/Kleinschreibung und Umlaute egal (`eulenbar` findet „Eulenbär“).
 - Monster sind nach Herausforderungsgrad sortiert, Zauber nach Grad, Gegenstände nach Name.

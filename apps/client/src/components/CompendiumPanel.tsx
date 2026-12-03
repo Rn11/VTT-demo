@@ -52,11 +52,10 @@ export function CompendiumPanel() {
   const [chosen, setKind] = useState<CompendiumKind>('monster');
   const kind = kinds.some((k) => k.kind === chosen) ? chosen : kinds[0]!.kind;
   const [query, setQuery] = useState('');
-  // Ohne eigene Wahl: System des Abenteuers (aus den Bögen), sonst alle.
-  const [picked, setSystem] = useState<CompendiumSystem | 'all' | null>(null);
+  const [system, setSystem] = useState<CompendiumSystem | 'all'>('all');
+  // System des Abenteuers (aus den Bögen): dessen Einträge stehen oben, nichts wird ausgeblendet.
   const characters = useGame((s) => s.characters);
   const advSystem = useMemo(() => adventureSystem(Object.values(characters)), [characters]);
-  const system = picked ?? advSystem ?? 'all';
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CompendiumEntry | null>(null);
 

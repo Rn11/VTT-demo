@@ -102,7 +102,7 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 46. ✓ **[+] Gefallene NSC überspringen:** „Nächster Zug“ überspringt NSC-Figuren auf 0 LP (Spielerfiguren nicht). (#99)
 47. ✓ **[+] Mehrere Ziele für Spieler:** Umschalt+Klick wählt mehrere Angriffs-/Zauberziele; Server lehnt unsichtbare
     Ziele ab (Nebel, Dunkelheit, verborgen).
-48. ✓ **[+] Kompendium nach System des Abenteuers:** Filter startet beim häufigsten System der Spielerbögen,
-    dessen Einträge stehen auch bei „Alle Systeme“ oben.
+48. ✓ **[+] Kompendium nach System des Abenteuers:** Einträge des häufigsten Systems der
+    Spielerbögen stehen in der Liste oben (nichts ausgeblendet).
 
 ## Später / offen
