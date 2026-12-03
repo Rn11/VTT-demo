@@ -9,7 +9,7 @@ import type {
   Snapshot,
   Token,
 } from '@vtt/shared';
-import { audioForPlayer } from '@vtt/shared';
+import { audioForPlayer, combineAdvantage } from '@vtt/shared';
 import type { AdventureData } from './repo';
 import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
@@ -163,11 +163,19 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
     const adv = m.attack.advantage;
     const hideTarget = !mine && m.attack.targets.some((x) => x.secret);
+    const shown = adv && hideTarget ? adv.sources.filter((x) => x.side !== 'target') : null;
     const advantage =
-      adv && hideTarget ? { ...adv, sources: adv.sources.filter((x) => x.side !== 'target') } : adv;
+      adv && shown
+        ? shown.length
+          ? { mode: combineAdvantage('normal', shown), sources: shown }
+          : undefined
+        : adv;
+    // Krit nur nach sichtbaren Zielen (Auto-Krit gegen ein verdecktes, gelähmtes Ziel bleibt geheim).
+    const crit = hideTarget ? targets.some((x) => x.outcome === 'crit') : m.attack.crit;
+    const { advantage: _hidden, ...attack } = m.attack;
     return {
       ...m,
-      attack: { ...m.attack, targets, damage, ...(advantage ? { advantage } : {}) },
+      attack: { ...attack, targets, damage, crit, ...(advantage ? { advantage } : {}) },
     };
   }
   // Rettungswürfe: verdeckte Ziele fallen weg, Würfe der SL zeigen nur das Ergebnis.

@@ -793,8 +793,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       for (const t of targets) {
         if (!t.characterId || deathSeen.has(t.characterId)) continue;
         deathSeen.add(t.characterId);
-        const damaged = msg.delta < 0 && (t.hpTemp ?? 0) < -msg.delta;
-        deathAfterHp(conditionCtxOf(ctx), t.characterId, t.hp, damaged);
+        const damage = Math.max(0, -msg.delta - (t.hpTemp ?? 0));
+        deathAfterHp(conditionCtxOf(ctx), t.characterId, t.hp, damage);
         syncTokensFromSheet(t.characterId);
       }
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.

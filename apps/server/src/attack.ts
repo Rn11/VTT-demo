@@ -105,19 +105,19 @@ function attacker(
   ctx: AttackCtx,
   scene: Scene | null,
   as: string | null | undefined,
-): { conditions: readonly Condition[]; token: Token | null } {
-  if (!as) return { conditions: [], token: null };
+): { conditions: readonly Condition[]; tokens: Token[] } {
+  if (!as) return { conditions: [], tokens: [] };
   const c = getOne(ctx.db, 'characters', toCharacter, as, ctx.advId);
   if (c) {
-    const tok = scene
-      ? (sceneTokens(ctx.db, ctx.advId, scene).find((t) => t.characterId === c.id) ?? null)
-      : null;
-    return { conditions: c.conditions, token: tok };
+    const tokens = scene
+      ? sceneTokens(ctx.db, ctx.advId, scene).filter((t) => t.characterId === c.id)
+      : [];
+    return { conditions: c.conditions, tokens };
   }
   const tok = getOne(ctx.db, 'tokens', toToken, as, ctx.advId);
   return {
     conditions: tok?.conditions ?? [],
-    token: tok && tok.sceneId === scene?.id ? tok : null,
+    tokens: tok && tok.sceneId === scene?.id ? [tok] : [],
   };
 }
 
@@ -133,7 +133,11 @@ function attackSituation(
 ): { sources: AttackAdvantage['sources']; autoCrit: boolean } {
   const self = attacker(ctx, scene, as);
   const target = targets.length === 1 ? targets[0]! : null;
-  const close = target && self.token && scene ? adjacent(self.token, target, scene.gridSize) : null;
+  // Mehrere Figuren desselben Bogens: daneben, wenn irgendeine direkt am Ziel steht.
+  const close =
+    target && self.tokens.length && scene
+      ? self.tokens.some((t) => adjacent(t, target, scene.gridSize))
+      : null;
   const sources = conditionAdvantage(
     self.conditions,
     target ? { conditions: target.conditions, close } : null,

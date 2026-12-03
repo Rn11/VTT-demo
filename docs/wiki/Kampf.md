@@ -90,6 +90,7 @@ Gilt für **Spielercharaktere** mit D&D-Bogen (Felder „Todesrettung Erfolge/Mi
 - Im Protokoll (Sprecher = der Charakter) und im Kampf-Reiter erscheint **☠ Todesrettungswurf** samt Stand „✓ / ✗“. Der Server würfelt W20: ab **10** Erfolg, darunter Misserfolg, **natürliche 1** = zwei Misserfolge, **natürliche 20** = wieder wach mit 1 TP.
 - **Drei Erfolge** = stabil (bleibt bewusstlos, kein Wurf mehr). **Drei Misserfolge** = Zustand **tot**.
 - **Schaden bei 0 TP** = ein Misserfolg (eine stabile Figur ringt dann wieder mit dem Tod). **Heilung** über 0 weckt die Figur und setzt beide Zähler zurück.
+- **Massiver Schaden:** Bleibt nach 0 TP noch Schaden in Höhe des TP-Maximums übrig, ist die Figur sofort **tot**. Tote bleiben tot, auch nach Heilung (Zustand von Hand abnehmen).
 - NSC-Bögen haben keine Todesrettungswürfe: Wann Monster sterben, entscheidet die SL.
 
 ## Zauber mit Rettungswurf

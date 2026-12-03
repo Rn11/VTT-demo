@@ -199,6 +199,24 @@ describe('Todesrettungswürfe', () => {
   });
 });
 
+describe('Massiver Schaden', () => {
+  it('Rest nach 0 TP mindestens TP-Maximum = sofort tot; Heilung weckt Tote nicht', async () => {
+    const { g, ada, adaTok } = await setup();
+    await g.act({ type: 'token.hpDelta', ids: [adaTok.id], delta: -30 }, (m) => {
+      const c = charOf(m);
+      return !!c && c.id === ada.id && c.conditions.includes('dead');
+    });
+    await g.act({ type: 'token.hpDelta', ids: [adaTok.id], delta: 5 }, (m) => {
+      const c = charOf(m);
+      return !!c && c.id === ada.id && c.values['hp'] === 5;
+    });
+    await g.settle(g.messages.length);
+    const c = latest(g, charOf, ada.id);
+    expect(c.conditions).toContain('dead');
+    expect(c.values['deathFail']).toBe(3);
+  });
+});
+
 describe('Sichtbarkeit der Gründe', () => {
   it('Zustände eines verdeckten Ziels sieht nur die SL (und der Werfer)', async () => {
     const { visibleMessage } = await import('../src/visibility');
@@ -228,6 +246,7 @@ describe('Sichtbarkeit der Gründe', () => {
     };
     const player = visibleMessage({ role: 'player', playerId: 'p1', name: 'Alex' }, m)!;
     expect(player.attack!.advantage!.sources.map((x) => x.side)).toEqual(['attacker']);
+    expect(player.attack!.advantage!.mode).toBe('disadvantage');
     const gm = visibleMessage({ role: 'gm', gmId: 'g1', name: 'SL' }, m)!;
     expect(gm.attack!.advantage!.sources).toHaveLength(2);
   });

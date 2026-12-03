@@ -1,5 +1,6 @@
 import {
   DEATH_FAIL_KEY,
+  DEATH_SAVES_NEEDED,
   DEATH_SUCCESS_KEY,
   deathDamage,
   deathSaveStep,
@@ -12,7 +13,7 @@ import {
   type Rng,
 } from '@vtt/shared';
 import { getOne, toCharacter } from './repo';
-import { sheetHasField } from './hplink';
+import { sheetHasField, sheetNumber } from './hplink';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { ActionError } from './actions';
 
@@ -112,13 +113,23 @@ export function deathAfterHp(
   ctx: ConditionCtx,
   charId: string,
   before: number | null,
-  damaged: boolean,
+  /** Schaden an den TP (nach temporären TP); 0 = Heilung oder ganz abgefangen. */
+  damage: number,
 ): void {
   const c = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
   if (!c || !tracksDeathSaves(c) || before === null) return;
   const after = hpOf(c);
   if (after === null) return;
   const saves = deathSavesFromValues(c.values);
+  // Tote bleiben tot (die SL nimmt den Zustand von Hand ab).
+  if (deathState(saves) === 'dead') return;
+  const max = sheetNumber(c.values['hpMax'], 1);
+  if (before > 0 && after <= 0 && max !== null && damage - before >= max) {
+    // Massiver Schaden: Rest nach 0 TP mindestens TP-Maximum = sofort tot.
+    writeSaves(ctx, c, { success: 0, fail: DEATH_SAVES_NEEDED });
+    setSheetCondition(ctx, c.id, 'dead', true);
+    return;
+  }
   if (before > 0 && after <= 0) {
     writeSaves(ctx, c, { success: 0, fail: 0 });
     setSheetCondition(ctx, c.id, 'unconscious', true);
@@ -129,7 +140,7 @@ export function deathAfterHp(
     setSheetCondition(ctx, c.id, 'unconscious', false);
     return;
   }
-  if (before <= 0 && after <= 0 && damaged && deathState(saves) !== 'dead') {
+  if (before <= 0 && after <= 0 && damage > 0) {
     const next = deathDamage(saves);
     writeSaves(ctx, c, next);
     if (deathState(next) === 'dead') setSheetCondition(ctx, c.id, 'dead', true);
