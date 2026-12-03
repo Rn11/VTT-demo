@@ -98,6 +98,12 @@ function onEntryPointerDown(ev: ReactPointerEvent, e: CompendiumEntry): void {
 }
 
 /** Durchsuchbares Kompendium: Monster (nur SL), Gegenstände und Zauber. */
+/** Untertitel in Teilen: Umbruch nur zwischen den Teilen („SAN-Verlust 1/1W6“ bleibt ganz). */
+function metaParts(e: CompendiumEntry, withSystem: boolean): string[] {
+  const parts = e.meta ? e.meta.split(' · ') : [];
+  return withSystem && e.system !== 'dnd5e' ? [SYSTEM_LABEL[e.system], ...parts] : parts;
+}
+
 export function CompendiumPanel() {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const customMap = useGame((s) => s.compendium);
@@ -202,9 +208,10 @@ export function CompendiumPanel() {
                       </span>
                     )}
                   </span>
-                  <span className="muted small">
-                    {system === 'all' && e.system !== 'dnd5e' && `${SYSTEM_LABEL[e.system]} · `}
-                    {e.meta}
+                  <span className="muted small comp-meta">
+                    {metaParts(e, system === 'all').map((part, i) => (
+                      <span key={i}>{part}</span>
+                    ))}
                   </span>
                 </span>
               </button>
