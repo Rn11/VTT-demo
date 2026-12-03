@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { Combatant } from '@vtt/shared';
+import type { Combatant, Token } from '@vtt/shared';
 import { CONDITION_ICONS } from './map/conditions';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
@@ -239,17 +239,27 @@ function AddForm() {
   );
 }
 
-function addSceneTokens(s: GameState): void {
+/** Figuren der Szene, die noch nicht im Kampf sind; mit Auswahl nur die ausgewählten. */
+function newCombatTokens(s: GameState): Token[] {
   const sceneId = shownSceneId(s);
   const inCombat = new Set(s.combat.combatants.map((c) => c.tokenId));
+  const selected = new Set(s.selectedTokenIds);
+  return Object.values(s.tokens).filter(
+    (tok) =>
+      tok.sceneId === sceneId && !inCombat.has(tok.id) && (!selected.size || selected.has(tok.id)),
+  );
+}
+
+function addSceneTokens(s: GameState): void {
   const chars = Object.values(s.characters);
-  const entries = Object.values(s.tokens)
-    .filter((tok) => tok.sceneId === sceneId && !inCombat.has(tok.id))
+  const entries = newCombatTokens(s)
     .map((tok) => ({
       name: (tok.name || '?').slice(0, 60),
       tokenId: tok.id,
       characterId:
-        chars.find((c) => c.name === tok.name && c.ownerPlayerId === tok.ownerPlayerId)?.id ?? null,
+        tok.characterId ??
+        chars.find((c) => c.name === tok.name && c.ownerPlayerId === tok.ownerPlayerId)?.id ??
+        null,
       hidden: tok.hidden,
     }))
     .slice(0, 50);
@@ -263,6 +273,10 @@ export function CombatPanel() {
     const cur = s.combat.combatants.find((c) => c.id === s.combat.currentId);
     return Boolean(cur && isOwn(s, cur));
   });
+  // Mit Auswahl auf der Karte: nur die ausgewählten Figuren hinzufügen.
+  const selectedNew = useGame((s) =>
+    s.selectedTokenIds.length ? newCombatTokens(s).length : null,
+  );
   const missing = combat.combatants.filter((c) => c.initiative === null).map((c) => c.id);
 
   const actions = isGm ? (
@@ -315,9 +329,12 @@ export function CombatPanel() {
             <button
               type="button"
               className="secondary"
+              disabled={selectedNew === 0}
               onClick={() => addSceneTokens(useGame.getState())}
             >
-              {t('combatAddScene')}
+              {selectedNew === null
+                ? t('combatAddScene')
+                : t('combatAddSelected', { n: selectedNew })}
             </button>
             {missing.length > 0 && (
               <button

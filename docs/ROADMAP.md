@@ -96,7 +96,12 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 43. ✓ **[+] Dunkelheit dicht:** Spieler bekommen fremde Figuren in tiefer Dunkelheit nur, wenn ihre Figuren sie sehen
     (Licht, Dunkelsicht, Sichtlinie; Lichtquellen in Sichtlinie auch von weitem). Wände (nur bekannte Teilstücke)/Türen nur am Sichtbereich, unter aufgedecktem
     Nebel oder ertastet (3 Felder um eigene Figuren) – der Grundriss (z. B. Baukasten-Karten) bleibt geheim.
+44. ✓ **[+] Kampf am Spieltisch:** Initiative-Leiste und Protokoll zeigen Spielern nur Gegner, die sie sehen (Dunkelheit,
+    Nebel; Leiste zieht beim Auftauchen nach). „Ausgewählte hinzufügen“ für den Kampf; volle Namen beim Überfahren/Auswählen. (#97, #98)
+45. ✓ **Lizenz MIT** + einsatzbereites Hosting (Sicherung/Wiederherstellung). (#96)
 
 ## Später / offen
 
-- Lizenz (Vorschlag MIT).
+- Gefallene Gegner (0 LP) automatisch als „tot“/„bewusstlos“ markieren und im Kampf überspringen.
+- Spieler-Mehrfachauswahl (Umschalt+Klick) für Zauber auf mehrere Ziele ohne Schablone.
+- Kompendium-Suche nach Spielsystem des Abenteuers vorfiltern (Goblin aus Shadowdark stand vor D&D-Goblin).

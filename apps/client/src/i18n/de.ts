@@ -570,6 +570,7 @@ export const de = {
   combatPass: 'Zug beenden',
   combatRollAll: 'Fehlende würfeln',
   combatRoll: 'Initiative würfeln',
+  combatAddSelected: 'Ausgewählte hinzufügen ({n})',
   combatAddScene: 'Figuren der Szene hinzufügen',
   combatAddName: 'Name',
   combatAdd: 'Hinzufügen',

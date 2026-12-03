@@ -98,7 +98,8 @@ class MapRenderer {
   private world = new Container();
   private mapLayer = new Container();
   private grid = new Graphics();
-  private tokenLayer = new Container();
+  // Ausgewählte/überfahrene Figuren (voller Name) liegen oben.
+  private tokenLayer = new Container({ sortableChildren: true });
   private tokens = new Map<string, TokenView>();
   private fog = new FogLayer();
   private lighting = new LightingLayer();

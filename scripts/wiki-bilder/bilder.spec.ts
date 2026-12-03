@@ -159,7 +159,7 @@ test('Wiki-Bilder', async ({ browser }) => {
 
   // Kampf mit Initiative-Leiste
   await gm.getByRole('tab', { name: 'Kampf' }).click();
-  await gm.getByRole('button', { name: 'Figuren der Szene hinzufügen' }).click();
+  await gm.getByRole('button', { name: /^(Figuren der Szene|Ausgewählte) hinzufügen/ }).click();
   // Feste Werte statt Würfeln, damit Reihenfolge und Bild stabil bleiben
   const inits: [string, string][] = [
     ['Heldin', '18'],

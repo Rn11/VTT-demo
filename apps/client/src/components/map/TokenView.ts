@@ -80,7 +80,10 @@ export class TokenView {
   private zoom = 1;
   /** Voller Name und zuletzt angewandte Vergrößerung (Kürzung hängt von beiden ab). */
   private fullName = '';
-  private tagFit = { boost: 0, name: '', r: 0, grid: 0 };
+  private tagFit = { boost: 0, name: '', r: 0, grid: 0, full: false };
+  /** Voller Name statt gekürzt: Figur ausgewählt, am Zug oder unter dem Mauszeiger. */
+  private highlighted = false;
+  private hovered = false;
   private label = new Text({
     text: '',
     style: { fontFamily: TITLE_FONT, fontWeight: '600', fill: '#f5e6c4', letterSpacing: 0.4 },
@@ -132,6 +135,14 @@ export class TokenView {
       this.flash,
     );
     this.root.eventMode = 'static';
+    this.root.on('pointerover', () => this.setHovered(true));
+    this.root.on('pointerout', () => this.setHovered(false));
+  }
+
+  private setHovered(on: boolean): void {
+    if (this.hovered === on) return;
+    this.hovered = on;
+    this.applyZoom();
   }
 
   update(
@@ -154,6 +165,7 @@ export class TokenView {
     this.mask.clear().circle(0, 0, inner).fill('#ffffff');
     drawShade(this.shade, inner);
     drawFrame(this.frame, r, rim, accent, selected);
+    this.highlighted = selected;
 
     this.letters.text = initials(tok.name);
     this.letters.style.fontSize = Math.max(
@@ -360,8 +372,17 @@ export class TokenView {
     const r = this.radius;
     const grid = this.grid;
     const fit = this.tagFit;
-    if (fit.boost === boost && fit.name === name && fit.r === r && fit.grid === grid) return;
-    this.tagFit = { boost, name, r, grid };
+    const full = this.highlighted || this.hovered;
+    this.root.zIndex = full ? 1 : 0;
+    if (
+      fit.boost === boost &&
+      fit.name === name &&
+      fit.r === r &&
+      fit.grid === grid &&
+      fit.full === full
+    )
+      return;
+    this.tagFit = { boost, name, r, grid, full };
     this.plate.clear();
     this.label.text = name;
     const h = this.label.height + 2;
@@ -370,7 +391,7 @@ export class TokenView {
     if (!name) return;
     const tip = h * 0.32;
     const pad = 18 + 2 * tip;
-    const maxText = Math.max(grid * LABEL_MAX_CELLS, 2 * r) / boost - pad;
+    const maxText = full ? Infinity : Math.max(grid * LABEL_MAX_CELLS, 2 * r) / boost - pad;
     this.label.text = fitName(name, maxText, (s) => {
       this.label.text = s;
       return this.label.width;

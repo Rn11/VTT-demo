@@ -550,6 +550,7 @@ export const en: Dict = {
   combatPass: 'End turn',
   combatRollAll: 'Roll missing',
   combatRoll: 'Roll initiative',
+  combatAddSelected: 'Add selected ({n})',
   combatAddScene: 'Add tokens from scene',
   combatAddName: 'Name',
   combatAdd: 'Add',
