@@ -166,7 +166,6 @@ Gegenstände aus dem [Kompendium](Kompendium) bringen ihre Magie mit; eigene Ein
 - **Schutzring, Schutzumhang, Armschienen der Verteidigung:** RK in der Aufschlüsselung („✨ Ring des Schutzes +1“), Armschienen nur ohne Rüstung und Schild; Rettungswürfe +1 bei allen sechs.
 - **Attribut-Gegenstände** (Gürtel der Riesenstärke, Handschuhe der Ogerkraft, Stirnband der Intelligenz, Amulett der Gesundheit): setzen den Wert, wenn er höher ist. Der eingetragene Wert bleibt stehen; Modifikator, Rettungswürfe, Fertigkeiten, Waffen und Zauber-SG rechnen mit dem magischen Wert. Ein violettes **✨** neben dem Feld zeigt den wirksamen Bonus, der Tooltip die Quelle. Trefferpunkte durch höhere KO trägt man selbst nach.
 
-
 ## Zusatzfelder
 
 Unter „Eigene Felder“ am Ende jedes Bogens:
