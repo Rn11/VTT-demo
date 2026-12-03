@@ -1,12 +1,18 @@
 # Kompendium
 
 Reiter **Kompendium** (📚): durchsuchbare Bibliothek aus **Monstern**, **Gegenständen** und **Zaubern**.
-Eingebaut sind 29 Monster, 41 Gegenstände und 29 Zauber aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen.
-Dazu kommen eigene Einträge der Spielleitung.
+Eingebaut sind 29 Monster, 41 Gegenstände und 29 Zauber aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen,
+plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark** (je 6 Kreaturen, 6–7 Gegenstände,
+3–5 Rituale/Zauber). Dazu kommen eigene Einträge der Spielleitung.
+
+Bei **englischer Oberfläche** erscheinen alle eingebauten Einträge auf Englisch (Texte, Werteblock, Bogen beim Setzen;
+Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
 
 ## Suchen
 
 - Oben zwischen **Monster**, **Gegenstände** und **Zauber** wechseln.
+- **System** wählen: Alle Systeme, D&D 5e, Call of Cthulhu, Delta Green, Shadowdark. Eigene Einträge bleiben
+  immer sichtbar.
 - Suchfeld: Name (deutsch oder englisch), Typ oder Herausforderungsgrad, z. B. `untoter`, `owl`, `hg 1/4`.
   Groß-/Kleinschreibung und Umlaute egal (`eulenbar` findet „Eulenbär“).
 - Monster sind nach Herausforderungsgrad sortiert, Zauber nach Grad, Gegenstände nach Name.
@@ -25,6 +31,14 @@ Spieler sehen den Monster-Bereich nicht; eigene Monster schickt der Server nie a
   - Mehrere gleiche Monster werden durchnummeriert („Goblin“, „Goblin 2“ …).
   - Gezogene Monster landen immer verdeckt; aufdecken wie jede Figur.
 
+### Kreaturen für Call of Cthulhu, Delta Green, Shadowdark
+
+- Werte im Format des Systems: CoC/Delta Green mit Eigenschaften, TP, Prozentwerten und Stabilitäts-/SAN-Verlust,
+  Shadowdark mit Stufe, RK, Attributen und Angriffsbonus.
+- **Würfelknöpfe:** Angriff als W100 (Prozentwert steht dabei) bzw. W20 + Bonus, dazu Schaden.
+- **Auf Karte setzen** legt einen Bogen mit der Vorlage des Systems an (z. B. „Call of Cthulhu“), Angriffe im Feld
+  Ausrüstung und als Schnellwürfe.
+
 ## Gegenstände und Zauber
 
 Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
@@ -39,7 +53,8 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
   Ladungen, bei Zaubern der Grad; bei Monstern alle Werte, Merkmale (ein Absatz je Merkmal, „Name: Text“) und
   Aktionen (Name, Angriffsbonus, Schaden, Text).
 - **Eigenes Bild:** beliebiges Bild aus dem Abenteuer als Porträt; ohne Bild malt der Server eines der eingebauten
-  Porträts (Ungeheuer, Untoter, Mensch, Hüne, Held).
+  Porträts (Ungeheuer, Untoter, Mensch, Hüne, Held, Tier, Drache, Schleim, Wiedergänger, Grauen, Agent).
+- **System:** bei Gegenständen und Zaubern wählbar (für den Filter). Eigene Monster haben D&D-Werte.
 - **Als eigene Kopie:** eingebauten Eintrag kopieren und anpassen.
 - Eigene Einträge haben ein ★, gehören zum Abenteuer und wandern mit [Export und Import](Export-und-Import.md).
 
@@ -49,3 +64,7 @@ Enthält Material aus dem System Reference Document 5.1 („SRD 5.1“) von Wiza
 (<https://dnd.wizards.com/resources/systems-reference-document>), lizenziert unter
 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/legalcode).
 Änderungen: ins Deutsche übertragen, gekürzt, Entfernungen in Meter umgerechnet. Die Nennung steht auch unten im Reiter.
+
+Die Einträge für Call of Cthulhu, Delta Green und Shadowdark sind **selbst geschrieben** (keine Texte oder Werte aus
+Verlagsbüchern, inoffiziell). Namen klassischer Kreaturen wie Ghul, Tiefes Wesen, Mi-Go und Shoggoth stammen aus
+gemeinfreien Erzählungen von H. P. Lovecraft. Die Systemnamen gehören ihren Verlagen.

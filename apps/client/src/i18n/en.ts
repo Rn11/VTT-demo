@@ -643,4 +643,16 @@ export const en: Dict = {
   portraitNpc: 'Person',
   portraitDwarf: 'Brute',
   portraitHero: 'Hero',
+  compSystem: 'System',
+  compAllSystems: 'All systems',
+  compOwnContent:
+    'Entries for Call of Cthulhu, Delta Green and Shadowdark are original, freely written content (unofficial).',
+  compCreatureHint:
+    'This creature keeps its stats from the template; adjust them on the sheet after placing it.',
+  portraitBeast: 'Beast',
+  portraitDragon: 'Dragon',
+  portraitOoze: 'Ooze',
+  portraitZombie: 'Zombie',
+  portraitHorror: 'Horror',
+  portraitAgent: 'Agent',
 };

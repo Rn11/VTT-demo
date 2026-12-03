@@ -664,6 +664,18 @@ export const de = {
   portraitNpc: 'Mensch',
   portraitDwarf: 'Hüne',
   portraitHero: 'Held',
+  compSystem: 'System',
+  compAllSystems: 'Alle Systeme',
+  compOwnContent:
+    'Einträge für Call of Cthulhu, Delta Green und Shadowdark sind eigene, frei geschriebene Inhalte (nicht offiziell).',
+  compCreatureHint:
+    'Werte dieser Kreatur bleiben wie in der Vorlage; anpassen lässt sie sich nach dem Setzen im Bogen.',
+  portraitBeast: 'Tier',
+  portraitDragon: 'Drache',
+  portraitOoze: 'Schleim',
+  portraitZombie: 'Wiedergänger',
+  portraitHorror: 'Grauen',
+  portraitAgent: 'Agent',
 } as const;
 
 export type Dict = { [K in keyof typeof de]: string };

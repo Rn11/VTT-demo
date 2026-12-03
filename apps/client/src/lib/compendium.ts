@@ -1,7 +1,9 @@
 import {
-  SRD_ENTRIES,
-  srdEntry,
+  BUILTIN_ENTRIES,
+  builtinEntry,
   crValue,
+  entryPortrait,
+  localizeEntry,
   entryToSheetItem,
   matchesQuery,
   tokenSvg,
@@ -9,6 +11,7 @@ import {
   type Character,
   type CompendiumEntry,
   type CompendiumKind,
+  type CompendiumSystem,
   type Portrait,
 } from '@vtt/shared';
 import { api } from './api';
@@ -30,14 +33,24 @@ function rank(e: CompendiumEntry): number {
   return e.level ?? 0;
 }
 
-/** Eingebaute + eigene Einträge, gefiltert und sortiert. */
+/** Eingebauter Eintrag in der Sprache der Oberfläche. */
+const builtinShown = BUILTIN_ENTRIES.map((e) => localizeEntry(e, lang));
+
+/** Eingebaute + eigene Einträge, gefiltert (Art, System, Suche) und sortiert. */
 export function filterEntries(
   custom: readonly CompendiumEntry[],
   kind: CompendiumKind,
   query: string,
+  system: CompendiumSystem | 'all' = 'all',
 ): CompendiumEntry[] {
-  return [...custom, ...SRD_ENTRIES]
-    .filter((e) => e.kind === kind && matchesQuery(e, query))
+  return [...custom, ...builtinShown]
+    .filter(
+      (e) =>
+        e.kind === kind &&
+        // Eigene Einträge immer zeigen, sonst verschwinden sie im System-Filter.
+        (system === 'all' || e.system === system || e.source === 'custom') &&
+        matchesQuery(e, query),
+    )
     .sort((a, b) => rank(a) - rank(b) || entryName(a).localeCompare(entryName(b)));
 }
 
@@ -54,7 +67,7 @@ export function portraitUrl(kind: Portrait): string {
 
 /** Eingebauter oder eigener Eintrag zu einer ID. */
 export const findCompendiumEntry = (id: string): CompendiumEntry | undefined =>
-  srdEntry(id) ?? useGame.getState().compendium[id];
+  builtinEntry(id) ?? useGame.getState().compendium[id];
 
 /** Monster auf die angezeigte Szene setzen (an `at` oder in die Bildmitte, freies Feld). */
 export async function spawnMonster(
@@ -65,7 +78,8 @@ export async function spawnMonster(
   const st = useGame.getState();
   const sceneId = shownSceneId(st);
   const scene = sceneId ? st.scenes[sceneId] : undefined;
-  if (!scene || !entry.monster || !st.adventure) return;
+  const portrait = entryPortrait(entry);
+  if (!scene || !portrait || !st.adventure) return;
   const center = at ?? { x: scene.mapWidth / 2, y: scene.mapHeight / 2 };
   const occupied = Object.values(st.tokens).filter((tk) => tk.sceneId === scene.id);
   const p = freeTokenSpot(center, occupied, scene);
@@ -73,7 +87,7 @@ export async function spawnMonster(
   if (!assetId) {
     try {
       const r = await api.post<{ asset: Asset }>(
-        `/api/adventures/${st.adventure.id}/portraits/${entry.monster.portrait}`,
+        `/api/adventures/${st.adventure.id}/portraits/${portrait}`,
       );
       assetId = r.asset.id;
     } catch {
@@ -88,6 +102,7 @@ export async function spawnMonster(
     y: Math.round(p.y),
     hidden,
     assetId,
+    lang,
   });
 }
 
@@ -103,3 +118,11 @@ export function giveToCharacter(entry: CompendiumEntry, c: Character): void {
       : [...c.items, add];
   send({ type: 'character.update', id: c.id, items });
 }
+
+/** Anzeigename je Spielsystem (Eigennamen, nicht übersetzt). */
+export const SYSTEM_LABEL: Record<CompendiumSystem, string> = {
+  dnd5e: 'D&D 5e',
+  coc7: 'Call of Cthulhu',
+  deltagreen: 'Delta Green',
+  shadowdark: 'Shadowdark',
+};

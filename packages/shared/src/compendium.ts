@@ -11,8 +11,42 @@ export const COMPENDIUM_KINDS = ['monster', 'item', 'spell'] as const;
 export type CompendiumKind = (typeof COMPENDIUM_KINDS)[number];
 
 /** Porträts, die der Server im Code malt (siehe portraits.ts). */
-export const PORTRAITS = ['monster', 'skeleton', 'npc', 'dwarf', 'hero'] as const;
+export const PORTRAITS = [
+  'monster',
+  'skeleton',
+  'npc',
+  'dwarf',
+  'hero',
+  'beast',
+  'dragon',
+  'ooze',
+  'zombie',
+  'horror',
+  'agent',
+] as const;
 export type Portrait = (typeof PORTRAITS)[number];
+
+/** Spielsysteme im Kompendium (= IDs der Bogenvorlagen, siehe sheets.ts). */
+export const COMPENDIUM_SYSTEMS = ['dnd5e', 'coc7', 'deltagreen', 'shadowdark'] as const;
+export type CompendiumSystem = (typeof COMPENDIUM_SYSTEMS)[number];
+
+/** Angriff einer Kreatur anderer Systeme; `skill` = Prozentwert (CoC/DG) bzw. Angriffsbonus (Shadowdark). */
+export interface CreatureAttack {
+  name: string;
+  text: string;
+  skill: number | null;
+  damage: string;
+}
+
+/** Kreatur für CoC, Delta Green, Shadowdark: Werte direkt im Format der Bogenvorlage des Systems. */
+export interface CreatureStats {
+  /** Bogenwerte (Schlüssel der Vorlage `system`). */
+  values: Record<string, string | number>;
+  attacks: CreatureAttack[];
+  portrait: Portrait;
+  /** Rasterfelder der Figur (1–4). */
+  size: number;
+}
 
 /** Schlüssel der Attribute in Reihenfolge STR, GES, KON, INT, WEI, CHA (wie im D&D-Bogen). */
 export const ABILITY_KEYS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
@@ -70,9 +104,14 @@ export interface CompendiumEntry {
   /** Ladungen/Nutzungen (z. B. Zauberstab); null = unbegrenzt. */
   uses: number | null;
   monster: MonsterStats | null;
+  /** Spielsystem; Monster mit `monster`-Werten sind immer D&D 5e. */
+  system: CompendiumSystem;
+  /** Kreatur anderer Systeme (statt `monster`). */
+  creature: CreatureStats | null;
   /** Eigenes Bild (nur eigene Einträge). */
   assetId: string | null;
-  source: 'srd' | 'custom';
+  /** srd = SRD 5.1, builtin = eigene eingebaute Inhalte (andere Systeme), custom = SL. */
+  source: 'srd' | 'builtin' | 'custom';
 }
 
 export const COMPENDIUM_MAX = 1000;
@@ -111,6 +150,24 @@ export const monsterSchema = z.object({
   portrait: z.enum(PORTRAITS),
 });
 
+export const creatureSchema = z.object({
+  values: z
+    .record(z.string().max(40), z.union([z.string().max(5000), z.number().finite()]))
+    .refine((v) => Object.keys(v).length <= 60, 'too many values'),
+  attacks: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(80),
+        text: z.string().max(2000),
+        skill: z.number().int().min(-20).max(200).nullable(),
+        damage: dice,
+      }),
+    )
+    .max(20),
+  portrait: z.enum(PORTRAITS),
+  size: z.number().int().min(1).max(4),
+});
+
 /** Felder eines eigenen Eintrags (ohne id/source). */
 export const compendiumDataSchema = z.object({
   kind: z.enum(COMPENDIUM_KINDS),
@@ -122,6 +179,8 @@ export const compendiumDataSchema = z.object({
   level: z.number().int().min(0).max(9).nullable(),
   uses: z.number().int().min(0).max(999).nullable(),
   monster: monsterSchema.nullable(),
+  system: z.enum(COMPENDIUM_SYSTEMS).default('dnd5e'),
+  creature: creatureSchema.nullable().default(null),
   assetId: id.nullable(),
 });
 export type CompendiumData = z.infer<typeof compendiumDataSchema>;
@@ -140,6 +199,8 @@ export const compendiumMessages = [
     hidden: z.boolean(),
     /** Porträt-Bild (vorher per HTTP angelegt); null = ohne Bild. */
     assetId: id.nullable(),
+    /** Sprache der Oberfläche: Bogen bekommt englische Texte (eingebaute Einträge). */
+    lang: z.enum(['de', 'en']).optional(),
   }),
 ] as const;
 
@@ -168,6 +229,39 @@ export function monsterQuickRolls(m: MonsterStats): { label: string; expression:
   }
   return out.slice(0, 30);
 }
+
+/** Würfelausdruck und Anzeige des Angriffswurfs einer Kreatur je System. */
+export function creatureAttackRoll(
+  system: CompendiumSystem,
+  skill: number,
+): { expression: string; label: string } {
+  if (system === 'shadowdark')
+    return {
+      expression: skill < 0 ? `d20${skill}` : `d20+${skill}`,
+      label: skill < 0 ? `${skill}` : `+${skill}`,
+    };
+  return { expression: 'd100', label: `${skill} %` };
+}
+
+/** Kreatur-Angriffe als Schnellwürfe. */
+export function creatureQuickRolls(
+  system: CompendiumSystem,
+  c: CreatureStats,
+): { label: string; expression: string }[] {
+  const out: { label: string; expression: string }[] = [];
+  for (const a of c.attacks) {
+    if (a.skill !== null) {
+      const r = creatureAttackRoll(system, a.skill);
+      out.push({ label: `${a.name.slice(0, 30)} (${r.label})`, expression: r.expression });
+    }
+    if (a.damage) out.push({ label: `${a.name.slice(0, 30)} ⚔`, expression: a.damage });
+  }
+  return out.slice(0, 30);
+}
+
+/** Porträt eines Eintrags (Monster oder Kreatur), sonst null. */
+export const entryPortrait = (e: CompendiumEntry): Portrait | null =>
+  e.monster?.portrait ?? e.creature?.portrait ?? null;
 
 /** Bogenwerte (D&D 5e) für ein Monster. */
 export function monsterSheetValues(

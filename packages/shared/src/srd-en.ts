@@ -1,0 +1,631 @@
+import type { EntryEn } from './compendium-i18n';
+
+/**
+ * Englische Texte zu den eingebauten SRD-Einträgen (srd.ts), angezeigt bei englischer Oberfläche.
+ * Quelle: System Reference Document 5.1 von Wizards of the Coast LLC, CC BY 4.0 – gekürzt.
+ */
+
+type Pair = [string, string];
+
+const ITEMS: Record<string, Pair> = {
+  dagger: ['Simple melee weapon · finesse, light, thrown 20/60 ft', '1d4 piercing.'],
+  club: ['Simple melee weapon · light', '1d4 bludgeoning.'],
+  quarterstaff: ['Simple melee weapon · versatile (1d8)', '1d6 bludgeoning.'],
+  mace: ['Simple melee weapon', '1d6 bludgeoning.'],
+  spear: ['Simple melee weapon · thrown 20/60 ft, versatile (1d8)', '1d6 piercing.'],
+  shortbow: ['Simple ranged weapon · 80/320 ft, two-handed', '1d6 piercing.'],
+  'light-crossbow': ['Simple ranged weapon · 80/320 ft, loading', '1d8 piercing.'],
+  shortsword: ['Martial weapon · finesse, light', '1d6 piercing.'],
+  longsword: ['Martial weapon · versatile (1d10)', '1d8 slashing.'],
+  rapier: ['Martial weapon · finesse', '1d8 piercing.'],
+  battleaxe: ['Martial weapon · versatile (1d10)', '1d8 slashing.'],
+  warhammer: ['Martial weapon · versatile (1d10)', '1d8 bludgeoning.'],
+  greataxe: ['Martial weapon · heavy, two-handed', '1d12 slashing.'],
+  greatsword: ['Martial weapon · heavy, two-handed', '2d6 slashing.'],
+  longbow: ['Martial ranged weapon · 150/600 ft, heavy, two-handed', '1d8 piercing.'],
+  'heavy-crossbow': ['Martial ranged weapon · 100/400 ft, loading, heavy', '1d10 piercing.'],
+  leather: ['Light armor · AC 11 + Dex', 'Stiffened leather.'],
+  'studded-leather': ['Light armor · AC 12 + Dex', 'Leather reinforced with rivets.'],
+  'chain-shirt': ['Medium armor · AC 13 + Dex (max 2)', 'Can be worn under clothing.'],
+  'scale-mail': ['Medium armor · AC 14 + Dex (max 2)', 'Disadvantage on Stealth.'],
+  'chain-mail': ['Heavy armor · AC 16, Str 13', 'Disadvantage on Stealth.'],
+  plate: ['Heavy armor · AC 18, Str 15', 'Disadvantage on Stealth.'],
+  shield: ['Shield · +2 AC', ''],
+  torch: ['Gear · 1 hour of light', 'Bright light 20 ft, dim light another 20 ft.'],
+  rope: ['Gear', 'Can be burst with a DC 17 Strength check.'],
+  rations: ['Gear', 'Jerky, hardtack, nuts.'],
+  'thieves-tools': ['Tool', 'For picking locks and disarming traps.'],
+  'healers-kit': ['Gear · 10 uses', 'Stabilizes a creature at 0 HP without a check.'],
+  'potion-healing': ['Potion · common', 'Heals 2d4+2 HP.'],
+  'potion-greater-healing': ['Potion · uncommon', 'Heals 4d4+4 HP.'],
+  'potion-superior-healing': ['Potion · rare', 'Heals 8d4+8 HP.'],
+  'weapon-plus-1': ['Magic weapon · uncommon', '+1 to attack and damage rolls.'],
+  'cloak-of-protection': ['Wondrous item · uncommon (attunement)', '+1 to AC and saving throws.'],
+  'ring-of-protection': ['Ring · rare (attunement)', '+1 to AC and saving throws.'],
+  'bag-of-holding': [
+    'Wondrous item · uncommon',
+    'Bigger inside than outside: holds up to 500 lb, always weighs 15 lb.',
+  ],
+  'boots-of-elvenkind': [
+    'Wondrous item · uncommon',
+    'Silent steps; advantage on Stealth checks to move silently.',
+  ],
+  'wand-of-magic-missiles': [
+    'Wand · uncommon · 7 charges',
+    'Casts magic missile (1 charge per spell level). Regains 1d6+1 charges daily.',
+  ],
+  'flame-tongue': [
+    'Magic weapon · rare (attunement)',
+    'On command the blade bursts into flame: +2d6 fire on hits, light 40 ft.',
+  ],
+  'javelin-of-lightning': [
+    'Magic weapon · uncommon · 1/day',
+    'When thrown it becomes a bolt of lightning: line 5 × 120 ft, DC 13 Dex save, 4d6 lightning.',
+  ],
+  'immovable-rod': [
+    'Rod · uncommon',
+    'Press the button: it stays fixed in place and holds up to 8,000 lb.',
+  ],
+};
+
+const SPELLS: Record<string, Pair> = {
+  'fire-bolt': [
+    'Cantrip · Evocation · 120 ft',
+    'Ranged spell attack, 1d10 fire (increases at levels 5, 11, 17).',
+  ],
+  'ray-of-frost': [
+    'Cantrip · Evocation · 60 ft',
+    'Ranged spell attack, 1d8 cold, speed −10 ft until your next turn.',
+  ],
+  'sacred-flame': [
+    'Cantrip · Evocation · 60 ft',
+    'Dex save or 1d8 radiant; no benefit from cover.',
+  ],
+  'eldritch-blast': [
+    'Cantrip · Evocation · 120 ft',
+    'Ranged spell attack, 1d10 force; more beams from level 5.',
+  ],
+  light: [
+    'Cantrip · Evocation · touch',
+    'An object sheds light for 1 hour: bright 20 ft, dim 20 ft more.',
+  ],
+  'mage-hand': ['Cantrip · Conjuration · 30 ft', 'A spectral hand moves objects up to 10 lb.'],
+  guidance: [
+    'Cantrip · Divination · touch, concentration',
+    'The target adds 1d4 to one ability check.',
+  ],
+  'magic-missile': [
+    '1st level · Evocation · 120 ft',
+    'Three darts hit automatically, 1d4+1 force each (+1 dart per higher level).',
+  ],
+  'cure-wounds': [
+    '1st level · Evocation · touch',
+    'Heals 1d8 + spellcasting modifier HP (+1d8 per higher level).',
+  ],
+  'healing-word': [
+    '1st level · Evocation · bonus action, 60 ft',
+    'Heals 1d4 + spellcasting modifier HP (+1d4 per higher level).',
+  ],
+  shield: [
+    '1st level · Abjuration · reaction',
+    '+5 AC until the start of your next turn, no damage from magic missile.',
+  ],
+  'burning-hands': ['1st level · Evocation · 15-ft cone', 'Dex save, 3d6 fire (half on success).'],
+  thunderwave: [
+    '1st level · Evocation · 15-ft cube',
+    'Con save, 2d8 thunder and pushed 10 ft (half, no push on success).',
+  ],
+  sleep: [
+    '1st level · Enchantment · 90 ft, 20-ft radius',
+    'Creatures with up to 5d8 HP in total fall asleep (weakest first).',
+  ],
+  bless: [
+    '1st level · Enchantment · 30 ft, concentration',
+    'Up to three creatures add 1d4 to attack rolls and saving throws.',
+  ],
+  'guiding-bolt': [
+    '1st level · Evocation · 120 ft',
+    'Ranged spell attack, 4d6 radiant; next attack against the target has advantage.',
+  ],
+  'misty-step': [
+    '2nd level · Conjuration · bonus action, self',
+    'Teleport up to 30 ft to a spot you can see.',
+  ],
+  'hold-person': [
+    '2nd level · Enchantment · 60 ft, concentration',
+    'Wis save or paralyzed; repeats the save at the end of each turn.',
+  ],
+  'scorching-ray': [
+    '2nd level · Evocation · 120 ft',
+    'Three rays, each a ranged spell attack for 2d6 fire.',
+  ],
+  'spiritual-weapon': [
+    '2nd level · Evocation · bonus action, 60 ft',
+    'Floating weapon: melee spell attack, 1d8 + spellcasting modifier force.',
+  ],
+  fireball: [
+    '3rd level · Evocation · 150 ft, 20-ft radius',
+    'Dex save, 8d6 fire (half on success).',
+  ],
+  'lightning-bolt': [
+    '3rd level · Evocation · 100-ft line',
+    'Dex save, 8d6 lightning (half on success).',
+  ],
+  counterspell: [
+    '3rd level · Abjuration · reaction, 60 ft',
+    'Interrupts a spell of 3rd level or lower; higher: check DC 10 + spell level.',
+  ],
+  'dispel-magic': [
+    '3rd level · Abjuration · 120 ft',
+    'Ends spells of 3rd level or lower; higher: check DC 10 + spell level.',
+  ],
+  fly: [
+    '3rd level · Transmutation · touch, concentration',
+    'The target gains a flying speed of 60 ft for 10 minutes.',
+  ],
+  revivify: [
+    '3rd level · Necromancy · touch',
+    'Returns a creature dead for no longer than 1 minute to life with 1 HP (diamond 300 gp).',
+  ],
+  'ice-storm': [
+    '4th level · Evocation · 300 ft, 20-ft cylinder',
+    'Dex save, 2d8 bludgeoning + 4d6 cold (half on success); difficult terrain.',
+  ],
+  polymorph: [
+    '4th level · Transmutation · 60 ft, concentration',
+    'Wis save or the target turns into a beast (CR ≤ level).',
+  ],
+  'cone-of-cold': ['5th level · Evocation · 60-ft cone', 'Con save, 8d8 cold (half on success).'],
+};
+
+const DV60 = 'darkvision 60 ft';
+const PACK: Pair = ['Pack Tactics', 'Advantage on attacks if an ally is next to the target.'];
+const SUN: Pair = [
+  'Sunlight Sensitivity',
+  'Disadvantage on attacks and sight-based Perception in sunlight.',
+];
+const ONE_LANG = 'any one language';
+
+/** [Text, Typ, Gesinnung, Sinne, Sprachen, weitere Bewegung], Merkmale, Aktionen. */
+type MonsterEn = [[string, string, string, string?, string?, string?], Pair[], Pair[]];
+
+const MONSTERS: Record<string, MonsterEn> = {
+  commoner: [
+    [
+      'Peasants, servants, merchants – ordinary folk without combat training.',
+      'Medium humanoid',
+      'any alignment',
+      '',
+      ONE_LANG,
+    ],
+    [],
+    [['Club', 'Melee, 5 ft. 2 (1d4) bludgeoning.']],
+  ],
+  kobold: [
+    [
+      'Small, cowardly reptilian creatures that fight in packs and with traps.',
+      'Small humanoid',
+      'lawful evil',
+      DV60,
+      'Common, Draconic',
+    ],
+    [SUN, PACK],
+    [
+      ['Dagger', 'Melee, 5 ft. 4 (1d4+2) piercing.'],
+      ['Sling', 'Ranged, 30/120 ft. 4 (1d4+2) bludgeoning.'],
+    ],
+  ],
+  'giant-rat': [
+    ['Dog-sized rats in sewers and cellars.', 'Small beast', 'unaligned', DV60],
+    [['Keen Smell', 'Advantage on Perception checks that rely on smell.'], PACK],
+    [['Bite', 'Melee, 5 ft. 4 (1d4+2) piercing.']],
+  ],
+  bandit: [
+    ['Highwaymen who rob travellers.', 'Medium humanoid', 'any non-lawful alignment', '', ONE_LANG],
+    [],
+    [
+      ['Scimitar', 'Melee, 5 ft. 4 (1d6+1) slashing.'],
+      ['Light Crossbow', 'Ranged, 80/320 ft. 5 (1d8+1) piercing.'],
+    ],
+  ],
+  guard: [
+    ['City watch, gate sentries and bodyguards.', 'Medium humanoid', 'any alignment', '', ONE_LANG],
+    [],
+    [['Spear', 'Melee or thrown, 5 ft or 20/60 ft. 4 (1d6+1) piercing, two-handed 1d8+1.']],
+  ],
+  cultist: [
+    [
+      'Followers of dark powers, fanatical and secretive.',
+      'Medium humanoid',
+      'any non-good alignment',
+      '',
+      ONE_LANG,
+    ],
+    [['Dark Devotion', 'Advantage on saving throws against being charmed or frightened.']],
+    [['Scimitar', 'Melee, 5 ft. 4 (1d6+1) slashing.']],
+  ],
+  goblin: [
+    [
+      'Small, spiteful humanoids who strike from ambush.',
+      'Small humanoid',
+      'neutral evil',
+      DV60,
+      'Common, Goblin',
+    ],
+    [['Nimble Escape', 'Can Disengage or Hide as a bonus action.']],
+    [
+      ['Scimitar', 'Melee, 5 ft. 5 (1d6+2) slashing.'],
+      ['Shortbow', 'Ranged, 80/320 ft. 5 (1d6+2) piercing.'],
+    ],
+  ],
+  skeleton: [
+    [
+      'Animated bones that silently obey orders.',
+      'Medium undead',
+      'lawful evil',
+      DV60,
+      'understands the languages it knew in life',
+    ],
+    [
+      [
+        'Vulnerable and Immune',
+        'Vulnerable to bludgeoning; immune to poison, exhaustion and poisoned.',
+      ],
+    ],
+    [
+      ['Shortsword', 'Melee, 5 ft. 5 (1d6+2) piercing.'],
+      ['Shortbow', 'Ranged, 80/320 ft. 5 (1d6+2) piercing.'],
+    ],
+  ],
+  zombie: [
+    ['Shambling corpses, tough and tireless.', 'Medium undead', 'neutral evil', DV60],
+    [
+      [
+        'Undead Fortitude',
+        'If reduced to 0 HP, Con save DC 5 + damage (not radiant or a critical hit): on success it drops to 1 HP instead.',
+      ],
+    ],
+    [['Slam', 'Melee, 5 ft. 4 (1d6+1) bludgeoning.']],
+  ],
+  wolf: [
+    ['Pack hunters of the forest that drag their prey down.', 'Medium beast', 'unaligned'],
+    [
+      ['Keen Hearing and Smell', 'Advantage on Perception checks that rely on hearing or smell.'],
+      PACK,
+    ],
+    [['Bite', 'Melee, 5 ft. 7 (2d4+2) piercing. Target: DC 11 Str save or knocked prone.']],
+  ],
+  orc: [
+    ['Savage warriors who raid in hordes.', 'Medium humanoid', 'chaotic evil', DV60, 'Common, Orc'],
+    [['Aggressive', 'As a bonus action, can move up to its speed toward an enemy.']],
+    [
+      ['Greataxe', 'Melee, 5 ft. 9 (1d12+3) slashing.'],
+      ['Javelin', 'Melee or thrown, 5 ft or 30/120 ft. 6 (1d6+3) piercing.'],
+    ],
+  ],
+  hobgoblin: [
+    [
+      'Disciplined, well armed, fights in formation.',
+      'Medium humanoid',
+      'lawful evil',
+      DV60,
+      'Common, Goblin',
+    ],
+    [['Martial Advantage', 'Once per turn +2d6 damage if an ally is next to the target.']],
+    [
+      ['Longsword', 'Melee, 5 ft. 5 (1d8+1) slashing, two-handed 1d10+1.'],
+      ['Longbow', 'Ranged, 150/600 ft. 5 (1d8+1) piercing.'],
+    ],
+  ],
+  gnoll: [
+    ['Hyena-headed raiders driven by hunger.', 'Medium humanoid', 'chaotic evil', DV60, 'Gnoll'],
+    [
+      [
+        'Rampage',
+        'When it reduces a creature to 0 HP, it can move half its speed and bite as a bonus action.',
+      ],
+    ],
+    [
+      ['Bite', 'Melee, 5 ft. 4 (1d4+2) piercing.'],
+      ['Spear', 'Melee or thrown. 5 (1d6+2) piercing.'],
+      ['Longbow', 'Ranged, 150/600 ft. 5 (1d8+1) piercing.'],
+    ],
+  ],
+  bugbear: [
+    [
+      'Big, hairy goblinoids, surprisingly quiet.',
+      'Medium humanoid',
+      'chaotic evil',
+      DV60,
+      'Common, Goblin',
+    ],
+    [
+      ['Brute', 'Melee weapons deal one extra weapon die of damage (already included).'],
+      ['Surprise Attack', 'Hitting a surprised creature in the first round: +2d6 damage.'],
+    ],
+    [
+      ['Morningstar', 'Melee, 5 ft. 11 (2d8+2) piercing.'],
+      ['Javelin', 'Melee 2d6+2, thrown 30/120 ft 1d6+2 piercing.'],
+    ],
+  ],
+  ghoul: [
+    ['Corpse eaters whose claws paralyze.', 'Medium undead', 'chaotic evil', DV60, 'Common'],
+    [['Immunities', 'Immune to poison, charmed, exhaustion and poisoned.']],
+    [
+      ['Bite', 'Melee, 5 ft, one target. 9 (2d6+2) piercing.'],
+      [
+        'Claws',
+        'Melee, 5 ft. 7 (2d4+2) slashing. Target (not elf or undead): DC 10 Con save or paralyzed for 1 minute (repeats at end of turn).',
+      ],
+    ],
+  ],
+  'giant-spider': [
+    [
+      'Horse-sized spiders that hunt with webs.',
+      'Large beast',
+      'unaligned',
+      'blindsight 10 ft, darkvision 60 ft',
+      '',
+      'climb 30 ft',
+    ],
+    [
+      ['Spider Climb', 'Climbs walls and ceilings without a check.'],
+      ['Web Sense', 'Knows about anything touching its web.'],
+      ['Web Walker', 'Ignores movement restrictions caused by webbing.'],
+    ],
+    [
+      [
+        'Bite',
+        'Melee, 5 ft. 7 (1d8+3) piercing; DC 11 Con save or 9 (2d8) poison (half on success).',
+      ],
+      ['Poison', 'Poison damage of the bite.'],
+      [
+        'Web (Recharge 5–6)',
+        'Ranged, 30/60 ft. Target is restrained (DC 12 Str check to escape; web AC 10, 5 HP).',
+      ],
+    ],
+  ],
+  'brown-bear': [
+    ['Powerful bear, dangerous when provoked.', 'Large beast', 'unaligned', '', '', 'climb 30 ft'],
+    [
+      ['Keen Smell', 'Advantage on Perception checks that rely on smell.'],
+      ['Multiattack', 'One bite and one claws attack.'],
+    ],
+    [
+      ['Bite', 'Melee, 5 ft. 8 (1d8+4) piercing.'],
+      ['Claws', 'Melee, 5 ft. 11 (2d6+4) slashing.'],
+    ],
+  ],
+  'bandit-captain': [
+    [
+      'Leader of a band of robbers, agile and cunning.',
+      'Medium humanoid',
+      'any non-lawful alignment',
+      '',
+      'any two languages',
+    ],
+    [
+      ['Multiattack', 'Two scimitar attacks and one dagger attack.'],
+      ['Parry (Reaction)', '+2 AC against one melee hit while holding a weapon.'],
+    ],
+    [
+      ['Scimitar', 'Melee, 5 ft. 6 (1d6+3) slashing.'],
+      ['Dagger', 'Melee or thrown 20/60 ft. 5 (1d4+3) piercing.'],
+    ],
+  ],
+  ogre: [
+    [
+      'Huge, dim-witted brutes of tremendous strength.',
+      'Large giant',
+      'chaotic evil',
+      DV60,
+      'Common, Giant',
+    ],
+    [],
+    [
+      ['Greatclub', 'Melee, 5 ft. 13 (2d8+4) bludgeoning.'],
+      ['Javelin', 'Melee or thrown 30/120 ft. 11 (2d6+4) piercing.'],
+    ],
+  ],
+  'gelatinous-cube': [
+    [
+      'Nearly invisible cube of slime that eats dungeon corridors clean.',
+      'Large ooze',
+      'unaligned',
+      'blindsight 60 ft (blind beyond)',
+    ],
+    [
+      [
+        'Ooze Cube',
+        'Fills its whole space; creatures inside are engulfed and take 6d6 acid at the start of their turn.',
+      ],
+      ['Transparent', 'While motionless, only spotted with a DC 15 Perception check.'],
+    ],
+    [
+      ['Pseudopod', 'Melee, 5 ft. 10 (3d6) acid.'],
+      ['Engulf', 'Moves into creatures: DC 12 Dex save or engulfed (3d6 acid, restrained).'],
+    ],
+  ],
+  mimic: [
+    ['Shapechanger disguised as a chest or door.', 'Medium monstrosity', 'neutral', DV60],
+    [
+      ['Adhesive', 'In object form, anything touching it sticks (escape DC 13).'],
+      ['False Appearance', 'While motionless, indistinguishable from an object.'],
+    ],
+    [
+      ['Pseudopod', 'Melee, 5 ft. 7 (1d8+3) bludgeoning; target is stuck.'],
+      ['Bite', 'Melee, 5 ft. 7 (1d8+3) piercing plus 4 (1d8) acid.'],
+    ],
+  ],
+  owlbear: [
+    [
+      'Monster with the body of a bear and the head of an owl, unpredictable and hungry.',
+      'Large monstrosity',
+      'unaligned',
+      DV60,
+    ],
+    [
+      ['Keen Sight and Smell', 'Advantage on Perception checks that rely on sight or smell.'],
+      ['Multiattack', 'One beak and one claws attack.'],
+    ],
+    [
+      ['Beak', 'Melee, 5 ft. 10 (1d10+5) piercing.'],
+      ['Claws', 'Melee, 5 ft. 14 (2d8+5) slashing.'],
+    ],
+  ],
+  minotaur: [
+    [
+      'Bull-headed giant, lord of labyrinths.',
+      'Large monstrosity',
+      'chaotic evil',
+      DV60,
+      'Abyssal',
+    ],
+    [
+      [
+        'Charge',
+        'At least 10 ft straight and a horn hit: +2d8 piercing, DC 14 Str save or pushed 10 ft and knocked prone.',
+      ],
+      ['Labyrinthine Recall', 'Never forgets a path.'],
+      ['Reckless', 'Can attack with advantage; attacks against it then have advantage.'],
+    ],
+    [
+      ['Greataxe', 'Melee, 5 ft. 17 (2d12+4) slashing.'],
+      ['Gore', 'Melee, 5 ft. 13 (2d8+4) piercing.'],
+    ],
+  ],
+  veteran: [
+    [
+      'Battle-hardened mercenaries and former soldiers.',
+      'Medium humanoid',
+      'any alignment',
+      '',
+      ONE_LANG,
+    ],
+    [
+      [
+        'Multiattack',
+        'Two longsword attacks; with a shortsword drawn, also one shortsword attack.',
+      ],
+    ],
+    [
+      ['Longsword', 'Melee, 5 ft. 7 (1d8+3) slashing, two-handed 1d10+3.'],
+      ['Shortsword', 'Melee, 5 ft. 6 (1d6+3) piercing.'],
+      ['Heavy Crossbow', 'Ranged, 100/400 ft. 6 (1d10+1) piercing.'],
+    ],
+  ],
+  wight: [
+    [
+      'Undead warrior that steals life force.',
+      'Medium undead',
+      'neutral evil',
+      DV60,
+      'the languages it knew in life',
+    ],
+    [
+      SUN,
+      [
+        'Multiattack',
+        'Two longsword or two longbow attacks; one longsword attack can be replaced by Life Drain.',
+      ],
+    ],
+    [
+      [
+        'Life Drain',
+        'Melee, 5 ft. 5 (1d6+2) necrotic; DC 13 Con save or its HP maximum is reduced by the damage.',
+      ],
+      ['Longsword', 'Melee, 5 ft. 6 (1d8+2) slashing.'],
+      ['Longbow', 'Ranged, 150/600 ft. 6 (1d8+2) piercing.'],
+    ],
+  ],
+  troll: [
+    [
+      'Ravenous giants whose wounds close – except against fire and acid.',
+      'Large giant',
+      'chaotic evil',
+      DV60,
+      'Giant',
+    ],
+    [
+      [
+        'Regeneration',
+        'Regains 10 HP at the start of its turn unless it took acid or fire damage since its last turn.',
+      ],
+      ['Multiattack', 'One bite and two claw attacks.'],
+    ],
+    [
+      ['Bite', 'Melee, 5 ft. 7 (1d6+4) piercing.'],
+      ['Claws', 'Melee, 5 ft. 11 (2d6+4) slashing.'],
+    ],
+  ],
+  'hill-giant': [
+    ['Gluttonous giants that hurl boulders.', 'Huge giant', 'chaotic evil', '', 'Giant'],
+    [['Multiattack', 'Two greatclub attacks.']],
+    [
+      ['Greatclub', 'Melee, 10 ft. 18 (3d8+5) bludgeoning.'],
+      ['Rock', 'Ranged, 60/240 ft. 21 (3d10+5) bludgeoning.'],
+    ],
+  ],
+  mage: [
+    [
+      'Learned spellcasters with a dangerous repertoire.',
+      'Medium humanoid',
+      'any alignment',
+      '',
+      'any four languages',
+    ],
+    [
+      [
+        'Spellcasting',
+        '9th level, spell save DC 14, +6 to hit with spell attacks. E.g. fire bolt, mage armor, magic missile, shield, misty step, fireball, counterspell, ice storm, cone of cold.',
+      ],
+    ],
+    [
+      ['Dagger', 'Melee or thrown 20/60 ft. 4 (1d4+2) piercing.'],
+      ['Fireball', '150 ft, 20-ft radius sphere: DC 14 Dex save, 8d6 fire (half on success).'],
+    ],
+  ],
+  'young-red-dragon': [
+    [
+      'Proud, greedy dragon that breathes fire.',
+      'Large dragon',
+      'chaotic evil',
+      'blindsight 30 ft, darkvision 120 ft',
+      'Common, Draconic',
+      'climb 40 ft, fly 80 ft',
+    ],
+    [
+      ['Fire Immunity', 'Takes no fire damage.'],
+      ['Multiattack', 'One bite and two claw attacks.'],
+    ],
+    [
+      ['Bite', 'Melee, 10 ft. 17 (2d10+6) piercing plus 3 (1d6) fire.'],
+      ['Claw', 'Melee, 5 ft. 13 (2d6+6) slashing.'],
+      [
+        'Fire Breath (Recharge 5–6)',
+        '30-ft cone: DC 17 Dex save, 56 (16d6) fire (half on success).',
+      ],
+    ],
+  ],
+};
+
+function monsterEn([
+  [text, type, alignment, senses = '', languages = '', speedNote = ''],
+  traits,
+  actions,
+]: MonsterEn): EntryEn {
+  return { text, monster: { type, alignment, senses, languages, speedNote, traits, actions } };
+}
+
+/** Englische Texte je Eintrags-ID. */
+export const SRD_EN: ReadonlyMap<string, EntryEn> = new Map<string, EntryEn>([
+  ...Object.entries(ITEMS).map(([k, [meta, text]]): [string, EntryEn] => [
+    `srd-i-${k}`,
+    { meta, text },
+  ]),
+  ...Object.entries(SPELLS).map(([k, [meta, text]]): [string, EntryEn] => [
+    `srd-s-${k}`,
+    { meta, text },
+  ]),
+  ...Object.entries(MONSTERS).map(([k, m]): [string, EntryEn] => [`srd-m-${k}`, monsterEn(m)]),
+]);

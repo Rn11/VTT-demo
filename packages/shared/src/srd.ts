@@ -54,6 +54,8 @@ function monster(
     level: null,
     uses: null,
     monster: m,
+    system: 'dnd5e',
+    creature: null,
     assetId: null,
     source: 'srd',
   };
@@ -79,6 +81,8 @@ function item(
     level: null,
     uses,
     monster: null,
+    system: 'dnd5e',
+    creature: null,
     assetId: null,
     source: 'srd',
   };
@@ -117,6 +121,8 @@ function spell(
     level,
     uses: null,
     monster: null,
+    system: 'dnd5e',
+    creature: null,
     assetId: null,
     source: 'srd',
   };
@@ -184,7 +190,7 @@ const MONSTERS: CompendiumEntry[] = [
     abilities: [7, 15, 11, 2, 10, 4],
     cr: '1/8',
     senses: DV18,
-    portrait: 'monster',
+    portrait: 'beast',
     traits: [
       tr('Scharfer Geruchssinn', 'Vorteil auf Wahrnehmung per Geruch.'),
       tr('Rudeltaktik', 'Vorteil auf Angriffe, wenn ein Verbündeter neben dem Ziel steht.'),
@@ -309,7 +315,7 @@ const MONSTERS: CompendiumEntry[] = [
     cr: '1/4',
     bonuses: { saveWis: 0 },
     senses: DV18,
-    portrait: 'skeleton',
+    portrait: 'zombie',
     traits: [
       tr(
         'Untote Zähigkeit',
@@ -328,7 +334,7 @@ const MONSTERS: CompendiumEntry[] = [
     abilities: [12, 15, 12, 3, 12, 6],
     cr: '1/4',
     bonuses: { perception: 3, stealth: 4 },
-    portrait: 'monster',
+    portrait: 'beast',
     traits: [
       tr('Scharfes Gehör und Geruch', 'Vorteil auf Wahrnehmung per Gehör oder Geruch.'),
       tr('Rudeltaktik', 'Vorteil auf Angriffe, wenn ein Verbündeter neben dem Ziel steht.'),
@@ -455,7 +461,7 @@ const MONSTERS: CompendiumEntry[] = [
     cr: '1',
     senses: DV18,
     languages: 'Gemeinsprache',
-    portrait: 'skeleton',
+    portrait: 'zombie',
     traits: [tr('Immunitäten', 'Immun gegen Gift, bezaubert, erschöpft und vergiftet.')],
     actions: [
       a('Biss', 2, '2d6+2', 'Nahkampf, 1,5 m, ein Ziel. 9 (2W6+2) Stich.'),
@@ -484,7 +490,7 @@ const MONSTERS: CompendiumEntry[] = [
       cr: '1',
       bonuses: { stealth: 7 },
       senses: 'Blindsicht 3 m, Dunkelsicht 18 m',
-      portrait: 'monster',
+      portrait: 'horror',
       traits: [
         tr('Spinnenklettern', 'Klettert an Wänden und Decken ohne Probewurf.'),
         tr('Netzgespür', 'Spürt jede Berührung ihres Netzes.'),
@@ -518,7 +524,7 @@ const MONSTERS: CompendiumEntry[] = [
     abilities: [19, 10, 16, 2, 13, 7],
     cr: '1',
     bonuses: { perception: 3 },
-    portrait: 'monster',
+    portrait: 'beast',
     traits: [
       tr('Scharfer Geruchssinn', 'Vorteil auf Wahrnehmung per Geruch.'),
       tr('Mehrfachangriff', 'Ein Biss und ein Klauenangriff.'),
@@ -587,7 +593,7 @@ const MONSTERS: CompendiumEntry[] = [
       abilities: [14, 3, 20, 1, 6, 1],
       cr: '2',
       senses: 'Blindsicht 18 m (blind darüber hinaus)',
-      portrait: 'monster',
+      portrait: 'ooze',
       traits: [
         tr(
           'Schlickwürfel',
@@ -617,7 +623,7 @@ const MONSTERS: CompendiumEntry[] = [
     cr: '2',
     bonuses: { stealth: 5 },
     senses: DV18,
-    portrait: 'monster',
+    portrait: 'horror',
     traits: [
       tr('Klebrig', 'In Gegenstandsform klebt alles fest, was ihn berührt (Ringen SG 13).'),
       tr('Falsches Erscheinungsbild', 'Reglos nicht von einem Gegenstand zu unterscheiden.'),
@@ -643,7 +649,7 @@ const MONSTERS: CompendiumEntry[] = [
       cr: '3',
       bonuses: { perception: 3 },
       senses: DV18,
-      portrait: 'monster',
+      portrait: 'beast',
       traits: [
         tr('Scharfe Sicht und Geruch', 'Vorteil auf Wahrnehmung per Sicht oder Geruch.'),
         tr('Mehrfachangriff', 'Ein Schnabel- und ein Klauenangriff.'),
@@ -833,7 +839,7 @@ const MONSTERS: CompendiumEntry[] = [
       bonuses: { saveDex: 4, saveCon: 9, saveWis: 4, saveCha: 8, perception: 8, stealth: 4 },
       senses: 'Blindsicht 9 m, Dunkelsicht 36 m',
       languages: 'Gemeinsprache, Drakonisch',
-      portrait: 'monster',
+      portrait: 'dragon',
       traits: [
         tr('Immun gegen Feuer', 'Erleidet keinen Feuerschaden.'),
         tr('Mehrfachangriff', 'Ein Biss und zwei Klauenangriffe.'),
@@ -1443,9 +1449,5 @@ const SPELLS: CompendiumEntry[] = [
   ),
 ];
 
-/** Alle eingebauten Einträge. */
+/** Alle SRD-Einträge. */
 export const SRD_ENTRIES: readonly CompendiumEntry[] = [...MONSTERS, ...ITEMS, ...SPELLS];
-
-const BY_ID = new Map(SRD_ENTRIES.map((e) => [e.id, e]));
-/** Eingebauter Eintrag zu einer ID, sonst undefined. */
-export const srdEntry = (id: string): CompendiumEntry | undefined => BY_ID.get(id);

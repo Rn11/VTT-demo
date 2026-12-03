@@ -17,4 +17,6 @@ export * from './journal';
 export * from './walls';
 export * from './compendium';
 export * from './srd';
+export * from './compendium-i18n';
+export { creatureSheetValues, CREATURE_ATTACK_FIELD } from './compendium-systems';
 export * from './portraits';

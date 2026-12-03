@@ -440,6 +440,19 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       .poll(async () => Object.values((await state(gm)).tokens).some((t) => t.name === 'Goblin'))
       .toBe(true);
 
+    // Andere Systeme: CoC-Ghul mit eigenem Bogen (Vorlage coc7).
+    await gm.getByLabel('System').selectOption('coc7');
+    await gm.getByLabel(/^Suchen/).fill('ghul');
+    await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await gm.getByRole('button', { name: 'Auf Karte setzen' }).click();
+    await expect
+      .poll(async () =>
+        Object.values((await state(gm)).characters).some(
+          (c) => c.name === 'Ghul' && c.templateId === 'coc7',
+        ),
+      )
+      .toBe(true);
+
     // Spieler sehen keine Monster, aber Gegenstände – und legen sie in den eigenen Bogen.
     await player.getByRole('tab', { name: 'Kompendium' }).click();
     await expect(player.getByRole('button', { name: 'Monster', exact: true })).toHaveCount(0);

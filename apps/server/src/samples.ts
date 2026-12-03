@@ -215,6 +215,12 @@ export const PORTRAIT_NAMES: Record<Portrait, string> = {
   npc: 'Kompendium: Mensch',
   dwarf: 'Kompendium: Hüne',
   hero: 'Kompendium: Held',
+  beast: 'Kompendium: Tier',
+  dragon: 'Kompendium: Drache',
+  ooze: 'Kompendium: Schleim',
+  zombie: 'Kompendium: Wiedergänger',
+  horror: 'Kompendium: Grauen',
+  agent: 'Kompendium: Agent',
 };
 
 /** Porträt-Bild im Abenteuer: vorhandenes wiederverwenden, sonst im Code malen und speichern. */
