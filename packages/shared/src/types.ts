@@ -5,6 +5,7 @@ import type { RollTable } from './tables';
 import type { Clock } from './clocks';
 import type { Deck } from './decks';
 import type { JournalEntry } from './journal';
+import type { CompendiumEntry } from './compendium';
 
 export type Role = 'gm' | 'player';
 
@@ -294,6 +295,8 @@ export interface Snapshot {
   clocks: Clock[];
   decks: Deck[];
   journal: JournalEntry[];
+  /** Eigene Kompendium-Einträge (Spieler: nur Gegenstände und Zauber). */
+  compendium: CompendiumEntry[];
   messages: Message[];
   audio: AudioState;
   combat: Combat;
@@ -315,6 +318,7 @@ export interface EntityMap {
   clock: Clock;
   deck: Deck;
   journal: JournalEntry;
+  compendium: CompendiumEntry;
 }
 
 export type EntityKind = keyof EntityMap;

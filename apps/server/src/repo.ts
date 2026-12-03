@@ -28,8 +28,17 @@ import type {
   Weather,
   Wall,
   Door,
+  CompendiumEntry,
+  CompendiumData,
 } from '@vtt/shared';
-import { EMPTY_COMBAT, EMPTY_FOG, SCENE_PARTICLES, WEATHERS, upgradeAudio } from '@vtt/shared';
+import {
+  compendiumDataSchema,
+  EMPTY_COMBAT,
+  EMPTY_FOG,
+  SCENE_PARTICLES,
+  WEATHERS,
+  upgradeAudio,
+} from '@vtt/shared';
 import type { Db } from './db';
 
 /* Zeilen aus SQLite haben einen null-Prototyp; wir lesen sie über diese Hilfstypen. */
@@ -204,6 +213,26 @@ export const toRollTable = (r: Row): RollTable => ({
   updatedAt: Number(r.updated_at),
 });
 
+/** Eigener Kompendium-Eintrag; kaputte Daten werden zu einem leeren Gegenstand. */
+export const toCompendium = (r: Row): CompendiumEntry => {
+  const parsed = compendiumDataSchema.safeParse(parseJson<unknown>(r.data, null));
+  const data: CompendiumData = parsed.success
+    ? parsed.data
+    : {
+        kind: 'item',
+        name: '?',
+        nameEn: '',
+        meta: '',
+        text: '',
+        roll: '',
+        level: null,
+        uses: null,
+        monster: null,
+        assetId: null,
+      };
+  return { ...data, id: str(r.id), source: 'custom' };
+};
+
 export const toDrawing = (r: Row): Drawing => ({
   id: str(r.id),
   sceneId: str(r.scene_id),
@@ -273,6 +302,7 @@ export interface AdventureData {
   clocks: Clock[];
   decks: Deck[];
   journal: JournalEntry[];
+  compendium: CompendiumEntry[];
   messages: Message[];
 }
 
@@ -312,6 +342,9 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     decks: all('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid').map(toDeck),
     journal: all('SELECT * FROM journal WHERE adventure_id = ? ORDER BY updated_at DESC').map(
       toJournal,
+    ),
+    compendium: all('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid').map(
+      toCompendium,
     ),
     messages: (
       db

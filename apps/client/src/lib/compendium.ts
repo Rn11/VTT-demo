@@ -1,0 +1,105 @@
+import {
+  SRD_ENTRIES,
+  srdEntry,
+  crValue,
+  entryToSheetItem,
+  matchesQuery,
+  tokenSvg,
+  type Asset,
+  type Character,
+  type CompendiumEntry,
+  type CompendiumKind,
+  type Portrait,
+} from '@vtt/shared';
+import { api } from './api';
+import { send } from './socket';
+import { shownSceneId, useGame } from './store';
+import { freeTokenSpot } from './tokenPlacement';
+import { lang } from '../i18n';
+
+/** MIME-Typ für Ziehen aus dem Kompendium auf die Karte (Wert = Eintrags-ID). */
+export const DRAG_MONSTER = 'application/x-vtt-monster';
+
+/** Angezeigter Name je Sprache. */
+export const entryName = (e: CompendiumEntry): string =>
+  lang === 'en' && e.nameEn ? e.nameEn : e.name;
+
+/** Sortierung: Monster nach HG, Zauber nach Grad, dann Name. */
+function rank(e: CompendiumEntry): number {
+  if (e.monster) return crValue(e.monster.cr);
+  return e.level ?? 0;
+}
+
+/** Eingebaute + eigene Einträge, gefiltert und sortiert. */
+export function filterEntries(
+  custom: readonly CompendiumEntry[],
+  kind: CompendiumKind,
+  query: string,
+): CompendiumEntry[] {
+  return [...custom, ...SRD_ENTRIES]
+    .filter((e) => e.kind === kind && matchesQuery(e, query))
+    .sort((a, b) => rank(a) - rank(b) || entryName(a).localeCompare(entryName(b)));
+}
+
+const portraitCache = new Map<Portrait, string>();
+/** Porträt als Bild-URL (im Code gemalt, kein Netz nötig). */
+export function portraitUrl(kind: Portrait): string {
+  let url = portraitCache.get(kind);
+  if (!url) {
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tokenSvg(kind))}`;
+    portraitCache.set(kind, url);
+  }
+  return url;
+}
+
+/** Eingebauter oder eigener Eintrag zu einer ID. */
+export const findCompendiumEntry = (id: string): CompendiumEntry | undefined =>
+  srdEntry(id) ?? useGame.getState().compendium[id];
+
+/** Monster auf die angezeigte Szene setzen (an `at` oder in die Bildmitte, freies Feld). */
+export async function spawnMonster(
+  entry: CompendiumEntry,
+  hidden: boolean,
+  at: { x: number; y: number } | null,
+): Promise<void> {
+  const st = useGame.getState();
+  const sceneId = shownSceneId(st);
+  const scene = sceneId ? st.scenes[sceneId] : undefined;
+  if (!scene || !entry.monster || !st.adventure) return;
+  const center = at ?? { x: scene.mapWidth / 2, y: scene.mapHeight / 2 };
+  const occupied = Object.values(st.tokens).filter((tk) => tk.sceneId === scene.id);
+  const p = freeTokenSpot(center, occupied, scene);
+  let assetId = entry.assetId;
+  if (!assetId) {
+    try {
+      const r = await api.post<{ asset: Asset }>(
+        `/api/adventures/${st.adventure.id}/portraits/${entry.monster.portrait}`,
+      );
+      assetId = r.asset.id;
+    } catch {
+      assetId = null; // Ohne Porträt geht es auch (z. B. Vorschau ohne Bildserver).
+    }
+  }
+  send({
+    type: 'compendium.spawn',
+    entryId: entry.id,
+    sceneId: scene.id,
+    x: Math.round(p.x),
+    y: Math.round(p.y),
+    hidden,
+    assetId,
+  });
+}
+
+/** Gegenstand/Zauber in einen Bogen legen; gleicher Gegenstand erhöht die Anzahl. */
+export function giveToCharacter(entry: CompendiumEntry, c: Character): void {
+  const add = entryToSheetItem(entry);
+  const same = c.items.findIndex(
+    (i) => i.kind === 'item' && add.kind === 'item' && i.name === add.name,
+  );
+  const items =
+    same >= 0
+      ? c.items.map((i, j) => (j === same ? { ...i, qty: Math.min(i.qty + 1, 99_999) } : i))
+      : [...c.items, add];
+  send({ type: 'character.update', id: c.id, items });
+}

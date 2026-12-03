@@ -24,6 +24,7 @@ const ENTITIES = {
   deck: ['Kartenstapel', 'Deck'],
   journal: ['Tagebucheintrag', 'Journal entry'],
   door: ['Tür', 'Door'],
+  compendium: ['Kompendium-Eintrag', 'Compendium entry'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -62,6 +63,12 @@ const TEXTS = {
     'This adventure already has {max} players.',
   ],
   tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
+  notAMonster: [
+    'Nur Monster lassen sich auf die Karte setzen.',
+    'Only monsters can be placed on the map.',
+  ],
+  compendiumFull: ['Zu viele eigene Kompendium-Einträge.', 'Too many custom compendium entries.'],
+  monsterMissing: ['Monster-Einträge brauchen Werte.', 'Monster entries need stats.'],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
   tooManyClocks: ['Zu viele Uhren.', 'Too many clocks.'],

@@ -28,6 +28,7 @@ import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
+import { compendiumMessages } from './compendium';
 
 const id = z.string().min(1).max(64);
 /** Größter Lichtradius einer Figur (Rasterfelder). */
@@ -294,6 +295,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...journalMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
   ...wallMessages,
+  // Kompendium (nur Spielleitung, siehe compendium.ts)
+  ...compendiumMessages,
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;

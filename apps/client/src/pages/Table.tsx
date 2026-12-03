@@ -32,6 +32,7 @@ import { TablesPanel } from '../components/TablesPanel';
 import { ClocksBar } from '../components/ClocksBar';
 import { Icon, type IconName } from '../components/Icon';
 import { JournalPanel } from '../components/JournalPanel';
+import { CompendiumPanel } from '../components/CompendiumPanel';
 
 type Tab = SidebarTab;
 
@@ -41,6 +42,7 @@ const TABS: { id: Tab; label: TextKey; icon: IconName; gmOnly?: boolean }[] = [
   { id: 'handouts', label: 'tabHandouts', icon: 'envelope' },
   { id: 'characters', label: 'tabCharacters', icon: 'shield' },
   { id: 'journal', label: 'tabJournal', icon: 'book' },
+  { id: 'compendium', label: 'tabCompendium', icon: 'books' },
   { id: 'audio', label: 'tabAudio', icon: 'music' },
   { id: 'scene', label: 'tabScene', icon: 'map', gmOnly: true },
   { id: 'notes', label: 'tabNotes', icon: 'quill', gmOnly: true },
@@ -347,6 +349,7 @@ function Sidebar({
         {tab === 'handouts' && <HandoutsPanel />}
         {tab === 'characters' && <CharactersPanel />}
         {tab === 'journal' && <JournalPanel />}
+        {tab === 'compendium' && <CompendiumPanel />}
         {tab === 'audio' && <AudioPanel />}
         {tab === 'scene' && isGm && <ScenePanel />}
         {tab === 'notes' && isGm && <NotesPanel />}

@@ -17,6 +17,7 @@ const COUNTED = [
   'clocks',
   'decks',
   'journal',
+  'compendium',
   'messages',
 ] as const;
 

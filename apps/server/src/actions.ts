@@ -62,6 +62,7 @@ import { handleJournal, type JournalMessage } from './journal';
 import { hpFromSheet, linkedTokens, sheetHasField } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
+import { handleCompendium, type CompendiumMessage } from './compendium';
 
 export class ActionError extends CodedError {}
 
@@ -384,6 +385,18 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   if (msg.type.startsWith('deck.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleDeck({ db, rooms, advId, viewer: conn.viewer, post }, msg as DeckMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('compendium.')) {
+    const ctxC = {
+      db,
+      rooms,
+      advId,
+      syncTokens: syncTokensFromSheet,
+      broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
+    };
+    handleCompendium(ctxC, msg as CompendiumMessage);
     return;
   }
 

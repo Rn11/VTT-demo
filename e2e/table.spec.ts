@@ -430,6 +430,30 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     expect(body.adventure.connections.map((c) => c.name)).toContain('Alex');
   });
 
+  test('Kompendium: Monster setzen, Heiltrank in den Bogen', async () => {
+    await gm.getByRole('tab', { name: 'Kompendium' }).click();
+    await gm.getByLabel(/^Suchen/).fill('gob');
+    await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await gm.getByLabel('verdeckt (Figur & Würfe)').uncheck();
+    await gm.getByRole('button', { name: 'Auf Karte setzen' }).click();
+    await expect
+      .poll(async () => Object.values((await state(gm)).tokens).some((t) => t.name === 'Goblin'))
+      .toBe(true);
+
+    // Spieler sehen keine Monster, aber Gegenstände – und legen sie in den eigenen Bogen.
+    await player.getByRole('tab', { name: 'Kompendium' }).click();
+    await expect(player.getByRole('button', { name: 'Monster', exact: true })).toHaveCount(0);
+    await player.getByLabel(/^Suchen/).fill('heiltrank');
+    await player.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await player.getByRole('button', { name: 'In Bogen legen: Grimm' }).click();
+    await player.getByRole('tab', { name: 'Charaktere' }).click();
+    await player.getByTestId('character').click();
+    await expect(
+      player.getByTestId('items-item').getByLabel('Eintrag', { exact: true }).last(),
+    ).toHaveValue(/Heiltrank/);
+    await player.keyboard.press('Escape');
+  });
+
   test('Tagebuch und Teilnehmerverwaltung', async () => {
     // Gemeinsames Tagebuch: Spieler schreibt, SL liest
     await player.getByRole('tab', { name: 'Tagebuch' }).click();

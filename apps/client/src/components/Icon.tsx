@@ -42,7 +42,8 @@ const PATHS = {
   rect: 'M4 6h16v12H4z',
   circle: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',
   cone: 'M4 12l16-7v14z M4 12h.01',
-  burst: 'M12 2v4 M12 18v4 M2 12h4 M18 12h4 M5 5l3 3 M16 16l3 3 M5 19l3-3 M16 8l3-3 M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  burst:
+    'M12 2v4 M12 18v4 M2 12h4 M18 12h4 M5 5l3 3 M16 16l3 3 M5 19l3-3 M16 8l3-3 M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   text: 'M5 5h14 M12 5v14 M9 19h6',
   eraser: 'M8 20l-4-4L14 6l6 6-8 8z M9 11l6 6 M8 20h12',
   poly: 'M12 3l8 6-3 11H7L4 9z',

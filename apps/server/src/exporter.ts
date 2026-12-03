@@ -4,6 +4,8 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import {
+  COMPENDIUM_MAX,
+  compendiumDataSchema,
   CONDITIONS,
   CLOCK_MAX_SEGMENTS,
   CLOCK_MIN_SEGMENTS,
@@ -185,6 +187,10 @@ const exportSchema = z.object({
     )
     .max(MAX_JOURNAL_ENTRIES)
     .default([]),
+  compendium: z
+    .array(compendiumDataSchema.extend({ id: idS }))
+    .max(COMPENDIUM_MAX)
+    .default([]),
   decks: z
     .array(
       z.object({
@@ -310,6 +316,7 @@ export function exportAdventure(
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
     clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
     journal: data.journal.map(({ updatedAt: _u, ...j }) => j),
+    compendium: data.compendium.map(({ source: _s, ...e }) => e),
     decks: (
       db
         .prepare('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid')
@@ -535,6 +542,12 @@ async function writeImport(
       db.prepare(
         'INSERT INTO journal (id, adventure_id, title, body, edited_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
       ).run(fresh(j.id), advId, j.title, j.body, j.editedBy, now);
+    }
+    for (const { id, ...e } of parsed.compendium) {
+      const entry = { ...e, assetId: remap(e.assetId) };
+      db.prepare(
+        'INSERT INTO compendium (id, adventure_id, kind, data, updated_at) VALUES (?, ?, ?, ?, ?)',
+      ).run(fresh(id), advId, entry.kind, JSON.stringify(entry), now);
     }
     for (const d of parsed.decks) {
       db.prepare(
