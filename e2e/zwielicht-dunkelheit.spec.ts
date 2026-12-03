@@ -26,6 +26,8 @@ test('Magische Dunkelheit verbirgt, endet mit Konzentration; liegend im Flug zei
   browser,
   baseURL,
 }) => {
+  // Zwei Seiten mit Dunkelheitszone (Software-WebGL): auf langsamen CI-Läufern bis ~60 s, vgl. zugaenglichkeit.
+  test.setTimeout(120_000);
   const gmCtx = await browser.newContext();
   const api = gmCtx.request;
   const me = await (await api.get('/api/me')).json();
