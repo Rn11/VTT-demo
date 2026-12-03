@@ -4,6 +4,8 @@ Reiter **Tabellen** (🎲), **nur für die Spielleitung** sichtbar. Spieler sehe
 
 ## Tabelle anlegen
 
+![Zufallstabelle im Reiter Tabellen](bilder/tabellen.webp)
+
 1. **+ Neue Tabelle** klicken. Es entsteht eine leere Tabelle namens „Neue Tabelle“.
 2. Unter **Name der Tabelle** einen Namen eintragen (bis 80 Zeichen).
 3. Im Textfeld **Einträge**: eine Zeile pro Ergebnis. Beispiel:

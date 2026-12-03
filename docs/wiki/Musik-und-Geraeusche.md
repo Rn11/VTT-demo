@@ -4,6 +4,8 @@ Tab **Musik** (`tabAudio`). Steuern kann nur die Spielleitung. Spieler hören sy
 
 ## Zwei Spuren
 
+![Reiter Musik mit hochgeladenem Titel und den Spuren Musik und Ambiente](bilder/musik.webp)
+
 - **Musik** (`channelMusic`): ein Titel oder eine Playlist.
 - **Ambiente** (`channelAmbience`): zweite Spur, läuft gleichzeitig mit Musik.
 - Je Spur: Anzeige „Es läuft: {Name}“ mit Laufzeit, **Pause** / **Weiter**, **Stopp**, Checkbox **Wiederholen**, Regler **Lautstärke für alle** (Startwert 60 %).

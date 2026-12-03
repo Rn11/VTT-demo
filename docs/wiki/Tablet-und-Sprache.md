@@ -2,6 +2,8 @@
 
 ## Touch
 
+<img src="bilder/handy.webp" width="300" alt="Spieltisch am Handy (Spielersicht)">
+
 - Ein Finger: Karte verschieben. Zwei Finger: zoomen (Hinweis „Ein Finger: Karte verschieben · Zwei Finger: zoomen“).
 - Zoom (`apps/client/src/lib/pinch.ts`): Der Punkt unter der Fingermitte bleibt stehen. Maßstab zwischen 0,05 und 5.
 - Ton: Knopf **Ton an** per Tipp.

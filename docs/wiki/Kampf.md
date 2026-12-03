@@ -47,6 +47,10 @@ Nur Spielleitung (bis zu 100 Einträge):
 
 ## Initiative-Leiste
 
+![Kampf aus Sicht der Spielleitung: Initiative-Leiste oben, Reihenfolge rechts, Zug-Fenster für Monster](bilder/kampf-sl.webp)
+
+![Initiative-Leiste aus Spielersicht: verdeckte Gegner erscheinen nicht](bilder/kampf-spieler.webp)
+
 Schmale Leiste über der Karte, nur während eines Kampfs:
 
 - links „Runde {n}“, dann alle sichtbaren Einträge in Reihenfolge

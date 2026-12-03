@@ -6,6 +6,8 @@ Gegenstücke: [Spieler](Spieler.md) · [Charakterbögen](Charakterboegen.md)
 
 ## Konto anlegen und anmelden
 
+![Erster Start: Konto der Spielleitung anlegen](bilder/einrichten.webp)
+
 1. Beim ersten Start öffnest du den Spieltisch im Browser. Es erscheint „Willkommen! Lege das erste Spielleiter-Konto an“.
 2. Trage **Name** und **Passwort** ein (mindestens 8 Zeichen) und klicke **Konto anlegen**.
 3. Später meldest du dich über „Anmeldung für Spielleiter“ mit **Anmelden** an. **Abmelden** findest du oben rechts.
@@ -16,6 +18,8 @@ Hinweis: Auf einem frisch ins Netz gestellten Server wird die erste Person, die 
 
 ## Abenteuer
 
+![Abenteuer-Übersicht mit Einladungslink](bilder/abenteuer.webp)
+
 Die Übersicht „Deine Abenteuer“ listet alle Abenteuer.
 
 1. Unter **Neues Abenteuer** den Namen eintragen.
@@ -25,6 +29,8 @@ Die Übersicht „Deine Abenteuer“ listet alle Abenteuer.
 Pro Abenteuer gibt es: **Öffnen**, **Exportieren**, **Umbenennen**, **Löschen** sowie den Einladungslink (siehe [Spielerverwaltung](#spielerverwaltung)).
 
 ## Der Spieltisch im Überblick
+
+![Spieltisch der Spielleitung mit Beispielkarte, Protokoll und Würfeln](bilder/tisch-sl.webp)
 
 Links die Karte, rechts die Reiter. Als SL siehst du alle Reiter:
 
@@ -89,6 +95,8 @@ Spieler sehen nie andere Szenen als die aktive, auch keine Figuren daraus.
 
 ## Figuren (Tokens)
 
+![Ausgewählte Figur mit Knopf „Bearbeiten“ unten rechts](bilder/figur-auswahl.webp)
+
 Figuren legst du im Reiter **Szene** für die gerade bearbeitete Szene an.
 
 1. Wähle die Szene. Ist keine Figur angeklickt, zeigt der Abschnitt „Neue Figur“.
@@ -105,6 +113,8 @@ Hake **Für Spieler versteckt** an. Auf deiner Karte ist die Figur dann halbtran
 
 ### Lebenspunkte, Zustände, Sperre
 
+![Figur bearbeiten: Lebenspunkte, Licht, Dunkelsicht und Zustände](bilder/figur-bearbeiten.webp)
+
 Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 
 - **LP** und **max.**: setzen einen Balken über der Figur (grün → gelb → rot). **−**/**+** ändern um 1, leeres Feld entfernt den Balken.
@@ -118,6 +128,8 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 - Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur weder versteckt noch gesperrt ist.
 
 ## Nebel des Krieges
+
+![Nebel aus Sicht der Spielleitung: verdeckte Bereiche bleiben durchscheinend, Nebel-Werkzeuge unten](bilder/nebel-sl.webp)
 
 Der Nebel verdeckt Teile der Karte vor den Spielern.
 
@@ -161,12 +173,16 @@ Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klic
 
 ### Was Spieler sehen
 
+![Derselbe Nebel aus Spielersicht: nur der aufgedeckte Raum ist sichtbar](bilder/nebel-spieler.webp)
+
 - Die Karte unter dem Nebel ist für Spieler vollständig verdeckt (undurchsichtig).
 - Du siehst den Nebel nur halbtransparent und kannst darunter weiterarbeiten.
 - Figuren der Spielleitung und anderer Spieler unter dem Nebel schickt der Server nicht an Spieler. Eigene Figuren bleiben für den jeweiligen Spieler sichtbar.
 - Einschränkung: Das Kartenbild selbst wird nur überdeckt, nicht serverseitig beschnitten. Wer den Browser technisch genau untersucht, kann das Bild laden.
 
 ## Licht, Dunkelheit und Wetter
+
+![Szene „Stockfinster“ aus Sicht der Spielleitung: Die Heldin trägt eine Fackel](bilder/licht-sl.webp)
 
 Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
 

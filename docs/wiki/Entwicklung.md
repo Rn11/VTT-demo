@@ -17,6 +17,7 @@ npm test          # vitest run
 npm run check     # lint + typecheck + test (das läuft vor jedem PR)
 npm run e2e       # Playwright, baut den Client vorher
 npm run format    # prettier --write .
+npm run wiki:bilder # Wiki-Bilder (docs/wiki/bilder) neu erzeugen, baut den Client vorher
 ```
 
 Prettier-Einstellungen (`.prettierrc.json`): einfache Anführungszeichen, Semikolon, 100 Zeichen, `trailingComma: all`.
@@ -65,6 +66,19 @@ sprechende deutsche Testnamen (`'verbirgt fremde Figuren unter dem Nebel und zei
 2. Job `docker`: `docker build -t vtt .`, Container starten und `/api/me` bis zu 30 s abfragen.
 
 Gemergt wird erst bei grüner CI.
+
+## Wiki und Bilder
+
+- Quelle des Wikis: `docs/wiki/*.md`. `.github/workflows/wiki.yml` spiegelt die Seiten bei Push auf `main`
+  per `scripts/wiki-sync.sh` ins GitHub-Wiki (Links `Seite.md` → `Seite`, Bilder `bilder/x.webp` → raw-URL des Wikis).
+- Bilder: `docs/wiki/bilder/*.webp`, erzeugt von `scripts/wiki-bilder/bilder.spec.ts` (eigene Playwright-Konfiguration,
+  Port `4320`, `DATA_DIR=.wiki-data`). Das Skript spielt mit Beispielinhalten einen kurzen Abend (SL, Spieler, Handy)
+  und fotografiert unterwegs. Ein Bild wird nur überschrieben, wenn sich mehr als 1 % der Pixel merklich ändern
+  (Uhrzeiten und Würfelzahlen gelten als Rauschen; `scripts/wiki-bilder/save.ts`).
+- `.github/workflows/wiki-bilder.yml` läuft bei Änderungen an Client, Server, `packages/shared` oder am Skript auf `main`,
+  committet geänderte Bilder direkt auf `main` und startet danach den Wiki-Abgleich. Manuell: „Run workflow“.
+- Neues Bild: Schritt in `bilder.spec.ts` mit `saveShot(page, 'name')`, dann `![Beschreibung](bilder/name.webp)` in die Seite.
+  Bei geänderten UI-Texten die Selektoren dort mitziehen (sonst schlägt der Workflow fehl).
 
 ## Code-Konventionen
 
