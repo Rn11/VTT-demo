@@ -97,7 +97,7 @@ async function setup() {
     const last = [...c.messages].reverse().map(combatOf).find(Boolean)!;
     return last.combatants.find((x) => x.name === name)?.moved ?? 0;
   };
-  return { g, a, adaTok, orc, center, move, movedOf };
+  return { g, a, adaTok, orc, cell, center, move, movedOf };
 }
 
 describe('Bewegung im Kampf', () => {
@@ -160,6 +160,20 @@ describe('Bewegung im Kampf', () => {
     );
     const deny = await a.act({ type: 'combat.dash', on: true }, (m) => m.type === 'error');
     expect(deny.type === 'error' && deny.code).toBe('forbidden');
+  });
+
+  it('kleine Schritte unter einem halben Feld zählen mit', async () => {
+    const { a, adaTok, cell, movedOf } = await setup();
+    // Zehn Schritte à 0,4 Feld = 4 Felder = 6 m (kein Schlupfloch durch Runden).
+    for (let i = 1; i <= 10; i++) {
+      const x = adaTok.x - Math.round(i * 0.4 * cell);
+      await a.act(
+        { type: 'token.move', id: adaTok.id, x, y: adaTok.y },
+        (m) => m.type === 'error' || (tokOf(m)?.id === adaTok.id && tokOf(m)!.x === x),
+      );
+    }
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBeCloseTo(6, 0);
   });
 
   it('Ziehen zählt einmal vom Startpunkt', async () => {

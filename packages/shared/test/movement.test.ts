@@ -31,7 +31,7 @@ describe('Bewegung im Kampf', () => {
   it('misst Felder, Diagonale zählt wie gerade', () => {
     expect(moveMeters({ x: 0, y: 0 }, { x: 300, y: 0 }, 100, 1.5)).toBe(4.5);
     expect(moveMeters({ x: 0, y: 0 }, { x: 300, y: 200 }, 100, 1.5)).toBe(4.5);
-    expect(moveMeters({ x: 0, y: 0 }, { x: 40, y: 0 }, 100, 1.5)).toBe(0);
+    expect(moveMeters({ x: 0, y: 0 }, { x: 40, y: 0 }, 100, 1.5)).toBe(0.6);
     expect(moveMeters({ x: 0, y: 0 }, { x: 200, y: 0 }, 100, 1.5)).toBe(3);
   });
 

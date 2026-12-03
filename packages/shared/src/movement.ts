@@ -37,7 +37,7 @@ export function turnSpeed(base: number, conditions: readonly Condition[], dash: 
   return round1(conditions.includes('prone') ? full / 2 : full);
 }
 
-/** Zurückgelegte Strecke in Metern (Felder, Diagonale zählt wie gerade). */
+/** Zurückgelegte Strecke in Metern (Felder, Diagonale zählt wie gerade; Teilfelder anteilig). */
 export function moveMeters(
   from: { x: number; y: number },
   to: { x: number; y: number },
@@ -45,7 +45,8 @@ export function moveMeters(
   metersPerCell: number,
 ): number {
   const cells = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) / gridSize;
-  return round1(Math.round(cells) * metersPerCell);
+  // Ungerundete Felder: viele kleine Schritte summieren sich (kein Schlupfloch unter einem halben Feld).
+  return round1(cells * metersPerCell);
 }
 
 /** Übrige Bewegung (nie negativ). */
