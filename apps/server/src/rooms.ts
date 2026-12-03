@@ -2,17 +2,20 @@ import type { WebSocket } from 'ws';
 import type {
   AudioState,
   Combat,
+  Combatant,
   EntityKind,
   EntityMap,
   Message,
   ServerMessage,
   Snapshot,
+  Token,
 } from '@vtt/shared';
 import { audioForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, getOne, loadAdventureData, toScene, toToken } from './repo';
 import {
   buildSnapshot,
+  combatTokenCheck,
   visibleCombat,
   visibleEntity,
   visibleMessage,
@@ -125,12 +128,17 @@ export class Rooms {
 
   /** Zuletzt gesendete Wände/Türen je Verbindung und Szene (gefiltert, siehe sight.ts). */
   private sentWalls = new WeakMap<Conn, Map<string, string>>();
+  /** Zuletzt gesendete (gefilterte) Kampfleiste je Verbindung. */
+  private sentCombat = new WeakMap<Conn, string>();
 
   send(conn: Conn, msg: ServerMessage): void {
     if (conn.ws.readyState !== conn.ws.OPEN) return;
     if (!this.track(conn, msg)) return;
     if (msg.type === 'snapshot') {
       this.sentWalls.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, wallsKey(sc)])));
+      this.sentCombat.set(conn, JSON.stringify(msg.state.combat));
+    } else if (msg.type === 'combat') {
+      this.sentCombat.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'upsert' && msg.kind === 'scene') {
       const sc = msg.item as EntityMap['scene'];
       let m = this.sentWalls.get(conn);
@@ -194,6 +202,8 @@ export class Rooms {
 
   /** Nach Änderungen an Figuren/Szenen: Sicht der Spieler nachziehen, wo sie davon abhängt. */
   private afterChange(adventureId: string, kind: EntityKind): void {
+    if (kind === 'scene' || kind === 'token' || kind === 'adventure')
+      this.refreshCombat(adventureId);
     if (kind === 'scene') return this.refreshPlayerViews(adventureId);
     if (kind !== 'token') return;
     // Figuren bewegen Licht und Augen: nur in eingebrannter Dunkelheit hängt Fremdes davon ab.
@@ -295,8 +305,61 @@ export class Rooms {
   }
 
   broadcastCombat(adventureId: string, combat: Combat): void {
+    const ctx = this.visibilityContext(adventureId);
+    const tokens = this.allTokens(adventureId, combat);
     for (const c of this.connections(adventureId))
-      this.send(c, { type: 'combat', state: visibleCombat(c.viewer, combat) });
+      this.send(c, {
+        type: 'combat',
+        state: visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx)),
+      });
+  }
+
+  /** Figuren der Kampfteilnehmer (für die Sichtprüfung der Initiative-Leiste). */
+  private allTokens(adventureId: string, combat: Combat): Token[] {
+    const ids = combat.combatants.flatMap((c) => (c.tokenId ? [c.tokenId] : []));
+    if (ids.length === 0) return [];
+    return (
+      this.db
+        .prepare(
+          `SELECT * FROM tokens WHERE adventure_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+        )
+        .all(adventureId, ...ids) as Record<string, unknown>[]
+    ).map(toToken);
+  }
+
+  /**
+   * Bleibt ein Kampfteilnehmer im Protokoll SL-Sache? Ja, wenn verdeckt oder wenn seine Figur
+   * nicht jeder Spieler sieht (Dunkelheit, Nebel) – sonst verrät die Zeile den Gegner.
+   */
+  combatantSecret(adventureId: string, c: Pick<Combatant, 'hidden' | 'tokenId'>): boolean {
+    if (c.hidden) return true;
+    if (!c.tokenId) return false;
+    const t = getOne(this.db, 'tokens', toToken, c.tokenId, adventureId);
+    // Figuren der Spieler sind kein Geheimnis.
+    if (!t || t.ownerPlayerId) return false;
+    const ctx = this.visibilityContext(adventureId);
+    const players = this.db
+      .prepare('SELECT id, name FROM players WHERE adventure_id = ?')
+      .all(adventureId) as { id: string; name: string }[];
+    return players.some(
+      (p) => !visibleEntity({ role: 'player', playerId: p.id, name: p.name }, 'token', t, ctx),
+    );
+  }
+
+  /**
+   * Initiative-Leiste der Spieler nachziehen, wenn sich ihre Sicht geändert hat
+   * (Figur verschwindet im Dunkeln/Nebel oder taucht auf). Sendet nur bei Änderung.
+   */
+  private refreshCombat(adventureId: string): void {
+    const combat = getAdventure(this.db, adventureId)?.combat;
+    if (!combat?.active) return;
+    const ctx = this.visibilityContext(adventureId);
+    const tokens = this.allTokens(adventureId, combat);
+    for (const c of this.connections(adventureId)) {
+      if (c.viewer.role !== 'player') continue;
+      const state = visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx));
+      if (this.sentCombat.get(c) !== JSON.stringify(state)) this.send(c, { type: 'combat', state });
+    }
   }
 
   broadcastSfx(adventureId: string, assetId: string, volume: number): void {

@@ -147,7 +147,7 @@ export function endTurnSaves(ctx: ConditionCtx, combat: Combat, rng: Rng): Comba
       text: `${c.name} wiederholt den Rettungswurf gegen „${e.name}“ (SG ${e.save.dc}).`,
       i18n: { key: success ? 'logSaveRepeatOk' : 'logSaveRepeatFail', params },
       roll,
-      hidden: c.hidden,
+      hidden: ctx.rooms.combatantSecret(ctx.advId, c),
       characterName: c.name,
       target: null,
     });

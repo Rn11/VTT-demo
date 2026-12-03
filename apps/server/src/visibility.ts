@@ -172,12 +172,36 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
   return m;
 }
 
-/** Verdeckte Kampfteilnehmer (und wer von ihnen am Zug ist) bleiben beim Spielleiter. */
-export function visibleCombat(viewer: Viewer, combat: Combat): Combat {
+/**
+ * Verdeckte Kampfteilnehmer (und wer von ihnen am Zug ist) bleiben beim Spielleiter, ebenso solche,
+ * deren Figur der Spieler gerade nicht sieht (Nebel, Dunkelheit, andere Szene).
+ * `seesToken`: sieht der Betrachter diese Figur? (unbekannte/gelöschte Figur: Eintrag bleibt).
+ */
+export function visibleCombat(
+  viewer: Viewer,
+  combat: Combat,
+  seesToken: (tokenId: string) => boolean = () => true,
+): Combat {
   if (viewer.role === 'gm') return combat;
-  const combatants = combat.combatants.filter((c) => !c.hidden);
+  const combatants = combat.combatants.filter(
+    (c) => !c.hidden && (!c.tokenId || seesToken(c.tokenId)),
+  );
   const currentId = combatants.some((c) => c.id === combat.currentId) ? combat.currentId : null;
   return { ...combat, currentId, combatants };
+}
+
+/** Prüft für `visibleCombat`, ob der Betrachter eine Figur sieht (fehlende oder Spieler-Figur: ja). */
+export function combatTokenCheck(
+  viewer: Viewer,
+  tokens: readonly Token[],
+  ctx: VisibilityContext,
+): (tokenId: string) => boolean {
+  const byId = new Map(tokens.map((t) => [t.id, t]));
+  return (id) => {
+    const t = byId.get(id);
+    // Figuren der Spieler sind kein Geheimnis (Gruppe sieht sich in der Leiste).
+    return !t || t.ownerPlayerId !== null || visibleEntity(viewer, 'token', t, ctx) !== null;
+  };
 }
 
 function filterList<K extends EntityKind>(
@@ -230,7 +254,11 @@ export function buildSnapshot(
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),
     audio: viewer.role === 'gm' ? data.adventure.audio : audioForPlayer(data.adventure.audio),
-    combat: visibleCombat(viewer, data.adventure.combat),
+    combat: visibleCombat(
+      viewer,
+      data.adventure.combat,
+      combatTokenCheck(viewer, data.tokens, ctx),
+    ),
     online,
     serverTime: now,
   };

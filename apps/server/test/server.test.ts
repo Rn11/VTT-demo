@@ -1038,6 +1038,79 @@ describe('Dunkelheit im Datenverkehr', () => {
     expect(playerScene().walls).toEqual([far]);
   });
 
+  it('verbirgt Kampfteilnehmer im Dunkeln in Initiative-Leiste und Protokoll', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const scene = g.state.scenes.find((sc) => sc.id === g.state.adventure.activeSceneId)!;
+    const cell = scene.gridSize;
+    const isUp = (m: ServerMessage) => m.type === 'upsert';
+    const isCombat = (m: ServerMessage) => m.type === 'combat';
+    g.send({ type: 'fog.update', sceneId: scene.id, enabled: false });
+    for (const t of g.state.tokens) g.send({ type: 'token.update', id: t.id, light: 0 });
+    await g.settle(g.messages.length);
+    const a0 = await connect(srv.base, adv.id, alex);
+    const alexId = a0.state.me.playerId!;
+    a0.close();
+    const make = async (name: string, x: number, ownerPlayerId: string | null) => {
+      const m = (await g.act(
+        {
+          type: 'token.create',
+          sceneId: scene.id,
+          name,
+          assetId: null,
+          color: '#aa3333',
+          x,
+          y: 2 * cell,
+          size: 1,
+          hidden: false,
+          ownerPlayerId,
+        },
+        (x) => x.type === 'upsert' && x.kind === 'token' && x.item.name === name,
+      )) as Extract<ServerMessage, { type: 'upsert'; kind: 'token' }>;
+      return m.item;
+    };
+    const own = await make('Alex', 2 * cell, alexId);
+    const ork = await make('Schattenork', 9 * cell, null);
+    await g.act({ type: 'scene.update', id: scene.id, darkness: 1 }, isUp);
+    const added = await g.act(
+      {
+        type: 'combat.add',
+        entries: [
+          { name: 'Alex', tokenId: own.id, characterId: null, hidden: false, initiative: 12 },
+          { name: 'Schattenork', tokenId: ork.id, characterId: null, hidden: false },
+        ],
+      },
+      isCombat,
+    );
+    const ids = added.type === 'combat' ? added.state.combatants.map((c) => c.id) : [];
+    const lastCombat = (c: Client) => {
+      const m = [...c.messages].reverse().find((x) => x.type === 'combat');
+      return m && m.type === 'combat' ? m.state : c.state.combat;
+    };
+    const names = (c: Client) => lastCombat(c).combatants.map((x) => x.name);
+
+    // Im Dunkeln: Spieler sieht nur sich, auch nicht den Initiative-Wurf des Orks.
+    const a = await connect(srv.base, adv.id, alex);
+    expect(names(a)).toEqual(['Alex']);
+    const before = a.messages.length;
+    await g.act({ type: 'combat.roll', ids }, isCombat);
+    await g.act({ type: 'combat.start' }, isCombat);
+    await a.settle(before);
+    expect(JSON.stringify(a.messages.slice(before))).not.toContain('Schattenork');
+
+    // Fackel: Ork taucht in der Leiste auf; Fackel aus: wieder weg.
+    await g.act({ type: 'token.update', id: own.id, light: 12 }, isUp);
+    await a.settle(a.messages.length);
+    expect(names(a)).toContain('Schattenork');
+    await g.act({ type: 'token.update', id: own.id, light: 0 }, isUp);
+    await a.settle(a.messages.length);
+    expect(names(a)).toEqual(['Alex']);
+    // SL sieht immer alle.
+    expect(lastCombat(g).combatants).toHaveLength(2);
+  });
+
   it('setzt die Figur zurück, wenn sie an einer unbekannten Wand hängen bleibt', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm, true);
