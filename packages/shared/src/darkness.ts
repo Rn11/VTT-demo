@@ -153,8 +153,12 @@ function inArea(a: SightArea, x: number, y: number, pad: number): boolean {
   return pointInPolygon(a.poly, x, y) || (pad > 0 && polygonEdgeDistance(a.poly, x, y) <= pad);
 }
 
+/** Liegt der Punkt in Sichtlinie eigener Figuren (ohne Wände: immer)? */
+export function inSightLine(s: DarkSight, x: number, y: number, pad = 0): boolean {
+  return !s.seen || s.seen.some((a) => inArea(a, x, y, pad));
+}
+
 /** Liegt der Punkt (mit Rand `pad`, z. B. Figurradius) im Licht und in Sichtlinie? */
 export function seesInDark(s: DarkSight, x: number, y: number, pad = 0): boolean {
-  if (!s.lit.some((a) => inArea(a, x, y, pad))) return false;
-  return !s.seen || s.seen.some((a) => inArea(a, x, y, pad));
+  return s.lit.some((a) => inArea(a, x, y, pad)) && inSightLine(s, x, y, pad);
 }

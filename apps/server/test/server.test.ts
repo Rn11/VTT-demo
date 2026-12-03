@@ -1024,6 +1024,11 @@ describe('Dunkelheit im Datenverkehr', () => {
     await g.act({ type: 'token.update', id: ork.id, light: 1 }, isUp);
     await a.settle(a.messages.length);
     expect(knownTokens(a)).toContain(ork.id);
+    // … aber nicht durch eine Wand (keine Sichtlinie).
+    await g.act({ type: 'walls.update', sceneId: scene.id, add: [...near] }, isUp);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).not.toContain(ork.id);
+    await g.act({ type: 'walls.update', sceneId: scene.id, undo: 1 }, isUp);
 
     // Dämmerung: alles wie ohne Dunkelheit.
     await g.act({ type: 'token.update', id: ork.id, light: 0 }, isUp);

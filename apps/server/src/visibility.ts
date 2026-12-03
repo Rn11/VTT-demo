@@ -70,16 +70,6 @@ export function sceneTokens(db: Db, adventureId: string, scene: Scene | null): T
   ).map(toToken);
 }
 
-/** Nur Nebel und Verstecktes (ohne Dunkelheit): z. B. „geheim für alle Spieler“ bei Würfen. */
-export const fogOnlyContext = (
-  activeSceneId: string | null,
-  fog: Fog | null,
-): VisibilityContext => ({
-  activeSceneId,
-  activeFog: fog,
-  sight: () => null,
-});
-
 export function visibleEntity<K extends EntityKind>(
   viewer: Viewer,
   kind: K,
@@ -162,8 +152,12 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
     if (m.whisperTo && !m.whisperTo.includes(viewer.playerId)) return null;
   }
   // Angriffe: RK bleibt SL-Wissen, unsichtbare Ziele fallen weg.
+  // Eigene Würfe: Ziele, die nur der Werfer sieht (z. B. per Dunkelsicht), bleiben bei ihm.
+  const mine = m.authorId === viewer.playerId;
   if (m.attack) {
-    const targets = m.attack.targets.filter((x) => !x.secret).map((x) => ({ ...x, ac: null }));
+    const targets = m.attack.targets
+      .filter((x) => mine || !x.secret)
+      .map((x) => ({ ...x, ac: null }));
     // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     return { ...m, attack: { ...m.attack, targets, damage } };
@@ -171,7 +165,7 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
   // Rettungswürfe: verdeckte Ziele fallen weg, Würfe der SL zeigen nur das Ergebnis.
   if (m.save) {
     const targets = m.save.targets
-      .filter((x) => !x.secret)
+      .filter((x) => mine || !x.secret)
       .map((x) => (x.byGm ? { ...x, roll: null } : x));
     return { ...m, save: { ...m.save, targets } };
   }

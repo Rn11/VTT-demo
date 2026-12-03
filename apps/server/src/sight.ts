@@ -1,5 +1,13 @@
 import type { DarkSight, DarkView, Door, Scene, Token, Wall } from '@vtt/shared';
-import { darkSight, darkView, isDarkBurned, isRevealed, seesInDark, sightReach } from '@vtt/shared';
+import {
+  darkSight,
+  darkView,
+  inSightLine,
+  isDarkBurned,
+  isRevealed,
+  seesInDark,
+  sightReach,
+} from '@vtt/shared';
 
 /*
  * Was ein Spieler auf der aktiven Szene wahrnimmt – serverseitig, damit nichts aus der Dunkelheit
@@ -9,7 +17,7 @@ import { darkSight, darkView, isDarkBurned, isRevealed, seesInDark, sightReach }
 /** Spieler ertasten Wände und Türen bis zu so vielen Feldern um eigene Figuren (auch im Dunkeln). */
 export const FEEL_CELLS = 3;
 /** Höchstens so viele Prüfpunkte je Wandstück. */
-const MAX_WALL_SAMPLES = 64;
+const MAX_WALL_SAMPLES = 1000;
 
 /** Sieht ein Spieler diese fremde Figur trotz Nebel? (Eigene: immer, versteckte: nie.) */
 export function tokenUnderFogVisible(
@@ -65,20 +73,39 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   const knows = (x: number, y: number): boolean =>
     revealed(x, y) && (!dark || felt(x, y) || seesInDark(dark, x, y, pad));
 
-  const knowsSegment = ([x1, y1, x2, y2]: Wall): boolean => {
+  /** Bekannte Teilstücke einer Wand (lange Wände verraten so nicht ihren Verlauf im Dunkeln). */
+  const knownPieces = ([x1, y1, x2, y2]: Wall): Wall[] => {
     const len = Math.hypot(x2 - x1, y2 - y1);
     const n = Math.min(MAX_WALL_SAMPLES, Math.max(1, Math.ceil(len / pad)));
-    for (let i = 0; i <= n; i++) {
-      const k = i / n;
-      if (knows(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k)) return true;
+    const at = (i: number): [number, number] => {
+      const k = Math.max(0, Math.min(n, i)) / n;
+      return [x1 + (x2 - x1) * k, y1 + (y2 - y1) * k];
+    };
+    const pieces: Wall[] = [];
+    let start = -1;
+    for (let i = 0; i <= n + 1; i++) {
+      const known = i <= n && knows(...at(i));
+      if (known && start < 0) start = i;
+      if (!known && start >= 0) {
+        // Ein Prüfabstand Rand: so schließen die Stücke den Sichtbereich sicher ab.
+        const whole = start === 0 && i === n + 1;
+        pieces.push(whole ? [x1, y1, x2, y2] : [...at(start - 1), ...at(i)]);
+        start = -1;
+      }
     }
-    return false;
+    return pieces;
   };
+  const knowsSegment = (w: Wall): boolean => knownPieces(w).length > 0;
   const everything = !dark && !scene.fog.enabled;
 
   return {
-    seesToken: (t) => !dark || t.light > 0 || seesInDark(dark, t.x, t.y, (t.size * grid) / 2),
-    walls: (list) => (everything ? [...list] : list.filter(knowsSegment)),
+    // Lichtquellen sieht man von weitem, aber nur in Sichtlinie (nicht durch Wände).
+    seesToken: (t) => {
+      if (!dark) return true;
+      const r = (t.size * grid) / 2;
+      return t.light > 0 ? inSightLine(dark, t.x, t.y, r) : seesInDark(dark, t.x, t.y, r);
+    },
+    walls: (list) => (everything ? [...list] : list.flatMap(knownPieces)),
     doors: (list) =>
       everything ? [...list] : list.filter((d) => knowsSegment([d.x1, d.y1, d.x2, d.y2])),
   };

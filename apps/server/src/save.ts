@@ -15,7 +15,6 @@ import type { Db } from './db';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError } from './actions';
 import {
-  fogOnlyContext,
   sceneTokens,
   visibilityContext,
   visibleEntity,
@@ -68,7 +67,6 @@ function visibilityOf(ctx: SaveCtx) {
     : null;
   return {
     vis: visibilityContext(ctx.activeSceneId, scene, () => sceneTokens(ctx.db, ctx.advId, scene)),
-    fogVis: fogOnlyContext(ctx.activeSceneId, scene?.fog ?? null),
   };
 }
 
@@ -82,11 +80,11 @@ export function castSpell(
   rng: Rng,
 ): { roll: ReturnType<typeof rollDice> | null; save: SaveResult } {
   if (req.damage) parseDice(req.damage);
-  const { vis, fogVis } = visibilityOf(ctx);
+  const { vis } = visibilityOf(ctx);
   const targets: SaveTarget[] = [...new Set(req.targetIds)].map((id) => {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? notFound('token');
     if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound('token');
-    const secret = !visibleEntity(ANY_PLAYER, 'token', t, fogVis);
+    const secret = !visibleEntity(ANY_PLAYER, 'token', t, vis);
     return {
       tokenId: t.id,
       name: t.name,
