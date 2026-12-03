@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Scene, Token } from '@vtt/shared';
-import { playerSight } from '../src/sight';
+import { playerDarkView, playerSight } from '../src/sight';
 
 const scene = {
   id: 's1',
@@ -87,5 +87,22 @@ describe('Spielersicht', () => {
       expect(s.seesToken(foe)).toBe(true);
       expect(s.walls([[300, 50, 300, 150]])).toHaveLength(1);
     }
+  });
+
+  it('Licht unsichtbarer SL-Figuren verrät nichts; bewusstlose Figuren nehmen nichts wahr', () => {
+    const ghost = token({
+      id: 'g',
+      ownerPlayerId: null,
+      x: 600,
+      light: 2,
+      conditions: ['invisible'],
+    });
+    const blind = playerSight(scene, [token({}), ghost], 'p1');
+    expect(playerDarkView(scene, [token({}), ghost], 'p1').lights).toEqual([]);
+    expect(blind.seesToken(ghost)).toBe(false);
+    const sees = playerDarkView(scene, [token({ truesight: 12 }), ghost], 'p1');
+    expect(sees.lights.length).toBeGreaterThan(1);
+    const out = token({ truesight: 12, conditions: ['unconscious'] });
+    expect(playerSight(scene, [out, ghost], 'p1').seesToken(ghost)).toBe(false);
   });
 });
