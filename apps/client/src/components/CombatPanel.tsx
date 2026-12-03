@@ -12,6 +12,8 @@ import { MoveBudget } from './MoveBudget';
 import { StandardActions, StandardBadges } from './StandardActions';
 import { ActionPips } from './ActionPips';
 import { EncountersPanel } from './EncountersPanel';
+import { RewardDialog } from './RewardDialog';
+import { rewardDraft, type RewardDraft } from '../lib/rewards';
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
 export function isOwn(s: GameState, c: Combatant): boolean {
@@ -287,13 +289,20 @@ export function CombatPanel() {
     s.selectedTokenIds.length ? newCombatTokens(s).length : null,
   );
   const missing = combat.combatants.filter((c) => c.initiative === null).map((c) => c.id);
+  const [reward, setReward] = useState<RewardDraft | null>(null);
 
   const actions = isGm ? (
     combat.active ? (
       <button
         type="button"
         className="secondary"
-        onClick={() => window.confirm(t('combatEndConfirm')) && send({ type: 'combat.end' })}
+        onClick={() => {
+          if (!window.confirm(t('combatEndConfirm'))) return;
+          // Vorschlag vor dem Ende festhalten: danach ist die Liste leer.
+          const draft = rewardDraft(useGame.getState());
+          send({ type: 'combat.end' });
+          if (draft.participants.length > 0 || draft.xp > 0) setReward(draft);
+        }}
       >
         {t('combatEnd')}
       </button>
@@ -358,6 +367,18 @@ export function CombatPanel() {
           </div>
         )}
         {isGm && <AddForm />}
+        {isGm && (
+          <div className="row">
+            <button
+              type="button"
+              className="secondary small"
+              onClick={() => setReward(rewardDraft(useGame.getState()))}
+            >
+              <Icon name="chest" /> {t('rewardOpen')}
+            </button>
+          </div>
+        )}
+        {reward && <RewardDialog draft={reward} onClose={() => setReward(null)} />}
         {isGm && <p className="hint">{t('combatHelpGm')}</p>}
         {combat.combatants.length === 0 && (
           <p className="empty">{isGm ? t('combatEmpty') : t('combatIdle')}</p>

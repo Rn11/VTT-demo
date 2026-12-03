@@ -175,5 +175,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Aufstellung Haufen/Reihe/Kreis, Position per Kartenklick, verdeckt). Schwierigkeit nach D&D-5e-EP-Budget gegen die
     Spielergruppe (andere Systeme ohne). „Starten“ setzt Figuren, würfelt Initiative und beginnt den Kampf (oder stößt
     dazu). Nur SL sieht Begegnungen; Export/Import inklusive.
+68. ✓ **[+] EP und Beute nach dem Kampf:** „Kampf beenden“ öffnet für die SL den Dialog „Belohnung verteilen“ (auch
+    jederzeit per Knopf). EP-Vorschlag aus den Monstern (D&D 5e), EP und Münzen gleichmäßig auf gewählte
+    Spielercharaktere, Beute einzeln an Bögen (gleichnamige stocken auf). Neue Bogenfelder EP (D&D, Shadowdark) und
+    Gold (D&D); ohne Münzfeld landen Münzen im Inventar. Protokoll meldet Belohnung und möglichen Stufenaufstieg.
 
 ## Später / offen

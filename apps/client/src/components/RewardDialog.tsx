@@ -1,0 +1,207 @@
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  MAX_REWARD_ITEMS,
+  MAX_REWARD_RECIPIENTS,
+  MAX_REWARD_TOTAL,
+  XP_FIELD,
+  type RewardItem,
+} from '@vtt/shared';
+import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
+import { playerCharacters, type RewardDraft } from '../lib/rewards';
+import { lang, t } from '../i18n';
+import { Modal } from './ui';
+import { Icon } from './Icon';
+
+interface Props {
+  draft: RewardDraft;
+  onClose: () => void;
+}
+
+type LootRow = RewardItem & { key: number };
+
+const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en' : 'de');
+const clampTotal = (raw: string) =>
+  Math.min(MAX_REWARD_TOTAL, Math.max(0, Math.trunc(Number(raw) || 0)));
+
+/** SL: EP und Münzen auf Spielercharaktere teilen, Beutestücke einzeln vergeben. */
+export function RewardDialog({ draft, onClose }: Props) {
+  const characters = useGame((s) => s.characters);
+  const all = useMemo(() => playerCharacters(characters), [characters]);
+  const [picked, setPicked] = useState<string[]>(() =>
+    (draft.participants.length > 0 ? draft.participants : all.map((c) => c.id)).slice(
+      0,
+      MAX_REWARD_RECIPIENTS,
+    ),
+  );
+  const [xp, setXp] = useState(draft.xp);
+  const [coins, setCoins] = useState(0);
+  const [loot, setLoot] = useState<LootRow[]>([]);
+  const chosen = all.filter((c) => picked.includes(c.id));
+  const xpCount = chosen.filter((c) => XP_FIELD[c.templateId]).length;
+  const each = xpCount > 0 ? Math.floor(xp / xpCount) : 0;
+  const effectiveXp = xpCount > 0 ? xp : 0;
+  const full = picked.length >= MAX_REWARD_RECIPIENTS;
+  const lootSeq = useRef(0);
+  const validLoot = loot.filter((l) => l.name.trim() && all.some((c) => c.id === l.to));
+  const empty = effectiveXp === 0 && coins === 0 && validLoot.length === 0;
+
+  const toggle = (id: string) =>
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const patchLoot = (i: number, patch: Partial<RewardItem>) =>
+    setLoot((l) => l.map((it, j) => (j === i ? { ...it, ...patch } : it)));
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (chosen.length === 0 || empty) return;
+    send({
+      type: 'reward.grant',
+      recipients: chosen.map((c) => c.id),
+      xp: effectiveXp,
+      coins,
+      items: validLoot.map((l) => ({
+        to: l.to,
+        qty: l.qty,
+        name: l.name.trim(),
+        note: l.note.trim(),
+      })),
+      lang,
+    });
+    onClose();
+  };
+
+  if (all.length === 0)
+    return (
+      <Modal title={t('rewardTitle')} onClose={onClose}>
+        <p className="empty">{t('rewardNoPlayers')}</p>
+      </Modal>
+    );
+
+  return (
+    <Modal title={t('rewardTitle')} onClose={onClose}>
+      <form className="reward-form" onSubmit={submit}>
+        <fieldset>
+          <legend>{t('rewardRecipients')}</legend>
+          {all.map((c) => (
+            <label key={c.id} className="check">
+              <input
+                type="checkbox"
+                checked={picked.includes(c.id)}
+                disabled={full && !picked.includes(c.id)}
+                onChange={() => toggle(c.id)}
+              />
+              {c.name}
+            </label>
+          ))}
+        </fieldset>
+        <div className="row">
+          <label className="field">
+            <span>{t('rewardXp')}</span>
+            <input
+              type="number"
+              className="num"
+              min={0}
+              max={MAX_REWARD_TOTAL}
+              value={xp}
+              onChange={(e) => setXp(clampTotal(e.target.value))}
+            />
+          </label>
+          <label className="field">
+            <span>{t('rewardCoins')}</span>
+            <input
+              type="number"
+              className="num"
+              min={0}
+              max={MAX_REWARD_TOTAL}
+              value={coins}
+              onChange={(e) => setCoins(clampTotal(e.target.value))}
+            />
+          </label>
+        </div>
+        <p className="hint">
+          {draft.monsters > 0 && t('rewardFromCombat', { xp: fmt(draft.xp), n: draft.monsters })}{' '}
+          {xpCount > 0 ? t('rewardEach', { xp: fmt(each) }) : t('rewardNoXpField')}
+        </p>
+        <fieldset>
+          <legend>{t('rewardLoot')}</legend>
+          {loot.map((l, i) => (
+            <div key={l.key} className="reward-loot">
+              <input
+                aria-label={t('rewardItemName')}
+                placeholder={t('rewardItemName')}
+                maxLength={80}
+                value={l.name}
+                onChange={(e) => patchLoot(i, { name: e.target.value })}
+              />
+              <input
+                aria-label={t('itemQty')}
+                type="number"
+                className="num"
+                min={1}
+                max={99_999}
+                value={l.qty}
+                onChange={(e) =>
+                  patchLoot(i, { qty: Math.min(99_999, Math.max(1, Number(e.target.value) || 1)) })
+                }
+              />
+              <select
+                aria-label={t('rewardItemTo')}
+                value={l.to}
+                onChange={(e) => patchLoot(i, { to: e.target.value })}
+              >
+                {all.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label={t('rewardItemNote')}
+                placeholder={t('rewardItemNote')}
+                maxLength={500}
+                value={l.note}
+                onChange={(e) => patchLoot(i, { note: e.target.value })}
+              />
+              <button
+                type="button"
+                className="icon"
+                aria-label={t('rewardRemoveItem')}
+                onClick={() => setLoot((x) => x.filter((_, j) => j !== i))}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          {loot.length < MAX_REWARD_ITEMS && (
+            <button
+              type="button"
+              className="secondary small"
+              onClick={() =>
+                setLoot((x) => [
+                  ...x,
+                  {
+                    key: ++lootSeq.current,
+                    to: chosen[0]?.id ?? all[0]!.id,
+                    name: '',
+                    qty: 1,
+                    note: '',
+                  },
+                ])
+              }
+            >
+              + {t('rewardAddItem')}
+            </button>
+          )}
+        </fieldset>
+        <div className="row">
+          <button type="submit" disabled={chosen.length === 0 || empty}>
+            <Icon name="chest" /> {t('rewardGrant')}
+          </button>
+          <button type="button" className="secondary" onClick={onClose}>
+            {t('rewardSkip')}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

@@ -400,8 +400,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       .locator('.initiative-bar')
       .getByRole('button', { name: /Nächster Zug/ })
       .click();
-    gm.once('dialog', (d) => void d.accept());
-    await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+    await endCombat(gm);
     await expect(player.locator('.initiative-bar')).toHaveCount(0);
   });
 
@@ -495,8 +494,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       turnBox.getByTestId('quick-roll').filter({ hasText: 'Langschwert' }).first(),
     ).toBeVisible();
     await expect(gm.getByTestId('turn-rolls')).toContainText('Langschwert');
-    gm.once('dialog', (d) => void d.accept());
-    await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+    await endCombat(gm);
 
     // Zauber mit Rettungswurf: Feuerball im D&D-Bogen bringt GE-Rettung mit, SG vom Bogen.
     await gm.getByRole('tab', { name: 'Charaktere' }).click();
@@ -854,8 +852,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await expect
       .poll(async () => (await state(gm)).messages.slice(rolls).some((m) => m.text === label))
       .toBe(true);
-    gm.once('dialog', (d) => void d.accept());
-    await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+    await endCombat(gm);
     await expect(bar).toHaveCount(0);
   });
 
@@ -918,3 +915,12 @@ test('Bibliothek: Bild aus anderem Abenteuer übernehmen', async ({ page }) => {
     .click();
   await expect(own).toHaveCount(before + 1);
 });
+
+/** Kampf beenden (Rückfrage bestätigen) und den Belohnungsdialog überspringen, falls er kommt. */
+async function endCombat(gm: Page) {
+  gm.once('dialog', (d) => void d.accept());
+  await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+  // Der Dialog öffnet im selben Klick (synchron gerendert): kein Warten nötig.
+  const reward = gm.getByRole('dialog', { name: 'Belohnung verteilen' });
+  if (await reward.isVisible()) await reward.getByRole('button', { name: 'Überspringen' }).click();
+}

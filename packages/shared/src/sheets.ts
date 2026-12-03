@@ -92,6 +92,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           text('species', 'Volk'),
           text('background', 'Hintergrund'),
           text('alignment', 'Gesinnung'),
+          num('xp', 'Erfahrungspunkte'),
         ],
       },
       {
@@ -170,6 +171,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           area('attacks', 'Angriffe & Zauber'),
           area('features', 'Merkmale'),
           area('equipment', 'Ausrüstung'),
+          num('gold', 'Gold'),
         ],
       },
     ],
@@ -292,6 +294,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           text('ancestry', 'Abstammung'),
           text('class', 'Klasse'),
           num('level', 'Stufe'),
+          num('xp', 'Erfahrungspunkte'),
           text('title', 'Titel'),
           text('alignment', 'Gesinnung'),
           text('background', 'Hintergrund'),

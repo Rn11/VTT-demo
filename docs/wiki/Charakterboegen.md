@@ -33,12 +33,12 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 
 ### Dungeons & Dragons 5e
 
-- **Grunddaten**: Klasse & Stufe, Volk, Hintergrund, Gesinnung
+- **Grunddaten**: Klasse & Stufe, Volk, Hintergrund, Gesinnung, Erfahrungspunkte (füllt auch [Belohnung verteilen](Kampf#belohnung-verteilen-ep-und-beute))
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator, Modifikator steht neben dem Wert)
 - **Rettungswürfe** 🎲: je Attribut ein Bonusfeld
 - **Fertigkeiten** 🎲: alle 18 Fertigkeiten (Akrobatik … Wahrnehmung) als Bonusfelder
 - **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf#schadensarten-und-resistenzen-dd-5e))
-- **Fähigkeiten**: Übungen & Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung
+- **Fähigkeiten**: Übungen & Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung, Gold
 
 Rettungswürfe, Fertigkeiten und Initiative: Trag den **Gesamtbonus** ein (Attributsmodifikator + ggf. Übungsbonus). Bleibt das Feld leer, wird mit dem Modifikator des passenden Attributs gewürfelt; der Platzhalter im Feld zeigt ihn (z. B. Heimlichkeit leer, Geschicklichkeit 14 → `W20+2`).
 
@@ -60,7 +60,7 @@ Rettungswürfe, Fertigkeiten und Initiative: Trag den **Gesamtbonus** ein (Attri
 
 ### Shadowdark
 
-- **Grunddaten**: Abstammung, Klasse, Stufe, Titel, Gesinnung, Hintergrund, Gottheit
+- **Grunddaten**: Abstammung, Klasse, Stufe, Erfahrungspunkte, Titel, Gesinnung, Hintergrund, Gottheit
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator)
 - **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld)
 - **Ausrüstung**: Ausrüstung (Plätze), Gold, Talente, Zauber

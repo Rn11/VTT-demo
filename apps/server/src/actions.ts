@@ -80,6 +80,7 @@ import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
+import { handleReward, type RewardMessage } from './rewards';
 import { handleJournal, type JournalMessage } from './journal';
 import {
   sensesFromSheet,
@@ -621,6 +622,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       combat: () => (getAdventure(db, advId) ?? adv).combat,
     };
     handleEncounter(ctxE, msg as EncounterMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('reward.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleReward({ ...usesCtx, post }, msg as RewardMessage);
     return;
   }
 

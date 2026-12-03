@@ -23,6 +23,16 @@ Nur Spielleitung, unten im Reiter **Kampf**. Begegnungen gehören zur gerade ang
 
 **Schwierigkeit (D&D 5e):** Unter dem Namen steht die Einstufung nach Erfahrungspunkten (Trivial, Leicht, Mittel, Schwer, Tödlich) mit Summe der Monster-EP und angepassten EP (Multiplikator für mehrere Monster; bei weniger als 3 SC eine Stufe höher, ab 6 SC eine niedriger). Die Gruppe sind alle D&D-Charaktere von Spielern mit ihrer Stufe; gibt es keine, lassen sich Anzahl und Stufe von Hand einstellen. Die Schwellen zeigt der Tooltip. Für Monster anderer Systeme (Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg) gibt es keine Schwierigkeit, Starten funktioniert genauso.
 
+## Belohnung verteilen (EP und Beute)
+
+Nur Spielleitung. Nach **Kampf beenden** öffnet sich **Belohnung verteilen** (mit **Überspringen** schließen); jederzeit auch über den Knopf **Belohnung verteilen** im Reiter.
+
+- **Wer bekommt etwas?** Vorausgewählt sind die Spielercharaktere, die im Kampf waren (sonst alle). NSC bekommen nichts, der Server lehnt sie ab.
+- **EP gesamt:** Vorschlag = Summe der EP aller Monster im Kampf nach Herausforderungsgrad (D&D 5e, Bogenfeld Klasse „HG 1/4“). Frei änderbar. Gleichmäßig auf alle Gewählten mit EP-Feld (D&D 5e, Shadowdark) verteilt, abgerundet.
+- **Münzen gesamt:** gleichmäßig verteilt, Rest an die ersten. Ziel: Feld **Gold** (D&D 5e, Shadowdark) bzw. **Silber** (Mörk Borg); andere Bögen bekommen die Zeile „Münzen“ im Inventar.
+- **Beute:** je Zeile Gegenstand, Anzahl, Empfänger, Notiz. Landet im Inventar; gleichnamige Gegenstände (keine Waffen) werden aufgestockt.
+- **Verteilen** speichert alles auf einmal. Im Protokoll (für alle): „EP: 200 für Ada, Bo (100 je Kopf).“, „Münzen: 12 für …“, „Ada erhält 1× Heiltrank.“ Reichen die EP eines D&D-Charakters für eine höhere Stufe, meldet das Protokoll „Ada hat genug EP für Stufe 4.“ (Stufe selbst eintragen.)
+
 ## Teilnehmer
 
 Nur Spielleitung (bis zu 100 Einträge):
