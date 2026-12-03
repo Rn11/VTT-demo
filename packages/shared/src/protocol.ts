@@ -58,6 +58,8 @@ export const MAX_PLAYLIST = 100;
 export const TOKEN_HP_MIN = -9999;
 export const TOKEN_HP_MAX = 99_999;
 const hpValue = z.number().int().min(TOKEN_HP_MIN).max(TOKEN_HP_MAX);
+/** Höchstzahl Figuren, die ein Schaden/eine Heilung auf einmal trifft. */
+export const HP_DELTA_MAX_TARGETS = 50;
 
 export const fieldValue = z.union([z.string().max(5000), z.number().finite(), z.boolean()]);
 
@@ -133,6 +135,17 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('token.move'), id, x: coord, y: coord }),
   z.object({ type: z.literal('token.delete'), id }),
+  /** Nur SL: Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren; siehe `applyHpDelta`. */
+  z.object({
+    type: z.literal('token.hpDelta'),
+    ids: z.array(id).min(1).max(HP_DELTA_MAX_TARGETS),
+    delta: z
+      .number()
+      .int()
+      .min(-TOKEN_HP_MAX)
+      .max(TOKEN_HP_MAX)
+      .refine((n) => n !== 0),
+  }),
 
   // Kartensignal und geteiltes Lineal (flüchtig, nicht gespeichert)
   z.object({

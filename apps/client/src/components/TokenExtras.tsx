@@ -4,6 +4,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { CONDITION_ICONS } from './map/conditions';
+import { HpQuick } from './HpQuick';
 
 /** Grenzen wie im Protokoll (`hpValue`). */
 const HP_MIN = -9999;
@@ -140,6 +141,7 @@ export function TokenExtras({ token }: { token: Token }) {
           />
         </label>
       </div>
+      <HpQuick />
       <div className="row">
         <label className="check">
           <input

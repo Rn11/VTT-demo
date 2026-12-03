@@ -247,6 +247,19 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       .poll(async () => (await state(player)).tokens[hero.id]?.conditions)
       .toEqual(['poisoned']);
 
+    // Schaden: LP setzen, Betrag eintippen, „Schaden“ zieht ab, „Heilen“ endet beim Maximum
+    const [hpInput, hpMaxInput] = await gm.locator('.token-extras input.narrow').all();
+    await hpMaxInput!.fill('12');
+    await hpMaxInput!.press('Enter');
+    await hpInput!.fill('10');
+    await hpInput!.press('Enter');
+    await expect.poll(async () => (await state(gm)).tokens[hero.id]?.hp).toBe(10);
+    await gm.getByLabel('Betrag').fill('4');
+    await gm.getByTestId('hp-damage').click();
+    await expect.poll(async () => (await state(gm)).tokens[hero.id]?.hp).toBe(6);
+    await gm.getByTestId('hp-heal').click();
+    await expect.poll(async () => (await state(gm)).tokens[hero.id]?.hp).toBe(10);
+
     // Handout aufdecken
     await gm.getByRole('tab', { name: 'Handouts' }).click();
     await gm.getByLabel('Sichtbar für').selectOption('all');

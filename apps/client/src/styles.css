@@ -644,9 +644,9 @@ kbd {
   right: 10px;
   z-index: 5;
   display: flex;
-  gap: 8px;
-  align-items: center;
-  max-width: 260px;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
   padding: 4px 4px 4px 10px;
   font-size: 0.85rem;
   font-weight: 700;
@@ -654,6 +654,28 @@ kbd {
   background: rgba(10, 8, 6, 0.85);
   border: 1px solid var(--gold-lo);
   border-radius: 6px;
+}
+.selected-token-chip > .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.hp-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+  font-weight: 400;
+}
+.hp-quick input.narrow {
+  width: 4.5em;
+}
+.hp-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+.msg-hp {
+  margin-top: 4px;
 }
 .clocks-bar:focus-within {
   /* Offenes Formular liegt über Kampfleiste und Monster-Zug-Box. */

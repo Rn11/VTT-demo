@@ -5,6 +5,7 @@ import {
   type ErrorEntity,
   DiceError,
   PLAYER_ACTIONS,
+  applyHpDelta,
   isTemplateId,
   nextTrack,
   pauseChannel,
@@ -638,6 +639,27 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       }
       update(db, 'tokens', msg.id, { x: msg.x, y: msg.y });
       rooms.broadcastEntity(advId, 'token', { ...t, x: msg.x, y: msg.y });
+      return;
+    }
+    case 'token.hpDelta': {
+      // Erst alle prüfen (fremde ID → nichts ändern), dann anwenden; verknüpfte Bögen ziehen mit.
+      const targets = [...new Set(msg.ids)].map(token);
+      const sheetsDone = new Set<string>();
+      for (const t of targets) {
+        const hp = applyHpDelta(t.hp, t.hpMax, msg.delta);
+        if (hp === null || hp === t.hp) continue;
+        if (!t.characterId) {
+          update(db, 'tokens', t.id, { hp });
+          rooms.broadcastEntity(advId, 'token', token(t.id));
+          continue;
+        }
+        // Mehrere Figuren desselben Bogens treffen ihn nur einmal.
+        if (sheetsDone.has(t.characterId)) continue;
+        sheetsDone.add(t.characterId);
+        update(db, 'tokens', t.id, { hp });
+        writeHpToSheet(t.characterId, hp);
+        syncTokensFromSheet(t.characterId, t.id);
+      }
       return;
     }
     case 'token.delete': {

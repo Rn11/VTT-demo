@@ -1855,6 +1855,92 @@ describe('Lebenspunkte mit Bogen verknüpfen', () => {
   });
 });
 
+describe('Schaden und Heilung auf mehrere Figuren', () => {
+  it('ändert LP aller Ziele, schreibt verknüpfte Bögen mit und ist nur für die SL', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const sceneId = g.state.adventure.activeSceneId!;
+    const isChar = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'character';
+    const tokOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'token' ? m.item : null);
+    const charOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'character' ? m.item : null;
+    const hpOf = (id: string) =>
+      g.messages
+        .map(tokOf)
+        .filter((t) => t?.id === id)
+        .at(-1)?.hp;
+    const makeToken = async (name: string) =>
+      tokOf(
+        await g.act(
+          {
+            type: 'token.create',
+            sceneId,
+            name,
+            assetId: null,
+            color: '#aa3333',
+            x: 100,
+            y: 100,
+            size: 1,
+            hidden: false,
+            ownerPlayerId: null,
+          },
+          (m) => tokOf(m)?.name === name,
+        ),
+      )!;
+
+    const orc = await makeToken('Ork');
+    await g.act(
+      { type: 'token.update', id: orc.id, hp: 10, hpMax: 12 },
+      (m) => tokOf(m)?.hp === 10,
+    );
+    const plain = await makeToken('Fass');
+    const hero = await makeToken('Ada');
+    const c = charOf(
+      await g.act(
+        { type: 'character.create', name: 'Ada', templateId: 'dnd5e', ownerPlayerId: null },
+        isChar,
+      ),
+    )!;
+    await g.act({ type: 'character.update', id: c.id, values: { hp: 9, hpMax: 12 } }, isChar);
+    await g.act(
+      { type: 'token.update', id: hero.id, characterId: c.id },
+      (m) => tokOf(m)?.hp === 9,
+    );
+
+    // Schaden: beide Ziele mit LP verlieren 5, Bogen folgt; Figur ohne LP bleibt leer.
+    const sheet = g.next((m) => charOf(m)?.values['hp'] === 4);
+    await g.act(
+      { type: 'token.hpDelta', ids: [orc.id, hero.id, plain.id], delta: -5 },
+      (m) => tokOf(m)?.id === hero.id && tokOf(m)?.hp === 4,
+    );
+    await sheet;
+    expect(hpOf(orc.id)).toBe(5);
+    expect(hpOf(plain.id)).toBeNull();
+
+    // Heilung endet beim Maximum.
+    await g.act(
+      { type: 'token.hpDelta', ids: [orc.id], delta: 20 },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)?.hp === 12,
+    );
+
+    // Unbekannte ID: nichts ändert sich.
+    const bad = await g.act(
+      { type: 'token.hpDelta', ids: [orc.id, 'gibtsnicht'], delta: -3 },
+      isError,
+    );
+    expect(bad.type === 'error' && bad.code).toBe('notFound');
+    await g.settle(0);
+    expect(hpOf(orc.id)).toBe(12);
+
+    // Spieler dürfen es nicht.
+    const denied = await a.act({ type: 'token.hpDelta', ids: [orc.id], delta: -1 }, isError);
+    expect(denied.type === 'error' && denied.code).toBe('forbidden');
+  });
+});
+
 describe('Protokoll-Export', () => {
   it('liefert das ganze Protokoll, gefiltert wie live', async () => {
     const gm = await setupGm(srv.base);
