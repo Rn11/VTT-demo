@@ -81,6 +81,14 @@ Spieler sehen den SG und ihre eigenen Würfe; Würfe der SL nur als Ergebnis. Ve
 - **Ablauf** der Dauer, **✕** am Effekt (SL), Entfernen aus der Leiste oder **Kampfende** nimmt den Zustand wieder ab. Ohne Dauer (z. B. liegend) oder außerhalb eines Kampfs bleibt der Zustand, bis die SL ihn entfernt.
 - Im **D&D-Bogen** lässt sich je Zauber einstellen: Zustand bei Misserfolg, Runden, Wiederholung am Zugende. Aus dem Kompendium kommt das schon mit; eigene Einträge erkennen „… oder 1 Minute gelähmt; Wiederholung am Zugende“ bzw. „… or paralyzed for 1 minute; repeats the save at the end of each turn“.
 
+### Angriffe mit Zusatzwirkung
+
+- Manche Angriffe wirken bei **Treffer** zusätzlich: **Ghul-Klauen** lähmen (KO-Rettung SG 10, 1 Minute, Wiederholung am Zugende), der **Wolfsbiss** wirft um (ST-Rettung SG 11 oder liegend), der **Biss der Riesenspinne** vergiftet (KO-Rettung SG 11, sonst 2W8 Gift, halb bei Erfolg). Solche Schnellwürfe tragen ein **✦**; der Hinweis am Knopf nennt Rettung, SG und Folge.
+- Trifft der Angriff (oder hat das Ziel keine RK), erscheint im Protokoll direkt darunter eine **Rettungswurf-Zeile** wie bei Zaubern, nur für die getroffenen Ziele. **NSC und Monster würfelt der Server sofort**, Spieler würfeln für ihre eigenen Figuren per **🎲 Rettungswurf**.
+- Misserfolg setzt den Zustand wie bei [Zuständen aus Zaubern](#zustände-aus-zaubern) (im Kampf mit Dauer und Wiederholung am Zugende); Zusatzschaden wird per Klick angewendet (voll/halb).
+- Verdeckte Angriffe bleiben verdeckt, auch ihre Zusatzwirkung. Ein Fehlwurf löst nichts aus.
+- Einstellen im Bogen: bei **Waffen** im Inventar und bei **Schnellwürfen mit W20** (Monster) die Zeile **✦**: Rettungswurf-Attribut, **SG**, optional **Zusatzschaden** (z. B. `2W8`, halb bei Erfolg) und **Zustand** mit Runden und Wiederholung. Monster aus dem Kompendium bringen das mit; eigene Einträge erkennen „KO-Rettungswurf SG 10 oder 1 Minute gelähmt (Wiederholung am Zugende)“ bzw. „DC 11 Con save or 9 (2d8) poison (half on success)“.
+
 ## Initiative-Leiste
 
 ![Kampf aus Sicht der Spielleitung: Initiative-Leiste oben, Reihenfolge rechts, Zug-Fenster für Monster](bilder/kampf-sl.webp)

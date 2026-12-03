@@ -394,7 +394,6 @@ const MONSTERS: Record<string, MonsterEn> = {
         'Bite',
         'Melee, 5 ft. 7 (1d8+3) piercing; DC 11 Con save or 9 (2d8) poison (half on success).',
       ],
-      ['Poison', 'Poison damage of the bite.'],
       [
         'Web (Recharge 5–6)',
         'Ranged, 30/60 ft. Target is restrained (DC 12 Str check to escape; web AC 10, 5 HP).',

@@ -8,6 +8,7 @@ import { isOwn } from './CombatPanel';
 import { Icon } from './Icon';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { castSpell, quickSave } from '../lib/save';
+import { withRider } from './SheetRider';
 
 const QUICK_DICE = [20, 12, 10, 8, 6, 4] as const;
 const NO_QUICK_ROLLS: QuickRoll[] = [];
@@ -149,12 +150,14 @@ export function MonsterTurn() {
                   key={`${i}-${q.label}`}
                   type="button"
                   className="small"
-                  title={
-                    quickAttack(quickRolls, i, targets) ? t('attackHint', { names }) : q.expression
-                  }
+                  title={withRider(
+                    quickAttack(quickRolls, i, targets) ? t('attackHint', { names }) : q.expression,
+                    q,
+                  )}
                   onClick={() => roll(q.expression, q.label, quickAttack(quickRolls, i, targets))}
                 >
                   <Icon name="dice" /> {q.label}
+                  {q.onHit && ' ✦'}
                 </button>
               );
             })}

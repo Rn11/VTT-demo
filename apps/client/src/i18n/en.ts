@@ -340,6 +340,12 @@ export const en: Dict = {
   saveOnFail: 'on failure: {cond}',
   saveForRounds: '{n} rd.',
   saveRepeatShort: 'repeats at end of turn',
+  riderLabel: 'On hit',
+  riderNone: 'no rider',
+  riderDc: 'Rider DC',
+  riderDamage: 'Extra damage on failure (e.g. 2d8)',
+  riderHint: 'Targets hit roll a {save} against DC {dc}; the server rolls NPCs at once.',
+  riderSummary: '✦ {save} DC {dc}',
   effectSaveHint:
     'Saving throw at the end of each of its turns (DC {dc}); success ends the effect.',
   spellCast: 'Cast',

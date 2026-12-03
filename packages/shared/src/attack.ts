@@ -1,4 +1,5 @@
 import { parseDice, type RollResult, type RolledTerm } from './dice';
+import { parseSave, saveEffectOf, type SaveAbility, type SaveEffect } from './save';
 import type { QuickRoll } from './types';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
@@ -83,4 +84,41 @@ export function pairedDamage(rolls: readonly QuickRoll[], i: number): string | u
   const next = rolls[i + 1];
   if (!q || !next || !hasD20(q.expression) || q.label.endsWith('⚔')) return undefined;
   return next.label.endsWith('⚔') ? next.expression : undefined;
+}
+
+/**
+ * Zusatzwirkung eines Angriffs (Ghul-Klaue, Wolfsbiss, Giftbiss): Bei Treffer würfeln die
+ * getroffenen Ziele einen Rettungswurf gegen `dc`; Misserfolg = Zustand und/oder Zusatzschaden.
+ */
+export interface AttackRider extends SaveEffect {
+  ability: SaveAbility;
+  dc: number;
+  /** Zusatzschaden halb bei Erfolg (sonst keiner). */
+  half: boolean;
+  /** Zusatzschaden bei Misserfolg, z. B. „2d8“. */
+  damage?: string;
+}
+
+/** Würfelausdruck in Klammern hinter dem Rettungswurf („… sonst 9 (2W8) Gift“). */
+const RIDER_DAMAGE = /\((\d{1,2}[dW]\d{1,3}(?:\s*[+-]\s*\d{1,3})?)\)/;
+
+/**
+ * Zusatzwirkung aus dem Text eines Angriffs lesen: „KO-Rettungswurf SG 10 oder 1 Minute gelähmt
+ * (Wiederholung am Zugende)“ bzw. „DC 11 Con save or 9 (2d8) poison (half on success)“.
+ * null = kein Rettungswurf mit SG oder weder Zustand noch Zusatzschaden.
+ */
+export function parseRider(text: string): AttackRider | null {
+  const s = parseSave(text);
+  if (!s?.dc) return null;
+  const at = Math.max(0, text.search(/Rettungswurf|\bsav(?:ing throw|e)\b/i));
+  const dm = RIDER_DAMAGE.exec(text.slice(at));
+  const damage = dm ? dm[1]!.replace(/W/g, 'd').replace(/\s/g, '') : undefined;
+  if (!s.condition && !damage) return null;
+  return {
+    ability: s.ability,
+    dc: s.dc,
+    half: Boolean(damage) && s.half,
+    ...(damage ? { damage } : {}),
+    ...saveEffectOf(s),
+  };
 }

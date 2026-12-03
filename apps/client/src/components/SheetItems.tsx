@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { Icon } from './Icon';
 import { SheetWeapon } from './SheetWeapon';
 import { SheetSpell } from './SheetSpell';
+import { SheetRider } from './SheetRider';
 
 type Kind = SheetItem['kind'];
 
@@ -212,6 +213,14 @@ export function SheetItems({ c, kind, editable }: Props) {
             editable={editable}
             onChange={(weapon) => patch(index, { weapon })}
           />
+          {weaponAttack(c, it) && (
+            <SheetRider
+              rider={it.onHit}
+              editable={editable}
+              name={it.name}
+              onChange={(onHit) => patch(index, { onHit })}
+            />
+          )}
           <SheetSpell
             c={c}
             it={it}

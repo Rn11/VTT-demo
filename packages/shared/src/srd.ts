@@ -503,7 +503,6 @@ const MONSTERS: CompendiumEntry[] = [
           '1d8+3',
           'Nahkampf, 1,5 m. 7 (1W8+3) Stich; KO-Rettungswurf SG 11, sonst 9 (2W8) Gift (halb bei Erfolg).',
         ),
-        a('Gift', null, '2d8', 'Giftschaden des Bisses.'),
         a(
           'Netz (Aufladung 5–6)',
           5,

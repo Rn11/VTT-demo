@@ -69,7 +69,7 @@ export function weaponQuickRolls(
     const a = it.qty > 0 ? weaponAttack(c, it) : null;
     return a
       ? [
-          { label: it.name, expression: a.attack },
+          { label: it.name, expression: a.attack, ...(it.onHit ? { onHit: it.onHit } : {}) },
           { label: `${it.name} ⚔`, expression: a.damage },
         ]
       : [];

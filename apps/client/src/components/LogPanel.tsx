@@ -24,6 +24,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { SaveLog } from './SaveLog';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
+import { withRider } from './SheetRider';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
@@ -447,10 +448,11 @@ export function LogPanel() {
                   key={i}
                   type="button"
                   className={`small ${attack ? '' : 'secondary'}`}
-                  title={attack ? t('attackHint', { names }) : q.expression}
+                  title={withRider(attack ? t('attackHint', { names }) : q.expression, q)}
                   onClick={() => roll(q.expression, q.label, attack)}
                 >
                   <Icon name="dice" /> {q.label}
+                  {q.onHit && ' ✦'}
                   {attack && ' 🎯'}
                 </button>
               );
