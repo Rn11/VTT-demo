@@ -1,3 +1,4 @@
+import { tempOrNull } from './hplink';
 import fs from 'node:fs';
 import path from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
@@ -500,7 +501,7 @@ async function writeImport(
         t.hidden ? 1 : 0,
         t.hp ?? null,
         t.hpMax ?? null,
-        t.hpTemp ?? null,
+        tempOrNull(t.hpTemp),
         t.hpVisible ? 1 : 0,
         JSON.stringify(t.conditions ?? []),
         t.locked ? 1 : 0,

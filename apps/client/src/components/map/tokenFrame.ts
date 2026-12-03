@@ -136,10 +136,10 @@ export function hpArcGeometry(r: number, rim: number): { radius: number; width: 
   return { radius: r + rim * 0.35 + width * 0.9, width };
 }
 
-/** LP als Bogen über der Figur: dunkle Rinne, farbige Füllung, Glanz und Viertel-Marken. */
 /** Farbe des Bogens für temporäre LP (kühles Blau, hebt sich vom LP-Verlauf ab). */
 const TEMP_HP_COLOR = 0x7cc4ff;
 
+/** LP als Bogen über der Figur: dunkle Rinne, farbige Füllung, Glanz und Viertel-Marken. */
 export function drawHpArc(
   g: Graphics,
   r: number,
