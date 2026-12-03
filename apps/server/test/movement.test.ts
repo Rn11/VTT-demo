@@ -1,0 +1,218 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Character, Combat, Message, ServerMessage, Token } from '@vtt/shared';
+import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
+
+let srv: Server;
+const open: Client[] = [];
+
+beforeEach(async () => {
+  srv = await startServer();
+});
+afterEach(async () => {
+  open.splice(0).forEach((c) => c.close());
+  await srv.close();
+});
+
+const tokOf = (m: ServerMessage): Token | null =>
+  m.type === 'upsert' && m.kind === 'token' ? (m.item as Token) : null;
+const charOf = (m: ServerMessage): Character | null =>
+  m.type === 'upsert' && m.kind === 'character' ? (m.item as Character) : null;
+const combatOf = (m: ServerMessage): Combat | null => (m.type === 'combat' ? m.state : null);
+const msgOf = (m: ServerMessage): Message | null => (m.type === 'message' ? m.item : null);
+
+/** SL + Spieler Alex; Ada (Bewegung 9 m) bei Feld 2, Ork (6 m) direkt daneben bei 3. Raster 1,5 m. Ada am Zug. */
+async function setup() {
+  const gm = await setupGm(srv.base);
+  const adv = await createAdventure(gm, true);
+  const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+  const g = await Client.connect(srv.base, adv.id, gm);
+  const a = await Client.connect(srv.base, adv.id, alex);
+  open.push(g, a);
+  const alexId = a.state.me.playerId!;
+  const scene = g.state.scenes.find((s) => s.id === g.state.adventure.activeSceneId)!;
+  const cell = scene.gridSize;
+  g.send({ type: 'fog.update', sceneId: scene.id, enabled: false });
+  await g.settle(g.messages.length);
+  const center = (n: number) => (n + 60) * cell + cell / 2;
+  const makeToken = async (name: string, cx: number, owner: string | null) =>
+    tokOf(
+      await g.act(
+        {
+          type: 'token.create',
+          sceneId: scene.id,
+          name,
+          assetId: null,
+          color: '#aa3333',
+          x: center(cx),
+          y: center(2),
+          size: 1,
+          hidden: false,
+          ownerPlayerId: owner,
+        },
+        (m) => tokOf(m)?.name === name,
+      ),
+    )!;
+  const makeSheet = async (name: string, owner: string | null, speed: number) => {
+    const c = charOf(
+      await g.act(
+        { type: 'character.create', name, templateId: 'dnd5e', ownerPlayerId: owner },
+        (m) => charOf(m)?.name === name,
+      ),
+    )!;
+    await g.act(
+      { type: 'character.update', id: c.id, values: { hp: 20, hpMax: 20, ac: 12, speed } },
+      (m) => charOf(m)?.id === c.id && charOf(m)!.values['speed'] === speed,
+    );
+    return c;
+  };
+  const link = (tok: Token, c: Character) =>
+    g.act(
+      { type: 'token.update', id: tok.id, characterId: c.id },
+      (m) => tokOf(m)?.id === tok.id && tokOf(m)?.characterId === c.id,
+    );
+  const ada = await makeSheet('Ada', alexId, 9);
+  const adaTok = await makeToken('Ada', 2, alexId);
+  await link(adaTok, ada);
+  const orcSheet = await makeSheet('Ork', null, 6);
+  const orc = await makeToken('Ork', 3, null);
+  await link(orc, orcSheet);
+  await g.act(
+    {
+      type: 'combat.add',
+      entries: [
+        { name: 'Ada', tokenId: adaTok.id, characterId: ada.id, hidden: false, initiative: 20 },
+        { name: 'Ork', tokenId: orc.id, characterId: orcSheet.id, hidden: false, initiative: 5 },
+      ],
+    },
+    (m) => (combatOf(m)?.combatants.length ?? 0) === 2,
+  );
+  await g.act({ type: 'combat.start' }, (m) => !!combatOf(m)?.active);
+  await a.settle(a.messages.length);
+  const move = (c: Client, tok: Token, cx: number, drag?: boolean) =>
+    c.act(
+      { type: 'token.move', id: tok.id, x: center(cx), y: center(2), ...(drag ? { drag } : {}) },
+      (m) => m.type === 'error' || (tokOf(m)?.id === tok.id && tokOf(m)!.x === center(cx)),
+    );
+  const movedOf = (c: Client, name: string) => {
+    const last = [...c.messages].reverse().map(combatOf).find(Boolean)!;
+    return last.combatants.find((x) => x.name === name)?.moved ?? 0;
+  };
+  return { g, a, adaTok, orc, cell, center, move, movedOf };
+}
+
+describe('Bewegung im Kampf', () => {
+  it('zählt die Strecke und stoppt Spieler an der Bewegungsrate', async () => {
+    const { g, a, adaTok, move, movedOf, center } = await setup();
+    expect((await move(a, adaTok, 0)).type).toBe('upsert');
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(3);
+    // 3 + 6 = 9 m: genau ausgeschöpft.
+    await move(a, adaTok, 4);
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(9);
+    // Weiter geht es nicht; Figur bleibt stehen.
+    const since = a.messages.length;
+    const err = await move(a, adaTok, 5);
+    expect(err.type === 'error' && err.code).toBe('movementExceeded');
+    expect(err.type === 'error' && err.params).toEqual({ left: 0 });
+    const back = (await a.settle(since)).map(tokOf).filter(Boolean).at(-1)!;
+    expect(back.x).toBe(center(4));
+    // Spielleitung darf überschreiten.
+    expect((await move(g, adaTok, 6)).type).toBe('upsert');
+    await g.settle(g.messages.length);
+    expect(movedOf(g, 'Ada')).toBe(12);
+  });
+
+  it('Spurt verdoppelt, liegend halbiert, Zugwechsel setzt zurück', async () => {
+    const { g, a, adaTok, move, movedOf } = await setup();
+    await g.act(
+      { type: 'token.update', id: adaTok.id, conditions: ['prone'] },
+      (m) => tokOf(m)?.id === adaTok.id && tokOf(m)!.conditions.includes('prone'),
+    );
+    await a.settle(a.messages.length);
+    // Liegend: 4,5 m. 3 Felder gehen, 4 nicht.
+    expect((await move(a, adaTok, -2)).type).toBe('error');
+    await a.act({ type: 'combat.dash', on: true }, (m) => !!combatOf(m)?.combatants[0]?.dash);
+    expect((await move(a, adaTok, -2)).type).toBe('upsert');
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(6);
+    await a.act(
+      { type: 'combat.next' },
+      (m) => combatOf(m)?.combatants[1]?.id === combatOf(m)?.currentId,
+    );
+    await g.act({ type: 'combat.next' }, (m) => combatOf(m)?.round === 2);
+    const c = [...g.messages].reverse().map(combatOf).find(Boolean)!;
+    expect(c.combatants[0]).toMatchObject({ moved: 0, dash: false });
+  });
+
+  it('gepackt: keine Bewegung; Spieler dürfen keinen fremden Spurt setzen', async () => {
+    const { g, a, adaTok, move } = await setup();
+    await g.act(
+      { type: 'token.update', id: adaTok.id, conditions: ['grappled'] },
+      (m) => tokOf(m)?.id === adaTok.id && tokOf(m)!.conditions.includes('grappled'),
+    );
+    await a.settle(a.messages.length);
+    const err = await move(a, adaTok, 1);
+    expect(err.type === 'error' && err.code).toBe('movementExceeded');
+    await a.act(
+      { type: 'combat.next' },
+      (m) => combatOf(m)?.currentId === combatOf(m)?.combatants[1]?.id,
+    );
+    const deny = await a.act({ type: 'combat.dash', on: true }, (m) => m.type === 'error');
+    expect(deny.type === 'error' && deny.code).toBe('forbidden');
+  });
+
+  it('kleine Schritte unter einem halben Feld zählen mit', async () => {
+    const { a, adaTok, cell, movedOf } = await setup();
+    // Zehn Schritte à 0,4 Feld = 4 Felder = 6 m (kein Schlupfloch durch Runden).
+    for (let i = 1; i <= 10; i++) {
+      const x = adaTok.x - Math.round(i * 0.4 * cell);
+      await a.act(
+        { type: 'token.move', id: adaTok.id, x, y: adaTok.y },
+        (m) => m.type === 'error' || (tokOf(m)?.id === adaTok.id && tokOf(m)!.x === x),
+      );
+    }
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBeCloseTo(6, 0);
+  });
+
+  it('Ziehen zählt einmal vom Startpunkt', async () => {
+    const { a, adaTok, move, movedOf } = await setup();
+    await move(a, adaTok, 1, true);
+    await move(a, adaTok, 0, true);
+    await move(a, adaTok, 1, true);
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(0);
+    await move(a, adaTok, 0);
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(3);
+  });
+
+  it('Gelegenheitsangriff: SL bekommt verdeckten Hinweis, Spieler nicht', async () => {
+    const { g, a, adaTok, orc, move } = await setup();
+    const gSince = g.messages.length;
+    const aSince = a.messages.length;
+    await move(a, adaTok, 0);
+    const gm = (await g.settle(gSince)).map(msgOf).filter(Boolean);
+    const hint = gm.find((m) => m!.i18n?.key === 'logOpportunity')!;
+    expect(hint.hidden).toBe(true);
+    expect(hint.i18n!.params).toMatchObject({ attackerId: orc.id, targetId: adaTok.id });
+    const pl = (await a.settle(aSince)).map(msgOf).filter(Boolean);
+    expect(pl.some((m) => m!.i18n?.key === 'logOpportunity')).toBe(false);
+  });
+
+  it('kein Hinweis, wenn die Figur in Reichweite bleibt oder kampfunfähig ist', async () => {
+    const { g, a, adaTok, orc, move } = await setup();
+    const gSince = g.messages.length;
+    // Von 2 auf 4: am Ork (3) vorbei, bleibt daneben.
+    await move(a, adaTok, 4);
+    await move(a, adaTok, 2);
+    await g.act(
+      { type: 'token.update', id: orc.id, conditions: ['stunned'] },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)!.conditions.includes('stunned'),
+    );
+    await move(a, adaTok, 0);
+    const gm = (await g.settle(gSince)).map(msgOf).filter(Boolean);
+    expect(gm.some((m) => m!.i18n?.key === 'logOpportunity')).toBe(false);
+  });
+});

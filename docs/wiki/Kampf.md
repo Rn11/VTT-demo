@@ -180,6 +180,27 @@ Schmale Leiste über der Karte, nur während eines Kampfs:
 - links „Runde {n}“, dann alle sichtbaren Einträge in Reihenfolge
 - aktueller Zug hervorgehoben
 - Effekte erscheinen als ✦ mit Anzahl; im Tooltip stehen Name und Restdauer
+- beim Eintrag am Zug: 👣 **Restbewegung** (siehe unten)
+
+## Bewegung im Kampf (D&D 5e)
+
+Der Server zählt die Strecke der Figur am Zug mit (Felder, Diagonale wie gerade; Raster in m oder ft). Anzeige dezent in der Initiative-Leiste und im Kampf-Reiter: „👣 6/9 m“ = übrig/gesamt.
+
+- **Bewegungsrate** aus dem Bogen (Feld „Bewegungsrate“, Monster aus dem Kompendium bringen sie mit). Ohne Wert: nur „x m bewegt“, keine Grenze.
+- **🏃 Spurt**: doppelte Bewegung in diesem Zug (SL oder Besitzer der Figur schalten um).
+- **liegend**: halbe Bewegung (Kriechen kostet doppelt). **gepackt**, festgesetzt, gelähmt, betäubt, bewusstlos: keine Bewegung.
+- Neuer Zug: Zähler und Spurt beginnen von vorn.
+- **Spieler** können nicht weiter ziehen; die Figur springt zurück und es erscheint „Zu weit: … noch x m“. **SL darf überschreiten** (Anzeige wird rot).
+- Ziehen zählt einmal vom Startpunkt bis zum Loslassen, Hin-und-her-Wackeln zählt nicht.
+- Nur die Figur am Zug zählt; SL-Verschieben anderer Figuren (z. B. Stoßen) bleibt frei.
+
+### Gelegenheitsangriff
+
+Verlässt die Figur am Zug die Nahkampfreichweite (direkt daneben) eines handlungsfähigen Feindes, meldet das Protokoll „Gelegenheitsangriff möglich: {Feind} gegen {Figur}“ mit Knopf **⚔ Gelegenheitsangriff**: würfelt den ersten Nahkampfangriff aus dem Bogen des Feindes gegen die Figur (normaler Angriff mit RK, Schaden, Zusatzwirkung).
+
+- Darf ein Monster/NSC zuschlagen, sieht nur die SL den Hinweis (verdeckt). Darf eine Spielerfigur zuschlagen, sehen alle den Hinweis; Knopf für SL und Besitzer.
+- Bleibt die Figur daneben (am Feind vorbeigehen) oder ist der Feind bewusstlos/gelähmt/betäubt/auf 0 TP: kein Hinweis.
+- Reichweite 3 m (Peitsche, große Monster) und Reaktionen werden nicht mitgezählt; Entscheidung bleibt bei der SL.
 
 ## Effekte mit Rundendauer
 

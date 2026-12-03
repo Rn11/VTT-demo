@@ -114,6 +114,7 @@ export const CONDITIONS = [
   'burning',
   'blessed',
   'paralyzed',
+  'grappled',
 ] as const;
 export type Condition = (typeof CONDITIONS)[number];
 

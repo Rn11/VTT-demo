@@ -25,6 +25,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { DeathSaveButton } from './DeathSaveButton';
 import { SaveLog } from './SaveLog';
+import { OpportunityButton } from './OpportunityButton';
 import { QuickRollButtons, type QuickAttack } from './QuickRollButtons';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
@@ -190,7 +191,15 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           )}
         </>
       ) : (
-        <div className="msg-text">{messageText(m)}</div>
+        <div className="msg-text">
+          {messageText(m)}
+          {m.i18n?.key === 'logOpportunity' && (
+            <>
+              {' '}
+              <OpportunityButton m={m} />
+            </>
+          )}
+        </div>
       )}
       {m.save && <SaveLog messageId={m.id} save={m.save} damage={m.roll?.total ?? null} />}
       {m.whisperTo && <WhisperNote to={m.whisperTo} />}

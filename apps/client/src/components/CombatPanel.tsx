@@ -8,6 +8,7 @@ import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
 import { Icon } from './Icon';
 import { TurnRolls } from './TurnRolls';
+import { MoveBudget } from './MoveBudget';
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
 export function isOwn(s: GameState, c: Combatant): boolean {
@@ -133,6 +134,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
         <div className="combatant-name">
           <strong>{c.name}</strong>
           {current && <span className="turn-tag">{t('combatOnTurn')}</span>}
+          {current && <MoveBudget c={c} />}
         </div>
         <div className="combatant-tools">
           {(isGm || (own && c.initiative === null)) && (
@@ -384,6 +386,12 @@ export function InitiativeBar() {
           title={c.effects.map((e) => `${e.name} (${t('effectLeft', { n: e.rounds })})`).join(', ')}
         >
           {c.name}
+          {c.id === combat.currentId && (
+            <>
+              {' '}
+              <MoveBudget c={c} />
+            </>
+          )}
           {c.effects.length > 0 && (
             <span className="fx">
               {' '}

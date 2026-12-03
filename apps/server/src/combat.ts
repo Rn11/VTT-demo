@@ -66,7 +66,10 @@ export function advance(
       expired.push({ combatant: next, effect: e.name, ended: e });
       return false;
     });
-  const combatants = list.map((c, i) => (i === nextIdx ? { ...c, effects } : c));
+  // Neuer Zug: Bewegung und Spurt zurücksetzen.
+  const combatants = list.map((c, i) =>
+    i === nextIdx ? { ...c, effects, moved: 0, dash: false } : c,
+  );
   return { combat: { ...combat, round, currentId: next.id, combatants }, expired };
 }
 
@@ -114,11 +117,13 @@ function ownedBy(ctx: CombatCtx, c: Combatant, playerId: string): boolean {
   return false;
 }
 
+export function saveCombat(db: Db, rooms: Rooms, advId: string, combat: Combat): void {
+  db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(JSON.stringify(combat), advId);
+  rooms.broadcastCombat(advId, combat);
+}
+
 function save(ctx: CombatCtx, combat: Combat): void {
-  ctx.db
-    .prepare('UPDATE adventures SET combat = ? WHERE id = ?')
-    .run(JSON.stringify(combat), ctx.adv.id);
-  ctx.rooms.broadcastCombat(ctx.adv.id, combat);
+  saveCombat(ctx.db, ctx.rooms, ctx.adv.id, combat);
 }
 
 const deny = (): never => {
@@ -272,6 +277,17 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const { combat: next, expired } = advance(afterSaves, (c) => fallenNpc(ctx, c));
       save(ctx, next);
       announceExpired(ctx, next, expired);
+      return;
+    }
+    case 'combat.dash': {
+      if (!combat.active) throw new ActionError('noCombat');
+      const cur = combat.combatants.find((c) => c.id === combat.currentId);
+      if (!cur) throw new ActionError('notFound', { what: 'combatant' });
+      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
+      save(
+        ctx,
+        patch(combat, cur.id, (c) => ({ ...c, dash: msg.on })),
+      );
       return;
     }
     case 'combat.prev':

@@ -24,7 +24,7 @@ type StoreState = {
   ping: { x: number; y: number } | null;
   audio: { assetId: string | null; playing: boolean } | null;
   adventure: { activeSceneId: string | null };
-  scenes: Record<string, { name: string }>;
+  scenes: Record<string, { name: string; gridSize: number }>;
   messages: { text: string; save?: { dc: number } | null }[];
 };
 
@@ -778,6 +778,44 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await box.getByTestId('cover-pick').selectOption('auto');
     await gm.getByLabel('Ich spiele als').selectOption('');
     await gm.keyboard.press('Escape');
+  });
+
+  test('Bewegung im Kampf: Restbewegung und Spurt', async () => {
+    const st = await state(gm);
+    const cell = st.scenes[st.adventure.activeSceneId!]?.gridSize ?? 70;
+    const goblin = Object.values(st.tokens).find(
+      (t) =>
+        t.name.startsWith('Goblin') &&
+        t.characterId &&
+        st.characters[t.characterId]?.templateId === 'dnd5e',
+    )!;
+    // Nur den Goblin in den Kampf (Auswahl direkt im Store).
+    await gm.evaluate((id) => {
+      type Vtt = { getState(): { selectToken(id: string | null): void } };
+      (window as unknown as { __vtt: Vtt }).__vtt.getState().selectToken(id);
+    }, goblin.id);
+    await gm.getByRole('tab', { name: 'Kampf' }).click();
+    await gm.getByRole('button', { name: /Ausgewählte hinzufügen \(1\)/ }).click();
+    await gm.keyboard.press('Escape');
+    await gm.getByRole('button', { name: /Kampf beginnen/ }).click();
+    const bar = gm.locator('.initiative-bar');
+    await expect(bar.locator('li.current')).toContainText('Goblin');
+    const budget = bar.getByTestId('move-budget');
+    await expect(budget).toContainText('9/9 m');
+    // Zwei Felder ziehen: 3 m verbraucht.
+    const from = await toPage(gm, goblin.x, goblin.y);
+    const to = await toPage(gm, goblin.x + 2 * cell, goblin.y);
+    await gm.mouse.move(from.x, from.y);
+    await gm.mouse.down();
+    await gm.mouse.move(to.x, to.y, { steps: 6 });
+    await gm.mouse.up();
+    await expect(budget).toContainText('6/9 m');
+    // Spurt verdoppelt die Bewegung.
+    await budget.getByRole('button', { name: 'Spurt' }).click();
+    await expect(budget).toContainText('15/18 m');
+    gm.once('dialog', (d) => void d.accept());
+    await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+    await expect(bar).toHaveCount(0);
   });
 
   test('Tagebuch und Teilnehmerverwaltung', async () => {
