@@ -30,6 +30,7 @@ import { MeasureLayer } from './map/MeasureLayer';
 import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { PingLayer } from './map/PingLayer';
+import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
 import { InitiativeBar } from './CombatPanel';
@@ -130,6 +131,8 @@ class MapRenderer {
   private ruler: { x: number; y: number } | null = null;
   private draw = new DrawController();
   private pings: PingLayer;
+  /** Fußspuren laufender Figuren (nur Darstellung). */
+  private trail = new TrailLayer();
   private lastPing = 0;
   private remoteRulers = new Map<string, MeasureLayer>();
   /** Zeitpunkt des letzten gesendeten Lineal-Updates; 0 = nichts geteilt. */
@@ -155,6 +158,7 @@ class MapRenderer {
       this.grid,
       this.draw.layer.root,
       this.lighting.glow,
+      this.trail.root,
       this.tokenLayer,
       this.lighting.dark,
       this.fog.root,
@@ -194,6 +198,7 @@ class MapRenderer {
       v.setZoom(zoom);
       busy = v.tick(now, ticker.deltaMS) || busy;
     }
+    busy = this.tickTrail(now) || busy;
     const fading = this.updateLighting(now, ticker.deltaMS);
     const casting = this.draw.layer.tickCasts(now);
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
@@ -201,6 +206,25 @@ class MapRenderer {
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
     this.weather.tick(now, this.app.screen.width, this.app.screen.height);
   };
+
+  /** Laufende Figuren (gezogen oder gleitend) hinterlassen Fußspuren. */
+  private tickTrail(now: number): boolean {
+    const s = this.state;
+    const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
+    if (!s || !scene || useMotion.getState().reduced) {
+      this.trail.clear();
+      return false;
+    }
+    for (const [id, view] of this.tokens) {
+      const tok = s.tokens[id];
+      if (!tok) continue;
+      const moving = view.gliding || (this.drag?.id === id && this.drag.moved);
+      const size = printSize(scene.gridSize, tok.size);
+      this.trail.follow(id, view.root.x, view.root.y, moving, size, now);
+    }
+    if (this.tokens.size < this.trail.walkerCount) this.trail.keep(new Set(this.tokens.keys()));
+    return this.trail.tick(now);
+  }
 
   /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen). */
   private updateLighting(now: number, dtMs: number): boolean {
@@ -321,6 +345,7 @@ class MapRenderer {
     this.urlTimer = undefined;
     this.tokensShown = null;
     this.sceneId = null;
+    this.trail.clear();
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
     this.grid.clear();
     for (const v of this.tokens.values()) v.destroy();
@@ -792,6 +817,7 @@ class MapRenderer {
     this.measureLayer.destroy();
     this.draw.destroy();
     this.pings.destroy();
+    this.trail.destroy();
     for (const r of this.remoteRulers.values()) r.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
