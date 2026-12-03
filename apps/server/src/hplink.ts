@@ -1,11 +1,13 @@
 import {
   LIGHT_MAX,
+  SENSES,
   TOKEN_HP_MAX,
   TOKEN_HP_MIN,
   getTemplate,
   metersToCells,
   type Character,
   type Scene,
+  type Sense,
   type Token,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -42,21 +44,34 @@ export function hpFromSheet(
   return { hp: hp ?? t.hp, hpMax: max ?? t.hpMax, hpTemp: tempOrNull(temp) };
 }
 
-/** Höchste Dunkelsicht im Bogen (Meter). */
-const SHEET_DARKVISION_MAX = 1000;
+/** Höchste Sinnesreichweite im Bogen (Meter). */
+const SHEET_SENSE_MAX = 1000;
 
 /**
- * Dunkelsicht der Figur (Felder) aus dem Bogenfeld `darkvision` (Meter, Szenenraster).
+ * Sinn der Figur (Felder) aus dem gleichnamigen Bogenfeld (Meter, Szenenraster), z. B. `darkvision`.
  * Leeres Feld oder keine Szene: Wert der Figur bleibt (zurücknehmen mit 0).
  */
-export function darkvisionFromSheet(
+export function senseFromSheet(
   c: Character,
   scene: Pick<Scene, 'gridDistance' | 'gridUnit'> | undefined,
+  sense: Sense,
   current: number,
 ): number {
-  const m = sheetNumber(c.values['darkvision'], 0, SHEET_DARKVISION_MAX);
+  const m = sheetNumber(c.values[sense], 0, SHEET_SENSE_MAX);
   if (m === null || !scene) return current;
   return Math.min(LIGHT_MAX, metersToCells(scene, m));
+}
+
+/** Alle Sinne der Figur aus dem Bogen. */
+export function sensesFromSheet(
+  c: Character,
+  scene: Pick<Scene, 'gridDistance' | 'gridUnit'> | undefined,
+  t: Pick<Token, Sense>,
+): Pick<Token, Sense> {
+  return Object.fromEntries(SENSES.map((s) => [s, senseFromSheet(c, scene, s, t[s])])) as Pick<
+    Token,
+    Sense
+  >;
 }
 
 /** Alle Figuren, die mit diesem Bogen verknüpft sind. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Scene, Token } from '@vtt/shared';
-import { playerSight } from '../src/sight';
+import { playerDarkView, playerSight } from '../src/sight';
 
 const scene = {
   id: 's1',
@@ -21,6 +21,10 @@ const token = (over: Partial<Token>): Token =>
     size: 1,
     light: 0,
     darkvision: 0,
+    blindsight: 0,
+    tremorsense: 0,
+    truesight: 0,
+    conditions: [],
     hidden: false,
     ownerPlayerId: 'p1',
     ...over,
@@ -50,5 +54,55 @@ describe('Spielersicht', () => {
     const lit = playerSight({ ...scene, darkness: 0.2 }, [], 'p1');
     expect(lit.walls([[1500, 1500, 1800, 1500]])).toHaveLength(1);
     expect(lit.seesToken(token({ x: 1900 }))).toBe(true);
+  });
+
+  it('Unsichtbare SL-Figuren nur mit Blindsicht, Erschütterungssinn oder Wahrer Sicht in Reichweite', () => {
+    const lit = { ...scene, darkness: 0 };
+    const ghost = token({ id: 'g', ownerPlayerId: null, x: 300, conditions: ['invisible'] });
+    expect(playerSight(lit, [token({}), ghost], 'p1').seesToken(ghost)).toBe(false);
+    for (const sense of ['blindsight', 'tremorsense', 'truesight'] as const) {
+      const near = playerSight(lit, [token({ [sense]: 4 }), ghost], 'p1');
+      expect(near.seesToken(ghost)).toBe(true);
+      const short = playerSight(lit, [token({ [sense]: 2 }), ghost], 'p1');
+      expect(short.seesToken(ghost)).toBe(false);
+    }
+    // Wand dazwischen hält alle Sinne auf.
+    const walled = { ...lit, walls: [[200, 0, 200, 400]] } as Scene;
+    expect(playerSight(walled, [token({ truesight: 6 }), ghost], 'p1').seesToken(ghost)).toBe(
+      false,
+    );
+    // Unsichtbare Gefährten (Spielerfiguren) bleiben sichtbar.
+    const ally = { ...ghost, ownerPlayerId: 'p2' };
+    expect(playerSight(lit, [token({}), ally], 'p1').seesToken(ally)).toBe(true);
+  });
+
+  it('Erschütterungssinn zeigt Figuren im Dunkeln, Blindsicht und Wahre Sicht auch die Karte', () => {
+    const foe = token({ id: 'f', ownerPlayerId: null, x: 300 });
+    expect(playerSight(scene, [token({}), foe], 'p1').seesToken(foe)).toBe(false);
+    const tremor = playerSight(scene, [token({ tremorsense: 4 }), foe], 'p1');
+    expect(tremor.seesToken(foe)).toBe(true);
+    expect(tremor.walls([[300, 50, 300, 150]])).toEqual([]);
+    for (const sense of ['blindsight', 'truesight'] as const) {
+      const s = playerSight(scene, [token({ [sense]: 4 }), foe], 'p1');
+      expect(s.seesToken(foe)).toBe(true);
+      expect(s.walls([[300, 50, 300, 150]])).toHaveLength(1);
+    }
+  });
+
+  it('Licht unsichtbarer SL-Figuren verrät nichts; bewusstlose Figuren nehmen nichts wahr', () => {
+    const ghost = token({
+      id: 'g',
+      ownerPlayerId: null,
+      x: 600,
+      light: 2,
+      conditions: ['invisible'],
+    });
+    const blind = playerSight(scene, [token({}), ghost], 'p1');
+    expect(playerDarkView(scene, [token({}), ghost], 'p1').lights).toEqual([]);
+    expect(blind.seesToken(ghost)).toBe(false);
+    const sees = playerDarkView(scene, [token({ truesight: 12 }), ghost], 'p1');
+    expect(sees.lights.length).toBeGreaterThan(1);
+    const out = token({ truesight: 12, conditions: ['unconscious'] });
+    expect(playerSight(scene, [out, ghost], 'p1').seesToken(ghost)).toBe(false);
   });
 });

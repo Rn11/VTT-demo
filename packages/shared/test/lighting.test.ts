@@ -5,6 +5,8 @@ import {
   darkvisionMeters,
   lightAt,
   metersToCells,
+  perceivedConditions,
+  senseMeters,
   sightAdvantage,
   viewOf,
 } from '../src/lighting';
@@ -101,5 +103,61 @@ describe('Dunkelsicht aus Sinnen', () => {
   it('rechnet in Felder der Szene um', () => {
     expect(metersToCells({ gridDistance: 1.5, gridUnit: 'm' }, 18)).toBe(12);
     expect(metersToCells({ gridDistance: 5, gridUnit: 'ft' }, 18)).toBe(12);
+  });
+});
+
+describe('Besondere Sinne', () => {
+  const with_ = (x: number, senses: Record<string, number>, conditions: Condition[] = []) => ({
+    ...tok(x, 0, 0, conditions),
+    ...senses,
+  });
+
+  it('Blindsicht und Erschütterungssinn: Dunkelheit, blind, unsichtbar egal – nur in Reichweite', () => {
+    for (const sense of ['blindsight', 'tremorsense']) {
+      const o = with_(0, { [sense]: 2 }, ['blinded']);
+      expect(viewOf(scene(1), [], o, tok(100, 0, 0, ['invisible']))).toBe('clear');
+      expect(viewOf(scene(1), [], o, tok(500))).toBe('none');
+      expect(viewOf(scene(1, [[50, 0, 50, 200]]), [], o, tok(100))).toBe('none');
+    }
+    // Bewusstlos nimmt auch Blindsicht nichts wahr.
+    expect(viewOf(scene(0), [], with_(0, { blindsight: 2 }, ['unconscious']), tok(100))).toBe(
+      'none',
+    );
+  });
+
+  it('Wahre Sicht: sieht Unsichtbares und im Dunkeln hell, hilft aber nicht gegen blind', () => {
+    const o = with_(0, { truesight: 2 });
+    expect(viewOf(scene(1), [], o, tok(100, 0, 0, ['invisible']))).toBe('clear');
+    expect(viewOf(scene(1), [], o, tok(500, 0, 0, ['invisible']))).toBe('none');
+    expect(viewOf(scene(0), [], with_(0, { truesight: 2 }, ['blinded']), tok(100))).toBe('none');
+  });
+
+  it('Reichweiten aus Sinne-Texten (deutsch/englisch, Meter/Fuß)', () => {
+    const de = 'Blindsicht 9 m, Erschütterungssinn 18 m, Wahre Sicht 36 m, Dunkelsicht 18 m';
+    expect(senseMeters(de, 'blindsight')).toBe(9);
+    expect(senseMeters(de, 'tremorsense')).toBe(18);
+    expect(senseMeters(de, 'truesight')).toBe(36);
+    expect(senseMeters(de, 'darkvision')).toBe(18);
+    expect(senseMeters('blindsight 30 ft, truesight 120 ft', 'truesight')).toBe(36);
+    expect(senseMeters('tremorsense 60 ft.', 'tremorsense')).toBe(18);
+    expect(senseMeters('Dunkelsicht 18 m', 'blindsight')).toBe(0);
+  });
+
+  it('Wahrnehmung hebt Vorteil/Nachteil aus „blind“ und „unsichtbar“ auf', () => {
+    const sources = [
+      { condition: 'blinded', side: 'attacker', effect: 'disadvantage' },
+      { condition: 'invisible', side: 'target', effect: 'disadvantage' },
+      { condition: 'invisible', side: 'attacker', effect: 'advantage' },
+      { condition: 'blinded', side: 'target', effect: 'advantage' },
+      { condition: 'prone', side: 'target', effect: 'advantage' },
+    ] as const;
+    const kept = (a: 'clear' | 'none', t: 'clear' | 'none') =>
+      perceivedConditions(sources, a, t).map((s) =>
+        'condition' in s ? `${s.side}:${s.condition}` : '',
+      );
+    expect(kept('none', 'none')).toHaveLength(5);
+    expect(kept('clear', 'none')).toEqual(['attacker:invisible', 'target:blinded', 'target:prone']);
+    expect(kept('none', 'clear')).toEqual(['attacker:blinded', 'target:invisible', 'target:prone']);
+    expect(kept('clear', 'clear')).toEqual(['target:prone']);
   });
 });

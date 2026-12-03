@@ -164,6 +164,9 @@ export const clientMessage = z.discriminatedUnion('type', [
     characterId: id.nullable().optional(),
     light: z.number().min(0).max(LIGHT_MAX).optional(),
     darkvision: z.number().min(0).max(LIGHT_MAX).optional(),
+    blindsight: z.number().min(0).max(LIGHT_MAX).optional(),
+    tremorsense: z.number().min(0).max(LIGHT_MAX).optional(),
+    truesight: z.number().min(0).max(LIGHT_MAX).optional(),
   }),
   z.object({
     type: z.literal('token.move'),

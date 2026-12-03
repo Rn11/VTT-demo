@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CONDITIONS, type Condition, type Token } from '@vtt/shared';
+import { CONDITIONS, SENSES, type Condition, type Sense, type Token } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
@@ -35,15 +35,34 @@ function LightSelect({ token, onChange }: { token: Token; onChange: (light: numb
   );
 }
 
-/** Übliche Dunkelsicht (Felder à 1,5 m: 12 = 18 m/60 ft). */
-const DARKVISIONS = [0, 6, 12, 24] as const;
+/** Übliche Reichweiten je Sinn (Felder à 1,5 m: 12 = 18 m/60 ft). */
+const SENSE_STEPS: Record<Sense, readonly number[]> = {
+  darkvision: [0, 6, 12, 24],
+  blindsight: [0, 2, 6, 12],
+  tremorsense: [0, 6, 12],
+  truesight: [0, 12, 24],
+};
+const SENSE_TEXT: Record<Sense, [TextKey, TextKey]> = {
+  darkvision: ['tokenDarkvision', 'tokenDarkvisionHint'],
+  blindsight: ['tokenBlindsight', 'tokenBlindsightHint'],
+  tremorsense: ['tokenTremorsense', 'tokenTremorsenseHint'],
+  truesight: ['tokenTruesight', 'tokenTruesightHint'],
+};
 
-function DarkvisionSelect({ token, onChange }: { token: Token; onChange: (n: number) => void }) {
-  const values = [...new Set<number>([...DARKVISIONS, token.darkvision])].sort((a, b) => a - b);
+interface SenseSelectProps {
+  token: Token;
+  sense: Sense;
+  onChange: (n: number) => void;
+}
+
+function SenseSelect({ token, sense, onChange }: SenseSelectProps) {
+  const current = token[sense];
+  const values = [...new Set<number>([...SENSE_STEPS[sense], current])].sort((a, b) => a - b);
+  const [label, hint] = SENSE_TEXT[sense];
   return (
-    <label className="inline" title={t('tokenDarkvisionHint')}>
-      {t('tokenDarkvision')}
-      <select value={token.darkvision} onChange={(e) => onChange(Number(e.target.value))}>
+    <label className="inline" title={t(hint)}>
+      {t(label)}
+      <select value={current} onChange={(e) => onChange(Number(e.target.value))}>
         {values.map((n) => (
           <option key={n} value={n}>
             {n === 0 ? t('none') : t('lightCustom', { n: String(n) })}
@@ -182,7 +201,14 @@ export function TokenExtras({ token }: { token: Token }) {
         </label>
       </div>
       <LightSelect token={token} onChange={(light) => update({ light })} />
-      <DarkvisionSelect token={token} onChange={(darkvision) => update({ darkvision })} />
+      {SENSES.map((sense) => (
+        <SenseSelect
+          key={sense}
+          token={token}
+          sense={sense}
+          onChange={(n) => update({ [sense]: n })}
+        />
+      ))}
       <div className="conditions" role="group" aria-label={t('conditions')}>
         {CONDITIONS.map((c) => (
           <button

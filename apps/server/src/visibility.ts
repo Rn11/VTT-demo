@@ -15,6 +15,9 @@ import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
 import { playerSight, tokenUnderFogVisible, type PlayerSight } from './sight';
 
+/** Fremde Figuren: besondere Sinne bleiben SL-Wissen. */
+const NO_SENSES = { darkvision: 0, blindsight: 0, tremorsense: 0, truesight: 0 } as const;
+
 /**
  * Wer schaut zu? Der Spielleiter sieht alles, Spieler nur das Freigegebene.
  * Alles, was hier `null` liefert, verlässt den Server nicht in Richtung dieses Betrachters.
@@ -99,8 +102,8 @@ export function visibleEntity<K extends EntityKind>(
       const own = t.ownerPlayerId === viewer.playerId;
       if (!own && ctx.sight(viewer.playerId)?.seesToken(t) === false) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
-      // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Dunkelsicht ebenso (Monsterwerte).
-      const shown = { ...t, characterId: null, ...(own ? {} : { darkvision: 0 }) };
+      // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
+      const shown = { ...t, characterId: null, ...(own ? {} : NO_SENSES) };
       return (
         own || t.hpVisible ? shown : { ...shown, hp: null, hpMax: null, hpTemp: null }
       ) as EntityMap[K];

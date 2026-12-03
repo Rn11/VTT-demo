@@ -1,5 +1,7 @@
-import type { DarkSight, DarkView, Door, Scene, Token, Wall } from '@vtt/shared';
+import type { Condition, DarkSight, DarkView, Door, Scene, Sense, Token, Wall } from '@vtt/shared';
 import {
+  blockingWalls,
+  crossesWall,
   darkSight,
   darkView,
   inSightLine,
@@ -31,15 +33,56 @@ export function tokenUnderFogVisible(
   return !fog || isRevealed(fog, t.x, t.y);
 }
 
+/** Sinne, die Unsichtbares wahrnehmen. */
+const SEE_INVISIBLE: readonly Sense[] = ['blindsight', 'tremorsense', 'truesight'];
+/** Ohne Bewusstsein nimmt eine eigene Figur nichts wahr (wie `viewOf`). */
+const UNAWARE: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
+
+type SeenToken = Pick<Token, 'x' | 'y' | 'size' | 'light' | 'conditions' | 'ownerPlayerId'>;
+type SenseCheck = (t: SeenToken, list: readonly Sense[]) => boolean;
+
+/** Eigene, nicht verdeckte Figuren des Spielers auf der Szene. */
+function ownTokens(scene: Scene, tokens: readonly Token[], playerId: string): Token[] {
+  return tokens.filter((t) => t.sceneId === scene.id && t.ownerPlayerId === playerId && !t.hidden);
+}
+
+/** Nimmt eine wache eigene Figur das Ziel mit einem dieser Sinne wahr (Reichweite, keine Wand)? */
+function senseCheck(scene: Scene, own: readonly Token[]): SenseCheck {
+  const grid = scene.gridSize;
+  const blockers = blockingWalls(scene.walls, scene.doors);
+  const awake = own.filter((o) => !o.conditions.some((c) => UNAWARE.includes(c)));
+  return (t, list) =>
+    awake.some((o) =>
+      list.some((s) => {
+        const cells = o[s];
+        return (
+          cells > 0 &&
+          Math.hypot(o.x - t.x, o.y - t.y) <= (cells + (o.size + t.size) / 2) * grid &&
+          !crossesWall(o.x, o.y, t.x, t.y, blockers)
+        );
+      }),
+    );
+}
+
+/** Unsichtbare SL-Figur, die der Spieler mit keinem Sinn wahrnimmt (auch ihr Licht bleibt weg)? */
+const unperceived = (t: SeenToken, senses: SenseCheck): boolean =>
+  t.conditions.includes('invisible') && !t.ownerPlayerId && !senses(t, SEE_INVISIBLE);
+
 /** Licht, Wände und Augen für das Dunkelbild eines Spielers (Lichter aller Figuren, die er sieht). */
 export function playerDarkView(scene: Scene, tokens: readonly Token[], playerId: string): DarkView {
-  const seen = tokens.filter((t) => tokenUnderFogVisible(t, playerId, scene.id, scene.fog));
+  const senses = senseCheck(scene, ownTokens(scene, tokens, playerId));
+  const seen = tokens.filter(
+    (t) => tokenUnderFogVisible(t, playerId, scene.id, scene.fog) && !unperceived(t, senses),
+  );
   return darkView(scene, seen, playerId);
 }
 
 export interface PlayerSight {
-  /** Sieht der Spieler diese (fremde, nicht versteckte, nicht vernebelte) Figur in der Dunkelheit? */
-  seesToken(t: Pick<Token, 'x' | 'y' | 'size' | 'light'>): boolean;
+  /**
+   * Sieht der Spieler diese (fremde, nicht versteckte, nicht vernebelte) Figur? Dunkelheit und
+   * Unsichtbarkeit (nur SL-Figuren; Gefährten bleiben sichtbar) zählen, besondere Sinne helfen.
+   */
+  seesToken(t: SeenToken): boolean;
   /** Wände/Türen, die der Spieler kennen darf (am Sichtbereich oder in Reichweite eigener Figuren). */
   walls(list: readonly Wall[]): Wall[];
   doors(list: readonly Door[]): Door[];
@@ -51,11 +94,10 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   const dark: DarkSight | null = burned
     ? darkSight(playerDarkView(scene, tokens, playerId), sightReach(scene))
     : null;
-  const own = tokens.filter(
-    (t) => t.sceneId === scene.id && t.ownerPlayerId === playerId && !t.hidden,
-  );
+  const own = ownTokens(scene, tokens, playerId);
   const grid = scene.gridSize;
   const pad = grid / 2;
+  const senses = senseCheck(scene, own);
 
   const revealed = (x: number, y: number): boolean => {
     const fog = scene.fog;
@@ -101,7 +143,10 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   return {
     // Lichtquellen sieht man von weitem, aber nur in Sichtlinie (nicht durch Wände).
     seesToken: (t) => {
+      if (unperceived(t, senses)) return false;
       if (!dark) return true;
+      // Erschütterungssinn zeigt Figuren, aber keine Karte (Blindsicht/Wahre Sicht: Lichtkreise).
+      if (senses(t, ['tremorsense'])) return true;
       const r = (t.size * grid) / 2;
       return t.light > 0 ? inSightLine(dark, t.x, t.y, r) : seesInDark(dark, t.x, t.y, r);
     },

@@ -72,7 +72,7 @@ Dunkel verdeckte Bereiche der Karte sind noch nicht aufgedeckt. Die SL deckt sie
 
 ![Dunkle Szene aus Spielersicht: nur die Fackel der Heldin erhellt die Umgebung](bilder/licht-spieler.webp)
 
-In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du eine eigene Figur, siehst du nur, was sie sieht. Hat sie Dunkelsicht, siehst du in ihrem Umkreis auch ohne Licht. Wände und geschlossene Türen versperren die Sicht. Türen öffnest und schließt du mit einem Klick auf den runden Griff.
+In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du eine eigene Figur, siehst du nur, was sie sieht. Hat sie Dunkelsicht, Blindsicht oder Wahre Sicht, siehst du in ihrem Umkreis auch ohne Licht; mit Erschütterungssinn spürst du dort zumindest die Figuren. Unsichtbare Gegner zeigt die Karte nur, wenn deine Figur sie mit einem solchen Sinn wahrnimmt. Wände und geschlossene Türen versperren die Sicht. Türen öffnest und schließt du mit einem Klick auf den runden Griff.
 
 ### Uhren und Kartenstapel
 

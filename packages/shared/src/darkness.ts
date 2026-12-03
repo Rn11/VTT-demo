@@ -47,19 +47,29 @@ export interface DarkView {
   eyes: { x: number; y: number }[];
 }
 
+/** Figur mit Sinnen, die ins Dunkel reichen (neue Sinne optional für ältere Aufrufer). */
+type SensingToken = Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'darkvision' | 'ownerPlayerId'> &
+  Partial<Pick<Token, 'blindsight' | 'truesight'>>;
+
+/** Weiteste Reichweite ins Dunkel (Felder): Dunkelsicht, Blindsicht oder Wahre Sicht. */
+export const darkReach = (t: SensingToken): number =>
+  Math.max(t.darkvision, t.blindsight ?? 0, t.truesight ?? 0);
+
 /**
- * Dunkelsicht der eigenen Figuren: Kreis mit Radius in Feldern + halbe Figur (ohne dämmrigen Saum).
- * Nur der Besitzer sieht sie, andere Spieler nicht.
+ * Dunkelsicht, Blindsicht und Wahre Sicht der eigenen Figuren: Kreis mit Radius in Feldern + halbe
+ * Figur (ohne dämmrigen Saum). Nur der Besitzer sieht sie, andere Spieler nicht. Erschütterungssinn
+ * zeigt keine Karte, nur Figuren (siehe Server `sight.ts`).
  */
 export function darkvisionCircles(
   scene: Pick<Scene, 'id' | 'gridSize'>,
-  tokens: readonly Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'darkvision' | 'ownerPlayerId'>[],
+  tokens: readonly SensingToken[],
   playerId: string,
 ): LitCircle[] {
   const out: LitCircle[] = [];
   for (const t of tokens) {
-    if (t.sceneId !== scene.id || t.ownerPlayerId !== playerId || !(t.darkvision > 0)) continue;
-    const r = t.darkvision * scene.gridSize + (t.size * scene.gridSize) / 2;
+    const reach = darkReach(t);
+    if (t.sceneId !== scene.id || t.ownerPlayerId !== playerId || !(reach > 0)) continue;
+    const r = reach * scene.gridSize + (t.size * scene.gridSize) / 2;
     out.push({ x: Math.round(t.x), y: Math.round(t.y), r: Math.round(r) });
   }
   return out;
@@ -67,10 +77,7 @@ export function darkvisionCircles(
 
 export function darkView(
   scene: Pick<Scene, 'id' | 'gridSize' | 'walls' | 'doors'>,
-  tokens: readonly Pick<
-    Token,
-    'sceneId' | 'x' | 'y' | 'size' | 'light' | 'darkvision' | 'ownerPlayerId'
-  >[],
+  tokens: readonly (SensingToken & Pick<Token, 'light'>)[],
   playerId: string,
 ): DarkView {
   const walls = blockingWalls(scene.walls, scene.doors);

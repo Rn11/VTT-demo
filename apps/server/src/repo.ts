@@ -135,6 +135,9 @@ export const toToken = (r: Row): Token => ({
   characterId: strOrNull(r.character_id),
   light: Number(r.light ?? 0),
   darkvision: Number(r.darkvision ?? 0),
+  blindsight: Number(r.blindsight ?? 0),
+  tremorsense: Number(r.tremorsense ?? 0),
+  truesight: Number(r.truesight ?? 0),
 });
 
 export const toHandout = (r: Row): Handout => ({

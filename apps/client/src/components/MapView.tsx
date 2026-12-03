@@ -13,6 +13,7 @@ import {
   darkView,
   type Scene,
   type Wall,
+  darkReach,
 } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
@@ -256,13 +257,14 @@ class MapRenderer {
         shown.set(id, step.shown);
         fading ||= step.busy;
         if (step.shown > 0) lights.push({ id, x, y, bright: step.shown });
-        // Dunkelsicht wie darkvisionCircles: nur eigene Figuren, Kreis ohne dämmrigen Saum.
-        if (me && tok.ownerPlayerId === me && tok.darkvision > 0)
+        // Dunkelsicht/Blindsicht/Wahre Sicht wie darkvisionCircles: nur eigene Figuren, ohne Saum.
+        const reach = darkReach(tok);
+        if (me && tok.ownerPlayerId === me && reach > 0)
           lights.push({
             id: `dv:${id}`,
             x,
             y,
-            bright: (tok.darkvision * scene.gridSize + half) / 2,
+            bright: (reach * scene.gridSize + half) / 2,
             sightOnly: true,
           });
       }

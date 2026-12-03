@@ -4,6 +4,7 @@ import {
   type Character,
   type ClientMessage,
   type Combat,
+  type Condition,
   type ServerMessage,
   type Token,
 } from '@vtt/shared';
@@ -364,6 +365,42 @@ describe('Standardaktionen', { timeout: 20_000 }, () => {
       (m) => tokOf(m)?.id === adaTok.id && tokOf(m)!.light === 1,
     );
     expect(await attack(g, ork.id, adaTok.id)).toEqual({ mode: 'normal', reasons: [] });
+  });
+
+  it('Blindsicht aus dem Bogen hebt blind und unsichtbar auf; Wahre Sicht zeigt Unsichtbare', async () => {
+    const { g, a, ork, orcTok, adaTok } = await setup();
+    await perceive(g, orcTok, ork, 0);
+    const setConds = async (t: Token, conditions: Condition[]) =>
+      g.act(
+        { type: 'token.update', id: t.id, conditions },
+        (m) => tokOf(m)?.id === t.id && tokOf(m)!.conditions.length === conditions.length,
+      );
+    await setConds(orcTok, ['blinded']);
+    await setConds(adaTok, ['invisible']);
+    // Blinder Ork gegen unsichtbare Ada: doppelt Nachteil; Ada sieht er auch nicht.
+    expect(await attack(g, ork.id, adaTok.id)).toEqual({
+      mode: 'disadvantage',
+      reasons: ['blinded', 'invisible'],
+    });
+    // Blindsicht 3 m (2 Felder): Ork nimmt Ada trotzdem wahr.
+    await g.act(
+      { type: 'character.update', id: ork.id, values: { hp: 20, hpMax: 20, ac: 1, blindsight: 3 } },
+      (m) => tokOf(m)?.id === orcTok.id && tokOf(m)!.blindsight === 2,
+    );
+    expect(await attack(g, ork.id, adaTok.id)).toEqual({ mode: 'normal', reasons: [] });
+
+    // Unsichtbarer Ork (SL-Figur) verschwindet für Spieler; Wahre Sicht an Ada zeigt ihn wieder.
+    await setConds(adaTok, []);
+    const gone = a.next((m) => m.type === 'remove' && m.kind === 'token' && m.id === orcTok.id);
+    await setConds(orcTok, ['invisible']);
+    await gone;
+    const back = a.next((m) => tokOf(m)?.id === orcTok.id);
+    await g.act(
+      { type: 'token.update', id: adaTok.id, truesight: 4 },
+      (m) => tokOf(m)?.id === adaTok.id && tokOf(m)!.truesight === 4,
+    );
+    // Fremde Sinne bleiben SL-Wissen.
+    expect(await back).toMatchObject({ item: { blindsight: 0, conditions: ['invisible'] } });
   });
 
   /** Ork-Figur mit Bogen verknüpfen und dessen Wahrnehmung setzen. */

@@ -149,6 +149,9 @@ const exportSchema = z.object({
         characterId: idS.nullable().optional(),
         light: z.number().min(0).max(LIGHT_MAX).optional(),
         darkvision: z.number().min(0).max(LIGHT_MAX).optional(),
+        blindsight: z.number().min(0).max(LIGHT_MAX).optional(),
+        tremorsense: z.number().min(0).max(LIGHT_MAX).optional(),
+        truesight: z.number().min(0).max(LIGHT_MAX).optional(),
       }),
     )
     .max(20000),
@@ -500,7 +503,7 @@ async function writeImport(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -520,6 +523,9 @@ async function writeImport(
         t.locked ? 1 : 0,
         t.light ?? 0,
         t.darkvision ?? 0,
+        t.blindsight ?? 0,
+        t.tremorsense ?? 0,
+        t.truesight ?? 0,
       );
     }
     for (const h of parsed.handouts) {

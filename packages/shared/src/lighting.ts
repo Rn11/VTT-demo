@@ -1,5 +1,5 @@
 import type { Condition, Scene, Token } from './types';
-import type { SituationSource } from './advantage';
+import type { AdvantageSource, SituationSource } from './advantage';
 import { DARK_BURN_MIN } from './darkness';
 import { blockingWalls, crossesWall, type Wall } from './walls';
 import { wallCover } from './cover';
@@ -51,17 +51,48 @@ export function lightAt(
  * Wie gut ein Beobachter ein Ziel wahrnimmt: klar (hell, offen), verschleiert (dämmrig) oder gar
  * nicht (dunkel, Wand, blind, unsichtbar). Dunkelsicht macht in Reichweite Dunkel zu Dämmrig und
  * Dämmrig zu Hell. Drei Viertel Deckung aus Wänden zählt nicht als „klar“.
+ *
+ * Besondere Sinne (je Reichweite in Feldern, Ränder zählen mit; Wände halten alles auf):
+ * - Blindsicht und Erschütterungssinn nehmen ohne Augen wahr: Licht, „blind“ und „unsichtbar“
+ *   zählen nicht (fliegende Ziele kennt der Tisch nicht, Erschütterungssinn spürt also alle).
+ * - Wahre Sicht sieht Unsichtbares und in jeder Dunkelheit wie bei hellem Licht.
  */
 export type ViewQuality = 'clear' | 'obscured' | 'none';
 
 /** Zustände, mit denen man nichts sieht. */
 const BLIND: readonly Condition[] = ['blinded', 'unconscious', 'paralyzed', 'stunned', 'dead'];
+/** Ohne Bewusstsein nimmt man auch mit Blindsicht nichts wahr. */
+const UNAWARE: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
 
-type ViewToken = LightToken & Pick<Token, 'darkvision' | 'conditions'>;
+/** Besondere Sinne einer Figur (Rasterfelder). */
+export type Sense = 'darkvision' | 'blindsight' | 'tremorsense' | 'truesight';
+export const SENSES: readonly Sense[] = ['darkvision', 'blindsight', 'tremorsense', 'truesight'];
 
-/** Dunkelsicht-Reichweite in Kartenpixeln (Mitte zu Mitte, Ränder zählen mit). */
-function darkvisionReach(scene: Pick<Scene, 'gridSize'>, o: ViewToken, t: LightToken): number {
-  return (o.darkvision + (o.size + t.size) / 2) * scene.gridSize;
+/** Neue Sinne optional: ältere Aufrufer kennen nur Dunkelsicht. */
+type ViewToken = LightToken &
+  Pick<Token, 'darkvision' | 'conditions'> &
+  Partial<Pick<Token, 'blindsight' | 'tremorsense' | 'truesight'>>;
+
+/** Reicht der Sinn des Beobachters bis zum Ziel? (Mitte zu Mitte, Ränder zählen mit.) */
+function senseReaches(
+  scene: Pick<Scene, 'gridSize'>,
+  o: ViewToken,
+  t: LightToken,
+  sense: Sense,
+): boolean {
+  const cells = o[sense] ?? 0;
+  if (!(cells > 0)) return false;
+  return Math.hypot(o.x - t.x, o.y - t.y) <= (cells + (o.size + t.size) / 2) * scene.gridSize;
+}
+
+function coverQuality(
+  scene: LightScene,
+  o: ViewToken,
+  t: ViewToken,
+  walls: readonly Wall[],
+): ViewQuality {
+  const cover = wallCover(o, t, scene.gridSize, walls);
+  return cover === 'threeQuarters' || cover === 'total' ? 'obscured' : 'clear';
 }
 
 export function viewOf(
@@ -71,17 +102,19 @@ export function viewOf(
   target: ViewToken,
   walls: readonly Wall[] = blockingWalls(scene.walls, scene.doors),
 ): ViewQuality {
-  if (observer.conditions.some((c) => BLIND.includes(c))) return 'none';
-  if (target.conditions.includes('invisible')) return 'none';
+  if (observer.conditions.some((c) => UNAWARE.includes(c))) return 'none';
   if (crossesWall(observer.x, observer.y, target.x, target.y, walls)) return 'none';
-  let level = lightAt(scene, tokens, target.x, target.y, walls);
-  const dist = Math.hypot(observer.x - target.x, observer.y - target.y);
-  if (observer.darkvision > 0 && dist <= darkvisionReach(scene, observer, target))
-    level = level === 'dark' ? 'dim' : 'bright';
+  const reaches = (s: Sense) => senseReaches(scene, observer, target, s);
+  if (reaches('blindsight') || reaches('tremorsense'))
+    return coverQuality(scene, observer, target, walls);
+  if (observer.conditions.includes('blinded')) return 'none';
+  const truesight = reaches('truesight');
+  if (target.conditions.includes('invisible') && !truesight) return 'none';
+  let level: LightLevel = truesight ? 'bright' : lightAt(scene, tokens, target.x, target.y, walls);
+  if (reaches('darkvision')) level = level === 'dark' ? 'dim' : 'bright';
   if (level === 'dark') return 'none';
   if (level === 'dim') return 'obscured';
-  const cover = wallCover(observer, target, scene.gridSize, walls);
-  return cover === 'threeQuarters' || cover === 'total' ? 'obscured' : 'clear';
+  return coverQuality(scene, observer, target, walls);
 }
 
 const QUALITY: readonly ViewQuality[] = ['none', 'obscured', 'clear'];
@@ -127,21 +160,54 @@ export function sightAdvantage(
   return out;
 }
 
+/**
+ * „Blind“ und „unsichtbar“ wirken nur, solange die Gegenseite wirklich nichts wahrnimmt: Blindsicht,
+ * Erschütterungssinn bzw. Wahre Sicht in Reichweite heben ihren Vorteil/Nachteil auf.
+ */
+export function perceivedConditions(
+  sources: readonly AdvantageSource[],
+  attackerSees: ViewQuality,
+  targetSees: ViewQuality,
+): AdvantageSource[] {
+  const lifted = (s: AdvantageSource): boolean => {
+    if (!('condition' in s)) return false;
+    const blindedSide = s.condition === 'blinded' ? s.side : null;
+    const invisibleSide = s.condition === 'invisible' ? s.side : null;
+    // Der Angreifer nimmt das Ziel wahr: eigene Blindheit und Unsichtbarkeit des Ziels zählen nicht.
+    if (attackerSees !== 'none' && (blindedSide === 'attacker' || invisibleSide === 'target'))
+      return true;
+    // Das Ziel nimmt den Angreifer wahr: umgekehrt.
+    return targetSees !== 'none' && (blindedSide === 'target' || invisibleSide === 'attacker');
+  };
+  return sources.filter((s) => !lifted(s));
+}
+
 /** Dämmriges Licht (leicht verschleiert): Nachteil auf Wahrnehmung, passiv −5. */
 export const DIM_PASSIVE_PENALTY = 5;
 
-/**
- * Dunkelsicht in Metern aus einem Sinne-Text („Dunkelsicht 18 m“, „darkvision 60 ft“), sonst 0.
- */
-export function darkvisionMeters(senses: string): number {
-  const m = /(?:dunkelsicht|darkvision)\s*(\d+(?:[.,]\d+)?)\s*(m|ft\.?|feet|fu(?:ß|ss))?/i.exec(
-    senses,
+/** Namen der Sinne in Bögen und Kompendium (deutsch und englisch). */
+const SENSE_NAMES: Record<Sense, string> = {
+  darkvision: 'dunkelsicht|darkvision',
+  blindsight: 'blindsicht|blindsight',
+  tremorsense: 'erschütterungssinn|erschuetterungssinn|tremorsense',
+  truesight: 'wahre\\s*sicht|wahrsicht|truesight',
+};
+
+/** Reichweite eines Sinns in Metern aus einem Sinne-Text („Blindsicht 9 m“, „truesight 120 ft“), sonst 0. */
+export function senseMeters(senses: string, sense: Sense): number {
+  const re = new RegExp(
+    `(?:${SENSE_NAMES[sense]})\\s*(\\d+(?:[.,]\\d+)?)\\s*(m|ft\\.?|feet|fu(?:ß|ss))?`,
+    'i',
   );
+  const m = re.exec(senses);
   if (!m) return 0;
   const n = Number(m[1]!.replace(',', '.'));
   const unit = (m[2] ?? 'm').toLowerCase();
   return unit === 'm' ? n : Math.round(n * FT_TO_M * 10) / 10;
 }
+
+/** Dunkelsicht in Metern aus einem Sinne-Text („Dunkelsicht 18 m“, „darkvision 60 ft“), sonst 0. */
+export const darkvisionMeters = (senses: string): number => senseMeters(senses, 'darkvision');
 
 /** Meter in Felder der Szene (für Token.darkvision). */
 export function metersToCells(
