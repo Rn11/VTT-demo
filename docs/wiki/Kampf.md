@@ -70,13 +70,18 @@ Spieler sehen Treffer oder Daneben, aber nie die RK. Verborgene Figuren oder Fig
 Der Server bestimmt für jede Figur die **Lichtstufe** an ihrem Feld: **hell**, **dämmrig** (leicht verschleiert) oder **dunkel**. Grundlage ist die Dunkelheit der Szene (unter 35 % hell, ab 35 % dämmrig, ab 85 % dunkel) plus das Licht der Figuren (heller Radius, dämmrig bis doppelt so weit; Wände und geschlossene Türen halten Licht auf).
 
 - **Dunkelsicht** (Feld „Dunkelsicht (m)“ im D&D-Bogen, setzt nur die SL; Monster aus dem Kompendium bringen sie mit): in Reichweite wird Dunkel zu Dämmrig und Dämmrig zu Hell. Der Wert landet in der verknüpften Figur (Meter → Felder der Szene). Fremde Dunkelsicht sehen Spieler nicht.
-- **Blindsicht** und **Erschütterungssinn** (Felder „Blindsicht (m)“, „Erschütterungssinn (m)“): nehmen in Reichweite ohne Augen wahr. Dunkelheit, eigene Blindheit und Unsichtbarkeit des Ziels zählen dort nicht. Fliegen kennt der Tisch nicht, der Erschütterungssinn spürt also jede Figur.
+- **Blindsicht** und **Erschütterungssinn** (Felder „Blindsicht (m)“, „Erschütterungssinn (m)“): nehmen in Reichweite ohne Augen wahr. Dunkelheit, eigene Blindheit und Unsichtbarkeit des Ziels zählen dort nicht. Der Erschütterungssinn spürt nur Figuren am Boden, keine mit dem Zustand **fliegend**.
 - **Wahre Sicht** (Feld „Wahre Sicht (m)“): sieht in Reichweite Unsichtbares und in jeder Dunkelheit wie bei hellem Licht; gegen eigene Blindheit hilft sie nicht.
 - Alle Sinne setzt nur die SL (Bogen oder Figurenmenü), Monster aus dem Kompendium bringen sie mit. Wände und geschlossene Türen halten jeden Sinn auf. Bewusstlose, gelähmte und betäubte Figuren nehmen nichts wahr. Fremde Sinne sehen Spieler nicht.
 - **Sicht** eines Beobachters: klar (hell, offen), verschleiert (dämmrig oder Dreiviertel-Deckung) oder keine (dunkel, Wand, blind, unsichtbar – außer ein Sinn oben greift).
 - **Blind** und **unsichtbar** wirken nur, solange die Gegenseite wirklich nichts wahrnimmt: Ein blinder Ork mit Blindsicht greift ohne Nachteil an, gegen einen Unsichtbaren mit Wahrer Sicht hat der Angreifer keinen Vorteil.
 - **Auf der Karte:** Unsichtbare SL-Figuren bekommen Spieler gar nicht erst geschickt, außer eine eigene Figur nimmt sie mit Blindsicht, Erschütterungssinn oder Wahrer Sicht wahr. Unsichtbare Gefährten (Spielerfiguren) bleiben sichtbar. Im Dunkeln zeigen Blindsicht und Wahre Sicht ihren Umkreis wie Dunkelsicht; Erschütterungssinn zeigt nur die Figuren darin, keine Karte.
+- **Magische Dunkelheit** (z. B. Zauber „Dunkelheit“): Werkzeug unter **Zeichnen → Magische Dunkelheit**. Ein Klick setzt den Zauber (Radius 4,5 m), Ziehen wählt einen eigenen Radius. Konzentriert sich der gewählte Sprecher („Ich spiele als …“), hängt die Zone an dieser Konzentration und verschwindet mit ihr; sonst entfernt sie der Radierer (Spieler nur eigene). Darin ist es immer dunkel, Lichtquellen darin leuchten nicht. Dunkelsicht sieht weder hinein noch hindurch, wer drinsteht, sieht nicht hinaus. Nur Blindsicht, Erschütterungssinn (Ziele am Boden) und Wahre Sicht nehmen dort wahr. Spieler bekommen Figuren in der Zone nur mit einem dieser Sinne geschickt.
 - Wirkt auf Angriffe (Tabelle unten) und Verstecken.
+
+### Fliegen
+
+Der Zustand **fliegend** (⇡) markiert Figuren in der Luft. Im Kampf zählt dann die Flugbewegung (D&D-Bogen: „Fliegen (m)“; Monster aus dem Kompendium bringen sie mit), sonst die normale Bewegungsrate. Erschütterungssinn spürt fliegende Figuren nicht. Bekommt eine fliegende Figur zusätzlich **liegend**, zeigt ihr Menü einen Hinweis: Sie stürzt ab (1W6 Wucht je 3 m Fallhöhe), außer sie kann schweben. Den Sturz würfelt die SL selbst.
 
 ### Vorteil und Nachteil aus Zuständen (D&D 5e)
 

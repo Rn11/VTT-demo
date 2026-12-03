@@ -1,4 +1,5 @@
 import type { Condition } from './types';
+import { FT_TO_M } from './range';
 
 /**
  * Bewegung im Kampf (D&D 5e): Bewegungsrate je Zug in Metern, Spurt verdoppelt,
@@ -20,14 +21,22 @@ const EPS = 0.01;
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-/** Bewegungsrate aus Bogenwerten (Feld `speed`); null, wenn nicht gesetzt. */
-export function speedFromValues(
-  values: Readonly<Record<string, unknown>> | undefined,
-): number | null {
-  const raw = values?.['speed'];
+function sheetMeters(raw: unknown): number | null {
   if (raw === undefined || raw === null || raw === '') return null;
   const n = Number(String(raw).replace(',', '.'));
   return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * Bewegungsrate aus Bogenwerten (Feld `speed`); null, wenn nicht gesetzt. Fliegt die Figur
+ * (Zustand „fliegend“) und hat eine Flugbewegung (`flySpeed`), zählt diese.
+ */
+export function speedFromValues(
+  values: Readonly<Record<string, unknown>> | undefined,
+  conditions: readonly Condition[] = [],
+): number | null {
+  const fly = conditions.includes('flying') ? sheetMeters(values?.['flySpeed']) : null;
+  return fly !== null && fly > 0 ? fly : sheetMeters(values?.['speed']);
 }
 
 /** Erlaubte Bewegung in diesem Zug (Meter). */
@@ -57,4 +66,15 @@ export function movementLeft(limit: number, moved: number): number {
 /** Überschreitet die Strecke das Limit? */
 export function exceedsSpeed(limit: number, moved: number): boolean {
   return moved > limit + EPS;
+}
+
+/** Flugbewegung in Metern aus einem Bewegungstext („Klettern 12 m, Fliegen 24 m“, „fly 80 ft“), sonst 0. */
+export function flyMeters(speedNote: string): number {
+  const m = /(?:fliegen|flug|fly)\s*(\d+(?:[.,]\d+)?)\s*(m|ft\.?|feet|fu(?:ß|ss))?/i.exec(
+    speedNote,
+  );
+  if (!m) return 0;
+  const n = Number(m[1]!.replace(',', '.'));
+  const unit = (m[2] ?? 'm').toLowerCase();
+  return unit === 'm' ? n : Math.round(n * FT_TO_M * 10) / 10;
 }

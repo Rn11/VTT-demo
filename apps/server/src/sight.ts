@@ -4,7 +4,9 @@ import {
   crossesWall,
   darkSight,
   darkView,
+  inDarkZone,
   inSightLine,
+  isFlying,
   isDarkBurned,
   isRevealed,
   seesInDark,
@@ -46,7 +48,13 @@ function ownTokens(scene: Scene, tokens: readonly Token[], playerId: string): To
   return tokens.filter((t) => t.sceneId === scene.id && t.ownerPlayerId === playerId && !t.hidden);
 }
 
-/** Nimmt eine wache eigene Figur das Ziel mit einem dieser Sinne wahr (Reichweite, keine Wand)? */
+/** Sinne, die in magische Dunkelheit reichen (Erschütterungssinn nur bei Zielen am Boden). */
+const SEE_IN_MAGIC_DARK: readonly Sense[] = ['blindsight', 'tremorsense', 'truesight'];
+
+/**
+ * Nimmt eine wache eigene Figur das Ziel mit einem dieser Sinne wahr (Reichweite, keine Wand)?
+ * Erschütterungssinn spürt keine fliegenden Ziele.
+ */
 function senseCheck(scene: Scene, own: readonly Token[]): SenseCheck {
   const grid = scene.gridSize;
   const blockers = blockingWalls(scene.walls, scene.doors);
@@ -54,6 +62,7 @@ function senseCheck(scene: Scene, own: readonly Token[]): SenseCheck {
   return (t, list) =>
     awake.some((o) =>
       list.some((s) => {
+        if (s === 'tremorsense' && isFlying(t)) return false;
         const cells = o[s];
         return (
           cells > 0 &&
@@ -144,6 +153,8 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
     // Lichtquellen sieht man von weitem, aber nur in Sichtlinie (nicht durch Wände).
     seesToken: (t) => {
       if (unperceived(t, senses)) return false;
+      // In magischer Dunkelheit (Mitte der Figur) nur mit Blindsicht, Erschütterungssinn, Wahrer Sicht.
+      if (inDarkZone(scene, t.x, t.y)) return senses(t, SEE_IN_MAGIC_DARK);
       if (!dark) return true;
       // Erschütterungssinn zeigt Figuren, aber keine Karte (Blindsicht/Wahre Sicht: Lichtkreise).
       if (senses(t, ['tremorsense'])) return true;

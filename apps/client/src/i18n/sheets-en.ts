@@ -41,6 +41,7 @@ export const SHEET_EN: Record<string, string> = {
   Rüstungsklasse: 'Armor class',
   Initiative: 'Initiative',
   Bewegungsrate: 'Speed',
+  'Fliegen (m)': 'Fly speed (m)',
   'Dunkelsicht (m)': 'Darkvision (m)',
   'Blindsicht (m)': 'Blindsight (m)',
   'Erschütterungssinn (m)': 'Tremorsense (m)',

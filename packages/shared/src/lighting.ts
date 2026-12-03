@@ -4,6 +4,7 @@ import { DARK_BURN_MIN } from './darkness';
 import { blockingWalls, crossesWall, type Wall } from './walls';
 import { wallCover } from './cover';
 import { FT_TO_M, metersPerCell } from './range';
+import { darkZoneBetween, inDarkZone } from './magicDarkness';
 
 /**
  * Lichtstufen nach D&D 5e, serverseitig je Punkt ausgewertet: hell, dämmrig (leicht verschleiert),
@@ -24,10 +25,14 @@ export function ambientLight(darkness: number): LightLevel {
   return darkness >= AMBIENT_DIM_MIN ? 'dim' : 'bright';
 }
 
-type LightScene = Pick<Scene, 'id' | 'gridSize' | 'darkness' | 'walls' | 'doors'>;
+type LightScene = Pick<Scene, 'id' | 'gridSize' | 'darkness' | 'walls' | 'doors'> &
+  Partial<Pick<Scene, 'darkZones'>>;
 type LightToken = Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light'>;
 
-/** Lichtstufe an einem Punkt (alle Lichter der Szene, auch verdeckte: Physik, keine Anzeige). */
+/**
+ * Lichtstufe an einem Punkt (alle Lichter der Szene, auch verdeckte: Physik, keine Anzeige).
+ * In magischer Dunkelheit immer dunkel; Lichtquellen darin leuchten nicht.
+ */
 export function lightAt(
   scene: LightScene,
   tokens: readonly LightToken[],
@@ -35,10 +40,11 @@ export function lightAt(
   y: number,
   walls: readonly Wall[] = blockingWalls(scene.walls, scene.doors),
 ): LightLevel {
+  if (inDarkZone(scene, x, y)) return 'dark';
   let level = ambientLight(scene.darkness);
   for (const t of tokens) {
     if (level === 'bright') break;
-    if (t.sceneId !== scene.id || !(t.light > 0)) continue;
+    if (t.sceneId !== scene.id || !(t.light > 0) || inDarkZone(scene, t.x, t.y)) continue;
     const bright = t.light * scene.gridSize + (t.size * scene.gridSize) / 2;
     const d = Math.hypot(t.x - x, t.y - y);
     if (d > 2 * bright || crossesWall(t.x, t.y, x, y, walls)) continue;
@@ -54,8 +60,10 @@ export function lightAt(
  *
  * Besondere Sinne (je Reichweite in Feldern, Ränder zählen mit; Wände halten alles auf):
  * - Blindsicht und Erschütterungssinn nehmen ohne Augen wahr: Licht, „blind“ und „unsichtbar“
- *   zählen nicht (fliegende Ziele kennt der Tisch nicht, Erschütterungssinn spürt also alle).
+ *   zählen nicht. Erschütterungssinn spürt nur Ziele am Boden (nicht „fliegend“).
  * - Wahre Sicht sieht Unsichtbares und in jeder Dunkelheit wie bei hellem Licht.
+ * - Magische Dunkelheit (Ziel oder Beobachter darin, Linie hindurch): Augen und Dunkelsicht sehen
+ *   nichts, nur die Sinne oben.
  */
 export type ViewQuality = 'clear' | 'obscured' | 'none';
 
@@ -72,6 +80,10 @@ export const SENSES: readonly Sense[] = ['darkvision', 'blindsight', 'tremorsens
 type ViewToken = LightToken &
   Pick<Token, 'darkvision' | 'conditions'> &
   Partial<Pick<Token, 'blindsight' | 'tremorsense' | 'truesight'>>;
+
+/** Fliegt die Figur? Dann spürt Erschütterungssinn sie nicht. */
+export const isFlying = (t: { conditions: readonly Condition[] }): boolean =>
+  t.conditions.includes('flying');
 
 /** Reicht der Sinn des Beobachters bis zum Ziel? (Mitte zu Mitte, Ränder zählen mit.) */
 function senseReaches(
@@ -105,11 +117,13 @@ export function viewOf(
   if (observer.conditions.some((c) => UNAWARE.includes(c))) return 'none';
   if (crossesWall(observer.x, observer.y, target.x, target.y, walls)) return 'none';
   const reaches = (s: Sense) => senseReaches(scene, observer, target, s);
-  if (reaches('blindsight') || reaches('tremorsense'))
+  if (reaches('blindsight') || (reaches('tremorsense') && !isFlying(target)))
     return coverQuality(scene, observer, target, walls);
   if (observer.conditions.includes('blinded')) return 'none';
   const truesight = reaches('truesight');
   if (target.conditions.includes('invisible') && !truesight) return 'none';
+  if (!truesight && darkZoneBetween(scene, observer.x, observer.y, target.x, target.y))
+    return 'none';
   let level: LightLevel = truesight ? 'bright' : lightAt(scene, tokens, target.x, target.y, walls);
   if (reaches('darkvision')) level = level === 'dark' ? 'dim' : 'bright';
   if (level === 'dark') return 'none';

@@ -33,6 +33,9 @@ import {
   FOG_MAX_SHAPES,
   MAX_WALLS,
   MAX_DOORS,
+  DARK_ZONES_MAX,
+  DARK_ZONE_MAX_R,
+  DARK_ZONE_MIN_R,
   SHEET_ITEMS_MAX,
   sheetItemSchema,
   spellSaveSchema,
@@ -106,6 +109,16 @@ const exportSchema = z.object({
             }),
           )
           .max(MAX_DOORS)
+          .optional(),
+        darkZones: z
+          .array(
+            z.object({
+              x: wallCoord,
+              y: wallCoord,
+              r: z.number().min(DARK_ZONE_MIN_R).max(DARK_ZONE_MAX_R),
+            }),
+          )
+          .max(DARK_ZONES_MAX)
           .optional(),
         sort: z.number().int(),
         layout: mapLayoutSchema.nullable().optional(),
@@ -476,7 +489,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -496,6 +509,17 @@ async function writeImport(
         s.particles ?? 'none',
         JSON.stringify(s.walls ?? []),
         JSON.stringify((s.doors ?? []).map((d) => ({ ...d, id: newId() }))),
+        // Bindung an Konzentration gilt nur im alten Abenteuer: Zonen kommen als SL-Zonen herein.
+        JSON.stringify(
+          (s.darkZones ?? []).map((z) => ({
+            id: newId(),
+            x: z.x,
+            y: z.y,
+            r: z.r,
+            authorId: 'gm',
+            concentration: null,
+          })),
+        ),
         s.layout ? JSON.stringify(s.layout) : null,
       );
     }

@@ -1,4 +1,11 @@
-import { DRAWING_MAX_POINTS, type Drawing } from '@vtt/shared';
+import {
+  DARKNESS_SPELL_CELLS,
+  DARK_ZONE_MAX_R,
+  DRAWING_MAX_POINTS,
+  type DarkZone,
+  type Drawing,
+} from '@vtt/shared';
+import { currentSpeaker } from '../../lib/speaker';
 import { send } from '../../lib/socket';
 import { useGame, type DrawTool, type GameState, type MapTool } from '../../lib/store';
 import { t } from '../../i18n';
@@ -20,6 +27,8 @@ const KIND = {
   'draw-circle': 'circle',
   'draw-cone': 'cone',
   'draw-burst': 'burst',
+  // Magische Dunkelheit: Vorschau wie eine Explosion, gespeichert als Zone der Szene.
+  'draw-darkness': 'burst',
   'draw-text': 'text',
 } as const;
 
@@ -70,8 +79,9 @@ export class DrawController {
   /** Laufende Schablone (Kegel/Explosion) als Start + Ende, für die Größenanzeige. */
   templateLine(): [number, number, number, number] | null {
     const s = this.stroke;
-    if (!s || (s.tool !== 'draw-cone' && s.tool !== 'draw-burst') || s.points.length < 4)
-      return null;
+    const sized =
+      s && (s.tool === 'draw-cone' || s.tool === 'draw-burst' || s.tool === 'draw-darkness');
+    if (!s || !sized || s.points.length < 4) return null;
     const [a, b, c, d] = s.points as [number, number, number, number];
     return [a, b, c, d];
   }
@@ -79,10 +89,31 @@ export class DrawController {
   up(): void {
     const s = this.stroke;
     this.cancel();
+    if (s?.tool === 'draw-darkness' && this.sceneId) return this.placeDarkness(s.points);
     if (!s || !this.sceneId || s.points.length < 4) return;
     const kind = KIND[s.tool];
     this.create(kind, s.points, '');
     if (isTemplateKind(kind)) this.selectInside(kind, s.points);
+  }
+
+  /**
+   * Magische Dunkelheit setzen: Mitte + gezogener Radius; ein Klick setzt den Zauber „Dunkelheit“
+   * (Radius 3 Felder). Konzentriert sich der Sprecher, endet die Zone mit seiner Konzentration.
+   */
+  private placeDarkness(points: readonly number[]): void {
+    const st = useGame.getState();
+    const grid = st.scenes[this.sceneId!]?.gridSize ?? 50;
+    const [x, y, x1 = x, y1 = y] = points as [number, number, number?, number?];
+    const dragged = Math.hypot(x1 - x, y1 - y);
+    const r = dragged < grid / 2 ? DARKNESS_SPELL_CELLS * grid : Math.min(DARK_ZONE_MAX_R, dragged);
+    send({
+      type: 'darkzone.add',
+      sceneId: this.sceneId!,
+      x,
+      y,
+      r: Math.round(r),
+      as: currentSpeaker(),
+    });
   }
 
   /** Figuren in einer neuen Zauberfläche auswählen: Ziele für Zauber mit Rettungswurf. */
@@ -136,7 +167,16 @@ export class DrawController {
         bestDist = dist;
       }
     }
-    if (best) send({ type: 'drawing.delete', id: best.id });
+    if (best) {
+      send({ type: 'drawing.delete', id: best.id });
+      return;
+    }
+    // Keine Zeichnung getroffen: magische Dunkelheit unter dem Zeiger (eigene; SL: jede).
+    const zones: DarkZone[] = st.scenes[this.sceneId!]?.darkZones ?? [];
+    const zone = zones.find(
+      (z) => (me === 'gm' || z.authorId === me) && Math.hypot(z.x - x, z.y - y) <= z.r,
+    );
+    if (zone) send({ type: 'darkzone.remove', sceneId: this.sceneId!, id: zone.id });
   }
 
   destroy(): void {

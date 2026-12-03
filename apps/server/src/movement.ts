@@ -64,7 +64,7 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant): number | null {
   const charId = t.characterId ?? c.characterId;
   if (!charId) return null;
   const ch = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
-  return speedFromValues(ch?.values);
+  return speedFromValues(ch?.values, t.conditions);
 }
 
 /** Erlaubte Bewegung für diesen Zug; null = unbekannt. */

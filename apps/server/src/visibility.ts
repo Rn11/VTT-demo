@@ -9,7 +9,7 @@ import type {
   Snapshot,
   Token,
 } from '@vtt/shared';
-import { audioForPlayer, clearReady, combineAdvantage } from '@vtt/shared';
+import { audioForPlayer, clearReady, combineAdvantage, publicDarkZone } from '@vtt/shared';
 import type { AdventureData } from './repo';
 import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
@@ -91,9 +91,16 @@ export function visibleEntity<K extends EntityKind>(
       const sc = item as EntityMap['scene'];
       if (sc.id !== ctx.activeSceneId) return null;
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
+      // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.
+      const darkZones = (sc.darkZones ?? []).map(publicDarkZone);
       const sight = ctx.sight(viewer.playerId);
-      if (!sight) return item;
-      return { ...sc, walls: sight.walls(sc.walls), doors: sight.doors(sc.doors) } as EntityMap[K];
+      if (!sight) return { ...sc, darkZones } as EntityMap[K];
+      return {
+        ...sc,
+        darkZones,
+        walls: sight.walls(sc.walls),
+        doors: sight.doors(sc.doors),
+      } as EntityMap[K];
     }
     case 'token': {
       const t = item as EntityMap['token'];

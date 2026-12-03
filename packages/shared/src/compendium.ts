@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { QuickRoll, SheetItem, WeaponAbility } from './types';
 import { parseAttackRange } from './range';
 import { SENSES, senseMeters } from './lighting';
+import { flyMeters } from './movement';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 import { parseRider, type AttackRider } from './attack';
@@ -350,6 +351,8 @@ export function monsterSheetValues(
     features: m.traits.map((t) => `${t.name}: ${t.text}`).join('\n\n'),
     attacks: m.actions.map((a) => `${a.name}: ${a.text}`).join('\n\n'),
   };
+  const fly = flyMeters(m.speedNote);
+  if (fly > 0) values['flySpeed'] = fly;
   for (const sense of SENSES) {
     const meters = senseMeters(m.senses, sense);
     if (meters > 0) values[sense] = meters;

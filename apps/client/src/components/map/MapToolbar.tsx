@@ -30,6 +30,7 @@ const DRAW_TOOLS: ToolDef[] = [
   { tool: 'draw-circle', label: 'drawCircle', icon: 'circle' },
   { tool: 'draw-cone', label: 'drawCone', icon: 'cone' },
   { tool: 'draw-burst', label: 'drawBurst', icon: 'burst' },
+  { tool: 'draw-darkness', label: 'drawDarkness', icon: 'darkness' },
   { tool: 'draw-text', label: 'drawText', icon: 'text' },
   { tool: 'draw-erase', label: 'drawErase', icon: 'eraser' },
 ];

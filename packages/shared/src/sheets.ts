@@ -145,6 +145,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           num('ac', 'Rüstungsklasse'),
           bonus('init', 'Initiative', 'dex'),
           num('speed', 'Bewegungsrate'),
+          num('flySpeed', 'Fliegen (m)'),
           num('darkvision', 'Dunkelsicht (m)'),
           num('blindsight', 'Blindsicht (m)'),
           num('tremorsense', 'Erschütterungssinn (m)'),

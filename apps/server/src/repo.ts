@@ -31,6 +31,7 @@ import type {
   Weather,
   Wall,
   Door,
+  DarkZone,
   CompendiumEntry,
   CompendiumData,
 } from '@vtt/shared';
@@ -113,6 +114,7 @@ export const toScene = (r: Row): Scene => ({
     : 'none',
   walls: parseJson<Wall[]>(r.walls, []),
   doors: parseJson<Door[]>(r.doors, []),
+  darkZones: parseJson<DarkZone[]>(r.dark_zones, []),
 });
 
 export const toToken = (r: Row): Token => ({

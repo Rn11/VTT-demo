@@ -1381,6 +1381,16 @@ const SPELLS: CompendiumEntry[] = [
     'WE-Rettungswurf oder 1 Minute gelähmt; Wiederholung am Zugende.',
   ),
   spell(
+    'darkness',
+    'Dunkelheit',
+    'Darkness',
+    2,
+    'evo',
+    '18 m, Radius 4,5 m, Konzentration',
+    '',
+    'Magische Dunkelheit (10 Minuten): Dunkelsicht sieht nicht hinein, normales Licht leuchtet darin nicht.',
+  ),
+  spell(
     'scorching-ray',
     'Sengender Strahl',
     'Scorching Ray',

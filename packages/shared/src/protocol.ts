@@ -37,6 +37,7 @@ import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
+import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
 import { itemUseSchema } from './standard';
@@ -420,6 +421,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...journalMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
   ...wallMessages,
+  ...darkZoneMessages,
   // Kompendium (nur Spielleitung, siehe compendium.ts)
   ...compendiumMessages,
 ]);
@@ -455,6 +457,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'journal.update',
   'journal.delete',
   'door.toggle',
+  'darkzone.add',
+  'darkzone.remove',
   'token.hpDelta',
   'compendium.give',
 ]);

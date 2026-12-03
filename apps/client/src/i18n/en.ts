@@ -251,6 +251,7 @@ export const en: Dict = {
   advDodge: 'target is dodging',
   advHelp: "an ally's help",
   cond_hidden: 'hidden',
+  cond_flying: 'flying',
   logSaveRepeatOk: '{name} repeats the saving throw against “{effect}” (DC {dc}): success.',
   logConcSaveOk: '{name}: concentration check (Con save, DC {dc}) succeeded – the spell holds.',
   logConcSaveFail: '{name}: concentration check (Con save, DC {dc}) failed.',
@@ -443,6 +444,7 @@ export const en: Dict = {
   tokenTremorsenseHint:
     'Senses tokens within range through the ground, even invisible ones and in darkness. Shows no map.',
   tokenTruesight: 'Truesight',
+  tokenFlyingProne: 'Prone while flying: falls (1d6 bludgeoning per 10 ft), unless it can hover.',
   tokenTruesightHint:
     'Sees invisible things and through any darkness within range as if in bright light.',
   light_0: 'none',
@@ -516,6 +518,7 @@ export const en: Dict = {
   drawCircle: 'Circle',
   drawCone: 'Cone',
   drawBurst: 'Burst',
+  drawDarkness: 'Magical darkness',
   drawText: 'Text',
   drawErase: 'Eraser',
   drawColor: 'Color',
