@@ -76,13 +76,13 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 Monster gibt es für **jedes System**; Wechsel des Systems behält Name, Texte, Porträt und Angriffe (Werte beginnen
 neu, weil die Skalen verschieden sind; Angriffswert bleibt nur bei gleicher Wurfart).
 
-| System | Werte | Angriff |
-|---|---|---|
-| D&D 5e | RK, TP, Trefferwürfel, Bewegung, HG, Attribute, Sinne, Sprachen, Merkmale | Angriffsbonus + Schaden, ✦ Zusatzwirkung |
-| Call of Cthulhu | ST, KO, GR, GE, IN, MA, TP, MP, Bewegung, Ausweichen | Prozentwert (W100) + Schaden |
-| Delta Green | ST, KO, GE, IN, WK, CH, TP, WP, Wachsamkeit, Ausweichen | Prozentwert (W100) + Schaden |
-| Shadowdark | Stufe, RK, TP, Attribute | Bonus (W20 + Bonus) + Schaden |
-| Mörk Borg | TP, Stärke, Gewandtheit, Präsenz, Zähigkeit | nur Schaden (Spieler würfeln Verteidigung) |
+| System          | Werte                                                                     | Angriff                                    |
+| --------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
+| D&D 5e          | RK, TP, Trefferwürfel, Bewegung, HG, Attribute, Sinne, Sprachen, Merkmale | Angriffsbonus + Schaden, ✦ Zusatzwirkung   |
+| Call of Cthulhu | ST, KO, GR, GE, IN, MA, TP, MP, Bewegung, Ausweichen                      | Prozentwert (W100) + Schaden               |
+| Delta Green     | ST, KO, GE, IN, WK, CH, TP, WP, Wachsamkeit, Ausweichen                   | Prozentwert (W100) + Schaden               |
+| Shadowdark      | Stufe, RK, TP, Attribute                                                  | Bonus (W20 + Bonus) + Schaden              |
+| Mörk Borg       | TP, Stärke, Gewandtheit, Präsenz, Zähigkeit                               | nur Schaden (Spieler würfeln Verteidigung) |
 
 - **Art der Kreatur**, **Besonderheiten** (Panzerung, Moral, Verhalten, Stabilitätsverlust) und **Größe** (1–4 Felder)
   je System; **Weitere Bogenwerte** klappt alle übrigen Felder der Bogenvorlage auf.
