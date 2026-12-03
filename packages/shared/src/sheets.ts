@@ -1,9 +1,11 @@
 /**
  * Vorlagen für Charakterbögen. Bewusst ohne Regelautomatik: nur Felder zum Ausfüllen.
  * `roll` ist ein optionaler Würfelausdruck für einen Würfel-Knopf neben dem Feld;
- * `@` wird durch den Feldwert ersetzt (z. B. "d20+@" bei Mörk Borg), `@mod` durch den
- * Attributsmodifikator nach D&D-Art ((Wert − 10) / 2, abgerundet), z. B. Stärke 14 → "d20+2".
- * Bei `under: true` wird gegen den Feldwert gewürfelt (Prozentwurf ≤ Wert = Erfolg).
+ * `@` wird durch den Feldwert ersetzt (z. B. "d20+@" bei Mörk Borg).
+ * Bei `under: true` wird gegen den Feldwert gewürfelt (Prozentwurf ≤ Wert = Erfolg),
+ * mit `underMul` gegen ein Vielfaches (Delta Green: Wert × 5).
+ * `mod: true`: `@` ist der Attributsmodifikator (⌊(Wert − 10) / 2⌋, D&D/Shadowdark).
+ * `base`: leeres Feld würfelt mit dem Modifikator dieses Attributs (z. B. Fertigkeit → GE).
  */
 
 export type FieldType = 'text' | 'number' | 'textarea' | 'check';
@@ -14,6 +16,9 @@ export interface SheetField {
   type: FieldType;
   roll?: string;
   under?: boolean;
+  underMul?: number;
+  mod?: boolean;
+  base?: string;
 }
 
 export interface SheetSection {
@@ -33,6 +38,31 @@ const num = (key: string, label: string, roll?: string): SheetField => ({
   label,
   type: 'number',
   ...(roll ? { roll } : {}),
+});
+/** Attribut mit Modifikatorwurf (W20 + Mod). */
+const ability = (key: string, label: string): SheetField => ({
+  key,
+  label,
+  type: 'number',
+  roll: 'd20+@',
+  mod: true,
+});
+/** Bonusfeld (W20 + Wert); leer = Modifikator des Grundattributs. */
+const bonus = (key: string, label: string, base?: string): SheetField => ({
+  key,
+  label,
+  type: 'number',
+  roll: 'd20+@',
+  ...(base ? { base } : {}),
+});
+/** Delta-Green-Wert: Prozentwurf gegen Wert × 5. */
+const stat5 = (key: string, label: string): SheetField => ({
+  key,
+  label,
+  type: 'number',
+  roll: 'd100',
+  under: true,
+  underMul: 5,
 });
 const area = (key: string, label: string): SheetField => ({ key, label, type: 'textarea' });
 const pct = (key: string, label: string): SheetField => ({
@@ -67,19 +97,53 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Attribute',
         fields: [
-          num('str', 'Stärke', 'd20+@mod'),
-          num('dex', 'Geschicklichkeit', 'd20+@mod'),
-          num('con', 'Konstitution', 'd20+@mod'),
-          num('int', 'Intelligenz', 'd20+@mod'),
-          num('wis', 'Weisheit', 'd20+@mod'),
-          num('cha', 'Charisma', 'd20+@mod'),
+          ability('str', 'Stärke'),
+          ability('dex', 'Geschicklichkeit'),
+          ability('con', 'Konstitution'),
+          ability('int', 'Intelligenz'),
+          ability('wis', 'Weisheit'),
+          ability('cha', 'Charisma'),
+        ],
+      },
+      {
+        title: 'Rettungswürfe',
+        fields: [
+          bonus('saveStr', 'Rettungswurf Stärke', 'str'),
+          bonus('saveDex', 'Rettungswurf Geschicklichkeit', 'dex'),
+          bonus('saveCon', 'Rettungswurf Konstitution', 'con'),
+          bonus('saveInt', 'Rettungswurf Intelligenz', 'int'),
+          bonus('saveWis', 'Rettungswurf Weisheit', 'wis'),
+          bonus('saveCha', 'Rettungswurf Charisma', 'cha'),
+        ],
+      },
+      {
+        title: 'Fertigkeiten',
+        fields: [
+          bonus('acrobatics', 'Akrobatik', 'dex'),
+          bonus('arcana', 'Arkane Kunde', 'int'),
+          bonus('athletics', 'Athletik', 'str'),
+          bonus('performance', 'Auftreten', 'cha'),
+          bonus('intimidation', 'Einschüchtern', 'cha'),
+          bonus('sleightOfHand', 'Fingerfertigkeit', 'dex'),
+          bonus('history', 'Geschichte', 'int'),
+          bonus('medicine', 'Heilkunde', 'wis'),
+          bonus('stealth', 'Heimlichkeit', 'dex'),
+          bonus('animalHandling', 'Mit Tieren umgehen', 'wis'),
+          bonus('insight', 'Motiv erkennen', 'wis'),
+          bonus('investigation', 'Nachforschungen', 'int'),
+          bonus('nature', 'Naturkunde', 'int'),
+          bonus('religion', 'Religion', 'int'),
+          bonus('deception', 'Täuschen', 'cha'),
+          bonus('survival', 'Überlebenskunst', 'wis'),
+          bonus('persuasion', 'Überzeugen', 'cha'),
+          bonus('perception', 'Wahrnehmung', 'wis'),
         ],
       },
       {
         title: 'Kampf',
         fields: [
           num('ac', 'Rüstungsklasse'),
-          num('init', 'Initiative', 'd20+@'),
+          bonus('init', 'Initiative', 'dex'),
           num('speed', 'Bewegungsrate'),
           num('hpMax', 'TP maximal'),
           num('hp', 'TP aktuell'),
@@ -91,7 +155,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Fähigkeiten',
         fields: [
-          area('skills', 'Fertigkeiten & Rettungswürfe'),
+          area('skills', 'Übungen & Sprachen'),
           area('attacks', 'Angriffe & Zauber'),
           area('features', 'Merkmale'),
           area('equipment', 'Ausrüstung'),
@@ -164,12 +228,12 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Werte',
         fields: [
-          num('str', 'Stärke'),
-          num('con', 'Konstitution'),
-          num('dex', 'Geschicklichkeit'),
-          num('int', 'Intelligenz'),
-          num('pow', 'Willenskraft'),
-          num('cha', 'Charisma'),
+          stat5('str', 'Stärke'),
+          stat5('con', 'Konstitution'),
+          stat5('dex', 'Geschicklichkeit'),
+          stat5('int', 'Intelligenz'),
+          stat5('pow', 'Willenskraft'),
+          stat5('cha', 'Charisma'),
         ],
       },
       {
@@ -226,12 +290,12 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Attribute',
         fields: [
-          num('str', 'Stärke', 'd20+@mod'),
-          num('dex', 'Geschicklichkeit', 'd20+@mod'),
-          num('con', 'Konstitution', 'd20+@mod'),
-          num('int', 'Intelligenz', 'd20+@mod'),
-          num('wis', 'Weisheit', 'd20+@mod'),
-          num('cha', 'Charisma', 'd20+@mod'),
+          ability('str', 'Stärke'),
+          ability('dex', 'Geschicklichkeit'),
+          ability('con', 'Konstitution'),
+          ability('int', 'Intelligenz'),
+          ability('wis', 'Weisheit'),
+          ability('cha', 'Charisma'),
         ],
       },
       {
@@ -301,12 +365,54 @@ export function isTemplateId(id: string): boolean {
   return SHEET_TEMPLATES.some((t) => t.id === id);
 }
 
-/** Baut den Würfelausdruck für ein Feld, z. B. "d20+@" mit Wert -2 → "d20-2". */
-export function fieldRollExpression(field: SheetField, value: unknown): string | null {
-  if (!field.roll) return null;
-  if (!field.roll.includes('@')) return field.roll;
+/** Feldwert als ganze Zahl, sonst null (leer, Text). */
+export function fieldNumber(value: unknown): number | null {
+  if (typeof value === 'string' && value.trim() === '') return null;
   const n = typeof value === 'number' ? value : Number(value);
-  const v = Number.isFinite(n) ? Math.trunc(n) : 0;
-  const mod = Number.isFinite(n) && value !== '' && value != null ? Math.floor((v - 10) / 2) : 0;
-  return field.roll.replace('@mod', String(mod)).replace('@', String(v)).replace('+-', '-');
+  return Number.isFinite(n) ? Math.trunc(n) : null;
+}
+
+/** Attributsmodifikator nach D&D/Shadowdark: ⌊(Wert − 10) / 2⌋. */
+export function abilityModifier(score: number): number {
+  return Math.floor((score - 10) / 2);
+}
+
+/** Vorzeichen-Anzeige, z. B. 2 → "+2", -1 → "-1". */
+export function signed(n: number): string {
+  return n < 0 ? String(n) : `+${n}`;
+}
+
+/** Wirksamer Bonus eines Feldes (Modifikator, Wert oder Grundattribut), null wenn ohne `@`. */
+export function fieldBonus(
+  field: SheetField,
+  value: unknown,
+  values: Record<string, unknown> = {},
+): number | null {
+  if (!field.roll?.includes('@')) return null;
+  const n = fieldNumber(value);
+  if (field.mod) return n === null ? 0 : abilityModifier(n);
+  if (n !== null) return n;
+  if (field.base) {
+    const b = fieldNumber(values[field.base]);
+    return b === null ? 0 : abilityModifier(b);
+  }
+  return 0;
+}
+
+/** Baut den Würfelausdruck für ein Feld, z. B. "d20+@" mit Wert -2 → "d20-2". */
+export function fieldRollExpression(
+  field: SheetField,
+  value: unknown,
+  values: Record<string, unknown> = {},
+): string | null {
+  if (!field.roll) return null;
+  const b = fieldBonus(field, value, values);
+  if (b === null) return field.roll;
+  return field.roll.replace('@', String(b)).replace('+-', '-');
+}
+
+/** Zielwert für Unterwürfe (Prozent), sonst null. */
+export function fieldRollTarget(field: SheetField, value: unknown): number | null {
+  if (!field.under) return null;
+  return (fieldNumber(value) ?? 0) * (field.underMul ?? 1);
 }

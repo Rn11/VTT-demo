@@ -7,7 +7,9 @@ import {
   germanExpression,
   naturalD20,
   percentileOutcome,
+  fieldBonus,
   fieldRollExpression,
+  fieldRollTarget,
   getTemplate,
   parseDice,
   rollDice,
@@ -125,6 +127,38 @@ describe('fieldRollExpression', () => {
     const field = getTemplate('coc7').sections[1]!.fields[0]!;
     expect(fieldRollExpression(field, 50)).toBe('d100');
     expect(field.under).toBe(true);
+  });
+});
+
+describe('Attribute und Fertigkeiten', () => {
+  const dnd = getTemplate('dnd5e').sections.flatMap((s) => s.fields);
+  const f = (key: string) => dnd.find((x) => x.key === key)!;
+
+  it('würfelt Attribute mit Modifikator', () => {
+    expect(fieldRollExpression(f('str'), 16)).toBe('d20+3');
+    expect(fieldRollExpression(f('str'), 9)).toBe('d20-1');
+    expect(fieldRollExpression(f('str'), '')).toBe('d20+0');
+    expect(fieldBonus(f('dex'), 10)).toBe(0);
+  });
+
+  it('nutzt Grundattribut, solange Fertigkeit leer ist', () => {
+    const values = { dex: 14, stealth: '' };
+    expect(fieldRollExpression(f('stealth'), '', values)).toBe('d20+2');
+    expect(fieldRollExpression(f('stealth'), 5, values)).toBe('d20+5');
+    expect(fieldRollExpression(f('init'), undefined, values)).toBe('d20+2');
+    expect(fieldRollExpression(f('saveWis'), '', { wis: 8 })).toBe('d20-1');
+  });
+
+  it('jede D&D-Fertigkeit verweist auf ein vorhandenes Attribut', () => {
+    for (const x of dnd) if (x.base) expect(dnd.some((y) => y.key === x.base && y.mod)).toBe(true);
+  });
+
+  it('Delta Green würfelt gegen Wert × 5', () => {
+    const str = getTemplate('deltagreen').sections[1]!.fields[0]!;
+    expect(fieldRollExpression(str, 12)).toBe('d100');
+    expect(fieldRollTarget(str, 12)).toBe(60);
+    expect(fieldRollTarget(getTemplate('coc7').sections[1]!.fields[0]!, 55)).toBe(55);
+    expect(fieldRollTarget(f('str'), 12)).toBeNull();
   });
 });
 

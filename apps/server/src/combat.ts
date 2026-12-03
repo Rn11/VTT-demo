@@ -77,7 +77,10 @@ function initiativeExpression(ctx: CombatCtx, c: Combatant): string {
   const field = getTemplate(ch.templateId)
     .sections.flatMap((s) => s.fields)
     .find((f) => f.key === INITIATIVE_FIELD);
-  return (field && fieldRollExpression(field, ch.values[INITIATIVE_FIELD])) ?? DEFAULT_INITIATIVE;
+  return (
+    (field && fieldRollExpression(field, ch.values[INITIATIVE_FIELD], ch.values)) ??
+    DEFAULT_INITIATIVE
+  );
 }
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem Spieler? */

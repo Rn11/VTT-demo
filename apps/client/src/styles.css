@@ -1297,6 +1297,13 @@ legend {
   gap: 4px;
   align-items: center;
 }
+.field-hint {
+  min-width: 2.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  opacity: 0.8;
+}
 .custom-field input {
   flex: 1;
 }

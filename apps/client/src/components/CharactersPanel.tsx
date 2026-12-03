@@ -2,8 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { germanExpression, type Character } from '@vtt/shared';
 import {
   SHEET_TEMPLATES,
+  fieldBonus,
   fieldRollExpression,
+  fieldRollTarget,
   getTemplate,
+  signed,
   type SheetField,
 } from '@vtt/shared/sheets';
 import { send } from '../lib/socket';
@@ -17,12 +20,14 @@ type Value = string | number | boolean;
 function Field({
   field,
   value,
+  values,
   editable,
   onSave,
   onRoll,
 }: {
   field: SheetField;
   value: Value | undefined;
+  values: Character['values'];
   editable: boolean;
   onSave: (v: Value) => void;
   onRoll: (expr: string, target: number | null) => void;
@@ -38,7 +43,16 @@ function Field({
     } else onSave(local);
   };
 
-  const expr = fieldRollExpression(field, local);
+  const expr = fieldRollExpression(field, local, values);
+  const bonus = fieldBonus(field, local, values);
+  const target = fieldRollTarget(field, local);
+  // Modifikator (Attribut) bzw. Prozentziel (Wert × n) als Hinweis neben dem Wert.
+  const hint =
+    field.mod && bonus !== null
+      ? signed(bonus)
+      : target !== null && field.underMul
+        ? `${target}%`
+        : null;
   const id = `f-${field.key}`;
 
   let input;
@@ -76,6 +90,7 @@ function Field({
         disabled={!editable}
         onChange={(e) => setLocal(e.target.value)}
         onBlur={commit}
+        placeholder={field.base && bonus !== null ? signed(bonus) : undefined}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       />
     );
@@ -86,13 +101,18 @@ function Field({
       <label htmlFor={id}>{sheetText(field.label)}</label>
       <div className="field-input">
         {input}
+        {hint && (
+          <span className="field-hint" data-testid={`hint-${field.key}`}>
+            {hint}
+          </span>
+        )}
         {expr && editable && (
           <button
             type="button"
             className="die-btn small"
             title={`${t('rollField')}: ${sheetText(field.label)} (${germanExpression(expr)})`}
             aria-label={`${t('rollField')}: ${sheetText(field.label)}`}
-            onClick={() => onRoll(expr, field.under ? Number(local) || 0 : null)}
+            onClick={() => onRoll(expr, target)}
           >
             <Icon name="dice" />
           </button>
@@ -181,6 +201,7 @@ function Sheet({ c }: { c: Character }) {
                 key={f.key}
                 field={f}
                 value={c.values[f.key]}
+                values={c.values}
                 editable={editable}
                 onSave={(v) => save(f.key, v)}
                 onRoll={roll(f)}
