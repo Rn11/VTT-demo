@@ -176,6 +176,22 @@ const TEXTS = {
     'Für diesen Bogen gibt es keinen Stufenaufstieg.',
     'This sheet has no level-up.',
   ],
+  chargenScores: [
+    'Die Attributswerte passen nicht zur gewählten Methode.',
+    'The ability scores do not match the chosen method.',
+  ],
+  chargenChoice: [
+    'Volk, Hintergrund oder Abstammung sind unvollständig.',
+    'Species, background or ancestry are incomplete.',
+  ],
+  chargenSkills: [
+    'Die Fertigkeitswahl ist unvollständig oder doppelt.',
+    'The skill choices are incomplete or duplicated.',
+  ],
+  chargenSpells: [
+    'Die Zauberwahl passt nicht zur Klasse.',
+    'The spell choices do not fit the class.',
+  ],
   encounterEmpty: ['Die Begegnung enthält keine Monster.', 'The encounter has no monsters.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],

@@ -1,0 +1,87 @@
+.chargen h3 {
+  margin: 0;
+}
+.chargen-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+.chargen-steps li.active button {
+  font-weight: 700;
+  text-decoration: underline;
+}
+.chargen-steps li.done button::before {
+  content: '✓ ';
+}
+.chargen-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.chargen-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.chargen-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.chargen-card:focus-within {
+  outline: 2px solid var(--gold);
+}
+.chargen-card.active {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+.chargen-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.2rem 0.75rem;
+}
+.chargen-checks legend {
+  font-weight: 600;
+}
+.chargen-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.chargen-scores th {
+  text-align: left;
+  padding-right: 0.75rem;
+}
+.chargen-scores td {
+  padding: 0.15rem 0.5rem 0.15rem 0;
+}
+.chargen-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.chargen-stepper .num {
+  min-width: 2ch;
+  text-align: center;
+}
+.chargen-stats {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 1.1rem;
+}
+.chargen-srd {
+  font-size: 0.7rem;
+}

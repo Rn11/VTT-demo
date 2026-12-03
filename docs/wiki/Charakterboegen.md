@@ -14,7 +14,24 @@ Siehe auch: [Spielleitung](Spielleitung.md) · [Spieler](Spieler.md)
 4. Nur Spielleitung: bei **Gehört** einen Spieler wählen oder „NSC (nur Spielleitung)“.
 5. **Anlegen** klicken, dann den Charakter anklicken, um den Bogen zu öffnen.
 
+Für D&D 5e gibt es auch den [geführten Assistenten](#geführt-erstellen-dd-5e).
+
 Spieler legen Charaktere automatisch für sich selbst an. Die Vorlage lässt sich nach dem Anlegen nicht wechseln.
+
+### Geführt erstellen (D&D 5e)
+
+Im Dialog **+ Neuer Charakter** führt **✨ Geführt erstellen (D&D 5e)** Schritt für Schritt zu einem fertigen Bogen der Stufe 1 (Regeldaten SRD 5.1):
+
+1. **Volk**: Hügelzwerg, Hochelf, Leichtfuß-Halbling, Mensch, Drachenblütiger, Felsgnom, Halbelf, Halbork, Tiefling. Drachenblütige wählen die Abstammung (Resistenz + Odemwaffe), Halbelfen zwei Attribute +1, Hochelfen einen Zaubertrick der Magierliste.
+2. **Klasse**: alle 12 SRD-Klassen (Trefferwürfel, Rettungswürfe, Zauberwirker auf einen Blick).
+3. **Hintergrund**: Tempeldiener (SRD) oder **eigener** (Name frei, zwei Fertigkeiten nach Wahl), dazu Gesinnung.
+4. **Attribute**: **Standardreihe** (15, 14, 13, 12, 10, 8), **Punktekauf** (27 Punkte, 8–15) oder **4W6 würfeln** (Server würfelt sechsmal 4W6, der niedrigste fällt weg; der Wurf steht für alle im Protokoll und nur dein letzter Wurf zählt). Werte per Auswahl tauschen, **Passend zur Klasse verteilen** legt die höchsten auf die wichtigsten Attribute. Daneben die Werte mit Volksboni.
+5. **Fertigkeiten**: aus der Klassenliste, Volk/Hintergrund-Fertigkeiten sind schon gesetzt; Schurken wählen zwei für **Expertise**.
+6. **Ausrüstung**: zwei Startpakete je Klasse (aus den SRD-Wahlmöglichkeiten) plus Hintergrundausrüstung und Gold.
+7. **Zauber** (nur Zauberwirker auf Stufe 1): Zaubertricks und Zauber Grad 1 nach Klasse; Kleriker/Druiden bereiten Modifikator + 1 vor, Magier füllen ihr Zauberbuch mit 6.
+8. **Übersicht**: Name (SL: Besitzer), Vorschau mit TP, RK und Inventar → **Charakter erstellen**.
+
+Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten als Gesamtbonus, TP (Trefferwürfel + KO, Zwerg +1), Bewegung, Dunkelsicht, Resistenz, Übungsbonus, Zauberplätze, Übungen & Sprachen, Merkmale, Gold und das Inventar: Waffen mit Angriff, Rüstung und Schild **angelegt** ([RK automatisch](#rüstung-und-rüstungsklasse-dd-5e)), Zauber mit Grad/Rettungswurf, Klassenfähigkeiten mit Nutzungen (z. B. Kampfrausch 2, Zweiter Wind). Der Server prüft die Wahl und baut den Bogen; danach ist alles frei änderbar.
 
 ## Wer darf was
 

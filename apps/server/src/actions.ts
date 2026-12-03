@@ -1,5 +1,10 @@
 import { randomInt } from 'node:crypto';
 import {
+  ABILITY_ROLL_EXPRESSION,
+  ChargenError,
+  buildCharacter,
+  scoresFromRoll,
+  type RollResult,
   CodedError,
   WHISPER_GM,
   type ErrorEntity,
@@ -650,6 +655,47 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     return;
   }
 
+  /**
+   * 4W6-Methode: die Werte müssen zum letzten offenen Attributswurf dieses Autors passen
+   * (Würfeln nur auf dem Server).
+   */
+  const requireAbilityRoll = (author: string | null, scores: Record<string, number>) => {
+    const rows = db
+      .prepare(
+        'SELECT roll FROM messages WHERE adventure_id = ? AND author_id = ? AND hidden = 0 AND roll IS NOT NULL ORDER BY created_at DESC LIMIT 50',
+      )
+      .all(advId, author ?? '') as { roll: string }[];
+    const last = rows
+      .map((r) => JSON.parse(r.roll) as RollResult)
+      .find((r) => r.expression === ABILITY_ROLL_EXPRESSION);
+    const sorted = (xs: readonly number[]) => [...xs].sort((a, b) => a - b).join();
+    if (!last || sorted(scoresFromRoll(last)) !== sorted(Object.values(scores)))
+      throw new ActionError('chargenScores');
+  };
+  /** Neuen Bogen anlegen; Spieler nur für sich und höchstens CHARACTER_MAX_PER_PLAYER. */
+  const insertCharacter = (
+    name: string,
+    templateId: string,
+    ownerPlayerId: string | null,
+    data = '{}',
+    items = '[]',
+  ) => {
+    const owner = isGm ? ownerPlayerId : playerId;
+    requirePlayer(ctx, owner);
+    if (!isGm) {
+      const own = db
+        .prepare(
+          'SELECT COUNT(*) AS n FROM characters WHERE adventure_id = ? AND owner_player_id = ?',
+        )
+        .get(advId, owner) as { n: number };
+      if (Number(own.n) >= CHARACTER_MAX_PER_PLAYER) throw new ActionError('tooManyCharacters');
+    }
+    const id = newId();
+    db.prepare(
+      'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, items) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ).run(id, advId, name, templateId, owner, data, items);
+    rooms.broadcastEntity(advId, 'character', character(id));
+  };
   switch (msg.type) {
     case 'scene.create': {
       const id = newId();
@@ -1046,21 +1092,23 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
     case 'character.create': {
       if (!isTemplateId(msg.templateId)) throw new ActionError('unknownTemplate');
-      const owner = isGm ? msg.ownerPlayerId : playerId;
-      requirePlayer(ctx, owner);
-      if (!isGm) {
-        const own = db
-          .prepare(
-            'SELECT COUNT(*) AS n FROM characters WHERE adventure_id = ? AND owner_player_id = ?',
-          )
-          .get(advId, owner) as { n: number };
-        if (Number(own.n) >= CHARACTER_MAX_PER_PLAYER) throw new ActionError('tooManyCharacters');
+      insertCharacter(msg.name, msg.templateId, msg.ownerPlayerId);
+      return;
+    }
+    case 'character.build': {
+      // Geführte Erstellung: Server prüft die Wahl und baut den Bogen (Sinne inklusive).
+      if (msg.choice.method === 'roll')
+        requireAbilityRoll(isGm ? 'gm' : playerId, msg.choice.scores);
+      let built;
+      try {
+        built = buildCharacter(msg.choice, msg.lang ?? 'de');
+      } catch (err) {
+        if (err instanceof ChargenError) throw new ActionError(err.code);
+        throw err;
       }
-      const id = newId();
-      db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id) VALUES (?, ?, ?, ?, ?)',
-      ).run(id, advId, msg.name, msg.templateId, owner);
-      rooms.broadcastEntity(advId, 'character', character(id));
+      const data = JSON.stringify(built.values);
+      if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
+      insertCharacter(msg.name, 'dnd5e', msg.ownerPlayerId, data, sheetJson(built.items));
       return;
     }
     case 'character.update': {
