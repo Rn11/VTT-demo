@@ -353,3 +353,24 @@ export function crValue(cr: string): number {
   const n = Number(a);
   return b ? n / Number(b) : Number.isFinite(n) ? n : 0;
 }
+
+/**
+ * Spielsystem des Abenteuers, abgeleitet aus den Bogenvorlagen der Charaktere: häufigste
+ * Kompendium-Vorlage, Spielercharaktere zählen vor SL-Bögen (Monster sind immer D&D-Bögen).
+ * Keine passende Vorlage → null.
+ */
+export function adventureSystem(
+  characters: readonly { templateId: string; ownerPlayerId: string | null }[],
+): CompendiumSystem | null {
+  const count = (list: readonly { templateId: string }[]) => {
+    const n = new Map<CompendiumSystem, number>();
+    for (const c of list) {
+      const s = COMPENDIUM_SYSTEMS.find((x) => x === c.templateId);
+      if (s) n.set(s, (n.get(s) ?? 0) + 1);
+    }
+    let best: CompendiumSystem | null = null;
+    for (const [s, k] of n) if (!best || k > n.get(best)!) best = s;
+    return best;
+  };
+  return count(characters.filter((c) => c.ownerPlayerId !== null)) ?? count(characters);
+}

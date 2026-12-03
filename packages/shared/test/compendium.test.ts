@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_ENTRIES,
+  adventureSystem,
   SHEET_TEMPLATES,
   creatureQuickRolls,
   localizeEntry,
@@ -85,5 +86,26 @@ describe('SRD-Kompendium', () => {
     expect(monsterSize('Kleiner Humanoide')).toBe(1);
     expect(crValue('1/4')).toBe(0.25);
     expect(crValue('10')).toBe(10);
+  });
+});
+
+describe('Spielsystem des Abenteuers', () => {
+  const ch = (templateId: string, ownerPlayerId: string | null = 'p') => ({
+    templateId,
+    ownerPlayerId,
+  });
+
+  it('nimmt die häufigste Vorlage der Spielercharaktere', () => {
+    expect(adventureSystem([ch('shadowdark'), ch('dnd5e'), ch('dnd5e'), ch('free')])).toBe('dnd5e');
+  });
+
+  it('zählt SL-Bögen nur ohne passende Spielercharaktere', () => {
+    expect(adventureSystem([ch('coc7'), ch('dnd5e', null), ch('dnd5e', null)])).toBe('coc7');
+    expect(adventureSystem([ch('free'), ch('shadowdark', null)])).toBe('shadowdark');
+  });
+
+  it('liefert null ohne Kompendium-System', () => {
+    expect(adventureSystem([])).toBeNull();
+    expect(adventureSystem([ch('free'), ch('morkborg')])).toBeNull();
   });
 });

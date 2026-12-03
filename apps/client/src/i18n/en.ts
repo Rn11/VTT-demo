@@ -311,7 +311,7 @@ export const en: Dict = {
   hpHealHint: 'Healing for {n} token(s), up to their maximum',
   hpSelectHint: 'Shift+click selects several tokens.',
   attackTarget: 'Target: {names}',
-  attackPick: 'Click a target on the map to attack it.',
+  attackPick: 'Click a target on the map to attack it (Shift+click: several).',
   attackHint: 'Attack against the AC of {names}; damage is rolled on a hit.',
   attackCrit: 'Critical!',
   attackHit: 'Hit',

@@ -4,6 +4,7 @@ import {
   SRD_ATTRIBUTION_EN,
   SRD_LICENSE_URL,
   COMPENDIUM_SYSTEMS,
+  adventureSystem,
   entryPortrait,
   type CompendiumEntry,
   type CompendiumKind,
@@ -51,14 +52,18 @@ export function CompendiumPanel() {
   const [chosen, setKind] = useState<CompendiumKind>('monster');
   const kind = kinds.some((k) => k.kind === chosen) ? chosen : kinds[0]!.kind;
   const [query, setQuery] = useState('');
-  const [system, setSystem] = useState<CompendiumSystem | 'all'>('all');
+  // Ohne eigene Wahl: System des Abenteuers (aus den Bögen), sonst alle.
+  const [picked, setSystem] = useState<CompendiumSystem | 'all' | null>(null);
+  const characters = useGame((s) => s.characters);
+  const advSystem = useMemo(() => adventureSystem(Object.values(characters)), [characters]);
+  const system = picked ?? advSystem ?? 'all';
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CompendiumEntry | null>(null);
 
   const custom = useMemo(() => Object.values(customMap), [customMap]);
   const all = useMemo(
-    () => filterEntries(custom, kind, query, system),
-    [custom, kind, query, system],
+    () => filterEntries(custom, kind, query, system, advSystem),
+    [custom, kind, query, system, advSystem],
   );
   const shown = all.slice(0, LIST_LIMIT);
 

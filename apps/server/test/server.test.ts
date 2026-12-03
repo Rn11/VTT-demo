@@ -1111,6 +1111,71 @@ describe('Dunkelheit im Datenverkehr', () => {
     expect(lastCombat(g).combatants).toHaveLength(2);
   });
 
+  it('lässt Spieler mehrere Ziele angreifen/verzaubern, aber keine im Dunkeln', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const scene = g.state.scenes.find((sc) => sc.id === g.state.adventure.activeSceneId)!;
+    const cell = scene.gridSize;
+    const isUp = (m: ServerMessage) => m.type === 'upsert';
+    const msgOf = (m: ServerMessage) => (m.type === 'message' ? m.item : null);
+    g.send({ type: 'fog.update', sceneId: scene.id, enabled: false });
+    for (const t of g.state.tokens) g.send({ type: 'token.update', id: t.id, light: 0 });
+    await g.settle(g.messages.length);
+    const a0 = await connect(srv.base, adv.id, alex);
+    const alexId = a0.state.me.playerId!;
+    a0.close();
+    const make = async (name: string, x: number, ownerPlayerId: string | null) => {
+      const m = (await g.act(
+        {
+          type: 'token.create',
+          sceneId: scene.id,
+          name,
+          assetId: null,
+          color: '#aa3333',
+          x,
+          y: 2 * cell,
+          size: 1,
+          hidden: false,
+          ownerPlayerId,
+        },
+        (x) => x.type === 'upsert' && x.kind === 'token' && x.item.name === name,
+      )) as Extract<ServerMessage, { type: 'upsert'; kind: 'token' }>;
+      return m.item;
+    };
+    const own = await make('Alex', 2 * cell, alexId);
+    const near = await make('Goblin', 4 * cell, null);
+    const far = await make('Schattenork', 20 * cell, null);
+    await g.act({ type: 'scene.update', id: scene.id, darkness: 1 }, isUp);
+    // Fackel: 3 Felder hell, der Ork bleibt im Dunkeln.
+    await g.act({ type: 'token.update', id: own.id, light: 3 }, isUp);
+    const a = await connect(srv.base, adv.id, alex);
+
+    const attack = (targetIds: string[]) =>
+      a.act(
+        { type: 'dice.roll', expression: 'd20+2', attack: { targetIds } },
+        (m) => isError(m) || !!msgOf(m)?.attack,
+      );
+    const both = await attack([near.id, far.id]);
+    expect(both.type === 'error' && both.code).toBe('notFound');
+    const cast = (targetIds: string[]) =>
+      a.act(
+        { type: 'spell.cast', label: 'Feuerball', targetIds, ability: 'dex', dc: 12, half: true },
+        (m) => isError(m) || !!msgOf(m)?.save,
+      );
+    const castDark = await cast([near.id, far.id]);
+    expect(castDark.type === 'error' && castDark.code).toBe('notFound');
+
+    // Ork im Licht: beide Ziele gelten (Angriff und Zauber).
+    await g.act({ type: 'token.update', id: far.id, light: 2 }, isUp);
+    await a.settle(a.messages.length);
+    const ok = msgOf(await attack([near.id, far.id]))!;
+    expect(ok.attack!.targets.map((x) => x.name)).toEqual(['Goblin', 'Schattenork']);
+    const spell = msgOf(await cast([near.id, far.id]))!;
+    expect(spell.save!.targets.map((x) => x.name)).toEqual(['Goblin', 'Schattenork']);
+  });
+
   it('setzt die Figur zurück, wenn sie an einer unbekannten Wand hängen bleibt', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm, true);

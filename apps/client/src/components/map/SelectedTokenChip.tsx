@@ -6,13 +6,21 @@ import { Icon } from '../Icon';
 /**
  * Zeigt die angeklickte Figur. SL: Knopf zum Bearbeiten (solange der Reiter „Szene“ nicht offen ist),
  * darunter Schaden/Heilung für alle ausgewählten Figuren (Umschalt+Klick wählt mehrere).
- * Spieler: eigene Figur → LP ändern; fremde Figur → Angriffsziel für Schnellwürfe.
+ * Spieler: eigene Figur → LP ändern; fremde Figuren → Angriffs-/Zauberziele (Umschalt+Klick: mehrere).
  */
 export function SelectedTokenChip() {
   const gm = useGame((s) => s.me?.role === 'gm');
   const tok = useGame((s) => (s.selectedTokenId ? s.tokens[s.selectedTokenId] : undefined));
   const myId = useGame((s) => s.me?.playerId ?? null);
   const more = useGame((s) => s.selectedTokenIds.length - 1);
+  // Spieler: Namen aller ausgewählten fremden Figuren (Mehrfachziele).
+  const targets = useGame((s) =>
+    s.selectedTokenIds
+      .map((id) => s.tokens[id])
+      .filter((x) => !!x && x.ownerPlayerId !== myId)
+      .map((x) => x!.name || '?')
+      .join(', '),
+  );
   const tab = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
   if (!tok || (gm && tab === 'scene')) return null;
@@ -21,9 +29,11 @@ export function SelectedTokenChip() {
   return (
     <div className="selected-token-chip" data-testid="selected-token-chip">
       <div className="row">
-        <span className="grow" title={gm ? t('hpSelectHint') : undefined}>
-          {gm || own ? name : <>🎯 {t('attackTarget', { names: name })}</>}
-          {more > 0 && <span className="muted"> {t('selectedMore', { n: String(more) })}</span>}
+        <span className="grow" title={t('hpSelectHint')}>
+          {gm || own ? name : <>🎯 {t('attackTarget', { names: targets })}</>}
+          {more > 0 && (gm || own) && (
+            <span className="muted"> {t('selectedMore', { n: String(more) })}</span>
+          )}
         </span>
         {gm && (
           <button type="button" className="small" onClick={() => setTab('scene')}>

@@ -327,7 +327,7 @@ export const de = {
   hpHealHint: 'Heilung auf {n} Figur(en), höchstens bis zum Maximum',
   hpSelectHint: 'Umschalt+Klick wählt mehrere Figuren.',
   attackTarget: 'Ziel: {names}',
-  attackPick: 'Für Angriffe Ziel auf der Karte anklicken.',
+  attackPick: 'Für Angriffe Ziel auf der Karte anklicken (Umschalt+Klick: mehrere).',
   attackHint: 'Angriff gegen die RK von {names}; bei Treffer wird Schaden gewürfelt.',
   attackCrit: 'Kritisch!',
   attackHit: 'Treffer',
