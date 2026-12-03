@@ -1,6 +1,18 @@
 import {
   type AttackAdvantage,
+  type AttackKind,
+  type AttackRange,
   type AttackResult,
+  type AdvantageSource,
+  type Cover,
+  type CoverChoice,
+  COVER_AC,
+  blockingWalls,
+  cellsBetween,
+  classifyAttack,
+  metersPerCell,
+  minCover,
+  wallCover,
   type Condition,
   type DamageType,
   type Scene,
@@ -32,6 +44,8 @@ export interface AttackRequest {
   damage?: string;
   damageType?: DamageType;
   onHit?: { damage?: string };
+  range?: AttackRange;
+  cover?: CoverChoice;
 }
 
 interface AttackCtx {
@@ -75,7 +89,9 @@ export function resolveAttack(
     if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound();
     return t;
   });
-  const situation = attackSituation(ctx, scene, as, tokens);
+  // Feinde daneben: nur Figuren, die der Werfer sieht (verrät sonst Figuren in Nebel/Dunkelheit).
+  const seen = (t: Token) => visibleEntity(ctx.viewer, 'token', t, vis) !== null;
+  const situation = attackSituation(ctx, scene, as, tokens, req, seen);
   const advantage = situation.sources.length
     ? {
         mode: combineAdvantage(expressionAdvantage(expression), situation.sources),
@@ -89,7 +105,9 @@ export function resolveAttack(
     const c = t.characterId
       ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)
       : null;
-    const ac = c ? acFromValues(c.values) : null;
+    const cover = situation.covers.get(t.id) ?? 'none';
+    const base = c ? acFromValues(c.values) : null;
+    const ac = base !== null && cover !== 'total' ? base + COVER_AC[cover] : base;
     const secret = !visibleEntity(ANY_PLAYER, 'token', t, vis);
     let outcome = die === null ? ('unknown' as const) : attackOutcome(roll.total, nat, ac);
     if (outcome === 'hit' && situation.autoCrit) outcome = 'crit';
@@ -99,6 +117,7 @@ export function resolveAttack(
       ac,
       outcome,
       ...(secret ? { secret: true } : {}),
+      ...(cover === 'half' || cover === 'threeQuarters' ? { cover } : {}),
       ...(req.damage ? defenseField(ctx.db, ctx.advId, t, req.damageType) : {}),
     };
   });
@@ -116,6 +135,7 @@ export function resolveAttack(
       crit,
       ...(damageType ? { damageType } : {}),
       ...(shown ? { advantage: shown } : {}),
+      ...(situation.kind ? { kind: situation.kind } : {}),
     },
   };
 }
@@ -125,20 +145,110 @@ function attacker(
   ctx: AttackCtx,
   scene: Scene | null,
   as: string | null | undefined,
-): { conditions: readonly Condition[]; tokens: Token[] } {
-  if (!as) return { conditions: [], tokens: [] };
+): { conditions: readonly Condition[]; tokens: Token[]; players: boolean } {
+  if (!as) return { conditions: [], tokens: [], players: false };
   const c = getOne(ctx.db, 'characters', toCharacter, as, ctx.advId);
   if (c) {
     const tokens = scene
       ? sceneTokens(ctx.db, ctx.advId, scene).filter((t) => t.characterId === c.id)
       : [];
-    return { conditions: c.conditions, tokens };
+    return { conditions: c.conditions, tokens, players: c.ownerPlayerId !== null };
   }
   const tok = getOne(ctx.db, 'tokens', toToken, as, ctx.advId);
   return {
     conditions: tok?.conditions ?? [],
     tokens: tok && tok.sceneId === scene?.id ? [tok] : [],
+    players: tok ? playerSide(ctx, tok) : false,
   };
+}
+
+/** Gehört die Figur zu einem Spieler (eigene Figur oder Bogen eines Spielers)? */
+function playerSide(ctx: AttackCtx, t: Token): boolean {
+  if (t.ownerPlayerId !== null) return true;
+  if (!t.characterId) return false;
+  const c = getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId);
+  return !!c && c.ownerPlayerId !== null;
+}
+
+/** Wer nicht handeln kann, bedroht niemanden. */
+const HELPLESS: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
+
+/** Steht ein handlungsfähiger, sichtbarer Feind direkt neben einer Figur des Angreifers? */
+function enemyClose(
+  ctx: AttackCtx,
+  scene: Scene,
+  self: { tokens: Token[]; players: boolean },
+  seen: (t: Token) => boolean,
+): boolean {
+  const own = new Set(self.tokens.map((t) => t.id));
+  return sceneTokens(ctx.db, ctx.advId, scene).some(
+    (t) =>
+      !own.has(t.id) &&
+      !t.hidden &&
+      t.hp !== 0 &&
+      seen(t) &&
+      !t.conditions.some((c) => HELPLESS.includes(c)) &&
+      self.tokens.some((a) => adjacent(a, t, scene.gridSize)) &&
+      playerSide(ctx, t) !== self.players,
+  );
+}
+
+/** Kürzester Abstand (Meter) einer Figur des Angreifers zum Ziel. */
+function distance(scene: Scene, from: readonly Token[], target: Token): number {
+  const cells = Math.min(...from.map((a) => cellsBetween(a, target, scene.gridSize)));
+  return Math.round(cells * metersPerCell(scene) * 10) / 10;
+}
+
+/** Deckung je Ziel: manuell gewählt oder aus Wänden (günstigste Figur des Angreifers). */
+function targetCovers(
+  scene: Scene | null,
+  from: readonly Token[],
+  targets: readonly Token[],
+  choice: CoverChoice,
+): Map<string, Cover> {
+  if (choice !== 'auto') return new Map(targets.map((t) => [t.id, choice]));
+  if (!scene || !from.length) return new Map();
+  const walls = blockingWalls(scene.walls, scene.doors);
+  return new Map(
+    targets.map((t) => [
+      t.id,
+      from.map((a) => wallCover(a, t, scene.gridSize, walls)).reduce<Cover>(minCover, 'total'),
+    ]),
+  );
+}
+
+/**
+ * Nah- oder Fernkampf aus Reichweite und Abstand; außer Reichweite bzw. volle Deckung = gesperrt.
+ * Lange Reichweite = Nachteil. Ohne Reichweite oder Figuren auf der Karte: keine Prüfung.
+ */
+function rangeSituation(
+  scene: Scene | null,
+  from: readonly Token[],
+  targets: readonly Token[],
+  range: AttackRange | undefined,
+): { kind: AttackKind | null; long: boolean } {
+  if (!range || !scene || !from.length || !targets.length) return { kind: null, long: false };
+  let kind: AttackKind = 'melee';
+  let long = false;
+  for (const t of targets) {
+    const v = classifyAttack(range, distance(scene, from, t));
+    if ('blocked' in v) {
+      if (v.blocked === 'reach')
+        throw new ActionError('outOfReach', {
+          name: t.name,
+          dist: v.dist,
+          reach: range.melee ?? 0,
+        });
+      throw new ActionError('outOfRange', {
+        name: t.name,
+        dist: v.dist,
+        range: range.long ?? range.normal ?? 0,
+      });
+    }
+    if (v.kind === 'ranged') kind = 'ranged';
+    long ||= v.long;
+  }
+  return { kind, long };
 }
 
 /**
@@ -150,19 +260,36 @@ function attackSituation(
   scene: Scene | null,
   as: string | null | undefined,
   targets: readonly Token[],
-): { sources: AttackAdvantage['sources']; autoCrit: boolean } {
+  req: AttackRequest,
+  seen: (t: Token) => boolean,
+): {
+  sources: AttackAdvantage['sources'];
+  autoCrit: boolean;
+  kind: AttackKind | null;
+  covers: Map<string, Cover>;
+} {
   const self = attacker(ctx, scene, as);
+  const covers = targetCovers(scene, self.tokens, targets, req.cover ?? 'auto');
+  const hidden = targets.find((t) => covers.get(t.id) === 'total');
+  if (hidden) throw new ActionError('totalCover', { name: hidden.name });
+  const { kind, long } = rangeSituation(scene, self.tokens, targets, req.range);
   const target = targets.length === 1 ? targets[0]! : null;
   // Mehrere Figuren desselben Bogens: daneben, wenn irgendeine direkt am Ziel steht.
   const close =
     target && self.tokens.length && scene
       ? self.tokens.some((t) => adjacent(t, target, scene.gridSize))
       : null;
-  const sources = conditionAdvantage(
-    self.conditions,
-    target ? { conditions: target.conditions, close } : null,
-  );
-  return { sources, autoCrit: target ? autoCrit(target.conditions, close) : false };
+  const sources: AdvantageSource[] = [
+    ...conditionAdvantage(
+      self.conditions,
+      target ? { conditions: target.conditions, close, kind } : null,
+    ),
+    ...(long ? [{ reason: 'longRange', effect: 'disadvantage' } as const] : []),
+    ...(kind === 'ranged' && scene && enemyClose(ctx, scene, self, seen)
+      ? [{ reason: 'enemyClose', effect: 'disadvantage' } as const]
+      : []),
+  ];
+  return { sources, autoCrit: target ? autoCrit(target.conditions, close) : false, kind, covers };
 }
 
 /** Schaden würfeln; Krit mit doppelten Würfeln (zu viele Würfel → normaler Schaden). */

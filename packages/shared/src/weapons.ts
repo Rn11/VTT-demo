@@ -4,6 +4,7 @@ import { SAVE_TEMPLATES, spellDc } from './save';
 import type { Character, QuickRoll, SheetItem, WeaponAbility } from './types';
 import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
+import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
 
 /**
  * Waffenangriffe aus dem Inventar: Angriffswurf W20 + Attributsmodifikator (+ Übungsbonus
@@ -76,6 +77,7 @@ export function weaponQuickRolls(
             label: it.name,
             expression: a.attack,
             ...(it.onHit ? { onHit: it.onHit } : {}),
+            ...rangeOf(weaponRange(it)),
             ...useOf(c, it),
           },
           { label: `${it.name} ⚔`, expression: a.damage, ...typeOf(it) },
@@ -110,6 +112,7 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it)) return [];
     const dice = hasDice(it.roll);
     const expression = spellRoll(c, it);
+    if (dice && isSpellAttack(c, it)) return spellAttackRolls(c, it, expression);
     if (it.kind === 'ability' && it.save && SAVE_TEMPLATES.has(c.templateId))
       return [
         {
@@ -135,6 +138,54 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
         ]
       : [];
   });
+}
+
+/** Reichweite einer Waffe: aus der Notiz (Kompendium: „Fernkampfwaffe · 24/96 m“), sonst Nahkampf. */
+export function weaponRange(it: Pick<SheetItem, 'note' | 'weapon'>): AttackRange | undefined {
+  return parseAttackRange(it.note) ?? (it.weapon === 'dex' ? undefined : { melee: MELEE_REACH });
+}
+
+const rangeOf = (range: AttackRange | undefined): Pick<QuickRoll, 'range'> =>
+  range ? { range } : {};
+
+const SPELL_ATTACK = /zauberangriff|spell attack/i;
+
+/** Zauber mit Angriffswurf (Notiz nennt „Zauberangriff“), nur Systeme mit Zauber-SG (D&D 5e). */
+export function isSpellAttack(
+  c: Pick<Character, 'templateId'>,
+  it: Pick<SheetItem, 'kind' | 'level' | 'save' | 'note'>,
+): boolean {
+  return (
+    it.kind === 'ability' &&
+    it.level !== undefined &&
+    !it.save &&
+    SAVE_TEMPLATES.has(c.templateId) &&
+    SPELL_ATTACK.test(it.note)
+  );
+}
+
+/** Zauberangriff = Zauber-SG − 8 (Übung + Zaubermodifikator). */
+export function spellAttackBonus(c: Pick<Character, 'values'>): number {
+  return spellDc(c) - 8;
+}
+
+/** Zauberangriff als Paar („Feuerpfeil“ W20 + Bonus, „Feuerpfeil ⚔“ Schaden). */
+function spellAttackRolls(
+  c: Pick<Character, 'templateId' | 'values' | 'items'>,
+  it: SheetItem,
+  damage: string,
+): QuickRoll[] {
+  return [
+    {
+      label: it.name,
+      expression: `d20${signed(spellAttackBonus(c))}`,
+      ...(it.onHit ? { onHit: it.onHit } : {}),
+      ...rangeOf(parseAttackRange(it.note)),
+      ...useOf(c, it),
+      ...concOf(it),
+    },
+    { label: `${it.name} ⚔`, expression: damage, ...upcastOf(it), ...typeOf(it) },
+  ];
 }
 
 /** Zauber ab Grad 1 mit Skalierung: Würfel je höherem Platz (Knopf wählt den Grad). */

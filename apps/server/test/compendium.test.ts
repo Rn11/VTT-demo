@@ -150,7 +150,11 @@ describe('Kompendium', () => {
     const ch = await second;
     const sheetC = ch.type === 'upsert' && ch.kind === 'character' ? ch.item : null;
     expect(sheetC?.values).toMatchObject({ ac: 15, hp: 7, dex: 14, stealth: 6 });
-    expect(sheetC?.quickRolls).toContainEqual({ label: 'Krummsäbel', expression: 'd20+4' });
+    expect(sheetC?.quickRolls).toContainEqual({
+      label: 'Krummsäbel',
+      expression: 'd20+4',
+      range: { melee: 1.5 },
+    });
 
     // Gegenstände lassen sich nicht setzen; Spieler dürfen gar nicht.
     const notMonster = await g.act({ ...spawn(sceneId), entryId: 'srd-i-dagger' }, isError);

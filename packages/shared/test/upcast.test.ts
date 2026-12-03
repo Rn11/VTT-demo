@@ -104,7 +104,12 @@ describe('Kompendium und Schnellwürfe', () => {
       entryToSheetItem(srd('srd-s-fireball')),
     ]);
     const rolls = characterQuickRolls(c);
-    const bolt = rolls.find((q) => q.label === 'Feuerpfeil')!;
+    // Zauberangriff: W20-Wurf plus „⚔“-Schaden.
+    expect(rolls.find((q) => q.label === 'Feuerpfeil')).toMatchObject({
+      expression: 'd20+0',
+      range: { normal: 36, long: 36 },
+    });
+    const bolt = rolls.find((q) => q.label === 'Feuerpfeil ⚔')!;
     const ball = rolls.find((q) => q.label === 'Feuerball')!;
     expect(bolt.expression).toBe('2d10');
     expect(bolt.scale).toBeUndefined();

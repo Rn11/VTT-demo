@@ -69,18 +69,52 @@ Spieler sehen Treffer oder Daneben, aber nie die RK. Verborgene Figuren oder Fig
 
 Der Server liest beim Angriff die **Zustände** von Angreifer und Ziel und würfelt den W20 passend (2W20, höherer bzw. niedrigerer zählt). Unter dem Wurf steht, warum, z. B. „Nachteil: selbst vergiftet“.
 
-| Wer       | Zustand                                             | Wirkung                                |
-| --------- | --------------------------------------------------- | -------------------------------------- |
-| Angreifer | vergiftet, blind, verängstigt, liegend, festgesetzt | Nachteil                               |
-| Angreifer | unsichtbar                                          | Vorteil                                |
-| Ziel      | blind, gelähmt, betäubt, festgesetzt, bewusstlos    | Vorteil                                |
-| Ziel      | unsichtbar                                          | Nachteil                               |
-| Ziel      | liegend                                             | Vorteil direkt daneben, sonst Nachteil |
+| Wer       | Zustand                                             | Wirkung                                                     |
+| --------- | --------------------------------------------------- | ----------------------------------------------------------- |
+| Angreifer | vergiftet, blind, verängstigt, liegend, festgesetzt | Nachteil                                                    |
+| Angreifer | unsichtbar                                          | Vorteil                                                     |
+| Ziel      | blind, gelähmt, betäubt, festgesetzt, bewusstlos    | Vorteil                                                     |
+| Ziel      | unsichtbar                                          | Nachteil                                                    |
+| Ziel      | liegend                                             | Nahkampf direkt daneben Vorteil, Fernkampf/Abstand Nachteil |
 
 - Vorteil und Nachteil **heben sich auf**, egal wie viele Gründe es gibt. Der Vorteil/Nachteil-Knopf im Protokoll zählt als weiterer Grund.
 - **Treffer aus nächster Nähe** (Figuren nebeneinander) gegen **gelähmte** oder **bewusstlose** Ziele sind immer **kritisch** (doppelte Schadenswürfel).
 - Zustände des Ziels zählen nur bei **einem** Ziel. Der Angreifer ist der gewählte Sprecher (Bogen bzw. Figur der SL); „daneben“ misst zwischen seiner Figur auf der aktiven Szene und dem Ziel.
 - Zustände verdeckter Ziele sieht nur die SL als Grund.
+
+### Nah- und Fernkampf, Reichweite (D&D 5e)
+
+Angriffe kennen ihre **Reichweite** in Metern: Nahkampf (Standard 1,5 m, Stangenwaffen 3 m) und/oder Fernkampf
+(normal/lang, z. B. Kurzbogen 24/96 m, Dolch als Wurfwaffe 6/18 m, Zauber nur eine Reichweite).
+
+- **Woher:** Monsterangriffe aus dem Kompendium lesen sie aus dem Text („Nahkampf, 1,5 m“, „Fernkampf, 24/96 m“,
+  „Nahkampf oder Wurf 6/18 m“). **Waffen im Inventar** lesen sie aus der Notiz (Kompendium-Kurzinfo, z. B.
+  „Fernkampfwaffe · 24/96 m“), ohne Angabe = Nahkampf 1,5 m. **Zauber** mit „Fernkampf-/Nahkampf-Zauberangriff“ in der
+  Notiz werden zum Angriffspaar (W20 + Zauberangriff = Zauber-SG − 8, Schaden „⚔“) mit Reichweite aus der Kurzinfo.
+  Eigene Schnellwürfe mit W20 haben ein Feld **Reichweite** („Nahkampf 1,5 m“, „Fernkampf 24/96 m“; leer = keine Prüfung).
+- **Prüfung beim Server** (Abstand Rand zu Rand, Felder × Meter je Feld der Szene; „ft“ wird umgerechnet):
+  Ziel in Nahkampf-Reichweite = **Nahkampf** (⚔), sonst **Fernkampf** (🏹). Über der normalen Reichweite = **Nachteil**
+  („lange Reichweite“), über der langen bzw. außerhalb der Nahkampf-Reichweite ohne Fernkampf = **abgelehnt**.
+- **Fernkampf mit Feind direkt daneben** = Nachteil. Feind = sichtbare, handlungsfähige Figur der anderen Seite
+  (Spielerfiguren gegen NSC); bewusstlose, gelähmte, betäubte oder tote Figuren zählen nicht.
+- **Liegendes Ziel:** Nahkampf direkt daneben Vorteil, Fernkampf (oder Nahkampf mit 3 m Reichweite) Nachteil.
+- Ohne Reichweite (frei getippter Wurf) oder ohne Figur des Angreifers auf der aktiven Szene prüft der Server nichts davon.
+- Das Protokoll zeigt „⚔ Nahkampf“ bzw. „🏹 Fernkampf“ und die Gründe („Nachteil: Feind direkt daneben“).
+
+### Deckung (D&D 5e)
+
+| Deckung      | Wirkung                         |
+| ------------ | ------------------------------- |
+| halb         | RK +2                           |
+| drei Viertel | RK +5                           |
+| voll         | Ziel lässt sich nicht angreifen |
+
+- **Automatisch aus Wänden** (und geschlossenen Türen): Von der günstigsten Ecke der angreifenden Figur zieht der
+  Server Linien zu den vier Ecken des Ziels. 1–2 verdeckt = halb, 3 = drei Viertel, alle 4 (auch die Mitte) = voll.
+- **Von Hand:** Neben den Angriffs-Schnellwürfen sitzt die Auswahl **🧱 Deckung** (auto, keine, halb, drei Viertel). Sie
+  gilt für alle Ziele des Wurfs, bis man sie zurückstellt – z. B. für Deckung durch andere Figuren, Möbel, Bäume
+  oder wenn die Wände nicht passen („keine“ hebt auch volle Deckung aus Wänden auf).
+- Das Protokoll zeigt „🧱 halbe Deckung (+2)“ am Ziel; die RK (nur SL) enthält den Bonus schon.
 
 ## Todesrettungswürfe (D&D 5e)
 

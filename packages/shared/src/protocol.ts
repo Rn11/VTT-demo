@@ -5,6 +5,8 @@ import { SPELL_LEVEL_MAX } from './uses';
 import { SCALE_MAX_LENGTH } from './upcast';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 import { damageTypeSchema } from './damage';
+import { attackRangeSchema } from './range';
+import { coverChoiceSchema } from './cover';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -271,6 +273,7 @@ export const clientMessage = z.discriminatedUnion('type', [
           save: spellSaveSchema.optional(),
           onHit: attackRiderSchema.optional(),
           damageType: damageTypeSchema.optional(),
+          range: attackRangeSchema.optional(),
         }),
       )
       .max(30)
@@ -318,6 +321,10 @@ export const clientMessage = z.discriminatedUnion('type', [
         damageType: damageTypeSchema.optional(),
         /** Zusatzwirkung bei Treffer: getroffene Ziele würfeln Rettung (NSC sofort durch den Server). */
         onHit: attackRiderSchema.optional(),
+        /** Reichweite der Waffe/des Zaubers: Server prüft Abstand und Nah-/Fernkampf. */
+        range: attackRangeSchema.optional(),
+        /** Deckung der Ziele: `auto` (Standard) = aus Wänden. */
+        cover: coverChoiceSchema.optional(),
       })
       .optional(),
     /** Verbraucht Munition, Ladung, Anzahl oder Zauberplatz im Bogen des Sprechers. */

@@ -1,5 +1,6 @@
 import { applyAdvantage, type Advantage } from './dice';
 import type { Condition } from './types';
+import type { AttackKind } from './range';
 
 /**
  * Vorteil/Nachteil aus Zuständen (D&D 5e). Der Server würfelt Angriffe; er liest die Zustände
@@ -7,11 +8,19 @@ import type { Condition } from './types';
  */
 
 /** Woher kommt Vorteil oder Nachteil? Zustand am Angreifer oder am Ziel. */
-export interface AdvantageSource {
+export interface ConditionSource {
   condition: Condition;
   side: 'attacker' | 'target';
   effect: 'advantage' | 'disadvantage';
 }
+
+/** Lage statt Zustand: lange Reichweite, Fernkampf mit Feind direkt daneben. */
+export interface SituationSource {
+  reason: 'longRange' | 'enemyClose';
+  effect: 'disadvantage';
+}
+
+export type AdvantageSource = ConditionSource | SituationSource;
 
 /** Ergebnis für das Protokoll: wirksamer Modus samt Gründen. */
 export interface AttackAdvantage {
@@ -44,17 +53,31 @@ const AUTO_CRIT: readonly Condition[] = ['paralyzed', 'unconscious'];
 
 const src = (
   condition: Condition,
-  side: AdvantageSource['side'],
-  effect: AdvantageSource['effect'],
-): AdvantageSource => ({ condition, side, effect });
+  side: ConditionSource['side'],
+  effect: ConditionSource['effect'],
+): ConditionSource => ({ condition, side, effect });
+
+/** Liegendes Ziel: Nahkampf direkt daneben = Vorteil, Fernkampf bzw. Abstand = Nachteil. */
+function proneEffect(
+  close: boolean | null,
+  kind: AttackKind | null,
+): ConditionSource['effect'] | null {
+  if (kind === 'ranged') return 'disadvantage';
+  if (close === null) return null;
+  return close ? 'advantage' : 'disadvantage';
+}
 
 /**
  * Gründe für Vorteil/Nachteil. `target` = Zustände des (einzigen) Ziels; `close` = Angreifer
- * steht direkt daneben (null = unbekannt). Liegendes Ziel: Vorteil aus nächster Nähe, sonst Nachteil.
+ * steht direkt daneben (null = unbekannt); `kind` = Nah-/Fernkampf (null = unbekannt).
  */
 export function conditionAdvantage(
   attacker: readonly Condition[],
-  target: { conditions: readonly Condition[]; close: boolean | null } | null,
+  target: {
+    conditions: readonly Condition[];
+    close: boolean | null;
+    kind?: AttackKind | null;
+  } | null,
 ): AdvantageSource[] {
   const out: AdvantageSource[] = [];
   for (const c of attacker) {
@@ -65,8 +88,8 @@ export function conditionAdvantage(
   for (const c of target.conditions) {
     if (TARGET_ADVANTAGE.includes(c)) out.push(src(c, 'target', 'advantage'));
     if (TARGET_DISADVANTAGE.includes(c)) out.push(src(c, 'target', 'disadvantage'));
-    if (c === 'prone' && target.close !== null)
-      out.push(src(c, 'target', target.close ? 'advantage' : 'disadvantage'));
+    const prone = c === 'prone' ? proneEffect(target.close, target.kind ?? null) : null;
+    if (prone) out.push(src(c, 'target', prone));
   }
   return out;
 }

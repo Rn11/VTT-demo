@@ -5,6 +5,8 @@ import {
   pairedDamageType,
   type DamageType,
   type AttackRider,
+  type AttackRange,
+  type CoverChoice,
   type QuickRoll,
 } from '@vtt/shared';
 import type { GameState } from './store';
@@ -27,8 +29,16 @@ export function quickAttack(
   rolls: readonly QuickRoll[],
   i: number,
   targetIds: string[],
+  cover: CoverChoice = 'auto',
 ):
-  | { targetIds: string[]; damage?: string; damageType?: DamageType; onHit?: AttackRider }
+  | {
+      targetIds: string[];
+      damage?: string;
+      damageType?: DamageType;
+      onHit?: AttackRider;
+      range?: AttackRange;
+      cover?: CoverChoice;
+    }
   | undefined {
   const q = rolls[i];
   if (!q || !targetIds.length || !hasD20(q.expression) || q.label.endsWith('⚔')) return undefined;
@@ -39,6 +49,8 @@ export function quickAttack(
     ...(damage ? { damage } : {}),
     ...(damageType ? { damageType } : {}),
     ...(q.onHit ? { onHit: q.onHit } : {}),
+    ...(q.range ? { range: q.range } : {}),
+    ...(cover !== 'auto' ? { cover } : {}),
   };
 }
 

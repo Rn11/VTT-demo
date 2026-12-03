@@ -244,15 +244,22 @@ describe('Sichtbarkeit der Gründe', () => {
           sources: [
             { condition: 'poisoned', side: 'attacker', effect: 'disadvantage' },
             { condition: 'invisible', side: 'target', effect: 'disadvantage' },
+            { reason: 'longRange', effect: 'disadvantage' },
           ],
         },
+        kind: 'ranged',
       },
     };
     const player = visibleMessage({ role: 'player', playerId: 'p1', name: 'Alex' }, m)!;
-    expect(player.attack!.advantage!.sources.map((x) => x.side)).toEqual(['attacker']);
+    expect(player.attack!.advantage!.sources.map((x) => ('side' in x ? x.side : x.reason))).toEqual(
+      ['attacker'],
+    );
     expect(player.attack!.advantage!.mode).toBe('disadvantage');
+    // Nah-/Fernkampf und lange Reichweite verraten den Abstand zum verdeckten Ziel.
+    expect(player.attack!.kind).toBeUndefined();
     const gm = visibleMessage({ role: 'gm', gmId: 'g1', name: 'SL' }, m)!;
-    expect(gm.attack!.advantage!.sources).toHaveLength(2);
+    expect(gm.attack!.advantage!.sources).toHaveLength(3);
+    expect(gm.attack!.kind).toBe('ranged');
   });
 });
 

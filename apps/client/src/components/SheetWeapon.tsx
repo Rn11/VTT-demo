@@ -5,6 +5,7 @@ import {
   itemUse,
   signed,
   weaponAttack,
+  weaponRange,
   type Character,
   type SheetItem,
   type WeaponAbility,
@@ -31,7 +32,9 @@ interface Props {
 function attackWith(c: Character, it: SheetItem): void {
   const a = weaponAttack(c, it);
   if (!a) return;
-  const targetIds = attackTargets(useGame.getState(), c.id);
+  const state = useGame.getState();
+  const targetIds = attackTargets(state, c.id);
+  const range = weaponRange(it);
   send({
     type: 'dice.roll',
     expression: a.attack,
@@ -44,6 +47,8 @@ function attackWith(c: Character, it: SheetItem): void {
           damage: a.damage,
           ...(it.damageType ? { damageType: it.damageType } : {}),
           ...(it.onHit ? { onHit: it.onHit } : {}),
+          ...(range ? { range } : {}),
+          ...(state.attackCover !== 'auto' ? { cover: state.attackCover } : {}),
         }
       : undefined,
   });

@@ -16,6 +16,7 @@ import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { SheetItems } from './SheetItems';
 import { SheetResources } from './SheetResources';
+import { QuickRange } from './QuickRange';
 import { SheetRider } from './SheetRider';
 import { DamageTypeSelect } from './DamageType';
 import { SheetConditions } from './SheetConditions';
@@ -344,6 +345,16 @@ function Sheet({ c }: { c: Character }) {
                   }
                 />
               )}
+            {hasD20(q.expression) && !q.label.endsWith('⚔') && (
+              <QuickRange
+                range={q.range}
+                label={q.label}
+                editable={editable}
+                onChange={(range) =>
+                  setQuick(c.quickRolls.map((x, j) => (j === i ? { ...x, range } : x)))
+                }
+              />
+            )}
             {hasD20(q.expression) && !q.label.endsWith('⚔') && (
               <SheetRider
                 rider={q.onHit}

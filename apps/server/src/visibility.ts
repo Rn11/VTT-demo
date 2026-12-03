@@ -163,7 +163,12 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
     const adv = m.attack.advantage;
     const hideTarget = !mine && m.attack.targets.some((x) => x.secret);
-    const shown = adv && hideTarget ? adv.sources.filter((x) => x.side !== 'target') : null;
+    const shown =
+      adv && hideTarget
+        ? adv.sources.filter((x) =>
+            'side' in x ? x.side === 'attacker' : x.reason === 'enemyClose',
+          )
+        : null;
     const advantage =
       adv && shown
         ? shown.length
@@ -172,10 +177,18 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
         : adv;
     // Krit nur nach sichtbaren Zielen (Auto-Krit gegen ein verdecktes, gelähmtes Ziel bleibt geheim).
     const crit = hideTarget ? targets.some((x) => x.outcome === 'crit') : m.attack.crit;
-    const { advantage: _hidden, ...attack } = m.attack;
+    // Nah-/Fernkampf verrät den Abstand zu einem verdeckten Ziel.
+    const { advantage: _hidden, kind, ...attack } = m.attack;
     return {
       ...m,
-      attack: { ...attack, targets, damage, crit, ...(advantage ? { advantage } : {}) },
+      attack: {
+        ...attack,
+        targets,
+        damage,
+        crit,
+        ...(advantage ? { advantage } : {}),
+        ...(kind && !hideTarget ? { kind } : {}),
+      },
     };
   }
   // Rettungswürfe: verdeckte Ziele fallen weg, Würfe der SL zeigen nur das Ergebnis.

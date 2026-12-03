@@ -2,6 +2,7 @@ import { parseDice, type RollResult, type RolledTerm } from './dice';
 import { parseSave, saveEffectOf, type SaveAbility, type SaveEffect } from './save';
 import type { AttackAdvantage } from './advantage';
 import type { QuickRoll } from './types';
+import type { AttackKind } from './range';
 import { parseDamageTypes, type DamageType, type Defense } from './damage';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
@@ -20,6 +21,8 @@ export interface AttackTarget {
   secret?: boolean;
   /** Abwehr des Ziels gegen die Schadensart (nur SL-Ansicht). */
   defense?: Defense;
+  /** Deckung des Ziels (RK +2 bzw. +5, schon in `ac` eingerechnet). */
+  cover?: 'half' | 'threeQuarters';
 }
 
 export interface AttackResult {
@@ -31,6 +34,8 @@ export interface AttackResult {
   damageType?: DamageType;
   /** Vorteil/Nachteil aus Zuständen (nur wenn es Gründe gab). */
   advantage?: AttackAdvantage;
+  /** Nah- oder Fernkampf (nur mit bekannter Reichweite und Figuren auf der Karte). */
+  kind?: AttackKind;
 }
 
 /** Trifft der Wurf? Natürliche 20 trifft immer kritisch, natürliche 1 nie. */

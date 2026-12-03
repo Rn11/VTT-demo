@@ -36,6 +36,9 @@ import {
   SHEET_ITEMS_MAX,
   sheetItemSchema,
   spellSaveSchema,
+  attackRiderSchema,
+  attackRangeSchema,
+  damageTypeSchema,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -263,6 +266,9 @@ const exportSchema = z.object({
               label: z.string().max(40),
               expression: z.string().max(200),
               save: spellSaveSchema.optional(),
+              onHit: attackRiderSchema.optional(),
+              damageType: damageTypeSchema.optional(),
+              range: attackRangeSchema.optional(),
             }),
           )
           .max(30)

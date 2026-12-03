@@ -21,6 +21,7 @@ import type {
   Scene,
   ServerMessage,
   Token,
+  CoverChoice,
 } from '@vtt/shared';
 
 import { EMPTY_COMBAT, localizeError } from '@vtt/shared';
@@ -108,6 +109,8 @@ export interface GameState {
   selectedTokenId: string | null;
   /** Lokal (SL): alle ausgewählten Figuren (Umschalt+Klick), enthält `selectedTokenId`. */
   selectedTokenIds: string[];
+  /** Lokal: Deckung der Angriffsziele (`auto` = aus Wänden). */
+  attackCover: CoverChoice;
   /** Lokal: offener Reiter der Seitenleiste. */
   sidebarTab: SidebarTab;
   sfx: { assetId: string; volume: number; n: number } | null;
@@ -191,6 +194,7 @@ const empty = {
   viewSceneId: null,
   selectedTokenId: null,
   selectedTokenIds: [],
+  attackCover: 'auto' as CoverChoice,
   sidebarTab: 'log' as SidebarTab,
   sfx: null,
   mapTool: 'pan' as MapTool,

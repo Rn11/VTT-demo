@@ -7,8 +7,17 @@ import { expect, test, type Page } from '@playwright/test';
 type StoreState = {
   tokens: Record<
     string,
-    { id: string; name: string; x: number; y: number; hidden: boolean; conditions: string[] }
+    {
+      id: string;
+      name: string;
+      x: number;
+      y: number;
+      hidden: boolean;
+      conditions: string[];
+      characterId?: string | null;
+    }
   >;
+  characters: Record<string, { id: string; name: string; templateId: string }>;
   handouts: Record<string, { title: string }>;
   notes: Record<string, unknown>;
   drawings: Record<string, { kind: string }>;
@@ -729,6 +738,45 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await quick.getByTestId('dmg-type').selectOption('bludgeoning');
     await quick.getByTestId('hp-damage').click();
     await expect.poll(hp).toBe(7);
+    await gm.keyboard.press('Escape');
+  });
+
+  test('Fernkampf und Deckung: Goblin schießt mit dem Kurzbogen', async () => {
+    // D&D-Goblin aus dem Kompendium greift das Skelett an: Kurzbogen = Fernkampf.
+    await gm.getByRole('tab', { name: 'Kompendium' }).click();
+    await gm.getByLabel('System').selectOption('dnd5e');
+    await gm.getByRole('button', { name: 'Monster', exact: true }).click();
+    await gm.getByLabel(/^Suchen/).fill('goblin');
+    await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await gm.getByLabel('verdeckt (Figur & Würfe)').uncheck();
+    await gm.getByRole('button', { name: 'Auf Karte setzen' }).click();
+    const dndGoblin = async () => {
+      const st = await state(gm);
+      const tokens = Object.values(st.tokens);
+      return Object.values(st.characters).find(
+        (c) =>
+          c.name.startsWith('Goblin') &&
+          c.templateId === 'dnd5e' &&
+          tokens.some((t) => t.characterId === c.id),
+      );
+    };
+    await expect.poll(async () => (await dndGoblin())?.id).toBeTruthy();
+    const goblin = (await dndGoblin())!;
+    const tokens = Object.values((await state(gm)).tokens);
+    const skel = tokens.find((t) => t.name.startsWith('Skelett') && t.characterId)!;
+    const at = await toPage(gm, skel.x, skel.y);
+    await gm.mouse.click(at.x, at.y);
+    await gm.getByRole('tab', { name: 'Protokoll' }).click();
+    await gm.getByLabel('Ich spiele als').selectOption(goblin.id);
+    const box = gm.getByTestId('quick-rolls');
+    // Deckung von Hand: halb (+2 RK).
+    await box.getByTestId('cover-pick').selectOption('half');
+    await box.getByTestId('quick-roll').filter({ hasText: 'Kurzbogen' }).first().click();
+    const log = gm.getByTestId('attack-log').last();
+    await expect(log.getByTestId('attack-kind')).toContainText('Fernkampf');
+    await expect(log.getByTestId('attack-cover')).toContainText('halbe Deckung');
+    await box.getByTestId('cover-pick').selectOption('auto');
+    await gm.getByLabel('Ich spiele als').selectOption('');
     await gm.keyboard.press('Escape');
   });
 
