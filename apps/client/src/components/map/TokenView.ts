@@ -6,7 +6,7 @@ import { ConditionAura } from './ConditionAura';
 import { FALLEN_TINT, FallenMark, isFallen } from './FallenMark';
 import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
-import { labelBoost } from './nameTag';
+import { LABEL_MAX_CELLS, fitName, labelBoost } from './nameTag';
 import { badgeSpots } from './tokenArt';
 import { drawFrame, drawHpArc, drawShade, drawShadow, rimWidth } from './tokenFrame';
 
@@ -78,6 +78,9 @@ export class TokenView {
   /** Schild + Name; wird gegen den Zoom skaliert. */
   private nameTag = new Container();
   private zoom = 1;
+  /** Voller Name und zuletzt angewandte Vergrößerung (Kürzung hängt von beiden ab). */
+  private fullName = '';
+  private tagFit = { boost: 0, name: '', r: 0, grid: 0 };
   private label = new Text({
     text: '',
     style: { fontFamily: TITLE_FONT, fontWeight: '600', fill: '#f5e6c4', letterSpacing: 0.4 },
@@ -345,16 +348,33 @@ export class TokenView {
 
   /** Namensschild: dunkle Plakette mit Goldkanten und kleinen Rauten an den Enden. */
   private drawLabel(name: string, r: number, grid: number): void {
-    this.label.text = name;
+    this.fullName = name;
     this.label.style.fontSize = Math.max(11, Math.min(16, grid * 0.2));
     this.label.position.set(0, 1);
     this.nameTag.position.set(0, r + 3);
-    const w = this.label.width + 18;
-    const h = this.label.height + 2;
-    this.plate.clear();
     this.applyZoom();
+  }
+
+  /** Plakette zeichnen; lange Namen so kürzen, dass das Schild etwa ein Feld breit bleibt. */
+  private drawPlate(boost: number): void {
+    const name = this.fullName;
+    const r = this.radius;
+    const grid = this.grid;
+    const fit = this.tagFit;
+    if (fit.boost === boost && fit.name === name && fit.r === r && fit.grid === grid) return;
+    this.tagFit = { boost, name, r, grid };
+    this.plate.clear();
+    this.label.text = name;
     if (!name) return;
+    const h = this.label.height + 2;
     const tip = h * 0.32;
+    const pad = 18 + 2 * tip;
+    const maxText = Math.max(grid * LABEL_MAX_CELLS, 2 * r) / boost - pad;
+    this.label.text = fitName(name, maxText, (s) => {
+      this.label.text = s;
+      return this.label.width;
+    });
+    const w = this.label.width + 18;
     const d = h * 0.16;
     this.plate
       .moveTo(-w / 2, 0)
@@ -387,6 +407,7 @@ export class TokenView {
   private applyZoom(): void {
     const boost = labelBoost(Number(this.label.style.fontSize), this.zoom);
     this.nameTag.scale.set(boost);
+    this.drawPlate(boost);
     // Beim Hineinzoomen schärfer rendern; Stufen, damit nicht jeder Zoomschritt neu rastert.
     const dpr = globalThis.devicePixelRatio || 1;
     const res = Math.min(MAX_TEXT_RESOLUTION, Math.max(1, Math.ceil(this.zoom * boost * dpr)));

@@ -213,6 +213,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     ownerPlayerId: id.nullable().optional(),
   }),
   z.object({ type: z.literal('character.delete'), id }),
+  /** Figur zum Bogen auf die aktive Szene setzen (Spieler: nur eigene, nicht in den Nebel). */
+  z.object({ type: z.literal('character.place'), id, x: coord, y: coord }),
 
   // Teilnehmer (nur Spielleiter)
   z.object({
@@ -290,6 +292,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'drawing.delete',
   'character.create',
   'character.update',
+  'character.place',
   'chat.send',
   'dice.roll',
   'combat.roll',
