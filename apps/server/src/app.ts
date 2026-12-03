@@ -46,6 +46,7 @@ import {
 import {
   getAdventure,
   getAssetRow,
+  getOne,
   toAdventureRow,
   toAssetRow,
   toScene,
@@ -69,6 +70,8 @@ import {
 } from './assets';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent } from './samples';
+import { buildScene, sceneLayout } from './mapbuild';
+import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { visibleEntity, visibleMessage, type Viewer } from './visibility';
 
 /** Höchstens so viele Einträge im Protokoll-Export. */
@@ -456,6 +459,43 @@ export async function buildApp(config: Config) {
     const asset = publicAsset(row);
     rooms.broadcastEntity(id, 'asset', asset);
     return { asset };
+  });
+
+  /* ---------- Map-Builder ---------- */
+
+  const buildBody = z.object({
+    name: z.string().trim().min(1).max(80),
+    layout: mapLayoutSchema,
+    sceneId: z.string().max(64).optional(),
+  });
+
+  /** Bauplan → Kartenbild + Wände + Türen; neue Szene oder bestehende ersetzen. */
+  app.post('/api/adventures/:id/maps', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const body = parse(buildBody, req.body);
+    if (body.sceneId && !getOne(db, 'scenes', toScene, body.sceneId, id))
+      fail(404, 'notFound', { what: 'scene' });
+    const built = await buildScene(db, config.dataDir, id, body);
+    rooms.broadcastEntity(id, 'asset', publicAsset(built.asset));
+    const scene = getOne(db, 'scenes', toScene, built.sceneId, id)!;
+    rooms.broadcastEntity(id, 'scene', scene);
+    if (!adv.activeSceneId) {
+      db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(scene.id, id);
+      for (const c of rooms.connections(id)) rooms.sendSnapshot(c);
+    }
+    return { sceneId: built.sceneId, created: built.created };
+  });
+
+  /** Gespeicherter Bauplan einer Szene (nur SL; verrät die ganze Karte). */
+  app.get('/api/adventures/:id/scenes/:sceneId/layout', async (req) => {
+    const { id, sceneId } = parse(
+      z.object({ id: z.string().max(64), sceneId: z.string().max(64) }),
+      req.params,
+    );
+    ownAdventure(req, id);
+    return { layout: sceneLayout(db, id, sceneId) };
   });
 
   /* ---------- Bibliothek: Dateien aus eigenen anderen Abenteuern ---------- */

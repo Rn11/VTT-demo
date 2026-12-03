@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
 import { hexCenter, SCENE_PARTICLES, WEATHERS, type Token } from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
@@ -11,11 +11,16 @@ import { LibraryPicker } from './LibraryPicker';
 import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
 import { Icon } from './Icon';
 
+const MapBuilder = lazy(() =>
+  import('./builder/MapBuilder').then((m) => ({ default: m.MapBuilder })),
+);
+
 function Scenes() {
   const scenes = Object.values(useGame((s) => s.scenes)).sort((a, b) => a.sort - b.sort);
   const activeId = useGame((s) => s.adventure?.activeSceneId);
   const viewId = useGame((s) => s.viewSceneId);
   const [name, setName] = useState('');
+  const [building, setBuilding] = useState(false);
 
   const create = (e: FormEvent) => {
     e.preventDefault();
@@ -79,6 +84,14 @@ function Scenes() {
         />
         <button type="submit">+ {t('newScene')}</button>
       </form>
+      <button type="button" className="secondary" onClick={() => setBuilding(true)}>
+        🧱 {t('mapBuilder')}
+      </button>
+      {building && (
+        <Suspense fallback={null}>
+          <MapBuilder onClose={() => setBuilding(false)} />
+        </Suspense>
+      )}
     </Section>
   );
 }

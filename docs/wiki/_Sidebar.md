@@ -3,6 +3,7 @@
 **Spielen**
 
 - [Spielleitung](Spielleitung.md)
+- [Karten-Baukasten](Karten-Baukasten.md)
 - [Spieler](Spieler.md)
 - [Charakterbögen](Charakterboegen.md)
 - [Würfeln](Wuerfeln.md)
