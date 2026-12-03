@@ -2,6 +2,15 @@ import { randomInt } from 'node:crypto';
 import {
   CUNNING_ACTIONS,
   adjacent,
+  characterQuickRolls,
+  combatantOfToken,
+  blockingWalls,
+  clearReady,
+  crossesWall,
+  hideOutcome,
+  passivePerception,
+  type Readied,
+  type Scene,
   fieldRollExpression,
   getTemplate,
   hasCunningAction,
@@ -12,9 +21,11 @@ import {
   type Combatant,
   type Token,
 } from '@vtt/shared';
-import { getOne, toScene, toToken } from './repo';
+import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
-import { combatantSheet, spendFor, type EconomyCtx } from './economy';
+import { combatantSheet, speakerCombatant, spendFor, type EconomyCtx } from './economy';
+import { spendForRoll } from './uses';
+import { endReadied, startConcentration } from './concentration';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 import { visibilityContext, sceneTokens, visibleEntity } from './visibility';
 import type { CombatCtx } from './combat';
@@ -22,7 +33,9 @@ import type { CombatCtx } from './combat';
 /**
  * Standardaktionen (D&D 5e) der Figur am Zug: verbrauchen die Aktion (Rückzug/Verstecken mit
  * Raffinierter Aktion auch die Bonusaktion), setzen die Wirkung im Kampfstand und melden sie
- * im Protokoll. Verstecken würfelt Heimlichkeit und setzt den Zustand „versteckt“.
+ * im Protokoll. Verstecken würfelt Heimlichkeit gegen die passive Wahrnehmung sichtbarer Feinde
+ * und setzt bei Erfolg den Zustand „versteckt“. Bereithalten merkt sich einen Angriff/Zauber,
+ * der später per Reaktion ausgelöst wird (Zauber: Platz sofort, Konzentration bis zum Auslösen).
  */
 
 type StandardMessage = Extract<ClientMessage, { type: 'combat.standard' }>;
@@ -34,9 +47,10 @@ const LOG_TEXT = {
   disengage: '{name} zieht sich zurück: keine Gelegenheitsangriffe bis Zugende.',
   dodge: '{name} weicht aus: Angriffe gegen {name} mit Nachteil.',
   help: '{name} hilft gegen {target}: nächster Angriff eines Verbündeten mit Vorteil.',
-  hide: '{name} versteckt sich.',
+  hide: '{name} versucht sich zu verstecken.',
   ready: '{name} hält eine Aktion bereit: {trigger}',
 } as const;
+const READY_WHAT = '{name} hält bereit: {what} – Auslöser: {trigger}';
 
 const LOG_KEY = {
   disengage: 'logDisengage',
@@ -115,13 +129,17 @@ export function standardAction(
   const target = msg.action === 'help' ? helpTarget(ctx, cur, msg.targetId) : undefined;
   const spent = spendFor(ectx, cur, bonus ? 'bonus' : 'action', sheet) ?? combat;
   const counted = spent !== combat && !bonus && !cur.action;
+  // Neues Bereithalten ersetzt einen noch gehaltenen Zauber (der verfällt).
+  if (msg.action === 'ready' && cur.readied?.spell)
+    endReadied(conditionCtx(ctx), sheet?.id ?? cur.tokenId, 'lapsed');
+  const readied = msg.action === 'ready' ? readyUp(ctx, cur, sheet, msg) : undefined;
   const effect: Partial<Combatant> =
     msg.action === 'disengage'
       ? { disengage: true }
       : msg.action === 'dodge'
         ? { dodge: true }
-        : msg.action === 'ready'
-          ? { ready: true }
+        : readied
+          ? { ready: true, readied }
           : target
             ? { help: target.id }
             : {};
@@ -132,8 +150,82 @@ export function standardAction(
     ),
   };
   announce(ctx, cur, sheet, msg, target);
-  if (msg.action === 'hide') hide(ctx, cur, sheet);
+  if (msg.action === 'hide') hide(ctx, combat, cur, sheet);
+  if (readied?.spell && msg.readied)
+    startConcentration(
+      conditionCtx(ctx),
+      sheet?.id ?? cur.tokenId,
+      msg.readied.label,
+      `ready-${cur.id}`,
+      ctx.rooms.combatantSecret(ctx.adv.id, cur) || !!readied.secret,
+      true,
+    );
   return next;
+}
+
+function conditionCtx(ctx: CombatCtx): ConditionCtx {
+  return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => ctx.post(m) };
+}
+
+/**
+ * Bereithalten vorbereiten: Schnellwurf muss im Bogen stehen; ein Zauber verbraucht seinen
+ * Platz sofort (RAW) und hält ihn per Konzentration bis zum Auslösen.
+ */
+function readyUp(
+  ctx: CombatCtx,
+  cur: Combatant,
+  sheet: Character | undefined,
+  msg: StandardMessage,
+): Readied {
+  const secret = !playerSide(ctx, cur, sheet);
+  const r = msg.readied;
+  if (!r) return { ...(secret ? { secret } : {}) };
+  const q = sheet && characterQuickRolls(sheet).find((x) => x.label === r.label);
+  if (!sheet || !q) throw new ActionError('notFound', { what: 'character' });
+  // Verbrauch und Konzentration aus dem Schnellwurf (nicht vom Client); Grad nur nach oben wählbar.
+  const min = q.use?.slot;
+  const use = q.use && { ...q.use, ...(min ? { slot: Math.max(min, r.use?.slot ?? min) } : {}) };
+  const spell = !!use?.slot;
+  if (spell)
+    spendForRoll(
+      {
+        db: ctx.db,
+        advId: ctx.adv.id,
+        viewer: ctx.conn.viewer,
+        broadcastCharacter: (id) => {
+          const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.adv.id);
+          if (c) ctx.rooms.broadcastEntity(ctx.adv.id, 'character', c);
+        },
+      },
+      sheet.id,
+      use,
+    );
+  return {
+    label: r.label,
+    ...(spell ? { spell, slot: use!.slot } : {}),
+    ...(spell && q.concentration ? { concentration: true } : {}),
+    ...(secret ? { secret } : {}),
+  };
+}
+
+/**
+ * Bereitgehaltene Aktion auslösen: Sprecher muss sie bereithalten; kostet die Reaktion und
+ * beendet das Bereithalten. Liefert den neuen Kampfstand (erst nach dem Wurf speichern).
+ */
+export function planRelease(
+  ctx: EconomyCtx,
+  as: string | null | undefined,
+): { combat: Combat; readied: Readied } {
+  const c = as && ctx.combat.active ? speakerCombatant(ctx, as) : undefined;
+  if (!c?.readied?.label) throw new ActionError('notReadied');
+  const spent = spendFor(ctx, c, 'reaction') ?? ctx.combat;
+  return {
+    combat: {
+      ...spent,
+      combatants: spent.combatants.map((x) => (x.id === c.id ? clearReady(x) : x)),
+    },
+    readied: c.readied,
+  };
 }
 
 /** Wirkung im Protokoll; geheim, wenn Teilnehmer oder Ziel geheim sind oder ein NSC bereithält bzw. sich versteckt. */
@@ -149,16 +241,18 @@ function announce(
     ctx.rooms.combatantSecret(advId, cur) ||
     (!!target && ctx.rooms.combatantSecret(advId, { hidden: false, tokenId: target.id })) ||
     ((msg.action === 'ready' || msg.action === 'hide') && !playerSide(ctx, cur, sheet));
+  const what = msg.action === 'ready' ? (msg.readied?.label ?? '') : '';
   const params = {
     name: cur.name,
     target: target?.name ?? '',
     trigger: msg.trigger?.trim() || '…',
+    ...(what ? { what } : {}),
   };
   ctx.post(
     {
       kind: 'system',
-      text: fill(LOG_TEXT[msg.action], params),
-      i18n: { key: LOG_KEY[msg.action], params },
+      text: fill(what ? READY_WHAT : LOG_TEXT[msg.action], params),
+      i18n: { key: what ? 'logReadyWhat' : LOG_KEY[msg.action], params },
       roll: null,
       hidden: secret,
       characterName: null,
@@ -168,10 +262,64 @@ function announce(
   );
 }
 
-/** Heimlichkeitswurf (NSC verdeckt) und Zustand „versteckt“ an Figur bzw. Bogen. */
-function hide(ctx: CombatCtx, cur: Combatant, sheet: Character | undefined): void {
+/** Kann die Figur kein Versteck bemerken (bewusstlos, gelähmt …)? */
+const UNAWARE = ['unconscious', 'paralyzed', 'petrified', 'stunned', 'incapacitated'];
+
+/** Gehört die Figur zur Spielerseite (Figur oder Bogen eines Spielers)? */
+function tokenPlayerSide(ctx: CombatCtx, t: Token): boolean {
+  if (t.ownerPlayerId) return true;
+  const c = t.characterId
+    ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.adv.id)
+    : undefined;
+  return !!c?.ownerPlayerId;
+}
+
+interface Watcher {
+  name: string;
+  passive: number;
+}
+
+/**
+ * Feinde, die den Versteckenden sehen könnten: Kampfteilnehmer der anderen Seite auf der
+ * aktiven Szene, nicht verdeckt, wach und ohne Wand bzw. geschlossene Tür dazwischen.
+ * Ohne eigene Figur: keine.
+ */
+function watchers(ctx: CombatCtx, combat: Combat, cur: Combatant, side: boolean): Watcher[] {
+  const sceneId = ctx.adv.activeSceneId;
+  const scene: Scene | null | undefined = sceneId
+    ? getOne(ctx.db, 'scenes', toScene, sceneId, ctx.adv.id)
+    : null;
+  const mine = ownTokens(ctx, cur);
+  if (!scene || !mine.length) return [];
+  const walls = blockingWalls(scene.walls, scene.doors);
+  const ids = new Set(mine.map((t) => t.id));
+  return sceneTokens(ctx.db, ctx.adv.id, scene)
+    .filter(
+      (t) =>
+        !ids.has(t.id) &&
+        !!combatantOfToken(combat, t) &&
+        !t.hidden &&
+        (t.hp === null || t.hp > 0) &&
+        !t.conditions.some((c) => UNAWARE.includes(c)) &&
+        tokenPlayerSide(ctx, t) !== side &&
+        mine.some((m) => !crossesWall(t.x, t.y, m.x, m.y, walls)),
+    )
+    .map((t) => {
+      const c = t.characterId
+        ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.adv.id)
+        : undefined;
+      return { name: t.name, passive: passivePerception(c ?? null) };
+    });
+}
+
+/**
+ * Heimlichkeitswurf gegen die passive Wahrnehmung sichtbarer Feinde. Erfolg (alle erreicht):
+ * Zustand „versteckt“. Spieler sehen nur Wurf und Ergebnis, die Werte der Feinde nur die SL.
+ */
+function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character | undefined): void {
   const roll = rollDice(stealthExpression(sheet), rng);
-  const secret = ctx.rooms.combatantSecret(ctx.adv.id, cur) || !playerSide(ctx, cur, sheet);
+  const side = playerSide(ctx, cur, sheet);
+  const secret = ctx.rooms.combatantSecret(ctx.adv.id, cur) || !side;
   ctx.post({
     kind: 'roll',
     text: 'Verstecken (Heimlichkeit)',
@@ -181,12 +329,38 @@ function hide(ctx: CombatCtx, cur: Combatant, sheet: Character | undefined): voi
     characterName: cur.name,
     target: null,
   });
-  const cctx: ConditionCtx = {
-    db: ctx.db,
-    rooms: ctx.rooms,
-    advId: ctx.adv.id,
-    post: (m) => ctx.post(m),
-  };
+  const seen = watchers(ctx, combat, cur, side);
+  const ok = hideOutcome(
+    roll.total,
+    seen.map((w) => w.passive),
+  );
+  const params = { name: cur.name, total: roll.total };
+  ctx.post({
+    kind: 'system',
+    text: ok ? `${cur.name} ist versteckt.` : `${cur.name} wird bemerkt.`,
+    i18n: { key: ok ? 'logHideOk' : 'logHideSeen', params },
+    roll: null,
+    hidden: secret,
+    characterName: null,
+    target: null,
+  });
+  if (seen.length) {
+    const list = seen.map((w) => `${w.name} ${w.passive}`).join(', ');
+    ctx.post(
+      {
+        kind: 'system',
+        text: `Passive Wahrnehmung: ${list}`,
+        i18n: { key: 'logHideDetail', params: { list } },
+        roll: null,
+        hidden: true,
+        characterName: null,
+        target: null,
+      },
+      true,
+    );
+  }
+  if (!ok) return;
+  const cctx = conditionCtx(ctx);
   if (sheet) setSheetCondition(cctx, sheet.id, 'hidden', true);
   else if (cur.tokenId) setTokenCondition(cctx, cur.tokenId, 'hidden', true);
 }

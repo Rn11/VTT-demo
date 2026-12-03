@@ -20,6 +20,7 @@ import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
+import { endReadied } from './concentration';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
 
@@ -89,6 +90,11 @@ export function retreat(combat: Combat): Combat {
   if (idx > 0) return { ...combat, currentId: list[idx - 1]!.id };
   if (combat.round <= 1) return combat;
   return { ...combat, round: combat.round - 1, currentId: list[list.length - 1]!.id };
+}
+
+/** Bereitgehaltener Zauber verfällt: Konzentration (und Platz) sind weg. */
+function lapseReadied(ctx: CombatCtx, c: Combatant): void {
+  endReadied(conditionCtx(ctx), c.characterId ?? c.tokenId, 'lapsed');
 }
 
 /** NSC mit Figur auf 0 LP: im Kampf überspringen (Spielerfiguren nicht – Todesrettungswürfe). */
@@ -238,6 +244,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
     }
     case 'combat.end':
       save(ctx, { active: false, round: 0, currentId: null, combatants: [] });
+      for (const c of combat.combatants) if (c.readied?.spell) lapseReadied(ctx, c);
       // Effekte enden mit dem Kampf, ihre Zustände ebenso.
       for (const c of combat.combatants)
         clearEffectConditions(conditionCtx(ctx), { ...c, effects: [] }, c.effects);
@@ -284,6 +291,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       save(ctx, { ...combat, currentId, combatants: rest });
       const gone = list[idx]!;
       clearEffectConditions(conditionCtx(ctx), { ...gone, effects: [] }, gone.effects);
+      if (gone.readied?.spell) lapseReadied(ctx, gone);
       return;
     }
     case 'combat.roll':
@@ -300,6 +308,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const { combat: next, expired } = advance(afterSaves, (c) => fallenNpc(ctx, c));
       save(ctx, next);
       announceExpired(ctx, next, expired);
+      // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
+      const lapsed = afterSaves.combatants.find((c) => c.id === next.currentId);
+      if (lapsed?.readied?.spell) lapseReadied(ctx, lapsed);
       return;
     }
     case 'combat.dash': {

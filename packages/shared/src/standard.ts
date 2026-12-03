@@ -1,6 +1,9 @@
+import { z } from 'zod';
 import type { Combat, Combatant } from './combat';
-import type { Token } from './types';
+import type { Character, Token } from './types';
+import { fieldBonus, getTemplate } from './sheets';
 import { SPEED_ZERO } from './movement';
+import { SPELL_LEVEL_MAX } from './uses';
 
 /**
  * Standardaktionen (D&D 5e), je eine Aktion: Rückzug (keine Gelegenheitsangriffe bis Zugende),
@@ -18,6 +21,59 @@ const CUNNING = /raffinierte aktion|cunning action/i;
 
 /** Höchstlänge des Auslösers beim Bereithalten. */
 export const MAX_TRIGGER = 120;
+
+/** Verbrauch eines Wurfs (Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad). */
+export const itemUseSchema = z.object({
+  item: z.string().trim().min(1).max(80),
+  slot: z.number().int().min(1).max(SPELL_LEVEL_MAX).optional(),
+});
+
+/** Bereitgehaltener Angriff/Zauber (Schnellwurf des Bogens, per Name). */
+export const readiedSchema = z.object({
+  label: z.string().trim().min(1).max(120),
+  /** Zauber: Platz wird beim Bereithalten verbraucht. */
+  use: itemUseSchema.optional(),
+  /** Konzentrationszauber (Konzentration bleibt nach dem Auslösen). */
+  concentration: z.boolean().optional(),
+});
+
+/** Was ein Teilnehmer bereithält (am Kampfeintrag). */
+export interface Readied {
+  /** Name des Schnellwurfs; fehlt = nur Auslöser (frei). */
+  label?: string;
+  /** Zauber mit verbrauchtem Platz: Konzentration hält ihn bis zum Auslösen. */
+  spell?: boolean;
+  /** Verbrauchter Zauberplatz-Grad (Zusatzwürfel beim Auslösen). */
+  slot?: number;
+  /** Ist der Zauber selbst ein Konzentrationszauber? */
+  concentration?: boolean;
+  /** NSC: Spieler sehen nicht, dass bzw. was er bereithält. */
+  secret?: boolean;
+}
+
+/** Bereitgehaltene Aktion auslösen? Nur mit Schnellwurf und freier Reaktion. */
+export function canRelease(c: Pick<Combatant, 'readied' | 'reaction'>): boolean {
+  return !!c.readied?.label && !c.reaction;
+}
+
+/** Passive Wahrnehmung: 10 + Wahrnehmungsbonus. */
+export const PASSIVE_BASE = 10;
+const PERCEPTION_FIELD = 'perception';
+
+/** Passive Wahrnehmung eines Bogens (Feld „Wahrnehmung“); ohne Bogen bzw. Feld 10. */
+export function passivePerception(c: Pick<Character, 'templateId' | 'values'> | null): number {
+  if (!c) return PASSIVE_BASE;
+  const field = getTemplate(c.templateId)
+    .sections.flatMap((s) => s.fields)
+    .find((f) => f.key === PERCEPTION_FIELD);
+  const bonus = field?.roll ? fieldBonus(field, c.values[PERCEPTION_FIELD], c.values) : null;
+  return PASSIVE_BASE + (bonus ?? 0);
+}
+
+/** Ergebnis von Verstecken: versteckt, wenn die Heimlichkeit jede passive Wahrnehmung erreicht. */
+export function hideOutcome(stealth: number, passives: readonly number[]): boolean {
+  return passives.every((p) => stealth >= p);
+}
 
 /** Kennt der Bogen die Raffinierte Aktion (Merkmale)? */
 export function hasCunningAction(values: Readonly<Record<string, unknown>> | undefined): boolean {
@@ -64,6 +120,13 @@ export function consumeHelp(combat: Combat, helperIds: readonly string[]): Comba
       return rest;
     }),
   };
+}
+
+/** Bereithalten endet (ausgelöst oder verfallen). */
+export function clearReady(c: Combatant): Combatant {
+  if (!c.ready && !c.readied) return c;
+  const { ready: _r, readied: _d, ...rest } = c;
+  return rest;
 }
 
 /** Zugende: Rückzug endet. */

@@ -25,12 +25,20 @@ import { setSheetCondition, setTokenCondition, type ConditionCtx } from './condi
 type Store = Record<string, Concentration>;
 
 /** Warum eine Konzentration endet. */
-export type ConcentrationEnd = 'replaced' | 'failed' | 'down' | 'manual';
+export type ConcentrationEnd = 'replaced' | 'failed' | 'down' | 'manual' | 'released' | 'lapsed';
 
-const END_KEY: Record<Exclude<ConcentrationEnd, 'manual'>, string> = {
+const END_KEY: Record<Exclude<ConcentrationEnd, 'manual' | 'released'>, string> = {
   replaced: 'logConcReplaced',
   failed: 'logConcBroken',
   down: 'logConcDown',
+  lapsed: 'logReadyLapsed',
+};
+
+const END_TEXT: Record<keyof typeof END_KEY, string> = {
+  replaced: '{name}: Konzentration auf „{spell}“ endet.',
+  failed: '{name}: Konzentration auf „{spell}“ endet.',
+  down: '{name}: Konzentration auf „{spell}“ endet.',
+  lapsed: '{name}: bereitgehaltener Zauber „{spell}“ verfällt.',
 };
 
 function load(ctx: ConditionCtx): Store {
@@ -96,6 +104,7 @@ export function startConcentration(
   spell: string,
   messageId: string,
   hidden: boolean,
+  held = false,
 ): void {
   if (!as) return;
   const caster = casterOf(ctx, as);
@@ -107,6 +116,7 @@ export function startConcentration(
     hidden,
     effectName: (hidden ? '?' : spell).slice(0, 60),
     effects: [],
+    ...(held ? { held } : {}),
   };
   store(ctx, { ...load(ctx), [caster.key]: rec });
   setConcentrating(ctx, caster, true);
@@ -183,10 +193,11 @@ export function endConcentration(ctx: ConditionCtx, key: string, why: Concentrat
   if (!caster) return;
   if (why === 'manual') return;
   setConcentrating(ctx, caster, false);
+  if (why === 'released') return;
   const spell = rec && !rec.hidden ? rec.spell : '?';
   ctx.post({
     kind: 'system',
-    text: `${caster.name}: Konzentration auf „${spell}“ endet.`,
+    text: END_TEXT[why].replace('{name}', caster.name).replace('{spell}', spell),
     i18n: { key: END_KEY[why], params: { name: caster.name, spell } },
     roll: null,
     hidden: caster.secret || Boolean(rec?.hidden),
@@ -229,6 +240,25 @@ export function concentrationDamage(
     target: null,
   });
   if (!ok) endConcentration(ctx, caster.key, 'failed');
+}
+
+/** Hält der Sprecher (noch) einen bereitgehaltenen Zauber per Konzentration? */
+export function holdsReadied(ctx: ConditionCtx, as: string | null | undefined): boolean {
+  const caster = as ? casterOf(ctx, as) : null;
+  return !!caster && !!load(ctx)[caster.key]?.held;
+}
+
+/**
+ * Bereitgehaltener Zauber endet: `released` (ausgelöst, still), `lapsed` (verfallen, Protokoll).
+ * Nur, wenn die Konzentration noch dem bereitgehaltenen Zauber gilt.
+ */
+export function endReadied(
+  ctx: ConditionCtx,
+  as: string | null | undefined,
+  why: 'released' | 'lapsed',
+): void {
+  const caster = as ? casterOf(ctx, as) : null;
+  if (caster && load(ctx)[caster.key]?.held) endConcentration(ctx, caster.key, why);
 }
 
 /** Nach manueller Zustandsänderung: fehlt „konzentriert“, endet der gemerkte Zauber still. */

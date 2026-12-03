@@ -8,6 +8,10 @@ import {
   freshTurn,
   hasCunningAction,
   helpersFor,
+  canRelease,
+  clearReady,
+  hideOutcome,
+  passivePerception,
   type Combat,
   type Combatant,
 } from '../src';
@@ -64,5 +68,39 @@ describe('Standardaktionen', () => {
     expect(combineAdvantage('normal', conditionAdvantage(['hidden'], null))).toBe('advantage');
     const vs = conditionAdvantage([], { conditions: ['hidden'], close: true });
     expect(combineAdvantage('normal', vs)).toBe('disadvantage');
+  });
+});
+
+describe('Bereithalten und Verstecken', () => {
+  it('Auslösen nur mit gemerktem Schnellwurf und freier Reaktion', () => {
+    expect(canRelease(base('a', { ready: true, readied: {} }))).toBe(false);
+    expect(canRelease(base('a', { ready: true, readied: { label: 'Bogen' } }))).toBe(true);
+    expect(canRelease(base('a', { readied: { label: 'Bogen' }, reaction: true }))).toBe(false);
+  });
+
+  it('clearReady entfernt Bereithalten samt Inhalt, sonst gleiches Objekt', () => {
+    const c = base('a', { ready: true, readied: { label: 'Bogen' }, dodge: true });
+    expect(clearReady(c)).toEqual(base('a', { dodge: true }));
+    const plain = base('b');
+    expect(clearReady(plain)).toBe(plain);
+  });
+
+  it('freshTurn beendet Bereithalten', () => {
+    const c = freshTurn(base('a', { ready: true, readied: { label: 'Bogen' } }));
+    expect(c.readied).toBeUndefined();
+    expect(c.ready).toBeUndefined();
+  });
+
+  it('passive Wahrnehmung: 10 + Bonus des Feldes, ohne Bogen 10', () => {
+    expect(passivePerception(null)).toBe(10);
+    expect(passivePerception({ templateId: 'dnd5e', values: { perception: 4 } })).toBe(14);
+    // Ohne eigenen Wert: Weisheitsmodifikator.
+    expect(passivePerception({ templateId: 'dnd5e', values: { wis: 14 } })).toBe(12);
+  });
+
+  it('versteckt, wenn die Heimlichkeit jede passive Wahrnehmung erreicht', () => {
+    expect(hideOutcome(12, [])).toBe(true);
+    expect(hideOutcome(12, [10, 12])).toBe(true);
+    expect(hideOutcome(12, [10, 13])).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Condition } from './types';
 import type { SaveAbility } from './save';
 import { ECONOMY_SLOTS, type ActionUse } from './economy';
-import { MAX_TRIGGER, STANDARD_ACTIONS } from './standard';
+import { MAX_TRIGGER, STANDARD_ACTIONS, readiedSchema, type Readied } from './standard';
 
 /** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
 export interface CombatEffect {
@@ -45,6 +45,8 @@ export interface Combatant {
   help?: string;
   /** Hält eine Aktion bereit (Auslöser steht im Protokoll). */
   ready?: boolean;
+  /** Was bereitgehalten wird (Angriff/Zauber zum Auslösen per Reaktion). */
+  readied?: Readied;
 }
 
 export interface Combat {
@@ -112,6 +114,8 @@ export const combatMessages = [
     targetId: id.optional(),
     trigger: z.string().trim().max(MAX_TRIGGER).optional(),
     bonus: z.boolean().optional(),
+    /** Bereithalten: konkreter Angriff/Zauber aus den Schnellwürfen. */
+    readied: readiedSchema.optional(),
   }),
   z.object({
     type: z.literal('combat.effect.add'),

@@ -9,7 +9,7 @@ import type {
   Snapshot,
   Token,
 } from '@vtt/shared';
-import { audioForPlayer, combineAdvantage } from '@vtt/shared';
+import { audioForPlayer, clearReady, combineAdvantage } from '@vtt/shared';
 import type { AdventureData } from './repo';
 import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
@@ -214,6 +214,8 @@ export function visibleCombat(
   if (viewer.role === 'gm') return combat;
   const combatants = combat.combatants
     .filter((c) => !c.hidden && (!c.tokenId || seesToken(c.tokenId)))
+    // Bereithalten eines NSC bleibt SL-Wissen (ob und was).
+    .map((c) => (c.readied?.secret ? clearReady(c) : c))
     // Helfen gegen eine Figur, die der Spieler nicht sieht: Ziel bleibt beim SL.
     .map((c) => {
       if (!c.help || seesToken(c.help)) return c;

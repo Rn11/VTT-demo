@@ -835,9 +835,25 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await action.click();
     await std.getByRole('button', { name: 'Bereithalten' }).click();
     await std.getByLabel(/Auslöser/).fill('Wenn die Tür aufgeht');
+    // Konkreten Angriff aus den Schnellwürfen bereithalten.
+    const what = std.getByTestId('ready-what');
+    const label = (await what.locator('option').nth(1).textContent())!.trim();
+    await what.selectOption({ index: 1 });
     await std.locator('form').getByRole('button', { name: 'Bereithalten' }).click();
     await expect.poll(() => logged('Wenn die Tür aufgeht')).toBe(true);
     await expect(bar.getByTestId('std-badges')).toContainText('⏳');
+    // Auslösen braucht die Reaktion: SL gibt sie zurück, Knopf löst den Angriff aus.
+    const release = bar.getByTestId('ready-release');
+    await expect(release).toHaveCount(0);
+    await reaction.click();
+    await expect(release).toContainText(label);
+    const rolls = (await state(gm)).messages.length;
+    await release.click();
+    await expect(reaction).toHaveAttribute('data-spent', 'true');
+    await expect(bar.getByTestId('std-badges')).not.toContainText('⏳');
+    await expect
+      .poll(async () => (await state(gm)).messages.slice(rolls).some((m) => m.text === label))
+      .toBe(true);
     gm.once('dialog', (d) => void d.accept());
     await gm.getByRole('button', { name: 'Kampf beenden' }).click();
     await expect(bar).toHaveCount(0);

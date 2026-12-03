@@ -38,6 +38,7 @@ import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { compendiumMessages } from './compendium';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
+import { itemUseSchema } from './standard';
 
 export { attackRiderSchema };
 
@@ -69,11 +70,6 @@ export const sheetItemSchema = z.object({
   scale: z.string().trim().min(1).max(SCALE_MAX_LENGTH).optional(),
   concentration: z.boolean().optional(),
   damageType: damageTypeSchema.optional(),
-});
-/** Verbrauch eines Wurfs (Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad). */
-const itemUseSchema = z.object({
-  item: z.string().trim().min(1).max(80),
-  slot: z.number().int().min(1).max(SPELL_LEVEL_MAX).optional(),
 });
 /** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
 export const spellSaveSchema = z
@@ -342,6 +338,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     concentration: z.boolean().optional(),
     /** Aktionsökonomie im Kampf; fehlt = Angriff bei `attack`, sonst nichts. */
     cost: actionCostSchema.optional(),
+    /** Bereitgehaltene Aktion auslösen (kostet die Reaktion; Platz schon verbraucht). */
+    readied: z.boolean().optional(),
   }),
 
   /** Zauber mit Rettungswurf: Schaden einmal würfeln, Ziele würfeln danach ihre Rettung. */
@@ -361,6 +359,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     concentration: z.boolean().optional(),
     /** Aktionsökonomie; fehlt = Aktion. */
     cost: actionCostSchema.optional(),
+    /** Bereitgehaltenen Zauber auslösen (kostet die Reaktion; Platz schon verbraucht). */
+    readied: z.boolean().optional(),
   }),
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({
