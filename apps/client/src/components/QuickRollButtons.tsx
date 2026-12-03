@@ -15,6 +15,7 @@ import { slotLabel } from '../lib/uses';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { withRider } from './SheetRider';
+import { CoverSelect } from './CoverSelect';
 
 export type QuickAttack = ReturnType<typeof quickAttack>;
 
@@ -47,6 +48,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
   // Gewählter Zauberplatz-Grad je Zauber (Standard: niedrigster freie).
   const [picked, setPicked] = useState<Record<string, number>>({});
   const targets = useGame(useShallow((s) => attackTargets(s, speaker)));
+  const cover = useGame((s) => s.attackCover);
   const names = useGame((s) => targetNames(s, targets));
   // Zauber treffen auch Verbündete, daher eigene Zielliste.
   const spellIds = useGame(
@@ -123,7 +125,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
               {select}
             </Fragment>
           );
-        const attack = quickAttack(rolls, i, targets);
+        const attack = upcastAttack(quickAttack(rolls, i, targets, cover), rolls[i + 1], slot, q);
         return (
           <Fragment key={key}>
             <button
@@ -147,8 +149,22 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
           </Fragment>
         );
       })}
+      {targets.length > 0 && rolls.some((_, i) => quickAttack(rolls, i, targets)) && (
+        <CoverSelect />
+      )}
     </>
   );
+}
+
+/** Zauberangriff mit höherem Platz: Schaden des „⚔“-Paars skaliert mit. */
+function upcastAttack(
+  attack: QuickAttack,
+  dmg: QuickRoll | undefined,
+  slot: { level: number } | null,
+  q: QuickRoll,
+): QuickAttack {
+  if (!attack?.damage || !slot?.level || !q.use?.slot || !dmg?.scale) return attack;
+  return { ...attack, damage: addDice(attack.damage, dmg.scale, slot.level - q.use.slot) };
 }
 
 const NONE: string[] = [];

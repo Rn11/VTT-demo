@@ -34,6 +34,18 @@ const TEXTS = {
   forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
+  outOfReach: [
+    '{name} ist außer Reichweite: {dist} m entfernt, Nahkampf reicht {reach} m.',
+    '{name} is out of reach: {dist} m away, melee reaches {reach} m.',
+  ],
+  outOfRange: [
+    '{name} ist außer Reichweite: {dist} m entfernt, höchstens {range} m.',
+    '{name} is out of range: {dist} m away, at most {range} m.',
+  ],
+  totalCover: [
+    '{name} hat volle Deckung und lässt sich nicht anvisieren.',
+    '{name} has total cover and cannot be targeted.',
+  ],
   doorTooFar: [
     'Zu weit weg: Stell deine Figur neben die Tür.',
     'Too far away: move your token next to the door.',

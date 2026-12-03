@@ -2,8 +2,11 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   applyDefense,
   damagedTargets,
+  type AdvantageSource,
   type AttackAdvantage,
   type AttackOutcome,
+  type AttackTarget,
+  type SituationSource,
   type AttackResult,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
@@ -18,16 +21,27 @@ const MODE: Record<AttackAdvantage['mode'], TextKey> = {
   normal: 'advAutoNormal',
 };
 
+const SITUATION: Record<SituationSource['reason'], TextKey> = {
+  longRange: 'advLongRange',
+  enemyClose: 'advEnemyClose',
+};
+
+function sourceText(x: AdvantageSource): string {
+  if (!('side' in x)) return t(SITUATION[x.reason]);
+  return t(x.side === 'attacker' ? 'advSelf' : 'advTarget', {
+    condition: t(`cond_${x.condition}` as TextKey),
+  });
+}
+
+const COVER: Record<NonNullable<AttackTarget['cover']>, TextKey> = {
+  half: 'coverHalf',
+  threeQuarters: 'coverThreeQuarters',
+};
+
 /** Vorteil/Nachteil aus Zuständen: Modus und Gründe („Nachteil: selbst vergiftet“). */
 function AdvantageNote({ adv }: { adv: AttackAdvantage }) {
   if (!adv.sources.length) return null;
-  const reasons = adv.sources
-    .map((x) =>
-      t(x.side === 'attacker' ? 'advSelf' : 'advTarget', {
-        condition: t(`cond_${x.condition}` as TextKey),
-      }),
-    )
-    .join(', ');
+  const reasons = adv.sources.map(sourceText).join(', ');
   return (
     <div className="roll-note" data-testid="attack-advantage">
       {t(MODE[adv.mode])}: {reasons}
@@ -59,12 +73,23 @@ export function AttackLog({ attack }: { attack: AttackResult }) {
   const dmg = attack.damage;
   return (
     <div className="attack-log" data-testid="attack-log">
+      {attack.kind && (
+        <div className="roll-note" data-testid="attack-kind">
+          {t(attack.kind === 'melee' ? 'attackMelee' : 'attackRanged')}
+        </div>
+      )}
       {attack.advantage && <AdvantageNote adv={attack.advantage} />}
       <ul className="attack-targets">
         {attack.targets.map((x) => (
           <li key={x.tokenId}>
             🎯 {x.name}
-            {x.ac !== null && <span className="muted"> ({t('attackAc', { ac: x.ac })})</span>}{' '}
+            {x.ac !== null && <span className="muted"> ({t('attackAc', { ac: x.ac })})</span>}
+            {x.cover && (
+              <span className="muted" data-testid="attack-cover">
+                {' '}
+                🧱 {t(COVER[x.cover])}
+              </span>
+            )}{' '}
             <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
               {t(OUTCOME[x.outcome].key)}
             </span>

@@ -31,3 +31,5 @@ export * from './concentration';
 export * from './advantage';
 export * from './deathsave';
 export * from './damage';
+export * from './range';
+export * from './cover';

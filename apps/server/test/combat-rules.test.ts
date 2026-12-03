@@ -249,7 +249,7 @@ describe('Sichtbarkeit der Gründe', () => {
       },
     };
     const player = visibleMessage({ role: 'player', playerId: 'p1', name: 'Alex' }, m)!;
-    expect(player.attack!.advantage!.sources.map((x) => x.side)).toEqual(['attacker']);
+    expect(player.attack!.advantage!.sources.map((x) => ('side' in x ? x.side : x.reason))).toEqual(['attacker']);
     expect(player.attack!.advantage!.mode).toBe('disadvantage');
     const gm = visibleMessage({ role: 'gm', gmId: 'g1', name: 'SL' }, m)!;
     expect(gm.attack!.advantage!.sources).toHaveLength(2);

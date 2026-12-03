@@ -1,6 +1,7 @@
 import { mentionsConcentration } from './concentration';
 import { z } from 'zod';
 import type { QuickRoll, SheetItem, WeaponAbility } from './types';
+import { parseAttackRange } from './range';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 import { parseRider, type AttackRider } from './attack';
@@ -273,10 +274,12 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
     if (a.hit !== null) {
       // Zusatzwirkung bei Treffer (Ghul-Klaue lähmt, Wolfsbiss wirft um, Giftbiss).
       const onHit = a.onHit ?? parseRider(a.text);
+      const range = parseAttackRange(a.text);
       out.push({
         label: a.name.slice(0, 40),
         expression: a.hit < 0 ? `d20${a.hit}` : `d20+${a.hit}`,
         ...(onHit ? { onHit } : {}),
+        ...(range ? { range } : {}),
       });
     }
     if (!a.damage) continue;

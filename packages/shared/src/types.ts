@@ -9,6 +9,7 @@ import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
 import type { SaveResult, SpellSave } from './save';
 import type { DamageType } from './damage';
+import type { AttackRange } from './range';
 
 export type Role = 'gm' | 'player';
 
@@ -232,6 +233,8 @@ export interface QuickRoll {
   concentration?: boolean;
   /** Schadensart (am Schadenswurf bzw. Zauber). */
   damageType?: DamageType;
+  /** Angriffswurf: Nah-/Fernkampf-Reichweite in Metern. */
+  range?: AttackRange;
 }
 
 export interface Character {

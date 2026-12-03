@@ -163,7 +163,7 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
     const adv = m.attack.advantage;
     const hideTarget = !mine && m.attack.targets.some((x) => x.secret);
-    const shown = adv && hideTarget ? adv.sources.filter((x) => x.side !== 'target') : null;
+    const shown = adv && hideTarget ? adv.sources.filter((x) => ('side' in x ? x.side === 'attacker' : x.reason === 'enemyClose')) : null;
     const advantage =
       adv && shown
         ? shown.length

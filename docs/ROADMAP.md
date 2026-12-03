@@ -132,5 +132,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     eine Schadensart (aus dem Kompendium gelesen, im Bogen/Schnellwurf wählbar). Bogenfelder Resistenzen,
     Immunitäten, Verwundbarkeiten (SRD-Monster bringen sie mit); beim Anwenden rechnet der Server je Ziel halb/0/doppelt
     (vor temp. TP, Konzentration/Todesrettung mit echtem Schaden). Protokoll zeigt Art und (SL) 🛡 resistent → Betrag.
+58. ✓ **[+] Nah-, Fernkampf und Deckung (D&D 5e):** Angriffe tragen Reichweiten (Monstertext, Waffen-Kurzinfo,
+    Zauberangriffe als W20-Paar, Feld im Schnellwurf). Server misst den Abstand: Nah-/Fernkampf, lange Reichweite =
+    Nachteil, darüber abgelehnt; Fernkampf mit Feind daneben = Nachteil; liegendes Ziel nach Kampfart. Deckung aus
+    Wänden (halb +2, drei Viertel +5, voll gesperrt) oder von Hand (🧱).
 
 ## Später / offen
