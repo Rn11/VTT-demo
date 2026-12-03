@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
+import { SPELL_LEVEL_MAX } from './uses';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
@@ -59,6 +60,12 @@ export const sheetItemSchema = z.object({
     .extend(saveEffectShape())
     .optional(),
   onHit: attackRiderSchema.optional(),
+  level: z.number().int().min(0).max(SPELL_LEVEL_MAX).optional(),
+});
+/** Verbrauch eines Wurfs (Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad). */
+const itemUseSchema = z.object({
+  item: z.string().trim().min(1).max(80),
+  slot: z.number().int().min(1).max(SPELL_LEVEL_MAX).optional(),
 });
 /** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
 export const spellSaveSchema = z
@@ -265,6 +272,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     ownerPlayerId: id.nullable().optional(),
   }),
   z.object({ type: z.literal('character.delete'), id }),
+  /** Rast: frischt Nutzungen, Zauberplätze und (lang, D&D/Shadowdark) TP auf. */
+  z.object({ type: z.literal('character.rest'), id, kind: z.enum(['short', 'long']) }),
   /** Figur zum Bogen auf die aktive Szene setzen (Spieler: nur eigene, nicht in den Nebel). */
   z.object({ type: z.literal('character.place'), id, x: coord, y: coord }),
 
@@ -302,6 +311,8 @@ export const clientMessage = z.discriminatedUnion('type', [
         onHit: attackRiderSchema.optional(),
       })
       .optional(),
+    /** Verbraucht Munition, Ladung, Anzahl oder Zauberplatz im Bogen des Sprechers. */
+    use: itemUseSchema.optional(),
   }),
 
   /** Zauber mit Rettungswurf: Schaden einmal würfeln, Ziele würfeln danach ihre Rettung. */
@@ -316,6 +327,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     dc: z.number().int().min(1).max(40),
     half: z.boolean(),
     ...saveEffectShape(),
+    use: itemUseSchema.optional(),
   }),
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({
@@ -376,6 +388,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.create',
   'character.update',
   'character.place',
+  'character.rest',
   'chat.send',
   'dice.roll',
   'spell.cast',

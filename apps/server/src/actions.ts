@@ -70,6 +70,7 @@ import { handleCompendium, type CompendiumMessage } from './compendium';
 import { resolveAttack } from './attack';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
 import { applyFailedSaves } from './conditions';
+import { restCharacter, spendForRoll } from './uses';
 
 export class ActionError extends CodedError {}
 
@@ -421,6 +422,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       inviteToken: updated.inviteToken,
     });
     rooms.resyncPlayers(advId);
+  };
+
+  const usesCtx = {
+    db,
+    advId,
+    viewer: conn.viewer,
+    broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
   };
 
   if (msg.type.startsWith('combat.')) {
@@ -860,6 +868,24 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
     }
+    case 'character.rest': {
+      const c = restCharacter(usesCtx, msg.id, msg.kind);
+      if (msg.kind === 'long') syncTokensFromSheet(c.id);
+      addMessage(ctx, {
+        kind: 'system',
+        text: `${c.name} ${msg.kind === 'long' ? 'hält eine lange Rast' : 'hält eine kurze Rast'}.`,
+        i18n: {
+          key: msg.kind === 'long' ? 'logRestLong' : 'logRestShort',
+          params: { name: c.name },
+        },
+        roll: null,
+        // NSC-Bögen kennen Spieler nicht.
+        hidden: c.ownerPlayerId === null,
+        characterName: null,
+        target: null,
+      });
+      return;
+    }
     case 'character.delete': {
       character(msg.id);
       const linked = linkedTokens(db, advId, msg.id);
@@ -946,6 +972,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
         const roll = rollDice(msg.expression, rng);
+        spendForRoll(usesCtx, msg.as, msg.use);
         const attackCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
         const attack = msg.attack ? resolveAttack(attackCtx, roll, msg.attack, rng) : null;
         const sent = addMessage(ctx, {
@@ -972,6 +999,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
       try {
         const { roll, save } = castSpell(saveCtx, msg, rng);
+        spendForRoll(usesCtx, msg.as, msg.use);
         addMessage(ctx, {
           kind: roll ? 'roll' : 'chat',
           text: msg.label,

@@ -11,9 +11,11 @@ import {
   type SaveEffect,
   type SheetItem,
   type SpellSave,
+  type ItemUse,
 } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
+import { slotLabel } from '../lib/uses';
 import { targetNames } from '../lib/attack';
 import { castSpell, saveEffectText, saveTargets, SAVE_ABILITY_KEY } from '../lib/save';
 import { t, type TextKey } from '../i18n';
@@ -24,13 +26,16 @@ interface Props {
   it: SheetItem;
   editable: boolean;
   onChange: (save: SheetItem['save']) => void;
+  /** Verbrauch beim Wirken (Zauberplatz, Ladung); `usable` false = nichts frei. */
+  use?: ItemUse;
+  usable?: boolean;
 }
 
 /** Hat der Würfelausdruck echte Würfel (sonst kein Schaden)? */
 const hasDice = (roll: string) => /\d*[dw]\d+/i.test(roll);
 
 /** Zauberzeile einer Fähigkeit: Rettungswurf-Attribut, halb bei Erfolg, SG vom Bogen, Wirken. */
-export function SheetSpell({ c, it, editable, onChange }: Props) {
+export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Props) {
   const targets = useGame(useShallow((s) => (editable ? saveTargets(s, c.id) : [])));
   const names = useGame((s) => targetNames(s, targets));
   if (!SAVE_TEMPLATES.has(c.templateId) || it.kind !== 'ability') return null;
@@ -42,8 +47,9 @@ export function SheetSpell({ c, it, editable, onChange }: Props) {
   const cast = () =>
     save &&
     castSpell({
-      label: it.name,
+      label: slotLabel(it.name, use?.slot),
       as: c.id,
+      use,
       ability: save.ability,
       dc,
       half: save.half,
@@ -94,7 +100,12 @@ export function SheetSpell({ c, it, editable, onChange }: Props) {
             <button
               type="button"
               className={`small ${targets.length ? '' : 'secondary'}`}
-              title={t(targets.length ? 'spellCastHint' : 'spellCastNoTargets', { names, dc })}
+              disabled={!usable}
+              title={
+                usable
+                  ? t(targets.length ? 'spellCastHint' : 'spellCastNoTargets', { names, dc })
+                  : t(use?.slot ? 'noSlotLeft' : 'useEmpty')
+              }
               onClick={cast}
             >
               {t('spellCast')}

@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { characterQuickRolls } from '@vtt/shared';
+import { characterQuickRolls, type ItemUse } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
@@ -30,9 +30,9 @@ export function TurnRolls() {
   if (!turn) return null;
   const rolls = characterQuickRolls(turn.sheet);
   if (!rolls.length) return null;
-  const roll = (expression: string, label: string, attack: QuickAttack) => {
+  const roll = (expression: string, label: string, attack: QuickAttack, use?: ItemUse) => {
     if (!expression.trim()) return;
-    send({ type: 'dice.roll', expression, label, hidden: turn.hidden, as: speaker, attack });
+    send({ type: 'dice.roll', expression, label, hidden: turn.hidden, as: speaker, attack, use });
   };
   return (
     <div
@@ -42,7 +42,13 @@ export function TurnRolls() {
     >
       <div className="muted small">{t('turnRolls', { name: turn.name })}</div>
       <div className="quick-rolls">
-        <QuickRollButtons rolls={rolls} speaker={speaker} hidden={turn.hidden} onRoll={roll} />
+        <QuickRollButtons
+          rolls={rolls}
+          speaker={speaker}
+          hidden={turn.hidden}
+          values={turn.sheet.values}
+          onRoll={roll}
+        />
       </div>
       {hasTargetedRolls(rolls) && (
         <div className="attack-target muted">

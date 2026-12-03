@@ -92,6 +92,19 @@ Zwei Listen am Ende des Bogens, in jeder Vorlage:
 
 **+ Eintrag** legt eine Zeile an, ✕ löscht sie (höchstens 200 Einträge). Steht bei **Wurf** ein Ausdruck (z. B. `W8+3`, `2W6`), erscheint ein 🎲: Ein Klick würfelt für den Charakter, das Protokoll nennt den Eintrag. Ungültige Ausdrücke lehnt der Server ab.
 
+### Verbrauch und Rast
+
+Würfeln oder Wirken zieht automatisch ab (Bogen-🎲, Schnellwürfe, Kampf-Reiter, Monster-Zug-Box):
+
+- **Nutzungen/Ladungen** (z. B. Zauberstab 7 Ladungen, „1/Rast“): −1.
+- **Verbrauchsgüter** ohne Ladungen (Trank, Schriftrolle, Alchemistenfeuer, Gift, Weihwasser …): Anzahl −1.
+- **Fernkampfwaffen** (Waffe „Fernkampf (GE)“): Angriff kostet 1 Munition, wenn passende Munition im Inventar liegt (Bogen → Pfeile, Armbrust → Bolzen, Schleuder → Kugeln, Blasrohr → Nadeln). Ohne Munitionszeile zählt nichts.
+- **Zauberplätze** (D&D 5e): Im Abschnitt **Zauberplätze** je Grad *übrig / maximal* eintragen. Zauber haben ein Feld **Grad** (0 = Zaubertrick; Kompendium-Zauber bringen ihn mit). Wirken ab Grad 1 nimmt den niedrigsten freien Platz; sind mehrere frei, wählt die Auswahl neben dem Knopf einen höheren Grad. Das Protokoll nennt ihn („Feuerball (Grad 4)“). Ohne eingetragene Plätze kostet Wirken nichts.
+
+Ist nichts mehr übrig, ist der Knopf gesperrt (Hinweis beim Überfahren); Anzahl/Nutzungen 0 blenden Schnellwürfe wie bisher aus. Der Server prüft und lehnt leere Würfe ab.
+
+**☕ Kurze Rast** füllt Nutzungen auf, deren Notiz „kurze Rast“ / „short rest“ nennt. **🌙 Lange Rast** füllt alle Nutzungen mit Maximum und alle Zauberplätze, in D&D 5e und Shadowdark auch die TP (temporäre TP verfallen). Verbrauchte Tränke und Munition bleiben weg. Das Protokoll meldet die Rast (bei NSC nur für die Spielleitung).
+
 ### Zauber mit Rettungswurf (D&D 5e)
 
 Unter jedem Eintrag bei **Zauber & Fähigkeiten** wählt **Rettungswurf** das Attribut (z. B. GE-Rettungswurf) und ob bei Erfolg **halber Schaden** bleibt. Zauber aus dem [Kompendium](Kompendium) bringen das mit (Feuerball, Kältekegel, Brennende Hände …). Der **SG** kommt aus dem Feld „Zauber-SG“, leer = 8 + Übungsbonus + bester Modifikator aus IN/WE/CH. Der Wurf des Eintrags (z. B. `8W6`) ist der Schaden. **Wirken** startet den Ablauf in [Kampf](Kampf#zauber-mit-rettungswurf).

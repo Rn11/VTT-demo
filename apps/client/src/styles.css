@@ -1360,6 +1360,37 @@ legend {
   align-items: center;
   gap: 4px;
 }
+/* Zauberplätze und Rast */
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5em, 1fr));
+  gap: 6px;
+}
+.slot-grid .slot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.slot-grid .slot.unused {
+  opacity: 0.55;
+}
+.slot-grid .slot-values {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.slot-grid input.num {
+  width: 3em;
+  text-align: center;
+}
+.rest-buttons {
+  margin-top: 6px;
+  gap: 6px;
+}
+select.slot-pick {
+  width: auto;
+  padding: 2px 4px;
+}
 
 /* ---------- Musik ---------- */
 

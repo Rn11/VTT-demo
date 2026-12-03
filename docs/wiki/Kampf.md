@@ -37,7 +37,7 @@ Nur Spielleitung (bis zu 100 Einträge):
 - Nach dem letzten Eintrag beginnt die nächste **Runde** (Anzeige „Runde {n}“ als Titel des Abschnitts und in der Leiste). Die Runde zählt hoch, wenn die Reihenfolge von vorn beginnt.
 - **Zug zurück** wechselt zum Vorgänger, bei Beginn einer Runde in die vorige Runde (nicht unter Runde 1). Effekte werden dabei **nicht** zurückgezählt.
 - Ohne laufenden Kampf lehnt der Server Zugwechsel ab („Es läuft kein Kampf.“).
-- **Würfe von {Name}:** Unter der Zugzeile zeigt der Reiter die Angriffe, Zauber und Würfe der Figur am Zug (Spielleitung: jede Figur mit Bogen, Spieler: nur die eigene). Dieselben Knöpfe stehen in der **Monster-Zug-Box** auf der Karte. Sie kommen direkt aus dem Bogen: Waffen als ⚔-Paar, Zauber mit Rettungswurf als 🛡 (SG vom Bogen), übrige Inventarzeilen mit Würfeln (Heiltrank, Messer in CoC) als einfacher Wurf. Was aus dem Kompendium in den Bogen gelegt oder gezogen wird, steht sofort dort, ohne Bogen öffnen oder Nachtragen.
+- **Würfe von {Name}:** Unter der Zugzeile zeigt der Reiter die Angriffe, Zauber und Würfe der Figur am Zug (Spielleitung: jede Figur mit Bogen, Spieler: nur die eigene). Dieselben Knöpfe stehen in der **Monster-Zug-Box** auf der Karte. Sie kommen direkt aus dem Bogen: Waffen als ⚔-Paar, Zauber mit Rettungswurf als 🛡 (SG vom Bogen), übrige Inventarzeilen mit Würfeln (Heiltrank, Messer in CoC) als einfacher Wurf. Was aus dem Kompendium in den Bogen gelegt oder gezogen wird, steht sofort dort, ohne Bogen öffnen oder Nachtragen. Würfe verbrauchen Munition, Ladungen, Tränke und Zauberplätze; leer = gesperrt, siehe [Charakterbögen](Charakterboegen#verbrauch-und-rast).
 
 ## Verdeckte Gegner
 

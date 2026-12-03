@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import type { Character, SheetItem } from '@vtt/shared';
-import { germanExpression, weaponAttack } from '@vtt/shared';
+import {
+  SLOT_TEMPLATES,
+  SPELL_LEVEL_MAX,
+  canUse,
+  germanExpression,
+  weaponAttack,
+} from '@vtt/shared';
 import { send } from '../lib/socket';
+import { sheetUse, slotLabel } from '../lib/uses';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { SheetWeapon } from './SheetWeapon';
@@ -74,16 +81,19 @@ export function SheetItems({ c, kind, editable }: Props) {
   };
   const patch = (index: number, p: Partial<SheetItem>) =>
     save(latest.current.map((x, j) => (j === index ? { ...x, ...p } : x)));
-  /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator. */
+  /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
   const roll = (it: SheetItem) => {
     const w = weaponAttack(c, it);
+    const use = w ? undefined : sheetUse(c, it);
     send({
       type: 'dice.roll',
       expression: w ? w.damage : it.roll,
-      label: w ? `${it.name} ⚔` : it.name,
+      label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
       as: c.id,
+      use,
     });
   };
+  const withSlots = kind === 'ability' && SLOT_TEMPLATES.has(c.templateId);
 
   return (
     <fieldset className="sheet-items" data-testid={`items-${kind}`}>
@@ -100,6 +110,21 @@ export function SheetItems({ c, kind, editable }: Props) {
               maxLength={80}
               onCommit={(v) => v.trim() && patch(index, { name: v.trim() })}
             />
+            {withSlots && (
+              <CommitInput
+                className="num"
+                aria-label={`${t('spellLevel')}: ${it.name}`}
+                title={t('spellLevelHint')}
+                placeholder={t('spellLevel')}
+                inputMode="numeric"
+                value={it.level === undefined ? '' : String(it.level)}
+                disabled={!editable}
+                onCommit={(v) => {
+                  const level = parseCount(v, SPELL_LEVEL_MAX);
+                  patch(index, { level: level ?? undefined });
+                }}
+              />
+            )}
             {kind === 'item' ? (
               <CommitInput
                 className="num"
@@ -192,6 +217,7 @@ export function SheetItems({ c, kind, editable }: Props) {
                 className="die-btn small"
                 title={`${t('rollField')}: ${it.name} (${germanExpression(it.roll)})`}
                 aria-label={`${t('rollField')}: ${it.name}`}
+                disabled={!weaponAttack(c, it) && !canUse(c, it)}
                 onClick={() => roll(it)}
               >
                 <Icon name="dice" />
@@ -226,6 +252,8 @@ export function SheetItems({ c, kind, editable }: Props) {
             it={it}
             editable={editable}
             onChange={(save) => patch(index, { save })}
+            use={sheetUse(c, it)}
+            usable={canUse(c, it)}
           />
         </div>
       ))}

@@ -1,8 +1,10 @@
-import { saveEffectOf, type QuickRoll } from '@vtt/shared';
+import { Fragment, useState } from 'react';
+import { freeSlots, saveEffectOf, type Character, type ItemUse, type QuickRoll } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
+import { slotLabel } from '../lib/uses';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { withRider } from './SheetRider';
@@ -14,7 +16,9 @@ interface Props {
   /** Sprecher (Charakter- oder Figuren-ID); null = Spielleitung. */
   speaker: string | null;
   hidden: boolean;
-  onRoll: (expression: string, label: string, attack: QuickAttack) => void;
+  /** Werte des Bogens (Zauberplätze); fehlt = keine Plätze. */
+  values?: Character['values'];
+  onRoll: (expression: string, label: string, attack: QuickAttack, use?: ItemUse) => void;
 }
 
 /** Zeigt die Ziel-Zeile (🎯 …) nur, wenn es Angriffe oder Zauber gibt. */
@@ -26,7 +30,9 @@ export function hasTargetedRolls(rolls: readonly QuickRoll[]): boolean {
  * Schnellwurf-Knöpfe eines Bogens: Angriffe (W20, mit Ziel 🎯), Zauber mit Rettungswurf (🛡)
  * und sonstige Würfe. Ziele = ausgewählte Figuren.
  */
-export function QuickRollButtons({ rolls, speaker, hidden, onRoll }: Props) {
+export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Props) {
+  // Gewählter Zauberplatz-Grad je Zauber (Standard: niedrigster freie).
+  const [picked, setPicked] = useState<Record<string, number>>({});
   const targets = useGame(useShallow((s) => attackTargets(s, speaker)));
   const names = useGame((s) => targetNames(s, targets));
   // Zauber treffen auch Verbündete, daher eigene Zielliste.
@@ -38,49 +44,85 @@ export function QuickRollButtons({ rolls, speaker, hidden, onRoll }: Props) {
   return (
     <>
       {rolls.map((q, i) => {
+        const key = `${i}-${q.label}`;
+        const slot = slotChoice(q, values, picked[q.label]);
+        const empty = q.usable === false || (slot !== null && slot.free.length === 0);
+        const use = q.use && { ...q.use, ...(slot?.level ? { slot: slot.level } : {}) };
+        const label = slotLabel(q.label, slot?.level || undefined);
+        const select = slot && slot.free.length > 1 && (
+          <select
+            className="slot-pick small"
+            data-testid="slot-pick"
+            aria-label={`${t('spellSlots')}: ${q.label}`}
+            title={t('spellSlots')}
+            value={slot.level}
+            onChange={(e) => setPicked({ ...picked, [q.label]: Number(e.target.value) })}
+          >
+            {slot.free.map((f) => (
+              <option key={f.level} value={f.level}>
+                {t('slotOption', { level: f.level, left: f.left })}
+              </option>
+            ))}
+          </select>
+        );
         const save = quickSave(q);
         if (save?.dc)
           return (
-            <button
-              key={`${i}-${q.label}`}
-              type="button"
-              className={`small ${spellIds.length ? '' : 'secondary'}`}
-              data-testid="quick-spell"
-              title={t(spellIds.length ? 'spellCastHint' : 'spellCastNoTargets', {
-                names: spellNames,
-                dc: save.dc,
-              })}
-              onClick={() =>
-                castSpell({
-                  label: q.label,
-                  as: speaker,
-                  ability: save.ability,
-                  dc: save.dc!,
-                  half: save.half,
-                  ...saveEffectOf(save),
-                  damage: q.expression,
-                  targetIds: spellIds,
-                  hidden,
-                })
-              }
-            >
-              <Icon name="dice" /> {q.label} 🛡{spellIds.length > 0 && ' 🎯'}
-            </button>
+            <Fragment key={key}>
+              <button
+                type="button"
+                className={`small ${spellIds.length && !empty ? '' : 'secondary'}`}
+                data-testid="quick-spell"
+                disabled={empty}
+                title={
+                  empty
+                    ? t(slot ? 'noSlotLeft' : 'useEmpty')
+                    : t(spellIds.length ? 'spellCastHint' : 'spellCastNoTargets', {
+                        names: spellNames,
+                        dc: save.dc,
+                      })
+                }
+                onClick={() =>
+                  castSpell({
+                    label,
+                    as: speaker,
+                    ability: save.ability,
+                    dc: save.dc!,
+                    half: save.half,
+                    ...saveEffectOf(save),
+                    damage: q.expression,
+                    targetIds: spellIds,
+                    hidden,
+                    use,
+                  })
+                }
+              >
+                <Icon name="dice" /> {q.label} 🛡{spellIds.length > 0 && ' 🎯'}
+              </button>
+              {select}
+            </Fragment>
           );
         const attack = quickAttack(rolls, i, targets);
         return (
-          <button
-            key={`${i}-${q.label}`}
-            type="button"
-            className={`small ${attack ? '' : 'secondary'}`}
-            data-testid="quick-roll"
-            title={withRider(attack ? t('attackHint', { names }) : q.expression, q)}
-            onClick={() => onRoll(q.expression, q.label, attack)}
-          >
-            <Icon name="dice" /> {q.label}
-            {q.onHit && ' ✦'}
-            {attack && ' 🎯'}
-          </button>
+          <Fragment key={key}>
+            <button
+              type="button"
+              className={`small ${attack && !empty ? '' : 'secondary'}`}
+              data-testid="quick-roll"
+              disabled={empty}
+              title={
+                empty
+                  ? t(slot ? 'noSlotLeft' : 'useEmpty')
+                  : withRider(attack ? t('attackHint', { names }) : q.expression, q)
+              }
+              onClick={() => onRoll(q.expression, label, attack, use)}
+            >
+              <Icon name="dice" /> {q.label}
+              {q.onHit && ' ✦'}
+              {attack && ' 🎯'}
+            </button>
+            {select}
+          </Fragment>
         );
       })}
     </>
@@ -88,3 +130,12 @@ export function QuickRollButtons({ rolls, speaker, hidden, onRoll }: Props) {
 }
 
 const NONE: string[] = [];
+
+/** Zauberplatz eines Zaubers: freie Grade ab Mindestgrad und gewählter (sonst niedrigster). */
+function slotChoice(q: QuickRoll, values: Character['values'] | undefined, wanted?: number) {
+  const min = q.use?.slot;
+  if (!min) return null;
+  const free = values ? freeSlots(values, min) : [];
+  const level = free.find((f) => f.level === wanted)?.level ?? free[0]?.level ?? 0;
+  return { free, level };
+}
