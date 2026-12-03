@@ -11,7 +11,7 @@ Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
 ## Suchen
 
 - Oben zwischen **Monster**, **Gegenstände** und **Zauber** wechseln.
-- **System** wählen: Alle Systeme, D&D 5e, Call of Cthulhu, Delta Green, Shadowdark. Eigene Einträge bleiben
+- **System** wählen: Alle Systeme, D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg. Eigene Einträge bleiben
   immer sichtbar. Einträge des **Systems des Abenteuers** stehen oben (D&D-Goblin vor Shadowdark-Goblin):
   das ist die häufigste Bogenvorlage der Spielercharaktere (ohne solche die der übrigen Bögen).
 - Suchfeld: Name (deutsch oder englisch), Typ oder Herausforderungsgrad, z. B. `untoter`, `owl`, `hg 1/4`.
@@ -51,14 +51,34 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 
 ## Eigene Einträge (Spielleitung)
 
-- **+ Neuer Eintrag**: Art, Name, englischer Name, Kurzinfo, Beschreibung; bei Gegenständen/Zaubern Wurf und
-  Ladungen, bei Zaubern der Grad; bei Monstern alle Werte, Merkmale (ein Absatz je Merkmal, „Name: Text“) und
-  Aktionen (Name, Angriffsbonus, Schaden, Text).
-- **Eigenes Bild:** beliebiges Bild aus dem Abenteuer als Porträt; ohne Bild malt der Server eines der eingebauten
-  Porträts (Ungeheuer, Untoter, Mensch, Hüne, Held, Tier, Drache, Schleim, Wiedergänger, Grauen, Agent).
-- **System:** bei Gegenständen und Zaubern wählbar (für den Filter). Eigene Monster haben D&D-Werte.
-- **Als eigene Kopie:** eingebauten Eintrag kopieren und anpassen.
+- **+ Neuer Eintrag**: Art, System, Name, englischer Name, Kurzinfo, Beschreibung; bei Gegenständen/Zaubern Wurf und
+  Ladungen, bei Zaubern der Grad. Das System ist vorgewählt (Filter, sonst System des Abenteuers).
+- **Vorschau** rechts (schmal: darunter) zeigt den Eintrag live wie im Kompendium, samt Würfelknöpfen.
+- **Kurzinfo** leer lassen = Vorschlag aus den Werten (z. B. „Untoter · HG 1“, „Stufe 2 · RK 13“, „TP 12“).
+- **Eigenes Bild:** beliebiges Bild aus dem Abenteuer als Porträt; sonst eines der eingebauten Porträts
+  (Bildauswahl: Ungeheuer, Untoter, Mensch, Hüne, Held, Tier, Drache, Schleim, Wiedergänger, Grauen, Agent).
+- **Als eigene Kopie:** eingebauten Eintrag kopieren und anpassen (auch Kreaturen anderer Systeme).
 - Eigene Einträge haben ein ★, gehören zum Abenteuer und wandern mit [Export und Import](Export-und-Import.md).
+
+### Kreaturen-Editor
+
+Monster gibt es für **jedes System**; Wechsel des Systems behält Name, Texte, Porträt und Angriffe (Werte beginnen
+neu, weil die Skalen verschieden sind; Angriffswert bleibt nur bei gleicher Wurfart).
+
+| System | Werte | Angriff |
+|---|---|---|
+| D&D 5e | RK, TP, Trefferwürfel, Bewegung, HG, Attribute, Sinne, Sprachen, Merkmale | Angriffsbonus + Schaden, ✦ Zusatzwirkung |
+| Call of Cthulhu | ST, KO, GR, GE, IN, MA, TP, MP, Bewegung, Ausweichen | Prozentwert (W100) + Schaden |
+| Delta Green | ST, KO, GE, IN, WK, CH, TP, WP, Wachsamkeit, Ausweichen | Prozentwert (W100) + Schaden |
+| Shadowdark | Stufe, RK, TP, Attribute | Bonus (W20 + Bonus) + Schaden |
+| Mörk Borg | TP, Stärke, Gewandtheit, Präsenz, Zähigkeit | nur Schaden (Spieler würfeln Verteidigung) |
+
+- **Art der Kreatur**, **Besonderheiten** (Panzerung, Moral, Verhalten, Stabilitätsverlust) und **Größe** (1–4 Felder)
+  je System; **Weitere Bogenwerte** klappt alle übrigen Felder der Bogenvorlage auf.
+- **Angriffe** als ⚔-Paar: Angriffswurf und Schaden landen beim Setzen als Schnellwürfe im Bogen.
+- **✦ Zusatzwirkung** (nur D&D): Rettungswurf mit SG, Zusatzschaden, Zustand und Dauer bei Treffer – wie im Bogen.
+  Ohne Einstellung liest der Server sie wie bisher aus dem Text („KO-Rettungswurf SG 10 oder …“).
+- Bei anderen Systemen steht die Wirkung als Text am Angriff.
 
 ## Lizenz der eingebauten Inhalte
 
@@ -70,3 +90,7 @@ Enthält Material aus dem System Reference Document 5.1 („SRD 5.1“) von Wiza
 Die Einträge für Call of Cthulhu, Delta Green und Shadowdark sind **selbst geschrieben** (keine Texte oder Werte aus
 Verlagsbüchern, inoffiziell). Namen klassischer Kreaturen wie Ghul, Tiefes Wesen, Mi-Go und Shoggoth stammen aus
 gemeinfreien Erzählungen von H. P. Lovecraft. Die Systemnamen gehören ihren Verlagen.
+
+**Mörk Borg:** keine eingebauten Inhalte, nur eigene Einträge der Spielleitung (der Bogen nutzt allgemeine Felder,
+kein Text und kein Bild aus dem Regelwerk). Der Spieltisch ist ein unabhängiges Werkzeug und nicht mit Ockult
+Örtmästare Games oder Stockholm Kartell verbunden.

@@ -1,11 +1,6 @@
-import type {
-  CompendiumEntry,
-  CompendiumSystem,
-  CreatureAttack,
-  CreatureStats,
-  Portrait,
-} from './compendium';
+import type { CompendiumEntry, CreatureAttack, CreatureStats, Portrait } from './compendium';
 import type { EntryEn } from './compendium-i18n';
+import { CREATURE_ATTACK_FIELD, CREATURE_LAYOUT, type CreatureSystem } from './creature-edit';
 
 /**
  * Eingebaute Kompendium-Einträge für Call of Cthulhu, Delta Green und Shadowdark.
@@ -15,20 +10,11 @@ import type { EntryEn } from './compendium-i18n';
  */
 
 type Bi = [string, string];
-type System = Exclude<CompendiumSystem, 'dnd5e'>;
 
-/** Bogenfeld für die Art der Kreatur, ihre Besonderheiten und ihre Angriffe je Vorlage. */
-const TYPE_FIELD: Record<System, string> = {
-  coc7: 'occupation',
-  deltagreen: 'profession',
-  shadowdark: 'ancestry',
-};
-const NOTES_FIELD: Record<System, string> = {
-  coc7: 'backstory',
-  deltagreen: 'otherSkills',
-  shadowdark: 'talents',
-};
-export const CREATURE_ATTACK_FIELD = 'gear';
+/** Eingebaute Inhalte gibt es für alle Kreatur-Systeme außer Mörk Borg (nur eigene Einträge). */
+type System = Exclude<CreatureSystem, 'morkborg'>;
+const TYPE_FIELD = (s: System) => CREATURE_LAYOUT[s].type;
+const NOTES_FIELD = (s: System) => CREATURE_LAYOUT[s].notes;
 
 const PREFIX: Record<System, string> = { coc7: 'coc', deltagreen: 'dg', shadowdark: 'sd' };
 
@@ -97,13 +83,13 @@ function creature(system: System, key: string, c: CreatureIn): void {
     damage: a.damage,
   }));
   const stats: CreatureStats = {
-    values: { ...c.values, [TYPE_FIELD[system]]: c.type[0], [NOTES_FIELD[system]]: c.notes[0] },
+    values: { ...c.values, [TYPE_FIELD(system)]: c.type[0], [NOTES_FIELD(system)]: c.notes[0] },
     attacks,
     portrait: c.portrait,
     size: c.size ?? 1,
   };
   const overlay = en[en.length - 1]![1];
-  overlay.values = { [TYPE_FIELD[system]]: c.type[1], [NOTES_FIELD[system]]: c.notes[1] };
+  overlay.values = { [TYPE_FIELD(system)]: c.type[1], [NOTES_FIELD(system)]: c.notes[1] };
   overlay.attacks = c.attacks.map((a) => [a.name[1], a.text[1]]);
   entries.push({ ...e, creature: stats });
 }

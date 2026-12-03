@@ -104,5 +104,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Ziele ab (Nebel, Dunkelheit, verborgen).
 48. ✓ **[+] Kompendium nach System des Abenteuers:** Einträge des häufigsten Systems der
     Spielerbögen stehen in der Liste oben (nichts ausgeblendet).
+49. ✓ **[+] Kreaturen-Editor für alle Systeme:** eigene Monster für D&D 5e, CoC, Delta Green, Shadowdark und Mörk Borg
+    (nur eigene Einträge): Werte im Bogenformat, Angriffe als ⚔-Paare, ✦ Zusatzwirkung (D&D), Porträt-Bildauswahl,
+    Größe, Live-Vorschau; Systemwechsel behält Angriffe.
 
 ## Später / offen

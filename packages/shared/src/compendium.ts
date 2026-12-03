@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { QuickRoll, SheetItem, WeaponAbility } from './types';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
-import { parseRider } from './attack';
+import { parseRider, type AttackRider } from './attack';
+import { attackRiderSchema } from './rider-schema';
 
 /**
  * Kompendium: durchsuchbare Bibliothek aus Monstern, Gegenständen und Zaubern.
@@ -30,10 +31,16 @@ export const PORTRAITS = [
 export type Portrait = (typeof PORTRAITS)[number];
 
 /** Spielsysteme im Kompendium (= IDs der Bogenvorlagen, siehe sheets.ts). */
-export const COMPENDIUM_SYSTEMS = ['dnd5e', 'coc7', 'deltagreen', 'shadowdark'] as const;
+export const COMPENDIUM_SYSTEMS = [
+  'dnd5e',
+  'coc7',
+  'deltagreen',
+  'shadowdark',
+  'morkborg',
+] as const;
 export type CompendiumSystem = (typeof COMPENDIUM_SYSTEMS)[number];
 
-/** Angriff einer Kreatur anderer Systeme; `skill` = Prozentwert (CoC/DG) bzw. Angriffsbonus (Shadowdark). */
+/** Angriff einer Kreatur anderer Systeme; `skill` = Prozentwert (CoC/DG) bzw. Angriffsbonus (Shadowdark); Mörk Borg ohne. */
 export interface CreatureAttack {
   name: string;
   text: string;
@@ -65,6 +72,8 @@ export interface MonsterAction {
   text: string;
   hit: number | null;
   damage: string;
+  /** Zusatzwirkung bei Treffer (im Editor eingestellt); fehlt = aus dem Text gelesen. */
+  onHit?: AttackRider;
 }
 
 export interface MonsterStats {
@@ -147,6 +156,7 @@ export const monsterSchema = z.object({
         text: z.string().max(2000),
         hit: z.number().int().min(-20).max(40).nullable(),
         damage: dice,
+        onHit: attackRiderSchema.optional(),
       }),
     )
     .max(20),
@@ -225,7 +235,7 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
   for (const a of m.actions) {
     if (a.hit !== null) {
       // Zusatzwirkung bei Treffer (Ghul-Klaue lähmt, Wolfsbiss wirft um, Giftbiss).
-      const onHit = parseRider(a.text);
+      const onHit = a.onHit ?? parseRider(a.text);
       out.push({
         label: a.name.slice(0, 40),
         expression: a.hit < 0 ? `d20${a.hit}` : `d20+${a.hit}`,
@@ -249,7 +259,7 @@ export function creatureAttackRoll(
   system: CompendiumSystem,
   skill: number,
 ): { expression: string; label: string } {
-  if (system === 'shadowdark')
+  if (system === 'shadowdark' || system === 'morkborg')
     return {
       expression: skill < 0 ? `d20${skill}` : `d20+${skill}`,
       label: skill < 0 ? `${skill}` : `+${skill}`,

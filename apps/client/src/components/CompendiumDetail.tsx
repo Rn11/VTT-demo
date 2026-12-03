@@ -4,6 +4,7 @@ import {
   abilityMod,
   creatureAttackRoll,
   entryPortrait,
+  parseRider,
   signed,
   type CompendiumEntry,
   type CompendiumSystem,
@@ -12,7 +13,15 @@ import {
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
-import { entryName, giveToCharacter, spawnMonster } from '../lib/compendium';
+import {
+  SYSTEM_LABEL,
+  entryName,
+  giveToCharacter,
+  portraitUrl,
+  spawnMonster,
+} from '../lib/compendium';
+import { assetUrl } from '../lib/api';
+import { riderText } from './SheetRider';
 import { diceExpr, sheetText, t } from '../i18n';
 import { confirmDelete } from './ui';
 import { Icon } from './Icon';
@@ -53,7 +62,8 @@ function StatBlock({ m, name, hidden }: { m: MonsterStats; name: string; hidden:
           <b>{t('compAc')}</b> {m.ac}
         </span>
         <span>
-          <b>{t('compHp')}</b> {m.hp} ({diceExpr(m.hitDice)})
+          <b>{t('compHp')}</b> {m.hp}
+          {m.hitDice && ` (${diceExpr(m.hitDice)})`}
         </span>
         <span>
           <b>{t('compSpeed')}</b> {String(m.speed).replace('.', ',')} m
@@ -105,29 +115,33 @@ function StatBlock({ m, name, hidden }: { m: MonsterStats; name: string; hidden:
         </p>
       ))}
       {m.actions.length > 0 && <h4>{t('compActions')}</h4>}
-      {m.actions.map((a, i) => (
-        <div key={i} className="comp-action">
-          <p className="small">
-            <b>{a.name}.</b> {a.text}
-          </p>
-          <div className="row wrap">
-            {a.hit !== null && (
-              <RollButton
-                label={`${name}: ${a.name} (${t('compAttack')})`}
-                expression={`d20${signed(a.hit)}`}
-                hidden={hidden}
-              />
-            )}
-            {a.damage && (
-              <RollButton
-                label={`${name}: ${a.name} (${t('compDamage')})`}
-                expression={a.damage}
-                hidden={hidden}
-              />
-            )}
+      {m.actions.map((a, i) => {
+        const rider = a.hit !== null ? (a.onHit ?? parseRider(a.text)) : null;
+        return (
+          <div key={i} className="comp-action">
+            <p className="small">
+              <b>{a.name}.</b> {a.text}
+            </p>
+            {rider && <p className="small comp-rider">✦ {riderText(rider)}</p>}
+            <div className="row wrap">
+              {a.hit !== null && (
+                <RollButton
+                  label={`${name}: ${a.name} (${t('compAttack')})`}
+                  expression={`d20${signed(a.hit)}`}
+                  hidden={hidden}
+                />
+              )}
+              {a.damage && (
+                <RollButton
+                  label={`${name}: ${a.name} (${t('compDamage')})`}
+                  expression={a.damage}
+                  hidden={hidden}
+                />
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -194,6 +208,36 @@ function CreatureBlock({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Live-Vorschau im Editor: Kopf mit Porträt, Kurzinfo und Werteblock wie im Kompendium. */
+export function CompendiumPreview({ entry }: { entry: CompendiumEntry }) {
+  const portrait = entryPortrait(entry);
+  const src = entry.assetId
+    ? assetUrl(entry.assetId, true)
+    : portrait
+      ? portraitUrl(portrait)
+      : null;
+  const name = entryName(entry) || '…';
+  return (
+    <div className="stack comp-detail" data-testid="comp-preview">
+      <div className="row comp-preview-head">
+        {src && <img className="comp-thumb" src={src} alt="" />}
+        <span className="stack tight">
+          <b className="comp-name">{name}</b>
+          <span className="muted small">
+            {entry.system !== 'dnd5e' && `${SYSTEM_LABEL[entry.system]} · `}
+            {entry.meta}
+          </span>
+        </span>
+      </div>
+      {entry.text && <p className="small">{entry.text}</p>}
+      {entry.monster && <StatBlock m={entry.monster} name={name} hidden />}
+      {entry.creature && (
+        <CreatureBlock c={entry.creature} system={entry.system} name={name} hidden />
+      )}
     </div>
   );
 }

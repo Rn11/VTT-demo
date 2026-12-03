@@ -1,0 +1,21 @@
+import { z } from 'zod';
+import { SAVE_ABILITIES, SAVE_CONDITIONS, SAVE_MAX_ROUNDS } from './save';
+
+/** Zustand bei misslungener Rettung (Dauer in Runden, Wiederholung am Zugende). */
+export function saveEffectShape() {
+  return {
+    condition: z.enum(SAVE_CONDITIONS).optional(),
+    rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
+    repeat: z.boolean().optional(),
+  };
+}
+
+/** Zusatzwirkung eines Angriffs bei Treffer. */
+export const attackRiderSchema = z
+  .object({
+    ability: z.enum(SAVE_ABILITIES),
+    dc: z.number().int().min(1).max(40),
+    half: z.boolean(),
+    damage: z.string().trim().min(1).max(200).optional(),
+  })
+  .extend(saveEffectShape());

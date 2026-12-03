@@ -81,7 +81,13 @@ export function CompendiumPanel() {
           </button>
         ))}
         {isGm && (
-          <button type="button" className="small link" onClick={() => setEditing(blankEntry(kind))}>
+          <button
+            type="button"
+            className="small link"
+            onClick={() =>
+              setEditing(blankEntry(kind, system !== 'all' ? system : (advSystem ?? 'dnd5e')))
+            }
+          >
             + {t('compNew')}
           </button>
         )}
