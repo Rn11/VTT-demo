@@ -81,16 +81,20 @@ export function CompendiumPanel() {
         {shown.map((e) => {
           const open = e.id === openId;
           return (
-            <li key={e.id} className={`comp-entry${open ? ' open' : ''}`} data-testid="comp-entry">
+            <li
+              key={e.id}
+              className={`comp-entry${open ? ' open' : ''}`}
+              data-testid="comp-entry"
+              draggable={isGm && !!e.monster}
+              onDragStart={(ev) => {
+                ev.dataTransfer.setData(DRAG_MONSTER, e.id);
+                ev.dataTransfer.effectAllowed = 'copy';
+              }}
+            >
               <button
                 type="button"
                 className="comp-head"
                 aria-expanded={open}
-                draggable={isGm && !!e.monster}
-                onDragStart={(ev) => {
-                  ev.dataTransfer.setData(DRAG_MONSTER, e.id);
-                  ev.dataTransfer.effectAllowed = 'copy';
-                }}
                 onClick={() => setOpenId(open ? null : e.id)}
               >
                 <Thumb e={e} />

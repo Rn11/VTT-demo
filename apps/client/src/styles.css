@@ -2477,7 +2477,7 @@ button {
   font: inherit;
   cursor: pointer;
 }
-.comp-entry .comp-head[draggable='true'] {
+.comp-entry[draggable='true'] .comp-head {
   cursor: grab;
 }
 .comp-entry .comp-head:hover {

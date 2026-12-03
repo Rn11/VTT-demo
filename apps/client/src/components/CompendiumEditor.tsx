@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import {
   COMPENDIUM_KINDS,
   PORTRAITS,
@@ -85,10 +85,41 @@ function textToTraits(text: string): MonsterStats['traits'] {
     });
 }
 
-const num = (v: string, fallback: number) => {
-  const n = Number(v.replace(',', '.'));
-  return Number.isFinite(n) ? n : fallback;
+type NumFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  value: number | null;
+  onCommit: (v: number | null) => void;
+  min: number;
+  max: number;
+  /** Dezimalzahlen erlauben (z. B. 4,5 m). */
+  decimal?: boolean;
+  /** Leeres Feld = null statt alter Wert. */
+  nullable?: boolean;
 };
+
+/** Zahlenfeld mit lokalem Text: Zwischenstände wie „-“ oder „4,“ bleiben stehen, gespeichert wird beim Verlassen. */
+function NumField({ value, onCommit, min, max, decimal, nullable, ...rest }: NumFieldProps) {
+  const shown = value === null ? '' : String(value).replace('.', decimal ? ',' : '.');
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
+  const commit = () => {
+    const v = text.trim();
+    if (v === '' && nullable) return onCommit(null);
+    const n = Number(v.replace(',', '.').replace(/^\+/, ''));
+    if (v === '' || !Number.isFinite(n)) return setText(shown);
+    const clamped = Math.min(max, Math.max(min, decimal ? n : Math.trunc(n)));
+    onCommit(clamped);
+    setText(String(clamped).replace('.', decimal ? ',' : '.'));
+  };
+  return (
+    <input
+      {...rest}
+      inputMode={decimal ? 'decimal' : 'numeric'}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+    />
+  );
+}
 
 function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterStats) => void }) {
   const labels = t('compAbilities').split(' ');
@@ -118,18 +149,15 @@ function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterStats) => 
       <div className="row wrap comp-nums">
         <label>
           {t('compAc')}
-          <input
-            inputMode="numeric"
-            value={m.ac}
-            onChange={(e) => set({ ...m, ac: Math.trunc(num(e.target.value, m.ac)) })}
-          />
+          <NumField value={m.ac} min={0} max={50} onCommit={(v) => set({ ...m, ac: v ?? m.ac })} />
         </label>
         <label>
           {t('compHp')}
-          <input
-            inputMode="numeric"
+          <NumField
             value={m.hp}
-            onChange={(e) => set({ ...m, hp: Math.trunc(num(e.target.value, m.hp)) })}
+            min={1}
+            max={99_999}
+            onCommit={(v) => set({ ...m, hp: v ?? m.hp })}
           />
         </label>
         <label>
@@ -142,10 +170,12 @@ function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterStats) => 
         </label>
         <label>
           {t('compSpeedM')}
-          <input
-            inputMode="decimal"
+          <NumField
+            decimal
             value={m.speed}
-            onChange={(e) => set({ ...m, speed: num(e.target.value, m.speed) })}
+            min={0}
+            max={1000}
+            onCommit={(v) => set({ ...m, speed: v ?? m.speed })}
           />
         </label>
         <label>
@@ -165,12 +195,13 @@ function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterStats) => 
         {m.abilities.map((v, i) => (
           <label key={i} className="comp-ability">
             <span className="small muted">{labels[i]}</span>
-            <input
-              inputMode="numeric"
+            <NumField
               value={v}
-              onChange={(e) => {
+              min={0}
+              max={30}
+              onCommit={(n) => {
                 const abilities = [...m.abilities] as MonsterStats['abilities'];
-                abilities[i] = Math.min(30, Math.max(0, Math.trunc(num(e.target.value, v))));
+                abilities[i] = n ?? v;
                 set({ ...m, abilities });
               }}
             />
@@ -231,18 +262,16 @@ function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterStats) => 
                 maxLength={80}
                 onChange={(e) => setAction(i, { name: e.target.value })}
               />
-              <input
+              <NumField
                 className="num"
                 aria-label={t('compHit')}
                 title={t('compHit')}
                 placeholder="+4"
-                value={a.hit === null ? '' : String(a.hit)}
-                onChange={(e) => {
-                  const v = e.target.value.trim();
-                  setAction(i, {
-                    hit: v === '' || v === '+' || v === '-' ? null : Math.trunc(num(v, a.hit ?? 0)),
-                  });
-                }}
+                nullable
+                value={a.hit}
+                min={-20}
+                max={40}
+                onCommit={(hit) => setAction(i, { hit })}
               />
               <input
                 className="roll-expr"
@@ -391,26 +420,22 @@ export function CompendiumEditor({
             {data.kind === 'spell' && (
               <label>
                 {t('compLevel')}
-                <input
-                  inputMode="numeric"
+                <NumField
                   value={data.level ?? 0}
-                  onChange={(e) =>
-                    set({ level: Math.min(9, Math.max(0, Math.trunc(num(e.target.value, 0)))) })
-                  }
+                  min={0}
+                  max={9}
+                  onCommit={(level) => set({ level: level ?? 0 })}
                 />
               </label>
             )}
             <label>
               {t('compUses')}
-              <input
-                inputMode="numeric"
-                value={data.uses ?? ''}
-                onChange={(e) => {
-                  const v = e.target.value.trim();
-                  set({
-                    uses: v === '' ? null : Math.min(999, Math.max(0, Math.trunc(num(v, 0)))),
-                  });
-                }}
+              <NumField
+                nullable
+                value={data.uses}
+                min={0}
+                max={999}
+                onCommit={(uses) => set({ uses })}
               />
             </label>
           </div>

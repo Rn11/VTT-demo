@@ -58,18 +58,18 @@ function numberedName(db: Db, advId: string, base: string): string {
 
 export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): void {
   const { db, rooms, advId } = ctx;
-  const requireImage = (assetId: string | null) => {
-    if (!assetId) return;
+  /** Bild des Abenteuers oder null (gelöschte/fremde Bilder fallen still weg). */
+  const validImage = (assetId: string | null): string | null => {
+    if (!assetId) return null;
     const a = getAssetRow(db, assetId);
-    if (!a || a.adventureId !== advId || a.kind !== 'image')
-      throw new ActionError('notFound', { what: 'image' });
+    return a && a.adventureId === advId && a.kind === 'image' ? assetId : null;
   };
   const own = (id: string) => getOne(db, 'compendium', toCompendium, id, advId) ?? notFound();
 
   switch (msg.type) {
     case 'compendium.create': {
-      const data = cleanData(msg.entry);
-      requireImage(data.assetId);
+      const raw = cleanData(msg.entry);
+      const data = { ...raw, assetId: validImage(raw.assetId) };
       const n = db
         .prepare('SELECT COUNT(*) AS n FROM compendium WHERE adventure_id = ?')
         .get(advId) as { n: number };
@@ -83,8 +83,8 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
     }
     case 'compendium.update': {
       const before = own(msg.id);
-      const data = cleanData(msg.entry);
-      requireImage(data.assetId);
+      const raw = cleanData(msg.entry);
+      const data = { ...raw, assetId: validImage(raw.assetId) };
       db.prepare('UPDATE compendium SET kind = ?, data = ?, updated_at = ? WHERE id = ?').run(
         data.kind,
         JSON.stringify(data),
@@ -110,8 +110,7 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
         (() => {
           throw new ActionError('notFound', { what: 'scene' });
         })();
-      const assetId = msg.assetId ?? entry.assetId;
-      requireImage(assetId);
+      const assetId = validImage(msg.assetId) ?? validImage(entry.assetId);
       const m = entry.monster;
       const name = numberedName(db, advId, entry.name).slice(0, 120);
       const charId = newId();

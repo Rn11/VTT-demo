@@ -230,7 +230,15 @@ export const toCompendium = (r: Row): CompendiumEntry => {
         monster: null,
         assetId: null,
       };
-  return { ...data, id: str(r.id), source: 'custom' };
+  // Nur Monster tragen Werte (auch bei importierten Daten); Monster ohne Werte wird Gegenstand.
+  const kind = data.kind === 'monster' && !data.monster ? 'item' : data.kind;
+  return {
+    ...data,
+    kind,
+    monster: kind === 'monster' ? data.monster : null,
+    id: str(r.id),
+    source: 'custom',
+  };
 };
 
 export const toDrawing = (r: Row): Drawing => ({
