@@ -14,6 +14,7 @@ import type {
   RollTable,
   Clock,
   Deck,
+  Encounter,
   JournalEntry,
   CompendiumEntry,
   Drawing,
@@ -96,6 +97,7 @@ export interface GameState {
   decks: Rec<Deck>;
   journal: Rec<JournalEntry>;
   compendium: Rec<CompendiumEntry>;
+  encounters: Rec<Encounter>;
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
@@ -164,6 +166,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   deck: 'decks',
   journal: 'journal',
   compendium: 'compendium',
+  encounter: 'encounters',
 };
 
 let errorSeq = 0;
@@ -185,6 +188,7 @@ const empty = {
   decks: {},
   journal: {},
   compendium: {},
+  encounters: {},
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
@@ -253,6 +257,7 @@ export const useGame = create<GameState>((set, get) => ({
           decks: byId(s.decks),
           journal: byId(s.journal),
           compendium: byId(s.compendium),
+          encounters: byId(s.encounters),
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,

@@ -13,7 +13,7 @@ Delta Green, Shadowdark, Mörk Borg oder frei). Spieler brauchen kein Konto, nur
 | [Spieler](Spieler.md)                          | Beitreten, Karte bedienen, eigener Charakter                                 |
 | [Charakterbögen](Charakterboegen.md)           | Vorlagen, Zusatzfelder, Würfel-Knöpfe                                        |
 | [Würfeln](Wuerfeln.md)                         | Syntax, Vorteil/Nachteil, Schnellwürfe, 3D-Würfel                            |
-| [Kampf](Kampf.md)                              | Initiative-Leiste, Effekte, Runden                                           |
+| [Kampf](Kampf.md)                              | Initiative-Leiste, Effekte, Runden, Begegnungen                              |
 | [Zufallstabellen](Zufallstabellen.md)          | Tabellen anlegen und würfeln                                                 |
 | [Kompendium](Kompendium.md)                    | Monster, Gegenstände, Zauber (SRD 5.1) und eigene Einträge                   |
 | [Musik und Geräusche](Musik-und-Geraeusche.md) | Playlists, Ambiente, Lautstärke                                              |

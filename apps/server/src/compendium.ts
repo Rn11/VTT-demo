@@ -125,14 +125,85 @@ function giveEntry(ctx: CompendiumCtx, msg: GiveMessage): void {
   ctx.broadcastCharacter(c.id);
 }
 
+/** Bild des Abenteuers oder null (gelöschte/fremde Bilder fallen still weg). */
+function validImageOf(db: Db, advId: string, assetId: string | null): string | null {
+  if (!assetId) return null;
+  const a = getAssetRow(db, assetId);
+  return a && a.adventureId === advId && a.kind === 'image' ? assetId : null;
+}
+
+export interface SpawnRequest {
+  entryId: string;
+  sceneId: string;
+  x: number;
+  y: number;
+  hidden: boolean;
+  assetId: string | null;
+  lang?: 'de' | 'en';
+}
+
+/** Kompendium-Eintrag als Monster: SL-Bogen + verknüpfte Figur (nicht gefunden/kein Monster → Fehler). */
+export function spawnMonster(
+  ctx: CompendiumCtx,
+  req: SpawnRequest,
+): { tokenId: string; characterId: string; name: string } {
+  const { db, advId } = ctx;
+  const found = findEntry(db, advId, req.entryId) ?? notFound();
+  const lang = req.lang ?? 'de';
+  const entry = localizeEntry(found, lang);
+  const sheet = spawnSheet(entry, lang);
+  if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
+  const scene =
+    getOne(db, 'scenes', toScene, req.sceneId, advId) ??
+    (() => {
+      throw new ActionError('notFound', { what: 'scene' });
+    })();
+  const assetId = validImageOf(db, advId, req.assetId) ?? validImageOf(db, advId, entry.assetId);
+  const shownName = lang === 'en' && entry.nameEn ? entry.nameEn : entry.name;
+  const name = numberedName(db, advId, shownName).slice(0, 120);
+  const charId = newId();
+  db.prepare(
+    'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, quick_rolls) VALUES (?, ?, ?, ?, NULL, ?, ?)',
+  ).run(
+    charId,
+    advId,
+    name,
+    sheet.template,
+    JSON.stringify(sheet.values),
+    JSON.stringify(sheet.rolls),
+  );
+  ctx.broadcastCharacter(charId);
+  const x = Math.min(Math.max(req.x, 0), scene.mapWidth);
+  const y = Math.min(Math.max(req.y, 0), scene.mapHeight);
+  const tokenId = newId();
+  db.prepare(
+    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
+  ).run(
+    tokenId,
+    advId,
+    scene.id,
+    name,
+    assetId,
+    MONSTER_COLOR,
+    x,
+    y,
+    sheet.size,
+    req.hidden ? 1 : 0,
+    charId,
+  );
+  ctx.syncTokens(charId, tokenId);
+  return { tokenId, characterId: charId, name };
+}
+
+/** Größe (Felder) der Figur eines Monster-Eintrags; null = kein Monster. */
+export function monsterEntrySize(entry: CompendiumEntry): number | null {
+  if (entry.kind !== 'monster') return null;
+  return spawnSheet(entry, 'de')?.size ?? null;
+}
+
 export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): void {
   const { db, rooms, advId } = ctx;
-  /** Bild des Abenteuers oder null (gelöschte/fremde Bilder fallen still weg). */
-  const validImage = (assetId: string | null): string | null => {
-    if (!assetId) return null;
-    const a = getAssetRow(db, assetId);
-    return a && a.adventureId === advId && a.kind === 'image' ? assetId : null;
-  };
+  const validImage = (assetId: string | null) => validImageOf(db, advId, assetId);
   const own = (id: string) => getOne(db, 'compendium', toCompendium, id, advId) ?? notFound();
 
   switch (msg.type) {
@@ -174,52 +245,8 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
       db.prepare('DELETE FROM compendium WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'compendium', msg.id);
       return;
-    case 'compendium.spawn': {
-      const found = findEntry(db, advId, msg.entryId) ?? notFound();
-      const lang = msg.lang ?? 'de';
-      const entry = localizeEntry(found, lang);
-      const sheet = spawnSheet(entry, lang);
-      if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
-      const scene =
-        getOne(db, 'scenes', toScene, msg.sceneId, advId) ??
-        (() => {
-          throw new ActionError('notFound', { what: 'scene' });
-        })();
-      const assetId = validImage(msg.assetId) ?? validImage(entry.assetId);
-      const shownName = lang === 'en' && entry.nameEn ? entry.nameEn : entry.name;
-      const name = numberedName(db, advId, shownName).slice(0, 120);
-      const charId = newId();
-      db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, quick_rolls) VALUES (?, ?, ?, ?, NULL, ?, ?)',
-      ).run(
-        charId,
-        advId,
-        name,
-        sheet.template,
-        JSON.stringify(sheet.values),
-        JSON.stringify(sheet.rolls),
-      );
-      ctx.broadcastCharacter(charId);
-      const x = Math.min(Math.max(msg.x, 0), scene.mapWidth);
-      const y = Math.min(Math.max(msg.y, 0), scene.mapHeight);
-      const tokenId = newId();
-      db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
-      ).run(
-        tokenId,
-        advId,
-        scene.id,
-        name,
-        assetId,
-        MONSTER_COLOR,
-        x,
-        y,
-        sheet.size,
-        msg.hidden ? 1 : 0,
-        charId,
-      );
-      ctx.syncTokens(charId, tokenId);
+    case 'compendium.spawn':
+      spawnMonster(ctx, msg);
       return;
-    }
   }
 }

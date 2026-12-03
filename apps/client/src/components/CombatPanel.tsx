@@ -11,6 +11,7 @@ import { TurnRolls } from './TurnRolls';
 import { MoveBudget } from './MoveBudget';
 import { StandardActions, StandardBadges } from './StandardActions';
 import { ActionPips } from './ActionPips';
+import { EncountersPanel } from './EncountersPanel';
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
 export function isOwn(s: GameState, c: Combatant): boolean {
@@ -367,6 +368,7 @@ export function CombatPanel() {
           ))}
         </ol>
       </Section>
+      {isGm && <EncountersPanel />}
     </div>
   );
 }

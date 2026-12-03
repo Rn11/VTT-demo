@@ -175,6 +175,15 @@ CREATE TABLE IF NOT EXISTS compendium (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_compendium_adv ON compendium(adventure_id);
+CREATE TABLE IF NOT EXISTS encounters (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  scene_id TEXT NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  groups TEXT NOT NULL DEFAULT '[]',
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_encounters_adv ON encounters(adventure_id);
 `;
 
 export function openDb(dataDir: string): Db {

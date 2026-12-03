@@ -12,6 +12,8 @@ import {
   CLOCK_MIN_SEGMENTS,
   MAX_CLOCKS,
   MAX_DECKS,
+  MAX_ENCOUNTERS,
+  encounterGroupsSchema,
   MAX_JOURNAL_ENTRIES,
   JOURNAL_BODY_MAX,
   MAX_DECK_CARDS,
@@ -213,6 +215,16 @@ const exportSchema = z.object({
     .array(compendiumDataSchema.extend({ id: idS }))
     .max(COMPENDIUM_MAX)
     .default([]),
+  encounters: z
+    .array(
+      z.object({
+        sceneId: idS,
+        name: z.string().trim().min(1).max(80),
+        groups: encounterGroupsSchema,
+      }),
+    )
+    .max(MAX_ENCOUNTERS)
+    .default([]),
   decks: z
     .array(
       z.object({
@@ -348,6 +360,7 @@ export function exportAdventure(
     clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
     journal: data.journal.map(({ updatedAt: _u, ...j }) => j),
     compendium: data.compendium.map(({ source: _s, ...e }) => e),
+    encounters: data.encounters.map(({ sceneId, name, groups }) => ({ sceneId, name, groups })),
     decks: (
       db
         .prepare('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid')
@@ -594,6 +607,19 @@ async function writeImport(
       db.prepare(
         'INSERT INTO compendium (id, adventure_id, kind, data, updated_at) VALUES (?, ?, ?, ?, ?)',
       ).run(fresh(id), advId, entry.kind, JSON.stringify(entry), now);
+    }
+    for (const e of parsed.encounters) {
+      const sceneId = remap(e.sceneId);
+      if (!sceneId) continue;
+      // Eigene Monster bekommen neue IDs, eingebaute behalten ihre.
+      const groups = e.groups.map((g) => ({
+        ...g,
+        entryId: remap(g.entryId) ?? g.entryId,
+        assetId: remap(g.assetId),
+      }));
+      db.prepare(
+        'INSERT INTO encounters (id, adventure_id, scene_id, name, groups, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      ).run(newId(), advId, sceneId, e.name, JSON.stringify(groups), now);
     }
     for (const d of parsed.decks) {
       db.prepare(

@@ -171,5 +171,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Dunkelsicht hilft nicht (auch nicht hindurch); Blindsicht, Erschütterungssinn, Wahre Sicht schon. Figuren darin erreichen
     Spieler nur bei Wahrnehmung. Zustand „fliegend“: Erschütterungssinn spürt sie nicht, Flugbewegung (Bogenfeld
     „Fliegen (m)“, Kompendium) zählt im Kampf; liegend im Flug zeigt einen Sturz-Hinweis. Zauber „Dunkelheit“ im Kompendium.
+67. ✓ **[+] Begegnungen vorbereiten:** SL stellt je Szene Begegnungen aus dem Kompendium zusammen (Gruppen mit Anzahl,
+    Aufstellung Haufen/Reihe/Kreis, Position per Kartenklick, verdeckt). Schwierigkeit nach D&D-5e-EP-Budget gegen die
+    Spielergruppe (andere Systeme ohne). „Starten“ setzt Figuren, würfelt Initiative und beginnt den Kampf (oder stößt
+    dazu). Nur SL sieht Begegnungen; Export/Import inklusive.
 
 ## Später / offen

@@ -22,6 +22,8 @@ import type {
   RollTable,
   Clock,
   Deck,
+  Encounter,
+  EncounterGroup,
   JournalEntry,
   Drawing,
   DrawingKind,
@@ -190,6 +192,14 @@ export const toJournal = (r: Row): JournalEntry => ({
   updatedAt: Number(r.updated_at),
 });
 
+export const toEncounter = (r: Row): Encounter => ({
+  id: str(r.id),
+  sceneId: str(r.scene_id),
+  name: str(r.name),
+  groups: parseJson<EncounterGroup[]>(r.groups, []),
+  updatedAt: Number(r.updated_at),
+});
+
 /** Stapel für Clients: nur Anzahlen, nie Karten oder Reihenfolge. */
 export const toDeck = (r: Row): Deck => ({
   id: str(r.id),
@@ -328,6 +338,7 @@ export interface AdventureData {
   decks: Deck[];
   journal: JournalEntry[];
   compendium: CompendiumEntry[];
+  encounters: Encounter[];
   messages: Message[];
 }
 
@@ -370,6 +381,9 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     ),
     compendium: all('SELECT * FROM compendium WHERE adventure_id = ? ORDER BY rowid').map(
       toCompendium,
+    ),
+    encounters: all('SELECT * FROM encounters WHERE adventure_id = ? ORDER BY rowid').map(
+      toEncounter,
     ),
     messages: (
       db
