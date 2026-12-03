@@ -625,7 +625,16 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   }
 
   if (msg.type.startsWith('table.')) {
-    handleTable({ db, rooms, advId: adv.id, post: (m) => addMessage(ctx, m) }, msg as TableMessage);
+    handleTable(
+      {
+        db,
+        rooms,
+        advId: adv.id,
+        post: (m) => addMessage(ctx, m),
+        reply: (m) => rooms.send(conn, m),
+      },
+      msg as TableMessage,
+    );
     return;
   }
 

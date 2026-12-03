@@ -977,6 +977,33 @@ button.clock-face {
   font-size: 1.02rem;
   margin-top: 2px;
 }
+/* Ereigniskarte (übernommenes Tabellenergebnis): ohne Werfenden, mit Siegelrand */
+.msg-event {
+  border-left: 4px solid var(--crimson-ink);
+  text-align: center;
+}
+.event-title {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--crimson-ink);
+}
+.table-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px dashed var(--parch-muted, #8a7a5a);
+  border-radius: 4px;
+}
+.table-result-text {
+  font-size: 1.05rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .hidden-note {
   margin-top: 4px;
   font-size: 0.78rem;

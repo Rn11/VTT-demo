@@ -1,6 +1,6 @@
 # Zufallstabellen
 
-Reiter **Tabellen** (🎲), **nur für die Spielleitung** sichtbar. Spieler sehen weder Tabellen noch deren Einträge; der Server schickt sie nicht an Spieler. Ergebnisse landen im Protokoll.
+Reiter **Tabellen** (🎲), **nur für die Spielleitung** sichtbar. Spieler sehen weder Tabellen noch deren Einträge; der Server schickt sie nicht an Spieler. Übernommene Ergebnisse landen als Ereigniskarte im Protokoll.
 
 ## Tabelle anlegen
 
@@ -22,21 +22,27 @@ Nichts passiert
 - Gespeichert wird, sobald das Feld den Fokus verliert. Darunter steht „{n} Einträge“.
 - Tabellen sind nach Name sortiert. **Löschen** fragt nach.
 
-## Würfeln
+## Würfeln und übernehmen
 
 Zwei Knöpfe je Tabelle (aktiv erst, wenn mindestens ein Eintrag da ist):
 
-| Knopf           | Wirkung                                                                     |
-| --------------- | --------------------------------------------------------------------------- |
-| 🎲 **Würfeln**  | **Offen**: Ergebnis im Protokoll, alle sehen es                             |
-| 🔒 **Verdeckt** | **Verdeckt**: Ergebnis nur für die Spielleitung, Spieler sehen nichts davon |
+| Knopf                   | Wirkung                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| 🎲 **Würfeln**          | Vorschlag; „Übernehmen“ legt eine **offene** Ereigniskarte ab (alle sehen sie) |
+| 🔒 **Verdeckt würfeln** | Vorschlag; „Übernehmen“ legt eine **verdeckte** Karte ab (nur Spielleitung)    |
 
-- Der Server zieht eine Zeile (gleichverteilt, wie ein Würfel mit so vielen Seiten wie Einträgen, Anzeige `W{n}`).
-- Protokolleintrag: `{Tabellenname}: {Eintrag}`, dazu der Würfel mit der gewürfelten Zeilennummer.
-- Der Wurf läuft unter der Spielleitung, ohne Charakter.
+1. Der Server zieht eine Zeile (gleichverteilt) und schickt sie **nur an die würfelnde Spielleitung**. Im Protokoll erscheint nichts, Spieler erfahren nichts.
+2. Unter der Tabelle steht der Vorschlag („Gewürfelt – nur du siehst das“) mit:
+   - **Anderes Ergebnis wählen**: Auswahlliste aller Einträge.
+   - **Verdeckt (Karte nur für die Spielleitung)**: Haken vorbelegt je nach Knopf, umschaltbar.
+   - **Übernehmen**: legt die Ereigniskarte ins Protokoll.
+   - **Neu würfeln**: neuer Vorschlag. **Verwerfen**: Vorschlag schließen, nichts passiert.
+3. Die **Ereigniskarte** zeigt nur Tabellenname und Eintrag, ohne „würfelt“, ohne Würfel und ohne Werfenden. Im gespeicherten Protokoll steht sie als `📜 {Tabelle}: {Eintrag}`.
+
+- Verworfene oder neu gewürfelte Vorschläge landen nirgends, auch nicht in der Datenbank.
 - Eine leere Tabelle meldet „Die Tabelle ist leer.“
 
-Achtung: Der Knopf **↻** („Erneut würfeln“) am Protokolleintrag würfelt bei einem Tabellenwurf nur einen einfachen `W{n}` mit dem Ergebnistext als Beschriftung, nicht die Tabelle. Für einen neuen Tabellenwurf die Knöpfe im Reiter benutzen. Allgemeines zum Würfeln: [Würfeln](Wuerfeln.md).
+Allgemeines zum Würfeln: [Würfeln](Wuerfeln.md).
 
 ---
 
