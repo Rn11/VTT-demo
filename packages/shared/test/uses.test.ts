@@ -176,3 +176,18 @@ describe('Kompendium', () => {
     expect(entryToSheetItem(fireball!).level).toBe(3);
   });
 });
+
+describe('Grenzfälle', () => {
+  it('gewählter Grad schon leer → niedrigster freie', () => {
+    const c = sheet([spell('Feuerball', 3)], { slotMax3: 1, slot3: 1, slotMax4: 1, slot4: 0 });
+    expect(spendUse(c, { item: 'Feuerball', slot: 4 }).slot).toBe(3);
+  });
+
+  it('Werkzeug mit ähnlichem Namen ist kein Verbrauchsgut, Ellbogen keine Bogenwaffe', () => {
+    expect(isConsumable(item("Poisoner's Kit", { roll: '1d4' }))).toBe(false);
+    expect(isConsumable(item('Scroll Case', { roll: '1d4' }))).toBe(false);
+    expect(isConsumable(item('Kiste', { note: 'Gegenstand – enthält einen Trank' }))).toBe(false);
+    const elbow = item('Elbow Strike', { roll: '1d4', weapon: 'dex' });
+    expect(ammoIndex([elbow, item('Arrows', { qty: 5 })], elbow)).toBe(-1);
+  });
+});

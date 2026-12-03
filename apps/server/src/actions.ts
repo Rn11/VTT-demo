@@ -972,9 +972,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
         const roll = rollDice(msg.expression, rng);
-        spendForRoll(usesCtx, msg.as, msg.use);
         const attackCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
         const attack = msg.attack ? resolveAttack(attackCtx, roll, msg.attack, rng) : null;
+        // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
+        spendForRoll(usesCtx, msg.as, msg.use);
         const sent = addMessage(ctx, {
           attack,
           kind: 'roll',

@@ -1,6 +1,8 @@
 import {
   WEAPON_TEMPLATES,
+  canUse,
   germanExpression,
+  itemUse,
   signed,
   weaponAttack,
   type Character,
@@ -35,6 +37,7 @@ function attackWith(c: Character, it: SheetItem): void {
     expression: a.attack,
     label: it.name,
     as: c.id,
+    use: itemUse(c, it) ?? undefined,
     attack: targetIds.length
       ? { targetIds, damage: a.damage, ...(it.onHit ? { onHit: it.onHit } : {}) }
       : undefined,
@@ -73,10 +76,13 @@ export function SheetWeapon({ c, it, editable, onChange }: Props) {
             <button
               type="button"
               className={`small ${targets ? '' : 'secondary'}`}
+              disabled={!canUse(c, it)}
               title={
-                targets
-                  ? t('attackHint', { names })
-                  : t('weaponAttackHint', { damage: germanExpression(a.damage) })
+                !canUse(c, it)
+                  ? t('useEmpty')
+                  : targets
+                    ? t('attackHint', { names })
+                    : t('weaponAttackHint', { damage: germanExpression(a.damage) })
               }
               onClick={() => attackWith(c, it)}
             >

@@ -47,16 +47,17 @@ export function freeSlots(values: Values, min: number): SpellSlot[] {
 
 /** Verbrauchsgüter ohne Ladungen: Tränke, Schriftrollen, Bomben, Gifte … */
 const CONSUMABLE =
-  /trank|potion|elixier|elixir|schriftrolle|scroll|granate|grenade|bombe|\bbomb|alchemistenfeuer|alchemist's fire|weihwasser|holy water|\bgift\b|poison|phiole|vial|verbrauch|consumable/i;
+  /trank|potion|elixier|elixir|schriftrolle|\bscroll\b(?! case)|granate|grenade|bombe\b|\bbomb\b|alchemistenfeuer|alchemist's fire|weihwasser|holy water|\bgift\b|\bpoison\b|phiole|\bvial\b|verbrauch|consumable/i;
 
+/** Verbrauchsgut: Name oder Kurzinfo (Notiz bis „ – “, vom Kompendium) passt. */
 export function isConsumable(it: SheetItem): boolean {
-  return CONSUMABLE.test(`${it.name} ${it.note}`);
+  return CONSUMABLE.test(`${it.name} ${it.note.split(' – ')[0] ?? ''}`);
 }
 
 /** Fernkampfwaffe → passende Munition (Name des Gegenstands). Armbrust vor Bogen (crossbow ⊃ bow). */
 const AMMO: readonly [RegExp, RegExp][] = [
   [/armbrust|crossbow/i, /bolzen|bolt/i],
-  [/bogen|bow/i, /pfeil|arrow/i],
+  [/bogen|(?<!el)bow\b/i, /pfeil|arrow/i],
   [/schleuder|sling/i, /kugel|bullet|schleuderstein|sling stone/i],
   [/blasrohr|blowgun/i, /nadel|needle/i],
 ];
@@ -159,8 +160,8 @@ export function spendUse(c: Sheet, use: ItemUse): Spent {
     }
     case 'slot': {
       const free = freeSlots(c.values, cost.min);
-      const pick =
-        use.slot && use.slot > cost.min ? free.find((s) => s.level === use.slot) : free[0];
+      // Gewählter Grad, sonst (schon verbraucht/zu niedrig) der niedrigste freie.
+      const pick = free.find((s) => s.level === use.slot) ?? free[0];
       if (!pick) throw new UseError('noSpellSlot');
       return {
         items: c.items,
