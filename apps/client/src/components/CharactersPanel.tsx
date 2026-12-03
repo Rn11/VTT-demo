@@ -513,7 +513,7 @@ export function CharactersPanel() {
                   title={`${t('partyRestHint')} ${t('restShortHint')}`}
                   onClick={() => send({ type: 'party.rest', kind: 'short' })}
                 >
-                  ☕ {t('restShort')}
+                  ☕ {t('partyRestShort')}
                 </button>
                 <button
                   type="button"
@@ -522,7 +522,7 @@ export function CharactersPanel() {
                   title={`${t('partyRestHint')} ${t('restLongHint')}`}
                   onClick={() => send({ type: 'party.rest', kind: 'long' })}
                 >
-                  🌙 {t('restLong')}
+                  🌙 {t('partyRestLong')}
                 </button>
               </span>
             )}

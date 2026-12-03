@@ -680,6 +680,8 @@ export const de = {
   exhaustion: 'Erschöpfung {level}',
   logHitDie: '{name} gibt einen W{die} aus ({detail}): +{hp} TP.',
   partyRest: 'Gruppenrast',
+  partyRestShort: 'Gruppe kurz',
+  partyRestLong: 'Gruppe lang',
   partyRestHint: 'Rast für alle Spielercharaktere auf einmal.',
   logPartyRestShort: 'Die Gruppe hält eine kurze Rast.',
   logPartyRestLong: 'Die Gruppe hält eine lange Rast.',

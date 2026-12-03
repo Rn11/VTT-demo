@@ -658,6 +658,8 @@ export const en: Dict = {
   exhaustion: 'Exhaustion {level}',
   logHitDie: '{name} spends a d{die} ({detail}): +{hp} HP.',
   partyRest: 'Party rest',
+  partyRestShort: 'Party short',
+  partyRestLong: 'Party long',
   partyRestHint: 'Rest for all player characters at once.',
   logPartyRestShort: 'The party takes a short rest.',
   logPartyRestLong: 'The party takes a long rest.',
