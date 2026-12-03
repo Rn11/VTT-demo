@@ -91,6 +91,12 @@ export function AttackLog({ attack }: { attack: AttackResult }) {
                 {' '}
                 🧱 {t(COVER[x.cover])}
               </span>
+            )}
+            {x.shield && (
+              <span className="muted" data-testid="attack-shield">
+                {' '}
+                🛡 {t('attackShield')}
+              </span>
             )}{' '}
             <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
               {t(OUTCOME[x.outcome].key)}

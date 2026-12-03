@@ -8,6 +8,7 @@ import { damageTypeSchema } from './damage';
 import { attackRangeSchema } from './range';
 import { coverChoiceSchema } from './cover';
 import { actionCostSchema } from './economy';
+import { reactionSpellSchema } from './reactions';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -369,6 +370,15 @@ export const clientMessage = z.discriminatedUnion('type', [
     tokenIds: z.array(id).min(1).max(SAVE_MAX_TARGETS),
   }),
 
+  /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
+  z.object({
+    type: z.literal('reaction.cast'),
+    messageId: id,
+    tokenId: id,
+    spell: reactionSpellSchema,
+    slot: z.number().int().min(1).max(SPELL_LEVEL_MAX).optional(),
+  }),
+
   /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
   z.object({ type: z.literal('death.save'), as: id }),
 
@@ -430,6 +440,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'spell.cast',
   'save.roll',
   'death.save',
+  'reaction.cast',
   'combat.roll',
   'combat.next',
   'combat.dash',

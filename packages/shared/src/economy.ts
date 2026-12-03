@@ -126,7 +126,7 @@ function resetAction(c: Combatant): Combatant {
   return { ...rest, ...(c.dash ? { dash: false } : {}) };
 }
 
-/** Neuer eigener Zug: alles erneuert; Ausweichen, Helfen, Bereithalten und Rückzug enden. */
+/** Neuer eigener Zug: alles erneuert; Ausweichen, Helfen, Bereithalten, Rückzug und Schild enden. */
 export function freshTurn(c: Combatant): Combatant {
   const {
     action: _a,
@@ -138,6 +138,7 @@ export function freshTurn(c: Combatant): Combatant {
     help: _h,
     ready: _y,
     readied: _z,
+    shield: _s,
     ...rest
   } = c;
   return rest;

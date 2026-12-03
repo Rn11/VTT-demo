@@ -8,6 +8,7 @@ import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
 import type { SaveResult, SpellSave } from './save';
+import type { MessageReactions } from './reactions';
 import type { DamageType } from './damage';
 import type { AttackRange } from './range';
 import type { ActionCost } from './economy';
@@ -296,6 +297,8 @@ export interface Message {
   attack?: AttackResult | null;
   /** Zauber mit Rettungswurf: SG, Ziele und ihre Rettungswürfe. */
   save?: SaveResult | null;
+  /** Reaktionszauber: Angebote (Schild, Gegenzauber) und Ergebnis. */
+  reactions?: MessageReactions | null;
 }
 
 /** Empfänger-ID für die Spielleitung beim Flüstern. */

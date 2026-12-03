@@ -3012,3 +3012,11 @@ button {
     animation: none;
   }
 }
+
+/* Reaktionszauber-Angebote im Protokoll */
+.reaction-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}

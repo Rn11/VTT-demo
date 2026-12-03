@@ -46,19 +46,21 @@ function save(ctx: UsesCtx, c: Character, items: Character['items'], values: Cha
 /**
  * Verbrauch eines Wurfs abbuchen (Munition, Ladung, Anzahl, Zauberplatz). Ohne Bogen oder
  * ohne `use` passiert nichts. Fehlt der Vorrat, scheitert die Aktion (kein Wurf).
+ * Gibt den verbrauchten Zauberplatz (Grad) zurück, sonst null.
  */
 export function spendForRoll(
   ctx: UsesCtx,
   as: string | null | undefined,
   use: ItemUse | undefined,
-): void {
-  if (!as || !use) return;
+): number | null {
+  if (!as || !use) return null;
   const c = speakerSheet(ctx, as);
-  if (!c) return;
+  if (!c) return null;
   try {
     const spent = spendUse(c, use);
-    if (spent.items === c.items && spent.values === c.values) return;
+    if (spent.items === c.items && spent.values === c.values) return null;
     save(ctx, c, spent.items, spent.values);
+    return spent.slot ?? null;
   } catch (err) {
     if (err instanceof UseError) throw new ActionError(err.code);
     throw err;

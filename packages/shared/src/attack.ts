@@ -23,6 +23,8 @@ export interface AttackTarget {
   defense?: Defense;
   /** Deckung des Ziels (RK +2 bzw. +5, schon in `ac` eingerechnet). */
   cover?: 'half' | 'threeQuarters';
+  /** Schild (Reaktionszauber) wirkte: RK +5, schon in `ac` eingerechnet. */
+  shield?: boolean;
 }
 
 export interface AttackResult {

@@ -18,6 +18,7 @@ import type {
   MessageI18n,
   AttackResult,
   SaveResult,
+  MessageReactions,
   RollTable,
   Clock,
   Deck,
@@ -303,6 +304,7 @@ export const toMessage = (r: Row): Message => ({
   whisperTo: parseJson<string[] | null>(r.whisper_to, null),
   attack: parseJson<AttackResult | null>(r.attack, null),
   save: parseJson<SaveResult | null>(r.save, null),
+  reactions: parseJson<MessageReactions | null>(r.reactions, null),
 });
 
 /** Kompletter Rohzustand eines Abenteuers (ungefiltert). */

@@ -86,6 +86,7 @@ import { resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { deathAfterHp, rollDeathSave } from './deathsave';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
+import { castReaction, reactionsFor } from './reactions';
 import {
   applyFailedSaves,
   setSheetCondition,
@@ -211,7 +212,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -229,6 +230,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
       msg.whisperTo ? JSON.stringify(msg.whisperTo) : null,
       msg.attack ? JSON.stringify(msg.attack) : null,
       msg.save ? JSON.stringify(msg.save) : null,
+      msg.reactions ? JSON.stringify(msg.reactions) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -518,6 +520,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     rooms.resyncPlayers(advId);
   };
 
+  /** Kampfstand immer frisch (frühere Schritte dieser Aktion können ihn geändert haben). */
+  const reactionCtx = () => ({
+    db,
+    advId,
+    activeSceneId: ctx.adv.activeSceneId,
+    combat: ctx.adv.combat,
+  });
   const usesCtx = {
     db,
     advId,
@@ -1128,19 +1137,23 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
           : { roll: rollDice(msg.expression, rng), attack: null, used: null };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
-        spendForRoll(usesCtx, msg.as, release?.readied.spell ? undefined : msg.use);
+        const slot = release?.readied.spell
+          ? (release.readied.slot ?? null)
+          : spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
         if (used?.helpers.length) commitCombat(consumeHelp(ctx.adv.combat, used.helpers));
         // Angriff verrät den Versteckten.
         if (used?.reveal && msg.as) revealAttacker(conditionCtxOf(ctx), msg.as);
+        const hidden = Boolean(msg.hidden);
         const sent = addMessage(ctx, {
           attack,
           kind: 'roll',
           text: msg.label?.trim() ?? '',
           roll,
-          hidden: Boolean(msg.hidden),
+          hidden,
           characterName,
           target: msg.target ?? null,
+          reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, slot),
         });
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
@@ -1162,16 +1175,20 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
         const spent = release?.combat ?? planSpend(econ, msg.as, msg.cost ?? 'action');
         const { roll, save } = castSpell(saveCtx, msg, rng);
-        spendForRoll(usesCtx, msg.as, release?.readied.spell ? undefined : msg.use);
+        const slot = release?.readied.spell
+          ? (release.readied.slot ?? null)
+          : spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
+        const hidden = Boolean(msg.hidden);
         const sent = addMessage(ctx, {
           kind: roll ? 'roll' : 'chat',
           text: msg.label,
           roll,
           save,
-          hidden: Boolean(msg.hidden),
+          hidden,
           characterName,
           target: null,
+          reactions: reactionsFor(reactionCtx(), { roll, hidden }, msg.as, slot),
         });
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         if (release ? release.readied.concentration : msg.concentration)
@@ -1181,6 +1198,23 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
+      return;
+    }
+    case 'reaction.cast': {
+      castReaction(
+        {
+          ...reactionCtx(),
+          viewer: conn.viewer,
+          econ: { ...econ, combat: ctx.adv.combat },
+          uses: usesCtx,
+          cond: conditionCtxOf(ctx),
+          commitCombat,
+          post: (m) => addMessage(ctx, m),
+          broadcast: (m) => rooms.broadcastMessage(advId, m),
+        },
+        msg,
+        serverRng,
+      );
       return;
     }
     case 'death.save': {

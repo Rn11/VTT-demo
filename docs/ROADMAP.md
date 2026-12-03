@@ -154,5 +154,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Platz sofort und halten ihn per Konzentration (bricht sie, ist er weg; nicht ausgelöst: verfällt zum eigenen Zug).
     Verstecken würfelt Heimlichkeit gegen die passive Wahrnehmung sichtbarer Feinde im Kampf (Wände/Türen schützen);
     Spieler sehen nur „versteckt“/„bemerkt“, Werte der Feinde nur die SL. Bereithalten eines NSC bleibt SL-Wissen.
+63. ✓ **[+] Reaktionszauber (D&D 5e):** 🛡 Schild wird dem getroffenen Ziel angeboten, wenn +5 RK den Treffer abwenden;
+    Annehmen bewertet den Treffer neu, +5 RK bis zum eigenen Zug. ✋ Gegenzauber wird Gegnern in 18 m angeboten, die den
+    Wirker sehen; Platz ≥ Grad gelingt sofort, sonst Probe gegen SG 10 + Grad. Kostet Reaktion + Platz; Angebote nur an
+    den Besitzer, Zaubergrad bleibt SL-Wissen.
 
 ## Später / offen
