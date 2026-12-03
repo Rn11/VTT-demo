@@ -139,7 +139,7 @@ function announceExpired(ctx: CombatCtx, combat: Combat, expired: Expired[]): vo
         text: `Effekt „${e.effect}“ auf ${e.combatant.name} endet.`,
         i18n: { key: 'logEffectEnded', params: { effect: e.effect, name: e.combatant.name } },
         roll: null,
-        hidden: e.combatant.hidden,
+        hidden: ctx.rooms.combatantSecret(ctx.adv.id, e.combatant),
         characterName: null,
         target: null,
       },
@@ -166,7 +166,7 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       kind: 'roll',
       text: 'Initiative',
       roll,
-      hidden: c.hidden,
+      hidden: ctx.rooms.combatantSecret(ctx.adv.id, c),
       characterName: c.name,
       target: null,
     });
