@@ -139,6 +139,8 @@ Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel K
 | `BACKUP_DIR`        | `<DATA_DIR>/backups`            | Ablage der Sicherungen                       |
 | `BACKUP_KEEP_DAYS`  | `7`                             | Anzahl täglicher Sicherungen                 |
 | `BACKUP_KEEP_WEEKS` | `4`                             | Zusätzlich behaltene Sonntags-Sicherungen    |
+| `LOG_LEVEL`         | `warn` (Produktion), `error`    | Server-Logs (pino): `debug`, `info`, …       |
+| `VTT_DEBUG`         | aus                             | `1`: Entwickler-Modus (siehe Wiki)           |
 
 Hinter einem Reverse Proxy (z. B. Caddy oder nginx) muss der Proxy WebSockets für `/ws` durchreichen. Für HTTPS setzt der Server Cookies automatisch als `secure`.
 

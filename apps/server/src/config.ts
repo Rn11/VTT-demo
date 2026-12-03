@@ -14,12 +14,30 @@ export interface Config {
   trustProxy: boolean | string[];
   /** Tägliche Datenbank-Sicherung; null = aus. */
   backup: { dir: string; keepDaily: number; keepWeekly: number } | null;
+  /** Entwickler-Modus (`VTT_DEBUG=1`): ausführliche Logs, `/api/debug/state` für die SL. */
+  debug: boolean;
+  /** pino-Level der Server-Logs (`LOG_LEVEL`). */
+  logLevel: LogLevel;
+}
+
+export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+const isLogLevel = (v: string | undefined): v is LogLevel =>
+  (LOG_LEVELS as readonly string[]).includes(v ?? '');
+
+/** Explizites `LOG_LEVEL` gewinnt; sonst Debug → debug, Produktion → warn, Entwicklung → error. */
+function pickLogLevel(env: NodeJS.ProcessEnv, production: boolean, debug: boolean): LogLevel {
+  if (isLogLevel(env.LOG_LEVEL)) return env.LOG_LEVEL;
+  if (debug) return 'debug';
+  return production ? 'warn' : 'error';
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const production = env.NODE_ENV === 'production';
   const root = path.resolve(import.meta.dirname, '../../..');
   const dataDir = path.resolve(env.DATA_DIR ?? path.join(root, 'data'));
+  const debug = ['1', 'on', 'true'].includes(env.VTT_DEBUG ?? '');
   const backupOn = (env.BACKUP ?? (production ? 'on' : 'off')) !== 'off';
   return {
     port: Number(env.PORT ?? 3000),
@@ -40,6 +58,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
           keepWeekly: Math.max(0, intOr(env.BACKUP_KEEP_WEEKS, 4)),
         }
       : null,
+    debug,
+    logLevel: pickLogLevel(env, production, debug),
   };
 }
 

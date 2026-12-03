@@ -6,9 +6,9 @@ import type { ClientMessage, ServerMessage, Snapshot } from '@vtt/shared';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
 
-export async function startServer() {
+export async function startServer(env: NodeJS.ProcessEnv = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vtt-test-'));
-  const config = { ...loadConfig({ NODE_ENV: 'test' }), dataDir, port: 0 };
+  const config = { ...loadConfig({ NODE_ENV: 'test', ...env }), dataDir, port: 0 };
   const built = await buildApp(config);
   await built.app.listen({ port: 0, host: '127.0.0.1' });
   const addr = built.app.server.address();

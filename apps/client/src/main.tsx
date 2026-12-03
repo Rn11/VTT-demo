@@ -6,6 +6,10 @@ import '@fontsource/barlow-semi-condensed/latin-500.css';
 import '@fontsource/barlow-semi-condensed/latin-600.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
 import './styles.css';
+import { initDebug } from './lib/debug';
+import { useGame } from './lib/store';
+
+initDebug(useGame.getState);
 
 // Nach einem Update fehlen alte Programmteile: neu laden statt Fehlerseite (höchstens alle 30 s).
 const RELOAD_KEY = 'vtt-chunk-reload';

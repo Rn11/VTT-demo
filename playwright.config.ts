@@ -28,7 +28,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && rm -rf .e2e-data && NODE_ENV=production PORT=${PORT} DATA_DIR=.e2e-data NODE_OPTIONS=--disable-warning=ExperimentalWarning npx tsx apps/server/src/index.ts`,
+    command: `npm run build && rm -rf .e2e-data && NODE_ENV=production VTT_DEBUG=1 LOG_LEVEL=warn PORT=${PORT} DATA_DIR=.e2e-data NODE_OPTIONS=--disable-warning=ExperimentalWarning npx tsx apps/server/src/index.ts`,
     url: `http://localhost:${PORT}/api/me`,
     reuseExistingServer: false,
     timeout: 120_000,
