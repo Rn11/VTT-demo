@@ -222,7 +222,7 @@ class MapRenderer {
       const size = printSize(scene.gridSize, tok.size);
       this.trail.follow(id, view.root.x, view.root.y, moving, size, now);
     }
-    this.trail.keep(new Set(this.tokens.keys()));
+    if (this.tokens.size < this.trail.walkerCount) this.trail.keep(new Set(this.tokens.keys()));
     return this.trail.tick(now);
   }
 
@@ -817,6 +817,7 @@ class MapRenderer {
     this.measureLayer.destroy();
     this.draw.destroy();
     this.pings.destroy();
+    this.trail.destroy();
     for (const r of this.remoteRulers.values()) r.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();

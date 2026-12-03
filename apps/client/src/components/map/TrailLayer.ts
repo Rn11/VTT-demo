@@ -97,7 +97,9 @@ export class TrailLayer {
   follow(id: string, x: number, y: number, moving: boolean, size: number, now: number): void {
     const w = this.walkers.get(id);
     if (!moving || !w) {
-      this.walkers.set(id, { x, y, carry: 0, side: w?.side ?? 1 });
+      // Nur bei Änderung neu anlegen (läuft jedes Bild für jede Figur).
+      if (!w || w.x !== x || w.y !== y || w.carry !== 0)
+        this.walkers.set(id, { x, y, carry: 0, side: w?.side ?? 1 });
       return;
     }
     const step = walk(w, x, y, size, now);
@@ -117,6 +119,11 @@ export class TrailLayer {
       this.prints = [];
       this.root.clear();
     }
+  }
+
+  /** Anzahl bekannter Figuren. */
+  get walkerCount(): number {
+    return this.walkers.size;
   }
 
   get busy(): boolean {
@@ -142,8 +149,8 @@ function ellipse(cx: number, cy: number, rx: number, ry: number, angle: number):
   const pts: number[] = [];
   const c = Math.cos(angle);
   const s = Math.sin(angle);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
     const ex = Math.cos(a) * rx;
     const ey = Math.sin(a) * ry;
     pts.push(cx + ex * c - ey * s, cy + ex * s + ey * c);
