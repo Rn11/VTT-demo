@@ -442,7 +442,8 @@ export class TokenView {
 
   private drawExtras(tok: Token, r: number, rim: number, grid: number): void {
     const share = tok.hp !== null && tok.hpMax ? tok.hp / tok.hpMax : null;
-    drawHpArc(this.hpBar, r, rim, share);
+    const temp = share !== null && tok.hpTemp && tok.hpMax ? tok.hpTemp / tok.hpMax : 0;
+    drawHpArc(this.hpBar, r, rim, share, temp);
     const icons = tok.conditions.map((c) => CONDITION_ICONS[c]);
     if (tok.locked) icons.push('🔒');
     this.drawBadges(icons, r, grid);

@@ -79,6 +79,8 @@ export function TokenExtras({ token }: { token: Token }) {
   const [hpMax, setHpMax] = useState(token.hpMax?.toString() ?? '');
   useEffect(() => setHp(token.hp?.toString() ?? ''), [token.hp]);
   useEffect(() => setHpMax(token.hpMax?.toString() ?? ''), [token.hpMax]);
+  const [hpTemp, setHpTemp] = useState(token.hpTemp?.toString() ?? '');
+  useEffect(() => setHpTemp(token.hpTemp?.toString() ?? ''), [token.hpTemp]);
 
   const update = (patch: Patch) => send({ type: 'token.update', id: token.id, ...patch });
   const clamp = (n: number) => Math.max(HP_MIN, Math.min(HP_MAX, Math.round(n)));
@@ -89,6 +91,13 @@ export function TokenExtras({ token }: { token: Token }) {
     if (Number.isNaN(nextHp) || Number.isNaN(nextMax)) return;
     if (nextHp !== token.hp || nextMax !== token.hpMax)
       update({ hp: nextHp, hpMax: nextMax !== null && nextMax < 1 ? null : nextMax });
+  };
+  const commitTemp = () => {
+    const n = num(hpTemp);
+    if (Number.isNaN(n)) return;
+    const next = n === null || n <= 0 ? null : n;
+    if (next !== token.hpTemp) update({ hpTemp: next });
+    else setHpTemp(token.hpTemp?.toString() ?? '');
   };
   const step = (d: number) => update({ hp: clamp((token.hp ?? token.hpMax ?? 0) + d) });
   const toggle = (c: Condition) =>
@@ -138,6 +147,18 @@ export function TokenExtras({ token }: { token: Token }) {
             onChange={(e) => setHpMax(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => e.key === 'Enter' && commit()}
+          />
+        </label>
+        <label className="inline" title={t('hpTempHint')}>
+          {t('hpTemp')}
+          <input
+            className="narrow"
+            inputMode="numeric"
+            data-testid="token-hp-temp"
+            value={hpTemp}
+            onChange={(e) => setHpTemp(e.target.value)}
+            onBlur={commitTemp}
+            onKeyDown={(e) => e.key === 'Enter' && commitTemp()}
           />
         </label>
       </div>

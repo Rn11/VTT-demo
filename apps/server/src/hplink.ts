@@ -16,14 +16,21 @@ export function sheetHasField(c: Character, key: string): boolean {
   return getTemplate(c.templateId).sections.some((s) => s.fields.some((f) => f.key === key));
 }
 
-/** Lebenspunkte aus dem Bogen (Felder `hp`, `hpMax`); fehlende Werte bleiben wie in der Figur. */
+/** Temporäre LP: 0 und leer heißen „keine“ (null). */
+export const tempOrNull = (n: number | null | undefined): number | null => (n ? n : null);
+
+/**
+ * Lebenspunkte aus dem Bogen (Felder `hp`, `hpMax`, `hpTemp`); fehlende Werte bleiben wie
+ * in der Figur. Ein leeres Feld `hpTemp` (Vorlage kennt es) heißt: keine temporären LP.
+ */
 export function hpFromSheet(
   c: Character,
-  t: Pick<Token, 'hp' | 'hpMax'>,
-): { hp: number | null; hpMax: number | null } {
+  t: Pick<Token, 'hp' | 'hpMax' | 'hpTemp'>,
+): { hp: number | null; hpMax: number | null; hpTemp: number | null } {
   const hp = sheetNumber(c.values['hp']);
   const max = sheetNumber(c.values['hpMax'], 1);
-  return { hp: hp ?? t.hp, hpMax: max ?? t.hpMax };
+  const temp = sheetHasField(c, 'hpTemp') ? sheetNumber(c.values['hpTemp'], 0) : t.hpTemp;
+  return { hp: hp ?? t.hp, hpMax: max ?? t.hpMax, hpTemp: tempOrNull(temp) };
 }
 
 /** Alle Figuren, die mit diesem Bogen verknüpft sind. */

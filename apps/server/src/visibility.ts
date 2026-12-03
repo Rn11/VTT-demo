@@ -41,7 +41,9 @@ export function visibleEntity<K extends EntityKind>(
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs).
       const shown = { ...t, characterId: null };
-      return (own || t.hpVisible ? shown : { ...shown, hp: null, hpMax: null }) as EntityMap[K];
+      return (
+        own || t.hpVisible ? shown : { ...shown, hp: null, hpMax: null, hpTemp: null }
+      ) as EntityMap[K];
     }
     case 'handout': {
       const h = item as EntityMap['handout'];

@@ -136,8 +136,18 @@ export function hpArcGeometry(r: number, rim: number): { radius: number; width: 
   return { radius: r + rim * 0.35 + width * 0.9, width };
 }
 
+/** Farbe des Bogens für temporäre LP (kühles Blau, hebt sich vom LP-Verlauf ab). */
+const TEMP_HP_COLOR = 0x7cc4ff;
+
 /** LP als Bogen über der Figur: dunkle Rinne, farbige Füllung, Glanz und Viertel-Marken. */
-export function drawHpArc(g: Graphics, r: number, rim: number, share: number | null): void {
+export function drawHpArc(
+  g: Graphics,
+  r: number,
+  rim: number,
+  share: number | null,
+  /** Temporäre LP im Verhältnis zum Maximum (0 = keine). */
+  tempShare = 0,
+): void {
   g.clear();
   if (share === null) return;
   const { radius, width } = hpArcGeometry(r, rim);
@@ -165,5 +175,13 @@ export function drawHpArc(g: Graphics, r: number, rim: number, share: number | n
     g.moveTo(Math.cos(a) * a0, Math.sin(a) * a0)
       .lineTo(Math.cos(a) * a1, Math.sin(a) * a1)
       .stroke({ width: 1, color: 0x000000, alpha: 0.45 });
+  }
+  const temp = Math.max(0, Math.min(1, tempShare));
+  if (temp > 0) {
+    // Schmaler Zusatzbogen außen: so viel Schaden fangen die temporären LP ab.
+    const outer = radius + width * 0.62;
+    g.moveTo(Math.cos(start) * outer, Math.sin(start) * outer)
+      .arc(0, 0, outer, start, start + (end - start) * temp)
+      .stroke({ width: width * 0.38, color: TEMP_HP_COLOR, alpha: 0.95, cap: 'round' });
   }
 }

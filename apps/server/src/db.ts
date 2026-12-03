@@ -201,6 +201,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'grid_type', "grid_type TEXT NOT NULL DEFAULT 'square'");
   ensureColumn(db, 'tokens', 'hp', 'hp INTEGER');
   ensureColumn(db, 'tokens', 'hp_max', 'hp_max INTEGER');
+  ensureColumn(db, 'tokens', 'hp_temp', 'hp_temp INTEGER');
   ensureColumn(db, 'tokens', 'hp_visible', 'hp_visible INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'conditions', "conditions TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'tokens', 'locked', 'locked INTEGER NOT NULL DEFAULT 0');

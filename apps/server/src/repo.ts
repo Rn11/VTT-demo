@@ -126,6 +126,7 @@ export const toToken = (r: Row): Token => ({
   ownerPlayerId: strOrNull(r.owner_player_id),
   hp: numOrNull(r.hp),
   hpMax: numOrNull(r.hp_max),
+  hpTemp: numOrNull(r.hp_temp),
   hpVisible: Boolean(r.hp_visible),
   conditions: parseJson<Condition[]>(r.conditions, []),
   locked: Boolean(r.locked),

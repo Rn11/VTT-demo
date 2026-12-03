@@ -92,6 +92,15 @@ Zwei Listen am Ende des Bogens, in jeder Vorlage:
 
 **+ Eintrag** legt eine Zeile an, ✕ löscht sie (höchstens 200 Einträge). Steht bei **Wurf** ein Ausdruck (z. B. `W8+3`, `2W6`), erscheint ein 🎲: Ein Klick würfelt für den Charakter, das Protokoll nennt den Eintrag. Ungültige Ausdrücke lehnt der Server ab.
 
+### Waffen (D&D 5e, Shadowdark)
+
+Unter jedem Inventar-Eintrag wählt **Waffe**, womit angegriffen wird: **Nahkampf (ST)**, **Fernkampf (GE)** oder **Finesse** (besserer Wert aus ST und GE). Waffen aus dem [Kompendium](Kompendium) bringen das schon mit. Der Bogen rechnet daraus:
+
+- **Angriff** = W20 + Attributsmodifikator + **Übungsbonus** (nur D&D 5e, Feld „Übungsbonus“).
+- **Schaden** = Waffenwurf + Attributsmodifikator, z. B. Langschwert bei ST 16: `⚔ +5 · 1W8+3`.
+
+Der Knopf **Angriff** würfelt gegen die ausgewählten Ziele (siehe [Kampf](Kampf#angriffe-mit-ziel)), 🎲 würfelt nur den Schaden. Jede Waffe erscheint außerdem als Paar „Langschwert“ / „Langschwert ⚔“ vorn bei den Schnellwürfen im Protokoll. Anzahl 0 blendet sie dort aus.
+
 ## Zusatzfelder
 
 Unter „Eigene Felder“ am Ende jedes Bogens:

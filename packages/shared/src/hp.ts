@@ -27,3 +27,32 @@ export function applyHpDelta(
   else if (hpMax !== null) next = Math.max(base, Math.min(hpMax, next));
   return Math.max(TOKEN_HP_MIN, Math.min(TOKEN_HP_MAX, next));
 }
+
+/** Lebenspunkte samt temporären LP. */
+export interface HpState {
+  hp: number | null;
+  hpMax: number | null;
+  /** Temporäre LP; null = keine. */
+  hpTemp: number | null;
+}
+
+/**
+ * Wie `applyHpDelta`, aber Schaden zieht zuerst temporäre LP ab (D&D 5e).
+ * Heilung lässt temporäre LP unverändert. Verbrauchte temporäre LP werden null.
+ */
+export function applyHpChange(
+  s: HpState,
+  delta: number,
+): { hp: number | null; hpTemp: number | null } {
+  const temp = s.hpTemp ?? 0;
+  if (delta >= 0 || temp <= 0) {
+    return { hp: applyHpDelta(s.hp, s.hpMax, delta), hpTemp: s.hpTemp };
+  }
+  const absorbed = Math.min(temp, -delta);
+  const left = temp - absorbed;
+  const rest = delta + absorbed;
+  return {
+    hp: rest === 0 ? s.hp : applyHpDelta(s.hp, s.hpMax, rest),
+    hpTemp: left > 0 ? left : null,
+  };
+}

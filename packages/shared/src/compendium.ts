@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { SheetItem } from './types';
+import type { SheetItem, WeaponAbility } from './types';
+import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 
 /**
  * Kompendium: durchsuchbare Bibliothek aus Monstern, Gegenständen und Zaubern.
@@ -297,8 +298,14 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
     roll: e.roll,
     uses: e.uses,
     usesMax: e.uses,
+    ...(e.kind === 'item' && e.roll && Object.hasOwn(WEAPON_TEMPLATES, e.system)
+      ? optionalWeapon(weaponAbilityFromMeta(e.meta))
+      : {}),
   };
 }
+
+const optionalWeapon = (w: WeaponAbility | undefined): { weapon?: WeaponAbility } =>
+  w ? { weapon: w } : {};
 
 /** Normalisiert für die Suche: klein, ohne Akzente/Umlaute-Zeichen. */
 const fold = (s: string) =>
