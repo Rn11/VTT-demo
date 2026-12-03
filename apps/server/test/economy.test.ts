@@ -98,10 +98,10 @@ async function setup() {
     await g.settle(g.messages.length);
     await a.settle(a.messages.length);
   };
-  return { g, a, ada, ork, adaTok, orcTok, roll, state, next };
+  return { g, a, ada, ork, adaTok, orcTok, roll, state, next, makeToken, scene, cell, center };
 }
 
-describe('Aktionsökonomie', () => {
+describe('Aktionsökonomie', { timeout: 20_000 }, () => {
   it('Angriff verbraucht die Aktion; Zusätzlicher Angriff erlaubt zwei, dann gesperrt', async () => {
     const { a, ada, orcTok, roll, state } = await setup();
     const attack = { attack: { targetIds: [orcTok.id] } };
@@ -202,5 +202,142 @@ describe('Aktionsökonomie', () => {
       { type: 'combat.economy', id, slot: 'bonus', used: false },
       (m) => combatOf(m)?.combatants[0]?.bonus === false,
     );
+  });
+});
+
+describe('Standardaktionen', { timeout: 20_000 }, () => {
+  const lastChar = (c: Client, id: string) =>
+    [...c.messages]
+      .reverse()
+      .map(charOf)
+      .find((x) => x?.id === id)!;
+  const system = (c: Client, key: string) =>
+    c.messages.filter((m) => m.type === 'message' && m.item.i18n?.key === key);
+  const standard = async (c: Client, extra: Record<string, unknown>) => {
+    const m = await c.act(
+      { type: 'combat.standard', ...extra } as ClientMessage,
+      (x) => x.type === 'error' || !!combatOf(x),
+    );
+    await c.settle(c.messages.length);
+    return m.type === 'error' ? m.code : null;
+  };
+  /** Angriff; liefert die Vorteil-Quellen und den Modus. */
+  const attack = async (c: Client, as: string, targetId: string) => {
+    const m = await c.act(
+      { type: 'dice.roll', expression: 'd20+2', as, attack: { targetIds: [targetId] } },
+      (x) => x.type === 'error' || (x.type === 'message' && !!x.item.attack),
+    );
+    await c.settle(c.messages.length);
+    if (m.type !== 'message') throw new Error(m.type === 'error' ? m.code : m.type);
+    const adv = m.item.attack!.advantage;
+    return {
+      mode: adv?.mode ?? 'normal',
+      reasons: adv?.sources.map((x) => ('reason' in x ? x.reason : x.condition)) ?? [],
+    };
+  };
+
+  it('Rückzug verbraucht die Aktion: kein Gelegenheitsangriff, endet mit dem Zug', async () => {
+    const { a, adaTok, state, next, cell } = await setup();
+    expect(await standard(a, { action: 'disengage' })).toBeNull();
+    expect(state(a, 'Ada')).toMatchObject({ action: 'disengage', disengage: true });
+    await a.act(
+      { type: 'token.move', id: adaTok.id, x: adaTok.x - 3 * cell, y: adaTok.y },
+      (m) => !!combatOf(m),
+    );
+    await a.settle(a.messages.length);
+    expect(system(a, 'logOpportunity')).toHaveLength(0);
+    expect(system(a, 'logDisengage')).toHaveLength(1);
+    // Zweite Aktion im selben Zug: gesperrt.
+    expect(await standard(a, { action: 'dodge' })).toBe('actionSpent');
+    await next();
+    expect(state(a, 'Ada').disengage).toBeUndefined();
+  });
+
+  it('Ausweichen: Angriffe mit Nachteil, GE-Rettung mit Vorteil, bis zum nächsten Zug', async () => {
+    const { g, a, ork, adaTok, state, next } = await setup();
+    expect(await standard(a, { action: 'dodge' })).toBeNull();
+    await next();
+    expect(state(g, 'Ada').dodge).toBe(true);
+    expect(await attack(g, ork.id, adaTok.id)).toEqual({
+      mode: 'disadvantage',
+      reasons: ['dodge'],
+    });
+    const cast = await g.act(
+      {
+        type: 'spell.cast',
+        label: 'Feuerball',
+        as: ork.id,
+        targetIds: [adaTok.id],
+        ability: 'dex',
+        dc: 15,
+        half: true,
+        damage: '1d6',
+      },
+      (m) => m.type === 'message' && !!m.item.save,
+    );
+    const msgId = cast.type === 'message' ? cast.item.id : '';
+    const saved = await a.act(
+      { type: 'save.roll', messageId: msgId, tokenIds: [adaTok.id] },
+      (m) => m.type === 'message' && m.item.save?.targets[0]?.outcome !== 'pending',
+    );
+    const roll = saved.type === 'message' ? saved.item.save!.targets[0]!.roll : null;
+    expect(roll?.expression).toMatch(/^2d20kh1/);
+    await next();
+    expect(state(a, 'Ada').dodge).toBeUndefined();
+  });
+
+  it('Helfen: nur mit Ziel daneben; nächster Angriff eines Verbündeten mit Vorteil, einmal', async () => {
+    const { g, a, ada, orcTok, state, makeToken } = await setup();
+    expect(await standard(a, { action: 'help' })).toBe('helpTarget');
+    const far = await makeToken('Fern', 9, null);
+    expect(await standard(a, { action: 'help', targetId: far.id })).toBe('helpTooFar');
+    expect(await standard(a, { action: 'help', targetId: orcTok.id })).toBeNull();
+    expect(state(a, 'Ada')).toMatchObject({ action: 'help', help: orcTok.id });
+    // Wer hilft, hat selbst keinen Vorteil.
+    expect((await attack(g, ada.id, orcTok.id)).reasons).not.toContain('help');
+    const bob = await makeToken('Bob', 4, null);
+    expect(await attack(g, bob.id, orcTok.id)).toEqual({ mode: 'advantage', reasons: ['help'] });
+    expect(state(g, 'Ada').help).toBeUndefined();
+    expect((await attack(g, bob.id, orcTok.id)).reasons).not.toContain('help');
+  });
+
+  it('Verstecken: Heimlichkeitswurf, Zustand versteckt, Vorteil beim Angriff, danach sichtbar', async () => {
+    const { g, a, ada, orcTok, state } = await setup();
+    expect(await standard(a, { action: 'hide' })).toBeNull();
+    expect(state(a, 'Ada').action).toBe('hide');
+    const rolled = a.messages.find((m) => m.type === 'message' && m.item.i18n?.key === 'hideRoll');
+    expect(rolled && rolled.type === 'message' && rolled.item.roll?.total).toBeTypeOf('number');
+    expect(lastChar(a, ada.id).conditions).toContain('hidden');
+    // Aktion verbraucht: SL greift für Ada an (darf über das Limit).
+    expect(await attack(g, ada.id, orcTok.id)).toEqual({ mode: 'advantage', reasons: ['hidden'] });
+    await a.settle(a.messages.length);
+    expect(lastChar(a, ada.id).conditions).not.toContain('hidden');
+  });
+
+  it('Raffinierte Aktion: Rückzug/Verstecken als Bonusaktion nur mit Merkmal', async () => {
+    const { g, a, ada, state } = await setup();
+    expect(await standard(a, { action: 'disengage', bonus: true })).toBe('noCunningAction');
+    expect(await standard(a, { action: 'dodge', bonus: true })).toBe('forbidden');
+    const features = 'Zusätzlicher Angriff. Raffinierte Aktion: Spurt, Rückzug, Verstecken.';
+    await g.act(
+      { type: 'character.update', id: ada.id, values: { hp: 20, hpMax: 20, ac: 1, features } },
+      (m) => charOf(m)?.id === ada.id,
+    );
+    expect(await standard(a, { action: 'disengage', bonus: true })).toBeNull();
+    expect(state(a, 'Ada')).toMatchObject({ bonus: true, disengage: true });
+    expect(state(a, 'Ada').action).toBeUndefined();
+  });
+
+  it('Bereithalten: Auslöser im Protokoll; NSC bleibt geheim; Spieler nur im eigenen Zug', async () => {
+    const { g, a, state, next } = await setup();
+    expect(await standard(a, { action: 'ready', trigger: 'Wenn der Ork zuschlägt' })).toBeNull();
+    expect(state(a, 'Ada').ready).toBe(true);
+    const log = system(a, 'logReady')[0];
+    expect(log?.type === 'message' && log.item.text).toContain('Wenn der Ork zuschlägt');
+    await next();
+    expect(await standard(a, { action: 'dodge' })).toBe('forbidden');
+    expect(await standard(g, { action: 'ready', trigger: 'Geheimplan' })).toBeNull();
+    expect(system(g, 'logReady')).toHaveLength(2);
+    expect(system(a, 'logReady')).toHaveLength(1);
   });
 });

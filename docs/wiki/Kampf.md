@@ -72,9 +72,11 @@ Der Server liest beim Angriff die **Zustände** von Angreifer und Ziel und würf
 | Wer       | Zustand                                             | Wirkung                                                     |
 | --------- | --------------------------------------------------- | ----------------------------------------------------------- |
 | Angreifer | vergiftet, blind, verängstigt, liegend, festgesetzt | Nachteil                                                    |
-| Angreifer | unsichtbar                                          | Vorteil                                                     |
+| Angreifer | unsichtbar, versteckt                               | Vorteil                                                     |
 | Ziel      | blind, gelähmt, betäubt, festgesetzt, bewusstlos    | Vorteil                                                     |
-| Ziel      | unsichtbar                                          | Nachteil                                                    |
+| Ziel      | unsichtbar, versteckt                               | Nachteil                                                    |
+| Ziel      | weicht aus (🛡 Ausweichen)                           | Nachteil                                                    |
+| Ziel      | Verbündeter hilft (🤝 Helfen)                       | Vorteil                                                     |
 | Ziel      | liegend                                             | Nahkampf direkt daneben Vorteil, Fernkampf/Abstand Nachteil |
 
 - Vorteil und Nachteil **heben sich auf**, egal wie viele Gründe es gibt. Der Vorteil/Nachteil-Knopf im Protokoll zählt als weiterer Grund.
@@ -213,7 +215,20 @@ Drei dezente Punkte neben dem Namen (Initiative-Leiste beim Eintrag am Zug, Kamp
 - Außerhalb des eigenen Zugs zählt nur die Reaktion; Aktion/Bonusaktion bleiben unberührt.
 - Fertigkeits-, Rettungs- und Schadenswürfe (⚔) kosten nichts.
 - **Spieler** sind gesperrt, wenn das Kontingent verbraucht ist („… hat die Aktion in diesem Zug schon verbraucht“). **SL darf drüber.**
-- Von Hand: Klick auf einen Punkt. SL schaltet frei/verbraucht, Besitzer können nur als verbraucht markieren (z. B. Gerissene Aktion, Hilfe).
+- Von Hand: Klick auf einen Punkt. SL schaltet frei/verbraucht, Besitzer können nur als verbraucht markieren.
+
+## Standardaktionen (D&D 5e)
+
+Neben 👣/🏃 der Figur am Zug (SL oder Besitzer): fünf Knöpfe. Jede verbraucht die **Aktion** (Spieler gesperrt, wenn schon verbraucht; SL darf drüber). Ohne D&D-5e-Bogen wirkt die Aktion trotzdem, nur ohne Punkte. Laufende Wirkungen stehen als kleine Symbole am Eintrag (alle sehen sie).
+
+- **↩ Rückzug**: Bewegung löst bis Zugende keinen Hinweis „Gelegenheitsangriff möglich“ aus.
+- **🛡 Ausweichen**: bis zum Beginn des nächsten eigenen Zugs haben Angriffe gegen die Figur **Nachteil**, GE-Rettungswürfe **Vorteil** (2W20, höherer zählt). Wirkt nicht, wenn die Figur gelähmt, betäubt, bewusstlos, gepackt oder festgesetzt ist.
+- **🤝 Helfen**: erst das Ziel auf der Karte auswählen (muss für Spieler direkt neben der Figur stehen). Der **nächste Angriff eines Verbündeten** gegen dieses Ziel hat Vorteil, danach ist die Hilfe verbraucht; spätestens zum nächsten eigenen Zug endet sie. Der Helfer selbst bekommt keinen Vorteil.
+- **🫥 Verstecken**: würfelt **Heimlichkeit** aus dem Bogen (bei NSC verdeckt für die SL) und setzt den Zustand **versteckt**. Versteckt = Vorteil auf eigene Angriffe, Angriffe gegen die Figur mit Nachteil. Der nächste eigene Angriff beendet das Versteck. Ob das Versteck gelingt (gegen passive Wahrnehmung), entscheidet die SL; Zustand ggf. von Hand entfernen.
+- **⏳ Bereithalten**: Auslöser eintippen (bis 120 Zeichen), steht im Protokoll (bei NSC nur für die SL). Tritt er ein, würfelt man normal mit der **Reaktion**.
+- **Raffinierte Aktion** (Merkmal „Raffinierte Aktion“ bzw. „Cunning Action“ im Bogen): ist die Aktion schon verbraucht, laufen Rückzug und Verstecken als **Bonusaktion**.
+- Rückzug endet am Zugende; Ausweichen, Helfen und Bereithalten zu Beginn des nächsten eigenen Zugs.
+- Sichtbarkeit: Hilft jemand gegen eine Figur, die ein Spieler nicht sieht, erfährt der Spieler das Ziel nicht; das Protokoll ist dann verdeckt.
 
 ## Effekte mit Rundendauer
 

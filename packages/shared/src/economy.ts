@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Combatant } from './combat';
+import type { StandardAction } from './standard';
 
 /**
  * Aktionsökonomie (D&D 5e): je Zug eine Aktion, eine Bonusaktion; eine Reaktion je Runde,
@@ -17,7 +18,7 @@ export const ECONOMY_SLOTS = ['action', 'bonus', 'reaction'] as const;
 export type EconomySlot = (typeof ECONOMY_SLOTS)[number];
 
 /** Wofür die Aktion verbraucht wurde. */
-export type ActionUse = 'attack' | 'dash' | 'other';
+export type ActionUse = 'attack' | 'dash' | 'other' | StandardAction;
 
 /** Fehlercode je Kontingent (siehe errors.ts). */
 export const SPENT_ERROR = {
@@ -125,8 +126,18 @@ function resetAction(c: Combatant): Combatant {
   return { ...rest, ...(c.dash ? { dash: false } : {}) };
 }
 
-/** Neuer eigener Zug: alles erneuert. */
+/** Neuer eigener Zug: alles erneuert; Ausweichen, Helfen, Bereithalten und Rückzug enden. */
 export function freshTurn(c: Combatant): Combatant {
-  const { action: _a, attacks: _n, bonus: _b, reaction: _r, ...rest } = c;
+  const {
+    action: _a,
+    attacks: _n,
+    bonus: _b,
+    reaction: _r,
+    disengage: _d,
+    dodge: _o,
+    help: _h,
+    ready: _y,
+    ...rest
+  } = c;
   return rest;
 }

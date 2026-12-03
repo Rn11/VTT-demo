@@ -24,6 +24,8 @@ const MODE: Record<AttackAdvantage['mode'], TextKey> = {
 const SITUATION: Record<SituationSource['reason'], TextKey> = {
   longRange: 'advLongRange',
   enemyClose: 'advEnemyClose',
+  dodge: 'advDodge',
+  help: 'advHelp',
 };
 
 function sourceText(x: AdvantageSource): string {

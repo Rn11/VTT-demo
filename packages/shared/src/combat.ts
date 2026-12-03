@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Condition } from './types';
 import type { SaveAbility } from './save';
 import { ECONOMY_SLOTS, type ActionUse } from './economy';
+import { MAX_TRIGGER, STANDARD_ACTIONS } from './standard';
 
 /** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
 export interface CombatEffect {
@@ -36,6 +37,14 @@ export interface Combatant {
   bonus?: boolean;
   /** Reaktion verbraucht; erneuert sich zu Beginn des eigenen Zugs. */
   reaction?: boolean;
+  /** Rückzug: keine Gelegenheitsangriffe bis Zugende. */
+  disengage?: boolean;
+  /** Ausweichen bis zum nächsten eigenen Zug. */
+  dodge?: boolean;
+  /** Helfen: Figur (ID), gegen die der nächste Angriff eines Verbündeten Vorteil hat. */
+  help?: string;
+  /** Hält eine Aktion bereit (Auslöser steht im Protokoll). */
+  ready?: boolean;
 }
 
 export interface Combat {
@@ -95,6 +104,14 @@ export const combatMessages = [
     id,
     slot: z.enum(ECONOMY_SLOTS),
     used: z.boolean(),
+  }),
+  /** Standardaktion der Figur am Zug; Spieler nur im eigenen Zug. `bonus`: Raffinierte Aktion. */
+  z.object({
+    type: z.literal('combat.standard'),
+    action: z.enum(STANDARD_ACTIONS),
+    targetId: id.optional(),
+    trigger: z.string().trim().max(MAX_TRIGGER).optional(),
+    bonus: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('combat.effect.add'),

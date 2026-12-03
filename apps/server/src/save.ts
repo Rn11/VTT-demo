@@ -1,4 +1,5 @@
 import {
+  type Combat,
   type DamageType,
   type Message,
   type Rng,
@@ -6,6 +7,8 @@ import {
   type SaveEffect,
   type SaveResult,
   type SaveTarget,
+  applyAdvantage,
+  dodging,
   parseDice,
   rollDice,
   saveEffectOf,
@@ -29,6 +32,8 @@ interface SaveCtx {
   advId: string;
   activeSceneId: string | null;
   viewer: Viewer;
+  /** Kampfstand: Ausweichen gibt Vorteil auf GE-Rettungswürfe. */
+  combat?: Combat;
 }
 
 export interface CastRequest extends SaveEffect {
@@ -156,7 +161,9 @@ export function rollSaves(
       ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId)
       : null;
     const mod = saveModifier(c ?? null, save.ability);
-    const roll = rollDice(mod === 0 ? 'd20' : `d20${signed(mod)}`, rng);
+    const base = mod === 0 ? 'd20' : `d20${signed(mod)}`;
+    const dodge = save.ability === 'dex' && !!tok && !!ctx.combat && dodging(ctx.combat, tok);
+    const roll = rollDice(dodge ? applyAdvantage(base, 'advantage') : base, rng);
     const outcome = roll.total >= save.dc ? 'success' : 'fail';
     if (outcome === 'fail') failed.push(x.tokenId);
     return {

@@ -3,6 +3,7 @@ import {
   MAX_COMBATANTS,
   MAX_EFFECTS,
   fieldRollExpression,
+  endTurn,
   freshTurn,
   getTemplate,
   rollDice,
@@ -18,6 +19,7 @@ import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
+import { standardAction } from './standard';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
 
@@ -68,9 +70,13 @@ export function advance(
       expired.push({ combatant: next, effect: e.name, ended: e });
       return false;
     });
-  // Neuer Zug: Bewegung, Spurt, Aktion, Bonusaktion und Reaktion erneuern.
+  // Neuer Zug: Bewegung, Spurt, Aktion, Bonusaktion und Reaktion erneuern; Rückzug des Vorgängers endet.
   const combatants = list.map((c, i) =>
-    i === nextIdx ? { ...freshTurn(c), effects, moved: 0, dash: false } : c,
+    i === nextIdx
+      ? { ...freshTurn(c), effects, moved: 0, dash: false }
+      : i === idx
+        ? endTurn(c)
+        : c,
   );
   return { combat: { ...combat, round, currentId: next.id, combatants }, expired };
 }
@@ -303,6 +309,14 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
       if (msg.on === !!cur.dash) return;
       save(ctx, dashed(ctx, combat, cur, msg.on));
+      return;
+    }
+    case 'combat.standard': {
+      if (!combat.active) throw new ActionError('noCombat');
+      const cur = combat.combatants.find((c) => c.id === combat.currentId);
+      if (!cur) throw new ActionError('notFound', { what: 'combatant' });
+      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
+      save(ctx, standardAction(ctx, combat, cur, msg));
       return;
     }
     case 'combat.economy': {
