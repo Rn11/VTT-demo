@@ -43,3 +43,4 @@ export * from './encounters';
 export * from './rewards';
 export * from './levelup';
 export * from './armor';
+export * from './magic';

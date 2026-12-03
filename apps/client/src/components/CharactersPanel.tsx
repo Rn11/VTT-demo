@@ -1,5 +1,12 @@
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { DAMAGE_TYPE_TEMPLATE, germanExpression, hasD20, type Character } from '@vtt/shared';
+import {
+  DAMAGE_TYPE_TEMPLATE,
+  germanExpression,
+  hasD20,
+  magicEffects,
+  magicValues,
+  type Character,
+} from '@vtt/shared';
 import {
   SHEET_TEMPLATES,
   fieldBonus,
@@ -33,10 +40,15 @@ function Field({
   editable,
   onSave,
   onRoll,
+  boost = 0,
+  boostFrom = '',
 }: {
   field: SheetField;
   value: Value | undefined;
   values: Character['values'];
+  /** Magischer Zuschlag auf den Bonus (Schutzring, Gürtel …) und seine Quellen. */
+  boost?: number;
+  boostFrom?: string;
   editable: boolean;
   onSave: (v: Value) => void;
   onRoll: (expr: string, target: number | null) => void;
@@ -52,12 +64,18 @@ function Field({
     } else onSave(local);
   };
 
-  const expr = fieldRollExpression(field, local, values);
-  const bonus = fieldBonus(field, local, values);
+  const raw = fieldBonus(field, local, values);
+  const bonus = raw === null ? null : raw + boost;
+  const expr =
+    boost && bonus !== null && field.roll
+      ? field.roll.replace('@', String(bonus)).replace('+-', '-')
+      : fieldRollExpression(field, local, values);
   const target = fieldRollTarget(field, local);
+  const magic = boost !== 0 && bonus !== null;
   // Modifikator (Attribut) bzw. Prozentziel (Wert × n) als Hinweis neben dem Wert.
-  const hint =
-    field.mod && bonus !== null
+  const hint = magic
+    ? `${field.mod ? '' : '→ '}${signed(bonus)} ✨`
+    : field.mod && bonus !== null
       ? signed(bonus)
       : target !== null && field.underMul
         ? `${target}%`
@@ -99,7 +117,7 @@ function Field({
         disabled={!editable}
         onChange={(e) => setLocal(e.target.value)}
         onBlur={commit}
-        placeholder={field.base && bonus !== null ? signed(bonus) : undefined}
+        placeholder={field.base && raw !== null ? signed(raw) : undefined}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       />
     );
@@ -111,7 +129,11 @@ function Field({
       <div className="field-input">
         {input}
         {hint && (
-          <span className="field-hint" data-testid={`hint-${field.key}`}>
+          <span
+            className={`field-hint${magic ? ' magic' : ''}`}
+            data-testid={`hint-${field.key}`}
+            title={magic ? t('magicBoost', { sources: boostFrom }) : undefined}
+          >
             {hint}
           </span>
         )}
@@ -129,6 +151,21 @@ function Field({
       </div>
     </div>
   );
+}
+
+/** Magischer Zuschlag eines Feldes: wirksamer minus gespeicherter Bonus, mit Quellen. */
+function magicBoost(c: Character, f: SheetField): { boost?: number; boostFrom?: string } {
+  const eff = magicValues(c);
+  if (eff === c.values || !f.roll?.includes('@')) return {};
+  const boost =
+    (fieldBonus(f, eff[f.key], eff) ?? 0) - (fieldBonus(f, c.values[f.key], c.values) ?? 0);
+  if (!boost) return {};
+  const fx = magicEffects(c.items);
+  const sets = Object.entries(fx.set)
+    .filter(([ab]) => ab === f.key || ab === f.base)
+    .map(([, s]) => s.name);
+  const saves = f.key.startsWith('save') ? fx.saves.map((s) => s.name) : [];
+  return { boost, boostFrom: [...new Set([...sets, ...saves])].join(', ') };
 }
 
 function Sheet({ c }: { c: Character }) {
@@ -238,6 +275,7 @@ function Sheet({ c }: { c: Character }) {
                 editable={editable}
                 onSave={(v) => save(f.key, v)}
                 onRoll={roll(f)}
+                {...magicBoost(c, f)}
               />
             ))}
           </div>

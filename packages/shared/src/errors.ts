@@ -115,6 +115,7 @@ const TEXTS = {
   unknownTemplate: ['Unbekannte Bogenvorlage.', 'Unknown sheet template.'],
   tooManyFields: ['Zu viele Felder.', 'Too many fields.'],
   sheetTooLarge: ['Der Bogen ist zu groß.', 'The sheet is too large.'],
+  attuneLimit: ['Höchstens {max} eingestimmte Gegenstände.', 'At most {max} attuned items.'],
   deathSaveNotDying: [
     'Todesrettungswürfe nur bei 0 TP (nicht stabil, nicht tot).',
     'Death saves only at 0 HP (not stable, not dead).',

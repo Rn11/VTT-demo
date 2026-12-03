@@ -2,8 +2,14 @@ import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import { DAMAGE_TYPE_TEMPLATE, type Character, type SheetItem } from '@vtt/shared';
 import {
   ARMOR_TEMPLATES,
+  ATTUNE_MAX,
+  MAGIC_TEMPLATES,
   armorOf,
+  attuneItem,
+  attunedCount,
   equipItem,
+  magicActive,
+  magicOf,
   SLOT_TEMPLATES,
   SCALE_MAX_LENGTH,
   SPELL_LEVEL_MAX,
@@ -21,6 +27,7 @@ import { SheetSpell } from './SheetSpell';
 import { DamageTypeSelect } from './DamageType';
 import { SheetRider } from './SheetRider';
 import { SheetArmor } from './SheetArmor';
+import { SheetMagic } from './SheetMagic';
 
 type Kind = SheetItem['kind'];
 
@@ -88,6 +95,16 @@ export function SheetItems({ c, kind, editable }: Props) {
   };
   const patch = (index: number, p: Partial<SheetItem>) =>
     save(latest.current.map((x, j) => (j === index ? { ...x, ...p } : x)));
+  /** Magie setzen bzw. entfernen (ohne Magie auch keine Einstimmung). */
+  const patchMagic = (index: number, magic: SheetItem['magic']) =>
+    save(
+      latest.current.map((x, j) => {
+        if (j !== index) return x;
+        const { magic: _m, attuned: _a, ...rest } = x;
+        if (!magic) return rest;
+        return { ...rest, magic, ...(magic.attune && x.attuned ? { attuned: true } : {}) };
+      }),
+    );
   /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
   const roll = (it: SheetItem) => {
     const w = weaponAttack(c, it);
@@ -103,14 +120,25 @@ export function SheetItems({ c, kind, editable }: Props) {
   };
   const withSlots = kind === 'ability' && SLOT_TEMPLATES.has(c.templateId);
   const withArmor = kind === 'item' && ARMOR_TEMPLATES.has(c.templateId);
+  const withMagic = kind === 'item' && MAGIC_TEMPLATES.has(c.templateId);
+  const attuned = attunedCount(c.items);
+  const attuneFull = attuned >= ATTUNE_MAX;
 
   return (
     <fieldset className="sheet-items" data-testid={`items-${kind}`}>
       <legend>{kind === 'item' ? t('inventory') : t('abilities')}</legend>
       {withArmor && <SheetArmor c={c} />}
+      {withMagic && c.items.some((it) => magicOf(it)?.attune) && (
+        <p className="attune-count small muted" data-testid="attune-count">
+          ✨ {t('attuneCount', { n: attuned, max: ATTUNE_MAX })}
+        </p>
+      )}
       {entries.length === 0 && <p className="muted small">{t('itemsEmpty')}</p>}
       {entries.map(({ it, index }) => (
-        <div key={index} className="sheet-item">
+        <div
+          key={index}
+          className={`sheet-item${withMagic && magicActive(it) ? ' magic-active' : ''}`}
+        >
           <div className="row">
             <CommitInput
               className="grow"
@@ -171,6 +199,25 @@ export function SheetItems({ c, kind, editable }: Props) {
                 onClick={() => save(equipItem(latest.current, index, !it.equipped))}
               >
                 🛡
+              </button>
+            )}
+            {withMagic && magicOf(it)?.attune && (
+              <button
+                type="button"
+                className="icon attune-toggle"
+                aria-pressed={!!it.attuned}
+                aria-label={`${it.attuned ? t('itemUnattune') : t('itemAttune')}: ${it.name}`}
+                title={
+                  it.attuned
+                    ? t('itemUnattune')
+                    : attuneFull
+                      ? t('attuneFull', { max: ATTUNE_MAX })
+                      : t('itemAttune')
+                }
+                disabled={!editable || (!it.attuned && attuneFull)}
+                onClick={() => save(attuneItem(latest.current, index, !it.attuned))}
+              >
+                ✨
               </button>
             )}
             {kind === 'item' ? (
@@ -301,6 +348,13 @@ export function SheetItems({ c, kind, editable }: Props) {
               editable={editable}
               name={it.name}
               onChange={(onHit) => patch(index, { onHit })}
+            />
+          )}
+          {withMagic && (
+            <SheetMagic
+              it={it}
+              editable={editable}
+              onChange={(magic) => patchMagic(index, magic)}
             />
           )}
           <SheetSpell

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Combat, Combatant } from './combat';
-import type { Character, Token } from './types';
+import type { Character, SheetItem, Token } from './types';
+import { withMagic } from './magic';
 import { fieldBonus, getTemplate } from './sheets';
 import { SPEED_ZERO } from './movement';
 import { SPELL_LEVEL_MAX } from './uses';
@@ -61,8 +62,11 @@ export const PASSIVE_BASE = 10;
 const PERCEPTION_FIELD = 'perception';
 
 /** Passive Wahrnehmung eines Bogens (Feld „Wahrnehmung“); ohne Bogen bzw. Feld 10. */
-export function passivePerception(c: Pick<Character, 'templateId' | 'values'> | null): number {
-  if (!c) return PASSIVE_BASE;
+export function passivePerception(
+  sheet: (Pick<Character, 'templateId' | 'values'> & { items?: readonly SheetItem[] }) | null,
+): number {
+  if (!sheet) return PASSIVE_BASE;
+  const c = withMagic(sheet);
   const field = getTemplate(c.templateId)
     .sections.flatMap((s) => s.fields)
     .find((f) => f.key === PERCEPTION_FIELD);

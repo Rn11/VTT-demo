@@ -3218,3 +3218,43 @@ button {
     animation: none;
   }
 }
+
+/* Magische Gegenstände: dezenter Schimmer an wirksamen, Einstimmungsknopf */
+.sheet-item.magic-active {
+  box-shadow: inset 2px 0 0 rgba(170, 140, 255, 0.55);
+}
+.attune-toggle[aria-pressed='false'] {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.attune-toggle[aria-pressed='true'] {
+  animation: attune-glow 0.9s ease-out;
+}
+@keyframes attune-glow {
+  from {
+    text-shadow: 0 0 10px rgba(190, 160, 255, 0.95);
+  }
+  to {
+    text-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .attune-toggle[aria-pressed='true'] {
+    animation: none;
+  }
+}
+.sheet-magic summary {
+  cursor: pointer;
+}
+.sheet-magic .row {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.sheet-magic select,
+.sheet-magic .num {
+  margin-left: 4px;
+}
+.field-hint.magic {
+  color: #b9a3ff;
+}

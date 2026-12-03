@@ -62,6 +62,16 @@ function monster(
   };
 }
 
+/** Gürtel der Riesenstärke (SRD 5.1): Schlüssel, Name, Seltenheit, Stärke. */
+const GIANT_BELTS = [
+  ['hill', 'Hügelriesenstärke', 'Hill', 'selten', 21],
+  ['stone', 'Steinriesenstärke', 'Stone', 'sehr selten', 23],
+  ['frost', 'Frostriesenstärke', 'Frost', 'sehr selten', 23],
+  ['fire', 'Feuerriesenstärke', 'Fire', 'sehr selten', 25],
+  ['cloud', 'Wolkenriesenstärke', 'Cloud', 'legendär', 27],
+  ['storm', 'Sturmriesenstärke', 'Storm', 'legendär', 29],
+] as const;
+
 function item(
   key: string,
   name: string,
@@ -1148,6 +1158,88 @@ const ITEMS: CompendiumEntry[] = [
     'Magische Waffe · ungewöhnlich',
     '',
     '+1 auf Angriffs- und Schadenswürfe.',
+  ),
+  item(
+    'weapon-plus-2',
+    'Waffe +2',
+    'Weapon, +2',
+    'Magische Waffe · selten',
+    '',
+    '+2 auf Angriffs- und Schadenswürfe.',
+  ),
+  item(
+    'weapon-plus-3',
+    'Waffe +3',
+    'Weapon, +3',
+    'Magische Waffe · sehr selten',
+    '',
+    '+3 auf Angriffs- und Schadenswürfe.',
+  ),
+  item(
+    'shield-plus-1',
+    'Schild +1',
+    'Shield +1',
+    'Schild · ungewöhnlich · +3 RK',
+    '',
+    'Schild mit +1 auf RK (zusätzlich zu +2).',
+  ),
+  item(
+    'shield-plus-2',
+    'Schild +2',
+    'Shield +2',
+    'Schild · selten · +4 RK',
+    '',
+    'Schild mit +2 auf RK (zusätzlich zu +2).',
+  ),
+  item(
+    'shield-plus-3',
+    'Schild +3',
+    'Shield +3',
+    'Schild · sehr selten · +5 RK',
+    '',
+    'Schild mit +3 auf RK (zusätzlich zu +2).',
+  ),
+  item(
+    'bracers-of-defense',
+    'Armschienen der Verteidigung',
+    'Bracers of Defense',
+    'Wundersamer Gegenstand · selten (Einstimmung)',
+    '',
+    '+2 auf RK ohne Rüstung und Schild.',
+  ),
+  item(
+    'gauntlets-of-ogre-power',
+    'Handschuhe der Ogerkraft',
+    'Gauntlets of Ogre Power',
+    'Wundersamer Gegenstand · ungewöhnlich (Einstimmung)',
+    '',
+    'Stärke wird 19 (keine Wirkung, wenn sie schon höher ist).',
+  ),
+  item(
+    'headband-of-intellect',
+    'Stirnband der Intelligenz',
+    'Headband of Intellect',
+    'Wundersamer Gegenstand · ungewöhnlich (Einstimmung)',
+    '',
+    'Intelligenz wird 19 (keine Wirkung, wenn sie schon höher ist).',
+  ),
+  item(
+    'amulet-of-health',
+    'Amulett der Gesundheit',
+    'Amulet of Health',
+    'Wundersamer Gegenstand · selten (Einstimmung)',
+    '',
+    'Konstitution wird 19 (keine Wirkung, wenn sie schon höher ist).',
+  ),
+  ...GIANT_BELTS.map(([key, de, en, rarity, score]) =>
+    item(
+      `belt-of-${key}-giant-strength`,
+      `Gürtel der ${de}`,
+      `Belt of ${en} Giant Strength`,
+      `Wundersamer Gegenstand · ${rarity} (Einstimmung)`,
+      '',
+      `Stärke wird ${score} (keine Wirkung, wenn sie schon höher ist).`,
+    ),
   ),
   item(
     'cloak-of-protection',

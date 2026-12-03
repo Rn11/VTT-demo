@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber } from './sheets';
 import { parseClasses, subclassOf } from './levelup';
+import { magicActive, magicEffects, magicOf, magicValues, type MagicSource } from './magic';
 
 /**
  * Rüstungsklasse aus angelegter Ausrüstung (D&D 5e, SRD 5.1): Rüstung + GES (leicht voll,
@@ -154,6 +155,8 @@ export interface AcBreakdown {
   /** Zu geringe Stärke für die Rüstung: geforderter Wert. */
   strNeed: number | null;
   stealthDis: boolean;
+  /** RK-Boni magischer Gegenstände (Schutzring, Schutzumhang, Armschienen). */
+  magic: MagicSource[];
 }
 
 const DEFAULT_SCORE = 10;
@@ -191,14 +194,21 @@ function unarmored(values: Values, withShield: boolean): { kind: UnarmoredKind; 
 }
 
 /** Rüstungsklasse aus Bogenwerten und angelegten Gegenständen. */
-export function computeAc(c: Pick<Sheet, 'values' | 'items'>): AcBreakdown {
+export function computeAc(
+  sheet: Pick<Sheet, 'values' | 'items'> & { templateId?: string },
+): AcBreakdown {
+  const c = { ...sheet, values: magicValues({ templateId: 'dnd5e', ...sheet }) };
   const body = equipped(c.items, false);
   const shieldItem = equipped(c.items, true);
   const shield = shieldItem ? { name: shieldItem.it.name, bonus: shieldItem.s.base } : null;
-  const bonus = shield?.bonus ?? 0;
+  const magic = magicEffects(c.items.filter((it) => !armorOf(it)))
+    .ac.filter((m) => !m.noArmor || (!body && !shield))
+    .map(({ name, bonus }) => ({ name, bonus }));
+  const bonus = (shield?.bonus ?? 0) + magic.reduce((s, m) => s + m.bonus, 0);
   if (!body) {
     const u = unarmored(c.values, shield !== null);
     return {
+      magic,
       ac: u.ac + bonus,
       armor: null,
       shield,
@@ -210,6 +220,7 @@ export function computeAc(c: Pick<Sheet, 'values' | 'items'>): AcBreakdown {
   const dex = dexPart(body.s.category, mod(c.values, 'dex'));
   const str = fieldNumber(c.values['str']) ?? DEFAULT_SCORE;
   return {
+    magic,
     ac: body.s.base + dex + bonus,
     armor: { name: body.it.name, base: body.s.base, dex },
     shield,
@@ -222,7 +233,7 @@ export function computeAc(c: Pick<Sheet, 'values' | 'items'>): AcBreakdown {
 /** Angelegt-Zustand der Rüstungen, zum Vergleich vor/nach einer Änderung. */
 const equipKey = (items: readonly SheetItem[]) =>
   items
-    .filter((it) => it.equipped && armorOf(it))
+    .filter((it) => (it.equipped && armorOf(it)) || (magicOf(it)?.ac && magicActive(it)))
     .map((it) => it.name)
     .join('\n');
 
