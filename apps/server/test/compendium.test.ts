@@ -216,7 +216,7 @@ describe('Kompendium-Sichtbarkeit', () => {
     const { visibleEntity } = await import('../src/visibility');
     const entry = { ...secretMonster, kind: 'item' as const, id: 'x', source: 'custom' as const };
     const viewer = { role: 'player' as const, playerId: 'p', name: 'P' };
-    const ctx = { activeSceneId: null, activeFog: null };
+    const ctx = { activeSceneId: null, activeFog: null, sight: () => null };
     expect(visibleEntity(viewer, 'compendium', entry, ctx)?.monster).toBeNull();
     expect(visibleEntity(viewer, 'compendium', { ...entry, kind: 'monster' }, ctx)).toBeNull();
   });

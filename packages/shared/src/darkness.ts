@@ -1,5 +1,6 @@
 import type { Scene, Token } from './types';
-import { blockingWalls, type Wall } from './walls';
+import { pointInPolygon } from './fog';
+import { blockingWalls, distanceToSegment, visibilityPolygon, type Wall } from './walls';
 
 /**
  * Ab dieser Dunkelheit brennt der Server sie für Spieler ins Kartenbild ein: Unbeleuchtetes wird
@@ -97,4 +98,67 @@ export function darkKey(scene: Pick<Scene, 'darkness'>, view: DarkView): string 
     h2 = Math.imul(h2 ^ c, 0x5bd1e995) + i;
   }
   return `d${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
+}
+
+/** Sichtlinien reichen wie im Browser über die ganze Karte; nur Wände begrenzen sie. */
+export const sightReach = (scene: Pick<Scene, 'mapWidth' | 'mapHeight'>): number =>
+  Math.hypot(scene.mapWidth, scene.mapHeight) * 1.05;
+
+/** Sichtbarer Bereich: Kreis, mit Wänden als Polygon darin (`poly` = [x, y, x, y, …]). */
+interface SightArea {
+  x: number;
+  y: number;
+  r: number;
+  poly: number[] | null;
+}
+
+/** Was ein Spieler in eingebrannter Dunkelheit sieht – dieselbe Geometrie wie sein Kartenbild. */
+export interface DarkSight {
+  lit: SightArea[];
+  /** Sichtlinien der eigenen Figuren; null = ohne Wände, alles Beleuchtete ist sichtbar. */
+  seen: SightArea[] | null;
+}
+
+export function darkSight(view: DarkView, reach: number): DarkSight {
+  const walled = view.walls.length > 0;
+  const lit = view.lights.map((c) => ({
+    ...c,
+    poly: walled ? visibilityPolygon(c.x, c.y, c.r, view.walls) : null,
+  }));
+  const seen =
+    walled && view.eyes.length
+      ? view.eyes.map((e) => ({
+          x: e.x,
+          y: e.y,
+          r: reach,
+          poly: visibilityPolygon(e.x, e.y, reach, view.walls),
+        }))
+      : null;
+  return { lit, seen };
+}
+
+function polygonEdgeDistance(poly: readonly number[], x: number, y: number): number {
+  let best = Infinity;
+  const n = poly.length / 2;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const w: Wall = [poly[2 * j]!, poly[2 * j + 1]!, poly[2 * i]!, poly[2 * i + 1]!];
+    best = Math.min(best, distanceToSegment(x, y, w));
+  }
+  return best;
+}
+
+function inArea(a: SightArea, x: number, y: number, pad: number): boolean {
+  if (Math.hypot(x - a.x, y - a.y) > a.r + pad) return false;
+  if (!a.poly) return true;
+  return pointInPolygon(a.poly, x, y) || (pad > 0 && polygonEdgeDistance(a.poly, x, y) <= pad);
+}
+
+/** Liegt der Punkt in Sichtlinie eigener Figuren (ohne Wände: immer)? */
+export function inSightLine(s: DarkSight, x: number, y: number, pad = 0): boolean {
+  return !s.seen || s.seen.some((a) => inArea(a, x, y, pad));
+}
+
+/** Liegt der Punkt (mit Rand `pad`, z. B. Figurradius) im Licht und in Sichtlinie? */
+export function seesInDark(s: DarkSight, x: number, y: number, pad = 0): boolean {
+  return s.lit.some((a) => inArea(a, x, y, pad)) && inSightLine(s, x, y, pad);
 }

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DARK_BURN_MIN, darkKey, darkView, isDarkBurned, litCircles } from '../src/darkness';
+import {
+  DARK_BURN_MIN,
+  darkKey,
+  darkSight,
+  darkView,
+  isDarkBurned,
+  litCircles,
+  seesInDark,
+} from '../src/darkness';
 import type { Door, Wall } from '../src/walls';
 
 const scene = {
@@ -59,5 +67,21 @@ describe('Dunkelheit einbrennen', () => {
     expect(darkView(scene, [elf], 'p1').lights).toEqual([{ x: 200, y: 100, r: 225 }]);
     expect(darkView(scene, [elf], 'p2').lights).toEqual([]);
     expect(darkView(scene, [{ ...elf, sceneId: 'andere' }], 'p1').lights).toEqual([]);
+  });
+});
+
+describe('Sicht in der Dunkelheit (Datenverkehr)', () => {
+  it('sieht nur Beleuchtetes, Wände und Sichtlinien schneiden ab', () => {
+    const view = { lights: [{ x: 100, y: 100, r: 100 }], walls: [], eyes: [] };
+    const open = darkSight(view, 2000);
+    expect(seesInDark(open, 150, 100)).toBe(true);
+    expect(seesInDark(open, 230, 100)).toBe(false);
+    // Rand: Figur ragt ins Licht.
+    expect(seesInDark(open, 230, 100, 40)).toBe(true);
+
+    const wall: Wall = [140, 0, 140, 200];
+    const walled = darkSight({ ...view, walls: [wall], eyes: [{ x: 100, y: 100 }] }, 2000);
+    expect(seesInDark(walled, 120, 100)).toBe(true);
+    expect(seesInDark(walled, 170, 100)).toBe(false);
   });
 });

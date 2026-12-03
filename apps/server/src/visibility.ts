@@ -1,7 +1,19 @@
-import type { Adventure, Combat, EntityKind, EntityMap, Fog, Message, Snapshot } from '@vtt/shared';
-import { audioForPlayer, isRevealed } from '@vtt/shared';
+import type {
+  Adventure,
+  Combat,
+  EntityKind,
+  EntityMap,
+  Fog,
+  Message,
+  Scene,
+  Snapshot,
+  Token,
+} from '@vtt/shared';
+import { audioForPlayer } from '@vtt/shared';
 import type { AdventureData } from './repo';
-import { toAdventure } from './repo';
+import type { Db } from './db';
+import { toAdventure, toToken } from './repo';
+import { playerSight, tokenUnderFogVisible, type PlayerSight } from './sight';
 
 /**
  * Wer schaut zu? Der Spielleiter sieht alles, Spieler nur das Freigegebene.
@@ -14,6 +26,48 @@ export interface VisibilityContext {
   activeSceneId: string | null;
   /** Nebel der aktiven Szene (null = keine aktive Szene). */
   activeFog: Fog | null;
+  /**
+   * Sicht eines Spielers auf der aktiven Szene (Dunkelheit, Wände); null = nur Nebel prüfen.
+   * Pflichtfeld, damit kein Aufrufer die Dunkelheit versehentlich übergeht.
+   */
+  sight: (playerId: string) => PlayerSight | null;
+}
+
+/**
+ * Sichtbarkeit für die aktive Szene samt Dunkelheit. Figuren werden erst bei Bedarf geladen,
+ * die Sicht je Spieler einmal berechnet (Kontext lebt nur für eine Verteilung).
+ */
+export function visibilityContext(
+  activeSceneId: string | null,
+  scene: Scene | null,
+  loadTokens: () => readonly Token[],
+): VisibilityContext {
+  const sights = new Map<string, PlayerSight>();
+  let tokens: readonly Token[] | null = null;
+  return {
+    activeSceneId,
+    activeFog: scene?.fog ?? null,
+    sight: (playerId) => {
+      if (!scene) return null;
+      let s = sights.get(playerId);
+      if (!s) {
+        tokens ??= loadTokens();
+        s = playerSight(scene, tokens, playerId);
+        sights.set(playerId, s);
+      }
+      return s;
+    },
+  };
+}
+
+/** Figuren einer Szene (leer ohne Szene). */
+export function sceneTokens(db: Db, adventureId: string, scene: Scene | null): Token[] {
+  if (!scene) return [];
+  return (
+    db
+      .prepare('SELECT * FROM tokens WHERE scene_id = ? AND adventure_id = ?')
+      .all(scene.id, adventureId) as Record<string, unknown>[]
+  ).map(toToken);
 }
 
 export function visibleEntity<K extends EntityKind>(
@@ -30,14 +84,20 @@ export function visibleEntity<K extends EntityKind>(
     }
     case 'player':
       return item;
-    case 'scene':
-      return (item as EntityMap['scene']).id === ctx.activeSceneId ? item : null;
+    case 'scene': {
+      const sc = item as EntityMap['scene'];
+      if (sc.id !== ctx.activeSceneId) return null;
+      // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
+      const sight = ctx.sight(viewer.playerId);
+      if (!sight) return item;
+      return { ...sc, walls: sight.walls(sc.walls), doors: sight.doors(sc.doors) } as EntityMap[K];
+    }
     case 'token': {
       const t = item as EntityMap['token'];
-      if (t.hidden || t.sceneId !== ctx.activeSceneId) return null;
-      // Eigene Figuren bleiben sichtbar, fremde nur außerhalb des Nebels.
+      // Eigene Figuren bleiben sichtbar, fremde nur außerhalb des Nebels und nicht im Dunkeln.
+      if (!tokenUnderFogVisible(t, viewer.playerId, ctx.activeSceneId, ctx.activeFog)) return null;
       const own = t.ownerPlayerId === viewer.playerId;
-      if (!own && ctx.activeFog && !isRevealed(ctx.activeFog, t.x, t.y)) return null;
+      if (!own && ctx.sight(viewer.playerId)?.seesToken(t) === false) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs).
       const shown = { ...t, characterId: null };
@@ -92,8 +152,12 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
     if (m.whisperTo && !m.whisperTo.includes(viewer.playerId)) return null;
   }
   // Angriffe: RK bleibt SL-Wissen, unsichtbare Ziele fallen weg.
+  // Eigene Würfe: Ziele, die nur der Werfer sieht (z. B. per Dunkelsicht), bleiben bei ihm.
+  const mine = m.authorId === viewer.playerId;
   if (m.attack) {
-    const targets = m.attack.targets.filter((x) => !x.secret).map((x) => ({ ...x, ac: null }));
+    const targets = m.attack.targets
+      .filter((x) => mine || !x.secret)
+      .map((x) => ({ ...x, ac: null }));
     // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     return { ...m, attack: { ...m.attack, targets, damage } };
@@ -101,7 +165,7 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
   // Rettungswürfe: verdeckte Ziele fallen weg, Würfe der SL zeigen nur das Ergebnis.
   if (m.save) {
     const targets = m.save.targets
-      .filter((x) => !x.secret)
+      .filter((x) => mine || !x.secret)
       .map((x) => (x.byGm ? { ...x, roll: null } : x));
     return { ...m, save: { ...m.save, targets } };
   }
@@ -137,10 +201,11 @@ export function buildSnapshot(
   now: number,
 ): Snapshot {
   const activeSceneId = data.adventure.activeSceneId;
-  const ctx: VisibilityContext = {
+  const ctx = visibilityContext(
     activeSceneId,
-    activeFog: data.scenes.find((s) => s.id === activeSceneId)?.fog ?? null,
-  };
+    data.scenes.find((s) => s.id === activeSceneId) ?? null,
+    () => data.tokens.filter((t) => t.sceneId === activeSceneId),
+  );
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
     adventure,

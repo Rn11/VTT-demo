@@ -13,7 +13,7 @@ import {
 import type { Db } from './db';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
-import { visibleEntity, type Viewer } from './visibility';
+import { sceneTokens, visibilityContext, visibleEntity, type Viewer } from './visibility';
 
 export interface AttackRequest {
   targetIds: string[];
@@ -51,7 +51,11 @@ export function resolveAttack(
   const scene = ctx.activeSceneId
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;
-  const vis = { activeSceneId: ctx.activeSceneId, activeFog: scene?.fog ?? null };
+  // Wen der Spieler angreifen darf: was er sieht (auch Dunkelheit). „Geheim“: für Spieler ohne eigene Sicht unsichtbar
+  // (Nebel, versteckt, Dunkelheit); der Angreifer selbst sieht seine Ziele trotzdem.
+  const vis = visibilityContext(ctx.activeSceneId, scene, () =>
+    sceneTokens(ctx.db, ctx.advId, scene),
+  );
   const die = attackD20(roll);
   const nat = die === 20 ? 20 : die === 1 ? 1 : null;
   const targets = [...new Set(req.targetIds)].map((id) => {

@@ -93,6 +93,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 42. ✓ **[+] Angriffe mit Zusatzwirkung:** Treffer löst Rettungswurf der getroffenen Ziele aus (eigene Protokollzeile),
     NSC würfelt der Server bei SL-Angriffen sofort, Spieler selbst; Misserfolg setzt Zustand mit Dauer bzw. Zusatzschaden (halb bei Erfolg).
     Kompendium-Monster ausgezeichnet (Ghul lähmt, Wolf wirft um, Riesenspinne Gift), im Bogen je Waffe/Schnellwurf einstellbar (✦).
+43. ✓ **[+] Dunkelheit dicht:** Spieler bekommen fremde Figuren in tiefer Dunkelheit nur, wenn ihre Figuren sie sehen
+    (Licht, Dunkelsicht, Sichtlinie; Lichtquellen in Sichtlinie auch von weitem). Wände (nur bekannte Teilstücke)/Türen nur am Sichtbereich, unter aufgedecktem
+    Nebel oder ertastet (3 Felder um eigene Figuren) – der Grundriss (z. B. Baukasten-Karten) bleibt geheim.
 
 ## Später / offen
 

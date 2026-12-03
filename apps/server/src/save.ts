@@ -14,7 +14,13 @@ import {
 import type { Db } from './db';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError } from './actions';
-import { visibleEntity, visibleMessage, type Viewer } from './visibility';
+import {
+  sceneTokens,
+  visibilityContext,
+  visibleEntity,
+  visibleMessage,
+  type Viewer,
+} from './visibility';
 
 interface SaveCtx {
   db: Db;
@@ -59,7 +65,9 @@ function visibilityOf(ctx: SaveCtx) {
   const scene = ctx.activeSceneId
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;
-  return { activeSceneId: ctx.activeSceneId, activeFog: scene?.fog ?? null };
+  return {
+    vis: visibilityContext(ctx.activeSceneId, scene, () => sceneTokens(ctx.db, ctx.advId, scene)),
+  };
 }
 
 /**
@@ -72,7 +80,7 @@ export function castSpell(
   rng: Rng,
 ): { roll: ReturnType<typeof rollDice> | null; save: SaveResult } {
   if (req.damage) parseDice(req.damage);
-  const vis = visibilityOf(ctx);
+  const { vis } = visibilityOf(ctx);
   const targets: SaveTarget[] = [...new Set(req.targetIds)].map((id) => {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? notFound('token');
     if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound('token');
