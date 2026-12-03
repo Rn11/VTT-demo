@@ -168,8 +168,11 @@ const RECIPES: Record<SfxKind, (ctx: Ctx, out: AudioNode, t: number, strength: n
     }
   },
   ping(ctx, out, t) {
+    // Sonar: heller Doppelton, danach zwei leisere Echos wie die Wellenringe.
     tone(ctx, out, { t, freq: 1320, peak: 0.16, decay: 0.18 });
     tone(ctx, out, { t: t + 0.11, freq: 1760, peak: 0.12, decay: 0.25 });
+    tone(ctx, out, { t: t + 0.32, freq: 1760, peak: 0.045, decay: 0.3 });
+    tone(ctx, out, { t: t + 0.55, freq: 1760, peak: 0.018, decay: 0.35 });
   },
   damage(ctx, out, t) {
     tone(ctx, out, { t, freq: 140, to: 50, peak: 0.45, decay: 0.22 });

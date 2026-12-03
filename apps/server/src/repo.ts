@@ -23,11 +23,12 @@ import type {
   DrawingKind,
   Scene,
   Token,
+  SceneParticles,
   Weather,
   Wall,
   Door,
 } from '@vtt/shared';
-import { EMPTY_COMBAT, EMPTY_FOG, WEATHERS, upgradeAudio } from '@vtt/shared';
+import { EMPTY_COMBAT, EMPTY_FOG, SCENE_PARTICLES, WEATHERS, upgradeAudio } from '@vtt/shared';
 import type { Db } from './db';
 
 /* Zeilen aus SQLite haben einen null-Prototyp; wir lesen sie über diese Hilfstypen. */
@@ -93,6 +94,9 @@ export const toScene = (r: Row): Scene => ({
   darkness: Number(r.darkness ?? 0),
   weather: (WEATHERS as readonly string[]).includes(str(r.weather ?? 'none'))
     ? (str(r.weather) as Weather)
+    : 'none',
+  particles: (SCENE_PARTICLES as readonly string[]).includes(str(r.particles ?? 'none'))
+    ? (str(r.particles) as SceneParticles)
     : 'none',
   walls: parseJson<Wall[]>(r.walls, []),
   doors: parseJson<Door[]>(r.doors, []),
