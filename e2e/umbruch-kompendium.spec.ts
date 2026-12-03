@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /*
- * Kompendium-Liste: lange Untertitel (z. B. Delta Green mit SAN-Verlust) brechen um,
+ * Läuft nach table.spec (richtet das Konto ein). Kompendium-Liste: lange Untertitel (z. B. Delta Green mit SAN-Verlust) brechen um,
  * die Seitenleiste scrollt nie quer, der Ziehgriff überlappt keinen Text. Breit und Handy.
  */
 
