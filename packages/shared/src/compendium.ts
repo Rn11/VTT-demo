@@ -2,6 +2,7 @@ import { mentionsConcentration } from './concentration';
 import { z } from 'zod';
 import type { QuickRoll, SheetItem, WeaponAbility } from './types';
 import { parseAttackRange } from './range';
+import { darkvisionMeters } from './lighting';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 import { parseRider, type AttackRider } from './attack';
@@ -349,6 +350,8 @@ export function monsterSheetValues(
     features: m.traits.map((t) => `${t.name}: ${t.text}`).join('\n\n'),
     attacks: m.actions.map((a) => `${a.name}: ${a.text}`).join('\n\n'),
   };
+  const dv = darkvisionMeters(m.senses);
+  if (dv > 0) values['darkvision'] = dv;
   ABILITY_KEYS.forEach((k, i) => (values[k] = m.abilities[i]!));
   for (const [k, v] of Object.entries(m.bonuses)) values[k] = v;
   return { ...values, ...defenseSheetValues(m, lang) };

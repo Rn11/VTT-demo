@@ -8,6 +8,8 @@ import {
   type CoverChoice,
   COVER_AC,
   blockingWalls,
+  bestView,
+  sightAdvantage,
   cellsBetween,
   classifyAttack,
   metersPerCell,
@@ -320,6 +322,17 @@ function attackSituation(
           (c) => c.characterId === as || (!!c.tokenId && (c.tokenId === as || mine.has(c.tokenId))),
         )
       : [];
+  if (scene && target && self.tokens.length) {
+    const all = sceneTokens(ctx.db, ctx.advId, scene);
+    sources.push(
+      ...sightAdvantage(
+        bestView(scene, all, self.tokens, [target]),
+        bestView(scene, all, [target], self.tokens),
+        self.conditions,
+        target.conditions,
+      ),
+    );
+  }
   if (combat && target && dodging(combat, target))
     sources.push({ reason: 'dodge', effect: 'disadvantage' });
   if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });

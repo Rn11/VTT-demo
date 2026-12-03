@@ -688,9 +688,12 @@ describe('Licht und Dunkelheit', () => {
     expect(tooBright.type).toBe('error');
 
     // Dunkelsicht: SL setzt sie, Spieler nicht; Grenze wie beim Licht.
+    // Fremde Dunkelsicht bleibt SL-Wissen (Spieler sehen 0).
     const dv = a.next((m) => m.type === 'upsert' && m.kind === 'token');
+    const dvGm = g.next((m) => m.type === 'upsert' && m.kind === 'token');
     g.send({ type: 'token.update', id: torch.id, darkvision: 12 });
-    await expect(dv).resolves.toMatchObject({ item: { id: torch.id, darkvision: 12 } });
+    await expect(dvGm).resolves.toMatchObject({ item: { id: torch.id, darkvision: 12 } });
+    await expect(dv).resolves.toMatchObject({ item: { id: torch.id, darkvision: 0 } });
     const dvDenied = await a.act({ type: 'token.update', id: torch.id, darkvision: 6 }, isError);
     expect(dvDenied.type).toBe('error');
     const dvTooFar = await g.act({ type: 'token.update', id: torch.id, darkvision: 99 }, isError);

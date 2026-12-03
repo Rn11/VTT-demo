@@ -4,9 +4,9 @@ import {
   adjacent,
   characterQuickRolls,
   combatantOfToken,
-  blockingWalls,
+  bestView,
   clearReady,
-  crossesWall,
+  DIM_PASSIVE_PENALTY,
   hideOutcome,
   passivePerception,
   type Readied,
@@ -277,12 +277,14 @@ function tokenPlayerSide(ctx: CombatCtx, t: Token): boolean {
 interface Watcher {
   name: string;
   passive: number;
+  /** Sieht den Versteckenden klar (hell, offen): dann ist Verstecken unmöglich. */
+  clear: boolean;
 }
 
 /**
- * Feinde, die den Versteckenden sehen könnten: Kampfteilnehmer der anderen Seite auf der
- * aktiven Szene, nicht verdeckt, wach und ohne Wand bzw. geschlossene Tür dazwischen.
- * Ohne eigene Figur: keine.
+ * Feinde, die den Versteckenden wahrnehmen könnten: Kampfteilnehmer der anderen Seite auf der
+ * aktiven Szene, nicht verdeckt, wach, mit Sicht (Wände, Licht, Dunkelsicht). Dämmrig gesehen:
+ * passive Wahrnehmung −5. Ohne eigene Figur: keine.
  */
 function watchers(ctx: CombatCtx, combat: Combat, cur: Combatant, side: boolean): Watcher[] {
   const sceneId = ctx.adv.activeSceneId;
@@ -291,9 +293,9 @@ function watchers(ctx: CombatCtx, combat: Combat, cur: Combatant, side: boolean)
     : null;
   const mine = ownTokens(ctx, cur);
   if (!scene || !mine.length) return [];
-  const walls = blockingWalls(scene.walls, scene.doors);
+  const all = sceneTokens(ctx.db, ctx.adv.id, scene);
   const ids = new Set(mine.map((t) => t.id));
-  return sceneTokens(ctx.db, ctx.adv.id, scene)
+  return all
     .filter(
       (t) =>
         !ids.has(t.id) &&
@@ -301,20 +303,50 @@ function watchers(ctx: CombatCtx, combat: Combat, cur: Combatant, side: boolean)
         !t.hidden &&
         (t.hp === null || t.hp > 0) &&
         !t.conditions.some((c) => UNAWARE.includes(c)) &&
-        tokenPlayerSide(ctx, t) !== side &&
-        mine.some((m) => !crossesWall(t.x, t.y, m.x, m.y, walls)),
+        tokenPlayerSide(ctx, t) !== side,
     )
-    .map((t) => {
+    .flatMap((t) => {
+      const view = bestView(scene, all, [t], mine);
+      if (view === 'none') return [];
       const c = t.characterId
         ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.adv.id)
         : undefined;
-      return { name: t.name, passive: passivePerception(c ?? null) };
+      const base = passivePerception(c ?? null);
+      const passive = view === 'obscured' ? base - DIM_PASSIVE_PENALTY : base;
+      return [{ name: t.name, passive, clear: view === 'clear' }];
     });
 }
 
+/** Nur für die SL: wer klar sieht bzw. welche passiven Werte zählten. */
+function postHideDetail(ctx: CombatCtx, seen: readonly Watcher[]): void {
+  const secretLog = (text: string, key: string, list: string) =>
+    ctx.post(
+      {
+        kind: 'system',
+        text,
+        i18n: { key, params: { list } },
+        roll: null,
+        hidden: true,
+        characterName: null,
+        target: null,
+      },
+      true,
+    );
+  const clear = seen.filter((w) => w.clear).map((w) => w.name);
+  if (clear.length) {
+    const list = clear.join(', ');
+    secretLog(`Klar gesehen von: ${list}`, 'logHideClear', list);
+    return;
+  }
+  if (!seen.length) return;
+  const list = seen.map((w) => `${w.name} ${w.passive}`).join(', ');
+  secretLog(`Passive Wahrnehmung: ${list}`, 'logHideDetail', list);
+}
+
 /**
- * Heimlichkeitswurf gegen die passive Wahrnehmung sichtbarer Feinde. Erfolg (alle erreicht):
- * Zustand „versteckt“. Spieler sehen nur Wurf und Ergebnis, die Werte der Feinde nur die SL.
+ * Heimlichkeitswurf gegen die passive Wahrnehmung sehender Feinde. Sieht ein Feind klar (helles
+ * Licht, keine Deckung), misslingt es immer. Erfolg: Zustand „versteckt“. Spieler sehen nur Wurf
+ * und Ergebnis, Werte und Sicht der Feinde nur die SL.
  */
 function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character | undefined): void {
   const roll = rollDice(stealthExpression(sheet), rng);
@@ -330,10 +362,12 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     target: null,
   });
   const seen = watchers(ctx, combat, cur, side);
-  const ok = hideOutcome(
-    roll.total,
-    seen.map((w) => w.passive),
-  );
+  const ok =
+    !seen.some((w) => w.clear) &&
+    hideOutcome(
+      roll.total,
+      seen.map((w) => w.passive),
+    );
   const params = { name: cur.name, total: roll.total };
   ctx.post({
     kind: 'system',
@@ -344,21 +378,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     characterName: null,
     target: null,
   });
-  if (seen.length) {
-    const list = seen.map((w) => `${w.name} ${w.passive}`).join(', ');
-    ctx.post(
-      {
-        kind: 'system',
-        text: `Passive Wahrnehmung: ${list}`,
-        i18n: { key: 'logHideDetail', params: { list } },
-        roll: null,
-        hidden: true,
-        characterName: null,
-        target: null,
-      },
-      true,
-    );
-  }
+  postHideDetail(ctx, seen);
   if (!ok) return;
   const cctx = conditionCtx(ctx);
   if (sheet) setSheetCondition(cctx, sheet.id, 'hidden', true);

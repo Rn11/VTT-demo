@@ -1,4 +1,13 @@
-import { TOKEN_HP_MAX, TOKEN_HP_MIN, getTemplate, type Character, type Token } from '@vtt/shared';
+import {
+  LIGHT_MAX,
+  TOKEN_HP_MAX,
+  TOKEN_HP_MIN,
+  getTemplate,
+  metersToCells,
+  type Character,
+  type Scene,
+  type Token,
+} from '@vtt/shared';
 import type { Db } from './db';
 import { toToken } from './repo';
 
@@ -31,6 +40,23 @@ export function hpFromSheet(
   const max = sheetNumber(c.values['hpMax'], 1);
   const temp = sheetHasField(c, 'hpTemp') ? sheetNumber(c.values['hpTemp'], 0) : t.hpTemp;
   return { hp: hp ?? t.hp, hpMax: max ?? t.hpMax, hpTemp: tempOrNull(temp) };
+}
+
+/** Höchste Dunkelsicht im Bogen (Meter). */
+const SHEET_DARKVISION_MAX = 1000;
+
+/**
+ * Dunkelsicht der Figur (Felder) aus dem Bogenfeld `darkvision` (Meter, Szenenraster).
+ * Leeres Feld oder keine Szene: Wert der Figur bleibt (zurücknehmen mit 0).
+ */
+export function darkvisionFromSheet(
+  c: Character,
+  scene: Pick<Scene, 'gridDistance' | 'gridUnit'> | undefined,
+  current: number,
+): number {
+  const m = sheetNumber(c.values['darkvision'], 0, SHEET_DARKVISION_MAX);
+  if (m === null || !scene) return current;
+  return Math.min(LIGHT_MAX, metersToCells(scene, m));
 }
 
 /** Alle Figuren, die mit diesem Bogen verknüpft sind. */

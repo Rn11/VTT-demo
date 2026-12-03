@@ -99,8 +99,8 @@ export function visibleEntity<K extends EntityKind>(
       const own = t.ownerPlayerId === viewer.playerId;
       if (!own && ctx.sight(viewer.playerId)?.seesToken(t) === false) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
-      // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs).
-      const shown = { ...t, characterId: null };
+      // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Dunkelsicht ebenso (Monsterwerte).
+      const shown = { ...t, characterId: null, ...(own ? {} : { darkvision: 0 }) };
       return (
         own || t.hpVisible ? shown : { ...shown, hp: null, hpMax: null, hpTemp: null }
       ) as EntityMap[K];
