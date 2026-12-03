@@ -224,7 +224,8 @@ function finishSaves(ctx: Ctx, updated: { message: Message; failed: string[] }):
 
 /**
  * Zusatzwirkung eines Angriffs: getroffene Ziele bekommen einen Rettungswurf (eigene Nachricht
- * wie ein Zauber). NSC-Ziele würfelt der Server sofort, Spieler würfeln ihre Figuren selbst.
+ * wie ein Zauber). Bei Angriffen der SL würfelt der Server NSC-Ziele sofort; Spieler würfeln
+ * ihre Figuren selbst.
  */
 function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng): void {
   const { db, adv, conn } = ctx;
@@ -241,6 +242,8 @@ function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng):
     characterName: attackMsg.characterName,
     target: null,
   });
+  // Nur Angriffe der SL würfeln NSC sofort; bei Spielern würfelt die SL selbst (wie bei Zaubern).
+  if (conn.viewer.role !== 'gm') return;
   const npcs = npcTargets(saveCtx, save.targets);
   if (npcs.length === 0) return;
   const gmCtx = { ...saveCtx, viewer: GM_SERVER };

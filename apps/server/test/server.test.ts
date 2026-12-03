@@ -2512,6 +2512,20 @@ describe('Angriffe mit Zusatzwirkung', () => {
       (m) => tokOf(m)?.id === ada.id && !!tokOf(m)!.conditions.includes('paralyzed'),
     );
 
+    // Angriff eines Spielers: NSC-Rettung bleibt offen, die SL würfelt sie selbst.
+    const byPlayer = msgOf(
+      await a.act(
+        {
+          type: 'dice.roll',
+          expression: '15',
+          label: 'Dolch',
+          attack: { targetIds: [orc.id], onHit },
+        },
+        (m) => !!msgOf(m)?.save && msgOf(m)?.text === 'Dolch',
+      ),
+    )!;
+    expect(byPlayer.save!.targets[0]).toMatchObject({ tokenId: orc.id, outcome: 'pending' });
+
     // Kaputter Zusatzschaden fällt vor dem Wurf auf.
     const bad = await g.act(
       {

@@ -91,7 +91,7 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     die Rettung neu (Erfolg beendet), Ablauf, Entfernen oder Kampfende nimmt den Zustand ab. Kompendium liest Zustand, Dauer und
     Wiederholung aus dem Text; im Bogen einstellbar. Neuer Zustand „gelähmt“.
 42. ✓ **[+] Angriffe mit Zusatzwirkung:** Treffer löst Rettungswurf der getroffenen Ziele aus (eigene Protokollzeile),
-    NSC würfelt der Server sofort, Spieler selbst; Misserfolg setzt Zustand mit Dauer bzw. Zusatzschaden (halb bei Erfolg).
+    NSC würfelt der Server bei SL-Angriffen sofort, Spieler selbst; Misserfolg setzt Zustand mit Dauer bzw. Zusatzschaden (halb bei Erfolg).
     Kompendium-Monster ausgezeichnet (Ghul lähmt, Wolf wirft um, Riesenspinne Gift), im Bogen je Waffe/Schnellwurf einstellbar (✦).
 
 ## Später / offen

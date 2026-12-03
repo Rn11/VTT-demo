@@ -360,7 +360,8 @@ export const de = {
   riderNone: 'keine Zusatzwirkung',
   riderDc: 'SG der Zusatzwirkung',
   riderDamage: 'Zusatzschaden bei Misserfolg (z. B. 2W8)',
-  riderHint: 'Getroffene Ziele würfeln {save} gegen SG {dc}; NSC würfelt der Server sofort.',
+  riderHint:
+    'Getroffene Ziele würfeln {save} gegen SG {dc}; bei Angriffen der SL würfelt der Server NSC sofort.',
   riderSummary: '✦ {save} SG {dc}',
   effectSaveHint: 'Rettungswurf am Ende jedes eigenen Zugs (SG {dc}); Erfolg beendet den Effekt.',
   spellCast: 'Wirken',
