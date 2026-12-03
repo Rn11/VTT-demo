@@ -16,13 +16,20 @@ export interface Mote {
   glow: boolean;
 }
 
-/** Bildschirmfläche pro Teilchen und Obergrenze (Handys bekommen so automatisch weniger). */
+/**
+ * Bildschirmfläche pro Teilchen und Obergrenze (Handys bekommen so automatisch weniger).
+ * Bewusst spärlich: Stimmung im Hintergrund, kein Gestöber über der Karte.
+ */
 const DENSITY: Record<SceneParticles, { per: number; max: number }> = {
   none: { per: 0, max: 0 },
-  fireflies: { per: 26000, max: 48 },
-  dust: { per: 9000, max: 110 },
-  ash: { per: 8000, max: 120 },
+  fireflies: { per: 110000, max: 12 },
+  dust: { per: 45000, max: 26 },
+  ash: { per: 45000, max: 26 },
 };
+/** Mindestens so viele Teilchen, damit kleine Fenster nicht leer wirken. */
+const MIN_MOTES = 3;
+/** Jedes n-te Ascheteilchen ist Glut. */
+const EMBER_EVERY = 8;
 
 /** Rand, damit Teilchen weich hinein- und hinauswandern. */
 const PAD = 40;
@@ -33,7 +40,7 @@ const around = (v: number, size: number) => wrap(v + PAD, size + 2 * PAD) - PAD;
 export function moteCount(kind: SceneParticles, width: number, height: number): number {
   const d = DENSITY[kind];
   if (!d.per) return 0;
-  return Math.min(d.max, Math.max(6, Math.round((width * height) / d.per)));
+  return Math.min(d.max, Math.max(MIN_MOTES, Math.round((width * height) / d.per)));
 }
 
 /**
@@ -65,7 +72,7 @@ export function moteAt(
         x: around(x, w),
         y: around(y, h),
         size: 2.4 + depth * 2.2,
-        alpha: 0.08 + 0.92 * blink ** 3,
+        alpha: 0.05 + 0.6 * blink ** 3,
         color: 0xd6f56e,
         glow: true,
       };
@@ -79,14 +86,14 @@ export function moteAt(
         x: around(x, w),
         y: around(y, h),
         size: 1.2 + depth * 1.6,
-        alpha: 0.25 + depth * 0.25 + sparkle * 0.5,
+        alpha: 0.15 + depth * 0.15 + sparkle * 0.35,
         color: 0xf4e7c6,
         glow: false,
       };
     }
     case 'ash': {
-      // Jedes sechste Teilchen ist Glut: steigt auf und flackert. Der Rest fällt als Asche.
-      if (i % 6 === 0) {
+      // Jedes achte Teilchen ist Glut: steigt auf und flackert. Der Rest fällt als Asche.
+      if (i % EMBER_EVERY === 0) {
         const x = x0 + Math.sin(t * 1.3 + phase) * 12 + t * 6;
         const y = y0 - t * (22 + depth * 26);
         const flicker = 0.55 + 0.45 * Math.sin(t * (7 + depth * 5) + phase);
@@ -94,7 +101,7 @@ export function moteAt(
           x: around(x, w),
           y: around(y, h),
           size: 1.6 + depth * 1.6,
-          alpha: 0.4 + 0.6 * flicker,
+          alpha: 0.25 + 0.4 * flicker,
           color: 0xffa040,
           glow: true,
         };
@@ -105,7 +112,7 @@ export function moteAt(
         x: around(x, w),
         y: around(y, h),
         size: 1.6 + depth * 2,
-        alpha: 0.5 + depth * 0.3,
+        alpha: 0.3 + depth * 0.2,
         color: 0xddd6cc,
         glow: false,
       };

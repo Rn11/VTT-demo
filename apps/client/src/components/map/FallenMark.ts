@@ -5,7 +5,7 @@ import { easeOut } from '../../lib/easing';
 /** Dauer des Fallens (ms): Risse ziehen sich über das Bild, Rauch steigt auf. */
 export const FALL_MS = 800;
 /** Rauchwölkchen beim Fallen. */
-const PUFFS = 7;
+const PUFFS = 4;
 /** Abgedunkeltes Bild gefallener Figuren. */
 export const FALLEN_TINT = 0x6f6a64;
 

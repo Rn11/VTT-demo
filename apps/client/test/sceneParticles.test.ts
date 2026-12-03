@@ -20,17 +20,24 @@ describe('Schwebeteilchen', () => {
   it('Anzahl hängt von der Fläche ab und ist gedeckelt', () => {
     expect(SCENE_PARTICLES).toEqual(['none', 'fireflies', 'dust', 'ash']);
     expect(moteCount('none', 4000, 4000)).toBe(0);
-    expect(moteCount('ash', 4000, 4000)).toBe(120);
+    expect(moteCount('ash', 4000, 4000)).toBe(26);
+    expect(moteCount('fireflies', 4000, 4000)).toBe(12);
     expect(moteCount('dust', 390, 700)).toBeLessThan(moteCount('dust', 1600, 1000));
   });
 
   it('Asche fällt, Glut steigt', () => {
     const ash = (t: number) => moteAt('ash', 1, t, 10_000, 10_000);
-    const ember = (t: number) => moteAt('ash', 6, t, 10_000, 10_000);
+    const ember = (t: number) => moteAt('ash', 8, t, 10_000, 10_000);
     expect(ash(0.5).y).toBeGreaterThan(ash(0).y);
     expect(ember(0.5).y).toBeLessThan(ember(0).y);
     expect(ember(0).glow).toBe(true);
     expect(ash(0).glow).toBe(false);
+  });
+
+  it('bleiben spärlich: Full-HD-Bildschirm höchstens ~25 Teilchen', () => {
+    for (const k of ['fireflies', 'dust', 'ash'] as const)
+      expect(moteCount(k, 1920, 1080)).toBeLessThanOrEqual(26);
+    expect(moteCount('fireflies', 1920, 1080)).toBeLessThanOrEqual(12);
   });
 
   it('Kartenverschiebung zieht Teilchen mit', () => {
