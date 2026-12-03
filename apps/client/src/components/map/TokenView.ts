@@ -3,6 +3,7 @@ import type { Token } from '@vtt/shared';
 import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
 import { ConditionAura } from './ConditionAura';
+import { FALLEN_TINT, FallenMark, isFallen } from './FallenMark';
 import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { labelBoost } from './nameTag';
@@ -86,6 +87,9 @@ export class TokenView {
   private halo = new Graphics();
   /** Zustands-Auren (Schein unten, Teilchen oben). */
   private aura = new ConditionAura();
+  /** Gefallen: Schnitte und dunkles Bild. */
+  private fallen = new FallenMark();
+  private dimmed = false;
   private floaters: { text: Text; start: number; y: number }[] = [];
   private lastHp: number | null | undefined = undefined;
   private onTurn = false;
@@ -110,6 +114,7 @@ export class TokenView {
       this.letters,
       this.mask,
       this.frame,
+      this.fallen.g,
       this.aura.front,
       this.nameTag,
       this.hpBar,
@@ -203,6 +208,10 @@ export class TokenView {
     if (fx.animate && added) this.started.badge = now;
     this.conditions = tok.conditions;
     this.aura.set(tok.conditions, r, fx.motion);
+    const fallen = isFallen(tok);
+    this.fallen.set(fallen, r, fx.animate, now);
+    this.dimmed = fallen;
+    this.applyDim();
     this.onTurn = fx.onTurn;
     this.motion = fx.motion;
     this.halo.visible = fx.onTurn;
@@ -280,6 +289,7 @@ export class TokenView {
     busy = this.tickFloaters(now) || busy;
     busy = this.tickScale(now) || busy;
     busy = this.tickHalo(now) || busy;
+    busy = this.fallen.tick(now) || busy;
     this.aura.tick(now);
     return busy;
   }
@@ -377,6 +387,7 @@ export class TokenView {
           this.mask.visible = true;
           this.sprite.mask = this.mask;
           this.root.addChildAt(this.sprite, this.root.getChildIndex(this.mask));
+          this.applyDim();
           this.fitSprite(inner);
         });
       }
@@ -441,6 +452,14 @@ export class TokenView {
       badge.position.set(spot.x, spot.y);
       this.badges.addChild(badge);
     });
+  }
+
+  /** Gefallene Figuren abgedunkelt zeigen. */
+  private applyDim(): void {
+    const tintColor = this.dimmed ? FALLEN_TINT : 0xffffff;
+    this.body.tint = tintColor;
+    this.letters.tint = tintColor;
+    if (this.sprite) this.sprite.tint = tintColor;
   }
 
   private fitSprite(inner: number): void {
