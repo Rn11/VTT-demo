@@ -73,6 +73,14 @@ describe('Schadensarten im Kompendium', () => {
     expect(damageDefense(monsterSheetValues(dragon, 'HG'), 'fire')).toBe('immune');
   });
 
+  it('Monster: besondere Sinne als Bogenwerte (Meter)', () => {
+    const spider = monsterSheetValues(entry('srd-m-giant-spider').monster!, 'HG');
+    expect(spider).toMatchObject({ blindsight: 3, darkvision: 18 });
+    expect(spider['truesight']).toBeUndefined();
+    const en = monsterSheetValues(entry('srd-m-giant-spider').monster!, 'CR', 'en');
+    expect(en).toMatchObject({ blindsight: 3, darkvision: 18 });
+  });
+
   it('Angriffspaar liefert die Art des Schadenswurfs', () => {
     const rolls = characterQuickRolls({
       templateId: 'dnd5e',

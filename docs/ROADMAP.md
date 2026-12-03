@@ -162,5 +162,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     (Szenen-Dunkelheit + Figurenlicht, Wände halten Licht auf) samt Dunkelsicht (Bogenfeld „Dunkelsicht (m)“, Monster
     aus dem Kompendium automatisch). Verstecken misslingt, wenn ein Feind klar sieht; dämmrig = passive Wahrnehmung −5.
     Angriff auf ungesehenes Ziel = Nachteil, ungesehener Angreifer = Vorteil. Fremde Dunkelsicht bleibt SL-Wissen.
+65. ✓ **[+] Blindsicht, Erschütterungssinn, Wahre Sicht (D&D 5e):** Bogenfelder + Figurenmenü, Monster aus dem Kompendium
+    automatisch. Blindsicht/Erschütterungssinn ignorieren Dunkelheit, blind, unsichtbar; Wahre Sicht sieht Unsichtbares und
+    im Dunkeln. Hebt Vorteil/Nachteil aus „blind“/„unsichtbar“ auf, gilt beim Verstecken. Unsichtbare SL-Figuren erreichen
+    Spieler nur, wenn eine eigene Figur sie wahrnimmt; Blindsicht/Wahre Sicht zeigen im Dunkeln ihren Umkreis.
 
 ## Später / offen

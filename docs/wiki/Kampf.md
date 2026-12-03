@@ -70,7 +70,12 @@ Spieler sehen Treffer oder Daneben, aber nie die RK. Verborgene Figuren oder Fig
 Der Server bestimmt für jede Figur die **Lichtstufe** an ihrem Feld: **hell**, **dämmrig** (leicht verschleiert) oder **dunkel**. Grundlage ist die Dunkelheit der Szene (unter 35 % hell, ab 35 % dämmrig, ab 85 % dunkel) plus das Licht der Figuren (heller Radius, dämmrig bis doppelt so weit; Wände und geschlossene Türen halten Licht auf).
 
 - **Dunkelsicht** (Feld „Dunkelsicht (m)“ im D&D-Bogen, setzt nur die SL; Monster aus dem Kompendium bringen sie mit): in Reichweite wird Dunkel zu Dämmrig und Dämmrig zu Hell. Der Wert landet in der verknüpften Figur (Meter → Felder der Szene). Fremde Dunkelsicht sehen Spieler nicht.
-- **Sicht** eines Beobachters: klar (hell, offen), verschleiert (dämmrig oder Dreiviertel-Deckung) oder keine (dunkel, Wand, blind, unsichtbar).
+- **Blindsicht** und **Erschütterungssinn** (Felder „Blindsicht (m)“, „Erschütterungssinn (m)“): nehmen in Reichweite ohne Augen wahr. Dunkelheit, eigene Blindheit und Unsichtbarkeit des Ziels zählen dort nicht. Fliegen kennt der Tisch nicht, der Erschütterungssinn spürt also jede Figur.
+- **Wahre Sicht** (Feld „Wahre Sicht (m)“): sieht in Reichweite Unsichtbares und in jeder Dunkelheit wie bei hellem Licht; gegen eigene Blindheit hilft sie nicht.
+- Alle Sinne setzt nur die SL (Bogen oder Figurenmenü), Monster aus dem Kompendium bringen sie mit. Wände und geschlossene Türen halten jeden Sinn auf. Bewusstlose, gelähmte und betäubte Figuren nehmen nichts wahr. Fremde Sinne sehen Spieler nicht.
+- **Sicht** eines Beobachters: klar (hell, offen), verschleiert (dämmrig oder Dreiviertel-Deckung) oder keine (dunkel, Wand, blind, unsichtbar – außer ein Sinn oben greift).
+- **Blind** und **unsichtbar** wirken nur, solange die Gegenseite wirklich nichts wahrnimmt: Ein blinder Ork mit Blindsicht greift ohne Nachteil an, gegen einen Unsichtbaren mit Wahrer Sicht hat der Angreifer keinen Vorteil.
+- **Auf der Karte:** Unsichtbare SL-Figuren bekommen Spieler gar nicht erst geschickt, außer eine eigene Figur nimmt sie mit Blindsicht, Erschütterungssinn oder Wahrer Sicht wahr. Unsichtbare Gefährten (Spielerfiguren) bleiben sichtbar. Im Dunkeln zeigen Blindsicht und Wahre Sicht ihren Umkreis wie Dunkelsicht; Erschütterungssinn zeigt nur die Figuren darin, keine Karte.
 - Wirkt auf Angriffe (Tabelle unten) und Verstecken.
 
 ### Vorteil und Nachteil aus Zuständen (D&D 5e)

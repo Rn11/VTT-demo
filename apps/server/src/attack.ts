@@ -9,6 +9,7 @@ import {
   COVER_AC,
   blockingWalls,
   bestView,
+  perceivedConditions,
   sightAdvantage,
   cellsBetween,
   classifyAttack,
@@ -302,11 +303,25 @@ function attackSituation(
     target && self.tokens.length && scene
       ? self.tokens.some((t) => adjacent(t, target, scene.gridSize))
       : null;
+  // Wer nimmt wen wahr (Licht, Wände, besondere Sinne)? Nur bei einem Ziel mit eigener Figur.
+  const views =
+    scene && target && self.tokens.length
+      ? (() => {
+          const all = sceneTokens(ctx.db, ctx.advId, scene);
+          return {
+            attackerSees: bestView(scene, all, self.tokens, [target]),
+            targetSees: bestView(scene, all, [target], self.tokens),
+          };
+        })()
+      : null;
+  const fromConditions = conditionAdvantage(
+    self.conditions,
+    target ? { conditions: target.conditions, close, kind } : null,
+  );
   const sources: AdvantageSource[] = [
-    ...conditionAdvantage(
-      self.conditions,
-      target ? { conditions: target.conditions, close, kind } : null,
-    ),
+    ...(views
+      ? perceivedConditions(fromConditions, views.attackerSees, views.targetSees)
+      : fromConditions),
     ...(long ? [{ reason: 'longRange', effect: 'disadvantage' } as const] : []),
     ...(kind === 'ranged' && scene && enemyClose(ctx, scene, self, seen)
       ? [{ reason: 'enemyClose', effect: 'disadvantage' } as const]
@@ -322,17 +337,10 @@ function attackSituation(
           (c) => c.characterId === as || (!!c.tokenId && (c.tokenId === as || mine.has(c.tokenId))),
         )
       : [];
-  if (scene && target && self.tokens.length) {
-    const all = sceneTokens(ctx.db, ctx.advId, scene);
+  if (views && target)
     sources.push(
-      ...sightAdvantage(
-        bestView(scene, all, self.tokens, [target]),
-        bestView(scene, all, [target], self.tokens),
-        self.conditions,
-        target.conditions,
-      ),
+      ...sightAdvantage(views.attackerSees, views.targetSees, self.conditions, target.conditions),
     );
-  }
   if (combat && target && dodging(combat, target))
     sources.push({ reason: 'dodge', effect: 'disadvantage' });
   if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });

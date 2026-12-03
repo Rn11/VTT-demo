@@ -206,12 +206,22 @@ export class Rooms {
       this.refreshCombat(adventureId);
     if (kind === 'scene') return this.refreshPlayerViews(adventureId);
     if (kind !== 'token') return;
-    // Figuren bewegen Licht und Augen: nur in eingebrannter Dunkelheit hängt Fremdes davon ab.
+    // Figuren bewegen Licht, Augen und Sinne: Fremdes hängt nur in eingebrannter Dunkelheit oder
+    // bei unsichtbaren SL-Figuren (Blindsicht, Wahre Sicht …) davon ab.
     const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
     const active = activeSceneId
       ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
       : null;
-    if (active && isDarkBurned(active)) this.refreshPlayerViews(adventureId);
+    if (!active) return;
+    if (isDarkBurned(active) || this.hasInvisibleNpc(adventureId, active.id))
+      this.refreshPlayerViews(adventureId);
+  }
+
+  /** Unsichtbare SL-Figur auf der Szene? Dann entscheiden Sinne der Spielerfiguren mit. */
+  private hasInvisibleNpc(adventureId: string, sceneId: string): boolean {
+    return this.sceneTokens(adventureId, sceneId).some(
+      (t) => !t.ownerPlayerId && t.conditions.includes('invisible'),
+    );
   }
 
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */

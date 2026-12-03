@@ -6,6 +6,7 @@ import {
   type Combat,
   DiceError,
   PLAYER_ACTIONS,
+  SENSES,
   applyHpChange,
   applyDefense,
   isTemplateId,
@@ -79,7 +80,7 @@ import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleJournal, type JournalMessage } from './journal';
 import {
-  darkvisionFromSheet,
+  sensesFromSheet,
   hpFromSheet,
   linkedTokens,
   sheetHasField,
@@ -495,12 +496,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const { hp, hpMax, hpTemp } = hpFromSheet(c, t);
       const conds = JSON.stringify(c.conditions);
       const scene = getOne(db, 'scenes', toScene, t.sceneId, advId);
-      const darkvision = darkvisionFromSheet(c, scene ?? undefined, t.darkvision);
+      const senses = sensesFromSheet(c, scene ?? undefined, t);
       const same =
         hp === t.hp &&
         hpMax === t.hpMax &&
         hpTemp === t.hpTemp &&
-        darkvision === t.darkvision &&
+        SENSES.every((k) => senses[k] === t[k]) &&
         conds === JSON.stringify(t.conditions);
       if (same && t.id !== touchedId) continue;
       if (!same)
@@ -509,7 +510,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           hp_max: hpMax,
           hp_temp: hpTemp,
           conditions: conds,
-          darkvision,
+          ...senses,
         });
       rooms.broadcastEntity(advId, 'token', token(t.id));
     }
@@ -805,6 +806,9 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         character_id: autoLink ?? msg.characterId,
         light: msg.light,
         darkvision: msg.darkvision,
+        blindsight: msg.blindsight,
+        tremorsense: msg.tremorsense,
+        truesight: msg.truesight,
       });
       const after = token(msg.id);
       if (after.characterId) {
@@ -1010,8 +1014,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (msg.ownerPlayerId !== undefined) requirePlayer(ctx, msg.ownerPlayerId);
       let data: string | undefined;
       if (msg.values) {
-        // Dunkelsicht steuert Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
-        const { darkvision: _dv, ...playerValues } = msg.values;
+        // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
+        const playerValues = Object.fromEntries(
+          Object.entries(msg.values).filter(([k]) => !(SENSES as readonly string[]).includes(k)),
+        );
         const merged = { ...c.values, ...(isGm ? msg.values : playerValues) };
         if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
@@ -1030,7 +1036,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       rooms.broadcastEntity(advId, 'character', after);
       if (
         msg.conditions ||
-        (msg.values && ['hp', 'hpMax', 'hpTemp', 'darkvision'].some((k) => k in msg.values!))
+        (msg.values && ['hp', 'hpMax', 'hpTemp', ...SENSES].some((k) => k in msg.values!))
       )
         syncTokensFromSheet(msg.id);
       sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions));

@@ -436,6 +436,15 @@ export const en: Dict = {
   tokenLight: 'Light',
   tokenDarkvision: 'Darkvision',
   tokenDarkvisionHint: "Only the token's owner sees this far into the dark (no glow).",
+  tokenBlindsight: 'Blindsight',
+  tokenBlindsightHint:
+    'Perceives without eyes: darkness, blinded and invisible do not matter within range. Walls block it.',
+  tokenTremorsense: 'Tremorsense',
+  tokenTremorsenseHint:
+    'Senses tokens within range through the ground, even invisible ones and in darkness. Shows no map.',
+  tokenTruesight: 'Truesight',
+  tokenTruesightHint:
+    'Sees invisible things and through any darkness within range as if in bright light.',
   light_0: 'none',
   light_1: 'Candle (1 square)',
   light_4: 'Torch (4 squares)',

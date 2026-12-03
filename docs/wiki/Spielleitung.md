@@ -185,7 +185,7 @@ Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klic
 
 ![Szene „Stockfinster“ aus Sicht der Spielleitung: Die Heldin trägt eine Fackel](bilder/licht-sl.webp)
 
-Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
+Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
 
 ### Wände
 

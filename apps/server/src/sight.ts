@@ -1,5 +1,7 @@
-import type { DarkSight, DarkView, Door, Scene, Token, Wall } from '@vtt/shared';
+import type { DarkSight, DarkView, Door, Scene, Sense, Token, Wall } from '@vtt/shared';
 import {
+  blockingWalls,
+  crossesWall,
   darkSight,
   darkView,
   inSightLine,
@@ -37,9 +39,17 @@ export function playerDarkView(scene: Scene, tokens: readonly Token[], playerId:
   return darkView(scene, seen, playerId);
 }
 
+/** Sinne, die Unsichtbares wahrnehmen. */
+const SEE_INVISIBLE: readonly Sense[] = ['blindsight', 'tremorsense', 'truesight'];
+
+type SeenToken = Pick<Token, 'x' | 'y' | 'size' | 'light' | 'conditions' | 'ownerPlayerId'>;
+
 export interface PlayerSight {
-  /** Sieht der Spieler diese (fremde, nicht versteckte, nicht vernebelte) Figur in der Dunkelheit? */
-  seesToken(t: Pick<Token, 'x' | 'y' | 'size' | 'light'>): boolean;
+  /**
+   * Sieht der Spieler diese (fremde, nicht versteckte, nicht vernebelte) Figur? Dunkelheit und
+   * Unsichtbarkeit (nur SL-Figuren; Gefährten bleiben sichtbar) zählen, besondere Sinne helfen.
+   */
+  seesToken(t: SeenToken): boolean;
   /** Wände/Türen, die der Spieler kennen darf (am Sichtbereich oder in Reichweite eigener Figuren). */
   walls(list: readonly Wall[]): Wall[];
   doors(list: readonly Door[]): Door[];
@@ -56,6 +66,19 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   );
   const grid = scene.gridSize;
   const pad = grid / 2;
+  const blockers = blockingWalls(scene.walls, scene.doors);
+  /** Nimmt eine eigene Figur das Ziel mit einem dieser Sinne wahr (Reichweite, keine Wand)? */
+  const senses = (t: SeenToken, list: readonly Sense[]): boolean =>
+    own.some((o) =>
+      list.some((s) => {
+        const cells = o[s];
+        return (
+          cells > 0 &&
+          Math.hypot(o.x - t.x, o.y - t.y) <= (cells + (o.size + t.size) / 2) * grid &&
+          !crossesWall(o.x, o.y, t.x, t.y, blockers)
+        );
+      }),
+    );
 
   const revealed = (x: number, y: number): boolean => {
     const fog = scene.fog;
@@ -101,7 +124,10 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   return {
     // Lichtquellen sieht man von weitem, aber nur in Sichtlinie (nicht durch Wände).
     seesToken: (t) => {
+      if (t.conditions.includes('invisible') && !t.ownerPlayerId) return senses(t, SEE_INVISIBLE);
       if (!dark) return true;
+      // Erschütterungssinn zeigt Figuren, aber keine Karte (Blindsicht/Wahre Sicht: Lichtkreise).
+      if (senses(t, ['tremorsense'])) return true;
       const r = (t.size * grid) / 2;
       return t.light > 0 ? inSightLine(dark, t.x, t.y, r) : seesInDark(dark, t.x, t.y, r);
     },

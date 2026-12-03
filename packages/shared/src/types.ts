@@ -98,6 +98,12 @@ export interface Token {
   light: number;
   /** Dunkelsicht in Rasterfeldern: nur der Besitzer sieht so weit ins Dunkel (ohne Lichtschein). 0 = keine. */
   darkvision: number;
+  /** Blindsicht in Rasterfeldern: nimmt ohne Augen wahr (Dunkelheit, unsichtbar, blind egal). 0 = keine. */
+  blindsight: number;
+  /** Erschütterungssinn in Rasterfeldern: spürt Figuren am Boden (nicht fliegende). 0 = keiner. */
+  tremorsense: number;
+  /** Wahre Sicht in Rasterfeldern: sieht Unsichtbares und in jeder Dunkelheit. 0 = keine. */
+  truesight: number;
 }
 
 export const CONDITIONS = [

@@ -452,6 +452,15 @@ export const de = {
   tokenLight: 'Licht',
   tokenDarkvision: 'Dunkelsicht',
   tokenDarkvisionHint: 'Nur der Besitzer der Figur sieht so weit ins Dunkel (ohne Lichtschein).',
+  tokenBlindsight: 'Blindsicht',
+  tokenBlindsightHint:
+    'Nimmt ohne Augen wahr: Dunkelheit, „blind“ und „unsichtbar“ zählen in Reichweite nicht. Wände halten sie auf.',
+  tokenTremorsense: 'Erschütterungssinn',
+  tokenTremorsenseHint:
+    'Spürt Figuren in Reichweite durch den Boden, auch unsichtbare und im Dunkeln. Zeigt keine Karte.',
+  tokenTruesight: 'Wahre Sicht',
+  tokenTruesightHint:
+    'Sieht in Reichweite Unsichtbares und in jeder Dunkelheit wie bei hellem Licht.',
   light_0: 'keins',
   light_1: 'Kerze (1 Feld)',
   light_4: 'Fackel (4 Felder)',
