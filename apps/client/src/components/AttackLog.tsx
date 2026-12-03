@@ -1,9 +1,37 @@
 import { useShallow } from 'zustand/react/shallow';
-import { damagedTargets, type AttackOutcome, type AttackResult } from '@vtt/shared';
+import {
+  damagedTargets,
+  type AttackAdvantage,
+  type AttackOutcome,
+  type AttackResult,
+} from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { diceExpr, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { HpButtons } from './HpQuick';
+
+const MODE: Record<AttackAdvantage['mode'], TextKey> = {
+  advantage: 'advAdvantage',
+  disadvantage: 'advDisadvantage',
+  normal: 'advAutoNormal',
+};
+
+/** Vorteil/Nachteil aus Zuständen: Modus und Gründe („Nachteil: selbst vergiftet“). */
+function AdvantageNote({ adv }: { adv: AttackAdvantage }) {
+  if (!adv.sources.length) return null;
+  const reasons = adv.sources
+    .map((x) =>
+      t(x.side === 'attacker' ? 'advSelf' : 'advTarget', {
+        condition: t(`cond_${x.condition}` as TextKey),
+      }),
+    )
+    .join(', ');
+  return (
+    <div className="roll-note" data-testid="attack-advantage">
+      {t(MODE[adv.mode])}: {reasons}
+    </div>
+  );
+}
 
 const OUTCOME: Record<AttackOutcome, { key: TextKey; cls: string }> = {
   crit: { key: 'attackCrit', cls: 'success' },
@@ -29,6 +57,7 @@ export function AttackLog({ attack }: { attack: AttackResult }) {
   const dmg = attack.damage;
   return (
     <div className="attack-log" data-testid="attack-log">
+      {attack.advantage && <AdvantageNote adv={attack.advantage} />}
       <ul className="attack-targets">
         {attack.targets.map((x) => (
           <li key={x.tokenId}>

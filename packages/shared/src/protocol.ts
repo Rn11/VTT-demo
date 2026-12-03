@@ -342,6 +342,9 @@ export const clientMessage = z.discriminatedUnion('type', [
     tokenIds: z.array(id).min(1).max(SAVE_MAX_TARGETS),
   }),
 
+  /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
+  z.object({ type: z.literal('death.save'), as: id }),
+
   // Musik und Geräusche (nur Spielleiter)
   z.object({ type: z.literal('audio.play'), channel, assetId: id, loop: z.boolean() }),
   z.object({
@@ -399,6 +402,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'dice.roll',
   'spell.cast',
   'save.roll',
+  'death.save',
   'combat.roll',
   'combat.next',
   'clock.tick',

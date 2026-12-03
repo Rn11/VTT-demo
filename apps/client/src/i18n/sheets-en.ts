@@ -47,6 +47,8 @@ export const SHEET_EN: Record<string, string> = {
   Trefferwürfel: 'Hit dice',
   Übungsbonus: 'Proficiency bonus',
   'Zauber-SG': 'Spell save DC',
+  'Todesrettung Erfolge': 'Death save successes',
+  'Todesrettung Misserfolge': 'Death save failures',
   'Angriffe & Zauber': 'Attacks & spells',
   Merkmale: 'Features',
   Beruf: 'Occupation',

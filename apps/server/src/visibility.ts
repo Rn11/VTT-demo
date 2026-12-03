@@ -160,7 +160,15 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
       .map((x) => ({ ...x, ac: null }));
     // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
-    return { ...m, attack: { ...m.attack, targets, damage } };
+    // Zustände eines verdeckten Ziels bleiben SL-Wissen.
+    const adv = m.attack.advantage;
+    const hideTarget = !mine && m.attack.targets.some((x) => x.secret);
+    const advantage =
+      adv && hideTarget ? { ...adv, sources: adv.sources.filter((x) => x.side !== 'target') } : adv;
+    return {
+      ...m,
+      attack: { ...m.attack, targets, damage, ...(advantage ? { advantage } : {}) },
+    };
   }
   // Rettungswürfe: verdeckte Ziele fallen weg, Würfe der SL zeigen nur das Ergebnis.
   if (m.save) {

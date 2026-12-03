@@ -65,6 +65,33 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
 
 Spieler sehen Treffer oder Daneben, aber nie die RK. Verborgene Figuren oder Figuren im Nebel können Spieler nicht angreifen; greift die SL sie offen an, sehen Spieler diesen Eintrag nicht.
 
+### Vorteil und Nachteil aus Zuständen (D&D 5e)
+
+Der Server liest beim Angriff die **Zustände** von Angreifer und Ziel und würfelt den W20 passend (2W20, höherer bzw. niedrigerer zählt). Unter dem Wurf steht, warum, z. B. „Nachteil: selbst vergiftet“.
+
+| Wer       | Zustand                                             | Wirkung                                |
+| --------- | --------------------------------------------------- | -------------------------------------- |
+| Angreifer | vergiftet, blind, verängstigt, liegend, festgesetzt | Nachteil                               |
+| Angreifer | unsichtbar                                          | Vorteil                                |
+| Ziel      | blind, gelähmt, betäubt, festgesetzt, bewusstlos    | Vorteil                                |
+| Ziel      | unsichtbar                                          | Nachteil                               |
+| Ziel      | liegend                                             | Vorteil direkt daneben, sonst Nachteil |
+
+- Vorteil und Nachteil **heben sich auf**, egal wie viele Gründe es gibt. Der Vorteil/Nachteil-Knopf im Protokoll zählt als weiterer Grund.
+- **Treffer aus nächster Nähe** (Figuren nebeneinander) gegen **gelähmte** oder **bewusstlose** Ziele sind immer **kritisch** (doppelte Schadenswürfel).
+- Zustände des Ziels zählen nur bei **einem** Ziel. Der Angreifer ist der gewählte Sprecher (Bogen bzw. Figur der SL); „daneben“ misst zwischen seiner Figur auf der aktiven Szene und dem Ziel.
+- Zustände verdeckter Ziele sieht nur die SL als Grund.
+
+## Todesrettungswürfe (D&D 5e)
+
+Gilt für **Spielercharaktere** mit D&D-Bogen (Felder „Todesrettung Erfolge/Misserfolge“ im Abschnitt Kampf).
+
+- Fällt die Figur über Schaden (LP-Kasten, Knöpfe unter dem Wurf) auf **0 TP**, wird sie **bewusstlos** und die Zähler starten bei 0.
+- Im Protokoll (Sprecher = der Charakter) und im Kampf-Reiter erscheint **☠ Todesrettungswurf** samt Stand „✓ / ✗“. Der Server würfelt W20: ab **10** Erfolg, darunter Misserfolg, **natürliche 1** = zwei Misserfolge, **natürliche 20** = wieder wach mit 1 TP.
+- **Drei Erfolge** = stabil (bleibt bewusstlos, kein Wurf mehr). **Drei Misserfolge** = Zustand **tot**.
+- **Schaden bei 0 TP** = ein Misserfolg (eine stabile Figur ringt dann wieder mit dem Tod). **Heilung** über 0 weckt die Figur und setzt beide Zähler zurück.
+- NSC-Bögen haben keine Todesrettungswürfe: Wann Monster sterben, entscheidet die SL.
+
 ## Zauber mit Rettungswurf
 
 1. **Fläche zeichnen:** Werkzeug **Kegel** oder **Explosion** in der Kartenleiste. Alle Figuren in der Fläche sind danach ausgewählt (oder Ziele per Umschalt+Klick wählen).

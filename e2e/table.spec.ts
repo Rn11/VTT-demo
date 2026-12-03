@@ -672,6 +672,30 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await player.keyboard.press('Escape');
   });
 
+  test('Todesrettungswurf bei 0 TP', async () => {
+    // D&D-Charakter des Spielers fällt auf 0 TP: Knopf erscheint, Wurf landet im Protokoll.
+    await player.getByRole('tab', { name: 'Charaktere' }).click();
+    await player.getByRole('button', { name: /Neuer Charakter/ }).click();
+    await player.getByRole('dialog').getByLabel('Name').fill('Mira');
+    await player.getByLabel('Bogen-Vorlage').selectOption('dnd5e');
+    await player.getByRole('button', { name: 'Anlegen', exact: true }).click();
+    await player.getByTestId('character').filter({ hasText: 'Mira' }).click();
+    await player.getByLabel('TP aktuell', { exact: true }).fill('0');
+    await player.getByLabel('TP aktuell', { exact: true }).blur();
+    await player.keyboard.press('Escape');
+    await player.getByRole('tab', { name: 'Protokoll' }).click();
+    await player.getByLabel('Ich spiele als').selectOption({ label: 'Mira' });
+    const box = player.getByTestId('death-save');
+    await expect(box.getByTestId('death-save-count')).toHaveText('0 ✓ / 0 ✗');
+    await box.getByRole('button', { name: /Todesrettungswurf/ }).click();
+    await gm.getByRole('tab', { name: 'Protokoll' }).click();
+    await expect(gm.getByTestId('log-entry').last()).toContainText('Todesrettungswurf');
+    await expect(gm.getByTestId('log-entry').last().getByTestId('log-speaker')).toContainText(
+      'Mira',
+    );
+    await player.getByLabel('Ich spiele als').selectOption({ label: 'Grimm' });
+  });
+
   test('Tagebuch und Teilnehmerverwaltung', async () => {
     // Gemeinsames Tagebuch: Spieler schreibt, SL liest
     await player.getByRole('tab', { name: 'Tagebuch' }).click();
