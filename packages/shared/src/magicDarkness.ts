@@ -10,6 +10,8 @@ import type { DarkZone, Scene } from './types';
 
 /** Höchstzahl Zonen je Szene. */
 export const DARK_ZONES_MAX = 50;
+/** Höchstzahl eigener Zonen eines Spielers je Szene (sonst verdunkelt einer die ganze Karte). */
+export const DARK_ZONES_PER_PLAYER = 3;
 /** Kleinster und größter Radius (Kartenpixel). */
 export const DARK_ZONE_MIN_R = 5;
 export const DARK_ZONE_MAX_R = 5000;

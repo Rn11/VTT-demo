@@ -1,4 +1,9 @@
-import { DARK_ZONES_MAX, type ClientMessage, type DarkZone } from '@vtt/shared';
+import {
+  DARK_ZONES_MAX,
+  DARK_ZONES_PER_PLAYER,
+  type ClientMessage,
+  type DarkZone,
+} from '@vtt/shared';
 import { newId } from './db';
 import { getOne, toCharacter, toScene } from './repo';
 import type { Viewer } from './visibility';
@@ -44,6 +49,8 @@ export function handleDarkZone(ctx: DarkZoneCtx, msg: DarkZoneMessage): void {
   let darkZones: DarkZone[];
   if (msg.type === 'darkzone.add') {
     if (s.darkZones.length >= DARK_ZONES_MAX) throw new ActionError('tooManyDarkZones');
+    const own = s.darkZones.filter((z) => z.authorId === author).length;
+    if (!isGm && own >= DARK_ZONES_PER_PLAYER) throw new ActionError('tooManyDarkZones');
     const zone: DarkZone = {
       id: newId(),
       x: Math.round(msg.x),

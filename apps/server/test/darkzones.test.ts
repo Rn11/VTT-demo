@@ -157,5 +157,16 @@ describe('Magische Dunkelheit', () => {
       { type: 'darkzone.remove', sceneId, id: own.id },
       (m) => sceneOf(m)?.darkZones.length === 1,
     );
+    // Höchstens drei eigene Zonen je Spieler und Szene.
+    for (let i = 2; i <= 4; i++)
+      await a.act(
+        { type: 'darkzone.add', sceneId, x: 100 * i, y: 900, r: 50 },
+        (m) => sceneOf(m)?.darkZones.length === i,
+      );
+    const full = await a.act(
+      { type: 'darkzone.add', sceneId, x: 100, y: 1200, r: 50 },
+      (m) => m.type === 'error',
+    );
+    expect(errOf(full)).toBe('tooManyDarkZones');
   });
 });
