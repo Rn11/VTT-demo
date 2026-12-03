@@ -99,9 +99,11 @@ export function beginCompendiumDrag(
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', cancel);
     window.removeEventListener('keydown', key);
-    if (target) drop(entry, target);
+    window.removeEventListener('blur', blur);
     const done = target ? doneText(target) : null;
+    // Zustand zuerst zurücksetzen: wirft das Ablegen, bleibt das Ziehen nicht hängen.
     useCompendiumDrag.setState({ entry: null, target: null, done });
+    if (target) drop(entry, target);
     clearTimeout(doneTimer);
     if (done) doneTimer = setTimeout(() => useCompendiumDrag.setState({ done: null }), DONE_MS);
   };
@@ -114,7 +116,9 @@ export function beginCompendiumDrag(
   const key = (e: KeyboardEvent) => {
     if (e.key === 'Escape') finish(null);
   };
+  const blur = () => finish(null);
   window.addEventListener('pointermove', move, { passive: false });
+  window.addEventListener('blur', blur);
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', cancel);
   window.addEventListener('keydown', key);

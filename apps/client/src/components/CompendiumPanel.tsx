@@ -35,9 +35,11 @@ const KINDS: { kind: CompendiumKind; label: TextKey; gmOnly?: boolean }[] = [
 ];
 
 function Thumb({ e }: { e: CompendiumEntry }) {
-  if (e.assetId) return <img className="comp-thumb" src={assetUrl(e.assetId, true)} alt="" />;
+  if (e.assetId)
+    return <img className="comp-thumb" src={assetUrl(e.assetId, true)} alt="" draggable={false} />;
   const portrait = entryPortrait(e);
-  if (portrait) return <img className="comp-thumb" src={portraitUrl(portrait)} alt="" />;
+  if (portrait)
+    return <img className="comp-thumb" src={portraitUrl(portrait)} alt="" draggable={false} />;
   return (
     <span className="comp-thumb comp-icon" aria-hidden="true">
       <Icon name={e.kind === 'item' ? 'shield' : 'sparkle'} />
@@ -50,6 +52,17 @@ function doneText(e: CompendiumEntry, target: DropTarget): string {
   return target.kind === 'map'
     ? t('compMonsterPlaced', { item: entryName(e) })
     : t('compGiven', { item: entryName(e), name: target.name });
+}
+
+/** Nach einem Ziehen den Klick beim Loslassen schlucken (sonst klappt die Zeile auf/zu). */
+function suppressNextClick(): void {
+  const swallow = (c: MouseEvent) => c.stopPropagation();
+  window.addEventListener('click', swallow, { capture: true, once: true });
+  window.addEventListener(
+    'pointerup',
+    () => setTimeout(() => window.removeEventListener('click', swallow, { capture: true })),
+    { once: true },
+  );
 }
 
 /**
@@ -67,16 +80,21 @@ function onEntryPointerDown(ev: ReactPointerEvent, e: CompendiumEntry): void {
   }
   if (ev.pointerType !== 'mouse') return;
   const move = (m: PointerEvent) => {
+    if (m.pointerId !== start.pointerId) return;
+    if (!(m.buttons & 1)) return stop();
     if (Math.hypot(m.clientX - start.x, m.clientY - start.y) < DRAG_THRESHOLD) return;
     stop();
+    suppressNextClick();
     go();
   };
   const stop = () => {
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', stop);
+    window.removeEventListener('pointercancel', stop);
   };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
 }
 
 /** Durchsuchbares Kompendium: Monster (nur SL), Gegenstände und Zauber. */

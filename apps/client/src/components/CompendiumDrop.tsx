@@ -30,17 +30,19 @@ export function CompendiumDrop() {
       .slice(0, CHIPS_MAX);
   }, [me, characters]);
 
-  if (!entry)
-    return done ? (
-      <div className="comp-drop-done" role="status">
-        {done}
-      </div>
-    ) : null;
+  // Statusbereich bleibt stehen (Screenreader melden nur Änderungen in vorhandenen Bereichen).
+  const status = (
+    <div className={done ? 'comp-drop-done' : 'sr-only'} role="status">
+      {done}
+    </div>
+  );
+  if (!entry) return <>{status}</>;
 
   const monster = entry.kind === 'monster';
   const over = target && target.kind !== 'map' ? target : null;
   return (
     <>
+      {status}
       <div
         className={`comp-ghost${target ? ' ok' : ''}`}
         style={{ transform: `translate(${x + 14}px, ${y + 14}px)` }}

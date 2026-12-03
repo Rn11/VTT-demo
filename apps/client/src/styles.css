@@ -2501,6 +2501,7 @@ button {
 }
 .comp-entry[data-drag] {
   position: relative;
+  user-select: none;
 }
 .comp-entry[data-drag] .comp-head {
   cursor: grab;
