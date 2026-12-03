@@ -14,10 +14,10 @@ export interface ConditionSource {
   effect: 'advantage' | 'disadvantage';
 }
 
-/** Lage statt Zustand: lange Reichweite, Fernkampf mit Feind direkt daneben. */
+/** Lage statt Zustand: lange Reichweite, Feind daneben, Ziel weicht aus, Hilfe eines Verbündeten. */
 export interface SituationSource {
-  reason: 'longRange' | 'enemyClose';
-  effect: 'disadvantage';
+  reason: 'longRange' | 'enemyClose' | 'dodge' | 'help';
+  effect: 'advantage' | 'disadvantage';
 }
 
 export type AdvantageSource = ConditionSource | SituationSource;
@@ -36,8 +36,8 @@ const ATTACKER_DISADVANTAGE: readonly Condition[] = [
   'prone',
   'restrained',
 ];
-/** Unsichtbarer Angreifer: Vorteil. */
-const ATTACKER_ADVANTAGE: readonly Condition[] = ['invisible'];
+/** Unsichtbarer oder versteckter Angreifer: Vorteil. */
+const ATTACKER_ADVANTAGE: readonly Condition[] = ['invisible', 'hidden'];
 /** Angriffe gegen Ziele mit diesen Zuständen: Vorteil. */
 const TARGET_ADVANTAGE: readonly Condition[] = [
   'blinded',
@@ -46,8 +46,8 @@ const TARGET_ADVANTAGE: readonly Condition[] = [
   'stunned',
   'unconscious',
 ];
-/** Angriffe gegen unsichtbare Ziele: Nachteil. */
-const TARGET_DISADVANTAGE: readonly Condition[] = ['invisible'];
+/** Angriffe gegen unsichtbare oder versteckte Ziele: Nachteil. */
+const TARGET_DISADVANTAGE: readonly Condition[] = ['invisible', 'hidden'];
 /** Treffer aus nächster Nähe gegen solche Ziele sind immer kritisch. */
 const AUTO_CRIT: readonly Condition[] = ['paralyzed', 'unconscious'];
 

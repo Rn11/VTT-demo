@@ -780,7 +780,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.keyboard.press('Escape');
   });
 
-  test('Bewegung im Kampf: Restbewegung, Spurt und Aktionen', async () => {
+  test('Bewegung im Kampf: Restbewegung, Spurt, Aktionen und Standardaktionen', async () => {
     const st = await state(gm);
     const cell = st.scenes[st.adventure.activeSceneId!]?.gridSize ?? 70;
     const goblin = Object.values(st.tokens).find(
@@ -823,6 +823,21 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     const reaction = bar.getByTestId('pip-reaction');
     await reaction.click();
     await expect(reaction).toHaveAttribute('data-spent', 'true');
+    // Standardaktionen: Ausweichen verbraucht die Aktion und zeigt die Wirkung an.
+    const std = bar.getByTestId('std-actions');
+    await std.getByRole('button', { name: 'Ausweichen' }).click();
+    await expect(action).toHaveAttribute('data-spent', 'true');
+    await expect(bar.getByTestId('std-badges')).toContainText('🛡');
+    const logged = async (text: string) =>
+      (await state(gm)).messages.some((m) => m.text.includes(text));
+    await expect.poll(() => logged('weicht aus')).toBe(true);
+    // Bereithalten mit Auslöser (SL gibt die Aktion vorher zurück).
+    await action.click();
+    await std.getByRole('button', { name: 'Bereithalten' }).click();
+    await std.getByLabel(/Auslöser/).fill('Wenn die Tür aufgeht');
+    await std.locator('form').getByRole('button', { name: 'Bereithalten' }).click();
+    await expect.poll(() => logged('Wenn die Tür aufgeht')).toBe(true);
+    await expect(bar.getByTestId('std-badges')).toContainText('⏳');
     gm.once('dialog', (d) => void d.accept());
     await gm.getByRole('button', { name: 'Kampf beenden' }).click();
     await expect(bar).toHaveCount(0);

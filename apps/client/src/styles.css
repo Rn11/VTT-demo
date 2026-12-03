@@ -2948,3 +2948,54 @@ button {
 .move-budget .dash.active {
   opacity: 1;
 }
+
+/* Standardaktionen (Rückzug, Ausweichen, Helfen, Verstecken, Bereithalten) */
+.std-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.std-actions .std {
+  padding: 0 2px;
+  font-size: 0.85em;
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.std-actions .std:hover,
+.std-actions .std:focus-visible,
+.std-actions .std[aria-pressed='true'] {
+  opacity: 1;
+}
+.std-ready {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+.std-ready input {
+  width: 14em;
+  font-size: 0.85em;
+}
+.std-badges {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 4px;
+  font-size: 0.8em;
+  vertical-align: middle;
+}
+.std-badge {
+  animation: std-badge-in 0.25s ease-out;
+}
+@keyframes std-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .std-badge {
+    animation: none;
+  }
+}

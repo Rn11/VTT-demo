@@ -13,7 +13,10 @@ import {
   metersPerCell,
   minCover,
   wallCover,
+  type Combat,
   type Condition,
+  dodging,
+  helpersFor,
   type DamageType,
   type Scene,
   type Token,
@@ -53,6 +56,14 @@ interface AttackCtx {
   advId: string;
   activeSceneId: string | null;
   viewer: Viewer;
+  /** Kampfstand: Ausweichen des Ziels, Hilfe von Verbündeten. */
+  combat?: Combat;
+}
+
+/** Was der Angriff verbraucht hat: Hilfe (Kampfeinträge), Versteck des Angreifers. */
+export interface AttackUsed {
+  helpers: string[];
+  reveal: boolean;
 }
 
 const notFound = (): never => {
@@ -72,7 +83,7 @@ export function resolveAttack(
   as: string | null | undefined,
   req: AttackRequest,
   rng: Rng,
-): { roll: RollResult; attack: AttackResult } {
+): { roll: RollResult; attack: AttackResult; used: AttackUsed } {
   // Schadensausdruck vorab prüfen, damit ein Tippfehler nicht erst nach dem Wurf auffällt.
   if (req.damage) parseDice(req.damage);
   if (req.onHit?.damage) parseDice(req.onHit.damage);
@@ -129,6 +140,7 @@ export function resolveAttack(
   const damageType = req.damage ? req.damageType : undefined;
   return {
     roll,
+    used: situation.used,
     attack: {
       targets,
       damage,
@@ -267,6 +279,7 @@ function attackSituation(
   autoCrit: boolean;
   kind: AttackKind | null;
   covers: Map<string, Cover>;
+  used: AttackUsed;
 } {
   const self = attacker(ctx, scene, as);
   const covers = targetCovers(scene, self.tokens, targets, req.cover ?? 'auto');
@@ -289,7 +302,27 @@ function attackSituation(
       ? [{ reason: 'enemyClose', effect: 'disadvantage' } as const]
       : []),
   ];
-  return { sources, autoCrit: target ? autoCrit(target.conditions, close) : false, kind, covers };
+  const combat = ctx.combat;
+  const mine = new Set(self.tokens.map((t) => t.id));
+  const helpers =
+    combat && target
+      ? helpersFor(
+          combat,
+          target.id,
+          (c) => c.characterId === as || (!!c.tokenId && (c.tokenId === as || mine.has(c.tokenId))),
+        )
+      : [];
+  if (combat && target && dodging(combat, target))
+    sources.push({ reason: 'dodge', effect: 'disadvantage' });
+  if (helpers.length) sources.push({ reason: 'help', effect: 'advantage' });
+  const used = { helpers: helpers.map((c) => c.id), reveal: self.conditions.includes('hidden') };
+  return {
+    sources,
+    autoCrit: target ? autoCrit(target.conditions, close) : false,
+    kind,
+    covers,
+    used,
+  };
 }
 
 /** Schaden würfeln; Krit mit doppelten Würfeln (zu viele Würfel → normaler Schaden). */

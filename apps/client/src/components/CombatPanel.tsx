@@ -9,6 +9,7 @@ import { Section } from './ui';
 import { Icon } from './Icon';
 import { TurnRolls } from './TurnRolls';
 import { MoveBudget } from './MoveBudget';
+import { StandardActions, StandardBadges } from './StandardActions';
 import { ActionPips } from './ActionPips';
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
@@ -136,7 +137,9 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
           <strong>{c.name}</strong>
           {current && <span className="turn-tag">{t('combatOnTurn')}</span>}
           <ActionPips c={c} />
+          <StandardBadges c={c} />
           {current && <MoveBudget c={c} />}
+          {current && <StandardActions c={c} />}
         </div>
         <div className="combatant-tools">
           {(isGm || (own && c.initiative === null)) && (
@@ -393,8 +396,10 @@ export function InitiativeBar() {
               {' '}
               <ActionPips c={c} />
               <MoveBudget c={c} />
+              <StandardActions c={c} />
             </>
           )}
+          <StandardBadges c={c} />
           {c.effects.length > 0 && (
             <span className="fx">
               {' '}

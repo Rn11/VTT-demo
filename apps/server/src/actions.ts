@@ -45,6 +45,7 @@ import {
   type Rng,
   type Token,
   type Character,
+  consumeHelp,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -84,7 +85,12 @@ import { resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { deathAfterHp, rollDeathSave } from './deathsave';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
-import { applyFailedSaves, type ConditionCtx } from './conditions';
+import {
+  applyFailedSaves,
+  setSheetCondition,
+  setTokenCondition,
+  type ConditionCtx,
+} from './conditions';
 import {
   concentrationDamage,
   noteConcentrationEffects,
@@ -234,6 +240,13 @@ function conditionCtxOf(ctx: Ctx): ConditionCtx {
   return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => addMessage(ctx, m) };
 }
 
+/** Versteck endet: Zustand „versteckt“ vom Bogen bzw. der Figur nehmen. */
+function revealAttacker(cctx: ConditionCtx, as: string): void {
+  const ch = getOne(cctx.db, 'characters', toCharacter, as, cctx.advId);
+  if (ch) setSheetCondition(cctx, ch.id, 'hidden', false);
+  else setTokenCondition(cctx, as, 'hidden', false);
+}
+
 /** Würfelquelle des Servers (W1…Wn). */
 const serverRng: Rng = (sides) => randomInt(1, sides + 1);
 
@@ -283,7 +296,13 @@ function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng):
   const { db, adv, conn } = ctx;
   const hit = attackMsg.attack ? damagedTargets(attackMsg.attack).map((x) => x.tokenId) : [];
   if (hit.length === 0) return;
-  const saveCtx = { db, advId: adv.id, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+  const saveCtx = {
+    db,
+    advId: adv.id,
+    activeSceneId: adv.activeSceneId,
+    viewer: conn.viewer,
+    combat: ctx.adv.combat,
+  };
   const { roll, save } = castSpell(saveCtx, { ...rider, targetIds: hit }, rng);
   const msg = addMessage(ctx, {
     kind: roll ? 'roll' : 'chat',
@@ -793,6 +812,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const counted = plan && countMove(adv.combat, plan);
       if (!plan || !counted) return;
       saveCombat(db, rooms, advId, counted);
+      // Rückzug: keine Gelegenheitsangriffe bis Zugende.
+      if (plan.combatant.disengage) return;
       for (const foe of opportunityThreats(mctx, sc, t, plan.start, to))
         addMessage(ctx, opportunityMessage(mctx, foe, { ...t, ...to }), true);
       return;
@@ -1071,16 +1092,25 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const characterName = speakerName(ctx, msg.as);
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
-        const attackCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+        const attackCtx = {
+          db,
+          advId,
+          activeSceneId: adv.activeSceneId,
+          viewer: conn.viewer,
+          combat: adv.combat,
+        };
         // Angriffe würfelt resolveAttack selbst (Vorteil/Nachteil aus Zuständen).
         // Aktionsökonomie: Angriffe zählen auch ohne Angabe (Mehrfachangriff beachtet).
         const spent = planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
-        const { roll, attack } = msg.attack
+        const { roll, attack, used } = msg.attack
           ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
-          : { roll: rollDice(msg.expression, rng), attack: null };
+          : { roll: rollDice(msg.expression, rng), attack: null, used: null };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
         spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
+        if (used?.helpers.length) commitCombat(consumeHelp(ctx.adv.combat, used.helpers));
+        // Angriff verrät den Versteckten.
+        if (used?.reveal && msg.as) revealAttacker(conditionCtxOf(ctx), msg.as);
         const sent = addMessage(ctx, {
           attack,
           kind: 'roll',
@@ -1137,7 +1167,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     }
     case 'save.roll': {
       const rng = (sides: number) => randomInt(1, sides + 1);
-      const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+      const saveCtx = {
+        db,
+        advId,
+        activeSceneId: adv.activeSceneId,
+        viewer: conn.viewer,
+        combat: adv.combat,
+      };
       const updated = rollSaves(saveCtx, msg.messageId, msg.tokenIds, rng);
       if (updated) finishSaves(ctx, updated);
       return;

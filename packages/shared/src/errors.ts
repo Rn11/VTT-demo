@@ -50,6 +50,18 @@ const TEXTS = {
     '{name} hat die Reaktion schon verbraucht (neu ab dem eigenen Zug).',
     '{name} has already used the reaction (back on their own turn).',
   ],
+  helpTarget: [
+    'Helfen: erst ein Ziel auf der Karte auswählen.',
+    'Help: select a target on the map first.',
+  ],
+  helpTooFar: [
+    '{name} steht nicht direkt neben dem Ziel (Helfen braucht 1,5 m).',
+    '{name} is not next to the target (Help needs 5 ft).',
+  ],
+  noCunningAction: [
+    '{name} hat keine Raffinierte Aktion (Bonusaktion nicht möglich).',
+    '{name} has no Cunning Action (no bonus action possible).',
+  ],
   outOfReach: [
     '{name} ist außer Reichweite: {dist} m entfernt, Nahkampf reicht {reach} m.',
     '{name} is out of reach: {dist} m away, melee reaches {reach} m.',

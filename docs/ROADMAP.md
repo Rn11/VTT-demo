@@ -144,5 +144,10 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Kampf-Reiter. Angriffe verbrauchen die Aktion (Mehrfachangriff/Zusätzlicher Angriff = mehrere Würfe), Zauber
     nach Wirkzeit, Spurt die Aktion, Gelegenheitsangriff die Reaktion (neu zu Beginn des eigenen Zugs). Spieler
     gesperrt, SL darf drüber; Punkte per Klick setzen.
+61. ✓ **[+] Standardaktionen (D&D 5e):** Knöpfe an der Figur am Zug: ↩ Rückzug (keine Gelegenheitsangriffe bis
+    Zugende), 🛡 Ausweichen (Angriffe dagegen mit Nachteil, GE-Rettung mit Vorteil bis zum nächsten Zug), 🤝 Helfen
+    (nächster Angriff eines Verbündeten aufs ausgewählte Ziel mit Vorteil), 🫥 Verstecken (Heimlichkeitswurf, Zustand
+    „versteckt“ = Vorteil, Angriff beendet ihn), ⏳ Bereithalten (Auslöser im Protokoll). Verbrauchen die Aktion;
+    Raffinierte Aktion (Schurke) erlaubt Rückzug/Verstecken als Bonusaktion. Wirkungen als Symbole in Leiste/Reiter.
 
 ## Später / offen

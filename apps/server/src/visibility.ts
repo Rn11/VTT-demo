@@ -212,9 +212,14 @@ export function visibleCombat(
   seesToken: (tokenId: string) => boolean = () => true,
 ): Combat {
   if (viewer.role === 'gm') return combat;
-  const combatants = combat.combatants.filter(
-    (c) => !c.hidden && (!c.tokenId || seesToken(c.tokenId)),
-  );
+  const combatants = combat.combatants
+    .filter((c) => !c.hidden && (!c.tokenId || seesToken(c.tokenId)))
+    // Helfen gegen eine Figur, die der Spieler nicht sieht: Ziel bleibt beim SL.
+    .map((c) => {
+      if (!c.help || seesToken(c.help)) return c;
+      const { help: _h, ...rest } = c;
+      return rest;
+    });
   const currentId = combatants.some((c) => c.id === combat.currentId) ? combat.currentId : null;
   return { ...combat, currentId, combatants };
 }
