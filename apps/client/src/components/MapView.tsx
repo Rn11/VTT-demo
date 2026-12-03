@@ -43,7 +43,6 @@ import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepLight } from '../lib/lightFade';
-import { DRAG_MONSTER, findCompendiumEntry, spawnMonster } from '../lib/compendium';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -808,6 +807,23 @@ class MapRenderer {
     return this.world.toLocal({ x: px - rect.left, y: py - rect.top });
   }
 
+  /** Oberste sichtbare Figur unter einem Seitenpunkt (z. B. Ablegen aus dem Kompendium). */
+  tokenAtPage(px: number, py: number): string | null {
+    const rect = this.app.canvas.getBoundingClientRect();
+    if (px < rect.left || px > rect.right || py < rect.top || py > rect.bottom) return null;
+    const p = this.pageToWorld(px, py);
+    const sceneId = this.state ? shownSceneId(this.state) : null;
+    const grid = (sceneId && this.state?.scenes[sceneId]?.gridSize) || 0;
+    let hit: string | null = null;
+    for (const [id, view] of this.tokens) {
+      const tok = this.state?.tokens[id];
+      if (!tok || !view.root.visible) continue;
+      const r = (tok.size * grid) / 2;
+      if (Math.abs(p.x - view.root.x) <= r && Math.abs(p.y - view.root.y) <= r) hit = id;
+    }
+    return hit;
+  }
+
   center(): { x: number; y: number } {
     const { width, height } = this.app.screen;
     return this.world.toLocal({ x: width / 2, y: height / 2 });
@@ -858,6 +874,16 @@ class MapRenderer {
 }
 
 let current: MapRenderer | null = null;
+
+/** Figur unter einem Seitenpunkt (null = keine Karte oder keine Figur). */
+export function tokenAtPage(px: number, py: number): string | null {
+  return current?.tokenAtPage(px, py) ?? null;
+}
+
+/** Seitenpunkt in Kartenkoordinaten (null = keine Karte). */
+export function pageToMap(px: number, py: number): { x: number; y: number } | null {
+  return current?.pageToWorld(px, py) ?? null;
+}
 
 /** Mitte des sichtbaren Kartenausschnitts in Kartenkoordinaten. */
 export function mapCenter(): { x: number; y: number } | null {
@@ -961,23 +987,7 @@ export function MapView() {
 
   return (
     <div className="map">
-      <div
-        ref={hostRef}
-        className="map-canvas"
-        data-testid="map"
-        onDragOver={(e) => {
-          if (!isGm || !e.dataTransfer.types.includes(DRAG_MONSTER)) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'copy';
-        }}
-        onDrop={(e) => {
-          const id = e.dataTransfer.getData(DRAG_MONSTER);
-          if (!isGm || !id || !current) return;
-          e.preventDefault();
-          const entry = findCompendiumEntry(id);
-          if (entry) void spawnMonster(entry, true, current.pageToWorld(e.clientX, e.clientY));
-        }}
-      />
+      <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
       {scene && <MapToolbar scene={scene} isGm={isGm} />}
       <InitiativeBar />

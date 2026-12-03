@@ -26,7 +26,7 @@ Spieler sehen den Monster-Bereich nicht; eigene Monster schickt der Server nie a
 - **Werteblock:** RK, TP, Bewegung, HG, Attribute (Klick = Attributswurf), Sinne, Sprachen, Merkmale, Aktionen.
 - **Würfelknöpfe** je Aktion: Angriff (W20 + Bonus) und Schaden.
 - **verdeckt (Figur & Würfe):** an = Würfe nur für die SL, neue Figur verdeckt. Standard: an.
-- **Auf Karte setzen** oder Eintrag **auf die Karte ziehen**: Es entstehen
+- **Auf Karte setzen** oder Eintrag am Griff ⠿ **auf die Karte ziehen** (auch per Finger): Es entstehen
   - ein **NSC-Bogen** (D&D 5e) mit Werten, Fertigkeiten, Merkmalen und den Aktionen als Schnellwürfe (Angriffe mit Zusatzwirkung wie Ghul-Klauen tragen ✦ und lösen bei Treffer Rettungswurf und Zustand aus),
   - eine **verknüpfte Figur** mit Porträt, Größe passend zum Monster (groß = 2 × 2 Felder), Lebenspunkte laufen mit dem Bogen.
   - Mehrere gleiche Monster werden durchnummeriert („Goblin“, „Goblin 2“ …).
@@ -48,6 +48,16 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 - Wurf (z. B. Heiltrank 2W4+2) und Ladungen (z. B. Zauberstab 7) werden übernommen.
 - **Waffen** (D&D 5e, Shadowdark) bringen ihre Art mit (Nahkampf, Fernkampf, Finesse): Der Bogen rechnet Angriff und Schaden aus Attribut und Übungsbonus, siehe [Charakterbögen](Charakterboegen#waffen-dd-5e-shadowdark). Eigene Einträge zählen als Waffe, wenn die Kurzinfo „Waffe“, „Fernkampf“ oder „Finesse“ enthält.
 - Spieler wählen unter ihren eigenen Bögen, die SL unter allen.
+
+### Per Ziehen verteilen
+
+- Eintrag am **Griff ⠿** (rechts in der Zeile) packen – mit der Maus geht auch die ganze Zeile, mit dem Finger nur
+  der Griff (sonst scrollt die Liste).
+- Beim Ziehen erscheint unten eine **Ablageleiste** mit den erlaubten Bögen (Spieler: eigene, SL: alle, Helden zuerst).
+- Ablegen auf einem **Bogen in der Leiste** oder direkt auf einer **Figur auf der Karte** – der Eintrag landet im
+  verknüpften Bogen. Die Vorschau am Zeiger zeigt das Ziel („Heiltrank → Mira“), danach kurze Bestätigung.
+- **Esc** bricht ab. Monster zieht die SL genauso auf die Karte (landen verdeckt).
+- Der Server prüft jedes Ablegen: Spieler nur in eigene Bögen, Monster nie in Bögen.
 
 ## Eigene Einträge (Spielleitung)
 

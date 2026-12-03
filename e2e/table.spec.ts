@@ -550,6 +550,29 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       player.getByTestId('items-item').getByLabel('Eintrag', { exact: true }).last(),
     ).toHaveValue(/Heiltrank/);
     await player.keyboard.press('Escape');
+
+    // Ziehen am Griff auf den Bogen-Chip der Ablageleiste: gleicher Trank → Anzahl 2.
+    await player.getByRole('tab', { name: 'Kompendium' }).click();
+    await player.getByLabel(/^Suchen/).fill('heiltrank');
+    const grip = player.getByTestId('comp-grip').first();
+    await grip.hover();
+    await player.mouse.down();
+    await player.mouse.move(300, 300, { steps: 3 });
+    const chip = player.getByTestId('comp-dropbar').getByText('Grimm', { exact: true });
+    const box = (await chip.boundingBox())!;
+    await player.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    await player.mouse.up();
+    await expect(
+      player.getByRole('status').filter({ hasText: 'Heiltrank liegt jetzt bei Grimm' }),
+    ).toBeVisible();
+    await expect
+      .poll(
+        async () =>
+          Object.values((await state(player)).characters)
+            .find((c) => c.name === 'Grimm')
+            ?.items.find((i) => i.name.startsWith('Heiltrank'))?.qty,
+      )
+      .toBe(2);
   });
 
   test('Tagebuch und Teilnehmerverwaltung', async () => {

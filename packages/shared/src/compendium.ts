@@ -215,6 +215,19 @@ export const compendiumMessages = [
     /** Sprache der Oberfläche: Bogen bekommt englische Texte (eingebaute Einträge). */
     lang: z.enum(['de', 'en']).optional(),
   }),
+  /**
+   * Gegenstand/Zauber in einen Bogen legen (Ziehen aufs Kompendium-Ziel): Bogen direkt oder über
+   * die verknüpfte Figur. Spieler nur in eigene Bögen (Server prüft), Monster gehen nicht.
+   */
+  z.object({
+    type: z.literal('compendium.give'),
+    entryId: id,
+    target: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('character'), id }),
+      z.object({ kind: z.literal('token'), id }),
+    ]),
+    lang: z.enum(['de', 'en']).optional(),
+  }),
 ] as const;
 
 /** Attributsmodifikator nach D&D: ⌊(Wert − 10) / 2⌋. */
@@ -326,6 +339,20 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
       : {}),
     ...(e.kind === 'spell' && SAVE_TEMPLATES.has(e.system) ? spellSaveOf(e.text) : {}),
   };
+}
+
+/** Höchstanzahl eines Gegenstands in einer Zeile. */
+const QTY_MAX = 99_999;
+
+/** Eintrag zum Inventar hinzufügen: gleicher Gegenstand erhöht die Anzahl, sonst neue Zeile. */
+export function addEntryToItems(items: readonly SheetItem[], e: CompendiumEntry): SheetItem[] {
+  const add = entryToSheetItem(e);
+  const same = items.findIndex(
+    (i) => i.kind === 'item' && add.kind === 'item' && i.name === add.name,
+  );
+  return same >= 0
+    ? items.map((i, j) => (j === same ? { ...i, qty: Math.min(i.qty + 1, QTY_MAX) } : i))
+    : [...items, add];
 }
 
 /** Rettungswurf eines Zaubers (SG kommt vom Bogen). */

@@ -7,15 +7,18 @@ import {
   creatureQuickRolls,
   creatureSheetValues,
   localizeEntry,
+  addEntryToItems,
+  SHEET_ITEMS_MAX,
   type ClientMessage,
   type CompendiumData,
   type CompendiumEntry,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
-import { getAssetRow, getOne, toCompendium, toScene } from './repo';
+import { getAssetRow, getOne, toCharacter, toCompendium, toScene, toToken } from './repo';
+import type { Viewer } from './visibility';
 import type { Rooms } from './rooms';
-import { ActionError } from './actions';
+import { ActionError, SHEET_MAX_CHARS } from './actions';
 
 export type CompendiumMessage = Extract<ClientMessage, { type: `compendium.${string}` }>;
 
@@ -23,6 +26,7 @@ export interface CompendiumCtx {
   db: Db;
   rooms: Rooms;
   advId: string;
+  viewer: Viewer;
   /** Verknüpfte Figuren auf den Stand des Bogens bringen und `tokenId` verteilen. */
   syncTokens: (characterId: string, tokenId: string) => void;
   broadcastCharacter: (characterId: string) => void;
@@ -88,6 +92,39 @@ function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en') {
   return null;
 }
 
+type GiveMessage = Extract<CompendiumMessage, { type: 'compendium.give' }>;
+
+/**
+ * Gegenstand/Zauber in einen Bogen legen. Ziel = Bogen oder Figur (→ verknüpfter Bogen).
+ * Spieler nur in eigene Bögen; fremde/unsichtbare Ziele melden „nicht gefunden“ (kein Hinweis).
+ */
+function giveEntry(ctx: CompendiumCtx, msg: GiveMessage): void {
+  const { db, advId, viewer } = ctx;
+  const isGm = viewer.role === 'gm';
+  const found = findEntry(db, advId, msg.entryId) ?? notFound();
+  // Monster sind SL-Sache: Spieler erfahren nicht einmal, dass es den Eintrag gibt.
+  if (found.kind === 'monster') {
+    if (!isGm) notFound();
+    throw new ActionError('notAnItem');
+  }
+  let charId = msg.target.id;
+  if (msg.target.kind === 'token') {
+    const tok = getOne(db, 'tokens', toToken, msg.target.id, advId);
+    if (!tok || (!isGm && tok.hidden)) throw new ActionError('notFound', { what: 'token' });
+    if (!tok.characterId) throw new ActionError('noSheet');
+    charId = tok.characterId;
+  }
+  const c = getOne(db, 'characters', toCharacter, charId, advId);
+  if (!c || (!isGm && c.ownerPlayerId !== viewer.playerId))
+    throw new ActionError('notFound', { what: 'character' });
+  const items = addEntryToItems(c.items, localizeEntry(found, msg.lang ?? 'de'));
+  if (items.length > SHEET_ITEMS_MAX) throw new ActionError('tooManyItems');
+  const json = JSON.stringify(items);
+  if (json.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
+  db.prepare('UPDATE characters SET items = ? WHERE id = ?').run(json, c.id);
+  ctx.broadcastCharacter(c.id);
+}
+
 export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): void {
   const { db, rooms, advId } = ctx;
   /** Bild des Abenteuers oder null (gelöschte/fremde Bilder fallen still weg). */
@@ -99,6 +136,9 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
   const own = (id: string) => getOne(db, 'compendium', toCompendium, id, advId) ?? notFound();
 
   switch (msg.type) {
+    case 'compendium.give':
+      giveEntry(ctx, msg);
+      return;
     case 'compendium.create': {
       const raw = cleanData(msg.entry);
       const data = { ...raw, assetId: validImage(raw.assetId) };

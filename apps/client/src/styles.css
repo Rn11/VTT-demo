@@ -2499,8 +2499,106 @@ button {
   font: inherit;
   cursor: pointer;
 }
-.comp-entry[draggable='true'] .comp-head {
+.comp-entry[data-drag] {
+  position: relative;
+  user-select: none;
+}
+.comp-entry[data-drag] .comp-head {
   cursor: grab;
+  padding-right: 44px;
+}
+/* Griff zum Ziehen (Touch: Finger hier ziehen, Liste scrollt sonst normal). */
+.comp-grip {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  color: var(--gold-lo);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border-radius: 6px;
+}
+.comp-grip:hover {
+  color: var(--gold);
+  background: rgba(255, 255, 255, 0.05);
+}
+.comp-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(20, 16, 12, 0.92);
+  border: 1px solid var(--gold-lo);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  font-size: 14px;
+}
+.comp-ghost.ok {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.comp-dropbar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 55;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(92vw, 760px);
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(20, 16, 12, 0.94);
+  border: 1px solid var(--gold-lo);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  animation: comp-drop-in 0.15s ease-out;
+}
+.comp-drop-chip {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 20px;
+  border: 1px dashed var(--gold-lo);
+  background: rgba(255, 255, 255, 0.04);
+}
+.comp-drop-chip.over {
+  border-style: solid;
+  border-color: var(--gold);
+  background: rgba(212, 175, 55, 0.18);
+}
+.comp-drop-done {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 55;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(20, 16, 12, 0.94);
+  border: 1px solid var(--gold-lo);
+}
+@keyframes comp-drop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comp-dropbar {
+    animation: none;
+  }
 }
 .comp-entry .comp-head:hover {
   background: rgba(255, 255, 255, 0.04);

@@ -8,6 +8,7 @@
 - Zoom (`apps/client/src/lib/pinch.ts`): Der Punkt unter der Fingermitte bleibt stehen. Maßstab zwischen 0,05 und 5.
 - Ton: Knopf **Ton an** per Tipp.
 - Würfel-Anzeige **3D** gilt nur auf diesem Gerät.
+- Kompendium: Einträge am Griff ⠿ mit dem Finger auf Figur oder Bogen ziehen, siehe [Kompendium](Kompendium#per-ziehen-verteilen).
 - Auf Touch-Geräten (`pointer: coarse`) sind Knöpfe größer (mind. 40 px, Reiter 44 px), Eingabefelder haben 16 px Schrift (kein automatischer iOS-Zoom). Unter 900 px Breite steht die Seitenleiste unter der Karte (`styles.css`).
 
 ## Sprache

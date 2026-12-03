@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   SRD_ATTRIBUTION,
   SRD_ATTRIBUTION_EN,
@@ -12,7 +12,7 @@ import {
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import {
-  DRAG_MONSTER,
+  droppableCharacters,
   entryName,
   filterEntries,
   SYSTEM_LABEL,
@@ -23,6 +23,7 @@ import { lang, t, type TextKey } from '../i18n';
 import { CompendiumDetail } from './CompendiumDetail';
 import { Icon } from './Icon';
 import { CompendiumEditor, blankEntry } from './CompendiumEditor';
+import { DRAG_THRESHOLD, beginCompendiumDrag, type DropTarget } from '../lib/compendiumDrag';
 
 /** Höchstens so viele Treffer gleichzeitig anzeigen (Suche grenzt ein). */
 const LIST_LIMIT = 150;
@@ -34,14 +35,66 @@ const KINDS: { kind: CompendiumKind; label: TextKey; gmOnly?: boolean }[] = [
 ];
 
 function Thumb({ e }: { e: CompendiumEntry }) {
-  if (e.assetId) return <img className="comp-thumb" src={assetUrl(e.assetId, true)} alt="" />;
+  if (e.assetId)
+    return <img className="comp-thumb" src={assetUrl(e.assetId, true)} alt="" draggable={false} />;
   const portrait = entryPortrait(e);
-  if (portrait) return <img className="comp-thumb" src={portraitUrl(portrait)} alt="" />;
+  if (portrait)
+    return <img className="comp-thumb" src={portraitUrl(portrait)} alt="" draggable={false} />;
   return (
     <span className="comp-thumb comp-icon" aria-hidden="true">
       <Icon name={e.kind === 'item' ? 'shield' : 'sparkle'} />
     </span>
   );
+}
+
+/** Rückmeldung nach dem Ablegen. */
+function doneText(e: CompendiumEntry, target: DropTarget): string {
+  return target.kind === 'map'
+    ? t('compMonsterPlaced', { item: entryName(e) })
+    : t('compGiven', { item: entryName(e), name: target.name });
+}
+
+/** Nach einem Ziehen den Klick beim Loslassen schlucken (sonst klappt die Zeile auf/zu). */
+function suppressNextClick(): void {
+  const swallow = (c: MouseEvent) => c.stopPropagation();
+  window.addEventListener('click', swallow, { capture: true, once: true });
+  window.addEventListener(
+    'pointerup',
+    () => setTimeout(() => window.removeEventListener('click', swallow, { capture: true })),
+    { once: true },
+  );
+}
+
+/**
+ * Zeiger-Druck auf eine Zeile: am Griff sofort ziehen (auch Touch), sonst mit der Maus erst ab
+ * ein paar Pixeln Weg (ein Klick klappt weiter auf).
+ */
+function onEntryPointerDown(ev: ReactPointerEvent, e: CompendiumEntry): void {
+  if (ev.button !== 0) return;
+  const start = { x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId };
+  const go = () => beginCompendiumDrag(e, start, (target) => doneText(e, target));
+  if ((ev.target as Element).closest('.comp-grip')) {
+    ev.preventDefault();
+    go();
+    return;
+  }
+  if (ev.pointerType !== 'mouse') return;
+  const move = (m: PointerEvent) => {
+    if (m.pointerId !== start.pointerId) return;
+    if (!(m.buttons & 1)) return stop();
+    if (Math.hypot(m.clientX - start.x, m.clientY - start.y) < DRAG_THRESHOLD) return;
+    stop();
+    suppressNextClick();
+    go();
+  };
+  const stop = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', stop);
+    window.removeEventListener('pointercancel', stop);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
 }
 
 /** Durchsuchbares Kompendium: Monster (nur SL), Gegenstände und Zauber. */
@@ -65,6 +118,14 @@ export function CompendiumPanel() {
     [custom, kind, query, system, advSystem],
   );
   const shown = all.slice(0, LIST_LIMIT);
+  const me = useGame((s) => s.me);
+  const hasSheets = useMemo(
+    () => droppableCharacters({ me, characters }).length > 0,
+    [me, characters],
+  );
+  /** Darf der Eintrag gezogen werden? Monster nur SL (mit Porträt), sonst nur mit eigenem Bogen. */
+  const canDrag = (e: CompendiumEntry) =>
+    e.kind === 'monster' ? isGm && !!entryPortrait(e) : hasSheets;
 
   return (
     <div className="panel compendium" data-testid="compendium">
@@ -112,6 +173,7 @@ export function CompendiumPanel() {
         onChange={(e) => setQuery(e.target.value)}
       />
       {kind === 'monster' && <p className="muted small">{t('compDragHint')}</p>}
+      {kind !== 'monster' && hasSheets && <p className="muted small">{t('compDragItemHint')}</p>}
       {all.length === 0 && <p className="muted">{t('compEmpty')}</p>}
       <ul className="comp-list">
         {shown.map((e) => {
@@ -121,11 +183,8 @@ export function CompendiumPanel() {
               key={e.id}
               className={`comp-entry${open ? ' open' : ''}`}
               data-testid="comp-entry"
-              draggable={isGm && !!entryPortrait(e)}
-              onDragStart={(ev) => {
-                ev.dataTransfer.setData(DRAG_MONSTER, e.id);
-                ev.dataTransfer.effectAllowed = 'copy';
-              }}
+              data-drag={canDrag(e) || undefined}
+              onPointerDown={canDrag(e) ? (ev) => onEntryPointerDown(ev, e) : undefined}
             >
               <button
                 type="button"
@@ -149,6 +208,16 @@ export function CompendiumPanel() {
                   </span>
                 </span>
               </button>
+              {canDrag(e) && (
+                <span
+                  className="comp-grip"
+                  data-testid="comp-grip"
+                  title={t('compDragHandle', { name: entryName(e) })}
+                  aria-hidden="true"
+                >
+                  ⠿
+                </span>
+              )}
               {open && <CompendiumDetail entry={e} onEdit={setEditing} />}
             </li>
           );

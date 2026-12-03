@@ -107,5 +107,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 49. ✓ **[+] Kreaturen-Editor für alle Systeme:** eigene Monster für D&D 5e, CoC, Delta Green, Shadowdark und Mörk Borg
     (nur eigene Einträge): Werte im Bogenformat, Angriffe als ⚔-Paare, ✦ Zusatzwirkung (D&D), Porträt-Bildauswahl,
     Größe, Live-Vorschau; Systemwechsel behält Angriffe.
+50. ✓ **[+] Kompendium per Ziehen verteilen:** Gegenstände/Zauber am Griff ⠿ auf eine Figur (→ verknüpfter Bogen)
+    oder einen Bogen in der Ablageleiste ziehen; Monster (SL) auf die Karte. Maus, Stift und Finger (Tablet).
+    Spieler nur in eigene Bögen, Server prüft (`compendium.give`).
 
 ## Später / offen
