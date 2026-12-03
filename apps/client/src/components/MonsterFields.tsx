@@ -30,8 +30,14 @@ function textToTraits(text: string): MonsterStats['traits'] {
 export function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterStats) => void }) {
   const labels = t('compAbilities').split(' ');
   const [traits, setTraits] = useState(traitsToText(m));
+  // Ohne Angriffswurf keine Zusatzwirkung (sonst bliebe sie unsichtbar gespeichert).
   const setAction = (i: number, p: Partial<MonsterAction>) =>
-    set({ ...m, actions: m.actions.map((a, j) => (j === i ? { ...a, ...p } : a)) });
+    set({
+      ...m,
+      actions: m.actions.map((a, j) =>
+        j === i ? { ...a, ...p, ...(p.hit === null ? { onHit: undefined } : {}) } : a,
+      ),
+    });
   return (
     <>
       <div className="row wrap">
@@ -140,7 +146,7 @@ export function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterSta
           value={traits}
           placeholder={t('compTraitsHint')}
           onChange={(e) => setTraits(e.target.value)}
-          onBlur={() => set({ ...m, traits: textToTraits(traits) })}
+          onBlur={() => traits !== traitsToText(m) && set({ ...m, traits: textToTraits(traits) })}
         />
       </label>
       <fieldset className="stack">
@@ -178,7 +184,7 @@ export function MonsterFields({ m, set }: { m: MonsterStats; set: (m: MonsterSta
               <button
                 type="button"
                 className="icon"
-                aria-label={`${t('delete')}: ${a.name}`}
+                aria-label={`${t('delete')}: ${a.name || i + 1}`}
                 onClick={() => set({ ...m, actions: m.actions.filter((_, j) => j !== i) })}
               >
                 ✕

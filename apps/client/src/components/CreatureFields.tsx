@@ -162,7 +162,7 @@ export function CreatureFields({ system, c, set }: Props) {
               <button
                 type="button"
                 className="icon"
-                aria-label={`${t('delete')}: ${a.name}`}
+                aria-label={`${t('delete')}: ${a.name || i + 1}`}
                 onClick={() => set({ ...c, attacks: c.attacks.filter((_, j) => j !== i) })}
               >
                 ✕
