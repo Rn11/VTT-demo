@@ -56,6 +56,25 @@ describe('Initiative-Logik', () => {
     expect([r2.combat.currentId, r2.combat.round]).toEqual(['a', 2]);
     expect(retreat(r2.combat)).toMatchObject({ currentId: 'b', round: 1 });
   });
+
+  it('überspringt gefallene Teilnehmer, auch über das Rundenende', () => {
+    const combat: Combat = {
+      active: true,
+      round: 1,
+      currentId: 'a',
+      combatants: [entry('a', 15), entry('b', 10), entry('c', 5)],
+    };
+    const down = (c: Combatant) => c.id === 'b';
+    expect(advance(combat, down).combat).toMatchObject({ currentId: 'c', round: 1 });
+    const last = { ...combat, currentId: 'c' };
+    const wrapDown = (c: Combatant) => c.id === 'a';
+    expect(advance(last, wrapDown).combat).toMatchObject({ currentId: 'b', round: 2 });
+    // Alle gefallen: normal weiter statt hängen bleiben.
+    expect(advance(combat, () => true).combat.currentId).toBe('b');
+    // Kampfbeginn: erster nicht gefallener.
+    const fresh = { ...combat, currentId: null, round: 0 };
+    expect(advance(fresh, (c) => c.id === 'a').combat).toMatchObject({ currentId: 'b', round: 1 });
+  });
 });
 
 describe('Kampf', () => {

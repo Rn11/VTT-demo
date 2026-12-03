@@ -43,12 +43,19 @@ export interface Expired {
 }
 
 /** Nächster Zug. Zu Beginn eines Zugs zählen dessen Effekte herunter; abgelaufene fallen weg. */
-export function advance(combat: Combat): { combat: Combat; expired: Expired[] } {
+export function advance(
+  combat: Combat,
+  skip: (c: Combatant) => boolean = () => false,
+): { combat: Combat; expired: Expired[] } {
   const list = combat.combatants;
   if (list.length === 0) return { combat, expired: [] };
   const idx = list.findIndex((c) => c.id === combat.currentId);
-  const wraps = idx === -1 || idx + 1 >= list.length;
-  const nextIdx = wraps ? 0 : idx + 1;
+  // Übersprungene (z. B. gefallene NSC) überspringen; sind alle betroffen, normal weiter.
+  let step = 1;
+  while (step < list.length && skip(list[(Math.max(idx, -1) + step) % list.length]!)) step++;
+  if (step === list.length) step = 1;
+  const wraps = idx === -1 ? true : idx + step >= list.length;
+  const nextIdx = idx === -1 ? (step - 1) % list.length : (idx + step) % list.length;
   const round = idx === -1 ? Math.max(combat.round, 1) : wraps ? combat.round + 1 : combat.round;
   const next = list[nextIdx]!;
   const expired: Expired[] = [];
@@ -71,6 +78,13 @@ export function retreat(combat: Combat): Combat {
   if (idx > 0) return { ...combat, currentId: list[idx - 1]!.id };
   if (combat.round <= 1) return combat;
   return { ...combat, round: combat.round - 1, currentId: list[list.length - 1]!.id };
+}
+
+/** NSC mit Figur auf 0 LP: im Kampf überspringen (Spielerfiguren nicht – Todesrettungswürfe). */
+function fallenNpc(ctx: CombatCtx, c: Combatant): boolean {
+  if (!c.tokenId) return false;
+  const tok = getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.adv.id);
+  return !!tok && !tok.ownerPlayerId && tok.hp === 0;
 }
 
 function initiativeExpression(ctx: CombatCtx, c: Combatant): string {
@@ -255,7 +269,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       }
       // Zugende: Rettungswürfe gegen Zustände wiederholen, dann weiter.
       const afterSaves = endTurnSaves(conditionCtx(ctx), combat, rng);
-      const { combat: next, expired } = advance(afterSaves);
+      const { combat: next, expired } = advance(afterSaves, (c) => fallenNpc(ctx, c));
       save(ctx, next);
       announceExpired(ctx, next, expired);
       return;
