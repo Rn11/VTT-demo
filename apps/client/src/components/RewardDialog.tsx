@@ -1,10 +1,9 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   MAX_REWARD_ITEMS,
   MAX_REWARD_RECIPIENTS,
   MAX_REWARD_TOTAL,
   XP_FIELD,
-  splitEvenly,
   type RewardItem,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
@@ -20,7 +19,6 @@ interface Props {
 }
 
 type LootRow = RewardItem & { key: number };
-let lootSeq = 0;
 
 const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en' : 'de');
 const clampTotal = (raw: string) =>
@@ -31,16 +29,22 @@ export function RewardDialog({ draft, onClose }: Props) {
   const characters = useGame((s) => s.characters);
   const all = useMemo(() => playerCharacters(characters), [characters]);
   const [picked, setPicked] = useState<string[]>(() =>
-    draft.participants.length > 0 ? draft.participants : all.map((c) => c.id),
+    (draft.participants.length > 0 ? draft.participants : all.map((c) => c.id)).slice(
+      0,
+      MAX_REWARD_RECIPIENTS,
+    ),
   );
   const [xp, setXp] = useState(draft.xp);
   const [coins, setCoins] = useState(0);
   const [loot, setLoot] = useState<LootRow[]>([]);
   const chosen = all.filter((c) => picked.includes(c.id));
   const xpCount = chosen.filter((c) => XP_FIELD[c.templateId]).length;
-  const each = splitEvenly(xp, xpCount)[0] ?? 0;
+  const each = xpCount > 0 ? Math.floor(xp / xpCount) : 0;
+  const effectiveXp = xpCount > 0 ? xp : 0;
+  const full = picked.length >= MAX_REWARD_RECIPIENTS;
+  const lootSeq = useRef(0);
   const validLoot = loot.filter((l) => l.name.trim() && all.some((c) => c.id === l.to));
-  const empty = xp === 0 && coins === 0 && validLoot.length === 0;
+  const empty = effectiveXp === 0 && coins === 0 && validLoot.length === 0;
 
   const toggle = (id: string) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -52,8 +56,8 @@ export function RewardDialog({ draft, onClose }: Props) {
     if (chosen.length === 0 || empty) return;
     send({
       type: 'reward.grant',
-      recipients: chosen.map((c) => c.id).slice(0, MAX_REWARD_RECIPIENTS),
-      xp: xpCount > 0 ? xp : 0,
+      recipients: chosen.map((c) => c.id),
+      xp: effectiveXp,
       coins,
       items: validLoot.map((l) => ({
         to: l.to,
@@ -83,6 +87,7 @@ export function RewardDialog({ draft, onClose }: Props) {
               <input
                 type="checkbox"
                 checked={picked.includes(c.id)}
+                disabled={full && !picked.includes(c.id)}
                 onChange={() => toggle(c.id)}
               />
               {c.name}
@@ -174,7 +179,13 @@ export function RewardDialog({ draft, onClose }: Props) {
               onClick={() =>
                 setLoot((x) => [
                   ...x,
-                  { key: ++lootSeq, to: chosen[0]?.id ?? all[0]!.id, name: '', qty: 1, note: '' },
+                  {
+                    key: ++lootSeq.current,
+                    to: chosen[0]?.id ?? all[0]!.id,
+                    name: '',
+                    qty: 1,
+                    note: '',
+                  },
                 ])
               }
             >

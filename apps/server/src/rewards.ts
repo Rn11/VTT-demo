@@ -75,7 +75,8 @@ export function handleReward(ctx: RewardCtx, msg: RewardMessage): void {
   // Alles erst berechnen, dann gemeinsam speichern: keine halbe Belohnung.
   const sheets = new Map<string, Sheet>([...byId].map(([id, c]) => [id, c]));
   const withXp = recipients.filter((c) => XP_FIELD[c.templateId]);
-  const xpShares = splitEvenly(msg.xp, withXp.length);
+  // EP abgerundet für alle gleich (DMG); Münzen mit Rest an die ersten.
+  const xpShares = withXp.map(() => Math.floor(msg.xp / withXp.length));
   withXp.forEach((c, i) => sheets.set(c.id, grantXp(c, sheets.get(c.id)!, xpShares[i]!)));
   const coinShares = splitEvenly(msg.coins, recipients.length);
   recipients.forEach((c, i) =>
