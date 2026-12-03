@@ -105,6 +105,8 @@ export interface GameState {
   errors: { id: number; text: string }[];
   /** Handouts, die seit dem letzten Öffnen des Reiters neu sichtbar wurden. */
   unseenHandouts: string[];
+  /** SL: offener Vorschlag aus einer Zufallstabelle (noch nicht übernommen). */
+  tableResult: { tableId: string; index: number; hidden: boolean } | null;
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */
   viewSceneId: string | null;
   selectedTokenId: string | null;
@@ -132,6 +134,7 @@ export interface GameState {
   /** Fehler aus REST-Aufrufen als Hinweis anzeigen. */
   pushError(text: string): void;
   markHandoutsSeen(): void;
+  setTableResult(r: GameState['tableResult']): void;
   setViewScene(id: string | null): void;
   /** `additive`: Figur zur Auswahl hinzufügen bzw. wieder herausnehmen (Umschalt+Klick). */
   selectToken(id: string | null, additive?: boolean): void;
@@ -192,6 +195,7 @@ const empty = {
   serverOffset: 0,
   errors: [],
   unseenHandouts: [],
+  tableResult: null,
   viewSceneId: null,
   selectedTokenId: null,
   selectedTokenIds: [],
@@ -346,6 +350,11 @@ export const useGame = create<GameState>((set, get) => ({
         set({ online: msg.online, rulers });
         return;
       }
+      case 'tableResult': {
+        const { type: _t, ...r } = msg;
+        set({ tableResult: r });
+        return;
+      }
       case 'error':
         set({
           errors: [...get().errors.slice(-4), { id: ++errorSeq, text: localizeError(msg, lang) }],
@@ -358,6 +367,7 @@ export const useGame = create<GameState>((set, get) => ({
   dismissError: (id) => set({ errors: get().errors.filter((e) => e.id !== id) }),
   pushError: (text) => set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text }] }),
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
+  setTableResult: (tableResult) => set({ tableResult }),
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null, selectedTokenIds: [] }),
   selectToken: (id, additive = false) => {
     if (id === null) return set({ selectedTokenId: null, selectedTokenIds: [] });
