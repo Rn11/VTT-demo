@@ -296,7 +296,13 @@ function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng):
   const { db, adv, conn } = ctx;
   const hit = attackMsg.attack ? damagedTargets(attackMsg.attack).map((x) => x.tokenId) : [];
   if (hit.length === 0) return;
-  const saveCtx = { db, advId: adv.id, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+  const saveCtx = {
+    db,
+    advId: adv.id,
+    activeSceneId: adv.activeSceneId,
+    viewer: conn.viewer,
+    combat: ctx.adv.combat,
+  };
   const { roll, save } = castSpell(saveCtx, { ...rider, targetIds: hit }, rng);
   const msg = addMessage(ctx, {
     kind: roll ? 'roll' : 'chat',

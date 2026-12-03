@@ -136,7 +136,7 @@ export function standardAction(
   return next;
 }
 
-/** Wirkung im Protokoll; geheim, wenn Teilnehmer oder Ziel geheim sind oder ein NSC bereithält. */
+/** Wirkung im Protokoll; geheim, wenn Teilnehmer oder Ziel geheim sind oder ein NSC bereithält bzw. sich versteckt. */
 function announce(
   ctx: CombatCtx,
   cur: Combatant,
@@ -148,7 +148,7 @@ function announce(
   const secret =
     ctx.rooms.combatantSecret(advId, cur) ||
     (!!target && ctx.rooms.combatantSecret(advId, { hidden: false, tokenId: target.id })) ||
-    (msg.action === 'ready' && !playerSide(ctx, cur, sheet));
+    ((msg.action === 'ready' || msg.action === 'hide') && !playerSide(ctx, cur, sheet));
   const params = {
     name: cur.name,
     target: target?.name ?? '',
