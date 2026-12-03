@@ -189,3 +189,45 @@ describe('Rast', () => {
     );
   });
 });
+
+describe('Trefferwürfel und Gruppenrast', () => {
+  it('Spieler gibt Trefferwürfel aus: Server würfelt, heilt, bucht ab, Protokoll', async () => {
+    const { g, a, id } = await setup();
+    await a.act(
+      { type: 'character.update', id, values: { hitDice: '2W10', con: 14, hp: 2, hpMax: 18 } },
+      (m) => charOf(m)?.values['hitDice'] === '2W10',
+    );
+    const log = g.next((m) => msgOf(m)?.i18n?.key === 'logHitDie');
+    const c = charOf(
+      await a.act(
+        { type: 'character.hitDie', id, die: 10 },
+        (m) => charOf(m)?.values['hdSpent10'] === 1,
+      ),
+    )!;
+    const hp = Number(c.values['hp']);
+    expect(hp).toBeGreaterThanOrEqual(5);
+    expect(hp).toBeLessThanOrEqual(14);
+    expect(msgOf(await log)?.i18n?.params).toMatchObject({
+      name: 'Ada',
+      die: '10',
+      hp: String(hp - 2),
+    });
+    const wrong = await a.act({ type: 'character.hitDie', id, die: 8 }, isError);
+    expect(errCode(wrong)).toBe('noHitDice');
+  });
+
+  it('Gruppenrast nur für die Spielleitung; lange Rast heilt alle Spielercharaktere', async () => {
+    const { g, a, id } = await setup();
+    const denied = await a.act({ type: 'party.rest', kind: 'long' }, isError);
+    expect(errCode(denied)).not.toBeNull();
+    const log = a.next((m) => msgOf(m)?.i18n?.key === 'logPartyRestLong');
+    const c = charOf(
+      await g.act(
+        { type: 'party.rest', kind: 'long' },
+        (m) => charOf(m)?.id === id && charOf(m)?.values['hp'] === 18,
+      ),
+    )!;
+    expect(c.values).toMatchObject({ hp: 18, hpTemp: 0 });
+    expect(msgOf(await log)?.hidden).toBe(false);
+  });
+});

@@ -503,9 +503,33 @@ export function CharactersPanel() {
       <Section
         title={t('tabCharacters')}
         actions={
-          <button type="button" onClick={() => setCreating('simple')}>
-            + {t('newCharacter')}
-          </button>
+          <>
+            {isGm && characters.some((c) => c.ownerPlayerId !== null) && (
+              <span className="row party-rest" role="group" aria-label={t('partyRest')}>
+                <button
+                  type="button"
+                  className="secondary small"
+                  data-testid="party-rest-short"
+                  title={`${t('partyRestHint')} ${t('restShortHint')}`}
+                  onClick={() => send({ type: 'party.rest', kind: 'short' })}
+                >
+                  ☕ {t('restShort')}
+                </button>
+                <button
+                  type="button"
+                  className="secondary small"
+                  data-testid="party-rest-long"
+                  title={`${t('partyRestHint')} ${t('restLongHint')}`}
+                  onClick={() => send({ type: 'party.rest', kind: 'long' })}
+                >
+                  🌙 {t('restLong')}
+                </button>
+              </span>
+            )}
+            <button type="button" onClick={() => setCreating('simple')}>
+              + {t('newCharacter')}
+            </button>
+          </>
         }
       >
         {characters.length === 0 && <p className="empty">{t('noCharacters')}</p>}

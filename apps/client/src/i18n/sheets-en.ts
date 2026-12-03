@@ -51,6 +51,7 @@ export const SHEET_EN: Record<string, string> = {
   'TP aktuell': 'HP current',
   'Temporäre TP': 'Temporary HP',
   Trefferwürfel: 'Hit dice',
+  'Erschöpfung (0–6)': 'Exhaustion (0–6)',
   Übungsbonus: 'Proficiency bonus',
   'Zauber-SG': 'Spell save DC',
   'Todesrettung Erfolge': 'Death save successes',

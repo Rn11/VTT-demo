@@ -121,7 +121,7 @@ import {
   startConcentration,
   syncConcentration,
 } from './concentration';
-import { restCharacter, spendForRoll } from './uses';
+import { hitDieCharacter, partyCharacterIds, restCharacter, spendForRoll } from './uses';
 import { handleLevelUp } from './levelup';
 
 export class ActionError extends CodedError {}
@@ -1169,6 +1169,47 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         roll: null,
         // NSC-Bögen kennen Spieler nicht.
         hidden: c.ownerPlayerId === null,
+        characterName: null,
+        target: null,
+      });
+      return;
+    }
+    case 'character.hitDie': {
+      const r = hitDieCharacter(usesCtx, msg.id, msg.die, serverRng);
+      syncTokensFromSheet(r.c.id);
+      const con = r.conMod === 0 ? '' : r.conMod > 0 ? ` +${r.conMod}` : ` ${r.conMod}`;
+      const params = {
+        name: r.c.name,
+        die: String(msg.die),
+        detail: `${r.roll}${con}`,
+        hp: String(r.healed),
+      };
+      addMessage(ctx, {
+        kind: 'system',
+        text: `${params.name} gibt einen W${params.die} aus (${params.detail}): +${params.hp} TP.`,
+        i18n: { key: 'logHitDie', params },
+        roll: null,
+        hidden: r.c.ownerPlayerId === null,
+        characterName: null,
+        target: null,
+      });
+      return;
+    }
+    case 'party.rest': {
+      const ids = partyCharacterIds(usesCtx);
+      for (const id of ids) {
+        restCharacter(usesCtx, id, msg.kind);
+        if (msg.kind === 'long') syncTokensFromSheet(id);
+      }
+      addMessage(ctx, {
+        kind: 'system',
+        text:
+          msg.kind === 'long'
+            ? 'Die Gruppe hält eine lange Rast.'
+            : 'Die Gruppe hält eine kurze Rast.',
+        i18n: { key: msg.kind === 'long' ? 'logPartyRestLong' : 'logPartyRestShort', params: {} },
+        roll: null,
+        hidden: false,
         characterName: null,
         target: null,
       });

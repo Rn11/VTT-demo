@@ -156,6 +156,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           num('hp', 'TP aktuell'),
           num('hpTemp', 'Temporäre TP'),
           text('hitDice', 'Trefferwürfel'),
+          num('exhaustion', 'Erschöpfung (0–6)'),
           num('prof', 'Übungsbonus'),
           num('spellDc', 'Zauber-SG'),
           num('deathSuccess', 'Todesrettung Erfolge'),

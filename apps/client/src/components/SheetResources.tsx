@@ -1,5 +1,8 @@
 import {
+  HIT_DICE_TEMPLATES,
   SLOT_TEMPLATES,
+  fieldNumber,
+  hitDicePools,
   SPELL_LEVEL_MAX,
   slotKey,
   slotMaxKey,
@@ -20,7 +23,7 @@ function slotValue(raw: string): number | '' {
 }
 
 /**
- * Zauberplätze (D&D 5e: übrig/maximal je Grad) und Rast-Knöpfe. Wirken zieht Plätze
+ * Zauberplätze (D&D 5e: übrig/maximal je Grad), Trefferwürfel und Rast-Knöpfe. Wirken zieht Plätze
  * automatisch ab, die lange Rast füllt sie wieder auf.
  */
 export function SheetResources({ c, editable }: { c: Character; editable: boolean }) {
@@ -30,6 +33,9 @@ export function SheetResources({ c, editable }: { c: Character; editable: boolea
   const set = (values: Character['values']) => send({ type: 'character.update', id: c.id, values });
   const rest = (kind: RestKind) => send({ type: 'character.rest', id: c.id, kind });
   const shown = editable ? LEVELS : slots.map((s) => s.level);
+  const pools = HIT_DICE_TEMPLATES.has(c.templateId) ? hitDicePools(c) : [];
+  const hpMax = fieldNumber(c.values['hpMax']);
+  const hpFull = hpMax !== null && hpMax > 0 && (fieldNumber(c.values['hp']) ?? 0) >= hpMax;
 
   return (
     <fieldset className="sheet-resources" data-testid="sheet-resources">
@@ -75,6 +81,25 @@ export function SheetResources({ c, editable }: { c: Character; editable: boolea
               </label>
             );
           })}
+        </div>
+      )}
+      {editable && pools.length > 0 && (
+        <div className="row hit-dice" role="group" aria-label={t('hitDice')}>
+          <span className="small muted">{t('hitDice')}</span>
+          {pools.map((p) => (
+            <button
+              key={p.die}
+              type="button"
+              className="secondary small"
+              data-testid={`hit-die-${p.die}`}
+              title={t('hitDieSpendHint', { die: p.die })}
+              disabled={p.left <= 0 || hpFull}
+              onClick={() => send({ type: 'character.hitDie', id: c.id, die: p.die })}
+            >
+              🎲 {t('hitDieSpend', { die: p.die })}{' '}
+              <span className="muted">{t('hitDiceLeft', { left: p.left, max: p.max })}</span>
+            </button>
+          ))}
         </div>
       )}
       {editable && (

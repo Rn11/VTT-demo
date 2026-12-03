@@ -1,10 +1,13 @@
 import {
+  RestError,
   restSheet,
+  spendHitDie,
   spendUse,
   UseError,
   type Character,
   type ItemUse,
   type RestKind,
+  type Rng,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { getOne, toCharacter, toToken } from './repo';
@@ -67,12 +70,48 @@ export function spendForRoll(
   }
 }
 
-/** Rast eines Bogens (SL alle, Spieler eigene); gibt den Bogen vor der Rast zurück. */
-export function restCharacter(ctx: UsesCtx, id: string, kind: RestKind): Character {
+/** Eigener Bogen (SL alle, Spieler eigene), sonst „nicht gefunden“. */
+function ownSheet(ctx: UsesCtx, id: string): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
   if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
     throw new ActionError('notFound', { what: 'character' });
+  return c;
+}
+
+/** Rast eines Bogens (SL alle, Spieler eigene); gibt den Bogen vor der Rast zurück. */
+export function restCharacter(ctx: UsesCtx, id: string, kind: RestKind): Character {
+  const c = ownSheet(ctx, id);
   const { items, values } = restSheet(c, kind);
   save(ctx, c, items, values);
   return c;
+}
+
+/** Alle Spielercharaktere des Abenteuers (für die Gruppenrast). */
+export function partyCharacterIds(ctx: Pick<UsesCtx, 'db' | 'advId'>): string[] {
+  const rows = ctx.db
+    .prepare(
+      'SELECT id FROM characters WHERE adventure_id = ? AND owner_player_id IS NOT NULL ORDER BY name',
+    )
+    .all(ctx.advId) as { id: string }[];
+  return rows.map((r) => r.id);
+}
+
+export interface HitDieSpent {
+  c: Character;
+  roll: number;
+  conMod: number;
+  healed: number;
+}
+
+/** Trefferwürfel ausgeben: Server würfelt, heilt, bucht ab. */
+export function hitDieCharacter(ctx: UsesCtx, id: string, die: number, rng: Rng): HitDieSpent {
+  const c = ownSheet(ctx, id);
+  try {
+    const r = spendHitDie(c, die, rng);
+    save(ctx, c, c.items, r.values);
+    return { c, roll: r.roll, conMod: r.conMod, healed: r.healed };
+  } catch (err) {
+    if (err instanceof RestError) throw new ActionError(err.code);
+    throw err;
+  }
 }

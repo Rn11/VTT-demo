@@ -305,6 +305,14 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('character.delete'), id }),
   /** Rast: frischt Nutzungen, Zauberplätze und (lang, D&D/Shadowdark) TP auf. */
   z.object({ type: z.literal('character.rest'), id, kind: z.enum(['short', 'long']) }),
+  /** Trefferwürfel ausgeben (D&D 5e): Server würfelt Wurf + KO, heilt bis TP-Maximum. */
+  z.object({
+    type: z.literal('character.hitDie'),
+    id,
+    die: z.union([z.literal(6), z.literal(8), z.literal(10), z.literal(12)]),
+  }),
+  /** Rast für alle Spielercharaktere (nur Spielleitung). */
+  z.object({ type: z.literal('party.rest'), kind: z.enum(['short', 'long']) }),
   /** Figur zum Bogen auf die aktive Szene setzen (Spieler: nur eigene, nicht in den Nebel). */
   z.object({ type: z.literal('character.place'), id, x: coord, y: coord }),
 
@@ -458,6 +466,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.update',
   'character.place',
   'character.rest',
+  'character.hitDie',
   'character.levelUp',
   'character.build',
   'chat.send',
