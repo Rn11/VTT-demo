@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import type { SheetItem, WeaponAbility } from './types';
+import type { QuickRoll, SheetItem, WeaponAbility } from './types';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
+import { SAVE_TEMPLATES, parseSave } from './save';
 
 /**
  * Kompendium: durchsuchbare Bibliothek aus Monstern, Gegenständen und Zaubern.
@@ -218,15 +219,22 @@ export function monsterSize(type: string): number {
 }
 
 /** Monster-Aktionen als Schnellwürfe (Angriff und Schaden je Aktion). */
-export function monsterQuickRolls(m: MonsterStats): { label: string; expression: string }[] {
-  const out: { label: string; expression: string }[] = [];
+export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
+  const out: QuickRoll[] = [];
   for (const a of m.actions) {
     if (a.hit !== null)
       out.push({
         label: a.name.slice(0, 40),
         expression: a.hit < 0 ? `d20${a.hit}` : `d20+${a.hit}`,
       });
-    if (a.damage) out.push({ label: `${a.name.slice(0, 30)} ⚔`, expression: a.damage });
+    if (!a.damage) continue;
+    // Ohne Angriffswurf mit Rettungswurf (Feuerball, Odem): Schaden samt SG.
+    const save = a.hit === null ? parseSave(a.text) : null;
+    out.push({
+      label: `${a.name.slice(0, 30)} ⚔`,
+      expression: a.damage,
+      ...(save?.dc ? { save } : {}),
+    });
   }
   return out.slice(0, 30);
 }
@@ -301,7 +309,14 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
     ...(e.kind === 'item' && e.roll && Object.hasOwn(WEAPON_TEMPLATES, e.system)
       ? optionalWeapon(weaponAbilityFromMeta(e.meta))
       : {}),
+    ...(e.kind === 'spell' && SAVE_TEMPLATES.has(e.system) ? spellSaveOf(e.text) : {}),
   };
+}
+
+/** Rettungswurf eines Zaubers (SG kommt vom Bogen). */
+function spellSaveOf(text: string): Pick<SheetItem, 'save'> {
+  const s = parseSave(text);
+  return s ? { save: { ability: s.ability, half: s.half } } : {};
 }
 
 const optionalWeapon = (w: WeaponAbility | undefined): { weapon?: WeaponAbility } =>

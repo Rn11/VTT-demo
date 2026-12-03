@@ -7,6 +7,7 @@ import type { Deck } from './decks';
 import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult } from './attack';
+import type { SaveResult, SpellSave } from './save';
 
 export type Role = 'gm' | 'player';
 
@@ -189,6 +190,8 @@ export interface SheetItem {
   usesMax: number | null;
   /** Waffe: Angriffsattribut (`finesse` = besseres von ST/GE); fehlt = keine Waffe. */
   weapon?: WeaponAbility;
+  /** Zauber mit Rettungswurf (SG vom Bogen); fehlt = ohne Rettungswurf. */
+  save?: SpellSave;
 }
 
 /** Attribut eines Waffenangriffs. */
@@ -197,6 +200,8 @@ export type WeaponAbility = 'str' | 'dex' | 'finesse';
 export interface QuickRoll {
   label: string;
   expression: string;
+  /** Schaden mit Rettungswurf (z. B. Odem eines Drachen). */
+  save?: SpellSave;
 }
 
 export interface Character {
@@ -251,6 +256,8 @@ export interface Message {
   whisperTo?: string[] | null;
   /** Angriffswurf mit Zielen, Treffern und Schaden. */
   attack?: AttackResult | null;
+  /** Zauber mit Rettungswurf: SG, Ziele und ihre Rettungswürfe. */
+  save?: SaveResult | null;
 }
 
 /** Empfänger-ID für die Spielleitung beim Flüstern. */

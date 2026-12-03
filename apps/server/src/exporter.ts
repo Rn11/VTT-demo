@@ -35,6 +35,7 @@ import {
   MAX_DOORS,
   SHEET_ITEMS_MAX,
   sheetItemSchema,
+  spellSaveSchema,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -257,7 +258,13 @@ const exportSchema = z.object({
           .array(z.object({ label: z.string().max(120), value: z.string().max(5000) }))
           .max(100),
         quickRolls: z
-          .array(z.object({ label: z.string().max(40), expression: z.string().max(200) }))
+          .array(
+            z.object({
+              label: z.string().max(40),
+              expression: z.string().max(200),
+              save: spellSaveSchema.optional(),
+            }),
+          )
           .max(30)
           .default([]),
         items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).default([]),

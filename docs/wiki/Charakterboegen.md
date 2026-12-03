@@ -92,6 +92,10 @@ Zwei Listen am Ende des Bogens, in jeder Vorlage:
 
 **+ Eintrag** legt eine Zeile an, ✕ löscht sie (höchstens 200 Einträge). Steht bei **Wurf** ein Ausdruck (z. B. `W8+3`, `2W6`), erscheint ein 🎲: Ein Klick würfelt für den Charakter, das Protokoll nennt den Eintrag. Ungültige Ausdrücke lehnt der Server ab.
 
+### Zauber mit Rettungswurf (D&D 5e)
+
+Unter jedem Eintrag bei **Zauber & Fähigkeiten** wählt **Rettungswurf** das Attribut (z. B. GE-Rettungswurf) und ob bei Erfolg **halber Schaden** bleibt. Zauber aus dem [Kompendium](Kompendium) bringen das mit (Feuerball, Kältekegel, Brennende Hände …). Der **SG** kommt aus dem Feld „Zauber-SG“, leer = 8 + Übungsbonus + bester Modifikator aus IN/WE/CH. Der Wurf des Eintrags (z. B. `8W6`) ist der Schaden. **Wirken** startet den Ablauf in [Kampf](Kampf#zauber-mit-rettungswurf).
+
 ### Waffen (D&D 5e, Shadowdark)
 
 Unter jedem Inventar-Eintrag wählt **Waffe**, womit angegriffen wird: **Nahkampf (ST)**, **Fernkampf (GE)** oder **Finesse** (besserer Wert aus ST und GE). Waffen aus dem [Kompendium](Kompendium) bringen das schon mit. Der Bogen rechnet daraus:

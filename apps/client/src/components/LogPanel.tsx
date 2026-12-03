@@ -22,6 +22,8 @@ import { Icon } from './Icon';
 import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
+import { SaveLog } from './SaveLog';
+import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
@@ -180,11 +182,16 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
       {m.kind === 'roll' && m.roll ? (
         <>
           <RollBody m={m} />
-          {m.attack ? <AttackLog attack={m.attack} /> : <RollHp total={m.roll.total} />}
+          {m.attack ? (
+            <AttackLog attack={m.attack} />
+          ) : m.save ? null : (
+            <RollHp total={m.roll.total} />
+          )}
         </>
       ) : (
         <div className="msg-text">{messageText(m)}</div>
       )}
+      {m.save && <SaveLog messageId={m.id} save={m.save} damage={m.roll?.total ?? null} />}
       {m.whisperTo && <WhisperNote to={m.whisperTo} />}
       {m.hidden && (
         <div className="hidden-note">
@@ -330,6 +337,8 @@ export function LogPanel() {
 
   const targets = useGame(useShallow((s) => attackTargets(s, speaker)));
   const names = useGame((s) => targetNames(s, targets));
+  const spellIds = useGame(useShallow((s) => saveTargets(s, speaker)));
+  const spellNames = useGame((s) => targetNames(s, spellIds));
 
   const roll = (
     expression: string,
@@ -405,6 +414,33 @@ export function LogPanel() {
         {quickRolls && quickRolls.length > 0 && (
           <div className="quick-rolls" data-testid="quick-rolls">
             {quickRolls.map((q, i) => {
+              const save = quickSave(q);
+              if (save?.dc)
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    className={`small ${spellIds.length ? '' : 'secondary'}`}
+                    title={t(spellIds.length ? 'spellCastHint' : 'spellCastNoTargets', {
+                      names: spellNames,
+                      dc: save.dc,
+                    })}
+                    onClick={() =>
+                      castSpell({
+                        label: q.label,
+                        as: speaker,
+                        ability: save.ability,
+                        dc: save.dc!,
+                        half: save.half,
+                        damage: q.expression,
+                        targetIds: spellIds,
+                        hidden,
+                      })
+                    }
+                  >
+                    <Icon name="dice" /> {q.label} 🛡
+                  </button>
+                );
               const attack = quickAttack(quickRolls, i, targets);
               return (
                 <button

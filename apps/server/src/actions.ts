@@ -65,6 +65,7 @@ import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { resolveAttack } from './attack';
+import { castSpell, rollSaves } from './save';
 
 export class ActionError extends CodedError {}
 
@@ -175,7 +176,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -192,6 +193,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
       msg.i18n ? JSON.stringify(msg.i18n) : null,
       msg.whisperTo ? JSON.stringify(msg.whisperTo) : null,
       msg.attack ? JSON.stringify(msg.attack) : null,
+      msg.save ? JSON.stringify(msg.save) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -904,6 +906,36 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
+      return;
+    }
+
+    case 'spell.cast': {
+      const characterName = speakerName(ctx, msg.as);
+      const rng = (sides: number) => randomInt(1, sides + 1);
+      const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+      try {
+        const { roll, save } = castSpell(saveCtx, msg, rng);
+        addMessage(ctx, {
+          kind: roll ? 'roll' : 'chat',
+          text: msg.label,
+          roll,
+          save,
+          hidden: Boolean(msg.hidden),
+          characterName,
+          target: null,
+        });
+      } catch (err) {
+        if (err instanceof DiceError)
+          throw new ActionError('diceExpression', { ...err.params, reason: err.code });
+        throw err;
+      }
+      return;
+    }
+    case 'save.roll': {
+      const rng = (sides: number) => randomInt(1, sides + 1);
+      const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+      const updated = rollSaves(saveCtx, msg.messageId, msg.tokenIds, rng);
+      if (updated) rooms.broadcastMessage(advId, updated);
       return;
     }
 

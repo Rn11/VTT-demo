@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
+import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -50,6 +51,13 @@ export const sheetItemSchema = z.object({
   uses: usesValue,
   usesMax: usesValue,
   weapon: z.enum(['str', 'dex', 'finesse']).optional(),
+  save: z.object({ ability: z.enum(SAVE_ABILITIES), half: z.boolean() }).optional(),
+});
+/** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
+export const spellSaveSchema = z.object({
+  ability: z.enum(SAVE_ABILITIES),
+  half: z.boolean(),
+  dc: z.number().int().min(1).max(40).optional(),
 });
 const shortText = z.string().max(120);
 const longText = z.string().max(20_000);
@@ -237,6 +245,7 @@ export const clientMessage = z.discriminatedUnion('type', [
         z.object({
           label: z.string().trim().min(1).max(40),
           expression: z.string().trim().min(1).max(200),
+          save: spellSaveSchema.optional(),
         }),
       )
       .max(30)
@@ -281,6 +290,25 @@ export const clientMessage = z.discriminatedUnion('type', [
         damage: z.string().trim().min(1).max(200).optional(),
       })
       .optional(),
+  }),
+
+  /** Zauber mit Rettungswurf: Schaden einmal würfeln, Ziele würfeln danach ihre Rettung. */
+  z.object({
+    type: z.literal('spell.cast'),
+    label: z.string().trim().min(1).max(120),
+    as: id.nullable().optional(),
+    hidden: z.boolean().optional(),
+    damage: z.string().trim().min(1).max(200).optional(),
+    targetIds: z.array(id).max(SAVE_MAX_TARGETS),
+    ability: z.enum(SAVE_ABILITIES),
+    dc: z.number().int().min(1).max(40),
+    half: z.boolean(),
+  }),
+  /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
+  z.object({
+    type: z.literal('save.roll'),
+    messageId: id,
+    tokenIds: z.array(id).min(1).max(SAVE_MAX_TARGETS),
   }),
 
   // Musik und Geräusche (nur Spielleiter)
@@ -337,6 +365,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.place',
   'chat.send',
   'dice.roll',
+  'spell.cast',
+  'save.roll',
   'combat.roll',
   'combat.next',
   'clock.tick',

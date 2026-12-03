@@ -10,6 +10,7 @@ const ENTITIES = {
   adventure: ['Abenteuer', 'Adventure'],
   scene: ['Szene', 'Scene'],
   token: ['Spielfigur', 'Token'],
+  message: ['Protokolleintrag', 'Log entry'],
   handout: ['Handout', 'Handout'],
   note: ['Notiz', 'Note'],
   character: ['Charakter', 'Character'],

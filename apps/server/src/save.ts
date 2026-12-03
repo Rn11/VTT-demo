@@ -1,0 +1,130 @@
+import {
+  type Message,
+  type Rng,
+  type SaveAbility,
+  type SaveResult,
+  type SaveTarget,
+  parseDice,
+  rollDice,
+  saveModifier,
+  signed,
+} from '@vtt/shared';
+import type { Db } from './db';
+import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { ActionError } from './actions';
+import { visibleEntity, visibleMessage, type Viewer } from './visibility';
+
+interface SaveCtx {
+  db: Db;
+  advId: string;
+  activeSceneId: string | null;
+  viewer: Viewer;
+}
+
+export interface CastRequest {
+  targetIds: string[];
+  ability: SaveAbility;
+  dc: number;
+  half: boolean;
+  damage?: string;
+}
+
+const notFound = (what: 'token' | 'message'): never => {
+  throw new ActionError('notFound', { what });
+};
+
+/** Dummy-Spieler ohne eigene Figuren: sieht nur, was alle Spieler sehen. */
+const ANY_PLAYER: Viewer = { role: 'player', playerId: '', name: '' };
+
+function visibilityOf(ctx: SaveCtx) {
+  const scene = ctx.activeSceneId
+    ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
+    : null;
+  return { activeSceneId: ctx.activeSceneId, activeFog: scene?.fog ?? null };
+}
+
+/**
+ * Zauber wirken: Schaden einmal würfeln, Ziele (Spieler: nur sichtbare) mit offenem
+ * Rettungswurf eintragen.
+ */
+export function castSpell(
+  ctx: SaveCtx,
+  req: CastRequest,
+  rng: Rng,
+): { roll: ReturnType<typeof rollDice> | null; save: SaveResult } {
+  if (req.damage) parseDice(req.damage);
+  const vis = visibilityOf(ctx);
+  const targets: SaveTarget[] = [...new Set(req.targetIds)].map((id) => {
+    const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? notFound('token');
+    if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound('token');
+    const secret = !visibleEntity(ANY_PLAYER, 'token', t, vis);
+    return {
+      tokenId: t.id,
+      name: t.name,
+      outcome: 'pending',
+      roll: null,
+      ...(secret ? { secret: true } : {}),
+    };
+  });
+  const roll = req.damage ? rollDice(req.damage, rng) : null;
+  return { roll, save: { dc: req.dc, ability: req.ability, half: req.half, targets } };
+}
+
+/** Darf der Betrachter für diese Figur würfeln? SL immer, Spieler nur für eigene Figuren. */
+function mayRoll(ctx: SaveCtx, tokenId: string): boolean {
+  const v = ctx.viewer;
+  if (v.role === 'gm') return true;
+  const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
+  if (!t) return false;
+  if (t.ownerPlayerId === v.playerId) return true;
+  const c = t.characterId
+    ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)
+    : null;
+  return !!c && c.ownerPlayerId === v.playerId;
+}
+
+/**
+ * Rettungswürfe offener Ziele würfeln: W20 + Rettungswurfbonus des verknüpften Bogens
+ * gegen den SG. Gibt die aktualisierte Nachricht zurück (oder null, wenn nichts offen war).
+ */
+export function rollSaves(
+  ctx: SaveCtx,
+  messageId: string,
+  tokenIds: string[],
+  rng: Rng,
+): Message | null {
+  const row = ctx.db
+    .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
+    .get(messageId, ctx.advId);
+  const msg = row ? toMessage(row as Record<string, unknown>) : null;
+  if (!msg?.save || !visibleMessage(ctx.viewer, msg)) return notFound('message');
+  const save = msg.save;
+  const wanted = new Set(tokenIds);
+  for (const id of wanted) {
+    const target = save.targets.find((x) => x.tokenId === id);
+    // Spieler kennen verdeckte Ziele nicht.
+    if (!target || (target.secret && ctx.viewer.role !== 'gm')) notFound('token');
+    if (!mayRoll(ctx, id)) throw new ActionError('forbidden');
+  }
+  let changed = false;
+  const targets = save.targets.map((x): SaveTarget => {
+    if (!wanted.has(x.tokenId) || x.outcome !== 'pending') return x;
+    changed = true;
+    const tok = getOne(ctx.db, 'tokens', toToken, x.tokenId, ctx.advId);
+    const c = tok?.characterId
+      ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId)
+      : null;
+    const mod = saveModifier(c ?? null, save.ability);
+    const roll = rollDice(mod === 0 ? 'd20' : `d20${signed(mod)}`, rng);
+    return {
+      ...x,
+      roll,
+      outcome: roll.total >= save.dc ? 'success' : 'fail',
+      ...(ctx.viewer.role === 'gm' ? { byGm: true } : {}),
+    };
+  });
+  if (!changed) return null;
+  const next: SaveResult = { ...save, targets };
+  ctx.db.prepare('UPDATE messages SET save = ? WHERE id = ?').run(JSON.stringify(next), msg.id);
+  return { ...msg, save: next };
+}

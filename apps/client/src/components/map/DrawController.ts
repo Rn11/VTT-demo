@@ -3,6 +3,7 @@ import { send } from '../../lib/socket';
 import { useGame, type DrawTool, type GameState, type MapTool } from '../../lib/store';
 import { t } from '../../i18n';
 import { DrawingLayer, distanceTo, drawShape } from './DrawingLayer';
+import { isTemplateKind, pointInsideTemplate, type TemplateKind } from './templates';
 
 /** Mindestabstand zwischen zwei Freihandpunkten (Kartenpixel). */
 const FREE_STEP = 3;
@@ -79,7 +80,20 @@ export class DrawController {
     const s = this.stroke;
     this.cancel();
     if (!s || !this.sceneId || s.points.length < 4) return;
-    this.create(KIND[s.tool], s.points, '');
+    const kind = KIND[s.tool];
+    this.create(kind, s.points, '');
+    if (isTemplateKind(kind)) this.selectInside(kind, s.points);
+  }
+
+  /** Figuren in einer neuen Zauberfläche auswählen: Ziele für Zauber mit Rettungswurf. */
+  private selectInside(kind: TemplateKind, points: readonly number[]): void {
+    const st = useGame.getState();
+    const ids = Object.values(st.tokens)
+      .filter(
+        (tok) => tok.sceneId === this.sceneId && pointInsideTemplate(kind, points, tok.x, tok.y),
+      )
+      .map((tok) => tok.id);
+    if (ids.length) st.selectTokens(ids);
   }
 
   cancel(): void {

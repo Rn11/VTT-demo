@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import { isOwn } from './CombatPanel';
 import { Icon } from './Icon';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
+import { castSpell, quickSave } from '../lib/save';
 
 const QUICK_DICE = [20, 12, 10, 8, 6, 4] as const;
 const NO_QUICK_ROLLS: QuickRoll[] = [];
@@ -70,7 +71,9 @@ export function MonsterTurn() {
       attack,
     });
   };
-  const hasAttacks = quickRolls.some((_, i) => quickAttack(quickRolls, i, ['x']) !== undefined);
+  const hasAttacks = quickRolls.some(
+    (q, i) => quickAttack(quickRolls, i, ['x']) !== undefined || quickSave(q) !== null,
+  );
   const submit = (e: FormEvent) => {
     e.preventDefault();
     roll(expr);
@@ -109,19 +112,49 @@ export function MonsterTurn() {
                 W{n}
               </button>
             ))}
-            {quickRolls.map((q, i) => (
-              <button
-                key={`${i}-${q.label}`}
-                type="button"
-                className="small"
-                title={
-                  quickAttack(quickRolls, i, targets) ? t('attackHint', { names }) : q.expression
-                }
-                onClick={() => roll(q.expression, q.label, quickAttack(quickRolls, i, targets))}
-              >
-                <Icon name="dice" /> {q.label}
-              </button>
-            ))}
+            {quickRolls.map((q, i) => {
+              const save = quickSave(q);
+              if (save?.dc)
+                return (
+                  <button
+                    key={`${i}-${q.label}`}
+                    type="button"
+                    className="small"
+                    data-testid="monster-spell"
+                    title={t(targets.length ? 'spellCastHint' : 'spellCastNoTargets', {
+                      names,
+                      dc: save.dc,
+                    })}
+                    onClick={() =>
+                      castSpell({
+                        label: q.label,
+                        as: speaker,
+                        ability: save.ability,
+                        dc: save.dc!,
+                        half: save.half,
+                        damage: q.expression,
+                        targetIds: targets,
+                        hidden,
+                      })
+                    }
+                  >
+                    <Icon name="dice" /> {q.label} 🛡
+                  </button>
+                );
+              return (
+                <button
+                  key={`${i}-${q.label}`}
+                  type="button"
+                  className="small"
+                  title={
+                    quickAttack(quickRolls, i, targets) ? t('attackHint', { names }) : q.expression
+                  }
+                  onClick={() => roll(q.expression, q.label, quickAttack(quickRolls, i, targets))}
+                >
+                  <Icon name="dice" /> {q.label}
+                </button>
+              );
+            })}
           </div>
           {hasAttacks && (
             <div className="attack-target muted" data-testid="attack-target">
