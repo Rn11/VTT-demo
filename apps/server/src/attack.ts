@@ -89,7 +89,9 @@ export function resolveAttack(
     if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound();
     return t;
   });
-  const situation = attackSituation(ctx, scene, as, tokens, req);
+  // Feinde daneben: nur Figuren, die der Werfer sieht (verrät sonst Figuren in Nebel/Dunkelheit).
+  const seen = (t: Token) => visibleEntity(ctx.viewer, 'token', t, vis) !== null;
+  const situation = attackSituation(ctx, scene, as, tokens, req, seen);
   const advantage = situation.sources.length
     ? {
         mode: combineAdvantage(expressionAdvantage(expression), situation.sources),
@@ -176,6 +178,7 @@ function enemyClose(
   ctx: AttackCtx,
   scene: Scene,
   self: { tokens: Token[]; players: boolean },
+  seen: (t: Token) => boolean,
 ): boolean {
   const own = new Set(self.tokens.map((t) => t.id));
   return sceneTokens(ctx.db, ctx.advId, scene).some(
@@ -183,6 +186,7 @@ function enemyClose(
       !own.has(t.id) &&
       !t.hidden &&
       t.hp !== 0 &&
+      seen(t) &&
       !t.conditions.some((c) => HELPLESS.includes(c)) &&
       self.tokens.some((a) => adjacent(a, t, scene.gridSize)) &&
       playerSide(ctx, t) !== self.players,
@@ -257,6 +261,7 @@ function attackSituation(
   as: string | null | undefined,
   targets: readonly Token[],
   req: AttackRequest,
+  seen: (t: Token) => boolean,
 ): {
   sources: AttackAdvantage['sources'];
   autoCrit: boolean;
@@ -280,7 +285,7 @@ function attackSituation(
       target ? { conditions: target.conditions, close, kind } : null,
     ),
     ...(long ? [{ reason: 'longRange', effect: 'disadvantage' } as const] : []),
-    ...(kind === 'ranged' && scene && enemyClose(ctx, scene, self)
+    ...(kind === 'ranged' && scene && enemyClose(ctx, scene, self, seen)
       ? [{ reason: 'enemyClose', effect: 'disadvantage' } as const]
       : []),
   ];

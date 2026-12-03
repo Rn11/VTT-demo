@@ -13,11 +13,13 @@ export interface AttackRange {
 }
 
 const meters = z.number().finite().min(0).max(10_000);
-export const attackRangeSchema = z.object({
-  melee: meters.optional(),
-  normal: meters.optional(),
-  long: meters.optional(),
-});
+export const attackRangeSchema = z
+  .object({
+    melee: meters.optional(),
+    normal: meters.optional(),
+    long: meters.optional(),
+  })
+  .refine((r) => r.melee !== undefined || r.normal !== undefined);
 
 export type AttackKind = 'melee' | 'ranged';
 
@@ -32,6 +34,7 @@ const NUM = String.raw`(\d+(?:\.\d+)?)`;
 const UNIT = String.raw`\s*(m|meter|ft\.?|feet|fuß)(?![a-zäöü])`;
 const PAIR = new RegExp(`${NUM}\\s*/\\s*${NUM}${UNIT}`);
 const SINGLE = new RegExp(`${NUM}${UNIT}`);
+const SINGLES = new RegExp(`${NUM}${UNIT}`, 'g');
 
 const toM = (n: string, unit: string): number => {
   const v = Number(n);
@@ -52,6 +55,12 @@ export function parseAttackRange(text: string): AttackRange | undefined {
   const rest = pair ? t.replace(pair[0], ' ') : t;
   const single = SINGLE.exec(rest);
   const one = single ? toM(single[1]!, single[2]!) : undefined;
+  // „Melee or Ranged: reach 5 ft or range 30 ft“: erste Angabe Nahkampf, zweite Fernkampf.
+  const both = melee && ranged && !pair ? [...rest.matchAll(SINGLES)] : [];
+  if (both.length >= 2) {
+    const far = toM(both[1]![1]!, both[1]![2]!);
+    return { melee: toM(both[0]![1]!, both[0]![2]!), normal: far, long: far };
+  }
   const out: AttackRange = {};
   if (melee) out.melee = one !== undefined && !(ranged && !pair) ? one : MELEE_REACH;
   if (ranged) {
@@ -92,8 +101,9 @@ export function formatAttackRange(r: AttackRange | undefined, lang: 'de' | 'en' 
 /** Meter je Rasterfeld der Szene (Einheit m oder ft; sonst 1,5 m). */
 export function metersPerCell(scene: Pick<Scene, 'gridDistance' | 'gridUnit'>): number {
   const u = scene.gridUnit.trim().toLowerCase();
-  if (/^m/.test(u)) return scene.gridDistance;
-  if (/^(ft|feet|fuß)/.test(u)) return Math.round(scene.gridDistance * FT_TO_M * 100) / 100;
+  if (/^(m|meters?|metres?)$/.test(u)) return scene.gridDistance;
+  if (/^(ft\.?|feet|foot|fuß)$/.test(u))
+    return Math.round(scene.gridDistance * FT_TO_M * 100) / 100;
   return MELEE_REACH;
 }
 

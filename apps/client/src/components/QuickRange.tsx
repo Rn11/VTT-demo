@@ -15,6 +15,7 @@ export function QuickRange({ range, label, editable, onChange }: Props) {
   return (
     <div className="row custom-field">
       <input
+        key={text}
         aria-label={`${t('quickRange')}: ${label}`}
         data-testid="quick-range"
         title={t('quickRangeHint')}
@@ -23,8 +24,13 @@ export function QuickRange({ range, label, editable, onChange }: Props) {
         disabled={!editable}
         maxLength={80}
         onBlur={(e) => {
-          if (e.target.value.trim() === text) return;
-          onChange(parseAttackRange(e.target.value));
+          const value = e.target.value.trim();
+          if (value === text) return;
+          if (!value) return onChange(undefined);
+          const parsed = parseAttackRange(value);
+          // Unlesbar (z. B. „24/96“ ohne Nah-/Fernkampf): alten Wert zeigen statt löschen.
+          if (parsed) onChange(parsed);
+          else e.target.value = text;
         }}
       />
     </div>

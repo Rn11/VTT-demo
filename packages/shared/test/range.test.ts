@@ -31,6 +31,11 @@ describe('parseAttackRange', () => {
       long: 18,
     });
     expect(parseAttackRange('Melee, reach 10 ft. 7 (1d8+3)')).toEqual({ melee: 3 });
+    expect(parseAttackRange('Melee or Ranged Weapon Attack: reach 5 ft or range 30 ft')).toEqual({
+      melee: 1.5,
+      normal: 9,
+      long: 9,
+    });
     expect(parseAttackRange('Ranged, 80/320 ft. 5 (1d8+1) piercing.')).toEqual({
       normal: 24,
       long: 96,
@@ -97,6 +102,7 @@ describe('Abstand auf der Karte', () => {
     expect(metersPerCell({ gridDistance: 1.5, gridUnit: 'm' })).toBe(1.5);
     expect(metersPerCell({ gridDistance: 5, gridUnit: 'ft' })).toBe(1.5);
     expect(metersPerCell({ gridDistance: 1, gridUnit: 'Felder' })).toBe(1.5);
+    expect(metersPerCell({ gridDistance: 1, gridUnit: 'mi' })).toBe(1.5);
   });
 });
 
