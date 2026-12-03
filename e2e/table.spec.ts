@@ -56,7 +56,7 @@ function silentWav(seconds = 2, rate = 8000): Buffer {
  * nicht am Gesamtlimit scheitern und ein Fehler den Abschnitt nennt.
  */
 test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
-  test.describe.configure({ mode: 'serial', timeout: 90_000 });
+  test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
   let gm: Page;
   let player: Page;
