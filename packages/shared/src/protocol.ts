@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
+import { SCALE_MAX_LENGTH } from './upcast';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
@@ -61,6 +62,7 @@ export const sheetItemSchema = z.object({
     .optional(),
   onHit: attackRiderSchema.optional(),
   level: z.number().int().min(0).max(SPELL_LEVEL_MAX).optional(),
+  scale: z.string().trim().min(1).max(SCALE_MAX_LENGTH).optional(),
 });
 /** Verbrauch eines Wurfs (Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad). */
 const itemUseSchema = z.object({

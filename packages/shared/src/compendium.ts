@@ -4,6 +4,7 @@ import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 import { parseRider, type AttackRider } from './attack';
 import { attackRiderSchema } from './rider-schema';
+import { SCALE_MAX_LENGTH } from './upcast';
 
 /**
  * Kompendium: durchsuchbare Bibliothek aus Monstern, Gegenständen und Zaubern.
@@ -113,6 +114,8 @@ export interface CompendiumEntry {
   roll: string;
   /** Zaubergrad 0–9 (0 = Zaubertrick); sonst null. */
   level: number | null;
+  /** Zauber: Würfel je höherem Grad bzw. (Zaubertrick) je Stufe 5/11/17; fehlt = skaliert nicht. */
+  scale?: string;
   /** Ladungen/Nutzungen (z. B. Zauberstab); null = unbegrenzt. */
   uses: number | null;
   monster: MonsterStats | null;
@@ -190,6 +193,7 @@ export const compendiumDataSchema = z.object({
   text: z.string().max(5000),
   roll: dice,
   level: z.number().int().min(0).max(9).nullable(),
+  scale: z.string().trim().max(SCALE_MAX_LENGTH).optional(),
   uses: z.number().int().min(0).max(999).nullable(),
   monster: monsterSchema.nullable(),
   system: z.enum(COMPENDIUM_SYSTEMS).default('dnd5e'),
@@ -339,6 +343,7 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
       : {}),
     ...(e.kind === 'spell' && SAVE_TEMPLATES.has(e.system) ? spellSaveOf(e.text) : {}),
     ...(e.kind === 'spell' && e.level !== null ? { level: e.level } : {}),
+    ...(e.kind === 'spell' && e.level !== null && e.scale ? { scale: e.scale } : {}),
   };
 }
 

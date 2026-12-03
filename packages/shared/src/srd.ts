@@ -108,6 +108,8 @@ function spell(
   info: string,
   roll: string,
   text: string,
+  /** Würfel je höherem Grad bzw. (Zaubertrick) je Stufe 5/11/17. */
+  scale?: string,
 ): CompendiumEntry {
   const grade = level === 0 ? 'Zaubertrick' : `Grad ${level}`;
   return {
@@ -119,6 +121,7 @@ function spell(
     text,
     roll,
     level,
+    ...(scale ? { scale } : {}),
     uses: null,
     monster: null,
     system: 'dnd5e',
@@ -1165,6 +1168,7 @@ const SPELLS: CompendiumEntry[] = [
     '36 m',
     '1d10',
     'Fernkampf-Zauberangriff, 1W10 Feuer (steigt mit Stufe 5, 11, 17).',
+    '1d10',
   ),
   spell(
     'ray-of-frost',
@@ -1175,6 +1179,7 @@ const SPELLS: CompendiumEntry[] = [
     '18 m',
     '1d8',
     'Fernkampf-Zauberangriff, 1W8 Kälte, Bewegung −3 m bis zum nächsten Zug.',
+    '1d8',
   ),
   spell(
     'sacred-flame',
@@ -1185,6 +1190,7 @@ const SPELLS: CompendiumEntry[] = [
     '18 m',
     '1d8',
     'GE-Rettungswurf oder 1W8 gleißend; Deckung hilft nicht.',
+    '1d8',
   ),
   spell(
     'eldritch-blast',
@@ -1235,6 +1241,7 @@ const SPELLS: CompendiumEntry[] = [
     '36 m',
     '3d4+3',
     'Drei Geschosse treffen automatisch, je 1W4+1 Energie (+1 Geschoss je höherem Grad).',
+    '1d4+1',
   ),
   spell(
     'cure-wounds',
@@ -1245,6 +1252,7 @@ const SPELLS: CompendiumEntry[] = [
     'Berührung',
     '1d8',
     'Heilt 1W8 + Zaubermodifikator TP (+1W8 je höherem Grad).',
+    '1d8',
   ),
   spell(
     'healing-word',
@@ -1255,6 +1263,7 @@ const SPELLS: CompendiumEntry[] = [
     'Bonusaktion, 18 m',
     '1d4',
     'Heilt 1W4 + Zaubermodifikator TP (+1W4 je höherem Grad).',
+    '1d4',
   ),
   spell(
     'shield',
@@ -1275,6 +1284,7 @@ const SPELLS: CompendiumEntry[] = [
     'Kegel 4,5 m',
     '3d6',
     'GE-Rettungswurf, 3W6 Feuer (halb bei Erfolg).',
+    '1d6',
   ),
   spell(
     'thunderwave',
@@ -1285,6 +1295,7 @@ const SPELLS: CompendiumEntry[] = [
     'Würfel 4,5 m',
     '2d8',
     'KO-Rettungswurf, 2W8 Schall und 3 m weggestoßen (halb, kein Stoß bei Erfolg).',
+    '1d8',
   ),
   spell(
     'sleep',
@@ -1295,6 +1306,7 @@ const SPELLS: CompendiumEntry[] = [
     '27 m, Radius 6 m',
     '5d8',
     'Schläfert Kreaturen mit zusammen bis zu 5W8 TP ein (schwächste zuerst).',
+    '2d8',
   ),
   spell(
     'bless',
@@ -1315,6 +1327,7 @@ const SPELLS: CompendiumEntry[] = [
     '36 m',
     '4d6',
     'Fernkampf-Zauberangriff, 4W6 gleißend; nächster Angriff gegen das Ziel mit Vorteil.',
+    '1d6',
   ),
   spell(
     'misty-step',
@@ -1395,6 +1408,7 @@ const SPELLS: CompendiumEntry[] = [
     '45 m, Radius 6 m',
     '8d6',
     'GE-Rettungswurf, 8W6 Feuer (halb bei Erfolg).',
+    '1d6',
   ),
   spell(
     'lightning-bolt',
@@ -1405,6 +1419,7 @@ const SPELLS: CompendiumEntry[] = [
     'Linie 30 m',
     '8d6',
     'GE-Rettungswurf, 8W6 Blitz (halb bei Erfolg).',
+    '1d6',
   ),
   spell(
     'counterspell',
@@ -1455,6 +1470,7 @@ const SPELLS: CompendiumEntry[] = [
     '90 m, Zylinder 6 m',
     '2d8+4d6',
     'GE-Rettungswurf, 2W8 Wucht + 4W6 Kälte (halb bei Erfolg); Gelände schwierig.',
+    '1d8',
   ),
   spell(
     'polymorph',
@@ -1485,6 +1501,7 @@ const SPELLS: CompendiumEntry[] = [
     'Kegel 18 m',
     '8d8',
     'KO-Rettungswurf, 8W8 Kälte (halb bei Erfolg).',
+    '1d8',
   ),
 ];
 

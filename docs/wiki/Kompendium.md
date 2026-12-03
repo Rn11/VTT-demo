@@ -46,6 +46,7 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 
 - Gegenstände ins **Inventar** (gleicher Name erhöht die Anzahl), Zauber unter **Zauber & Fähigkeiten**.
 - Wurf (z. B. Heiltrank 2W4+2) und Ladungen (z. B. Zauberstab 7) werden übernommen.
+- Zauber mit höherem Grad bzw. Zaubertricks zeigen die Skalierung neben dem Wurf („+1W6 je höherem Grad“, „+1W10 ab Stufe 5, 11, 17“); sie wird mit übernommen, siehe [Charakterbögen](Charakterboegen#verbrauch-und-rast).
 - **Waffen** (D&D 5e, Shadowdark) bringen ihre Art mit (Nahkampf, Fernkampf, Finesse): Der Bogen rechnet Angriff und Schaden aus Attribut und Übungsbonus, siehe [Charakterbögen](Charakterboegen#waffen-dd-5e-shadowdark). Eigene Einträge zählen als Waffe, wenn die Kurzinfo „Waffe“, „Fernkampf“ oder „Finesse“ enthält.
 - Spieler wählen unter ihren eigenen Bögen, die SL unter allen.
 
@@ -62,7 +63,7 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 ## Eigene Einträge (Spielleitung)
 
 - **+ Neuer Eintrag**: Art, System, Name, englischer Name, Kurzinfo, Beschreibung; bei Gegenständen/Zaubern Wurf und
-  Ladungen, bei Zaubern der Grad. Das System ist vorgewählt (Filter, sonst System des Abenteuers).
+  Ladungen, bei Zaubern Grad und **+/Grad** (Zusatzwürfel). Das System ist vorgewählt (Filter, sonst System des Abenteuers).
 - **Vorschau** rechts (schmal: darunter) zeigt den Eintrag live wie im Kompendium, samt Würfelknöpfen.
 - **Kurzinfo** leer lassen = Vorschlag aus den Werten (z. B. „Untoter · HG 1“, „Stufe 2 · RK 13“, „TP 12“).
 - **Eigenes Bild:** beliebiges Bild aus dem Abenteuer als Porträt; sonst eines der eingebauten Porträts

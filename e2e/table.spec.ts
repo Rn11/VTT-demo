@@ -499,6 +499,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.getByRole('button', { name: 'Zauber', exact: true }).click();
     await gm.getByLabel(/^Suchen/).fill('feuerball');
     await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await expect(gm.getByTestId('comp-scale')).toHaveText('+1W6 je höherem Grad');
     await gm.getByLabel('Bogen wählen …').selectOption({ label: 'Zauberin' });
     await gm.getByRole('button', { name: /^In Bogen legen/ }).click();
     // Zauber mit Zustand: Person festhalten lähmt 1 Minute, Rettung am Zugende.
@@ -532,6 +533,29 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.getByRole('button', { name: /Lange Rast/ }).click();
     await expect.poll(slot3).toBe(1);
     await expect(spell.getByRole('button', { name: /^Wirken/ })).toBeEnabled();
+    // Höherer Platz: Grad 3 verbraucht, dann Grad 5 → 8W6 + 2 × 1W6.
+    await gm.getByLabel('Zauberplätze Grad 5 maximal').fill('1');
+    await gm.getByLabel('Zauberplätze Grad 5 maximal').press('Tab');
+    await expect
+      .poll(
+        async () =>
+          Object.values((await state(gm)).characters).find((c) => c.name === 'Zauberin')?.values[
+            'slot5'
+          ],
+      )
+      .toBe(1);
+    await spell.getByRole('button', { name: /^Wirken/ }).click();
+    await expect.poll(slot3).toBe(0);
+    await spell.getByRole('button', { name: /^Wirken/ }).click();
+    await expect
+      .poll(async () =>
+        (await state(gm)).messages.some(
+          (m) => m.text === 'Feuerball (Grad 5)' && m.roll?.expression === '10d6',
+        ),
+      )
+      .toBe(true);
+    await gm.getByRole('button', { name: /Lange Rast/ }).click();
+    await expect.poll(slot3).toBe(1);
     await gm.keyboard.press('Escape');
     await gm.getByRole('tab', { name: 'Kompendium' }).click();
     await gm.getByRole('button', { name: 'Monster', exact: true }).click();

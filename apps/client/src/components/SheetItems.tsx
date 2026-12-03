@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import type { Character, SheetItem } from '@vtt/shared';
 import {
   SLOT_TEMPLATES,
+  SCALE_MAX_LENGTH,
   SPELL_LEVEL_MAX,
   canUse,
   germanExpression,
+  spellRoll,
   weaponAttack,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
@@ -87,7 +89,7 @@ export function SheetItems({ c, kind, editable }: Props) {
     const use = w ? undefined : sheetUse(c, it);
     send({
       type: 'dice.roll',
-      expression: w ? w.damage : it.roll,
+      expression: w ? w.damage : spellRoll(c, it, use?.slot),
       label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
       as: c.id,
       use,
@@ -123,6 +125,18 @@ export function SheetItems({ c, kind, editable }: Props) {
                   const level = parseCount(v, SPELL_LEVEL_MAX);
                   patch(index, { level: level ?? undefined });
                 }}
+              />
+            )}
+            {withSlots && (
+              <CommitInput
+                className="num"
+                aria-label={`${t('spellScale')}: ${it.name}`}
+                title={t('spellScaleHint')}
+                placeholder={t('spellScale')}
+                value={it.scale ?? ''}
+                disabled={!editable}
+                maxLength={SCALE_MAX_LENGTH}
+                onCommit={(v) => patch(index, { scale: v.trim() || undefined })}
               />
             )}
             {kind === 'item' ? (

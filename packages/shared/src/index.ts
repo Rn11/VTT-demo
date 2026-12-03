@@ -26,3 +26,4 @@ export * from './attack';
 export * from './weapons';
 export * from './save';
 export * from './uses';
+export * from './upcast';

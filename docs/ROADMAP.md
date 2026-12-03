@@ -116,5 +116,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     niedrigster freier oder per Auswahl höher), Ladungen/Nutzungen −1, Tränke & Co. Anzahl −1, Fernkampfwaffen
     Munition aus dem Inventar (Pfeile, Bolzen …). Leer = Knopf gesperrt, Server lehnt ab. Kurze/lange Rast füllt auf
     (lang: alle Nutzungen, Plätze, in D&D/Shadowdark TP), Protokoll meldet sie.
+53. ✓ **[+] Zauber skalieren:** Feld „+/Grad“ (Kompendium-Zauber bringen es mit, z. B. Feuerball +1W6): höherer
+    Zauberplatz addiert die Würfel je Grad über dem Zaubergrad (Feuerball Grad 5 = 10W6), Zaubertricks je
+    Charakterstufe 5/11/17 (Stufe aus „Klasse & Stufe“, Mehrklassen addiert). Gilt für Bogen, Schnellwürfe, Kampf.
 
 ## Später / offen
