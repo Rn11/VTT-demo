@@ -25,6 +25,7 @@ import {
   type ClientMessage,
   type Message,
   type QuickRoll,
+  type SheetItem,
   type Scene,
   type Wall,
   type Door,
@@ -255,6 +256,12 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 }
 
 /** Gespeicherte Würfe müssen gültige Ausdrücke sein. */
+/** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
+function checkItemRolls(list: SheetItem[]): SheetItem[] {
+  checkQuickRolls(list.filter((i) => i.roll).map((i) => ({ label: i.name, expression: i.roll })));
+  return list;
+}
+
 function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
   for (const q of list) {
     try {
@@ -308,14 +315,20 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     update(db, 'characters', charId, { data: JSON.stringify(values) });
     rooms.broadcastEntity(advId, 'character', character(charId));
   };
+  /** Zustände einer Figur in den verknüpften Bogen schreiben. */
+  const writeConditionsToSheet = (charId: string, conditions: readonly string[]) => {
+    update(db, 'characters', charId, { conditions: JSON.stringify(conditions) });
+    rooms.broadcastEntity(advId, 'character', character(charId));
+  };
   /** Verknüpfte Figuren auf den Stand des Bogens bringen; `touchedId` wird immer verteilt. */
   const syncTokensFromSheet = (charId: string, touchedId?: string) => {
     const c = character(charId);
     for (const t of linkedTokens(db, advId, charId)) {
       const { hp, hpMax } = hpFromSheet(c, t);
-      const same = hp === t.hp && hpMax === t.hpMax;
+      const conds = JSON.stringify(c.conditions);
+      const same = hp === t.hp && hpMax === t.hpMax && conds === JSON.stringify(t.conditions);
       if (same && t.id !== touchedId) continue;
-      if (!same) update(db, 'tokens', t.id, { hp, hp_max: hpMax });
+      if (!same) update(db, 'tokens', t.id, { hp, hp_max: hpMax, conditions: conds });
       rooms.broadcastEntity(advId, 'token', token(t.id));
     }
   };
@@ -587,8 +600,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const after = token(msg.id);
       if (after.characterId) {
         // Neu verknüpft: Bogen gibt die Werte vor. Sonst geänderte LP in den Bogen schreiben.
-        const hpChanged = !msg.characterId && (msg.hp !== undefined || msg.hpMax !== undefined);
+        const fresh = msg.characterId !== undefined || autoLink !== null;
+        const hpChanged = !fresh && (msg.hp !== undefined || msg.hpMax !== undefined);
         if (hpChanged) writeHpToSheet(after.characterId, msg.hp, msg.hpMax);
+        // Bei neuer Verknüpfung übernimmt ein Bogen ohne Zustände die der Figur.
+        const sheetEmpty = fresh && character(after.characterId).conditions.length === 0;
+        if ((!fresh && msg.conditions) || (sheetEmpty && after.conditions.length))
+          writeConditionsToSheet(after.characterId, after.conditions);
         syncTokensFromSheet(after.characterId, after.id);
         return;
       }
@@ -714,11 +732,14 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         data,
         custom: msg.custom ? sheetJson(msg.custom) : undefined,
         quick_rolls: msg.quickRolls ? JSON.stringify(checkQuickRolls(msg.quickRolls)) : undefined,
+        items: msg.items ? sheetJson(checkItemRolls(msg.items)) : undefined,
+        conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         owner_player_id: msg.ownerPlayerId,
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
-      if (msg.values && ('hp' in msg.values || 'hpMax' in msg.values)) syncTokensFromSheet(msg.id);
+      if (msg.conditions || (msg.values && ('hp' in msg.values || 'hpMax' in msg.values)))
+        syncTokensFromSheet(msg.id);
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
     }

@@ -14,6 +14,8 @@ import { useGame } from '../lib/store';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
+import { SheetItems } from './SheetItems';
+import { SheetConditions } from './SheetConditions';
 import { mapCenter } from './MapView';
 import { freeTokenSpot } from '../lib/tokenPlacement';
 
@@ -235,6 +237,9 @@ function Sheet({ c }: { c: Character }) {
           </div>
         </fieldset>
       ))}
+      <SheetConditions c={c} editable={editable} />
+      <SheetItems c={c} kind="item" editable={editable} />
+      <SheetItems c={c} kind="ability" editable={editable} />
       <fieldset>
         <legend>{t('customFields')}</legend>
         {c.custom.map((cf, i) => (

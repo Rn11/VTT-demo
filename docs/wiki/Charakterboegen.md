@@ -79,6 +79,19 @@ Rettungswürfe, Fertigkeiten und Initiative: Trag den **Gesamtbonus** ein (Attri
 - Ankreuzfelder speichern sofort.
 - Der Name steht oben im Bogen und lässt sich dort ändern.
 
+## Zustände
+
+Unter „Zustände“ (vergiftet, liegend, bewusstlos …) per Klick an- und abschalten. Ist der Bogen mit Figuren verknüpft, laufen die Zustände **in beide Richtungen** mit: am Bogen gesetzt → Figur zeigt das Symbol; setzt die Spielleitung den Zustand an der Figur → Bogen zeigt ihn. Andere Spieler sehen nur die aktiven Zustände.
+
+## Inventar und Zauber & Fähigkeiten
+
+Zwei Listen am Ende des Bogens, in jeder Vorlage:
+
+- **Inventar**: Eintrag, Anzahl, Wurf, Notiz.
+- **Zauber & Fähigkeiten**: Eintrag, Nutzungen übrig / maximal (Zauberplätze, Ladungen, „1/Rast“), Wurf, Notiz. **−** zieht eine Nutzung ab, **↺** füllt wieder auf. Leere Nutzungen = unbegrenzt.
+
+**+ Eintrag** legt eine Zeile an, ✕ löscht sie (höchstens 200 Einträge). Steht bei **Wurf** ein Ausdruck (z. B. `W8+3`, `2W6`), erscheint ein 🎲: Ein Klick würfelt für den Charakter, das Protokoll nennt den Eintrag. Ungültige Ausdrücke lehnt der Server ab.
+
 ## Zusatzfelder
 
 Unter „Eigene Felder“ am Ende jedes Bogens:

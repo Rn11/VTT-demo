@@ -34,6 +34,20 @@ const id = z.string().min(1).max(64);
 export const LIGHT_MAX = 30;
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const coord = z.number().finite().min(-100_000).max(100_000);
+
+/** Höchstzahl an Inventar-/Fähigkeitseinträgen je Bogen. */
+export const SHEET_ITEMS_MAX = 200;
+const usesValue = z.number().int().min(0).max(999).nullable();
+/** Inventar- oder Fähigkeitseintrag im Charakterbogen. */
+export const sheetItemSchema = z.object({
+  kind: z.enum(['item', 'ability']),
+  name: z.string().trim().min(1).max(80),
+  qty: z.number().int().min(0).max(99_999),
+  note: z.string().max(1000),
+  roll: z.string().trim().max(200),
+  uses: usesValue,
+  usesMax: usesValue,
+});
 const shortText = z.string().max(120);
 const longText = z.string().max(20_000);
 const channel = z.enum(['music', 'ambience']);
@@ -210,6 +224,8 @@ export const clientMessage = z.discriminatedUnion('type', [
       )
       .max(30)
       .optional(),
+    items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).optional(),
+    conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
     ownerPlayerId: id.nullable().optional(),
   }),
   z.object({ type: z.literal('character.delete'), id }),
