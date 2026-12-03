@@ -278,6 +278,7 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
       out.push({
         label: a.name.slice(0, 40),
         expression: a.hit < 0 ? `d20${a.hit}` : `d20+${a.hit}`,
+        cost: 'attack',
         ...(onHit ? { onHit } : {}),
         ...(range ? { range } : {}),
       });
@@ -289,7 +290,7 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
     out.push({
       label: `${a.name.slice(0, 30)} ⚔`,
       expression: a.damage,
-      ...(save?.dc ? { save } : {}),
+      ...(save?.dc ? { save, cost: 'action' as const } : {}),
       ...(damageType ? { damageType } : {}),
     });
   }

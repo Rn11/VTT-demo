@@ -9,6 +9,7 @@ import { Section } from './ui';
 import { Icon } from './Icon';
 import { TurnRolls } from './TurnRolls';
 import { MoveBudget } from './MoveBudget';
+import { ActionPips } from './ActionPips';
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
 export function isOwn(s: GameState, c: Combatant): boolean {
@@ -134,6 +135,7 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
         <div className="combatant-name">
           <strong>{c.name}</strong>
           {current && <span className="turn-tag">{t('combatOnTurn')}</span>}
+          <ActionPips c={c} />
           {current && <MoveBudget c={c} />}
         </div>
         <div className="combatant-tools">
@@ -389,6 +391,7 @@ export function InitiativeBar() {
           {c.id === combat.currentId && (
             <>
               {' '}
+              <ActionPips c={c} />
               <MoveBudget c={c} />
             </>
           )}

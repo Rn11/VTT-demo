@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { characterQuickRolls, type ItemUse } from '@vtt/shared';
+import { characterQuickRolls, type ActionCost, type ItemUse } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
@@ -38,6 +38,7 @@ export function TurnRolls() {
     attack: QuickAttack,
     use?: ItemUse,
     concentration?: boolean,
+    cost?: ActionCost,
   ) => {
     if (!expression.trim()) return;
     send({
@@ -49,6 +50,7 @@ export function TurnRolls() {
       attack,
       use,
       concentration,
+      cost,
     });
   };
   return (

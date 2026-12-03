@@ -3,6 +3,7 @@ import {
   CodedError,
   WHISPER_GM,
   type ErrorEntity,
+  type Combat,
   DiceError,
   PLAYER_ACTIONS,
   applyHpChange,
@@ -70,6 +71,7 @@ import {
   overLimit,
   planMove,
 } from './movement';
+import { planSpend } from './economy';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
@@ -398,6 +400,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const now = Date.now();
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
+  const econ = { db, advId, combat: adv.combat, isGm };
+  /** Kampfstand speichern; spätere Schritte (Rettungen, Konzentration) bauen darauf auf. */
+  const commitCombat = (next: Combat) => {
+    saveCombat(db, rooms, advId, next);
+    ctx.adv = { ...ctx.adv, combat: next };
+  };
   const ownTokenNear = (s: Scene, w: Wall): boolean =>
     (
       db
@@ -1065,11 +1073,14 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         const rng = (sides: number) => randomInt(1, sides + 1);
         const attackCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
         // Angriffe würfelt resolveAttack selbst (Vorteil/Nachteil aus Zuständen).
+        // Aktionsökonomie: Angriffe zählen auch ohne Angabe (Mehrfachangriff beachtet).
+        const spent = planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
         const { roll, attack } = msg.attack
           ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
           : { roll: rollDice(msg.expression, rng), attack: null };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
         spendForRoll(usesCtx, msg.as, msg.use);
+        if (spent) commitCombat(spent);
         const sent = addMessage(ctx, {
           attack,
           kind: 'roll',
@@ -1095,8 +1106,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const rng = (sides: number) => randomInt(1, sides + 1);
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
       try {
+        const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
         const { roll, save } = castSpell(saveCtx, msg, rng);
         spendForRoll(usesCtx, msg.as, msg.use);
+        if (spent) commitCombat(spent);
         const sent = addMessage(ctx, {
           kind: roll ? 'roll' : 'chat',
           text: msg.label,

@@ -38,6 +38,18 @@ const TEXTS = {
     'Zu weit: in diesem Zug bleiben noch {left} m Bewegung.',
     'Too far: {left} m of movement left this turn.',
   ],
+  actionSpent: [
+    '{name} hat die Aktion in diesem Zug schon verbraucht.',
+    '{name} has already used the action this turn.',
+  ],
+  bonusSpent: [
+    '{name} hat die Bonusaktion in diesem Zug schon verbraucht.',
+    '{name} has already used the bonus action this turn.',
+  ],
+  reactionSpent: [
+    '{name} hat die Reaktion schon verbraucht (neu ab dem eigenen Zug).',
+    '{name} has already used the reaction (back on their own turn).',
+  ],
   outOfReach: [
     '{name} ist außer Reichweite: {dist} m entfernt, Nahkampf reicht {reach} m.',
     '{name} is out of reach: {dist} m away, melee reaches {reach} m.',

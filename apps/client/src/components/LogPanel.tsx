@@ -7,6 +7,7 @@ import {
   type Message,
   type RolledTerm,
   type ItemUse,
+  type ActionCost,
 } from '@vtt/shared';
 import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
 import { api } from '../lib/api';
@@ -351,6 +352,7 @@ export function LogPanel() {
     attack?: QuickAttack,
     use?: ItemUse,
     concentration?: boolean,
+    cost?: ActionCost,
   ) => {
     if (!expression.trim()) return;
     const sent = send({
@@ -362,6 +364,7 @@ export function LogPanel() {
       attack,
       use,
       concentration,
+      cost,
     });
     if (!sent) return;
     setLabel('');

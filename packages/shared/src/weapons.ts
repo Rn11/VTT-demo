@@ -5,6 +5,7 @@ import type { Character, QuickRoll, SheetItem, WeaponAbility } from './types';
 import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
 import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
+import { castingCost } from './economy';
 
 /**
  * Waffenangriffe aus dem Inventar: Angriffswurf W20 + Attributsmodifikator (+ Übungsbonus
@@ -76,6 +77,7 @@ export function weaponQuickRolls(
           {
             label: it.name,
             expression: a.attack,
+            cost: 'attack' as const,
             ...(it.onHit ? { onHit: it.onHit } : {}),
             ...rangeOf(weaponRange(it)),
             ...useOf(c, it),
@@ -119,6 +121,7 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
           label: it.name,
           expression: dice ? expression : '',
           save: { ...it.save, dc: spellDc(c) },
+          ...costOf(it),
           ...useOf(c, it),
           ...upcastOf(it),
           ...concOf(it),
@@ -130,6 +133,7 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
           {
             label: it.name,
             expression,
+            ...costOf(it),
             ...useOf(c, it),
             ...upcastOf(it),
             ...concOf(it),
@@ -179,6 +183,7 @@ function spellAttackRolls(
     {
       label: it.name,
       expression: `d20${signed(spellAttackBonus(c))}`,
+      cost: castingCost(it.note),
       ...(it.onHit ? { onHit: it.onHit } : {}),
       ...rangeOf(parseAttackRange(it.note)),
       ...useOf(c, it),
@@ -195,6 +200,10 @@ const upcastOf = (it: SheetItem): Pick<QuickRoll, 'scale'> =>
 /** Schadensart des Eintrags. */
 const typeOf = (it: SheetItem): Pick<QuickRoll, 'damageType'> =>
   it.damageType ? { damageType: it.damageType } : {};
+
+/** Zauber (mit Grad): Wirkzeit aus der Kurzinfo; sonstige Gegenstände zählen nicht. */
+const costOf = (it: SheetItem): Pick<QuickRoll, 'cost'> =>
+  it.kind === 'ability' && it.level !== undefined ? { cost: castingCost(it.note) } : {};
 
 /** Konzentrationszauber (nur Fähigkeiten). */
 const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>

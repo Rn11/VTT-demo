@@ -153,6 +153,7 @@ describe('Kompendium', () => {
     expect(sheetC?.quickRolls).toContainEqual({
       label: 'Krummsäbel',
       expression: 'd20+4',
+      cost: 'attack',
       range: { melee: 1.5 },
     });
 
@@ -241,6 +242,7 @@ describe('Kompendium', () => {
     expect(c2.type === 'upsert' && c2.kind === 'character' && c2.item.quickRolls[0]).toEqual({
       label: 'Giftstachel',
       expression: 'd20+4',
+      cost: 'attack',
       onHit,
     });
     // Eigene Kreaturen bleiben bei der SL.

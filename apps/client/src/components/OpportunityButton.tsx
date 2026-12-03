@@ -45,6 +45,7 @@ export function OpportunityButton({ m }: Props) {
       hidden: m.hidden,
       as: found.speaker,
       attack: found.attack,
+      cost: 'reaction',
     });
   };
   return (

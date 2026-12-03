@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Condition } from './types';
 import type { SaveAbility } from './save';
+import { ECONOMY_SLOTS, type ActionUse } from './economy';
 
 /** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
 export interface CombatEffect {
@@ -27,6 +28,14 @@ export interface Combatant {
   moved?: number;
   /** Spurt in diesem Zug: doppelte Bewegungsrate. */
   dash?: boolean;
+  /** Aktion in diesem Zug verbraucht (wofür); fehlt = frei. */
+  action?: ActionUse;
+  /** Angriffswürfe der Angriffsaktion (Mehrfachangriff). */
+  attacks?: number;
+  /** Bonusaktion in diesem Zug verbraucht. */
+  bonus?: boolean;
+  /** Reaktion verbraucht; erneuert sich zu Beginn des eigenen Zugs. */
+  reaction?: boolean;
 }
 
 export interface Combat {
@@ -80,6 +89,13 @@ export const combatMessages = [
   z.object({ type: z.literal('combat.prev') }),
   /** Spurt für den Zug am Zug an/aus; Spieler nur für den eigenen Zug. */
   z.object({ type: z.literal('combat.dash'), on: z.boolean() }),
+  /** Aktion/Bonusaktion/Reaktion von Hand setzen; Spieler nur eigene und nur verbrauchen. */
+  z.object({
+    type: z.literal('combat.economy'),
+    id,
+    slot: z.enum(ECONOMY_SLOTS),
+    used: z.boolean(),
+  }),
   z.object({
     type: z.literal('combat.effect.add'),
     id,

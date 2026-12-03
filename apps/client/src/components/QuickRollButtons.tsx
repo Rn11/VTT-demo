@@ -3,6 +3,7 @@ import {
   addDice,
   freeSlots,
   saveEffectOf,
+  type ActionCost,
   type Character,
   type ItemUse,
   type QuickRoll,
@@ -32,6 +33,7 @@ interface Props {
     attack: QuickAttack,
     use?: ItemUse,
     concentration?: boolean,
+    cost?: ActionCost,
   ) => void;
 }
 
@@ -116,6 +118,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
                     hidden,
                     use,
                     concentration: q.concentration,
+                    cost: q.cost,
                   })
                 }
               >
@@ -138,7 +141,9 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
                   ? t(slot ? 'noSlotLeft' : 'useEmpty')
                   : withRider(attack ? t('attackHint', { names }) : expression, q)
               }
-              onClick={() => onRoll(expression, label, attack, use, q.concentration)}
+              onClick={() =>
+                onRoll(expression, label, attack, use, q.concentration, rollCost(q, attack))
+              }
             >
               <Icon name="dice" /> {q.label}
               {q.onHit && ' ✦'}
@@ -168,6 +173,10 @@ function upcastAttack(
 }
 
 const NONE: string[] = [];
+
+/** Kosten des Wurfs: aus dem Schnellwurf, sonst Angriff (ältere Bögen ohne Angabe). */
+const rollCost = (q: QuickRoll, attack: QuickAttack): ActionCost | undefined =>
+  q.cost ?? (attack ? 'attack' : undefined);
 
 /** Zauberplatz eines Zaubers: freie Grade ab Mindestgrad und gewählter (sonst niedrigster). */
 function slotChoice(q: QuickRoll, values: Character['values'] | undefined, wanted?: number) {

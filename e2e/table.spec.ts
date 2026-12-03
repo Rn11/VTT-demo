@@ -780,7 +780,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.keyboard.press('Escape');
   });
 
-  test('Bewegung im Kampf: Restbewegung und Spurt', async () => {
+  test('Bewegung im Kampf: Restbewegung, Spurt und Aktionen', async () => {
     const st = await state(gm);
     const cell = st.scenes[st.adventure.activeSceneId!]?.gridSize ?? 70;
     const goblin = Object.values(st.tokens).find(
@@ -811,8 +811,18 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.mouse.up();
     await expect(budget).toContainText('6/9 m');
     // Spurt verdoppelt die Bewegung.
+    const action = bar.getByTestId('pip-action');
+    await expect(action).toHaveAttribute('data-spent', 'false');
     await budget.getByRole('button', { name: 'Spurt' }).click();
     await expect(budget).toContainText('15/18 m');
+    // Spurt verbraucht die Aktion (dezente Punkte); SL gibt sie per Klick zurück, Spurt endet.
+    await expect(action).toHaveAttribute('data-spent', 'true');
+    await action.click();
+    await expect(action).toHaveAttribute('data-spent', 'false');
+    await expect(budget).toContainText('6/9 m');
+    const reaction = bar.getByTestId('pip-reaction');
+    await reaction.click();
+    await expect(reaction).toHaveAttribute('data-spent', 'true');
     gm.once('dialog', (d) => void d.accept());
     await gm.getByRole('button', { name: 'Kampf beenden' }).click();
     await expect(bar).toHaveCount(0);

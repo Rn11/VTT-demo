@@ -10,6 +10,7 @@ import type { AttackResult, AttackRider } from './attack';
 import type { SaveResult, SpellSave } from './save';
 import type { DamageType } from './damage';
 import type { AttackRange } from './range';
+import type { ActionCost } from './economy';
 
 export type Role = 'gm' | 'player';
 
@@ -236,6 +237,8 @@ export interface QuickRoll {
   damageType?: DamageType;
   /** Angriffswurf: Nah-/Fernkampf-Reichweite in Metern. */
   range?: AttackRange;
+  /** Aktionsökonomie im Kampf (D&D 5e): Angriff, Aktion, Bonusaktion, Reaktion. */
+  cost?: ActionCost;
 }
 
 export interface Character {
