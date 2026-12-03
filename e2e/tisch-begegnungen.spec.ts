@@ -86,6 +86,22 @@ test('Begegnung vorbereiten, Schwierigkeit sehen, per Klick starten', async ({
   await expect(bar.locator('li', { hasText: 'Goblin' })).toHaveCount(4);
   await expect(gm.locator('.combatants .init-badge').first()).not.toHaveValue('');
   await card.screenshot({ path: test.info().outputPath('begegnung.png') });
+
+  // Kampf beenden → Belohnung: EP der Goblins vorgeschlagen, Beute an Ada.
+  gm.on('dialog', (d) => void d.accept());
+  await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+  const reward = gm.getByRole('dialog', { name: 'Belohnung verteilen' });
+  await expect(reward.getByText('Aus dem Kampf: 200 EP (4 Monster).')).toBeVisible();
+  await expect(reward.getByRole('checkbox', { name: 'Ada' })).toBeChecked();
+  await expect(reward.getByLabel('EP gesamt')).toHaveValue('200');
+  await reward.getByLabel('Münzen gesamt').fill('12');
+  await reward.getByRole('button', { name: '+ Beute hinzufügen' }).click();
+  await reward.getByLabel('Gegenstand').fill('Heiltrank');
+  await reward.screenshot({ path: test.info().outputPath('belohnung.png') });
+  await reward.getByRole('button', { name: 'Verteilen' }).click();
+  await expect(reward).toBeHidden();
+  await expect(player.getByText('EP: 200 für Ada (200 je Kopf).')).toBeVisible();
+  await expect(player.getByText('Ada erhält 1× Heiltrank.')).toBeVisible();
   await gmCtx.close();
   await pCtx.close();
 });

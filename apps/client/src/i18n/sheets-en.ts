@@ -110,6 +110,7 @@ export const SHEET_EN: Record<string, string> = {
   Glücksmarke: 'Luck token',
   'Ausrüstung (Plätze)': 'Gear (slots)',
   Gold: 'Gold',
+  Erfahrungspunkte: 'Experience points',
   Talente: 'Talents',
   Zauber: 'Spells',
   'Eigenschaften & Gebrechen': 'Traits & infirmities',

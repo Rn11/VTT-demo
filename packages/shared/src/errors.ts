@@ -161,6 +161,11 @@ const TEXTS = {
   ],
   tooManyDecks: ['Zu viele Kartenstapel.', 'Too many decks.'],
   tooManyEncounters: ['Zu viele Begegnungen.', 'Too many encounters.'],
+  rewardNotPlayer: [
+    'Belohnungen gehen nur an Spielercharaktere.',
+    'Rewards can only go to player characters.',
+  ],
+  rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
   encounterEmpty: ['Die Begegnung enthält keine Monster.', 'The encounter has no monsters.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],

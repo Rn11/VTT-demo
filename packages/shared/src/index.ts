@@ -40,3 +40,4 @@ export * from './standard';
 export * from './reactions';
 export * from './lighting';
 export * from './encounters';
+export * from './rewards';
