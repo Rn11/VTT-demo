@@ -1557,6 +1557,95 @@ describe('Kartenstapel', () => {
   });
 });
 
+describe('Inventar und Fähigkeiten', () => {
+  it('speichert Einträge, prüft Würfe und Rechte', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const kim = await joinPlayer(srv.base, adv.inviteToken, 'Kim');
+    const a = await connect(srv.base, adv.id, alex);
+    const k = await connect(srv.base, adv.id, kim);
+    const charOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'character' ? m.item : null;
+    const c = charOf(
+      await a.act(
+        { type: 'character.create', name: 'Ada', templateId: 'dnd5e', ownerPlayerId: null },
+        (m) => charOf(m)?.name === 'Ada',
+      ),
+    )!;
+    const items = [
+      {
+        kind: 'item' as const,
+        name: 'Heiltrank',
+        qty: 2,
+        note: '',
+        roll: '2W4+2',
+        uses: null,
+        usesMax: null,
+      },
+      {
+        kind: 'ability' as const,
+        name: 'Feuerpfeil',
+        qty: 1,
+        note: 'Fernkampf',
+        roll: 'd10',
+        uses: 3,
+        usesMax: 4,
+      },
+    ];
+    const saved = charOf(
+      await a.act(
+        { type: 'character.update', id: c.id, items },
+        (m) => (charOf(m)?.items.length ?? 0) === 2,
+      ),
+    )!;
+    expect(saved.items[1]).toMatchObject({ name: 'Feuerpfeil', uses: 3, usesMax: 4 });
+
+    const bad = await a.act(
+      { type: 'character.update', id: c.id, items: [{ ...items[0]!, roll: 'quatsch' }] },
+      isError,
+    );
+    expect(bad).toMatchObject({ type: 'error', code: 'quickRollInvalid' });
+    const foreign = await k.act({ type: 'character.update', id: c.id, items: [] }, isError);
+    expect(foreign.type).toBe('error');
+  });
+});
+
+describe('Zustände Bogen und Figur', () => {
+  it('laufen in beide Richtungen mit', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const tokOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'token' ? m.item : null);
+    const charOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'character' ? m.item : null;
+    const c = charOf(
+      await a.act(
+        { type: 'character.create', name: 'Ada', templateId: 'dnd5e', ownerPlayerId: null },
+        (m) => charOf(m)?.name === 'Ada',
+      ),
+    )!;
+    const tok = tokOf(
+      await a.act(
+        { type: 'character.place', id: c.id, x: 100, y: 100 },
+        (m) => tokOf(m)?.name === 'Ada',
+      ),
+    )!;
+
+    const seen = g.next(
+      (m) => tokOf(m)?.id === tok.id && tokOf(m)!.conditions.includes('poisoned'),
+    );
+    a.send({ type: 'character.update', id: c.id, conditions: ['poisoned'] });
+    expect(tokOf(await seen)?.characterId).toBe(c.id);
+
+    const sheet = a.next((m) => charOf(m)?.conditions.includes('prone') === true);
+    g.send({ type: 'token.update', id: tok.id, conditions: ['poisoned', 'prone'] });
+    expect(charOf(await sheet)?.conditions).toEqual(['poisoned', 'prone']);
+  });
+});
+
 describe('Figur zum Bogen', () => {
   it('verknüpft SL-Figur automatisch und lässt Spieler eigene Figur setzen', async () => {
     const gm = await setupGm(srv.base);

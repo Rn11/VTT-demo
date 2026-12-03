@@ -101,6 +101,8 @@ CREATE TABLE IF NOT EXISTS characters (
   data TEXT NOT NULL DEFAULT '{}',
   custom TEXT NOT NULL DEFAULT '[]',
   quick_rolls TEXT NOT NULL DEFAULT '[]',
+  items TEXT NOT NULL DEFAULT '[]',
+  conditions TEXT NOT NULL DEFAULT '[]',
   owner_player_id TEXT
 );
 CREATE TABLE IF NOT EXISTS messages (
@@ -198,6 +200,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'grid_unit', "grid_unit TEXT NOT NULL DEFAULT 'm'");
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'characters', 'items', "items TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'characters', 'conditions', "conditions TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'weather', "weather TEXT NOT NULL DEFAULT 'none'");
   ensureColumn(db, 'scenes', 'particles', "particles TEXT NOT NULL DEFAULT 'none'");
   ensureColumn(db, 'scenes', 'walls', "walls TEXT NOT NULL DEFAULT '[]'");

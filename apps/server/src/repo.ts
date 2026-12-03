@@ -13,6 +13,7 @@ import type {
   Note,
   Player,
   QuickRoll,
+  SheetItem,
   RollResult,
   MessageI18n,
   RollTable,
@@ -148,6 +149,8 @@ export const toCharacter = (r: Row): Character => ({
   values: parseJson<Character['values']>(r.data, {}),
   custom: parseJson<CustomField[]>(r.custom, []),
   quickRolls: parseJson<QuickRoll[]>(r.quick_rolls, []),
+  items: parseJson<SheetItem[]>(r.items, []),
+  conditions: parseJson<Condition[]>(r.conditions, []),
   ownerPlayerId: strOrNull(r.owner_player_id),
 });
 

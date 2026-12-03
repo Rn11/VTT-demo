@@ -171,6 +171,20 @@ export interface CustomField {
 }
 
 /** Gespeicherter Wurf am Charakter, z. B. „Langschwert“ = d20+5. */
+/** Eintrag im Bogen: Gegenstand (Inventar) oder Zauber/Fähigkeit, optional mit Wurf und Ladungen. */
+export interface SheetItem {
+  kind: 'item' | 'ability';
+  name: string;
+  /** Anzahl (Gegenstände). */
+  qty: number;
+  note: string;
+  /** Würfelausdruck (z. B. "d8+3"), leer = kein Wurf. */
+  roll: string;
+  /** Verbleibende / maximale Nutzungen (Zauberplätze, Ladungen); null = unbegrenzt. */
+  uses: number | null;
+  usesMax: number | null;
+}
+
 export interface QuickRoll {
   label: string;
   expression: string;
@@ -183,6 +197,9 @@ export interface Character {
   values: Record<string, string | number | boolean>;
   custom: CustomField[];
   quickRolls: QuickRoll[];
+  items: SheetItem[];
+  /** Zustände; laufen mit verknüpften Figuren mit. */
+  conditions: Condition[];
   /** null = Nichtspielercharakter, nur für den Spielleiter sichtbar. */
   ownerPlayerId: string | null;
 }

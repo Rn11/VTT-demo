@@ -9,6 +9,8 @@ const sheet = (values: Character['values'], templateId = 'dnd5e'): Character => 
   values,
   custom: [],
   quickRolls: [],
+  items: [],
+  conditions: [],
   ownerPlayerId: null,
 });
 

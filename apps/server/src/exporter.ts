@@ -30,6 +30,8 @@ import {
   FOG_MAX_SHAPES,
   MAX_WALLS,
   MAX_DOORS,
+  SHEET_ITEMS_MAX,
+  sheetItemSchema,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -250,6 +252,8 @@ const exportSchema = z.object({
           .array(z.object({ label: z.string().max(40), expression: z.string().max(200) }))
           .max(30)
           .default([]),
+        items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).default([]),
+        conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).default([]),
       }),
     )
     .max(5000),
@@ -571,7 +575,7 @@ async function writeImport(
     }
     for (const c of parsed.characters) {
       db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(c.id),
         advId,
@@ -580,6 +584,8 @@ async function writeImport(
         JSON.stringify(c.values),
         JSON.stringify(c.custom),
         JSON.stringify(c.quickRolls),
+        JSON.stringify(c.items),
+        JSON.stringify(c.conditions),
       );
     }
     // Verknüpfungen erst jetzt: Charaktere haben neue IDs.

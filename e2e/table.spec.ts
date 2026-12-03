@@ -288,13 +288,21 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await player.getByLabel('Horchen', { exact: true }).blur();
     // Prozentwurf direkt vom Bogen: Protokoll nennt Charakter, Fertigkeit und Ergebnis
     await player.getByRole('dialog').getByRole('button', { name: 'Würfeln: Horchen' }).click();
+    // Inventar: Eintrag mit Wurf anlegen und würfeln
+    const inventory = player.getByTestId('items-item');
+    await inventory.getByRole('button', { name: /Eintrag/ }).click();
+    await inventory.getByLabel('Wurf', { exact: true }).fill('W6');
+    await inventory.getByLabel('Wurf', { exact: true }).blur();
+    await inventory.getByRole('button', { name: 'Würfeln: Gegenstand' }).click();
     await player.keyboard.press('Escape');
     await gm.getByRole('tab', { name: 'Charaktere' }).click();
     await expect(gm.getByTestId('character')).toContainText('Grimm');
     await gm.getByRole('tab', { name: 'Protokoll' }).click();
-    const sheetRoll = gm.getByTestId('log-entry').last();
+    await expect(gm.getByTestId('log-entry').last()).toContainText('Gegenstand');
+    await gm.getByRole('tab', { name: 'Charaktere' }).click();
+    await gm.getByRole('tab', { name: 'Protokoll' }).click();
+    const sheetRoll = gm.getByTestId('log-entry').filter({ hasText: 'Horchen' }).last();
     await expect(sheetRoll.getByTestId('log-speaker')).toHaveText('Grimm (Alex)');
-    await expect(sheetRoll).toContainText('Horchen');
     await expect(sheetRoll.getByTestId('roll-outcome')).toHaveText(
       /Extremer Erfolg|Schwieriger Erfolg|Erfolg|Misserfolg|Patzer/,
     );

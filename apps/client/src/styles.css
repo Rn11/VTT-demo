@@ -1307,6 +1307,37 @@ legend {
 .custom-field input {
   flex: 1;
 }
+.sheet-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.sheet-item .row {
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+/* Spezifisch genug gegen die globale Eingabefeld-Breite (100 %). */
+.sheet-item .row input.grow {
+  width: auto;
+  flex: 1 1 8em;
+}
+.sheet-item .row input.num {
+  width: 4.2em;
+  flex: 0 0 4.2em;
+  text-align: center;
+}
+.sheet-item .row input.roll-expr {
+  width: 9em;
+  flex: 0 0 9em;
+}
+.sheet-item .uses {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 
 /* ---------- Musik ---------- */
 
@@ -1414,7 +1445,8 @@ legend {
   border: 1px solid var(--gold-lo);
   border-radius: 8px;
   width: min(780px, 100%);
-  max-height: 100%;
+  /* Grid-Zeile ist „auto“: 100 % griffe nicht, lange Bögen liefen sonst aus dem Bild. */
+  max-height: calc(100dvh - 48px);
   display: flex;
   flex-direction: column;
   box-shadow:
@@ -1434,6 +1466,7 @@ legend {
 .modal-body {
   padding: 18px;
   overflow: auto;
+  min-height: 0;
 }
 
 /* ---------- Meldungen ---------- */
