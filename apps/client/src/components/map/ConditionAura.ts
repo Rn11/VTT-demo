@@ -24,17 +24,17 @@ interface AuraStyle {
 
 /** Welche Zustände eine Aura bekommen (die übrigen zeigen nur ihr Symbol). */
 export const AURAS: Partial<Record<Condition, AuraStyle>> = {
-  poisoned: { color: 0x6bdc4a, motion: 'rise', count: 7, period: 2200, size: 0.07, shape: 'dot' },
-  burning: { color: 0xff8a2a, motion: 'rise', count: 10, period: 1300, size: 0.06, shape: 'spark' },
-  blessed: { color: 0xffe08a, motion: 'orbit', count: 6, period: 4200, size: 0.07, shape: 'star' },
+  poisoned: { color: 0x6bdc4a, motion: 'rise', count: 4, period: 2200, size: 0.07, shape: 'dot' },
+  burning: { color: 0xff8a2a, motion: 'rise', count: 5, period: 1300, size: 0.06, shape: 'spark' },
+  blessed: { color: 0xffe08a, motion: 'orbit', count: 4, period: 4200, size: 0.07, shape: 'star' },
   stunned: { color: 0xffe14d, motion: 'crown', count: 3, period: 1800, size: 0.09, shape: 'star' },
-  charmed: { color: 0xff7ab8, motion: 'rise', count: 4, period: 2600, size: 0.09, shape: 'heart' },
-  frightened: { color: 0x9b6ad8, motion: 'wisp', count: 5, period: 3000, size: 0.12, shape: 'dot' },
-  bleeding: { color: 0xd8262c, motion: 'fall', count: 4, period: 1600, size: 0.06, shape: 'drop' },
+  charmed: { color: 0xff7ab8, motion: 'rise', count: 3, period: 2600, size: 0.09, shape: 'heart' },
+  frightened: { color: 0x9b6ad8, motion: 'wisp', count: 3, period: 3000, size: 0.12, shape: 'dot' },
+  bleeding: { color: 0xd8262c, motion: 'fall', count: 3, period: 1600, size: 0.06, shape: 'drop' },
   concentrating: {
     color: 0x6ab8ff,
     motion: 'spin',
-    count: 8,
+    count: 5,
     period: 6000,
     size: 0.05,
     shape: 'dash',

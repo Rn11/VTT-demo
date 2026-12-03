@@ -30,6 +30,8 @@ import { MeasureLayer } from './map/MeasureLayer';
 import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { PingLayer } from './map/PingLayer';
+import { ParticleLayer } from './map/ParticleLayer';
+import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
 import { InitiativeBar } from './CombatPanel';
@@ -100,6 +102,7 @@ class MapRenderer {
   private fog = new FogLayer();
   private lighting = new LightingLayer();
   private weather = new WeatherLayer();
+  private motes = new ParticleLayer();
   private preview = new Graphics();
   private walls = new WallEditor(() => this.sceneId);
   private doors = new DoorLayer();
@@ -131,6 +134,8 @@ class MapRenderer {
   private ruler: { x: number; y: number } | null = null;
   private draw = new DrawController();
   private pings: PingLayer;
+  /** Fußspuren laufender Figuren (nur Darstellung). */
+  private trail = new TrailLayer();
   private lastPing = 0;
   private remoteRulers = new Map<string, MeasureLayer>();
   /** Zeitpunkt des letzten gesendeten Lineal-Updates; 0 = nichts geteilt. */
@@ -156,6 +161,7 @@ class MapRenderer {
       this.grid,
       this.draw.layer.root,
       this.lighting.glow,
+      this.trail.root,
       this.tokenLayer,
       this.lighting.dark,
       this.fog.root,
@@ -165,7 +171,7 @@ class MapRenderer {
       this.measureLayer.root,
     );
     this.fog.root.eventMode = 'none';
-    app.stage.addChild(this.world, this.weather.root);
+    app.stage.addChild(this.world, this.motes.root, this.weather.root);
     app.stage.eventMode = 'static';
     app.stage.hitArea = app.screen;
     app.stage.on('pointerdown', (e) => this.onBackgroundDown(e));
@@ -195,14 +201,37 @@ class MapRenderer {
       v.setZoom(zoom);
       busy = v.tick(now, ticker.deltaMS) || busy;
     }
+    busy = this.tickTrail(now) || busy;
     const fading = this.updateLighting(now, ticker.deltaMS);
     const casting = this.draw.layer.tickCasts(now);
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
     this.weather.tick(now, this.app.screen.width, this.app.screen.height);
+    this.motes.set(scene?.particles ?? 'none', !useMotion.getState().reduced);
+    const { width, height } = this.app.screen;
+    this.motes.tick(now, width, height, this.world.position.x, this.world.position.y);
     reportFrame(ticker.deltaMS, this.ambient);
   };
+
+  /** Laufende Figuren (gezogen oder gleitend) hinterlassen Fußspuren. */
+  private tickTrail(now: number): boolean {
+    const s = this.state;
+    const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
+    if (!s || !scene || useMotion.getState().reduced) {
+      this.trail.clear();
+      return false;
+    }
+    for (const [id, view] of this.tokens) {
+      const tok = s.tokens[id];
+      if (!tok) continue;
+      const moving = view.gliding || (this.drag?.id === id && this.drag.moved);
+      const size = printSize(scene.gridSize, tok.size);
+      this.trail.follow(id, view.root.x, view.root.y, moving, size, now);
+    }
+    if (this.tokens.size < this.trail.walkerCount) this.trail.keep(new Set(this.tokens.keys()));
+    return this.trail.tick(now);
+  }
 
   /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen). */
   private updateLighting(now: number, dtMs: number): boolean {
@@ -333,6 +362,7 @@ class MapRenderer {
     this.urlTimer = undefined;
     this.tokensShown = null;
     this.sceneId = null;
+    this.trail.clear();
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
     this.grid.clear();
     for (const v of this.tokens.values()) v.destroy();
@@ -564,8 +594,12 @@ class MapRenderer {
     if (p && p.n !== this.lastPing) {
       this.lastPing = p.n;
       if (p.sceneId === scene.id) {
-        const color = p.from === 'gm' ? '#ebcf86' : (s.players[p.from]?.color ?? '#ffffff');
-        this.pings.add(p.x, p.y, color);
+        const isGm = p.from === 'gm';
+        const color = isGm ? '#ebcf86' : (s.players[p.from]?.color ?? '#ffffff');
+        const mine = isGm ? s.me?.role === 'gm' : s.me?.playerId === p.from;
+        const name = isGm ? t('gm') : s.players[p.from]?.name;
+        this.pings.setReduced(useMotion.getState().reduced);
+        this.pings.add(p.x, p.y, color, mine ? undefined : name);
         if (p.focus) this.centerOn(p.x, p.y);
       }
     }
@@ -775,6 +809,7 @@ class MapRenderer {
       this.draw.layer.animated ||
       this.lighting.animated ||
       this.weather.animated ||
+      this.motes.animated ||
       [...this.tokens.values()].some((v) => v.pulsing)
     );
   }
@@ -795,6 +830,7 @@ class MapRenderer {
     this.walls.destroy();
     this.doors.destroy();
     this.weather.destroy();
+    this.motes.destroy();
     const c = this.app.canvas;
     c.removeEventListener('wheel', this.onWheel);
     c.removeEventListener('pointerdown', this.onTouchDown);
@@ -804,6 +840,7 @@ class MapRenderer {
     this.measureLayer.destroy();
     this.draw.destroy();
     this.pings.destroy();
+    this.trail.destroy();
     for (const r of this.remoteRulers.values()) r.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();

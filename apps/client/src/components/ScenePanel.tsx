@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { hexCenter, WEATHERS, type Token } from '@vtt/shared';
+import { hexCenter, SCENE_PARTICLES, WEATHERS, type Token } from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
@@ -196,6 +196,25 @@ function SceneSettings() {
             {WEATHERS.map((w) => (
               <option key={w} value={w}>
                 {t(`weather_${w}` as TextKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline">
+          {t('particles')}
+          <select
+            value={scene.particles}
+            onChange={(e) =>
+              send({
+                type: 'scene.update',
+                id: scene.id,
+                particles: SCENE_PARTICLES.find((p) => p === e.target.value) ?? 'none',
+              })
+            }
+          >
+            {SCENE_PARTICLES.map((p) => (
+              <option key={p} value={p}>
+                {t(`particles_${p}` as TextKey)}
               </option>
             ))}
           </select>

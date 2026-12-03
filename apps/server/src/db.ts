@@ -199,6 +199,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'weather', "weather TEXT NOT NULL DEFAULT 'none'");
+  ensureColumn(db, 'scenes', 'particles', "particles TEXT NOT NULL DEFAULT 'none'");
   ensureColumn(db, 'scenes', 'walls', "walls TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'doors', "doors TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
