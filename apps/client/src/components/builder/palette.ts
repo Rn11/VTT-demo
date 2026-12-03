@@ -53,6 +53,19 @@ export const PROP_LABEL: Record<PropKind, TextKey> = {
   bones: 'propBones',
   rug: 'propRug',
   fountain: 'propFountain',
+  bridge: 'propBridge',
+  boat: 'propBoat',
+  tent: 'propTent',
+  log: 'propLog',
+  stump: 'propStump',
+  mushrooms: 'propMushrooms',
+  reeds: 'propReeds',
+  rubble: 'propRubble',
+  coffin: 'propCoffin',
+  throne: 'propThrone',
+  cauldron: 'propCauldron',
+  web: 'propWeb',
+  crystals: 'propCrystals',
 };
 
 export type BuilderTool = 'paint' | 'rect' | 'room' | 'fill' | 'door' | 'prop' | 'erase';

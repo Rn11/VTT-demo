@@ -135,6 +135,32 @@ export class Grid {
     this.used.add(y * this.w + x);
     return true;
   }
+  /** Requisite aufs Wasser (Boot, Schilf); false, wenn belegt oder fest. */
+  float(k: PropKind, x: number, y: number, r?: number): boolean {
+    if (!this.walkable(x, y) || this.taken(x, y)) return false;
+    this.props.push(r ? { k, x: x + 0.5, y: y + 0.5, r } : { k, x: x + 0.5, y: y + 0.5 });
+    this.used.add(y * this.w + x);
+    return true;
+  }
+  /** Spinnennetze in Ecken (zwei feste Nachbarn über Eck), passend gedreht. */
+  webs(n: number, ok: (x: number, y: number) => boolean): number {
+    // Drehung r: Netz zeichnet nach oben links; r Viertel im Uhrzeigersinn.
+    const corners = [
+      [-1, -1, 0],
+      [1, -1, 1],
+      [1, 1, 2],
+      [-1, 1, 3],
+    ] as const;
+    let placed = 0;
+    for (let t = 0; t < n * 40 && placed < n; t++) {
+      const x = Math.floor(this.rnd() * this.w);
+      const y = Math.floor(this.rnd() * this.h);
+      if (!ok(x, y)) continue;
+      const c = corners.find(([dx, dy]) => this.solid(x + dx, y) && this.solid(x, y + dy));
+      if (c && this.prop('web', x, y, c[2])) placed++;
+    }
+    return placed;
+  }
   /** Bis zu n Requisiten auf zufällige Felder, die `ok` erfüllen. */
   scatter(
     k: PropKind,

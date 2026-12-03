@@ -62,6 +62,19 @@ export const PROP_KINDS = [
   'bones',
   'rug',
   'fountain',
+  'bridge',
+  'boat',
+  'tent',
+  'log',
+  'stump',
+  'mushrooms',
+  'reeds',
+  'rubble',
+  'coffin',
+  'throne',
+  'cauldron',
+  'web',
+  'crystals',
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 

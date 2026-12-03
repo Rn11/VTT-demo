@@ -583,6 +583,19 @@ export const de = {
   propBones: 'Knochen',
   propRug: 'Teppich',
   propFountain: 'Springbrunnen',
+  propBridge: 'Brücke',
+  propBoat: 'Boot',
+  propTent: 'Zelt',
+  propLog: 'Baumstamm',
+  propStump: 'Baumstumpf',
+  propMushrooms: 'Pilze',
+  propReeds: 'Schilf',
+  propRubble: 'Geröll',
+  propCoffin: 'Sarg',
+  propThrone: 'Thron',
+  propCauldron: 'Kessel',
+  propWeb: 'Spinnennetz',
+  propCrystals: 'Kristalle',
 } as const;
 
 export type Dict = { [K in keyof typeof de]: string };

@@ -9,6 +9,7 @@ import {
   type TileKind,
 } from './layout';
 import { PROP_UNDER, propDefs, propSvg } from './props';
+import { isBuilt, softLayers } from './soft';
 
 /*
  * Kartenbild aus einem Bauplan als SVG (Server rastert per sharp, der Baukasten zeigt es direkt).
@@ -140,15 +141,19 @@ const TILE_PATTERNS: Record<TileKind, (rnd: Rnd) => string> = {
     ),
 };
 
-/** Felder je Bodenart als Pfad aus Zeilenstücken. */
-function tilePaths(l: MapLayout): string {
+/** Felder je Bodenart als Pfad aus Zeilenstücken (`kindAt` null = Feld auslassen). */
+function tilePaths(l: MapLayout, kindAt: (x: number, y: number) => TileKind | null): string {
   const runs = new Map<TileKind, string[]>();
   for (let y = 0; y < l.h; y++) {
     let x = 0;
     while (x < l.w) {
-      const k = tileAt(l, x, y)!;
+      const k = kindAt(x, y);
       let e = x + 1;
-      while (e < l.w && tileAt(l, e, y) === k) e++;
+      while (e < l.w && kindAt(e, y) === k) e++;
+      if (!k) {
+        x = e;
+        continue;
+      }
       const list = runs.get(k) ?? [];
       list.push(`M${x * S} ${y * S}h${(e - x) * S}v${S}h${-(e - x) * S}z`);
       runs.set(k, list);
@@ -183,24 +188,17 @@ function edges(
 const segPath = (segs: [number, number, number, number][]): string =>
   segs.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('');
 
+/** Harte Kanten: Mauer an begehbarem Boden, Fels an gebautem Boden (Naturkanten macht soft.ts). */
 function edgeLayers(l: MapLayout): string {
-  const hard = (a: TileKind, b: TileKind) => (a === 'rock' || a === 'wall') && !isSolid(b);
-  const leafy = (a: TileKind, b: TileKind) => a === 'forest' && !isSolid(b);
-  const shore = (a: TileKind, b: TileKind) => a === 'water' && b !== 'water' && !isSolid(b);
+  const hard = (a: TileKind, b: TileKind) =>
+    !isSolid(b) && (a === 'wall' || (a === 'rock' && isBuilt(b)));
   const hardP = segPath(edges(l, hard));
-  const leafP = segPath(edges(l, leafy));
-  const shoreP = segPath(edges(l, shore));
-  let out = '';
-  if (shoreP)
-    out += `<path d="${shoreP}" stroke="#e8f4ff" stroke-opacity="0.35" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-  if (hardP)
-    out +=
-      `<path d="${hardP}" stroke="#000" stroke-opacity="0.55" stroke-width="22" fill="none" filter="url(#m-soft)" stroke-linecap="square"/>` +
-      `<path d="${hardP}" stroke="#15110d" stroke-width="8" fill="none" stroke-linecap="square"/>` +
-      `<path d="${hardP}" stroke="#6b6258" stroke-width="3" fill="none" stroke-linecap="square"/>`;
-  if (leafP)
-    out += `<path d="${leafP}" stroke="#061006" stroke-opacity="0.5" stroke-width="18" fill="none" filter="url(#m-soft)" stroke-linecap="round"/>`;
-  return out;
+  if (!hardP) return '';
+  return (
+    `<path d="${hardP}" stroke="#000" stroke-opacity="0.55" stroke-width="22" fill="none" filter="url(#m-soft)" stroke-linecap="square"/>` +
+    `<path d="${hardP}" stroke="#15110d" stroke-width="8" fill="none" stroke-linecap="square"/>` +
+    `<path d="${hardP}" stroke="#6b6258" stroke-width="3" fill="none" stroke-linecap="square"/>`
+  );
 }
 
 /** Türpfosten an beiden Enden jeder Tür. */
@@ -228,21 +226,31 @@ export function renderLayoutSvg(l: MapLayout): string {
   const rnd = seededRandom(l.seed);
   const W = l.w * S;
   const H = l.h * S;
-  const used = new Set<TileKind>([...new Set(l.tiles)].map(tileKind));
+  const soft = softLayers(l);
+  const used = new Set<TileKind>([...[...new Set(l.tiles)].map(tileKind), ...soft.kinds]);
   const patterns = TILE_LIST.filter((k) => used.has(k))
     .map((k) => TILE_PATTERNS[k](seededRandom(l.seed + k.length * 977 + k.charCodeAt(0))))
     .join('');
   const under = l.props.filter((p) => PROP_UNDER.has(p.k));
   const over = l.props.filter((p) => !PROP_UNDER.has(p.k));
   const props = [...under, ...over].map((p) => propSvg(p, rnd)).join('');
+  const base = tilePaths(l, soft.base);
+  const built = tilePaths(l, (x, y) => {
+    const k = tileAt(l, x, y)!;
+    return isBuilt(k) ? k : null;
+  });
   const defs =
+    soft.defs +
     `<filter id="m-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6"/></filter>` +
     `<filter id="m-noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="${l.seed % 1000}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 -0.1"/></filter>` +
     `<radialGradient id="m-vignette" cx="0.5" cy="0.5" r="0.75"><stop offset="0.65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient>`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
     `<defs>${defs}${patterns}${propDefs()}</defs>` +
-    tilePaths(l) +
+    base +
+    soft.ground +
+    built +
+    soft.canopy +
     `<rect width="${W}" height="${H}" filter="url(#m-noise)"/>` +
     edgeLayers(l) +
     doorFrames(l) +

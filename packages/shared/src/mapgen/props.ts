@@ -11,6 +11,21 @@ import {
   tree,
   well,
 } from './props-nature';
+import {
+  boat,
+  bridge,
+  cauldron,
+  coffin,
+  crystals,
+  log,
+  mushrooms,
+  reeds,
+  rubble,
+  stump,
+  tent,
+  throne,
+  web,
+} from './props-extra';
 
 /**
  * SVG-Zeichnungen der Einrichtung (Draufsicht, Battle-Map-Stil). Alle ids in `propDefs()`
@@ -39,10 +54,29 @@ export const PROP_FOOTPRINT: Record<PropKind, number> = {
   bones: 0.8,
   rug: 3,
   fountain: 2,
+  bridge: 1,
+  boat: 1.6,
+  tent: 1.6,
+  log: 1.4,
+  stump: 0.6,
+  mushrooms: 0.6,
+  reeds: 0.7,
+  rubble: 0.8,
+  coffin: 1.5,
+  throne: 0.9,
+  cauldron: 0.8,
+  web: 1.1,
+  crystals: 0.7,
 };
 
 /** Objekte, die unter allen anderen liegen (vor ihnen gezeichnet). */
-export const PROP_UNDER: ReadonlySet<PropKind> = new Set<PropKind>(['rug']);
+export const PROP_UNDER: ReadonlySet<PropKind> = new Set<PropKind>([
+  'rug',
+  'bridge',
+  'web',
+  'reeds',
+  'mushrooms',
+]);
 
 const lin = (id: string, a: string, b: string, x2 = 1, y2 = 1): string =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -294,6 +328,19 @@ const DRAW: Record<PropKind, (rnd: () => number) => Drawn> = {
   bones,
   rug,
   fountain,
+  bridge,
+  boat,
+  tent,
+  log,
+  stump,
+  mushrooms,
+  reeds,
+  rubble,
+  coffin,
+  throne,
+  cauldron,
+  web,
+  crystals,
 };
 
 /** Ein Objekt in absoluten Kartenpixeln (Mitte p.x/p.y in Feldern, Drehung p.r Viertel). */
