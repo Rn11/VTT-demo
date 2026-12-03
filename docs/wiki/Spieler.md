@@ -6,6 +6,8 @@ Gegenstücke: [Spielleitung](Spielleitung.md) · [Charakterbögen](Charakterboeg
 
 ## Beitreten
 
+![Beitreten über den Einladungslink](bilder/beitreten.webp)
+
 1. Öffne den Einladungslink, den du von der SL bekommen hast.
 2. Du siehst „Einladung zu „…““ und die Frage „Wie sollen dich die anderen am Tisch sehen?“.
 3. Gib unter **Dein Name** einen Namen ein und klicke **Beitreten**.
@@ -16,6 +18,8 @@ Zeigt der Link „Dieser Einladungslink ist ungültig oder wurde erneuert“, fr
 Solange die SL keine Szene freigegeben hat, steht auf der Karte „Der Spielleiter hat noch keine Szene freigegeben.“
 
 ## Oberfläche
+
+![Spieltisch aus Spielersicht](bilder/tisch-spieler.webp)
 
 - **Kopfzeile**: Abenteuername, aktuelle Szene, wer online ist (du bist mit „(du)“ markiert), **Ton an**.
 - **Karte** links.
@@ -58,9 +62,13 @@ Mit **Für alle zeigen** sehen die anderen dein Lineal mit.
 
 ### Nebel
 
+![Spielersicht mit Nebel: nur aufgedeckte Bereiche sind zu sehen](bilder/nebel-spieler.webp)
+
 Dunkel verdeckte Bereiche der Karte sind noch nicht aufgedeckt. Die SL deckt sie nach und nach auf. Nur du selbst siehst deine eigenen Figuren auch dort.
 
 ### Dunkelheit, Sicht und Türen
+
+![Dunkle Szene aus Spielersicht: nur die Fackel der Heldin erhellt die Umgebung](bilder/licht-spieler.webp)
 
 In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du eine eigene Figur, siehst du nur, was sie sieht. Hat sie Dunkelsicht, siehst du in ihrem Umkreis auch ohne Licht. Wände und geschlossene Türen versperren die Sicht. Türen öffnest und schließt du mit einem Klick auf den runden Griff.
 
@@ -107,6 +115,8 @@ Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder 
 Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, für welchen Charakter du sprichst, siehe [Sprecher-Auswahl](Charakterboegen.md#sprecher-auswahl).
 
 ## Handouts
+
+![Aufgedecktes Handout beim Spieler](bilder/handout.webp)
 
 Im Reiter **Handouts** erscheinen Briefe, Hinweise und Bilder, sobald die SL sie für dich aufdeckt. Neue sind mit „neu“ markiert, am Reiter zeigt eine Zahl, wie viele du noch nicht gesehen hast. Anklicken öffnet die Großansicht.
 

@@ -74,6 +74,8 @@ Darunter stehen Eingabefeld für Würfel, Chat (**Senden**) und der Schalter fü
 
 ## 3D-Würfel
 
+![3D-Würfel rollen über die Karte, das Ergebnis steht im Protokoll](bilder/wuerfel-3d.webp)
+
 - Schalter **3D** neben „verdeckt“ (Tooltip: „3D-Würfel über der Karte zeigen (nur auf diesem Gerät)“).
 - Die Einstellung gilt **pro Gerät** und wird im Browser gespeichert. Ohne gespeicherte Wahl ist sie an, außer das Gerät meldet „weniger Bewegung“.
 - Neue Würfe anderer und eigene werden über der Karte abgespielt (nur die zählenden Würfel). Verdeckte Würfe fremder Spieler kommen gar nicht an.

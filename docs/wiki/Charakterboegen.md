@@ -6,6 +6,8 @@ Siehe auch: [Spielleitung](Spielleitung.md) · [Spieler](Spieler.md)
 
 ## Charakter anlegen
 
+![Charakterbogen D&D 5e](bilder/bogen.webp)
+
 1. Reiter **Charaktere** öffnen.
 2. **+ Neuer Charakter** klicken.
 3. **Name** eintragen und eine **Bogen-Vorlage** wählen.

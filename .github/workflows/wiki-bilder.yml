@@ -1,0 +1,68 @@
+name: Wiki-Bilder
+
+# Erzeugt die Bilder unter docs/wiki/bilder neu, sobald sich die Oberfläche auf main ändert,
+# committet sichtbar geänderte Bilder direkt auf main und stößt danach den Wiki-Abgleich an.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/client/**'
+      - 'apps/server/src/**'
+      - 'packages/shared/**'
+      - 'scripts/wiki-bilder/**'
+      - 'package-lock.json'
+      - '.github/workflows/wiki-bilder.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: wiki-bilder
+  cancel-in-progress: true
+
+jobs:
+  bilder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run wiki:bilder
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: wiki-bilder-fehler
+          path: test-results
+          retention-days: 7
+      - name: Geänderte Bilder committen
+        id: commit
+        run: |
+          git add docs/wiki/bilder
+          if git diff --cached --quiet; then echo "Bilder unverändert"; exit 0; fi
+          git diff --cached --stat
+          git config user.name Rn11
+          git config user.email 19436835+Rn11@users.noreply.github.com
+          git commit -m "docs: Wiki-Bilder aktualisieren (${GITHUB_SHA::7})"
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          echo "Push auf main fehlgeschlagen" >&2
+          exit 1
+      # Pushes mit GITHUB_TOKEN lösen keine Workflows aus, daher Wiki-Abgleich ausdrücklich starten.
+      - name: Wiki abgleichen
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run wiki.yml --ref main
