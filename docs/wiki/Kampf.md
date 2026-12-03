@@ -200,7 +200,20 @@ Verlässt die Figur am Zug die Nahkampfreichweite (direkt daneben) eines handlun
 
 - Darf ein Monster/NSC zuschlagen, sieht nur die SL den Hinweis (verdeckt). Darf eine Spielerfigur zuschlagen, sehen alle den Hinweis; Knopf für SL und Besitzer.
 - Bleibt die Figur daneben (am Feind vorbeigehen) oder ist der Feind bewusstlos/gelähmt/betäubt/auf 0 TP: kein Hinweis.
-- Reichweite 3 m (Peitsche, große Monster) und Reaktionen werden nicht mitgezählt; Entscheidung bleibt bei der SL.
+- Der Gelegenheitsangriff verbraucht die **Reaktion** des Angreifers (siehe unten). Reichweite 3 m (Peitsche, große Monster) wird nicht erkannt; Entscheidung bleibt bei der SL.
+
+## Aktionen pro Zug (D&D 5e)
+
+Drei dezente Punkte neben dem Namen (Initiative-Leiste beim Eintrag am Zug, Kampf-Reiter bei allen): **● Aktion** (gold), **● Bonusaktion** (blau), **◆ Reaktion** (violett). Voll = frei, hohl = verbraucht, halb = Angriffsaktion läuft, weitere Angriffe übrig. Nur für Einträge mit D&D-5e-Bogen.
+
+- **Angriff** (Waffe, Monsterangriff) verbraucht die Aktion. **Mehrfachangriff** (Monster-Merkmal, z. B. „Ein Biss und zwei Klauenangriffe“ = 3) bzw. **Zusätzlicher Angriff** (Merkmal im Bogen, = 2): so viele Angriffswürfe in einer Aktion.
+- **Zauber** verbrauchen je nach Wirkzeit aus dem Kompendium: Aktion, **Bonusaktion** („Bonusaktion, 18 m“, z. B. Heilendes Wort) oder **Reaktion** (z. B. Schild). Zauberangriffe zählen als eine Aktion (kein Mehrfachangriff).
+- **🏃 Spurt** verbraucht die Aktion; Spurt wieder aus = Aktion zurück.
+- **Gelegenheitsangriff** verbraucht die Reaktion, auch außerhalb des eigenen Zugs. Die Reaktion erneuert sich zu Beginn des eigenen Zugs, Aktion und Bonusaktion ebenso.
+- Außerhalb des eigenen Zugs zählt nur die Reaktion; Aktion/Bonusaktion bleiben unberührt.
+- Fertigkeits-, Rettungs- und Schadenswürfe (⚔) kosten nichts.
+- **Spieler** sind gesperrt, wenn das Kontingent verbraucht ist („… hat die Aktion in diesem Zug schon verbraucht“). **SL darf drüber.**
+- Von Hand: Klick auf einen Punkt. SL schaltet frei/verbraucht, Besitzer können nur als verbraucht markieren (z. B. Gerissene Aktion, Hilfe).
 
 ## Effekte mit Rundendauer
 

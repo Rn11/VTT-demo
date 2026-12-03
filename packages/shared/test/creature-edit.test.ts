@@ -97,7 +97,12 @@ describe('Kreaturen-Editor', () => {
         },
       ],
     };
-    expect(monsterQuickRolls(m)[0]).toEqual({ label: 'Rammen', expression: 'd20+5', onHit });
+    expect(monsterQuickRolls(m)[0]).toEqual({
+      label: 'Rammen',
+      expression: 'd20+5',
+      cost: 'attack',
+      onHit,
+    });
     const parsed = monsterQuickRolls({
       ...m,
       actions: [{ ...m.actions[0]!, onHit: undefined }],

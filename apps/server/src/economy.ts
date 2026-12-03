@@ -1,0 +1,86 @@
+import {
+  SPENT_ERROR,
+  attacksPerAction,
+  setSlot,
+  spend,
+  type ActionCost,
+  type Character,
+  type Combat,
+  type Combatant,
+  type EconomySlot,
+} from '@vtt/shared';
+import type { Db } from './db';
+import { getOne, toCharacter, toToken } from './repo';
+import { ActionError } from './actions';
+
+/**
+ * Aktionsökonomie im Kampf (D&D 5e): Würfe, Spurt und Gelegenheitsangriffe verbrauchen
+ * Aktion, Bonusaktion bzw. Reaktion des Sprechers. Spieler gesperrt, wenn verbraucht; SL darf.
+ */
+
+export interface EconomyCtx {
+  db: Db;
+  advId: string;
+  combat: Combat;
+  isGm: boolean;
+}
+
+/** Nur D&D-5e-Bögen kennen Aktion/Bonusaktion/Reaktion. */
+const ECONOMY_TEMPLATE = 'dnd5e';
+
+/** Bogen eines Teilnehmers (direkt oder über die Figur). */
+export function combatantSheet(ctx: EconomyCtx, c: Combatant): Character | undefined {
+  const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId) : undefined;
+  const charId = c.characterId ?? tok?.characterId;
+  return (charId && getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId)) || undefined;
+}
+
+/** Kampfteilnehmer zum Sprecher (Charakter- oder Figuren-ID). */
+export function speakerCombatant(ctx: EconomyCtx, speakerId: string): Combatant | undefined {
+  const tok = getOne(ctx.db, 'tokens', toToken, speakerId, ctx.advId);
+  const charId = tok ? tok.characterId : speakerId;
+  return ctx.combat.combatants.find(
+    (c) =>
+      (charId !== null && c.characterId === charId) ||
+      c.tokenId === speakerId ||
+      (charId !== null &&
+        c.tokenId !== null &&
+        getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId)?.characterId === charId),
+  );
+}
+
+const replace = (combat: Combat, next: Combatant): Combat => ({
+  ...combat,
+  combatants: combat.combatants.map((c) => (c.id === next.id ? next : c)),
+});
+
+/** Kosten für einen Teilnehmer anwenden; undefined = zählt nicht. Wirft für Spieler bei verbraucht. */
+export function spendFor(
+  ctx: EconomyCtx,
+  c: Combatant,
+  cost: ActionCost,
+  sheet = combatantSheet(ctx, c),
+): Combat | undefined {
+  if (!ctx.combat.active || sheet?.templateId !== ECONOMY_TEMPLATE) return undefined;
+  const onTurn = ctx.combat.currentId === c.id;
+  const res = spend(c, cost, attacksPerAction(sheet.values), onTurn);
+  if (!res) return undefined;
+  if (res.over && !ctx.isGm) throw new ActionError(SPENT_ERROR[res.over], { name: c.name });
+  return replace(ctx.combat, res.combatant);
+}
+
+/** Wurf des Sprechers prüfen; neuer Kampfstand (erst nach dem Wurf speichern) oder undefined. */
+export function planSpend(
+  ctx: EconomyCtx,
+  speakerId: string | null | undefined,
+  cost: ActionCost | undefined,
+): Combat | undefined {
+  if (!speakerId || !cost || !ctx.combat.active) return undefined;
+  const c = speakerCombatant(ctx, speakerId);
+  return c ? spendFor(ctx, c, cost) : undefined;
+}
+
+/** Kontingent von Hand setzen. */
+export function setEconomy(combat: Combat, c: Combatant, slot: EconomySlot, used: boolean): Combat {
+  return replace(combat, setSlot(c, slot, used));
+}

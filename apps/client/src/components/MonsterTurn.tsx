@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { characterQuickRolls, type ItemUse, type QuickRoll } from '@vtt/shared';
+import { characterQuickRolls, type ActionCost, type ItemUse, type QuickRoll } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
@@ -60,6 +60,7 @@ export function MonsterTurn() {
     attack?: QuickAttack,
     use?: ItemUse,
     concentration?: boolean,
+    cost?: ActionCost,
   ) => {
     if (!expression.trim()) return;
     const text = (fixedLabel ?? label).trim();
@@ -72,6 +73,7 @@ export function MonsterTurn() {
       attack,
       use,
       concentration,
+      cost,
     });
   };
   const hasAttacks = hasTargetedRolls(quickRolls);

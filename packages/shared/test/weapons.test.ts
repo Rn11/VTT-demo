@@ -87,7 +87,7 @@ describe('weaponQuickRolls', () => {
       weapon('Seil', '', undefined),
     ]);
     expect(weaponQuickRolls(s)).toEqual([
-      { label: 'Axt', expression: 'd20+4', range: { melee: 1.5 } },
+      { label: 'Axt', expression: 'd20+4', cost: 'attack', range: { melee: 1.5 } },
       { label: 'Axt ⚔', expression: '1d12+2' },
     ]);
     const all = characterQuickRolls(s);

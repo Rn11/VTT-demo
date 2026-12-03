@@ -8,6 +8,7 @@ import {
   type SaveEffect,
   type SaveTarget,
   type ItemUse,
+  type ActionCost,
   type Token,
 } from '@vtt/shared';
 import { send } from './socket';
@@ -48,6 +49,8 @@ export interface CastOptions extends SaveEffect {
   use?: ItemUse;
   /** Konzentrationszauber: Wirkender konzentriert sich (alter Zauber endet). */
   concentration?: boolean;
+  /** Aktionsökonomie (Wirkzeit); fehlt = Aktion. */
+  cost?: ActionCost;
 }
 
 /** Zauber wirken: Server würfelt Schaden, Ziele würfeln danach ihre Rettung. */
@@ -65,6 +68,7 @@ export function castSpell(o: CastOptions): boolean {
     hidden: o.hidden,
     use: o.use,
     concentration: o.concentration || undefined,
+    cost: o.cost,
     ...saveEffectOf(o),
   });
 }

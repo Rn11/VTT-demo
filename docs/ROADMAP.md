@@ -140,5 +140,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     👣 Restbewegung in Initiative-Leiste und Kampf-Reiter, 🏃 Spurt doppelt, liegend halb, gepackt/festgesetzt 0,
     Reset bei Zugwechsel; Spieler gestoppt, SL darf überschreiten. Neuer Zustand „gepackt“. Verlässt die Figur die
     Nahkampfreichweite eines Feindes: Hinweis „Gelegenheitsangriff möglich“ mit Knopf (NSC-Angriffe nur für die SL).
+60. ✓ **[+] Aktionen pro Zug (D&D 5e):** Aktion, Bonusaktion, Reaktion je Figur als drei Punkte in Leiste und
+    Kampf-Reiter. Angriffe verbrauchen die Aktion (Mehrfachangriff/Zusätzlicher Angriff = mehrere Würfe), Zauber
+    nach Wirkzeit, Spurt die Aktion, Gelegenheitsangriff die Reaktion (neu zu Beginn des eigenen Zugs). Spieler
+    gesperrt, SL darf drüber; Punkte per Klick setzen.
 
 ## Später / offen

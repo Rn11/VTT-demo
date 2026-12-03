@@ -2888,6 +2888,47 @@ button {
 }
 
 /* Bewegung im Kampf: Restbewegung der Figur am Zug */
+.action-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0 4px;
+  vertical-align: middle;
+}
+.action-pips .pip {
+  width: 8px;
+  height: 8px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: currentColor;
+  opacity: 0.85;
+  transition:
+    background 0.2s,
+    opacity 0.2s;
+}
+.action-pips .pip.action {
+  color: var(--gold, #d4a24c);
+}
+.action-pips .pip.bonus {
+  color: #6aa6d8;
+}
+.action-pips .pip.reaction {
+  color: #b07ad8;
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.85);
+}
+.action-pips .pip.spent {
+  background: transparent;
+  opacity: 0.45;
+}
+.action-pips .pip.partial {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.action-pips .pip:disabled {
+  cursor: default;
+}
 .move-budget {
   display: inline-flex;
   align-items: center;

@@ -3,6 +3,7 @@ import {
   MAX_COMBATANTS,
   MAX_EFFECTS,
   fieldRollExpression,
+  freshTurn,
   getTemplate,
   rollDice,
   type ClientMessage,
@@ -16,6 +17,7 @@ import { newId } from './db';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
+import { combatantSheet, setEconomy, spendFor } from './economy';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
 
@@ -66,9 +68,9 @@ export function advance(
       expired.push({ combatant: next, effect: e.name, ended: e });
       return false;
     });
-  // Neuer Zug: Bewegung und Spurt zurücksetzen.
+  // Neuer Zug: Bewegung, Spurt, Aktion, Bonusaktion und Reaktion erneuern.
   const combatants = list.map((c, i) =>
-    i === nextIdx ? { ...c, effects, moved: 0, dash: false } : c,
+    i === nextIdx ? { ...freshTurn(c), effects, moved: 0, dash: false } : c,
   );
   return { combat: { ...combat, round, currentId: next.id, combatants }, expired };
 }
@@ -201,6 +203,21 @@ function requireRef(ctx: CombatCtx, table: 'tokens' | 'characters', id: string |
   if (!row) throw new ActionError('notFound', { what: table === 'tokens' ? 'token' : 'character' });
 }
 
+/** Spurt an/aus: verbraucht die Aktion (D&D 5e) bzw. gibt sie zurück, wenn sie dafür verbraucht war. */
+function dashed(ctx: CombatCtx, combat: Combat, cur: Combatant, on: boolean): Combat {
+  const ectx = { db: ctx.db, advId: ctx.adv.id, combat, isGm: ctx.conn.viewer.role === 'gm' };
+  if (!on) {
+    const back = cur.action === 'dash' ? setEconomy(combat, cur, 'action', false) : combat;
+    return patch(back, cur.id, (c) => ({ ...c, dash: false }));
+  }
+  const spent = spendFor(ectx, cur, 'action', combatantSheet(ectx, cur)) ?? combat;
+  return patch(spent, cur.id, (c) => ({
+    ...c,
+    dash: true,
+    ...(spent !== combat && !cur.action ? { action: 'dash' as const } : {}),
+  }));
+}
+
 export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
   const v = ctx.conn.viewer;
   const combat = ctx.adv.combat;
@@ -284,10 +301,16 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const cur = combat.combatants.find((c) => c.id === combat.currentId);
       if (!cur) throw new ActionError('notFound', { what: 'combatant' });
       if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
-      save(
-        ctx,
-        patch(combat, cur.id, (c) => ({ ...c, dash: msg.on })),
-      );
+      if (msg.on === !!cur.dash) return;
+      save(ctx, dashed(ctx, combat, cur, msg.on));
+      return;
+    }
+    case 'combat.economy': {
+      if (!combat.active) throw new ActionError('noCombat');
+      const c = find(combat, msg.id);
+      // Spieler: nur eigene Einträge und nur verbrauchen (nicht zurückholen).
+      if (v.role === 'player' && (c.hidden || !msg.used || !ownedBy(ctx, c, v.playerId))) deny();
+      save(ctx, setEconomy(combat, c, msg.slot, msg.used));
       return;
     }
     case 'combat.prev':

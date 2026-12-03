@@ -7,6 +7,7 @@ import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 import { damageTypeSchema } from './damage';
 import { attackRangeSchema } from './range';
 import { coverChoiceSchema } from './cover';
+import { actionCostSchema } from './economy';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -281,6 +282,7 @@ export const clientMessage = z.discriminatedUnion('type', [
           onHit: attackRiderSchema.optional(),
           damageType: damageTypeSchema.optional(),
           range: attackRangeSchema.optional(),
+          cost: actionCostSchema.optional(),
         }),
       )
       .max(30)
@@ -338,6 +340,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     use: itemUseSchema.optional(),
     /** Konzentrationszauber: Sprecher konzentriert sich (alter Zauber endet). */
     concentration: z.boolean().optional(),
+    /** Aktionsökonomie im Kampf; fehlt = Angriff bei `attack`, sonst nichts. */
+    cost: actionCostSchema.optional(),
   }),
 
   /** Zauber mit Rettungswurf: Schaden einmal würfeln, Ziele würfeln danach ihre Rettung. */
@@ -355,6 +359,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     ...saveEffectShape(),
     use: itemUseSchema.optional(),
     concentration: z.boolean().optional(),
+    /** Aktionsökonomie; fehlt = Aktion. */
+    cost: actionCostSchema.optional(),
   }),
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({
@@ -427,6 +433,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'combat.roll',
   'combat.next',
   'combat.dash',
+  'combat.economy',
   'clock.tick',
   'deck.draw',
   'journal.create',
