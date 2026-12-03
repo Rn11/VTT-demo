@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { badgeSpots, HP_ARC, hpColor } from '../src/components/map/tokenArt';
+import {
+  badgeSpots,
+  HP_ARC,
+  hpColor,
+  MAX_BADGES,
+  visibleBadges,
+} from '../src/components/map/tokenArt';
 
 describe('Zustands-Plaketten', () => {
   it('liegen auf dem Kreis und überlappen nicht', () => {
@@ -16,6 +22,13 @@ describe('Zustands-Plaketten', () => {
     const [first] = badgeSpots(1, 40, 14);
     expect(first!.x).toBeGreaterThan(0);
     expect(first!.y).toBeLessThan(0);
+  });
+
+  it('fasst zu viele Zustände in einer „+N“-Plakette zusammen', () => {
+    expect(visibleBadges(['a', 'b'])).toEqual(['a', 'b']);
+    const many = visibleBadges(['a', 'b', 'c', 'd', 'e']);
+    expect(many).toHaveLength(MAX_BADGES);
+    expect(many.at(-1)).toBe(`+${5 - (MAX_BADGES - 1)}`);
   });
 
   it('liefert nichts bei Unsinn', () => {

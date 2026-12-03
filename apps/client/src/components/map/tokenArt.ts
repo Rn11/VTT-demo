@@ -12,10 +12,19 @@ export function hpColor(share: number): number {
   return 0xd8443a;
 }
 
-/** Startwinkel: rechts knapp unter dem LP-Bogen (−8°), dann im Uhrzeigersinn am Rand entlang. */
-const START_ANGLE = -8 * DEG;
+/** Startwinkel: rechts knapp unter dem LP-Bogen (−12°), dann im Uhrzeigersinn am Rand entlang. */
+const START_ANGLE = -12 * DEG;
+/** Höchstens so viele Plaketten; weitere fasst eine „+N“-Plakette zusammen. */
+export const MAX_BADGES = 3;
+
+/** Sichtbare Plaketten: bei zu vielen die ersten plus „+N“ an letzter Stelle. */
+export function visibleBadges(icons: readonly string[]): string[] {
+  if (icons.length <= MAX_BADGES) return [...icons];
+  const shown = icons.slice(0, MAX_BADGES - 1);
+  return [...shown, `+${icons.length - shown.length}`];
+}
 /** Abstand zwischen zwei Plaketten relativ zu ihrem Durchmesser. */
-const GAP = 1.12;
+const GAP = 1.04;
 
 export interface BadgeSpot {
   x: number;

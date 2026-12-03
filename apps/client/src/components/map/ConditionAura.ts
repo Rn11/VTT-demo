@@ -24,7 +24,7 @@ interface AuraStyle {
 
 /** Welche Zustände eine Aura bekommen (die übrigen zeigen nur ihr Symbol). */
 export const AURAS: Partial<Record<Condition, AuraStyle>> = {
-  poisoned: { color: 0x6bdc4a, motion: 'rise', count: 4, period: 2200, size: 0.07, shape: 'dot' },
+  poisoned: { color: 0x6bdc4a, motion: 'rise', count: 3, period: 2200, size: 0.055, shape: 'dot' },
   burning: { color: 0xff8a2a, motion: 'rise', count: 5, period: 1300, size: 0.06, shape: 'spark' },
   blessed: { color: 0xffe08a, motion: 'orbit', count: 4, period: 4200, size: 0.07, shape: 'star' },
   stunned: { color: 0xffe14d, motion: 'crown', count: 3, period: 1800, size: 0.09, shape: 'star' },
@@ -161,14 +161,12 @@ export class ConditionAura {
     for (const c of this.active) {
       const st = AURAS[c]!;
       const breathe = this.motion ? 0.5 + 0.5 * Math.sin((now / st.period) * Math.PI * 2) : 0.5;
-      // Schein: weicher Hof plus kräftiger Ring direkt am Rahmen (auch auf hellen Karten sichtbar).
+      // Schein: nur ein weicher Hof unter der Figur, kein zusätzlicher Ring.
       this.back
-        .circle(0, 0, r * 1.32)
-        .fill({ color: st.color, alpha: 0.1 + 0.08 * breathe })
-        .circle(0, 0, r * 1.14)
-        .fill({ color: st.color, alpha: 0.18 + 0.14 * breathe })
+        .circle(0, 0, r * 1.18)
+        .fill({ color: st.color, alpha: 0.08 + 0.06 * breathe })
         .circle(0, 0, r * 1.07)
-        .stroke({ width: Math.max(1.5, r * 0.07), color: st.color, alpha: 0.55 + 0.3 * breathe });
+        .fill({ color: st.color, alpha: 0.14 + 0.1 * breathe });
       if (!this.motion || !st.motion) continue;
       const phase = (now / st.period) % 1;
       const size = Math.max(2, r * st.size * 1.6);

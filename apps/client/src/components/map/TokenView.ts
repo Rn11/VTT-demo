@@ -7,7 +7,7 @@ import { FALLEN_TINT, FallenMark, isFallen } from './FallenMark';
 import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { LABEL_MAX_CELLS, fitName, labelBoost } from './nameTag';
-import { badgeSpots } from './tokenArt';
+import { badgeSpots, visibleBadges } from './tokenArt';
 import { drawFrame, drawHpArc, drawShade, drawShadow, rimWidth } from './tokenFrame';
 
 const FONT = 'Inter Variable, system-ui, sans-serif';
@@ -216,8 +216,8 @@ export class TokenView {
     }
     this.halo
       .clear()
-      .circle(0, 0, r + rim * 2.2)
-      .stroke({ width: rim * 1.6, color: GOLD });
+      .circle(0, 0, r + rim * 1.4)
+      .stroke({ width: Math.max(1.5, rim * 0.7), color: GOLD });
     this.flash.clear().circle(0, 0, r).fill('#ffffff');
   }
 
@@ -346,12 +346,11 @@ export class TokenView {
     return (this.onTurn && this.motion) || this.aura.animated;
   }
 
-  /** Namensschild: dunkle Plakette mit Goldkanten und kleinen Rauten an den Enden. */
+  /** Namensschild: dunkle Plakette mit Goldkanten, als Band über dem unteren Rand der Figur. */
   private drawLabel(name: string, r: number, grid: number): void {
     this.fullName = name;
     this.label.style.fontSize = Math.max(11, Math.min(16, grid * 0.2));
     this.label.position.set(0, 1);
-    this.nameTag.position.set(0, r + 3);
     this.applyZoom();
   }
 
@@ -365,8 +364,10 @@ export class TokenView {
     this.tagFit = { boost, name, r, grid };
     this.plate.clear();
     this.label.text = name;
-    if (!name) return;
     const h = this.label.height + 2;
+    // Band sitzt zur Hälfte auf dem unteren Rand: bleibt fast im eigenen Feld, ragt nicht zum Nachbarn.
+    this.nameTag.position.set(0, r - h * boost * 0.5);
+    if (!name) return;
     const tip = h * 0.32;
     const pad = 18 + 2 * tip;
     const maxText = Math.max(grid * LABEL_MAX_CELLS, 2 * r) / boost - pad;
@@ -446,26 +447,32 @@ export class TokenView {
     drawHpArc(this.hpBar, r, rim, share, temp);
     const icons = tok.conditions.map((c) => CONDITION_ICONS[c]);
     if (tok.locked) icons.push('🔒');
-    this.drawBadges(icons, r, grid);
+    this.drawBadges(visibleBadges(icons), r, rim, grid);
   }
 
-  /** Zustände als kleine Plaketten am Rand (oben rechts beginnend). */
-  private drawBadges(icons: string[], r: number, grid: number): void {
-    const size = Math.max(12, Math.min(22, grid * 0.26));
+  /** Zustände als kleine Plaketten auf dem Rand (rechts beginnend, gleichmäßig verteilt). */
+  private drawBadges(icons: string[], r: number, rim: number, grid: number): void {
+    const size = Math.max(11, Math.min(18, grid * 0.2));
     const key = `${icons.join('|')}:${r}:${size}`;
     if (key === this.badgeKey) return;
     this.badgeKey = key;
     this.badges.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const spots = badgeSpots(icons.length, r + size * 0.1, size);
+    const spots = badgeSpots(icons.length, r - rim / 2, size);
     icons.forEach((icon, i) => {
       const spot = spots[i]!;
       const disc = new Graphics()
         .circle(0, 0, size / 2)
         .fill({ color: 0x15100b, alpha: 0.92 })
         .stroke({ width: 1.25, color: GOLD, alpha: 0.85 });
+      const more = icon.startsWith('+');
       const glyph = new Text({
         text: icon,
-        style: { fontFamily: 'system-ui, sans-serif', fontSize: size * 0.62, fill: '#f5ecd9' },
+        style: {
+          fontFamily: more ? FONT : 'system-ui, sans-serif',
+          fontWeight: more ? '700' : '400',
+          fontSize: size * (more ? 0.5 : 0.62),
+          fill: '#f5ecd9',
+        },
         resolution: BADGE_RESOLUTION,
       });
       glyph.anchor.set(0.5);
