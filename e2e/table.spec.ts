@@ -828,13 +828,15 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await std.getByRole('button', { name: 'Ausweichen' }).click();
     await expect(action).toHaveAttribute('data-spent', 'true');
     await expect(bar.getByTestId('std-badges')).toContainText('🛡');
-    await expect(gm.locator('.log')).toContainText('weicht aus');
+    const logged = async (text: string) =>
+      (await state(gm)).messages.some((m) => m.text.includes(text));
+    await expect.poll(() => logged('weicht aus')).toBe(true);
     // Bereithalten mit Auslöser (SL gibt die Aktion vorher zurück).
     await action.click();
     await std.getByRole('button', { name: 'Bereithalten' }).click();
     await std.getByLabel(/Auslöser/).fill('Wenn die Tür aufgeht');
     await std.locator('form').getByRole('button', { name: 'Bereithalten' }).click();
-    await expect(gm.locator('.log')).toContainText('Wenn die Tür aufgeht');
+    await expect.poll(() => logged('Wenn die Tür aufgeht')).toBe(true);
     await expect(bar.getByTestId('std-badges')).toContainText('⏳');
     gm.once('dialog', (d) => void d.accept());
     await gm.getByRole('button', { name: 'Kampf beenden' }).click();
