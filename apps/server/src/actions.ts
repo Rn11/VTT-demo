@@ -47,6 +47,7 @@ import {
   type Token,
   type Character,
   consumeHelp,
+  acAfterUpdate,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -1064,12 +1065,22 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (!isGm && (c.ownerPlayerId !== playerId || msg.ownerPlayerId !== undefined)) deny();
       if (msg.ownerPlayerId !== undefined) requirePlayer(ctx, msg.ownerPlayerId);
       let data: string | undefined;
-      if (msg.values) {
-        // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
-        const playerValues = Object.fromEntries(
-          Object.entries(msg.values).filter(([k]) => !(SENSES as readonly string[]).includes(k)),
-        );
-        const merged = { ...c.values, ...(isGm ? msg.values : playerValues) };
+      const items = msg.items ? checkItemRolls(msg.items) : undefined;
+      // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
+      const sent = msg.values
+        ? isGm
+          ? msg.values
+          : Object.fromEntries(
+              Object.entries(msg.values).filter(
+                ([k]) => !(SENSES as readonly string[]).includes(k),
+              ),
+            )
+        : undefined;
+      const next = { ...c.values, ...sent };
+      // RK folgt Ausrüstung und Attributen (wenn automatisch).
+      const ac = acAfterUpdate(c, { ...c, values: next, items: items ?? c.items }, sent);
+      if (sent || Object.keys(ac).length > 0) {
+        const merged = { ...next, ...ac };
         if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
         if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
@@ -1079,7 +1090,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         data,
         custom: msg.custom ? sheetJson(msg.custom) : undefined,
         quick_rolls: msg.quickRolls ? JSON.stringify(checkQuickRolls(msg.quickRolls)) : undefined,
-        items: msg.items ? sheetJson(checkItemRolls(msg.items)) : undefined,
+        items: items ? sheetJson(items) : undefined,
         conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         owner_player_id: msg.ownerPlayerId,
       });

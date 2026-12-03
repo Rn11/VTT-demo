@@ -54,7 +54,7 @@ Bögen für **D&D 5e** und **Shadowdark** haben oben den Knopf **⬆ Stufenaufst
 - **Zauberplätze**: nach SRD-Tabelle (Voll-, Halbzauberer, Mehrfachklassen, Paktmagie des Hexenmeisters). Eigene Änderungen bleiben, nur der Unterschied kommt dazu; neue Plätze sind voll.
 - **Trefferwürfel** („5W10“, Mehrfachklasse „3W10 + 2W6“) und **Merkmale**: neue Klassenmerkmale werden an „Merkmale“ angehängt („Kämpfer 5: Zusätzlicher Angriff“).
 - **Unterklasse**: ab ihrer Stufe (z. B. Paladin 3, Kleriker 1) erscheint die Auswahl: die SRD-Unterklasse der Klasse (Pfad des Berserkers, Kolleg des Wissens, Domäne des Lebens, Zirkel des Landes, Champion, Weg der offenen Hand, Eid der Hingabe, Jäger, Dieb, Drakonische Blutlinie, Der Unhold, Schule der Hervorrufung), eine **eigene** (Freitext) oder **Später**. Sie landet in Klammern hinter der Klasse („Paladin (Eid der Hingabe) 3“) und wird daran auch bei späteren Aufstiegen erkannt. SRD-Unterklassen bringen ihre Merkmale je Stufe mit, eigene einen Platzhalter („Merkmal: Heiliger Eid“). Drakonische Blutlinie: +1 TP je Zaubererstufe (bei später Wahl rückwirkend).
-- **Attributswerterhöhung** (Stufe 4, 8, 12, 16, 19; Kämpfer auch 6/14, Schurke 10): **+2 auf ein Attribut**, **+1 auf zwei Attribute** (höchstens 20, volle Attribute sind gesperrt), **Talent** (Name als Freitext, kommt in „Merkmale“) oder **Später** (nur Hinweis). Steigt ein Modifikator, wandern eingetragene Rettungswürfe, Fertigkeiten und Initiative mit, ebenso der Zauber-SG, wenn er zum Attribut passt. Höhere KO gibt rückwirkend +1 TP je bisheriger Stufe; der neue TP-Wurf nutzt schon den neuen Modifikator. Rüstungsklasse bleibt unverändert (Rüstung unbekannt).
+- **Attributswerterhöhung** (Stufe 4, 8, 12, 16, 19; Kämpfer auch 6/14, Schurke 10): **+2 auf ein Attribut**, **+1 auf zwei Attribute** (höchstens 20, volle Attribute sind gesperrt), **Talent** (Name als Freitext, kommt in „Merkmale“) oder **Später** (nur Hinweis). Steigt ein Modifikator, wandern eingetragene Rettungswürfe, Fertigkeiten und Initiative mit, ebenso der Zauber-SG, wenn er zum Attribut passt. Höhere KO gibt rückwirkend +1 TP je bisheriger Stufe; der neue TP-Wurf nutzt schon den neuen Modifikator. Ist die [RK automatisch](#rüstung-und-rüstungsklasse-dd-5e), zieht sie mit (GES, bei Barbar KO, bei Mönch WE).
 
 Die Vorschau zeigt alle Änderungen vor dem Klick auf **Aufsteigen**. Das Protokoll meldet „Ada erreicht Stufe 4: +6 TP (W10: 6).“ (NSC nur für die SL).
 
@@ -141,6 +141,20 @@ Der Knopf **Angriff** würfelt gegen die ausgewählten Ziele (siehe [Kampf](Kamp
 **Reichweite:** Steht in der Notiz der Waffe (aus dem Kompendium z. B. „Fernkampfwaffe · 24/96 m“ oder „Wurf 6/18 m“), ohne Angabe gilt Nahkampf 1,5 m. Zauber mit „Zauberangriff“ in der Notiz werden zu einem Angriffspaar (W20 + Zauber-SG − 8). Was der Server damit prüft: [Kampf](Kampf#nah--und-fernkampf-reichweite-dd-5e).
 
 **✦ Zusatzwirkung bei Treffer:** Unter jeder Waffe (und bei jedem Schnellwurf mit W20) lässt sich einstellen, was ein Treffer zusätzlich auslöst: Rettungswurf-Attribut, **SG**, optional **Zusatzschaden** (halb bei Erfolg) und **Zustand** mit Runden und Wiederholung am Zugende, z. B. vergifteter Dolch: KO-Rettungswurf SG 13, vergiftet, 10 Runden. Ablauf siehe [Kampf](Kampf#angriffe-mit-zusatzwirkung).
+
+### Rüstung und Rüstungsklasse (D&D 5e)
+
+Rüstungen und Schilde im Inventar haben den Knopf **🛡 Anlegen** (blass = abgelegt). Erkannt werden alle SRD-Rüstungen am Namen (deutsch oder englisch, auch mit Bonus wie „Plattenpanzer +1“) und Rüstungen aus dem [Kompendium](Kompendium), auch eigene mit Kurzinfo wie „Mittelschwere Rüstung · RK 14 + GE (max. 2)“ oder „Schild · +2 RK“. Es trägt immer nur eine Rüstung und ein Schild: Anlegen legt die vorige ab.
+
+Das erste Anlegen setzt den Haken **RK aus Ausrüstung** (Abschnitt Kampf). Dann rechnet der Server die **Rüstungsklasse** selbst und zieht sie bei jeder Änderung nach (Attribute, Klasse, Ausrüstung, Attributswerterhöhung):
+
+- **Leicht:** Grundwert + GE-Modifikator. **Mittelschwer:** + GE, höchstens +2. **Schwer:** ohne GE.
+- **Schild:** +2 (bzw. eigener Wert).
+- **Ohne Rüstung:** 10 + GE; **Barbar** 10 + GE + KO (Schild erlaubt), **Mönch** 10 + GE + WE (nur ohne Schild), **Zauberer (Drachenblut)** 13 + GE. Bei mehreren Klassen zählt das Beste.
+
+Über dem Inventar steht die Aufschlüsselung, z. B. „Rüstungsklasse 17 = Kettenhemd 13 GE +2 + Schild +2 (automatisch)“, dazu Hinweise: **⚠ ST 15 nötig: Bewegung −3 m** (schwere Rüstung, zu wenig Stärke) und **⚠ Nachteil auf Heimlichkeit**. Beides ist nur ein Hinweis, der Server verlangsamt oder würfelt nichts automatisch.
+
+**Selbst eintragen:** Wer die RK von Hand ändert (magische Ringe, Zauber wie Magierrüstung, Hausregeln), schaltet die Automatik ab; der Haken lässt sich jederzeit wieder setzen. Alte Bögen ohne angelegte Rüstung bleiben, wie sie sind, bis jemand etwas anlegt oder den Haken setzt.
 
 ## Zusatzfelder
 

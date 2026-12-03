@@ -8,6 +8,7 @@ import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 import { parseRider, type AttackRider } from './attack';
 import { attackRiderSchema } from './rider-schema';
+import { armorByName, armorFromMeta } from './armor';
 import { SCALE_MAX_LENGTH } from './upcast';
 import {
   DAMAGE_TYPES,
@@ -381,7 +382,16 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
     ...(e.kind === 'spell' && e.level !== null && e.scale ? { scale: e.scale } : {}),
     ...(entryConcentration(e) ? { concentration: true } : {}),
     ...entryDamageType(e),
+    ...entryArmor(e),
   };
+}
+
+/** Rüstung/Schild aus der Kurzinfo (nur D&D-5e-Gegenstände). */
+function entryArmor(e: CompendiumEntry): Pick<SheetItem, 'armor'> {
+  if (e.kind !== 'item' || e.system !== 'dnd5e') return {};
+  const armor =
+    armorByName(e.nameEn) ?? armorByName(e.name) ?? armorFromMeta(`${e.meta} · ${e.text}`);
+  return armor ? { armor } : {};
 }
 
 /** Schadensart aus Kurzinfo/Text (nur Einträge mit Würfel, nur D&D 5e). */

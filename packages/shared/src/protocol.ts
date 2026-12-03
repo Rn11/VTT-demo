@@ -38,6 +38,7 @@ import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
 import { rewardMessages } from './rewards';
 import { levelUpMessages } from './levelup';
+import { armorStatsSchema } from './armor';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { darkZoneMessages } from './magicDarkness';
@@ -75,6 +76,8 @@ export const sheetItemSchema = z.object({
   scale: z.string().trim().min(1).max(SCALE_MAX_LENGTH).optional(),
   concentration: z.boolean().optional(),
   damageType: damageTypeSchema.optional(),
+  armor: armorStatsSchema.optional(),
+  equipped: z.boolean().optional(),
 });
 /** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
 export const spellSaveSchema = z

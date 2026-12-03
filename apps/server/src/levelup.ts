@@ -1,5 +1,6 @@
 import {
   LevelUpError,
+  acAfterUpdate,
   averageRoll,
   hpGain,
   planLevelUp,
@@ -53,7 +54,8 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const detail = rolled.detail;
   const values = { ...c.values, ...plan.values };
   const next = { ...values, ...withHp(values, gain) };
-  const data = JSON.stringify(next);
+  const withAc = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
+  const data = JSON.stringify(withAc);
   if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
   ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(data, c.id);
   ctx.broadcastCharacter(c.id);

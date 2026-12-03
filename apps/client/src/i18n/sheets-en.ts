@@ -39,6 +39,7 @@ export const SHEET_EN: Record<string, string> = {
   Weisheit: 'Wisdom',
   Charisma: 'Charisma',
   Rüstungsklasse: 'Armor class',
+  'RK aus Ausrüstung': 'AC from equipment',
   Initiative: 'Initiative',
   Bewegungsrate: 'Speed',
   'Fliegen (m)': 'Fly speed (m)',
