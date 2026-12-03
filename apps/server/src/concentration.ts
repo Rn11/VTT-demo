@@ -206,6 +206,12 @@ export function endConcentration(ctx: ConditionCtx, key: string, why: Concentrat
   });
 }
 
+/** Gegenzauber: Konzentration auf den unterbrochenen Zauber endet (ohne eigene Meldung). */
+export function endConcentrationFor(ctx: ConditionCtx, messageId: string): void {
+  const key = Object.entries(load(ctx)).find(([, r]) => r.messageId === messageId)?.[0];
+  if (key) endConcentration(ctx, key, 'released');
+}
+
 /**
  * Schaden an einer Figur bzw. einem Bogen: Konzentriert sich ihr Wirker, würfelt der Server KON-Rettung gegen
  * SG max(10, Schaden/2). Misslingen oder 0 TP beenden die Konzentration.

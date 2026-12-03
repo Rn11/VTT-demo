@@ -47,6 +47,8 @@ export interface Combatant {
   ready?: boolean;
   /** Was bereitgehalten wird (Angriff/Zauber zum Auslösen per Reaktion). */
   readied?: Readied;
+  /** Schild (Reaktionszauber): +5 RK bis zum eigenen Zugbeginn. */
+  shield?: boolean;
 }
 
 export interface Combat {

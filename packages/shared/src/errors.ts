@@ -50,6 +50,11 @@ const TEXTS = {
     '{name} hat die Reaktion schon verbraucht (neu ab dem eigenen Zug).',
     '{name} has already used the reaction (back on their own turn).',
   ],
+  reactionExpired: [
+    'Die Gelegenheit für diese Reaktion ist vorbei.',
+    'The chance for this reaction has passed.',
+  ],
+  spellCountered: ['Der Zauber wurde per Gegenzauber unterbrochen.', 'The spell was countered.'],
   notReadied: ['Keine bereitgehaltene Aktion zum Auslösen.', 'No readied action to trigger.'],
   readyLost: [
     'Der bereitgehaltene Zauber ist verloren (Konzentration unterbrochen).',

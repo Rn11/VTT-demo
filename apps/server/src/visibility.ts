@@ -144,13 +144,24 @@ export function visibleEntity<K extends EntityKind>(
   }
 }
 
-export function visibleMessage(viewer: Viewer, m: Message): Message | null {
-  if (viewer.role === 'gm') return m;
-  if (m.authorId !== viewer.playerId) {
-    if (m.hidden) return null;
+/** Reaktionsangebote: Spieler sehen nur eigene, den Zaubergrad nur der Wirker. */
+function visibleReactions(viewer: Extract<Viewer, { role: 'player' }>, m: Message): Message {
+  const r = m.reactions;
+  if (!r) return m;
+  const { level, ...rest } = r;
+  const offers = r.offers.filter((o) => o.owner === viewer.playerId);
+  const mine = m.authorId === viewer.playerId;
+  return { ...m, reactions: { ...rest, offers, ...(mine && level ? { level } : {}) } };
+}
+
+export function visibleMessage(viewer: Viewer, raw: Message): Message | null {
+  if (viewer.role === 'gm') return raw;
+  if (raw.authorId !== viewer.playerId) {
+    if (raw.hidden) return null;
     // Geflüstertes nur für Empfänger (und Spielleitung).
-    if (m.whisperTo && !m.whisperTo.includes(viewer.playerId)) return null;
+    if (raw.whisperTo && !raw.whisperTo.includes(viewer.playerId)) return null;
   }
+  const m = visibleReactions(viewer, raw);
   // Angriffe: RK und Abwehr (Resistenz …) bleiben SL-Wissen, unsichtbare Ziele fallen weg.
   // Eigene Würfe: Ziele, die nur der Werfer sieht (z. B. per Dunkelsicht), bleiben bei ihm.
   const mine = m.authorId === viewer.playerId;

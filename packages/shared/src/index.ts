@@ -36,3 +36,4 @@ export * from './cover';
 export * from './movement';
 export * from './economy';
 export * from './standard';
+export * from './reactions';

@@ -231,6 +231,15 @@ Neben 👣/🏃 der Figur am Zug (SL oder Besitzer): fünf Knöpfe. Jede verbrau
 - Rückzug endet am Zugende; Ausweichen, Helfen und Bereithalten zu Beginn des nächsten eigenen Zugs.
 - Sichtbarkeit: Hilft jemand gegen eine Figur, die ein Spieler nicht sieht, erfährt der Spieler das Ziel nicht; das Protokoll ist dann verdeckt.
 
+## Reaktionszauber: Schild und Gegenzauber
+
+Nur D&D 5e, nur im laufenden Kampf. Der Server bietet den Zauber direkt am Protokolleintrag an; Annehmen kostet die **Reaktion** und einen **Zauberplatz** (niedrigster freier, Grad 1+ bzw. 3+). Voraussetzung: Fähigkeit „Schild“/„Shield“ bzw. „Gegenzauber“/„Counterspell“ im Bogen (z. B. aus dem Kompendium), freier Platz, Reaktion frei, Figur wach (nicht bewusstlos, gelähmt, betäubt, tot). Das Angebot gilt nur in der Kampfrunde, in der es entstand.
+
+- **🛡 Schild**: Wird die Figur von einem Angriff **getroffen**, den +5 RK abwenden würden, erscheint „🛡 Schild wirken (Name)“ am Angriff. Annehmen: der Treffer wird neu bewertet (meist **Verfehlt**, Schaden fällt weg), am Ziel steht „🛡 Schild“. Die +5 RK gelten bis zum Beginn des eigenen nächsten Zugs auch gegen weitere Angriffe. Kritische Treffer (natürliche 20) bleiben Treffer: kein Angebot.
+- **✋ Gegenzauber**: Wirkt ein **Gegner** einen Zauber mit Zauberplatz (Grad 1+), bekommen Figuren der anderen Seite in **18 m** Abstand das Angebot, sofern sie den Wirker sehen (Nebel, Dunkelheit, Wände zählen). Ist der eigene Platz mindestens so hoch wie der Grad des Zaubers, gelingt er sofort, sonst würfelt der Server eine Probe **W20 + Zaubermodifikator** (Zauber-SG − 8 − Übungsbonus, sonst bester aus IN/WE/CH) gegen **SG 10 + Grad**. Gelingt er, ist der Zauber unterbrochen: Rettungswürfe sind gesperrt, Angriffe verfehlen, Konzentration darauf endet. Geht nur, solange noch niemand gegen den Zauber gerettet hat.
+- Sichtbarkeit: Spieler sehen nur Angebote für ihre eigenen Figuren, NSC-Angebote nur die SL. Den Grad des Zaubers sieht nur die SL (und der Wirker). Verdeckte Würfe der SL erzeugen keine Angebote an Spieler.
+- Grenzen: Zaubertricks (ohne Platz) lösen keinen Gegenzauber aus. Hat ein Angriff schon eine Zusatzwirkung mit Rettungswurf ausgelöst, bleibt diese stehen; die SL entfernt sie ggf. von Hand.
+
 ## Effekte mit Rundendauer
 
 Nur Spielleitung legt sie an: am Eintrag Name unter **Effekt** (bis 40 Zeichen), Zahl unter **Runden** (1 bis 100), dann **+ Effekt** (bis zu 20 Effekte je Eintrag).

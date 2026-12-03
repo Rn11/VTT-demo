@@ -1,0 +1,337 @@
+import {
+  COUNTER_RANGE_M,
+  NO_REACTION,
+  REACTION_LEVEL,
+  cellsBetween,
+  combatantOf,
+  counterAuto,
+  counterDc,
+  freeSlots,
+  metersPerCell,
+  reactionSpellItem,
+  rollDice,
+  shieldTurnsMiss,
+  signed,
+  spellcastingModifier,
+  SHIELD_AC,
+  type AttackResult,
+  type Character,
+  type Combat,
+  type Message,
+  type MessageReactions,
+  type ReactionOffer,
+  type ReactionSpell,
+  type RollResult,
+  type Rng,
+  type Token,
+} from '@vtt/shared';
+import type { Db } from './db';
+import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { ActionError, type NewMessage } from './actions';
+import { attacker, playerSide } from './attack';
+import { spendFor, type EconomyCtx } from './economy';
+import { spendForRoll, type UsesCtx } from './uses';
+import { endConcentrationFor } from './concentration';
+import type { ConditionCtx } from './conditions';
+import {
+  sceneTokens,
+  visibilityContext,
+  visibleEntity,
+  visibleMessage,
+  type Viewer,
+} from './visibility';
+
+/**
+ * Reaktionszauber (D&D 5e) auf dem Server. Nach einem Treffer bzw. einem gewirkten Zauber
+ * bekommt die Nachricht Angebote für passende Figuren (eigener Zauber, freier Platz, Reaktion
+ * frei, handlungsfähig; Gegenzauber: Gegner in 18 m, für Spieler sichtbar). Spieler sehen nur
+ * ihre eigenen Angebote. Annehmen prüft alles erneut und kostet Reaktion + Zauberplatz.
+ */
+
+export interface ReactionCtx {
+  db: Db;
+  advId: string;
+  activeSceneId: string | null;
+  combat: Combat;
+}
+
+/** Nur in derselben Kampfrunde und im D&D-Bogen. */
+const TEMPLATE = 'dnd5e';
+
+/** Darf die Figur jetzt mit diesem Zauber reagieren? Liefert ihren Bogen. */
+function reactor(ctx: ReactionCtx, t: Token, spell: ReactionSpell): Character | null {
+  if (!t.characterId || t.hp === 0) return null;
+  const sheet = getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId);
+  if (!sheet || sheet.templateId !== TEMPLATE) return null;
+  if (!reactionSpellItem(sheet.items, spell)) return null;
+  if (!freeSlots(sheet.values, REACTION_LEVEL[spell]).length) return null;
+  const c = combatantOf(ctx.combat, t);
+  if (!c || c.reaction) return null;
+  const conditions = [...t.conditions, ...sheet.conditions];
+  return conditions.some((x) => NO_REACTION.includes(x)) ? null : sheet;
+}
+
+const offer = (ctx: ReactionCtx, spell: ReactionSpell, t: Token, sheet: Character) => ({
+  spell,
+  tokenId: t.id,
+  name: t.name,
+  owner: sheet.ownerPlayerId,
+  round: ctx.combat.round,
+});
+
+/** Schild: getroffene Ziele, bei denen +5 RK den Treffer abwenden würde. */
+export function shieldOffers(
+  ctx: ReactionCtx,
+  attack: AttackResult,
+  total: number,
+  hidden: boolean,
+): ReactionOffer[] {
+  if (!ctx.combat.active) return [];
+  const out: ReactionOffer[] = [];
+  for (const x of attack.targets) {
+    if (x.outcome !== 'hit' || x.ac === null || x.shield || !shieldTurnsMiss(total, x.ac)) continue;
+    const t = getOne(ctx.db, 'tokens', toToken, x.tokenId, ctx.advId);
+    const sheet = t && reactor(ctx, t, 'shield');
+    // Verdeckter Wurf der SL: Spieler erfahren nichts davon.
+    if (!t || !sheet || (hidden && sheet.ownerPlayerId)) continue;
+    out.push(offer(ctx, 'shield', t, sheet));
+  }
+  return out;
+}
+
+const metersBetween =
+  (scene: { gridSize: number } & Parameters<typeof metersPerCell>[0]) =>
+  (a: Token, b: Token): number =>
+    Math.round(cellsBetween(a, b, scene.gridSize) * metersPerCell(scene) * 10) / 10;
+
+/** Gegenzauber: Gegner des Wirkers in 18 m, die ihn sehen (Spieler: nach ihrer Sicht). */
+export function counterOffers(
+  ctx: ReactionCtx,
+  as: string | null | undefined,
+  hidden: boolean,
+): ReactionOffer[] {
+  if (!ctx.combat.active || !as || !ctx.activeSceneId) return [];
+  const scene = getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId);
+  if (!scene) return [];
+  const caster = attacker(ctx, scene, as);
+  if (!caster.tokens.length) return [];
+  const tokens = sceneTokens(ctx.db, ctx.advId, scene);
+  const vis = visibilityContext(ctx.activeSceneId, scene, () => tokens);
+  const dist = metersBetween(scene);
+  const own = new Set(caster.tokens.map((t) => t.id));
+  const sheets = new Set<string>();
+  const out: ReactionOffer[] = [];
+  for (const t of tokens) {
+    if (own.has(t.id) || playerSide(ctx, t) === caster.players) continue;
+    const sheet = reactor(ctx, t, 'counterspell');
+    if (!sheet || sheets.has(sheet.id) || (hidden && sheet.ownerPlayerId)) continue;
+    if (Math.min(...caster.tokens.map((c) => dist(t, c))) > COUNTER_RANGE_M) continue;
+    if (sheet.ownerPlayerId) {
+      const viewer: Viewer = { role: 'player', playerId: sheet.ownerPlayerId, name: '' };
+      if (!caster.tokens.some((c) => visibleEntity(viewer, 'token', c, vis))) continue;
+    }
+    sheets.add(sheet.id);
+    out.push(offer(ctx, 'counterspell', t, sheet));
+  }
+  return out;
+}
+
+/** Angebote für eine neue Nachricht; null = keine. `level`: verbrauchter Zauberplatz. */
+export function reactionsFor(
+  ctx: ReactionCtx,
+  m: { attack?: AttackResult | null; roll: RollResult | null; hidden: boolean },
+  as: string | null | undefined,
+  level: number | null,
+): MessageReactions | null {
+  const shield = m.attack && m.roll ? shieldOffers(ctx, m.attack, m.roll.total, m.hidden) : [];
+  const counter = level ? counterOffers(ctx, as, m.hidden) : [];
+  const offers = [...shield, ...counter];
+  if (!offers.length) return null;
+  return { offers, ...(level ? { level } : {}) };
+}
+
+export interface CastCtx extends ReactionCtx {
+  viewer: Viewer;
+  econ: EconomyCtx;
+  uses: UsesCtx;
+  cond: ConditionCtx;
+  commitCombat: (c: Combat) => void;
+  post: (m: NewMessage) => Message;
+  broadcast: (m: Message) => void;
+}
+
+export interface CastRequest {
+  messageId: string;
+  tokenId: string;
+  spell: ReactionSpell;
+  slot?: number;
+}
+
+const expired = (): never => {
+  throw new ActionError('reactionExpired');
+};
+
+function loadMessage(ctx: CastCtx, id: string): Message {
+  const row = ctx.db
+    .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
+    .get(id, ctx.advId);
+  const msg = row ? toMessage(row as Record<string, unknown>) : null;
+  if (!msg || !visibleMessage(ctx.viewer, msg))
+    throw new ActionError('notFound', { what: 'message' });
+  return msg;
+}
+
+/** Reaktionszauber aus einem Angebot wirken: prüfen, bezahlen, Nachricht neu bewerten. */
+export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
+  const msg = loadMessage(ctx, req.messageId);
+  const r = msg.reactions;
+  const o = r?.offers.find((x) => x.spell === req.spell && x.tokenId === req.tokenId);
+  if (!r || !o) return expired();
+  if (ctx.viewer.role !== 'gm' && o.owner !== ctx.viewer.playerId)
+    throw new ActionError('forbidden');
+  if (!ctx.combat.active || ctx.combat.round !== o.round) return expired();
+  const tok = getOne(ctx.db, 'tokens', toToken, o.tokenId, ctx.advId) ?? expired();
+  const sheet = reactor(ctx, tok, req.spell) ?? expired();
+  const item = reactionSpellItem(sheet.items, req.spell)!;
+  const c = combatantOf(ctx.combat, tok)!;
+  const check = req.spell === 'shield' ? shieldTarget(msg, tok.id) : counterTarget(msg, r);
+  // Reaktion erst prüfen, dann Platz abbuchen, dann Kampfstand speichern.
+  const spent = spendFor(ctx.econ, c, 'reaction', sheet) ?? ctx.combat;
+  const slot =
+    spendForRoll(ctx.uses, sheet.id, {
+      item: item.name,
+      ...(req.slot ? { slot: req.slot } : {}),
+    }) ?? REACTION_LEVEL[req.spell];
+  const base = { msg, reactions: r, tok, sheet, spent };
+  if (check.kind === 'shield') applyShield(ctx, base, check.ac);
+  else applyCounter(ctx, base, slot, check.level, rng);
+}
+
+function shieldTarget(msg: Message, tokenId: string): { kind: 'shield'; ac: number } {
+  const x = msg.attack?.targets.find((t) => t.tokenId === tokenId);
+  if (!x || x.outcome !== 'hit' || x.ac === null || x.shield) return expired();
+  return { kind: 'shield', ac: x.ac };
+}
+
+function counterTarget(msg: Message, r: MessageReactions): { kind: 'counter'; level: number } {
+  // Zu spät, wenn schon jemand gegen den Zauber gerettet hat.
+  if (r.countered || !r.level || msg.save?.targets.some((x) => x.outcome !== 'pending'))
+    return expired();
+  return { kind: 'counter', level: r.level };
+}
+
+interface Applied {
+  msg: Message;
+  reactions: MessageReactions;
+  tok: Token;
+  sheet: Character;
+  spent: Combat;
+}
+
+function store(ctx: CastCtx, msg: Message): void {
+  ctx.db
+    .prepare('UPDATE messages SET attack = ?, reactions = ? WHERE id = ? AND adventure_id = ?')
+    .run(
+      msg.attack ? JSON.stringify(msg.attack) : null,
+      msg.reactions ? JSON.stringify(msg.reactions) : null,
+      msg.id,
+      ctx.advId,
+    );
+  ctx.broadcast(msg);
+}
+
+const notice = (text: string, key: string, params: Record<string, string>, hidden: boolean) => ({
+  kind: 'system' as const,
+  text,
+  i18n: { key, params },
+  roll: null,
+  hidden,
+  characterName: null,
+  target: null,
+});
+
+/** Schild: +5 RK bis Zugbeginn; der Treffer wird neu bewertet. */
+function applyShield(ctx: CastCtx, a: Applied, ac: number): void {
+  const combatant = combatantOf(a.spent, a.tok)!;
+  ctx.commitCombat({
+    ...a.spent,
+    combatants: a.spent.combatants.map((x) => (x.id === combatant.id ? { ...x, shield: true } : x)),
+  });
+  const attack = a.msg.attack!;
+  const miss = shieldTurnsMiss(a.msg.roll?.total ?? 0, ac);
+  const targets = attack.targets.map((x) =>
+    x.tokenId === a.tok.id
+      ? { ...x, ac: ac + SHIELD_AC, shield: true, outcome: miss ? ('miss' as const) : x.outcome }
+      : x,
+  );
+  const hit = targets.some((x) => x.outcome !== 'miss');
+  const offers = a.reactions.offers.filter(
+    (o) => !(o.spell === 'shield' && o.tokenId === a.tok.id),
+  );
+  store(ctx, {
+    ...a.msg,
+    attack: { ...attack, targets, damage: hit ? attack.damage : null },
+    reactions: { ...a.reactions, offers },
+  });
+  const name = a.tok.name;
+  ctx.post(
+    miss
+      ? notice(
+          `${name} wirkt Schild: der Angriff verfehlt.`,
+          'logShieldMiss',
+          { name },
+          a.msg.hidden,
+        )
+      : notice(`${name} wirkt Schild: trifft trotzdem.`, 'logShieldHit', { name }, a.msg.hidden),
+  );
+}
+
+/** Gegenzauber: Platz ≥ Grad gelingt sofort, sonst Probe gegen SG 10 + Grad. */
+function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng: Rng): void {
+  ctx.commitCombat(a.spent);
+  const auto = counterAuto(slot, level);
+  const dc = counterDc(level);
+  const roll = auto ? null : rollDice(`1d20${signed(spellcastingModifier(a.sheet.values))}`, rng);
+  const ok = auto || (roll?.total ?? 0) >= dc;
+  const name = a.tok.name;
+  if (roll)
+    ctx.post({
+      kind: 'roll',
+      text: `Gegenzauber (SG ${dc})`,
+      roll,
+      hidden: a.msg.hidden,
+      characterName: a.sheet.name,
+      target: null,
+    });
+  const attack = a.msg.attack;
+  store(ctx, {
+    ...a.msg,
+    attack:
+      ok && attack
+        ? {
+            ...attack,
+            targets: attack.targets.map((x) => ({ ...x, outcome: 'miss' as const })),
+            damage: null,
+            crit: false,
+          }
+        : (attack ?? null),
+    reactions: { ...a.reactions, offers: [], countered: { by: name, ok } },
+  });
+  if (ok) endConcentrationFor(ctx.cond, a.msg.id);
+  const spell = a.msg.hidden ? '?' : a.msg.text || '?';
+  ctx.post(
+    ok
+      ? notice(
+          `${name} unterbricht „${spell}“ per Gegenzauber.`,
+          'logCounterOk',
+          { name, spell },
+          a.msg.hidden,
+        )
+      : notice(
+          `${name}: Gegenzauber gegen „${spell}“ misslingt.`,
+          'logCounterFail',
+          { name, spell },
+          a.msg.hidden,
+        ),
+  );
+}

@@ -27,6 +27,7 @@ import { AttackLog } from './AttackLog';
 import { DeathSaveButton } from './DeathSaveButton';
 import { SaveLog } from './SaveLog';
 import { OpportunityButton } from './OpportunityButton';
+import { CounteredNote, ReactionOffers } from './ReactionOffers';
 import { QuickRollButtons, type QuickAttack } from './QuickRollButtons';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
@@ -202,7 +203,11 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           )}
         </div>
       )}
-      {m.save && <SaveLog messageId={m.id} save={m.save} damage={m.roll?.total ?? null} />}
+      <CounteredNote m={m} />
+      {m.save && !m.reactions?.countered?.ok && (
+        <SaveLog messageId={m.id} save={m.save} damage={m.roll?.total ?? null} />
+      )}
+      <ReactionOffers m={m} />
       {m.whisperTo && <WhisperNote to={m.whisperTo} />}
       {m.hidden && (
         <div className="hidden-note">

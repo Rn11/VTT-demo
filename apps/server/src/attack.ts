@@ -35,6 +35,8 @@ import {
   DiceError,
   parseDice,
   rollDice,
+  SHIELD_AC,
+  shielded,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { defenseField } from './damage';
@@ -118,7 +120,10 @@ export function resolveAttack(
       : null;
     const cover = situation.covers.get(t.id) ?? 'none';
     const base = c ? acFromValues(c.values) : null;
-    const ac = base !== null && cover !== 'total' ? base + COVER_AC[cover] : base;
+    // Schild (Reaktionszauber) bis zum Zugbeginn des Ziels: +5 RK.
+    const shield = base !== null && shielded(ctx.combat, t);
+    const ac =
+      base !== null && cover !== 'total' ? base + COVER_AC[cover] + (shield ? SHIELD_AC : 0) : base;
     const secret = !visibleEntity(ANY_PLAYER, 'token', t, vis);
     let outcome = die === null ? ('unknown' as const) : attackOutcome(roll.total, nat, ac);
     if (outcome === 'hit' && situation.autoCrit) outcome = 'crit';
@@ -129,6 +134,7 @@ export function resolveAttack(
       outcome,
       ...(secret ? { secret: true } : {}),
       ...(cover === 'half' || cover === 'threeQuarters' ? { cover } : {}),
+      ...(shield ? { shield: true } : {}),
       ...(req.damage ? defenseField(ctx.db, ctx.advId, t, req.damageType) : {}),
     };
   });
@@ -152,9 +158,11 @@ export function resolveAttack(
   };
 }
 
+type DbCtx = Pick<AttackCtx, 'db' | 'advId'>;
+
 /** Zustände des Angreifers und seine Figur auf der aktiven Szene (für Abstand zum Ziel). */
-function attacker(
-  ctx: AttackCtx,
+export function attacker(
+  ctx: DbCtx,
   scene: Scene | null,
   as: string | null | undefined,
 ): { conditions: readonly Condition[]; tokens: Token[]; players: boolean } {
@@ -175,7 +183,7 @@ function attacker(
 }
 
 /** Gehört die Figur zu einem Spieler (eigene Figur oder Bogen eines Spielers)? */
-function playerSide(ctx: AttackCtx, t: Token): boolean {
+export function playerSide(ctx: DbCtx, t: Token): boolean {
   if (t.ownerPlayerId !== null) return true;
   if (!t.characterId) return false;
   const c = getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId);
