@@ -16,6 +16,7 @@ import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { SheetItems } from './SheetItems';
 import { SheetResources } from './SheetResources';
+import { LevelUpPanel } from './LevelUpPanel';
 import { QuickRange } from './QuickRange';
 import { SheetRider } from './SheetRider';
 import { DamageTypeSelect } from './DamageType';
@@ -221,6 +222,7 @@ function Sheet({ c }: { c: Character }) {
           </button>
         )}
       </div>
+      <LevelUpPanel c={c} editable={editable} />
       {template.sections.map((sec) => (
         <fieldset key={sec.title}>
           <legend>{sheetText(sec.title)}</legend>

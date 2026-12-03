@@ -3141,3 +3141,68 @@ button {
     grid-template-columns: 1fr 4.5rem auto;
   }
 }
+
+/* Stufenaufstieg: dezenter Hinweis bei genug EP, kurzes Aufleuchten nach dem Aufstieg. */
+.levelup {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  border-radius: var(--radius);
+}
+.levelup-form {
+  display: grid;
+  gap: 0.5rem;
+  justify-self: stretch;
+}
+.levelup-hp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.levelup-hp .check {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.levelup-hp .num {
+  width: 4.5rem;
+}
+.levelup-preview {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.15rem;
+}
+.levelup-feature {
+  list-style: none;
+  margin-left: -1.1rem;
+  color: var(--gold-hi);
+}
+.levelup-ready {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+  animation: levelup-glow 2.4s ease-in-out infinite;
+}
+.levelup-flash {
+  animation: levelup-flash 1.6s ease-out;
+}
+@keyframes levelup-glow {
+  50% {
+    box-shadow: 0 0 0.6rem rgba(201, 162, 74, 0.45);
+  }
+}
+@keyframes levelup-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(235, 207, 134, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 1.2rem rgba(235, 207, 134, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .levelup-ready,
+  .levelup-flash {
+    animation: none;
+  }
+}

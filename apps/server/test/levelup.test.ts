@@ -1,0 +1,92 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Character, Message, ServerMessage } from '@vtt/shared';
+import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
+
+let srv: Server;
+const open: Client[] = [];
+
+beforeEach(async () => {
+  srv = await startServer();
+});
+afterEach(async () => {
+  open.splice(0).forEach((c) => c.close());
+  await srv.close();
+});
+
+const charOf = (m: ServerMessage): Character | null =>
+  m.type === 'upsert' && m.kind === 'character' ? (m.item as Character) : null;
+const msgOf = (m: ServerMessage): Message | null => (m.type === 'message' ? m.item : null);
+const errCode = (m: ServerMessage) => (m.type === 'error' ? m.code : null);
+
+async function setup() {
+  const gm = await setupGm(srv.base);
+  const adv = await createAdventure(gm);
+  const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+  const bo = await joinPlayer(srv.base, adv.inviteToken, 'Bo');
+  const g = await Client.connect(srv.base, adv.id, gm);
+  const a = await Client.connect(srv.base, adv.id, alex);
+  const b = await Client.connect(srv.base, adv.id, bo);
+  open.push(g, a, b);
+  const alexId = g.state.players.find((p) => p.name === 'Alex')!.id;
+  const make = async (name: string, templateId: string, owner: string | null) =>
+    charOf(
+      await g.act(
+        { type: 'character.create', name, templateId, ownerPlayerId: owner },
+        (m) => charOf(m)?.name === name,
+      ),
+    )!;
+  return { g, a, b, alexId, make };
+}
+
+describe('Stufenaufstieg', () => {
+  it('Spieler steigt mit eigenem Bogen auf: Durchschnitt + KO, Protokoll für alle', async () => {
+    const { g, a, b, alexId, make } = await setup();
+    const ada = await make('Ada', 'dnd5e', alexId);
+    await g.act(
+      {
+        type: 'character.update',
+        id: ada.id,
+        values: { class: 'Kämpfer 4', con: 14, hpMax: 36, hp: 30, prof: 2 },
+      },
+      (m) => charOf(m)?.values['class'] === 'Kämpfer 4',
+    );
+    const seen = b.next((m) => msgOf(m)?.i18n?.key === 'logLevelUpDone');
+    const up = await a.act(
+      { type: 'character.levelUp', id: ada.id, cls: 'fighter', hp: 'average', lang: 'de' },
+      (m) => charOf(m)?.values['class'] === 'Kämpfer 5',
+    );
+    expect(charOf(up)!.values).toMatchObject({ hpMax: 44, hp: 38, prof: 3, hitDice: '5W10' });
+    expect(msgOf(await seen)!.i18n?.params).toMatchObject({ name: 'Ada', level: '5', hp: '8' });
+  });
+
+  it('Wurf auf dem Server, fester Wert, fremder Bogen verboten', async () => {
+    const { g, b, alexId, make } = await setup();
+    const ada = await make('Ada', 'dnd5e', alexId);
+    const rolled = await g.act(
+      { type: 'character.levelUp', id: ada.id, cls: 'wizard', hp: 'roll' },
+      (m) => charOf(m)?.id === ada.id,
+    );
+    const hp = Number(charOf(rolled)!.values['hpMax']);
+    expect(hp).toBeGreaterThanOrEqual(1);
+    expect(hp).toBeLessThanOrEqual(6);
+    expect(charOf(rolled)!.values['class']).toBe('Magier 2');
+    const fixed = await g.act(
+      { type: 'character.levelUp', id: ada.id, cls: 'wizard', hp: 'fixed', hpFixed: 5 },
+      (m) => charOf(m)?.values['class'] === 'Magier 3',
+    );
+    expect(charOf(fixed)!.values['hpMax']).toBe(hp + 5);
+    const denied = await b.act({ type: 'character.levelUp', id: ada.id, hp: 'average' }, (m) =>
+      Boolean(errCode(m)),
+    );
+    expect(errCode(denied)).toBe('notFound');
+  });
+
+  it('Bogen ohne Stufen lehnt ab', async () => {
+    const { g, make } = await setup();
+    const npc = await make('Prof', 'coc7', null);
+    const err = await g.act({ type: 'character.levelUp', id: npc.id, hp: 'average' }, (m) =>
+      Boolean(errCode(m)),
+    );
+    expect(errCode(err)).toBe('levelUpUnsupported');
+  });
+});

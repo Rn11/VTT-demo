@@ -166,6 +166,11 @@ const TEXTS = {
     'Rewards can only go to player characters.',
   ],
   rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
+  levelUpMax: ['Höchste Stufe erreicht.', 'Maximum level reached.'],
+  levelUpUnsupported: [
+    'Für diesen Bogen gibt es keinen Stufenaufstieg.',
+    'This sheet has no level-up.',
+  ],
   encounterEmpty: ['Die Begegnung enthält keine Monster.', 'The encounter has no monsters.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],

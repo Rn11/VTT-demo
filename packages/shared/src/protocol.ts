@@ -37,6 +37,7 @@ import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
 import { rewardMessages } from './rewards';
+import { levelUpMessages } from './levelup';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { darkZoneMessages } from './magicDarkness';
@@ -423,6 +424,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...encounterMessages,
   // Belohnung nach dem Kampf (siehe rewards.ts, nur SL)
   ...rewardMessages,
+  // Stufenaufstieg (siehe levelup.ts)
+  ...levelUpMessages,
   // Gemeinsames Tagebuch (siehe journal.ts)
   ...journalMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
@@ -446,6 +449,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.update',
   'character.place',
   'character.rest',
+  'character.levelUp',
   'chat.send',
   'dice.roll',
   'spell.cast',

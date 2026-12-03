@@ -179,5 +179,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     jederzeit per Knopf). EP-Vorschlag aus den Monstern (D&D 5e), EP und Münzen gleichmäßig auf gewählte
     Spielercharaktere, Beute einzeln an Bögen (gleichnamige stocken auf). Neue Bogenfelder EP (D&D, Shadowdark) und
     Gold (D&D); ohne Münzfeld landen Münzen im Inventar. Protokoll meldet Belohnung und möglichen Stufenaufstieg.
+69. ✓ **[+] Geführter Stufenaufstieg:** Knopf im Bogen (D&D 5e, Shadowdark), leuchtet bei genug EP. D&D 5e nach SRD:
+    Klasse/Mehrfachklasse, TP per Serverwurf, Durchschnitt oder festem Wert, Übungsbonus samt geübter Würfe,
+    Zauberplätze (Voll/Halb/Pakt/Mehrfach), Trefferwürfel, neue Klassenmerkmale. Shadowdark: Stufe + TP.
 
 ## Später / offen
