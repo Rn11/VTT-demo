@@ -54,7 +54,13 @@ export function MonsterTurn() {
   // Verborgene Monster würfeln standardmäßig verdeckt.
   const hidden = hiddenOverride ?? c.hidden;
 
-  const roll = (expression: string, fixedLabel?: string, attack?: QuickAttack, use?: ItemUse) => {
+  const roll = (
+    expression: string,
+    fixedLabel?: string,
+    attack?: QuickAttack,
+    use?: ItemUse,
+    concentration?: boolean,
+  ) => {
     if (!expression.trim()) return;
     const text = (fixedLabel ?? label).trim();
     send({
@@ -65,6 +71,7 @@ export function MonsterTurn() {
       as: speaker,
       attack,
       use,
+      concentration,
     });
   };
   const hasAttacks = hasTargetedRolls(quickRolls);

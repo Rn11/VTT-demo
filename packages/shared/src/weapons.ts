@@ -118,15 +118,22 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
           save: { ...it.save, dc: spellDc(c) },
           ...useOf(c, it),
           ...upcastOf(it),
+          ...concOf(it),
         },
       ];
-    return dice ? [{ label: it.name, expression, ...useOf(c, it), ...upcastOf(it) }] : [];
+    return dice
+      ? [{ label: it.name, expression, ...useOf(c, it), ...upcastOf(it), ...concOf(it) }]
+      : [];
   });
 }
 
 /** Zauber ab Grad 1 mit Skalierung: Würfel je höherem Platz (Knopf wählt den Grad). */
 const upcastOf = (it: SheetItem): Pick<QuickRoll, 'scale'> =>
   it.scale && (it.level ?? 0) >= 1 && hasDice(it.roll) ? { scale: it.scale } : {};
+
+/** Konzentrationszauber (nur Fähigkeiten). */
+const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>
+  it.kind === 'ability' && it.concentration ? { concentration: true } : {};
 
 /**
  * Schnellwürfe eines Bogens: erst Waffenangriffe, dann übrige Inventarwürfe, dann eigene.

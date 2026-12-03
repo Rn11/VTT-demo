@@ -335,7 +335,13 @@ export function LogPanel() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
-  const roll = (expression: string, fixedLabel?: string, attack?: QuickAttack, use?: ItemUse) => {
+  const roll = (
+    expression: string,
+    fixedLabel?: string,
+    attack?: QuickAttack,
+    use?: ItemUse,
+    concentration?: boolean,
+  ) => {
     if (!expression.trim()) return;
     const sent = send({
       type: 'dice.roll',
@@ -345,6 +351,7 @@ export function LogPanel() {
       as: speaker,
       attack,
       use,
+      concentration,
     });
     if (!sent) return;
     setLabel('');

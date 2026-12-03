@@ -196,6 +196,11 @@ export const de = {
   logDownloadHint: 'Ganzes Protokoll als Markdown-Datei herunterladen (nur, was du sehen darfst)',
   logEffectEnded: 'Effekt „{effect}“ auf {name} endet.',
   logSaveRepeatOk: '{name} wiederholt den Rettungswurf gegen „{effect}“ (SG {dc}): geschafft.',
+  logConcSaveOk: '{name}: Konzentrationswurf (KO-Rettung, SG {dc}) geschafft – Zauber hält.',
+  logConcSaveFail: '{name}: Konzentrationswurf (KO-Rettung, SG {dc}) misslungen.',
+  logConcBroken: '{name} verliert die Konzentration – „{spell}“ endet.',
+  logConcDown: '{name} fällt auf 0 TP – „{spell}“ endet.',
+  logConcReplaced: '{name} wirkt einen neuen Konzentrationszauber – „{spell}“ endet.',
   logSaveRepeatFail: '{name} wiederholt den Rettungswurf gegen „{effect}“ (SG {dc}): misslungen.',
   rolls: 'würfelt',
   says: 'sagt',
@@ -523,6 +528,9 @@ export const de = {
   spellLevel: 'Grad',
   spellLevelHint: 'Zaubergrad (0 = Zaubertrick); ab Grad 1 kostet Wirken einen Zauberplatz.',
   spellScale: '+/Grad',
+  spellConcentration: 'Konzentration',
+  spellConcentrationHint:
+    'Konzentration (◎): neuer Konzentrationszauber beendet den alten; bei Schaden würfelt der Server KO-Rettung (SG 10 oder halber Schaden).',
   spellScaleHint:
     'Zusatzwürfel je höherem Zauberplatz-Grad (Zaubertrick: je Stufe 5, 11, 17), z. B. 1W6.',
   scaleSlot: '+{dice} je höherem Grad',

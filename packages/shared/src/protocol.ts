@@ -63,6 +63,7 @@ export const sheetItemSchema = z.object({
   onHit: attackRiderSchema.optional(),
   level: z.number().int().min(0).max(SPELL_LEVEL_MAX).optional(),
   scale: z.string().trim().min(1).max(SCALE_MAX_LENGTH).optional(),
+  concentration: z.boolean().optional(),
 });
 /** Verbrauch eines Wurfs (Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad). */
 const itemUseSchema = z.object({
@@ -315,6 +316,8 @@ export const clientMessage = z.discriminatedUnion('type', [
       .optional(),
     /** Verbraucht Munition, Ladung, Anzahl oder Zauberplatz im Bogen des Sprechers. */
     use: itemUseSchema.optional(),
+    /** Konzentrationszauber: Sprecher konzentriert sich (alter Zauber endet). */
+    concentration: z.boolean().optional(),
   }),
 
   /** Zauber mit Rettungswurf: Schaden einmal würfeln, Ziele würfeln danach ihre Rettung. */
@@ -330,6 +333,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     half: z.boolean(),
     ...saveEffectShape(),
     use: itemUseSchema.optional(),
+    concentration: z.boolean().optional(),
   }),
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({

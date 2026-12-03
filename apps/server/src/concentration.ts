@@ -1,0 +1,239 @@
+import {
+  EMPTY_COMBAT,
+  concentrationDc,
+  rollDice,
+  saveModifier,
+  signed,
+  type Combat,
+  type Concentration,
+  type Condition,
+  type Rng,
+  type Token,
+} from '@vtt/shared';
+import { getOne, parseJson, toCharacter, toToken } from './repo';
+import { linkedTokens } from './hplink';
+import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
+
+/**
+ * Konzentration (D&D 5e) auf dem Server: Wer einen Konzentrationszauber wirkt, bekommt den
+ * Zustand „konzentriert“. Ein neuer Konzentrationszauber, ein misslungener KON-Rettungswurf nach
+ * Schaden, 0 TP oder das Entfernen des Zustands beenden den Zauber samt der Zustände, die er an
+ * Zielen gesetzt hat. Gespeichert je Abenteuer in `adventures.concentration` (Schlüssel = Bogen-
+ * bzw. Figuren-ID des Wirkers); Spieler bekommen davon nur Zustände und Protokoll zu sehen.
+ */
+
+type Store = Record<string, Concentration>;
+
+/** Warum eine Konzentration endet. */
+export type ConcentrationEnd = 'replaced' | 'failed' | 'down' | 'manual';
+
+const END_KEY: Record<Exclude<ConcentrationEnd, 'manual'>, string> = {
+  replaced: 'logConcReplaced',
+  failed: 'logConcBroken',
+  down: 'logConcDown',
+};
+
+function load(ctx: ConditionCtx): Store {
+  const row = ctx.db.prepare('SELECT concentration FROM adventures WHERE id = ?').get(ctx.advId) as
+    { concentration: string } | undefined;
+  return parseJson<Store>(row?.concentration, {});
+}
+
+function store(ctx: ConditionCtx, s: Store): void {
+  ctx.db
+    .prepare('UPDATE adventures SET concentration = ? WHERE id = ?')
+    .run(JSON.stringify(s), ctx.advId);
+}
+
+interface Caster {
+  /** Bogen-ID, sonst Figuren-ID. */
+  key: string;
+  name: string;
+  sheet: boolean;
+  tokens: Token[];
+  conditions: readonly Condition[];
+  /** Ohne Spielerbezug unsichtbar (NSC-Bogen ohne Figur, verdeckte Figur). */
+  secret: boolean;
+}
+
+/** Wirker aus Sprecher-ID (Bogen oder – SL – Figur); null = unbekannt. */
+function casterOf(ctx: ConditionCtx, id: string): Caster | null {
+  const { db, advId } = ctx;
+  const tok = getOne(db, 'tokens', toToken, id, advId);
+  const ch = getOne(db, 'characters', toCharacter, tok?.characterId ?? id, advId);
+  if (ch) {
+    const tokens = linkedTokens(db, advId, ch.id);
+    const secret = !ch.ownerPlayerId && tokens.every((t) => isSecret(ctx, t));
+    return { key: ch.id, name: ch.name, sheet: true, tokens, conditions: ch.conditions, secret };
+  }
+  if (!tok) return null;
+  const secret = isSecret(ctx, tok);
+  return {
+    key: tok.id,
+    name: tok.name,
+    sheet: false,
+    tokens: [tok],
+    conditions: tok.conditions,
+    secret,
+  };
+}
+
+const isSecret = (ctx: ConditionCtx, t: Token): boolean =>
+  ctx.rooms.combatantSecret(ctx.advId, { hidden: false, tokenId: t.id });
+
+function setConcentrating(ctx: ConditionCtx, c: Caster, on: boolean): void {
+  if (c.sheet) setSheetCondition(ctx, c.key, 'concentrating', on);
+  else setTokenCondition(ctx, c.key, 'concentrating', on);
+}
+
+/**
+ * Konzentrationszauber gewirkt: alter Zauber des Wirkers endet, neuer wird gemerkt und der
+ * Wirker bekommt „konzentriert“.
+ */
+export function startConcentration(
+  ctx: ConditionCtx,
+  as: string | null | undefined,
+  spell: string,
+  messageId: string,
+  hidden: boolean,
+): void {
+  if (!as) return;
+  const caster = casterOf(ctx, as);
+  if (!caster) return;
+  if (load(ctx)[caster.key]) endConcentration(ctx, caster.key, 'replaced');
+  const rec: Concentration = {
+    spell: spell.slice(0, 120),
+    messageId,
+    hidden,
+    effectName: (hidden ? '?' : spell).slice(0, 60),
+    effects: [],
+  };
+  store(ctx, { ...load(ctx), [caster.key]: rec });
+  setConcentrating(ctx, caster, true);
+}
+
+/** Zustände aus Rettungswürfen eines Konzentrationszaubers merken (enden mit ihm). */
+export function noteConcentrationEffects(
+  ctx: ConditionCtx,
+  messageId: string,
+  condition: Condition,
+  tokenIds: readonly string[],
+): void {
+  const s = load(ctx);
+  const key = Object.keys(s).find((k) => s[k]!.messageId === messageId);
+  if (!key || tokenIds.length === 0) return;
+  const rec = s[key]!;
+  const known = new Set(rec.effects.map((e) => `${e.tokenId}:${e.condition}`));
+  const added = tokenIds
+    .filter((tokenId) => !known.has(`${tokenId}:${condition}`))
+    .map((tokenId) => ({ tokenId, condition }));
+  store(ctx, { ...s, [key]: { ...rec, effects: [...rec.effects, ...added] } });
+}
+
+function loadCombat(ctx: ConditionCtx): Combat {
+  const row = ctx.db.prepare('SELECT combat FROM adventures WHERE id = ?').get(ctx.advId) as
+    { combat: string } | undefined;
+  return { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(row?.combat, {}) };
+}
+
+/** Kampfeffekte des Zaubers an den Zielen entfernen; gibt Ziele zurück, deren Zustand frei wird. */
+function dropCombatEffects(ctx: ConditionCtx, rec: Concentration): Set<string> {
+  const combat = loadCombat(ctx);
+  const tokenChar = (id: string) => getOne(ctx.db, 'tokens', toToken, id, ctx.advId)?.characterId;
+  const kept = new Set<string>();
+  let changed = false;
+  const combatants = combat.combatants.map((c) => {
+    const mine = rec.effects.filter(
+      (e) => e.tokenId === c.tokenId || (c.characterId && tokenChar(e.tokenId) === c.characterId),
+    );
+    if (mine.length === 0) return c;
+    const conds = new Set(mine.map((e) => e.condition));
+    const effects = c.effects.filter(
+      (e) => !(e.name === rec.effectName && e.condition && conds.has(e.condition)),
+    );
+    if (effects.length !== c.effects.length) changed = true;
+    // Hält ein anderer Effekt denselben Zustand, bleibt er an der Figur.
+    for (const e of mine)
+      if (effects.some((x) => x.condition === e.condition)) kept.add(`${e.tokenId}:${e.condition}`);
+    return { ...c, effects };
+  });
+  if (changed) {
+    const next = { ...combat, combatants };
+    ctx.db
+      .prepare('UPDATE adventures SET combat = ? WHERE id = ?')
+      .run(JSON.stringify(next), ctx.advId);
+    ctx.rooms.broadcastCombat(ctx.advId, next);
+  }
+  return kept;
+}
+
+/** Konzentration beenden: Zustände des Zaubers fallen weg, Wirker verliert „konzentriert“. */
+export function endConcentration(ctx: ConditionCtx, key: string, why: ConcentrationEnd): void {
+  const s = load(ctx);
+  const rec = s[key];
+  const caster = casterOf(ctx, key);
+  if (rec) {
+    const { [key]: _gone, ...rest } = s;
+    store(ctx, rest);
+    const kept = dropCombatEffects(ctx, rec);
+    for (const e of rec.effects)
+      if (!kept.has(`${e.tokenId}:${e.condition}`))
+        setTokenCondition(ctx, e.tokenId, e.condition, false);
+  }
+  if (!caster) return;
+  if (why === 'manual') return;
+  setConcentrating(ctx, caster, false);
+  const spell = rec && !rec.hidden ? rec.spell : '?';
+  ctx.post({
+    kind: 'system',
+    text: `${caster.name}: Konzentration auf „${spell}“ endet.`,
+    i18n: { key: END_KEY[why], params: { name: caster.name, spell } },
+    roll: null,
+    hidden: caster.secret || Boolean(rec?.hidden),
+    characterName: null,
+    target: null,
+  });
+}
+
+/**
+ * Schaden an einer Figur bzw. einem Bogen: Konzentriert sich ihr Wirker, würfelt der Server KON-Rettung gegen
+ * SG max(10, Schaden/2). Misslingen oder 0 TP beenden die Konzentration.
+ */
+export function concentrationDamage(
+  ctx: ConditionCtx,
+  /** Bogen- oder Figuren-ID des Getroffenen. */
+  targetId: string,
+  damage: number,
+  hpAfter: number | null,
+  rng: Rng,
+): void {
+  if (damage <= 0) return;
+  const caster = casterOf(ctx, targetId);
+  if (!caster || !caster.conditions.includes('concentrating')) return;
+  if (hpAfter !== null && hpAfter <= 0) {
+    endConcentration(ctx, caster.key, 'down');
+    return;
+  }
+  const ch = caster.sheet ? getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId) : null;
+  const mod = saveModifier(ch, 'con');
+  const dc = concentrationDc(damage);
+  const roll = rollDice(mod === 0 ? 'd20' : `d20${signed(mod)}`, rng);
+  const ok = roll.total >= dc;
+  ctx.post({
+    kind: 'roll',
+    text: `${caster.name}: Konzentrationswurf (KO-Rettung, SG ${dc}).`,
+    i18n: { key: ok ? 'logConcSaveOk' : 'logConcSaveFail', params: { name: caster.name, dc } },
+    roll,
+    hidden: caster.secret,
+    characterName: caster.name,
+    target: null,
+  });
+  if (!ok) endConcentration(ctx, caster.key, 'failed');
+}
+
+/** Nach manueller Zustandsänderung: fehlt „konzentriert“, endet der gemerkte Zauber still. */
+export function syncConcentration(ctx: ConditionCtx, id: string): void {
+  const caster = casterOf(ctx, id);
+  if (!caster || caster.conditions.includes('concentrating')) return;
+  if (load(ctx)[caster.key]) endConcentration(ctx, caster.key, 'manual');
+}

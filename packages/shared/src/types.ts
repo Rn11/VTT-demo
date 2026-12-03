@@ -199,6 +199,8 @@ export interface SheetItem {
   level?: number;
   /** Zauber: Würfel je Grad über dem Zaubergrad bzw. (Zaubertrick) je Stufe 5/11/17, z. B. "1d6". */
   scale?: string;
+  /** Zauber: Konzentration (neuer Konzentrationszauber beendet den alten, Schaden verlangt Rettung). */
+  concentration?: boolean;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */
@@ -223,6 +225,8 @@ export interface QuickRoll {
   usable?: boolean;
   /** Zauber: Würfel je Grad über `use.slot` (höherer Zauberplatz). */
   scale?: string;
+  /** Zauber mit Konzentration. */
+  concentration?: boolean;
 }
 
 export interface Character {

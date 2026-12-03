@@ -512,6 +512,27 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await expect(
       gm.getByTestId('spell-Person festhalten').getByTestId('spell-stats'),
     ).toContainText('gelähmt · 10 Rd.');
+    // Konzentration: aus dem Kompendium geflaggt (◎); Wirken markiert die Zauberin.
+    await expect(gm.getByLabel('Konzentration: Person festhalten')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(gm.getByLabel('Konzentration: Feuerball')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await gm.getByLabel('Zauberplätze Grad 2 maximal').fill('1');
+    await gm.getByLabel('Zauberplätze Grad 2 maximal').press('Tab');
+    const zauberin = async () =>
+      Object.values((await state(gm)).characters).find((c) => c.name === 'Zauberin');
+    await expect.poll(async () => (await zauberin())?.values['slot2']).toBe(1);
+    await gm
+      .getByTestId('spell-Person festhalten')
+      .getByRole('button', { name: /^Wirken/ })
+      .click();
+    await expect
+      .poll(async () => (await zauberin())?.conditions.includes('concentrating'))
+      .toBe(true);
     const spell = gm.getByTestId('spell-Feuerball');
     await expect(spell.getByTestId('spell-stats')).toContainText('SG 8');
     // Ein Zauberplatz Grad 3: Wirken verbraucht ihn, danach gesperrt, lange Rast füllt auf.

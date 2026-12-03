@@ -186,6 +186,11 @@ export const en: Dict = {
   logDownloadHint: 'Download the whole log as a Markdown file (only what you may see)',
   logEffectEnded: 'Effect “{effect}” on {name} ends.',
   logSaveRepeatOk: '{name} repeats the saving throw against “{effect}” (DC {dc}): success.',
+  logConcSaveOk: '{name}: concentration check (Con save, DC {dc}) succeeded – the spell holds.',
+  logConcSaveFail: '{name}: concentration check (Con save, DC {dc}) failed.',
+  logConcBroken: '{name} loses concentration – “{spell}” ends.',
+  logConcDown: '{name} drops to 0 HP – “{spell}” ends.',
+  logConcReplaced: '{name} casts a new concentration spell – “{spell}” ends.',
   logSaveRepeatFail: '{name} repeats the saving throw against “{effect}” (DC {dc}): failure.',
   rolls: 'rolls',
   says: 'says',
@@ -503,6 +508,9 @@ export const en: Dict = {
   spellLevel: 'Lvl',
   spellLevelHint: 'Spell level (0 = cantrip); from level 1 casting costs a spell slot.',
   spellScale: '+/lvl',
+  spellConcentration: 'Concentration',
+  spellConcentrationHint:
+    'Concentration (◎): a new concentration spell ends the old one; on damage the server rolls a Con save (DC 10 or half the damage).',
   spellScaleHint:
     'Extra dice per higher spell slot level (cantrip: at character level 5, 11, 17), e.g. 1d6.',
   scaleSlot: '+{dice} per higher slot level',

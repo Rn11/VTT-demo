@@ -1,3 +1,4 @@
+import { mentionsConcentration } from './concentration';
 import type { CompendiumEntry, MonsterAction, MonsterStats, MonsterTrait } from './compendium';
 
 /**
@@ -122,6 +123,7 @@ function spell(
     roll,
     level,
     ...(scale ? { scale } : {}),
+    ...(mentionsConcentration(info) ? { concentration: true } : {}),
     uses: null,
     monster: null,
     system: 'dnd5e',

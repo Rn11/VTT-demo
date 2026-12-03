@@ -44,6 +44,8 @@ export interface CastOptions extends SaveEffect {
   hidden?: boolean;
   /** Verbrauch (Zauberplatz, Ladung) im Bogen des Wirkenden. */
   use?: ItemUse;
+  /** Konzentrationszauber: Wirkender konzentriert sich (alter Zauber endet). */
+  concentration?: boolean;
 }
 
 /** Zauber wirken: Server würfelt Schaden, Ziele würfeln danach ihre Rettung. */
@@ -59,6 +61,7 @@ export function castSpell(o: CastOptions): boolean {
     targetIds: o.targetIds,
     hidden: o.hidden,
     use: o.use,
+    concentration: o.concentration || undefined,
     ...saveEffectOf(o),
   });
 }

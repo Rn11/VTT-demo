@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   active_scene_id TEXT,
   audio TEXT NOT NULL DEFAULT '{}',
   combat TEXT NOT NULL DEFAULT '{}',
+  concentration TEXT NOT NULL DEFAULT '{}',
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS players (
@@ -222,6 +223,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'darkvision', 'darkvision REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'adventures', 'combat', "combat TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'adventures', 'concentration', "concentration TEXT NOT NULL DEFAULT '{}'");
 }
 
 /** Führt `fn` in einer Transaktion aus. */

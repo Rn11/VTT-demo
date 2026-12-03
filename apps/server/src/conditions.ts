@@ -28,6 +28,9 @@ export interface ConditionCtx {
   post: (m: NewMessage) => void;
 }
 
+const toggled = (list: readonly Condition[], condition: Condition, on: boolean): Condition[] =>
+  on ? [...new Set([...list, condition])] : list.filter((c) => c !== condition);
+
 /** Zustand an einer Figur setzen oder entfernen; läuft über den Bogen in alle verknüpften Figuren. */
 export function setTokenCondition(
   ctx: ConditionCtx,
@@ -38,17 +41,27 @@ export function setTokenCondition(
   const { db, rooms, advId } = ctx;
   const tok = getOne(db, 'tokens', toToken, tokenId, advId);
   if (!tok) return;
-  const toggle = (list: readonly Condition[]): Condition[] =>
-    on ? [...new Set([...list, condition])] : list.filter((c) => c !== condition);
-  const ch = tok.characterId ? getOne(db, 'characters', toCharacter, tok.characterId, advId) : null;
-  if (!ch) {
-    const next = toggle(tok.conditions);
-    if (next.length === tok.conditions.length) return;
-    db.prepare('UPDATE tokens SET conditions = ? WHERE id = ?').run(JSON.stringify(next), tok.id);
-    rooms.broadcastEntity(advId, 'token', { ...tok, conditions: next });
+  if (tok.characterId) {
+    setSheetCondition(ctx, tok.characterId, condition, on);
     return;
   }
-  const next = toggle(ch.conditions);
+  const next = toggled(tok.conditions, condition, on);
+  if (next.length === tok.conditions.length) return;
+  db.prepare('UPDATE tokens SET conditions = ? WHERE id = ?').run(JSON.stringify(next), tok.id);
+  rooms.broadcastEntity(advId, 'token', { ...tok, conditions: next });
+}
+
+/** Zustand an einem Bogen und allen verknüpften Figuren setzen oder entfernen. */
+export function setSheetCondition(
+  ctx: ConditionCtx,
+  characterId: string,
+  condition: Condition,
+  on: boolean,
+): void {
+  const { db, rooms, advId } = ctx;
+  const ch = getOne(db, 'characters', toCharacter, characterId, advId);
+  if (!ch) return;
+  const next = toggled(ch.conditions, condition, on);
   const json = JSON.stringify(next);
   db.prepare('UPDATE characters SET conditions = ? WHERE id = ?').run(json, ch.id);
   rooms.broadcastEntity(advId, 'character', { ...ch, conditions: next });

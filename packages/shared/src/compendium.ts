@@ -1,3 +1,4 @@
+import { mentionsConcentration } from './concentration';
 import { z } from 'zod';
 import type { QuickRoll, SheetItem, WeaponAbility } from './types';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
@@ -116,6 +117,8 @@ export interface CompendiumEntry {
   level: number | null;
   /** Zauber: Würfel je höherem Grad bzw. (Zaubertrick) je Stufe 5/11/17; fehlt = skaliert nicht. */
   scale?: string;
+  /** Zauber mit Konzentration; fehlt = aus der Kurzinfo („Konzentration“) abgeleitet. */
+  concentration?: boolean;
   /** Ladungen/Nutzungen (z. B. Zauberstab); null = unbegrenzt. */
   uses: number | null;
   monster: MonsterStats | null;
@@ -194,6 +197,7 @@ export const compendiumDataSchema = z.object({
   roll: dice,
   level: z.number().int().min(0).max(9).nullable(),
   scale: z.string().trim().max(SCALE_MAX_LENGTH).optional(),
+  concentration: z.boolean().optional(),
   uses: z.number().int().min(0).max(999).nullable(),
   monster: monsterSchema.nullable(),
   system: z.enum(COMPENDIUM_SYSTEMS).default('dnd5e'),
@@ -344,7 +348,16 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
     ...(e.kind === 'spell' && SAVE_TEMPLATES.has(e.system) ? spellSaveOf(e.text) : {}),
     ...(e.kind === 'spell' && e.level !== null ? { level: e.level } : {}),
     ...(e.kind === 'spell' && e.level !== null && e.scale ? { scale: e.scale } : {}),
+    ...(entryConcentration(e) ? { concentration: true } : {}),
   };
+}
+
+/** Zauber mit Konzentration: eigenes Flag, sonst Kurzinfo („Konzentration“). */
+export function entryConcentration(
+  e: Pick<CompendiumEntry, 'kind' | 'meta' | 'concentration'>,
+): boolean {
+  if (e.kind !== 'spell') return false;
+  return e.concentration ?? mentionsConcentration(e.meta);
 }
 
 /** Höchstanzahl eines Gegenstands in einer Zeile. */
