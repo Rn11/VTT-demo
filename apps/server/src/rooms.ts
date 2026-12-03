@@ -45,6 +45,7 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   deck: 'decks',
   journal: 'journal',
   compendium: 'compendium',
+  encounter: 'encounters',
 };
 
 /** Vergleichsschlüssel der (gefilterten) Wände und Türen einer Szene. */

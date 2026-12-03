@@ -144,6 +144,9 @@ export function visibleEntity<K extends EntityKind>(
         ? null
         : ({ ...e, monster: null, creature: null, assetId: null } as EntityMap[K]);
     }
+    case 'encounter':
+      // Vorbereitete Begegnungen verraten Monster und Aufstellung: nur SL.
+      return null;
     case 'drawing': {
       // SL-Zeichnungen bleiben geheim; sonst nur auf der aktiven Szene.
       const d = item as EntityMap['drawing'];
@@ -307,6 +310,7 @@ export function buildSnapshot(
     decks: filterList(viewer, 'deck', data.decks, ctx),
     journal: filterList(viewer, 'journal', data.journal, ctx),
     compendium: filterList(viewer, 'compendium', data.compendium, ctx),
+    encounters: filterList(viewer, 'encounter', data.encounters, ctx),
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),

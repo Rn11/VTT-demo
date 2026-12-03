@@ -35,6 +35,7 @@ import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
+import { encounterMessages } from './encounters';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { darkZoneMessages } from './magicDarkness';
@@ -417,6 +418,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...clockMessages,
   // Kartenstapel (siehe decks.ts)
   ...deckMessages,
+  // Vorbereitete Begegnungen (siehe encounters.ts, nur SL)
+  ...encounterMessages,
   // Gemeinsames Tagebuch (siehe journal.ts)
   ...journalMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)

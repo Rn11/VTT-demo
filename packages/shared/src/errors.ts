@@ -27,6 +27,7 @@ const ENTITIES = {
   door: ['Tür', 'Door'],
   darkZone: ['Dunkelzone', 'Darkness area'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
+  encounter: ['Begegnung', 'Encounter'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -159,6 +160,8 @@ const TEXTS = {
     'This character is already on the map.',
   ],
   tooManyDecks: ['Zu viele Kartenstapel.', 'Too many decks.'],
+  tooManyEncounters: ['Zu viele Begegnungen.', 'Too many encounters.'],
+  encounterEmpty: ['Die Begegnung enthält keine Monster.', 'The encounter has no monsters.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
   tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],

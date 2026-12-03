@@ -74,6 +74,20 @@ export function portraitUrl(kind: Portrait): string {
 export const findCompendiumEntry = (id: string): CompendiumEntry | undefined =>
   builtinEntry(id) ?? useGame.getState().compendium[id];
 
+/** Bild für Figuren eines Eintrags: eigenes Bild, sonst gemaltes Porträt als Bild des Abenteuers. */
+export async function entryAsset(entry: CompendiumEntry): Promise<string | null> {
+  if (entry.assetId) return entry.assetId;
+  const advId = useGame.getState().adventure?.id;
+  const portrait = entryPortrait(entry);
+  if (!advId || !portrait) return null;
+  try {
+    const r = await api.post<{ asset: Asset }>(`/api/adventures/${advId}/portraits/${portrait}`);
+    return r.asset.id;
+  } catch {
+    return null; // Ohne Porträt geht es auch (z. B. Vorschau ohne Bildserver).
+  }
+}
+
 /** Monster auf die angezeigte Szene setzen (an `at` oder in die Bildmitte, freies Feld). */
 export async function spawnMonster(
   entry: CompendiumEntry,
@@ -88,17 +102,7 @@ export async function spawnMonster(
   const center = at ?? { x: scene.mapWidth / 2, y: scene.mapHeight / 2 };
   const occupied = Object.values(st.tokens).filter((tk) => tk.sceneId === scene.id);
   const p = freeTokenSpot(center, occupied, scene);
-  let assetId = entry.assetId;
-  if (!assetId) {
-    try {
-      const r = await api.post<{ asset: Asset }>(
-        `/api/adventures/${st.adventure.id}/portraits/${portrait}`,
-      );
-      assetId = r.asset.id;
-    } catch {
-      assetId = null; // Ohne Porträt geht es auch (z. B. Vorschau ohne Bildserver).
-    }
-  }
+  const assetId = await entryAsset(entry);
   send({
     type: 'compendium.spawn',
     entryId: entry.id,

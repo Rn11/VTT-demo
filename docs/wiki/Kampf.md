@@ -12,6 +12,17 @@ Nur Spielleitung:
 
 Ohne laufenden Kampf zeigt der Reiter „Gerade kein Kampf.“ (Spieler) bzw. „Noch niemand im Kampf.“ (Spielleitung).
 
+## Begegnungen vorbereiten
+
+Nur Spielleitung, unten im Reiter **Kampf**. Begegnungen gehören zur gerade angezeigten Szene und werden mit ihr gespeichert (auch im Export). Spieler erfahren nichts davon, bis die Begegnung startet.
+
+1. **+ Neue Begegnung** legt eine Begegnung an; Name direkt im Feld ändern.
+2. **Monster hinzufügen …**: Namen tippen oder aus der Liste wählen (alle Monster des Kompendiums, eigene eingeschlossen; das System des Abenteuers zuerst). Jede Zeile ist eine Gruppe gleicher Monster.
+3. Je Gruppe: **Anzahl** (bis 20), **Aufstellung** (Haufen, Reihe, Kreis), 👁 **verdeckt** (Standard: an) und 🗺 **Position**: danach auf die Karte tippen, dort steht die Mitte der Gruppe (Esc bricht ab). Ohne Wahl gilt die Kartenmitte beim Hinzufügen. Höchstens 50 Monster je Begegnung.
+4. **Starten**: setzt die Figuren (mit Bogen und Porträt wie beim Ziehen aus dem Kompendium), nimmt sie in den Kampf auf, würfelt ihre Initiative und beginnt den Kampf. Läuft schon ein Kampf, stoßen sie nur dazu. Die Begegnung bleibt erhalten und lässt sich erneut starten.
+
+**Schwierigkeit (D&D 5e):** Unter dem Namen steht die Einstufung nach Erfahrungspunkten (Trivial, Leicht, Mittel, Schwer, Tödlich) mit Summe der Monster-EP und angepassten EP (Multiplikator für mehrere Monster; bei weniger als 3 SC eine Stufe höher, ab 6 SC eine niedriger). Die Gruppe sind alle D&D-Charaktere von Spielern mit ihrer Stufe; gibt es keine, lassen sich Anzahl und Stufe von Hand einstellen. Die Schwellen zeigt der Tooltip. Für Monster anderer Systeme (Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg) gibt es keine Schwierigkeit, Starten funktioniert genauso.
+
 ## Teilnehmer
 
 Nur Spielleitung (bis zu 100 Einträge):

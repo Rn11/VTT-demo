@@ -4,6 +4,7 @@ import type { RollResult } from './dice';
 import type { RollTable } from './tables';
 import type { Clock } from './clocks';
 import type { Deck } from './decks';
+import type { Encounter } from './encounters';
 import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
@@ -377,6 +378,8 @@ export interface Snapshot {
   journal: JournalEntry[];
   /** Eigene Kompendium-Einträge (Spieler: nur Gegenstände und Zauber). */
   compendium: CompendiumEntry[];
+  /** Vorbereitete Begegnungen (nur Spielleitung). */
+  encounters: Encounter[];
   messages: Message[];
   audio: AudioState;
   combat: Combat;
@@ -399,6 +402,7 @@ export interface EntityMap {
   deck: Deck;
   journal: JournalEntry;
   compendium: CompendiumEntry;
+  encounter: Encounter;
 }
 
 export type EntityKind = keyof EntityMap;

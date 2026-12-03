@@ -52,6 +52,7 @@ import type { Db } from './db';
 import { newId, tx } from './db';
 import {
   getAdventure,
+  toEncounter,
   getAssetRow,
   getOne,
   toCharacter,
@@ -78,6 +79,7 @@ import { planRelease } from './standard';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
+import { handleEncounter, type EncounterMessage } from './encounters';
 import { handleJournal, type JournalMessage } from './journal';
 import {
   sensesFromSheet,
@@ -594,16 +596,31 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     return;
   }
 
+  const compendiumCtx = {
+    db,
+    rooms,
+    advId,
+    viewer: conn.viewer,
+    syncTokens: syncTokensFromSheet,
+    broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
+  };
   if (msg.type.startsWith('compendium.')) {
-    const ctxC = {
+    handleCompendium(compendiumCtx, msg as CompendiumMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('encounter.')) {
+    const ctxE = {
       db,
       rooms,
       advId,
       viewer: conn.viewer,
-      syncTokens: syncTokensFromSheet,
-      broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
+      compendium: compendiumCtx,
+      // Eigener Durchlauf je Schritt: liest den Kampfstand frisch und prüft wie von Hand.
+      combatAction: (m: CombatMessage) => handleAction(db, rooms, conn, m),
+      combat: () => (getAdventure(db, advId) ?? adv).combat,
     };
-    handleCompendium(ctxC, msg as CompendiumMessage);
+    handleEncounter(ctxE, msg as EncounterMessage);
     return;
   }
 
@@ -667,9 +684,16 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const tokenIds = (
         db.prepare('SELECT id FROM tokens WHERE scene_id = ?').all(msg.id) as { id: string }[]
       ).map((r) => String(r.id));
+      const encounters = (
+        db.prepare('SELECT * FROM encounters WHERE scene_id = ?').all(msg.id) as Record<
+          string,
+          unknown
+        >[]
+      ).map(toEncounter);
       db.prepare('UPDATE notes SET scene_id = NULL WHERE scene_id = ?').run(msg.id);
       db.prepare('DELETE FROM scenes WHERE id = ?').run(msg.id);
       for (const t of tokenIds) rooms.broadcastRemove(advId, 'token', t);
+      for (const e of encounters) rooms.broadcastRemoveVisible(advId, 'encounter', e);
       rooms.broadcastRemove(advId, 'scene', msg.id);
       if (adv.activeSceneId === msg.id) {
         const next = db
