@@ -38,12 +38,19 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
     throw new ActionError('notFound', { what: 'character' });
   let plan;
   try {
-    plan = planLevelUp(c, { cls: msg.cls, die: msg.die }, msg.lang ?? 'de');
+    plan = planLevelUp(
+      c,
+      { cls: msg.cls, die: msg.die, sub: msg.sub, asi: msg.asi },
+      msg.lang ?? 'de',
+    );
   } catch (err) {
     if (err instanceof LevelUpError) throw new ActionError(err.code);
     throw err;
   }
-  const { gain, detail } = gainOf(msg, plan.die, plan.conMod, ctx.rng);
+  const rolled = gainOf(msg, plan.die, plan.conMod, ctx.rng);
+  // Drachenblut kommt zum Wurf; rückwirkende TP (KO-Erhöhung) stecken schon in plan.values.
+  const gain = rolled.gain + plan.hpBonus;
+  const detail = rolled.detail;
   const values = { ...c.values, ...plan.values };
   const next = { ...values, ...withHp(values, gain) };
   const data = JSON.stringify(next);
@@ -54,7 +61,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const params = {
     name: c.name,
     level: String(plan.to),
-    hp: String(gain),
+    hp: String(gain + plan.hpRetro),
     detail: detail ? ` (${detail})` : '',
   };
   ctx.post({

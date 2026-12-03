@@ -167,6 +167,10 @@ const TEXTS = {
   ],
   rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
   levelUpMax: ['Höchste Stufe erreicht.', 'Maximum level reached.'],
+  levelUpAsiCap: [
+    'Ein Attribut kann so nicht über 20 steigen.',
+    'An ability score cannot go above 20 this way.',
+  ],
   levelUpUnsupported: [
     'Für diesen Bogen gibt es keinen Stufenaufstieg.',
     'This sheet has no level-up.',

@@ -81,6 +81,44 @@ describe('Stufenaufstieg', () => {
     expect(errCode(denied)).toBe('notFound');
   });
 
+  it('Unterklasse und Attributswerterhöhung werden gespeichert, Obergrenze geprüft', async () => {
+    const { g, a, alexId, make } = await setup();
+    const ada = await make('Ada', 'dnd5e', alexId);
+    await g.act(
+      {
+        type: 'character.update',
+        id: ada.id,
+        values: { class: 'Kämpfer 3', con: 13, str: 19, hpMax: 28, hp: 28, prof: 2 },
+      },
+      (m) => charOf(m)?.values['class'] === 'Kämpfer 3',
+    );
+    const capped = await a.act(
+      {
+        type: 'character.levelUp',
+        id: ada.id,
+        cls: 'fighter',
+        hp: 'average',
+        asi: { plus: ['str', 'str'] },
+      },
+      (m) => Boolean(errCode(m)),
+    );
+    expect(errCode(capped)).toBe('levelUpAsiCap');
+    const up = await a.act(
+      {
+        type: 'character.levelUp',
+        id: ada.id,
+        cls: 'fighter',
+        hp: 'average',
+        asi: { plus: ['str', 'con'] },
+        lang: 'de',
+      },
+      (m) => charOf(m)?.values['class'] === 'Kämpfer 4',
+    );
+    // KO 13 → 14: +3 rückwirkend, Durchschnitt 6 + 2.
+    expect(charOf(up)!.values).toMatchObject({ str: 20, con: 14, hpMax: 39, hp: 39 });
+    expect(String(charOf(up)!.values['features'])).toContain('ST +1, KO +1');
+  });
+
   it('Bogen ohne Stufen lehnt ab', async () => {
     const { g, make } = await setup();
     const npc = await make('Prof', 'coc7', null);

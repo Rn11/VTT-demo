@@ -109,11 +109,16 @@ test('Begegnung vorbereiten, Schwierigkeit sehen, per Klick starten', async ({
   const sheet = player.getByRole('dialog', { name: 'Ada' });
   await sheet.getByRole('button', { name: /Stufenaufstieg/ }).click();
   const up = sheet.getByTestId('levelup');
-  await expect(up.getByLabel('Klasse')).toHaveValue('fighter');
+  await expect(up.getByLabel('Klasse', { exact: true })).toHaveValue('fighter');
   await up.getByRole('radio', { name: 'Durchschnitt' }).check();
   const preview = up.getByTestId('levelup-preview');
   await expect(preview).toContainText('3 → 4');
   await expect(preview).toContainText('Attributswerterhöhung');
+  // Unterklasse verspätet → „Später“; Attributswerterhöhung +2 auf GE.
+  await expect(up.getByLabel('Unterklasse', { exact: true })).toHaveValue('later');
+  await up.getByLabel('Attribut', { exact: true }).selectOption('dex');
+  await expect(preview).toContainText('GE');
+  await expect(preview).toContainText('Attributswerterhöhung: GE +2');
   await up.screenshot({ path: test.info().outputPath('stufenaufstieg.png') });
   await up.getByRole('button', { name: 'Aufsteigen' }).click();
   await expect(sheet.getByLabel('Klasse & Stufe')).toHaveValue('Kämpferin 4');

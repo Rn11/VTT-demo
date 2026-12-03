@@ -182,5 +182,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 69. ✓ **[+] Geführter Stufenaufstieg:** Knopf im Bogen (D&D 5e, Shadowdark), leuchtet bei genug EP. D&D 5e nach SRD:
     Klasse/Mehrfachklasse, TP per Serverwurf, Durchschnitt oder festem Wert, Übungsbonus samt geübter Würfe,
     Zauberplätze (Voll/Halb/Pakt/Mehrfach), Trefferwürfel, neue Klassenmerkmale. Shadowdark: Stufe + TP.
+70. ✓ **[+] Unterklassen und Attributswerterhöhungen beim Aufstieg:** SRD-Unterklasse (mit Merkmalen je Stufe),
+    eigene oder später; ASI +2 / +1+1 (max. 20) mit Nachführen von Rettungswürfen, Fertigkeiten, Zauber-SG und
+    rückwirkenden KO-TP, oder Talent als Freitext.
 
 ## Später / offen
