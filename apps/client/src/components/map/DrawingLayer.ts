@@ -1,5 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Drawing, DrawingKind } from '@vtt/shared';
+import { qualityParams } from '../../lib/quality';
 import {
   conePolygon,
   isTemplateKind,
@@ -16,8 +17,8 @@ const SPARKS_MIN = 6;
 const SPARKS_MAX = 28;
 /** Kartenpixel² Fläche je Funke. */
 const SPARK_AREA = 2500;
-/** Funken höchstens so oft neu berechnen (ms), passend zur Bildrate im Leerlauf. */
-const SPARK_FRAME_MS = 45;
+/** Funken etwas früher neu berechnen als die `ambient`-Bildrate (Grafikqualität). */
+const SPARK_SLACK_MS = 5;
 /** Höchstens so viele Schablonen funkeln gleichzeitig (Schutz vor Überlast). */
 const SPARK_TEMPLATES_MAX = 12;
 
@@ -261,7 +262,8 @@ export class DrawingLayer {
 
   /** Funken weiterbewegen. */
   tick(now: number): void {
-    if (!this.animated || now - this.lastSparkDraw < SPARK_FRAME_MS) return;
+    if (!this.animated || now - this.lastSparkDraw < qualityParams().ambientMs - SPARK_SLACK_MS)
+      return;
     this.lastSparkDraw = now;
     for (const fx of this.sparks.values()) fx.draw(now);
   }

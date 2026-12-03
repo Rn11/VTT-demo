@@ -21,6 +21,7 @@ import {
   type Texture,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { qualityParams } from './quality';
 
 /** Bühne nach so langer Ruhe freigeben (ms). */
 export const IDLE_RELEASE_MS = 5 * 60_000;
@@ -85,7 +86,8 @@ export function acquireStage(host: HTMLElement, width: number, height: number): 
   if (current.idle) clearTimeout(current.idle);
   current.idle = null;
   const { renderer, canvas } = current.stage;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Pixeldichte wie die Karte: auf schwachen Geräten (Grafikqualität) weniger Pixel.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, qualityParams().maxResolution));
   renderer.setSize(width, height);
   canvas.style.opacity = '1';
   if (canvas.parentElement !== host) host.appendChild(canvas);

@@ -1,8 +1,9 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { qualityParams } from '../../lib/quality';
 import { particleAt, particleCount, type Weather } from './weather';
 
-/** Wetter höchstens so oft neu zeichnen (ms) – passt zur `ambient`-Bildrate. */
-const FRAME_MS = 45;
+/** Wetter etwas früher neu zeichnen als die `ambient`-Bildrate, damit kein Bild ausfällt. */
+const FRAME_SLACK_MS = 5;
 
 function mistTexture(): Texture {
   const size = 256;
@@ -53,18 +54,19 @@ export class WeatherLayer {
   tick(now: number, width: number, height: number): void {
     if (this.weather === 'none') return;
     let t = now / 1000;
+    const q = qualityParams();
     if (!this.enabled) {
       // Reduzierte Bewegung: Stimmung als Standbild, nur bei Änderung neu zeichnen.
-      const key = `${this.weather}:${width}x${height}`;
+      const key = `${this.weather}:${width}x${height}:${q.particles}`;
       if (key === this.stillKey) return;
       this.stillKey = key;
       t = 0;
     } else {
-      if (now - this.lastDraw < FRAME_MS) return;
+      if (now - this.lastDraw < q.ambientMs - FRAME_SLACK_MS) return;
       this.lastDraw = now;
       this.stillKey = '';
     }
-    const n = particleCount(this.weather, width, height);
+    const n = particleCount(this.weather, width, height, q.particles);
     if (this.weather === 'mist') this.drawMist(n, t, width, height);
     else this.drawDrops(n, t, width, height);
   }

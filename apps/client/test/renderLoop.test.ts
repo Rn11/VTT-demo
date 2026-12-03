@@ -13,4 +13,9 @@ describe('ambientInterval', () => {
     expect(ambientInterval(500)).toBe(1000);
     expect(ambientInterval(Number.NaN)).toBe(50);
   });
+
+  it('hält die Mindestpause der Grafikqualität ein', () => {
+    expect(ambientInterval(0, 200)).toBe(200);
+    expect(ambientInterval(60, 200)).toBe(300);
+  });
 });

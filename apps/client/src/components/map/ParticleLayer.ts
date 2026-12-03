@@ -1,8 +1,9 @@
 import { Container, Sprite, Texture } from 'pixi.js';
+import { qualityParams } from '../../lib/quality';
 import { moteAt, moteCount, type SceneParticles } from './sceneParticles';
 
-/** Höchstens so oft neu setzen (ms) – passt zur `ambient`-Bildrate. */
-const FRAME_MS = 45;
+/** Etwas früher neu setzen als die `ambient`-Bildrate (Grafikqualität), damit kein Bild ausfällt. */
+const FRAME_SLACK_MS = 5;
 /** Kantenlänge der Punkt-Textur in Pixeln. */
 const DOT_PX = 64;
 /** Leuchtende Teilchen: Hof so viel größer als der Kern. */
@@ -58,12 +59,12 @@ export class ParticleLayer {
     if (this.kind === 'none') return;
     let t = now / 1000;
     if (!this.enabled) {
-      const key = `${this.kind}:${width}x${height}:${Math.round(ox)},${Math.round(oy)}`;
+      const key = `${this.kind}:${width}x${height}:${qualityParams().particles}:${Math.round(ox)},${Math.round(oy)}`;
       if (key === this.stillKey) return;
       this.stillKey = key;
       t = 0;
     } else {
-      if (now - this.lastDraw < FRAME_MS) return;
+      if (now - this.lastDraw < qualityParams().ambientMs - FRAME_SLACK_MS) return;
       this.lastDraw = now;
       this.stillKey = '';
     }
@@ -72,7 +73,8 @@ export class ParticleLayer {
 
   private draw(t: number, w: number, h: number, ox: number, oy: number): void {
     this.tex ??= dotTexture();
-    const n = moteCount(this.kind, w, h);
+    // Weniger Teilchen bei niedrigerer Grafikqualität, aber nie ganz weg.
+    const n = Math.max(1, Math.round(moteCount(this.kind, w, h) * qualityParams().particles));
     while (this.root.children.length < n) {
       const s = new Sprite(this.tex);
       s.anchor.set(0.5);

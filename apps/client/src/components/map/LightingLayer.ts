@@ -121,6 +121,13 @@ export class LightingLayer {
     flickering: boolean,
     /** Eigene Figuren des Spielers: außerhalb ihrer Sicht (Wände, Türen) bleibt es dunkel. */
     viewersIn: readonly Viewer[] = [],
+    /**
+     * Flackert auch die Dunkelheit? Kostet je Bild die ganze Lichttextur (bis 1024², ~4 MB
+     * Upload); bei niedrigerer Grafikqualität flackert nur der billige Schein.
+     */
+    flickerDark = true,
+    /** Mindestabstand zweier Flacker-Bilder (Grafikqualität). */
+    flickerMs = FLICKER_MS,
   ): void {
     // Sicht nur in groben Schritten neu berechnen (Ziehen kostet sonst jedes Bild).
     const viewers = viewersIn.map((v) => ({ id: v.id, x: snap(v.x), y: snap(v.y) }));
@@ -135,12 +142,19 @@ export class LightingLayer {
     const key = `${scene.id}|${scene.darkness}|${isGm}|${scene.mapWidth}x${scene.mapHeight}|${lights
       .map((l) => `${l.id}:${Math.round(l.x)},${Math.round(l.y)},${l.bright}`)
       .join(';')}|${viewers.map((v) => `${v.id}:${Math.round(v.x)},${Math.round(v.y)}`).join(';')}`;
-    const due = this.animated && now - this.lastDraw >= FLICKER_MS;
-    if (key === this.key && !due && this.scene === scene) return;
+    const due = this.animated && now - this.lastDraw >= Math.max(FLICKER_MS, flickerMs);
+    const darkFlicker = flickering && flickerDark;
+    if (key === this.key && this.scene === scene) {
+      if (!due) return;
+      this.lastDraw = now;
+      if (darkFlicker) this.draw(scene, lights, now, true, viewers);
+      this.syncGlows(lights, now, flickering);
+      return;
+    }
     this.key = key;
     this.scene = scene;
     this.lastDraw = now;
-    this.draw(scene, lights, now, flickering, viewers);
+    this.draw(scene, lights, now, darkFlicker, viewers);
     this.dark.alpha = scene.darkness * (isGm ? GM_FACTOR : 1);
     this.syncGlows(lights, now, flickering);
   }
