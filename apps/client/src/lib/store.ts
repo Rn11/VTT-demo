@@ -199,6 +199,19 @@ const empty = {
   shareRuler: false,
 };
 
+/** Auswahl auf noch vorhandene Figuren kürzen; Hauptauswahl bleibt oder wird die letzte übrige. */
+function keptSelection(
+  prev: Pick<GameState, 'selectedTokenId' | 'selectedTokenIds'>,
+  tokens: readonly { id: string }[],
+): Pick<GameState, 'selectedTokenId' | 'selectedTokenIds'> {
+  const ids = prev.selectedTokenIds.filter((id) => tokens.some((x) => x.id === id));
+  const keep = prev.selectedTokenId !== null && ids.includes(prev.selectedTokenId);
+  return {
+    selectedTokenIds: ids,
+    selectedTokenId: keep ? prev.selectedTokenId : (ids.at(-1) ?? null),
+  };
+}
+
 export const useGame = create<GameState>((set, get) => ({
   ...empty,
 
@@ -241,11 +254,7 @@ export const useGame = create<GameState>((set, get) => ({
           viewSceneId,
           rulers: {},
           unseenHandouts: [...new Set([...prev.unseenHandouts, ...unseen])],
-          selectedTokenId:
-            prev.selectedTokenId && s.tokens.some((x) => x.id === prev.selectedTokenId)
-              ? prev.selectedTokenId
-              : null,
-          selectedTokenIds: prev.selectedTokenIds.filter((id) => s.tokens.some((x) => x.id === id)),
+          ...keptSelection(prev, s.tokens),
         });
         return;
       }
@@ -281,9 +290,9 @@ export const useGame = create<GameState>((set, get) => ({
         if (!(msg.id in current)) return;
         delete current[msg.id];
         const patch: Partial<GameState> = { [key]: current } as Partial<GameState>;
-        if (msg.kind === 'token' && get().selectedTokenId === msg.id) patch.selectedTokenId = null;
-        if (msg.kind === 'token' && get().selectedTokenIds.includes(msg.id))
-          patch.selectedTokenIds = get().selectedTokenIds.filter((x) => x !== msg.id);
+        if (msg.kind === 'token' && get().selectedTokenIds.includes(msg.id)) {
+          Object.assign(patch, keptSelection(get(), Object.values(current) as { id: string }[]));
+        }
         if (msg.kind === 'scene' && get().viewSceneId === msg.id)
           patch.viewSceneId = get().adventure?.activeSceneId ?? null;
         if (msg.kind === 'handout')
