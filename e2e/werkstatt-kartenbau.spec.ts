@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/* Karten-Baukasten: Vorlage wählen, Raum malen, Tür setzen, als Szene speichern. */
+/* Läuft nach table.spec (Dateiname), das das Konto per Oberfläche einrichtet. Karten-Baukasten: Vorlage wählen, Raum malen, Tür setzen, als Szene speichern. */
 
 test('SL baut eine Karte aus einer Vorlage und speichert sie als Szene', async ({ page }) => {
   const api = page.request;
