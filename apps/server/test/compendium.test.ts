@@ -130,7 +130,14 @@ describe('Kompendium', () => {
       isToken,
     );
     const t = tok.type === 'upsert' && tok.kind === 'token' ? tok.item : null;
-    expect(t).toMatchObject({ name: 'Goblin', hp: 7, hpMax: 7, hidden: true, size: 1 });
+    expect(t).toMatchObject({
+      name: 'Goblin',
+      hp: 7,
+      hpMax: 7,
+      hidden: true,
+      size: 1,
+      darkvision: 12,
+    });
     // Verdeckt gesetzt: Spieler erfahren nichts (weder Figur noch NSC-Bogen).
     expect(JSON.stringify(await a.settle(since))).not.toContain('Goblin');
 
@@ -147,9 +154,15 @@ describe('Kompendium', () => {
       hidden: false,
       assetId: null,
     });
+    const seenByPlayer = a.next(
+      (m) => m.type === 'upsert' && m.kind === 'token' && m.item.name === 'Goblin 2',
+    );
     const ch = await second;
+    // Dunkelsicht des Monsters bleibt SL-Wissen.
+    const pt = await seenByPlayer;
+    expect(pt.type === 'upsert' && pt.kind === 'token' && pt.item.darkvision).toBe(0);
     const sheetC = ch.type === 'upsert' && ch.kind === 'character' ? ch.item : null;
-    expect(sheetC?.values).toMatchObject({ ac: 15, hp: 7, dex: 14, stealth: 6 });
+    expect(sheetC?.values).toMatchObject({ ac: 15, hp: 7, dex: 14, stealth: 6, darkvision: 18 });
     expect(sheetC?.quickRolls).toContainEqual({
       label: 'Krummsäbel',
       expression: 'd20+4',

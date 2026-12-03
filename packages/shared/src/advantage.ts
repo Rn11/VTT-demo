@@ -14,9 +14,12 @@ export interface ConditionSource {
   effect: 'advantage' | 'disadvantage';
 }
 
-/** Lage statt Zustand: lange Reichweite, Feind daneben, Ziel weicht aus, Hilfe eines Verbündeten. */
+/**
+ * Lage statt Zustand: lange Reichweite, Feind daneben, Ziel weicht aus, Hilfe eines Verbündeten,
+ * Ziel bzw. Angreifer nicht zu sehen (Dunkelheit, Wand).
+ */
 export interface SituationSource {
-  reason: 'longRange' | 'enemyClose' | 'dodge' | 'help';
+  reason: 'longRange' | 'enemyClose' | 'dodge' | 'help' | 'unseenTarget' | 'unseenAttacker';
   effect: 'advantage' | 'disadvantage';
 }
 

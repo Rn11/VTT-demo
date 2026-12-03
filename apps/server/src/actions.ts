@@ -78,7 +78,14 @@ import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleJournal, type JournalMessage } from './journal';
-import { hpFromSheet, linkedTokens, sheetHasField, sheetNumber, tempOrNull } from './hplink';
+import {
+  darkvisionFromSheet,
+  hpFromSheet,
+  linkedTokens,
+  sheetHasField,
+  sheetNumber,
+  tempOrNull,
+} from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
@@ -487,14 +494,23 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     for (const t of linkedTokens(db, advId, charId)) {
       const { hp, hpMax, hpTemp } = hpFromSheet(c, t);
       const conds = JSON.stringify(c.conditions);
+      const scene = getOne(db, 'scenes', toScene, t.sceneId, advId);
+      const darkvision = darkvisionFromSheet(c, scene ?? undefined, t.darkvision);
       const same =
         hp === t.hp &&
         hpMax === t.hpMax &&
         hpTemp === t.hpTemp &&
+        darkvision === t.darkvision &&
         conds === JSON.stringify(t.conditions);
       if (same && t.id !== touchedId) continue;
       if (!same)
-        update(db, 'tokens', t.id, { hp, hp_max: hpMax, hp_temp: hpTemp, conditions: conds });
+        update(db, 'tokens', t.id, {
+          hp,
+          hp_max: hpMax,
+          hp_temp: hpTemp,
+          conditions: conds,
+          darkvision,
+        });
       rooms.broadcastEntity(advId, 'token', token(t.id));
     }
   };
@@ -994,7 +1010,9 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (msg.ownerPlayerId !== undefined) requirePlayer(ctx, msg.ownerPlayerId);
       let data: string | undefined;
       if (msg.values) {
-        const merged = { ...c.values, ...msg.values };
+        // Dunkelsicht steuert Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
+        const { darkvision: _dv, ...playerValues } = msg.values;
+        const merged = { ...c.values, ...(isGm ? msg.values : playerValues) };
         if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
         if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
@@ -1010,7 +1028,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
-      if (msg.conditions || (msg.values && ['hp', 'hpMax', 'hpTemp'].some((k) => k in msg.values!)))
+      if (
+        msg.conditions ||
+        (msg.values && ['hp', 'hpMax', 'hpTemp', 'darkvision'].some((k) => k in msg.values!))
+      )
         syncTokensFromSheet(msg.id);
       sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions));
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).

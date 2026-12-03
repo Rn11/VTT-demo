@@ -65,6 +65,14 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
 
 Spieler sehen Treffer oder Daneben, aber nie die RK. Verborgene Figuren oder Figuren im Nebel können Spieler nicht angreifen; greift die SL sie offen an, sehen Spieler diesen Eintrag nicht.
 
+### Licht und Sicht in den Regeln (D&D 5e)
+
+Der Server bestimmt für jede Figur die **Lichtstufe** an ihrem Feld: **hell**, **dämmrig** (leicht verschleiert) oder **dunkel**. Grundlage ist die Dunkelheit der Szene (unter 35 % hell, ab 35 % dämmrig, ab 85 % dunkel) plus das Licht der Figuren (heller Radius, dämmrig bis doppelt so weit; Wände und geschlossene Türen halten Licht auf).
+
+- **Dunkelsicht** (Feld „Dunkelsicht (m)“ im D&D-Bogen, setzt nur die SL; Monster aus dem Kompendium bringen sie mit): in Reichweite wird Dunkel zu Dämmrig und Dämmrig zu Hell. Der Wert landet in der verknüpften Figur (Meter → Felder der Szene). Fremde Dunkelsicht sehen Spieler nicht.
+- **Sicht** eines Beobachters: klar (hell, offen), verschleiert (dämmrig oder Dreiviertel-Deckung) oder keine (dunkel, Wand, blind, unsichtbar).
+- Wirkt auf Angriffe (Tabelle unten) und Verstecken.
+
 ### Vorteil und Nachteil aus Zuständen (D&D 5e)
 
 Der Server liest beim Angriff die **Zustände** von Angreifer und Ziel und würfelt den W20 passend (2W20, höherer bzw. niedrigerer zählt). Unter dem Wurf steht, warum, z. B. „Nachteil: selbst vergiftet“.
@@ -78,6 +86,8 @@ Der Server liest beim Angriff die **Zustände** von Angreifer und Ziel und würf
 | Ziel      | weicht aus (🛡 Ausweichen)                           | Nachteil                                                    |
 | Ziel      | Verbündeter hilft (🤝 Helfen)                       | Vorteil                                                     |
 | Ziel      | liegend                                             | Nahkampf direkt daneben Vorteil, Fernkampf/Abstand Nachteil |
+| Angreifer | sieht das Ziel nicht (Dunkelheit, Wand)             | Nachteil                                                    |
+| Ziel      | sieht den Angreifer nicht (Dunkelheit, Wand)        | Vorteil                                                     |
 
 - Vorteil und Nachteil **heben sich auf**, egal wie viele Gründe es gibt. Der Vorteil/Nachteil-Knopf im Protokoll zählt als weiterer Grund.
 - **Treffer aus nächster Nähe** (Figuren nebeneinander) gegen **gelähmte** oder **bewusstlose** Ziele sind immer **kritisch** (doppelte Schadenswürfel).
@@ -224,7 +234,7 @@ Neben 👣/🏃 der Figur am Zug (SL oder Besitzer): fünf Knöpfe. Jede verbrau
 - **↩ Rückzug**: Bewegung löst bis Zugende keinen Hinweis „Gelegenheitsangriff möglich“ aus.
 - **🛡 Ausweichen**: bis zum Beginn des nächsten eigenen Zugs haben Angriffe gegen die Figur **Nachteil**, GE-Rettungswürfe **Vorteil** (2W20, höherer zählt). Wirkt nicht, wenn die Figur gelähmt, betäubt, bewusstlos, gepackt oder festgesetzt ist.
 - **🤝 Helfen**: erst das Ziel auf der Karte auswählen (muss für Spieler direkt neben der Figur stehen). Der **nächste Angriff eines Verbündeten** gegen dieses Ziel hat Vorteil, danach ist die Hilfe verbraucht; spätestens zum nächsten eigenen Zug endet sie. Der Helfer selbst bekommt keinen Vorteil.
-- **🫥 Verstecken**: würfelt **Heimlichkeit** aus dem Bogen (bei NSC verdeckt für die SL) gegen die **passive Wahrnehmung** (10 + Wahrnehmung aus Bogen bzw. Monster) aller Feinde im Kampf, die die Figur sehen könnten: andere Seite, nicht verdeckt, wach, keine Wand oder geschlossene Tür dazwischen. Erreicht der Wurf jeden Wert, ist die Figur **versteckt**, sonst **bemerkt**. Spieler sehen nur das Ergebnis, die Werte der Feinde nur die SL. Versteckt = Vorteil auf eigene Angriffe, Angriffe gegen die Figur mit Nachteil. Der nächste eigene Angriff beendet das Versteck. Licht/Dunkelheit wertet der Server nicht aus: Zustand ggf. von Hand setzen oder entfernen.
+- **🫥 Verstecken**: würfelt **Heimlichkeit** aus dem Bogen (bei NSC verdeckt für die SL) gegen die **passive Wahrnehmung** (10 + Wahrnehmung aus Bogen bzw. Monster) aller Feinde im Kampf, die die Figur wahrnehmen: andere Seite, nicht verdeckt, wach, Sicht nach Licht (siehe unten). **Sieht ein Feind die Figur klar** (helles Licht, keine Dreiviertel-Deckung), misslingt das Verstecken immer. Im **Dämmerlicht** zählt die passive Wahrnehmung **−5**; wer die Figur gar nicht sieht (Dunkelheit ohne Dunkelsicht, Wand), zählt nicht. Erreicht der Wurf jeden Wert, ist die Figur **versteckt**, sonst **bemerkt**. Spieler sehen nur das Ergebnis, Werte und Sicht der Feinde nur die SL. Versteckt = Vorteil auf eigene Angriffe, Angriffe gegen die Figur mit Nachteil. Der nächste eigene Angriff beendet das Versteck.
 - **⏳ Bereithalten**: Auslöser eintippen (bis 120 Zeichen) und optional **was**: Angriff oder Zauber aus den Schnellwürfen. Steht im Protokoll (bei NSC nur für die SL; Spieler sehen nicht, dass ein NSC bereithält). Tritt der Auslöser ein: Ziele auswählen und **⏳ Auslösen** am Eintrag drücken. Das kostet die **Reaktion** (Knopf nur bei freier Reaktion). Ohne gewählten Angriff würfelt man wie bisher normal mit der Reaktion.
   - **Zauber** verbrauchen den Platz (niedrigster freier Grad) schon beim Bereithalten, die Figur **konzentriert** sich darauf. Bricht die Konzentration (Schaden, anderer Konzentrationszauber), ist der Zauber verloren. Wird er bis zum nächsten eigenen Zug nicht ausgelöst (oder endet der Kampf), verfällt er. Ein Konzentrationszauber behält beim Auslösen die Konzentration, sonst endet sie.
 - **Raffinierte Aktion** (Merkmal „Raffinierte Aktion“ bzw. „Cunning Action“ im Bogen): ist die Aktion schon verbraucht, laufen Rückzug und Verstecken als **Bonusaktion**.

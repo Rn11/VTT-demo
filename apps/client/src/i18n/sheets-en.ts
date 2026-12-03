@@ -41,6 +41,7 @@ export const SHEET_EN: Record<string, string> = {
   Rüstungsklasse: 'Armor class',
   Initiative: 'Initiative',
   Bewegungsrate: 'Speed',
+  'Dunkelsicht (m)': 'Darkvision (m)',
   'TP maximal': 'HP max',
   'TP aktuell': 'HP current',
   'Temporäre TP': 'Temporary HP',

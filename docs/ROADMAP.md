@@ -158,5 +158,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Annehmen bewertet den Treffer neu, +5 RK bis zum eigenen Zug. ✋ Gegenzauber wird Gegnern in 18 m angeboten, die den
     Wirker sehen; Platz ≥ Grad gelingt sofort, sonst Probe gegen SG 10 + Grad. Kostet Reaktion + Platz; Angebote nur an
     den Besitzer, Zaubergrad bleibt SL-Wissen.
+64. ✓ **[+] Licht und Dunkelheit in den Regeln (D&D 5e):** Server wertet Lichtstufen (hell/dämmrig/dunkel) je Feld aus
+    (Szenen-Dunkelheit + Figurenlicht, Wände halten Licht auf) samt Dunkelsicht (Bogenfeld „Dunkelsicht (m)“, Monster
+    aus dem Kompendium automatisch). Verstecken misslingt, wenn ein Feind klar sieht; dämmrig = passive Wahrnehmung −5.
+    Angriff auf ungesehenes Ziel = Nachteil, ungesehener Angreifer = Vorteil. Fremde Dunkelsicht bleibt SL-Wissen.
 
 ## Später / offen

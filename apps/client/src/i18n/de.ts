@@ -241,6 +241,7 @@ export const de = {
   logHideOk: '{name} ist versteckt.',
   logHideSeen: '{name} wird bemerkt.',
   logHideDetail: 'Passive Wahrnehmung: {list}',
+  logHideClear: 'Verstecken unmöglich, klar gesehen von: {list}',
   logReadyWhat: '{name} hält bereit: {what} – Auslöser: {trigger}',
   reactionShield: 'Schild wirken ({name})',
   reactionShieldHint:
@@ -656,6 +657,8 @@ export const de = {
   advAutoNormal: 'Vorteil und Nachteil heben sich auf',
   advLongRange: 'lange Reichweite',
   advEnemyClose: 'Feind direkt daneben',
+  advUnseenTarget: 'Ziel nicht zu sehen',
+  advUnseenAttacker: 'Angreifer nicht zu sehen',
   attackMelee: '⚔ Nahkampf',
   attackRanged: '🏹 Fernkampf',
   coverHalf: 'halbe Deckung (+2)',

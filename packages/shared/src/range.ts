@@ -28,7 +28,7 @@ export const MELEE_REACH = 1.5;
 /** Wurfwaffe ohne Angabe (Dolch, Speer). */
 const THROWN_DEFAULT = { normal: 6, long: 18 };
 /** Fuß → Meter wie im deutschen SRD (5 ft = 1,5 m). */
-const FT_TO_M = 0.3;
+export const FT_TO_M = 0.3;
 
 const NUM = String.raw`(\d+(?:\.\d+)?)`;
 const UNIT = String.raw`\s*(m|meter|ft\.?|feet|fuß)(?![a-zäöü])`;

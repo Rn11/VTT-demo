@@ -308,6 +308,64 @@ describe('Standardaktionen', { timeout: 20_000 }, () => {
     expect((await attack(g, bob.id, orcTok.id)).reasons).not.toContain('help');
   });
 
+  /** Dunkelheit der Szene setzen (0 hell, 0,35+ dämmrig, 0,85+ dunkel). */
+  const darken = async (g: Client, sceneId: string, darkness: number) => {
+    await g.act(
+      { type: 'scene.update', id: sceneId, darkness },
+      (m) =>
+        m.type === 'upsert' &&
+        m.kind === 'scene' &&
+        (m.item as { darkness: number }).darkness === darkness,
+    );
+  };
+
+  it('Verstecken im hellen Licht: klar gesehen, misslingt; wer sieht, erfährt nur die SL', async () => {
+    const { g, a, ada, ork, orcTok } = await setup();
+    await perceive(g, orcTok, ork, -20);
+    expect(await standard(a, { action: 'hide' })).toBeNull();
+    expect(system(a, 'logHideSeen')).toHaveLength(1);
+    expect(lastChar(a, ada.id).conditions).not.toContain('hidden');
+    const clear = system(g, 'logHideClear')[0];
+    expect(clear?.type === 'message' && clear.item.text).toBe('Klar gesehen von: Ork');
+    expect(system(a, 'logHideClear')).toHaveLength(0);
+  });
+
+  it('Dunkelheit: Angriff ohne Sicht mit Nachteil, ungesehener Angreifer mit Vorteil; Dunkelsicht aus Bogen', async () => {
+    const { g, a, ada, ork, orcTok, adaTok, scene } = await setup();
+    await perceive(g, orcTok, ork, 0);
+    await darken(g, scene.id, 1);
+    // Beide blind im Dunkeln: Vorteil und Nachteil heben sich auf.
+    expect(await attack(g, ork.id, adaTok.id)).toEqual({
+      mode: 'normal',
+      reasons: ['unseenTarget', 'unseenAttacker'],
+    });
+    // Dunkelsicht 18 m im Bogen → Figur (Raster 1,5 m) 12 Felder.
+    await g.act(
+      {
+        type: 'character.update',
+        id: ork.id,
+        values: { hp: 20, hpMax: 20, ac: 1, darkvision: 18 },
+      },
+      (m) => tokOf(m)?.id === orcTok.id && tokOf(m)!.darkvision === 12,
+    );
+    expect(await attack(g, ork.id, adaTok.id)).toEqual({
+      mode: 'advantage',
+      reasons: ['unseenAttacker'],
+    });
+    // Spieler dürfen sich keine Dunkelsicht geben (nur die SL).
+    await a.act(
+      { type: 'character.update', id: ada.id, values: { darkvision: 300, ac: 2 } },
+      (m) => charOf(m)?.id === ada.id && charOf(m)!.values['ac'] === 2,
+    );
+    expect(lastChar(a, ada.id).values['darkvision']).toBeUndefined();
+    // Fackel bei Ada: beide sehen sich.
+    await g.act(
+      { type: 'token.update', id: adaTok.id, light: 1 },
+      (m) => tokOf(m)?.id === adaTok.id && tokOf(m)!.light === 1,
+    );
+    expect(await attack(g, ork.id, adaTok.id)).toEqual({ mode: 'normal', reasons: [] });
+  });
+
   /** Ork-Figur mit Bogen verknüpfen und dessen Wahrnehmung setzen. */
   const perceive = async (g: Client, orcTok: Token, ork: Character, perception: number) => {
     await g.act(
@@ -321,13 +379,15 @@ describe('Standardaktionen', { timeout: 20_000 }, () => {
   };
 
   it('Verstecken: Heimlichkeitswurf, Zustand versteckt, Vorteil beim Angriff, danach sichtbar', async () => {
-    const { g, a, ada, ork, orcTok, state } = await setup();
-    // Passive Wahrnehmung des Orks -10: jeder Wurf reicht.
+    const { g, a, ada, ork, orcTok, state, scene } = await setup();
+    // Passive Wahrnehmung des Orks -10: jeder Wurf reicht. Dämmerlicht: sonst sieht er Ada klar.
     await perceive(g, orcTok, ork, -20);
+    await darken(g, scene.id, 0.5);
     expect(await standard(a, { action: 'hide' })).toBeNull();
     expect(system(a, 'logHideOk')).toHaveLength(1);
-    // Werte der Feinde nur für die SL.
-    expect(system(g, 'logHideDetail')).toHaveLength(1);
+    // Werte der Feinde nur für die SL; dämmrig = passive Wahrnehmung −5.
+    const detail = system(g, 'logHideDetail')[0];
+    expect(detail?.type === 'message' && detail.item.text).toBe('Passive Wahrnehmung: Ork -15');
     expect(system(a, 'logHideDetail')).toHaveLength(0);
     expect(state(a, 'Ada').action).toBe('hide');
     const rolled = a.messages.find((m) => m.type === 'message' && m.item.i18n?.key === 'hideRoll');

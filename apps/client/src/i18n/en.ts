@@ -230,6 +230,7 @@ export const en: Dict = {
   logHideOk: '{name} is hidden.',
   logHideSeen: '{name} is noticed.',
   logHideDetail: 'Passive Perception: {list}',
+  logHideClear: 'Cannot hide, clearly seen by: {list}',
   logReadyWhat: '{name} readies {what} – trigger: {trigger}',
   reactionShield: 'Cast Shield ({name})',
   reactionShieldHint:
@@ -635,6 +636,8 @@ export const en: Dict = {
   advAutoNormal: 'Advantage and disadvantage cancel out',
   advLongRange: 'long range',
   advEnemyClose: 'enemy adjacent',
+  advUnseenTarget: 'target unseen',
+  advUnseenAttacker: 'attacker unseen',
   attackMelee: '⚔ Melee',
   attackRanged: '🏹 Ranged',
   coverHalf: 'half cover (+2)',

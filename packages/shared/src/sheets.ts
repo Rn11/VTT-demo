@@ -145,6 +145,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           num('ac', 'Rüstungsklasse'),
           bonus('init', 'Initiative', 'dex'),
           num('speed', 'Bewegungsrate'),
+          num('darkvision', 'Dunkelsicht (m)'),
           num('hpMax', 'TP maximal'),
           num('hp', 'TP aktuell'),
           num('hpTemp', 'Temporäre TP'),
