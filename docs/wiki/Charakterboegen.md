@@ -34,9 +34,13 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 ### Dungeons & Dragons 5e
 
 - **Grunddaten**: Klasse & Stufe, Volk, Hintergrund, Gesinnung
-- **Attribute**: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma
-- **Kampf**: Rüstungsklasse, Initiative 🎲 (`W20` + Wert), Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Übungsbonus
-- **Fähigkeiten**: Fertigkeiten & Rettungswürfe, Angriffe & Zauber, Merkmale, Ausrüstung
+- **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator, Modifikator steht neben dem Wert)
+- **Rettungswürfe** 🎲: je Attribut ein Bonusfeld
+- **Fertigkeiten** 🎲: alle 18 Fertigkeiten (Akrobatik … Wahrnehmung) als Bonusfelder
+- **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Übungsbonus
+- **Fähigkeiten**: Übungen & Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung
+
+Rettungswürfe, Fertigkeiten und Initiative: Trag den **Gesamtbonus** ein (Attributsmodifikator + ggf. Übungsbonus). Bleibt das Feld leer, wird mit dem Modifikator des passenden Attributs gewürfelt; der Platzhalter im Feld zeigt ihn (z. B. Heimlichkeit leer, Geschicklichkeit 14 → `W20+2`).
 
 ### Call of Cthulhu
 
@@ -49,7 +53,7 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 ### Delta Green
 
 - **Agent**: Beruf, Arbeitgeber, Alter
-- **Werte**: Stärke, Konstitution, Geschicklichkeit, Intelligenz, Willenskraft, Charisma
+- **Werte** 🎲: Stärke, Konstitution, Geschicklichkeit, Intelligenz, Willenskraft, Charisma (`W100` gegen Wert × 5, Zielwert steht neben dem Feld)
 - **Abgeleitete Werte**: Trefferpunkte, Willenskraftpunkte, Geistige Gesundheit 🎲, Bruchpunkt
 - **Fertigkeiten** 🎲: Wachsamkeit, Durchsuchen, Heimlichkeit, Überzeugen, Erste Hilfe, Schusswaffen, Nahkampfwaffen, Ausweichen, Okkultismus, Bürokratie, dazu „Weitere Fertigkeiten“
 - **Bindungen**: Bindungen, Motivationen & Störungen, Ausrüstung
@@ -57,7 +61,7 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 ### Shadowdark
 
 - **Grunddaten**: Abstammung, Klasse, Stufe, Titel, Gesinnung, Hintergrund, Gottheit
-- **Attribute**: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma
+- **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator)
 - **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld)
 - **Ausrüstung**: Ausrüstung (Plätze), Gold, Talente, Zauber
 
@@ -91,10 +95,20 @@ An Feldern mit hinterlegtem Wurf erscheint ein 🎲 (Tooltip „Würfeln“). Be
 
 Zwei Arten:
 
-- **Wurf plus Wert** (D&D 5e „Initiative“, Mörk Borg Fähigkeiten): Der Feldwert wird dem W20 zugerechnet. Steht im Feld `-2`, wird `W20-2` gewürfelt. Ein leeres Feld zählt als 0.
+- **Wurf plus Wert** (Mörk Borg Fähigkeiten, D&D 5e Rettungswürfe/Fertigkeiten/Initiative): Der Feldwert wird dem W20 zugerechnet. Steht im Feld `-2`, wird `W20-2` gewürfelt. Ein leeres Feld zählt als 0 bzw. (D&D) als Modifikator des Grundattributs.
+- **Wurf plus Modifikator** (D&D 5e und Shadowdark Attribute): `W20` + ⌊(Wert − 10) / 2⌋, also Stärke 16 → `W20+3`.
 - **Prozentwurf gegen Wert** (Call of Cthulhu und Delta Green, markierte Felder): Es wird `W100` gewürfelt und gegen den Feldwert gewertet. Das Protokoll zeigt „gegen {Wert}“ und das Ergebnis: Extremer Erfolg, Schwieriger Erfolg, Erfolg, Misserfolg oder Patzer. Bei W20-Würfen erscheinen außerdem „Natürliche 20!“ und „Natürliche 1“.
 
-Nur Besitzer und Spielleitung sehen die Knöpfe.
+Nur Besitzer und Spielleitung sehen die Knöpfe. Der Tooltip zeigt den genauen Wurf.
+
+## Figur auf die Karte setzen
+
+Oben im Bogen steht **Auf Karte setzen** (für Besitzer und Spielleitung, solange eine Szene aktiv ist). Ein Klick setzt eine Figur mit dem Namen des Charakters in die Bildschirmmitte (nächstes freie Feld), in der Farbe des Spielers. Sie ist mit dem Bogen verknüpft: TP laufen in beide Richtungen mit.
+
+- Pro Szene eine Figur je Charakter; steht sie schon, verschwindet der Knopf.
+- Spieler können nicht in den Nebel setzen („Dort liegt noch Nebel …“). Vorher an eine aufgedeckte Stelle scrollen.
+- Auf Karten mit Wänden oder geschlossenen Türen setzen Spieler nur in gerader Linie von einer eigenen Figur aus (nicht hinter Wände). Die erste Figur setzt dort die Spielleitung.
+- Legt die Spielleitung im Reiter **Szene** eine Figur für einen Spieler an, der genau einen Charakter hat, wird sie automatisch mit diesem Bogen verknüpft. Bei mehreren Charakteren verknüpft die Spielleitung von Hand.
 
 ## Schnellwürfe
 

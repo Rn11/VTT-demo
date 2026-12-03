@@ -35,6 +35,7 @@ import {
   crossesWall,
   distanceToSegment,
   DOOR_REACH_CELLS,
+  isRevealed,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -75,6 +76,8 @@ interface Ctx {
 
 /** Höchstgröße eines Charakterbogens (Werte bzw. eigene Felder, als JSON). */
 const SHEET_MAX_CHARS = 64_000;
+/** Farbe für vom Bogen gesetzte NSC-Figuren (ohne Spielerfarbe). */
+const PLACED_TOKEN_COLOR = '#8a8f98';
 
 const deny = (): never => {
   throw new ActionError('forbidden');
@@ -317,6 +320,15 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     }
   };
 
+  /** Einziger Charakter des Spielers (für automatische Verknüpfung), sonst null. */
+  const soleCharacterOf = (pid: string | null): string | null => {
+    if (!pid) return null;
+    const rows = db
+      .prepare('SELECT id FROM characters WHERE adventure_id = ? AND owner_player_id = ? LIMIT 2')
+      .all(advId, pid) as { id: string }[];
+    return rows.length === 1 ? String(rows[0]!.id) : null;
+  };
+
   const setActiveScene = (id: string | null) => {
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(id, advId);
     const updated = getAdventure(db, advId)!;
@@ -491,14 +503,71 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         msg.hidden ? 1 : 0,
         msg.ownerPlayerId,
       );
+      // Figur für einen Spieler mit genau einem Charakter: gleich mit dessen Bogen verknüpfen.
+      const linkId = soleCharacterOf(msg.ownerPlayerId);
+      if (linkId) {
+        update(db, 'tokens', id, { character_id: linkId });
+        syncTokensFromSheet(linkId, id);
+        return;
+      }
       rooms.broadcastEntity(advId, 'token', token(id));
       return;
     }
+    case 'character.place': {
+      const c = character(msg.id);
+      if (!isGm && c.ownerPlayerId !== playerId) deny();
+      if (!adv.activeSceneId) throw new ActionError('noActiveScene');
+      const s = scene(adv.activeSceneId);
+      const x = Math.min(Math.max(msg.x, 0), s.mapWidth);
+      const y = Math.min(Math.max(msg.y, 0), s.mapHeight);
+      if (!isGm) {
+        // Nicht in den Nebel und nicht hinter Wände/Türen setzen (sähe sonst Verborgenes):
+        // mit Wänden nur in gerader Linie von einer eigenen Figur aus erreichbar.
+        if (!isRevealed(s.fog, x, y)) throw new ActionError('placeInFog');
+        const blockers = blockingWalls(s.walls, s.doors);
+        if (blockers.length) {
+          const own = db
+            .prepare(
+              'SELECT x, y FROM tokens WHERE adventure_id = ? AND scene_id = ? AND owner_player_id = ? AND hidden = 0',
+            )
+            .all(advId, s.id, playerId) as { x: number; y: number }[];
+          if (!own.some((o) => !crossesWall(o.x, o.y, x, y, blockers)))
+            throw new ActionError('placeBehindWall');
+        }
+      }
+      if (linkedTokens(db, advId, c.id).some((t) => t.sceneId === s.id))
+        throw new ActionError('alreadyPlaced');
+      const owner = c.ownerPlayerId
+        ? (db.prepare('SELECT color FROM players WHERE id = ?').get(c.ownerPlayerId) as
+            { color: string } | undefined)
+        : undefined;
+      const id = newId();
+      db.prepare(
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 1, 0, ?, ?)',
+      ).run(
+        id,
+        advId,
+        s.id,
+        c.name,
+        owner?.color ?? PLACED_TOKEN_COLOR,
+        x,
+        y,
+        c.ownerPlayerId,
+        c.id,
+      );
+      syncTokensFromSheet(c.id, id);
+      return;
+    }
     case 'token.update': {
-      token(msg.id);
+      const before = token(msg.id);
       if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
       if (msg.characterId) character(msg.characterId);
       if (msg.ownerPlayerId !== undefined) requirePlayer(ctx, msg.ownerPlayerId);
+      // Neuer Besitzer, noch kein Bogen: einzigen Charakter des Spielers verknüpfen.
+      const autoLink =
+        msg.characterId === undefined && !before.characterId
+          ? soleCharacterOf(msg.ownerPlayerId ?? null)
+          : null;
       update(db, 'tokens', msg.id, {
         name: msg.name,
         asset_id: msg.assetId,
@@ -511,7 +580,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         hp_visible: bool(msg.hpVisible),
         conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         locked: bool(msg.locked),
-        character_id: msg.characterId,
+        character_id: autoLink ?? msg.characterId,
         light: msg.light,
         darkvision: msg.darkvision,
       });

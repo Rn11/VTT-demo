@@ -14,6 +14,8 @@ import { useGame } from '../lib/store';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
+import { mapCenter } from './MapView';
+import { freeTokenSpot } from '../lib/tokenPlacement';
 
 type Value = string | number | boolean;
 
@@ -125,6 +127,8 @@ function Field({
 function Sheet({ c }: { c: Character }) {
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
+  const tokens = useGame((s) => s.tokens);
+  const activeSceneId = useGame((s) => s.adventure?.activeSceneId ?? null);
   const isGm = me?.role === 'gm';
   const editable = isGm || (c.ownerPlayerId !== null && c.ownerPlayerId === me?.playerId);
   const template = getTemplate(c.templateId);
@@ -141,6 +145,22 @@ function Sheet({ c }: { c: Character }) {
       as: c.id,
       ...(target !== null ? { target } : {}),
     });
+
+  const place = () => {
+    const st = useGame.getState();
+    const scene = st.adventure?.activeSceneId ? st.scenes[st.adventure.activeSceneId] : undefined;
+    if (!scene) return;
+    const center = mapCenter() ?? { x: scene.mapWidth / 2, y: scene.mapHeight / 2 };
+    const occupied = Object.values(st.tokens).filter((tk) => tk.sceneId === scene.id);
+    const { x, y } = freeTokenSpot(center, occupied, scene);
+    send({ type: 'character.place', id: c.id, x: Math.round(x), y: Math.round(y) });
+  };
+  // Spieler sehen keine Bogen-Verknüpfung: eigene Figur gleichen Namens zählt als gesetzt.
+  const placed = Object.values(tokens).some(
+    (tk) =>
+      tk.sceneId === activeSceneId &&
+      (isGm ? tk.characterId === c.id : tk.ownerPlayerId === c.ownerPlayerId && tk.name === c.name),
+  );
 
   const setCustom = (custom: Character['custom']) =>
     send({ type: 'character.update', id: c.id, custom });
@@ -189,6 +209,11 @@ function Sheet({ c }: { c: Character }) {
           </label>
         )}
         <span className="muted">{sheetText(template.name)}</span>
+        {editable && activeSceneId && !placed && (
+          <button type="button" className="secondary" onClick={place}>
+            {t('placeOnMap')}
+          </button>
+        )}
       </div>
       {template.sections.map((sec) => (
         <fieldset key={sec.title}>

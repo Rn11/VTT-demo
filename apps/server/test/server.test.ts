@@ -1557,6 +1557,115 @@ describe('Kartenstapel', () => {
   });
 });
 
+describe('Figur zum Bogen', () => {
+  it('verknüpft SL-Figur automatisch und lässt Spieler eigene Figur setzen', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const alexId = a.state.me.playerId!;
+    const sceneId = g.state.adventure.activeSceneId!;
+    const isChar = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'character';
+    const tokOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'token' ? m.item : null);
+    const charOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'character' ? m.item : null;
+
+    const c = charOf(
+      await a.act(
+        { type: 'character.create', name: 'Bo', templateId: 'dnd5e', ownerPlayerId: null },
+        isChar,
+      ),
+    )!;
+    await a.act({ type: 'character.update', id: c.id, values: { hp: 7, hpMax: 10 } }, isChar);
+
+    // SL legt Figur für Alex an → mit seinem einzigen Bogen verknüpft, LP aus dem Bogen.
+    const auto = tokOf(
+      await g.act(
+        {
+          type: 'token.create',
+          sceneId,
+          name: 'Bo',
+          assetId: null,
+          color: '#3366aa',
+          x: 50,
+          y: 50,
+          size: 1,
+          hidden: false,
+          ownerPlayerId: alexId,
+        },
+        (m) => tokOf(m)?.name === 'Bo',
+      ),
+    )!;
+    expect(auto).toMatchObject({ characterId: c.id, hp: 7, hpMax: 10 });
+
+    // Schon auf der Szene → Spieler kann ihn nicht ein zweites Mal setzen.
+    const twice = await a.act({ type: 'character.place', id: c.id, x: 80, y: 80 }, isError);
+    expect(twice).toMatchObject({ type: 'error', code: 'alreadyPlaced' });
+    const tokRemoved = g.next((m) => m.type === 'remove' && m.kind === 'token');
+    g.send({ type: 'token.delete', id: auto.id });
+    await tokRemoved;
+
+    // Nebel ganz zu → Spieler darf nicht hineinsetzen.
+    await g.act(
+      { type: 'fog.update', sceneId, enabled: true },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
+    const fogged = await a.act({ type: 'character.place', id: c.id, x: 80, y: 80 }, isError);
+    expect(fogged).toMatchObject({ type: 'error', code: 'placeInFog' });
+    await g.act(
+      { type: 'fog.update', sceneId, enabled: false },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
+
+    // Spieler setzt eigene Figur: Name, Besitzer, LP aus dem Bogen; Verknüpfung für ihn verborgen.
+    const mine = tokOf(
+      await a.act(
+        { type: 'character.place', id: c.id, x: 80, y: 80 },
+        (m) => tokOf(m)?.name === 'Bo',
+      ),
+    )!;
+    expect(mine).toMatchObject({
+      ownerPlayerId: alexId,
+      hp: 7,
+      hpMax: 10,
+      x: 80,
+      y: 80,
+      characterId: null,
+    });
+
+    // Mit Wänden: nur in gerader Linie von eigener Figur aus, nicht dahinter.
+    const isScene = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'scene';
+    await g.act({ type: 'walls.update', sceneId, add: [200, 0, 200, 400] }, isScene);
+    const c2 = charOf(
+      await a.act(
+        { type: 'character.create', name: 'Cy', templateId: 'free', ownerPlayerId: null },
+        isChar,
+      ),
+    )!;
+    const behind = await a.act({ type: 'character.place', id: c2.id, x: 300, y: 80 }, isError);
+    expect(behind).toMatchObject({ type: 'error', code: 'placeBehindWall' });
+    const near = tokOf(
+      await a.act(
+        { type: 'character.place', id: c2.id, x: 120, y: 80 },
+        (m) => tokOf(m)?.name === 'Cy',
+      ),
+    )!;
+    expect(near).toMatchObject({ x: 120, y: 80 });
+    await g.act({ type: 'walls.update', sceneId, clear: true }, isScene);
+
+    // Fremde Bögen (NSC des SL) darf der Spieler nicht setzen.
+    const npc = charOf(
+      await g.act(
+        { type: 'character.create', name: 'Ork', templateId: 'free', ownerPlayerId: null },
+        isChar,
+      ),
+    )!;
+    const denied = await a.act({ type: 'character.place', id: npc.id, x: 10, y: 10 }, isError);
+    expect(denied.type).toBe('error');
+  });
+});
+
 describe('Lebenspunkte mit Bogen verknüpfen', () => {
   it('überträgt LP zwischen Figur und Bogen und verrät Spielern keine Verknüpfung', async () => {
     const gm = await setupGm(srv.base);

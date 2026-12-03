@@ -242,6 +242,7 @@ export const de = {
   fieldLabel: 'Bezeichnung',
   fieldValue: 'Wert',
   readOnly: 'Nur ansehen – gehört {name}',
+  placeOnMap: 'Auf Karte setzen',
   rollField: 'Würfeln',
   target: 'Ziel {value}',
 

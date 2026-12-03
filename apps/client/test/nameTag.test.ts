@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LABEL_MAX_BOOST, LABEL_MIN_PX, labelBoost } from '../src/components/map/nameTag';
+import { LABEL_MAX_BOOST, LABEL_MIN_PX, fitName, labelBoost } from '../src/components/map/nameTag';
 
 describe('Namensschild-Größe', () => {
   it('bleibt bei normalem Zoom unverändert', () => {
@@ -16,5 +16,23 @@ describe('Namensschild-Größe', () => {
     expect(labelBoost(10, 0.01)).toBe(LABEL_MAX_BOOST);
     expect(labelBoost(0, 1)).toBe(1);
     expect(labelBoost(10, Number.NaN)).toBe(1);
+  });
+});
+
+describe('fitName', () => {
+  const measure = (s: string) => s.length * 10;
+
+  it('lässt kurze Namen unverändert', () => {
+    expect(fitName('Bo', 100, measure)).toBe('Bo');
+  });
+
+  it('kürzt lange Namen mit Auslassungszeichen auf die Breite', () => {
+    const out = fitName('Brakka Eisenfaust', 80, measure);
+    expect(out).toBe('Brakka…');
+    expect(measure(out)).toBeLessThanOrEqual(80);
+  });
+
+  it('behält mindestens ein Zeichen', () => {
+    expect(fitName('Zyx', 1, measure)).toBe('Z…');
   });
 });

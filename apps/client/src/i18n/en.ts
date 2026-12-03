@@ -228,6 +228,7 @@ export const en: Dict = {
   fieldLabel: 'Label',
   fieldValue: 'Value',
   readOnly: 'View only – belongs to {name}',
+  placeOnMap: 'Place on map',
   rollField: 'Roll',
   target: 'Target {value}',
 

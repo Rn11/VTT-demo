@@ -69,6 +69,19 @@ const TEXTS = {
     'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
     'You already have a lot of characters. Please have old ones deleted.',
   ],
+  noActiveScene: ['Es ist keine Szene aktiv.', 'No scene is active.'],
+  placeInFog: [
+    'Dort liegt noch Nebel. Bitte an eine aufgedeckte Stelle setzen.',
+    'That spot is still fogged. Please place it somewhere revealed.',
+  ],
+  placeBehindWall: [
+    'Auf Karten mit Wänden nur in Sichtlinie einer eigenen Figur setzen. Sonst setzt die Spielleitung die Figur.',
+    'On maps with walls, place only in line of sight of one of your tokens. Otherwise the GM places it.',
+  ],
+  alreadyPlaced: [
+    'Dieser Charakter steht schon auf der Karte.',
+    'This character is already on the map.',
+  ],
   tooManyDecks: ['Zu viele Kartenstapel.', 'Too many decks.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
