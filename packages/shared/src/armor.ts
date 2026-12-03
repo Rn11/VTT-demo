@@ -1,0 +1,248 @@
+import { z } from 'zod';
+import type { Character, SheetItem } from './types';
+import { abilityModifier, fieldNumber } from './sheets';
+import { parseClasses, subclassOf } from './levelup';
+
+/**
+ * Rüstungsklasse aus angelegter Ausrüstung (D&D 5e, SRD 5.1): Rüstung + GES (leicht voll,
+ * mittelschwer max. +2, schwer ohne), Schild +2, ohne Rüstung Ungerüstete Verteidigung
+ * (Barbar 10 + GES + KON, Mönch 10 + GES + WEI ohne Schild, Drachenblut 13 + GES).
+ * Automatik nur mit `acAuto` im Bogen; wer die RK selbst einträgt, schaltet sie ab.
+ */
+
+export const ARMOR_CATEGORIES = ['light', 'medium', 'heavy', 'shield'] as const;
+export type ArmorCategory = (typeof ARMOR_CATEGORIES)[number];
+
+/** Rüstungswerte eines Gegenstands; bei Schilden ist `base` der Bonus. */
+export interface ArmorStats {
+  category: ArmorCategory;
+  base: number;
+  /** Mindest-Stärke (schwere Rüstung), sonst −3 m Bewegung. */
+  str?: number;
+  /** Nachteil auf Heimlichkeit. */
+  stealth?: boolean;
+}
+
+export const ARMOR_BASE_MAX = 30;
+export const armorStatsSchema = z.object({
+  category: z.enum(ARMOR_CATEGORIES),
+  base: z.number().int().min(0).max(ARMOR_BASE_MAX),
+  str: z.number().int().min(1).max(30).optional(),
+  stealth: z.boolean().optional(),
+});
+
+/** Vorlagen mit Rüstungsautomatik. */
+export const ARMOR_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e']);
+/** Bewegungsabzug bei zu geringer Stärke (10 Fuß). */
+export const ARMOR_STR_SPEED_PENALTY_M = 3;
+const MEDIUM_DEX_MAX = 2;
+const UNARMORED_BASE = 10;
+const DRACONIC_BASE = 13;
+
+type Row = readonly [de: string, en: string, stats: ArmorStats];
+const a = (category: ArmorCategory, base: number, str?: number, stealth?: boolean): ArmorStats => ({
+  category,
+  base,
+  ...(str ? { str } : {}),
+  ...(stealth ? { stealth } : {}),
+});
+
+/** SRD-5.1-Rüstungen (Namen wie im Kompendium). */
+export const SRD_ARMOR: readonly Row[] = [
+  ['Gepolsterte Rüstung', 'Padded Armor', a('light', 11, undefined, true)],
+  ['Lederrüstung', 'Leather Armor', a('light', 11)],
+  ['Beschlagenes Leder', 'Studded Leather', a('light', 12)],
+  ['Fellrüstung', 'Hide Armor', a('medium', 12)],
+  ['Kettenhemd', 'Chain Shirt', a('medium', 13)],
+  ['Schuppenpanzer', 'Scale Mail', a('medium', 14, undefined, true)],
+  ['Brustplatte', 'Breastplate', a('medium', 14)],
+  ['Halbplattenpanzer', 'Half Plate', a('medium', 15, undefined, true)],
+  ['Ringpanzer', 'Ring Mail', a('heavy', 14, undefined, true)],
+  ['Kettenpanzer', 'Chain Mail', a('heavy', 16, 13, true)],
+  ['Schienenpanzer', 'Splint', a('heavy', 17, 15, true)],
+  ['Plattenpanzer', 'Plate', a('heavy', 18, 15, true)],
+  ['Schild', 'Shield', a('shield', 2)],
+];
+
+const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/ß/g, 'ss')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const BY_NAME = new Map<string, ArmorStats>(
+  SRD_ARMOR.flatMap(([de, en, s]) => [
+    [fold(de), s],
+    [fold(en), s],
+    [fold(en.replace(/ (armor|mail)$/i, '')), s],
+  ]),
+);
+const MAGIC_BONUS_MAX = 3;
+
+/** SRD-Rüstung am Namen erkennen, auch mit magischem Bonus („Plattenpanzer +1“). */
+export function armorByName(name: string): ArmorStats | null {
+  const m = /^(.*?)\s*\+([1-3])$/.exec(name.trim());
+  const stats = BY_NAME.get(fold(m ? m[1]! : name));
+  if (!stats) return null;
+  const bonus = m ? Math.min(Number(m[2]), MAGIC_BONUS_MAX) : 0;
+  return bonus ? { ...stats, base: stats.base + bonus } : stats;
+}
+
+/** Kurzinfo eines Kompendium-Eintrags lesen: „Mittelschwere Rüstung · RK 14 + GE (max. 2)“, „Schild · +2 RK“. */
+export function armorFromMeta(meta: string): ArmorStats | null {
+  const shield = /^(schild|shield)\b.*?\+(\d+)\s*(rk|ac)\b/i.exec(meta);
+  if (shield) return { category: 'shield', base: Number(shield[2]) };
+  const m =
+    /^(leichte|mittelschwere|schwere|light|medium|heavy)\s+(rüstung|armor)\s*·\s*(?:rk|ac)\s*(\d+)/i.exec(
+      meta,
+    );
+  if (!m) return null;
+  const word = m[1]!.toLowerCase();
+  const category: ArmorCategory =
+    word === 'leichte' || word === 'light'
+      ? 'light'
+      : word === 'schwere' || word === 'heavy'
+        ? 'heavy'
+        : 'medium';
+  const str = /\b(?:st|str)\s*(\d+)/i.exec(meta.slice(m[0].length));
+  const stealth = /heimlichkeit|stealth/i.test(meta);
+  return a(category, Number(m[3]), str ? Number(str[1]) : undefined, stealth);
+}
+
+/** Rüstungswerte eines Bogen-Gegenstands: eigene Angabe, sonst SRD-Name. */
+export const armorOf = (it: SheetItem): ArmorStats | null =>
+  it.kind === 'item' ? (it.armor ?? armorByName(it.name)) : null;
+
+const isShield = (s: ArmorStats) => s.category === 'shield';
+
+/**
+ * Gegenstand an-/ablegen. Anlegen legt andere Rüstungen bzw. Schilde ab
+ * (nur eine Rüstung und ein Schild zugleich).
+ */
+export function equipItem(items: readonly SheetItem[], index: number, on: boolean): SheetItem[] {
+  const target = items[index];
+  const stats = target && armorOf(target);
+  return items.map((it, i) => {
+    if (i === index) return on ? { ...it, equipped: true } : withoutEquipped(it);
+    const other = armorOf(it);
+    if (on && stats && other && it.equipped && isShield(other) === isShield(stats))
+      return withoutEquipped(it);
+    return it;
+  });
+}
+
+function withoutEquipped(it: SheetItem): SheetItem {
+  const { equipped: _drop, ...rest } = it;
+  return rest;
+}
+
+type Sheet = Pick<Character, 'templateId' | 'values' | 'items'>;
+type Values = Character['values'];
+
+export type UnarmoredKind = 'base' | 'barbarian' | 'monk' | 'draconic';
+
+export interface AcBreakdown {
+  ac: number;
+  /** Angelegte Rüstung mit angerechnetem GES-Modifikator. */
+  armor: { name: string; base: number; dex: number } | null;
+  shield: { name: string; bonus: number } | null;
+  /** Ohne Rüstung: welche Formel. */
+  unarmored: UnarmoredKind | null;
+  /** Zu geringe Stärke für die Rüstung: geforderter Wert. */
+  strNeed: number | null;
+  stealthDis: boolean;
+}
+
+const DEFAULT_SCORE = 10;
+const mod = (values: Values, k: string) => abilityModifier(fieldNumber(values[k]) ?? DEFAULT_SCORE);
+
+function equipped(items: readonly SheetItem[], shield: boolean) {
+  let best: { it: SheetItem; s: ArmorStats } | null = null;
+  for (const it of items) {
+    const s = it.equipped ? armorOf(it) : null;
+    if (s && isShield(s) === shield && (!best || s.base > best.s.base)) best = { it, s };
+  }
+  return best;
+}
+
+function dexPart(category: ArmorCategory, dex: number): number {
+  if (category === 'heavy') return 0;
+  return category === 'medium' ? Math.min(dex, MEDIUM_DEX_MAX) : dex;
+}
+
+/** Ungerüstete Verteidigung: beste Formel der Klassen (Mönch nur ohne Schild). */
+function unarmored(values: Values, withShield: boolean): { kind: UnarmoredKind; ac: number } {
+  const dex = mod(values, 'dex');
+  const options: { kind: UnarmoredKind; ac: number }[] = [
+    { kind: 'base', ac: UNARMORED_BASE + dex },
+  ];
+  for (const part of parseClasses(String(values['class'] ?? ''))) {
+    if (part.key === 'barbarian')
+      options.push({ kind: 'barbarian', ac: UNARMORED_BASE + dex + mod(values, 'con') });
+    if (part.key === 'monk' && !withShield)
+      options.push({ kind: 'monk', ac: UNARMORED_BASE + dex + mod(values, 'wis') });
+    if (part.key === 'sorcerer' && subclassOf(part).kind === 'srd')
+      options.push({ kind: 'draconic', ac: DRACONIC_BASE + dex });
+  }
+  return options.reduce((x, y) => (y.ac > x.ac ? y : x));
+}
+
+/** Rüstungsklasse aus Bogenwerten und angelegten Gegenständen. */
+export function computeAc(c: Pick<Sheet, 'values' | 'items'>): AcBreakdown {
+  const body = equipped(c.items, false);
+  const shieldItem = equipped(c.items, true);
+  const shield = shieldItem ? { name: shieldItem.it.name, bonus: shieldItem.s.base } : null;
+  const bonus = shield?.bonus ?? 0;
+  if (!body) {
+    const u = unarmored(c.values, shield !== null);
+    return {
+      ac: u.ac + bonus,
+      armor: null,
+      shield,
+      unarmored: u.kind,
+      strNeed: null,
+      stealthDis: false,
+    };
+  }
+  const dex = dexPart(body.s.category, mod(c.values, 'dex'));
+  const str = fieldNumber(c.values['str']) ?? DEFAULT_SCORE;
+  return {
+    ac: body.s.base + dex + bonus,
+    armor: { name: body.it.name, base: body.s.base, dex },
+    shield,
+    unarmored: null,
+    strNeed: body.s.str && str < body.s.str ? body.s.str : null,
+    stealthDis: Boolean(body.s.stealth),
+  };
+}
+
+/** Angelegt-Zustand der Rüstungen, zum Vergleich vor/nach einer Änderung. */
+const equipKey = (items: readonly SheetItem[]) =>
+  items
+    .filter((it) => it.equipped && armorOf(it))
+    .map((it) => it.name)
+    .join('\n');
+
+/**
+ * Bogenwerte, die nach einer Änderung zur RK hinzukommen: Erstes An-/Ablegen schaltet die
+ * Automatik ein (solange nie abgeschaltet); eine selbst eingetragene RK schaltet sie ab;
+ * sonst folgt `ac` der Berechnung (GES, KON, WEI, Klasse, Ausrüstung).
+ */
+export function acAfterUpdate(before: Sheet, after: Sheet, sent?: Values): Values {
+  if (!ARMOR_TEMPLATES.has(after.templateId)) return {};
+  const auto = after.values['acAuto'];
+  if (sent && 'ac' in sent && !('acAuto' in sent) && auto === true) return { acAuto: false };
+  const patch: Values = {};
+  let on = auto === true;
+  if (auto === undefined && equipKey(before.items) !== equipKey(after.items)) {
+    patch['acAuto'] = true;
+    on = true;
+  }
+  if (!on) return patch;
+  const ac = computeAc(after).ac;
+  if (fieldNumber(after.values['ac']) !== ac) patch['ac'] = ac;
+  return patch;
+}

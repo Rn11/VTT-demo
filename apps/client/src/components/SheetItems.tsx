@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import { DAMAGE_TYPE_TEMPLATE, type Character, type SheetItem } from '@vtt/shared';
 import {
+  ARMOR_TEMPLATES,
+  armorOf,
+  equipItem,
   SLOT_TEMPLATES,
   SCALE_MAX_LENGTH,
   SPELL_LEVEL_MAX,
@@ -17,6 +20,7 @@ import { SheetWeapon } from './SheetWeapon';
 import { SheetSpell } from './SheetSpell';
 import { DamageTypeSelect } from './DamageType';
 import { SheetRider } from './SheetRider';
+import { SheetArmor } from './SheetArmor';
 
 type Kind = SheetItem['kind'];
 
@@ -98,10 +102,12 @@ export function SheetItems({ c, kind, editable }: Props) {
     });
   };
   const withSlots = kind === 'ability' && SLOT_TEMPLATES.has(c.templateId);
+  const withArmor = kind === 'item' && ARMOR_TEMPLATES.has(c.templateId);
 
   return (
     <fieldset className="sheet-items" data-testid={`items-${kind}`}>
       <legend>{kind === 'item' ? t('inventory') : t('abilities')}</legend>
+      {withArmor && <SheetArmor c={c} />}
       {entries.length === 0 && <p className="muted small">{t('itemsEmpty')}</p>}
       {entries.map(({ it, index }) => (
         <div key={index} className="sheet-item">
@@ -152,6 +158,19 @@ export function SheetItems({ c, kind, editable }: Props) {
                 onClick={() => patch(index, { concentration: !it.concentration || undefined })}
               >
                 ◎
+              </button>
+            )}
+            {withArmor && armorOf(it) && (
+              <button
+                type="button"
+                className="icon equip-toggle"
+                aria-pressed={!!it.equipped}
+                aria-label={`${it.equipped ? t('itemUnequip') : t('itemEquip')}: ${it.name}`}
+                title={it.equipped ? t('itemUnequip') : t('itemEquip')}
+                disabled={!editable}
+                onClick={() => save(equipItem(latest.current, index, !it.equipped))}
+              >
+                🛡
               </button>
             )}
             {kind === 'item' ? (

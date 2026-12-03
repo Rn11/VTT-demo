@@ -1,3 +1,4 @@
+import type { ArmorStats } from './armor';
 import type { Door, Wall } from './walls';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
@@ -231,6 +232,10 @@ export interface SheetItem {
   concentration?: boolean;
   /** Schadensart des Wurfs (Waffe, Zauber); fehlt = ohne Art. */
   damageType?: DamageType;
+  /** Rüstung/Schild (D&D 5e); fehlt = SRD-Name oder keine Rüstung. */
+  armor?: ArmorStats;
+  /** Angelegt (Rüstung, Schild) – zählt für die Rüstungsklasse. */
+  equipped?: boolean;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */

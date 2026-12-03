@@ -2927,6 +2927,18 @@ button {
   color: #6ab8ff;
 }
 
+/* Rüstung an-/ablegen und RK-Aufschlüsselung im Inventar */
+.equip-toggle[aria-pressed='false'] {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.sheet-armor {
+  margin: 2px 0 6px;
+}
+.sheet-armor .warn {
+  color: #e0a040;
+}
+
 /* Bewegung im Kampf: Restbewegung der Figur am Zug */
 .action-pips {
   display: inline-flex;

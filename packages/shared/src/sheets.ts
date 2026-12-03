@@ -144,6 +144,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
         title: 'Kampf',
         fields: [
           num('ac', 'Rüstungsklasse'),
+          { key: 'acAuto', label: 'RK aus Ausrüstung', type: 'check' },
           bonus('init', 'Initiative', 'dex'),
           num('speed', 'Bewegungsrate'),
           num('flySpeed', 'Fliegen (m)'),
