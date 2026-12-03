@@ -24,6 +24,18 @@ Karten selbst bauen oder eine der Beispielkarten nehmen – ohne Grafikprogramm,
 
 Strg+Z / Strg+Y: rückgängig / wiederholen.
 
+**Objekte (33):** Tisch, Stuhl, Fass, Kiste, Truhe, Bett, Regal, Säule, Fackel, Lagerfeuer, Baum, Busch, Felsbrocken,
+Statue, Brunnen, Treppe, Altar, Knochen, Teppich, Springbrunnen, Brücke, Boot, Zelt, Baumstamm, Baumstumpf, Pilze,
+Schilf, Geröll, Sarg, Thron, Kessel, Spinnennetz, Kristalle. Brücke, Boot und Schilf dürfen aufs Wasser.
+Spinnennetz mit **Q** in die passende Ecke drehen.
+
+## Natürliche Übergänge
+
+Wald, Wasser, Höhle, Fels, Gras, Sand und Erde bekommen im Kartenbild weiche, leicht unregelmäßige Ränder statt
+Treppenstufen (Wasser mit hellem Uferrand, Fels mit Kante und Schatten, Wald mit Schattenwurf). Gebaute Böden
+(Stein, Holz, Pflaster, Teppich, Mauer) bleiben gerade. Wände und Sichtlinien folgen weiter dem Raster – die Ränder
+weichen höchstens ein Viertelfeld davon ab.
+
 ## Speichern
 
 - **Als neue Szene speichern:** Der Server zeichnet das Kartenbild (70 px je Feld) und legt eine Szene an.
@@ -36,4 +48,6 @@ Strg+Z / Strg+Y: rückgängig / wiederholen.
 
 - Bauplan-Format, Wände, Vorlagen und SVG-Zeichnung: `packages/shared/src/mapgen/` (läuft im Browser für die
   Vorschau und auf dem Server für das endgültige Bild).
+- Weiche Ränder: `soft.ts` (Reihenfolge der Naturarten, Naturkarte unter gebauten Feldern) und `contour.ts`
+  (Glättung + Rauschen + Marching Squares → SVG-Pfad, ohne SVG-Filter, daher schnell).
 - Server: `POST /api/adventures/:id/maps` (`apps/server/src/mapbuild.ts`), `GET …/scenes/:sceneId/layout`.

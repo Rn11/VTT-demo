@@ -93,6 +93,10 @@ export function buildCave(seed: number): MapLayout {
   g.scatter('bones', 7, floor);
   g.scatter('boulder', 4, floor);
   g.scatter('bush', 3, byWall);
+  g.scatter('crystals', g.int(2, 4), byWall);
+  g.scatter('mushrooms', 3, byWall);
+  g.scatter('rubble', 3, byWall);
+  g.webs(2, floor);
   return g.toLayout();
 }
 
@@ -128,8 +132,13 @@ export function buildForest(seed: number): MapLayout {
   for (let x = 0; x < g.w; x++) {
     pathY.push(py);
     for (const y of [py - 1, py + 2]) if (g.is(x, y, 'forest')) g.set(x, y, 'grass');
-    for (const y of [py, py + 1]) g.set(x, y, g.is(x, y, 'water', 'wood') ? 'wood' : 'dirt');
-    if (x > 2 && g.chance(0.3)) {
+    const wet = g.is(x, py, 'water', 'wood') || g.is(x, py + 1, 'water', 'wood');
+    for (const y of [py, py + 1]) g.set(x, y, wet ? 'wood' : 'dirt');
+    // Am Bach geradeaus, damit die Brücke ein sauberes Rechteck bleibt.
+    let nearWater = false;
+    for (let d = -1; d <= 3; d++)
+      for (let k = -1; k <= 2; k++) if (g.is(x + d, py + k, 'water', 'wood')) nearWater = true;
+    if (x > 2 && !nearWater && g.chance(0.3)) {
       const ny = Math.max(4, Math.min(g.h - 6, py + (g.chance(0.5) ? -1 : 1)));
       g.set(x, ny < py ? ny : ny + 1, g.is(x, ny < py ? ny : ny + 1, 'water') ? 'wood' : 'dirt');
       py = ny;
@@ -161,6 +170,12 @@ export function buildForest(seed: number): MapLayout {
   g.scatter('bush', 24, clear);
   g.scatter('boulder', 7, clear);
   g.scatter('boulder', 2, (x, y) => g.is(x, y, 'water') && !g.taken(x, y) && g.walkable(x, y));
+  const bank = (x: number, y: number) =>
+    clear(x, y) && ring8(g, x, y, (a, b) => g.is(a, b, 'water')) > 0;
+  g.scatter('reeds', 5, bank);
+  g.scatter('log', 2, clear);
+  g.scatter('stump', 3, clear);
+  g.scatter('mushrooms', 4, edge);
   return g.toLayout();
 }
 
@@ -302,8 +317,8 @@ export function buildCamp(seed: number): MapLayout {
     if (!ok) continue;
     g.rect(cx - 1, cy - 1, 3, 3, 'dirt');
     g.prop('campfire', cx, cy);
-    g.prop('rug', cx - 3, cy - 2, 1);
-    g.prop('rug', cx + 3, cy - 2, 1);
+    g.prop('tent', cx - 3, cy - 2);
+    g.prop('tent', cx + 3, cy - 2);
     g.prop('rug', cx, cy + 3);
     g.prop('crate', cx + 2, cy + 2);
     g.prop('crate', cx + 3, cy + 2);
@@ -316,6 +331,10 @@ export function buildCamp(seed: number): MapLayout {
   g.scatter('tree', 9, green);
   g.scatter('bush', 14, green);
   g.scatter('barrel', 2, (x, y) => g.is(x, y, 'dirt') && g.free(x, y));
+  g.scatter('rubble', 4, (x, y) => inRuin(x, y) && g.solidAround4(x, y) >= 1);
+  g.scatter('log', 1, green);
+  g.scatter('stump', 2, green);
+  g.webs(1, inRuin);
   return g.toLayout();
 }
 
@@ -381,5 +400,18 @@ export function buildBeach(seed: number): MapLayout {
   const green = (x: number, y: number) => g.is(x, y, 'grass') && g.solidAround4(x, y) === 0;
   g.scatter('tree', 9, green);
   g.scatter('bush', 10, green);
+  // Boot am Steg, Treibholz, Schilf an den Tümpeln.
+  for (const [x, y] of [
+    [p1 - 2, py - 1],
+    [p1 - 2, py + 2],
+    [p1 + 1, py],
+  ] as const)
+    if (g.is(x, y, 'water') && g.float('boat', x, y, 1)) break;
+  g.scatter('log', 1, onSand);
+  for (let t = 0, placed = 0; t < 90 && placed < 3; t++) {
+    const x = g.int(0, g.w - 1);
+    const y = g.int(0, g.h - 1);
+    if (g.is(x, y, 'water') && x < coastAt[y]! && g.float('reeds', x, y)) placed++;
+  }
   return g.toLayout();
 }

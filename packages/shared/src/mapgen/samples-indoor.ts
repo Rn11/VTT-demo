@@ -131,6 +131,8 @@ export function buildDungeon(seed: number): MapLayout {
   rooms.forEach((r, i) => decorateRoom(g, r, corr, i, rooms.length));
   // Gänge: etwas Schutt.
   g.scatter('bones', 3, (x, y) => corr.has(y * g.w + x) && !g.nearDoor(x, y));
+  g.scatter('rubble', 2, (x, y) => corr.has(y * g.w + x) && !g.nearDoor(x, y));
+  g.webs(3, (x, y) => g.is(x, y, 'stone'));
   return g.toLayout();
 }
 
@@ -196,14 +198,14 @@ const CRYPT: readonly string[] = [
   'xxZfffqx' + 'fffrrrfff' + 'xqfffZxx',
   'xxXffffE' + 'fffrrrfff' + 'EffffXxx',
   'xxffffZx' + 'fIfrrrfIf' + 'xZffffxx',
-  'xxXfZffx' + 'fffrrrfff' + 'xffZfXxx',
+  'xxXfOffx' + 'fffrrrfff' + 'xffOfXxx',
   X8 + 'fffrrrfff' + X8,
   X8 + 'fIfrrrfIf' + X8,
   X8 + 'fffrrrfff' + X8,
   'xxZfffqx' + 'fffrrrfff' + 'xqfffZxx',
   'xxYffffE' + 'fIfrrrfIf' + 'EffffYxx',
-  'xxfZfffx' + 'fffrrrfff' + 'xfffZfxx',
-  'xxXffZfx' + 'fffrrrfff' + 'xfZffXxx',
+  'xxfOfffx' + 'fffrrrfff' + 'xfffZfxx',
+  'xxXffZfx' + 'fffrrrfff' + 'xfOffXxx',
   X8 + 'fIfrrrfIf' + X8,
   X8 + 'qffrrrffq' + X8,
   'x'.repeat(12) + 'E' + 'x'.repeat(12),
@@ -218,13 +220,17 @@ const CRYPT_LEGEND: Legend = {
   q: ['stone', 'torch'],
   I: ['stone', 'pillar'],
   Z: ['stone', 'bones'],
+  O: ['stone', 'coffin'],
   X: ['stone', 'chest'],
   E: ['stone', 'door'],
   P: ['stone', 'stairs'],
 };
 
-export const buildCrypt = (seed: number): MapLayout =>
-  fromTemplate(CRYPT, CRYPT_LEGEND, seed).toLayout();
+export function buildCrypt(seed: number): MapLayout {
+  const g = fromTemplate(CRYPT, CRYPT_LEGEND, seed);
+  g.webs(4, (x, y) => g.is(x, y, 'stone'));
+  return g.toLayout();
+}
 
 // ---------- Festung ----------
 
@@ -237,7 +243,7 @@ function towerProps(g: Grid): void {
       g.prop('chair', x, 13, 2);
     }
   }
-  g.prop('statue', 14, 11);
+  g.prop('throne', 14, 11);
   g.prop('pillar', 10, 12);
   g.prop('pillar', 18, 12);
   g.prop('campfire', 9, 13);

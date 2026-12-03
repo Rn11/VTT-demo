@@ -69,6 +69,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 
 33. ✓ **[+] Karten-Baukasten + Beispielkarten:** Karten aus Kacheln malen (Räume, Türen, Objekte), 9 Vorlagen
     (Gewölbe, Höhle, Taverne, Wald, Dorf, Krypta, Lager, Küste, Turm), Wände/Türen fürs Sichtsystem automatisch.
+34. ✓ **[+] Baukasten verfeinert:** weiche, natürliche Ränder für Wald/Wasser/Höhle/Fels/Gras/Sand/Erde, 13 neue
+    Objekte (Brücke, Boot, Zelt, Baumstamm, Stumpf, Pilze, Schilf, Geröll, Sarg, Thron, Kessel, Spinnennetz, Kristalle).
 
 ## Später / offen
 
