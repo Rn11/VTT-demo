@@ -57,6 +57,6 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
 
 - Fortschritt und Nummern: `docs/ROADMAP.md` (Phasen 1–5, bis #52 umgesetzt: Nebel inkl. Pinsel, Licht, Wände, Türen,
   Sichtlinien, Kampf/Initiative, Uhren, Kartenstapel, Tagebuch, Chat-Befehle, englische UI).
-- Licht/Wände/Sichtlinien sind reine Darstellung im Client; Geheimes gehört unter den Nebel (serverseitig gefiltert).
+- Licht/Wände/Sichtlinien zeichnet der Client; Server filtert trotzdem pro Spieler (Kartenbild eingebrannt, Figuren/Wände nach Sicht: `apps/server/src/sight.ts`).
 - Bewusst nicht: Sprach-/Videochat.
 - Lizenz: noch offen (evtl. MIT).

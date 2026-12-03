@@ -11,7 +11,6 @@ import {
   PLAYER_COLORS,
   PORTRAITS,
   isDarkBurned,
-  darkView,
   type DarkView,
   type ErrorCode,
   type ErrorParams,
@@ -73,7 +72,8 @@ import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
 import { buildScene, sceneLayout } from './mapbuild';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
-import { visibleEntity, visibleMessage, type Viewer } from './visibility';
+import { visibleMessage, type Viewer } from './visibility';
+import { playerDarkView } from './sight';
 
 /** Höchstens so viele Einträge im Protokoll-Export. */
 const LOG_EXPORT_MAX = 20_000;
@@ -621,21 +621,18 @@ export async function buildApp(config: Config) {
     const active = scenes.find((sc) => sc.id === activeId);
     if (!active) return scenes.some(secret) ? 'deny' : 'raw';
     if (!secret(active)) return 'raw';
-    return { scene: active, dark: isDarkBurned(active) ? playerDarkView(active, viewer) : null };
+    return { scene: active, dark: isDarkBurned(active) ? darkViewFor(active, viewer) : null };
   };
 
   /** Licht der Figuren, die dieser Spieler sieht, samt Wänden und Sichtlinien (wie seine Karte). */
-  const playerDarkView = (scene: Scene, viewer: Viewer & { role: 'player' }): DarkView => {
-    const ctx = { activeSceneId: scene.id, activeFog: scene.fog };
+  const darkViewFor = (scene: Scene, viewer: Viewer & { role: 'player' }): DarkView => {
     const tokens = (
       db.prepare('SELECT * FROM tokens WHERE scene_id = ?').all(scene.id) as Record<
         string,
         unknown
       >[]
-    )
-      .map(toToken)
-      .filter((t) => visibleEntity(viewer, 'token', t, ctx));
-    return darkView(scene, tokens, viewer.playerId);
+    ).map(toToken);
+    return playerDarkView(scene, tokens, viewer.playerId);
   };
 
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {

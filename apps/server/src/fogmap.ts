@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { visibilityPolygon, type DarkView, type Fog, type Scene } from '@vtt/shared';
+import { sightReach, visibilityPolygon, type DarkView, type Fog, type Scene } from '@vtt/shared';
 
 /**
  * Kartenbild für Spieler mit eingebranntem Nebel: verdeckte Bereiche werden schwarz.
@@ -58,9 +58,6 @@ export function fogMaskSvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${base}"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}</g></svg>`;
 }
 
-/** Sicht reicht wie im Browser über die ganze Karte; nur Wände begrenzen sie. */
-const SIGHT_MARGIN = 1.05;
-
 const polygonSvg = (pts: readonly number[]): string => {
   const out: string[] = [];
   for (let i = 0; i + 1 < pts.length; i += 2) out.push(`${coord(pts[i]!)},${coord(pts[i + 1]!)}`);
@@ -102,7 +99,7 @@ export function maskLayers(
     .join('');
   out.push(layerSvg(lit, scene, w, h));
   if (dark.eyes.length && dark.walls.length) {
-    const reach = Math.hypot(scene.mapWidth, scene.mapHeight) * SIGHT_MARGIN;
+    const reach = sightReach(scene);
     const seen = dark.eyes
       .map((e) => polygonSvg(visibilityPolygon(e.x, e.y, reach, dark.walls)))
       .join('');

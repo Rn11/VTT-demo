@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { strToU8, zipSync } from 'fflate';
-import type { ClientMessage, ServerMessage } from '@vtt/shared';
+import type { ClientMessage, ServerMessage, Wall } from '@vtt/shared';
 import { attackD20 } from '@vtt/shared';
 import {
   Agent,
@@ -942,6 +942,132 @@ describe('Dunkelheit im Kartenbild', () => {
     )) as Extract<ServerMessage, { type: 'upsert'; kind: 'scene' }>;
     await g.act({ type: 'scene.activate', id: other.item.id }, isUp);
     expect((await alex.get(`/api/assets/${mapId}?d=3`)).status).toBe(404);
+  });
+});
+
+describe('Dunkelheit im Datenverkehr', () => {
+  it('schickt Spielern keine Figuren und Wände aus der Dunkelheit', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const scene = g.state.scenes.find((sc) => sc.id === g.state.adventure.activeSceneId)!;
+    const cell = scene.gridSize;
+    const isUp = (m: ServerMessage) => m.type === 'upsert';
+    g.send({ type: 'fog.update', sceneId: scene.id, enabled: false });
+    for (const t of g.state.tokens) g.send({ type: 'token.update', id: t.id, light: 0 });
+    await g.settle(g.messages.length);
+    const created = async (name: string, x: number, ownerPlayerId: string | null) => {
+      const m = (await g.act(
+        {
+          type: 'token.create',
+          sceneId: scene.id,
+          name,
+          assetId: null,
+          color: '#aa3333',
+          x,
+          y: 2 * cell,
+          size: 1,
+          hidden: false,
+          ownerPlayerId,
+        },
+        (x) => x.type === 'upsert' && x.kind === 'token' && x.item.name === name,
+      )) as Extract<ServerMessage, { type: 'upsert'; kind: 'token' }>;
+      return m.item;
+    };
+    const a0 = await connect(srv.base, adv.id, alex);
+    const alexId = a0.state.me.playerId!;
+    a0.close();
+    const own = await created('Alex', 2 * cell, alexId);
+    const ork = await created('Ork', 8 * cell, null);
+    const near: Wall = [4 * cell, 0, 4 * cell, 4 * cell];
+    const far: Wall = [
+      scene.mapWidth - 100,
+      scene.mapHeight - 50,
+      scene.mapWidth - 20,
+      scene.mapHeight - 50,
+    ];
+    await g.act({ type: 'walls.update', sceneId: scene.id, add: [...near] }, isUp);
+    await g.act({ type: 'walls.update', sceneId: scene.id, add: [...far] }, isUp);
+    await g.act({ type: 'scene.update', id: scene.id, darkness: 1 }, isUp);
+
+    // Stockfinster, kein Licht: eigene Figur ja, Ork nein; nur ertastete Wand nah an der Figur.
+    const a = await connect(srv.base, adv.id, alex);
+    expect(knownTokens(a)).toContain(own.id);
+    expect(knownTokens(a)).not.toContain(ork.id);
+    const playerScene = () => {
+      const last = [...a.messages]
+        .reverse()
+        .find((m) => m.type === 'upsert' && m.kind === 'scene' && m.item.id === scene.id);
+      return last && last.type === 'upsert' && last.kind === 'scene'
+        ? last.item
+        : a.state.scenes.find((sc) => sc.id === scene.id)!;
+    };
+    expect(playerScene().walls).toEqual([near]);
+
+    // Fackel an der eigenen Figur: die Wand verdeckt den Ork weiterhin.
+    await g.act({ type: 'token.update', id: own.id, light: 8 }, isUp);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).not.toContain(ork.id);
+
+    // Wand weg: Ork steht im Licht und taucht auf; ferne Wand bleibt unbekannt.
+    await g.act({ type: 'walls.update', sceneId: scene.id, clear: true }, isUp);
+    await g.act({ type: 'walls.update', sceneId: scene.id, add: [...far] }, isUp);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).toContain(ork.id);
+    expect(playerScene().walls).toEqual([]);
+
+    // Fackel aus: Ork verschwindet wieder. Leuchtender Ork bleibt sichtbar (man sieht das Licht).
+    await g.act({ type: 'token.update', id: own.id, light: 0 }, isUp);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).not.toContain(ork.id);
+    await g.act({ type: 'token.update', id: ork.id, light: 1 }, isUp);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).toContain(ork.id);
+
+    // Dämmerung: alles wie ohne Dunkelheit.
+    await g.act({ type: 'token.update', id: ork.id, light: 0 }, isUp);
+    await g.act({ type: 'scene.update', id: scene.id, darkness: 0.5 }, isUp);
+    await a.settle(a.messages.length);
+    expect(knownTokens(a)).toContain(ork.id);
+    expect(playerScene().walls).toEqual([far]);
+  });
+
+  it('setzt die Figur zurück, wenn sie an einer unbekannten Wand hängen bleibt', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const scene = g.state.scenes.find((sc) => sc.id === g.state.adventure.activeSceneId)!;
+    const cell = scene.gridSize;
+    const isUp = (m: ServerMessage) => m.type === 'upsert';
+    const own = (
+      (await g.act(
+        {
+          type: 'token.create',
+          sceneId: scene.id,
+          name: 'Alex',
+          assetId: null,
+          color: '#3333aa',
+          x: 2 * cell,
+          y: 2 * cell,
+          size: 1,
+          hidden: false,
+          ownerPlayerId: a.state.me.playerId,
+        },
+        (m) => m.type === 'upsert' && m.kind === 'token' && m.item.name === 'Alex',
+      )) as Extract<ServerMessage, { type: 'upsert'; kind: 'token' }>
+    ).item;
+    const wx = 10 * cell;
+    await g.act({ type: 'walls.update', sceneId: scene.id, add: [wx, 0, wx, 4 * cell] }, isUp);
+    await g.act({ type: 'scene.update', id: scene.id, darkness: 1 }, isUp);
+    await a.settle(a.messages.length);
+    const back = a.next((m) => m.type === 'upsert' && m.kind === 'token' && m.item.id === own.id);
+    const err = a.next(isError);
+    a.send({ type: 'token.move', id: own.id, x: 12 * cell, y: 2 * cell });
+    await expect(back).resolves.toMatchObject({ item: { x: own.x, y: own.y } });
+    await expect(err).resolves.toMatchObject({ code: 'blockedByWall' });
   });
 });
 

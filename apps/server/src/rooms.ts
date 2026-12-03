@@ -8,7 +8,7 @@ import type {
   ServerMessage,
   Snapshot,
 } from '@vtt/shared';
-import { audioForPlayer } from '@vtt/shared';
+import { audioForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, getOne, loadAdventureData, toScene, toToken } from './repo';
 import {
@@ -16,6 +16,7 @@ import {
   visibleCombat,
   visibleEntity,
   visibleMessage,
+  visibilityContext,
   type Viewer,
   type VisibilityContext,
 } from './visibility';
@@ -42,6 +43,10 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   journal: 'journal',
   compendium: 'compendium',
 };
+
+/** Vergleichsschlüssel der (gefilterten) Wände und Türen einer Szene. */
+const wallsKey = (sc: Pick<EntityMap['scene'], 'walls' | 'doors'>): string =>
+  JSON.stringify([sc.walls, sc.doors]);
 
 function knownFromSnapshot(state: Snapshot): Map<EntityKind, Set<string>> {
   const map = new Map<EntityKind, Set<string>>();
@@ -118,9 +123,21 @@ export class Rooms {
     return ids.delete(msg.id);
   }
 
+  /** Zuletzt gesendete Wände/Türen je Verbindung und Szene (gefiltert, siehe sight.ts). */
+  private sentWalls = new WeakMap<Conn, Map<string, string>>();
+
   send(conn: Conn, msg: ServerMessage): void {
     if (conn.ws.readyState !== conn.ws.OPEN) return;
-    if (this.track(conn, msg)) conn.ws.send(JSON.stringify(msg));
+    if (!this.track(conn, msg)) return;
+    if (msg.type === 'snapshot') {
+      this.sentWalls.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, wallsKey(sc)])));
+    } else if (msg.type === 'upsert' && msg.kind === 'scene') {
+      const sc = msg.item as EntityMap['scene'];
+      let m = this.sentWalls.get(conn);
+      if (!m) this.sentWalls.set(conn, (m = new Map()));
+      m.set(sc.id, wallsKey(sc));
+    }
+    conn.ws.send(JSON.stringify(msg));
   }
 
   sendSnapshot(conn: Conn): void {
@@ -142,17 +159,16 @@ export class Rooms {
   }
 
   /**
-   * Nach einer Nebeländerung: Spieler bekommen nur Figuren, die auftauchen oder verschwinden,
-   * statt eines kompletten Gesamtzustands bei jedem Pinselstrich.
+   * Nach Nebel-, Licht-, Wand- oder Figurenänderung: Spieler bekommen nur Figuren, die auftauchen
+   * oder verschwinden, und die Szene nur, wenn sich ihre sichtbaren Wände/Türen ändern – statt
+   * eines kompletten Gesamtzustands bei jedem Pinselstrich oder Schritt.
    */
-  refreshTokenVisibility(adventureId: string): void {
+  refreshPlayerViews(adventureId: string): void {
     const ctx = this.visibilityContext(adventureId);
     if (!ctx.activeSceneId) return;
-    const tokens = (
-      this.db
-        .prepare('SELECT * FROM tokens WHERE scene_id = ? AND adventure_id = ?')
-        .all(ctx.activeSceneId, adventureId) as Record<string, unknown>[]
-    ).map(toToken);
+    const scene = getOne(this.db, 'scenes', toScene, ctx.activeSceneId, adventureId);
+    if (!scene) return;
+    const tokens = this.sceneTokens(adventureId, scene.id);
     for (const c of this.connections(adventureId)) {
       if (c.viewer.role !== 'player') continue;
       const known = this.known.get(c)?.get('token');
@@ -162,7 +178,30 @@ export class Rooms {
         if (v && !knows) this.send(c, { type: 'upsert', kind: 'token', item: v });
         else if (!v && knows) this.send(c, { type: 'remove', kind: 'token', id: t.id });
       }
+      const sc = visibleEntity(c.viewer, 'scene', scene, ctx);
+      if (sc && this.sentWalls.get(c)?.get(sc.id) !== wallsKey(sc))
+        this.send(c, { type: 'upsert', kind: 'scene', item: sc });
     }
+  }
+
+  private sceneTokens(adventureId: string, sceneId: string) {
+    return (
+      this.db
+        .prepare('SELECT * FROM tokens WHERE scene_id = ? AND adventure_id = ?')
+        .all(sceneId, adventureId) as Record<string, unknown>[]
+    ).map(toToken);
+  }
+
+  /** Nach Änderungen an Figuren/Szenen: Sicht der Spieler nachziehen, wo sie davon abhängt. */
+  private afterChange(adventureId: string, kind: EntityKind): void {
+    if (kind === 'scene') return this.refreshPlayerViews(adventureId);
+    if (kind !== 'token') return;
+    // Figuren bewegen Licht und Augen: nur in eingebrannter Dunkelheit hängt Fremdes davon ab.
+    const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
+    const active = activeSceneId
+      ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
+      : null;
+    if (active && isDarkBurned(active)) this.refreshPlayerViews(adventureId);
   }
 
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */
@@ -171,7 +210,15 @@ export class Rooms {
     const active = activeSceneId
       ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
       : null;
-    return { activeSceneId, activeFog: active?.fog ?? null };
+    return visibilityContext(activeSceneId, active, () =>
+      active ? this.sceneTokens(adventureId, active.id) : [],
+    );
+  }
+
+  /** Aktuelle (gefilterte) Fassung an eine Verbindung, z. B. nach abgelehnter Bewegung. */
+  sendEntity<K extends EntityKind>(conn: Conn, kind: K, item: EntityMap[K]): void {
+    const v = visibleEntity(conn.viewer, kind, item, this.visibilityContext(conn.adventureId));
+    if (v) this.send(conn, { type: 'upsert', kind, item: v } as ServerMessage);
   }
 
   broadcastEntity<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
@@ -181,6 +228,7 @@ export class Rooms {
       if (v) this.send(c, { type: 'upsert', kind, item: v } as ServerMessage);
       else this.send(c, { type: 'remove', kind, id: item.id });
     }
+    this.afterChange(adventureId, kind);
   }
 
   /**
@@ -200,6 +248,7 @@ export class Rooms {
       else if (visibleEntity(c.viewer, kind, before, ctx))
         this.send(c, { type: 'remove', kind, id: after.id });
     }
+    this.afterChange(adventureId, kind);
   }
 
   /** Neues Objekt nur an Empfänger, die es sehen (kein `remove` an andere: verrät keine Existenz). */
@@ -209,6 +258,7 @@ export class Rooms {
       const v = visibleEntity(c.viewer, kind, item, ctx);
       if (v) this.send(c, { type: 'upsert', kind, item: v } as ServerMessage);
     }
+    this.afterChange(adventureId, kind);
   }
 
   /** Entfernung nur an Empfänger, die das Objekt sehen durften (verrät keine Geheimnisse). */
@@ -221,10 +271,12 @@ export class Rooms {
     for (const c of this.connections(adventureId))
       if (visibleEntity(c.viewer, kind, item, ctx))
         this.send(c, { type: 'remove', kind, id: item.id });
+    this.afterChange(adventureId, kind);
   }
 
   broadcastRemove(adventureId: string, kind: EntityKind, id: string): void {
     for (const c of this.connections(adventureId)) this.send(c, { type: 'remove', kind, id });
+    this.afterChange(adventureId, kind);
   }
 
   broadcastMessage(adventureId: string, message: Message): void {

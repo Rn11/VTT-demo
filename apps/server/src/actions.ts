@@ -535,9 +535,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const s = scene(msg.sceneId);
       const fog = nextFog(s.fog ?? EMPTY_FOG, msg);
       db.prepare('UPDATE scenes SET fog = ? WHERE id = ?').run(JSON.stringify(fog), s.id);
+      // Figuren können unter dem Nebel verschwinden oder auftauchen (broadcastEntity zieht nach).
       rooms.broadcastEntity(advId, 'scene', { ...s, fog });
-      // Figuren können unter dem Nebel verschwinden oder auftauchen.
-      if (s.id === adv.activeSceneId) rooms.refreshTokenVisibility(advId);
       return;
     }
     case 'walls.update': {
@@ -705,7 +704,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (!isGm) {
         const sc = scene(t.sceneId);
         const blockers = blockingWalls(sc.walls, sc.doors);
-        if (crossesWall(t.x, t.y, msg.x, msg.y, blockers)) throw new ActionError('blockedByWall');
+        if (crossesWall(t.x, t.y, msg.x, msg.y, blockers)) {
+          // Unbekannte Wand (im Dunkeln nicht übertragen): Figur beim Spieler zurücksetzen.
+          rooms.sendEntity(conn, 'token', t);
+          throw new ActionError('blockedByWall');
+        }
       }
       update(db, 'tokens', msg.id, { x: msg.x, y: msg.y });
       rooms.broadcastEntity(advId, 'token', { ...t, x: msg.x, y: msg.y });
