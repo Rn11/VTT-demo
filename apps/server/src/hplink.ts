@@ -3,6 +3,8 @@ import {
   SENSES,
   TOKEN_HP_MAX,
   TOKEN_HP_MIN,
+  exhaustionHpMax,
+  exhaustionLevel,
   getTemplate,
   metersToCells,
   type Character,
@@ -39,7 +41,9 @@ export function hpFromSheet(
   t: Pick<Token, 'hp' | 'hpMax' | 'hpTemp'>,
 ): { hp: number | null; hpMax: number | null; hpTemp: number | null } {
   const hp = sheetNumber(c.values['hp']);
-  const max = sheetNumber(c.values['hpMax'], 1);
+  const raw = sheetNumber(c.values['hpMax'], 1);
+  // Erschöpfung ab Stufe 4 halbiert das Maximum.
+  const max = raw === null ? null : exhaustionHpMax(raw, exhaustionLevel(c.values));
   const temp = sheetHasField(c, 'hpTemp') ? sheetNumber(c.values['hpTemp'], 0) : t.hpTemp;
   return { hp: hp ?? t.hp, hpMax: max ?? t.hpMax, hpTemp: tempOrNull(temp) };
 }

@@ -1,6 +1,5 @@
 import {
-  saveModifier,
-  signed,
+  saveExpression,
   rollDice,
   type Combat,
   type CombatEffect,
@@ -150,8 +149,7 @@ export function endTurnSaves(ctx: ConditionCtx, combat: Combat, rng: Rng): Comba
   const ended: CombatEffect[] = [];
   for (const e of c.effects) {
     if (!e.save) continue;
-    const mod = saveModifier(ch ?? null, e.save.ability);
-    const roll = rollDice(mod === 0 ? 'd20' : `d20${signed(mod)}`, rng);
+    const roll = rollDice(saveExpression(ch ?? null, e.save.ability), rng);
     const success = roll.total >= e.save.dc;
     if (success) ended.push(e);
     const params = { name: c.name, effect: e.name, dc: e.save.dc };

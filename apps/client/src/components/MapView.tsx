@@ -15,6 +15,7 @@ import {
   type Wall,
   darkReach,
   inDarkZone,
+  exhaustionLevel,
 } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
@@ -449,6 +450,7 @@ class MapRenderer {
         onTurn,
         animate,
         motion: !useMotion.getState().reduced,
+        exhaustion: tok.characterId ? exhaustionLevel(s.characters[tok.characterId]?.values) : 0,
       });
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
       const settling = this.dropped?.id === tok.id && now < this.dropped.until;

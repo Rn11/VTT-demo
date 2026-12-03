@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
+  exhaustedExpression,
+  exhaustionLevel,
   MAX_COMBATANTS,
   MAX_EFFECTS,
   fieldRollExpression,
@@ -111,10 +113,11 @@ function initiativeExpression(ctx: CombatCtx, c: Combatant): string {
   const field = getTemplate(ch.templateId)
     .sections.flatMap((s) => s.fields)
     .find((f) => f.key === INITIATIVE_FIELD);
-  return (
+  const expr =
     (field && fieldRollExpression(field, ch.values[INITIATIVE_FIELD], ch.values)) ??
-    DEFAULT_INITIATIVE
-  );
+    DEFAULT_INITIATIVE;
+  // Initiative ist ein GE-Attributswurf: Erschöpfung gibt Nachteil.
+  return exhaustedExpression(expr, exhaustionLevel(ch.values), 'check');
 }
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem Spieler? */

@@ -1,6 +1,9 @@
 import {
   HIT_DICE_TEMPLATES,
   SLOT_TEMPLATES,
+  effectiveHpMax,
+  exhaustionEffects,
+  exhaustionLevel,
   fieldNumber,
   hitDicePools,
   SPELL_LEVEL_MAX,
@@ -11,7 +14,27 @@ import {
   type RestKind,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
+
+const EFFECT_TEXT: Record<ReturnType<typeof exhaustionEffects>[number], TextKey> = {
+  checks: 'exhaustionChecks',
+  speedHalf: 'exhaustionSpeedHalf',
+  attacksSaves: 'exhaustionAttacksSaves',
+  hpHalf: 'exhaustionHpHalf',
+  speedZero: 'exhaustionSpeedZero',
+  dead: 'exhaustionDead',
+};
+
+/** Erschöpfung: Stufe und was sie gerade bewirkt (der Server wendet es automatisch an). */
+function ExhaustionNote({ level }: { level: number }) {
+  if (level <= 0) return null;
+  const effects = exhaustionEffects(level).map((e) => t(EFFECT_TEXT[e]));
+  return (
+    <p className="small exhaustion-note" data-testid="exhaustion-note" title={t('exhaustionHint')}>
+      <strong>{t('exhaustion', { level })}</strong>: {effects.join(' · ')}
+    </p>
+  );
+}
 
 const LEVELS = Array.from({ length: SPELL_LEVEL_MAX }, (_, i) => i + 1);
 
@@ -29,17 +52,19 @@ function slotValue(raw: string): number | '' {
 export function SheetResources({ c, editable }: { c: Character; editable: boolean }) {
   const hasSlots = SLOT_TEMPLATES.has(c.templateId);
   const slots = spellSlots(c.values);
-  if (!editable && slots.length === 0) return null;
+  const exhaustion = exhaustionLevel(c.values);
+  if (!editable && slots.length === 0 && exhaustion === 0) return null;
   const set = (values: Character['values']) => send({ type: 'character.update', id: c.id, values });
   const rest = (kind: RestKind) => send({ type: 'character.rest', id: c.id, kind });
   const shown = editable ? LEVELS : slots.map((s) => s.level);
   const pools = HIT_DICE_TEMPLATES.has(c.templateId) ? hitDicePools(c) : [];
-  const hpMax = fieldNumber(c.values['hpMax']);
+  const hpMax = effectiveHpMax(c.values);
   const hpFull = hpMax !== null && hpMax > 0 && (fieldNumber(c.values['hp']) ?? 0) >= hpMax;
 
   return (
     <fieldset className="sheet-resources" data-testid="sheet-resources">
       <legend>{hasSlots ? t('spellSlots') : t('rest')}</legend>
+      <ExhaustionNote level={exhaustion} />
       {hasSlots && (
         <div className="slot-grid" role="group" aria-label={t('spellSlots')}>
           {shown.map((level) => {

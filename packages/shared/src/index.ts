@@ -46,3 +46,4 @@ export * from './rest';
 export * from './armor';
 export * from './magic';
 export * from './chargen';
+export * from './exhaustion';

@@ -149,6 +149,23 @@ Ist nichts mehr übrig, ist der Knopf gesperrt (Hinweis beim Überfahren); Anzah
 - **Lange Rast:** gibt die Hälfte aller Trefferwürfel zurück (mindestens 1, große zuerst), senkt **Erschöpfung (0–6)** um 1 und setzt die Todesrettungen auf 0.
 - Ausgegebene Würfel speichert der Bogen je Größe (`hdSpent10` …); alte Bögen starten voll, ohne Migration.
 
+##### Erschöpfung wirkt automatisch
+
+Das Feld **Erschöpfung (0–6)** wirkt nach SRD 5.1, die Stufen addieren sich. Der Server wendet sie an:
+
+| Stufe | Wirkung                                   | Wo                                                                                   |
+| ----- | ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1     | Nachteil bei Attributswürfen              | Attribut-/Fertigkeitswürfe vom Bogen, Initiative, Verstecken                         |
+| 2     | Bewegung halbiert                         | Bewegungszähler im Kampf                                                             |
+| 3     | Nachteil bei Angriffen und Rettungswürfen | Waffen-/Bogenangriffe, Rettungswürfe (Zauber, Zustände, Konzentration, Todesrettung) |
+| 4     | TP-Maximum halbiert                       | Figur zeigt das halbe Maximum, zu hohe TP sinken; das Feld „TP maximal“ bleibt       |
+| 5     | Bewegung 0                                | Bewegungszähler im Kampf                                                             |
+| 6     | Tod                                       | Zustand „tot“ an Bogen und Figur, Meldung im Protokoll                               |
+
+- Gewählter Vorteil hebt den Nachteil auf. Bei Angriffen steht der Grund unter dem Wurf („Nachteil: Erschöpfung“).
+- Bogen zeigt unter **Rast** Stufe und Wirkungen, die Figur eine kleine orange Ziffer am Rand.
+- Lange Rast senkt um 1 und heilt bis zum dann gültigen Maximum. Frei getippte Würfe im Chat bleiben unverändert.
+
 #### Gruppenrast (Spielleitung)
 
 Im Reiter **Charaktere** stehen für die Spielleitung **☕ Kurze Rast** und **🌙 Lange Rast** für alle Spielercharaktere auf einmal (NSC bleiben außen vor). Das Protokoll meldet „Die Gruppe hält eine … Rast“.

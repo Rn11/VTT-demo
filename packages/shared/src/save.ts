@@ -1,4 +1,5 @@
-import type { RollResult } from './dice';
+import { applyAdvantage, type Advantage, type RollResult } from './dice';
+import { exhaustionLevel, exhaustionMode } from './exhaustion';
 import { abilityModifier, fieldBonus, getTemplate } from './sheets';
 import type { Character, Condition } from './types';
 import type { DamageType, Defense } from './damage';
@@ -199,6 +200,20 @@ export function saveModifier(
   if (field) return fieldBonus(field, values[key], values) ?? 0;
   const score = num(values[ability]);
   return score === null ? 0 : abilityModifier(score);
+}
+
+/**
+ * Würfelausdruck für einen Rettungswurf (W20 + Bonus). `mode` = Vorteil/Nachteil aus der Lage
+ * (z. B. Ausweichen); Erschöpfung ab Stufe 3 gibt Nachteil.
+ */
+export function saveExpression(
+  c: (Pick<Character, 'templateId' | 'values'> & { items?: readonly SheetItem[] }) | null,
+  ability: SaveAbility,
+  mode: Advantage = 'normal',
+): string {
+  const mod = saveModifier(c, ability);
+  const base = mod === 0 ? 'd20' : `d20${mod < 0 ? mod : `+${mod}`}`;
+  return applyAdvantage(base, exhaustionMode(mode, exhaustionLevel(c?.values), 'save'));
 }
 
 /** Zauber-SG eines Bogens: Feld `spellDc`, sonst 8 + Übung + bester Modifikator aus IN/WE/CH. */

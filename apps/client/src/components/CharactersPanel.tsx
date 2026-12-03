@@ -3,6 +3,7 @@ import {
   DAMAGE_TYPE_TEMPLATE,
   germanExpression,
   hasD20,
+  sheetRollKind,
   magicEffects,
   magicValues,
   type Character,
@@ -189,6 +190,7 @@ function Sheet({ c }: { c: Character }) {
       label: sheetText(field.label),
       as: c.id,
       ...(target !== null ? { target } : {}),
+      ...(sheetRollKind(field) ? { rollKind: sheetRollKind(field) } : {}),
     });
 
   const place = () => {

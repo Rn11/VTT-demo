@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
+  exhaustedExpression,
+  exhaustionLevel,
   CUNNING_ACTIONS,
   adjacent,
   characterQuickRolls,
@@ -349,7 +351,10 @@ function postHideDetail(ctx: CombatCtx, seen: readonly Watcher[]): void {
  * und Ergebnis, Werte und Sicht der Feinde nur die SL.
  */
 function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character | undefined): void {
-  const roll = rollDice(stealthExpression(sheet), rng);
+  const roll = rollDice(
+    exhaustedExpression(stealthExpression(sheet), exhaustionLevel(sheet?.values), 'check'),
+    rng,
+  );
   const side = playerSide(ctx, cur, sheet);
   const secret = ctx.rooms.combatantSecret(ctx.adv.id, cur) || !side;
   ctx.post({

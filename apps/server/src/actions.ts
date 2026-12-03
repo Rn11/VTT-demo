@@ -1,5 +1,10 @@
 import { randomInt } from 'node:crypto';
 import {
+  EXHAUSTION_DEAD,
+  effectiveHpMax,
+  exhaustedExpression,
+  exhaustionHpClamp,
+  exhaustionLevel,
   ABILITY_ROLL_EXPRESSION,
   ChargenError,
   buildCharacter,
@@ -102,7 +107,7 @@ import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
-import { resolveAttack } from './attack';
+import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { deathAfterHp, rollDeathSave } from './deathsave';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
@@ -493,7 +498,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     const values = { ...c.values };
     // null = LP leeren; `hpMax`/`hpTemp` nur, wenn der Bogen so ein Feld kennt.
     if (hp !== undefined) values['hp'] = hp ?? '';
-    if (hpMax !== undefined && sheetHasField(c, 'hpMax')) values['hpMax'] = hpMax ?? '';
+    // Figur zeigt das durch Erschöpfung halbierte Maximum: unverändert zurück = nicht überschreiben.
+    const shownMax = hpMax !== undefined && hpMax !== null && hpMax === effectiveHpMax(c.values);
+    if (hpMax !== undefined && !shownMax && sheetHasField(c, 'hpMax'))
+      values['hpMax'] = hpMax ?? '';
     if (hpTemp !== undefined && sheetHasField(c, 'hpTemp')) values['hpTemp'] = hpTemp ?? '';
     update(db, 'characters', charId, { data: JSON.stringify(values) });
     rooms.broadcastEntity(advId, 'character', character(charId));
@@ -502,6 +510,22 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const writeConditionsToSheet = (charId: string, conditions: readonly string[]) => {
     update(db, 'characters', charId, { conditions: JSON.stringify(conditions) });
     rooms.broadcastEntity(advId, 'character', character(charId));
+  };
+  /** Erschöpfung Stufe 6 erreicht: Charakter stirbt (Zustand „tot“ an Bogen und Figuren). */
+  const exhaustionDeath = (before: Character, after: Character) => {
+    const level = exhaustionLevel(after.values);
+    if (level < EXHAUSTION_DEAD || exhaustionLevel(before.values) >= EXHAUSTION_DEAD) return;
+    if (after.conditions.includes('dead')) return;
+    setSheetCondition(conditionCtxOf(ctx), after.id, 'dead', true);
+    addMessage(ctx, {
+      kind: 'system',
+      text: `${after.name} stirbt an Erschöpfung.`,
+      i18n: { key: 'logExhaustionDeath', params: { name: after.name } },
+      roll: null,
+      hidden: after.ownerPlayerId === null,
+      characterName: null,
+      target: null,
+    });
   };
   /** Verknüpfte Figuren auf den Stand des Bogens bringen; `touchedId` wird immer verteilt. */
   const syncTokensFromSheet = (charId: string, touchedId?: string) => {
@@ -1131,7 +1155,9 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       // RK folgt Ausrüstung und Attributen (wenn automatisch).
       const ac = acAfterUpdate(c, { ...c, values: next, items: items ?? c.items }, sent);
       if (sent || Object.keys(ac).length > 0) {
-        const merged = { ...next, ...ac };
+        // Mehr Erschöpfung (ab Stufe 4): TP auf das halbierte Maximum senken.
+        const clamp = sent && 'exhaustion' in sent ? exhaustionHpClamp(next) : {};
+        const merged = { ...next, ...ac, ...clamp };
         if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
         if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
@@ -1149,9 +1175,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       rooms.broadcastEntity(advId, 'character', after);
       if (
         msg.conditions ||
-        (msg.values && ['hp', 'hpMax', 'hpTemp', ...SENSES].some((k) => k in msg.values!))
+        (msg.values &&
+          ['hp', 'hpMax', 'hpTemp', 'exhaustion', ...SENSES].some((k) => k in msg.values!))
       )
         syncTokensFromSheet(msg.id);
+      exhaustionDeath(c, after);
       sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions));
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
@@ -1304,6 +1332,15 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     }
     case 'dice.roll': {
       const characterName = speakerName(ctx, msg.as);
+      // W20-Wurf vom Bogen: Erschöpfung des Sprechers gibt Nachteil (Attribut ab 1, sonst ab 3).
+      const plainExpression = (m: typeof msg): string =>
+        m.rollKind && m.as
+          ? exhaustedExpression(
+              m.expression,
+              attacker({ db, advId }, null, m.as).exhaustion,
+              m.rollKind,
+            )
+          : m.expression;
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
         const attackCtx = {
@@ -1322,7 +1359,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
         const { roll, attack, used } = msg.attack
           ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
-          : { roll: rollDice(msg.expression, rng), attack: null, used: null };
+          : { roll: rollDice(plainExpression(msg), rng), attack: null, used: null };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
         const slot = release?.readied.spell
           ? (release.readied.slot ?? null)

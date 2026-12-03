@@ -1,5 +1,6 @@
 import type { Condition } from './types';
 import { FT_TO_M } from './range';
+import { exhaustionLevel, exhaustionSpeed } from './exhaustion';
 
 /**
  * Bewegung im Kampf (D&D 5e): Bewegungsrate je Zug in Metern, Spurt verdoppelt,
@@ -29,14 +30,16 @@ function sheetMeters(raw: unknown): number | null {
 
 /**
  * Bewegungsrate aus Bogenwerten (Feld `speed`); null, wenn nicht gesetzt. Fliegt die Figur
- * (Zustand „fliegend“) und hat eine Flugbewegung (`flySpeed`), zählt diese.
+ * (Zustand „fliegend“) und hat eine Flugbewegung (`flySpeed`), zählt diese. Erschöpfung wirkt mit.
  */
 export function speedFromValues(
   values: Readonly<Record<string, unknown>> | undefined,
   conditions: readonly Condition[] = [],
 ): number | null {
   const fly = conditions.includes('flying') ? sheetMeters(values?.['flySpeed']) : null;
-  return fly !== null && fly > 0 ? fly : sheetMeters(values?.['speed']);
+  const base = fly !== null && fly > 0 ? fly : sheetMeters(values?.['speed']);
+  // Erschöpfung: Stufe 2 halbiert, ab Stufe 5 keine Bewegung.
+  return base === null ? null : exhaustionSpeed(base, exhaustionLevel(values));
 }
 
 /** Erlaubte Bewegung in diesem Zug (Meter). */

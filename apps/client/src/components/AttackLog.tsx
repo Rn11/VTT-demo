@@ -28,6 +28,7 @@ const SITUATION: Record<SituationSource['reason'], TextKey> = {
   help: 'advHelp',
   unseenTarget: 'advUnseenTarget',
   unseenAttacker: 'advUnseenAttacker',
+  exhaustion: 'advExhaustion',
 };
 
 function sourceText(x: AdvantageSource): string {

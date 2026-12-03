@@ -40,6 +40,7 @@ function attackWith(c: Character, it: SheetItem): void {
     expression: a.attack,
     label: it.name,
     as: c.id,
+    rollKind: 'attack',
     use: itemUse(c, it) ?? undefined,
     attack: targetIds.length
       ? {
