@@ -60,6 +60,8 @@ Mit **Für alle zeigen** sehen die anderen dein Lineal mit.
 
 Über Figuren zeigen Balken die Lebenspunkte (bei eigenen Figuren immer, bei anderen nur, wenn die SL sie freigibt) und Symbole die Zustände. Ein Schloss heißt: Die Figur ist gesperrt und lässt sich gerade nicht ziehen.
 
+Eigene Figur anklicken: unten rechts **Betrag** eintippen, dann **Schaden**, **Halb** oder **Heilen**. Fremde Figur anklicken macht sie zum **Angriffsziel**: Angriffs-Schnellwürfe (🎯) prüfen dann, ob du triffst, und würfeln den Schaden mit, siehe [Kampf](Kampf#angriffe-mit-ziel).
+
 ### Nebel
 
 ![Spielersicht mit Nebel: nur aufgedeckte Bereiche sind zu sehen](bilder/nebel-spieler.webp)

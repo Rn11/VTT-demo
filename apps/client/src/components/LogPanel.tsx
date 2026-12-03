@@ -20,6 +20,8 @@ import { rollDrama } from '../lib/rollDrama';
 import { Icon } from './Icon';
 import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
+import { AttackLog } from './AttackLog';
+import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
 
@@ -123,9 +125,9 @@ function RollBody({ m }: { m: Message }) {
   );
 }
 
-/** SL: Wurfsumme als Schaden/Heilung auf die ausgewählten Figuren (nur bei Auswahl sichtbar). */
+/** Wurfsumme als Schaden/Heilung auf die ausgewählten Figuren (Spieler: nur eigene). */
 function RollHp({ total }: { total: number }) {
-  const ids = useGame(useShallow((s) => (s.me?.role === 'gm' ? hpTargets(s) : [])));
+  const ids = useGame(useShallow(hpTargets));
   if (!ids.length || total <= 0) return null;
   return (
     <div className="msg-hp" data-testid="roll-hp">
@@ -177,7 +179,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
       {m.kind === 'roll' && m.roll ? (
         <>
           <RollBody m={m} />
-          <RollHp total={m.roll.total} />
+          {m.attack ? <AttackLog attack={m.attack} /> : <RollHp total={m.roll.total} />}
         </>
       ) : (
         <div className="msg-text">{messageText(m)}</div>
@@ -323,7 +325,14 @@ export function LogPanel() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
-  const roll = (expression: string, fixedLabel?: string) => {
+  const targets = useGame(useShallow((s) => attackTargets(s, speaker)));
+  const names = useGame((s) => targetNames(s, targets));
+
+  const roll = (
+    expression: string,
+    fixedLabel?: string,
+    attack?: ReturnType<typeof quickAttack>,
+  ) => {
     if (!expression.trim()) return;
     const sent = send({
       type: 'dice.roll',
@@ -331,6 +340,7 @@ export function LogPanel() {
       label: fixedLabel ?? (label.trim() || undefined),
       hidden,
       as: speaker,
+      attack,
     });
     if (!sent) return;
     setLabel('');
@@ -391,17 +401,21 @@ export function LogPanel() {
         <SpeakerSelect />
         {quickRolls && quickRolls.length > 0 && (
           <div className="quick-rolls" data-testid="quick-rolls">
-            {quickRolls.map((q, i) => (
-              <button
-                key={i}
-                type="button"
-                className="small secondary"
-                title={q.expression}
-                onClick={() => roll(q.expression, q.label)}
-              >
-                <Icon name="dice" /> {q.label}
-              </button>
-            ))}
+            {quickRolls.map((q, i) => {
+              const attack = quickAttack(quickRolls, i, targets);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className={`small ${attack ? '' : 'secondary'}`}
+                  title={attack ? t('attackHint', { names }) : q.expression}
+                  onClick={() => roll(q.expression, q.label, attack)}
+                >
+                  <Icon name="dice" /> {q.label}
+                  {attack && ' 🎯'}
+                </button>
+              );
+            })}
           </div>
         )}
         <div className="advantage" role="group" title={t('advHint')}>

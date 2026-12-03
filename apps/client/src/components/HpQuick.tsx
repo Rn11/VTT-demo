@@ -14,9 +14,14 @@ const CHANGES: { change: HpChange; label: TextKey; hint: TextKey; sign: string }
 const hasHp = (tok: Token | undefined): tok is Token =>
   !!tok && (tok.hp !== null || tok.hpMax !== null);
 
-/** Ausgewählte Figuren der SL, die Lebenspunkte haben. */
+/** Ausgewählte Figuren mit Lebenspunkten; Spieler nur eigene (Server prüft ebenso). */
 export function hpTargets(s: GameState): string[] {
-  return s.selectedTokenIds.filter((id) => hasHp(s.tokens[id]));
+  const me = s.me;
+  return s.selectedTokenIds.filter((id) => {
+    const tok = s.tokens[id];
+    if (!hasHp(tok)) return false;
+    return me?.role === 'gm' || (!!me?.playerId && tok.ownerPlayerId === me.playerId);
+  });
 }
 
 /** Schaden/Heilung auf Figuren schicken (Server rechnet, schreibt verknüpfte Bögen mit). */

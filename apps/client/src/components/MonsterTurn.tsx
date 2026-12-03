@@ -6,6 +6,7 @@ import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { isOwn } from './CombatPanel';
 import { Icon } from './Icon';
+import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 
 const QUICK_DICE = [20, 12, 10, 8, 6, 4] as const;
 const NO_QUICK_ROLLS: QuickRoll[] = [];
@@ -31,6 +32,14 @@ function gmTurn(s: GameState) {
 export function MonsterTurn() {
   // useShallow: Selektor liefert ein neues Objekt, Inhalt ist aber stabil.
   const turn = useGame(useShallow(gmTurn));
+  // Ziele: ausgewählte Figuren außer dem Monster selbst.
+  const targets = useGame(
+    useShallow((s) => {
+      const tk = gmTurn(s);
+      return tk ? attackTargets(s, tk.speaker).filter((id) => id !== tk.c.tokenId) : [];
+    }),
+  );
+  const names = useGame((s) => targetNames(s, targets));
   const [expr, setExpr] = useState('');
   const [label, setLabel] = useState('');
   const [hiddenOverride, setHidden] = useState<boolean | null>(null);
@@ -43,7 +52,11 @@ export function MonsterTurn() {
   // Verborgene Monster würfeln standardmäßig verdeckt.
   const hidden = hiddenOverride ?? c.hidden;
 
-  const roll = (expression: string, fixedLabel?: string) => {
+  const roll = (
+    expression: string,
+    fixedLabel?: string,
+    attack?: ReturnType<typeof quickAttack>,
+  ) => {
     if (!expression.trim()) return;
     const text = (fixedLabel ?? label).trim();
     send({
@@ -52,8 +65,10 @@ export function MonsterTurn() {
       label: text || undefined,
       hidden,
       as: speaker,
+      attack,
     });
   };
+  const hasAttacks = quickRolls.some((_, i) => quickAttack(quickRolls, i, ['x']) !== undefined);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     roll(expr);
@@ -92,17 +107,25 @@ export function MonsterTurn() {
                 W{n}
               </button>
             ))}
-            {quickRolls.map((q) => (
+            {quickRolls.map((q, i) => (
               <button
-                key={q.label}
+                key={`${i}-${q.label}`}
                 type="button"
                 className="small"
-                onClick={() => roll(q.expression, q.label)}
+                title={
+                  quickAttack(quickRolls, i, targets) ? t('attackHint', { names }) : q.expression
+                }
+                onClick={() => roll(q.expression, q.label, quickAttack(quickRolls, i, targets))}
               >
                 <Icon name="dice" /> {q.label}
               </button>
             ))}
           </div>
+          {hasAttacks && (
+            <div className="attack-target muted" data-testid="attack-target">
+              {targets.length ? <>🎯 {t('attackTarget', { names })}</> : t('attackPick')}
+            </div>
+          )}
           <form className="monster-form" onSubmit={submit}>
             <input
               value={expr}

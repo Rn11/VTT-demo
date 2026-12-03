@@ -1856,7 +1856,7 @@ describe('Lebenspunkte mit Bogen verknüpfen', () => {
 });
 
 describe('Schaden und Heilung auf mehrere Figuren', () => {
-  it('ändert LP aller Ziele, schreibt verknüpfte Bögen mit und ist nur für die SL', async () => {
+  it('ändert LP aller Ziele, schreibt verknüpfte Bögen mit; Spieler nur eigene', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm, true);
     const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
@@ -1935,9 +1935,137 @@ describe('Schaden und Heilung auf mehrere Figuren', () => {
     await g.settle(0);
     expect(hpOf(orc.id)).toBe(12);
 
-    // Spieler dürfen es nicht.
+    // Fremde Figuren: Spieler dürfen es nicht.
     const denied = await a.act({ type: 'token.hpDelta', ids: [orc.id], delta: -1 }, isError);
     expect(denied.type === 'error' && denied.code).toBe('forbidden');
+  });
+});
+
+describe('Angriffe mit Ziel', () => {
+  it('prüft RK, würfelt Schaden bei Treffer und verrät Spielern weder RK noch verborgene Ziele', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const alexId = a.state.me.playerId!;
+    const sceneId = g.state.adventure.activeSceneId!;
+    const tokOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'token' ? m.item : null);
+    const charOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'character' ? m.item : null;
+    const msgOf = (m: ServerMessage) => (m.type === 'message' ? m.item : null);
+    const makeToken = async (name: string, extra: Record<string, unknown> = {}) =>
+      tokOf(
+        await g.act(
+          {
+            type: 'token.create',
+            sceneId,
+            name,
+            assetId: null,
+            color: '#aa3333',
+            x: 100,
+            y: 100,
+            size: 1,
+            hidden: false,
+            ownerPlayerId: null,
+            ...extra,
+          } as never,
+          (m) => tokOf(m)?.name === name,
+        ),
+      )!;
+    const sheetWithAc = async (name: string, ac: number) => {
+      const c = charOf(
+        await g.act(
+          { type: 'character.create', name, templateId: 'dnd5e', ownerPlayerId: null },
+          (m) => charOf(m)?.name === name,
+        ),
+      )!;
+      await g.act(
+        { type: 'character.update', id: c.id, values: { ac, hp: 20, hpMax: 20 } },
+        (m) => charOf(m)?.id === c.id && charOf(m)?.values['ac'] === ac,
+      );
+      return c;
+    };
+    const weak = await makeToken('Goblin');
+    const tough = await makeToken('Golem');
+    const ghost = await makeToken('Geist', { hidden: true });
+    const hero = await makeToken('Ada', { ownerPlayerId: alexId });
+    for (const [tok, ac] of [
+      [weak, 10],
+      [tough, 99],
+    ] as const) {
+      const c = await sheetWithAc(tok.name, ac);
+      await g.act(
+        { type: 'token.update', id: tok.id, characterId: c.id },
+        (m) => tokOf(m)?.id === tok.id && tokOf(m)?.characterId === c.id,
+      );
+    }
+
+    // Zwei Würfelterme → keine natürliche 20/1, Ergebnis 53–72: trifft RK 10, verfehlt RK 99.
+    const alexSees = a.next((m) => !!msgOf(m)?.attack);
+    const got = msgOf(
+      await g.act(
+        {
+          type: 'dice.roll',
+          expression: '1d20+1d2+50',
+          label: 'Krummsäbel',
+          attack: { targetIds: [weak.id, tough.id, ghost.id, hero.id], damage: '2d2+3' },
+        },
+        (m) => !!msgOf(m)?.attack,
+      ),
+    )!;
+    const byName = (n: string) => got.attack!.targets.find((x) => x.name === n);
+    expect(byName('Goblin')).toMatchObject({ ac: 10, outcome: 'hit' });
+    expect(byName('Golem')).toMatchObject({ ac: 99, outcome: 'miss' });
+    expect(byName('Geist')).toMatchObject({ outcome: 'unknown', secret: true });
+    expect(byName('Ada')).toMatchObject({ ac: null, outcome: 'unknown' });
+    expect(got.attack!.damage?.total).toBeGreaterThanOrEqual(5);
+    expect(got.attack!.damage?.total).toBeLessThanOrEqual(7);
+    expect(got.attack!.crit).toBe(false);
+
+    const forAlex = msgOf(await alexSees)!;
+    expect(forAlex.attack!.targets.map((x) => x.name)).toEqual(['Goblin', 'Golem', 'Ada']);
+    expect(forAlex.attack!.targets.every((x) => x.ac === null)).toBe(true);
+
+    // Alle verfehlt → kein Schaden.
+    const miss = msgOf(
+      await g.act(
+        {
+          type: 'dice.roll',
+          expression: '1d20+1d2',
+          attack: { targetIds: [tough.id], damage: '1d6' },
+        },
+        (m) => !!msgOf(m)?.attack,
+      ),
+    )!;
+    expect(miss.attack!.damage).toBeNull();
+
+    // Spieler: verborgene Figur ist kein Ziel; kaputter Schaden fällt vor dem Wurf auf.
+    const hiddenTarget = await a.act(
+      { type: 'dice.roll', expression: 'd20', attack: { targetIds: [ghost.id] } },
+      isError,
+    );
+    expect(hiddenTarget.type === 'error' && hiddenTarget.code).toBe('notFound');
+    const badDamage = await a.act(
+      { type: 'dice.roll', expression: 'd20', attack: { targetIds: [weak.id], damage: 'x' } },
+      isError,
+    );
+    expect(badDamage.type === 'error' && badDamage.code).toBe('diceExpression');
+
+    // Spieler ändern LP der eigenen Figur.
+    await g.act(
+      { type: 'token.update', id: hero.id, hp: 8, hpMax: 10 },
+      (m) => tokOf(m)?.id === hero.id && tokOf(m)?.hp === 8,
+    );
+    await a.act(
+      { type: 'token.hpDelta', ids: [hero.id], delta: -3 },
+      (m) => tokOf(m)?.id === hero.id && tokOf(m)?.hp === 5,
+    );
+    const mixed = await a.act(
+      { type: 'token.hpDelta', ids: [hero.id, weak.id], delta: 2 },
+      isError,
+    );
+    expect(mixed.type === 'error' && mixed.code).toBe('forbidden');
   });
 });
 

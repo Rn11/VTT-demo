@@ -16,6 +16,7 @@ import type {
   SheetItem,
   RollResult,
   MessageI18n,
+  AttackResult,
   RollTable,
   Clock,
   Deck,
@@ -298,6 +299,7 @@ export const toMessage = (r: Row): Message => ({
   createdAt: Number(r.created_at),
   i18n: parseJson<MessageI18n | null>(r.i18n, null),
   whisperTo: parseJson<string[] | null>(r.whisper_to, null),
+  attack: parseJson<AttackResult | null>(r.attack, null),
 });
 
 /** Kompletter Rohzustand eines Abenteuers (ungefiltert). */

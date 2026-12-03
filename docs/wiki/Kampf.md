@@ -47,12 +47,21 @@ Nur Spielleitung (bis zu 100 Einträge):
 
 ## Schaden und Heilung
 
-Nur Spielleitung. Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten:
+Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das nur für **eigene Figuren** (z. B. Heiltrank); der Server prüft es.
 
 - Figur anklicken wählt sie aus, **Umschalt+Klick** nimmt weitere dazu (oder wieder heraus). Klick auf leere Karte hebt die Auswahl auf.
 - Kasten unten rechts auf der Karte (bzw. „LP ändern“ im Figuren-Formular): **Betrag** eintippen, dann **Schaden**, **Halb** (halber Schaden, abgerundet, z. B. Rettungswurf geschafft) oder **Heilen**.
 - Im **Protokoll** stehen bei ausgewählten Figuren unter jedem Wurf Knöpfe **−Summe**, **½ Summe**, **+Summe**: Schadenswurf mit einem Klick anwenden.
-- Schaden endet bei 0, Heilung beim Maximum. Verknüpfte Charakterbögen ziehen mit. Der Server rechnet; Spieler dürfen das nicht.
+- Schaden endet bei 0, Heilung beim Maximum. Verknüpfte Charakterbögen ziehen mit. Der Server rechnet.
+
+## Angriffe mit Ziel
+
+1. **Ziel anklicken** (SL: Umschalt+Klick für mehrere). Spieler sehen unten rechts „🎯 Ziel: …“.
+2. **Angriffs-Schnellwurf** würfeln: im Protokoll (Schnellwürfe des Bogens, mit 🎯 markiert) oder in der **Monster-Zug-Box**. Als Angriff zählt ein Schnellwurf mit W20; folgt ihm einer mit „⚔“ im Namen (z. B. „Krummsäbel“ und „Krummsäbel ⚔“), ist das sein Schaden. Monster aus dem Kompendium haben diese Paare schon.
+3. Der Server vergleicht mit der **Rüstungsklasse** (Feld „Rüstungsklasse“ im verknüpften Bogen): **Treffer**, **Daneben**, natürliche 20 = **Kritisch**, natürliche 1 = immer daneben. Ohne Bogen/RK steht „RK unbekannt“.
+4. Bei Treffer würfelt er gleich den **Schaden** (Krit: doppelte Würfel). Die SL wendet ihn mit **−Summe**/**½**/**+** direkt unter dem Wurf auf die getroffenen Ziele an.
+
+Spieler sehen Treffer oder Daneben, aber nie die RK. Verborgene Figuren oder Figuren im Nebel können Spieler nicht angreifen; greift die SL sie offen an, sehen Spieler diesen Eintrag nicht.
 
 ## Initiative-Leiste
 
