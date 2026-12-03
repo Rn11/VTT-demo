@@ -5,6 +5,7 @@ import { send } from '../lib/socket';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { SheetWeapon } from './SheetWeapon';
+import { SheetSpell } from './SheetSpell';
 
 type Kind = SheetItem['kind'];
 
@@ -210,6 +211,12 @@ export function SheetItems({ c, kind, editable }: Props) {
             it={it}
             editable={editable}
             onChange={(weapon) => patch(index, { weapon })}
+          />
+          <SheetSpell
+            c={c}
+            it={it}
+            editable={editable}
+            onChange={(save) => patch(index, { save })}
           />
         </div>
       ))}

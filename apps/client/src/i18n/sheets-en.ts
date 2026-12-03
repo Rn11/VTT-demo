@@ -46,6 +46,7 @@ export const SHEET_EN: Record<string, string> = {
   'Temporäre TP': 'Temporary HP',
   Trefferwürfel: 'Hit dice',
   Übungsbonus: 'Proficiency bonus',
+  'Zauber-SG': 'Spell save DC',
   'Angriffe & Zauber': 'Attacks & spells',
   Merkmale: 'Features',
   Beruf: 'Occupation',

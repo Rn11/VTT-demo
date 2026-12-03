@@ -131,6 +131,8 @@ export interface GameState {
   setViewScene(id: string | null): void;
   /** `additive`: Figur zur Auswahl hinzufügen bzw. wieder herausnehmen (Umschalt+Klick). */
   selectToken(id: string | null, additive?: boolean): void;
+  /** Mehrere Figuren auswählen (z. B. alle in einer Zauberfläche). */
+  selectTokens(ids: string[]): void;
   setSidebarTab(tab: SidebarTab): void;
   setMapTool(tool: MapTool): void;
   setFogBrush(cells: number): void;
@@ -300,9 +302,14 @@ export const useGame = create<GameState>((set, get) => ({
         set(patch);
         return;
       }
-      case 'message':
-        set({ messages: [...get().messages.slice(-499), msg.item] });
+      case 'message': {
+        // Gleiche ID = Aktualisierung (z. B. Rettungswürfe eines Zaubers).
+        const list = get().messages;
+        const at = list.findIndex((m) => m.id === msg.item.id);
+        if (at >= 0) set({ messages: list.map((m, i) => (i === at ? msg.item : m)) });
+        else set({ messages: [...list.slice(-499), msg.item] });
         return;
+      }
       case 'audio':
         set({ audio: msg.state, serverOffset: msg.serverTime - Date.now() });
         return;
@@ -355,6 +362,7 @@ export const useGame = create<GameState>((set, get) => ({
     const rest = ids.filter((x) => x !== id);
     set({ selectedTokenId: rest.at(-1) ?? null, selectedTokenIds: rest });
   },
+  selectTokens: (ids) => set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setMapTool: (mapTool) => set({ mapTool }),
   setFogBrush: (fogBrush) => set({ fogBrush }),

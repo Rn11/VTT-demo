@@ -47,6 +47,20 @@ export function pointInTemplate(
   return { x: x0 + Math.cos(a) * r, y: y0 + Math.sin(a) * r };
 }
 
+/** Liegt der Punkt in der Schablone (Explosion: Kreis, Kegel: Kreisausschnitt)? */
+export function pointInsideTemplate(
+  kind: TemplateKind,
+  p: readonly number[],
+  x: number,
+  y: number,
+): boolean {
+  const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = p;
+  if (Math.hypot(x - x0, y - y0) > templateSize(p)) return false;
+  if (kind === 'burst') return true;
+  const diff = Math.atan2(y - y0, x - x0) - Math.atan2(y1 - y0, x1 - x0);
+  return Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) <= CONE_HALF_ANGLE;
+}
+
 /** Kleiner, deterministischer Zufallsgenerator (gleiche Funken bei allen Teilnehmern). */
 export function seededRandom(seed: string): () => number {
   let h = 2166136261;

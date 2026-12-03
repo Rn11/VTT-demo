@@ -5,6 +5,7 @@ import {
   conePolygon,
   isTemplateKind,
   pointInTemplate,
+  pointInsideTemplate,
   seededRandom,
   templateSize,
 } from './templates';
@@ -135,13 +136,7 @@ export function drawShape(
 
 /** Liegt (x, y) innerhalb einer Schablone? Dann zählt sie für den Radierer als getroffen. */
 function insideTemplate(d: Drawing, x: number, y: number): boolean {
-  const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = d.points;
-  const size = templateSize(d.points);
-  const dist = Math.hypot(x - x0, y - y0);
-  if (dist > size) return false;
-  if (d.kind === 'burst') return true;
-  const diff = Math.atan2(y - y0, x - x0) - Math.atan2(y1 - y0, x1 - x0);
-  return Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) <= Math.atan(0.5);
+  return isTemplateKind(d.kind) && pointInsideTemplate(d.kind, d.points, x, y);
 }
 
 function distToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number) {

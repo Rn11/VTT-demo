@@ -83,6 +83,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 39. ✓ **[+] Waffenangriffe und temporäre LP:** Waffen im Inventar (D&D 5e, Shadowdark) liefern Angriff (W20,
     Attribut und Übung) und Schaden (Würfel und Attribut) als ⚔-Paar; Kompendium-Waffen bringen ihre Art mit
     (Nah/Fern/Finesse). Temporäre LP an Figur und Bogen (synchron), Schaden zieht sie zuerst ab, blauer Zusatzbogen.
+40. ✓ **[+] Zauber mit Rettungswurf:** Kegel/Explosion wählt die Figuren in der Fläche; Wirken (Bogen, Schnellwurf,
+    Monster-Zug-Box) würfelt den Schaden einmal, jedes Ziel würfelt Rettung (Spieler eigene, SL per „NSC würfeln“)
+    gegen den SG; voller/halber Schaden je Ziel per Klick. SG aus Feld „Zauber-SG“ oder 8 + Übung + Modifikator.
 
 ## Später / offen
 

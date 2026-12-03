@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { saveDamage, type SaveOutcome, type SaveResult, type SaveTarget } from '@vtt/shared';
+import { useGame } from '../lib/store';
+import { applyHp } from './HpQuick';
+import { canRollSave, npcPending, rollSaves, SAVE_ABILITY_KEY } from '../lib/save';
+import { t, type TextKey } from '../i18n';
+import { RolledDie } from './DieIcon';
+
+const OUTCOME: Record<SaveOutcome, { key: TextKey; cls: string }> = {
+  pending: { key: 'savePending', cls: '' },
+  success: { key: 'saveSuccess', cls: 'success' },
+  fail: { key: 'saveFail', cls: 'failure' },
+};
+
+interface Props {
+  messageId: string;
+  save: SaveResult;
+  /** Gewürfelter Schaden (null = Zauber ohne Schaden). */
+  damage: number | null;
+}
+
+/** Zauber im Protokoll: SG, Ziele mit Rettungswurf und Schaden je Ziel zum Anwenden (SL). */
+export function SaveLog({ messageId, save, damage }: Props) {
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const mayRoll = useGame(
+    useShallow((s) => save.targets.filter((x) => canRollSave(s, x)).map((x) => x.tokenId)),
+  );
+  const npcs = useGame(useShallow((s) => (isGm ? npcPending(s, save.targets) : [])));
+  const withHp = useGame(
+    useShallow((s) =>
+      save.targets
+        .filter((x) => {
+          const tok = s.tokens[x.tokenId];
+          return !!tok && (tok.hp !== null || tok.hpMax !== null);
+        })
+        .map((x) => x.tokenId),
+    ),
+  );
+  // Schon angewendeter Schaden (nur diese Ansicht), damit kein Ziel doppelt getroffen wird.
+  const [applied, setApplied] = useState<string[]>([]);
+  const amountOf = (x: SaveTarget) =>
+    damage === null ? null : saveDamage(damage, save.half, x.outcome);
+  const applicable = (x: SaveTarget) => {
+    const n = amountOf(x);
+    return (
+      isGm && n !== null && n > 0 && withHp.includes(x.tokenId) && !applied.includes(x.tokenId)
+    );
+  };
+  const apply = (list: SaveTarget[]) => {
+    for (const x of list) applyHp([x.tokenId], amountOf(x) ?? 0, 'damage');
+    setApplied([...applied, ...list.map((x) => x.tokenId)]);
+  };
+  const open = save.targets.filter(applicable);
+
+  return (
+    <div className="attack-log save-log" data-testid="save-log">
+      <div className="small muted save-head">
+        🛡 {t('saveDc', { dc: save.dc })} · {t(SAVE_ABILITY_KEY[save.ability])} ·{' '}
+        {t(save.half ? 'saveHalfOnSuccess' : 'saveNoneOnSuccess')}
+      </div>
+      <ul className="attack-targets">
+        {save.targets.map((x) => {
+          const n = amountOf(x);
+          const die = x.roll?.terms.find((term) => term.type === 'dice');
+          return (
+            <li key={x.tokenId} data-testid="save-target">
+              🎯 {x.name}{' '}
+              {x.roll && die?.type === 'dice' && (
+                <>
+                  <RolledDie sides={20} value={die.rolls[0]?.value ?? 0} kept />
+                  <strong className="roll-total">{x.roll.total}</strong>{' '}
+                </>
+              )}
+              <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="save-outcome">
+                {t(OUTCOME[x.outcome].key)}
+              </span>
+              {n !== null && (
+                <span className="muted" data-testid="save-damage">
+                  {' '}
+                  → {n}
+                </span>
+              )}
+              {mayRoll.includes(x.tokenId) && (
+                <button
+                  type="button"
+                  className="small"
+                  data-testid="save-roll"
+                  onClick={() => rollSaves(messageId, [x.tokenId])}
+                >
+                  🎲 {t('saveRoll')}
+                </button>
+              )}
+              {applicable(x) && (
+                <button
+                  type="button"
+                  className="small danger"
+                  title={t('hpDamageHint', { n: '1' })}
+                  onClick={() => apply([x])}
+                >
+                  −{n}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {isGm && (npcs.length > 0 || open.length > 1) && (
+        <div className="row save-actions">
+          {npcs.length > 0 && (
+            <button
+              type="button"
+              className="small"
+              data-testid="save-roll-npcs"
+              onClick={() => rollSaves(messageId, npcs)}
+            >
+              🎲 {t('saveRollNpcs', { n: npcs.length })}
+            </button>
+          )}
+          {open.length > 1 && (
+            <button
+              type="button"
+              className="small danger"
+              data-testid="save-apply-all"
+              onClick={() => apply(open)}
+            >
+              {t('saveApplyAll', { n: open.length })}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

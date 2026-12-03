@@ -3,6 +3,7 @@ import {
   CONE_HALF_ANGLE,
   conePolygon,
   pointInTemplate,
+  pointInsideTemplate,
   seededRandom,
   templateSize,
 } from '../src/components/map/templates';
@@ -32,5 +33,13 @@ describe('Flächen-Schablonen', () => {
     const b = seededRandom('abc');
     expect([a(), a(), a()]).toEqual([b(), b(), b()]);
     expect(seededRandom('abd')()).not.toBe(seededRandom('abc')());
+  });
+
+  it('erkennt Figuren in Explosion und Kegel', () => {
+    expect(pointInsideTemplate('burst', [0, 0, 100, 0], 0, 99)).toBe(true);
+    expect(pointInsideTemplate('burst', [0, 0, 100, 0], 0, 101)).toBe(false);
+    expect(pointInsideTemplate('cone', [0, 0, 100, 0], 90, 10)).toBe(true);
+    expect(pointInsideTemplate('cone', [0, 0, 100, 0], 20, 40)).toBe(false);
+    expect(pointInsideTemplate('cone', [0, 0, 100, 0], -10, 0)).toBe(false);
   });
 });

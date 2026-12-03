@@ -150,6 +150,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           num('hpTemp', 'Temporäre TP'),
           text('hitDice', 'Trefferwürfel'),
           num('prof', 'Übungsbonus'),
+          num('spellDc', 'Zauber-SG'),
         ],
       },
       {

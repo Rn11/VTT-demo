@@ -98,6 +98,13 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     return { ...m, attack: { ...m.attack, targets, damage } };
   }
+  // Rettungswürfe: verdeckte Ziele fallen weg, Würfe der SL zeigen nur das Ergebnis.
+  if (m.save) {
+    const targets = m.save.targets
+      .filter((x) => !x.secret)
+      .map((x) => (x.byGm ? { ...x, roll: null } : x));
+    return { ...m, save: { ...m.save, targets } };
+  }
   return m;
 }
 

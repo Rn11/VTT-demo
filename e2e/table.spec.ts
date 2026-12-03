@@ -16,6 +16,7 @@ type StoreState = {
   audio: { assetId: string | null; playing: boolean } | null;
   adventure: { activeSceneId: string | null };
   scenes: Record<string, { name: string }>;
+  messages: { text: string; save?: { dc: number } | null }[];
 };
 
 type MapHelper = { worldToPage(x: number, y: number): { x: number; y: number } };
@@ -466,6 +467,28 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await expect(gm.getByTestId('weapon-Langschwert').getByTestId('weapon-stats')).toContainText(
       '⚔',
     );
+    await gm.keyboard.press('Escape');
+
+    // Zauber mit Rettungswurf: Feuerball im D&D-Bogen bringt GE-Rettung mit, SG vom Bogen.
+    await gm.getByRole('tab', { name: 'Charaktere' }).click();
+    await gm.getByRole('button', { name: /Neuer Charakter/ }).click();
+    await gm.getByRole('dialog').getByLabel('Name').fill('Zauberin');
+    await gm.getByLabel('Bogen-Vorlage').selectOption('dnd5e');
+    await gm.getByRole('button', { name: 'Anlegen', exact: true }).click();
+    await gm.getByRole('tab', { name: 'Kompendium' }).click();
+    await gm.getByRole('button', { name: 'Zauber', exact: true }).click();
+    await gm.getByLabel(/^Suchen/).fill('feuerball');
+    await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await gm.getByLabel('Bogen wählen …').selectOption({ label: 'Zauberin' });
+    await gm.getByRole('button', { name: /^In Bogen legen/ }).click();
+    await gm.getByRole('tab', { name: 'Charaktere' }).click();
+    await gm.getByTestId('character').filter({ hasText: 'Zauberin' }).click();
+    const spell = gm.getByTestId('spell-Feuerball');
+    await expect(spell.getByTestId('spell-stats')).toContainText('SG 8');
+    await spell.getByRole('button', { name: /^Wirken/ }).click();
+    await expect
+      .poll(async () => (await state(gm)).messages.some((m) => m.text === 'Feuerball' && !!m.save))
+      .toBe(true);
     await gm.keyboard.press('Escape');
     await gm.getByRole('tab', { name: 'Kompendium' }).click();
     await gm.getByRole('button', { name: 'Monster', exact: true }).click();

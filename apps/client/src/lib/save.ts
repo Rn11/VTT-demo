@@ -1,0 +1,90 @@
+import {
+  SAVE_MAX_TARGETS,
+  hasD20,
+  type QuickRoll,
+  type SaveAbility,
+  type SaveTarget,
+  type Token,
+} from '@vtt/shared';
+import { send } from './socket';
+import type { GameState } from './store';
+import type { TextKey } from '../i18n';
+
+/** Kurzname des Attributs für Anzeige (Textschlüssel). */
+export const SAVE_ABILITY_KEY: Record<SaveAbility, TextKey> = {
+  str: 'saveStr',
+  dex: 'saveDex',
+  con: 'saveCon',
+  int: 'saveInt',
+  wis: 'saveWis',
+  cha: 'saveCha',
+};
+
+/** Ziele eines Zaubers: ausgewählte Figuren außer dem Wirkenden (Verbündete zählen mit). */
+export function saveTargets(s: GameState, caster: string | null): string[] {
+  return s.selectedTokenIds
+    .filter((id) => {
+      const tok = s.tokens[id];
+      return !!tok && (caster === null || (tok.id !== caster && tok.characterId !== caster));
+    })
+    .slice(0, SAVE_MAX_TARGETS);
+}
+
+export interface CastOptions {
+  label: string;
+  as: string | null;
+  ability: SaveAbility;
+  dc: number;
+  half: boolean;
+  damage?: string;
+  targetIds: string[];
+  hidden?: boolean;
+}
+
+/** Zauber wirken: Server würfelt Schaden, Ziele würfeln danach ihre Rettung. */
+export function castSpell(o: CastOptions): boolean {
+  return send({
+    type: 'spell.cast',
+    label: o.label,
+    as: o.as,
+    ability: o.ability,
+    dc: o.dc,
+    half: o.half,
+    damage: o.damage || undefined,
+    targetIds: o.targetIds,
+    hidden: o.hidden,
+  });
+}
+
+/** Schnellwurf mit Rettungswurf (Odem, Feuerball eines Monsters), sonst null. */
+export function quickSave(q: QuickRoll | undefined): Required<QuickRoll>['save'] | null {
+  return q?.save?.dc && !hasD20(q.expression) ? q.save : null;
+}
+
+/** Darf ich für dieses Ziel würfeln? SL immer, Spieler für eigene Figuren. */
+export function canRollSave(s: GameState, target: SaveTarget): boolean {
+  if (target.outcome !== 'pending') return false;
+  if (s.me?.role === 'gm') return true;
+  const tok: Token | undefined = s.tokens[target.tokenId];
+  if (!tok || !s.me?.playerId) return false;
+  if (tok.ownerPlayerId === s.me.playerId) return true;
+  const c = tok.characterId ? s.characters[tok.characterId] : undefined;
+  return !!c && c.ownerPlayerId === s.me.playerId;
+}
+
+/** Offene Ziele ohne Spieler (Monster, NSC): würfelt die SL gesammelt. */
+export function npcPending(s: GameState, targets: readonly SaveTarget[]): string[] {
+  return targets
+    .filter((x) => {
+      if (x.outcome !== 'pending') return false;
+      const tok = s.tokens[x.tokenId];
+      if (!tok || tok.ownerPlayerId) return false;
+      const c = tok.characterId ? s.characters[tok.characterId] : undefined;
+      return !c?.ownerPlayerId;
+    })
+    .map((x) => x.tokenId);
+}
+
+export function rollSaves(messageId: string, tokenIds: string[]): void {
+  if (tokenIds.length) send({ type: 'save.roll', messageId, tokenIds });
+}

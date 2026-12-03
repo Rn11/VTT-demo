@@ -64,6 +64,15 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
 
 Spieler sehen Treffer oder Daneben, aber nie die RK. Verborgene Figuren oder Figuren im Nebel können Spieler nicht angreifen; greift die SL sie offen an, sehen Spieler diesen Eintrag nicht.
 
+## Zauber mit Rettungswurf
+
+1. **Fläche zeichnen:** Werkzeug **Kegel** oder **Explosion** in der Kartenleiste. Alle Figuren in der Fläche sind danach ausgewählt (oder Ziele per Umschalt+Klick wählen).
+2. **Wirken:** im Bogen beim Zauber (D&D 5e, Zeile 🛡 mit SG) auf **Wirken**, oder ein mit 🛡 markierter Schnellwurf im Protokoll bzw. in der **Monster-Zug-Box** (z. B. Feuerball des Magiers, Feuerodem des Drachen). Der Server würfelt den **Schaden einmal** für alle.
+3. **Rettungswürfe:** Im Protokoll steht jedes Ziel mit **offen**. Spieler würfeln für ihre eigenen Figuren (**🎲 Rettungswurf**), die SL für alle, gesammelt per **NSC würfeln**. Gewürfelt wird W20 + Rettungswurfbonus des verknüpften Bogens (Feld „Rettungswurf …“, sonst Attributsmodifikator) gegen den **SG**: **gerettet** oder **misslungen**.
+4. **Schaden:** Hinter jedem Ziel steht sein Schaden (misslungen = voll, gerettet = halb bzw. keiner). Die SL wendet ihn per **−Betrag** je Ziel oder **Schaden anwenden** für alle an.
+
+Spieler sehen den SG und ihre eigenen Würfe; Würfe der SL nur als Ergebnis. Verborgene Ziele erscheinen bei Spielern nicht.
+
 ## Initiative-Leiste
 
 ![Kampf aus Sicht der Spielleitung: Initiative-Leiste oben, Reihenfolge rechts, Zug-Fenster für Monster](bilder/kampf-sl.webp)

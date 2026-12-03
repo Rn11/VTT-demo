@@ -2128,6 +2128,137 @@ describe('Angriffe mit Ziel', () => {
   });
 });
 
+describe('Zauber mit Rettungswurf', () => {
+  it('würfelt Schaden einmal, Rettung je Ziel und verbirgt SL-Würfe und verborgene Ziele', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const alexId = a.state.me.playerId!;
+    const sceneId = g.state.adventure.activeSceneId!;
+    const tokOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'token' ? m.item : null);
+    const charOf = (m: ServerMessage) =>
+      m.type === 'upsert' && m.kind === 'character' ? m.item : null;
+    const msgOf = (m: ServerMessage) => (m.type === 'message' ? m.item : null);
+    const makeToken = async (name: string, extra: Record<string, unknown> = {}) =>
+      tokOf(
+        await g.act(
+          {
+            type: 'token.create',
+            sceneId,
+            name,
+            assetId: null,
+            color: '#aa3333',
+            x: 100,
+            y: 100,
+            size: 1,
+            hidden: false,
+            ownerPlayerId: null,
+            ...extra,
+          } as never,
+          (m) => tokOf(m)?.name === name,
+        ),
+      )!;
+    const goblin = await makeToken('Goblin');
+    const ghost = await makeToken('Geist', { hidden: true });
+    const ada = await makeToken('Ada', { ownerPlayerId: alexId });
+    // Goblin-Bogen: GE 14 → Rettungswurf GE +2.
+    const sheet = charOf(
+      await g.act(
+        { type: 'character.create', name: 'Goblin', templateId: 'dnd5e', ownerPlayerId: null },
+        (m) => charOf(m)?.name === 'Goblin',
+      ),
+    )!;
+    await g.act(
+      { type: 'character.update', id: sheet.id, values: { dex: 14 } },
+      (m) => charOf(m)?.id === sheet.id && charOf(m)?.values['dex'] === 14,
+    );
+    await g.act(
+      { type: 'token.update', id: goblin.id, characterId: sheet.id },
+      (m) => tokOf(m)?.id === goblin.id && tokOf(m)?.characterId === sheet.id,
+    );
+
+    // Spieler wirkt: Schaden einmal, beide Ziele offen.
+    const cast = msgOf(
+      await a.act(
+        {
+          type: 'spell.cast',
+          label: 'Feuerball',
+          damage: '8d6',
+          targetIds: [goblin.id, ada.id],
+          ability: 'dex',
+          dc: 40,
+          half: true,
+        },
+        (m) => !!msgOf(m)?.save,
+      ),
+    )!;
+    expect(cast.roll!.total).toBeGreaterThanOrEqual(8);
+    expect(cast.save).toMatchObject({ dc: 40, ability: 'dex', half: true });
+    expect(cast.save!.targets.map((x) => x.outcome)).toEqual(['pending', 'pending']);
+
+    // Fremde Figur: nur die SL würfelt.
+    const foreign = await a.act(
+      { type: 'save.roll', messageId: cast.id, tokenIds: [goblin.id] },
+      isError,
+    );
+    expect(foreign.type === 'error' && foreign.code).toBe('forbidden');
+
+    // Eigene Figur: Rettung misslingt gegen SG 40, gleiche Nachricht wird aktualisiert.
+    const own = msgOf(
+      await a.act(
+        { type: 'save.roll', messageId: cast.id, tokenIds: [ada.id] },
+        (m) => msgOf(m)?.id === cast.id && msgOf(m)?.save?.targets[1]?.outcome !== 'pending',
+      ),
+    )!;
+    expect(own.save!.targets[1]).toMatchObject({ outcome: 'fail' });
+    expect(own.save!.targets[1]!.roll!.total).toBeLessThanOrEqual(20);
+    expect(own.roll!.total).toBe(cast.roll!.total);
+
+    // SL wirkt auf verborgenes Ziel: Spieler sehen es nicht, SL-Würfe nur als Ergebnis.
+    const alexSees = a.next(
+      (m) =>
+        msgOf(m)?.text === 'Kältekegel' &&
+        !!msgOf(m)?.save?.targets[0]?.outcome &&
+        msgOf(m)?.save?.targets[0]?.outcome !== 'pending',
+    );
+    const gmCast = msgOf(
+      await g.act(
+        {
+          type: 'spell.cast',
+          label: 'Kältekegel',
+          targetIds: [goblin.id, ghost.id],
+          ability: 'dex',
+          dc: 3,
+          half: false,
+        },
+        (m) => msgOf(m)?.text === 'Kältekegel',
+      ),
+    )!;
+    expect(gmCast.roll).toBeNull();
+    const rolled = msgOf(
+      await g.act(
+        { type: 'save.roll', messageId: gmCast.id, tokenIds: [goblin.id, ghost.id] },
+        (m) => msgOf(m)?.id === gmCast.id && msgOf(m)?.save?.targets[0]?.outcome !== 'pending',
+      ),
+    )!;
+    // W20+2 ≥ 3: Goblin gelingt immer; Geist ohne Bogen nur ab 3.
+    expect(rolled.save!.targets[0]).toMatchObject({ outcome: 'success', byGm: true });
+    expect(rolled.save!.targets[0]!.roll!.total).toBeGreaterThanOrEqual(3);
+    expect(rolled.save!.targets[1]).toMatchObject({ secret: true });
+    const forAlex = msgOf(await alexSees)!;
+    expect(forAlex.save!.targets).toHaveLength(1);
+    expect(forAlex.save!.targets[0]).toMatchObject({ name: 'Goblin', roll: null });
+
+    const hidden = await a.act(
+      { type: 'save.roll', messageId: gmCast.id, tokenIds: [ghost.id] },
+      isError,
+    );
+    expect(hidden.type === 'error' && hidden.code).toBe('notFound');
+  });
+});
+
 describe('Protokoll-Export', () => {
   it('liefert das ganze Protokoll, gefiltert wie live', async () => {
     const gm = await setupGm(srv.base);
