@@ -65,7 +65,7 @@ export const de = {
   join: 'Beitreten',
   rejoin: 'Weiter als {name}',
   inviteInvalid:
-    'Dieser Einladungslink ist ungültig oder wurde erneuert. Frag den Spielleiter nach dem aktuellen Link.',
+    'Dieser Einladungslink ist ungültig oder wurde erneuert. Frag die Spielleitung nach dem aktuellen Link.',
 
   // Spieltisch
   noAccess:
@@ -88,7 +88,7 @@ export const de = {
   playersSee: 'Spieler sehen gerade: {name}',
   viewing: 'Du bearbeitest: {name}',
   noScene: 'Noch keine Szene. Lege im Reiter „Szene“ eine an.',
-  waitingForScene: 'Der Spielleiter hat noch keine Szene freigegeben.',
+  waitingForScene: 'Die Spielleitung hat noch keine Szene freigegeben.',
 
   // Reiter
   tabLog: 'Protokoll',
@@ -305,6 +305,7 @@ export const de = {
   gridScale: 'Maßstab pro Feld',
   gridUnit: 'Einheit',
   rulerShare: 'Für alle zeigen',
+  pingHintPlayer: 'Doppelklick oder Alt+Klick: Signal',
   pingHint: 'Doppelklick oder Alt+Klick: Signal · SL mit Umschalt: alle Ansichten dorthin',
   hp: 'LP',
   hpMax: 'max.',

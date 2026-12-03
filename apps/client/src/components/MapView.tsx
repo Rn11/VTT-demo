@@ -864,7 +864,7 @@ function isCoarsePointer(): boolean {
 }
 
 /** Bedienhinweis unten links, passend zum Werkzeug. */
-function hintFor(tool: MapTool): string {
+function hintFor(tool: MapTool, isGm: boolean): string {
   if (tool === 'ruler') return t('rulerHint');
   if (tool === 'draw-erase') return t('eraseHint');
   if (tool === 'draw-text') return t('drawTextHint');
@@ -874,7 +874,8 @@ function hintFor(tool: MapTool): string {
   if (isFogTool(tool)) return t('fogHintPoly');
   if (tool === 'wall') return t('wallHint');
   if (tool === 'door') return t('doorHint');
-  return isCoarsePointer() ? t('mapHintTouch') : `${t('mapHint')} · ${t('pingHint')}`;
+  if (isCoarsePointer()) return t('mapHintTouch');
+  return `${t('mapHint')} · ${t(isGm ? 'pingHint' : 'pingHintPlayer')}`;
 }
 
 export function MapView() {
@@ -946,7 +947,7 @@ export function MapView() {
   });
   const isGm = useGame((s) => s.me?.role === 'gm');
   const tool = useGame((s) => s.mapTool);
-  const hint = hintFor(tool);
+  const hint = hintFor(tool, isGm);
 
   return (
     <div className="map">
