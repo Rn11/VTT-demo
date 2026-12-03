@@ -16,6 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: node scripts/drittlizenzen.mjs --check
       - run: npm run typecheck
       - run: npm test
       - run: npx playwright install --with-deps chromium
@@ -31,15 +32,34 @@ jobs:
 
   docker:
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: deploy
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t vtt .
-      - name: Container startet und antwortet
+      - name: Caddy-Vorlage bauen und starten (HTTPS auf localhost)
         run: |
-          docker run -d --name vtt -p 3000:3000 vtt
-          for i in $(seq 1 30); do
-            if curl -fs http://localhost:3000/api/me; then exit 0; fi
-            sleep 1
-          done
-          docker logs vtt
-          exit 1
+          printf 'DOMAIN=localhost\nACME_EMAIL=ci@example.org\n' > .env
+          docker compose -f docker-compose.caddy.yml --env-file .env up -d --build --wait --wait-timeout 120
+      - name: HTTPS, Weiterleitung, Healthcheck
+        run: |
+          curl -fsk https://localhost/api/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          test "$(docker inspect -f '{{.State.Health.Status}}' spieltisch-vtt-1)" = healthy
+          docker compose -f docker-compose.caddy.yml --env-file .env exec -T vtt test -f /app/LICENSE
+      - name: Sichern und Wiederherstellen
+        run: |
+          jar=$(mktemp)
+          api() { curl -fsk -H content-type:application/json -b "$jar" -c "$jar" "https://localhost/api/$@"; }
+          api setup -d '{"name":"SL","password":"geheim1234"}' > /dev/null
+          api adventures -d '{"name":"Vorher"}' > /dev/null
+          ./sichern.sh
+          api adventures -d '{"name":"Nachher"}' > /dev/null
+          ZUSTIMMEN=ja ./wiederherstellen.sh sicherungen/*.tar.gz
+          docker compose -f docker-compose.caddy.yml --env-file .env up -d --wait --wait-timeout 120
+          liste=$(api adventures)
+          echo "$liste" | grep -q '"Vorher"'
+          if echo "$liste" | grep -q '"Nachher"'; then exit 1; fi
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose -f docker-compose.caddy.yml --env-file .env logs

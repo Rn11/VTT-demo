@@ -1,6 +1,7 @@
 {
   "name": "vtt-demo",
   "private": true,
+  "license": "MIT",
   "description": "Kostenloser, schlanker virtueller Spieltisch für Rollenspiele",
   "type": "module",
   "engines": {

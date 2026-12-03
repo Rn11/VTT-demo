@@ -9,3 +9,4 @@ playwright-report/
 .DS_Store
 deploy/.env
 .leistung-data/
+deploy/sicherungen

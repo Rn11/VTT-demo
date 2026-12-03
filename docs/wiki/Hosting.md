@@ -8,6 +8,22 @@ So machst du den Spieltisch für deine Runde über das Internet erreichbar, mit 
 - Eine **Domain**, deren DNS-Eintrag (A bzw. AAAA) auf die IP des Servers zeigt.
 - Offene Ports: **80 und 443** (bei Caddy auch **443/UDP**). Bei Heimservern ggf. im Router weiterleiten. Der Spieltisch selbst nutzt intern Port 3000, den du bei Variante A und B nicht nach außen öffnen musst.
 
+## Schnellstart (frischer Linux-Server, Caddy)
+
+Beispiel Debian/Ubuntu, als Benutzer mit `sudo`. Vorher DNS-Eintrag der Domain auf den Server setzen.
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh        # Docker + Compose
+git clone https://github.com/Rn11/VTT-demo.git spieltisch
+cd spieltisch/deploy
+cp .env.example .env
+nano .env                                          # DOMAIN und ACME_EMAIL eintragen
+sudo docker compose -f docker-compose.caddy.yml --env-file .env up -d --build
+```
+
+Danach `https://<DOMAIN>` öffnen und **sofort** das Spielleiter-Konto anlegen (siehe unten). Fertig. Details zu
+jedem Schritt folgen.
+
 ## Vorbereitung (für beide Varianten)
 
 1. Code auf den Server holen (z. B. ZIP entpacken).
@@ -19,6 +35,7 @@ So machst du den Spieltisch für deine Runde über das Internet erreichbar, mit 
    - `DOMAIN` – deine Domain (Beispiel in der Vorlage: `vtt.example.org`)
    - `ACME_EMAIL` – E-Mail für Let's Encrypt (Ablaufwarnungen)
    - `BACKUP_KEEP_DAYS` (Vorlage: `7`) und `BACKUP_KEEP_WEEKS` (Vorlage: `4`) – Aufbewahrung der Sicherungen
+   - `COMPOSE_DATEI` – welche Vorlage `sichern.sh`/`wiederherstellen.sh` ansprechen (Vorlage: Caddy)
 
 ## Variante A: Caddy (am einfachsten)
 
@@ -39,7 +56,11 @@ Was die Vorlage tut:
 - Uploads bis **500 MB** sind erlaubt (Abenteuer-Import).
 - Komprimierung (`zstd`, `gzip`) ist an.
 - Die Besucher-IP wird für das Rate-Limit an den Spieltisch weitergegeben (siehe Cloudflare unten).
-- Zertifikate und Daten liegen in den Docker-Volumes `caddy-data`, `caddy-config` und `vtt-data`.
+- Caddy startet erst, wenn der Spieltisch „healthy“ meldet (Healthcheck `/api/health` aus dem `Dockerfile`).
+- Zertifikate und Daten liegen in festen Docker-Volumes: `spieltisch_vtt-data` (Datenbank, Uploads, tägliche
+  Sicherungen), `spieltisch_caddy-data` und `spieltisch_caddy-config` (Zertifikate). Der Projektname `spieltisch`
+  steht in der Compose-Datei, die Namen hängen also nicht vom Ordner ab.
+- Logs werden rotiert (je Container höchstens 3 × 10 MB).
 
 ## Variante B: nginx auf dem Server
 
@@ -90,19 +111,70 @@ Die Client-IP bestimmt das Rate-Limit (siehe [Sicherheit und Backups](Sicherheit
 
 Beim ersten Aufruf fragt der Spieltisch nach dem Konto (Name, Passwort mit mindestens 8 Zeichen). **Wer zuerst kommt, wird Spielleitung.** Sobald ein Konto existiert, ist die Einrichtung abgeschlossen. Öffne also direkt nach dem Start `https://<DOMAIN>` und lege das Konto an, bevor du den Link weitergibst.
 
+## Sicherungen
+
+Zwei Ebenen:
+
+1. **Automatisch, täglich:** Der Spieltisch kopiert die Datenbank einmal am Tag nach `/data/backups/` im Volume
+   (Details: [Sicherheit und Backups](Sicherheit-und-Backups.md)). Uploads sind dort **nicht** enthalten, und das
+   Volume liegt auf demselben Server.
+2. **Vollsicherung mit `deploy/sichern.sh`:** frische Datenbank-Kopie plus alle Uploads als ein Archiv, im
+   laufenden Betrieb:
+   ```bash
+   cd deploy
+   sudo ./sichern.sh                    # legt sicherungen/spieltisch-<Zeit>.tar.gz an
+   sudo ./sichern.sh /mnt/usb/spieltisch # anderer Zielordner
+   ```
+   Täglich per cron (z. B. 4:30 Uhr), mit `sudo crontab -e`:
+   ```
+   30 4 * * * /pfad/zu/spieltisch/deploy/sichern.sh >> /var/log/spieltisch-sicherung.log 2>&1
+   ```
+   Alte Archive räumt das Skript nicht weg, z. B. zusätzlich:
+   `find /pfad/zu/spieltisch/deploy/sicherungen -name '*.tar.gz' -mtime +30 -delete`.
+
+**Wichtig:** Archive enthalten Passwort-Hashes und Zugangs-Tokens (Datei ist nur für den Besitzer lesbar). Kopiere sie
+regelmäßig auf einen **anderen** Rechner (z. B. `scp`, `rsync`, Cloud-Speicher mit Verschlüsselung). Eine Sicherung
+nur auf dem Server hilft nicht, wenn der Server ausfällt.
+
+Zurückspielen:
+
+```bash
+cd deploy
+sudo ./wiederherstellen.sh sicherungen/spieltisch-2026-12-03T043000Z.tar.gz
+```
+
+Das Skript fragt nach, stoppt den Spieltisch, ersetzt Datenbank und Uploads und startet wieder. Der vorherige Stand
+bleibt im Volume als `vtt-vorher.sqlite` und `uploads-vorher/` liegen (beim nächsten Wiederherstellen überschrieben).
+Ohne Nachfrage (Skripte): `ZUSTIMMEN=ja ./wiederherstellen.sh …`.
+
 ## Updates einspielen
 
 Aus dem Ordner `deploy/` (je nach Variante):
 
-1. Neuen Code in den Projektordner holen (Dateien ersetzen).
-2. Neu bauen und starten:
+1. Vorher sichern: `sudo ./sichern.sh`.
+2. Neuen Code holen: `git pull` (oder Dateien ersetzen).
+3. Neu bauen und starten:
    ```bash
    docker compose -f docker-compose.caddy.yml --env-file .env up -d --build
    ```
    (bzw. `docker-compose.nginx.yml`)
-3. Deine Daten liegen im Volume `vtt-data` und bleiben erhalten. Beim Start werden Datenbank-Änderungen für bestehende Datenbanken automatisch nachgezogen (kleine Migration).
+4. Deine Daten liegen im Volume `spieltisch_vtt-data` und bleiben erhalten. Beim Start werden Datenbank-Änderungen für bestehende Datenbanken automatisch nachgezogen (kleine Migration).
 
-Vorher lohnt ein Blick auf die Sicherungen (siehe [Sicherheit und Backups](Sicherheit-und-Backups.md)).
+Altes Abbild aufräumen (optional): `docker image prune`.
+
+## Zustand prüfen
+
+```bash
+docker compose -f docker-compose.caddy.yml --env-file .env ps     # STATUS „healthy“
+docker compose -f docker-compose.caddy.yml --env-file .env logs -f vtt
+curl https://<DOMAIN>/api/health                                  # {"ok":true}
+```
+
+## Lizenz
+
+Der Spieltisch steht unter der MIT-Lizenz (`LICENSE`). Wer ihn öffentlich betreibt oder weitergibt, behält
+`LICENSE` und `NOTICE` bei (beide liegen auch im Docker-Abbild unter `/app`). `NOTICE` enthält die Pflichtnennung für
+das SRD 5.1 (CC BY 4.0) und die Lizenzen der mitgelieferten Pakete und Schriften.
 
 ## Hinweis zu Domain und Ports
 
