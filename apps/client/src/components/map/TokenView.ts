@@ -8,10 +8,13 @@ import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { labelBoost } from './nameTag';
 import { badgeSpots } from './tokenArt';
+import { drawFrame, drawHpArc, drawShade, drawShadow, rimWidth } from './tokenFrame';
 
 const FONT = 'Inter Variable, system-ui, sans-serif';
+const TITLE_FONT = "'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif";
 const GOLD = '#ebcf86';
-const BRONZE = '#9c7a3c';
+/** Höchste Textauflösung beim Hineinzoomen (Schärfe vs. Speicher). */
+const MAX_TEXT_RESOLUTION = 4;
 /** Plakettenschrift schärfer rendern, damit sie beim Hineinzoomen nicht verschwimmt. */
 const BADGE_RESOLUTION = 3;
 
@@ -58,14 +61,17 @@ export class TokenView {
   private body = new Graphics();
   private frame = new Graphics();
   private mask = new Graphics();
+  /** Innenschatten und Glanz über dem Bild. */
+  private shade = new Graphics();
   private sprite: Sprite | null = null;
   private letters = new Text({
     text: '',
     style: {
-      fontFamily: FONT,
+      fontFamily: TITLE_FONT,
       fontWeight: '700',
-      fill: '#ffffff',
-      stroke: { color: '#000000', width: 3, alpha: 0.35 },
+      fill: '#f6e7c1',
+      letterSpacing: 1,
+      dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1.5, angle: Math.PI / 2 },
     },
   });
   private plate = new Graphics();
@@ -74,7 +80,7 @@ export class TokenView {
   private zoom = 1;
   private label = new Text({
     text: '',
-    style: { fontFamily: FONT, fontWeight: '600', fill: '#f5ecd9' },
+    style: { fontFamily: TITLE_FONT, fontWeight: '600', fill: '#f5e6c4', letterSpacing: 0.4 },
   });
   private assetId: string | null = null;
   private hpBar = new Graphics();
@@ -113,6 +119,7 @@ export class TokenView {
       this.body,
       this.letters,
       this.mask,
+      this.shade,
       this.frame,
       this.fallen.g,
       this.aura.front,
@@ -135,66 +142,51 @@ export class TokenView {
     const r = (tok.size * grid) / 2;
     this.radius = r;
     this.grid = grid;
-    const rim = Math.max(2.5, r * 0.09);
+    const rim = rimWidth(r);
     const inner = r - rim;
     const accent = ownerColor ?? tok.color;
 
-    // Weicher Schatten nach rechts unten.
-    this.shadow.clear();
-    for (const [grow, alpha] of [
-      [1.08, 0.08],
-      [1.02, 0.12],
-      [0.96, 0.16],
-    ] as const)
-      this.shadow.circle(r * 0.06, r * 0.1, r * grow).fill({ color: 0x000000, alpha });
-
-    // Grundfläche: Farbverlauf-Imitat aus zwei Kreisen, darüber Glanzlicht.
-    this.body
-      .clear()
-      .circle(0, 0, inner)
-      .fill(tint(tok.color, -0.35))
-      .circle(-inner * 0.08, -inner * 0.1, inner * 0.86)
-      .fill(tint(tok.color, -0.05))
-      .ellipse(-inner * 0.22, -inner * 0.42, inner * 0.5, inner * 0.28)
-      .fill({ color: 0xffffff, alpha: 0.12 });
+    drawShadow(this.shadow, r);
+    this.drawBody(tok.color, inner);
     this.mask.clear().circle(0, 0, inner).fill('#ffffff');
-
-    // Rahmen: Bronzering mit Lichtkante oben links und Schattenkante unten rechts,
-    // innen ein Farbband (Besitzer/Figur); Auswahl leuchtet golden.
-    const mid = r - rim / 2;
-    this.frame.clear();
-    if (selected)
-      this.frame.circle(0, 0, r + rim * 0.9).stroke({ width: rim * 1.4, color: GOLD, alpha: 0.45 });
-    this.frame
-      .circle(0, 0, r + 0.5)
-      .stroke({ width: 1.5, color: 0x000000, alpha: 0.75 })
-      .circle(0, 0, mid)
-      .stroke({ width: rim, color: selected ? GOLD : BRONZE })
-      .moveTo(Math.cos(Math.PI * 1.05) * mid, Math.sin(Math.PI * 1.05) * mid)
-      .arc(0, 0, mid, Math.PI * 1.05, Math.PI * 1.7)
-      .stroke({ width: rim * 0.5, color: 0xfff1c8, alpha: 0.55 })
-      .moveTo(Math.cos(Math.PI * 0.05) * mid, Math.sin(Math.PI * 0.05) * mid)
-      .arc(0, 0, mid, Math.PI * 0.05, Math.PI * 0.7)
-      .stroke({ width: rim * 0.6, color: 0x000000, alpha: 0.35 })
-      .circle(0, 0, inner + rim * 0.15)
-      .stroke({ width: Math.max(1.5, rim * 0.45), color: accent })
-      .circle(0, 0, inner - rim * 0.1)
-      .stroke({ width: 1, color: 0x000000, alpha: 0.5 });
+    drawShade(this.shade, inner);
+    drawFrame(this.frame, r, rim, accent, selected);
 
     this.letters.text = initials(tok.name);
     this.letters.style.fontSize = Math.max(
       10,
-      inner * (this.letters.text.length > 1 ? 0.72 : 0.95),
+      inner * (this.letters.text.length > 1 ? 0.82 : 1.05),
     );
+    this.letters.y = inner * 0.03;
 
     this.drawLabel(tok.name, r, grid);
-    this.drawExtras(tok, r, grid);
+    this.drawExtras(tok, r, rim, grid);
     this.updateFx(tok, r, rim, fx);
     // Unsichtbar: nur schemenhaft (wer sie sieht, soll es merken).
     this.root.alpha = tok.hidden ? 0.5 : tok.conditions.includes('invisible') ? 0.6 : 1;
     this.root.cursor = draggable ? 'grab' : 'default';
     this.root.hitArea = { contains: (x: number, y: number) => x * x + y * y <= r * r };
     this.syncImage(tok.assetId, inner);
+  }
+
+  /** Grundfläche ohne Bild: Farbverlauf aus versetzten Kreisen, feiner Zierring. */
+  private drawBody(color: string, inner: number): void {
+    const g = this.body.clear().circle(0, 0, inner).fill(tint(color, -0.55));
+    for (const [k, amount] of [
+      [0.94, -0.42],
+      [0.84, -0.28],
+      [0.7, -0.14],
+      [0.52, -0.02],
+      [0.32, 0.08],
+    ] as const)
+      g.circle(-inner * (1 - k) * 0.35, -inner * (1 - k) * 0.5, inner * k).fill(
+        tint(color, amount),
+      );
+    g.circle(0, 0, inner * 0.8).stroke({
+      width: Math.max(0.75, inner * 0.025),
+      color: GOLD,
+      alpha: 0.35,
+    });
   }
 
   private updateFx(tok: Token, r: number, rim: number, fx: TokenFx): void {
@@ -351,20 +343,38 @@ export class TokenView {
     return (this.onTurn && this.motion) || this.aura.animated;
   }
 
+  /** Namensschild: dunkle Plakette mit Goldkanten und kleinen Rauten an den Enden. */
   private drawLabel(name: string, r: number, grid: number): void {
     this.label.text = name;
-    this.label.style.fontSize = Math.max(10, Math.min(15, grid * 0.19));
-    this.label.position.set(0, 1.5);
-    this.nameTag.position.set(0, r + 2.5);
-    const w = this.label.width + 12;
-    const h = this.label.height + 3;
+    this.label.style.fontSize = Math.max(11, Math.min(16, grid * 0.2));
+    this.label.position.set(0, 1);
+    this.nameTag.position.set(0, r + 3);
+    const w = this.label.width + 18;
+    const h = this.label.height + 2;
     this.plate.clear();
     this.applyZoom();
     if (!name) return;
+    const tip = h * 0.32;
+    const d = h * 0.16;
     this.plate
-      .roundRect(-w / 2, 0, w, h, h / 2)
-      .fill({ color: 0x14100c, alpha: 0.78 })
-      .stroke({ width: 1, color: GOLD, alpha: 0.35 });
+      .moveTo(-w / 2, 0)
+      .lineTo(w / 2, 0)
+      .lineTo(w / 2 + tip, h / 2)
+      .lineTo(w / 2, h)
+      .lineTo(-w / 2, h)
+      .lineTo(-w / 2 - tip, h / 2)
+      .closePath()
+      .fill({ color: 0x120d08, alpha: 0.86 })
+      .stroke({ width: 1, color: GOLD, alpha: 0.6 })
+      .moveTo(-w / 2 + 3, 2)
+      .lineTo(w / 2 - 3, 2)
+      .stroke({ width: 1, color: 0xfff1c8, alpha: 0.12 });
+    for (const sx of [-1, 1]) {
+      const x = sx * (w / 2 - 5);
+      this.plate
+        .poly([x, h / 2 - d, x + d, h / 2, x, h / 2 + d, x - d, h / 2])
+        .fill({ color: GOLD, alpha: 0.7 });
+    }
   }
 
   /** Aktueller Kartenzoom; hält das Namensschild lesbar. */
@@ -375,7 +385,13 @@ export class TokenView {
   }
 
   private applyZoom(): void {
-    this.nameTag.scale.set(labelBoost(Number(this.label.style.fontSize), this.zoom));
+    const boost = labelBoost(Number(this.label.style.fontSize), this.zoom);
+    this.nameTag.scale.set(boost);
+    // Beim Hineinzoomen schärfer rendern; Stufen, damit nicht jeder Zoomschritt neu rastert.
+    const dpr = globalThis.devicePixelRatio || 1;
+    const res = Math.min(MAX_TEXT_RESOLUTION, Math.max(1, Math.ceil(this.zoom * boost * dpr)));
+    if (this.label.resolution !== res) this.label.resolution = res;
+    if (this.letters.resolution !== res) this.letters.resolution = res;
   }
 
   private syncImage(assetId: string | null, inner: number): void {
@@ -403,30 +419,9 @@ export class TokenView {
     this.fitSprite(inner);
   }
 
-  private drawExtras(tok: Token, r: number, grid: number): void {
-    const h = Math.max(4, grid * 0.07);
-    const top = -r - h - 4;
-    const w = r * 1.5;
-    this.hpBar.clear();
-    if (tok.hp !== null && tok.hpMax) {
-      const share = Math.max(0, Math.min(1, tok.hp / tok.hpMax));
-      const color = share > 0.5 ? '#5cbf60' : share > 0.25 ? '#e0a030' : '#d0463a';
-      this.hpBar
-        .roundRect(-w / 2 - 1.5, top - 1.5, w + 3, h + 3, (h + 3) / 2)
-        .fill({ color: 0x0d0a07, alpha: 0.85 })
-        .stroke({ width: 1, color: GOLD, alpha: 0.55 });
-      if (share > 0)
-        this.hpBar
-          .roundRect(-w / 2, top, w * share, h, h / 2)
-          .fill(color)
-          .roundRect(-w / 2 + 1, top + 0.5, Math.max(0, w * share - 2), h * 0.4, h * 0.2)
-          .fill({ color: 0xffffff, alpha: 0.28 });
-      for (const q of [0.25, 0.5, 0.75])
-        this.hpBar
-          .moveTo(-w / 2 + w * q, top)
-          .lineTo(-w / 2 + w * q, top + h)
-          .stroke({ width: 1, color: 0x000000, alpha: 0.35 });
-    }
+  private drawExtras(tok: Token, r: number, rim: number, grid: number): void {
+    const share = tok.hp !== null && tok.hpMax ? tok.hp / tok.hpMax : null;
+    drawHpArc(this.hpBar, r, rim, share);
     const icons = tok.conditions.map((c) => CONDITION_ICONS[c]);
     if (tok.locked) icons.push('🔒');
     this.drawBadges(icons, r, grid);
@@ -463,6 +458,7 @@ export class TokenView {
   private applyDim(): void {
     const tintColor = this.dimmed ? FALLEN_TINT : 0xffffff;
     this.body.tint = tintColor;
+    this.shade.alpha = this.dimmed ? 0.6 : 1;
     this.letters.tint = tintColor;
     if (this.sprite) this.sprite.tint = tintColor;
   }
