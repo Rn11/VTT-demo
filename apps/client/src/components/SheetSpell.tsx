@@ -5,6 +5,7 @@ import {
   SAVE_TEMPLATES,
   germanExpression,
   spellDc,
+  spellRoll,
   type Character,
   type SaveAbility,
   type SaveCondition,
@@ -56,7 +57,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
       condition: save.condition,
       rounds: save.rounds,
       repeat: save.repeat,
-      damage: hasDice(it.roll) ? it.roll : undefined,
+      damage: hasDice(it.roll) ? spellRoll(c, it, use?.slot) : undefined,
       targetIds: targets,
     });
 

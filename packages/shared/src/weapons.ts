@@ -3,6 +3,7 @@ import { abilityModifier, signed } from './sheets';
 import { SAVE_TEMPLATES, spellDc } from './save';
 import type { Character, QuickRoll, SheetItem, WeaponAbility } from './types';
 import { canUse, itemUse } from './uses';
+import { spellRoll } from './upcast';
 
 /**
  * Waffenangriffe aus dem Inventar: Angriffswurf W20 + Attributsmodifikator (+ Übungsbonus
@@ -108,18 +109,24 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
   return c.items.flatMap((it): QuickRoll[] => {
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it)) return [];
     const dice = hasDice(it.roll);
+    const expression = spellRoll(c, it);
     if (it.kind === 'ability' && it.save && SAVE_TEMPLATES.has(c.templateId))
       return [
         {
           label: it.name,
-          expression: dice ? it.roll : '',
+          expression: dice ? expression : '',
           save: { ...it.save, dc: spellDc(c) },
           ...useOf(c, it),
+          ...upcastOf(it),
         },
       ];
-    return dice ? [{ label: it.name, expression: it.roll, ...useOf(c, it) }] : [];
+    return dice ? [{ label: it.name, expression, ...useOf(c, it), ...upcastOf(it) }] : [];
   });
 }
+
+/** Zauber ab Grad 1 mit Skalierung: Würfel je höherem Platz (Knopf wählt den Grad). */
+const upcastOf = (it: SheetItem): Pick<QuickRoll, 'scale'> =>
+  it.scale && (it.level ?? 0) >= 1 && hasDice(it.roll) ? { scale: it.scale } : {};
 
 /**
  * Schnellwürfe eines Bogens: erst Waffenangriffe, dann übrige Inventarwürfe, dann eigene.

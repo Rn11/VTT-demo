@@ -1,5 +1,12 @@
 import { Fragment, useState } from 'react';
-import { freeSlots, saveEffectOf, type Character, type ItemUse, type QuickRoll } from '@vtt/shared';
+import {
+  addDice,
+  freeSlots,
+  saveEffectOf,
+  type Character,
+  type ItemUse,
+  type QuickRoll,
+} from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
@@ -49,6 +56,11 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
         const empty = q.usable === false || (slot !== null && slot.free.length === 0);
         const use = q.use && { ...q.use, ...(slot?.level ? { slot: slot.level } : {}) };
         const label = slotLabel(q.label, slot?.level || undefined);
+        // Höherer Zauberplatz: Zusatzwürfel je Grad über dem Zaubergrad.
+        const expression =
+          slot?.level && q.use?.slot
+            ? addDice(q.expression, q.scale, slot.level - q.use.slot)
+            : q.expression;
         const select = slot && slot.free.length > 1 && (
           <select
             className="slot-pick small"
@@ -90,7 +102,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
                     dc: save.dc!,
                     half: save.half,
                     ...saveEffectOf(save),
-                    damage: q.expression,
+                    damage: expression,
                     targetIds: spellIds,
                     hidden,
                     use,
@@ -113,9 +125,9 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
               title={
                 empty
                   ? t(slot ? 'noSlotLeft' : 'useEmpty')
-                  : withRider(attack ? t('attackHint', { names }) : q.expression, q)
+                  : withRider(attack ? t('attackHint', { names }) : expression, q)
               }
-              onClick={() => onRoll(q.expression, label, attack, use)}
+              onClick={() => onRoll(expression, label, attack, use)}
             >
               <Icon name="dice" /> {q.label}
               {q.onHit && ' ✦'}

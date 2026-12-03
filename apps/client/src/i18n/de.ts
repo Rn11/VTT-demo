@@ -522,6 +522,11 @@ export const de = {
   useEmpty: 'Nichts mehr übrig (Anzahl, Ladungen oder Munition).',
   spellLevel: 'Grad',
   spellLevelHint: 'Zaubergrad (0 = Zaubertrick); ab Grad 1 kostet Wirken einen Zauberplatz.',
+  spellScale: '+/Grad',
+  spellScaleHint:
+    'Zusatzwürfel je höherem Zauberplatz-Grad (Zaubertrick: je Stufe 5, 11, 17), z. B. 1W6.',
+  scaleSlot: '+{dice} je höherem Grad',
+  scaleCantrip: '+{dice} ab Stufe 5, 11, 17',
   rest: 'Rast',
   restShort: 'Kurze Rast',
   restLong: 'Lange Rast',

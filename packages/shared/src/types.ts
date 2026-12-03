@@ -197,6 +197,8 @@ export interface SheetItem {
   onHit?: AttackRider;
   /** Zauber: Grad (0 = Zaubertrick); ab 1 kostet Wirken einen Zauberplatz. */
   level?: number;
+  /** Zauber: Würfel je Grad über dem Zaubergrad bzw. (Zaubertrick) je Stufe 5/11/17, z. B. "1d6". */
+  scale?: string;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */
@@ -219,6 +221,8 @@ export interface QuickRoll {
   /** Aus dem Inventar: was der Wurf verbraucht; `usable` false = nichts mehr übrig. */
   use?: ItemUse;
   usable?: boolean;
+  /** Zauber: Würfel je Grad über `use.slot` (höherer Zauberplatz). */
+  scale?: string;
 }
 
 export interface Character {

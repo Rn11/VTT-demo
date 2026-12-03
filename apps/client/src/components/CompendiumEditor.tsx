@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   COMPENDIUM_KINDS,
   COMPENDIUM_SYSTEMS,
+  SCALE_MAX_LENGTH,
   blankCreature,
   blankMonster,
   compendiumDataSchema,
@@ -194,6 +195,18 @@ export function CompendiumEditor({
                     min={0}
                     max={9}
                     onCommit={(level) => set({ level: level ?? 0 })}
+                  />
+                </label>
+              )}
+              {data.kind === 'spell' && (
+                <label>
+                  {t('spellScale')}
+                  <input
+                    className="num"
+                    title={t('spellScaleHint')}
+                    value={data.scale ?? ''}
+                    maxLength={SCALE_MAX_LENGTH}
+                    onChange={(e) => set({ scale: e.target.value || undefined })}
                   />
                 </label>
               )}

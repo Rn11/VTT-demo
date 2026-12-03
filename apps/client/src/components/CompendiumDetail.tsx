@@ -311,6 +311,11 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
       {entry.kind !== 'monster' && entry.roll && (
         <div className="row">
           <RollButton label={name} expression={entry.roll} hidden={false} />
+          {entry.kind === 'spell' && entry.scale && (
+            <span className="muted small" data-testid="comp-scale">
+              {t(entry.level === 0 ? 'scaleCantrip' : 'scaleSlot', { dice: diceExpr(entry.scale) })}
+            </span>
+          )}
         </div>
       )}
       {entry.kind !== 'monster' && <GiveTo entry={entry} />}

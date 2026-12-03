@@ -502,6 +502,11 @@ export const en: Dict = {
   useEmpty: 'None left (quantity, charges or ammunition).',
   spellLevel: 'Lvl',
   spellLevelHint: 'Spell level (0 = cantrip); from level 1 casting costs a spell slot.',
+  spellScale: '+/lvl',
+  spellScaleHint:
+    'Extra dice per higher spell slot level (cantrip: at character level 5, 11, 17), e.g. 1d6.',
+  scaleSlot: '+{dice} per higher slot level',
+  scaleCantrip: '+{dice} at levels 5, 11, 17',
   rest: 'Rest',
   restShort: 'Short rest',
   restLong: 'Long rest',
