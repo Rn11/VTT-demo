@@ -5,7 +5,8 @@ import {
   acFromValues,
   attackOutcome,
   critExpression,
-  naturalD20,
+  attackD20,
+  DiceError,
   parseDice,
   rollDice,
 } from '@vtt/shared';
@@ -49,7 +50,8 @@ export function resolveAttack(
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;
   const vis = { activeSceneId: ctx.activeSceneId, activeFog: scene?.fog ?? null };
-  const nat = naturalD20(roll);
+  const die = attackD20(roll);
+  const nat = die === 20 ? 20 : die === 1 ? 1 : null;
   const targets = [...new Set(req.targetIds)].map((id) => {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? notFound();
     if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound();
@@ -62,13 +64,24 @@ export function resolveAttack(
       tokenId: t.id,
       name: t.name,
       ac,
-      outcome: attackOutcome(roll.total, nat, ac),
+      outcome: die === null ? ('unknown' as const) : attackOutcome(roll.total, nat, ac),
       ...(secret ? { secret: true } : {}),
     };
   });
   const crit = nat === 20;
   const anyHit = targets.some((x) => x.outcome !== 'miss');
-  const damage =
-    req.damage && anyHit ? rollDice(crit ? critExpression(req.damage) : req.damage, rng) : null;
+  const damage = req.damage && anyHit ? rollDamage(req.damage, crit, rng) : null;
   return { targets, damage, crit };
+}
+
+/** Schaden würfeln; Krit mit doppelten Würfeln (zu viele Würfel → normaler Schaden). */
+function rollDamage(expression: string, crit: boolean, rng: Rng): RollResult {
+  if (crit) {
+    try {
+      return rollDice(critExpression(expression), rng);
+    } catch (err) {
+      if (!(err instanceof DiceError)) throw err;
+    }
+  }
+  return rollDice(expression, rng);
 }

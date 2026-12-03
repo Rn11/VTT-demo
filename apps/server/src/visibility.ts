@@ -92,7 +92,9 @@ export function visibleMessage(viewer: Viewer, m: Message): Message | null {
   // Angriffe: RK bleibt SL-Wissen, unsichtbare Ziele fallen weg.
   if (m.attack) {
     const targets = m.attack.targets.filter((x) => !x.secret).map((x) => ({ ...x, ac: null }));
-    return { ...m, attack: { ...m.attack, targets } };
+    // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
+    const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
+    return { ...m, attack: { ...m.attack, targets, damage } };
   }
   return m;
 }

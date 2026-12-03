@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   acFromValues,
+  attackD20,
   attackOutcome,
   critExpression,
   damagedTargets,
   hasD20,
   pairedDamage,
 } from '../src/attack';
+import { rollDice } from '../src/dice';
 
 describe('attackOutcome', () => {
   it('vergleicht mit der RK, natürliche 20 kritisch, natürliche 1 daneben', () => {
@@ -70,5 +72,17 @@ describe('damagedTargets', () => {
       crit: false,
     }).map((x) => x.tokenId);
     expect(ids).toEqual(['hit', 'crit', 'unknown']);
+  });
+});
+
+describe('attackD20', () => {
+  const roll = (expression: string, values: number[]) =>
+    rollDice(expression, () => values.shift()!);
+  it('liefert den gezählten W20, sonst null', () => {
+    expect(attackD20(roll('d20+5', [17]))).toBe(17);
+    expect(attackD20(roll('2d20kh1+3', [4, 19]))).toBe(19);
+    expect(attackD20(roll('15', []))).toBeNull();
+    expect(attackD20(roll('d20+d4', [10, 2]))).toBeNull();
+    expect(attackD20(roll('2d20', [3, 4]))).toBeNull();
   });
 });

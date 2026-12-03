@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { strToU8, zipSync } from 'fflate';
 import type { ClientMessage, ServerMessage } from '@vtt/shared';
+import { attackD20 } from '@vtt/shared';
 import {
   Agent,
   Client,
@@ -2001,44 +2002,63 @@ describe('Angriffe mit Ziel', () => {
       );
     }
 
-    // Zwei Würfelterme → keine natürliche 20/1, Ergebnis 53–72: trifft RK 10, verfehlt RK 99.
+    // W20+60 (61–80): trifft RK 10, verfehlt RK 99; natürliche 20/1 entscheiden selbst.
     const alexSees = a.next((m) => !!msgOf(m)?.attack);
     const got = msgOf(
       await g.act(
         {
           type: 'dice.roll',
-          expression: '1d20+1d2+50',
+          expression: 'd20+60',
           label: 'Krummsäbel',
           attack: { targetIds: [weak.id, tough.id, ghost.id, hero.id], damage: '2d2+3' },
         },
         (m) => !!msgOf(m)?.attack,
       ),
     )!;
+    const die = attackD20(got.roll!);
+    const nat = (normal: string) => (die === 20 ? 'crit' : die === 1 ? 'miss' : normal);
     const byName = (n: string) => got.attack!.targets.find((x) => x.name === n);
-    expect(byName('Goblin')).toMatchObject({ ac: 10, outcome: 'hit' });
-    expect(byName('Golem')).toMatchObject({ ac: 99, outcome: 'miss' });
-    expect(byName('Geist')).toMatchObject({ outcome: 'unknown', secret: true });
-    expect(byName('Ada')).toMatchObject({ ac: null, outcome: 'unknown' });
-    expect(got.attack!.damage?.total).toBeGreaterThanOrEqual(5);
-    expect(got.attack!.damage?.total).toBeLessThanOrEqual(7);
-    expect(got.attack!.crit).toBe(false);
+    expect(byName('Goblin')).toMatchObject({ ac: 10, outcome: nat('hit') });
+    expect(byName('Golem')).toMatchObject({ ac: 99, outcome: nat('miss') });
+    expect(byName('Geist')).toMatchObject({ outcome: nat('unknown'), secret: true });
+    expect(byName('Ada')).toMatchObject({ ac: null, outcome: nat('unknown') });
+    expect(got.attack!.crit).toBe(die === 20);
+    if (die === 1) expect(got.attack!.damage).toBeNull();
+    else {
+      expect(got.attack!.damage?.total).toBeGreaterThanOrEqual(die === 20 ? 7 : 5);
+      expect(got.attack!.damage?.total).toBeLessThanOrEqual(die === 20 ? 11 : 7);
+    }
 
     const forAlex = msgOf(await alexSees)!;
     expect(forAlex.attack!.targets.map((x) => x.name)).toEqual(['Goblin', 'Golem', 'Ada']);
     expect(forAlex.attack!.targets.every((x) => x.ac === null)).toBe(true);
 
-    // Alle verfehlt → kein Schaden.
-    const miss = msgOf(
-      await g.act(
-        {
-          type: 'dice.roll',
-          expression: '1d20+1d2',
-          attack: { targetIds: [tough.id], damage: '1d6' },
-        },
+    // Ohne echten W20 kein RK-Vergleich (sonst ließe sich die RK erfragen).
+    const fixed = msgOf(
+      await a.act(
+        { type: 'dice.roll', expression: '15', attack: { targetIds: [weak.id, tough.id] } },
         (m) => !!msgOf(m)?.attack,
       ),
     )!;
-    expect(miss.attack!.damage).toBeNull();
+    expect(fixed.attack!.targets.map((x) => x.outcome)).toEqual(['unknown', 'unknown']);
+
+    // Treffer nur am verborgenen Ziel: Spieler sehen weder Ziel noch Schaden.
+    const alexHidden = a.next((m) => !!msgOf(m)?.attack && msgOf(m)?.text === 'Geheim');
+    const secretHit = msgOf(
+      await g.act(
+        {
+          type: 'dice.roll',
+          expression: 'd20',
+          label: 'Geheim',
+          attack: { targetIds: [ghost.id], damage: '1d6' },
+        },
+        (m) => msgOf(m)?.text === 'Geheim',
+      ),
+    )!;
+    const hiddenForAlex = msgOf(await alexHidden)!;
+    expect(hiddenForAlex.attack!.targets).toEqual([]);
+    expect(hiddenForAlex.attack!.damage).toBeNull();
+    expect(secretHit.attack!.damage === null).toBe(attackD20(secretHit.roll!) === 1);
 
     // Spieler: verborgene Figur ist kein Ziel; kaputter Schaden fällt vor dem Wurf auf.
     const hiddenTarget = await a.act(

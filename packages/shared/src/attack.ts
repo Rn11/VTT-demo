@@ -1,4 +1,4 @@
-import { parseDice, type RollResult } from './dice';
+import { parseDice, type RollResult, type RolledTerm } from './dice';
 import type { QuickRoll } from './types';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
@@ -30,6 +30,18 @@ export function attackOutcome(total: number, nat: 20 | 1 | null, ac: number | nu
   if (nat === 1) return 'miss';
   if (ac === null) return 'unknown';
   return total >= ac ? 'hit' : 'miss';
+}
+
+/**
+ * Gewürfelter W20 eines Angriffs: genau ein Würfelterm W20 mit genau einem gezählten Würfel
+ * (auch Vorteil/Nachteil), sonst null. Ohne echten W20 gibt es keinen Vergleich mit der RK,
+ * sonst ließe sich die RK mit festen Werten erfragen.
+ */
+export function attackD20(r: RollResult): number | null {
+  const dice = r.terms.filter((t): t is Extract<RolledTerm, { type: 'dice' }> => t.type === 'dice');
+  if (dice.length !== 1 || dice[0]!.sides !== 20) return null;
+  const kept = dice[0]!.rolls.filter((d) => d.kept);
+  return kept.length === 1 ? kept[0]!.value : null;
 }
 
 /** Ziele, auf die der Schaden wirkt. */
