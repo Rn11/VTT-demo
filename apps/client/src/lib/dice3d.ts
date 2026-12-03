@@ -5,42 +5,34 @@
  * mit dem echten Ergebnis beschriftet.
  */
 import {
-  ACESFilmicToneMapping,
   AdditiveBlending,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
-  DirectionalLight,
   DodecahedronGeometry,
   Group,
-  HemisphereLight,
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
-  PCFSoftShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   Points,
   PointsMaterial,
   Raycaster,
   RingGeometry,
-  Scene,
-  ShadowMaterial,
   SRGBColorSpace,
   Sprite,
   SpriteMaterial,
   TetrahedronGeometry,
   Vector2,
   Vector3,
-  WebGLRenderer,
   type Material,
+  type Object3D,
   type Texture,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   FPS,
   assignLabels,
@@ -56,6 +48,7 @@ import {
 } from './diceSim';
 import { makeLook } from './diceLook';
 import { roundedDie } from './diceGeometry';
+import { acquireStage, parkStage, precompile } from './diceStage';
 import { DICE_SIZE_DEFAULT, type DiceStyle } from './diceOptions';
 
 export interface Die3D {
@@ -390,8 +383,12 @@ function sparkle(at: Vector3, color: string, count: number, startMs: number): Bu
   return { points, velocities: vel, start: startMs };
 }
 
-/** Nur eine Animation gleichzeitig: schont WebGL-Kontexte bei schnellen Würfen. */
+/** Nur eine Animation gleichzeitig: ein Wurf ersetzt den vorigen. */
 let stopCurrent: (() => void) | null = null;
+/** Läuft gerade nur das unsichtbare Vorwärmen? */
+let warming = false;
+/** Effekte (Ring, Funken, Plakette) sind spätestens so lange nach dem Liegenbleiben fertig. */
+const EFFECTS_MS = 1300;
 
 /** Rückmeldungen für Geräusche, synchron zur Animation. */
 export interface DiceSoundHooks {
@@ -401,7 +398,7 @@ export interface DiceSoundHooks {
 
 /** Läuft gerade ein Wurf? (Probewürfe sollen echte Würfe nicht abbrechen.) */
 export function isPlaying(): boolean {
-  return stopCurrent !== null;
+  return stopCurrent !== null && !warming;
 }
 
 /** Spielt einen Wurf in `host` ab und räumt danach alles weg. */
@@ -413,6 +410,27 @@ export function playDice(
   sound?: DiceSoundHooks,
   size = DICE_SIZE_DEFAULT,
 ): void {
+  run(host, dice, color, style, sound, size, false);
+}
+
+/**
+ * Bereitet Bühne und Shader im Leerlauf vor (unsichtbar), damit schon der erste echte Wurf
+ * flüssig startet. Tut nichts, wenn gerade gewürfelt wird.
+ */
+export function prewarmDice(host: HTMLElement, color: string, style: DiceStyle): void {
+  if (stopCurrent) return;
+  run(host, [{ sides: 20, value: 20 }], color, style, undefined, DICE_SIZE_DEFAULT, true);
+}
+
+function run(
+  host: HTMLElement,
+  dice: Die3D[],
+  color: string,
+  style: DiceStyle,
+  sound: DiceSoundHooks | undefined,
+  size: number,
+  warmOnly: boolean,
+): void {
   const specs = specsFor(dice);
   if (specs.length === 0) return;
   stopCurrent?.();
@@ -420,16 +438,11 @@ export function playDice(
   const height = host.clientHeight;
   if (width === 0 || height === 0) return;
 
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(width, height);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.outputColorSpace = SRGBColorSpace;
-  const canvas = renderer.domElement;
-  canvas.className = 'dice3d';
-  host.appendChild(canvas);
+  const stage = acquireStage(host, width, height);
+  const { renderer, scene, canvas } = stage;
+  // Altes Bild nicht kurz aufblitzen lassen, solange die Shader übersetzt werden.
+  renderer.clear();
+  if (warmOnly) canvas.style.opacity = '0';
 
   // Nah dran: Würfel wirken groß und plastisch (früher 25/10 – zu weit weg).
   const camera = new PerspectiveCamera(32, width / height, 0.5, 80);
@@ -438,33 +451,14 @@ export function playDice(
   camera.lookAt(0, 0, 0.6);
   camera.updateMatrixWorld();
   const bounds = visibleBounds(camera);
-
-  const scene = new Scene();
-  const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = env;
   scene.environmentIntensity = style === 'glass' || style === 'gem' ? 0.9 : 0.5;
-  scene.add(new HemisphereLight(0xfff1dc, 0x2a2018, 0.9));
-  const sun = new DirectionalLight(0xffe2b8, 2.6);
-  sun.position.set(-7, 16, 9);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 7;
-  sun.shadow.bias = -0.0008;
-  sun.shadow.normalBias = 0.03;
-  const sc = sun.shadow.camera;
-  sc.left = sc.bottom = -16;
-  sc.right = sc.top = 16;
-  sc.near = 1;
-  sc.far = 50;
-  scene.add(sun);
-  const rim = new DirectionalLight(0x9fc4ff, 0.9);
-  rim.position.set(9, 6, -12);
-  scene.add(rim);
-  const ground = new Mesh(new PlaneGeometry(80, 80), new ShadowMaterial({ opacity: 0.5 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+
+  const added: Object3D[] = [];
+  const place = <T extends Object3D>(o: T): T => {
+    scene.add(o);
+    added.push(o);
+    return o;
+  };
 
   const rng = Math.random;
   const throws = randomThrows(specs.length, bounds, rng);
@@ -475,9 +469,9 @@ export function playDice(
   );
   const lastFrame = Math.max(...tracks.map((t) => t.positions.length - 1));
 
-  const materials: Material[] = [ground.material];
-  const textures: Texture[] = [env];
-  const geometries: BufferGeometry[] = [ground.geometry];
+  const materials: Material[] = [];
+  const textures: Texture[] = [];
+  const geometries: BufferGeometry[] = [];
   const items = specs.map((spec, i) => {
     const track = tracks[i]!;
     const look = makeLook(style, color, spec.kind.geometry, rng);
@@ -492,7 +486,7 @@ export function playDice(
       }
     });
     for (const m of look.meshes) materials.push(m.material as Material);
-    scene.add(group);
+    place(group);
 
     const crit = spec.sides === 20 && (spec.value === 20 || spec.value === 1);
     const rest = track.positions[track.restFrame]!;
@@ -508,7 +502,7 @@ export function playDice(
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(rest.x, 0.02, rest.z);
-    scene.add(ring);
+    place(ring);
     materials.push(ring.material);
     geometries.push(ring.geometry);
     const restMs = (track.restFrame / FPS) * 1000;
@@ -516,7 +510,7 @@ export function playDice(
       ? sparkle(rest, spec.value === 20 ? '#ffd76a' : '#ff5a45', 60, restMs)
       : null;
     if (burst) {
-      scene.add(burst.points);
+      place(burst.points);
       materials.push(burst.points.material as Material);
       geometries.push(burst.points.geometry);
     }
@@ -535,32 +529,37 @@ export function playDice(
     const above = rest.z - reach - 0.55;
     const tagZ = above > bounds.minZ - 0.6 ? above : rest.z + reach + 0.55;
     tag.position.set(rest.x, spec.kind.shape.restHeight * 2 + 0.2, tagZ);
-    scene.add(tag);
+    place(tag);
     materials.push(tag.material);
     textures.push(tag.material.map!);
     return { group, track, ring, burst, tag, restMs, material, crit };
   });
 
+  const settledMs = Math.max(...items.map((it) => it.restMs)) + EFFECTS_MS;
   const totalMs = (lastFrame / FPS) * 1000 + HOLD_MS;
-  const start = performance.now();
   let frame = 0;
-  let last = start;
+  let start = -1;
+  let last = 0;
   let lastF = -1;
+  let frozen = false;
+  let cancelled = false;
   const dispose = () => {
+    cancelled = true;
     cancelAnimationFrame(frame);
+    for (const o of added) scene.remove(o);
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();
     for (const t of textures) t.dispose();
-    pmrem.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
-    canvas.remove();
-    if (stopCurrent === dispose) stopCurrent = null;
+    parkStage();
+    if (stopCurrent !== dispose) return;
+    stopCurrent = null;
+    warming = false;
   };
 
   const tick = (now: number) => {
-    // rAF-Zeitstempel kann vor `start` liegen.
-    const elapsed = Math.max(0, now - start);
+    // Uhr startet mit dem ersten echten Bild: kein Sprung, falls davor etwas hing.
+    if (start < 0) start = last = now;
+    const elapsed = now - start;
     const dt = Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     const f = Math.min(lastFrame, (elapsed / 1000) * FPS);
@@ -572,47 +571,73 @@ export function playDice(
       if (hits > 0) sound.onHits(hits);
     }
     lastF = f;
-    for (const it of items) {
-      const n = it.track.positions.length - 1;
-      const i0 = Math.min(n, Math.floor(f));
-      const i1 = Math.min(n, i0 + 1);
-      const k = f - Math.floor(f);
-      it.group.position.lerpVectors(it.track.positions[i0]!, it.track.positions[i1]!, k);
-      it.group.quaternion.slerpQuaternions(it.track.rotations[i0]!, it.track.rotations[i1]!, k);
-      hideAwayLabels(it.group, camera.position);
-      const since = elapsed - it.restMs;
-      if (since > 0) {
-        const p = Math.min(1, since / 700);
-        it.ring.scale.setScalar(1 + p * 0.9);
-        (it.ring.material as MeshBasicMaterial).opacity = (1 - p) * 0.55;
-        const pop = Math.min(1, since / 220);
-        it.tag.visible = true;
-        it.tag.scale.setScalar(0.9 + 0.35 * Math.sin(pop * Math.PI) + 0.1 * pop);
-        if (it.crit) it.material.emissive.setRGB(0.25 * (1 - p), 0.18 * (1 - p), 0.02);
-      }
-      if (it.burst && since > 0) {
-        const b = it.burst;
-        b.points.visible = true;
-        const pos = b.points.geometry.getAttribute('position') as BufferAttribute;
-        for (let j = 0; j < pos.count; j++) {
-          b.velocities[j * 3 + 1]! -= 9 * dt;
-          pos.setXYZ(
-            j,
-            pos.getX(j) + b.velocities[j * 3]! * dt,
-            Math.max(0.05, pos.getY(j) + b.velocities[j * 3 + 1]! * dt),
-            pos.getZ(j) + b.velocities[j * 3 + 2]! * dt,
-          );
-        }
-        pos.needsUpdate = true;
-        (b.points.material as PointsMaterial).opacity = Math.max(0, 1 - since / 1300);
-      }
-    }
     const fade = elapsed - totalMs;
     canvas.style.opacity = fade > 0 ? String(Math.max(0, 1 - fade / FADE_MS)) : '1';
-    renderer.render(scene, camera);
-    if (fade >= FADE_MS) dispose();
-    else frame = requestAnimationFrame(tick);
+    if (fade >= FADE_MS) {
+      dispose();
+      return;
+    }
+    // Alles liegt und die Effekte sind durch: Bild bleibt stehen, nur noch Ausblenden per CSS.
+    // Spart Grafikleistung für die Karte darunter.
+    if (!frozen) {
+      for (const it of items) animate(it, f, elapsed, dt);
+      renderer.render(scene, camera);
+      frozen = elapsed > settledMs && f >= lastFrame;
+    }
+    frame = requestAnimationFrame(tick);
   };
+
+  const animate = (it: (typeof items)[number], f: number, elapsed: number, dt: number) => {
+    const n = it.track.positions.length - 1;
+    const i0 = Math.min(n, Math.floor(f));
+    const i1 = Math.min(n, i0 + 1);
+    const k = f - Math.floor(f);
+    it.group.position.lerpVectors(it.track.positions[i0]!, it.track.positions[i1]!, k);
+    it.group.quaternion.slerpQuaternions(it.track.rotations[i0]!, it.track.rotations[i1]!, k);
+    hideAwayLabels(it.group, camera.position);
+    const since = elapsed - it.restMs;
+    if (since > 0) {
+      const p = Math.min(1, since / 700);
+      it.ring.scale.setScalar(1 + p * 0.9);
+      (it.ring.material as MeshBasicMaterial).opacity = (1 - p) * 0.55;
+      const pop = Math.min(1, since / 220);
+      it.tag.visible = true;
+      it.tag.scale.setScalar(0.9 + 0.35 * Math.sin(pop * Math.PI) + 0.1 * pop);
+      if (it.crit) it.material.emissive.setRGB(0.25 * (1 - p), 0.18 * (1 - p), 0.02);
+    }
+    if (it.burst && since > 0) {
+      const b = it.burst;
+      b.points.visible = true;
+      const pos = b.points.geometry.getAttribute('position') as BufferAttribute;
+      for (let j = 0; j < pos.count; j++) {
+        b.velocities[j * 3 + 1]! -= 9 * dt;
+        pos.setXYZ(
+          j,
+          pos.getX(j) + b.velocities[j * 3]! * dt,
+          Math.max(0.05, pos.getY(j) + b.velocities[j * 3 + 1]! * dt),
+          pos.getZ(j) + b.velocities[j * 3 + 2]! * dt,
+        );
+      }
+      pos.needsUpdate = true;
+      (b.points.material as PointsMaterial).opacity = Math.max(0, 1 - since / 1300);
+    }
+  };
+
   stopCurrent = dispose;
-  frame = requestAnimationFrame(tick);
+  warming = warmOnly;
+  // Shader vorab übersetzen und einmal unsichtbar zeichnen (Schatten, Texturen hochladen),
+  // erst dann startet die Animation.
+  void precompile(stage, camera)
+    .catch(() => undefined)
+    .then(() => {
+      if (cancelled) return;
+      for (const it of items) animate(it, 0, 0, 0);
+      renderer.render(scene, camera);
+      if (warmOnly) {
+        dispose();
+        return;
+      }
+      // Erstes Bild ist gezeichnet (Grafikkarte hat Texturen/Schatten fertig); Uhr startet danach.
+      frame = requestAnimationFrame(() => (frame = requestAnimationFrame(tick)));
+    });
 }
