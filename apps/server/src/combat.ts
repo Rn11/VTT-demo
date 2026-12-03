@@ -196,6 +196,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
     }
     case 'combat.end':
       save(ctx, { active: false, round: 0, currentId: null, combatants: [] });
+      // Effekte enden mit dem Kampf, ihre Zustände ebenso.
+      for (const c of combat.combatants)
+        clearEffectConditions(conditionCtx(ctx), { ...c, effects: [] }, c.effects);
       return;
     case 'combat.add': {
       if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)
@@ -237,6 +240,8 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
           ? ((rest[idx] ?? rest[0] ?? null)?.id ?? null)
           : combat.currentId;
       save(ctx, { ...combat, currentId, combatants: rest });
+      const gone = list[idx]!;
+      clearEffectConditions(conditionCtx(ctx), { ...gone, effects: [] }, gone.effects);
       return;
     }
     case 'combat.roll':

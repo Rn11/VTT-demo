@@ -2398,6 +2398,17 @@ describe('Zustände aus Zaubern', () => {
       (m) => tokOf(m)?.id === orc.id && !tokOf(m)!.conditions.includes('stunned'),
     );
     expect(msgOf(await expired)!.i18n!.params).toMatchObject({ effect: 'Kurz' });
+
+    // Kampfende beendet Effekte samt Zuständen.
+    const again = await cast('Person festhalten', 40, 10);
+    await g.act(
+      { type: 'save.roll', messageId: again.id, tokenIds: [orc.id] },
+      (m) => !!combatOf(m)?.combatants[0]?.effects.length,
+    );
+    await g.act(
+      { type: 'combat.end' },
+      (m) => tokOf(m)?.id === orc.id && !tokOf(m)!.conditions.includes('paralyzed'),
+    );
   });
 });
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
-import { SAVE_ABILITIES, SAVE_MAX_ROUNDS, SAVE_MAX_TARGETS } from './save';
+import { SAVE_ABILITIES, SAVE_CONDITIONS, SAVE_MAX_ROUNDS, SAVE_MAX_TARGETS } from './save';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -59,7 +59,7 @@ export const sheetItemSchema = z.object({
 /** Zustand bei misslungener Rettung (Dauer in Runden, Wiederholung am Zugende). */
 function saveEffectShape() {
   return {
-    condition: z.enum(CONDITIONS).optional(),
+    condition: z.enum(SAVE_CONDITIONS).optional(),
     rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
     repeat: z.boolean().optional(),
   };

@@ -14,6 +14,20 @@ export type SaveAbility = (typeof SAVE_ABILITIES)[number];
 /** Höchstzahl Ziele eines Zaubers. */
 export const SAVE_MAX_TARGETS = 20;
 
+/** Zustände, die ein Zauber bei misslungener Rettung setzen darf (kein „tot“ o. Ä.). */
+export const SAVE_CONDITIONS = [
+  'paralyzed',
+  'stunned',
+  'unconscious',
+  'frightened',
+  'charmed',
+  'restrained',
+  'poisoned',
+  'blinded',
+  'prone',
+] as const satisfies readonly Condition[];
+export type SaveCondition = (typeof SAVE_CONDITIONS)[number];
+
 /** Höchstdauer eines Zustands in Runden (10 Runden = 1 Minute). */
 export const SAVE_MAX_ROUNDS = 100;
 /** Runden je Minute (eine Runde = 6 Sekunden). */
@@ -24,7 +38,7 @@ export const ROUNDS_PER_MINUTE = 10;
  * `repeat` = Ziel wiederholt die Rettung am Ende jedes eigenen Zugs.
  */
 export interface SaveEffect {
-  condition?: Condition;
+  condition?: SaveCondition;
   rounds?: number;
   repeat?: boolean;
 }
@@ -93,7 +107,7 @@ export function parseSave(text: string): SpellSave | null {
 }
 
 /** Zustandswörter (deutsch/englisch); früheste Fundstelle im Text gewinnt. */
-const CONDITION_WORDS: readonly [RegExp, Condition][] = [
+const CONDITION_WORDS: readonly [RegExp, SaveCondition][] = [
   [/gelähmt|\bparaly[sz]ed/i, 'paralyzed'],
   [/betäubt|\bstunned/i, 'stunned'],
   [/bewusstlos|\bunconscious/i, 'unconscious'],
@@ -110,7 +124,7 @@ const CONDITION_WORDS: readonly [RegExp, Condition][] = [
  * Zugende“ bzw. „… or paralyzed for 1 minute; repeats the save at the end of each turn“.
  */
 export function parseSaveEffect(text: string): SaveEffect {
-  let found: { at: number; condition: Condition } | null = null;
+  let found: { at: number; condition: SaveCondition } | null = null;
   for (const [re, condition] of CONDITION_WORDS) {
     const m = re.exec(text);
     if (m && (!found || m.index < found.at)) found = { at: m.index, condition };

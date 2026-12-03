@@ -1,13 +1,13 @@
 import {
-  CONDITIONS,
   SAVE_ABILITIES,
+  SAVE_CONDITIONS,
   SAVE_MAX_ROUNDS,
   SAVE_TEMPLATES,
   germanExpression,
   spellDc,
   type Character,
-  type Condition,
   type SaveAbility,
+  type SaveCondition,
   type SheetItem,
   type SpellSave,
 } from '@vtt/shared';
@@ -126,12 +126,12 @@ function SpellCondition({ save, set, name }: ConditionProps) {
         value={save.condition ?? ''}
         onChange={(e) =>
           e.target.value
-            ? set({ condition: e.target.value as Condition })
+            ? set({ condition: e.target.value as SaveCondition })
             : set({ condition: undefined, rounds: undefined, repeat: undefined })
         }
       >
         <option value="">{t('saveConditionNone')}</option>
-        {CONDITIONS.map((c) => (
+        {SAVE_CONDITIONS.map((c) => (
           <option key={c} value={c}>
             {CONDITION_ICONS[c]} {t(`cond_${c}` as TextKey)}
           </option>
