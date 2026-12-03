@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
-import { SAVE_ABILITIES, SAVE_CONDITIONS, SAVE_MAX_ROUNDS, SAVE_MAX_TARGETS } from './save';
+import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -31,6 +31,9 @@ import { deckMessages } from './decks';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { compendiumMessages } from './compendium';
+import { attackRiderSchema, saveEffectShape } from './rider-schema';
+
+export { attackRiderSchema };
 
 const id = z.string().min(1).max(64);
 /** Größter Lichtradius einer Figur (Rasterfelder). */
@@ -38,15 +41,6 @@ export const LIGHT_MAX = 30;
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const coord = z.number().finite().min(-100_000).max(100_000);
 
-/** Zusatzwirkung eines Angriffs bei Treffer. */
-export const attackRiderSchema = z
-  .object({
-    ability: z.enum(SAVE_ABILITIES),
-    dc: z.number().int().min(1).max(40),
-    half: z.boolean(),
-    damage: z.string().trim().min(1).max(200).optional(),
-  })
-  .extend(saveEffectShape());
 /** Höchstzahl an Inventar-/Fähigkeitseinträgen je Bogen. */
 export const SHEET_ITEMS_MAX = 200;
 const usesValue = z.number().int().min(0).max(999).nullable();
@@ -66,14 +60,6 @@ export const sheetItemSchema = z.object({
     .optional(),
   onHit: attackRiderSchema.optional(),
 });
-/** Zustand bei misslungener Rettung (Dauer in Runden, Wiederholung am Zugende). */
-function saveEffectShape() {
-  return {
-    condition: z.enum(SAVE_CONDITIONS).optional(),
-    rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
-    repeat: z.boolean().optional(),
-  };
-}
 /** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
 export const spellSaveSchema = z
   .object({

@@ -2580,7 +2580,21 @@ button {
   gap: 2px;
 }
 .comp-editor .comp-nums label {
-  width: 6.5em;
+  width: 7.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comp-editor .row.wrap > label {
+  min-width: 0;
+}
+.comp-editor .row.wrap > label.grow {
+  flex: 1 1 10em;
+}
+.comp-editor .row.wrap > label > input,
+.comp-editor .row.wrap > label > select {
+  width: 100%;
+  min-width: 0;
 }
 .comp-action-edit .row {
   gap: 6px;
@@ -2644,4 +2658,83 @@ button {
 .sheet-item .weapon-stats {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Kreaturen-Editor: Formular links, Live-Vorschau rechts (schmal: untereinander). */
+.modal:has(.comp-editor-grid) {
+  width: min(1120px, 100%);
+}
+.comp-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.comp-preview {
+  position: sticky;
+  top: 0;
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+.comp-preview h3 {
+  margin: 0 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.comp-preview-head {
+  gap: 10px;
+  align-items: center;
+}
+.comp-rider {
+  color: var(--gold-hi);
+}
+.comp-portraits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.comp-editor .comp-portrait {
+  flex-direction: column;
+  align-items: center;
+  width: 80px;
+  font-size: 0.85em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.1;
+}
+.comp-portrait input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.comp-portrait.chosen {
+  border-color: var(--gold-hi);
+  background: rgba(201, 162, 74, 0.12);
+}
+.comp-portrait:focus-within {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 1px;
+}
+.comp-portrait img {
+  border-radius: 50%;
+}
+.comp-more summary {
+  cursor: pointer;
+}
+@media (max-width: 860px) {
+  .comp-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .comp-preview {
+    position: static;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 10px 0 0;
+  }
 }

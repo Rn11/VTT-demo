@@ -104,8 +104,9 @@ describe('Spielsystem des Abenteuers', () => {
     expect(adventureSystem([ch('free'), ch('shadowdark', null)])).toBe('shadowdark');
   });
 
-  it('liefert null ohne Kompendium-System', () => {
+  it('liefert null ohne Kompendium-System, Mörk Borg zählt', () => {
     expect(adventureSystem([])).toBeNull();
-    expect(adventureSystem([ch('free'), ch('morkborg')])).toBeNull();
+    expect(adventureSystem([ch('free')])).toBeNull();
+    expect(adventureSystem([ch('free'), ch('morkborg')])).toBe('morkborg');
   });
 });

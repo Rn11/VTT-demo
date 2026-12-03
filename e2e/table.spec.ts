@@ -514,6 +514,30 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       )
       .toBe(true);
 
+    // Eigene Kreatur im Editor (System aus dem Filter): Werte, Angriff, Vorschau, setzen.
+    await gm.getByRole('button', { name: /Neuer Eintrag/ }).click();
+    const ed = gm.getByRole('dialog');
+    await expect(ed.getByLabel('System')).toHaveValue('coc7');
+    await ed.getByLabel('Name', { exact: true }).first().fill('Moorwesen');
+    await ed.getByRole('button', { name: /Angriff hinzufügen/ }).click();
+    const atk = ed.locator('.comp-action-edit').first();
+    await atk.getByLabel('Name', { exact: true }).fill('Würgen');
+    await atk.getByLabel('Prozentwert').fill('45');
+    await atk.getByLabel('Schaden').fill('1d6');
+    await ed.getByTitle('Wiedergänger').click();
+    await expect(ed.getByTestId('comp-preview')).toContainText('Würgen (45 %)');
+    await ed.getByRole('button', { name: 'Speichern' }).click();
+    await gm.getByLabel(/^Suchen/).fill('moorwesen');
+    await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    await gm.getByRole('button', { name: 'Auf Karte setzen' }).click();
+    await expect
+      .poll(async () =>
+        Object.values((await state(gm)).characters).some(
+          (c) => c.name === 'Moorwesen' && c.templateId === 'coc7',
+        ),
+      )
+      .toBe(true);
+
     // Spieler sehen keine Monster, aber Gegenstände – und legen sie in den eigenen Bogen.
     await player.getByRole('tab', { name: 'Kompendium' }).click();
     await expect(player.getByRole('button', { name: 'Monster', exact: true })).toHaveCount(0);

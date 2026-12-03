@@ -9,6 +9,7 @@ import {
   tokenSvg,
   type Asset,
   type Character,
+  type CompendiumData,
   type CompendiumEntry,
   type CompendiumKind,
   type CompendiumSystem,
@@ -18,7 +19,7 @@ import { api } from './api';
 import { send } from './socket';
 import { shownSceneId, useGame } from './store';
 import { freeTokenSpot } from './tokenPlacement';
-import { lang } from '../i18n';
+import { lang, t } from '../i18n';
 
 /** MIME-Typ für Ziehen aus dem Kompendium auf die Karte (Wert = Eintrags-ID). */
 export const DRAG_MONSTER = 'application/x-vtt-monster';
@@ -133,4 +134,20 @@ export const SYSTEM_LABEL: Record<CompendiumSystem, string> = {
   coc7: 'Call of Cthulhu',
   deltagreen: 'Delta Green',
   shadowdark: 'Shadowdark',
+  morkborg: 'Mörk Borg',
 };
+
+/** Vorschlag für die Kurzinfo eines eigenen Monsters/einer Kreatur aus den Werten (sonst leer). */
+export function suggestMeta(d: CompendiumData): string {
+  if (d.kind !== 'monster') return '';
+  if (d.monster)
+    return [d.monster.type, `${t('compCr')} ${d.monster.cr}`].filter(Boolean).join(' · ');
+  const v = d.creature?.values ?? {};
+  const part = (label: string, key: string) =>
+    v[key] === undefined || v[key] === '' ? [] : [`${label} ${v[key]}`];
+  const parts =
+    d.system === 'shadowdark'
+      ? [...part(t('compLevelShort'), 'level'), ...part(t('compAc'), 'ac')]
+      : part(t('compHp'), d.system === 'morkborg' ? 'hpMax' : 'hp');
+  return parts.join(' · ');
+}

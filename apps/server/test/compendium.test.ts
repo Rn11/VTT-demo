@@ -181,6 +181,68 @@ describe('Kompendium', () => {
     expect(JSON.stringify(await a.settle(since))).not.toContain('Ghoul');
   });
 
+  it('eigene Mörk-Borg-Kreatur und D&D-Zusatzwirkung aus dem Editor', async () => {
+    const { g, a } = await setup();
+    const sceneId = g.state.adventure.activeSceneId!;
+    const since = a.messages.length;
+    const mb: CompendiumData = {
+      ...base,
+      kind: 'monster',
+      name: 'Geheimer Grabschänder',
+      roll: '',
+      uses: null,
+      system: 'morkborg',
+      creature: {
+        values: { class: 'Untoter', hpMax: 9, hp: 9, strength: 1, traits: 'Moral 8' },
+        attacks: [{ name: 'Rostige Klinge', text: 'Blutet.', skill: null, damage: '1d6' }],
+        portrait: 'skeleton',
+        size: 2,
+      },
+    };
+    const made = await g.act({ type: 'compendium.create', entry: mb }, isEntry);
+    const entry = made.type === 'upsert' && made.kind === 'compendium' ? made.item : null;
+    expect(entry).toMatchObject({ system: 'morkborg', monster: null });
+    const sheet = g.next((m) => m.type === 'upsert' && m.kind === 'character');
+    const tok = await g.act({ ...spawn(sceneId), entryId: entry!.id, hidden: true }, isToken);
+    const ch = await sheet;
+    const c = ch.type === 'upsert' && ch.kind === 'character' ? ch.item : null;
+    expect(c).toMatchObject({ templateId: 'morkborg' });
+    expect(c?.values).toMatchObject({
+      hpMax: 9,
+      traits: 'Moral 8',
+      gear: 'Rostige Klinge: Blutet.',
+    });
+    expect(c?.quickRolls).toEqual([{ label: 'Rostige Klinge ⚔', expression: '1d6' }]);
+    expect(tok.type === 'upsert' && tok.kind === 'token' && tok.item.size).toBe(2);
+
+    // D&D-Monster: Zusatzwirkung aus dem Editor statt aus dem Text.
+    const onHit = { ability: 'con' as const, dc: 13, half: false, condition: 'poisoned' as const };
+    const dnd = await g.act(
+      {
+        type: 'compendium.create',
+        entry: {
+          ...secretMonster,
+          monster: {
+            ...secretMonster.monster!,
+            actions: [{ name: 'Giftstachel', text: '', hit: 4, damage: '1d6', onHit }],
+          },
+        },
+      },
+      isEntry,
+    );
+    const id = dnd.type === 'upsert' && dnd.kind === 'compendium' ? dnd.item.id : '';
+    const sheet2 = g.next((m) => m.type === 'upsert' && m.kind === 'character');
+    g.send({ ...spawn(sceneId), entryId: id, hidden: true });
+    const c2 = await sheet2;
+    expect(c2.type === 'upsert' && c2.kind === 'character' && c2.item.quickRolls[0]).toEqual({
+      label: 'Giftstachel',
+      expression: 'd20+4',
+      onHit,
+    });
+    // Eigene Kreaturen bleiben bei der SL.
+    expect(JSON.stringify(await a.settle(since))).not.toMatch(/Grabschänder|Giftstachel/);
+  });
+
   it('wandert mit Export und Import', async () => {
     const { gm, adv, g } = await setup();
     await g.act({ type: 'compendium.create', entry: secretMonster }, isEntry);
