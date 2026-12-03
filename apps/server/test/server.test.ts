@@ -2412,6 +2412,133 @@ describe('Zustände aus Zaubern', () => {
   });
 });
 
+describe('Angriffe mit Zusatzwirkung', () => {
+  it('würfelt bei Treffer NSC-Rettung sofort, setzt Zustand und lässt Spieler selbst würfeln', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm, true);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await connect(srv.base, adv.id, gm);
+    const a = await connect(srv.base, adv.id, alex);
+    const alexId = a.state.me.playerId!;
+    const sceneId = g.state.adventure.activeSceneId!;
+    const tokOf = (m: ServerMessage) => (m.type === 'upsert' && m.kind === 'token' ? m.item : null);
+    const msgOf = (m: ServerMessage) => (m.type === 'message' ? m.item : null);
+    const combatOf = (m: ServerMessage) => (m.type === 'combat' ? m.state : null);
+    const makeToken = async (name: string, extra: Record<string, unknown> = {}) =>
+      tokOf(
+        await g.act(
+          {
+            type: 'token.create',
+            sceneId,
+            name,
+            assetId: null,
+            color: '#aa3333',
+            x: 100,
+            y: 100,
+            size: 1,
+            hidden: false,
+            ownerPlayerId: null,
+            ...extra,
+          } as never,
+          (m) => tokOf(m)?.name === name,
+        ),
+      )!;
+    const orc = await makeToken('Ork');
+    const ada = await makeToken('Ada', { ownerPlayerId: alexId });
+    await g.act(
+      {
+        type: 'combat.add',
+        entries: [
+          { name: 'Ork', tokenId: orc.id, characterId: null, hidden: false, initiative: 10 },
+        ],
+      },
+      (m) => (combatOf(m)?.combatants.length ?? 0) === 1,
+    );
+    await g.act({ type: 'combat.start' }, (m) => !!combatOf(m)?.active);
+
+    // Fester Wurf ohne W20: kein RK-Vergleich, Ziele gelten als getroffen. SG 40 misslingt immer.
+    const onHit = {
+      ability: 'con',
+      dc: 40,
+      half: true,
+      damage: '2d4',
+      condition: 'paralyzed',
+      rounds: 10,
+      repeat: true,
+    } as const;
+    const alexRider = a.next((m) => !!msgOf(m)?.save && msgOf(m)?.text === 'Klauen');
+    const orcParalyzed = g.next(
+      (m) => tokOf(m)?.id === orc.id && !!tokOf(m)!.conditions.includes('paralyzed'),
+    );
+    const effectSet = g.next(
+      (m) => combatOf(m)?.combatants[0]?.effects[0]?.condition === 'paralyzed',
+    );
+    const rolled = g.next(
+      (m) =>
+        msgOf(m)?.text === 'Klauen' &&
+        msgOf(m)?.save?.targets.find((x) => x.tokenId === orc.id)?.outcome === 'fail',
+    );
+    await g.act(
+      {
+        type: 'dice.roll',
+        expression: '15',
+        label: 'Klauen',
+        attack: { targetIds: [orc.id, ada.id], damage: '1d4', onHit },
+      },
+      (m) => !!msgOf(m)?.attack,
+    );
+    const rider = msgOf(await rolled)!;
+    expect(rider.roll).not.toBeNull();
+    expect(rider.save).toMatchObject({
+      dc: 40,
+      ability: 'con',
+      half: true,
+      condition: 'paralyzed',
+    });
+    const byId = (id: string) => rider.save!.targets.find((x) => x.tokenId === id)!;
+    expect(byId(orc.id)).toMatchObject({ outcome: 'fail', byGm: true });
+    expect(byId(ada.id)).toMatchObject({ outcome: 'pending' });
+    await orcParalyzed;
+    expect(combatOf(await effectSet)!.combatants[0]!.effects[0]).toMatchObject({
+      name: 'Klauen',
+      rounds: 10,
+      save: { ability: 'con', dc: 40 },
+    });
+
+    // Spieler würfelt die Rettung der eigenen Figur selbst.
+    const forAlex = msgOf(await alexRider)!;
+    await a.act(
+      { type: 'save.roll', messageId: forAlex.id, tokenIds: [ada.id] },
+      (m) => tokOf(m)?.id === ada.id && !!tokOf(m)!.conditions.includes('paralyzed'),
+    );
+
+    // Angriff eines Spielers: NSC-Rettung bleibt offen, die SL würfelt sie selbst.
+    const byPlayer = msgOf(
+      await a.act(
+        {
+          type: 'dice.roll',
+          expression: '15',
+          label: 'Dolch',
+          attack: { targetIds: [orc.id], onHit },
+        },
+        (m) => !!msgOf(m)?.save && msgOf(m)?.text === 'Dolch',
+      ),
+    )!;
+    expect(byPlayer.save!.targets[0]).toMatchObject({ tokenId: orc.id, outcome: 'pending' });
+
+    // Kaputter Zusatzschaden fällt vor dem Wurf auf.
+    const bad = await g.act(
+      {
+        type: 'dice.roll',
+        expression: '15',
+        attack: { targetIds: [orc.id], onHit: { ...onHit, damage: 'x' } },
+      },
+      isError,
+    );
+    expect(bad.type === 'error' && bad.code).toBe('diceExpression');
+  });
+});
+
 describe('Protokoll-Export', () => {
   it('liefert das ganze Protokoll, gefiltert wie live', async () => {
     const gm = await setupGm(srv.base);

@@ -3,6 +3,7 @@ import {
   SRD_ENTRIES,
   entryToSheetItem,
   monsterQuickRolls,
+  parseRider,
   parseSave,
   parseSaveEffect,
   saveDamage,
@@ -102,5 +103,46 @@ describe('Rettungswürfe', () => {
     });
     expect(entryToSheetItem(entry('srd-s-hypnotic-pattern')).save?.condition).toBe('charmed');
     expect(entryToSheetItem(entry('srd-s-hold-monster')).save?.condition).toBe('paralyzed');
+  });
+});
+
+describe('Angriffs-Zusatzwirkung', () => {
+  it('liest Zustand, Dauer, Wiederholung und Zusatzschaden aus Angriffstexten', () => {
+    expect(
+      parseRider(
+        'Nahkampf, 1,5 m. 7 (2W4+2) Hieb. Ziel: KO-Rettungswurf SG 10 oder 1 Minute gelähmt (Wiederholung am Zugende).',
+      ),
+    ).toEqual({
+      ability: 'con',
+      dc: 10,
+      half: false,
+      condition: 'paralyzed',
+      rounds: 10,
+      repeat: true,
+    });
+    expect(
+      parseRider('Melee, 5 ft. 7 (2d4+2) piercing. Target: DC 11 Str save or knocked prone.'),
+    ).toEqual({ ability: 'str', dc: 11, half: false, condition: 'prone' });
+    expect(
+      parseRider(
+        'Nahkampf, 1,5 m. 7 (1W8+3) Stich; KO-Rettungswurf SG 11, sonst 9 (2W8) Gift (halb bei Erfolg).',
+      ),
+    ).toEqual({ ability: 'con', dc: 11, half: true, damage: '2d8' });
+    // Ohne Zustand und ohne Zusatzschaden bzw. ohne SG: keine Zusatzwirkung.
+    expect(
+      parseRider(
+        'Nahkampf. 5 (1W6+2) nekrotisch; KO-Rettungswurf SG 13, sonst sinkt das TP-Maximum.',
+      ),
+    ).toBeNull();
+    expect(parseRider('KO-Rettungswurf oder gelähmt.')).toBeNull();
+  });
+
+  it('zeichnet Ghul, Wolf und Riesenspinne im Kompendium aus', () => {
+    const rider = (id: string) =>
+      monsterQuickRolls(entry(`srd-m-${id}`).monster!).find((q) => q.onHit)?.onHit;
+    expect(rider('ghoul')).toMatchObject({ condition: 'paralyzed', dc: 10, repeat: true });
+    expect(rider('wolf')).toMatchObject({ condition: 'prone', ability: 'str' });
+    expect(rider('giant-spider')).toMatchObject({ damage: '2d8', half: true });
+    expect(monsterQuickRolls(entry('srd-m-goblin').monster!).some((q) => q.onHit)).toBe(false);
   });
 });

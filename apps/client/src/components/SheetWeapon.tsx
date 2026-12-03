@@ -35,7 +35,9 @@ function attackWith(c: Character, it: SheetItem): void {
     expression: a.attack,
     label: it.name,
     as: c.id,
-    attack: targetIds.length ? { targetIds, damage: a.damage } : undefined,
+    attack: targetIds.length
+      ? { targetIds, damage: a.damage, ...(it.onHit ? { onHit: it.onHit } : {}) }
+      : undefined,
   });
 }
 

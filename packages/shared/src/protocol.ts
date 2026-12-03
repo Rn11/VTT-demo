@@ -38,6 +38,15 @@ export const LIGHT_MAX = 30;
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const coord = z.number().finite().min(-100_000).max(100_000);
 
+/** Zusatzwirkung eines Angriffs bei Treffer. */
+export const attackRiderSchema = z
+  .object({
+    ability: z.enum(SAVE_ABILITIES),
+    dc: z.number().int().min(1).max(40),
+    half: z.boolean(),
+    damage: z.string().trim().min(1).max(200).optional(),
+  })
+  .extend(saveEffectShape());
 /** Höchstzahl an Inventar-/Fähigkeitseinträgen je Bogen. */
 export const SHEET_ITEMS_MAX = 200;
 const usesValue = z.number().int().min(0).max(999).nullable();
@@ -55,6 +64,7 @@ export const sheetItemSchema = z.object({
     .object({ ability: z.enum(SAVE_ABILITIES), half: z.boolean() })
     .extend(saveEffectShape())
     .optional(),
+  onHit: attackRiderSchema.optional(),
 });
 /** Zustand bei misslungener Rettung (Dauer in Runden, Wiederholung am Zugende). */
 function saveEffectShape() {
@@ -259,6 +269,7 @@ export const clientMessage = z.discriminatedUnion('type', [
           label: z.string().trim().min(1).max(40),
           expression: z.string().trim().min(1).max(200),
           save: spellSaveSchema.optional(),
+          onHit: attackRiderSchema.optional(),
         }),
       )
       .max(30)
@@ -301,6 +312,8 @@ export const clientMessage = z.discriminatedUnion('type', [
       .object({
         targetIds: z.array(id).min(1).max(ATTACK_MAX_TARGETS),
         damage: z.string().trim().min(1).max(200).optional(),
+        /** Zusatzwirkung bei Treffer: getroffene Ziele würfeln Rettung (NSC sofort durch den Server). */
+        onHit: attackRiderSchema.optional(),
       })
       .optional(),
   }),

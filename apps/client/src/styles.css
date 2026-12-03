@@ -2629,6 +2629,18 @@ button {
   width: auto;
   flex: 0 1 auto;
 }
+.sheet-rider {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 2px 0 6px;
+}
+.sheet-rider select,
+.sheet-rider input {
+  width: auto;
+  flex: 0 1 auto;
+}
 .sheet-item .weapon-stats {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

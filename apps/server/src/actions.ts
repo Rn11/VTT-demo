@@ -38,6 +38,9 @@ import {
   distanceToSegment,
   DOOR_REACH_CELLS,
   isRevealed,
+  damagedTargets,
+  type AttackRider,
+  type Rng,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -65,7 +68,7 @@ import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { resolveAttack } from './attack';
-import { castSpell, rollSaves } from './save';
+import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
 import { applyFailedSaves } from './conditions';
 
 export class ActionError extends CodedError {}
@@ -166,7 +169,7 @@ function whisperRecipients(ctx: Ctx, to: string[] | undefined): string[] | null 
 }
 
 /** `asGm`: Nachricht gilt als vom Spielleiter (verdeckte Systemmeldungen sieht dann nur er). */
-function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
+function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
   const v = ctx.conn.viewer;
   const msg: Message = {
     ...m,
@@ -198,6 +201,54 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): void {
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
+  return msg;
+}
+
+/**
+ * Gewürfelte Rettungen verteilen; Misserfolg setzt den Zustand, im Kampf mit Dauer und
+ * Wiederholung am Zugende.
+ */
+function finishSaves(ctx: Ctx, updated: { message: Message; failed: string[] }): void {
+  const { db, rooms, adv } = ctx;
+  rooms.broadcastMessage(adv.id, updated.message);
+  const result = updated.message.save;
+  if (!result?.condition || updated.failed.length === 0) return;
+  const condCtx = { db, rooms, advId: adv.id, post: (m: NewMessage) => addMessage(ctx, m) };
+  // Verdeckter Wurf: Zauber-/Angriffsname bleibt SL-Wissen, Effekt heißt neutral.
+  const label = updated.message.hidden ? '?' : updated.message.text;
+  const combat = applyFailedSaves(condCtx, adv.combat, result, label, updated.failed);
+  if (combat === adv.combat) return;
+  db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(JSON.stringify(combat), adv.id);
+  rooms.broadcastCombat(adv.id, combat);
+}
+
+/**
+ * Zusatzwirkung eines Angriffs: getroffene Ziele bekommen einen Rettungswurf (eigene Nachricht
+ * wie ein Zauber). Bei Angriffen der SL würfelt der Server NSC-Ziele sofort; Spieler würfeln
+ * ihre Figuren selbst.
+ */
+function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng): void {
+  const { db, adv, conn } = ctx;
+  const hit = attackMsg.attack ? damagedTargets(attackMsg.attack).map((x) => x.tokenId) : [];
+  if (hit.length === 0) return;
+  const saveCtx = { db, advId: adv.id, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+  const { roll, save } = castSpell(saveCtx, { ...rider, targetIds: hit }, rng);
+  const msg = addMessage(ctx, {
+    kind: roll ? 'roll' : 'chat',
+    text: attackMsg.text,
+    roll,
+    save,
+    hidden: attackMsg.hidden,
+    characterName: attackMsg.characterName,
+    target: null,
+  });
+  // Nur Angriffe der SL würfeln NSC sofort; bei Spielern würfelt die SL selbst (wie bei Zaubern).
+  if (conn.viewer.role !== 'gm') return;
+  const npcs = npcTargets(saveCtx, save.targets);
+  if (npcs.length === 0) return;
+  const gmCtx = { ...saveCtx, viewer: GM_SERVER };
+  const updated = rollSaves(gmCtx, msg.id, npcs, rng);
+  if (updated) finishSaves(ctx, updated);
 }
 
 /** So viele Protokolleinträge pro Abenteuer bleiben gespeichert (älteste fallen weg). */
@@ -893,7 +944,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         const roll = rollDice(msg.expression, rng);
         const attackCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
         const attack = msg.attack ? resolveAttack(attackCtx, roll, msg.attack, rng) : null;
-        addMessage(ctx, {
+        const sent = addMessage(ctx, {
           attack,
           kind: 'roll',
           text: msg.label?.trim() ?? '',
@@ -902,6 +953,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           characterName,
           target: msg.target ?? null,
         });
+        if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
       } catch (err) {
         if (err instanceof DiceError)
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
@@ -936,22 +988,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const rng = (sides: number) => randomInt(1, sides + 1);
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
       const updated = rollSaves(saveCtx, msg.messageId, msg.tokenIds, rng);
-      if (!updated) return;
-      rooms.broadcastMessage(advId, updated.message);
-      const result = updated.message.save;
-      if (!result?.condition || updated.failed.length === 0) return;
-      // Misserfolg: Zustand setzen, im Kampf mit Dauer und Wiederholung am Zugende.
-      const condCtx = { db, rooms, advId, post: (m: NewMessage) => addMessage(ctx, m) };
-      // Verdeckter Wurf: Zaubername bleibt SL-Wissen, Effekt heißt neutral.
-      const label = updated.message.hidden ? '?' : updated.message.text;
-      const combat = applyFailedSaves(condCtx, adv.combat, result, label, updated.failed);
-      if (combat !== adv.combat) {
-        db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(
-          JSON.stringify(combat),
-          advId,
-        );
-        rooms.broadcastCombat(advId, combat);
-      }
+      if (updated) finishSaves(ctx, updated);
       return;
     }
 

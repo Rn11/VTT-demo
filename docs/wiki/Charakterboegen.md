@@ -105,6 +105,8 @@ Unter jedem Inventar-Eintrag wählt **Waffe**, womit angegriffen wird: **Nahkamp
 
 Der Knopf **Angriff** würfelt gegen die ausgewählten Ziele (siehe [Kampf](Kampf#angriffe-mit-ziel)), 🎲 würfelt nur den Schaden. Jede Waffe erscheint außerdem als Paar „Langschwert“ / „Langschwert ⚔“ vorn bei den Schnellwürfen im Protokoll. Anzahl 0 blendet sie dort aus.
 
+**✦ Zusatzwirkung bei Treffer:** Unter jeder Waffe (und bei jedem Schnellwurf mit W20) lässt sich einstellen, was ein Treffer zusätzlich auslöst: Rettungswurf-Attribut, **SG**, optional **Zusatzschaden** (halb bei Erfolg) und **Zustand** mit Runden und Wiederholung am Zugende, z. B. vergifteter Dolch: KO-Rettungswurf SG 13, vergiftet, 10 Runden. Ablauf siehe [Kampf](Kampf#angriffe-mit-zusatzwirkung).
+
 ## Zusatzfelder
 
 Unter „Eigene Felder“ am Ende jedes Bogens:

@@ -18,6 +18,7 @@ import { visibleEntity, type Viewer } from './visibility';
 export interface AttackRequest {
   targetIds: string[];
   damage?: string;
+  onHit?: { damage?: string };
 }
 
 interface AttackCtx {
@@ -46,6 +47,7 @@ export function resolveAttack(
 ): AttackResult {
   // Schadensausdruck vorab prüfen, damit ein Tippfehler nicht erst nach dem Wurf auffällt.
   if (req.damage) parseDice(req.damage);
+  if (req.onHit?.damage) parseDice(req.onHit.damage);
   const scene = ctx.activeSceneId
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;

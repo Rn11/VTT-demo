@@ -38,6 +38,23 @@ const notFound = (what: 'token' | 'message'): never => {
 /** Dummy-Spieler ohne eigene Figuren: sieht nur, was alle Spieler sehen. */
 const ANY_PLAYER: Viewer = { role: 'player', playerId: '', name: '' };
 
+/** Server würfelt als Spielleitung (Rettungen von NSC nach Angriffs-Zusatzwirkung). */
+export const GM_SERVER: Viewer = { role: 'gm', gmId: '', name: '' };
+
+/** Ziele ohne Spieler (Monster, NSC): weder Figur noch Bogen gehört einem Spieler. */
+export function npcTargets(ctx: SaveCtx, targets: readonly SaveTarget[]): string[] {
+  return targets
+    .filter((x) => {
+      const t = getOne(ctx.db, 'tokens', toToken, x.tokenId, ctx.advId);
+      if (!t || t.ownerPlayerId) return false;
+      const c = t.characterId
+        ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)
+        : null;
+      return !c?.ownerPlayerId;
+    })
+    .map((x) => x.tokenId);
+}
+
 function visibilityOf(ctx: SaveCtx) {
   const scene = ctx.activeSceneId
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)

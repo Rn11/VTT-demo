@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { germanExpression, type Character } from '@vtt/shared';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { germanExpression, hasD20, type Character } from '@vtt/shared';
 import {
   SHEET_TEMPLATES,
   fieldBonus,
@@ -15,6 +15,7 @@ import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { SheetItems } from './SheetItems';
+import { SheetRider } from './SheetRider';
 import { SheetConditions } from './SheetConditions';
 import { mapCenter } from './MapView';
 import { freeTokenSpot } from '../lib/tokenPlacement';
@@ -287,44 +288,58 @@ function Sheet({ c }: { c: Character }) {
       <fieldset>
         <legend>{t('quickRolls')}</legend>
         {c.quickRolls.map((q, i) => (
-          <div key={`${i}|${q.label}|${q.expression}`} className="row custom-field">
-            <input
-              aria-label={t('quickRollLabel')}
-              defaultValue={q.label}
-              disabled={!editable}
-              maxLength={40}
-              onBlur={(e) =>
-                e.target.value.trim() &&
-                e.target.value !== q.label &&
-                setQuick(
-                  c.quickRolls.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
-                )
-              }
-            />
-            <input
-              aria-label={t('quickRollExpression')}
-              defaultValue={q.expression}
-              disabled={!editable}
-              maxLength={200}
-              onBlur={(e) =>
-                e.target.value.trim() &&
-                e.target.value !== q.expression &&
-                setQuick(
-                  c.quickRolls.map((x, j) => (j === i ? { ...x, expression: e.target.value } : x)),
-                )
-              }
-            />
-            {editable && (
-              <button
-                type="button"
-                className="icon"
-                aria-label={`${t('delete')}: ${q.label}`}
-                onClick={() => setQuick(c.quickRolls.filter((_, j) => j !== i))}
-              >
-                ✕
-              </button>
+          <Fragment key={`${i}|${q.label}|${q.expression}`}>
+            <div className="row custom-field">
+              <input
+                aria-label={t('quickRollLabel')}
+                defaultValue={q.label}
+                disabled={!editable}
+                maxLength={40}
+                onBlur={(e) =>
+                  e.target.value.trim() &&
+                  e.target.value !== q.label &&
+                  setQuick(
+                    c.quickRolls.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                  )
+                }
+              />
+              <input
+                aria-label={t('quickRollExpression')}
+                defaultValue={q.expression}
+                disabled={!editable}
+                maxLength={200}
+                onBlur={(e) =>
+                  e.target.value.trim() &&
+                  e.target.value !== q.expression &&
+                  setQuick(
+                    c.quickRolls.map((x, j) =>
+                      j === i ? { ...x, expression: e.target.value } : x,
+                    ),
+                  )
+                }
+              />
+              {editable && (
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label={`${t('delete')}: ${q.label}`}
+                  onClick={() => setQuick(c.quickRolls.filter((_, j) => j !== i))}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            {hasD20(q.expression) && !q.label.endsWith('⚔') && (
+              <SheetRider
+                rider={q.onHit}
+                editable={editable}
+                name={q.label}
+                onChange={(onHit) =>
+                  setQuick(c.quickRolls.map((x, j) => (j === i ? { ...x, onHit } : x)))
+                }
+              />
             )}
-          </div>
+          </Fragment>
         ))}
         {editable && c.quickRolls.length < 30 && (
           <button

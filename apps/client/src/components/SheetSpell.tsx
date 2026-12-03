@@ -8,6 +8,7 @@ import {
   type Character,
   type SaveAbility,
   type SaveCondition,
+  type SaveEffect,
   type SheetItem,
   type SpellSave,
 } from '@vtt/shared';
@@ -107,13 +108,13 @@ export function SheetSpell({ c, it, editable, onChange }: Props) {
 }
 
 interface ConditionProps {
-  save: SpellSave;
-  set: (p: Partial<SpellSave>) => void;
+  save: SaveEffect;
+  set: (p: Partial<SaveEffect>) => void;
   name: string;
 }
 
 /** Zustand bei Misserfolg: Art, Dauer in Runden, Wiederholung am Zugende. */
-function SpellCondition({ save, set, name }: ConditionProps) {
+export function SpellCondition({ save, set, name }: ConditionProps) {
   const setRounds = (v: string) => {
     const n = Math.trunc(Number(v));
     set({ rounds: v && n > 0 ? Math.min(n, SAVE_MAX_ROUNDS) : undefined });

@@ -6,7 +6,7 @@ import type { Clock } from './clocks';
 import type { Deck } from './decks';
 import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
-import type { AttackResult } from './attack';
+import type { AttackResult, AttackRider } from './attack';
 import type { SaveResult, SpellSave } from './save';
 
 export type Role = 'gm' | 'player';
@@ -193,6 +193,8 @@ export interface SheetItem {
   weapon?: WeaponAbility;
   /** Zauber mit Rettungswurf (SG vom Bogen); fehlt = ohne Rettungswurf. */
   save?: SpellSave;
+  /** Waffe: Zusatzwirkung bei Treffer (Gift, Lähmung …). */
+  onHit?: AttackRider;
 }
 
 /** Attribut eines Waffenangriffs. */
@@ -203,6 +205,8 @@ export interface QuickRoll {
   expression: string;
   /** Schaden mit Rettungswurf (z. B. Odem eines Drachen). */
   save?: SpellSave;
+  /** Angriffswurf: Zusatzwirkung bei Treffer (Rettungswurf, Zustand, Zusatzschaden). */
+  onHit?: AttackRider;
 }
 
 export interface Character {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { QuickRoll, SheetItem, WeaponAbility } from './types';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
+import { parseRider } from './attack';
 
 /**
  * Kompendium: durchsuchbare Bibliothek aus Monstern, Gegenständen und Zaubern.
@@ -222,11 +223,15 @@ export function monsterSize(type: string): number {
 export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
   const out: QuickRoll[] = [];
   for (const a of m.actions) {
-    if (a.hit !== null)
+    if (a.hit !== null) {
+      // Zusatzwirkung bei Treffer (Ghul-Klaue lähmt, Wolfsbiss wirft um, Giftbiss).
+      const onHit = parseRider(a.text);
       out.push({
         label: a.name.slice(0, 40),
         expression: a.hit < 0 ? `d20${a.hit}` : `d20+${a.hit}`,
+        ...(onHit ? { onHit } : {}),
       });
+    }
     if (!a.damage) continue;
     // Ohne Angriffswurf mit Rettungswurf (Feuerball, Odem): Schaden samt SG.
     const save = a.hit === null ? parseSave(a.text) : null;
