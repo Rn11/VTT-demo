@@ -25,6 +25,7 @@ concurrency:
 jobs:
   bilder:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,6 +55,7 @@ jobs:
               echo "pushed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
+            git rebase --abort 2>/dev/null || true
             sleep 5
           done
           echo "Push auf main fehlgeschlagen" >&2
