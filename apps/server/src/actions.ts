@@ -48,6 +48,8 @@ import {
   type Character,
   consumeHelp,
   acAfterUpdate,
+  ATTUNE_MAX,
+  attunedCount,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -421,6 +423,7 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 /** Gespeicherte Würfe müssen gültige Ausdrücke sein. */
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
 function checkItemRolls(list: SheetItem[]): SheetItem[] {
+  if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
   checkQuickRolls(list.filter((i) => i.roll).map((i) => ({ label: i.name, expression: i.roll })));
   return list;
 }

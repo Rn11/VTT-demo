@@ -154,7 +154,17 @@ Das erste Anlegen setzt den Haken **RK aus Ausrüstung** (Abschnitt Kampf). Dann
 
 Über dem Inventar steht die Aufschlüsselung, z. B. „Rüstungsklasse 17 = Kettenhemd 13 GE +2 + Schild +2 (automatisch)“, dazu Hinweise: **⚠ ST 15 nötig: Bewegung −3 m** (schwere Rüstung, zu wenig Stärke) und **⚠ Nachteil auf Heimlichkeit**. Beides ist nur ein Hinweis, der Server verlangsamt oder würfelt nichts automatisch.
 
-**Selbst eintragen:** Wer die RK von Hand ändert (magische Ringe, Zauber wie Magierrüstung, Hausregeln), schaltet die Automatik ab; der Haken lässt sich jederzeit wieder setzen. Alte Bögen ohne angelegte Rüstung bleiben, wie sie sind, bis jemand etwas anlegt oder den Haken setzt.
+**Selbst eintragen:** Wer die RK von Hand ändert (Zauber wie Magierrüstung, Hausregeln), schaltet die Automatik ab; der Haken lässt sich jederzeit wieder setzen. Alte Bögen ohne angelegte Rüstung bleiben, wie sie sind, bis jemand etwas anlegt oder den Haken setzt.
+
+### Magische Gegenstände (D&D 5e)
+
+Gegenstände aus dem [Kompendium](Kompendium) bringen ihre Magie mit; eigene Einträge auch, wenn der Text so formuliert ist wie im SRD: „(Einstimmung)“ in der Kurzinfo, „+1 auf Angriffs- und Schadenswürfe“, „+1 auf RK und Rettungswürfe“, „+2 auf RK ohne Rüstung und Schild“, „Stärke wird 21“. Im Bogen klappt **✨** unter dem Gegenstand die Magie auf (Einstimmung nötig, Angriff/Schaden +, RK +, Rettungswürfe +, Attribut wird …) und lässt sie von Hand setzen.
+
+- **Einstimmung:** Knopf **✨** neben dem Gegenstand (blass = nicht eingestimmt). Höchstens **3** zugleich, der Server lehnt mehr ab; über dem Inventar steht „Eingestimmt 2/3“. Gegenstände mit Einstimmung wirken erst eingestimmt, solche ohne sofort (Anzahl > 0). Die kurze Rast zum Einstimmen bleibt Erzählung.
+- **+X-Waffen:** Bonus auf Angriff und Schaden. Reicht auch als Name: „Langschwert +1“ mit Waffenart.
+- **Magische Rüstung und Schilde:** über den Namen („Plattenpanzer +1“, „Schild +2“), siehe oben.
+- **Schutzring, Schutzumhang, Armschienen der Verteidigung:** RK in der Aufschlüsselung („✨ Ring des Schutzes +1“), Armschienen nur ohne Rüstung und Schild; Rettungswürfe +1 bei allen sechs.
+- **Attribut-Gegenstände** (Gürtel der Riesenstärke, Handschuhe der Ogerkraft, Stirnband der Intelligenz, Amulett der Gesundheit): setzen den Wert, wenn er höher ist. Der eingetragene Wert bleibt stehen; Modifikator, Rettungswürfe, Fertigkeiten, Waffen und Zauber-SG rechnen mit dem magischen Wert. Ein violettes **✨** neben dem Feld zeigt den wirksamen Bonus, der Tooltip die Quelle. Trefferpunkte durch höhere KO trägt man selbst nach.
 
 ## Zusatzfelder
 

@@ -46,6 +46,51 @@ const ITEMS: Record<string, Pair> = {
   'potion-greater-healing': ['Potion · uncommon', 'Heals 4d4+4 HP.'],
   'potion-superior-healing': ['Potion · rare', 'Heals 8d4+8 HP.'],
   'weapon-plus-1': ['Magic weapon · uncommon', '+1 to attack and damage rolls.'],
+  'weapon-plus-2': ['Magic weapon · rare', '+2 to attack and damage rolls.'],
+  'weapon-plus-3': ['Magic weapon · very rare', '+3 to attack and damage rolls.'],
+  'shield-plus-1': ['Shield · uncommon · +3 AC', 'Shield with +1 to AC (on top of +2).'],
+  'shield-plus-2': ['Shield · rare · +4 AC', 'Shield with +2 to AC (on top of +2).'],
+  'shield-plus-3': ['Shield · very rare · +5 AC', 'Shield with +3 to AC (on top of +2).'],
+  'bracers-of-defense': [
+    'Wondrous item · rare (attunement)',
+    '+2 to AC while wearing no armor and no shield.',
+  ],
+  'gauntlets-of-ogre-power': [
+    'Wondrous item · uncommon (attunement)',
+    'Your Strength score becomes 19 (no effect if already higher).',
+  ],
+  'headband-of-intellect': [
+    'Wondrous item · uncommon (attunement)',
+    'Your Intelligence score becomes 19 (no effect if already higher).',
+  ],
+  'amulet-of-health': [
+    'Wondrous item · rare (attunement)',
+    'Your Constitution score becomes 19 (no effect if already higher).',
+  ],
+  'belt-of-hill-giant-strength': [
+    'Wondrous item · rare (attunement)',
+    'Your Strength score becomes 21 (no effect if already higher).',
+  ],
+  'belt-of-stone-giant-strength': [
+    'Wondrous item · very rare (attunement)',
+    'Your Strength score becomes 23 (no effect if already higher).',
+  ],
+  'belt-of-frost-giant-strength': [
+    'Wondrous item · very rare (attunement)',
+    'Your Strength score becomes 23 (no effect if already higher).',
+  ],
+  'belt-of-fire-giant-strength': [
+    'Wondrous item · very rare (attunement)',
+    'Your Strength score becomes 25 (no effect if already higher).',
+  ],
+  'belt-of-cloud-giant-strength': [
+    'Wondrous item · legendary (attunement)',
+    'Your Strength score becomes 27 (no effect if already higher).',
+  ],
+  'belt-of-storm-giant-strength': [
+    'Wondrous item · legendary (attunement)',
+    'Your Strength score becomes 29 (no effect if already higher).',
+  ],
   'cloak-of-protection': ['Wondrous item · uncommon (attunement)', '+1 to AC and saving throws.'],
   'ring-of-protection': ['Ring · rare (attunement)', '+1 to AC and saving throws.'],
   'bag-of-holding': [

@@ -6,6 +6,7 @@ import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
 import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
 import { castingCost } from './economy';
+import { magicValues, weaponMagicBonus } from './magic';
 
 /**
  * Waffenangriffe aus dem Inventar: Angriffswurf W20 + Attributsmodifikator (+ Übungsbonus
@@ -47,7 +48,7 @@ export interface WeaponAttack {
 
 /** Angriff einer Waffe auf diesem Bogen; null = keine Waffe, kein gültiger Wurf oder Vorlage ohne Angriffe. */
 export function weaponAttack(
-  c: Pick<Character, 'templateId' | 'values'>,
+  c: Pick<Character, 'templateId' | 'values'> & { items?: readonly SheetItem[] },
   it: SheetItem,
 ): WeaponAttack | null {
   const tpl = WEAPON_TEMPLATES[c.templateId];
@@ -57,11 +58,15 @@ export function weaponAttack(
   } catch {
     return null;
   }
-  const m =
+  // Gürtel der Riesenstärke & Co. zählen; +X-Waffen addieren auf Angriff und Schaden.
+  const values = magicValues(c);
+  const magic = weaponMagicBonus(it);
+  const ab =
     it.weapon === 'finesse'
-      ? Math.max(mod(c.values, 'str'), mod(c.values, 'dex'))
-      : mod(c.values, it.weapon);
-  const bonus = m + (tpl.prof ? (num(c.values['prof']) ?? 0) : 0);
+      ? Math.max(mod(values, 'str'), mod(values, 'dex'))
+      : mod(values, it.weapon);
+  const m = ab + magic;
+  const bonus = m + (tpl.prof ? (num(values['prof']) ?? 0) : 0);
   const damage = m === 0 ? it.roll : `${it.roll}${signed(m)}`;
   return { attack: `d20${signed(bonus)}`, damage, bonus };
 }

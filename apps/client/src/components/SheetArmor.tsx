@@ -28,6 +28,7 @@ export function SheetArmor({ c }: { c: Character }) {
       ? `${ac.armor.name} ${ac.armor.base}${ac.armor.dex ? ` ${t('acDex', { dex: signed(ac.armor.dex) })}` : ''}`
       : t(UNARMORED[ac.unarmored ?? 'base']),
     ...(ac.shield ? [`${ac.shield.name} +${ac.shield.bonus}`] : []),
+    ...ac.magic.map((m) => `✨ ${m.name} +${m.bonus}`),
   ];
   return (
     <div className="sheet-armor small" data-testid="sheet-armor">

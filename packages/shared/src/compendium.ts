@@ -9,6 +9,7 @@ import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 import { parseRider, type AttackRider } from './attack';
 import { attackRiderSchema } from './rider-schema';
 import { armorByName, armorFromMeta } from './armor';
+import { magicFromText, type MagicProps } from './magic';
 import { SCALE_MAX_LENGTH } from './upcast';
 import {
   DAMAGE_TYPES,
@@ -383,7 +384,18 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
     ...(entryConcentration(e) ? { concentration: true } : {}),
     ...entryDamageType(e),
     ...entryArmor(e),
+    ...entryMagic(e),
   };
+}
+
+/** Magie aus Kurzinfo/Text (nur D&D-5e-Gegenstände); Rüstung/Schild tragen ihren Bonus selbst. */
+function entryMagic(e: CompendiumEntry): { magic?: MagicProps } {
+  if (e.kind !== 'item' || e.system !== 'dnd5e') return {};
+  const found = magicFromText(e.meta, e.text);
+  if (!found) return {};
+  const { ac: _ac, noArmor: _no, ...rest } = found;
+  const magic = entryArmor(e).armor ? rest : found;
+  return Object.keys(magic).length ? { magic } : {};
 }
 
 /** Rüstung/Schild aus der Kurzinfo (nur D&D-5e-Gegenstände). */

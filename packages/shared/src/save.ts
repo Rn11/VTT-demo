@@ -2,6 +2,8 @@ import type { RollResult } from './dice';
 import { abilityModifier, fieldBonus, getTemplate } from './sheets';
 import type { Character, Condition } from './types';
 import type { DamageType, Defense } from './damage';
+import { magicValues } from './magic';
+import type { SheetItem } from './types';
 
 /**
  * Zauber mit Rettungswurf (D&D 5e): Ziele würfeln W20 + Rettungswurfbonus gegen den SG.
@@ -185,25 +187,29 @@ const SAVE_FIELD: Record<SaveAbility, string> = {
 
 /** Rettungswurfbonus eines Bogens: Feld „Rettungswurf …“, sonst Attributsmodifikator, sonst 0. */
 export function saveModifier(
-  c: Pick<Character, 'templateId' | 'values'> | null,
+  c: (Pick<Character, 'templateId' | 'values'> & { items?: readonly SheetItem[] }) | null,
   ability: SaveAbility,
 ): number {
   if (!c) return 0;
   const key = SAVE_FIELD[ability];
+  const values = magicValues(c);
   const field = getTemplate(c.templateId)
     .sections.flatMap((s) => s.fields)
     .find((f) => f.key === key);
-  if (field) return fieldBonus(field, c.values[key], c.values) ?? 0;
-  const score = num(c.values[ability]);
+  if (field) return fieldBonus(field, values[key], values) ?? 0;
+  const score = num(values[ability]);
   return score === null ? 0 : abilityModifier(score);
 }
 
 /** Zauber-SG eines Bogens: Feld `spellDc`, sonst 8 + Übung + bester Modifikator aus IN/WE/CH. */
-export function spellDc(c: Pick<Character, 'values'>): number {
+export function spellDc(
+  c: Pick<Character, 'values'> & { templateId?: string; items?: readonly SheetItem[] },
+): number {
   const own = num(c.values['spellDc']);
   if (own !== null) return own;
+  const values = c.templateId ? magicValues({ ...c, templateId: c.templateId }) : c.values;
   const best = Math.max(
-    ...(['int', 'wis', 'cha'] as const).map((k) => abilityModifier(num(c.values[k]) ?? 10)),
+    ...(['int', 'wis', 'cha'] as const).map((k) => abilityModifier(num(values[k]) ?? 10)),
   );
-  return 8 + (num(c.values['prof']) ?? 0) + best;
+  return 8 + (num(values['prof']) ?? 0) + best;
 }

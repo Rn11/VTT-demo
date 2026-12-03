@@ -103,3 +103,33 @@ describe('Rüstungsklasse aus Ausrüstung', () => {
     expect(charOf(up)!.values).toMatchObject({ dex: 16, wis: 15, ac: 15 });
   });
 });
+
+describe('Magische Gegenstände', () => {
+  it('Einstimmung: Schutzring hebt RK, vierte Einstimmung wird abgelehnt', async () => {
+    const { a, ada } = await setup();
+    const ring = (n: number, attuned?: boolean): SheetItem => ({
+      ...item(`Ring ${n}`),
+      magic: { attune: true, ac: 1, saves: 1 },
+      ...(attuned ? { attuned } : {}),
+    });
+    const up = await a.act(
+      {
+        type: 'character.update',
+        id: ada.id,
+        values: { dex: 14, acAuto: true },
+        items: [ring(1, true), ring(2, true)],
+      },
+      (m) => charOf(m)?.values['acAuto'] === true,
+    );
+    expect(charOf(up)!.values['ac']).toBe(14);
+    const err = await a.act(
+      {
+        type: 'character.update',
+        id: ada.id,
+        items: [ring(1, true), ring(2, true), ring(3, true), ring(4, true)],
+      },
+      (m) => m.type === 'error',
+    );
+    expect(err.type === 'error' && err.code).toBe('attuneLimit');
+  });
+});

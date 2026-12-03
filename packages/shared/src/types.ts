@@ -1,4 +1,5 @@
 import type { ArmorStats } from './armor';
+import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
@@ -236,6 +237,10 @@ export interface SheetItem {
   armor?: ArmorStats;
   /** Angelegt (Rüstung, Schild) – zählt für die Rüstungsklasse. */
   equipped?: boolean;
+  /** Magischer Gegenstand (Einstimmung, Boni); fehlt = „+X“ am Waffennamen oder keine Magie. */
+  magic?: MagicProps;
+  /** Eingestimmt (höchstens drei je Bogen). */
+  attuned?: boolean;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */
