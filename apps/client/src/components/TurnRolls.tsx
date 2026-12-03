@@ -13,7 +13,8 @@ function turnSheet(s: GameState) {
   const c = s.combat.combatants.find((x) => x.id === s.combat.currentId);
   if (!c || (s.me?.role !== 'gm' && !isOwn(s, c))) return null;
   const sheet = c.characterId ? s.characters[c.characterId] : undefined;
-  if (!sheet) return null;
+  // Spieler nur mit eigenem Bogen (Server lehnt fremde Sprecher ohnehin ab).
+  if (!sheet || (s.me?.role !== 'gm' && sheet.ownerPlayerId !== s.me?.playerId)) return null;
   return { name: c.name, sheet, hidden: s.me?.role === 'gm' && c.hidden };
 }
 
