@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
@@ -85,6 +86,56 @@ function SoundButton() {
   );
 }
 
+/** Selten genutztes (Tastenhilfe, Sprache) hinter einem Knopf, damit die Kopfzeile ruhig bleibt. */
+function MoreMenu({ onHelp }: { onHelp: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)
+      )
+        setOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', close);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  return (
+    <div className="more-menu" ref={ref}>
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label={t('moreMenu')}
+        title={t('moreMenu')}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="more" size={20} />
+      </button>
+      {open && (
+        <div className="more-panel">
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => {
+              setOpen(false);
+              onHelp();
+            }}
+          >
+            <Icon name="keyboard" /> {t('keysButton')}
+          </button>
+          <LanguageToggle />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TopBar({ onHelp }: { onHelp: () => void }) {
   const adventure = useGame((s) => s.adventure);
   const me = useGame((s) => s.me);
@@ -101,8 +152,14 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
   return (
     <header className="topbar">
       {isGm && (
-        <button type="button" className="link" onClick={() => navigate('/')}>
-          ← {t('back')}
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={t('back')}
+          title={t('back')}
+          onClick={() => navigate('/')}
+        >
+          <Icon name="back" size={18} />
         </button>
       )}
       <h1 className="adv-name">{adventure?.name}</h1>
@@ -111,7 +168,11 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
           {viewing && viewing.id !== active?.id && (
             <span className="badge warn">{t('viewing', { name: viewing.name })}</span>
           )}
-          {active && <span className="muted">{t('playersSee', { name: active.name })}</span>}
+          {active && (
+            <span className="muted scene-live" title={t('playersSee', { name: active.name })}>
+              <Icon name="eye" /> {active.name}
+            </span>
+          )}
           {viewing && viewing.id !== active?.id && (
             <button
               type="button"
@@ -146,29 +207,21 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
         ))}
       </ul>
       <SoundButton />
-      <button
-        type="button"
-        className="secondary small"
-        title={t('keysButton')}
-        aria-label={t('keysButton')}
-        onClick={onHelp}
-      >
-        ⌨
-      </button>
-      <LanguageToggle />
       {isGm && adventure?.inviteToken && (
         <button
           type="button"
-          className="secondary"
+          className="secondary small"
+          title={t('copyInvite')}
           onClick={() => {
             void copyText(inviteUrl(adventure.inviteToken!));
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
         >
-          <Icon name="link" /> {copied ? t('copied') : t('copyInvite')}
+          <Icon name="link" /> {copied ? t('copied') : t('invite')}
         </button>
       )}
+      <MoreMenu onHelp={onHelp} />
     </header>
   );
 }

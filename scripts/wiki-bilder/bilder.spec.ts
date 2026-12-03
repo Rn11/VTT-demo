@@ -130,9 +130,10 @@ test('Wiki-Bilder', async ({ browser }) => {
   await saveShot(gm, 'figur-bearbeiten');
 
   // Nebel: alles zu, Raum der Heldin aufdecken
+  await gm.getByRole('button', { name: 'Nebel-Werkzeuge' }).click();
   await gm.getByRole('checkbox', { name: 'Nebel' }).click();
   await expect(gm.getByRole('checkbox', { name: 'Nebel' })).toBeChecked();
-  await gm.getByRole('button', { name: 'Aufdecken ▭' }).click();
+  await gm.getByRole('button', { name: 'Aufdecken: Rechteck' }).click();
   const f0 = await toPage(gm, hero.x - 140, hero.y - 130);
   const f1 = await toPage(gm, hero.x + 160, hero.y + 160);
   await gm.mouse.move(f0.x, f0.y);

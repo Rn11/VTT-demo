@@ -1,51 +1,45 @@
 import type { Scene } from '@vtt/shared';
+import { useState, type ReactNode } from 'react';
 import { send } from '../../lib/socket';
-import { useState } from 'react';
 import { isBrushTool, useGame, type MapTool } from '../../lib/store';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
+import { Icon, type IconName } from '../Icon';
 
-const FOG_TOOLS: { tool: MapTool; label: TextKey }[] = [
-  { tool: 'fog-reveal-rect', label: 'fogRevealRect' },
-  { tool: 'fog-hide-rect', label: 'fogHideRect' },
-  { tool: 'fog-reveal-poly', label: 'fogRevealPoly' },
-  { tool: 'fog-hide-poly', label: 'fogHidePoly' },
-  { tool: 'fog-reveal-brush', label: 'fogRevealBrush' },
-  { tool: 'fog-hide-brush', label: 'fogHideBrush' },
+interface ToolDef {
+  tool: MapTool;
+  label: TextKey;
+  icon: IconName;
+}
+
+const FOG_REVEAL: ToolDef[] = [
+  { tool: 'fog-reveal-rect', label: 'fogRevealRect', icon: 'rect' },
+  { tool: 'fog-reveal-poly', label: 'fogRevealPoly', icon: 'poly' },
+  { tool: 'fog-reveal-brush', label: 'fogRevealBrush', icon: 'brush' },
+];
+const FOG_HIDE: ToolDef[] = [
+  { tool: 'fog-hide-rect', label: 'fogHideRect', icon: 'rect' },
+  { tool: 'fog-hide-poly', label: 'fogHidePoly', icon: 'poly' },
+  { tool: 'fog-hide-brush', label: 'fogHideBrush', icon: 'brush' },
+];
+
+const DRAW_TOOLS: ToolDef[] = [
+  { tool: 'draw-free', label: 'drawFree', icon: 'freehand' },
+  { tool: 'draw-line', label: 'drawLine', icon: 'line' },
+  { tool: 'draw-rect', label: 'drawRect', icon: 'rect' },
+  { tool: 'draw-circle', label: 'drawCircle', icon: 'circle' },
+  { tool: 'draw-cone', label: 'drawCone', icon: 'cone' },
+  { tool: 'draw-burst', label: 'drawBurst', icon: 'burst' },
+  { tool: 'draw-text', label: 'drawText', icon: 'text' },
+  { tool: 'draw-erase', label: 'drawErase', icon: 'eraser' },
 ];
 
 /** Pinseldurchmesser in Feldern. */
 const BRUSH_SIZES = [1, 2, 4, 8];
-
-function BrushSize() {
-  const size = useGame((s) => s.fogBrush);
-  const setSize = useGame((s) => s.setFogBrush);
-  return (
-    <label className="map-toolbar-check">
-      {t('fogBrushSize')}{' '}
-      <select value={size} onChange={(e) => setSize(Number(e.target.value))}>
-        {BRUSH_SIZES.map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-const DRAW_TOOLS: { tool: MapTool; label: TextKey }[] = [
-  { tool: 'draw-free', label: 'drawFree' },
-  { tool: 'draw-line', label: 'drawLine' },
-  { tool: 'draw-rect', label: 'drawRect' },
-  { tool: 'draw-circle', label: 'drawCircle' },
-  { tool: 'draw-cone', label: 'drawCone' },
-  { tool: 'draw-burst', label: 'drawBurst' },
-  { tool: 'draw-text', label: 'drawText' },
-  { tool: 'draw-erase', label: 'drawErase' },
-];
-
 const WIDTHS = [2, 4, 8, 14];
+
+/** Aufklappbare Gruppen der Leiste; Lineal/Wand/Tür zeigen ihre Optionen, solange sie aktiv sind. */
+type Group = 'draw' | 'fog' | null;
 
 interface ToolProps {
   scene: Scene;
@@ -53,109 +47,183 @@ interface ToolProps {
   toggle: (next: MapTool) => void;
 }
 
-function ToolButton({
-  tool,
-  current,
+/** Quadratischer Knopf der senkrechten Leiste: nur Symbol, Name als Tooltip und für Screenreader. */
+function RailButton({
+  icon,
   label,
-  toggle,
-  title,
+  active,
+  expanded,
+  onClick,
 }: {
-  tool: MapTool;
-  current: MapTool;
-  label: TextKey;
-  toggle: (next: MapTool) => void;
-  title?: string;
+  icon: IconName;
+  label: string;
+  active: boolean;
+  expanded?: boolean;
+  onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      className={current === tool ? '' : 'secondary'}
-      aria-pressed={current === tool}
-      title={title}
-      onClick={() => toggle(tool)}
+      className={`rail-btn${active ? ' active' : ''}`}
+      aria-label={label}
+      title={label}
+      aria-pressed={expanded === undefined ? active : undefined}
+      aria-expanded={expanded}
+      onClick={onClick}
     >
-      {t(label)}
+      <Icon name={icon} size={20} />
     </button>
   );
 }
 
-/** Werkzeugleiste über der Karte (Lineal und Zeichnen für alle, Nebel nur Spielleitung). */
-export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
-  const tool = useGame((s) => s.mapTool);
-  const setTool = useGame((s) => s.setMapTool);
-  const toggle = (next: MapTool) => setTool(tool === next ? 'pan' : next);
-  const [drawOpen, setDrawOpen] = useState(false);
-  const openDraw = () => {
-    if (drawOpen && tool.startsWith('draw-')) setTool('pan');
-    setDrawOpen(!drawOpen);
-  };
-
+/** Werkzeugknopf im Ausklappfeld: Symbol, wahlweise mit kurzem Text. */
+function ToolButton({
+  def,
+  current,
+  toggle,
+  showText = true,
+}: {
+  def: ToolDef;
+  current: MapTool;
+  toggle: (next: MapTool) => void;
+  showText?: boolean;
+}) {
+  const on = current === def.tool;
   return (
-    <div className="map-toolbar" role="toolbar" aria-label={t('mapTools')}>
-      <ToolButton tool="ruler" current={tool} label="ruler" toggle={toggle} />
-      {tool === 'ruler' && <ShareRuler />}
-      <button
-        type="button"
-        className={drawOpen ? '' : 'secondary'}
-        aria-expanded={drawOpen}
-        onClick={openDraw}
-      >
-        {t('draw')}
-      </button>
-      {isGm && <FogTools scene={scene} tool={tool} toggle={toggle} />}
-      {isGm && <WallTools scene={scene} tool={tool} toggle={toggle} />}
-      {drawOpen && <DrawTools scene={scene} tool={tool} toggle={toggle} isGm={isGm} />}
+    <button
+      type="button"
+      className={`flyout-tool${on ? ' active' : ''}`}
+      aria-pressed={on}
+      aria-label={showText ? undefined : t(def.label)}
+      title={t(def.label)}
+      onClick={() => toggle(def.tool)}
+    >
+      <Icon name={def.icon} size={18} />
+      {showText && <span>{t(def.label)}</span>}
+    </button>
+  );
+}
+
+function Flyout({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="map-flyout" role="group" aria-label={label}>
+      <div className="flyout-title">{label}</div>
+      {children}
     </div>
   );
 }
 
-function WallTools({ scene, tool, toggle }: ToolProps) {
-  const count = scene.walls.length;
+/**
+ * Kartenwerkzeuge als senkrechte Symbolleiste unten links (Lineal und Zeichnen für alle,
+ * Nebel, Wände und Türen nur Spielleitung). Optionen öffnen sich als Feld rechts daneben.
+ */
+export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
+  const tool = useGame((s) => s.mapTool);
+  const setTool = useGame((s) => s.setMapTool);
+  const [group, setGroup] = useState<Group>(null);
+  const toggle = (next: MapTool) => setTool(tool === next ? 'pan' : next);
+  /** Direktes Werkzeug (Lineal, Wand, Tür): schließt offene Gruppen. */
+  const pick = (next: MapTool) => {
+    setGroup(null);
+    toggle(next);
+  };
+  const flip = (g: Exclude<Group, null>) => {
+    // Gruppe wechseln oder schließen beendet das laufende Werkzeug.
+    if (tool !== 'pan') setTool('pan');
+    setGroup(group === g ? null : g);
+  };
+
+  return (
+    <div className="map-tools">
+      <div
+        className="map-rail"
+        role="toolbar"
+        aria-orientation="vertical"
+        aria-label={t('mapTools')}
+      >
+        <RailButton
+          icon="ruler"
+          label={t('ruler')}
+          active={tool === 'ruler'}
+          onClick={() => pick('ruler')}
+        />
+        <RailButton
+          icon="pencil"
+          label={t('draw')}
+          active={group === 'draw'}
+          expanded={group === 'draw'}
+          onClick={() => flip('draw')}
+        />
+        {isGm && (
+          <>
+            <span className="rail-sep" aria-hidden="true" />
+            <RailButton
+              icon="fog"
+              label={t('fogTools')}
+              active={group === 'fog'}
+              expanded={group === 'fog'}
+              onClick={() => flip('fog')}
+            />
+            <RailButton
+              icon="wall"
+              label={t('wallDraw')}
+              active={tool === 'wall'}
+              onClick={() => pick('wall')}
+            />
+            <RailButton
+              icon="door"
+              label={t('doorDraw')}
+              active={tool === 'door'}
+              onClick={() => pick('door')}
+            />
+          </>
+        )}
+      </div>
+      {tool === 'ruler' && (
+        <Flyout label={t('ruler')}>
+          <ShareRuler />
+        </Flyout>
+      )}
+      {group === 'draw' && <DrawTools scene={scene} tool={tool} toggle={toggle} isGm={isGm} />}
+      {isGm && group === 'fog' && <FogTools scene={scene} tool={tool} toggle={toggle} />}
+      {isGm && (tool === 'wall' || tool === 'door') && <WallTools scene={scene} tool={tool} />}
+    </div>
+  );
+}
+
+function WallTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
   const lastDoor = scene.doors.at(-1);
   const clear = () => {
     if (confirmDelete(t('wallClearTarget')))
       send({ type: 'walls.update', sceneId: scene.id, clear: true });
   };
   return (
-    <>
-      <ToolButton
-        tool="wall"
-        current={tool}
-        label="wallDraw"
-        toggle={toggle}
-        title={t('wallsTitle')}
-      />
-      <ToolButton
-        tool="door"
-        current={tool}
-        label="doorDraw"
-        toggle={toggle}
-        title={t('doorTitle')}
-      />
+    <Flyout label={t('wallsGroup')}>
+      <p className="flyout-note">{tool === 'wall' ? t('wallsTitle') : t('doorTitle')}</p>
       {tool === 'door' && lastDoor && (
         <button
           type="button"
           className="secondary"
           onClick={() => send({ type: 'walls.update', sceneId: scene.id, removeDoor: lastDoor.id })}
         >
-          {t('doorUndo')}
+          <Icon name="undo" /> {t('doorUndo')}
         </button>
       )}
-      {tool === 'wall' && count > 0 && (
+      {tool === 'wall' && scene.walls.length > 0 && (
         <>
           <button
             type="button"
             className="secondary"
             onClick={() => send({ type: 'walls.update', sceneId: scene.id, undo: 1 })}
           >
-            {t('wallUndo')}
+            <Icon name="undo" /> {t('wallUndo')}
           </button>
-          <button type="button" className="secondary" onClick={clear}>
-            {t('wallClear')}
+          <button type="button" className="secondary danger-soft" onClick={clear}>
+            <Icon name="trash" /> {t('wallClear')}
           </button>
         </>
       )}
-    </>
+    </Flyout>
   );
 }
 
@@ -163,7 +231,7 @@ function ShareRuler() {
   const share = useGame((s) => s.shareRuler);
   const setShare = useGame((s) => s.setShareRuler);
   return (
-    <label className="map-toolbar-check">
+    <label className="flyout-check">
       <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
       {t('rulerShare')}
     </label>
@@ -177,31 +245,35 @@ function DrawTools({ scene, tool, toggle, isGm }: ToolProps & { isGm: boolean })
     if (confirmDelete(t('drawClearTarget'))) send({ type: 'drawing.clear', sceneId: scene.id });
   };
   return (
-    <div className="map-toolbar-row" role="group" aria-label={t('draw')}>
-      {DRAW_TOOLS.map((x) => (
-        <ToolButton key={x.tool} tool={x.tool} current={tool} label={x.label} toggle={toggle} />
-      ))}
-      <label className="map-toolbar-check">
-        {t('drawColor')}
-        <input
-          type="color"
-          value={style.color}
-          onChange={(e) => setStyle({ color: e.target.value })}
-        />
-      </label>
-      <label className="map-toolbar-check">
-        {t('drawWidth')}
-        <select value={style.width} onChange={(e) => setStyle({ width: Number(e.target.value) })}>
-          {WIDTHS.map((w) => (
-            <option key={w} value={w}>
-              {w}
-            </option>
-          ))}
-        </select>
-      </label>
+    <Flyout label={t('draw')}>
+      <div className="flyout-grid">
+        {DRAW_TOOLS.map((x) => (
+          <ToolButton key={x.tool} def={x} current={tool} toggle={toggle} />
+        ))}
+      </div>
+      <div className="flyout-row">
+        <label className="flyout-check">
+          {t('drawColor')}
+          <input
+            type="color"
+            value={style.color}
+            onChange={(e) => setStyle({ color: e.target.value })}
+          />
+        </label>
+        <label className="flyout-check">
+          {t('drawWidth')}
+          <select value={style.width} onChange={(e) => setStyle({ width: Number(e.target.value) })}>
+            {WIDTHS.map((w) => (
+              <option key={w} value={w}>
+                {w}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {isGm && (
         <>
-          <label className="map-toolbar-check">
+          <label className="flyout-check">
             <input
               type="checkbox"
               checked={style.gmOnly}
@@ -209,30 +281,55 @@ function DrawTools({ scene, tool, toggle, isGm }: ToolProps & { isGm: boolean })
             />
             {t('drawGmOnly')}
           </label>
-          <button type="button" className="secondary" onClick={clearAll}>
-            {t('drawClear')}
+          <button type="button" className="secondary danger-soft" onClick={clearAll}>
+            <Icon name="trash" /> {t('drawClear')}
           </button>
         </>
       )}
+    </Flyout>
+  );
+}
+
+function BrushSize() {
+  const size = useGame((s) => s.fogBrush);
+  const setSize = useGame((s) => s.setFogBrush);
+  return (
+    <label className="flyout-check">
+      {t('fogBrushSize')}{' '}
+      <select value={size} onChange={(e) => setSize(Number(e.target.value))}>
+        {BRUSH_SIZES.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function FogRow({
+  label,
+  defs,
+  tool,
+  toggle,
+}: { label: TextKey; defs: ToolDef[] } & Omit<ToolProps, 'scene'>) {
+  return (
+    <div className="flyout-row">
+      <span className="flyout-label">{t(label)}</span>
+      {defs.map((x) => (
+        <ToolButton key={x.tool} def={x} current={tool} toggle={toggle} showText={false} />
+      ))}
     </div>
   );
 }
 
-/** Schmale Bildschirme: Werkzeuggruppen starten eingeklappt, damit die Karte frei bleibt. */
-const NARROW = '(max-width: 700px)';
-const startOpen = () => typeof matchMedia !== 'function' || !matchMedia(NARROW).matches;
-
 function FogTools({ scene, tool, toggle }: ToolProps) {
   const fog = scene.fog;
-  const [open, setOpen] = useState(startOpen);
-  const setTool = useGame((s) => s.setMapTool);
-  const flip = () => {
-    if (open && tool.startsWith('fog-')) setTool('pan');
-    setOpen(!open);
-  };
+  const reset = (to: 'reveal' | 'hide') =>
+    send({ type: 'fog.update', sceneId: scene.id, reset: to });
   return (
-    <>
-      <label className="map-toolbar-check">
+    <Flyout label={t('fogTools')}>
+      <label className="flyout-check">
         <input
           type="checkbox"
           checked={fog.enabled}
@@ -243,46 +340,30 @@ function FogTools({ scene, tool, toggle }: ToolProps) {
         {t('fogEnabled')}
       </label>
       {fog.enabled && (
-        <button
-          type="button"
-          className={open ? '' : 'secondary'}
-          aria-expanded={open}
-          title={t('fogToolsHint')}
-          onClick={flip}
-        >
-          {t('fogTools')} {open ? '▴' : '▾'}
-        </button>
-      )}
-      {fog.enabled && open && (
         <>
-          {FOG_TOOLS.map((x) => (
-            <ToolButton key={x.tool} tool={x.tool} current={tool} label={x.label} toggle={toggle} />
-          ))}
+          <FogRow label="fogReveal" defs={FOG_REVEAL} tool={tool} toggle={toggle} />
+          <FogRow label="fogHide" defs={FOG_HIDE} tool={tool} toggle={toggle} />
           {isBrushTool(tool) && <BrushSize />}
-          <button
-            type="button"
-            className="secondary"
-            disabled={fog.shapes.length === 0}
-            onClick={() => send({ type: 'fog.update', sceneId: scene.id, undo: true })}
-          >
-            {t('fogUndo')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => send({ type: 'fog.update', sceneId: scene.id, reset: 'reveal' })}
-          >
-            {t('fogRevealAll')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => send({ type: 'fog.update', sceneId: scene.id, reset: 'hide' })}
-          >
-            {t('fogHideAll')}
-          </button>
+          <div className="flyout-row">
+            <button
+              type="button"
+              className="secondary"
+              disabled={fog.shapes.length === 0}
+              onClick={() => send({ type: 'fog.update', sceneId: scene.id, undo: true })}
+            >
+              <Icon name="undo" /> {t('fogUndo')}
+            </button>
+          </div>
+          <div className="flyout-row">
+            <button type="button" className="secondary" onClick={() => reset('reveal')}>
+              <Icon name="eye" /> {t('fogRevealAll')}
+            </button>
+            <button type="button" className="secondary" onClick={() => reset('hide')}>
+              <Icon name="eyeOff" /> {t('fogHideAll')}
+            </button>
+          </div>
         </>
       )}
-    </>
+    </Flyout>
   );
 }
