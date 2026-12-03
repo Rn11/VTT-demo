@@ -56,6 +56,22 @@ sprechende deutsche Testnamen (`'verbirgt fremde Figuren unter dem Nebel und zei
 - Texte werden über sichtbare deutsche Beschriftungen gefunden (`getByRole('button', { name: 'Konto anlegen' })`); wer UI-Texte
   ändert, muss die e2e-Selektoren mitziehen.
 
+## Entwickler-Einblick (Debug)
+
+Für Fehlersuche und automatische Tests, **nicht für den echten Spielbetrieb** (Logs enthalten dann
+Spielernamen; Einladungs-Token werden maskiert):
+
+- **Server**: `VTT_DEBUG=1` → Log-Level `debug` (überschreibbar mit `LOG_LEVEL`). Strukturierte JSON-Logs
+  (pino): `ws verbunden`/`ws getrennt` (info), jede Aktion `ws aktion` mit `type` und `ms`, abgelehnte
+  Aktionen `ws abgelehnt` mit `code`, ungültige Nachrichten `ws ungültig` (debug).
+- **`GET /api/debug/state`** (nur mit `VTT_DEBUG`, sonst 404; nur angemeldete SL): eigene Abenteuer mit
+  Verbindungszahl. `?adventure=<id>`: Verbindungen (Rolle, Name), Online-Liste, Zähler je Objektart, Kampf,
+  Prozessdaten. Nur für die SL des Abenteuers, Spieler erfahren nichts.
+- **Client**: `?debug=1` in der Adresse (merkt sich das Gerät, `?debug=0` schaltet aus; im Vite-Dev immer an).
+  Dann `window.__vttDebug.state()` (Überblick), `.raw()` (ganzer Zustand), `.log('upsert')` (letzte 300
+  WebSocket-Nachrichten), `.clear()`; jede Nachricht zusätzlich per `console.debug`.
+- Playwright startet den Server mit `VTT_DEBUG=1 LOG_LEVEL=warn` (Beispiel in `e2e/table.spec.ts`).
+
 ## CI
 
 `.github/workflows/ci.yml`, bei Push auf `main` und bei Pull Requests:

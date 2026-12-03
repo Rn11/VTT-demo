@@ -46,6 +46,7 @@ import {
 import {
   getAdventure,
   getAssetRow,
+  getOne,
   toAdventureRow,
   toAssetRow,
   toScene,
@@ -69,11 +70,14 @@ import {
 } from './assets';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent } from './samples';
+import { buildScene, sceneLayout } from './mapbuild';
+import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { visibleEntity, visibleMessage, type Viewer } from './visibility';
 
 /** Höchstens so viele Einträge im Protokoll-Export. */
 const LOG_EXPORT_MAX = 20_000;
 import { scheduleBackups } from './backup';
+import { debugState, processInfo } from './debug';
 import {
   ActionBudget,
   RateLimiter,
@@ -116,6 +120,12 @@ const maxEdgeSchema = z.coerce
   .int()
   .refine((n) => MAX_EDGES.includes(n));
 
+/** Einladungs-Token in Adressen (`/join/<token>`, `/api/join/<token>`) für Logs unkenntlich machen. */
+export const maskSecrets = (url: string): string => url.replace(/(\/join\/)[^/?#]+/g, '$1***');
+
+/** Dauer seit `start` in ms, auf 0,1 gerundet. */
+const elapsed = (start: number) => Math.round((performance.now() - start) * 10) / 10;
+
 const COOKIE_OPTS = {
   httpOnly: true,
   sameSite: 'lax' as const,
@@ -127,7 +137,11 @@ export async function buildApp(config: Config) {
   const db: Db = openDb(config.dataDir);
   const rooms = new Rooms(db);
   const app = Fastify({
-    logger: { level: config.production ? 'warn' : 'error' },
+    logger: {
+      level: config.logLevel,
+      // Einladungs-Token stehen in der Adresse: nie ins Log schreiben.
+      serializers: { req: (req) => ({ method: req.method, url: maskSecrets(req.url) }) },
+    },
     trustProxy: config.trustProxy,
     bodyLimit: 1024 * 1024,
   });
@@ -191,6 +205,27 @@ export async function buildApp(config: Config) {
   /* ---------- Spielleiter-Konten ---------- */
 
   app.get('/api/health', async () => ({ ok: true }));
+
+  /* ---------- Entwickler-Modus (nur mit VTT_DEBUG) ---------- */
+
+  const debugQuery = z.object({ adventure: z.string().min(1).max(64).optional() });
+  app.get('/api/debug/state', async (req) => {
+    if (!config.debug) fail(404, 'notFoundGeneric');
+    const { adventure } = parse(debugQuery, req.query);
+    if (adventure)
+      return {
+        process: processInfo(),
+        adventure: debugState(db, rooms, ownAdventure(req, adventure).id),
+      };
+    const gm = requireGm(req);
+    const rows = db.prepare('SELECT id FROM adventures WHERE gm_id = ?').all(gm.id) as {
+      id: string;
+    }[];
+    return {
+      process: processInfo(),
+      adventures: rows.map((r) => ({ id: r.id, connections: rooms.connections(r.id).length })),
+    };
+  });
 
   /** Tische, an denen dieser Browser als Spieler sitzt (aus den Spieler-Cookies). */
   const playerTables = (cookies: Record<string, string | undefined>) =>
@@ -458,6 +493,43 @@ export async function buildApp(config: Config) {
     return { asset };
   });
 
+  /* ---------- Map-Builder ---------- */
+
+  const buildBody = z.object({
+    name: z.string().trim().min(1).max(80),
+    layout: mapLayoutSchema,
+    sceneId: z.string().max(64).optional(),
+  });
+
+  /** Bauplan → Kartenbild + Wände + Türen; neue Szene oder bestehende ersetzen. */
+  app.post('/api/adventures/:id/maps', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const body = parse(buildBody, req.body);
+    if (body.sceneId && !getOne(db, 'scenes', toScene, body.sceneId, id))
+      fail(404, 'notFound', { what: 'scene' });
+    const built = await buildScene(db, config.dataDir, id, body);
+    rooms.broadcastEntity(id, 'asset', publicAsset(built.asset));
+    const scene = getOne(db, 'scenes', toScene, built.sceneId, id)!;
+    rooms.broadcastEntity(id, 'scene', scene);
+    if (!adv.activeSceneId) {
+      db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(scene.id, id);
+      for (const c of rooms.connections(id)) rooms.sendSnapshot(c);
+    }
+    return { sceneId: built.sceneId, created: built.created };
+  });
+
+  /** Gespeicherter Bauplan einer Szene (nur SL; verrät die ganze Karte). */
+  app.get('/api/adventures/:id/scenes/:sceneId/layout', async (req) => {
+    const { id, sceneId } = parse(
+      z.object({ id: z.string().max(64), sceneId: z.string().max(64) }),
+      req.params,
+    );
+    ownAdventure(req, id);
+    return { layout: sceneLayout(db, id, sceneId) };
+  });
+
   /* ---------- Bibliothek: Dateien aus eigenen anderen Abenteuern ---------- */
 
   app.get('/api/adventures/:id/library', async (req) => {
@@ -678,13 +750,18 @@ export async function buildApp(config: Config) {
       ws.ping();
     }, 30_000);
     ws.on('pong', () => (alive = true));
-    ws.on('close', () => {
+    const who = { adventure: conn.adventureId, role: conn.viewer.role, name: conn.viewer.name };
+    app.log.info(who, 'ws verbunden');
+    ws.on('close', (code) => {
       clearInterval(ping);
       rooms.leave(conn);
+      app.log.info({ ...who, code }, 'ws getrennt');
     });
     ws.on('message', (raw) => {
-      if (!actionBudget.take(budgetKey))
+      if (!actionBudget.take(budgetKey)) {
+        app.log.warn(who, 'ws zu viele Aktionen');
         return rooms.send(conn, wsError(new CodedError('tooManyActions')));
+      }
       let data: unknown;
       try {
         data = JSON.parse(String(raw));
@@ -692,11 +769,25 @@ export async function buildApp(config: Config) {
         return rooms.send(conn, wsError(new CodedError('invalidMessage')));
       }
       const parsed = clientMessage.safeParse(data);
-      if (!parsed.success) return rooms.send(conn, wsError(new CodedError('invalidInput')));
+      if (!parsed.success) {
+        app.log.debug(
+          {
+            ...who,
+            issues: parsed.error.issues.slice(0, 3).map((i) => ({ path: i.path, code: i.code })),
+          },
+          'ws ungültig',
+        );
+        return rooms.send(conn, wsError(new CodedError('invalidInput')));
+      }
+      const started = performance.now();
       try {
         handleAction(db, rooms, conn, parsed.data);
+        app.log.debug({ ...who, type: parsed.data.type, ms: elapsed(started) }, 'ws aktion');
       } catch (err) {
-        if (err instanceof ActionError) return rooms.send(conn, wsError(err));
+        if (err instanceof ActionError) {
+          app.log.debug({ ...who, type: parsed.data.type, code: err.code }, 'ws abgelehnt');
+          return rooms.send(conn, wsError(err));
+        }
         app.log.error(err);
         rooms.send(conn, wsError(new CodedError('internal')));
       }

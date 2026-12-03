@@ -1,7 +1,19 @@
 /** Geometrie für Zustands-Plaketten am Figurenrand (reine Mathematik, testbar). */
 
-/** Startwinkel: oben rechts (−40°, unter der LP-Leiste), dann im Uhrzeigersinn am Rand entlang. */
-const START_ANGLE = (-40 * Math.PI) / 180;
+const DEG = Math.PI / 180;
+
+/** LP-Bogen über der Figur: von oben links (−152°) bis oben rechts (−28°), Füllung von links. */
+export const HP_ARC = { start: -152 * DEG, end: -28 * DEG } as const;
+
+/** LP-Farbe nach Anteil: grün, ab der Hälfte bernstein, ab einem Viertel rot. */
+export function hpColor(share: number): number {
+  if (share > 0.5) return 0x58c063;
+  if (share > 0.25) return 0xe2a233;
+  return 0xd8443a;
+}
+
+/** Startwinkel: rechts knapp unter dem LP-Bogen (−8°), dann im Uhrzeigersinn am Rand entlang. */
+const START_ANGLE = -8 * DEG;
 /** Abstand zwischen zwei Plaketten relativ zu ihrem Durchmesser. */
 const GAP = 1.12;
 

@@ -1,6 +1,7 @@
 import type { ClientMessage, ServerMessage } from '@vtt/shared';
 import { t } from '../i18n';
 import { useGame } from './store';
+import { debugMessage } from './debug';
 
 /** Wer so lange im Hintergrund war (Handy gesperrt, Tab schlief), verbindet sich neu. */
 const STALE_AFTER_HIDDEN_MS = 20_000;
@@ -50,7 +51,9 @@ class GameSocket {
     ws.onmessage = (ev) => {
       if (this.ws !== ws) return;
       this.retry = 0;
-      useGame.getState().apply(JSON.parse(String(ev.data)) as ServerMessage);
+      const msg = JSON.parse(String(ev.data)) as ServerMessage;
+      debugMessage('in', msg);
+      useGame.getState().apply(msg);
     };
     ws.onclose = (ev) => {
       clearTimeout(connectTimer);
@@ -103,6 +106,7 @@ class GameSocket {
   send(msg: ClientMessage): boolean {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(msg));
+      debugMessage('out', msg);
       return true;
     }
     // Ein Hinweis genügt, auch wenn z. B. beim Ziehen viele Aktionen ins Leere gehen.

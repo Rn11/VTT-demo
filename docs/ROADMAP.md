@@ -67,6 +67,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 31. ✓ **[+] Türen:** SL setzt Türen in Wände, alle öffnen/schließen per Griff; geschlossene halten Licht auf. (#51)
 32. ✓ **[+] Sichtlinien:** Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen (Wände und geschlossene Türen verdecken).
 
+33. ✓ **[+] Karten-Baukasten + Beispielkarten:** Karten aus Kacheln malen (Räume, Türen, Objekte), 9 Vorlagen
+    (Gewölbe, Höhle, Taverne, Wald, Dorf, Krypta, Lager, Küste, Turm), Wände/Türen fürs Sichtsystem automatisch.
+
 ## Später / offen
 
 - Lizenz (Vorschlag MIT).

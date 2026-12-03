@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { z } from 'zod';
+import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import {
   CONDITIONS,
   CLOCK_MAX_SEGMENTS,
@@ -35,6 +36,7 @@ import { newId, tx } from './db';
 import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
+import { sceneLayout } from './mapbuild';
 
 const wallCoord = z.number().min(-FOG_ALL).max(FOG_ALL);
 
@@ -97,6 +99,7 @@ const exportSchema = z.object({
           .max(MAX_DOORS)
           .optional(),
         sort: z.number().int(),
+        layout: mapLayoutSchema.nullable().optional(),
         fog: z
           .object({
             enabled: z.boolean(),
@@ -290,7 +293,7 @@ export function exportAdventure(
     version: VERSION,
     adventure: { name: data.adventure.name, activeSceneId: data.adventure.activeSceneId },
     assets,
-    scenes: data.scenes,
+    scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
     tokens: data.tokens.map(({ ownerPlayerId: _o, ...t }) => t),
     handouts: data.handouts.map((h) => ({
       id: h.id,
@@ -444,7 +447,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -464,6 +467,7 @@ async function writeImport(
         s.particles ?? 'none',
         JSON.stringify(s.walls ?? []),
         JSON.stringify((s.doors ?? []).map((d) => ({ ...d, id: newId() }))),
+        s.layout ? JSON.stringify(s.layout) : null,
       );
     }
     for (const t of parsed.tokens) {

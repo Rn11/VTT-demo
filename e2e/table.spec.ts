@@ -400,6 +400,28 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await expect(chatBox).toHaveValue('');
   });
 
+  test('Entwickler-Einblick: window.__vttDebug und /api/debug/state', async () => {
+    type Dbg = {
+      state(): { status: string; adventureId: string; counts: Record<string, number> };
+      log(type?: string): unknown[];
+    };
+    const dbg = () =>
+      gm.evaluate(() => {
+        const d = (window as unknown as { __vttDebug: Dbg }).__vttDebug;
+        return { state: d.state(), snapshots: d.log('snapshot').length };
+      });
+    await gm.goto(`${new URL(gm.url()).pathname}?debug=1`);
+    await expect(gm.getByTestId('map').locator('canvas')).toBeVisible();
+    await expect.poll(async () => (await dbg()).state.status).toBe('online');
+    const { state: s, snapshots } = await dbg();
+    expect(s.counts.tokens).toBeGreaterThan(0);
+    expect(snapshots).toBeGreaterThan(0);
+    const res = await gm.request.get(`/api/debug/state?adventure=${s.adventureId}`);
+    expect(res.status()).toBe(200);
+    const body = (await res.json()) as { adventure: { connections: { name: string }[] } };
+    expect(body.adventure.connections.map((c) => c.name)).toContain('Alex');
+  });
+
   test('Tagebuch und Teilnehmerverwaltung', async () => {
     // Gemeinsames Tagebuch: Spieler schreibt, SL liest
     await player.getByRole('tab', { name: 'Tagebuch' }).click();
