@@ -228,14 +228,19 @@ export const toCompendium = (r: Row): CompendiumEntry => {
         level: null,
         uses: null,
         monster: null,
+        system: 'dnd5e',
+        creature: null,
         assetId: null,
       };
   // Nur Monster tragen Werte (auch bei importierten Daten); Monster ohne Werte wird Gegenstand.
-  const kind = data.kind === 'monster' && !data.monster ? 'item' : data.kind;
+  const hasCreature = !!data.creature && data.system !== 'dnd5e';
+  const kind = data.kind === 'monster' && !data.monster && !hasCreature ? 'item' : data.kind;
   return {
     ...data,
     kind,
     monster: kind === 'monster' ? data.monster : null,
+    creature: kind === 'monster' && !data.monster ? data.creature : null,
+    system: kind === 'monster' && data.monster ? 'dnd5e' : data.system,
     id: str(r.id),
     source: 'custom',
   };

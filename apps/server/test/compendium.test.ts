@@ -27,6 +27,8 @@ const base: CompendiumData = {
   level: null,
   uses: 3,
   monster: null,
+  system: 'dnd5e',
+  creature: null,
   assetId: null,
 };
 
@@ -87,6 +89,13 @@ describe('Kompendium', () => {
       isError,
     );
     expect(bad.type === 'error' && bad.code).toBe('monsterMissing');
+    // Kreaturwerte nur mit anderem System als D&D.
+    const creature = { values: { hp: 5 }, attacks: [], portrait: 'beast' as const, size: 1 };
+    const badSys = await g.act(
+      { type: 'compendium.create', entry: { ...base, kind: 'monster', creature } },
+      isError,
+    );
+    expect(badSys.type === 'error' && badSys.code).toBe('monsterMissing');
   });
 
   it('Gegenstand wird zum Monster: verschwindet bei Spielern', async () => {
@@ -152,6 +161,24 @@ describe('Kompendium', () => {
     expect((await players.post(`/api/adventures/${adv.id}/portraits/monster`)).status).not.toBe(
       200,
     );
+  });
+
+  it('setzt eine CoC-Kreatur mit englischem Bogen und Prozentwürfen', async () => {
+    const { g, a } = await setup();
+    const sceneId = g.state.adventure.activeSceneId!;
+    const since = a.messages.length;
+    const made = g.next((m) => m.type === 'upsert' && m.kind === 'character');
+    const tok = await g.act(
+      { ...spawn(sceneId), entryId: 'coc-m-ghoul', hidden: true, lang: 'en' },
+      isToken,
+    );
+    const ch = await made;
+    const c = ch.type === 'upsert' && ch.kind === 'character' ? ch.item : null;
+    expect(c).toMatchObject({ name: 'Ghoul', templateId: 'coc7' });
+    expect(c?.values).toMatchObject({ hp: 13, str: 80, occupation: 'Corpse eater' });
+    expect(c?.quickRolls).toContainEqual({ label: 'Claws (40 %)', expression: 'd100' });
+    expect(tok.type === 'upsert' && tok.kind === 'token' && tok.item.hidden).toBe(true);
+    expect(JSON.stringify(await a.settle(since))).not.toContain('Ghoul');
   });
 
   it('wandert mit Export und Import', async () => {

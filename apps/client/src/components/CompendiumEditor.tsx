@@ -1,11 +1,13 @@
 import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import {
   COMPENDIUM_KINDS,
+  COMPENDIUM_SYSTEMS,
   PORTRAITS,
   compendiumDataSchema,
   type CompendiumData,
   type CompendiumEntry,
   type CompendiumKind,
+  type CompendiumSystem,
   type MonsterAction,
   type MonsterStats,
   type Portrait,
@@ -13,6 +15,7 @@ import {
 import { send } from '../lib/socket';
 import { t, type TextKey } from '../i18n';
 import { ImagePicker, Modal } from './ui';
+import { SYSTEM_LABEL } from '../lib/compendium';
 
 const KIND_LABEL: Record<CompendiumKind, TextKey> = {
   monster: 'compMonsters',
@@ -25,6 +28,12 @@ const PORTRAIT_LABEL: Record<Portrait, TextKey> = {
   npc: 'portraitNpc',
   dwarf: 'portraitDwarf',
   hero: 'portraitHero',
+  beast: 'portraitBeast',
+  dragon: 'portraitDragon',
+  ooze: 'portraitOoze',
+  zombie: 'portraitZombie',
+  horror: 'portraitHorror',
+  agent: 'portraitAgent',
 };
 
 const blankMonster = (): MonsterStats => ({
@@ -58,6 +67,8 @@ export function blankEntry(kind: CompendiumKind): CompendiumEntry {
     level: kind === 'spell' ? 1 : null,
     uses: null,
     monster: kind === 'monster' ? blankMonster() : null,
+    system: 'dnd5e',
+    creature: null,
     assetId: null,
     source: 'custom',
   };
@@ -360,7 +371,10 @@ export function CompendiumEditor({
                 const kind = e.target.value as CompendiumKind;
                 set({
                   kind,
-                  monster: kind === 'monster' ? (data.monster ?? blankMonster()) : null,
+                  // Kreaturen anderer Systeme behalten ihre Werte (kein D&D-Monster daraus machen).
+                  monster:
+                    kind === 'monster' && !data.creature ? (data.monster ?? blankMonster()) : null,
+                  system: kind === 'monster' && !data.creature ? 'dnd5e' : data.system,
                   level: kind === 'spell' ? (data.level ?? 1) : null,
                 });
               }}
@@ -372,6 +386,22 @@ export function CompendiumEditor({
               ))}
             </select>
           </label>
+          {!data.monster && (
+            <label>
+              {t('compSystem')}
+              <select
+                value={data.system}
+                disabled={!!data.creature}
+                onChange={(e) => set({ system: e.target.value as CompendiumSystem })}
+              >
+                {COMPENDIUM_SYSTEMS.map((sys) => (
+                  <option key={sys} value={sys}>
+                    {SYSTEM_LABEL[sys]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="grow">
             {t('name')}
             <input
@@ -441,6 +471,7 @@ export function CompendiumEditor({
           </div>
         )}
         {data.monster && <MonsterFields m={data.monster} set={(monster) => set({ monster })} />}
+        {data.creature && <p className="muted small">{t('compCreatureHint')}</p>}
         <label>
           {t('compImage')}
           <ImagePicker

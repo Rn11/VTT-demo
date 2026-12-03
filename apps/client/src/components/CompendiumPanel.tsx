@@ -3,11 +3,20 @@ import {
   SRD_ATTRIBUTION,
   SRD_ATTRIBUTION_EN,
   SRD_LICENSE_URL,
+  COMPENDIUM_SYSTEMS,
+  entryPortrait,
   type CompendiumEntry,
   type CompendiumKind,
+  type CompendiumSystem,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
-import { DRAG_MONSTER, entryName, filterEntries, portraitUrl } from '../lib/compendium';
+import {
+  DRAG_MONSTER,
+  entryName,
+  filterEntries,
+  SYSTEM_LABEL,
+  portraitUrl,
+} from '../lib/compendium';
 import { assetUrl } from '../lib/api';
 import { lang, t, type TextKey } from '../i18n';
 import { CompendiumDetail } from './CompendiumDetail';
@@ -25,7 +34,8 @@ const KINDS: { kind: CompendiumKind; label: TextKey; gmOnly?: boolean }[] = [
 
 function Thumb({ e }: { e: CompendiumEntry }) {
   if (e.assetId) return <img className="comp-thumb" src={assetUrl(e.assetId, true)} alt="" />;
-  if (e.monster) return <img className="comp-thumb" src={portraitUrl(e.monster.portrait)} alt="" />;
+  const portrait = entryPortrait(e);
+  if (portrait) return <img className="comp-thumb" src={portraitUrl(portrait)} alt="" />;
   return (
     <span className="comp-thumb comp-icon" aria-hidden="true">
       <Icon name={e.kind === 'item' ? 'shield' : 'sparkle'} />
@@ -41,11 +51,15 @@ export function CompendiumPanel() {
   const [chosen, setKind] = useState<CompendiumKind>('monster');
   const kind = kinds.some((k) => k.kind === chosen) ? chosen : kinds[0]!.kind;
   const [query, setQuery] = useState('');
+  const [system, setSystem] = useState<CompendiumSystem | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CompendiumEntry | null>(null);
 
   const custom = useMemo(() => Object.values(customMap), [customMap]);
-  const all = useMemo(() => filterEntries(custom, kind, query), [custom, kind, query]);
+  const all = useMemo(
+    () => filterEntries(custom, kind, query, system),
+    [custom, kind, query, system],
+  );
   const shown = all.slice(0, LIST_LIMIT);
 
   return (
@@ -68,6 +82,18 @@ export function CompendiumPanel() {
           </button>
         )}
       </div>
+      <select
+        value={system}
+        aria-label={t('compSystem')}
+        onChange={(e) => setSystem(e.target.value as CompendiumSystem | 'all')}
+      >
+        <option value="all">{t('compAllSystems')}</option>
+        {COMPENDIUM_SYSTEMS.map((s) => (
+          <option key={s} value={s}>
+            {SYSTEM_LABEL[s]}
+          </option>
+        ))}
+      </select>
       <input
         type="search"
         value={query}
@@ -85,7 +111,7 @@ export function CompendiumPanel() {
               key={e.id}
               className={`comp-entry${open ? ' open' : ''}`}
               data-testid="comp-entry"
-              draggable={isGm && !!e.monster}
+              draggable={isGm && !!entryPortrait(e)}
               onDragStart={(ev) => {
                 ev.dataTransfer.setData(DRAG_MONSTER, e.id);
                 ev.dataTransfer.effectAllowed = 'copy';
@@ -107,7 +133,10 @@ export function CompendiumPanel() {
                       </span>
                     )}
                   </span>
-                  <span className="muted small">{e.meta}</span>
+                  <span className="muted small">
+                    {system === 'all' && e.system !== 'dnd5e' && `${SYSTEM_LABEL[e.system]} · `}
+                    {e.meta}
+                  </span>
                 </span>
               </button>
               {open && <CompendiumDetail entry={e} onEdit={setEditing} />}
@@ -122,7 +151,8 @@ export function CompendiumPanel() {
         {lang === 'de' ? SRD_ATTRIBUTION : SRD_ATTRIBUTION_EN}{' '}
         <a href={SRD_LICENSE_URL} target="_blank" rel="noopener noreferrer">
           CC BY 4.0
-        </a>
+        </a>{' '}
+        {t('compOwnContent')}
       </p>
       {editing && <CompendiumEditor entry={editing} onClose={() => setEditing(null)} />}
     </div>

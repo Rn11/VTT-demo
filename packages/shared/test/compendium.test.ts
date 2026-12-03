@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUILTIN_ENTRIES,
+  SHEET_TEMPLATES,
+  creatureQuickRolls,
+  localizeEntry,
   SRD_ENTRIES,
   compendiumDataSchema,
   crValue,
@@ -9,22 +13,61 @@ import {
   monsterSize,
   parseDice,
   sheetItemSchema,
-  srdEntry,
+  builtinEntry as srdEntry,
 } from '../src';
 
 describe('SRD-Kompendium', () => {
   it('alle Einträge sind gültig, eindeutig und würfelbar', () => {
-    const ids = new Set(SRD_ENTRIES.map((e) => e.id));
-    expect(ids.size).toBe(SRD_ENTRIES.length);
-    for (const e of SRD_ENTRIES) {
+    const ids = new Set(BUILTIN_ENTRIES.map((e) => e.id));
+    expect(ids.size).toBe(BUILTIN_ENTRIES.length);
+    expect(BUILTIN_ENTRIES.length).toBeGreaterThan(SRD_ENTRIES.length);
+    for (const e of BUILTIN_ENTRIES) {
       const { id: _i, source: _s, ...data } = e;
       expect(compendiumDataSchema.safeParse(data).success, e.id).toBe(true);
       if (e.roll) expect(() => parseDice(e.roll), e.id).not.toThrow();
-      for (const q of e.monster ? monsterQuickRolls(e.monster) : [])
+      const rolls = e.monster
+        ? monsterQuickRolls(e.monster)
+        : e.creature
+          ? creatureQuickRolls(e.system, e.creature)
+          : [];
+      for (const q of rolls)
         expect(() => parseDice(q.expression), `${e.id} ${q.label}`).not.toThrow();
       if (e.kind !== 'monster')
         expect(sheetItemSchema.safeParse(entryToSheetItem(e)).success, e.id).toBe(true);
     }
+  });
+
+  it('hat für jeden eingebauten Eintrag englische Texte', () => {
+    for (const e of BUILTIN_ENTRIES) {
+      const en = localizeEntry(e, 'en');
+      expect(en, e.id).not.toBe(e);
+      if (e.text) expect(en.text, e.id).not.toBe(e.text);
+      e.monster?.actions.forEach((a, i) => expect(en.monster!.actions[i]!.hit).toBe(a.hit));
+    }
+    const goblin = localizeEntry(srdEntry('srd-m-goblin')!, 'en');
+    expect(goblin.meta).toBe('Small humanoid · CR 1/4');
+    expect(goblin.monster!.actions[0]!.name).toBe('Scimitar');
+    expect(localizeEntry(srdEntry('srd-m-goblin')!, 'de').meta).toContain('HG');
+  });
+
+  it('Kreaturen anderer Systeme nutzen nur Felder ihrer Bogenvorlage', () => {
+    const creatures = BUILTIN_ENTRIES.filter((e) => e.creature);
+    for (const sys of ['coc7', 'deltagreen', 'shadowdark'])
+      expect(creatures.some((e) => e.system === sys)).toBe(true);
+    for (const e of creatures) {
+      const keys = new Set(
+        SHEET_TEMPLATES.find((t) => t.id === e.system)!.sections.flatMap((s) =>
+          s.fields.map((f) => f.key),
+        ),
+      );
+      for (const k of Object.keys(e.creature!.values))
+        expect(keys.has(k), `${e.id} ${k}`).toBe(true);
+      expect(keys.has('gear'), e.id).toBe(true);
+    }
+    const ghoul = creatureQuickRolls('coc7', srdEntry('coc-m-ghoul')!.creature!);
+    expect(ghoul[0]).toEqual({ label: 'Klauen (40 %)', expression: 'd100' });
+    const rat = creatureQuickRolls('shadowdark', srdEntry('sd-m-giant-rat')!.creature!);
+    expect(rat[0]).toEqual({ label: 'Biss (+1)', expression: 'd20+1' });
   });
 
   it('sucht deutsch, englisch, ohne Umlaute und nach HG', () => {

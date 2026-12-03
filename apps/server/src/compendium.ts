@@ -3,7 +3,10 @@ import {
   monsterQuickRolls,
   monsterSheetValues,
   monsterSize,
-  srdEntry,
+  builtinEntry,
+  creatureQuickRolls,
+  creatureSheetValues,
+  localizeEntry,
   type ClientMessage,
   type CompendiumData,
   type CompendiumEntry,
@@ -34,13 +37,23 @@ const notFound = (): never => {
 
 /** Monster brauchen Werte, alles andere keine. */
 function cleanData(d: CompendiumData): CompendiumData {
-  if (d.kind === 'monster' && !d.monster) throw new ActionError('monsterMissing');
-  return { ...d, monster: d.kind === 'monster' ? d.monster : null };
+  const isMonster = d.kind === 'monster';
+  // Kreaturwerte nur mit Nicht-D&D-System (D&D-Monster brauchen echte Monsterwerte).
+  if (isMonster && !d.monster && (!d.creature || d.system === 'dnd5e'))
+    throw new ActionError('monsterMissing');
+  // D&D-Werte gehen vor; Kreaturwerte nur bei anderen Systemen.
+  const monster = isMonster ? d.monster : null;
+  return {
+    ...d,
+    monster,
+    creature: isMonster && !monster ? d.creature : null,
+    system: monster ? 'dnd5e' : d.system,
+  };
 }
 
 /** Eingebauter oder eigener Eintrag dieses Abenteuers. */
 export function findEntry(db: Db, advId: string, id: string): CompendiumEntry | null {
-  return srdEntry(id) ?? getOne(db, 'compendium', toCompendium, id, advId);
+  return builtinEntry(id) ?? getOne(db, 'compendium', toCompendium, id, advId);
 }
 
 /** „Goblin“, „Goblin 2“, … je nach vorhandenen Bögen gleichen Namens. */
@@ -54,6 +67,25 @@ function numberedName(db: Db, advId: string, base: string): string {
   );
   if (!names.has(base)) return base;
   for (let n = 2; ; n++) if (!names.has(`${base} ${n}`)) return `${base} ${n}`;
+}
+
+/** Bogen (Vorlage, Werte, Schnellwürfe, Größe) für ein Monster oder eine Kreatur. */
+function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en') {
+  if (e.monster)
+    return {
+      template: 'dnd5e',
+      values: monsterSheetValues(e.monster, lang === 'en' ? 'CR' : 'HG'),
+      rolls: monsterQuickRolls(e.monster),
+      size: monsterSize(e.monster.type),
+    };
+  if (e.creature)
+    return {
+      template: e.system,
+      values: creatureSheetValues(e.creature),
+      rolls: creatureQuickRolls(e.system, e.creature),
+      size: e.creature.size,
+    };
+  return null;
 }
 
 export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): void {
@@ -103,16 +135,19 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
       rooms.broadcastRemove(advId, 'compendium', msg.id);
       return;
     case 'compendium.spawn': {
-      const entry = findEntry(db, advId, msg.entryId) ?? notFound();
-      if (entry.kind !== 'monster' || !entry.monster) throw new ActionError('notAMonster');
+      const found = findEntry(db, advId, msg.entryId) ?? notFound();
+      const lang = msg.lang ?? 'de';
+      const entry = localizeEntry(found, lang);
+      const sheet = spawnSheet(entry, lang);
+      if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
       const scene =
         getOne(db, 'scenes', toScene, msg.sceneId, advId) ??
         (() => {
           throw new ActionError('notFound', { what: 'scene' });
         })();
       const assetId = validImage(msg.assetId) ?? validImage(entry.assetId);
-      const m = entry.monster;
-      const name = numberedName(db, advId, entry.name).slice(0, 120);
+      const shownName = lang === 'en' && entry.nameEn ? entry.nameEn : entry.name;
+      const name = numberedName(db, advId, shownName).slice(0, 120);
       const charId = newId();
       db.prepare(
         'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, quick_rolls) VALUES (?, ?, ?, ?, NULL, ?, ?)',
@@ -120,9 +155,9 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
         charId,
         advId,
         name,
-        'dnd5e',
-        JSON.stringify(monsterSheetValues(m, 'HG')),
-        JSON.stringify(monsterQuickRolls(m)),
+        sheet.template,
+        JSON.stringify(sheet.values),
+        JSON.stringify(sheet.rolls),
       );
       ctx.broadcastCharacter(charId);
       const x = Math.min(Math.max(msg.x, 0), scene.mapWidth);
@@ -139,7 +174,7 @@ export function handleCompendium(ctx: CompendiumCtx, msg: CompendiumMessage): vo
         MONSTER_COLOR,
         x,
         y,
-        monsterSize(m.type),
+        sheet.size,
         msg.hidden ? 1 : 0,
         charId,
       );

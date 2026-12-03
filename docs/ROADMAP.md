@@ -73,6 +73,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Objekte (Brücke, Boot, Zelt, Baumstamm, Stumpf, Pilze, Schilf, Geröll, Sarg, Thron, Kessel, Spinnennetz, Kristalle).
 35. ✓ **[+] Kompendium:** Monster, Gegenstände, Zauber aus dem SRD 5.1 (CC BY 4.0) plus eigene Einträge; Monster per
     Ziehen auf die Karte (Bogen + Figur + Porträt), Gegenstände/Zauber in Bögen.
+36. ✓ **[+] Kompendium erweitert:** englische SRD-Texte, eigene Einträge für CoC/Delta Green/Shadowdark mit
+    Systemfilter und Bögen im jeweiligen Format, 6 neue Porträts (Tier, Drache, Schleim, Wiedergänger, Grauen, Agent).
 
 ## Später / offen
 

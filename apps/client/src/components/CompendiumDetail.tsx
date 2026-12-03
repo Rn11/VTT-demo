@@ -1,9 +1,19 @@
 import { useState } from 'react';
-import { abilityMod, signed, type CompendiumEntry, type MonsterStats } from '@vtt/shared';
+import {
+  SHEET_TEMPLATES,
+  abilityMod,
+  creatureAttackRoll,
+  entryPortrait,
+  signed,
+  type CompendiumEntry,
+  type CompendiumSystem,
+  type CreatureStats,
+  type MonsterStats,
+} from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { entryName, giveToCharacter, spawnMonster } from '../lib/compendium';
-import { diceExpr, t } from '../i18n';
+import { diceExpr, sheetText, t } from '../i18n';
 import { confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { mapCenter } from './MapView';
@@ -122,6 +132,72 @@ function StatBlock({ m, name, hidden }: { m: MonsterStats; name: string; hidden:
   );
 }
 
+/** Werte einer Kreatur (CoC, Delta Green, Shadowdark) mit den Feldnamen ihrer Bogenvorlage. */
+function CreatureBlock({
+  c,
+  system,
+  name,
+  hidden,
+}: {
+  c: CreatureStats;
+  system: CompendiumSystem;
+  name: string;
+  hidden: boolean;
+}) {
+  const fields =
+    SHEET_TEMPLATES.find((tpl) => tpl.id === system)?.sections.flatMap((x) => x.fields) ?? [];
+  const shown = fields.filter((f) => c.values[f.key] !== undefined && c.values[f.key] !== '');
+  const numbers = shown.filter((f) => typeof c.values[f.key] === 'number');
+  const texts = shown.filter((f) => typeof c.values[f.key] === 'string');
+  return (
+    <div className="stack comp-stats">
+      <div className="row wrap comp-core">
+        {numbers.map((f) => (
+          <span key={f.key}>
+            <b>{sheetText(f.label)}</b> {c.values[f.key]}
+          </span>
+        ))}
+      </div>
+      {texts.map((f) => (
+        <p key={f.key} className="small">
+          <b>{sheetText(f.label)}:</b> {c.values[f.key]}
+        </p>
+      ))}
+      {c.attacks.length > 0 && <h4>{t('compActions')}</h4>}
+      {c.attacks.map((a, i) => {
+        const roll = a.skill === null ? null : creatureAttackRoll(system, a.skill);
+        return (
+          <div key={i} className="comp-action">
+            <p className="small">
+              <b>
+                {a.name}
+                {roll && ` (${roll.label})`}.
+              </b>{' '}
+              {a.text}
+            </p>
+            <div className="row wrap">
+              {roll && (
+                <RollButton
+                  label={`${name}: ${a.name} (${roll.label})`}
+                  expression={roll.expression}
+                  hidden={hidden}
+                />
+              )}
+              {a.damage && (
+                <RollButton
+                  label={`${name}: ${a.name} (${t('compDamage')})`}
+                  expression={a.damage}
+                  hidden={hidden}
+                />
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Bogen auswählen und Gegenstand/Zauber hineinlegen. */
 function GiveTo({ entry }: { entry: CompendiumEntry }) {
   const me = useGame((s) => s.me);
@@ -180,15 +256,23 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
     <div className="stack comp-detail">
       {entry.text && <p className="small">{entry.text}</p>}
       {entry.monster && <StatBlock m={entry.monster} name={name} hidden={isGm && hidden} />}
-      {!entry.monster && entry.roll && (
+      {entry.creature && (
+        <CreatureBlock
+          c={entry.creature}
+          system={entry.system}
+          name={name}
+          hidden={isGm && hidden}
+        />
+      )}
+      {entry.kind !== 'monster' && entry.roll && (
         <div className="row">
           <RollButton label={name} expression={entry.roll} hidden={false} />
         </div>
       )}
-      {!entry.monster && <GiveTo entry={entry} />}
+      {entry.kind !== 'monster' && <GiveTo entry={entry} />}
       {isGm && (
         <div className="row wrap comp-gm">
-          {entry.monster && (
+          {entryPortrait(entry) && (
             <>
               <button
                 type="button"
