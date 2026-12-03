@@ -6,9 +6,9 @@ const FRAME_MS = 45;
 /** Kantenlänge der Punkt-Textur in Pixeln. */
 const DOT_PX = 64;
 /** Leuchtende Teilchen: Hof so viel größer als der Kern. */
-const GLOW_SCALE = 8;
+const GLOW_SCALE = 5;
 /** Matte Teilchen: nur Kern, wenig Hof. */
-const MATTE_SCALE = 4;
+const MATTE_SCALE = 3;
 
 /** Weicher Lichtpunkt: heller Kern, weicher Hof (weiß, wird eingefärbt). */
 function dotTexture(): Texture {

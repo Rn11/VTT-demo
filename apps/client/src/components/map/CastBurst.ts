@@ -5,7 +5,7 @@ import { seededRandom, templateSize } from './templates';
 /** Dauer des Wirk-Effekts (ms). */
 export const CAST_MS = 900;
 /** Funken je Wirkung. */
-const SHARDS = 26;
+const SHARDS = 14;
 
 interface Shard {
   angle: number;

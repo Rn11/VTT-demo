@@ -76,7 +76,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.getByRole('button', { name: 'Anlegen', exact: true }).click();
     const invite = (await gm.getByTestId('invite-url').textContent())!;
     await gm.getByRole('button', { name: 'Öffnen' }).click();
-    await expect(gm.locator('canvas')).toBeVisible();
+    await expect(gm.getByTestId('map').locator('canvas')).toBeVisible();
 
     // Spieler tritt per Link bei
     const pCtx = await browser.newContext();
@@ -85,7 +85,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await player.goto(new URL(invite).pathname);
     await player.getByLabel('Dein Name').fill('Alex');
     await player.getByRole('button', { name: 'Beitreten' }).click();
-    await expect(player.locator('canvas')).toBeVisible();
+    await expect(player.getByTestId('map').locator('canvas')).toBeVisible();
     await expect(gm.locator('.presence')).toContainText('Alex');
   });
 
@@ -449,7 +449,7 @@ test('Bibliothek: Bild aus anderem Abenteuer übernehmen', async ({ page }) => {
   };
   const second = list.adventures.find((a) => a.name === 'Zweites Abenteuer')!;
   await page.goto(`/a/${second.id}`);
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.getByTestId('map').locator('canvas')).toBeVisible();
   await page.getByRole('tab', { name: 'Szene' }).click();
   const own = page.locator('.image-grid:not(.library-grid) > li');
   const before = await own.count();

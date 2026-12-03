@@ -54,7 +54,7 @@ test('Start, Übersicht und Spieltisch ohne WCAG-Verstöße', async ({ browser }
   found.push(...(await audit(gm, 'Übersicht')));
 
   await gm.goto(`/a/${adv.id}`);
-  await expect(gm.locator('canvas')).toBeVisible();
+  await expect(gm.getByTestId('map').locator('canvas')).toBeVisible();
   await gm.waitForTimeout(800);
   found.push(...(await audit(gm, 'Spieltisch SL')));
   // Jeder Reiter der Seitenleiste
@@ -75,7 +75,7 @@ test('Start, Übersicht und Spieltisch ohne WCAG-Verstöße', async ({ browser }
   found.push(...(await audit(player, 'Beitreten')));
   await player.getByLabel('Dein Name').fill('Alex');
   await player.getByRole('button', { name: 'Beitreten' }).click();
-  await expect(player.locator('canvas')).toBeVisible();
+  await expect(player.getByTestId('map').locator('canvas')).toBeVisible();
   await player.waitForTimeout(800);
   found.push(...(await audit(player, 'Spieltisch Spieler')));
 
