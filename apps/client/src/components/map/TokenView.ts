@@ -265,6 +265,11 @@ export class TokenView {
     this.target = { x, y };
   }
 
+  /** Gleitet die Figur gerade zu einem neuen Ort? */
+  get gliding(): boolean {
+    return this.target !== null;
+  }
+
   /** Laufendes Gleiten abbrechen (z. B. beim Ziehen). */
   stopGlide(): void {
     this.target = null;
