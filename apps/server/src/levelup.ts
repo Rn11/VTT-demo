@@ -1,0 +1,71 @@
+import {
+  LevelUpError,
+  averageRoll,
+  hpGain,
+  planLevelUp,
+  withHp,
+  type Character,
+  type ClientMessage,
+  type Rng,
+} from '@vtt/shared';
+import { getOne, toCharacter } from './repo';
+import { ActionError, SHEET_MAX_CHARS, type NewMessage } from './actions';
+import type { UsesCtx } from './uses';
+
+/**
+ * Stufenaufstieg eines Bogens (SL alle, Spieler eigene). Der TP-Wurf fällt hier auf dem Server;
+ * „fixed“ übernimmt einen am Tisch gewürfelten Zuwachs unverändert.
+ */
+
+export type LevelUpMessage = Extract<ClientMessage, { type: 'character.levelUp' }>;
+
+export interface LevelUpCtx extends UsesCtx {
+  post: (m: NewMessage) => void;
+  rng: Rng;
+}
+
+function gainOf(msg: LevelUpMessage, die: number, conMod: number, rng: Rng) {
+  if (msg.hp === 'fixed') return { gain: msg.hpFixed ?? 0, detail: '' };
+  const base = msg.hp === 'roll' ? rng(die) : averageRoll(die);
+  const con = conMod === 0 ? '' : conMod > 0 ? ` +${conMod}` : ` ${conMod}`;
+  const w = msg.lang === 'en' ? 'd' : 'W';
+  return { gain: hpGain(base, conMod), detail: `${w}${die}: ${base}${con}` };
+}
+
+export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
+  const c = getOne(ctx.db, 'characters', toCharacter, msg.id, ctx.advId);
+  if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
+    throw new ActionError('notFound', { what: 'character' });
+  let plan;
+  try {
+    plan = planLevelUp(c, { cls: msg.cls, die: msg.die }, msg.lang ?? 'de');
+  } catch (err) {
+    if (err instanceof LevelUpError) throw new ActionError(err.code);
+    throw err;
+  }
+  const { gain, detail } = gainOf(msg, plan.die, plan.conMod, ctx.rng);
+  const values = { ...c.values, ...plan.values };
+  const next = { ...values, ...withHp(values, gain) };
+  const data = JSON.stringify(next);
+  if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
+  ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(data, c.id);
+  ctx.broadcastCharacter(c.id);
+
+  const params = {
+    name: c.name,
+    level: String(plan.to),
+    hp: String(gain),
+    detail: detail ? ` (${detail})` : '',
+  };
+  ctx.post({
+    kind: 'system',
+    text: `${params.name} erreicht Stufe ${params.level}: +${params.hp} TP${params.detail}.`,
+    i18n: { key: 'logLevelUpDone', params },
+    roll: null,
+    // NSC-Bögen kennen Spieler nicht.
+    hidden: c.ownerPlayerId === null,
+    characterName: null,
+    target: null,
+  });
+  return c;
+}

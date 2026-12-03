@@ -114,6 +114,7 @@ import {
   syncConcentration,
 } from './concentration';
 import { restCharacter, spendForRoll } from './uses';
+import { handleLevelUp } from './levelup';
 
 export class ActionError extends CodedError {}
 
@@ -1109,6 +1110,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         characterName: null,
         target: null,
       });
+      return;
+    }
+    case 'character.levelUp': {
+      const post = (m: NewMessage) => addMessage(ctx, m);
+      const c = handleLevelUp({ ...usesCtx, post, rng: serverRng }, msg);
+      syncTokensFromSheet(c.id);
       return;
     }
     case 'character.delete': {

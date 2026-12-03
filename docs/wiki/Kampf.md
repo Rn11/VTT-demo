@@ -31,7 +31,7 @@ Nur Spielleitung. Nach **Kampf beenden** öffnet sich **Belohnung verteilen** (m
 - **EP gesamt:** Vorschlag = Summe der EP aller Monster im Kampf nach Herausforderungsgrad (D&D 5e, Bogenfeld Klasse „HG 1/4“). Frei änderbar. Gleichmäßig auf alle Gewählten mit EP-Feld (D&D 5e, Shadowdark) verteilt, abgerundet.
 - **Münzen gesamt:** gleichmäßig verteilt, Rest an die ersten. Ziel: Feld **Gold** (D&D 5e, Shadowdark) bzw. **Silber** (Mörk Borg); andere Bögen bekommen die Zeile „Münzen“ im Inventar.
 - **Beute:** je Zeile Gegenstand, Anzahl, Empfänger, Notiz. Landet im Inventar; gleichnamige Gegenstände (keine Waffen) werden aufgestockt.
-- **Verteilen** speichert alles auf einmal. Im Protokoll (für alle): „EP: 200 für Ada, Bo (100 je Kopf).“, „Münzen: 12 für …“, „Ada erhält 1× Heiltrank.“ Reichen die EP eines D&D-Charakters für eine höhere Stufe, meldet das Protokoll „Ada hat genug EP für Stufe 4.“ (Stufe selbst eintragen.)
+- **Verteilen** speichert alles auf einmal. Im Protokoll (für alle): „EP: 200 für Ada, Bo (100 je Kopf).“, „Münzen: 12 für …“, „Ada erhält 1× Heiltrank.“ Reichen die EP eines D&D-Charakters für eine höhere Stufe, meldet das Protokoll „Ada hat genug EP für Stufe 4.“ Der Knopf **⬆ Stufenaufstieg** im Bogen leuchtet dann dezent (siehe [Stufenaufstieg](Charakterboegen#stufenaufstieg)).
 
 ## Teilnehmer
 

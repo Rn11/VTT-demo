@@ -42,6 +42,22 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 
 Rettungswürfe, Fertigkeiten und Initiative: Trag den **Gesamtbonus** ein (Attributsmodifikator + ggf. Übungsbonus). Bleibt das Feld leer, wird mit dem Modifikator des passenden Attributs gewürfelt; der Platzhalter im Feld zeigt ihn (z. B. Heimlichkeit leer, Geschicklichkeit 14 → `W20+2`).
 
+### Stufenaufstieg
+
+Bögen für **D&D 5e** und **Shadowdark** haben oben den Knopf **⬆ Stufenaufstieg** (Besitzer und SL). Reichen die EP für eine höhere Stufe (D&D 5e), leuchtet er leicht golden; aufsteigen geht aber jederzeit (Meilensteine).
+
+**D&D 5e** (Regeldaten SRD 5.1):
+
+- **Klasse**: erkannt aus „Klasse & Stufe“ (deutsch/englisch, auch „Kämpferin“, „Magier (Hervorrufung) 5“). Eine andere Klasse wählen = **Mehrfachklasse** („Kämpfer 2 / Magier 1“). Leeres Feld wird zur gewählten Klasse; eine unbekannte eigene Klasse bleibt stehen (SRD-Klasse kommt als Mehrfachklasse dazu), „Eigene Klasse“ zählt nur ihre Stufe hoch (Trefferwürfel wählbar).
+- **Trefferpunkte**: **Würfeln** (Server würfelt den Trefferwürfel), **Durchschnitt** (halber Würfel + 1) oder **Fester Wert** (am Tisch gewürfelt, Zuwachs gesamt). Würfeln und Durchschnitt addieren den KO-Modifikator, mindestens 1. TP maximal und aktuell steigen gleich.
+- **Übungsbonus** (Stufe 5, 9, 13, 17): Feld wird angepasst; geübte Rettungswürfe und Fertigkeiten (Wert = Modifikator + Übungsbonus, Expertise doppelt) wachsen mit, ebenso der Zauber-SG.
+- **Zauberplätze**: nach SRD-Tabelle (Voll-, Halbzauberer, Mehrfachklassen, Paktmagie des Hexenmeisters). Eigene Änderungen bleiben, nur der Unterschied kommt dazu; neue Plätze sind voll.
+- **Trefferwürfel** („5W10“, Mehrfachklasse „3W10 + 2W6“) und **Merkmale**: neue Klassenmerkmale werden an „Merkmale“ angehängt („Kämpfer 5: Zusätzlicher Angriff“). Unterklassen stehen nur als Platzhalter („Heiliger Eid wählen“, „Merkmal: Heiliger Eid“), Attributswerterhöhungen als Hinweis.
+
+Die Vorschau zeigt alle Änderungen vor dem Klick auf **Aufsteigen**. Das Protokoll meldet „Ada erreicht Stufe 4: +6 TP (W10: 6).“ (NSC nur für die SL).
+
+**Shadowdark**: Stufe +1, TP per Trefferwürfel der Klasse (Kämpfer W8, Priester W6, Dieb/Magier W4, sonst wählbar) ohne KO, Durchschnitt oder fester Wert. Andere Systeme haben keine Stufen.
+
 ### Call of Cthulhu
 
 - **Ermittler**: Beruf, Alter, Wohnort

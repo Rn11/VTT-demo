@@ -102,6 +102,23 @@ test('Begegnung vorbereiten, Schwierigkeit sehen, per Klick starten', async ({
   await expect(reward).toBeHidden();
   await expect(player.getByText('EP: 200 für Ada (200 je Kopf).')).toBeVisible();
   await expect(player.getByText('Ada erhält 1× Heiltrank.')).toBeVisible();
+
+  // Geführter Stufenaufstieg im eigenen Bogen: Kämpferin 3 → 4, Durchschnitt (W10 → 6 TP).
+  await player.getByRole('tab', { name: 'Charaktere' }).click();
+  await player.getByTestId('character').filter({ hasText: 'Ada' }).click();
+  const sheet = player.getByRole('dialog', { name: 'Ada' });
+  await sheet.getByRole('button', { name: /Stufenaufstieg/ }).click();
+  const up = sheet.getByTestId('levelup');
+  await expect(up.getByLabel('Klasse')).toHaveValue('fighter');
+  await up.getByRole('radio', { name: 'Durchschnitt' }).check();
+  const preview = up.getByTestId('levelup-preview');
+  await expect(preview).toContainText('3 → 4');
+  await expect(preview).toContainText('Attributswerterhöhung');
+  await up.screenshot({ path: test.info().outputPath('stufenaufstieg.png') });
+  await up.getByRole('button', { name: 'Aufsteigen' }).click();
+  await expect(sheet.getByLabel('Klasse & Stufe')).toHaveValue('Kämpferin 4');
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  await expect(gm.getByText('Ada erreicht Stufe 4: +6 TP (W10: 6).')).toBeVisible();
   await gmCtx.close();
   await pCtx.close();
 });

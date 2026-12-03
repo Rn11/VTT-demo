@@ -41,3 +41,4 @@ export * from './reactions';
 export * from './lighting';
 export * from './encounters';
 export * from './rewards';
+export * from './levelup';
