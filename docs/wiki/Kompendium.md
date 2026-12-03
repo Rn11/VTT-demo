@@ -1,7 +1,7 @@
 # Kompendium
 
 Reiter **Kompendium** (📚): durchsuchbare Bibliothek aus **Monstern**, **Gegenständen** und **Zaubern**.
-Eingebaut sind 29 Monster, 47 Gegenstände (alle 13 SRD-Rüstungen samt Schild) und 33 Zauber aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen,
+Eingebaut sind 29 Monster, 46 Gegenstände (alle 12 SRD-Rüstungen und Schild) und 33 Zauber aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen,
 plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark** (je 6 Kreaturen, 6–7 Gegenstände,
 3–5 Rituale/Zauber). Dazu kommen eigene Einträge der Spielleitung.
 
