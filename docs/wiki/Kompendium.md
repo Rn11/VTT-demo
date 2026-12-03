@@ -45,6 +45,7 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 
 - Gegenstände ins **Inventar** (gleicher Name erhöht die Anzahl), Zauber unter **Zauber & Fähigkeiten**.
 - Wurf (z. B. Heiltrank 2W4+2) und Ladungen (z. B. Zauberstab 7) werden übernommen.
+- **Waffen** (D&D 5e, Shadowdark) bringen ihre Art mit (Nahkampf, Fernkampf, Finesse): Der Bogen rechnet Angriff und Schaden aus Attribut und Übungsbonus, siehe [Charakterbögen](Charakterboegen#waffen-dd-5e-shadowdark). Eigene Einträge zählen als Waffe, wenn die Kurzinfo „Waffe“, „Fernkampf“ oder „Finesse“ enthält.
 - Spieler wählen unter ihren eigenen Bögen, die SL unter allen.
 
 ## Eigene Einträge (Spielleitung)

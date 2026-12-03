@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   WHISPER_GM,
   applyAdvantage,
+  characterQuickRolls,
   type Advantage,
   type Message,
   type RolledTerm,
@@ -315,7 +316,9 @@ export function LogPanel() {
   const [label, setLabel] = useState('');
   const [hidden, setHidden] = useState(false);
   const [advantage, setAdvantage] = useState<Advantage>('normal');
-  const quickRolls = useGame((s) => (speaker ? s.characters[speaker]?.quickRolls : undefined));
+  // Schnellwürfe samt Waffenangriffen aus dem Inventar.
+  const sheet = useGame((s) => (speaker ? s.characters[speaker] : undefined));
+  const quickRolls = sheet ? characterQuickRolls(sheet) : undefined;
   const [chat, setChat] = useState('');
   const [whisper, setWhisper] = useState('');
   const list = useRef<HTMLOListElement>(null);

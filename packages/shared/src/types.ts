@@ -80,6 +80,8 @@ export interface Token {
   /** Lebenspunkte; null = kein Balken. Bei Spielern null, solange nicht freigegeben. */
   hp: number | null;
   hpMax: number | null;
+  /** Temporäre Lebenspunkte (fangen Schaden zuerst ab); null/0 = keine. */
+  hpTemp: number | null;
   /** Lebenspunkte auch Spielern zeigen. */
   hpVisible: boolean;
   conditions: Condition[];
@@ -185,7 +187,12 @@ export interface SheetItem {
   /** Verbleibende / maximale Nutzungen (Zauberplätze, Ladungen); null = unbegrenzt. */
   uses: number | null;
   usesMax: number | null;
+  /** Waffe: Angriffsattribut (`finesse` = besseres von ST/GE); fehlt = keine Waffe. */
+  weapon?: WeaponAbility;
 }
+
+/** Attribut eines Waffenangriffs. */
+export type WeaponAbility = 'str' | 'dex' | 'finesse';
 
 export interface QuickRoll {
   label: string;

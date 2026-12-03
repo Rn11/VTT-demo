@@ -2625,3 +2625,11 @@ button {
   font-size: 0.8rem;
   margin: 2px 0;
 }
+.sheet-item .sheet-weapon select {
+  width: auto;
+  flex: 0 1 auto;
+}
+.sheet-item .weapon-stats {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

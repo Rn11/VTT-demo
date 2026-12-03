@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import type { Character, SheetItem } from '@vtt/shared';
-import { germanExpression } from '@vtt/shared';
+import { germanExpression, weaponAttack } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { t } from '../i18n';
 import { Icon } from './Icon';
+import { SheetWeapon } from './SheetWeapon';
 
 type Kind = SheetItem['kind'];
 
@@ -71,8 +72,16 @@ export function SheetItems({ c, kind, editable }: Props) {
   };
   const patch = (index: number, p: Partial<SheetItem>) =>
     save(latest.current.map((x, j) => (j === index ? { ...x, ...p } : x)));
-  const roll = (it: SheetItem) =>
-    send({ type: 'dice.roll', expression: it.roll, label: it.name, as: c.id });
+  /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator. */
+  const roll = (it: SheetItem) => {
+    const w = weaponAttack(c, it);
+    send({
+      type: 'dice.roll',
+      expression: w ? w.damage : it.roll,
+      label: w ? `${it.name} ⚔` : it.name,
+      as: c.id,
+    });
+  };
 
   return (
     <fieldset className="sheet-items" data-testid={`items-${kind}`}>
@@ -196,6 +205,12 @@ export function SheetItems({ c, kind, editable }: Props) {
               onCommit={(v) => patch(index, { note: v })}
             />
           </div>
+          <SheetWeapon
+            c={c}
+            it={it}
+            editable={editable}
+            onChange={(weapon) => patch(index, { weapon })}
+          />
         </div>
       ))}
       {editable && c.items.length < MAX_ITEMS && (

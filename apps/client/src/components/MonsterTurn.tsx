@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { QuickRoll } from '@vtt/shared';
+import { characterQuickRolls, type QuickRoll } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
@@ -22,7 +22,7 @@ function gmTurn(s: GameState) {
   if (tok?.ownerPlayerId) return null;
   // Würfe laufen unter dem Charakter bzw. der Figur; ohne beides unter „Spielleitung“.
   const speaker = ch?.id ?? tok?.id ?? null;
-  return { c, speaker, quickRolls: ch?.quickRolls ?? NO_QUICK_ROLLS };
+  return { c, speaker, sheet: ch ?? null };
 }
 
 /**
@@ -48,7 +48,9 @@ export function MonsterTurn() {
     () => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches,
   );
   if (!turn) return null;
-  const { c, speaker, quickRolls } = turn;
+  const { c, speaker, sheet } = turn;
+  // Schnellwürfe samt Waffenangriffen aus dem Inventar.
+  const quickRolls = sheet ? characterQuickRolls(sheet) : NO_QUICK_ROLLS;
   // Verborgene Monster würfeln standardmäßig verdeckt.
   const hidden = hiddenOverride ?? c.hidden;
 

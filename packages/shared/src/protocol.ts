@@ -49,6 +49,7 @@ export const sheetItemSchema = z.object({
   roll: z.string().trim().max(200),
   uses: usesValue,
   usesMax: usesValue,
+  weapon: z.enum(['str', 'dex', 'finesse']).optional(),
 });
 const shortText = z.string().max(120);
 const longText = z.string().max(20_000);
@@ -127,6 +128,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     ownerPlayerId: id.nullable().optional(),
     hp: hpValue.nullable().optional(),
     hpMax: hpValue.min(1).nullable().optional(),
+    hpTemp: z.number().int().min(0).max(TOKEN_HP_MAX).nullable().optional(),
     hpVisible: z.boolean().optional(),
     conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
     locked: z.boolean().optional(),

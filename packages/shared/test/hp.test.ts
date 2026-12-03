@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyHpDelta, hpDelta } from '../src/hp';
+import { applyHpChange, applyHpDelta, hpDelta } from '../src/hp';
 
 describe('hpDelta', () => {
   it('macht Schaden negativ, Heilung positiv, halbiert abgerundet', () => {
@@ -36,5 +36,22 @@ describe('applyHpDelta', () => {
 
   it('bleibt im erlaubten Bereich', () => {
     expect(applyHpDelta(99_990, null, 99_999)).toBe(99_999);
+  });
+});
+
+describe('applyHpChange', () => {
+  it('Schaden zieht zuerst temporäre LP ab', () => {
+    expect(applyHpChange({ hp: 10, hpMax: 20, hpTemp: 5 }, -3)).toEqual({ hp: 10, hpTemp: 2 });
+    expect(applyHpChange({ hp: 10, hpMax: 20, hpTemp: 5 }, -5)).toEqual({ hp: 10, hpTemp: null });
+    expect(applyHpChange({ hp: 10, hpMax: 20, hpTemp: 5 }, -8)).toEqual({ hp: 7, hpTemp: null });
+  });
+
+  it('Heilung lässt temporäre LP stehen', () => {
+    expect(applyHpChange({ hp: 10, hpMax: 20, hpTemp: 5 }, 4)).toEqual({ hp: 14, hpTemp: 5 });
+  });
+
+  it('ohne temporäre LP wie applyHpDelta', () => {
+    expect(applyHpChange({ hp: 3, hpMax: 20, hpTemp: null }, -5)).toEqual({ hp: 0, hpTemp: null });
+    expect(applyHpChange({ hp: null, hpMax: null, hpTemp: 4 }, -2).hp).toBeNull();
   });
 });

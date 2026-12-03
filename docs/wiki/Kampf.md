@@ -53,11 +53,12 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
 - Kasten unten rechts auf der Karte (bzw. „LP ändern“ im Figuren-Formular): **Betrag** eintippen, dann **Schaden**, **Halb** (halber Schaden, abgerundet, z. B. Rettungswurf geschafft) oder **Heilen**.
 - Im **Protokoll** stehen bei ausgewählten Figuren unter jedem Wurf Knöpfe **−Summe**, **½ Summe**, **+Summe**: Schadenswurf mit einem Klick anwenden.
 - Schaden endet bei 0, Heilung beim Maximum. Verknüpfte Charakterbögen ziehen mit. Der Server rechnet.
+- **Temporäre LP** (Feld „temp.“ im Figuren-Formular bzw. „Temporäre TP“ im D&D-Bogen, beide synchron) fangen Schaden **zuerst** ab; erst der Rest geht von den LP. Heilung lässt sie stehen. Auf der Karte zeigt ein schmaler blauer Bogen außen am LP-Balken, wie viel sie noch abfangen.
 
 ## Angriffe mit Ziel
 
 1. **Ziel anklicken** (SL: Umschalt+Klick für mehrere). Spieler sehen unten rechts „🎯 Ziel: …“.
-2. **Angriffs-Schnellwurf** würfeln: im Protokoll (Schnellwürfe des Bogens, mit 🎯 markiert) oder in der **Monster-Zug-Box**. Als Angriff zählt ein Schnellwurf mit W20; folgt ihm einer mit „⚔“ im Namen (z. B. „Krummsäbel“ und „Krummsäbel ⚔“), ist das sein Schaden. Monster aus dem Kompendium haben diese Paare schon.
+2. **Angriffs-Schnellwurf** würfeln: im Protokoll (Schnellwürfe des Bogens, mit 🎯 markiert) oder in der **Monster-Zug-Box**. Als Angriff zählt ein Schnellwurf mit W20; folgt ihm einer mit „⚔“ im Namen (z. B. „Krummsäbel“ und „Krummsäbel ⚔“), ist das sein Schaden. Monster aus dem Kompendium haben diese Paare schon, **Waffen im Inventar** (D&D 5e, Shadowdark) erzeugen sie automatisch, siehe [Charakterbögen](Charakterboegen#waffen-dd-5e-shadowdark).
 3. Der Server vergleicht mit der **Rüstungsklasse** (Feld „Rüstungsklasse“ im verknüpften Bogen): **Treffer**, **Daneben**, natürliche 20 = **Kritisch**, natürliche 1 = immer daneben. Ohne Bogen/RK steht „RK unbekannt“.
 4. Bei Treffer würfelt er gleich den **Schaden** (Krit: doppelte Würfel). Die SL wendet ihn mit **−Summe**/**½**/**+** direkt unter dem Wurf auf die getroffenen Ziele an.
 

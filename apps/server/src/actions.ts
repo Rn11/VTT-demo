@@ -5,7 +5,7 @@ import {
   type ErrorEntity,
   DiceError,
   PLAYER_ACTIONS,
-  applyHpDelta,
+  applyHpChange,
   isTemplateId,
   nextTrack,
   pauseChannel,
@@ -60,7 +60,7 @@ import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleJournal, type JournalMessage } from './journal';
-import { hpFromSheet, linkedTokens, sheetHasField } from './hplink';
+import { hpFromSheet, linkedTokens, sheetHasField, tempOrNull } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
@@ -310,12 +310,18 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     getOne(db, 'characters', toCharacter, id, advId) ?? notFound('character');
 
   /** Lebenspunkte einer Figur in den verknüpften Bogen schreiben. */
-  const writeHpToSheet = (charId: string, hp?: number | null, hpMax?: number | null) => {
+  const writeHpToSheet = (
+    charId: string,
+    hp?: number | null,
+    hpMax?: number | null,
+    hpTemp?: number | null,
+  ) => {
     const c = character(charId);
     const values = { ...c.values };
-    // null = LP leeren; `hpMax` nur, wenn der Bogen so ein Feld kennt.
+    // null = LP leeren; `hpMax`/`hpTemp` nur, wenn der Bogen so ein Feld kennt.
     if (hp !== undefined) values['hp'] = hp ?? '';
     if (hpMax !== undefined && sheetHasField(c, 'hpMax')) values['hpMax'] = hpMax ?? '';
+    if (hpTemp !== undefined && sheetHasField(c, 'hpTemp')) values['hpTemp'] = hpTemp ?? '';
     update(db, 'characters', charId, { data: JSON.stringify(values) });
     rooms.broadcastEntity(advId, 'character', character(charId));
   };
@@ -328,11 +334,16 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const syncTokensFromSheet = (charId: string, touchedId?: string) => {
     const c = character(charId);
     for (const t of linkedTokens(db, advId, charId)) {
-      const { hp, hpMax } = hpFromSheet(c, t);
+      const { hp, hpMax, hpTemp } = hpFromSheet(c, t);
       const conds = JSON.stringify(c.conditions);
-      const same = hp === t.hp && hpMax === t.hpMax && conds === JSON.stringify(t.conditions);
+      const same =
+        hp === t.hp &&
+        hpMax === t.hpMax &&
+        hpTemp === t.hpTemp &&
+        conds === JSON.stringify(t.conditions);
       if (same && t.id !== touchedId) continue;
-      if (!same) update(db, 'tokens', t.id, { hp, hp_max: hpMax, conditions: conds });
+      if (!same)
+        update(db, 'tokens', t.id, { hp, hp_max: hpMax, hp_temp: hpTemp, conditions: conds });
       rooms.broadcastEntity(advId, 'token', token(t.id));
     }
   };
@@ -606,6 +617,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         owner_player_id: msg.ownerPlayerId,
         hp: msg.hp,
         hp_max: msg.hpMax,
+        hp_temp: msg.hpTemp === undefined ? undefined : tempOrNull(msg.hpTemp),
         hp_visible: bool(msg.hpVisible),
         conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         locked: bool(msg.locked),
@@ -617,8 +629,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (after.characterId) {
         // Neu verknüpft: Bogen gibt die Werte vor. Sonst geänderte LP in den Bogen schreiben.
         const fresh = msg.characterId !== undefined || autoLink !== null;
-        const hpChanged = !fresh && (msg.hp !== undefined || msg.hpMax !== undefined);
-        if (hpChanged) writeHpToSheet(after.characterId, msg.hp, msg.hpMax);
+        const hpChanged =
+          !fresh && (msg.hp !== undefined || msg.hpMax !== undefined || msg.hpTemp !== undefined);
+        const temp = msg.hpTemp === undefined ? undefined : tempOrNull(msg.hpTemp);
+        if (hpChanged) writeHpToSheet(after.characterId, msg.hp, msg.hpMax, temp);
         // Bei neuer Verknüpfung übernimmt ein Bogen ohne Zustände die der Figur.
         const sheetEmpty = fresh && character(after.characterId).conditions.length === 0;
         if ((!fresh && msg.conditions) || (sheetEmpty && after.conditions.length))
@@ -655,18 +669,19 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       }
       const sheetsDone = new Set<string>();
       for (const t of targets) {
-        const hp = applyHpDelta(t.hp, t.hpMax, msg.delta);
-        if (hp === null || hp === t.hp) continue;
+        // Schaden zieht zuerst temporäre LP ab.
+        const { hp, hpTemp } = applyHpChange(t, msg.delta);
+        if (hp === null || (hp === t.hp && hpTemp === t.hpTemp)) continue;
         if (!t.characterId) {
-          update(db, 'tokens', t.id, { hp });
+          update(db, 'tokens', t.id, { hp, hp_temp: hpTemp });
           rooms.broadcastEntity(advId, 'token', token(t.id));
           continue;
         }
         // Mehrere Figuren desselben Bogens treffen ihn nur einmal.
         if (sheetsDone.has(t.characterId)) continue;
         sheetsDone.add(t.characterId);
-        update(db, 'tokens', t.id, { hp });
-        writeHpToSheet(t.characterId, hp);
+        update(db, 'tokens', t.id, { hp, hp_temp: hpTemp });
+        writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
       }
       return;
@@ -782,7 +797,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
-      if (msg.conditions || (msg.values && ('hp' in msg.values || 'hpMax' in msg.values)))
+      if (msg.conditions || (msg.values && ['hp', 'hpMax', 'hpTemp'].some((k) => k in msg.values!)))
         syncTokensFromSheet(msg.id);
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;

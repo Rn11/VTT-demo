@@ -743,14 +743,21 @@ describe('Figuren-Extras', () => {
     const isTok = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'token';
 
     const secret = a.next(isTok);
-    g.send({ type: 'token.update', id: token.id, hp: 7, hpMax: 12, conditions: ['poisoned'] });
+    g.send({
+      type: 'token.update',
+      id: token.id,
+      hp: 7,
+      hpMax: 12,
+      hpTemp: 4,
+      conditions: ['poisoned'],
+    });
     await expect(secret).resolves.toMatchObject({
-      item: { hp: null, hpMax: null, conditions: ['poisoned'] },
+      item: { hp: null, hpMax: null, hpTemp: null, conditions: ['poisoned'] },
     });
 
     const shown = a.next(isTok);
     g.send({ type: 'token.update', id: token.id, hpVisible: true });
-    await expect(shown).resolves.toMatchObject({ item: { hp: 7, hpMax: 12 } });
+    await expect(shown).resolves.toMatchObject({ item: { hp: 7, hpMax: 12, hpTemp: 4 } });
 
     const owned = a.next(isTok);
     g.send({
@@ -1924,6 +1931,38 @@ describe('Schaden und Heilung auf mehrere Figuren', () => {
     // Heilung endet beim Maximum.
     await g.act(
       { type: 'token.hpDelta', ids: [orc.id], delta: 20 },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)?.hp === 12,
+    );
+
+    // Temporäre LP: Bogen → Figur, Schaden zieht sie zuerst ab, Bogen folgt.
+    await g.act(
+      { type: 'character.update', id: c.id, values: { hpTemp: 6 } },
+      (m) => tokOf(m)?.id === hero.id && tokOf(m)?.hpTemp === 6,
+    );
+    const tempSheet = g.next((m) => charOf(m)?.values['hpTemp'] === 2);
+    await g.act(
+      { type: 'token.hpDelta', ids: [hero.id], delta: -4 },
+      (m) => tokOf(m)?.id === hero.id && tokOf(m)?.hpTemp === 2 && tokOf(m)?.hp === 4,
+    );
+    await tempSheet;
+    // Figur ohne Bogen: temporäre LP direkt; Rest des Schadens geht auf die LP.
+    await g.act(
+      { type: 'token.update', id: orc.id, hpTemp: 3 },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)?.hpTemp === 3,
+    );
+    await g.act(
+      { type: 'token.hpDelta', ids: [orc.id], delta: -5 },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)?.hp === 10 && tokOf(m)?.hpTemp === null,
+    );
+    // Temporäre LP an der Figur ändern schreibt den verknüpften Bogen.
+    const tempBack = g.next((m) => charOf(m)?.values['hpTemp'] === 7);
+    await g.act(
+      { type: 'token.update', id: hero.id, hpTemp: 7 },
+      (m) => tokOf(m)?.id === hero.id && tokOf(m)?.hpTemp === 7,
+    );
+    await tempBack;
+    await g.act(
+      { type: 'token.hpDelta', ids: [orc.id], delta: 2 },
       (m) => tokOf(m)?.id === orc.id && tokOf(m)?.hp === 12,
     );
 

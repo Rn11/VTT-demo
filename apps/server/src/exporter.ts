@@ -137,6 +137,7 @@ const exportSchema = z.object({
         hidden: z.boolean(),
         hp: z.number().int().nullable().optional(),
         hpMax: z.number().int().nullable().optional(),
+        hpTemp: z.number().int().min(0).nullable().optional(),
         hpVisible: z.boolean().optional(),
         conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
         locked: z.boolean().optional(),
@@ -485,7 +486,7 @@ async function writeImport(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_visible, conditions, locked, light, darkvision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -499,6 +500,7 @@ async function writeImport(
         t.hidden ? 1 : 0,
         t.hp ?? null,
         t.hpMax ?? null,
+        t.hpTemp ?? null,
         t.hpVisible ? 1 : 0,
         JSON.stringify(t.conditions ?? []),
         t.locked ? 1 : 0,

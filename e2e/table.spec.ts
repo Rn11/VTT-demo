@@ -453,6 +453,23 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       .poll(async () => Object.values((await state(gm)).tokens).some((t) => t.name === 'Goblin'))
       .toBe(true);
 
+    // Waffe in den Goblin-Bogen: Angriff aus Attribut + Übung erscheint im Bogen.
+    await gm.getByLabel('System').selectOption('dnd5e');
+    await gm.getByRole('button', { name: 'Gegenstände', exact: true }).click();
+    await gm.getByLabel(/^Suchen/).fill('langschwert');
+    await gm.getByTestId('comp-entry').first().getByRole('button').first().click();
+    const pick = gm.getByLabel('Bogen wählen …');
+    if (await pick.count()) await pick.selectOption({ label: 'Goblin' });
+    await gm.getByRole('button', { name: /^In Bogen legen/ }).click();
+    await gm.getByRole('tab', { name: 'Charaktere' }).click();
+    await gm.getByTestId('character').filter({ hasText: 'Goblin' }).click();
+    await expect(gm.getByTestId('weapon-Langschwert').getByTestId('weapon-stats')).toContainText(
+      '⚔',
+    );
+    await gm.keyboard.press('Escape');
+    await gm.getByRole('tab', { name: 'Kompendium' }).click();
+    await gm.getByRole('button', { name: 'Monster', exact: true }).click();
+
     // Andere Systeme: CoC-Ghul mit eigenem Bogen (Vorlage coc7).
     await gm.getByLabel('System').selectOption('coc7');
     await gm.getByLabel(/^Suchen/).fill('ghul');

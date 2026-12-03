@@ -35,17 +35,22 @@ describe('sheetNumber', () => {
 
 describe('hpFromSheet', () => {
   it('übernimmt gültige Bogenwerte', () => {
-    expect(hpFromSheet(sheet({ hp: '8', hpMax: 20 }), { hp: 1, hpMax: 5 })).toEqual({
-      hp: 8,
-      hpMax: 20,
-    });
+    expect(
+      hpFromSheet(sheet({ hp: '8', hpMax: 20, hpTemp: 5 }), { hp: 1, hpMax: 5, hpTemp: null }),
+    ).toEqual({ hp: 8, hpMax: 20, hpTemp: 5 });
   });
 
   it('behält Figurenwerte bei ungültigen oder zu großen Bogenwerten', () => {
-    expect(hpFromSheet(sheet({ hp: 1e300, hpMax: 0 }), { hp: 4, hpMax: 9 })).toEqual({
+    expect(hpFromSheet(sheet({ hp: 1e300, hpMax: 0 }), { hp: 4, hpMax: 9, hpTemp: 3 })).toEqual({
       hp: 4,
       hpMax: 9,
+      hpTemp: null,
     });
+  });
+
+  it('leeres Feld temporäre LP = keine; Vorlage ohne Feld behält Figurenwert', () => {
+    expect(hpFromSheet(sheet({ hpTemp: 0 }), { hp: 4, hpMax: 9, hpTemp: 3 }).hpTemp).toBeNull();
+    expect(hpFromSheet(sheet({}, 'coc7'), { hp: 4, hpMax: 9, hpTemp: 3 }).hpTemp).toBe(3);
   });
 });
 
