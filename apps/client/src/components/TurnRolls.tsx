@@ -5,6 +5,7 @@ import { useGame, type GameState } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
 import { t } from '../i18n';
 import { isOwn } from './CombatPanel';
+import { DeathSaveButton, isDying } from './DeathSaveButton';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
 
 /** Bogen der Figur am Zug, wenn ich für sie würfeln darf (SL immer, Spieler nur eigene). */
@@ -29,7 +30,8 @@ export function TurnRolls() {
   const names = useGame((s) => targetNames(s, targets));
   if (!turn) return null;
   const rolls = characterQuickRolls(turn.sheet);
-  if (!rolls.length) return null;
+  const dying = isDying(turn.sheet);
+  if (!rolls.length && !dying) return null;
   const roll = (
     expression: string,
     label: string,
@@ -56,6 +58,7 @@ export function TurnRolls() {
       aria-label={t('turnRolls', { name: turn.name })}
     >
       <div className="muted small">{t('turnRolls', { name: turn.name })}</div>
+      {dying && <DeathSaveButton sheet={turn.sheet} />}
       <div className="quick-rolls">
         <QuickRollButtons
           rolls={rolls}

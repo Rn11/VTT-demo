@@ -151,6 +151,8 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           text('hitDice', 'Trefferwürfel'),
           num('prof', 'Übungsbonus'),
           num('spellDc', 'Zauber-SG'),
+          num('deathSuccess', 'Todesrettung Erfolge'),
+          num('deathFail', 'Todesrettung Misserfolge'),
         ],
       },
       {

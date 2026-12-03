@@ -1,5 +1,6 @@
 import { parseDice, type RollResult, type RolledTerm } from './dice';
 import { parseSave, saveEffectOf, type SaveAbility, type SaveEffect } from './save';
+import type { AttackAdvantage } from './advantage';
 import type { QuickRoll } from './types';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
@@ -23,6 +24,8 @@ export interface AttackResult {
   /** Schadenswurf (nur bei mindestens einem Treffer); bei Krit mit doppelten Würfeln. */
   damage: RollResult | null;
   crit: boolean;
+  /** Vorteil/Nachteil aus Zuständen (nur wenn es Gründe gab). */
+  advantage?: AttackAdvantage;
 }
 
 /** Trifft der Wurf? Natürliche 20 trifft immer kritisch, natürliche 1 nie. */

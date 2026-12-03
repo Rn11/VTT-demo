@@ -1,0 +1,148 @@
+import {
+  DEATH_FAIL_KEY,
+  DEATH_SAVES_NEEDED,
+  DEATH_SUCCESS_KEY,
+  deathDamage,
+  deathSaveStep,
+  deathSavesFromValues,
+  deathState,
+  rollDice,
+  type Character,
+  type DeathSaves,
+  type DeathStep,
+  type Rng,
+} from '@vtt/shared';
+import { getOne, toCharacter } from './repo';
+import { sheetHasField, sheetNumber } from './hplink';
+import { setSheetCondition, type ConditionCtx } from './conditions';
+import { ActionError } from './actions';
+
+/**
+ * Todesrettungswürfe (D&D 5e) für Spielercharaktere: Bogen mit Feldern `deathSuccess`/`deathFail`
+ * und Besitzer. 0 TP = bewusstlos; Schaden bei 0 TP = Misserfolg; Heilung setzt alles zurück.
+ * NSC-Bögen bleiben außen vor (die SL entscheidet selbst, wann Monster sterben).
+ */
+
+/** Hat der Bogen Todesrettungswürfe? */
+export function tracksDeathSaves(c: Character): boolean {
+  return c.ownerPlayerId !== null && sheetHasField(c, DEATH_FAIL_KEY);
+}
+
+/** Deutscher Rückfalltext je Ausgang (Client übersetzt per `death_*`). */
+const TEXT: Record<DeathStep['roll'] | DeathStep['state'], string> = {
+  success: 'Erfolg',
+  fail: 'Misserfolg',
+  critFail: 'zwei Misserfolge',
+  critSuccess: 'wieder bei Bewusstsein',
+  dying: 'Misserfolg',
+  stable: 'stabil',
+  dead: 'tot',
+  revived: 'wieder bei Bewusstsein mit 1 TP',
+};
+
+/** Zähler (und ggf. TP) in den Bogen schreiben, verknüpfte Figuren mitziehen. */
+function writeSaves(
+  ctx: ConditionCtx,
+  c: Character,
+  saves: DeathSaves,
+  hp?: number,
+  sync?: (charId: string) => void,
+): void {
+  const values = {
+    ...c.values,
+    [DEATH_SUCCESS_KEY]: saves.success,
+    [DEATH_FAIL_KEY]: saves.fail,
+    ...(hp !== undefined ? { hp } : {}),
+  };
+  ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), c.id);
+  ctx.rooms.broadcastEntity(ctx.advId, 'character', { ...c, values });
+  if (hp !== undefined) sync?.(c.id);
+}
+
+const hpOf = (c: Character): number | null => {
+  const v = c.values['hp'];
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? parseInt(v, 10) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+/** Ergebnis in Zuständen: tot, wach (1 TP) oder weiter bewusstlos. */
+function applyState(ctx: ConditionCtx, charId: string, state: DeathStep['state']): void {
+  if (state === 'dead') setSheetCondition(ctx, charId, 'dead', true);
+  if (state === 'revived') setSheetCondition(ctx, charId, 'unconscious', false);
+}
+
+/**
+ * Todesrettungswurf würfeln (Server-W20) und Zähler fortschreiben. Nur bei 0 TP und solange die
+ * Figur weder stabil noch tot ist.
+ */
+export function rollDeathSave(
+  ctx: ConditionCtx,
+  c: Character,
+  rng: Rng,
+  sync: (charId: string) => void,
+): void {
+  if (!tracksDeathSaves(c)) throw new ActionError('deathSaveNotDying');
+  const hp = hpOf(c);
+  const before = deathSavesFromValues(c.values);
+  if (hp === null || hp > 0 || deathState(before) !== 'dying')
+    throw new ActionError('deathSaveNotDying');
+  const roll = rollDice('1d20', rng);
+  const step = deathSaveStep(before, roll.total);
+  writeSaves(ctx, c, step.saves, step.state === 'revived' ? 1 : undefined, sync);
+  applyState(ctx, c.id, step.state);
+  const outcome = step.state === 'dying' ? step.roll : step.state;
+  ctx.post({
+    kind: 'roll',
+    text: `Todesrettungswurf – ${TEXT[outcome]} (${step.saves.success} ✓ / ${step.saves.fail} ✗)`,
+    i18n: {
+      key: `death_${outcome}`,
+      params: { success: step.saves.success, fail: step.saves.fail },
+    },
+    roll,
+    hidden: false,
+    characterName: c.name,
+    target: null,
+  });
+}
+
+/**
+ * Nach einer TP-Änderung: auf 0 gefallen = bewusstlos (Zähler neu), Schaden bei 0 TP = Misserfolg,
+ * geheilt über 0 = wach und Zähler zurück.
+ */
+export function deathAfterHp(
+  ctx: ConditionCtx,
+  charId: string,
+  before: number | null,
+  /** Schaden an den TP (nach temporären TP); 0 = Heilung oder ganz abgefangen. */
+  damage: number,
+): void {
+  const c = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
+  if (!c || !tracksDeathSaves(c) || before === null) return;
+  const after = hpOf(c);
+  if (after === null) return;
+  const saves = deathSavesFromValues(c.values);
+  // Tote bleiben tot (die SL nimmt den Zustand von Hand ab).
+  if (deathState(saves) === 'dead') return;
+  const max = sheetNumber(c.values['hpMax'], 1);
+  if (before > 0 && after <= 0 && max !== null && damage - before >= max) {
+    // Massiver Schaden: Rest nach 0 TP mindestens TP-Maximum = sofort tot.
+    writeSaves(ctx, c, { success: 0, fail: DEATH_SAVES_NEEDED });
+    setSheetCondition(ctx, c.id, 'dead', true);
+    return;
+  }
+  if (before > 0 && after <= 0) {
+    writeSaves(ctx, c, { success: 0, fail: 0 });
+    setSheetCondition(ctx, c.id, 'unconscious', true);
+    return;
+  }
+  if (before <= 0 && after > 0) {
+    writeSaves(ctx, c, { success: 0, fail: 0 });
+    setSheetCondition(ctx, c.id, 'unconscious', false);
+    return;
+  }
+  if (before <= 0 && after <= 0 && damage > 0) {
+    const next = deathDamage(saves);
+    writeSaves(ctx, c, next);
+    if (deathState(next) === 'dead') setSheetCondition(ctx, c.id, 'dead', true);
+  }
+}

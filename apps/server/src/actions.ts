@@ -70,6 +70,7 @@ import { handleDrawing, type DrawingMessage } from './drawings';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { resolveAttack } from './attack';
+import { deathAfterHp, rollDeathSave } from './deathsave';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
 import { applyFailedSaves, type ConditionCtx } from './conditions';
 import {
@@ -787,6 +788,15 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
       }
+      // Spielercharaktere: 0 TP = bewusstlos, Schaden bei 0 TP = Misserfolg beim Todesrettungswurf.
+      const deathSeen = new Set<string>();
+      for (const t of targets) {
+        if (!t.characterId || deathSeen.has(t.characterId)) continue;
+        deathSeen.add(t.characterId);
+        const damage = Math.max(0, -msg.delta - (t.hpTemp ?? 0));
+        deathAfterHp(conditionCtxOf(ctx), t.characterId, t.hp, damage);
+        syncTokensFromSheet(t.characterId);
+      }
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
       if (msg.delta < 0) {
         const seen = new Set<string>();
@@ -1019,9 +1029,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const characterName = speakerName(ctx, msg.as);
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
-        const roll = rollDice(msg.expression, rng);
         const attackCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
-        const attack = msg.attack ? resolveAttack(attackCtx, roll, msg.attack, rng) : null;
+        // Angriffe würfelt resolveAttack selbst (Vorteil/Nachteil aus Zuständen).
+        const { roll, attack } = msg.attack
+          ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
+          : { roll: rollDice(msg.expression, rng), attack: null };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
         spendForRoll(usesCtx, msg.as, msg.use);
         const sent = addMessage(ctx, {
@@ -1067,6 +1079,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
+      return;
+    }
+    case 'death.save': {
+      speakerName(ctx, msg.as);
+      const tok = getOne(db, 'tokens', toToken, msg.as, advId);
+      const c = character(tok?.characterId ?? msg.as);
+      rollDeathSave(conditionCtxOf(ctx), c, serverRng, (id) => syncTokensFromSheet(id));
       return;
     }
     case 'save.roll': {

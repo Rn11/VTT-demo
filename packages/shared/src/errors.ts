@@ -59,6 +59,10 @@ const TEXTS = {
   unknownTemplate: ['Unbekannte Bogenvorlage.', 'Unknown sheet template.'],
   tooManyFields: ['Zu viele Felder.', 'Too many fields.'],
   sheetTooLarge: ['Der Bogen ist zu groß.', 'The sheet is too large.'],
+  deathSaveNotDying: [
+    'Todesrettungswürfe nur bei 0 TP (nicht stabil, nicht tot).',
+    'Death saves only at 0 HP (not stable, not dead).',
+  ],
   tooManyPlayers: [
     'Das Abenteuer hat schon {max} Spieler.',
     'This adventure already has {max} players.',

@@ -122,5 +122,11 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 54. ✓ **[+] Konzentration (D&D 5e):** Konzentrationszauber (◎, Kompendium geflaggt) machen den Wirkenden
     „konzentriert“; ein neuer beendet den alten samt seiner Zustände/Kampfeffekte. Schaden → Server würfelt
     KO-Rettung gegen SG max(10, Schaden/2), Misslingen oder 0 LP beendet die Konzentration.
+55. ✓ **[+] Vorteil/Nachteil aus Zuständen (D&D 5e):** Server liest Zustände von Angreifer und (einzigem) Ziel
+    (vergiftet, blind, liegend, unsichtbar, gelähmt …), baut den W20 um, Gründe im Protokoll; heben sich auf.
+    Treffer direkt daneben gegen gelähmt/bewusstlos = kritisch.
+56. ✓ **[+] Todesrettungswürfe (D&D 5e):** Spielercharakter bei 0 TP bewusstlos, Knopf ☠ im Protokoll/Kampf-Reiter,
+    Server würfelt (10+, nat. 1 doppelt, nat. 20 = 1 TP), 3 Erfolge stabil, 3 Misserfolge tot, Schaden bei 0 TP =
+    Misserfolg, Heilung setzt zurück.
 
 ## Später / offen

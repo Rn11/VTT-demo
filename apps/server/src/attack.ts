@@ -1,5 +1,15 @@
 import {
+  type AttackAdvantage,
   type AttackResult,
+  type Condition,
+  type Scene,
+  type Token,
+  adjacent,
+  autoCrit,
+  combineAdvantage,
+  conditionAdvantage,
+  expressionAdvantage,
+  withAdvantage,
   type RollResult,
   type Rng,
   acFromValues,
@@ -41,10 +51,11 @@ const ANY_PLAYER: Viewer = { role: 'player', playerId: '', name: '' };
  */
 export function resolveAttack(
   ctx: AttackCtx,
-  roll: RollResult,
+  expression: string,
+  as: string | null | undefined,
   req: AttackRequest,
   rng: Rng,
-): AttackResult {
+): { roll: RollResult; attack: AttackResult } {
   // Schadensausdruck vorab prüfen, damit ein Tippfehler nicht erst nach dem Wurf auffällt.
   if (req.damage) parseDice(req.damage);
   if (req.onHit?.damage) parseDice(req.onHit.damage);
@@ -56,28 +67,82 @@ export function resolveAttack(
   const vis = visibilityContext(ctx.activeSceneId, scene, () =>
     sceneTokens(ctx.db, ctx.advId, scene),
   );
-  const die = attackD20(roll);
-  const nat = die === 20 ? 20 : die === 1 ? 1 : null;
-  const targets = [...new Set(req.targetIds)].map((id) => {
+  const tokens = [...new Set(req.targetIds)].map((id) => {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? notFound();
     if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound();
+    return t;
+  });
+  const situation = attackSituation(ctx, scene, as, tokens);
+  const advantage = situation.sources.length
+    ? {
+        mode: combineAdvantage(expressionAdvantage(expression), situation.sources),
+        sources: situation.sources,
+      }
+    : undefined;
+  const roll = rollDice(advantage ? withAdvantage(expression, advantage.mode) : expression, rng);
+  const die = attackD20(roll);
+  const nat = die === 20 ? 20 : die === 1 ? 1 : null;
+  const targets = tokens.map((t) => {
     const c = t.characterId
       ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)
       : null;
     const ac = c ? acFromValues(c.values) : null;
     const secret = !visibleEntity(ANY_PLAYER, 'token', t, vis);
-    return {
-      tokenId: t.id,
-      name: t.name,
-      ac,
-      outcome: die === null ? ('unknown' as const) : attackOutcome(roll.total, nat, ac),
-      ...(secret ? { secret: true } : {}),
-    };
+    let outcome = die === null ? ('unknown' as const) : attackOutcome(roll.total, nat, ac);
+    if (outcome === 'hit' && situation.autoCrit) outcome = 'crit';
+    return { tokenId: t.id, name: t.name, ac, outcome, ...(secret ? { secret: true } : {}) };
   });
-  const crit = nat === 20;
+  const crit = targets.some((x) => x.outcome === 'crit');
   const anyHit = targets.some((x) => x.outcome !== 'miss');
   const damage = req.damage && anyHit ? rollDamage(req.damage, crit, rng) : null;
-  return { targets, damage, crit };
+  // Ohne echten W20 greift kein Vorteil/Nachteil.
+  const shown = die === null ? undefined : advantage;
+  return { roll, attack: { targets, damage, crit, ...(shown ? { advantage: shown } : {}) } };
+}
+
+/** Zustände des Angreifers und seine Figur auf der aktiven Szene (für Abstand zum Ziel). */
+function attacker(
+  ctx: AttackCtx,
+  scene: Scene | null,
+  as: string | null | undefined,
+): { conditions: readonly Condition[]; tokens: Token[] } {
+  if (!as) return { conditions: [], tokens: [] };
+  const c = getOne(ctx.db, 'characters', toCharacter, as, ctx.advId);
+  if (c) {
+    const tokens = scene
+      ? sceneTokens(ctx.db, ctx.advId, scene).filter((t) => t.characterId === c.id)
+      : [];
+    return { conditions: c.conditions, tokens };
+  }
+  const tok = getOne(ctx.db, 'tokens', toToken, as, ctx.advId);
+  return {
+    conditions: tok?.conditions ?? [],
+    tokens: tok && tok.sceneId === scene?.id ? [tok] : [],
+  };
+}
+
+/**
+ * Vorteil/Nachteil aus Zuständen und kritischer Treffer aus nächster Nähe (gelähmt/bewusstlos).
+ * Zustände des Ziels zählen nur bei genau einem Ziel: ein Wurf kann nicht für jedes Ziel anders ausfallen.
+ */
+function attackSituation(
+  ctx: AttackCtx,
+  scene: Scene | null,
+  as: string | null | undefined,
+  targets: readonly Token[],
+): { sources: AttackAdvantage['sources']; autoCrit: boolean } {
+  const self = attacker(ctx, scene, as);
+  const target = targets.length === 1 ? targets[0]! : null;
+  // Mehrere Figuren desselben Bogens: daneben, wenn irgendeine direkt am Ziel steht.
+  const close =
+    target && self.tokens.length && scene
+      ? self.tokens.some((t) => adjacent(t, target, scene.gridSize))
+      : null;
+  const sources = conditionAdvantage(
+    self.conditions,
+    target ? { conditions: target.conditions, close } : null,
+  );
+  return { sources, autoCrit: target ? autoCrit(target.conditions, close) : false };
 }
 
 /** Schaden würfeln; Krit mit doppelten Würfeln (zu viele Würfel → normaler Schaden). */

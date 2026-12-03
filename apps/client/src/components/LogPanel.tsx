@@ -23,6 +23,7 @@ import { Icon } from './Icon';
 import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
+import { DeathSaveButton } from './DeathSaveButton';
 import { SaveLog } from './SaveLog';
 import { QuickRollButtons, type QuickAttack } from './QuickRollButtons';
 
@@ -92,7 +93,7 @@ function RollBody({ m }: { m: Message }) {
   return (
     <div className={drama ? `roll roll-${drama}` : 'roll'}>
       <div className="roll-what">
-        {t('rolls')} <strong>{m.text || diceExpr(r.expression)}</strong>
+        {t('rolls')} <strong>{(m.i18n ? messageText(m) : m.text) || diceExpr(r.expression)}</strong>
         {m.text && <span className="expr"> · {diceExpr(r.expression)}</span>}
       </div>
       {keepNote.length > 0 && <div className="roll-note">{keepNote.join(' · ')}</div>}
@@ -410,6 +411,7 @@ export function LogPanel() {
       </ol>
       <div className="dice-box">
         <SpeakerSelect />
+        {sheet && <DeathSaveButton sheet={sheet} />}
         {quickRolls && quickRolls.length > 0 && (
           <div className="quick-rolls" data-testid="quick-rolls">
             <QuickRollButtons
