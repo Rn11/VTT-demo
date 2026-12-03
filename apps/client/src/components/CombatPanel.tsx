@@ -7,6 +7,7 @@ import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
 import { Icon } from './Icon';
+import { TurnRolls } from './TurnRolls';
 
 /** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
 export function isOwn(s: GameState, c: Combatant): boolean {
@@ -324,6 +325,7 @@ export function CombatPanel() {
             {!isGm && ownTurn && <span className="badge">{t('combatYourTurn')}</span>}
           </div>
         )}
+        <TurnRolls />
         {isGm && (
           <div className="row">
             <button

@@ -469,6 +469,26 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     );
     await gm.keyboard.press('Escape');
 
+    // Im Kampf: Langschwert erscheint ohne Nacharbeit in Monster-Zug-Box und Kampf-Reiter.
+    await gm.getByRole('tab', { name: 'Kampf' }).click();
+    await gm.getByRole('button', { name: /Figuren der Szene|Ausgewählte/ }).click();
+    await gm.getByRole('button', { name: /Kampf beginnen/ }).click();
+    const turnBox = gm.locator('.monster-turn');
+    for (let i = 0; i < 12; i++) {
+      if (await turnBox.filter({ hasText: 'Goblin ist am Zug' }).count()) break;
+      await gm
+        .getByRole('button', { name: /^Nächster Zug/ })
+        .first()
+        .click();
+    }
+    await expect(turnBox).toContainText('Goblin ist am Zug');
+    await expect(
+      turnBox.getByTestId('quick-roll').filter({ hasText: 'Langschwert' }).first(),
+    ).toBeVisible();
+    await expect(gm.getByTestId('turn-rolls')).toContainText('Langschwert');
+    gm.once('dialog', (d) => void d.accept());
+    await gm.getByRole('button', { name: 'Kampf beenden' }).click();
+
     // Zauber mit Rettungswurf: Feuerball im D&D-Bogen bringt GE-Rettung mit, SG vom Bogen.
     await gm.getByRole('tab', { name: 'Charaktere' }).click();
     await gm.getByRole('button', { name: /Neuer Charakter/ }).click();

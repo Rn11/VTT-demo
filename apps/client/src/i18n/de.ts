@@ -597,6 +597,7 @@ export const de = {
   expand: 'Aufklappen',
   collapse: 'Einklappen',
   monsterTurn: '{name} ist am Zug',
+  turnRolls: 'Würfe von {name}',
   monsterExpr: 'z. B. 1W20+4',
   monsterLabel: 'Wofür? z. B. Angriff',
   effectRemove: 'Effekt entfernen',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Character, SheetItem } from '../src/types';
 import {
   characterQuickRolls,
+  itemQuickRolls,
   weaponAbilityFromMeta,
   weaponAttack,
   weaponQuickRolls,
@@ -101,5 +102,65 @@ describe('Kompendium → Bogen', () => {
     expect(entryToSheetItem(builtinEntry('srd-i-longbow')!).weapon).toBe('dex');
     expect(entryToSheetItem(builtinEntry('srd-i-potion-healing')!).weapon).toBeUndefined();
     expect(entryToSheetItem(builtinEntry('coc-i-revolver')!).weapon).toBeUndefined();
+  });
+});
+
+describe('itemQuickRolls / Inventar im Kampf', () => {
+  const spell: SheetItem = {
+    kind: 'ability',
+    name: 'Feuerball',
+    qty: 1,
+    note: '',
+    roll: '8d6',
+    uses: null,
+    usesMax: null,
+    save: { ability: 'dex', half: true },
+  };
+  const potion: SheetItem = { ...weapon('Heiltrank', '2d4+2', undefined), kind: 'item' };
+
+  it('Zauber mit Rettungswurf tragen SG vom Bogen, Tränke werden normale Würfe', () => {
+    const s = sheet({ int: 16, prof: 2 }, [spell, potion]);
+    expect(itemQuickRolls(s)).toEqual([
+      { label: 'Feuerball', expression: '8d6', save: { ability: 'dex', half: true, dc: 13 } },
+      { label: 'Heiltrank', expression: '2d4+2' },
+    ]);
+  });
+
+  it('Zauber ohne Schaden (Person festhalten) bleibt wirkbar, leere Würfe nicht', () => {
+    const hold = {
+      ...spell,
+      name: 'Person festhalten',
+      roll: '',
+      save: { ability: 'wis' as const, half: false, condition: 'paralyzed' as const },
+    };
+    const empty = { ...potion, name: 'Seil', roll: '' };
+    const rolls = itemQuickRolls(sheet({}, [hold, empty]));
+    expect(rolls).toHaveLength(1);
+    expect(rolls[0]).toMatchObject({ expression: '', save: { dc: 8, condition: 'paralyzed' } });
+  });
+
+  it('ohne Vorrat oder Ladungen nichts; Waffen nicht doppelt', () => {
+    const s = sheet({}, [
+      { ...spell, uses: 0 },
+      { ...potion, qty: 0 },
+      weapon('Langschwert', '1d8', 'str'),
+    ]);
+    expect(itemQuickRolls(s)).toEqual([]);
+  });
+
+  it('andere Systeme: Zauber ohne SG, Würfel zählen', () => {
+    const s = sheet({}, [spell, weapon('Messer', '1d4', undefined)], 'coc7');
+    expect(itemQuickRolls(s)).toEqual([
+      { label: 'Feuerball', expression: '8d6' },
+      { label: 'Messer', expression: '1d4' },
+    ]);
+  });
+
+  it('characterQuickRolls: eigener Schnellwurf gleichen Namens ersetzt den abgeleiteten', () => {
+    const s = {
+      ...sheet({ str: 14 }, [weapon('Langschwert', '1d8', 'str'), potion]),
+      quickRolls: [{ label: 'Langschwert', expression: 'd20+9' }],
+    };
+    expect(characterQuickRolls(s).map((q) => q.label)).toEqual(['Heiltrank', 'Langschwert']);
   });
 });

@@ -1,0 +1,53 @@
+import { useShallow } from 'zustand/react/shallow';
+import { characterQuickRolls } from '@vtt/shared';
+import { send } from '../lib/socket';
+import { useGame, type GameState } from '../lib/store';
+import { attackTargets, targetNames } from '../lib/attack';
+import { t } from '../i18n';
+import { isOwn } from './CombatPanel';
+import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
+
+/** Bogen der Figur am Zug, wenn ich für sie würfeln darf (SL immer, Spieler nur eigene). */
+function turnSheet(s: GameState) {
+  if (!s.combat.active) return null;
+  const c = s.combat.combatants.find((x) => x.id === s.combat.currentId);
+  if (!c || (s.me?.role !== 'gm' && !isOwn(s, c))) return null;
+  const sheet = c.characterId ? s.characters[c.characterId] : undefined;
+  if (!sheet) return null;
+  return { name: c.name, sheet, hidden: s.me?.role === 'gm' && c.hidden };
+}
+
+/**
+ * Kampf-Reiter: Angriffe, Zauber und Würfe der Figur am Zug, direkt aus Bogen und Inventar
+ * (auch frisch aus dem Kompendium gezogene Waffen/Zauber).
+ */
+export function TurnRolls() {
+  const turn = useGame(useShallow(turnSheet));
+  const speaker = turn?.sheet.id ?? null;
+  const targets = useGame(useShallow((s) => (speaker ? attackTargets(s, speaker) : [])));
+  const names = useGame((s) => targetNames(s, targets));
+  if (!turn) return null;
+  const rolls = characterQuickRolls(turn.sheet);
+  if (!rolls.length) return null;
+  const roll = (expression: string, label: string, attack: QuickAttack) => {
+    if (!expression.trim()) return;
+    send({ type: 'dice.roll', expression, label, hidden: turn.hidden, as: speaker, attack });
+  };
+  return (
+    <div
+      className="turn-rolls"
+      data-testid="turn-rolls"
+      aria-label={t('turnRolls', { name: turn.name })}
+    >
+      <div className="muted small">{t('turnRolls', { name: turn.name })}</div>
+      <div className="quick-rolls">
+        <QuickRollButtons rolls={rolls} speaker={speaker} hidden={turn.hidden} onRoll={roll} />
+      </div>
+      {hasTargetedRolls(rolls) && (
+        <div className="attack-target muted">
+          {targets.length ? <>🎯 {t('attackTarget', { names })}</> : t('attackPick')}
+        </div>
+      )}
+    </div>
+  );
+}

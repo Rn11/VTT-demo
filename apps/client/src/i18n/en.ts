@@ -577,6 +577,7 @@ export const en: Dict = {
   expand: 'Expand',
   collapse: 'Collapse',
   monsterTurn: '{name}’s turn',
+  turnRolls: '{name}’s rolls',
   monsterExpr: 'e.g. 1d20+4',
   monsterLabel: 'What for? e.g. Attack',
   effectRemove: 'Remove effect',
