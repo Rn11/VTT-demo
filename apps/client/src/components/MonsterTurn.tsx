@@ -5,10 +5,8 @@ import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { isOwn } from './CombatPanel';
-import { Icon } from './Icon';
-import { attackTargets, quickAttack, targetNames } from '../lib/attack';
-import { castSpell, quickSave } from '../lib/save';
-import { withRider } from './SheetRider';
+import { attackTargets, targetNames } from '../lib/attack';
+import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
 
 const QUICK_DICE = [20, 12, 10, 8, 6, 4] as const;
 const NO_QUICK_ROLLS: QuickRoll[] = [];
@@ -56,11 +54,7 @@ export function MonsterTurn() {
   // Verborgene Monster würfeln standardmäßig verdeckt.
   const hidden = hiddenOverride ?? c.hidden;
 
-  const roll = (
-    expression: string,
-    fixedLabel?: string,
-    attack?: ReturnType<typeof quickAttack>,
-  ) => {
+  const roll = (expression: string, fixedLabel?: string, attack?: QuickAttack) => {
     if (!expression.trim()) return;
     const text = (fixedLabel ?? label).trim();
     send({
@@ -72,9 +66,7 @@ export function MonsterTurn() {
       attack,
     });
   };
-  const hasAttacks = quickRolls.some(
-    (q, i) => quickAttack(quickRolls, i, ['x']) !== undefined || quickSave(q) !== null,
-  );
+  const hasAttacks = hasTargetedRolls(quickRolls);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     roll(expr);
@@ -113,54 +105,7 @@ export function MonsterTurn() {
                 W{n}
               </button>
             ))}
-            {quickRolls.map((q, i) => {
-              const save = quickSave(q);
-              if (save?.dc)
-                return (
-                  <button
-                    key={`${i}-${q.label}`}
-                    type="button"
-                    className="small"
-                    data-testid="monster-spell"
-                    title={t(targets.length ? 'spellCastHint' : 'spellCastNoTargets', {
-                      names,
-                      dc: save.dc,
-                    })}
-                    onClick={() =>
-                      castSpell({
-                        label: q.label,
-                        as: speaker,
-                        ability: save.ability,
-                        dc: save.dc!,
-                        half: save.half,
-                        condition: save.condition,
-                        rounds: save.rounds,
-                        repeat: save.repeat,
-                        damage: q.expression,
-                        targetIds: targets,
-                        hidden,
-                      })
-                    }
-                  >
-                    <Icon name="dice" /> {q.label} 🛡
-                  </button>
-                );
-              return (
-                <button
-                  key={`${i}-${q.label}`}
-                  type="button"
-                  className="small"
-                  title={withRider(
-                    quickAttack(quickRolls, i, targets) ? t('attackHint', { names }) : q.expression,
-                    q,
-                  )}
-                  onClick={() => roll(q.expression, q.label, quickAttack(quickRolls, i, targets))}
-                >
-                  <Icon name="dice" /> {q.label}
-                  {q.onHit && ' ✦'}
-                </button>
-              );
-            })}
+            <QuickRollButtons rolls={quickRolls} speaker={speaker} hidden={hidden} onRoll={roll} />
           </div>
           {hasAttacks && (
             <div className="attack-target muted" data-testid="attack-target">

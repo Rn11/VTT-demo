@@ -23,9 +23,7 @@ import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { SaveLog } from './SaveLog';
-import { castSpell, quickSave, saveTargets } from '../lib/save';
-import { withRider } from './SheetRider';
-import { attackTargets, quickAttack, targetNames } from '../lib/attack';
+import { QuickRollButtons, type QuickAttack } from './QuickRollButtons';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
 
@@ -336,16 +334,7 @@ export function LogPanel() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
-  const targets = useGame(useShallow((s) => attackTargets(s, speaker)));
-  const names = useGame((s) => targetNames(s, targets));
-  const spellIds = useGame(useShallow((s) => saveTargets(s, speaker)));
-  const spellNames = useGame((s) => targetNames(s, spellIds));
-
-  const roll = (
-    expression: string,
-    fixedLabel?: string,
-    attack?: ReturnType<typeof quickAttack>,
-  ) => {
+  const roll = (expression: string, fixedLabel?: string, attack?: QuickAttack) => {
     if (!expression.trim()) return;
     const sent = send({
       type: 'dice.roll',
@@ -414,49 +403,7 @@ export function LogPanel() {
         <SpeakerSelect />
         {quickRolls && quickRolls.length > 0 && (
           <div className="quick-rolls" data-testid="quick-rolls">
-            {quickRolls.map((q, i) => {
-              const save = quickSave(q);
-              if (save?.dc)
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    className={`small ${spellIds.length ? '' : 'secondary'}`}
-                    title={t(spellIds.length ? 'spellCastHint' : 'spellCastNoTargets', {
-                      names: spellNames,
-                      dc: save.dc,
-                    })}
-                    onClick={() =>
-                      castSpell({
-                        label: q.label,
-                        as: speaker,
-                        ability: save.ability,
-                        dc: save.dc!,
-                        half: save.half,
-                        damage: q.expression,
-                        targetIds: spellIds,
-                        hidden,
-                      })
-                    }
-                  >
-                    <Icon name="dice" /> {q.label} 🛡
-                  </button>
-                );
-              const attack = quickAttack(quickRolls, i, targets);
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  className={`small ${attack ? '' : 'secondary'}`}
-                  title={withRider(attack ? t('attackHint', { names }) : q.expression, q)}
-                  onClick={() => roll(q.expression, q.label, attack)}
-                >
-                  <Icon name="dice" /> {q.label}
-                  {q.onHit && ' ✦'}
-                  {attack && ' 🎯'}
-                </button>
-              );
-            })}
+            <QuickRollButtons rolls={quickRolls} speaker={speaker} hidden={hidden} onRoll={roll} />
           </div>
         )}
         <div className="advantage" role="group" title={t('advHint')}>

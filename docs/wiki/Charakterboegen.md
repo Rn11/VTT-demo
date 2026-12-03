@@ -147,7 +147,7 @@ Eigene Würfe pro Charakter, am Ende des Bogens unter „Schnellwürfe“:
 3. Bei **Würfelausdruck** den Ausdruck eintragen, z. B. `W20+5` oder `1W8+3`.
 4. Mit ✕ entfernst du den Schnellwurf. Maximal 30 pro Charakter.
 
-Im Reiter **Protokoll** erscheinen die Schnellwürfe des gewählten Sprechers als Knöpfe „🎲 Bezeichnung“ über den Würfeln. Ein Klick würfelt sofort. Gilt **Vorteil** oder **Nachteil**, wirkt das auf den nächsten W20-Wurf. Auch **verdeckt** gilt.
+Im Reiter **Protokoll** erscheinen die Schnellwürfe des gewählten Sprechers als Knöpfe „🎲 Bezeichnung“ über den Würfeln. Davor stehen automatisch Waffen (⚔-Paar), Zauber mit Rettungswurf (🛡) und andere Inventarzeilen mit Würfelausdruck; Anzahl oder Nutzungen 0 blenden sie aus, ein eigener Schnellwurf gleichen Namens ersetzt sie. Ein Klick würfelt sofort. Gilt **Vorteil** oder **Nachteil**, wirkt das auf den nächsten W20-Wurf. Auch **verdeckt** gilt.
 
 ## Sprecher-Auswahl
 

@@ -1,5 +1,6 @@
 import { parseDice } from './dice';
 import { abilityModifier, signed } from './sheets';
+import { SAVE_TEMPLATES, spellDc } from './save';
 import type { Character, QuickRoll, SheetItem, WeaponAbility } from './types';
 
 /**
@@ -76,10 +77,46 @@ export function weaponQuickRolls(
   });
 }
 
-/** Schnellwürfe eines Bogens: erst Waffenangriffe, dann eigene Schnellwürfe. */
+/** Hat der Ausdruck echte Würfel (kein fester Wert, kein Text)? */
+function hasDice(expr: string): boolean {
+  if (!expr.trim()) return false;
+  try {
+    return parseDice(expr).some((t) => t.type === 'dice');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Weitere Würfe aus dem Inventar (Zauber, Fähigkeiten, Tränke, Waffen anderer Systeme):
+ * Zauber mit Rettungswurf tragen den SG des Bogens, sonst zählt der Würfelausdruck.
+ * Ohne Vorrat (Anzahl/Nutzungen 0) oder mit Waffenangriff (siehe oben) nicht.
+ */
+export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
+  return c.items.flatMap((it): QuickRoll[] => {
+    if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it)) return [];
+    const dice = hasDice(it.roll);
+    if (it.kind === 'ability' && it.save && SAVE_TEMPLATES.has(c.templateId))
+      return [
+        {
+          label: it.name,
+          expression: dice ? it.roll : '',
+          save: { ...it.save, dc: spellDc(c) },
+        },
+      ];
+    return dice ? [{ label: it.name, expression: it.roll }] : [];
+  });
+}
+
+/**
+ * Schnellwürfe eines Bogens: erst Waffenangriffe, dann übrige Inventarwürfe, dann eigene.
+ * Abgeleitete Würfe mit gleichem Namen wie ein eigener Schnellwurf entfallen (kein Doppel).
+ */
 export function characterQuickRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items' | 'quickRolls'>,
 ): QuickRoll[] {
-  const weapons = weaponQuickRolls(c);
-  return weapons.length ? [...weapons, ...c.quickRolls] : c.quickRolls;
+  const derived = [...weaponQuickRolls(c), ...itemQuickRolls(c)];
+  if (!derived.length) return c.quickRolls;
+  const own = new Set(c.quickRolls.map((q) => q.label));
+  return [...derived.filter((q) => !own.has(q.label.replace(/ ⚔$/, ''))), ...c.quickRolls];
 }

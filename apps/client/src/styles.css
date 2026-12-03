@@ -2836,3 +2836,14 @@ button {
     padding: 10px 0 0;
   }
 }
+
+/* Kampf-Reiter: Würfe der Figur am Zug */
+.turn-rolls {
+  margin: 6px 0 8px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--gold);
+  border-radius: 4px;
+}
+.turn-rolls .quick-rolls {
+  margin: 4px 0 2px;
+}

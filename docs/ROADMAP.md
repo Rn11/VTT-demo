@@ -110,5 +110,7 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 50. ✓ **[+] Kompendium per Ziehen verteilen:** Gegenstände/Zauber am Griff ⠿ auf eine Figur (→ verknüpfter Bogen)
     oder einen Bogen in der Ablageleiste ziehen; Monster (SL) auf die Karte. Maus, Stift und Finger (Tablet).
     Spieler nur in eigene Bögen, Server prüft (`compendium.give`).
+51. ✓ **[+] Bogen-Angriffe direkt im Kampf:** Waffen, Zauber (🛡, SG vom Bogen) und Inventarwürfe erscheinen ohne
+    Nachtragen als Knöpfe in Monster-Zug-Box, Protokoll und Kampf-Reiter („Würfe von …“ für die Figur am Zug).
 
 ## Später / offen
