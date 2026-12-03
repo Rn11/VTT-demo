@@ -111,6 +111,7 @@ import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { deathAfterHp, rollDeathSave } from './deathsave';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
+import { markRecharge, spendResist } from './legendary';
 import { castReaction, reactionsFor } from './reactions';
 import {
   applyFailedSaves,
@@ -318,17 +319,27 @@ function sheetConcentration(ctx: Ctx, before: Character, hp: unknown, conditions
   concentrationDamage(cc, before.id, old - now, now, serverRng);
 }
 
-function finishSaves(ctx: Ctx, updated: { message: Message; failed: string[] }): void {
+function finishSaves(
+  ctx: Ctx,
+  updated: { message: Message; failed: string[]; resisted: string[] },
+): void {
   const { db, rooms, adv } = ctx;
   rooms.broadcastMessage(adv.id, updated.message);
+  // Legendäre Resistenz verbraucht.
+  if (updated.resisted.length) {
+    const combat = spendResist(adv.combat, updated.resisted);
+    saveCombat(db, rooms, adv.id, combat);
+    ctx.adv = { ...ctx.adv, combat };
+  }
   const result = updated.message.save;
   if (!result?.condition || updated.failed.length === 0) return;
   const condCtx = conditionCtxOf(ctx);
   // Verdeckter Wurf: Zauber-/Angriffsname bleibt SL-Wissen, Effekt heißt neutral.
   const label = updated.message.hidden ? '?' : updated.message.text;
-  const combat = applyFailedSaves(condCtx, adv.combat, result, label, updated.failed);
+  const before = ctx.adv.combat;
+  const combat = applyFailedSaves(condCtx, before, result, label, updated.failed);
   noteConcentrationEffects(condCtx, updated.message.id, result.condition, updated.failed);
-  if (combat === adv.combat) return;
+  if (combat === before) return;
   db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(JSON.stringify(combat), adv.id);
   rooms.broadcastCombat(adv.id, combat);
 }
@@ -471,6 +482,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const commitCombat = (next: Combat) => {
     saveCombat(db, rooms, advId, next);
     ctx.adv = { ...ctx.adv, combat: next };
+  };
+  /** Fähigkeit mit Aufladung (Odem) eingesetzt: bis zum Aufladen verbraucht. */
+  const rechargeUsed = (as: string | null | undefined, label: string | undefined) => {
+    const next = markRecharge({ ...econ, combat: ctx.adv.combat }, as, label);
+    if (next) commitCombat(next);
   };
   const ownTokenNear = (s: Scene, w: Wall): boolean =>
     (
@@ -1365,6 +1381,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           ? (release.readied.slot ?? null)
           : spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
+        rechargeUsed(msg.as, msg.label);
         if (used?.helpers.length) commitCombat(consumeHelp(ctx.adv.combat, used.helpers));
         // Angriff verrät den Versteckten.
         if (used?.reveal && msg.as) revealAttacker(conditionCtxOf(ctx), msg.as);
@@ -1403,6 +1420,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           ? (release.readied.slot ?? null)
           : spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
+        rechargeUsed(msg.as, msg.label);
         const hidden = Boolean(msg.hidden);
         const sent = addMessage(ctx, {
           kind: roll ? 'roll' : 'chat',

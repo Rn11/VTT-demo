@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import {
   addDice,
+  actionArea,
   freeSlots,
   saveEffectOf,
   type ActionCost,
@@ -27,6 +28,8 @@ interface Props {
   hidden: boolean;
   /** Werte des Bogens (Zauberplätze); fehlt = keine Plätze. */
   values?: Character['values'];
+  /** Verbrauchte Fähigkeit mit Aufladung (Odem): Knopf gesperrt bis zum Aufladen. */
+  spent?: (label: string) => boolean;
   onRoll: (
     expression: string,
     label: string,
@@ -46,7 +49,7 @@ export function hasTargetedRolls(rolls: readonly QuickRoll[]): boolean {
  * Schnellwurf-Knöpfe eines Bogens: Angriffe (W20, mit Ziel 🎯), Zauber mit Rettungswurf (🛡)
  * und sonstige Würfe. Ziele = ausgewählte Figuren.
  */
-export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Props) {
+export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll }: Props) {
   // Gewählter Zauberplatz-Grad je Zauber (Standard: niedrigster freie).
   const [picked, setPicked] = useState<Record<string, number>>({});
   const targets = useGame(useShallow((s) => attackTargets(s, speaker)));
@@ -63,7 +66,9 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
       {rolls.map((q, i) => {
         const key = `${i}-${q.label}`;
         const slot = slotChoice(q, values, picked[q.label]);
-        const empty = q.usable === false || (slot !== null && slot.free.length === 0);
+        const recharging = !!spent?.(q.label);
+        const empty = recharging || q.usable === false || (slot !== null && slot.free.length === 0);
+        const emptyHint = t(recharging ? 'rechargeWait' : slot ? 'noSlotLeft' : 'useEmpty');
         const use = q.use && { ...q.use, ...(slot?.level ? { slot: slot.level } : {}) };
         const label = slotLabel(q.label, slot?.level || undefined);
         // Höherer Zauberplatz: Zusatzwürfel je Grad über dem Zaubergrad.
@@ -88,6 +93,8 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
           </select>
         );
         const save = quickSave(q);
+        // Flächenangriff ohne Ziele: erst Schablone aufziehen (wählt die Figuren darin).
+        const area = save?.dc && !spellIds.length ? actionArea(values, q.label) : null;
         if (save?.dc)
           return (
             <Fragment key={key}>
@@ -98,13 +105,19 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
                 disabled={empty}
                 title={
                   empty
-                    ? t(slot ? 'noSlotLeft' : 'useEmpty')
-                    : t(spellIds.length ? 'spellCastHint' : 'spellCastNoTargets', {
-                        names: spellNames,
-                        dc: save.dc,
-                      })
+                    ? emptyHint
+                    : area
+                      ? t('areaPick')
+                      : t(spellIds.length ? 'spellCastHint' : 'spellCastNoTargets', {
+                          names: spellNames,
+                          dc: save.dc,
+                        })
                 }
-                onClick={() =>
+                onClick={() => {
+                  if (area) {
+                    useGame.getState().setMapTool(area === 'cone' ? 'draw-cone' : 'draw-burst');
+                    return;
+                  }
                   castSpell({
                     label,
                     as: speaker,
@@ -119,10 +132,11 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
                     use,
                     concentration: q.concentration,
                     cost: q.cost,
-                  })
-                }
+                  });
+                }}
               >
                 <Icon name="dice" /> {q.label} 🛡{q.concentration && ' ◎'}
+                {recharging && ' ⏳'}
                 {spellIds.length > 0 && ' 🎯'}
               </button>
               {select}
@@ -137,9 +151,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
               data-testid="quick-roll"
               disabled={empty}
               title={
-                empty
-                  ? t(slot ? 'noSlotLeft' : 'useEmpty')
-                  : withRider(attack ? t('attackHint', { names }) : expression, q)
+                empty ? emptyHint : withRider(attack ? t('attackHint', { names }) : expression, q)
               }
               onClick={() =>
                 onRoll(expression, label, attack, use, q.concentration, rollCost(q, attack))
@@ -149,6 +161,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, onRoll }: Pro
               {q.onHit && ' ✦'}
               {q.concentration && ' ◎'}
               {attack && ' 🎯'}
+              {recharging && ' ⏳'}
             </button>
             {select}
           </Fragment>

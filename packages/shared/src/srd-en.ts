@@ -746,6 +746,45 @@ const MONSTERS: Record<string, MonsterEn> = {
       ],
     ],
   ],
+  'adult-red-dragon': [
+    [
+      'Ancient terror of the mountains: breathes fire and acts on other creatures’ turns.',
+      'Huge dragon',
+      'chaotic evil',
+      'blindsight 60 ft, darkvision 120 ft',
+      'Common, Draconic',
+      'climb 40 ft, fly 80 ft',
+    ],
+    [
+      ['Fire Immunity', 'Takes no fire damage.'],
+      [
+        'Legendary Resistance (3/Day)',
+        'If the dragon fails a saving throw, it can choose to succeed instead.',
+      ],
+      ['Multiattack', 'One bite and two claw attacks; it can use Frightful Presence first.'],
+      [
+        'Frightful Presence',
+        'Each creature of its choice within 120 ft: DC 19 Wis save or frightened for 1 minute; repeats the save at the end of each turn.',
+      ],
+      [
+        'Legendary Actions (3)',
+        'Detect; Tail Attack; Wing Attack (costs 2 actions). Only at the end of another creature’s turn; regained at the start of its turn.',
+      ],
+    ],
+    [
+      ['Bite', 'Melee, 10 ft. 19 (2d10+8) piercing plus 7 (2d6) fire.'],
+      ['Claw', 'Melee, 5 ft. 15 (2d6+8) slashing.'],
+      ['Tail', 'Melee, 15 ft. 17 (2d8+8) bludgeoning.'],
+      [
+        'Fire Breath (Recharge 5–6)',
+        '60-ft cone: DC 21 Dex save, 63 (18d6) fire (half on success).',
+      ],
+      [
+        'Wing Attack',
+        '10-ft radius around the dragon: DC 22 Dex save, 15 (2d6+8) bludgeoning and knocked prone; then flies up to half its flying speed.',
+      ],
+    ],
+  ],
 };
 
 function monsterEn([

@@ -213,6 +213,17 @@ Spieler sehen den SG und ihre eigenen Würfe; Würfe der SL nur als Ergebnis. Ve
 - Verdeckte Angriffe bleiben verdeckt, auch ihre Zusatzwirkung. Ein Fehlwurf löst nichts aus.
 - Einstellen im Bogen: bei **Waffen** im Inventar und bei **Schnellwürfen mit W20** (Monster) die Zeile **✦**: Rettungswurf-Attribut, **SG**, optional **Zusatzschaden** (z. B. `2W8`, halb bei Erfolg) und **Zustand** mit Runden und Wiederholung. Monster aus dem Kompendium bringen das mit; eigene Einträge erkennen „KO-Rettungswurf SG 10 oder 1 Minute gelähmt (Wiederholung am Zugende)“ bzw. „DC 11 Con save or 9 (2d8) poison (half on success)“.
 
+## Monster-Spezialfähigkeiten (D&D 5e)
+
+Liest der Server aus dem Bogentext (Merkmale/Angriffe); SRD-Monster bringen alles mit, z. B. der **Ausgewachsene Rote Drache**. Eigene Monster: gleiche Schreibweise im Merkmal bzw. Aktionsnamen (Deutsch oder Englisch).
+
+- **Mehrfachangriff** („Mehrfachangriff: Ein Biss und zwei Klauenangriffe“): In der Monster-Zug-Box würfelt **⚔ Mehrfachangriff ×3** alle Angriffe nacheinander gegen die gewählten Ziele (jeder mit Treffer, Schaden und Zusatzwirkung wie einzeln). Die Aktionsökonomie zählt die Angriffe mit.
+- **Aufladung** („Feuerodem (Aufladung 5–6)“, „Recharge 6“): Nach dem Einsatz ist der Knopf gesperrt (⏳). Zu Beginn jedes eigenen Zugs würfelt der Server W6; ab dem Mindestwert ist die Fähigkeit wieder bereit. Den Wurf sieht nur die SL.
+- **Flächenangriffe** (Odem, Flügelangriff): Rettungswurf, SG und Schaden kommen aus dem Text. Ohne gewählte Ziele schaltet der Knopf auf die passende Schablone (**Kegel** bzw. **Explosion**, aus „Kegel 9 m“/„Kugel 3 m Radius“); aufziehen wählt alle Figuren darin, dann erneut klicken. Weiter wie bei [Zaubern mit Rettungswurf](#zauber-mit-rettungswurf).
+- **Legendäre Aktionen** (Merkmal „Legendäre Aktionen (3): Entdecken; Schwanzangriff; Flügelangriff (kostet 2 Aktionen).“): Im Kampf erscheint für die SL unten links die Leiste **Legendäre Aktionen** mit Vorrat (◆ übrig, ◇ verbraucht) und einem Knopf je Option. Nur außerhalb des eigenen Zugs (gedacht: am Ende eines fremden Zugs); zu Beginn des eigenen Zugs frischt der Vorrat auf. Passt die Option zu einem Angriff oder einer Fähigkeit des Bogens („Schwanzangriff“ → „Schwanz“), wird sie gleich gewürfelt; Spieler sehen die Ankündigung im Protokoll.
+- **Legendäre Resistenz** („Legendäre Resistenz (3/Tag)“): Misslingt eine von der SL gewürfelte Rettung des Monsters, gilt sie automatisch als bestanden (★ im Protokoll), solange Resistenzen übrig sind (🛡 in der Leiste). Zählt je Kampf.
+- Aufladung, Vorrat und Resistenzen bleiben SL-Wissen.
+
 ## Initiative-Leiste
 
 ![Kampf aus Sicht der Spielleitung: Initiative-Leiste oben, Reihenfolge rechts, Zug-Fenster für Monster](bilder/kampf-sl.webp)

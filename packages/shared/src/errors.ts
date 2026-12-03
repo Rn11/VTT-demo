@@ -57,6 +57,15 @@ const TEXTS = {
     'The chance for this reaction has passed.',
   ],
   spellCountered: ['Der Zauber wurde per Gegenzauber unterbrochen.', 'The spell was countered.'],
+  noLegendary: ['{name} hat keine legendären Aktionen.', '{name} has no legendary actions.'],
+  legendaryOwnTurn: [
+    'Legendäre Aktionen gehen nur am Ende fremder Züge.',
+    'Legendary actions only work at the end of other creatures’ turns.',
+  ],
+  legendarySpent: [
+    '{name} hat nicht mehr genug legendäre Aktionen.',
+    '{name} has too few legendary actions left.',
+  ],
   notReadied: ['Keine bereitgehaltene Aktion zum Auslösen.', 'No readied action to trigger.'],
   readyLost: [
     'Der bereitgehaltene Zauber ist verloren (Konzentration unterbrochen).',

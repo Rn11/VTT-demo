@@ -96,6 +96,12 @@ export function SaveLog({ messageId, save, damage }: Props) {
               )}
               <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="save-outcome">
                 {t(OUTCOME[x.outcome].key)}
+                {x.legendary && (
+                  <span title={t('legendaryResistUsed')} data-testid="save-legendary">
+                    {' '}
+                    ★
+                  </span>
+                )}
               </span>
               {n !== null && <DefenseTag defense={x.defense} />}
               {n !== null && (

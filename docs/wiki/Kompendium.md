@@ -27,7 +27,7 @@ Spieler sehen den Monster-Bereich nicht; eigene Monster schickt der Server nie a
 - **Würfelknöpfe** je Aktion: Angriff (W20 + Bonus) und Schaden.
 - **verdeckt (Figur & Würfe):** an = Würfe nur für die SL, neue Figur verdeckt. Standard: an.
 - **Auf Karte setzen** oder Eintrag am Griff ⠿ **auf die Karte ziehen** (auch per Finger): Es entstehen
-  - ein **NSC-Bogen** (D&D 5e) mit Werten, Fertigkeiten, Merkmalen und den Aktionen als Schnellwürfe (Angriffe mit Zusatzwirkung wie Ghul-Klauen tragen ✦ und lösen bei Treffer Rettungswurf und Zustand aus),
+  - ein **NSC-Bogen** (D&D 5e) mit Werten, Fertigkeiten, Merkmalen und den Aktionen als Schnellwürfe (Angriffe mit Zusatzwirkung wie Ghul-Klauen tragen ✦ und lösen bei Treffer Rettungswurf und Zustand aus; Mehrfachangriff, Aufladung und legendäre Aktionen siehe [Kampf](Kampf#monster-spezialfähigkeiten-dd-5e)),
   - eine **verknüpfte Figur** mit Porträt, Größe passend zum Monster (groß = 2 × 2 Felder), Lebenspunkte laufen mit dem Bogen.
   - Mehrere gleiche Monster werden durchnummeriert („Goblin“, „Goblin 2“ …).
   - Gezogene Monster landen immer verdeckt; aufdecken wie jede Figur.
