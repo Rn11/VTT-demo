@@ -283,3 +283,102 @@ describe('Kompendium-Sichtbarkeit', () => {
     expect(visibleEntity(viewer, 'compendium', { ...entry, kind: 'monster' }, ctx)).toBeNull();
   });
 });
+
+describe('Kompendium: in Bogen legen', () => {
+  const isChar = (name: string) => (m: ServerMessage) =>
+    m.type === 'upsert' && m.kind === 'character' && m.item.name === name;
+  const itemsOf = (m: ServerMessage) =>
+    m.type === 'upsert' && m.kind === 'character' ? m.item.items : [];
+
+  it('Spieler legt Gegenstand per Figur in eigenen Bogen, fremde Bögen und Monster nicht', async () => {
+    const { g, a } = await setup();
+    const own = await a.act(
+      { type: 'character.create', name: 'Mira', templateId: 'dnd5e', ownerPlayerId: null },
+      isChar('Mira'),
+    );
+    const miraId = own.type === 'upsert' ? own.item.id : '';
+    const npc = await g.act(
+      { type: 'character.create', name: 'Wirt', templateId: 'dnd5e', ownerPlayerId: null },
+      isChar('Wirt'),
+    );
+    const npcId = npc.type === 'upsert' ? npc.item.id : '';
+    const placed = await a.act({ type: 'character.place', id: miraId, x: 100, y: 100 }, isToken);
+    const tokenId = placed.type === 'upsert' ? placed.item.id : '';
+
+    // Zweimal Heiltrank über die Figur: eine Zeile mit Anzahl 2.
+    const give = { type: 'compendium.give' as const, entryId: 'srd-i-potion-healing' };
+    await a.act({ ...give, target: { kind: 'token', id: tokenId } }, isChar('Mira'));
+    const twice = await a.act(
+      { ...give, target: { kind: 'character', id: miraId } },
+      isChar('Mira'),
+    );
+    expect(itemsOf(twice)).toHaveLength(1);
+    expect(itemsOf(twice)[0]).toMatchObject({ kind: 'item', qty: 2 });
+
+    // Zauber landet als Fähigkeit.
+    const spell = await a.act(
+      {
+        type: 'compendium.give',
+        entryId: 'srd-s-fireball',
+        target: { kind: 'character', id: miraId },
+      },
+      isChar('Mira'),
+    );
+    expect(itemsOf(spell).at(-1)).toMatchObject({ kind: 'ability' });
+
+    // Fremder Bogen (NSC) und Monster: abgelehnt, ohne Hinweis auf das Monster.
+    const foreign = await a.act({ ...give, target: { kind: 'character', id: npcId } }, isError);
+    expect(foreign.type === 'error' && foreign.code).toBe('notFound');
+    const monster = await a.act(
+      {
+        type: 'compendium.give',
+        entryId: 'srd-m-goblin',
+        target: { kind: 'character', id: miraId },
+      },
+      isError,
+    );
+    expect(monster.type === 'error' && monster.code).toBe('notFound');
+
+    // SL darf in jeden Bogen; Monster bekommt sie als klaren Fehler.
+    const gmGive = await g.act(
+      { ...give, target: { kind: 'character', id: npcId } },
+      isChar('Wirt'),
+    );
+    expect(itemsOf(gmGive)).toHaveLength(1);
+    const gmMonster = await g.act(
+      {
+        type: 'compendium.give',
+        entryId: 'srd-m-goblin',
+        target: { kind: 'character', id: npcId },
+      },
+      isError,
+    );
+    expect(gmMonster.type === 'error' && gmMonster.code).toBe('notAnItem');
+  });
+
+  it('Figur ohne Bogen meldet noSheet', async () => {
+    const { g } = await setup();
+    const sceneId = g.state.adventure.activeSceneId!;
+    const tok = await g.act(
+      {
+        type: 'token.create',
+        sceneId,
+        name: 'Fass',
+        x: 50,
+        y: 50,
+        assetId: null,
+        color: '#888888',
+        size: 1,
+        hidden: false,
+        ownerPlayerId: null,
+      },
+      isToken,
+    );
+    const id = tok.type === 'upsert' ? tok.item.id : '';
+    const err = await g.act(
+      { type: 'compendium.give', entryId: 'srd-i-dagger', target: { kind: 'token', id } },
+      isError,
+    );
+    expect(err.type === 'error' && err.code).toBe('noSheet');
+  });
+});

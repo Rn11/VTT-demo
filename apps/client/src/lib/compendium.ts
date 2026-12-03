@@ -4,7 +4,6 @@ import {
   crValue,
   entryPortrait,
   localizeEntry,
-  entryToSheetItem,
   matchesQuery,
   tokenSvg,
   type Asset,
@@ -17,12 +16,9 @@ import {
 } from '@vtt/shared';
 import { api } from './api';
 import { send } from './socket';
-import { shownSceneId, useGame } from './store';
+import { shownSceneId, useGame, type GameState } from './store';
 import { freeTokenSpot } from './tokenPlacement';
 import { lang, t } from '../i18n';
-
-/** MIME-Typ für Ziehen aus dem Kompendium auf die Karte (Wert = Eintrags-ID). */
-export const DRAG_MONSTER = 'application/x-vtt-monster';
 
 /** Angezeigter Name je Sprache. */
 export const entryName = (e: CompendiumEntry): string =>
@@ -115,17 +111,32 @@ export async function spawnMonster(
   });
 }
 
-/** Gegenstand/Zauber in einen Bogen legen; gleicher Gegenstand erhöht die Anzahl. */
+/** Gegenstand/Zauber in einen Bogen legen (Server prüft Rechte); gleicher Gegenstand erhöht die Anzahl. */
 export function giveToCharacter(entry: CompendiumEntry, c: Character): void {
-  const add = entryToSheetItem(entry);
-  const same = c.items.findIndex(
-    (i) => i.kind === 'item' && add.kind === 'item' && i.name === add.name,
+  send({
+    type: 'compendium.give',
+    entryId: entry.id,
+    target: { kind: 'character', id: c.id },
+    lang,
+  });
+}
+
+/** Gegenstand/Zauber in den Bogen einer Figur legen. */
+export function giveToToken(entry: CompendiumEntry, tokenId: string): void {
+  send({
+    type: 'compendium.give',
+    entryId: entry.id,
+    target: { kind: 'token', id: tokenId },
+    lang,
+  });
+}
+
+/** Bögen, in die der Betrachter Kompendium-Einträge legen darf (SL: alle, Spieler: eigene). */
+export function droppableCharacters(st: Pick<GameState, 'me' | 'characters'>): Character[] {
+  const me = st.me;
+  return Object.values(st.characters).filter(
+    (c) => me?.role === 'gm' || (me?.playerId != null && c.ownerPlayerId === me.playerId),
   );
-  const items =
-    same >= 0
-      ? c.items.map((i, j) => (j === same ? { ...i, qty: Math.min(i.qty + 1, 99_999) } : i))
-      : [...c.items, add];
-  send({ type: 'character.update', id: c.id, items });
 }
 
 /** Anzeigename je Spielsystem (Eigennamen, nicht übersetzt). */

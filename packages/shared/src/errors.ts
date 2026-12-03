@@ -68,6 +68,12 @@ const TEXTS = {
     'Nur Monster lassen sich auf die Karte setzen.',
     'Only monsters can be placed on the map.',
   ],
+  notAnItem: [
+    'Nur Gegenstände und Zauber lassen sich in einen Bogen legen.',
+    'Only items and spells can be added to a sheet.',
+  ],
+  noSheet: ['Diese Figur hat keinen Bogen.', 'This token has no sheet.'],
+  tooManyItems: ['Der Bogen hat zu viele Einträge.', 'The sheet has too many entries.'],
   compendiumFull: ['Zu viele eigene Kompendium-Einträge.', 'Too many custom compendium entries.'],
   monsterMissing: ['Monster-Einträge brauchen Werte.', 'Monster entries need stats.'],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],

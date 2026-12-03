@@ -389,4 +389,5 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'journal.delete',
   'door.toggle',
   'token.hpDelta',
+  'compendium.give',
 ]);

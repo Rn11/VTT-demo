@@ -84,7 +84,7 @@ interface Ctx {
 }
 
 /** Höchstgröße eines Charakterbogens (Werte bzw. eigene Felder, als JSON). */
-const SHEET_MAX_CHARS = 64_000;
+export const SHEET_MAX_CHARS = 64_000;
 /** Farbe für vom Bogen gesetzte NSC-Figuren (ohne Spielerfarbe). */
 const PLACED_TOKEN_COLOR = '#8a8f98';
 
@@ -461,6 +461,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       db,
       rooms,
       advId,
+      viewer: conn.viewer,
       syncTokens: syncTokensFromSheet,
       broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
     };

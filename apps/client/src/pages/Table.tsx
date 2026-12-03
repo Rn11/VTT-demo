@@ -33,6 +33,7 @@ import { ClocksBar } from '../components/ClocksBar';
 import { Icon, type IconName } from '../components/Icon';
 import { JournalPanel } from '../components/JournalPanel';
 import { CompendiumPanel } from '../components/CompendiumPanel';
+import { CompendiumDrop } from '../components/CompendiumDrop';
 
 type Tab = SidebarTab;
 
@@ -413,6 +414,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
         <ClocksBar />
         <Sidebar onHelp={openHelp} tour={tour} onTourDone={endTour} />
       </main>
+      <CompendiumDrop />
       {help && (
         <ShortcutsHelp
           onClose={() => setHelp(false)}
