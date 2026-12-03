@@ -2529,6 +2529,19 @@ button {
   text-align: left;
   font: inherit;
   cursor: pointer;
+  /* Knöpfe sind global nowrap: lange Namen/Untertitel sonst abgeschnitten + Querscrollen. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.comp-list {
+  min-width: 0;
+}
+.comp-meta > span {
+  white-space: nowrap;
+}
+.comp-meta > span + span::before {
+  content: ' · ';
+  white-space: normal;
 }
 .comp-entry[data-drag] {
   position: relative;
