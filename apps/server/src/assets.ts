@@ -59,9 +59,10 @@ const MAX_INPUT_PIXELS = 150_000_000;
 /** Wandelt ein Bild in WebP um (dreht nach EXIF, verkleinert auf max. 8192 px Kantenlänge). */
 export async function processImage(input: Buffer): Promise<ImageResult> {
   try {
-    const img = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS }).rotate();
-    const { data, info } = await img
-      .clone()
+    // Kein clone(): eine nie ausgeführte Ursprungs-Pipeline hält libvips-Speicher fest,
+    // nach wenigen Bildern scheiterte jede Umwandlung mit „Out of memory“.
+    const { data, info } = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
+      .rotate()
       .resize({
         width: MAX_IMAGE_EDGE,
         height: MAX_IMAGE_EDGE,
