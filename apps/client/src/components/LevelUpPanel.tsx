@@ -16,17 +16,29 @@ import {
   type Character,
   type DndClassKey,
   type HpMode,
+  type LevelUpChoice,
+  firstSubLevel,
+  ABILITY_SHORT,
   type LevelUpPlan,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import {
+  AsiChoiceField,
+  SubclassChoice,
+  asiValue,
+  defaultAsi,
+  subValue,
+  type AsiPick,
+  type SubPick,
+} from './LevelUpChoices';
 import { lang, t } from '../i18n';
 
 const FLASH_MS = 1600;
 const className = (k: DndClassKey) => DND_CLASSES[k].name[lang === 'en' ? 1 : 0];
 
-function tryPlan(c: Character, cls: DndClassKey | '', die: number | null): LevelUpPlan | string {
+function tryPlan(c: Character, choice: LevelUpChoice): LevelUpPlan | string {
   try {
-    return planLevelUp(c, { ...(cls ? { cls } : {}), ...(die ? { die } : {}) }, lang);
+    return planLevelUp(c, choice, lang);
   } catch (err) {
     if (err instanceof LevelUpError) return localizeError({ code: err.code }, lang);
     throw err;
@@ -49,7 +61,11 @@ function ClassSelect({
   return (
     <label className="field">
       <span>{t('levelUpClass')}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as DndClassKey | '')}>
+      <select
+        aria-label={t('levelUpClass')}
+        value={value}
+        onChange={(e) => onChange(e.target.value as DndClassKey | '')}
+      >
         {own.map((p) => (
           <option key={p.key} value={p.key!}>
             {p.label} {p.level} → {p.level + 1}
@@ -73,7 +89,8 @@ function Preview({ plan, hp, fixed }: { plan: LevelUpPlan; hp: HpMode; fixed: nu
   const w = lang === 'en' ? 'd' : 'W';
   const con = plan.conMod ? ` ${signed(plan.conMod)}` : '';
   const hpText =
-    hp === 'fixed' ? `+${fixed}` : hp === 'average' ? `+${avg}` : `${w}${plan.die}${con}`;
+    (hp === 'fixed' ? `+${fixed}` : hp === 'average' ? `+${avg}` : `${w}${plan.die}${con}`) +
+    (plan.hpBonus ? ` +${plan.hpBonus}` : '');
   return (
     <ul className="levelup-preview" data-testid="levelup-preview">
       <li>
@@ -82,6 +99,16 @@ function Preview({ plan, hp, fixed }: { plan: LevelUpPlan; hp: HpMode; fixed: nu
       <li>
         <strong>{t('levelUpHp')}</strong> {hpText}
       </li>
+      {plan.abilities.map((a) => (
+        <li key={a.key}>
+          <strong>{ABILITY_SHORT[a.key][lang === 'en' ? 1 : 0]}</strong> {a.from} → {a.to}
+        </li>
+      ))}
+      {plan.hpRetro !== 0 && (
+        <li>
+          <strong>{t('levelUpHpRetro')}</strong> {signed(plan.hpRetro)}
+        </li>
+      )}
       {plan.prof && (
         <li>
           <strong>{t('levelUpProf')}</strong> {signed(plan.prof.from)} → {signed(plan.prof.to)}
@@ -113,6 +140,8 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const [die, setDie] = useState<number | null>(null);
   const [hp, setHp] = useState<HpMode>('roll');
   const [fixed, setFixed] = useState(1);
+  const [subPick, setSubPick] = useState<SubPick | null>(null);
+  const [asiPick, setAsiPick] = useState<AsiPick>(() => defaultAsi(c));
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => setFlash(false), FLASH_MS);
@@ -121,7 +150,26 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
 
   if (!editable || !LEVEL_TEMPLATES.has(c.templateId)) return null;
   const ready = levelUpTo(c) !== null;
-  const plan = open ? tryPlan(c, cls, die) : null;
+  // Erst ohne Wahl planen (Klasse, Unterklassenstufe), dann mit Unterklasse und ASI.
+  const base = open ? tryPlan(c, { ...(cls ? { cls } : {}), ...(die ? { die } : {}) }) : null;
+  const baseOk = typeof base === 'object' && base !== null ? base : null;
+  // Standard: SRD-Unterklasse auf ihrer Stufe, sonst (verspätet) „Später“.
+  const subMode: SubPick =
+    subPick ??
+    (baseOk?.cls && baseOk.classLevel === firstSubLevel(baseOk.cls)
+      ? { mode: 'srd' }
+      : { mode: 'later' });
+  const sub = baseOk?.subPick ? subValue(subMode, baseOk.cls) : undefined;
+  const asi = baseOk?.asiPick ? asiValue(asiPick) : undefined;
+  const plan =
+    baseOk && (sub || asi)
+      ? tryPlan(c, {
+          ...(cls ? { cls } : {}),
+          ...(die ? { die } : {}),
+          ...(sub ? { sub } : {}),
+          ...(asi ? { asi } : {}),
+        })
+      : base;
   const dnd = c.templateId === 'dnd5e';
   const pickDie = !dnd || (cls === '' && typeof plan === 'object' && plan?.cls === null);
 
@@ -133,6 +181,8 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       ...(pickDie && die ? { die } : {}),
       hp,
       ...(hp === 'fixed' ? { hpFixed: fixed } : {}),
+      ...(sub ? { sub } : {}),
+      ...(asi ? { asi } : {}),
       lang,
     });
     setOpen(false);
@@ -147,7 +197,11 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
         aria-expanded={open}
         title={ready ? t('levelUpReady') : undefined}
         onClick={() => {
-          if (!open) setCls(firstKey);
+          if (!open) {
+            setCls(firstKey);
+            setSubPick(null);
+            setAsiPick(defaultAsi(c));
+          }
           setOpen(!open);
         }}
       >
@@ -173,6 +227,10 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
               </select>
             </label>
           )}
+          {baseOk?.subPick && baseOk.cls && (
+            <SubclassChoice cls={baseOk.cls} value={subMode} onChange={setSubPick} />
+          )}
+          {baseOk?.asiPick && <AsiChoiceField c={c} value={asiPick} onChange={setAsiPick} />}
           <div className="levelup-hp" role="radiogroup" aria-label={t('levelUpHp')}>
             {(['roll', 'average', 'fixed'] as const).map((m) => (
               <label key={m} className="check">
