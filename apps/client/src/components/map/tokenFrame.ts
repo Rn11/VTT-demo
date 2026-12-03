@@ -87,8 +87,8 @@ export function drawShade(g: Graphics, inner: number): void {
 }
 
 /**
- * Fassung: dunkle Außenkante, Metallring mit Verlauf, Lichtkante oben links,
- * Farbband (Besitzer/Figur) und feine Innenkante.
+ * Fassung: dunkle Außenkante, Metallring mit Verlauf, Lichtkante oben links und
+ * feines Farbband (Besitzer/Figur). Ausgewählt: Gold plus eine schmale helle Kante.
  */
 export function drawFrame(
   g: Graphics,
@@ -101,45 +101,34 @@ export function drawFrame(
   const mid = r - rim / 2;
   const inner = r - rim;
   g.clear();
-  if (selected)
-    for (const [grow, alpha] of [
-      [3.2, 0.08],
-      [2.4, 0.14],
-      [1.6, 0.22],
-    ] as const)
-      g.circle(0, 0, r + rim * grow * 0.5).stroke({ width: rim * grow * 0.6, color: GOLD, alpha });
-  g.circle(0, 0, r + 0.75)
-    .stroke({ width: 2, color: 0x0b0805, alpha: 0.85 })
+  g.circle(0, 0, r + 0.5)
+    .stroke({ width: 1.5, color: 0x0b0805, alpha: 0.8 })
     .circle(0, 0, mid)
     .stroke({ width: rim, fill: selected ? gold : bronze })
-    // Gravur: zwei feine Rillen im Metall.
-    .circle(0, 0, mid + rim * 0.28)
-    .stroke({ width: Math.max(0.6, rim * 0.08), color: 0x000000, alpha: 0.35 })
-    .circle(0, 0, mid - rim * 0.28)
-    .stroke({ width: Math.max(0.6, rim * 0.08), color: 0xfff4d0, alpha: 0.25 })
     // Lichtkante oben links.
     .moveTo(Math.cos(Math.PI * 1.08) * (r - 0.6), Math.sin(Math.PI * 1.08) * (r - 0.6))
     .arc(0, 0, r - 0.6, Math.PI * 1.08, Math.PI * 1.62)
-    .stroke({ width: Math.max(0.8, rim * 0.18), color: 0xfff6dc, alpha: 0.7, cap: 'round' })
+    .stroke({ width: Math.max(0.8, rim * 0.15), color: 0xfff6dc, alpha: 0.55, cap: 'round' })
     // Farbband und Innenkante.
-    .circle(0, 0, inner + Math.max(0.75, rim * 0.12))
-    .stroke({ width: Math.max(1.25, rim * 0.28), color: accent })
+    .circle(0, 0, inner + 0.5)
+    .stroke({ width: Math.max(1, rim * 0.2), color: accent, alpha: 0.9 })
     .circle(0, 0, inner - 0.25)
-    .stroke({ width: 1, color: 0x000000, alpha: 0.6 });
+    .stroke({ width: 1, color: 0x000000, alpha: 0.5 });
   if (selected)
-    g.circle(0, 0, r + rim * 0.55).stroke({ width: Math.max(1, rim * 0.22), color: 0xfff1c0 });
+    g.circle(0, 0, r + Math.max(1.5, rim * 0.45)).stroke({
+      width: Math.max(1, rim * 0.3),
+      color: GOLD,
+      alpha: 0.95,
+    });
 }
 
-/** Bogenmitte, -breite und Radius des LP-Bogens über der Figur. */
-export function hpArcGeometry(r: number, rim: number): { radius: number; width: number } {
-  const width = Math.max(3.5, r * 0.12);
-  return { radius: r + rim * 0.35 + width * 0.9, width };
-}
-
-/** Farbe des Bogens für temporäre LP (kühles Blau, hebt sich vom LP-Verlauf ab). */
+/** Farbe für temporäre LP (kühles Blau, hebt sich vom LP-Verlauf ab). */
 const TEMP_HP_COLOR = 0x7cc4ff;
 
-/** LP als Bogen über der Figur: dunkle Rinne, farbige Füllung, Glanz und Viertel-Marken. */
+/**
+ * LP als Bogen auf der Fassung (oben): ersetzt dort das Metall, ragt also nicht über die
+ * Figur hinaus. Dunkle Rinne, farbige Füllung; temporäre LP als hellblaue Außenkante.
+ */
 export function drawHpArc(
   g: Graphics,
   r: number,
@@ -150,38 +139,26 @@ export function drawHpArc(
 ): void {
   g.clear();
   if (share === null) return;
-  const { radius, width } = hpArcGeometry(r, rim);
+  const radius = r - rim / 2;
+  const width = rim + 1;
   const { start, end } = HP_ARC;
-  const arc = (from: number, to: number, w: number, color: number, alpha = 1) =>
+  const arc = (rad: number, from: number, to: number, w: number, color: number, alpha = 1) =>
     g
-      .moveTo(Math.cos(from) * radius, Math.sin(from) * radius)
-      .arc(0, 0, radius, from, to)
-      .stroke({ width: w, color, alpha, cap: 'round' });
-  arc(start, end, width + 3, 0xd9b66a, 0.55);
-  arc(start, end, width + 1.2, 0x0d0a07, 0.92);
+      .moveTo(Math.cos(from) * rad, Math.sin(from) * rad)
+      .arc(0, 0, rad, from, to)
+      .stroke({ width: w, color, alpha, cap: 'butt' });
+  arc(radius, start, end, width, 0x0d0a07, 0.9);
   const s = Math.max(0, Math.min(1, share));
   if (s > 0) {
     const to = start + (end - start) * s;
-    arc(start, to, width * 0.78, hpColor(s));
-    const shine = radius + width * 0.18;
-    g.moveTo(Math.cos(start) * shine, Math.sin(start) * shine)
-      .arc(0, 0, shine, start, to)
-      .stroke({ width: width * 0.22, color: 0xffffff, alpha: 0.3, cap: 'round' });
-  }
-  for (const q of [0.25, 0.5, 0.75]) {
-    const a = start + (end - start) * q;
-    const a0 = radius - width * 0.45;
-    const a1 = radius + width * 0.45;
-    g.moveTo(Math.cos(a) * a0, Math.sin(a) * a0)
-      .lineTo(Math.cos(a) * a1, Math.sin(a) * a1)
-      .stroke({ width: 1, color: 0x000000, alpha: 0.45 });
+    arc(radius, start, to, width - 1.5, hpColor(s));
+    // Glanz an der Außenkante.
+    arc(radius + width * 0.22, start, to, Math.max(0.6, width * 0.18), 0xffffff, 0.28);
   }
   const temp = Math.max(0, Math.min(1, tempShare));
   if (temp > 0) {
-    // Schmaler Zusatzbogen außen: so viel Schaden fangen die temporären LP ab.
-    const outer = radius + width * 0.62;
-    g.moveTo(Math.cos(start) * outer, Math.sin(start) * outer)
-      .arc(0, 0, outer, start, start + (end - start) * temp)
-      .stroke({ width: width * 0.38, color: TEMP_HP_COLOR, alpha: 0.95, cap: 'round' });
+    // Schmale Außenspur: so viel Schaden fangen die temporären LP ab.
+    const w = Math.max(1, width * 0.32);
+    arc(radius + (width - w) / 2, start, start + (end - start) * temp, w, TEMP_HP_COLOR);
   }
 }
