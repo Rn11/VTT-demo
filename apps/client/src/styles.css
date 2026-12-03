@@ -1849,14 +1849,20 @@ input.init-badge:focus {
   .map {
     min-height: 55vh;
   }
+  /* Seitenleiste wächst mit dem Inhalt (Seite scrollt); fest 45vh ließ dem Protokoll
+     neben Reitern und Würfelfeld nur eine Zeile. */
   .sidebar {
     width: auto;
-    max-height: 45vh;
     border-left: 0;
     border-top: 1px solid var(--gold-lo);
   }
   .topbar {
     flex-wrap: wrap;
+  }
+  .log {
+    flex: none;
+    min-height: 200px;
+    max-height: 50vh;
   }
 }
 .lang-corner {

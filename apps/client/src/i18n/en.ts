@@ -289,6 +289,7 @@ export const en: Dict = {
   gridScale: 'Scale per square',
   gridUnit: 'Unit',
   rulerShare: 'Show to everyone',
+  pingHintPlayer: 'Double-click or Alt+click: ping',
   pingHint: "Double-click or Alt+click: ping · GM with Shift: move everyone's view there",
   hp: 'HP',
   hpMax: 'max',

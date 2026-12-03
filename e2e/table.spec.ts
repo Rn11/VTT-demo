@@ -284,14 +284,10 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await player.getByLabel('Bogen-Vorlage').selectOption('coc7');
     await player.getByRole('button', { name: 'Anlegen', exact: true }).click();
     await player.getByTestId('character').click();
-    await player.getByLabel('Horchen').fill('45');
-    await player.getByLabel('Horchen').blur();
+    await player.getByLabel('Horchen', { exact: true }).fill('45');
+    await player.getByLabel('Horchen', { exact: true }).blur();
     // Prozentwurf direkt vom Bogen: Protokoll nennt Charakter, Fertigkeit und Ergebnis
-    await player
-      .getByRole('dialog')
-      .locator('.field', { hasText: 'Horchen' })
-      .getByRole('button')
-      .click();
+    await player.getByRole('dialog').getByRole('button', { name: 'Würfeln: Horchen' }).click();
     await player.keyboard.press('Escape');
     await gm.getByRole('tab', { name: 'Charaktere' }).click();
     await expect(gm.getByTestId('character')).toContainText('Grimm');

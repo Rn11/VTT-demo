@@ -111,6 +111,16 @@ describe('fieldRollExpression', () => {
     expect(fieldRollExpression(field, 'quatsch')).toBe('d20+0');
   });
 
+  it('rechnet Attributswerte in Modifikatoren um (D&D, Shadowdark)', () => {
+    const str = getTemplate('dnd5e').sections[1]!.fields[0]!;
+    expect(fieldRollExpression(str, 14)).toBe('d20+2');
+    expect(fieldRollExpression(str, 9)).toBe('d20-1');
+    expect(fieldRollExpression(str, 10)).toBe('d20+0');
+    expect(fieldRollExpression(str, '')).toBe('d20+0');
+    const sdDex = getTemplate('shadowdark').sections[1]!.fields[1]!;
+    expect(fieldRollExpression(sdDex, 18)).toBe('d20+4');
+  });
+
   it('nutzt feste Ausdrücke ohne Platzhalter', () => {
     const field = getTemplate('coc7').sections[1]!.fields[0]!;
     expect(fieldRollExpression(field, 50)).toBe('d100');

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Character } from '@vtt/shared';
+import { germanExpression, type Character } from '@vtt/shared';
 import {
   SHEET_TEMPLATES,
   fieldRollExpression,
@@ -90,7 +90,8 @@ function Field({
           <button
             type="button"
             className="die-btn small"
-            title={t('rollField')}
+            title={`${t('rollField')}: ${sheetText(field.label)} (${germanExpression(expr)})`}
+            aria-label={`${t('rollField')}: ${sheetText(field.label)}`}
             onClick={() => onRoll(expr, field.under ? Number(local) || 0 : null)}
           >
             <Icon name="dice" />
