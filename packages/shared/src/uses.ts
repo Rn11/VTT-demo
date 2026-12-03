@@ -8,8 +8,6 @@ import type { Character, ItemUse, SheetItem } from './types';
 export const SPELL_LEVEL_MAX = 9;
 /** Vorlagen mit Zauberplätzen im Bogen. */
 export const SLOT_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e']);
-/** Vorlagen, in denen die lange Rast die Trefferpunkte auffüllt. */
-export const REST_HEAL_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e', 'shadowdark']);
 
 export const slotKey = (level: number): string => `slot${level}`;
 export const slotMaxKey = (level: number): string => `slotMax${level}`;
@@ -176,30 +174,4 @@ export function spendUse(c: Sheet, use: ItemUse): Spent {
 function findItem(items: readonly SheetItem[], name: string): number {
   const stocked = items.findIndex((it) => it.name === name && it.qty > 0 && it.uses !== 0);
   return stocked >= 0 ? stocked : items.findIndex((it) => it.name === name);
-}
-
-export type RestKind = 'short' | 'long';
-
-/** Fähigkeiten, die schon eine kurze Rast auffrischt (Text in der Notiz). */
-const SHORT_REST = /kurze[nr]? rast|short rest/i;
-
-/**
- * Rast: lange füllt alle Nutzungen mit Maximum, Zauberplätze und (D&D, Shadowdark) die TP,
- * temporäre TP verfallen; kurze nur Nutzungen mit „kurze Rast“ in der Notiz.
- */
-export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; values: Values } {
-  const items = c.items.map((it) =>
-    it.usesMax !== null && it.uses !== it.usesMax && (kind === 'long' || SHORT_REST.test(it.note))
-      ? { ...it, uses: it.usesMax }
-      : it,
-  );
-  if (kind === 'short') return { items, values: c.values };
-  const values: Values = { ...c.values };
-  for (const s of spellSlots(c.values)) values[slotKey(s.level)] = s.max;
-  if (REST_HEAL_TEMPLATES.has(c.templateId)) {
-    const hpMax = count(c.values['hpMax']);
-    if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
-    if (count(c.values['hpTemp'])) values['hpTemp'] = 0;
-  }
-  return { items, values };
 }

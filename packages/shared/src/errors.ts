@@ -137,6 +137,8 @@ const TEXTS = {
   noUses: ['Davon ist nichts mehr übrig.', 'None left.'],
   noAmmo: ['Keine Munition mehr.', 'Out of ammunition.'],
   noSpellSlot: ['Kein passender Zauberplatz frei.', 'No suitable spell slot left.'],
+  noHitDice: ['Keine Trefferwürfel dieser Art mehr übrig.', 'No hit dice of that size left.'],
+  hpFull: ['Die Trefferpunkte sind schon voll.', 'Hit points are already full.'],
   tooManyItems: ['Der Bogen hat zu viele Einträge.', 'The sheet has too many entries.'],
   compendiumFull: ['Zu viele eigene Kompendium-Einträge.', 'Too many custom compendium entries.'],
   monsterMissing: ['Monster-Einträge brauchen Werte.', 'Monster entries need stats.'],

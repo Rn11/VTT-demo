@@ -140,7 +140,18 @@ Würfeln oder Wirken zieht automatisch ab (Bogen-🎲, Schnellwürfe, Kampf-Reit
 
 Ist nichts mehr übrig, ist der Knopf gesperrt (Hinweis beim Überfahren); Anzahl/Nutzungen 0 blenden Schnellwürfe wie bisher aus. Der Server prüft und lehnt leere Würfe ab.
 
-**☕ Kurze Rast** füllt Nutzungen auf, deren Notiz „kurze Rast“ / „short rest“ nennt. **🌙 Lange Rast** füllt alle Nutzungen mit Maximum und alle Zauberplätze, in D&D 5e und Shadowdark auch die TP (temporäre TP verfallen). Verbrauchte Tränke und Munition bleiben weg. Das Protokoll meldet die Rast (bei NSC nur für die Spielleitung).
+**☕ Kurze Rast** füllt Kurzrast-Merkmale auf: Notiz nennt „kurze Rast“ / „short rest“ oder der Name ist bekannt (Durchatmen/Second Wind, Tatendrang/Action Surge, Ki, Göttliche Macht fokussieren/Channel Divinity, Tiergestalt/Wild Shape, Überlegenheit/Superiority). Beim Hexenmeister füllt sie zusätzlich die **Paktmagie** (Grad und Anzahl aus der Stufe in „Klasse & Stufe“). Kampfrausch & Co. brauchen die lange Rast. **🌙 Lange Rast** füllt alle Nutzungen mit Maximum und alle Zauberplätze, in D&D 5e und Shadowdark auch die TP (temporäre TP verfallen). Verbrauchte Tränke und Munition bleiben weg. Das Protokoll meldet die Rast (bei NSC nur für die Spielleitung).
+
+#### Trefferwürfel und Erschöpfung (D&D 5e)
+
+- Gesamtzahl aus dem Feld **Trefferwürfel** („3W10“, Mehrfachklasse „3W10 + 2W8“); leer → aus „Klasse & Stufe“.
+- Unter den Zauberplätzen je Würfelgröße ein Knopf **🎲 W10 ausgeben (2/3 übrig)**. Der **Server** würfelt W10 + KO-Modifikator (mindestens 0) und heilt bis zum TP-Maximum; das Protokoll zeigt Wurf und Heilung. Gesperrt bei vollen TP oder ohne übrige Würfel. Gedacht für die kurze Rast, aber nicht erzwungen.
+- **Lange Rast:** gibt die Hälfte aller Trefferwürfel zurück (mindestens 1, große zuerst), senkt **Erschöpfung (0–6)** um 1 und setzt die Todesrettungen auf 0.
+- Ausgegebene Würfel speichert der Bogen je Größe (`hdSpent10` …); alte Bögen starten voll, ohne Migration.
+
+#### Gruppenrast (Spielleitung)
+
+Im Reiter **Charaktere** stehen für die Spielleitung **☕ Kurze Rast** und **🌙 Lange Rast** für alle Spielercharaktere auf einmal (NSC bleiben außen vor). Das Protokoll meldet „Die Gruppe hält eine … Rast“.
 
 ### Zauber mit Rettungswurf (D&D 5e)
 

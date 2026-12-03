@@ -1,0 +1,188 @@
+import type { Character, SheetItem } from './types';
+import { abilityModifier, fieldNumber } from './sheets';
+import { slotKey, spellSlots } from './uses';
+import { DND_CLASSES, pactSlots } from './levelup-data';
+import { parseClasses } from './levelup';
+
+/**
+ * Rast (kurz/lang) und Trefferwürfel (D&D 5e, SRD 5.1).
+ * Ausgegebene Trefferwürfel liegen je Würfelgröße in `values` (`hdSpent8` …), fehlend = 0,
+ * damit bestehende Bögen ohne Migration voll starten. Gesamtzahl aus dem Feld „Trefferwürfel“
+ * („3W10 + 2W8“), sonst aus „Klasse & Stufe“.
+ */
+
+export type RestKind = 'short' | 'long';
+type Values = Character['values'];
+type Sheet = Pick<Character, 'templateId' | 'values' | 'items'>;
+
+/** Vorlagen, in denen die lange Rast die Trefferpunkte auffüllt. */
+export const REST_HEAL_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e', 'shadowdark']);
+/** Vorlagen mit Trefferwürfeln und Erschöpfung. */
+export const HIT_DICE_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e']);
+export const HIT_DIE_SIZES = [6, 8, 10, 12] as const;
+export type HitDieSize = (typeof HIT_DIE_SIZES)[number];
+export const EXHAUSTION_MAX = 6;
+
+export const hdSpentKey = (die: number): string => `hdSpent${die}`;
+
+export interface HitDicePool {
+  die: HitDieSize;
+  left: number;
+  max: number;
+}
+
+const nonNeg = (v: unknown): number => Math.max(0, fieldNumber(v) ?? 0);
+
+/** „3W10 + 2W8“, „1d8“ → Anzahl je Würfelgröße. Modifikatoren („+2“) zählen nicht. */
+const isHitDie = (n: number): n is HitDieSize => (HIT_DIE_SIZES as readonly number[]).includes(n);
+
+function parseHitDiceText(text: string): Map<HitDieSize, number> {
+  const out = new Map<HitDieSize, number>();
+  for (const m of text.matchAll(/(\d*)\s*[wd]\s*(\d+)/gi)) {
+    const die = Number(m[2]);
+    if (!isHitDie(die)) continue;
+    out.set(die, (out.get(die) ?? 0) + (m[1] ? Number(m[1]) : 1));
+  }
+  return out;
+}
+
+function fromClasses(text: string): Map<HitDieSize, number> {
+  const out = new Map<HitDieSize, number>();
+  for (const p of parseClasses(text)) {
+    if (!p.key || p.level <= 0) continue;
+    const die = DND_CLASSES[p.key].die;
+    if (!isHitDie(die)) continue;
+    out.set(die, (out.get(die) ?? 0) + p.level);
+  }
+  return out;
+}
+
+/** Trefferwürfel je Größe (große zuerst); leer, wenn die Vorlage keine kennt. */
+export function hitDicePools(c: Pick<Character, 'templateId' | 'values'>): HitDicePool[] {
+  if (!HIT_DICE_TEMPLATES.has(c.templateId)) return [];
+  const text = String(c.values['hitDice'] ?? '');
+  let total = parseHitDiceText(text);
+  if (total.size === 0) total = fromClasses(String(c.values['class'] ?? ''));
+  return [...total]
+    .sort((a, b) => b[0] - a[0])
+    .map(([die, max]) => ({
+      die,
+      max,
+      left: Math.max(0, max - Math.min(nonNeg(c.values[hdSpentKey(die)]), max)),
+    }));
+}
+
+export class RestError extends Error {
+  constructor(readonly code: 'noHitDice' | 'hpFull') {
+    super(code);
+  }
+}
+
+export interface HitDieResult {
+  values: Values;
+  roll: number;
+  conMod: number;
+  /** Tatsächlich geheilte TP (bis TP-Maximum). */
+  healed: number;
+}
+
+/**
+ * Einen Trefferwürfel ausgeben: Wurf + KO-Mod (mindestens 0) heilt bis zum Maximum.
+ * `rng(n)` liefert 1…n. Wirft `RestError`.
+ */
+export function spendHitDie(
+  c: Pick<Character, 'templateId' | 'values'>,
+  die: number,
+  rng: (sides: number) => number,
+): HitDieResult {
+  const pool = hitDicePools(c).find((p) => p.die === die);
+  if (!pool || pool.left <= 0) throw new RestError('noHitDice');
+  const hpMax = fieldNumber(c.values['hpMax']);
+  const hp = nonNeg(c.values['hp']);
+  if (hpMax !== null && hpMax > 0 && hp >= hpMax) throw new RestError('hpFull');
+  const roll = rng(die);
+  const conMod = abilityModifier(fieldNumber(c.values['con']) ?? 10);
+  const gain = Math.max(0, roll + conMod);
+  const next = hpMax !== null && hpMax > 0 ? Math.min(hpMax, hp + gain) : hp + gain;
+  return {
+    values: {
+      ...c.values,
+      hp: next,
+      [hdSpentKey(die)]: pool.max - pool.left + 1,
+    },
+    roll,
+    conMod,
+    healed: next - hp,
+  };
+}
+
+/** Lange Rast: die Hälfte aller Trefferwürfel (mind. 1) zurück, große zuerst. */
+function regainHitDice(c: Pick<Character, 'templateId' | 'values'>): Values {
+  const pools = hitDicePools(c);
+  const total = pools.reduce((s, p) => s + p.max, 0);
+  let budget = Math.max(1, Math.floor(total / 2));
+  const out: Values = {};
+  for (const p of pools) {
+    const spent = p.max - p.left;
+    const back = Math.min(spent, budget);
+    budget -= back;
+    if (spent > 0) out[hdSpentKey(p.die)] = spent - back;
+  }
+  return out;
+}
+
+/**
+ * Klassenmerkmale, die schon eine kurze Rast auffrischt (SRD 5.1): Notiz nennt „kurze Rast“
+ * oder der Name ist ein bekanntes Kurzrast-Merkmal (Durchatmen, Tatendrang, Ki, Göttliche
+ * Macht fokussieren, Tiergestalt, Überlegenheitswürfel, Bardische Inspiration ab Stufe 5 nur per Notiz).
+ */
+const SHORT_REST_NOTE = /kurze[nr]? rast|short rest/i;
+const SHORT_REST_NAME =
+  /durchatmen|zweiter wind|second wind|tatendrang|action surge|^ki\b|ki-punkte|ki points|göttliche macht|channel divinity|tiergestalt|wild shape|überlegenheit|superiority|kampfüberlegenheit/i;
+
+export function refreshesOnShortRest(it: SheetItem): boolean {
+  return SHORT_REST_NOTE.test(it.note) || SHORT_REST_NAME.test(it.name);
+}
+
+/** Paktmagie: eine kurze Rast füllt die Plätze des Hexenmeisters auf (Grad + Anzahl aus Stufe). */
+function pactRefill(values: Values): Values {
+  const warlock = parseClasses(String(values['class'] ?? '')).find((p) => p.key === 'warlock');
+  const pact = warlock ? pactSlots(warlock.level) : null;
+  if (!pact) return {};
+  const [count, level] = pact;
+  const slot = spellSlots(values).find((s) => s.level === level);
+  if (!slot || slot.left >= slot.max) return {};
+  return { [slotKey(level)]: Math.min(slot.max, slot.left + count) };
+}
+
+/**
+ * Rast. Kurz: Kurzrast-Merkmale, Paktmagie. Lang: alle Nutzungen und Zauberplätze,
+ * TP voll, temporäre TP weg, halbe Trefferwürfel zurück, Erschöpfung −1, Todesrettungen auf 0.
+ */
+export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; values: Values } {
+  const items = c.items.map((it) =>
+    it.usesMax !== null && it.uses !== it.usesMax && (kind === 'long' || refreshesOnShortRest(it))
+      ? { ...it, uses: it.usesMax }
+      : it,
+  );
+  const dnd = HIT_DICE_TEMPLATES.has(c.templateId);
+  if (kind === 'short') {
+    const pact = dnd ? pactRefill(c.values) : {};
+    return { items, values: Object.keys(pact).length ? { ...c.values, ...pact } : c.values };
+  }
+  const values: Values = { ...c.values };
+  for (const s of spellSlots(c.values)) values[slotKey(s.level)] = s.max;
+  if (REST_HEAL_TEMPLATES.has(c.templateId)) {
+    const hpMax = fieldNumber(c.values['hpMax']);
+    if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
+    if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
+  }
+  if (dnd) {
+    Object.assign(values, regainHitDice(c));
+    const ex = nonNeg(c.values['exhaustion']);
+    if (ex > 0) values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
+    if (nonNeg(c.values['deathSuccess'])) values['deathSuccess'] = 0;
+    if (nonNeg(c.values['deathFail'])) values['deathFail'] = 0;
+  }
+  return { items, values };
+}

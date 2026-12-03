@@ -6,11 +6,11 @@ import {
   freeSlots,
   isConsumable,
   itemUse,
-  restSheet,
   spellSlots,
   spendUse,
   UseError,
 } from '../src/uses';
+import { restSheet } from '../src/rest';
 import { characterQuickRolls } from '../src/weapons';
 import { entryToSheetItem } from '../src/compendium';
 import { builtinEntry } from '../src/compendium-i18n';
