@@ -170,9 +170,10 @@ Alle Oberflächentexte stehen in `apps/client/src/i18n/de.ts`. Für eine weitere
 
 ## Lizenz
 
-Noch keine Lizenz festgelegt. Bis dahin gilt: alle Rechte vorbehalten.
+[MIT](LICENSE), Copyright (c) 2026 Max (Rn11). Inhalte und Pakete Dritter mit ihren Lizenzen: [NOTICE](NOTICE)
+(neu erzeugen mit `node scripts/drittlizenzen.mjs`, CI prüft den Stand).
 
 Ausnahme Kompendium (`packages/shared/src/srd.ts`): enthält Material aus dem System Reference Document 5.1
 („SRD 5.1“) von Wizards of the Coast LLC, lizenziert unter
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode); übersetzt und gekürzt (englische Fassung in
-`srd-en.ts`). Einträge für Call of Cthulhu, Delta Green und Shadowdark (`compendium-systems.ts`) sind eigene Inhalte.
+`srd-en.ts`). Für dieses Material gilt CC BY 4.0, nicht MIT; die Nennung muss bei Weitergabe bleiben. Einträge für Call of Cthulhu, Delta Green und Shadowdark (`compendium-systems.ts`) sind eigene Inhalte.

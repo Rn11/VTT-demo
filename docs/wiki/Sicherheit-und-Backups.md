@@ -57,7 +57,8 @@ In `docker ps` steht in der Spalte STATUS „healthy“ oder „unhealthy“.
 - Die Sicherung ist eine konsistente Kopie (`VACUUM INTO`), auch während der Server läuft.
 - Die Dateien enthalten Passwort-Hashes und Zugangs-Tokens; sie sind nur für den Server-Benutzer lesbar (Ordner 0700, Dateien 0600).
 - Ein Fehler wird im Server-Log als „Sicherung fehlgeschlagen“ gemeldet.
-- **Nicht** enthalten: der Ordner `uploads/` (Bilder, Audio).
+- **Nicht** enthalten: der Ordner `uploads/` (Bilder, Audio). Für eine Vollsicherung samt Uploads und Kopie
+  außerhalb des Servers: `deploy/sichern.sh`, siehe [Hosting → Sicherungen](Hosting.md#sicherungen).
 
 ### Aufbewahrung
 
@@ -75,14 +76,17 @@ Ohne Docker (Ordner `data/`):
 4. Die Sicherung als `data/vtt.sqlite` zurückkopieren.
 5. Server starten und prüfen.
 
-Mit Docker (Volume `vtt-data`, Beispiel Caddy-Variante, im Ordner `deploy/`):
+Mit Docker: Vollsicherungen von `deploy/sichern.sh` spielt `deploy/wiederherstellen.sh` zurück
+(siehe [Hosting → Sicherungen](Hosting.md#sicherungen)). Eine **tägliche** Sicherung aus `/data/backups/` von Hand
+(Volume `spieltisch_vtt-data`, Beispiel Caddy-Variante, im Ordner `deploy/`):
 
 1. Stoppen: `docker compose -f docker-compose.caddy.yml --env-file .env stop vtt`
-2. Mit einem Hilfs-Container die Datei zurückkopieren. Der genaue Volume-Name hängt vom Compose-Projekt ab; ihn zeigt `docker volume ls` (endet auf `vtt-data`). Beispiel:
+2. Mit einem Hilfs-Container die Datei zurückkopieren. Bei den Vorlagen in `deploy/` heißt das Volume `spieltisch_vtt-data` (bei `docker-compose.yml` im Hauptordner
+   zeigt `docker volume ls` den Namen, er endet auf `vtt-data`). Beispiel:
    ```bash
-   docker run --rm -v <VOLUME-NAME>:/data alpine sh -c "rm -f /data/vtt.sqlite-wal /data/vtt.sqlite-shm && cp /data/backups/vtt-2026-12-01.sqlite /data/vtt.sqlite && chown 1000:1000 /data/vtt.sqlite"
+   docker run --rm -v spieltisch_vtt-data:/data alpine sh -c "rm -f /data/vtt.sqlite-wal /data/vtt.sqlite-shm && cp /data/backups/vtt-2026-12-01.sqlite /data/vtt.sqlite && chown 1000:1000 /data/vtt.sqlite"
    ```
-   (Der Container-Benutzer `node` hat meist die ID 1000; das ist eine Annahme, bitte prüfen.)
+   (Der Container-Benutzer `node` hat im Abbild `node:22-bookworm-slim` die ID 1000.)
 3. Wieder starten: `docker compose -f docker-compose.caddy.yml --env-file .env start vtt`
 
 Uploads müssen separat gesichert werden (Ordner `uploads/`). Zum vollständigen Sichern den ganzen Datenordner kopieren, während der Server gestoppt ist. Einzelne Abenteuer lassen sich über „Exportieren“ als ZIP sichern (ohne Spieler und Protokoll; Spieler-Charaktere werden beim Import zu Nichtspielercharakteren).

@@ -1,5 +1,7 @@
 # Spieltisch nur auf 127.0.0.1:3000, nginx auf dem Host übernimmt HTTPS (siehe nginx/vtt.conf).
 # Start (im Ordner deploy/): docker compose -f docker-compose.nginx.yml --env-file .env up -d --build
+name: spieltisch
+
 services:
   vtt:
     build: ..
@@ -12,7 +14,13 @@ services:
     ports:
       - '127.0.0.1:3000:3000'
     volumes:
+      # Datenbank, Uploads und tägliche Sicherungen (Volume: spieltisch_vtt-data).
       - vtt-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
 
 volumes:
   vtt-data:

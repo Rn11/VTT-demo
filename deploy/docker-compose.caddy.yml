@@ -1,5 +1,13 @@
 # Spieltisch + Caddy mit automatischem HTTPS.
 # Start (im Ordner deploy/): docker compose -f docker-compose.caddy.yml --env-file .env up -d --build
+name: spieltisch
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
 services:
   vtt:
     build: ..
@@ -10,16 +18,20 @@ services:
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
       BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-4}
     volumes:
+      # Datenbank, Uploads und tägliche Sicherungen (Volume: spieltisch_vtt-data).
       - vtt-data:/data
     # Kein veröffentlichter Port: nur Caddy spricht mit dem Spieltisch.
     expose:
       - '3000'
+    # Gesundheitsprüfung kommt aus dem Dockerfile (/api/health).
+    logging: *logging
 
   caddy:
     image: caddy:2.10
     restart: unless-stopped
     depends_on:
-      - vtt
+      vtt:
+        condition: service_healthy
     ports:
       - '80:80'
       - '443:443'
@@ -29,8 +41,10 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL in .env setzen}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Zertifikate: nicht löschen, sonst neue Anfrage bei Let's Encrypt (Limits).
       - caddy-data:/data
       - caddy-config:/config
+    logging: *logging
 
 volumes:
   vtt-data:
