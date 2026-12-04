@@ -5,6 +5,7 @@ import type {
   AudioState,
   Character,
   Combat,
+  Explored,
   GameTime,
   EntityKind,
   Handout,
@@ -104,6 +105,8 @@ export interface GameState {
   combat: Combat;
   /** Spielzeit (Spieler: null, solange verdeckt). */
   time: GameTime | null;
+  /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
+  explored: Explored | null;
   online: string[];
   /** serverzeit − lokale Zeit in ms */
   serverOffset: number;
@@ -199,6 +202,7 @@ const empty = {
   audio: null,
   combat: EMPTY_COMBAT,
   time: null,
+  explored: null,
   online: [],
   serverOffset: 0,
   errors: [],
@@ -270,6 +274,7 @@ export const useGame = create<GameState>((set, get) => ({
           audio: s.audio,
           combat: s.combat,
           time: s.time,
+          explored: s.explored ?? null,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
@@ -354,6 +359,9 @@ export const useGame = create<GameState>((set, get) => ({
       }
       case 'sfx':
         set({ sfx: { assetId: msg.assetId, volume: msg.volume, n: (get().sfx?.n ?? 0) + 1 } });
+        return;
+      case 'explored':
+        set({ explored: msg.explored });
         return;
       case 'presence': {
         // Lineale von Teilnehmern, die gegangen sind, verschwinden.

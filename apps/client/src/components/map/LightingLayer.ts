@@ -1,6 +1,10 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import {
   blockingWalls,
+  cellSet,
+  exploredBytes,
+  exploredKey,
+  type Explored,
   pointInPolygon,
   visibilityPolygon,
   type Scene,
@@ -21,6 +25,8 @@ const GLOW_ALPHA = 0.32;
 const FLICKER_MAX = 1.06;
 /** Raster (Kartenpixel), in dem Sichtlinien beim Bewegen neu berechnet werden. */
 const VIEW_STEP = 12;
+/** Erkundete, gerade nicht gesehene Bereiche: so viel der Dunkelheit wird weggenommen (dezent). */
+export const EXPLORED_LIFT = 0.4;
 /** Etwas Rand, damit die Sicht sicher bis in die Kartenecken reicht. */
 const REACH_MARGIN = 1.05;
 
@@ -99,6 +105,9 @@ export class LightingLayer {
   private shadows = new Map<string, { key: string; poly: number[] }>();
   private shadowWalls: readonly Wall[] | null = null;
   private shadowSig = '';
+  /** Erkundete Zellen als kleines Bild (1 Pixel je Zelle), weich hochskaliert. */
+  private exploredCanvas = document.createElement('canvas');
+  private exploredDrawn = '';
 
   constructor() {
     this.glow.eventMode = 'none';
@@ -128,6 +137,8 @@ export class LightingLayer {
     flickerDark = true,
     /** Mindestabstand zweier Flacker-Bilder (Grafikqualität). */
     flickerMs = FLICKER_MS,
+    /** Erkundeter Nebel des Spielers: bleibt gedimmt sichtbar. */
+    explored: Explored | null = null,
   ): void {
     // Sicht nur in groben Schritten neu berechnen (Ziehen kostet sonst jedes Bild).
     const viewers = viewersIn.map((v) => ({ id: v.id, x: snap(v.x), y: snap(v.y) }));
@@ -141,20 +152,22 @@ export class LightingLayer {
     }
     const key = `${scene.id}|${scene.darkness}|${isGm}|${scene.mapWidth}x${scene.mapHeight}|${lights
       .map((l) => `${l.id}:${Math.round(l.x)},${Math.round(l.y)},${l.bright}`)
-      .join(';')}|${viewers.map((v) => `${v.id}:${Math.round(v.x)},${Math.round(v.y)}`).join(';')}`;
+      .join(
+        ';',
+      )}|${viewers.map((v) => `${v.id}:${Math.round(v.x)},${Math.round(v.y)}`).join(';')}|${exploredKey(explored)}`;
     const due = this.animated && now - this.lastDraw >= Math.max(FLICKER_MS, flickerMs);
     const darkFlicker = flickering && flickerDark;
     if (key === this.key && this.scene === scene) {
       if (!due) return;
       this.lastDraw = now;
-      if (darkFlicker) this.draw(scene, lights, now, true, viewers);
+      if (darkFlicker) this.draw(scene, lights, now, true, viewers, explored);
       this.syncGlows(lights, now, flickering);
       return;
     }
     this.key = key;
     this.scene = scene;
     this.lastDraw = now;
-    this.draw(scene, lights, now, darkFlicker, viewers);
+    this.draw(scene, lights, now, darkFlicker, viewers, explored);
     this.dark.alpha = scene.darkness * (isGm ? GM_FACTOR : 1);
     this.syncGlows(lights, now, flickering);
   }
@@ -165,6 +178,7 @@ export class LightingLayer {
     now: number,
     flickering: boolean,
     viewers: readonly Viewer[],
+    explored: Explored | null = null,
   ): void {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -207,6 +221,7 @@ export class LightingLayer {
       ctx.fill();
     }
     if (viewers.length && blockers.length) this.hideUnseen(scene, scale, viewers, blockers);
+    if (explored) this.liftExplored(explored);
     if (resized || this.dark.texture === Texture.EMPTY) {
       const old = this.dark.texture;
       this.dark.texture = Texture.from(this.canvas);
@@ -256,6 +271,34 @@ export class LightingLayer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(this.mask, 0, 0);
+    ctx.restore();
+  }
+
+  /** Erkundetes etwas aufhellen (weiche Kanten durch Hochskalieren der Zellen). */
+  private liftExplored(e: Explored): void {
+    const ctx = this.ctx;
+    const key = exploredKey(e);
+    const small = this.exploredCanvas;
+    if (key !== this.exploredDrawn) {
+      small.width = e.cols;
+      small.height = e.rows;
+      const sctx = small.getContext('2d');
+      if (!sctx) return;
+      const img = sctx.createImageData(e.cols, e.rows);
+      const bytes = exploredBytes(e);
+      for (let i = 0; i < e.cols * e.rows; i++) if (cellSet(bytes, i)) img.data[4 * i + 3] = 255;
+      sctx.putImageData(img, 0, 0);
+      this.exploredDrawn = key;
+    }
+    if (!ctx) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = EXPLORED_LIFT;
+    ctx.imageSmoothingEnabled = true;
+    // Weichzeichnen glättet die Zellstufen (Browser ohne Canvas-Filter: nur hochskaliert).
+    const px = e.cell * ctx.getTransform().a;
+    if ('filter' in ctx) ctx.filter = `blur(${Math.max(1, px * 0.8).toFixed(1)}px)`;
+    ctx.drawImage(small, 0, 0, e.cols * e.cell, e.rows * e.cell);
     ctx.restore();
   }
 
@@ -330,6 +373,8 @@ export class LightingLayer {
     this.sight = [];
     this.blockers = null;
     this.mask.width = this.mask.height = 0;
+    this.exploredCanvas.width = this.exploredCanvas.height = 0;
+    this.exploredDrawn = '';
     this.dark.visible = false;
     this.glow.visible = false;
     this.animated = false;

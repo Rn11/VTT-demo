@@ -4,6 +4,7 @@ import { gmSocket } from './gm-socket';
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Shadowdark: Kettenhemd anlegen
  * rechnet RK 13 + GE + Schild + Talent; Schwimmprobe würfelt automatisch mit Nachteil.
+ * Plätze zählen Rüstung mit; Arkane Haut ohne Rüstung gibt 14 + GE.
  */
 
 const gear = (name: string) => ({
@@ -51,7 +52,11 @@ test('Shadowdark-Rüstung: RK und Schwimm-Nachteil', async ({ browser, baseURL }
       type: 'character.update',
       id: brann.id,
       values: { class: 'Kämpfer', dex: 14, str: 12, acBonus: 1 },
-      items: [gear('Kettenhemd'), { ...gear('Schild'), equipped: true }],
+      items: [
+        gear('Kettenhemd'),
+        { ...gear('Schild'), equipped: true },
+        { ...gear('Arkane Haut'), kind: 'ability' },
+      ],
     },
     (m) => m.type === 'upsert' && (m.item as { id: string }).id === brann.id,
   );
@@ -68,6 +73,8 @@ test('Shadowdark-Rüstung: RK und Schwimm-Nachteil', async ({ browser, baseURL }
   await expect(armor).toContainText('Rüstungsklasse 18');
   await expect(armor).toContainText('Nachteil auf Heimlichkeit');
   await expect(armor.getByTestId('armor-swim')).toBeVisible();
+  // Kettenhemd 2 + Schild 1 Plätze, ST 12
+  await expect(sheet.getByTestId('gear-slots')).toContainText('Plätze 3/12 (davon Rüstung 3)');
   await armor.screenshot({ path: test.info().outputPath('sd-ruestung.png') });
 
   await sheet.getByRole('button', { name: 'Würfeln: Schwimmen' }).click();
@@ -75,4 +82,16 @@ test('Shadowdark-Rüstung: RK und Schwimm-Nachteil', async ({ browser, baseURL }
   await expect(sheet).toBeHidden();
   await player.getByRole('tab', { name: 'Protokoll' }).click();
   await expect(player.getByTestId('log-entry').last()).toContainText('2W20');
+  await player.getByRole('tab', { name: 'Charaktere' }).click();
+
+  // Arkane Haut: Rüstung ablegen, Zauber wirken → 14 + 2 (GE) + 2 (Schild) + 1 (Talent)
+  await player.getByTestId('character').filter({ hasText: 'Brann' }).click();
+  const sheet2 = player.getByRole('dialog', { name: 'Brann' });
+  await sheet2.getByRole('button', { name: 'Ablegen: Kettenhemd' }).click();
+  await sheet2.getByTestId('mage-armor-cast').click();
+  const armor2 = sheet2.getByTestId('sheet-armor');
+  await expect(armor2).toContainText('Rüstungsklasse 19');
+  await expect(armor2).toContainText('Arkane Haut 14 + GE');
+  await expect(sheet2.getByLabel('Arkane Haut wirkt')).toBeChecked();
+  await armor2.screenshot({ path: test.info().outputPath('sd-arkane-haut.png') });
 });

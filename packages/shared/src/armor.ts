@@ -193,11 +193,15 @@ function withoutEquipped(it: SheetItem): SheetItem {
 type Sheet = Pick<Character, 'templateId' | 'values' | 'items'>;
 type Values = Character['values'];
 
-export type UnarmoredKind = 'base' | 'barbarian' | 'monk' | 'draconic' | 'mageArmor';
+export type UnarmoredKind = 'base' | 'barbarian' | 'monk' | 'draconic' | 'mageArmor' | 'arcaneSkin';
 
-/** Bogenmerker „Magierrüstung wirkt“ (13 + GES ohne Rüstung, Schild erlaubt). */
+/**
+ * Bogenmerker „Magierrüstung wirkt“ (13 + GES ohne Rüstung, Schild erlaubt);
+ * in Shadowdark „Arkane Haut“ (14 + GES ohne Rüstung).
+ */
 export const MAGE_ARMOR_KEY = 'mageArmor';
 const MAGE_ARMOR_BASE = 13;
+const ARCANE_SKIN_BASE = 14;
 
 export interface AcBreakdown {
   ac: number;
@@ -247,9 +251,12 @@ function unarmored(
   const options: { kind: UnarmoredKind; ac: number }[] = [
     { kind: 'base', ac: UNARMORED_BASE + dex },
   ];
-  if (isSd(templateId)) return options[0]!;
-  if (values[MAGE_ARMOR_KEY] === true)
-    options.push({ kind: 'mageArmor', ac: MAGE_ARMOR_BASE + dex });
+  const mage = values[MAGE_ARMOR_KEY] === true;
+  if (isSd(templateId)) {
+    if (mage) options.push({ kind: 'arcaneSkin', ac: ARCANE_SKIN_BASE + dex });
+    return options.reduce((x, y) => (y.ac > x.ac ? y : x));
+  }
+  if (mage) options.push({ kind: 'mageArmor', ac: MAGE_ARMOR_BASE + dex });
   for (const part of parseClasses(String(values['class'] ?? ''))) {
     if (part.key === 'barbarian')
       options.push({ kind: 'barbarian', ac: UNARMORED_BASE + dex + mod(values, 'con') });
@@ -380,15 +387,15 @@ export const armorCheckDisadvantage = (
   key: string | undefined,
 ): boolean => key !== undefined && armorDisadvantageFields(c).includes(key);
 
-/** Zauber „Magierrüstung“ im Bogen erkennen (deutsch/englisch). */
+/** Zauber „Magierrüstung“ bzw. Shadowdark „Arkane Haut“ im Bogen erkennen (deutsch/englisch). */
 const MAGE_ARMOR_NAME = /^(magierrüstung|mage armou?r)$/i;
+const ARCANE_SKIN_NAME = /^(arkane haut|arcane skin)$/i;
 
-/** Einsatzbereiter Zauber „Magierrüstung“ im Bogen (vorbereitet bzw. bekannt)? */
+/** Einsatzbereiter Zauber „Magierrüstung“/„Arkane Haut“ im Bogen (vorbereitet bzw. bekannt)? */
 export function mageArmorSpell(c: ArmorSheet): SheetItem | null {
+  const re = isSd(c.templateId) ? ARCANE_SKIN_NAME : MAGE_ARMOR_NAME;
   return (
-    c.items.find(
-      (it) => it.kind === 'ability' && MAGE_ARMOR_NAME.test(it.name.trim()) && isReady(c, it),
-    ) ?? null
+    c.items.find((it) => it.kind === 'ability' && re.test(it.name.trim()) && isReady(c, it)) ?? null
   );
 }
 

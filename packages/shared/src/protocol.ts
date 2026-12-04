@@ -132,6 +132,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     particles: z.enum(SCENE_PARTICLES).optional(),
   }),
   z.object({ type: z.literal('scene.delete'), id }),
+  /** Erkundeten Nebel aller Spieler auf der Szene vergessen (SL). */
+  z.object({ type: z.literal('explored.reset'), sceneId: id }),
   z.object({
     type: z.literal('fog.update'),
     sceneId: id,

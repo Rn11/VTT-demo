@@ -1,5 +1,14 @@
 import sharp from 'sharp';
-import { sightReach, visibilityPolygon, type DarkView, type Fog, type Scene } from '@vtt/shared';
+import {
+  cellSet,
+  exploredBytes,
+  sightReach,
+  visibilityPolygon,
+  type DarkView,
+  type Explored,
+  type Fog,
+  type Scene,
+} from '@vtt/shared';
 
 /**
  * Kartenbild für Spieler mit eingebranntem Nebel: verdeckte Bereiche werden schwarz.
@@ -152,20 +161,81 @@ export function fitInside(w: number, h: number, maxEdge: number | null): [number
   return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
 }
 
+/**
+ * Erkundete Zellen als Bild w×h (weiß = erkundet), weich hochskaliert wie im Browser.
+ * Zellen ragen über den Kartenrand hinaus, daher größer skalieren und zuschneiden.
+ */
+export async function exploredLayer(
+  e: Explored,
+  scene: Pick<Scene, 'mapWidth' | 'mapHeight'>,
+  w: number,
+  h: number,
+): Promise<Buffer> {
+  const bytes = exploredBytes(e);
+  const px = Buffer.alloc(e.cols * e.rows * 3);
+  for (let i = 0; i < e.cols * e.rows; i++) if (cellSet(bytes, i)) px.fill(255, 3 * i, 3 * i + 3);
+  const fullW = Math.max(w, Math.ceil((e.cols * e.cell * w) / scene.mapWidth));
+  const fullH = Math.max(h, Math.ceil((e.rows * e.cell * h) / scene.mapHeight));
+  return sharp(px, { raw: { width: e.cols, height: e.rows, channels: 3 } })
+    .resize(fullW, fullH, { fit: 'fill', kernel: 'linear' })
+    .extract({ left: 0, top: 0, width: w, height: h })
+    .png()
+    .toBuffer();
+}
+
+type Layer =
+  | { input: Buffer; blend: 'multiply' }
+  | {
+      input: Buffer;
+      raw: { width: number; height: number; channels: 3 };
+      blend: 'multiply';
+    };
+
+/**
+ * Masken-Ebenen fürs Kartenbild. Mit erkundetem Nebel: Licht × Sicht wird erst mit dem
+ * Erkundeten vereinigt (hellere gewinnt), dann wie gewohnt mit dem Nebel multipliziert.
+ */
+async function renderLayers(
+  fog: Fog,
+  scene: Scene,
+  w: number,
+  h: number,
+  dark: DarkView | null,
+  explored: Explored | null,
+): Promise<Layer[]> {
+  const svgs = maskLayers(fog, scene, w, h, dark).map((svg) => ({
+    input: Buffer.from(svg),
+    blend: 'multiply' as const,
+  }));
+  if (!dark || !explored) return svgs;
+  const fogPart = fog.enabled ? svgs.slice(0, 1) : [];
+  const darkPart = fog.enabled ? svgs.slice(1) : svgs;
+  const mask = await sharp({ create: { width: w, height: h, channels: 3, background: '#fff' } })
+    .composite([
+      ...darkPart,
+      { input: await exploredLayer(explored, scene, w, h), blend: 'lighten' as const },
+    ])
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  return [
+    ...fogPart,
+    { input: mask, raw: { width: w, height: h, channels: 3 }, blend: 'multiply' as const },
+  ];
+}
+
 async function render(
   file: string,
   fog: Fog,
   scene: Scene,
   maxEdge: number | null,
   dark: DarkView | null,
+  explored: Explored | null,
 ): Promise<Buffer> {
   const b = await loadBase(file);
   const [w, h] = fitInside(b.width, b.height, maxEdge);
   // Maske gleich in Zielgröße: sharp verkleinert vor dem Überlagern.
-  const layers = maskLayers(fog, scene, w, h, dark).map((svg) => ({
-    input: Buffer.from(svg),
-    blend: 'multiply' as const,
-  }));
+  const layers = await renderLayers(fog, scene, w, h, dark, explored);
   // JPEG statt WebP: Bild ist ohnehin deckend, kodiert bei großen Karten mehrfach schneller.
   const img = sharp(b.data, { raw: { width: b.width, height: b.height, channels: b.channels } });
   return (w === b.width && h === b.height ? img : img.resize(w, h))
@@ -202,9 +272,11 @@ export function foggedMap(
   scene: Scene,
   maxEdge: number | null = null,
   dark: DarkView | null = null,
+  explored: Explored | null = null,
 ): Promise<Buffer> {
   const fogPart = fog.enabled ? JSON.stringify(fog.shapes) : 'off';
-  const key = `${file}|${maxEdge}|${scene.mapWidth}x${scene.mapHeight}|${fogPart}|${JSON.stringify(dark)}`;
+  const exploredPart = dark && explored ? explored.bits : '';
+  const key = `${file}|${maxEdge}|${scene.mapWidth}x${scene.mapHeight}|${fogPart}|${JSON.stringify(dark)}|${exploredPart}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
@@ -213,7 +285,7 @@ export function foggedMap(
   }
   const inFlight = pending.get(key);
   if (inFlight) return inFlight;
-  const p = limited(() => render(file, fog, scene, maxEdge, dark))
+  const p = limited(() => render(file, fog, scene, maxEdge, dark, explored))
     .then((buf) => {
       remember(key, buf);
       return buf;
