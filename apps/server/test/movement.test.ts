@@ -215,4 +215,32 @@ describe('Bewegung im Kampf', () => {
     const gm = (await g.settle(gSince)).map(msgOf).filter(Boolean);
     expect(gm.some((m) => m!.i18n?.key === 'logOpportunity')).toBe(false);
   });
+
+  it('Gelegenheitsangriff: auch im Vorbeigehen, je Paar einmal pro Zug, mit Zug-Kennung', async () => {
+    const { g, a, adaTok, orc, move } = await setup();
+    const gSince = g.messages.length;
+    // Von 2 auf 5: am Ork (3) vorbei, danach außer Reichweite.
+    await move(a, adaTok, 5);
+    await move(a, adaTok, 4);
+    await move(a, adaTok, 6);
+    const hints = (await g.settle(gSince))
+      .map(msgOf)
+      .filter((m) => m?.i18n?.key === 'logOpportunity');
+    expect(hints).toHaveLength(1);
+    expect(hints[0]!.i18n!.params).toMatchObject({ attackerId: orc.id, turn: expect.any(String) });
+  });
+
+  it('kein Gelegenheitsangriff-Hinweis, wenn die Reaktion verbraucht ist', async () => {
+    const { g, a, adaTok, move } = await setup();
+    const c = [...g.messages].reverse().map(combatOf).find(Boolean)!;
+    const orcC = c.combatants.find((x) => x.name === 'Ork')!;
+    await g.act(
+      { type: 'combat.economy', id: orcC.id, slot: 'reaction', used: true },
+      (m) => !!combatOf(m)?.combatants.find((x) => x.id === orcC.id)?.reaction,
+    );
+    const gSince = g.messages.length;
+    await move(a, adaTok, 0);
+    const gm = (await g.settle(gSince)).map(msgOf).filter(Boolean);
+    expect(gm.some((m) => m!.i18n?.key === 'logOpportunity')).toBe(false);
+  });
 });

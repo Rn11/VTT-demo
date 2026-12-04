@@ -1004,8 +1004,11 @@ export function MapView() {
       <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
       {scene && <MapToolbar scene={scene} isGm={isGm} />}
-      <InitiativeBar />
-      <MonsterTurn />
+      {/* Oben mittig: Zugleiste, darunter (je nach Höhe der Leiste) der Monsterzug. */}
+      <div className="map-top">
+        <InitiativeBar />
+        <MonsterTurn />
+      </div>
       <LegendaryBar />
       <SelectedTokenChip />
       <Dice3DOverlay />

@@ -6,6 +6,7 @@ import {
   movementLeft,
   speedFromValues,
   buffSpeedFactor,
+  combatTurnKey,
   dragFactor,
   turnSpeed,
   type Combat,
@@ -50,7 +51,7 @@ export interface MovePlan {
 /** Startpunkt laufender Zieh-Vorgänge (je Figur und Zug). */
 const dragStarts = new Map<string, Point & { turn: string }>();
 
-const turnKey = (c: Combat): string => `${c.round}:${c.currentId ?? ''}`;
+const turnKey = combatTurnKey;
 
 /** Kampfteilnehmer am Zug, wenn die Figur zu ihm gehört. */
 export function moverOf(combat: Combat, t: Token): Combatant | undefined {
@@ -136,7 +137,42 @@ function playerSide(ctx: MoveCtx, t: Token): boolean {
   return !!c && c.ownerPlayerId !== null;
 }
 
-/** Feinde, deren Nahkampfreichweite die Figur auf dem Weg `from` → `to` verlässt. */
+/** Punkte auf dem Weg `from` → `to` im Abstand von höchstens einem halben Feld (ohne Ziel). */
+function pathPoints(from: Point, to: Point, gridSize: number): Point[] {
+  const len = Math.hypot(to.x - from.x, to.y - from.y);
+  const steps = Math.max(1, Math.ceil(len / (gridSize / 2)));
+  return Array.from({ length: steps }, (_, i) => ({
+    x: from.x + ((to.x - from.x) * i) / steps,
+    y: from.y + ((to.y - from.y) * i) / steps,
+  }));
+}
+
+/** Kampfteilnehmer zu einer Figur (über Figur oder Bogen). */
+function combatantOf(combat: Combat, t: Token): Combatant | undefined {
+  return combat.combatants.find((c) =>
+    c.tokenId ? c.tokenId === t.id : !!c.characterId && c.characterId === t.characterId,
+  );
+}
+
+/** Schon gemeldete Paare (Angreifer→Ziel) im laufenden Zug, je Abenteuer. */
+const warned = new Map<string, { turn: string; pairs: Set<string> }>();
+
+/** Paar in diesem Zug schon gemeldet? Merkt es sich sonst. */
+function alreadyWarned(ctx: MoveCtx, attackerId: string, targetId: string): boolean {
+  const turn = turnKey(ctx.combat);
+  const known = warned.get(ctx.advId);
+  const entry = known && known.turn === turn ? known : { turn, pairs: new Set<string>() };
+  warned.set(ctx.advId, entry);
+  const key = `${attackerId}>${targetId}`;
+  if (entry.pairs.has(key)) return true;
+  entry.pairs.add(key);
+  return false;
+}
+
+/**
+ * Feinde, deren Nahkampfreichweite die Figur auf dem Weg `from` → `to` verlässt (5e):
+ * auch im Vorbeigehen, je Paar höchstens einmal pro Zug, nur mit freier Reaktion.
+ */
 export function opportunityThreats(
   ctx: MoveCtx,
   scene: Scene,
@@ -145,16 +181,18 @@ export function opportunityThreats(
   to: Point,
 ): Token[] {
   const side = playerSide(ctx, mover);
-  const before = { ...mover, ...from };
+  const path = pathPoints(from, to, scene.gridSize).map((p) => ({ ...mover, ...p }));
   const after = { ...mover, ...to };
   return sceneTokens(ctx.db, ctx.advId, scene).filter(
     (e) =>
       e.id !== mover.id &&
       e.hp !== 0 &&
       !e.conditions.some((c) => HELPLESS.includes(c)) &&
-      adjacent(before, e, scene.gridSize) &&
       !adjacent(after, e, scene.gridSize) &&
-      playerSide(ctx, e) !== side,
+      path.some((p) => adjacent(p, e, scene.gridSize)) &&
+      playerSide(ctx, e) !== side &&
+      !combatantOf(ctx.combat, e)?.reaction &&
+      !alreadyWarned(ctx, e.id, mover.id),
   );
 }
 
@@ -173,6 +211,7 @@ export function opportunityMessage(ctx: MoveCtx, attacker: Token, target: Token)
         target: target.name,
         attackerId: attacker.id,
         targetId: target.id,
+        turn: turnKey(ctx.combat),
       },
     },
     roll: null,
