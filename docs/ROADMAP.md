@@ -230,7 +230,7 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 Abgeglichen mit Owlbear Rodeo 2.x, Foundry VTT v13/v14, Roll20 (Jumpgate), Fantasy Grounds, Alchemy, Shard Tabletop,
 TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effekte dezent. In Klammern: Vorbild.
 
-84. **[+] Universal-VTT-Import (.dd2vtt/.uvtt):** Karte samt Raster, Wänden, Türen und Lichtern aus Dungeondraft,
+84. ✓ **[+] Universal-VTT-Import (.dd2vtt/.uvtt):** Karte samt Raster, Wänden, Türen und Lichtern aus Dungeondraft,
     Dungeon Alchemist u. a. in eine Szene übernehmen; Sichtsystem sofort fertig. (Foundry, Roll20, Owlbear-Erweiterung)
 85. **[+] Erkundeter Nebel:** Was die eigenen Figuren einmal gesehen haben, bleibt für den Spieler gedimmt sichtbar
     (nur Grundriss/Kartenbild, keine Figuren). Speichern je Spieler und Szene, SL setzt zurück. Server brennt es ins

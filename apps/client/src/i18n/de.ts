@@ -967,6 +967,10 @@ export const de = {
   effectRemove: 'Effekt entfernen',
   effectLeft: '{n} Rd.',
   // Karten-Baukasten
+  uvttImport: 'Dungeondraft-Karte importieren',
+  uvttImportHint:
+    'Universal VTT (.dd2vtt, .uvtt): Kartenbild, Raster, Wände, Türen und Lichter als neue Szene',
+  uvttImported: 'Importiert. Wände: {walls}, Türen: {doors}, Lichter: {lights}',
   mapBuilder: 'Karten-Baukasten',
   builderTitle: 'Karten-Baukasten',
   builderUndo: 'Rückgängig',

@@ -24,6 +24,8 @@ import {
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
 const LIBRARY_LIMIT = 500;
+/** UVTT-Dateien dürfen so viel größer sein als ein Bild (Base64 + Wände). */
+const UVTT_BASE64_FACTOR = 1.4;
 /** Höchstzahl Spieler pro Abenteuer (gegen massenhaftes Beitreten über den Einladungslink). */
 const MAX_PLAYERS = 50;
 import type { Config } from './config';
@@ -71,6 +73,7 @@ import {
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
 import { buildScene, sceneLayout } from './mapbuild';
+import { UvttError, importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { visibleMessage, type Viewer } from './visibility';
 import { playerDarkView } from './sight';
@@ -175,7 +178,7 @@ export async function buildApp(config: Config) {
       return reply.status(429).send(errorBody(err));
     }
     if (err instanceof HttpError) return reply.status(err.status).send(errorBody(err));
-    if (err instanceof AssetError || err instanceof ImportError)
+    if (err instanceof AssetError || err instanceof ImportError || err instanceof UvttError)
       return reply.status(400).send(errorBody(err));
     const status = (err as { statusCode?: number }).statusCode;
     if (status === 413 || (err as { code?: string }).code === 'FST_REQ_FILE_TOO_LARGE') {
@@ -353,7 +356,8 @@ export async function buildApp(config: Config) {
   const byInvite = (req: FastifyRequest, token: string): AdventureRow => {
     enforce(limits.join, clientKey(req));
     const r = db.prepare('SELECT * FROM adventures WHERE invite_token = ?').get(token) as
-      Record<string, unknown> | undefined;
+      | Record<string, unknown>
+      | undefined;
     if (!r) fail(404, 'inviteInvalid');
     return toAdventureRow(r);
   };
@@ -519,6 +523,35 @@ export async function buildApp(config: Config) {
       for (const c of rooms.connections(id)) rooms.sendSnapshot(c);
     }
     return { sceneId: built.sceneId, created: built.created };
+  });
+
+  /** Universal VTT (.dd2vtt/.uvtt): Karte, Raster, Wände, Türen und Lichter als neue Szene. */
+  app.post('/api/adventures/:id/uvtt', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    // Bild steckt als Base64 im JSON (gut ein Drittel größer).
+    const limit = Math.ceil(config.maxImageBytes * UVTT_BASE64_FACTOR);
+    const file = await req.file({ limits: { fileSize: limit } });
+    if (!file) fail(400, 'noFile');
+    const buffer = await file.toBuffer();
+    if (buffer.length > limit)
+      fail(413, 'fileTooLargeMax', { mb: Math.round(limit / 1024 / 1024) });
+    const name =
+      file.filename
+        .replace(/\.[^.]+$/, '')
+        .trim()
+        .slice(0, 80) || 'Karte';
+    const imported = await importUvttScene(db, config.dataDir, id, { name, file: buffer });
+    if (!adv.activeSceneId)
+      db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(
+        imported.sceneId,
+        id,
+      );
+    // Schnappschuss statt Einzelnachrichten: Szene plus Lichtfiguren, pro Empfänger gefiltert.
+    for (const c of rooms.connections(id)) rooms.sendSnapshot(c);
+    const { asset: _asset, ...counts } = imported;
+    return counts;
   });
 
   /** Gespeicherter Bauplan einer Szene (nur SL; verrät die ganze Karte). */

@@ -51,3 +51,18 @@ weichen höchstens ein Viertelfeld davon ab.
 - Weiche Ränder: `soft.ts` (Reihenfolge der Naturarten, Naturkarte unter gebauten Feldern) und `contour.ts`
   (Glättung + Rauschen + Marching Squares → SVG-Pfad, ohne SVG-Filter, daher schnell).
 - Server: `POST /api/adventures/:id/maps` (`apps/server/src/mapbuild.ts`), `GET …/scenes/:sceneId/layout`.
+
+## Dungeondraft-Karten importieren (.dd2vtt/.uvtt)
+
+Im Reiter **Szene** → **🗺️ Dungeondraft-Karte importieren** eine Datei im Universal-VTT-Format wählen
+(Dungeondraft `.dd2vtt`, Dungeon Alchemist/andere `.uvtt`, DungeonFog `.df2vtt`). Daraus entsteht eine neue Szene:
+
+- **Kartenbild und Raster** (Pixel je Feld aus der Datei).
+- **Wände** aus den Sichtlinien (auch die von Objekten); Ecken auf einer Geraden werden zusammengefasst.
+- **Türen** aus den Portalen, offen oder geschlossen wie in der Datei.
+- **Lichter** als kleine, gesperrte Lichtfiguren ohne Besitzer (Farbe aus der Datei). Die Reichweite der Datei ist
+  der Rand des dämmrigen Lichts. Lichtfiguren lassen sich wie jede Figur verschieben, ändern oder löschen.
+- **Dunkelheit** aus dem Umgebungslicht der Datei (weiß = hell, schwarz = stockfinster).
+
+Grenzen: höchstens 1000 Wände, 200 Türen und 200 Lichter je Karte; das Bild wie bei jedem Upload (größte Kante 8192 px).
+Server: `POST /api/adventures/:id/uvtt` (`apps/server/src/uvtt.ts`).
