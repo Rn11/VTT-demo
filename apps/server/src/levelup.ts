@@ -5,10 +5,12 @@ import {
   hpGain,
   SHEET_ITEMS_MAX,
   planLevelUp,
+  levelUpItems,
   withHp,
   openPreparation,
   preparationActive,
   type Character,
+  type LevelUpPlan,
   type ClientMessage,
   type Rng,
 } from '@vtt/shared';
@@ -36,6 +38,13 @@ function gainOf(msg: LevelUpMessage, die: number, conMod: number, rng: Rng) {
   return { gain: hpGain(base, conMod), detail: `${w}${die}: ${base}${con}` };
 }
 
+/** Neue Zauber fürs Protokoll; ein Tausch als „Alt → Neu“. */
+function spellList(plan: Pick<LevelUpPlan, 'items' | 'swapOut' | 'swapIn'>): string {
+  return plan.items
+    .map(({ name }) => (name === plan.swapIn ? `${plan.swapOut} → ${name}` : name))
+    .join(', ');
+}
+
 export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, msg.id, ctx.advId);
   if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
@@ -44,7 +53,14 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   try {
     plan = planLevelUp(
       c,
-      { cls: msg.cls, die: msg.die, sub: msg.sub, asi: msg.asi, spells: msg.spells },
+      {
+        cls: msg.cls,
+        die: msg.die,
+        sub: msg.sub,
+        asi: msg.asi,
+        spells: msg.spells,
+        swap: msg.swap,
+      },
       msg.lang ?? 'de',
     );
   } catch (err) {
@@ -61,7 +77,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const next = { ...values, ...withHp(values, gain) };
   const withAc = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
   const data = JSON.stringify(withAc);
-  const items = [...c.items, ...plan.items];
+  const items = levelUpItems(c.items, plan);
   if (data.length > SHEET_MAX_CHARS || items.length > SHEET_ITEMS_MAX)
     throw new ActionError('sheetTooLarge');
   ctx.db
@@ -74,7 +90,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
     level: String(plan.to),
     hp: String(gain + plan.hpRetro),
     detail: detail ? ` (${detail})` : '',
-    ...(plan.items.length ? { spells: plan.items.map((it) => it.name).join(', ') } : {}),
+    ...(plan.items.length ? { spells: spellList(plan) } : {}),
   };
   const spells = params.spells ? ` Neue Zauber: ${params.spells}.` : '';
   ctx.post({

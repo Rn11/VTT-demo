@@ -25,4 +25,8 @@ export const preparationActive = (c: Sheet): boolean => Boolean(c.values[PREP_AC
 
 /** Ist der Eintrag einsatzbereit (nicht als unvorbereiteter Zauber gesperrt)? */
 export const isReady = (c: Sheet, it: SheetItem): boolean =>
-  !isPreparable(it) || !preparationActive(c) || it.prepared === true;
+  !isPreparable(it) || !preparationActive(c) || it.prepared === true || isAlwaysPrepared(it);
+
+/** Domänen-/Eidzauber: immer vorbereitet, zählt nicht zur Grenze. */
+export const isAlwaysPrepared = (it: Pick<SheetItem, 'alwaysPrepared'>): boolean =>
+  it.alwaysPrepared === true;

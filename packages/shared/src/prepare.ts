@@ -4,6 +4,7 @@ import { abilityModifier, fieldNumber } from './sheets';
 import { maxSlotLevel, parseClasses } from './levelup';
 import { PREPARES } from './levelup-spells';
 import {
+  isAlwaysPrepared,
   isPreparable,
   preparationActive,
   PREP_ACTIVE_KEY,
@@ -57,20 +58,24 @@ export function preparedLimit(c: Pick<Character, 'templateId' | 'values'>): numb
 export const canPrepare = (c: Sheet): boolean =>
   Boolean(c.values[PREP_OPEN_KEY]) || !preparationActive(c);
 
-/** Neue Vorbereitung: markiert genau die genannten Zauber und schließt das Fenster. */
+/**
+ * Neue Vorbereitung: markiert genau die genannten Zauber und schließt das Fenster.
+ * Domänen-/Eidzauber bleiben bereit und zählen nicht mit.
+ */
 export function prepareSpells(
   c: Sheet,
   names: readonly string[],
 ): { items: SheetItem[]; values: Values } {
   const limit = preparedLimit(c);
   if (limit === null) throw new PrepareError('prepareUnknown');
-  const wanted = new Set(names);
   const spells = c.items.filter(isPreparable);
-  if ([...wanted].some((n) => !spells.some((it) => it.name === n)))
+  if (names.some((n) => !spells.some((it) => it.name === n)))
     throw new PrepareError('prepareUnknown');
+  const always = new Set(spells.filter(isAlwaysPrepared).map((it) => it.name));
+  const wanted = new Set(names.filter((n) => !always.has(n)));
   if (wanted.size > limit) throw new PrepareError('prepareTooMany');
   const items = c.items.map((it) =>
-    isPreparable(it) ? { ...it, prepared: wanted.has(it.name) } : it,
+    isPreparable(it) ? { ...it, prepared: isAlwaysPrepared(it) || wanted.has(it.name) } : it,
   );
   const values = {
     ...Object.fromEntries(Object.entries(c.values).filter(([k]) => k !== PREP_OPEN_KEY)),
@@ -95,17 +100,21 @@ export function withoutPrepKeys<T extends Record<string, unknown>>(values: T): T
 /**
  * Bogen-Bearbeitung durch Spieler: Vorbereitung bleibt, wie sie war (nur `character.prepare`
  * ändert sie). Ein markierter Zauber behält Art, Grad und Markierung (kein Umgehen per
- * Grad 0); neue oder umbenannte Zauber sind unvorbereitet.
+ * Grad 0); neue oder umbenannte Zauber sind unvorbereitet. „Immer vorbereitet“ setzt nur der
+ * Server (Aufstieg) bzw. die SL.
  */
 export function keepPrepared(old: readonly SheetItem[], next: readonly SheetItem[]): SheetItem[] {
   const used = new Set<number>();
   return next.map((it) => {
-    const { prepared: _sent, ...rest } = it;
+    const { prepared: _sent, alwaysPrepared: _always, ...rest } = it;
     const i = old.findIndex((o, k) => !used.has(k) && o.name === it.name && isPreparable(o));
     if (i < 0) return rest;
     used.add(i);
     const before = old[i]!;
-    if (before.prepared === undefined) return rest;
-    return { ...rest, kind: before.kind, level: before.level, prepared: before.prepared };
+    if (before.prepared === undefined && !isAlwaysPrepared(before)) return rest;
+    const marks = isAlwaysPrepared(before)
+      ? { prepared: true, alwaysPrepared: true }
+      : { prepared: before.prepared };
+    return { ...rest, kind: before.kind, level: before.level, ...marks };
   });
 }

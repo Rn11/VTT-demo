@@ -161,4 +161,82 @@ describe('Stufenaufstieg', () => {
     expect(charOf(up)!.items.map((i) => i.name)).toEqual(['Feuerball']);
     expect(msgOf(await log)!.i18n?.params).toMatchObject({ spells: 'Feuerball' });
   });
+
+  it('Zauberer tauscht einen Zauber; Kleriker des Lebens erhält Domänenzauber', async () => {
+    const { g, a, alexId, make } = await setup();
+    const zora = await make('Zora', 'dnd5e', alexId);
+    const spell = (name: string, level: number) => ({
+      kind: 'ability' as const,
+      name,
+      qty: 1,
+      note: '',
+      roll: '',
+      uses: null,
+      usesMax: null,
+      level,
+    });
+    await g.act(
+      {
+        type: 'character.update',
+        id: zora.id,
+        values: { class: 'Zauberer 4', cha: 16, hpMax: 18 },
+        items: [spell('Schild', 1), spell('Magisches Geschoss', 1)],
+      },
+      (m) => charOf(m)?.values['class'] === 'Zauberer 4',
+    );
+    const bad = await a.act(
+      {
+        type: 'character.levelUp',
+        id: zora.id,
+        cls: 'sorcerer',
+        hp: 'average',
+        swap: { out: 'Gibt es nicht', in: 'fireball' },
+      },
+      (m) => errCode(m) !== null,
+    );
+    expect(errCode(bad)).toBe('levelUpSpells');
+    const log = a.next((m) => msgOf(m)?.i18n?.key === 'logLevelUpSpellsDone');
+    const up = await a.act(
+      {
+        type: 'character.levelUp',
+        id: zora.id,
+        cls: 'sorcerer',
+        hp: 'average',
+        spells: ['haste'],
+        swap: { out: 'Schild', in: 'fireball' },
+        lang: 'de',
+      },
+      (m) => charOf(m)?.values['class'] === 'Zauberer 5',
+    );
+    expect(charOf(up)!.items.map((i) => i.name)).toEqual([
+      'Magisches Geschoss',
+      'Hast',
+      'Feuerball',
+    ]);
+    expect(msgOf(await log)!.i18n?.params).toMatchObject({
+      spells: 'Hast, Schild → Feuerball',
+    });
+
+    const kim = await make('Kim', 'dnd5e', alexId);
+    await g.act(
+      {
+        type: 'character.update',
+        id: kim.id,
+        values: { class: 'Kleriker 2', wis: 16, hpMax: 14 },
+        items: [spell('Segnen', 1)],
+      },
+      (m) => charOf(m)?.values['class'] === 'Kleriker 2',
+    );
+    const kup = await a.act(
+      { type: 'character.levelUp', id: kim.id, cls: 'cleric', hp: 'average', sub: 'Leben' },
+      (m) => String(charOf(m)?.values['class'] ?? '').includes('3'),
+    );
+    const items = charOf(kup)!.items;
+    expect(items.filter((i) => i.alwaysPrepared).map((i) => i.name)).toEqual([
+      'Segnen',
+      'Wunden heilen',
+      'Schwache Genesung',
+      'Spirituelle Waffe',
+    ]);
+  });
 });

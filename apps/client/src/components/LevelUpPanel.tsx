@@ -21,6 +21,8 @@ import {
   ABILITY_SHORT,
   type LevelUpPlan,
   spellKeyOf,
+  isSwappable,
+  type SpellSwap,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import {
@@ -124,7 +126,13 @@ function Preview({ plan, hp, fixed }: { plan: LevelUpPlan; hp: HpMode; fixed: nu
       ))}
       {plan.items.map((it) => (
         <li key={it.name} className="levelup-feature">
-          ✧ {it.name}
+          ✧ {it.name === plan.swapIn ? `${plan.swapOut} → ${it.name}` : it.name}
+          {it.alwaysPrepared && <span className="muted"> · {t('prepareAlways')}</span>}
+        </li>
+      ))}
+      {plan.alwaysMark.map((n) => (
+        <li key={`always-${n}`} className="levelup-feature">
+          ✧ {n} <span className="muted">· {t('prepareAlways')}</span>
         </li>
       ))}
       {plan.features.map((f, i) => (
@@ -184,6 +192,60 @@ function SpellPicksField({
   );
 }
 
+const NO_SWAP: SpellSwap = { out: '', in: '' };
+
+/** Bekannten Zauber tauschen (Barde, Hexenmeister, Waldläufer, Zauberer): alt → neu. */
+function SpellSwapField({
+  c,
+  options,
+  taken,
+  value,
+  onChange,
+}: {
+  c: Character;
+  options: LevelUpPlan['spellOptions'];
+  taken: readonly string[];
+  value: SpellSwap;
+  onChange: (v: SpellSwap) => void;
+}) {
+  const known = [...new Set(c.items.filter(isSwappable).map((it) => it.name))];
+  const fresh = options.filter((e) => (e.level ?? 0) > 0 && !taken.includes(spellKeyOf(e)));
+  const name = (e: (typeof options)[number]) => (lang === 'en' ? e.nameEn || e.name : e.name);
+  return (
+    <div className="levelup-choice" data-testid="levelup-swap">
+      <span className="muted small">{t('levelUpSwap')}</span>
+      <div className="row">
+        <select
+          aria-label={t('levelUpSwapOut')}
+          value={value.out}
+          onChange={(e) => onChange({ ...value, out: e.target.value })}
+        >
+          <option value="">{t('levelUpSwapNone')}</option>
+          {known.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+        →
+        <select
+          aria-label={t('levelUpSwapIn')}
+          value={value.in}
+          disabled={!value.out}
+          onChange={(e) => onChange({ ...value, in: e.target.value })}
+        >
+          <option value="">{t('levelUpSwapNone')}</option>
+          {fresh.map((e) => (
+            <option key={e.id} value={spellKeyOf(e)}>
+              {name(e)} · {t('slotLevel', { level: e.level ?? 1 })}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Geführter Stufenaufstieg im Bogen (D&D 5e mit Klasse, Shadowdark nur Stufe + TP).
  * Vorschau rechnet lokal, Wurf und Speichern übernimmt der Server.
@@ -199,6 +261,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const [subPick, setSubPick] = useState<SubPick | null>(null);
   const [asiPick, setAsiPick] = useState<AsiPick>(() => defaultAsi(c));
   const [picked, setSpells] = useState<string[]>([]);
+  const [swapPick, setSwap] = useState<SpellSwap>(NO_SWAP);
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => setFlash(false), FLASH_MS);
@@ -220,14 +283,19 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const asi = baseOk?.asiPick ? asiValue(asiPick) : undefined;
   // Gewählte Zauber, die nicht mehr angeboten werden (Bogen geändert), fallen still heraus.
   const spells = picked.filter((k) => baseOk?.spellOptions.some((e) => spellKeyOf(e) === k));
+  const swap =
+    baseOk?.swapPick && swapPick.out && swapPick.in && !spells.includes(swapPick.in)
+      ? swapPick
+      : undefined;
   const plan =
-    baseOk && (sub || asi || spells.length)
+    baseOk && (sub || asi || spells.length || swap)
       ? tryPlan(c, {
           ...(cls ? { cls } : {}),
           ...(die ? { die } : {}),
           ...(sub ? { sub } : {}),
           ...(asi ? { asi } : {}),
           ...(spells.length ? { spells } : {}),
+          ...(swap ? { swap } : {}),
         })
       : base;
   const dnd = c.templateId === 'dnd5e';
@@ -244,6 +312,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       ...(sub ? { sub } : {}),
       ...(asi ? { asi } : {}),
       ...(spells.length ? { spells } : {}),
+      ...(swap ? { swap } : {}),
       lang,
     });
     setOpen(false);
@@ -263,6 +332,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             setSubPick(null);
             setAsiPick(defaultAsi(c));
             setSpells([]);
+            setSwap(NO_SWAP);
           }
           setOpen(!open);
         }}
@@ -279,6 +349,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
               onChange={(v) => {
                 setCls(v);
                 setSpells([]);
+                setSwap(NO_SWAP);
               }}
             />
           )}
@@ -315,6 +386,15 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
               options={baseOk.spellOptions}
               value={spells}
               onChange={setSpells}
+            />
+          )}
+          {baseOk?.swapPick && (
+            <SpellSwapField
+              c={c}
+              options={baseOk.spellOptions}
+              taken={spells}
+              value={swapPick}
+              onChange={setSwap}
             />
           )}
           <div className="levelup-hp" role="radiogroup" aria-label={t('levelUpHp')}>

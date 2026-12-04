@@ -95,4 +95,23 @@ describe('Vorbereitbare Zauber', () => {
     const sneaky = keepPrepared(old, [spell('A', 0, { kind: 'item' })])[0]!;
     expect(sneaky).toMatchObject({ kind: 'ability', level: 1, prepared: false });
   });
+
+  it('Domänenzauber: immer bereit, zählen nicht, Spieler kann Markierung weder setzen noch löschen', () => {
+    const c = sheet({ class: 'Kleriker 1', wis: 10, prepActive: true }, [
+      spell('Segnen', 1, { prepared: true, alwaysPrepared: true }),
+      spell('A', 1),
+      spell('B', 1),
+    ]);
+    expect(isReady(c, c.items[0]!)).toBe(true);
+    // Grenze 1: Segnen zählt nicht mit, auch wenn es genannt wird.
+    const next = prepareSpells(c, ['Segnen', 'A']);
+    expect(next.items.map((it) => it.prepared)).toEqual([true, true, false]);
+    expect(() => prepareSpells(c, ['A', 'B'])).toThrow(PrepareError);
+    const kept = keepPrepared(c.items, [
+      spell('Segnen', 1),
+      spell('A', 1, { alwaysPrepared: true }),
+    ]);
+    expect(kept[0]).toMatchObject({ prepared: true, alwaysPrepared: true });
+    expect(kept[1]!.alwaysPrepared).toBeUndefined();
+  });
 });

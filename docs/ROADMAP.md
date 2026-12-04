@@ -215,7 +215,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Zauber; nur diese erscheinen als Schnellwurf und lassen sich wirken, Grenze = Modifikator + Stufe. SL jederzeit.
 80. ✓ **[+] Shadowdark-Charaktererstellung:** Assistent mit Attributswurf 3W6 der Reihe nach, Abstammung, Klasse,
     Talentwurf (eigene Tabellen), Startausrüstung; Server würfelt TP, Talente und Gold beim Anlegen.
-81. **[+] Zauber tauschen beim Aufstieg:** Bekannte Zauber (Barde, Hexenmeister, Zauberer, Waldläufer) je Stufe einen
-    alten gegen einen neuen tauschen.
+81. ✓ **[+] Zauber tauschen beim Aufstieg:** Bekannte Zauber (Barde, Hexenmeister, Zauberer, Waldläufer) je Stufe einen
+    alten gegen einen neuen tauschen. Dazu Domänen-/Eidzauber (Domäne des Lebens, Eid der Hingabe) immer vorbereitet,
+    zählen nicht zur Grenze; 12 SRD-Zauber ergänzt.
 
 ## Später / offen

@@ -5,6 +5,7 @@ import { localizeEntry } from './compendium-i18n';
 import { CHARGEN_CLASSES } from './chargen-data';
 import type { DndClassKey } from './levelup-data';
 import type { AsiAbility } from './subclasses';
+import { isAlwaysPrepared, isPreparable } from './prep-flags';
 
 /**
  * Neue Zauber beim Stufenaufstieg (D&D 5e, SRD 5.1): Zaubertricks und bekannte Zauber nach den
@@ -45,7 +46,7 @@ export const PREPARES: Partial<Record<DndClassKey, { ability: AsiAbility; half: 
   wizard: { ability: 'int', half: false },
 };
 
-/** Zauber ab Grad 2 aus dem Kompendium mit ihren Klassen (SRD 5.1). */
+/** Weitere Kompendiumzauber (v. a. Grad 2–5) mit ihren Klassen (SRD 5.1). */
 const HIGHER: Readonly<Record<string, readonly DndClassKey[]>> = {
   'misty-step': ['sorcerer', 'warlock', 'wizard'],
   'blindness-deafness': ['bard', 'cleric', 'sorcerer', 'wizard'],
@@ -67,6 +68,18 @@ const HIGHER: Readonly<Record<string, readonly DndClassKey[]>> = {
   polymorph: ['bard', 'druid', 'sorcerer', 'wizard'],
   'hold-monster': ['bard', 'sorcerer', 'warlock', 'wizard'],
   'cone-of-cold': ['sorcerer', 'wizard'],
+  'protection-from-evil-and-good': ['cleric', 'paladin', 'warlock', 'wizard'],
+  sanctuary: ['cleric'],
+  'lesser-restoration': ['bard', 'cleric', 'druid', 'paladin', 'ranger'],
+  'zone-of-truth': ['bard', 'cleric', 'paladin'],
+  'beacon-of-hope': ['cleric'],
+  'death-ward': ['cleric', 'paladin'],
+  'guardian-of-faith': ['cleric'],
+  'freedom-of-movement': ['bard', 'cleric', 'druid', 'ranger'],
+  'mass-cure-wounds': ['bard', 'cleric', 'druid'],
+  'raise-dead': ['bard', 'cleric', 'paladin'],
+  commune: ['cleric', 'paladin'],
+  'flame-strike': ['cleric'],
 };
 
 /** Grad-1-Zauber für Halbzauberer ohne Startliste (SRD 5.1). */
@@ -110,7 +123,7 @@ export function spellPicks(
   return { cantrips, spells: maxLevel > 0 ? spells : 0, maxLevel, prepared };
 }
 
-const spellEntry = (key: string): CompendiumEntry | undefined =>
+export const spellEntry = (key: string): CompendiumEntry | undefined =>
   SRD_ENTRIES.find((e) => e.id === `srd-s-${key}`);
 export const spellKeyOf = (e: CompendiumEntry): string => e.id.replace(/^srd-s-/, '');
 const norm = (s: string) => s.trim().toLocaleLowerCase();
@@ -157,4 +170,38 @@ export function spellItem(e: CompendiumEntry, lang: 'de' | 'en'): SheetItem {
     ...entryToSheetItem({ ...local, name: lang === 'en' ? e.nameEn || e.name : e.name }),
     qty: 1,
   };
+}
+
+/** Klassen mit bekannten Zaubern: je Aufstieg einen alten (Grad ≥ 1) gegen einen neuen tauschen. */
+export const SWAP_CLASSES: ReadonlySet<DndClassKey> = new Set([
+  'bard',
+  'ranger',
+  'sorcerer',
+  'warlock',
+]);
+
+export interface SpellSwap {
+  /** Name des alten Zaubers im Bogen. */
+  out: string;
+  /** Kompendium-Schlüssel des neuen Zaubers (ohne `srd-s-`). */
+  in: string;
+}
+
+/**
+ * Tauschbar: Zauber ab Grad 1, nicht immer vorbereitet. Der Bogen kennt die Klasse eines Zaubers
+ * nicht; bei Mehrfachklasse achtet die Runde selbst darauf.
+ */
+export const isSwappable = (it: SheetItem): boolean => isPreparable(it) && !isAlwaysPrepared(it);
+
+/** Neuer Zauber eines Tauschs; `null` = ungültig (nicht im Bogen, nicht angeboten, doppelt). */
+export function swappedSpell(
+  items: readonly SheetItem[],
+  swap: SpellSwap,
+  options: readonly CompendiumEntry[],
+  chosen: readonly CompendiumEntry[],
+): CompendiumEntry | null {
+  if (!items.some((it) => it.name === swap.out && isSwappable(it))) return null;
+  const e = options.find((o) => spellKeyOf(o) === swap.in);
+  if (!e || (e.level ?? 0) < 1 || chosen.includes(e)) return null;
+  return e;
 }
