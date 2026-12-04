@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { pathCrossesWall } from '../src/walls';
 import {
+  dedupePath,
+  pathMeters,
   exceedsSpeed,
   moveMeters,
   movementLeft,
@@ -40,5 +43,43 @@ describe('Bewegung im Kampf', () => {
     expect(movementLeft(9, 12)).toBe(0);
     expect(exceedsSpeed(9, 9)).toBe(false);
     expect(exceedsSpeed(9, 10.5)).toBe(true);
+  });
+});
+
+describe('Pfade mit Wegpunkten', () => {
+  it('summiert Teilstrecken und entfernt doppelte Punkte', () => {
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+      { x: 0, y: 200 },
+      { x: 100, y: 200 },
+    ];
+    expect(dedupePath(pts)).toHaveLength(3);
+    // 2 + 1 Felder à 1,5 m
+    expect(pathMeters(pts, 100, 1.5)).toBe(4.5);
+  });
+
+  it('erkennt Wände zwischen Wegpunkten', () => {
+    const wall: [number, number, number, number] = [50, -10, 50, 10];
+    expect(
+      pathCrossesWall(
+        [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ],
+        [wall],
+      ),
+    ).toBe(true);
+    expect(
+      pathCrossesWall(
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 50 },
+          { x: 100, y: 50 },
+          { x: 100, y: 0 },
+        ],
+        [wall],
+      ),
+    ).toBe(false);
   });
 });

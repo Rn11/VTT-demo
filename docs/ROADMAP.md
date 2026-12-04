@@ -243,6 +243,8 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
 86. **[+] Wegpunkte und Bewegungspfad:** Figur mit Wegpunkten ziehen (Leertaste/Klick), Pfad und Kosten in Feldern
     sichtbar, Figur gleitet die Strecke ab, Wände blocken den Pfad für Spieler. Letzte Bewegung zurücknehmen (eigener
     Zug, SL immer). (Foundry v13 Token Ruler, Roll20)
+    Umgesetzt: Leertaste/Rechtsklick beim Ziehen, automatisch an Wandecken; Zurücknehmen per Knopf oder Strg+Z
+    (bis 10 Schritte, nur im Speicher). Andere sehen die Figur erst nach dem Loslassen (kein Live-Ziehen mehr).
 87. **[+] Regionen mit Wirkung:** SL zeichnet Flächen: schwieriges Gelände (Bewegung doppelt, #59), Falle (Auslöser beim
     Betreten, verdeckt: Probe/Rettung/Schaden), Übergang (Treppe/Teleport zu Punkt oder anderer Szene), Ton-Zone
     (Ambiente nur in Reichweite). Regionen bleiben SL-Wissen. (Foundry Scene Regions)

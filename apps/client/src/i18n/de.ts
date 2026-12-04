@@ -445,7 +445,11 @@ export const de = {
   libraryTake: 'Übernehmen',
   noImages: 'Noch keine Bilder hochgeladen.',
   deleteAssetConfirm: '„{name}“ löschen? Karten, Figuren und Handouts verlieren dieses Bild.',
-  mapHint: 'Ziehen: Karte verschieben · Mausrad: zoomen',
+  pathLeft: '👣 danach übrig: {left} m',
+  undoMove: 'Bewegung zurück',
+  undoMoveHint: 'Letzte Bewegung zurücknehmen (Strg+Z)',
+  mapHint:
+    'Ziehen: Karte verschieben · Mausrad: zoomen · Figur ziehen + Leertaste/Rechtsklick: Wegpunkt',
   mapTools: 'Kartenwerkzeuge',
   ruler: 'Lineal',
   rulerHint: 'Ziehen: messen · Figur ziehen zeigt die Strecke · Esc: Lineal beenden',

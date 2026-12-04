@@ -135,6 +135,10 @@ export interface GameState {
   rulers: Rec<{ sceneId: string; line: RulerLine }>;
   /** Eigenes Lineal für alle sichtbar machen. */
   shareRuler: boolean;
+  /** Zuletzt empfangener Bewegungspfad je Figur (zum Abgleiten); `n` zählt hoch. */
+  tokenPaths: Rec<{ points: { x: number; y: number }[]; n: number }>;
+  /** Seit dem Laden gesehene, nicht zurückgenommene Bewegungen je Figur (Knopf „zurücknehmen“). */
+  moveCounts: Rec<number>;
 
   apply(msg: ServerMessage): void;
   setStatus(s: Status): void;
@@ -220,6 +224,8 @@ const empty = {
   ping: null as GameState['ping'],
   rulers: {} as Rec<{ sceneId: string; line: RulerLine }>,
   shareRuler: false,
+  tokenPaths: {} as GameState['tokenPaths'],
+  moveCounts: {} as Rec<number>,
 };
 
 /** Auswahl auf noch vorhandene Figuren kürzen; Hauptauswahl bleibt oder wird die letzte übrige. */
@@ -346,6 +352,18 @@ export const useGame = create<GameState>((set, get) => ({
       case 'ping': {
         const { type: _t, ...p } = msg;
         set({ ping: { ...p, n: (get().ping?.n ?? 0) + 1 } });
+        return;
+      }
+      case 'tokenPath': {
+        const st = get();
+        const count = Math.max(0, (st.moveCounts[msg.id] ?? 0) + (msg.undo ? -1 : 1));
+        set({
+          tokenPaths: {
+            ...st.tokenPaths,
+            [msg.id]: { points: msg.points, n: (st.tokenPaths[msg.id]?.n ?? 0) + 1 },
+          },
+          moveCounts: { ...st.moveCounts, [msg.id]: count },
+        });
         return;
       }
       case 'ruler': {

@@ -36,6 +36,7 @@ const TEXTS = {
   forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
+  nothingToUndo: ['Keine Bewegung zum Zurücknehmen.', 'No movement to undo.'],
   movementExceeded: [
     'Zu weit: in diesem Zug bleiben noch {left} m Bewegung.',
     'Too far: {left} m of movement left this turn.',
