@@ -23,6 +23,7 @@ import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { SheetItems } from './SheetItems';
+import { SheetCompanions } from './SheetCompanions';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
 import { CharacterWizard } from './chargen/CharacterWizard';
@@ -288,6 +289,7 @@ function Sheet({ c }: { c: Character }) {
       <SheetResources c={c} editable={editable} />
       <SheetItems c={c} kind="item" editable={editable} />
       <SheetItems c={c} kind="ability" editable={editable} />
+      <SheetCompanions c={c} editable={editable} />
       <fieldset>
         <legend>{t('customFields')}</legend>
         {c.custom.map((cf, i) => (

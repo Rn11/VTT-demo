@@ -83,7 +83,7 @@ describe('Fliegen', () => {
   });
 
   it('Monster aus dem Kompendium bringen ihre Flugbewegung mit', () => {
-    const dragon = SRD_ENTRIES.find((e) => e.monster?.speedNote.includes('Fliegen'));
+    const dragon = SRD_ENTRIES.find((e) => e.id === 'srd-m-young-red-dragon');
     expect(dragon?.monster).toBeTruthy();
     expect(monsterSheetValues(dragon!.monster!, 'HG')['flySpeed']).toBe(24);
   });

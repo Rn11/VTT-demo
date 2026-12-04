@@ -140,55 +140,72 @@ export interface SpawnRequest {
   hidden: boolean;
   assetId: string | null;
   lang?: 'de' | 'en';
+  /** Besitzer (Beschwörung eines Spielers); fehlt = SL. */
+  ownerPlayerId?: string | null;
+  /** Farbe der Figur; fehlt = Monsterrot. */
+  color?: string;
 }
 
-/** Kompendium-Eintrag als Monster: SL-Bogen + verknüpfte Figur (nicht gefunden/kein Monster → Fehler). */
-export function spawnMonster(
+/** Bogen eines Monster-Eintrags (nicht gefunden/kein Monster → Fehler), noch ohne Figur. */
+export function createMonsterSheet(
   ctx: CompendiumCtx,
-  req: SpawnRequest,
-): { tokenId: string; characterId: string; name: string } {
+  req: Pick<SpawnRequest, 'entryId' | 'lang' | 'ownerPlayerId'> & { companionOf?: string },
+): { characterId: string; name: string; size: number; entry: CompendiumEntry } {
   const { db, advId } = ctx;
   const found = findEntry(db, advId, req.entryId) ?? notFound();
   const lang = req.lang ?? 'de';
   const entry = localizeEntry(found, lang);
   const sheet = spawnSheet(entry, lang);
   if (entry.kind !== 'monster' || !sheet) throw new ActionError('notAMonster');
-  const scene =
-    getOne(db, 'scenes', toScene, req.sceneId, advId) ??
-    (() => {
-      throw new ActionError('notFound', { what: 'scene' });
-    })();
-  const assetId = validImageOf(db, advId, req.assetId) ?? validImageOf(db, advId, entry.assetId);
   const shownName = lang === 'en' && entry.nameEn ? entry.nameEn : entry.name;
   const name = numberedName(db, advId, shownName).slice(0, 120);
   const charId = newId();
   db.prepare(
-    'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, quick_rolls) VALUES (?, ?, ?, ?, NULL, ?, ?)',
+    'INSERT INTO characters (id, adventure_id, name, template_id, owner_player_id, data, quick_rolls, companion_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     charId,
     advId,
     name,
     sheet.template,
+    req.ownerPlayerId ?? null,
     JSON.stringify(sheet.values),
     JSON.stringify(sheet.rolls),
+    req.companionOf ?? null,
   );
   ctx.broadcastCharacter(charId);
+  return { characterId: charId, name, size: sheet.size, entry };
+}
+
+/** Kompendium-Eintrag als Monster: Bogen + verknüpfte Figur (nicht gefunden/kein Monster → Fehler). */
+export function spawnMonster(
+  ctx: CompendiumCtx,
+  req: SpawnRequest,
+): { tokenId: string; characterId: string; name: string } {
+  const { db, advId } = ctx;
+  const scene =
+    getOne(db, 'scenes', toScene, req.sceneId, advId) ??
+    (() => {
+      throw new ActionError('notFound', { what: 'scene' });
+    })();
+  const { characterId: charId, name, size, entry } = createMonsterSheet(ctx, req);
+  const assetId = validImageOf(db, advId, req.assetId) ?? validImageOf(db, advId, entry.assetId);
   const x = Math.min(Math.max(req.x, 0), scene.mapWidth);
   const y = Math.min(Math.max(req.y, 0), scene.mapHeight);
   const tokenId = newId();
   db.prepare(
-    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)',
+    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     tokenId,
     advId,
     scene.id,
     name,
     assetId,
-    MONSTER_COLOR,
+    req.color ?? MONSTER_COLOR,
     x,
     y,
-    sheet.size,
+    size,
     req.hidden ? 1 : 0,
+    req.ownerPlayerId ?? null,
     charId,
   );
   ctx.syncTokens(charId, tokenId);

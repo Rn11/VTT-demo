@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { BUFFS, type Combatant, type Token } from '@vtt/shared';
+import { BUFFS, SUMMONS, type Combatant, type Token } from '@vtt/shared';
 import { CONDITION_ICONS } from './map/conditions';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
@@ -397,10 +397,18 @@ export function CombatPanel() {
 /** Dauerwirkungen an der Figur des Teilnehmers mit verbleibenden Runden (Segnen ✨7). */
 function BuffChips({ c }: { c: Combatant }) {
   const buffs = useGame((s) => (c.tokenId ? s.tokens[c.tokenId]?.buffs : undefined));
-  if (!buffs?.length) return null;
+  const summon = useGame((s) => (c.tokenId ? s.tokens[c.tokenId]?.summon : undefined));
+  if (!buffs?.length && !summon) return null;
   return (
     <>
-      {buffs.map((b, i) => (
+      {summon && (
+        <span className="fx buff" title={t(`summonEffect_${summon.key}` as TextKey)}>
+          {' '}
+          {SUMMONS[summon.key].icon}
+          {summon.rounds ?? ''}
+        </span>
+      )}
+      {(buffs ?? []).map((b, i) => (
         <span
           key={`${b.key}-${i}`}
           className="fx buff"

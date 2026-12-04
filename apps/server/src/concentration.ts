@@ -13,6 +13,7 @@ import {
 import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
 import { buffsOf, clearBuffs } from './buffs';
+import { clearConcentrationSummons } from './summons';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 
 /**
@@ -213,6 +214,7 @@ export function endConcentration(ctx: ConditionCtx, key: string, why: Concentrat
     store(ctx, rest);
     dropDarkZones(ctx, key);
     clearBuffs(ctx, key);
+    clearConcentrationSummons(ctx, key);
     const kept = dropCombatEffects(ctx, rec);
     for (const e of rec.effects)
       if (!kept.has(`${e.tokenId}:${e.condition}`))

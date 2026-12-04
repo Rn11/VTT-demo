@@ -10,6 +10,7 @@ import { coverChoiceSchema } from './cover';
 import { actionCostSchema } from './economy';
 import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
+import { SUMMON_KEYS } from './summons';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -402,6 +403,30 @@ export const clientMessage = z.discriminatedUnion('type', [
     /** Aktionsökonomie; fehlt = Aktion. */
     cost: actionCostSchema.optional(),
   }),
+  /** Beschwörung (Vertrauter, Tiere, Spirituelle Waffe): Figuren neben den Wirker setzen. */
+  z.object({
+    type: z.literal('summon.cast'),
+    label: z.string().trim().min(1).max(120),
+    as: id,
+    summon: z.enum(SUMMON_KEYS),
+    /** Gestalt aus dem Kompendium (fehlt bei der Spirituellen Waffe). */
+    entryId: id.optional(),
+    hidden: z.boolean().optional(),
+    use: itemUseSchema.optional(),
+    cost: actionCostSchema.optional(),
+    lang: z.enum(['de', 'en']).optional(),
+  }),
+  /** Beschworene Figur entlassen (Besitzer oder SL). */
+  z.object({ type: z.literal('summon.dismiss'), tokenId: id }),
+  /** Begleiter (Tiergefährte) aus dem Kompendium an einen Bogen hängen. */
+  z.object({
+    type: z.literal('companion.add'),
+    characterId: id,
+    entryId: id,
+    lang: z.enum(['de', 'en']).optional(),
+  }),
+  /** Begleiter-Bogen samt Figuren entfernen (Besitzer oder SL). */
+  z.object({ type: z.literal('companion.remove'), id }),
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({
     type: z.literal('save.roll'),
@@ -490,6 +515,10 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'dice.roll',
   'spell.cast',
   'spell.buff',
+  'summon.cast',
+  'summon.dismiss',
+  'companion.add',
+  'companion.remove',
   'save.roll',
   'death.save',
   'reaction.cast',

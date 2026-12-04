@@ -25,6 +25,7 @@ import { Icon } from './Icon';
 import { SheetWeapon } from './SheetWeapon';
 import { SheetSpell } from './SheetSpell';
 import { SheetBuff } from './SheetBuff';
+import { SheetSummon } from './SheetSummon';
 import { DamageTypeSelect } from './DamageType';
 import { SheetRider } from './SheetRider';
 import { SheetArmor } from './SheetArmor';
@@ -367,6 +368,13 @@ export function SheetItems({ c, kind, editable }: Props) {
             usable={canUse(c, it)}
           />
           <SheetBuff
+            c={c}
+            it={it}
+            editable={editable}
+            use={sheetUse(c, it)}
+            usable={canUse(c, it)}
+          />
+          <SheetSummon
             c={c}
             it={it}
             editable={editable}

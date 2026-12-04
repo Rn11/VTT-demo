@@ -95,6 +95,7 @@ import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
+import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { handleReward, type RewardMessage } from './rewards';
 import { handleJournal, type JournalMessage } from './journal';
 import {
@@ -976,6 +977,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         syncTokensFromSheet(after.characterId, after.id);
       } else rooms.broadcastEntity(advId, 'token', after);
       tokenConcentration(ctx, before, msg);
+      dropFallenSummons(conditionCtxOf(ctx));
       return;
     }
     case 'token.move': {
@@ -1067,11 +1069,17 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           seen.add(key);
           concentrationDamage(conditionCtxOf(ctx), key, taken, token(t.id).hp, serverRng);
         }
+        dropFallenSummons(conditionCtxOf(ctx));
       }
       return;
     }
     case 'token.delete': {
-      token(msg.id);
+      const doomed = token(msg.id);
+      // Beschworene Figur: erzeugter Bogen und Kampfeintrag gehen mit.
+      if (doomed.summon) {
+        removeSummon(conditionCtxOf(ctx), doomed);
+        return;
+      }
       db.prepare('DELETE FROM tokens WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'token', msg.id);
       return;
@@ -1207,6 +1215,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         syncTokensFromSheet(msg.id);
       exhaustionDeath(c, after);
       sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions));
+      if (msg.values?.['hp'] !== undefined) dropFallenSummons(conditionCtxOf(ctx));
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
     }
@@ -1452,6 +1461,42 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
+      return;
+    }
+    case 'summon.cast':
+    case 'summon.dismiss':
+    case 'companion.add':
+    case 'companion.remove': {
+      const cc = conditionCtxOf(ctx);
+      const cast = msg.type === 'summon.cast' ? msg : null;
+      handleSummon(
+        {
+          ...cc,
+          viewer: conn.viewer,
+          activeSceneId: adv.activeSceneId,
+          compendium: compendiumCtx,
+          speaker: (as) => speakerName(ctx, as),
+          spend: () => {
+            if (!cast) return;
+            const spent = planSpend(econ, cast.as, cast.cost ?? 'action');
+            spendForRoll(usesCtx, cast.as, cast.use);
+            if (spent) commitCombat(spent);
+          },
+          concentrate: (as, spell, messageId, hidden) =>
+            startConcentration(cc, as, spell, messageId, hidden),
+          announce: (label, characterName, hidden) =>
+            addMessage(ctx, {
+              kind: 'chat',
+              text: label,
+              roll: null,
+              hidden,
+              characterName,
+              target: null,
+            }).id,
+          rng: serverRng,
+        },
+        msg,
+      );
       return;
     }
     case 'spell.buff': {
