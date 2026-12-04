@@ -67,17 +67,35 @@ export function GameTimeBar() {
   const time = useGame((s) => s.time);
   const isGm = useGame((s) => s.me?.role === 'gm');
   const [setting, setSetting] = useState(false);
+  // Bedienknöpfe der SL eingeklappt, damit die Leiste die Initiative nicht verdeckt.
+  const [open, setOpen] = useState(false);
   if (!time) return null;
   const { day } = timeParts(time.seconds);
   const phase = dayPhase(time.seconds);
   const label = t('timeNow', { day, clock: clockText(time.seconds) });
   return (
     <div className={`game-time${time.shown ? '' : ' clock-hidden'}`} data-testid="game-time">
-      <span className="game-time-now" title={t(`timePhase_${phase}`)} aria-live="polite">
-        <span aria-hidden="true">{PHASE_ICON[phase]}</span> {label}
-        {!time.shown && <span className="clock-badge">{t('clockHiddenBadge')}</span>}
-      </span>
-      {isGm && !setting && (
+      {isGm ? (
+        <button
+          type="button"
+          className="game-time-now"
+          title={`${t(`timePhase_${phase}`)} · ${t('timeControls')}`}
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open);
+            setSetting(false);
+          }}
+        >
+          <span aria-hidden="true">{PHASE_ICON[phase]}</span>{' '}
+          <span aria-live="polite">{label}</span>
+          {!time.shown && <span className="clock-badge">{t('clockHiddenBadge')}</span>}
+        </button>
+      ) : (
+        <span className="game-time-now" title={t(`timePhase_${phase}`)} aria-live="polite">
+          <span aria-hidden="true">{PHASE_ICON[phase]}</span> {label}
+        </span>
+      )}
+      {isGm && open && !setting && (
         <span className="game-time-actions">
           {TIME_STEPS.map((step) => (
             <button
@@ -111,7 +129,7 @@ export function GameTimeBar() {
           </button>
         </span>
       )}
-      {isGm && setting && <SetTimeForm time={time} onDone={() => setSetting(false)} />}
+      {isGm && open && setting && <SetTimeForm time={time} onDone={() => setSetting(false)} />}
     </div>
   );
 }

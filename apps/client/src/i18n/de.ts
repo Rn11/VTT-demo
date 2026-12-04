@@ -801,6 +801,7 @@ export const de = {
   partyRestHint: 'Rast für alle Spielercharaktere auf einmal.',
   logPartyRestShort: 'Die Gruppe hält eine kurze Rast.',
   timeNow: 'Tag {day} · {clock}',
+  timeControls: 'Klick: Spielzeit stellen',
   timeDay: 'Tag',
   timeClock: 'Uhrzeit',
   timeSet: 'Spielzeit stellen',

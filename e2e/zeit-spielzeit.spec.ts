@@ -31,6 +31,7 @@ test('Spielzeit: SL stellt vor und blendet für Spieler ein', async ({ browser }
   const gmTime = gm.getByTestId('game-time');
   await expect(gmTime).toContainText('Tag 1 · 08:00');
   await expect(player.getByTestId('game-time')).toHaveCount(0);
+  await gmTime.getByRole('button', { name: /Tag 1 · 08:00/ }).click();
 
   await gmTime.getByRole('button', { name: '+8 Std.' }).click();
   await expect(gmTime).toContainText('Tag 1 · 16:00');

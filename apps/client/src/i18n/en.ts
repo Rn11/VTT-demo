@@ -779,6 +779,7 @@ export const en: Dict = {
   partyRestHint: 'Rest for all player characters at once.',
   logPartyRestShort: 'The party takes a short rest.',
   timeNow: 'Day {day} · {clock}',
+  timeControls: 'Click: set game time',
   timeDay: 'Day',
   timeClock: 'Time',
   timeSet: 'Set game time',
