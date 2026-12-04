@@ -14,7 +14,7 @@ Siehe auch: [Spielleitung](Spielleitung.md) · [Spieler](Spieler.md)
 4. Nur Spielleitung: bei **Gehört** einen Spieler wählen oder „NSC (nur Spielleitung)“.
 5. **Anlegen** klicken, dann den Charakter anklicken, um den Bogen zu öffnen.
 
-Für D&D 5e gibt es auch den [geführten Assistenten](#geführt-erstellen-dd-5e).
+Für D&D 5e und Shadowdark gibt es geführte Assistenten ([D&D 5e](#geführt-erstellen-dd-5e), [Shadowdark](#geführt-erstellen-shadowdark)).
 
 Spieler legen Charaktere automatisch für sich selbst an. Die Vorlage lässt sich nach dem Anlegen nicht wechseln.
 
@@ -32,6 +32,20 @@ Im Dialog **+ Neuer Charakter** führt **✨ Geführt erstellen (D&D 5e)** Schri
 8. **Übersicht**: Name (SL: Besitzer), Vorschau mit TP, RK und Inventar → **Charakter erstellen**.
 
 Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten als Gesamtbonus, TP (Trefferwürfel + KO, Zwerg +1), Bewegung, Dunkelsicht, Resistenz, Übungsbonus, Zauberplätze, Übungen & Sprachen, Merkmale, Gold und das Inventar: Waffen mit Angriff, Rüstung und Schild **angelegt** ([RK automatisch](#rüstung-und-rüstungsklasse-dd-5e)), Zauber mit Grad/Rettungswurf, Klassenfähigkeiten mit Nutzungen (z. B. Kampfrausch 2, Zweiter Wind). Der Server prüft die Wahl und baut den Bogen; danach ist alles frei änderbar.
+
+### Geführt erstellen (Shadowdark)
+
+**✨ Geführt erstellen (Shadowdark)** im selben Dialog baut einen Shadowdark-Bogen der Stufe 1:
+
+1. **Attribute**: **🎲 Würfeln** – der Server würfelt 3W6 je Attribut **der Reihe nach** (ST, GE, KO, IN, WE, CH), öffentlich im Protokoll. Kein Umverteilen; neu würfeln geht (dein letzter Wurf zählt).
+2. **Abstammung**: Mensch (zusätzlicher Talentwurf), Elf, Zwerg (+2 TP, TP-Wurf mit Vorteil), Halbling (1×/Tag unsichtbar, mit Nutzung im Bogen), Goblin, Halbork.
+3. **Klasse**: Kämpfer (W8), Priester (W6), Dieb (W4), Magier (W4) mit Merkmalen und der **Talenttabelle (2W6)**.
+4. **Herkunft**: Gesinnung (rechtschaffen/neutral/chaotisch), Hintergrund (12 zur Auswahl oder eigener), Gottheit.
+5. **Zauber** (Priester 2, Magier 3) aus den Shadowdark-Zaubern Stufe 1 des Kompendiums.
+6. **Übersicht** → **Charakter erstellen**. Erst jetzt würfelt der Server **TP** (Klassenwürfel + KO, mindestens 1), **Talent** (2W6, Mensch zweimal) und **Gold** (2W6); das Ergebnis steht im Protokoll (bei NSC nur für die SL).
+
+Der Bogen enthält Attribute (Talent „+2“ schon eingerechnet), RK aus Rüstung + GE + Schild, TP, Gold, Merkmale/Talente/Sprachen im Feld **Talente**, Startausrüstung (Klassenwaffen und -rüstung plus Rucksack, 2 Fackeln, Rationen, Seil, Feuerstein) und bei Zauberwirkern eine **Zauberprobe** (W20 + Attribut) und die Zauber.
+Alle Texte und Tabellen sind **selbst geschrieben** (inoffiziell, keine Verlagstexte); nicht mit The Arcane Library, LLC verbunden.
 
 ## Wer darf was
 

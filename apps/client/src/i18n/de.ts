@@ -1135,6 +1135,7 @@ export const de = {
   logLevelUp: '{name} hat genug EP für Stufe {level}.',
   logLevelUpDone: '{name} erreicht Stufe {level}: +{hp} TP{detail}.',
   logLevelUpSpellsDone: '{name} erreicht Stufe {level}: +{hp} TP{detail}. Neue Zauber: {spells}.',
+  logSdBuilt: '{name} (Shadowdark): {hp} TP, {gold} Gold. Talent: {talents}',
   levelUp: 'Stufenaufstieg',
   levelUpReady: 'Genug EP für die nächste Stufe',
   levelUpClass: 'Klasse',
@@ -1244,6 +1245,22 @@ export const de = {
   chargenHp: 'Trefferpunkte',
   chargenAc: 'Rüstungsklasse',
   chargenItems: 'Ausrüstung: {list}',
+  chargenSdOpen: '✨ Geführt erstellen (Shadowdark)',
+  chargenSdTitle: 'Charakter erstellen (Shadowdark)',
+  chargenSdStepAncestry: 'Abstammung',
+  chargenSdStepDetails: 'Herkunft',
+  chargenSdRollLabel: 'Attribute (3W6)',
+  chargenSdRollHint:
+    'Der Reihe nach: ST, GE, KO, IN, WE, CH. Kein Wert ab 14? Einfach neu würfeln.',
+  chargenSdDeity: 'Gottheit',
+  chargenSdBackground: 'Hintergrund',
+  chargenSdCustom: 'Eigener …',
+  chargenSdSpells: 'Zauber Stufe 1 ({picked}/{n})',
+  chargenSdServerRolls:
+    'Beim Erstellen würfelt der Server öffentlich: TP {hp}, Talent 2W6 ({n}×), Gold 2W6.',
+  chargenSdTalentTable: 'Talenttabelle (2W6)',
+  chargenSdUnofficial:
+    'Inoffizielle Umsetzung mit eigenen Texten und Tabellen. Nicht mit The Arcane Library, LLC verbunden; „Shadowdark“ ist deren Marke.',
 } as const;
 
 export type Dict = { [K in keyof typeof de]: string };

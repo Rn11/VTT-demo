@@ -52,6 +52,7 @@ export * from './rest';
 export * from './armor';
 export * from './magic';
 export * from './chargen';
+export * from './chargen-sd';
 export * from './exhaustion';
 export * from './legendary';
 export * from './summons';

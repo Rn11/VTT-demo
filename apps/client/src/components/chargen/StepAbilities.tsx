@@ -32,7 +32,11 @@ const ROLL_TIMEOUT_MS = 8000;
  * Würfeln läuft auf dem Server (öffentlich im Protokoll); das Ergebnis kommt als eigene
  * Würfelnachricht zurück und wird hier erkannt.
  */
-function useAbilityRoll(onRolled: (values: number[]) => void) {
+export function useAbilityRoll(
+  onRolled: (values: number[]) => void,
+  expression: string = ABILITY_ROLL_EXPRESSION,
+  label: string = t('chargenRollLabel'),
+) {
   const messages = useGame((s) => s.messages);
   const me = useGame((s) => s.me);
   const before = useRef<Set<string> | null>(null);
@@ -45,8 +49,7 @@ function useAbilityRoll(onRolled: (values: number[]) => void) {
     if (!before.current) return;
     const seen = before.current;
     const hit = messages.find(
-      (m) =>
-        !seen.has(m.id) && m.authorId === author && m.roll?.expression === ABILITY_ROLL_EXPRESSION,
+      (m) => !seen.has(m.id) && m.authorId === author && m.roll?.expression === expression,
     );
     if (!hit?.roll) return;
     const values = scoresFromRoll(hit.roll);
@@ -54,7 +57,7 @@ function useAbilityRoll(onRolled: (values: number[]) => void) {
     before.current = null;
     setWaiting(false);
     handler.current(values);
-  }, [messages, author]);
+  }, [messages, author, expression]);
 
   // Kein Ergebnis (Fehler, Verbindung): Knopf wieder freigeben.
   useEffect(() => {
@@ -69,7 +72,7 @@ function useAbilityRoll(onRolled: (values: number[]) => void) {
   const roll = () => {
     before.current = new Set(messages.map((m) => m.id));
     setWaiting(true);
-    send({ type: 'dice.roll', expression: ABILITY_ROLL_EXPRESSION, label: t('chargenRollLabel') });
+    send({ type: 'dice.roll', expression, label });
   };
   return { roll, waiting };
 }

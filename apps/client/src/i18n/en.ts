@@ -1111,6 +1111,7 @@ export const en: Dict = {
   logLevelUp: '{name} has enough XP for level {level}.',
   logLevelUpDone: '{name} reaches level {level}: +{hp} HP{detail}.',
   logLevelUpSpellsDone: '{name} reaches level {level}: +{hp} HP{detail}. New spells: {spells}.',
+  logSdBuilt: '{name} (Shadowdark): {hp} HP, {gold} gold. Talent: {talents}',
   levelUp: 'Level up',
   levelUpReady: 'Enough XP for the next level',
   levelUpClass: 'Class',
@@ -1220,4 +1221,20 @@ export const en: Dict = {
   chargenHp: 'Hit points',
   chargenAc: 'Armor class',
   chargenItems: 'Equipment: {list}',
+  chargenSdOpen: '✨ Guided creation (Shadowdark)',
+  chargenSdTitle: 'Create character (Shadowdark)',
+  chargenSdStepAncestry: 'Ancestry',
+  chargenSdStepDetails: 'Origin',
+  chargenSdRollLabel: 'Abilities (3d6)',
+  chargenSdRollHint:
+    'In order: STR, DEX, CON, INT, WIS, CHA. No score of 14 or more? Just roll again.',
+  chargenSdDeity: 'Deity',
+  chargenSdBackground: 'Background',
+  chargenSdCustom: 'Custom …',
+  chargenSdSpells: 'Tier 1 spells ({picked}/{n})',
+  chargenSdServerRolls:
+    'On creation the server rolls in the open: HP {hp}, talent 2d6 ({n}×), gold 2d6.',
+  chargenSdTalentTable: 'Talent table (2d6)',
+  chargenSdUnofficial:
+    'Unofficial implementation with original texts and tables. Not affiliated with The Arcane Library, LLC; “Shadowdark” is their trademark.',
 };
