@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import { useGame } from '../../lib/store';
+import { send } from '../../lib/socket';
 import { HpQuick } from '../HpQuick';
 import { Icon } from '../Icon';
 
@@ -21,6 +22,7 @@ export function SelectedTokenChip() {
       .map((x) => x!.name || '?')
       .join(', '),
   );
+  const moves = useGame((s) => (s.selectedTokenId ? (s.moveCounts[s.selectedTokenId] ?? 0) : 0));
   const tab = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
   if (!tok || (gm && tab === 'scene')) return null;
@@ -35,6 +37,16 @@ export function SelectedTokenChip() {
             <span className="muted"> {t('selectedMore', { n: String(more) })}</span>
           )}
         </span>
+        {(gm || own) && moves > 0 && !tok.locked && (
+          <button
+            type="button"
+            className="small"
+            title={t('undoMoveHint')}
+            onClick={() => send({ type: 'token.undoMove', id: tok.id })}
+          >
+            ↶ {t('undoMove')}
+          </button>
+        )}
         {gm && (
           <button type="button" className="small" onClick={() => setTab('scene')}>
             <Icon name="pencil" /> {t('editToken')}

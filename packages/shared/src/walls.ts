@@ -173,3 +173,16 @@ export function distanceToSegment(px: number, py: number, w: Wall): number {
 
 /** Spieler erreichen eine Tür nur mit eigener Figur in dieser Nähe (Felder ab Figurrand). */
 export const DOOR_REACH_CELLS = 1.5;
+
+/** Schneidet irgendeine Teilstrecke des Pfads eine Wand? */
+export function pathCrossesWall(
+  points: readonly { x: number; y: number }[],
+  walls: readonly Wall[],
+): boolean {
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    if (crossesWall(a.x, a.y, b.x, b.y, walls)) return true;
+  }
+  return false;
+}

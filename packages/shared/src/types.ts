@@ -448,6 +448,8 @@ export type ServerMessage =
   | { type: 'ping'; from: string; sceneId: string; x: number; y: number; focus: boolean }
   | { type: 'ruler'; from: string; sceneId: string; line: RulerLine | null }
   | { type: 'combat'; state: Combat }
+  /** Abgeschlossene Bewegung: Figur gleitet die Punkte ab (Start bis Ziel; undo = Rücknahme). */
+  | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }
   | { type: 'time'; state: GameTime | null }
   | { type: 'presence'; online: string[] }
   /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */

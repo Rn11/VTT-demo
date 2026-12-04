@@ -65,6 +65,23 @@ export function moveMeters(
   return round1(cells * metersPerCell);
 }
 
+/** Strecke entlang eines Pfads (Summe der Teilstrecken, Meter). */
+export function pathMeters(
+  points: readonly { x: number; y: number }[],
+  gridSize: number,
+  metersPerCell: number,
+): number {
+  let sum = 0;
+  for (let i = 1; i < points.length; i++)
+    sum += moveMeters(points[i - 1]!, points[i]!, gridSize, metersPerCell);
+  return round1(sum);
+}
+
+/** Aufeinanderfolgende gleiche Punkte entfernen. */
+export function dedupePath<P extends { x: number; y: number }>(points: readonly P[]): P[] {
+  return points.filter((p, i) => i === 0 || p.x !== points[i - 1]!.x || p.y !== points[i - 1]!.y);
+}
+
 /** Übrige Bewegung (nie negativ). */
 export function movementLeft(limit: number, moved: number): number {
   return Math.max(0, round1(limit - moved));
