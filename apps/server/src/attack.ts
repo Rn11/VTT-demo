@@ -1,5 +1,5 @@
 import {
-  armorStealthDisadvantage,
+  armorDisadvantageFields,
   type AttackAdvantage,
   type AttackKind,
   type AttackRange,
@@ -201,10 +201,10 @@ export function attacker(
   tokens: Token[];
   players: boolean;
   exhaustion: number;
-  /** Angelegte Rüstung gibt Nachteil auf Heimlichkeit. */
-  stealthDis: boolean;
+  /** Bogenfelder, auf deren Proben die angelegte Rüstung Nachteil gibt. */
+  armorDis: string[];
 } {
-  if (!as) return { conditions: [], tokens: [], players: false, exhaustion: 0, stealthDis: false };
+  if (!as) return { conditions: [], tokens: [], players: false, exhaustion: 0, armorDis: [] };
   const c = getOne(ctx.db, 'characters', toCharacter, as, ctx.advId);
   if (c) {
     const tokens = scene
@@ -215,7 +215,7 @@ export function attacker(
       tokens,
       players: c.ownerPlayerId !== null,
       exhaustion: exhaustionLevel(c.values),
-      stealthDis: armorStealthDisadvantage(c),
+      armorDis: armorDisadvantageFields(c),
     };
   }
   const tok = getOne(ctx.db, 'tokens', toToken, as, ctx.advId);
@@ -227,7 +227,7 @@ export function attacker(
     tokens: tok && tok.sceneId === scene?.id ? [tok] : [],
     players: tok ? playerSide(ctx, tok) : false,
     exhaustion: exhaustionLevel(sheet?.values),
-    stealthDis: armorStealthDisadvantage(sheet),
+    armorDis: armorDisadvantageFields(sheet),
   };
 }
 

@@ -315,9 +315,15 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
         ],
       },
       {
+        title: 'Proben',
+        fields: [bonus('stealth', 'Heimlichkeit', 'dex'), bonus('swim', 'Schwimmen', 'str')],
+      },
+      {
         title: 'Kampf',
         fields: [
           num('ac', 'Rüstungsklasse'),
+          num('acBonus', 'RK-Bonus (Talente)'),
+          { key: 'acAuto', label: 'RK aus Ausrüstung', type: 'check' },
           num('hpMax', 'TP maximal'),
           num('hp', 'TP aktuell'),
           { key: 'luck', label: 'Glücksmarke', type: 'check' },

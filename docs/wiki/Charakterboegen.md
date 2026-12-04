@@ -228,6 +228,8 @@ Das erste Anlegen setzt den Haken **RK aus Ausrüstung** (Abschnitt Kampf). Dann
 
 **🔮 Magierrüstung:** Steht der Zauber „Magierrüstung“ (bzw. „Mage Armor“) einsatzbereit im Bogen und ist keine Rüstung angelegt, zeigt die Aufschlüsselung **Magierrüstung wirken**. Das verbraucht den niedrigsten freien Zauberplatz (ohne eingetragene Plätze nichts, z. B. Schriftrolle), schaltet die RK-Automatik ein und rechnet 13 + GE. Die Wirkung endet beim Anlegen einer Rüstung, mit einer langen Rast oder per **Beenden**.
 
+**Shadowdark:** Gleicher 🛡-Knopf. **Lederrüstung** 11 + GE, **Kettenhemd** 13 + GE, **Plattenpanzer** 15 (ohne GE), **Schild** +2; keine Stärke-Hürde. Dazu zählt das Feld **RK-Bonus (Talente)** (die geführte Erstellung trägt Talente wie „+1 RK“ dort ein). Kettenhemd und Plattenpanzer geben Nachteil auf die Proben **Heimlichkeit** und **Schwimmen** (Abschnitt Proben, leer = GE- bzw. ST-Modifikator); im Plattenpanzer kann man laut Hinweis gar nicht schwimmen, die SL entscheidet. Mit „Mithril-“ vor dem Namen fallen die Nachteile weg.
+
 **Selbst eintragen:** Wer die RK von Hand ändert (andere Zauber, Hausregeln), schaltet die Automatik ab; der Haken lässt sich jederzeit wieder setzen. Alte Bögen ohne angelegte Rüstung bleiben, wie sie sind, bis jemand etwas anlegt oder den Haken setzt.
 
 ### Magische Gegenstände (D&D 5e)

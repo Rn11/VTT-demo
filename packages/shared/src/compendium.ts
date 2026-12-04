@@ -398,9 +398,14 @@ function entryMagic(e: CompendiumEntry): { magic?: MagicProps } {
   return Object.keys(magic).length ? { magic } : {};
 }
 
-/** Rüstung/Schild aus der Kurzinfo (nur D&D-5e-Gegenstände). */
+/** Rüstung/Schild aus Name bzw. Kurzinfo (D&D 5e; Shadowdark nur am Namen). */
 function entryArmor(e: CompendiumEntry): Pick<SheetItem, 'armor'> {
-  if (e.kind !== 'item' || e.system !== 'dnd5e') return {};
+  if (e.kind !== 'item') return {};
+  if (e.system === 'shadowdark') {
+    const sd = armorByName(e.nameEn, e.system) ?? armorByName(e.name, e.system);
+    return sd ? { armor: sd } : {};
+  }
+  if (e.system !== 'dnd5e') return {};
   const armor =
     armorByName(e.nameEn) ?? armorByName(e.name) ?? armorFromMeta(`${e.meta} · ${e.text}`);
   return armor ? { armor } : {};

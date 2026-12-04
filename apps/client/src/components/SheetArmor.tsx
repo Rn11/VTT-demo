@@ -24,7 +24,8 @@ const UNARMORED: Record<UnarmoredKind, TextKey> = {
 const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`);
 
 /**
- * RK-Aufschlüsselung über dem Inventar (D&D 5e), mit Hinweisen zu Stärke und Heimlichkeit
+ * RK-Aufschlüsselung über dem Inventar (D&D 5e, Shadowdark), mit Hinweisen zu Stärke,
+ * Heimlichkeit und Schwimmen
  * (beides rechnet der Server ein) und dem Schalter für Magierrüstung.
  */
 export function SheetArmor({ c, editable }: { c: Character; editable: boolean }) {
@@ -32,7 +33,7 @@ export function SheetArmor({ c, editable }: { c: Character; editable: boolean })
   const auto = c.values['acAuto'] === true;
   const mage = c.values[MAGE_ARMOR_KEY] === true;
   const spell = mageArmorSpell(c);
-  if (!auto && !mage && !spell && !c.items.some((it) => armorOf(it))) return null;
+  if (!auto && !mage && !spell && !c.items.some((it) => armorOf(it, c.templateId))) return null;
   const ac = computeAc(c);
   const penalty = armorSpeedPenalty(c);
   const cast = spell && !mage && !ac.armor ? mageArmorCast(c) : null;
@@ -44,6 +45,7 @@ export function SheetArmor({ c, editable }: { c: Character; editable: boolean })
       : t(UNARMORED[ac.unarmored ?? 'base']),
     ...(ac.shield ? [`${ac.shield.name} +${ac.shield.bonus}`] : []),
     ...ac.magic.map((m) => `✨ ${m.name} +${m.bonus}`),
+    ...(ac.bonus ? [t('acTalentBonus', { n: signed(ac.bonus) })] : []),
   ];
   return (
     <div className="sheet-armor small" data-testid="sheet-armor">
@@ -55,6 +57,11 @@ export function SheetArmor({ c, editable }: { c: Character; editable: boolean })
         </div>
       )}
       {ac.stealthDis && <div className="warn">⚠ {t('acStealth')}</div>}
+      {ac.swim && (
+        <div className="warn" data-testid="armor-swim">
+          ⚠ {t(ac.swim === 'no' ? 'acNoSwim' : 'acSwim')}
+        </div>
+      )}
       {editable && spell && !mage && !ac.armor && (
         <div>
           <button

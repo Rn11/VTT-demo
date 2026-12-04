@@ -1,5 +1,5 @@
 import { applyAdvantage, type Advantage, type RollResult } from './dice';
-import { armorStealthDisadvantage, STEALTH_KEY } from './armor';
+import { armorCheckDisadvantage } from './armor';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
 import { magicValues } from './magic';
 import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
@@ -92,8 +92,8 @@ export function checkRoll(
   const kind = sheetRollKind(field);
   // Kein W20 (z. B. Mörk Borg W20+Wert zählt, freie Würfel nicht): Ausdruck bleibt.
   if (!kind) return { expression: base, target: null };
-  // Rüstung mit Heimlichkeits-Nachteil wirkt wie Erschöpfung (hebt Vorteil auf).
-  const armorDis = key === STEALTH_KEY && armorStealthDisadvantage(c);
+  // Rüstung mit Heimlichkeits-/Schwimm-Nachteil wirkt wie Erschöpfung (hebt Vorteil auf).
+  const armorDis = armorCheckDisadvantage(c, key);
   const effective = exhaustionMode(mode, exhaustionLevel(values), kind, armorDis);
   return { expression: applyAdvantage(base, effective), target: null };
 }

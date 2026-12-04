@@ -1,6 +1,5 @@
 import { randomInt } from 'node:crypto';
 import {
-  STEALTH_KEY,
   EXHAUSTION_DEAD,
   effectiveHpMax,
   exhaustedExpression,
@@ -1482,11 +1481,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const characterName = speakerName(ctx, msg.as);
       // W20-Wurf vom Bogen: Erschöpfung des Sprechers gibt Nachteil (Attribut ab 1, sonst ab 3).
       // Segnen/Verderben: ±1W4 auf Angriffs- und Rettungswürfe vom Bogen.
-      // Heimlichkeit in Rüstung mit Nachteil (Bogenfeld `stealth`).
+      // Heimlichkeit (Shadowdark auch Schwimmen) in Rüstung mit Nachteil (Bogenfeld).
       const plainExpression = (m: typeof msg): string => {
         if (!m.rollKind || !m.as) return m.expression;
         const who = attacker({ db, advId }, null, m.as);
-        const armorDis = m.rollKind === 'check' && m.field === STEALTH_KEY && who.stealthDis;
+        const armorDis =
+          m.rollKind === 'check' && m.field !== undefined && who.armorDis.includes(m.field);
         return (
           exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis) +
           (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as)))

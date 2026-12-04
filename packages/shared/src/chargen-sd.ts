@@ -161,6 +161,8 @@ function gearItem(key: SdGearKey, qty: number, lang: Lang): SheetItem {
     uses: null,
     usesMax: null,
     ...(g.weapon ? { weapon: g.weapon } : {}),
+    // Startrüstung und Schild sind angelegt (RK-Automatik rechnet damit).
+    ...(g.armor || g.shield ? { equipped: true } : {}),
   };
 }
 
@@ -255,6 +257,8 @@ export function buildShadowdark(c: SdChoice, rolls: SdRolls, lang: Lang = 'de'):
     ...(c.deity ? { deity: c.deity } : {}),
     ...scores,
     ac: sdArmorClass(c.cls, mod('dex'), talentAc),
+    acAuto: true,
+    ...(talentAc ? { acBonus: talentAc } : {}),
     hpMax: hp,
     hp,
     luck: false,

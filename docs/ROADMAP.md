@@ -221,5 +221,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 82. ✓ **[+] Rüstungsregeln automatisch (D&D 5e):** Rüstung mit Heimlichkeits-Nachteil würfelt Heimlichkeit (Bogen,
     angeforderte Probe, Verstecken) mit Nachteil; schwere Rüstung ohne genug Stärke kostet 3 m Bewegung im Kampf
     (Zwerge ausgenommen). 🔮 Magierrüstung aus dem Bogen wirken: Zauberplatz, RK 13 + GE, endet mit Rüstung/langer Rast.
+83. ✓ **[+] Rüstung in Shadowdark:** 🛡 Anlegen auch im Shadowdark-Bogen, RK aus Lederrüstung/Kettenhemd/Plattenpanzer,
+    Schild und Talent-Bonus (neues Feld „RK-Bonus (Talente)“). Neue Proben Heimlichkeit/Schwimmen würfeln in Rüstung
+    automatisch mit Nachteil, Mithril ohne Nachteile. Geführte Erstellung legt Startrüstung an.
 
 ## Später / offen

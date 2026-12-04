@@ -4,6 +4,7 @@ import {
   acAfterUpdate,
   armorSpeedPenalty,
   armorStealthDisadvantage,
+  armorDisadvantageFields,
   checkRoll,
   mageArmorCast,
   mageArmorSpell,
@@ -142,8 +143,8 @@ describe('RK-Automatik', () => {
   it('abgeschaltet bleibt abgeschaltet; andere Systeme ohne Automatik', () => {
     const off = sheet({ dex: 14, ac: 19, acAuto: false }, []);
     expect(acAfterUpdate(off, { ...off, items: armorOn })).toEqual({});
-    const sd = { ...sheet({ dex: 14 }), templateId: 'shadowdark' };
-    expect(acAfterUpdate(sd, { ...sd, items: armorOn })).toEqual({});
+    const mb = { ...sheet({ dex: 14 }), templateId: 'morkborg' };
+    expect(acAfterUpdate(mb, { ...mb, items: armorOn })).toEqual({});
   });
 });
 
@@ -210,5 +211,63 @@ describe('Rüstungsregeln: Heimlichkeit, Stärke, Magierrüstung', () => {
     const c = sheet({ mageArmor: true, hpMax: 10, hp: 3, dex: 14, acAuto: true, ac: 15 });
     expect(restSheet(c, 'long').values).toMatchObject({ mageArmor: false, ac: 12 });
     expect(restSheet(c, 'short').values['mageArmor']).toBe(true);
+  });
+});
+
+describe('Shadowdark-Rüstung', () => {
+  const sd = (values: Character['values'], items: SheetItem[] = []): Sheet => ({
+    templateId: 'shadowdark',
+    values,
+    items,
+  });
+
+  it('kennt eigene Rüstungsliste, Mithril ohne Nachteile', () => {
+    expect(armorByName('Chainmail', 'shadowdark')).toEqual({
+      category: 'medium',
+      base: 13,
+      stealth: true,
+      swim: 'dis',
+    });
+    expect(armorByName('Plattenpanzer', 'shadowdark')).toMatchObject({ base: 15, swim: 'no' });
+    expect(armorByName('Mithril-Kettenhemd', 'shadowdark')).toEqual({
+      category: 'medium',
+      base: 13,
+    });
+    expect(armorByName('Mithral plate mail +1', 'shadowdark')).toEqual({
+      category: 'heavy',
+      base: 16,
+    });
+    expect(armorByName('Chainmail')).toBeNull();
+  });
+
+  it('rechnet GES voll (außer Platte), Schild und Talent-Bonus, ohne Stärke-Hürde', () => {
+    const v = { dex: 16, str: 3, acBonus: 1 };
+    const chain = computeAc(sd(v, [item('Kettenhemd', true), item('Schild', true)]));
+    expect(chain).toMatchObject({ ac: 19, strNeed: null, stealthDis: true, swim: 'dis', bonus: 1 });
+    expect(computeAc(sd({ dex: 16 }, [item('Plate mail', true)])).ac).toBe(15);
+    expect(computeAc(sd({ dex: 14, class: 'Barbar' })).ac).toBe(12);
+    expect(computeAc(sheet({ dex: 16, acBonus: 3 }, [item('Kettenhemd', true)])).ac).toBe(15);
+  });
+
+  it('würfelt Heimlichkeit und Schwimmen in Rüstung mit Nachteil', () => {
+    const c = sd({ dex: 14, str: 12 }, [item('Kettenhemd', true)]);
+    expect(armorDisadvantageFields(c)).toEqual(['stealth', 'swim']);
+    expect(checkRoll(c, 'stealth')!.expression).toBe('2d20kl1+2');
+    expect(checkRoll(c, 'swim')!.expression).toBe('2d20kl1+1');
+    expect(checkRoll(c, 'dex')!.expression).toBe('d20+2');
+    const mithral = sd({ dex: 14 }, [item('Mithril-Kettenhemd', true)]);
+    expect(checkRoll(mithral, 'stealth')!.expression).toBe('d20+2');
+  });
+
+  it('Anlegen in Shadowdark legt andere Rüstung ab und schaltet Automatik ein', () => {
+    const before = sd({ dex: 12 }, [item('Lederrüstung', true), item('Chainmail')]);
+    const items = equipItem(before.items, 1, true, 'shadowdark');
+    expect(items.map((it) => !!it.equipped)).toEqual([false, true]);
+    expect(acAfterUpdate(before, { ...before, items })).toEqual({ acAuto: true, ac: 14 });
+  });
+
+  it('Kompendium-Rüstung trägt Shadowdark-Werte', () => {
+    const e = builtinEntry('sd-i-plate');
+    expect(e && entryToSheetItem(e).armor).toMatchObject({ category: 'heavy', base: 15 });
   });
 });
