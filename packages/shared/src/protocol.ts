@@ -527,6 +527,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'combat.dash',
   'combat.economy',
   'combat.standard',
+  'combat.maneuver',
   'clock.tick',
   'deck.draw',
   'journal.create',

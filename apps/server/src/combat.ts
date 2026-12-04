@@ -14,6 +14,7 @@ import {
   type CombatEffect,
   type Combatant,
   placeFollowers,
+  grapplerOf,
 } from '@vtt/shared';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
@@ -23,6 +24,7 @@ import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
+import { maneuver, releaseAll } from './maneuver';
 import { endConcentration, endReadied } from './concentration';
 import { combatBuffCasters, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
@@ -272,6 +274,8 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
     }
     case 'combat.end':
       save(ctx, { active: false, round: 0, currentId: null, combatants: [] });
+      // Griffe enden mit dem Kampf.
+      releaseAll(ctx, combat);
       for (const c of combat.combatants) if (c.readied?.spell) lapseReadied(ctx, c);
       // Effekte enden mit dem Kampf, ihre Zustände ebenso.
       for (const c of combat.combatants)
@@ -367,6 +371,21 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       if (!cur) throw new ActionError('notFound', { what: 'combatant' });
       if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
       save(ctx, standardAction(ctx, combat, cur, msg));
+      return;
+    }
+    case 'combat.maneuver': {
+      if (!combat.active) throw new ActionError('noCombat');
+      // Loslassen: wer die Figur hält, jederzeit; sonst die Figur am Zug.
+      const cur =
+        msg.maneuver === 'release' && msg.targetId
+          ? grapplerOf(combat, msg.targetId)
+          : combat.combatants.find((c) => c.id === combat.currentId);
+      if (!cur)
+        throw new ActionError(msg.maneuver === 'release' ? 'notGrappling' : 'notFound', {
+          what: 'combatant',
+        });
+      if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
+      save(ctx, maneuver(ctx, combat, cur, msg));
       return;
     }
     case 'combat.economy': {

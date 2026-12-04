@@ -91,6 +91,7 @@ import {
 } from './movement';
 import { planSpend, type EconomyCtx } from './economy';
 import { planRelease } from './standard';
+import { dragGrappled } from './maneuver';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { handleDeck, type DeckMessage } from './decks';
@@ -1009,8 +1010,13 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       }
       update(db, 'tokens', msg.id, to);
       rooms.broadcastEntity(advId, 'token', { ...t, ...to });
-      const counted = plan && countMove(adv.combat, plan);
-      if (!plan || !counted) return;
+      // Gepackte Figuren ziehen mit (im Kampf).
+      const dragged = adv.combat.active ? dragGrappled(ctx, adv.combat, t, to, sc) : adv.combat;
+      const counted = plan && countMove(dragged, plan);
+      if (!plan || !counted) {
+        if (dragged !== adv.combat) saveCombat(db, rooms, advId, dragged);
+        return;
+      }
       saveCombat(db, rooms, advId, counted);
       // Rückzug: keine Gelegenheitsangriffe bis Zugende.
       if (plan.combatant.disengage) return;

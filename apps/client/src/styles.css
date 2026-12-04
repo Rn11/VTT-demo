@@ -3040,6 +3040,16 @@ button {
 .std-badge {
   animation: std-badge-in 0.25s ease-out;
 }
+.std-badge.grapple {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.grapple-release {
+  padding: 0 3px;
+  font-size: 0.9em;
+  line-height: 1.2;
+}
 @keyframes std-badge-in {
   from {
     opacity: 0;

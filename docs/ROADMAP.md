@@ -191,5 +191,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 72. ✓ **[+] Monster-Spezialfähigkeiten (D&D 5e):** Mehrfachangriff als ein Knopf, Aufladung (W6 zu Zugbeginn, nur SL),
     Flächenangriffe schalten ohne Ziele auf Kegel/Explosion, legendäre Aktionen (Vorrat, nur fremde Züge, frisch zu
     Zugbeginn) und legendäre Resistenz (automatisch). SRD: Ausgewachsener Roter Drache.
+73. ✓ **[+] Packen und Stoßen (D&D 5e):** 🤼 Packen, ⤵ Umstoßen, ⇥ Wegstoßen ersetzen je einen Angriff
+    (vergleichende Probe Athletik gegen Athletik/Akrobatik auf dem Server, höchstens eine Größe größer). Gepackte
+    ziehen mit, Bewegung halb; ✋ Loslassen, 🔓 Befreien (Aktion), Kampfende löst alle Griffe.
 
 ## Später / offen

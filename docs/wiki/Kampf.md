@@ -320,6 +320,17 @@ Neben 👣/🏃 der Figur am Zug (SL oder Besitzer): fünf Knöpfe. Jede verbrau
 - Rückzug endet am Zugende; Ausweichen, Helfen und Bereithalten zu Beginn des nächsten eigenen Zugs.
 - Sichtbarkeit: Hilft jemand gegen eine Figur, die ein Spieler nicht sieht, erfährt der Spieler das Ziel nicht; das Protokoll ist dann verdeckt.
 
+## Packen und Stoßen
+
+Neben den Standardaktionen stehen an der Figur am Zug drei weitere Knöpfe. Erst ein fremdes Ziel direkt daneben auswählen.
+
+- **🤼 Packen**, **⤵ Umstoßen**, **⇥ Wegstoßen** ersetzen je **einen Angriff** der Angriffsaktion (mit Zusätzlichem Angriff/Mehrfachangriff bleiben die übrigen Angriffe). Der Server würfelt eine vergleichende Probe: **Athletik** des Angreifers gegen die bessere von **Athletik/Akrobatik** des Ziels; Gleichstand = misslungen.
+- Das Ziel darf höchstens **eine Größenkategorie größer** sein (Figurengröße auf der Karte: ½ winzig, 1 klein/mittel, 2 groß, 3 riesig, 4 gigantisch).
+- Erfolg: **gepackt** (Bewegungsrate 0), **liegend** bzw. **1,5 m weggestoßen** (nicht durch Wände). Wegstoßen aus der Reichweite des Packenden löst dessen Griff.
+- Wer jemanden gepackt hält, bewegt sich **halb so schnell** (außer das Ziel ist zwei Kategorien kleiner); die gepackte Figur **zieht mit**. 🤼 am Eintrag zeigt, wen die Figur hält, **✋** lässt los (frei, jederzeit).
+- **🔓 Befreien** (Aktion, nur wenn gepackt): Athletik/Akrobatik gegen die Athletik des Packenden. Wurde „gepackt“ von Hand gesetzt, würfelt die Figur und die SL entscheidet.
+- Kampfende löst alle Griffe. Spieler erfahren nicht, welche unsichtbaren Figuren gepackt sind.
+
 ## Reaktionszauber: Schild und Gegenzauber
 
 Nur D&D 5e, nur im laufenden Kampf. Der Server bietet den Zauber direkt am Protokolleintrag an; Annehmen kostet die **Reaktion** und einen **Zauberplatz** (niedrigster freier, Grad 1+ bzw. 3+). Voraussetzung: Fähigkeit „Schild“/„Shield“ bzw. „Gegenzauber“/„Counterspell“ im Bogen (z. B. aus dem Kompendium), freier Platz, Reaktion frei, Figur wach (nicht bewusstlos, gelähmt, betäubt, tot). Das Angebot gilt nur in der Kampfrunde, in der es entstand.

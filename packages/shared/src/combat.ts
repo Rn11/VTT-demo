@@ -4,6 +4,7 @@ import type { SaveAbility } from './save';
 import { ECONOMY_SLOTS, type ActionUse } from './economy';
 import { MAX_TRIGGER, STANDARD_ACTIONS, readiedSchema, type Readied } from './standard';
 import { legendaryMessage } from './legendary';
+import { maneuverMessage } from './maneuver';
 
 /** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
 export interface CombatEffect {
@@ -60,6 +61,8 @@ export interface Combatant {
   legendaryResist?: number;
   /** Initiative wie der Wirker (Bogen- bzw. Figuren-ID): steht direkt hinter ihm. */
   follows?: string;
+  /** Gepackte Figuren (IDs); Kampfende oder Abstand lösen den Griff. */
+  grapples?: string[];
 }
 
 export interface Combat {
@@ -137,6 +140,8 @@ export const combatMessages = [
     rounds: z.number().int().min(1).max(100),
   }),
   z.object({ type: z.literal('combat.effect.remove'), id, effectId: id }),
+  /** Packen, Stoßen, Befreien, Loslassen (D&D 5e). */
+  maneuverMessage,
   /** Legendäre Aktion eines Monsters außerhalb seines Zugs (nur SL). */
   legendaryMessage,
 ] as const;

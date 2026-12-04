@@ -71,6 +71,20 @@ const TEXTS = {
     'Der bereitgehaltene Zauber ist verloren (Konzentration unterbrochen).',
     'The readied spell is lost (concentration broken).',
   ],
+  maneuverTarget: [
+    'Packen/Stoßen: erst ein fremdes Ziel auf der Karte auswählen.',
+    'Grapple/Shove: select another creature on the map first.',
+  ],
+  maneuverTooFar: [
+    '{name} steht nicht direkt neben dem Ziel (1,5 m).',
+    '{name} is not next to the target (5 ft).',
+  ],
+  maneuverTooLarge: [
+    'Das Ziel ist mehr als eine Größenkategorie größer.',
+    'The target is more than one size larger.',
+  ],
+  notGrappling: ['Diese Figur wird nicht festgehalten.', 'Nobody is holding this creature.'],
+  notGrappled: ['Die Figur ist nicht gepackt.', 'The creature is not grappled.'],
   helpTarget: [
     'Helfen: erst ein Ziel auf der Karte auswählen.',
     'Help: select a target on the map first.',
