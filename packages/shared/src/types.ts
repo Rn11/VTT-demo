@@ -251,6 +251,8 @@ export interface SheetItem {
   attuned?: boolean;
   /** Zauber (D&D 5e, vorbereitende Klassen): vorbereitet; fehlt = noch nie vorbereitet. */
   prepared?: boolean;
+  /** Immer vorbereitet (Domänen-/Eidzauber); zählt nicht zur Grenze, setzt nur Server/SL. */
+  alwaysPrepared?: boolean;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */

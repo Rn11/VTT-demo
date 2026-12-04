@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { LevelUpError, levelUpSpellOptions, planLevelUp, spellKeyOf, spellPicks } from '../src';
+import {
+  LevelUpError,
+  alwaysPreparedKeys,
+  levelUpItems,
+  levelUpSpellOptions,
+  planLevelUp,
+  spellKeyOf,
+  spellPicks,
+} from '../src';
 
 const dnd = (values: Record<string, string | number>, items: { name: string }[] = []) => ({
   templateId: 'dnd5e',
@@ -85,5 +93,44 @@ describe('Neue Zauber beim Stufenaufstieg', () => {
 
   it('Klassen ohne Zauber: keine Auswahl', () => {
     expect(planLevelUp(dnd({ class: 'Kämpfer 4' }), { cls: 'fighter' }).spellPick).toBeNull();
+  });
+
+  it('Tausch: nur bekannte Zauber ab Grad 1 gegen angebotene, nicht für Magier', () => {
+    const c = dnd({ class: 'Barde 4', cha: 14 }, [
+      { name: 'Lachen', level: 1 } as { name: string },
+      { name: 'Spott', level: 0 } as { name: string },
+    ]);
+    const plan = planLevelUp(c, { cls: 'bard', swap: { out: 'Lachen', in: 'hold-person' } });
+    expect(plan.swapPick).toBe(true);
+    expect(plan.swapOut).toBe('Lachen');
+    expect(plan.swapIn).toBe('Person festhalten');
+    expect(levelUpItems(c.items, plan).map((i) => i.name)).toEqual(['Spott', 'Person festhalten']);
+    // Zaubertrick tauschen oder unbekannter Zauber: abgelehnt.
+    expect(() =>
+      planLevelUp(c, { cls: 'bard', swap: { out: 'Spott', in: 'hold-person' } }),
+    ).toThrow(LevelUpError);
+    expect(() => planLevelUp(c, { cls: 'bard', swap: { out: 'Lachen', in: 'nope' } })).toThrow(
+      LevelUpError,
+    );
+    const w = dnd({ class: 'Magier 4', int: 14 }, [
+      { name: 'Schild', level: 1 } as { name: string },
+    ]);
+    expect(planLevelUp(w, { cls: 'wizard' }).swapPick).toBe(false);
+    expect(() =>
+      planLevelUp(w, { cls: 'wizard', swap: { out: 'Schild', in: 'fireball' } }),
+    ).toThrow(LevelUpError);
+  });
+
+  it('Eidzauber ab Paladin 3 mit Eid der Hingabe', () => {
+    const p = dnd({ class: 'Paladin 2', cha: 14 });
+    const plan = planLevelUp(p, { cls: 'paladin', sub: 'Hingabe' });
+    expect(plan.items.filter((i) => i.alwaysPrepared).map((i) => i.name)).toEqual([
+      'Schutz vor Gut und Böse',
+      'Heiligtum',
+    ]);
+    expect(
+      planLevelUp(p, { cls: 'paladin', sub: 'Rache' }).items.some((i) => i.alwaysPrepared),
+    ).toBe(false);
+    expect(alwaysPreparedKeys('cleric', 9)).toHaveLength(10);
   });
 });

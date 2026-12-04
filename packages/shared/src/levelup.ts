@@ -15,12 +15,18 @@ import {
 import { AsiCapError, applyAsi, asiChoiceSchema, type AbilityChange, type AsiChoice } from './asi';
 import { DRACONIC_HP_PER_LEVEL, SUBCLASSES, SUBCLASS_MAX_CHARS } from './subclasses';
 import {
+  SWAP_CLASSES,
+  isSwappable,
   levelUpSpellOptions,
   pickedSpells,
+  spellEntry,
   spellItem,
   spellPicks,
+  swappedSpell,
   type SpellPicks,
+  type SpellSwap,
 } from './levelup-spells';
+import { alwaysPreparedKeys } from './domain-spells';
 import type { CompendiumEntry } from './compendium';
 
 export * from './levelup-data';
@@ -41,6 +47,7 @@ export type HpMode = 'roll' | 'average' | 'fixed';
 export const HP_FIXED_MAX = 99;
 const SPELL_KEY_MAX = 64;
 const SPELL_PICKS_MAX = 12;
+const SPELL_NAME_MAX = 80;
 
 export const levelUpMessages = [
   /** Eigener Bogen (SL: alle) steigt eine Stufe auf. `cls` nur D&D 5e, `die` ohne SRD-Klasse. */
@@ -67,6 +74,13 @@ export const levelUpMessages = [
     asi: asiChoiceSchema.optional(),
     /** Neue Zaubertricks/Zauber (Kompendium-Schlüssel ohne `srd-s-`). */
     spells: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(SPELL_PICKS_MAX).optional(),
+    /** Bekannten Zauber tauschen (Barde, Hexenmeister, Waldläufer, Zauberer). */
+    swap: z
+      .object({
+        out: z.string().trim().min(1).max(SPELL_NAME_MAX),
+        in: z.string().min(1).max(SPELL_KEY_MAX),
+      })
+      .optional(),
   }),
 ] as const;
 
@@ -253,8 +267,15 @@ export interface LevelUpPlan {
   /** Neue Zauber dieser Klassenstufe (null = keine Zauberklasse) und ihre Auswahl. */
   spellPick: SpellPicks | null;
   spellOptions: CompendiumEntry[];
-  /** Gewählte Zauber als neue Bogeneinträge. */
+  /** Neue Bogeneinträge: gewählte, eingetauschte und Domänen-/Eidzauber. */
   items: SheetItem[];
+  /** Tausch möglich (Klasse mit bekannten Zaubern) und gewählter alter Zauber. */
+  swapPick: boolean;
+  swapOut: string | null;
+  /** Name des eingetauschten Zaubers (steht auch in `items`). */
+  swapIn: string | null;
+  /** Vorhandene Zauber, die jetzt immer vorbereitet sind. */
+  alwaysMark: string[];
   /** Bogenwerte ohne TP-Zuwachs. */
   values: Values;
 }
@@ -330,6 +351,7 @@ export interface LevelUpChoice {
   sub?: string;
   asi?: AsiChoice;
   spells?: readonly string[];
+  swap?: SpellSwap;
 }
 
 /** Höchster Platzgrad einer Klasse allein auf dieser Stufe (0 = keiner). */
@@ -338,7 +360,14 @@ export function maxSlotLevel(key: DndClassKey, level: number): number {
   return slots.reduce((m, n, i) => (n > 0 ? i + 1 : m), 0);
 }
 
-const NO_SPELLS = { spellPick: null, spellOptions: [], items: [] };
+const NO_SPELLS = {
+  spellPick: null,
+  spellOptions: [],
+  items: [] as SheetItem[],
+  swapPick: false,
+  swapOut: null,
+  swapIn: null,
+};
 
 function spellsOf(
   c: Sheet,
@@ -347,14 +376,71 @@ function spellsOf(
   choice: LevelUpChoice,
   lang: Lang,
 ) {
-  if (!key || DND_CLASSES[key].caster === 'none') return NO_SPELLS;
+  const none = () => {
+    if (choice.swap) throw new LevelUpError('levelUpSpells');
+    return NO_SPELLS;
+  };
+  if (!key || DND_CLASSES[key].caster === 'none') return none();
   const mod = (a: string) => abilityModifier(fieldNumber(c.values[a]) ?? 10);
   const pick = spellPicks(key, level, maxSlotLevel(key, level), mod);
-  if (pick.cantrips === 0 && pick.spells === 0 && pick.prepared === null) return NO_SPELLS;
-  const options = levelUpSpellOptions(key, pick.maxLevel, c.items ?? []);
+  const items = c.items ?? [];
+  const swapPick = SWAP_CLASSES.has(key) && pick.maxLevel > 0 && items.some(isSwappable);
+  if (pick.cantrips === 0 && pick.spells === 0 && pick.prepared === null && !swapPick)
+    return none();
+  const options = levelUpSpellOptions(key, pick.maxLevel, items);
   const chosen = pickedSpells(choice.spells ?? [], pick, options);
   if (!chosen) throw new LevelUpError('levelUpSpells');
-  return { spellPick: pick, spellOptions: options, items: chosen.map((e) => spellItem(e, lang)) };
+  const swapIn = choice.swap ? swappedSpell(items, choice.swap, options, chosen) : null;
+  if (choice.swap && (!swapPick || !swapIn)) throw new LevelUpError('levelUpSpells');
+  return {
+    spellPick: pick,
+    spellOptions: options,
+    items: [...chosen, ...(swapIn ? [swapIn] : [])].map((e) => spellItem(e, lang)),
+    swapPick,
+    swapOut: swapIn ? choice.swap!.out : null,
+    swapIn: swapIn ? spellItem(swapIn, lang).name : null,
+  };
+}
+
+const norm = (s: string) => s.trim().toLocaleLowerCase();
+
+/**
+ * Domänen-/Eidzauber der SRD-Unterklasse bis zur Klassenstufe: vorhandene werden markiert,
+ * fehlende kommen neu (immer vorbereitet) in den Bogen.
+ */
+function alwaysOf(c: Sheet, key: DndClassKey | null, level: number, srd: boolean, lang: Lang) {
+  if (!key || !srd) return { alwaysMark: [] as string[], alwaysItems: [] as SheetItem[] };
+  const items = c.items ?? [];
+  const alwaysMark: string[] = [];
+  const alwaysItems: SheetItem[] = [];
+  for (const k of alwaysPreparedKeys(key, level)) {
+    const e = spellEntry(k);
+    if (!e) continue;
+    const names = new Set([norm(e.name), norm(e.nameEn || e.name)]);
+    const have = items.find((it) => it.kind === 'ability' && names.has(norm(it.name)));
+    if (have && !have.alwaysPrepared) alwaysMark.push(have.name);
+    else if (!have)
+      alwaysItems.push({ ...spellItem(e, lang), prepared: true, alwaysPrepared: true });
+  }
+  return { alwaysMark, alwaysItems };
+}
+
+/** Bogeneinträge nach dem Aufstieg: Tausch entfernen, Domänenzauber markieren, Neues anhängen. */
+export function levelUpItems(
+  old: readonly SheetItem[],
+  plan: Pick<LevelUpPlan, 'items' | 'swapOut' | 'alwaysMark'>,
+): SheetItem[] {
+  const out =
+    plan.swapOut === null ? -1 : old.findIndex((it) => it.name === plan.swapOut && isSwappable(it));
+  const mark = new Set(plan.alwaysMark);
+  const kept = old
+    .filter((_, i) => i !== out)
+    .map((it) =>
+      mark.has(it.name) && it.kind === 'ability'
+        ? { ...it, prepared: true, alwaysPrepared: true }
+        : it,
+    );
+  return [...kept, ...plan.items];
 }
 
 /** Unterklasse in die Bezeichnung schreiben, wenn sie jetzt gewählt wird. */
@@ -395,6 +481,7 @@ export function planLevelUp(c: Sheet, choice: LevelUpChoice, lang: Lang = 'de'):
       ...{ prof: null, slots: [], features: [], values: { level: from + 1 } },
       ...{ subPick: false, asiPick: false, abilities: [], hpRetro: 0, hpBonus: 0 },
       ...NO_SPELLS,
+      alwaysMark: [],
     };
   }
 
@@ -432,6 +519,7 @@ export function planLevelUp(c: Sheet, choice: LevelUpChoice, lang: Lang = 'de'):
   const hpBonus = draconic ? DRACONIC_HP_PER_LEVEL * (sub.chosen ? part.level : 1) : 0;
   const after = { ...c.values, ...asi?.values };
   const spells = spellsOf({ ...c, values: after }, key, part.level, choice, lang);
+  const always = alwaysOf(c, key, part.level, sub.kind === 'srd', lang);
 
   const values: Values = {
     ...profValues,
@@ -451,6 +539,8 @@ export function planLevelUp(c: Sheet, choice: LevelUpChoice, lang: Lang = 'de'):
     ...{ subPick: subbed.pick, asiPick, abilities: asi?.abilities ?? [] },
     ...{ hpRetro: asi?.hpRetro ?? 0, hpBonus },
     ...spells,
+    items: [...spells.items, ...always.alwaysItems],
+    alwaysMark: always.alwaysMark,
     values,
   };
 }

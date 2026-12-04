@@ -90,6 +90,7 @@ export const sheetItemSchema = z.object({
   magic: magicSchema.optional(),
   attuned: z.boolean().optional(),
   prepared: z.boolean().optional(),
+  alwaysPrepared: z.boolean().optional(),
 });
 /** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
 export const spellSaveSchema = z

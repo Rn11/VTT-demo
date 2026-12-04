@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   canPrepare,
+  isAlwaysPrepared,
   isPreparable,
   isReady,
   preparedLimit,
@@ -24,7 +25,8 @@ export function SheetPrepare({ c, editable, isGm }: Props) {
   const spells = [...c.items.filter(isPreparable)].sort(
     (a, b) => (a.level ?? 0) - (b.level ?? 0) || a.name.localeCompare(b.name),
   );
-  const names = [...new Set(spells.map((it) => it.name))];
+  const always = new Set(spells.filter(isAlwaysPrepared).map((it) => it.name));
+  const names = [...new Set(spells.map((it) => it.name))].filter((n) => !always.has(n));
   const fromSheet = preparationActive(c)
     ? names.filter((n) => spells.some((it) => it.name === n && isReady(c, it)))
     : [];
@@ -45,7 +47,12 @@ export function SheetPrepare({ c, editable, isGm }: Props) {
       <p className="muted small">
         {t('prepareHint')} {editable && t(status)}
       </p>
-      {names.length === 0 && <p className="muted small">{t('prepareNone')}</p>}
+      {always.size > 0 && (
+        <p className="muted small" data-testid="prepare-always">
+          {t('prepareAlwaysList', { list: [...always].join(', ') })}
+        </p>
+      )}
+      {names.length === 0 && always.size === 0 && <p className="muted small">{t('prepareNone')}</p>}
       <div className="chargen-checks">
         {names.map((n) => {
           const on = picked.includes(n);

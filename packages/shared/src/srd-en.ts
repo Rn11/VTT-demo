@@ -336,6 +336,54 @@ const SPELLS: Record<string, Pair> = {
     '3rd level · Conjuration · 60 ft, concentration',
     'Fey spirits in beast form for 1 hour: one beast CR 2, two CR 1, four CR 1/2 or eight CR 1/4. 5th level: twice as many, 7th: three times, 9th: four times. Vanish at 0 HP.',
   ],
+  'protection-from-evil-and-good': [
+    '1st level · Abjuration · touch, concentration',
+    "For 10 minutes aberrations, celestials, elementals, fey, fiends and undead have disadvantage on attacks against the target; it can't be charmed, frightened or possessed by them.",
+  ],
+  sanctuary: [
+    '1st level · Abjuration · bonus action, 30 ft',
+    'Anyone targeting the creature with an attack or harmful spell must first succeed on a Wis save or choose a new target. Ends if the target attacks or deals damage (1 minute).',
+  ],
+  'lesser-restoration': [
+    '2nd level · Abjuration · touch',
+    'Ends one disease or condition: blinded, deafened, paralyzed or poisoned.',
+  ],
+  'zone-of-truth': [
+    '2nd level · Enchantment · 60 ft, 15-ft radius',
+    "Cha save or can't speak a deliberate lie in the zone (10 minutes). Affected creatures know it.",
+  ],
+  'beacon-of-hope': [
+    '3rd level · Abjuration · 30 ft, concentration',
+    'For 1 minute targets have advantage on Wis and death saves and regain the maximum from healing.',
+  ],
+  'death-ward': [
+    '4th level · Abjuration · touch',
+    'The first time the target would drop to 0 HP within 8 hours, it drops to 1 HP instead; also negates one instant-death effect.',
+  ],
+  'guardian-of-faith': [
+    '4th level · Conjuration · 30 ft',
+    'Large spectral guardian for 8 hours: enemies moving within 10 ft make a Dex save, 20 radiant (half on success). Vanishes after dealing 60 damage.',
+  ],
+  'freedom-of-movement': [
+    '4th level · Abjuration · touch',
+    "For 1 hour difficult terrain and magic don't reduce speed, can't be paralyzed or restrained; 5 ft of movement escapes nonmagical restraints.",
+  ],
+  'mass-cure-wounds': [
+    '5th level · Evocation · 60 ft, 30-ft sphere',
+    'Up to six creatures regain 3d8 + spellcasting modifier HP (+1d8 per higher level).',
+  ],
+  'raise-dead': [
+    '5th level · Necromancy · touch, 1 hour',
+    'Returns a creature dead for no more than 10 days with 1 HP; −4 to rolls, reduced by 1 per long rest (diamond 500 gp).',
+  ],
+  commune: [
+    '5th level · Divination · ritual, self, 1 minute',
+    'Ask your deity up to three yes-or-no questions; casting again before a long rest may fail.',
+  ],
+  'flame-strike': [
+    '5th level · Evocation · 60 ft, 10-ft cylinder',
+    'Dex save, 4d6 fire + 4d6 radiant (half on success; +1d6 per higher level).',
+  ],
 };
 
 const DV60 = 'darkvision 60 ft';

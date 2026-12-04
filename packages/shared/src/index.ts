@@ -58,3 +58,4 @@ export * from './legendary';
 export * from './summons';
 export * from './prep-flags';
 export * from './prepare';
+export * from './domain-spells';
