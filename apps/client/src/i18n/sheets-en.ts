@@ -102,6 +102,7 @@ export const SHEET_EN: Record<string, string> = {
   Schwimmen: 'Swimming',
   Proben: 'Checks',
   'RK-Bonus (Talente)': 'AC bonus (talents)',
+  'Arkane Haut wirkt': 'Arcane skin active',
   Überzeugen: 'Persuade',
   Schusswaffen: 'Firearms',
   Nahkampfwaffen: 'Melee weapons',

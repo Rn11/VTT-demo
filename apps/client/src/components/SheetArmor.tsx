@@ -19,14 +19,29 @@ const UNARMORED: Record<UnarmoredKind, TextKey> = {
   monk: 'acBaseMonk',
   draconic: 'acBaseDraconic',
   mageArmor: 'acBaseMageArmor',
+  arcaneSkin: 'acBaseArcaneSkin',
 };
+
+/** Texte für Magierrüstung (D&D 5e) bzw. Arkane Haut (Shadowdark). */
+const MAGE_TEXT = {
+  dnd5e: {
+    cast: 'acMageArmorCast',
+    hint: 'acMageArmorHint',
+    active: 'acMageArmorActive',
+  },
+  shadowdark: {
+    cast: 'acArcaneSkinCast',
+    hint: 'acArcaneSkinHint',
+    active: 'acArcaneSkinActive',
+  },
+} as const satisfies Record<string, Record<string, TextKey>>;
 
 const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`);
 
 /**
  * RK-Aufschlüsselung über dem Inventar (D&D 5e, Shadowdark), mit Hinweisen zu Stärke,
  * Heimlichkeit und Schwimmen
- * (beides rechnet der Server ein) und dem Schalter für Magierrüstung.
+ * (beides rechnet der Server ein) und dem Schalter für Magierrüstung bzw. Arkane Haut.
  */
 export function SheetArmor({ c, editable }: { c: Character; editable: boolean }) {
   if (!ARMOR_TEMPLATES.has(c.templateId)) return null;
@@ -37,6 +52,7 @@ export function SheetArmor({ c, editable }: { c: Character; editable: boolean })
   const ac = computeAc(c);
   const penalty = armorSpeedPenalty(c);
   const cast = spell && !mage && !ac.armor ? mageArmorCast(c) : null;
+  const txt = c.templateId === 'shadowdark' ? MAGE_TEXT.shadowdark : MAGE_TEXT.dnd5e;
   const update = (values: Character['values']) =>
     send({ type: 'character.update', id: c.id, values });
   const parts = [
@@ -69,16 +85,16 @@ export function SheetArmor({ c, editable }: { c: Character; editable: boolean })
             className="small"
             data-testid="mage-armor-cast"
             disabled={!cast}
-            title={cast ? t('acMageArmorHint') : t('acMageArmorNoSlot')}
+            title={cast ? t(txt.hint) : t('acMageArmorNoSlot')}
             onClick={() => cast && update({ ...cast, acAuto: true })}
           >
-            🔮 {t('acMageArmorCast')}
+            🔮 {t(txt.cast)}
           </button>
         </div>
       )}
       {mage && (
         <div>
-          🔮 {t('acMageArmorActive')}{' '}
+          🔮 {t(txt.active)}{' '}
           {editable && (
             <button
               type="button"

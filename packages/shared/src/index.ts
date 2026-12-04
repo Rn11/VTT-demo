@@ -50,6 +50,7 @@ export * from './rewards';
 export * from './levelup';
 export * from './rest';
 export * from './armor';
+export * from './gear-slots';
 export * from './magic';
 export * from './chargen';
 export * from './chargen-sd';

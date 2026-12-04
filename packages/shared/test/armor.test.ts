@@ -16,6 +16,8 @@ import {
   computeAc,
   entryToSheetItem,
   equipItem,
+  gearSlots,
+  itemSlots,
   sheetItemSchema,
   type Character,
   type SheetItem,
@@ -269,5 +271,53 @@ describe('Shadowdark-Rüstung', () => {
   it('Kompendium-Rüstung trägt Shadowdark-Werte', () => {
     const e = builtinEntry('sd-i-plate');
     expect(e && entryToSheetItem(e).armor).toMatchObject({ category: 'heavy', base: 15 });
+  });
+});
+
+describe('Shadowdark: Arkane Haut und Ausrüstungsplätze', () => {
+  const sd = (values: Character['values'], items: SheetItem[] = []): Sheet => ({
+    templateId: 'shadowdark',
+    values,
+    items,
+  });
+  const spell = (name: string): SheetItem => ({ ...item(name), kind: 'ability' });
+
+  it('Arkane Haut: 14 + GES ohne Rüstung, Schild zählt, endet beim Anlegen', () => {
+    expect(computeAc(sd({ dex: 14, mageArmor: true }))).toMatchObject({
+      ac: 16,
+      unarmored: 'arcaneSkin',
+    });
+    expect(computeAc(sd({ dex: 14, mageArmor: true }, [item('Schild', true)])).ac).toBe(18);
+    const before = sd({ dex: 14, mageArmor: true, acAuto: true }, [item('Lederrüstung')]);
+    const items = equipItem(before.items, 0, true, 'shadowdark');
+    expect(acAfterUpdate(before, { ...before, items })).toEqual({ mageArmor: false, ac: 13 });
+  });
+
+  it('Schalter im Bogen schaltet Automatik ein und rechnet RK', () => {
+    const before = sd({ dex: 12 });
+    const after = sd({ dex: 12, mageArmor: true });
+    expect(acAfterUpdate(before, after, { mageArmor: true })).toEqual({ acAuto: true, ac: 15 });
+  });
+
+  it('erkennt den Zauber je System; ohne Zauberplätze wirkt er ohne Verbrauch', () => {
+    const c = sd({}, [spell('Arkane Haut')]);
+    expect(mageArmorSpell(c)?.name).toBe('Arkane Haut');
+    expect(mageArmorSpell(sd({}, [spell('Arcane skin')]))).not.toBeNull();
+    expect(mageArmorSpell(sd({}, [spell('Magierrüstung')]))).toBeNull();
+    expect(mageArmorSpell(sheet({}, [spell('Arkane Haut')]))).toBeNull();
+    expect(mageArmorCast(c)).toEqual({ mageArmor: true });
+  });
+
+  it('Rüstung belegt 1–3 Plätze, Stapel teilen sich Plätze, Münzen über 100', () => {
+    expect(itemSlots(item('Plattenpanzer'), 'shadowdark')).toBe(3);
+    expect(itemSlots(item('Kettenhemd'), 'shadowdark')).toBe(2);
+    expect(itemSlots({ ...item('Pfeile'), qty: 21 }, 'shadowdark')).toBe(2);
+    expect(itemSlots({ ...item('Rationen'), qty: 3 }, 'shadowdark')).toBe(1);
+    expect(itemSlots({ ...item('Fackel'), qty: 2 }, 'shadowdark')).toBe(2);
+    expect(itemSlots(spell('Arkane Haut'), 'shadowdark')).toBe(0);
+    const c = sd({ str: 8, gold: 250 }, [item('Kettenhemd', true), item('Schild'), item('Seil')]);
+    expect(gearSlots(c)).toEqual({ used: 6, max: 10, armor: 3, coins: 2 });
+    expect(gearSlots(sd({ str: 15 }))?.max).toBe(15);
+    expect(gearSlots(sheet({ str: 15 }))).toBeNull();
   });
 });

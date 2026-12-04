@@ -324,6 +324,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           num('ac', 'Rüstungsklasse'),
           num('acBonus', 'RK-Bonus (Talente)'),
           { key: 'acAuto', label: 'RK aus Ausrüstung', type: 'check' },
+          { key: 'mageArmor', label: 'Arkane Haut wirkt', type: 'check' },
           num('hpMax', 'TP maximal'),
           num('hp', 'TP aktuell'),
           { key: 'luck', label: 'Glücksmarke', type: 'check' },
