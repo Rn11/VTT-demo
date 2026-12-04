@@ -155,6 +155,8 @@ describe('Geführte Charaktererstellung', () => {
     );
     const ok = await build(suggestScores('fighter', values));
     expect(charOf(ok)?.name).toBe('Rolf');
+    // Wurf verbraucht: zweiter Charakter braucht neuen Wurf.
+    expect(errCode(await build(suggestScores('fighter', values)))).toBe('chargenScores');
   });
 });
 
@@ -213,6 +215,8 @@ describe('Geführte Erstellung Shadowdark', () => {
     expect(
       seen.some((m) => m.type === 'message' && m.item.i18n?.key === 'logSdBuilt' && !m.item.hidden),
     ).toBe(true);
+    // Wurf verbraucht: gleicher Wurf ergibt keinen zweiten Charakter.
+    expect(errCode(await build(scores))).toBe('chargenScores');
   });
 
   it('NSC der SL: Bogen und Protokoll bleiben beim Spieler unsichtbar; falsche Zauber abgelehnt', async () => {

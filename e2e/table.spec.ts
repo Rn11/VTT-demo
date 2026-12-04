@@ -189,19 +189,25 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.keyboard.press('Escape');
 
     // Tür: SL zieht eine Tür auf, öffnet sie per Griff, nimmt sie wieder weg
-    const door = async () => {
-      const st = await state(player);
+    const doorsOf = async (page: Page) => {
+      const st = await state(page);
       return st.scenes[st.adventure.activeSceneId!]!.doors.map((d) => d.open);
     };
+    const door = () => doorsOf(player);
     await gm.getByRole('button', { name: 'Tür setzen' }).click();
     await gm.mouse.move(w0.x, w0.y);
     await gm.mouse.down();
     await gm.mouse.move(w1.x, w1.y, { steps: 4 });
     await gm.mouse.up();
     await expect.poll(door).toEqual([false]);
+    // Griff erst klickbar, wenn die SL-Karte die Tür gezeichnet hat (nächster Frame):
+    // sonst geht der Klick ins Leere. Daher klicken, solange die Tür bei der SL zu ist.
+    await expect.poll(() => doorsOf(gm)).toEqual([false]);
     const handle = await toPage(gm, hero.x + 60, hero.y);
-    await gm.mouse.click(handle.x, handle.y);
-    await expect.poll(door).toEqual([true]);
+    await expect(async () => {
+      if ((await doorsOf(gm))[0] === false) await gm.mouse.click(handle.x, handle.y);
+      await expect.poll(door, { timeout: 2_000 }).toEqual([true]);
+    }).toPass({ timeout: 15_000 });
     await gm.getByRole('button', { name: 'Letzte Tür weg' }).click();
     await expect.poll(door).toEqual([]);
     await gm.keyboard.press('Escape');
