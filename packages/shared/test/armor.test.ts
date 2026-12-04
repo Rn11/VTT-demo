@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARMOR_STR_SPEED_PENALTY_M,
   acAfterUpdate,
+  armorSpeedPenalty,
+  armorStealthDisadvantage,
+  checkRoll,
+  mageArmorCast,
+  mageArmorSpell,
+  restSheet,
+  speedFromValues,
   armorByName,
   armorFromMeta,
   builtinEntry,
@@ -136,5 +144,71 @@ describe('RK-Automatik', () => {
     expect(acAfterUpdate(off, { ...off, items: armorOn })).toEqual({});
     const sd = { ...sheet({ dex: 14 }), templateId: 'shadowdark' };
     expect(acAfterUpdate(sd, { ...sd, items: armorOn })).toEqual({});
+  });
+});
+
+describe('Rüstungsregeln: Heimlichkeit, Stärke, Magierrüstung', () => {
+  const ability = (name: string, level = 1): SheetItem => ({
+    ...item(name),
+    kind: 'ability',
+    level,
+  });
+
+  it('Heimlichkeits-Nachteil nur mit angelegter Rüstung, die ihn hat', () => {
+    expect(armorStealthDisadvantage(sheet({}, [item('Plattenpanzer')]))).toBe(false);
+    expect(armorStealthDisadvantage(sheet({}, [item('Plattenpanzer', true)]))).toBe(true);
+    expect(armorStealthDisadvantage(sheet({}, [item('Lederrüstung', true)]))).toBe(false);
+    expect(
+      armorStealthDisadvantage({
+        ...sheet({}, [item('Plattenpanzer', true)]),
+        templateId: 'cthulhu',
+      }),
+    ).toBe(false);
+  });
+
+  it('Probe „Heimlichkeit“ würfelt mit Nachteil, Vorteil hebt ihn auf', () => {
+    const c = sheet({ dex: 14, stealth: 2 }, [item('Schuppenpanzer', true)]);
+    expect(checkRoll(c, 'stealth')!.expression).toMatch(/^2d20kl1/);
+    expect(checkRoll(c, 'stealth', 'advantage')!.expression).toMatch(/^d20|^1d20/);
+    expect(checkRoll(c, 'acrobatics')!.expression).not.toMatch(/kl1/);
+    // Erschöpfung + Rüstung = ein Nachteil, Vorteil hebt beides auf.
+    const tired = sheet({ dex: 14, stealth: 2, exhaustion: 1 }, [item('Schuppenpanzer', true)]);
+    expect(checkRoll(tired, 'stealth', 'advantage')!.expression).not.toMatch(/2d20/);
+  });
+
+  it('Zu wenig Stärke: −3 m, Zwerge ausgenommen; Bewegung zieht ab', () => {
+    const weak = sheet({ str: 13, speed: 9 }, [item('Plattenpanzer', true)]);
+    expect(armorSpeedPenalty(weak)).toBe(ARMOR_STR_SPEED_PENALTY_M);
+    expect(armorSpeedPenalty(sheet({ str: 15 }, [item('Plattenpanzer', true)]))).toBe(0);
+    expect(armorSpeedPenalty({ ...weak, values: { ...weak.values, species: 'Hügelzwerg' } })).toBe(
+      0,
+    );
+    expect(speedFromValues(weak.values, [], armorSpeedPenalty(weak))).toBe(6);
+    // Erst abziehen, dann halbiert die Erschöpfung.
+    expect(speedFromValues({ speed: 9, exhaustion: 2 }, [], 3)).toBe(3);
+  });
+
+  it('Magierrüstung: 13 + GES ohne Rüstung, mit Schild, endet beim Anlegen', () => {
+    const c = sheet({ dex: 16, mageArmor: true }, [item('Schild', true)]);
+    expect(computeAc(c)).toMatchObject({ ac: 18, unarmored: 'mageArmor' });
+    const before = sheet({ dex: 16, mageArmor: true, acAuto: true }, [item('Kettenhemd')]);
+    const after = { ...before, items: [item('Kettenhemd', true)] };
+    expect(acAfterUpdate(before, after)).toMatchObject({ mageArmor: false, ac: 15 });
+  });
+
+  it('Magierrüstung wirken: niedrigster freier Platz, ohne Platz nicht', () => {
+    const c = sheet({ slot1: 0, slotMax1: 2, slot2: 1, slotMax2: 1 }, [ability('Magierrüstung')]);
+    expect(mageArmorSpell(c)?.name).toBe('Magierrüstung');
+    expect(mageArmorCast(c)).toEqual({ mageArmor: true, slot2: 0 });
+    expect(mageArmorCast({ ...c, values: { slot1: 0, slotMax1: 2 } })).toBeNull();
+    expect(mageArmorCast(sheet({}))).toEqual({ mageArmor: true });
+    // Unvorbereitet = nicht einsatzbereit.
+    expect(mageArmorSpell(sheet({ prepActive: true }, [ability('Mage Armor')]))).toBeNull();
+  });
+
+  it('Lange Rast beendet die Magierrüstung', () => {
+    const c = sheet({ mageArmor: true, hpMax: 10, hp: 3 });
+    expect(restSheet(c, 'long').values['mageArmor']).toBe(false);
+    expect(restSheet(c, 'short').values['mageArmor']).toBe(true);
   });
 });

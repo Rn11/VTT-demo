@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import {
+  armorStealthDisadvantage,
   exhaustedExpression,
   exhaustionLevel,
   CUNNING_ACTIONS,
@@ -354,6 +355,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
       skillExpression(sheet, STEALTH_FIELD),
       exhaustionLevel(sheet?.values),
       'check',
+      armorStealthDisadvantage(sheet),
     ),
     rng,
   );

@@ -30,16 +30,19 @@ function sheetMeters(raw: unknown): number | null {
 
 /**
  * Bewegungsrate aus Bogenwerten (Feld `speed`); null, wenn nicht gesetzt. Fliegt die Figur
- * (Zustand „fliegend“) und hat eine Flugbewegung (`flySpeed`), zählt diese. Erschöpfung wirkt mit.
+ * (Zustand „fliegend“) und hat eine Flugbewegung (`flySpeed`), zählt diese. Erschöpfung wirkt mit,
+ * `penalty` (m, z. B. schwere Rüstung ohne genug Stärke) zieht vorher ab.
  */
 export function speedFromValues(
   values: Readonly<Record<string, unknown>> | undefined,
   conditions: readonly Condition[] = [],
+  penalty = 0,
 ): number | null {
   const fly = conditions.includes('flying') ? sheetMeters(values?.['flySpeed']) : null;
-  const base = fly !== null && fly > 0 ? fly : sheetMeters(values?.['speed']);
+  const raw = fly !== null && fly > 0 ? fly : sheetMeters(values?.['speed']);
+  if (raw === null) return null;
   // Erschöpfung: Stufe 2 halbiert, ab Stufe 5 keine Bewegung.
-  return base === null ? null : exhaustionSpeed(base, exhaustionLevel(values));
+  return exhaustionSpeed(Math.max(0, round1(raw - penalty)), exhaustionLevel(values));
 }
 
 /** Erlaubte Bewegung in diesem Zug (Meter). */

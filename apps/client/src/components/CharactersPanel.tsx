@@ -193,7 +193,7 @@ function Sheet({ c }: { c: Character }) {
       label: sheetText(field.label),
       as: c.id,
       ...(target !== null ? { target } : {}),
-      ...(sheetRollKind(field) ? { rollKind: sheetRollKind(field) } : {}),
+      ...(sheetRollKind(field) ? { rollKind: sheetRollKind(field), field: field.key } : {}),
     });
 
   const place = () => {

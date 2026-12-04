@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber } from './sheets';
 import { parseClasses, subclassOf } from './levelup';
+import { slotKey, spellSlots } from './uses';
+import { isReady } from './prep-flags';
 import { magicActive, magicEffects, magicOf, magicValues, type MagicSource } from './magic';
 
 /**
@@ -143,7 +145,11 @@ function withoutEquipped(it: SheetItem): SheetItem {
 type Sheet = Pick<Character, 'templateId' | 'values' | 'items'>;
 type Values = Character['values'];
 
-export type UnarmoredKind = 'base' | 'barbarian' | 'monk' | 'draconic';
+export type UnarmoredKind = 'base' | 'barbarian' | 'monk' | 'draconic' | 'mageArmor';
+
+/** Bogenmerker „Magierrüstung wirkt“ (13 + GES ohne Rüstung, Schild erlaubt). */
+export const MAGE_ARMOR_KEY = 'mageArmor';
+const MAGE_ARMOR_BASE = 13;
 
 export interface AcBreakdown {
   ac: number;
@@ -182,6 +188,8 @@ function unarmored(values: Values, withShield: boolean): { kind: UnarmoredKind; 
   const options: { kind: UnarmoredKind; ac: number }[] = [
     { kind: 'base', ac: UNARMORED_BASE + dex },
   ];
+  if (values[MAGE_ARMOR_KEY] === true)
+    options.push({ kind: 'mageArmor', ac: MAGE_ARMOR_BASE + dex });
   for (const part of parseClasses(String(values['class'] ?? ''))) {
     if (part.key === 'barbarian')
       options.push({ kind: 'barbarian', ac: UNARMORED_BASE + dex + mod(values, 'con') });
@@ -247,13 +255,60 @@ export function acAfterUpdate(before: Sheet, after: Sheet, sent?: Values): Value
   const auto = after.values['acAuto'];
   if (sent && 'ac' in sent && !('acAuto' in sent) && auto === true) return { acAuto: false };
   const patch: Values = {};
+  // Magierrüstung endet, sobald eine Rüstung angelegt wird.
+  if (after.values[MAGE_ARMOR_KEY] === true && equipped(after.items, false))
+    patch[MAGE_ARMOR_KEY] = false;
   let on = auto === true;
-  if (auto === undefined && equipKey(before.items) !== equipKey(after.items)) {
+  const mageToggled = sent !== undefined && MAGE_ARMOR_KEY in sent;
+  if (auto === undefined && (mageToggled || equipKey(before.items) !== equipKey(after.items))) {
     patch['acAuto'] = true;
     on = true;
   }
   if (!on) return patch;
-  const ac = computeAc(after).ac;
+  const ac = computeAc({ ...after, values: { ...after.values, ...patch } }).ac;
   if (fieldNumber(after.values['ac']) !== ac) patch['ac'] = ac;
   return patch;
+}
+
+/** Zwerge: schwere Rüstung senkt die Bewegung nicht (Volk im Bogen). */
+const DWARF = /zwerg|dwarf/i;
+
+type ArmorSheet = Pick<Character, 'templateId' | 'values' | 'items'>;
+
+/** Angelegte Rüstung gibt Nachteil auf Heimlichkeit (nur Vorlagen mit Rüstungsautomatik). */
+export function armorStealthDisadvantage(c: ArmorSheet | undefined | null): boolean {
+  return Boolean(c && ARMOR_TEMPLATES.has(c.templateId) && computeAc(c).stealthDis);
+}
+
+/** Bewegungsabzug (m) durch zu geringe Stärke für die angelegte Rüstung; Zwerge ausgenommen. */
+export function armorSpeedPenalty(c: ArmorSheet | undefined | null): number {
+  if (!c || !ARMOR_TEMPLATES.has(c.templateId)) return 0;
+  if (DWARF.test(String(c.values['species'] ?? ''))) return 0;
+  return computeAc(c).strNeed !== null ? ARMOR_STR_SPEED_PENALTY_M : 0;
+}
+
+/** Bogenfeld der Heimlichkeit (D&D 5e). */
+export const STEALTH_KEY = 'stealth';
+
+/** Zauber „Magierrüstung“ im Bogen erkennen (deutsch/englisch). */
+const MAGE_ARMOR_NAME = /^(magierrüstung|mage armou?r)$/i;
+
+/** Einsatzbereiter Zauber „Magierrüstung“ im Bogen (vorbereitet bzw. bekannt)? */
+export function mageArmorSpell(c: ArmorSheet): SheetItem | null {
+  return (
+    c.items.find(
+      (it) => it.kind === 'ability' && MAGE_ARMOR_NAME.test(it.name.trim()) && isReady(c, it),
+    ) ?? null
+  );
+}
+
+/**
+ * Bogenwerte für „Magierrüstung wirken“: Merker setzen, niedrigsten freien Zauberplatz verbrauchen.
+ * null = kein Platz frei (ohne eingetragene Plätze wirkt es ohne Verbrauch, z. B. Schriftrolle).
+ */
+export function mageArmorCast(c: ArmorSheet): Character['values'] | null {
+  const slots = spellSlots(c.values);
+  if (!slots.length) return { [MAGE_ARMOR_KEY]: true };
+  const free = slots.find((s) => s.left > 0);
+  return free ? { [MAGE_ARMOR_KEY]: true, [slotKey(free.level)]: free.left - 1 } : null;
 }

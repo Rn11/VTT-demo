@@ -218,5 +218,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 81. ✓ **[+] Zauber tauschen beim Aufstieg:** Bekannte Zauber (Barde, Hexenmeister, Zauberer, Waldläufer) je Stufe einen
     alten gegen einen neuen tauschen. Dazu Domänen-/Eidzauber (Domäne des Lebens, Eid der Hingabe) immer vorbereitet,
     zählen nicht zur Grenze; 12 SRD-Zauber ergänzt.
+82. ✓ **[+] Rüstungsregeln automatisch (D&D 5e):** Rüstung mit Heimlichkeits-Nachteil würfelt Heimlichkeit (Bogen,
+    angeforderte Probe, Verstecken) mit Nachteil; schwere Rüstung ohne genug Stärke kostet 3 m Bewegung im Kampf
+    (Zwerge ausgenommen). 🔮 Magierrüstung aus dem Bogen wirken: Zauberplatz, RK 13 + GE, endet mit Rüstung/langer Rast.
 
 ## Später / offen

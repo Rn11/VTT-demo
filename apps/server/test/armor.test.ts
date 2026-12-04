@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Character, ServerMessage, SheetItem } from '@vtt/shared';
+import type { Character, Message, ServerMessage, SheetItem } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -15,6 +15,8 @@ afterEach(async () => {
 
 const charOf = (m: ServerMessage): Character | null =>
   m.type === 'upsert' && m.kind === 'character' ? (m.item as Character) : null;
+
+const msgOf = (m: ServerMessage): Message | null => (m.type === 'message' ? m.item : null);
 
 const item = (name: string, equipped?: boolean): SheetItem => ({
   kind: 'item',
@@ -131,5 +133,47 @@ describe('Magische Gegenstände', () => {
       (m) => m.type === 'error',
     );
     expect(err.type === 'error' && err.code).toBe('attuneLimit');
+  });
+});
+
+describe('Rüstungsregeln am Tisch', () => {
+  it('Heimlichkeit vom Bogen in Plattenpanzer: Server würfelt mit Nachteil', async () => {
+    const { a, ada } = await setup();
+    await a.act(
+      {
+        type: 'character.update',
+        id: ada.id,
+        values: { dex: 12, stealth: 1 },
+        items: [item('Plattenpanzer', true)],
+      },
+      (m) => charOf(m)?.values['stealth'] === 1,
+    );
+    const roll = async (field: string, label: string) =>
+      msgOf(
+        await a.act(
+          { type: 'dice.roll', expression: 'd20+1', label, as: ada.id, rollKind: 'check', field },
+          (m) => msgOf(m)?.text === label,
+        ),
+      )!.roll!.expression;
+    expect(await roll('stealth', 'Heimlichkeit')).toBe('2d20kl1+1');
+    expect(await roll('acrobatics', 'Akrobatik')).toBe('d20+1');
+  });
+
+  it('Magierrüstung: Spieler wirkt sie, Rüstung anlegen beendet sie', async () => {
+    const { a, ada } = await setup();
+    const on = await a.act(
+      {
+        type: 'character.update',
+        id: ada.id,
+        values: { dex: 14, mageArmor: true, slot1: 1, slotMax1: 2 },
+      },
+      (m) => charOf(m)?.values['mageArmor'] === true,
+    );
+    expect(charOf(on)!.values).toMatchObject({ acAuto: true, ac: 15 });
+    const worn = await a.act(
+      { type: 'character.update', id: ada.id, items: [item('Lederrüstung', true)] },
+      (m) => charOf(m)?.values['mageArmor'] === false,
+    );
+    expect(charOf(worn)!.values['ac']).toBe(13);
   });
 });
