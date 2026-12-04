@@ -723,7 +723,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 
   /**
    * 4W6-Methode: die Werte müssen zum letzten offenen Attributswurf dieses Autors passen
-   * (Würfeln nur auf dem Server).
+   * (Würfeln nur auf dem Server). Liefert die Nachrichten-ID; nach dem Anlegen mit
+   * `useAbilityRoll` verbrauchen, damit ein Wurf nur einen Charakter ergibt.
    */
   const requireAbilityRoll = (
     author: string | null,
@@ -733,17 +734,31 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   ) => {
     const rows = db
       .prepare(
-        'SELECT roll FROM messages WHERE adventure_id = ? AND author_id = ? AND hidden = 0 AND roll IS NOT NULL ORDER BY created_at DESC LIMIT 50',
+        'SELECT id, roll, roll_used FROM messages WHERE adventure_id = ? AND author_id = ? AND hidden = 0 AND roll IS NOT NULL ORDER BY created_at DESC LIMIT 50',
       )
-      .all(advId, author ?? '') as { roll: string }[];
-    const last = rows
-      .map((r) => JSON.parse(r.roll) as RollResult)
-      .find((r) => r.expression === expression);
+      .all(advId, author ?? '') as { id: string; roll: string; roll_used: number }[];
+    const row = rows
+      .map((r) => ({
+        id: r.id,
+        used: Number(r.roll_used) === 1,
+        roll: JSON.parse(r.roll) as RollResult,
+      }))
+      .find((r) => r.roll.expression === expression);
+    // Nur der letzte Wurf zählt; schon verbraucht → neu würfeln.
+    const last = row && !row.used ? row.roll : null;
     // D&D: Werte frei verteilt; Shadowdark: Reihenfolge des Wurfs (ST, GE, KO, IN, WE, CH).
     const key = (xs: readonly number[]) =>
       (ordered ? [...xs] : [...xs].sort((a, b) => a - b)).join();
     const given = ordered ? ASI_ABILITIES.map((k) => scores[k] ?? 0) : Object.values(scores);
     if (!last || key(scoresFromRoll(last)) !== key(given)) throw new ActionError('chargenScores');
+    return row!.id;
+  };
+  const useAbilityRoll = (messageId: string | null) => {
+    if (messageId)
+      db.prepare('UPDATE messages SET roll_used = 1 WHERE id = ? AND adventure_id = ?').run(
+        messageId,
+        advId,
+      );
   };
   /** Neuen Bogen anlegen; Spieler nur für sich und höchstens CHARACTER_MAX_PER_PLAYER. */
   const insertCharacter = (
@@ -935,7 +950,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         throw new ActionError('alreadyPlaced');
       const owner = c.ownerPlayerId
         ? (db.prepare('SELECT color FROM players WHERE id = ?').get(c.ownerPlayerId) as
-            { color: string } | undefined)
+            | { color: string }
+            | undefined)
         : undefined;
       const id = newId();
       db.prepare(
@@ -1182,8 +1198,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     }
     case 'character.build': {
       // Geführte Erstellung: Server prüft die Wahl und baut den Bogen (Sinne inklusive).
-      if (msg.choice.method === 'roll')
-        requireAbilityRoll(isGm ? 'gm' : playerId, msg.choice.scores);
+      const rollId =
+        msg.choice.method === 'roll'
+          ? requireAbilityRoll(isGm ? 'gm' : playerId, msg.choice.scores)
+          : null;
       let built;
       try {
         built = buildCharacter(msg.choice, msg.lang ?? 'de');
@@ -1194,11 +1212,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const data = JSON.stringify(built.values);
       if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       insertCharacter(msg.name, 'dnd5e', msg.ownerPlayerId, data, sheetJson(built.items));
+      useAbilityRoll(rollId);
       return;
     }
     case 'character.buildShadowdark': {
       // Shadowdark: 3W6 der Reihe nach; TP, Talente und Gold würfelt der Server beim Bau.
-      requireAbilityRoll(
+      const rollId = requireAbilityRoll(
         isGm ? 'gm' : playerId,
         msg.choice.scores,
         SD_ABILITY_ROLL_EXPRESSION,
@@ -1216,6 +1235,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       const owner = isGm ? msg.ownerPlayerId : playerId;
       insertCharacter(msg.name, 'shadowdark', msg.ownerPlayerId, data, sheetJson(built.items));
+      useAbilityRoll(rollId);
       const params = {
         name: msg.name.trim(),
         hp: String(built.values['hpMax']),
