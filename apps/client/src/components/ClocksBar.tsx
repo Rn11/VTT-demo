@@ -186,7 +186,6 @@ export function ClocksBar() {
   if (list.length === 0 && decks.length === 0 && !isGm && !hasTime) return null;
   return (
     <section className="clocks-bar" aria-label={t('clocksAndDecks')}>
-      <GameTimeBar />
       {list.length + decks.length > 0 && (
         <ul>
           {list.map((c) => (
@@ -219,6 +218,7 @@ export function ClocksBar() {
           </button>
         </div>
       )}
+      <GameTimeBar />
     </section>
   );
 }
