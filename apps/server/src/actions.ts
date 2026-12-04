@@ -6,7 +6,12 @@ import {
   exhaustionHpClamp,
   exhaustionLevel,
   ABILITY_ROLL_EXPRESSION,
+  ASI_ABILITIES,
   ChargenError,
+  SdChargenError,
+  SD_ABILITY_ROLL_EXPRESSION,
+  buildShadowdark,
+  rollShadowdark,
   buildCharacter,
   scoresFromRoll,
   type RollResult,
@@ -720,7 +725,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
    * 4W6-Methode: die Werte müssen zum letzten offenen Attributswurf dieses Autors passen
    * (Würfeln nur auf dem Server).
    */
-  const requireAbilityRoll = (author: string | null, scores: Record<string, number>) => {
+  const requireAbilityRoll = (
+    author: string | null,
+    scores: Record<string, number>,
+    expression = ABILITY_ROLL_EXPRESSION,
+    ordered = false,
+  ) => {
     const rows = db
       .prepare(
         'SELECT roll FROM messages WHERE adventure_id = ? AND author_id = ? AND hidden = 0 AND roll IS NOT NULL ORDER BY created_at DESC LIMIT 50',
@@ -728,10 +738,12 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       .all(advId, author ?? '') as { roll: string }[];
     const last = rows
       .map((r) => JSON.parse(r.roll) as RollResult)
-      .find((r) => r.expression === ABILITY_ROLL_EXPRESSION);
-    const sorted = (xs: readonly number[]) => [...xs].sort((a, b) => a - b).join();
-    if (!last || sorted(scoresFromRoll(last)) !== sorted(Object.values(scores)))
-      throw new ActionError('chargenScores');
+      .find((r) => r.expression === expression);
+    // D&D: Werte frei verteilt; Shadowdark: Reihenfolge des Wurfs (ST, GE, KO, IN, WE, CH).
+    const key = (xs: readonly number[]) =>
+      (ordered ? [...xs] : [...xs].sort((a, b) => a - b)).join();
+    const given = ordered ? ASI_ABILITIES.map((k) => scores[k] ?? 0) : Object.values(scores);
+    if (!last || key(scoresFromRoll(last)) !== key(given)) throw new ActionError('chargenScores');
   };
   /** Neuen Bogen anlegen; Spieler nur für sich und höchstens CHARACTER_MAX_PER_PLAYER. */
   const insertCharacter = (
@@ -1182,6 +1194,44 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const data = JSON.stringify(built.values);
       if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       insertCharacter(msg.name, 'dnd5e', msg.ownerPlayerId, data, sheetJson(built.items));
+      return;
+    }
+    case 'character.buildShadowdark': {
+      // Shadowdark: 3W6 der Reihe nach; TP, Talente und Gold würfelt der Server beim Bau.
+      requireAbilityRoll(
+        isGm ? 'gm' : playerId,
+        msg.choice.scores,
+        SD_ABILITY_ROLL_EXPRESSION,
+        true,
+      );
+      const rolls = rollShadowdark(msg.choice, serverRng);
+      let built;
+      try {
+        built = buildShadowdark(msg.choice, rolls, msg.lang ?? 'de');
+      } catch (err) {
+        if (err instanceof SdChargenError) throw new ActionError(err.code);
+        throw err;
+      }
+      const data = JSON.stringify(built.values);
+      if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
+      const owner = isGm ? msg.ownerPlayerId : playerId;
+      insertCharacter(msg.name, 'shadowdark', msg.ownerPlayerId, data, sheetJson(built.items));
+      const params = {
+        name: msg.name.trim(),
+        hp: String(built.values['hpMax']),
+        gold: String(rolls.gold),
+        talents: built.talents.join(' · '),
+      };
+      addMessage(ctx, {
+        kind: 'system',
+        text: `${params.name} (Shadowdark): ${params.hp} TP, ${params.gold} Gold. Talent: ${params.talents}`,
+        i18n: { key: 'logSdBuilt', params },
+        roll: null,
+        // NSC-Bögen kennen Spieler nicht.
+        hidden: owner === null,
+        characterName: null,
+        target: null,
+      });
       return;
     }
     case 'character.update': {

@@ -983,6 +983,92 @@ spell(
   ],
 );
 
+// Weitere Stufe-1-Zauber für die geführte Erstellung (eigene Texte).
+spell(
+  'shadowdark',
+  'slumber-mist',
+  ['Schlummernebel', 'Slumber mist'],
+  1,
+  tier(1, ['nah, Fläche', 'close, area']),
+  '',
+  [
+    'Schwacher Nebel: Kreaturen bis Stufe 2 im nahen Bereich schlafen ein, bis sie geweckt werden. Zauberprobe SG 11.',
+    'A faint mist: creatures up to level 2 nearby fall asleep until woken. Spellcasting check DC 11.',
+  ],
+);
+spell(
+  'shadowdark',
+  'feather-step',
+  ['Federschritt', 'Feather step'],
+  1,
+  tier(1, ['selbst · sofort', 'self · instant']),
+  '',
+  [
+    'Als Reaktion beim Sturz: Du sinkst sanft zu Boden. Zauberprobe SG 11.',
+    'As a reaction when falling: you drift gently to the ground. Spellcasting check DC 11.',
+  ],
+);
+spell(
+  'shadowdark',
+  'sense-magic',
+  ['Magie spüren', 'Sense magic'],
+  1,
+  tier(1, ['nah · Konzentration', 'close · focus']),
+  '',
+  [
+    'Magische Gegenstände und Wirkungen in der Nähe schimmern für dich. Zauberprobe SG 11.',
+    'Magic items and effects nearby shimmer for you. Spellcasting check DC 11.',
+  ],
+);
+spell(
+  'shadowdark',
+  'arcane-skin',
+  ['Arkane Haut', 'Arcane skin'],
+  1,
+  tier(1, ['selbst · 10 Runden', 'self · 10 rounds']),
+  '',
+  [
+    'Deine Haut wird hart wie Stein: RK 14 + GES, wenn du keine Rüstung trägst. Zauberprobe SG 11.',
+    'Your skin hardens like stone: AC 14 + DEX while unarmored. Spellcasting check DC 11.',
+  ],
+);
+spell(
+  'shadowdark',
+  'blessing',
+  ['Segen', 'Blessing'],
+  1,
+  tier(1, ['nah · 3 Runden', 'close · 3 rounds']),
+  '',
+  [
+    'Ein Verbündeter würfelt seine nächsten Proben und Angriffe mit Vorteil. Zauberprobe SG 11.',
+    'One ally makes their next checks and attacks with advantage. Spellcasting check DC 11.',
+  ],
+);
+spell(
+  'shadowdark',
+  'warding-circle',
+  ['Bannkreis', 'Warding circle'],
+  1,
+  tier(1, ['Berührung · Konzentration', 'touch · focus']),
+  '',
+  [
+    'Untote und Dämonen greifen das Ziel mit Nachteil an und können es nicht bezaubern. Zauberprobe SG 11.',
+    'Undead and demons attack the target with disadvantage and cannot charm it. Spellcasting check DC 11.',
+  ],
+);
+spell(
+  'shadowdark',
+  'true-word',
+  ['Wahres Wort', 'True word'],
+  1,
+  tier(1, ['nah · 5 Runden', 'close · 5 rounds']),
+  '',
+  [
+    'Du spürst, wenn eine Kreatur in deiner Nähe bewusst lügt. Zauberprobe SG 11.',
+    'You sense when a nearby creature knowingly lies. Spellcasting check DC 11.',
+  ],
+);
+
 /** Eingebaute Einträge für CoC, Delta Green und Shadowdark. */
 export const SYSTEM_ENTRIES: readonly CompendiumEntry[] = entries;
 /** Englische Texte dazu (Eintrags-ID → Texte). */

@@ -27,6 +27,7 @@ import { SheetCompanions } from './SheetCompanions';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
 import { CharacterWizard } from './chargen/CharacterWizard';
+import { SdWizard } from './chargen/SdWizard';
 import { QuickRange } from './QuickRange';
 import { SheetRider } from './SheetRider';
 import { DamageTypeSelect } from './DamageType';
@@ -428,7 +429,15 @@ function Sheet({ c }: { c: Character }) {
   );
 }
 
-function NewCharacter({ onDone, onGuided }: { onDone: () => void; onGuided: () => void }) {
+type Guided = 'guided' | 'guidedSd';
+
+function NewCharacter({
+  onDone,
+  onGuided,
+}: {
+  onDone: () => void;
+  onGuided: (kind: Guided) => void;
+}) {
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
   const [name, setName] = useState(me?.role === 'player' ? me.name : '');
@@ -476,8 +485,21 @@ function NewCharacter({ onDone, onGuided }: { onDone: () => void; onGuided: () =
         </label>
       )}
       <div className="row end">
-        <button type="button" className="secondary" onClick={onGuided} data-testid="chargen-open">
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => onGuided('guided')}
+          data-testid="chargen-open"
+        >
           {t('chargenOpen')}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => onGuided('guidedSd')}
+          data-testid="chargen-open-sd"
+        >
+          {t('chargenSdOpen')}
         </button>
         <button type="button" className="secondary" onClick={onDone}>
           {t('cancel')}
@@ -493,7 +515,7 @@ export function CharactersPanel() {
   const players = useGame((s) => s.players);
   const me = useGame((s) => s.me);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [creating, setCreating] = useState<false | 'simple' | 'guided'>(false);
+  const [creating, setCreating] = useState<false | 'simple' | Guided>(false);
   const open = openId ? characters.find((c) => c.id === openId) : undefined;
   const isGm = me?.role === 'gm';
 
@@ -570,12 +592,17 @@ export function CharactersPanel() {
       </Section>
       {creating === 'simple' && (
         <Modal title={t('newCharacter')} onClose={() => setCreating(false)}>
-          <NewCharacter onDone={() => setCreating(false)} onGuided={() => setCreating('guided')} />
+          <NewCharacter onDone={() => setCreating(false)} onGuided={setCreating} />
         </Modal>
       )}
       {creating === 'guided' && (
         <Modal title={t('chargenTitle')} onClose={() => setCreating(false)}>
           <CharacterWizard onDone={() => setCreating(false)} />
+        </Modal>
+      )}
+      {creating === 'guidedSd' && (
+        <Modal title={t('chargenSdTitle')} onClose={() => setCreating(false)}>
+          <SdWizard onDone={() => setCreating(false)} />
         </Modal>
       )}
       {open && (
