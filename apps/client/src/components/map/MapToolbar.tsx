@@ -177,6 +177,7 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
               active={tool === 'door'}
               onClick={() => pick('door')}
             />
+            <HistoryButtons />
           </>
         )}
       </div>
@@ -189,6 +190,36 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
       {isGm && group === 'fog' && <FogTools scene={scene} tool={tool} toggle={toggle} />}
       {isGm && (tool === 'wall' || tool === 'door') && <WallTools scene={scene} tool={tool} />}
     </div>
+  );
+}
+
+/** Rückgängig/Wiederholen der SL (Server merkt sich die Schritte). */
+function HistoryButtons() {
+  const { undo, redo } = useGame((s) => s.history);
+  return (
+    <>
+      <span className="rail-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className="rail-btn"
+        aria-label={t('historyUndo')}
+        title={t('historyUndo')}
+        disabled={undo === 0}
+        onClick={() => send({ type: 'history.undo' })}
+      >
+        <Icon name="undo" size={20} />
+      </button>
+      <button
+        type="button"
+        className="rail-btn"
+        aria-label={t('historyRedo')}
+        title={t('historyRedo')}
+        disabled={redo === 0}
+        onClick={() => send({ type: 'history.redo' })}
+      >
+        <Icon name="redo" size={20} />
+      </button>
+    </>
   );
 }
 

@@ -255,6 +255,8 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Klick öffnet den Text. Ideal für Raumbeschreibungen. (Foundry Map Notes, Fantasy Grounds Story-Pins)
 90. **[+] Rückgängig/Wiederholen (Strg+Z/Strg+Y) für die SL:** Figuren bewegen/löschen/anlegen, Zeichnungen, Nebel,
     Wände/Türen, Regionen; Verlauf je Szene im Server. (Owlbear Rodeo)
+    Umgesetzt: Server merkt sich je Abenteuer 50 Schritte (geänderte Zeilen von Szene, Figuren, Zeichnungen), Knöpfe
+    in der Werkzeugleiste. Bewusst ohne LP/Zustände (Bogen, Kampf) und ohne beschworene Figuren.
 91. **[+] Gruppenübersicht:** Alle Spielercharaktere auf einen Blick: TP, RK, passive Wahrnehmung, Zustände,
     Zauberplätze, Trefferwürfel; dazu Gruppenkasse und geteiltes Gruppeninventar. Spieler sehen nur, was #44 erlaubt.
     (Roll20 Party Tools, Fantasy Grounds Party Sheet)

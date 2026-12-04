@@ -1,3 +1,4 @@
+import { withHistory } from './history';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
 import {
@@ -501,6 +502,10 @@ function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
 }
 
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
+  withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
+}
+
+function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   const adv = getAdventure(db, conn.adventureId);
   if (!adv) return notFound('adventure');
   const isGm = conn.viewer.role === 'gm';

@@ -452,6 +452,8 @@ export type ServerMessage =
   | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }
   | { type: 'time'; state: GameTime | null }
   | { type: 'presence'; online: string[] }
+  /** Rückgängig-/Wiederholen-Schritte, nur an die Spielleitung. */
+  | { type: 'history'; undo: number; redo: number }
   /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */
   | { type: 'explored'; sceneId: string; explored: Explored | null }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */

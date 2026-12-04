@@ -285,7 +285,7 @@ Der Server zählt die Strecke der Figur am Zug mit (Felder, Diagonale wie gerade
 - Ziehen zählt einmal vom Startpunkt bis zum Loslassen, Hin-und-her-Wackeln zählt nicht.
 - **Wegpunkte**: beim Ziehen **Leertaste** oder **Rechtsklick** setzt einen Wegpunkt, **Rücktaste** nimmt ihn weg, **Esc** bricht ab. Die Linie zeigt Felder, Strecke und im Kampf „danach übrig“ (rot = zu weit). Kosten = Summe der Teilstrecken. Spieler ziehen um Wandecken: der letzte freie Punkt wird automatisch Wegpunkt; jede Teilstrecke darf keine Wand kreuzen.
 - Nach dem Loslassen **gleitet die Figur die Strecke ab** (bei allen, die sie auf dem ganzen Weg sehen; „Weniger Bewegung“ springt direkt).
-- **↶ Bewegung zurück** (Figur anklicken, Knopf unter dem Namen, oder **Strg+Z**): letzte Bewegung rückgängig, gezählte Strecke kommt zurück. Bis zu 10 Schritte je Figur. Spieler: eigene Figur, im Kampf nur im selben Zug; SL immer. Wurde die Figur anders versetzt, verfällt der Verlauf.
+- **↶ Bewegung zurück** (Figur anklicken, Knopf unter dem Namen, oder **Strg+Z**): letzte Bewegung rückgängig, gezählte Strecke kommt zurück. Bis zu 10 Schritte je Figur. Spieler: eigene Figur, im Kampf nur im selben Zug; SL immer. Wurde die Figur anders versetzt, verfällt der Verlauf. Für die SL ist Strg+Z der allgemeine Rückgängig-Schritt (siehe [Spielleitung](Spielleitung)); eine Bewegung ist darin ein Eintrag, die Strecke kommt genauso zurück.
 - Nur die Figur am Zug zählt; SL-Verschieben anderer Figuren (z. B. Stoßen) bleibt frei.
 
 ### Gelegenheitsangriff
