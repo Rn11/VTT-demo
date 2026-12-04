@@ -1,4 +1,4 @@
-import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type Page, type WebSocketRoute } from './test';
 
 /*
  * Verbindungsabbruch: Aktionen ohne Verbindung gehen nicht still verloren,

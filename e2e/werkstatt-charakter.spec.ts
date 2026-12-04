@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Ein Spieler erstellt geführt eine
