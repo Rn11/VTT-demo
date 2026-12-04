@@ -36,7 +36,7 @@ function SetTimeForm({ time, onDone }: { time: GameTime; onDone: () => void }) {
     onDone();
   };
   return (
-    <form className="clock-form" onSubmit={submit} aria-label={t('timeSet')}>
+    <form className="game-time-form" onSubmit={submit} aria-label={t('timeSet')}>
       <label>
         {t('timeDay')}{' '}
         <input
@@ -62,7 +62,7 @@ function SetTimeForm({ time, onDone }: { time: GameTime; onDone: () => void }) {
   );
 }
 
-/** Spielzeit über der Karte: alle sehen Tag und Uhrzeit, die SL stellt sie. */
+/** Spielzeit in der Kopfleiste: alle sehen Tag und Uhrzeit, die SL stellt sie. */
 export function GameTimeBar() {
   const time = useGame((s) => s.time);
   const isGm = useGame((s) => s.me?.role === 'gm');
