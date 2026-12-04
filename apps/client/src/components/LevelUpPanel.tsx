@@ -20,6 +20,7 @@ import {
   firstSubLevel,
   ABILITY_SHORT,
   type LevelUpPlan,
+  spellKeyOf,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import {
@@ -31,6 +32,8 @@ import {
   type AsiPick,
   type SubPick,
 } from './LevelUpChoices';
+import { SpellChecks } from './chargen/StepsChoices';
+import { toggle } from './chargen/draft';
 import { lang, t } from '../i18n';
 
 const FLASH_MS = 1600;
@@ -119,12 +122,65 @@ function Preview({ plan, hp, fixed }: { plan: LevelUpPlan; hp: HpMode; fixed: nu
           <strong>{t('slotLevel', { level: s.level })}</strong> {s.from} → {s.to}
         </li>
       ))}
+      {plan.items.map((it) => (
+        <li key={it.name} className="levelup-feature">
+          ✧ {it.name}
+        </li>
+      ))}
       {plan.features.map((f, i) => (
         <li key={i} className="levelup-feature">
           ✦ {f}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Neue Zaubertricks und Zauber der Klassenstufe; vorbereitende Klassen sehen die Anzahl. */
+function SpellPicksField({
+  picks,
+  options,
+  value,
+  onChange,
+}: {
+  picks: NonNullable<LevelUpPlan['spellPick']>;
+  options: LevelUpPlan['spellOptions'];
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
+  const cantrips = options.filter((e) => e.level === 0);
+  const leveled = options.filter((e) => (e.level ?? 0) > 0);
+  const picked = (list: typeof options) =>
+    value.filter((k) => list.some((e) => spellKeyOf(e) === k));
+  const pc = picked(cantrips);
+  const ps = picked(leveled);
+  return (
+    <div className="levelup-choice" data-testid="levelup-spells">
+      {picks.cantrips > 0 && cantrips.length > 0 && (
+        <SpellChecks
+          testId="levelup-cantrips"
+          legend={t('levelUpCantrips', { n: picks.cantrips, picked: pc.length })}
+          options={cantrips}
+          picked={pc}
+          max={picks.cantrips}
+          onToggle={(k) => onChange([...toggle(pc, k, picks.cantrips), ...ps])}
+        />
+      )}
+      {picks.spells > 0 && leveled.length > 0 && (
+        <SpellChecks
+          testId="levelup-new-spells"
+          grade
+          legend={t('levelUpSpells', { n: picks.spells, picked: ps.length, max: picks.maxLevel })}
+          options={leveled}
+          picked={ps}
+          max={picks.spells}
+          onToggle={(k) => onChange([...pc, ...toggle(ps, k, picks.spells)])}
+        />
+      )}
+      {picks.prepared !== null && (
+        <p className="muted small">{t('levelUpPrepared', { n: picks.prepared })}</p>
+      )}
+    </div>
   );
 }
 
@@ -142,6 +198,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const [fixed, setFixed] = useState(1);
   const [subPick, setSubPick] = useState<SubPick | null>(null);
   const [asiPick, setAsiPick] = useState<AsiPick>(() => defaultAsi(c));
+  const [spells, setSpells] = useState<string[]>([]);
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => setFlash(false), FLASH_MS);
@@ -161,13 +218,15 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       : { mode: 'later' });
   const sub = baseOk?.subPick ? subValue(subMode, baseOk.cls) : undefined;
   const asi = baseOk?.asiPick ? asiValue(asiPick) : undefined;
+  const picks = baseOk?.spellPick ?? null;
   const plan =
-    baseOk && (sub || asi)
+    baseOk && (sub || asi || spells.length)
       ? tryPlan(c, {
           ...(cls ? { cls } : {}),
           ...(die ? { die } : {}),
           ...(sub ? { sub } : {}),
           ...(asi ? { asi } : {}),
+          ...(spells.length ? { spells } : {}),
         })
       : base;
   const dnd = c.templateId === 'dnd5e';
@@ -183,6 +242,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       ...(hp === 'fixed' ? { hpFixed: fixed } : {}),
       ...(sub ? { sub } : {}),
       ...(asi ? { asi } : {}),
+      ...(spells.length ? { spells } : {}),
       lang,
     });
     setOpen(false);
@@ -201,6 +261,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             setCls(firstKey);
             setSubPick(null);
             setAsiPick(defaultAsi(c));
+            setSpells([]);
           }
           setOpen(!open);
         }}
@@ -210,7 +271,16 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       {open && (
         <fieldset className="levelup-form" data-testid="levelup">
           <legend>{t('levelUp')}</legend>
-          {dnd && <ClassSelect c={c} value={cls} onChange={setCls} />}
+          {dnd && (
+            <ClassSelect
+              c={c}
+              value={cls}
+              onChange={(v) => {
+                setCls(v);
+                setSpells([]);
+              }}
+            />
+          )}
           {pickDie && (
             <label className="field">
               <span>{t('levelUpDie')}</span>
@@ -231,6 +301,14 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             <SubclassChoice cls={baseOk.cls} value={subMode} onChange={setSubPick} />
           )}
           {baseOk?.asiPick && <AsiChoiceField c={c} value={asiPick} onChange={setAsiPick} />}
+          {baseOk && picks && (
+            <SpellPicksField
+              picks={picks}
+              options={baseOk.spellOptions}
+              value={spells}
+              onChange={setSpells}
+            />
+          )}
           <div className="levelup-hp" role="radiogroup" aria-label={t('levelUpHp')}>
             {(['roll', 'average', 'fixed'] as const).map((m) => (
               <label key={m} className="check">

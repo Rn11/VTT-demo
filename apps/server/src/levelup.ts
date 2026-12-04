@@ -3,6 +3,7 @@ import {
   acAfterUpdate,
   averageRoll,
   hpGain,
+  SHEET_ITEMS_MAX,
   planLevelUp,
   withHp,
   type Character,
@@ -41,7 +42,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   try {
     plan = planLevelUp(
       c,
-      { cls: msg.cls, die: msg.die, sub: msg.sub, asi: msg.asi },
+      { cls: msg.cls, die: msg.die, sub: msg.sub, asi: msg.asi, spells: msg.spells },
       msg.lang ?? 'de',
     );
   } catch (err) {
@@ -56,8 +57,12 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const next = { ...values, ...withHp(values, gain) };
   const withAc = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
   const data = JSON.stringify(withAc);
-  if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
-  ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(data, c.id);
+  const items = [...c.items, ...plan.items];
+  if (data.length > SHEET_MAX_CHARS || items.length > SHEET_ITEMS_MAX)
+    throw new ActionError('sheetTooLarge');
+  ctx.db
+    .prepare('UPDATE characters SET data = ?, items = ? WHERE id = ?')
+    .run(data, JSON.stringify(items), c.id);
   ctx.broadcastCharacter(c.id);
 
   const params = {
@@ -65,11 +70,13 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
     level: String(plan.to),
     hp: String(gain + plan.hpRetro),
     detail: detail ? ` (${detail})` : '',
+    ...(plan.items.length ? { spells: plan.items.map((it) => it.name).join(', ') } : {}),
   };
+  const spells = params.spells ? ` Neue Zauber: ${params.spells}.` : '';
   ctx.post({
     kind: 'system',
-    text: `${params.name} erreicht Stufe ${params.level}: +${params.hp} TP${params.detail}.`,
-    i18n: { key: 'logLevelUpDone', params },
+    text: `${params.name} erreicht Stufe ${params.level}: +${params.hp} TP${params.detail}.${spells}`,
+    i18n: { key: spells ? 'logLevelUpSpellsDone' : 'logLevelUpDone', params },
     roll: null,
     // NSC-Bögen kennen Spieler nicht.
     hidden: c.ownerPlayerId === null,
