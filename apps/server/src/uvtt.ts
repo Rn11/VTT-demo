@@ -9,8 +9,8 @@ import {
   type Wall,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { newId } from './db';
-import { storeAsset } from './assets';
+import { newId, tx } from './db';
+import { deleteAsset, storeAsset } from './assets';
 import type { AssetRow } from './repo';
 
 /*
@@ -32,6 +32,10 @@ const MAX_GRID_PX = 1000;
 /** Größte Koordinate in Kartenpixeln (wie Wände/Türen im Protokoll). */
 const COORD_MAX = 100_000;
 const MAX_MAP_CELLS = 2000;
+/** Grenzen für Wandzüge vor dem Zusammenfassen (Speicher; danach gilt MAX_WALLS). */
+const MAX_LINES = 20_000;
+const MAX_LINE_POINTS = 5_000;
+const MAX_TOTAL_POINTS = 100_000;
 
 const num = z.number().finite();
 const point = z.object({ x: num, y: num });
@@ -43,8 +47,8 @@ const uvttSchema = z.object({
     ),
     pixels_per_grid: z.number().int().min(8).max(MAX_GRID_PX),
   }),
-  line_of_sight: z.array(z.array(point)).max(50_000).optional(),
-  objects_line_of_sight: z.array(z.array(point)).max(50_000).optional(),
+  line_of_sight: z.array(z.array(point).max(MAX_LINE_POINTS)).max(MAX_LINES).optional(),
+  objects_line_of_sight: z.array(z.array(point).max(MAX_LINE_POINTS)).max(MAX_LINES).optional(),
   portals: z
     .array(
       z.object({
@@ -157,6 +161,8 @@ export function parseUvtt(raw: Buffer | string): UvttMap {
   };
 
   const lines = [...(u.line_of_sight ?? []), ...(u.objects_line_of_sight ?? [])];
+  if (lines.reduce((n, l) => n + l.length, 0) > MAX_TOTAL_POINTS)
+    throw new UvttError('tooManyWalls');
   const walls = lines.flatMap((l) => polylineWalls(l.map(px)));
   if (walls.length > MAX_WALLS) throw new UvttError('tooManyWalls');
 
@@ -202,29 +208,15 @@ export function parseUvtt(raw: Buffer | string): UvttMap {
   };
 }
 
-export interface ImportedScene {
-  sceneId: string;
-  asset: AssetRow;
-  walls: number;
-  doors: number;
-  lights: number;
-}
-
-/** Neue Szene aus einer UVTT-Datei: Kartenbild, Raster, Wände, Türen, Lichtfiguren. */
-export async function importUvttScene(
+/** Szene und Lichtfiguren speichern (in einer Transaktion aufrufen). */
+function insertScene(
   db: Db,
-  dataDir: string,
   adventureId: string,
-  input: { name: string; file: Buffer },
-): Promise<ImportedScene> {
-  const map = parseUvtt(input.file);
-  const asset = await storeAsset(db, dataDir, {
-    adventureId,
-    name: input.name,
-    mime: 'image/png', // storeAsset liest jedes Bildformat (sharp), der Typ wählt nur „Bild“
-    buffer: map.image,
-  });
-  const sceneId = newId();
+  sceneId: string,
+  name: string,
+  assetId: string,
+  map: UvttMap,
+): void {
   const max = db
     .prepare('SELECT COALESCE(MAX(sort), -1) AS m FROM scenes WHERE adventure_id = ?')
     .get(adventureId) as { m: number };
@@ -234,8 +226,8 @@ export async function importUvttScene(
   ).run(
     sceneId,
     adventureId,
-    input.name,
-    asset.id,
+    name,
+    assetId,
     map.width,
     map.height,
     map.gridSize,
@@ -260,6 +252,37 @@ export async function importUvttScene(
       LIGHT_TOKEN_SIZE,
       l.light,
     );
+}
+
+export interface ImportedScene {
+  sceneId: string;
+  asset: AssetRow;
+  walls: number;
+  doors: number;
+  lights: number;
+}
+
+/** Neue Szene aus einer UVTT-Datei: Kartenbild, Raster, Wände, Türen, Lichtfiguren. */
+export async function importUvttScene(
+  db: Db,
+  dataDir: string,
+  adventureId: string,
+  input: { name: string; file: Buffer },
+): Promise<ImportedScene> {
+  const map = parseUvtt(input.file);
+  const asset = await storeAsset(db, dataDir, {
+    adventureId,
+    name: input.name,
+    mime: 'image/png', // storeAsset liest jedes Bildformat (sharp), der Typ wählt nur „Bild“
+    buffer: map.image,
+  });
+  const sceneId = newId();
+  try {
+    tx(db, () => insertScene(db, adventureId, sceneId, input.name, asset.id, map));
+  } catch (err) {
+    deleteAsset(db, dataDir, asset); // kein verwaistes Kartenbild
+    throw err;
+  }
   return {
     sceneId,
     asset,
