@@ -3,7 +3,7 @@ import {
   armorSpeedPenalty,
   exceedsSpeed,
   metersPerCell,
-  moveMeters,
+  pathMeters,
   movementLeft,
   speedFromValues,
   buffSpeedFactor,
@@ -93,6 +93,7 @@ export function planMove(
   scene: Scene,
   to: Point,
   drag: boolean,
+  waypoints: readonly Point[] = [],
 ): MovePlan | undefined {
   const combatant = moverOf(ctx.combat, t);
   if (!combatant) return undefined;
@@ -102,7 +103,8 @@ export function planMove(
   const start = known && known.turn === turn ? { x: known.x, y: known.y } : { x: t.x, y: t.y };
   if (drag) dragStarts.set(key, { ...start, turn });
   else dragStarts.delete(key);
-  const dist = moveMeters(start, to, scene.gridSize, metersPerCell(scene));
+  // Mit Wegpunkten: Summe der Teilstrecken (nie kürzer als die Luftlinie).
+  const dist = pathMeters([start, ...waypoints, to], scene.gridSize, metersPerCell(scene));
   return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant) };
 }
 

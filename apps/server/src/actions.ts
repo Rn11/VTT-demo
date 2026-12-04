@@ -55,6 +55,9 @@ import {
   wallsFromPolyline,
   blockingWalls,
   crossesWall,
+  combatTurnKey,
+  dedupePath,
+  pathCrossesWall,
   distanceToSegment,
   DOOR_REACH_CELLS,
   isRevealed,
@@ -102,6 +105,7 @@ import {
 import { planSpend, type EconomyCtx } from './economy';
 import { planRelease } from './standard';
 import { dragGrappled } from './maneuver';
+import { lastMove, popMove, recordMove, refundMove } from './moveHistory';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { advanceTime, handleTime, type TimeMessage } from './gametime';
@@ -1046,21 +1050,22 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       const t = token(msg.id);
       const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
       if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
-      // Spieler laufen nicht durch Wände und geschlossene Türen (sonst Sicht und Licht dahinter).
+      const sc = scene(t.sceneId);
+      const to = { x: msg.x, y: msg.y };
+      const waypoints = msg.drag ? [] : (msg.path ?? []);
+      // Spieler laufen nicht durch Wände und geschlossene Türen (sonst Sicht und Licht dahinter),
+      // auch nicht zwischen zwei Wegpunkten.
       if (!isGm) {
-        const sc = scene(t.sceneId);
         const blockers = blockingWalls(sc.walls, sc.doors);
-        if (crossesWall(t.x, t.y, msg.x, msg.y, blockers)) {
+        if (pathCrossesWall([{ x: t.x, y: t.y }, ...waypoints, to], blockers)) {
           // Unbekannte Wand (im Dunkeln nicht übertragen): Figur beim Spieler zurücksetzen.
           rooms.sendEntity(conn, 'token', t);
           throw new ActionError('blockedByWall');
         }
       }
       // Im Kampf: Strecke der Figur am Zug zählen; Spieler höchstens bis zur Bewegungsrate.
-      const sc = scene(t.sceneId);
-      const to = { x: msg.x, y: msg.y };
       const mctx = { db, rooms, advId, combat: adv.combat, isGm };
-      const plan = planMove(mctx, t, sc, to, msg.drag ?? false);
+      const plan = planMove(mctx, t, sc, to, msg.drag ?? false, waypoints);
       const left = plan ? overLimit(mctx, plan) : null;
       if (plan && left !== null) {
         // Zurück an den Start dieser Bewegung (Zwischenstände wurden schon verteilt).
@@ -1070,10 +1075,20 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         throw new ActionError('movementExceeded', { left });
       }
       update(db, 'tokens', msg.id, to);
-      rooms.broadcastEntity(advId, 'token', { ...t, ...to });
+      const moved = { ...t, ...to };
+      const points = dedupePath([plan?.start ?? { x: t.x, y: t.y }, ...waypoints, to]);
+      if (!msg.drag && points.length > 1) rooms.broadcastTokenPath(advId, moved, points, false);
+      rooms.broadcastEntity(advId, 'token', moved);
       // Gepackte Figuren ziehen mit (im Kampf).
       const dragged = adv.combat.active ? dragGrappled(ctx, adv.combat, t, to, sc) : adv.combat;
       const counted = plan && countMove(dragged, plan);
+      if (!msg.drag && points.length > 1)
+        recordMove(advId, t.id, {
+          points,
+          dist: counted ? plan.dist : 0,
+          turn: adv.combat.active ? combatTurnKey(adv.combat) : null,
+          combatantId: counted ? plan.combatant.id : null,
+        });
       if (!plan || !counted) {
         if (dragged !== adv.combat) saveCombat(db, rooms, advId, dragged);
         return;
@@ -1081,8 +1096,33 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       saveCombat(db, rooms, advId, counted);
       // Rückzug: keine Gelegenheitsangriffe bis Zugende.
       if (plan.combatant.disengage) return;
-      for (const foe of opportunityThreats(mctx, sc, t, plan.start, to))
-        addMessage(ctx, opportunityMessage(mctx, foe, { ...t, ...to }), true);
+      // Jede Teilstrecke für sich: wer die Reichweite verlässt, provoziert (auch bei Rückkehr).
+      for (let i = 1; i < points.length; i++)
+        for (const foe of opportunityThreats(mctx, sc, t, points[i - 1]!, points[i]!))
+          addMessage(ctx, opportunityMessage(mctx, foe, moved), true);
+      return;
+    }
+    case 'token.undoMove': {
+      const t = token(msg.id);
+      const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
+      if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
+      const rec = lastMove(advId, t);
+      const turn = adv.combat.active ? combatTurnKey(adv.combat) : null;
+      // Spieler: nur im selben Zug (bzw. außerhalb des Kampfs); SL immer.
+      if (!rec || (!isGm && rec.turn !== turn)) throw new ActionError('nothingToUndo');
+      const back = [...rec.points].reverse();
+      const sc = scene(t.sceneId);
+      if (!isGm && pathCrossesWall(back, blockingWalls(sc.walls, sc.doors)))
+        throw new ActionError('blockedByWall');
+      popMove(advId, t.id);
+      cancelDrag(advId, t.id);
+      const home = { ...t, ...back.at(-1)! };
+      update(db, 'tokens', t.id, { x: home.x, y: home.y });
+      rooms.broadcastTokenPath(advId, home, back, true);
+      rooms.broadcastEntity(advId, 'token', home);
+      // Im selben Zug gezählte Strecke zurückgeben.
+      if (rec.dist > 0 && rec.combatantId && rec.turn === turn)
+        saveCombat(db, rooms, advId, refundMove(adv.combat, rec.combatantId, rec.dist));
       return;
     }
     case 'token.hpDelta': {

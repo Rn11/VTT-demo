@@ -431,7 +431,10 @@ export const en: Dict = {
   libraryTake: 'Add',
   noImages: 'No images uploaded yet.',
   deleteAssetConfirm: 'Delete “{name}”? Maps, tokens and handouts lose this image.',
-  mapHint: 'Drag: move map · Mouse wheel: zoom',
+  pathLeft: '👣 left after: {left} m',
+  undoMove: 'Undo move',
+  undoMoveHint: 'Undo last move (Ctrl+Z)',
+  mapHint: 'Drag: move map · Mouse wheel: zoom · Drag token + Space/right-click: waypoint',
   mapHintTouch: 'One finger: move map · Two fingers: zoom',
   mapTools: 'Map tools',
   ruler: 'Ruler',
@@ -957,6 +960,10 @@ export const en: Dict = {
   effectRemove: 'Remove effect',
   effectLeft: '{n} rd.',
   // Karten-Baukasten
+  uvttImport: 'Import Dungeondraft map',
+  uvttImportHint:
+    'Universal VTT (.dd2vtt, .uvtt): map image, grid, walls, doors and lights as a new scene',
+  uvttImported: 'Imported. Walls: {walls}, doors: {doors}, lights: {lights}',
   mapBuilder: 'Map builder',
   builderTitle: 'Map builder',
   builderUndo: 'Undo',

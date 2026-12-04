@@ -11,6 +11,7 @@ import { TokenExtras } from './TokenExtras';
 import { LibraryPicker } from './LibraryPicker';
 import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
 import { Icon } from './Icon';
+import { UvttImport } from './UvttImport';
 
 const MapBuilder = lazy(() =>
   import('./builder/MapBuilder').then((m) => ({ default: m.MapBuilder })),
@@ -88,6 +89,7 @@ function Scenes() {
       <button type="button" className="secondary" onClick={() => setBuilding(true)}>
         🧱 {t('mapBuilder')}
       </button>
+      <UvttImport />
       {building && (
         <Suspense fallback={null}>
           <MapBuilder onClose={() => setBuilding(false)} />

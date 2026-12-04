@@ -233,7 +233,7 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 Abgeglichen mit Owlbear Rodeo 2.x, Foundry VTT v13/v14, Roll20 (Jumpgate), Fantasy Grounds, Alchemy, Shard Tabletop,
 TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effekte dezent. In Klammern: Vorbild.
 
-84. **[+] Universal-VTT-Import (.dd2vtt/.uvtt):** Karte samt Raster, Wänden, Türen und Lichtern aus Dungeondraft,
+84. ✓ **[+] Universal-VTT-Import (.dd2vtt/.uvtt):** Karte samt Raster, Wänden, Türen und Lichtern aus Dungeondraft,
     Dungeon Alchemist u. a. in eine Szene übernehmen; Sichtsystem sofort fertig. (Foundry, Roll20, Owlbear-Erweiterung)
 85. **[+] Erkundeter Nebel:** Was die eigenen Figuren einmal gesehen haben, bleibt für den Spieler gedimmt sichtbar
     (nur Grundriss/Kartenbild, keine Figuren). Speichern je Spieler und Szene, SL setzt zurück. Server brennt es ins
@@ -243,6 +243,8 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
 86. **[+] Wegpunkte und Bewegungspfad:** Figur mit Wegpunkten ziehen (Leertaste/Klick), Pfad und Kosten in Feldern
     sichtbar, Figur gleitet die Strecke ab, Wände blocken den Pfad für Spieler. Letzte Bewegung zurücknehmen (eigener
     Zug, SL immer). (Foundry v13 Token Ruler, Roll20)
+    Umgesetzt: Leertaste/Rechtsklick beim Ziehen, automatisch an Wandecken; Zurücknehmen per Knopf oder Strg+Z
+    (bis 10 Schritte, nur im Speicher). Andere sehen die Figur erst nach dem Loslassen (kein Live-Ziehen mehr).
 87. **[+] Regionen mit Wirkung:** SL zeichnet Flächen: schwieriges Gelände (Bewegung doppelt, #59), Falle (Auslöser beim
     Betreten, verdeckt: Probe/Rettung/Schaden), Übergang (Treppe/Teleport zu Punkt oder anderer Szene), Ton-Zone
     (Ambiente nur in Reichweite). Regionen bleiben SL-Wissen. (Foundry Scene Regions)

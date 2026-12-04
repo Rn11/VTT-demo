@@ -244,3 +244,115 @@ describe('Bewegung im Kampf', () => {
     expect(gm.some((m) => m!.i18n?.key === 'logOpportunity')).toBe(false);
   });
 });
+
+describe('Wegpunkte und Zurücknehmen', () => {
+  const pathOf = (m: ServerMessage) => (m.type === 'tokenPath' ? m : null);
+
+  it('Wegpunkte: Kosten je Teilstrecke, Pfad an alle, die die Figur sehen', async () => {
+    const { g, a, adaTok, center, movedOf } = await setup();
+    const gSince = g.messages.length;
+    // Feld 2 → (2|4) → (1|2): 2 + 2 Felder = 6 m statt 1,5 m Luftlinie.
+    const wp = { x: center(2), y: center(4) };
+    await a.act(
+      { type: 'token.move', id: adaTok.id, x: center(1), y: center(2), path: [wp] },
+      (m) => tokOf(m)?.id === adaTok.id && tokOf(m)!.x === center(1),
+    );
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(6);
+    const seen = (await g.settle(gSince)).map(pathOf).find(Boolean)!;
+    expect(seen).toMatchObject({ id: adaTok.id, undo: false });
+    expect(seen.points).toEqual([{ x: adaTok.x, y: adaTok.y }, wp, { x: center(1), y: center(2) }]);
+    // Über das Limit (9 m) per Umweg: abgelehnt.
+    const err = await a.act(
+      {
+        type: 'token.move',
+        id: adaTok.id,
+        x: center(1),
+        y: center(2),
+        path: [{ x: center(1), y: center(5) }],
+      },
+      (m) => m.type === 'error',
+    );
+    expect(err.type === 'error' && err.code).toBe('movementExceeded');
+  });
+
+  it('zurücknehmen: Figur zurück, Strecke gutgeschrieben, Zugwechsel sperrt Spieler, SL immer', async () => {
+    const { g, a, adaTok, move, movedOf, center } = await setup();
+    await move(a, adaTok, 0);
+    await move(a, adaTok, -1);
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(4.5);
+    const back = await a.act({ type: 'token.undoMove', id: adaTok.id }, (m) => !!pathOf(m));
+    expect(pathOf(back)).toMatchObject({
+      undo: true,
+      points: [
+        { x: center(-1), y: center(2) },
+        { x: center(0), y: center(2) },
+      ],
+    });
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(3);
+    // Zugwechsel: Spieler darf nicht mehr, SL schon.
+    await a.act(
+      { type: 'combat.next' },
+      (m) => combatOf(m)?.currentId === combatOf(m)?.combatants[1]?.id,
+    );
+    const denied = await a.act(
+      { type: 'token.undoMove', id: adaTok.id },
+      (m) => m.type === 'error',
+    );
+    expect(denied.type === 'error' && denied.code).toBe('nothingToUndo');
+    await g.act(
+      { type: 'token.undoMove', id: adaTok.id },
+      (m) => tokOf(m)?.id === adaTok.id && tokOf(m)!.x === adaTok.x,
+    );
+    const none = await g.act({ type: 'token.undoMove', id: adaTok.id }, (m) => m.type === 'error');
+    expect(none.type === 'error' && none.code).toBe('nothingToUndo');
+  });
+
+  it('Spieler: fremde Figur nicht zurücknehmen; Wegpunkt durch eine Wand abgelehnt', async () => {
+    const { g, a, adaTok, orc, center } = await setup();
+    await g.act(
+      { type: 'token.move', id: orc.id, x: center(4), y: center(2) },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)!.x === center(4),
+    );
+    const deny = await a.act({ type: 'token.undoMove', id: orc.id }, (m) => m.type === 'error');
+    expect(deny.type === 'error' && deny.code).toBe('forbidden');
+    // Versteckte Figur: Spieler bekommen ihren Pfad nicht.
+    await g.act(
+      { type: 'token.update', id: orc.id, hidden: true },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)!.hidden,
+    );
+    const aSince = a.messages.length;
+    await g.act(
+      {
+        type: 'token.move',
+        id: orc.id,
+        x: center(6),
+        y: center(2),
+        path: [{ x: center(5), y: center(4) }],
+      },
+      (m) => tokOf(m)?.id === orc.id && tokOf(m)!.x === center(6),
+    );
+    expect((await a.settle(aSince)).some((m) => pathOf(m)?.id === orc.id)).toBe(false);
+    // Wand quer über Zeile 3: Weg über (2|4) zurück nach (1|2) kreuzt sie zweimal.
+    const sceneId = g.state.adventure.activeSceneId!;
+    const wy = center(3);
+    await g.act(
+      { type: 'walls.update', sceneId, add: [center(-5), wy, center(5), wy] },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
+    await a.settle(a.messages.length);
+    const err = await a.act(
+      {
+        type: 'token.move',
+        id: adaTok.id,
+        x: center(1),
+        y: center(2),
+        path: [{ x: center(2), y: center(4) }],
+      },
+      (m) => m.type === 'error',
+    );
+    expect(err.type === 'error' && err.code).toBe('blockedByWall');
+  });
+});

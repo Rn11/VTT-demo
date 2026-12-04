@@ -259,7 +259,7 @@ Grenzen: 200 Zeichnungen pro Spieler und 2000 pro Szene.
 **Strg+Z** nimmt deinen letzten Schritt auf der Karte zurück, **Strg+Y** (oder Strg+Umschalt+Z) holt ihn wieder. Die
 beiden Pfeil-Knöpfe unten in der Werkzeugleiste tun dasselbe. Zurücknehmen lassen sich: Figuren anlegen, ziehen,
 ändern und löschen, Zeichnungen, Nebel, Wände, Türen und Szenen-Einstellungen (Karte, Raster, Dunkelheit, Wetter).
-Der Tisch merkt sich die letzten 50 Schritte, bis der Server neu startet. Lebenspunkte und Zustände gehören zum
+Eine zurückgenommene Bewegung gibt im Kampf die gezählte Strecke zurück. Der Tisch merkt sich die letzten 50 Schritte, bis der Server neu startet. Lebenspunkte und Zustände gehören zum
 Bogen und Kampf und bleiben außen vor.
 
 ## Signal (Ping)

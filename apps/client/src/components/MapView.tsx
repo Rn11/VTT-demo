@@ -5,6 +5,10 @@ import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } 
 import {
   blockingWalls,
   crossesWall,
+  dedupePath,
+  metersPerCell,
+  MOVE_WAYPOINTS_MAX,
+  pathMeters,
   darkKey,
   exploredKey,
   fogKey,
@@ -32,7 +36,8 @@ import { DarkZoneLayer } from './map/DarkZoneLayer';
 import { WeatherLayer } from './map/WeatherLayer';
 import { LightingLayer, type LightSource, type Viewer } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
-import { MeasureLayer } from './map/MeasureLayer';
+import { MeasureLayer, type PathBudget } from './map/MeasureLayer';
+import { meters, moveBudget } from '../lib/movement';
 import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { PingLayer } from './map/PingLayer';
@@ -140,11 +145,15 @@ class MapRenderer {
     sx: number;
     sy: number;
     moved: boolean;
-    lastSent: number;
-    /** Letzte Stelle ohne Wand dazwischen bzw. zuletzt gesendete (Spieler laufen nicht durch Wände). */
+    /** Gespeicherte Stelle der Figur (Beginn des Pfads, wie der Server). */
+    from: { x: number; y: number };
+    /** Letzte Stelle ohne Wand dazwischen (Spieler laufen nicht durch Wände). */
     ok: { x: number; y: number };
-    sent: { x: number; y: number };
+    /** Wegpunkte (Leertaste/Rechtsklick; bei Spielern auch automatisch an Wandecken). */
+    waypoints: { x: number; y: number }[];
   } | null = null;
+  /** Zuletzt abgeglittener Pfad je Figur (Zähler aus dem Store). */
+  private pathsSeen = new Map<string, number>();
   private measureLayer = new MeasureLayer();
   /** Startpunkt des Lineals (Kartenkoordinaten). */
   private ruler: { x: number; y: number } | null = null;
@@ -193,8 +202,13 @@ class MapRenderer {
     app.stage.hitArea = app.screen;
     app.stage.on('pointerdown', (e) => this.onBackgroundDown(e));
     app.stage.on('globalpointermove', (e) => this.onMove(e));
-    app.stage.on('pointerup', () => this.onUp());
-    app.stage.on('pointerupoutside', () => this.onUp());
+    // Rechtsklick beim Ziehen setzt einen Wegpunkt und beendet das Ziehen nicht.
+    const up = (e: FederatedPointerEvent) => {
+      if (this.drag && e.button === 2) return;
+      this.onUp();
+    };
+    app.stage.on('pointerup', up);
+    app.stage.on('pointerupoutside', up);
     app.canvas.addEventListener('wheel', this.onWheel, { passive: false });
     app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.pings = new PingLayer(app.ticker);
@@ -465,7 +479,16 @@ class MapRenderer {
       });
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
       const settling = this.dropped?.id === tok.id && now < this.dropped.until;
-      if (this.drag?.id !== tok.id && !settling) view.moveTo(tok.x, tok.y, animate && !added);
+      const path = s.tokenPaths[tok.id];
+      const end = path?.points.at(-1);
+      const fresh =
+        path && this.pathsSeen.get(tok.id) !== path.n && end?.x === tok.x && end.y === tok.y;
+      if (fresh) this.pathsSeen.set(tok.id, path.n);
+      if (this.drag?.id === tok.id) {
+        // eigener Zieh-Vorgang: Figur folgt dem Zeiger
+      } else if (fresh && !settling && !added) {
+        view.moveAlong(path.points, animate, scene.gridSize);
+      } else if (!settling) view.moveTo(tok.x, tok.y, animate && !added);
       if (added && animate) view.appear();
     }
     for (const [id, view] of this.tokens) {
@@ -496,6 +519,11 @@ class MapRenderer {
   }
 
   private onTokenDown(e: FederatedPointerEvent, id: string): void {
+    if (this.drag && e.button === 2) {
+      e.stopPropagation();
+      this.addWaypoint();
+      return;
+    }
     if (e.button !== 0) return;
     e.stopPropagation();
     // Umschalt wählt mehrere (SL: Gruppen bewegen; Spieler: mehrere Ziele für Angriff/Zauber,
@@ -514,9 +542,9 @@ class MapRenderer {
       sx: view.root.x,
       sy: view.root.y,
       moved: false,
-      lastSent: 0,
+      from: start,
       ok: start,
-      sent: start,
+      waypoints: [],
     };
     view.stopGlide();
     view.root.cursor = 'grabbing';
@@ -524,6 +552,10 @@ class MapRenderer {
   }
 
   private onBackgroundDown(e: FederatedPointerEvent): void {
+    if (this.drag && e.button === 2) {
+      this.addWaypoint();
+      return;
+    }
     const tool = useGame.getState().mapTool;
     if (e.button === 0 && this.fogEditor.down(tool, this.world.toLocal(e.global))) return;
     if (e.button === 0 && tool === 'wall') {
@@ -564,13 +596,13 @@ class MapRenderer {
       const y = Math.round(p.y + d.dy);
       // An der Wand stehen bleiben statt hindurch.
       if (crossesWall(d.ok.x, d.ok.y, x, y, blockers)) return;
-      // Server prüft ab der zuletzt gesendeten Stelle: um Ecken erst den letzten freien Punkt senden.
-      if (crossesWall(d.sent.x, d.sent.y, x, y, blockers)) this.sendDrag(d, d.ok);
+      // Um eine Ecke gezogen: letzter freier Punkt wird Wegpunkt (Server prüft jede Teilstrecke).
+      const anchor = d.waypoints.at(-1) ?? d.from;
+      if (crossesWall(anchor.x, anchor.y, x, y, blockers)) d.waypoints.push(d.ok);
       d.ok = { x, y };
       view.root.position.set(x, y);
       d.moved = true;
-      this.showMeasure(d.sx, d.sy, x, y);
-      if (performance.now() - d.lastSent > 80) this.sendDrag(d, d.ok);
+      this.showDragPath();
     } else if (isDrawTool(useGame.getState().mapTool)) {
       const p = this.world.toLocal(e.global);
       this.draw.move(p.x, p.y);
@@ -714,12 +746,106 @@ class MapRenderer {
     // Einrasten hinter eine Wand: dann ohne Einrasten stehen bleiben.
     const blockers = this.blockers();
     if (crossesWall(d.ok.x, d.ok.y, x, y, blockers)) ({ x, y } = d.ok);
-    if (crossesWall(d.sent.x, d.sent.y, x, y, blockers)) this.sendDrag(d, d.ok);
+    const anchor = d.waypoints.at(-1) ?? d.from;
+    if (crossesWall(anchor.x, anchor.y, x, y, blockers)) d.waypoints.push(d.ok);
+    const path = dedupePath([d.from, ...d.waypoints, { x, y }]).slice(1, -1);
     view.root.position.set(x, y);
     view.root.cursor = 'grab';
     this.dropped = { id: d.id, until: performance.now() + DROP_SETTLE_MS };
     useGame.getState().moveTokenLocal(d.id, x, y);
-    send({ type: 'token.move', id: d.id, x, y });
+    send({ type: 'token.move', id: d.id, x, y, ...(path.length ? { path } : {}) });
+  }
+
+  /** Feld-Einrasten wie beim Loslassen (Größe der Figur beachtet). */
+  private snapPoint(scene: Scene, size: number, x: number, y: number): { x: number; y: number } {
+    if (scene.gridVisible && scene.gridType === 'hex') return hexCenter(x, y, scene.gridSize);
+    if (!scene.gridVisible) return { x: Math.round(x), y: Math.round(y) };
+    const g = scene.gridSize;
+    const odd = Math.round(size) % 2 === 1 || size < 1;
+    const snap = (v: number) => (odd ? (Math.floor(v / g) + 0.5) * g : Math.round(v / g) * g);
+    return { x: Math.round(snap(x)), y: Math.round(snap(y)) };
+  }
+
+  /** Wegpunkt an der jetzigen Stelle der gezogenen Figur (eingerastet, wenn keine Wand stört). */
+  private addWaypoint(): void {
+    const d = this.drag;
+    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
+    const tok = d ? this.state?.tokens[d.id] : undefined;
+    if (!d || !scene || !tok || d.waypoints.length >= MOVE_WAYPOINTS_MAX) return;
+    const blockers = this.blockers();
+    const anchor = d.waypoints.at(-1) ?? d.from;
+    const snapped = this.snapPoint(scene, tok.size, d.ok.x, d.ok.y);
+    const clear =
+      !crossesWall(anchor.x, anchor.y, snapped.x, snapped.y, blockers) &&
+      !crossesWall(snapped.x, snapped.y, d.ok.x, d.ok.y, blockers);
+    const p = clear ? snapped : d.ok;
+    if (p.x === anchor.x && p.y === anchor.y) return;
+    d.waypoints.push(p);
+    d.moved = true;
+    this.showDragPath();
+  }
+
+  /** Letzten Wegpunkt entfernen (nur, wenn der Weg ohne ihn frei ist). */
+  private removeWaypoint(): void {
+    const d = this.drag;
+    if (!d || d.waypoints.length === 0) return;
+    const rest = d.waypoints.slice(0, -1);
+    const anchor = rest.at(-1) ?? d.from;
+    if (crossesWall(anchor.x, anchor.y, d.ok.x, d.ok.y, this.blockers())) return;
+    d.waypoints = rest;
+    this.showDragPath();
+  }
+
+  /** Zieh-Vorgang abbrechen: Figur zurück an ihre Stelle. */
+  private cancelDrag(): void {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    this.measureLayer.hide();
+    const view = this.tokens.get(d.id);
+    if (view) {
+      view.root.position.set(d.from.x, d.from.y);
+      view.root.cursor = 'grab';
+    }
+  }
+
+  /** Pfad der gezogenen Figur mit Kosten; im Kampf (Figur am Zug) mit Restbewegung. */
+  private showDragPath(): void {
+    const d = this.drag;
+    const s = this.state;
+    const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
+    if (!d || !s || !scene) return;
+    const points = dedupePath([d.from, ...d.waypoints, d.ok]);
+    this.measureLayer.showPath(scene, points, this.world.scale.x, this.pathBudget(d.id, points));
+  }
+
+  private pathBudget(id: string, points: { x: number; y: number }[]): PathBudget | null {
+    const s = this.state;
+    const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
+    if (!s || !scene || !s.combat.active) return null;
+    const c = s.combat.combatants.find((x) => x.id === s.combat.currentId);
+    const tok = s.tokens[id];
+    if (!c || !tok) return null;
+    const mine = c.tokenId
+      ? c.tokenId === id
+      : !!c.characterId && c.characterId === tok.characterId;
+    if (!mine) return null;
+    const b = moveBudget(s, c);
+    if (b.limit === null) return null;
+    return {
+      cost: pathMeters(points, scene.gridSize, metersPerCell(scene)),
+      left: Math.max(0, b.limit - b.moved),
+      format: meters,
+    };
+  }
+
+  /** Letzte Bewegung der ausgewählten Figur zurücknehmen (Strg+Z). */
+  private undoSelected(): boolean {
+    const s = useGame.getState();
+    const id = s.selectedTokenId;
+    if (!id || !this.canDrag(id) || !(s.moveCounts[id] ?? 0)) return false;
+    send({ type: 'token.undoMove', id });
+    return true;
   }
 
   /** Wände und geschlossene Türen, die Spieler aufhalten (jetziger Stand); leer für die SL. */
@@ -730,17 +856,24 @@ class MapRenderer {
     return blockingWalls(scene.walls, scene.doors);
   }
 
-  private sendDrag(d: NonNullable<MapRenderer['drag']>, at: { x: number; y: number }): void {
-    d.lastSent = performance.now();
-    d.sent = at;
-    send({ type: 'token.move', id: d.id, x: at.x, y: at.y, drag: true });
-  }
-
   private onKey = (e: KeyboardEvent): void => {
     const tool = useGame.getState().mapTool;
-    if (tool === 'pan') return;
     const el = e.target as HTMLElement | null;
     if (el?.closest('input, textarea, select, [contenteditable]')) return;
+    if (this.drag) {
+      // Beim Ziehen: Leertaste setzt Wegpunkt, Rücktaste nimmt ihn weg, Esc bricht ab.
+      if (e.key === ' ') this.addWaypoint();
+      else if (e.key === 'Backspace') this.removeWaypoint();
+      else if (e.key === 'Escape') this.cancelDrag();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && tool === 'pan') {
+      if (this.undoSelected()) e.preventDefault();
+      return;
+    }
+    if (tool === 'pan') return;
     if (tool === 'ruler' || isDrawTool(tool)) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;

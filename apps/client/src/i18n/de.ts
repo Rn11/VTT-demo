@@ -448,7 +448,11 @@ export const de = {
   libraryTake: 'Übernehmen',
   noImages: 'Noch keine Bilder hochgeladen.',
   deleteAssetConfirm: '„{name}“ löschen? Karten, Figuren und Handouts verlieren dieses Bild.',
-  mapHint: 'Ziehen: Karte verschieben · Mausrad: zoomen',
+  pathLeft: '👣 danach übrig: {left} m',
+  undoMove: 'Bewegung zurück',
+  undoMoveHint: 'Letzte Bewegung zurücknehmen (Strg+Z)',
+  mapHint:
+    'Ziehen: Karte verschieben · Mausrad: zoomen · Figur ziehen + Leertaste/Rechtsklick: Wegpunkt',
   mapTools: 'Kartenwerkzeuge',
   ruler: 'Lineal',
   rulerHint: 'Ziehen: messen · Figur ziehen zeigt die Strecke · Esc: Lineal beenden',
@@ -982,6 +986,10 @@ export const de = {
   effectRemove: 'Effekt entfernen',
   effectLeft: '{n} Rd.',
   // Karten-Baukasten
+  uvttImport: 'Dungeondraft-Karte importieren',
+  uvttImportHint:
+    'Universal VTT (.dd2vtt, .uvtt): Kartenbild, Raster, Wände, Türen und Lichter als neue Szene',
+  uvttImported: 'Importiert. Wände: {walls}, Türen: {doors}, Lichter: {lights}',
   mapBuilder: 'Karten-Baukasten',
   builderTitle: 'Karten-Baukasten',
   builderUndo: 'Rückgängig',

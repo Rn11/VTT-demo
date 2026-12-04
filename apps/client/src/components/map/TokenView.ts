@@ -6,6 +6,7 @@ import { ConditionAura } from './ConditionAura';
 import { FALLEN_TINT, FallenMark, isFallen } from './FallenMark';
 import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
+import { easeInOut, pointAlong, routeDuration, routeLength, type Point } from '../../lib/route';
 import { LABEL_MAX_CELLS, fitName, labelBoost } from './nameTag';
 import { badgeSpots, visibleBadges } from './tokenArt';
 import { drawFrame, drawHpArc, drawShade, drawShadow, rimWidth } from './tokenFrame';
@@ -113,6 +114,8 @@ export class TokenView {
   private onTurn = false;
   private conditions: readonly string[] = [];
   private target: { x: number; y: number } | null = null;
+  /** Abgleiten entlang eines Bewegungspfads (Wegpunkte). */
+  private route: { points: Point[]; start: number; ms: number } | null = null;
   private started = { flash: -Infinity, pop: -Infinity, badge: -Infinity };
   private motion = false;
   private radius = 0;
@@ -270,6 +273,9 @@ export class TokenView {
 
   /** Zur Position gleiten (animiert) oder springen. */
   moveTo(x: number, y: number, animate: boolean): void {
+    const end = this.route?.points.at(-1);
+    if (end && end.x === x && end.y === y) return; // gleitet schon dorthin
+    this.route = null;
     if (!animate || (this.root.x === x && this.root.y === y)) {
       this.target = null;
       this.root.position.set(x, y);
@@ -278,20 +284,42 @@ export class TokenView {
     this.target = { x, y };
   }
 
+  /** Pfad abgleiten (Start bis Ziel); ohne Animation direkt ans Ziel. */
+  moveAlong(points: readonly Point[], animate: boolean, gridSize: number): void {
+    const end = points.at(-1);
+    if (!end) return;
+    this.target = null;
+    if (!animate || points.length < 2) {
+      this.route = null;
+      this.root.position.set(end.x, end.y);
+      return;
+    }
+    const ms = routeDuration(routeLength(points), gridSize);
+    this.route = { points: [...points], start: performance.now(), ms };
+    this.root.position.set(points[0]!.x, points[0]!.y);
+  }
+
   /** Gleitet die Figur gerade zu einem neuen Ort? */
   get gliding(): boolean {
-    return this.target !== null;
+    return this.target !== null || this.route !== null;
   }
 
   /** Laufendes Gleiten abbrechen (z. B. beim Ziehen). */
   stopGlide(): void {
     this.target = null;
+    this.route = null;
   }
 
   /** Ein Animationsschritt. Liefert true, solange noch etwas läuft. */
   tick(now: number, dt: number): boolean {
     let busy = false;
-    if (this.target) {
+    if (this.route) {
+      const t = Math.min(1, (now - this.route.start) / this.route.ms);
+      const p = pointAlong(this.route.points, easeInOut(t));
+      this.root.position.set(p.x, p.y);
+      if (t >= 1) this.route = null;
+      else busy = true;
+    } else if (this.target) {
       const { x, y } = this.target;
       const nx = approach(this.root.x, x, dt, GLIDE_TAU);
       const ny = approach(this.root.y, y, dt, GLIDE_TAU);
