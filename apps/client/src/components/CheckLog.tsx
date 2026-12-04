@@ -6,6 +6,8 @@ import {
   type CheckOutcome,
   type CheckResult,
   type CheckTarget,
+  type SanityNote,
+  germanExpression,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { canRollCheck, rollChecks } from '../lib/check';
@@ -18,6 +20,28 @@ const OUTCOME: Record<CheckOutcome, { key: TextKey; cls: string }> = {
   fail: { key: 'checkFail', cls: 'failure' },
   rolled: { key: 'checkRolled', cls: '' },
 };
+
+const NOTE: Record<SanityNote, TextKey> = {
+  temporary: 'sanityTemporary',
+  breakingPoint: 'sanityBreakingPoint',
+  insane: 'sanityInsane',
+};
+
+/** Stabilitätsverlust eines Eintrags: −Verlust → neue STA, Hinweise. */
+function SanityLine({ x }: { x: CheckTarget }) {
+  const s = x.sanity;
+  if (!s) return null;
+  return (
+    <span className="sanity-line" data-testid="sanity-result">
+      <span title={s.roll.expression}>{t('sanityLost', { n: s.loss, san: s.sanAfter })}</span>
+      {s.notes.map((n) => (
+        <span key={n} className="outcome failure">
+          {t(NOTE[n], { bp: s.breakingPoint ?? 0 })}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 const MODES: { mode: Advantage; key: TextKey; label: string }[] = [
   { mode: 'advantage', key: 'advAdvantage', label: '▲' },
@@ -71,6 +95,14 @@ export function CheckLog({ messageId, check, label }: Props) {
           {percent && <> · {t('checkPercent')}</>}
           {check.blind && <> · 🔒 {t('checkBlind')}</>}
           {check.group && <> · {t('checkGroup')}</>}
+          {check.sanity && (
+            <>
+              {' · '}
+              {t('sanityLossShort', {
+                loss: `${germanExpression(check.sanity.success)}/${germanExpression(check.sanity.fail)}`,
+              })}
+            </>
+          )}
         </span>
       </div>
       <ul className="attack-targets">
@@ -81,6 +113,7 @@ export function CheckLog({ messageId, check, label }: Props) {
             <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="check-outcome">
               {t(OUTCOME[x.outcome].key)}
             </span>
+            <SanityLine x={x} />
             {mayRoll.includes(x.characterId) && (
               <span className="check-roll">
                 <button

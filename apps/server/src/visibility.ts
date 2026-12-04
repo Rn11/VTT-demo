@@ -373,7 +373,7 @@ function visibleCheck(check: CheckResult): CheckResult {
     .filter((x) => !x.secret)
     .map((x): CheckTarget => {
       if (!check.blind) return x;
-      const { target: _t, ...open } = x;
+      const { target: _t, sanity: _s, ...open } = x;
       return { ...open, roll: null, outcome: x.outcome === 'pending' ? 'pending' : 'rolled' };
     });
   return {

@@ -198,5 +198,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     mehreren Charakteren an, optional mit SG, geheimem SG, verdeckt (Spieler sehen nur „gewürfelt“) oder als
     Gruppenprobe (Hälfte reicht). Spieler würfeln im Protokoll (▲/▼ Vorteil/Nachteil), Server rechnet vom Bogen;
     Prozentwürfe gegen den Wert. NSC-Bögen nur für die SL.
+75. ✓ **[+] Stabilitätswürfe (Call of Cthulhu, Delta Green):** Probe „Stabilität“ mit Verlust Erfolg/Misserfolg
+    (z. B. 0/1W6); Server würfelt den Verlust, zieht ihn vom Bogen ab. CoC: Patzer = höchster Verlust, ab 5 Hinweis auf
+    vorübergehenden Wahnsinn. Delta Green: Bruchpunkt erreicht → neuer Bruchpunkt = STA − WIL. 0 STA = wahnsinnig.
 
 ## Später / offen

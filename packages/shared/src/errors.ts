@@ -60,6 +60,10 @@ const TEXTS = {
     'Diese Probe gibt es nicht auf allen gewählten Bögen (gleiche Vorlage, Feld mit Würfelknopf).',
     'This check is not available on all chosen sheets (same template, field with a roll button).',
   ],
+  sanityLoss: [
+    'Stabilitätsverlust nur bei der Stabilität (CoC, Delta Green) und als Würfelausdruck wie 0/1W6.',
+    'Sanity loss only for Sanity (CoC, Delta Green) and as a dice expression like 0/1d6.',
+  ],
   checkGroupNpc: [
     'Gruppenproben nur mit Spielercharakteren (NSC-Ergebnisse sähen Spieler nicht).',
     'Group checks only with player characters (players would not see NPC results).',

@@ -73,7 +73,7 @@ Wichtige Folgen:
 - Wird eine Datei gelöscht, werden Verweise entfernt und alle bekommen einen frischen Snapshot (`app.ts`).
 - Verdeckte Würfe zeigt `visibleMessage` auch dem werfenden Spieler selbst.
 - Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
-  (nur `rolled`), auch nicht für den Werfenden.
+  (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
 
 Bekannte Grenze (steht auch in der README): Das Kartenbild selbst wird vom Nebel nur überdeckt, nicht serverseitig
 beschnitten. Spieler können das Bild der aktiven Szene laden.

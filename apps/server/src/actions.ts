@@ -1570,7 +1570,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     }
     case 'check.roll': {
       const rng = (sides: number) => randomInt(1, sides + 1);
-      const checkCtx = { db, advId, viewer: conn.viewer };
+      const checkCtx = { db, rooms, advId, viewer: conn.viewer };
       const mode = msg.advantage ?? 'normal';
       const updated = rollChecks(checkCtx, msg.messageId, msg.characterIds, mode, rng);
       if (updated) rooms.broadcastMessage(adv.id, updated);

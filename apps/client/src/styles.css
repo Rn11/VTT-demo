@@ -3334,3 +3334,13 @@ button {
   display: inline-flex;
   gap: 3px;
 }
+.check-sanity {
+  align-items: center;
+  gap: 6px;
+}
+.sanity-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-left: 6px;
+}
