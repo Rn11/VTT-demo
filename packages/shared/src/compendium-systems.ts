@@ -904,11 +904,38 @@ item(
 );
 item(
   'shadowdark',
+  'leather',
+  ['Lederrüstung', 'Leather armor'],
+  ['Rüstung · RK 11 + GES · 1 Platz', 'Armor · AC 11 + DEX · 1 slot'],
+  '',
+  ['Gehärtetes Leder, leise und leicht.', 'Hardened leather, quiet and light.'],
+);
+item(
+  'shadowdark',
   'chainmail',
   ['Kettenhemd', 'Chainmail'],
   ['Rüstung · RK 13 + GES · 2 Plätze', 'Armor · AC 13 + DEX · 2 slots'],
   '',
   ['Nachteil auf Heimlichkeit und Schwimmen.', 'Disadvantage on stealth and swimming.'],
+);
+item(
+  'shadowdark',
+  'plate',
+  ['Plattenpanzer', 'Plate mail'],
+  ['Rüstung · RK 15 (ohne GES) · 3 Plätze', 'Armor · AC 15 (no DEX) · 3 slots'],
+  '',
+  [
+    'Nachteil auf Heimlichkeit. Wer darin ins Wasser fällt, kann nicht schwimmen.',
+    'Disadvantage on stealth. Whoever falls into water in it cannot swim.',
+  ],
+);
+item(
+  'shadowdark',
+  'shield',
+  ['Schild', 'Shield'],
+  ['Schild · +2 RK · 1 Platz', 'Shield · +2 AC · 1 slot'],
+  '',
+  ['Belegt eine Hand.', 'Occupies one hand.'],
 );
 item(
   'shadowdark',

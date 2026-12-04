@@ -3,6 +3,7 @@ import {
   SD_ABILITY_ROLL_EXPRESSION,
   SdChargenError,
   buildShadowdark,
+  computeAc,
   parseDice,
   rollShadowdark,
   sdHpExpression,
@@ -57,6 +58,13 @@ describe('Shadowdark-Erstellung', () => {
       weapon: 'str',
     });
     expect(b.items.find((i) => i.name === 'Fackel')?.qty).toBe(2);
+  });
+
+  it('legt Startrüstung an; Talent-RK im Feld acBonus, Automatik rechnet dasselbe', () => {
+    const b = buildShadowdark(base, { hp: 6, talents: [11], gold: 7 }, 'de');
+    expect(b.values).toMatchObject({ ac: 13 + 1 + 2 + 1, acAuto: true, acBonus: 1 });
+    expect(b.items.filter((i) => i.equipped).map((i) => i.name)).toEqual(['Kettenhemd', 'Schild']);
+    expect(computeAc({ templateId: 'shadowdark', ...b }).ac).toBe(b.values['ac']);
   });
 
   it('Mensch würfelt zwei Talente; TP mindestens 1', () => {

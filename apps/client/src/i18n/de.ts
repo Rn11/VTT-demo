@@ -741,6 +741,9 @@ export const de = {
   acDex: 'GE {dex}',
   acStrNeed: 'ST {need} nötig: Bewegung −{m} m',
   acStealth: 'Nachteil auf Heimlichkeit (wird automatisch gewürfelt)',
+  acSwim: 'Nachteil auf Schwimmen (wird automatisch gewürfelt)',
+  acNoSwim: 'Schwimmen in dieser Rüstung unmöglich (Schwimmprobe mit Nachteil)',
+  acTalentBonus: 'Talente {n}',
   acBaseMageArmor: 'Magierrüstung 13 + GE',
   acMageArmorCast: 'Magierrüstung wirken',
   acMageArmorHint:

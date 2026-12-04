@@ -10,6 +10,8 @@ import { magicActive, magicEffects, magicOf, magicValues, type MagicSource } fro
  * Rüstungsklasse aus angelegter Ausrüstung (D&D 5e, SRD 5.1): Rüstung + GES (leicht voll,
  * mittelschwer max. +2, schwer ohne), Schild +2, ohne Rüstung Ungerüstete Verteidigung
  * (Barbar 10 + GES + KON, Mönch 10 + GES + WEI ohne Schild, Drachenblut 13 + GES).
+ * Shadowdark: eigene Rüstungsliste, GES voll außer bei Plattenpanzer, keine Stärke-Hürde,
+ * Nachteil auf Heimlichkeit/Schwimmen, Talent-Bonus über das Bogenfeld `acBonus`.
  * Automatik nur mit `acAuto` im Bogen; wer die RK selbst einträgt, schaltet sie ab.
  */
 
@@ -24,7 +26,12 @@ export interface ArmorStats {
   str?: number;
   /** Nachteil auf Heimlichkeit. */
   stealth?: boolean;
+  /** Shadowdark: Nachteil auf Schwimmen (`dis`) bzw. Schwimmen unmöglich (`no`). */
+  swim?: SwimPenalty;
 }
+
+export const SWIM_PENALTIES = ['dis', 'no'] as const;
+export type SwimPenalty = (typeof SWIM_PENALTIES)[number];
 
 export const ARMOR_BASE_MAX = 30;
 export const armorStatsSchema = z.object({
@@ -32,10 +39,13 @@ export const armorStatsSchema = z.object({
   base: z.number().int().min(0).max(ARMOR_BASE_MAX),
   str: z.number().int().min(1).max(30).optional(),
   stealth: z.boolean().optional(),
+  swim: z.enum(SWIM_PENALTIES).optional(),
 });
 
 /** Vorlagen mit Rüstungsautomatik. */
-export const ARMOR_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e']);
+export const ARMOR_TEMPLATES: ReadonlySet<string> = new Set(['dnd5e', 'shadowdark']);
+const SHADOWDARK = 'shadowdark';
+const isSd = (templateId?: string) => templateId === SHADOWDARK;
 /** Bewegungsabzug bei zu geringer Stärke (10 Fuß). */
 export const ARMOR_STR_SPEED_PENALTY_M = 3;
 const MEDIUM_DEX_MAX = 2;
@@ -67,6 +77,24 @@ export const SRD_ARMOR: readonly Row[] = [
   ['Schild', 'Shield', a('shield', 2)],
 ];
 
+const sd = (category: ArmorCategory, base: number, stealth?: boolean, swim?: SwimPenalty) => ({
+  ...a(category, base, undefined, stealth),
+  ...(swim ? { swim } : {}),
+});
+
+/**
+ * Shadowdark-Rüstungen (nur Spielwerte, Namen eigene Übersetzung). Kategorie steuert nur
+ * Schild/Körper und GES (schwer = ohne GES); Mithril hebt die Nachteile auf.
+ */
+export const SD_ARMOR: readonly Row[] = [
+  ['Lederrüstung', 'Leather armor', sd('light', 11)],
+  ['Kettenhemd', 'Chainmail', sd('medium', 13, true, 'dis')],
+  ['Plattenpanzer', 'Plate mail', sd('heavy', 15, true, 'no')],
+  ['Schild', 'Shield', sd('shield', 2)],
+];
+/** Mithril-Variante („Mithril-Kettenhemd“, „Mithral chainmail“): ohne Nachteile. */
+const MITHRAL = /^(mithril|mithral)[-\s]+/i;
+
 const fold = (s: string) =>
   s
     .toLowerCase()
@@ -76,19 +104,34 @@ const fold = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const BY_NAME = new Map<string, ArmorStats>(
-  SRD_ARMOR.flatMap(([de, en, s]) => [
-    [fold(de), s],
-    [fold(en), s],
-    [fold(en.replace(/ (armor|mail)$/i, '')), s],
-  ]),
-);
+const byName = (rows: readonly Row[]) =>
+  new Map<string, ArmorStats>(
+    rows.flatMap(([de, en, s]) => [
+      [fold(de), s],
+      [fold(en), s],
+      [fold(en.replace(/ (armor|mail)$/i, '')), s],
+    ]),
+  );
+const BY_NAME = byName(SRD_ARMOR);
+const SD_BY_NAME = byName(SD_ARMOR);
 const MAGIC_BONUS_MAX = 3;
 
-/** SRD-Rüstung am Namen erkennen, auch mit magischem Bonus („Plattenpanzer +1“). */
-export function armorByName(name: string): ArmorStats | null {
+/** Shadowdark-Rüstung am Namen (Mithril ohne Heimlichkeits-/Schwimm-Nachteil). */
+function sdArmorByName(name: string): ArmorStats | null {
+  const plain = name.replace(MITHRAL, '');
+  const stats = SD_BY_NAME.get(fold(plain));
+  if (!stats || plain === name) return stats ?? null;
+  return { category: stats.category, base: stats.base };
+}
+
+/**
+ * Rüstung am Namen erkennen (SRD bzw. Shadowdark je Vorlage), auch mit magischem Bonus
+ * („Plattenpanzer +1“).
+ */
+export function armorByName(name: string, templateId?: string): ArmorStats | null {
   const m = /^(.*?)\s*\+([1-3])$/.exec(name.trim());
-  const stats = BY_NAME.get(fold(m ? m[1]! : name));
+  const plain = m ? m[1]! : name.trim();
+  const stats = isSd(templateId) ? sdArmorByName(plain) : (BY_NAME.get(fold(plain)) ?? null);
   if (!stats) return null;
   const bonus = m ? Math.min(Number(m[2]), MAGIC_BONUS_MAX) : 0;
   return bonus ? { ...stats, base: stats.base + bonus } : stats;
@@ -115,9 +158,9 @@ export function armorFromMeta(meta: string): ArmorStats | null {
   return a(category, Number(m[3]), str ? Number(str[1]) : undefined, stealth);
 }
 
-/** Rüstungswerte eines Bogen-Gegenstands: eigene Angabe, sonst SRD-Name. */
-export const armorOf = (it: SheetItem): ArmorStats | null =>
-  it.kind === 'item' ? (it.armor ?? armorByName(it.name)) : null;
+/** Rüstungswerte eines Bogen-Gegenstands: eigene Angabe, sonst Name (SRD bzw. Shadowdark). */
+export const armorOf = (it: SheetItem, templateId?: string): ArmorStats | null =>
+  it.kind === 'item' ? (it.armor ?? armorByName(it.name, templateId)) : null;
 
 const isShield = (s: ArmorStats) => s.category === 'shield';
 
@@ -125,12 +168,17 @@ const isShield = (s: ArmorStats) => s.category === 'shield';
  * Gegenstand an-/ablegen. Anlegen legt andere Rüstungen bzw. Schilde ab
  * (nur eine Rüstung und ein Schild zugleich).
  */
-export function equipItem(items: readonly SheetItem[], index: number, on: boolean): SheetItem[] {
+export function equipItem(
+  items: readonly SheetItem[],
+  index: number,
+  on: boolean,
+  templateId?: string,
+): SheetItem[] {
   const target = items[index];
-  const stats = target && armorOf(target);
+  const stats = target && armorOf(target, templateId);
   return items.map((it, i) => {
     if (i === index) return on ? { ...it, equipped: true } : withoutEquipped(it);
-    const other = armorOf(it);
+    const other = armorOf(it, templateId);
     if (on && stats && other && it.equipped && isShield(other) === isShield(stats))
       return withoutEquipped(it);
     return it;
@@ -161,6 +209,10 @@ export interface AcBreakdown {
   /** Zu geringe Stärke für die Rüstung: geforderter Wert. */
   strNeed: number | null;
   stealthDis: boolean;
+  /** Shadowdark: Schwimmen mit Nachteil bzw. unmöglich. */
+  swim: SwimPenalty | null;
+  /** Shadowdark: RK-Bonus aus Talenten (Bogenfeld `acBonus`). */
+  bonus: number;
   /** RK-Boni magischer Gegenstände (Schutzring, Schutzumhang, Armschienen). */
   magic: MagicSource[];
 }
@@ -168,26 +220,34 @@ export interface AcBreakdown {
 const DEFAULT_SCORE = 10;
 const mod = (values: Values, k: string) => abilityModifier(fieldNumber(values[k]) ?? DEFAULT_SCORE);
 
-function equipped(items: readonly SheetItem[], shield: boolean) {
+/** Bogenfeld für sonstige RK-Boni (Shadowdark-Talente). */
+export const AC_BONUS_KEY = 'acBonus';
+
+function equipped(items: readonly SheetItem[], shield: boolean, templateId?: string) {
   let best: { it: SheetItem; s: ArmorStats } | null = null;
   for (const it of items) {
-    const s = it.equipped ? armorOf(it) : null;
+    const s = it.equipped ? armorOf(it, templateId) : null;
     if (s && isShield(s) === shield && (!best || s.base > best.s.base)) best = { it, s };
   }
   return best;
 }
 
-function dexPart(category: ArmorCategory, dex: number): number {
+function dexPart(category: ArmorCategory, dex: number, templateId?: string): number {
   if (category === 'heavy') return 0;
-  return category === 'medium' ? Math.min(dex, MEDIUM_DEX_MAX) : dex;
+  return category === 'medium' && !isSd(templateId) ? Math.min(dex, MEDIUM_DEX_MAX) : dex;
 }
 
 /** Ungerüstete Verteidigung: beste Formel der Klassen (Mönch nur ohne Schild). */
-function unarmored(values: Values, withShield: boolean): { kind: UnarmoredKind; ac: number } {
+function unarmored(
+  values: Values,
+  withShield: boolean,
+  templateId?: string,
+): { kind: UnarmoredKind; ac: number } {
   const dex = mod(values, 'dex');
   const options: { kind: UnarmoredKind; ac: number }[] = [
     { kind: 'base', ac: UNARMORED_BASE + dex },
   ];
+  if (isSd(templateId)) return options[0]!;
   if (values[MAGE_ARMOR_KEY] === true)
     options.push({ kind: 'mageArmor', ac: MAGE_ARMOR_BASE + dex });
   for (const part of parseClasses(String(values['class'] ?? ''))) {
@@ -205,16 +265,18 @@ function unarmored(values: Values, withShield: boolean): { kind: UnarmoredKind; 
 export function computeAc(
   sheet: Pick<Sheet, 'values' | 'items'> & { templateId?: string },
 ): AcBreakdown {
+  const tpl = sheet.templateId;
   const c = { ...sheet, values: magicValues({ templateId: 'dnd5e', ...sheet }) };
-  const body = equipped(c.items, false);
-  const shieldItem = equipped(c.items, true);
+  const body = equipped(c.items, false, tpl);
+  const shieldItem = equipped(c.items, true, tpl);
   const shield = shieldItem ? { name: shieldItem.it.name, bonus: shieldItem.s.base } : null;
-  const magic = magicEffects(c.items.filter((it) => !armorOf(it)))
+  const magic = magicEffects(c.items.filter((it) => !armorOf(it, tpl)))
     .ac.filter((m) => !m.noArmor || (!body && !shield))
     .map(({ name, bonus }) => ({ name, bonus }));
-  const bonus = (shield?.bonus ?? 0) + magic.reduce((s, m) => s + m.bonus, 0);
+  const extra = isSd(tpl) ? (fieldNumber(c.values[AC_BONUS_KEY]) ?? 0) : 0;
+  const bonus = (shield?.bonus ?? 0) + magic.reduce((s, m) => s + m.bonus, 0) + extra;
   if (!body) {
-    const u = unarmored(c.values, shield !== null);
+    const u = unarmored(c.values, shield !== null, tpl);
     return {
       magic,
       ac: u.ac + bonus,
@@ -223,9 +285,11 @@ export function computeAc(
       unarmored: u.kind,
       strNeed: null,
       stealthDis: false,
+      swim: null,
+      bonus: extra,
     };
   }
-  const dex = dexPart(body.s.category, mod(c.values, 'dex'));
+  const dex = dexPart(body.s.category, mod(c.values, 'dex'), tpl);
   const str = fieldNumber(c.values['str']) ?? DEFAULT_SCORE;
   return {
     magic,
@@ -235,13 +299,17 @@ export function computeAc(
     unarmored: null,
     strNeed: body.s.str && str < body.s.str ? body.s.str : null,
     stealthDis: Boolean(body.s.stealth),
+    swim: body.s.swim ?? null,
+    bonus: extra,
   };
 }
 
 /** Angelegt-Zustand der Rüstungen, zum Vergleich vor/nach einer Änderung. */
-const equipKey = (items: readonly SheetItem[]) =>
+const equipKey = (items: readonly SheetItem[], templateId?: string) =>
   items
-    .filter((it) => (it.equipped && armorOf(it)) || (magicOf(it)?.ac && magicActive(it)))
+    .filter(
+      (it) => (it.equipped && armorOf(it, templateId)) || (magicOf(it)?.ac && magicActive(it)),
+    )
     .map((it) => it.name)
     .join('\n');
 
@@ -256,11 +324,15 @@ export function acAfterUpdate(before: Sheet, after: Sheet, sent?: Values): Value
   if (sent && 'ac' in sent && !('acAuto' in sent) && auto === true) return { acAuto: false };
   const patch: Values = {};
   // Magierrüstung endet, sobald eine Rüstung angelegt wird.
-  if (after.values[MAGE_ARMOR_KEY] === true && equipped(after.items, false))
+  if (after.values[MAGE_ARMOR_KEY] === true && equipped(after.items, false, after.templateId))
     patch[MAGE_ARMOR_KEY] = false;
   let on = auto === true;
   const mageToggled = sent !== undefined && MAGE_ARMOR_KEY in sent;
-  if (auto === undefined && (mageToggled || equipKey(before.items) !== equipKey(after.items))) {
+  const tpl = after.templateId;
+  if (
+    auto === undefined &&
+    (mageToggled || equipKey(before.items, tpl) !== equipKey(after.items, tpl))
+  ) {
     patch['acAuto'] = true;
     on = true;
   }
@@ -287,8 +359,26 @@ export function armorSpeedPenalty(c: ArmorSheet | undefined | null): number {
   return computeAc(c).strNeed !== null ? ARMOR_STR_SPEED_PENALTY_M : 0;
 }
 
-/** Bogenfeld der Heimlichkeit (D&D 5e). */
+/** Bogenfeld der Heimlichkeit (D&D 5e, Shadowdark). */
 export const STEALTH_KEY = 'stealth';
+/** Bogenfeld fürs Schwimmen (Shadowdark). */
+export const SWIM_KEY = 'swim';
+
+/**
+ * Bogenfelder, deren Proben die angelegte Rüstung mit Nachteil würfeln lässt
+ * (Heimlichkeit; in Shadowdark auch Schwimmen).
+ */
+export function armorDisadvantageFields(c: ArmorSheet | undefined | null): string[] {
+  if (!c || !ARMOR_TEMPLATES.has(c.templateId)) return [];
+  const ac = computeAc(c);
+  return [...(ac.stealthDis ? [STEALTH_KEY] : []), ...(ac.swim ? [SWIM_KEY] : [])];
+}
+
+/** Gibt die angelegte Rüstung Nachteil auf die Probe dieses Bogenfelds? */
+export const armorCheckDisadvantage = (
+  c: ArmorSheet | undefined | null,
+  key: string | undefined,
+): boolean => key !== undefined && armorDisadvantageFields(c).includes(key);
 
 /** Zauber „Magierrüstung“ im Bogen erkennen (deutsch/englisch). */
 const MAGE_ARMOR_NAME = /^(magierrüstung|mage armou?r)$/i;

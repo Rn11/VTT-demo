@@ -196,7 +196,7 @@ export function SheetItems({ c, kind, editable }: Props) {
                 ◎
               </button>
             )}
-            {withArmor && armorOf(it) && (
+            {withArmor && armorOf(it, c.templateId) && (
               <button
                 type="button"
                 className="icon equip-toggle"
@@ -204,7 +204,7 @@ export function SheetItems({ c, kind, editable }: Props) {
                 aria-label={`${it.equipped ? t('itemUnequip') : t('itemEquip')}: ${it.name}`}
                 title={it.equipped ? t('itemUnequip') : t('itemEquip')}
                 disabled={!editable}
-                onClick={() => save(equipItem(latest.current, index, !it.equipped))}
+                onClick={() => save(equipItem(latest.current, index, !it.equipped, c.templateId))}
               >
                 🛡
               </button>
