@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /*
  * Durchspielt einen Spielabend mit Spielleitung und einem Spieler in zwei getrennten Browsern.

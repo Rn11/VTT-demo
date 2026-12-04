@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /*
  * Barrierefreiheit (läuft zuletzt: die anderen Tests richten das Konto ein): automatische WCAG-2.1-A/AA-Prüfung (axe) für Start, Übersicht,

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('Sprache umschalten: Englisch und zurück, Wahl bleibt nach Neuladen', async ({ page }) => {
   await page.goto('/');
