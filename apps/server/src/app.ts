@@ -60,7 +60,7 @@ import { loadExplored } from './explored';
 import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, type Conn } from './rooms';
 import { ActionError, handleAction } from './actions';
-import { sendHistory } from './history';
+import { clearHistory, sendHistory } from './history';
 import {
   AssetError,
   assetPath,
@@ -334,6 +334,7 @@ export async function buildApp(config: Config) {
     rooms.closeWhere(id, () => true, 4404, 'Abenteuer gelöscht');
     db.prepare('DELETE FROM adventures WHERE id = ?').run(id);
     removeAdventureFiles(config.dataDir, id);
+    clearHistory(id);
     return { ok: true };
   });
 

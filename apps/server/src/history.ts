@@ -249,6 +249,7 @@ function step(db: Db, rooms: Rooms, advId: string, dir: 'undo' | 'redo'): void {
   const s = stacksOf(advId);
   const from = dir === 'undo' ? s.undo : s.redo;
   const to = dir === 'undo' ? s.redo : s.undo;
+  s.drags.clear();
   const entry = from.pop();
   if (!entry) throw new ActionError(dir === 'undo' ? 'nothingToUndo' : 'nothingToRedo');
   try {
@@ -279,13 +280,12 @@ export function withHistory(
   if (!sceneId) return run();
   const s = stacksOf(advId);
   const dragId = msg.type === 'token.move' ? msg.id : null;
-  const before = (dragId && s.drags.get(dragId)) || snapshot(db, advId, sceneId);
+  // Begonnenes Ziehen gilt nur, solange nichts anderes dazwischenkam (sonst veraltet).
+  const pending = dragId ? s.drags.get(dragId) : undefined;
+  s.drags.clear();
+  const before = (pending?.sceneId === sceneId && pending) || snapshot(db, advId, sceneId);
   if (!before) return run();
-  try {
-    run();
-  } finally {
-    if (dragId) s.drags.delete(dragId);
-  }
+  run();
   // Zwischenstände beim Ziehen: erst das Loslassen wird ein Schritt.
   if (dragId && msg.type === 'token.move' && msg.drag) {
     s.drags.set(dragId, before);
