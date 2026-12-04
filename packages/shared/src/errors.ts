@@ -216,6 +216,7 @@ const TEXTS = {
     'The caster needs a token on the active scene.',
   ],
   summonForm: ['Diese Gestalt passt nicht zu dem Zauber.', 'This form does not fit the spell.'],
+  tooManySummons: ['Zu viele beschworene Figuren.', 'Too many summoned tokens.'],
   notASummon: ['Das ist keine beschworene Figur.', 'This is not a summoned token.'],
   tooManyCompanions: ['Zu viele Begleiter an diesem Bogen.', 'Too many companions on this sheet.'],
   tooManyActions: ['Zu viele Aktionen auf einmal.', 'Too many actions at once.'],

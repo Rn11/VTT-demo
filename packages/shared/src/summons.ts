@@ -29,6 +29,9 @@ export interface SummonDef {
   name: RegExp;
 }
 
+/** Höchstzahl beschworener Figuren je Abenteuer (Tiere beschwören Grad 9: 32). */
+export const MAX_SUMMONS = 64;
+
 /** Höchstzahl Begleiter je Bogen. */
 export const MAX_COMPANIONS = 4;
 

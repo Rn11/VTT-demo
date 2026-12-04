@@ -175,6 +175,29 @@ describe('Beschwörungen', () => {
     await gone;
   });
 
+  it('verdeckt beschworen: Spieler bekommen weder Figur noch Bogen', async () => {
+    const { g, a, adaTok } = await setup(false);
+    const since = a.messages.length;
+    const owl = tokOf(
+      await g.act(
+        {
+          type: 'summon.cast',
+          label: 'Vertrauten finden',
+          as: adaTok.id,
+          summon: 'findFamiliar',
+          entryId: 'srd-m-owl',
+          hidden: true,
+        },
+        (m) => tokOf(m)?.summon?.key === 'findFamiliar' && !!tokOf(m)!.characterId,
+      ),
+    )!;
+    expect(owl.ownerPlayerId).toBeNull();
+    expect(owl.hidden).toBe(true);
+    const seen = await a.settle(since, 300);
+    expect(seen.some((m) => tokOf(m)?.id === owl.id)).toBe(false);
+    expect(seen.some((m) => charOf(m)?.id === owl.characterId)).toBe(false);
+  });
+
   it('Begleiter: Bogen am Charakter, Figur daneben, Initiative wie der Charakter', async () => {
     const { g, a, ada, adaTok } = await setup();
     const since = a.messages.length;

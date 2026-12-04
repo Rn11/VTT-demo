@@ -3,6 +3,7 @@ import {
   EMPTY_COMBAT,
   MAX_COMBATANTS,
   MAX_COMPANIONS,
+  MAX_SUMMONS,
   SUMMONS,
   formationOffsets,
   rollDice,
@@ -103,7 +104,13 @@ function writeSummon(ctx: ConditionCtx, tokenId: string, summon: TokenSummon): v
 }
 
 /** Erzeugte Figur ohne Bogen (Spirituelle Waffe). */
-function spawnWeapon(ctx: SummonCtx, caster: Token, at: { x: number; y: number }, lang?: string) {
+function spawnWeapon(
+  ctx: SummonCtx,
+  caster: Token,
+  at: { x: number; y: number },
+  look: { owner: string | null; hidden: boolean; lang?: string },
+) {
+  const lang = look.lang;
   const id = newId();
   const name = lang === 'en' ? 'Spiritual Weapon' : 'Spirituelle Waffe';
   ctx.db
@@ -118,8 +125,8 @@ function spawnWeapon(ctx: SummonCtx, caster: Token, at: { x: number; y: number }
       caster.color,
       at.x,
       at.y,
-      caster.hidden ? 1 : 0,
-      caster.ownerPlayerId,
+      look.hidden ? 1 : 0,
+      look.owner,
     );
   return { tokenId: id, characterId: null as string | null, name };
 }
@@ -176,6 +183,8 @@ export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
   const combat = loadCombat(ctx);
   if (combat.active && combat.combatants.length + count > MAX_COMBATANTS)
     throw new ActionError('tooManyCombatants');
+  // Obergrenze je Abenteuer, auch außerhalb des Kampfs (sonst unbegrenzt Figuren und Bögen).
+  if (summonTokens(ctx).length + count > MAX_SUMMONS) throw new ActionError('tooManySummons');
   const casterKey = casterKeyOf(ctx, msg.as);
   const hidden = isGm(ctx) && Boolean(msg.hidden);
   ctx.spend();
@@ -184,8 +193,9 @@ export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
   if (def.concentration) ctx.concentrate(msg.as, msg.label, messageId, hidden);
   else clearSummons(ctx, casterKey, (s) => s.key === msg.summon);
   const summon: TokenSummon = { key: msg.summon, caster: casterKey, rounds: def.rounds };
-  const owner = caster.ownerPlayerId;
   const tokenHidden = hidden || caster.hidden;
+  // Verdeckt: Figur und Bogen bleiben bei der SL (Spieler sähen sonst den Bogen des Monsters).
+  const owner = tokenHidden ? null : caster.ownerPlayerId;
   const spawned = positionsAround(ctx, caster, count).map((at) => {
     const s = entryId
       ? spawnMonster(ctx.compendium, {
@@ -198,7 +208,7 @@ export function castSummon(ctx: SummonCtx, msg: CastMessage): void {
           ownerPlayerId: owner,
           color: caster.color,
         })
-      : spawnWeapon(ctx, caster, at, msg.lang);
+      : spawnWeapon(ctx, caster, at, { owner, hidden: tokenHidden, lang: msg.lang });
     writeSummon(ctx, s.tokenId, summon);
     return s;
   });
