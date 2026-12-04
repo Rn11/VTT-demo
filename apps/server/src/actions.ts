@@ -1076,7 +1076,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
       if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
       // Weg für Regionen (Falle, Teleport): ab Beginn des Ziehens, ausgewertet beim Loslassen.
-      const origin = moveOrigin(advId, t, msg.drag ?? false);
+      const origin = moveOrigin(advId, t, { x: msg.x, y: msg.y }, msg.drag ?? false);
       // Spieler laufen nicht durch Wände und geschlossene Türen (sonst Sicht und Licht dahinter).
       if (!isGm) {
         const sc = scene(t.sceneId);

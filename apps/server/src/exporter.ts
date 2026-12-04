@@ -37,6 +37,7 @@ import {
   MAX_DOORS,
   DARK_ZONES_MAX,
   REGIONS_MAX,
+  parseDice,
   regionSchema,
   type Region,
   type RegionInput,
@@ -135,7 +136,11 @@ const exportSchema = z.object({
           .max(DARK_ZONES_MAX)
           .optional(),
         regions: z
-          .array(regionSchema.extend({ id: z.string().min(1).max(64) }))
+          .array(
+            regionSchema
+              .extend({ id: z.string().min(1).max(64) })
+              .refine((r) => !r.trap?.damage || validDice(r.trap.damage)),
+          )
           .max(REGIONS_MAX)
           .optional(),
         sort: z.number().int(),
@@ -329,6 +334,16 @@ export type ExportData = z.infer<typeof exportSchema>;
 export class ImportError extends CodedError {}
 
 /** Stapelreihenfolge aus einer Datei: jede Karte höchstens einmal, alle Indizes gültig. */
+/** Würfelausdruck gültig (Fallenschaden aus Importdateien)? */
+function validDice(expr: string): boolean {
+  try {
+    parseDice(expr);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Regionen übernehmen: neue IDs, Teleportziele und Ton-Dateien umschreiben. */
 function importRegions(
   regions: readonly (RegionInput & { id: string })[],

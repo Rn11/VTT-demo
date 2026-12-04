@@ -74,6 +74,8 @@ function sync(): void {
     const level = Math.min(1, r.volume * volume);
     const known = zones.get(r.id);
     if (known) {
+      // Nach blockiertem Autoplay (erst „Ton an“) neu starten.
+      if (known.el.paused) void known.el.play().catch(() => useSound.setState({ blocked: true }));
       if (known.target !== level) fadeTo(known, level);
       continue;
     }

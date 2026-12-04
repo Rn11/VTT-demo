@@ -79,6 +79,7 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
   return (
     <>
       <input
+        key={`name:${region.name}`}
         aria-label={t('regionName')}
         placeholder={t('regionName')}
         maxLength={REGION_NAME_MAX}
@@ -166,6 +167,7 @@ function TrapFields({ trap, onChange }: { trap: RegionTrap; onChange: (t: Region
       </div>
       <div className="flyout-row">
         <input
+          key={`dmg:${trap.damage}`}
           className="num-small"
           aria-label={t('regionTrapDamage')}
           placeholder={t('regionTrapDamage')}

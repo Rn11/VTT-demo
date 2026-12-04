@@ -110,3 +110,24 @@ describe('Regionen', () => {
     expect(regionCenter({ points: rect(0, 0, 100, 50) })).toEqual({ x: 50, y: 25 });
   });
 });
+
+describe('Regionen: Grenzen', () => {
+  it('riesige Wege bleiben schnell (Abtastung begrenzt)', () => {
+    const traps = Array.from({ length: 100 }, (_, i) =>
+      region(`t${i}`, rect(i * 10, 0, i * 10 + 5, 5), { effect: 'trap', trap: DEFAULT_TRAP }),
+    );
+    const path = [
+      { x: -100_000, y: -100_000 },
+      { x: 100_000, y: 100_000 },
+    ];
+    const t0 = performance.now();
+    enteredRegions(traps, path, 10);
+    difficultExtra(
+      traps.map((r) => ({ ...r, effect: 'difficult' as const })),
+      path,
+      10,
+      1000,
+    );
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+});

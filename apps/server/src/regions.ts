@@ -91,14 +91,20 @@ export function handleRegion(ctx: RegionCtx & { viewer: Viewer }, msg: RegionMes
 
 type Point = { x: number; y: number };
 
-/** Start laufender Zieh-Vorgänge (Regionen werten den ganzen Weg erst beim Loslassen aus). */
-const origins = new Map<string, Point>();
+/** Laufende Zieh-Vorgänge: Wegbeginn und zuletzt gemeldete Stelle (Regionen werten beim Loslassen aus). */
+const origins = new Map<string, { origin: Point; last: Point }>();
 
-/** Anfang des Weges dieser Bewegung; beim Loslassen (drag = false) wird er vergessen. */
-export function moveOrigin(advId: string, t: Token, drag: boolean): Point {
+/**
+ * Anfang des Weges dieser Bewegung; beim Loslassen (drag = false) wird er vergessen. Steht die
+ * Figur nicht mehr dort, wo das Ziehen zuletzt war (abgelehnt, abgebrochen, anders bewegt),
+ * beginnt der Weg an ihrer jetzigen Stelle.
+ */
+export function moveOrigin(advId: string, t: Token, to: Point, drag: boolean): Point {
   const key = `${advId}:${t.id}`;
-  const origin = origins.get(key) ?? { x: t.x, y: t.y };
-  if (drag) origins.set(key, origin);
+  const known = origins.get(key);
+  const fresh = known && known.last.x === t.x && known.last.y === t.y;
+  const origin = fresh ? known.origin : { x: t.x, y: t.y };
+  if (drag) origins.set(key, { origin, last: { x: to.x, y: to.y } });
   else origins.delete(key);
   return origin;
 }

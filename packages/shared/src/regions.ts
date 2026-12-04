@@ -141,6 +141,34 @@ export function regionCenter(r: Pick<Region, 'points'>): { x: number; y: number 
 
 type Point = { x: number; y: number };
 
+/** Höchstzahl Abtastschritte je Teilstrecke (begrenzt die Arbeit bei riesigen Wegen). */
+const MAX_STEPS = 400;
+
+/** Liegt die Region (grob, Umriss-Rechteck) im Bereich des Weges? */
+function nearPath(r: Pick<Region, 'points'>, path: readonly Point[]): boolean {
+  const xs = path.map((p) => p.x);
+  const ys = path.map((p) => p.y);
+  const [minX, maxX, minY, maxY] = [
+    Math.min(...xs),
+    Math.max(...xs),
+    Math.min(...ys),
+    Math.max(...ys),
+  ];
+  for (let i = 0; i < r.points.length; i += 2) {
+    const x = r.points[i]!;
+    const y = r.points[i + 1]!;
+    if (x >= minX && x <= maxX && y >= minY && y <= maxY) return true;
+  }
+  const rx = r.points.filter((_, i) => i % 2 === 0);
+  const ry = r.points.filter((_, i) => i % 2 === 1);
+  return !(
+    Math.max(...rx) < minX ||
+    Math.min(...rx) > maxX ||
+    Math.max(...ry) < minY ||
+    Math.min(...ry) > maxY
+  );
+}
+
 /** Abtastpunkte auf dem Weg (Mitten kleiner Teilstücke, höchstens ein Viertelfeld lang). */
 function samples(path: readonly Point[], gridSize: number): { p: Point; len: number }[] {
   const out: { p: Point; len: number }[] = [];
@@ -148,7 +176,7 @@ function samples(path: readonly Point[], gridSize: number): { p: Point; len: num
     const a = path[i]!;
     const b = path[i + 1]!;
     const len = Math.hypot(b.x - a.x, b.y - a.y);
-    const steps = Math.max(1, Math.ceil(len / (gridSize / 4)));
+    const steps = Math.min(MAX_STEPS, Math.max(1, Math.ceil(len / (gridSize / 4))));
     for (let k = 0; k < steps; k++) {
       const f = (k + 0.5) / steps;
       out.push({ p: { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }, len: len / steps });
@@ -166,7 +194,7 @@ export function difficultShare(
   path: readonly Point[],
   gridSize: number,
 ): number {
-  const rough = regions.filter((r) => r.effect === 'difficult');
+  const rough = regions.filter((r) => r.effect === 'difficult' && nearPath(r, path));
   if (rough.length === 0 || path.length < 2) return 0;
   let total = 0;
   let inside = 0;
@@ -176,7 +204,7 @@ export function difficultShare(
     // Felder wie bei der Bewegung: Diagonale zählt wie gerade.
     const cells = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) / gridSize;
     if (cells === 0) continue;
-    const steps = Math.max(1, Math.ceil(cells - 1e-6));
+    const steps = Math.min(MAX_STEPS, Math.max(1, Math.ceil(cells - 1e-6)));
     for (let k = 1; k <= steps; k++) {
       const f = k / steps;
       const x = a.x + (b.x - a.x) * f;
@@ -211,8 +239,10 @@ export function enteredRegions(
   if (path.length < 2) return [];
   const start = path[0]!;
   const end = path[path.length - 1]!;
+  const near = regions.filter((r) => nearPath(r, path));
+  if (near.length === 0) return [];
   const parts = samples(path, gridSize).map((x) => x.p);
-  return regions.filter((r) => {
+  return near.filter((r) => {
     if (inRegion(r, start.x, start.y)) return false;
     if (r.effect === 'trap')
       return inRegion(r, end.x, end.y) || parts.some((p) => inRegion(r, p.x, p.y));
