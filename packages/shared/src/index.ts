@@ -28,6 +28,7 @@ export * from './attack';
 export * from './weapons';
 export * from './save';
 export * from './uses';
+export * from './recharge';
 export * from './upcast';
 export * from './concentration';
 export * from './buffs';

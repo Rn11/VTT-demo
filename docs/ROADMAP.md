@@ -204,5 +204,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 76. ✓ **[+] Spielzeit:** Uhr der Spielwelt je Abenteuer (Tag + Uhrzeit in der Kopfleiste, Symbol je Tageszeit). SL stellt vor
     (+10 Min. … +1 Tag) oder setzt sie, blendet sie für Spieler ein. Gruppenrast 1 bzw. 8 Std., Kampfende Runden × 6 s.
     Vorstellen lässt Zauber und Beschwörungen mit Dauer ablaufen (Konzentration endet). Export/Import inklusive.
+77. ✓ **[+] Aufladen bei Morgendämmerung (D&D 5e):** Gegenstände mit Ladungen und Tagesangabe („Erhält täglich 1W6+1
+    Ladungen zurück“, „1×/Tag“) laden auf, wenn die Spielzeit 06:00 überschreitet (Server würfelt, je Morgen ein Wurf).
+    Lange Rast füllt sie nicht mehr. 🌅 im Bogen, Protokoll nur Besitzer + SL.
 
 ## Später / offen

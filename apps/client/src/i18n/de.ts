@@ -820,6 +820,8 @@ export const de = {
   logTimeHours: 'Es vergehen {n} Std. – jetzt Tag {day}, {clock}.',
   logTimeDays: 'Es vergehen {n} Tag(e) – jetzt Tag {day}, {clock}.',
   logTimeRounds: 'Der Kampf dauerte {n} Runde(n) – jetzt Tag {day}, {clock}.',
+  logDawnRecharge: '🌅 Morgendämmerung – {name}: {items} Ladungen.',
+  itemDawnRecharge: 'Lädt bei Morgendämmerung auf',
   logTimeSet: 'Spielzeit gesetzt: Tag {day}, {clock}.',
   logPartyRestLong: 'Die Gruppe hält eine lange Rast.',
   itemNewItem: 'Gegenstand',
