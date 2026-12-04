@@ -6,6 +6,7 @@ import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
 import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
 import { castingCost } from './economy';
+import { isReady } from './prep-flags';
 import { magicValues, weaponMagicBonus } from './magic';
 
 /**
@@ -116,7 +117,7 @@ function hasDice(expr: string): boolean {
  */
 export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
   return c.items.flatMap((it): QuickRoll[] => {
-    if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it)) return [];
+    if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it) || !isReady(c, it)) return [];
     const dice = hasDice(it.roll);
     const expression = spellRoll(c, it);
     if (dice && isSpellAttack(c, it)) return spellAttackRolls(c, it, expression);

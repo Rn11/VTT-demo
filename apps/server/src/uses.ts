@@ -1,4 +1,8 @@
 import {
+  PrepareError,
+  canPrepare,
+  isReady,
+  prepareSpells,
   RestError,
   restSheet,
   spendHitDie,
@@ -59,6 +63,10 @@ export function spendForRoll(
   if (!as || !use) return null;
   const c = speakerSheet(ctx, as);
   if (!c) return null;
+  // Nicht vorbereitete Zauber lassen sich nicht wirken.
+  const named = c.items.filter((it) => it.name === use.item);
+  if (named.length > 0 && !named.some((it) => isReady(c, it)))
+    throw new ActionError('spellNotPrepared');
   try {
     const spent = spendUse(c, use);
     if (spent.items === c.items && spent.values === c.values) return null;
@@ -112,6 +120,27 @@ export function hitDieCharacter(ctx: UsesCtx, id: string, die: number, rng: Rng)
     return { c, roll: r.roll, conMod: r.conMod, healed: r.healed };
   } catch (err) {
     if (err instanceof RestError) throw new ActionError(err.code);
+    throw err;
+  }
+}
+
+/**
+ * Zauber vorbereiten (SL alle, Spieler eigene). Spieler nur beim ersten Mal oder nach langer Rast;
+ * die Spielleitung darf jederzeit korrigieren. Gibt den neuen Bogen-Stand zurück.
+ */
+export function prepareCharacter(
+  ctx: UsesCtx,
+  id: string,
+  spells: readonly string[],
+): { c: Character; count: number } {
+  const c = ownSheet(ctx, id);
+  try {
+    if (ctx.viewer.role !== 'gm' && !canPrepare(c)) throw new PrepareError('prepareLocked');
+    const next = prepareSpells(c, spells);
+    save(ctx, c, next.items, next.values);
+    return { c, count: next.items.filter((it) => it.prepared === true).length };
+  } catch (err) {
+    if (err instanceof PrepareError) throw new ActionError(err.code);
     throw err;
   }
 }

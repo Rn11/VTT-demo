@@ -333,7 +333,7 @@ export interface LevelUpChoice {
 }
 
 /** Höchster Platzgrad einer Klasse allein auf dieser Stufe (0 = keiner). */
-function maxSlotLevel(key: DndClassKey, level: number): number {
+export function maxSlotLevel(key: DndClassKey, level: number): number {
   const slots = expectedSlots([{ label: '', key, level }]);
   return slots.reduce((m, n, i) => (n > 0 ? i + 1 : m), 0);
 }

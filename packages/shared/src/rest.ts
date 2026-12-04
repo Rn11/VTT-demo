@@ -5,6 +5,7 @@ import { dawnRecharge } from './recharge';
 import { DND_CLASSES, pactSlots } from './levelup-data';
 import { parseClasses } from './levelup';
 import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
+import { openPreparation } from './prepare';
 
 /**
  * Rast (kurz/lang) und Trefferwürfel (D&D 5e, SRD 5.1).
@@ -190,5 +191,5 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
     if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
     if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
   }
-  return { items, values };
+  return { items, values: dnd ? openPreparation(c, values) : values };
 }

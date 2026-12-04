@@ -1220,4 +1220,12 @@ export const en: Dict = {
   chargenHp: 'Hit points',
   chargenAc: 'Armor class',
   chargenItems: 'Equipment: {list}',
+  prepareTitle: 'Prepared spells ({picked}/{n})',
+  prepareHint: 'Only prepared spells can be cast. Cantrips are always ready.',
+  prepareOpen: 'Choose now; after that only again after a long rest.',
+  prepareLocked: 'You can prepare again after a long rest.',
+  prepareGm: 'Game master: can change this at any time.',
+  prepareSave: 'Prepare',
+  prepareNone: 'No spells of level 1 or higher on the sheet yet.',
+  logPrepared: '{name} prepares {n} spells.',
 };

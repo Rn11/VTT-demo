@@ -43,6 +43,7 @@ import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
 import { rewardMessages } from './rewards';
 import { levelUpMessages } from './levelup';
+import { prepareMessages } from './prepare';
 import { chargenMessages } from './chargen';
 import { armorStatsSchema } from './armor';
 import { magicSchema } from './magic';
@@ -87,6 +88,7 @@ export const sheetItemSchema = z.object({
   equipped: z.boolean().optional(),
   magic: magicSchema.optional(),
   attuned: z.boolean().optional(),
+  prepared: z.boolean().optional(),
 });
 /** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
 export const spellSaveSchema = z
@@ -513,6 +515,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...rewardMessages,
   // Stufenaufstieg (siehe levelup.ts)
   ...levelUpMessages,
+  ...prepareMessages,
   // Geführte Charaktererstellung (siehe chargen.ts)
   ...chargenMessages,
   // Gemeinsames Tagebuch (siehe journal.ts)
@@ -540,6 +543,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.rest',
   'character.hitDie',
   'character.levelUp',
+  'character.prepare',
   'character.build',
   'chat.send',
   'dice.roll',

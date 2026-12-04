@@ -1244,6 +1244,14 @@ export const de = {
   chargenHp: 'Trefferpunkte',
   chargenAc: 'Rüstungsklasse',
   chargenItems: 'Ausrüstung: {list}',
+  prepareTitle: 'Vorbereitete Zauber ({picked}/{n})',
+  prepareHint: 'Nur vorbereitete Zauber lassen sich wirken. Zaubertricks sind immer bereit.',
+  prepareOpen: 'Jetzt wählbar, danach erst wieder nach einer langen Rast.',
+  prepareLocked: 'Neu vorbereiten erst nach einer langen Rast.',
+  prepareGm: 'Spielleitung: jederzeit änderbar.',
+  prepareSave: 'Vorbereiten',
+  prepareNone: 'Noch keine Zauber ab Grad 1 im Bogen.',
+  logPrepared: '{name} bereitet {n} Zauber vor.',
 } as const;
 
 export type Dict = { [K in keyof typeof de]: string };

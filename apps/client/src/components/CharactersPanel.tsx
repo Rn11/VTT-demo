@@ -24,6 +24,7 @@ import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { SheetItems } from './SheetItems';
 import { SheetCompanions } from './SheetCompanions';
+import { SheetPrepare } from './SheetPrepare';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
 import { CharacterWizard } from './chargen/CharacterWizard';
@@ -287,6 +288,7 @@ function Sheet({ c }: { c: Character }) {
       ))}
       <SheetConditions c={c} editable={editable} />
       <SheetResources c={c} editable={editable} />
+      <SheetPrepare c={c} editable={editable} isGm={isGm} />
       <SheetItems c={c} kind="item" editable={editable} />
       <SheetItems c={c} kind="ability" editable={editable} />
       <SheetCompanions c={c} editable={editable} />

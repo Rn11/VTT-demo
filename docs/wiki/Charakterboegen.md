@@ -79,6 +79,10 @@ Bögen für **D&D 5e** und **Shadowdark** haben oben den Knopf **⬆ Stufenaufst
 
 Die Vorschau zeigt alle Änderungen vor dem Klick auf **Aufsteigen**. Das Protokoll meldet „Ada erreicht Stufe 4: +6 TP (W10: 6).“ bzw. „… Neue Zauber: Feuerball, Nebelschritt.“ (NSC nur für die SL).
 
+### Zauber vorbereiten (D&D 5e)
+
+Kleriker, Druiden, Paladine (ab Stufe 2) und Magier haben im Bogen den Kasten **Vorbereitete Zauber (x/N)**: Grenze = Attributsmodifikator + Stufe (Paladin halbe Stufe, mindestens 1, bei Mehrfachklassen je Klasse addiert). Zauber ab Grad 1 ankreuzen → **📖 Vorbereiten**. Danach erscheinen nur die vorbereiteten Zauber (und alle Zaubertricks) als Schnellwurf; ein unvorbereiteter Zauber lässt sich nicht wirken. Neu wählen geht erst nach einer **langen Rast** (eigene oder Gruppenrast), die Spielleitung darf jederzeit korrigieren. Zauber aus späterem Aufstieg oder Kompendium sind zunächst nicht vorbereitet. Alte Bögen ohne Vorbereitung bleiben unverändert (alles bereit). Das Protokoll meldet „Ilse bereitet 2 Zauber vor.“
+
 **Shadowdark**: Stufe +1, TP per Trefferwürfel der Klasse (Kämpfer W8, Priester W6, Dieb/Magier W4, sonst wählbar) ohne KO, Durchschnitt oder fester Wert. Andere Systeme haben keine Stufen.
 
 ### Call of Cthulhu
