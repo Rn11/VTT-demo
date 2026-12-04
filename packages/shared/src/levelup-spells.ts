@@ -102,9 +102,11 @@ export function spellPicks(
         : WIZARD_PER_LEVEL
       : at(KNOWN[cls], level) - at(KNOWN[cls], level - 1);
   const p = PREPARES[cls];
-  const prepared = p
-    ? Math.max(1, mod(p.ability) + (p.half ? Math.floor(level / 2) : level))
-    : null;
+  // Paladin/Waldläufer zaubern erst ab Klassenstufe 2.
+  const prepared =
+    p && maxLevel > 0
+      ? Math.max(1, mod(p.ability) + (p.half ? Math.floor(level / 2) : level))
+      : null;
   return { cantrips, spells: maxLevel > 0 ? spells : 0, maxLevel, prepared };
 }
 

@@ -198,7 +198,7 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
   const [fixed, setFixed] = useState(1);
   const [subPick, setSubPick] = useState<SubPick | null>(null);
   const [asiPick, setAsiPick] = useState<AsiPick>(() => defaultAsi(c));
-  const [spells, setSpells] = useState<string[]>([]);
+  const [picked, setSpells] = useState<string[]>([]);
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => setFlash(false), FLASH_MS);
@@ -218,7 +218,8 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
       : { mode: 'later' });
   const sub = baseOk?.subPick ? subValue(subMode, baseOk.cls) : undefined;
   const asi = baseOk?.asiPick ? asiValue(asiPick) : undefined;
-  const picks = baseOk?.spellPick ?? null;
+  // Gewählte Zauber, die nicht mehr angeboten werden (Bogen geändert), fallen still heraus.
+  const spells = picked.filter((k) => baseOk?.spellOptions.some((e) => spellKeyOf(e) === k));
   const plan =
     baseOk && (sub || asi || spells.length)
       ? tryPlan(c, {
@@ -301,9 +302,16 @@ export function LevelUpPanel({ c, editable }: { c: Character; editable: boolean 
             <SubclassChoice cls={baseOk.cls} value={subMode} onChange={setSubPick} />
           )}
           {baseOk?.asiPick && <AsiChoiceField c={c} value={asiPick} onChange={setAsiPick} />}
-          {baseOk && picks && (
+          {baseOk?.spellPick && (
             <SpellPicksField
-              picks={picks}
+              // Vorbereitbare Zahl aus dem Plan mit ASI (Attribut kann steigen).
+              picks={{
+                ...baseOk.spellPick,
+                prepared:
+                  typeof plan === 'object' && plan?.spellPick
+                    ? plan.spellPick.prepared
+                    : baseOk.spellPick.prepared,
+              }}
               options={baseOk.spellOptions}
               value={spells}
               onChange={setSpells}

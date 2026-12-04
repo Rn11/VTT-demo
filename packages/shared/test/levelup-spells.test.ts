@@ -36,6 +36,7 @@ describe('Neue Zauber beim Stufenaufstieg', () => {
       prepared: 6,
     });
     expect(spellPicks('paladin', 5, 2, () => 3).prepared).toBe(5);
+    expect(spellPicks('paladin', 1, 0, () => 3).prepared).toBeNull();
     expect(spellPicks('ranger', 2, 1, zero).spells).toBe(2);
     expect(spellPicks('ranger', 1, 0, zero).spells).toBe(0);
   });
