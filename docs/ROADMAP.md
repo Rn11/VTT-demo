@@ -225,4 +225,57 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Schild und Talent-Bonus (neues Feld „RK-Bonus (Talente)“). Neue Proben Heimlichkeit/Schwimmen würfeln in Rüstung
     automatisch mit Nachteil, Mithril ohne Nachteile. Geführte Erstellung legt Startrüstung an.
 
+## Phase 6: Was andere VTTs können (Recherche 2026-12-04)
+
+Abgeglichen mit Owlbear Rodeo 2.x, Foundry VTT v13/v14, Roll20 (Jumpgate), Fantasy Grounds, Alchemy, Shard Tabletop,
+TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effekte dezent. In Klammern: Vorbild.
+
+84. **[+] Universal-VTT-Import (.dd2vtt/.uvtt):** Karte samt Raster, Wänden, Türen und Lichtern aus Dungeondraft,
+    Dungeon Alchemist u. a. in eine Szene übernehmen; Sichtsystem sofort fertig. (Foundry, Roll20, Owlbear-Erweiterung)
+85. **[+] Erkundeter Nebel:** Was die eigenen Figuren einmal gesehen haben, bleibt für den Spieler gedimmt sichtbar
+    (nur Grundriss/Kartenbild, keine Figuren). Speichern je Spieler und Szene, SL setzt zurück. Server brennt es ins
+    Kartenbild wie #25. (Foundry Fog Exploration, Owlbear automatische Nebelerkennung)
+86. **[+] Wegpunkte und Bewegungspfad:** Figur mit Wegpunkten ziehen (Leertaste/Klick), Pfad und Kosten in Feldern
+    sichtbar, Figur gleitet die Strecke ab, Wände blocken den Pfad für Spieler. Letzte Bewegung zurücknehmen (eigener
+    Zug, SL immer). (Foundry v13 Token Ruler, Roll20)
+87. **[+] Regionen mit Wirkung:** SL zeichnet Flächen: schwieriges Gelände (Bewegung doppelt, #59), Falle (Auslöser beim
+    Betreten, verdeckt: Probe/Rettung/Schaden), Übergang (Treppe/Teleport zu Punkt oder anderer Szene), Ton-Zone
+    (Ambiente nur in Reichweite). Regionen bleiben SL-Wissen. (Foundry Scene Regions)
+88. **[+] Auren und bleibende Flächen:** Ring um eine Figur, der mitwandert (Paladin-Aura, Geistige Wächter), und
+    stehenbleibende Zauberflächen (Wolke des Todes, Netz). Wirkung zu Zugbeginn/beim Betreten automatisch
+    (Rettung, Schaden, Zustand), endet mit Konzentration/Dauer. (Owlbear Auras, Foundry Templates/Regions)
+89. **[+] Kartennotizen (Pins):** Symbol auf der Karte, verknüpft mit Notiz oder Handout; SL-only oder aufgedeckt,
+    Klick öffnet den Text. Ideal für Raumbeschreibungen. (Foundry Map Notes, Fantasy Grounds Story-Pins)
+90. **[+] Rückgängig/Wiederholen (Strg+Z/Strg+Y) für die SL:** Figuren bewegen/löschen/anlegen, Zeichnungen, Nebel,
+    Wände/Türen, Regionen; Verlauf je Szene im Server. (Owlbear Rodeo)
+91. **[+] Gruppenübersicht:** Alle Spielercharaktere auf einen Blick: TP, RK, passive Wahrnehmung, Zustände,
+    Zauberplätze, Trefferwürfel; dazu Gruppenkasse und geteiltes Gruppeninventar. Spieler sehen nur, was #44 erlaubt.
+    (Roll20 Party Tools, Fantasy Grounds Party Sheet)
+92. **[+] Bild zeigen (Bühne):** SL zeigt ein Handout/Bild bildschirmfüllend allen oder ausgewählten Spielern
+    (sanfte Überblendung, Schließen per Klick). Dazu „Ansicht aller auf meinen Ausschnitt“. (Roll20 Show to Players,
+    Foundry Show Players, Alchemy)
+93. **[+] Gruppe aufteilen:** SL schickt einzelne Spieler in eine andere Szene (Spielerleiste mit Szene je Spieler);
+    Server filtert Szenen-Inhalte pro Spieler. (Roll20 Player Ribbon, Foundry Pull to Scene)
+94. **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild
+    weich über. (Alchemy Moods, Foundry Szenen-Playlist)
+95. **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,
+    Tasten Umschalt+1–0, je Spieler gespeichert. (Foundry Hotbar, Roll20 Macro Bar)
+96. **[+] Lasso und Gruppenbewegung:** Mehrere Figuren per Rahmen wählen und gemeinsam ziehen (Formation bleibt),
+    Figuren kopieren/einfügen (SL). (Owlbear Rodeo, Roll20)
+97. **[+] Figuren-Ringe:** Porträt hochladen → Zuschnitt-Dialog → runde Figur mit Rahmenfarbe nach Besitzer/Freund/Feind,
+    dezenter Ring-Puls am Zug. (Foundry Dynamic Token Rings, Tokenizer)
+98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
+    Szenen mit Stockwerken, obere Ebene blendet aus. (Foundry v14 Scene Levels, TaleSpire)
+99. **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
+    Rolle „Zuschauer“ (nur sehen, z. B. für Stream/Bildschirm am Tisch). (Owlbear Rodeo, Foundry Benutzerrechte)
+100. **[+] Würfelstatistik und Sitzungsrückblick:** Statistik je Spieler (Schnitt, Krits, Patzer); am Sitzungsende
+     Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
+101. **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
+     Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
+102. **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
+     Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
+
+Bewusst nicht übernommen: Marktplatz/Bezahlinhalte, Video-/Sprachchat, 3D-Tisch (TaleSpire), Fremd-Erweiterungen
+zur Laufzeit (kein externer Server).
+
 ## Später / offen
