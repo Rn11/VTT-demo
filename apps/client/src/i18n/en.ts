@@ -203,6 +203,8 @@ export const en: Dict = {
   logOpportunity: 'Opportunity attack possible: {name} against {target}.',
   opportunityAttack: 'Opportunity attack',
   opportunityNoWeapon: 'No melee attack on the sheet.',
+  opportunityReactionUsed: 'Reaction already used.',
+  opportunityExpired: 'Only possible during the turn of the move.',
   moveLeft: '{left}/{limit} m',
   moveUsed: '{moved} m moved',
   moveHint: 'Movement this turn (left/total)',

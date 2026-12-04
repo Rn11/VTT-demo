@@ -1,4 +1,10 @@
-import { characterQuickRolls, type Character, type Message } from '@vtt/shared';
+import {
+  characterQuickRolls,
+  combatTurnKey,
+  type Character,
+  type Combatant,
+  type Message,
+} from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { quickAttack } from '../lib/attack';
@@ -18,33 +24,63 @@ function opportunity(sheet: Character | undefined, targetId: string) {
   return undefined;
 }
 
+/** Kampfteilnehmer des Angreifers (über Figur oder Bogen). */
+function attackerCombatant(
+  list: readonly Combatant[],
+  tokenId: string,
+  characterId: string | null | undefined,
+): Combatant | undefined {
+  return list.find((c) =>
+    c.tokenId ? c.tokenId === tokenId : !!characterId && c.characterId === characterId,
+  );
+}
+
 /** Hinweis „Gelegenheitsangriff möglich“: SL (bzw. Besitzer des Angreifers) führt ihn per Knopf aus. */
 export function OpportunityButton({ m }: Props) {
   const p = m.i18n?.params ?? {};
   const attackerId = String(p['attackerId'] ?? '');
   const targetId = String(p['targetId'] ?? '');
+  const combatant = useGame((s) =>
+    attackerCombatant(s.combat.combatants, attackerId, s.tokens[attackerId]?.characterId),
+  );
   const allowed = useGame((s) => {
     if (s.me?.role === 'gm') return true;
     const tok = s.tokens[attackerId];
-    const owner = tok?.characterId ? s.characters[tok.characterId]?.ownerPlayerId : null;
+    const charId = tok?.characterId ?? combatant?.characterId;
+    const owner = charId ? s.characters[charId]?.ownerPlayerId : null;
     return !!s.me?.playerId && (tok?.ownerPlayerId === s.me.playerId || owner === s.me.playerId);
   });
   // Stabile Auswahl (Bogen-Objekt); Angriff erst beim Rendern bestimmen.
   const sheet = useGame((s) => {
-    const charId = s.tokens[attackerId]?.characterId;
+    // Bogen an der Figur, sonst der des Kampfteilnehmers.
+    const charId = s.tokens[attackerId]?.characterId ?? combatant?.characterId;
     return charId ? s.characters[charId] : undefined;
+  });
+  // Hinweis gilt nur im Zug der Bewegung (alte Hinweise ohne Zug: weiter erlaubt).
+  const expired = useGame((s) => {
+    const turn = p['turn'];
+    return turn !== undefined && (!s.combat.active || combatTurnKey(s.combat) !== String(turn));
   });
   const found = opportunity(sheet, targetId);
   if (!allowed || !attackerId || !targetId) return null;
+  const blocked = expired
+    ? t('opportunityExpired')
+    : combatant?.reaction
+      ? t('opportunityReactionUsed')
+      : !found
+        ? t('opportunityNoWeapon')
+        : null;
   const run = () => {
-    if (!found) return;
+    if (!found || blocked) return;
+    // Ausgelöst beim Verlassen der Reichweite: Ziel steht schon weiter weg, Reichweite nicht prüfen.
+    const { range: _range, ...attack } = found.attack;
     send({
       type: 'dice.roll',
       expression: found.roll.expression,
       label: `${found.roll.label} · ${t('opportunityAttack')}`,
       hidden: m.hidden,
       as: found.speaker,
-      attack: found.attack,
+      attack,
       cost: 'reaction',
     });
   };
@@ -53,8 +89,8 @@ export function OpportunityButton({ m }: Props) {
       type="button"
       className="small"
       data-testid="opportunity-attack"
-      disabled={!found}
-      title={found ? found.roll.label : t('opportunityNoWeapon')}
+      disabled={blocked !== null}
+      title={blocked ?? found?.roll.label}
       onClick={run}
     >
       ⚔ {t('opportunityAttack')}

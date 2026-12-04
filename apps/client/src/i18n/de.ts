@@ -212,6 +212,8 @@ export const de = {
   logOpportunity: 'Gelegenheitsangriff möglich: {name} gegen {target}.',
   opportunityAttack: 'Gelegenheitsangriff',
   opportunityNoWeapon: 'Kein Nahkampfangriff im Bogen.',
+  opportunityReactionUsed: 'Reaktion schon verbraucht.',
+  opportunityExpired: 'Nur im Zug der Bewegung möglich.',
   moveLeft: '{left}/{limit} m',
   moveUsed: '{moved} m bewegt',
   moveHint: 'Bewegung in diesem Zug (übrig/gesamt)',

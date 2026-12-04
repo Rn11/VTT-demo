@@ -1943,9 +1943,13 @@ input.init-badge:focus {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
   gap: 4px;
   max-width: calc(100% - 24px);
-  overflow-x: auto;
+  /* Nicht scrollbar: lange Reihenfolge bricht in weitere Zeilen um. */
+  overflow: visible;
   margin: 0;
   padding: 4px;
   list-style: none;
@@ -1957,6 +1961,7 @@ input.init-badge:focus {
 }
 .initiative-bar li {
   flex-shrink: 0;
+  max-width: 100%;
   padding: 2px 8px;
   border-radius: 4px;
   white-space: nowrap;
@@ -1966,6 +1971,7 @@ input.init-badge:focus {
   font-family: var(--font-title);
 }
 .initiative-bar li.current {
+  white-space: normal;
   background: var(--gold-lo);
   color: #fff;
 }

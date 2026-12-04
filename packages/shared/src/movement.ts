@@ -1,4 +1,5 @@
 import type { Condition } from './types';
+import type { Combat } from './combat';
 import { FT_TO_M } from './range';
 import { exhaustionLevel, exhaustionSpeed } from './exhaustion';
 
@@ -80,4 +81,9 @@ export function flyMeters(speedNote: string): number {
   const n = Number(m[1]!.replace(',', '.'));
   const unit = (m[2] ?? 'm').toLowerCase();
   return unit === 'm' ? n : Math.round(n * FT_TO_M * 10) / 10;
+}
+
+/** Kennung des laufenden Zugs (Runde + Teilnehmer am Zug), z. B. für Hinweise, die mit dem Zug verfallen. */
+export function combatTurnKey(c: Pick<Combat, 'round' | 'currentId'>): string {
+  return `${c.round}:${c.currentId ?? ''}`;
 }
