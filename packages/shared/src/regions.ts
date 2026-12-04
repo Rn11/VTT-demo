@@ -1,0 +1,221 @@
+import { z } from 'zod';
+import { damageTypeSchema, type DamageType } from './damage';
+import { pointInPolygon } from './fog';
+import { SAVE_ABILITIES, type SaveAbility } from './save';
+
+/**
+ * Regionen: Bereiche auf der Karte mit Wirkung (wie Foundry Regions). Die SL zeichnet sie;
+ * der Server wertet sie bei jeder Bewegung aus (schwieriges Gelände, Falle, Teleport), der
+ * Client spielt Ton-Zonen ab.
+ */
+
+export const REGION_EFFECTS = ['difficult', 'trap', 'teleport', 'sound'] as const;
+export type RegionEffect = (typeof REGION_EFFECTS)[number];
+
+export const REGIONS_MAX = 100;
+/** Ecken je Region. */
+export const REGION_MAX_POINTS = 100;
+export const REGION_NAME_MAX = 60;
+
+export interface RegionTrap {
+  ability: SaveAbility;
+  dc: number;
+  /** Halber Schaden bei gelungener Rettung. */
+  half: boolean;
+  /** Schaden bei Misserfolg, z. B. „2d10“; leer = kein Schaden. */
+  damage: string;
+  damageType: DamageType | null;
+  /** Nur einmal auslösen (danach entschärft). */
+  once: boolean;
+  /** Scharf: löst beim Betreten aus. */
+  armed: boolean;
+}
+
+export interface Region {
+  id: string;
+  name: string;
+  /** Polygon [x0, y0, x1, y1, …] in Kartenpixeln. */
+  points: number[];
+  effect: RegionEffect;
+  /** Spieler sehen den Bereich auf der Karte (Fallen meist verborgen). */
+  visible: boolean;
+  /** Falle; Spieler sehen null. */
+  trap: RegionTrap | null;
+  /** Teleport/Treppe: Ziel-Region derselben Szene; Spieler sehen null. */
+  targetId: string | null;
+  /** Ton-Zone: Audio-Datei und Lautstärke (0–1). */
+  soundId: string | null;
+  volume: number;
+}
+
+export const DEFAULT_TRAP: RegionTrap = {
+  ability: 'dex',
+  dc: 13,
+  half: true,
+  damage: '2d10',
+  damageType: 'piercing',
+  once: true,
+  armed: true,
+};
+
+const COORD_MAX = 100_000;
+const coord = z.number().finite().min(-COORD_MAX).max(COORD_MAX);
+const id = z.string().min(1).max(64);
+
+export const regionTrapSchema = z.object({
+  ability: z.enum(SAVE_ABILITIES),
+  dc: z.number().int().min(1).max(40),
+  half: z.boolean(),
+  damage: z.string().trim().max(60),
+  damageType: damageTypeSchema.nullable(),
+  once: z.boolean(),
+  armed: z.boolean(),
+});
+
+export const regionSchema = z.object({
+  /** Fehlt = neue Region (Server vergibt die ID). */
+  id: id.optional(),
+  name: z.string().trim().max(REGION_NAME_MAX),
+  points: z
+    .array(coord)
+    .min(6)
+    .max(REGION_MAX_POINTS * 2)
+    .refine((p) => p.length % 2 === 0),
+  effect: z.enum(REGION_EFFECTS),
+  visible: z.boolean(),
+  trap: regionTrapSchema.nullable(),
+  targetId: id.nullable(),
+  soundId: id.nullable(),
+  volume: z.number().min(0).max(1),
+});
+export type RegionInput = z.infer<typeof regionSchema>;
+
+export const regionMessages = [
+  /** Region anlegen oder ersetzen (nur SL). */
+  z.object({ type: z.literal('region.save'), sceneId: id, region: regionSchema }),
+  z.object({ type: z.literal('region.remove'), sceneId: id, id }),
+] as const;
+
+/** Neue Region aus einer gezeichneten Form (Voreinstellung: schwieriges Gelände, sichtbar). */
+export function newRegionInput(points: number[], name: string): RegionInput {
+  return {
+    name,
+    points,
+    effect: 'difficult',
+    visible: true,
+    trap: null,
+    targetId: null,
+    soundId: null,
+    volume: 0.8,
+  };
+}
+
+/** Was Spieler von einer Region erfahren (ohne Fallenwerte und Teleportziel). */
+export function publicRegion(r: Region): Region {
+  return { ...r, trap: null, targetId: null };
+}
+
+/** Regionen für Spieler: sichtbare und Ton-Zonen (die spielt ihr Gerät ab). */
+export function playerRegions(regions: readonly Region[]): Region[] {
+  return regions.filter((r) => r.visible || r.effect === 'sound').map(publicRegion);
+}
+
+export function inRegion(r: Pick<Region, 'points'>, x: number, y: number): boolean {
+  return pointInPolygon(r.points, x, y);
+}
+
+/** Mitte der Region (Mittelwert der Ecken; Ziel beim Teleport). */
+export function regionCenter(r: Pick<Region, 'points'>): { x: number; y: number } {
+  const n = r.points.length / 2;
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < n; i++) {
+    x += r.points[2 * i]!;
+    y += r.points[2 * i + 1]!;
+  }
+  const c = { x: Math.round(x / n), y: Math.round(y / n) };
+  if (inRegion(r, c.x, c.y)) return c;
+  // Nicht-konvexe Form: erste Ecke leicht nach innen.
+  return { x: r.points[0]!, y: r.points[1]! };
+}
+
+type Point = { x: number; y: number };
+
+/** Abtastpunkte auf dem Weg (Mitten kleiner Teilstücke, höchstens ein Viertelfeld lang). */
+function samples(path: readonly Point[], gridSize: number): { p: Point; len: number }[] {
+  const out: { p: Point; len: number }[] = [];
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i]!;
+    const b = path[i + 1]!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const steps = Math.max(1, Math.ceil(len / (gridSize / 4)));
+    for (let k = 0; k < steps; k++) {
+      const f = (k + 0.5) / steps;
+      out.push({ p: { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }, len: len / steps });
+    }
+  }
+  return out;
+}
+
+/**
+ * Anteil des Weges (0–1) in schwierigem Gelände, wie 5e gezählt: Jede Teilstrecke wird in
+ * Feldschritte zerlegt; ein Schritt zählt, wenn das betretene Feld (Schrittende) darin liegt.
+ */
+export function difficultShare(
+  regions: readonly Region[],
+  path: readonly Point[],
+  gridSize: number,
+): number {
+  const rough = regions.filter((r) => r.effect === 'difficult');
+  if (rough.length === 0 || path.length < 2) return 0;
+  let total = 0;
+  let inside = 0;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i]!;
+    const b = path[i + 1]!;
+    // Felder wie bei der Bewegung: Diagonale zählt wie gerade.
+    const cells = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) / gridSize;
+    if (cells === 0) continue;
+    const steps = Math.max(1, Math.ceil(cells - 1e-6));
+    for (let k = 1; k <= steps; k++) {
+      const f = k / steps;
+      const x = a.x + (b.x - a.x) * f;
+      const y = a.y + (b.y - a.y) * f;
+      if (rough.some((r) => inRegion(r, x, y))) inside += cells / steps;
+    }
+    total += cells;
+  }
+  return total === 0 ? 0 : inside / total;
+}
+
+/** Zusätzliche Meter durch schwieriges Gelände für eine Strecke mit `meters` Grundkosten. */
+export function difficultExtra(
+  regions: readonly Region[],
+  path: readonly Point[],
+  gridSize: number,
+  meters: number,
+): number {
+  const share = difficultShare(regions, path, gridSize);
+  return Math.round(meters * share * 10) / 10;
+}
+
+/**
+ * Regionen, die der Weg betritt: Ziel liegt darin (Teleport) bzw. der Weg führt hinein
+ * (Falle, auch im Vorbeigehen), während der Start außerhalb liegt.
+ */
+export function enteredRegions(
+  regions: readonly Region[],
+  path: readonly Point[],
+  gridSize: number,
+): Region[] {
+  if (path.length < 2) return [];
+  const start = path[0]!;
+  const end = path[path.length - 1]!;
+  const parts = samples(path, gridSize).map((x) => x.p);
+  return regions.filter((r) => {
+    if (inRegion(r, start.x, start.y)) return false;
+    if (r.effect === 'trap')
+      return inRegion(r, end.x, end.y) || parts.some((p) => inRegion(r, p.x, p.y));
+    return inRegion(r, end.x, end.y);
+  });
+}

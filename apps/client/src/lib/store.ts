@@ -65,6 +65,8 @@ export type MapTool =
   | 'fog-hide-brush'
   | 'wall'
   | 'door'
+  | 'region-rect'
+  | 'region-poly'
   | DrawTool
   | 'draw-erase';
 
@@ -126,6 +128,8 @@ export interface GameState {
   sidebarTab: SidebarTab;
   sfx: { assetId: string; volume: number; n: number } | null;
   mapTool: MapTool;
+  /** Lokal (SL): Region im Bearbeitungsfeld. */
+  selectedRegionId: string | null;
   drawStyle: DrawStyle;
   /** Pinseldurchmesser für den Nebel in Feldern. */
   fogBrush: number;
@@ -150,6 +154,7 @@ export interface GameState {
   selectTokens(ids: string[]): void;
   setSidebarTab(tab: SidebarTab): void;
   setMapTool(tool: MapTool): void;
+  selectRegion(id: string | null): void;
   setFogBrush(cells: number): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
   setShareRuler(on: boolean): void;
@@ -215,6 +220,7 @@ const empty = {
   sidebarTab: 'log' as SidebarTab,
   sfx: null,
   mapTool: 'pan' as MapTool,
+  selectedRegionId: null as string | null,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
   fogBrush: 2,
   ping: null as GameState['ping'],
@@ -401,6 +407,7 @@ export const useGame = create<GameState>((set, get) => ({
   selectTokens: (ids) => set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setMapTool: (mapTool) => set({ mapTool }),
+  selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   setFogBrush: (fogBrush) => set({ fogBrush }),
   setShareRuler: (shareRuler) => set({ shareRuler }),
   setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),

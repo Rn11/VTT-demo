@@ -4,6 +4,7 @@ import {
   exceedsSpeed,
   metersPerCell,
   moveMeters,
+  difficultExtra,
   movementLeft,
   speedFromValues,
   buffSpeedFactor,
@@ -36,6 +37,8 @@ export interface MoveCtx {
 }
 
 type Point = { x: number; y: number };
+
+const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 export interface MovePlan {
   combatant: Combatant;
@@ -102,7 +105,11 @@ export function planMove(
   const start = known && known.turn === turn ? { x: known.x, y: known.y } : { x: t.x, y: t.y };
   if (drag) dragStarts.set(key, { ...start, turn });
   else dragStarts.delete(key);
-  const dist = moveMeters(start, to, scene.gridSize, metersPerCell(scene));
+  const base = moveMeters(start, to, scene.gridSize, metersPerCell(scene));
+  // Schwieriges Gelände (Regionen): jede Strecke darin kostet doppelt.
+  const dist = round1(
+    base + difficultExtra(scene.regions ?? [], [start, to], scene.gridSize, base),
+  );
   return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant) };
 }
 

@@ -50,6 +50,7 @@ import { armorStatsSchema } from './armor';
 import { magicSchema } from './magic';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
+import { regionMessages } from './regions';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
@@ -529,6 +530,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...journalMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
   ...wallMessages,
+  // Regionen mit Wirkung (nur Spielleitung, siehe regions.ts)
+  ...regionMessages,
   ...darkZoneMessages,
   // Kompendium (nur Spielleitung, siehe compendium.ts)
   ...compendiumMessages,

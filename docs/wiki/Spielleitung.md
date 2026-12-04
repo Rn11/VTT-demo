@@ -211,6 +211,22 @@ In dunklen Szenen sehen Spieler nur, was ihre eigenen Figuren sehen. Wände und 
 
 Wichtig: Licht, Wände und Sichtlinien sind Darstellung, kein Geheimnisschutz. Was Spieler wirklich nicht sehen dürfen, deckst du mit dem Nebel zu oder versteckst es.
 
+### Regionen
+
+Regionen sind Bereiche auf der Karte mit Wirkung.
+
+1. Knopf **Regionen** in der Werkzeugleiste, dann **Rechteck** (aufziehen) oder **Polygon** (Ecken klicken, Doppelklick/Enter: fertig).
+2. Die neue Region ist gleich ausgewählt. Name, Wirkung und **Für Spieler sichtbar** im selben Feld einstellen.
+
+Wirkungen:
+
+- **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
+- **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Nur einmal auslösen** entschärft sie danach. Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
+- **Teleport/Treppe:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region (gleiche Karte).
+- **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
+
+Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie.
+
 ## Spielzeit
 
 In der Kopfleiste steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Abenteuern, Symbol je Tageszeit). Ein Klick darauf öffnet die Knöpfe: Mit **+10 Min.**, **+1 Std.**, **+8 Std.** und **+1 Tag** stellst du sie vor, ✎ setzt Tag und Uhrzeit direkt. Das Auge blendet sie für Spieler ein; vorher sehen nur du sie und die Protokolleinträge.

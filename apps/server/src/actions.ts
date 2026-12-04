@@ -119,6 +119,7 @@ import {
 } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
+import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
@@ -409,6 +410,34 @@ function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng):
   if (updated) finishSaves(ctx, updated);
 }
 
+/** Regionen auf dem Weg auslösen (Falle, Teleport); ein Teleport versetzt die Figur. */
+function enterRegions(
+  ctx: Ctx,
+  sc: Scene,
+  t: Token,
+  path: readonly { x: number; y: number }[],
+): void {
+  const { db, rooms, adv } = ctx;
+  const jump = triggerRegions(
+    {
+      db,
+      rooms,
+      advId: adv.id,
+      activeSceneId: adv.activeSceneId,
+      combat: adv.combat,
+      rng: (sides: number) => randomInt(1, sides + 1),
+      post: (m) => addMessage(ctx, m, true),
+      finishSaves: (u) => finishSaves(ctx, u),
+    },
+    sc,
+    t,
+    path,
+  );
+  if (!jump) return;
+  update(db, 'tokens', t.id, jump);
+  rooms.broadcastEntity(adv.id, 'token', { ...t, ...jump });
+}
+
 /** So viele Protokolleinträge pro Abenteuer bleiben gespeichert (älteste fallen weg). */
 export const MESSAGES_KEEP = 20_000;
 /** Nur jede n-te neue Nachricht prüft das Limit (spart Arbeit bei normalem Spiel). */
@@ -658,6 +687,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       { ...cc, activeSceneId: adv.activeSceneId, viewer: conn.viewer },
       msg as DarkZoneMessage,
     );
+    return;
+  }
+
+  if (msg.type.startsWith('region.')) {
+    handleRegion({ db, rooms, advId, viewer: conn.viewer }, msg as RegionMessage);
     return;
   }
 
@@ -1041,6 +1075,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const t = token(msg.id);
       const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
       if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
+      // Weg für Regionen (Falle, Teleport): ab Beginn des Ziehens, ausgewertet beim Loslassen.
+      const origin = moveOrigin(advId, t, msg.drag ?? false);
       // Spieler laufen nicht durch Wände und geschlossene Türen (sonst Sicht und Licht dahinter).
       if (!isGm) {
         const sc = scene(t.sceneId);
@@ -1069,6 +1105,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       // Gepackte Figuren ziehen mit (im Kampf).
       const dragged = adv.combat.active ? dragGrappled(ctx, adv.combat, t, to, sc) : adv.combat;
       const counted = plan && countMove(dragged, plan);
+      if (!msg.drag) enterRegions(ctx, sc, { ...t, ...to }, [origin, to]);
       if (!plan || !counted) {
         if (dragged !== adv.combat) saveCombat(db, rooms, advId, dragged);
         return;

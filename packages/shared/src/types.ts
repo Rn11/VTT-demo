@@ -1,6 +1,7 @@
 import type { ArmorStats } from './armor';
 import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
+import type { Region } from './regions';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
@@ -78,6 +79,8 @@ export interface Scene {
   doors: Door[];
   /** Magische Dunkelheit (siehe magicDarkness.ts). */
   darkZones: DarkZone[];
+  /** Regionen mit Wirkung (siehe regions.ts); Spieler sehen nur sichtbare und Ton-Zonen. */
+  regions: Region[];
 }
 
 /** Kreis magischer Dunkelheit in Kartenpixeln. */

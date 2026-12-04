@@ -5,6 +5,7 @@ import { isBrushTool, useGame, type MapTool } from '../../lib/store';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
+import { RegionForm } from './RegionForm';
 
 interface ToolDef {
   tool: MapTool;
@@ -21,6 +22,11 @@ const FOG_HIDE: ToolDef[] = [
   { tool: 'fog-hide-rect', label: 'fogHideRect', icon: 'rect' },
   { tool: 'fog-hide-poly', label: 'fogHidePoly', icon: 'poly' },
   { tool: 'fog-hide-brush', label: 'fogHideBrush', icon: 'brush' },
+];
+
+const REGION_TOOLS: ToolDef[] = [
+  { tool: 'region-rect', label: 'regionRect', icon: 'rect' },
+  { tool: 'region-poly', label: 'regionPoly', icon: 'poly' },
 ];
 
 const DRAW_TOOLS: ToolDef[] = [
@@ -40,7 +46,7 @@ const BRUSH_SIZES = [1, 2, 4, 8];
 const WIDTHS = [2, 4, 8, 14];
 
 /** Aufklappbare Gruppen der Leiste; Lineal/Wand/Tür zeigen ihre Optionen, solange sie aktiv sind. */
-type Group = 'draw' | 'fog' | null;
+type Group = 'draw' | 'fog' | 'region' | null;
 
 interface ToolProps {
   scene: Scene;
@@ -177,6 +183,13 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
               active={tool === 'door'}
               onClick={() => pick('door')}
             />
+            <RailButton
+              icon="region"
+              label={t('regions')}
+              active={group === 'region'}
+              expanded={group === 'region'}
+              onClick={() => flip('region')}
+            />
           </>
         )}
       </div>
@@ -188,7 +201,21 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
       {group === 'draw' && <DrawTools scene={scene} tool={tool} toggle={toggle} isGm={isGm} />}
       {isGm && group === 'fog' && <FogTools scene={scene} tool={tool} toggle={toggle} />}
       {isGm && (tool === 'wall' || tool === 'door') && <WallTools scene={scene} tool={tool} />}
+      {isGm && group === 'region' && <RegionTools scene={scene} tool={tool} toggle={toggle} />}
     </div>
+  );
+}
+
+function RegionTools({ scene, tool, toggle }: ToolProps) {
+  return (
+    <Flyout label={t('regions')}>
+      <div className="flyout-grid">
+        {REGION_TOOLS.map((x) => (
+          <ToolButton key={x.tool} def={x} current={tool} toggle={toggle} />
+        ))}
+      </div>
+      <RegionForm scene={scene} />
+    </Flyout>
   );
 }
 
