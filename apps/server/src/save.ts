@@ -12,6 +12,9 @@ import {
   rollDice,
   saveEffectOf,
   saveExpression,
+  type BuffKey,
+  buffSaveAdvantage,
+  buffSaveTerm,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { defenseField } from './damage';
@@ -42,6 +45,7 @@ export interface CastRequest extends SaveEffect {
   half: boolean;
   damage?: string;
   damageType?: DamageType;
+  buff?: BuffKey;
 }
 
 const notFound = (what: 'token' | 'message'): never => {
@@ -108,9 +112,20 @@ export function castSpell(
     half: req.half,
     ...saveEffectOf(req),
     ...(req.damage && req.damageType ? { damageType: req.damageType } : {}),
+    ...(req.buff ? { buff: req.buff } : {}),
     targets,
   };
   return { roll, save };
+}
+
+/** Ziele einer Dauerwirkung prüfen (Spieler: nur sichtbare Figuren). */
+export function buffTargets(ctx: SaveCtx, ids: readonly string[]): string[] {
+  const { vis } = visibilityOf(ctx);
+  return [...new Set(ids)].map((id) => {
+    const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId) ?? notFound('token');
+    if (!visibleEntity(ctx.viewer, 'token', t, vis)) notFound('token');
+    return t.id;
+  });
 }
 
 /** Darf der Betrachter für diese Figur würfeln? SL immer, Spieler nur für eigene Figuren. */
@@ -164,8 +179,11 @@ export function rollSaves(
       ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId)
       : null;
     const dodge = save.ability === 'dex' && !!tok && !!ctx.combat && dodging(ctx.combat, tok);
+    // Segnen/Verderben ±1W4, Verlangsamen −2 auf GE, Hast Vorteil auf GE.
+    const adv = dodge || buffSaveAdvantage(tok?.buffs, save.ability);
     const roll = rollDice(
-      saveExpression(c ?? null, save.ability, dodge ? 'advantage' : 'normal'),
+      saveExpression(c ?? null, save.ability, adv ? 'advantage' : 'normal') +
+        buffSaveTerm(tok?.buffs, save.ability),
       rng,
     );
     // Legendäre Resistenz (nur von der SL gewürfelte Monster): Misserfolg wird Erfolg.

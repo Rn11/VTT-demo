@@ -178,6 +178,18 @@ const SPELLS: Record<string, Pair> = {
     '1st level · Enchantment · 30 ft, concentration',
     'Up to three creatures add 1d4 to attack rolls and saving throws.',
   ],
+  bane: [
+    '1st level · Enchantment · 30 ft, concentration',
+    'Up to three creatures: Cha save or subtract 1d4 from attack rolls and saving throws for 1 minute.',
+  ],
+  haste: [
+    '3rd level · Transmutation · 30 ft, concentration',
+    'One creature: +2 AC, doubled speed, advantage on Dex saves, one extra action each turn; 1 minute.',
+  ],
+  slow: [
+    '3rd level · Transmutation · 120 ft, concentration',
+    'Up to six creatures: Wis save or for 1 minute −2 AC, half speed, −2 Dex saves, no reactions.',
+  ],
   'guiding-bolt': [
     '1st level · Evocation · 120 ft',
     'Ranged spell attack, 4d6 radiant; next attack against the target has advantage.',

@@ -29,6 +29,7 @@ export * from './save';
 export * from './uses';
 export * from './upcast';
 export * from './concentration';
+export * from './buffs';
 export * from './advantage';
 export * from './deathsave';
 export * from './damage';

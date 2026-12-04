@@ -9,6 +9,7 @@ import { attackRangeSchema } from './range';
 import { coverChoiceSchema } from './cover';
 import { actionCostSchema } from './economy';
 import { reactionSpellSchema } from './reactions';
+import { BUFF_KEYS } from './buffs';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -386,6 +387,20 @@ export const clientMessage = z.discriminatedUnion('type', [
     cost: actionCostSchema.optional(),
     /** Bereitgehaltenen Zauber auslösen (kostet die Reaktion; Platz schon verbraucht). */
     readied: z.boolean().optional(),
+    /** Dauerwirkung bei misslungener Rettung (Verderben, Verlangsamen). */
+    buff: z.enum(BUFF_KEYS).optional(),
+  }),
+  /** Zauber mit Dauerwirkung ohne Rettungswurf (Segnen, Hast …): wirkt sofort auf die Ziele. */
+  z.object({
+    type: z.literal('spell.buff'),
+    label: z.string().trim().min(1).max(120),
+    as: id,
+    buff: z.enum(BUFF_KEYS),
+    targetIds: z.array(id).min(1).max(SAVE_MAX_TARGETS),
+    hidden: z.boolean().optional(),
+    use: itemUseSchema.optional(),
+    /** Aktionsökonomie; fehlt = Aktion. */
+    cost: actionCostSchema.optional(),
   }),
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({
@@ -474,6 +489,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'chat.send',
   'dice.roll',
   'spell.cast',
+  'spell.buff',
   'save.roll',
   'death.save',
   'reaction.cast',

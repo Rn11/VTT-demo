@@ -60,6 +60,8 @@ import {
   acAfterUpdate,
   ATTUNE_MAX,
   attunedCount,
+  buffMaxTargets,
+  buffRollTerm,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -110,7 +112,8 @@ import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { deathAfterHp, rollDeathSave } from './deathsave';
-import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
+import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
+import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { markRecharge, spendResist } from './legendary';
 import { castReaction, reactionsFor } from './reactions';
 import {
@@ -124,6 +127,7 @@ import {
   endReadied,
   holdsReadied,
   noteConcentrationEffects,
+  concentrationKeyFor,
   startConcentration,
   syncConcentration,
 } from './concentration';
@@ -332,6 +336,12 @@ function finishSaves(
     ctx.adv = { ...ctx.adv, combat };
   }
   const result = updated.message.save;
+  if (result?.buff && updated.failed.length) {
+    // Verderben/Verlangsamen: Wirkung an misslungene Ziele, Wirker = Konzentration des Zaubers.
+    const cc = conditionCtxOf(ctx);
+    const caster = concentrationKeyFor(cc, updated.message.id);
+    applyBuff(cc, caster, result.buff, updated.failed, updated.message.hidden);
+  }
   if (!result?.condition || updated.failed.length === 0) return;
   const condCtx = conditionCtxOf(ctx);
   // Verdeckter Wurf: Zauber-/Angriffsname bleibt SL-Wissen, Effekt heißt neutral.
@@ -1349,13 +1359,14 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     case 'dice.roll': {
       const characterName = speakerName(ctx, msg.as);
       // W20-Wurf vom Bogen: Erschöpfung des Sprechers gibt Nachteil (Attribut ab 1, sonst ab 3).
+      // Segnen/Verderben: ±1W4 auf Angriffs- und Rettungswürfe vom Bogen.
       const plainExpression = (m: typeof msg): string =>
         m.rollKind && m.as
           ? exhaustedExpression(
               m.expression,
               attacker({ db, advId }, null, m.as).exhaustion,
               m.rollKind,
-            )
+            ) + (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as)))
           : m.expression;
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
@@ -1440,6 +1451,30 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
+      return;
+    }
+    case 'spell.buff': {
+      const characterName = speakerName(ctx, msg.as);
+      const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+      const targets = buffTargets(saveCtx, msg.targetIds);
+      const max = buffMaxTargets(msg.buff, msg.use?.slot);
+      if (targets.length > max) throw new ActionError('buffTargets', { max });
+      const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
+      spendForRoll(usesCtx, msg.as, msg.use);
+      if (spent) commitCombat(spent);
+      const hidden = Boolean(msg.hidden);
+      const sent = addMessage(ctx, {
+        kind: 'chat',
+        text: msg.label,
+        roll: null,
+        hidden,
+        characterName,
+        target: null,
+      });
+      // Alle Dauerwirkungen sind Konzentrationszauber: alte Konzentration endet, neue hält sie.
+      const cc = conditionCtxOf(ctx);
+      startConcentration(cc, msg.as, msg.label, sent.id, hidden);
+      applyBuff(cc, casterKeyOf({ db, advId }, msg.as), msg.buff, targets, hidden);
       return;
     }
     case 'reaction.cast': {

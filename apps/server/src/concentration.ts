@@ -8,9 +8,11 @@ import {
   type Condition,
   type Rng,
   type Token,
+  buffSaveTerm,
 } from '@vtt/shared';
 import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
+import { buffsOf, clearBuffs } from './buffs';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 
 /**
@@ -24,13 +26,15 @@ import { setSheetCondition, setTokenCondition, type ConditionCtx } from './condi
 type Store = Record<string, Concentration>;
 
 /** Warum eine Konzentration endet. */
-export type ConcentrationEnd = 'replaced' | 'failed' | 'down' | 'manual' | 'released' | 'lapsed';
+export type ConcentrationEnd =
+  'replaced' | 'failed' | 'down' | 'manual' | 'released' | 'lapsed' | 'expired';
 
 const END_KEY: Record<Exclude<ConcentrationEnd, 'manual' | 'released'>, string> = {
   replaced: 'logConcReplaced',
   failed: 'logConcBroken',
   down: 'logConcDown',
   lapsed: 'logReadyLapsed',
+  expired: 'logBuffExpired',
 };
 
 const END_TEXT: Record<keyof typeof END_KEY, string> = {
@@ -38,6 +42,7 @@ const END_TEXT: Record<keyof typeof END_KEY, string> = {
   failed: '{name}: Konzentration auf „{spell}“ endet.',
   down: '{name}: Konzentration auf „{spell}“ endet.',
   lapsed: '{name}: bereitgehaltener Zauber „{spell}“ verfällt.',
+  expired: '{name}: „{spell}“ endet – Wirkdauer abgelaufen.',
 };
 
 function load(ctx: ConditionCtx): Store {
@@ -202,10 +207,12 @@ export function endConcentration(ctx: ConditionCtx, key: string, why: Concentrat
   const s = load(ctx);
   const rec = s[key];
   const caster = casterOf(ctx, key);
+  if (!rec) clearBuffs(ctx, key);
   if (rec) {
     const { [key]: _gone, ...rest } = s;
     store(ctx, rest);
     dropDarkZones(ctx, key);
+    clearBuffs(ctx, key);
     const kept = dropCombatEffects(ctx, rec);
     for (const e of rec.effects)
       if (!kept.has(`${e.tokenId}:${e.condition}`))
@@ -225,6 +232,11 @@ export function endConcentration(ctx: ConditionCtx, key: string, why: Concentrat
     characterName: null,
     target: null,
   });
+}
+
+/** Wirker (Schlüssel) der Konzentration, die an dieser Nachricht hängt, sonst null. */
+export function concentrationKeyFor(ctx: ConditionCtx, messageId: string): string | null {
+  return Object.entries(load(ctx)).find(([, r]) => r.messageId === messageId)?.[0] ?? null;
 }
 
 /** Gegenzauber: Konzentration auf den unterbrochenen Zauber endet (ohne eigene Meldung). */
@@ -254,7 +266,9 @@ export function concentrationDamage(
   }
   const ch = caster.sheet ? getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId) : null;
   const dc = concentrationDc(damage);
-  const roll = rollDice(saveExpression(ch, 'con'), rng);
+  // Segnen/Verderben zählen auch beim Konzentrationswurf.
+  const buffs = buffsOf(ctx, caster.key);
+  const roll = rollDice(saveExpression(ch, 'con') + buffSaveTerm(buffs, 'con'), rng);
   const ok = roll.total >= dc;
   ctx.post({
     kind: 'roll',

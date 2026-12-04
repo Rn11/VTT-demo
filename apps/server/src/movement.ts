@@ -5,6 +5,7 @@ import {
   moveMeters,
   movementLeft,
   speedFromValues,
+  buffSpeedFactor,
   turnSpeed,
   type Combat,
   type Combatant,
@@ -64,7 +65,9 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant): number | null {
   const charId = t.characterId ?? c.characterId;
   if (!charId) return null;
   const ch = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
-  return speedFromValues(ch?.values, t.conditions);
+  const base = speedFromValues(ch?.values, t.conditions);
+  // Hast verdoppelt, Verlangsamen halbiert die Bewegungsrate.
+  return base === null ? null : base * buffSpeedFactor(t.buffs);
 }
 
 /** Erlaubte Bewegung für diesen Zug; null = unbekannt. */

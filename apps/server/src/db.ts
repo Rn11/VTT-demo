@@ -236,6 +236,7 @@ function migrate(db: Db): void {
   for (const sense of ['blindsight', 'tremorsense', 'truesight'])
     ensureColumn(db, 'tokens', sense, `${sense} REAL NOT NULL DEFAULT 0`);
   ensureColumn(db, 'adventures', 'combat', "combat TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'tokens', 'buffs', "buffs TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'concentration', "concentration TEXT NOT NULL DEFAULT '{}'");
 }
 

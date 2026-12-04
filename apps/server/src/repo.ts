@@ -5,6 +5,7 @@ import type {
   Character,
   Combat,
   Condition,
+  TokenBuff,
   CustomField,
   Fog,
   Handout,
@@ -142,7 +143,14 @@ export const toToken = (r: Row): Token => ({
   blindsight: Number(r.blindsight ?? 0),
   tremorsense: Number(r.tremorsense ?? 0),
   truesight: Number(r.truesight ?? 0),
+  ...buffsField(r.buffs),
 });
+
+/** Dauerwirkungen nur mitschicken, wenn vorhanden. */
+function buffsField(raw: unknown): { buffs?: TokenBuff[] } {
+  const buffs = parseJson<TokenBuff[]>(raw, []);
+  return Array.isArray(buffs) && buffs.length ? { buffs } : {};
+}
 
 export const toHandout = (r: Row): Handout => ({
   id: str(r.id),
