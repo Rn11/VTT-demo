@@ -1,0 +1,129 @@
+import {
+  type Advantage,
+  type CheckResult,
+  type CheckTarget,
+  type Message,
+  type Rng,
+  checkField,
+  checkOutcome,
+  checkRoll,
+  rollDice,
+} from '@vtt/shared';
+import type { Db } from './db';
+import { ActionError } from './actions';
+import { getOne, toCharacter, toMessage } from './repo';
+import { visibleMessage, type Viewer } from './visibility';
+
+/** Proben anfordern (SL) und würfeln (Besitzer bzw. SL). */
+
+interface CheckCtx {
+  db: Db;
+  advId: string;
+  viewer: Viewer;
+}
+
+export interface CheckRequest {
+  field: string;
+  characterIds: string[];
+  dc?: number;
+  dcHidden?: boolean;
+  blind?: boolean;
+  group?: boolean;
+}
+
+const notFound = (what: 'character' | 'message'): never => {
+  throw new ActionError('notFound', { what });
+};
+
+/**
+ * Anforderung bauen: alle Bögen müssen dieselbe Vorlage mit diesem würfelbaren Feld haben.
+ * Liefert Ergebnis und Feldname (deutsch) für den Protokolltext.
+ */
+export function requestCheck(
+  ctx: CheckCtx,
+  req: CheckRequest,
+): { check: CheckResult; label: string } {
+  const sheets = [...new Set(req.characterIds)].map(
+    (id) => getOne(ctx.db, 'characters', toCharacter, id, ctx.advId) ?? notFound('character'),
+  );
+  const templateId = sheets[0]!.templateId;
+  const field = checkField(templateId, req.field);
+  if (!field || sheets.some((c) => c.templateId !== templateId))
+    throw new ActionError('checkField');
+  // Spieler sähen NSC-Ergebnisse nicht: Gruppenergebnis wäre für sie ein anderes.
+  if (req.group && sheets.some((c) => !c.ownerPlayerId)) throw new ActionError('checkGroupNpc');
+  const percent = !!field.under;
+  const targets = sheets.map((c): CheckTarget => ({
+    characterId: c.id,
+    name: c.name,
+    outcome: 'pending',
+    roll: null,
+    ...(c.ownerPlayerId ? {} : { secret: true }),
+  }));
+  const check: CheckResult = {
+    templateId,
+    field: field.key,
+    // Prozentwürfe haben keinen SG (Ziel = Wert des Bogens).
+    ...(req.dc !== undefined && !percent ? { dc: req.dc } : {}),
+    ...(req.dcHidden && req.dc !== undefined && !percent ? { dcHidden: true } : {}),
+    ...(req.blind ? { blind: true } : {}),
+    ...(req.group ? { group: true } : {}),
+    targets,
+  };
+  return { check, label: field.label };
+}
+
+/** Darf der Betrachter für diesen Bogen würfeln? SL immer, Spieler nur für eigene. */
+function mayRoll(ctx: CheckCtx, characterId: string): boolean {
+  if (ctx.viewer.role === 'gm') return true;
+  const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
+  return !!c && c.ownerPlayerId === ctx.viewer.playerId;
+}
+
+/**
+ * Offene Proben würfeln: Ausdruck vom aktuellen Bogen, Ergebnis gegen SG bzw. Prozentziel.
+ * Liefert die aktualisierte Nachricht oder null, wenn nichts mehr offen war.
+ */
+export function rollChecks(
+  ctx: CheckCtx,
+  messageId: string,
+  characterIds: string[],
+  mode: Advantage,
+  rng: Rng,
+): Message | null {
+  const row = ctx.db
+    .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
+    .get(messageId, ctx.advId);
+  const msg = row ? toMessage(row as Record<string, unknown>) : null;
+  if (!msg?.check || !visibleMessage(ctx.viewer, msg)) return notFound('message');
+  const check = msg.check;
+  const wanted = new Set(characterIds);
+  for (const id of wanted) {
+    const target = check.targets.find((x) => x.characterId === id);
+    // Spieler kennen NSC-Einträge nicht.
+    if (!target || (target.secret && ctx.viewer.role !== 'gm')) notFound('character');
+    if (!mayRoll(ctx, id)) throw new ActionError('forbidden');
+  }
+  let changed = false;
+  const targets = check.targets.map((x): CheckTarget => {
+    if (!wanted.has(x.characterId) || x.outcome !== 'pending') return x;
+    const c = getOne(ctx.db, 'characters', toCharacter, x.characterId, ctx.advId);
+    // Bogen inzwischen gelöscht oder umgestellt: Eintrag bleibt offen.
+    const plan = c && c.templateId === check.templateId ? checkRoll(c, check.field, mode) : null;
+    if (!plan) return x;
+    changed = true;
+    const roll = rollDice(plan.expression, rng);
+    return {
+      ...x,
+      roll,
+      outcome: checkOutcome(roll.total, check.dc, plan.target),
+      ...(plan.target !== null ? { target: plan.target } : {}),
+    };
+  });
+  if (!changed) return null;
+  const next: CheckResult = { ...check, targets };
+  ctx.db
+    .prepare('UPDATE messages SET check_req = ? WHERE id = ?')
+    .run(JSON.stringify(next), msg.id);
+  return { ...msg, check: next };
+}

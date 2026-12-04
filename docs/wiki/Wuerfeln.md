@@ -72,6 +72,19 @@ Jeder Wurf erscheint als Eintrag mit Name, Uhrzeit und „würfelt …“:
 
 Darunter stehen Eingabefeld für Würfel, Chat (**Senden**) und der Schalter für 3D-Würfel. Das Protokoll enthält auch Chat-Nachrichten und Systemmeldungen (z. B. Initiative-Würfe, endende Effekte).
 
+## Proben anfordern (Spielleitung)
+
+Die SL fordert über **🎯 Probe anfordern** (über dem Würfelbereich im Protokoll) eine Probe von mehreren Charakteren an:
+
+- **Probe** = jedes Feld des Bogens mit Würfelknopf (Fertigkeit, Attribut, Rettungswurf; CoC/Delta Green: Prozentwert).
+  Alle gewählten Bögen brauchen dieselbe Vorlage; bei mehreren Vorlagen erscheint eine Auswahl.
+- **SG** (nur W20-Systeme, optional). **SG geheim**: Spieler sehen Erfolg/Misserfolg, aber nicht den SG.
+- **Verdeckt**: Spieler würfeln, sehen aber weder Wurf noch Ergebnis (nur „gewürfelt“). Die SL sieht alles.
+- **Gruppenprobe**: bestanden, wenn mindestens die Hälfte Erfolg hat (D&D 5e).
+- Im Protokoll erscheint eine Karte; jeder Spieler würfelt seine Charaktere per **🎲 Würfeln** (▲ Vorteil, ▼ Nachteil).
+  Der Server rechnet den Wert vom aktuellen Bogen (magische Gegenstände, Erschöpfung inklusive). NSC-Bögen sieht nur
+  die SL; sie würfelt mit **Alle offenen würfeln** gesammelt.
+
 ## 3D-Würfel
 
 ![3D-Würfel rollen über die Karte, das Ergebnis steht im Protokoll](bilder/wuerfel-3d.webp)

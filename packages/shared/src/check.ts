@@ -1,0 +1,117 @@
+import { applyAdvantage, type Advantage, type RollResult } from './dice';
+import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
+import { magicValues } from './magic';
+import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
+import type { Character } from './types';
+
+/**
+ * Proben anfordern: Die Spielleitung verlangt eine Probe (Fertigkeit, Attribut, Rettungswurf …)
+ * von mehreren Charakteren. Jeder Besitzer würfelt per Knopf, der Server rechnet den Wert vom Bogen.
+ * W20-Systeme: Erfolg bei Ergebnis ≥ SG. Prozentwürfe (CoC, Delta Green): Erfolg bei Ergebnis ≤ Wert.
+ */
+
+/** Höchstzahl Charaktere je Anforderung. */
+export const CHECK_MAX_TARGETS = 20;
+/** Höchster SG einer Probe. */
+export const CHECK_MAX_DC = 40;
+
+/** `rolled` = gewürfelt ohne SG (bzw. bei verdeckter Probe für Spieler ohne Ergebnis). */
+export type CheckOutcome = 'pending' | 'success' | 'fail' | 'rolled';
+
+export interface CheckTarget {
+  characterId: string;
+  name: string;
+  outcome: CheckOutcome;
+  /** Wurf; null = offen bzw. für Spieler verdeckt. */
+  roll: RollResult | null;
+  /** Zielwert eines Prozentwurfs (Erfolg bei Ergebnis ≤ Ziel). */
+  target?: number;
+  /** NSC-Bogen: nur die Spielleitung sieht diesen Eintrag. */
+  secret?: boolean;
+}
+
+export interface CheckResult {
+  /** Vorlage der Bögen und Feldschlüssel der Probe. */
+  templateId: string;
+  field: string;
+  /** SG (nur W20-Proben); fehlt = ohne SG. */
+  dc?: number;
+  /** SG bleibt SL-Wissen (Spieler sehen nur Erfolg/Misserfolg). */
+  dcHidden?: boolean;
+  /** Verdeckte Probe: Spieler sehen weder Wurf noch Ergebnis, nur dass gewürfelt wurde. */
+  blind?: boolean;
+  /** Gruppenprobe (D&D 5e): Erfolg, wenn mindestens die Hälfte besteht. */
+  group?: boolean;
+  targets: CheckTarget[];
+}
+
+/** Felder einer Vorlage, für die eine Probe angefordert werden kann (mit Würfelknopf). */
+export function checkFields(templateId: string): SheetField[] {
+  return getTemplate(templateId)
+    .sections.flatMap((s) => s.fields)
+    .filter((f) => !!f.roll);
+}
+
+/** Feld einer Probe, null = unbekannt bzw. ohne Würfelknopf. */
+export function checkField(templateId: string, key: string): SheetField | null {
+  return checkFields(templateId).find((f) => f.key === key) ?? null;
+}
+
+/** Ist die Probe ein Prozentwurf (Ergebnis ≤ Wert)? */
+export function isPercentCheck(templateId: string, key: string): boolean {
+  return !!checkField(templateId, key)?.under;
+}
+
+export interface CheckRoll {
+  expression: string;
+  /** Zielwert eines Prozentwurfs, sonst null. */
+  target: number | null;
+}
+
+/**
+ * Würfelausdruck einer Probe aus dem Bogen (mit magischen Werten und Erschöpfung).
+ * Vorteil/Nachteil wirkt nur auf W20-Würfe. null = Feld gibt es in dieser Vorlage nicht.
+ */
+export function checkRoll(
+  c: Pick<Character, 'templateId' | 'values' | 'items'>,
+  key: string,
+  mode: Advantage = 'normal',
+): CheckRoll | null {
+  const field = checkField(c.templateId, key);
+  if (!field) return null;
+  const values = magicValues(c);
+  const base = fieldRollExpression(field, values[key], values) ?? field.roll!;
+  const target = fieldRollTarget(field, values[key]);
+  if (target !== null) return { expression: base, target };
+  const kind = sheetRollKind(field);
+  // Kein W20 (z. B. Mörk Borg W20+Wert zählt, freie Würfel nicht): Ausdruck bleibt.
+  if (!kind) return { expression: base, target: null };
+  const effective = exhaustionMode(mode, exhaustionLevel(values), kind);
+  return { expression: applyAdvantage(base, effective), target: null };
+}
+
+/** Ergebnis eines Wurfs gegen SG bzw. Prozentziel. */
+export function checkOutcome(
+  total: number,
+  dc: number | undefined,
+  target: number | null,
+): CheckOutcome {
+  if (target !== null) return total <= target ? 'success' : 'fail';
+  if (dc === undefined) return 'rolled';
+  return total >= dc ? 'success' : 'fail';
+}
+
+export interface GroupOutcome {
+  successes: number;
+  total: number;
+  /** null = noch offen oder ohne SG. */
+  success: boolean | null;
+}
+
+/** Gruppenprobe: bestanden, wenn mindestens die Hälfte der Teilnehmer Erfolg hat. */
+export function groupOutcome(targets: readonly CheckTarget[]): GroupOutcome {
+  const total = targets.length;
+  const successes = targets.filter((x) => x.outcome === 'success').length;
+  const decided = targets.every((x) => x.outcome === 'success' || x.outcome === 'fail');
+  return { successes, total, success: decided && total > 0 ? successes * 2 >= total : null };
+}

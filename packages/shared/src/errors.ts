@@ -56,6 +56,14 @@ const TEXTS = {
     'Die Gelegenheit für diese Reaktion ist vorbei.',
     'The chance for this reaction has passed.',
   ],
+  checkField: [
+    'Diese Probe gibt es nicht auf allen gewählten Bögen (gleiche Vorlage, Feld mit Würfelknopf).',
+    'This check is not available on all chosen sheets (same template, field with a roll button).',
+  ],
+  checkGroupNpc: [
+    'Gruppenproben nur mit Spielercharakteren (NSC-Ergebnisse sähen Spieler nicht).',
+    'Group checks only with player characters (players would not see NPC results).',
+  ],
   spellCountered: ['Der Zauber wurde per Gegenzauber unterbrochen.', 'The spell was countered.'],
   noLegendary: ['{name} hat keine legendären Aktionen.', '{name} has no legendary actions.'],
   legendaryOwnTurn: [

@@ -72,6 +72,8 @@ Wichtige Folgen:
 - `token.move` schickt `upsert` je Empfänger; zieht die SL eine Figur in den Nebel, kommt beim Spieler ein `remove`.
 - Wird eine Datei gelöscht, werden Verweise entfernt und alle bekommen einen frischen Snapshot (`app.ts`).
 - Verdeckte Würfe zeigt `visibleMessage` auch dem werfenden Spieler selbst.
+- Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
+  (nur `rolled`), auch nicht für den Werfenden.
 
 Bekannte Grenze (steht auch in der README): Das Kartenbild selbst wird vom Nebel nur überdeckt, nicht serverseitig
 beschnitten. Spieler können das Bild der aktiven Szene laden.

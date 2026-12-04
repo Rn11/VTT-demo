@@ -114,6 +114,7 @@ import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { deathAfterHp, rollDeathSave } from './deathsave';
+import { requestCheck, rollChecks } from './checks';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { markRecharge, spendResist } from './legendary';
@@ -245,7 +246,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -264,6 +265,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
       msg.attack ? JSON.stringify(msg.attack) : null,
       msg.save ? JSON.stringify(msg.save) : null,
       msg.reactions ? JSON.stringify(msg.reactions) : null,
+      msg.check ? JSON.stringify(msg.check) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -1551,6 +1553,27 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const tok = getOne(db, 'tokens', toToken, msg.as, advId);
       const c = character(tok?.characterId ?? msg.as);
       rollDeathSave(conditionCtxOf(ctx), c, serverRng, (id) => syncTokensFromSheet(id));
+      return;
+    }
+    case 'check.request': {
+      const { check, label } = requestCheck({ db, advId, viewer: conn.viewer }, msg);
+      addMessage(ctx, {
+        kind: 'chat',
+        text: label,
+        roll: null,
+        hidden: false,
+        characterName: null,
+        target: null,
+        check,
+      });
+      return;
+    }
+    case 'check.roll': {
+      const rng = (sides: number) => randomInt(1, sides + 1);
+      const checkCtx = { db, advId, viewer: conn.viewer };
+      const mode = msg.advantage ?? 'normal';
+      const updated = rollChecks(checkCtx, msg.messageId, msg.characterIds, mode, rng);
+      if (updated) rooms.broadcastMessage(adv.id, updated);
       return;
     }
     case 'save.roll': {

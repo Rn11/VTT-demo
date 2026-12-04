@@ -20,6 +20,7 @@ import type {
   MessageI18n,
   AttackResult,
   SaveResult,
+  CheckResult,
   MessageReactions,
   RollTable,
   Clock,
@@ -337,7 +338,14 @@ export const toMessage = (r: Row): Message => ({
   attack: parseJson<AttackResult | null>(r.attack, null),
   save: parseJson<SaveResult | null>(r.save, null),
   reactions: parseJson<MessageReactions | null>(r.reactions, null),
+  ...optionalCheck(r.check_req),
 });
+
+/** Angeforderte Probe nur an Nachrichten, die eine haben. */
+function optionalCheck(raw: unknown): { check?: CheckResult } {
+  const check = parseJson<CheckResult | null>(raw, null);
+  return check ? { check } : {};
+}
 
 /** Kompletter Rohzustand eines Abenteuers (ungefiltert). */
 export interface AdventureData {

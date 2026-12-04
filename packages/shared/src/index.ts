@@ -35,6 +35,7 @@ export * from './deathsave';
 export * from './damage';
 export * from './range';
 export * from './cover';
+export * from './check';
 export * from './movement';
 export * from './economy';
 export * from './standard';

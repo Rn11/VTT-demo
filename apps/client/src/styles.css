@@ -3298,3 +3298,39 @@ button {
   color: var(--gold-hi);
   letter-spacing: 1px;
 }
+
+/* Proben anfordern */
+.check-request {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  margin-bottom: 6px;
+}
+.check-request .check-dc {
+  width: 5em;
+  flex: 0 0 5em;
+}
+.check-targets {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.check-options {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.check-open {
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+.check-head {
+  margin-bottom: 2px;
+}
+.check-roll {
+  display: inline-flex;
+  gap: 3px;
+}

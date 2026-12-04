@@ -4,6 +4,7 @@ import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
 import { SCALE_MAX_LENGTH } from './upcast';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
+import { CHECK_MAX_DC, CHECK_MAX_TARGETS } from './check';
 import { damageTypeSchema } from './damage';
 import { attackRangeSchema } from './range';
 import { coverChoiceSchema } from './cover';
@@ -434,6 +435,24 @@ export const clientMessage = z.discriminatedUnion('type', [
     tokenIds: z.array(id).min(1).max(SAVE_MAX_TARGETS),
   }),
 
+  /** SL fordert eine Probe von Charakteren an (Feld des Bogens, optional SG). */
+  z.object({
+    type: z.literal('check.request'),
+    field: z.string().trim().min(1).max(40),
+    characterIds: z.array(id).min(1).max(CHECK_MAX_TARGETS),
+    dc: z.number().int().min(1).max(CHECK_MAX_DC).optional(),
+    dcHidden: z.boolean().optional(),
+    blind: z.boolean().optional(),
+    group: z.boolean().optional(),
+  }),
+  /** Angeforderte Probe würfeln (SL: alle, Spieler: eigene Charaktere). */
+  z.object({
+    type: z.literal('check.roll'),
+    messageId: id,
+    characterIds: z.array(id).min(1).max(CHECK_MAX_TARGETS),
+    advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+  }),
+
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
     type: z.literal('reaction.cast'),
@@ -520,6 +539,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'companion.add',
   'companion.remove',
   'save.roll',
+  'check.roll',
   'death.save',
   'reaction.cast',
   'combat.roll',

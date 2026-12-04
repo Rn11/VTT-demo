@@ -194,5 +194,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 73. ✓ **[+] Packen und Stoßen (D&D 5e):** 🤼 Packen, ⤵ Umstoßen, ⇥ Wegstoßen ersetzen je einen Angriff
     (vergleichende Probe Athletik gegen Athletik/Akrobatik auf dem Server, höchstens eine Größe größer). Gepackte
     ziehen mit, Bewegung halb; ✋ Loslassen, 🔓 Befreien (Aktion), Kampfende löst alle Griffe.
+74. ✓ **[+] Proben anfordern:** SL fordert per 🎯 eine Probe (jedes Würfelfeld des Bogens, alle Systeme) von
+    mehreren Charakteren an, optional mit SG, geheimem SG, verdeckt (Spieler sehen nur „gewürfelt“) oder als
+    Gruppenprobe (Hälfte reicht). Spieler würfeln im Protokoll (▲/▼ Vorteil/Nachteil), Server rechnet vom Bogen;
+    Prozentwürfe gegen den Wert. NSC-Bögen nur für die SL.
 
 ## Später / offen

@@ -1,4 +1,6 @@
 import type {
+  CheckResult,
+  CheckTarget,
   Adventure,
   Combat,
   EntityKind,
@@ -232,6 +234,7 @@ export function visibleMessage(viewer: Viewer, raw: Message): Message | null {
       .map(({ defense: _d, ...x }) => (x.byGm ? { ...x, roll: null } : x));
     return { ...m, save: { ...m.save, targets } };
   }
+  if (m.check) return { ...m, check: visibleCheck(m.check) };
   return m;
 }
 
@@ -358,4 +361,25 @@ export function publicBuffs(t: Token): Token {
     .filter((b) => !b.hidden)
     .map((b) => ({ key: b.key, rounds: b.rounds, caster: null }));
   return open.length ? { ...rest, buffs: open } : rest;
+}
+
+/**
+ * Angeforderte Probe für Spieler: NSC-Bögen fallen weg, verdeckter SG bleibt SL-Wissen,
+ * verdeckte Probe zeigt nur, wer schon gewürfelt hat.
+ */
+function visibleCheck(check: CheckResult): CheckResult {
+  const { dc, dcHidden, ...rest } = check;
+  const targets = check.targets
+    .filter((x) => !x.secret)
+    .map((x): CheckTarget => {
+      if (!check.blind) return x;
+      const { target: _t, ...open } = x;
+      return { ...open, roll: null, outcome: x.outcome === 'pending' ? 'pending' : 'rolled' };
+    });
+  return {
+    ...rest,
+    ...(dc !== undefined && !dcHidden && !check.blind ? { dc } : {}),
+    ...(dcHidden ? { dcHidden } : {}),
+    targets,
+  };
 }
