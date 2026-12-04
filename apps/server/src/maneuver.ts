@@ -1,0 +1,344 @@
+import { randomInt } from 'node:crypto';
+import {
+  MAX_GRAPPLES,
+  addGrapple,
+  adjacent,
+  blockingWalls,
+  contestWon,
+  crossesWall,
+  exhaustedExpression,
+  exhaustionLevel,
+  fieldBonus,
+  getTemplate,
+  grapplerOf,
+  pushTarget,
+  releaseGrapple,
+  rollDice,
+  sizeAllows,
+  type Character,
+  type ClientMessage,
+  type Combat,
+  type Combatant,
+  type Scene,
+  type Token,
+} from '@vtt/shared';
+import { getOne, toCharacter, toScene, toToken } from './repo';
+import { ActionError } from './actions';
+import { combatantSheet, spendFor, type EconomyCtx } from './economy';
+import { conditionCtx, ownTokens, skillExpression } from './standard';
+import { setTokenCondition } from './conditions';
+import { visibilityContext, sceneTokens, visibleEntity } from './visibility';
+import type { CombatCtx } from './combat';
+
+/**
+ * Packen, Stoßen, Befreien, Loslassen (D&D 5e). Packen/Stoßen ersetzen einen Angriff der
+ * Angriffsaktion (Mehrfachangriff zählt), Befreien kostet die Aktion, Loslassen ist frei.
+ * Vergleichende Probe auf dem Server; Gepackte ziehen mit, wenn der Packende sich bewegt.
+ */
+
+type ManeuverMessage = Extract<ClientMessage, { type: 'combat.maneuver' }>;
+
+const ATHLETICS = 'athletics';
+const ACROBATICS = 'acrobatics';
+
+const rng = (sides: number) => randomInt(1, sides + 1);
+
+const LOG = {
+  grappleOk: ['{name} packt {target}.', 'logGrappleOk'],
+  grappleFail: ['{target} entgeht dem Griff von {name}.', 'logGrappleFail'],
+  proneOk: ['{name} stößt {target} um (liegend).', 'logShoveProne'],
+  pushOk: ['{name} stößt {target} 1,5 m weg.', 'logShovePush'],
+  pushBlocked: ['{target} kann nicht weggestoßen werden (Wand).', 'logShoveBlocked'],
+  shoveFail: ['{target} hält dem Stoß von {name} stand.', 'logShoveFail'],
+  escapeOk: ['{name} befreit sich aus dem Griff von {target}.', 'logEscapeOk'],
+  escapeFail: ['{name} kommt nicht aus dem Griff von {target} frei.', 'logEscapeFail'],
+  escapeUnknown: ['{name} versucht sich zu befreien – die SL entscheidet.', 'logEscapeUnknown'],
+  release: ['{name} lässt {target} los.', 'logRelease'],
+} as const;
+type LogKey = keyof typeof LOG;
+
+const ROLL_TEXT = {
+  athletics: ['Athletik', 'skillAthletics'],
+  acrobatics: ['Akrobatik', 'skillAcrobatics'],
+} as const;
+
+function activeScene(ctx: CombatCtx): Scene {
+  const sceneId = ctx.adv.activeSceneId;
+  const scene = sceneId ? getOne(ctx.db, 'scenes', toScene, sceneId, ctx.adv.id) : undefined;
+  if (!scene) throw new ActionError('notFound', { what: 'scene' });
+  return scene;
+}
+
+function sheetOfToken(ctx: CombatCtx, t: Token): Character | undefined {
+  return (
+    (t.characterId && getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.adv.id)) ||
+    undefined
+  );
+}
+
+/** Bonus eines Fertigkeitsfelds (ohne Feld: 0). */
+function skillBonus(sheet: Character | undefined, key: string): number {
+  if (!sheet) return 0;
+  const field = getTemplate(sheet.templateId)
+    .sections.flatMap((s) => s.fields)
+    .find((f) => f.key === key);
+  return (field && fieldBonus(field, sheet.values[key], sheet.values)) ?? 0;
+}
+
+/** Abwehr: die bessere von Athletik und Akrobatik (RAW wählt das Ziel). */
+function defenseSkill(sheet: Character | undefined): 'athletics' | 'acrobatics' {
+  return skillBonus(sheet, ACROBATICS) > skillBonus(sheet, ATHLETICS) ? ACROBATICS : ATHLETICS;
+}
+
+/** Ziel auf der aktiven Szene: sichtbar, nicht die eigene Figur, direkt daneben (SL ohne Abstand). */
+function maneuverTarget(ctx: CombatCtx, scene: Scene, mine: Token[], targetId?: string): Token {
+  if (!targetId) throw new ActionError('maneuverTarget');
+  const advId = ctx.adv.id;
+  const t = getOne(ctx.db, 'tokens', toToken, targetId, advId);
+  const notFound = () => new ActionError('notFound', { what: 'token' });
+  if (!t || t.sceneId !== scene.id) throw notFound();
+  const vis = visibilityContext(scene.id, scene, () => sceneTokens(ctx.db, advId, scene));
+  if (!visibleEntity(ctx.conn.viewer, 'token', t, vis)) throw notFound();
+  if (mine.some((x) => x.id === t.id)) throw new ActionError('maneuverTarget');
+  return t;
+}
+
+interface Contest {
+  won: boolean;
+  secret: boolean;
+}
+
+/** Vergleichende Probe würfeln und beide Würfe ins Protokoll. */
+function contest(
+  ctx: CombatCtx,
+  a: { name: string; sheet: Character | undefined; skill: 'athletics' | 'acrobatics' },
+  d: { name: string; sheet: Character | undefined; skill: 'athletics' | 'acrobatics' },
+  secret: boolean,
+): Contest {
+  const roll = (who: typeof a) => {
+    const expr = exhaustedExpression(
+      skillExpression(who.sheet, who.skill),
+      exhaustionLevel(who.sheet?.values),
+      'check',
+    );
+    const r = rollDice(expr, rng);
+    const [text, key] = ROLL_TEXT[who.skill];
+    ctx.post({
+      kind: 'roll',
+      text,
+      i18n: { key, params: {} },
+      roll: r,
+      hidden: secret,
+      characterName: who.name,
+      target: null,
+    });
+    return r.total;
+  };
+  const att = roll(a);
+  const def = roll(d);
+  return { won: contestWon(att, def), secret };
+}
+
+function log(
+  ctx: CombatCtx,
+  key: LogKey,
+  params: { name: string; target: string },
+  secret: boolean,
+): void {
+  const [text, i18n] = LOG[key];
+  ctx.post(
+    {
+      kind: 'system',
+      text: text.replace(/\{(\w+)\}/g, (_m, k: 'name' | 'target') => params[k]),
+      i18n: { key: i18n, params },
+      roll: null,
+      hidden: secret,
+      characterName: null,
+      target: null,
+    },
+    true,
+  );
+}
+
+/** Geheim, wenn Teilnehmer oder Ziel verdeckt sind. */
+function secrecy(ctx: CombatCtx, cur: Combatant, target: Token | undefined): boolean {
+  const advId = ctx.adv.id;
+  return (
+    ctx.rooms.combatantSecret(advId, cur) ||
+    (!!target && ctx.rooms.combatantSecret(advId, { hidden: false, tokenId: target.id }))
+  );
+}
+
+function moveToken(ctx: CombatCtx, t: Token, to: { x: number; y: number }): void {
+  ctx.db.prepare('UPDATE tokens SET x = ?, y = ? WHERE id = ?').run(to.x, to.y, t.id);
+  ctx.rooms.broadcastEntity(ctx.adv.id, 'token', { ...t, ...to });
+}
+
+/** Manöver ausführen; liefert den neuen Kampfstand (Aufrufer speichert). */
+export function maneuver(
+  ctx: CombatCtx,
+  combat: Combat,
+  cur: Combatant,
+  msg: ManeuverMessage,
+): Combat {
+  const isGm = ctx.conn.viewer.role === 'gm';
+  const ectx: EconomyCtx = { db: ctx.db, advId: ctx.adv.id, combat, isGm };
+  const sheet = combatantSheet(ectx, cur);
+  const scene = activeScene(ctx);
+  const mine = ownTokens(ctx, cur);
+  const self = mine[0];
+  if (msg.maneuver === 'escape') return escape(ctx, ectx, cur, sheet, mine);
+  const target = maneuverTarget(ctx, scene, mine, msg.targetId);
+  const params = { name: cur.name, target: target.name };
+  const secret = secrecy(ctx, cur, target);
+  if (msg.maneuver === 'release') {
+    if (!cur.grapples?.includes(target.id)) throw new ActionError('notGrappling');
+    setTokenCondition(conditionCtx(ctx), target.id, 'grappled', false);
+    log(ctx, 'release', params, secret);
+    return releaseGrapple(combat, target.id);
+  }
+  if (!self) throw new ActionError('notFound', { what: 'token' });
+  if (!isGm && !adjacent(self, target, scene.gridSize))
+    throw new ActionError('maneuverTooFar', { name: cur.name });
+  if (!sizeAllows(self.size, target.size)) throw new ActionError('maneuverTooLarge');
+  if (msg.maneuver === 'grapple' && (cur.grapples?.length ?? 0) >= MAX_GRAPPLES)
+    throw new ActionError('forbidden');
+  const spent = spendFor(ectx, cur, 'attack', sheet) ?? combat;
+  const won = contest(
+    ctx,
+    { name: cur.name, sheet, skill: ATHLETICS },
+    {
+      name: target.name,
+      sheet: sheetOfToken(ctx, target),
+      skill: defenseSkill(sheetOfToken(ctx, target)),
+    },
+    secret,
+  ).won;
+  if (msg.maneuver === 'grapple') {
+    log(ctx, won ? 'grappleOk' : 'grappleFail', params, secret);
+    if (!won) return spent;
+    setTokenCondition(conditionCtx(ctx), target.id, 'grappled', true);
+    return addGrapple(releaseGrapple(spent, target.id), cur.id, target.id);
+  }
+  if (!won) {
+    log(ctx, 'shoveFail', params, secret);
+    return spent;
+  }
+  if (msg.mode !== 'push') {
+    setTokenCondition(conditionCtx(ctx), target.id, 'prone', true);
+    log(ctx, 'proneOk', params, secret);
+    return spent;
+  }
+  const to = pushTarget(self, target, scene.gridSize);
+  if (crossesWall(target.x, target.y, to.x, to.y, blockingWalls(scene.walls, scene.doors))) {
+    log(ctx, 'pushBlocked', params, secret);
+    return spent;
+  }
+  moveToken(ctx, target, to);
+  log(ctx, 'pushOk', params, secret);
+  // Wer nicht mehr daneben steht, ist frei.
+  const holder = grapplerOf(spent, target.id);
+  const holderTokens = holder ? ownTokens(ctx, holder) : [];
+  if (holder && !holderTokens.some((h) => adjacent(h, { ...target, ...to }, scene.gridSize))) {
+    setTokenCondition(conditionCtx(ctx), target.id, 'grappled', false);
+    return releaseGrapple(spent, target.id);
+  }
+  return spent;
+}
+
+/** Befreien (Aktion): Athletik/Akrobatik gegen Athletik des Packenden. */
+function escape(
+  ctx: CombatCtx,
+  ectx: EconomyCtx,
+  cur: Combatant,
+  sheet: Character | undefined,
+  mine: Token[],
+): Combat {
+  const held = mine.find((t) => grapplerOf(ectx.combat, t.id));
+  const own = mine[0];
+  if (!own?.conditions.includes('grappled') && !held) throw new ActionError('notGrappled');
+  const holder = held && grapplerOf(ectx.combat, held.id);
+  const spent = spendFor(ectx, cur, 'action', sheet) ?? ectx.combat;
+  const secret = secrecy(ctx, cur, undefined) || (!!holder && secrecy(ctx, holder, undefined));
+  if (!held || !holder) {
+    const r = rollDice(skillExpression(sheet, defenseSkill(sheet)), rng);
+    const [text, key] = ROLL_TEXT[defenseSkill(sheet)];
+    ctx.post({
+      kind: 'roll',
+      text,
+      i18n: { key, params: {} },
+      roll: r,
+      hidden: secret,
+      characterName: cur.name,
+      target: null,
+    });
+    log(ctx, 'escapeUnknown', { name: cur.name, target: '' }, secret);
+    return spent;
+  }
+  const params = { name: cur.name, target: holder.name };
+  const won = contest(
+    ctx,
+    { name: cur.name, sheet, skill: defenseSkill(sheet) },
+    { name: holder.name, sheet: combatantSheet(ectx, holder), skill: ATHLETICS },
+    secret,
+  ).won;
+  log(ctx, won ? 'escapeOk' : 'escapeFail', params, secret);
+  if (!won) return spent;
+  setTokenCondition(conditionCtx(ctx), held.id, 'grappled', false);
+  return releaseGrapple(spent, held.id);
+}
+
+/**
+ * Packender bewegt sich: Gepackte ziehen um dieselbe Strecke mit (Wand: Griff löst sich).
+ * Liefert den Kampfstand ohne gelöste Griffe.
+ */
+export function dragGrappled(
+  ctx: Pick<CombatCtx, 'db' | 'rooms' | 'adv'> & { post?: CombatCtx['post'] },
+  combat: Combat,
+  mover: Token,
+  to: { x: number; y: number },
+  scene: Scene,
+): Combat {
+  const holder = combat.combatants.find(
+    (c) =>
+      c.grapples?.length &&
+      (c.tokenId === mover.id ||
+        (mover.characterId !== null && c.characterId === mover.characterId)),
+  );
+  if (!holder?.grapples) return combat;
+  const dx = to.x - mover.x;
+  const dy = to.y - mover.y;
+  if (dx === 0 && dy === 0) return combat;
+  const walls = blockingWalls(scene.walls, scene.doors);
+  let next = combat;
+  for (const id of holder.grapples) {
+    const t = getOne(ctx.db, 'tokens', toToken, id, ctx.adv.id);
+    // Von Hand gelöst oder woanders: Griff vergessen.
+    if (!t || t.sceneId !== scene.id || !t.conditions.includes('grappled')) {
+      next = releaseGrapple(next, id);
+      continue;
+    }
+    const dest = { x: t.x + dx, y: t.y + dy };
+    if (crossesWall(t.x, t.y, dest.x, dest.y, walls)) {
+      if (!adjacent({ ...mover, ...to }, t, scene.gridSize)) {
+        setTokenCondition(
+          { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: () => undefined },
+          t.id,
+          'grappled',
+          false,
+        );
+        next = releaseGrapple(next, id);
+      }
+      continue;
+    }
+    ctx.db.prepare('UPDATE tokens SET x = ?, y = ? WHERE id = ?').run(dest.x, dest.y, t.id);
+    ctx.rooms.broadcastEntity(ctx.adv.id, 'token', { ...t, ...dest });
+  }
+  return next;
+}
+
+/** Kampfende: alle Griffe lösen (Zustand „gepackt“ fällt weg). */
+export function releaseAll(ctx: CombatCtx, combat: Combat): void {
+  for (const c of combat.combatants)
+    for (const id of c.grapples ?? []) setTokenCondition(conditionCtx(ctx), id, 'grappled', false);
+}

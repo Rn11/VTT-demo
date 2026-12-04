@@ -66,7 +66,7 @@ const fill = (text: string, params: Record<string, string>): string =>
   text.replace(/\{(\w+)\}/g, (_m, k: string) => params[k] ?? '');
 
 /** Figuren des Teilnehmers (direkt oder über den Bogen) auf der aktiven Szene. */
-function ownTokens(ctx: CombatCtx, c: Combatant): Token[] {
+export function ownTokens(ctx: CombatCtx, c: Combatant): Token[] {
   const sceneId = ctx.adv.activeSceneId;
   const scene = sceneId ? getOne(ctx.db, 'scenes', toScene, sceneId, ctx.adv.id) : undefined;
   if (!scene) return [];
@@ -95,21 +95,19 @@ function helpTarget(ctx: CombatCtx, c: Combatant, targetId: string | undefined):
 }
 
 /** Spielerseite: Bogen oder Figur gehört einem Spieler. */
-function playerSide(ctx: CombatCtx, c: Combatant, sheet: Character | undefined): boolean {
+export function playerSide(ctx: CombatCtx, c: Combatant, sheet: Character | undefined): boolean {
   if (sheet?.ownerPlayerId) return true;
   const t = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.adv.id) : undefined;
   return !!t?.ownerPlayerId;
 }
 
-function stealthExpression(sheet: Character | undefined): string {
+/** Würfelausdruck einer Fertigkeit des Bogens (z. B. Heimlichkeit); ohne Bogen/Feld W20. */
+export function skillExpression(sheet: Character | undefined, key: string): string {
   if (!sheet) return DEFAULT_STEALTH;
   const field = getTemplate(sheet.templateId)
     .sections.flatMap((s) => s.fields)
-    .find((f) => f.key === STEALTH_FIELD);
-  return (
-    (field && fieldRollExpression(field, sheet.values[STEALTH_FIELD], sheet.values)) ??
-    DEFAULT_STEALTH
-  );
+    .find((f) => f.key === key);
+  return (field && fieldRollExpression(field, sheet.values[key], sheet.values)) ?? DEFAULT_STEALTH;
 }
 
 const rng = (sides: number) => randomInt(1, sides + 1);
@@ -165,7 +163,7 @@ export function standardAction(
   return next;
 }
 
-function conditionCtx(ctx: CombatCtx): ConditionCtx {
+export function conditionCtx(ctx: CombatCtx): ConditionCtx {
   return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => ctx.post(m) };
 }
 
@@ -352,7 +350,11 @@ function postHideDetail(ctx: CombatCtx, seen: readonly Watcher[]): void {
  */
 function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character | undefined): void {
   const roll = rollDice(
-    exhaustedExpression(stealthExpression(sheet), exhaustionLevel(sheet?.values), 'check'),
+    exhaustedExpression(
+      skillExpression(sheet, STEALTH_FIELD),
+      exhaustionLevel(sheet?.values),
+      'check',
+    ),
     rng,
   );
   const side = playerSide(ctx, cur, sheet);

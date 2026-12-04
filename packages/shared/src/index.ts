@@ -38,6 +38,7 @@ export * from './cover';
 export * from './movement';
 export * from './economy';
 export * from './standard';
+export * from './maneuver';
 export * from './reactions';
 export * from './lighting';
 export * from './encounters';

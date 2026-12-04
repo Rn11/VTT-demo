@@ -254,6 +254,13 @@ export function visibleCombat(
     .map(({ follows: _f, ...c }) => c)
     // Bereithalten eines NSC bleibt SL-Wissen (ob und was).
     .map((c) => (c.readied?.secret ? clearReady(c) : c))
+    // Gepackte Figuren, die der Spieler nicht sieht, bleiben beim SL.
+    .map((c) => {
+      if (!c.grapples) return c;
+      const grapples = c.grapples.filter(seesToken);
+      const { grapples: _g, ...rest } = c;
+      return grapples.length ? { ...rest, grapples } : rest;
+    })
     // Helfen gegen eine Figur, die der Spieler nicht sieht: Ziel bleibt beim SL.
     .map((c) => {
       if (!c.help || seesToken(c.help)) return c;

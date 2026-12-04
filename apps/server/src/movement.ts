@@ -6,6 +6,7 @@ import {
   movementLeft,
   speedFromValues,
   buffSpeedFactor,
+  dragFactor,
   turnSpeed,
   type Combat,
   type Combatant,
@@ -14,7 +15,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getOne, toCharacter } from './repo';
+import { getOne, toCharacter, toToken } from './repo';
 import type { Rooms } from './rooms';
 import { sceneTokens } from './visibility';
 import type { NewMessage } from './actions';
@@ -73,7 +74,13 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant): number | null {
 /** Erlaubte Bewegung für diesen Zug; null = unbekannt. */
 export function moveLimit(ctx: MoveCtx, t: Token, c: Combatant): number | null {
   const base = baseSpeed(ctx, t, c);
-  return base === null ? null : turnSpeed(base, t.conditions, c.dash ?? false);
+  if (base === null) return null;
+  // Wer jemanden gepackt hält, bewegt sich halb so schnell (außer bei viel kleineren Zielen).
+  const held = (c.grapples ?? [])
+    .map((id) => getOne(ctx.db, 'tokens', toToken, id, ctx.advId))
+    .filter((x): x is Token => !!x && x.conditions.includes('grappled'))
+    .map((x) => x.size);
+  return turnSpeed(base, t.conditions, c.dash ?? false) * dragFactor(t.size, held);
 }
 
 /** Bewegung planen und prüfen; undefined = keine Figur am Zug (nicht zählen). */

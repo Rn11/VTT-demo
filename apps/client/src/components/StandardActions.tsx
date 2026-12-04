@@ -12,6 +12,7 @@ import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { isOwn } from './CombatPanel';
+import { GrappleBadge, ManeuverButtons } from './Maneuvers';
 import {
   combatantSheet,
   readiedPayload,
@@ -115,6 +116,7 @@ export function StandardActions({ c }: Props) {
           </button>
         );
       })}
+      <ManeuverButtons c={c} target={target} />
       {readying && (
         <form className="std-ready" onSubmit={submit}>
           <input
@@ -169,7 +171,7 @@ export function StandardBadges({ c }: Props) {
     (s) => !!c.readied?.spell && !combatantSheet(s, c)?.conditions.includes('concentrating'),
   );
   const on = BADGES.filter((b) => !!c[b.key]);
-  if (!on.length) return null;
+  if (!on.length && !c.grapples?.length) return null;
   const what = c.readied?.label;
   return (
     <span className="std-badges" data-testid="std-badges">
@@ -181,6 +183,7 @@ export function StandardBadges({ c }: Props) {
           </span>
         );
       })}
+      <GrappleBadge c={c} own={own} />
       {canRelease && (
         <button
           type="button"
