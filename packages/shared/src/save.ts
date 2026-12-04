@@ -1,3 +1,4 @@
+import type { BuffKey } from './buffs';
 import { applyAdvantage, type Advantage, type RollResult } from './dice';
 import { exhaustionLevel, exhaustionMode } from './exhaustion';
 import { abilityModifier, fieldBonus, getTemplate } from './sheets';
@@ -79,6 +80,8 @@ export interface SaveResult extends SaveEffect {
   targets: SaveTarget[];
   /** Schadensart des Zaubers. */
   damageType?: DamageType;
+  /** Dauerwirkung an Zielen mit misslungener Rettung. */
+  buff?: BuffKey;
 }
 
 /** Vorlagen, deren Bögen Zauber-SG und Rettungswürfe kennen. */

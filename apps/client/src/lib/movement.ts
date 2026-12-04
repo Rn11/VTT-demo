@@ -1,4 +1,10 @@
-import { speedFromValues, turnSpeed, type Combatant, type Token } from '@vtt/shared';
+import {
+  buffSpeedFactor,
+  speedFromValues,
+  turnSpeed,
+  type Combatant,
+  type Token,
+} from '@vtt/shared';
 import type { GameState } from './store';
 import { lang } from '../i18n';
 
@@ -22,7 +28,8 @@ export function moveBudget(s: GameState, c: Combatant): MoveBudget {
   const tok = combatantToken(s, c);
   const charId = tok?.characterId ?? c.characterId;
   const values = charId ? s.characters[charId]?.values : undefined;
-  const base = speedFromValues(values, tok?.conditions ?? []);
+  const raw = speedFromValues(values, tok?.conditions ?? []);
+  const base = raw === null ? null : raw * buffSpeedFactor(tok?.buffs);
   const dash = c.dash ?? false;
   return {
     moved: c.moved ?? 0,

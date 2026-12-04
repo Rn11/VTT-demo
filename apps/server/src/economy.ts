@@ -12,6 +12,7 @@ import {
 import type { Db } from './db';
 import { getOne, toCharacter, toToken } from './repo';
 import { ActionError } from './actions';
+import { economyOf } from './buffs';
 
 /**
  * Aktionsökonomie im Kampf (D&D 5e): Würfe, Spurt und Gelegenheitsangriffe verbrauchen
@@ -63,7 +64,8 @@ export function spendFor(
 ): Combat | undefined {
   if (!ctx.combat.active || sheet?.templateId !== ECONOMY_TEMPLATE) return undefined;
   const onTurn = ctx.combat.currentId === c.id;
-  const res = spend(c, cost, attacksPerAction(sheet.values), onTurn);
+  const buffs = economyOf(ctx, c.tokenId ?? c.characterId);
+  const res = spend(c, cost, attacksPerAction(sheet.values), onTurn, buffs);
   if (!res) return undefined;
   if (res.over && !ctx.isGm) throw new ActionError(SPENT_ERROR[res.over], { name: c.name });
   return replace(ctx.combat, res.combatant);

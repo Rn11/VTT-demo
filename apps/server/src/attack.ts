@@ -42,7 +42,11 @@ import {
   rollDice,
   SHIELD_AC,
   shielded,
+  buffAc,
+  buffMarkTerm,
+  buffRollTerm,
 } from '@vtt/shared';
+import { buffsOf, casterKeyOf } from './buffs';
 import type { Db } from './db';
 import { defenseField } from './damage';
 import { getOne, toCharacter, toScene, toToken } from './repo';
@@ -116,7 +120,9 @@ export function resolveAttack(
         sources: situation.sources,
       }
     : undefined;
-  const roll = rollDice(advantage ? withAdvantage(expression, advantage.mode) : expression, rng);
+  // Segnen/Verderben des Angreifers: ±1W4 auf den Angriffswurf.
+  const buffed = expression + buffRollTerm(buffsOf(ctx, as));
+  const roll = rollDice(advantage ? withAdvantage(buffed, advantage.mode) : buffed, rng);
   const die = attackD20(roll);
   const nat = die === 20 ? 20 : die === 1 ? 1 : null;
   const targets = tokens.map((t) => {
@@ -124,7 +130,9 @@ export function resolveAttack(
       ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)
       : null;
     const cover = situation.covers.get(t.id) ?? 'none';
-    const base = c ? acFromValues(c.values) : null;
+    const sheetAc = c ? acFromValues(c.values) : null;
+    // Hast/Schild des Glaubens +2, Verlangsamen −2.
+    const base = sheetAc === null ? null : sheetAc + buffAc(t.buffs);
     // Schild (Reaktionszauber) bis zum Zugbeginn des Ziels: +5 RK.
     const shield = base !== null && shielded(ctx.combat, t);
     const ac =
@@ -145,7 +153,10 @@ export function resolveAttack(
   });
   const crit = targets.some((x) => x.outcome === 'crit');
   const anyHit = targets.some((x) => x.outcome !== 'miss');
-  const damage = req.damage && anyHit ? rollDamage(req.damage, crit, rng) : null;
+  const damage =
+    req.damage && anyHit
+      ? rollDamage(req.damage + markTerm(ctx, as, tokens, targets), crit, rng)
+      : null;
   // Ohne echten W20 greift kein Vorteil/Nachteil.
   const shown = die === null ? undefined : advantage;
   const damageType = req.damage ? req.damageType : undefined;
@@ -164,6 +175,20 @@ export function resolveAttack(
 }
 
 type DbCtx = Pick<AttackCtx, 'db' | 'advId'>;
+
+/** Mal des Jägers/Verhexen: Zusatzschaden, wenn ein getroffenes Ziel vom Angreifer markiert ist. */
+function markTerm(
+  ctx: DbCtx,
+  as: string | null | undefined,
+  tokens: readonly Token[],
+  targets: readonly { tokenId: string; outcome: string }[],
+): string {
+  if (!as) return '';
+  const key = casterKeyOf(ctx, as);
+  const hit = new Set(targets.filter((x) => x.outcome !== 'miss').map((x) => x.tokenId));
+  const marked = tokens.find((t) => hit.has(t.id) && buffMarkTerm(t.buffs, key));
+  return marked ? buffMarkTerm(marked.buffs, key) : '';
+}
 
 /** Zustände des Angreifers und seine Figur auf der aktiven Szene (für Abstand zum Ziel). */
 export function attacker(

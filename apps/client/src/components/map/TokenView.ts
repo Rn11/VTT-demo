@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
-import type { Token } from '@vtt/shared';
+import { BUFFS, type Token } from '@vtt/shared';
 import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
 import { ConditionAura } from './ConditionAura';
@@ -476,6 +476,8 @@ export class TokenView {
     const icons = [
       ...(exhaustion > 0 ? [`${EXHAUSTION_BADGE}${exhaustion}`] : []),
       ...tok.conditions.map((c) => CONDITION_ICONS[c]),
+      // Dauerwirkungen (Segnen, Hast …): je Art ein Symbol.
+      ...new Set((tok.buffs ?? []).map((b) => BUFFS[b.key].icon)),
     ];
     if (tok.locked) icons.push('🔒');
     this.drawBadges(visibleBadges(icons), r, rim, grid);

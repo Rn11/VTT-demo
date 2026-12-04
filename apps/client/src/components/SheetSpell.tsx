@@ -6,6 +6,8 @@ import {
   germanExpression,
   spellDc,
   spellRoll,
+  BUFFS,
+  buffForSpell,
   type Character,
   type SaveAbility,
   type SaveCondition,
@@ -43,6 +45,9 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
   const save = it.save;
   if (!editable && !save) return null;
   const dc = spellDc(c);
+  // Verderben/Verlangsamen: Wirkung an Ziele mit misslungener Rettung.
+  const buffKey = buffForSpell(it.name);
+  const saveBuff = buffKey && BUFFS[buffKey].save ? buffKey : null;
   const set = (p: Partial<SpellSave>) =>
     onChange({ ...save, ability: save?.ability ?? 'dex', half: save?.half ?? true, ...p });
   const cast = () =>
@@ -61,6 +66,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
       damageType: it.damageType,
       targetIds: targets,
       concentration: it.concentration,
+      buff: saveBuff ?? undefined,
     });
 
   return (

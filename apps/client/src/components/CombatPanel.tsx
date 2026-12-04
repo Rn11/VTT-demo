@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { Combatant, Token } from '@vtt/shared';
+import { BUFFS, type Combatant, type Token } from '@vtt/shared';
 import { CONDITION_ICONS } from './map/conditions';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
@@ -394,6 +394,27 @@ export function CombatPanel() {
   );
 }
 
+/** Dauerwirkungen an der Figur des Teilnehmers mit verbleibenden Runden (Segnen ✨7). */
+function BuffChips({ c }: { c: Combatant }) {
+  const buffs = useGame((s) => (c.tokenId ? s.tokens[c.tokenId]?.buffs : undefined));
+  if (!buffs?.length) return null;
+  return (
+    <>
+      {buffs.map((b, i) => (
+        <span
+          key={`${b.key}-${i}`}
+          className="fx buff"
+          title={`${t(`buffName_${b.key}` as TextKey)}: ${t(`buffEffect_${b.key}` as TextKey)} (${t('effectLeft', { n: b.rounds })})`}
+        >
+          {' '}
+          {BUFFS[b.key].icon}
+          {b.rounds}
+        </span>
+      ))}
+    </>
+  );
+}
+
 /** Schmale Leiste über der Karte: Reihenfolge, aktueller Zug, Runde. */
 export function InitiativeBar() {
   const combat = useGame((s) => s.combat);
@@ -423,6 +444,7 @@ export function InitiativeBar() {
             </>
           )}
           <StandardBadges c={c} />
+          <BuffChips c={c} />
           {c.effects.length > 0 && (
             <span className="fx">
               {' '}

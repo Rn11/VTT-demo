@@ -116,7 +116,7 @@ export function visibleEntity<K extends EntityKind>(
       if (!own && ctx.sight(viewer.playerId)?.seesToken(t) === false) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
-      const shown = { ...t, characterId: null, ...(own ? {} : NO_SENSES) };
+      const shown = { ...publicBuffs(t), characterId: null, ...(own ? {} : NO_SENSES) };
       return (
         own || t.hpVisible ? shown : { ...shown, hp: null, hpMax: null, hpTemp: null }
       ) as EntityMap[K];
@@ -331,4 +331,13 @@ export function buildSnapshot(
     online,
     serverTime: now,
   };
+}
+
+/** Dauerwirkungen für Spieler: verdeckte fallen weg, Wirker bleibt SL-Wissen. */
+export function publicBuffs(t: Token): Token {
+  const { buffs, ...rest } = t;
+  const open = (buffs ?? [])
+    .filter((b) => !b.hidden)
+    .map((b) => ({ key: b.key, rounds: b.rounds, caster: null }));
+  return open.length ? { ...rest, buffs: open } : rest;
 }

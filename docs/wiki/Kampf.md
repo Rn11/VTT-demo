@@ -205,6 +205,25 @@ Spieler sehen den SG und ihre eigenen Würfe; Würfe der SL nur als Ergebnis. Ve
 - Den Zustand **konzentriert** von Hand abnehmen beendet den Zauber ebenfalls (ohne Meldung). Von Hand gesetzt, verlangt er bei Schaden ebenso den Wurf.
 - Verdeckt gewirkte Zauber bleiben geheim: Endmeldungen sieht dann nur die SL; Würfe für NSC-Figuren, die Spieler nicht sehen, auch.
 
+### Zauber mit Dauerwirkung (Segnen, Hast …)
+
+Diese D&D-5e-Zauber rechnet der Server selbst ein. Alle sind Konzentrationszauber: endet die Konzentration (Schaden, 0 LP, neuer Konzentrationszauber, „konzentriert“ abgenommen), endet die Wirkung.
+
+| Zauber                          | Wirkung                                                                                                          | Ziele                  | Dauer   |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------- | ------- |
+| ✨ Segnen                       | +1W4 auf Angriffe und Rettungswürfe (auch Konzentration)                                                         | 3 (+1 je höherem Grad) | 10 Rd.  |
+| 🥀 Verderben                    | −1W4 auf Angriffe und Rettungswürfe; nur bei misslungener CH-Rettung                                             | 3 (+1 je Grad)         | 10 Rd.  |
+| ⚡ Hast                         | RK +2, Bewegung ×2, Vorteil auf GE-Rettung, eine Zusatzaktion je Zug                                             | 1                      | 10 Rd.  |
+| 🔰 Schild des Glaubens          | RK +2 (Bonusaktion)                                                                                              | 1                      | 100 Rd. |
+| 🐌 Verlangsamen                 | RK −2, halbe Bewegung, GE-Rettung −2, keine Reaktion, Aktion _oder_ Bonusaktion; nur bei misslungener WE-Rettung | 6                      | 10 Rd.  |
+| 🎯 Mal des Jägers / 🔮 Verhexen | +1W6 Schaden bei Treffern des Wirkers gegen das Ziel (Bonusaktion)                                               | 1                      | 600 Rd. |
+
+- **Wirken:** Figuren auswählen (die eigene darf dabei sein), im Bogen beim Zauber **Wirken 🎯** drücken. Der Zauber wird am Namen erkannt (deutsch oder englisch, auch „Segnen (Grad 2)“). Verderben und Verlangsamen laufen über den normalen [Rettungswurf](#zauber-mit-rettungswurf): wer scheitert, bekommt die Wirkung.
+- **Anzeige:** kleines Symbol am Token, in der Initiative-Leiste mit Restrunden (✨7). Die Runden zählen zu **Beginn des Wirker-Zugs** herunter; bei 0 endet der Zauber mit Protokollmeldung. Außerhalb des Kampfs zählt nichts herunter; **Kampfende** beendet 1-Minuten-Zauber (Segnen, Hast, Verderben, Verlangsamen).
+- **Würfe:** ±1W4 steht sichtbar im Wurf (`W20+5+1W4`); Rettungswürfe vom Server und Bogen-Würfe (Angriff/Rettung) bekommen ihn automatisch.
+- **Sichtbarkeit:** Spieler sehen offene Wirkungen an allen sichtbaren Figuren, aber nie den Wirker. Verdeckt gewirkte Zauber sieht nur die SL.
+- Vereinfachungen: Hast-Zusatzaktion ohne Auswahlbeschränkung, keine Lethargie danach; Verlangsamen ohne Wiederholungswurf (SL beendet per Konzentration); Mal des Jägers/Verhexen addieren den Schaden zum Waffenschaden und springen nicht auf ein neues Ziel.
+
 ### Angriffe mit Zusatzwirkung
 
 - Manche Angriffe wirken bei **Treffer** zusätzlich: **Ghul-Klauen** lähmen (KO-Rettung SG 10, 1 Minute, Wiederholung am Zugende), der **Wolfsbiss** wirft um (ST-Rettung SG 11 oder liegend), der **Biss der Riesenspinne** vergiftet (KO-Rettung SG 11, sonst 2W8 Gift, halb bei Erfolg). Solche Schnellwürfe tragen ein **✦**; der Hinweis am Knopf nennt Rettung, SG und Folge.

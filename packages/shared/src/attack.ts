@@ -54,8 +54,10 @@ export function attackOutcome(total: number, nat: 20 | 1 | null, ac: number | nu
  * sonst ließe sich die RK mit festen Werten erfragen.
  */
 export function attackD20(r: RollResult): number | null {
-  const dice = r.terms.filter((t): t is Extract<RolledTerm, { type: 'dice' }> => t.type === 'dice');
-  if (dice.length !== 1 || dice[0]!.sides !== 20) return null;
+  const all = r.terms.filter((t): t is Extract<RolledTerm, { type: 'dice' }> => t.type === 'dice');
+  // Genau ein W20; Zusatzwürfel (Segnen +1W4) stören nicht.
+  const dice = all.filter((d) => d.sides === 20);
+  if (dice.length !== 1) return null;
   const kept = dice[0]!.rolls.filter((d) => d.kept);
   return kept.length === 1 ? kept[0]!.value : null;
 }

@@ -9,6 +9,7 @@ import {
   type SaveTarget,
   type ItemUse,
   type ActionCost,
+  type BuffKey,
   type Token,
 } from '@vtt/shared';
 import { send } from './socket';
@@ -53,6 +54,8 @@ export interface CastOptions extends SaveEffect {
   cost?: ActionCost;
   /** Bereitgehaltenen Zauber auslösen (Reaktion, Platz schon verbraucht). */
   readied?: boolean;
+  /** Dauerwirkung bei misslungener Rettung (Verderben, Verlangsamen). */
+  buff?: BuffKey;
 }
 
 /** Zauber wirken: Server würfelt Schaden, Ziele würfeln danach ihre Rettung. */
@@ -72,8 +75,23 @@ export function castSpell(o: CastOptions): boolean {
     concentration: o.concentration || undefined,
     cost: o.cost,
     ...(o.readied ? { readied: true } : {}),
+    ...(o.buff ? { buff: o.buff } : {}),
     ...saveEffectOf(o),
   });
+}
+
+export interface BuffOptions {
+  label: string;
+  as: string;
+  buff: BuffKey;
+  targetIds: string[];
+  use?: ItemUse;
+  cost?: ActionCost;
+}
+
+/** Zauber mit Dauerwirkung ohne Rettungswurf (Segnen, Hast …): Server hängt ihn an die Ziele. */
+export function castBuff(o: BuffOptions): boolean {
+  return send({ type: 'spell.buff', ...o });
 }
 
 /** Schnellwurf mit Rettungswurf (Odem, Feuerball eines Monsters), sonst null. */

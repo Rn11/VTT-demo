@@ -22,7 +22,8 @@ import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
-import { endReadied } from './concentration';
+import { endConcentration, endReadied } from './concentration';
+import { combatBuffCasters, tickBuffs } from './buffs';
 import { monsterTurnStart, useLegendary } from './legendary';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
@@ -185,6 +186,17 @@ function announceExpired(ctx: CombatCtx, combat: Combat, expired: Expired[]): vo
   }
 }
 
+/** Zugbeginn: Dauerwirkungen des Wirkers zählen herunter; abgelaufen = Konzentration endet. */
+function tickCasterBuffs(ctx: CombatCtx, combat: Combat): void {
+  const cur = combat.combatants.find((c) => c.id === combat.currentId);
+  if (!cur) return;
+  const tok = cur.tokenId ? getOne(ctx.db, 'tokens', toToken, cur.tokenId, ctx.adv.id) : undefined;
+  const key = cur.characterId ?? tok?.characterId ?? cur.tokenId;
+  if (!key) return;
+  const cc = conditionCtx(ctx);
+  if (tickBuffs(cc, key)) endConcentration(cc, key, 'expired');
+}
+
 function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
   const v = ctx.conn.viewer;
   const targets = [...new Set(ids)].map((id) => find(combat, id));
@@ -244,6 +256,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const { combat: next, expired } = advance(started);
       save(ctx, { ...next, round: 1 });
       announceExpired(ctx, next, expired);
+      tickCasterBuffs(ctx, next);
       return;
     }
     case 'combat.end':
@@ -252,6 +265,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // Effekte enden mit dem Kampf, ihre Zustände ebenso.
       for (const c of combat.combatants)
         clearEffectConditions(conditionCtx(ctx), { ...c, effects: [] }, c.effects);
+      // 1-Minuten-Zauber (Segnen, Hast …) enden mit dem Kampf.
+      for (const key of combatBuffCasters({ db: ctx.db, advId: ctx.adv.id }))
+        endConcentration(conditionCtx(ctx), key, 'expired');
       return;
     case 'combat.add': {
       if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)
@@ -315,6 +331,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const next = monsterTurnStart(ctx, advanced.combat, rng);
       save(ctx, next);
       announceExpired(ctx, next, expired);
+      tickCasterBuffs(ctx, next);
       // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
       const lapsed = afterSaves.combatants.find((c) => c.id === next.currentId);
       if (lapsed?.readied?.spell) lapseReadied(ctx, lapsed);

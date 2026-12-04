@@ -50,6 +50,8 @@ export interface Combatant {
   readied?: Readied;
   /** Schild (Reaktionszauber): +5 RK bis zum eigenen Zugbeginn. */
   shield?: boolean;
+  /** Hast: Zusatzaktion in diesem Zug verbraucht. */
+  hasteAction?: boolean;
   /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */
   recharge?: string[];
   /** Diese Runde genutzte legendäre Aktionen (Kosten). Nur SL. */

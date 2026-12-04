@@ -1,3 +1,4 @@
+import type { BuffEconomy } from './buffs';
 import { z } from 'zod';
 import type { Combatant } from './combat';
 import type { StandardAction } from './standard';
@@ -84,6 +85,8 @@ export function attacksLeft(c: Combatant, perAction: number): number {
   return c.action === 'attack' ? Math.max(0, perAction - (c.attacks ?? 1)) : 0;
 }
 
+const NO_BUFFS: BuffEconomy = { extraAction: false, slowed: false };
+
 export interface SpendResult {
   combatant: Combatant;
   /** Kontingent war schon verbraucht (Spieler gesperrt, SL darf). */
@@ -96,14 +99,26 @@ export function spend(
   cost: ActionCost,
   perAction: number,
   onTurn: boolean,
+  buffs: BuffEconomy = NO_BUFFS,
 ): SpendResult | null {
+  // Verlangsamt: keine Reaktionen; Aktion und Bonusaktion schließen sich aus.
   if (cost === 'reaction')
-    return { combatant: { ...c, reaction: true }, over: c.reaction ? 'reaction' : null };
+    return {
+      combatant: { ...c, reaction: true },
+      over: c.reaction || buffs.slowed ? 'reaction' : null,
+    };
   if (!onTurn) return null;
-  if (cost === 'bonus') return { combatant: { ...c, bonus: true }, over: c.bonus ? 'bonus' : null };
+  if (cost === 'bonus')
+    return {
+      combatant: { ...c, bonus: true },
+      over: c.bonus || (buffs.slowed && c.action) ? 'bonus' : null,
+    };
   if (cost === 'attack' && c.action === 'attack' && (c.attacks ?? 1) < perAction)
     return { combatant: { ...c, attacks: (c.attacks ?? 1) + 1 }, over: null };
-  const over = c.action ? 'action' : null;
+  // Hast: eine Zusatzaktion je Zug, wenn die Aktion schon verbraucht ist.
+  if (c.action && buffs.extraAction && !c.hasteAction)
+    return { combatant: { ...c, hasteAction: true }, over: null };
+  const over = c.action || (buffs.slowed && c.bonus) ? 'action' : null;
   const use: ActionUse = cost === 'attack' ? 'attack' : 'other';
   return {
     combatant: {
@@ -139,6 +154,7 @@ export function freshTurn(c: Combatant): Combatant {
     ready: _y,
     readied: _z,
     shield: _s,
+    hasteAction: _x,
     ...rest
   } = c;
   return rest;

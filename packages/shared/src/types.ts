@@ -15,6 +15,7 @@ import type { MessageReactions } from './reactions';
 import type { DamageType } from './damage';
 import type { AttackRange } from './range';
 import type { ActionCost } from './economy';
+import type { TokenBuff } from './buffs';
 
 export type Role = 'gm' | 'player';
 
@@ -109,6 +110,8 @@ export interface Token {
   conditions: Condition[];
   /** Gesperrt: niemand zieht die Figur versehentlich (SL entsperrt). */
   locked: boolean;
+  /** Dauerwirkungen von Zaubern (Segnen, Hast …); fehlt = keine. */
+  buffs?: TokenBuff[];
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */

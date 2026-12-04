@@ -82,7 +82,8 @@ describe('attackD20', () => {
     expect(attackD20(roll('d20+5', [17]))).toBe(17);
     expect(attackD20(roll('2d20kh1+3', [4, 19]))).toBe(19);
     expect(attackD20(roll('15', []))).toBeNull();
-    expect(attackD20(roll('d20+d4', [10, 2]))).toBeNull();
+    // Zusatzwürfel (Segnen +W4) stören nicht.
+    expect(attackD20(roll('d20+d4', [10, 2]))).toBe(10);
     expect(attackD20(roll('2d20', [3, 4]))).toBeNull();
   });
 });
