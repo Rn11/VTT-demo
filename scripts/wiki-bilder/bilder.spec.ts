@@ -159,7 +159,13 @@ test('Wiki-Bilder', async ({ browser }) => {
 
   // Kampf mit Initiative-Leiste
   await gm.getByRole('tab', { name: 'Kampf' }).click();
-  await gm.getByRole('button', { name: /^(Figuren der Szene|Ausgewählte) hinzufügen/ }).click();
+  // Heldin ist seit „Figur bearbeiten“ noch ausgewählt; ohne Auswahl kommen alle Figuren der Szene dazu
+  await gm.evaluate(() =>
+    (window as unknown as { __vtt: { getState(): { selectToken(id: null): void } } }).__vtt
+      .getState()
+      .selectToken(null),
+  );
+  await gm.getByRole('button', { name: 'Figuren der Szene hinzufügen' }).click();
   // Feste Werte statt Würfeln, damit Reihenfolge und Bild stabil bleiben
   const inits: [string, string][] = [
     ['Heldin', '18'],
