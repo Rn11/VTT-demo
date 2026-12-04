@@ -19,6 +19,7 @@ import type { AttackRange } from './range';
 import type { ActionCost } from './economy';
 import type { TokenBuff } from './buffs';
 import type { TokenSummon } from './summons';
+import type { Explored } from './explored';
 
 export type Role = 'gm' | 'player';
 
@@ -413,6 +414,8 @@ export interface Snapshot {
   time: GameTime | null;
   online: string[];
   serverTime: number;
+  /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
+  explored?: Explored | null;
 }
 
 export interface EntityMap {
@@ -447,6 +450,8 @@ export type ServerMessage =
   | { type: 'combat'; state: Combat }
   | { type: 'time'; state: GameTime | null }
   | { type: 'presence'; online: string[] }
+  /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */
+  | { type: 'explored'; sceneId: string; explored: Explored | null }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
   | { type: 'tableResult'; tableId: string; index: number; hidden: boolean }
   | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

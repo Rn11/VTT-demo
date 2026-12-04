@@ -176,6 +176,12 @@ CREATE TABLE IF NOT EXISTS compendium (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_compendium_adv ON compendium(adventure_id);
+CREATE TABLE IF NOT EXISTS explored (
+  scene_id TEXT NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+  player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  data TEXT NOT NULL,
+  PRIMARY KEY (scene_id, player_id)
+);
 CREATE TABLE IF NOT EXISTS encounters (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,

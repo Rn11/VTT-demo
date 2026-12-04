@@ -1,3 +1,4 @@
+import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
 import {
   EXHAUSTION_DEAD,
@@ -863,6 +864,17 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       db.prepare('UPDATE scenes SET fog = ? WHERE id = ?').run(JSON.stringify(fog), s.id);
       // Figuren können unter dem Nebel verschwinden oder auftauchen (broadcastEntity zieht nach).
       rooms.broadcastEntity(advId, 'scene', { ...s, fog });
+      return;
+    }
+    case 'explored.reset': {
+      const s = scene(msg.sceneId);
+      resetExplored(db, s.id);
+      const players = db.prepare('SELECT id FROM players WHERE adventure_id = ?').all(advId) as {
+        id: string;
+      }[];
+      for (const p of players) rooms.sendExplored(advId, String(p.id), s.id, null);
+      // Was die Figuren gerade sehen, bleibt erkundet.
+      rooms.exploreActive(advId);
       return;
     }
     case 'walls.update': {

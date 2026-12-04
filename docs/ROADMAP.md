@@ -235,6 +235,8 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
 85. **[+] Erkundeter Nebel:** Was die eigenen Figuren einmal gesehen haben, bleibt für den Spieler gedimmt sichtbar
     (nur Grundriss/Kartenbild, keine Figuren). Speichern je Spieler und Szene, SL setzt zurück. Server brennt es ins
     Kartenbild wie #25. (Foundry Fog Exploration, Owlbear automatische Nebelerkennung)
+    Umgesetzt: wirkt bei Dunkelheit > 0 (Licht/Dunkelsicht in Sichtlinie), Viertel-Feld-Zellen, Knopf
+    „Erkundetes vergessen“ in den Nebel-Werkzeugen.
 86. **[+] Wegpunkte und Bewegungspfad:** Figur mit Wegpunkten ziehen (Leertaste/Klick), Pfad und Kosten in Feldern
     sichtbar, Figur gleitet die Strecke ab, Wände blocken den Pfad für Spieler. Letzte Bewegung zurücknehmen (eigener
     Zug, SL immer). (Foundry v13 Token Ruler, Roll20)

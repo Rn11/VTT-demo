@@ -12,6 +12,7 @@ import {
   PORTRAITS,
   isDarkBurned,
   type DarkView,
+  type Explored,
   type ErrorCode,
   type ErrorParams,
   clientMessage,
@@ -55,6 +56,7 @@ import {
   uniquePlayerName,
   type AdventureRow,
 } from './repo';
+import { loadExplored } from './explored';
 import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, type Conn } from './rooms';
 import { ActionError, handleAction } from './actions';
@@ -611,7 +613,7 @@ export async function buildApp(config: Config) {
     adventureId: string,
     assetId: string,
     viewer: Viewer & { role: 'player' },
-  ): { scene: Scene; dark: DarkView | null } | 'deny' | 'raw' => {
+  ): { scene: Scene; dark: DarkView | null; explored: Explored | null } | 'deny' | 'raw' => {
     const activeId = getAdventure(db, adventureId)?.activeSceneId ?? null;
     const rows = db
       .prepare('SELECT * FROM scenes WHERE adventure_id = ? AND map_asset_id = ?')
@@ -621,7 +623,12 @@ export async function buildApp(config: Config) {
     const active = scenes.find((sc) => sc.id === activeId);
     if (!active) return scenes.some(secret) ? 'deny' : 'raw';
     if (!secret(active)) return 'raw';
-    return { scene: active, dark: isDarkBurned(active) ? darkViewFor(active, viewer) : null };
+    const burned = isDarkBurned(active);
+    return {
+      scene: active,
+      dark: burned ? darkViewFor(active, viewer) : null,
+      explored: burned ? loadExplored(db, active, viewer.playerId) : null,
+    };
   };
 
   /** Licht der Figuren, die dieser Spieler sieht, samt Wänden und Sichtlinien (wie seine Karte). */
@@ -662,6 +669,7 @@ export async function buildApp(config: Config) {
         fogged.scene,
         maxEdge,
         fogged.dark,
+        fogged.explored,
       );
     }
     if (maxEdge !== null && row.kind === 'image') {
