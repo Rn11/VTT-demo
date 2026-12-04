@@ -208,4 +208,13 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Ladungen zurück“, „1×/Tag“) laden auf, wenn die Spielzeit 06:00 überschreitet (Server würfelt, je Morgen ein Wurf).
     Lange Rast füllt sie nicht mehr. 🌅 im Bogen, Protokoll nur Besitzer + SL.
 
+78. ✓ **[+] Neue Zauber beim Stufenaufstieg (D&D 5e):** Aufstiegsdialog bietet Zaubertricks und bekannte Zauber nach
+    SRD-Tabellen (Magier +2 ins Zauberbuch) aus der Klassenliste bis zum höchsten Platzgrad an; Server prüft Anzahl,
+    Liste und Grad, Zauber landen im Bogen. Vorbereitende Klassen sehen die Anzahl vorbereitbarer Zauber.
+79. **[+] Zauber vorbereiten (D&D 5e):** Kleriker, Druide, Paladin, Magier markieren nach langer Rast vorbereitete
+    Zauber; nur diese erscheinen als Schnellwurf, Grenze = Modifikator + Stufe.
+80. **[+] Shadowdark-Charaktererstellung:** Assistent mit Attributswurf 3W6, Volk, Klasse, Talentwurf, Startausrüstung.
+81. **[+] Zauber tauschen beim Aufstieg:** Bekannte Zauber (Barde, Hexenmeister, Zauberer, Waldläufer) je Stufe einen
+    alten gegen einen neuen tauschen.
+
 ## Später / offen

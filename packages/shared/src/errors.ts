@@ -209,6 +209,10 @@ const TEXTS = {
     'Ein Attribut kann so nicht über 20 steigen.',
     'An ability score cannot go above 20 this way.',
   ],
+  levelUpSpells: [
+    'Diese Zauberwahl passt nicht zur Klassenstufe.',
+    'This spell choice does not fit the class level.',
+  ],
   levelUpUnsupported: [
     'Für diesen Bogen gibt es keinen Stufenaufstieg.',
     'This sheet has no level-up.',

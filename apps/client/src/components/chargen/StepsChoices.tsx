@@ -145,14 +145,17 @@ export function StepEquipment({ d, set }: StepProps) {
   );
 }
 
-function SpellChecks({
+/** Zauber zum Ankreuzen (auch im Stufenaufstieg); `grade` zeigt den Grad dazu. */
+export function SpellChecks({
   legend,
   options,
   picked,
   max,
   onToggle,
   testId,
+  grade = false,
 }: {
+  grade?: boolean;
   legend: string;
   options: readonly CompendiumEntry[];
   picked: readonly string[];
@@ -175,6 +178,9 @@ function SpellChecks({
               onChange={() => onToggle(k)}
             />
             {spellName(e)}
+            {grade && e.level ? (
+              <span className="muted"> · {t('slotLevel', { level: e.level })}</span>
+            ) : null}
           </label>
         );
       })}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Character } from './types';
+import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber, getTemplate } from './sheets';
 import { CHARACTER_LEVEL_MAX, characterLevel } from './upcast';
 import { SPELL_LEVEL_MAX, slotKey, slotMaxKey, spellSlots } from './uses';
@@ -14,10 +14,19 @@ import {
 } from './levelup-data';
 import { AsiCapError, applyAsi, asiChoiceSchema, type AbilityChange, type AsiChoice } from './asi';
 import { DRACONIC_HP_PER_LEVEL, SUBCLASSES, SUBCLASS_MAX_CHARS } from './subclasses';
+import {
+  levelUpSpellOptions,
+  pickedSpells,
+  spellItem,
+  spellPicks,
+  type SpellPicks,
+} from './levelup-spells';
+import type { CompendiumEntry } from './compendium';
 
 export * from './levelup-data';
 export * from './subclasses';
 export * from './asi';
+export * from './levelup-spells';
 
 /**
  * Geführter Stufenaufstieg. D&D 5e: Klasse wählen (auch Mehrfachklasse), TP per Wurf oder
@@ -30,6 +39,8 @@ export const HIT_DICE = [4, 6, 8, 10, 12] as const;
 export type HitDie = (typeof HIT_DICE)[number];
 export type HpMode = 'roll' | 'average' | 'fixed';
 export const HP_FIXED_MAX = 99;
+const SPELL_KEY_MAX = 64;
+const SPELL_PICKS_MAX = 12;
 
 export const levelUpMessages = [
   /** Eigener Bogen (SL: alle) steigt eine Stufe auf. `cls` nur D&D 5e, `die` ohne SRD-Klasse. */
@@ -54,15 +65,19 @@ export const levelUpMessages = [
       .regex(/^[^()\n\r/,;]+$/)
       .optional(),
     asi: asiChoiceSchema.optional(),
+    /** Neue Zaubertricks/Zauber (Kompendium-Schlüssel ohne `srd-s-`). */
+    spells: z.array(z.string().min(1).max(SPELL_KEY_MAX)).max(SPELL_PICKS_MAX).optional(),
   }),
 ] as const;
 
 type Values = Character['values'];
-type Sheet = Pick<Character, 'templateId' | 'values'>;
+type Sheet = Pick<Character, 'templateId' | 'values'> & Partial<Pick<Character, 'items'>>;
 type Lang = 'de' | 'en';
 
 export class LevelUpError extends Error {
-  constructor(readonly code: 'levelUpMax' | 'levelUpUnsupported' | 'levelUpAsiCap') {
+  constructor(
+    readonly code: 'levelUpMax' | 'levelUpUnsupported' | 'levelUpAsiCap' | 'levelUpSpells',
+  ) {
     super(code);
   }
 }
@@ -235,6 +250,11 @@ export interface LevelUpPlan {
   /** Zusätzliche TP: rückwirkend durch KO (in `values`) und Drakonische Widerstandskraft. */
   hpRetro: number;
   hpBonus: number;
+  /** Neue Zauber dieser Klassenstufe (null = keine Zauberklasse) und ihre Auswahl. */
+  spellPick: SpellPicks | null;
+  spellOptions: CompendiumEntry[];
+  /** Gewählte Zauber als neue Bogeneinträge. */
+  items: SheetItem[];
   /** Bogenwerte ohne TP-Zuwachs. */
   values: Values;
 }
@@ -309,6 +329,32 @@ export interface LevelUpChoice {
   die?: number;
   sub?: string;
   asi?: AsiChoice;
+  spells?: readonly string[];
+}
+
+/** Höchster Platzgrad einer Klasse allein auf dieser Stufe (0 = keiner). */
+function maxSlotLevel(key: DndClassKey, level: number): number {
+  const slots = expectedSlots([{ label: '', key, level }]);
+  return slots.reduce((m, n, i) => (n > 0 ? i + 1 : m), 0);
+}
+
+const NO_SPELLS = { spellPick: null, spellOptions: [], items: [] };
+
+function spellsOf(
+  c: Sheet,
+  key: DndClassKey | null,
+  level: number,
+  choice: LevelUpChoice,
+  lang: Lang,
+) {
+  if (!key || DND_CLASSES[key].caster === 'none') return NO_SPELLS;
+  const mod = (a: string) => abilityModifier(fieldNumber(c.values[a]) ?? 10);
+  const pick = spellPicks(key, level, maxSlotLevel(key, level), mod);
+  if (pick.cantrips === 0 && pick.spells === 0 && pick.prepared === null) return NO_SPELLS;
+  const options = levelUpSpellOptions(key, pick.maxLevel, c.items ?? []);
+  const chosen = pickedSpells(choice.spells ?? [], pick, options);
+  if (!chosen) throw new LevelUpError('levelUpSpells');
+  return { spellPick: pick, spellOptions: options, items: chosen.map((e) => spellItem(e, lang)) };
 }
 
 /** Unterklasse in die Bezeichnung schreiben, wenn sie jetzt gewählt wird. */
@@ -348,6 +394,7 @@ export function planLevelUp(c: Sheet, choice: LevelUpChoice, lang: Lang = 'de'):
       ...{ from, to: from + 1, cls: null, classLevel: from + 1, die, conMod: 0 },
       ...{ prof: null, slots: [], features: [], values: { level: from + 1 } },
       ...{ subPick: false, asiPick: false, abilities: [], hpRetro: 0, hpBonus: 0 },
+      ...NO_SPELLS,
     };
   }
 
@@ -384,6 +431,7 @@ export function planLevelUp(c: Sheet, choice: LevelUpChoice, lang: Lang = 'de'):
   const draconic = key === 'sorcerer' && sub.kind === 'srd';
   const hpBonus = draconic ? DRACONIC_HP_PER_LEVEL * (sub.chosen ? part.level : 1) : 0;
   const after = { ...c.values, ...asi?.values };
+  const spells = spellsOf({ ...c, values: after }, key, part.level, choice, lang);
 
   const values: Values = {
     ...profValues,
@@ -402,6 +450,7 @@ export function planLevelUp(c: Sheet, choice: LevelUpChoice, lang: Lang = 'de'):
     features,
     ...{ subPick: subbed.pick, asiPick, abilities: asi?.abilities ?? [] },
     ...{ hpRetro: asi?.hpRetro ?? 0, hpBonus },
+    ...spells,
     values,
   };
 }

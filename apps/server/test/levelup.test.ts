@@ -127,4 +127,38 @@ describe('Stufenaufstieg', () => {
     );
     expect(errCode(err)).toBe('levelUpUnsupported');
   });
+
+  it('neue Zauber landen im Bogen, Protokoll nennt sie; falsche Wahl wird abgelehnt', async () => {
+    const { g, a, alexId, make } = await setup();
+    const mia = await make('Mia', 'dnd5e', alexId);
+    await g.act(
+      { type: 'character.update', id: mia.id, values: { class: 'Magier 4', int: 16, hpMax: 18 } },
+      (m) => charOf(m)?.values['class'] === 'Magier 4',
+    );
+    const bad = await a.act(
+      {
+        type: 'character.levelUp',
+        id: mia.id,
+        cls: 'wizard',
+        hp: 'average',
+        spells: ['cone-of-cold'],
+      },
+      (m) => errCode(m) !== null,
+    );
+    expect(errCode(bad)).toBe('levelUpSpells');
+    const log = a.next((m) => msgOf(m)?.i18n?.key === 'logLevelUpSpellsDone');
+    const up = await a.act(
+      {
+        type: 'character.levelUp',
+        id: mia.id,
+        cls: 'wizard',
+        hp: 'average',
+        spells: ['fireball'],
+        lang: 'de',
+      },
+      (m) => charOf(m)?.values['class'] === 'Magier 5',
+    );
+    expect(charOf(up)!.items.map((i) => i.name)).toEqual(['Feuerball']);
+    expect(msgOf(await log)!.i18n?.params).toMatchObject({ spells: 'Feuerball' });
+  });
 });
