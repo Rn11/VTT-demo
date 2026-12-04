@@ -58,6 +58,8 @@ export function applyBuff(
   tokenIds: readonly string[],
   hidden: boolean,
 ): void {
+  // Ohne Wirker könnte die Wirkung nie enden (keine Konzentration, kein Countdown).
+  if (!caster) return;
   const buff: TokenBuff = {
     key,
     rounds: BUFFS[key].rounds,
@@ -98,4 +100,17 @@ export function tickBuffs(ctx: ConditionCtx, caster: string): boolean {
     write(ctx, tok, next.buffs);
   }
   return expired;
+}
+
+/** Längste Dauer, die mit dem Kampf endet (1 Minute). */
+const COMBAT_ROUNDS = 10;
+
+/** Kampfende: Wirker von 1-Minuten-Wirkungen (Segnen, Hast …); deren Zauber laufen ab. */
+export function combatBuffCasters(ctx: DbCtx): string[] {
+  const casters = buffedTokens(ctx).flatMap((t) =>
+    (t.buffs ?? [])
+      .filter((b) => b.caster && BUFFS[b.key].rounds <= COMBAT_ROUNDS)
+      .map((b) => b.caster!),
+  );
+  return [...new Set(casters)];
 }

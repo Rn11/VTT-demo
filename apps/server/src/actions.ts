@@ -1444,7 +1444,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
           reactions: reactionsFor(reactionCtx(), { roll, hidden }, msg.as, slot),
         });
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
-        if (release ? release.readied.concentration : msg.concentration)
+        // Dauerwirkungen (Verderben, Verlangsamen) sind immer Konzentration.
+        if (release ? release.readied.concentration : msg.concentration || msg.buff)
           startConcentration(conditionCtxOf(ctx), msg.as, msg.label, sent.id, sent.hidden);
       } catch (err) {
         if (err instanceof DiceError)

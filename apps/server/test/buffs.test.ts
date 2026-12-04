@@ -180,5 +180,9 @@ describe('Dauerwirkungen', () => {
       buffOn(orc.id, 'slow'),
     );
     expect(tokOf(slowed)!.buffs![0]!.caster).toBe(ada.id);
+    // Kampfende beendet 1-Minuten-Zauber.
+    const gone = g.next((m) => tokOf(m)?.id === orc.id && !tokOf(m)!.buffs);
+    g.send({ type: 'combat.end' });
+    await gone;
   });
 });

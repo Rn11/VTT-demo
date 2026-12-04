@@ -219,7 +219,7 @@ Diese D&D-5e-Zauber rechnet der Server selbst ein. Alle sind Konzentrationszaube
 | 🎯 Mal des Jägers / 🔮 Verhexen | +1W6 Schaden bei Treffern des Wirkers gegen das Ziel (Bonusaktion)                                               | 1                      | 600 Rd. |
 
 - **Wirken:** Figuren auswählen (die eigene darf dabei sein), im Bogen beim Zauber **Wirken 🎯** drücken. Der Zauber wird am Namen erkannt (deutsch oder englisch, auch „Segnen (Grad 2)“). Verderben und Verlangsamen laufen über den normalen [Rettungswurf](#zauber-mit-rettungswurf): wer scheitert, bekommt die Wirkung.
-- **Anzeige:** kleines Symbol am Token, in der Initiative-Leiste mit Restrunden (✨7). Die Runden zählen zu **Beginn des Wirker-Zugs** herunter; bei 0 endet der Zauber mit Protokollmeldung. Außerhalb des Kampfs zählt nichts herunter.
+- **Anzeige:** kleines Symbol am Token, in der Initiative-Leiste mit Restrunden (✨7). Die Runden zählen zu **Beginn des Wirker-Zugs** herunter; bei 0 endet der Zauber mit Protokollmeldung. Außerhalb des Kampfs zählt nichts herunter; **Kampfende** beendet 1-Minuten-Zauber (Segnen, Hast, Verderben, Verlangsamen).
 - **Würfe:** ±1W4 steht sichtbar im Wurf (`W20+5+1W4`); Rettungswürfe vom Server und Bogen-Würfe (Angriff/Rettung) bekommen ihn automatisch.
 - **Sichtbarkeit:** Spieler sehen offene Wirkungen an allen sichtbaren Figuren, aber nie den Wirker. Verdeckt gewirkte Zauber sieht nur die SL.
 - Vereinfachungen: Hast-Zusatzaktion ohne Auswahlbeschränkung, keine Lethargie danach; Verlangsamen ohne Wiederholungswurf (SL beendet per Konzentration); Mal des Jägers/Verhexen addieren den Schaden zum Waffenschaden und springen nicht auf ein neues Ziel.

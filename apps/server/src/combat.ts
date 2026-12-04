@@ -23,7 +23,7 @@ import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
 import { endConcentration, endReadied } from './concentration';
-import { tickBuffs } from './buffs';
+import { combatBuffCasters, tickBuffs } from './buffs';
 import { monsterTurnStart, useLegendary } from './legendary';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
@@ -265,6 +265,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // Effekte enden mit dem Kampf, ihre Zustände ebenso.
       for (const c of combat.combatants)
         clearEffectConditions(conditionCtx(ctx), { ...c, effects: [] }, c.effects);
+      // 1-Minuten-Zauber (Segnen, Hast …) enden mit dem Kampf.
+      for (const key of combatBuffCasters({ db: ctx.db, advId: ctx.adv.id }))
+        endConcentration(conditionCtx(ctx), key, 'expired');
       return;
     case 'combat.add': {
       if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)
