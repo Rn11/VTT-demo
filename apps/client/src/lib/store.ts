@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type {
+  HistoryState,
   Adventure,
   Asset,
   AudioState,
@@ -108,6 +109,8 @@ export interface GameState {
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
   explored: Explored | null;
   online: string[];
+  /** Rückgängig-/Wiederholen-Schritte der SL (Server zählt). */
+  history: HistoryState;
   /** serverzeit − lokale Zeit in ms */
   serverOffset: number;
   errors: { id: number; text: string }[];
@@ -204,6 +207,7 @@ const empty = {
   time: null,
   explored: null,
   online: [],
+  history: { undo: 0, redo: 0 },
   serverOffset: 0,
   errors: [],
   unseenHandouts: [],
@@ -371,6 +375,9 @@ export const useGame = create<GameState>((set, get) => ({
         set({ online: msg.online, rulers });
         return;
       }
+      case 'history':
+        set({ history: { undo: msg.undo, redo: msg.redo } });
+        return;
       case 'tableResult': {
         const { type: _t, ...r } = msg;
         set({ tableResult: r });

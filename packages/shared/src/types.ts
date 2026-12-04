@@ -450,6 +450,8 @@ export type ServerMessage =
   | { type: 'combat'; state: Combat }
   | { type: 'time'; state: GameTime | null }
   | { type: 'presence'; online: string[] }
+  /** Rückgängig-/Wiederholen-Schritte, nur an die Spielleitung. */
+  | { type: 'history'; undo: number; redo: number }
   /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */
   | { type: 'explored'; sceneId: string; explored: Explored | null }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */

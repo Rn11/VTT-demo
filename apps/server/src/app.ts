@@ -60,6 +60,7 @@ import { loadExplored } from './explored';
 import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, type Conn } from './rooms';
 import { ActionError, handleAction } from './actions';
+import { sendHistory } from './history';
 import {
   AssetError,
   assetPath,
@@ -814,6 +815,7 @@ export async function buildApp(config: Config) {
       }
     });
     rooms.join(conn);
+    sendHistory(rooms, conn);
   }
 
   const stopBackups = config.backup
