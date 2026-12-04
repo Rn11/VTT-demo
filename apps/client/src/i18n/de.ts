@@ -673,6 +673,9 @@ export const de = {
   fogRevealAll: 'Alles aufdecken',
   fogHideAll: 'Alles zudecken',
   fogUndo: 'Letzten Bereich zurück',
+  exploredReset: 'Erkundetes vergessen',
+  exploredResetHint:
+    'Was die Spielerfiguren in der Dunkelheit schon gesehen haben, wird wieder ganz dunkel (gilt für alle Spieler dieser Szene).',
   fogHintRect: 'Rechteck aufziehen · Esc: Werkzeug beenden',
   wallsTitle: 'Wände halten das Licht der Figuren auf (wirkt bei Dunkelheit)',
   wallDraw: 'Wand zeichnen',

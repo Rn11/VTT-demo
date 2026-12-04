@@ -6,11 +6,13 @@ import {
   blockingWalls,
   crossesWall,
   darkKey,
+  exploredKey,
   fogKey,
   hexCenter,
   hexRadius,
   isDarkBurned,
   darkView,
+  type Explored,
   type Scene,
   type Wall,
   darkReach,
@@ -68,7 +70,10 @@ function mapUrl(s: GameState, scene: Scene): string | null {
     const dark = isDarkBurned(scene)
       ? darkKey(scene, darkView(scene, Object.values(s.tokens), s.me.playerId ?? ''))
       : '';
-    const key = [scene.fog.enabled ? fogKey(scene.fog) : '', dark].filter(Boolean).join('-');
+    const explored = dark ? exploredKey(sceneExplored(s, scene)) : '';
+    const key = [scene.fog.enabled ? fogKey(scene.fog) : '', dark, explored]
+      .filter(Boolean)
+      .join('-');
     if (key) params.set('f', key);
   }
   // Zu große Karten verkleinert anfordern, sonst bleibt die Fläche auf schwachen Geräten leer.
@@ -76,6 +81,10 @@ function mapUrl(s: GameState, scene: Scene): string | null {
   if (Math.max(scene.mapWidth, scene.mapHeight) > limit) params.set('max', String(limit));
   const query = params.toString();
   return query ? `${assetUrl(scene.mapAssetId)}?${query}` : assetUrl(scene.mapAssetId);
+}
+/** Erkundeter Nebel des Spielers, falls er zu dieser Szene gehört. */
+function sceneExplored(s: GameState, scene: Scene): Explored | null {
+  return s.me?.role === 'player' && s.explored?.sceneId === scene.id ? s.explored : null;
 }
 const baseUrl = (url: string) => url.split('?')[0];
 
@@ -292,6 +301,7 @@ class MapRenderer {
       viewers,
       q.flickerDark,
       q.ambientMs,
+      sceneExplored(s, scene),
     );
     return fading;
   }

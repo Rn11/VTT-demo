@@ -656,6 +656,9 @@ export const en: Dict = {
   fogRevealAll: 'Reveal all',
   fogHideAll: 'Cover all',
   fogUndo: 'Undo last area',
+  exploredReset: 'Forget explored areas',
+  exploredResetHint:
+    'Areas the player characters have already seen in the dark go fully dark again (all players on this scene).',
   fogHintRect: 'Drag a rectangle · Esc: leave tool',
   wallsTitle: 'Walls block token light (takes effect in darkness)',
   wallDraw: 'Draw wall',

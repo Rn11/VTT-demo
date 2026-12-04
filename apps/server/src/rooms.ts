@@ -5,6 +5,7 @@ import type {
   Combatant,
   EntityKind,
   EntityMap,
+  Explored,
   GameTime,
   Message,
   ServerMessage,
@@ -13,6 +14,7 @@ import type {
 } from '@vtt/shared';
 import { audioForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
+import { exploreScene, loadExplored } from './explored';
 import { getAdventure, getOne, loadAdventureData, toScene, toToken } from './repo';
 import {
   buildSnapshot,
@@ -156,10 +158,34 @@ export class Rooms {
       conn.ws.close(4404, 'Abenteuer nicht gefunden');
       return;
     }
-    this.send(conn, {
-      type: 'snapshot',
-      state: buildSnapshot(data, conn.viewer, this.online(conn.adventureId), Date.now()),
-    });
+    const state = buildSnapshot(data, conn.viewer, this.online(conn.adventureId), Date.now());
+    const active = data.scenes.find((sc) => sc.id === data.adventure.activeSceneId);
+    if (conn.viewer.role === 'player' && active)
+      state.explored = loadExplored(this.db, active, conn.viewer.playerId);
+    this.send(conn, { type: 'snapshot', state });
+  }
+
+  /** Erkundeten Nebel an alle Verbindungen eines Spielers. */
+  sendExplored(
+    adventureId: string,
+    playerId: string,
+    sceneId: string,
+    explored: Explored | null,
+  ): void {
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'player' && c.viewer.playerId === playerId)
+        this.send(c, { type: 'explored', sceneId, explored });
+  }
+
+  /** Was Spielerfiguren jetzt in der Dunkelheit sehen, als erkundet merken und melden. */
+  exploreActive(adventureId: string): void {
+    const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
+    const scene = activeSceneId
+      ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
+      : null;
+    if (!scene || scene.darkness <= 0) return;
+    const changed = exploreScene(this.db, scene, this.sceneTokens(adventureId, scene.id));
+    for (const [playerId, e] of changed) this.sendExplored(adventureId, playerId, scene.id, e);
   }
 
   /** Neuer Gesamtzustand für alle Spieler (z. B. nach Szenenwechsel). */
@@ -204,6 +230,8 @@ export class Rooms {
 
   /** Nach Änderungen an Figuren/Szenen: Sicht der Spieler nachziehen, wo sie davon abhängt. */
   private afterChange(adventureId: string, kind: EntityKind): void {
+    if (kind === 'scene' || kind === 'token' || kind === 'adventure')
+      this.exploreActive(adventureId);
     if (kind === 'scene' || kind === 'token' || kind === 'adventure')
       this.refreshCombat(adventureId);
     if (kind === 'scene') return this.refreshPlayerViews(adventureId);

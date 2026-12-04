@@ -5,6 +5,7 @@ export * from './sheets';
 export * from './constants';
 export * from './fog';
 export * from './darkness';
+export * from './explored';
 export * from './audio';
 export * from './combat';
 export * from './tables';

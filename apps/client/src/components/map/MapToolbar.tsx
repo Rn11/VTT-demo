@@ -365,6 +365,18 @@ function FogTools({ scene, tool, toggle }: ToolProps) {
           </div>
         </>
       )}
+      {scene.darkness > 0 && (
+        <div className="flyout-row">
+          <button
+            type="button"
+            className="secondary"
+            title={t('exploredResetHint')}
+            onClick={() => send({ type: 'explored.reset', sceneId: scene.id })}
+          >
+            <Icon name="undo" /> {t('exploredReset')}
+          </button>
+        </div>
+      )}
     </Flyout>
   );
 }
