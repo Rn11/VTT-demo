@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
-import {
-  DAMAGE_TYPE_TEMPLATE,
-  dawnRecharge,
-  type Character,
-  type SheetItem,
-} from '@vtt/shared';
+import { DAMAGE_TYPE_TEMPLATE, dawnRecharge, type Character, type SheetItem } from '@vtt/shared';
 import {
   ARMOR_TEMPLATES,
   ATTUNE_MAX,
