@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /*
  * Läuft nach table.spec (richtet das Konto ein). Kompendium-Liste: lange Untertitel (z. B. Delta Green mit SAN-Verlust) brechen um,
