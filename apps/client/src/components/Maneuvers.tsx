@@ -72,9 +72,16 @@ export function ManeuverButtons({ c, target }: Props) {
 
 /** Gepackte Figuren mit Loslassen-Knopf (Besitzer und SL). */
 export function GrappleBadge({ c, own }: { c: Combatant; own: boolean }) {
-  const names = useGame((s) =>
-    (c.grapples ?? []).map((id) => ({ id, name: s.tokens[id]?.name ?? '?' })),
+  // Stabiler Selektor (String), sonst rendert Zustand endlos neu.
+  const joined = useGame((s) =>
+    (c.grapples ?? []).map((id) => `${id}\u0000${s.tokens[id]?.name ?? '?'}`).join('\u0001'),
   );
+  const names = joined
+    ? joined.split('\u0001').map((x) => {
+        const [id = '', name = '?'] = x.split('\u0000');
+        return { id, name };
+      })
+    : [];
   const canRelease = useGame((s) => own || s.me?.role === 'gm');
   if (!names.length) return null;
   const list = names.map((n) => n.name).join(', ');
