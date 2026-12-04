@@ -439,7 +439,8 @@ export function LogPanel() {
   return (
     <div className="log-panel">
       <LogDownload />
-      <ol className="log" ref={list}>
+      {/* Scrollbereich per Tastatur erreichbar (WCAG scrollable-region-focusable). */}
+      <ol className="log" ref={list} tabIndex={0} aria-label={t('tabLog')}>
         {messages.length === 0 && <li className="empty">{t('emptyLog')}</li>}
         {messages.map((m) =>
           m.kind === 'event' ? (
