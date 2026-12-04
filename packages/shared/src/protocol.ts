@@ -45,6 +45,7 @@ import { rewardMessages } from './rewards';
 import { levelUpMessages } from './levelup';
 import { prepareMessages } from './prepare';
 import { chargenMessages } from './chargen';
+import { sdChargenMessages } from './chargen-sd';
 import { armorStatsSchema } from './armor';
 import { magicSchema } from './magic';
 import { journalMessages } from './journal';
@@ -518,6 +519,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...prepareMessages,
   // Geführte Charaktererstellung (siehe chargen.ts)
   ...chargenMessages,
+  ...sdChargenMessages,
   // Gemeinsames Tagebuch (siehe journal.ts)
   ...journalMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
@@ -545,6 +547,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.levelUp',
   'character.prepare',
   'character.build',
+  'character.buildShadowdark',
   'chat.send',
   'dice.roll',
   'spell.cast',

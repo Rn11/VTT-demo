@@ -30,7 +30,7 @@ export interface StepProps {
 }
 
 /** Auswahlkarten (Radio) mit Titel und Kurzinfo. */
-function Cards<K extends string>({
+export function Cards<K extends string>({
   name,
   label,
   keys,

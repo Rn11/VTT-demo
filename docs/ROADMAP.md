@@ -213,7 +213,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
     Liste und Grad, Zauber landen im Bogen. Vorbereitende Klassen sehen die Anzahl vorbereitbarer Zauber.
 79. ✓ **[+] Zauber vorbereiten (D&D 5e):** Kleriker, Druide, Paladin, Magier markieren nach langer Rast vorbereitete
     Zauber; nur diese erscheinen als Schnellwurf und lassen sich wirken, Grenze = Modifikator + Stufe. SL jederzeit.
-80. **[+] Shadowdark-Charaktererstellung:** Assistent mit Attributswurf 3W6, Volk, Klasse, Talentwurf, Startausrüstung.
+80. ✓ **[+] Shadowdark-Charaktererstellung:** Assistent mit Attributswurf 3W6 der Reihe nach, Abstammung, Klasse,
+    Talentwurf (eigene Tabellen), Startausrüstung; Server würfelt TP, Talente und Gold beim Anlegen.
 81. **[+] Zauber tauschen beim Aufstieg:** Bekannte Zauber (Barde, Hexenmeister, Zauberer, Waldläufer) je Stufe einen
     alten gegen einen neuen tauschen.
 
