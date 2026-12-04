@@ -128,6 +128,11 @@ const TEXTS = {
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
   tooManyDoors: ['Zu viele Türen in dieser Szene.', 'Too many doors in this scene.'],
   tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],
+  tooManyLights: ['Zu viele Lichter in der Karte.', 'Too many lights in the map.'],
+  uvttInvalid: [
+    'Die Datei ist keine gültige Universal-VTT-Karte (.dd2vtt/.uvtt).',
+    'The file is not a valid Universal VTT map (.dd2vtt/.uvtt).',
+  ],
   tooManyFogShapes: [
     'Zu viele Nebelbereiche. Bitte einmal alles auf- oder zudecken.',
     'Too many fog areas. Please reveal or cover everything once.',

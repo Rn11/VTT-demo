@@ -954,6 +954,10 @@ export const en: Dict = {
   effectRemove: 'Remove effect',
   effectLeft: '{n} rd.',
   // Karten-Baukasten
+  uvttImport: 'Import Dungeondraft map',
+  uvttImportHint:
+    'Universal VTT (.dd2vtt, .uvtt): map image, grid, walls, doors and lights as a new scene',
+  uvttImported: 'Imported. Walls: {walls}, doors: {doors}, lights: {lights}',
   mapBuilder: 'Map builder',
   builderTitle: 'Map builder',
   builderUndo: 'Undo',

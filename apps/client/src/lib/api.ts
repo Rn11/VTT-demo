@@ -59,6 +59,20 @@ export async function uploadAsset(adventureId: string, file: File): Promise<Asse
   return r.asset;
 }
 
+export interface UvttImportResult {
+  sceneId: string;
+  walls: number;
+  doors: number;
+  lights: number;
+}
+
+/** Universal-VTT-Karte (.dd2vtt/.uvtt) als neue Szene importieren (nur SL). */
+export async function importUvtt(adventureId: string, file: File): Promise<UvttImportResult> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return api.post<UvttImportResult>(`/api/adventures/${adventureId}/uvtt`, form);
+}
+
 export async function copyText(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
