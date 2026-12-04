@@ -26,6 +26,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { DeathSaveButton } from './DeathSaveButton';
 import { SaveLog } from './SaveLog';
+import { CheckLog } from './CheckLog';
+import { CheckRequest } from './CheckRequest';
 import { OpportunityButton } from './OpportunityButton';
 import { CounteredNote, ReactionOffers } from './ReactionOffers';
 import { QuickRollButtons, type QuickAttack } from './QuickRollButtons';
@@ -209,6 +211,8 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
             <RollHp total={m.roll.total} />
           )}
         </>
+      ) : m.check ? (
+        <CheckLog messageId={m.id} check={m.check} label={m.text} />
       ) : (
         <div className="msg-text">
           {messageText(m)}
@@ -355,6 +359,8 @@ export function LogPanel() {
   const [expr, setExpr] = useState('');
   const [label, setLabel] = useState('');
   const [hidden, setHidden] = useState(false);
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const [asking, setAsking] = useState(false);
   const [advantage, setAdvantage] = useState<Advantage>('normal');
   // Schnellwürfe samt Waffenangriffen aus dem Inventar.
   const sheet = useGame((s) => (speaker ? s.characters[speaker] : undefined));
@@ -448,6 +454,19 @@ export function LogPanel() {
         )}
       </ol>
       <div className="dice-box">
+        {isGm &&
+          (asking ? (
+            <CheckRequest onDone={() => setAsking(false)} />
+          ) : (
+            <button
+              type="button"
+              className="small secondary check-open"
+              data-testid="check-open"
+              onClick={() => setAsking(true)}
+            >
+              🎯 {t('checkRequest')}
+            </button>
+          ))}
         <SpeakerSelect />
         {sheet && <DeathSaveButton sheet={sheet} />}
         {quickRolls && quickRolls.length > 0 && (

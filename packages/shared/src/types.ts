@@ -11,6 +11,7 @@ import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
 import type { SaveResult, SpellSave } from './save';
+import type { CheckResult } from './check';
 import type { MessageReactions } from './reactions';
 import type { DamageType } from './damage';
 import type { AttackRange } from './range';
@@ -338,6 +339,8 @@ export interface Message {
   attack?: AttackResult | null;
   /** Zauber mit Rettungswurf: SG, Ziele und ihre Rettungswürfe. */
   save?: SaveResult | null;
+  /** Angeforderte Probe: Feld, SG und Würfe der Charaktere. */
+  check?: CheckResult | null;
   /** Reaktionszauber: Angebote (Schild, Gegenzauber) und Ergebnis. */
   reactions?: MessageReactions | null;
 }
