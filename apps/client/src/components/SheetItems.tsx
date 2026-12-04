@@ -29,6 +29,7 @@ import { SheetSummon } from './SheetSummon';
 import { DamageTypeSelect } from './DamageType';
 import { SheetRider } from './SheetRider';
 import { SheetArmor } from './SheetArmor';
+import { SheetGearSlots } from './SheetGearSlots';
 import { SheetMagic } from './SheetMagic';
 
 type Kind = SheetItem['kind'];
@@ -136,6 +137,7 @@ export function SheetItems({ c, kind, editable }: Props) {
     <fieldset className="sheet-items" data-testid={`items-${kind}`}>
       <legend>{kind === 'item' ? t('inventory') : t('abilities')}</legend>
       {withArmor && <SheetArmor c={c} editable={editable} />}
+      {kind === 'item' && <SheetGearSlots c={c} />}
       {withMagic && c.items.some((it) => magicOf(it)?.attune) && (
         <p className="attune-count small muted" data-testid="attune-count">
           ✨ {t('attuneCount', { n: attuned, max: ATTUNE_MAX })}

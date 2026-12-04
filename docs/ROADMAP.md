@@ -224,6 +224,9 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 83. ✓ **[+] Rüstung in Shadowdark:** 🛡 Anlegen auch im Shadowdark-Bogen, RK aus Lederrüstung/Kettenhemd/Plattenpanzer,
     Schild und Talent-Bonus (neues Feld „RK-Bonus (Talente)“). Neue Proben Heimlichkeit/Schwimmen würfeln in Rüstung
     automatisch mit Nachteil, Mithril ohne Nachteile. Geführte Erstellung legt Startrüstung an.
+84. ✓ **[+] Arkane Haut und Ausrüstungsplätze (Shadowdark):** Schalter „Arkane Haut wirkt“ im Bogen bzw. Knopf am
+    Zauber: RK 14 + GE ohne Rüstung, endet beim Anlegen. Inventar zählt Plätze gegen Stärke (min. 10): Rüstung 1–3,
+    Schild 1, Pfeile zu 20, Rationen zu 3, Münzen über 100; Überladen-Hinweis.
 
 ## Phase 6: Was andere VTTs können (Recherche 2026-12-04)
 
