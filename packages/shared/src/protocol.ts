@@ -5,6 +5,7 @@ import { SPELL_LEVEL_MAX } from './uses';
 import { SCALE_MAX_LENGTH } from './upcast';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 import { CHECK_MAX_DC, CHECK_MAX_TARGETS } from './check';
+import { SANITY_LOSS_MAX_LENGTH } from './sanity';
 import { damageTypeSchema } from './damage';
 import { attackRangeSchema } from './range';
 import { coverChoiceSchema } from './cover';
@@ -444,6 +445,13 @@ export const clientMessage = z.discriminatedUnion('type', [
     dcHidden: z.boolean().optional(),
     blind: z.boolean().optional(),
     group: z.boolean().optional(),
+    /** Stabilitätswurf: Verlust bei Erfolg/Misserfolg (Würfelausdruck, Server prüft). */
+    sanity: z
+      .object({
+        success: z.string().trim().min(1).max(SANITY_LOSS_MAX_LENGTH),
+        fail: z.string().trim().min(1).max(SANITY_LOSS_MAX_LENGTH),
+      })
+      .optional(),
   }),
   /** Angeforderte Probe würfeln (SL: alle, Spieler: eigene Charaktere). */
   z.object({

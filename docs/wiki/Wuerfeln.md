@@ -85,6 +85,17 @@ Die SL fordert über **🎯 Probe anfordern** (über dem Würfelbereich im Proto
   Der Server rechnet den Wert vom aktuellen Bogen (magische Gegenstände, Erschöpfung inklusive). NSC-Bögen sieht nur
   die SL; sie würfelt mit **Alle offenen würfeln** gesammelt.
 
+### Stabilitätswürfe (Call of Cthulhu, Delta Green)
+
+Wählt die SL als Probe **Stabilität**, erscheint **Stabilitätsverlust** „Erfolg / Misserfolg“ (Standard `0` / `1W6`).
+Nach dem Prozentwurf würfelt der Server den passenden Verlust und zieht ihn vom Bogen ab; das Protokoll zeigt
+„−n STA → neuer Wert“.
+
+- **CoC:** Patzer = höchster Verlust. Ab 5 Punkten auf einmal: Hinweis „vorübergehender Wahnsinn? (IN-Probe)“.
+- **Delta Green:** sinkt STA auf oder unter den Bruchpunkt, setzt der Server den neuen Bruchpunkt = STA − Willenskraft.
+- **0 STA:** Hinweis „dauerhaft wahnsinnig“.
+- Verdeckt angefordert: Spieler sehen den Verlust nicht im Protokoll (der eigene Bogen zeigt die neue STA).
+
 ## 3D-Würfel
 
 ![3D-Würfel rollen über die Karte, das Ergebnis steht im Protokoll](bilder/wuerfel-3d.webp)

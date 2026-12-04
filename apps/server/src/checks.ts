@@ -4,14 +4,21 @@ import {
   type CheckTarget,
   type Message,
   type Rng,
+  type Character,
+  type SanityApplied,
+  type SanityLoss,
+  applySanity,
   checkField,
   checkOutcome,
   checkRoll,
+  isSanityCheck,
   rollDice,
+  validSanityLoss,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { ActionError } from './actions';
 import { getOne, toCharacter, toMessage } from './repo';
+import type { Rooms } from './rooms';
 import { visibleMessage, type Viewer } from './visibility';
 
 /** Proben anfordern (SL) und würfeln (Besitzer bzw. SL). */
@@ -29,6 +36,12 @@ export interface CheckRequest {
   dcHidden?: boolean;
   blind?: boolean;
   group?: boolean;
+  sanity?: SanityLoss;
+}
+
+/** Zum Würfeln: Räume (Bogen nach Stabilitätsverlust verteilen). */
+export interface CheckRollCtx extends CheckCtx {
+  rooms: Rooms;
 }
 
 const notFound = (what: 'character' | 'message'): never => {
@@ -52,6 +65,14 @@ export function requestCheck(
     throw new ActionError('checkField');
   // Spieler sähen NSC-Ergebnisse nicht: Gruppenergebnis wäre für sie ein anderes.
   if (req.group && sheets.some((c) => !c.ownerPlayerId)) throw new ActionError('checkGroupNpc');
+  const sanity = req.sanity;
+  if (
+    sanity &&
+    (!isSanityCheck(templateId, field.key) ||
+      !validSanityLoss(sanity.success) ||
+      !validSanityLoss(sanity.fail))
+  )
+    throw new ActionError('sanityLoss');
   const percent = !!field.under;
   const targets = sheets.map((c): CheckTarget => ({
     characterId: c.id,
@@ -68,6 +89,7 @@ export function requestCheck(
     ...(req.dcHidden && req.dc !== undefined && !percent ? { dcHidden: true } : {}),
     ...(req.blind ? { blind: true } : {}),
     ...(req.group ? { group: true } : {}),
+    ...(sanity ? { sanity: { success: sanity.success, fail: sanity.fail } } : {}),
     targets,
   };
   return { check, label: field.label };
@@ -85,7 +107,7 @@ function mayRoll(ctx: CheckCtx, characterId: string): boolean {
  * Liefert die aktualisierte Nachricht oder null, wenn nichts mehr offen war.
  */
 export function rollChecks(
-  ctx: CheckCtx,
+  ctx: CheckRollCtx,
   messageId: string,
   characterIds: string[],
   mode: Advantage,
@@ -113,11 +135,16 @@ export function rollChecks(
     if (!plan) return x;
     changed = true;
     const roll = rollDice(plan.expression, rng);
+    const sanity =
+      check.sanity && plan.target !== null
+        ? loseSanity(ctx, c!, check.sanity, roll.total, plan.target, rng)
+        : undefined;
     return {
       ...x,
       roll,
       outcome: checkOutcome(roll.total, check.dc, plan.target),
       ...(plan.target !== null ? { target: plan.target } : {}),
+      ...(sanity ? { sanity } : {}),
     };
   });
   if (!changed) return null;
@@ -126,4 +153,19 @@ export function rollChecks(
     .prepare('UPDATE messages SET check_req = ? WHERE id = ?')
     .run(JSON.stringify(next), msg.id);
   return { ...msg, check: next };
+}
+
+/** Stabilitätsverlust würfeln, in den Bogen schreiben und an alle verteilen. */
+function loseSanity(
+  ctx: CheckRollCtx,
+  c: Character,
+  loss: SanityLoss,
+  total: number,
+  target: number,
+  rng: Rng,
+): SanityApplied {
+  const { values, result } = applySanity(c, loss, total, target, rng);
+  ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), c.id);
+  ctx.rooms.broadcastChanged(ctx.advId, 'character', c, { ...c, values });
+  return result;
 }

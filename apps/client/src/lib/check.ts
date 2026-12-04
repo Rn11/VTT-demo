@@ -4,6 +4,7 @@ import {
   type Advantage,
   type Character,
   type CheckTarget,
+  type SanityLoss,
 } from '@vtt/shared';
 import { send } from './socket';
 import type { GameState } from './store';
@@ -32,6 +33,7 @@ export interface CheckRequestOptions {
   dcHidden?: boolean;
   blind?: boolean;
   group?: boolean;
+  sanity?: SanityLoss;
 }
 
 /** Probe bei der Spielleitung anfordern lassen. */
@@ -44,6 +46,7 @@ export function requestCheck(o: CheckRequestOptions): boolean {
     ...(o.dcHidden ? { dcHidden: true } : {}),
     ...(o.blind ? { blind: true } : {}),
     ...(o.group ? { group: true } : {}),
+    ...(o.sanity ? { sanity: o.sanity } : {}),
   });
 }
 

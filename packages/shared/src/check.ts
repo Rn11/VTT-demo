@@ -2,6 +2,7 @@ import { applyAdvantage, type Advantage, type RollResult } from './dice';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
 import { magicValues } from './magic';
 import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
+import type { SanityApplied, SanityLoss } from './sanity';
 import type { Character } from './types';
 
 /**
@@ -28,6 +29,8 @@ export interface CheckTarget {
   target?: number;
   /** NSC-Bogen: nur die Spielleitung sieht diesen Eintrag. */
   secret?: boolean;
+  /** Stabilitätswurf: gewürfelter Verlust, neue STA, Hinweise. */
+  sanity?: SanityApplied;
 }
 
 export interface CheckResult {
@@ -42,6 +45,8 @@ export interface CheckResult {
   blind?: boolean;
   /** Gruppenprobe (D&D 5e): Erfolg, wenn mindestens die Hälfte besteht. */
   group?: boolean;
+  /** Stabilitätswurf (CoC, Delta Green): Verlust bei Erfolg/Misserfolg. */
+  sanity?: SanityLoss;
   targets: CheckTarget[];
 }
 

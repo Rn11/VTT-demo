@@ -1,6 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { CHECK_MAX_DC, CHECK_MAX_TARGETS, checkField, getTemplate } from '@vtt/shared';
+import {
+  CHECK_MAX_DC,
+  CHECK_MAX_TARGETS,
+  SANITY_LOSS_MAX_LENGTH,
+  checkField,
+  getTemplate,
+  isSanityCheck,
+  validSanityLoss,
+} from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { checkSheets, requestCheck } from '../lib/check';
 import { sheetText, t } from '../i18n';
@@ -28,10 +36,14 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const [dcHidden, setDcHidden] = useState(false);
   const [blind, setBlind] = useState(false);
   const [group, setGroup] = useState(false);
+  const [lossOk, setLossOk] = useState('0');
+  const [lossFail, setLossFail] = useState('1W6');
 
   if (templates.length === 0) return <p className="small muted">{t('checkNoSheets')}</p>;
 
   const percent = !!checkField(templateId, field)?.under;
+  const sanity = isSanityCheck(templateId, field);
+  const lossValid = validSanityLoss(lossOk) && validSanityLoss(lossFail);
   const chosen = picked.filter((id) => candidates.some((c) => c.id === id));
   const hasNpc = chosen.some((id) => !candidates.find((c) => c.id === id)?.ownerPlayerId);
   const dcNum = Number(dc);
@@ -65,6 +77,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
       dcHidden: dcValue !== undefined && dcHidden,
       blind,
       group: group && !hasNpc,
+      ...(sanity ? { sanity: { success: lossOk.trim(), fail: lossFail.trim() } } : {}),
     });
     if (sent) onDone();
   };
@@ -115,6 +128,30 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
           />
         )}
       </div>
+      {sanity && (
+        <div className="row check-sanity" title={t('sanityLossHint')}>
+          <span className="small muted">{t('sanityLoss')}</span>
+          <input
+            className="check-dc"
+            maxLength={SANITY_LOSS_MAX_LENGTH}
+            aria-label={t('sanityLossSuccess')}
+            placeholder={t('sanityLossSuccess')}
+            data-testid="sanity-success"
+            value={lossOk}
+            onChange={(e) => setLossOk(e.target.value)}
+          />
+          /
+          <input
+            className="check-dc"
+            maxLength={SANITY_LOSS_MAX_LENGTH}
+            aria-label={t('sanityLossFail')}
+            placeholder={t('sanityLossFail')}
+            data-testid="sanity-fail"
+            value={lossFail}
+            onChange={(e) => setLossFail(e.target.value)}
+          />
+        </div>
+      )}
       <fieldset className="check-targets">
         <legend className="small muted">{t('checkWho')}</legend>
         {candidates.map((c) => (
@@ -146,7 +183,11 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
         </label>
       </div>
       <div className="row">
-        <button type="submit" disabled={!field || chosen.length === 0} data-testid="check-send">
+        <button
+          type="submit"
+          disabled={!field || chosen.length === 0 || (sanity && !lossValid)}
+          data-testid="check-send"
+        >
           🎯 {t('checkSend', { n: chosen.length })}
         </button>
         <button type="button" className="secondary" onClick={onDone}>
