@@ -1899,13 +1899,24 @@ input.init-badge:focus {
   opacity: 0.7;
   margin: 4px 0;
 }
-.monster-turn {
+.map-top {
   position: absolute;
-  top: 52px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
-  width: min(440px, calc(100% - 24px));
+  width: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.map-top > * {
+  pointer-events: auto;
+}
+.monster-turn {
+  width: min(440px, 100%);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1938,18 +1949,13 @@ input.init-badge:focus {
   gap: 6px;
 }
 .initiative-bar {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
+  /* Nicht scrollbar: lange Reihenfolge bricht in weitere Zeilen um. */
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 4px;
-  max-width: calc(100% - 24px);
-  /* Nicht scrollbar: lange Reihenfolge bricht in weitere Zeilen um. */
-  overflow: visible;
+  max-width: 100%;
   margin: 0;
   padding: 4px;
   list-style: none;
@@ -1957,10 +1963,8 @@ input.init-badge:focus {
   border: 1px solid var(--gold-lo);
   border-radius: 6px;
   font-size: 0.82rem;
-  z-index: 2;
 }
 .initiative-bar li {
-  flex-shrink: 0;
   max-width: 100%;
   padding: 2px 8px;
   border-radius: 4px;
@@ -2275,15 +2279,15 @@ button {
     max-height: 60vh;
     overflow-y: auto;
   }
-  .initiative-bar {
+  .map-top {
     top: 48px;
     left: 10px;
     right: 10px;
+    width: auto;
     transform: none;
-    max-width: none;
   }
-  .monster-turn {
-    top: 92px;
+  .initiative-bar {
+    width: 100%;
   }
   /* Uhr- und Stapel-Knopf nebeneinander, sonst rutscht der zweite unter die Initiative-Leiste. */
   .clocks-bar {
@@ -2293,11 +2297,8 @@ button {
     flex-wrap: nowrap;
   }
   /* Ohne Uhren-Leiste (Spieler ohne Uhren) bleibt die Initiative oben. */
-  .table-main:not(:has(.clocks-bar)) .initiative-bar {
+  .table-main:not(:has(.clocks-bar)) .map-top {
     top: 8px;
-  }
-  .table-main:not(:has(.clocks-bar)) .monster-turn {
-    top: 52px;
   }
 }
 

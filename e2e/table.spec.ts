@@ -402,6 +402,11 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await expect(gm.locator('.initiative-bar')).toContainText('Runde 1');
     await expect(player.locator('.initiative-bar')).toContainText('Wache');
     await expect(player.locator('.initiative-bar')).not.toContainText('Ork');
+    // Leiste scrollt nicht (bricht um statt zu scrollen).
+    const scrolls = await gm
+      .locator('.initiative-bar')
+      .evaluate((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+    expect(scrolls).toBe(false);
     await gm
       .locator('.initiative-bar')
       .getByRole('button', { name: /Nächster Zug/ })
