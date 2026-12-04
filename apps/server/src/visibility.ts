@@ -116,7 +116,11 @@ export function visibleEntity<K extends EntityKind>(
       if (!own && ctx.sight(viewer.playerId)?.seesToken(t) === false) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
-      const shown = { ...publicBuffs(t), characterId: null, ...(own ? {} : NO_SENSES) };
+      const shown = {
+        ...publicSummon(publicBuffs(t)),
+        characterId: null,
+        ...(own ? {} : NO_SENSES),
+      };
       return (
         own || t.hpVisible ? shown : { ...shown, hp: null, hpMax: null, hpTemp: null }
       ) as EntityMap[K];
@@ -246,6 +250,8 @@ export function visibleCombat(
     .filter((c) => !c.hidden && (!c.tokenId || seesToken(c.tokenId)))
     // Aufladung und legendäre Vorräte bleiben SL-Wissen.
     .map(stripMonsterState)
+    // Wem ein Eintrag folgt, verrät NSC-IDs: Reihenfolge reicht.
+    .map(({ follows: _f, ...c }) => c)
     // Bereithalten eines NSC bleibt SL-Wissen (ob und was).
     .map((c) => (c.readied?.secret ? clearReady(c) : c))
     // Helfen gegen eine Figur, die der Spieler nicht sieht: Ziel bleibt beim SL.
@@ -331,6 +337,11 @@ export function buildSnapshot(
     online,
     serverTime: now,
   };
+}
+
+/** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */
+export function publicSummon(t: Token): Token {
+  return t.summon ? { ...t, summon: { ...t.summon, caster: null } } : t;
 }
 
 /** Dauerwirkungen für Spieler: verdeckte fallen weg, Wirker bleibt SL-Wissen. */

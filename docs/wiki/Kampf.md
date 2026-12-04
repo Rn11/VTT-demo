@@ -224,6 +224,23 @@ Diese D&D-5e-Zauber rechnet der Server selbst ein. Alle sind Konzentrationszaube
 - **Sichtbarkeit:** Spieler sehen offene Wirkungen an allen sichtbaren Figuren, aber nie den Wirker. Verdeckt gewirkte Zauber sieht nur die SL.
 - Vereinfachungen: Hast-Zusatzaktion ohne Auswahlbeschränkung, keine Lethargie danach; Verlangsamen ohne Wiederholungswurf (SL beendet per Konzentration); Mal des Jägers/Verhexen addieren den Schaden zum Waffenschaden und springen nicht auf ein neues Ziel.
 
+### Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe)
+
+Beschwörungszauber setzen beim Wirken Figuren neben die Figur des Wirkers (aktive Szene). Sie gehören dem Spieler: er zieht sie, würfelt mit ihren Bögen und gibt ihren Zug weiter.
+
+| Zauber               | Gestalten (Kompendium)                                                                      | Initiative                              | Dauer                               |
+| -------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------- |
+| 🦉 Vertrauten finden | Eule, Katze, Rabe, Fledermaus                                                               | eigene                                  | bis entlassen oder 0 TP             |
+| 🐺 Tiere beschwören  | Wolf, Panther, Wildschwein, Riesenratte, Schwarzbär, Schreckenswolf, Braunbär, Riesenspinne | eigene, ein Gruppenwurf                 | 1 Stunde, Konzentration; 0 TP = weg |
+| 🗡️ Spirituelle Waffe | erzeugte Figur ohne Bogen (Angriff über den Zauber im Bogen)                                | wie der Wirker, steht direkt hinter ihm | 1 Minute (endet auch mit dem Kampf) |
+
+- **Wirken:** im Bogen beim Zauber Gestalt wählen, **Beschwören** drücken (verbraucht Aktion bzw. Bonusaktion und Zauberplatz). Erkennung am Namen, deutsch oder englisch.
+- **Anzahl** bei Tiere beschwören nach HG: acht (≤ 1/4), vier (1/2), zwei (1), eins (2); Platz Grad 5 doppelt, Grad 7 dreifach, Grad 9 vierfach.
+- **Kampf:** läuft ein Kampf, stoßen die Beschworenen sofort dazu. Ihre Runden zählen zu Beginn des Wirker-Zugs herunter.
+- **Ende:** Dauer abgelaufen, Konzentration endet, 0 TP oder **Entlassen ✕** im Bogen (SL: Figur löschen). Figur, erzeugter Bogen und Kampfeintrag verschwinden mit Protokollmeldung. Neu gewirkter Vertrauter bzw. neue Waffe ersetzt den alten.
+- **Sichtbarkeit:** Spieler sehen die Figuren wie andere Spielerfiguren, aber nie, wer sie beschworen hat. Die SL darf mit jedem Monster beschwören, Spieler nur die Gestalten der Liste.
+- Vereinfachungen: Gestalten der Tiere stehen fest (keine Wahl der SL bei der Art), Vertraute können technisch angreifen (Regel: nur Helfen), Telepathie/Sinne teilen ohne Technik.
+
 ### Angriffe mit Zusatzwirkung
 
 - Manche Angriffe wirken bei **Treffer** zusätzlich: **Ghul-Klauen** lähmen (KO-Rettung SG 10, 1 Minute, Wiederholung am Zugende), der **Wolfsbiss** wirft um (ST-Rettung SG 11 oder liegend), der **Biss der Riesenspinne** vergiftet (KO-Rettung SG 11, sonst 2W8 Gift, halb bei Erfolg). Solche Schnellwürfe tragen ein **✦**; der Hinweis am Knopf nennt Rettung, SG und Folge.

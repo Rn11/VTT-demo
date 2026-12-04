@@ -13,6 +13,7 @@ import {
   type Combat,
   type CombatEffect,
   type Combatant,
+  placeFollowers,
 } from '@vtt/shared';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
@@ -24,6 +25,7 @@ import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
 import { endConcentration, endReadied } from './concentration';
 import { combatBuffCasters, tickBuffs } from './buffs';
+import { endCombatSummons, tickSummons } from './summons';
 import { monsterTurnStart, useLegendary } from './legendary';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
@@ -42,7 +44,8 @@ const DEFAULT_INITIATIVE = 'd20';
 /** Absteigend nach Initiative; ohne Wert ans Ende; bei Gleichstand bleibt die Reihenfolge. */
 export function sortCombatants(list: readonly Combatant[]): Combatant[] {
   const rank = (c: Combatant) => c.initiative ?? -Infinity;
-  return [...list].sort((a, b) => rank(b) - rank(a));
+  // Beschworene/Begleiter mit Initiative „wie der Wirker“ stehen direkt hinter ihm.
+  return placeFollowers([...list].sort((a, b) => rank(b) - rank(a)));
 }
 
 export interface Expired {
@@ -194,7 +197,9 @@ function tickCasterBuffs(ctx: CombatCtx, combat: Combat): void {
   const key = cur.characterId ?? tok?.characterId ?? cur.tokenId;
   if (!key) return;
   const cc = conditionCtx(ctx);
-  if (tickBuffs(cc, key)) endConcentration(cc, key, 'expired');
+  const buffsExpired = tickBuffs(cc, key);
+  const summonsExpired = tickSummons(cc, key);
+  if (buffsExpired || summonsExpired) endConcentration(cc, key, 'expired');
 }
 
 function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
@@ -229,6 +234,12 @@ function requireRef(ctx: CombatCtx, table: 'tokens' | 'characters', id: string |
     .prepare(`SELECT 1 FROM ${table} WHERE id = ? AND adventure_id = ?`)
     .get(id, ctx.adv.id);
   if (!row) throw new ActionError('notFound', { what: table === 'tokens' ? 'token' : 'character' });
+}
+
+/** Begleiter (Tiergefährte) handeln mit der Initiative ihres Charakters; sonst null. */
+function companionLeader(ctx: CombatCtx, characterId: string | null): string | null {
+  if (!characterId) return null;
+  return getOne(ctx.db, 'characters', toCharacter, characterId, ctx.adv.id)?.companionOf ?? null;
 }
 
 /** Spurt an/aus: verbraucht die Aktion (D&D 5e) bzw. gibt sie zurück, wenn sie dafür verbraucht war. */
@@ -268,6 +279,8 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // 1-Minuten-Zauber (Segnen, Hast …) enden mit dem Kampf.
       for (const key of combatBuffCasters({ db: ctx.db, advId: ctx.adv.id }))
         endConcentration(conditionCtx(ctx), key, 'expired');
+      // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
+      endCombatSummons(conditionCtx(ctx));
       return;
     case 'combat.add': {
       if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)
@@ -275,6 +288,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const added: Combatant[] = msg.entries.map((e) => {
         requireRef(ctx, 'tokens', e.tokenId);
         requireRef(ctx, 'characters', e.characterId);
+        const follows = companionLeader(ctx, e.characterId);
         return {
           id: newId(),
           name: e.name,
@@ -283,6 +297,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
           hidden: e.hidden,
           initiative: e.initiative ?? null,
           effects: [],
+          ...(follows ? { follows } : {}),
         };
       });
       save(ctx, { ...combat, combatants: sortCombatants([...combat.combatants, ...added]) });

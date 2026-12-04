@@ -6,6 +6,7 @@ import type {
   Combat,
   Condition,
   TokenBuff,
+  TokenSummon,
   CustomField,
   Fog,
   Handout,
@@ -144,7 +145,14 @@ export const toToken = (r: Row): Token => ({
   tremorsense: Number(r.tremorsense ?? 0),
   truesight: Number(r.truesight ?? 0),
   ...buffsField(r.buffs),
+  ...summonField(r.summon),
 });
+
+/** Beschwörung nur mitschicken, wenn vorhanden. */
+function summonField(raw: unknown): { summon?: TokenSummon } {
+  const summon = parseJson<TokenSummon | null>(raw, null);
+  return summon ? { summon } : {};
+}
 
 /** Dauerwirkungen nur mitschicken, wenn vorhanden. */
 function buffsField(raw: unknown): { buffs?: TokenBuff[] } {
@@ -180,6 +188,7 @@ export const toCharacter = (r: Row): Character => ({
   items: parseJson<SheetItem[]>(r.items, []),
   conditions: parseJson<Condition[]>(r.conditions, []),
   ownerPlayerId: strOrNull(r.owner_player_id),
+  ...(r.companion_of ? { companionOf: str(r.companion_of) } : {}),
 });
 
 export const toClock = (r: Row): Clock => ({

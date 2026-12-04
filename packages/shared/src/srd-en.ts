@@ -224,7 +224,7 @@ const SPELLS: Record<string, Pair> = {
   ],
   'spiritual-weapon': [
     '2nd level · Evocation · bonus action, 60 ft',
-    'Floating weapon: melee spell attack, 1d8 + spellcasting modifier force.',
+    'Floating weapon for 1 minute: melee spell attack, 1d8 + spellcasting modifier force. As a bonus action move it 20 ft and attack again.',
   ],
   fireball: [
     '3rd level · Evocation · 150 ft, 20-ft radius',
@@ -327,6 +327,14 @@ const SPELLS: Record<string, Pair> = {
   'expeditious-retreat': [
     '1st level · Transmutation · bonus action, self, concentration',
     'Dash as a bonus action for 10 minutes.',
+  ],
+  'find-familiar': [
+    '1st level · Conjuration · ritual, 10 ft',
+    'A spirit in animal form (owl, cat, raven, bat …) serves you as a familiar until it drops to 0 HP or you dismiss it. Own initiative, does not attack.',
+  ],
+  'conjure-animals': [
+    '3rd level · Conjuration · 60 ft, concentration',
+    'Fey spirits in beast form for 1 hour: one beast CR 2, two CR 1, four CR 1/2 or eight CR 1/4. 5th level: twice as many, 7th: three times, 9th: four times. Vanish at 0 HP.',
   ],
 };
 
@@ -446,6 +454,93 @@ const MONSTERS: Record<string, MonsterEn> = {
       PACK,
     ],
     [['Bite', 'Melee, 5 ft. 7 (2d4+2) piercing. Target: DC 11 Str save or knocked prone.']],
+  ],
+  cat: [
+    ['Silent huntress, a popular familiar.', 'Tiny beast', 'unaligned', '', '', 'climb 30 ft'],
+    [['Keen Smell', 'Advantage on Perception checks that rely on smell.']],
+    [['Claws', 'Melee, 5 ft. 1 slashing.']],
+  ],
+  owl: [
+    [
+      'Nocturnal scout with sharp eyes.',
+      'Tiny beast',
+      'unaligned',
+      'darkvision 120 ft',
+      '',
+      'fly 60 ft',
+    ],
+    [
+      ['Flyby', "Doesn't provoke opportunity attacks when it flies out of reach."],
+      ['Keen Hearing and Sight', 'Advantage on Perception checks that rely on hearing or sight.'],
+    ],
+    [['Talons', 'Melee, 5 ft. 1 slashing.']],
+  ],
+  raven: [
+    ['Clever black bird that mimics voices.', 'Tiny beast', 'unaligned', '', '', 'fly 50 ft'],
+    [['Mimicry', 'Mimics simple sounds and voices (DC 10 Wis check to see through it).']],
+    [['Beak', 'Melee, 5 ft. 1 piercing.']],
+  ],
+  bat: [
+    [
+      'Fluttering night creature that sees by echo.',
+      'Tiny beast',
+      'unaligned',
+      'blindsight 60 ft',
+      '',
+      'fly 30 ft',
+    ],
+    [
+      ['Echolocation', "Can't use its blindsight while deafened."],
+      ['Keen Hearing', 'Advantage on Perception checks that rely on hearing.'],
+    ],
+    [['Bite', 'Melee, 5 ft. 1 piercing.']],
+  ],
+  panther: [
+    ['Lithe big cat that pounces from ambush.', 'Medium beast', 'unaligned', '', '', 'climb 40 ft'],
+    [
+      ['Keen Smell', 'Advantage on Perception checks that rely on smell.'],
+      [
+        'Pounce',
+        'After moving 20 ft straight it hits with its claws: DC 12 Str save or knocked prone, then a bite as a bonus action.',
+      ],
+    ],
+    [
+      ['Bite', 'Melee, 5 ft. 5 (1d6+2) piercing.'],
+      ['Claw', 'Melee, 5 ft. 4 (1d4+2) slashing.'],
+    ],
+  ],
+  boar: [
+    ['Furious boar that fights to the last.', 'Medium beast', 'unaligned'],
+    [
+      [
+        'Charge',
+        'After moving 20 ft straight, +3 (1d6) slashing on a hit; DC 11 Str save or knocked prone.',
+      ],
+      [
+        'Relentless (1/rest)',
+        'If 7 damage or less would drop it to 0 HP, it drops to 1 HP instead.',
+      ],
+    ],
+    [['Tusk', 'Melee, 5 ft. 4 (1d6+1) slashing.']],
+  ],
+  'black-bear': [
+    ['Climbing forest bear, usually shy.', 'Medium beast', 'unaligned', '', '', 'climb 30 ft'],
+    [
+      ['Keen Smell', 'Advantage on Perception checks that rely on smell.'],
+      ['Multiattack', 'One bite and one claws attack.'],
+    ],
+    [
+      ['Bite', 'Melee, 5 ft. 5 (1d6+2) piercing.'],
+      ['Claws', 'Melee, 5 ft. 7 (2d4+2) slashing.'],
+    ],
+  ],
+  'dire-wolf': [
+    ['Huge wolf that leads wild packs.', 'Large beast', 'unaligned'],
+    [
+      ['Keen Hearing and Smell', 'Advantage on Perception checks that rely on hearing or smell.'],
+      PACK,
+    ],
+    [['Bite', 'Melee, 5 ft. 10 (2d6+3) piercing. Target: DC 13 Str save or knocked prone.']],
   ],
   orc: [
     ['Savage warriors who raid in hordes.', 'Medium humanoid', 'chaotic evil', DV60, 'Common, Orc'],

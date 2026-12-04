@@ -58,6 +58,8 @@ export interface Combatant {
   legendary?: number;
   /** Genutzte legendäre Resistenzen. Nur SL. */
   legendaryResist?: number;
+  /** Initiative wie der Wirker (Bogen- bzw. Figuren-ID): steht direkt hinter ihm. */
+  follows?: string;
 }
 
 export interface Combat {

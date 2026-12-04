@@ -1,0 +1,159 @@
+import type { Combatant } from './combat';
+import { crValue } from './compendium';
+
+/**
+ * Beschwörungen und Begleiter (D&D 5e). Wirkt ein Charakter „Vertrauten finden“, „Tiere
+ * beschwören“ oder „Spirituelle Waffe“, setzt der Server Figuren neben den Wirker, die dem
+ * Spieler gehören. Sie verschwinden mit Dauer, Konzentration oder bei 0 TP. Begleiter
+ * (Tiergefährte) sind dauerhafte Bögen, die an einem Charakterbogen hängen.
+ */
+
+export const SUMMON_KEYS = ['findFamiliar', 'conjureAnimals', 'spiritualWeapon'] as const;
+export type SummonKey = (typeof SUMMON_KEYS)[number];
+
+/** Initiative: eigene (Gruppenwurf) oder direkt nach dem Wirker mit dessen Wert. */
+export type SummonInitiative = 'own' | 'caster';
+
+export interface SummonDef {
+  level: number;
+  /** Dauer in Runden; null = bis entlassen oder 0 TP. */
+  rounds: number | null;
+  concentration: boolean;
+  initiative: SummonInitiative;
+  /** Wählbare Kompendium-Einträge; leer = erzeugte Figur ohne Bogen (Waffe). */
+  forms: readonly string[];
+  /** Wirkzeit Bonusaktion (sonst Aktion). */
+  bonus?: boolean;
+  icon: string;
+  /** Erkennung am Zaubernamen (deutsch/englisch). */
+  name: RegExp;
+}
+
+/** Höchstzahl Begleiter je Bogen. */
+export const MAX_COMPANIONS = 4;
+
+/** Vertraute (SRD 5.1). */
+export const FAMILIAR_FORMS = ['srd-m-owl', 'srd-m-cat', 'srd-m-raven', 'srd-m-bat'] as const;
+
+/** Tiere für „Tiere beschwören“ (HG ≤ 2). */
+export const BEAST_FORMS = [
+  'srd-m-wolf',
+  'srd-m-panther',
+  'srd-m-boar',
+  'srd-m-giant-rat',
+  'srd-m-black-bear',
+  'srd-m-dire-wolf',
+  'srd-m-brown-bear',
+  'srd-m-giant-spider',
+] as const;
+
+/** Begleiter, die Spieler an ihren Bogen hängen dürfen (SL: jedes Monster). */
+export const COMPANION_FORMS: readonly string[] = [...new Set([...BEAST_FORMS, ...FAMILIAR_FORMS])];
+
+export const SUMMONS: Readonly<Record<SummonKey, SummonDef>> = {
+  findFamiliar: {
+    level: 1,
+    rounds: null,
+    concentration: false,
+    initiative: 'own',
+    forms: FAMILIAR_FORMS,
+    icon: '🦉',
+    name: /^(vertrauten finden|vertrauter finden|find familiar)$/,
+  },
+  conjureAnimals: {
+    level: 3,
+    rounds: 600,
+    concentration: true,
+    initiative: 'own',
+    forms: BEAST_FORMS,
+    icon: '🐺',
+    name: /^(tiere beschwören|tiere herbeirufen|conjure animals)$/,
+  },
+  spiritualWeapon: {
+    level: 2,
+    rounds: 10,
+    concentration: false,
+    initiative: 'caster',
+    forms: [],
+    bonus: true,
+    icon: '🗡️',
+    name: /^(spirituelle waffe|geistige waffe|spiritual weapon)$/,
+  },
+};
+
+/** Markierung an einer beschworenen Figur. Spieler sehen `caster` nie. */
+export interface TokenSummon {
+  key: SummonKey;
+  /** Bogen- bzw. Figuren-ID des Wirkers; null = unbekannt (für Spieler immer). */
+  caster: string | null;
+  /** Verbleibende Runden (zählen zu Beginn des Wirker-Zugs herunter); null = unbegrenzt. */
+  rounds: number | null;
+}
+
+/** Zaubername ohne Grad-Zusatz („Tiere beschwören (Grad 5)“ → „tiere beschwören“). */
+function baseName(name: string): string {
+  return name
+    .replace(/\(.*?\)/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+/** Beschwörung zu einem Zaubernamen, sonst null. */
+export function summonForSpell(name: string): SummonKey | null {
+  const n = baseName(name);
+  return SUMMON_KEYS.find((k) => SUMMONS[k].name.test(n)) ?? null;
+}
+
+/** Tiere beschwören: Anzahl je HG (Grundgrad). */
+const CONJURE_COUNTS: readonly [number, number][] = [
+  [0.25, 8],
+  [0.5, 4],
+  [1, 2],
+  [2, 1],
+];
+
+/** Faktor durch höheren Platz: Grad 5 ×2, Grad 7 ×3, Grad 9 ×4. */
+function slotFactor(slot: number | null | undefined): number {
+  if (!slot || slot < 5) return 1;
+  return slot >= 9 ? 4 : slot >= 7 ? 3 : 2;
+}
+
+/** Anzahl Figuren einer Beschwörung; 0 = Form zu stark. */
+export function summonCount(key: SummonKey, cr: string, slot?: number | null): number {
+  if (key !== 'conjureAnimals') return 1;
+  const v = crValue(cr);
+  const base = CONJURE_COUNTS.find(([max]) => v <= max)?.[1] ?? 0;
+  return base * slotFactor(slot);
+}
+
+/** Läuft eine Beschwörung mit dem Kampf ab (höchstens 1 Minute)? */
+export function summonEndsWithCombat(s: TokenSummon): boolean {
+  return s.rounds !== null && s.rounds <= 10;
+}
+
+/**
+ * Initiative „wie der Wirker“: Folgende Einträge (`follows`) bekommen den Wert ihres Wirkers und
+ * stehen direkt hinter ihm. Erwartet eine bereits nach Initiative sortierte Liste.
+ */
+export function placeFollowers(list: readonly Combatant[]): Combatant[] {
+  const leaderOf = (c: Combatant) =>
+    c.follows
+      ? list.find(
+          (p) => p !== c && !p.follows && (p.characterId === c.follows || p.tokenId === c.follows),
+        )
+      : undefined;
+  const followers = new Map<string, Combatant[]>();
+  const rest: Combatant[] = [];
+  for (const c of list) {
+    const lead = leaderOf(c);
+    if (!lead) {
+      rest.push(c);
+      continue;
+    }
+    followers.set(lead.id, [
+      ...(followers.get(lead.id) ?? []),
+      { ...c, initiative: lead.initiative },
+    ]);
+  }
+  return rest.flatMap((c) => [c, ...(followers.get(c.id) ?? [])]);
+}

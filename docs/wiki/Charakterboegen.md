@@ -57,6 +57,8 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 - **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf#schadensarten-und-resistenzen-dd-5e))
 - **Fähigkeiten**: Übungen & Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung, Gold
 
+**Begleiter** (Tiergefährte, Reittier …): unten im Bogen Gestalt wählen und **+ Begleiter** drücken. Der Begleiter bekommt einen eigenen Bogen (Werte aus dem Kompendium) und steht, falls der Charakter auf der aktiven Szene ist, gleich daneben. Im Kampf handelt er mit der Initiative seines Charakters direkt hinter ihm. Höchstens 4 je Bogen; ✕ entfernt Bogen und Figur. Die SL kann jedes Monster anhängen. Beschwörungszauber: siehe [Kampf](Kampf#beschwörungen-vertrauter-tiere-spirituelle-waffe).
+
 Rettungswürfe, Fertigkeiten und Initiative: Trag den **Gesamtbonus** ein (Attributsmodifikator + ggf. Übungsbonus). Bleibt das Feld leer, wird mit dem Modifikator des passenden Attributs gewürfelt; der Platzhalter im Feld zeigt ihn (z. B. Heimlichkeit leer, Geschicklichkeit 14 → `W20+2`).
 
 ### Stufenaufstieg

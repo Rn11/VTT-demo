@@ -16,6 +16,7 @@ import type { DamageType } from './damage';
 import type { AttackRange } from './range';
 import type { ActionCost } from './economy';
 import type { TokenBuff } from './buffs';
+import type { TokenSummon } from './summons';
 
 export type Role = 'gm' | 'player';
 
@@ -112,6 +113,8 @@ export interface Token {
   locked: boolean;
   /** Dauerwirkungen von Zaubern (Segnen, Hast …); fehlt = keine. */
   buffs?: TokenBuff[];
+  /** Beschworene Figur (Vertrauter, Tiere, Spirituelle Waffe); fehlt = keine. */
+  summon?: TokenSummon;
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */
@@ -290,6 +293,8 @@ export interface Character {
   conditions: Condition[];
   /** null = Nichtspielercharakter, nur für den Spielleiter sichtbar. */
   ownerPlayerId: string | null;
+  /** Begleiter (Tiergefährte): Bogen, an dem er hängt; fehlt = eigenständig. */
+  companionOf?: string;
 }
 
 export type AssetKind = 'image' | 'audio';

@@ -238,6 +238,9 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'combat', "combat TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'tokens', 'buffs', "buffs TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'concentration', "concentration TEXT NOT NULL DEFAULT '{}'");
+  // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
+  ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
+  ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
 }
 
 /** Führt `fn` in einer Transaktion aus. */

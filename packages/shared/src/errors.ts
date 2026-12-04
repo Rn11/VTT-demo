@@ -211,6 +211,13 @@ const TEXTS = {
     'Dieser Zauber wirkt auf höchstens {max} Ziele.',
     'This spell affects at most {max} targets.',
   ],
+  summonNoToken: [
+    'Der Wirker braucht eine Figur auf der aktiven Szene.',
+    'The caster needs a token on the active scene.',
+  ],
+  summonForm: ['Diese Gestalt passt nicht zu dem Zauber.', 'This form does not fit the spell.'],
+  notASummon: ['Das ist keine beschworene Figur.', 'This is not a summoned token.'],
+  tooManyCompanions: ['Zu viele Begleiter an diesem Bogen.', 'Too many companions on this sheet.'],
   tooManyActions: ['Zu viele Aktionen auf einmal.', 'Too many actions at once.'],
   invalidMessage: ['Ungültige Nachricht.', 'Invalid message.'],
   invalidInput: ['Ungültige Eingabe.', 'Invalid input.'],
