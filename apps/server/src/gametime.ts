@@ -1,0 +1,110 @@
+import {
+  ROUND_SECONDS,
+  clampGameSeconds,
+  clockText,
+  normalizeGameTime,
+  stepUnit,
+  timeParts,
+  type ClientMessage,
+  type GameTime,
+} from '@vtt/shared';
+import { parseJson } from './repo';
+import type { ConditionCtx } from './conditions';
+import { elapseBuffs } from './buffs';
+import { elapseSummons } from './summons';
+import { endConcentration } from './concentration';
+
+/**
+ * Spielzeit auf dem Server (shared/gametime.ts): gespeichert in `adventures.game_time`.
+ * Nur die SL stellt sie; Spieler bekommen sie nur eingeblendet (rooms.broadcastTime).
+ */
+
+export type TimeMessage = Extract<ClientMessage, { type: `time.${string}` }>;
+
+const STEP_KEY = { days: 'logTimeDays', hours: 'logTimeHours', minutes: 'logTimeMinutes' } as const;
+const STEP_TEXT = { days: 'Tag(e)', hours: 'Stunde(n)', minutes: 'Minute(n)' } as const;
+
+export function loadTime(ctx: ConditionCtx): GameTime {
+  const row = ctx.db.prepare('SELECT game_time FROM adventures WHERE id = ?').get(ctx.advId) as
+    { game_time: string } | undefined;
+  return normalizeGameTime(parseJson<unknown>(row?.game_time, {}));
+}
+
+function save(ctx: ConditionCtx, t: GameTime): void {
+  ctx.db
+    .prepare('UPDATE adventures SET game_time = ? WHERE id = ?')
+    .run(JSON.stringify(t), ctx.advId);
+  ctx.rooms.broadcastTime(ctx.advId, t);
+}
+
+/** Protokoll: eingeblendet für alle, sonst nur für die SL. `step` null/negativ = gesetzt. */
+function log(ctx: ConditionCtx, t: GameTime, step: number | null, rounds?: number): void {
+  const day = timeParts(t.seconds).day;
+  const clock = clockText(t.seconds);
+  const when = `Tag ${day}, ${clock}`;
+  const post = (text: string, key: string, params: Record<string, string | number>) =>
+    ctx.post({
+      kind: 'system',
+      text,
+      i18n: { key, params: { ...params, day, clock } },
+      roll: null,
+      hidden: !t.shown,
+      characterName: null,
+      target: null,
+    });
+  if (step === null || step < 0) return post(`Spielzeit gesetzt: ${when}.`, 'logTimeSet', {});
+  if (rounds !== undefined)
+    return post(`Der Kampf dauerte ${rounds} Runde(n) – jetzt ${when}.`, 'logTimeRounds', {
+      n: rounds,
+    });
+  const { unit, n } = stepUnit(step);
+  post(`Es vergehen ${n} ${STEP_TEXT[unit]} – jetzt ${when}.`, STEP_KEY[unit], { n });
+}
+
+/** Wirkungen und Beschwörungen altern lassen; abgelaufene Konzentration endet. */
+function elapse(ctx: ConditionCtx, seconds: number): void {
+  const rounds = Math.floor(seconds / ROUND_SECONDS);
+  if (rounds <= 0) return;
+  const casters = new Set([...elapseBuffs(ctx, rounds), ...elapseSummons(ctx, rounds)]);
+  for (const key of casters) endConcentration(ctx, key, 'expired');
+}
+
+/**
+ * Zeit vorstellen (negativ = zurückstellen, ohne Ablauf). Wirkungen altern mit, außer beim
+ * Kampfende (`combatRounds` gesetzt).
+ */
+export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: number): void {
+  if (seconds === 0) return;
+  const before = loadTime(ctx);
+  const next = { ...before, seconds: clampGameSeconds(before.seconds + seconds) };
+  if (next.seconds === before.seconds) return;
+  save(ctx, next);
+  log(ctx, next, seconds, combatRounds);
+  if (combatRounds === undefined && seconds > 0) elapse(ctx, next.seconds - before.seconds);
+}
+
+/** Kampfende: gespielte Runden als Spielzeit (6 s je Runde, Wirkungen zählten schon je Zug). */
+export function advanceCombatTime(ctx: ConditionCtx, round: number): void {
+  if (round > 0) advanceTime(ctx, round * ROUND_SECONDS, round);
+}
+
+/** Nachrichten `time.*` (Rechte prüft actions.ts: nur SL). */
+export function handleTime(ctx: ConditionCtx, msg: TimeMessage): void {
+  switch (msg.type) {
+    case 'time.advance':
+      advanceTime(ctx, msg.seconds);
+      return;
+    case 'time.set': {
+      const next = { ...loadTime(ctx), seconds: msg.seconds };
+      save(ctx, next);
+      log(ctx, next, null);
+      return;
+    }
+    case 'time.show': {
+      const before = loadTime(ctx);
+      if (before.shown === msg.shown) return;
+      save(ctx, { ...before, shown: msg.shown });
+      return;
+    }
+  }
+}

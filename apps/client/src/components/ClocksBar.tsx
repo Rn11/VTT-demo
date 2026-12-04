@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { confirmDelete } from './ui';
 import { DeckItems, NewDeckForm } from './DecksBar';
 import { Icon } from './Icon';
+import { GameTimeBar } from './GameTimeBar';
 
 const SIZE = 44;
 const R = SIZE / 2 - 3;
@@ -171,6 +172,7 @@ export function ClocksBar() {
   const clocks = useGame((s) => s.clocks);
   const deckMap = useGame((s) => s.decks);
   const isGm = useGame((s) => s.me?.role === 'gm');
+  const hasTime = useGame((s) => s.time !== null);
   const [adding, setAdding] = useState<'clock' | 'deck' | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const deckRef = useRef<HTMLButtonElement>(null);
@@ -181,9 +183,10 @@ export function ClocksBar() {
   };
   const list = Object.values(clocks).sort((a, b) => a.createdAt - b.createdAt);
   const decks = Object.values(deckMap).sort((a, b) => a.createdAt - b.createdAt);
-  if (list.length === 0 && decks.length === 0 && !isGm) return null;
+  if (list.length === 0 && decks.length === 0 && !isGm && !hasTime) return null;
   return (
     <section className="clocks-bar" aria-label={t('clocksAndDecks')}>
+      <GameTimeBar />
       {list.length + decks.length > 0 && (
         <ul>
           {list.map((c) => (

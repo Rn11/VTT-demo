@@ -37,6 +37,7 @@ export function validDrawingShape(d: { kind: string; points: number[]; text: str
 import { combatMessages } from './combat';
 import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
+import { timeMessages } from './gametime';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
@@ -502,6 +503,8 @@ export const clientMessage = z.discriminatedUnion('type', [
 
   // Fortschrittsuhren (siehe clocks.ts)
   ...clockMessages,
+  // Spielzeit (siehe gametime.ts)
+  ...timeMessages,
   // Kartenstapel (siehe decks.ts)
   ...deckMessages,
   // Vorbereitete Begegnungen (siehe encounters.ts, nur SL)

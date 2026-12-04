@@ -13,6 +13,7 @@ import type {
 } from '@vtt/shared';
 import {
   audioForPlayer,
+  gameTimeForPlayer,
   clearReady,
   combineAdvantage,
   publicDarkZone,
@@ -344,6 +345,7 @@ export function buildSnapshot(
       data.adventure.combat,
       combatTokenCheck(viewer, data.tokens, ctx),
     ),
+    time: viewer.role === 'gm' ? data.adventure.time : gameTimeForPlayer(data.adventure.time),
     online,
     serverTime: now,
   };

@@ -211,6 +211,14 @@ In dunklen Szenen sehen Spieler nur, was ihre eigenen Figuren sehen. Wände und 
 
 Wichtig: Licht, Wände und Sichtlinien sind Darstellung, kein Geheimnisschutz. Was Spieler wirklich nicht sehen dürfen, deckst du mit dem Nebel zu oder versteckst es.
 
+## Spielzeit
+
+Oben links über der Karte steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Abenteuern, Symbol je Tageszeit). Mit **+10 Min.**, **+1 Std.**, **+8 Std.** und **+1 Tag** stellst du sie vor, ✎ setzt Tag und Uhrzeit direkt. Das Auge blendet sie für Spieler ein; vorher sehen nur du sie und die Protokolleinträge.
+
+- **Rasten** der Gruppe kosten Zeit: kurze Rast 1 Stunde, lange Rast 8 Stunden.
+- **Kampfende** zählt die gespielten Runden mit 6 Sekunden je Runde.
+- **Zauber mit Dauer** (z. B. Schild des Glaubens, Mal des Jägers, Beschwörungen) laufen beim Vorstellen ab; die Konzentration endet dann. Direktes Setzen lässt Wirkungen unberührt.
+
 ## Uhren und Kartenstapel
 
 Über der Karte legst du mit **Fortschrittsuhr** und **Stapel** an:

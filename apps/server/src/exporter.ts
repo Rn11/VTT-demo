@@ -44,6 +44,7 @@ import {
   attackRiderSchema,
   attackRangeSchema,
   damageTypeSchema,
+  MAX_GAME_SECONDS,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -67,7 +68,14 @@ const idS = z.string().min(1).max(64);
 const exportSchema = z.object({
   format: z.literal(FORMAT),
   version: z.literal(VERSION),
-  adventure: z.object({ name: z.string().min(1).max(120), activeSceneId: idS.nullable() }),
+  adventure: z.object({
+    name: z.string().min(1).max(120),
+    activeSceneId: idS.nullable(),
+    /** Spielzeit (ältere Exporte ohne). */
+    time: z
+      .object({ seconds: z.number().int().min(0).max(MAX_GAME_SECONDS), shown: z.boolean() })
+      .optional(),
+  }),
   assets: z
     .array(
       z.object({
@@ -344,7 +352,11 @@ export function exportAdventure(
   const json: ExportData = {
     format: FORMAT,
     version: VERSION,
-    adventure: { name: data.adventure.name, activeSceneId: data.adventure.activeSceneId },
+    adventure: {
+      name: data.adventure.name,
+      activeSceneId: data.adventure.activeSceneId,
+      time: data.adventure.time,
+    },
     assets,
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
     tokens: data.tokens.map(({ ownerPlayerId: _o, ...t }) => t),
@@ -497,8 +509,15 @@ async function writeImport(
   const now = Date.now();
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, created_at) VALUES (?, ?, ?, ?, ?)',
-    ).run(advId, gmId, parsed.adventure.name, inviteToken, now);
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(
+      advId,
+      gmId,
+      parsed.adventure.name,
+      inviteToken,
+      JSON.stringify(parsed.adventure.time ?? {}),
+      now,
+    );
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(

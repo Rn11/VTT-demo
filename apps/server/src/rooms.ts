@@ -5,12 +5,13 @@ import type {
   Combatant,
   EntityKind,
   EntityMap,
+  GameTime,
   Message,
   ServerMessage,
   Snapshot,
   Token,
 } from '@vtt/shared';
-import { audioForPlayer, isDarkBurned } from '@vtt/shared';
+import { audioForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, getOne, loadAdventureData, toScene, toToken } from './repo';
 import {
@@ -314,6 +315,12 @@ export class Rooms {
       const visible = c.viewer.role === 'gm' ? state : forPlayers;
       this.send(c, { type: 'audio', state: visible, serverTime: Date.now() });
     }
+  }
+
+  broadcastTime(adventureId: string, time: GameTime): void {
+    const forPlayers = gameTimeForPlayer(time);
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'time', state: c.viewer.role === 'gm' ? time : forPlayers });
   }
 
   broadcastCombat(adventureId: string, combat: Combat): void {

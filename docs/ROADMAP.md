@@ -201,5 +201,8 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 75. ✓ **[+] Stabilitätswürfe (Call of Cthulhu, Delta Green):** Probe „Stabilität“ mit Verlust Erfolg/Misserfolg
     (z. B. 0/1W6); Server würfelt den Verlust, zieht ihn vom Bogen ab. CoC: Patzer = höchster Verlust, ab 5 Hinweis auf
     vorübergehenden Wahnsinn. Delta Green: Bruchpunkt erreicht → neuer Bruchpunkt = STA − WIL. 0 STA = wahnsinnig.
+76. ✓ **[+] Spielzeit:** Uhr der Spielwelt je Abenteuer (Tag + Uhrzeit, Symbol je Tageszeit). SL stellt vor
+    (+10 Min. … +1 Tag) oder setzt sie, blendet sie für Spieler ein. Gruppenrast 1 bzw. 8 Std., Kampfende Runden × 6 s.
+    Vorstellen lässt Zauber und Beschwörungen mit Dauer ablaufen (Konzentration endet). Export/Import inklusive.
 
 ## Später / offen

@@ -702,6 +702,31 @@ kbd {
   color: #f3e6c8;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
+.game-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 10px;
+  border-radius: 999px;
+  background: rgba(20, 14, 8, 0.78);
+  color: #f3e6c8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  font-size: 0.85rem;
+}
+.game-time-now {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.game-time-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.game-time-actions .icon {
+  color: inherit;
+}
 .clock-hidden {
   outline: 1px dashed #c9a0ff;
   opacity: 0.85;

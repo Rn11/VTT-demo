@@ -289,6 +289,25 @@ export function tickSummons(ctx: ConditionCtx, caster: string): boolean {
   return concentrationExpired;
 }
 
+/**
+ * Spielzeit vergeht (gametime.ts): Beschwörungen mit Dauer altern um `rounds` Runden.
+ * Liefert Wirker, deren Konzentrations-Beschwörung dabei abgelaufen ist.
+ */
+export function elapseSummons(ctx: ConditionCtx, rounds: number): string[] {
+  const expired: string[] = [];
+  for (const tok of summonTokens(ctx)) {
+    const s = tok.summon!;
+    if (s.rounds === null) continue;
+    if (s.rounds > rounds) {
+      writeSummon(ctx, tok.id, { ...s, rounds: s.rounds - rounds });
+      continue;
+    }
+    if (SUMMONS[s.key].concentration && s.caster) expired.push(s.caster);
+    removeSummon(ctx, tok);
+  }
+  return expired;
+}
+
 /** Kampfende: Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) laufen ab. */
 export function endCombatSummons(ctx: ConditionCtx): void {
   for (const tok of summonTokens(ctx))

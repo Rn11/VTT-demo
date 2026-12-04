@@ -1,6 +1,7 @@
 import {
   BUFFS,
   buffEconomy,
+  elapseBuffList,
   tickBuffList,
   withBuff,
   type BuffEconomy,
@@ -97,6 +98,17 @@ export function tickBuffs(ctx: ConditionCtx, caster: string): boolean {
     if (!list.some((b) => b.caster === caster)) continue;
     const next = tickBuffList(list, caster);
     expired ||= next.expired;
+    write(ctx, tok, next.buffs);
+  }
+  return expired;
+}
+
+/** Spielzeit vergeht: alle Wirkungen altern um `rounds`; liefert Wirker abgelaufener Wirkungen. */
+export function elapseBuffs(ctx: ConditionCtx, rounds: number): string[] {
+  const expired: string[] = [];
+  for (const tok of buffedTokens(ctx)) {
+    const next = elapseBuffList(tok.buffs ?? [], rounds);
+    expired.push(...next.expired);
     write(ctx, tok, next.buffs);
   }
   return expired;
