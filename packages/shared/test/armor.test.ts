@@ -207,8 +207,8 @@ describe('Rüstungsregeln: Heimlichkeit, Stärke, Magierrüstung', () => {
   });
 
   it('Lange Rast beendet die Magierrüstung', () => {
-    const c = sheet({ mageArmor: true, hpMax: 10, hp: 3 });
-    expect(restSheet(c, 'long').values['mageArmor']).toBe(false);
+    const c = sheet({ mageArmor: true, hpMax: 10, hp: 3, dex: 14, acAuto: true, ac: 15 });
+    expect(restSheet(c, 'long').values).toMatchObject({ mageArmor: false, ac: 12 });
     expect(restSheet(c, 'short').values['mageArmor']).toBe(true);
   });
 });

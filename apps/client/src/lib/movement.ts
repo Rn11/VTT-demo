@@ -1,4 +1,5 @@
 import {
+  armorSpeedPenalty,
   buffSpeedFactor,
   speedFromValues,
   turnSpeed,
@@ -27,8 +28,8 @@ function combatantToken(s: GameState, c: Combatant): Token | undefined {
 export function moveBudget(s: GameState, c: Combatant): MoveBudget {
   const tok = combatantToken(s, c);
   const charId = tok?.characterId ?? c.characterId;
-  const values = charId ? s.characters[charId]?.values : undefined;
-  const raw = speedFromValues(values, tok?.conditions ?? []);
+  const sheet = charId ? s.characters[charId] : undefined;
+  const raw = speedFromValues(sheet?.values, tok?.conditions ?? [], armorSpeedPenalty(sheet));
   const base = raw === null ? null : raw * buffSpeedFactor(tok?.buffs);
   const dash = c.dash ?? false;
   return {
