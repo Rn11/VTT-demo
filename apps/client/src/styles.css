@@ -1430,6 +1430,10 @@ legend {
   align-items: center;
   gap: 4px;
 }
+.sheet-item .uses .dawn {
+  cursor: help;
+  font-size: 0.85em;
+}
 /* Zauberplätze und Rast */
 .slot-grid {
   display: grid;

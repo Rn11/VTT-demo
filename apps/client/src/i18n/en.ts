@@ -798,6 +798,8 @@ export const en: Dict = {
   logTimeHours: '{n} h pass – now day {day}, {clock}.',
   logTimeDays: '{n} day(s) pass – now day {day}, {clock}.',
   logTimeRounds: 'The fight lasted {n} round(s) – now day {day}, {clock}.',
+  logDawnRecharge: '🌅 Dawn – {name}: {items} charges.',
+  itemDawnRecharge: 'Recharges at dawn',
   logTimeSet: 'Game time set: day {day}, {clock}.',
   logPartyRestLong: 'The party takes a long rest.',
   itemNewItem: 'Item',

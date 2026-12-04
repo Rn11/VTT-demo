@@ -2,6 +2,7 @@ import {
   ROUND_SECONDS,
   clampGameSeconds,
   clockText,
+  dawnsBetween,
   normalizeGameTime,
   stepUnit,
   timeParts,
@@ -13,6 +14,7 @@ import type { ConditionCtx } from './conditions';
 import { elapseBuffs } from './buffs';
 import { elapseSummons } from './summons';
 import { endConcentration } from './concentration';
+import { rechargeDawn } from './recharge';
 
 /**
  * Spielzeit auf dem Server (shared/gametime.ts): gespeichert in `adventures.game_time`.
@@ -71,7 +73,7 @@ function elapse(ctx: ConditionCtx, seconds: number): void {
 
 /**
  * Zeit vorstellen (negativ = zurückstellen, ohne Ablauf). Wirkungen altern mit, außer beim
- * Kampfende (`combatRounds` gesetzt).
+ * Kampfende (`combatRounds` gesetzt). Jede überschrittene Morgendämmerung lädt Gegenstände auf.
  */
 export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: number): void {
   if (seconds === 0) return;
@@ -80,6 +82,8 @@ export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: n
   if (next.seconds === before.seconds) return;
   save(ctx, next);
   log(ctx, next, seconds, combatRounds);
+  // Morgendämmerung: Ladungen magischer Gegenstände (nur beim Vorstellen).
+  rechargeDawn(ctx, dawnsBetween(before.seconds, next.seconds));
   if (combatRounds === undefined && seconds > 0) elapse(ctx, next.seconds - before.seconds);
 }
 

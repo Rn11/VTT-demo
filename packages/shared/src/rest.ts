@@ -1,6 +1,7 @@
 import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber } from './sheets';
 import { slotKey, spellSlots } from './uses';
+import { dawnRecharge } from './recharge';
 import { DND_CLASSES, pactSlots } from './levelup-data';
 import { parseClasses } from './levelup';
 import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
@@ -156,12 +157,16 @@ function pactRefill(values: Values): Values {
 }
 
 /**
- * Rast. Kurz: Kurzrast-Merkmale, Paktmagie. Lang: alle Nutzungen und Zauberplätze,
+ * Rast. Kurz: Kurzrast-Merkmale, Paktmagie. Lang: alle Nutzungen (außer Gegenständen, die bei
+ * Morgendämmerung aufladen – recharge.ts) und Zauberplätze,
  * TP voll, temporäre TP weg, halbe Trefferwürfel zurück, Erschöpfung −1, Todesrettungen auf 0.
  */
 export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; values: Values } {
   const items = c.items.map((it) =>
-    it.usesMax !== null && it.uses !== it.usesMax && (kind === 'long' || refreshesOnShortRest(it))
+    it.usesMax !== null &&
+    it.uses !== it.usesMax &&
+    !dawnRecharge(it) &&
+    (kind === 'long' || refreshesOnShortRest(it))
       ? { ...it, uses: it.usesMax }
       : it,
   );

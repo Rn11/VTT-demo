@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
-import { DAMAGE_TYPE_TEMPLATE, type Character, type SheetItem } from '@vtt/shared';
+import { DAMAGE_TYPE_TEMPLATE, dawnRecharge, type Character, type SheetItem } from '@vtt/shared';
 import {
   ARMOR_TEMPLATES,
   ATTUNE_MAX,
@@ -56,6 +56,12 @@ function newItem(kind: Kind): SheetItem {
 }
 
 /** Leeres Feld → null, sonst ganze Zahl im Bereich. */
+/** Hinweis „lädt bei Morgendämmerung auf“ samt Würfel (z. B. 1W6+1). */
+function dawnTitle(it: SheetItem): string {
+  const roll = dawnRecharge(it)?.roll;
+  return roll ? `${t('itemDawnRecharge')} (+${germanExpression(roll)})` : t('itemDawnRecharge');
+}
+
 function parseCount(raw: string, max: number): number | null {
   if (raw.trim() === '') return null;
   const n = Math.trunc(Number(raw));
@@ -258,6 +264,16 @@ export function SheetItems({ c, kind, editable }: Props) {
                     patch(index, { usesMax: max, ...(cur === null ? { uses: max } : {}) });
                   }}
                 />
+                {dawnRecharge(it) && (
+                  <span
+                    className="dawn"
+                    role="img"
+                    title={dawnTitle(it)}
+                    aria-label={dawnTitle(it)}
+                  >
+                    🌅
+                  </span>
+                )}
                 {editable && it.uses !== null && (
                   <>
                     <button
