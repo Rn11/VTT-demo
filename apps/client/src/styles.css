@@ -702,6 +702,49 @@ kbd {
   color: #f3e6c8;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
+.game-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 999px;
+  background: rgba(10, 8, 6, 0.45);
+  color: #f3e6c8;
+  font-size: 0.85rem;
+}
+.game-time-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.game-time-form input[type='number'] {
+  width: 5em;
+}
+.game-time-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.game-time-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.game-time-actions .icon {
+  color: inherit;
+}
 .clock-hidden {
   outline: 1px dashed #c9a0ff;
   opacity: 0.85;

@@ -29,6 +29,7 @@ import { endConcentration, endReadied } from './concentration';
 import { combatBuffCasters, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
 import { monsterTurnStart, useLegendary } from './legendary';
+import { advanceCombatTime } from './gametime';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
 
@@ -285,6 +286,8 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
         endConcentration(conditionCtx(ctx), key, 'expired');
       // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
       endCombatSummons(conditionCtx(ctx));
+      // Abgelaufene Runden zählen als Spielzeit (6 s je Runde).
+      advanceCombatTime(conditionCtx(ctx), combat.round);
       return;
     case 'combat.add': {
       if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)

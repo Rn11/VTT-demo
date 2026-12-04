@@ -74,9 +74,9 @@ Dunkel verdeckte Bereiche der Karte sind noch nicht aufgedeckt. Die SL deckt sie
 
 In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du eine eigene Figur, siehst du nur, was sie sieht. Hat sie Dunkelsicht, Blindsicht oder Wahre Sicht, siehst du in ihrem Umkreis auch ohne Licht; mit Erschütterungssinn spürst du dort zumindest die Figuren. Unsichtbare Gegner zeigt die Karte nur, wenn deine Figur sie mit einem solchen Sinn wahrnimmt. Magische Dunkelheit erscheint als schwarzer Kreis; was darin steht, siehst du nur mit Blindsicht, Erschütterungssinn oder Wahrer Sicht. Wirkst du selbst „Dunkelheit“, setzt du sie unter **Zeichnen → Magische Dunkelheit** mit einem Klick; sie endet mit deiner Konzentration. Wände und geschlossene Türen versperren die Sicht. Türen öffnest und schließt du mit einem Klick auf den runden Griff.
 
-### Uhren und Kartenstapel
+### Spielzeit, Uhren und Kartenstapel
 
-Über der Karte stehen Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
+Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Spielwelt. Über der Karte stehen außerdem Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
 
 ## Eigener Charakter
 

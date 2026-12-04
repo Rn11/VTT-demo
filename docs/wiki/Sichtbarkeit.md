@@ -35,14 +35,15 @@ einem Spieler-Cookie. Die Spielleitung sieht alles, Spieler nur das Freigegebene
 
 Weitere Filter außerhalb von `visibleEntity`:
 
-| Was                 | Funktion                             | Regel für Spieler                                                                                                                                           |
-| ------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Protokoll           | `visibleMessage`                     | verdeckte Nachrichten (`hidden`) nur für den Autor (`authorId === playerId`) und die Spielleitung                                                           |
-| Kampf               | `visibleCombat`                      | verdeckte Teilnehmer entfernt; ist ein verdeckter Teilnehmer am Zug, ist `currentId` `null`; Aufladung und legendäre Vorräte (`stripMonsterState`) entfernt |
-| Audio               | `audioForPlayer` (`shared/audio.ts`) | Playlists gekürzt: Spieler sehen nur den aktuellen Titel, keine kommenden                                                                                   |
-| Ping/Lineal         | `pointers.ts`                        | flüchtig; nur Signale der aktiven Szene an Spieler, Vorbereitungsszene nur SL                                                                               |
-| Bauplan (Baukasten) | `mapbuild.ts`                        | nie im Szenen-Objekt; nur per `GET …/scenes/:id/layout` für die eigene SL                                                                                   |
-| Snapshot            | `buildSnapshot`                      | wendet alles oben auf einmal an; `me` enthält Rolle und eigene ID                                                                                           |
+| Was                 | Funktion                                   | Regel für Spieler                                                                                                                                           |
+| ------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Protokoll           | `visibleMessage`                           | verdeckte Nachrichten (`hidden`) nur für den Autor (`authorId === playerId`) und die Spielleitung                                                           |
+| Kampf               | `visibleCombat`                            | verdeckte Teilnehmer entfernt; ist ein verdeckter Teilnehmer am Zug, ist `currentId` `null`; Aufladung und legendäre Vorräte (`stripMonsterState`) entfernt |
+| Audio               | `audioForPlayer` (`shared/audio.ts`)       | Playlists gekürzt: Spieler sehen nur den aktuellen Titel, keine kommenden                                                                                   |
+| Spielzeit           | `gameTimeForPlayer` (`shared/gametime.ts`) | `null`, solange die SL sie nicht einblendet; Protokolleinträge dazu dann `hidden`                                                                           |
+| Ping/Lineal         | `pointers.ts`                              | flüchtig; nur Signale der aktiven Szene an Spieler, Vorbereitungsszene nur SL                                                                               |
+| Bauplan (Baukasten) | `mapbuild.ts`                              | nie im Szenen-Objekt; nur per `GET …/scenes/:id/layout` für die eigene SL                                                                                   |
+| Snapshot            | `buildSnapshot`                            | wendet alles oben auf einmal an; `me` enthält Rolle und eigene ID                                                                                           |
 
 Systemmeldungen, die etwas Verdecktes betreffen, werden mit `hidden` erzeugt (z. B. „Effekt … endet“ bei verdecktem
 Teilnehmer in `combat.ts`, `announceExpired`). Initiative-Würfe verdeckter Teilnehmer sind ebenfalls `hidden`.

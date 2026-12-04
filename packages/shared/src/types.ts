@@ -5,6 +5,7 @@ import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
 import type { Clock } from './clocks';
+import type { GameTime } from './gametime';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
 import type { JournalEntry } from './journal';
@@ -404,6 +405,8 @@ export interface Snapshot {
   messages: Message[];
   audio: AudioState;
   combat: Combat;
+  /** Spielzeit (Spieler: null, solange die SL sie nicht einblendet). */
+  time: GameTime | null;
   online: string[];
   serverTime: number;
 }
@@ -438,6 +441,7 @@ export type ServerMessage =
   | { type: 'ping'; from: string; sceneId: string; x: number; y: number; focus: boolean }
   | { type: 'ruler'; from: string; sceneId: string; line: RulerLine | null }
   | { type: 'combat'; state: Combat }
+  | { type: 'time'; state: GameTime | null }
   | { type: 'presence'; online: string[] }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
   | { type: 'tableResult'; tableId: string; index: number; hidden: boolean }

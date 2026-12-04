@@ -39,6 +39,7 @@ import type {
   DarkZone,
   CompendiumEntry,
   CompendiumData,
+  GameTime,
 } from '@vtt/shared';
 import {
   compendiumDataSchema,
@@ -46,6 +47,7 @@ import {
   EMPTY_FOG,
   SCENE_PARTICLES,
   WEATHERS,
+  normalizeGameTime,
   upgradeAudio,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -73,6 +75,7 @@ export interface AdventureRow {
   activeSceneId: string | null;
   audio: AudioState;
   combat: Combat;
+  time: GameTime;
 }
 
 export function toAdventureRow(r: Row): AdventureRow {
@@ -84,6 +87,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     activeSceneId: strOrNull(r.active_scene_id),
     audio: upgradeAudio(parseJson<unknown>(r.audio, {})),
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
+    time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
   };
 }
 

@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   audio TEXT NOT NULL DEFAULT '{}',
   combat TEXT NOT NULL DEFAULT '{}',
   concentration TEXT NOT NULL DEFAULT '{}',
+  game_time TEXT NOT NULL DEFAULT '{}',
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS players (
@@ -242,6 +243,8 @@ function migrate(db: Db): void {
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
+  // Spielzeit (gametime.ts).
+  ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
 }
 
 /** Führt `fn` in einer Transaktion aus. */

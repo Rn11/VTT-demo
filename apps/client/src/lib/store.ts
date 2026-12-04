@@ -5,6 +5,7 @@ import type {
   AudioState,
   Character,
   Combat,
+  GameTime,
   EntityKind,
   Handout,
   Me,
@@ -101,6 +102,8 @@ export interface GameState {
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
+  /** Spielzeit (Spieler: null, solange verdeckt). */
+  time: GameTime | null;
   online: string[];
   /** serverzeit − lokale Zeit in ms */
   serverOffset: number;
@@ -195,6 +198,7 @@ const empty = {
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
+  time: null,
   online: [],
   serverOffset: 0,
   errors: [],
@@ -265,6 +269,7 @@ export const useGame = create<GameState>((set, get) => ({
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,
+          time: s.time,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
@@ -329,6 +334,9 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'combat':
         set({ combat: msg.state });
+        return;
+      case 'time':
+        set({ time: msg.state });
         return;
       case 'ping': {
         const { type: _t, ...p } = msg;

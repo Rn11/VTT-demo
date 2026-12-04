@@ -62,6 +62,7 @@ import {
   attunedCount,
   buffMaxTargets,
   buffRollTerm,
+  REST_SECONDS,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -94,6 +95,7 @@ import { planRelease } from './standard';
 import { dragGrappled } from './maneuver';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
+import { advanceTime, handleTime, type TimeMessage } from './gametime';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
@@ -642,6 +644,11 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       { ...cc, activeSceneId: adv.activeSceneId, viewer: conn.viewer },
       msg as DarkZoneMessage,
     );
+    return;
+  }
+
+  if (msg.type.startsWith('time.')) {
+    handleTime(conditionCtxOf(ctx), msg as TimeMessage);
     return;
   }
 
@@ -1284,6 +1291,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         characterName: null,
         target: null,
       });
+      // Rast kostet Spielzeit (1 bzw. 8 Stunden), Wirkungen laufen dabei ab.
+      advanceTime(conditionCtxOf(ctx), REST_SECONDS[msg.kind]);
       return;
     }
     case 'character.levelUp': {

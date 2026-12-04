@@ -30,6 +30,7 @@ import { PlayersPanel } from '../components/PlayersPanel';
 import { CombatPanel } from '../components/CombatPanel';
 import { TablesPanel } from '../components/TablesPanel';
 import { ClocksBar } from '../components/ClocksBar';
+import { GameTimeBar } from '../components/GameTimeBar';
 import { Icon, type IconName } from '../components/Icon';
 import { JournalPanel } from '../components/JournalPanel';
 import { CompendiumPanel } from '../components/CompendiumPanel';
@@ -189,6 +190,7 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
       ) : (
         <span className="muted">{active?.name}</span>
       )}
+      <GameTimeBar />
       <span className="grow" />
       {status === 'offline' && <span className="badge warn">{t('offline')}</span>}
       <ul className="presence" aria-label={t('tabPlayers')}>
