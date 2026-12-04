@@ -49,9 +49,17 @@ export function exhaustionDisadvantage(level: number, kind: ExhaustionRoll): boo
   return level >= (kind === 'check' ? EXHAUSTION_CHECKS : EXHAUSTION_ATTACKS_SAVES);
 }
 
-/** Modus für einen Wurf: Nachteil durch Erschöpfung hebt Vorteil auf. */
-export function exhaustionMode(base: Advantage, level: number, kind: ExhaustionRoll): Advantage {
-  if (!exhaustionDisadvantage(level, kind)) return base;
+/**
+ * Modus für einen Wurf: Nachteil durch Erschöpfung (oder `extra`, z. B. Rüstung bei Heimlichkeit)
+ * hebt Vorteil auf. Mehrere Nachteile zählen wie einer.
+ */
+export function exhaustionMode(
+  base: Advantage,
+  level: number,
+  kind: ExhaustionRoll,
+  extra = false,
+): Advantage {
+  if (!extra && !exhaustionDisadvantage(level, kind)) return base;
   return base === 'advantage' ? 'normal' : 'disadvantage';
 }
 
@@ -83,9 +91,13 @@ export function exhaustedExpression(
   expression: string,
   level: number,
   kind: ExhaustionRoll,
+  extra = false,
 ): string {
-  if (!exhaustionDisadvantage(level, kind)) return expression;
-  return withAdvantage(expression, exhaustionMode(expressionAdvantage(expression), level, kind));
+  if (!extra && !exhaustionDisadvantage(level, kind)) return expression;
+  return withAdvantage(
+    expression,
+    exhaustionMode(expressionAdvantage(expression), level, kind, extra),
+  );
 }
 
 /**

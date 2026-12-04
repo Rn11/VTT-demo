@@ -1,5 +1,6 @@
 import {
   adjacent,
+  armorSpeedPenalty,
   exceedsSpeed,
   metersPerCell,
   moveMeters,
@@ -67,7 +68,8 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant): number | null {
   const charId = t.characterId ?? c.characterId;
   if (!charId) return null;
   const ch = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
-  const base = speedFromValues(ch?.values, t.conditions);
+  // Schwere Rüstung ohne genug Stärke: −3 m (Zwerge ausgenommen).
+  const base = speedFromValues(ch?.values, t.conditions, armorSpeedPenalty(ch));
   // Hast verdoppelt, Verlangsamen halbiert die Bewegungsrate.
   return base === null ? null : base * buffSpeedFactor(t.buffs);
 }

@@ -352,6 +352,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     target: z.number().int().min(0).max(1000).optional(),
     /** Art des W20-Wurfs (Attribut, Angriff, Rettung): Server baut Nachteil aus Erschöpfung ein. */
     rollKind: z.enum(['check', 'attack', 'save']).optional(),
+    /** Bogenfeld des Wurfs (z. B. `stealth`: Server baut Rüstungs-Nachteil ein). */
+    field: z.string().max(60).optional(),
     /** Angriff: Wurf gegen die RK der Ziele prüfen, bei Treffer `damage` würfeln (Krit doppelt). */
     attack: z
       .object({

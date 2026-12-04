@@ -6,6 +6,7 @@ import { DND_CLASSES, pactSlots } from './levelup-data';
 import { parseClasses } from './levelup';
 import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
 import { openPreparation } from './prepare';
+import { MAGE_ARMOR_KEY, computeAc } from './armor';
 
 /**
  * Rast (kurz/lang) und Trefferwürfel (D&D 5e, SRD 5.1).
@@ -184,6 +185,11 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
     if (ex > 0) values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
     if (nonNeg(c.values['deathSuccess'])) values['deathSuccess'] = 0;
     if (nonNeg(c.values['deathFail'])) values['deathFail'] = 0;
+    // Magierrüstung hält 8 Stunden: nach der langen Rast ist sie verflogen.
+    if (values[MAGE_ARMOR_KEY] === true) {
+      values[MAGE_ARMOR_KEY] = false;
+      if (values['acAuto'] === true) values['ac'] = computeAc({ ...c, values }).ac;
+    }
   }
   if (REST_HEAL_TEMPLATES.has(c.templateId)) {
     // Nach dem Abbau der Erschöpfung: TP bis zum dann wirksamen Maximum.

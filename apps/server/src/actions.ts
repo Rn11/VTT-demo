@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import {
+  STEALTH_KEY,
   EXHAUSTION_DEAD,
   effectiveHpMax,
   exhaustedExpression,
@@ -958,8 +959,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
         throw new ActionError('alreadyPlaced');
       const owner = c.ownerPlayerId
         ? (db.prepare('SELECT color FROM players WHERE id = ?').get(c.ownerPlayerId) as
-            | { color: string }
-            | undefined)
+            { color: string } | undefined)
         : undefined;
       const id = newId();
       db.prepare(
@@ -1482,14 +1482,16 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       const characterName = speakerName(ctx, msg.as);
       // W20-Wurf vom Bogen: Erschöpfung des Sprechers gibt Nachteil (Attribut ab 1, sonst ab 3).
       // Segnen/Verderben: ±1W4 auf Angriffs- und Rettungswürfe vom Bogen.
-      const plainExpression = (m: typeof msg): string =>
-        m.rollKind && m.as
-          ? exhaustedExpression(
-              m.expression,
-              attacker({ db, advId }, null, m.as).exhaustion,
-              m.rollKind,
-            ) + (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as)))
-          : m.expression;
+      // Heimlichkeit in Rüstung mit Nachteil (Bogenfeld `stealth`).
+      const plainExpression = (m: typeof msg): string => {
+        if (!m.rollKind || !m.as) return m.expression;
+        const who = attacker({ db, advId }, null, m.as);
+        const armorDis = m.rollKind === 'check' && m.field === STEALTH_KEY && who.stealthDis;
+        return (
+          exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis) +
+          (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as)))
+        );
+      };
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
         const attackCtx = {

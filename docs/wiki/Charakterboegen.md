@@ -219,11 +219,16 @@ Das erste Anlegen setzt den Haken **RK aus Ausrüstung** (Abschnitt Kampf). Dann
 
 - **Leicht:** Grundwert + GE-Modifikator. **Mittelschwer:** + GE, höchstens +2. **Schwer:** ohne GE.
 - **Schild:** +2 (bzw. eigener Wert).
-- **Ohne Rüstung:** 10 + GE; **Barbar** 10 + GE + KO (Schild erlaubt), **Mönch** 10 + GE + WE (nur ohne Schild), **Zauberer (Drachenblut)** 13 + GE. Bei mehreren Klassen zählt das Beste.
+- **Ohne Rüstung:** 10 + GE; **Barbar** 10 + GE + KO (Schild erlaubt), **Mönch** 10 + GE + WE (nur ohne Schild), **Zauberer (Drachenblut)** 13 + GE, **Magierrüstung** 13 + GE (Schild erlaubt). Bei mehreren zählt das Beste.
 
-Über dem Inventar steht die Aufschlüsselung, z. B. „Rüstungsklasse 17 = Kettenhemd 13 GE +2 + Schild +2 (automatisch)“, dazu Hinweise: **⚠ ST 15 nötig: Bewegung −3 m** (schwere Rüstung, zu wenig Stärke) und **⚠ Nachteil auf Heimlichkeit**. Beides ist nur ein Hinweis, der Server verlangsamt oder würfelt nichts automatisch.
+Über dem Inventar steht die Aufschlüsselung, z. B. „Rüstungsklasse 17 = Kettenhemd 13 GE +2 + Schild +2 (automatisch)“, dazu Hinweise, die der Server auch anwendet (egal ob die RK automatisch ist):
 
-**Selbst eintragen:** Wer die RK von Hand ändert (Zauber wie Magierrüstung, Hausregeln), schaltet die Automatik ab; der Haken lässt sich jederzeit wieder setzen. Alte Bögen ohne angelegte Rüstung bleiben, wie sie sind, bis jemand etwas anlegt oder den Haken setzt.
+- **⚠ ST 15 nötig: Bewegung −3 m:** schwere Rüstung mit zu wenig Stärke senkt die Bewegung im Kampf um 3 m (vor einer Halbierung durch Erschöpfung). **Zwerge** (Volk enthält „Zwerg“/„Dwarf“) sind ausgenommen.
+- **⚠ Nachteil auf Heimlichkeit:** Heimlichkeit vom Bogen, angeforderte Heimlichkeitsproben und die Standardaktion Verstecken würfeln mit Nachteil. Vorteil hebt ihn auf; mit Erschöpfung zusammen bleibt es ein Nachteil.
+
+**🔮 Magierrüstung:** Steht der Zauber „Magierrüstung“ (bzw. „Mage Armor“) einsatzbereit im Bogen und ist keine Rüstung angelegt, zeigt die Aufschlüsselung **Magierrüstung wirken**. Das verbraucht den niedrigsten freien Zauberplatz (ohne eingetragene Plätze nichts, z. B. Schriftrolle), schaltet die RK-Automatik ein und rechnet 13 + GE. Die Wirkung endet beim Anlegen einer Rüstung, mit einer langen Rast oder per **Beenden**.
+
+**Selbst eintragen:** Wer die RK von Hand ändert (andere Zauber, Hausregeln), schaltet die Automatik ab; der Haken lässt sich jederzeit wieder setzen. Alte Bögen ohne angelegte Rüstung bleiben, wie sie sind, bis jemand etwas anlegt oder den Haken setzt.
 
 ### Magische Gegenstände (D&D 5e)
 
