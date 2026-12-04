@@ -213,6 +213,19 @@ const TEXTS = {
     'Diese Zauberwahl passt nicht zur Klassenstufe.',
     'This spell choice does not fit the class level.',
   ],
+  prepareTooMany: [
+    'So viele Zauber kann der Charakter nicht vorbereiten.',
+    'This character cannot prepare that many spells.',
+  ],
+  prepareUnknown: [
+    'Diese Zauber kann der Charakter nicht vorbereiten.',
+    'This character cannot prepare these spells.',
+  ],
+  prepareLocked: [
+    'Zauber neu vorbereiten geht erst nach einer langen Rast.',
+    'Spells can only be prepared again after a long rest.',
+  ],
+  spellNotPrepared: ['Dieser Zauber ist nicht vorbereitet.', 'This spell is not prepared.'],
   levelUpUnsupported: [
     'Für diesen Bogen gibt es keinen Stufenaufstieg.',
     'This sheet has no level-up.',

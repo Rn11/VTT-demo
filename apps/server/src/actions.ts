@@ -68,6 +68,8 @@ import {
   buffMaxTargets,
   buffRollTerm,
   REST_SECONDS,
+  keepPrepared,
+  withoutPrepKeys,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -141,7 +143,13 @@ import {
   startConcentration,
   syncConcentration,
 } from './concentration';
-import { hitDieCharacter, partyCharacterIds, restCharacter, spendForRoll } from './uses';
+import {
+  hitDieCharacter,
+  partyCharacterIds,
+  prepareCharacter,
+  restCharacter,
+  spendForRoll,
+} from './uses';
 import { handleLevelUp } from './levelup';
 
 export class ActionError extends CodedError {}
@@ -1259,14 +1267,18 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       if (!isGm && (c.ownerPlayerId !== playerId || msg.ownerPlayerId !== undefined)) deny();
       if (msg.ownerPlayerId !== undefined) requirePlayer(ctx, msg.ownerPlayerId);
       let data: string | undefined;
-      const items = msg.items ? checkItemRolls(msg.items) : undefined;
+      const sentItems = msg.items ? checkItemRolls(msg.items) : undefined;
+      // Vorbereitete Zauber setzt nur `character.prepare` (Spieler); die SL darf direkt.
+      const items = sentItems && !isGm ? keepPrepared(c.items, sentItems) : sentItems;
       // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
       const sent = msg.values
         ? isGm
           ? msg.values
-          : Object.fromEntries(
-              Object.entries(msg.values).filter(
-                ([k]) => !(SENSES as readonly string[]).includes(k),
+          : withoutPrepKeys(
+              Object.fromEntries(
+                Object.entries(msg.values).filter(
+                  ([k]) => !(SENSES as readonly string[]).includes(k),
+                ),
               ),
             )
         : undefined;
@@ -1363,6 +1375,20 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
       });
       // Rast kostet Spielzeit (1 bzw. 8 Stunden), Wirkungen laufen dabei ab.
       advanceTime(conditionCtxOf(ctx), REST_SECONDS[msg.kind]);
+      return;
+    }
+    case 'character.prepare': {
+      const r = prepareCharacter(usesCtx, msg.id, msg.spells);
+      addMessage(ctx, {
+        kind: 'system',
+        text: `${r.c.name} bereitet ${r.count} Zauber vor.`,
+        i18n: { key: 'logPrepared', params: { name: r.c.name, n: String(r.count) } },
+        roll: null,
+        // Welche Zauber, steht nur im Bogen; NSC-Bögen kennen Spieler nicht.
+        hidden: r.c.ownerPlayerId === null,
+        characterName: null,
+        target: null,
+      });
       return;
     }
     case 'character.levelUp': {

@@ -249,6 +249,8 @@ export interface SheetItem {
   magic?: MagicProps;
   /** Eingestimmt (höchstens drei je Bogen). */
   attuned?: boolean;
+  /** Zauber (D&D 5e, vorbereitende Klassen): vorbereitet; fehlt = noch nie vorbereitet. */
+  prepared?: boolean;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */

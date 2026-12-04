@@ -38,7 +38,7 @@ const WIZARD_FIRST = 6;
 const WIZARD_PER_LEVEL = 2;
 
 /** Vorbereitende Klassen: Attributsmodifikator + Stufe (Paladin: halbe Stufe), mindestens 1. */
-const PREPARES: Partial<Record<DndClassKey, { ability: AsiAbility; half: boolean }>> = {
+export const PREPARES: Partial<Record<DndClassKey, { ability: AsiAbility; half: boolean }>> = {
   cleric: { ability: 'wis', half: false },
   druid: { ability: 'wis', half: false },
   paladin: { ability: 'cha', half: true },

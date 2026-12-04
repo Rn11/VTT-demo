@@ -1,0 +1,28 @@
+import type { Character, SheetItem } from './types';
+
+/**
+ * Markierungen vorbereiteter Zauber (ohne Abhängigkeiten, für Schnellwürfe und Verbrauch).
+ * Ohne Vorbereitung (alte Bögen) gilt alles als bereit; ab der ersten Vorbereitung (Merker
+ * `prepActive`, nur Server/SL) nur `prepared: true`. Gegenstände und Zaubertricks sind immer
+ * bereit. Regeln: prepare.ts.
+ */
+
+/** Merker im Bogen: es wurde schon vorbereitet. */
+export const PREP_ACTIVE_KEY = 'prepActive';
+/** Merker im Bogen: lange Rast (oder Aufstieg) erlaubt eine neue Vorbereitung. */
+export const PREP_OPEN_KEY = 'prepOpen';
+/** Diese Werte setzt nur der Server bzw. die Spielleitung. */
+export const PREP_KEYS: readonly string[] = [PREP_ACTIVE_KEY, PREP_OPEN_KEY];
+
+type Sheet = Pick<Character, 'values'>;
+
+/** Zauber, die vorbereitet werden (Fähigkeit mit Grad ≥ 1). */
+export const isPreparable = (it: Pick<SheetItem, 'kind' | 'level'>): boolean =>
+  it.kind === 'ability' && (it.level ?? 0) >= 1;
+
+/** Wurde schon vorbereitet? */
+export const preparationActive = (c: Sheet): boolean => Boolean(c.values[PREP_ACTIVE_KEY]);
+
+/** Ist der Eintrag einsatzbereit (nicht als unvorbereiteter Zauber gesperrt)? */
+export const isReady = (c: Sheet, it: SheetItem): boolean =>
+  !isPreparable(it) || !preparationActive(c) || it.prepared === true;

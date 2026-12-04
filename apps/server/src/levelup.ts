@@ -6,6 +6,8 @@ import {
   SHEET_ITEMS_MAX,
   planLevelUp,
   withHp,
+  openPreparation,
+  preparationActive,
   type Character,
   type ClientMessage,
   type Rng,
@@ -53,7 +55,9 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   // Drachenblut kommt zum Wurf; rückwirkende TP (KO-Erhöhung) stecken schon in plan.values.
   const gain = rolled.gain + plan.hpBonus;
   const detail = rolled.detail;
-  const values = { ...c.values, ...plan.values };
+  // Neue Stufe: vorbereitende Klassen dürfen gleich neu vorbereiten (neue Zauber, höhere Grenze).
+  const merged = { ...c.values, ...plan.values };
+  const values = preparationActive(c) ? openPreparation(c, merged) : merged;
   const next = { ...values, ...withHp(values, gain) };
   const withAc = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
   const data = JSON.stringify(withAc);
