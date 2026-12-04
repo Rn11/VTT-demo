@@ -157,6 +157,32 @@ describe('Zauber vorbereiten', () => {
     expect(again.values['prepOpen']).toBeUndefined();
   });
 
+  it('Stufenaufstieg öffnet neue Vorbereitung, neue Grenze', async () => {
+    const { a, id } = await setup();
+    await a.act(
+      { type: 'character.prepare', id, spells: ['Segnen'] },
+      (m) => charOf(m)?.id === id && charOf(m)!.values['prepActive'] === true,
+    );
+    const up = charOf(
+      await a.act(
+        { type: 'character.levelUp', id, cls: 'cleric', hp: 'average' },
+        (m) => charOf(m)?.id === id && charOf(m)!.values['class'] === 'Kleriker 2',
+      ),
+    )!;
+    expect(up.values['prepOpen']).toBe(true);
+    const after = charOf(
+      await a.act(
+        {
+          type: 'character.prepare',
+          id,
+          spells: ['Segnen', 'Wunden heilen', 'Lenkendes Geschoss'],
+        },
+        (m) => charOf(m)?.id === id && charOf(m)!.items[0]!.prepared === true,
+      ),
+    )!;
+    expect(flags(after)).toEqual([true, true, true]);
+  });
+
   it('fremder Bogen: nicht gefunden', async () => {
     const { b, id } = await setup();
     const r = await b.act({ type: 'character.prepare', id, spells: [] }, isError);
