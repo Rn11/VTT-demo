@@ -3,6 +3,7 @@ import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
 import type { Region } from './regions';
 import type { Pin } from './pins';
+import type { PartyStash } from './party';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
@@ -418,6 +419,8 @@ export interface Snapshot {
   combat: Combat;
   /** Spielzeit (Spieler: null, solange die SL sie nicht einblendet). */
   time: GameTime | null;
+  /** Gruppenkasse und Gruppeninventar (alle sehen sie). */
+  party: PartyStash;
   online: string[];
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
@@ -457,6 +460,7 @@ export type ServerMessage =
   /** Abgeschlossene Bewegung: Figur gleitet die Punkte ab (Start bis Ziel; undo = Rücknahme). */
   | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }
   | { type: 'time'; state: GameTime | null }
+  | { type: 'party'; state: PartyStash }
   | { type: 'presence'; online: string[] }
   /** Rückgängig-/Wiederholen-Schritte, nur an die Spielleitung. */
   | { type: 'history'; undo: number; redo: number }

@@ -7,6 +7,7 @@ import type {
   EntityMap,
   Explored,
   GameTime,
+  PartyStash,
   Message,
   ServerMessage,
   Snapshot,
@@ -369,6 +370,11 @@ export class Rooms {
     const forPlayers = gameTimeForPlayer(time);
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'time', state: c.viewer.role === 'gm' ? time : forPlayers });
+  }
+
+  /** Gruppenkasse/-inventar: alle am Tisch sehen dasselbe. */
+  broadcastParty(adventureId: string, party: PartyStash): void {
+    for (const c of this.connections(adventureId)) this.send(c, { type: 'party', state: party });
   }
 
   broadcastCombat(adventureId: string, combat: Combat): void {

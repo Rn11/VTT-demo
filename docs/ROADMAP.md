@@ -257,13 +257,16 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Klick öffnet den Text. Ideal für Raumbeschreibungen. (Foundry Map Notes, Fantasy Grounds Story-Pins)
     Umgesetzt: Pin mit eigenem Titel/Text und Symbol, verborgen oder aufgedeckt, SL verschiebt per Ziehen,
     Rückgängig, Export/Import. Offen: Verknüpfung mit Handout.
-90. **[+] Rückgängig/Wiederholen (Strg+Z/Strg+Y) für die SL:** Figuren bewegen/löschen/anlegen, Zeichnungen, Nebel,
+90. ✓ **[+] Rückgängig/Wiederholen (Strg+Z/Strg+Y) für die SL:** Figuren bewegen/löschen/anlegen, Zeichnungen, Nebel,
     Wände/Türen, Regionen; Verlauf je Szene im Server. (Owlbear Rodeo)
     Umgesetzt: Server merkt sich je Abenteuer 50 Schritte (geänderte Zeilen von Szene, Figuren, Zeichnungen), Knöpfe
     in der Werkzeugleiste. Bewusst ohne LP/Zustände (Bogen, Kampf) und ohne beschworene Figuren.
-91. **[+] Gruppenübersicht:** Alle Spielercharaktere auf einen Blick: TP, RK, passive Wahrnehmung, Zustände,
+91. ✓ **[+] Gruppenübersicht:** Alle Spielercharaktere auf einen Blick: TP, RK, passive Wahrnehmung, Zustände,
     Zauberplätze, Trefferwürfel; dazu Gruppenkasse und geteiltes Gruppeninventar. Spieler sehen nur, was #44 erlaubt.
     (Roll20 Party Tools, Fantasy Grounds Party Sheet)
+    Umgesetzt: Reiter „Gruppe“ mit Karte je Spielercharakter (TP-Balken, RK, PW, Zustände, Erschöpfung, Plätze, TW,
+    Münzen), Gruppenkasse (ein-/auszahlen, auch von/zum eigenen Bogen; SL verteilt gleichmäßig) und Gruppeninventar
+    (alle pflegen, „1 nehmen“ in den eigenen Bogen), Protokollzeilen, Export/Import. Offen: Kampfbeute (Belohnung) direkt in die Kasse.
 92. **[+] Bild zeigen (Bühne):** SL zeigt ein Handout/Bild bildschirmfüllend allen oder ausgewählten Spielern
     (sanfte Überblendung, Schließen per Klick). Dazu „Ansicht aller auf meinen Ausschnitt“. (Roll20 Show to Players,
     Foundry Show Players, Alchemy)

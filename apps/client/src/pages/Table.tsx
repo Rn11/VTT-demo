@@ -23,6 +23,7 @@ import { historyKeyFor, isTypingTarget, nextTabIndex, shortcutFor } from '../lib
 import { LogPanel } from '../components/LogPanel';
 import { HandoutsPanel } from '../components/HandoutsPanel';
 import { CharactersPanel } from '../components/CharactersPanel';
+import { PartyPanel } from '../components/PartyPanel';
 import { AudioPanel } from '../components/AudioPanel';
 import { ScenePanel } from '../components/ScenePanel';
 import { NotesPanel } from '../components/NotesPanel';
@@ -43,6 +44,7 @@ const TABS: { id: Tab; label: TextKey; icon: IconName; gmOnly?: boolean }[] = [
   { id: 'combat', label: 'tabCombat', icon: 'swords' },
   { id: 'handouts', label: 'tabHandouts', icon: 'envelope' },
   { id: 'characters', label: 'tabCharacters', icon: 'shield' },
+  { id: 'party', label: 'tabParty', icon: 'chest' },
   { id: 'journal', label: 'tabJournal', icon: 'book' },
   { id: 'compendium', label: 'tabCompendium', icon: 'books' },
   { id: 'audio', label: 'tabAudio', icon: 'music' },
@@ -360,6 +362,7 @@ function Sidebar({
         {tab === 'combat' && <CombatPanel />}
         {tab === 'handouts' && <HandoutsPanel />}
         {tab === 'characters' && <CharactersPanel />}
+        {tab === 'party' && <PartyPanel />}
         {tab === 'journal' && <JournalPanel />}
         {tab === 'compendium' && <CompendiumPanel />}
         {tab === 'audio' && <AudioPanel />}

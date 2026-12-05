@@ -87,6 +87,14 @@ Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Sp
 
 Bögen, die der SL gehören oder anderen Spielern, siehst du nur, wenn sie einem Spieler zugewiesen sind, und dann nur lesend („Nur ansehen – gehört …“).
 
+## Gruppe
+
+Reiter **Gruppe**: alle Spielercharaktere auf einen Blick (TP-Balken, RK, passive Wahrnehmung, Zustände, Zauberplätze, Trefferwürfel, Münzen).
+
+- **Gruppenkasse:** Anzahl eintragen, eigenen Charakter wählen, **Einzahlen** (Münzen aus dem Bogen) oder **Entnehmen** (Münzen in den Bogen).
+- **Gruppeninventar:** Gegenstand mit Anzahl und Notiz **Hinzufügen**; **1 nehmen** legt ein Stück in den Bogen des gewählten eigenen Charakters.
+- Ein- und Auszahlungen und Entnahmen stehen im Protokoll.
+
 ## Würfeln und Chat
 
 Im Reiter **Protokoll**:

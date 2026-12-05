@@ -3451,3 +3451,89 @@ button {
     animation: none;
   }
 }
+
+/* Gruppenübersicht (#91) */
+.party-cards,
+.party-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.party-card,
+.party-item {
+  background: var(--wood-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.party-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.party-stats {
+  display: flex;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.party-hp {
+  position: relative;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--leather);
+  border: 1px solid var(--line-soft);
+  overflow: hidden;
+  font-size: 0.8rem;
+}
+.party-hp .bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--success);
+  transition: width 0.4s ease;
+}
+.party-hp.low .bar {
+  background: var(--warn);
+}
+.party-hp.down .bar {
+  background: var(--crimson);
+}
+.party-hp .txt {
+  position: relative;
+  padding: 0 8px;
+  line-height: 16px;
+}
+.party-conds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.party-conds .chip {
+  padding: 1px 8px;
+  font-size: 0.8rem;
+}
+.party-total {
+  font-size: 1.3rem;
+  margin: 0 0 6px;
+}
+.party-item .qty {
+  min-width: 3ch;
+  text-align: center;
+}
+.party-panel input:not([type='number']) {
+  flex: 1;
+  min-width: 100px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .party-hp .bar {
+    transition: none;
+  }
+}

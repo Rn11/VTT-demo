@@ -364,6 +364,14 @@ Alternativ stellst du **Gehört** direkt am Charakter oder an der Figur ein. „
 
 Wichtig: Spieler sehen nur Charaktere, die einem Spieler zugewiesen sind. NSC-Bögen bleiben bei dir. Ein Spieler darf nur als eigener Charakter sprechen und würfeln, siehe [Charakterbögen](Charakterboegen.md).
 
+## Gruppe
+
+Reiter **Gruppe**: Übersicht aller Spielercharaktere (TP, RK, passive Wahrnehmung, Zustände, Erschöpfung, Zauberplätze, Trefferwürfel, Münzen), dazu Gruppenkasse und Gruppeninventar. Spieler sehen und bearbeiten Kasse und Inventar ebenfalls.
+
+- **Einzahlen/Entnehmen** mit „ohne Bogen“ ändert nur die Kasse, mit einem Charakter wandern die Münzen vom bzw. in dessen Bogen.
+- **Gleichmäßig verteilen** teilt die ganze Kasse auf alle Spielercharaktere (Rest an die ersten, alphabetisch).
+- Kasse und Inventar wandern mit Export/Import.
+
 ## Export und Import
 
 ### Exportieren
