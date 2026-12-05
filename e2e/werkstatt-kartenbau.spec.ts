@@ -1,14 +1,11 @@
 import { expect, test } from './test';
+import { loginGm } from './gm-login';
 
 /* Läuft nach table.spec (Dateiname), das das Konto per Oberfläche einrichtet. Karten-Baukasten: Vorlage wählen, Raum malen, Tür setzen, als Szene speichern. */
 
 test('SL baut eine Karte aus einer Vorlage und speichert sie als Szene', async ({ page }) => {
   const api = page.request;
-  const me = await (await api.get('/api/me')).json();
-  const creds = { name: 'Leitung', password: 'geheim123' };
-  expect((await api.post(me.needsSetup ? '/api/setup' : '/api/login', { data: creds })).ok()).toBe(
-    true,
-  );
+  expect(await loginGm(page.context())).toBe(true);
   const adv = (await (await api.post('/api/adventures', { data: { name: 'Baukasten' } })).json())
     .adventure as { id: string };
 

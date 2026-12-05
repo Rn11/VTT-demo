@@ -1,5 +1,6 @@
 import { expect, test } from './test';
 import { gmSocket } from './gm-socket';
+import { loginGm } from './gm-login';
 
 /*
  * Läuft nach table.spec (Dateiname). Zufallstabelle: Würfeln zeigt der SL nur einen Vorschlag,
@@ -12,11 +13,7 @@ test('Tabellenwurf: Vorschlag nur für die SL, Übernahme als Ereigniskarte', as
 }) => {
   const gmCtx = await browser.newContext();
   const api = gmCtx.request;
-  const me = await (await api.get('/api/me')).json();
-  const creds = { name: 'Leitung', password: 'geheim123' };
-  expect((await api.post(me.needsSetup ? '/api/setup' : '/api/login', { data: creds })).ok()).toBe(
-    true,
-  );
+  expect(await loginGm(gmCtx)).toBe(true);
   const adv = (
     await (await api.post('/api/adventures', { data: { name: 'Ereignis', samples: false } })).json()
   ).adventure as { id: string; inviteToken: string };
