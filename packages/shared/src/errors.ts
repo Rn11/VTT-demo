@@ -28,6 +28,7 @@ const ENTITIES = {
   darkZone: ['Dunkelzone', 'Darkness area'],
   region: ['Region', 'Region'],
   pin: ['Kartennotiz', 'Map note'],
+  partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
 } as const satisfies Record<string, readonly [string, string]>;
@@ -219,6 +220,10 @@ const TEXTS = {
     'Rewards can only go to player characters.',
   ],
   rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
+  partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
+  partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
+  partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
+  partyNoMembers: ['Die Gruppe hat keine Spielercharaktere.', 'The party has no player characters.'],
   levelUpMax: ['Höchste Stufe erreicht.', 'Maximum level reached.'],
   levelUpAsiCap: [
     'Ein Attribut kann so nicht über 20 steigen.',

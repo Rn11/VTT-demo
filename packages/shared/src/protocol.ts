@@ -52,6 +52,7 @@ import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
+import { partyMessages } from './party';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
@@ -545,6 +546,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...regionMessages,
   // Kartennotizen (nur Spielleitung, siehe pins.ts)
   ...pinMessages,
+  // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
+  ...partyMessages,
   ...darkZoneMessages,
   // Rückgängig/Wiederholen (nur Spielleitung, siehe server/history.ts)
   ...historyMessages,
@@ -600,4 +603,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'darkzone.remove',
   'token.hpDelta',
   'compendium.give',
+  'party.coins',
+  'party.item.save',
+  'party.item.remove',
+  'party.item.give',
 ]);

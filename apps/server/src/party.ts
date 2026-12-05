@@ -1,0 +1,244 @@
+import {
+  PARTY_COINS_MAX,
+  PARTY_ITEMS_MAX,
+  addLoot,
+  coinField,
+  normalizeParty,
+  partyMembers,
+  sheetCount,
+  splitEvenly,
+  takePartyItem,
+  type Character,
+  type ClientMessage,
+  type PartyItem,
+  type PartyStash,
+} from '@vtt/shared';
+import { newId, tx, type Db } from './db';
+import { getOne, parseJson, toCharacter } from './repo';
+import type { Rooms } from './rooms';
+import type { Viewer } from './visibility';
+import { ActionError, SHEET_MAX_CHARS, type NewMessage } from './actions';
+
+/**
+ * Gruppenkasse und Gruppeninventar (`adventures.party`, shared/party.ts). Alle am Tisch dürfen
+ * einzahlen, entnehmen und Gegenstände pflegen; Spieler bewegen Münzen/Gegenstände nur von bzw.
+ * zu eigenen Charakteren. Verteilen der Kasse auf alle darf nur die SL.
+ */
+
+/** Gruppenrast (`party.rest`) läuft über actions.ts. */
+export type PartyMessage = Exclude<
+  Extract<ClientMessage, { type: `party.${string}` }>,
+  { type: 'party.rest' }
+>;
+
+export interface PartyCtx {
+  db: Db;
+  rooms: Rooms;
+  advId: string;
+  viewer: Viewer;
+  post: (m: NewMessage) => void;
+}
+
+const COIN_ITEM = 'Münzen';
+
+export function loadParty(db: Db, advId: string): PartyStash {
+  const row = db.prepare('SELECT party FROM adventures WHERE id = ?').get(advId) as
+    { party: string } | undefined;
+  return normalizeParty(parseJson<unknown>(row?.party, {}));
+}
+
+function saveParty(ctx: PartyCtx, party: PartyStash): void {
+  ctx.db
+    .prepare('UPDATE adventures SET party = ? WHERE id = ?')
+    .run(JSON.stringify(party), ctx.advId);
+  ctx.rooms.broadcastParty(ctx.advId, party);
+}
+
+const log = (text: string, key: string, params: Record<string, string>): NewMessage => ({
+  kind: 'system',
+  text,
+  i18n: { key, params },
+  roll: null,
+  hidden: false,
+  characterName: null,
+  target: null,
+});
+
+/** Spielercharakter, den der Viewer bewegen darf (SL: alle Spielerbögen, Spieler: eigene). */
+function memberSheet(ctx: PartyCtx, id: string): Character {
+  const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
+  if (!c) throw new ActionError('notFound', { what: 'character' });
+  if (ctx.viewer.role === 'gm' ? c.ownerPlayerId === null : c.ownerPlayerId !== ctx.viewer.playerId)
+    throw new ActionError('forbidden');
+  return c;
+}
+
+type Sheet = Pick<Character, 'values' | 'items'>;
+
+/** Münzen im Bogen ändern (ohne Münzfeld: Gegenstand „Münzen“). Wirft bei zu wenig. */
+function sheetCoins(c: Character, s: Sheet, delta: number): Sheet {
+  const field = coinField(c.templateId);
+  if (field) {
+    const next = sheetCount(s.values[field]) + delta;
+    if (next < 0) throw new ActionError('partyCoinsShort');
+    return { ...s, values: { ...s.values, [field]: next } };
+  }
+  if (delta > 0)
+    return { ...s, items: addLoot(s.items, { name: COIN_ITEM, qty: delta, note: '' }) };
+  const key = COIN_ITEM.toLocaleLowerCase();
+  const i = s.items.findIndex((it) => it.kind === 'item' && it.name.toLocaleLowerCase() === key);
+  const have = i >= 0 ? s.items[i]!.qty : 0;
+  if (have + delta < 0) throw new ActionError('partyCoinsShort');
+  const left = have + delta;
+  return {
+    ...s,
+    items:
+      left > 0
+        ? s.items.map((it, j) => (j === i ? { ...it, qty: left } : it))
+        : s.items.filter((_, j) => j !== i),
+  };
+}
+
+function writeSheets(ctx: PartyCtx, sheets: Map<string, Sheet>): void {
+  const rows = [...sheets].map(([id, s]) => ({
+    id,
+    data: JSON.stringify(s.values),
+    items: JSON.stringify(s.items),
+  }));
+  if (rows.some((r) => r.data.length > SHEET_MAX_CHARS || r.items.length > SHEET_MAX_CHARS))
+    throw new ActionError('sheetTooLarge');
+  const stmt = ctx.db.prepare('UPDATE characters SET data = ?, items = ? WHERE id = ?');
+  for (const r of rows) stmt.run(r.data, r.items, r.id);
+}
+
+function broadcastSheets(ctx: PartyCtx, ids: Iterable<string>): void {
+  for (const id of ids) {
+    const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
+    if (c) ctx.rooms.broadcastEntity(ctx.advId, 'character', c);
+  }
+}
+
+/** Bögen und Kasse gemeinsam speichern: keine halbe Buchung. */
+function commit(ctx: PartyCtx, party: PartyStash, sheets: Map<string, Sheet>): void {
+  tx(ctx.db, () => {
+    writeSheets(ctx, sheets);
+    ctx.db
+      .prepare('UPDATE adventures SET party = ? WHERE id = ?')
+      .run(JSON.stringify(party), ctx.advId);
+  });
+  broadcastSheets(ctx, sheets.keys());
+  ctx.rooms.broadcastParty(ctx.advId, party);
+}
+
+function moveCoins(ctx: PartyCtx, party: PartyStash, delta: number, characterId?: string): void {
+  const coins = party.coins + delta;
+  if (coins < 0) throw new ActionError('partyCoinsShort');
+  if (coins > PARTY_COINS_MAX) throw new ActionError('invalidInput');
+  const next = { ...party, coins };
+  const who = ctx.viewer.name;
+  const p = { who, n: String(Math.abs(delta)), total: String(coins) };
+  if (!characterId) {
+    saveParty(ctx, next);
+    ctx.post(
+      delta > 0
+        ? log(`${who} legt ${p.n} Münzen in die Gruppenkasse (jetzt ${p.total}).`, 'logPartyIn', p)
+        : log(
+            `${who} nimmt ${p.n} Münzen aus der Gruppenkasse (jetzt ${p.total}).`,
+            'logPartyOut',
+            p,
+          ),
+    );
+    return;
+  }
+  const c = memberSheet(ctx, characterId);
+  const sheet = sheetCoins(c, c, -delta);
+  commit(ctx, next, new Map([[c.id, sheet]]));
+  const q = { ...p, name: c.name };
+  ctx.post(
+    delta > 0
+      ? log(
+          `${c.name} zahlt ${q.n} Münzen in die Gruppenkasse ein (jetzt ${q.total}).`,
+          'logPartyFrom',
+          q,
+        )
+      : log(
+          `${c.name} erhält ${q.n} Münzen aus der Gruppenkasse (jetzt ${q.total}).`,
+          'logPartyTo',
+          q,
+        ),
+  );
+}
+
+function split(ctx: PartyCtx, party: PartyStash): void {
+  if (ctx.viewer.role !== 'gm') throw new ActionError('forbidden');
+  if (party.coins <= 0) throw new ActionError('partyEmpty');
+  const rows = ctx.db
+    .prepare('SELECT * FROM characters WHERE adventure_id = ? AND owner_player_id IS NOT NULL')
+    .all(ctx.advId) as Record<string, unknown>[];
+  const members = partyMembers(rows.map(toCharacter));
+  if (members.length === 0) throw new ActionError('partyNoMembers');
+  const shares = splitEvenly(party.coins, members.length);
+  const sheets = new Map<string, Sheet>(
+    members.map((c, i) => [c.id, sheetCoins(c, c, shares[i]!)]),
+  );
+  commit(ctx, { ...party, coins: 0 }, sheets);
+  const p = { n: String(party.coins), names: members.map((c) => c.name).join(', ') };
+  ctx.post(log(`Gruppenkasse verteilt: ${p.n} Münzen an ${p.names}.`, 'logPartySplit', p));
+}
+
+function saveItem(
+  ctx: PartyCtx,
+  party: PartyStash,
+  input: Omit<PartyItem, 'id'> & { id?: string },
+): void {
+  const known = input.id ? party.items.find((it) => it.id === input.id) : undefined;
+  if (input.id && !known) throw new ActionError('notFound', { what: 'partyItem' });
+  if (!known && party.items.length >= PARTY_ITEMS_MAX) throw new ActionError('partyFull');
+  const item: PartyItem = {
+    name: input.name,
+    qty: input.qty,
+    note: input.note,
+    id: known?.id ?? newId(),
+  };
+  saveParty(ctx, {
+    ...party,
+    items: known
+      ? party.items.map((it) => (it.id === item.id ? item : it))
+      : [...party.items, item],
+  });
+}
+
+function giveItem(
+  ctx: PartyCtx,
+  party: PartyStash,
+  id: string,
+  characterId: string,
+  qty?: number,
+): void {
+  const item = party.items.find((it) => it.id === id);
+  if (!item) throw new ActionError('notFound', { what: 'partyItem' });
+  const n = Math.min(qty ?? item.qty, item.qty);
+  const c = memberSheet(ctx, characterId);
+  const sheet = { ...c, items: addLoot(c.items, { name: item.name, qty: n, note: item.note }) };
+  commit(ctx, { ...party, items: takePartyItem(party.items, id, n) }, new Map([[c.id, sheet]]));
+  const p = { name: c.name, item: item.name, qty: String(n) };
+  ctx.post(log(`${p.name} nimmt ${p.qty}× ${p.item} aus dem Gruppeninventar.`, 'logPartyGive', p));
+}
+
+export function handleParty(ctx: PartyCtx, msg: PartyMessage): void {
+  const party = loadParty(ctx.db, ctx.advId);
+  switch (msg.type) {
+    case 'party.coins':
+      return moveCoins(ctx, party, msg.delta, msg.characterId);
+    case 'party.split':
+      return split(ctx, party);
+    case 'party.item.save':
+      return saveItem(ctx, party, msg.item);
+    case 'party.item.remove':
+      if (!party.items.some((it) => it.id === msg.id))
+        throw new ActionError('notFound', { what: 'partyItem' });
+      return saveParty(ctx, { ...party, items: party.items.filter((it) => it.id !== msg.id) });
+    case 'party.item.give':
+      return giveItem(ctx, party, msg.id, msg.characterId, msg.qty);
+  }
+}

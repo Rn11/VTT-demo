@@ -28,7 +28,7 @@ import type {
   CoverChoice,
 } from '@vtt/shared';
 
-import { EMPTY_COMBAT, localizeError } from '@vtt/shared';
+import { EMPTY_COMBAT, EMPTY_PARTY, localizeError, type PartyStash } from '@vtt/shared';
 import { lang } from '../i18n';
 
 /** Reiter der Seitenleiste. */
@@ -43,7 +43,8 @@ export type SidebarTab =
   | 'scene'
   | 'notes'
   | 'tables'
-  | 'players';
+  | 'players'
+  | 'party';
 
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
 export type DrawTool =
@@ -112,6 +113,8 @@ export interface GameState {
   combat: Combat;
   /** Spielzeit (Spieler: null, solange verdeckt). */
   time: GameTime | null;
+  /** Gruppenkasse und Gruppeninventar. */
+  party: PartyStash;
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
   explored: Explored | null;
   online: string[];
@@ -221,6 +224,7 @@ const empty = {
   audio: null,
   combat: EMPTY_COMBAT,
   time: null,
+  party: EMPTY_PARTY,
   explored: null,
   online: [],
   history: { undo: 0, redo: 0 },
@@ -298,6 +302,7 @@ export const useGame = create<GameState>((set, get) => ({
           audio: s.audio,
           combat: s.combat,
           time: s.time,
+          party: s.party ?? EMPTY_PARTY,
           explored: s.explored ?? null,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
@@ -364,6 +369,9 @@ export const useGame = create<GameState>((set, get) => ({
       case 'combat':
         set({ combat: msg.state });
         return;
+      case 'party':
+        set({ party: msg.state });
+        break;
       case 'time':
         set({ time: msg.state });
         return;

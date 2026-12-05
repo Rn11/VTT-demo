@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   combat TEXT NOT NULL DEFAULT '{}',
   concentration TEXT NOT NULL DEFAULT '{}',
   game_time TEXT NOT NULL DEFAULT '{}',
+  party TEXT NOT NULL DEFAULT '{}',
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS players (
@@ -255,6 +256,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
 }
 
 /** Führt `fn` in einer Transaktion aus. */

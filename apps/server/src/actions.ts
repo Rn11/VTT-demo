@@ -125,6 +125,7 @@ import {
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePin, type PinMessage } from './pins';
+import { handleParty, type PartyMessage } from './party';
 import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
@@ -702,6 +703,12 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
 
   if (msg.type.startsWith('pin.')) {
     handlePin({ db, rooms, advId, viewer: conn.viewer }, msg as PinMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('party.') && msg.type !== 'party.rest') {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleParty({ db, rooms, advId, viewer: conn.viewer, post }, msg as PartyMessage);
     return;
   }
 

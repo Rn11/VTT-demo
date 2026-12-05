@@ -38,6 +38,10 @@ import {
   DARK_ZONES_MAX,
   REGIONS_MAX,
   PINS_MAX,
+  PARTY_COINS_MAX,
+  PARTY_ITEMS_MAX,
+  normalizeParty,
+  partyItemSchema,
   pinSchema,
   parseDice,
   regionSchema,
@@ -81,6 +85,15 @@ const exportSchema = z.object({
     /** Spielzeit (ältere Exporte ohne). */
     time: z
       .object({ seconds: z.number().int().min(0).max(MAX_GAME_SECONDS), shown: z.boolean() })
+      .optional(),
+    /** Gruppenkasse/-inventar (ältere Exporte ohne; beim Import normalisiert). */
+    party: z
+      .object({
+        coins: z.number().int().min(0).max(PARTY_COINS_MAX),
+        items: z
+          .array(partyItemSchema.extend({ id: z.string().min(1).max(64) }))
+          .max(PARTY_ITEMS_MAX),
+      })
       .optional(),
   }),
   assets: z
@@ -399,6 +412,7 @@ export function exportAdventure(
       name: data.adventure.name,
       activeSceneId: data.adventure.activeSceneId,
       time: data.adventure.time,
+      party: data.adventure.party,
     },
     assets,
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
@@ -552,13 +566,14 @@ async function writeImport(
   const now = Date.now();
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
       parsed.adventure.name,
       inviteToken,
       JSON.stringify(parsed.adventure.time ?? {}),
+      JSON.stringify(normalizeParty(parsed.adventure.party ?? {})),
       now,
     );
     for (const r of assetRows) insertAssetRow(db, r);

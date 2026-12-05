@@ -354,6 +354,8 @@ export function buildSnapshot(
       combatTokenCheck(viewer, data.tokens, ctx),
     ),
     time: viewer.role === 'gm' ? data.adventure.time : gameTimeForPlayer(data.adventure.time),
+    // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.
+    party: data.adventure.party,
     online,
     serverTime: now,
   };
