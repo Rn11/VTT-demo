@@ -240,6 +240,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'doors', "doors TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'dark_zones', "dark_zones TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'regions', "regions TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'scenes', 'pins', "pins TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');

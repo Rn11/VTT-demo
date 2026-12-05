@@ -68,8 +68,12 @@ export type MapTool =
   | 'door'
   | 'region-rect'
   | 'region-poly'
+  | 'pin'
   | DrawTool
   | 'draw-erase';
+
+/** Offene Kartennotiz: vorhandene (ID) oder neue an einer Kartenstelle. */
+export type PinOpen = { id: string } | { x: number; y: number } | null;
 
 /** Nebel-Pinsel (Aufdecken oder Zudecken)? */
 export const isBrushTool = (tool: MapTool): boolean => tool.endsWith('-brush');
@@ -133,6 +137,8 @@ export interface GameState {
   mapTool: MapTool;
   /** Lokal (SL): Region im Bearbeitungsfeld. */
   selectedRegionId: string | null;
+  /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
+  pinOpen: PinOpen;
   drawStyle: DrawStyle;
   /** Pinseldurchmesser für den Nebel in Feldern. */
   fogBrush: number;
@@ -162,6 +168,7 @@ export interface GameState {
   setSidebarTab(tab: SidebarTab): void;
   setMapTool(tool: MapTool): void;
   selectRegion(id: string | null): void;
+  openPin(pin: PinOpen): void;
   setFogBrush(cells: number): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
   setShareRuler(on: boolean): void;
@@ -229,6 +236,7 @@ const empty = {
   sfx: null,
   mapTool: 'pan' as MapTool,
   selectedRegionId: null as string | null,
+  pinOpen: null as PinOpen,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
   fogBrush: 2,
   ping: null as GameState['ping'],
@@ -433,6 +441,7 @@ export const useGame = create<GameState>((set, get) => ({
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setMapTool: (mapTool) => set({ mapTool }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
+  openPin: (pinOpen) => set({ pinOpen }),
   setFogBrush: (fogBrush) => set({ fogBrush }),
   setShareRuler: (shareRuler) => set({ shareRuler }),
   setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),

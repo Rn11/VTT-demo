@@ -3404,3 +3404,50 @@ button {
   gap: 4px 8px;
   margin-left: 6px;
 }
+
+/* Kartennotiz (Pin): Lesen bzw. Bearbeiten (SL) */
+.pin-panel {
+  position: absolute;
+  top: 64px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(320px, calc(100% - 20px));
+  max-height: calc(100% - 140px);
+  overflow: auto;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  background: rgba(10, 8, 6, 0.9);
+  border: 1px solid var(--gold-lo);
+  border-radius: 6px;
+  animation: pin-in 0.18s ease-out;
+}
+.pin-panel .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pin-panel strong {
+  color: var(--gold-hi);
+}
+.pin-panel textarea {
+  resize: vertical;
+}
+.pin-text {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+@keyframes pin-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-panel {
+    animation: none;
+  }
+}

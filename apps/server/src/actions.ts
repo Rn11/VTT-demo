@@ -124,6 +124,7 @@ import {
 } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
+import { handlePin, type PinMessage } from './pins';
 import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
 import { handleCompendium, type CompendiumMessage } from './compendium';
@@ -696,6 +697,11 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       { ...cc, activeSceneId: adv.activeSceneId, viewer: conn.viewer },
       msg as DarkZoneMessage,
     );
+    return;
+  }
+
+  if (msg.type.startsWith('pin.')) {
+    handlePin({ db, rooms, advId, viewer: conn.viewer }, msg as PinMessage);
     return;
   }
 

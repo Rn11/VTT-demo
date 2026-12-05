@@ -32,6 +32,8 @@ import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
 import { WallEditor } from './map/WallEditor';
 import { RegionLayer } from './map/RegionLayer';
+import { PinLayer } from './map/PinLayer';
+import { PinPanel } from './map/PinPanel';
 import { DoorLayer } from './map/DoorLayer';
 import { DarkZoneLayer } from './map/DarkZoneLayer';
 import { WeatherLayer } from './map/WeatherLayer';
@@ -129,6 +131,17 @@ class MapRenderer {
   private doors = new DoorLayer();
   private darkZones = new DarkZoneLayer();
   private regions = new RegionLayer();
+  private pins = new PinLayer({
+    open: (id) => useGame.getState().openPin({ id }),
+    move: (id, x, y) => {
+      // Aktuellen Stand nehmen (Text kann sich seit dem Zeichnen geändert haben).
+      const sceneId = this.sceneId;
+      const pin = sceneId
+        ? useGame.getState().scenes[sceneId]?.pins.find((p) => p.id === id)
+        : null;
+      if (sceneId && pin) send({ type: 'pin.save', sceneId, pin: { ...pin, x, y } });
+    },
+  });
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
@@ -198,6 +211,7 @@ class MapRenderer {
       this.walls.root,
       this.doors.root,
       this.measureLayer.root,
+      this.pins.root,
     );
     this.fog.root.eventMode = 'none';
     app.stage.addChild(this.world, this.motes.root, this.weather.root);
@@ -345,6 +359,8 @@ class MapRenderer {
     this.draw.sync(s, scene.id);
     this.darkZones.sync(scene.darkZones ?? [], s.me?.role === 'gm');
     this.regions.sync(scene.regions ?? [], s.me?.role === 'gm', s.selectedRegionId, scene.gridSize);
+    const openPinId = s.pinOpen && 'id' in s.pinOpen ? s.pinOpen.id : null;
+    this.pins.sync(scene.pins ?? [], s.me?.role === 'gm', openPinId, scene.gridSize);
     this.syncSignals(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
     const isGm = s.me?.role === 'gm';
@@ -360,7 +376,8 @@ class MapRenderer {
     if (!walling && this.walls.active) this.walls.cancel();
     const drawing = isFogTool(s.mapTool);
     const blocking = drawing || walling || s.mapTool === 'ruler' || isDrawTool(s.mapTool);
-    this.tokenLayer.eventMode = blocking ? 'none' : 'passive';
+    this.tokenLayer.eventMode = blocking || s.mapTool === 'pin' ? 'none' : 'passive';
+    this.pins.setInteractive(!blocking);
     this.app.canvas.style.cursor = blocking ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
   }
@@ -412,6 +429,7 @@ class MapRenderer {
     this.draw.clear();
     this.darkZones.clear();
     this.regions.clear();
+    this.pins.clear();
     this.fogEditor.cancel();
     this.walls.cancel();
   }
@@ -569,6 +587,11 @@ class MapRenderer {
     }
     if (e.button === 0 && tool === 'door') {
       this.walls.doorDown(this.world.toLocal(e.global));
+      return;
+    }
+    if (e.button === 0 && tool === 'pin') {
+      const p = this.world.toLocal(e.global);
+      useGame.getState().openPin({ x: Math.round(p.x), y: Math.round(p.y) });
       return;
     }
     if (tool === 'pan' && e.button === 0 && e.altKey) {
@@ -883,6 +906,10 @@ class MapRenderer {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
+    if (tool === 'pin') {
+      if (e.key === 'Escape') useGame.getState().setMapTool('pan');
+      return;
+    }
     if (tool === 'wall') {
       if (e.key === 'Enter') this.walls.finish();
       else if (e.key === 'Escape') {
@@ -1018,6 +1045,7 @@ class MapRenderer {
     this.doors.destroy();
     this.darkZones.destroy();
     this.regions.destroy();
+    this.pins.destroy();
     this.weather.destroy();
     this.motes.destroy();
     const c = this.app.canvas;
@@ -1073,6 +1101,7 @@ function hintFor(tool: MapTool, isGm: boolean): string {
   if (isFogTool(tool)) return t('fogHintPoly');
   if (tool === 'wall') return t('wallHint');
   if (tool === 'door') return t('doorHint');
+  if (tool === 'pin') return t('pinHint');
   if (isCoarsePointer()) return t('mapHintTouch');
   return `${t('mapHint')} · ${t(isGm ? 'pingHint' : 'pingHintPlayer')}`;
 }
@@ -1160,6 +1189,7 @@ export function MapView() {
       </div>
       <LegendaryBar />
       <SelectedTokenChip />
+      {scene && <PinPanel scene={scene} isGm={isGm} />}
       <Dice3DOverlay />
       <CritFlash />
       <SceneCurtain />
