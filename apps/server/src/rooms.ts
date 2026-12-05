@@ -208,9 +208,12 @@ export class Rooms {
 
   /** Was Spielerfiguren jetzt in der Dunkelheit sehen, als erkundet merken und melden. */
   exploreActive(adventureId: string): void {
+    const sceneOf = this.sceneResolver(adventureId);
     for (const scene of this.playerScenes(adventureId)) {
       if (scene.darkness <= 0) continue;
-      const changed = exploreScene(this.db, scene, this.sceneTokens(adventureId, scene.id));
+      const tokens = this.sceneTokens(adventureId, scene.id);
+      const here = (playerId: string) => sceneOf(playerId) === scene.id;
+      const changed = exploreScene(this.db, scene, tokens, here);
       for (const [playerId, e] of changed) this.sendExplored(adventureId, playerId, scene.id, e);
     }
   }

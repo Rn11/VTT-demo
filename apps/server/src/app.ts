@@ -48,6 +48,7 @@ import {
 } from './auth';
 import {
   getAdventure,
+  toPlayer,
   getAssetRow,
   getOne,
   toAdventureRow,
@@ -385,7 +386,7 @@ export async function buildApp(config: Config) {
         string,
         unknown
       >;
-      rooms.broadcastEntity(adv.id, 'player', { id: existing.id, name, color: String(row.color) });
+      rooms.broadcastEntity(adv.id, 'player', toPlayer(row));
       return { adventureId: adv.id };
     }
     const count = (
