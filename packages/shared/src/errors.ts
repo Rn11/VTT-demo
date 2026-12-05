@@ -26,6 +26,7 @@ const ENTITIES = {
   journal: ['Tagebucheintrag', 'Journal entry'],
   door: ['Tür', 'Door'],
   darkZone: ['Dunkelzone', 'Darkness area'],
+  region: ['Region', 'Region'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
 } as const satisfies Record<string, readonly [string, string]>;
@@ -146,6 +147,7 @@ const TEXTS = {
   quickRollInvalid: ['Schnellwurf „{label}“: {detail}', 'Quick roll “{label}”: {detail}'],
   diceExpression: ['Würfelausdruck: {detail}', 'Dice expression: {detail}'],
   invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],
+  tooManyRegions: ['Zu viele Regionen auf dieser Karte.', 'Too many regions on this map.'],
   tooManyDarkZones: [
     'Zu viele Zonen magischer Dunkelheit auf dieser Karte.',
     'Too many areas of magical darkness on this map.',

@@ -17,6 +17,7 @@ import {
   clearReady,
   combineAdvantage,
   publicDarkZone,
+  playerRegions,
   stripMonsterState,
 } from '@vtt/shared';
 import type { AdventureData } from './repo';
@@ -102,11 +103,14 @@ export function visibleEntity<K extends EntityKind>(
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
       // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.
       const darkZones = (sc.darkZones ?? []).map(publicDarkZone);
+      // Regionen: verborgene (Fallen) und Fallenwerte/Teleportziele bleiben SL-Wissen.
+      const regions = playerRegions(sc.regions ?? []);
       const sight = ctx.sight(viewer.playerId);
-      if (!sight) return { ...sc, darkZones } as EntityMap[K];
+      if (!sight) return { ...sc, darkZones, regions } as EntityMap[K];
       return {
         ...sc,
         darkZones,
+        regions,
         walls: sight.walls(sc.walls),
         doors: sight.doors(sc.doors),
       } as EntityMap[K];

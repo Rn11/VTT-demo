@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Character, Combat, Message, ServerMessage, Token } from '@vtt/shared';
+import { newRegionInput } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -97,7 +98,7 @@ async function setup() {
     const last = [...c.messages].reverse().map(combatOf).find(Boolean)!;
     return last.combatants.find((x) => x.name === name)?.moved ?? 0;
   };
-  return { g, a, adaTok, orc, cell, center, move, movedOf };
+  return { g, a, adaTok, orc, cell, center, move, movedOf, sceneId: scene.id };
 }
 
 describe('Bewegung im Kampf', () => {
@@ -242,6 +243,30 @@ describe('Bewegung im Kampf', () => {
     await move(a, adaTok, 0);
     const gm = (await g.settle(gSince)).map(msgOf).filter(Boolean);
     expect(gm.some((m) => m!.i18n?.key === 'logOpportunity')).toBe(false);
+  });
+
+  it('schwieriges Gelände (Region) kostet doppelt', async () => {
+    const { g, a, adaTok, move, movedOf, cell, sceneId } = await setup();
+    // Feld 0 (Rasterspalte 60) ist schwierig.
+    const [x0, x1] = [60 * cell, 61 * cell];
+    const points = [x0, 0, x1, 0, x1, 100 * cell, x0, 100 * cell];
+    await g.act(
+      {
+        type: 'region.save',
+        sceneId,
+        region: { ...newRegionInput(points, 'Geröll') },
+      },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
+    await a.settle(a.messages.length);
+    // Ada von Feld 2 nach 1: frei → 1,5 m.
+    await move(a, adaTok, 1);
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(1.5);
+    // Feld 1 → 0: Feld 0 ist schwierig → 3 m.
+    await move(a, adaTok, 0);
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBe(4.5);
   });
 });
 

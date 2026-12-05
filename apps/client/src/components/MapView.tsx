@@ -31,6 +31,7 @@ import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
 import { WallEditor } from './map/WallEditor';
+import { RegionLayer } from './map/RegionLayer';
 import { DoorLayer } from './map/DoorLayer';
 import { DarkZoneLayer } from './map/DarkZoneLayer';
 import { WeatherLayer } from './map/WeatherLayer';
@@ -127,6 +128,7 @@ class MapRenderer {
   private walls = new WallEditor(() => this.sceneId);
   private doors = new DoorLayer();
   private darkZones = new DarkZoneLayer();
+  private regions = new RegionLayer();
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
@@ -184,6 +186,7 @@ class MapRenderer {
     this.world.addChild(
       this.mapLayer,
       this.grid,
+      this.regions.root,
       this.draw.layer.root,
       this.lighting.glow,
       this.darkZones.root,
@@ -341,6 +344,7 @@ class MapRenderer {
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.darkZones.sync(scene.darkZones ?? [], s.me?.role === 'gm');
+    this.regions.sync(scene.regions ?? [], s.me?.role === 'gm', s.selectedRegionId, scene.gridSize);
     this.syncSignals(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
     const isGm = s.me?.role === 'gm';
@@ -407,6 +411,7 @@ class MapRenderer {
     this.lighting.reset();
     this.draw.clear();
     this.darkZones.clear();
+    this.regions.clear();
     this.fogEditor.cancel();
     this.walls.cancel();
   }
@@ -1012,6 +1017,7 @@ class MapRenderer {
     this.walls.destroy();
     this.doors.destroy();
     this.darkZones.destroy();
+    this.regions.destroy();
     this.weather.destroy();
     this.motes.destroy();
     const c = this.app.canvas;
@@ -1062,7 +1068,7 @@ function hintFor(tool: MapTool, isGm: boolean): string {
   if (tool === 'draw-erase') return t('eraseHint');
   if (tool === 'draw-text') return t('drawTextHint');
   if (isDrawTool(tool)) return t('drawHint');
-  if (tool === 'fog-reveal-rect' || tool === 'fog-hide-rect') return t('fogHintRect');
+  if (tool.endsWith('-rect') && isFogTool(tool)) return t('fogHintRect');
   if (isBrushTool(tool)) return t('fogHintBrush');
   if (isFogTool(tool)) return t('fogHintPoly');
   if (tool === 'wall') return t('wallHint');

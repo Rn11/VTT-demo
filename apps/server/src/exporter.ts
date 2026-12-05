@@ -36,6 +36,11 @@ import {
   MAX_WALLS,
   MAX_DOORS,
   DARK_ZONES_MAX,
+  REGIONS_MAX,
+  parseDice,
+  regionSchema,
+  type Region,
+  type RegionInput,
   DARK_ZONE_MAX_R,
   DARK_ZONE_MIN_R,
   SHEET_ITEMS_MAX,
@@ -129,6 +134,14 @@ const exportSchema = z.object({
             }),
           )
           .max(DARK_ZONES_MAX)
+          .optional(),
+        regions: z
+          .array(
+            regionSchema
+              .extend({ id: z.string().min(1).max(64) })
+              .refine((r) => !r.trap?.damage || validDice(r.trap.damage)),
+          )
+          .max(REGIONS_MAX)
           .optional(),
         sort: z.number().int(),
         layout: mapLayoutSchema.nullable().optional(),
@@ -321,6 +334,30 @@ export type ExportData = z.infer<typeof exportSchema>;
 export class ImportError extends CodedError {}
 
 /** Stapelreihenfolge aus einer Datei: jede Karte höchstens einmal, alle Indizes gültig. */
+/** Würfelausdruck gültig (Fallenschaden aus Importdateien)? */
+function validDice(expr: string): boolean {
+  try {
+    parseDice(expr);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Regionen übernehmen: neue IDs, Teleportziele und Ton-Dateien umschreiben. */
+function importRegions(
+  regions: readonly (RegionInput & { id: string })[],
+  remap: (old: string | null) => string | null,
+): Region[] {
+  const ids = new Map(regions.map((r) => [r.id, newId()]));
+  return regions.map((r) => ({
+    ...r,
+    id: ids.get(r.id)!,
+    targetId: r.targetId ? (ids.get(r.targetId) ?? null) : null,
+    soundId: remap(r.soundId),
+  }));
+}
+
 function validPile(pile: number[], size: number): boolean {
   return pile.every((i) => i < size) && new Set(pile).size === pile.length;
 }
@@ -521,7 +558,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -552,6 +589,7 @@ async function writeImport(
             concentration: null,
           })),
         ),
+        JSON.stringify(importRegions(s.regions ?? [], remap)),
         s.layout ? JSON.stringify(s.layout) : null,
       );
     }

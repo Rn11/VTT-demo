@@ -3,6 +3,7 @@ import { AUDIO_CHANNELS, type AudioChannel, type AudioChannelName } from '@vtt/s
 import { assetUrl } from './api';
 import { send } from './socket';
 import { useGame } from './store';
+import { startRegionSound } from './regionSound';
 
 /*
  * Spielt die Musik synchron zum Server. Browser erlauben Ton erst nach einem Klick,
@@ -154,10 +155,12 @@ export function startAudio(): () => void {
     if (s.sfx !== prev.sfx) playSfx();
   });
   const unsubSound = useSound.subscribe(sync);
+  const stopZones = startRegionSound();
   sync();
   return () => {
     unsubGame();
     unsubSound();
+    stopZones();
     for (const p of Object.values(players)) p.stop();
     started = false;
   };

@@ -35,6 +35,7 @@ const SCENE_COLUMNS = [
   'darkness',
   'weather',
   'particles',
+  'regions',
 ] as const;
 
 /** Ein Schritt: Stand vor der Änderung (null = Zeile gab es noch nicht). */
@@ -139,6 +140,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'door.toggle':
     case 'token.create':
     case 'drawing.clear':
+    case 'region.save':
+    case 'region.remove':
       return msg.sceneId;
     case 'token.move':
       return tokenScene(msg.id);

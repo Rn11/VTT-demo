@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ServerMessage, Token } from '@vtt/shared';
+import { newRegionInput, type ServerMessage, type Token } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -137,6 +137,27 @@ describe('Rückgängig/Wiederholen der SL', () => {
     const after = await g.settle(since);
     const drawingId = (drawn as { item: { id: string } }).item.id;
     expect(after.some((m) => m.type === 'remove' && m.id === drawingId)).toBe(true);
+  });
+
+  it('Regionen anlegen und löschen lassen sich zurücknehmen', async () => {
+    const { g, sceneId } = await setup();
+    const regionsAfter = (s: number) =>
+      g.messages
+        .slice(s)
+        .filter((m) => m.type === 'upsert' && m.kind === 'scene')
+        .map((m) => (m as { item: { regions: { name: string }[] } }).item.regions)
+        .at(-1);
+    const pts = [0, 0, 100, 0, 100, 100, 0, 100];
+    g.send({ type: 'region.save', sceneId, region: newRegionInput(pts, 'Sumpf') });
+    await g.settle(0);
+    let since = g.messages.length;
+    g.send({ type: 'history.undo' });
+    await g.settle(since);
+    expect(regionsAfter(since)).toEqual([]);
+    since = g.messages.length;
+    g.send({ type: 'history.redo' });
+    await g.settle(since);
+    expect(regionsAfter(since)?.map((r) => r.name)).toEqual(['Sumpf']);
   });
 
   it('LP-Änderungen bleiben außen vor; leere Liste meldet Fehler', async () => {

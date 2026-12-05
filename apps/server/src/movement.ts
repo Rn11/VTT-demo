@@ -4,6 +4,7 @@ import {
   exceedsSpeed,
   metersPerCell,
   pathMeters,
+  difficultExtra,
   movementLeft,
   speedFromValues,
   buffSpeedFactor,
@@ -36,6 +37,8 @@ export interface MoveCtx {
 }
 
 type Point = { x: number; y: number };
+
+const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 export interface MovePlan {
   combatant: Combatant;
@@ -104,7 +107,10 @@ export function planMove(
   if (drag) dragStarts.set(key, { ...start, turn });
   else dragStarts.delete(key);
   // Mit Wegpunkten: Summe der Teilstrecken (nie kürzer als die Luftlinie).
-  const dist = pathMeters([start, ...waypoints, to], scene.gridSize, metersPerCell(scene));
+  const path = [start, ...waypoints, to];
+  const base = pathMeters(path, scene.gridSize, metersPerCell(scene));
+  // Schwieriges Gelände (Regionen): jede Strecke darin kostet doppelt.
+  const dist = round1(base + difficultExtra(scene.regions ?? [], path, scene.gridSize, base));
   return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant) };
 }
 

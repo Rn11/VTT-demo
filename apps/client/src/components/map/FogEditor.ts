@@ -1,5 +1,6 @@
 import type { Graphics } from 'pixi.js';
-import { FOG_BRUSH_MAX, FOG_BRUSH_MIN } from '@vtt/shared';
+import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, REGION_MAX_POINTS, newRegionInput } from '@vtt/shared';
+import { t } from '../../i18n';
 import { send } from '../../lib/socket';
 import { isBrushTool, useGame, type GameState, type MapTool } from '../../lib/store';
 
@@ -11,6 +12,7 @@ const BRUSH_MIN_STEP = 6;
 const BRUSH_MAX_POINTS = 200;
 const REVEAL_COLOR = '#ebcf86';
 const HIDE_COLOR = '#9b2c2c';
+const REGION_COLOR = '#8b6cd8';
 
 type FogOp = 'reveal' | 'hide';
 type Point = { x: number; y: number };
@@ -25,9 +27,21 @@ interface Shape {
   cursor: Point;
 }
 
-export const isFogTool = (tool: MapTool) => tool.startsWith('fog-');
+/** Formwerkzeuge (Rechteck/Polygon/Pinsel): Nebel und Regionen. */
+export const isFogTool = (tool: MapTool) => tool.startsWith('fog-') || isRegionTool(tool);
+export const isRegionTool = (tool: MapTool) => tool.startsWith('region-');
 const fogOp = (tool: MapTool): FogOp => (tool.startsWith('fog-reveal') ? 'reveal' : 'hide');
 const colorOf = (op: FogOp) => (op === 'reveal' ? REVEAL_COLOR : HIDE_COLOR);
+const shapeColor = (tool: MapTool) => (isRegionTool(tool) ? REGION_COLOR : colorOf(fogOp(tool)));
+
+/** Neue Region (schwieriges Gelände) senden; das Werkzeugfeld wählt sie danach aus. */
+function createRegion(ctx: { state: GameState; sceneId: string }, points: number[]): void {
+  const scene = ctx.state.scenes[ctx.sceneId];
+  if (!scene) return;
+  if (points.length > REGION_MAX_POINTS * 2) return;
+  const name = `${t('regionDefaultName')} ${scene.regions.length + 1}`;
+  send({ type: 'region.save', sceneId: ctx.sceneId, region: newRegionInput(points, name) });
+}
 
 /** Nebel bearbeiten: Rechteck, Polygon oder Pinsel – Vorschau zeichnen und an den Server schicken. */
 export class FogEditor {
@@ -104,6 +118,10 @@ export class FogEditor {
       Math.max(...xs) - Math.min(...xs) < MIN_SHAPE_STEP ||
       Math.max(...ys) - Math.min(...ys) < MIN_SHAPE_STEP;
     if (tiny) return;
+    if (isRegionTool(tool)) {
+      createRegion(ctx, pts);
+      return;
+    }
     send({
       type: 'fog.update',
       sceneId: ctx.sceneId,
@@ -137,7 +155,7 @@ export class FogEditor {
     const pts = this.shapePoints();
     this.preview.clear();
     if (!s || pts.length === 0) return;
-    const color = colorOf(fogOp(useGame.getState().mapTool));
+    const color = shapeColor(useGame.getState().mapTool);
     const all = s.rect ? pts : [...pts, s.cursor.x, s.cursor.y];
     this.preview.poly(all, true).fill({ color, alpha: 0.25 }).stroke({ width: 2, color });
   }
