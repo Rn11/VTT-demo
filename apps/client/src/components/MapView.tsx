@@ -686,7 +686,10 @@ class MapRenderer {
         const name = isGm ? t('gm') : s.players[p.from]?.name;
         this.pings.setReduced(useMotion.getState().reduced);
         this.pings.add(p.x, p.y, color, mine ? undefined : name);
-        if (p.focus) this.centerOn(p.x, p.y);
+        if (p.focus) {
+          if (p.zoom !== null && !mine) this.world.scale.set(clampScale(p.zoom));
+          this.centerOn(p.x, p.y);
+        }
       }
     }
     const seen = new Set<string>();
@@ -1012,6 +1015,20 @@ class MapRenderer {
     return hit;
   }
 
+  /** SL: alle Ansichten auf den eigenen Ausschnitt samt Zoom ziehen. */
+  shareView(): void {
+    if (!this.sceneId) return;
+    const c = this.center();
+    send({
+      type: 'map.ping',
+      sceneId: this.sceneId,
+      x: Math.round(c.x),
+      y: Math.round(c.y),
+      focus: true,
+      zoom: Math.round(this.world.scale.x * 1000) / 1000,
+    });
+  }
+
   center(): { x: number; y: number } {
     const { width, height } = this.app.screen;
     return this.world.toLocal({ x: width / 2, y: height / 2 });
@@ -1074,6 +1091,11 @@ export function tokenAtPage(px: number, py: number): string | null {
 /** Seitenpunkt in Kartenkoordinaten (null = keine Karte). */
 export function pageToMap(px: number, py: number): { x: number; y: number } | null {
   return current?.pageToWorld(px, py) ?? null;
+}
+
+/** SL: Ansicht aller auf den eigenen Ausschnitt ziehen. */
+export function shareMapView(): void {
+  current?.shareView();
 }
 
 /** Mitte des sichtbaren Kartenausschnitts in Kartenkoordinaten. */
@@ -1181,7 +1203,7 @@ export function MapView() {
     <div className="map">
       <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
-      {scene && <MapToolbar scene={scene} isGm={isGm} />}
+      {scene && <MapToolbar scene={scene} isGm={isGm} onShareView={shareMapView} />}
       {/* Oben mittig: Zugleiste, darunter (je nach Höhe der Leiste) der Monsterzug. */}
       <div className="map-top">
         <InitiativeBar />

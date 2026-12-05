@@ -401,6 +401,17 @@ export const de = {
   total: 'Ergebnis',
 
   // Handouts
+  shareView: 'Ansicht aller auf meinen Ausschnitt',
+  stageShow: 'Zeigen',
+  stageShowImage: 'Bild zeigen',
+  stageShowNamed: '„{title}“ zeigen',
+  stageTo: 'Wem zeigen?',
+  stageAll: 'Allen',
+  stageSome: 'Ausgewählten Spielern',
+  stageCloseAll: 'Für alle schließen',
+  stageClickClose: 'Klicken oder Esc zum Schließen',
+  stageShownTo: 'gezeigt: {who}',
+  stageActive: 'Bühne: {title}',
   newHandout: 'Neues Handout',
   title: 'Titel',
   text: 'Text',

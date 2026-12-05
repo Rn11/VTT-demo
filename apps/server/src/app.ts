@@ -629,6 +629,7 @@ export async function buildApp(config: Config) {
     const row = getAssetRow(db, assetId);
     if (!row || row.adventureId !== id) fail(404, 'notFound', { what: 'file' });
     deleteAsset(db, config.dataDir, row);
+    if (rooms.stage(id)?.assetId === assetId) rooms.setStage(id, null);
     const audio = removeAudioAsset(adv.audio, assetId, Date.now());
     if (audio.music !== adv.audio.music || audio.ambience !== adv.audio.ambience) {
       db.prepare('UPDATE adventures SET audio = ? WHERE id = ?').run(JSON.stringify(audio), id);

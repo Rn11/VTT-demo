@@ -317,6 +317,14 @@ Handouts sind Briefe, Hinweise oder Bilder für die Spieler.
 
 **Bearbeiten** ändert Titel, Text und Bild, **Löschen** entfernt das Handout. Titel oder Bild anklicken zeigt es in Großansicht.
 
+### Bild zeigen (Bühne)
+
+- **Zeigen** am Handout oder **Bild zeigen** (beliebiges Bild aus der Bibliothek): wählen, ob **Allen** oder **Ausgewählten Spielern**.
+- Das Bild blendet bei den Empfängern bildschirmfüllend ein, mit Titel und Text. Klick oder Esc schließt es nur bei dem, der klickt.
+- Das Handout wird dabei **nicht** freigegeben: Sichtbarkeit bleibt, wie sie ist.
+- Oben erscheint bei dir „Bühne: …“ mit **Für alle schließen**. Wer später dazukommt, sieht das offene Bild auch.
+- Kartenleiste, Knopf **Ansicht aller auf meinen Ausschnitt**: zieht alle Spieler auf deinen Kartenausschnitt samt Zoom (wie Umschalt+Doppelklick, nur mit Zoom).
+
 ## Spielerverwaltung
 
 Der Reiter **Spieler** ist deine Zentrale.

@@ -26,6 +26,7 @@ import type {
   ServerMessage,
   Token,
   CoverChoice,
+  Stage,
 } from '@vtt/shared';
 
 import { EMPTY_COMBAT, EMPTY_PARTY, localizeError, type PartyStash } from '@vtt/shared';
@@ -146,7 +147,19 @@ export interface GameState {
   /** Pinseldurchmesser für den Nebel in Feldern. */
   fogBrush: number;
   /** Zuletzt empfangenes Kartensignal; `n` zählt hoch, damit gleiche Pings erkannt werden. */
-  ping: { from: string; sceneId: string; x: number; y: number; focus: boolean; n: number } | null;
+  ping: {
+    from: string;
+    sceneId: string;
+    x: number;
+    y: number;
+    focus: boolean;
+    zoom: number | null;
+    n: number;
+  } | null;
+  /** Bühne: von der SL gezeigtes Bild (null = keins). */
+  stage: Stage | null;
+  /** Lokal weggeklickte Bühne (deren `n`). */
+  stageDismissed: number;
   /** Geteilte Lineale anderer Teilnehmer, nach Absender. */
   rulers: Rec<{ sceneId: string; line: RulerLine }>;
   /** Eigenes Lineal für alle sichtbar machen. */
@@ -162,6 +175,8 @@ export interface GameState {
   /** Fehler aus REST-Aufrufen als Hinweis anzeigen. */
   pushError(text: string): void;
   markHandoutsSeen(): void;
+  /** Bühne nur bei mir schließen. */
+  dismissStage(): void;
   setTableResult(r: GameState['tableResult']): void;
   setViewScene(id: string | null): void;
   /** `additive`: Figur zur Auswahl hinzufügen bzw. wieder herausnehmen (Umschalt+Klick). */
@@ -244,6 +259,8 @@ const empty = {
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
   fogBrush: 2,
   ping: null as GameState['ping'],
+  stage: null as Stage | null,
+  stageDismissed: 0,
   rulers: {} as Rec<{ sceneId: string; line: RulerLine }>,
   shareRuler: false,
   tokenPaths: {} as GameState['tokenPaths'],
@@ -308,6 +325,8 @@ export const useGame = create<GameState>((set, get) => ({
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
           rulers: {},
+          // Bühne ist flüchtig: Server schickt sie nach dem Snapshot erneut, falls offen.
+          stage: null,
           unseenHandouts: [...new Set([...prev.unseenHandouts, ...unseen])],
           ...keptSelection(prev, s.tokens),
         });
@@ -375,6 +394,9 @@ export const useGame = create<GameState>((set, get) => ({
       case 'time':
         set({ time: msg.state });
         return;
+      case 'stage':
+        set({ stage: msg.stage });
+        return;
       case 'ping': {
         const { type: _t, ...p } = msg;
         set({ ping: { ...p, n: (get().ping?.n ?? 0) + 1 } });
@@ -435,6 +457,7 @@ export const useGame = create<GameState>((set, get) => ({
   dismissError: (id) => set({ errors: get().errors.filter((e) => e.id !== id) }),
   pushError: (text) => set({ errors: [...get().errors.slice(-4), { id: ++errorSeq, text }] }),
   markHandoutsSeen: () => set({ unseenHandouts: [] }),
+  dismissStage: () => set((s) => ({ stageDismissed: s.stage?.n ?? s.stageDismissed })),
   setTableResult: (tableResult) => set({ tableResult }),
   setViewScene: (viewSceneId) => set({ viewSceneId, selectedTokenId: null, selectedTokenIds: [] }),
   selectToken: (id, additive = false) => {

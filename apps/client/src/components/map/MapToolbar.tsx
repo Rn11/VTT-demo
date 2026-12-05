@@ -124,7 +124,16 @@ function Flyout({ label, children }: { label: string; children: ReactNode }) {
  * Kartenwerkzeuge als senkrechte Symbolleiste unten links (Lineal und Zeichnen für alle,
  * Nebel, Wände und Türen nur Spielleitung). Optionen öffnen sich als Feld rechts daneben.
  */
-export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
+export function MapToolbar({
+  scene,
+  isGm,
+  onShareView,
+}: {
+  scene: Scene;
+  isGm: boolean;
+  /** SL: Ansicht aller auf den eigenen Ausschnitt ziehen. */
+  onShareView: () => void;
+}) {
   const tool = useGame((s) => s.mapTool);
   const setTool = useGame((s) => s.setMapTool);
   const [group, setGroup] = useState<Group>(null);
@@ -196,6 +205,16 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
               expanded={group === 'region'}
               onClick={() => flip('region')}
             />
+            <span className="rail-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="rail-btn"
+              aria-label={t('shareView')}
+              title={t('shareView')}
+              onClick={onShareView}
+            >
+              <Icon name="focus" size={20} />
+            </button>
             <HistoryButtons />
           </>
         )}

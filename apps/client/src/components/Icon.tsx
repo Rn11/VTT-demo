@@ -53,6 +53,8 @@ const PATHS = {
   eraser: 'M8 20l-4-4L14 6l6 6-8 8z M9 11l6 6 M8 20h12',
   poly: 'M12 3l8 6-3 11H7L4 9z',
   brush: 'M14 4l6 6-7 7-6-6z M7 11l-3 3c-1 1-1 4-1 6 2 0 5 0 6-1l3-3',
+  focus: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  stage: 'M3 4h18v13H3z M3 14l5-4 4 3 3-2 6 4 M8 21h8 M12 17v4',
   undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3',
   redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3',
   trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6',

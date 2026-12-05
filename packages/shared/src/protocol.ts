@@ -234,6 +234,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     y: coord,
     /** Nur Spielleitung: alle Ansichten dorthin ziehen. */
     focus: z.boolean().optional(),
+    /** Nur mit focus: Zoomstufe der SL übernehmen. */
+    zoom: z.number().min(0.05).max(10).optional(),
   }),
   z.object({
     type: z.literal('map.ruler'),
@@ -275,6 +277,18 @@ export const clientMessage = z.discriminatedUnion('type', [
     playerIds: z.array(id).max(50).optional(),
   }),
   z.object({ type: z.literal('handout.delete'), id }),
+
+  // Bühne: Bild/Handout groß zeigen (nur SL, flüchtig)
+  z.object({
+    type: z.literal('stage.show'),
+    /** Handout zeigen (Titel, Text, Bild) … */
+    handoutId: id.nullable(),
+    /** … oder ein Bild aus der Bibliothek. */
+    assetId: id.nullable(),
+    /** Empfänger (null = alle). */
+    playerIds: z.array(id).max(50).nullable(),
+  }),
+  z.object({ type: z.literal('stage.close') }),
 
   // Notizen (nur Spielleiter)
   z.object({

@@ -267,9 +267,12 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Umgesetzt: Reiter „Gruppe“ mit Karte je Spielercharakter (TP-Balken, RK, PW, Zustände, Erschöpfung, Plätze, TW,
     Münzen), Gruppenkasse (ein-/auszahlen, auch von/zum eigenen Bogen; SL verteilt gleichmäßig) und Gruppeninventar
     (alle pflegen, „1 nehmen“ in den eigenen Bogen), Protokollzeilen, Export/Import. Offen: Kampfbeute (Belohnung) direkt in die Kasse.
-92. **[+] Bild zeigen (Bühne):** SL zeigt ein Handout/Bild bildschirmfüllend allen oder ausgewählten Spielern
+92. ✓ **[+] Bild zeigen (Bühne):** SL zeigt ein Handout/Bild bildschirmfüllend allen oder ausgewählten Spielern
     (sanfte Überblendung, Schließen per Klick). Dazu „Ansicht aller auf meinen Ausschnitt“. (Roll20 Show to Players,
     Foundry Show Players, Alchemy)
+    Umgesetzt: „Zeigen“ am Handout bzw. „Bild zeigen“ (Bibliothek) an alle/ausgewählte; flüchtig im Serverspeicher,
+    Nachzügler bekommen sie nach dem Snapshot; Handout bleibt verdeckt. SL-Hinweis „Für alle schließen“. Knopf
+    „Ansicht aller auf meinen Ausschnitt“ (Fokus-Ping mit Zoom).
 93. **[+] Gruppe aufteilen:** SL schickt einzelne Spieler in eine andere Szene (Spielerleiste mit Szene je Spieler);
     Server filtert Szenen-Inhalte pro Spieler. (Roll20 Player Ribbon, Foundry Pull to Scene)
 94. **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild

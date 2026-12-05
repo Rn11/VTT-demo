@@ -1,0 +1,51 @@
+import type { ClientMessage, Stage } from '@vtt/shared';
+import type { Db } from './db';
+import { getAssetRow, getOne, toHandout } from './repo';
+import type { Viewer } from './visibility';
+import { ActionError } from './actions';
+
+export type StageMessage = Extract<ClientMessage, { type: `stage.${string}` }>;
+
+/** Laufende Nummer je Zeigen (über alle Abenteuer, nur zum Unterscheiden). */
+let seq = Date.now();
+
+/** Was ein Empfänger von der Bühne sieht: nur, wenn er gemeint ist; ohne Empfängerliste. */
+export function stageFor(viewer: Viewer, stage: Stage | null): Stage | null {
+  if (!stage || viewer.role === 'gm') return stage;
+  if (stage.playerIds && !stage.playerIds.includes(viewer.playerId)) return null;
+  return { ...stage, playerIds: null };
+}
+
+function requirePlayers(db: Db, advId: string, ids: string[]): string[] {
+  const unique = [...new Set(ids)];
+  for (const id of unique) {
+    const r = db.prepare('SELECT 1 FROM players WHERE id = ? AND adventure_id = ?').get(id, advId);
+    if (!r) throw new ActionError('notFound', { what: 'player' });
+  }
+  return unique;
+}
+
+/** Baut den Bühneninhalt aus Handout oder Bibliotheksbild (Server prüft Zugehörigkeit). */
+export function buildStage(
+  db: Db,
+  advId: string,
+  msg: Extract<StageMessage, { type: 'stage.show' }>,
+): Stage {
+  const playerIds = msg.playerIds ? requirePlayers(db, advId, msg.playerIds) : null;
+  if (msg.handoutId) {
+    const h = getOne(db, 'handouts', toHandout, msg.handoutId, advId);
+    if (!h) throw new ActionError('notFound', { what: 'handout' });
+    return {
+      n: ++seq,
+      title: h.title,
+      body: h.body,
+      assetId: h.assetId,
+      handoutId: h.id,
+      playerIds,
+    };
+  }
+  const a = msg.assetId ? getAssetRow(db, msg.assetId) : null;
+  if (!a || a.adventureId !== advId || a.kind !== 'image')
+    throw new ActionError('notFound', { what: 'image' });
+  return { n: ++seq, title: a.name, body: '', assetId: a.id, handoutId: null, playerIds };
+}

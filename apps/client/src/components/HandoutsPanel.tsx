@@ -5,6 +5,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { ImagePicker, Modal, Section, confirmDelete } from './ui';
+import { StageDialog } from './StageDialog';
 
 function HandoutView({ h }: { h: Handout }) {
   return (
@@ -107,6 +108,8 @@ export function HandoutsPanel() {
   const [editing, setEditing] = useState<Handout | 'new' | null>(null);
   const [viewing, setViewing] = useState<Handout | null>(null);
   const [fresh] = useState(() => new Set(unseen));
+  /** SL: Bühnen-Dialog (Handout oder freies Bild). */
+  const [staging, setStaging] = useState<Handout | 'image' | null>(null);
 
   useEffect(() => {
     useGame.getState().markHandoutsSeen();
@@ -149,9 +152,14 @@ export function HandoutsPanel() {
       <Section
         title={t('tabHandouts')}
         actions={
-          <button type="button" onClick={() => setEditing('new')}>
-            + {t('newHandout')}
-          </button>
+          <div className="row">
+            <button type="button" className="secondary" onClick={() => setStaging('image')}>
+              {t('stageShowImage')}
+            </button>
+            <button type="button" onClick={() => setEditing('new')}>
+              + {t('newHandout')}
+            </button>
+          </div>
         }
       >
         {handouts.length === 0 && <p className="empty">{t('noHandoutsGm')}</p>}
@@ -176,6 +184,9 @@ export function HandoutsPanel() {
                 </strong>
                 <VisibilityControl h={h} />
                 <div className="row">
+                  <button type="button" className="link" onClick={() => setStaging(h)}>
+                    {t('stageShow')}
+                  </button>
                   <button type="button" className="link" onClick={() => setEditing(h)}>
                     {t('edit')}
                   </button>
@@ -206,6 +217,12 @@ export function HandoutsPanel() {
         <Modal title={viewing.title} onClose={() => setViewing(null)}>
           <HandoutView h={handouts.find((x) => x.id === viewing.id) ?? viewing} />
         </Modal>
+      )}
+      {staging && (
+        <StageDialog
+          handout={staging === 'image' ? null : staging}
+          onDone={() => setStaging(null)}
+        />
       )}
     </div>
   );

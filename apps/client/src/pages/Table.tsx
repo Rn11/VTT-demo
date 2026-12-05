@@ -1,3 +1,4 @@
+import { StageOverlay } from '../components/StageOverlay';
 import {
   useCallback,
   useEffect,
@@ -429,6 +430,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
         <Sidebar onHelp={openHelp} tour={tour} onTourDone={endTour} />
       </main>
       <CompendiumDrop />
+      <StageOverlay />
       {help && (
         <ShortcutsHelp
           onClose={() => setHelp(false)}
