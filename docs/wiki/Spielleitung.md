@@ -227,6 +227,18 @@ Wirkungen:
 
 Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie.
 
+### Kartennotizen (Pins)
+
+Stecknadeln auf der Karte mit Titel und Text, z. B. Raumbeschreibungen zum Vorlesen.
+
+1. Knopf **Kartennotiz setzen** (Stecknadel) in der Werkzeugleiste, dann auf die Karte klicken.
+2. Titel, Text und Symbol (Info, Achtung, Geheimnis, Wichtig, Raum/Tür, Schatz) eintragen, **Speichern**.
+3. Neue Notizen sind verborgen (blass, nur für dich). **Für Spieler sichtbar** deckt sie auf: Spieler sehen die Nadel
+   und lesen den Text per Klick.
+
+Anklicken öffnet eine Notiz zum Bearbeiten oder Löschen, Ziehen verschiebt sie. Notizen liegen über dem Nebel und
+lassen sich mit Strg+Z zurücknehmen. Verborgene Notizen erreichen Spieler nie.
+
 ## Spielzeit
 
 In der Kopfleiste steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Abenteuern, Symbol je Tageszeit). Ein Klick darauf öffnet die Knöpfe: Mit **+10 Min.**, **+1 Std.**, **+8 Std.** und **+1 Tag** stellst du sie vor, ✎ setzt Tag und Uhrzeit direkt. Das Auge blendet sie für Spieler ein; vorher sehen nur du sie und die Protokolleinträge.
@@ -274,7 +286,7 @@ Grenzen: 200 Zeichnungen pro Spieler und 2000 pro Szene.
 
 **Strg+Z** nimmt deinen letzten Schritt auf der Karte zurück, **Strg+Y** (oder Strg+Umschalt+Z) holt ihn wieder. Die
 beiden Pfeil-Knöpfe unten in der Werkzeugleiste tun dasselbe. Zurücknehmen lassen sich: Figuren anlegen, ziehen,
-ändern und löschen, Zeichnungen, Nebel, Wände, Türen und Szenen-Einstellungen (Karte, Raster, Dunkelheit, Wetter).
+ändern und löschen, Zeichnungen, Nebel, Wände, Türen, Regionen, Kartennotizen und Szenen-Einstellungen (Karte, Raster, Dunkelheit, Wetter).
 Eine zurückgenommene Bewegung gibt im Kampf die gezählte Strecke zurück. Der Tisch merkt sich die letzten 50 Schritte, bis der Server neu startet. Lebenspunkte und Zustände gehören zum
 Bogen und Kampf und bleiben außen vor.
 

@@ -184,6 +184,12 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
               onClick={() => pick('door')}
             />
             <RailButton
+              icon="pin"
+              label={t('pinTool')}
+              active={tool === 'pin'}
+              onClick={() => pick('pin')}
+            />
+            <RailButton
               icon="region"
               label={t('regions')}
               active={group === 'region'}

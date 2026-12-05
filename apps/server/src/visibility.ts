@@ -18,6 +18,7 @@ import {
   combineAdvantage,
   publicDarkZone,
   playerRegions,
+  playerPins,
   stripMonsterState,
 } from '@vtt/shared';
 import type { AdventureData } from './repo';
@@ -105,12 +106,15 @@ export function visibleEntity<K extends EntityKind>(
       const darkZones = (sc.darkZones ?? []).map(publicDarkZone);
       // Regionen: verborgene (Fallen) und Fallenwerte/Teleportziele bleiben SL-Wissen.
       const regions = playerRegions(sc.regions ?? []);
+      // Kartennotizen: verborgene bleiben SL-Notizen.
+      const pins = playerPins(sc.pins ?? []);
       const sight = ctx.sight(viewer.playerId);
-      if (!sight) return { ...sc, darkZones, regions } as EntityMap[K];
+      if (!sight) return { ...sc, darkZones, regions, pins } as EntityMap[K];
       return {
         ...sc,
         darkZones,
         regions,
+        pins,
         walls: sight.walls(sc.walls),
         doors: sight.doors(sc.doors),
       } as EntityMap[K];

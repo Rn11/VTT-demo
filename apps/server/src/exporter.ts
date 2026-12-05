@@ -37,6 +37,8 @@ import {
   MAX_DOORS,
   DARK_ZONES_MAX,
   REGIONS_MAX,
+  PINS_MAX,
+  pinSchema,
   parseDice,
   regionSchema,
   type Region,
@@ -142,6 +144,10 @@ const exportSchema = z.object({
               .refine((r) => !r.trap?.damage || validDice(r.trap.damage)),
           )
           .max(REGIONS_MAX)
+          .optional(),
+        pins: z
+          .array(pinSchema.extend({ id: z.string().min(1).max(64) }))
+          .max(PINS_MAX)
           .optional(),
         sort: z.number().int(),
         layout: mapLayoutSchema.nullable().optional(),
@@ -558,7 +564,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -590,6 +596,7 @@ async function writeImport(
           })),
         ),
         JSON.stringify(importRegions(s.regions ?? [], remap)),
+        JSON.stringify((s.pins ?? []).map((pin) => ({ ...pin, id: newId() }))),
         s.layout ? JSON.stringify(s.layout) : null,
       );
     }

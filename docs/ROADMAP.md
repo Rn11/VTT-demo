@@ -253,8 +253,10 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
 88. **[+] Auren und bleibende Flächen:** Ring um eine Figur, der mitwandert (Paladin-Aura, Geistige Wächter), und
     stehenbleibende Zauberflächen (Wolke des Todes, Netz). Wirkung zu Zugbeginn/beim Betreten automatisch
     (Rettung, Schaden, Zustand), endet mit Konzentration/Dauer. (Owlbear Auras, Foundry Templates/Regions)
-89. **[+] Kartennotizen (Pins):** Symbol auf der Karte, verknüpft mit Notiz oder Handout; SL-only oder aufgedeckt,
+89. ✓ **[+] Kartennotizen (Pins):** Symbol auf der Karte, verknüpft mit Notiz oder Handout; SL-only oder aufgedeckt,
     Klick öffnet den Text. Ideal für Raumbeschreibungen. (Foundry Map Notes, Fantasy Grounds Story-Pins)
+    Umgesetzt: Pin mit eigenem Titel/Text und Symbol, verborgen oder aufgedeckt, SL verschiebt per Ziehen,
+    Rückgängig, Export/Import. Offen: Verknüpfung mit Handout.
 90. **[+] Rückgängig/Wiederholen (Strg+Z/Strg+Y) für die SL:** Figuren bewegen/löschen/anlegen, Zeichnungen, Nebel,
     Wände/Türen, Regionen; Verlauf je Szene im Server. (Owlbear Rodeo)
     Umgesetzt: Server merkt sich je Abenteuer 50 Schritte (geänderte Zeilen von Szene, Figuren, Zeichnungen), Knöpfe

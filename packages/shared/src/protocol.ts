@@ -51,6 +51,7 @@ import { magicSchema } from './magic';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
+import { pinMessages } from './pins';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
@@ -542,6 +543,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...wallMessages,
   // Regionen mit Wirkung (nur Spielleitung, siehe regions.ts)
   ...regionMessages,
+  // Kartennotizen (nur Spielleitung, siehe pins.ts)
+  ...pinMessages,
   ...darkZoneMessages,
   // Rückgängig/Wiederholen (nur Spielleitung, siehe server/history.ts)
   ...historyMessages,

@@ -38,6 +38,7 @@ import type {
   Door,
   DarkZone,
   Region,
+  Pin,
   CompendiumEntry,
   CompendiumData,
   GameTime,
@@ -126,6 +127,7 @@ export const toScene = (r: Row): Scene => ({
   doors: parseJson<Door[]>(r.doors, []),
   darkZones: parseJson<DarkZone[]>(r.dark_zones, []),
   regions: parseJson<Region[]>(r.regions, []),
+  pins: parseJson<Pin[]>(r.pins, []),
 });
 
 export const toToken = (r: Row): Token => ({
