@@ -93,6 +93,14 @@ Solange keine Szene freigegeben ist, steht bei Spielern „Der Spielleiter hat n
 
 Spieler sehen nie andere Szenen als die aktive, auch keine Figuren daraus.
 
+### Gruppe aufteilen
+
+Trennt sich die Gruppe, schickst du einzelne Spieler in eine andere Szene: Reiter **Spieler**, bei der
+Person unter **Szene** die gewünschte Szene wählen. Sie sieht ab sofort nur diese Szene (Figuren, Nebel,
+Pings, Zeichnungen), die anderen erfahren nicht, wohin. In der Szenenliste zeigen Farbpunkte, wer wo ist.
+**Mit der Gruppe** holt die Person zurück; **Den Spielern zeigen** bei einer Szene holt alle dorthin.
+Handelst du als Figur (Würfeln, Angriff), gelten die Regeln auf der Szene dieser Figur.
+
 ## Figuren (Tokens)
 
 ![Ausgewählte Figur mit Knopf „Bearbeiten“ unten rechts](bilder/figur-auswahl.webp)

@@ -38,6 +38,11 @@ export interface Player {
   id: string;
   name: string;
   color: string;
+  /**
+   * Gruppe aufgeteilt: Szene, in die die SL diesen Spieler geschickt hat (null/fehlt = folgt der
+   * aktiven Szene). Andere Spieler erfahren davon nichts.
+   */
+  sceneId?: string | null;
 }
 
 export interface FogShape {

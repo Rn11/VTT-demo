@@ -17,7 +17,7 @@ import type {
 import { audioForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { exploreScene, loadExplored } from './explored';
-import { getAdventure, getOne, loadAdventureData, toScene, toToken } from './repo';
+import { getAdventure, getOne, loadAdventureData, toPlayer, toScene, toToken } from './repo';
 import { stageFor } from './stage';
 import {
   buildSnapshot,
@@ -25,7 +25,8 @@ import {
   visibleCombat,
   visibleEntity,
   visibleMessage,
-  visibilityContext,
+  playerSceneOf,
+  splitVisibilityContext,
   type Viewer,
   type VisibilityContext,
 } from './visibility';
@@ -162,9 +163,11 @@ export class Rooms {
       return;
     }
     const state = buildSnapshot(data, conn.viewer, this.online(conn.adventureId), Date.now());
-    const active = data.scenes.find((sc) => sc.id === data.adventure.activeSceneId);
-    if (conn.viewer.role === 'player' && active)
-      state.explored = loadExplored(this.db, active, conn.viewer.playerId);
+    if (conn.viewer.role === 'player') {
+      const own = state.adventure.activeSceneId;
+      const active = data.scenes.find((sc) => sc.id === own);
+      if (active) state.explored = loadExplored(this.db, active, conn.viewer.playerId);
+    }
     this.send(conn, { type: 'snapshot', state });
     // Bühne ist flüchtig (nicht im Zustand); Client leert sie beim Snapshot.
     const stage = stageFor(conn.viewer, this.stages.get(conn.adventureId) ?? null);
@@ -205,19 +208,59 @@ export class Rooms {
 
   /** Was Spielerfiguren jetzt in der Dunkelheit sehen, als erkundet merken und melden. */
   exploreActive(adventureId: string): void {
-    const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
-    const scene = activeSceneId
-      ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
-      : null;
-    if (!scene || scene.darkness <= 0) return;
-    const changed = exploreScene(this.db, scene, this.sceneTokens(adventureId, scene.id));
-    for (const [playerId, e] of changed) this.sendExplored(adventureId, playerId, scene.id, e);
+    const sceneOf = this.sceneResolver(adventureId);
+    for (const scene of this.playerScenes(adventureId)) {
+      if (scene.darkness <= 0) continue;
+      const tokens = this.sceneTokens(adventureId, scene.id);
+      const here = (playerId: string) => sceneOf(playerId) === scene.id;
+      const changed = exploreScene(this.db, scene, tokens, here);
+      for (const [playerId, e] of changed) this.sendExplored(adventureId, playerId, scene.id, e);
+    }
   }
 
   /** Neuer Gesamtzustand für alle Spieler (z. B. nach Szenenwechsel). */
   resyncPlayers(adventureId: string): void {
     for (const c of this.connections(adventureId))
       if (c.viewer.role === 'player') this.sendSnapshot(c);
+  }
+
+  /** Neuer Gesamtzustand für einen Spieler (z. B. von der SL in eine andere Szene geschickt). */
+  resyncPlayer(adventureId: string, playerId: string): void {
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'player' && c.viewer.playerId === playerId) this.sendSnapshot(c);
+  }
+
+  /** Szene, die ein Spieler gerade sieht (eigene bei aufgeteilter Gruppe, sonst die aktive). */
+  sceneOfPlayer(adventureId: string, playerId: string): string | null {
+    return this.sceneResolver(adventureId)(playerId);
+  }
+
+  /** Szene je Spieler (einmal laden, für viele Empfänger). */
+  sceneResolver(adventureId: string): (playerId: string) => string | null {
+    const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
+    const players = (
+      this.db
+        .prepare('SELECT * FROM players WHERE adventure_id = ? AND scene_id IS NOT NULL')
+        .all(adventureId) as Record<string, unknown>[]
+    ).map(toPlayer);
+    return playerSceneOf(players, activeSceneId);
+  }
+
+  /** Alle Szenen, auf denen gerade Spieler sind (aktive + Szenen aufgeteilter Spieler). */
+  private playerScenes(adventureId: string) {
+    const ids = new Set<string>();
+    const active = getAdventure(this.db, adventureId)?.activeSceneId;
+    if (active) ids.add(active);
+    const rows = this.db
+      .prepare(
+        'SELECT DISTINCT scene_id FROM players WHERE adventure_id = ? AND scene_id IS NOT NULL',
+      )
+      .all(adventureId) as { scene_id: string }[];
+    for (const r of rows) ids.add(String(r.scene_id));
+    return [...ids].flatMap((id) => {
+      const sc = getOne(this.db, 'scenes', toScene, id, adventureId);
+      return sc ? [sc] : [];
+    });
   }
 
   /**
@@ -227,20 +270,27 @@ export class Rooms {
    */
   refreshPlayerViews(adventureId: string): void {
     const ctx = this.visibilityContext(adventureId);
-    if (!ctx.activeSceneId) return;
-    const scene = getOne(this.db, 'scenes', toScene, ctx.activeSceneId, adventureId);
-    if (!scene) return;
-    const tokens = this.sceneTokens(adventureId, scene.id);
+    const scenes = new Map<string, { scene: EntityMap['scene']; tokens: Token[] } | null>();
+    const sceneData = (id: string) => {
+      if (!scenes.has(id)) {
+        const scene = getOne(this.db, 'scenes', toScene, id, adventureId);
+        scenes.set(id, scene ? { scene, tokens: this.sceneTokens(adventureId, id) } : null);
+      }
+      return scenes.get(id) ?? null;
+    };
     for (const c of this.connections(adventureId)) {
       if (c.viewer.role !== 'player') continue;
+      const id = ctx.sceneOf(c.viewer.playerId);
+      const d = id ? sceneData(id) : null;
+      if (!d) continue;
       const known = this.known.get(c)?.get('token');
-      for (const t of tokens) {
+      for (const t of d.tokens) {
         const v = visibleEntity(c.viewer, 'token', t, ctx);
         const knows = known?.has(t.id) ?? false;
         if (v && !knows) this.send(c, { type: 'upsert', kind: 'token', item: v });
         else if (!v && knows) this.send(c, { type: 'remove', kind: 'token', id: t.id });
       }
-      const sc = visibleEntity(c.viewer, 'scene', scene, ctx);
+      const sc = visibleEntity(c.viewer, 'scene', d.scene, ctx);
       if (sc && this.sentWalls.get(c)?.get(sc.id) !== wallsKey(sc))
         this.send(c, { type: 'upsert', kind: 'scene', item: sc });
     }
@@ -264,14 +314,11 @@ export class Rooms {
     if (kind !== 'token') return;
     // Figuren bewegen Licht, Augen und Sinne: Fremdes hängt nur in eingebrannter oder magischer
     // Dunkelheit oder bei unsichtbaren SL-Figuren (Blindsicht, Wahre Sicht …) davon ab.
-    const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
-    const active = activeSceneId
-      ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
-      : null;
-    if (!active) return;
-    const magicDark = active.darkZones.length > 0;
-    if (isDarkBurned(active) || magicDark || this.hasInvisibleNpc(adventureId, active.id))
-      this.refreshPlayerViews(adventureId);
+    const sightMatters = this.playerScenes(adventureId).some(
+      (sc) =>
+        isDarkBurned(sc) || sc.darkZones.length > 0 || this.hasInvisibleNpc(adventureId, sc.id),
+    );
+    if (sightMatters) this.refreshPlayerViews(adventureId);
   }
 
   /** Unsichtbare SL-Figur auf der Szene? Dann entscheiden Sinne der Spielerfiguren mit. */
@@ -283,12 +330,10 @@ export class Rooms {
 
   /** Sendet je Empfänger entweder die (gefilterte) Fassung oder eine Entfernung. */
   private visibilityContext(adventureId: string): VisibilityContext {
-    const activeSceneId = getAdventure(this.db, adventureId)?.activeSceneId ?? null;
-    const active = activeSceneId
-      ? getOne(this.db, 'scenes', toScene, activeSceneId, adventureId)
-      : null;
-    return visibilityContext(activeSceneId, active, () =>
-      active ? this.sceneTokens(adventureId, active.id) : [],
+    return splitVisibilityContext(
+      this.sceneResolver(adventureId),
+      (id) => getOne(this.db, 'scenes', toScene, id, adventureId),
+      (scene) => this.sceneTokens(adventureId, scene.id),
     );
   }
 
@@ -436,9 +481,12 @@ export class Rooms {
     // Figuren der Spieler sind kein Geheimnis.
     if (!t || t.ownerPlayerId) return false;
     const ctx = this.visibilityContext(adventureId);
-    const players = this.db
+    // Nur Spieler auf der Szene der Figur zählen (Gruppe aufgeteilt); sieht sie dort keiner: geheim.
+    const all = this.db
       .prepare('SELECT id, name FROM players WHERE adventure_id = ?')
       .all(adventureId) as { id: string; name: string }[];
+    const players = all.filter((p) => ctx.sceneOf(p.id) === t.sceneId);
+    if (players.length === 0) return all.length > 0;
     return players.some(
       (p) => !visibleEntity({ role: 'player', playerId: p.id, name: p.name }, 'token', t, ctx),
     );

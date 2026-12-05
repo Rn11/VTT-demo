@@ -3626,3 +3626,14 @@ button {
     animation: none;
   }
 }
+
+/* Gruppe aufteilen: Spieler je Szene */
+.scene-players {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.scene-players .dot {
+  width: 8px;
+  height: 8px;
+}

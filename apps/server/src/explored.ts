@@ -54,13 +54,16 @@ export function exploreScene(
   db: Db,
   scene: Scene,
   tokens: readonly Token[],
+  /** Nur Spieler, die diese Szene gerade sehen (Gruppe aufgeteilt). */
+  include: (playerId: string) => boolean = () => true,
 ): Map<string, Explored> {
   const changed = new Map<string, Explored>();
   if (scene.darkness <= 0) return changed;
   const players = new Set(
     tokens
       .filter((t) => t.sceneId === scene.id && t.ownerPlayerId && !t.hidden)
-      .map((t) => t.ownerPlayerId!),
+      .map((t) => t.ownerPlayerId!)
+      .filter(include),
   );
   const reach = sightReach(scene);
   for (const playerId of players) {

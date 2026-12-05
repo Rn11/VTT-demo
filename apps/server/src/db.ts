@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS players (
   name TEXT NOT NULL,
   color TEXT NOT NULL,
   token TEXT NOT NULL UNIQUE,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL
 );
 CREATE TABLE IF NOT EXISTS assets (
   id TEXT PRIMARY KEY,
@@ -257,6 +258,8 @@ function migrate(db: Db): void {
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
+  // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).
+  ensureColumn(db, 'players', 'scene_id', 'scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL');
 }
 
 /** Führt `fn` in einer Transaktion aus. */
