@@ -272,6 +272,26 @@ export class Rooms {
     if (v) this.send(conn, { type: 'upsert', kind, item: v } as ServerMessage);
   }
 
+  /**
+   * Bewegungspfad zum Abgleiten (vor dem `upsert` der Figur senden). Spieler bekommen ihn nur,
+   * wenn sie die Figur an jedem Punkt sehen würden: verrät keinen Weg durch Nebel oder Dunkel.
+   */
+  broadcastTokenPath(
+    adventureId: string,
+    token: Token,
+    points: { x: number; y: number }[],
+    undo: boolean,
+  ): void {
+    const ctx = this.visibilityContext(adventureId);
+    const msg: ServerMessage = { type: 'tokenPath', id: token.id, points, undo };
+    for (const c of this.connections(adventureId)) {
+      const seen =
+        c.viewer.role === 'gm' ||
+        points.every((p) => visibleEntity(c.viewer, 'token', { ...token, ...p }, ctx));
+      if (seen) this.send(c, msg);
+    }
+  }
+
   broadcastEntity<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
     const ctx = this.visibilityContext(adventureId);
     for (const c of this.connections(adventureId)) {

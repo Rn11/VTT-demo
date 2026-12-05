@@ -37,6 +37,7 @@ const TEXTS = {
   forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
+  nothingToUndo: ['Nichts zum Rückgängigmachen.', 'Nothing to undo.'],
   movementExceeded: [
     'Zu weit: in diesem Zug bleiben noch {left} m Bewegung.',
     'Too far: {left} m of movement left this turn.',
@@ -129,6 +130,11 @@ const TEXTS = {
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
   tooManyDoors: ['Zu viele Türen in dieser Szene.', 'Too many doors in this scene.'],
   tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],
+  nothingToRedo: ['Nichts zum Wiederholen.', 'Nothing to redo.'],
+  undoStale: [
+    'Schritt nicht mehr möglich (Szene oder Verknüpfung gelöscht).',
+    'Step no longer possible (scene or link deleted).',
+  ],
   tooManyLights: ['Zu viele Lichter in der Karte.', 'Too many lights in the map.'],
   uvttInvalid: [
     'Die Datei ist keine gültige Universal-VTT-Karte (.dd2vtt/.uvtt).',

@@ -51,6 +51,7 @@ import { magicSchema } from './magic';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
+import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
@@ -63,6 +64,8 @@ const id = z.string().min(1).max(64);
 export const LIGHT_MAX = 30;
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const coord = z.number().finite().min(-100_000).max(100_000);
+/** Höchstzahl Wegpunkte einer Bewegung (ohne Start und Ziel). */
+export const MOVE_WAYPOINTS_MAX = 40;
 
 /** Höchstzahl an Inventar-/Fähigkeitseinträgen je Bogen. */
 export const SHEET_ITEMS_MAX = 200;
@@ -198,7 +201,14 @@ export const clientMessage = z.discriminatedUnion('type', [
     y: coord,
     /** Zwischenstand beim Ziehen (zählt im Kampf erst beim Loslassen). */
     drag: z.boolean().optional(),
+    /** Wegpunkte zwischen Start und Ziel: Kosten und Wandprüfung je Teilstrecke. */
+    path: z
+      .array(z.object({ x: coord, y: coord }))
+      .max(MOVE_WAYPOINTS_MAX)
+      .optional(),
   }),
+  /** Letzte Bewegung der Figur zurücknehmen (Spieler: eigene Figur, im Kampf nur im selben Zug). */
+  z.object({ type: z.literal('token.undoMove'), id }),
   z.object({ type: z.literal('token.delete'), id }),
   /** Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren (Spieler: nur eigene); siehe `applyHpDelta`. */
   z.object({
@@ -533,6 +543,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   // Regionen mit Wirkung (nur Spielleitung, siehe regions.ts)
   ...regionMessages,
   ...darkZoneMessages,
+  // Rückgängig/Wiederholen (nur Spielleitung, siehe server/history.ts)
+  ...historyMessages,
   // Kompendium (nur Spielleitung, siehe compendium.ts)
   ...compendiumMessages,
 ]);
@@ -543,6 +555,7 @@ export type ClientMessageType = ClientMessage['type'];
 /** Aktionen, die Spieler grundsätzlich ausführen dürfen (Feinprüfung im Server). */
 export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>([
   'token.move',
+  'token.undoMove',
   'map.ping',
   'map.ruler',
   'drawing.create',

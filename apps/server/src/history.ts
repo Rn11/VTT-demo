@@ -1,0 +1,308 @@
+import { HISTORY_LIMIT, type ClientMessage, type HistoryState } from '@vtt/shared';
+import type { Db } from './db';
+import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
+import type { Conn, Rooms } from './rooms';
+import { ActionError } from './actions';
+
+/**
+ * Rückgängig/Wiederholen für die Spielleitung (wie Owlbear Rodeo): Vor jeder Kartenänderung
+ * merkt sich der Server die betroffene Szene samt Figuren und Zeichnungen; danach bleiben nur
+ * die tatsächlich geänderten Zeilen als Schritt. Rückgängig schreibt diese Zeilen zurück und
+ * merkt sich den Stand davor als Wiederholen-Schritt (und umgekehrt).
+ *
+ * Bewusst nicht: Lebenspunkte und Zustände (hängen am Bogen, Kampf, Konzentration), Würfe,
+ * Chat, Kampfablauf. Die Liste lebt im Speicher (Neustart = leer).
+ */
+
+type Row = Record<string, unknown>;
+type Table = 'tokens' | 'drawings';
+const TABLES: readonly Table[] = ['tokens', 'drawings'];
+
+/** Szenenspalten, die ein Schritt zurückschreibt (keine Sortierung, Dunkelzonen, Bauplan). */
+const SCENE_COLUMNS = [
+  'name',
+  'map_asset_id',
+  'map_width',
+  'map_height',
+  'grid_size',
+  'grid_visible',
+  'grid_type',
+  'grid_distance',
+  'grid_unit',
+  'fog',
+  'walls',
+  'doors',
+  'darkness',
+  'weather',
+  'particles',
+  'regions',
+] as const;
+
+/** Ein Schritt: Stand vor der Änderung (null = Zeile gab es noch nicht). */
+export interface HistoryEntry {
+  sceneId: string;
+  scene: Row | null;
+  rows: Record<Table, [string, Row | null][]>;
+}
+
+interface Snapshot {
+  sceneId: string;
+  scene: Row;
+  rows: Record<Table, Map<string, Row>>;
+}
+
+interface Stacks {
+  undo: HistoryEntry[];
+  redo: HistoryEntry[];
+  /** Figur wird gerade gezogen: Stand vor dem ersten Zwischenschritt. */
+  drags: Map<string, Snapshot>;
+}
+
+const stacks = new Map<string, Stacks>();
+
+function stacksOf(advId: string): Stacks {
+  let s = stacks.get(advId);
+  if (!s) stacks.set(advId, (s = { undo: [], redo: [], drags: new Map() }));
+  return s;
+}
+
+export function historyState(advId: string): HistoryState {
+  const s = stacks.get(advId);
+  return { undo: s?.undo.length ?? 0, redo: s?.redo.length ?? 0 };
+}
+
+/** Liste vergessen (Tests, gelöschtes Abenteuer). */
+export function clearHistory(advId: string): void {
+  stacks.delete(advId);
+}
+
+const same = (a: Row | null | undefined, b: Row | null | undefined) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+const pick = (r: Row): Row => Object.fromEntries(SCENE_COLUMNS.map((c) => [c, r[c]]));
+
+function sceneRow(db: Db, advId: string, sceneId: string): Row | null {
+  const r = db
+    .prepare('SELECT * FROM scenes WHERE id = ? AND adventure_id = ?')
+    .get(sceneId, advId) as Row | undefined;
+  return r ? pick(r) : null;
+}
+
+function tableRows(db: Db, table: Table, sceneId: string): Map<string, Row> {
+  const list = db.prepare(`SELECT * FROM ${table} WHERE scene_id = ?`).all(sceneId) as Row[];
+  return new Map(list.map((r) => [String(r.id), { ...r }]));
+}
+
+function snapshot(db: Db, advId: string, sceneId: string): Snapshot | null {
+  const scene = sceneRow(db, advId, sceneId);
+  if (!scene) return null;
+  return {
+    sceneId,
+    scene,
+    rows: {
+      tokens: tableRows(db, 'tokens', sceneId),
+      drawings: tableRows(db, 'drawings', sceneId),
+    },
+  };
+}
+
+/** Nur die Zeilen, die sich seit `before` geändert haben (alter Stand). */
+function diff(db: Db, advId: string, before: Snapshot): HistoryEntry | null {
+  const scene = sceneRow(db, advId, before.sceneId);
+  if (!scene) return null;
+  const rows = { tokens: [], drawings: [] } as HistoryEntry['rows'];
+  for (const table of TABLES) {
+    const now = tableRows(db, table, before.sceneId);
+    const old = before.rows[table];
+    for (const id of new Set([...old.keys(), ...now.keys()]))
+      if (!same(old.get(id), now.get(id))) rows[table].push([id, old.get(id) ?? null]);
+  }
+  const sceneChanged = !same(before.scene, scene);
+  if (!sceneChanged && !rows.tokens.length && !rows.drawings.length) return null;
+  return { sceneId: before.sceneId, scene: sceneChanged ? before.scene : null, rows };
+}
+
+const HP_FIELDS = ['hp', 'hpMax', 'hpTemp', 'conditions', 'characterId'] as const;
+
+/** Szene, die eine SL-Aktion verändert (null = Aktion wird nicht gemerkt). */
+function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
+  const tokenScene = (id: string): string | null => {
+    const r = db
+      .prepare('SELECT scene_id FROM tokens WHERE id = ? AND adventure_id = ?')
+      .get(id, advId) as { scene_id: string } | undefined;
+    return r ? String(r.scene_id) : null;
+  };
+  switch (msg.type) {
+    case 'scene.update':
+      return msg.id;
+    case 'fog.update':
+    case 'walls.update':
+    case 'door.toggle':
+    case 'token.create':
+    case 'drawing.clear':
+    case 'region.save':
+    case 'region.remove':
+      return msg.sceneId;
+    case 'token.move':
+      return tokenScene(msg.id);
+    case 'token.update':
+      // LP, Zustände und Bogen-Verknüpfung hängen an Bogen und Kampf: nicht zurücknehmen.
+      return HP_FIELDS.some((k) => msg[k] !== undefined) ? null : tokenScene(msg.id);
+    case 'token.delete': {
+      // Beschworene Figuren nehmen Bogen und Kampfeintrag mit: nicht wiederherstellbar.
+      const r = db.prepare('SELECT summon FROM tokens WHERE id = ?').get(msg.id) as
+        { summon: string | null } | undefined;
+      return r?.summon ? null : tokenScene(msg.id);
+    }
+    case 'character.place':
+    case 'drawing.create':
+      return getAdventure(db, advId)?.activeSceneId ?? null;
+    case 'drawing.delete': {
+      const r = db
+        .prepare('SELECT scene_id FROM drawings WHERE id = ? AND adventure_id = ?')
+        .get(msg.id, advId) as { scene_id: string } | undefined;
+      return r ? String(r.scene_id) : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function sendState(rooms: Rooms, advId: string): void {
+  const state = historyState(advId);
+  for (const c of rooms.connections(advId))
+    if (c.viewer.role === 'gm') rooms.send(c, { type: 'history', ...state });
+}
+
+function push(list: HistoryEntry[], entry: HistoryEntry): void {
+  list.push(entry);
+  if (list.length > HISTORY_LIMIT) list.splice(0, list.length - HISTORY_LIMIT);
+}
+
+/** Zeile zurückschreiben (Spaltennamen stammen aus der Datenbank selbst). */
+function writeRow(db: Db, table: Table, id: string, row: Row | null): void {
+  if (!row) {
+    db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
+    return;
+  }
+  const cols = Object.keys(row).filter((c) => c !== 'id');
+  const exists = db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id);
+  const values = cols.map((c) => row[c] as string | number | null);
+  if (exists) {
+    const set = cols.map((c) => `"${c}" = ?`).join(', ');
+    db.prepare(`UPDATE ${table} SET ${set} WHERE id = ?`).run(...values, id);
+  } else {
+    const names = ['id', ...cols].map((c) => `"${c}"`).join(', ');
+    const marks = ['?', ...cols.map(() => '?')].join(', ');
+    db.prepare(`INSERT INTO ${table} (${names}) VALUES (${marks})`).run(id, ...values);
+  }
+}
+
+/** Schritt anwenden; liefert den Gegenschritt (Stand davor). */
+function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): HistoryEntry {
+  const now = snapshot(db, advId, entry.sceneId);
+  if (!now) throw new ActionError('undoStale');
+  const inverse: HistoryEntry = {
+    sceneId: entry.sceneId,
+    scene: entry.scene ? now.scene : null,
+    rows: {
+      tokens: entry.rows.tokens.map(([id]) => [id, now.rows.tokens.get(id) ?? null]),
+      drawings: entry.rows.drawings.map(([id]) => [id, now.rows.drawings.get(id) ?? null]),
+    },
+  };
+  db.exec('BEGIN');
+  try {
+    if (entry.scene) {
+      const set = SCENE_COLUMNS.map((c) => `"${c}" = ?`).join(', ');
+      const values = SCENE_COLUMNS.map((c) => entry.scene![c] as string | number | null);
+      db.prepare(`UPDATE scenes SET ${set} WHERE id = ?`).run(...values, entry.sceneId);
+    }
+    for (const table of TABLES)
+      for (const [id, row] of entry.rows[table]) writeRow(db, table, id, row);
+    db.exec('COMMIT');
+  } catch {
+    // z. B. verknüpfter Bogen inzwischen gelöscht (Fremdschlüssel).
+    db.exec('ROLLBACK');
+    throw new ActionError('undoStale');
+  }
+  broadcast(db, rooms, advId, entry, now);
+  return inverse;
+}
+
+function broadcast(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry, was: Snapshot): void {
+  if (entry.scene) {
+    const sc = getOne(db, 'scenes', toScene, entry.sceneId, advId);
+    if (sc) rooms.broadcastEntity(advId, 'scene', sc);
+  }
+  for (const [id] of entry.rows.tokens) {
+    const t = getOne(db, 'tokens', toToken, id, advId);
+    if (t) rooms.broadcastEntity(advId, 'token', t);
+    else rooms.broadcastRemove(advId, 'token', id);
+  }
+  for (const [id] of entry.rows.drawings) {
+    const d = getOne(db, 'drawings', toDrawing, id, advId);
+    const old = was.rows.drawings.get(id);
+    if (d && old) rooms.broadcastChanged(advId, 'drawing', toDrawing(old), d);
+    else if (d) rooms.broadcastCreated(advId, 'drawing', d);
+    else if (old) rooms.broadcastRemoveVisible(advId, 'drawing', toDrawing(old));
+  }
+}
+
+function step(db: Db, rooms: Rooms, advId: string, dir: 'undo' | 'redo'): void {
+  const s = stacksOf(advId);
+  const from = dir === 'undo' ? s.undo : s.redo;
+  const to = dir === 'undo' ? s.redo : s.undo;
+  s.drags.clear();
+  const entry = from.pop();
+  if (!entry) throw new ActionError(dir === 'undo' ? 'nothingToUndo' : 'nothingToRedo');
+  try {
+    push(to, apply(db, rooms, advId, entry));
+  } finally {
+    sendState(rooms, advId);
+  }
+}
+
+/**
+ * Führt eine Aktion aus und merkt sich SL-Kartenänderungen. `run` ist die eigentliche Aktion.
+ * Nimmt außerdem `history.undo`/`history.redo` entgegen.
+ */
+export function withHistory(
+  db: Db,
+  rooms: Rooms,
+  conn: Conn,
+  msg: ClientMessage,
+  run: () => void,
+): void {
+  const advId = conn.adventureId;
+  const isGm = conn.viewer.role === 'gm';
+  if (msg.type === 'history.undo' || msg.type === 'history.redo') {
+    if (!isGm) throw new ActionError('forbidden');
+    return step(db, rooms, advId, msg.type === 'history.undo' ? 'undo' : 'redo');
+  }
+  const sceneId = isGm ? sceneOf(db, advId, msg) : null;
+  if (!sceneId) return run();
+  const s = stacksOf(advId);
+  const dragId = msg.type === 'token.move' ? msg.id : null;
+  // Begonnenes Ziehen gilt nur, solange nichts anderes dazwischenkam (sonst veraltet).
+  const pending = dragId ? s.drags.get(dragId) : undefined;
+  s.drags.clear();
+  const before = (pending?.sceneId === sceneId && pending) || snapshot(db, advId, sceneId);
+  if (!before) return run();
+  run();
+  // Zwischenstände beim Ziehen: erst das Loslassen wird ein Schritt.
+  if (dragId && msg.type === 'token.move' && msg.drag) {
+    s.drags.set(dragId, before);
+    return;
+  }
+  const entry = diff(db, advId, before);
+  if (!entry) return;
+  push(s.undo, entry);
+  s.redo = [];
+  sendState(rooms, advId);
+}
+
+/** Beim Verbinden: aktueller Stand an die SL. */
+export function sendHistory(rooms: Rooms, conn: Conn): void {
+  if (conn.viewer.role === 'gm')
+    rooms.send(conn, { type: 'history', ...historyState(conn.adventureId) });
+}

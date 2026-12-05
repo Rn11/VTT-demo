@@ -190,6 +190,7 @@ export function MapToolbar({ scene, isGm }: { scene: Scene; isGm: boolean }) {
               expanded={group === 'region'}
               onClick={() => flip('region')}
             />
+            <HistoryButtons />
           </>
         )}
       </div>
@@ -216,6 +217,36 @@ function RegionTools({ scene, tool, toggle }: ToolProps) {
       </div>
       <RegionForm scene={scene} />
     </Flyout>
+  );
+}
+
+/** Rückgängig/Wiederholen der SL (Server merkt sich die Schritte). */
+function HistoryButtons() {
+  const { undo, redo } = useGame((s) => s.history);
+  return (
+    <>
+      <span className="rail-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className="rail-btn"
+        aria-label={t('historyUndo')}
+        title={t('historyUndo')}
+        disabled={undo === 0}
+        onClick={() => send({ type: 'history.undo' })}
+      >
+        <Icon name="undo" size={20} />
+      </button>
+      <button
+        type="button"
+        className="rail-btn"
+        aria-label={t('historyRedo')}
+        title={t('historyRedo')}
+        disabled={redo === 0}
+        onClick={() => send({ type: 'history.redo' })}
+      >
+        <Icon name="redo" size={20} />
+      </button>
+    </>
   );
 }
 

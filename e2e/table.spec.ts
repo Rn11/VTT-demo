@@ -819,6 +819,29 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.mouse.move(to.x, to.y, { steps: 6 });
     await gm.mouse.up();
     await expect(budget).toContainText('6/9 m');
+    // Wegpunkt (Leertaste): ein Feld runter, dann eins nach links = 2 Felder (Luftlinie wäre 1).
+    const p0 = await toPage(gm, goblin.x + 2 * cell, goblin.y);
+    const p1 = await toPage(gm, goblin.x + 2 * cell, goblin.y + cell);
+    const p2 = await toPage(gm, goblin.x + cell, goblin.y + cell);
+    await gm.mouse.move(p0.x, p0.y);
+    await gm.mouse.down();
+    await gm.mouse.move(p1.x, p1.y, { steps: 4 });
+    await gm.keyboard.press('Space');
+    await gm.mouse.move(p2.x, p2.y, { steps: 4 });
+    await gm.mouse.up();
+    await expect(budget).toContainText('3/9 m');
+    // Letzte Bewegung zurücknehmen: Strecke zurück, Figur wieder am alten Platz.
+    await gm
+      .getByTestId('selected-token-chip')
+      .getByRole('button', { name: /Bewegung zurück/ })
+      .click();
+    await expect(budget).toContainText('6/9 m');
+    await expect
+      .poll(async () => {
+        const t = (await state(gm)).tokens[goblin.id]!;
+        return [t.x, t.y];
+      })
+      .toEqual([goblin.x + 2 * cell, goblin.y]);
     // Spurt verdoppelt die Bewegung.
     const action = bar.getByTestId('pip-action');
     await expect(action).toHaveAttribute('data-spent', 'false');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextTabIndex, shortcutFor, type KeyInfo } from '../src/lib/shortcuts';
+import { historyKeyFor, nextTabIndex, shortcutFor, type KeyInfo } from '../src/lib/shortcuts';
 
 const key = (k: string, extra: Partial<KeyInfo> = {}): KeyInfo => ({
   key: k,
@@ -33,5 +33,29 @@ describe('Tastaturkürzel', () => {
     expect(nextTabIndex('End', 0, 3)).toBe(2);
     expect(nextTabIndex('Enter', 0, 3)).toBeNull();
     expect(nextTabIndex('ArrowRight', 0, 0)).toBeNull();
+  });
+});
+
+describe('Rückgängig-Kürzel', () => {
+  const k = (key: string, extra: Partial<KeyInfo & { shiftKey: boolean }> = {}) => ({
+    key,
+    ctrlKey: true,
+    altKey: false,
+    metaKey: false,
+    typing: false,
+    shiftKey: false,
+    ...extra,
+  });
+  it('Strg+Z, Strg+Y, Strg+Umschalt+Z und Cmd+Z', () => {
+    expect(historyKeyFor(k('z'))).toBe('undo');
+    expect(historyKeyFor(k('y'))).toBe('redo');
+    expect(historyKeyFor(k('Z', { shiftKey: true }))).toBe('redo');
+    expect(historyKeyFor(k('z', { ctrlKey: false, metaKey: true }))).toBe('undo');
+  });
+  it('nicht beim Tippen, ohne Strg oder mit Alt', () => {
+    expect(historyKeyFor(k('z', { typing: true }))).toBeNull();
+    expect(historyKeyFor(k('z', { ctrlKey: false }))).toBeNull();
+    expect(historyKeyFor(k('z', { altKey: true }))).toBeNull();
+    expect(historyKeyFor(k('x'))).toBeNull();
   });
 });

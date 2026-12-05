@@ -120,7 +120,7 @@ describe('Regionen: Grenzen', () => {
       { x: -100_000, y: -100_000 },
       { x: 100_000, y: 100_000 },
     ];
-    const t0 = performance.now();
+    const t0 = Date.now();
     enteredRegions(traps, path, 10);
     difficultExtra(
       traps.map((r) => ({ ...r, effect: 'difficult' as const })),
@@ -128,6 +128,6 @@ describe('Regionen: Grenzen', () => {
       10,
       1000,
     );
-    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(Date.now() - t0).toBeLessThan(1000);
   });
 });

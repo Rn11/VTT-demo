@@ -1661,6 +1661,12 @@ select.slot-pick {
   background: rgba(212, 175, 95, 0.12);
   border-color: var(--line-soft);
 }
+.rail-btn:disabled {
+  opacity: 0.35;
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+}
 .rail-btn.active {
   color: #1a140f;
   background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));

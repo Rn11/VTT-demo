@@ -3,7 +3,7 @@ import {
   armorSpeedPenalty,
   exceedsSpeed,
   metersPerCell,
-  moveMeters,
+  pathMeters,
   difficultExtra,
   movementLeft,
   speedFromValues,
@@ -96,6 +96,7 @@ export function planMove(
   scene: Scene,
   to: Point,
   drag: boolean,
+  waypoints: readonly Point[] = [],
 ): MovePlan | undefined {
   const combatant = moverOf(ctx.combat, t);
   if (!combatant) return undefined;
@@ -105,11 +106,11 @@ export function planMove(
   const start = known && known.turn === turn ? { x: known.x, y: known.y } : { x: t.x, y: t.y };
   if (drag) dragStarts.set(key, { ...start, turn });
   else dragStarts.delete(key);
-  const base = moveMeters(start, to, scene.gridSize, metersPerCell(scene));
+  // Mit Wegpunkten: Summe der Teilstrecken (nie kürzer als die Luftlinie).
+  const path = [start, ...waypoints, to];
+  const base = pathMeters(path, scene.gridSize, metersPerCell(scene));
   // Schwieriges Gelände (Regionen): jede Strecke darin kostet doppelt.
-  const dist = round1(
-    base + difficultExtra(scene.regions ?? [], [start, to], scene.gridSize, base),
-  );
+  const dist = round1(base + difficultExtra(scene.regions ?? [], path, scene.gridSize, base));
   return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant) };
 }
 

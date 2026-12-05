@@ -18,6 +18,7 @@ export * from './decks';
 export * from './journal';
 export * from './walls';
 export * from './regions';
+export * from './history';
 export * from './magicDarkness';
 export * from './compendium';
 export * from './srd';

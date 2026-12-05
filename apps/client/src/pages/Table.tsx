@@ -19,7 +19,7 @@ import { MapView } from '../components/MapView';
 import { LanguageToggle, Modal } from '../components/ui';
 import { CHAT_INPUT_ID } from '../components/LogPanel';
 import { Welcome } from '../components/Welcome';
-import { isTypingTarget, nextTabIndex, shortcutFor } from '../lib/shortcuts';
+import { historyKeyFor, isTypingTarget, nextTabIndex, shortcutFor } from '../lib/shortcuts';
 import { LogPanel } from '../components/LogPanel';
 import { HandoutsPanel } from '../components/HandoutsPanel';
 import { CharactersPanel } from '../components/CharactersPanel';
@@ -236,6 +236,7 @@ function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () =>
     ['1 – 9', 'keysTabs'],
     ['← → Home End', 'keysTabArrows'],
     ['/', 'keysChat'],
+    ['Strg+Z / Strg+Y', 'keysUndo'],
     ['?', 'keysHelp'],
     ['Esc', 'keysEscape'],
     ['Enter', 'keysEnter'],
@@ -281,14 +282,22 @@ function Sidebar({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
-      const s = shortcutFor({
+      const info = {
         key: e.key,
         ctrlKey: e.ctrlKey,
         altKey: e.altKey,
         metaKey: e.metaKey,
         typing: isTypingTarget(e.target),
-      });
-      if (!s || document.querySelector('[aria-modal="true"]')) return;
+      };
+      const modal = document.querySelector('[aria-modal="true"]');
+      const step = isGm && !modal ? historyKeyFor({ ...info, shiftKey: e.shiftKey }) : null;
+      if (step) {
+        e.preventDefault();
+        send({ type: step === 'undo' ? 'history.undo' : 'history.redo' });
+        return;
+      }
+      const s = shortcutFor(info);
+      if (!s || modal) return;
       if (s.kind === 'tab') {
         const target = tabs[s.index];
         if (!target) return;
@@ -302,7 +311,7 @@ function Sidebar({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tabs, onHelp, setTab]);
+  }, [tabs, onHelp, setTab, isGm]);
 
   const onTabKey = (e: ReactKeyboardEvent, index: number) => {
     const next = nextTabIndex(e.key, index, tabs.length);

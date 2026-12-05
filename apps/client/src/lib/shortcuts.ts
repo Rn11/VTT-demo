@@ -25,6 +25,15 @@ export function shortcutFor(k: KeyInfo): Shortcut | null {
   return null;
 }
 
+/** Strg+Z = rückgängig, Strg+Y bzw. Strg+Umschalt+Z = wiederholen (Cmd auf dem Mac). */
+export function historyKeyFor(k: KeyInfo & { shiftKey: boolean }): 'undo' | 'redo' | null {
+  if (k.typing || k.altKey || !(k.ctrlKey || k.metaKey)) return null;
+  const key = k.key.toLowerCase();
+  if (key === 'z') return k.shiftKey ? 'redo' : 'undo';
+  if (key === 'y' && !k.shiftKey) return 'redo';
+  return null;
+}
+
 /** Pfeiltasten in einer Reiterleiste (WAI-ARIA Tabs): nächster Index oder null. */
 export function nextTabIndex(key: string, current: number, count: number): number | null {
   if (count <= 0) return null;

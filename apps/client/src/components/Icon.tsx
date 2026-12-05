@@ -53,6 +53,7 @@ const PATHS = {
   poly: 'M12 3l8 6-3 11H7L4 9z',
   brush: 'M14 4l6 6-7 7-6-6z M7 11l-3 3c-1 1-1 4-1 6 2 0 5 0 6-1l3-3',
   undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3',
+  redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3',
   trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6',
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   keyboard: 'M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10',
