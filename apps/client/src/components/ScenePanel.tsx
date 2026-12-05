@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
-import { SCENE_PARTICLES, WEATHERS, type Token } from '@vtt/shared';
+import { SCENE_PARTICLES, WEATHERS, type Player, type Token } from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
@@ -17,10 +17,25 @@ const MapBuilder = lazy(() =>
   import('./builder/MapBuilder').then((m) => ({ default: m.MapBuilder })),
 );
 
+/** Gruppe aufgeteilt: wer gerade auf dieser Szene ist (Farbpunkte). */
+function ScenePlayers({ players }: { players: Player[] }) {
+  if (players.length === 0) return null;
+  const names = players.map((p) => p.name).join(', ');
+  return (
+    <span className="scene-players" title={names} aria-label={`${t('playersHere')}: ${names}`}>
+      {players.map((p) => (
+        <span key={p.id} className="dot on" style={{ background: p.color }} />
+      ))}
+    </span>
+  );
+}
+
 function Scenes() {
   const scenes = Object.values(useGame((s) => s.scenes)).sort((a, b) => a.sort - b.sort);
   const activeId = useGame((s) => s.adventure?.activeSceneId);
   const viewId = useGame((s) => s.viewSceneId);
+  const players = Object.values(useGame((s) => s.players));
+  const split = players.some((p) => p.sceneId);
   const [name, setName] = useState('');
   const [building, setBuilding] = useState(false);
 
@@ -43,6 +58,11 @@ function Scenes() {
             >
               {s.name}
             </button>
+            <ScenePlayers
+              players={players.filter((p) =>
+                p.sceneId ? p.sceneId === s.id : split && s.id === activeId,
+              )}
+            />
             {s.id === activeId ? (
               <span className="badge">{t('active')}</span>
             ) : (
@@ -50,6 +70,7 @@ function Scenes() {
                 type="button"
                 className="small"
                 onClick={() => send({ type: 'scene.activate', id: s.id })}
+                title={split ? t('activateGathers') : undefined}
               >
                 {t('showToPlayers')}
               </button>

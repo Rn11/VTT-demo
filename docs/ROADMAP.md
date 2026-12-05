@@ -273,8 +273,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Umgesetzt: „Zeigen“ am Handout bzw. „Bild zeigen“ (Bibliothek) an alle/ausgewählte; flüchtig im Serverspeicher,
     Nachzügler bekommen sie nach dem Snapshot; Handout bleibt verdeckt. SL-Hinweis „Für alle schließen“. Knopf
     „Ansicht aller auf meinen Ausschnitt“ (Fokus-Ping mit Zoom).
-93. **[+] Gruppe aufteilen:** SL schickt einzelne Spieler in eine andere Szene (Spielerleiste mit Szene je Spieler);
+93. ✓ **[+] Gruppe aufteilen:** SL schickt einzelne Spieler in eine andere Szene (Spielerleiste mit Szene je Spieler);
     Server filtert Szenen-Inhalte pro Spieler. (Roll20 Player Ribbon, Foundry Pull to Scene)
+    Umgesetzt: Spalte `players.scene_id` (NULL = mit der Gruppe), Aktion `player.scene` (nur SL), Sichtbarkeit je
+    Spieler-Szene (`splitVisibilityContext`). Szene aktivieren holt alle zurück. SL-Aktionen „als Figur“ gelten
+    auf deren Szene; Kampfleiste bleibt eine für alle.
 94. **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild
     weich über. (Alchemy Moods, Foundry Szenen-Playlist)
 95. **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,

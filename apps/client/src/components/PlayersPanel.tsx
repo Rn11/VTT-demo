@@ -18,6 +18,35 @@ function useCopied(): [boolean, () => void] {
   ];
 }
 
+/** Gruppe aufteilen: Spieler in eine andere Szene schicken oder zur Gruppe zurückholen. */
+function PlayerScene({ p }: { p: Player }) {
+  const scenes = Object.values(useGame((s) => s.scenes)).sort((a, b) => a.sort - b.sort);
+  const activeId = useGame((s) => s.adventure?.activeSceneId ?? null);
+  if (scenes.length < 2) return null;
+  const own = p.sceneId ?? null;
+  return (
+    <div className="assign">
+      <span className="assign-label">{t('playerScene')}</span>
+      <select
+        aria-label={`${t('playerScene')}: ${p.name}`}
+        data-testid="player-scene"
+        value={own ?? ''}
+        onChange={(e) => send({ type: 'player.scene', id: p.id, sceneId: e.target.value || null })}
+      >
+        <option value="">{t('playerSceneGroup')}</option>
+        {scenes
+          .filter((s) => s.id !== activeId)
+          .map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+      </select>
+      {own && <span className="badge">{t('playerSceneSplit')}</span>}
+    </div>
+  );
+}
+
 function PlayerCard({ p }: { p: Player }) {
   const online = useGame((s) => s.online.includes(p.id));
   const adventureId = useGame((s) => s.adventure?.id);
@@ -78,6 +107,8 @@ function PlayerCard({ p }: { p: Player }) {
           onChange={(e) => send({ type: 'player.update', id: p.id, color: e.target.value })}
         />
       </div>
+
+      <PlayerScene p={p} />
 
       <div className="assign">
         <span className="assign-label">{t('characters')}</span>

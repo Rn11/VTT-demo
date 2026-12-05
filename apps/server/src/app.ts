@@ -361,8 +361,7 @@ export async function buildApp(config: Config) {
   const byInvite = (req: FastifyRequest, token: string): AdventureRow => {
     enforce(limits.join, clientKey(req));
     const r = db.prepare('SELECT * FROM adventures WHERE invite_token = ?').get(token) as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     if (!r) fail(404, 'inviteInvalid');
     return toAdventureRow(r);
   };
@@ -651,7 +650,8 @@ export async function buildApp(config: Config) {
     assetId: string,
     viewer: Viewer & { role: 'player' },
   ): { scene: Scene; dark: DarkView | null; explored: Explored | null } | 'deny' | 'raw' => {
-    const activeId = getAdventure(db, adventureId)?.activeSceneId ?? null;
+    // Gruppe aufgeteilt: „aktiv“ ist die Szene dieses Spielers.
+    const activeId = rooms.sceneOfPlayer(adventureId, viewer.playerId);
     const rows = db
       .prepare('SELECT * FROM scenes WHERE adventure_id = ? AND map_asset_id = ?')
       .all(adventureId, assetId) as Record<string, unknown>[];

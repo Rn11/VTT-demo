@@ -7,6 +7,7 @@ import type {
   EntityMap,
   Fog,
   Message,
+  Player,
   Scene,
   Snapshot,
   Token,
@@ -37,19 +38,21 @@ export type Viewer =
   { role: 'gm'; gmId: string; name: string } | { role: 'player'; playerId: string; name: string };
 
 export interface VisibilityContext {
-  activeSceneId: string | null;
-  /** Nebel der aktiven Szene (null = keine aktive Szene). */
-  activeFog: Fog | null;
+  /** Szene, die dieser Spieler gerade sieht (aktive Szene oder eigene bei aufgeteilter Gruppe). */
+  sceneOf: (playerId: string) => string | null;
+  /** Nebel dieser Szene (null = keine Szene). */
+  fogOf: (playerId: string) => Fog | null;
   /**
-   * Sicht eines Spielers auf der aktiven Szene (Dunkelheit, Wände); null = nur Nebel prüfen.
+   * Sicht eines Spielers auf seiner Szene (Dunkelheit, Wände); null = nur Nebel prüfen.
    * Pflichtfeld, damit kein Aufrufer die Dunkelheit versehentlich übergeht.
    */
   sight: (playerId: string) => PlayerSight | null;
 }
 
 /**
- * Sichtbarkeit für die aktive Szene samt Dunkelheit. Figuren werden erst bei Bedarf geladen,
- * die Sicht je Spieler einmal berechnet (Kontext lebt nur für eine Verteilung).
+ * Sichtbarkeit für eine Szene samt Dunkelheit (alle Spieler auf dieser Szene). Figuren werden
+ * erst bei Bedarf geladen, die Sicht je Spieler einmal berechnet (Kontext lebt nur für eine
+ * Verteilung).
  */
 export function visibilityContext(
   activeSceneId: string | null,
@@ -59,8 +62,8 @@ export function visibilityContext(
   const sights = new Map<string, PlayerSight>();
   let tokens: readonly Token[] | null = null;
   return {
-    activeSceneId,
-    activeFog: scene?.fog ?? null,
+    sceneOf: () => activeSceneId,
+    fogOf: () => scene?.fog ?? null,
     sight: (playerId) => {
       if (!scene) return null;
       let s = sights.get(playerId);
@@ -72,6 +75,42 @@ export function visibilityContext(
       return s;
     },
   };
+}
+
+/**
+ * Aufgeteilte Gruppe: jeder Spieler sieht seine eigene Szene. Szenen und Figuren werden je Szene
+ * einmal geladen.
+ */
+export function splitVisibilityContext(
+  sceneOf: (playerId: string) => string | null,
+  loadScene: (sceneId: string) => Scene | null,
+  loadTokens: (scene: Scene) => readonly Token[],
+): VisibilityContext {
+  const perScene = new Map<string | null, VisibilityContext>();
+  const forPlayer = (playerId: string): VisibilityContext => {
+    const id = sceneOf(playerId);
+    let ctx = perScene.get(id);
+    if (!ctx) {
+      const scene = id ? loadScene(id) : null;
+      ctx = visibilityContext(id, scene, () => (scene ? loadTokens(scene) : []));
+      perScene.set(id, ctx);
+    }
+    return ctx;
+  };
+  return {
+    sceneOf,
+    fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
+    sight: (playerId) => forPlayer(playerId).sight(playerId),
+  };
+}
+
+/** Szene eines Spielers: eigene (Gruppe aufgeteilt) oder die aktive. */
+export function playerSceneOf(
+  players: readonly Pick<Player, 'id' | 'sceneId'>[],
+  activeSceneId: string | null,
+): (playerId: string) => string | null {
+  const own = new Map(players.map((p) => [p.id, p.sceneId ?? null]));
+  return (playerId) => own.get(playerId) ?? activeSceneId;
 }
 
 /** Figuren einer Szene (leer ohne Szene). */
@@ -93,14 +132,20 @@ export function visibleEntity<K extends EntityKind>(
   if (viewer.role === 'gm') return item;
   switch (kind) {
     case 'adventure': {
+      // Aktive Szene je Spieler: bei aufgeteilter Gruppe die eigene.
       const { inviteToken: _hidden, ...rest } = item as Adventure;
+      return { ...rest, activeSceneId: ctx.sceneOf(viewer.playerId) } as EntityMap[K];
+    }
+    case 'player': {
+      // Wohin die SL andere Spieler geschickt hat, bleibt ihr Wissen.
+      const p = item as Player;
+      if (p.id === viewer.playerId) return item;
+      const { sceneId: _elsewhere, ...rest } = p;
       return rest as EntityMap[K];
     }
-    case 'player':
-      return item;
     case 'scene': {
       const sc = item as EntityMap['scene'];
-      if (sc.id !== ctx.activeSceneId) return null;
+      if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
       // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.
       const darkZones = (sc.darkZones ?? []).map(publicDarkZone);
@@ -122,7 +167,9 @@ export function visibleEntity<K extends EntityKind>(
     case 'token': {
       const t = item as EntityMap['token'];
       // Eigene Figuren bleiben sichtbar, fremde nur außerhalb des Nebels und nicht im Dunkeln.
-      if (!tokenUnderFogVisible(t, viewer.playerId, ctx.activeSceneId, ctx.activeFog)) return null;
+      const sceneId = ctx.sceneOf(viewer.playerId);
+      if (!tokenUnderFogVisible(t, viewer.playerId, sceneId, ctx.fogOf(viewer.playerId)))
+        return null;
       const own = t.ownerPlayerId === viewer.playerId;
       if (!own && ctx.sight(viewer.playerId)?.seesToken(t) === false) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
@@ -171,7 +218,7 @@ export function visibleEntity<K extends EntityKind>(
     case 'drawing': {
       // SL-Zeichnungen bleiben geheim; sonst nur auf der aktiven Szene.
       const d = item as EntityMap['drawing'];
-      return !d.gmOnly && d.sceneId === ctx.activeSceneId ? item : null;
+      return !d.gmOnly && d.sceneId === ctx.sceneOf(viewer.playerId) ? item : null;
     }
     default:
       return null;
@@ -317,11 +364,10 @@ export function buildSnapshot(
   online: string[],
   now: number,
 ): Snapshot {
-  const activeSceneId = data.adventure.activeSceneId;
-  const ctx = visibilityContext(
-    activeSceneId,
-    data.scenes.find((s) => s.id === activeSceneId) ?? null,
-    () => data.tokens.filter((t) => t.sceneId === activeSceneId),
+  const ctx = splitVisibilityContext(
+    playerSceneOf(data.players, data.adventure.activeSceneId),
+    (id) => data.scenes.find((s) => s.id === id) ?? null,
+    (scene) => data.tokens.filter((t) => t.sceneId === scene.id),
   );
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {

@@ -105,6 +105,7 @@ export const toPlayer = (r: Row): Player => ({
   id: str(r.id),
   name: str(r.name),
   color: str(r.color),
+  sceneId: strOrNull(r.scene_id),
 });
 
 export const toScene = (r: Row): Scene => ({

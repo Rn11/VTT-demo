@@ -37,7 +37,6 @@ export function handlePointer(
   if (!getOne(ctx.db, 'scenes', toScene, msg.sceneId, advId))
     throw new ActionError('notFound', { what: 'scene' });
   const from = conn.viewer.role === 'gm' ? 'gm' : conn.viewer.playerId;
-  const toPlayers = msg.sceneId === ctx.activeSceneId;
   let out: ServerMessage;
   if (msg.type === 'map.ping') {
     out = {
@@ -52,8 +51,10 @@ export function handlePointer(
   } else {
     out = { type: 'ruler', from, sceneId: msg.sceneId, line: msg.line };
   }
+  const sceneOf = rooms.sceneResolver(advId);
   for (const c of rooms.connections(advId)) {
     if (msg.type === 'map.ruler' && c === conn) continue;
-    if (c.viewer.role === 'gm' || toPlayers) rooms.send(c, out);
+    // Gruppe aufgeteilt: nur Spieler auf derselben Szene sehen das Signal.
+    if (c.viewer.role === 'gm' || sceneOf(c.viewer.playerId) === msg.sceneId) rooms.send(c, out);
   }
 }

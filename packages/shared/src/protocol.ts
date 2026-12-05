@@ -362,6 +362,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     color: color.optional(),
   }),
   z.object({ type: z.literal('player.remove'), id }),
+  /** Gruppe aufteilen: Spieler in eine andere Szene schicken (null = zurück zur aktiven Szene). */
+  z.object({ type: z.literal('player.scene'), id, sceneId: id.nullable() }),
 
   // Protokoll; `as` = Charakter, für den gesprochen bzw. gewürfelt wird
   z.object({

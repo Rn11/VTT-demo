@@ -431,7 +431,8 @@ function enterRegions(
       db,
       rooms,
       advId: adv.id,
-      activeSceneId: adv.activeSceneId,
+      // Szene der Region (SL kann auch auf einer Nebenszene einer aufgeteilten Gruppe ziehen).
+      activeSceneId: sc.id,
       combat: adv.combat,
       rng: (sides: number) => randomInt(1, sides + 1),
       post: (m) => addMessage(ctx, m, true),
@@ -537,9 +538,25 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
 }
 
+/** Szene für Aktionen der SL: die der Figur, als die sie handelt, sonst die aktive. */
+function gmSceneOf(db: Db, adv: AdventureRow, msg: ClientMessage): string | null {
+  const as = 'as' in msg && typeof msg.as === 'string' ? msg.as : null;
+  if (!as) return adv.activeSceneId;
+  const row = db
+    .prepare('SELECT scene_id FROM tokens WHERE id = ? AND adventure_id = ?')
+    .get(as, adv.id) as { scene_id: string } | undefined;
+  return row ? String(row.scene_id) : adv.activeSceneId;
+}
+
 function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
-  const adv = getAdventure(db, conn.adventureId);
-  if (!adv) return notFound('adventure');
+  const stored = getAdventure(db, conn.adventureId);
+  if (!stored) return notFound('adventure');
+  // Gruppe aufgeteilt: Für Spieler ist „aktive Szene“ immer die eigene (Rechte, Platzieren, Sicht).
+  // SL handelt als Figur (`as` = Figur-ID): Regeln gelten auf der Szene dieser Figur.
+  const adv =
+    conn.viewer.role === 'player'
+      ? { ...stored, activeSceneId: rooms.sceneOfPlayer(stored.id, conn.viewer.playerId) }
+      : { ...stored, activeSceneId: gmSceneOf(db, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
   if (!isGm && !PLAYER_ACTIONS.has(msg.type)) deny();
   const ctx: Ctx = { db, rooms, conn, adv };
@@ -650,8 +667,15 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
     return rows.length === 1 ? String(rows[0]!.id) : null;
   };
 
+  /** Szene aktivieren: holt alle Spieler dorthin (hebt eine aufgeteilte Gruppe auf). */
   const setActiveScene = (id: string | null) => {
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(id, advId);
+    const split = db
+      .prepare('SELECT * FROM players WHERE adventure_id = ? AND scene_id IS NOT NULL')
+      .all(advId) as Record<string, unknown>[];
+    db.prepare('UPDATE players SET scene_id = NULL WHERE adventure_id = ?').run(advId);
+    for (const r of split)
+      rooms.broadcastEntity(advId, 'player', { ...toPlayer(r), sceneId: null });
     const updated = getAdventure(db, advId)!;
     rooms.broadcastEntity(advId, 'adventure', {
       id: updated.id,
@@ -902,8 +926,19 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
           unknown
         >[]
       ).map(toEncounter);
+      // Dorthin geschickte Spieler kehren zur aktiven Szene zurück (FK setzt scene_id auf NULL).
+      const sent = (
+        db.prepare('SELECT * FROM players WHERE scene_id = ?').all(msg.id) as Record<
+          string,
+          unknown
+        >[]
+      ).map(toPlayer);
       db.prepare('UPDATE notes SET scene_id = NULL WHERE scene_id = ?').run(msg.id);
       db.prepare('DELETE FROM scenes WHERE id = ?').run(msg.id);
+      for (const p of sent) {
+        rooms.broadcastEntity(advId, 'player', { ...p, sceneId: null });
+        rooms.resyncPlayer(advId, p.id);
+      }
       for (const t of tokenIds) rooms.broadcastRemove(advId, 'token', t);
       for (const e of encounters) rooms.broadcastRemoveVisible(advId, 'encounter', e);
       rooms.broadcastRemove(advId, 'scene', msg.id);
@@ -1534,6 +1569,21 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         unknown
       >;
       rooms.broadcastEntity(advId, 'player', toPlayer(r));
+      return;
+    }
+    case 'player.scene': {
+      requirePlayer(ctx, msg.id);
+      // Aktive Szene = „mit der Gruppe“: kein eigener Eintrag nötig.
+      const target =
+        msg.sceneId && msg.sceneId !== adv.activeSceneId ? scene(msg.sceneId).id : null;
+      const before = db.prepare('SELECT * FROM players WHERE id = ?').get(msg.id) as Record<
+        string,
+        unknown
+      >;
+      if ((toPlayer(before).sceneId ?? null) === target) return;
+      db.prepare('UPDATE players SET scene_id = ? WHERE id = ?').run(target, msg.id);
+      rooms.broadcastEntity(advId, 'player', { ...toPlayer(before), sceneId: target });
+      rooms.resyncPlayer(advId, msg.id);
       return;
     }
     case 'player.remove': {
