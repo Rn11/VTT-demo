@@ -335,6 +335,7 @@ export async function buildApp(config: Config) {
     const { id } = parse(idParam, req.params);
     ownAdventure(req, id);
     rooms.closeWhere(id, () => true, 4404, 'Abenteuer gelöscht');
+    rooms.setStage(id, null);
     db.prepare('DELETE FROM adventures WHERE id = ?').run(id);
     removeAdventureFiles(config.dataDir, id);
     clearHistory(id);

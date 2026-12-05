@@ -13,7 +13,8 @@ let seq = Date.now();
 export function stageFor(viewer: Viewer, stage: Stage | null): Stage | null {
   if (!stage || viewer.role === 'gm') return stage;
   if (stage.playerIds && !stage.playerIds.includes(viewer.playerId)) return null;
-  return { ...stage, playerIds: null };
+  // Handout-ID verriete ein verdecktes Handout.
+  return { ...stage, playerIds: null, handoutId: null };
 }
 
 function requirePlayers(db: Db, advId: string, ids: string[]): string[] {

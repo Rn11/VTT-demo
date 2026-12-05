@@ -45,7 +45,7 @@ describe('Bühne (Bild zeigen)', () => {
     expect(st).toMatchObject({
       title: 'Brief',
       body: 'Geheime Botschaft',
-      handoutId,
+      handoutId: null,
       playerIds: null,
     });
     await seenB;

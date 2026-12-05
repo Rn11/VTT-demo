@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
@@ -37,16 +37,25 @@ export function StageOverlay() {
   const dismiss = useGame((s) => s.dismissStage);
   const isGm = useGame((s) => s.me?.role === 'gm');
   const shownTo = useShownTo();
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (hidden) return;
+    // Fokus auf die Bühne (Tastatur, Screenreader), vorherigen danach zurückgeben.
+    const before = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
+      e.stopImmediatePropagation();
       dismiss();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Erfassungsphase: Esc schließt nur die Bühne, nicht darunterliegende Dialoge.
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      before?.focus?.();
+    };
   }, [hidden, dismiss]);
 
   if (!stage) return null;
@@ -70,6 +79,8 @@ export function StageOverlay() {
       aria-modal="true"
       aria-label={stage.title}
       data-testid="stage"
+      ref={ref}
+      tabIndex={-1}
       onClick={dismiss}
     >
       <figure className="stage-figure">
