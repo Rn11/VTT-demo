@@ -78,6 +78,21 @@ describe('Gruppenkasse und Gruppeninventar', () => {
     expect(b.state.party.coins).toBe(0);
   });
 
+  it('Freitext im Münzfeld bleibt unangetastet', async () => {
+    const { g, a, pid, make } = await setup();
+    const ada = await make('Ada', 'dnd5e', pid('Alex'));
+    await g.act(
+      { type: 'character.update', id: ada.id, values: { gold: '12 GM' } },
+      (m) => charOf(m)?.values['gold'] === '12 GM',
+    );
+    await g.act({ type: 'party.coins', delta: 5 }, (m) => partyOf(m)?.coins === 5);
+    const err = await a.act(
+      { type: 'party.coins', delta: -5, characterId: ada.id },
+      (m) => m.type === 'error',
+    );
+    expect(errCode(err)).toBe('invalidInput');
+  });
+
   it('nur die SL verteilt die Kasse gleichmäßig auf Spielercharaktere', async () => {
     const { g, a, pid, make } = await setup();
     const ada = await make('Ada', 'dnd5e', pid('Alex'), 0);

@@ -1,6 +1,7 @@
 import {
   PARTY_COINS_MAX,
   PARTY_ITEMS_MAX,
+  PARTY_QTY_MAX,
   addLoot,
   coinField,
   normalizeParty,
@@ -12,6 +13,7 @@ import {
   type ClientMessage,
   type PartyItem,
   type PartyStash,
+  type SheetItem,
 } from '@vtt/shared';
 import { newId, tx, type Db } from './db';
 import { getOne, parseJson, toCharacter } from './repo';
@@ -67,7 +69,11 @@ const log = (text: string, key: string, params: Record<string, string>): NewMess
 /** Spielercharakter, den der Viewer bewegen darf (SL: alle Spielerbögen, Spieler: eigene). */
 function memberSheet(ctx: PartyCtx, id: string): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
-  if (!c) throw new ActionError('notFound', { what: 'character' });
+  // Spieler: unbekannt und fremd gleich beantworten (verrät keine NSC-IDs).
+  if (!c)
+    throw new ActionError(ctx.viewer.role === 'gm' ? 'notFound' : 'forbidden', {
+      what: 'character',
+    });
   if (ctx.viewer.role === 'gm' ? c.ownerPlayerId === null : c.ownerPlayerId !== ctx.viewer.playerId)
     throw new ActionError('forbidden');
   return c;
@@ -75,18 +81,36 @@ function memberSheet(ctx: PartyCtx, id: string): Character {
 
 type Sheet = Pick<Character, 'values' | 'items'>;
 
+/** Gleichnamiger einfacher Gegenstand im Bogen (wie `addLoot`), sonst -1. */
+function lootIndex(items: readonly SheetItem[], name: string): number {
+  const key = name.toLocaleLowerCase();
+  return items.findIndex(
+    (it) => it.kind === 'item' && !it.weapon && it.name.toLocaleLowerCase() === key,
+  );
+}
+
+/** `addLoot`, aber ohne stilles Kappen: zu viele Stück lehnt der Server ab. */
+function loot(items: readonly SheetItem[], name: string, qty: number, note: string): SheetItem[] {
+  const i = lootIndex(items, name);
+  if ((i >= 0 ? items[i]!.qty : 0) + qty > PARTY_QTY_MAX) throw new ActionError('invalidInput');
+  return addLoot(items, { name, qty, note });
+}
+
 /** Münzen im Bogen ändern (ohne Münzfeld: Gegenstand „Münzen“). Wirft bei zu wenig. */
 function sheetCoins(c: Character, s: Sheet, delta: number): Sheet {
   const field = coinField(c.templateId);
   if (field) {
-    const next = sheetCount(s.values[field]) + delta;
+    const raw = s.values[field];
+    // Freitext im Münzfeld („12 GM“) nicht überschreiben.
+    if (typeof raw === 'string' && raw.trim() !== '' && !Number.isFinite(Number(raw.trim())))
+      throw new ActionError('invalidInput');
+    const next = sheetCount(raw) + delta;
     if (next < 0) throw new ActionError('partyCoinsShort');
+    if (next > PARTY_COINS_MAX) throw new ActionError('invalidInput');
     return { ...s, values: { ...s.values, [field]: next } };
   }
-  if (delta > 0)
-    return { ...s, items: addLoot(s.items, { name: COIN_ITEM, qty: delta, note: '' }) };
-  const key = COIN_ITEM.toLocaleLowerCase();
-  const i = s.items.findIndex((it) => it.kind === 'item' && it.name.toLocaleLowerCase() === key);
+  if (delta > 0) return { ...s, items: loot(s.items, COIN_ITEM, delta, '') };
+  const i = lootIndex(s.items, COIN_ITEM);
   const have = i >= 0 ? s.items[i]!.qty : 0;
   if (have + delta < 0) throw new ActionError('partyCoinsShort');
   const left = have + delta;
@@ -219,7 +243,7 @@ function giveItem(
   if (!item) throw new ActionError('notFound', { what: 'partyItem' });
   const n = Math.min(qty ?? item.qty, item.qty);
   const c = memberSheet(ctx, characterId);
-  const sheet = { ...c, items: addLoot(c.items, { name: item.name, qty: n, note: item.note }) };
+  const sheet = { ...c, items: loot(c.items, item.name, n, item.note) };
   commit(ctx, { ...party, items: takePartyItem(party.items, id, n) }, new Map([[c.id, sheet]]));
   const p = { name: c.name, item: item.name, qty: String(n) };
   ctx.post(log(`${p.name} nimmt ${p.qty}× ${p.item} aus dem Gruppeninventar.`, 'logPartyGive', p));

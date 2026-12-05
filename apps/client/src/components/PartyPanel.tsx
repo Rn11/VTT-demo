@@ -3,6 +3,7 @@ import {
   PARTY_ITEM_NAME_MAX,
   PARTY_ITEM_NOTE_MAX,
   PARTY_QTY_MAX,
+  PARTY_COINS_MAX,
   partyMembers,
   partyRow,
   type Character,
@@ -42,11 +43,23 @@ function MemberCard({ r }: { r: PartyRow }) {
               {t('partyPassiveShort')} {r.passive}
             </span>
           )}
-          {r.coins !== null && <span title={t('partyCoins')}>🪙 {r.coins}</span>}
+          {r.coins !== null && (
+            <span title={t('partyCoins')} aria-label={`${t('partyCoins')} ${r.coins}`}>
+              <span aria-hidden="true">🪙</span> {r.coins}
+            </span>
+          )}
         </span>
       </div>
       {(r.hp !== null || r.hpMax !== null) && (
-        <div className={`party-hp ${hpClass(r)}`} title={t('partyHp')}>
+        <div
+          className={`party-hp ${hpClass(r)}`}
+          title={t('partyHp')}
+          role="meter"
+          aria-label={t('partyHp')}
+          aria-valuemin={0}
+          aria-valuemax={r.hpMax ?? undefined}
+          aria-valuenow={r.hp ?? undefined}
+        >
           {pct !== null && <span className="bar" style={{ width: `${pct}%` }} />}
           <span className="txt">
             {t('partyHpShort')} {r.hp ?? dash}/{r.hpMax ?? dash}
@@ -119,9 +132,11 @@ function CharacterSelect({
 function Coins({ movers, isGm }: { movers: Character[]; isGm: boolean }) {
   const coins = useGame((s) => s.party.coins);
   const [amount, setAmount] = useState('');
-  const [from, setFrom] = useState(isGm ? '' : (movers[0]?.id ?? ''));
+  const [chosen, setFrom] = useState('');
+  // Charaktere laden nach oder wechseln den Besitzer: Auswahl immer aus der aktuellen Liste.
+  const from = movers.some((c) => c.id === chosen) ? chosen : isGm ? '' : (movers[0]?.id ?? '');
   const n = Math.trunc(Number(amount));
-  const valid = Number.isFinite(n) && n > 0;
+  const valid = Number.isFinite(n) && n > 0 && n <= PARTY_COINS_MAX;
   const move = (sign: 1 | -1) => {
     if (!valid) return;
     send({ type: 'party.coins', delta: sign * n, ...(from ? { characterId: from } : {}) });
@@ -130,7 +145,8 @@ function Coins({ movers, isGm }: { movers: Character[]; isGm: boolean }) {
   return (
     <Section title={t('partyFund')}>
       <p className="party-total" data-testid="party-coins">
-        🪙 <strong>{coins}</strong> <span className="muted small">{t('partyCoinsUnit')}</span>
+        <span aria-hidden="true">🪙</span> <strong>{coins}</strong>{' '}
+        <span className="muted small">{t('partyCoinsUnit')}</span>
       </p>
       <div className="row wrap">
         <input
@@ -195,17 +211,19 @@ function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
         <button
           type="button"
           className="secondary small"
-          aria-label={t('partyLess')}
+          aria-label={`${it.name}: ${t('partyLess')}`}
           disabled={it.qty <= 1}
           onClick={() => setQty(it.qty - 1)}
         >
           −
         </button>
-        <span className="qty">{it.qty}×</span>
+        <span className="qty" aria-label={`${it.name}: ${it.qty}`}>
+          {it.qty}×
+        </span>
         <button
           type="button"
           className="secondary small"
-          aria-label={t('partyMore')}
+          aria-label={`${it.name}: ${t('partyMore')}`}
           disabled={it.qty >= PARTY_QTY_MAX}
           onClick={() => setQty(it.qty + 1)}
         >
