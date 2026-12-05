@@ -1,5 +1,6 @@
 import { expect, test } from './test';
 import { gmSocket, type Msg } from './gm-socket';
+import { loginGm } from './gm-login';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Die SL stellt im Kampf-Reiter eine
@@ -13,11 +14,7 @@ test('Begegnung vorbereiten, Schwierigkeit sehen, per Klick starten', async ({
 }) => {
   const gmCtx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const api = gmCtx.request;
-  const me = await (await api.get('/api/me')).json();
-  const creds = { name: 'Leitung', password: 'geheim123' };
-  expect((await api.post(me.needsSetup ? '/api/setup' : '/api/login', { data: creds })).ok()).toBe(
-    true,
-  );
+  expect(await loginGm(gmCtx)).toBe(true);
   const adv = (
     await (
       await api.post('/api/adventures', { data: { name: 'Begegnungen', samples: false } })

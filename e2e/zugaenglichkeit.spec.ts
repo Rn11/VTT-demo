@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './test';
+import { loginGm } from './gm-login';
 
 /*
  * Barrierefreiheit (läuft zuletzt: die anderen Tests richten das Konto ein): automatische WCAG-2.1-A/AA-Prüfung (axe) für Start, Übersicht,
@@ -41,11 +42,7 @@ test('Start, Übersicht und Spieltisch ohne WCAG-Verstöße', async ({ browser }
   found.push(...(await audit(gm, 'Start')));
 
   const api = gmCtx.request;
-  const me = await (await api.get('/api/me')).json();
-  const creds = { name: 'Leitung', password: 'geheim123' };
-  expect((await api.post(me.needsSetup ? '/api/setup' : '/api/login', { data: creds })).ok()).toBe(
-    true,
-  );
+  expect(await loginGm(gmCtx)).toBe(true);
   const adv = (
     await (await api.post('/api/adventures', { data: { name: 'Zugang', samples: true } })).json()
   ).adventure as { id: string; inviteToken: string };

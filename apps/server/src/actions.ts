@@ -128,6 +128,7 @@ import { handlePin, type PinMessage } from './pins';
 import { handleParty, type PartyMessage } from './party';
 import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
+import { buildStage } from './stage';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
@@ -1274,8 +1275,16 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       handout(msg.id);
       db.prepare('DELETE FROM handouts WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'handout', msg.id);
+      if (rooms.stage(advId)?.handoutId === msg.id) rooms.setStage(advId, null);
       return;
     }
+
+    case 'stage.show':
+      rooms.setStage(advId, buildStage(db, advId, msg));
+      return;
+    case 'stage.close':
+      rooms.setStage(advId, null);
+      return;
 
     case 'note.create': {
       if (msg.sceneId) scene(msg.sceneId);

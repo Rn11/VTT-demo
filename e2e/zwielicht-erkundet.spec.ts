@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { gmSocket, type Msg } from './gm-socket';
+import { loginGm } from './gm-login';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Erkundeter Nebel: Was Adas Fackel
@@ -17,11 +18,7 @@ const explored = (page: Page) =>
 test('Erkundeter Nebel bleibt gedimmt, SL setzt zurück', async ({ browser, baseURL }) => {
   const gmCtx = await browser.newContext();
   const api = gmCtx.request;
-  const me = await (await api.get('/api/me')).json();
-  const creds = { name: 'Leitung', password: 'geheim123' };
-  expect((await api.post(me.needsSetup ? '/api/setup' : '/api/login', { data: creds })).ok()).toBe(
-    true,
-  );
+  expect(await loginGm(gmCtx)).toBe(true);
   const adv = (
     await (await api.post('/api/adventures', { data: { name: 'Erkundet', samples: false } })).json()
   ).adventure as { id: string; inviteToken: string };

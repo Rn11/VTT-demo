@@ -9,6 +9,7 @@ import type {
   GameTime,
   PartyStash,
   Message,
+  Stage,
   ServerMessage,
   Snapshot,
   Token,
@@ -17,6 +18,7 @@ import { audioForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { exploreScene, loadExplored } from './explored';
 import { getAdventure, getOne, loadAdventureData, toScene, toToken } from './repo';
+import { stageFor } from './stage';
 import {
   buildSnapshot,
   combatTokenCheck,
@@ -164,6 +166,29 @@ export class Rooms {
     if (conn.viewer.role === 'player' && active)
       state.explored = loadExplored(this.db, active, conn.viewer.playerId);
     this.send(conn, { type: 'snapshot', state });
+    // Bühne ist flüchtig (nicht im Zustand); Client leert sie beim Snapshot.
+    const stage = stageFor(conn.viewer, this.stages.get(conn.adventureId) ?? null);
+    if (stage) this.send(conn, { type: 'stage', stage });
+  }
+
+  /** Gezeigtes Bild je Abenteuer (nur im Speicher, wie Ping und Lineal). */
+  private stages = new Map<string, Stage>();
+
+  stage(adventureId: string): Stage | null {
+    return this.stages.get(adventureId) ?? null;
+  }
+
+  /** Bühne setzen/schließen und gefiltert verteilen (Nicht-Empfänger bekommen null). */
+  setStage(adventureId: string, stage: Stage | null): void {
+    const before = this.stages.get(adventureId) ?? null;
+    if (stage) this.stages.set(adventureId, stage);
+    else this.stages.delete(adventureId);
+    for (const c of this.connections(adventureId)) {
+      const next = stageFor(c.viewer, stage);
+      // Wer weder vorher noch jetzt etwas sah, erfährt nichts von der Bühne.
+      if (!next && !stageFor(c.viewer, before)) continue;
+      this.send(c, { type: 'stage', stage: next });
+    }
   }
 
   /** Erkundeten Nebel an alle Verbindungen eines Spielers. */

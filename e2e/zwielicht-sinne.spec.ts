@@ -1,5 +1,6 @@
 import { expect, test } from './test';
 import { gmSocket, type Msg } from './gm-socket';
+import { loginGm } from './gm-login';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Besondere Sinne: ein unsichtbarer
@@ -13,11 +14,7 @@ test('Wahre Sicht: unsichtbare SL-Figur erscheint, Vorteil aus Unsichtbarkeit en
 }) => {
   const gmCtx = await browser.newContext();
   const api = gmCtx.request;
-  const me = await (await api.get('/api/me')).json();
-  const creds = { name: 'Leitung', password: 'geheim123' };
-  expect((await api.post(me.needsSetup ? '/api/setup' : '/api/login', { data: creds })).ok()).toBe(
-    true,
-  );
+  expect(await loginGm(gmCtx)).toBe(true);
   const adv = (
     await (await api.post('/api/adventures', { data: { name: 'Sinne', samples: false } })).json()
   ).adventure as { id: string; inviteToken: string };

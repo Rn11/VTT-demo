@@ -3537,3 +3537,92 @@ button {
     transition: none;
   }
 }
+
+/* Bühne: SL zeigt ein Bild bildschirmfüllend, sanft eingeblendet; Klick schließt. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(20, 15, 10, 0.9) 0%, rgba(5, 3, 2, 0.97) 75%);
+  cursor: zoom-out;
+  animation: stage-in 0.6s ease-out;
+}
+.stage-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 0;
+  animation: stage-rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.stage-figure img {
+  max-width: min(100%, 1600px);
+  max-height: calc(100vh - 170px);
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px var(--gold-lo),
+    0 18px 60px rgba(0, 0, 0, 0.8);
+}
+.stage-figure figcaption {
+  text-align: center;
+  max-width: 70ch;
+}
+.stage-figure figcaption strong {
+  font-family: var(--font-title);
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  letter-spacing: 0.06em;
+  color: var(--gold-hi);
+}
+.stage-figure figcaption p {
+  margin: 6px 0 0;
+  max-height: 20vh;
+  overflow: auto;
+}
+.stage-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+.stage-pill {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 999px;
+  background: var(--wood-2);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  font-size: 0.85rem;
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes stage-rise {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .stage-figure {
+    animation: none;
+  }
+}

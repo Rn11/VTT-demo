@@ -47,6 +47,7 @@ export function handlePointer(
       x: msg.x,
       y: msg.y,
       focus: isGm && !!msg.focus,
+      zoom: isGm && msg.focus ? (msg.zoom ?? null) : null,
     };
   } else {
     out = { type: 'ruler', from, sceneId: msg.sceneId, line: msg.line };

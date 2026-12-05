@@ -209,6 +209,19 @@ export interface Handout {
   updatedAt: number;
 }
 
+/** Bild auf der Bühne: SL zeigt allen oder ausgewählten Spielern ein Bild/Handout (flüchtig). */
+export interface Stage {
+  /** Laufende Nummer je Zeigen (Client blendet bei neuer Nummer neu ein). */
+  n: number;
+  title: string;
+  body: string;
+  assetId: string | null;
+  /** Gezeigtes Handout (null = Bild aus der Bibliothek). */
+  handoutId: string | null;
+  /** Empfänger (null = alle). Spieler sehen immer null. */
+  playerIds: string[] | null;
+}
+
 export interface Note {
   id: string;
   title: string;
@@ -454,12 +467,23 @@ export type ServerMessage =
   | { type: 'message'; item: Message }
   | { type: 'audio'; state: AudioState; serverTime: number }
   | { type: 'sfx'; assetId: string; volume: number }
-  | { type: 'ping'; from: string; sceneId: string; x: number; y: number; focus: boolean }
+  | {
+      type: 'ping';
+      from: string;
+      sceneId: string;
+      x: number;
+      y: number;
+      focus: boolean;
+      /** Zoomstufe der SL (nur bei focus, sonst null). */
+      zoom: number | null;
+    }
   | { type: 'ruler'; from: string; sceneId: string; line: RulerLine | null }
   | { type: 'combat'; state: Combat }
   /** Abgeschlossene Bewegung: Figur gleitet die Punkte ab (Start bis Ziel; undo = Rücknahme). */
   | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }
   | { type: 'time'; state: GameTime | null }
+  /** Bühne: gezeigtes Bild (null = geschlossen). */
+  | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }
   | { type: 'presence'; online: string[] }
   /** Rückgängig-/Wiederholen-Schritte, nur an die Spielleitung. */

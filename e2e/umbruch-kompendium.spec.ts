@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './test';
+import { loginGm } from './gm-login';
 
 /*
  * Läuft nach table.spec (richtet das Konto ein). Kompendium-Liste: lange Untertitel (z. B. Delta Green mit SAN-Verlust) brechen um,
@@ -31,11 +32,7 @@ test('Kompendium: Untertitel umbrechen, kein Querscrollen (breit und Handy)', as
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const gm = await ctx.newPage();
   const api = ctx.request;
-  const me = await (await api.get('/api/me')).json();
-  const creds = { name: 'Leitung', password: 'geheim123' };
-  expect((await api.post(me.needsSetup ? '/api/setup' : '/api/login', { data: creds })).ok()).toBe(
-    true,
-  );
+  expect(await loginGm(ctx)).toBe(true);
   const adv = (
     await (
       await api.post('/api/adventures', { data: { name: 'Kompendium', samples: true } })
