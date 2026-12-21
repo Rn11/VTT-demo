@@ -78,19 +78,23 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Charaktere und Teilnehmer
 
-| Nachricht          | Richtung | Rechte | Wirkung                                                                                                                                            |
-| ------------------ | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `character.create` | C→S      | SL+S   | Spieler legen nur für sich an (Besitzer wird serverseitig gesetzt); `templateId` muss existieren                                                   |
-| `character.update` | C→S      | SL+S   | Spieler nur eigene und ohne `ownerPlayerId` zu ändern; `values` werden gemergt (max. 300 Felder); `quickRolls` müssen gültige Würfelausdrücke sein |
-| `character.delete` | C→S      | SL     | löscht den Charakter                                                                                                                               |
-| `character.rest`   | C→S      | SL+S   | Rast `short`/`long` (Spieler nur eigene)                                                                                                           |
-| `character.hitDie` | C→S      | SL+S   | Trefferwürfel `die` (6/8/10/12) ausgeben, Server würfelt + KO, heilt; Fehler `noHitDice`/`hpFull`                                                  |
-| `party.rest`       | C→S      | SL     | Rast für alle Spielercharaktere                                                                                                                    |
-| `macro.set`        | C→S      | alle   | Platz der eigenen Makroleiste belegen oder leeren (Tabelle/Gruppenprobe nur SL)                                                                    |
-| `macro.swap`       | C→S      | alle   | zwei Plätze tauschen                                                                                                                               |
-| `player.update`    | C→S      | SL     | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                |
-| `rights.update`    | C→S      | SL     | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly` |
-| `player.remove`    | C→S      | SL     | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                 |
+| Nachricht          | Richtung | Rechte  | Wirkung                                                                                                                                            |
+| ------------------ | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `character.create` | C→S      | SL+S    | Spieler legen nur für sich an (Besitzer wird serverseitig gesetzt); `templateId` muss existieren                                                   |
+| `character.update` | C→S      | SL+S    | Spieler nur eigene und ohne `ownerPlayerId` zu ändern; `values` werden gemergt (max. 300 Felder); `quickRolls` müssen gültige Würfelausdrücke sein |
+| `character.delete` | C→S      | SL      | löscht den Charakter                                                                                                                               |
+| `character.rest`   | C→S      | SL+S    | Rast `short`/`long` (Spieler nur eigene)                                                                                                           |
+| `character.hitDie` | C→S      | SL+S    | Trefferwürfel `die` (6/8/10/12) ausgeben, Server würfelt + KO, heilt; Fehler `noHitDice`/`hpFull`                                                  |
+| `party.rest`       | C→S      | SL      | Rast für alle Spielercharaktere                                                                                                                    |
+| `schedule.set`     | C→S      | SL      | Nächste Sitzung setzen/ändern; neuer Beginn setzt Antworten zurück                                                                                 |
+| `schedule.clear`   | C→S      | SL      | Termin streichen                                                                                                                                   |
+| `schedule.answer`  | C→S      | Spieler | Eigene Antwort (`yes`/`maybe`/`no`), `at` = gesehener Termin                                                                                       |
+| `schedule`         | S→C      | alle    | Termin samt Antworten (`null` = keiner)                                                                                                            |
+| `macro.set`        | C→S      | alle    | Platz der eigenen Makroleiste belegen oder leeren (Tabelle/Gruppenprobe nur SL)                                                                    |
+| `macro.swap`       | C→S      | alle    | zwei Plätze tauschen                                                                                                                               |
+| `player.update`    | C→S      | SL      | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                |
+| `rights.update`    | C→S      | SL      | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly` |
+| `player.remove`    | C→S      | SL      | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                 |
 
 ### Protokoll und Würfel
 

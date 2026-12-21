@@ -15,6 +15,7 @@ import { useGame } from '../lib/store';
 import { useSpectator } from '../lib/rights';
 import { t, type TextKey } from '../i18n';
 import { Section, confirmDelete } from './ui';
+import { SessionPlanner } from './SessionPlanner';
 import { CONDITION_ICONS } from './map/conditions';
 
 /** Gruppenübersicht (#91): Spielerbögen auf einen Blick, Gruppenkasse, Gruppeninventar. */
@@ -343,6 +344,7 @@ export function PartyPanel() {
   const movers = useMovers(members);
   return (
     <div className="panel party-panel">
+      <SessionPlanner />
       <Section title={t('partyOverview')}>
         {rows.length === 0 ? (
           <p className="muted small">{t('partyNone')}</p>

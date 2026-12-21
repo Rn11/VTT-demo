@@ -142,6 +142,7 @@ import {
   type AreaHit,
 } from './areas';
 import { handlePin, type PinMessage } from './pins';
+import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
@@ -874,6 +875,12 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   if (msg.type.startsWith('party.') && msg.type !== 'party.rest') {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleParty({ db, rooms, advId, viewer: conn.viewer, post }, msg as PartyMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('schedule.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleSchedule({ db, rooms, advId, viewer: conn.viewer, post }, msg as ScheduleMessage);
     return;
   }
 
@@ -1793,6 +1800,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         deleteMacros(db, advId, pid);
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
+      dropAnswer({ db, rooms, advId }, pid);
       rooms.closeWhere(
         advId,
         (c) => c.viewer.role === 'player' && c.viewer.playerId === pid,

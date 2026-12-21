@@ -312,8 +312,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
       zusammenfassen“ im Tagebuch nur aus öffentlichen Einträgen; Sitzung = Protokoll bis zur letzten Pause über 6 Std.
 101.  **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
       Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
-102.  **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
+102.  ✓ **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
       Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
+      Umgesetzt: ein Termin je Abenteuer im Reiter „Gruppe“ (Beginn, Dauer, Titel, Hinweis), Zusage/Vielleicht/Absage,
+      Markierung am Reiter bei offener Antwort; Verschieben setzt Antworten zurück, .ics entsteht im Browser. Offen:
+      Serientermine, Abstimmung über mehrere Vorschläge.
 
 Bewusst nicht übernommen: Marktplatz/Bezahlinhalte, Video-/Sprachchat, 3D-Tisch (TaleSpire), Fremd-Erweiterungen
 zur Laufzeit (kein externer Server).

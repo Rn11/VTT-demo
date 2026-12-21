@@ -437,6 +437,8 @@ export function buildSnapshot(
     time: viewer.role === 'gm' ? data.adventure.time : gameTimeForPlayer(data.adventure.time),
     // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.
     party: data.adventure.party,
+    // Termin und Antworten: alle am Tisch sehen dasselbe.
+    schedule: data.adventure.schedule,
     online,
     serverTime: now,
   };

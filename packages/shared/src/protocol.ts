@@ -56,6 +56,7 @@ import { pinMessages } from './pins';
 import { rightsMessages } from './rights';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
+import { scheduleMessages } from './schedule';
 import { macroMessages } from './macros';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
@@ -582,6 +583,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...rightsMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
+  // Terminplanung (SL setzt, Spieler antworten, siehe schedule.ts)
+  ...scheduleMessages,
   // Makroleiste (jede Person ihre eigene, siehe macros.ts)
   ...macroMessages,
   ...darkZoneMessages,
@@ -646,6 +649,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.save',
   'party.item.remove',
   'party.item.give',
+  'schedule.answer',
   'macro.set',
   'macro.swap',
 ]);

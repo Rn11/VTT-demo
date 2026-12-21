@@ -29,6 +29,7 @@ const ENTITIES = {
   darkZone: ['Dunkelzone', 'Darkness area'],
   region: ['Region', 'Region'],
   pin: ['Kartennotiz', 'Map note'],
+  session: ['Termin', 'Session'],
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
@@ -237,6 +238,11 @@ const TEXTS = {
   partyNoMembers: [
     'Die Gruppe hat keine Spielercharaktere.',
     'The party has no player characters.',
+  ],
+  sessionPast: ['Der Termin liegt in der Vergangenheit.', 'That date is in the past.'],
+  sessionChanged: [
+    'Der Termin wurde gerade verschoben. Bitte neu antworten.',
+    'The session was just moved. Please answer again.',
   ],
   levelUpMax: ['Höchste Stufe erreicht.', 'Maximum level reached.'],
   levelUpAsiCap: [

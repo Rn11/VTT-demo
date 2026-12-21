@@ -37,6 +37,7 @@ import {
   localizeError,
   type MacroBar,
   type PartyStash,
+  type Session,
 } from '@vtt/shared';
 import { lang } from '../i18n';
 
@@ -129,6 +130,8 @@ export interface GameState {
   time: GameTime | null;
   /** Gruppenkasse und Gruppeninventar. */
   party: PartyStash;
+  /** Nächste Sitzung mit Zu-/Absagen. */
+  schedule: Session | null;
   /** Eigene Makroleiste (zehn Plätze). */
   macros: MacroBar;
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
@@ -258,6 +261,7 @@ const empty = {
   combat: EMPTY_COMBAT,
   time: null,
   party: EMPTY_PARTY,
+  schedule: null,
   macros: EMPTY_MACROS,
   explored: null,
   online: [],
@@ -340,6 +344,7 @@ export const useGame = create<GameState>((set, get) => ({
           combat: s.combat,
           time: s.time,
           party: s.party ?? EMPTY_PARTY,
+          schedule: s.schedule ?? null,
           macros: s.macros ?? EMPTY_MACROS,
           explored: s.explored ?? null,
           online: s.online,
@@ -412,6 +417,9 @@ export const useGame = create<GameState>((set, get) => ({
       case 'party':
         set({ party: msg.state });
         break;
+      case 'schedule':
+        set({ schedule: msg.state });
+        return;
       case 'macros':
         set({ macros: msg.state });
         return;
