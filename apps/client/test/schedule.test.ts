@@ -34,6 +34,7 @@ describe('Antwort offen', () => {
     expect(needsAnswer(session, player('a'), now)).toBe(false);
     expect(needsAnswer(session, { role: 'gm', playerId: null }, now)).toBe(false);
     expect(needsAnswer(session, player('b'), now + 3 * HOUR)).toBe(false);
+    expect(needsAnswer(session, { ...player('b'), spectator: true }, now)).toBe(false);
     expect(needsAnswer(null, player('b'), now)).toBe(false);
   });
 });

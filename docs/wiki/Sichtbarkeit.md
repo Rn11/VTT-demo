@@ -16,6 +16,10 @@ export type Viewer =
 `viewerFor` in `app.ts` bestimmt ihn beim WebSocket-Aufbau aus den Cookies. Die Spielleitung des Abenteuers geht vor
 einem Spieler-Cookie. Die Spielleitung sieht alles, Spieler nur das Freigegebene.
 
+**Zuschauer** (`players.spectator`, `viewer.spectator`) sind Spieler, die nichts senden dürfen. Sie sehen durch alle
+Spielerfiguren ihrer Szene: `eyesOf(viewer)` liefert dann `GROUP_EYES` (`*`), verglichen wird mit `seesThrough`
+(`packages/shared/src/rights.ts`). Lebenspunkte bekommen sie nur bei `hpVisible`, Geflüstertes nur, wenn es an sie geht.
+
 ## Regeln je Entität (`visibleEntity`)
 
 | Entität      | Spielleitung | Spieler                                                                                                                                                                                                              |
@@ -38,6 +42,7 @@ Weitere Filter außerhalb von `visibleEntity`:
 | Was                 | Funktion                                   | Regel für Spieler                                                                                                                                           |
 | ------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Protokoll           | `visibleMessage`                           | verdeckte Nachrichten (`hidden`) nur für den Autor (`authorId === playerId`) und die Spielleitung                                                           |
+| Würfelstatistik     | `adventureStats` (`stats.ts`)              | gezählt wird nur, was `visibleMessage` durchlässt; Sitzungsrückblick immer nur aus für alle sichtbaren Einträgen                                            |
 | Kampf               | `visibleCombat`                            | verdeckte Teilnehmer entfernt; ist ein verdeckter Teilnehmer am Zug, ist `currentId` `null`; Aufladung und legendäre Vorräte (`stripMonsterState`) entfernt |
 | Audio               | `audioForPlayer` (`shared/audio.ts`)       | Playlists gekürzt: Spieler sehen nur den aktuellen Titel, keine kommenden                                                                                   |
 | Spielzeit           | `gameTimeForPlayer` (`shared/gametime.ts`) | `null`, solange die SL sie nicht einblendet; Protokolleinträge dazu dann `hidden`                                                                           |

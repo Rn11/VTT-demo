@@ -118,6 +118,16 @@ Figuren legst du im Reiter **Szene** für die gerade bearbeitete Szene an.
 
 Bestehende Figur ändern: Auf der Karte anklicken, dann erscheint „Ausgewählte Figur“. Änderungen mit **Speichern** übernehmen, **Löschen** entfernt die Figur.
 
+### Bild zuschneiden
+
+**Bild hochladen** (oder **Zuschneiden** bei einem vorhandenen Bild) öffnet den Zuschnitt: Bild im Kreis verschieben, mit Mausrad oder Regler vergrößern, **Übernehmen**. Nur der Ausschnitt landet unter „Bilder“; ein schon vorhandenes Bild bleibt zusätzlich erhalten. Danach die Figur mit **Speichern** übernehmen.
+
+### Ringfarbe
+
+- Spielerfiguren: Ring in der Farbe des Spielers.
+- Sonst nach **Haltung**: Freund (grün), neutral (gelb), Feind (rot). Ohne Haltung bleibt der Ring schmal in der Farbe der Figur.
+- Begegnungen setzen ihre Monster auf „Feind“. Der Ring ist für alle sichtbar: Wer sich verstellt, bekommt eine andere Haltung.
+
 ### Figuren verstecken
 
 Hake **Für Spieler versteckt** an. Auf deiner Karte ist die Figur dann halbtransparent, Spieler sehen sie nicht. Der Server schickt versteckte Figuren gar nicht erst an Spieler. Zum Aufdecken den Haken wieder entfernen und speichern.
@@ -278,6 +288,8 @@ In der Kopfleiste steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Aben
 
 Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen, ändern und löschen. Unter jedem Eintrag steht, wer zuletzt geändert hat. Für Geheimes nimm die **Notizen**, die nur du siehst.
 
+**📜 Sitzung zusammenfassen** legt einen Eintrag zur letzten Sitzung an: Kämpfe, EP, Münzen, Beute, Stufenaufstiege und [Würfelstatistik](Wuerfeln#würfelstatistik). Er enthält nur, was alle sehen durften, und lässt sich frei ergänzen.
+
 ## Lineal und Maßstab
 
 Das Lineal steht allen offen, auch Spielern.
@@ -363,8 +375,34 @@ Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spi
 
 - den **Namen** ändern und die **Farbe** wählen,
 - Charaktere und Figuren zuweisen (siehe [Charaktere zuweisen](#charaktere-zuweisen)),
+- **Zuschauer** an- oder abhaken (siehe [Zuschauer](#zuschauer)),
 - **Persönlichen Link kopieren**,
 - den Spieler **Entfernen**.
+
+### Rechte der Spieler
+
+Reiter **Spieler**, Abschnitt **Rechte der Spieler**: Haken weg heißt, kein Spieler darf es mehr. Wirkt sofort, gilt
+für alle Spieler des Abenteuers, die SL darf immer alles.
+
+- **Zeichnen und Zauberflächen** samt Radierer (auch magische Dunkelheit)
+- **Lineal**
+- **Signal (Ping)**
+- **Im Tagebuch schreiben** (lesen geht weiter)
+- **Frei würfeln**: Würfelfeld, Schnellwürfe, Angriffe und Zauber mit Rettungswurf. Angeforderte Proben, Rettungswürfe,
+  Initiative und Todesrettung gehen immer. Praktisch, wenn ihr mit echten Würfeln spielt.
+
+### Zuschauer
+
+Für einen Bildschirm am Tisch, einen Stream oder Gäste: Beim Beitreten über den normalen Einladungslink
+**Nur zuschauen** anhaken, oder du hakst auf der Karte der Person **Zuschauer** an. Zuschauer
+
+- sehen, was die Figuren aller Spieler ihrer Szene **zusammen** sehen (Nebel, Dunkelheit), nie SL-Geheimnisse,
+- können nichts bewegen, würfeln oder schreiben,
+- haben oben den Knopf **Nur Karte**, der die Seitenleiste ausblendet.
+
+Zuschauer kennen damit auch, was sonst nur ein einzelner Spieler sieht; machst du sie zu Spielern, bleibt ihnen die
+bis dahin erkundete Karte. Wer zuschaut, steht mit Augensymbol in der
+Kopfzeile. Die Rolle ändert nach dem Beitritt nur die SL.
 
 ### Wiederbeitritt
 

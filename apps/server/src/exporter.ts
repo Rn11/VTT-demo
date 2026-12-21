@@ -23,6 +23,7 @@ import {
   DRAWING_KINDS,
   LIGHT_MAX,
   SCENE_PARTICLES,
+  STANCES,
   WEATHERS,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
@@ -43,6 +44,8 @@ import {
   normalizeParty,
   partyItemSchema,
   sessionSchema,
+  PLAYER_RIGHTS,
+  normalizeRights,
   pinSchema,
   parseDice,
   regionSchema,
@@ -87,6 +90,8 @@ const exportSchema = z.object({
     time: z
       .object({ seconds: z.number().int().min(0).max(MAX_GAME_SECONDS), shown: z.boolean() })
       .optional(),
+    /** Rechte der Spieler (ältere Exporte ohne = alles erlaubt). */
+    rights: z.partialRecord(z.enum(PLAYER_RIGHTS), z.boolean()).optional(),
     /** Gruppenkasse/-inventar (ältere Exporte ohne; beim Import normalisiert). */
     party: z
       .object({
@@ -196,6 +201,7 @@ const exportSchema = z.object({
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
         x: z.number().finite(),
         y: z.number().finite(),
+        stance: z.enum(STANCES).optional(),
         size: z.number().min(0.25).max(20),
         hidden: z.boolean(),
         hp: z.number().int().nullable().optional(),
@@ -417,6 +423,7 @@ export function exportAdventure(
       time: data.adventure.time,
       party: data.adventure.party,
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
+      rights: data.adventure.rights,
     },
     assets,
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
@@ -570,7 +577,7 @@ async function writeImport(
   const now = Date.now();
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, player_rights, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -581,6 +588,7 @@ async function writeImport(
       JSON.stringify(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
       ),
+      JSON.stringify(normalizeRights(parsed.adventure.rights ?? {})),
       now,
     );
     for (const r of assetRows) insertAssetRow(db, r);
@@ -626,7 +634,7 @@ async function writeImport(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -649,6 +657,7 @@ async function writeImport(
         t.blindsight ?? 0,
         t.tremorsense ?? 0,
         t.truesight ?? 0,
+        t.stance ?? 'none',
       );
     }
     for (const h of parsed.handouts) {

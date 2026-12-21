@@ -1,3 +1,4 @@
+import type { PlayerRights } from './rights';
 import type { ArmorStats } from './armor';
 import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
@@ -23,6 +24,7 @@ import type { DamageType } from './damage';
 import type { AttackRange } from './range';
 import type { ActionCost } from './economy';
 import type { TokenBuff } from './buffs';
+import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
 import type { Explored } from './explored';
 
@@ -34,6 +36,8 @@ export interface Adventure {
   activeSceneId: string | null;
   /** Nur für den Spielleiter sichtbar. */
   inviteToken?: string;
+  /** Was Spieler dürfen (Zeichnen, Lineal, Ping, Tagebuch, Würfeln). */
+  rights: PlayerRights;
 }
 
 export interface Player {
@@ -45,6 +49,8 @@ export interface Player {
    * aktiven Szene). Andere Spieler erfahren davon nichts.
    */
   sceneId?: string | null;
+  /** Zuschauer: sieht wie die Gruppe, darf nichts ändern. */
+  spectator?: true;
 }
 
 export interface FogShape {
@@ -92,6 +98,8 @@ export interface Scene {
   regions: Region[];
   /** Kartennotizen (siehe pins.ts); Spieler sehen nur aufgedeckte. */
   pins: Pin[];
+  /** Bleibende Zauberflächen (siehe areas.ts); Spieler sehen nur offene, ohne Werte. */
+  areas?: SpellArea[];
 }
 
 /** Kreis magischer Dunkelheit in Kartenpixeln. */
@@ -106,12 +114,18 @@ export interface DarkZone {
   concentration: string | null;
 }
 
+/** Haltung einer Figur zur Gruppe: färbt den Ring (Besitzerfarbe geht vor). `none` = eigene Farbe. */
+export const STANCES = ['none', 'friend', 'neutral', 'foe'] as const;
+export type Stance = (typeof STANCES)[number];
+
 export interface Token {
   id: string;
   sceneId: string;
   name: string;
   assetId: string | null;
   color: string;
+  /** Freund/Feind-Ring, für alle sichtbar. */
+  stance: Stance;
   x: number;
   y: number;
   /** Größe in Rasterfeldern (1 = ein Feld). */
@@ -130,6 +144,8 @@ export interface Token {
   locked: boolean;
   /** Dauerwirkungen von Zaubern (Segnen, Hast …); fehlt = keine. */
   buffs?: TokenBuff[];
+  /** Auren, die mit der Figur wandern (siehe areas.ts); fehlt = keine. */
+  areas?: SpellArea[];
   /** Beschworene Figur (Vertrauter, Tiere, Spirituelle Waffe); fehlt = keine. */
   summon?: TokenSummon;
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
@@ -413,8 +429,10 @@ export type AudioState = Record<AudioChannelName, AudioChannel>;
 
 export interface Me {
   role: Role;
+  /** Eigene Spieler-ID; bei Zuschauern `GROUP_EYES` (sehen durch alle Spielerfiguren, besitzen nichts). */
   playerId: string | null;
   name: string;
+  spectator?: true;
 }
 
 export interface Snapshot {

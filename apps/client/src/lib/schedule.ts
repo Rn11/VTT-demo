@@ -31,9 +31,9 @@ export function suggestStart(now: number): number {
 /** Spieler hat auf den anstehenden Termin noch nicht geantwortet. */
 export function needsAnswer(
   s: Session | null,
-  me: { role: string; playerId: string | null } | null,
+  me: { role: string; playerId: string | null; spectator?: boolean } | null,
   now: number,
 ): boolean {
-  if (!s || me?.role !== 'player' || !me.playerId) return false;
+  if (!s || me?.role !== 'player' || !me.playerId || me.spectator) return false;
   return !sessionOver(s, now) && !s.answers[me.playerId];
 }

@@ -132,7 +132,8 @@ function AnswerButtons({ s, playerId }: { s: Session; playerId: string }) {
 }
 
 function Answers({ s }: { s: Session }) {
-  const players = Object.values(useGame((g) => g.players));
+  // Zuschauer können nicht antworten und zählen nicht mit.
+  const players = Object.values(useGame((g) => g.players)).filter((p) => !p.spectator);
   if (players.length === 0) return null;
   const yes = players.filter((p) => s.answers[p.id] === 'yes').length;
   return (
@@ -175,7 +176,7 @@ function SessionView({ s, over }: { s: Session; over: boolean }) {
         {over && <span className="badge">{t('sessionOver')}</span>}
       </p>
       {s.note && <p className="small session-note">{s.note}</p>}
-      {!over && me?.role === 'player' && me.playerId && (
+      {!over && me?.role === 'player' && me.playerId && !me.spectator && (
         <AnswerButtons s={s} playerId={me.playerId} />
       )}
       <Answers s={s} />

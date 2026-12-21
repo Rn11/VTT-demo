@@ -110,6 +110,7 @@ export interface PlayerSession {
   id: string;
   name: string;
   adventureId: string;
+  spectator: boolean;
 }
 
 export function playerFromToken(
@@ -119,9 +120,19 @@ export function playerFromToken(
 ): PlayerSession | null {
   if (!token) return null;
   const r = db
-    .prepare('SELECT id, name, adventure_id FROM players WHERE token = ? AND adventure_id = ?')
-    .get(token, adventureId) as { id: string; name: string; adventure_id: string } | undefined;
-  return r ? { id: String(r.id), name: String(r.name), adventureId: String(r.adventure_id) } : null;
+    .prepare(
+      'SELECT id, name, adventure_id, spectator FROM players WHERE token = ? AND adventure_id = ?',
+    )
+    .get(token, adventureId) as
+    { id: string; name: string; adventure_id: string; spectator: number } | undefined;
+  return r
+    ? {
+        id: String(r.id),
+        name: String(r.name),
+        adventureId: String(r.adventure_id),
+        spectator: Boolean(r.spectator),
+      }
+    : null;
 }
 
 /** Einfache Cookie-Auswertung für den WebSocket-Handshake. */

@@ -80,6 +80,10 @@ const HIGHER: Readonly<Record<string, readonly DndClassKey[]>> = {
   'raise-dead': ['bard', 'cleric', 'paladin'],
   commune: ['cleric', 'paladin'],
   'flame-strike': ['cleric'],
+  web: ['sorcerer', 'wizard'],
+  moonbeam: ['druid'],
+  'spirit-guardians': ['cleric'],
+  cloudkill: ['sorcerer', 'wizard'],
 };
 
 /** Grad-1-Zauber für Halbzauberer ohne Startliste (SRD 5.1). */

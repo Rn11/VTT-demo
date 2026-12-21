@@ -13,10 +13,15 @@ import type {
   Token,
 } from '@vtt/shared';
 import {
+  GROUP_EYES,
+  seesThrough,
   audioForPlayer,
   gameTimeForPlayer,
   clearReady,
   combineAdvantage,
+  areaCircle,
+  circleRevealed,
+  publicAreas,
   publicDarkZone,
   playerRegions,
   playerPins,
@@ -35,7 +40,19 @@ const NO_SENSES = { darkvision: 0, blindsight: 0, tremorsense: 0, truesight: 0 }
  * Alles, was hier `null` liefert, verlässt den Server nicht in Richtung dieses Betrachters.
  */
 export type Viewer =
-  { role: 'gm'; gmId: string; name: string } | { role: 'player'; playerId: string; name: string };
+  | { role: 'gm'; gmId: string; name: string }
+  | {
+      role: 'player';
+      playerId: string;
+      name: string;
+      /** Zuschauer: sieht durch alle Spielerfiguren, darf nichts ändern. */
+      spectator?: boolean;
+    };
+
+type PlayerViewer = Extract<Viewer, { role: 'player' }>;
+
+/** Wessen Figuren entscheiden, was dieser Betrachter sieht (Zuschauer: alle Spielerfiguren). */
+export const eyesOf = (v: PlayerViewer): string => (v.spectator ? GROUP_EYES : v.playerId);
 
 export interface VisibilityContext {
   /** Szene, die dieser Spieler gerade sieht (aktive Szene oder eigene bei aufgeteilter Gruppe). */
@@ -45,8 +62,9 @@ export interface VisibilityContext {
   /**
    * Sicht eines Spielers auf seiner Szene (Dunkelheit, Wände); null = nur Nebel prüfen.
    * Pflichtfeld, damit kein Aufrufer die Dunkelheit versehentlich übergeht.
+   * `eyes`: wessen Figuren zählen (`eyesOf`; ohne Angabe die eigenen).
    */
-  sight: (playerId: string) => PlayerSight | null;
+  sight: (playerId: string, eyes?: string) => PlayerSight | null;
 }
 
 /**
@@ -64,13 +82,13 @@ export function visibilityContext(
   return {
     sceneOf: () => activeSceneId,
     fogOf: () => scene?.fog ?? null,
-    sight: (playerId) => {
+    sight: (playerId, eyes = playerId) => {
       if (!scene) return null;
-      let s = sights.get(playerId);
+      let s = sights.get(eyes);
       if (!s) {
         tokens ??= loadTokens();
-        s = playerSight(scene, tokens, playerId);
-        sights.set(playerId, s);
+        s = playerSight(scene, tokens, eyes);
+        sights.set(eyes, s);
       }
       return s;
     },
@@ -100,7 +118,7 @@ export function splitVisibilityContext(
   return {
     sceneOf,
     fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
-    sight: (playerId) => forPlayer(playerId).sight(playerId),
+    sight: (playerId, eyes) => forPlayer(playerId).sight(playerId, eyes),
   };
 }
 
@@ -153,13 +171,22 @@ export function visibleEntity<K extends EntityKind>(
       const regions = playerRegions(sc.regions ?? []);
       // Kartennotizen: verborgene bleiben SL-Notizen.
       const pins = playerPins(sc.pins ?? []);
-      const sight = ctx.sight(viewer.playerId);
-      if (!sight) return { ...sc, darkZones, regions, pins } as EntityMap[K];
+      // Zauberflächen: verdeckte, fremde im Nebel und Wirkungswerte bleiben SL-Wissen.
+      const fog = ctx.fogOf(viewer.playerId);
+      const areas = publicAreas(sc.areas).filter(
+        (a) =>
+          (a.authorId !== 'gm' && seesThrough(a.authorId, eyesOf(viewer))) ||
+          !fog ||
+          circleRevealed(fog, areaCircle(a, sc.gridSize)),
+      );
+      const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
+      if (!sight) return { ...sc, darkZones, regions, pins, areas } as EntityMap[K];
       return {
         ...sc,
         darkZones,
         regions,
         pins,
+        areas,
         walls: sight.walls(sc.walls),
         doors: sight.doors(sc.doors),
       } as EntityMap[K];
@@ -168,19 +195,21 @@ export function visibleEntity<K extends EntityKind>(
       const t = item as EntityMap['token'];
       // Eigene Figuren bleiben sichtbar, fremde nur außerhalb des Nebels und nicht im Dunkeln.
       const sceneId = ctx.sceneOf(viewer.playerId);
-      if (!tokenUnderFogVisible(t, viewer.playerId, sceneId, ctx.fogOf(viewer.playerId)))
+      if (!tokenUnderFogVisible(t, eyesOf(viewer), sceneId, ctx.fogOf(viewer.playerId)))
         return null;
-      const own = t.ownerPlayerId === viewer.playerId;
-      if (!own && ctx.sight(viewer.playerId)?.seesToken(t) === false) return null;
+      const own = seesThrough(t.ownerPlayerId, eyesOf(viewer));
+      if (!own && ctx.sight(viewer.playerId, eyesOf(viewer))?.seesToken(t) === false) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
       const shown = {
-        ...publicSummon(publicBuffs(t)),
+        ...publicAuras(publicSummon(publicBuffs(t))),
         characterId: null,
         ...(own ? {} : NO_SENSES),
       };
       return (
-        own || t.hpVisible ? shown : { ...shown, hp: null, hpMax: null, hpTemp: null }
+        (own && !viewer.spectator) || t.hpVisible
+          ? shown
+          : { ...shown, hp: null, hpMax: null, hpTemp: null }
       ) as EntityMap[K];
     }
     case 'handout': {
@@ -379,7 +408,9 @@ export function buildSnapshot(
     me:
       viewer.role === 'gm'
         ? { role: 'gm', playerId: null, name: viewer.name }
-        : { role: 'player', playerId: viewer.playerId, name: viewer.name },
+        : viewer.spectator
+          ? { role: 'player', playerId: GROUP_EYES, name: viewer.name, spectator: true }
+          : { role: 'player', playerId: viewer.playerId, name: viewer.name },
     players: filterList(viewer, 'player', data.players, ctx),
     scenes: filterList(viewer, 'scene', data.scenes, ctx),
     tokens: filterList(viewer, 'token', data.tokens, ctx),
@@ -416,6 +447,11 @@ export function buildSnapshot(
 /** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */
 export function publicSummon(t: Token): Token {
   return t.summon ? { ...t, summon: { ...t.summon, caster: null } } : t;
+}
+
+/** Auren für Spieler: verdeckte fallen weg, Werte bleiben SL-Wissen. */
+function publicAuras(t: Token): Token {
+  return t.areas ? { ...t, areas: publicAreas(t.areas) } : t;
 }
 
 /** Dauerwirkungen für Spieler: verdeckte fallen weg, Wirker bleibt SL-Wissen. */

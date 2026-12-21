@@ -1,7 +1,8 @@
 import type { Scene } from '@vtt/shared';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { send } from '../../lib/socket';
 import { isBrushTool, useGame, type MapTool } from '../../lib/store';
+import { useAllowed, useSpectator } from '../../lib/rights';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
@@ -148,6 +149,20 @@ export function MapToolbar({
     if (tool !== 'pan') setTool('pan');
     setGroup(group === g ? null : g);
   };
+  const mayRuler = useAllowed('ruler');
+  const mayDraw = useAllowed('draw');
+  const spectator = useSpectator();
+  // Recht entzogen, während das Werkzeug aktiv ist: zurück zum Verschieben.
+  useEffect(() => {
+    if (!mayDraw) setGroup((g) => (g === 'draw' ? null : g));
+    if (
+      (!mayRuler && tool === 'ruler') ||
+      (!mayDraw && (tool.startsWith('draw-') || tool === 'area-place')) ||
+      (spectator && tool === 'select')
+    )
+      setTool('pan');
+  }, [mayRuler, mayDraw, spectator, tool, setTool]);
+  if (spectator) return null;
 
   return (
     <div className="map-tools">
@@ -163,19 +178,23 @@ export function MapToolbar({
           active={tool === 'select'}
           onClick={() => pick('select')}
         />
-        <RailButton
-          icon="ruler"
-          label={t('ruler')}
-          active={tool === 'ruler'}
-          onClick={() => pick('ruler')}
-        />
-        <RailButton
-          icon="pencil"
-          label={t('draw')}
-          active={group === 'draw'}
-          expanded={group === 'draw'}
-          onClick={() => flip('draw')}
-        />
+        {mayRuler && (
+          <RailButton
+            icon="ruler"
+            label={t('ruler')}
+            active={tool === 'ruler'}
+            onClick={() => pick('ruler')}
+          />
+        )}
+        {mayDraw && (
+          <RailButton
+            icon="pencil"
+            label={t('draw')}
+            active={group === 'draw'}
+            expanded={group === 'draw'}
+            onClick={() => flip('draw')}
+          />
+        )}
         {isGm && (
           <>
             <span className="rail-sep" aria-hidden="true" />

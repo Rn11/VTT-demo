@@ -27,6 +27,7 @@ import { checkSheets, requestCheck } from './check';
 import { castSpell, quickSave, saveTargets } from './save';
 import { send } from './socket';
 import { currentSpeaker, speakableCharacters } from './speaker';
+import { allowed } from './rights';
 import { useGame, type GameState } from './store';
 import { slotLabel } from './uses';
 
@@ -65,6 +66,7 @@ function requestTargets(s: GameState, m: Extract<Macro, { kind: 'request' }>): s
 
 /** Warum das Makro gerade nichts auslösen kann (Quelle gelöscht, umbenannt …), sonst null. */
 export function macroProblem(s: GameState, m: Macro): TextKey | null {
+  if ((m.kind === 'quick' || m.kind === 'check') && !allowed(s, 'dice')) return 'diceOff';
   switch (m.kind) {
     case 'command':
       // Empfänger weg: nie ersatzweise an alle schicken.

@@ -318,6 +318,11 @@ label.check {
   width: 80px !important;
 }
 
+.journal-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .badge {
   display: inline-block;
   background: var(--crimson);
@@ -983,8 +988,31 @@ button.clock-face {
 }
 .log-tools {
   display: flex;
+  gap: 6px;
   justify-content: flex-end;
   padding: 0 0 4px;
+}
+.stats-scroll {
+  overflow-x: auto;
+}
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.stats-table :is(th, td) {
+  padding: 4px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--gold-lo);
+}
+.stats-table thead th {
+  font-size: 0.85rem;
+}
+.stats-table thead th[colspan] {
+  text-align: center;
+}
+.stats-table :is(tbody th, thead tr:first-child th:first-child) {
+  text-align: left;
 }
 .msg-head {
   display: flex;
@@ -1278,6 +1306,22 @@ button.clock-face {
 .image-picker select {
   flex: 1;
   min-width: 140px;
+}
+.crop-dialog canvas {
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 6px;
+  background: #15100b;
+  cursor: grab;
+  touch-action: none;
+}
+.crop-dialog canvas:active {
+  cursor: grabbing;
+}
+.crop-dialog canvas:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 .upload {
   display: inline-flex;

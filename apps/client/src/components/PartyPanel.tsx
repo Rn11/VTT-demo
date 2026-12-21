@@ -12,6 +12,7 @@ import {
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { useSpectator } from '../lib/rights';
 import { t, type TextKey } from '../i18n';
 import { Section, confirmDelete } from './ui';
 import { SessionPlanner } from './SessionPlanner';
@@ -132,6 +133,7 @@ function CharacterSelect({
 
 function Coins({ movers, isGm }: { movers: Character[]; isGm: boolean }) {
   const coins = useGame((s) => s.party.coins);
+  const spectator = useSpectator();
   const [amount, setAmount] = useState('');
   const [chosen, setFrom] = useState('');
   // Charaktere laden nach oder wechseln den Besitzer: Auswahl immer aus der aktuellen Liste.
@@ -149,56 +151,61 @@ function Coins({ movers, isGm }: { movers: Character[]; isGm: boolean }) {
         <span aria-hidden="true">🪙</span> <strong>{coins}</strong>{' '}
         <span className="muted small">{t('partyCoinsUnit')}</span>
       </p>
-      <div className="row wrap">
-        <input
-          type="number"
-          min={1}
-          inputMode="numeric"
-          aria-label={t('partyAmount')}
-          placeholder={t('partyAmount')}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          className="narrow"
-        />
-        {(isGm || movers.length > 0) && (
-          <CharacterSelect
-            movers={movers}
-            value={from}
-            onChange={setFrom}
-            none={isGm ? t('partyNoSheet') : undefined}
-            label={t('partyWho')}
-          />
-        )}
-      </div>
-      <div className="row wrap">
-        <button type="button" className="small" disabled={!valid} onClick={() => move(1)}>
-          {t('partyDeposit')}
-        </button>
-        <button
-          type="button"
-          className="secondary small"
-          disabled={!valid || n > coins}
-          onClick={() => move(-1)}
-        >
-          {t('partyWithdraw')}
-        </button>
-        {isGm && (
-          <button
-            type="button"
-            className="secondary small"
-            disabled={coins <= 0}
-            onClick={() => send({ type: 'party.split' })}
-          >
-            {t('partySplit')}
-          </button>
-        )}
-      </div>
+      {!spectator && (
+        <>
+          <div className="row wrap">
+            <input
+              type="number"
+              min={1}
+              inputMode="numeric"
+              aria-label={t('partyAmount')}
+              placeholder={t('partyAmount')}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="narrow"
+            />
+            {(isGm || movers.length > 0) && (
+              <CharacterSelect
+                movers={movers}
+                value={from}
+                onChange={setFrom}
+                none={isGm ? t('partyNoSheet') : undefined}
+                label={t('partyWho')}
+              />
+            )}
+          </div>
+          <div className="row wrap">
+            <button type="button" className="small" disabled={!valid} onClick={() => move(1)}>
+              {t('partyDeposit')}
+            </button>
+            <button
+              type="button"
+              className="secondary small"
+              disabled={!valid || n > coins}
+              onClick={() => move(-1)}
+            >
+              {t('partyWithdraw')}
+            </button>
+            {isGm && (
+              <button
+                type="button"
+                className="secondary small"
+                disabled={coins <= 0}
+                onClick={() => send({ type: 'party.split' })}
+              >
+                {t('partySplit')}
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </Section>
   );
 }
 
 function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
   const [to, setTo] = useState(movers[0]?.id ?? '');
+  const spectator = useSpectator();
   const target = movers.some((c) => c.id === to) ? to : (movers[0]?.id ?? '');
   const setQty = (qty: number) =>
     qty >= 1 && send({ type: 'party.item.save', item: { ...it, qty } });
@@ -209,63 +216,70 @@ function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
           <strong>{it.name}</strong>
           {it.note && <span className="muted small"> – {it.note}</span>}
         </span>
-        <button
-          type="button"
-          className="secondary small"
-          aria-label={`${it.name}: ${t('partyLess')}`}
-          disabled={it.qty <= 1}
-          onClick={() => setQty(it.qty - 1)}
-        >
-          −
-        </button>
+        {!spectator && (
+          <button
+            type="button"
+            className="secondary small"
+            aria-label={`${it.name}: ${t('partyLess')}`}
+            disabled={it.qty <= 1}
+            onClick={() => setQty(it.qty - 1)}
+          >
+            −
+          </button>
+        )}
         <span className="qty" aria-label={`${it.name}: ${it.qty}`}>
           {it.qty}×
         </span>
-        <button
-          type="button"
-          className="secondary small"
-          aria-label={`${it.name}: ${t('partyMore')}`}
-          disabled={it.qty >= PARTY_QTY_MAX}
-          onClick={() => setQty(it.qty + 1)}
-        >
-          +
-        </button>
-      </div>
-      <div className="row">
-        {movers.length > 0 && (
-          <>
-            <CharacterSelect
-              movers={movers}
-              value={target}
-              onChange={setTo}
-              label={t('partyGiveTo')}
-            />
-            <button
-              type="button"
-              className="secondary small"
-              disabled={!target}
-              onClick={() =>
-                send({ type: 'party.item.give', id: it.id, characterId: target, qty: 1 })
-              }
-            >
-              {t('partyTakeOne')}
-            </button>
-          </>
+        {!spectator && (
+          <button
+            type="button"
+            className="secondary small"
+            aria-label={`${it.name}: ${t('partyMore')}`}
+            disabled={it.qty >= PARTY_QTY_MAX}
+            onClick={() => setQty(it.qty + 1)}
+          >
+            +
+          </button>
         )}
-        <button
-          type="button"
-          className="secondary small danger"
-          onClick={() => confirmDelete(it.name) && send({ type: 'party.item.remove', id: it.id })}
-        >
-          {t('delete')}
-        </button>
       </div>
+      {!spectator && (
+        <div className="row">
+          {movers.length > 0 && (
+            <>
+              <CharacterSelect
+                movers={movers}
+                value={target}
+                onChange={setTo}
+                label={t('partyGiveTo')}
+              />
+              <button
+                type="button"
+                className="secondary small"
+                disabled={!target}
+                onClick={() =>
+                  send({ type: 'party.item.give', id: it.id, characterId: target, qty: 1 })
+                }
+              >
+                {t('partyTakeOne')}
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className="secondary small danger"
+            onClick={() => confirmDelete(it.name) && send({ type: 'party.item.remove', id: it.id })}
+          >
+            {t('delete')}
+          </button>
+        </div>
+      )}
     </li>
   );
 }
 
 function Inventory({ movers }: { movers: Character[] }) {
   const items = useGame((s) => s.party.items);
+  const spectator = useSpectator();
   const [name, setName] = useState('');
   const [qty, setQty] = useState('1');
   const [note, setNote] = useState('');
@@ -280,33 +294,35 @@ function Inventory({ movers }: { movers: Character[] }) {
   };
   return (
     <Section title={t('partyInventory')}>
-      <form className="row wrap" onSubmit={add}>
-        <input
-          aria-label={t('partyItemName')}
-          placeholder={t('partyItemName')}
-          maxLength={PARTY_ITEM_NAME_MAX}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <input
-          type="number"
-          min={1}
-          className="narrow"
-          aria-label={t('partyQty')}
-          value={qty}
-          onChange={(e) => setQty(e.target.value)}
-        />
-        <input
-          aria-label={t('partyItemNote')}
-          placeholder={t('partyItemNote')}
-          maxLength={PARTY_ITEM_NOTE_MAX}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        <button type="submit" className="small" disabled={!name.trim()}>
-          {t('partyAdd')}
-        </button>
-      </form>
+      {!spectator && (
+        <form className="row wrap" onSubmit={add}>
+          <input
+            aria-label={t('partyItemName')}
+            placeholder={t('partyItemName')}
+            maxLength={PARTY_ITEM_NAME_MAX}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <input
+            type="number"
+            min={1}
+            className="narrow"
+            aria-label={t('partyQty')}
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+          />
+          <input
+            aria-label={t('partyItemNote')}
+            placeholder={t('partyItemNote')}
+            maxLength={PARTY_ITEM_NOTE_MAX}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <button type="submit" className="small" disabled={!name.trim()}>
+            {t('partyAdd')}
+          </button>
+        </form>
+      )}
       {items.length === 0 ? (
         <p className="muted small">{t('partyInventoryEmpty')}</p>
       ) : (

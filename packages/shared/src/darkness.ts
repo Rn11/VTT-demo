@@ -1,6 +1,7 @@
 import type { Scene, Token } from './types';
 import { pointInPolygon } from './fog';
 import { inDarkZone } from './magicDarkness';
+import { seesThrough } from './rights';
 import { blockingWalls, distanceToSegment, visibilityPolygon, type Wall } from './walls';
 
 /**
@@ -59,7 +60,7 @@ export const darkReach = (t: SensingToken): number =>
 
 /**
  * Dunkelsicht, Blindsicht und Wahre Sicht der eigenen Figuren: Kreis mit Radius in Feldern + halbe
- * Figur (ohne dämmrigen Saum). Nur der Besitzer sieht sie, andere Spieler nicht. Erschütterungssinn
+ * Figur (ohne dämmrigen Saum). Nur der Besitzer (und Zuschauer, `GROUP_EYES`) sieht sie, andere Spieler nicht. Erschütterungssinn
  * zeigt keine Karte, nur Figuren (siehe Server `sight.ts`).
  */
 export function darkvisionCircles(
@@ -70,7 +71,7 @@ export function darkvisionCircles(
   const out: LitCircle[] = [];
   for (const t of tokens) {
     const reach = darkReach(t);
-    if (t.sceneId !== scene.id || t.ownerPlayerId !== playerId || !(reach > 0)) continue;
+    if (t.sceneId !== scene.id || !seesThrough(t.ownerPlayerId, playerId) || !(reach > 0)) continue;
     const r = reach * scene.gridSize + (t.size * scene.gridSize) / 2;
     out.push({ x: Math.round(t.x), y: Math.round(t.y), r: Math.round(r) });
   }
@@ -85,7 +86,7 @@ export function darkView(
   const walls = blockingWalls(scene.walls, scene.doors);
   const eyes = walls.length
     ? tokens
-        .filter((t) => t.sceneId === scene.id && t.ownerPlayerId === playerId)
+        .filter((t) => t.sceneId === scene.id && seesThrough(t.ownerPlayerId, playerId))
         .map((t) => ({ x: Math.round(t.x), y: Math.round(t.y) }))
         .sort((a, b) => a.x - b.x || a.y - b.y)
     : [];
