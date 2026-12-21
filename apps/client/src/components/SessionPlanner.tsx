@@ -63,7 +63,8 @@ function SessionForm({ current, onDone }: { current: Session | null; onDone: () 
         <input
           type="datetime-local"
           required
-          min={toLocalInput(Date.now())}
+          // Laufende Sitzung bleibt änderbar: ihr Beginn liegt schon zurück.
+          min={toLocalInput(Math.min(Date.now(), current?.at ?? Infinity))}
           value={start}
           onChange={(e) => setStart(e.target.value)}
         />
