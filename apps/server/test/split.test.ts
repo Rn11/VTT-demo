@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ServerMessage, Snapshot } from '@vtt/shared';
+import { DEFAULT_TRAP, newRegionInput, type ServerMessage, type Snapshot } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -135,5 +135,189 @@ describe('Gruppe aufteilen', () => {
     const back = g.next((m) => m.type === 'upsert' && m.kind === 'player');
     g.send({ type: 'player.scene', id: pid('Bea'), sceneId: tavern });
     expect(((await back) as { item: { sceneId: string | null } }).item.sceneId).toBeNull();
+  });
+
+  /** Alex in der Gruft, Bea in der Taverne; liefert Hilfen fürs Protokoll. */
+  async function splitUp() {
+    const t = await setup();
+    const moved = t.a.next((m) => !!snap(m));
+    t.g.send({ type: 'player.scene', id: t.pid('Alex'), sceneId: t.crypt });
+    await moved;
+    const token = async (sceneId: string, name: string, ownerPlayerId: string | null) =>
+      idOf(
+        await t.g.act(
+          {
+            type: 'token.create',
+            sceneId,
+            name,
+            assetId: null,
+            color: '#666666',
+            x: 300,
+            y: 100,
+            size: 1,
+            hidden: false,
+            ownerPlayerId,
+          },
+          (m) => m.type === 'upsert' && m.kind === 'token',
+        ),
+      );
+    return { ...t, token };
+  }
+  const texts = (msgs: ServerMessage[]) =>
+    msgs.flatMap((m) => (m.type === 'message' ? [m.item.text] : []));
+  const isMsg = (text: string) => (m: ServerMessage) =>
+    m.type === 'message' && m.item.text === text;
+
+  it('Angriff auf der Nebenszene steht nur im Protokoll der Spieler dort', async () => {
+    const { g, a, b, ghoul, crypt, pid, token, adv, alex } = await splitUp();
+    const hero = await token(crypt, 'Alrik', pid('Alex'));
+    const sinceB = b.messages.length;
+    const seen = a.next(isMsg('Klaue'));
+    const attack = { targetIds: [hero] };
+    g.send({ type: 'dice.roll', expression: 'd20+4', label: 'Klaue', as: ghoul, attack });
+    const m = (await seen) as { item: object };
+    // Empfängerkreis verrät Spielern nicht, wer woanders ist.
+    expect('audience' in m.item).toBe(false);
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+
+    // Nach dem Zurückholen bleibt es getrennt: Gesamtzustand und Protokoll-Export.
+    const back = b.next((x) => !!snap(x));
+    g.send({ type: 'scene.activate', id: crypt });
+    expect(snap(await back)!.messages.map((x) => x.text)).not.toContain('Klaue');
+    const log = await alex.get(`/api/adventures/${adv.id}/log`);
+    expect((log.json.messages as { text: string }[]).map((x) => x.text)).toContain('Klaue');
+    expect(JSON.stringify(log.json)).not.toContain('audience');
+  });
+
+  it('Angriff in der Taverne bleibt Alex in der Gruft verborgen', async () => {
+    const { g, a, b, tavern, pid, token } = await splitUp();
+    const thug = await token(tavern, 'Schläger', null);
+    const hero = await token(tavern, 'Bruna', pid('Bea'));
+    const sinceA = a.messages.length;
+    const seen = b.next(isMsg('Keule'));
+    const attack = { targetIds: [hero] };
+    g.send({ type: 'dice.roll', expression: 'd20+4', label: 'Keule', as: thug, attack });
+    await seen;
+    expect(texts(await a.settle(sinceA))).toEqual([]);
+  });
+
+  it('SL handelt per Bogen: Szene der verknüpften Figur zählt', async () => {
+    const { g, a, b, ghoul, crypt, pid, token } = await splitUp();
+    const sheet = idOf(
+      await g.act(
+        { type: 'character.create', name: 'Ghul', templateId: 'dnd5e', ownerPlayerId: null },
+        (m) => m.type === 'upsert' && m.kind === 'character',
+      ),
+    );
+    await g.act(
+      { type: 'token.update', id: ghoul, characterId: sheet },
+      (m) => m.type === 'upsert' && m.kind === 'token',
+    );
+    const hero = await token(crypt, 'Alrik', pid('Alex'));
+    const sinceB = b.messages.length;
+    const seen = a.next(isMsg('Biss'));
+    const attack = { targetIds: [hero] };
+    g.send({ type: 'dice.roll', expression: 'd20+4', label: 'Biss', as: sheet, attack });
+    await seen;
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  it('Bogen mit Figuren auf beiden Szenen: Ziel bzw. getroffene Figur bestimmt die Szene', async () => {
+    const { g, a, b, ghoul, crypt, tavern, pid, token } = await splitUp();
+    const sheet = idOf(
+      await g.act(
+        { type: 'character.create', name: 'Ghul', templateId: 'dnd5e', ownerPlayerId: null },
+        (m) => m.type === 'upsert' && m.kind === 'character',
+      ),
+    );
+    await g.act(
+      { type: 'character.update', id: sheet, values: { hp: 30, hpMax: 30 } },
+      (m) => m.type === 'upsert' && m.kind === 'character',
+    );
+    const twin = await token(tavern, 'Ghul 2', null);
+    for (const id of [ghoul, twin])
+      await g.act(
+        { type: 'token.update', id, characterId: sheet },
+        (m) => m.type === 'upsert' && m.kind === 'token' && idOf(m) === id,
+      );
+    const hero = await token(crypt, 'Alrik', pid('Alex'));
+    await g.act(
+      { type: 'character.update', id: sheet, conditions: ['concentrating'] },
+      (m) => m.type === 'upsert' && m.kind === 'character',
+    );
+    const sinceB = b.messages.length;
+    const bite = a.next(isMsg('Biss'));
+    const attack = { targetIds: [hero] };
+    g.send({ type: 'dice.roll', expression: 'd20+4', label: 'Biss', as: sheet, attack });
+    await bite;
+    const conc = a.next((m) => m.type === 'message' && m.item.text.includes('Konzentrationswurf'));
+    g.send({ type: 'token.hpDelta', ids: [ghoul], delta: -5 });
+    await conc;
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  it('zurückgelassene Figur: Besitzer sieht den Zauber und würfelt seine Rettung', async () => {
+    const { g, a, tavern, pid, token } = await splitUp();
+    const left = await token(tavern, 'Alrik', pid('Alex'));
+    const seen = a.next(isMsg('Feuerball'));
+    g.send({
+      type: 'spell.cast',
+      label: 'Feuerball',
+      targetIds: [left],
+      ability: 'dex',
+      dc: 15,
+      half: true,
+    });
+    const messageId = idOf(await seen);
+    const rolled = a.next(
+      (m) => m.type === 'message' && m.item.save?.targets[0]?.outcome !== 'pending',
+    );
+    a.send({ type: 'save.roll', messageId, tokenIds: [left] });
+    await rolled;
+  });
+
+  it('Falle auf der Nebenszene nennt ihr Ziel nur dort', async () => {
+    const { g, a, b, crypt, ghoul } = await splitUp();
+    await g.act(
+      {
+        type: 'region.save',
+        sceneId: crypt,
+        region: {
+          ...newRegionInput([280, 80, 420, 80, 420, 220, 280, 220], 'Grube'),
+          effect: 'trap',
+          visible: false,
+          trap: { ...DEFAULT_TRAP, damage: '1d6' },
+        },
+      },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
+    const sinceB = b.messages.length;
+    const seen = a.next(isMsg('Falle: Grube'));
+    g.send({ type: 'token.move', id: ghoul, x: 350, y: 150 });
+    await seen;
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  it('Gespräch und freie Würfe erreichen weiter alle; NSC der Nebenszene sprechen nur dort', async () => {
+    const { g, a, b, ghoul } = await splitUp();
+    const chat = b.next(isMsg('Wo seid ihr?'));
+    a.send({ type: 'chat.send', text: 'Wo seid ihr?' });
+    await chat;
+    const roll = b.next(isMsg('Glück'));
+    a.send({ type: 'dice.roll', expression: 'd20', label: 'Glück' });
+    await roll;
+    const sinceB = b.messages.length;
+    const growl = a.next(isMsg('Grrr'));
+    g.send({ type: 'chat.send', text: 'Grrr', as: ghoul });
+    await growl;
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  it('Gruppe zusammen: alle lesen alles, auch Angriffe', async () => {
+    const { g, a, b, tavern, ghoul } = await setup();
+    await g.act({ type: 'scene.activate', id: tavern }, (m) => m.type === 'upsert');
+    const both = [a.next(isMsg('Heulen')), b.next(isMsg('Heulen'))];
+    g.send({ type: 'dice.roll', expression: 'd20', label: 'Heulen', as: ghoul });
+    await Promise.all(both);
   });
 });

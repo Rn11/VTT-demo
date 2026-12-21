@@ -150,6 +150,7 @@ function springTrap(ctx: TriggerCtx, r: Region, t: Token): void {
     roll,
     save,
     hidden: t.hidden,
+    about: t.id,
     characterName: null,
     target: null,
   });
