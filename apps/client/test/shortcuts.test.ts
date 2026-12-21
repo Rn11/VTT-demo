@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { historyKeyFor, nextTabIndex, shortcutFor, type KeyInfo } from '../src/lib/shortcuts';
+import {
+  historyKeyFor,
+  macroSlotFor,
+  nextTabIndex,
+  shortcutFor,
+  type KeyInfo,
+} from '../src/lib/shortcuts';
 
 const key = (k: string, extra: Partial<KeyInfo> = {}): KeyInfo => ({
   key: k,
@@ -24,6 +30,18 @@ describe('Tastaturkürzel', () => {
     expect(shortcutFor(key('2', { altKey: true }))).toBeNull();
     expect(shortcutFor(key('0'))).toBeNull();
     expect(shortcutFor(key('r'))).toBeNull();
+  });
+
+  it('Umschalt+1–0 wählt Makroplätze nach Tastenlage', () => {
+    const at = (code: string, extra: Partial<KeyInfo> & { shiftKey?: boolean } = {}) =>
+      macroSlotFor({ ...key(''), code, shiftKey: true, ...extra });
+    expect(at('Digit1')).toBe(0);
+    expect(at('Digit7')).toBe(6);
+    expect(at('Digit0')).toBe(9);
+    expect(at('Digit1', { shiftKey: false })).toBeNull();
+    expect(at('Digit1', { typing: true })).toBeNull();
+    expect(at('Digit1', { ctrlKey: true })).toBeNull();
+    expect(at('KeyA')).toBeNull();
   });
 
   it('Pfeiltasten wandern zyklisch durch die Reiter', () => {

@@ -56,6 +56,18 @@ Drei Knöpfe: **Normal**, **Vorteil**, **Nachteil**. Tooltip: „Gilt für den n
 - Schnellwürfe werden im Charakterbogen gepflegt (Bezeichnung: „Bezeichnung“, Ausdruck: „Würfelausdruck“, Vorgabe „Angriff“, Knopf „Schnellwurf“).
 - Am Charakterbogen gibt es außerdem Würfel-Knöpfe an passenden Feldern („Würfeln“). Bei Call of Cthulhu und Delta Green kann ein Wurf gegen einen Zielwert laufen („Ziel {value}“).
 
+## Makroleiste
+
+Zehn Plätze unten über der Karte, ausgelöst per Klick oder **Umschalt+1** bis **Umschalt+0**. Jede Person hat ihre eigene Leiste je Abenteuer; niemand sonst sieht sie. Das Tastatur-Symbol klappt sie ein und aus.
+
+- **Belegen:** Schnellwurf, Würfel-Knopf im Bogen, Knopf **Senden** (Chat-Text oder Befehl) auf einen Platz ziehen. Spielleitung zusätzlich: Würfel-Knöpfe einer Zufallstabelle und den Absende-Knopf von „Probe anfordern“.
+- **Ohne Ziehen:** leeren Platz anklicken und auswählen. Belegte Plätze ändern oder leeren: Rechtsklick, oder Stift einschalten und Platz anklicken.
+- **Tauschen:** einen Platz auf einen anderen ziehen.
+- Schnellwürfe und Proben nehmen immer die aktuellen Werte des Bogens; Ziele sind die ausgewählten Figuren, bei Zaubern gilt der niedrigste freie Platz. Verborgene Monster würfeln verdeckt.
+- Vorteil/Nachteil aus dem Protokoll gilt nicht für Makros.
+- Blasser Platz: Quelle gelöscht, umbenannt oder nicht mehr deine.
+- Auf deutschen Tastaturen ist Umschalt+7 auch „/“ (Chat): Ist Platz 7 belegt, geht das Makro vor.
+
 ## Erneut würfeln
 
 Am eigenen Wurf im Protokoll steht der Knopf **↻** („Erneut würfeln“). Er wiederholt den Wurf mit gleichem Ausdruck, gleicher Bezeichnung, gleicher Sichtbarkeit und gleichem Sprecher (und Zielwert, falls vorhanden). Es wird neu gewürfelt, nicht das alte Ergebnis kopiert. Bei fremden Würfen gibt es den Knopf nicht; die Spielleitung sieht ihn bei Würfen, die sie selbst gemacht hat.
