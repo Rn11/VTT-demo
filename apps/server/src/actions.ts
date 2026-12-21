@@ -129,6 +129,7 @@ import {
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePin, type PinMessage } from './pins';
+import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
 import {
   handleRegion,
@@ -582,14 +583,24 @@ function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage):
   return sceneOfFigure(db, adv.id, as, sceneOf, near ?? adv.activeSceneId) ?? adv.activeSceneId;
 }
 
-function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
+/** `groupScene`: Szene einer gemeinsam ziehenden Gruppe; gilt auch, wenn der Spieler einer Figur schon aufs nächste Stockwerk folgt. */
+function runAction(
+  db: Db,
+  rooms: Rooms,
+  conn: Conn,
+  msg: ClientMessage,
+  groupScene?: string | null,
+): void {
   const stored = getAdventure(db, conn.adventureId);
   if (!stored) return notFound('adventure');
   // Gruppe aufgeteilt: Für Spieler ist „aktive Szene“ immer die eigene (Rechte, Platzieren, Sicht).
   // SL handelt als Figur (`as` = Figur- oder Bogen-ID): Regeln gelten auf der Szene dieser Figur.
   const adv =
     conn.viewer.role === 'player'
-      ? { ...stored, activeSceneId: rooms.sceneOfPlayer(stored.id, conn.viewer.playerId) }
+      ? {
+          ...stored,
+          activeSceneId: groupScene ?? rooms.sceneOfPlayer(stored.id, conn.viewer.playerId),
+        }
       : { ...stored, activeSceneId: gmSceneOf(db, rooms, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
   if (!isGm && !PLAYER_ACTIONS.has(msg.type)) deny();
@@ -1257,6 +1268,23 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       const to = { x: t.x, y: t.y, elevation: msg.elevation };
       for (const foe of opportunityThreats(mctx, sc, t, t, to))
         addMessage(ctx, opportunityMessage(mctx, foe, after), true);
+      return;
+    }
+    case 'token.moveMany':
+      moveMany({ db, rooms, conn, adv }, msg.moves, (m) =>
+        runAction(db, rooms, conn, { type: 'token.move', ...m }, adv.activeSceneId),
+      );
+      return;
+    case 'token.paste': {
+      const pasted = pasteTokens(db, advId, scene(msg.sceneId), msg.copies);
+      for (const { tokenId, characterId } of pasted) {
+        if (!characterId) {
+          rooms.broadcastEntity(advId, 'token', token(tokenId));
+          continue;
+        }
+        rooms.broadcastEntity(advId, 'character', character(characterId));
+        syncTokensFromSheet(characterId, tokenId);
+      }
       return;
     }
     case 'token.undoMove': {

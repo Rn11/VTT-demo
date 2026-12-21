@@ -1,6 +1,6 @@
 import { t } from '../../i18n';
 import { useGame } from '../../lib/store';
-import { send } from '../../lib/socket';
+import { undoMove } from '../../lib/undoMove';
 import { HpQuick } from '../HpQuick';
 import { HeightControl } from '../HeightControl';
 import { TokenFloor } from '../Floors';
@@ -44,7 +44,7 @@ export function SelectedTokenChip() {
             type="button"
             className="small"
             title={t('undoMoveHint')}
-            onClick={() => send({ type: 'token.undoMove', id: tok.id })}
+            onClick={() => undoMove(tok.id)}
           >
             ↶ {t('undoMove')}
           </button>

@@ -159,7 +159,10 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'region.remove':
     case 'pin.save':
     case 'pin.remove':
+    case 'token.paste':
       return msg.sceneId;
+    case 'token.moveMany':
+      return msg.moves.map((m) => tokenScene(m.id)).find((s) => s !== null) ?? null;
     case 'token.move':
     case 'token.elevate':
     case 'floor.token':

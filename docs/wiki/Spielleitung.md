@@ -159,6 +159,15 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 - Du (SL) kannst alle nicht gesperrten Figuren ziehen.
 - Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur weder versteckt noch gesperrt ist.
 
+### Mehrere Figuren wählen, ziehen, kopieren
+
+- **Rahmen ziehen:** Werkzeug **Figuren auswählen (Rahmen)** in der Kartenleiste oder ohne Werkzeug **Umschalt+Ziehen** auf freier Fläche. Gewählt wird, wessen Mitte im Rahmen liegt; gesperrte Figuren nicht. Mit Umschalt kommen Figuren zur Auswahl dazu.
+- **Gemeinsam ziehen:** eine Figur der Auswahl ziehen, alle anderen folgen, die Formation bleibt. Wegpunkte gelten für alle. Strg+Z nimmt die ganze Bewegung zurück.
+- Auch Spieler können so ihre eigenen Figuren zusammen bewegen. Steht einer davon eine Wand im Weg oder reicht die Bewegung im Kampf nicht, bleibt die ganze Gruppe stehen.
+- **Kopieren (nur Spielleitung):** **Strg+C** merkt die Auswahl, **Strg+V** setzt Kopien an den Mauszeiger, auch in einer anderen Szene. Kopien werden durchnummeriert („Goblin 2“); Monster und NSC bekommen einen eigenen Bogen mit eigenen LP.
+- Spielercharaktere gibt es je Szene nur einmal: In einer Szene ohne ihre Figur bleibt die Kopie mit dem Bogen verbunden, sonst entsteht ein bloßes Abbild ohne Bogen und Besitzer.
+- Strg+Z entfernt eingefügte Figuren wieder; ihre neuen Bögen bleiben in der Charakterliste.
+
 ## Nebel des Krieges
 
 ![Nebel aus Sicht der Spielleitung: verdeckte Bereiche bleiben durchscheinend, Nebel-Werkzeuge unten](bilder/nebel-sl.webp)

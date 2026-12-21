@@ -155,6 +155,24 @@ describe('Figuren zwischen Stockwerken', () => {
     expect(JSON.stringify(a.messages)).not.toContain(`"targetId":"${up.id}"`);
   });
 
+  it('Gruppe auf der Treppe: alle eigenen Figuren kommen mit', async () => {
+    const { a, og, ada, makeToken, region } = await setup();
+    const wolf = await makeToken({ name: 'Wolf', ownerPlayerId: a.state.me.playerId, y: 150 });
+    const up = await region(og.id, { name: 'Oben' }, rect(600, 600, 700, 700));
+    await region(ada.sceneId, { effect: 'teleport', targetId: up.id }, rect(300, 50, 400, 200));
+    const from = a.messages.length;
+    a.send({
+      type: 'token.moveMany',
+      moves: [
+        { id: ada.id, x: 350, y: 100 },
+        { id: wolf.id, x: 350, y: 150 },
+      ],
+    });
+    const seen = await a.settle(from);
+    expect(seen.filter(isError)).toEqual([]);
+    expect(seen.map(tokOf).findLast((t) => t?.id === wolf.id)!.sceneId).toBe(og.id);
+  });
+
   it('SL setzt Figur um und zurück; Rückgängig und Wiederholen nehmen den Spieler mit', async () => {
     const { g, a, eg, og, ada } = await setup();
     const at = async (msg: ClientMessage) => {

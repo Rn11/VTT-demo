@@ -47,6 +47,8 @@ Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
 
 Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **Höhe** ein. Im Kampf kostet das Bewegung. Läufst du auf eine Treppe, wechselt deine Ansicht mit auf das andere Stockwerk.
 
+Mehrere eigene Figuren (z. B. mit Begleiter): **Umschalt+Ziehen** auf freier Fläche zieht einen Rahmen, dann eine davon ziehen; alle bewegen sich gemeinsam.
+
 ### Lineal
 
 1. In der Leiste „Kartenwerkzeuge“ **Lineal** klicken.
