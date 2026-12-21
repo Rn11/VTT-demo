@@ -3642,3 +3642,101 @@ button {
   width: 8px;
   height: 8px;
 }
+
+/* Makroleiste (#95): zehn Plätze unten über der Karte */
+.macro-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 130px);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(14, 11, 8, 0.82);
+}
+.macro-slots {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.macro-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+.macro-toggle:hover,
+.macro-toggle[aria-pressed='true'] {
+  color: var(--gold);
+}
+.macro-slot {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 54px;
+  height: 46px;
+  min-height: 0;
+  padding: 3px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 6px;
+  background: var(--wood-2);
+  box-shadow: none;
+  color: var(--gold-hi);
+}
+.macro-slot.empty {
+  border-style: dashed;
+  border-color: var(--line);
+  background: none;
+}
+.macro-slot.broken {
+  opacity: 0.45;
+}
+.macro-slot:hover,
+.macro-slot.over {
+  border-color: var(--gold);
+}
+.macro-slot.over {
+  background: rgba(212, 175, 55, 0.18);
+}
+.macro-slot kbd {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+.macro-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+@media (max-width: 700px) {
+  /* Mausbedienungs-Hinweis weicht der offenen Leiste. */
+  .map:has(.macro-slots) .map-hint {
+    display: none;
+  }
+}

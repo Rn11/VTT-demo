@@ -14,7 +14,9 @@ import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/di
 import { api } from '../lib/api';
 import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
 import { send } from '../lib/socket';
-import { parseChatCommand } from '../lib/chatCommands';
+import { sendChatInput } from '../lib/chatSend';
+import { macroDragProps } from '../lib/macroDrag';
+import { commandMacro } from '../lib/macros';
 import { setSpeaker, speakerOptions, useSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame } from '../lib/store';
 import { describeDice, diceExpr, messageText, t, type TextKey } from '../i18n';
@@ -410,33 +412,8 @@ export function LogPanel() {
   const onChat = (e: FormEvent) => {
     e.preventDefault();
     if (!chat.trim()) return;
-    const myId = useGame.getState().me?.playerId;
-    const cmd = parseChatCommand(
-      chat,
-      Object.values(players).filter((p) => p.id !== myId),
-    );
-    if (cmd.kind === 'notice') {
-      useGame.getState().pushError(t(cmd.key, cmd.params));
-      if (cmd.key === 'cmdHelp') setChat('');
-      return;
-    }
-    const sent =
-      cmd.kind === 'roll'
-        ? send({
-            type: 'dice.roll',
-            expression: cmd.expression,
-            label: cmd.label,
-            hidden: cmd.hidden,
-            as: speaker,
-          })
-        : send({
-            type: 'chat.send',
-            text: cmd.text,
-            as: speaker,
-            to: cmd.to ?? (whisper ? [whisper] : undefined),
-          });
     // Ohne Verbindung bleibt der Text stehen, damit nichts verloren geht.
-    if (sent) setChat('');
+    if (sendChatInput(chat, speaker, whisper)) setChat('');
   };
 
   return (
@@ -558,7 +535,12 @@ export function LogPanel() {
               onChange={(e) => setChat(e.target.value)}
               maxLength={2000}
             />
-            <button type="submit" className="secondary">
+            <button
+              type="submit"
+              className="secondary"
+              title={t('macroDragChat')}
+              {...macroDragProps(() => commandMacro(chat, whisper))}
+            >
               {t('send')}
             </button>
           </form>

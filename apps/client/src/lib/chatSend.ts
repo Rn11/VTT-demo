@@ -1,0 +1,34 @@
+import { t } from '../i18n';
+import { parseChatCommand } from './chatCommands';
+import { send } from './socket';
+import { useGame } from './store';
+
+/**
+ * Chat-Eingabe ausführen: Nachricht, Wurf (`/r`), Flüstern … oder Hinweis bei falschem Befehl.
+ * `whisper` = im Chatfeld gewählter Empfänger. Rückgabe: erledigt (Eingabefeld darf leer werden).
+ */
+export function sendChatInput(input: string, speaker: string | null, whisper = ''): boolean {
+  const { players, me, pushError } = useGame.getState();
+  const cmd = parseChatCommand(
+    input,
+    Object.values(players).filter((p) => p.id !== me?.playerId),
+  );
+  if (cmd.kind === 'notice') {
+    pushError(t(cmd.key, cmd.params));
+    return cmd.key === 'cmdHelp';
+  }
+  if (cmd.kind === 'roll')
+    return send({
+      type: 'dice.roll',
+      expression: cmd.expression,
+      label: cmd.label,
+      hidden: cmd.hidden,
+      as: speaker,
+    });
+  return send({
+    type: 'chat.send',
+    text: cmd.text,
+    as: speaker,
+    to: cmd.to ?? (whisper ? [whisper] : undefined),
+  });
+}

@@ -53,13 +53,14 @@ import { InitiativeBar } from './CombatPanel';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { LegendaryBar } from './LegendaryBar';
+import { MacroBar } from './MacroBar';
 import { Dice3DOverlay } from './Dice3D';
 import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepLight } from '../lib/lightFade';
-import { allowed, useAllowed } from '../lib/rights';
+import { allowed, useAllowed, useSpectator } from '../lib/rights';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -1132,6 +1133,7 @@ function hintFor(tool: MapTool, isGm: boolean, mayPing: boolean): string {
 }
 
 export function MapView() {
+  const spectator = useSpectator();
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -1231,6 +1233,7 @@ export function MapView() {
       <CritFlash />
       <SceneCurtain />
       <div className="map-hint">{hint}</div>
+      {!spectator && <MacroBar />}
     </div>
   );
 }

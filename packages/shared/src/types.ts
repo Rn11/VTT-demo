@@ -5,6 +5,7 @@ import type { Door, Wall } from './walls';
 import type { Region } from './regions';
 import type { Pin } from './pins';
 import type { PartyStash } from './party';
+import type { MacroBar } from './macros';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
@@ -371,6 +372,8 @@ export interface Message {
   i18n?: MessageI18n | null;
   /** Geflüstert an diese Spieler-IDs bzw. `gm`; null = alle. Die Spielleitung sieht alles. */
   whisperTo?: string[] | null;
+  /** Aufgeteilte Gruppe: nur diese Spieler-IDs lesen mit (nur SL sieht das Feld); null = alle. */
+  audience?: string[] | null;
   /** Angriffswurf mit Zielen, Treffern und Schaden. */
   attack?: AttackResult | null;
   /** Zauber mit Rettungswurf: SG, Ziele und ihre Rettungswürfe. */
@@ -450,6 +453,8 @@ export interface Snapshot {
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
   explored?: Explored | null;
+  /** Eigene Makroleiste (nur die der empfangenden Person). */
+  macros?: MacroBar;
 }
 
 export interface EntityMap {
@@ -497,6 +502,8 @@ export type ServerMessage =
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }
+  /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */
+  | { type: 'macros'; state: MacroBar }
   | { type: 'presence'; online: string[] }
   /** Rückgängig-/Wiederholen-Schritte, nur an die Spielleitung. */
   | { type: 'history'; undo: number; redo: number }
