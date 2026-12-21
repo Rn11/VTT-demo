@@ -1,5 +1,6 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { qualityParams } from '../../lib/quality';
+import { SwapFade } from '../../lib/crossfade';
 import { moteAt, moteCount, type SceneParticles } from './sceneParticles';
 
 /** Etwas früher neu setzen als die `ambient`-Bildrate (Grafikqualität), damit kein Bild ausfällt. */
@@ -31,7 +32,7 @@ function dotTexture(): Texture {
 export class ParticleLayer {
   readonly root = new Container();
   private tex: Texture | null = null;
-  private kind: SceneParticles = 'none';
+  private fade = new SwapFade<SceneParticles>('none', 'none');
   private enabled = true;
   private lastDraw = 0;
   /** Bei reduzierter Bewegung: zuletzt gezeichnetes Standbild. */
@@ -46,11 +47,18 @@ export class ParticleLayer {
     return this.enabled && this.kind !== 'none';
   }
 
-  set(kind: SceneParticles, enabled: boolean): void {
+  /** Gerade gezeigte Teilchen; beim Wechsel erst noch die alten. */
+  private get kind(): SceneParticles {
+    return this.fade.shown;
+  }
+
+  set(kind: SceneParticles, enabled: boolean, now: number): void {
     this.enabled = enabled;
-    this.root.visible = kind !== 'none';
-    if (kind === this.kind) return;
-    this.kind = kind;
+    const before = this.kind;
+    this.fade.step(kind, now, !enabled);
+    this.root.alpha = this.fade.alpha;
+    this.root.visible = this.kind !== 'none';
+    if (before === this.kind) return;
     this.stillKey = '';
   }
 

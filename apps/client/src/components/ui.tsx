@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import type { Asset, AssetKind } from '@vtt/shared';
+import { animationFormat, type Asset, type AssetKind } from '@vtt/shared';
 import { assetUrl, uploadAsset } from '../lib/api';
 import { useGame } from '../lib/store';
 import { switchLang, t } from '../i18n';
@@ -8,6 +8,9 @@ export function useAssets(kind: AssetKind): Asset[] {
   const assets = useGame((s) => s.assets);
   return Object.values(assets).filter((a) => a.kind === kind);
 }
+
+/** Kartenbilder und Figuren: auch bewegte (WebM/MP4, animiertes WebP/GIF). */
+export const IMAGE_ACCEPT = 'image/*,video/webm,video/mp4';
 
 /** Knopf, der einen Dateiauswahl-Dialog öffnet und hochlädt. */
 export function UploadButton({
@@ -69,11 +72,14 @@ export function ImagePicker({
   value,
   onChange,
   label,
+  actions,
 }: {
   value: string | null;
   onChange: (id: string | null) => void;
   /** Name für Screenreader, wenn kein umgebendes <label> da ist. */
   label?: string;
+  /** Ersetzt den Hochladen-Knopf (z. B. mit Zuschnitt). */
+  actions?: ReactNode;
 }) {
   const images = useAssets('image');
   return (
@@ -91,9 +97,20 @@ export function ImagePicker({
         ))}
       </select>
       {value && <img src={assetUrl(value, true)} alt="" className="thumb-small" />}
-      <UploadButton accept="image/*" label={t('uploadImage')} onUploaded={(a) => onChange(a.id)} />
+      {actions ?? (
+        <UploadButton
+          accept={IMAGE_ACCEPT}
+          label={t('uploadImage')}
+          onUploaded={(a) => onChange(a.id)}
+        />
+      )}
     </div>
   );
+}
+
+/** Kennzeichen an der Vorschau einer bewegten Datei. */
+export function AnimatedBadge({ id }: { id: string }) {
+  return animationFormat(id) ? <span className="animated-badge">{t('animated')}</span> : null;
 }
 
 export function Section({

@@ -5,6 +5,7 @@ import type {
   Asset,
   AudioState,
   Character,
+  ClientMessage,
   Combat,
   Explored,
   GameTime,
@@ -36,6 +37,7 @@ import {
   localizeError,
   type MacroBar,
   type PartyStash,
+  type Session,
 } from '@vtt/shared';
 import { lang } from '../i18n';
 
@@ -79,6 +81,7 @@ export type MapTool =
   | 'region-rect'
   | 'region-poly'
   | 'pin'
+  | 'area-place'
   | DrawTool
   | 'draw-erase';
 
@@ -87,6 +90,9 @@ export type PinOpen = { id: string } | { x: number; y: number } | null;
 
 /** Nebel-Pinsel (Aufdecken oder Zudecken)? */
 export const isBrushTool = (tool: MapTool): boolean => tool.endsWith('-brush');
+
+/** Fertig eingestellte Zauberfläche ohne Stelle. */
+export type AreaDraft = Omit<Extract<ClientMessage, { type: 'area.cast' }>, 'at'>;
 
 export interface DrawStyle {
   color: string;
@@ -124,6 +130,8 @@ export interface GameState {
   time: GameTime | null;
   /** Gruppenkasse und Gruppeninventar. */
   party: PartyStash;
+  /** Nächste Sitzung mit Zu-/Absagen. */
+  schedule: Session | null;
   /** Eigene Makroleiste (zehn Plätze). */
   macros: MacroBar;
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
@@ -151,6 +159,8 @@ export interface GameState {
   sidebarTab: SidebarTab;
   sfx: { assetId: string; volume: number; n: number } | null;
   mapTool: MapTool;
+  /** Zauberfläche, die der nächste Klick auf die Karte setzt. */
+  areaDraft: AreaDraft | null;
   /** Lokal (SL): Region im Bearbeitungsfeld. */
   selectedRegionId: string | null;
   /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
@@ -198,6 +208,7 @@ export interface GameState {
   setSidebarTab(tab: SidebarTab): void;
   setFloorGhost(on: boolean): void;
   setMapTool(tool: MapTool): void;
+  placeArea(draft: AreaDraft): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   setFogBrush(cells: number): void;
@@ -253,6 +264,7 @@ const empty = {
   combat: EMPTY_COMBAT,
   time: null,
   party: EMPTY_PARTY,
+  schedule: null,
   macros: EMPTY_MACROS,
   explored: null,
   online: [],
@@ -269,6 +281,7 @@ const empty = {
   sidebarTab: 'log' as SidebarTab,
   sfx: null,
   mapTool: 'pan' as MapTool,
+  areaDraft: null as AreaDraft | null,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
@@ -335,6 +348,7 @@ export const useGame = create<GameState>((set, get) => ({
           combat: s.combat,
           time: s.time,
           party: s.party ?? EMPTY_PARTY,
+          schedule: s.schedule ?? null,
           macros: s.macros ?? EMPTY_MACROS,
           explored: s.explored ?? null,
           online: s.online,
@@ -407,6 +421,9 @@ export const useGame = create<GameState>((set, get) => ({
       case 'party':
         set({ party: msg.state });
         break;
+      case 'schedule':
+        set({ schedule: msg.state });
+        return;
       case 'macros':
         set({ macros: msg.state });
         return;
@@ -490,7 +507,8 @@ export const useGame = create<GameState>((set, get) => ({
   selectTokens: (ids) => set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   setFloorGhost: (floorGhost) => set({ floorGhost }),
-  setMapTool: (mapTool) => set({ mapTool }),
+  setMapTool: (mapTool) => set({ mapTool, areaDraft: null }),
+  placeArea: (areaDraft) => set({ areaDraft, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   openPin: (pinOpen) => set({ pinOpen }),
   setFogBrush: (fogBrush) => set({ fogBrush }),

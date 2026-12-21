@@ -13,6 +13,10 @@ Gegenstücke: [Spielleitung](Spielleitung.md) · [Charakterbögen](Charakterboeg
 3. Gib unter **Dein Name** einen Namen ein und klicke **Beitreten**.
 4. Du bist am Tisch. Ein Konto oder Passwort brauchst du nicht.
 
+Nur zusehen? Vor dem Beitreten **Nur zuschauen** anhaken (z. B. für einen Bildschirm am Tisch).
+
+Fehlt ein Werkzeug (Zeichnen, Lineal, Würfel …), hat die SL es für Spieler ausgeschaltet.
+
 Zeigt der Link „Dieser Einladungslink ist ungültig oder wurde erneuert“, frag die SL nach dem aktuellen Link.
 
 Solange die SL keine Szene freigegeben hat, steht auf der Karte „Der Spielleiter hat noch keine Szene freigegeben.“
@@ -95,6 +99,7 @@ Bögen, die der SL gehören oder anderen Spielern, siehst du nur, wenn sie einem
 
 Reiter **Gruppe**: alle Spielercharaktere auf einen Blick (TP-Balken, RK, passive Wahrnehmung, Zustände, Zauberplätze, Trefferwürfel, Münzen).
 
+- **Nächste Sitzung:** Termin der SL in deiner Ortszeit. Mit **Zusage**, **Vielleicht** oder **Absage** antworten (änderbar, alle sehen es); eine Zahl am Reiter zeigt eine offene Antwort. **Kalenderdatei (.ics)** lädt den Termin für deinen Kalender herunter.
 - **Gruppenkasse:** Anzahl eintragen, eigenen Charakter wählen, **Einzahlen** (Münzen aus dem Bogen) oder **Entnehmen** (Münzen in den Bogen).
 - **Gruppeninventar:** Gegenstand mit Anzahl und Notiz **Hinzufügen**; **1 nehmen** legt ein Stück in den Bogen des gewählten eigenen Charakters.
 - Ein- und Auszahlungen und Entnahmen stehen im Protokoll.

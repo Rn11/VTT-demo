@@ -23,7 +23,8 @@ Die Bibliothek („Aus anderen Abenteuern“, Schlüssel `library`) holt Dateien
 Bilder (Karten, Figuren, Handouts):
 
 - Erlaubt: PNG, JPG, WebP, GIF. Im Code zusätzlich AVIF.
-- Max. 30 MB (README).
+- Animiert für Karten und Figuren: WebM, MP4 (max. 60 MB), WebP, GIF. Daneben wird ein Standbild gespeichert.
+- Bilder max. 30 MB (README).
 - Wird in WebP umgewandelt, max. 8192 px Kantenlänge. Vorschau 256 px.
 - Nicht lesbar: „Das Bild konnte nicht gelesen werden.“
 
@@ -34,7 +35,7 @@ Audio:
 
 Allgemein:
 
-- Anderer Dateityp: „Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF) und Audio (MP3, OGG, WAV, M4A).“
+- Anderer Dateityp: „Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF), Videos für Karten und Figuren (WebM, MP4) und Audio (MP3, OGG, WAV, M4A).“
 - Dateiname: Endung und Steuerzeichen werden entfernt, max. 120 Zeichen.
 - Löschen eines Bildes: „„{name}“ löschen? Karten, Figuren und Handouts verlieren dieses Bild.“ Die Verweise werden entfernt, Karten und Figuren bleiben.
 

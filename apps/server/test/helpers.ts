@@ -67,6 +67,8 @@ export class Agent {
 
 /** WebSocket-Client, der alle Servernachrichten sammelt. */
 export class Client {
+  /** Alle offenen Verbindungen dieser Testdatei. */
+  private static connected = new Set<Client>();
   messages: ServerMessage[] = [];
   state!: Snapshot;
   /** Wird mit dem Schließcode erfüllt, sobald der Server die Verbindung beendet. */
@@ -81,6 +83,8 @@ export class Client {
       headers: { cookie: agent.cookieHeader },
     });
     c.closed = new Promise((resolve) => c.ws.once('close', (code) => resolve(code)));
+    Client.connected.add(c);
+    c.ws.once('close', () => Client.connected.delete(c));
     c.ws.on('message', (raw) => {
       const m = JSON.parse(String(raw)) as ServerMessage;
       c.messages.push(m);
@@ -124,7 +128,28 @@ export class Client {
   /** Gibt dem Server kurz Zeit und liefert alle bisher empfangenen Nachrichten seit `since`. */
   async settle(since: number, ms = 150): Promise<ServerMessage[]> {
     await new Promise((r) => setTimeout(r, ms));
+    // Runde 1: Server hat alles verarbeitet, auch von anderen Clients. Runde 2: Folgen sind zugestellt.
+    for (let round = 0; round < 2; round++)
+      await Promise.all([...Client.connected].map((c) => c.roundTrip()));
     return this.messages.slice(since);
+  }
+
+  /**
+   * Ping/Pong: danach sind alle Antworten auf bisher Gesendetes da. Die feste Wartezeit allein
+   * reicht auf ausgelasteten Rechnern (CI) nicht.
+   */
+  private async roundTrip(): Promise<void> {
+    if (this.ws.readyState !== WebSocket.OPEN) return;
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        this.ws.off('pong', done);
+        this.ws.off('close', done);
+        resolve();
+      };
+      this.ws.once('pong', done);
+      this.ws.once('close', done);
+      this.ws.ping();
+    });
   }
 
   close() {

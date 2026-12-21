@@ -1,0 +1,341 @@
+import { z } from 'zod';
+import { spellBaseName } from './buffs';
+import { damageTypeSchema, type DamageType } from './damage';
+import { isRevealed } from './fog';
+import type { Region } from './regions';
+import {
+  SAVE_ABILITIES,
+  SAVE_CONDITIONS,
+  SAVE_MAX_ROUNDS,
+  type SaveAbility,
+  type SaveCondition,
+} from './save';
+import type { Fog, Scene, Token } from './types';
+
+/**
+ * Bleibende Zauberflächen (Wolke des Todes, Netz) und Auren (Geistige Wächter, Aura des
+ * Schutzes). Flächen liegen an der Szene (`Scene.areas`), Auren an der Figur (`Token.areas`)
+ * und wandern mit ihr. Der Server löst ihre Wirkung aus, wenn eine betroffene Figur ihren Zug
+ * darin beginnt oder sie betritt (je Figur und Zug einmal), und lässt sie mit Konzentration
+ * oder Dauer enden.
+ */
+
+export const AREAS_MAX = 50;
+/** Höchstzahl Flächen und Auren eines Spielers je Szene bzw. Figur. */
+export const AREAS_PER_PLAYER = 5;
+export const AREA_CELLS_MIN = 0.5;
+export const AREA_CELLS_MAX = 40;
+export const AREA_MAX_ROUNDS = 14_400;
+export const AREA_DEFAULT_COLOR = '#b48cff';
+
+/** Wen die Wirkung trifft, vom Wirker aus gesehen. */
+export const AREA_AFFECTS = ['all', 'foes', 'allies'] as const;
+export type AreaAffects = (typeof AREA_AFFECTS)[number];
+
+/** Spielergruppe oder Spielleitung (Monster, NSC). */
+export type Side = 'party' | 'gm';
+
+/** Rettungswurf mit Schaden und/oder Zustand. */
+export interface AreaEffect {
+  ability: SaveAbility;
+  dc: number;
+  half: boolean;
+  damage?: string;
+  damageType?: DamageType;
+  condition?: SaveCondition;
+  rounds?: number;
+  repeat?: boolean;
+}
+
+export interface SpellArea {
+  id: string;
+  name: string;
+  /** Mitte in Kartenpixeln; bei Auren ohne Bedeutung (Figur zählt). */
+  x: number;
+  y: number;
+  /** Radius in Feldern (Aura: ab dem Rand der Figur). */
+  cells: number;
+  color: string;
+  affects: AreaAffects;
+  side: Side;
+  /** Schwieriges Gelände für Betroffene. */
+  difficult: boolean;
+  /** Aura des Schutzes: CH-Modifikator des Trägers auf Rettungswürfe Verbündeter. */
+  protect: boolean;
+  /** Wirkung zu Zugbeginn und beim Betreten; Spieler sehen null. */
+  effect: AreaEffect | null;
+  /** Verbleibende Runden (zählen zu Beginn des Wirker-Zugs); null = unbegrenzt. */
+  rounds: number | null;
+  /** 'gm' oder Spieler-ID (Spieler entfernen nur eigene). */
+  authorId: string;
+  /** Bogen- bzw. Figuren-ID des Wirkers; Spieler sehen ihn nur bei Flächen von Spielern. */
+  caster: string | null;
+  /** Protokollnachricht des Wirkens (Schlüssel der Konzentration); Spieler sehen ''. */
+  castId: string;
+  /** Verdeckt gewirkt: nur die SL sieht die Fläche. */
+  hidden: boolean;
+}
+
+const id = z.string().min(1).max(64);
+const coord = z.number().finite().min(-100_000).max(100_000);
+
+export const areaEffectSchema = z.object({
+  ability: z.enum(SAVE_ABILITIES),
+  dc: z.number().int().min(1).max(40),
+  half: z.boolean(),
+  damage: z.string().trim().min(1).max(200).optional(),
+  damageType: damageTypeSchema.optional(),
+  condition: z.enum(SAVE_CONDITIONS).optional(),
+  rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
+  repeat: z.boolean().optional(),
+});
+
+/** Gemeinsame Felder beim Wirken (ohne Verbrauch, den protocol.ts ergänzt). */
+export const areaCastShape = {
+  type: z.literal('area.cast'),
+  label: z.string().trim().min(1).max(120),
+  /** Wirker: eigener Bogen, für die SL auch eine Figur. */
+  as: id,
+  /** Stelle der Fläche; fehlt = Aura um die Figur des Wirkers. */
+  at: z.object({ x: coord, y: coord }).optional(),
+  cells: z.number().min(AREA_CELLS_MIN).max(AREA_CELLS_MAX),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  affects: z.enum(AREA_AFFECTS),
+  difficult: z.boolean().optional(),
+  protect: z.boolean().optional(),
+  effect: areaEffectSchema.nullable(),
+  rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
+  concentration: z.boolean().optional(),
+  hidden: z.boolean().optional(),
+};
+
+export const areaRemoveMessage = z.object({ type: z.literal('area.remove'), id });
+
+/** Voreinstellung zu einem bekannten Zauber bzw. Merkmal. */
+export interface AreaPreset {
+  aura: boolean;
+  cells: number;
+  affects: AreaAffects;
+  rounds: number | null;
+  concentration: boolean;
+  color: string;
+  difficult?: boolean;
+  protect?: boolean;
+  /** Kostet keine Aktion (dauerhaftes Merkmal). */
+  passive?: boolean;
+  level?: number;
+  save?: { ability: SaveAbility; half: boolean; condition?: SaveCondition };
+  damage?: { count: number; sides: number; type: DamageType };
+  name: RegExp;
+}
+
+export const AREA_PRESETS = {
+  spiritGuardians: {
+    aura: true,
+    cells: 3,
+    affects: 'foes',
+    rounds: 100,
+    concentration: true,
+    color: '#f2d675',
+    difficult: true,
+    level: 3,
+    save: { ability: 'wis', half: true },
+    damage: { count: 3, sides: 8, type: 'radiant' },
+    name: /^(geistige wächter|geisterwächter|schutzgeister|spirit guardians)$/,
+  },
+  cloudkill: {
+    aura: false,
+    cells: 4,
+    affects: 'all',
+    rounds: 100,
+    concentration: true,
+    color: '#9bbf3f',
+    level: 5,
+    save: { ability: 'con', half: true },
+    damage: { count: 5, sides: 8, type: 'poison' },
+    name: /^(wolke des todes|todeswolke|cloudkill)$/,
+  },
+  web: {
+    aura: false,
+    cells: 2,
+    affects: 'all',
+    rounds: 600,
+    concentration: true,
+    color: '#d9d9d9',
+    difficult: true,
+    level: 2,
+    save: { ability: 'dex', half: false, condition: 'restrained' },
+    name: /^(netz|spinnennetz|web)$/,
+  },
+  moonbeam: {
+    aura: false,
+    cells: 1,
+    affects: 'all',
+    rounds: 10,
+    concentration: true,
+    color: '#a9c8ff',
+    level: 2,
+    save: { ability: 'con', half: true },
+    damage: { count: 2, sides: 10, type: 'radiant' },
+    name: /^(mondstrahl|moonbeam)$/,
+  },
+  protection: {
+    aura: true,
+    cells: 2,
+    affects: 'allies',
+    rounds: null,
+    concentration: false,
+    color: '#ffe9a8',
+    protect: true,
+    passive: true,
+    name: /^(aura des schutzes|schutzaura|aura of protection)$/,
+  },
+} as const satisfies Record<string, AreaPreset>;
+
+/** Voreinstellung zu einem Zaubernamen („Netz (Grad 3)“ → Netz), sonst null. */
+export function areaForSpell(name: string): AreaPreset | null {
+  const n = spellBaseName(name);
+  return (Object.values(AREA_PRESETS) as AreaPreset[]).find((p) => p.name.test(n)) ?? null;
+}
+
+/** Schaden der Voreinstellung auf Platz `slot` (ein Würfel je höherem Grad). */
+export function areaPresetDamage(p: AreaPreset, slot?: number | null): string | undefined {
+  if (!p.damage) return undefined;
+  const extra = Math.max(0, (slot ?? 0) - (p.level ?? 0));
+  return `${p.damage.count + extra}d${p.damage.sides}`;
+}
+
+/** Kreis in Kartenpixeln. */
+export interface Circle {
+  x: number;
+  y: number;
+  r: number;
+}
+
+/** Kreis einer Fläche; mit Träger (Aura) ab dem Rand der Figur. */
+export function areaCircle(
+  a: Pick<SpellArea, 'x' | 'y' | 'cells'>,
+  gridSize: number,
+  carrier?: Pick<Token, 'x' | 'y' | 'size'>,
+): Circle {
+  return carrier
+    ? { x: carrier.x, y: carrier.y, r: (a.cells + carrier.size / 2) * gridSize }
+    : { x: a.x, y: a.y, r: a.cells * gridSize };
+}
+
+/** Randpunkte, an denen geprüft wird, ob ein Kreis aus dem Nebel ragt. */
+const RIM_POINTS = 8;
+
+/** Liegt die Mitte oder ein Teil des Randes im aufgedeckten Bereich? */
+export function circleRevealed(fog: Fog, c: Circle): boolean {
+  if (isRevealed(fog, c.x, c.y)) return true;
+  return Array.from({ length: RIM_POINTS }, (_, i) => (2 * Math.PI * i) / RIM_POINTS).some((a) =>
+    isRevealed(fog, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r),
+  );
+}
+
+/** Fläche oder Aura der Szene samt Lage. */
+export interface PlacedArea {
+  area: SpellArea;
+  circle: Circle;
+  /** Träger der Aura; null = feste Fläche. */
+  carrierId: string | null;
+}
+
+/** Alle Flächen und Auren einer Szene. */
+export function placedAreas(
+  scene: Pick<Scene, 'id' | 'gridSize' | 'areas'>,
+  tokens: readonly Token[],
+): PlacedArea[] {
+  const fixed = (scene.areas ?? []).map((area) => ({
+    area,
+    circle: areaCircle(area, scene.gridSize),
+    carrierId: null,
+  }));
+  const auras = tokens
+    .filter((t) => t.sceneId === scene.id)
+    .flatMap((t) =>
+      (t.areas ?? []).map((area) => ({
+        area,
+        circle: areaCircle(area, scene.gridSize, t),
+        carrierId: t.id,
+      })),
+    );
+  return [...fixed, ...auras];
+}
+
+/** Trifft die Fläche diese Figur? Schädliche Auren verschonen ihren Träger. */
+export function areaAffects(p: PlacedArea, tokenId: string, side: Side): boolean {
+  if (p.carrierId === tokenId && !p.area.protect) return false;
+  if (p.area.affects === 'all') return true;
+  return (p.area.affects === 'allies') === (p.area.side === side);
+}
+
+type Point = { x: number; y: number };
+
+/** Größere Figuren zählen, sobald eines ihrer Felder hineinreicht. */
+const reach = (c: Circle, size: number, gridSize: number) =>
+  c.r + (Math.max(0, size - 1) / 2) * gridSize + 1e-6;
+
+/** Steht die Figur in der Fläche (Mittelpunkt, große Figuren ab ihrem Randfeld)? */
+export function insideArea(c: Circle, at: Point, size: number, gridSize: number): boolean {
+  return Math.hypot(at.x - c.x, at.y - c.y) <= reach(c, size, gridSize);
+}
+
+/** Führt der Weg von außen in die Fläche (auch nur im Vorbeigehen)? */
+export function entersArea(
+  c: Circle,
+  path: readonly Point[],
+  size: number,
+  gridSize: number,
+): boolean {
+  const start = path[0];
+  if (!start || insideArea(c, start, size, gridSize)) return false;
+  const r = reach(c, size, gridSize);
+  return path.slice(1).some((b, i) => {
+    const a = path[i]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    const k = len2 ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / len2)) : 0;
+    return Math.hypot(c.x - (a.x + k * dx), c.y - (a.y + k * dy)) <= r;
+  });
+}
+
+/** Ecken, mit denen ein Kreis als Region angenähert wird. */
+const CIRCLE_POINTS = 24;
+
+/** Schwieriges Gelände aus Flächen für eine Figur, als Regionen für `difficultExtra`. */
+export function areaTerrain(placed: readonly PlacedArea[], tokenId: string, side: Side): Region[] {
+  return placed
+    .filter((p) => p.area.difficult && areaAffects(p, tokenId, side))
+    .map(({ area, circle }) => ({
+      id: area.id,
+      name: area.name,
+      points: Array.from({ length: CIRCLE_POINTS }, (_, i) => {
+        const a = (2 * Math.PI * i) / CIRCLE_POINTS;
+        return [circle.x + Math.cos(a) * circle.r, circle.y + Math.sin(a) * circle.r];
+      }).flat(),
+      effect: 'difficult',
+      visible: true,
+      trap: null,
+      targetId: null,
+      soundId: null,
+      volume: 0,
+    }));
+}
+
+/** Flächen für Spieler: verdeckte fallen weg, Wirkungswerte und NSC-Wirker bleiben SL-Wissen. */
+export function publicAreas(list: readonly SpellArea[] | undefined): SpellArea[] {
+  return (list ?? [])
+    .filter((a) => !a.hidden)
+    .map((a) => ({
+      ...a,
+      effect: null,
+      castId: '',
+      caster: a.authorId === 'gm' ? null : a.caster,
+    }));
+}

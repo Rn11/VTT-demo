@@ -23,6 +23,7 @@ import {
   DRAWING_KINDS,
   LIGHT_MAX,
   SCENE_PARTICLES,
+  STANCES,
   WEATHERS,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
@@ -40,8 +41,14 @@ import {
   PINS_MAX,
   PARTY_COINS_MAX,
   PARTY_ITEMS_MAX,
+  EMPTY_MOOD,
   normalizeParty,
+  remapMood,
+  sceneMoodSchema,
   partyItemSchema,
+  sessionSchema,
+  PLAYER_RIGHTS,
+  normalizeRights,
   pinSchema,
   parseDice,
   regionSchema,
@@ -61,7 +68,14 @@ import {
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
-import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
+import {
+  animationFile,
+  assetPath,
+  insertAssetRow,
+  assetKindForMime,
+  sniffAnimation,
+  writeImageFiles,
+} from './assets';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
@@ -88,6 +102,8 @@ const exportSchema = z.object({
     time: z
       .object({ seconds: z.number().int().min(0).max(MAX_GAME_SECONDS), shown: z.boolean() })
       .optional(),
+    /** Rechte der Spieler (ältere Exporte ohne = alles erlaubt). */
+    rights: z.partialRecord(z.enum(PLAYER_RIGHTS), z.boolean()).optional(),
     /** Gruppenkasse/-inventar (ältere Exporte ohne; beim Import normalisiert). */
     party: z
       .object({
@@ -97,6 +113,8 @@ const exportSchema = z.object({
           .max(PARTY_ITEMS_MAX),
       })
       .optional(),
+    /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
+    schedule: sessionSchema.nullish(),
   }),
   assets: z
     .array(
@@ -106,6 +124,8 @@ const exportSchema = z.object({
         name: z.string().max(120),
         mime: z.string().max(60),
         file: z.string().max(200),
+        /** Bewegte Fassung (animierte Karte/Figur). */
+        animation: z.string().max(200).optional(),
       }),
     )
     .max(5000),
@@ -125,6 +145,7 @@ const exportSchema = z.object({
         darkness: z.number().min(0).max(1).optional(),
         weather: z.enum(WEATHERS).optional(),
         particles: z.enum(SCENE_PARTICLES).optional(),
+        mood: sceneMoodSchema.optional(),
         walls: z
           .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord]))
           .max(MAX_WALLS)
@@ -196,6 +217,7 @@ const exportSchema = z.object({
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
         x: z.number().finite(),
         y: z.number().finite(),
+        stance: z.enum(STANCES).optional(),
         size: z.number().min(0.25).max(20),
         elevation: z.number().min(HEIGHT_MIN).max(HEIGHT_MAX).optional(),
         hidden: z.boolean(),
@@ -417,7 +439,13 @@ export function exportAdventure(
     if (!fs.existsSync(abs)) continue;
     const name = `files/${a.id}${path.extname(a.file)}`;
     files[name] = [fs.readFileSync(abs), { level: 0 }];
-    assets.push({ id: a.id, kind: a.kind, name: a.name, mime: a.mime, file: name });
+    const rel = animationFile(a);
+    // Fehlt die bewegte Datei, geht wenigstens das Standbild mit.
+    const moving = rel && fs.existsSync(assetPath(dataDir, rel)) ? rel : null;
+    const animation = moving ? `files/${path.basename(moving)}` : undefined;
+    if (moving && animation)
+      files[animation] = [fs.readFileSync(assetPath(dataDir, moving)), { level: 0 }];
+    assets.push({ id: a.id, kind: a.kind, name: a.name, mime: a.mime, file: name, animation });
   }
 
   const json: ExportData = {
@@ -428,6 +456,8 @@ export function exportAdventure(
       activeSceneId: data.adventure.activeSceneId,
       time: data.adventure.time,
       party: data.adventure.party,
+      schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
+      rights: data.adventure.rights,
     },
     assets,
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
@@ -506,16 +536,28 @@ export async function importAdventure(
   const advId = newId();
   const map = new Map<string, string>();
   const remap = (old: string | null): string | null => (old ? (map.get(old) ?? null) : null);
+  const remember = (old: string, id: string) => void map.set(old, id);
   const fresh = (old: string) => {
     const id = newId();
-    map.set(old, id);
+    remember(old, id);
     return id;
   };
 
   const dir = path.join(dataDir, 'uploads', advId);
   fs.mkdirSync(dir, { recursive: true });
   try {
-    await writeImport(db, dataDir, gmId, advId, inviteToken, parsed, entries, fresh, remap);
+    await writeImport(
+      db,
+      dataDir,
+      gmId,
+      advId,
+      inviteToken,
+      parsed,
+      entries,
+      fresh,
+      remap,
+      remember,
+    );
   } catch (err) {
     fs.rmSync(dir, { recursive: true, force: true });
     throw err;
@@ -533,32 +575,29 @@ async function writeImport(
   entries: Record<string, Uint8Array>,
   fresh: (old: string) => string,
   remap: (old: string | null) => string | null,
+  remember: (old: string, id: string) => void,
 ): Promise<void> {
   // Dateien zuerst schreiben (außerhalb der Transaktion, da asynchron); Bilder werden erneut geprüft.
   const assetRows: AssetRow[] = [];
   for (const a of parsed.assets) {
     const buf = entries[a.file];
     if (!buf) continue;
-    const id = fresh(a.id);
     if (a.kind === 'image') {
-      const img = await processImage(Buffer.from(buf));
-      const file = `${advId}/${id}.webp`;
-      const thumb = `${advId}/${id}.thumb.webp`;
-      fs.writeFileSync(assetPath(dataDir, file), img.data);
-      fs.writeFileSync(assetPath(dataDir, thumb), img.thumb);
-      assetRows.push({
-        id,
+      const moving = a.animation ? entries[a.animation] : undefined;
+      const data = moving && Buffer.from(moving);
+      const format = data ? await sniffAnimation(data) : null;
+      const row = await writeImageFiles(dataDir, {
         adventureId: advId,
-        kind: 'image',
+        id: newId(),
         name: a.name,
-        mime: 'image/webp',
-        file,
-        thumb,
-        width: img.width,
-        height: img.height,
+        still: Buffer.from(buf),
+        animation: data && format ? { format, data } : null,
       });
+      remember(a.id, row.id);
+      assetRows.push(row);
     } else {
       if (assetKindForMime(a.mime) !== 'audio') continue;
+      const id = fresh(a.id);
       const file = `${advId}/${id}${path
         .extname(a.file)
         .replace(/[^.a-z0-9]/gi, '')
@@ -581,7 +620,7 @@ async function writeImport(
   const now = Date.now();
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, player_rights, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -589,6 +628,10 @@ async function writeImport(
       inviteToken,
       JSON.stringify(parsed.adventure.time ?? {}),
       JSON.stringify(normalizeParty(parsed.adventure.party ?? {})),
+      JSON.stringify(
+        parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
+      ),
+      JSON.stringify(normalizeRights(parsed.adventure.rights ?? {})),
       now,
     );
     for (const r of assetRows) insertAssetRow(db, r);
@@ -601,7 +644,7 @@ async function writeImport(
     };
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -634,6 +677,7 @@ async function writeImport(
         ),
         JSON.stringify(importRegions(s.id, s.regions ?? [], regionIds, remap)),
         JSON.stringify((s.pins ?? []).map((pin) => ({ ...pin, id: newId() }))),
+        JSON.stringify(remapMood(s.mood ?? EMPTY_MOOD, remap)),
         s.layout ? JSON.stringify(s.layout) : null,
         s.level ? buildingId(s.level.building) : null,
         s.level?.floor ?? 0,
@@ -643,7 +687,7 @@ async function writeImport(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, elevation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, elevation, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -667,6 +711,7 @@ async function writeImport(
         t.tremorsense ?? 0,
         t.truesight ?? 0,
         t.elevation ?? 0,
+        t.stance ?? 'none',
       );
     }
     for (const h of parsed.handouts) {

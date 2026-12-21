@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { BUFFS, type Token } from '@vtt/shared';
 import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
@@ -8,6 +8,7 @@ import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { easeInOut, pointAlong, routeDuration, routeLength, type Point } from '../../lib/route';
 import { LABEL_MAX_CELLS, fitName, labelBoost } from './nameTag';
+import type { Ring } from '../../lib/tokenRing';
 import { badgeSpots, visibleBadges } from './tokenArt';
 import { drawFrame, drawHpArc, drawShade, drawShadow, rimWidth } from './tokenFrame';
 
@@ -73,6 +74,9 @@ export class TokenView {
   /** Innenschatten und Glanz über dem Bild. */
   private shade = new Graphics();
   private sprite: Sprite | null = null;
+  /** Geladenes Standbild; `setAnimated` tauscht es gegen das laufende Bild. */
+  private still: Texture | null = null;
+  private inner = 0;
   private letters = new Text({
     text: '',
     style: {
@@ -174,7 +178,7 @@ export class TokenView {
     grid: number,
     selected: boolean,
     draggable: boolean,
-    ownerColor: string | null,
+    ring: Ring,
     fx: TokenFx = { onTurn: false, animate: false, motion: false },
   ): void {
     const r = (tok.size * grid) / 2;
@@ -182,13 +186,12 @@ export class TokenView {
     this.grid = grid;
     const rim = rimWidth(r);
     const inner = r - rim;
-    const accent = ownerColor ?? tok.color;
 
     drawShadow(this.shadow, r);
     this.drawBody(tok.color, inner);
     this.mask.clear().circle(0, 0, inner).fill('#ffffff');
     drawShade(this.shade, inner);
-    drawFrame(this.frame, r, rim, accent, selected);
+    drawFrame(this.frame, r, rim, ring, selected);
     this.highlighted = selected;
 
     this.letters.text = initials(tok.name);
@@ -201,7 +204,7 @@ export class TokenView {
     this.drawLabel(tok.name, r, grid);
     this.drawExtras(tok, r, rim, grid, fx.exhaustion ?? 0);
     this.drawHeight(fx.height ?? '', r, grid);
-    this.updateFx(tok, r, rim, fx);
+    this.updateFx(tok, r, rim, ring, fx);
     // Unsichtbar: nur schemenhaft (wer sie sieht, soll es merken).
     this.root.alpha = tok.hidden ? 0.5 : tok.conditions.includes('invisible') ? 0.6 : 1;
     this.root.cursor = draggable ? 'grab' : 'default';
@@ -238,7 +241,7 @@ export class TokenView {
     });
   }
 
-  private updateFx(tok: Token, r: number, rim: number, fx: TokenFx): void {
+  private updateFx(tok: Token, r: number, rim: number, ring: Ring, fx: TokenFx): void {
     const now = performance.now();
     const prevHp = this.lastHp;
     this.lastHp = tok.hp;
@@ -264,6 +267,11 @@ export class TokenView {
       .clear()
       .circle(0, 0, r + rim * 1.4)
       .stroke({ width: Math.max(1.5, rim * 0.7), color: GOLD });
+    // Innen eine schmale Linie in Besitzer-/Haltungsfarbe: pulst mit.
+    if (ring.strong)
+      this.halo
+        .circle(0, 0, r + rim * 0.85)
+        .stroke({ width: Math.max(1, rim * 0.35), color: ring.color });
     this.flash.clear().circle(0, 0, r).fill('#ffffff');
   }
 
@@ -497,7 +505,17 @@ export class TokenView {
     if (this.letters.resolution !== res) this.letters.resolution = res;
   }
 
+  /** Laufendes Bild einer animierten Figur; null = Standbild. */
+  setAnimated(textureOf: (id: string | null) => Texture | null): void {
+    if (!this.sprite || !this.still) return;
+    const tex = textureOf(this.assetId) ?? this.still;
+    if (this.sprite.texture === tex) return;
+    this.sprite.texture = tex;
+    this.fitSprite(this.inner);
+  }
+
   private syncImage(assetId: string | null, inner: number): void {
+    this.inner = inner;
     if (assetId !== this.assetId) {
       this.assetId = assetId;
       this.sprite?.destroy();
@@ -506,13 +524,14 @@ export class TokenView {
         const id = assetId;
         void loadTexture(assetUrl(id)).then((tex) => {
           if (this.assetId !== id || this.root.destroyed) return;
+          this.still = tex;
           this.sprite = new Sprite(tex);
           this.sprite.anchor.set(0.5);
           this.mask.visible = true;
           this.sprite.mask = this.mask;
           this.root.addChildAt(this.sprite, this.root.getChildIndex(this.mask));
           this.applyDim();
-          this.fitSprite(inner);
+          this.fitSprite(this.inner);
         });
       }
     }

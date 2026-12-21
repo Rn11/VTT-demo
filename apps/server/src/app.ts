@@ -7,6 +7,8 @@ import fastifyStatic from '@fastify/static';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z } from 'zod';
 import {
+  ANIMATION_MIMES,
+  animationFormat,
   CodedError,
   PLAYER_COLORS,
   PORTRAITS,
@@ -51,6 +53,7 @@ import {
   toPlayer,
   getAssetRow,
   getOne,
+  toAdventure,
   toAdventureRow,
   toAssetRow,
   toScene,
@@ -66,7 +69,9 @@ import { ActionError, handleAction } from './actions';
 import { clearHistory, sendHistory } from './history';
 import {
   AssetError,
+  animationFile,
   assetPath,
+  isVideoMime,
   copyAsset,
   deleteAsset,
   publicAsset,
@@ -80,7 +85,7 @@ import { buildScene, sceneLayout } from './mapbuild';
 import { UvttError, importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { adventureStats } from './stats';
-import { visibleMessage, type Viewer } from './visibility';
+import { eyesOf, visibleMessage, type Viewer } from './visibility';
 import { playerDarkView } from './sight';
 
 /** Höchstens so viele Einträge im Protokoll-Export. */
@@ -325,12 +330,7 @@ export async function buildApp(config: Config) {
     const { name } = parse(z.object({ name: z.string().trim().min(1).max(120) }), req.body);
     db.prepare('UPDATE adventures SET name = ? WHERE id = ?').run(name, id);
     const adv = getAdventure(db, id)!;
-    rooms.broadcastEntity(id, 'adventure', {
-      id,
-      name: adv.name,
-      activeSceneId: adv.activeSceneId,
-      inviteToken: adv.inviteToken,
-    });
+    rooms.broadcastEntity(id, 'adventure', toAdventure(adv));
     return { adventure: summary(adv) };
   });
 
@@ -350,12 +350,7 @@ export async function buildApp(config: Config) {
     ownAdventure(req, id);
     db.prepare('UPDATE adventures SET invite_token = ? WHERE id = ?').run(newId(18), id);
     const adv = getAdventure(db, id)!;
-    rooms.broadcastEntity(id, 'adventure', {
-      id,
-      name: adv.name,
-      activeSceneId: adv.activeSceneId,
-      inviteToken: adv.inviteToken,
-    });
+    rooms.broadcastEntity(id, 'adventure', toAdventure(adv));
     return { adventure: summary(adv) };
   });
 
@@ -378,11 +373,15 @@ export async function buildApp(config: Config) {
 
   app.post('/api/join/:token', async (req, reply) => {
     const { token } = parse(z.object({ token: z.string().min(1).max(64) }), req.params);
-    const { name: wanted } = parse(z.object({ name: nameSchema }), req.body);
+    const { name: wanted, spectator } = parse(
+      z.object({ name: nameSchema, spectator: z.boolean().optional() }),
+      req.body,
+    );
     const adv = byInvite(req, token);
     const existing = playerFromToken(db, adv.id, req.cookies[playerCookie(adv.id)]);
     const name = uniquePlayerName(db, adv.id, wanted, existing?.id ?? null);
     if (existing) {
+      // Rolle (Spieler/Zuschauer) ändert danach nur noch die Spielleitung.
       db.prepare('UPDATE players SET name = ? WHERE id = ?').run(name, existing.id);
       const row = db.prepare('SELECT * FROM players WHERE id = ?').get(existing.id) as Record<
         string,
@@ -401,10 +400,15 @@ export async function buildApp(config: Config) {
     const secret = newId(32);
     const color = PLAYER_COLORS[Number(count) % PLAYER_COLORS.length]!;
     db.prepare(
-      'INSERT INTO players (id, adventure_id, name, color, token, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run(id, adv.id, name, color, secret, Date.now());
+      'INSERT INTO players (id, adventure_id, name, color, token, created_at, spectator) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ).run(id, adv.id, name, color, secret, Date.now(), spectator ? 1 : 0);
     reply.setCookie(playerCookie(adv.id), secret, { ...COOKIE_OPTS, maxAge: 365 * 86400 });
-    rooms.broadcastEntity(adv.id, 'player', { id, name, color });
+    rooms.broadcastEntity(adv.id, 'player', {
+      id,
+      name,
+      color,
+      ...(spectator ? { spectator: true as const } : {}),
+    });
     return { adventureId: adv.id };
   });
 
@@ -448,7 +452,7 @@ export async function buildApp(config: Config) {
     const gm = gmFromSession(db, cookies[GM_COOKIE]);
     if (gm && gm.id === adv.gmId) return { role: 'gm', gmId: gm.id, name: gm.name };
     const p = playerFromToken(db, adventureId, cookies[playerCookie(adventureId)]);
-    return p ? { role: 'player', playerId: p.id, name: p.name } : null;
+    return p ? { role: 'player', playerId: p.id, name: p.name, spectator: p.spectator } : null;
   };
 
   app.get('/api/adventures/:id/access', async (req) => {
@@ -495,20 +499,37 @@ export async function buildApp(config: Config) {
     const { id } = parse(idParam, req.params);
     ownAdventure(req, id);
     enforce(limits.upload, clientKey(req));
-    const file = await req.file({
-      limits: { fileSize: Math.max(config.maxImageBytes, config.maxAudioBytes) },
+    const maxBytes = (mime: string) =>
+      mime.startsWith('audio/')
+        ? config.maxAudioBytes
+        : isVideoMime(mime)
+          ? config.maxVideoBytes
+          : config.maxImageBytes;
+    const parts = req.files({
+      limits: {
+        files: 2,
+        fileSize: Math.max(config.maxImageBytes, config.maxAudioBytes, config.maxVideoBytes),
+      },
     });
+    let file: { filename: string; mimetype: string; buffer: Buffer } | undefined;
+    // Videos bringen ihr Standbild als zweite Datei „poster“ mit.
+    let poster: Buffer | undefined;
+    for await (const part of parts) {
+      const { fieldname, filename, mimetype } = part;
+      const buffer = await part.toBuffer();
+      const limit = fieldname === 'poster' ? config.maxImageBytes : maxBytes(mimetype);
+      if (buffer.length > limit)
+        fail(413, 'fileTooLargeMax', { mb: Math.round(limit / 1024 / 1024) });
+      if (fieldname === 'poster') poster = buffer;
+      else file = { filename, mimetype, buffer };
+    }
     if (!file) fail(400, 'noFile');
-    const buffer = await file.toBuffer();
-    const isAudio = file.mimetype.startsWith('audio/');
-    const limit = isAudio ? config.maxAudioBytes : config.maxImageBytes;
-    if (buffer.length > limit)
-      fail(413, 'fileTooLargeMax', { mb: Math.round(limit / 1024 / 1024) });
     const row = await storeAsset(db, config.dataDir, {
       adventureId: id,
       name: file.filename,
       mime: file.mimetype,
-      buffer,
+      buffer: file.buffer,
+      ...(poster && { poster }),
     });
     const asset = publicAsset(row);
     rooms.broadcastEntity(id, 'asset', asset);
@@ -689,7 +710,7 @@ export async function buildApp(config: Config) {
         unknown
       >[]
     ).map(toToken);
-    return playerDarkView(scene, tokens, viewer.playerId);
+    return playerDarkView(scene, tokens, eyesOf(viewer));
   };
 
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {
@@ -701,6 +722,15 @@ export async function buildApp(config: Config) {
     const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id, viewer) : 'raw';
     if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
     const query = req.query as Record<string, string | undefined>;
+    if (query.anim === '1') {
+      // Unter Nebel/Dunkelheit bekommen Spieler nur das eingebrannte Standbild, nie die Bewegung.
+      const format = view === 'raw' ? animationFormat(id) : null;
+      const moving = animationFile(row);
+      if (!format || !moving) return fail(404, 'notFound', { what: 'file' });
+      reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+      reply.type(ANIMATION_MIMES[format]);
+      return reply.sendFile(moving, { cacheControl: false });
+    }
     const askedEdge = query.max === undefined ? null : parse(maxEdgeSchema, query.max);
     // Nur verkleinern, wenn das Bild wirklich größer ist (sonst gleiche Arbeit unter neuem Schlüssel).
     const maxEdge =

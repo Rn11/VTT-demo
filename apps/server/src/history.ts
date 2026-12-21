@@ -1,6 +1,7 @@
 import { HISTORY_LIMIT, type ClientMessage, type HistoryState } from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
+import { cleanSceneMood } from './sceneMood';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
 import { announceFloorChange } from './floors';
@@ -38,6 +39,7 @@ const SCENE_COLUMNS = [
   'particles',
   'regions',
   'pins',
+  'mood',
 ] as const;
 
 /** Ein Schritt: Stand vor der Änderung (null = Zeile gab es noch nicht). */
@@ -201,14 +203,21 @@ function push(list: HistoryEntry[], entry: HistoryEntry): void {
   if (list.length > HISTORY_LIMIT) list.splice(0, list.length - HISTORY_LIMIT);
 }
 
+/**
+ * Laufender Stand einer Figur (Kampf, Zauber): beim Zurückschreiben unverändert lassen, sonst
+ * kämen z. B. beendete Auren oder Schaden einer Zauberfläche mit der alten Stelle zurück.
+ */
+const LIVE_COLUMNS: readonly string[] = ['hp', 'hp_temp', 'conditions', 'buffs', 'areas'];
+
 /** Zeile zurückschreiben (Spaltennamen stammen aus der Datenbank selbst). */
 function writeRow(db: Db, table: Table, id: string, row: Row | null): void {
   if (!row) {
     db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
     return;
   }
-  const cols = Object.keys(row).filter((c) => c !== 'id');
   const exists = db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id);
+  const skip = exists && table === 'tokens' ? LIVE_COLUMNS : [];
+  const cols = Object.keys(row).filter((c) => c !== 'id' && !skip.includes(c));
   const values = cols.map((c) => row[c] as string | number | null);
   if (exists) {
     const set = cols.map((c) => `"${c}" = ?`).join(', ');
@@ -257,6 +266,8 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       const set = SCENE_COLUMNS.map((c) => `"${c}" = ?`).join(', ');
       const values = SCENE_COLUMNS.map((c) => entry.scene![c] as string | number | null);
       db.prepare(`UPDATE scenes SET ${set} WHERE id = ?`).run(...values, entry.sceneId);
+      // Inzwischen gelöschte Titel nicht zurückholen.
+      cleanSceneMood(db, advId, entry.sceneId);
     }
     for (const table of TABLES) for (const [id, row] of writes[table]) writeRow(db, table, id, row);
     db.exec('COMMIT');

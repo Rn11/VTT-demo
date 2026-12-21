@@ -66,6 +66,15 @@ Eine Szene ist eine Karte samt Figuren, Raster und Nebel. Ein Abenteuer kann meh
 
 Mit **Aus anderen Abenteuern** (im Abschnitt „Bilder“) übernimmst du Dateien aus deinen anderen Abenteuern, ohne sie neu hochzuladen.
 
+**Animierte Karten und Figuren:** Als Bild gehen auch Videos (WebM, MP4, bis 60 MB) und animierte WebP/GIF, z. B. für Wasser oder Feuer. Sie laufen in Schleife und ohne Ton; in der Bilderliste steht „animiert“ daran. Ein Standbild erscheint stattdessen:
+
+- für Spieler, solange auf der Szene Nebel oder tiefe Dunkelheit liegt (sonst verriete das Video die verdeckte Karte),
+- bei „Weniger Bewegung“ und bei Grafik „Niedrig“ (auch automatisch auf schwachen Geräten),
+- in Handouts und bei „Bild zeigen“,
+- bei WebP/GIF, wenn der Tisch ohne HTTPS läuft (außer `localhost`) oder der Browser es nicht kann. WebM läuft auch dann.
+
+Bewegte Dateien speichert der Server unverändert, samt Tonspur und Metadaten (bei Handyvideos z. B. der Aufnahmeort). Spieler können sie herunterladen.
+
 ### Raster und Maßstab
 
 Im Abschnitt „Karte: …“ der gewählten Szene:
@@ -127,6 +136,16 @@ Figuren legst du im Reiter **Szene** für die gerade bearbeitete Szene an.
 5. Ziehe sie mit der Maus an den richtigen Platz.
 
 Bestehende Figur ändern: Auf der Karte anklicken, dann erscheint „Ausgewählte Figur“. Änderungen mit **Speichern** übernehmen, **Löschen** entfernt die Figur.
+
+### Bild zuschneiden
+
+**Bild hochladen** (oder **Zuschneiden** bei einem vorhandenen Bild) öffnet den Zuschnitt: Bild im Kreis verschieben, mit Mausrad oder Regler vergrößern, **Übernehmen**. Nur der Ausschnitt landet unter „Bilder“; ein schon vorhandenes Bild bleibt zusätzlich erhalten. Danach die Figur mit **Speichern** übernehmen.
+
+### Ringfarbe
+
+- Spielerfiguren: Ring in der Farbe des Spielers.
+- Sonst nach **Haltung**: Freund (grün), neutral (gelb), Feind (rot). Ohne Haltung bleibt der Ring schmal in der Farbe der Figur.
+- Begegnungen setzen ihre Monster auf „Feind“. Der Ring ist für alle sichtbar: Wer sich verstellt, bekommt eine andere Haltung.
 
 ### Figuren verstecken
 
@@ -224,6 +243,8 @@ Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klic
 ## Licht, Dunkelheit und Wetter
 
 ![Szene „Stockfinster“ aus Sicht der Spielleitung: Die Heldin trägt eine Fackel](bilder/licht-sl.webp)
+
+Musik und Ambiente je Szene: [Stimmung](Musik-und-Geraeusche). Änderungen an Dunkelheit und Wetter blenden weich über.
 
 Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. **Magische Dunkelheit** setzt du unter **Zeichnen → Magische Dunkelheit** (Klick = 4,5 m, Ziehen = eigener Radius); du siehst sie halbdurchsichtig, Spieler fast schwarz. Sie hängt an der Konzentration des gewählten Sprechers, sonst entfernst du sie mit dem Radierer. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
 
@@ -385,8 +406,34 @@ Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spi
 
 - den **Namen** ändern und die **Farbe** wählen,
 - Charaktere und Figuren zuweisen (siehe [Charaktere zuweisen](#charaktere-zuweisen)),
+- **Zuschauer** an- oder abhaken (siehe [Zuschauer](#zuschauer)),
 - **Persönlichen Link kopieren**,
 - den Spieler **Entfernen**.
+
+### Rechte der Spieler
+
+Reiter **Spieler**, Abschnitt **Rechte der Spieler**: Haken weg heißt, kein Spieler darf es mehr. Wirkt sofort, gilt
+für alle Spieler des Abenteuers, die SL darf immer alles.
+
+- **Zeichnen und Zauberflächen** samt Radierer (auch magische Dunkelheit)
+- **Lineal**
+- **Signal (Ping)**
+- **Im Tagebuch schreiben** (lesen geht weiter)
+- **Frei würfeln**: Würfelfeld, Schnellwürfe, Angriffe und Zauber mit Rettungswurf. Angeforderte Proben, Rettungswürfe,
+  Initiative und Todesrettung gehen immer. Praktisch, wenn ihr mit echten Würfeln spielt.
+
+### Zuschauer
+
+Für einen Bildschirm am Tisch, einen Stream oder Gäste: Beim Beitreten über den normalen Einladungslink
+**Nur zuschauen** anhaken, oder du hakst auf der Karte der Person **Zuschauer** an. Zuschauer
+
+- sehen, was die Figuren aller Spieler ihrer Szene **zusammen** sehen (Nebel, Dunkelheit), nie SL-Geheimnisse,
+- können nichts bewegen, würfeln oder schreiben,
+- haben oben den Knopf **Nur Karte**, der die Seitenleiste ausblendet.
+
+Zuschauer kennen damit auch, was sonst nur ein einzelner Spieler sieht; machst du sie zu Spielern, bleibt ihnen die
+bis dahin erkundete Karte. Wer zuschaut, steht mit Augensymbol in der
+Kopfzeile. Die Rolle ändert nach dem Beitritt nur die SL.
 
 ### Wiederbeitritt
 
@@ -418,6 +465,7 @@ Wichtig: Spieler sehen nur Charaktere, die einem Spieler zugewiesen sind. NSC-B�
 
 Reiter **Gruppe**: Übersicht aller Spielercharaktere (TP, RK, passive Wahrnehmung, Zustände, Erschöpfung, Zauberplätze, Trefferwürfel, Münzen), dazu Gruppenkasse und Gruppeninventar. Spieler sehen und bearbeiten Kasse und Inventar ebenfalls.
 
+- **Nächste Sitzung:** **Termin planen** (Beginn in deiner Ortszeit, Dauer, Titel, Hinweis). Spieler sagen zu oder ab, du siehst die Antworten. Ein neuer Beginn setzt die Antworten zurück; **Absagen** löscht den Termin. Beim Export wandert er ohne Antworten mit.
 - **Einzahlen/Entnehmen** mit „ohne Bogen“ ändert nur die Kasse, mit einem Charakter wandern die Münzen vom bzw. in dessen Bogen.
 - **Gleichmäßig verteilen** teilt die ganze Kasse auf alle Spielercharaktere (Rest an die ersten, alphabetisch).
 - Kasse und Inventar wandern mit Export/Import.

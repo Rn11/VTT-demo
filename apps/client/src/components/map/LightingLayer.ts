@@ -172,6 +172,12 @@ export class LightingLayer {
     this.syncGlows(lights, now, flickering);
   }
 
+  /** Lichtstufe weich nachziehen: `shown` ist die gerade gezeigte Dunkelheit (0–1). */
+  showDarkness(shown: number, isGm: boolean): void {
+    this.dark.alpha = shown * (isGm ? GM_FACTOR : 1);
+    this.dark.visible = shown > 0;
+  }
+
   private draw(
     scene: Scene,
     lights: LightSource[],

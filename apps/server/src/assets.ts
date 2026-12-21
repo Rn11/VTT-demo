@@ -1,9 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { CodedError, type Asset } from '@vtt/shared';
+import {
+  animationFormat,
+  CodedError,
+  withAnimation,
+  type AnimationFormat,
+  type Asset,
+} from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
+import { cleanSceneMood } from './sceneMood';
 import { toAsset, type AssetRow } from './repo';
 
 export class AssetError extends CodedError {}
@@ -26,8 +33,12 @@ const AUDIO_MIMES: Record<string, string> = {
   'audio/flac': 'flac',
 };
 
+const VIDEO_MIMES = new Set(['video/webm', 'video/mp4']);
+export const isVideoMime = (mime: string) => VIDEO_MIMES.has(mime);
+
+/** Videos zählen als Bild: gespeichert wird ihr Standbild samt bewegter Fassung. */
 export function assetKindForMime(mime: string): 'image' | 'audio' | null {
-  if (IMAGE_MIMES.has(mime)) return 'image';
+  if (IMAGE_MIMES.has(mime) || isVideoMime(mime)) return 'image';
   if (mime in AUDIO_MIMES) return 'audio';
   return null;
 }
@@ -81,11 +92,70 @@ export async function processImage(input: Buffer): Promise<ImageResult> {
   }
 }
 
+/** AVIF/HEIF nutzen denselben Container wie MP4, sind aber Bilder. */
+const IMAGE_BRANDS = /^(avi|mif|msf|he)/;
+const WEBM_MAGIC = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+
+/** Erkennt bewegte Bilder am Inhalt (nicht am gemeldeten Typ); null = Standbild oder unbekannt. */
+export async function sniffAnimation(buf: Buffer): Promise<AnimationFormat | null> {
+  if (buf.subarray(0, 4).equals(WEBM_MAGIC)) return 'webm';
+  if (buf.toString('latin1', 4, 8) === 'ftyp') {
+    return IMAGE_BRANDS.test(buf.toString('latin1', 8, 12)) ? null : 'mp4';
+  }
+  try {
+    const { format, pages = 1 } = await sharp(buf).metadata();
+    return pages > 1 && (format === 'webp' || format === 'gif') ? format : null;
+  } catch {
+    return null; // unlesbar: meldet processImage
+  }
+}
+
+/** Bewegte Fassung einer Datei, relativ zu `uploads/`; null bei Standbildern. */
+export function animationFile(row: Pick<AssetRow, 'id' | 'adventureId'>): string | null {
+  const format = animationFormat(row.id);
+  return format ? `${row.adventureId}/${row.id}.anim.${format}` : null;
+}
+
+export interface ImageFiles {
+  adventureId: string;
+  /** Neue ID ohne Format-Anhang. */
+  id: string;
+  name: string;
+  /** Standbild, aus dem Bild und Vorschau entstehen. */
+  still: Buffer;
+  animation: { format: AnimationFormat; data: Buffer } | null;
+}
+
+/** Schreibt Standbild, Vorschau und ggf. die bewegte Fassung; liefert die Zeile für die Datenbank. */
+export async function writeImageFiles(dataDir: string, input: ImageFiles): Promise<AssetRow> {
+  const { adventureId, animation } = input;
+  const img = await processImage(input.still);
+  const id = withAnimation(input.id, animation?.format ?? null);
+  const row: AssetRow = {
+    id,
+    adventureId,
+    kind: 'image',
+    name: input.name,
+    mime: 'image/webp',
+    file: `${adventureId}/${id}.webp`,
+    thumb: `${adventureId}/${id}.thumb.webp`,
+    width: img.width,
+    height: img.height,
+  };
+  fs.writeFileSync(assetPath(dataDir, row.file), img.data);
+  fs.writeFileSync(assetPath(dataDir, row.thumb!), img.thumb);
+  const moving = animationFile(row);
+  if (moving && animation) fs.writeFileSync(assetPath(dataDir, moving), animation.data);
+  return row;
+}
+
 export interface StoreInput {
   adventureId: string;
   name: string;
   mime: string;
   buffer: Buffer;
+  /** Standbild eines Videos (der Server kann Videos nicht dekodieren, der Browser liefert es mit). */
+  poster?: Buffer;
 }
 
 export async function storeAsset(db: Db, dataDir: string, input: StoreInput): Promise<AssetRow> {
@@ -97,22 +167,17 @@ export async function storeAsset(db: Db, dataDir: string, input: StoreInput): Pr
 
   let row: AssetRow;
   if (kind === 'image') {
-    const img = await processImage(input.buffer);
-    const file = `${input.adventureId}/${id}.webp`;
-    const thumb = `${input.adventureId}/${id}.thumb.webp`;
-    fs.writeFileSync(assetPath(dataDir, file), img.data);
-    fs.writeFileSync(assetPath(dataDir, thumb), img.thumb);
-    row = {
-      id,
+    const format = await sniffAnimation(input.buffer);
+    const video = format === 'webm' || format === 'mp4';
+    if (video !== isVideoMime(input.mime) || (video && !input.poster))
+      throw new AssetError('videoUnreadable');
+    row = await writeImageFiles(dataDir, {
       adventureId: input.adventureId,
-      kind,
+      id,
       name: cleanName(input.name),
-      mime: 'image/webp',
-      file,
-      thumb,
-      width: img.width,
-      height: img.height,
-    };
+      still: video ? input.poster! : input.buffer,
+      animation: format && { format, data: input.buffer },
+    });
   } else {
     const file = `${input.adventureId}/${id}.${AUDIO_MIMES[input.mime]}`;
     fs.writeFileSync(assetPath(dataDir, file), input.buffer);
@@ -151,7 +216,7 @@ export function insertAssetRow(db: Db, row: AssetRow): void {
 
 /** Kopiert eine Datei (samt Vorschaubild) in ein anderes Abenteuer. */
 export function copyAsset(db: Db, dataDir: string, src: AssetRow, adventureId: string): AssetRow {
-  const id = newId(16);
+  const id = withAnimation(newId(16), animationFormat(src.id));
   fs.mkdirSync(advDir(dataDir, adventureId), { recursive: true });
   const target = (rel: string, suffix: string) => {
     const file = `${adventureId}/${id}${suffix}${path.extname(rel)}`;
@@ -165,6 +230,9 @@ export function copyAsset(db: Db, dataDir: string, src: AssetRow, adventureId: s
     file: target(src.file, ''),
     thumb: src.thumb ? target(src.thumb, '.thumb') : null,
   };
+  const [from, to] = [animationFile(src), animationFile(row)];
+  if (from && to && fs.existsSync(assetPath(dataDir, from)))
+    fs.copyFileSync(assetPath(dataDir, from), assetPath(dataDir, to));
   insertAssetRow(db, row);
   return row;
 }
@@ -175,7 +243,13 @@ export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   db.prepare('UPDATE tokens SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE handouts SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
-  for (const rel of [row.file, row.thumb])
+  if (row.kind === 'audio') {
+    const scenes = db
+      .prepare('SELECT id FROM scenes WHERE adventure_id = ? AND instr(mood, ?) > 0')
+      .all(row.adventureId, row.id) as { id: string }[];
+    for (const s of scenes) cleanSceneMood(db, row.adventureId, s.id);
+  }
+  for (const rel of [row.file, row.thumb, animationFile(row)])
     if (rel) fs.rmSync(assetPath(dataDir, rel), { force: true });
 }
 

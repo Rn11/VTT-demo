@@ -43,17 +43,18 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                                    |
 | `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridType`, `gridDistance`, `gridUnit`) |
 | `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                            |
-| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler                                                                   |
+| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler, startet den Ton der Szene                                        |
+| `scene.mood`     | C→S      | SL     | spielt den Ton der Szene (`Scene.mood`, gesetzt per `scene.update`) für alle, ohne Szenenwechsel                                 |
 | `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche              |
 
 ### Spielfiguren
 
-| Nachricht      | Richtung | Rechte | Wirkung                                                                                                 |
-| -------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------- |
-| `token.create` | C→S      | SL     | neue Figur (Szene, Bild, Farbe, Position, Größe, `hidden`, Besitzer)                                    |
-| `token.update` | C→S      | SL     | Name, Bild, Farbe, Größe, `hidden`, `ownerPlayerId`, `hp`, `hpMax`, `hpVisible`, `conditions`, `locked` |
-| `token.move`   | C→S      | SL+S   | Spieler nur eigene, nicht versteckte, nicht gesperrte Figur in der aktiven Szene; sonst `deny`          |
-| `token.delete` | C→S      | SL     | löscht die Figur                                                                                        |
+| Nachricht      | Richtung | Rechte | Wirkung                                                                                                           |
+| -------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `token.create` | C→S      | SL     | neue Figur (Szene, Bild, Farbe, Position, Größe, `hidden`, Besitzer, `stance`)                                    |
+| `token.update` | C→S      | SL     | Name, Bild, Farbe, Größe, `hidden`, `ownerPlayerId`, `stance`, `hp`, `hpMax`, `hpVisible`, `conditions`, `locked` |
+| `token.move`   | C→S      | SL+S   | Spieler nur eigene, nicht versteckte, nicht gesperrte Figur in der aktiven Szene; sonst `deny`                    |
+| `token.delete` | C→S      | SL     | löscht die Figur                                                                                                  |
 
 ### Zeichnen, Signal, geteiltes Lineal
 
@@ -78,18 +79,23 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Charaktere und Teilnehmer
 
-| Nachricht          | Richtung | Rechte | Wirkung                                                                                                                                            |
-| ------------------ | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `character.create` | C→S      | SL+S   | Spieler legen nur für sich an (Besitzer wird serverseitig gesetzt); `templateId` muss existieren                                                   |
-| `character.update` | C→S      | SL+S   | Spieler nur eigene und ohne `ownerPlayerId` zu ändern; `values` werden gemergt (max. 300 Felder); `quickRolls` müssen gültige Würfelausdrücke sein |
-| `character.delete` | C→S      | SL     | löscht den Charakter                                                                                                                               |
-| `character.rest`   | C→S      | SL+S   | Rast `short`/`long` (Spieler nur eigene)                                                                                                           |
-| `character.hitDie` | C→S      | SL+S   | Trefferwürfel `die` (6/8/10/12) ausgeben, Server würfelt + KO, heilt; Fehler `noHitDice`/`hpFull`                                                  |
-| `party.rest`       | C→S      | SL     | Rast für alle Spielercharaktere                                                                                                                    |
-| `macro.set`        | C→S      | alle   | Platz der eigenen Makroleiste belegen oder leeren (Tabelle/Gruppenprobe nur SL)                                                                    |
-| `macro.swap`       | C→S      | alle   | zwei Plätze tauschen                                                                                                                               |
-| `player.update`    | C→S      | SL     | Name, Farbe eines Spielers                                                                                                                         |
-| `player.remove`    | C→S      | SL     | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                 |
+| Nachricht          | Richtung | Rechte  | Wirkung                                                                                                                                            |
+| ------------------ | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `character.create` | C→S      | SL+S    | Spieler legen nur für sich an (Besitzer wird serverseitig gesetzt); `templateId` muss existieren                                                   |
+| `character.update` | C→S      | SL+S    | Spieler nur eigene und ohne `ownerPlayerId` zu ändern; `values` werden gemergt (max. 300 Felder); `quickRolls` müssen gültige Würfelausdrücke sein |
+| `character.delete` | C→S      | SL      | löscht den Charakter                                                                                                                               |
+| `character.rest`   | C→S      | SL+S    | Rast `short`/`long` (Spieler nur eigene)                                                                                                           |
+| `character.hitDie` | C→S      | SL+S    | Trefferwürfel `die` (6/8/10/12) ausgeben, Server würfelt + KO, heilt; Fehler `noHitDice`/`hpFull`                                                  |
+| `party.rest`       | C→S      | SL      | Rast für alle Spielercharaktere                                                                                                                    |
+| `schedule.set`     | C→S      | SL      | Nächste Sitzung setzen/ändern; neuer Beginn setzt Antworten zurück                                                                                 |
+| `schedule.clear`   | C→S      | SL      | Termin streichen                                                                                                                                   |
+| `schedule.answer`  | C→S      | Spieler | Eigene Antwort (`yes`/`maybe`/`no`), `at` = gesehener Termin                                                                                       |
+| `schedule`         | S→C      | alle    | Termin samt Antworten (`null` = keiner)                                                                                                            |
+| `macro.set`        | C→S      | alle    | Platz der eigenen Makroleiste belegen oder leeren (Tabelle/Gruppenprobe nur SL)                                                                    |
+| `macro.swap`       | C→S      | alle    | zwei Plätze tauschen                                                                                                                               |
+| `player.update`    | C→S      | SL      | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                |
+| `rights.update`    | C→S      | SL      | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly` |
+| `player.remove`    | C→S      | SL      | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                 |
 
 ### Protokoll und Würfel
 

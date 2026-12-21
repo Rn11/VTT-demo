@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
+import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, STANCES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
 import { SCALE_MAX_LENGTH } from './upcast';
@@ -12,6 +12,7 @@ import { coverChoiceSchema } from './cover';
 import { actionCostSchema } from './economy';
 import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
+import { areaCastShape, areaRemoveMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
@@ -52,10 +53,14 @@ import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
+import { MAX_PLAYLIST } from './audio';
+import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
+import { rightsMessages } from './rights';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
+import { scheduleMessages } from './schedule';
 import { macroMessages } from './macros';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
@@ -111,7 +116,6 @@ export const spellSaveSchema = z
 const shortText = z.string().max(120);
 const longText = z.string().max(20_000);
 const channel = z.enum(['music', 'ambience']);
-export const MAX_PLAYLIST = 100;
 
 /** Grenzen für Lebenspunkte von Spielfiguren. */
 export const TOKEN_HP_MIN = -9999;
@@ -138,6 +142,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     darkness: z.number().min(0).max(1).optional(),
     weather: z.enum(WEATHERS).optional(),
     particles: z.enum(SCENE_PARTICLES).optional(),
+    mood: sceneMoodSchema.optional(),
   }),
   z.object({ type: z.literal('scene.delete'), id }),
   /** Erkundeten Nebel aller Spieler auf der Szene vergessen (SL). */
@@ -162,6 +167,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     undo: z.boolean().optional(),
   }),
   z.object({ type: z.literal('scene.activate'), id }),
+  // Szenen-Stimmung (siehe sceneMood.ts)
+  ...sceneMoodMessages,
 
   // Spielfiguren
   z.object({
@@ -175,6 +182,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     size: z.number().min(0.25).max(20),
     hidden: z.boolean(),
     ownerPlayerId: id.nullable(),
+    stance: z.enum(STANCES).optional(),
   }),
   z.object({
     type: z.literal('token.update'),
@@ -185,6 +193,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     size: z.number().min(0.25).max(20).optional(),
     hidden: z.boolean().optional(),
     ownerPlayerId: id.nullable().optional(),
+    stance: z.enum(STANCES).optional(),
     hp: hpValue.nullable().optional(),
     hpMax: hpValue.min(1).nullable().optional(),
     hpTemp: z.number().int().min(0).max(TOKEN_HP_MAX).nullable().optional(),
@@ -363,6 +372,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     id,
     name: z.string().trim().min(1).max(40).optional(),
     color: color.optional(),
+    /** Zuschauer: nur sehen, keine Aktionen. */
+    spectator: z.boolean().optional(),
   }),
   z.object({ type: z.literal('player.remove'), id }),
   /** Gruppe aufteilen: Spieler in eine andere Szene schicken (null = zurück zur aktiven Szene). */
@@ -446,6 +457,15 @@ export const clientMessage = z.discriminatedUnion('type', [
     /** Aktionsökonomie; fehlt = Aktion. */
     cost: actionCostSchema.optional(),
   }),
+  /** Bleibende Zauberfläche setzen bzw. Aura um die Figur des Wirkers legen. */
+  z.object({
+    ...areaCastShape,
+    use: itemUseSchema.optional(),
+    /** Aktionsökonomie; fehlt = Aktion. */
+    cost: actionCostSchema.optional(),
+  }),
+  /** Fläche oder Aura beenden (Wirker oder SL); eine Konzentration darauf endet mit. */
+  areaRemoveMessage,
   /** Beschwörung (Vertrauter, Tiere, Spirituelle Waffe): Figuren neben den Wirker setzen. */
   z.object({
     type: z.literal('summon.cast'),
@@ -565,11 +585,15 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...regionMessages,
   // Kartennotizen (nur Spielleitung, siehe pins.ts)
   ...pinMessages,
+  // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
+  ...rightsMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
   // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)
   ...heightMessages,
   ...floorMessages,
+  // Terminplanung (SL setzt, Spieler antworten, siehe schedule.ts)
+  ...scheduleMessages,
   // Makroleiste (jede Person ihre eigene, siehe macros.ts)
   ...macroMessages,
   ...darkZoneMessages,
@@ -605,6 +629,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'dice.roll',
   'spell.cast',
   'spell.buff',
+  'area.cast',
+  'area.remove',
   'summon.cast',
   'summon.dismiss',
   'companion.add',
@@ -633,6 +659,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.save',
   'party.item.remove',
   'party.item.give',
+  'schedule.answer',
   'macro.set',
   'macro.swap',
 ]);

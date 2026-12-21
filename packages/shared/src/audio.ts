@@ -5,6 +5,9 @@ import type { AudioChannel, AudioChannelName, AudioState } from './types';
  * nichts wird verändert, jede Funktion liefert einen neuen Zustand.
  */
 
+/** Höchstzahl Titel einer Playlist. */
+export const MAX_PLAYLIST = 100;
+
 export const DEFAULT_CHANNEL: AudioChannel = {
   assetId: null,
   playing: false,

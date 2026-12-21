@@ -12,12 +12,13 @@ import {
   isDarkBurned,
   isRevealed,
   seesInDark,
+  seesThrough,
   sightReach,
 } from '@vtt/shared';
 
 /*
  * Was ein Spieler auf der aktiven Szene wahrnimmt – serverseitig, damit nichts aus der Dunkelheit
- * oder unter dem Nebel im WebSocket-Verkehr landet. Gleiche Geometrie wie das eingebrannte Kartenbild.
+ * oder unter dem Nebel im WebSocket-Verkehr landet. `playerId` darf `GROUP_EYES` sein (Zuschauer). Gleiche Geometrie wie das eingebrannte Kartenbild.
  */
 
 /** Spieler ertasten Wände und Türen bis zu so vielen Feldern um eigene Figuren (auch im Dunkeln). */
@@ -33,7 +34,7 @@ export function tokenUnderFogVisible(
   fog: Scene['fog'] | null,
 ): boolean {
   if (t.hidden || t.sceneId !== activeSceneId) return false;
-  if (t.ownerPlayerId === playerId) return true;
+  if (seesThrough(t.ownerPlayerId, playerId)) return true;
   return !fog || isRevealed(fog, t.x, t.y);
 }
 
@@ -50,7 +51,9 @@ type SenseCheck = (t: SeenToken, list: readonly Sense[]) => boolean;
 
 /** Eigene, nicht verdeckte Figuren des Spielers auf der Szene. */
 function ownTokens(scene: Scene, tokens: readonly Token[], playerId: string): Token[] {
-  return tokens.filter((t) => t.sceneId === scene.id && t.ownerPlayerId === playerId && !t.hidden);
+  return tokens.filter(
+    (t) => t.sceneId === scene.id && seesThrough(t.ownerPlayerId, playerId) && !t.hidden,
+  );
 }
 
 /** Sinne, die in magische Dunkelheit reichen (Erschütterungssinn nur bei Zielen am Boden). */
