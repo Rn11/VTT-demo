@@ -101,6 +101,16 @@ Pings, Zeichnungen), die anderen erfahren nicht, wohin. In der Szenenliste zeige
 **Mit der Gruppe** holt die Person zurück; **Den Spielern zeigen** bei einer Szene holt alle dorthin.
 Handelst du als Figur (Würfeln, Angriff), gelten die Regeln auf der Szene dieser Figur.
 
+### Stockwerke
+
+Ein Gebäude besteht aus gestapelten Szenen: Jedes Stockwerk hat eigene Karte, Wände, Nebel und Licht.
+
+1. Szene des Erdgeschosses wählen, unter **Stockwerke** auf **Stockwerk darüber** oder **Keller darunter** klicken. Raster und Dunkelheit werden übernommen, die Karte setzt du selbst. Eine vorhandene Szene hängst du mit **Als Stockwerk anhängen an …** an.
+2. Rechts auf der Karte wechselst du zwischen den Stockwerken; Farbpunkte zeigen, wer wo ist. **◩** lässt das Stockwerk darunter durchscheinen (nur für dich), praktisch zum Ausrichten von Treppen.
+3. Treppe: auf beiden Stockwerken eine [Region](#regionen) zeichnen und bei **Teleport/Treppe** die Region des anderen Stockwerks als Ziel wählen. Für beide Richtungen beide Regionen verknüpfen.
+
+Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
+
 ## Figuren (Tokens)
 
 ![Ausgewählte Figur mit Knopf „Bearbeiten“ unten rechts](bilder/figur-auswahl.webp)
@@ -130,6 +140,16 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 - **LP für Spieler sichtbar**: ohne Haken sehen Spieler den Balken nur bei eigenen Figuren; der Server schickt die Werte sonst nicht.
 - **Zustände** (vergiftet, bewusstlos, liegend, brennend, gesegnet, …): Symbol über der Figur, für alle sichtbar. Viele haben zusätzlich eine animierte Aura (z. B. grüne Blasen bei Gift, Funken bei Feuer, Sterne bei Betäubung); bei „Weniger Bewegung“ bleibt nur der farbige Schein. Unsichtbare Figuren erscheinen durchscheinend.
 - **Gesperrt**: Figur lässt sich nicht ziehen, auch nicht von dir (Schloss-Symbol). Zum Bewegen Haken entfernen.
+
+### Höhe
+
+**Höhe** hebt eine Figur über den Boden (Fliegen, Balkon) oder darunter (Grube), in der Einheit der Szene; **−**/**+** ändern um ein Feld. Über der Figur steht dann z. B. „▲ 9 m“. Spieler stellen die Höhe eigener Figuren selbst ein.
+
+- Reichweite und Nahkampf zählen den Höhenunterschied (der größere Wert aus waagerecht und senkrecht gilt).
+- Licht, Dunkelsicht und besondere Sinne reichen als Kugel: Eine Fackel zeigt kein Ziel hoch darüber.
+- Im Kampf kosten Steigen und Sinken Bewegung und können Gelegenheitsangriffe auslösen.
+- Wer über dem Boden ist, löst keine Bodenfallen aus und ignoriert schwieriges Gelände.
+- Wände haben keine Höhe: Auch fliegende Figuren sehen und ziehen nicht darüber hinweg.
 
 ### Wer darf Figuren ziehen
 
@@ -230,7 +250,7 @@ Wirkungen:
 
 - **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
 - **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Nur einmal auslösen** entschärft sie danach. Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
-- **Teleport/Treppe:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region (gleiche Karte).
+- **Teleport/Treppe:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region (gleiche Karte oder anderes [Stockwerk](#stockwerke)).
 - **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
 
 Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie.

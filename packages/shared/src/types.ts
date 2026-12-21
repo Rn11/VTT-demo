@@ -23,6 +23,7 @@ import type { ActionCost } from './economy';
 import type { TokenBuff } from './buffs';
 import type { TokenSummon } from './summons';
 import type { Explored } from './explored';
+import type { SceneLevel } from './floors';
 
 export type Role = 'gm' | 'player';
 
@@ -90,6 +91,8 @@ export interface Scene {
   regions: Region[];
   /** Kartennotizen (siehe pins.ts); Spieler sehen nur aufgedeckte. */
   pins: Pin[];
+  /** Stockwerk eines Gebäudes (siehe floors.ts); fehlt = eigenständig. Spieler sehen es nicht. */
+  level?: SceneLevel;
 }
 
 /** Kreis magischer Dunkelheit in Kartenpixeln. */
@@ -114,6 +117,8 @@ export interface Token {
   y: number;
   /** Größe in Rasterfeldern (1 = ein Feld). */
   size: number;
+  /** Höhe über dem Boden in Rasterfeldern (siehe height.ts); fehlt = am Boden. */
+  elevation?: number;
   hidden: boolean;
   ownerPlayerId: string | null;
   /** Lebenspunkte; null = kein Balken. Bei Spielern null, solange nicht freigegeben. */

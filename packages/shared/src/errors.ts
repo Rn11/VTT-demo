@@ -200,6 +200,11 @@ const TEXTS = {
     'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
     'You already have a lot of characters. Please have old ones deleted.',
   ],
+  tooManyFloors: ['Mehr Stockwerke gehen nicht.', 'No more floors possible.'],
+  notSameBuilding: [
+    'Die Figur kann nur auf ein Stockwerk desselben Gebäudes wechseln.',
+    'The token can only move to a floor of the same building.',
+  ],
   noActiveScene: ['Es ist keine Szene aktiv.', 'No scene is active.'],
   placeInFog: [
     'Dort liegt noch Nebel. Bitte an eine aufgedeckte Stelle setzen.',
@@ -223,7 +228,10 @@ const TEXTS = {
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
   partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
   partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
-  partyNoMembers: ['Die Gruppe hat keine Spielercharaktere.', 'The party has no player characters.'],
+  partyNoMembers: [
+    'Die Gruppe hat keine Spielercharaktere.',
+    'The party has no player characters.',
+  ],
   levelUpMax: ['Höchste Stufe erreicht.', 'Maximum level reached.'],
   levelUpAsiCap: [
     'Ein Attribut kann so nicht über 20 steigen.',

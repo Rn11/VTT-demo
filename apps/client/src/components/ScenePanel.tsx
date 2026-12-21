@@ -8,6 +8,8 @@ import { t, type TextKey } from '../i18n';
 import { mapCenter } from './MapView';
 import { freeTokenSpot } from '../lib/tokenPlacement';
 import { TokenExtras } from './TokenExtras';
+import { FloorSettings } from './Floors';
+import { floorLabel } from '../lib/floors';
 import { LibraryPicker } from './LibraryPicker';
 import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
 import { Icon } from './Icon';
@@ -58,6 +60,7 @@ function Scenes() {
             >
               {s.name}
             </button>
+            {s.level && <span className="badge muted">{floorLabel(s.level.floor)}</span>}
             <ScenePlayers
               players={players.filter((p) =>
                 p.sceneId ? p.sceneId === s.id : split && s.id === activeId,
@@ -269,6 +272,7 @@ function SceneSettings() {
             ))}
           </select>
         </label>
+        <FloorSettings scene={scene} />
       </div>
     </Section>
   );

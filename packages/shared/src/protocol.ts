@@ -53,6 +53,8 @@ import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
 import { partyMessages } from './party';
+import { heightMessages } from './height';
+import { floorMessages } from './floors';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
@@ -564,6 +566,9 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...pinMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
+  // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)
+  ...heightMessages,
+  ...floorMessages,
   ...darkZoneMessages,
   // Rückgängig/Wiederholen (nur Spielleitung, siehe server/history.ts)
   ...historyMessages,
@@ -578,6 +583,7 @@ export type ClientMessageType = ClientMessage['type'];
 export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>([
   'token.move',
   'token.undoMove',
+  'token.elevate',
   'map.ping',
   'map.ruler',
   'drawing.create',

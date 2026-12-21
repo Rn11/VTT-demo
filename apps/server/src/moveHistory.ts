@@ -50,6 +50,11 @@ export function popMove(advId: string, tokenId: string): void {
   else history.set(key, list.slice(0, -1));
 }
 
+/** Alle Schritte einer Figur vergessen (z. B. nach einem Stockwerkwechsel). */
+export function forgetMoves(advId: string, tokenId: string): void {
+  history.delete(keyOf(advId, tokenId));
+}
+
 /** Zurückgenommene Strecke wieder gutschreiben. */
 export function refundMove(combat: Combat, combatantId: string, dist: number): Combat {
   return {

@@ -45,6 +45,8 @@ Du kannst nur Figuren ziehen, die dir die SL zugewiesen hat. Hat das Raster an, 
 
 Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
 
+Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **Höhe** ein. Im Kampf kostet das Bewegung. Läufst du auf eine Treppe, wechselt deine Ansicht mit auf das andere Stockwerk.
+
 ### Lineal
 
 1. In der Leiste „Kartenwerkzeuge“ **Lineal** klicken.

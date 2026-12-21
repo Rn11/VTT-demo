@@ -130,6 +130,8 @@ export interface GameState {
   tableResult: { tableId: string; index: number; hidden: boolean } | null;
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */
   viewSceneId: string | null;
+  /** Lokal (SL): Stockwerk darunter durchscheinen lassen. */
+  floorGhost: boolean;
   selectedTokenId: string | null;
   /** Lokal (SL): alle ausgewählten Figuren (Umschalt+Klick), enthält `selectedTokenId`. */
   selectedTokenIds: string[];
@@ -184,6 +186,7 @@ export interface GameState {
   /** Mehrere Figuren auswählen (z. B. alle in einer Zauberfläche). */
   selectTokens(ids: string[]): void;
   setSidebarTab(tab: SidebarTab): void;
+  setFloorGhost(on: boolean): void;
   setMapTool(tool: MapTool): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
@@ -248,6 +251,7 @@ const empty = {
   unseenHandouts: [],
   tableResult: null,
   viewSceneId: null,
+  floorGhost: false,
   selectedTokenId: null,
   selectedTokenIds: [],
   attackCover: 'auto' as CoverChoice,
@@ -470,6 +474,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
   selectTokens: (ids) => set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
+  setFloorGhost: (floorGhost) => set({ floorGhost }),
   setMapTool: (mapTool) => set({ mapTool }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   openPin: (pinOpen) => set({ pinOpen }),
