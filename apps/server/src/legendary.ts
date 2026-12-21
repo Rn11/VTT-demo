@@ -92,6 +92,7 @@ export function useLegendary(ctx: CombatCtx, combat: Combat, id: string, option:
     i18n: { key: 'logLegendary', params: { name: c.name, option: name } },
     roll: null,
     hidden: ctx.rooms.combatantSecret(ctx.adv.id, c),
+    about: c.tokenId ?? c.characterId,
     characterName: null,
     target: null,
   });

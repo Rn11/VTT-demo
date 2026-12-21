@@ -184,6 +184,7 @@ function announceExpired(ctx: CombatCtx, combat: Combat, expired: Expired[]): vo
         i18n: { key: 'logEffectEnded', params: { effect: e.effect, name: e.combatant.name } },
         roll: null,
         hidden: ctx.rooms.combatantSecret(ctx.adv.id, e.combatant),
+        about: e.combatant.tokenId ?? e.combatant.characterId,
         characterName: null,
         target: null,
       },
@@ -218,7 +219,7 @@ function tickCasterBuffs(ctx: CombatCtx, combat: Combat): void {
   const cc = conditionCtx(ctx);
   const buffsExpired = tickBuffs(cc, key);
   const summonsExpired = tickSummons(cc, key);
-  if (buffsExpired || summonsExpired) endConcentration(cc, key, 'expired');
+  if (buffsExpired || summonsExpired) endConcentration(cc, key, 'expired', cur.tokenId ?? key);
 }
 
 function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
@@ -240,6 +241,7 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       text: 'Initiative',
       roll,
       hidden: ctx.rooms.combatantSecret(ctx.adv.id, c),
+      about: c.tokenId ?? c.characterId,
       characterName: c.name,
       target: null,
     });
