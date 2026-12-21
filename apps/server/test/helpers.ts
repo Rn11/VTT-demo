@@ -67,6 +67,8 @@ export class Agent {
 
 /** WebSocket-Client, der alle Servernachrichten sammelt. */
 export class Client {
+  /** Alle offenen Verbindungen dieser Testdatei. */
+  private static connected = new Set<Client>();
   messages: ServerMessage[] = [];
   state!: Snapshot;
   /** Wird mit dem Schließcode erfüllt, sobald der Server die Verbindung beendet. */
@@ -81,6 +83,8 @@ export class Client {
       headers: { cookie: agent.cookieHeader },
     });
     c.closed = new Promise((resolve) => c.ws.once('close', (code) => resolve(code)));
+    Client.connected.add(c);
+    c.ws.once('close', () => Client.connected.delete(c));
     c.ws.on('message', (raw) => {
       const m = JSON.parse(String(raw)) as ServerMessage;
       c.messages.push(m);
@@ -121,9 +125,30 @@ export class Client {
     return p;
   }
 
-  /** Gibt dem Server kurz Zeit und liefert alle bisher empfangenen Nachrichten seit `since`. */
+  /** Ping und Antwort: danach ist alles angekommen, was vorher auf dieser Verbindung lief. */
+  private roundTrip(): Promise<void> {
+    if (this.ws.readyState !== WebSocket.OPEN) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => {
+        this.ws.off('pong', done);
+        this.ws.off('close', done);
+        resolve();
+      };
+      this.ws.on('pong', done);
+      this.ws.on('close', done);
+      this.ws.ping();
+    });
+  }
+
+  /**
+   * Gibt dem Server kurz Zeit und liefert alle bisher empfangenen Nachrichten seit `since`.
+   * Die feste Wartezeit allein reicht auf langsamen CI-Rechnern nicht: Erst hat der Server alles
+   * verarbeitet, was irgendein Client geschickt hat, dann sind die Antworten überall angekommen.
+   */
   async settle(since: number, ms = 150): Promise<ServerMessage[]> {
     await new Promise((r) => setTimeout(r, ms));
+    for (let round = 0; round < 2; round++)
+      await Promise.all([...Client.connected].map((c) => c.roundTrip()));
     return this.messages.slice(since);
   }
 
