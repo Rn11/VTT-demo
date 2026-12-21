@@ -35,6 +35,12 @@ describe('Szenen-Stimmung', () => {
     expect(quieter.music).toMatchObject({ assetId: 'a', position: 4, volume: 0.1 });
   });
 
+  it('startet einen Einzeltitel ohne Wiederholen neu (könnte zu Ende sein)', () => {
+    const once = { ...DEFAULT_AUDIO, music: playTrack(DEFAULT_AUDIO.music, 'a', false, 0) };
+    const s = applyMood(once, mood({ music: { ...track(['a']), loop: false } }), 9000);
+    expect(s.music).toMatchObject({ assetId: 'a', position: 0, anchor: 9000 });
+  });
+
   it('leere Titelliste bedeutet Stille, nur auf dieser Spur', () => {
     const both = {
       music: playTrack(DEFAULT_AUDIO.music, 'a', true, 0),

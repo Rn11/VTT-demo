@@ -182,7 +182,7 @@ class ChannelPlayer {
       this.change(asset);
     }
     const other = this.decks[1 - this.active]!;
-    if (!enabled) this.decks.forEach((d) => d.el.pause());
+    if (!enabled || (asset !== null && !ch?.playing)) this.decks.forEach((d) => d.el.pause());
     else if (other.asset === null) other.el.pause();
     if (!ch || asset === null) {
       if (this.deck.asset === null) this.deck.el.pause();
@@ -206,7 +206,12 @@ class ChannelPlayer {
       return;
     }
     if (el.readyState > 0 && Math.abs(el.currentTime - pos) > 0.75) el.currentTime = pos;
-    if (el.paused) el.play().catch(() => useSound.setState({ blocked: true }));
+    if (el.paused)
+      el.play().catch((e: unknown) => {
+        // Abbruch durch Titelwechsel ist keine Sperre des Browsers.
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+        useSound.setState({ blocked: true });
+      });
   }
 }
 

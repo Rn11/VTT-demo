@@ -76,9 +76,9 @@ import {
   keepPrepared,
   withoutPrepKeys,
   applyMood,
-  remapMood,
   type SceneMood,
 } from '@vtt/shared';
+import { existingMood } from './sceneMood';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import {
@@ -229,10 +229,7 @@ function saveAudio(ctx: Ctx, state: AudioState): void {
 
 /** Ton einer Szene für alle abspielen; inzwischen gelöschte Titel werden übergangen. */
 function playMood(ctx: Ctx, mood: SceneMood): void {
-  const existing = remapMood(mood, (id) => {
-    const a = getAssetRow(ctx.db, id);
-    return a?.adventureId === ctx.adv.id && a.kind === 'audio' ? id : null;
-  });
+  const existing = existingMood(ctx.db, ctx.adv.id, mood);
   saveAudio(ctx, applyMood(ctx.adv.audio, existing, Date.now()));
 }
 

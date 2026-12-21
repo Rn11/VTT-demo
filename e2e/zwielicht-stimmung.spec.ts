@@ -81,7 +81,10 @@ test('Szenen-Stimmung: Aktivieren blendet auf den Ton der Szene über', async ({
   const player = await pCtx.newPage();
   await player.goto(`${baseURL}/a/${adv.id}`);
   await player.getByRole('tab', { name: 'Musik' }).click();
-  await player.getByRole('button', { name: /Ton an/ }).click();
+  await player
+    .getByRole('button', { name: /Ton an/ })
+    .first()
+    .click();
 
   // Schenke (aktiv): Titel wählen und gleich abspielen.
   const scene = (name: string) => gm.locator('.scene-list li').filter({ hasText: name });

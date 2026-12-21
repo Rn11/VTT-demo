@@ -73,8 +73,10 @@ function applyTrack(ch: AudioChannel, mood: MoodTrack | null, now: number): Audi
   const { assetIds, loop, volume } = mood;
   if (assetIds.length === 0) return ch.assetId ? stopChannel(ch, now) : ch;
   const current = channelTracks(ch);
+  // Einzeltitel ohne Wiederholen kann längst zu Ende sein (der Server kennt die Länge nicht).
   const running =
     ch.playing &&
+    (ch.loop || ch.playlist.length > 0) &&
     current.length === assetIds.length &&
     current.every((assetId, i) => assetId === assetIds[i]);
   if (running) {

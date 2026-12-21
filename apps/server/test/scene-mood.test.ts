@@ -110,8 +110,9 @@ describe('Szenen-Stimmung', () => {
       music: track([ids[1]!]),
       ambience: null,
     });
-    // Rückgängig holt den alten Verweis zurück; abgespielt wird nur, was es noch gibt.
-    await g.act({ type: 'history.undo' }, isScene);
+    // Rückgängig holt den gelöschten Titel nicht zurück.
+    const undone = sceneOf(await g.act({ type: 'history.undo' }, isScene));
+    expect(undone.mood).toEqual({ music: track([ids[1]!]), ambience: null });
     const msg = await g.act({ type: 'scene.mood', id: crypt }, isAudio);
     expect(msg).toMatchObject({
       state: { music: { assetId: ids[1] }, ambience: { assetId: null } },
