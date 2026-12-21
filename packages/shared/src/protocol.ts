@@ -55,6 +55,7 @@ import { pinMessages } from './pins';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { partyMessages } from './party';
+import { macroMessages } from './macros';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
@@ -568,6 +569,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...pinMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
+  // Makroleiste (jede Person ihre eigene, siehe macros.ts)
+  ...macroMessages,
   ...darkZoneMessages,
   // Rückgängig/Wiederholen (nur Spielleitung, siehe server/history.ts)
   ...historyMessages,
@@ -627,4 +630,6 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.save',
   'party.item.remove',
   'party.item.give',
+  'macro.set',
+  'macro.swap',
 ]);

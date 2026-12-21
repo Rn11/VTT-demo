@@ -130,6 +130,7 @@ import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePin, type PinMessage } from './pins';
 import { handleParty, type PartyMessage } from './party';
+import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage } from './stage';
@@ -764,6 +765,11 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   if (msg.type.startsWith('party.') && msg.type !== 'party.rest') {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleParty({ db, rooms, advId, viewer: conn.viewer, post }, msg as PartyMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('macro.')) {
+    handleMacro({ db, rooms, advId, viewer: conn.viewer }, msg as MacroMessage);
     return;
   }
 
@@ -1654,6 +1660,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
             h.id,
           );
         }
+        deleteMacros(db, advId, pid);
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
       rooms.closeWhere(

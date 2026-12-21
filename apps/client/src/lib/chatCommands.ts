@@ -92,3 +92,9 @@ export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCom
       return notice('cmdUnknown', { cmd: echo(cmd) });
   }
 }
+
+/** Gewöhnlicher Text ohne Befehl? Nur dafür zählt der im Chatfeld gewählte Flüster-Empfänger. */
+export function isPlainChat(input: string): boolean {
+  const text = input.trim();
+  return !text.startsWith('/') || text.startsWith('//');
+}

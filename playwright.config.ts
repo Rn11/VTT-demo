@@ -5,6 +5,8 @@ const PORT = 4319;
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
+  // CI-Rechner ohne GPU: Kartenstart (Software-WebGL) blockiert die Seite teils länger als 5 s.
+  expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
