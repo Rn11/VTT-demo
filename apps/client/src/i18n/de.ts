@@ -225,6 +225,8 @@ export const de = {
   keysTitle: 'Tastaturkürzel',
   keysTabs: 'Reiter wechseln (Reihenfolge wie oben)',
   keysUndo: 'Spielleitung: Karte, Figuren, Wände, Nebel rückgängig/wiederholen',
+  keysLasso: 'Rahmen auf der Karte: Figuren auswählen und gemeinsam ziehen',
+  keysCopy: 'Spielleitung: ausgewählte Figuren kopieren / am Mauszeiger einfügen',
   historyUndo: 'Rückgängig (Strg+Z)',
   historyRedo: 'Wiederholen (Strg+Y)',
   keysTabArrows: 'In der Reiterleiste: vor/zurück, erster/letzter',
@@ -543,6 +545,10 @@ export const de = {
   mapHint:
     'Ziehen: Karte verschieben · Mausrad: zoomen · Figur ziehen + Leertaste/Rechtsklick: Wegpunkt',
   mapTools: 'Kartenwerkzeuge',
+  selectTool: 'Figuren auswählen (Rahmen)',
+  selectHint: 'Rahmen ziehen: Figuren wählen · Figur ziehen: ganze Auswahl · Esc: beenden',
+  selectHintGm:
+    'Rahmen ziehen: Figuren wählen · Figur ziehen: ganze Auswahl · Strg+C/V: kopieren · Esc: beenden',
   ruler: 'Lineal',
   rulerHint: 'Ziehen: messen · Figur ziehen zeigt die Strecke · Esc: Lineal beenden',
   measureLabel: '{cells} Felder · {distance} {unit}',
@@ -566,7 +572,7 @@ export const de = {
   hpDamageHint: 'Schaden auf {n} ausgewählte Figur(en)',
   hpHalfHint: 'Halber Schaden (abgerundet) auf {n} Figur(en), z. B. Rettungswurf geschafft',
   hpHealHint: 'Heilung auf {n} Figur(en), höchstens bis zum Maximum',
-  hpSelectHint: 'Umschalt+Klick wählt mehrere Figuren.',
+  hpSelectHint: 'Umschalt+Klick oder Umschalt+Ziehen (Rahmen) wählt mehrere Figuren.',
   attackTarget: 'Ziel: {names}',
   attackPick: 'Für Angriffe Ziel auf der Karte anklicken (Umschalt+Klick: mehrere).',
   attackHint: 'Angriff gegen die RK von {names}; bei Treffer wird Schaden gewürfelt.',

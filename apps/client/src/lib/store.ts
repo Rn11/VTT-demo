@@ -67,6 +67,7 @@ export type DrawTool =
   | 'draw-text';
 export type MapTool =
   | 'pan'
+  | 'select'
   | 'ruler'
   | 'fog-reveal-rect'
   | 'fog-hide-rect'
@@ -145,7 +146,7 @@ export interface GameState {
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */
   viewSceneId: string | null;
   selectedTokenId: string | null;
-  /** Lokal (SL): alle ausgewählten Figuren (Umschalt+Klick), enthält `selectedTokenId`. */
+  /** Lokal: alle ausgewählten Figuren (Umschalt+Klick, Rahmen), enthält `selectedTokenId`. */
   selectedTokenIds: string[];
   /** Lokal: Deckung der Angriffsziele (`auto` = aus Wänden). */
   attackCover: CoverChoice;
