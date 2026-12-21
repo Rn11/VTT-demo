@@ -64,6 +64,7 @@ import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
+import { tokenRing } from '../lib/tokenRing';
 import { stepLight } from '../lib/lightFade';
 import { allowed, useAllowed, useSpectator } from '../lib/rights';
 
@@ -525,7 +526,7 @@ class MapRenderer {
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
       const highlighted = s.selectedTokenIds.includes(tok.id) || tok.id === turnTokenId;
       const onTurn = s.combat.active && tok.id === turnTokenId;
-      view.update(tok, scene.gridSize, highlighted, draggable, ownerColor, {
+      view.update(tok, scene.gridSize, highlighted, draggable, tokenRing(tok, ownerColor), {
         onTurn,
         animate,
         motion: !useMotion.getState().reduced,

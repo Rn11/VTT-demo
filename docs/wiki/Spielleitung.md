@@ -118,6 +118,16 @@ Figuren legst du im Reiter **Szene** für die gerade bearbeitete Szene an.
 
 Bestehende Figur ändern: Auf der Karte anklicken, dann erscheint „Ausgewählte Figur“. Änderungen mit **Speichern** übernehmen, **Löschen** entfernt die Figur.
 
+### Bild zuschneiden
+
+**Bild hochladen** (oder **Zuschneiden** bei einem vorhandenen Bild) öffnet den Zuschnitt: Bild im Kreis verschieben, mit Mausrad oder Regler vergrößern, **Übernehmen**. Nur der Ausschnitt landet unter „Bilder“; ein schon vorhandenes Bild bleibt zusätzlich erhalten. Danach die Figur mit **Speichern** übernehmen.
+
+### Ringfarbe
+
+- Spielerfiguren: Ring in der Farbe des Spielers.
+- Sonst nach **Haltung**: Freund (grün), neutral (gelb), Feind (rot). Ohne Haltung bleibt der Ring schmal in der Farbe der Figur.
+- Begegnungen setzen ihre Monster auf „Feind“. Der Ring ist für alle sichtbar: Wer sich verstellt, bekommt eine andere Haltung.
+
 ### Figuren verstecken
 
 Hake **Für Spieler versteckt** an. Auf deiner Karte ist die Figur dann halbtransparent, Spieler sehen sie nicht. Der Server schickt versteckte Figuren gar nicht erst an Spieler. Zum Aufdecken den Haken wieder entfernen und speichern.

@@ -23,6 +23,7 @@ import {
   DRAWING_KINDS,
   LIGHT_MAX,
   SCENE_PARTICLES,
+  STANCES,
   WEATHERS,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
@@ -197,6 +198,7 @@ const exportSchema = z.object({
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
         x: z.number().finite(),
         y: z.number().finite(),
+        stance: z.enum(STANCES).optional(),
         size: z.number().min(0.25).max(20),
         hidden: z.boolean(),
         hp: z.number().int().nullable().optional(),
@@ -625,7 +627,7 @@ async function writeImport(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -648,6 +650,7 @@ async function writeImport(
         t.blindsight ?? 0,
         t.tremorsense ?? 0,
         t.truesight ?? 0,
+        t.stance ?? 'none',
       );
     }
     for (const h of parsed.handouts) {

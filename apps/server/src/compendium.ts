@@ -12,6 +12,7 @@ import {
   type ClientMessage,
   type CompendiumData,
   type CompendiumEntry,
+  type Stance,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
@@ -144,6 +145,8 @@ export interface SpawnRequest {
   ownerPlayerId?: string | null;
   /** Farbe der Figur; fehlt = Monsterrot. */
   color?: string;
+  /** Haltung (Ringfarbe); fehlt = keine. */
+  stance?: Stance;
 }
 
 /** Bogen eines Monster-Eintrags (nicht gefunden/kein Monster → Fehler), noch ohne Figur. */
@@ -193,7 +196,7 @@ export function spawnMonster(
   const y = Math.min(Math.max(req.y, 0), scene.mapHeight);
   const tokenId = newId();
   db.prepare(
-    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     tokenId,
     advId,
@@ -207,6 +210,7 @@ export function spawnMonster(
     req.hidden ? 1 : 0,
     req.ownerPlayerId ?? null,
     charId,
+    req.stance ?? 'none',
   );
   ctx.syncTokens(charId, tokenId);
   return { tokenId, characterId: charId, name };

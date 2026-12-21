@@ -48,12 +48,12 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Spielfiguren
 
-| Nachricht      | Richtung | Rechte | Wirkung                                                                                                 |
-| -------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------- |
-| `token.create` | C→S      | SL     | neue Figur (Szene, Bild, Farbe, Position, Größe, `hidden`, Besitzer)                                    |
-| `token.update` | C→S      | SL     | Name, Bild, Farbe, Größe, `hidden`, `ownerPlayerId`, `hp`, `hpMax`, `hpVisible`, `conditions`, `locked` |
-| `token.move`   | C→S      | SL+S   | Spieler nur eigene, nicht versteckte, nicht gesperrte Figur in der aktiven Szene; sonst `deny`          |
-| `token.delete` | C→S      | SL     | löscht die Figur                                                                                        |
+| Nachricht      | Richtung | Rechte | Wirkung                                                                                                           |
+| -------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `token.create` | C→S      | SL     | neue Figur (Szene, Bild, Farbe, Position, Größe, `hidden`, Besitzer, `stance`)                                    |
+| `token.update` | C→S      | SL     | Name, Bild, Farbe, Größe, `hidden`, `ownerPlayerId`, `stance`, `hp`, `hpMax`, `hpVisible`, `conditions`, `locked` |
+| `token.move`   | C→S      | SL+S   | Spieler nur eigene, nicht versteckte, nicht gesperrte Figur in der aktiven Szene; sonst `deny`                    |
+| `token.delete` | C→S      | SL     | löscht die Figur                                                                                                  |
 
 ### Zeichnen, Signal, geteiltes Lineal
 

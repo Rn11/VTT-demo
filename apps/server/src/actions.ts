@@ -1157,7 +1157,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       requirePlayer(ctx, msg.ownerPlayerId);
       const id = newId();
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         id,
         advId,
@@ -1170,6 +1170,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         msg.size,
         msg.hidden ? 1 : 0,
         msg.ownerPlayerId,
+        msg.stance ?? 'none',
       );
       // Figur für einen Spieler mit genau einem Charakter: gleich mit dessen Bogen verknüpfen.
       const linkId = soleCharacterOf(msg.ownerPlayerId);
@@ -1240,6 +1241,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         name: msg.name,
         asset_id: msg.assetId,
         color: msg.color,
+        stance: msg.stance,
         size: msg.size,
         hidden: bool(msg.hidden),
         owner_player_id: msg.ownerPlayerId,
