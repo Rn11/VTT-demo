@@ -56,6 +56,7 @@ import {
   STANCES,
   WEATHERS,
   normalizeGameTime,
+  normalizeMood,
   normalizeParty,
   normalizeSession,
   normalizeRights,
@@ -151,6 +152,7 @@ export const toScene = (r: Row): Scene => ({
   darkZones: parseJson<DarkZone[]>(r.dark_zones, []),
   regions: parseJson<Region[]>(r.regions, []),
   pins: parseJson<Pin[]>(r.pins, []),
+  mood: normalizeMood(parseJson<unknown>(r.mood, {})),
   ...areasField(r.areas),
 });
 

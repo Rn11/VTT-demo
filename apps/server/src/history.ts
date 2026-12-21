@@ -1,6 +1,7 @@
 import { HISTORY_LIMIT, type ClientMessage, type HistoryState } from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
+import { cleanSceneMood } from './sceneMood';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
 
@@ -37,6 +38,7 @@ const SCENE_COLUMNS = [
   'particles',
   'regions',
   'pins',
+  'mood',
 ] as const;
 
 /** Ein Schritt: Stand vor der Änderung (null = Zeile gab es noch nicht). */
@@ -229,6 +231,8 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       const set = SCENE_COLUMNS.map((c) => `"${c}" = ?`).join(', ');
       const values = SCENE_COLUMNS.map((c) => entry.scene![c] as string | number | null);
       db.prepare(`UPDATE scenes SET ${set} WHERE id = ?`).run(...values, entry.sceneId);
+      // Inzwischen gelöschte Titel nicht zurückholen.
+      cleanSceneMood(db, advId, entry.sceneId);
     }
     for (const table of TABLES)
       for (const [id, row] of entry.rows[table]) writeRow(db, table, id, row);

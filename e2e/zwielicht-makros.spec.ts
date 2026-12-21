@@ -115,6 +115,8 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await gm.getByRole('tab', { name: 'Tabellen' }).click();
   await expect(gm.getByTestId('macro-slot')).toHaveCount(0);
   await dragToSlot(gm, gm.getByRole('button', { name: 'Verdeckt würfeln' }), 10);
+  // Erst wenn der Server den Platz gespeichert hat, wirkt die Taste.
+  await expect(slot(gm, 10)).toContainText('Wetter');
   await gm.getByRole('tab', { name: 'Protokoll' }).click();
   await gm.keyboard.press('Shift+Digit0');
   await expect(gm.getByTestId('table-result')).toContainText('Regen');

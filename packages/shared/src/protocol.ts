@@ -53,6 +53,8 @@ import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
+import { MAX_PLAYLIST } from './audio';
+import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
@@ -112,7 +114,6 @@ export const spellSaveSchema = z
 const shortText = z.string().max(120);
 const longText = z.string().max(20_000);
 const channel = z.enum(['music', 'ambience']);
-export const MAX_PLAYLIST = 100;
 
 /** Grenzen für Lebenspunkte von Spielfiguren. */
 export const TOKEN_HP_MIN = -9999;
@@ -139,6 +140,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     darkness: z.number().min(0).max(1).optional(),
     weather: z.enum(WEATHERS).optional(),
     particles: z.enum(SCENE_PARTICLES).optional(),
+    mood: sceneMoodSchema.optional(),
   }),
   z.object({ type: z.literal('scene.delete'), id }),
   /** Erkundeten Nebel aller Spieler auf der Szene vergessen (SL). */
@@ -163,6 +165,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     undo: z.boolean().optional(),
   }),
   z.object({ type: z.literal('scene.activate'), id }),
+  // Szenen-Stimmung (siehe sceneMood.ts)
+  ...sceneMoodMessages,
 
   // Spielfiguren
   z.object({

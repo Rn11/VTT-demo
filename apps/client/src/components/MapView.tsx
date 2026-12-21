@@ -64,8 +64,8 @@ import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
+import { stepDarkness, stepLight } from '../lib/lightFade';
 import { tokenRing } from '../lib/tokenRing';
-import { stepLight } from '../lib/lightFade';
 import { allowed, useAllowed, useSpectator } from '../lib/rights';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
@@ -215,6 +215,9 @@ class MapRenderer {
   /** Gerade losgelassene Figuren: Server-Echos vom Ziehen eine Weile ignorieren. */
   private dropped: { ids: ReadonlySet<string>; until: number } | null = null;
 
+  /** Gezeigte Dunkelheit der Szene (zieht der Lichtstufe weich nach). */
+  private darkShown: { sceneId: string; value: number } | null = null;
+
   constructor(private app: Application) {
     this.world.addChild(
       this.mapLayer,
@@ -277,9 +280,9 @@ class MapRenderer {
     this.areas.follow((id) => this.tokens.get(id)?.root);
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
-    this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
+    this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced, now);
     this.weather.tick(now, this.app.screen.width, this.app.screen.height);
-    this.motes.set(scene?.particles ?? 'none', !useMotion.getState().reduced);
+    this.motes.set(scene?.particles ?? 'none', !useMotion.getState().reduced, now);
     const { width, height } = this.app.screen;
     this.motes.tick(now, width, height, this.world.position.x, this.world.position.y);
     reportFrame(ticker.deltaMS, this.ambient);
@@ -357,7 +360,12 @@ class MapRenderer {
       q.ambientMs,
       sceneExplored(s, scene),
     );
-    return fading;
+    // Lichtstufe geändert: weich nachziehen. Szenenwechsel springt (dort blendet der Vorhang).
+    const known = this.darkShown?.sceneId === scene.id ? this.darkShown.value : undefined;
+    const dark = stepDarkness(known, scene.darkness, dtMs, reduced);
+    this.darkShown = { sceneId: scene.id, value: dark.shown };
+    this.lighting.showDarkness(dark.shown, s.me?.role === 'gm');
+    return fading || dark.busy;
   }
 
   render(s: GameState): void {

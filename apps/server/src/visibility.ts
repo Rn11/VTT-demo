@@ -13,6 +13,7 @@ import type {
   Token,
 } from '@vtt/shared';
 import {
+  EMPTY_MOOD,
   GROUP_EYES,
   seesThrough,
   audioForPlayer,
@@ -171,6 +172,8 @@ export function visibleEntity<K extends EntityKind>(
       const regions = playerRegions(sc.regions ?? []);
       // Kartennotizen: verborgene bleiben SL-Notizen.
       const pins = playerPins(sc.pins ?? []);
+      // Szenen-Stimmung: kommende Titel bleiben SL-Wissen (wie Playlists).
+      const mood = EMPTY_MOOD;
       // Zauberflächen: verdeckte, fremde im Nebel und Wirkungswerte bleiben SL-Wissen.
       const fog = ctx.fogOf(viewer.playerId);
       const areas = publicAreas(sc.areas).filter(
@@ -180,12 +183,13 @@ export function visibleEntity<K extends EntityKind>(
           circleRevealed(fog, areaCircle(a, sc.gridSize)),
       );
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
-      if (!sight) return { ...sc, darkZones, regions, pins, areas } as EntityMap[K];
+      if (!sight) return { ...sc, darkZones, regions, pins, areas, mood } as EntityMap[K];
       return {
         ...sc,
         darkZones,
         regions,
         pins,
+        mood,
         areas,
         walls: sight.walls(sc.walls),
         doors: sight.doors(sc.doors),

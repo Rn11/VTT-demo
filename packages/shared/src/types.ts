@@ -4,6 +4,7 @@ import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
 import type { Region } from './regions';
 import type { Pin } from './pins';
+import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { Session } from './schedule';
 import type { MacroBar } from './macros';
@@ -98,6 +99,8 @@ export interface Scene {
   regions: Region[];
   /** Kartennotizen (siehe pins.ts); Spieler sehen nur aufgedeckte. */
   pins: Pin[];
+  /** Ton beim Aktivieren (siehe sceneMood.ts); Spieler sehen ihn nicht. */
+  mood: SceneMood;
   /** Bleibende Zauberflächen (siehe areas.ts); Spieler sehen nur offene, ohne Werte. */
   areas?: SpellArea[];
 }
