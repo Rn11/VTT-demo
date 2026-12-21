@@ -21,6 +21,7 @@ import type { DamageType } from './damage';
 import type { AttackRange } from './range';
 import type { ActionCost } from './economy';
 import type { TokenBuff } from './buffs';
+import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
 import type { Explored } from './explored';
 
@@ -90,6 +91,8 @@ export interface Scene {
   regions: Region[];
   /** Kartennotizen (siehe pins.ts); Spieler sehen nur aufgedeckte. */
   pins: Pin[];
+  /** Bleibende Zauberflächen (siehe areas.ts); Spieler sehen nur offene, ohne Werte. */
+  areas?: SpellArea[];
 }
 
 /** Kreis magischer Dunkelheit in Kartenpixeln. */
@@ -128,6 +131,8 @@ export interface Token {
   locked: boolean;
   /** Dauerwirkungen von Zaubern (Segnen, Hast …); fehlt = keine. */
   buffs?: TokenBuff[];
+  /** Auren, die mit der Figur wandern (siehe areas.ts); fehlt = keine. */
+  areas?: SpellArea[];
   /** Beschworene Figur (Vertrauter, Tiere, Spirituelle Waffe); fehlt = keine. */
   summon?: TokenSummon;
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */

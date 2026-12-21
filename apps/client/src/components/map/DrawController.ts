@@ -2,6 +2,7 @@ import {
   DARKNESS_SPELL_CELLS,
   DARK_ZONE_MAX_R,
   DRAWING_MAX_POINTS,
+  placedAreas,
   type DarkZone,
   type Drawing,
 } from '@vtt/shared';
@@ -176,7 +177,20 @@ export class DrawController {
     const zone = zones.find(
       (z) => (me === 'gm' || z.authorId === me) && Math.hypot(z.x - x, z.y - y) <= z.r,
     );
-    if (zone) send({ type: 'darkzone.remove', sceneId: this.sceneId!, id: zone.id });
+    if (zone) {
+      send({ type: 'darkzone.remove', sceneId: this.sceneId!, id: zone.id });
+      return;
+    }
+    // Zauberfläche oder Aura: die kleinste unter dem Zeiger.
+    const scene = st.scenes[this.sceneId!];
+    if (!scene) return;
+    const area = placedAreas(scene, Object.values(st.tokens))
+      .filter(
+        ({ area: a, circle: c }) =>
+          (me === 'gm' || a.authorId === me) && Math.hypot(c.x - x, c.y - y) <= c.r,
+      )
+      .sort((a, b) => a.circle.r - b.circle.r)[0];
+    if (area) send({ type: 'area.remove', id: area.area.id });
   }
 
   destroy(): void {

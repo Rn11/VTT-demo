@@ -124,7 +124,7 @@ const AC_CHANGE: Partial<Record<BuffKey, number>> = { haste: 2, shieldOfFaith: 2
 const SLOW_DEX_SAVE = 2;
 
 /** Zaubername ohne Grad-Zusatz („Segnen (Grad 2)“ → „segnen“). */
-function baseName(name: string): string {
+export function spellBaseName(name: string): string {
   return name
     .replace(/\(.*?\)/g, '')
     .trim()
@@ -134,7 +134,7 @@ function baseName(name: string): string {
 
 /** Dauerwirkung zu einem Zaubernamen, sonst null. */
 export function buffForSpell(name: string): BuffKey | null {
-  const n = baseName(name);
+  const n = spellBaseName(name);
   return BUFF_KEYS.find((k) => BUFFS[k].name.test(n)) ?? null;
 }
 

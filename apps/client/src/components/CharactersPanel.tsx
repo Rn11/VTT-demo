@@ -518,6 +518,11 @@ export function CharactersPanel() {
   const me = useGame((s) => s.me);
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState<false | 'simple' | Guided>(false);
+  // Zauberfläche setzen: Bogen schließen, damit die Karte frei ist.
+  const placingArea = useGame((s) => s.areaDraft !== null);
+  useEffect(() => {
+    if (placingArea) setOpenId(null);
+  }, [placingArea]);
   const open = openId ? characters.find((c) => c.id === openId) : undefined;
   const isGm = me?.role === 'gm';
 

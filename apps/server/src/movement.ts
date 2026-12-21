@@ -21,6 +21,7 @@ import type { Db } from './db';
 import { getOne, toCharacter, toToken } from './repo';
 import type { Rooms } from './rooms';
 import { sceneTokens } from './visibility';
+import { areaRegions } from './areas';
 import type { NewMessage } from './actions';
 
 /**
@@ -109,8 +110,9 @@ export function planMove(
   // Mit Wegpunkten: Summe der Teilstrecken (nie kürzer als die Luftlinie).
   const path = [start, ...waypoints, to];
   const base = pathMeters(path, scene.gridSize, metersPerCell(scene));
-  // Schwieriges Gelände (Regionen): jede Strecke darin kostet doppelt.
-  const dist = round1(base + difficultExtra(scene.regions ?? [], path, scene.gridSize, base));
+  // Schwieriges Gelände (Regionen, Zauberflächen): jede Strecke darin kostet doppelt.
+  const rough = [...(scene.regions ?? []), ...areaRegions(ctx, scene, t)];
+  const dist = round1(base + difficultExtra(rough, path, scene.gridSize, base));
   return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant) };
 }
 

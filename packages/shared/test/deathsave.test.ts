@@ -9,6 +9,10 @@ describe('deathSaveStep', () => {
       saves: { success: 1, fail: 0 },
     });
     expect(deathSaveStep(zero, 9)).toMatchObject({ roll: 'fail', saves: { success: 0, fail: 1 } });
+    // Bonus (Aura des Schutzes) zählt nur gegen den SG, nicht für 1 und 20.
+    expect(deathSaveStep(zero, 8, 3).roll).toBe('success');
+    expect(deathSaveStep(zero, 17, 3).roll).toBe('success');
+    expect(deathSaveStep(zero, 1, 3).roll).toBe('critFail');
     expect(deathSaveStep(zero, 1)).toMatchObject({ roll: 'critFail', saves: { fail: 2 } });
   });
 

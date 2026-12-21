@@ -5,6 +5,7 @@ import type {
   Asset,
   AudioState,
   Character,
+  ClientMessage,
   Combat,
   Explored,
   GameTime,
@@ -71,6 +72,7 @@ export type MapTool =
   | 'region-rect'
   | 'region-poly'
   | 'pin'
+  | 'area-place'
   | DrawTool
   | 'draw-erase';
 
@@ -79,6 +81,9 @@ export type PinOpen = { id: string } | { x: number; y: number } | null;
 
 /** Nebel-Pinsel (Aufdecken oder Zudecken)? */
 export const isBrushTool = (tool: MapTool): boolean => tool.endsWith('-brush');
+
+/** Fertig eingestellte Zauberfläche ohne Stelle. */
+export type AreaDraft = Omit<Extract<ClientMessage, { type: 'area.cast' }>, 'at'>;
 
 export interface DrawStyle {
   color: string;
@@ -139,6 +144,8 @@ export interface GameState {
   sidebarTab: SidebarTab;
   sfx: { assetId: string; volume: number; n: number } | null;
   mapTool: MapTool;
+  /** Zauberfläche, die der nächste Klick auf die Karte setzt. */
+  areaDraft: AreaDraft | null;
   /** Lokal (SL): Region im Bearbeitungsfeld. */
   selectedRegionId: string | null;
   /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
@@ -185,6 +192,7 @@ export interface GameState {
   selectTokens(ids: string[]): void;
   setSidebarTab(tab: SidebarTab): void;
   setMapTool(tool: MapTool): void;
+  placeArea(draft: AreaDraft): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   setFogBrush(cells: number): void;
@@ -254,6 +262,7 @@ const empty = {
   sidebarTab: 'log' as SidebarTab,
   sfx: null,
   mapTool: 'pan' as MapTool,
+  areaDraft: null as AreaDraft | null,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
@@ -470,7 +479,8 @@ export const useGame = create<GameState>((set, get) => ({
   },
   selectTokens: (ids) => set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
-  setMapTool: (mapTool) => set({ mapTool }),
+  setMapTool: (mapTool) => set({ mapTool, areaDraft: null }),
+  placeArea: (areaDraft) => set({ areaDraft, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   openPin: (pinOpen) => set({ pinOpen }),
   setFogBrush: (fogBrush) => set({ fogBrush }),

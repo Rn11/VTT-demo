@@ -25,6 +25,7 @@ const ENTITIES = {
   deck: ['Kartenstapel', 'Deck'],
   journal: ['Tagebucheintrag', 'Journal entry'],
   door: ['Tür', 'Door'],
+  area: ['Zauberfläche', 'Spell area'],
   darkZone: ['Dunkelzone', 'Darkness area'],
   region: ['Region', 'Region'],
   pin: ['Kartennotiz', 'Map note'],
@@ -151,6 +152,11 @@ const TEXTS = {
   invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],
   tooManyPins: ['Zu viele Notizen auf dieser Karte.', 'Too many notes on this map.'],
   tooManyRegions: ['Zu viele Regionen auf dieser Karte.', 'Too many regions on this map.'],
+  tooManyAreas: ['Zu viele Zauberflächen.', 'Too many spell areas.'],
+  noCasterToken: [
+    'Der Wirker hat keine Figur auf dieser Karte.',
+    'The caster has no token on this map.',
+  ],
   tooManyDarkZones: [
     'Zu viele Zonen magischer Dunkelheit auf dieser Karte.',
     'Too many areas of magical darkness on this map.',
@@ -223,7 +229,10 @@ const TEXTS = {
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
   partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
   partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
-  partyNoMembers: ['Die Gruppe hat keine Spielercharaktere.', 'The party has no player characters.'],
+  partyNoMembers: [
+    'Die Gruppe hat keine Spielercharaktere.',
+    'The party has no player characters.',
+  ],
   levelUpMax: ['Höchste Stufe erreicht.', 'Maximum level reached.'],
   levelUpAsiCap: [
     'Ein Attribut kann so nicht über 20 steigen.',

@@ -21,6 +21,7 @@ import { defenseField } from './damage';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError } from './actions';
 import { canResist } from './legendary';
+import { auraSaveTerm } from './areas';
 import {
   sceneTokens,
   visibilityContext,
@@ -141,6 +142,15 @@ function mayRoll(ctx: SaveCtx, tokenId: string): boolean {
   return !!c && c.ownerPlayerId === v.playerId;
 }
 
+export interface RolledSaves {
+  message: Message;
+  /** Neu gescheiterte Figuren. */
+  failed: string[];
+  resisted: string[];
+  /** Jetzt gewürfelte Ziele mit Ergebnis. */
+  rolled: SaveTarget[];
+}
+
 /**
  * Rettungswürfe offener Ziele würfeln: W20 + Rettungswurfbonus des verknüpften Bogens
  * gegen den SG. Gibt die aktualisierte Nachricht und die neu gescheiterten Figuren zurück
@@ -151,7 +161,7 @@ export function rollSaves(
   messageId: string,
   tokenIds: string[],
   rng: Rng,
-): { message: Message; failed: string[]; resisted: string[] } | null {
+): RolledSaves | null {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
     .get(messageId, ctx.advId);
@@ -169,6 +179,7 @@ export function rollSaves(
   }
   let changed = false;
   const failed: string[] = [];
+  const rolled: SaveTarget[] = [];
   const resisted: string[] = [];
   const econ = ctx.combat && { db: ctx.db, advId: ctx.advId, combat: ctx.combat, isGm: true };
   const targets = save.targets.map((x): SaveTarget => {
@@ -183,7 +194,8 @@ export function rollSaves(
     const adv = dodge || buffSaveAdvantage(tok?.buffs, save.ability);
     const roll = rollDice(
       saveExpression(c ?? null, save.ability, adv ? 'advantage' : 'normal') +
-        buffSaveTerm(tok?.buffs, save.ability),
+        buffSaveTerm(tok?.buffs, save.ability) +
+        auraSaveTerm(ctx, x.tokenId),
       rng,
     );
     // Legendäre Resistenz (nur von der SL gewürfelte Monster): Misserfolg wird Erfolg.
@@ -192,16 +204,18 @@ export function rollSaves(
     if (resist) resisted.push(resist.id);
     const outcome = roll.total >= save.dc || resist ? 'success' : 'fail';
     if (outcome === 'fail') failed.push(x.tokenId);
-    return {
+    const done: SaveTarget = {
       ...x,
       roll,
       outcome,
       ...(resist ? { legendary: true } : {}),
       ...(ctx.viewer.role === 'gm' ? { byGm: true } : {}),
     };
+    rolled.push(done);
+    return done;
   });
   if (!changed) return null;
   const next: SaveResult = { ...save, targets };
   ctx.db.prepare('UPDATE messages SET save = ? WHERE id = ?').run(JSON.stringify(next), msg.id);
-  return { message: { ...msg, save: next }, failed, resisted };
+  return { message: { ...msg, save: next }, failed, resisted, rolled };
 }

@@ -11,6 +11,7 @@ import {
 import { newId, type Db } from './db';
 import { getOne, toCharacter, toToken } from './repo';
 import { linkedTokens } from './hplink';
+import { auraSaveTerm } from './areas';
 import type { Rooms } from './rooms';
 import type { NewMessage } from './actions';
 
@@ -146,10 +147,11 @@ export function endTurnSaves(ctx: ConditionCtx, combat: Combat, rng: Rng): Comba
   const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId) : null;
   const charId = c.characterId ?? tok?.characterId ?? null;
   const ch = charId ? getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId) : null;
+  const aura = auraSaveTerm(ctx, tok?.id ?? charId);
   const ended: CombatEffect[] = [];
   for (const e of c.effects) {
     if (!e.save) continue;
-    const roll = rollDice(saveExpression(ch ?? null, e.save.ability), rng);
+    const roll = rollDice(saveExpression(ch ?? null, e.save.ability) + aura, rng);
     const success = roll.total >= e.save.dc;
     if (success) ended.push(e);
     const params = { name: c.name, effect: e.name, dc: e.save.dc };

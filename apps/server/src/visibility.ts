@@ -17,6 +17,9 @@ import {
   gameTimeForPlayer,
   clearReady,
   combineAdvantage,
+  areaCircle,
+  circleRevealed,
+  publicAreas,
   publicDarkZone,
   playerRegions,
   playerPins,
@@ -153,13 +156,20 @@ export function visibleEntity<K extends EntityKind>(
       const regions = playerRegions(sc.regions ?? []);
       // Kartennotizen: verborgene bleiben SL-Notizen.
       const pins = playerPins(sc.pins ?? []);
+      // Zauberflächen: verdeckte, fremde im Nebel und Wirkungswerte bleiben SL-Wissen.
+      const fog = ctx.fogOf(viewer.playerId);
+      const areas = publicAreas(sc.areas).filter(
+        (a) =>
+          a.authorId === viewer.playerId || !fog || circleRevealed(fog, areaCircle(a, sc.gridSize)),
+      );
       const sight = ctx.sight(viewer.playerId);
-      if (!sight) return { ...sc, darkZones, regions, pins } as EntityMap[K];
+      if (!sight) return { ...sc, darkZones, regions, pins, areas } as EntityMap[K];
       return {
         ...sc,
         darkZones,
         regions,
         pins,
+        areas,
         walls: sight.walls(sc.walls),
         doors: sight.doors(sc.doors),
       } as EntityMap[K];
@@ -175,7 +185,7 @@ export function visibleEntity<K extends EntityKind>(
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
       const shown = {
-        ...publicSummon(publicBuffs(t)),
+        ...publicAuras(publicSummon(publicBuffs(t))),
         characterId: null,
         ...(own ? {} : NO_SENSES),
       };
@@ -410,6 +420,11 @@ export function buildSnapshot(
 /** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */
 export function publicSummon(t: Token): Token {
   return t.summon ? { ...t, summon: { ...t.summon, caster: null } } : t;
+}
+
+/** Auren für Spieler: verdeckte fallen weg, Werte bleiben SL-Wissen. */
+function publicAuras(t: Token): Token {
+  return t.areas ? { ...t, areas: publicAreas(t.areas) } : t;
 }
 
 /** Dauerwirkungen für Spieler: verdeckte fallen weg, Wirker bleibt SL-Wissen. */

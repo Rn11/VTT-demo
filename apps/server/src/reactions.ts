@@ -33,6 +33,7 @@ import { attacker, playerSide } from './attack';
 import { spendFor, type EconomyCtx } from './economy';
 import type { UsesCtx } from './uses';
 import { endConcentrationFor } from './concentration';
+import { dropAreas } from './areas';
 import type { ConditionCtx } from './conditions';
 import {
   sceneTokens,
@@ -332,7 +333,10 @@ function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng
         : (attack ?? null),
     reactions: { ...a.reactions, offers: [], countered: { by: name, ok } },
   });
-  if (ok) endConcentrationFor(ctx.cond, a.msg.id);
+  if (ok) {
+    endConcentrationFor(ctx.cond, a.msg.id);
+    dropAreas(ctx.cond, a.msg.id);
+  }
   const spell = a.msg.hidden ? '?' : a.msg.text || '?';
   ctx.post(
     ok

@@ -18,6 +18,7 @@ import {
 } from '@vtt/shared';
 import { getOne, toCharacter } from './repo';
 import { sheetHasField } from './hplink';
+import { auraSaveTerm } from './areas';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { ActionError } from './actions';
 
@@ -92,10 +93,14 @@ export function rollDeathSave(
     throw new ActionError('deathSaveNotDying');
   // Erschöpfung ab Stufe 3: Nachteil auch beim Todesrettungswurf.
   const roll = rollDice(
-    applyAdvantage('1d20', exhaustionMode('normal', exhaustionLevel(c.values), 'save')),
+    applyAdvantage('1d20', exhaustionMode('normal', exhaustionLevel(c.values), 'save')) +
+      auraSaveTerm(ctx, c.id),
     rng,
   );
-  const step = deathSaveStep(before, roll.total);
+  // Natürliche 1 und 20 zählen am Würfel, die Aura des Schutzes nur gegen den SG.
+  const die = roll.terms.find((t) => t.type === 'dice');
+  const natural = die?.type === 'dice' ? die.subtotal : roll.total;
+  const step = deathSaveStep(before, natural, roll.total - natural);
   writeSaves(ctx, c, step.saves, step.state === 'revived' ? 1 : undefined, sync);
   applyState(ctx, c.id, step.state);
   const outcome = step.state === 'dying' ? step.roll : step.state;

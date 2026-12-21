@@ -37,6 +37,7 @@ import type {
   Wall,
   Door,
   DarkZone,
+  SpellArea,
   Region,
   Pin,
   CompendiumEntry,
@@ -133,6 +134,7 @@ export const toScene = (r: Row): Scene => ({
   darkZones: parseJson<DarkZone[]>(r.dark_zones, []),
   regions: parseJson<Region[]>(r.regions, []),
   pins: parseJson<Pin[]>(r.pins, []),
+  ...areasField(r.areas),
 });
 
 export const toToken = (r: Row): Token => ({
@@ -159,8 +161,15 @@ export const toToken = (r: Row): Token => ({
   tremorsense: Number(r.tremorsense ?? 0),
   truesight: Number(r.truesight ?? 0),
   ...buffsField(r.buffs),
+  ...areasField(r.areas),
   ...summonField(r.summon),
 });
+
+/** Zauberflächen (Szene) bzw. Auren (Figur) nur mitschicken, wenn vorhanden. */
+function areasField(raw: unknown): { areas?: SpellArea[] } {
+  const areas = parseJson<SpellArea[]>(raw, []);
+  return Array.isArray(areas) && areas.length ? { areas } : {};
+}
 
 /** Beschwörung nur mitschicken, wenn vorhanden. */
 function summonField(raw: unknown): { summon?: TokenSummon } {
