@@ -43,6 +43,7 @@ import type {
   CompendiumData,
   GameTime,
   PartyStash,
+  PlayerRights,
 } from '@vtt/shared';
 import {
   compendiumDataSchema,
@@ -52,6 +53,7 @@ import {
   WEATHERS,
   normalizeGameTime,
   normalizeParty,
+  normalizeRights,
   upgradeAudio,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -81,6 +83,7 @@ export interface AdventureRow {
   combat: Combat;
   time: GameTime;
   party: PartyStash;
+  rights: PlayerRights;
 }
 
 export function toAdventureRow(r: Row): AdventureRow {
@@ -94,11 +97,18 @@ export function toAdventureRow(r: Row): AdventureRow {
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
+    rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
   };
 }
 
 export function toAdventure(a: AdventureRow): Adventure {
-  return { id: a.id, name: a.name, activeSceneId: a.activeSceneId, inviteToken: a.inviteToken };
+  return {
+    id: a.id,
+    name: a.name,
+    activeSceneId: a.activeSceneId,
+    inviteToken: a.inviteToken,
+    rights: a.rights,
+  };
 }
 
 export const toPlayer = (r: Row): Player => ({
@@ -106,6 +116,7 @@ export const toPlayer = (r: Row): Player => ({
   name: str(r.name),
   color: str(r.color),
   sceneId: strOrNull(r.scene_id),
+  ...(r.spectator ? { spectator: true as const } : {}),
 });
 
 export const toScene = (r: Row): Scene => ({

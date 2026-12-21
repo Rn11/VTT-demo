@@ -1,0 +1,75 @@
+import { z } from 'zod';
+
+/**
+ * Rechte der Spieler je Abenteuer (`adventures.player_rights`) und Rolle „Zuschauer“
+ * (`players.spectator`). Die SL darf immer alles, Zuschauer dürfen nur zusehen.
+ */
+export const PLAYER_RIGHTS = ['draw', 'ruler', 'ping', 'journal', 'dice'] as const;
+export type PlayerRight = (typeof PLAYER_RIGHTS)[number];
+export type PlayerRights = Record<PlayerRight, boolean>;
+
+/** Voreinstellung: alles erlaubt (wie vor Einführung der Rechte). */
+export const DEFAULT_RIGHTS: PlayerRights = {
+  draw: true,
+  ruler: true,
+  ping: true,
+  journal: true,
+  dice: true,
+};
+
+/** Gespeicherte Rechte lesen; Fehlendes oder Kaputtes gilt als erlaubt. */
+export function normalizeRights(raw: unknown): PlayerRights {
+  const given =
+    raw && typeof raw === 'object' ? (raw as Partial<Record<PlayerRight, unknown>>) : {};
+  return Object.fromEntries(PLAYER_RIGHTS.map((r) => [r, given[r] !== false])) as PlayerRights;
+}
+
+export const rightsMessages = [
+  /** Rechte der Spieler ändern (nur SL); fehlende Felder bleiben. */
+  z.object({
+    type: z.literal('rights.update'),
+    rights: z.object({
+      draw: z.boolean().optional(),
+      ruler: z.boolean().optional(),
+      ping: z.boolean().optional(),
+      journal: z.boolean().optional(),
+      dice: z.boolean().optional(),
+    }),
+  }),
+] as const;
+
+/**
+ * Welches Recht braucht diese Aktion eines Spielers? Von der SL oder den Regeln verlangte Würfe
+ * (Proben, Rettungen, Initiative, Todesrettung) bleiben ohne „Würfeln“ möglich, ebenso das
+ * Löschen eigener Zeichnungen und das Beenden eines geteilten Lineals.
+ */
+export function requiredRight(msg: { type: string; line?: unknown }): PlayerRight | null {
+  switch (msg.type) {
+    case 'drawing.create':
+    case 'darkzone.add':
+      return 'draw';
+    case 'map.ruler':
+      return msg.line ? 'ruler' : null;
+    case 'map.ping':
+      return 'ping';
+    case 'journal.create':
+    case 'journal.update':
+    case 'journal.delete':
+      return 'journal';
+    case 'dice.roll':
+    case 'spell.cast':
+      return 'dice';
+    default:
+      return null;
+  }
+}
+
+/**
+ * „Augen“ eines Zuschauers: Er sieht, was die Figuren aller Spieler zusammen sehen. Steht überall,
+ * wo sonst die Spieler-ID über eigene Figuren entscheidet (IDs sind base64url, nie `*`).
+ */
+export const GROUP_EYES = '*';
+
+/** Sieht der Betrachter durch die Figur dieses Besitzers? */
+export const seesThrough = (ownerPlayerId: string | null, eyes: string): boolean =>
+  ownerPlayerId !== null && (eyes === GROUP_EYES || ownerPlayerId === eyes);

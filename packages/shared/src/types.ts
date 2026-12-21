@@ -1,3 +1,4 @@
+import type { PlayerRights } from './rights';
 import type { ArmorStats } from './armor';
 import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
@@ -32,6 +33,8 @@ export interface Adventure {
   activeSceneId: string | null;
   /** Nur für den Spielleiter sichtbar. */
   inviteToken?: string;
+  /** Was Spieler dürfen (Zeichnen, Lineal, Ping, Tagebuch, Würfeln). */
+  rights: PlayerRights;
 }
 
 export interface Player {
@@ -43,6 +46,8 @@ export interface Player {
    * aktiven Szene). Andere Spieler erfahren davon nichts.
    */
   sceneId?: string | null;
+  /** Zuschauer: sieht wie die Gruppe, darf nichts ändern. */
+  spectator?: true;
 }
 
 export interface FogShape {
@@ -409,8 +414,10 @@ export type AudioState = Record<AudioChannelName, AudioChannel>;
 
 export interface Me {
   role: Role;
+  /** Eigene Spieler-ID; bei Zuschauern `GROUP_EYES` (sehen durch alle Spielerfiguren, besitzen nichts). */
   playerId: string | null;
   name: string;
+  spectator?: true;
 }
 
 export interface Snapshot {

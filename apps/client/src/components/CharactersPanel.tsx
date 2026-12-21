@@ -554,9 +554,11 @@ export function CharactersPanel() {
                 </button>
               </span>
             )}
-            <button type="button" onClick={() => setCreating('simple')}>
-              + {t('newCharacter')}
-            </button>
+            {!me?.spectator && (
+              <button type="button" onClick={() => setCreating('simple')}>
+                + {t('newCharacter')}
+              </button>
+            )}
           </>
         }
       >

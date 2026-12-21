@@ -351,8 +351,34 @@ Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spi
 
 - den **Namen** ändern und die **Farbe** wählen,
 - Charaktere und Figuren zuweisen (siehe [Charaktere zuweisen](#charaktere-zuweisen)),
+- **Zuschauer** an- oder abhaken (siehe [Zuschauer](#zuschauer)),
 - **Persönlichen Link kopieren**,
 - den Spieler **Entfernen**.
+
+### Rechte der Spieler
+
+Reiter **Spieler**, Abschnitt **Rechte der Spieler**: Haken weg heißt, kein Spieler darf es mehr. Wirkt sofort, gilt
+für alle Spieler des Abenteuers, die SL darf immer alles.
+
+- **Zeichnen und Zauberflächen** samt Radierer (auch magische Dunkelheit)
+- **Lineal**
+- **Signal (Ping)**
+- **Im Tagebuch schreiben** (lesen geht weiter)
+- **Frei würfeln**: Würfelfeld, Schnellwürfe, Angriffe und Zauber mit Rettungswurf. Angeforderte Proben, Rettungswürfe,
+  Initiative und Todesrettung gehen immer. Praktisch, wenn ihr mit echten Würfeln spielt.
+
+### Zuschauer
+
+Für einen Bildschirm am Tisch, einen Stream oder Gäste: Beim Beitreten über den normalen Einladungslink
+**Nur zuschauen** anhaken, oder du hakst auf der Karte der Person **Zuschauer** an. Zuschauer
+
+- sehen, was die Figuren aller Spieler ihrer Szene **zusammen** sehen (Nebel, Dunkelheit), nie SL-Geheimnisse,
+- können nichts bewegen, würfeln oder schreiben,
+- haben oben den Knopf **Nur Karte**, der die Seitenleiste ausblendet.
+
+Zuschauer kennen damit auch, was sonst nur ein einzelner Spieler sieht; machst du sie zu Spielern, bleibt ihnen die
+bis dahin erkundete Karte. Wer zuschaut, steht mit Augensymbol in der
+Kopfzeile. Die Rolle ändert nach dem Beitritt nur die SL.
 
 ### Wiederbeitritt
 

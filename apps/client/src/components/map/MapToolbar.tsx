@@ -1,7 +1,8 @@
 import type { Scene } from '@vtt/shared';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { send } from '../../lib/socket';
 import { isBrushTool, useGame, type MapTool } from '../../lib/store';
+import { useAllowed } from '../../lib/rights';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
@@ -148,6 +149,14 @@ export function MapToolbar({
     if (tool !== 'pan') setTool('pan');
     setGroup(group === g ? null : g);
   };
+  const mayRuler = useAllowed('ruler');
+  const mayDraw = useAllowed('draw');
+  // Recht entzogen, während das Werkzeug aktiv ist: zurück zum Verschieben.
+  useEffect(() => {
+    if (!mayDraw) setGroup((g) => (g === 'draw' ? null : g));
+    if ((!mayRuler && tool === 'ruler') || (!mayDraw && tool.startsWith('draw-'))) setTool('pan');
+  }, [mayRuler, mayDraw, tool, setTool]);
+  if (!isGm && !mayRuler && !mayDraw) return null;
 
   return (
     <div className="map-tools">
@@ -157,19 +166,23 @@ export function MapToolbar({
         aria-orientation="vertical"
         aria-label={t('mapTools')}
       >
-        <RailButton
-          icon="ruler"
-          label={t('ruler')}
-          active={tool === 'ruler'}
-          onClick={() => pick('ruler')}
-        />
-        <RailButton
-          icon="pencil"
-          label={t('draw')}
-          active={group === 'draw'}
-          expanded={group === 'draw'}
-          onClick={() => flip('draw')}
-        />
+        {mayRuler && (
+          <RailButton
+            icon="ruler"
+            label={t('ruler')}
+            active={tool === 'ruler'}
+            onClick={() => pick('ruler')}
+          />
+        )}
+        {mayDraw && (
+          <RailButton
+            icon="pencil"
+            label={t('draw')}
+            active={group === 'draw'}
+            expanded={group === 'draw'}
+            onClick={() => flip('draw')}
+          />
+        )}
         {isGm && (
           <>
             <span className="rail-sep" aria-hidden="true" />

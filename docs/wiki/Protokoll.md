@@ -85,7 +85,8 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `character.rest`   | C→S      | SL+S   | Rast `short`/`long` (Spieler nur eigene)                                                                                                           |
 | `character.hitDie` | C→S      | SL+S   | Trefferwürfel `die` (6/8/10/12) ausgeben, Server würfelt + KO, heilt; Fehler `noHitDice`/`hpFull`                                                  |
 | `party.rest`       | C→S      | SL     | Rast für alle Spielercharaktere                                                                                                                    |
-| `player.update`    | C→S      | SL     | Name, Farbe eines Spielers                                                                                                                         |
+| `player.update`    | C→S      | SL     | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                |
+| `rights.update`    | C→S      | SL     | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly` |
 | `player.remove`    | C→S      | SL     | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                 |
 
 ### Protokoll und Würfel

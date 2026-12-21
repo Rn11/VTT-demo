@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { AUDIO_CHANNELS } from '@vtt/shared';
 import { api, copyText, inviteUrl } from '../lib/api';
@@ -14,6 +15,7 @@ import { startSfx } from '../lib/sfx';
 import { useDice3D } from '../components/Dice3D';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
+import { useSpectator } from '../lib/rights';
 import { useGame, type SidebarTab } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
@@ -40,14 +42,14 @@ import { CompendiumDrop } from '../components/CompendiumDrop';
 
 type Tab = SidebarTab;
 
-const TABS: { id: Tab; label: TextKey; icon: IconName; gmOnly?: boolean }[] = [
+const TABS: { id: Tab; label: TextKey; icon: IconName; gmOnly?: boolean; acting?: boolean }[] = [
   { id: 'log', label: 'tabLog', icon: 'scroll' },
   { id: 'combat', label: 'tabCombat', icon: 'swords' },
   { id: 'handouts', label: 'tabHandouts', icon: 'envelope' },
   { id: 'characters', label: 'tabCharacters', icon: 'shield' },
   { id: 'party', label: 'tabParty', icon: 'chest' },
   { id: 'journal', label: 'tabJournal', icon: 'book' },
-  { id: 'compendium', label: 'tabCompendium', icon: 'books' },
+  { id: 'compendium', label: 'tabCompendium', icon: 'books', acting: true },
   { id: 'audio', label: 'tabAudio', icon: 'music' },
   { id: 'scene', label: 'tabScene', icon: 'map', gmOnly: true },
   { id: 'notes', label: 'tabNotes', icon: 'quill', gmOnly: true },
@@ -143,7 +145,26 @@ function MoreMenu({ onHelp }: { onHelp: () => void }) {
   );
 }
 
-function TopBar({ onHelp }: { onHelp: () => void }) {
+/** Zuschauer (Bildschirm am Tisch, Stream): Rolle anzeigen, Karte auf ganze Breite schalten. */
+function SpectatorControls({ wide, onWide }: { wide: boolean; onWide: (on: boolean) => void }) {
+  return (
+    <>
+      <span className="badge" title={t('spectatorHint')} data-testid="spectator-badge">
+        <Icon name="eye" /> {t('spectator')}
+      </span>
+      <button
+        type="button"
+        className="secondary small"
+        aria-pressed={wide}
+        onClick={() => onWide(!wide)}
+      >
+        {t('mapOnly')}
+      </button>
+    </>
+  );
+}
+
+function TopBar({ onHelp, extra }: { onHelp: () => void; extra?: ReactNode }) {
   const adventure = useGame((s) => s.adventure);
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
@@ -207,9 +228,15 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
           <li
             key={p.id}
             className={online.includes(p.id) ? 'on' : 'off'}
-            title={online.includes(p.id) ? t('online') : t('offlineShort')}
+            title={`${online.includes(p.id) ? t('online') : t('offlineShort')}${p.spectator ? ` · ${t('spectator')}` : ''}`}
           >
             <span className="dot" style={{ background: p.color }} /> {p.name}
+            {p.spectator && (
+              <>
+                <Icon name="eye" size={14} />
+                <span className="sr-only">{t('spectator')}</span>
+              </>
+            )}
             {me?.playerId === p.id ? ` ${t('youSuffix')}` : ''}
           </li>
         ))}
@@ -229,12 +256,14 @@ function TopBar({ onHelp }: { onHelp: () => void }) {
           <Icon name="link" /> {copied ? t('copied') : t('invite')}
         </button>
       )}
+      {extra}
       <MoreMenu onHelp={onHelp} />
     </header>
   );
 }
 
 function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () => void }) {
+  const spectator = useSpectator();
   const rows: [string, TextKey][] = [
     ['1 – 9', 'keysTabs'],
     ['← → Home End', 'keysTabArrows'],
@@ -256,9 +285,11 @@ function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () =>
           </div>
         ))}
       </dl>
-      <button type="button" className="secondary small" onClick={onTour}>
-        {t('keysTour')}
-      </button>
+      {!spectator && (
+        <button type="button" className="secondary small" onClick={onTour}>
+          {t('keysTour')}
+        </button>
+      )}
     </Modal>
   );
 }
@@ -279,7 +310,11 @@ function Sidebar({
   const unseen = useGame((s) => s.unseenHandouts.length);
   const chosen = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
-  const tabs = useMemo(() => TABS.filter((x) => isGm || !x.gmOnly), [isGm]);
+  const spectator = useSpectator();
+  const tabs = useMemo(
+    () => TABS.filter((x) => (isGm || !x.gmOnly) && !(spectator && x.acting)),
+    [isGm, spectator],
+  );
   const tab: Tab = tabs.some((x) => x.id === chosen) ? chosen : 'log';
 
   useEffect(() => {
@@ -351,7 +386,7 @@ function Sidebar({
           </button>
         ))}
       </div>
-      <Welcome forceOpen={tour} onClose={onTourDone} />
+      {!spectator && <Welcome forceOpen={tour} onClose={onTourDone} />}
       <div
         className="tab-body"
         role="tabpanel"
@@ -383,6 +418,8 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const [help, setHelp] = useState(false);
   const openHelp = useCallback(() => setHelp(true), []);
   const [tour, setTour] = useState(false);
+  const spectator = useSpectator();
+  const [wide, setWide] = useState(false);
   const endTour = useCallback(() => setTour(false), []);
 
   useEffect(() => {
@@ -423,11 +460,14 @@ export function TablePage({ adventureId }: { adventureId: string }) {
 
   return (
     <div className="table">
-      <TopBar onHelp={openHelp} />
+      <TopBar
+        onHelp={openHelp}
+        extra={spectator && <SpectatorControls wide={wide} onWide={setWide} />}
+      />
       <main className="table-main">
         <MapView />
         <ClocksBar />
-        <Sidebar onHelp={openHelp} tour={tour} onTourDone={endTour} />
+        {!(spectator && wide) && <Sidebar onHelp={openHelp} tour={tour} onTourDone={endTour} />}
       </main>
       <CompendiumDrop />
       <StageOverlay />

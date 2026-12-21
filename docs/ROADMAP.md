@@ -289,8 +289,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     dezenter Ring-Puls am Zug. (Foundry Dynamic Token Rings, Tokenizer)
 98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
     Szenen mit Stockwerken, obere Ebene blendet aus. (Foundry v14 Scene Levels, TaleSpire)
-99. **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
+99. ✓ **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
     Rolle „Zuschauer“ (nur sehen, z. B. für Stream/Bildschirm am Tisch). (Owlbear Rodeo, Foundry Benutzerrechte)
+    Umgesetzt: Schalter im Reiter „Spieler“ (für alle Spieler, `adventures.player_rights`); Zuschauer per Haken beim
+    Beitritt oder durch die SL (`players.spectator`), sieht, was die Gruppe zusammen sieht, Knopf „Nur Karte“.
+    Offen: Rechte je einzelnem Spieler.
 100. **[+] Würfelstatistik und Sitzungsrückblick:** Statistik je Spieler (Schnitt, Krits, Patzer); am Sitzungsende
      Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
 101. **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,

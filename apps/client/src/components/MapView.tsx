@@ -3,6 +3,7 @@ import 'pixi.js/unsafe-eval';
 import { useEffect, useRef } from 'react';
 import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import {
+  seesThrough,
   blockingWalls,
   crossesWall,
   dedupePath,
@@ -58,6 +59,7 @@ import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepLight } from '../lib/lightFade';
+import { allowed, useAllowed } from '../lib/rights';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -307,7 +309,7 @@ class MapRenderer {
         if (step.shown > 0) lights.push({ id, x, y, bright: step.shown });
         // Dunkelsicht/Blindsicht/Wahre Sicht wie darkvisionCircles: nur eigene Figuren, ohne Saum.
         const reach = darkReach(tok);
-        if (me && tok.ownerPlayerId === me && reach > 0)
+        if (me && seesThrough(tok.ownerPlayerId, me) && reach > 0)
           lights.push({
             id: `dv:${id}`,
             x,
@@ -320,7 +322,7 @@ class MapRenderer {
     const viewers: Viewer[] = [];
     if (me && scene.darkness > 0)
       for (const [id, view] of this.tokens)
-        if (s.tokens[id]?.ownerPlayerId === me)
+        if (seesThrough(s.tokens[id]?.ownerPlayerId ?? null, me))
           viewers.push({ id, x: view.root.x, y: view.root.y });
     const q = qualityParams();
     this.lighting.update(
@@ -719,7 +721,7 @@ class MapRenderer {
   }
 
   private sendPing(globalX: number, globalY: number, focus: boolean): void {
-    if (!this.sceneId) return;
+    if (!this.sceneId || !allowed(useGame.getState(), 'ping')) return;
     const p = this.world.toLocal({ x: globalX, y: globalY });
     const isGm = useGame.getState().me?.role === 'gm';
     send({
@@ -1113,7 +1115,7 @@ function isCoarsePointer(): boolean {
 }
 
 /** Bedienhinweis unten links, passend zum Werkzeug. */
-function hintFor(tool: MapTool, isGm: boolean): string {
+function hintFor(tool: MapTool, isGm: boolean, mayPing: boolean): string {
   if (tool === 'ruler') return t('rulerHint');
   if (tool === 'draw-erase') return t('eraseHint');
   if (tool === 'draw-text') return t('drawTextHint');
@@ -1125,6 +1127,7 @@ function hintFor(tool: MapTool, isGm: boolean): string {
   if (tool === 'door') return t('doorHint');
   if (tool === 'pin') return t('pinHint');
   if (isCoarsePointer()) return t('mapHintTouch');
+  if (!mayPing) return t('mapHint');
   return `${t('mapHint')} · ${t(isGm ? 'pingHint' : 'pingHintPlayer')}`;
 }
 
@@ -1163,6 +1166,16 @@ export function MapView() {
           () => r.ambient,
         );
         renderer.render(useGame.getState());
+        // Pixi hört nur auf die Fenstergröße; „Nur Karte“ ändert allein das Kartenfeld.
+        const sized = new ResizeObserver(() => {
+          app.resize();
+          // Bildschirm am Tisch: Karte wieder ganz ins Bild rücken.
+          const st = useGame.getState();
+          const shown = st.scenes[shownSceneId(st) ?? ''];
+          if (st.me?.spectator && shown) r.fit(shown);
+          loop?.wake();
+        });
+        sized.observe(host);
         const unsubGame = useGame.subscribe((s) => {
           loop?.wake();
           renderer?.render(s);
@@ -1175,6 +1188,7 @@ export function MapView() {
           loop?.wake();
         });
         unsub = () => {
+          sized.disconnect();
           unsubGame();
           unsubQuality();
         };
@@ -1196,8 +1210,9 @@ export function MapView() {
     return id ? s.scenes[id] : undefined;
   });
   const isGm = useGame((s) => s.me?.role === 'gm');
+  const mayPing = useAllowed('ping');
   const tool = useGame((s) => s.mapTool);
-  const hint = hintFor(tool, isGm);
+  const hint = hintFor(tool, isGm, mayPing);
 
   return (
     <div className="map">
