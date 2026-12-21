@@ -92,3 +92,14 @@ export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCom
       return notice('cmdUnknown', { cmd: echo(cmd) });
   }
 }
+
+/**
+ * Chat-Eingabe mit gewähltem Flüster-Empfänger als eigenständiger Befehl (`/w Name …`, `/gm …`),
+ * damit sie als Makro nie versehentlich an alle geht. Würfe und Befehle bleiben, wie sie sind.
+ */
+export function withRecipient(input: string, whisper: string, players: NamedPlayer[]): string {
+  const cmd = parseChatCommand(input, players);
+  if (!whisper || cmd.kind !== 'chat' || cmd.to) return input.trim();
+  if (whisper === WHISPER_GM) return `/gm ${cmd.text}`;
+  return `/w ${players.find((p) => p.id === whisper)?.name ?? '?'} ${cmd.text}`;
+}
