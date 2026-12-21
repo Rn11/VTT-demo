@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import {
   addDice,
+  macroLabel,
   actionArea,
   freeSlots,
   saveEffectOf,
@@ -14,6 +15,7 @@ import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { slotLabel } from '../lib/uses';
+import { macroDragProps } from '../lib/macroDrag';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { withRider } from './SheetRider';
@@ -59,12 +61,25 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
   const spellIds = useGame(
     useShallow((s) => (rolls.some((q) => quickSave(q)) ? saveTargets(s, speaker) : NONE)),
   );
+  const isSheet = useGame((s) => speaker !== null && speaker in s.characters);
   const spellNames = useGame((s) => targetNames(s, spellIds));
 
   return (
     <>
       {rolls.map((q, i) => {
         const key = `${i}-${q.label}`;
+        // Schnellwurf eines Bogens lässt sich auf die Makroleiste ziehen.
+        const drag = macroDragProps(() =>
+          isSheet
+            ? {
+                kind: 'quick',
+                label: macroLabel(q.label),
+                characterId: speaker!,
+                roll: q.label,
+                ...(hidden ? { hidden: true } : {}),
+              }
+            : null,
+        );
         const slot = slotChoice(q, values, picked[q.label]);
         const recharging = !!spent?.(q.label);
         const empty = recharging || q.usable === false || (slot !== null && slot.free.length === 0);
@@ -102,6 +117,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
                 type="button"
                 className={`small ${spellIds.length && !empty ? '' : 'secondary'}`}
                 data-testid="quick-spell"
+                {...drag}
                 disabled={empty}
                 title={
                   empty
@@ -149,6 +165,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
               type="button"
               className={`small ${attack && !empty ? '' : 'secondary'}`}
               data-testid="quick-roll"
+              {...drag}
               disabled={empty}
               title={
                 empty ? emptyHint : withRider(attack ? t('attackHint', { names }) : expression, q)

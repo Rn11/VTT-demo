@@ -238,6 +238,7 @@ function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () =>
   const rows: [string, TextKey][] = [
     ['1 – 9', 'keysTabs'],
     ['← → Home End', 'keysTabArrows'],
+    ['Umschalt+1 – 0', 'keysMacros'],
     ['/', 'keysChat'],
     ['Strg+Z / Strg+Y', 'keysUndo'],
     ['Umschalt+Ziehen', 'keysLasso'],

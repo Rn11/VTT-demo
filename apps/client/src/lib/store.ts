@@ -29,7 +29,14 @@ import type {
   Stage,
 } from '@vtt/shared';
 
-import { EMPTY_COMBAT, EMPTY_PARTY, localizeError, type PartyStash } from '@vtt/shared';
+import {
+  EMPTY_COMBAT,
+  EMPTY_MACROS,
+  EMPTY_PARTY,
+  localizeError,
+  type MacroBar,
+  type PartyStash,
+} from '@vtt/shared';
 import { lang } from '../i18n';
 
 /** Reiter der Seitenleiste. */
@@ -117,6 +124,8 @@ export interface GameState {
   time: GameTime | null;
   /** Gruppenkasse und Gruppeninventar. */
   party: PartyStash;
+  /** Eigene Makroleiste (zehn Plätze). */
+  macros: MacroBar;
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
   explored: Explored | null;
   online: string[];
@@ -241,6 +250,7 @@ const empty = {
   combat: EMPTY_COMBAT,
   time: null,
   party: EMPTY_PARTY,
+  macros: EMPTY_MACROS,
   explored: null,
   online: [],
   history: { undo: 0, redo: 0 },
@@ -321,6 +331,7 @@ export const useGame = create<GameState>((set, get) => ({
           combat: s.combat,
           time: s.time,
           party: s.party ?? EMPTY_PARTY,
+          macros: s.macros ?? EMPTY_MACROS,
           explored: s.explored ?? null,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
@@ -392,6 +403,9 @@ export const useGame = create<GameState>((set, get) => ({
       case 'party':
         set({ party: msg.state });
         break;
+      case 'macros':
+        set({ macros: msg.state });
+        return;
       case 'time':
         set({ time: msg.state });
         return;

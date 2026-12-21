@@ -56,6 +56,7 @@ import { InitiativeBar } from './CombatPanel';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { LegendaryBar } from './LegendaryBar';
+import { MacroBar } from './MacroBar';
 import { Dice3DOverlay } from './Dice3D';
 import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
@@ -1336,6 +1337,7 @@ export function MapView() {
       <CritFlash />
       <SceneCurtain />
       <div className="map-hint">{hint}</div>
+      <MacroBar />
     </div>
   );
 }
