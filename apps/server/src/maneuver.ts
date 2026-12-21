@@ -25,7 +25,7 @@ import {
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
 import { combatantSheet, spendFor, type EconomyCtx } from './economy';
-import { conditionCtx, ownTokens, skillExpression } from './standard';
+import { actorId, conditionCtx, onActorScene, ownTokens, skillExpression } from './standard';
 import { setTokenCondition } from './conditions';
 import { visibilityContext, sceneTokens, visibleEntity } from './visibility';
 import type { CombatCtx } from './combat';
@@ -90,7 +90,7 @@ function defenseSkill(sheet: Character | undefined): 'athletics' | 'acrobatics' 
   return skillBonus(sheet, ACROBATICS) > skillBonus(sheet, ATHLETICS) ? ACROBATICS : ATHLETICS;
 }
 
-/** Ziel auf der aktiven Szene: sichtbar, nicht die eigene Figur, direkt daneben (SL ohne Abstand). */
+/** Ziel auf der Szene des Handelnden: sichtbar, nicht die eigene Figur, direkt daneben (SL ohne Abstand). */
 function maneuverTarget(ctx: CombatCtx, scene: Scene, mine: Token[], targetId?: string): Token {
   if (!targetId) throw new ActionError('maneuverTarget');
   const advId = ctx.adv.id;
@@ -182,8 +182,9 @@ export function maneuver(
   msg: ManeuverMessage,
 ): Combat {
   // Alle Zeilen dieses Manövers gehören auf die Szene des Handelnden.
-  const about = cur.tokenId ?? cur.characterId;
-  const ctx: CombatCtx = { ...base, post: (m, asGm) => base.post({ about, ...m }, asGm) };
+  const here = onActorScene(base, cur, msg.targetId);
+  const about = actorId(here, cur);
+  const ctx: CombatCtx = { ...here, post: (m, asGm) => base.post({ about, ...m }, asGm) };
   const isGm = ctx.conn.viewer.role === 'gm';
   const ectx: EconomyCtx = { db: ctx.db, advId: ctx.adv.id, combat, isGm };
   const sheet = combatantSheet(ectx, cur);
