@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_TRAP, newRegionInput, type ServerMessage, type Snapshot } from '@vtt/shared';
+import {
+  DEFAULT_TRAP,
+  newRegionInput,
+  type ClientMessage,
+  type ServerMessage,
+  type Snapshot,
+} from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -334,6 +340,141 @@ describe('Gruppe aufteilen', () => {
     g.send({ type: 'chat.send', text: 'Grrr', as: ghoul });
     await growl;
     expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  /** Kampf auf der Nebenszene, der Ghul (nur Figur, SL) ist am Zug. */
+  async function fight() {
+    const t = await splitUp();
+    const hero = await t.token(t.crypt, 'Alrik', t.pid('Alex'));
+    const entry = (name: string, tokenId: string, initiative: number) => ({
+      name,
+      tokenId,
+      characterId: null,
+      hidden: false,
+      initiative,
+    });
+    await t.g.act(
+      { type: 'combat.add', entries: [entry('Ghul', t.ghoul, 20), entry('Alrik', hero, 5)] },
+      (m) => m.type === 'combat' && m.state.combatants.length === 2,
+    );
+    await t.g.act({ type: 'combat.start' }, (m) => m.type === 'combat' && m.state.active);
+    /** SL-Aktion: Fehlercode oder null. */
+    const act = async (msg: ClientMessage) => {
+      const m = await t.g.act(msg, (x) => x.type === 'error' || x.type === 'combat');
+      return m.type === 'error' ? m.code : null;
+    };
+    const logged = (keys: string[]) => (m: ServerMessage) =>
+      m.type === 'message' && keys.includes(m.item.i18n?.key ?? '');
+    return { ...t, hero, act, logged };
+  }
+
+  it('SL hilft auf der Nebenszene; nur Spieler dort lesen es', async () => {
+    const { a, b, hero, act, logged } = await fight();
+    const sinceB = b.messages.length;
+    const seen = a.next(logged(['logHelp']));
+    expect(await act({ type: 'combat.standard', action: 'help', targetId: hero })).toBeNull();
+    await seen;
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  it.each([
+    ['packt', { maneuver: 'grapple' }, ['logGrappleOk', 'logGrappleFail']],
+    ['stößt', { maneuver: 'shove', mode: 'prone' }, ['logShoveProne', 'logShoveFail']],
+  ] as const)('SL %s auf der Nebenszene; nur Spieler dort lesen es', async (_n, how, keys) => {
+    const { a, b, hero, act, logged } = await fight();
+    const sinceB = b.messages.length;
+    const seen = a.next(logged([...keys]));
+    expect(await act({ type: 'combat.maneuver', ...how, targetId: hero })).toBeNull();
+    await seen;
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  it('Ziele auf einer anderen Szene als der Handelnde bleiben unerreichbar', async () => {
+    const { act, tavern, token, pid } = await fight();
+    const bruna = await token(tavern, 'Bruna', pid('Bea'));
+    expect(await act({ type: 'combat.standard', action: 'help', targetId: bruna })).toBe(
+      'notFound',
+    );
+    expect(await act({ type: 'combat.maneuver', maneuver: 'grapple', targetId: bruna })).toBe(
+      'notFound',
+    );
+  });
+
+  /** Ghul-Bogen mit Figuren auf beiden Szenen; im Kampf eingetragen ist die in der Taverne. */
+  async function twinFight() {
+    const t = await fight();
+    const { g, ghoul, hero, tavern, token } = t;
+    const sheet = idOf(
+      await g.act(
+        { type: 'character.create', name: 'Ghul', templateId: 'dnd5e', ownerPlayerId: null },
+        (m) => m.type === 'upsert' && m.kind === 'character',
+      ),
+    );
+    const twin = await token(tavern, 'Ghul 2', null);
+    for (const id of [ghoul, twin])
+      await g.act(
+        { type: 'token.update', id, characterId: sheet },
+        (m) => m.type === 'upsert' && m.kind === 'token' && idOf(m) === id,
+      );
+    await g.act({ type: 'combat.end' }, (m) => m.type === 'combat' && !m.state.active);
+    const entry = { hidden: false };
+    const entries = [
+      { ...entry, name: 'Ghul', tokenId: twin, characterId: sheet, initiative: 20 },
+      { ...entry, name: 'Alrik', tokenId: hero, characterId: null, initiative: 5 },
+    ];
+    await g.act(
+      { type: 'combat.add', entries },
+      (m) => m.type === 'combat' && m.state.combatants.length === 2,
+    );
+    await g.act({ type: 'combat.start' }, (m) => m.type === 'combat' && m.state.active);
+    return t;
+  }
+
+  it('Bogen mit Figuren auf beiden Szenen: Manöver läuft auf der Szene des Ziels', async () => {
+    const { a, b, hero, act, logged } = await twinFight();
+    await b.settle(b.messages.length);
+    const sinceB = b.messages.length;
+    const seen = a.next(logged(['logGrappleOk', 'logGrappleFail']));
+    expect(await act({ type: 'combat.maneuver', maneuver: 'grapple', targetId: hero })).toBeNull();
+    await seen;
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  it.each([
+    { type: 'combat.standard', action: 'help' },
+    { type: 'combat.maneuver', maneuver: 'grapple' },
+  ] as const)(
+    'verdeckte Figur handelt ($type): Zwilling anderswo verrät sie nicht',
+    async (how) => {
+      const { g, a, ghoul, hero, act } = await twinFight();
+      await g.act(
+        { type: 'token.update', id: ghoul, hidden: true },
+        (m) => m.type === 'upsert' && m.kind === 'token' && idOf(m) === ghoul,
+      );
+      await a.settle(a.messages.length);
+      const sinceA = a.messages.length;
+      expect(await act({ ...how, targetId: hero })).toBeNull();
+      expect(texts(await a.settle(sinceA))).toEqual([]);
+    },
+  );
+
+  it('Befreien läuft auf der Szene der gepackten Figur', async () => {
+    const { g, ghoul, act, logged } = await twinFight();
+    // Alrik packt den Ghul in der Gruft (Probe wiederholen, bis sie gelingt).
+    await act({ type: 'combat.next' });
+    const grapple = { type: 'combat.maneuver', maneuver: 'grapple', targetId: ghoul } as const;
+    const held = () =>
+      g.messages.some((m) => m.type === 'message' && m.item.i18n?.key === 'logGrappleOk');
+    for (let i = 0; i < 40 && !held(); i++) {
+      await act(grapple);
+      await g.settle(g.messages.length);
+    }
+    expect(held()).toBe(true);
+    await act({ type: 'combat.next' });
+    const tried = g.next(logged(['logEscapeOk', 'logEscapeFail', 'logEscapeUnknown']));
+    expect(await act({ type: 'combat.maneuver', maneuver: 'escape' })).toBeNull();
+    const m = (await tried) as { item: { i18n?: { key: string } | null } };
+    expect(m.item.i18n?.key).not.toBe('logEscapeUnknown');
   });
 
   it('Gruppe zusammen: alle lesen alles, auch Angriffe', async () => {
