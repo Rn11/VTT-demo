@@ -984,8 +984,31 @@ button.clock-face {
 }
 .log-tools {
   display: flex;
+  gap: 6px;
   justify-content: flex-end;
   padding: 0 0 4px;
+}
+.stats-scroll {
+  overflow-x: auto;
+}
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.stats-table :is(th, td) {
+  padding: 4px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--gold-lo);
+}
+.stats-table thead th {
+  font-size: 0.85rem;
+}
+.stats-table thead th[colspan] {
+  text-align: center;
+}
+.stats-table :is(tbody th, thead tr:first-child th:first-child) {
+  text-align: left;
 }
 .msg-head {
   display: flex;
