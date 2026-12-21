@@ -318,6 +318,11 @@ label.check {
   width: 80px !important;
 }
 
+.journal-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .badge {
   display: inline-block;
   background: var(--crimson);

@@ -269,6 +269,9 @@ function migrate(db: Db): void {
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
+  // Rechte der Spieler und Zuschauer (rights.ts).
+  ensureColumn(db, 'adventures', 'player_rights', "player_rights TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'players', 'spectator', 'spectator INTEGER NOT NULL DEFAULT 0');
   // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).
   ensureColumn(db, 'players', 'scene_id', 'scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL');
 }

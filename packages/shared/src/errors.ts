@@ -38,6 +38,11 @@ export type ErrorEntity = keyof typeof ENTITIES;
 
 const TEXTS = {
   forbidden: ['Dafür fehlt dir die Berechtigung.', "You don't have permission to do that."],
+  rightDisabled: [
+    'Das hat die Spielleitung gerade nicht freigegeben.',
+    'The game master has not enabled this right now.',
+  ],
+  spectatorReadOnly: ['Zuschauer können nur zusehen.', 'Spectators can only watch.'],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
   nothingToUndo: ['Nichts zum Rückgängigmachen.', 'Nothing to undo.'],

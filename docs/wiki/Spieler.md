@@ -13,6 +13,10 @@ Gegenstücke: [Spielleitung](Spielleitung.md) · [Charakterbögen](Charakterboeg
 3. Gib unter **Dein Name** einen Namen ein und klicke **Beitreten**.
 4. Du bist am Tisch. Ein Konto oder Passwort brauchst du nicht.
 
+Nur zusehen? Vor dem Beitreten **Nur zuschauen** anhaken (z. B. für einen Bildschirm am Tisch).
+
+Fehlt ein Werkzeug (Zeichnen, Lineal, Würfel …), hat die SL es für Spieler ausgeschaltet.
+
 Zeigt der Link „Dieser Einladungslink ist ungültig oder wurde erneuert“, frag die SL nach dem aktuellen Link.
 
 Solange die SL keine Szene freigegeben hat, steht auf der Karte „Der Spielleiter hat noch keine Szene freigegeben.“

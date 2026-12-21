@@ -1,3 +1,4 @@
+import { useAllowed, useSpectator } from '../lib/rights';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   WHISPER_GM,
@@ -376,6 +377,8 @@ export function LogPanel() {
   const [chat, setChat] = useState('');
   const [whisper, setWhisper] = useState('');
   const list = useRef<HTMLOListElement>(null);
+  const spectator = useSpectator();
+  const mayRoll = useAllowed('dice');
 
   useEffect(() => {
     const el = list.current;
@@ -437,106 +440,118 @@ export function LogPanel() {
           ),
         )}
       </ol>
-      <div className="dice-box">
-        {isGm &&
-          (asking ? (
-            <CheckRequest onDone={() => setAsking(false)} />
+      {!spectator && (
+        <div className="dice-box">
+          {isGm &&
+            (asking ? (
+              <CheckRequest onDone={() => setAsking(false)} />
+            ) : (
+              <button
+                type="button"
+                className="small secondary check-open"
+                data-testid="check-open"
+                onClick={() => setAsking(true)}
+              >
+                🎯 {t('checkRequest')}
+              </button>
+            ))}
+          <SpeakerSelect />
+          {sheet && <DeathSaveButton sheet={sheet} />}
+          {mayRoll ? (
+            <>
+              {quickRolls && quickRolls.length > 0 && (
+                <div className="quick-rolls" data-testid="quick-rolls">
+                  <QuickRollButtons
+                    rolls={quickRolls}
+                    speaker={speaker}
+                    hidden={hidden}
+                    values={sheet?.values}
+                    onRoll={roll}
+                  />
+                </div>
+              )}
+              <div className="advantage" role="group" title={t('advHint')}>
+                {ADVANTAGE.map((a) => (
+                  <button
+                    key={a.mode}
+                    type="button"
+                    className={`small ${advantage === a.mode ? '' : 'secondary'}`}
+                    aria-pressed={advantage === a.mode}
+                    onClick={() => setAdvantage(a.mode)}
+                  >
+                    {t(a.key)}
+                  </button>
+                ))}
+              </div>
+              <div className="quick-dice">
+                {QUICK.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="die-btn"
+                    onClick={() => roll(`d${s}`)}
+                    title={`${t('diceLetter')}${s}`}
+                    aria-label={`${t('diceLetter')}${s}`}
+                  >
+                    <DieIcon sides={s} size={20} />
+                    <span>
+                      {t('diceLetter')}
+                      {s}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <form className="row" onSubmit={onRoll}>
+                <input
+                  aria-label={t('roll')}
+                  placeholder={t('rollPlaceholder')}
+                  value={expr}
+                  onChange={(e) => setExpr(e.target.value)}
+                />
+                <button type="submit">{t('roll')}</button>
+              </form>
+              <div className="row">
+                <input
+                  aria-label={t('rollLabel')}
+                  placeholder={t('rollLabel')}
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                />
+                <label className="check" title={t('hiddenRollHint')}>
+                  <input
+                    type="checkbox"
+                    checked={hidden}
+                    onChange={(e) => setHidden(e.target.checked)}
+                  />{' '}
+                  {t('hiddenRoll')}
+                </label>
+                <Dice3DToggle />
+              </div>
+            </>
           ) : (
-            <button
-              type="button"
-              className="small secondary check-open"
-              data-testid="check-open"
-              onClick={() => setAsking(true)}
-            >
-              🎯 {t('checkRequest')}
-            </button>
-          ))}
-        <SpeakerSelect />
-        {sheet && <DeathSaveButton sheet={sheet} />}
-        {quickRolls && quickRolls.length > 0 && (
-          <div className="quick-rolls" data-testid="quick-rolls">
-            <QuickRollButtons
-              rolls={quickRolls}
-              speaker={speaker}
-              hidden={hidden}
-              values={sheet?.values}
-              onRoll={roll}
+            <p className="muted small">{t('diceOff')}</p>
+          )}
+          <form className="row" onSubmit={onChat}>
+            <WhisperSelect value={whisper} onChange={setWhisper} />
+            <input
+              id={CHAT_INPUT_ID}
+              aria-label={t('chatLabel')}
+              placeholder={whisper ? t('whisperPlaceholder') : t('chatPlaceholder')}
+              value={chat}
+              onChange={(e) => setChat(e.target.value)}
+              maxLength={2000}
             />
-          </div>
-        )}
-        <div className="advantage" role="group" title={t('advHint')}>
-          {ADVANTAGE.map((a) => (
             <button
-              key={a.mode}
-              type="button"
-              className={`small ${advantage === a.mode ? '' : 'secondary'}`}
-              aria-pressed={advantage === a.mode}
-              onClick={() => setAdvantage(a.mode)}
+              type="submit"
+              className="secondary"
+              title={t('macroDragChat')}
+              {...macroDragProps(() => commandMacro(chat, whisper))}
             >
-              {t(a.key)}
+              {t('send')}
             </button>
-          ))}
+          </form>
         </div>
-        <div className="quick-dice">
-          {QUICK.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="die-btn"
-              onClick={() => roll(`d${s}`)}
-              title={`${t('diceLetter')}${s}`}
-              aria-label={`${t('diceLetter')}${s}`}
-            >
-              <DieIcon sides={s} size={20} />
-              <span>
-                {t('diceLetter')}
-                {s}
-              </span>
-            </button>
-          ))}
-        </div>
-        <form className="row" onSubmit={onRoll}>
-          <input
-            aria-label={t('roll')}
-            placeholder={t('rollPlaceholder')}
-            value={expr}
-            onChange={(e) => setExpr(e.target.value)}
-          />
-          <button type="submit">{t('roll')}</button>
-        </form>
-        <div className="row">
-          <input
-            aria-label={t('rollLabel')}
-            placeholder={t('rollLabel')}
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-          />
-          <label className="check" title={t('hiddenRollHint')}>
-            <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />{' '}
-            {t('hiddenRoll')}
-          </label>
-          <Dice3DToggle />
-        </div>
-        <form className="row" onSubmit={onChat}>
-          <WhisperSelect value={whisper} onChange={setWhisper} />
-          <input
-            id={CHAT_INPUT_ID}
-            aria-label={t('chatLabel')}
-            placeholder={whisper ? t('whisperPlaceholder') : t('chatPlaceholder')}
-            value={chat}
-            onChange={(e) => setChat(e.target.value)}
-            maxLength={2000}
-          />
-          <button
-            type="submit"
-            className="secondary"
-            title={t('macroDragChat')}
-            {...macroDragProps(() => commandMacro(chat, whisper))}
-          >
-            {t('send')}
-          </button>
-        </form>
-      </div>
+      )}
     </div>
   );
 }

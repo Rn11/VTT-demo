@@ -53,6 +53,7 @@ import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
+import { rightsMessages } from './rights';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { macroMessages } from './macros';
@@ -364,6 +365,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     id,
     name: z.string().trim().min(1).max(40).optional(),
     color: color.optional(),
+    /** Zuschauer: nur sehen, keine Aktionen. */
+    spectator: z.boolean().optional(),
   }),
   z.object({ type: z.literal('player.remove'), id }),
   /** Gruppe aufteilen: Spieler in eine andere Szene schicken (null = zurück zur aktiven Szene). */
@@ -575,6 +578,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...regionMessages,
   // Kartennotizen (nur Spielleitung, siehe pins.ts)
   ...pinMessages,
+  // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
+  ...rightsMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
   // Makroleiste (jede Person ihre eigene, siehe macros.ts)

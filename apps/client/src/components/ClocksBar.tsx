@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { CLOCK_MAX_SEGMENTS, CLOCK_MIN_SEGMENTS, type Clock } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { useSpectator } from '../lib/rights';
 import { t } from '../i18n';
 import { confirmDelete } from './ui';
 import { DeckItems, NewDeckForm } from './DecksBar';
@@ -32,7 +33,8 @@ function ClockFace({ clock }: { clock: Clock }) {
 }
 
 function ClockItem({ clock, isGm }: { clock: Clock; isGm: boolean }) {
-  const canTick = isGm || clock.playersCanEdit;
+  const spectator = useSpectator();
+  const canTick = isGm || (clock.playersCanEdit && !spectator);
   const tick = (delta: number) => send({ type: 'clock.tick', id: clock.id, delta });
   const onClick = (e: MouseEvent) => tick(e.shiftKey ? -1 : 1);
   const onContext = (e: MouseEvent) => {

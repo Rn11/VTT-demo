@@ -14,6 +14,7 @@ export function JoinPage({ token }: { token: string }) {
   const [invite, setInvite] = useState<Invite | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [name, setName] = useState('');
+  const [spectator, setSpectator] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export function JoinPage({ token }: { token: string }) {
     try {
       const r = await api.post<{ adventureId: string }>(`/api/join/${encodeURIComponent(token)}`, {
         name: name.trim(),
+        spectator,
       });
       navigate(`/a/${r.adventureId}`, true);
     } catch (err) {
@@ -58,6 +60,16 @@ export function JoinPage({ token }: { token: string }) {
             autoFocus
           />
         </label>
+        {!invite.playerName && (
+          <label className="check" title={t('spectatorHint')}>
+            <input
+              type="checkbox"
+              checked={spectator}
+              onChange={(e) => setSpectator(e.target.checked)}
+            />{' '}
+            {t('joinSpectator')}
+          </label>
+        )}
         {error && <p className="error-text">{error}</p>}
         <button type="submit">
           {invite.playerName && name === invite.playerName ? t('rejoin', { name }) : t('join')}

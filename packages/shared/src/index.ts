@@ -18,6 +18,7 @@ export * from './decks';
 export * from './journal';
 export * from './walls';
 export * from './regions';
+export * from './rights';
 export * from './pins';
 export * from './tokenGroup';
 export * from './history';

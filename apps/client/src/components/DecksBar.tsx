@@ -8,6 +8,7 @@ import {
 } from '@vtt/shared';
 import { parseCards } from '../lib/decks';
 import { send } from '../lib/socket';
+import { useSpectator } from '../lib/rights';
 import { t, type TextKey } from '../i18n';
 import { confirmDelete } from './ui';
 import { Icon } from './Icon';
@@ -21,7 +22,8 @@ const SOURCES: { id: Source; label: TextKey }[] = [
 ];
 
 function DeckItem({ deck, isGm }: { deck: Deck; isGm: boolean }) {
-  const canDraw = isGm || deck.playersCanDraw;
+  const spectator = useSpectator();
+  const canDraw = isGm || (deck.playersCanDraw && !spectator);
   const empty = deck.remaining === 0;
   const label = t('deckState', { name: deck.name, remaining: deck.remaining, size: deck.size });
   // aria-disabled statt disabled: Fokus bleibt beim letzten Zug auf dem Knopf.

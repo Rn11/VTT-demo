@@ -23,6 +23,8 @@ import {
   type Combat,
   DiceError,
   PLAYER_ACTIONS,
+  requiredRight,
+  normalizeRights,
   SENSES,
   applyHpChange,
   applyDefense,
@@ -82,6 +84,7 @@ import type { Db } from './db';
 import { newId, tx } from './db';
 import {
   getAdventure,
+  toAdventure,
   toEncounter,
   getAssetRow,
   getOne,
@@ -95,6 +98,7 @@ import {
   type AdventureRow,
 } from './repo';
 import type { Conn, Rooms } from './rooms';
+import type { Viewer } from './visibility';
 import { messageAudience, sceneOfFigure, type MessageScope } from './audience';
 import { handleCombat, saveCombat, type CombatMessage } from './combat';
 import {
@@ -676,6 +680,18 @@ function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage):
   return sceneOfFigure(db, adv.id, as, sceneOf, near ?? adv.activeSceneId) ?? adv.activeSceneId;
 }
 
+/** Darf ein Spieler das grundsätzlich? Zuschauer nie, sonst nach Rechten des Abenteuers. */
+function checkPlayerRights(
+  adv: AdventureRow,
+  viewer: Extract<Viewer, { role: 'player' }>,
+  msg: ClientMessage,
+): void {
+  if (viewer.spectator) throw new ActionError('spectatorReadOnly');
+  if (!PLAYER_ACTIONS.has(msg.type)) deny();
+  const right = requiredRight(msg);
+  if (right && !adv.rights[right]) throw new ActionError('rightDisabled');
+}
+
 function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   const stored = getAdventure(db, conn.adventureId);
   if (!stored) return notFound('adventure');
@@ -686,7 +702,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       ? { ...stored, activeSceneId: rooms.sceneOfPlayer(stored.id, conn.viewer.playerId) }
       : { ...stored, activeSceneId: gmSceneOf(db, rooms, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
-  if (!isGm && !PLAYER_ACTIONS.has(msg.type)) deny();
+  if (conn.viewer.role === 'player') checkPlayerRights(adv, conn.viewer, msg);
   const ctx: Ctx = { db, rooms, conn, adv };
   const playerId = conn.viewer.role === 'player' ? conn.viewer.playerId : null;
   const advId = adv.id;
@@ -806,12 +822,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
     for (const r of split)
       rooms.broadcastEntity(advId, 'player', { ...toPlayer(r), sceneId: null });
     const updated = getAdventure(db, advId)!;
-    rooms.broadcastEntity(advId, 'adventure', {
-      id: updated.id,
-      name: updated.name,
-      activeSceneId: updated.activeSceneId,
-      inviteToken: updated.inviteToken,
-    });
+    rooms.broadcastEntity(advId, 'adventure', toAdventure(updated));
     rooms.resyncPlayers(advId);
   };
 
@@ -1716,12 +1727,24 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       requirePlayer(ctx, msg.id);
       const name =
         msg.name === undefined ? undefined : uniquePlayerName(db, advId, msg.name, msg.id);
-      update(db, 'players', msg.id, { name, color: msg.color });
-      const r = db.prepare('SELECT * FROM players WHERE id = ?').get(msg.id) as Record<
-        string,
-        unknown
-      >;
-      rooms.broadcastEntity(advId, 'player', toPlayer(r));
+      const read = () =>
+        toPlayer(
+          db.prepare('SELECT * FROM players WHERE id = ?').get(msg.id) as Record<string, unknown>,
+        );
+      const watched = read().spectator === true;
+      update(db, 'players', msg.id, { name, color: msg.color, spectator: bool(msg.spectator) });
+      rooms.broadcastEntity(advId, 'player', read());
+      if (msg.spectator !== undefined && msg.spectator !== watched)
+        rooms.setSpectator(advId, msg.id, msg.spectator);
+      return;
+    }
+    case 'rights.update': {
+      const rights = normalizeRights({ ...adv.rights, ...msg.rights });
+      db.prepare('UPDATE adventures SET player_rights = ? WHERE id = ?').run(
+        JSON.stringify(rights),
+        advId,
+      );
+      rooms.broadcastEntity(advId, 'adventure', toAdventure({ ...stored, rights }));
       return;
     }
     case 'player.scene': {

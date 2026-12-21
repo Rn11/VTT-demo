@@ -21,6 +21,7 @@ import {
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame, type AreaDraft, type GameState } from '../lib/store';
+import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
 import { slotLabel } from '../lib/uses';
 import { t, type TextKey } from '../i18n';
@@ -87,8 +88,11 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
   const [own, setOwn] = useState<Partial<Options>>({});
   const active = useGame(useShallow((s) => (editable ? activeAreas(s, c, it.name) : [])));
   const isGm = useGame((s) => s.me?.role === 'gm');
+  const mayDraw = useAllowed('draw');
   if (!editable || it.kind !== 'ability' || !SAVE_TEMPLATES.has(c.templateId)) return null;
   if (!preset && !it.save) return null;
+  // Ohne Recht „Zauberflächen“ nur noch laufende beenden.
+  if (!mayDraw && active.length === 0) return null;
   const o = { ...optionsOf(preset), ...own };
   const set = (p: Partial<Options>) => setOwn({ ...own, ...p });
   const label = slotLabel(it.name, use?.slot);
@@ -177,7 +181,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
         <button
           type="button"
           className="small"
-          disabled={!usable}
+          disabled={!usable || !mayDraw}
           title={
             usable
               ? t(o.aura ? 'areaAuraHint' : 'areaZoneHint')
