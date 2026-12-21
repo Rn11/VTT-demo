@@ -224,7 +224,7 @@ Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
 83. ✓ **[+] Rüstung in Shadowdark:** 🛡 Anlegen auch im Shadowdark-Bogen, RK aus Lederrüstung/Kettenhemd/Plattenpanzer,
     Schild und Talent-Bonus (neues Feld „RK-Bonus (Talente)“). Neue Proben Heimlichkeit/Schwimmen würfeln in Rüstung
     automatisch mit Nachteil, Mithril ohne Nachteile. Geführte Erstellung legt Startrüstung an.
-103. ✓ **[+] Arkane Haut und Ausrüstungsplätze (Shadowdark):** Schalter „Arkane Haut wirkt“ im Bogen bzw. Knopf am
+84. ✓ **[+] Arkane Haut und Ausrüstungsplätze (Shadowdark):** Schalter „Arkane Haut wirkt“ im Bogen bzw. Knopf am
     Zauber: RK 14 + GE ohne Rüstung, endet beim Anlegen. Inventar zählt Plätze gegen Stärke (min. 10): Rüstung 1–3,
     Schild 1, Pfeile zu 20, Rationen zu 3, Münzen über 100; Überladen-Hinweis.
 
@@ -281,25 +281,31 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     (Empfängerkreis je Eintrag, `audience.ts`); Gespräch und freie Würfe erreichen alle.
 94. **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild
     weich über. (Alchemy Moods, Foundry Szenen-Playlist)
-95. **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,
+95. ✓ **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,
     Tasten Umschalt+1–0, je Spieler gespeichert. (Foundry Hotbar, Roll20 Macro Bar)
-96. **[+] Lasso und Gruppenbewegung:** Mehrere Figuren per Rahmen wählen und gemeinsam ziehen (Formation bleibt),
+    Umgesetzt: zehn Plätze je Person (`macro_bars`, nur für sie selbst sichtbar), belegen per Ziehen oder Dialog, tauschen
+    per Ziehen; Makros merken sich nur die Quelle, Werte bleiben aktuell. Tabellen und „Probe anfordern“ nur SL.
+    Offen: Vorteil/Nachteil-Wahl gilt nicht für Makros, Leiste wird nicht exportiert.
+96. ✓ **[+] Lasso und Gruppenbewegung:** Mehrere Figuren per Rahmen wählen und gemeinsam ziehen (Formation bleibt),
     Figuren kopieren/einfügen (SL). (Owlbear Rodeo, Roll20)
+    Umgesetzt: Werkzeug „Figuren auswählen“ oder Umschalt+Ziehen, `token.moveMany` (alle oder keine, ein
+    Rückgängig-Schritt), Strg+C/Strg+V am Mauszeiger (`token.paste`): NSC mit eigenem Bogen und neuer Nummer,
+    Spielercharaktere nur als Abbild bzw. in neuer Szene verknüpft. Offen: Einfügen per Touch.
 97. **[+] Figuren-Ringe:** Porträt hochladen → Zuschnitt-Dialog → runde Figur mit Rahmenfarbe nach Besitzer/Freund/Feind,
     dezenter Ring-Puls am Zug. (Foundry Dynamic Token Rings, Tokenizer)
 98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
     Szenen mit Stockwerken, obere Ebene blendet aus. (Foundry v14 Scene Levels, TaleSpire)
 99. **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
     Rolle „Zuschauer“ (nur sehen, z. B. für Stream/Bildschirm am Tisch). (Owlbear Rodeo, Foundry Benutzerrechte)
-100. **[+] Würfelstatistik und Sitzungsrückblick:** Statistik je Spieler (Schnitt, Krits, Patzer); am Sitzungsende
-     Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
-101. ✓ **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
-     Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
-     Umgesetzt: WebM, MP4, animiertes WebP/GIF (Videos bis 60 MB, ohne Ton), höchstens 20 Bilder/s. Standbild bei
-     „Weniger Bewegung“, Grafik „Niedrig“ und für Spieler unter Nebel/tiefer Dunkelheit. WebP/GIF bewegen sich nur
-     über HTTPS oder localhost (WebCodecs). Offen: Handouts und Bühne zeigen das Standbild.
-102. **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
-     Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
+100.  **[+] Würfelstatistik und Sitzungsrückblick:** Statistik je Spieler (Schnitt, Krits, Patzer); am Sitzungsende
+      Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
+101.  ✓ **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
+      Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
+      Umgesetzt: WebM, MP4, animiertes WebP/GIF (Videos bis 60 MB, ohne Ton), höchstens 20 Bilder/s. Standbild bei
+      „Weniger Bewegung“, Grafik „Niedrig“ und für Spieler unter Nebel/tiefer Dunkelheit. WebP/GIF bewegen sich nur
+      über HTTPS oder localhost (WebCodecs). Offen: Handouts und Bühne zeigen das Standbild.
+102.  **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
+      Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
 
 Bewusst nicht übernommen: Marktplatz/Bezahlinhalte, Video-/Sprachchat, 3D-Tisch (TaleSpire), Fremd-Erweiterungen
 zur Laufzeit (kein externer Server).

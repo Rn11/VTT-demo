@@ -70,6 +70,10 @@ test('Animierte Karte und Figur laufen, unter Nebel bleibt dem Spieler das Stand
   const pCtx = await browser.newContext();
   await pCtx.request.post(`/api/join/${adv.inviteToken}`, { data: { name: 'Alex' } });
 
+  // „Automatisch“ stuft auf langsamen CI-Rechnern auf „Niedrig“ herab, dann gilt das Standbild.
+  for (const ctx of [gmCtx, pCtx])
+    await ctx.addInitScript(() => localStorage.setItem('vtt.quality', 'high'));
+
   const { ws, act } = await gmSocket(gmCtx, baseURL!, adv.id);
   const isUpsert = (kind: string) => (m: Msg) => m.type === 'upsert' && m.kind === kind;
   const scene = await act({ type: 'scene.create', name: 'See' }, isUpsert('scene'));

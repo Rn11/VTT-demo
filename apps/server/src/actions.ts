@@ -126,7 +126,9 @@ import {
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePin, type PinMessage } from './pins';
+import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
+import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage } from './stage';
@@ -758,6 +760,11 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
     return;
   }
 
+  if (msg.type.startsWith('macro.')) {
+    handleMacro({ db, rooms, advId, viewer: conn.viewer }, msg as MacroMessage);
+    return;
+  }
+
   if (msg.type.startsWith('region.')) {
     handleRegion({ db, rooms, advId, viewer: conn.viewer }, msg as RegionMessage);
     return;
@@ -1209,6 +1216,23 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
           addMessage(ctx, opportunityMessage(mctx, foe, moved), true);
       return;
     }
+    case 'token.moveMany':
+      moveMany({ db, rooms, conn, adv }, msg.moves, (m) =>
+        runAction(db, rooms, conn, { type: 'token.move', ...m }),
+      );
+      return;
+    case 'token.paste': {
+      const pasted = pasteTokens(db, advId, scene(msg.sceneId), msg.copies);
+      for (const { tokenId, characterId } of pasted) {
+        if (!characterId) {
+          rooms.broadcastEntity(advId, 'token', token(tokenId));
+          continue;
+        }
+        rooms.broadcastEntity(advId, 'character', character(characterId));
+        syncTokensFromSheet(characterId, tokenId);
+      }
+      return;
+    }
     case 'token.undoMove': {
       const t = token(msg.id);
       const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
@@ -1635,6 +1659,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
             h.id,
           );
         }
+        deleteMacros(db, advId, pid);
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
       rooms.closeWhere(
