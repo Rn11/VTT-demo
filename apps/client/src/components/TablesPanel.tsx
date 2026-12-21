@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { RollTable } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { macroDragProps } from '../lib/macroDrag';
+import { tableMacro } from '../lib/macros';
 import { t } from '../i18n';
 import { Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
@@ -52,6 +54,7 @@ function TableEditor({ table }: { table: RollTable }) {
             className="small"
             disabled={count === 0}
             onClick={() => roll(false)}
+            {...macroDragProps(() => tableMacro(table.id, table.name, false))}
           >
             <Icon name="dice" /> {t('tableRollOpen')}
           </button>
@@ -60,6 +63,7 @@ function TableEditor({ table }: { table: RollTable }) {
             className="small secondary"
             disabled={count === 0}
             onClick={() => roll(true)}
+            {...macroDragProps(() => tableMacro(table.id, table.name, true))}
           >
             <Icon name="lock" /> {t('tableRollHidden')}
           </button>

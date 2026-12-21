@@ -277,12 +277,15 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Server filtert Szenen-Inhalte pro Spieler. (Roll20 Player Ribbon, Foundry Pull to Scene)
     Umgesetzt: Spalte `players.scene_id` (NULL = mit der Gruppe), Aktion `player.scene` (nur SL), Sichtbarkeit je
     Spieler-Szene (`splitVisibilityContext`). Szene aktivieren holt alle zurück. SL-Aktionen „als Figur“ gelten
-    auf deren Szene; Kampfleiste bleibt eine für alle. Offen: Protokoll ist szenenübergreifend (Angriffe/Fallen
-    auf der Nebenszene nennen Ziele auch der anderen Gruppe).
+    auf deren Szene; Kampfleiste bleibt eine für alle. Protokoll je Szene getrennt
+    (Empfängerkreis je Eintrag, `audience.ts`); Gespräch und freie Würfe erreichen alle.
 94. **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild
     weich über. (Alchemy Moods, Foundry Szenen-Playlist)
-95. **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,
+95. ✓ **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,
     Tasten Umschalt+1–0, je Spieler gespeichert. (Foundry Hotbar, Roll20 Macro Bar)
+    Umgesetzt: zehn Plätze je Person (`macro_bars`, nur für sie selbst sichtbar), belegen per Ziehen oder Dialog, tauschen
+    per Ziehen; Makros merken sich nur die Quelle, Werte bleiben aktuell. Tabellen und „Probe anfordern“ nur SL.
+    Offen: Vorteil/Nachteil-Wahl gilt nicht für Makros, Leiste wird nicht exportiert.
 96. **[+] Lasso und Gruppenbewegung:** Mehrere Figuren per Rahmen wählen und gemeinsam ziehen (Formation bleibt),
     Figuren kopieren/einfügen (SL). (Owlbear Rodeo, Roll20)
 97. **[+] Figuren-Ringe:** Porträt hochladen → Zuschnitt-Dialog → runde Figur mit Rahmenfarbe nach Besitzer/Freund/Feind,

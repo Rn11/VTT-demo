@@ -176,11 +176,14 @@ function moveToken(ctx: CombatCtx, t: Token, to: { x: number; y: number }): void
 
 /** Manöver ausführen; liefert den neuen Kampfstand (Aufrufer speichert). */
 export function maneuver(
-  ctx: CombatCtx,
+  base: CombatCtx,
   combat: Combat,
   cur: Combatant,
   msg: ManeuverMessage,
 ): Combat {
+  // Alle Zeilen dieses Manövers gehören auf die Szene des Handelnden.
+  const about = cur.tokenId ?? cur.characterId;
+  const ctx: CombatCtx = { ...base, post: (m, asGm) => base.post({ about, ...m }, asGm) };
   const isGm = ctx.conn.viewer.role === 'gm';
   const ectx: EconomyCtx = { db: ctx.db, advId: ctx.adv.id, combat, isGm };
   const sheet = combatantSheet(ectx, cur);

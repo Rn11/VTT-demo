@@ -100,6 +100,9 @@ Person unter **Szene** die gewünschte Szene wählen. Sie sieht ab sofort nur di
 Pings, Zeichnungen), die anderen erfahren nicht, wohin. In der Szenenliste zeigen Farbpunkte, wer wo ist.
 **Mit der Gruppe** holt die Person zurück; **Den Spielern zeigen** bei einer Szene holt alle dorthin.
 Handelst du als Figur (Würfeln, Angriff), gelten die Regeln auf der Szene dieser Figur.
+Im **Protokoll** lesen Spieler nur, was Figuren auf ihrer Szene tun (Würfe, Angriffe, Zauber, Fallen, Effekte).
+Nachrichten der Spieler, freie Würfe ohne Figur, Rasten und Aufstiege erreichen weiter alle; du siehst alles. Das bleibt auch so,
+wenn die Gruppe wieder zusammen ist.
 
 ### Stockwerke
 

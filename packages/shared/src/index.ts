@@ -67,3 +67,4 @@ export * from './domain-spells';
 export * from './party';
 export * from './height';
 export * from './floors';
+export * from './macros';
