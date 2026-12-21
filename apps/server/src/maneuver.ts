@@ -24,8 +24,16 @@ import {
 } from '@vtt/shared';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
+import { linkedTokens } from './hplink';
 import { combatantSheet, spendFor, type EconomyCtx } from './economy';
-import { actorId, conditionCtx, onActorScene, ownTokens, skillExpression } from './standard';
+import {
+  actorId,
+  actorSecret,
+  conditionCtx,
+  onActorScene,
+  ownTokens,
+  skillExpression,
+} from './standard';
 import { setTokenCondition } from './conditions';
 import { visibilityContext, sceneTokens, visibleEntity } from './visibility';
 import type { CombatCtx } from './combat';
@@ -164,7 +172,7 @@ function log(
 function secrecy(ctx: CombatCtx, cur: Combatant, target: Token | undefined): boolean {
   const advId = ctx.adv.id;
   return (
-    ctx.rooms.combatantSecret(advId, cur) ||
+    actorSecret(ctx, cur) ||
     (!!target && ctx.rooms.combatantSecret(advId, { hidden: false, tokenId: target.id }))
   );
 }
@@ -172,6 +180,13 @@ function secrecy(ctx: CombatCtx, cur: Combatant, target: Token | undefined): boo
 function moveToken(ctx: CombatCtx, t: Token, to: { x: number; y: number }): void {
   ctx.db.prepare('UPDATE tokens SET x = ?, y = ? WHERE id = ?').run(to.x, to.y, t.id);
   ctx.rooms.broadcastEntity(ctx.adv.id, 'token', { ...t, ...to });
+}
+
+/** Gepackte Figur des Teilnehmers, auf welcher Szene auch immer (Befreien ohne Ziel). */
+function grappledToken(ctx: CombatCtx, combat: Combat, c: Combatant): string | undefined {
+  const linked = c.characterId ? linkedTokens(ctx.db, ctx.adv.id, c.characterId) : [];
+  const ids = [...(c.tokenId ? [c.tokenId] : []), ...linked.map((t) => t.id)];
+  return ids.find((id) => grapplerOf(combat, id));
 }
 
 /** Manöver ausführen; liefert den neuen Kampfstand (Aufrufer speichert). */
@@ -182,7 +197,8 @@ export function maneuver(
   msg: ManeuverMessage,
 ): Combat {
   // Alle Zeilen dieses Manövers gehören auf die Szene des Handelnden.
-  const here = onActorScene(base, cur, msg.targetId);
+  const near = msg.maneuver === 'escape' ? grappledToken(base, combat, cur) : msg.targetId;
+  const here = onActorScene(base, cur, near);
   const about = actorId(here, cur);
   const ctx: CombatCtx = { ...here, post: (m, asGm) => base.post({ about, ...m }, asGm) };
   const isGm = ctx.conn.viewer.role === 'gm';

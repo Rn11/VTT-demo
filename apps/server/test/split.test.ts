@@ -400,8 +400,10 @@ describe('Gruppe aufteilen', () => {
     );
   });
 
-  it('Bogen mit Figuren auf beiden Szenen: Manöver läuft auf der Szene des Ziels', async () => {
-    const { g, a, b, ghoul, tavern, token, hero, act, logged } = await fight();
+  /** Ghul-Bogen mit Figuren auf beiden Szenen; im Kampf eingetragen ist die in der Taverne. */
+  async function twinFight() {
+    const t = await fight();
+    const { g, ghoul, hero, tavern, token } = t;
     const sheet = idOf(
       await g.act(
         { type: 'character.create', name: 'Ghul', templateId: 'dnd5e', ownerPlayerId: null },
@@ -414,22 +416,65 @@ describe('Gruppe aufteilen', () => {
         { type: 'token.update', id, characterId: sheet },
         (m) => m.type === 'upsert' && m.kind === 'token' && idOf(m) === id,
       );
-    // Eingetragen ist die Figur in der Taverne, das Ziel steht in der Gruft.
     await g.act({ type: 'combat.end' }, (m) => m.type === 'combat' && !m.state.active);
+    const entry = { hidden: false };
     const entries = [
-      { name: 'Ghul', tokenId: twin, characterId: sheet, hidden: false, initiative: 20 },
+      { ...entry, name: 'Ghul', tokenId: twin, characterId: sheet, initiative: 20 },
+      { ...entry, name: 'Alrik', tokenId: hero, characterId: null, initiative: 5 },
     ];
     await g.act(
       { type: 'combat.add', entries },
-      (m) => m.type === 'combat' && m.state.combatants.length === 1,
+      (m) => m.type === 'combat' && m.state.combatants.length === 2,
     );
     await g.act({ type: 'combat.start' }, (m) => m.type === 'combat' && m.state.active);
+    return t;
+  }
+
+  it('Bogen mit Figuren auf beiden Szenen: Manöver läuft auf der Szene des Ziels', async () => {
+    const { a, b, hero, act, logged } = await twinFight();
     await b.settle(b.messages.length);
     const sinceB = b.messages.length;
     const seen = a.next(logged(['logGrappleOk', 'logGrappleFail']));
     expect(await act({ type: 'combat.maneuver', maneuver: 'grapple', targetId: hero })).toBeNull();
     await seen;
     expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
+  it.each([
+    { type: 'combat.standard', action: 'help' },
+    { type: 'combat.maneuver', maneuver: 'grapple' },
+  ] as const)(
+    'verdeckte Figur handelt ($type): Zwilling anderswo verrät sie nicht',
+    async (how) => {
+      const { g, a, ghoul, hero, act } = await twinFight();
+      await g.act(
+        { type: 'token.update', id: ghoul, hidden: true },
+        (m) => m.type === 'upsert' && m.kind === 'token' && idOf(m) === ghoul,
+      );
+      await a.settle(a.messages.length);
+      const sinceA = a.messages.length;
+      expect(await act({ ...how, targetId: hero })).toBeNull();
+      expect(texts(await a.settle(sinceA))).toEqual([]);
+    },
+  );
+
+  it('Befreien läuft auf der Szene der gepackten Figur', async () => {
+    const { g, ghoul, act, logged } = await twinFight();
+    // Alrik packt den Ghul in der Gruft (Probe wiederholen, bis sie gelingt).
+    await act({ type: 'combat.next' });
+    const grapple = { type: 'combat.maneuver', maneuver: 'grapple', targetId: ghoul } as const;
+    const held = () =>
+      g.messages.some((m) => m.type === 'message' && m.item.i18n?.key === 'logGrappleOk');
+    for (let i = 0; i < 40 && !held(); i++) {
+      await act(grapple);
+      await g.settle(g.messages.length);
+    }
+    expect(held()).toBe(true);
+    await act({ type: 'combat.next' });
+    const tried = g.next(logged(['logEscapeOk', 'logEscapeFail', 'logEscapeUnknown']));
+    expect(await act({ type: 'combat.maneuver', maneuver: 'escape' })).toBeNull();
+    const m = (await tried) as { item: { i18n?: { key: string } | null } };
+    expect(m.item.i18n?.key).not.toBe('logEscapeUnknown');
   });
 
   it('Gruppe zusammen: alle lesen alles, auch Angriffe', async () => {

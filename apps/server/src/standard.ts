@@ -106,6 +106,12 @@ export function actorId(ctx: CombatCtx, c: Combatant): string | null {
   return (mine.find((t) => t.id === c.tokenId) ?? mine[0])?.id ?? c.tokenId ?? c.characterId;
 }
 
+/** Geheim, wenn der Eintrag oder die handelnde Figur (nicht ihr Zwilling anderswo) verdeckt ist. */
+export function actorSecret(ctx: CombatCtx, c: Combatant): boolean {
+  const self = ownTokens(ctx, c).length ? actorId(ctx, c) : c.tokenId;
+  return ctx.rooms.combatantSecret(ctx.adv.id, { hidden: c.hidden, tokenId: self });
+}
+
 /** Ziel fürs Helfen: muss existieren, für Spieler sichtbar und direkt neben dem Helfer sein. */
 function helpTarget(ctx: CombatCtx, c: Combatant, targetId: string | undefined): Token {
   if (!targetId) throw new ActionError('helpTarget');
@@ -189,7 +195,7 @@ export function standardAction(
       sheet?.id ?? cur.tokenId,
       msg.readied.label,
       `ready-${cur.id}`,
-      ctx.rooms.combatantSecret(ctx.adv.id, cur) || !!readied.secret,
+      actorSecret(ctx, cur) || !!readied.secret,
       true,
     );
   return next;
@@ -270,7 +276,7 @@ function announce(
 ): void {
   const advId = ctx.adv.id;
   const secret =
-    ctx.rooms.combatantSecret(advId, cur) ||
+    actorSecret(ctx, cur) ||
     (!!target && ctx.rooms.combatantSecret(advId, { hidden: false, tokenId: target.id })) ||
     ((msg.action === 'ready' || msg.action === 'hide') && !playerSide(ctx, cur, sheet));
   const what = msg.action === 'ready' ? (msg.readied?.label ?? '') : '';
@@ -392,7 +398,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     rng,
   );
   const side = playerSide(ctx, cur, sheet);
-  const secret = ctx.rooms.combatantSecret(ctx.adv.id, cur) || !side;
+  const secret = actorSecret(ctx, cur) || !side;
   ctx.post({
     kind: 'roll',
     text: 'Verstecken (Heimlichkeit)',
