@@ -1,5 +1,6 @@
 import {
   MACRO_COMMAND_MAX,
+  WHISPER_GM,
   addDice,
   actionArea,
   characterQuickRolls,
@@ -20,6 +21,7 @@ import { fieldRollExpression, fieldRollTarget } from '@vtt/shared/sheets';
 import { slotChoice, upcastAttack } from '../components/QuickRollButtons';
 import { sheetText, t, type TextKey } from '../i18n';
 import { attackTargets, quickAttack } from './attack';
+import { isPlainChat } from './chatCommands';
 import { sendChatInput } from './chatSend';
 import { checkSheets, requestCheck } from './check';
 import { castSpell, quickSave, saveTargets } from './save';
@@ -65,7 +67,8 @@ function requestTargets(s: GameState, m: Extract<Macro, { kind: 'request' }>): s
 export function macroProblem(s: GameState, m: Macro): TextKey | null {
   switch (m.kind) {
     case 'command':
-      return null;
+      // Empfänger weg: nie ersatzweise an alle schicken.
+      return !m.to || m.to === WHISPER_GM || s.players[m.to] ? null : 'macroGone';
     case 'table':
       return s.rollTables[m.tableId]?.rows.length ? null : 'macroGone';
     case 'request':
@@ -173,7 +176,7 @@ export function runMacro(m: Macro): boolean {
   }
   switch (m.kind) {
     case 'command':
-      return sendChatInput(m.text, currentSpeaker());
+      return sendChatInput(m.text, currentSpeaker(), m.to);
     case 'table':
       // Vorschlag erscheint im Reiter „Tabellen“ (dort übernehmen oder neu würfeln).
       s.setSidebarTab('tables');
@@ -211,11 +214,16 @@ export const tableMacro = (tableId: string, name: string, hidden: boolean): Macr
 });
 
 /** Chat-Eingabe als Makro; bei `/r W20+5 Angriff` heißt es „Angriff“, sonst wie die Eingabe. */
-export function commandMacro(text: string): Macro | null {
+export function commandMacro(text: string, to?: string): Macro | null {
   const input = text.trim();
   if (!input || input.length > MACRO_COMMAND_MAX) return null;
   const named = /^\/(?:r|roll|gr|gmroll)\s+\S+\s+([^\d+\-\s].*)$/i.exec(input);
-  return { kind: 'command', label: macroLabel(named?.[1] ?? input), text: input };
+  return {
+    kind: 'command',
+    label: macroLabel(named?.[1] ?? input),
+    text: input,
+    ...(to && isPlainChat(input) ? { to } : {}),
+  };
 }
 
 export interface MacroGroup {
@@ -259,8 +267,10 @@ export function macroHint(s: GameState, m: Macro): string {
   const problem = macroProblem(s, m);
   if (problem) return t(problem);
   switch (m.kind) {
-    case 'command':
-      return m.text;
+    case 'command': {
+      const name = m.to === WHISPER_GM ? t('asGm') : m.to && s.players[m.to]?.name;
+      return name ? `${t('whisperToName', { name })}: ${m.text}` : m.text;
+    }
     case 'table':
       return `${t('tabTables')}: ${s.rollTables[m.tableId]!.name}`;
     case 'request':

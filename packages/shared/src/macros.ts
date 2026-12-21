@@ -36,6 +36,8 @@ export const macroSchema = z.discriminatedUnion('kind', [
     kind: z.literal('command'),
     label,
     text: z.string().trim().min(1).max(MACRO_COMMAND_MAX),
+    /** Flüster-Empfänger (Spieler-ID bzw. `gm`) für Text ohne Befehl; fehlt = an alle. */
+    to: id.optional(),
   }),
   /** Probe vom eigenen Bogen (Fertigkeit, Attribut, Rettungswurf). */
   z.object({ kind: z.literal('check'), label, characterId: id, field: fieldKey }),

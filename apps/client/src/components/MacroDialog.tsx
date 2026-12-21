@@ -28,7 +28,8 @@ export function MacroDialog({
 
   const picked = (value: string): Macro | null => {
     if (value === KEEP) return macro;
-    if (value === COMMAND) return commandMacro(text);
+    if (value === COMMAND)
+      return commandMacro(text, macro?.kind === 'command' ? macro.to : undefined);
     const [g, i] = value.split('.').map(Number);
     return groups[g!]?.macros[i!] ?? null;
   };

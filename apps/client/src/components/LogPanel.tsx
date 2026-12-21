@@ -13,7 +13,6 @@ import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/di
 import { api } from '../lib/api';
 import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
 import { send } from '../lib/socket';
-import { withRecipient } from '../lib/chatCommands';
 import { sendChatInput } from '../lib/chatSend';
 import { macroDragProps } from '../lib/macroDrag';
 import { commandMacro } from '../lib/macros';
@@ -526,9 +525,7 @@ export function LogPanel() {
             type="submit"
             className="secondary"
             title={t('macroDragChat')}
-            {...macroDragProps(() =>
-              commandMacro(withRecipient(chat, whisper, Object.values(players))),
-            )}
+            {...macroDragProps(() => commandMacro(chat, whisper))}
           >
             {t('send')}
           </button>

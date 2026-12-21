@@ -78,6 +78,17 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await expect(log).toHaveCount(2);
   await expect(log.last()).toContainText('Feuer');
 
+  // Text mit gewähltem Flüster-Empfänger bleibt auch als Makro geflüstert.
+  await player.locator('.whisper-select').selectOption('gm');
+  await player.locator('#chat-input').fill('Geheim');
+  await dragToSlot(player, player.getByRole('button', { name: 'Senden', exact: true }), 5);
+  await expect(log).toHaveCount(2);
+  await player.locator('.whisper-select').selectOption('');
+  await player.locator('#chat-input').fill('');
+  await slot(player, 5).click();
+  await expect(log).toHaveCount(3);
+  await expect(log.last()).toHaveClass(/msg-whisper/);
+
   // Probe aus der Auswahl, dann Plätze tauschen.
   await slot(player, 2).click();
   await player.getByLabel('Was', { exact: true }).selectOption({ label: 'Wahrnehmung' });
@@ -86,7 +97,7 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await expect(slot(player, 3)).toContainText('Wahrnehmung');
   await expect(slot(player, 2)).toHaveClass(/empty/);
   await slot(player, 3).click();
-  await expect(log).toHaveCount(3);
+  await expect(log).toHaveCount(4);
   await expect(log.last()).toContainText('Wahrnehmung');
 
   // Bleibt nach dem Neuladen; im Eingabefeld lösen die Tasten nichts aus.
@@ -95,7 +106,7 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await player.locator('#chat-input').focus();
   await player.keyboard.press('Shift+Digit1');
   await expect(player.locator('#chat-input')).not.toHaveValue('');
-  await expect(log).toHaveCount(3);
+  await expect(log).toHaveCount(4);
 
   // SL: eigene, leere Leiste; Tabelle ziehen und würfeln.
   const gm = await gmCtx.newPage();

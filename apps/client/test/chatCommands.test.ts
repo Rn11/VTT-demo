@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseChatCommand, withRecipient } from '../src/lib/chatCommands';
+import { isPlainChat, parseChatCommand } from '../src/lib/chatCommands';
 
 const players = [
   { id: 'p1', name: 'Alex' },
@@ -77,19 +77,11 @@ describe('parseChatCommand', () => {
   });
 });
 
-describe('withRecipient', () => {
-  const players = [{ id: 'p1', name: 'Alex' }];
-  it('schreibt den gewählten Empfänger in den Befehl', () => {
-    expect(withRecipient('Psst', 'p1', players)).toBe('/w Alex Psst');
-    expect(withRecipient('Psst', 'gm', players)).toBe('/gm Psst');
-    expect(withRecipient('Psst', '', players)).toBe('Psst');
-  });
-  it('fehlender Empfänger wird nie zu einer Nachricht an alle', () => {
-    const text = withRecipient('Psst', 'weg', players);
-    expect(parseChatCommand(text, players).kind).toBe('notice');
-  });
-  it('lässt Würfe und eigene Empfänger unverändert', () => {
-    expect(withRecipient('/r W20', 'p1', players)).toBe('/r W20');
-    expect(withRecipient('/gm Hilfe', 'p1', players)).toBe('/gm Hilfe');
+describe('isPlainChat', () => {
+  it('unterscheidet Text von Befehlen', () => {
+    expect(isPlainChat('Psst')).toBe(true);
+    expect(isPlainChat(' //wörtlich')).toBe(true);
+    expect(isPlainChat('/r W20')).toBe(false);
+    expect(isPlainChat(' /gm Hilfe')).toBe(false);
   });
 });
