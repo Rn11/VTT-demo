@@ -298,6 +298,29 @@ describe('Gruppe aufteilen', () => {
     expect(texts(await b.settle(sinceB))).toEqual([]);
   });
 
+  it('Zauberfläche: Wirken und Treffer stehen nur im Protokoll der Spieler dort', async () => {
+    const { g, a, b, ghoul, crypt, pid, token } = await splitUp();
+    const hero = await token(crypt, 'Alrik', pid('Alex'));
+    const sinceB = b.messages.length;
+    const cast = a.next(isMsg('Todeswolke'));
+    g.send({
+      type: 'area.cast',
+      label: 'Todeswolke',
+      as: ghoul,
+      at: { x: 900, y: 100 },
+      cells: 2,
+      affects: 'all',
+      effect: { ability: 'con', dc: 15, half: true, damage: '5', damageType: 'poison' },
+      rounds: 100,
+      concentration: true,
+    });
+    await cast;
+    const hit = a.next((m) => m.type === 'message' && m.item.i18n?.key === 'logArea');
+    a.send({ type: 'token.move', id: hero, x: 900, y: 100 });
+    await hit;
+    expect(texts(await b.settle(sinceB))).toEqual([]);
+  });
+
   it('Gespräch und freie Würfe erreichen weiter alle; NSC der Nebenszene sprechen nur dort', async () => {
     const { g, a, b, ghoul } = await splitUp();
     const chat = b.next(isMsg('Wo seid ihr?'));

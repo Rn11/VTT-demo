@@ -37,6 +37,7 @@ export * from './recharge';
 export * from './upcast';
 export * from './concentration';
 export * from './buffs';
+export * from './areas';
 export * from './advantage';
 export * from './deathsave';
 export * from './damage';

@@ -128,8 +128,9 @@ export function pasteTokens(
       if (!row) return [];
       const sheetId = row.character_id === null ? null : String(row.character_id);
       const sheet = sheetId ? getOne(db, 'characters', toCharacter, sheetId, advId) : null;
-      // Dauerwirkungen und Beschwörung hängen an Konzentration bzw. Zauber des Originals.
-      const base: Row = { ...row, scene_id: scene.id, x, y, locked: 0, buffs: '[]', summon: null };
+      // Dauerwirkungen, Auren und Beschwörung hängen an Konzentration bzw. Zauber des Originals.
+      const own: Row = { locked: 0, buffs: '[]', areas: '[]', summon: null };
+      const base: Row = { ...row, ...own, scene_id: scene.id, x, y };
       const paste = (change: Row, characterId: string | null) => [
         {
           tokenId: insertCopy(db, 'tokens', { ...base, ...change, character_id: characterId }),

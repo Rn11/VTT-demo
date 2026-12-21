@@ -26,6 +26,8 @@ import {
   SENSES,
   applyHpChange,
   applyDefense,
+  saveDamage,
+  TOKEN_HP_MAX,
   isTemplateId,
   nextTrack,
   pauseChannel,
@@ -125,6 +127,16 @@ import {
 } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
+import {
+  auraSaveTerm,
+  moveHits,
+  planArea,
+  removeArea,
+  stillHits,
+  turnStartHits,
+  dropAreas,
+  type AreaHit,
+} from './areas';
 import { handlePin, type PinMessage } from './pins';
 import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
@@ -137,7 +149,7 @@ import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { deathAfterHp, rollDeathSave } from './deathsave';
 import { requestCheck, rollChecks } from './checks';
-import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
+import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { markRecharge, spendResist } from './legendary';
 import { castReaction, reactionsFor } from './reactions';
@@ -153,6 +165,7 @@ import {
   holdsReadied,
   noteConcentrationEffects,
   concentrationKeyFor,
+  endConcentrationFor,
   startConcentration,
   syncConcentration,
 } from './concentration';
@@ -370,10 +383,79 @@ function sheetConcentration(ctx: Ctx, before: Character, hp: unknown, conditions
   concentrationDamage(cc, before.id, old - now, now, serverRng);
 }
 
-function finishSaves(
-  ctx: Ctx,
-  updated: { message: Message; failed: string[]; resisted: string[] },
+function finishSaves(ctx: Ctx, updated: RolledSaves): void {
+  settleSaves(ctx, updated);
+  if (updated.message.save?.auto) applySaveDamage(ctx, updated);
+}
+
+/** Zauberfläche: Schaden nach dem Rettungswurf sofort abziehen (Abwehr rechnet hpDelta ein). */
+function applySaveDamage(ctx: Ctx, { message, rolled }: RolledSaves): void {
+  const { save, roll } = message;
+  if (!save || !roll) return;
+  const gm: Conn = { ...ctx.conn, viewer: SERVER_GM };
+  for (const x of rolled) {
+    const amount = saveDamage(roll.total, save.half, x.outcome) ?? 0;
+    if (amount <= 0) continue;
+    runAction(ctx.db, ctx.rooms, gm, {
+      type: 'token.hpDelta',
+      ids: [x.tokenId],
+      delta: -Math.min(amount, TOKEN_HP_MAX),
+      ...(save.damageType ? { damageType: save.damageType } : {}),
+    });
+  }
+  // Konzentration kann dabei geendet haben: Kampfstand neu lesen.
+  const fresh = getAdventure(ctx.db, ctx.adv.id);
+  if (fresh) ctx.adv = { ...ctx.adv, combat: fresh.combat };
+}
+
+/** Zauberflächen treffen: je Figur ein Rettungswurf im Protokoll; NSC würfeln sofort. */
+function applyAreaHits(ctx: Ctx, list: readonly AreaHit[]): void {
+  const { db, rooms } = ctx;
+  const advId = ctx.adv.id;
+  for (const hit of list) {
+    // Ein früherer Treffer kann Figur oder Fläche entfernt haben.
+    if (!stillHits({ db, advId }, hit)) continue;
+    const { area, effect, token } = hit;
+    const saveCtx = {
+      db,
+      advId,
+      activeSceneId: token.sceneId,
+      viewer: GM_SERVER,
+      combat: ctx.adv.combat,
+    };
+    const { roll, save } = castSpell(saveCtx, { ...effect, targetIds: [token.id] }, serverRng);
+    const name = area.hidden ? '?' : area.name;
+    const msg = addMessage(ctx, {
+      kind: roll ? 'roll' : 'chat',
+      text: name,
+      i18n: { key: 'logArea', params: { name, token: token.name } },
+      roll,
+      save: { ...save, auto: true, source: area.castId },
+      hidden: rooms.combatantSecret(advId, { hidden: false, tokenId: token.id }),
+      sceneId: token.sceneId,
+      about: token.id,
+      characterName: null,
+      target: null,
+    });
+    const updated = rollSaves(saveCtx, msg.id, npcTargets(saveCtx, save.targets), serverRng);
+    if (updated) finishSaves(ctx, updated);
+  }
+}
+
+/** Nach Zugwechsel bzw. Bewegung: Wirkung der Zauberflächen auslösen. */
+function triggerAreas(
+  db: Db,
+  rooms: Rooms,
+  conn: Conn,
+  find: (c: { db: Db; advId: string; combat: Combat }) => AreaHit[],
 ): void {
+  const adv = getAdventure(db, conn.adventureId);
+  if (!adv) return;
+  const list = find({ db, advId: adv.id, combat: adv.combat });
+  if (list.length) applyAreaHits({ db, rooms, conn: { ...conn, viewer: SERVER_GM }, adv }, list);
+}
+
+function settleSaves(ctx: Ctx, updated: RolledSaves): void {
   const { db, rooms, adv } = ctx;
   rooms.broadcastMessage(adv.id, updated.message);
   // Legendäre Resistenz verbraucht.
@@ -392,11 +474,14 @@ function finishSaves(
   if (!result?.condition || updated.failed.length === 0) return;
   const condCtx = conditionCtxOf(ctx);
   // Verdeckter Wurf: Zauber-/Angriffsname bleibt SL-Wissen, Effekt heißt neutral.
-  const label = updated.message.hidden ? '?' : updated.message.text;
+  // Zauberflächen bringen ihren Namen schon passend mit (muss zur Konzentration passen).
+  const label = updated.message.hidden && !result.auto ? '?' : updated.message.text;
   const before = ctx.adv.combat;
   const combat = applyFailedSaves(condCtx, before, result, label, updated.failed);
-  noteConcentrationEffects(condCtx, updated.message.id, result.condition, updated.failed);
+  const castId = result.source ?? updated.message.id;
+  noteConcentrationEffects(condCtx, castId, result.condition, updated.failed);
   if (combat === before) return;
+  ctx.adv = { ...ctx.adv, combat };
   db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(JSON.stringify(combat), adv.id);
   rooms.broadcastCombat(adv.id, combat);
 }
@@ -554,9 +639,30 @@ function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
   return list;
 }
 
-export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
-  withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
+/** Abgeschlossene Bewegungen einer Aktion mit ihrem Weg ab der jetzigen Stelle. */
+function movesOf(
+  db: Db,
+  advId: string,
+  msg: ClientMessage,
+): { id: string; path: { x: number; y: number }[] }[] {
+  const moves =
+    msg.type === 'token.moveMany' ? msg.moves : msg.type === 'token.move' && !msg.drag ? [msg] : [];
+  return moves.flatMap(({ id, x, y, path }) => {
+    const from = getOne(db, 'tokens', toToken, id, advId);
+    return from ? [{ id, path: [{ x: from.x, y: from.y }, ...(path ?? []), { x, y }] }] : [];
+  });
 }
+
+export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
+  const moves = movesOf(db, conn.adventureId, msg);
+  withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
+  if (msg.type === 'combat.start' || msg.type === 'combat.next')
+    triggerAreas(db, rooms, conn, turnStartHits);
+  for (const { id, path } of moves) triggerAreas(db, rooms, conn, (c) => moveHits(c, id, path));
+}
+
+/** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */
+const SERVER_GM: Conn['viewer'] = { role: 'gm', gmId: '', name: 'Spielleitung' };
 
 /** Szene für Aktionen der SL: die der Figur, als die sie handelt, sonst die aktive. */
 function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage): string | null {
@@ -1703,7 +1809,8 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
           m.rollKind === 'check' && m.field !== undefined && who.armorDis.includes(m.field);
         return (
           exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis) +
-          (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as)))
+          (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as))) +
+          (m.rollKind === 'save' ? auraSaveTerm({ db, advId }, m.as) : '')
         );
       };
       try {
@@ -1858,6 +1965,47 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       const cc = conditionCtxOf(ctx);
       startConcentration(cc, msg.as, msg.label, sent.id, hidden);
       applyBuff(cc, casterKeyOf({ db, advId }, msg.as), msg.buff, targets, hidden);
+      return;
+    }
+    case 'area.cast': {
+      const characterName = speakerName(ctx, msg.as);
+      const cc = conditionCtxOf(ctx);
+      try {
+        const plan = planArea(
+          { ...cc, activeSceneId: adv.activeSceneId, viewer: conn.viewer },
+          msg,
+        );
+        // Dauerhafte Merkmale (Aura des Schutzes) kosten keine Aktion.
+        const passive = !msg.effect && !msg.concentration;
+        const spent = passive ? null : planSpend(econ, msg.as, msg.cost ?? 'action');
+        const slot = spendForRoll(usesCtx, msg.as, msg.use);
+        if (spent) commitCombat(spent);
+        rechargeUsed(msg.as, msg.label);
+        const hidden = Boolean(msg.hidden);
+        const sent = addMessage(ctx, {
+          kind: 'chat',
+          text: msg.label,
+          roll: null,
+          hidden,
+          characterName,
+          target: null,
+          sceneId: adv.activeSceneId,
+          reactions: reactionsFor(reactionCtx(), { roll: null, hidden }, msg.as, slot),
+        });
+        if (msg.concentration) startConcentration(cc, msg.as, msg.label, sent.id, hidden);
+        plan.place(sent.id);
+      } catch (err) {
+        if (err instanceof DiceError)
+          throw new ActionError('diceExpression', { ...err.params, reason: err.code });
+        throw err;
+      }
+      return;
+    }
+    case 'area.remove': {
+      const cc = conditionCtxOf(ctx);
+      const castId = removeArea({ ...cc, viewer: conn.viewer }, msg.id);
+      endConcentrationFor(cc, castId);
+      dropAreas(cc, castId);
       return;
     }
     case 'reaction.cast': {
