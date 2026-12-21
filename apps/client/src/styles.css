@@ -318,6 +318,11 @@ label.check {
   width: 80px !important;
 }
 
+.journal-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .badge {
   display: inline-block;
   background: var(--crimson);
@@ -983,8 +988,31 @@ button.clock-face {
 }
 .log-tools {
   display: flex;
+  gap: 6px;
   justify-content: flex-end;
   padding: 0 0 4px;
+}
+.stats-scroll {
+  overflow-x: auto;
+}
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.stats-table :is(th, td) {
+  padding: 4px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--gold-lo);
+}
+.stats-table thead th {
+  font-size: 0.85rem;
+}
+.stats-table thead th[colspan] {
+  text-align: center;
+}
+.stats-table :is(tbody th, thead tr:first-child th:first-child) {
+  text-align: left;
 }
 .msg-head {
   display: flex;
@@ -1278,6 +1306,22 @@ button.clock-face {
 .image-picker select {
   flex: 1;
   min-width: 140px;
+}
+.crop-dialog canvas {
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 6px;
+  background: #15100b;
+  cursor: grab;
+  touch-action: none;
+}
+.crop-dialog canvas:active {
+  cursor: grabbing;
+}
+.crop-dialog canvas:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 .upload {
   display: inline-flex;
@@ -3648,6 +3692,52 @@ button {
 .scene-players .dot {
   width: 8px;
   height: 8px;
+}
+
+/* Terminplanung (#102) */
+.session-card,
+.session-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.session-card p {
+  margin: 0;
+}
+.session-when {
+  font-size: 1.05rem;
+}
+.session-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.session-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.88rem;
+}
+.session-answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.session-answers .chip {
+  padding: 1px 8px;
+  font-size: 0.85rem;
+}
+.session-answers .yes {
+  border-color: var(--success);
+}
+.session-answers .maybe {
+  border-color: var(--warn);
+}
+.session-answers .no {
+  border-color: var(--crimson);
 }
 
 /* Makroleiste (#95): zehn Plätze unten über der Karte */

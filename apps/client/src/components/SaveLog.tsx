@@ -54,7 +54,9 @@ export function SaveLog({ messageId, save, damage }: Props) {
     const n = rawOf(x);
     return n === null ? null : applyDefense(n, x.defense);
   };
+  // Zauberflächen: Schaden hat der Server schon abgezogen.
   const applicable = (x: SaveTarget) => {
+    if (save.auto) return false;
     const n = amountOf(x);
     return (
       isGm && n !== null && n > 0 && withHp.includes(x.tokenId) && !applied.includes(x.tokenId)
@@ -108,6 +110,12 @@ export function SaveLog({ messageId, save, damage }: Props) {
                 <span className="muted" data-testid="save-damage">
                   {' '}
                   → {n}
+                </span>
+              )}
+              {save.auto && n !== null && n > 0 && (
+                <span className="muted" data-testid="save-auto">
+                  {' '}
+                  ✓ {t('saveAuto')}
                 </span>
               )}
               {mayRoll.includes(x.tokenId) && (

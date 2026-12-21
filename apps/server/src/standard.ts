@@ -26,6 +26,7 @@ import {
 } from '@vtt/shared';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
+import { linkedTokens } from './hplink';
 import { combatantSheet, speakerCombatant, spendFor, type EconomyCtx } from './economy';
 import { spendForRoll } from './uses';
 import { endReadied, startConcentration } from './concentration';
@@ -76,6 +77,41 @@ export function ownTokens(ctx: CombatCtx, c: Combatant): Token[] {
   );
 }
 
+/**
+ * Kontext auf der Szene der handelnden Figur (Gruppe aufgeteilt). Spieler handeln immer auf ihrer
+ * eigenen Szene. SL: Hat der Teilnehmer Figuren auf mehreren Szenen, zählt die des Ziels, dann die
+ * des Besitzers, dann die der eingetragenen Figur. Ohne Figur auf der Karte: Szene des Ziels.
+ */
+export function onActorScene(ctx: CombatCtx, c: Combatant, targetId?: string): CombatCtx {
+  if (ctx.conn.viewer.role !== 'gm') return ctx;
+  const { db, adv, rooms } = ctx;
+  const token = (id: string) => getOne(db, 'tokens', toToken, id, adv.id);
+  const own = c.tokenId ? token(c.tokenId) : undefined;
+  const sheetId = c.characterId;
+  const sheet = sheetId ? getOne(db, 'characters', toCharacter, sheetId, adv.id) : undefined;
+  const linked = sheetId ? linkedTokens(db, adv.id, sheetId) : [];
+  const scenes = [...(own ? [own] : []), ...linked].map((t) => t.sceneId);
+  const near = targetId ? token(targetId)?.sceneId : undefined;
+  const owner = sheet?.ownerPlayerId;
+  const home = owner ? rooms.sceneOfPlayer(adv.id, owner) : null;
+  const sceneId = scenes.length
+    ? [near, home, own?.sceneId, adv.activeSceneId].find((s) => !!s && scenes.includes(s))
+    : near;
+  return { ...ctx, adv: { ...adv, activeSceneId: sceneId ?? scenes[0] ?? adv.activeSceneId } };
+}
+
+/** Handelnde Figur fürs Protokoll: die auf der Szene der Handlung, sonst der Eintrag selbst. */
+export function actorId(ctx: CombatCtx, c: Combatant): string | null {
+  const mine = ownTokens(ctx, c);
+  return (mine.find((t) => t.id === c.tokenId) ?? mine[0])?.id ?? c.tokenId ?? c.characterId;
+}
+
+/** Geheim, wenn der Eintrag oder die handelnde Figur (nicht ihr Zwilling anderswo) verdeckt ist. */
+export function actorSecret(ctx: CombatCtx, c: Combatant): boolean {
+  const self = ownTokens(ctx, c).length ? actorId(ctx, c) : c.tokenId;
+  return ctx.rooms.combatantSecret(ctx.adv.id, { hidden: c.hidden, tokenId: self });
+}
+
 /** Ziel fürs Helfen: muss existieren, für Spieler sichtbar und direkt neben dem Helfer sein. */
 function helpTarget(ctx: CombatCtx, c: Combatant, targetId: string | undefined): Token {
   if (!targetId) throw new ActionError('helpTarget');
@@ -115,11 +151,12 @@ const rng = (sides: number) => randomInt(1, sides + 1);
 
 /** Standardaktion ausführen; liefert den neuen Kampfstand (Aufrufer speichert). */
 export function standardAction(
-  ctx: CombatCtx,
+  base: CombatCtx,
   combat: Combat,
   cur: Combatant,
   msg: StandardMessage,
 ): Combat {
+  const ctx = onActorScene(base, cur, msg.action === 'help' ? msg.targetId : undefined);
   const isGm = ctx.conn.viewer.role === 'gm';
   const ectx: EconomyCtx = { db: ctx.db, advId: ctx.adv.id, combat, isGm };
   const sheet = combatantSheet(ectx, cur);
@@ -158,7 +195,7 @@ export function standardAction(
       sheet?.id ?? cur.tokenId,
       msg.readied.label,
       `ready-${cur.id}`,
-      ctx.rooms.combatantSecret(ctx.adv.id, cur) || !!readied.secret,
+      actorSecret(ctx, cur) || !!readied.secret,
       true,
     );
   return next;
@@ -239,7 +276,7 @@ function announce(
 ): void {
   const advId = ctx.adv.id;
   const secret =
-    ctx.rooms.combatantSecret(advId, cur) ||
+    actorSecret(ctx, cur) ||
     (!!target && ctx.rooms.combatantSecret(advId, { hidden: false, tokenId: target.id })) ||
     ((msg.action === 'ready' || msg.action === 'hide') && !playerSide(ctx, cur, sheet));
   const what = msg.action === 'ready' ? (msg.readied?.label ?? '') : '';
@@ -256,7 +293,7 @@ function announce(
       i18n: { key: what ? 'logReadyWhat' : LOG_KEY[msg.action], params },
       roll: null,
       hidden: secret,
-      about: cur.tokenId ?? cur.characterId,
+      about: actorId(ctx, cur),
       characterName: null,
       target: null,
     },
@@ -361,14 +398,14 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     rng,
   );
   const side = playerSide(ctx, cur, sheet);
-  const secret = ctx.rooms.combatantSecret(ctx.adv.id, cur) || !side;
+  const secret = actorSecret(ctx, cur) || !side;
   ctx.post({
     kind: 'roll',
     text: 'Verstecken (Heimlichkeit)',
     i18n: { key: 'hideRoll', params: {} },
     roll,
     hidden: secret,
-    about: cur.tokenId ?? cur.characterId,
+    about: actorId(ctx, cur),
     characterName: cur.name,
     target: null,
   });
@@ -386,7 +423,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     i18n: { key: ok ? 'logHideOk' : 'logHideSeen', params },
     roll: null,
     hidden: secret,
-    about: cur.tokenId ?? cur.characterId,
+    about: actorId(ctx, cur),
     characterName: null,
     target: null,
   });

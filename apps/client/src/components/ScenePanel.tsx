@@ -1,5 +1,12 @@
 import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
-import { SCENE_PARTICLES, WEATHERS, type Player, type Token } from '@vtt/shared';
+import {
+  SCENE_PARTICLES,
+  STANCES,
+  WEATHERS,
+  type Player,
+  type Stance,
+  type Token,
+} from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
@@ -7,6 +14,8 @@ import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { mapCenter } from './MapView';
 import { freeTokenSpot } from '../lib/tokenPlacement';
+import { TokenImagePicker } from './TokenImagePicker';
+import { tokenRing } from '../lib/tokenRing';
 import { TokenExtras } from './TokenExtras';
 import { LibraryPicker } from './LibraryPicker';
 import {
@@ -19,6 +28,7 @@ import {
   useAssets,
 } from './ui';
 import { Icon } from './Icon';
+import { SceneMoodSettings } from './SceneMoodSettings';
 import { UvttImport } from './UvttImport';
 
 const MapBuilder = lazy(() =>
@@ -292,6 +302,7 @@ function TokenForm({ token }: { token?: Token }) {
   const [hidden, setHidden] = useState(token?.hidden ?? false);
   const [owner, setOwner] = useState(token?.ownerPlayerId ?? '');
   const [assetId, setAssetId] = useState<string | null>(token?.assetId ?? null);
+  const [stance, setStance] = useState<Stance>(token?.stance ?? 'none');
 
   // Nur bei echten Eigenschaftsänderungen übernehmen, nicht bei jeder Bewegung der Figur.
   const tokenKey = token
@@ -302,6 +313,7 @@ function TokenForm({ token }: { token?: Token }) {
         token.hidden,
         token.ownerPlayerId,
         token.assetId,
+        token.stance,
       ])
     : '';
   useEffect(() => {
@@ -312,6 +324,7 @@ function TokenForm({ token }: { token?: Token }) {
     setHidden(token.hidden);
     setOwner(token.ownerPlayerId ?? '');
     setAssetId(token.assetId);
+    setStance(token.stance);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenKey]);
 
@@ -330,6 +343,7 @@ function TokenForm({ token }: { token?: Token }) {
         hidden,
         ownerPlayerId: owner || null,
         assetId,
+        stance,
       });
       return;
     }
@@ -347,6 +361,7 @@ function TokenForm({ token }: { token?: Token }) {
       hidden,
       ownerPlayerId: owner || null,
       assetId,
+      stance,
       x: Math.round(x),
       y: Math.round(y),
     });
@@ -379,7 +394,11 @@ function TokenForm({ token }: { token?: Token }) {
       </div>
       <label>
         {t('image')}
-        <ImagePicker value={assetId} onChange={setAssetId} />
+        <TokenImagePicker
+          value={assetId}
+          onChange={setAssetId}
+          ring={tokenRing({ color, stance }, players.find((p) => p.id === owner)?.color ?? null)}
+        />
       </label>
       <div className="row">
         <label className="inline grow">
@@ -398,6 +417,18 @@ function TokenForm({ token }: { token?: Token }) {
           {t('hiddenToken')}
         </label>
       </div>
+      {!owner && (
+        <label className="inline" title={t('tokenStanceHint')}>
+          <span className="nowrap">{t('tokenStance')}</span>
+          <select value={stance} onChange={(e) => setStance(e.target.value as Stance)}>
+            {STANCES.map((s) => (
+              <option key={s} value={s}>
+                {t(`stance_${s}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="row end">
         {token && (
           <button
@@ -458,6 +489,7 @@ export function ScenePanel() {
     <div className="panel">
       <Scenes />
       <SceneSettings />
+      <SceneMoodSettings />
       {hasScene && (
         <Section title={selected ? `${t('selectedToken')}: ${selected.name}` : t('newToken')}>
           {selected ? <TokenForm key={selected.id} token={selected} /> : <TokenForm key="new" />}

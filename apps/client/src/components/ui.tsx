@@ -72,11 +72,14 @@ export function ImagePicker({
   value,
   onChange,
   label,
+  actions,
 }: {
   value: string | null;
   onChange: (id: string | null) => void;
   /** Name für Screenreader, wenn kein umgebendes <label> da ist. */
   label?: string;
+  /** Ersetzt den Hochladen-Knopf (z. B. mit Zuschnitt). */
+  actions?: ReactNode;
 }) {
   const images = useAssets('image');
   return (
@@ -94,11 +97,13 @@ export function ImagePicker({
         ))}
       </select>
       {value && <img src={assetUrl(value, true)} alt="" className="thumb-small" />}
-      <UploadButton
-        accept={IMAGE_ACCEPT}
-        label={t('uploadImage')}
-        onUploaded={(a) => onChange(a.id)}
-      />
+      {actions ?? (
+        <UploadButton
+          accept={IMAGE_ACCEPT}
+          label={t('uploadImage')}
+          onUploaded={(a) => onChange(a.id)}
+        />
+      )}
     </div>
   );
 }

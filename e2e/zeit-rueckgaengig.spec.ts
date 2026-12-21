@@ -57,7 +57,9 @@ test('Rückgängig/Wiederholen: SL nimmt Figur per Strg+Z zurück', async ({ bro
   );
   ws.close();
   await expect(undo).toBeEnabled();
-  await expect.poll(() => tokenCount(player)).toBe(1);
+  // Erster Zugriff nach dem Laden: der Start der Karte (Software-WebGL) blockiert die Seite
+  // auf langsamen CI-Rechnern über 5 s, die Figur ist dann längst angekommen.
+  await expect.poll(() => tokenCount(player), { timeout: 20_000 }).toBe(1);
 
   await gm.getByTestId('map').click({ position: { x: 600, y: 400 } });
   await gm.keyboard.press('Control+z');

@@ -10,6 +10,7 @@ import {
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
+import { cleanSceneMood } from './sceneMood';
 import { toAsset, type AssetRow } from './repo';
 
 export class AssetError extends CodedError {}
@@ -242,6 +243,12 @@ export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   db.prepare('UPDATE tokens SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE handouts SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
+  if (row.kind === 'audio') {
+    const scenes = db
+      .prepare('SELECT id FROM scenes WHERE adventure_id = ? AND instr(mood, ?) > 0')
+      .all(row.adventureId, row.id) as { id: string }[];
+    for (const s of scenes) cleanSceneMood(db, row.adventureId, s.id);
+  }
   for (const rel of [row.file, row.thumb, animationFile(row)])
     if (rel) fs.rmSync(assetPath(dataDir, rel), { force: true });
 }

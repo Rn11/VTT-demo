@@ -1,4 +1,5 @@
 import {
+  GROUP_EYES,
   darkSight,
   exploredFits,
   exploreSight,
@@ -56,6 +57,8 @@ export function exploreScene(
   tokens: readonly Token[],
   /** Nur Spieler, die diese Szene gerade sehen (Gruppe aufgeteilt). */
   include: (playerId: string) => boolean = () => true,
+  /** Zuschauer auf der Szene: erkunden mit den Augen der ganzen Gruppe. */
+  spectators: readonly string[] = [],
 ): Map<string, Explored> {
   const changed = new Map<string, Explored>();
   if (scene.darkness <= 0) return changed;
@@ -66,8 +69,11 @@ export function exploreScene(
       .filter(include),
   );
   const reach = sightReach(scene);
-  for (const playerId of players) {
-    const sight = darkSight(playerDarkView(scene, tokens, playerId), reach);
+  if (players.size === 0) return changed;
+  const eyes = new Map([...players].map((id) => [id, id]));
+  for (const id of spectators) eyes.set(id, GROUP_EYES);
+  for (const [playerId, eye] of eyes) {
+    const sight = darkSight(playerDarkView(scene, tokens, eye), reach);
     const next = exploreSight(loadExplored(db, scene, playerId), scene, sight);
     if (!next) continue;
     saveExplored(db, playerId, next);

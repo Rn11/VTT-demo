@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { Player } from '@vtt/shared';
+import { DEFAULT_RIGHTS, PLAYER_RIGHTS, type Player, type PlayerRight } from '@vtt/shared';
 import { api, copyText, inviteUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { shownSceneId, useGame } from '../lib/store';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
 import { Icon } from './Icon';
 
@@ -44,6 +44,36 @@ function PlayerScene({ p }: { p: Player }) {
       </select>
       {own && <span className="badge">{t('playerSceneSplit')}</span>}
     </div>
+  );
+}
+
+const RIGHT_LABELS: Record<PlayerRight, TextKey> = {
+  draw: 'rightDraw',
+  ruler: 'rightRuler',
+  ping: 'rightPing',
+  journal: 'rightJournal',
+  dice: 'rightDice',
+};
+
+/** Was Spieler dürfen: gilt für alle Spieler des Abenteuers. */
+function RightsSection() {
+  const rights = useGame((s) => s.adventure?.rights) ?? DEFAULT_RIGHTS;
+  return (
+    <Section title={t('rightsTitle')}>
+      <p className="muted small">{t('rightsHint')}</p>
+      <div className="stack" role="group" aria-label={t('rightsTitle')}>
+        {PLAYER_RIGHTS.map((r) => (
+          <label key={r} className="check">
+            <input
+              type="checkbox"
+              checked={rights[r]}
+              onChange={(e) => send({ type: 'rights.update', rights: { [r]: e.target.checked } })}
+            />{' '}
+            {t(RIGHT_LABELS[r])}
+          </label>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -107,6 +137,16 @@ function PlayerCard({ p }: { p: Player }) {
           onChange={(e) => send({ type: 'player.update', id: p.id, color: e.target.value })}
         />
       </div>
+
+      <label className="check" title={t('spectatorHint')}>
+        <input
+          type="checkbox"
+          aria-label={`${t('spectator')}: ${p.name}`}
+          checked={p.spectator === true}
+          onChange={(e) => send({ type: 'player.update', id: p.id, spectator: e.target.checked })}
+        />{' '}
+        {t('spectator')}
+      </label>
 
       <PlayerScene p={p} />
 
@@ -234,6 +274,7 @@ export function PlayersPanel() {
           </div>
         )}
       </Section>
+      <RightsSection />
       <Section title={t('playersTitle')}>
         {players.length === 0 && <p className="empty">{t('noPlayers')}</p>}
         <ul className="cards">

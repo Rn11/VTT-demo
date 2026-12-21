@@ -23,6 +23,7 @@ import {
   DRAWING_KINDS,
   LIGHT_MAX,
   SCENE_PARTICLES,
+  STANCES,
   WEATHERS,
   DRAWING_MAX_POINTS,
   EMPTY_FOG,
@@ -40,8 +41,14 @@ import {
   PINS_MAX,
   PARTY_COINS_MAX,
   PARTY_ITEMS_MAX,
+  EMPTY_MOOD,
   normalizeParty,
+  remapMood,
+  sceneMoodSchema,
   partyItemSchema,
+  sessionSchema,
+  PLAYER_RIGHTS,
+  normalizeRights,
   pinSchema,
   parseDice,
   regionSchema,
@@ -93,6 +100,8 @@ const exportSchema = z.object({
     time: z
       .object({ seconds: z.number().int().min(0).max(MAX_GAME_SECONDS), shown: z.boolean() })
       .optional(),
+    /** Rechte der Spieler (ältere Exporte ohne = alles erlaubt). */
+    rights: z.partialRecord(z.enum(PLAYER_RIGHTS), z.boolean()).optional(),
     /** Gruppenkasse/-inventar (ältere Exporte ohne; beim Import normalisiert). */
     party: z
       .object({
@@ -102,6 +111,8 @@ const exportSchema = z.object({
           .max(PARTY_ITEMS_MAX),
       })
       .optional(),
+    /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
+    schedule: sessionSchema.nullish(),
   }),
   assets: z
     .array(
@@ -132,6 +143,7 @@ const exportSchema = z.object({
         darkness: z.number().min(0).max(1).optional(),
         weather: z.enum(WEATHERS).optional(),
         particles: z.enum(SCENE_PARTICLES).optional(),
+        mood: sceneMoodSchema.optional(),
         walls: z
           .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord]))
           .max(MAX_WALLS)
@@ -202,6 +214,7 @@ const exportSchema = z.object({
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
         x: z.number().finite(),
         y: z.number().finite(),
+        stance: z.enum(STANCES).optional(),
         size: z.number().min(0.25).max(20),
         hidden: z.boolean(),
         hp: z.number().int().nullable().optional(),
@@ -428,6 +441,8 @@ export function exportAdventure(
       activeSceneId: data.adventure.activeSceneId,
       time: data.adventure.time,
       party: data.adventure.party,
+      schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
+      rights: data.adventure.rights,
     },
     assets,
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
@@ -590,7 +605,7 @@ async function writeImport(
   const now = Date.now();
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, player_rights, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -598,12 +613,16 @@ async function writeImport(
       inviteToken,
       JSON.stringify(parsed.adventure.time ?? {}),
       JSON.stringify(normalizeParty(parsed.adventure.party ?? {})),
+      JSON.stringify(
+        parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
+      ),
+      JSON.stringify(normalizeRights(parsed.adventure.rights ?? {})),
       now,
     );
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, mood, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -636,6 +655,7 @@ async function writeImport(
         ),
         JSON.stringify(importRegions(s.regions ?? [], remap)),
         JSON.stringify((s.pins ?? []).map((pin) => ({ ...pin, id: newId() }))),
+        JSON.stringify(remapMood(s.mood ?? EMPTY_MOOD, remap)),
         s.layout ? JSON.stringify(s.layout) : null,
       );
     }
@@ -643,7 +663,7 @@ async function writeImport(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -666,6 +686,7 @@ async function writeImport(
         t.blindsight ?? 0,
         t.tremorsense ?? 0,
         t.truesight ?? 0,
+        t.stance ?? 'none',
       );
     }
     for (const h of parsed.handouts) {
