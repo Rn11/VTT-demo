@@ -72,10 +72,21 @@ Im Abschnitt „Karte: …“ der gewählten Szene:
 
 - **Raster anzeigen**: Raster ein- oder ausblenden.
 - **Raster**: Quadrate oder Sechsecke (Hex, Spitze oben). Figuren rasten auf Feldmitten ein, das Lineal zählt Hex-Felder.
-- **Rastergröße (Pixel pro Feld)**: zwischen 10 und 500. Passe sie an die Kästchen deiner Karte an.
+- **Rastergröße (Pixel pro Feld)**: zwischen 10 und 500. Passe sie an die Kästchen deiner Karte an, auch krumme Werte wie 69,8 gehen.
+- **Raster ausrichten**: legt das Raster genau auf ein Kartenbild mit eingezeichneten Kästchen (siehe unten).
 - **Maßstab pro Feld** und **Einheit** (m, ft, km oder mi): Das Lineal rechnet damit Felder in Strecke um.
 
 Ist das Raster sichtbar, rasten Figuren nach dem Ziehen im Raster ein.
+
+So richtest du das Raster am Kartenbild aus:
+
+1. **Raster ausrichten** drücken. Das Raster leuchtet golden, bis du fertig bist.
+2. Auf der Karte ein eingezeichnetes Feld von Ecke zu Ecke umranden. Größe und Versatz werden berechnet. Genauer wird
+   es mit mehreren Feldern: **Felder im Rahmen** z. B. auf 5 stellen und 5 × 5 Felder umranden.
+   Bei Sechsecken den Rahmen von der linken zur rechten Kante ziehen, oben an der Spitze beginnen.
+3. Mit **−** und **+** Feldgröße (Schritt 0,1) und Versatz (Schritt 1 Pixel) nachstellen, dann Esc.
+
+Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie sind, und rasten beim nächsten Ziehen ins neue Raster ein.
 
 ### Aktive Szene und Vorbereiten
 

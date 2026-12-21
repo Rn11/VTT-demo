@@ -73,7 +73,11 @@ export interface Scene {
   mapAssetId: string | null;
   mapWidth: number;
   mapHeight: number;
+  /** Pixel je Feld, auch krumm (z. B. 69,8). */
   gridSize: number;
+  /** Versatz des Rasters in Kartenpixeln (Quadrat: Feldecke, Hex: Feldmitte), siehe grid.ts. */
+  gridOffsetX: number;
+  gridOffsetY: number;
   gridVisible: boolean;
   /** Quadrat- oder Hex-Raster (Spitze oben). */
   gridType: GridType;

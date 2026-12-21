@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { freeTokenSpot } from '../src/lib/tokenPlacement';
 
-const grid = { gridSize: 70, gridVisible: true, gridType: 'square' as const };
+const grid = {
+  gridSize: 70,
+  gridVisible: true,
+  gridType: 'square' as const,
+  gridOffsetX: 0,
+  gridOffsetY: 0,
+};
 
 describe('freeTokenSpot', () => {
   it('nimmt das Feld unter der Mitte, wenn es frei ist', () => {
@@ -18,6 +24,11 @@ describe('freeTokenSpot', () => {
     const placed: { x: number; y: number }[] = [];
     for (let i = 0; i < 4; i++) placed.push(freeTokenSpot({ x: 500, y: 500 }, placed, grid));
     expect(new Set(placed.map((p) => `${p.x},${p.y}`)).size).toBe(4);
+  });
+
+  it('beachtet den Rasterversatz', () => {
+    const moved = { ...grid, gridOffsetX: 20, gridOffsetY: 10 };
+    expect(freeTokenSpot({ x: 100, y: 100 }, [], moved)).toEqual({ x: 125, y: 115 });
   });
 
   it('ohne Raster ebenfalls versetzt', () => {

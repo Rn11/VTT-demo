@@ -5,6 +5,13 @@ import { t } from '../../i18n';
 const LINE_COLOR = '#ebcf86';
 const OVER_COLOR = '#e0604f';
 
+/** Strecke auf dem Raster der Szene (samt Versatz). */
+const measureOn = (scene: Scene, ax: number, ay: number, bx: number, by: number) =>
+  measure(ax, ay, bx, by, scene.gridSize, scene.gridDistance, scene.gridType, {
+    x: scene.gridOffsetX,
+    y: scene.gridOffsetY,
+  });
+
 /** Bewegungsbudget im Kampf für die Pfadanzeige. */
 export interface PathBudget {
   /** Kosten des Pfads (m, Serverregel). */
@@ -36,7 +43,7 @@ export class MeasureLayer {
   }
 
   show(scene: Scene, ax: number, ay: number, bx: number, by: number, zoom: number): void {
-    const m = measure(ax, ay, bx, by, scene.gridSize, scene.gridDistance, scene.gridType);
+    const m = measureOn(scene, ax, ay, bx, by);
     const w = 3 / zoom;
     this.line
       .clear()
@@ -69,7 +76,7 @@ export class MeasureLayer {
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1]!;
       const b = points[i]!;
-      const m = measure(a.x, a.y, b.x, b.y, scene.gridSize, scene.gridDistance, scene.gridType);
+      const m = measureOn(scene, a.x, a.y, b.x, b.y);
       cells += m.cells;
       distance += m.distance;
     }
