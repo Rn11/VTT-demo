@@ -184,6 +184,12 @@ CREATE TABLE IF NOT EXISTS explored (
   data TEXT NOT NULL,
   PRIMARY KEY (scene_id, player_id)
 );
+CREATE TABLE IF NOT EXISTS macro_bars (
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  viewer TEXT NOT NULL,
+  slots TEXT NOT NULL DEFAULT '[]',
+  PRIMARY KEY (adventure_id, viewer)
+);
 CREATE TABLE IF NOT EXISTS encounters (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,

@@ -19,6 +19,8 @@ import {
 } from '@vtt/shared/sheets';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { macroDragProps } from '../lib/macroDrag';
+import { checkMacro } from '../lib/macros';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
@@ -39,6 +41,7 @@ import { freeTokenSpot } from '../lib/tokenPlacement';
 type Value = string | number | boolean;
 
 function Field({
+  characterId,
   field,
   value,
   values,
@@ -48,6 +51,7 @@ function Field({
   boost = 0,
   boostFrom = '',
 }: {
+  characterId: string;
   field: SheetField;
   value: Value | undefined;
   values: Character['values'];
@@ -149,6 +153,7 @@ function Field({
             title={`${t('rollField')}: ${sheetText(field.label)} (${germanExpression(expr)})`}
             aria-label={`${t('rollField')}: ${sheetText(field.label)}`}
             onClick={() => onRoll(expr, target)}
+            {...macroDragProps(() => checkMacro(characterId, field.key, sheetText(field.label)))}
           >
             <Icon name="dice" />
           </button>
@@ -275,6 +280,7 @@ function Sheet({ c }: { c: Character }) {
             {sec.fields.map((f) => (
               <Field
                 key={f.key}
+                characterId={c.id}
                 field={f}
                 value={c.values[f.key]}
                 values={c.values}

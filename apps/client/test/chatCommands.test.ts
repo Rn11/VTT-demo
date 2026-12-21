@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseChatCommand } from '../src/lib/chatCommands';
+import { isPlainChat, parseChatCommand } from '../src/lib/chatCommands';
 
 const players = [
   { id: 'p1', name: 'Alex' },
@@ -74,5 +74,14 @@ describe('parseChatCommand', () => {
     expect(parseChatCommand('/w Kim hi', twins)).toMatchObject({ key: 'cmdAmbiguous' });
     const long = parseChatCommand(`/${'x'.repeat(100)}`, players);
     expect(long.kind === 'notice' && long.params['cmd']!.length).toBeLessThanOrEqual(31);
+  });
+});
+
+describe('isPlainChat', () => {
+  it('unterscheidet Text von Befehlen', () => {
+    expect(isPlainChat('Psst')).toBe(true);
+    expect(isPlainChat(' //wörtlich')).toBe(true);
+    expect(isPlainChat('/r W20')).toBe(false);
+    expect(isPlainChat(' /gm Hilfe')).toBe(false);
   });
 });
