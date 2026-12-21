@@ -348,6 +348,7 @@ export const toMessage = (r: Row): Message => ({
   createdAt: Number(r.created_at),
   i18n: parseJson<MessageI18n | null>(r.i18n, null),
   whisperTo: parseJson<string[] | null>(r.whisper_to, null),
+  audience: parseJson<string[] | null>(r.audience, null),
   attack: parseJson<AttackResult | null>(r.attack, null),
   save: parseJson<SaveResult | null>(r.save, null),
   reactions: parseJson<MessageReactions | null>(r.reactions, null),
