@@ -4,6 +4,7 @@ import { api, assetUrl } from '../lib/api';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { Icon } from './Icon';
+import { AnimatedBadge } from './ui';
 
 type LoadState = 'idle' | 'loading' | 'error';
 
@@ -69,6 +70,7 @@ export function LibraryPicker({ kind }: { kind: AssetKind }) {
             {list.map((a) => (
               <li key={a.id} title={a.name}>
                 {kind === 'image' && <img src={assetUrl(a.id, true)} alt={a.name} />}
+                <AnimatedBadge id={a.id} />
                 <span className="small clamp grow">{a.name}</span>
                 <button
                   type="button"

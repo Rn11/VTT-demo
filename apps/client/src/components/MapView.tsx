@@ -1,8 +1,16 @@
 // Pixi ohne eval: nötig, weil die Content-Security-Policy kein 'unsafe-eval' erlaubt.
 import 'pixi.js/unsafe-eval';
 import { useEffect, useRef } from 'react';
-import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import {
+  Application,
+  Container,
+  Graphics,
+  Sprite,
+  type FederatedPointerEvent,
+  type Texture,
+} from 'pixi.js';
+import {
+  animationFormat,
   blockingWalls,
   crossesWall,
   dedupePath,
@@ -43,6 +51,7 @@ import { MeasureLayer, type PathBudget } from './map/MeasureLayer';
 import { meters, moveBudget } from '../lib/movement';
 import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
+import { AnimationPool } from './map/AnimationPool';
 import { PingLayer } from './map/PingLayer';
 import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
@@ -65,6 +74,8 @@ const RULER_SEND_MS = 80;
 const DROP_SETTLE_MS = 400;
 /** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
 const MAP_REFRESH_MS = 700;
+/** Größte Kantenlänge animierter Figuren (px). */
+const TOKEN_ANIMATION_EDGE = 512;
 
 /**
  * Kartenbild-URL. Spieler bekommen bei Nebel ein serverseitig vernebeltes Bild;
@@ -149,6 +160,9 @@ class MapRenderer {
   private sceneKey = '';
   private sceneId: string | null = null;
   private mapAsset: string | null = null;
+  /** Gezeigtes Kartenbild und sein Standbild (animierte Karten tauschen die Textur). */
+  private mapSprite: { sprite: Sprite; still: Texture } | null = null;
+  private animations = new AnimationPool();
   private wantedUrl: string | null = null;
   private readyUrl: string | null = null;
   private urlTimer: ReturnType<typeof setTimeout> | undefined;
@@ -250,6 +264,7 @@ class MapRenderer {
       busy = v.tick(now, ticker.deltaMS) || busy;
     }
     busy = this.tickTrail(now) || busy;
+    this.tickAnimations(now);
     const fading = this.updateLighting(now, ticker.deltaMS);
     const casting = this.draw.layer.tickCasts(now);
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
@@ -261,6 +276,36 @@ class MapRenderer {
     this.motes.tick(now, width, height, this.world.position.x, this.world.position.y);
     reportFrame(ticker.deltaMS, this.ambient);
   };
+
+  /** Bewegte Karten und Figuren; Standbild bei „Weniger Bewegung“ und niedriger Grafik. */
+  private tickAnimations(now: number): void {
+    const s = this.state;
+    const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
+    const { animationEdge, ambientMs } = qualityParams();
+    const wanted = new Map<string, number>();
+    let mapId: string | null = null;
+    if (s && scene && animationEdge > 0 && !useMotion.getState().reduced) {
+      for (const id of this.tokens.keys()) {
+        const asset = s.tokens[id]?.assetId;
+        if (asset && animationFormat(asset))
+          wanted.set(asset, Math.min(animationEdge, TOKEN_ANIMATION_EDGE));
+      }
+      // Eingebrannter Nebel/Dunkelheit: Der Server gibt Spielern nur das Standbild.
+      const burned = s.me?.role === 'player' && (scene.fog.enabled || isDarkBurned(scene));
+      if (scene.mapAssetId && animationFormat(scene.mapAssetId) && !burned) {
+        mapId = scene.mapAssetId;
+        wanted.set(mapId, Math.min(animationEdge, mapTextureLimit()));
+      }
+    }
+    this.animations.tick(wanted, now, ambientMs, (textureOf) => {
+      for (const v of this.tokens.values()) v.setAnimated(textureOf);
+      const map = this.mapSprite;
+      const tex = map && (textureOf(mapId) ?? map.still);
+      if (!scene || !map || !tex || map.sprite.texture === tex) return;
+      map.sprite.texture = tex;
+      map.sprite.setSize(scene.mapWidth, scene.mapHeight);
+    });
+  }
 
   /** Laufende Figuren (gezogen oder gleitend) hinterlassen Fußspuren. */
   private tickTrail(now: number): boolean {
@@ -415,6 +460,7 @@ class MapRenderer {
   private clearScene(): void {
     this.sceneKey = '';
     this.mapAsset = null;
+    this.mapSprite = null;
     clearTimeout(this.urlTimer);
     this.urlTimer = undefined;
     this.tokensShown = null;
@@ -443,6 +489,7 @@ class MapRenderer {
       this.mapAsset = url;
       // Neuer Nebelstand derselben Karte: altes Bild stehen lassen, bis das neue geladen ist.
       if (!sameImage) {
+        this.mapSprite = null;
         this.mapLayer.removeChildren().forEach((c) => c.destroy());
         this.mapLayer.addChild(new Graphics().rect(0, 0, w, h).fill('#3a332b'));
       }
@@ -454,6 +501,7 @@ class MapRenderer {
           sprite.height = h;
           if (sameImage) this.mapLayer.removeChildren(1).forEach((c) => c.destroy());
           this.mapLayer.addChild(sprite);
+          this.mapSprite = { sprite, still: tex };
           if (previous && previous !== url && previous.includes('?f=')) dropTexture(previous);
         });
       }
@@ -1041,6 +1089,7 @@ class MapRenderer {
       this.lighting.animated ||
       this.weather.animated ||
       this.motes.animated ||
+      this.animations.animated ||
       [...this.tokens.values()].some((v) => v.pulsing)
     );
   }
@@ -1078,6 +1127,7 @@ class MapRenderer {
     for (const r of this.remoteRulers.values()) r.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
+    this.animations.destroy();
   }
 }
 

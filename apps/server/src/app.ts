@@ -7,6 +7,8 @@ import fastifyStatic from '@fastify/static';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z } from 'zod';
 import {
+  ANIMATION_MIMES,
+  animationFormat,
   CodedError,
   PLAYER_COLORS,
   PORTRAITS,
@@ -66,7 +68,9 @@ import { ActionError, handleAction } from './actions';
 import { clearHistory, sendHistory } from './history';
 import {
   AssetError,
+  animationFile,
   assetPath,
+  isVideoMime,
   copyAsset,
   deleteAsset,
   publicAsset,
@@ -483,20 +487,37 @@ export async function buildApp(config: Config) {
     const { id } = parse(idParam, req.params);
     ownAdventure(req, id);
     enforce(limits.upload, clientKey(req));
-    const file = await req.file({
-      limits: { fileSize: Math.max(config.maxImageBytes, config.maxAudioBytes) },
+    const maxBytes = (mime: string) =>
+      mime.startsWith('audio/')
+        ? config.maxAudioBytes
+        : isVideoMime(mime)
+          ? config.maxVideoBytes
+          : config.maxImageBytes;
+    const parts = req.files({
+      limits: {
+        files: 2,
+        fileSize: Math.max(config.maxImageBytes, config.maxAudioBytes, config.maxVideoBytes),
+      },
     });
+    let file: { filename: string; mimetype: string; buffer: Buffer } | undefined;
+    // Videos bringen ihr Standbild als zweite Datei „poster“ mit.
+    let poster: Buffer | undefined;
+    for await (const part of parts) {
+      const { fieldname, filename, mimetype } = part;
+      const buffer = await part.toBuffer();
+      const limit = fieldname === 'poster' ? config.maxImageBytes : maxBytes(mimetype);
+      if (buffer.length > limit)
+        fail(413, 'fileTooLargeMax', { mb: Math.round(limit / 1024 / 1024) });
+      if (fieldname === 'poster') poster = buffer;
+      else file = { filename, mimetype, buffer };
+    }
     if (!file) fail(400, 'noFile');
-    const buffer = await file.toBuffer();
-    const isAudio = file.mimetype.startsWith('audio/');
-    const limit = isAudio ? config.maxAudioBytes : config.maxImageBytes;
-    if (buffer.length > limit)
-      fail(413, 'fileTooLargeMax', { mb: Math.round(limit / 1024 / 1024) });
     const row = await storeAsset(db, config.dataDir, {
       adventureId: id,
       name: file.filename,
       mime: file.mimetype,
-      buffer,
+      buffer: file.buffer,
+      ...(poster && { poster }),
     });
     const asset = publicAsset(row);
     rooms.broadcastEntity(id, 'asset', asset);
@@ -689,6 +710,15 @@ export async function buildApp(config: Config) {
     const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id, viewer) : 'raw';
     if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
     const query = req.query as Record<string, string | undefined>;
+    if (query.anim === '1') {
+      // Unter Nebel/Dunkelheit bekommen Spieler nur das eingebrannte Standbild, nie die Bewegung.
+      const format = view === 'raw' ? animationFormat(id) : null;
+      const moving = animationFile(row);
+      if (!format || !moving) return fail(404, 'notFound', { what: 'file' });
+      reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+      reply.type(ANIMATION_MIMES[format]);
+      return reply.sendFile(moving, { cacheControl: false });
+    }
     const askedEdge = query.max === undefined ? null : parse(maxEdgeSchema, query.max);
     // Nur verkleinern, wenn das Bild wirklich größer ist (sonst gleiche Arbeit unter neuem Schlüssel).
     const maxEdge =

@@ -223,7 +223,10 @@ const TEXTS = {
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
   partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
   partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
-  partyNoMembers: ['Die Gruppe hat keine Spielercharaktere.', 'The party has no player characters.'],
+  partyNoMembers: [
+    'Die Gruppe hat keine Spielercharaktere.',
+    'The party has no player characters.',
+  ],
   levelUpMax: ['Höchste Stufe erreicht.', 'Maximum level reached.'],
   levelUpAsiCap: [
     'Ein Attribut kann so nicht über 20 steigen.',
@@ -310,9 +313,13 @@ const TEXTS = {
     'The file is too large (at most {mb} MB).',
   ],
   imageUnreadable: ['Das Bild konnte nicht gelesen werden.', 'The image could not be read.'],
+  videoUnreadable: [
+    'Das Video konnte nicht gelesen werden (WebM oder MP4, das dieser Browser abspielt).',
+    'The video could not be read (WebM or MP4 that this browser can play).',
+  ],
   unsupportedFileType: [
-    'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF) und Audio (MP3, OGG, WAV, M4A).',
-    'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF) and audio (MP3, OGG, WAV, M4A).',
+    'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF), Videos für Karten und Figuren (WebM, MP4) und Audio (MP3, OGG, WAV, M4A).',
+    'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF), videos for maps and tokens (WebM, MP4) and audio (MP3, OGG, WAV, M4A).',
   ],
   importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
   importTooLarge: ['Das Archiv ist entpackt zu groß.', 'The archive is too large once unpacked.'],

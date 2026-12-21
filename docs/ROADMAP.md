@@ -293,8 +293,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Rolle „Zuschauer“ (nur sehen, z. B. für Stream/Bildschirm am Tisch). (Owlbear Rodeo, Foundry Benutzerrechte)
 100. **[+] Würfelstatistik und Sitzungsrückblick:** Statistik je Spieler (Schnitt, Krits, Patzer); am Sitzungsende
      Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
-101. **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
+101. ✓ **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
      Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
+     Umgesetzt: WebM, MP4, animiertes WebP/GIF (Videos bis 60 MB, ohne Ton), höchstens 20 Bilder/s. Standbild bei
+     „Weniger Bewegung“, Grafik „Niedrig“ und für Spieler unter Nebel/tiefer Dunkelheit. WebP/GIF bewegen sich nur
+     über HTTPS oder localhost (WebCodecs). Offen: Handouts und Bühne zeigen das Standbild.
 102. **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
      Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
 

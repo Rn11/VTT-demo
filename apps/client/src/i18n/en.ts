@@ -464,6 +464,7 @@ export const en: Dict = {
   map: 'Map',
   chooseMap: 'Choose map',
   uploadImage: 'Upload image',
+  animated: 'animated',
   grid: 'Show grid',
   gridSize: 'Grid size (pixels per square)',
   tokens: 'Tokens',

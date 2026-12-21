@@ -481,6 +481,7 @@ export const de = {
   map: 'Karte',
   chooseMap: 'Karte auswählen',
   uploadImage: 'Bild hochladen',
+  animated: 'animiert',
   grid: 'Raster anzeigen',
   gridSize: 'Rastergröße (Pixel pro Feld)',
   tokens: 'Spielfiguren',

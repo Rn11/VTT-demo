@@ -9,7 +9,15 @@ import { mapCenter } from './MapView';
 import { freeTokenSpot } from '../lib/tokenPlacement';
 import { TokenExtras } from './TokenExtras';
 import { LibraryPicker } from './LibraryPicker';
-import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
+import {
+  AnimatedBadge,
+  IMAGE_ACCEPT,
+  ImagePicker,
+  Section,
+  UploadButton,
+  confirmDelete,
+  useAssets,
+} from './ui';
 import { Icon } from './Icon';
 import { UvttImport } from './UvttImport';
 
@@ -412,13 +420,17 @@ function Images() {
   const images = useAssets('image');
   const adventureId = useGame((s) => s.adventure?.id);
   return (
-    <Section title={t('images')} actions={<UploadButton accept="image/*" label={t('upload')} />}>
+    <Section
+      title={t('images')}
+      actions={<UploadButton accept={IMAGE_ACCEPT} label={t('upload')} />}
+    >
       <LibraryPicker kind="image" />
       {images.length === 0 && <p className="empty">{t('noImages')}</p>}
       <ul className="image-grid">
         {images.map((a) => (
           <li key={a.id} title={a.name}>
             <img src={assetUrl(a.id, true)} alt={a.name} />
+            <AnimatedBadge id={a.id} />
             <span className="small clamp">{a.name}</span>
             <button
               type="button"

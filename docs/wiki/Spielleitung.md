@@ -66,6 +66,15 @@ Eine Szene ist eine Karte samt Figuren, Raster und Nebel. Ein Abenteuer kann meh
 
 Mit **Aus anderen Abenteuern** (im Abschnitt „Bilder“) übernimmst du Dateien aus deinen anderen Abenteuern, ohne sie neu hochzuladen.
 
+**Animierte Karten und Figuren:** Als Bild gehen auch Videos (WebM, MP4, bis 60 MB) und animierte WebP/GIF, z. B. für Wasser oder Feuer. Sie laufen in Schleife und ohne Ton; in der Bilderliste steht „animiert“ daran. Ein Standbild erscheint stattdessen:
+
+- für Spieler, solange auf der Szene Nebel oder tiefe Dunkelheit liegt (sonst verriete das Video die verdeckte Karte),
+- bei „Weniger Bewegung“ und bei Grafik „Niedrig“ (auch automatisch auf schwachen Geräten),
+- in Handouts und bei „Bild zeigen“,
+- bei WebP/GIF, wenn der Tisch ohne HTTPS läuft (außer `localhost`) oder der Browser es nicht kann. WebM läuft auch dann.
+
+Bewegte Dateien speichert der Server unverändert, samt Tonspur und Metadaten (bei Handyvideos z. B. der Aufnahmeort). Spieler können sie herunterladen.
+
 ### Raster und Maßstab
 
 Im Abschnitt „Karte: …“ der gewählten Szene:
