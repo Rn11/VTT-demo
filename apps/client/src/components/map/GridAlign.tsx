@@ -1,4 +1,5 @@
 import {
+  GRID_OFFSET_MAX,
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
   normalizeOffset,
@@ -43,8 +44,8 @@ function Stepper({
         decimal
         aria-label={label}
         value={value}
-        min={-GRID_SIZE_MAX}
-        max={GRID_SIZE_MAX}
+        min={-GRID_OFFSET_MAX}
+        max={GRID_OFFSET_MAX}
         onCommit={(v) => v !== null && v !== value && onSet(round2(v))}
       />
       <button
@@ -65,18 +66,12 @@ export function GridAlign({ scene }: { scene: Scene }) {
   const setCells = useGame((s) => s.setAlignCells);
   const hex = scene.gridType === 'hex';
 
-  const set = (patch: Partial<GridPlacement>) => {
-    const next = { ...scene, ...patch };
-    const gridSize = Math.min(GRID_SIZE_MAX, Math.max(GRID_SIZE_MIN, next.gridSize));
-    const o = normalizeOffset(scene.gridType, gridSize, next.gridOffsetX, next.gridOffsetY);
-    send({
-      type: 'scene.update',
-      id: scene.id,
-      gridSize,
-      gridOffsetX: o.x,
-      gridOffsetY: o.y,
-    });
-  };
+  // Nur geänderte Werte senden: schnelle Schritte überschreiben sich sonst mit altem Stand.
+  const set = (patch: Partial<GridPlacement>) =>
+    send({ type: 'scene.update', id: scene.id, ...patch });
+  const setSize = (v: number) =>
+    set({ gridSize: Math.min(GRID_SIZE_MAX, Math.max(GRID_SIZE_MIN, v)) });
+  const wrapped = (x: number, y: number) => normalizeOffset(scene.gridType, scene.gridSize, x, y);
 
   return (
     <>
@@ -95,19 +90,19 @@ export function GridAlign({ scene }: { scene: Scene }) {
         label={t('gridAlignSize')}
         value={scene.gridSize}
         step={SIZE_STEP}
-        onSet={(gridSize) => set({ gridSize })}
+        onSet={setSize}
       />
       <Stepper
         label={t('gridAlignX')}
         value={scene.gridOffsetX}
         step={OFFSET_STEP}
-        onSet={(gridOffsetX) => set({ gridOffsetX })}
+        onSet={(v) => set({ gridOffsetX: wrapped(v, 0).x })}
       />
       <Stepper
         label={t('gridAlignY')}
         value={scene.gridOffsetY}
         step={OFFSET_STEP}
-        onSet={(gridOffsetY) => set({ gridOffsetY })}
+        onSet={(v) => set({ gridOffsetY: wrapped(0, v).y })}
       />
       <button
         type="button"
