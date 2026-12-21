@@ -21,7 +21,9 @@ describe('Rechte der Spieler', () => {
 
   it('ordnet Aktionen dem nötigen Recht zu', () => {
     expect(requiredRight({ type: 'drawing.create' })).toBe('draw');
+    expect(requiredRight({ type: 'area.cast' })).toBe('draw');
     expect(requiredRight({ type: 'dice.roll' })).toBe('dice');
+    expect(requiredRight({ type: 'area.remove' })).toBeNull();
     expect(requiredRight({ type: 'map.ruler', line: { ax: 0 } })).toBe('ruler');
     // Beenden geht immer, ebenso von der SL verlangte Würfe.
     expect(requiredRight({ type: 'map.ruler', line: null })).toBeNull();

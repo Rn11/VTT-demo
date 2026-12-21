@@ -13,7 +13,8 @@ import { parseJson } from './repo';
 import type { ConditionCtx } from './conditions';
 import { elapseBuffs } from './buffs';
 import { elapseSummons } from './summons';
-import { endConcentration } from './concentration';
+import { ageAreas } from './areas';
+import { endConcentration, endConcentrationFor } from './concentration';
 import { rechargeDawn } from './recharge';
 
 /**
@@ -69,6 +70,7 @@ function elapse(ctx: ConditionCtx, seconds: number): void {
   if (rounds <= 0) return;
   const casters = new Set([...elapseBuffs(ctx, rounds), ...elapseSummons(ctx, rounds)]);
   for (const key of casters) endConcentration(ctx, key, 'expired');
+  for (const castId of ageAreas(ctx, rounds)) endConcentrationFor(ctx, castId, 'expired');
 }
 
 /**

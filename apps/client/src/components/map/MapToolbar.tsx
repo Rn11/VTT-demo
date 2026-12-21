@@ -157,7 +157,7 @@ export function MapToolbar({
     if (!mayDraw) setGroup((g) => (g === 'draw' ? null : g));
     if (
       (!mayRuler && tool === 'ruler') ||
-      (!mayDraw && tool.startsWith('draw-')) ||
+      (!mayDraw && (tool.startsWith('draw-') || tool === 'area-place')) ||
       (spectator && tool === 'select')
     )
       setTool('pan');

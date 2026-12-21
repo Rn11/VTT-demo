@@ -250,9 +250,12 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     (Ambiente nur in Reichweite). Regionen bleiben SL-Wissen. (Foundry Scene Regions)
     Umgesetzt: Rechteck/Polygon, Teleport innerhalb der Szene (Ziel-Region), Ton-Zone lokal je Gerät. Offen: Übergang
     in andere Szene, Fallen mit Zustand.
-88. **[+] Auren und bleibende Flächen:** Ring um eine Figur, der mitwandert (Paladin-Aura, Geistige Wächter), und
+88. ✓ **[+] Auren und bleibende Flächen:** Ring um eine Figur, der mitwandert (Paladin-Aura, Geistige Wächter), und
     stehenbleibende Zauberflächen (Wolke des Todes, Netz). Wirkung zu Zugbeginn/beim Betreten automatisch
     (Rettung, Schaden, Zustand), endet mit Konzentration/Dauer. (Owlbear Auras, Foundry Templates/Regions)
+    Umgesetzt: Kreise aus dem Bogen (Geistige Wächter, Wolke des Todes, Netz, Mondstrahl, Aura des Schutzes; sonst jede
+    Fähigkeit mit Rettungswurf), Schaden zieht der Server ab, schwieriges Gelände, verdeckt möglich. Offen: andere
+    Formen, Fläche verschieben (Mondstrahl, Wolke), Wirkung am Zugende.
 89. ✓ **[+] Kartennotizen (Pins):** Symbol auf der Karte, verknüpft mit Notiz oder Handout; SL-only oder aufgedeckt,
     Klick öffnet den Text. Ideal für Raumbeschreibungen. (Foundry Map Notes, Fantasy Grounds Story-Pins)
     Umgesetzt: Pin mit eigenem Titel/Text und Symbol, verborgen oder aufgedeckt, SL verschiebt per Ziehen,

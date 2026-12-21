@@ -47,6 +47,7 @@ export function requiredRight(msg: { type: string; line?: unknown }): PlayerRigh
   switch (msg.type) {
     case 'drawing.create':
     case 'darkzone.add':
+    case 'area.cast':
       return 'draw';
     case 'map.ruler':
       return msg.line ? 'ruler' : null;
