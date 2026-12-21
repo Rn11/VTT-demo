@@ -639,18 +639,26 @@ function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
   return list;
 }
 
+/** Abgeschlossene Bewegungen einer Aktion mit ihrem Weg ab der jetzigen Stelle. */
+function movesOf(
+  db: Db,
+  advId: string,
+  msg: ClientMessage,
+): { id: string; path: { x: number; y: number }[] }[] {
+  const moves =
+    msg.type === 'token.moveMany' ? msg.moves : msg.type === 'token.move' && !msg.drag ? [msg] : [];
+  return moves.flatMap(({ id, x, y, path }) => {
+    const from = getOne(db, 'tokens', toToken, id, advId);
+    return from ? [{ id, path: [{ x: from.x, y: from.y }, ...(path ?? []), { x, y }] }] : [];
+  });
+}
+
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
-  const from =
-    msg.type === 'token.move' && !msg.drag
-      ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId)
-      : null;
+  const moves = movesOf(db, conn.adventureId, msg);
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
   if (msg.type === 'combat.start' || msg.type === 'combat.next')
     triggerAreas(db, rooms, conn, turnStartHits);
-  if (msg.type === 'token.move' && from) {
-    const path = [from, ...(msg.path ?? []), { x: msg.x, y: msg.y }];
-    triggerAreas(db, rooms, conn, (c) => moveHits(c, msg.id, path));
-  }
+  for (const { id, path } of moves) triggerAreas(db, rooms, conn, (c) => moveHits(c, id, path));
 }
 
 /** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */

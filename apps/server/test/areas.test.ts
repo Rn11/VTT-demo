@@ -205,6 +205,25 @@ describe('Auren und Zauberflächen', () => {
     expect(after.conditions).not.toContain('restrained');
   });
 
+  it('Gruppenbewegung löst Flächen aus; kopierte Figur nimmt die Aura nicht mit', async () => {
+    const { g, a, ada, adaTok, orc, sceneId, cast, latest } = await setup();
+    await g.act(
+      cast({ label: 'Wolke des Todes', as: orc.id, at: { x: 500, y: 100 }, affects: 'all' }),
+      (m) => !!sceneOf(m)?.areas?.length,
+    );
+    const hit = g.next(areaMsg);
+    g.send({ type: 'token.moveMany', moves: [{ id: orc.id, x: 500, y: 100 }] });
+    await hit;
+    expect((await latest(orc.id)).hp).toBe(25);
+
+    await a.act(cast({ as: ada.id }), (m) => !!tokOf(m)?.areas?.length);
+    const copy = await g.act(
+      { type: 'token.paste', sceneId, copies: [{ id: adaTok.id, x: 100, y: 400 }] },
+      (m) => !!tokOf(m) && tokOf(m)!.id !== adaTok.id,
+    );
+    expect(tokOf(copy)!.areas ?? []).toEqual([]);
+  });
+
   it('Spielerfigur würfelt selbst; Schaden zieht der Server danach ab', async () => {
     const { a, g, adaTok, orc, cast, latest } = await setup();
     await g.act(
