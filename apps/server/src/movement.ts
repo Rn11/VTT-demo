@@ -226,6 +226,7 @@ export function opportunityMessage(ctx: MoveCtx, attacker: Token, target: Token)
     },
     roll: null,
     hidden,
+    about: attacker.id,
     characterName: null,
     target: null,
   };

@@ -366,6 +366,8 @@ export interface Message {
   i18n?: MessageI18n | null;
   /** Geflüstert an diese Spieler-IDs bzw. `gm`; null = alle. Die Spielleitung sieht alles. */
   whisperTo?: string[] | null;
+  /** Aufgeteilte Gruppe: nur diese Spieler-IDs lesen mit (nur SL sieht das Feld); null = alle. */
+  audience?: string[] | null;
   /** Angriffswurf mit Zielen, Treffern und Schaden. */
   attack?: AttackResult | null;
   /** Zauber mit Rettungswurf: SG, Ziele und ihre Rettungswürfe. */

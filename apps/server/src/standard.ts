@@ -256,6 +256,7 @@ function announce(
       i18n: { key: what ? 'logReadyWhat' : LOG_KEY[msg.action], params },
       roll: null,
       hidden: secret,
+      about: cur.tokenId ?? cur.characterId,
       characterName: null,
       target: null,
     },
@@ -367,6 +368,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     i18n: { key: 'hideRoll', params: {} },
     roll,
     hidden: secret,
+    about: cur.tokenId ?? cur.characterId,
     characterName: cur.name,
     target: null,
   });
@@ -384,6 +386,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     i18n: { key: ok ? 'logHideOk' : 'logHideSeen', params },
     roll: null,
     hidden: secret,
+    about: cur.tokenId ?? cur.characterId,
     characterName: null,
     target: null,
   });
