@@ -219,6 +219,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'save', 'save TEXT');
   ensureColumn(db, 'messages', 'reactions', 'reactions TEXT');
   ensureColumn(db, 'messages', 'check_req', 'check_req TEXT');
+  // Aufgeteilte Gruppe: Spieler, die den Eintrag lesen dürfen (NULL = alle).
+  ensureColumn(db, 'messages', 'audience', 'audience TEXT');
   // Attributswurf für die Charaktererstellung schon verbraucht.
   ensureColumn(db, 'messages', 'roll_used', 'roll_used INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'players', 'rejoin_code', 'rejoin_code TEXT');

@@ -256,12 +256,19 @@ function store(ctx: CastCtx, msg: Message): void {
   ctx.broadcast(msg);
 }
 
-const notice = (text: string, key: string, params: Record<string, string>, hidden: boolean) => ({
+const notice = (
+  text: string,
+  key: string,
+  params: Record<string, string>,
+  hidden: boolean,
+  about: string,
+) => ({
   kind: 'system' as const,
   text,
   i18n: { key, params },
   roll: null,
   hidden,
+  about,
   characterName: null,
   target: null,
 });
@@ -297,8 +304,15 @@ function applyShield(ctx: CastCtx, a: Applied, ac: number): void {
           'logShieldMiss',
           { name },
           a.msg.hidden,
+          a.tok.id,
         )
-      : notice(`${name} wirkt Schild: trifft trotzdem.`, 'logShieldHit', { name }, a.msg.hidden),
+      : notice(
+          `${name} wirkt Schild: trifft trotzdem.`,
+          'logShieldHit',
+          { name },
+          a.msg.hidden,
+          a.tok.id,
+        ),
   );
 }
 
@@ -316,6 +330,7 @@ function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng
       text: `Gegenzauber (SG ${dc})`,
       roll,
       hidden: a.msg.hidden,
+      about: a.tok.id,
       characterName: a.sheet.name,
       target: null,
     });
@@ -345,12 +360,14 @@ function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng
           'logCounterOk',
           { name, spell },
           a.msg.hidden,
+          a.tok.id,
         )
       : notice(
           `${name}: Gegenzauber gegen „${spell}“ misslingt.`,
           'logCounterFail',
           { name, spell },
           a.msg.hidden,
+          a.tok.id,
         ),
   );
 }

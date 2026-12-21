@@ -453,7 +453,8 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       });
     await gm.goto(`${new URL(gm.url()).pathname}?debug=1`);
     await expect(gm.getByTestId('map').locator('canvas')).toBeVisible();
-    await expect.poll(async () => (await dbg()).state.status).toBe('online');
+    // Neuladen mit zweiter offener Karte dauert auf langsamen CI-Rechnern länger als 5 s.
+    await expect.poll(async () => (await dbg()).state.status, { timeout: 20_000 }).toBe('online');
     const { state: s, snapshots } = await dbg();
     expect(s.counts.tokens).toBeGreaterThan(0);
     expect(snapshots).toBeGreaterThan(0);

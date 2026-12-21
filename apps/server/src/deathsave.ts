@@ -113,6 +113,7 @@ export function rollDeathSave(
     },
     roll,
     hidden: false,
+    about: c.id,
     characterName: c.name,
     target: null,
   });
