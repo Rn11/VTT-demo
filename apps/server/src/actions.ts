@@ -125,6 +125,7 @@ import {
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePin, type PinMessage } from './pins';
+import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { handleParty, type PartyMessage } from './party';
 import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
@@ -734,6 +735,12 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   if (msg.type.startsWith('party.') && msg.type !== 'party.rest') {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleParty({ db, rooms, advId, viewer: conn.viewer, post }, msg as PartyMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('schedule.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleSchedule({ db, rooms, advId, viewer: conn.viewer, post }, msg as ScheduleMessage);
     return;
   }
 
@@ -1616,6 +1623,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         }
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
+      dropAnswer({ db, rooms, advId }, pid);
       rooms.closeWhere(
         advId,
         (c) => c.viewer.role === 'player' && c.viewer.playerId === pid,

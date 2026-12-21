@@ -384,6 +384,7 @@ Wichtig: Spieler sehen nur Charaktere, die einem Spieler zugewiesen sind. NSC-B�
 
 Reiter **Gruppe**: Übersicht aller Spielercharaktere (TP, RK, passive Wahrnehmung, Zustände, Erschöpfung, Zauberplätze, Trefferwürfel, Münzen), dazu Gruppenkasse und Gruppeninventar. Spieler sehen und bearbeiten Kasse und Inventar ebenfalls.
 
+- **Nächste Sitzung:** **Termin planen** (Beginn in deiner Ortszeit, Dauer, Titel, Hinweis). Spieler sagen zu oder ab, du siehst die Antworten. Ein neuer Beginn setzt die Antworten zurück; **Absagen** löscht den Termin. Beim Export wandert er ohne Antworten mit.
 - **Einzahlen/Entnehmen** mit „ohne Bogen“ ändert nur die Kasse, mit einem Charakter wandern die Münzen vom bzw. in dessen Bogen.
 - **Gleichmäßig verteilen** teilt die ganze Kasse auf alle Spielercharaktere (Rest an die ersten, alphabetisch).
 - Kasse und Inventar wandern mit Export/Import.

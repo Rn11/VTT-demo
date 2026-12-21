@@ -4,6 +4,7 @@ import type { Door, Wall } from './walls';
 import type { Region } from './regions';
 import type { Pin } from './pins';
 import type { PartyStash } from './party';
+import type { Session } from './schedule';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
@@ -439,6 +440,8 @@ export interface Snapshot {
   time: GameTime | null;
   /** Gruppenkasse und Gruppeninventar (alle sehen sie). */
   party: PartyStash;
+  /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
+  schedule: Session | null;
   online: string[];
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
@@ -490,6 +493,7 @@ export type ServerMessage =
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }
+  | { type: 'schedule'; state: Session | null }
   | { type: 'presence'; online: string[] }
   /** Rückgängig-/Wiederholen-Schritte, nur an die Spielleitung. */
   | { type: 'history'; undo: number; redo: number }

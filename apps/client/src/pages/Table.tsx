@@ -24,6 +24,7 @@ import { historyKeyFor, isTypingTarget, nextTabIndex, shortcutFor } from '../lib
 import { LogPanel } from '../components/LogPanel';
 import { HandoutsPanel } from '../components/HandoutsPanel';
 import { CharactersPanel } from '../components/CharactersPanel';
+import { needsAnswer } from '../lib/schedule';
 import { PartyPanel } from '../components/PartyPanel';
 import { AudioPanel } from '../components/AudioPanel';
 import { ScenePanel } from '../components/ScenePanel';
@@ -277,6 +278,7 @@ function Sidebar({
 }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const unseen = useGame((s) => s.unseenHandouts.length);
+  const openAnswer = useGame((s) => needsAnswer(s.schedule, s.me, Date.now()));
   const chosen = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
   const tabs = useMemo(() => TABS.filter((x) => isGm || !x.gmOnly), [isGm]);
@@ -347,6 +349,11 @@ function Sidebar({
             <span className="tab-label">{t(x.label)}</span>
             {x.id === 'handouts' && unseen > 0 && tab !== 'handouts' && (
               <span className="badge">{unseen}</span>
+            )}
+            {x.id === 'party' && openAnswer && tab !== 'party' && (
+              <span className="badge" title={t('sessionAnswerOpen')}>
+                1
+              </span>
             )}
           </button>
         ))}

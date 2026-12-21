@@ -29,7 +29,13 @@ import type {
   Stage,
 } from '@vtt/shared';
 
-import { EMPTY_COMBAT, EMPTY_PARTY, localizeError, type PartyStash } from '@vtt/shared';
+import {
+  EMPTY_COMBAT,
+  EMPTY_PARTY,
+  localizeError,
+  type PartyStash,
+  type Session,
+} from '@vtt/shared';
 import { lang } from '../i18n';
 
 /** Reiter der Seitenleiste. */
@@ -116,6 +122,8 @@ export interface GameState {
   time: GameTime | null;
   /** Gruppenkasse und Gruppeninventar. */
   party: PartyStash;
+  /** Nächste Sitzung mit Zu-/Absagen. */
+  schedule: Session | null;
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
   explored: Explored | null;
   online: string[];
@@ -240,6 +248,7 @@ const empty = {
   combat: EMPTY_COMBAT,
   time: null,
   party: EMPTY_PARTY,
+  schedule: null,
   explored: null,
   online: [],
   history: { undo: 0, redo: 0 },
@@ -320,6 +329,7 @@ export const useGame = create<GameState>((set, get) => ({
           combat: s.combat,
           time: s.time,
           party: s.party ?? EMPTY_PARTY,
+          schedule: s.schedule ?? null,
           explored: s.explored ?? null,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
@@ -391,6 +401,9 @@ export const useGame = create<GameState>((set, get) => ({
       case 'party':
         set({ party: msg.state });
         break;
+      case 'schedule':
+        set({ schedule: msg.state });
+        return;
       case 'time':
         set({ time: msg.state });
         return;

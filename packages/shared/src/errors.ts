@@ -28,6 +28,7 @@ const ENTITIES = {
   darkZone: ['Dunkelzone', 'Darkness area'],
   region: ['Region', 'Region'],
   pin: ['Kartennotiz', 'Map note'],
+  session: ['Termin', 'Session'],
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
@@ -223,7 +224,15 @@ const TEXTS = {
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
   partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
   partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
-  partyNoMembers: ['Die Gruppe hat keine Spielercharaktere.', 'The party has no player characters.'],
+  partyNoMembers: [
+    'Die Gruppe hat keine Spielercharaktere.',
+    'The party has no player characters.',
+  ],
+  sessionPast: ['Der Termin liegt in der Vergangenheit.', 'That date is in the past.'],
+  sessionChanged: [
+    'Der Termin wurde gerade verschoben. Bitte neu antworten.',
+    'The session was just moved. Please answer again.',
+  ],
   levelUpMax: ['Höchste Stufe erreicht.', 'Maximum level reached.'],
   levelUpAsiCap: [
     'Ein Attribut kann so nicht über 20 steigen.',

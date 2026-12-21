@@ -8,6 +8,7 @@ import type {
   Explored,
   GameTime,
   PartyStash,
+  Session,
   Message,
   Stage,
   ServerMessage,
@@ -445,6 +446,12 @@ export class Rooms {
   /** Gruppenkasse/-inventar: alle am Tisch sehen dasselbe. */
   broadcastParty(adventureId: string, party: PartyStash): void {
     for (const c of this.connections(adventureId)) this.send(c, { type: 'party', state: party });
+  }
+
+  /** Nächste Sitzung mit Antworten: alle am Tisch sehen dasselbe. */
+  broadcastSchedule(adventureId: string, session: Session | null): void {
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'schedule', state: session });
   }
 
   broadcastCombat(adventureId: string, combat: Combat): void {

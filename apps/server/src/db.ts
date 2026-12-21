@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   concentration TEXT NOT NULL DEFAULT '{}',
   game_time TEXT NOT NULL DEFAULT '{}',
   party TEXT NOT NULL DEFAULT '{}',
+  schedule TEXT NOT NULL DEFAULT 'null',
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS players (
@@ -258,6 +259,7 @@ function migrate(db: Db): void {
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
   // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).
   ensureColumn(db, 'players', 'scene_id', 'scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL');
 }

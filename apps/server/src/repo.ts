@@ -43,6 +43,7 @@ import type {
   CompendiumData,
   GameTime,
   PartyStash,
+  Session,
 } from '@vtt/shared';
 import {
   compendiumDataSchema,
@@ -52,6 +53,7 @@ import {
   WEATHERS,
   normalizeGameTime,
   normalizeParty,
+  normalizeSession,
   upgradeAudio,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -81,6 +83,7 @@ export interface AdventureRow {
   combat: Combat;
   time: GameTime;
   party: PartyStash;
+  schedule: Session | null;
 }
 
 export function toAdventureRow(r: Row): AdventureRow {
@@ -94,6 +97,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
+    schedule: normalizeSession(parseJson<unknown>(r.schedule, null)),
   };
 }
 

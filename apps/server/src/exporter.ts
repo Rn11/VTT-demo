@@ -42,6 +42,7 @@ import {
   PARTY_ITEMS_MAX,
   normalizeParty,
   partyItemSchema,
+  sessionSchema,
   pinSchema,
   parseDice,
   regionSchema,
@@ -95,6 +96,8 @@ const exportSchema = z.object({
           .max(PARTY_ITEMS_MAX),
       })
       .optional(),
+    /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
+    schedule: sessionSchema.nullish(),
   }),
   assets: z
     .array(
@@ -413,6 +416,7 @@ export function exportAdventure(
       activeSceneId: data.adventure.activeSceneId,
       time: data.adventure.time,
       party: data.adventure.party,
+      schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
     },
     assets,
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
@@ -566,7 +570,7 @@ async function writeImport(
   const now = Date.now();
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -574,6 +578,9 @@ async function writeImport(
       inviteToken,
       JSON.stringify(parsed.adventure.time ?? {}),
       JSON.stringify(normalizeParty(parsed.adventure.party ?? {})),
+      JSON.stringify(
+        parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
+      ),
       now,
     );
     for (const r of assetRows) insertAssetRow(db, r);

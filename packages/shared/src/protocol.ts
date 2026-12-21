@@ -53,6 +53,7 @@ import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
 import { partyMessages } from './party';
+import { scheduleMessages } from './schedule';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
@@ -564,6 +565,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...pinMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
+  // Terminplanung (SL setzt, Spieler antworten, siehe schedule.ts)
+  ...scheduleMessages,
   ...darkZoneMessages,
   // Rückgängig/Wiederholen (nur Spielleitung, siehe server/history.ts)
   ...historyMessages,
@@ -623,4 +626,5 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.save',
   'party.item.remove',
   'party.item.give',
+  'schedule.answer',
 ]);

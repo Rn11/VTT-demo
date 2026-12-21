@@ -3637,3 +3637,49 @@ button {
   width: 8px;
   height: 8px;
 }
+
+/* Terminplanung (#102) */
+.session-card,
+.session-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.session-card p {
+  margin: 0;
+}
+.session-when {
+  font-size: 1.05rem;
+}
+.session-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.session-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.88rem;
+}
+.session-answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.session-answers .chip {
+  padding: 1px 8px;
+  font-size: 0.85rem;
+}
+.session-answers .yes {
+  border-color: var(--success);
+}
+.session-answers .maybe {
+  border-color: var(--warn);
+}
+.session-answers .no {
+  border-color: var(--crimson);
+}
