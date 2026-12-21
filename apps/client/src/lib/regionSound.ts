@@ -1,4 +1,4 @@
-import { inRegion, type Region, type Token } from '@vtt/shared';
+import { inRegion, seesThrough, type Region, type Token } from '@vtt/shared';
 import { assetUrl } from './api';
 import { useSound } from './audio';
 import { useGame, type GameState } from './store';
@@ -24,7 +24,7 @@ const zones = new Map<string, Zone>();
 function listeners(s: GameState, sceneId: string): Token[] {
   const tokens = Object.values(s.tokens).filter((t) => t.sceneId === sceneId);
   if (s.me?.role === 'gm') return tokens.filter((t) => s.selectedTokenIds.includes(t.id));
-  return tokens.filter((t) => t.ownerPlayerId === s.me?.playerId);
+  return tokens.filter((t) => seesThrough(t.ownerPlayerId, s.me?.playerId ?? ''));
 }
 
 /** Ton-Zonen, in denen gerade eine zählende Figur steht. */

@@ -9,6 +9,7 @@ import type {
   GameTime,
   MacroBar,
   PartyStash,
+  Session,
   Message,
   Stage,
   ServerMessage,
@@ -212,13 +213,31 @@ export class Rooms {
   /** Was Spielerfiguren jetzt in der Dunkelheit sehen, als erkundet merken und melden. */
   exploreActive(adventureId: string): void {
     const sceneOf = this.sceneResolver(adventureId);
+    const watching = (
+      this.db
+        .prepare('SELECT id FROM players WHERE adventure_id = ? AND spectator = 1')
+        .all(adventureId) as { id: string }[]
+    ).map((r) => String(r.id));
     for (const scene of this.playerScenes(adventureId)) {
       if (scene.darkness <= 0) continue;
       const tokens = this.sceneTokens(adventureId, scene.id);
       const here = (playerId: string) => sceneOf(playerId) === scene.id;
-      const changed = exploreScene(this.db, scene, tokens, here);
+      const changed = exploreScene(this.db, scene, tokens, here, watching.filter(here));
       for (const [playerId, e] of changed) this.sendExplored(adventureId, playerId, scene.id, e);
     }
+  }
+
+  /** Rolle eines Spielers in offenen Verbindungen nachziehen (Zuschauer ↔ Spieler). */
+  setSpectator(adventureId: string, playerId: string, spectator: boolean): void {
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'player' && c.viewer.playerId === playerId)
+        c.viewer = { ...c.viewer, spectator };
+    // Ein geteiltes Lineal könnte er als Zuschauer nicht mehr beenden.
+    if (spectator)
+      for (const c of this.connections(adventureId))
+        this.send(c, { type: 'ruler', from: playerId, sceneId: '', line: null });
+    this.exploreActive(adventureId);
+    this.resyncPlayer(adventureId, playerId);
   }
 
   /** Neuer Gesamtzustand für alle Spieler (z. B. nach Szenenwechsel). */
@@ -450,6 +469,12 @@ export class Rooms {
     for (const c of this.connections(adventureId)) this.send(c, { type: 'party', state: party });
   }
 
+  /** Nächste Sitzung mit Antworten: alle am Tisch sehen dasselbe. */
+  broadcastSchedule(adventureId: string, session: Session | null): void {
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'schedule', state: session });
+  }
+
   /** Makroleiste: nur an die Verbindungen der Person, der sie gehört. */
   sendMacros(adventureId: string, viewer: Viewer, bar: MacroBar): void {
     const key = viewerKey(viewer);
@@ -491,14 +516,21 @@ export class Rooms {
     // Figuren der Spieler sind kein Geheimnis.
     if (!t || t.ownerPlayerId) return false;
     const ctx = this.visibilityContext(adventureId);
+    // Zuschauer zählen mit ihrer Sicht (Augen der Gruppe).
     // Nur Spieler auf der Szene der Figur zählen (Gruppe aufgeteilt); sieht sie dort keiner: geheim.
     const all = this.db
-      .prepare('SELECT id, name FROM players WHERE adventure_id = ?')
-      .all(adventureId) as { id: string; name: string }[];
+      .prepare('SELECT id, name, spectator FROM players WHERE adventure_id = ?')
+      .all(adventureId) as { id: string; name: string; spectator: number }[];
     const players = all.filter((p) => ctx.sceneOf(p.id) === t.sceneId);
     if (players.length === 0) return all.length > 0;
     return players.some(
-      (p) => !visibleEntity({ role: 'player', playerId: p.id, name: p.name }, 'token', t, ctx),
+      (p) =>
+        !visibleEntity(
+          { role: 'player', playerId: p.id, name: p.name, spectator: Boolean(p.spectator) },
+          'token',
+          t,
+          ctx,
+        ),
     );
   }
 

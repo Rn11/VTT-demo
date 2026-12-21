@@ -32,27 +32,34 @@ import type {
   DrawingKind,
   Scene,
   Token,
+  Stance,
   SceneParticles,
   Weather,
   Wall,
   Door,
   DarkZone,
+  SpellArea,
   Region,
   Pin,
   CompendiumEntry,
   CompendiumData,
   GameTime,
   PartyStash,
+  Session,
+  PlayerRights,
 } from '@vtt/shared';
 import {
   compendiumDataSchema,
   EMPTY_COMBAT,
   EMPTY_FOG,
   SCENE_PARTICLES,
+  STANCES,
   WEATHERS,
   normalizeGameTime,
   normalizeMood,
   normalizeParty,
+  normalizeSession,
+  normalizeRights,
   upgradeAudio,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -82,6 +89,8 @@ export interface AdventureRow {
   combat: Combat;
   time: GameTime;
   party: PartyStash;
+  schedule: Session | null;
+  rights: PlayerRights;
 }
 
 export function toAdventureRow(r: Row): AdventureRow {
@@ -95,11 +104,19 @@ export function toAdventureRow(r: Row): AdventureRow {
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
+    schedule: normalizeSession(parseJson<unknown>(r.schedule, null)),
+    rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
   };
 }
 
 export function toAdventure(a: AdventureRow): Adventure {
-  return { id: a.id, name: a.name, activeSceneId: a.activeSceneId, inviteToken: a.inviteToken };
+  return {
+    id: a.id,
+    name: a.name,
+    activeSceneId: a.activeSceneId,
+    inviteToken: a.inviteToken,
+    rights: a.rights,
+  };
 }
 
 export const toPlayer = (r: Row): Player => ({
@@ -107,6 +124,7 @@ export const toPlayer = (r: Row): Player => ({
   name: str(r.name),
   color: str(r.color),
   sceneId: strOrNull(r.scene_id),
+  ...(r.spectator ? { spectator: true as const } : {}),
 });
 
 export const toScene = (r: Row): Scene => ({
@@ -135,7 +153,10 @@ export const toScene = (r: Row): Scene => ({
   regions: parseJson<Region[]>(r.regions, []),
   pins: parseJson<Pin[]>(r.pins, []),
   mood: normalizeMood(parseJson<unknown>(r.mood, {})),
+  ...areasField(r.areas),
 });
+
+const toStance = (raw: unknown): Stance => STANCES.find((s) => s === raw) ?? 'none';
 
 export const toToken = (r: Row): Token => ({
   id: str(r.id),
@@ -143,6 +164,7 @@ export const toToken = (r: Row): Token => ({
   name: str(r.name),
   assetId: strOrNull(r.asset_id),
   color: str(r.color),
+  stance: toStance(r.stance),
   x: Number(r.x),
   y: Number(r.y),
   size: Number(r.size),
@@ -161,8 +183,15 @@ export const toToken = (r: Row): Token => ({
   tremorsense: Number(r.tremorsense ?? 0),
   truesight: Number(r.truesight ?? 0),
   ...buffsField(r.buffs),
+  ...areasField(r.areas),
   ...summonField(r.summon),
 });
+
+/** Zauberflächen (Szene) bzw. Auren (Figur) nur mitschicken, wenn vorhanden. */
+function areasField(raw: unknown): { areas?: SpellArea[] } {
+  const areas = parseJson<SpellArea[]>(raw, []);
+  return Array.isArray(areas) && areas.length ? { areas } : {};
+}
 
 /** Beschwörung nur mitschicken, wenn vorhanden. */
 function summonField(raw: unknown): { summon?: TokenSummon } {

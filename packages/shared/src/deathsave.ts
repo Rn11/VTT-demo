@@ -49,9 +49,9 @@ export function deathState(s: DeathSaves): Exclude<DeathState, 'revived'> {
 }
 
 /** Einen gewürfelten W20 (natürlicher Wert) auf die Zähler anwenden. */
-export function deathSaveStep(s: DeathSaves, d20: number): DeathStep {
+export function deathSaveStep(s: DeathSaves, d20: number, bonus = 0): DeathStep {
   if (d20 >= 20) return { saves: { success: 0, fail: 0 }, roll: 'critSuccess', state: 'revived' };
-  const roll: DeathRoll = d20 <= 1 ? 'critFail' : d20 >= DEATH_SAVE_DC ? 'success' : 'fail';
+  const roll: DeathRoll = d20 <= 1 ? 'critFail' : d20 + bonus >= DEATH_SAVE_DC ? 'success' : 'fail';
   const saves =
     roll === 'success'
       ? { ...s, success: clamp(s.success + 1) }

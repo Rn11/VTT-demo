@@ -8,6 +8,7 @@ import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { easeInOut, pointAlong, routeDuration, routeLength, type Point } from '../../lib/route';
 import { LABEL_MAX_CELLS, fitName, labelBoost } from './nameTag';
+import type { Ring } from '../../lib/tokenRing';
 import { badgeSpots, visibleBadges } from './tokenArt';
 import { drawFrame, drawHpArc, drawShade, drawShadow, rimWidth } from './tokenFrame';
 
@@ -159,7 +160,7 @@ export class TokenView {
     grid: number,
     selected: boolean,
     draggable: boolean,
-    ownerColor: string | null,
+    ring: Ring,
     fx: TokenFx = { onTurn: false, animate: false, motion: false },
   ): void {
     const r = (tok.size * grid) / 2;
@@ -167,13 +168,12 @@ export class TokenView {
     this.grid = grid;
     const rim = rimWidth(r);
     const inner = r - rim;
-    const accent = ownerColor ?? tok.color;
 
     drawShadow(this.shadow, r);
     this.drawBody(tok.color, inner);
     this.mask.clear().circle(0, 0, inner).fill('#ffffff');
     drawShade(this.shade, inner);
-    drawFrame(this.frame, r, rim, accent, selected);
+    drawFrame(this.frame, r, rim, ring, selected);
     this.highlighted = selected;
 
     this.letters.text = initials(tok.name);
@@ -185,7 +185,7 @@ export class TokenView {
 
     this.drawLabel(tok.name, r, grid);
     this.drawExtras(tok, r, rim, grid, fx.exhaustion ?? 0);
-    this.updateFx(tok, r, rim, fx);
+    this.updateFx(tok, r, rim, ring, fx);
     // Unsichtbar: nur schemenhaft (wer sie sieht, soll es merken).
     this.root.alpha = tok.hidden ? 0.5 : tok.conditions.includes('invisible') ? 0.6 : 1;
     this.root.cursor = draggable ? 'grab' : 'default';
@@ -213,7 +213,7 @@ export class TokenView {
     });
   }
 
-  private updateFx(tok: Token, r: number, rim: number, fx: TokenFx): void {
+  private updateFx(tok: Token, r: number, rim: number, ring: Ring, fx: TokenFx): void {
     const now = performance.now();
     const prevHp = this.lastHp;
     this.lastHp = tok.hp;
@@ -239,6 +239,11 @@ export class TokenView {
       .clear()
       .circle(0, 0, r + rim * 1.4)
       .stroke({ width: Math.max(1.5, rim * 0.7), color: GOLD });
+    // Innen eine schmale Linie in Besitzer-/Haltungsfarbe: pulst mit.
+    if (ring.strong)
+      this.halo
+        .circle(0, 0, r + rim * 0.85)
+        .stroke({ width: Math.max(1, rim * 0.35), color: ring.color });
     this.flash.clear().circle(0, 0, r).fill('#ffffff');
   }
 

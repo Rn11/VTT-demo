@@ -250,9 +250,12 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     (Ambiente nur in Reichweite). Regionen bleiben SL-Wissen. (Foundry Scene Regions)
     Umgesetzt: Rechteck/Polygon, Teleport innerhalb der Szene (Ziel-Region), Ton-Zone lokal je Gerät. Offen: Übergang
     in andere Szene, Fallen mit Zustand.
-88. **[+] Auren und bleibende Flächen:** Ring um eine Figur, der mitwandert (Paladin-Aura, Geistige Wächter), und
+88. ✓ **[+] Auren und bleibende Flächen:** Ring um eine Figur, der mitwandert (Paladin-Aura, Geistige Wächter), und
     stehenbleibende Zauberflächen (Wolke des Todes, Netz). Wirkung zu Zugbeginn/beim Betreten automatisch
     (Rettung, Schaden, Zustand), endet mit Konzentration/Dauer. (Owlbear Auras, Foundry Templates/Regions)
+    Umgesetzt: Kreise aus dem Bogen (Geistige Wächter, Wolke des Todes, Netz, Mondstrahl, Aura des Schutzes; sonst jede
+    Fähigkeit mit Rettungswurf), Schaden zieht der Server ab, schwieriges Gelände, verdeckt möglich. Offen: andere
+    Formen, Fläche verschieben (Mondstrahl, Wolke), Wirkung am Zugende.
 89. ✓ **[+] Kartennotizen (Pins):** Symbol auf der Karte, verknüpft mit Notiz oder Handout; SL-only oder aufgedeckt,
     Klick öffnet den Text. Ideal für Raumbeschreibungen. (Foundry Map Notes, Fantasy Grounds Story-Pins)
     Umgesetzt: Pin mit eigenem Titel/Text und Symbol, verborgen oder aufgedeckt, SL verschiebt per Ziehen,
@@ -294,18 +297,29 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Umgesetzt: Werkzeug „Figuren auswählen“ oder Umschalt+Ziehen, `token.moveMany` (alle oder keine, ein
     Rückgängig-Schritt), Strg+C/Strg+V am Mauszeiger (`token.paste`): NSC mit eigenem Bogen und neuer Nummer,
     Spielercharaktere nur als Abbild bzw. in neuer Szene verknüpft. Offen: Einfügen per Touch.
-97. **[+] Figuren-Ringe:** Porträt hochladen → Zuschnitt-Dialog → runde Figur mit Rahmenfarbe nach Besitzer/Freund/Feind,
+97. ✓ **[+] Figuren-Ringe:** Porträt hochladen → Zuschnitt-Dialog → runde Figur mit Rahmenfarbe nach Besitzer/Freund/Feind,
     dezenter Ring-Puls am Zug. (Foundry Dynamic Token Rings, Tokenizer)
+    Umgesetzt: Zuschnitt im Browser (auch für vorhandene Bilder, max. 512 px), Feld `stance` je Figur (Ring:
+    Besitzer > Haltung > eigene Farbe), Begegnungen setzen „Feind“, Farblinie im Zug-Ring. Offen: Spieler laden
+    selbst ein Porträt hoch.
 98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
     Szenen mit Stockwerken, obere Ebene blendet aus. (Foundry v14 Scene Levels, TaleSpire)
-99. **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
+99. ✓ **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
     Rolle „Zuschauer“ (nur sehen, z. B. für Stream/Bildschirm am Tisch). (Owlbear Rodeo, Foundry Benutzerrechte)
-100.  **[+] Würfelstatistik und Sitzungsrückblick:** Statistik je Spieler (Schnitt, Krits, Patzer); am Sitzungsende
+    Umgesetzt: Schalter im Reiter „Spieler“ (für alle Spieler, `adventures.player_rights`); Zuschauer per Haken beim
+    Beitritt oder durch die SL (`players.spectator`), sieht, was die Gruppe zusammen sieht, Knopf „Nur Karte“.
+    Offen: Rechte je einzelnem Spieler.
+100.  ✓ **[+] Würfelstatistik und Sitzungsrückblick:** Statistik je Spieler (Schnitt, Krits, Patzer); am Sitzungsende
       Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
+      Umgesetzt: „Statistik“ im Protokoll (letzte Sitzung/gesamt, W20 und W100, je Betrachter gefiltert), „Sitzung
+      zusammenfassen“ im Tagebuch nur aus öffentlichen Einträgen; Sitzung = Protokoll bis zur letzten Pause über 6 Std.
 101.  **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
       Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
-102.  **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
+102.  ✓ **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
       Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
+      Umgesetzt: ein Termin je Abenteuer im Reiter „Gruppe“ (Beginn, Dauer, Titel, Hinweis), Zusage/Vielleicht/Absage,
+      Markierung am Reiter bei offener Antwort; Verschieben setzt Antworten zurück, .ics entsteht im Browser. Offen:
+      Serientermine, Abstimmung über mehrere Vorschläge.
 
 Bewusst nicht übernommen: Marktplatz/Bezahlinhalte, Video-/Sprachchat, 3D-Tisch (TaleSpire), Fremd-Erweiterungen
 zur Laufzeit (kein externer Server).

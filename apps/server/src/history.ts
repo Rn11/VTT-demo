@@ -187,14 +187,21 @@ function push(list: HistoryEntry[], entry: HistoryEntry): void {
   if (list.length > HISTORY_LIMIT) list.splice(0, list.length - HISTORY_LIMIT);
 }
 
+/**
+ * Laufender Stand einer Figur (Kampf, Zauber): beim Zurückschreiben unverändert lassen, sonst
+ * kämen z. B. beendete Auren oder Schaden einer Zauberfläche mit der alten Stelle zurück.
+ */
+const LIVE_COLUMNS: readonly string[] = ['hp', 'hp_temp', 'conditions', 'buffs', 'areas'];
+
 /** Zeile zurückschreiben (Spaltennamen stammen aus der Datenbank selbst). */
 function writeRow(db: Db, table: Table, id: string, row: Row | null): void {
   if (!row) {
     db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
     return;
   }
-  const cols = Object.keys(row).filter((c) => c !== 'id');
   const exists = db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id);
+  const skip = exists && table === 'tokens' ? LIVE_COLUMNS : [];
+  const cols = Object.keys(row).filter((c) => c !== 'id' && !skip.includes(c));
   const values = cols.map((c) => row[c] as string | number | null);
   if (exists) {
     const set = cols.map((c) => `"${c}" = ?`).join(', ');

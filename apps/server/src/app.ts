@@ -51,6 +51,7 @@ import {
   toPlayer,
   getAssetRow,
   getOne,
+  toAdventure,
   toAdventureRow,
   toAssetRow,
   toScene,
@@ -79,7 +80,8 @@ import { createSampleContent, ensurePortrait } from './samples';
 import { buildScene, sceneLayout } from './mapbuild';
 import { UvttError, importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
-import { visibleMessage, type Viewer } from './visibility';
+import { adventureStats } from './stats';
+import { eyesOf, visibleMessage, type Viewer } from './visibility';
 import { playerDarkView } from './sight';
 
 /** Höchstens so viele Einträge im Protokoll-Export. */
@@ -172,6 +174,7 @@ export async function buildApp(config: Config) {
     /** Vernebelte Kartenbilder sind teuer (sharp). */
     fogMap: new RateLimiter(120, 60_000),
     log: new RateLimiter(10, 60_000),
+    stats: new RateLimiter(30, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -323,12 +326,7 @@ export async function buildApp(config: Config) {
     const { name } = parse(z.object({ name: z.string().trim().min(1).max(120) }), req.body);
     db.prepare('UPDATE adventures SET name = ? WHERE id = ?').run(name, id);
     const adv = getAdventure(db, id)!;
-    rooms.broadcastEntity(id, 'adventure', {
-      id,
-      name: adv.name,
-      activeSceneId: adv.activeSceneId,
-      inviteToken: adv.inviteToken,
-    });
+    rooms.broadcastEntity(id, 'adventure', toAdventure(adv));
     return { adventure: summary(adv) };
   });
 
@@ -348,12 +346,7 @@ export async function buildApp(config: Config) {
     ownAdventure(req, id);
     db.prepare('UPDATE adventures SET invite_token = ? WHERE id = ?').run(newId(18), id);
     const adv = getAdventure(db, id)!;
-    rooms.broadcastEntity(id, 'adventure', {
-      id,
-      name: adv.name,
-      activeSceneId: adv.activeSceneId,
-      inviteToken: adv.inviteToken,
-    });
+    rooms.broadcastEntity(id, 'adventure', toAdventure(adv));
     return { adventure: summary(adv) };
   });
 
@@ -376,11 +369,15 @@ export async function buildApp(config: Config) {
 
   app.post('/api/join/:token', async (req, reply) => {
     const { token } = parse(z.object({ token: z.string().min(1).max(64) }), req.params);
-    const { name: wanted } = parse(z.object({ name: nameSchema }), req.body);
+    const { name: wanted, spectator } = parse(
+      z.object({ name: nameSchema, spectator: z.boolean().optional() }),
+      req.body,
+    );
     const adv = byInvite(req, token);
     const existing = playerFromToken(db, adv.id, req.cookies[playerCookie(adv.id)]);
     const name = uniquePlayerName(db, adv.id, wanted, existing?.id ?? null);
     if (existing) {
+      // Rolle (Spieler/Zuschauer) ändert danach nur noch die Spielleitung.
       db.prepare('UPDATE players SET name = ? WHERE id = ?').run(name, existing.id);
       const row = db.prepare('SELECT * FROM players WHERE id = ?').get(existing.id) as Record<
         string,
@@ -399,10 +396,15 @@ export async function buildApp(config: Config) {
     const secret = newId(32);
     const color = PLAYER_COLORS[Number(count) % PLAYER_COLORS.length]!;
     db.prepare(
-      'INSERT INTO players (id, adventure_id, name, color, token, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run(id, adv.id, name, color, secret, Date.now());
+      'INSERT INTO players (id, adventure_id, name, color, token, created_at, spectator) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ).run(id, adv.id, name, color, secret, Date.now(), spectator ? 1 : 0);
     reply.setCookie(playerCookie(adv.id), secret, { ...COOKIE_OPTS, maxAge: 365 * 86400 });
-    rooms.broadcastEntity(adv.id, 'player', { id, name, color });
+    rooms.broadcastEntity(adv.id, 'player', {
+      id,
+      name,
+      color,
+      ...(spectator ? { spectator: true as const } : {}),
+    });
     return { adventureId: adv.id };
   });
 
@@ -446,7 +448,7 @@ export async function buildApp(config: Config) {
     const gm = gmFromSession(db, cookies[GM_COOKIE]);
     if (gm && gm.id === adv.gmId) return { role: 'gm', gmId: gm.id, name: gm.name };
     const p = playerFromToken(db, adventureId, cookies[playerCookie(adventureId)]);
-    return p ? { role: 'player', playerId: p.id, name: p.name } : null;
+    return p ? { role: 'player', playerId: p.id, name: p.name, spectator: p.spectator } : null;
   };
 
   app.get('/api/adventures/:id/access', async (req) => {
@@ -475,6 +477,16 @@ export async function buildApp(config: Config) {
       .map((m) => visibleMessage(v, m))
       .filter((m): m is Message => m !== null);
     return { messages, truncated };
+  });
+
+  /** Würfelstatistik und Sitzungsrückblick, je Betrachter gefiltert (siehe stats.ts). */
+  app.get('/api/adventures/:id/stats', async (req, reply) => {
+    const { id } = parse(idParam, req.params);
+    const v = viewerFor(req.cookies, id);
+    if (!v) return fail(404, 'notFound', { what: 'adventure' });
+    enforce(limits.stats, `stats:${id}:${clientKey(req)}`);
+    reply.header('Cache-Control', 'private, no-store');
+    return adventureStats(db, id, v);
   });
 
   /* ---------- Dateien ---------- */
@@ -677,7 +689,7 @@ export async function buildApp(config: Config) {
         unknown
       >[]
     ).map(toToken);
-    return playerDarkView(scene, tokens, viewer.playerId);
+    return playerDarkView(scene, tokens, eyesOf(viewer));
   };
 
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {

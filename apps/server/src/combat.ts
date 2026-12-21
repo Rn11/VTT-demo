@@ -25,8 +25,9 @@ import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
 import { maneuver, releaseAll } from './maneuver';
-import { endConcentration, endReadied } from './concentration';
-import { combatBuffCasters, tickBuffs } from './buffs';
+import { ageAreas, endCombatAreas } from './areas';
+import { endConcentration, endConcentrationFor, endReadied } from './concentration';
+import { casterKeyOf, combatBuffCasters, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
 import { monsterTurnStart, useLegendary } from './legendary';
 import { advanceCombatTime } from './gametime';
@@ -193,6 +194,22 @@ function announceExpired(ctx: CombatCtx, combat: Combat, expired: Expired[]): vo
   }
 }
 
+/** Kampfende fürs Protokoll und den Sitzungsrückblick; verdeckt, wenn Spieler niemanden sahen. */
+function logCombatEnd(ctx: CombatCtx, rounds: number, hidden: boolean): void {
+  ctx.post(
+    {
+      kind: 'system',
+      text: `Kampf beendet (Runden: ${rounds}).`,
+      i18n: { key: 'logCombatEnd', params: { rounds: String(rounds) } },
+      roll: null,
+      hidden,
+      characterName: null,
+      target: null,
+    },
+    true,
+  );
+}
+
 /** Zugbeginn: Dauerwirkungen des Wirkers zählen herunter; abgelaufen = Konzentration endet. */
 function tickCasterBuffs(ctx: CombatCtx, combat: Combat): void {
   const cur = combat.combatants.find((c) => c.id === combat.currentId);
@@ -204,6 +221,20 @@ function tickCasterBuffs(ctx: CombatCtx, combat: Combat): void {
   const buffsExpired = tickBuffs(cc, key);
   const summonsExpired = tickSummons(cc, key);
   if (buffsExpired || summonsExpired) endConcentration(cc, key, 'expired', cur.tokenId ?? key);
+  for (const castId of ageAreas(cc, 1, (a) => a.caster === key))
+    endConcentrationFor(cc, castId, 'expired');
+}
+
+/** Neue Runde: Flächen von Wirkern, die nie am Zug sind (nicht im Kampf, gefallen), altern hier. */
+function tickIdleAreas(ctx: CombatCtx, combat: Combat): void {
+  const cc = conditionCtx(ctx);
+  const acting = new Set(
+    combat.combatants
+      .filter((c) => !fallenNpc(ctx, c))
+      .map((c) => c.characterId ?? (c.tokenId ? casterKeyOf(cc, c.tokenId) : null)),
+  );
+  for (const castId of ageAreas(cc, 1, (a) => !acting.has(a.caster)))
+    endConcentrationFor(cc, castId, 'expired');
 }
 
 function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
@@ -275,7 +306,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       tickCasterBuffs(ctx, next);
       return;
     }
-    case 'combat.end':
+    case 'combat.end': {
+      // Vor dem Aufräumen prüfen: danach fehlen beschworene Figuren.
+      const secret = combat.combatants.every((c) => ctx.rooms.combatantSecret(ctx.adv.id, c));
       save(ctx, { active: false, round: 0, currentId: null, combatants: [] });
       // Griffe enden mit dem Kampf.
       releaseAll(ctx, combat);
@@ -288,9 +321,13 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
         endConcentration(conditionCtx(ctx), key, 'expired');
       // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
       endCombatSummons(conditionCtx(ctx));
+      for (const castId of endCombatAreas(conditionCtx(ctx)))
+        endConcentrationFor(conditionCtx(ctx), castId, 'expired');
       // Abgelaufene Runden zählen als Spielzeit (6 s je Runde).
       advanceCombatTime(conditionCtx(ctx), combat.round);
+      if (combat.active) logCombatEnd(ctx, combat.round, secret);
       return;
+    }
     case 'combat.add': {
       if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)
         throw new ActionError('tooManyCombatants');
@@ -356,6 +393,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       save(ctx, next);
       announceExpired(ctx, next, expired);
       tickCasterBuffs(ctx, next);
+      if (next.round > combat.round) tickIdleAreas(ctx, next);
       // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
       const lapsed = afterSaves.combatants.find((c) => c.id === next.currentId);
       if (lapsed?.readied?.spell) lapseReadied(ctx, lapsed);

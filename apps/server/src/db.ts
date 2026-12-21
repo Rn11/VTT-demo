@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   concentration TEXT NOT NULL DEFAULT '{}',
   game_time TEXT NOT NULL DEFAULT '{}',
   party TEXT NOT NULL DEFAULT '{}',
+  schedule TEXT NOT NULL DEFAULT 'null',
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS players (
@@ -255,10 +256,13 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tokens', 'stance', "stance TEXT NOT NULL DEFAULT 'none'");
   ensureColumn(db, 'tokens', 'darkvision', 'darkvision REAL NOT NULL DEFAULT 0');
   for (const sense of ['blindsight', 'tremorsense', 'truesight'])
     ensureColumn(db, 'tokens', sense, `${sense} REAL NOT NULL DEFAULT 0`);
   ensureColumn(db, 'adventures', 'combat', "combat TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'scenes', 'areas', "areas TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'tokens', 'areas', "areas TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'tokens', 'buffs', "buffs TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'concentration', "concentration TEXT NOT NULL DEFAULT '{}'");
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
@@ -267,6 +271,10 @@ function migrate(db: Db): void {
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
+  // Rechte der Spieler und Zuschauer (rights.ts).
+  ensureColumn(db, 'adventures', 'player_rights', "player_rights TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'players', 'spectator', 'spectator INTEGER NOT NULL DEFAULT 0');
   // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).
   ensureColumn(db, 'players', 'scene_id', 'scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL');
 }

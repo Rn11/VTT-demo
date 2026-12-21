@@ -380,6 +380,22 @@ const SPELLS: Record<string, Pair> = {
     '5th level · Divination · ritual, self, 1 minute',
     'Ask your deity up to three yes-or-no questions; casting again before a long rest may fail.',
   ],
+  web: [
+    '2nd level · Conjuration · 60 ft, 20-ft cube, concentration, 1 hour',
+    'Sticky strands, difficult terrain: whoever starts a turn there or enters makes a Dex save or is restrained (escape: Str check as an action).',
+  ],
+  moonbeam: [
+    '2nd level · Evocation · 120 ft, 5-ft cylinder, concentration, 1 minute',
+    'Whoever starts a turn there or enters makes a Con save, 2d10 radiant (half on success; +1d10 per higher level).',
+  ],
+  'spirit-guardians': [
+    '3rd level · Conjuration · self, 15-ft radius, concentration, 10 minutes',
+    'Aura that moves with you: enemies are at half speed inside; whoever starts a turn there or enters makes a Wis save, 3d8 radiant (half on success; +1d8 per higher level).',
+  ],
+  cloudkill: [
+    '5th level · Conjuration · 120 ft, 20-ft sphere, concentration, 10 minutes',
+    'Whoever starts a turn there or enters makes a Con save, 5d8 poison (half on success; +1d8 per higher level).',
+  ],
   'flame-strike': [
     '5th level · Evocation · 60 ft, 10-ft cylinder',
     'Dex save, 4d6 fire + 4d6 radiant (half on success; +1d6 per higher level).',

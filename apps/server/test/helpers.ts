@@ -125,31 +125,31 @@ export class Client {
     return p;
   }
 
-  /** Ping und Antwort: danach ist alles angekommen, was vorher auf dieser Verbindung lief. */
-  private roundTrip(): Promise<void> {
-    if (this.ws.readyState !== WebSocket.OPEN) return Promise.resolve();
-    return new Promise((resolve) => {
+  /** Gibt dem Server kurz Zeit und liefert alle bisher empfangenen Nachrichten seit `since`. */
+  async settle(since: number, ms = 150): Promise<ServerMessage[]> {
+    await new Promise((r) => setTimeout(r, ms));
+    // Runde 1: Server hat alles verarbeitet, auch von anderen Clients. Runde 2: Folgen sind zugestellt.
+    for (let round = 0; round < 2; round++)
+      await Promise.all([...Client.connected].map((c) => c.roundTrip()));
+    return this.messages.slice(since);
+  }
+
+  /**
+   * Ping/Pong: danach sind alle Antworten auf bisher Gesendetes da. Die feste Wartezeit allein
+   * reicht auf ausgelasteten Rechnern (CI) nicht.
+   */
+  private async roundTrip(): Promise<void> {
+    if (this.ws.readyState !== WebSocket.OPEN) return;
+    await new Promise<void>((resolve) => {
       const done = () => {
         this.ws.off('pong', done);
         this.ws.off('close', done);
         resolve();
       };
-      this.ws.on('pong', done);
-      this.ws.on('close', done);
+      this.ws.once('pong', done);
+      this.ws.once('close', done);
       this.ws.ping();
     });
-  }
-
-  /**
-   * Gibt dem Server kurz Zeit und liefert alle bisher empfangenen Nachrichten seit `since`.
-   * Die feste Wartezeit allein reicht auf langsamen CI-Rechnern nicht: Erst hat der Server alles
-   * verarbeitet, was irgendein Client geschickt hat, dann sind die Antworten überall angekommen.
-   */
-  async settle(since: number, ms = 150): Promise<ServerMessage[]> {
-    await new Promise((r) => setTimeout(r, ms));
-    for (let round = 0; round < 2; round++)
-      await Promise.all([...Client.connected].map((c) => c.roundTrip()));
-    return this.messages.slice(since);
   }
 
   close() {

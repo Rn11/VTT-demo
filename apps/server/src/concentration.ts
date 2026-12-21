@@ -14,6 +14,7 @@ import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
 import { buffsOf, clearBuffs } from './buffs';
 import { clearConcentrationSummons } from './summons';
+import { auraSaveTerm, dropAreas } from './areas';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 
 /**
@@ -219,6 +220,7 @@ export function endConcentration(
     const { [key]: _gone, ...rest } = s;
     store(ctx, rest);
     dropDarkZones(ctx, key);
+    if (rec.messageId) dropAreas(ctx, rec.messageId);
     clearBuffs(ctx, key);
     clearConcentrationSummons(ctx, key);
     const kept = dropCombatEffects(ctx, rec);
@@ -250,10 +252,14 @@ export function concentrationKeyFor(ctx: ConditionCtx, messageId: string): strin
   return Object.entries(load(ctx)).find(([, r]) => r.messageId === messageId)?.[0] ?? null;
 }
 
-/** Gegenzauber: Konzentration auf den unterbrochenen Zauber endet (ohne eigene Meldung). */
-export function endConcentrationFor(ctx: ConditionCtx, messageId: string): void {
+/** Konzentration auf genau diesen Zauber endet (Gegenzauber, Fläche beendet: ohne Meldung). */
+export function endConcentrationFor(
+  ctx: ConditionCtx,
+  messageId: string,
+  why: ConcentrationEnd = 'released',
+): void {
   const key = Object.entries(load(ctx)).find(([, r]) => r.messageId === messageId)?.[0];
-  if (key) endConcentration(ctx, key, 'released');
+  if (key) endConcentration(ctx, key, why);
 }
 
 /**
@@ -279,7 +285,10 @@ export function concentrationDamage(
   const dc = concentrationDc(damage);
   // Segnen/Verderben zählen auch beim Konzentrationswurf.
   const buffs = buffsOf(ctx, caster.key);
-  const roll = rollDice(saveExpression(ch, 'con') + buffSaveTerm(buffs, 'con'), rng);
+  const roll = rollDice(
+    saveExpression(ch, 'con') + buffSaveTerm(buffs, 'con') + auraSaveTerm(ctx, caster.key),
+    rng,
+  );
   const ok = roll.total >= dc;
   ctx.post({
     kind: 'roll',
