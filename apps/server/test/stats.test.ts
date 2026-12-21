@@ -64,6 +64,26 @@ describe('Würfelstatistik', () => {
     expect(mine.recap).toEqual(recap);
   });
 
+  it('lässt Einträge einer Teilgruppe aus Rückblick und fremder Statistik', async () => {
+    const { gm, alex, g, a, stats, roll } = await setup();
+    await roll(a);
+    const { session } = await stats(gm);
+    await roll(g);
+    srv.db
+      .prepare(
+        "UPDATE messages SET audience = '[]', created_at = created_at + 5000 WHERE author_id = 'gm'",
+      )
+      .run();
+    const forGm = await stats(gm);
+    expect(counts(forGm.totalRolls)).toEqual([
+      ['Alex', 1],
+      ['Leitung', 1],
+    ]);
+    expect(counts(forGm.recap.rolls)).toEqual([['Alex', 1]]);
+    expect(forGm.session).toEqual(session);
+    expect(counts((await stats(alex)).totalRolls)).toEqual([['Alex', 1]]);
+  });
+
   it('trennt Sitzungen an langen Pausen', async () => {
     const { gm, g, a, stats, roll } = await setup();
     await roll(a);

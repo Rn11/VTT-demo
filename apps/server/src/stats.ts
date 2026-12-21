@@ -51,7 +51,7 @@ export function adventureStats(db: Db, advId: string, viewer: Viewer): StatsResp
   const times = db
     .prepare(
       `SELECT created_at AS t FROM messages WHERE adventure_id = ?
-         AND hidden = 0 AND whisper_to IS NULL AND kind != 'chat'
+         AND hidden = 0 AND whisper_to IS NULL AND audience IS NULL AND kind != 'chat'
        ORDER BY created_at DESC`,
     )
     .all(advId) as { t: number }[];
