@@ -283,8 +283,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     weich über. (Alchemy Moods, Foundry Szenen-Playlist)
 95. **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,
     Tasten Umschalt+1–0, je Spieler gespeichert. (Foundry Hotbar, Roll20 Macro Bar)
-96. **[+] Lasso und Gruppenbewegung:** Mehrere Figuren per Rahmen wählen und gemeinsam ziehen (Formation bleibt),
+96. ✓ **[+] Lasso und Gruppenbewegung:** Mehrere Figuren per Rahmen wählen und gemeinsam ziehen (Formation bleibt),
     Figuren kopieren/einfügen (SL). (Owlbear Rodeo, Roll20)
+    Umgesetzt: Werkzeug „Figuren auswählen“ oder Umschalt+Ziehen, `token.moveMany` (alle oder keine, ein
+    Rückgängig-Schritt), Strg+C/Strg+V am Mauszeiger (`token.paste`): NSC mit eigenem Bogen und neuer Nummer,
+    Spielercharaktere nur als Abbild bzw. in neuer Szene verknüpft. Offen: Einfügen per Touch.
 97. **[+] Figuren-Ringe:** Porträt hochladen → Zuschnitt-Dialog → runde Figur mit Rahmenfarbe nach Besitzer/Freund/Feind,
     dezenter Ring-Puls am Zug. (Foundry Dynamic Token Rings, Tokenizer)
 98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;

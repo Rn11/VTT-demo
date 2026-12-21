@@ -240,6 +240,8 @@ function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () =>
     ['← → Home End', 'keysTabArrows'],
     ['/', 'keysChat'],
     ['Strg+Z / Strg+Y', 'keysUndo'],
+    ['Umschalt+Ziehen', 'keysLasso'],
+    ['Strg+C / Strg+V', 'keysCopy'],
     ['?', 'keysHelp'],
     ['Esc', 'keysEscape'],
     ['Enter', 'keysEnter'],
