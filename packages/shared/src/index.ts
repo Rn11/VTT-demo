@@ -20,6 +20,7 @@ export * from './walls';
 export * from './regions';
 export * from './rights';
 export * from './pins';
+export * from './tokenGroup';
 export * from './history';
 export * from './magicDarkness';
 export * from './compendium';

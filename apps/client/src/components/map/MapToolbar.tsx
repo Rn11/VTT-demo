@@ -2,7 +2,7 @@ import type { Scene } from '@vtt/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { send } from '../../lib/socket';
 import { isBrushTool, useGame, type MapTool } from '../../lib/store';
-import { useAllowed } from '../../lib/rights';
+import { useAllowed, useSpectator } from '../../lib/rights';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
@@ -151,12 +151,18 @@ export function MapToolbar({
   };
   const mayRuler = useAllowed('ruler');
   const mayDraw = useAllowed('draw');
+  const spectator = useSpectator();
   // Recht entzogen, während das Werkzeug aktiv ist: zurück zum Verschieben.
   useEffect(() => {
     if (!mayDraw) setGroup((g) => (g === 'draw' ? null : g));
-    if ((!mayRuler && tool === 'ruler') || (!mayDraw && tool.startsWith('draw-'))) setTool('pan');
-  }, [mayRuler, mayDraw, tool, setTool]);
-  if (!isGm && !mayRuler && !mayDraw) return null;
+    if (
+      (!mayRuler && tool === 'ruler') ||
+      (!mayDraw && tool.startsWith('draw-')) ||
+      (spectator && tool === 'select')
+    )
+      setTool('pan');
+  }, [mayRuler, mayDraw, spectator, tool, setTool]);
+  if (spectator) return null;
 
   return (
     <div className="map-tools">
@@ -166,6 +172,12 @@ export function MapToolbar({
         aria-orientation="vertical"
         aria-label={t('mapTools')}
       >
+        <RailButton
+          icon="select"
+          label={t('selectTool')}
+          active={tool === 'select'}
+          onClick={() => pick('select')}
+        />
         {mayRuler && (
           <RailButton
             icon="ruler"

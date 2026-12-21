@@ -270,6 +270,8 @@ function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () =>
     ['Umschalt+1 – 0', 'keysMacros'],
     ['/', 'keysChat'],
     ['Strg+Z / Strg+Y', 'keysUndo'],
+    ['Umschalt+Ziehen', 'keysLasso'],
+    ['Strg+C / Strg+V', 'keysCopy'],
     ['?', 'keysHelp'],
     ['Esc', 'keysEscape'],
     ['Enter', 'keysEnter'],

@@ -130,6 +130,7 @@ import {
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePin, type PinMessage } from './pins';
+import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
@@ -1224,6 +1225,23 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       for (let i = 1; i < points.length; i++)
         for (const foe of opportunityThreats(mctx, sc, t, points[i - 1]!, points[i]!))
           addMessage(ctx, opportunityMessage(mctx, foe, moved), true);
+      return;
+    }
+    case 'token.moveMany':
+      moveMany({ db, rooms, conn, adv }, msg.moves, (m) =>
+        runAction(db, rooms, conn, { type: 'token.move', ...m }),
+      );
+      return;
+    case 'token.paste': {
+      const pasted = pasteTokens(db, advId, scene(msg.sceneId), msg.copies);
+      for (const { tokenId, characterId } of pasted) {
+        if (!characterId) {
+          rooms.broadcastEntity(advId, 'token', token(tokenId));
+          continue;
+        }
+        rooms.broadcastEntity(advId, 'character', character(characterId));
+        syncTokensFromSheet(characterId, tokenId);
+      }
       return;
     }
     case 'token.undoMove': {
