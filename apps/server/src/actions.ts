@@ -24,6 +24,7 @@ import {
   DiceError,
   PLAYER_ACTIONS,
   requiredRight,
+  haltedByPause,
   normalizeRights,
   SENSES,
   applyHpChange,
@@ -702,6 +703,22 @@ function checkPlayerRights(
   if (right && !adv.rights[right]) throw new ActionError('rightDisabled');
 }
 
+/** Spiel angehalten: Züge der Spieler ablehnen und ihre schon verschobenen Figuren zurücksetzen. */
+function checkPause(db: Db, rooms: Rooms, conn: Conn, adv: AdventureRow, msg: ClientMessage): void {
+  if (!adv.paused || !haltedByPause(msg)) return;
+  const ids =
+    msg.type === 'token.moveMany'
+      ? msg.moves.map((m) => m.id)
+      : msg.type === 'token.move'
+        ? [msg.id]
+        : [];
+  for (const id of ids) {
+    const t = getOne(db, 'tokens', toToken, id, adv.id);
+    if (t) rooms.sendEntity(conn, 'token', t);
+  }
+  throw new ActionError('gamePaused');
+}
+
 function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   const stored = getAdventure(db, conn.adventureId);
   if (!stored) return notFound('adventure');
@@ -712,7 +729,10 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       ? { ...stored, activeSceneId: rooms.sceneOfPlayer(stored.id, conn.viewer.playerId) }
       : { ...stored, activeSceneId: gmSceneOf(db, rooms, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
-  if (conn.viewer.role === 'player') checkPlayerRights(adv, conn.viewer, msg);
+  if (conn.viewer.role === 'player') {
+    checkPlayerRights(adv, conn.viewer, msg);
+    checkPause(db, rooms, conn, adv, msg);
+  }
   const ctx: Ctx = { db, rooms, conn, adv };
   const playerId = conn.viewer.role === 'player' ? conn.viewer.playerId : null;
   const advId = adv.id;
@@ -1771,6 +1791,12 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         advId,
       );
       rooms.broadcastEntity(advId, 'adventure', toAdventure({ ...stored, rights }));
+      return;
+    }
+    case 'game.pause': {
+      if (msg.paused === stored.paused) return;
+      db.prepare('UPDATE adventures SET paused = ? WHERE id = ?').run(msg.paused ? 1 : 0, advId);
+      rooms.broadcastEntity(advId, 'adventure', toAdventure({ ...stored, paused: msg.paused }));
       return;
     }
     case 'player.scene': {

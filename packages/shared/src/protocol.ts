@@ -56,6 +56,7 @@ import { pinMessages } from './pins';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
+import { pauseMessages } from './pause';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { scheduleMessages } from './schedule';
@@ -585,6 +586,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...pinMessages,
   // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
   ...rightsMessages,
+  // Spiel anhalten (nur Spielleitung, siehe pause.ts)
+  ...pauseMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
   // Terminplanung (SL setzt, Spieler antworten, siehe schedule.ts)

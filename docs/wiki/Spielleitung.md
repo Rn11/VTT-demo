@@ -149,6 +149,13 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 - Du (SL) kannst alle nicht gesperrten Figuren ziehen.
 - Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur weder versteckt noch gesperrt ist.
 
+### Spiel anhalten
+
+Knopf **Spiel anhalten** in der Kopfzeile oder `/pause` im Chat: Alle sehen „Pause“, Spieler können ihre Figuren nicht
+mehr bewegen, keine Türen öffnen und niemanden wegstoßen. Ein gerade laufendes Ziehen bricht ab. Würfeln, Chat, Bögen
+und Kampfreihenfolge gehen weiter, du selbst darfst alles. **Weiterspielen** oder noch einmal `/pause` hebt es auf. Die
+Pause bleibt auch nach Neuladen oder Serverneustart bestehen.
+
 ### Mehrere Figuren wählen, ziehen, kopieren
 
 - **Rahmen ziehen:** Werkzeug **Figuren auswählen (Rahmen)** in der Kartenleiste oder ohne Werkzeug **Umschalt+Ziehen** auf freier Fläche. Gewählt wird, wessen Mitte im Rahmen liegt; gesperrte Figuren nicht. Mit Umschalt kommen Figuren zur Auswahl dazu.

@@ -205,7 +205,7 @@ export const en: Dict = {
   hiddenRollHint: 'Only you and the game master see the roll',
   chatPlaceholder: 'Write a message … (/? for commands)',
   cmdHelp:
-    'Commands: /r 2d6+3 text (roll) · /gr d20 (secret roll) · /w Name text (whisper) · /gm text (to the GM) · //text (literal). Also: /roll, /gmroll, /whisper, /help',
+    'Commands: /r 2d6+3 text (roll) · /gr d20 (secret roll) · /w Name text (whisper) · /gm text (to the GM) · /pause (GM: pause/resume the game) · //text (literal). Also: /roll, /gmroll, /whisper, /help',
   cmdUnknown: 'Unknown command {cmd}. /? lists all commands, //text sends it literally.',
   cmdNoPlayer: 'No player matches “{name}”.',
   cmdAmbiguous: 'Several players share that name: “{name}”. Please whisper via the selection.',
@@ -910,6 +910,11 @@ export const en: Dict = {
     'Sees what the party sees together and cannot change anything. Good for a screen at the table or a stream.',
   joinSpectator: 'Just watch',
   mapOnly: 'Map only',
+  pauseGame: 'Pause game',
+  pauseGameHint: 'Players cannot move their tokens; rolling and chat go on (/pause)',
+  resumeGame: 'Resume game',
+  pausedTitle: 'Paused',
+  pausedHint: 'Tokens stand still, rolling and chat go on.',
   rightsTitle: 'Player permissions',
   rightsHint:
     'Applies to all players. Requested checks, saving throws, initiative and death saves always work.',

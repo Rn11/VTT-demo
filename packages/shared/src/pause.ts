@@ -1,0 +1,24 @@
+import { z } from 'zod';
+
+/** Spiel anhalten (`adventures.paused`): Figuren der Spieler stehen still, Würfeln und Chat gehen weiter. */
+export const pauseMessages = [
+  z.object({ type: z.literal('game.pause'), paused: z.boolean() }),
+] as const;
+
+/**
+ * Ruht diese Aktion eines Spielers, solange das Spiel angehalten ist? Alles, was Figuren auf der
+ * Karte bewegt, dazu Türen (öffnen neue Sicht). Die SL darf weiter alles.
+ */
+export function haltedByPause(msg: { type: string; maneuver?: unknown; mode?: unknown }): boolean {
+  switch (msg.type) {
+    case 'token.move':
+    case 'token.moveMany':
+    case 'token.undoMove':
+    case 'door.toggle':
+      return true;
+    case 'combat.maneuver':
+      return msg.maneuver === 'shove' && msg.mode === 'push';
+    default:
+      return false;
+  }
+}

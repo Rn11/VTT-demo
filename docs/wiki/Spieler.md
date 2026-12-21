@@ -17,6 +17,8 @@ Nur zusehen? Vor dem Beitreten **Nur zuschauen** anhaken (z. B. für einen Bilds
 
 Fehlt ein Werkzeug (Zeichnen, Lineal, Würfel …), hat die SL es für Spieler ausgeschaltet.
 
+Steht oben auf der Karte „Pause“, hat die SL das Spiel angehalten: Figuren und Türen ruhen, Würfeln und Chat gehen weiter.
+
 Zeigt der Link „Dieser Einladungslink ist ungültig oder wurde erneuert“, frag die SL nach dem aktuellen Link.
 
 Solange die SL keine Szene freigegeben hat, steht auf der Karte „Der Spielleiter hat noch keine Szene freigegeben.“
@@ -121,6 +123,7 @@ Im Reiter **Protokoll**:
 | `/gr W20`          | verdeckt würfeln (nur du und die SL)       |
 | `/w Name Text`     | an einen Spieler flüstern                  |
 | `/gm Text`         | an die SL flüstern                         |
+| `/pause`           | Spiel anhalten oder fortsetzen (nur SL)    |
 | `/?`               | alle Befehle anzeigen                      |
 | `//Text`           | Text mit Schrägstrich wörtlich senden      |
 

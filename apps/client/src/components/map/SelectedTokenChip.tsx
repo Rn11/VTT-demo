@@ -23,6 +23,7 @@ export function SelectedTokenChip() {
       .join(', '),
   );
   const moves = useGame((s) => (s.selectedTokenId ? (s.moveCounts[s.selectedTokenId] ?? 0) : 0));
+  const paused = useGame((s) => s.adventure?.paused === true);
   const tab = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
   if (!tok || (gm && tab === 'scene')) return null;
@@ -37,7 +38,7 @@ export function SelectedTokenChip() {
             <span className="muted"> {t('selectedMore', { n: String(more) })}</span>
           )}
         </span>
-        {(gm || own) && moves > 0 && !tok.locked && (
+        {(gm || (own && !paused)) && moves > 0 && !tok.locked && (
           <button
             type="button"
             className="small"
