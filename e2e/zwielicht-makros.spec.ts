@@ -82,6 +82,8 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await player.locator('.whisper-select').selectOption('gm');
   await player.locator('#chat-input').fill('Geheim');
   await dragToSlot(player, player.getByRole('button', { name: 'Senden', exact: true }), 5);
+  // Erst wenn das Makro liegt: Klick auf den leeren Platz öffnet sonst den Dialog.
+  await expect(slot(player, 5)).toContainText('Geheim');
   await expect(log).toHaveCount(2);
   await player.locator('.whisper-select').selectOption('');
   await player.locator('#chat-input').fill('');
