@@ -4,10 +4,10 @@ import { useEffect, useRef } from 'react';
 import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import {
   blockingWalls,
-  crossesWall,
   dedupePath,
   metersPerCell,
   MOVE_WAYPOINTS_MAX,
+  TOKEN_GROUP_MAX,
   pathMeters,
   darkKey,
   exploredKey,
@@ -48,6 +48,10 @@ import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
+import { LassoLayer } from './map/LassoLayer';
+import { copyTokens, pasteTokens } from '../lib/tokenClipboard';
+import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
+import { rememberMove, undoMove } from '../lib/undoMove';
 import { InitiativeBar } from './CombatPanel';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
@@ -64,6 +68,8 @@ import { stepDarkness, stepLight } from '../lib/lightFade';
 const RULER_SEND_MS = 80;
 /** So lange nach dem Loslassen werden Positions-Echos der gezogenen Figur ignoriert (ms). */
 const DROP_SETTLE_MS = 400;
+/** Kürzere Zeigerwege (Bildschirmpixel) beim Greifen einer Figur zählen als Klick. */
+const DRAG_MIN_PX = 4;
 /** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
 const MAP_REFRESH_MS = 700;
 
@@ -167,7 +173,14 @@ class MapRenderer {
     ok: { x: number; y: number };
     /** Wegpunkte (Leertaste/Rechtsklick; bei Spielern auch automatisch an Wandecken). */
     waypoints: { x: number; y: number }[];
+    /** Mit Umschalt gegriffen (Auswahl nach einem Klick nicht zurücksetzen). */
+    additive: boolean;
+    /** Alle mitgezogenen Figuren (auch die gegriffene) mit Abstand zu ihr. */
+    group: GroupMember[];
   } | null = null;
+  private lasso = new LassoLayer();
+  /** Letzte Zeigerstelle auf der Karte (Einfügen kopierter Figuren). */
+  private pointer: { x: number; y: number } | null = null;
   /** Zuletzt abgeglittener Pfad je Figur (Zähler aus dem Store). */
   private pathsSeen = new Map<string, number>();
   private measureLayer = new MeasureLayer();
@@ -193,8 +206,8 @@ class MapRenderer {
   private tokenFx = false;
   /** Gezeigter Lichtradius je Figur (blendet beim Entzünden/Löschen weich). */
   private litShown = new Map<string, number>();
-  /** Gerade losgelassene Figur: Server-Echos vom Ziehen eine Weile ignorieren. */
-  private dropped: { id: string; until: number } | null = null;
+  /** Gerade losgelassene Figuren: Server-Echos vom Ziehen eine Weile ignorieren. */
+  private dropped: { ids: ReadonlySet<string>; until: number } | null = null;
 
   /** Gezeigte Dunkelheit der Szene (zieht der Lichtstufe weich nach). */
   private darkShown: { sceneId: string; value: number } | null = null;
@@ -216,6 +229,7 @@ class MapRenderer {
       this.doors.root,
       this.measureLayer.root,
       this.pins.root,
+      this.lasso.root,
     );
     this.fog.root.eventMode = 'none';
     app.stage.addChild(this.world, this.motes.root, this.weather.root);
@@ -277,7 +291,7 @@ class MapRenderer {
     for (const [id, view] of this.tokens) {
       const tok = s.tokens[id];
       if (!tok) continue;
-      const moving = view.gliding || (this.drag?.id === id && this.drag.moved);
+      const moving = view.gliding || (!!this.drag?.moved && this.dragging(id));
       const size = printSize(scene.gridSize, tok.size);
       this.trail.follow(id, view.root.x, view.root.y, moving, size, now);
     }
@@ -387,7 +401,7 @@ class MapRenderer {
     const blocking = drawing || walling || s.mapTool === 'ruler' || isDrawTool(s.mapTool);
     this.tokenLayer.eventMode = blocking || s.mapTool === 'pin' ? 'none' : 'passive';
     this.pins.setInteractive(!blocking);
-    this.app.canvas.style.cursor = blocking ? 'crosshair' : '';
+    this.app.canvas.style.cursor = blocking || s.mapTool === 'select' ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
   }
 
@@ -441,6 +455,7 @@ class MapRenderer {
     this.pins.clear();
     this.fogEditor.cancel();
     this.walls.cancel();
+    this.lasso.cancel();
   }
 
   private drawScene(scene: Scene, url: string | null): void {
@@ -510,13 +525,13 @@ class MapRenderer {
         exhaustion: tok.characterId ? exhaustionLevel(s.characters[tok.characterId]?.values) : 0,
       });
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
-      const settling = this.dropped?.id === tok.id && now < this.dropped.until;
+      const settling = !!this.dropped?.ids.has(tok.id) && now < this.dropped.until;
       const path = s.tokenPaths[tok.id];
       const end = path?.points.at(-1);
       const fresh =
         path && this.pathsSeen.get(tok.id) !== path.n && end?.x === tok.x && end.y === tok.y;
       if (fresh) this.pathsSeen.set(tok.id, path.n);
-      if (this.drag?.id === tok.id) {
+      if (this.dragging(tok.id)) {
         // eigener Zieh-Vorgang: Figur folgt dem Zeiger
       } else if (fresh && !settling && !added) {
         view.moveAlong(path.points, animate, scene.gridSize);
@@ -550,6 +565,11 @@ class MapRenderer {
     );
   }
 
+  /** Wird die Figur gerade gezogen (allein oder in der Gruppe)? */
+  private dragging(id: string): boolean {
+    return !!this.drag?.group.some((m) => m.id === id);
+  }
+
   private onTokenDown(e: FederatedPointerEvent, id: string): void {
     if (this.drag && e.button === 2) {
       e.stopPropagation();
@@ -560,7 +580,10 @@ class MapRenderer {
     e.stopPropagation();
     // Umschalt wählt mehrere (SL: Gruppen bewegen; Spieler: mehrere Ziele für Angriff/Zauber,
     // der Server prüft jedes Ziel auf Sicht).
-    useGame.getState().selectToken(id, e.shiftKey);
+    const st = useGame.getState();
+    // Teil einer Auswahl gegriffen: Auswahl behalten und die ganze Gruppe ziehen.
+    const inGroup = st.selectedTokenIds.length > 1 && st.selectedTokenIds.includes(id);
+    if (e.shiftKey || !inGroup || !this.canDrag(id)) st.selectToken(id, e.shiftKey);
     if (!this.canDrag(id)) return;
     const view = this.tokens.get(id)!;
     const p = this.world.toLocal(e.global);
@@ -577,10 +600,21 @@ class MapRenderer {
       from: start,
       ok: start,
       waypoints: [],
+      additive: e.shiftKey,
+      group: dragGroup(
+        id,
+        useGame.getState().selectedTokenIds,
+        this.state?.tokens ?? {},
+        (x) => this.canDrag(x) && this.tokens.has(x),
+      ).slice(0, TOKEN_GROUP_MAX),
     };
-    view.stopGlide();
+    for (const m of this.drag.group) {
+      const v = this.tokens.get(m.id);
+      if (!v) continue;
+      v.stopGlide();
+      this.tokenLayer.addChild(v.root); // nach oben holen
+    }
     view.root.cursor = 'grabbing';
-    this.tokenLayer.addChild(view.root); // nach oben holen
   }
 
   private onBackgroundDown(e: FederatedPointerEvent): void {
@@ -616,13 +650,20 @@ class MapRenderer {
       this.ruler = { x: p.x, y: p.y };
       return;
     }
+    // Rahmen ziehen wählt Figuren: mit dem Werkzeug oder Umschalt+Ziehen.
+    if (e.button === 0 && (tool === 'select' || (tool === 'pan' && e.shiftKey))) {
+      this.lasso.down(this.world.toLocal(e.global), e.shiftKey);
+      return;
+    }
     if (useGame.getState().selectedTokenIds.length && e.button === 0 && !e.shiftKey)
       useGame.getState().selectToken(null);
     this.pan = { x: e.global.x, y: e.global.y, wx: this.world.x, wy: this.world.y };
   }
 
   private onMove(e: FederatedPointerEvent): void {
+    this.pointer = { x: e.global.x, y: e.global.y };
     if (this.pinch) return;
+    if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.drag) {
       const view = this.tokens.get(this.drag.id);
       if (!view) return;
@@ -631,13 +672,15 @@ class MapRenderer {
       const p = this.world.toLocal(e.global);
       const x = Math.round(p.x + d.dx);
       const y = Math.round(p.y + d.dy);
+      const px = Math.hypot(p.x + d.dx - d.sx, p.y + d.dy - d.sy) * this.world.scale.x;
+      if (!d.moved && px < DRAG_MIN_PX) return;
       // An der Wand stehen bleiben statt hindurch.
-      if (crossesWall(d.ok.x, d.ok.y, x, y, blockers)) return;
+      if (groupCrossesWall(d.group, d.ok, { x, y }, blockers)) return;
       // Um eine Ecke gezogen: letzter freier Punkt wird Wegpunkt (Server prüft jede Teilstrecke).
       const anchor = d.waypoints.at(-1) ?? d.from;
-      if (crossesWall(anchor.x, anchor.y, x, y, blockers)) d.waypoints.push(d.ok);
+      if (groupCrossesWall(d.group, anchor, { x, y }, blockers)) d.waypoints.push(d.ok);
       d.ok = { x, y };
-      view.root.position.set(x, y);
+      this.placeGroup(d.group, d.ok);
       d.moved = true;
       this.showDragPath();
     } else if (isDrawTool(useGame.getState().mapTool)) {
@@ -763,37 +806,68 @@ class MapRenderer {
     this.draw.up();
     this.fogEditor.up();
     if (useGame.getState().mapTool === 'door') this.walls.doorUp();
+    this.finishLasso();
     const d = this.drag;
     this.drag = null;
-    if (!d || !d.moved) return;
-    const view = this.tokens.get(d.id);
+    if (!d) return;
+    if (d.moved) this.dropGroup(d);
+    // Nur geklickt: aus einer Gruppe diese eine Figur wählen.
+    else if (d.group.length > 1 && !d.additive) useGame.getState().selectToken(d.id);
+  }
+
+  /** Figuren im gezogenen Rahmen auswählen. */
+  private finishLasso(): void {
     const s = this.state;
-    const tok = s?.tokens[d.id];
-    const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
-    if (!view || !tok || !scene) return;
-    let { x, y } = view.root;
-    if (scene.gridVisible && scene.gridType === 'hex') {
-      ({ x, y } = hexCenter(x, y, scene.gridSize));
-    } else if (scene.gridVisible) {
-      const g = scene.gridSize;
-      const odd = Math.round(tok.size) % 2 === 1 || tok.size < 1;
-      const snap = (v: number) => (odd ? (Math.floor(v / g) + 0.5) * g : Math.round(v / g) * g);
-      x = snap(x);
-      y = snap(y);
-    }
-    x = Math.round(x);
-    y = Math.round(y);
-    // Einrasten hinter eine Wand: dann ohne Einrasten stehen bleiben.
+    const picked = this.lasso.up(
+      this.world.scale.x,
+      Object.values(s?.tokens ?? {}).filter(
+        (tok) => tok.sceneId === this.sceneId && !tok.locked && this.tokens.has(tok.id),
+      ),
+    );
+    if (!picked) return;
+    const { selectedTokenIds, selectTokens } = useGame.getState();
+    selectTokens(picked.add ? [...new Set([...selectedTokenIds, ...picked.ids])] : picked.ids);
+  }
+
+  /** Gezogene Figuren auf die neue Stelle der gegriffenen Figur (samt Abstand) setzen. */
+  private placeGroup(group: readonly GroupMember[], at: { x: number; y: number }): void {
+    for (const m of group) this.tokens.get(m.id)?.root.position.set(at.x + m.ox, at.y + m.oy);
+  }
+
+  /** Loslassen: gegriffene Figur rastet ein, die Formation bleibt. */
+  private dropGroup(d: NonNullable<MapRenderer['drag']>): void {
+    const tok = this.state?.tokens[d.id];
+    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
+    // Während des Ziehens gelöschte Figuren fallen weg.
+    const group = d.group.filter((m) => this.tokens.has(m.id) && this.state?.tokens[m.id]);
+    if (!tok || !scene || !group.length) return;
     const blockers = this.blockers();
-    if (crossesWall(d.ok.x, d.ok.y, x, y, blockers)) ({ x, y } = d.ok);
+    // Einrasten hinter eine Wand: dann ohne Einrasten stehen bleiben.
+    const snapped = this.snapPoint(scene, tok.size, d.ok.x, d.ok.y);
+    const end = groupCrossesWall(group, d.ok, snapped, blockers) ? d.ok : snapped;
     const anchor = d.waypoints.at(-1) ?? d.from;
-    if (crossesWall(anchor.x, anchor.y, x, y, blockers)) d.waypoints.push(d.ok);
-    const path = dedupePath([d.from, ...d.waypoints, { x, y }]).slice(1, -1);
-    view.root.position.set(x, y);
-    view.root.cursor = 'grab';
-    this.dropped = { id: d.id, until: performance.now() + DROP_SETTLE_MS };
-    useGame.getState().moveTokenLocal(d.id, x, y);
-    send({ type: 'token.move', id: d.id, x, y, ...(path.length ? { path } : {}) });
+    if (groupCrossesWall(group, anchor, end, blockers)) d.waypoints.push(d.ok);
+    const path = dedupePath([d.from, ...d.waypoints, end]).slice(1, -1);
+    this.placeGroup(group, end);
+    const view = this.tokens.get(d.id);
+    if (view) view.root.cursor = 'grab';
+    this.dropped = {
+      ids: new Set(group.map((m) => m.id)),
+      until: performance.now() + DROP_SETTLE_MS,
+    };
+    const shift = (p: { x: number; y: number }, m: GroupMember) => ({
+      x: p.x + m.ox,
+      y: p.y + m.oy,
+    });
+    rememberMove(group.map((m) => m.id));
+    const moves = group.map((m) => ({
+      id: m.id,
+      ...shift(end, m),
+      ...(path.length ? { path: path.map((p) => shift(p, m)) } : {}),
+    }));
+    for (const m of moves) useGame.getState().moveTokenLocal(m.id, m.x, m.y);
+    if (moves.length === 1) send({ type: 'token.move', ...moves[0]! });
+    else send({ type: 'token.moveMany', moves });
   }
 
   /** Feld-Einrasten wie beim Loslassen (Größe der Figur beachtet). */
@@ -816,8 +890,8 @@ class MapRenderer {
     const anchor = d.waypoints.at(-1) ?? d.from;
     const snapped = this.snapPoint(scene, tok.size, d.ok.x, d.ok.y);
     const clear =
-      !crossesWall(anchor.x, anchor.y, snapped.x, snapped.y, blockers) &&
-      !crossesWall(snapped.x, snapped.y, d.ok.x, d.ok.y, blockers);
+      !groupCrossesWall(d.group, anchor, snapped, blockers) &&
+      !groupCrossesWall(d.group, snapped, d.ok, blockers);
     const p = clear ? snapped : d.ok;
     if (p.x === anchor.x && p.y === anchor.y) return;
     d.waypoints.push(p);
@@ -831,7 +905,7 @@ class MapRenderer {
     if (!d || d.waypoints.length === 0) return;
     const rest = d.waypoints.slice(0, -1);
     const anchor = rest.at(-1) ?? d.from;
-    if (crossesWall(anchor.x, anchor.y, d.ok.x, d.ok.y, this.blockers())) return;
+    if (groupCrossesWall(d.group, anchor, d.ok, this.blockers())) return;
     d.waypoints = rest;
     this.showDragPath();
   }
@@ -842,11 +916,9 @@ class MapRenderer {
     if (!d) return;
     this.drag = null;
     this.measureLayer.hide();
+    this.placeGroup(d.group, d.from);
     const view = this.tokens.get(d.id);
-    if (view) {
-      view.root.position.set(d.from.x, d.from.y);
-      view.root.cursor = 'grab';
-    }
+    if (view) view.root.cursor = 'grab';
   }
 
   /** Pfad der gezogenen Figur mit Kosten; im Kampf (Figur am Zug) mit Restbewegung. */
@@ -856,7 +928,24 @@ class MapRenderer {
     const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
     if (!d || !s || !scene) return;
     const points = dedupePath([d.from, ...d.waypoints, d.ok]);
-    this.measureLayer.showPath(scene, points, this.world.scale.x, this.pathBudget(d.id, points));
+    this.measureLayer.showPath(
+      scene,
+      points,
+      this.world.scale.x,
+      this.groupBudget(d.group, points),
+    );
+  }
+
+  /** Restbewegung der Figur am Zug, falls sie mitgezogen wird. */
+  private groupBudget(
+    group: readonly GroupMember[],
+    points: { x: number; y: number }[],
+  ): PathBudget | null {
+    for (const m of group) {
+      const budget = this.pathBudget(m.id, points);
+      if (budget) return budget;
+    }
+    return null;
   }
 
   private pathBudget(id: string, points: { x: number; y: number }[]): PathBudget | null {
@@ -879,13 +968,30 @@ class MapRenderer {
     };
   }
 
-  /** Letzte Bewegung der ausgewählten Figur zurücknehmen (Strg+Z). */
+  /**
+   * Letzte Bewegung der ausgewählten Figur samt Gruppe zurücknehmen (Strg+Z). Bei Mehrfachauswahl
+   * der SL greift der allgemeine Rückgängig-Schritt (Gruppenbewegung = ein Schritt).
+   */
   private undoSelected(): boolean {
     const s = useGame.getState();
     const id = s.selectedTokenId;
-    if (!id || !this.canDrag(id) || !(s.moveCounts[id] ?? 0)) return false;
-    send({ type: 'token.undoMove', id });
-    return true;
+    if (!id || !this.canDrag(id)) return false;
+    if (s.me?.role === 'gm' && s.selectedTokenIds.length > 1) return false;
+    return undoMove(id);
+  }
+
+  /** Strg+C / Strg+V: Figuren kopieren und am Zeiger einfügen (nur SL). */
+  private clipboardKey(e: KeyboardEvent): boolean {
+    const key = e.key.toLowerCase();
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.repeat) return false;
+    if ((key !== 'c' && key !== 'v') || this.state?.me?.role !== 'gm') return false;
+    if (document.querySelector('[aria-modal="true"]')) return false;
+    // Markierter Text (z. B. im Protokoll) geht vor.
+    if (key === 'c') return !window.getSelection()?.toString() && copyTokens();
+    const scene = this.sceneId ? this.state.scenes[this.sceneId] : undefined;
+    if (!scene) return false;
+    const at = this.pointer ? this.world.toLocal(this.pointer) : this.center();
+    return pasteTokens(scene.id, (size) => this.snapPoint(scene, size, at.x, at.y));
   }
 
   /** Wände und geschlossene Türen, die Spieler aufhalten (jetziger Stand); leer für die SL. */
@@ -909,12 +1015,22 @@ class MapRenderer {
       e.preventDefault();
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && tool === 'pan') {
+    if (this.lasso.active && e.key === 'Escape') {
+      this.lasso.cancel();
+      e.preventDefault();
+      return;
+    }
+    const picking = tool === 'pan' || tool === 'select';
+    if (picking && this.clipboardKey(e)) {
+      e.preventDefault();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && picking) {
       if (this.undoSelected()) e.preventDefault();
       return;
     }
     if (tool === 'pan') return;
-    if (tool === 'ruler' || isDrawTool(tool)) {
+    if (tool === 'select' || tool === 'ruler' || isDrawTool(tool)) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -960,6 +1076,8 @@ class MapRenderer {
       anchor: { x: (mid.x - this.world.x) / scale, y: (mid.y - this.world.y) / scale },
     };
     this.fogEditor.dropBrush();
+    this.lasso.cancel();
+    if (!this.drag?.moved) this.drag = null; // kein Klick: Auswahl behalten
     this.onUp(); // laufendes Ziehen sauber beenden
   };
 
@@ -1080,6 +1198,7 @@ class MapRenderer {
     c.removeEventListener('pointermove', this.onTouchMove);
     c.removeEventListener('pointerup', this.onTouchEnd);
     c.removeEventListener('pointercancel', this.onTouchEnd);
+    this.lasso.destroy();
     this.measureLayer.destroy();
     this.draw.destroy();
     this.pings.destroy();
@@ -1124,6 +1243,7 @@ function isCoarsePointer(): boolean {
 /** Bedienhinweis unten links, passend zum Werkzeug. */
 function hintFor(tool: MapTool, isGm: boolean): string {
   if (tool === 'ruler') return t('rulerHint');
+  if (tool === 'select') return t(isGm ? 'selectHintGm' : 'selectHint');
   if (tool === 'draw-erase') return t('eraseHint');
   if (tool === 'draw-text') return t('drawTextHint');
   if (isDrawTool(tool)) return t('drawHint');
