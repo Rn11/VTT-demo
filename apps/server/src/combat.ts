@@ -192,6 +192,22 @@ function announceExpired(ctx: CombatCtx, combat: Combat, expired: Expired[]): vo
   }
 }
 
+/** Kampfende fürs Protokoll und den Sitzungsrückblick; verdeckt, wenn Spieler niemanden sahen. */
+function logCombatEnd(ctx: CombatCtx, rounds: number, hidden: boolean): void {
+  ctx.post(
+    {
+      kind: 'system',
+      text: `Kampf beendet (Runden: ${rounds}).`,
+      i18n: { key: 'logCombatEnd', params: { rounds: String(rounds) } },
+      roll: null,
+      hidden,
+      characterName: null,
+      target: null,
+    },
+    true,
+  );
+}
+
 /** Zugbeginn: Dauerwirkungen des Wirkers zählen herunter; abgelaufen = Konzentration endet. */
 function tickCasterBuffs(ctx: CombatCtx, combat: Combat): void {
   const cur = combat.combatants.find((c) => c.id === combat.currentId);
@@ -273,7 +289,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       tickCasterBuffs(ctx, next);
       return;
     }
-    case 'combat.end':
+    case 'combat.end': {
+      // Vor dem Aufräumen prüfen: danach fehlen beschworene Figuren.
+      const secret = combat.combatants.every((c) => ctx.rooms.combatantSecret(ctx.adv.id, c));
       save(ctx, { active: false, round: 0, currentId: null, combatants: [] });
       // Griffe enden mit dem Kampf.
       releaseAll(ctx, combat);
@@ -288,7 +306,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       endCombatSummons(conditionCtx(ctx));
       // Abgelaufene Runden zählen als Spielzeit (6 s je Runde).
       advanceCombatTime(conditionCtx(ctx), combat.round);
+      if (combat.active) logCombatEnd(ctx, combat.round, secret);
       return;
+    }
     case 'combat.add': {
       if (combat.combatants.length + msg.entries.length > MAX_COMBATANTS)
         throw new ActionError('tooManyCombatants');

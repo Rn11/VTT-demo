@@ -60,6 +60,16 @@ Drei Knöpfe: **Normal**, **Vorteil**, **Nachteil**. Tooltip: „Gilt für den n
 
 Am eigenen Wurf im Protokoll steht der Knopf **↻** („Erneut würfeln“). Er wiederholt den Wurf mit gleichem Ausdruck, gleicher Bezeichnung, gleicher Sichtbarkeit und gleichem Sprecher (und Zielwert, falls vorhanden). Es wird neu gewürfelt, nicht das alte Ergebnis kopiert. Bei fremden Würfen gibt es den Knopf nicht; die Spielleitung sieht ihn bei Würfen, die sie selbst gemacht hat.
 
+## Würfelstatistik
+
+**📊 Statistik** über dem Protokoll zeigt je Person Würfe, Schnitt, Krits und Patzer für W20 und W100, für die letzte Sitzung oder gesamt.
+
+- **Schnitt:** alle geworfenen Würfel, auch der nicht gezählte bei Vorteil/Nachteil.
+- **Krits/Patzer:** natürliche 20 bzw. 1 des gewerteten W20; bei Prozentwürfen 01 bzw. Patzer (gegen den Zielwert, ohne Zielwert nur 100).
+- Würfe zählen beim Besitzer des Charakters, auch wenn jemand anders sie auslöst (z. B. Initiative durch die SL). Rettungswürfe gelöschter Figuren fallen weg. Schadenswürfel eines Angriffs zählen nicht.
+- Verdeckte Würfe zählen nur für die, die sie sehen dürfen. Zahlen von SL und Spielern können deshalb abweichen.
+- Grundlage ist das gespeicherte Protokoll (neueste 20.000 Einträge). Eine Pause über 6 Stunden zwischen offenen Würfen oder Meldungen beginnt eine neue Sitzung; Chat und Verdecktes zählen dafür nicht.
+
 ## Protokoll
 
 Jeder Wurf erscheint als Eintrag mit Name, Uhrzeit und „würfelt …“:

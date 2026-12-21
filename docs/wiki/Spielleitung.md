@@ -266,6 +266,8 @@ In der Kopfleiste steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Aben
 
 Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen, ändern und löschen. Unter jedem Eintrag steht, wer zuletzt geändert hat. Für Geheimes nimm die **Notizen**, die nur du siehst.
 
+**📜 Sitzung zusammenfassen** legt einen Eintrag zur letzten Sitzung an: Kämpfe, EP, Münzen, Beute, Stufenaufstiege und [Würfelstatistik](Wuerfeln#würfelstatistik). Er enthält nur, was alle sehen durften, und lässt sich frei ergänzen.
+
 ## Lineal und Maßstab
 
 Das Lineal steht allen offen, auch Spielern.
