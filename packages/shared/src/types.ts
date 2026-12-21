@@ -5,6 +5,7 @@ import type { Door, Wall } from './walls';
 import type { Region } from './regions';
 import type { Pin } from './pins';
 import type { PartyStash } from './party';
+import type { Session } from './schedule';
 import type { MacroBar } from './macros';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
@@ -460,6 +461,8 @@ export interface Snapshot {
   time: GameTime | null;
   /** Gruppenkasse und Gruppeninventar (alle sehen sie). */
   party: PartyStash;
+  /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
+  schedule: Session | null;
   online: string[];
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
@@ -513,6 +516,7 @@ export type ServerMessage =
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }
+  | { type: 'schedule'; state: Session | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */
   | { type: 'macros'; state: MacroBar }
   | { type: 'presence'; online: string[] }

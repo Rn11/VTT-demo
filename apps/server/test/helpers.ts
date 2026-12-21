@@ -124,7 +124,26 @@ export class Client {
   /** Gibt dem Server kurz Zeit und liefert alle bisher empfangenen Nachrichten seit `since`. */
   async settle(since: number, ms = 150): Promise<ServerMessage[]> {
     await new Promise((r) => setTimeout(r, ms));
+    await this.roundTrip();
     return this.messages.slice(since);
+  }
+
+  /**
+   * Ping/Pong: danach sind alle Antworten auf bisher Gesendetes da. Die feste Wartezeit allein
+   * reicht auf ausgelasteten Rechnern (CI) nicht.
+   */
+  private async roundTrip(): Promise<void> {
+    if (this.ws.readyState !== WebSocket.OPEN) return;
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        this.ws.off('pong', done);
+        this.ws.off('close', done);
+        resolve();
+      };
+      this.ws.once('pong', done);
+      this.ws.once('close', done);
+      this.ws.ping();
+    });
   }
 
   close() {
