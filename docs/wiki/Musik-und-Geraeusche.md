@@ -24,6 +24,16 @@ Tab **Musik** (`tabAudio`). Steuern kann nur die Spielleitung. Spieler hören sy
 - Laufende Playlist: Anzeige „Titel {n} von {total}“, Knopf **⏭ Nächster** ab 2 Titeln.
 - Am Titelende schaltet der Server weiter, für alle gleich.
 
+## Stimmung je Szene
+
+Im Reiter **Szene** unter **Stimmung** legst du fest, welcher Ton beginnt, sobald du die Szene den Spielern zeigst.
+
+- Je Spur: **Weiterlaufen lassen** (Standard), **Stille** oder ein Titel mit eigener Lautstärke.
+- **Laufenden Ton übernehmen** speichert, was gerade läuft, auch Playlists.
+- **Jetzt für alle abspielen** startet die Stimmung ohne Szenenwechsel.
+- Der alte Titel blendet in 2 Sekunden aus, der neue ein. Läuft der Titel schon, spielt er ohne Neustart weiter.
+- Spieler sehen die Stimmung nicht. Bei aufgeteilter Gruppe hören alle dasselbe.
+
 ## Geräusche (einmal abspielen)
 
 - 🔔 neben jedem Titel (Tooltip „Einmal abspielen (Geräusch)“). Spielt einmal für alle.

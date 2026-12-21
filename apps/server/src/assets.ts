@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { CodedError, type Asset } from '@vtt/shared';
+import { CodedError, normalizeMood, remapMood, type Asset } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
 import { toAsset, type AssetRow } from './repo';
@@ -170,8 +170,21 @@ export function copyAsset(db: Db, dataDir: string, src: AssetRow, adventureId: s
 }
 
 /** Entfernt eine Datei und alle Verweise darauf. */
+/** Gelöschten Titel aus den Szenen-Stimmungen des Abenteuers entfernen. */
+function forgetMoodTrack(db: Db, row: AssetRow): void {
+  if (row.kind !== 'audio') return;
+  const scenes = db
+    .prepare('SELECT id, mood FROM scenes WHERE adventure_id = ? AND instr(mood, ?) > 0')
+    .all(row.adventureId, row.id) as { id: string; mood: string }[];
+  for (const s of scenes) {
+    const mood = remapMood(normalizeMood(JSON.parse(s.mood)), (id) => (id === row.id ? null : id));
+    db.prepare('UPDATE scenes SET mood = ? WHERE id = ?').run(JSON.stringify(mood), s.id);
+  }
+}
+
 export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   db.prepare('UPDATE scenes SET map_asset_id = NULL WHERE map_asset_id = ?').run(row.id);
+  forgetMoodTrack(db, row);
   db.prepare('UPDATE tokens SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE handouts SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);

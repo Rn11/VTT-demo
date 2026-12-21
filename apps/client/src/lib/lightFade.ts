@@ -21,3 +21,22 @@ export function stepLight(
     ? { shown: target, busy: false }
     : { shown: next, busy: true };
 }
+
+/** Zeitkonstante (ms) beim Wechsel der Lichtstufe einer Szene. */
+export const DARKNESS_FADE_TAU = 450;
+/** Ab dieser Abweichung gilt die Lichtstufe als erreicht. */
+const DARKNESS_SNAP = 0.005;
+
+/** Nächste gezeigte Dunkelheit (0–1); neue Szene (prev undefined) und „Weniger Bewegung“ springen. */
+export function stepDarkness(
+  prev: number | undefined,
+  target: number,
+  dtMs: number,
+  reduced: boolean,
+): { shown: number; busy: boolean } {
+  if (prev === undefined || reduced) return { shown: target, busy: false };
+  const next = approach(prev, target, dtMs, DARKNESS_FADE_TAU);
+  return Math.abs(next - target) < DARKNESS_SNAP
+    ? { shown: target, busy: false }
+    : { shown: next, busy: true };
+}

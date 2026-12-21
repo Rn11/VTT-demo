@@ -75,6 +75,9 @@ import {
   REST_SECONDS,
   keepPrepared,
   withoutPrepKeys,
+  applyMood,
+  remapMood,
+  type SceneMood,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -222,6 +225,15 @@ function saveAudio(ctx: Ctx, state: AudioState): void {
     .prepare('UPDATE adventures SET audio = ? WHERE id = ?')
     .run(JSON.stringify(state), ctx.adv.id);
   ctx.rooms.broadcastAudio(ctx.adv.id, state);
+}
+
+/** Ton einer Szene für alle abspielen; inzwischen gelöschte Titel werden übergangen. */
+function playMood(ctx: Ctx, mood: SceneMood): void {
+  const existing = remapMood(mood, (id) => {
+    const a = getAssetRow(ctx.db, id);
+    return a?.adventureId === ctx.adv.id && a.kind === 'audio' ? id : null;
+  });
+  saveAudio(ctx, applyMood(ctx.adv.audio, existing, Date.now()));
 }
 
 /**
@@ -903,6 +915,11 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         weather: msg.weather,
         particles: msg.particles,
       };
+      if (msg.mood) {
+        for (const track of [msg.mood.music, msg.mood.ambience])
+          for (const a of track?.assetIds ?? []) requireAsset(ctx, a, 'audio');
+        fields.mood = JSON.stringify(msg.mood);
+      }
       if (msg.mapAssetId !== undefined) {
         fields.map_asset_id = msg.mapAssetId;
         if (msg.mapAssetId) {
@@ -1001,8 +1018,13 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       return;
     }
     case 'scene.activate': {
-      scene(msg.id);
+      const { mood } = scene(msg.id);
       setActiveScene(msg.id);
+      playMood(ctx, mood);
+      return;
+    }
+    case 'scene.mood': {
+      playMood(ctx, scene(msg.id).mood);
       return;
     }
 

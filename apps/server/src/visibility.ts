@@ -13,6 +13,7 @@ import type {
   Token,
 } from '@vtt/shared';
 import {
+  EMPTY_MOOD,
   audioForPlayer,
   gameTimeForPlayer,
   clearReady,
@@ -153,13 +154,16 @@ export function visibleEntity<K extends EntityKind>(
       const regions = playerRegions(sc.regions ?? []);
       // Kartennotizen: verborgene bleiben SL-Notizen.
       const pins = playerPins(sc.pins ?? []);
+      // Szenen-Stimmung: kommende Titel bleiben SL-Wissen (wie Playlists).
+      const mood = EMPTY_MOOD;
       const sight = ctx.sight(viewer.playerId);
-      if (!sight) return { ...sc, darkZones, regions, pins } as EntityMap[K];
+      if (!sight) return { ...sc, darkZones, regions, pins, mood } as EntityMap[K];
       return {
         ...sc,
         darkZones,
         regions,
         pins,
+        mood,
         walls: sight.walls(sc.walls),
         doors: sight.doors(sc.doors),
       } as EntityMap[K];

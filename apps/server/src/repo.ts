@@ -51,6 +51,7 @@ import {
   SCENE_PARTICLES,
   WEATHERS,
   normalizeGameTime,
+  normalizeMood,
   normalizeParty,
   upgradeAudio,
 } from '@vtt/shared';
@@ -133,6 +134,7 @@ export const toScene = (r: Row): Scene => ({
   darkZones: parseJson<DarkZone[]>(r.dark_zones, []),
   regions: parseJson<Region[]>(r.regions, []),
   pins: parseJson<Pin[]>(r.pins, []),
+  mood: normalizeMood(parseJson<unknown>(r.mood, {})),
 });
 
 export const toToken = (r: Row): Token => ({

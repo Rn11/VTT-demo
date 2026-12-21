@@ -3,6 +3,7 @@ import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
 import type { Region } from './regions';
 import type { Pin } from './pins';
+import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
@@ -90,6 +91,8 @@ export interface Scene {
   regions: Region[];
   /** Kartennotizen (siehe pins.ts); Spieler sehen nur aufgedeckte. */
   pins: Pin[];
+  /** Ton beim Aktivieren (siehe sceneMood.ts); Spieler sehen ihn nicht. */
+  mood: SceneMood;
 }
 
 /** Kreis magischer Dunkelheit in Kartenpixeln. */

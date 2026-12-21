@@ -11,6 +11,7 @@ import { TokenExtras } from './TokenExtras';
 import { LibraryPicker } from './LibraryPicker';
 import { ImagePicker, Section, UploadButton, confirmDelete, useAssets } from './ui';
 import { Icon } from './Icon';
+import { SceneMoodSettings } from './SceneMoodSettings';
 import { UvttImport } from './UvttImport';
 
 const MapBuilder = lazy(() =>
@@ -446,6 +447,7 @@ export function ScenePanel() {
     <div className="panel">
       <Scenes />
       <SceneSettings />
+      <SceneMoodSettings />
       {hasScene && (
         <Section title={selected ? `${t('selectedToken')}: ${selected.name}` : t('newToken')}>
           {selected ? <TokenForm key={selected.id} token={selected} /> : <TokenForm key="new" />}

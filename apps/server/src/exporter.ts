@@ -40,7 +40,10 @@ import {
   PINS_MAX,
   PARTY_COINS_MAX,
   PARTY_ITEMS_MAX,
+  EMPTY_MOOD,
   normalizeParty,
+  remapMood,
+  sceneMoodSchema,
   partyItemSchema,
   pinSchema,
   parseDice,
@@ -123,6 +126,7 @@ const exportSchema = z.object({
         darkness: z.number().min(0).max(1).optional(),
         weather: z.enum(WEATHERS).optional(),
         particles: z.enum(SCENE_PARTICLES).optional(),
+        mood: sceneMoodSchema.optional(),
         walls: z
           .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord]))
           .max(MAX_WALLS)
@@ -579,7 +583,7 @@ async function writeImport(
     for (const r of assetRows) insertAssetRow(db, r);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, mood, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -612,6 +616,7 @@ async function writeImport(
         ),
         JSON.stringify(importRegions(s.regions ?? [], remap)),
         JSON.stringify((s.pins ?? []).map((pin) => ({ ...pin, id: newId() }))),
+        JSON.stringify(remapMood(s.mood ?? EMPTY_MOOD, remap)),
         s.layout ? JSON.stringify(s.layout) : null,
       );
     }

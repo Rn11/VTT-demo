@@ -37,6 +37,7 @@ const SCENE_COLUMNS = [
   'particles',
   'regions',
   'pins',
+  'mood',
 ] as const;
 
 /** Ein Schritt: Stand vor der Änderung (null = Zeile gab es noch nicht). */

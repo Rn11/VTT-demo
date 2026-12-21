@@ -279,8 +279,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Spieler-Szene (`splitVisibilityContext`). Szene aktivieren holt alle zurück. SL-Aktionen „als Figur“ gelten
     auf deren Szene; Kampfleiste bleibt eine für alle. Offen: Protokoll ist szenenübergreifend (Angriffe/Fallen
     auf der Nebenszene nennen Ziele auch der anderen Gruppe).
-94. **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild
+94. ✓ **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild
     weich über. (Alchemy Moods, Foundry Szenen-Playlist)
+    Umgesetzt: `scenes.mood` je Spur „weiterlaufen lassen“, Stille oder Titel/Playlist mit Lautstärke (nur SL sieht es),
+    „Laufenden Ton übernehmen“, „Jetzt für alle abspielen“. Titel, Wetter, Teilchen und Lichtstufe blenden weich.
+    Offen: Ton bleibt bei aufgeteilter Gruppe für alle gleich.
 95. **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,
     Tasten Umschalt+1–0, je Spieler gespeichert. (Foundry Hotbar, Roll20 Macro Bar)
 96. **[+] Lasso und Gruppenbewegung:** Mehrere Figuren per Rahmen wählen und gemeinsam ziehen (Formation bleibt),

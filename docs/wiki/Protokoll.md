@@ -42,7 +42,8 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                                    |
 | `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridType`, `gridDistance`, `gridUnit`) |
 | `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                            |
-| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler                                                                   |
+| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler, startet den Ton der Szene                                        |
+| `scene.mood`     | C→S      | SL     | spielt den Ton der Szene (`Scene.mood`, gesetzt per `scene.update`) für alle, ohne Szenenwechsel                                 |
 | `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche              |
 
 ### Spielfiguren
