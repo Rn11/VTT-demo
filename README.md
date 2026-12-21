@@ -123,7 +123,7 @@ gewünschte Datei als `vtt.sqlite` zurückkopieren. Hochgeladene Dateien (`uploa
 
 Zum vollständigen Sichern den Ordner kopieren, während der Server gestoppt ist. Einzelne Abenteuer lassen sich auch über „Exportieren“ als ZIP-Datei sichern. Spieler und Protokoll werden dabei nicht exportiert, und Spieler-Charaktere werden beim Import zu Nichtspielercharakteren.
 
-Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel Kantenlänge verkleinert. Erlaubt sind Bilder bis 30 MB und Audio bis 60 MB.
+Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel Kantenlänge verkleinert. Erlaubt sind Bilder bis 30 MB, Audio bis 60 MB und Videos (WebM, MP4) als animierte Karten und Figuren bis 60 MB.
 
 ## Einstellungen
 

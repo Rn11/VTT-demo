@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { BUFFS, type Token } from '@vtt/shared';
 import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
@@ -72,6 +72,9 @@ export class TokenView {
   /** Innenschatten und Glanz über dem Bild. */
   private shade = new Graphics();
   private sprite: Sprite | null = null;
+  /** Geladenes Standbild; `setAnimated` tauscht es gegen das laufende Bild. */
+  private still: Texture | null = null;
+  private inner = 0;
   private letters = new Text({
     text: '',
     style: {
@@ -476,7 +479,17 @@ export class TokenView {
     if (this.letters.resolution !== res) this.letters.resolution = res;
   }
 
+  /** Laufendes Bild einer animierten Figur; null = Standbild. */
+  setAnimated(textureOf: (id: string | null) => Texture | null): void {
+    if (!this.sprite || !this.still) return;
+    const tex = textureOf(this.assetId) ?? this.still;
+    if (this.sprite.texture === tex) return;
+    this.sprite.texture = tex;
+    this.fitSprite(this.inner);
+  }
+
   private syncImage(assetId: string | null, inner: number): void {
+    this.inner = inner;
     if (assetId !== this.assetId) {
       this.assetId = assetId;
       this.sprite?.destroy();
@@ -485,13 +498,14 @@ export class TokenView {
         const id = assetId;
         void loadTexture(assetUrl(id)).then((tex) => {
           if (this.assetId !== id || this.root.destroyed) return;
+          this.still = tex;
           this.sprite = new Sprite(tex);
           this.sprite.anchor.set(0.5);
           this.mask.visible = true;
           this.sprite.mask = this.mask;
           this.root.addChildAt(this.sprite, this.root.getChildIndex(this.mask));
           this.applyDim();
-          this.fitSprite(inner);
+          this.fitSprite(this.inner);
         });
       }
     }

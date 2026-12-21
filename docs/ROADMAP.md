@@ -313,8 +313,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
       Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
       Umgesetzt: „Statistik“ im Protokoll (letzte Sitzung/gesamt, W20 und W100, je Betrachter gefiltert), „Sitzung
       zusammenfassen“ im Tagebuch nur aus öffentlichen Einträgen; Sitzung = Protokoll bis zur letzten Pause über 6 Std.
-101.  **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
+101.  ✓ **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
       Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
+      Umgesetzt: WebM, MP4, animiertes WebP/GIF (Videos bis 60 MB, ohne Ton), höchstens 20 Bilder/s. Standbild bei
+      „Weniger Bewegung“, Grafik „Niedrig“ und für Spieler unter Nebel/tiefer Dunkelheit. WebP/GIF bewegen sich nur
+      über HTTPS oder localhost (WebCodecs). Offen: Handouts und Bühne zeigen das Standbild.
 102.  ✓ **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
       Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
       Umgesetzt: ein Termin je Abenteuer im Reiter „Gruppe“ (Beginn, Dauer, Titel, Hinweis), Zusage/Vielleicht/Absage,

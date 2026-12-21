@@ -66,7 +66,14 @@ import {
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
-import { assetPath, insertAssetRow, processImage, assetKindForMime } from './assets';
+import {
+  animationFile,
+  assetPath,
+  insertAssetRow,
+  assetKindForMime,
+  sniffAnimation,
+  writeImageFiles,
+} from './assets';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
@@ -115,6 +122,8 @@ const exportSchema = z.object({
         name: z.string().max(120),
         mime: z.string().max(60),
         file: z.string().max(200),
+        /** Bewegte Fassung (animierte Karte/Figur). */
+        animation: z.string().max(200).optional(),
       }),
     )
     .max(5000),
@@ -415,7 +424,13 @@ export function exportAdventure(
     if (!fs.existsSync(abs)) continue;
     const name = `files/${a.id}${path.extname(a.file)}`;
     files[name] = [fs.readFileSync(abs), { level: 0 }];
-    assets.push({ id: a.id, kind: a.kind, name: a.name, mime: a.mime, file: name });
+    const rel = animationFile(a);
+    // Fehlt die bewegte Datei, geht wenigstens das Standbild mit.
+    const moving = rel && fs.existsSync(assetPath(dataDir, rel)) ? rel : null;
+    const animation = moving ? `files/${path.basename(moving)}` : undefined;
+    if (moving && animation)
+      files[animation] = [fs.readFileSync(assetPath(dataDir, moving)), { level: 0 }];
+    assets.push({ id: a.id, kind: a.kind, name: a.name, mime: a.mime, file: name, animation });
   }
 
   const json: ExportData = {
@@ -506,16 +521,28 @@ export async function importAdventure(
   const advId = newId();
   const map = new Map<string, string>();
   const remap = (old: string | null): string | null => (old ? (map.get(old) ?? null) : null);
+  const remember = (old: string, id: string) => void map.set(old, id);
   const fresh = (old: string) => {
     const id = newId();
-    map.set(old, id);
+    remember(old, id);
     return id;
   };
 
   const dir = path.join(dataDir, 'uploads', advId);
   fs.mkdirSync(dir, { recursive: true });
   try {
-    await writeImport(db, dataDir, gmId, advId, inviteToken, parsed, entries, fresh, remap);
+    await writeImport(
+      db,
+      dataDir,
+      gmId,
+      advId,
+      inviteToken,
+      parsed,
+      entries,
+      fresh,
+      remap,
+      remember,
+    );
   } catch (err) {
     fs.rmSync(dir, { recursive: true, force: true });
     throw err;
@@ -533,32 +560,29 @@ async function writeImport(
   entries: Record<string, Uint8Array>,
   fresh: (old: string) => string,
   remap: (old: string | null) => string | null,
+  remember: (old: string, id: string) => void,
 ): Promise<void> {
   // Dateien zuerst schreiben (außerhalb der Transaktion, da asynchron); Bilder werden erneut geprüft.
   const assetRows: AssetRow[] = [];
   for (const a of parsed.assets) {
     const buf = entries[a.file];
     if (!buf) continue;
-    const id = fresh(a.id);
     if (a.kind === 'image') {
-      const img = await processImage(Buffer.from(buf));
-      const file = `${advId}/${id}.webp`;
-      const thumb = `${advId}/${id}.thumb.webp`;
-      fs.writeFileSync(assetPath(dataDir, file), img.data);
-      fs.writeFileSync(assetPath(dataDir, thumb), img.thumb);
-      assetRows.push({
-        id,
+      const moving = a.animation ? entries[a.animation] : undefined;
+      const data = moving && Buffer.from(moving);
+      const format = data ? await sniffAnimation(data) : null;
+      const row = await writeImageFiles(dataDir, {
         adventureId: advId,
-        kind: 'image',
+        id: newId(),
         name: a.name,
-        mime: 'image/webp',
-        file,
-        thumb,
-        width: img.width,
-        height: img.height,
+        still: Buffer.from(buf),
+        animation: data && format ? { format, data } : null,
       });
+      remember(a.id, row.id);
+      assetRows.push(row);
     } else {
       if (assetKindForMime(a.mime) !== 'audio') continue;
+      const id = fresh(a.id);
       const file = `${advId}/${id}${path
         .extname(a.file)
         .replace(/[^.a-z0-9]/gi, '')

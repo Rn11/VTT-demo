@@ -330,9 +330,13 @@ const TEXTS = {
     'The file is too large (at most {mb} MB).',
   ],
   imageUnreadable: ['Das Bild konnte nicht gelesen werden.', 'The image could not be read.'],
+  videoUnreadable: [
+    'Das Video konnte nicht gelesen werden (WebM oder MP4, das dieser Browser abspielt).',
+    'The video could not be read (WebM or MP4 that this browser can play).',
+  ],
   unsupportedFileType: [
-    'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF) und Audio (MP3, OGG, WAV, M4A).',
-    'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF) and audio (MP3, OGG, WAV, M4A).',
+    'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF), Videos für Karten und Figuren (WebM, MP4) und Audio (MP3, OGG, WAV, M4A).',
+    'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF), videos for maps and tokens (WebM, MP4) and audio (MP3, OGG, WAV, M4A).',
   ],
   importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
   importTooLarge: ['Das Archiv ist entpackt zu groß.', 'The archive is too large once unpacked.'],
