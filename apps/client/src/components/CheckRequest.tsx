@@ -7,10 +7,13 @@ import {
   checkField,
   getTemplate,
   isSanityCheck,
+  macroLabel,
   validSanityLoss,
+  type Macro,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { checkSheets, requestCheck } from '../lib/check';
+import { macroDragProps } from '../lib/macroDrag';
 import { sheetText, t } from '../i18n';
 
 /** Standardfeld je Vorlage (Wahrnehmung in D&D, sonst erstes Würfelfeld). */
@@ -67,19 +70,34 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const toggle = (id: string) =>
     setPicked((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
 
+  const ready = !!field && chosen.length > 0 && (!sanity || lossValid);
+  const request = {
+    field,
+    characterIds: chosen.slice(0, CHECK_MAX_TARGETS),
+    dc: dcValue,
+    dcHidden: dcValue !== undefined && dcHidden,
+    blind,
+    group: group && !hasNpc,
+    ...(sanity ? { sanity: { success: lossOk.trim(), fail: lossFail.trim() } } : {}),
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!field || chosen.length === 0) return;
-    const sent = requestCheck({
-      field,
-      characterIds: chosen.slice(0, CHECK_MAX_TARGETS),
-      dc: dcValue,
-      dcHidden: dcValue !== undefined && dcHidden,
-      blind,
-      group: group && !hasNpc,
-      ...(sanity ? { sanity: { success: lossOk.trim(), fail: lossFail.trim() } } : {}),
-    });
-    if (sent) onDone();
+    if (ready && requestCheck(request)) onDone();
+  };
+  /** Diese Anforderung als Makro; Standardauswahl heißt „alle Spielercharaktere“ (auch künftige). */
+  const asMacro = (): Macro | null => {
+    if (!ready) return null;
+    const { characterIds, ...rest } = request;
+    const usual = candidates.filter((c) => c.ownerPlayerId && !c.companionOf);
+    const everyone = usual.length === chosen.length && usual.every((c) => chosen.includes(c.id));
+    const name = sheetText(checkField(templateId, field)?.label ?? field);
+    return {
+      kind: 'request',
+      label: macroLabel(dcValue === undefined ? name : `${name} ${dcValue}`),
+      templateId,
+      ...rest,
+      ...(everyone ? {} : { characterIds }),
+    };
   };
 
   return (
@@ -185,7 +203,8 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
       <div className="row">
         <button
           type="submit"
-          disabled={!field || chosen.length === 0 || (sanity && !lossValid)}
+          disabled={!ready}
+          {...macroDragProps(asMacro)}
           data-testid="check-send"
         >
           🎯 {t('checkSend', { n: chosen.length })}

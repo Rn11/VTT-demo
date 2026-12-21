@@ -159,6 +159,7 @@ export function endTurnSaves(ctx: ConditionCtx, combat: Combat, rng: Rng): Comba
       i18n: { key: success ? 'logSaveRepeatOk' : 'logSaveRepeatFail', params },
       roll,
       hidden: ctx.rooms.combatantSecret(ctx.advId, c),
+      about: c.tokenId ?? c.characterId,
       characterName: c.name,
       target: null,
     });

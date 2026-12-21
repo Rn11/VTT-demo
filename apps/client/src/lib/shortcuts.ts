@@ -25,6 +25,18 @@ export function shortcutFor(k: KeyInfo): Shortcut | null {
   return null;
 }
 
+/**
+ * Umschalt+1 … Umschalt+0 = Platz 0–9 der Makroleiste. Nach Tastenlage (`code`), weil Umschalt+Ziffer
+ * je nach Tastatur andere Zeichen liefert (deutsch „!“, „/“ …).
+ */
+export function macroSlotFor(
+  k: Omit<KeyInfo, 'key'> & { code: string; shiftKey: boolean },
+): number | null {
+  if (k.typing || !k.shiftKey || k.ctrlKey || k.altKey || k.metaKey) return null;
+  const digit = /^Digit(\d)$/.exec(k.code)?.[1];
+  return digit === undefined ? null : (Number(digit) + 9) % 10;
+}
+
 /** Strg+Z = rückgängig, Strg+Y bzw. Strg+Umschalt+Z = wiederholen (Cmd auf dem Mac). */
 export function historyKeyFor(k: KeyInfo & { shiftKey: boolean }): 'undo' | 'redo' | null {
   if (k.typing || k.altKey || !(k.ctrlKey || k.metaKey)) return null;

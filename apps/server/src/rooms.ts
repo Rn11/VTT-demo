@@ -7,6 +7,7 @@ import type {
   EntityMap,
   Explored,
   GameTime,
+  MacroBar,
   PartyStash,
   Session,
   Message,
@@ -18,6 +19,7 @@ import type {
 import { audioForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { exploreScene, loadExplored } from './explored';
+import { loadMacros } from './macros';
 import { getAdventure, getOne, loadAdventureData, toPlayer, toScene, toToken } from './repo';
 import { stageFor } from './stage';
 import {
@@ -169,6 +171,7 @@ export class Rooms {
       const active = data.scenes.find((sc) => sc.id === own);
       if (active) state.explored = loadExplored(this.db, active, conn.viewer.playerId);
     }
+    state.macros = loadMacros(this.db, conn.adventureId, conn.viewer);
     this.send(conn, { type: 'snapshot', state });
     // Bühne ist flüchtig (nicht im Zustand); Client leert sie beim Snapshot.
     const stage = stageFor(conn.viewer, this.stages.get(conn.adventureId) ?? null);
@@ -452,6 +455,13 @@ export class Rooms {
   broadcastSchedule(adventureId: string, session: Session | null): void {
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'schedule', state: session });
+  }
+
+  /** Makroleiste: nur an die Verbindungen der Person, der sie gehört. */
+  sendMacros(adventureId: string, viewer: Viewer, bar: MacroBar): void {
+    const key = viewerKey(viewer);
+    for (const c of this.connections(adventureId))
+      if (viewerKey(c.viewer) === key) this.send(c, { type: 'macros', state: bar });
   }
 
   broadcastCombat(adventureId: string, combat: Combat): void {

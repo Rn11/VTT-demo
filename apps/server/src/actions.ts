@@ -93,6 +93,7 @@ import {
   type AdventureRow,
 } from './repo';
 import type { Conn, Rooms } from './rooms';
+import { messageAudience, sceneOfFigure, type MessageScope } from './audience';
 import { handleCombat, saveCombat, type CombatMessage } from './combat';
 import {
   cancelDrag,
@@ -127,6 +128,7 @@ import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import { handlePin, type PinMessage } from './pins';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { handleParty, type PartyMessage } from './party';
+import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage } from './stage';
@@ -244,7 +246,11 @@ function speakerName(ctx: Ctx, speakerId: string | null | undefined): string | n
   return notFound('character');
 }
 
-export type NewMessage = Omit<Message, 'id' | 'createdAt' | 'authorId' | 'authorName'>;
+export type NewMessage = Omit<
+  Message,
+  'id' | 'createdAt' | 'authorId' | 'authorName' | 'audience'
+> &
+  MessageScope;
 
 /** Flüster-Empfänger prüfen: nur Spieler dieses Abenteuers oder die Spielleitung. */
 function whisperRecipients(ctx: Ctx, to: string[] | undefined): string[] | null {
@@ -260,11 +266,21 @@ function whisperRecipients(ctx: Ctx, to: string[] | undefined): string[] | null 
   return ids;
 }
 
+/** Empfängerkreis (frisch gelesen: die Aktion kann Szenen oder Spieler geändert haben). */
+function audienceOf(ctx: Ctx, scope: MessageScope): Message['audience'] {
+  const { db, rooms, adv } = ctx;
+  const active = getAdventure(db, adv.id)?.activeSceneId ?? null;
+  return messageAudience(db, adv.id, scope, rooms.sceneResolver(adv.id), active);
+}
+
 /** `asGm`: Nachricht gilt als vom Spielleiter (verdeckte Systemmeldungen sieht dann nur er). */
 function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
   const v = ctx.conn.viewer;
+  const { sceneId, about, ...content } = m;
   const msg: Message = {
-    ...m,
+    ...content,
+    // Geflüstertes ist schon gezielt adressiert.
+    audience: m.whisperTo ? null : audienceOf(ctx, { sceneId, about }),
     id: newId(),
     createdAt: Date.now(),
     authorId: asGm || v.role === 'gm' ? 'gm' : v.playerId,
@@ -272,7 +288,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -292,6 +308,7 @@ function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
       msg.save ? JSON.stringify(msg.save) : null,
       msg.reactions ? JSON.stringify(msg.reactions) : null,
       msg.check ? JSON.stringify(msg.check) : null,
+      msg.audience ? JSON.stringify(msg.audience) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -340,7 +357,7 @@ function tokenConcentration(
   const cc = conditionCtxOf(ctx);
   if (msg.conditions) syncConcentration(cc, before.characterId ?? before.id);
   if (typeof msg.hp === 'number' && before.hp !== null && msg.hp < before.hp)
-    concentrationDamage(cc, before.characterId ?? before.id, before.hp - msg.hp, msg.hp, serverRng);
+    concentrationDamage(cc, before.id, before.hp - msg.hp, msg.hp, serverRng);
 }
 
 /** Bogen bearbeitet: gesunkene TP = Schaden (Konzentrationswurf), Zustände abgleichen. */
@@ -408,6 +425,8 @@ function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng):
     save,
     hidden: attackMsg.hidden,
     characterName: attackMsg.characterName,
+    sceneId: ctx.adv.activeSceneId,
+    about: hit,
     target: null,
   });
   // Nur Angriffe der SL würfeln NSC sofort; bei Spielern würfelt die SL selbst (wie bei Zaubern).
@@ -540,24 +559,26 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 }
 
 /** Szene für Aktionen der SL: die der Figur, als die sie handelt, sonst die aktive. */
-function gmSceneOf(db: Db, adv: AdventureRow, msg: ClientMessage): string | null {
+function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage): string | null {
   const as = 'as' in msg && typeof msg.as === 'string' ? msg.as : null;
   if (!as) return adv.activeSceneId;
-  const row = db
-    .prepare('SELECT scene_id FROM tokens WHERE id = ? AND adventure_id = ?')
-    .get(as, adv.id) as { scene_id: string } | undefined;
-  return row ? String(row.scene_id) : adv.activeSceneId;
+  const sceneOf = rooms.sceneResolver(adv.id);
+  // Ein Bogen kann Figuren auf mehreren Szenen haben: dann entscheidet das erste Ziel.
+  const targets =
+    'targetIds' in msg ? msg.targetIds : msg.type === 'dice.roll' ? msg.attack?.targetIds : [];
+  const near = targets?.[0] ? getOne(db, 'tokens', toToken, targets[0], adv.id)?.sceneId : null;
+  return sceneOfFigure(db, adv.id, as, sceneOf, near ?? adv.activeSceneId) ?? adv.activeSceneId;
 }
 
 function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   const stored = getAdventure(db, conn.adventureId);
   if (!stored) return notFound('adventure');
   // Gruppe aufgeteilt: Für Spieler ist „aktive Szene“ immer die eigene (Rechte, Platzieren, Sicht).
-  // SL handelt als Figur (`as` = Figur-ID): Regeln gelten auf der Szene dieser Figur.
+  // SL handelt als Figur (`as` = Figur- oder Bogen-ID): Regeln gelten auf der Szene dieser Figur.
   const adv =
     conn.viewer.role === 'player'
       ? { ...stored, activeSceneId: rooms.sceneOfPlayer(stored.id, conn.viewer.playerId) }
-      : { ...stored, activeSceneId: gmSceneOf(db, stored, msg) };
+      : { ...stored, activeSceneId: gmSceneOf(db, rooms, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
   if (!isGm && !PLAYER_ACTIONS.has(msg.type)) deny();
   const ctx: Ctx = { db, rooms, conn, adv };
@@ -628,6 +649,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       i18n: { key: 'logExhaustionDeath', params: { name: after.name } },
       roll: null,
       hidden: after.ownerPlayerId === null,
+      about: after.id,
       characterName: null,
       target: null,
     });
@@ -741,6 +763,11 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   if (msg.type.startsWith('schedule.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleSchedule({ db, rooms, advId, viewer: conn.viewer, post }, msg as ScheduleMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('macro.')) {
+    handleMacro({ db, rooms, advId, viewer: conn.viewer }, msg as MacroMessage);
     return;
   }
 
@@ -1267,7 +1294,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
           const taken = -deltaOf(t);
           if (t.hp === null || taken <= 0 || seen.has(key)) continue;
           seen.add(key);
-          concentrationDamage(conditionCtxOf(ctx), key, taken, token(t.id).hp, serverRng);
+          concentrationDamage(conditionCtxOf(ctx), t.id, taken, token(t.id).hp, serverRng);
         }
         dropFallenSummons(conditionCtxOf(ctx));
       }
@@ -1621,6 +1648,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
             h.id,
           );
         }
+        deleteMacros(db, advId, pid);
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
       dropAnswer({ db, rooms, advId }, pid);
@@ -1648,6 +1676,8 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         characterName: speakerName(ctx, msg.as),
         target: null,
         whisperTo: whisperRecipients(ctx, msg.to),
+        // Reden dürfen alle am Tisch miteinander; nur NSC der SL sprechen auf ihrer Szene.
+        about: isGm ? msg.as : null,
       });
       return;
     }
@@ -1703,6 +1733,10 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
           hidden,
           characterName,
           target: msg.target ?? null,
+          // Besitzer der Ziele lesen immer mit (Reaktion, Rettungswurf), auch von anderswo.
+          ...(msg.attack
+            ? { sceneId: adv.activeSceneId, about: msg.attack.targetIds }
+            : { about: msg.as }),
           reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, slot),
         });
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
@@ -1739,6 +1773,8 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
           hidden,
           characterName,
           target: null,
+          sceneId: adv.activeSceneId,
+          about: msg.targetIds,
           reactions: reactionsFor(reactionCtx(), { roll, hidden }, msg.as, slot),
         });
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
@@ -1781,6 +1817,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
               hidden,
               characterName,
               target: null,
+              sceneId: adv.activeSceneId,
             }).id,
           rng: serverRng,
         },
@@ -1805,6 +1842,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         hidden,
         characterName,
         target: null,
+        sceneId: adv.activeSceneId,
       });
       // Alle Dauerwirkungen sind Konzentrationszauber: alte Konzentration endet, neue hält sie.
       const cc = conditionCtxOf(ctx);
@@ -1846,6 +1884,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         characterName: null,
         target: null,
         check,
+        about: msg.characterIds,
       });
       return;
     }

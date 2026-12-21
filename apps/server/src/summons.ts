@@ -141,6 +141,7 @@ function groupInitiative(ctx: SummonCtx, entryId: string | null, name: string, h
     text: 'Initiative',
     roll,
     hidden,
+    sceneId: ctx.activeSceneId,
     characterName: name,
     target: null,
   });
@@ -250,6 +251,8 @@ export function removeSummon(ctx: ConditionCtx, tok: Token): void {
     i18n: { key: 'logSummonGone', params: { name: tok.name } },
     roll: null,
     hidden: tok.hidden,
+    // Figur ist schon gelöscht.
+    sceneId: tok.sceneId,
     characterName: null,
     target: null,
   });

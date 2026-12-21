@@ -18,10 +18,22 @@ type View = {
   tokens: Record<string, { name: string }>;
   scenes: Record<string, { darkZones?: unknown[] }>;
 };
-const view = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { __vtt: { getState(): unknown } }).__vtt.getState(),
-  ) as Promise<View>;
+/**
+ * Figurennamen und Zahl der Dunkelzonen beim Spieler. Nur das Nötige aus der Seite holen, nicht
+ * den ganzen Zustand.
+ */
+const seen = (page: Page, sceneId: string) =>
+  page.evaluate((id) => {
+    const s = (window as unknown as { __vtt: { getState(): View } }).__vtt.getState();
+    return {
+      tokens: Object.values(s.tokens)
+        .map((t) => t.name)
+        .sort(),
+      zones: s.scenes[id]?.darkZones?.length ?? 0,
+    };
+  }, sceneId);
+/** Zeichnen per Software (CI ohne Grafikkarte) kann die Seite sekundenlang belegen. */
+const SLOW_PAGE = { timeout: 20_000 };
 
 test('Magische Dunkelheit verbirgt, endet mit Konzentration; liegend im Flug zeigt Sturz', async ({
   browser,
@@ -86,19 +98,16 @@ test('Magische Dunkelheit verbirgt, endet mit Konzentration; liegend im Flug zei
 
   const player = await pCtx.newPage();
   await player.goto(`/a/${adv.id}`);
-  await expect.poll(async () => Object.values((await view(player)).tokens).length).toBe(2);
+  await expect
+    .poll(() => seen(player, sceneId), SLOW_PAGE)
+    .toEqual({ tokens: ['Ada', 'Ork'], zones: 0 });
 
   // Ein Klick mit dem Werkzeug setzt den Zauber (Radius 3 Felder) auf den Ork.
   await player.getByRole('button', { name: 'Zeichnen' }).click();
   await player.getByRole('button', { name: 'Magische Dunkelheit' }).click();
   const at = await toPage(player, orc.x, orc.y);
   await player.mouse.click(at.x, at.y);
-  await expect
-    .poll(async () => (await view(player)).scenes[sceneId]?.darkZones?.length ?? 0)
-    .toBe(1);
-  await expect
-    .poll(async () => Object.values((await view(player)).tokens).map((t) => t.name))
-    .toEqual(['Ada']);
+  await expect.poll(() => seen(player, sceneId), SLOW_PAGE).toEqual({ tokens: ['Ada'], zones: 1 });
   await player.keyboard.press('Escape');
 
   // Fliegen + liegend: Hinweis auf Sturz für die SL.
@@ -123,6 +132,8 @@ test('Magische Dunkelheit verbirgt, endet mit Konzentration; liegend im Flug zei
   await expect(gm.getByTestId('fall-hint')).toHaveCount(0);
   await gm.getByRole('button', { name: /^\S+ liegend$/ }).click();
   await expect(gm.getByTestId('fall-hint')).toContainText(/stürzt/);
+  // Zweite Karte wird nicht mehr gebraucht: Rechenzeit für die Spielerseite frei machen.
+  await gm.close();
 
   // Neue Konzentration beendet „Dunkelheit“: Zone weg, der Ork taucht wieder auf.
   await act(
@@ -130,9 +141,8 @@ test('Magische Dunkelheit verbirgt, endet mit Konzentration; liegend im Flug zei
     (m) => m.type === 'message',
   );
   await expect
-    .poll(async () => (await view(player)).scenes[sceneId]?.darkZones?.length ?? 0)
-    .toBe(0);
-  await expect.poll(async () => Object.values((await view(player)).tokens).length).toBe(2);
+    .poll(() => seen(player, sceneId), SLOW_PAGE)
+    .toEqual({ tokens: ['Ada', 'Ork'], zones: 0 });
 
   ws.close();
   await gmCtx.close();

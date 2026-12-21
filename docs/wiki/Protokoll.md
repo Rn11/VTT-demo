@@ -23,6 +23,7 @@ Fehler gehen als `{ type: 'error', message }` nur an den Absender zurück.
 | `ping { from, sceneId, x, y, focus }`    | pulsierendes Signal; `focus` zentriert die Ansicht                             | `map.ping`                                              |
 | `ruler { from, sceneId, line }`          | geteiltes Lineal setzen/entfernen (`line: null`)                               | `map.ruler`                                             |
 | `combat { state }`                       | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                 | jede Kampf-Änderung                                     |
+| `macros { state }`                       | ersetzt die eigene Makroleiste                                                 | nur an die Person selbst nach `macro.*`                 |
 | `presence { online }`                    | Liste der Verbundenen (`'gm'` oder Spieler-ID)                                 | Verbinden/Trennen                                       |
 | `tableResult { tableId, index, hidden }` | Vorschlag aus einer Zufallstabelle                                             | nur an die würfelnde SL nach `table.roll`               |
 | `error { message }`                      | zeigt einen Fehler an                                                          | Ablehnung einer Aktion                                  |
@@ -89,6 +90,8 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `schedule.clear`   | C→S      | SL      | Termin streichen                                                                                                                                   |
 | `schedule.answer`  | C→S      | Spieler | Eigene Antwort (`yes`/`maybe`/`no`), `at` = gesehener Termin                                                                                       |
 | `schedule`         | S→C      | alle    | Termin samt Antworten (`null` = keiner)                                                                                                            |
+| `macro.set`        | C→S      | alle    | Platz der eigenen Makroleiste belegen oder leeren (Tabelle/Gruppenprobe nur SL)                                                                    |
+| `macro.swap`       | C→S      | alle    | zwei Plätze tauschen                                                                                                                               |
 | `player.update`    | C→S      | SL      | Name, Farbe eines Spielers                                                                                                                         |
 | `player.remove`    | C→S      | SL      | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                 |
 

@@ -185,6 +185,12 @@ CREATE TABLE IF NOT EXISTS explored (
   data TEXT NOT NULL,
   PRIMARY KEY (scene_id, player_id)
 );
+CREATE TABLE IF NOT EXISTS macro_bars (
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  viewer TEXT NOT NULL,
+  slots TEXT NOT NULL DEFAULT '[]',
+  PRIMARY KEY (adventure_id, viewer)
+);
 CREATE TABLE IF NOT EXISTS encounters (
   id TEXT PRIMARY KEY,
   adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
@@ -220,6 +226,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'save', 'save TEXT');
   ensureColumn(db, 'messages', 'reactions', 'reactions TEXT');
   ensureColumn(db, 'messages', 'check_req', 'check_req TEXT');
+  // Aufgeteilte Gruppe: Spieler, die den Eintrag lesen dürfen (NULL = alle).
+  ensureColumn(db, 'messages', 'audience', 'audience TEXT');
   // Attributswurf für die Charaktererstellung schon verbraucht.
   ensureColumn(db, 'messages', 'roll_used', 'roll_used INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'players', 'rejoin_code', 'rejoin_code TEXT');
