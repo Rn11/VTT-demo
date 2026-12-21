@@ -32,6 +32,7 @@ import type {
   DrawingKind,
   Scene,
   Token,
+  Stance,
   SceneParticles,
   Weather,
   Wall,
@@ -49,6 +50,7 @@ import {
   EMPTY_COMBAT,
   EMPTY_FOG,
   SCENE_PARTICLES,
+  STANCES,
   WEATHERS,
   normalizeGameTime,
   normalizeParty,
@@ -135,12 +137,15 @@ export const toScene = (r: Row): Scene => ({
   pins: parseJson<Pin[]>(r.pins, []),
 });
 
+const toStance = (raw: unknown): Stance => STANCES.find((s) => s === raw) ?? 'none';
+
 export const toToken = (r: Row): Token => ({
   id: str(r.id),
   sceneId: str(r.scene_id),
   name: str(r.name),
   assetId: strOrNull(r.asset_id),
   color: str(r.color),
+  stance: toStance(r.stance),
   x: Number(r.x),
   y: Number(r.y),
   size: Number(r.size),

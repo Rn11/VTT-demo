@@ -285,8 +285,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Tasten Umschalt+1–0, je Spieler gespeichert. (Foundry Hotbar, Roll20 Macro Bar)
 96. **[+] Lasso und Gruppenbewegung:** Mehrere Figuren per Rahmen wählen und gemeinsam ziehen (Formation bleibt),
     Figuren kopieren/einfügen (SL). (Owlbear Rodeo, Roll20)
-97. **[+] Figuren-Ringe:** Porträt hochladen → Zuschnitt-Dialog → runde Figur mit Rahmenfarbe nach Besitzer/Freund/Feind,
+97. ✓ **[+] Figuren-Ringe:** Porträt hochladen → Zuschnitt-Dialog → runde Figur mit Rahmenfarbe nach Besitzer/Freund/Feind,
     dezenter Ring-Puls am Zug. (Foundry Dynamic Token Rings, Tokenizer)
+    Umgesetzt: Zuschnitt im Browser (auch für vorhandene Bilder, max. 512 px), Feld `stance` je Figur (Ring:
+    Besitzer > Haltung > eigene Farbe), Begegnungen setzen „Feind“, Farblinie im Zug-Ring. Offen: Spieler laden
+    selbst ein Porträt hoch.
 98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
     Szenen mit Stockwerken, obere Ebene blendet aus. (Foundry v14 Scene Levels, TaleSpire)
 99. **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;

@@ -1279,6 +1279,22 @@ button.clock-face {
   flex: 1;
   min-width: 140px;
 }
+.crop-dialog canvas {
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 6px;
+  background: #15100b;
+  cursor: grab;
+  touch-action: none;
+}
+.crop-dialog canvas:active {
+  cursor: grabbing;
+}
+.crop-dialog canvas:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 .upload {
   display: inline-flex;
   gap: 6px;

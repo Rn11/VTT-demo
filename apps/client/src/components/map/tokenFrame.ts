@@ -1,4 +1,5 @@
 import { FillGradient, type Graphics } from 'pixi.js';
+import type { Ring } from '../../lib/tokenRing';
 import { HP_ARC, hpColor } from './tokenArt';
 
 /*
@@ -88,18 +89,19 @@ export function drawShade(g: Graphics, inner: number): void {
 
 /**
  * Fassung: dunkle Außenkante, Metallring mit Verlauf, Lichtkante oben links und
- * feines Farbband (Besitzer/Figur). Ausgewählt: Gold plus eine schmale helle Kante.
+ * Farbband (breit bei Besitzer/Haltung, sonst fein in Figurenfarbe). Ausgewählt: Gold plus eine schmale helle Kante.
  */
 export function drawFrame(
   g: Graphics,
   r: number,
   rim: number,
-  accent: string,
+  ring: Ring,
   selected: boolean,
 ): void {
   const { bronze, gold } = gradients();
   const mid = r - rim / 2;
   const inner = r - rim;
+  const band = ring.strong ? Math.max(2.5, rim * 0.7) : Math.max(1, rim * 0.2);
   g.clear();
   g.circle(0, 0, r + 0.5)
     .stroke({ width: 1.5, color: 0x0b0805, alpha: 0.8 })
@@ -110,8 +112,8 @@ export function drawFrame(
     .arc(0, 0, r - 0.6, Math.PI * 1.08, Math.PI * 1.62)
     .stroke({ width: Math.max(0.8, rim * 0.15), color: 0xfff6dc, alpha: 0.55, cap: 'round' })
     // Farbband und Innenkante.
-    .circle(0, 0, inner + 0.5)
-    .stroke({ width: Math.max(1, rim * 0.2), color: accent, alpha: 0.9 })
+    .circle(0, 0, inner + band / 2)
+    .stroke({ width: band, color: ring.color, alpha: ring.strong ? 1 : 0.9 })
     .circle(0, 0, inner - 0.25)
     .stroke({ width: 1, color: 0x000000, alpha: 0.5 });
   if (selected)

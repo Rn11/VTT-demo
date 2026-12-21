@@ -72,6 +72,8 @@ function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: 'de' | 'en' | u
         y: p.y,
         hidden: g.hidden,
         assetId: g.assetId,
+        // Begegnung = Kampf: roter Ring; SL kann die Haltung je Figur ändern.
+        stance: 'foe',
         lang,
       });
       return {
