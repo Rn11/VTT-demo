@@ -80,6 +80,7 @@ import { createSampleContent, ensurePortrait } from './samples';
 import { buildScene, sceneLayout } from './mapbuild';
 import { UvttError, importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
+import { adventureStats } from './stats';
 import { eyesOf, visibleMessage, type Viewer } from './visibility';
 import { playerDarkView } from './sight';
 
@@ -173,6 +174,7 @@ export async function buildApp(config: Config) {
     /** Vernebelte Kartenbilder sind teuer (sharp). */
     fogMap: new RateLimiter(120, 60_000),
     log: new RateLimiter(10, 60_000),
+    stats: new RateLimiter(30, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -475,6 +477,16 @@ export async function buildApp(config: Config) {
       .map((m) => visibleMessage(v, m))
       .filter((m): m is Message => m !== null);
     return { messages, truncated };
+  });
+
+  /** Würfelstatistik und Sitzungsrückblick, je Betrachter gefiltert (siehe stats.ts). */
+  app.get('/api/adventures/:id/stats', async (req, reply) => {
+    const { id } = parse(idParam, req.params);
+    const v = viewerFor(req.cookies, id);
+    if (!v) return fail(404, 'notFound', { what: 'adventure' });
+    enforce(limits.stats, `stats:${id}:${clientKey(req)}`);
+    reply.header('Cache-Control', 'private, no-store');
+    return adventureStats(db, id, v);
   });
 
   /* ---------- Dateien ---------- */

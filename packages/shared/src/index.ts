@@ -53,6 +53,7 @@ export * from './reactions';
 export * from './lighting';
 export * from './encounters';
 export * from './rewards';
+export * from './rollstats';
 export * from './levelup';
 export * from './rest';
 export * from './armor';

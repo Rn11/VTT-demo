@@ -29,6 +29,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { DeathSaveButton } from './DeathSaveButton';
 import { SaveLog } from './SaveLog';
+import { StatsDialog } from './StatsDialog';
 import { CheckLog } from './CheckLog';
 import { CheckRequest } from './CheckRequest';
 import { OpportunityButton } from './OpportunityButton';
@@ -318,11 +319,12 @@ function WhisperNote({ to }: { to: string[] }) {
 /** Für das Kürzel „/“ (Chat fokussieren). */
 export const CHAT_INPUT_ID = 'chat-input';
 
-/** Protokoll vom Server holen und als Markdown speichern. */
-function LogDownload() {
+/** Würfelstatistik öffnen; Protokoll vom Server holen und als Markdown speichern. */
+function LogTools() {
   const adventure = useGame((s) => s.adventure);
   const players = useGame((s) => s.players);
   const [busy, setBusy] = useState(false);
+  const [stats, setStats] = useState(false);
   if (!adventure) return null;
   const save = async () => {
     setBusy(true);
@@ -342,6 +344,10 @@ function LogDownload() {
   };
   return (
     <div className="log-tools">
+      <button type="button" className="secondary small" onClick={() => setStats(true)}>
+        📊 {t('statsOpen')}
+      </button>
+      {stats && <StatsDialog adventureId={adventure.id} onClose={() => setStats(false)} />}
       <button
         type="button"
         className="secondary small"
@@ -418,7 +424,7 @@ export function LogPanel() {
 
   return (
     <div className="log-panel">
-      <LogDownload />
+      <LogTools />
       {/* Scrollbereich per Tastatur erreichbar (WCAG scrollable-region-focusable). */}
       <ol className="log" ref={list} tabIndex={0} aria-label={t('tabLog')}>
         {messages.length === 0 && <li className="empty">{t('emptyLog')}</li>}
