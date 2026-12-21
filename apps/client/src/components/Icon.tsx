@@ -40,6 +40,7 @@ const PATHS = {
   wall: 'M3 5h18v14H3z M3 9.7h18 M3 14.3h18 M9 5v4.7 M15 5v4.7 M6 9.7v4.6 M12 9.7v4.6 M18 9.7v4.6 M9 14.3V19 M15 14.3V19',
   region:
     'M4 4h4 M10 4h4 M16 4h4v4 M20 10v4 M20 16v4h-4 M14 20h-4 M8 20H4v-4 M4 14v-4 M4 8V4 M12 8l4 4-4 4-4-4z',
+  select: 'M3 8V3h5 M12 3h4v5 M3 12v4h5 M11 11l10 4-4.5 1.5L15 21z',
   door: 'M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17 M3 21h18 M9 3v18 M15 12h.01',
   freehand: 'M3 17c3-6 5-6 6-2s3 4 5-1 4-6 7-3',
   line: 'M5 19L19 5 M5 19h.01 M19 5h.01',

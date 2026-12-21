@@ -158,6 +158,12 @@ export function MapToolbar({
         aria-label={t('mapTools')}
       >
         <RailButton
+          icon="select"
+          label={t('selectTool')}
+          active={tool === 'select'}
+          onClick={() => pick('select')}
+        />
+        <RailButton
           icon="ruler"
           label={t('ruler')}
           active={tool === 'ruler'}

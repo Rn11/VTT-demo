@@ -45,6 +45,8 @@ Du kannst nur Figuren ziehen, die dir die SL zugewiesen hat. Hat das Raster an, 
 
 Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
 
+Mehrere eigene Figuren (z. B. mit Begleiter): **Umschalt+Ziehen** auf freier Fläche zieht einen Rahmen, dann eine davon ziehen; alle bewegen sich gemeinsam.
+
 ### Lineal
 
 1. In der Leiste „Kartenwerkzeuge“ **Lineal** klicken.
