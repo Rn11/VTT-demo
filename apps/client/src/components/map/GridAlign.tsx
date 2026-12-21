@@ -86,12 +86,7 @@ export function GridAlign({ scene }: { scene: Scene }) {
           ))}
         </select>
       </label>
-      <Stepper
-        label={t('gridAlignSize')}
-        value={scene.gridSize}
-        step={SIZE_STEP}
-        onSet={setSize}
-      />
+      <Stepper label={t('gridAlignSize')} value={scene.gridSize} step={SIZE_STEP} onSet={setSize} />
       <Stepper
         label={t('gridAlignX')}
         value={scene.gridOffsetX}
