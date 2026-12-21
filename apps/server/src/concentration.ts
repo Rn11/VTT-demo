@@ -204,7 +204,13 @@ function dropDarkZones(ctx: ConditionCtx, key: string): void {
 }
 
 /** Konzentration beenden: Zustände des Zaubers fallen weg, Wirker verliert „konzentriert“. */
-export function endConcentration(ctx: ConditionCtx, key: string, why: ConcentrationEnd): void {
+export function endConcentration(
+  ctx: ConditionCtx,
+  key: string,
+  why: ConcentrationEnd,
+  /** Betroffene Figur (bestimmt die Szene im Protokoll); ohne Angabe der Wirker. */
+  figureId: string = key,
+): void {
   const s = load(ctx);
   const rec = s[key];
   const caster = casterOf(ctx, key);
@@ -231,6 +237,9 @@ export function endConcentration(ctx: ConditionCtx, key: string, why: Concentrat
     i18n: { key: END_KEY[why], params: { name: caster.name, spell } },
     roll: null,
     hidden: caster.secret || Boolean(rec?.hidden),
+    about: figureId,
+    // Einzelne Figur kann schon weg sein (Beschwörung endete mit).
+    ...(caster.tokens.length === 1 ? { sceneId: caster.tokens[0]!.sceneId } : {}),
     characterName: null,
     target: null,
   });
@@ -263,7 +272,7 @@ export function concentrationDamage(
   const caster = casterOf(ctx, targetId);
   if (!caster || !caster.conditions.includes('concentrating')) return;
   if (hpAfter !== null && hpAfter <= 0) {
-    endConcentration(ctx, caster.key, 'down');
+    endConcentration(ctx, caster.key, 'down', targetId);
     return;
   }
   const ch = caster.sheet ? getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId) : null;
@@ -278,10 +287,11 @@ export function concentrationDamage(
     i18n: { key: ok ? 'logConcSaveOk' : 'logConcSaveFail', params: { name: caster.name, dc } },
     roll,
     hidden: caster.secret,
+    about: targetId,
     characterName: caster.name,
     target: null,
   });
-  if (!ok) endConcentration(ctx, caster.key, 'failed');
+  if (!ok) endConcentration(ctx, caster.key, 'failed', targetId);
 }
 
 /** Hält der Sprecher (noch) einen bereitgehaltenen Zauber per Konzentration? */

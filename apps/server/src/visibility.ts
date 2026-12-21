@@ -235,10 +235,14 @@ function visibleReactions(viewer: Extract<Viewer, { role: 'player' }>, m: Messag
   return { ...m, reactions: { ...rest, offers, ...(mine && level ? { level } : {}) } };
 }
 
-export function visibleMessage(viewer: Viewer, raw: Message): Message | null {
-  if (viewer.role === 'gm') return raw;
+export function visibleMessage(viewer: Viewer, stored: Message): Message | null {
+  if (viewer.role === 'gm') return stored;
+  // Wer mitliest, verrät, wohin die SL andere geschickt hat: Feld bleibt beim SL.
+  const { audience, ...raw } = stored;
   if (raw.authorId !== viewer.playerId) {
     if (raw.hidden) return null;
+    // Aufgeteilte Gruppe: Ereignisse einer Szene nur für die Spieler dort.
+    if (audience && !audience.includes(viewer.playerId)) return null;
     // Geflüstertes nur für Empfänger (und Spielleitung).
     if (raw.whisperTo && !raw.whisperTo.includes(viewer.playerId)) return null;
   }
