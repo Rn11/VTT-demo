@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, WEATHERS } from './types';
+import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, STANCES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
 import { SCALE_MAX_LENGTH } from './upcast';
@@ -174,6 +174,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     size: z.number().min(0.25).max(20),
     hidden: z.boolean(),
     ownerPlayerId: id.nullable(),
+    stance: z.enum(STANCES).optional(),
   }),
   z.object({
     type: z.literal('token.update'),
@@ -184,6 +185,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     size: z.number().min(0.25).max(20).optional(),
     hidden: z.boolean().optional(),
     ownerPlayerId: id.nullable().optional(),
+    stance: z.enum(STANCES).optional(),
     hp: hpValue.nullable().optional(),
     hpMax: hpValue.min(1).nullable().optional(),
     hpTemp: z.number().int().min(0).max(TOKEN_HP_MAX).nullable().optional(),

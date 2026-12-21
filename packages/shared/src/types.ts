@@ -108,12 +108,18 @@ export interface DarkZone {
   concentration: string | null;
 }
 
+/** Haltung einer Figur zur Gruppe: färbt den Ring (Besitzerfarbe geht vor). `none` = eigene Farbe. */
+export const STANCES = ['none', 'friend', 'neutral', 'foe'] as const;
+export type Stance = (typeof STANCES)[number];
+
 export interface Token {
   id: string;
   sceneId: string;
   name: string;
   assetId: string | null;
   color: string;
+  /** Freund/Feind-Ring, für alle sichtbar. */
+  stance: Stance;
   x: number;
   y: number;
   /** Größe in Rasterfeldern (1 = ein Feld). */
