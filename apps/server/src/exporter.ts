@@ -15,6 +15,7 @@ import {
   MAX_ENCOUNTERS,
   encounterGroupsSchema,
   MAX_JOURNAL_ENTRIES,
+  folderName,
   JOURNAL_BODY_MAX,
   MAX_DECK_CARDS,
   DECK_CARD_MAX_LENGTH,
@@ -249,6 +250,7 @@ const exportSchema = z.object({
         body: z.string().max(20000),
         assetId: idS.nullable(),
         visibility: z.enum(['none', 'all', 'some']),
+        folder: folderName.default(''),
       }),
     )
     .max(5000),
@@ -343,6 +345,7 @@ const exportSchema = z.object({
         title: z.string().max(120),
         body: z.string().max(20000),
         sceneId: idS.nullable(),
+        folder: folderName.default(''),
       }),
     )
     .max(5000),
@@ -484,6 +487,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       body: h.body,
       assetId: h.assetId,
       visibility: h.visibility === 'some' ? 'none' : h.visibility,
+      folder: h.folder,
     })),
     notes: data.notes.map(({ updatedAt: _u, ...n }) => n),
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
@@ -744,7 +748,7 @@ export function insertAdventure(
     }
     for (const h of parsed.handouts) {
       db.prepare(
-        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(h.id),
         advId,
@@ -752,6 +756,7 @@ export function insertAdventure(
         h.body,
         remap(h.assetId),
         h.visibility === 'some' ? 'none' : h.visibility,
+        h.folder,
         now,
       );
     }
@@ -832,8 +837,8 @@ export function insertAdventure(
     }
     for (const n of parsed.notes) {
       db.prepare(
-        'INSERT INTO notes (id, adventure_id, title, body, scene_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      ).run(fresh(n.id), advId, n.title, n.body, remap(n.sceneId), now);
+        'INSERT INTO notes (id, adventure_id, title, body, scene_id, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(fresh(n.id), advId, n.title, n.body, remap(n.sceneId), n.folder, now);
     }
     for (const c of parsed.characters) {
       db.prepare(

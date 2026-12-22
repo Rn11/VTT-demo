@@ -18,9 +18,11 @@ import {
   type SheetField,
 } from '@vtt/shared/sheets';
 import { send } from '../lib/socket';
+import { actorId, watching } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { macroDragProps } from '../lib/macroDrag';
 import { checkMacro } from '../lib/macros';
+import { useReveal } from '../lib/reveal';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
@@ -184,7 +186,7 @@ function Sheet({ c }: { c: Character }) {
   const tokens = useGame((s) => s.tokens);
   const activeSceneId = useGame((s) => s.adventure?.activeSceneId ?? null);
   const isGm = me?.role === 'gm';
-  const editable = isGm || (c.ownerPlayerId !== null && c.ownerPlayerId === me?.playerId);
+  const editable = isGm || (c.ownerPlayerId !== null && c.ownerPlayerId === actorId(me));
   const template = getTemplate(c.templateId);
   const [name, setName] = useState(c.name);
   useEffect(() => setName(c.name), [c.name]);
@@ -529,6 +531,7 @@ export function CharactersPanel() {
   useEffect(() => {
     if (placingArea) setOpenId(null);
   }, [placingArea]);
+  useReveal('characters', setOpenId);
   const open = openId ? characters.find((c) => c.id === openId) : undefined;
   const isGm = me?.role === 'gm';
 
@@ -565,7 +568,7 @@ export function CharactersPanel() {
                 </button>
               </span>
             )}
-            {!me?.spectator && (
+            {!watching(me) && (
               <button type="button" onClick={() => setCreating('simple')}>
                 + {t('newCharacter')}
               </button>

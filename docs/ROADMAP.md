@@ -341,8 +341,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Versatz; Migration mit Versatz 0. (Roll20 Align to Grid, Owlbear Map Alignment) `KA` `SZ`
      Umgesetzt: „Raster ausrichten“ im Reiter „Szene“ (1–10 Felder je Seite umranden, Hex eine Zeile), Nachstellen mit
      −/+, krumme Feldgrößen (69,8). Offen: automatische Rastererkennung.
-104. **[+] Spieleransicht für die SL:** „Ansicht von …“ zeigt der SL Karte, Protokoll und Handouts genau so, wie der Server
+104. ✓ **[+] Spieleransicht für die SL:** „Ansicht von …“ zeigt der SL Karte, Protokoll und Handouts genau so, wie der Server
      sie für diesen Spieler filtert; nur lesen, deutlicher Rahmen, Ende per Klick. (Roll20 Player View) `SI`
+     Umgesetzt: Knopf „Ansicht“ je Spieler im Reiter „Spieler“, auch wenn er nicht da ist; eigene Verbindung mit
+     Spieler-Filter (`/ws?…&as=`, nur SL), Kartenbild und Protokoll-Export ebenso (`?as=`).
 105. ✓ **[+] Spiel anhalten:** SL hält die Bewegung der Spielerfiguren an (Knopf, `/pause`), alle sehen „Pause“; Würfeln und
      Chat gehen weiter, Server lehnt Züge ab. (Roll20 Pause Movement, Foundry, Owlbear Short Rest!) `SP` `FI`
      Umgesetzt: Knopf in der Kopfzeile der SL, `adventures.paused`; auch Türen, Flughöhe und Wegstoßen ruhen. Charaktere
@@ -355,11 +357,15 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      der Übersicht (Umfang wie Export). Kopie eines Stockwerks steht für sich. Offen: ganzes Gebäude kopieren.
 108. **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
      als Wand); verschlossene Tür öffnet nur die SL; Fenster lässt Sicht und Licht durch, Bewegung nicht. (Foundry) `KA` `SI`
-109. **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
+109. ✓ **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
      „überrascht“ (D&D 5e: keine Bewegung/Aktion im ersten Zug, Reaktion erst danach), optional Zug-Timer als Anzeige.
      (Fantasy Grounds, Owlbear Ticker!) `KF`
-110. **[+] Suche und Ordner:** ein Suchfeld (Strg+K) über Szenen, Bögen, Handouts, Notizen, Tabellen und Kompendium, springt
+     Umgesetzt: gleicher Name und gleiche Haltung = Gruppe (abschaltbar, Standard aus), SL wählt das handelnde Mitglied;
+     Überraschung je Figur, Gruppe oder Seite, endet mit dem ersten Zug; Timer 0:30–5:00 nur als Anzeige.
+110. ✓ **[+] Suche und Ordner:** ein Suchfeld (Strg+K) über Szenen, Bögen, Handouts, Notizen, Tabellen und Kompendium, springt
      zum Treffer; Ordner für Handouts und Notizen. Spieler finden nur, was ihr Client ohnehin kennt. (Foundry) `LI`
+     Umgesetzt: Strg+K oder Lupe, auch Kartennotizen, Tagebuch und Texte; Suche läuft im Browser. Ordner als Feld
+     `folder` (eine Ebene, umbenennen/auflösen), Spieler sehen Ordnernamen nie. Offen: Ordner für Szenen und Bögen.
 111. **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
      Auslöser „Zugende“ je Fläche wählbar. Nach #106. (offen aus #88) `RE` `KF`
 112. **[+] Rechte je Spieler:** Schalter aus #99 zusätzlich je Person: wie Gruppe / erlaubt / gesperrt. (offen aus #99,

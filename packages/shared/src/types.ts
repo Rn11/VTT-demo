@@ -243,6 +243,8 @@ export interface Handout {
   visibility: HandoutVisibility;
   /** Nur für den Spielleiter sichtbar (bei Spielern leer). */
   playerIds: string[];
+  /** Ordner der SL ('' = keiner; bei Spielern immer leer, der Name könnte etwas verraten). */
+  folder: string;
   updatedAt: number;
 }
 
@@ -264,6 +266,8 @@ export interface Note {
   title: string;
   body: string;
   sceneId: string | null;
+  /** Ordner ('' = keiner). */
+  folder: string;
   updatedAt: number;
 }
 
@@ -447,6 +451,8 @@ export interface Me {
   playerId: string | null;
   name: string;
   spectator?: true;
+  /** Spieleransicht der SL: ID des Spielers, dessen Sicht gezeigt wird (nur lesen). */
+  preview?: string;
 }
 
 export interface Snapshot {

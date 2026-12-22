@@ -206,6 +206,23 @@ describe('Auren und Zauberflächen', () => {
     expect(after.conditions).not.toContain('restrained');
   });
 
+  it('Höhe zählt: hoch darüber kein Treffer, beim Sinken hinein oder hindurch schon', async () => {
+    const { a, g, adaTok, orc, cast, move, latest } = await setup();
+    const elevate = (id: string, elevation: number) =>
+      g.act({ type: 'token.elevate', id, elevation }, (m) => tokOf(m)?.elevation === elevation);
+    await a.act(cast({}), auraOn(adaTok.id));
+    await elevate(orc.id, 12);
+    await move(orc.id, 150);
+    expect((await latest(orc.id)).hp).toBe(30);
+    await elevate(orc.id, 1);
+    expect((await latest(orc.id)).hp).toBe(25);
+    await elevate(orc.id, 12);
+    expect((await latest(orc.id)).hp).toBe(25);
+    // Durch die Aura hindurch bis tief darunter.
+    await elevate(orc.id, -12);
+    expect((await latest(orc.id)).hp).toBe(20);
+  });
+
   it('Gruppenbewegung löst Flächen aus; kopierte Figur nimmt die Aura nicht mit', async () => {
     const { g, a, ada, adaTok, orc, sceneId, cast, latest } = await setup();
     await g.act(

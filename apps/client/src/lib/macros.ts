@@ -7,6 +7,7 @@ import {
   checkField,
   checkFields,
   isGmMacro,
+  isOnTurn,
   isSanityCheck,
   getTemplate,
   macroLabel,
@@ -52,7 +53,7 @@ function isSecretSheet(s: GameState, c: Character): boolean {
 /** Kampfteilnehmer zum Bogen, bevorzugt der am Zug (für verbrauchte Aufladungen). */
 function combatantOf(s: GameState, c: Character) {
   const own = s.combat.combatants.filter((x) => x.characterId === c.id);
-  return own.find((x) => x.id === s.combat.currentId) ?? own[0];
+  return own.find((x) => isOnTurn(s.combat, x)) ?? own[0];
 }
 
 /** Bögen, von denen eine Gruppenprobe verlangt wird (ohne Auswahl: alle Spielercharaktere). */

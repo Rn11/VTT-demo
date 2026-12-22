@@ -49,6 +49,7 @@ import { chargenMessages } from './chargen';
 import { sdChargenMessages } from './chargen-sd';
 import { armorStatsSchema } from './armor';
 import { magicSchema } from './magic';
+import { folderMessages, folderName } from './folders';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
@@ -287,6 +288,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     title: shortText.min(1),
     body: longText,
     assetId: id.nullable(),
+    folder: folderName.optional(),
   }),
   z.object({
     type: z.literal('handout.update'),
@@ -294,6 +296,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     title: shortText.min(1).optional(),
     body: longText.optional(),
     assetId: id.nullable().optional(),
+    folder: folderName.optional(),
     visibility: z.enum(['none', 'all', 'some']).optional(),
     playerIds: z.array(id).max(50).optional(),
   }),
@@ -317,6 +320,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     title: shortText.min(1),
     body: longText,
     sceneId: id.nullable(),
+    folder: folderName.optional(),
   }),
   z.object({
     type: z.literal('note.update'),
@@ -324,8 +328,10 @@ export const clientMessage = z.discriminatedUnion('type', [
     title: shortText.min(1).optional(),
     body: longText.optional(),
     sceneId: id.nullable().optional(),
+    folder: folderName.optional(),
   }),
   z.object({ type: z.literal('note.delete'), id }),
+  ...folderMessages,
 
   // Charaktere
   z.object({

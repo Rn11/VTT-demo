@@ -450,7 +450,7 @@ const optionalWeapon = (w: WeaponAbility | undefined): { weapon?: WeaponAbility 
   w ? { weapon: w } : {};
 
 /** Normalisiert für die Suche: klein, ohne Akzente/Umlaute-Zeichen. */
-const fold = (s: string) =>
+export const fold = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
 
 /** Treffer, wenn alle Suchwörter in Name, engl. Name, Kurzinfo oder Typ vorkommen. */

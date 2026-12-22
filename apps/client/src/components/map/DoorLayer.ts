@@ -1,3 +1,4 @@
+import { watching } from '../../lib/rights';
 import { useGame } from '../../lib/store';
 import { Container, Graphics, type FederatedPointerEvent } from 'pixi.js';
 import type { Door, Scene } from '@vtt/shared';
@@ -108,7 +109,7 @@ export class DoorLayer {
     handle.on('pointerdown', (e: FederatedPointerEvent) => {
       if (e.button !== 0) return;
       e.stopPropagation();
-      if (useGame.getState().me?.spectator) return;
+      if (watching(useGame.getState().me)) return;
       send({ type: 'door.toggle', sceneId, id: d.id, open: !d.open });
     });
     root.addChild(frame, leaf, handle);

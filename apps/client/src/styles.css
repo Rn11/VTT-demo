@@ -849,6 +849,11 @@ button.clock-face {
   padding: 2px 9px;
   border-radius: 4px;
   pointer-events: none;
+  /* Einzeilig: zweite Zeile läge unter Werkzeug- und Makroleiste. */
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Seitenleiste als Lederband */
@@ -991,7 +996,7 @@ button.clock-face {
   display: flex;
   gap: 6px;
   justify-content: flex-end;
-  padding: 0 0 4px;
+  padding: 4px 12px;
 }
 .stats-scroll {
   overflow-x: auto;
@@ -1907,6 +1912,59 @@ input.init-badge:focus {
 .combatant-tools .icon.active {
   background: var(--gold-lo);
   border-radius: 6px;
+}
+.combatant.group > .combatants {
+  margin: 8px 0 0 12px;
+  gap: 6px;
+}
+.combatant.group .combatant .effects,
+.combatant.group .combatant .effect-form {
+  margin-left: 0;
+}
+.combatant.group .combatant.current {
+  animation: none;
+}
+.group-focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.group-focus button.active,
+.combat-settings button.active {
+  border-color: var(--gold-hi);
+  color: var(--gold-hi);
+}
+.combat-settings {
+  margin: 6px 0;
+}
+.combat-settings summary {
+  cursor: pointer;
+}
+.combat-settings > :not(summary) {
+  margin-top: 6px;
+}
+.combat-settings .turn-timer-pick {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.combat-settings .turn-timer-pick select {
+  width: auto;
+}
+.surprise-badge {
+  margin-left: 4px;
+  font-size: 0.78rem;
+  opacity: 0.9;
+}
+.turn-timer {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.turn-timer.over {
+  color: var(--crimson);
+  font-weight: 700;
 }
 .combatant .effects {
   list-style: none;
@@ -3901,4 +3959,95 @@ button {
   .map:has(.macro-slots) .map-hint {
     display: none;
   }
+}
+
+/* ---------- Ordner und Suche ---------- */
+.folders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.folder {
+  border-left: 2px solid var(--line);
+  padding-left: 8px;
+}
+.folder > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--gold-hi);
+}
+.folder > summary::-webkit-details-marker {
+  display: none;
+}
+.folder > summary::after {
+  content: '▸';
+  color: var(--muted);
+}
+.folder[open] > summary::after {
+  content: '▾';
+}
+.folder-tools {
+  margin-bottom: 6px;
+}
+.revealed {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.search-hits {
+  /* Lange Ausschnitte kürzen statt den Dialog zu verbreitern (Handy). */
+  contain: inline-size;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  max-height: min(55dvh, 520px);
+  overflow: auto;
+}
+.search-hits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.search-hits li[aria-selected='true'] {
+  border-color: var(--gold-lo);
+  background: var(--leather);
+}
+.search-hits .hit-text {
+  flex: 1;
+  min-width: 0;
+}
+.search-hits .hit-text > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Spieleransicht der SL: Leiste oben und Rahmen um alles, damit man sie nie mit der eigenen verwechselt */
+.preview-bar {
+  position: relative;
+  z-index: 46;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 5px 14px;
+  background: var(--warn);
+  color: #20160a;
+}
+.previewing::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  border: 4px solid var(--warn);
+  pointer-events: none;
 }

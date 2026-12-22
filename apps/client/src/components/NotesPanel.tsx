@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Note } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FolderField, FolderList } from './Folders';
+import { useReveal, scrollToItem } from '../lib/reveal';
 import { Section, confirmDelete } from './ui';
 
-function NoteEditor({ note }: { note: Note }) {
+function NoteEditor({ note, onMove }: { note: Note; onMove: (folder: string) => void }) {
   const scenes = Object.values(useGame((s) => s.scenes)).sort((a, b) => a.sort - b.sort);
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
@@ -21,7 +23,7 @@ function NoteEditor({ note }: { note: Note }) {
   const saveBody = () => body !== note.body && send({ type: 'note.update', id: note.id, body });
 
   return (
-    <li className="card note">
+    <li className="card note" data-item-id={note.id}>
       <div className="grow stack">
         <input
           className="title-input"
@@ -54,6 +56,7 @@ function NoteEditor({ note }: { note: Note }) {
               ))}
             </select>
           </label>
+          <FolderField kind="note" value={note.folder} onChange={onMove} commitOnBlur />
           <button
             type="button"
             className="link danger"
@@ -70,6 +73,19 @@ function NoteEditor({ note }: { note: Note }) {
 export function NotesPanel() {
   const notes = Object.values(useGame((s) => s.notes));
   const viewSceneId = useGame((s) => s.viewSceneId);
+  useReveal('notes', scrollToItem);
+  const moved = useRef<{ id: string; folder: string } | null>(null);
+  const move = (id: string, folder: string) => {
+    moved.current = { id, folder };
+    send({ type: 'note.update', id, folder });
+  };
+  // Verschobene Notiz im Zielordner zeigen; wer schon woanders tippt, behält den Fokus.
+  useEffect(() => {
+    const m = moved.current;
+    if (!m || !notes.some((n) => n.id === m.id && n.folder === m.folder)) return;
+    moved.current = null;
+    if (document.activeElement === document.body) scrollToItem(m.id);
+  }, [notes]);
   // Notizen der gerade bearbeiteten Szene zuerst.
   const sorted = [...notes].sort(
     (a, b) =>
@@ -92,11 +108,9 @@ export function NotesPanel() {
         }
       >
         {notes.length === 0 && <p className="empty">{t('noNotes')}</p>}
-        <ul className="cards">
-          {sorted.map((n) => (
-            <NoteEditor key={n.id} note={n} />
-          ))}
-        </ul>
+        <FolderList kind="note" items={sorted}>
+          {(n) => <NoteEditor key={n.id} note={n} onMove={(folder) => move(n.id, folder)} />}
+        </FolderList>
       </Section>
     </div>
   );

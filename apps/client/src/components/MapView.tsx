@@ -18,6 +18,7 @@ import {
   blockingWalls,
   dedupePath,
   metersPerCell,
+  turnMembers,
   MOVE_WAYPOINTS_MAX,
   TOKEN_GROUP_MAX,
   pathMeters,
@@ -35,7 +36,7 @@ import {
   exhaustionLevel,
   floorsOf,
 } from '@vtt/shared';
-import { assetUrl } from '../lib/api';
+import { assetUrl, withQuery } from '../lib/api';
 import { heightLabel } from '../lib/floors';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
@@ -84,7 +85,7 @@ import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
 import { tokenRing } from '../lib/tokenRing';
-import { allowed, useAllowed, useSpectator } from '../lib/rights';
+import { actorId, allowed, useAllowed, useSpectator } from '../lib/rights';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -118,8 +119,7 @@ function mapUrl(s: GameState, scene: Scene): string | null {
   // Zu große Karten verkleinert anfordern, sonst bleibt die Fläche auf schwachen Geräten leer.
   const limit = mapTextureLimit();
   if (Math.max(scene.mapWidth, scene.mapHeight) > limit) params.set('max', String(limit));
-  const query = params.toString();
-  return query ? `${assetUrl(scene.mapAssetId)}?${query}` : assetUrl(scene.mapAssetId);
+  return withQuery(assetUrl(scene.mapAssetId), params);
 }
 /** Erkundeter Nebel des Spielers, falls er zu dieser Szene gehört. */
 function sceneExplored(s: GameState, scene: Scene): Explored | null {
@@ -561,8 +561,12 @@ class MapRenderer {
   }
 
   private syncTokens(s: GameState, scene: Scene): void {
-    const turnTokenId =
-      s.combat.combatants.find((c) => c.id === s.combat.currentId)?.tokenId ?? null;
+    // Gruppe am Zug: alle Mitglieder leuchten, gefallene nicht.
+    const turnTokenIds = new Set(
+      turnMembers(s.combat)
+        .filter((c) => c.id === s.combat.currentId || s.tokens[c.tokenId ?? '']?.hp !== 0)
+        .map((c) => c.tokenId),
+    );
     const animate = !useMotion.getState().reduced && this.tokensShown === scene.id;
     // Erst animieren, wenn die Figuren der Szene einmal da waren (nicht beim Laden aufploppen).
     if (Object.values(s.tokens).some((t) => t.sceneId === scene.id)) this.tokensShown = scene.id;
@@ -582,8 +586,8 @@ class MapRenderer {
       }
       const draggable = this.canDrag(tok.id);
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
-      const highlighted = s.selectedTokenIds.includes(tok.id) || tok.id === turnTokenId;
-      const onTurn = s.combat.active && tok.id === turnTokenId;
+      const highlighted = s.selectedTokenIds.includes(tok.id) || turnTokenIds.has(tok.id);
+      const onTurn = s.combat.active && turnTokenIds.has(tok.id);
       view.update(tok, scene.gridSize, highlighted, draggable, tokenRing(tok, ownerColor), {
         onTurn,
         animate,
@@ -629,7 +633,7 @@ class MapRenderer {
     if (!s || !tok || tok.locked) return false;
     if (s.me?.role === 'gm') return true;
     return (
-      !s.adventure?.paused && tok.ownerPlayerId !== null && tok.ownerPlayerId === s.me?.playerId
+      !s.adventure?.paused && tok.ownerPlayerId !== null && tok.ownerPlayerId === actorId(s.me)
     );
   }
 
@@ -1054,13 +1058,11 @@ class MapRenderer {
     const s = this.state;
     const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
     if (!s || !scene || !s.combat.active) return null;
-    const c = s.combat.combatants.find((x) => x.id === s.combat.currentId);
     const tok = s.tokens[id];
+    const c = turnMembers(s.combat).find((x) =>
+      x.tokenId ? x.tokenId === id : !!x.characterId && x.characterId === tok?.characterId,
+    );
     if (!c || !tok) return null;
-    const mine = c.tokenId
-      ? c.tokenId === id
-      : !!c.characterId && c.characterId === tok.characterId;
-    if (!mine) return null;
     const b = moveBudget(s, c);
     if (b.limit === null) return null;
     return {

@@ -35,6 +35,7 @@ const area = (p: Partial<SpellArea> = {}): SpellArea => ({
 const placed = (p: Partial<SpellArea>, carrierId: string | null = null): PlacedArea => ({
   area: area(p),
   circle: { x: 200, y: 200, r: 100 },
+  elevation: 0,
   carrierId,
 });
 
