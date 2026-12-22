@@ -100,7 +100,7 @@ Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie
 
 ### Szene kopieren
 
-Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Objekte, Kartennotizen, Beute, Stimmung und deine Zeichnungen.
+Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Objekte, feste Lichter, Kartennotizen, Beute, Stimmung und deine Zeichnungen.
 
 - **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
 - Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
@@ -236,12 +236,24 @@ Möbel, Wagen oder eine eingestürzte Decke liegen als Bild unter den Figuren.
 - **Gesperrt** schützt vor versehentlichem Ziehen. Entf löscht, Esc hebt die Auswahl auf, Rückgängig gilt auch hier.
 - Objekte sind nur Bild: Sie halten weder Licht noch Figuren auf. Höchstens 200 je Szene.
 
+### Feste Lichter
+
+Kerze, Wandfackel, Laterne, Kamin, Mondstrahl oder magisches Licht leuchten ohne Figur auf der Karte. Sie wirken, sobald die Szene mindestens auf „Dämmerung“ steht.
+
+1. Knopf **Lichter** (Kerze) in der Werkzeugleiste, **Art** wählen. Reichweite, Farbe und Flackern lassen sich anpassen.
+2. Klick auf die Karte setzt das Licht. Weitere Klicks setzen gleiche Lichter.
+3. Ein Licht anklicken wählt es: ziehen, ändern, mit **Brennt** löschen oder anzünden, Entf entfernt es.
+
+- Es gelten dieselben Regeln wie für Licht von Figuren: hell bis zum Radius, dämmrig doppelt so weit; Wände, geschlossene Türen und magische Dunkelheit halten es auf. Angriffe, Verstecken und Wahrnehmung rechnen damit.
+- Spieler sehen nur den Schein, nie die Marke. Lichter unter Nebel oder hinter Wänden kennen sie nicht.
+- Höchstens 200 je Szene. Fackeln aus dem Karten-Baukasten und Lichter aus Dungeondraft-Karten kommen von selbst dazu.
+
 ### Bausteine
 
 Wiederkehrende Kartenteile (Wachposten, Lager mit Fackeln, Fallengang) einmal speichern und in jede Szene des Abenteuers setzen. Nur die Spielleitung sieht sie.
 
 1. Reiter **Szene**, Abschnitt **Bausteine**: **+ Neuer Baustein**, dann einen Rahmen um die Teile ziehen. Gewählt wird, was mit der Mitte im Rahmen liegt.
-2. Figuren, Zeichnungen, Regionen oder Objekte bei Bedarf abwählen, benennen, **Speichern**.
+2. Figuren, Zeichnungen, Regionen, Objekte oder Lichter bei Bedarf abwählen, benennen, **Speichern**.
 3. In einer beliebigen Szene **Setzen** drücken und auf die Karte tippen. Der Umriss zeigt vorher, wie viel Platz der Baustein braucht; er rastet am Raster ein und passt sich der Feldgröße an.
 
 - Der Baustein ist eine eigene Kopie: Er bleibt, auch wenn du das Original änderst oder löschst. NSC bekommen beim Setzen eigene Bögen (eigene LP) und freie Namen („Goblin 2“); Licht, Verstecktheit und Zustände gehen mit.

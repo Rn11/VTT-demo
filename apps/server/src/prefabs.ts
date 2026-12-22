@@ -2,6 +2,7 @@ import {
   DRAWING_MAX_PER_SCENE,
   MAX_PREFABS,
   PROPS_MAX,
+  SCENE_LIGHTS_MAX,
   REGIONS_MAX,
   boundsCenter,
   clampEdge,
@@ -23,6 +24,7 @@ import {
   type Region,
   type Scene,
   type SceneProp,
+  type SceneLight,
   type Token,
 } from '@vtt/shared';
 import { newId, tx, type Db } from './db';
@@ -36,8 +38,8 @@ import { insertCopy, takenNames } from './tokenGroup';
 import { ActionError } from './actions';
 
 /**
- * Bausteine (nur SL): Figuren samt Bogen und Licht, Zeichnungen, Regionen und Objekte einer Szene als
- * Vorlage speichern und beliebig oft setzen. Die Vorlage ist eine eigene Kopie; spätere Änderungen
+ * Bausteine (nur SL): Figuren samt Bogen und Licht, Zeichnungen, Regionen, Objekte und feste Lichter
+ * einer Szene als Vorlage speichern und beliebig oft setzen. Die Vorlage ist eine eigene Kopie; spätere Änderungen
  * oder Löschen des Originals berühren sie nicht. Nicht dabei: Figuren der Spieler, Begleiter,
  * Beschworenes und laufende Zauber.
  */
@@ -67,6 +69,7 @@ interface Parts {
   drawings: Drawing[];
   regions: Region[];
   props: SceneProp[];
+  lights: SceneLight[];
 }
 
 function collect({ db, advId }: PrefabCtx, scene: Scene, msg: CreateMessage): Parts {
@@ -89,6 +92,7 @@ function collect({ db, advId }: PrefabCtx, scene: Scene, msg: CreateMessage): Pa
   });
   const regionIds = new Set(msg.regionIds);
   const propIds = new Set(msg.propIds);
+  const lightIds = new Set(msg.lightIds);
   return {
     tokens: own.tokens,
     sheets: own.characters,
@@ -97,18 +101,20 @@ function collect({ db, advId }: PrefabCtx, scene: Scene, msg: CreateMessage): Pa
     ),
     regions: scene.regions.filter((r) => regionIds.has(r.id)),
     props: scene.props.filter((p) => propIds.has(p.id)),
+    lights: scene.lights.filter((l) => lightIds.has(l.id)),
   };
 }
 
 /** Teile auf die Setzstelle beziehen und in Felder umrechnen. */
 function toData(scene: Scene, parts: Parts): PrefabData {
   const g = scene.gridSize;
-  const { tokens, sheets, drawings, regions, props } = parts;
+  const { tokens, sheets, drawings, regions, props, lights } = parts;
   const bounds = unionBounds([
     ...tokens.map((t) => tokenBounds(t, g)),
     ...drawings.map(drawingBounds),
     ...regions.map((r) => pointBounds(r.points)),
     ...props.map(propBounds),
+    ...lights.map((l) => pointBounds([l.x, l.y])),
   ]);
   const anchor = prefabAnchor(boundsCenter(bounds), scene);
   const cx = (x: number) => toCells(x - anchor.x, g);
@@ -147,6 +153,7 @@ function toData(scene: Scene, parts: Parts): PrefabData {
       w: toCells(p.w, g),
       h: toCells(p.h, g),
     })),
+    lights: lights.map((l) => ({ ...l, x: cx(l.x), y: cy(l.y), built: undefined })),
   });
 }
 
@@ -158,8 +165,8 @@ function create(ctx: PrefabCtx, msg: CreateMessage): void {
     .get(advId) as { n: number };
   if (Number(n) >= MAX_PREFABS) throw new ActionError('tooManyPrefabs');
   const parts = collect(ctx, scene, msg);
-  const { tokens, drawings, regions, props } = parts;
-  if (![tokens, drawings, regions, props].some((list) => list.length > 0))
+  const { tokens, drawings, regions, props, lights } = parts;
+  if (![tokens, drawings, regions, props, lights].some((list) => list.length > 0))
     throw new ActionError('prefabEmpty');
   const id = insertPrefab(db, advId, msg.name, toData(scene, parts));
   rooms.broadcastCreated(advId, 'prefab', prefabOf(ctx, id));
@@ -308,6 +315,22 @@ function placeProps(ctx: PrefabCtx, spot: Spot, data: PrefabData): void {
     .run(JSON.stringify([...scene.props, ...added]), scene.id);
 }
 
+function placeLights(ctx: PrefabCtx, spot: Spot, data: PrefabData): void {
+  if (!data.lights.length) return;
+  const { scene } = spot;
+  if (scene.lights.length + data.lights.length > SCENE_LIGHTS_MAX)
+    throw new ActionError('tooManySceneLights');
+  const added = data.lights.map((l): SceneLight => ({
+    ...l,
+    id: newId(),
+    x: spot.x(l.x),
+    y: spot.y(l.y),
+  }));
+  ctx.db
+    .prepare('UPDATE scenes SET lights = ? WHERE id = ?')
+    .run(JSON.stringify([...scene.lights, ...added]), scene.id);
+}
+
 function place(ctx: PrefabCtx, msg: PlaceMessage): void {
   const { db, rooms, advId } = ctx;
   const data = loadPrefabData(db, advId, msg.id);
@@ -324,6 +347,7 @@ function place(ctx: PrefabCtx, msg: PlaceMessage): void {
     const drawingIds = placeDrawings(ctx, spot, data);
     placeRegions(ctx, spot, data);
     placeProps(ctx, spot, data);
+    placeLights(ctx, spot, data);
     return { tokenIds, sheetIds, drawingIds };
   });
   // Nur wer es sieht, erfährt davon (verdeckte Figuren, SL-Zeichnungen, vorbereitete Szenen).
@@ -333,7 +357,7 @@ function place(ctx: PrefabCtx, msg: PlaceMessage): void {
     rooms.broadcastCreated(advId, 'token', getOne(db, 'tokens', toToken, id, advId)!);
   for (const id of placed.drawingIds)
     rooms.broadcastCreated(advId, 'drawing', getOne(db, 'drawings', toDrawing, id, advId)!);
-  if (data.regions.length || data.props.length)
+  if (data.regions.length || data.props.length || data.lights.length)
     rooms.broadcastEntity(advId, 'scene', sceneOf(ctx, scene.id));
 }
 

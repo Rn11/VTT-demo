@@ -5,6 +5,7 @@ import { blockingWalls, crossesWall, type Wall } from './walls';
 import { wallCover } from './cover';
 import { distance3d, isAirborne, sightHeight } from './height';
 import { FT_TO_M, metersPerCell } from './range';
+import { lightBodies } from './lights';
 import { darkZoneBetween, inDarkZone } from './magicDarkness';
 
 /**
@@ -27,7 +28,7 @@ export function ambientLight(darkness: number): LightLevel {
 }
 
 type LightScene = Pick<Scene, 'id' | 'gridSize' | 'darkness' | 'walls' | 'doors'> &
-  Partial<Pick<Scene, 'darkZones'>>;
+  Partial<Pick<Scene, 'darkZones' | 'lights'>>;
 type LightToken = Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light' | 'elevation'>;
 
 /**
@@ -45,7 +46,7 @@ export function lightAt(
 ): LightLevel {
   if (inDarkZone(scene, x, y)) return 'dark';
   let level = ambientLight(scene.darkness);
-  for (const t of tokens) {
+  for (const t of [...tokens, ...lightBodies(scene)]) {
     if (level === 'bright') break;
     if (t.sceneId !== scene.id || !(t.light > 0) || inDarkZone(scene, t.x, t.y)) continue;
     const bright = t.light * scene.gridSize + (t.size * scene.gridSize) / 2;

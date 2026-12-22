@@ -776,7 +776,7 @@ export async function buildApp(config: Config) {
         imported.sceneId,
         id,
       );
-    // Schnappschuss statt Einzelnachrichten: Szene plus Lichtfiguren, pro Empfänger gefiltert.
+    // Schnappschuss statt Einzelnachrichten: Szene samt Kartenbild, pro Empfänger gefiltert.
     for (const c of rooms.connections(id)) rooms.sendSnapshot(c);
     const { asset: _asset, ...counts } = imported;
     return counts;

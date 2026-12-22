@@ -163,6 +163,7 @@ import {
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
 import { handleProp, type PropMessage } from './props';
+import { handleLight, type LightMessage } from './lights';
 import { handleCalendar, type CalendarMessage } from './calendar';
 import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
@@ -1100,6 +1101,11 @@ function runAction(
 
   if (msg.type.startsWith('prop.')) {
     handleProp({ db, rooms, advId, viewer: conn.viewer }, msg as PropMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('light.')) {
+    handleLight({ db, rooms, advId, viewer: conn.viewer }, msg as LightMessage);
     return;
   }
 

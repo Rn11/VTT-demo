@@ -46,6 +46,9 @@ weichen höchstens ein Viertelfeld davon ab.
 
 ## Technik
 
+- Fackeln und Lagerfeuer werden [feste Lichter](Spielleitung.md#feste-lichter), sichtbar sobald die Szene dunkel ist.
+  Beim Aktualisieren der Karte entstehen sie neu; an gleicher Stelle behalten sie ihre Einstellungen, von Hand gesetzte
+  Lichter bleiben.
 - Bauplan-Format, Wände, Vorlagen und SVG-Zeichnung: `packages/shared/src/mapgen/` (läuft im Browser für die
   Vorschau und auf dem Server für das endgültige Bild).
 - Weiche Ränder: `soft.ts` (Reihenfolge der Naturarten, Naturkarte unter gebauten Feldern) und `contour.ts`
@@ -60,8 +63,8 @@ Im Reiter **Szene** → **🗺️ Dungeondraft-Karte importieren** eine Datei im
 - **Kartenbild und Raster** (Pixel je Feld aus der Datei).
 - **Wände** aus den Sichtlinien (auch die von Objekten); Ecken auf einer Geraden werden zusammengefasst.
 - **Türen** aus den Portalen, offen oder geschlossen wie in der Datei.
-- **Lichter** als kleine, gesperrte Lichtfiguren ohne Besitzer (Farbe aus der Datei). Die Reichweite der Datei ist
-  der Rand des dämmrigen Lichts. Lichtfiguren lassen sich wie jede Figur verschieben, ändern oder löschen.
+- **Lichter** als [feste Lichter](Spielleitung.md#feste-lichter) (Farbe aus der Datei). Die Reichweite der Datei ist
+  der Rand des dämmrigen Lichts. Früher importierte Karten behalten ihre Lichtfiguren.
 - **Dunkelheit** aus dem Umgebungslicht der Datei (weiß = hell, schwarz = stockfinster).
 
 Grenzen: höchstens 1000 Wände, 200 Türen und 200 Lichter je Karte; das Bild wie bei jedem Upload (größte Kante 8192 px).
