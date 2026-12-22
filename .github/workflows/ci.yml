@@ -40,6 +40,9 @@ jobs:
       - name: Caddy-Vorlage bauen und starten (HTTPS auf localhost)
         run: |
           printf 'DOMAIN=localhost\nACME_EMAIL=ci@example.org\n' > .env
+          # Auf manchen CI-Rechnern lauscht ein eigener Dienst auf 127.0.0.2:443; 0.0.0.0:443 wäre dann belegt.
+          sed -i -E "s/^( +- ')(80:80|443:443)/\1127.0.0.1:\2/" docker-compose.caddy.yml
+          test "$(grep -c "'127.0.0.1:" docker-compose.caddy.yml)" = 3
           docker compose -f docker-compose.caddy.yml --env-file .env up -d --build --wait --wait-timeout 120
       - name: HTTPS, Weiterleitung, Healthcheck
         run: |
