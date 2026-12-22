@@ -6,6 +6,9 @@ import { dragGroup, type GroupMember, type Point } from './tokenGroup';
 /** Kopierte Figuren (nur dieses Fenster): Verweise und Abstände, die Werte kopiert der Server. */
 let copied: { group: GroupMember[]; size: number } | null = null;
 
+/** Gibt es etwas einzufügen? */
+export const hasCopied = (): boolean => copied !== null;
+
 /** Auswahl merken; false = nichts ausgewählt. */
 export function copyTokens(): boolean {
   const { selectedTokenId, selectedTokenIds, tokens } = useGame.getState();
