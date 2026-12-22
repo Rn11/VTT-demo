@@ -508,8 +508,9 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. (Foundry, D&D Beyond) `WÜ`
 137. **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
      Server laden, dazu Druckansicht. Einlesen erlaubt die SL. Mit `security-reviewer`. (Roll20 Characters) `BO` `EX`
-138. **[+] Mehr Monster im Kompendium:** SRD-5.1-Monster bis HG 10 und die häufigsten darüber (heute 29), mit Angriffen,
-     Zusatzwirkungen, Sinnen, Abwehr; Suche nach HG und Art; Porträts aus den vorhandenen Motiven. (Roll20, Foundry) `KO`
+138. ✓ **[+] Mehr Monster im Kompendium:** 303 SRD-5.1-Monster (265 neu): alle bis HG 10 und die häufigsten darüber, mit
+     Angriffen, Zusatzwirkungen, Mehrfachangriff, Odem, legendären Aktionen, Sinnen und Abwehr, deutsch und englisch;
+     Filter nach Art und HG; Porträts aus den vorhandenen Motiven. (Roll20, Foundry) `KO`
 139. **[+] Feste Lichtquellen:** Licht ohne Figur auf der Karte (Kerze, Wandfackel, Kamin, Mondstrahl): Radius, Farbe, an/aus,
      dezentes Flackern; zählt für Sicht und Lichtregeln. Ersetzt die Lichtfiguren
      des Universal-VTT-Imports, Fackeln aus dem Baukasten leuchten. Nach #129. (Foundry, Roll20 Lighting) `KA` `SI`

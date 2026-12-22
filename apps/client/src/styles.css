@@ -3405,6 +3405,14 @@ button {
 .panel.compendium {
   gap: 8px;
 }
+.compendium .comp-monster-filter {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.compendium .comp-monster-filter select {
+  width: auto;
+  min-width: 0;
+}
 .compendium .comp-kinds {
   gap: 6px;
   flex-wrap: wrap;
