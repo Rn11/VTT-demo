@@ -335,6 +335,14 @@ export function dragGrappled(
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.adv.id);
     // Von Hand gelöst oder woanders: Griff vergessen.
     if (!t || t.sceneId !== scene.id || !t.conditions.includes('grappled')) {
+      // Auf einem anderen Stockwerk: niemand hält die Figur mehr.
+      if (t && t.sceneId !== scene.id && t.conditions.includes('grappled'))
+        setTokenCondition(
+          { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: () => undefined },
+          t.id,
+          'grappled',
+          false,
+        );
       next = releaseGrapple(next, id);
       continue;
     }

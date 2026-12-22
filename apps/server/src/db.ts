@@ -252,6 +252,10 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'dark_zones', "dark_zones TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'regions', "regions TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'pins', "pins TEXT NOT NULL DEFAULT '[]'");
+  // Stockwerke (floors.ts): Gebäude und Etage; Figurenhöhe in Feldern.
+  ensureColumn(db, 'scenes', 'building', 'building TEXT');
+  ensureColumn(db, 'scenes', 'floor', 'floor INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tokens', 'elevation', 'elevation REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'mood', "mood TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');

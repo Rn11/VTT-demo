@@ -212,6 +212,11 @@ const TEXTS = {
     'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
     'You already have a lot of characters. Please have old ones deleted.',
   ],
+  tooManyFloors: ['Mehr Stockwerke gehen nicht.', 'No more floors possible.'],
+  notSameBuilding: [
+    'Die Figur kann nur auf ein Stockwerk desselben Gebäudes wechseln.',
+    'The token can only move to a floor of the same building.',
+  ],
   noActiveScene: ['Es ist keine Szene aktiv.', 'No scene is active.'],
   placeInFog: [
     'Dort liegt noch Nebel. Bitte an eine aufgedeckte Stelle setzen.',

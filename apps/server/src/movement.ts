@@ -3,6 +3,8 @@ import {
   armorSpeedPenalty,
   exceedsSpeed,
   metersPerCell,
+  heightOf,
+  isAirborne,
   pathMeters,
   difficultExtra,
   movementLeft,
@@ -37,7 +39,7 @@ export interface MoveCtx {
   isGm: boolean;
 }
 
-type Point = { x: number; y: number };
+type Point = { x: number; y: number; elevation?: number };
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
@@ -111,9 +113,21 @@ export function planMove(
   const path = [start, ...waypoints, to];
   const base = pathMeters(path, scene.gridSize, metersPerCell(scene));
   // Schwieriges Gelände (Regionen, Zauberflächen): jede Strecke darin kostet doppelt.
-  const rough = [...(scene.regions ?? []), ...areaRegions(ctx, scene, t)];
+  // Wer über dem Boden ist, bleibt von Bodenregionen unberührt.
+  const rough = [...(isAirborne(t) ? [] : (scene.regions ?? [])), ...areaRegions(ctx, scene, t)];
   const dist = round1(base + difficultExtra(rough, path, scene.gridSize, base));
   return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant) };
+}
+
+/** Höhenwechsel im Kampf: kostet Bewegung wie eine waagerechte Strecke; undefined = nicht am Zug. */
+export function planClimb(ctx: MoveCtx, t: Token, scene: Scene, to: number): MovePlan | undefined {
+  const combatant = moverOf(ctx.combat, t);
+  if (!combatant) return undefined;
+  // Aufgerundet (ohne Rechenrauschen): viele winzige Schritte sind nicht umsonst.
+  const exact = Math.abs(to - heightOf(t)) * metersPerCell(scene);
+  const dist = Math.ceil(exact * 10 - 1e-6) / 10;
+  const start = { x: t.x, y: t.y };
+  return { combatant, start, drag: false, dist, limit: moveLimit(ctx, t, combatant) };
 }
 
 /** Spieler über dem Limit? Liefert die übrige Bewegung, sonst null. */

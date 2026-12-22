@@ -4,6 +4,7 @@ import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
 import { cleanSceneMood } from './sceneMood';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
+import { announceFloorChange } from './floors';
 
 /**
  * Rückgängig/Wiederholen für die Spielleitung (wie Owlbear Rodeo): Vor jeder Kartenänderung
@@ -46,6 +47,8 @@ export interface HistoryEntry {
   sceneId: string;
   scene: Row | null;
   rows: Record<Table, [string, Row | null][]>;
+  /** Szene jeder Figur nach dem Schritt: ging sie seither woanders hin, bleibt sie dort. */
+  tokenScenes: Map<string, string>;
 }
 
 interface Snapshot {
@@ -109,6 +112,12 @@ function snapshot(db: Db, advId: string, sceneId: string): Snapshot | null {
   };
 }
 
+/** Zeile einer Figur, egal auf welcher Szene. */
+function tokenRow(db: Db, advId: string, id: string): Row | null {
+  const r = db.prepare('SELECT * FROM tokens WHERE id = ? AND adventure_id = ?').get(id, advId);
+  return r ? { ...(r as Row) } : null;
+}
+
 /** Nur die Zeilen, die sich seit `before` geändert haben (alter Stand). */
 function diff(db: Db, advId: string, before: Snapshot): HistoryEntry | null {
   const scene = sceneRow(db, advId, before.sceneId);
@@ -122,7 +131,12 @@ function diff(db: Db, advId: string, before: Snapshot): HistoryEntry | null {
   }
   const sceneChanged = !same(before.scene, scene);
   if (!sceneChanged && !rows.tokens.length && !rows.drawings.length) return null;
-  return { sceneId: before.sceneId, scene: sceneChanged ? before.scene : null, rows };
+  const tokenScenes = new Map<string, string>();
+  for (const [id] of rows.tokens) {
+    const now = tokenRow(db, advId, id);
+    if (now) tokenScenes.set(id, String(now.scene_id));
+  }
+  return { sceneId: before.sceneId, scene: sceneChanged ? before.scene : null, rows, tokenScenes };
 }
 
 const HP_FIELDS = ['hp', 'hpMax', 'hpTemp', 'conditions', 'characterId'] as const;
@@ -152,6 +166,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'token.moveMany':
       return msg.moves.map((m) => tokenScene(m.id)).find((s) => s !== null) ?? null;
     case 'token.move':
+    case 'token.elevate':
+    case 'floor.token':
       return tokenScene(msg.id);
     case 'token.update':
       // LP, Zustände und Bogen-Verknüpfung hängen an Bogen und Kampf: nicht zurücknehmen.
@@ -213,15 +229,34 @@ function writeRow(db: Db, table: Table, id: string, row: Row | null): void {
   }
 }
 
+/** Alte Zeile, aber ohne die Figur von einem Stockwerk zurückzuholen, auf das sie später ging. */
+function keepFloor(row: Row | null, now: Row | null, expected: string | undefined): Row | null {
+  if (!row || !now || expected === undefined || String(now.scene_id) === expected) return row;
+  const { scene_id, x, y, elevation } = now;
+  return { ...row, scene_id, x, y, elevation };
+}
+
 /** Schritt anwenden; liefert den Gegenschritt (Stand davor). */
 function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): HistoryEntry {
   const now = snapshot(db, advId, entry.sceneId);
   if (!now) throw new ActionError('undoStale');
+  const tokenRows = entry.rows.tokens.map(([id, row]): [string, Row | null] => [
+    id,
+    keepFloor(row, tokenRow(db, advId, id), entry.tokenScenes.get(id)),
+  ]);
+  const writes = { ...entry.rows, tokens: tokenRows };
   const inverse: HistoryEntry = {
     sceneId: entry.sceneId,
+    tokenScenes: new Map(
+      tokenRows.flatMap(([id, row]) => (row ? [[id, String(row.scene_id)] as const] : [])),
+    ),
     scene: entry.scene ? now.scene : null,
     rows: {
-      tokens: entry.rows.tokens.map(([id]) => [id, now.rows.tokens.get(id) ?? null]),
+      // Figur kann inzwischen auf einem anderen Stockwerk stehen.
+      tokens: entry.rows.tokens.map(([id]) => [
+        id,
+        now.rows.tokens.get(id) ?? tokenRow(db, advId, id),
+      ]),
       drawings: entry.rows.drawings.map(([id]) => [id, now.rows.drawings.get(id) ?? null]),
     },
   };
@@ -234,26 +269,36 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       // Inzwischen gelöschte Titel nicht zurückholen.
       cleanSceneMood(db, advId, entry.sceneId);
     }
-    for (const table of TABLES)
-      for (const [id, row] of entry.rows[table]) writeRow(db, table, id, row);
+    for (const table of TABLES) for (const [id, row] of writes[table]) writeRow(db, table, id, row);
     db.exec('COMMIT');
   } catch {
     // z. B. verknüpfter Bogen inzwischen gelöscht (Fremdschlüssel).
     db.exec('ROLLBACK');
     throw new ActionError('undoStale');
   }
-  broadcast(db, rooms, advId, entry, now);
+  broadcast(db, rooms, advId, entry, inverse, now);
   return inverse;
 }
 
-function broadcast(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry, was: Snapshot): void {
+function broadcast(
+  db: Db,
+  rooms: Rooms,
+  advId: string,
+  entry: HistoryEntry,
+  inverse: HistoryEntry,
+  was: Snapshot,
+): void {
   if (entry.scene) {
     const sc = getOne(db, 'scenes', toScene, entry.sceneId, advId);
     if (sc) rooms.broadcastEntity(advId, 'scene', sc);
   }
+  const before = new Map(inverse.rows.tokens);
   for (const [id] of entry.rows.tokens) {
     const t = getOne(db, 'tokens', toToken, id, advId);
-    if (t) rooms.broadcastEntity(advId, 'token', t);
+    const old = before.get(id);
+    if (t && old && String(old.scene_id) !== t.sceneId)
+      announceFloorChange({ db, rooms, advId }, toToken(old), t);
+    else if (t) rooms.broadcastEntity(advId, 'token', t);
     else rooms.broadcastRemove(advId, 'token', id);
   }
   for (const [id] of entry.rows.drawings) {

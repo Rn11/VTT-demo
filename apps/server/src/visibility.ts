@@ -163,7 +163,8 @@ export function visibleEntity<K extends EntityKind>(
       return rest as EntityMap[K];
     }
     case 'scene': {
-      const sc = item as EntityMap['scene'];
+      // Dass es weitere Stockwerke gibt (Keller!), bleibt SL-Wissen.
+      const { level: _level, ...sc } = item as EntityMap['scene'];
       if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
       // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.

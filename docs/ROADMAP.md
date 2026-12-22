@@ -302,8 +302,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Umgesetzt: Zuschnitt im Browser (auch für vorhandene Bilder, max. 512 px), Feld `stance` je Figur (Ring:
     Besitzer > Haltung > eigene Farbe), Begegnungen setzen „Feind“, Farblinie im Zug-Ring. Offen: Spieler laden
     selbst ein Porträt hoch.
-98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
+98. ✓ **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
     Szenen mit Stockwerken, obere Ebene blendet aus. (Foundry v14 Scene Levels, TaleSpire)
+    Umgesetzt: Höhe je Figur (zählt bei Reichweite, Nahkampf, Licht, Sinnen; Steigen kostet im Kampf Bewegung),
+    Stockwerke als gestapelte Szenen mit Umschalter, Treppen per Teleport-Region, Spieler folgt seiner Figur. Offen:
+    Wände haben keine Höhe (Drüberfliegen), kein Blick von oben auf das Stockwerk darunter für Spieler.
 99. ✓ **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
     Rolle „Zuschauer“ (nur sehen, z. B. für Stream/Bildschirm am Tisch). (Owlbear Rodeo, Foundry Benutzerrechte)
     Umgesetzt: Schalter im Reiter „Spieler“ (für alle Spieler, `adventures.player_rights`); Zuschauer per Haken beim

@@ -58,6 +58,8 @@ import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
+import { heightMessages } from './height';
+import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
 import { macroMessages } from './macros';
 import { historyMessages } from './history';
@@ -587,6 +589,9 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...rightsMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
+  // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)
+  ...heightMessages,
+  ...floorMessages,
   // Terminplanung (SL setzt, Spieler antworten, siehe schedule.ts)
   ...scheduleMessages,
   // Makroleiste (jede Person ihre eigene, siehe macros.ts)
@@ -606,6 +611,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'token.move',
   'token.moveMany',
   'token.undoMove',
+  'token.elevate',
   'map.ping',
   'map.ruler',
   'drawing.create',

@@ -152,6 +152,7 @@ export const toScene = (r: Row): Scene => ({
   darkZones: parseJson<DarkZone[]>(r.dark_zones, []),
   regions: parseJson<Region[]>(r.regions, []),
   pins: parseJson<Pin[]>(r.pins, []),
+  ...(r.building ? { level: { building: str(r.building), floor: Number(r.floor ?? 0) } } : {}),
   mood: normalizeMood(parseJson<unknown>(r.mood, {})),
   ...areasField(r.areas),
 });
@@ -168,6 +169,7 @@ export const toToken = (r: Row): Token => ({
   x: Number(r.x),
   y: Number(r.y),
   size: Number(r.size),
+  ...(Number(r.elevation ?? 0) ? { elevation: Number(r.elevation) } : {}),
   hidden: Boolean(r.hidden),
   ownerPlayerId: strOrNull(r.owner_player_id),
   hp: numOrNull(r.hp),
@@ -478,6 +480,14 @@ export function getOne<T>(
     .prepare(`SELECT * FROM ${table} WHERE id = ? AND adventure_id = ?`)
     .get(id, adventureId) as Row | undefined;
   return r ? map(r) : null;
+}
+
+export function allScenes(db: Db, adventureId: string): Scene[] {
+  return (
+    db
+      .prepare('SELECT * FROM scenes WHERE adventure_id = ? ORDER BY sort, rowid')
+      .all(adventureId) as Row[]
+  ).map(toScene);
 }
 
 export function getAssetRow(db: Db, id: string): AssetRow | null {

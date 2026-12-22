@@ -31,8 +31,10 @@ import {
   darkReach,
   inDarkZone,
   exhaustionLevel,
+  floorsOf,
 } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
+import { heightLabel } from '../lib/floors';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
 import { isBrushTool, shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
@@ -59,6 +61,8 @@ import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
+import { FloorGhost } from './map/FloorGhost';
+import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
 import { copyTokens, pasteTokens } from '../lib/tokenClipboard';
 import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
@@ -140,6 +144,7 @@ function drawHexGrid(g: Graphics, w: number, h: number, size: number): void {
 class MapRenderer {
   private world = new Container();
   private mapLayer = new Container();
+  private floorGhost = new FloorGhost();
   private grid = new Graphics();
   // Ausgewählte/überfahrene Figuren (voller Name) liegen oben.
   private tokenLayer = new Container({ sortableChildren: true });
@@ -235,6 +240,7 @@ class MapRenderer {
   constructor(private app: Application) {
     this.world.addChild(
       this.mapLayer,
+      this.floorGhost.root,
       this.grid,
       this.regions.root,
       this.areas.root,
@@ -431,6 +437,7 @@ class MapRenderer {
       this.drawScene(scene, url);
       if (first) this.fit(scene);
     }
+    this.floorGhost.sync(this.ghostScene(s, scene), scene);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.areas.sync(scene, Object.values(s.tokens));
@@ -463,6 +470,13 @@ class MapRenderer {
     this.pins.setInteractive(!blocking);
     this.app.canvas.style.cursor = blocking || s.mapTool === 'select' ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
+  }
+
+  /** SL: Szene des Stockwerks darunter, wenn sie durchscheinen soll. */
+  private ghostScene(s: GameState, scene: Scene): Scene | null {
+    if (!s.floorGhost || s.me?.role !== 'gm') return null;
+    const floors = floorsOf(Object.values(s.scenes), scene);
+    return floors[floors.findIndex((f) => f.id === scene.id) + 1] ?? null;
   }
 
   /**
@@ -505,6 +519,7 @@ class MapRenderer {
     this.sceneId = null;
     this.trail.clear();
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
+    this.floorGhost.sync(null, null);
     this.grid.clear();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
@@ -586,6 +601,7 @@ class MapRenderer {
         onTurn,
         animate,
         motion: !useMotion.getState().reduced,
+        height: heightLabel(tok, scene),
         exhaustion: tok.characterId ? exhaustionLevel(s.characters[tok.characterId]?.values) : 0,
       });
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
@@ -1269,6 +1285,7 @@ class MapRenderer {
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
     this.lighting.destroy();
+    this.floorGhost.destroy();
     this.walls.destroy();
     this.doors.destroy();
     this.areas.destroy();
@@ -1439,6 +1456,7 @@ export function MapView() {
         <InitiativeBar />
         <MonsterTurn />
       </div>
+      {scene && isGm && <FloorBar scene={scene} />}
       <LegendaryBar />
       <SelectedTokenChip />
       {scene && <PinPanel scene={scene} isGm={isGm} />}
