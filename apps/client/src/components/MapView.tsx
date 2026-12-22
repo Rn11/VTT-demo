@@ -36,6 +36,7 @@ import {
   exhaustionLevel,
   floorsOf,
   isDirected,
+  placedAreas,
   shapeCircle,
   newLootInput,
   burnLabel,
@@ -76,6 +77,7 @@ import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { AnimationPool } from './map/AnimationPool';
 import { PingLayer } from './map/PingLayer';
+import { SpellFxLayer, type FxSpot } from './map/SpellFxLayer';
 import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
@@ -97,11 +99,14 @@ import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { LegendaryBar } from './LegendaryBar';
 import { MacroBar } from './MacroBar';
-import { Dice3DOverlay } from './Dice3D';
+import { Dice3DOverlay, useDice3D } from './Dice3D';
 import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useDoorTool } from '../lib/doorTool';
 import { useMotion } from '../lib/motion';
+import { AFTER_DICE_MS } from '../lib/rollDrama';
+import { newRoll } from '../lib/sfxEvents';
+import { spellFxFor, useSpellFx, type FxCue } from '../lib/spellFx';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
 import { tokenRing } from '../lib/tokenRing';
@@ -148,6 +153,9 @@ function sceneExplored(s: GameState, scene: Scene): Explored | null {
   return s.me?.role === 'player' && s.explored?.sceneId === scene.id ? s.explored : null;
 }
 const baseUrl = (url: string) => url.split('?')[0];
+
+/** Zaubereffekte zeigen? Pro Gerät abschaltbar, nie bei „Weniger Bewegung“. */
+const spellFxOn = () => useSpellFx.getState().on && !useMotion.getState().reduced;
 
 /* ---------- Karte ---------- */
 
@@ -237,6 +245,12 @@ class MapRenderer {
   private pings: PingLayer;
   /** Fußspuren laufender Figuren (nur Darstellung). */
   private trail = new TrailLayer();
+  /** Kurze Zaubereffekte auf Figuren und Flächen. */
+  private spells = new SpellFxLayer();
+  /** Bis dahin rollen die 3D-Würfel noch; Treffer warten so lange. */
+  private diceUntil = 0;
+  /** Schon gezeigte Flächen: Wieder in Sicht gekommene leuchten nicht erneut auf. */
+  private areasPlayed = new Set<string>();
   private lastPing = 0;
   private remoteRulers = new Map<string, MeasureLayer>();
   /** Zeitpunkt des letzten gesendeten Lineal-Updates; 0 = nichts geteilt. */
@@ -271,6 +285,7 @@ class MapRenderer {
       this.darkZones.root,
       this.trail.root,
       this.tokenLayer,
+      this.spells.root,
       this.lighting.dark,
       this.fog.root,
       this.preview,
@@ -312,6 +327,7 @@ class MapRenderer {
   private tickTokens = (ticker: { deltaMS: number }): void => {
     const now = performance.now();
     this.draw.layer.setSparkle(!useMotion.getState().reduced);
+    this.draw.layer.casting = spellFxOn();
     this.draw.layer.tick(now);
     let busy = false;
     const zoom = this.world.scale.x;
@@ -324,6 +340,7 @@ class MapRenderer {
     const fading = this.updateLighting(now, ticker.deltaMS);
     const casting = this.draw.layer.tickCasts(now);
     this.areas.follow((id) => this.tokens.get(id)?.root);
+    busy = this.spells.tick(now) || busy;
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced, now);
@@ -462,6 +479,7 @@ class MapRenderer {
       this.sceneKey = key;
       this.sceneId = scene.id;
       if (first) {
+        this.spells.clear();
         this.longPress.cancel();
         useMapMenu.getState().close();
       }
@@ -566,6 +584,7 @@ class MapRenderer {
     this.urlTimer = undefined;
     this.tokensShown = null;
     this.sceneId = null;
+    this.spells.clear();
     this.trail.clear();
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
     this.floorGhost.sync(null, null);
@@ -992,6 +1011,57 @@ class MapRenderer {
     if (!this.rulerSent || !this.sceneId) return;
     this.rulerSent = 0;
     send({ type: 'map.ruler', sceneId: this.sceneId, line: null });
+  }
+
+  /* --- Zaubereffekte --- */
+
+  /** Nach `render` aufrufen: Figuren und Flächen des neuen Stands sind dann da. */
+  playSpells(prev: GameState, next: GameState): void {
+    const scene = this.sceneId ? next.scenes[this.sceneId] : undefined;
+    if (!scene || !spellFxOn()) return;
+    const now = performance.now();
+    if (useDice3D.getState().on && newRoll(prev, next)) this.diceUntil = now + AFTER_DICE_MS;
+    for (const cue of spellFxFor(prev, next)) {
+      if (cue.type === 'token') {
+        const spot = this.tokenSpot(next, scene, cue.tokenId);
+        if (spot)
+          this.spells.play(
+            cue.kind,
+            spot,
+            cue.tokenId,
+            cue.afterDice ? Math.max(now, this.diceUntil) : now,
+          );
+      } else this.playArea(next, scene, cue, now);
+    }
+  }
+
+  private tokenSpot(s: GameState, scene: Scene, id: string): FxSpot | null {
+    const tok = s.tokens[id];
+    if (!tok || !this.tokens.has(id)) return null;
+    const unit = (tok.size * scene.gridSize) / 2;
+    const circle = { x: tok.x, y: tok.y, r: unit };
+    return { circle, unit, follow: () => this.tokens.get(id)?.root };
+  }
+
+  private playArea(
+    s: GameState,
+    scene: Scene,
+    cue: Extract<FxCue, { type: 'area' }>,
+    now: number,
+  ): void {
+    const placed = placedAreas(scene, Object.values(s.tokens)).find(
+      (p) => p.area.id === cue.areaId,
+    );
+    if (!placed || this.areasPlayed.has(cue.areaId)) return;
+    this.areasPlayed.add(cue.areaId);
+    const { carrierId } = placed;
+    const color = cue.kind === 'plain' ? placed.area.color : undefined;
+    const spot = {
+      circle: placed.circle,
+      unit: scene.gridSize / 2,
+      ...(carrierId ? { follow: () => this.tokens.get(carrierId)?.root } : {}),
+    };
+    this.spells.play(cue.kind, spot, cue.areaId, now, color);
   }
 
   /* --- Ping und geteilte Lineale --- */
@@ -1501,6 +1571,7 @@ class MapRenderer {
     this.draw.destroy();
     this.pings.destroy();
     this.trail.destroy();
+    this.spells.destroy();
     for (const r of this.remoteRulers.values()) r.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
@@ -1629,9 +1700,10 @@ export function MapView() {
           loop?.wake();
         });
         sized.observe(host);
-        const unsubGame = useGame.subscribe((s) => {
+        const unsubGame = useGame.subscribe((s, prev) => {
           loop?.wake();
           renderer?.render(s);
+          renderer?.playSpells(prev, s);
         });
         const unsubDoors = useDoorTool.subscribe(() => {
           loop?.wake();
