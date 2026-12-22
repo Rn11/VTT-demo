@@ -34,7 +34,7 @@ test('Würfelstatistik und Sitzungsrückblick', async ({ browser, baseURL }) => 
   await player.getByRole('button', { name: 'Sitzung zusammenfassen' }).click();
   const entry = player.getByTestId('journal-entry');
   await expect(entry.getByRole('textbox').first()).toHaveValue(/^Sitzung vom /);
-  await expect(entry.getByRole('textbox').last()).toHaveValue(/Spielleitung: 1 Würfe; W20 Schnitt/);
+  await expect(entry).toContainText(/Spielleitung: 1 Würfe; W20 Schnitt/);
 
   ws.close();
   await gmCtx.close();

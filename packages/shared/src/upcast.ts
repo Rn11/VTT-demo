@@ -1,4 +1,4 @@
-import { parseDice, type Term } from './dice';
+import { formatTerm, isPlainDice, parseDice, type Term } from './dice';
 import type { Character, SheetItem } from './types';
 
 /**
@@ -13,20 +13,13 @@ export const CHARACTER_LEVEL_MAX = 20;
 /** Längster Skalierungsausdruck (z. B. „1d6“, „1d4+1“). */
 export const SCALE_MAX_LENGTH = 50;
 
-function termText(t: Term, first: boolean): string {
-  const sign = t.sign < 0 ? '-' : first ? '' : '+';
-  if (t.type === 'number') return `${sign}${t.value}`;
-  const keep = t.keep ? `k${t.keep.mode === 'high' ? 'h' : 'l'}${t.keep.count}` : '';
-  return `${sign}${t.count}d${t.sides}${keep}`;
-}
-
-/** Gleicher Würfel bzw. Zahl ohne Behalten und mit Plus → zusammenfassbar. */
+/** Gleicher Würfel bzw. Zahl ohne Zusatzregel und mit Plus → zusammenfassbar. */
 const sameKind = (a: Term, b: Term): boolean =>
   a.sign === 1 &&
   b.sign === 1 &&
   (a.type === 'number'
     ? b.type === 'number'
-    : b.type === 'dice' && !a.keep && !b.keep && a.sides === b.sides);
+    : b.type === 'dice' && isPlainDice(a) && isPlainDice(b) && a.sides === b.sides);
 
 /**
  * `extra` `times`-mal zu `expression` addieren, gleiche Würfel und Zahlen zusammengefasst
@@ -57,7 +50,7 @@ export function addDice(expression: string, extra: string | undefined, times: nu
       return t;
     });
   }, base);
-  return out.map((t, i) => termText(t, i === 0)).join('');
+  return out.map((t, i) => formatTerm(t, i === 0)).join('');
 }
 
 function num(v: unknown): number | null {

@@ -3,6 +3,7 @@ import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FormattedText } from './FormattedText';
 
 /** Empfänger als Text für die SL. */
 function useShownTo(): string {
@@ -87,7 +88,7 @@ export function StageOverlay() {
         {stage.assetId && <img src={assetUrl(stage.assetId)} alt={stage.title} />}
         <figcaption>
           <strong>{stage.title}</strong>
-          {stage.body && <p className="pre">{stage.body}</p>}
+          {stage.body && <FormattedText text={stage.body} />}
         </figcaption>
       </figure>
       <div className="stage-foot">

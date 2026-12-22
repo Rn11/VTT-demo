@@ -144,6 +144,7 @@ const TEXTS = {
     'Zu weit weg: Stell deine Figur neben die Tür.',
     'Too far away: move your token next to the door.',
   ],
+  doorLocked: ['Die Tür ist verschlossen.', 'The door is locked.'],
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
   tooManyDoors: ['Zu viele Türen in dieser Szene.', 'Too many doors in this scene.'],
   tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],
@@ -387,6 +388,10 @@ const TEXTS = {
   diceCount: ['Anzahl der Würfel: 1 bis {max}', 'Number of dice: 1 to {max}'],
   diceSides: ['Seitenzahl: 2 bis {max}', 'Number of sides: 2 to {max}'],
   diceTooManyDice: ['Höchstens {max} Würfel insgesamt', 'At most {max} dice in total'],
+  diceReroll: ['Wiederwurf: 1 bis {max}', 'Reroll: 1 to {max}'],
+  diceSuccess: ['Erfolgswert: 1 bis {max}', 'Success value: 1 to {max}'],
+  diceBrackets: ['Klammern passen nicht zusammen', 'Unbalanced brackets'],
+  diceMultiply: ['Malnehmen geht nur mit einer festen Zahl', 'Can only multiply by a fixed number'],
   diceKeep: [
     'Behalten-Anzahl muss zwischen 1 und der Würfelanzahl liegen',
     'Keep count must be between 1 and the number of dice',

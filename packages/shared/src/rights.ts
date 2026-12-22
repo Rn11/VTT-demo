@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 /**
- * Rechte der Spieler je Abenteuer (`adventures.player_rights`) und Rolle „Zuschauer“
+ * Rechte der Spieler je Abenteuer (`adventures.player_rights`), Ausnahmen je Spieler
+ * (`players.rights`) und Rolle „Zuschauer“
  * (`players.spectator`). Die SL darf immer alles, Zuschauer dürfen nur zusehen.
  */
 export const PLAYER_RIGHTS = ['draw', 'ruler', 'ping', 'journal', 'dice'] as const;
@@ -24,6 +25,26 @@ export function normalizeRights(raw: unknown): PlayerRights {
   return Object.fromEntries(PLAYER_RIGHTS.map((r) => [r, given[r] !== false])) as PlayerRights;
 }
 
+/** Ausnahmen eines einzelnen Spielers (`players.rights`); Fehlendes gilt wie bei der Gruppe. */
+export type OwnRights = Partial<PlayerRights>;
+
+/** Gespeicherte Ausnahmen lesen; Fremdes und Kaputtes fällt weg (= wie Gruppe). */
+export function normalizeOwnRights(raw: unknown): OwnRights {
+  const given = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return Object.fromEntries(
+    PLAYER_RIGHTS.filter((r) => typeof given[r] === 'boolean').map((r) => [r, given[r]]),
+  ) as OwnRights;
+}
+
+/** Gilt das Recht für diesen Spieler? Eigene Ausnahme geht vor, sonst zählt die Gruppe. */
+export const hasRight = (
+  group: PlayerRights,
+  own: OwnRights | undefined,
+  right: PlayerRight,
+): boolean => own?.[right] ?? group[right];
+
+const ownRight = z.boolean().nullable().optional();
+
 export const rightsMessages = [
   /** Rechte der Spieler ändern (nur SL); fehlende Felder bleiben. */
   z.object({
@@ -34,6 +55,18 @@ export const rightsMessages = [
       ping: z.boolean().optional(),
       journal: z.boolean().optional(),
       dice: z.boolean().optional(),
+    }),
+  }),
+  /** Ausnahmen für einen Spieler (nur SL): `null` = wieder wie Gruppe; fehlende Felder bleiben. */
+  z.object({
+    type: z.literal('rights.player'),
+    id: z.string().min(1).max(64),
+    rights: z.object({
+      draw: ownRight,
+      ruler: ownRight,
+      ping: ownRight,
+      journal: ownRight,
+      dice: ownRight,
     }),
   }),
 ] as const;

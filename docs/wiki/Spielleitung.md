@@ -289,9 +289,19 @@ Du siehst die Wände als goldene Linien, sobald die Szene dunkel ist oder das We
 
 1. **Tür setzen** anklicken.
 2. Die Tür auf der Karte aufziehen (drücken, ziehen, loslassen).
-3. Ein Klick auf den runden Griff öffnet oder schließt die Tür. **Letzte Tür weg** entfernt die zuletzt gesetzte Tür.
+3. Werkzeug mit **Esc** weglegen: Ein Klick auf den runden Griff öffnet oder schließt die Tür.
 
-Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler können Türen in der laufenden Szene selbst öffnen und schließen. Die Griffe sehen sie nur in dunklen Szenen.
+Bei aktivem Werkzeug wählt der Klick auf den Griff die Tür aus: Art und Schloss ändern, öffnen, aufdecken oder entfernen. **Letzte Tür weg** entfernt die zuletzt gesetzte Tür.
+
+Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler können Türen in der laufenden Szene selbst öffnen und schließen, wenn ihre Figur daneben steht.
+
+| Art / Schloss    | Für Spieler                                                                            | Für dich                                                     |
+| ---------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Geheimtür**    | eine gewöhnliche Wand, bis du sie aufdeckst (der Server schickt sie auch nur als Wand) | violetter Griff; Klick deckt auf, der nächste Klick öffnet   |
+| **Verschlossen** | sieht aus wie jede Tür; beim Öffnen kommt „Die Tür ist verschlossen.“                  | roter Griff mit Schloss; Klick öffnet und schließt damit auf |
+| **Fenster**      | Sicht, Licht und Angriffe gehen durch, Figuren nicht; lässt sich nicht öffnen          | hellblaue Linie, Griff nur bei aktivem Werkzeug              |
+
+Ist die Tür auf dem Kartenbild eingezeichnet, sehen Spieler sie trotzdem: Für Geheimtüren eine Karte ohne gemalte Tür nehmen.
 
 ### Sichtlinien
 
@@ -393,6 +403,23 @@ Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
 3. Mit „Gehört zu Szene“ bindest du eine Notiz an eine Szene, „Ganzes Abenteuer“ gilt für alle. Notizen der gerade bearbeiteten Szene stehen oben.
 4. **Löschen** entfernt die Notiz.
 
+### Texte formatieren
+
+Handouts, Notizen, Kartennotizen und Tagebuch zeigen Formatierung. **Bearbeiten** öffnet das Textfeld mit Knöpfen
+darüber, **Vorschau** zeigt das Ergebnis. Du kannst die Zeichen auch selbst tippen:
+
+| Eingabe                                     | Ergebnis                                     |
+| ------------------------------------------- | -------------------------------------------- |
+| `# Titel`, `## Titel`, `### Titel`          | Überschrift                                  |
+| `**fett**`, `*kursiv*`                      | **fett**, _kursiv_                           |
+| `- Punkt`, `1. Punkt`                       | Liste, Unterpunkt mit zwei Leerzeichen davor |
+| `> Text`                                    | Vorlesekasten                                |
+| `---`                                       | Trennlinie                                   |
+| `\| A \| B \|`, darunter `\| --- \| --- \|` | Tabelle                                      |
+
+Der **Vorlesekasten** hebt Text zum Vorlesen auf Pergament hervor. In einem Handout sehen ihn auch die Spieler: Er ist
+kein Versteck. HTML, Links und Bilder im Text bleiben normaler Text. Ein `\` davor zeigt ein Zeichen unverändert (`\*`).
+
 ### Ordner
 
 Handouts (unter **Bearbeiten**) und Notizen haben ein Feld **Ordner**: vorhandenen wählen oder neuen Namen eintippen,
@@ -460,7 +487,7 @@ Szene und deinem Reiter. Der Spieler merkt davon nichts und gilt dadurch nicht a
 ### Rechte der Spieler
 
 Reiter **Spieler**, Abschnitt **Rechte der Spieler**: Haken weg heißt, kein Spieler darf es mehr. Wirkt sofort, gilt
-für alle Spieler des Abenteuers, die SL darf immer alles.
+für alle Spieler des Abenteuers ohne eigene Ausnahme, die SL darf immer alles.
 
 - **Zeichnen und Zauberflächen** samt Radierer (auch magische Dunkelheit)
 - **Lineal**
@@ -468,6 +495,11 @@ für alle Spieler des Abenteuers, die SL darf immer alles.
 - **Im Tagebuch schreiben** (lesen geht weiter)
 - **Frei würfeln**: Würfelfeld, Schnellwürfe, Angriffe und Zauber mit Rettungswurf. Angeforderte Proben, Rettungswürfe,
   Initiative und Todesrettung gehen immer. Praktisch, wenn ihr mit echten Würfeln spielt.
+
+**Ausnahmen je Spieler:** Auf der Karte des Spielers unter **Eigene Rechte** stellst du jedes Recht auf „Wie Gruppe“,
+„Erlaubt“ oder „Gesperrt“. Die Ausnahme geht vor; die Zahl daneben zeigt, wie viele gesetzt sind. Andere Spieler erfahren
+davon nichts. Wer über den Einladungslink unter neuem Namen beitritt, beginnt ohne Ausnahmen; sicher sperrst du nur für die
+ganze Gruppe.
 
 ### Zuschauer
 

@@ -6,15 +6,28 @@ Gewürfelt wird im Reiter **Protokoll**. Alle Würfe werden **auf dem Server** a
 
 Statt `d` kann man `W` schreiben (Groß-/Kleinschreibung egal, Leerzeichen werden ignoriert). Im Protokoll steht immer die deutsche Schreibweise (`W`).
 
-| Eingabe      | Bedeutung                                         |
-| ------------ | ------------------------------------------------- |
-| `W20`        | ein W20                                           |
-| `2W6+3`      | zwei W6, dazu 3                                   |
-| `W100`, `d%` | Prozentwurf (`d%` wird als W100 angezeigt)        |
-| `4W6kh3`     | vier W6, die 3 höchsten zählen (`kh` = keep high) |
-| `2W20kl1`    | zwei W20, der niedrigste zählt (`kl` = keep low)  |
-| `4W6k3`      | `k` allein wirkt wie `kh`                         |
-| `W8+W6-1`    | mehrere Terme, auch mit Minus                     |
+| Eingabe      | Bedeutung                                           |
+| ------------ | --------------------------------------------------- |
+| `W20`        | ein W20                                             |
+| `2W6+3`      | zwei W6, dazu 3                                     |
+| `W100`, `d%` | Prozentwurf (`d%` wird als W100 angezeigt)          |
+| `4W6kh3`     | vier W6, die 3 höchsten zählen (`kh` = keep high)   |
+| `2W20kl1`    | zwei W20, der niedrigste zählt (`kl` = keep low)    |
+| `4W6k3`      | `k` allein wirkt wie `kh`                           |
+| `W8+W6-1`    | mehrere Terme, auch mit Minus                       |
+| `3W6!`       | explodierend: jede 6 würfelt einen W6 dazu          |
+| `2W6r1`      | Wiederwurf: jede 1 einmal neu (`r2`: 1 und 2)       |
+| `6W10>=8`    | Erfolge zählen: Würfel ab 8 (auch `>` `<=` `<` `=`) |
+| `(W8+3)*2`   | Klammern, Malnehmen mit einer festen Zahl           |
+
+Regeln lassen sich verbinden, z. B. `6W10!>=8` oder `4W6r1kh3`. Sie wirken immer in dieser Folge: Wiederwurf, Explodieren, Behalten, Erfolge zählen. Unter dem Würfelfeld zeigt **Würfel-Schreibweise** die Beispiele; ein Klick übernimmt sie.
+
+- Erfolge: Das Ergebnis ist die Anzahl („3 Erfolge“); eine Zahl dahinter (`6W10>=8+1`) zählt als Erfolge dazu.
+- Behalten vergleicht jeden Würfel samt seinen Zusatzwürfeln.
+- Angriffe mit Malnehmen oder Erfolge-Zählen auf dem W20 werden nicht mit der RK verglichen.
+- Klammern rechnet das Protokoll aus: `(W8+3)*2` steht dort als W8 × 2 + 6.
+- Natürliche 20/1 gilt bei explodierendem oder neu gewürfeltem W20 für den gezählten ersten Würfel.
+- Verluste an Stabilität (CoC, Delta Green) gehen nicht mit `!` oder Erfolgen.
 
 Nicht mitgezählte Würfel werden im Protokoll als „nicht gezählt“ gekennzeichnet (Text „(zählt nicht)“).
 
@@ -25,6 +38,7 @@ Grenzen:
 - 2 bis 1000 Seiten
 - Behalten-Anzahl zwischen 1 und der Würfelanzahl
 - feste Zahlen bis 1 000 000
+- höchstens 100 Zusatzwürfel durch Explodieren je Wurf
 
 Bei ungültigen Ausdrücken meldet der Server „Würfelausdruck: …“ mit dem Grund.
 

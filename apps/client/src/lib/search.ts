@@ -2,6 +2,7 @@ import { BUILTIN_ENTRIES, fold, getTemplate, localizeEntry } from '@vtt/shared';
 import type { CompendiumEntry, CompendiumKind } from '@vtt/shared';
 import { lang, sheetText, t, type TextKey } from '../i18n';
 import type { IconName } from '../components/Icon';
+import { plainText } from './markdown';
 import type { GameState } from './store';
 
 /** Höchstens so viele Treffer zeigen, davon Kompendium. */
@@ -44,6 +45,9 @@ const KIND_ORDER: HitKind[] = [
   'table',
   'compendium',
 ];
+
+/** Texte mit Formatierung: im Ausschnitt ohne deren Zeichen. */
+const FORMATTED: ReadonlySet<HitKind> = new Set(['handout', 'note', 'pin', 'journal']);
 
 const COMPENDIUM_LABEL: Record<CompendiumKind, TextKey> = {
   monster: 'compMonsters',
@@ -190,7 +194,8 @@ function detailOf(doc: Doc, words: string[]): string {
   const inBody = words.find((w) => !rest.includes(w));
   if (!inBody)
     return doc.kind === 'compendium' ? doc.extra.split(' · ').slice(1).join(' · ') : doc.extra;
-  const text = doc.body.replace(/\s+/g, ' ');
+  const source = FORMATTED.has(doc.kind) ? plainText(doc.body) : doc.body;
+  const text = source.replace(/\s+/g, ' ');
   const at = Math.max(0, fold(text).indexOf(inBody) - SNIPPET_LEAD);
   const cut = text.slice(at, at + SNIPPET_LENGTH);
   return `${at > 0 ? '…' : ''}${cut}${at + SNIPPET_LENGTH < text.length ? '…' : ''}`;

@@ -2,9 +2,17 @@ import { z } from 'zod';
 
 /**
  * Wandstück als Strecke [x1, y1, x2, y2] in Kartenpixeln. Wände halten Licht auf.
- * Kein SL-Geheimnis: Spieler brauchen die Wände, um das Licht selbst zu berechnen.
+ * Kein SL-Geheimnis: Spieler brauchen die Wände, um das Licht selbst zu berechnen. Nur dass eine
+ * davon eine Geheimtür ist, erfahren sie nicht (`playerWalls` in doors.ts).
  */
 export type Wall = [number, number, number, number];
+
+/**
+ * `secret`: für Spieler eine Wand, bis die SL sie aufdeckt (dann `door`).
+ * `window`: Sicht und Licht gehen durch, Bewegung nicht; lässt sich nicht öffnen.
+ */
+export const DOOR_KINDS = ['door', 'secret', 'window'] as const;
+export type DoorKind = (typeof DOOR_KINDS)[number];
 
 /** Tür als Strecke wie eine Wand; geschlossen (`open: false`) hält sie Licht auf. */
 export interface Door {
@@ -14,6 +22,10 @@ export interface Door {
   x2: number;
   y2: number;
   open: boolean;
+  /** Fehlt = gewöhnliche Tür. */
+  kind?: DoorKind;
+  /** Verschlossen: nur die SL öffnet sie. Spieler erfahren es erst beim Versuch. */
+  locked?: boolean;
 }
 
 export const MAX_WALLS = 1000;
@@ -46,6 +58,9 @@ export const wallMessages = [
       .tuple([coord, coord, coord, coord])
       .refine(([x1, y1, x2, y2]) => Math.hypot(x2 - x1, y2 - y1) >= MIN_DOOR_LENGTH)
       .optional(),
+    /** Art und Schloss der neuen Tür. */
+    doorKind: z.enum(DOOR_KINDS).optional(),
+    doorLocked: z.boolean().optional(),
     /** Diese Tür entfernen. */
     removeDoor: id.optional(),
   }),
@@ -56,12 +71,41 @@ export const wallMessages = [
     id,
     open: z.boolean(),
   }),
+  /** Art oder Schloss einer Tür ändern (nur SL); `kind: 'door'` deckt eine Geheimtür auf. */
+  z.object({
+    type: z.literal('door.update'),
+    sceneId: id,
+    id,
+    kind: z.enum(DOOR_KINDS).optional(),
+    locked: z.boolean().optional(),
+  }),
 ] as const;
 
-/** Was Licht aufhält: alle Wände plus geschlossene Türen. */
+const withDoors = (walls: readonly Wall[], doors: readonly Door[]): Wall[] =>
+  doors.length ? [...walls, ...doors.map(doorWall)] : (walls as Wall[]);
+
+/** Strecke einer Tür als Wandstück. */
+export const doorWall = (d: Pick<Door, 'x1' | 'y1' | 'x2' | 'y2'>): Wall => [
+  d.x1,
+  d.y1,
+  d.x2,
+  d.y2,
+];
+
+/** Was Licht und Sicht aufhält: alle Wände plus geschlossene Türen, aber keine Fenster. */
 export function blockingWalls(walls: readonly Wall[], doors: readonly Door[]): Wall[] {
-  const closed = doors.filter((d) => !d.open).map((d): Wall => [d.x1, d.y1, d.x2, d.y2]);
-  return closed.length ? [...walls, ...closed] : (walls as Wall[]);
+  return withDoors(
+    walls,
+    doors.filter((d) => !d.open && d.kind !== 'window'),
+  );
+}
+
+/** Was Figuren aufhält: wie `blockingWalls`, dazu Fenster. */
+export function movementWalls(walls: readonly Wall[], doors: readonly Door[]): Wall[] {
+  return withDoors(
+    walls,
+    doors.filter((d) => !d.open),
+  );
 }
 
 /** Wandzug in einzelne Strecken zerlegen (Strecken ohne Länge fallen weg). */

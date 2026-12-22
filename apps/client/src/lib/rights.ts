@@ -1,4 +1,4 @@
-import type { Me, PlayerRight } from '@vtt/shared';
+import { hasRight, type Me, type PlayerRight } from '@vtt/shared';
 import { useGame, type GameState } from './store';
 
 /** Nur zusehen: Zuschauer oder Spieleransicht der SL. */
@@ -11,11 +11,15 @@ export const watching = (me: Me | null): boolean =>
  */
 export const actorId = (me: Me | null): string => (me?.preview ? '' : (me?.playerId ?? ''));
 
-/** Darf dieser Browser das? SL immer, Zuschauer und Spieleransicht nie, Spieler nach Freigabe der SL. */
-export function allowed(s: Pick<GameState, 'me' | 'adventure'>, right: PlayerRight): boolean {
+/** Darf dieser Browser das? SL immer, Zuschauer und Spieleransicht nie, Spieler nach Freigabe der SL (eigene vor Gruppe). */
+export function allowed(
+  s: Pick<GameState, 'me' | 'adventure' | 'players'>,
+  right: PlayerRight,
+): boolean {
   if (s.me?.role === 'gm') return true;
   if (!s.me || watching(s.me)) return false;
-  return s.adventure?.rights[right] !== false;
+  if (!s.adventure) return true;
+  return hasRight(s.adventure.rights, s.players[s.me.playerId ?? '']?.rights, right);
 }
 
 export const useAllowed = (right: PlayerRight): boolean => useGame((s) => allowed(s, right));
