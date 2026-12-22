@@ -44,11 +44,14 @@ weichen höchstens ein Viertelfeld davon ab.
   Damit funktionieren Licht, Sichtlinien und Türen sofort.
 - Der Bauplan bleibt an der Szene (nur für die SL abrufbar) und wandert mit Export/Import mit.
 
-## Technik
+## Licht
 
 - Fackeln und Lagerfeuer werden [feste Lichter](Spielleitung.md#feste-lichter), sichtbar sobald die Szene dunkel ist.
   Beim Aktualisieren der Karte entstehen sie neu; an gleicher Stelle behalten sie ihre Einstellungen, von Hand gesetzte
   Lichter bleiben.
+
+## Technik
+
 - Bauplan-Format, Wände, Vorlagen und SVG-Zeichnung: `packages/shared/src/mapgen/` (läuft im Browser für die
   Vorschau und auf dem Server für das endgültige Bild).
 - Weiche Ränder: `soft.ts` (Reihenfolge der Naturarten, Naturkarte unter gebauten Feldern) und `contour.ts`
