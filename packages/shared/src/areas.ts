@@ -122,6 +122,37 @@ export const areaEffectSchema = z.object({
   trigger: z.enum(AREA_TRIGGERS).optional(),
 });
 
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+const motionSchema = z.object({
+  kind: z.enum(AREA_MOTIONS),
+  cells: z.number().int().min(1).max(AREA_CELLS_MAX),
+});
+
+/** Gespeicherte Fläche bzw. Aura aus einer Exportdatei; `satisfies` verlangt jedes Feld von `SpellArea`. */
+export const spellAreaSchema: z.ZodType<SpellArea> = z.object({
+  id,
+  name: z.string().trim().min(1).max(120),
+  x: coord,
+  y: coord,
+  cells: z.number().min(AREA_CELLS_MIN).max(AREA_CELLS_MAX),
+  shape: z.enum(AREA_SHAPES).optional(),
+  angle: z.number().min(-360).max(360).optional(),
+  width: z.number().min(AREA_WIDTH_MIN).max(AREA_WIDTH_MAX).optional(),
+  color,
+  affects: z.enum(AREA_AFFECTS),
+  side: z.enum(['party', 'gm']),
+  difficult: z.boolean(),
+  protect: z.boolean(),
+  effect: areaEffectSchema.nullable(),
+  motion: motionSchema.optional(),
+  rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
+  authorId: id,
+  caster: id.nullable(),
+  castId: z.string().max(64),
+  hidden: z.boolean(),
+} satisfies Record<keyof SpellArea, z.ZodType>);
+
 /** Gemeinsame Felder beim Wirken (ohne Verbrauch, den protocol.ts ergänzt). */
 export const areaCastShape = {
   type: z.literal('area.cast'),
@@ -135,21 +166,13 @@ export const areaCastShape = {
   shape: z.enum(AREA_SHAPES).optional(),
   angle: z.number().min(-360).max(360).optional(),
   width: z.number().min(AREA_WIDTH_MIN).max(AREA_WIDTH_MAX).optional(),
-  color: z
-    .string()
-    .regex(/^#[0-9a-fA-F]{6}$/)
-    .optional(),
+  color: color.optional(),
   affects: z.enum(AREA_AFFECTS),
   difficult: z.boolean().optional(),
   protect: z.boolean().optional(),
   effect: areaEffectSchema.nullable(),
   /** Nur für Flächen; Auren wandern mit ihrer Figur. */
-  motion: z
-    .object({
-      kind: z.enum(AREA_MOTIONS),
-      cells: z.number().int().min(1).max(AREA_CELLS_MAX),
-    })
-    .optional(),
+  motion: motionSchema.optional(),
   rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
   concentration: z.boolean().optional(),
   hidden: z.boolean().optional(),

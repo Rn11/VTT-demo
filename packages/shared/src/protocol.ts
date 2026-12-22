@@ -54,6 +54,7 @@ import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
+import { lootMessages } from './loot';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
@@ -631,6 +632,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...regionMessages,
   // Kartennotizen (nur Spielleitung, siehe pins.ts)
   ...pinMessages,
+  // Beute auf der Karte (SL füllt, alle nehmen, siehe loot.ts)
+  ...lootMessages,
   // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
   ...rightsMessages,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)
@@ -708,6 +711,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.save',
   'party.item.remove',
   'party.item.give',
+  'loot.take',
   'schedule.answer',
   'macro.set',
   'macro.swap',

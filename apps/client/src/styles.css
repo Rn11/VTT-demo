@@ -3769,6 +3769,45 @@ button {
 .pin-panel textarea {
   resize: vertical;
 }
+/* Beute auf der Karte (#115) */
+.loot-panel .row {
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+.loot-panel label.row > span {
+  text-align: left;
+}
+.loot-panel .row > select {
+  width: auto;
+}
+.loot-row {
+  display: grid;
+  grid-template-columns: 1fr 64px auto;
+  gap: 4px;
+}
+.loot-row input {
+  min-width: 0;
+}
+.loot-row .note {
+  grid-column: 1 / -1;
+}
+.loot-take {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.loot-take ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.loot-panel .loot-row + .loot-row {
+  padding-top: 4px;
+  border-top: 1px solid rgba(212, 166, 64, 0.2);
+}
 @keyframes pin-in {
   from {
     opacity: 0;
@@ -4107,6 +4146,13 @@ button {
   background: none;
   box-shadow: none;
   color: var(--muted);
+}
+.macro-mode {
+  flex: none;
+  display: flex;
+}
+.macro-mode .macro-toggle {
+  width: 24px;
 }
 .macro-toggle:hover,
 .macro-toggle[aria-pressed='true'] {

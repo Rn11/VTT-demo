@@ -53,7 +53,7 @@ export function recapEntry(stats: StatsResponse): { title: string; body: string 
     ...block(t('recapRewards'), [
       ...(r.xp > 0 ? [`- ${t('recapXp', { xp: num(r.xp) })}`] : []),
       ...(r.coins > 0 ? [`- ${t('recapCoins', { coins: num(r.coins) })}`] : []),
-      ...r.loot.map((l) => `- ${l.name}: ${l.qty}× ${l.item}`),
+      ...r.loot.map((l) => `- ${l.name || t('lootParty')}: ${l.qty}× ${l.item}`),
     ]),
     ...block(
       t('recapLevelUps'),

@@ -102,13 +102,27 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await expect(log).toHaveCount(4);
   await expect(log.last()).toContainText('Wahrnehmung');
 
+  // Vorteil aus der Leiste: dieselbe Wahl wie im Würfelfeld, gilt nur für einen Wurf.
+  const bar = player.getByTestId('macro-bar');
+  await bar.getByRole('button', { name: 'Vorteil', exact: true }).click();
+  await expect(
+    player.locator('.dice-box').getByRole('button', { name: 'Vorteil', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await player.keyboard.press('Shift+Digit1');
+  await expect(log).toHaveCount(5);
+  await expect(log.last()).toContainText('2W20kh1+5');
+  await expect(bar.getByRole('button', { name: 'Vorteil', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+
   // Bleibt nach dem Neuladen; im Eingabefeld lösen die Tasten nichts aus.
   await player.reload();
   await expect(slot(player, 1)).toContainText('Dolch');
   await player.locator('#chat-input').focus();
   await player.keyboard.press('Shift+Digit1');
   await expect(player.locator('#chat-input')).not.toHaveValue('');
-  await expect(log).toHaveCount(4);
+  await expect(log).toHaveCount(5);
 
   // SL: eigene, leere Leiste; Tabelle ziehen und würfeln.
   const gm = await gmCtx.newPage();

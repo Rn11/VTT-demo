@@ -29,6 +29,7 @@ const ENTITIES = {
   darkZone: ['Dunkelzone', 'Darkness area'],
   region: ['Region', 'Region'],
   pin: ['Kartennotiz', 'Map note'],
+  loot: ['Beute', 'Loot'],
   session: ['Termin', 'Session'],
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
@@ -166,6 +167,13 @@ const TEXTS = {
   diceExpression: ['Würfelausdruck: {detail}', 'Dice expression: {detail}'],
   invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],
   tooManyPins: ['Zu viele Notizen auf dieser Karte.', 'Too many notes on this map.'],
+  tooManyLoot: ['Zu viel Beute auf dieser Karte.', 'Too much loot on this map.'],
+  lootClosed: ['Noch nicht freigegeben.', 'Not released yet.'],
+  lootGone: ['Das ist schon weg.', 'That is already gone.'],
+  lootChanged: [
+    'Jemand hat gerade etwas genommen. Bitte noch einmal bearbeiten.',
+    'Someone just took something. Please edit again.',
+  ],
   tooManyRegions: ['Zu viele Regionen auf dieser Karte.', 'Too many regions on this map.'],
   areaFixed: ['Diese Fläche lässt sich nicht versetzen.', 'This area cannot be moved.'],
   areaTooFar: [

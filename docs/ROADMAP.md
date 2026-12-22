@@ -385,16 +385,20 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      (Markdown, kein rohes HTML) und SL-Vorlesekästen. (Foundry-Editor) `LI`
      Umgesetzt: eigener kleiner Parser (`lib/markdown.ts`), Knöpfe über dem Textfeld, `>` = Vorlesekasten, auch auf der
      Bühne. Links und Bilder im Text bewusst nicht.
-115. **[+] Beute auf der Karte:** Truhe oder besiegter NSC als Beutehaufen, SL gibt frei, Spieler nehmen in den Bogen; Kampfbeute
+115. ✓ **[+] Beute auf der Karte:** Truhe oder besiegter NSC als Beutehaufen, SL gibt frei, Spieler nehmen in den Bogen; Kampfbeute
      und Münzen wahlweise direkt in die Gruppenkasse. (Owlbear Loot!, offen aus #91) `GR` `FI`
+     Umgesetzt: Truhe, Sack oder Besiegter (`scenes.loot`), verborgen/verschlossen/freigegeben; nehmen in den Bogen oder zur
+     Gruppe. NSC-Beute kommt aus dem Bogen. Offen: Waffenwerte wandern nicht mit, Beutetabellen, Beute in der Suche.
 116. **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),
      Restzeit an der Figur, Verbrauch aus dem Inventar, Hinweis kurz vor Ende. Nach #105. (Owlbear Shadow Crawler) `FI`
 117. ✓ **[+] Würfel für mehr Systeme:** explodierende Würfel (`3W6!`), Erfolge zählen (`6W10>=8`), Wiederwurf (`2W6r1`), Klammern
      samt 3D-Würfel, Statistik und Hilfe im Würfelfeld. (Foundry, Roll20, Dice+) `WÜ`
      Umgesetzt: überall, wo Ausdrücke stehen (Bogen, Makros, Regionen); dazu Malnehmen mit fester Zahl. Offen: bester
      Wurf aus mehreren Gruppen (Savage Worlds).
-118. **[+] Makros und Export vervollständigen:** Makros beachten Vorteil/Nachteil; Export/Import nimmt die Makroleiste der SL und
+118. ✓ **[+] Makros und Export vervollständigen:** Makros beachten Vorteil/Nachteil; Export/Import nimmt die Makroleiste der SL und
      laufende Flächen mit (Spielerleisten nicht, Spieler sind nicht Teil der ZIP). (offen aus #88, #95) `MA` `EX`
+     Umgesetzt: ▲/▼ an der Makroleiste, dieselbe Wahl wie im Würfelfeld (gilt für einen Wurf). Export, Import und Kopie nehmen
+     Flächen und Auren samt Konzentration mit; Flächen von Spielern gehören danach der SL.
 119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
      darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
 120. **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
