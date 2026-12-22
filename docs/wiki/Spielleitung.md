@@ -310,6 +310,23 @@ Musik und Ambiente je Szene: [Stimmung](Musik-und-Geraeusche). Änderungen an Du
 
 Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. **Magische Dunkelheit** setzt du unter **Zeichnen → Magische Dunkelheit** (Klick = 4,5 m, Ziehen = eigener Radius); du siehst sie halbdurchsichtig, Spieler fast schwarz. Sie hängt an der Konzentration des gewählten Sprechers, sonst entfernst du sie mit dem Radierer. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
 
+### Tageslicht
+
+Für Außenszenen wählst du unter **Dunkelheit** den Eintrag **Folgt der Spielzeit**. Dann bestimmt die [Uhr](#spielzeit), wie hell es ist, egal ob du sie vorstellst, setzt oder die Gruppe rastet. Eine feste Stufe schaltet das für diese Szene wieder ab.
+
+| Uhrzeit (ohne Kalender) | Licht                  |
+| ----------------------- | ---------------------- |
+| 8–18 Uhr                | hell                   |
+| 5–8 und 18–21 Uhr       | Dämmerung, stufenweise |
+| 21–5 Uhr                | Nacht                  |
+
+Mit [Kalender](#kalender-der-spielwelt) zählen auch:
+
+- **Mond:** Bei Vollmond ist die Nacht nur dämmrig, um Neumond sehen Spieler ohne Licht oder Dunkelsicht nichts.
+- **Jahreszeit:** Im Sommer wird es bis zu 1½ Stunden früher hell und später dunkel, im Winter umgekehrt. Das Jahr beginnt dabei im Winter.
+
+Darunter steht ein **Wettervorschlag für heute**, passend zur Jahreszeit. **Übernehmen** setzt ihn, von selbst ändert sich das Wetter nie. Spieler sehen nur das Licht, nicht die Uhr dahinter.
+
 ### Fackeln brennen ab
 
 Unter **Anzünden** (Figur anklicken oder Reiter **Szene**) brennen Fackel, Laterne und Kerze mit Restzeit. Du darfst das auch ohne Vorrat im Bogen, z. B. für NSC; deren Restzeit siehst nur du.

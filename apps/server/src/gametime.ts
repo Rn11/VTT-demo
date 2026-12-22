@@ -19,6 +19,7 @@ import { elapseSummons } from './summons';
 import { ageAreas } from './areas';
 import { endConcentration, endConcentrationFor } from './concentration';
 import { rechargeDawn } from './recharge';
+import { followDaylight } from './daylight';
 import { burnDown } from './torches';
 
 /**
@@ -107,6 +108,8 @@ export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: n
   // Lichter brennen auch für die Kampfrunden ab (im Kampf selbst zählt sie niemand).
   burnDown(ctx, 'game', next.seconds - before.seconds);
   if (combatRounds === undefined && seconds > 0) elapse(ctx, next.seconds - before.seconds);
+  // Erst jetzt: Eine inzwischen erloschene Fackel darf in der neuen Nacht nichts mehr zeigen.
+  followDaylight(ctx);
 }
 
 /** Kampfende: gespielte Runden als Spielzeit (6 s je Runde, Wirkungen zählten schon je Zug). */
@@ -123,6 +126,7 @@ export function handleTime(ctx: ConditionCtx, msg: TimeMessage): void {
     case 'time.set': {
       const next = { ...loadTime(ctx), seconds: msg.seconds };
       save(ctx, next);
+      followDaylight(ctx);
       log(ctx, next, null);
       return;
     }

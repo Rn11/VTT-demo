@@ -104,6 +104,8 @@ export interface Scene {
   fog: Fog;
   /** Dunkelheit 0 (hell) bis 1 (stockfinster); Lichtquellen der Figuren hellen auf. */
   darkness: number;
+  /** Außenszene: Dunkelheit folgt der Spielzeit (siehe daylight.ts). Spieler erfahren es nicht. */
+  daylight?: true;
   /** Wetter-Effekt über der Karte (nur Darstellung). */
   weather: Weather;
   /** Schwebende Teilchen über der Karte (Glühwürmchen, Staub, Asche; nur Darstellung). */

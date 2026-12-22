@@ -4,6 +4,7 @@ import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
 import { cleanSceneMood } from './sceneMood';
 import { cleanPinHandouts } from './pinHandouts';
 import { cleanProps } from './props';
+import { settleDaylight } from './daylight';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
 import { announceFloorChange } from './floors';
@@ -42,6 +43,7 @@ const SCENE_COLUMNS = [
   'walls',
   'doors',
   'darkness',
+  'daylight',
   'weather',
   'particles',
   'regions',
@@ -336,6 +338,8 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       cleanSceneMood(db, advId, entry.sceneId);
       cleanPinHandouts(db, advId, entry.sceneId);
       cleanProps(db, advId, entry.sceneId);
+      // Die Uhr lief weiter: Außenszenen bekommen das Licht von jetzt, nicht das von damals.
+      settleDaylight(db, advId);
     }
     for (const table of TABLES)
       for (const [id, row] of writes[table]) writeRow(db, table, id, row, entry.lights.has(id));
