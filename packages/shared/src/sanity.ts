@@ -42,11 +42,16 @@ export function isSanityCheck(templateId: string, field: string): boolean {
   return SANITY_FIELD[templateId] === field;
 }
 
-/** Gültiger Verlust-Ausdruck (Würfelausdruck ohne Vorzeichenspiel, ≥ 0)? */
+/**
+ * Gültiger Verlust-Ausdruck (≥ 0)? Ohne Explodieren und Erfolge-Zählen, sonst hätte ein Patzer
+ * keinen sinnvollen Höchstwert (`maxRoll`).
+ */
 export function validSanityLoss(expr: string): boolean {
   if (!expr.trim() || expr.length > SANITY_LOSS_MAX_LENGTH) return false;
   try {
-    return parseDice(expr).every((t) => t.sign === 1);
+    return parseDice(expr).every(
+      (t) => t.sign === 1 && (t.type === 'number' || (!t.explode && !t.success)),
+    );
   } catch {
     return false;
   }

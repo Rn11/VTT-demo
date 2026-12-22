@@ -1162,6 +1162,9 @@ button.clock-face {
   fill: #f2d0c9;
   stroke: var(--crimson);
 }
+.rolled-die.miss {
+  opacity: 0.6;
+}
 .rolled-die.dropped {
   opacity: 0.38;
 }
@@ -2235,6 +2238,20 @@ input.init-badge:focus {
 
 /* ---------- Würfel-Optionen ---------- */
 
+.dice-help {
+  font-size: 0.85rem;
+}
+.dice-help summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.dice-help ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
 .dice-options {
   position: relative;
 }

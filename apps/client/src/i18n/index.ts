@@ -1,4 +1,10 @@
-import { describeTerm, germanExpression, type Message, type RolledTerm } from '@vtt/shared';
+import {
+  describeTerm,
+  germanExpression,
+  type CompareOp,
+  type DiceTerm,
+  type Message,
+} from '@vtt/shared';
 import { de, type Dict } from './de';
 import { en } from './en';
 import { SHEET_EN } from './sheets-en';
@@ -53,12 +59,25 @@ export function diceExpr(expression: string): string {
   return expression.replace(/[dw]%/gi, 'd100').replace(/[dw]/gi, 'd');
 }
 
+const SUCCESS_EN: Record<CompareOp, string> = {
+  '>=': 'at least',
+  '>': 'above',
+  '<=': 'at most',
+  '<': 'below',
+  '=': 'exactly',
+};
+
 /** Beschreibung eines Würfelterms in der aktuellen Sprache. */
-export function describeDice(term: Extract<RolledTerm, { type: 'dice' }>): string {
+export function describeDice(term: DiceTerm): string {
   if (lang === 'de') return describeTerm(term);
-  const base = `${term.count > 1 ? term.count : ''}d${term.sides}`;
-  if (!term.keep) return base;
-  return `${base}, keep ${term.keep.mode === 'high' ? 'highest' : 'lowest'} ${term.keep.count}`;
+  const { reroll, keep, success, factor } = term;
+  const parts = [`${term.count > 1 ? term.count : ''}d${term.sides}`];
+  if (reroll !== undefined) parts.push(`reroll ${reroll > 1 ? `1 to ${reroll}` : '1'} once`);
+  if (term.explode) parts.push(`${term.sides} explodes`);
+  if (keep) parts.push(`keep ${keep.mode === 'high' ? 'highest' : 'lowest'} ${keep.count}`);
+  if (success) parts.push(`success on ${SUCCESS_EN[success.op]} ${success.value}`);
+  if (factor !== undefined) parts.push(`times ${factor}`);
+  return parts.join(', ');
 }
 
 /** Text einer Bogenvorlage (Name, Abschnitt, Feld) in der aktuellen Sprache. */
