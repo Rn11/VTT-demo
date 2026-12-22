@@ -95,6 +95,13 @@ describe('spellFxFor: Heilung', () => {
     expect(heal(token(5), token(30, 34))).toBe(0);
     expect(heal(token(null), token(9))).toBe(0);
   });
+
+  it('zurückgenommener Schaden ist keine Heilung', () => {
+    const tokens = { a: token(9) };
+    const before = view({ tokens: { a: token(5) } });
+    expect(spellFxFor(before, view({ tokens, quietTokens: tokens }))).toEqual([]);
+    expect(spellFxFor(before, view({ tokens }))).toHaveLength(1);
+  });
 });
 
 describe('spellFxFor: Flächen', () => {

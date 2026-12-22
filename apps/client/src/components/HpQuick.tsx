@@ -35,6 +35,8 @@ export function applyHp(
   amount: number,
   change: HpChange,
   damageType?: DamageType,
+  /** Zauber im Protokoll, dessen Schaden das ist. */
+  source?: string,
 ): void {
   const delta = hpDelta(amount, change);
   if (!ids.length || delta === 0) return;
@@ -43,6 +45,7 @@ export function applyHp(
     ids,
     delta,
     ...(damageType && delta < 0 ? { damageType } : {}),
+    ...(source ? { source } : {}),
   });
 }
 

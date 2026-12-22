@@ -66,6 +66,10 @@ const TEXTS = {
   spectatorReadOnly: ['Zuschauer können nur zusehen.', 'Spectators can only watch.'],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
+  hpUndoStale: [
+    'Zurücknehmen geht nicht mehr (Gestalt gewechselt oder Figur gelöscht).',
+    'Can no longer be undone (shape changed or token deleted).',
+  ],
   nothingToUndo: ['Nichts zum Rückgängigmachen.', 'Nothing to undo.'],
   movementExceeded: [
     'Zu weit: in diesem Zug bleiben noch {left} m Bewegung.',
