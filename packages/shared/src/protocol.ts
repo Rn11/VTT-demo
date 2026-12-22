@@ -12,7 +12,7 @@ import { coverChoiceSchema } from './cover';
 import { actionCostSchema } from './economy';
 import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
-import { areaCastShape, areaRemoveMessage } from './areas';
+import { areaCastShape, areaMoveMessage, areaRemoveMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
@@ -54,6 +54,7 @@ import { journalMessages } from './journal';
 import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
+import { lootMessages } from './loot';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
@@ -481,6 +482,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   /** Fläche oder Aura beenden (Wirker oder SL); eine Konzentration darauf endet mit. */
   areaRemoveMessage,
+  areaMoveMessage,
   /** Beschwörung (Vertrauter, Tiere, Spirituelle Waffe): Figuren neben den Wirker setzen. */
   z.object({
     type: z.literal('summon.cast'),
@@ -600,6 +602,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...regionMessages,
   // Kartennotizen (nur Spielleitung, siehe pins.ts)
   ...pinMessages,
+  // Beute auf der Karte (SL füllt, alle nehmen, siehe loot.ts)
+  ...lootMessages,
   // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
   ...rightsMessages,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)
@@ -648,6 +652,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'spell.buff',
   'area.cast',
   'area.remove',
+  'area.move',
   'summon.cast',
   'summon.dismiss',
   'companion.add',
@@ -676,6 +681,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.save',
   'party.item.remove',
   'party.item.give',
+  'loot.take',
   'schedule.answer',
   'macro.set',
   'macro.swap',

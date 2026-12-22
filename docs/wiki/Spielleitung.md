@@ -99,7 +99,7 @@ Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie
 
 ### Szene kopieren
 
-Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Kartennotizen, Stimmung und deine Zeichnungen.
+Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Kartennotizen, Beute, Stimmung und deine Zeichnungen.
 
 - **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
 - Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
@@ -289,9 +289,19 @@ Du siehst die Wände als goldene Linien, sobald die Szene dunkel ist oder das We
 
 1. **Tür setzen** anklicken.
 2. Die Tür auf der Karte aufziehen (drücken, ziehen, loslassen).
-3. Ein Klick auf den runden Griff öffnet oder schließt die Tür. **Letzte Tür weg** entfernt die zuletzt gesetzte Tür.
+3. Werkzeug mit **Esc** weglegen: Ein Klick auf den runden Griff öffnet oder schließt die Tür.
 
-Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler können Türen in der laufenden Szene selbst öffnen und schließen. Die Griffe sehen sie nur in dunklen Szenen.
+Bei aktivem Werkzeug wählt der Klick auf den Griff die Tür aus: Art und Schloss ändern, öffnen, aufdecken oder entfernen. **Letzte Tür weg** entfernt die zuletzt gesetzte Tür.
+
+Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler können Türen in der laufenden Szene selbst öffnen und schließen, wenn ihre Figur daneben steht.
+
+| Art / Schloss    | Für Spieler                                                                            | Für dich                                                     |
+| ---------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Geheimtür**    | eine gewöhnliche Wand, bis du sie aufdeckst (der Server schickt sie auch nur als Wand) | violetter Griff; Klick deckt auf, der nächste Klick öffnet   |
+| **Verschlossen** | sieht aus wie jede Tür; beim Öffnen kommt „Die Tür ist verschlossen.“                  | roter Griff mit Schloss; Klick öffnet und schließt damit auf |
+| **Fenster**      | Sicht, Licht und Angriffe gehen durch, Figuren nicht; lässt sich nicht öffnen          | hellblaue Linie, Griff nur bei aktivem Werkzeug              |
+
+Ist die Tür auf dem Kartenbild eingezeichnet, sehen Spieler sie trotzdem: Für Geheimtüren eine Karte ohne gemalte Tür nehmen.
 
 ### Sichtlinien
 
@@ -326,6 +336,19 @@ Stecknadeln auf der Karte mit Titel und Text, z. B. Raumbeschreibungen zum Vorle
 
 Anklicken öffnet eine Notiz zum Bearbeiten oder Löschen, Ziehen verschiebt sie. Notizen liegen über dem Nebel und
 lassen sich mit Strg+Z zurücknehmen. Verborgene Notizen erreichen Spieler nie.
+
+### Beute
+
+Truhen, Säcke und Besiegte mit Münzen und Gegenständen, aus denen die Spieler selbst nehmen.
+
+1. Knopf **Beute ablegen** (Truhe) in der Werkzeugleiste, dann auf die Karte klicken. Oder: NSC-Figur wählen, im Reiter
+   **Szene** auf **Als Beute ablegen** klicken; Münzen und Gegenstände kommen aus dem Bogen (Bogen und Figur bleiben).
+2. Name, Symbol, Münzen und Gegenstände eintragen, **Speichern**.
+3. **Für Spieler** bestimmt, was sie sehen: **verborgen** (nichts), **verschlossen** (nur den Behälter), **freigegeben** (Inhalt, sie dürfen nehmen).
+
+Freigegebene Beute verteilst du auch selbst: Ziel wählen (Charakter oder **Gruppe**), dann **Nehmen** oder **Alles nehmen**.
+Jede Entnahme steht im Protokoll. Ziehen verschiebt die Beute, sie liegt über dem Nebel. Strg+Z ändert sie nicht, damit
+Genommenes nicht doppelt zurückkommt. Nimmt jemand etwas, während du bearbeitest, weist das Fenster darauf hin; **Neu laden** holt den aktuellen Inhalt.
 
 ## Spielzeit
 

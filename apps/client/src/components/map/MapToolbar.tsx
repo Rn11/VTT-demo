@@ -7,6 +7,7 @@ import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
 import { RegionForm } from './RegionForm';
+import { DoorTools } from './DoorTools';
 import { GridAlign } from './GridAlign';
 
 interface ToolDef {
@@ -225,6 +226,12 @@ export function MapToolbar({
               onClick={() => pick('pin')}
             />
             <RailButton
+              icon="chest"
+              label={t('lootTool')}
+              active={tool === 'loot'}
+              onClick={() => pick('loot')}
+            />
+            <RailButton
               icon="region"
               label={t('regions')}
               active={group === 'region'}
@@ -307,22 +314,16 @@ function HistoryButtons() {
 }
 
 function WallTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
-  const lastDoor = scene.doors.at(-1);
   const clear = () => {
     if (confirmDelete(t('wallClearTarget')))
       send({ type: 'walls.update', sceneId: scene.id, clear: true });
   };
   return (
     <Flyout label={t('wallsGroup')}>
-      <p className="flyout-note">{tool === 'wall' ? t('wallsTitle') : t('doorTitle')}</p>
-      {tool === 'door' && lastDoor && (
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => send({ type: 'walls.update', sceneId: scene.id, removeDoor: lastDoor.id })}
-        >
-          <Icon name="undo" /> {t('doorUndo')}
-        </button>
+      {tool === 'door' ? (
+        <DoorTools scene={scene} />
+      ) : (
+        <p className="flyout-note">{t('wallsTitle')}</p>
       )}
       {tool === 'wall' && scene.walls.length > 0 && (
         <>

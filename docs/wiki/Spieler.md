@@ -17,7 +17,7 @@ Nur zusehen? Vor dem Beitreten **Nur zuschauen** anhaken (z. B. für einen Bilds
 
 Fehlt ein Werkzeug (Zeichnen, Lineal, Würfel …), hat die SL es für Spieler ausgeschaltet.
 
-Steht oben auf der Karte „Pause“, hat die SL das Spiel angehalten: Figuren und Türen ruhen, Würfeln und Chat gehen weiter.
+Steht oben auf der Karte „Pause“, hat die SL das Spiel angehalten: Figuren, Türen und das Versetzen von Zauberflächen ruhen, Würfeln und Chat gehen weiter.
 
 Zeigt der Link „Dieser Einladungslink ist ungültig oder wurde erneuert“, frag die SL nach dem aktuellen Link.
 
@@ -42,6 +42,7 @@ Die Reiter Szene, Notizen, Tabellen und Spieler gibt es nur für die SL.
 | Eigene Figur bewegen | Figur ziehen               | Figur ziehen      |
 | Signal setzen        | Doppelklick oder Alt+Klick | –                 |
 | Kartennotiz lesen    | Stecknadel anklicken       | antippen          |
+| Beute öffnen         | Truhe anklicken            | antippen          |
 
 Unter der Karte steht jeweils ein Hinweis, z. B. „Ziehen: Karte verschieben · Mausrad: zoomen“.
 
@@ -83,7 +84,7 @@ Dunkel verdeckte Bereiche der Karte sind noch nicht aufgedeckt. Die SL deckt sie
 
 ![Dunkle Szene aus Spielersicht: nur die Fackel der Heldin erhellt die Umgebung](bilder/licht-spieler.webp)
 
-In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du eine eigene Figur, siehst du nur, was sie sieht. Hat sie Dunkelsicht, Blindsicht oder Wahre Sicht, siehst du in ihrem Umkreis auch ohne Licht; mit Erschütterungssinn spürst du dort zumindest die Figuren. Unsichtbare Gegner zeigt die Karte nur, wenn deine Figur sie mit einem solchen Sinn wahrnimmt. Magische Dunkelheit erscheint als schwarzer Kreis; was darin steht, siehst du nur mit Blindsicht, Erschütterungssinn oder Wahrer Sicht. Wirkst du selbst „Dunkelheit“, setzt du sie unter **Zeichnen → Magische Dunkelheit** mit einem Klick; sie endet mit deiner Konzentration. Wände und geschlossene Türen versperren die Sicht. Türen öffnest und schließt du mit einem Klick auf den runden Griff.
+In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du eine eigene Figur, siehst du nur, was sie sieht. Hat sie Dunkelsicht, Blindsicht oder Wahre Sicht, siehst du in ihrem Umkreis auch ohne Licht; mit Erschütterungssinn spürst du dort zumindest die Figuren. Unsichtbare Gegner zeigt die Karte nur, wenn deine Figur sie mit einem solchen Sinn wahrnimmt. Magische Dunkelheit erscheint als schwarzer Kreis; was darin steht, siehst du nur mit Blindsicht, Erschütterungssinn oder Wahrer Sicht. Wirkst du selbst „Dunkelheit“, setzt du sie unter **Zeichnen → Magische Dunkelheit** mit einem Klick; sie endet mit deiner Konzentration. Wände und geschlossene Türen versperren die Sicht. Durch Fenster siehst du, gehen kannst du dort nicht. Türen öffnest und schließt du mit einem Klick auf den runden Griff, wenn deine Figur daneben steht; verschlossene öffnet nur die SL.
 
 ### Spielzeit, Uhren und Kartenstapel
 
@@ -104,6 +105,7 @@ Reiter **Gruppe**: alle Spielercharaktere auf einen Blick (TP-Balken, RK, passiv
 - **Nächste Sitzung:** Termin der SL in deiner Ortszeit. Mit **Zusage**, **Vielleicht** oder **Absage** antworten (änderbar, alle sehen es); eine Zahl am Reiter zeigt eine offene Antwort. **Kalenderdatei (.ics)** lädt den Termin für deinen Kalender herunter.
 - **Gruppenkasse:** Anzahl eintragen, eigenen Charakter wählen, **Einzahlen** (Münzen aus dem Bogen) oder **Entnehmen** (Münzen in den Bogen).
 - **Gruppeninventar:** Gegenstand mit Anzahl und Notiz **Hinzufügen**; **1 nehmen** legt ein Stück in den Bogen des gewählten eigenen Charakters.
+- **Beute auf der Karte:** Truhe, Sack oder Besiegten anklicken, unter **Für** den eigenen Charakter oder **Gruppe** wählen, dann **Nehmen** oder **Alles nehmen**. Verschlossenes gibt erst die SL frei.
 - Ein- und Auszahlungen und Entnahmen stehen im Protokoll.
 
 ## Würfeln und Chat

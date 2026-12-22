@@ -15,7 +15,7 @@ import {
   gridFromFrame,
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
-  blockingWalls,
+  movementWalls,
   dedupePath,
   metersPerCell,
   turnMembers,
@@ -37,6 +37,7 @@ import {
   floorsOf,
   isDirected,
   shapeCircle,
+  newLootInput,
 } from '@vtt/shared';
 import { assetUrl, withQuery } from '../lib/api';
 import { heightLabel } from '../lib/floors';
@@ -55,11 +56,13 @@ import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
 import { WallEditor } from './map/WallEditor';
 import { RegionLayer } from './map/RegionLayer';
+import { LootLayer } from './map/LootLayer';
+import { LootPanel } from './map/LootPanel';
 import { PinLayer } from './map/PinLayer';
 import { PinPanel } from './map/PinPanel';
 import { DoorLayer } from './map/DoorLayer';
 import { AreaLayer } from './map/AreaLayer';
-import { AreaPlacer, type AreaSpot } from './map/AreaPlacer';
+import { AreaPlacer, movedArea, type AreaSpot } from './map/AreaPlacer';
 import { DarkZoneLayer } from './map/DarkZoneLayer';
 import { WeatherLayer } from './map/WeatherLayer';
 import { LightingLayer, type LightSource, type Viewer } from './map/LightingLayer';
@@ -91,6 +94,7 @@ import { MacroBar } from './MacroBar';
 import { Dice3DOverlay } from './Dice3D';
 import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
+import { useDoorTool } from '../lib/doorTool';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
@@ -103,6 +107,8 @@ const RULER_SEND_MS = 80;
 const DROP_SETTLE_MS = 400;
 /** Kürzere Zeigerwege (Bildschirmpixel) beim Greifen einer Figur zählen als Klick. */
 const DRAG_MIN_PX = 4;
+/** Vorschau einer Fläche, die sich dorthin nicht versetzen lässt. */
+const AREA_BLOCKED_COLOR = '#d64545';
 /** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
 const MAP_REFRESH_MS = 700;
 /** Größte Kantenlänge animierter Figuren (px). */
@@ -159,7 +165,8 @@ class MapRenderer {
   private areas = new AreaLayer();
   private placer = new AreaPlacer();
   /** Zauber und Szene, für die der gesetzte Anfang gilt. */
-  private placing: { draft: AreaDraft | null; sceneId: string } | null = null;
+  private placing: { draft: AreaDraft | null; moveId: string | null; sceneId: string } | null =
+    null;
   private regions = new RegionLayer();
   private pins = new PinLayer({
     open: (id) => useGame.getState().openPin({ id }),
@@ -170,6 +177,12 @@ class MapRenderer {
         ? useGame.getState().scenes[sceneId]?.pins.find((p) => p.id === id)
         : null;
       if (sceneId && pin) send({ type: 'pin.save', sceneId, pin: { ...pin, x, y } });
+    },
+  });
+  private loot = new LootLayer({
+    open: (id) => useGame.getState().openLoot({ id }),
+    move: (id, x, y) => {
+      if (this.sceneId) send({ type: 'loot.set', sceneId: this.sceneId, id, x, y });
     },
   });
   private fogEditor = new FogEditor(this.preview, () => {
@@ -257,6 +270,7 @@ class MapRenderer {
       this.walls.root,
       this.doors.root,
       this.measureLayer.root,
+      this.loot.root,
       this.pins.root,
       this.lasso.root,
       this.align.root,
@@ -448,8 +462,10 @@ class MapRenderer {
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.areas.sync(scene, Object.values(s.tokens));
-    if (this.placing?.draft !== s.areaDraft || this.placing.sceneId !== scene.id) {
-      this.placing = { draft: s.areaDraft, sceneId: scene.id };
+    const { areaDraft: draft, areaMoveId: moveId } = s;
+    const { placing } = this;
+    if (placing?.draft !== draft || placing.moveId !== moveId || placing.sceneId !== scene.id) {
+      this.placing = { draft, moveId, sceneId: scene.id };
       this.placer.reset();
       this.areas.hidePreview();
     }
@@ -457,18 +473,21 @@ class MapRenderer {
     this.regions.sync(scene.regions ?? [], s.me?.role === 'gm', s.selectedRegionId, scene.gridSize);
     const openPinId = s.pinOpen && 'id' in s.pinOpen ? s.pinOpen.id : null;
     this.pins.sync(scene.pins ?? [], s.me?.role === 'gm', openPinId, scene.gridSize);
+    const openLootId = s.lootOpen && 'id' in s.lootOpen ? s.lootOpen.id : null;
+    this.loot.sync(scene.loot ?? [], s.me?.role === 'gm', openLootId, scene.gridSize);
     this.syncSignals(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
     const isGm = s.me?.role === 'gm';
     const walling = s.mapTool === 'wall' || s.mapTool === 'door';
     const zoom = this.world.scale.x;
     this.walls.sync(scene, isGm && (walling || scene.darkness > 0), zoom);
-    this.doors.sync(
-      scene,
-      (isGm && walling) || scene.darkness > 0,
-      zoom,
-      useMotion.getState().reduced,
-    );
+    const editing = isGm && s.mapTool === 'door';
+    this.doors.sync(scene, {
+      scale: zoom,
+      reduced: useMotion.getState().reduced,
+      editing,
+      selectedId: editing ? useDoorTool.getState().selectedId : null,
+    });
     if (!walling && this.walls.active) this.walls.cancel();
     const drawing = isFogTool(s.mapTool);
     const blocking =
@@ -478,8 +497,12 @@ class MapRenderer {
       s.mapTool === 'area-place' ||
       s.mapTool === 'grid-align' ||
       isDrawTool(s.mapTool);
-    this.tokenLayer.eventMode = blocking || s.mapTool === 'pin' ? 'none' : 'passive';
+    const passive = blocking || s.mapTool === 'pin' || s.mapTool === 'loot' ? 'none' : 'passive';
+    this.tokenLayer.eventMode = passive;
+    // Türgriffe ebenso: Zeichnen oder Nebel darüber darf keine Geheimtür aufdecken.
+    this.doors.root.eventMode = editing ? 'passive' : passive;
     this.pins.setInteractive(!blocking);
+    this.loot.setInteractive(!blocking);
     this.app.canvas.style.cursor = blocking || s.mapTool === 'select' ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
   }
@@ -542,6 +565,7 @@ class MapRenderer {
     this.darkZones.clear();
     this.regions.clear();
     this.pins.clear();
+    this.loot.clear();
     this.fogEditor.cancel();
     this.walls.cancel();
     this.lasso.cancel();
@@ -726,13 +750,22 @@ class MapRenderer {
       useGame.getState().openPin({ x: Math.round(p.x), y: Math.round(p.y) });
       return;
     }
+    if (e.button === 0 && tool === 'loot') {
+      const p = this.world.toLocal(e.global);
+      useGame.getState().openLoot({ draft: newLootInput(p.x, p.y) });
+      return;
+    }
     if (e.button === 0 && tool === 'grid-align') {
       this.align.down(this.world.toLocal(e.global));
       return;
     }
     if (e.button === 0 && tool === 'area-place') {
-      const { areaDraft } = useGame.getState();
+      const { areaDraft, areaMoveId } = useGame.getState();
       const scene = this.shownScene();
+      if (areaMoveId) {
+        this.dropMovedArea(this.world.toLocal(e.global));
+        return;
+      }
       if (areaDraft && scene)
         this.placeArea(this.placer.down(this.world.toLocal(e.global), areaDraft, scene));
       this.previewArea();
@@ -786,8 +819,10 @@ class MapRenderer {
       d.moved = true;
       this.showDragPath();
     } else if (useGame.getState().mapTool === 'area-place') {
-      this.placer.move(this.world.toLocal(e.global));
-      this.previewArea();
+      const p = this.world.toLocal(e.global);
+      this.placer.move(p);
+      if (useGame.getState().areaMoveId) this.previewMovedArea(p);
+      else this.previewArea();
     } else if (isDrawTool(useGame.getState().mapTool)) {
       const p = this.world.toLocal(e.global);
       this.draw.move(p.x, p.y);
@@ -818,6 +853,39 @@ class MapRenderer {
     if (!areaDraft || !spot) return;
     send({ ...areaDraft, ...spot });
     setMapTool('pan');
+  }
+
+  /** Fläche, die gerade versetzt wird, an der Stelle des Zeigers. */
+  private movingArea(p: { x: number; y: number }): ReturnType<typeof movedArea> | null {
+    const { areaMoveId, me } = useGame.getState();
+    const scene = this.shownScene();
+    const area = scene?.areas?.find((a) => a.id === areaMoveId);
+    return scene && area ? movedArea(area, p, scene, me?.role === 'gm') : null;
+  }
+
+  private previewMovedArea(p: { x: number; y: number }): void {
+    const moved = this.movingArea(p);
+    const scene = this.shownScene();
+    if (moved && scene)
+      this.areas.showPreview(
+        shapeCircle(moved.area, scene.gridSize),
+        moved.ok ? moved.area.color : AREA_BLOCKED_COLOR,
+      );
+  }
+
+  /** Klick beim Versetzen; außer Reichweite bleibt das Werkzeug an (Vorschau ist rot). */
+  private dropMovedArea(p: { x: number; y: number }): void {
+    const moved = this.movingArea(p);
+    if (moved && !moved.ok) {
+      this.previewMovedArea(p);
+      return;
+    }
+    // Inzwischen beendet: nur noch das Werkzeug weglegen.
+    if (moved) {
+      const { id, x, y } = moved.area;
+      send({ type: 'area.move', id, at: { x, y } });
+    }
+    useGame.getState().setMapTool('pan');
   }
 
   /** Kegel oder Linie losgelassen: steht die Richtung, wird gewirkt. */
@@ -1142,7 +1210,7 @@ class MapRenderer {
     const s = this.state;
     const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
     if (!scene || s?.me?.role === 'gm') return [];
-    return blockingWalls(scene.walls, scene.doors);
+    return movementWalls(scene.walls, scene.doors);
   }
 
   private onKey = (e: KeyboardEvent): void => {
@@ -1177,7 +1245,7 @@ class MapRenderer {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
-    if (tool === 'pin' || tool === 'area-place' || tool === 'grid-align') {
+    if (tool === 'pin' || tool === 'loot' || tool === 'area-place' || tool === 'grid-align') {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -1338,6 +1406,7 @@ class MapRenderer {
     this.darkZones.destroy();
     this.regions.destroy();
     this.pins.destroy();
+    this.loot.destroy();
     this.weather.destroy();
     this.motes.destroy();
     const c = this.app.canvas;
@@ -1391,7 +1460,21 @@ function isCoarsePointer(): boolean {
 }
 
 /** Bedienhinweis unten links, passend zum Werkzeug. */
-function hintFor(tool: MapTool, isGm: boolean, mayPing: boolean, aiming: boolean): string {
+/** Hinweis beim Versetzen einer Fläche; null = es wird keine versetzt. */
+function movingHint(s: GameState): string | null {
+  if (!s.areaMoveId) return null;
+  const scene = s.scenes[shownSceneId(s) ?? ''];
+  const max = scene?.areas?.find((a) => a.id === s.areaMoveId)?.motion?.cells;
+  return s.me?.role === 'gm' || !max ? t('areaMoving') : t('areaMovingMax', { n: max });
+}
+
+function hintFor(
+  tool: MapTool,
+  isGm: boolean,
+  mayPing: boolean,
+  aiming: boolean,
+  moving: string | null,
+): string {
   if (tool === 'ruler') return t('rulerHint');
   if (tool === 'select') return t(isGm ? 'selectHintGm' : 'selectHint');
   if (tool === 'draw-erase') return t('eraseHint');
@@ -1403,7 +1486,9 @@ function hintFor(tool: MapTool, isGm: boolean, mayPing: boolean, aiming: boolean
   if (tool === 'wall') return t('wallHint');
   if (tool === 'door') return t('doorHint');
   if (tool === 'pin') return t('pinHint');
+  if (tool === 'loot') return t('lootHint');
   if (tool === 'grid-align') return t('gridAlignHint');
+  if (moving) return moving;
   if (tool === 'area-place') return t(aiming ? 'areaAiming' : 'areaPlacing');
   if (isCoarsePointer()) return t('mapHintTouch');
   if (!mayPing) return t('mapHint');
@@ -1460,6 +1545,10 @@ export function MapView() {
           loop?.wake();
           renderer?.render(s);
         });
+        const unsubDoors = useDoorTool.subscribe(() => {
+          loop?.wake();
+          renderer?.render(useGame.getState());
+        });
         // Schwächere Grafikstufe: weniger Pixel (Handys haben oft 3× Pixeldichte).
         const unsubQuality = useQuality.subscribe(() => {
           const res = mapResolution();
@@ -1470,6 +1559,7 @@ export function MapView() {
         unsub = () => {
           sized.disconnect();
           unsubGame();
+          unsubDoors();
           unsubQuality();
         };
       });
@@ -1493,7 +1583,8 @@ export function MapView() {
   const mayPing = useAllowed('ping');
   const tool = useGame((s) => s.mapTool);
   const aiming = useGame((s) => isDirected(s.areaDraft?.shape));
-  const hint = hintFor(tool, isGm, mayPing, aiming);
+  const moving = useGame((s) => movingHint(s));
+  const hint = hintFor(tool, isGm, mayPing, aiming, moving);
 
   return (
     <div className="map">
@@ -1510,6 +1601,7 @@ export function MapView() {
       <LegendaryBar />
       <SelectedTokenChip />
       {scene && <PinPanel scene={scene} isGm={isGm} />}
+      {scene && <LootPanel scene={scene} isGm={isGm} />}
       <Dice3DOverlay />
       <CritFlash />
       <SceneCurtain />

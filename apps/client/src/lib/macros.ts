@@ -26,6 +26,7 @@ import { isPlainChat, isRollCommand } from './chatCommands';
 import { sendChatInput } from './chatSend';
 import { checkSheets, requestCheck } from './check';
 import { castSpell, quickSave, saveTargets } from './save';
+import { sendRoll } from './rollMode';
 import { send } from './socket';
 import { currentSpeaker, speakableCharacters } from './speaker';
 import { allowed } from './rights';
@@ -138,7 +139,7 @@ function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean)
   }
   const targets = attackTargets(s, c.id);
   const attack = upcastAttack(quickAttack(rolls, i, targets, s.attackCover), rolls[i + 1], slot, q);
-  return send({
+  return sendRoll({
     type: 'dice.roll',
     expression,
     label,
@@ -162,7 +163,7 @@ function runCheck(s: GameState, c: Character, key: string): boolean {
   }
   const target = fieldRollTarget(field, values[key]);
   const rollKind = sheetRollKind(field);
-  return send({
+  return sendRoll({
     type: 'dice.roll',
     expression,
     label: sheetText(field.label),
@@ -183,7 +184,7 @@ export function runMacro(m: Macro): boolean {
   }
   switch (m.kind) {
     case 'command':
-      return sendChatInput(m.text, currentSpeaker(), m.to);
+      return sendChatInput(m.text, currentSpeaker(), m.to, true);
     case 'table':
       // Vorschlag erscheint im Reiter „Tabellen“ (dort übernehmen oder neu würfeln).
       s.setSidebarTab('tables');

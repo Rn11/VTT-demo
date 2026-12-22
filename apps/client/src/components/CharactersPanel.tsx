@@ -528,7 +528,7 @@ export function CharactersPanel() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState<false | 'simple' | Guided>(false);
   // Zauberfläche setzen: Bogen schließen, damit die Karte frei ist.
-  const placingArea = useGame((s) => s.areaDraft !== null);
+  const placingArea = useGame((s) => s.areaDraft !== null || s.areaMoveId !== null);
   useEffect(() => {
     if (placingArea) setOpenId(null);
   }, [placingArea]);

@@ -27,7 +27,10 @@ import {
   publicAreas,
   publicDarkZone,
   playerRegions,
+  playerLoot,
   playerPins,
+  playerDoors,
+  playerWalls,
   stripMonsterState,
 } from '@vtt/shared';
 import type { AdventureData } from './repo';
@@ -177,6 +180,8 @@ export function visibleEntity<K extends EntityKind>(
       const regions = playerRegions(sc.regions ?? []);
       // Kartennotizen: verborgene bleiben SL-Notizen.
       const pins = playerPins(sc.pins ?? []);
+      // Beute: verborgene fehlt, verschlossene kommt ohne Inhalt.
+      const loot = playerLoot(sc.loot ?? []);
       // Szenen-Stimmung: kommende Titel bleiben SL-Wissen (wie Playlists).
       const mood = EMPTY_MOOD;
       // Zauberflächen: verdeckte, fremde im Nebel und Wirkungswerte bleiben SL-Wissen.
@@ -187,17 +192,22 @@ export function visibleEntity<K extends EntityKind>(
           !fog ||
           circleRevealed(fog, areaCircle(a, sc.gridSize), sc.gridSize),
       );
+      // Geheimtüren kommen als Wand an, Schlösser gar nicht.
+      const walls = playerWalls(sc.walls, sc.doors);
+      const doors = playerDoors(sc.doors);
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
-      if (!sight) return { ...sc, darkZones, regions, pins, areas, mood } as EntityMap[K];
+      if (!sight)
+        return { ...sc, darkZones, regions, pins, loot, areas, mood, walls, doors } as EntityMap[K];
       return {
         ...sc,
         darkZones,
         regions,
         pins,
+        loot,
         mood,
         areas,
-        walls: sight.walls(sc.walls),
-        doors: sight.doors(sc.doors),
+        walls: sight.walls(walls),
+        doors: sight.doors(doors),
       } as EntityMap[K];
     }
     case 'token': {

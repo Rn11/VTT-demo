@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   MAX_REWARD_ITEMS,
+  MAX_REWARD_NOTE,
   MAX_REWARD_RECIPIENTS,
   MAX_REWARD_TOTAL,
+  PARTY_TARGET,
   XP_FIELD,
   type RewardItem,
 } from '@vtt/shared';
@@ -36,6 +38,7 @@ export function RewardDialog({ draft, onClose }: Props) {
   );
   const [xp, setXp] = useState(draft.xp);
   const [coins, setCoins] = useState(0);
+  const [toParty, setToParty] = useState(false);
   const [loot, setLoot] = useState<LootRow[]>([]);
   const chosen = all.filter((c) => picked.includes(c.id));
   const xpCount = chosen.filter((c) => XP_FIELD[c.templateId]).length;
@@ -43,7 +46,9 @@ export function RewardDialog({ draft, onClose }: Props) {
   const effectiveXp = xpCount > 0 ? xp : 0;
   const full = picked.length >= MAX_REWARD_RECIPIENTS;
   const lootSeq = useRef(0);
-  const validLoot = loot.filter((l) => l.name.trim() && all.some((c) => c.id === l.to));
+  const validLoot = loot.filter(
+    (l) => l.name.trim() && (l.to === PARTY_TARGET || all.some((c) => c.id === l.to)),
+  );
   const empty = effectiveXp === 0 && coins === 0 && validLoot.length === 0;
 
   const toggle = (id: string) =>
@@ -59,6 +64,7 @@ export function RewardDialog({ draft, onClose }: Props) {
       recipients: chosen.map((c) => c.id),
       xp: effectiveXp,
       coins,
+      coinsToParty: toParty,
       items: validLoot.map((l) => ({
         to: l.to,
         qty: l.qty,
@@ -118,6 +124,10 @@ export function RewardDialog({ draft, onClose }: Props) {
             />
           </label>
         </div>
+        <label className="check">
+          <input type="checkbox" checked={toParty} onChange={(e) => setToParty(e.target.checked)} />
+          {t('rewardCoinsToParty')}
+        </label>
         <p className="hint">
           {draft.monsters > 0 && t('rewardFromCombat', { xp: fmt(draft.xp), n: draft.monsters })}{' '}
           {xpCount > 0 ? t('rewardEach', { xp: fmt(each) }) : t('rewardNoXpField')}
@@ -154,11 +164,12 @@ export function RewardDialog({ draft, onClose }: Props) {
                     {c.name}
                   </option>
                 ))}
+                <option value={PARTY_TARGET}>{t('lootParty')}</option>
               </select>
               <input
                 aria-label={t('rewardItemNote')}
                 placeholder={t('rewardItemNote')}
-                maxLength={500}
+                maxLength={MAX_REWARD_NOTE}
                 value={l.note}
                 onChange={(e) => patchLoot(i, { note: e.target.value })}
               />

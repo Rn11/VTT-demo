@@ -25,12 +25,16 @@ export interface MacroCtx {
   viewer: Viewer;
 }
 
-export function loadMacros(db: Db, advId: string, viewer: Viewer): MacroBar {
+/** Leiste zum Schlüssel aus `viewerKey` (`gm` bzw. Spieler-ID). */
+export function barFor(db: Db, advId: string, key: string): MacroBar {
   const row = db
     .prepare('SELECT slots FROM macro_bars WHERE adventure_id = ? AND viewer = ?')
-    .get(advId, viewerKey(viewer)) as { slots: string } | undefined;
+    .get(advId, key) as { slots: string } | undefined;
   return normalizeMacros(parseJson<unknown>(row?.slots, []));
 }
+
+export const loadMacros = (db: Db, advId: string, viewer: Viewer): MacroBar =>
+  barFor(db, advId, viewerKey(viewer));
 
 /** Leiste eines entfernten Spielers löschen. */
 export function deleteMacros(db: Db, advId: string, playerId: string): void {

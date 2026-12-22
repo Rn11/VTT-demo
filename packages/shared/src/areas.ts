@@ -16,6 +16,7 @@ import { spellBaseName } from './buffs';
 import { damageTypeSchema, type DamageType } from './damage';
 import { isRevealed } from './fog';
 import { heightOf, radiusAtHeight, type Elevated } from './height';
+import { measure } from './measure';
 import type { Region } from './regions';
 import {
   SAVE_ABILITIES,
@@ -30,7 +31,7 @@ import type { Fog, Scene, Token } from './types';
  * Bleibende Zauberflächen (Wolke des Todes, Netz) und Auren (Geistige Wächter, Aura des
  * Schutzes). Flächen liegen an der Szene (`Scene.areas`), Auren an der Figur (`Token.areas`)
  * und wandern mit ihr. Der Server löst ihre Wirkung aus, wenn eine betroffene Figur ihren Zug
- * darin beginnt oder sie betritt (je Figur und Zug einmal), und lässt sie mit Konzentration
+ * darin beginnt (bzw. beendet, `trigger`) oder sie betritt (je Figur und Zug einmal), und lässt sie mit Konzentration
  * oder Dauer enden.
  */
 
@@ -49,6 +50,22 @@ export type AreaAffects = (typeof AREA_AFFECTS)[number];
 /** Spielergruppe oder Spielleitung (Monster, NSC). */
 export type Side = 'party' | 'gm';
 
+/** Wann die Wirkung eine Figur trifft, die schon darin steht; Betreten zählt immer. */
+export const AREA_TRIGGERS = ['start', 'end'] as const;
+export type AreaTrigger = (typeof AREA_TRIGGERS)[number];
+
+/**
+ * Bewegung einer Fläche: `action` = der Wirker versetzt sie in seinem Zug per Aktion (Mondstrahl),
+ * `drift` = sie wandert zu Beginn seines Zugs von ihm weg (Wolke des Todes).
+ */
+export const AREA_MOTIONS = ['action', 'drift'] as const;
+export type AreaMotionKind = (typeof AREA_MOTIONS)[number];
+export interface AreaMotion {
+  kind: AreaMotionKind;
+  /** Höchstens so viele Felder (`action`) bzw. genau so viele (`drift`). */
+  cells: number;
+}
+
 /** Rettungswurf mit Schaden und/oder Zustand. */
 export interface AreaEffect {
   ability: SaveAbility;
@@ -59,6 +76,8 @@ export interface AreaEffect {
   condition?: SaveCondition;
   rounds?: number;
   repeat?: boolean;
+  /** Fehlt = Zugbeginn. */
+  trigger?: AreaTrigger;
 }
 
 /** Form, Lage und Maße aus `AreaGeometry`; bei Auren (immer Kreise) zählt die Figur statt x/y. */
@@ -72,8 +91,10 @@ export interface SpellArea extends AreaGeometry {
   difficult: boolean;
   /** Aura des Schutzes: CH-Modifikator des Trägers auf Rettungswürfe Verbündeter. */
   protect: boolean;
-  /** Wirkung zu Zugbeginn und beim Betreten; Spieler sehen null. */
+  /** Wirkung zu Zugbeginn oder Zugende und beim Betreten; Spieler sehen null. */
   effect: AreaEffect | null;
+  /** Fehlt = bleibt liegen; Spieler sehen sie nur bei Flächen von Spielern. */
+  motion?: AreaMotion;
   /** Verbleibende Runden (zählen zu Beginn des Wirker-Zugs); null = unbegrenzt. */
   rounds: number | null;
   /** 'gm' oder Spieler-ID (Spieler entfernen nur eigene). */
@@ -98,7 +119,39 @@ export const areaEffectSchema = z.object({
   condition: z.enum(SAVE_CONDITIONS).optional(),
   rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
   repeat: z.boolean().optional(),
+  trigger: z.enum(AREA_TRIGGERS).optional(),
 });
+
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+const motionSchema = z.object({
+  kind: z.enum(AREA_MOTIONS),
+  cells: z.number().int().min(1).max(AREA_CELLS_MAX),
+});
+
+/** Gespeicherte Fläche bzw. Aura aus einer Exportdatei; `satisfies` verlangt jedes Feld von `SpellArea`. */
+export const spellAreaSchema: z.ZodType<SpellArea> = z.object({
+  id,
+  name: z.string().trim().min(1).max(120),
+  x: coord,
+  y: coord,
+  cells: z.number().min(AREA_CELLS_MIN).max(AREA_CELLS_MAX),
+  shape: z.enum(AREA_SHAPES).optional(),
+  angle: z.number().min(-360).max(360).optional(),
+  width: z.number().min(AREA_WIDTH_MIN).max(AREA_WIDTH_MAX).optional(),
+  color,
+  affects: z.enum(AREA_AFFECTS),
+  side: z.enum(['party', 'gm']),
+  difficult: z.boolean(),
+  protect: z.boolean(),
+  effect: areaEffectSchema.nullable(),
+  motion: motionSchema.optional(),
+  rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
+  authorId: id,
+  caster: id.nullable(),
+  castId: z.string().max(64),
+  hidden: z.boolean(),
+} satisfies Record<keyof SpellArea, z.ZodType>);
 
 /** Gemeinsame Felder beim Wirken (ohne Verbrauch, den protocol.ts ergänzt). */
 export const areaCastShape = {
@@ -113,20 +166,25 @@ export const areaCastShape = {
   shape: z.enum(AREA_SHAPES).optional(),
   angle: z.number().min(-360).max(360).optional(),
   width: z.number().min(AREA_WIDTH_MIN).max(AREA_WIDTH_MAX).optional(),
-  color: z
-    .string()
-    .regex(/^#[0-9a-fA-F]{6}$/)
-    .optional(),
+  color: color.optional(),
   affects: z.enum(AREA_AFFECTS),
   difficult: z.boolean().optional(),
   protect: z.boolean().optional(),
   effect: areaEffectSchema.nullable(),
+  /** Nur für Flächen; Auren wandern mit ihrer Figur. */
+  motion: motionSchema.optional(),
   rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
   concentration: z.boolean().optional(),
   hidden: z.boolean().optional(),
 };
 
 export const areaRemoveMessage = z.object({ type: z.literal('area.remove'), id });
+/** Fläche versetzen: Wirker im eigenen Zug (kostet die Aktion), die SL jede und beliebig weit. */
+export const areaMoveMessage = z.object({
+  type: z.literal('area.move'),
+  id,
+  at: z.object({ x: coord, y: coord }),
+});
 
 /** Voreinstellung zu einem bekannten Zauber bzw. Merkmal. */
 export interface AreaPreset {
@@ -144,6 +202,8 @@ export interface AreaPreset {
   level?: number;
   /** Trifft nur beim Erscheinen (normaler Rettungswurf), nicht beim Betreten. */
   onceOnly?: boolean;
+  trigger?: AreaTrigger;
+  motion?: AreaMotion;
   save?: { ability: SaveAbility; half: boolean; condition?: SaveCondition };
   damage?: { count: number; sides: number; type: DamageType };
   name: RegExp;
@@ -173,6 +233,7 @@ export const AREA_PRESETS = {
     level: 5,
     save: { ability: 'con', half: true },
     damage: { count: 5, sides: 8, type: 'poison' },
+    motion: { kind: 'drift', cells: 2 },
     name: /^(wolke des todes|todeswolke|cloudkill)$/,
   },
   web: {
@@ -198,6 +259,7 @@ export const AREA_PRESETS = {
     level: 2,
     save: { ability: 'con', half: true },
     damage: { count: 2, sides: 10, type: 'radiant' },
+    motion: { kind: 'action', cells: 12 },
     name: /^(mondstrahl|moonbeam)$/,
   },
   wallOfFire: {
@@ -211,6 +273,7 @@ export const AREA_PRESETS = {
     level: 4,
     save: { ability: 'dex', half: true },
     damage: { count: 5, sides: 8, type: 'fire' },
+    trigger: 'end',
     name: /^(feuerwand|flammenwand|wall of fire)$/,
   },
   windWall: {
@@ -274,6 +337,35 @@ export function areaCircle(
   return carrier
     ? { x: carrier.x, y: carrier.y, r: (a.cells + carrier.size / 2) * gridSize }
     : shapeCircle(a, gridSize);
+}
+
+/** Liegt `to` in Reichweite einer Fläche, die per Aktion versetzt wird (gemessen wie das Lineal)? */
+export function inMoveRange(
+  a: Pick<SpellArea, 'x' | 'y' | 'motion'>,
+  to: Point,
+  grid: Pick<Scene, 'gridSize' | 'gridType' | 'gridOffsetX' | 'gridOffsetY'>,
+): boolean {
+  if (a.motion?.kind !== 'action') return false;
+  const offset = { x: grid.gridOffsetX, y: grid.gridOffsetY };
+  const { cells } = measure(a.x, a.y, to.x, to.y, grid.gridSize, 1, grid.gridType, offset);
+  return cells <= a.motion.cells;
+}
+
+/** Neue Stelle einer Fläche, die `cells` Felder vom Wirker weg wandert; genau über ihm bleibt sie. */
+export function driftFrom(
+  a: AreaGeometry,
+  from: Point,
+  cells: number,
+  gridSize: number,
+): { x: number; y: number } {
+  // Abstand zur Mitte der Fläche: Kegel und Linie sind an ihrem Anfang verankert.
+  const c = shapeCircle(a, gridSize);
+  const dx = c.x - from.x;
+  const dy = c.y - from.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return { x: a.x, y: a.y };
+  const k = (cells * gridSize) / len;
+  return { x: Math.round(a.x + dx * k), y: Math.round(a.y + dy * k) };
 }
 
 /** Randpunkte, an denen geprüft wird, ob ein Kreis aus dem Nebel ragt. */
@@ -426,8 +518,9 @@ export function areaTerrain(placed: readonly PlacedArea[], tokenId: string, side
 export function publicAreas(list: readonly SpellArea[] | undefined): SpellArea[] {
   return (list ?? [])
     .filter((a) => !a.hidden)
-    .map((a) => ({
+    .map(({ motion, ...a }) => ({
       ...a,
+      ...(motion && a.authorId !== 'gm' ? { motion } : {}),
       effect: null,
       castId: '',
       caster: a.authorId === 'gm' ? null : a.caster,
