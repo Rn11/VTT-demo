@@ -13,7 +13,7 @@ import type { SceneAudioMap } from './sceneAudio';
 import type { SoundTile } from './soundboard';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
-import type { RollTable } from './tables';
+import type { RollTable, TableProposal } from './tables';
 import type { Clock } from './clocks';
 import type { GameTime } from './gametime';
 import type { TokenBurn } from './torches';
@@ -265,6 +265,8 @@ export interface Stage {
   title: string;
   body: string;
   assetId: string | null;
+  /** Gezeigte Seite, wenn `assetId` eine PDF ist (Spieler bekommen nur diese als Bild), sonst null. */
+  page: number | null;
   /** Gezeigtes Handout (null = Bild aus der Bibliothek). */
   handoutId: string | null;
   /** Empfänger (null = alle). Spieler sehen immer null. */
@@ -375,7 +377,7 @@ export interface Character {
   companionOf?: string;
 }
 
-export type AssetKind = 'image' | 'audio';
+export type AssetKind = 'image' | 'audio' | 'pdf';
 
 export interface Asset {
   id: string;
@@ -414,6 +416,8 @@ export interface Message {
   whisperTo?: string[] | null;
   /** Aufgeteilte Gruppe: nur diese Spieler-IDs lesen mit (nur SL sieht das Feld); null = alle. */
   audience?: string[] | null;
+  /** Bild an einer Ereigniskarte (Zufallstabelle). */
+  image?: string | null;
   /** Angriffswurf mit Zielen, Treffern und Schaden. */
   attack?: AttackResult | null;
   /** Zauber mit Rettungswurf: SG, Ziele und ihre Rettungswürfe. */
@@ -562,5 +566,5 @@ export type ServerMessage =
   /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */
   | { type: 'explored'; sceneId: string; explored: Explored | null }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
-  | { type: 'tableResult'; tableId: string; index: number; hidden: boolean }
+  | ({ type: 'tableResult' } & TableProposal)
   | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

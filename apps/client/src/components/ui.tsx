@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { animationFormat, type Asset, type AssetKind } from '@vtt/shared';
+import { animationFormat, isPdfAsset, PDF_MIME, type Asset, type AssetKind } from '@vtt/shared';
 import { assetUrl, uploadAsset } from '../lib/api';
 import { useGame } from '../lib/store';
 import { switchLang, t } from '../i18n';
@@ -11,6 +11,9 @@ export function useAssets(kind: AssetKind): Asset[] {
 
 /** Kartenbilder und Figuren: auch bewegte (WebM/MP4, animiertes WebP/GIF). */
 export const IMAGE_ACCEPT = 'image/*,video/webm,video/mp4';
+
+/** Handouts und Bühne: zusätzlich PDF. */
+export const HANDOUT_ACCEPT = `${IMAGE_ACCEPT},${PDF_MIME},.pdf`;
 
 /** Knopf, der einen Dateiauswahl-Dialog öffnet und hochlädt. */
 export function UploadButton({
@@ -73,6 +76,7 @@ export function ImagePicker({
   onChange,
   label,
   actions,
+  pdf = false,
 }: {
   value: string | null;
   onChange: (id: string | null) => void;
@@ -80,8 +84,11 @@ export function ImagePicker({
   label?: string;
   /** Ersetzt den Hochladen-Knopf (z. B. mit Zuschnitt). */
   actions?: ReactNode;
+  /** Auch PDFs anbieten (Handouts, Bühne). */
+  pdf?: boolean;
 }) {
   const images = useAssets('image');
+  const pdfs = useAssets('pdf');
   return (
     <div className="image-picker">
       <select
@@ -90,17 +97,17 @@ export function ImagePicker({
         onChange={(e) => onChange(e.target.value || null)}
       >
         <option value="">{t('none')}</option>
-        {images.map((a) => (
+        {(pdf ? [...images, ...pdfs] : images).map((a) => (
           <option key={a.id} value={a.id}>
-            {a.name}
+            {a.kind === 'pdf' ? `${a.name} (PDF)` : a.name}
           </option>
         ))}
       </select>
       {value && <img src={assetUrl(value, true)} alt="" className="thumb-small" />}
       {actions ?? (
         <UploadButton
-          accept={IMAGE_ACCEPT}
-          label={t('uploadImage')}
+          accept={pdf ? HANDOUT_ACCEPT : IMAGE_ACCEPT}
+          label={pdf ? t('uploadImageOrPdf') : t('uploadImage')}
           onUploaded={(a) => onChange(a.id)}
         />
       )}
@@ -108,8 +115,9 @@ export function ImagePicker({
   );
 }
 
-/** Kennzeichen an der Vorschau einer bewegten Datei. */
+/** Kennzeichen an der Vorschau einer bewegten Datei oder PDF. */
 export function AnimatedBadge({ id }: { id: string }) {
+  if (isPdfAsset(id)) return <span className="animated-badge">PDF</span>;
   return animationFormat(id) ? <span className="animated-badge">{t('animated')}</span> : null;
 }
 

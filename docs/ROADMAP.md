@@ -405,10 +405,15 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Flächen und Auren samt Konzentration mit; Flächen von Spielern gehören danach der SL.
 119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
      darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
-120. **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
+120. ✓ **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
      Zustand mit Dauer, Falle einmalig oder wiederkehrend. (offen aus #87) `RE`
-121. **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
+     Umgesetzt: Ziel in jeder Szene des Abenteuers, Spieler folgt seiner Figur, Ankommende verteilen sich auf freie Felder;
+     Zustand samt Runden und Wiederholung am Zugende; wiederkehrend = Betreten und Zugbeginn. Offen: Schaden der Falle
+     automatisch abziehen, ganze Gruppe auf einmal mitnehmen.
+121. ✓ **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
      Text/CSV, Ergebnis mit Bild. (Roll20, Foundry) `TA` `EX`
+     Umgesetzt: gewichtet nach Bereich oder mit eigenem Würfel („2W6“), `[Name]` = Untertabelle, Bild je Eintrag auch auf
+     der Ereigniskarte, Einfügen aus Tabellenkalkulation, CSV und nummeriertem Text. Offen: Einträge abhaken (ohne Zurücklegen).
 122. ✓ **[+] Klangbrett und Ton je Teilgruppe:** Kacheln für Geräusche mit Lautstärke, Farbe und Taste; bei aufgeteilter Gruppe
      hört jeder den Ton seiner Szene. Nach #94. (Owlbear DJinni, offen aus #94) `AU`
      Umgesetzt: bis zu 40 Kacheln im Reiter „Musik“, Umschalt+Buchstabe; Teilgruppe startet mit der Stimmung ihrer Szene,
@@ -420,8 +425,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
 125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
      gezeichnet, unter 1 s, abschaltbar, aus bei „Weniger Bewegung“. (Owlbear Embers, Foundry Sequencer) `KA`
-126. **[+] PDF als Handout:** PDF hochladen, seitenweise zeigen (auch auf der Bühne), Betrachter lokal mitgeliefert und nur bei
+126. ✓ **[+] PDF als Handout:** PDF hochladen, seitenweise zeigen (auch auf der Bühne), Betrachter lokal mitgeliefert und nur bei
      Bedarf geladen. Mit `security-reviewer`. (Owlbear PDF!, Foundry) `LI`
+     Umgesetzt: pdf.js lokal, bis 60 MB. Freigegebenes Handout = ganze PDF; auf der Bühne bekommen Spieler nur die gezeigte
+     Seite als Bild (zeichnet der Browser der SL). Offen: Textsuche, Seitenbereich je Handout.
 127. **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
      man das Stockwerk darunter. Nach #98. (offen aus #98, Foundry Wall Height) `KA` `SI`
 128. **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler

@@ -14,6 +14,7 @@ import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
 import { areaCastShape, areaMoveMessage, areaRemoveMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
+import { PDF_MAX_PAGES } from './pdf';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
 export const DRAWING_MAX_POINTS = 1000;
@@ -122,6 +123,8 @@ export const spellSaveSchema = z
     dc: z.number().int().min(1).max(40).optional(),
   })
   .extend(saveEffectShape());
+/** Seite einer PDF auf der Bühne. */
+export const pdfPage = z.number().int().min(1).max(PDF_MAX_PAGES);
 const shortText = z.string().max(120);
 const longText = z.string().max(20_000);
 const channel = z.enum(['music', 'ambience']);
@@ -312,9 +315,13 @@ export const clientMessage = z.discriminatedUnion('type', [
     handoutId: id.nullable(),
     /** … oder ein Bild aus der Bibliothek. */
     assetId: id.nullable(),
+    /** Bei PDFs: gezeigte Seite (vorher hochgeladen, siehe `pdf.ts` im Server). */
+    page: pdfPage.optional(),
     /** Empfänger (null = alle). */
     playerIds: z.array(id).max(50).nullable(),
   }),
+  /** In der gezeigten PDF blättern; `n` = Nummer der Bühne, damit Verspätetes keine andere trifft. */
+  z.object({ type: z.literal('stage.page'), n: z.number().int(), page: pdfPage }),
   z.object({ type: z.literal('stage.close') }),
 
   // Notizen (nur Spielleiter)

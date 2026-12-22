@@ -18,6 +18,8 @@ import {
   scoresFromRoll,
   type RollResult,
   CodedError,
+  isPdfAsset,
+  type AssetKind,
   WHISPER_GM,
   type ErrorEntity,
   type Combat,
@@ -147,6 +149,7 @@ import {
   removeArea,
   stillHits,
   turnHitsAt,
+  turnTokens,
   moveArea,
   dropAreas,
   type AreaHit,
@@ -161,6 +164,7 @@ import {
   landOnRegions,
   moveOrigin,
   triggerRegions,
+  turnOnRegions,
   type RegionMessage,
   type TriggerCtx,
 } from './regions';
@@ -168,7 +172,7 @@ import { handleSceneCopy } from './sceneCopy';
 import { dissolveSingleFloor, handleFloor, moveToFloor, type FloorMessage } from './floors';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handlePointer, type PointerMessage } from './pointers';
-import { buildStage } from './stage';
+import { buildStage, turnStagePage } from './stage';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
@@ -227,11 +231,16 @@ const notFound = (what: ErrorEntity): never => {
   throw new ActionError('notFound', { what });
 };
 
-function requireAsset(ctx: Ctx, id: string, kind: 'image' | 'audio') {
+function requireAsset(ctx: Ctx, id: string, kind: AssetKind) {
   const a = getAssetRow(ctx.db, id);
-  if (!a || a.adventureId !== ctx.adv.id || a.kind !== kind) notFound(kind);
+  if (!a || a.adventureId !== ctx.adv.id || a.kind !== kind)
+    notFound(kind === 'pdf' ? 'file' : kind);
   return a!;
 }
+
+/** Handouts zeigen ein Bild oder eine PDF. */
+const requireHandoutAsset = (ctx: Ctx, id: string) =>
+  requireAsset(ctx, id, isPdfAsset(id) ? 'pdf' : 'image');
 
 function requirePlayer(ctx: Ctx, id: string | null): void {
   if (id === null) return;
@@ -321,7 +330,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -342,6 +351,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
       msg.reactions ? JSON.stringify(msg.reactions) : null,
       msg.check ? JSON.stringify(msg.check) : null,
       msg.audience ? JSON.stringify(msg.audience) : null,
+      msg.image ?? null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -473,6 +483,17 @@ function triggerAreas(
   if (!adv) return;
   const list = find({ db, advId: adv.id, combat: adv.combat });
   if (list.length) applyAreaHits({ db, rooms, conn: { ...conn, viewer: SERVER_GM }, adv }, list);
+}
+
+/** Zugbeginn: wiederkehrende Fallen unter den Figuren am Zug auslösen. */
+function triggerTurnTraps(db: Db, rooms: Rooms, conn: Conn): void {
+  const adv = getAdventure(db, conn.adventureId);
+  if (!adv) return;
+  const ctx: Ctx = { db, rooms, conn: { ...conn, viewer: SERVER_GM }, adv };
+  for (const t of turnTokens({ db, advId: adv.id, combat: adv.combat })) {
+    const sc = getOne(db, 'scenes', toScene, t.sceneId, adv.id);
+    if (sc) turnOnRegions(regionTriggers(ctx, sc), sc, t);
+  }
 }
 
 /** Zugende: Flächen mit diesem Auslöser treffen, solange der alte Zug noch läuft. */
@@ -697,8 +718,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
-  if (msg.type === 'combat.start' || msg.type === 'combat.next')
+  if (msg.type === 'combat.start' || msg.type === 'combat.next') {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
+    triggerTurnTraps(db, rooms, conn);
+  }
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   if (climber) triggerAreas(db, rooms, conn, (c) => climbHits(c, climber.id, heightOf(climber)));
@@ -1472,12 +1495,11 @@ function runAction(
           turn: adv.combat.active ? combatTurnKey(adv.combat) : null,
           combatantId: counted ? plan.combatant.id : null,
         });
+      // Erst die Strecke speichern: Fallen ändern den Kampfstand (Zustand mit Dauer).
+      const nextCombat = counted ?? dragged;
+      if (nextCombat && nextCombat !== adv.combat) commitCombat(nextCombat);
       if (!msg.drag) enterRegions(ctx, sc, moved, [origin, ...waypoints, to]);
-      if (!plan || !counted) {
-        if (dragged !== adv.combat) saveCombat(db, rooms, advId, dragged);
-        return;
-      }
-      saveCombat(db, rooms, advId, counted);
+      if (!plan || !counted) return;
       // Rückzug: keine Gelegenheitsangriffe bis Zugende.
       if (plan.combatant.disengage) return;
       // Jede Teilstrecke für sich: wer die Reichweite verlässt, provoziert (auch bei Rückkehr).
@@ -1619,7 +1641,7 @@ function runAction(
     }
 
     case 'handout.create': {
-      if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
+      if (msg.assetId) requireHandoutAsset(ctx, msg.assetId);
       const id = newId();
       db.prepare(
         'INSERT INTO handouts (id, adventure_id, title, body, asset_id, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -1629,7 +1651,7 @@ function runAction(
     }
     case 'handout.update': {
       handout(msg.id);
-      if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
+      if (msg.assetId) requireHandoutAsset(ctx, msg.assetId);
       let playerIds: string | undefined;
       if (msg.playerIds) {
         for (const p of msg.playerIds) requirePlayer(ctx, p);
@@ -1657,6 +1679,9 @@ function runAction(
 
     case 'stage.show':
       rooms.setStage(advId, buildStage(db, advId, msg));
+      return;
+    case 'stage.page':
+      rooms.setStage(advId, turnStagePage(rooms.stage(advId), msg.n, msg.page));
       return;
     case 'stage.close':
       rooms.setStage(advId, null);
