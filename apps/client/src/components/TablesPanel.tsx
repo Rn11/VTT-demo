@@ -5,6 +5,7 @@ import { useGame } from '../lib/store';
 import { macroDragProps } from '../lib/macroDrag';
 import { tableMacro } from '../lib/macros';
 import { t } from '../i18n';
+import { useReveal, scrollToItem } from '../lib/reveal';
 import { Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 
@@ -29,7 +30,7 @@ function TableEditor({ table }: { table: RollTable }) {
   const roll = (hidden: boolean) => send({ type: 'table.roll', id: table.id, hidden });
 
   return (
-    <li className="card roll-table" data-testid="roll-table">
+    <li className="card roll-table" data-testid="roll-table" data-item-id={table.id}>
       <div className="grow stack">
         <input
           className="title-input"
@@ -143,6 +144,7 @@ function TableResult({ table, onReroll }: TableResultProps) {
 
 export function TablesPanel() {
   const tables = useGame((s) => s.rollTables);
+  useReveal('tables', scrollToItem);
   const sorted = Object.values(tables).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   return (
     <div className="panel">

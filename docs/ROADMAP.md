@@ -356,8 +356,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
 109. **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
      „überrascht“ (D&D 5e: keine Bewegung/Aktion im ersten Zug, Reaktion erst danach), optional Zug-Timer als Anzeige.
      (Fantasy Grounds, Owlbear Ticker!) `KF`
-110. **[+] Suche und Ordner:** ein Suchfeld (Strg+K) über Szenen, Bögen, Handouts, Notizen, Tabellen und Kompendium, springt
+110. ✓ **[+] Suche und Ordner:** ein Suchfeld (Strg+K) über Szenen, Bögen, Handouts, Notizen, Tabellen und Kompendium, springt
      zum Treffer; Ordner für Handouts und Notizen. Spieler finden nur, was ihr Client ohnehin kennt. (Foundry) `LI`
+     Umgesetzt: Strg+K oder Lupe, auch Kartennotizen, Tagebuch und Texte; Suche läuft im Browser. Ordner als Feld
+     `folder` (eine Ebene, umbenennen/auflösen), Spieler sehen Ordnernamen nie. Offen: Ordner für Szenen und Bögen.
 111. **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
      Auslöser „Zugende“ je Fläche wählbar. Nach #106. (offen aus #88) `RE` `KF`
 112. **[+] Rechte je Spieler:** Schalter aus #99 zusätzlich je Person: wie Gruppe / erlaubt / gesperrt. (offen aus #99,

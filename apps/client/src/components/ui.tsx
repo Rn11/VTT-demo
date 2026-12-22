@@ -150,9 +150,12 @@ export function Modal({
   const titleId = useId();
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  // Beim ersten Rendern merken: danach hat ein Feld mit `autoFocus` den Fokus schon übernommen.
+  const [opener] = useState(() =>
+    document.activeElement instanceof HTMLElement ? document.activeElement : null,
+  );
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    ref.current?.focus();
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current();
       else if (e.key === 'Tab' && ref.current) trapTab(e, ref.current);
@@ -162,7 +165,7 @@ export function Modal({
       window.removeEventListener('keydown', onKey);
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [opener]);
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div

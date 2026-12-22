@@ -3,6 +3,8 @@ import type { Note } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FolderField, FolderList } from './Folders';
+import { useReveal, scrollToItem } from '../lib/reveal';
 import { Section, confirmDelete } from './ui';
 
 function NoteEditor({ note }: { note: Note }) {
@@ -21,7 +23,7 @@ function NoteEditor({ note }: { note: Note }) {
   const saveBody = () => body !== note.body && send({ type: 'note.update', id: note.id, body });
 
   return (
-    <li className="card note">
+    <li className="card note" data-item-id={note.id}>
       <div className="grow stack">
         <input
           className="title-input"
@@ -54,6 +56,12 @@ function NoteEditor({ note }: { note: Note }) {
               ))}
             </select>
           </label>
+          <FolderField
+            kind="note"
+            value={note.folder}
+            onChange={(folder) => send({ type: 'note.update', id: note.id, folder })}
+            commitOnBlur
+          />
           <button
             type="button"
             className="link danger"
@@ -70,6 +78,7 @@ function NoteEditor({ note }: { note: Note }) {
 export function NotesPanel() {
   const notes = Object.values(useGame((s) => s.notes));
   const viewSceneId = useGame((s) => s.viewSceneId);
+  useReveal('notes', scrollToItem);
   // Notizen der gerade bearbeiteten Szene zuerst.
   const sorted = [...notes].sort(
     (a, b) =>
@@ -92,11 +101,9 @@ export function NotesPanel() {
         }
       >
         {notes.length === 0 && <p className="empty">{t('noNotes')}</p>}
-        <ul className="cards">
-          {sorted.map((n) => (
-            <NoteEditor key={n.id} note={n} />
-          ))}
-        </ul>
+        <FolderList kind="note" items={sorted}>
+          {(n) => <NoteEditor key={n.id} note={n} />}
+        </FolderList>
       </Section>
     </div>
   );

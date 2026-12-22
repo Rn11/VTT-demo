@@ -21,8 +21,15 @@ import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
 import { LanguageToggle, Modal } from '../components/ui';
 import { CHAT_INPUT_ID } from '../components/LogPanel';
+import { SearchDialog } from '../components/SearchDialog';
 import { Welcome } from '../components/Welcome';
-import { historyKeyFor, isTypingTarget, nextTabIndex, shortcutFor } from '../lib/shortcuts';
+import {
+  historyKeyFor,
+  isSearchKey,
+  isTypingTarget,
+  nextTabIndex,
+  shortcutFor,
+} from '../lib/shortcuts';
 import { LogPanel } from '../components/LogPanel';
 import { HandoutsPanel } from '../components/HandoutsPanel';
 import { CharactersPanel } from '../components/CharactersPanel';
@@ -166,7 +173,15 @@ function SpectatorControls({ wide, onWide }: { wide: boolean; onWide: (on: boole
   );
 }
 
-function TopBar({ onHelp, extra }: { onHelp: () => void; extra?: ReactNode }) {
+function TopBar({
+  onHelp,
+  onSearch,
+  extra,
+}: {
+  onHelp: () => void;
+  onSearch: () => void;
+  extra?: ReactNode;
+}) {
   const adventure = useGame((s) => s.adventure);
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
@@ -260,6 +275,15 @@ function TopBar({ onHelp, extra }: { onHelp: () => void; extra?: ReactNode }) {
         </button>
       )}
       {extra}
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label={t('searchOpen')}
+        title={`${t('searchOpen')} (${t('searchKeys')})`}
+        onClick={onSearch}
+      >
+        <Icon name="search" size={20} />
+      </button>
       <MoreMenu onHelp={onHelp} />
     </header>
   );
@@ -272,6 +296,7 @@ function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () =>
     ['← → Home End', 'keysTabArrows'],
     ['Umschalt+1 – 0', 'keysMacros'],
     ['/', 'keysChat'],
+    ['Strg+K', 'keysSearch'],
     ['Strg+Z / Strg+Y', 'keysUndo'],
     ['Umschalt+Ziehen', 'keysLasso'],
     ['Strg+C / Strg+V', 'keysCopy'],
@@ -432,6 +457,9 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const [tour, setTour] = useState(false);
   const spectator = useSpectator();
   const [wide, setWide] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const openSearch = useCallback(() => setSearching(true), []);
+  const online = access === 'ok' && (status === 'online' || status === 'offline');
   const endTour = useCallback(() => setTour(false), []);
 
   useEffect(() => {
@@ -460,6 +488,18 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   }, [access, adventureId]);
 
   useEffect(() => {
+    if (!online) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isSearchKey(e)) return;
+      // Immer abfangen: sonst springt der Browser in seine eigene Suchleiste.
+      e.preventDefault();
+      if (!document.querySelector('[aria-modal="true"]')) openSearch();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [online, openSearch]);
+
+  useEffect(() => {
     document.title = name ? `${name} – ${t('appName')}` : t('appName');
   }, [name]);
 
@@ -474,6 +514,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
     <div className="table">
       <TopBar
         onHelp={openHelp}
+        onSearch={openSearch}
         extra={spectator && <SpectatorControls wide={wide} onWide={setWide} />}
       />
       <main className="table-main">
@@ -491,6 +532,10 @@ export function TablePage({ adventureId }: { adventureId: string }) {
             setTour(true);
           }}
         />
+      )}
+      {searching && (
+        // Treffer liegen in der Seitenleiste: „Nur Karte“ dafür beenden.
+        <SearchDialog onClose={() => setSearching(false)} onOpen={() => setWide(false)} />
       )}
       <Errors />
     </div>
