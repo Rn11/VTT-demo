@@ -34,6 +34,23 @@ describe('Gruppe ziehen', () => {
     expect(groupCrossesWall(group, tokens.a, down, wall)).toBe(true);
     expect(groupCrossesWall(group.slice(0, 1), tokens.a, down, wall)).toBe(false);
   });
+
+  it('prüft jede Figur in ihrer Höhe: Fliegende kommen über niedrige Wände', () => {
+    const flying = { ...tokens, a: { ...tokens.a, elevation: 2 } };
+    const low: Wall[] = [[0, 150, 400, 150, 2]];
+    const down = { x: 100, y: 200 };
+    const alone = dragGroup('a', ['a'], flying, () => true);
+    expect(alone).toEqual([{ id: 'a', ox: 0, oy: 0, up: 2 }]);
+    expect(groupCrossesWall(alone, tokens.a, down, low)).toBe(false);
+    expect(
+      groupCrossesWall(
+        dragGroup('a', [], tokens, () => true),
+        tokens.a,
+        down,
+        low,
+      ),
+    ).toBe(true);
+  });
 });
 
 describe('Rahmenauswahl', () => {

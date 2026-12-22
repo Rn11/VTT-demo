@@ -1,0 +1,225 @@
+import { z } from 'zod';
+import { crValue, monsterQuickRolls, monsterSheetValues, monsterSize } from './compendium';
+import type { CompendiumEntry, MonsterStats } from './compendium';
+import { exhaustionHpClamp } from './exhaustion';
+import { parseClasses } from './levelup';
+import { flyMeters } from './movement';
+import { SENSES } from './lighting';
+import { abilityModifier, fieldNumber, getTemplate } from './sheets';
+import type { Character, QuickRoll, SheetItem } from './types';
+import { characterLevel } from './upcast';
+
+/**
+ * Gestalt wechseln (D&D 5e): Tiergestalt und Verwandlung legen die Werte eines Kompendium-Monsters
+ * über den Bogen. Der Bogen bleibt derselbe (Name, Klasse, Zauberplätze, Münzen, EP laufen weiter);
+ * nur die ersetzten Felder werden gemerkt und kommen beim Zurückverwandeln wieder.
+ *
+ * - `wild` (Tiergestalt): geistige Attribute, Übungen und Klassenmerkmale bleiben.
+ * - `polymorph` (Verwandlung): alles kommt vom Monster.
+ */
+export const FORM_MODES = ['wild', 'polymorph'] as const;
+export type FormMode = (typeof FORM_MODES)[number];
+
+/** Bogenvorlage, die Gestalten kennt. */
+export const FORM_TEMPLATE = 'dnd5e';
+
+/** Laufende Gestalt am Bogen. */
+export interface CharacterForm {
+  mode: FormMode;
+  entryId: string;
+  name: string;
+  /** Eigene Trefferpunkte, die unter der Gestalt warten; null = Bogen ohne TP. */
+  hp: number | null;
+  hpMax: number | null;
+}
+
+/** Gemerkter Teil des eigenen Bogens; null = Feld war nicht gesetzt. */
+export interface SavedSheet {
+  values: Record<string, string | number | boolean | null>;
+  quickRolls: QuickRoll[];
+  items: SheetItem[];
+}
+
+type Values = Character['values'];
+type Sheet = Pick<Character, 'values' | 'quickRolls' | 'items'>;
+
+const id = z.string().min(1).max(64);
+
+export const formMessages = [
+  /** Gestalt annehmen (Besitzer: erlaubte Tiere, SL: jedes D&D-Monster). */
+  z.object({
+    type: z.literal('form.take'),
+    characterId: id,
+    entryId: id,
+    mode: z.enum(FORM_MODES),
+    lang: z.enum(['de', 'en']).optional(),
+  }),
+  /** Zurückverwandeln (Besitzer oder SL). */
+  z.object({ type: z.literal('form.end'), characterId: id }),
+] as const;
+
+const WILD_SHAPE = /^(tiergestalt|wild shape)/i;
+const POLYMORPH = /^(verwandlung|wahre verwandlung|gestaltwandel|(true )?polymorph|shapechange)\b/i;
+
+/** Eintrag „Tiergestalt“ mit Nutzungen im Bogen (wird beim Verwandeln verbraucht). */
+export const wildShapeItem = (items: readonly SheetItem[]): SheetItem | undefined =>
+  items.find((it) => WILD_SHAPE.test(it.name.trim()) && it.usesMax !== null);
+
+const druidOf = (values: Values) =>
+  typeof values['class'] === 'string'
+    ? parseClasses(values['class']).find((p) => p.key === 'druid')
+    : undefined;
+
+/** Höchster HG der Tiergestalt; Zirkel des Mondes darf früher stärkere Tiere. 0 = keine Tiergestalt. */
+export function wildShapeCr(values: Values): number {
+  const druid = druidOf(values);
+  if (!druid || druid.level < 2) return 0;
+  const moon = /\bmond(es)?\b|\bmoon\b/i.test(`${druid.label} ${values['features'] ?? ''}`);
+  if (moon) return Math.max(1, Math.floor(druid.level / 3));
+  return druid.level >= 8 ? 1 : druid.level >= 4 ? 0.5 : 0.25;
+}
+
+/** Womit sich ein Spieler selbst verwandeln darf: Druide ab Stufe 2, Zauber „Verwandlung“ im Bogen. */
+export function formModes(c: Pick<Character, 'templateId' | 'values' | 'items'>): FormMode[] {
+  if (c.templateId !== FORM_TEMPLATE) return [];
+  return FORM_MODES.filter((mode) =>
+    mode === 'wild'
+      ? wildShapeCr(c.values) > 0
+      : c.items.some((it) => it.kind === 'ability' && POLYMORPH.test(it.name.trim())),
+  );
+}
+
+const isBeast = (m: MonsterStats): boolean => /\btier\b|\bbeast\b/i.test(m.type);
+
+/** Darf ein Spieler mit diesem Bogen diese Gestalt annehmen? (Die SL darf jedes Monster.) */
+export function mayTakeForm(
+  c: Pick<Character, 'templateId' | 'values' | 'items'>,
+  entry: Pick<CompendiumEntry, 'monster' | 'source'>,
+  mode: FormMode,
+): boolean {
+  const m = entry.monster;
+  // Eigene Monster der SL kennt der Spieler nicht.
+  if (!m || entry.source === 'custom' || !isBeast(m) || !formModes(c).includes(mode)) return false;
+  const cr = crValue(m.cr);
+  if (mode === 'polymorph') return cr <= characterLevel(c.values);
+  const level = druidOf(c.values)?.level ?? 0;
+  if (level < 8 && flyMeters(m.speedNote) > 0) return false;
+  if (level < 4 && /schwimm|swim/i.test(m.speedNote)) return false;
+  return cr <= wildShapeCr(c.values);
+}
+
+const PHYSICAL = ['str', 'dex', 'con'] as const;
+const MENTAL = ['int', 'wis', 'cha'] as const;
+
+/** Felder, die jede Gestalt ersetzt (dazu Attribute und Boni). */
+const FORM_FIELDS = [
+  'ac',
+  'speed',
+  'flySpeed',
+  ...SENSES,
+  'hp',
+  'hpMax',
+  'skills',
+  'attacks',
+  'features',
+  'dmgResist',
+  'dmgImmune',
+  'dmgVuln',
+] as const;
+
+const EMPTY_NUMBERS: ReadonlySet<string> = new Set(['flySpeed', ...SENSES]);
+
+/** Rettungswürfe, Fertigkeiten, Initiative: Felder mit Grundattribut. */
+const bonusFields = (): { key: string; base: string }[] =>
+  getTemplate(FORM_TEMPLATE).sections.flatMap((s) =>
+    s.fields.flatMap((f) => (f.base ? [{ key: f.key, base: f.base }] : [])),
+  );
+
+/**
+ * Tiergestalt: eigene Übung mit dem neuen Attribut, der höhere Bonus zählt. Leeres Feld heißt
+ * „folgt dem Attribut“ und bleibt leer, solange das Tier nicht besser ist.
+ */
+function wildBonus(own: unknown, oldMod: number, newMod: number, monster: unknown): number | '' {
+  const typed = fieldNumber(own);
+  const mine = typed === null ? newMod : typed - oldMod + newMod;
+  const best = Math.max(mine, fieldNumber(monster) ?? -Infinity);
+  return typed === null && best === newMod ? '' : best;
+}
+
+const modOf = (values: Values, ability: string): number => {
+  const n = fieldNumber(values[ability]);
+  return n === null ? 0 : abilityModifier(n);
+};
+
+/** Behält diese Gestalt den Eintrag? Tiergestalt: Klassenmerkmale ja, Zauber und Ausrüstung nein. */
+const keepsItem = (mode: FormMode, it: SheetItem): boolean =>
+  mode === 'wild' && it.kind === 'ability' && it.level === undefined;
+
+export interface TakenForm extends Sheet {
+  saved: SavedSheet;
+  size: number;
+}
+
+/** Bogen in Gestalt des Monsters samt gemerktem eigenem Teil. */
+export function takeForm(
+  c: Sheet,
+  monster: MonsterStats,
+  mode: FormMode,
+  lang: 'de' | 'en' = 'de',
+): TakenForm {
+  const from = monsterSheetValues(monster, '', lang);
+  const abilities = mode === 'wild' ? PHYSICAL : [...PHYSICAL, ...MENTAL];
+  const taken: Values = { acAuto: false };
+  for (const key of abilities) taken[key] = from[key]!;
+  for (const key of FORM_FIELDS) taken[key] = from[key] ?? (EMPTY_NUMBERS.has(key) ? 0 : '');
+  if (mode === 'wild' && c.values['features'])
+    taken['features'] = [from['features'], c.values['features']].filter(Boolean).join('\n\n');
+  const shaped = { ...c.values, ...taken };
+  for (const { key, base } of bonusFields())
+    taken[key] =
+      mode === 'wild'
+        ? wildBonus(c.values[key], modOf(c.values, base), modOf(shaped, base), from[key])
+        : (from[key] ?? '');
+  const values = { ...c.values, ...taken };
+  return {
+    // Erschöpfung ab Stufe 4 halbiert auch das TP-Maximum der Gestalt.
+    values: { ...values, ...exhaustionHpClamp(values) },
+    quickRolls: monsterQuickRolls(monster),
+    items: c.items.filter((it) => keepsItem(mode, it)),
+    saved: {
+      values: Object.fromEntries(Object.keys(taken).map((k) => [k, c.values[k] ?? null])),
+      quickRolls: c.quickRolls,
+      items: c.items,
+    },
+    size: monsterSize(monster.type),
+  };
+}
+
+/** Einträge zusammenführen: Gemerktes in alter Reihenfolge, Behaltenes mit heutigem Stand, Neues hinten. */
+function mergeItems(now: readonly SheetItem[], saved: SavedSheet, mode: FormMode): SheetItem[] {
+  const rest = [...now];
+  const back = saved.items.flatMap((it) => {
+    if (!keepsItem(mode, it)) return [it];
+    const i = rest.findIndex((x) => x.kind === it.kind && x.name === it.name);
+    // In der Gestalt entfernt: bleibt weg.
+    return i < 0 ? [] : rest.splice(i, 1);
+  });
+  return [...back, ...rest];
+}
+
+/** Eigener Bogen nach dem Zurückverwandeln; `excess` = Schaden, der über die Gestalt hinausging. */
+export function endForm(c: Sheet, saved: SavedSheet, mode: FormMode, excess = 0): Sheet {
+  const kept = Object.entries(c.values).filter(([k]) => !Object.hasOwn(saved.values, k));
+  const own = Object.entries(saved.values).filter(
+    (e): e is [string, string | number | boolean] => e[1] !== null,
+  );
+  const values: Values = Object.fromEntries([...kept, ...own]);
+  const hp = fieldNumber(values['hp']);
+  if (hp !== null && excess > 0) values['hp'] = Math.min(hp, Math.max(0, hp - excess));
+  return {
+    // Erschöpfung kann inzwischen gestiegen sein.
+    values: { ...values, ...exhaustionHpClamp(values) },
+    quickRolls: saved.quickRolls,
+    items: mergeItems(c.items, saved, mode),
+  };
+}

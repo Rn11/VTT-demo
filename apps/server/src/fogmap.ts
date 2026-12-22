@@ -4,6 +4,7 @@ import {
   exploredBytes,
   sightReach,
   visibilityPolygon,
+  wallsFor,
   type DarkView,
   type Explored,
   type Fog,
@@ -52,8 +53,15 @@ export function fogMaskSvg(
 ): string {
   const sx = w / scene.mapWidth;
   const sy = h / scene.mapHeight;
+  const polys = fogShapesSvg(fog);
+  const base = fog.enabled ? '#000' : '#fff';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${base}"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}</g></svg>`;
+}
+
+/** Nebelformen in Kartenkoordinaten: weiß = aufgedeckt, schwarz = verdeckt. */
+export function fogShapesSvg(fog: Fog): string {
   const shapes = fog.enabled ? fog.shapes : [];
-  const polys = shapes
+  return shapes
     .map((s) => {
       const pts: string[] = [];
       for (let i = 0; i + 1 < s.points.length; i += 2)
@@ -63,11 +71,9 @@ export function fogMaskSvg(
       return `<polygon points="${pts.join(' ')}" fill="${fill}" fill-rule="evenodd"/>`;
     })
     .join('');
-  const base = fog.enabled ? '#000' : '#fff';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${base}"/><g transform="scale(${sx.toFixed(6)} ${sy.toFixed(6)})">${polys}</g></svg>`;
 }
 
-const polygonSvg = (pts: readonly number[]): string => {
+export const polygonSvg = (pts: readonly number[]): string => {
   const out: string[] = [];
   for (let i = 0; i + 1 < pts.length; i += 2) out.push(`${coord(pts[i]!)},${coord(pts[i + 1]!)}`);
   return `<polygon points="${out.join(' ')}"/>`;
@@ -99,22 +105,35 @@ export function maskLayers(
 ): string[] {
   const out = fog.enabled || !dark ? [fogMaskSvg(fog, scene, w, h)] : [];
   if (!dark) return out;
-  const lit = dark.lights
+  out.push(layerSvg(litSvg(dark), scene, w, h));
+  const seen = seenSvg(dark, scene);
+  if (seen !== null) out.push(layerSvg(seen, scene, w, h));
+  return out;
+}
+
+export const circleSvg = (c: { x: number; y: number; r: number }): string =>
+  `<circle cx="${coord(c.x)}" cy="${coord(c.y)}" r="${coord(c.r)}"/>`;
+
+/** Beleuchtete Bereiche, an Wänden abgeschnitten. */
+export const litSvg = (dark: DarkView): string =>
+  dark.lights
     .map((c) =>
       dark.walls.length
-        ? polygonSvg(visibilityPolygon(c.x, c.y, c.r, dark.walls))
-        : `<circle cx="${coord(c.x)}" cy="${coord(c.y)}" r="${coord(c.r)}"/>`,
+        ? polygonSvg(visibilityPolygon(c.x, c.y, c.r, wallsFor(dark.walls, c)))
+        : circleSvg(c),
     )
     .join('');
-  out.push(layerSvg(lit, scene, w, h));
-  if (dark.eyes.length && dark.walls.length) {
-    const reach = sightReach(scene);
-    const seen = dark.eyes
-      .map((e) => polygonSvg(visibilityPolygon(e.x, e.y, reach, dark.walls)))
-      .join('');
-    out.push(layerSvg(seen, scene, w, h));
-  }
-  return out;
+
+/** Sichtbereiche der Augen; null = keine Einschränkung. */
+export function seenSvg(
+  dark: Pick<DarkView, 'eyes' | 'walls'>,
+  scene: Pick<Scene, 'mapWidth' | 'mapHeight'>,
+): string | null {
+  if (!dark.eyes.length || !dark.walls.length) return null;
+  const reach = sightReach(scene);
+  return dark.eyes
+    .map((e) => polygonSvg(visibilityPolygon(e.x, e.y, reach, wallsFor(dark.walls, e))))
+    .join('');
 }
 
 /** Dekodierte, auf Schwarz geplättete Karte (Rohpixel). Dekodieren kostet bei großen Karten Sekunden. */
@@ -265,6 +284,26 @@ function remember(key: string, buf: Buffer): void {
   }
 }
 
+/** Fertiges Bild aus dem Cache; gleichzeitige Anfragen teilen sich eine Berechnung. */
+export function cachedImage(key: string, make: () => Promise<Buffer>): Promise<Buffer> {
+  const hit = cache.get(key);
+  if (hit) {
+    cache.delete(key);
+    cache.set(key, hit);
+    return Promise.resolve(hit);
+  }
+  const inFlight = pending.get(key);
+  if (inFlight) return inFlight;
+  const p = limited(make)
+    .then((buf) => {
+      remember(key, buf);
+      return buf;
+    })
+    .finally(() => pending.delete(key));
+  pending.set(key, p);
+  return p;
+}
+
 /** Vernebeltes Kartenbild (Cache je Datei + vollständigem Nebelstand). */
 export function foggedMap(
   file: string,
@@ -277,42 +316,16 @@ export function foggedMap(
   const fogPart = fog.enabled ? JSON.stringify(fog.shapes) : 'off';
   const exploredPart = dark && explored ? explored.bits : '';
   const key = `${file}|${maxEdge}|${scene.mapWidth}x${scene.mapHeight}|${fogPart}|${JSON.stringify(dark)}|${exploredPart}`;
-  const hit = cache.get(key);
-  if (hit) {
-    cache.delete(key);
-    cache.set(key, hit);
-    return Promise.resolve(hit);
-  }
-  const inFlight = pending.get(key);
-  if (inFlight) return inFlight;
-  const p = limited(() => render(file, fog, scene, maxEdge, dark, explored))
-    .then((buf) => {
-      remember(key, buf);
-      return buf;
-    })
-    .finally(() => pending.delete(key));
-  pending.set(key, p);
-  return p;
+  return cachedImage(key, () => render(file, fog, scene, maxEdge, dark, explored));
 }
 
 /** Verkleinerte Fassung eines Bildes für Geräte mit kleiner Höchst-Texturgröße (gleicher Cache). */
 export function resizedImage(file: string, maxEdge: number): Promise<Buffer> {
   const key = `${file}|${maxEdge}|resized`;
-  const hit = cache.get(key);
-  if (hit) return Promise.resolve(hit);
-  const inFlight = pending.get(key);
-  if (inFlight) return inFlight;
-  const p = limited(() =>
+  return cachedImage(key, () =>
     sharp(file)
       .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 85 })
       .toBuffer(),
-  )
-    .then((buf) => {
-      remember(key, buf);
-      return buf;
-    })
-    .finally(() => pending.delete(key));
-  pending.set(key, p);
-  return p;
+  );
 }

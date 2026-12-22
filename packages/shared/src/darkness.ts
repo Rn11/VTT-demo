@@ -1,9 +1,15 @@
 import type { Scene, Token } from './types';
 import { pointInPolygon } from './fog';
-import { heightGap, radiusAtHeight } from './height';
+import { heightGap, radiusAtHeight, sightHeight } from './height';
 import { inDarkZone } from './magicDarkness';
 import { seesThrough } from './rights';
-import { blockingWalls, distanceToSegment, visibilityPolygon, type Wall } from './walls';
+import {
+  blockingWalls,
+  distanceToSegment,
+  visibilityPolygon,
+  wallsAbove,
+  type Wall,
+} from './walls';
 
 /**
  * Ab dieser Dunkelheit brennt der Server sie für Spieler ins Kartenbild ein: Unbeleuchtetes wird
@@ -17,10 +23,26 @@ export interface LitCircle {
   x: number;
   y: number;
   r: number;
+  /** Höhe in Feldern, aus der es über niedrige Wände scheint (nur gesetzt, wenn es solche gibt). */
+  up?: number;
 }
 
 export const isDarkBurned = (scene: Pick<Scene, 'darkness'>): boolean =>
   scene.darkness >= DARK_BURN_MIN;
+
+/** Höhe der Quelle (oder des höheren Ziels), soweit sie über niedrige Wände reicht. */
+function upOf(
+  t: Pick<Token, 'elevation'>,
+  height: number | undefined,
+  low: boolean,
+): { up?: number } {
+  const up = low ? sightHeight(t, { elevation: height }) : 0;
+  return up > 0 ? { up } : {};
+}
+
+/** Wände, die Licht oder Blick aus dieser Quelle aufhalten. */
+export const wallsFor = (walls: readonly Wall[], source: { up?: number }): readonly Wall[] =>
+  wallsAbove(walls, source.up ?? 0);
 
 /** Radius einer Quelle in Zielhöhe (ohne Höhe: unverändert). */
 const reachAt = (
@@ -41,13 +63,20 @@ export function litCircles(
   scene: Pick<Scene, 'id' | 'gridSize'> & Partial<Pick<Scene, 'darkZones'>>,
   tokens: readonly Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light' | 'elevation'>[],
   height?: number,
+  low = false,
 ): LitCircle[] {
   const out: LitCircle[] = [];
   for (const t of tokens) {
     if (t.sceneId !== scene.id || t.light <= 0 || inDarkZone(scene, t.x, t.y)) continue;
     const bright = t.light * scene.gridSize + (t.size * scene.gridSize) / 2;
     const r = reachAt(t, 2 * bright, height, scene.gridSize);
-    if (r > 0) out.push({ x: Math.round(t.x), y: Math.round(t.y), r: Math.round(r) });
+    if (r > 0)
+      out.push({
+        x: Math.round(t.x),
+        y: Math.round(t.y),
+        r: Math.round(r),
+        ...upOf(t, height, low),
+      });
   }
   return out.sort((a, b) => a.x - b.x || a.y - b.y || a.r - b.r);
 }
@@ -60,7 +89,7 @@ export interface DarkView {
   lights: LitCircle[];
   walls: Wall[];
   /** Eigene Figuren; nur bei Wänden, sonst sieht der Spieler alles Beleuchtete. */
-  eyes: { x: number; y: number }[];
+  eyes: { x: number; y: number; up?: number }[];
 }
 
 /** Figur mit Sinnen, die ins Dunkel reichen (neue Sinne optional für ältere Aufrufer). */
@@ -81,6 +110,7 @@ export function darkvisionCircles(
   tokens: readonly SensingToken[],
   playerId: string,
   height?: number,
+  low = false,
 ): LitCircle[] {
   const out: LitCircle[] = [];
   for (const t of tokens) {
@@ -88,7 +118,13 @@ export function darkvisionCircles(
     if (t.sceneId !== scene.id || !seesThrough(t.ownerPlayerId, playerId) || !(reach > 0)) continue;
     const full = reach * scene.gridSize + (t.size * scene.gridSize) / 2;
     const r = reachAt(t, full, height, scene.gridSize);
-    if (r > 0) out.push({ x: Math.round(t.x), y: Math.round(t.y), r: Math.round(r) });
+    if (r > 0)
+      out.push({
+        x: Math.round(t.x),
+        y: Math.round(t.y),
+        r: Math.round(r),
+        ...upOf(t, height, low),
+      });
   }
   return out;
 }
@@ -100,15 +136,16 @@ export function darkView(
   height?: number,
 ): DarkView {
   const walls = blockingWalls(scene.walls, scene.doors);
+  const low = walls.some((w) => w[4] !== undefined);
   const eyes = walls.length
     ? tokens
         .filter((t) => t.sceneId === scene.id && seesThrough(t.ownerPlayerId, playerId))
-        .map((t) => ({ x: Math.round(t.x), y: Math.round(t.y) }))
+        .map((t) => ({ x: Math.round(t.x), y: Math.round(t.y), ...upOf(t, height, low) }))
         .sort((a, b) => a.x - b.x || a.y - b.y)
     : [];
   const lights = [
-    ...litCircles(scene, tokens, height),
-    ...darkvisionCircles(scene, tokens, playerId, height),
+    ...litCircles(scene, tokens, height, low),
+    ...darkvisionCircles(scene, tokens, playerId, height, low),
   ].sort((a, b) => a.x - b.x || a.y - b.y || a.r - b.r);
   return { lights, walls, eyes };
 }
@@ -150,7 +187,7 @@ export function darkSight(view: DarkView, reach: number): DarkSight {
   const walled = view.walls.length > 0;
   const lit = view.lights.map((c) => ({
     ...c,
-    poly: walled ? visibilityPolygon(c.x, c.y, c.r, view.walls) : null,
+    poly: walled ? visibilityPolygon(c.x, c.y, c.r, wallsFor(view.walls, c)) : null,
   }));
   const seen =
     walled && view.eyes.length
@@ -158,7 +195,7 @@ export function darkSight(view: DarkView, reach: number): DarkSight {
           x: e.x,
           y: e.y,
           r: reach,
-          poly: visibilityPolygon(e.x, e.y, reach, view.walls),
+          poly: visibilityPolygon(e.x, e.y, reach, wallsFor(view.walls, e)),
         }))
       : null;
   return { lit, seen };

@@ -425,16 +425,22 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Anzahl, SL kann es entfernen. Mit `security-reviewer`. (offen aus #97) `FI` `BO`
      Umgesetzt: Feld `portrait` am Charakter, ein Bild je Bogen (2 MB, 512 px, ohne Metadaten), gilt auch für verknüpfte
      Figuren ohne eigenes SL-Bild; Besitzer und SL ändern oder entfernen es.
-124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
+124. ✓ **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
-125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
+     Umgesetzt (D&D 5e): Abschnitt „Gestalt wechseln“ im Bogen. Tiergestalt behält Geist, Übungen und Merkmale (HG nach
+     Druidenstufe), Verwandlung ersetzt alles; SL jedes Monster. Offen: Dauer und Ende mit der Konzentration des Wirkers.
+125. ✓ **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
      gezeichnet, unter 1 s, abschaltbar, aus bei „Weniger Bewegung“. (Owlbear Embers, Foundry Sequencer) `KA`
+     Umgesetzt: zehn Schadensarten und Heilung auf Figuren (Treffer, Rettungswurf, gestiegene TP), dazu frisch gewirkte
+     Flächen und Auren in ihrer Form; Schalter je Gerät. Waffenschaden bewusst ohne Effekt. Offen: Geschoss vom Wirker zum Ziel.
 126. ✓ **[+] PDF als Handout:** PDF hochladen, seitenweise zeigen (auch auf der Bühne), Betrachter lokal mitgeliefert und nur bei
      Bedarf geladen. Mit `security-reviewer`. (Owlbear PDF!, Foundry) `LI`
      Umgesetzt: pdf.js lokal, bis 60 MB. Freigegebenes Handout = ganze PDF; auf der Bühne bekommen Spieler nur die gezeigte
      Seite als Bild (zeichnet der Browser der SL). Offen: Textsuche, Seitenbereich je Handout.
-127. **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
+127. ✓ **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
      man das Stockwerk darunter. Nach #98. (offen aus #98, Foundry Wall Height) `KA` `SI`
+     Umgesetzt: Höhe je Wand und Tür (leer = bis zur Decke), gilt für Bewegung, Sicht, Licht und Deckung; Region „Öffnung im
+     Boden“ zeigt Karte und Figuren darunter, vom Server zugeschnitten. Offen: Hineinfallen, Blick über zwei Stockwerke.
 128. ✓ **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
      Umgesetzt: Vorlagen Erde und Fantasy, Schaltjahre, bis zu vier Monde, jährliche Einträge; Vorstellen meldet erreichte
@@ -450,7 +456,9 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: Serie rückt nach jeder Sitzung von selbst weiter (Ortszeit der SL, auch nach der Zeitumstellung), einzelne
      Termine verschieben oder ausfallen lassen; Stimmen je Vorschlag werden beim Übernehmen zu Antworten. Offen:
      Kalenderdatei enthält nur den nächsten Termin, nicht die ganze Serie.
-132. **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+132. ✓ **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+     Umgesetzt: laufen stumm in Schleife, mit Pause und bei Videos mit Tonspur „Videoton an“ (jeder für sich). „Weniger
+     Bewegung“ und Grafik „Niedrig“ starten mit dem Standbild. Offen: Video für alle gleichzeitig starten.
 
 ### Parallel bauen
 
@@ -478,5 +486,104 @@ Fahrplan: jeder Thread ändert nur seinen eigenen Punkt.
 
 Weiter bewusst nicht: Marktplatz, Sprach-/Videochat, 3D-Tisch, Fremd-Erweiterungen, Bluetooth-Würfel, Import von fremden
 Bogen-Diensten (externer Server).
+
+## Phase 8: Dritte Runde Abgleich mit anderen VTTs (Recherche 2026-12-22)
+
+Abgeglichen mit Roll20 (Änderungen bis Dezember 2026), Foundry VTT v14 samt verbreiteter Module, den Owlbear-Rodeo-Erweiterungen
+und D&D Beyond Maps, dazu die offenen Reste aus Phase 6 und 7. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung, Effekte
+dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
+
+133. **[+] Schaden zurücknehmen:** angewendeter Schaden und Heilung im Protokoll mit einem Klick zurück (LP, temporäre LP,
+     Zustände, Konzentration, Todesrettung wie vorher); Fallenschaden auf Wunsch automatisch abziehen. (offen aus #90, #120,
+     Foundry Chat-Karten) `AN`
+134. **[+] Mehr Zauber im Kompendium:** SRD-5.1-Zauber der Grade 0–5 vervollständigen (heute 33), mit Wurf, Rettung, Zustand,
+     Dauer, Klassenliste, deutsch und englisch; Erstellung, Aufstieg und Vorbereiten bieten sie von selbst an. (Roll20,
+     D&D Beyond) `KO`
+135. **[+] Objekte auf der Karte:** Bilder unter den Figuren ablegen (Möbel, Wagen, eingestürzte Decke): drehen, skalieren,
+     sperren, verborgen oder sichtbar, per Klick zwischen zwei Bildern wechseln. Nach #129. (Owlbear Props, Foundry Tiles,
+     Roll20 Karten-Ebene) `KA` `SZ`
+136. **[+] Inspiration und Wiederwurf:** Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll einsetzen, Server
+     würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. (Foundry, D&D Beyond) `WÜ`
+137. **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
+     Server laden, dazu Druckansicht. Einlesen erlaubt die SL. Mit `security-reviewer`. (Roll20 Characters) `BO` `EX`
+138. **[+] Mehr Monster im Kompendium:** SRD-5.1-Monster bis HG 10 und die häufigsten darüber (heute 29), mit Angriffen,
+     Zusatzwirkungen, Sinnen, Abwehr; Suche nach HG und Art; Porträts aus den vorhandenen Motiven. (Roll20, Foundry) `KO`
+139. **[+] Feste Lichtquellen:** Licht ohne Figur auf der Karte (Kerze, Wandfackel, Kamin, Mondstrahl): Radius, Farbe, an/aus,
+     dezentes Flackern; zählt für Sicht und Lichtregeln. Ersetzt die Lichtfiguren
+     des Universal-VTT-Imports, Fackeln aus dem Baukasten leuchten. Nach #129. (Foundry, Roll20 Lighting) `KA` `SI`
+140. **[+] Was Spieler über Gegner wissen:** statt LP-Zahlen auf Wunsch nur „unverletzt / angeschlagen / schwer verletzt“; SL gibt
+     Bild, Name, RK oder Abwehr eines Monsters einzeln frei, bis dahin „Unbekannt“. (D&D Beyond Monster Reveals, Owlbear Token
+     Anonymizer, Foundry Health Estimate) `FI` `SI`
+141. **[+] Zug verzögern, Hort und Verstärkung:** Zug nach hinten schieben (einfache Hausregel, SL schaltet frei), Hortaktion bei
+     Initiative 20, Begegnung in Wellen (Verstärkung ab Runde X). (Fantasy Grounds, Foundry) `KF`
+142. **[+] Als App auf dem Handy:** auf den Startbildschirm legen, Vollbild, Bildschirm bleibt an, Hinweis „Du bist am Zug“ und
+     „Probe offen“ mit Ton/Vibration oder Browser-Meldung, solange der Tisch offen ist. Kein Push-Dienst. (Roll20 Companion) `OB`
+143. **[+] Gegenstände weitergeben:** aus dem eigenen Bogen an einen anderen Charakter oder die Gruppe geben, Empfänger nimmt an;
+     Waffen-, Rüstungs- und Zauberwerte wandern mit, auch bei Beute. (offen aus #115, Foundry Item Piles) `GR` `BO`
+144. **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
+     Tipp auf einen Zustand erklärt ihn. Eigene Texte bzw. SRD. (Owlbear DM Screen) `LI`
+145. **[+] Verweise in Texten:** `[[Name]]` springt zu Szene, Handout, Bogen, Tabelle oder Kompendium, `[[2W6+3]]` wird zum
+     Würfelknopf. Server schickt Ziele nur, wenn der Leser sie sehen darf. (Foundry-Verknüpfungen, D&D Beyond) `LI`
+146. **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel, forcierter Wurf, Glück ausgeben, Steigerungsphase nach der Sitzung (Haken
+     setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag. (Foundry CoC7) `WÜ` `BO`
+147. **[+] Zauber enden vollständig:** Verwandlung endet mit Dauer oder Konzentration des Wirkers, der Betroffene bekommt seine Werte
+     zurück; Licht-Zauber leuchten und erlöschen nach Dauer. (offen aus #124, #116) `FI` `BO`
+148. **[+] Tageslicht:** Außenszenen folgen der Spielzeit (Morgen, Tag, Dämmerung, Nacht), Mondphase und Jahreszeit wirken auf
+     Helligkeit und Wettervorschlag; je Szene abschaltbar. (offen aus #128, Foundry-Kalendermodule) `ZT` `SZ`
+149. **[+] Händler:** Laden mit Sortiment, Bestand und Preisen; SL öffnet ihn für die Gruppe, Kauf und Verkauf buchen Münzen und
+     Inventar auf dem Server, Aufschlag/Rabatt je Laden. Nach #143. (Foundry Item Piles) `GR`
+150. **[+] Schlösser knacken:** verschlossene Tür mit SG für Diebeswerkzeug und Kraft, Spieler würfelt an der Tür, Erfolg öffnet;
+     Geheimtür per Suchen-Probe finden; Fenster öffnen oder einschlagen. (offen aus #108) `KA`
+151. **[+] Gemeinsam über die Treppe:** Übergang nimmt auf Wunsch die ganze Gruppe mit; Sturz durch eine Öffnung im Boden landet im
+     Stockwerk darunter samt Sturzschaden. Nach #127. (offen aus #120, #127) `RE` `FI`
+152. **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf
+     einen Klick) und Beutetabellen; Einträge abhaken = Ziehen ohne Zurücklegen. (offen aus #115, #121, Owlbear Tables+) `TA`
+153. **[+] Sitzung vorbereiten:** Ablaufplan der SL aus Schritten (Szene, Begegnung, Handout, Tabelle, Notiz), jeder Schritt mit einem
+     Klick startbar und abhakbar; Aufgabenliste (Quests) für die Spieler. Nach #145. (D&D Beyond DM Prep) `LI`
+154. **[+] Speicherübersicht:** Größe je Abenteuer, unbenutzte Dateien finden und löschen, Bilder umbenennen, Schlagworte in der
+     Bibliothek. (Owlbear Storage Saver) `BI`
+155. **[+] Zufallsverlies mit Inhalt:** Größe, Raumzahl und Stufe wählen; Baukasten legt Räume, Türen, Geheimtüren, Fallen, Beute und
+     Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
+156. **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
+     Absteigen setzt sie daneben, im Kampf zählt die Bewegung des Trägers. (Owlbear Flip!, Foundry Rideable) `FI` `KA`
+157. **[+] Lesbarkeit:** Schriftgröße, hoher Kontrast, farbenblind-taugliche Ringe und Balken (zusätzlich Muster oder Zeichen), je
+     Gerät. (Foundry v13 Barrierefreiheit) `OB`
+158. **[+] Eigenes Fenster:** Bogen, Protokoll oder Handout in ein zweites Browserfenster ziehen, z. B. auf den zweiten Bildschirm.
+     (Foundry v14 Pop-out) `OB`
+159. **[+] Ordner für Szenen und Bögen:** wie bei Handouts (#110), dazu Sortieren per Ziehen; ganzes Gebäude mit allen Stockwerken
+     kopieren. (offen aus #107, #110) `SZ` `BO`
+160. **[+] Zeigestock und volles Kartenmenü:** Taste oder Finger halten zeigt den eigenen Zeiger live in Spielerfarbe; Kontextmenü
+     bekommt Bearbeiten, Verstecken, Löschen. (Roll20 Pointer Tool, offen aus #113) `KA`
+161. **[+] Reisen auf der Überlandkarte:** Hexfelder einzeln aufdecken, Reisetempo und Gelände stellen die Spielzeit vor, Tabelle für
+     Begegnungen je Gelände. Nach #148. (Foundry-Hexcrawl-Module) `SZ` `ZT`
+162. **[+] Zauberflächen fertigstellen:** Ringwand, gedrehte Würfel, Hitzeseite der Feuerwand, Nebelwolke als Sichtsperre; Wände
+     halten Wolken auf. Nach #127. (offen aus #106, #111) `RE` `SI`
+163. **[+] Geführte Erstellung für Call of Cthulhu und Delta Green:** Attribute würfeln oder verteilen, Beruf, Fertigkeitspunkte,
+     Ausrüstung; nur selbst geschriebene Texte und Berufe. Nach #146. (Foundry CoC7) `CH`
+164. **[+] Sicherheitswerkzeuge:** X-Karte für alle Spieler (anonym an die SL, hält auf Wunsch das Spiel an), Liste „Linien und
+     Schleier“ je Abenteuer. (Owlbear Rumble!) `SP`
+165. **[+] Sprachen:** in einer Sprache sprechen (`/sprache Elfisch …`); Text erreicht nur, wer sie laut Bogen kann, andere bekommen
+     vom Server nur „spricht Elfisch“. (Foundry Polyglot) `PR`
+166. **[+] Klangbrett abrunden:** Kacheln in Schleife, einzelne Geräusche abbrechen, Ausblenden. (offen aus #122, Owlbear
+     DJinni) `AU`
+
+### Parallel bauen (Phase 8)
+
+Kürzel wie in Phase 7, dazu: `AN` Schaden, Angriff, Rettung (`damage.ts`, `attack.ts`, `save.ts`) · `KO` Kompendium (`srd.ts`,
+`srd-en.ts`) · `CH` Erstellung (`chargen/`) · `OB` Oberfläche (Rahmen, `styles.css`) · `BI` Bibliothek (`assets.ts`) ·
+`KB` Baukasten (`mapgen/`) · `PR` Protokoll und Chat (`LogPanel.tsx`, `audience.ts`).
+
+Erst die Reste aus Phase 7 (#125, #127, #129, #132), dann in Wellen (höchstens fünf Threads, kein Kürzel doppelt):
+
+1. #133, #134, #135, #136, #137
+2. #138, #139, #141, #142, #143
+3. #140, #144, #146, #148, #150
+4. #145, #147, #149, #152, #157
+5. #151, #153, #154, #155, #160
+6. #156, #158, #159, #162, #164
+7. #161, #163, #165, #166
+
+Weiter bewusst nicht: Marktplatz, Sprach-/Videochat, 3D-Tisch, Fremd-Erweiterungen, Push-Dienste, Regelwechsel auf SRD 5.2 (die
+Automatik rechnet nach 5.1).
 
 ## Später / offen

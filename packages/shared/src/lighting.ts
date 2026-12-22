@@ -3,7 +3,7 @@ import type { AdvantageSource, SituationSource } from './advantage';
 import { DARK_BURN_MIN } from './darkness';
 import { blockingWalls, crossesWall, type Wall } from './walls';
 import { wallCover } from './cover';
-import { distance3d, isAirborne } from './height';
+import { distance3d, isAirborne, sightHeight } from './height';
 import { FT_TO_M, metersPerCell } from './range';
 import { darkZoneBetween, inDarkZone } from './magicDarkness';
 
@@ -50,7 +50,8 @@ export function lightAt(
     if (t.sceneId !== scene.id || !(t.light > 0) || inDarkZone(scene, t.x, t.y)) continue;
     const bright = t.light * scene.gridSize + (t.size * scene.gridSize) / 2;
     const d = distance3d(t, { x, y, elevation }, scene.gridSize);
-    if (d > 2 * bright || crossesWall(t.x, t.y, x, y, walls)) continue;
+    if (d > 2 * bright) continue;
+    if (crossesWall(t.x, t.y, x, y, walls, sightHeight(t, { elevation }))) continue;
     level = brighter(level, d <= bright ? 'bright' : 'dim');
   }
   return level;
@@ -118,7 +119,8 @@ export function viewOf(
   walls: readonly Wall[] = blockingWalls(scene.walls, scene.doors),
 ): ViewQuality {
   if (observer.conditions.some((c) => UNAWARE.includes(c))) return 'none';
-  if (crossesWall(observer.x, observer.y, target.x, target.y, walls)) return 'none';
+  const height = sightHeight(observer, target);
+  if (crossesWall(observer.x, observer.y, target.x, target.y, walls, height)) return 'none';
   const reaches = (s: Sense) => senseReaches(scene, observer, target, s);
   if (reaches('blindsight') || (reaches('tremorsense') && !isFlying(target)))
     return coverQuality(scene, observer, target, walls);

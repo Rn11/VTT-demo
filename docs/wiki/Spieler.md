@@ -53,7 +53,7 @@ Du kannst nur Figuren ziehen, die dir die SL zugewiesen hat. Hat das Raster an, 
 
 Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
 
-Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **Höhe** ein. Im Kampf kostet das Bewegung. Läufst du auf eine Treppe, wechselt deine Ansicht mit auf das andere Stockwerk.
+Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **Höhe** ein. Im Kampf kostet das Bewegung. Läufst du auf eine Treppe, wechselt deine Ansicht mit auf das andere Stockwerk. Über niedrige Mauern kommst und siehst du nur, wenn du hoch genug bist. Durch Öffnungen im Boden siehst du, was darunter beleuchtet ist.
 
 Mehrere eigene Figuren (z. B. mit Begleiter): **Umschalt+Ziehen** auf freier Fläche zieht einen Rahmen, dann eine davon ziehen; alle bewegen sich gemeinsam.
 
@@ -153,7 +153,7 @@ Gegenstände und Zauber. **Enter** oder Antippen springt zum Treffer.
 
 ![Aufgedecktes Handout beim Spieler](bilder/handout.webp)
 
-Im Reiter **Handouts** erscheinen Briefe, Hinweise und Bilder, sobald die SL sie für dich aufdeckt. Neue sind mit „neu“ markiert, am Reiter zeigt eine Zahl, wie viele du noch nicht gesehen hast. Anklicken öffnet die Großansicht.
+Im Reiter **Handouts** erscheinen Briefe, Hinweise und Bilder, sobald die SL sie für dich aufdeckt. Neue sind mit „neu“ markiert, am Reiter zeigt eine Zahl, wie viele du noch nicht gesehen hast. Anklicken öffnet die Großansicht. Animierte Bilder und Videos laufen dort stumm; darunter stehen **Pause** und bei Videos mit Tonspur **Videoton an**.
 
 Steht dort „Noch keine Handouts aufgedeckt.“, ist noch nichts für dich freigegeben.
 

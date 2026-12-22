@@ -172,6 +172,7 @@ Angriffe kennen ihre **Reichweite** in Metern: Nahkampf (Standard 1,5 m, Stangen
 
 - **Automatisch aus Wänden** (und geschlossenen Türen, nicht aus Fenstern): Von der günstigsten Ecke der angreifenden Figur zieht der
   Server Linien zu den vier Ecken des Ziels. 1–2 verdeckt = halb, 3 = drei Viertel, alle 4 (auch die Mitte) = voll.
+  Niedrige Wände zählen nicht, wenn Angreifer oder Ziel mindestens so hoch sind.
 - **Von Hand:** Neben den Angriffs-Schnellwürfen sitzt die Auswahl **🧱 Deckung** (auto, keine, halb, drei Viertel). Sie
   gilt für alle Ziele des Wurfs, bis man sie zurückstellt – z. B. für Deckung durch andere Figuren, Möbel, Bäume
   oder wenn die Wände nicht passen („keine“ hebt auch volle Deckung aus Wänden auf).
@@ -240,6 +241,12 @@ Diese D&D-5e-Zauber rechnet der Server selbst ein. Alle sind Konzentrationszaube
 - **Würfe:** ±1W4 steht sichtbar im Wurf (`W20+5+1W4`); Rettungswürfe vom Server und Bogen-Würfe (Angriff/Rettung) bekommen ihn automatisch.
 - **Sichtbarkeit:** Spieler sehen offene Wirkungen an allen sichtbaren Figuren, aber nie den Wirker. Verdeckt gewirkte Zauber sieht nur die SL.
 - Vereinfachungen: Hast-Zusatzaktion ohne Auswahlbeschränkung, keine Lethargie danach; Verlangsamen ohne Wiederholungswurf (SL beendet per Konzentration); Mal des Jägers/Verhexen addieren den Schaden zum Waffenschaden und springen nicht auf ein neues Ziel.
+
+### Zaubereffekte
+
+Trifft ein Angriff mit Schadensart oder misslingt ein Rettungswurf gegen Schaden, zeigt die Karte unter einer Sekunde lang einen passenden Effekt auf der Figur: Funken bei Feuer, Splitter bei Kälte, ein Blitz, Blasen bei Säure und Gift, Druckwellen bei Schall und so weiter. Heilung zeigt grüne Kreuze, eine frisch gewirkte Fläche oder Aura leuchtet in ihrer Form auf. Wucht-, Hieb- und Stichschaden bleiben ohne Effekt.
+
+Spieler sehen Effekte nur auf Figuren und Flächen, die sie ohnehin sehen. Abschalten (pro Gerät): **Würfel & Effekte → Zaubereffekte**; „Weniger Bewegung“ schaltet sie immer ab.
 
 ### Auren und bleibende Zauberflächen
 

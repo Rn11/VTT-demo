@@ -1,11 +1,15 @@
 import { z } from 'zod';
+import { HEIGHT_MAX } from './height';
 
 /**
  * Wandstück als Strecke [x1, y1, x2, y2] in Kartenpixeln. Wände halten Licht auf.
  * Kein SL-Geheimnis: Spieler brauchen die Wände, um das Licht selbst zu berechnen. Nur dass eine
  * davon eine Geheimtür ist, erfahren sie nicht (`playerWalls` in doors.ts).
+ *
+ * Fünfter Wert: Oberkante in Feldern über dem Boden. Fehlt er, reicht die Wand bis zur Decke. Über
+ * eine niedrige Wand sehen und ziehen alle, die mindestens so hoch fliegen (siehe `wallsAbove`).
  */
-export type Wall = [number, number, number, number];
+export type Wall = [x1: number, y1: number, x2: number, y2: number, top?: number];
 
 /**
  * `secret`: für Spieler eine Wand, bis die SL sie aufdeckt (dann `door`).
@@ -24,6 +28,8 @@ export interface Door {
   open: boolean;
   /** Fehlt = gewöhnliche Tür. */
   kind?: DoorKind;
+  /** Oberkante in Feldern (Gartentor); fehlt = bis zur Decke. */
+  top?: number;
   /** Verschlossen: nur die SL öffnet sie. Spieler erfahren es erst beim Versuch. */
   locked?: boolean;
 }
@@ -38,6 +44,9 @@ const COORD_MAX = 100_000;
 
 const coord = z.number().min(-COORD_MAX).max(COORD_MAX);
 const id = z.string().min(1).max(64);
+/** Niedrigste Oberkante (Felder); darunter wäre es keine Wand mehr. */
+export const WALL_TOP_MIN = 0.1;
+export const wallTopSchema = z.number().finite().min(WALL_TOP_MIN).max(HEIGHT_MAX);
 
 export const wallMessages = [
   z.object({
@@ -49,6 +58,12 @@ export const wallMessages = [
       .min(4)
       .max(WALL_MAX_POINTS * 2)
       .refine((p) => p.length % 2 === 0)
+      .optional(),
+    /** Oberkante des neuen Wandzugs bzw. der neuen Tür (Felder); fehlt = bis zur Decke. */
+    top: wallTopSchema.optional(),
+    /** Oberkante dieses vorhandenen Wandstücks ändern (null = bis zur Decke). */
+    setTop: z
+      .object({ wall: z.tuple([coord, coord, coord, coord]), top: wallTopSchema.nullable() })
       .optional(),
     /** Die letzten n Wandstücke entfernen (Rückgängig). */
     undo: z.number().int().min(1).max(WALL_MAX_POINTS).optional(),
@@ -71,13 +86,14 @@ export const wallMessages = [
     id,
     open: z.boolean(),
   }),
-  /** Art oder Schloss einer Tür ändern (nur SL); `kind: 'door'` deckt eine Geheimtür auf. */
+  /** Art, Schloss oder Höhe einer Tür ändern (nur SL); `kind: 'door'` deckt eine Geheimtür auf. */
   z.object({
     type: z.literal('door.update'),
     sceneId: id,
     id,
     kind: z.enum(DOOR_KINDS).optional(),
     locked: z.boolean().optional(),
+    top: wallTopSchema.nullable().optional(),
   }),
 ] as const;
 
@@ -85,12 +101,25 @@ const withDoors = (walls: readonly Wall[], doors: readonly Door[]): Wall[] =>
   doors.length ? [...walls, ...doors.map(doorWall)] : (walls as Wall[]);
 
 /** Strecke einer Tür als Wandstück. */
-export const doorWall = (d: Pick<Door, 'x1' | 'y1' | 'x2' | 'y2'>): Wall => [
-  d.x1,
-  d.y1,
-  d.x2,
-  d.y2,
-];
+export const doorWall = (d: Pick<Door, 'x1' | 'y1' | 'x2' | 'y2' | 'top'>): Wall =>
+  withTop([d.x1, d.y1, d.x2, d.y2], d.top);
+
+/** Dasselbe Wandstück mit anderer Oberkante (ohne = bis zur Decke). */
+export const withTop = ([x1, y1, x2, y2]: Wall, top?: number | null): Wall =>
+  top === undefined || top === null ? [x1, y1, x2, y2] : [x1, y1, x2, y2, top];
+
+/** Hält die Wand jemanden in dieser Höhe (Felder) noch auf? */
+const reachesAbove = (w: Wall, height: number): boolean => w[4] === undefined || w[4] > height;
+
+/**
+ * Wände, die zwischen zwei Punkten noch im Weg stehen, wenn der höhere von beiden in `height`
+ * (Felder) liegt: Wer über die Oberkante ragt, sieht hinüber und wird von drüben gesehen.
+ */
+export function wallsAbove(walls: readonly Wall[], height: number): readonly Wall[] {
+  return walls.some((w) => !reachesAbove(w, height))
+    ? walls.filter((w) => reachesAbove(w, height))
+    : walls;
+}
 
 /** Was Licht und Sicht aufhält: alle Wände plus geschlossene Türen, aber keine Fenster. */
 export function blockingWalls(walls: readonly Wall[], doors: readonly Door[]): Wall[] {
@@ -109,10 +138,10 @@ export function movementWalls(walls: readonly Wall[], doors: readonly Door[]): W
 }
 
 /** Wandzug in einzelne Strecken zerlegen (Strecken ohne Länge fallen weg). */
-export function wallsFromPolyline(points: number[]): Wall[] {
+export function wallsFromPolyline(points: number[], top?: number): Wall[] {
   const out: Wall[] = [];
   for (let i = 0; i + 3 < points.length; i += 2) {
-    const w: Wall = [points[i]!, points[i + 1]!, points[i + 2]!, points[i + 3]!];
+    const w = withTop([points[i]!, points[i + 1]!, points[i + 2]!, points[i + 3]!], top);
     if (w[0] !== w[2] || w[1] !== w[3]) out.push(w);
   }
   return out;
@@ -182,7 +211,8 @@ export function visibilityPolygon(
 
 /**
  * Kreuzt oder berührt der Weg (x1,y1)→(x2,y2) eine Wand oder geschlossene Tür? Wer genau auf
- * der Wand startet (z. B. in einer eben geschlossenen Tür), darf sich wegbewegen.
+ * der Wand startet (z. B. in einer eben geschlossenen Tür), darf sich wegbewegen. `height`: Höhe
+ * in Feldern (bei Sichtlinien die größere); niedrigere Wände zählen dann nicht.
  */
 export function crossesWall(
   x1: number,
@@ -190,11 +220,14 @@ export function crossesWall(
   x2: number,
   y2: number,
   walls: readonly Wall[],
+  height = 0,
 ): boolean {
   const dx = x2 - x1;
   const dy = y2 - y1;
   if (dx === 0 && dy === 0) return false;
-  return walls.some(([wx1, wy1, wx2, wy2]) => {
+  return walls.some((w) => {
+    if (!reachesAbove(w, height)) return false;
+    const [wx1, wy1, wx2, wy2] = w;
     const sx = wx2 - wx1;
     const sy = wy2 - wy1;
     const den = dx * sy - dy * sx;
@@ -222,11 +255,12 @@ export const DOOR_REACH_CELLS = 1.5;
 export function pathCrossesWall(
   points: readonly { x: number; y: number }[],
   walls: readonly Wall[],
+  height = 0,
 ): boolean {
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]!;
     const b = points[i]!;
-    if (crossesWall(a.x, a.y, b.x, b.y, walls)) return true;
+    if (crossesWall(a.x, a.y, b.x, b.y, walls, height)) return true;
   }
   return false;
 }

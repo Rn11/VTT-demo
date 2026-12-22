@@ -1,4 +1,5 @@
 import {
+  heightOf,
   movementWalls,
   nextFreeName,
   pathCrossesWall,
@@ -64,6 +65,7 @@ export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]
       pathCrossesWall(
         [{ x: t.x, y: t.y }, ...(move.path ?? []), { x: move.x, y: move.y }],
         blockers,
+        heightOf(t),
       ),
     );
     if (blocked) {
@@ -153,7 +155,10 @@ export function pasteTokens(
       }
       const placed = linkedTokens(db, advId, sheet.id).some((t) => t.sceneId === scene.id);
       if (!placed) return paste({}, sheet.id);
-      return paste({ name: freshName(String(row.name)), owner_player_id: null }, null);
+      return paste(
+        { name: freshName(String(row.name)), owner_player_id: null, own_look: null },
+        null,
+      );
     });
     if (!pasted.length) throw new ActionError('notFound', { what: 'token' });
     return pasted;

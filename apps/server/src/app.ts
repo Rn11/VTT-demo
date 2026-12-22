@@ -80,6 +80,7 @@ import {
   removeCoGm,
 } from './coGm';
 import { loadExplored } from './explored';
+import { belowImage } from './below';
 import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, viewerKey, type Conn } from './rooms';
 import { ActionError, handleAction, serverCtx } from './actions';
@@ -1002,6 +1003,31 @@ export async function buildApp(config: Config) {
     reply.type(thumb ? 'image/webp' : row.mime);
     // Eigener Cache-Control-Kopf, nicht den von @fastify/static (public, max-age=0).
     return reply.sendFile(thumb || row.file, { cacheControl: false });
+  });
+
+  /** Ausschnitt des Stockwerks darunter, gesehen durch Öffnungen im Boden (siehe below.ts). */
+  app.get('/api/scenes/:id/below', async (req, reply: FastifyReply) => {
+    const { id } = parse(idParam, req.params);
+    const row = db.prepare('SELECT * FROM scenes WHERE id = ?').get(id) as
+      Record<string, unknown> | undefined;
+    const adventureId = row ? String(row.adventure_id) : '';
+    const viewer = row ? viewerFor(req.cookies, adventureId, asOf(req)) : null;
+    // Spieler nur von der Szene aus, auf der sie gerade sind.
+    const here =
+      viewer?.role === 'gm' ||
+      (viewer?.role === 'player' && rooms.sceneOfPlayer(adventureId, viewer.playerId) === id);
+    if (!row || !viewer || !here) return fail(404, 'notFound', { what: 'file' });
+    const who = viewer.role === 'gm' ? viewer.gmId : viewerKey(viewer);
+    enforce(limits.fogMap, `below:${who}`);
+    const image = belowImage(viewer, toScene(row), rooms.belowSource(adventureId), (assetId) => {
+      const asset = getAssetRow(db, assetId);
+      return asset ? assetPath(config.dataDir, asset.file) : null;
+    });
+    if (!image) return fail(404, 'notFound', { what: 'file' });
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('Cache-Control', 'private, no-cache');
+    reply.type('image/webp');
+    return image;
   });
 
   /* ---------- Export / Import ---------- */

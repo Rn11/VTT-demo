@@ -41,6 +41,7 @@ import {
   FOG_MAX_POINTS,
   FOG_MAX_SHAPES,
   MAX_WALLS,
+  wallTopSchema,
   MAX_DOORS,
   DOOR_KINDS,
   normalizeDoor,
@@ -96,6 +97,7 @@ import {
   writeImageFiles,
   writePdfFiles,
 } from './assets';
+import { ownShapes } from './forms';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
@@ -183,7 +185,7 @@ const exportSchema = z.object({
         particles: z.enum(SCENE_PARTICLES).optional(),
         mood: sceneMoodSchema.optional(),
         walls: z
-          .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord]))
+          .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord, wallTopSchema.optional()]))
           .max(MAX_WALLS)
           .optional(),
         doors: z
@@ -197,6 +199,7 @@ const exportSchema = z.object({
               open: z.boolean(),
               kind: z.enum(DOOR_KINDS).optional(),
               locked: z.boolean().optional(),
+              top: wallTopSchema.optional(),
             }),
           )
           .max(MAX_DOORS)
@@ -529,8 +532,9 @@ export function exportAdventure(
 
 /** Inhalt eines Abenteuers wie im Export, noch ohne Dateiliste. */
 export function adventureJson(db: Db, adventureId: string): ExportData | null {
-  const data = loadAdventureData(db, adventureId);
-  if (!data) return null;
+  const loaded = loadAdventureData(db, adventureId);
+  if (!loaded) return null;
+  const data = { ...loaded, ...ownShapes(db, loaded) };
   return {
     format: FORMAT,
     version: VERSION,
