@@ -104,6 +104,27 @@ describe('Stockwerke verwalten', () => {
     expect(cellar.level!.floor).toBe(-1);
   });
 
+  it('übernimmt den Rasterversatz und versetzt Figuren auf dasselbe Feld', async () => {
+    const { g, eg, og, ada } = await setup();
+    await g.act(
+      { type: 'scene.update', id: eg, gridOffsetX: 30, gridOffsetY: 10 },
+      (m) => sceneOf(m)?.gridOffsetX === 30,
+    );
+    const cellar = sceneOf(
+      await g.act(
+        { type: 'floor.add', sceneId: eg, where: 'below', name: 'Keller' },
+        (m) => sceneOf(m)?.name === 'Keller',
+      ),
+    )!;
+    expect(cellar).toMatchObject({ gridOffsetX: 30, gridOffsetY: 10 });
+    // Oben beginnt das Raster an der Kartenecke: gleiche Stelle im Feld, um den Versatz verschoben.
+    const moved = await g.act(
+      { type: 'floor.token', id: ada.id, sceneId: og.id },
+      (m) => tokOf(m)?.sceneId === og.id,
+    );
+    expect(tokOf(moved)).toMatchObject({ x: 70, y: 90 });
+  });
+
   it('tauscht, löst und hängt Szenen an; ein einzelnes Stockwerk ist kein Gebäude', async () => {
     const { g, eg, og } = await setup();
     const shifted = await g.act(

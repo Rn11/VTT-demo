@@ -68,7 +68,7 @@ function reactor(ctx: ReactionCtx, t: Token, spell: ReactionSpell): Character | 
   if (!reactionSpellItem(sheet.items, spell)) return null;
   if (!freeSlots(sheet.values, REACTION_LEVEL[spell]).length) return null;
   const c = combatantOf(ctx.combat, t);
-  if (!c || c.reaction) return null;
+  if (!c || c.reaction || c.surprised) return null;
   const conditions = [...t.conditions, ...sheet.conditions];
   return conditions.some((x) => NO_REACTION.includes(x)) ? null : sheet;
 }

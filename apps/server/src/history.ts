@@ -27,6 +27,8 @@ const SCENE_COLUMNS = [
   'map_width',
   'map_height',
   'grid_size',
+  'grid_offset_x',
+  'grid_offset_y',
   'grid_visible',
   'grid_type',
   'grid_distance',

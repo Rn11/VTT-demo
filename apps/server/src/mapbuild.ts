@@ -71,7 +71,7 @@ export async function buildScene(
   if (input.sceneId) {
     db.prepare(
       `UPDATE scenes SET name = ?, map_asset_id = ?, map_width = ?, map_height = ?, grid_size = ?,
-       grid_type = 'square', walls = ?, doors = ?, layout = ? WHERE id = ? AND adventure_id = ?`,
+       grid_offset_x = 0, grid_offset_y = 0, grid_type = 'square', walls = ?, doors = ?, layout = ? WHERE id = ? AND adventure_id = ?`,
     ).run(
       input.name,
       cols.map_asset_id,

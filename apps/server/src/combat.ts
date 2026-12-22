@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import {
   exhaustedExpression,
   exhaustionLevel,
+  EMPTY_COMBAT,
   MAX_COMBATANTS,
   MAX_EFFECTS,
   fieldRollExpression,
@@ -15,6 +16,11 @@ import {
   type Combatant,
   placeFollowers,
   grapplerOf,
+  baseName,
+  isOnTurn,
+  turnMembers,
+  turnUnits,
+  withoutCombatant,
 } from '@vtt/shared';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
@@ -31,6 +37,7 @@ import { casterKeyOf, combatBuffCasters, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
 import { monsterTurnStart, useLegendary } from './legendary';
 import { advanceCombatTime } from './gametime';
+import { groupAlike, keptSettings, stampTurn, ungroupAll, ungroupOne } from './combatGroups';
 
 export type CombatMessage = Extract<ClientMessage, { type: `combat.${string}` }>;
 
@@ -49,7 +56,8 @@ const DEFAULT_INITIATIVE = 'd20';
 export function sortCombatants(list: readonly Combatant[]): Combatant[] {
   const rank = (c: Combatant) => c.initiative ?? -Infinity;
   // Beschworene/Begleiter mit Initiative „wie der Wirker“ stehen direkt hinter ihm.
-  return placeFollowers([...list].sort((a, b) => rank(b) - rank(a)));
+  // Gruppen stehen auch bei Gleichstand mit anderen beisammen.
+  return placeFollowers(turnUnits([...list].sort((a, b) => rank(b) - rank(a))).flat());
 }
 
 export interface Expired {
@@ -58,49 +66,60 @@ export interface Expired {
   ended: CombatEffect;
 }
 
-/** Nächster Zug. Zu Beginn eines Zugs zählen dessen Effekte herunter; abgelaufene fallen weg. */
+/** Zugbeginn eines Teilnehmers: Effekte zählen herunter, Bewegung und Aktionen erneuern sich. */
+function startTurn(c: Combatant): { combatant: Combatant; expired: Expired[] } {
+  const aged = c.effects.map((e) => ({ ...e, rounds: e.rounds - 1 }));
+  const expired = aged
+    .filter((e) => e.rounds <= 0)
+    .map((e) => ({ combatant: c, effect: e.name, ended: e }));
+  const effects = aged.filter((e) => e.rounds > 0);
+  return { combatant: { ...freshTurn(c), effects, moved: 0, dash: false }, expired };
+}
+
+/**
+ * Nächster Zug (Gruppe: gemeinsam). Zu Beginn zählen die Effekte der Handelnden herunter;
+ * abgelaufene fallen weg. Am Ende des Vorgängers enden Rückzug und Überraschung.
+ */
 export function advance(
   combat: Combat,
   skip: (c: Combatant) => boolean = () => false,
-): { combat: Combat; expired: Expired[] } {
-  const list = combat.combatants;
-  if (list.length === 0) return { combat, expired: [] };
-  const idx = list.findIndex((c) => c.id === combat.currentId);
+): { combat: Combat; expired: Expired[]; acting: Combatant[] } {
+  const units = turnUnits(combat.combatants);
+  if (units.length === 0) return { combat, expired: [], acting: [] };
+  const idx = units.findIndex((u) => u.some((c) => c.id === combat.currentId));
+  const down = (u: readonly Combatant[]) => u.every(skip);
   // Übersprungene (z. B. gefallene NSC) überspringen; sind alle betroffen, normal weiter.
+  const at = (step: number) => units[(idx + step) % units.length]!;
   let step = 1;
-  while (step < list.length && skip(list[(Math.max(idx, -1) + step) % list.length]!)) step++;
-  if (step === list.length) step = 1;
-  const wraps = idx === -1 ? true : idx + step >= list.length;
-  const nextIdx = idx === -1 ? (step - 1) % list.length : (idx + step) % list.length;
+  while (step < units.length && down(at(step))) step++;
+  if (down(at(step))) step = 1;
+  const nextIdx = (idx + step) % units.length;
+  const wraps = idx + step >= units.length;
   const round = idx === -1 ? Math.max(combat.round, 1) : wraps ? combat.round + 1 : combat.round;
-  const next = list[nextIdx]!;
+  const unit = units[nextIdx]!;
+  const leaving = new Set((units[idx] ?? []).map((c) => c.id));
+  // Gefallene Mitglieder einer Gruppe haben keinen Zug.
+  const starting = new Set((down(unit) ? unit : unit.filter((c) => !skip(c))).map((c) => c.id));
   const expired: Expired[] = [];
-  const effects = next.effects
-    .map((e) => ({ ...e, rounds: e.rounds - 1 }))
-    .filter((e) => {
-      if (e.rounds > 0) return true;
-      expired.push({ combatant: next, effect: e.name, ended: e });
-      return false;
-    });
-  // Neuer Zug: Bewegung, Spurt, Aktion, Bonusaktion und Reaktion erneuern; Rückzug des Vorgängers endet.
-  const combatants = list.map((c, i) =>
-    i === nextIdx
-      ? { ...freshTurn(c), effects, moved: 0, dash: false }
-      : i === idx
-        ? endTurn(c)
-        : c,
-  );
-  return { combat: { ...combat, round, currentId: next.id, combatants }, expired };
+  const combatants = combat.combatants.map((c) => {
+    const left = leaving.has(c.id) ? endTurn(c) : c;
+    if (!starting.has(c.id)) return left;
+    const started = startTurn(left);
+    expired.push(...started.expired);
+    return started.combatant;
+  });
+  const acting = combatants.filter((c) => starting.has(c.id));
+  return { combat: { ...combat, round, currentId: acting[0]!.id, combatants }, expired, acting };
 }
 
 /** Einen Zug zurück (ohne Effekte zurückzuzählen). */
 export function retreat(combat: Combat): Combat {
-  const list = combat.combatants;
-  const idx = list.findIndex((c) => c.id === combat.currentId);
+  const units = turnUnits(combat.combatants);
+  const idx = units.findIndex((u) => u.some((c) => c.id === combat.currentId));
   if (idx === -1) return combat;
-  if (idx > 0) return { ...combat, currentId: list[idx - 1]!.id };
+  if (idx > 0) return { ...combat, currentId: units[idx - 1]![0]!.id };
   if (combat.round <= 1) return combat;
-  return { ...combat, round: combat.round - 1, currentId: list[list.length - 1]!.id };
+  return { ...combat, round: combat.round - 1, currentId: units.at(-1)![0]!.id };
 }
 
 /** Bereitgehaltener Zauber verfällt: Konzentration (und Platz) sind weg. */
@@ -149,7 +168,7 @@ export function saveCombat(db: Db, rooms: Rooms, advId: string, combat: Combat):
 }
 
 function save(ctx: CombatCtx, combat: Combat): void {
-  saveCombat(ctx.db, ctx.rooms, ctx.adv.id, combat);
+  saveCombat(ctx.db, ctx.rooms, ctx.adv.id, stampTurn(ctx.adv.combat, combat));
 }
 
 const deny = (): never => {
@@ -211,9 +230,7 @@ function logCombatEnd(ctx: CombatCtx, rounds: number, hidden: boolean): void {
 }
 
 /** Zugbeginn: Dauerwirkungen des Wirkers zählen herunter; abgelaufen = Konzentration endet. */
-function tickCasterBuffs(ctx: CombatCtx, combat: Combat): void {
-  const cur = combat.combatants.find((c) => c.id === combat.currentId);
-  if (!cur) return;
+function tickCasterBuffs(ctx: CombatCtx, cur: Combatant): void {
   const tok = cur.tokenId ? getOne(ctx.db, 'tokens', toToken, cur.tokenId, ctx.adv.id) : undefined;
   const key = cur.characterId ?? tok?.characterId ?? cur.tokenId;
   if (!key) return;
@@ -247,17 +264,23 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       if (c.hidden || c.initiative !== null || !ownedBy(ctx, c, v.playerId)) deny();
   }
   let next = combat;
-  for (const c of targets) {
-    const id = c.id;
-    const roll = rollDice(initiativeExpression(ctx, c), rng);
-    next = patch(next, id, (x) => ({ ...x, initiative: roll.total }));
+  const secret = (c: Combatant) => ctx.rooms.combatantSecret(ctx.adv.id, c);
+  // Gruppen würfeln einmal für alle Mitglieder.
+  for (const [first] of turnUnits(targets)) {
+    const unit = first!.group
+      ? combat.combatants.filter((c) => c.group === first!.group)
+      : [first!];
+    // Protokoll nennt ein sichtbares Mitglied, nie die Anzahl (verriete verdeckte).
+    const shown = unit.find((c) => !secret(c)) ?? first!;
+    const roll = rollDice(initiativeExpression(ctx, first!), rng);
+    for (const c of unit) next = patch(next, c.id, (x) => ({ ...x, initiative: roll.total }));
     ctx.post({
       kind: 'roll',
       text: 'Initiative',
       roll,
-      hidden: ctx.rooms.combatantSecret(ctx.adv.id, c),
-      about: c.tokenId ?? c.characterId,
-      characterName: c.name,
+      hidden: secret(shown),
+      about: shown.tokenId ?? shown.characterId,
+      characterName: unit.length > 1 ? baseName(shown.name) : shown.name,
       target: null,
     });
   }
@@ -293,6 +316,11 @@ function dashed(ctx: CombatCtx, combat: Combat, cur: Combatant, on: boolean): Co
   }));
 }
 
+/** Mitten im gemeinsamen Zug nicht auflösen: Mitglieder zögen doppelt oder beendeten ihn nie. */
+function requireGroupIdle(combat: Combat): void {
+  if (combat.active && turnMembers(combat).length > 1) throw new ActionError('groupOnTurn');
+}
+
 export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
   const v = ctx.conn.viewer;
   const combat = ctx.adv.combat;
@@ -300,16 +328,16 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
   switch (msg.type) {
     case 'combat.start': {
       const started: Combat = { ...combat, active: true, round: 0, currentId: null };
-      const { combat: next, expired } = advance(started);
+      const { combat: next, expired, acting } = advance(started);
       save(ctx, { ...next, round: 1 });
       announceExpired(ctx, next, expired);
-      tickCasterBuffs(ctx, next);
+      for (const c of acting) tickCasterBuffs(ctx, c);
       return;
     }
     case 'combat.end': {
       // Vor dem Aufräumen prüfen: danach fehlen beschworene Figuren.
       const secret = combat.combatants.every((c) => ctx.rooms.combatantSecret(ctx.adv.id, c));
-      save(ctx, { active: false, round: 0, currentId: null, combatants: [] });
+      save(ctx, { ...EMPTY_COMBAT, ...keptSettings(combat) });
       // Griffe enden mit dem Kampf.
       releaseAll(ctx, combat);
       for (const c of combat.combatants) if (c.readied?.spell) lapseReadied(ctx, c);
@@ -346,31 +374,31 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
           ...(follows ? { follows } : {}),
         };
       });
-      save(ctx, { ...combat, combatants: sortCombatants([...combat.combatants, ...added]) });
+      const all = [...combat.combatants, ...added];
+      const list = combat.groupNpcs ? groupAlike(ctx, all, new Set(added.map((c) => c.id))) : all;
+      save(ctx, { ...combat, combatants: sortCombatants(list) });
       return;
     }
     case 'combat.update': {
-      find(combat, msg.id);
+      const { group } = find(combat, msg.id);
       const next = patch(combat, msg.id, (c) => ({
         ...c,
         name: msg.name ?? c.name,
-        initiative: msg.initiative === undefined ? c.initiative : msg.initiative,
         hidden: msg.hidden ?? c.hidden,
       }));
-      save(ctx, { ...next, combatants: sortCombatants(next.combatants) });
+      const { initiative } = msg;
+      // Initiative gilt für die ganze Gruppe.
+      const list = next.combatants.map((c) =>
+        initiative !== undefined && (c.id === msg.id || (group && c.group === group))
+          ? { ...c, initiative }
+          : c,
+      );
+      save(ctx, { ...next, combatants: sortCombatants(list) });
       return;
     }
     case 'combat.remove': {
-      find(combat, msg.id);
-      const list = combat.combatants;
-      const idx = list.findIndex((c) => c.id === msg.id);
-      const rest = list.filter((c) => c.id !== msg.id);
-      const currentId =
-        combat.currentId === msg.id
-          ? ((rest[idx] ?? rest[0] ?? null)?.id ?? null)
-          : combat.currentId;
-      save(ctx, { ...combat, currentId, combatants: rest });
-      const gone = list[idx]!;
+      const gone = find(combat, msg.id);
+      save(ctx, withoutCombatant(combat, msg.id));
       clearEffectConditions(conditionCtx(ctx), { ...gone, effects: [] }, gone.effects);
       if (gone.readied?.spell) lapseReadied(ctx, gone);
       return;
@@ -389,14 +417,15 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const advanced = advance(afterSaves, (c) => fallenNpc(ctx, c));
       const { expired } = advanced;
       // Monster: legendäre Aktionen frisch, Aufladung würfeln.
-      const next = monsterTurnStart(ctx, advanced.combat, rng);
+      const next = monsterTurnStart(ctx, advanced.combat, advanced.acting, rng);
       save(ctx, next);
       announceExpired(ctx, next, expired);
-      tickCasterBuffs(ctx, next);
+      for (const c of advanced.acting) tickCasterBuffs(ctx, c);
       if (next.round > combat.round) tickIdleAreas(ctx, next);
       // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
-      const lapsed = afterSaves.combatants.find((c) => c.id === next.currentId);
-      if (lapsed?.readied?.spell) lapseReadied(ctx, lapsed);
+      const started = new Set(advanced.acting.map((c) => c.id));
+      for (const c of afterSaves.combatants)
+        if (started.has(c.id) && c.readied?.spell) lapseReadied(ctx, c);
       return;
     }
     case 'combat.dash': {
@@ -443,6 +472,48 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       if (!combat.active) throw new ActionError('noCombat');
       save(ctx, retreat(combat));
       return;
+    case 'combat.settings': {
+      const groupNpcs = msg.groupNpcs ?? !!combat.groupNpcs;
+      const turnSeconds = msg.turnSeconds ?? combat.turnSeconds;
+      const list = combat.combatants;
+      if (!groupNpcs && combat.groupNpcs) requireGroupIdle(combat);
+      const regrouped =
+        groupNpcs === !!combat.groupNpcs
+          ? list
+          : groupNpcs
+            ? groupAlike(ctx, list, new Set(list.map((c) => c.id)))
+            : ungroupAll(list);
+      const { groupNpcs: _g, turnSeconds: _s, ...rest } = combat;
+      save(ctx, {
+        ...rest,
+        ...keptSettings({ ...rest, groupNpcs, turnSeconds }),
+        combatants: sortCombatants(regrouped),
+      });
+      return;
+    }
+    case 'combat.ungroup':
+      if (isOnTurn(combat, find(combat, msg.id))) requireGroupIdle(combat);
+      save(ctx, {
+        ...combat,
+        combatants: sortCombatants(ungroupOne(combat.combatants, msg.id)),
+      });
+      return;
+    case 'combat.focus':
+      if (!combat.active) throw new ActionError('noCombat');
+      // Nur innerhalb der Gruppe am Zug: kein Zugwechsel an den Regeln vorbei.
+      if (!isOnTurn(combat, find(combat, msg.id))) deny();
+      save(ctx, { ...combat, currentId: msg.id });
+      return;
+    case 'combat.surprise': {
+      const ids = new Set(msg.ids);
+      const combatants = combat.combatants.map((c) => {
+        if (!ids.has(c.id)) return c;
+        const { surprised: _s, ...rest } = c;
+        return msg.on ? { ...rest, surprised: true } : rest;
+      });
+      save(ctx, { ...combat, combatants });
+      return;
+    }
     case 'combat.effect.add': {
       const c = find(combat, msg.id);
       if (c.effects.length >= MAX_EFFECTS) throw new ActionError('tooManyEffects');

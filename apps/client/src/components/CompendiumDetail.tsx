@@ -13,6 +13,7 @@ import {
   type MonsterStats,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { actorId } from '../lib/rights';
 import { useGame } from '../lib/store';
 import {
   SYSTEM_LABEL,
@@ -265,7 +266,7 @@ function GiveTo({ entry }: { entry: CompendiumEntry }) {
   const me = useGame((s) => s.me);
   const characters = useGame((s) => s.characters);
   const own = Object.values(characters).filter(
-    (c) => me?.role === 'gm' || c.ownerPlayerId === me?.playerId,
+    (c) => me?.role === 'gm' || c.ownerPlayerId === actorId(me),
   );
   const [target, setTarget] = useState('');
   const [done, setDone] = useState<string | null>(null);

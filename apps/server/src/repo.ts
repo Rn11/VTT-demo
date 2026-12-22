@@ -91,6 +91,7 @@ export interface AdventureRow {
   party: PartyStash;
   schedule: Session | null;
   rights: PlayerRights;
+  paused: boolean;
 }
 
 export function toAdventureRow(r: Row): AdventureRow {
@@ -106,6 +107,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     party: normalizeParty(parseJson<unknown>(r.party, {})),
     schedule: normalizeSession(parseJson<unknown>(r.schedule, null)),
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
+    paused: Boolean(r.paused),
   };
 }
 
@@ -116,6 +118,7 @@ export function toAdventure(a: AdventureRow): Adventure {
     activeSceneId: a.activeSceneId,
     inviteToken: a.inviteToken,
     rights: a.rights,
+    paused: a.paused,
   };
 }
 
@@ -134,6 +137,8 @@ export const toScene = (r: Row): Scene => ({
   mapWidth: Number(r.map_width),
   mapHeight: Number(r.map_height),
   gridSize: Number(r.grid_size),
+  gridOffsetX: Number(r.grid_offset_x ?? 0),
+  gridOffsetY: Number(r.grid_offset_y ?? 0),
   gridVisible: Boolean(r.grid_visible),
   gridType: str(r.grid_type ?? 'square') === 'hex' ? 'hex' : 'square',
   gridDistance: Number(r.grid_distance ?? 1.5),

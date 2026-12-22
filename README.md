@@ -16,7 +16,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Handouts:** Text und/oder Bild, für alle oder ausgewählte Spieler aufdecken; neue Handouts werden markiert.
 - **Charakterbögen:** Vorlagen für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg und „Frei“, eigene Zusatzfelder, Würfel-Knöpfe an passenden Feldern. Ohne Regelautomatik.
 - **Musik und Geräusche:** Die Spielleitung spielt Musik synchron für alle ab (Pause, Wiederholen, Lautstärke) oder löst einmalige Geräusche aus. Jeder Spieler hat einen eigenen Lautstärkeregler.
-- **Protokoll und Chat** für Würfe und Nachrichten, Flüstern und Chat-Befehle (`/r`, `/gr`, `/w`, `/gm`).
+- **Protokoll und Chat** für Würfe und Nachrichten, Flüstern und Chat-Befehle (`/r`, `/gr`, `/w`, `/gm`, `/pause`).
 - **Uhren, Kartenstapel, Tagebuch:** Fortschrittsuhren, Kartenstapel (Spielkarten oder eigene), gemeinsames Tagebuch für alle am Tisch.
 - **Export/Import** eines Abenteuers als ZIP-Datei.
 - **Beispielinhalte:** Auf Wunsch wird ein Abenteuer mit selbst erzeugter Beispielkarte und -figuren angelegt (keine fremden Bilder, keine Lizenzfragen).

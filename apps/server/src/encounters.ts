@@ -86,9 +86,10 @@ function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: 'de' | 'en' | u
   );
   ctx.combatAction({ type: 'combat.add', entries });
   const tokenIds = new Set(entries.map((e) => e.tokenId));
+  // Wer zu einer Gruppe stieß, hat deren Initiative schon: nicht neu würfeln.
   const ids = ctx
     .combat()
-    .combatants.filter((c) => c.tokenId && tokenIds.has(c.tokenId))
+    .combatants.filter((c) => c.tokenId && tokenIds.has(c.tokenId) && c.initiative === null)
     .map((c) => c.id);
   if (ids.length > 0) ctx.combatAction({ type: 'combat.roll', ids });
   // Läuft schon ein Kampf, stoßen die Monster nur dazu.

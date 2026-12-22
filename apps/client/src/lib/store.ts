@@ -82,6 +82,7 @@ export type MapTool =
   | 'region-poly'
   | 'pin'
   | 'area-place'
+  | 'grid-align'
   | DrawTool
   | 'draw-erase';
 
@@ -146,6 +147,8 @@ export interface GameState {
   unseenHandouts: string[];
   /** SL: offener Vorschlag aus einer Zufallstabelle (noch nicht übernommen). */
   tableResult: { tableId: string; index: number; hidden: boolean } | null;
+  /** Lokal: Szene, Reiter und weggeklickte Bühne der SL, solange sie die Spieleransicht zeigt. */
+  gmPlace: Pick<GameState, 'viewSceneId' | 'sidebarTab' | 'stageDismissed'> | null;
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */
   viewSceneId: string | null;
   /** Lokal (SL): Stockwerk darunter durchscheinen lassen. */
@@ -168,6 +171,8 @@ export interface GameState {
   drawStyle: DrawStyle;
   /** Pinseldurchmesser für den Nebel in Feldern. */
   fogBrush: number;
+  /** Raster ausrichten: Felder je Seite im aufgezogenen Rahmen. */
+  alignCells: number;
   /** Zuletzt empfangenes Kartensignal; `n` zählt hoch, damit gleiche Pings erkannt werden. */
   ping: {
     from: string;
@@ -212,10 +217,13 @@ export interface GameState {
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   setFogBrush(cells: number): void;
+  setAlignCells(cells: number): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
   setShareRuler(on: boolean): void;
   /** Optimistische Bewegung während des Ziehens. */
   moveTokenLocal(id: string, x: number, y: number): void;
+  /** Spieleransicht betreten/verlassen: Auswahl, Werkzeug und Offenes der anderen Sicht vergessen. */
+  switchView(preview: boolean): void;
   reset(): void;
 }
 
@@ -273,6 +281,7 @@ const empty = {
   errors: [],
   unseenHandouts: [],
   tableResult: null,
+  gmPlace: null as GameState['gmPlace'],
   viewSceneId: null,
   floorGhost: false,
   selectedTokenId: null,
@@ -286,6 +295,7 @@ const empty = {
   pinOpen: null as PinOpen,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
   fogBrush: 2,
+  alignCells: 1,
   ping: null as GameState['ping'],
   stage: null as Stage | null,
   stageDismissed: 0,
@@ -294,6 +304,21 @@ const empty = {
   tokenPaths: {} as GameState['tokenPaths'],
   moveCounts: {} as Rec<number>,
 };
+
+/** Was beim Wechsel zwischen SL-Sicht und Spieleransicht nicht mitkommt. */
+const FORGET_ON_SWITCH = {
+  selectedTokenId: null,
+  selectedTokenIds: [],
+  selectedRegionId: null,
+  mapTool: 'pan',
+  areaDraft: null,
+  pinOpen: null,
+  tableResult: null,
+  unseenHandouts: [],
+  ping: null,
+  tokenPaths: {},
+  moveCounts: {},
+} satisfies Partial<GameState>;
 
 /** Auswahl auf noch vorhandene Figuren kürzen; Hauptauswahl bleibt oder wird die letzte übrige. */
 function keptSelection(
@@ -526,11 +551,25 @@ export const useGame = create<GameState>((set, get) => ({
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   openPin: (pinOpen) => set({ pinOpen }),
   setFogBrush: (fogBrush) => set({ fogBrush }),
+  setAlignCells: (alignCells) => set({ alignCells }),
   setShareRuler: (shareRuler) => set({ shareRuler }),
   setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),
   moveTokenLocal(id, x, y) {
     const t = get().tokens[id];
     if (t) set({ tokens: { ...get().tokens, [id]: { ...t, x, y } } });
+  },
+  switchView: (preview) => {
+    const { viewSceneId, sidebarTab, stageDismissed, gmPlace } = get();
+    set({
+      ...FORGET_ON_SWITCH,
+      ...(preview
+        ? {
+            gmPlace: gmPlace ?? { viewSceneId, sidebarTab, stageDismissed },
+            sidebarTab: 'log',
+            stageDismissed: 0,
+          }
+        : { ...gmPlace, gmPlace: null }),
+    });
   },
   reset: () => set({ ...empty }),
 }));
@@ -542,5 +581,5 @@ export function shownSceneId(s: GameState): string | null {
   return s.me?.role === 'gm' ? s.viewSceneId : (s.adventure?.activeSceneId ?? null);
 }
 
-// Für Tests und Fehlersuche im Browser erreichbar.
-(window as unknown as { __vtt: typeof useGame }).__vtt = useGame;
+// Für Tests und Fehlersuche im Browser erreichbar (Unit-Tests laufen ohne `window`).
+if (typeof window !== 'undefined') (window as unknown as { __vtt: typeof useGame }).__vtt = useGame;

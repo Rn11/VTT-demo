@@ -81,10 +81,21 @@ Im Abschnitt „Karte: …“ der gewählten Szene:
 
 - **Raster anzeigen**: Raster ein- oder ausblenden.
 - **Raster**: Quadrate oder Sechsecke (Hex, Spitze oben). Figuren rasten auf Feldmitten ein, das Lineal zählt Hex-Felder.
-- **Rastergröße (Pixel pro Feld)**: zwischen 10 und 500. Passe sie an die Kästchen deiner Karte an.
+- **Rastergröße (Pixel pro Feld)**: zwischen 10 und 500. Passe sie an die Kästchen deiner Karte an, auch krumme Werte wie 69,8 gehen.
+- **Raster ausrichten**: legt das Raster genau auf ein Kartenbild mit eingezeichneten Kästchen (siehe unten).
 - **Maßstab pro Feld** und **Einheit** (m, ft, km oder mi): Das Lineal rechnet damit Felder in Strecke um.
 
 Ist das Raster sichtbar, rasten Figuren nach dem Ziehen im Raster ein.
+
+So richtest du das Raster am Kartenbild aus:
+
+1. **Raster ausrichten** drücken. Das Raster leuchtet golden, bis du fertig bist.
+2. Auf der Karte ein eingezeichnetes Feld von Ecke zu Ecke umranden. Größe und Versatz werden berechnet. Genauer wird
+   es mit mehreren Feldern: **Felder im Rahmen** z. B. auf 5 stellen und 5 × 5 Felder umranden.
+   Bei Sechsecken den Rahmen von der linken zur rechten Kante ziehen, oben an der Spitze beginnen.
+3. Mit **−** und **+** Feldgröße (Schritt 0,1) und Versatz (Schritt 1 Pixel) nachstellen, dann Esc.
+
+Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie sind, und rasten beim nächsten Ziehen ins neue Raster ein.
 
 ### Aktive Szene und Vorbereiten
 
@@ -177,6 +188,13 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 
 - Du (SL) kannst alle nicht gesperrten Figuren ziehen.
 - Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur weder versteckt noch gesperrt ist.
+
+### Spiel anhalten
+
+Knopf **Spiel anhalten** in der Kopfzeile oder `/pause` im Chat: Alle sehen „Pause“, Spieler können ihre Figuren nicht
+mehr bewegen, keine Flughöhe ändern, keine Türen öffnen und niemanden wegstoßen. Ein gerade laufendes Ziehen bricht ab. Würfeln, Chat, Bögen
+und Kampfreihenfolge gehen weiter, du selbst darfst alles. **Weiterspielen** oder noch einmal `/pause` hebt es auf. Die
+Pause bleibt auch nach Neuladen oder Serverneustart bestehen.
 
 ### Mehrere Figuren wählen, ziehen, kopieren
 
@@ -408,7 +426,15 @@ Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spi
 - Charaktere und Figuren zuweisen (siehe [Charaktere zuweisen](#charaktere-zuweisen)),
 - **Zuschauer** an- oder abhaken (siehe [Zuschauer](#zuschauer)),
 - **Persönlichen Link kopieren**,
-- den Spieler **Entfernen**.
+- den Spieler **Entfernen**,
+- mit **Ansicht** den Tisch durch seine Augen sehen (siehe [Spieleransicht](#spieleransicht)).
+
+### Spieleransicht
+
+**Ansicht** auf der Karte eines Spielers zeigt dir Karte, Protokoll, Handouts und Kampf genau so, wie der Server sie für
+diesen Spieler filtert, auch wenn er gerade nicht da ist. Ein gelber Rahmen und die Leiste „Ansicht von …“ erinnern
+daran. Du kannst dort nur ansehen; Änderungen am Tisch kommen live an. **Ansicht beenden** bringt dich zurück zu deiner
+Szene und deinem Reiter. Der Spieler merkt davon nichts und gilt dadurch nicht als online.
 
 ### Rechte der Spieler
 

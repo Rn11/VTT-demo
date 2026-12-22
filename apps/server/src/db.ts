@@ -241,6 +241,9 @@ function migrate(db: Db): void {
   ensureColumn(db, 'tokens', 'character_id', 'character_id TEXT');
   ensureColumn(db, 'scenes', 'grid_distance', 'grid_distance REAL NOT NULL DEFAULT 1.5');
   ensureColumn(db, 'scenes', 'grid_unit', "grid_unit TEXT NOT NULL DEFAULT 'm'");
+  // Rasterversatz: bestehende Szenen beginnen wie bisher an der Kartenecke.
+  ensureColumn(db, 'scenes', 'grid_offset_x', 'grid_offset_x REAL NOT NULL DEFAULT 0');
+  ensureColumn(db, 'scenes', 'grid_offset_y', 'grid_offset_y REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'characters', 'items', "items TEXT NOT NULL DEFAULT '[]'");
@@ -278,6 +281,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
   // Rechte der Spieler und Zuschauer (rights.ts).
   ensureColumn(db, 'adventures', 'player_rights', "player_rights TEXT NOT NULL DEFAULT '{}'");
+  // Spiel angehalten (pause.ts).
+  ensureColumn(db, 'adventures', 'paused', 'paused INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'players', 'spectator', 'spectator INTEGER NOT NULL DEFAULT 0');
   // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).
   ensureColumn(db, 'players', 'scene_id', 'scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL');

@@ -7,6 +7,7 @@ import {
   areaTerrain,
   circleAtHeight,
   combatTurnKey,
+  turnMembers,
   entersArea,
   heightOf,
   insideArea,
@@ -301,14 +302,13 @@ export function stillHits(ctx: DbCtx, hit: AreaHit): boolean {
 
 /** Zugbeginn: Flächen, in denen die Figuren am Zug stehen. */
 export function turnStartHits(ctx: DbCtx & { combat: Combat }): AreaHit[] {
-  const cur = ctx.combat.combatants.find((c) => c.id === ctx.combat.currentId);
-  if (!ctx.combat.active || !cur) return [];
-  const tok = cur.tokenId ? getOne(ctx.db, 'tokens', toToken, cur.tokenId, ctx.advId) : null;
-  const tokens = tok
-    ? [tok]
-    : cur.characterId
-      ? linkedTokens(ctx.db, ctx.advId, cur.characterId)
-      : [];
+  if (!ctx.combat.active) return [];
+  const tokens = turnMembers(ctx.combat).flatMap((c) => {
+    const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId) : null;
+    // Gefallene Mitglieder einer Gruppe haben keinen Zug.
+    if (tok) return c.id !== ctx.combat.currentId && tok.hp === 0 ? [] : [tok];
+    return c.characterId ? linkedTokens(ctx.db, ctx.advId, c.characterId) : [];
+  });
   return tokens.flatMap((t) => hits(ctx, t, (p, g) => reachesToken(p, t, g)));
 }
 

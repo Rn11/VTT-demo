@@ -56,12 +56,14 @@ import { pinMessages } from './pins';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
+import { pauseMessages } from './pause';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
 import { macroMessages } from './macros';
+import { GRID_OFFSET_MAX, GRID_SIZE_MAX, GRID_SIZE_MIN } from './grid';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
@@ -74,6 +76,9 @@ const id = z.string().min(1).max(64);
 /** Größter Lichtradius einer Figur (Rasterfelder). */
 export const LIGHT_MAX = 30;
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+/** Rasterversatz einer Szene in Kartenpixeln. */
+export const gridOffset = z.number().min(0).max(GRID_OFFSET_MAX);
+
 const coord = z.number().finite().min(-100_000).max(100_000);
 
 /** Höchstzahl an Inventar-/Fähigkeitseinträgen je Bogen. */
@@ -134,7 +139,9 @@ export const clientMessage = z.discriminatedUnion('type', [
     id,
     name: shortText.min(1).optional(),
     mapAssetId: id.nullable().optional(),
-    gridSize: z.number().int().min(10).max(500).optional(),
+    gridSize: z.number().min(GRID_SIZE_MIN).max(GRID_SIZE_MAX).optional(),
+    gridOffsetX: gridOffset.optional(),
+    gridOffsetY: gridOffset.optional(),
     gridVisible: z.boolean().optional(),
     gridType: z.enum(['square', 'hex']).optional(),
     gridDistance: z.number().min(0.01).max(10_000).optional(),
@@ -587,6 +594,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...pinMessages,
   // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
   ...rightsMessages,
+  // Spiel anhalten (nur Spielleitung, siehe pause.ts)
+  ...pauseMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
   // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)

@@ -1,6 +1,6 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import type { Scene } from '@vtt/shared';
-import { assetUrl } from '../../lib/api';
+import { gridTransfer, type Scene } from '@vtt/shared';
+import { assetUrl, withQuery } from '../../lib/api';
 import { loadTexture, mapTextureLimit } from './textures';
 
 const GHOST_ALPHA = 0.35;
@@ -20,8 +20,10 @@ export class FloorGhost {
   sync(below: Scene | null, scene: Scene | null): void {
     const url = below?.mapAssetId && scene ? this.urlOf(below) : null;
     if (below && scene) {
-      // Gleiches Feld über gleichem Feld, auch bei verschieden großem Raster.
-      this.root.scale.set(scene.gridSize / below.gridSize);
+      // Gleiches Feld über gleichem Feld, auch bei anderem Raster oder Versatz.
+      const k = gridTransfer(below, scene);
+      this.root.scale.set(k.scale);
+      this.root.position.set(k.x, k.y);
     }
     if (url === this.url) return;
     this.url = url;
@@ -45,7 +47,9 @@ export class FloorGhost {
   private urlOf(s: Scene): string {
     const limit = mapTextureLimit();
     const base = assetUrl(s.mapAssetId!);
-    return Math.max(s.mapWidth, s.mapHeight) > limit ? `${base}?max=${limit}` : base;
+    return Math.max(s.mapWidth, s.mapHeight) > limit
+      ? withQuery(base, new URLSearchParams({ max: String(limit) }))
+      : base;
   }
 
   destroy(): void {

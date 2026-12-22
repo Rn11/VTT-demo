@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { hpDelta, type DamageType, type HpChange, type Token } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { actorId } from '../lib/rights';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { DamageTypeSelect } from './DamageType';
@@ -21,7 +22,7 @@ export function hpTargets(s: GameState): string[] {
   return s.selectedTokenIds.filter((id) => {
     const tok = s.tokens[id];
     if (!hasHp(tok)) return false;
-    return me?.role === 'gm' || (!!me?.playerId && tok.ownerPlayerId === me.playerId);
+    return me?.role === 'gm' || (!!actorId(me) && tok.ownerPlayerId === actorId(me));
   });
 }
 

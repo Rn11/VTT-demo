@@ -24,6 +24,7 @@ import {
   DiceError,
   PLAYER_ACTIONS,
   requiredRight,
+  haltedByPause,
   normalizeRights,
   SENSES,
   applyHpChange,
@@ -684,6 +685,8 @@ function movesOf(
 }
 
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
+  if (conn.viewer.role === 'player' && conn.viewer.preview)
+    throw new ActionError('previewReadOnly');
   const moves = movesOf(db, conn.adventureId, msg);
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
@@ -722,6 +725,22 @@ function checkPlayerRights(
   if (right && !adv.rights[right]) throw new ActionError('rightDisabled');
 }
 
+/** Spiel angehalten: Züge der Spieler ablehnen und ihre schon verschobenen Figuren zurücksetzen. */
+function checkPause(db: Db, rooms: Rooms, conn: Conn, adv: AdventureRow, msg: ClientMessage): void {
+  if (!adv.paused || !haltedByPause(msg)) return;
+  const ids =
+    msg.type === 'token.moveMany'
+      ? msg.moves.map((m) => m.id)
+      : msg.type === 'token.move'
+        ? [msg.id]
+        : [];
+  for (const id of ids) {
+    const t = getOne(db, 'tokens', toToken, id, adv.id);
+    if (t) rooms.sendEntity(conn, 'token', t);
+  }
+  throw new ActionError('gamePaused');
+}
+
 /** `groupScene`: Szene einer gemeinsam ziehenden Gruppe; gilt auch, wenn der Spieler einer Figur schon aufs nächste Stockwerk folgt. */
 function runAction(
   db: Db,
@@ -742,7 +761,10 @@ function runAction(
         }
       : { ...stored, activeSceneId: gmSceneOf(db, rooms, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
-  if (conn.viewer.role === 'player') checkPlayerRights(adv, conn.viewer, msg);
+  if (conn.viewer.role === 'player') {
+    checkPlayerRights(adv, conn.viewer, msg);
+    checkPause(db, rooms, conn, adv, msg);
+  }
   const ctx: Ctx = { db, rooms, conn, adv };
   const playerId = conn.viewer.role === 'player' ? conn.viewer.playerId : null;
   const advId = adv.id;
@@ -1091,6 +1113,8 @@ function runAction(
       const fields: Record<string, unknown> = {
         name: msg.name,
         grid_size: msg.gridSize,
+        grid_offset_x: msg.gridOffsetX,
+        grid_offset_y: msg.gridOffsetY,
         grid_visible: bool(msg.gridVisible),
         grid_type: msg.gridType,
         grid_distance: msg.gridDistance,
@@ -1366,6 +1390,8 @@ function runAction(
         cancelDrag(advId, t.id);
         update(db, 'tokens', msg.id, plan.start);
         rooms.broadcastEntity(advId, 'token', { ...t, ...plan.start });
+        if (plan.combatant.surprised)
+          throw new ActionError('surprised', { name: plan.combatant.name });
         throw new ActionError('movementExceeded', { left });
       }
       update(db, 'tokens', msg.id, to);
@@ -1832,6 +1858,12 @@ function runAction(
         advId,
       );
       rooms.broadcastEntity(advId, 'adventure', toAdventure({ ...stored, rights }));
+      return;
+    }
+    case 'game.pause': {
+      if (msg.paused === stored.paused) return;
+      db.prepare('UPDATE adventures SET paused = ? WHERE id = ?').run(msg.paused ? 1 : 0, advId);
+      rooms.broadcastEntity(advId, 'adventure', toAdventure({ ...stored, paused: msg.paused }));
       return;
     }
     case 'player.scene': {

@@ -5,6 +5,7 @@ import { ECONOMY_SLOTS, type ActionUse } from './economy';
 import { MAX_TRIGGER, STANDARD_ACTIONS, readiedSchema, type Readied } from './standard';
 import { legendaryMessage } from './legendary';
 import { maneuverMessage } from './maneuver';
+import { MAX_TURN_SECONDS } from './turnOrder';
 
 /** Zustand mit Rundendauer, z. B. „Vergiftet“ für 3 Runden. */
 export interface CombatEffect {
@@ -63,6 +64,10 @@ export interface Combatant {
   follows?: string;
   /** Gepackte Figuren (IDs); Kampfende oder Abstand lösen den Griff. */
   grapples?: string[];
+  /** Gruppe gleichartiger NSC: eine Initiative, gemeinsamer Zug (siehe turnOrder.ts). */
+  group?: string;
+  /** Überrascht (D&D 5e): bis zum Ende des ersten Zugs keine Bewegung, Aktion oder Reaktion. */
+  surprised?: boolean;
 }
 
 export interface Combat {
@@ -72,6 +77,12 @@ export interface Combat {
   currentId: string | null;
   /** Immer nach Initiative sortiert (absteigend, ohne Wert zuletzt). */
   combatants: Combatant[];
+  /** Neue gleichartige NSC automatisch gruppieren; bleibt über das Kampfende hinaus. */
+  groupNpcs?: boolean;
+  /** Zug-Timer in Sekunden (nur Anzeige); fehlt = aus. Bleibt über das Kampfende hinaus. */
+  turnSeconds?: number;
+  /** Beginn des laufenden Zugs (Serverzeit), nur mit Zug-Timer. */
+  turnStartedAt?: number;
 }
 
 export const EMPTY_COMBAT: Combat = { active: false, round: 0, currentId: null, combatants: [] };
@@ -114,6 +125,22 @@ export const combatMessages = [
   /** Zug weitergeben; Spieler nur, wenn ihr eigener Eintrag dran ist. */
   z.object({ type: z.literal('combat.next') }),
   z.object({ type: z.literal('combat.prev') }),
+  /** Gruppeninitiative und Zug-Timer (0 = aus) einstellen (nur SL). */
+  z.object({
+    type: z.literal('combat.settings'),
+    groupNpcs: z.boolean().optional(),
+    turnSeconds: z.number().int().min(0).max(MAX_TURN_SECONDS).optional(),
+  }),
+  /** Teilnehmer aus seiner Gruppe lösen (nur SL). */
+  z.object({ type: z.literal('combat.ungroup'), id }),
+  /** Mitglied der Gruppe am Zug führen (nur SL). */
+  z.object({ type: z.literal('combat.focus'), id }),
+  /** Teilnehmer überrascht an/aus (nur SL). */
+  z.object({
+    type: z.literal('combat.surprise'),
+    ids: z.array(id).min(1).max(MAX_COMBATANTS),
+    on: z.boolean(),
+  }),
   /** Spurt für den Zug am Zug an/aus; Spieler nur für den eigenen Zug. */
   z.object({ type: z.literal('combat.dash'), on: z.boolean() }),
   /** Aktion/Bonusaktion/Reaktion von Hand setzen; Spieler nur eigene und nur verbrauchen. */
