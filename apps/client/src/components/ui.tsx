@@ -137,6 +137,9 @@ export function confirmDelete(name: string): boolean {
   return window.confirm(t('confirmDelete', { name }));
 }
 
+/** Offene Dialoge, oberster zuletzt: nur er hört auf Esc und Tab (z. B. Zuschnitt über dem Bogen). */
+const openModals: symbol[] = [];
+
 export function Modal({
   onClose,
   children,
@@ -161,13 +164,17 @@ export function Modal({
     initial.current ??=
       active instanceof HTMLElement && ref.current?.contains(active) ? active : ref.current;
     initial.current?.focus();
+    const self = Symbol('modal');
+    openModals.push(self);
     const onKey = (e: KeyboardEvent) => {
+      if (openModals.at(-1) !== self) return;
       if (e.key === 'Escape') closeRef.current();
       else if (e.key === 'Tab' && ref.current) trapTab(e, ref.current);
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
+      openModals.splice(openModals.indexOf(self), 1);
       if (opener?.isConnected) opener.focus();
     };
   }, [opener]);

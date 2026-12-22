@@ -1426,7 +1426,8 @@ function runAction(
         truesight: msg.truesight,
       });
       const linked = autoLink ?? msg.characterId;
-      if (linked && linked !== before.characterId) adoptPortrait(db, msg.id);
+      if (linked && linked !== before.characterId)
+        adoptPortrait(db, msg.id, msg.assetId ? null : before.characterId);
       const after = token(msg.id);
       if (after.characterId) {
         // Neu verknüpft: Bogen gibt die Werte vor. Sonst geänderte LP in den Bogen schreiben.

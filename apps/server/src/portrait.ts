@@ -121,7 +121,8 @@ export async function storePortrait(
     deleteAsset(ctx.db, dataDir, row);
     throw err;
   }
-  ctx.rooms.broadcastEntity(ctx.advId, 'asset', publicAsset(row));
+  // Nur an die SL: Mit der ID könnte ein Spieler das Bild eines verborgenen NSC abrufen.
+  ctx.rooms.broadcastCreated(ctx.advId, 'asset', publicAsset(row));
   setPortrait(ctx, current, row.id);
   return row.id;
 }
@@ -130,10 +131,14 @@ export function removePortrait(ctx: PortraitCtx, character: Character): void {
   if (character.portrait) setPortrait(ctx, character, null);
 }
 
-/** Frisch verknüpfte Figur ohne Bild bekommt das Porträt ihres Charakters. */
-export function adoptPortrait(db: Db, tokenId: string): void {
+/**
+ * Frisch verknüpfte Figur ohne Bild bekommt das Porträt ihres Charakters. Trug sie bisher das
+ * Porträt eines anderen Charakters (`previousId`), weicht es ebenso.
+ */
+export function adoptPortrait(db: Db, tokenId: string, previousId: string | null = null): void {
   db.prepare(
     `UPDATE tokens SET asset_id = (SELECT portrait FROM characters WHERE id = tokens.character_id)
-     WHERE id = ? AND asset_id IS NULL AND character_id IS NOT NULL`,
-  ).run(tokenId);
+     WHERE id = ? AND character_id IS NOT NULL
+       AND (asset_id IS NULL OR asset_id = (SELECT portrait FROM characters WHERE id = ?))`,
+  ).run(tokenId, previousId);
 }

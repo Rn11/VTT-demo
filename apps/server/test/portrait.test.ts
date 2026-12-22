@@ -114,6 +114,36 @@ describe('Eigenes Porträt', () => {
     ).toBe(401);
   });
 
+  it('Porträt eines NSC: Spieler erfahren die Bild-ID nicht', async () => {
+    const { gm, g, a, create, upload } = await setup();
+    const npc = await create(g, 'Verräter', null);
+    const since = a.messages.length;
+    const id = (await upload(gm, npc.id)).json.portrait as string;
+    await upload(gm, npc.id);
+    expect(JSON.stringify(await a.settle(since))).not.toContain(id);
+    const library = (
+      await gm.request(
+        'POST',
+        `/api/adventures/${g.state.adventure.id}/assets`,
+        form(await image()),
+      )
+    ).json.asset.id;
+    expect(JSON.stringify(await a.settle(since))).not.toContain(library);
+  });
+
+  it('neu verknüpfte Figur wechselt vom alten zum neuen Porträt', async () => {
+    const { gm, alex, g, create, upload, place } = await setup();
+    await upload(alex);
+    const tok = await place();
+    const npc = await create(g, 'Wirt', null);
+    const wirt = (await upload(gm, npc.id)).json.portrait as string;
+    const m = await g.act(
+      { type: 'token.update', id: tok.id, characterId: npc.id },
+      (x) => tokenOf(x)?.characterId === npc.id,
+    );
+    expect(tokenOf(m)!.assetId).toBe(wirt);
+  });
+
   it('lehnt fremde Formate, zu große Dateien und zu große Maße ab', async () => {
     const { alex, url, files, stored } = await setup();
     const before = files().length;

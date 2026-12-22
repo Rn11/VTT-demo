@@ -597,7 +597,7 @@ export async function buildApp(config: Config) {
       ...(poster && { poster }),
     });
     const asset = publicAsset(row);
-    rooms.broadcastEntity(id, 'asset', asset);
+    rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
   });
 
@@ -618,7 +618,7 @@ export async function buildApp(config: Config) {
     if (body.sceneId && !getOne(db, 'scenes', toScene, body.sceneId, id))
       fail(404, 'notFound', { what: 'scene' });
     const built = await buildScene(db, config.dataDir, id, body);
-    rooms.broadcastEntity(id, 'asset', publicAsset(built.asset));
+    rooms.broadcastCreated(id, 'asset', publicAsset(built.asset));
     const scene = getOne(db, 'scenes', toScene, built.sceneId, id)!;
     rooms.broadcastEntity(id, 'scene', scene);
     if (!adv.activeSceneId) {
@@ -700,7 +700,7 @@ export async function buildApp(config: Config) {
     const owner = src ? getAdventure(db, src.adventureId) : null;
     if (!src || !owner || owner.gmId !== adv.gmId) fail(404, 'notFound', { what: 'file' });
     const asset = publicAsset(await copyAsset(db, config.dataDir, src, id));
-    rooms.broadcastEntity(id, 'asset', asset);
+    rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
   });
 
@@ -715,7 +715,7 @@ export async function buildApp(config: Config) {
     enforce(limits.upload, clientKey(req));
     const { row, created } = await ensurePortrait(db, config.dataDir, id, kind);
     const asset = publicAsset(row);
-    if (created) rooms.broadcastEntity(id, 'asset', asset);
+    if (created) rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
   });
 

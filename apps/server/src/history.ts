@@ -225,20 +225,24 @@ const liveColumns = (now: Row, old: Row): readonly string[] =>
   now.burn || old.burn ? [...LIVE_COLUMNS, 'light', 'burn'] : LIVE_COLUMNS;
 
 /**
- * Porträts ändern Spieler am Verlauf vorbei: Trägt die Figur gerade das Porträt, bleibt es. Auch ein
- * inzwischen gelöschtes Bild kommt nicht zurück; dann gilt das jetzige Bild bzw. das Porträt.
+ * Porträts ändern sich am Verlauf vorbei (Spieler laden selbst hoch): Hatte die Figur damals kein
+ * Bild und trägt jetzt das Porträt ihres Charakters, bleibt es. Ein inzwischen gelöschtes Bild kommt
+ * nicht zurück; dann gilt das Porträt, sonst das jetzige Bild.
  */
 function liveImage(db: Db, row: Row, now: Row | undefined): Row {
-  const sheetId = now?.character_id ?? row.character_id;
-  const sheet = sheetId
-    ? (db.prepare('SELECT portrait FROM characters WHERE id = ?').get(String(sheetId)) as
+  const known =
+    row.asset_id &&
+    db.prepare('SELECT 1 FROM assets WHERE id = ?').get(String(row.asset_id)) !== undefined;
+  if (known) return row;
+  const sheet = row.character_id
+    ? (db.prepare('SELECT portrait FROM characters WHERE id = ?').get(String(row.character_id)) as
         { portrait: string | null } | undefined)
     : undefined;
   const portrait = sheet?.portrait ?? null;
-  if (now && portrait && now.asset_id === portrait) return { ...row, asset_id: portrait };
-  const gone =
-    row.asset_id && !db.prepare('SELECT 1 FROM assets WHERE id = ?').get(String(row.asset_id));
-  return gone ? { ...row, asset_id: now ? now.asset_id : portrait } : row;
+  if (row.asset_id) return { ...row, asset_id: portrait ?? now?.asset_id ?? null };
+  const worn =
+    portrait !== null && now?.asset_id === portrait && now.character_id === row.character_id;
+  return worn ? { ...row, asset_id: portrait } : row;
 }
 
 /** Zeile zurückschreiben (Spaltennamen stammen aus der Datenbank selbst). */

@@ -42,11 +42,24 @@ test('Eigenes Porträt: Spieler lädt hoch, SL entfernt', async ({ browser, base
   })
     .png()
     .toBuffer();
-  await sheet
-    .getByTestId('portrait-file')
-    .setInputFiles({ name: 'ada.png', mimeType: 'image/png', buffer });
+  const pick = () =>
+    sheet
+      .getByTestId('portrait-file')
+      .setInputFiles({ name: 'ada.png', mimeType: 'image/png', buffer });
+  await pick();
   const crop = player.getByRole('dialog', { name: 'Bild zuschneiden' });
-  await crop.getByRole('button', { name: 'Übernehmen' }).click();
+  // Esc schließt nur den Zuschnitt, der Bogen bleibt offen; Tab erreicht die Knöpfe im Zuschnitt.
+  await expect(crop).toBeVisible();
+  await player.keyboard.press('Escape');
+  await expect(crop).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await pick();
+  const apply = crop.getByRole('button', { name: 'Übernehmen' });
+  await expect(apply).toBeEnabled();
+  await crop.getByRole('button', { name: 'Abbrechen' }).focus();
+  await player.keyboard.press('Tab');
+  await expect(apply).toBeFocused();
+  await apply.click();
   await expect(crop).toBeHidden();
   const portrait = sheet.locator('.portrait-thumb');
   await expect(portrait).toBeVisible();
