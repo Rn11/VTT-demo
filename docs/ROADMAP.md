@@ -336,9 +336,11 @@ Abgeglichen mit Foundry VTT v14, Roll20 (Änderungen 2026), Owlbear Rodeo 2.4 sa
 dazu die offenen Punkte aus Phase 6. Reihenfolge = Nutzen am Tisch. Je Punkt ein kurzer Thread und eine PR.
 In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel siehe „Parallel bauen“).
 
-103. **[+] Karte am Raster ausrichten:** Rasterversatz (x/y) je Szene; Assistent: ein Feld auf dem Kartenbild aufziehen,
+103. ✓ **[+] Karte am Raster ausrichten:** Rasterversatz (x/y) je Szene; Assistent: ein Feld auf dem Kartenbild aufziehen,
      Größe und Versatz werden berechnet, danach fein nachstellen. Einrasten, Nebel, Messen und Bewegung rechnen mit
      Versatz; Migration mit Versatz 0. (Roll20 Align to Grid, Owlbear Map Alignment) `KA` `SZ`
+     Umgesetzt: „Raster ausrichten“ im Reiter „Szene“ (1–10 Felder je Seite umranden, Hex eine Zeile), Nachstellen mit
+     −/+, krumme Feldgrößen (69,8). Offen: automatische Rastererkennung.
 104. **[+] Spieleransicht für die SL:** „Ansicht von …“ zeigt der SL Karte, Protokoll und Handouts genau so, wie der Server
      sie für diesen Spieler filtert; nur lesen, deutlicher Rahmen, Ende per Klick. (Roll20 Player View) `SI`
 105. **[+] Spiel anhalten:** SL hält die Bewegung der Spielerfiguren an (Knopf, `/pause`), alle sehen „Pause“; Würfeln und

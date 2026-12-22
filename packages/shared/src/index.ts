@@ -75,3 +75,4 @@ export * from './floors';
 export * from './animation';
 export * from './schedule';
 export * from './macros';
+export * from './grid';

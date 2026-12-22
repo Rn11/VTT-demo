@@ -1087,6 +1087,8 @@ function runAction(
       const fields: Record<string, unknown> = {
         name: msg.name,
         grid_size: msg.gridSize,
+        grid_offset_x: msg.gridOffsetX,
+        grid_offset_y: msg.gridOffsetY,
         grid_visible: bool(msg.gridVisible),
         grid_type: msg.gridType,
         grid_distance: msg.gridDistance,

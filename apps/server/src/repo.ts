@@ -134,6 +134,8 @@ export const toScene = (r: Row): Scene => ({
   mapWidth: Number(r.map_width),
   mapHeight: Number(r.map_height),
   gridSize: Number(r.grid_size),
+  gridOffsetX: Number(r.grid_offset_x ?? 0),
+  gridOffsetY: Number(r.grid_offset_y ?? 0),
   gridVisible: Boolean(r.grid_visible),
   gridType: str(r.grid_type ?? 'square') === 'hex' ? 'hex' : 'square',
   gridDistance: Number(r.grid_distance ?? 1.5),

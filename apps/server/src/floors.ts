@@ -2,6 +2,7 @@ import {
   FLOOR_MAX,
   FLOOR_MIN,
   floorsOf,
+  gridTransfer,
   sameBuilding,
   type ClientMessage,
   type Scene,
@@ -83,8 +84,9 @@ function addFloor(ctx: FloorCtx, s: Scene, where: 'above' | 'below', name: strin
     ctx.db
       .prepare(
         `INSERT INTO scenes (id, adventure_id, name, sort, building, floor, map_width, map_height,
-           grid_size, grid_visible, grid_type, grid_distance, grid_unit, darkness)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit,
+           darkness)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -96,6 +98,8 @@ function addFloor(ctx: FloorCtx, s: Scene, where: 'above' | 'below', name: strin
         s.mapWidth,
         s.mapHeight,
         s.gridSize,
+        s.gridOffsetX,
+        s.gridOffsetY,
         s.gridVisible ? 1 : 0,
         s.gridType,
         s.gridDistance,
@@ -213,9 +217,9 @@ export function handleFloor(ctx: FloorCtx & { viewer: Viewer }, msg: FloorMessag
       if (t.sceneId === s.id) return;
       const from = scene(t.sceneId);
       if (!sameBuilding(from, s)) throw new ActionError('notSameBuilding');
-      // Gleiches Feld, auch wenn das Raster der Karten verschieden groß ist.
-      const k = s.gridSize / from.gridSize;
-      return moveToFloor(ctx, t, s, { x: t.x * k, y: t.y * k });
+      // Gleiches Feld, auch wenn die Karten andere Rastergröße oder anderen Versatz haben.
+      const k = gridTransfer(from, s);
+      return moveToFloor(ctx, t, s, { x: t.x * k.scale + k.x, y: t.y * k.scale + k.y });
     }
   }
 }

@@ -82,6 +82,7 @@ export type MapTool =
   | 'region-poly'
   | 'pin'
   | 'area-place'
+  | 'grid-align'
   | DrawTool
   | 'draw-erase';
 
@@ -168,6 +169,8 @@ export interface GameState {
   drawStyle: DrawStyle;
   /** Pinseldurchmesser für den Nebel in Feldern. */
   fogBrush: number;
+  /** Raster ausrichten: Felder je Seite im aufgezogenen Rahmen. */
+  alignCells: number;
   /** Zuletzt empfangenes Kartensignal; `n` zählt hoch, damit gleiche Pings erkannt werden. */
   ping: {
     from: string;
@@ -212,6 +215,7 @@ export interface GameState {
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   setFogBrush(cells: number): void;
+  setAlignCells(cells: number): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
   setShareRuler(on: boolean): void;
   /** Optimistische Bewegung während des Ziehens. */
@@ -286,6 +290,7 @@ const empty = {
   pinOpen: null as PinOpen,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
   fogBrush: 2,
+  alignCells: 1,
   ping: null as GameState['ping'],
   stage: null as Stage | null,
   stageDismissed: 0,
@@ -512,6 +517,7 @@ export const useGame = create<GameState>((set, get) => ({
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   openPin: (pinOpen) => set({ pinOpen }),
   setFogBrush: (fogBrush) => set({ fogBrush }),
+  setAlignCells: (alignCells) => set({ alignCells }),
   setShareRuler: (shareRuler) => set({ shareRuler }),
   setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),
   moveTokenLocal(id, x, y) {

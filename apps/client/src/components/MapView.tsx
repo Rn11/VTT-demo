@@ -12,6 +12,9 @@ import {
 import {
   animationFormat,
   seesThrough,
+  gridFromFrame,
+  GRID_SIZE_MAX,
+  GRID_SIZE_MIN,
   blockingWalls,
   dedupePath,
   metersPerCell,
@@ -21,8 +24,7 @@ import {
   darkKey,
   exploredKey,
   fogKey,
-  hexCenter,
-  hexRadius,
+  snapToGrid,
   isDarkBurned,
   darkView,
   type Explored,
@@ -61,6 +63,8 @@ import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
+import { drawGrid } from './map/grid';
+import { GridAlignLayer } from './map/GridAlignLayer';
 import { FloorGhost } from './map/FloorGhost';
 import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
@@ -121,23 +125,6 @@ function sceneExplored(s: GameState, scene: Scene): Explored | null {
   return s.me?.role === 'player' && s.explored?.sceneId === scene.id ? s.explored : null;
 }
 const baseUrl = (url: string) => url.split('?')[0];
-
-/** Zeichnet ein Hex-Raster (Spitze oben) über die Kartenfläche. */
-function drawHexGrid(g: Graphics, w: number, h: number, size: number): void {
-  const R = hexRadius(size);
-  const rowH = R * 1.5;
-  for (let row = 0; row * rowH <= h + R; row++) {
-    const cy = row * rowH;
-    const offset = row % 2 === 0 ? 0 : size / 2;
-    for (let cx = -offset; cx <= w + size; cx += size) {
-      // Nur drei Kanten je Feld, die übrigen zeichnen die Nachbarn.
-      g.moveTo(cx - size / 2, cy - R / 2)
-        .lineTo(cx, cy - R)
-        .lineTo(cx + size / 2, cy - R / 2)
-        .lineTo(cx + size / 2, cy + R / 2);
-    }
-  }
-}
 
 /* ---------- Karte ---------- */
 
@@ -204,6 +191,7 @@ class MapRenderer {
     group: GroupMember[];
   } | null = null;
   private lasso = new LassoLayer();
+  private align = new GridAlignLayer();
   /** Letzte Zeigerstelle auf der Karte (Einfügen kopierter Figuren). */
   private pointer: { x: number; y: number } | null = null;
   /** Zuletzt abgeglittener Pfad je Figur (Zähler aus dem Store). */
@@ -257,6 +245,7 @@ class MapRenderer {
       this.measureLayer.root,
       this.pins.root,
       this.lasso.root,
+      this.align.root,
     );
     this.fog.root.eventMode = 'none';
     app.stage.addChild(this.world, this.motes.root, this.weather.root);
@@ -429,12 +418,14 @@ class MapRenderer {
       return;
     }
     const url = this.settledUrl(mapUrl(s, scene), scene.id);
-    const key = `${scene.id}|${url}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridVisible}|${scene.gridType}`;
+    const aligning = s.mapTool === 'grid-align' && s.me?.role === 'gm';
+    if (!aligning) this.align.cancel();
+    const key = `${scene.id}|${url}|${scene.mapWidth}x${scene.mapHeight}|${scene.gridSize}|${scene.gridOffsetX}|${scene.gridOffsetY}|${scene.gridVisible}|${scene.gridType}|${aligning}`;
     if (key !== this.sceneKey) {
       const first = this.sceneId !== scene.id;
       this.sceneKey = key;
       this.sceneId = scene.id;
-      this.drawScene(scene, url);
+      this.drawScene(scene, url, aligning);
       if (first) this.fit(scene);
     }
     this.floorGhost.sync(this.ghostScene(s, scene), scene);
@@ -465,6 +456,7 @@ class MapRenderer {
       walling ||
       s.mapTool === 'ruler' ||
       s.mapTool === 'area-place' ||
+      s.mapTool === 'grid-align' ||
       isDrawTool(s.mapTool);
     this.tokenLayer.eventMode = blocking || s.mapTool === 'pin' ? 'none' : 'passive';
     this.pins.setInteractive(!blocking);
@@ -533,9 +525,10 @@ class MapRenderer {
     this.fogEditor.cancel();
     this.walls.cancel();
     this.lasso.cancel();
+    this.align.cancel();
   }
 
-  private drawScene(scene: Scene, url: string | null): void {
+  private drawScene(scene: Scene, url: string | null, aligning: boolean): void {
     const w = scene.mapWidth;
     const h = scene.mapHeight;
     if (this.mapAsset !== url || this.mapLayer.children.length === 0) {
@@ -561,16 +554,7 @@ class MapRenderer {
         });
       }
     }
-    this.grid.clear();
-    if (scene.gridVisible && scene.gridType === 'hex') {
-      drawHexGrid(this.grid, w, h, scene.gridSize);
-      this.grid.stroke({ width: 1, color: '#000000', alpha: 0.35 });
-    } else if (scene.gridVisible) {
-      const g = scene.gridSize;
-      for (let x = 0; x <= w; x += g) this.grid.moveTo(x, 0).lineTo(x, h);
-      for (let y = 0; y <= h; y += g) this.grid.moveTo(0, y).lineTo(w, y);
-      this.grid.stroke({ width: 1, color: '#000000', alpha: 0.35 });
-    }
+    drawGrid(this.grid, scene, aligning);
   }
 
   private syncTokens(s: GameState, scene: Scene): void {
@@ -717,6 +701,10 @@ class MapRenderer {
       useGame.getState().openPin({ x: Math.round(p.x), y: Math.round(p.y) });
       return;
     }
+    if (e.button === 0 && tool === 'grid-align') {
+      this.align.down(this.world.toLocal(e.global));
+      return;
+    }
     if (e.button === 0 && tool === 'area-place') {
       this.placeArea(this.world.toLocal(e.global));
       return;
@@ -747,6 +735,7 @@ class MapRenderer {
   private onMove(e: FederatedPointerEvent): void {
     this.pointer = { x: e.global.x, y: e.global.y };
     if (this.pinch) return;
+    if (this.alignMove(this.world.toLocal(e.global))) return;
     if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.drag) {
       const view = this.tokens.get(this.drag.id);
@@ -906,12 +895,32 @@ class MapRenderer {
     this.fogEditor.up();
     if (useGame.getState().mapTool === 'door') this.walls.doorUp();
     this.finishLasso();
+    this.finishAlign();
     const d = this.drag;
     this.drag = null;
     if (!d) return;
     if (d.moved) this.dropGroup(d);
     // Nur geklickt: aus einer Gruppe diese eine Figur wählen.
     else if (d.group.length > 1 && !d.additive) useGame.getState().selectToken(d.id);
+  }
+
+  private alignMove(p: { x: number; y: number }): boolean {
+    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
+    const { alignCells } = useGame.getState();
+    return !!scene && this.align.move(p, alignCells, scene.gridType, this.world.scale.x);
+  }
+
+  /** Raster aus dem aufgezogenen Rahmen übernehmen (blendet es ein, sonst rastet nichts ein). */
+  private finishAlign(): void {
+    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
+    const frame = this.align.up(this.world.scale.x);
+    if (!scene || !frame) return;
+    const placed = gridFromFrame(frame, scene.gridType);
+    if (placed) send({ type: 'scene.update', id: scene.id, ...placed, gridVisible: true });
+    else
+      useGame
+        .getState()
+        .pushError(t('gridAlignRange', { min: String(GRID_SIZE_MIN), max: String(GRID_SIZE_MAX) }));
   }
 
   /** Figuren im gezogenen Rahmen auswählen. */
@@ -942,7 +951,7 @@ class MapRenderer {
     if (!tok || !scene || !group.length) return;
     const blockers = this.blockers();
     // Einrasten hinter eine Wand: dann ohne Einrasten stehen bleiben.
-    const snapped = this.snapPoint(scene, tok.size, d.ok.x, d.ok.y);
+    const snapped = snapToGrid(d.ok, tok.size, scene);
     const end = groupCrossesWall(group, d.ok, snapped, blockers) ? d.ok : snapped;
     const anchor = d.waypoints.at(-1) ?? d.from;
     if (groupCrossesWall(group, anchor, end, blockers)) d.waypoints.push(d.ok);
@@ -969,16 +978,6 @@ class MapRenderer {
     else send({ type: 'token.moveMany', moves });
   }
 
-  /** Feld-Einrasten wie beim Loslassen (Größe der Figur beachtet). */
-  private snapPoint(scene: Scene, size: number, x: number, y: number): { x: number; y: number } {
-    if (scene.gridVisible && scene.gridType === 'hex') return hexCenter(x, y, scene.gridSize);
-    if (!scene.gridVisible) return { x: Math.round(x), y: Math.round(y) };
-    const g = scene.gridSize;
-    const odd = Math.round(size) % 2 === 1 || size < 1;
-    const snap = (v: number) => (odd ? (Math.floor(v / g) + 0.5) * g : Math.round(v / g) * g);
-    return { x: Math.round(snap(x)), y: Math.round(snap(y)) };
-  }
-
   /** Wegpunkt an der jetzigen Stelle der gezogenen Figur (eingerastet, wenn keine Wand stört). */
   private addWaypoint(): void {
     const d = this.drag;
@@ -987,7 +986,7 @@ class MapRenderer {
     if (!d || !scene || !tok || d.waypoints.length >= MOVE_WAYPOINTS_MAX) return;
     const blockers = this.blockers();
     const anchor = d.waypoints.at(-1) ?? d.from;
-    const snapped = this.snapPoint(scene, tok.size, d.ok.x, d.ok.y);
+    const snapped = snapToGrid(d.ok, tok.size, scene);
     const clear =
       !groupCrossesWall(d.group, anchor, snapped, blockers) &&
       !groupCrossesWall(d.group, snapped, d.ok, blockers);
@@ -1090,7 +1089,7 @@ class MapRenderer {
     const scene = this.sceneId ? this.state.scenes[this.sceneId] : undefined;
     if (!scene) return false;
     const at = this.pointer ? this.world.toLocal(this.pointer) : this.center();
-    return pasteTokens(scene.id, (size) => this.snapPoint(scene, size, at.x, at.y));
+    return pasteTokens(scene.id, (size) => snapToGrid(at, size, scene));
   }
 
   /** Wände und geschlossene Türen, die Spieler aufhalten (jetziger Stand); leer für die SL. */
@@ -1133,7 +1132,7 @@ class MapRenderer {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
-    if (tool === 'pin' || tool === 'area-place') {
+    if (tool === 'pin' || tool === 'area-place' || tool === 'grid-align') {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -1176,6 +1175,7 @@ class MapRenderer {
     };
     this.fogEditor.dropBrush();
     this.lasso.cancel();
+    this.align.cancel();
     if (!this.drag?.moved) this.drag = null; // kein Klick: Auswahl behalten
     this.onUp(); // laufendes Ziehen sauber beenden
   };
@@ -1301,6 +1301,7 @@ class MapRenderer {
     c.removeEventListener('pointerup', this.onTouchEnd);
     c.removeEventListener('pointercancel', this.onTouchEnd);
     this.lasso.destroy();
+    this.align.destroy();
     this.measureLayer.destroy();
     this.draw.destroy();
     this.pings.destroy();
@@ -1356,6 +1357,7 @@ function hintFor(tool: MapTool, isGm: boolean, mayPing: boolean): string {
   if (tool === 'wall') return t('wallHint');
   if (tool === 'door') return t('doorHint');
   if (tool === 'pin') return t('pinHint');
+  if (tool === 'grid-align') return t('gridAlignHint');
   if (tool === 'area-place') return t('areaPlacing');
   if (isCoarsePointer()) return t('mapHintTouch');
   if (!mayPing) return t('mapHint');

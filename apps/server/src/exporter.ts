@@ -63,6 +63,9 @@ import {
   attackRangeSchema,
   damageTypeSchema,
   MAX_GAME_SECONDS,
+  GRID_SIZE_MAX,
+  GRID_SIZE_MIN,
+  gridOffset,
   HEIGHT_MIN,
   HEIGHT_MAX,
 } from '@vtt/shared';
@@ -137,7 +140,9 @@ const exportSchema = z.object({
         mapAssetId: idS.nullable(),
         mapWidth: z.number(),
         mapHeight: z.number(),
-        gridSize: z.number().int().min(10).max(500),
+        gridSize: z.number().min(GRID_SIZE_MIN).max(GRID_SIZE_MAX),
+        gridOffsetX: gridOffset.optional(),
+        gridOffsetY: gridOffset.optional(),
         gridVisible: z.boolean(),
         gridType: z.enum(['square', 'hex']).optional(),
         gridDistance: z.number().min(0.01).max(10_000).optional(),
@@ -644,7 +649,7 @@ async function writeImport(
     };
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -653,6 +658,8 @@ async function writeImport(
         s.mapWidth,
         s.mapHeight,
         s.gridSize,
+        s.gridOffsetX ?? 0,
+        s.gridOffsetY ?? 0,
         s.gridVisible ? 1 : 0,
         s.gridType ?? 'square',
         s.gridDistance ?? 1.5,
