@@ -1,4 +1,5 @@
 import {
+  heightOf,
   movementWalls,
   nextFreeName,
   pathCrossesWall,
@@ -64,6 +65,7 @@ export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]
       pathCrossesWall(
         [{ x: t.x, y: t.y }, ...(move.path ?? []), { x: move.x, y: move.y }],
         blockers,
+        heightOf(t),
       ),
     );
     if (blocked) {

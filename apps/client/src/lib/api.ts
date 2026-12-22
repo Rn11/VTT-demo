@@ -64,6 +64,10 @@ export function asViewer(url: string): string {
 export const assetUrl = (id: string, thumb = false) =>
   asViewer(`/api/assets/${id}${thumb ? '?thumb=1' : ''}`);
 
+/** Ausschnitt des Stockwerks darunter; `key` wechselt mit dem Inhalt. */
+export const belowUrl = (sceneId: string, key: string) =>
+  withQuery(asViewer(`/api/scenes/${sceneId}/below`), new URLSearchParams({ v: key }));
+
 /** Bild einer PDF-Seite (Bühne). */
 export const pdfPageUrl = (id: string, page: number) =>
   withQuery(assetUrl(id), new URLSearchParams({ page: String(page) }));

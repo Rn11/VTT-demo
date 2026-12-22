@@ -41,6 +41,7 @@ import {
   FOG_MAX_POINTS,
   FOG_MAX_SHAPES,
   MAX_WALLS,
+  wallTopSchema,
   MAX_DOORS,
   DOOR_KINDS,
   normalizeDoor,
@@ -183,7 +184,7 @@ const exportSchema = z.object({
         particles: z.enum(SCENE_PARTICLES).optional(),
         mood: sceneMoodSchema.optional(),
         walls: z
-          .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord]))
+          .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord, wallTopSchema.optional()]))
           .max(MAX_WALLS)
           .optional(),
         doors: z
@@ -197,6 +198,7 @@ const exportSchema = z.object({
               open: z.boolean(),
               kind: z.enum(DOOR_KINDS).optional(),
               locked: z.boolean().optional(),
+              top: wallTopSchema.optional(),
             }),
           )
           .max(MAX_DOORS)

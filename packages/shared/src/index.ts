@@ -25,6 +25,7 @@ export * from './decks';
 export * from './journal';
 export * from './folders';
 export * from './walls';
+export * from './openings';
 export * from './doors';
 export * from './regions';
 export * from './rights';

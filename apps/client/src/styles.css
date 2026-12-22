@@ -2068,7 +2068,7 @@ select.slot-pick {
 /* Kartenwerkzeuge: senkrechte Symbolleiste unten links, Optionen als Feld daneben */
 .map-tools {
   position: absolute;
-  z-index: 4; /* über dem 3D-Würfel */
+  z-index: 5; /* über dem 3D-Würfel und der Stockwerk-Leiste (Handy) */
   left: 10px;
   bottom: 36px;
   display: flex;

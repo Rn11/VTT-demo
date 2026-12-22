@@ -5,8 +5,10 @@ import {
   exploredBytes,
   exploredKey,
   type Explored,
+  type Rect,
   pointInPolygon,
   visibilityPolygon,
+  wallsFor,
   type Scene,
   type Wall,
 } from '@vtt/shared';
@@ -30,10 +32,18 @@ export const EXPLORED_LIFT = 0.4;
 /** Etwas Rand, damit die Sicht sicher bis in die Kartenecken reicht. */
 const REACH_MARGIN = 1.05;
 
+/** Öffnungen im Boden und der Bereich, in dem darunter Karte liegt. */
+export interface FloorHoles {
+  polygons: readonly number[][];
+  rect: Rect;
+}
+
 export interface Viewer {
   id: string;
   x: number;
   y: number;
+  /** Höhe in Feldern: sieht über niedrige Wände. */
+  up?: number;
 }
 
 const snap = (v: number) => Math.round(v / VIEW_STEP) * VIEW_STEP;
@@ -46,6 +56,8 @@ export interface LightSource {
   bright: number;
   /** Dunkelsicht: kein Schein, kein Flackern. */
   sightOnly?: boolean;
+  /** Höhe in Feldern: scheint über niedrige Wände. */
+  up?: number;
 }
 
 /** Sanftes, je Lichtquelle versetztes Flackern um 1 (ca. ±4 %). */
@@ -61,7 +73,7 @@ export function flicker(id: string, now: number): number {
 /** Kurzer Fingerabdruck der Wände (Anzahl + Prüfsumme), um Neuberechnungen zu sparen. */
 function wallSignature(walls: readonly Wall[]): string {
   let h = 0;
-  for (const w of walls) for (const v of w) h = (h * 31 + Math.round(v * 10)) | 0;
+  for (const w of walls) for (const v of w) h = (h * 31 + Math.round((v ?? -1) * 10)) | 0;
   return `${walls.length}:${h}`;
 }
 
@@ -139,9 +151,11 @@ export class LightingLayer {
     flickerMs = FLICKER_MS,
     /** Erkundeter Nebel des Spielers: bleibt gedimmt sichtbar. */
     explored: Explored | null = null,
+    /** Öffnungen im Boden: Dort zählt das Licht des Stockwerks darunter (schon im Bild). */
+    holes: FloorHoles | null = null,
   ): void {
     // Sicht nur in groben Schritten neu berechnen (Ziehen kostet sonst jedes Bild).
-    const viewers = viewersIn.map((v) => ({ id: v.id, x: snap(v.x), y: snap(v.y) }));
+    const viewers = viewersIn.map((v) => ({ ...v, x: snap(v.x), y: snap(v.y) }));
     const on = scene.darkness > 0;
     this.dark.visible = on;
     this.glow.visible = on;
@@ -151,23 +165,23 @@ export class LightingLayer {
       return;
     }
     const key = `${scene.id}|${scene.darkness}|${isGm}|${scene.mapWidth}x${scene.mapHeight}|${lights
-      .map((l) => `${l.id}:${Math.round(l.x)},${Math.round(l.y)},${l.bright}`)
+      .map((l) => `${l.id}:${Math.round(l.x)},${Math.round(l.y)},${l.bright},${l.up ?? 0}`)
       .join(
         ';',
-      )}|${viewers.map((v) => `${v.id}:${Math.round(v.x)},${Math.round(v.y)}`).join(';')}|${exploredKey(explored)}`;
+      )}|${viewers.map((v) => `${v.id}:${Math.round(v.x)},${Math.round(v.y)},${v.up ?? 0}`).join(';')}|${exploredKey(explored)}|${holes ? JSON.stringify(holes.rect) : ''}`;
     const due = this.animated && now - this.lastDraw >= Math.max(FLICKER_MS, flickerMs);
     const darkFlicker = flickering && flickerDark;
     if (key === this.key && this.scene === scene) {
       if (!due) return;
       this.lastDraw = now;
-      if (darkFlicker) this.draw(scene, lights, now, true, viewers, explored);
+      if (darkFlicker) this.draw(scene, lights, now, true, viewers, explored, holes);
       this.syncGlows(lights, now, flickering);
       return;
     }
     this.key = key;
     this.scene = scene;
     this.lastDraw = now;
-    this.draw(scene, lights, now, darkFlicker, viewers, explored);
+    this.draw(scene, lights, now, darkFlicker, viewers, explored, holes);
     this.dark.alpha = scene.darkness * (isGm ? GM_FACTOR : 1);
     this.syncGlows(lights, now, flickering);
   }
@@ -185,6 +199,7 @@ export class LightingLayer {
     flickering: boolean,
     viewers: readonly Viewer[],
     explored: Explored | null = null,
+    holes: FloorHoles | null = null,
   ): void {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -226,6 +241,7 @@ export class LightingLayer {
       }
       ctx.fill();
     }
+    if (holes) this.cutHoles(holes);
     if (viewers.length && blockers.length) this.hideUnseen(scene, scale, viewers, blockers);
     if (explored) this.liftExplored(explored);
     if (resized || this.dark.texture === Texture.EMPTY) {
@@ -237,6 +253,24 @@ export class LightingLayer {
     }
     this.dark.width = scene.mapWidth;
     this.dark.height = scene.mapHeight;
+  }
+
+  /** Dunkelheit über den Öffnungen wegnehmen, soweit darunter Karte liegt. */
+  private cutHoles({ polygons, rect }: FloorHoles): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rect.x, rect.y, rect.w, rect.h);
+    ctx.clip();
+    ctx.fillStyle = '#000';
+    for (const points of polygons) {
+      ctx.beginPath();
+      for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i]!, points[i + 1]!);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   /** Sichtlinien: alles, was keine eigene Figur sehen kann, wieder ganz abdunkeln. */
@@ -264,7 +298,7 @@ export class LightingLayer {
     // Sicht reicht über die ganze Karte, nur Wände und geschlossene Türen begrenzen sie.
     const reach = (Math.hypot(scene.mapWidth, scene.mapHeight) * REACH_MARGIN) / (2 * FLICKER_MAX);
     for (const v of viewers) {
-      const poly = this.shadowFor({ id: `sight:${v.id}`, x: v.x, y: v.y, bright: reach }, blockers);
+      const poly = this.shadowFor({ ...v, id: `sight:${v.id}`, bright: reach }, blockers);
       if (!poly) continue;
       this.sight.push(poly);
       m.beginPath();
@@ -332,10 +366,10 @@ export class LightingLayer {
       this.shadowSig = sig;
       this.shadowWalls = walls;
     }
-    const key = `${Math.round(l.x)},${Math.round(l.y)},${l.bright}`;
+    const key = `${Math.round(l.x)},${Math.round(l.y)},${l.bright},${l.up ?? 0}`;
     const hit = this.shadows.get(l.id);
     if (hit?.key === key) return hit.poly;
-    const poly = visibilityPolygon(l.x, l.y, l.bright * 2 * FLICKER_MAX, walls);
+    const poly = visibilityPolygon(l.x, l.y, l.bright * 2 * FLICKER_MAX, wallsFor(walls, l));
     this.shadows.set(l.id, { key, poly });
     return poly;
   }

@@ -141,7 +141,16 @@ Ein Gebäude besteht aus gestapelten Szenen: Jedes Stockwerk hat eigene Karte, W
 2. Rechts auf der Karte wechselst du zwischen den Stockwerken; Farbpunkte zeigen, wer wo ist. **◩** lässt das Stockwerk darunter durchscheinen (nur für dich), praktisch zum Ausrichten von Treppen.
 3. Treppe: auf beiden Stockwerken eine [Region](#regionen) zeichnen und bei **Teleport/Treppe/Übergang** die Region des anderen Stockwerks als Ziel wählen. Für beide Richtungen beide Regionen verknüpfen.
 
-Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Zuschauer gehen mit, sobald die letzte Spielerfigur das Stockwerk verlässt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
+Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Zuschauer gehen mit, sobald die letzte Spielerfigur das Stockwerk verlässt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht (außer durch eine sichtbare Öffnung).
+
+#### Blick hinab
+
+Loch, Galerie oder Schacht: auf dem oberen Stockwerk eine [Region](#regionen) zeichnen und als Wirkung **Öffnung im Boden** wählen. Darin erscheint das nächste Stockwerk darunter mit Karte und Figuren.
+
+- Spieler sehen nur, was in der Öffnung liegt und unten aufgedeckt und beleuchtet ist. Versteckte und unsichtbare Figuren fehlen. Dunkelsicht reicht nicht hinab.
+- Oben gelten Nebel, Dunkelheit und Wände: Wer die Öffnung nicht sieht, sieht auch nicht hindurch.
+- **Für Spieler sichtbar** aus: Nur du siehst hindurch (z. B. eine noch verschlossene Falltür).
+- Zeichnungen, Beute, Flächen und Türen des unteren Stockwerks sind nicht zu sehen. Die Figuren lassen sich von oben nicht anwählen, und niemand fällt von selbst hinein.
 
 ## Figuren (Tokens)
 
@@ -191,7 +200,7 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 - Licht, Dunkelsicht und besondere Sinne reichen als Kugel: Eine Fackel zeigt kein Ziel hoch darüber.
 - Im Kampf kosten Steigen und Sinken Bewegung und können Gelegenheitsangriffe auslösen.
 - Wer über dem Boden ist, löst keine Bodenfallen aus und ignoriert schwieriges Gelände.
-- Wände haben keine Höhe: Auch fliegende Figuren sehen und ziehen nicht darüber hinweg.
+- Über [niedrige Wände](#niedrige-wände) sehen und ziehen alle, die mindestens so hoch sind. Wände ohne Höhe reichen bis zur Decke.
 
 ### Wer darf Figuren ziehen
 
@@ -300,6 +309,16 @@ Wände halten das Licht der Figuren auf. Dahinter bleibt es dunkel.
 
 Du siehst die Wände als goldene Linien, sobald die Szene dunkel ist oder das Werkzeug aktiv ist. Spieler sehen die Linien nicht, nur ihre Wirkung.
 
+### Niedrige Wände
+
+Mauer, Hecke, Palisade: Im Werkzeug **Wand zeichnen** (und **Tür setzen**) steht das Feld **Höhe**. Leer = bis zur Decke. Mit Höhe gilt die Wand nur für alle, die niedriger sind:
+
+- Wer mindestens so hoch fliegt, zieht darüber hinweg, sieht hinüber und wird von drüben gesehen. Sein Licht scheint darüber, und die Wand gibt keine Deckung.
+- Niedrige Wände sind für dich blau statt golden.
+- **Vorhandene Wände ändern** anhaken, Höhe einstellen und die Wandstücke anklicken (auch aus Baukasten oder Import). Bei Türen: Tür mit dem Werkzeug auswählen, Höhe ändern.
+- Ihre Höhe stellen Spieler selbst ein. Auch eine verschlossene Tür mit Höhe hält Fliegende nicht auf; soll niemand hinüber, die Höhe leer lassen.
+- Eine Geheimtür braucht dieselbe Höhe wie die Wand daneben, sonst verrät sie sich Fliegenden.
+
 ### Türen
 
 1. **Tür setzen** anklicken.
@@ -336,6 +355,7 @@ Wirkungen:
 - **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
 - **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Zustand bei Misserfolg** setzt z. B. vergiftet oder festgesetzt, im Kampf mit Dauer in Runden und auf Wunsch neuer Rettung am Zugende; außerhalb des Kampfs bleibt der Zustand, bis du ihn entfernst. **Auslösen:** einmalig (danach entschärft), bei jedem Betreten, oder wiederkehrend: dann trifft sie im Kampf auch jeden, der zu Beginn seines Zugs darin steht (höchstens einmal je Zug, z. B. Giftgas, Flammen). Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
 - **Teleport/Treppe/Übergang:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region oder auf das nächste freie Feld daneben. Das Ziel liegt auf derselben Karte, einem anderen [Stockwerk](#stockwerke) oder in einer anderen Szene (Stadttor → Wald). Der Spieler folgt seiner Figur, die übrigen bleiben, wo sie sind. Für den Rückweg die Ziel-Region ebenso verknüpfen.
+- **Öffnung im Boden:** zeigt das Stockwerk darunter, siehe [Blick hinab](#blick-hinab).
 - **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
 
 Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie.

@@ -15,7 +15,9 @@ import {
   gridFromFrame,
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
+  heightOf,
   movementWalls,
+  openingsOf,
   dedupePath,
   metersPerCell,
   turnMembers,
@@ -68,7 +70,7 @@ import { AreaLayer } from './map/AreaLayer';
 import { AreaPlacer, movedArea, type AreaSpot } from './map/AreaPlacer';
 import { DarkZoneLayer } from './map/DarkZoneLayer';
 import { WeatherLayer } from './map/WeatherLayer';
-import { LightingLayer, type LightSource, type Viewer } from './map/LightingLayer';
+import { LightingLayer, type FloorHoles, type LightSource, type Viewer } from './map/LightingLayer';
 import { MapToolbar } from './map/MapToolbar';
 import { MeasureLayer, type PathBudget } from './map/MeasureLayer';
 import { meters, moveBudget } from '../lib/movement';
@@ -83,6 +85,8 @@ import { TokenView } from './map/TokenView';
 import { drawGrid } from './map/grid';
 import { GridAlignLayer } from './map/GridAlignLayer';
 import { FloorGhost } from './map/FloorGhost';
+import { BelowLayer } from './map/BelowLayer';
+import { belowView } from '../lib/below';
 import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
 import { LongPress, type MapPress } from './map/LongPress';
@@ -155,6 +159,10 @@ class MapRenderer {
   private world = new Container();
   private mapLayer = new Container();
   private floorGhost = new FloorGhost();
+  /** Stockwerk darunter in den Öffnungen des Bodens. */
+  private below = new BelowLayer();
+  /** Umrisse der Öffnungen, solange darunter etwas zu sehen ist. */
+  private holes: FloorHoles | null = null;
   private grid = new Graphics();
   // Ausgewählte/überfahrene Figuren (voller Name) liegen oben.
   private tokenLayer = new Container({ sortableChildren: true });
@@ -262,6 +270,7 @@ class MapRenderer {
   constructor(private app: Application) {
     this.world.addChild(
       this.mapLayer,
+      this.below.root,
       this.floorGhost.root,
       this.grid,
       this.regions.root,
@@ -319,6 +328,7 @@ class MapRenderer {
       v.setZoom(zoom);
       busy = v.tick(now, ticker.deltaMS) || busy;
     }
+    busy = this.below.tick(now, ticker.deltaMS, zoom) || busy;
     busy = this.tickTrail(now) || busy;
     this.tickAnimations(now);
     const fading = this.updateLighting(now, ticker.deltaMS);
@@ -400,13 +410,14 @@ class MapRenderer {
         if (!tok) continue;
         const half = (tok.size * scene.gridSize) / 2;
         const { x, y } = view.root;
+        const up = Math.max(0, heightOf(tok));
         // Lichtquellen in magischer Dunkelheit leuchten nicht (wie litCircles).
         const lit = tok.light > 0 && !inDarkZone(scene, tok.x, tok.y);
         const target = lit ? tok.light * scene.gridSize + half : 0;
         const step = stepLight(this.litShown.get(id), target, dtMs, reduced);
         shown.set(id, step.shown);
         fading ||= step.busy;
-        if (step.shown > 0) lights.push({ id, x, y, bright: step.shown });
+        if (step.shown > 0) lights.push({ id, x, y, up, bright: step.shown });
         // Dunkelsicht/Blindsicht/Wahre Sicht wie darkvisionCircles: nur eigene Figuren, ohne Saum.
         const reach = darkReach(tok);
         if (me && seesThrough(tok.ownerPlayerId, me) && reach > 0)
@@ -414,6 +425,7 @@ class MapRenderer {
             id: `dv:${id}`,
             x,
             y,
+            up,
             bright: (reach * scene.gridSize + half) / 2,
             sightOnly: true,
           });
@@ -423,7 +435,12 @@ class MapRenderer {
     if (me && scene.darkness > 0)
       for (const [id, view] of this.tokens)
         if (seesThrough(s.tokens[id]?.ownerPlayerId ?? null, me))
-          viewers.push({ id, x: view.root.x, y: view.root.y });
+          viewers.push({
+            id,
+            x: view.root.x,
+            y: view.root.y,
+            up: Math.max(0, heightOf(s.tokens[id] ?? {})),
+          });
     const q = qualityParams();
     this.lighting.update(
       scene,
@@ -435,6 +452,7 @@ class MapRenderer {
       q.flickerDark,
       q.ambientMs,
       sceneExplored(s, scene),
+      this.holes,
     );
     // Lichtstufe geändert: weich nachziehen. Szenenwechsel springt (dort blendet der Vorhang).
     const known = this.darkShown?.sceneId === scene.id ? this.darkShown.value : undefined;
@@ -471,6 +489,7 @@ class MapRenderer {
     // Spiel angehalten: laufendes Ziehen eines Spielers abbrechen.
     if (this.drag && s.adventure?.paused && s.me?.role !== 'gm') this.cancelDrag();
     this.floorGhost.sync(this.ghostScene(s, scene), scene);
+    this.syncBelow(s, scene);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.areas.sync(scene, Object.values(s.tokens));
@@ -517,6 +536,17 @@ class MapRenderer {
     this.loot.setInteractive(!blocking);
     this.app.canvas.style.cursor = blocking || s.mapTool === 'select' ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
+  }
+
+  private syncBelow(s: GameState, scene: Scene): void {
+    const below = belowView(s, scene);
+    const openings = below ? openingsOf(scene, s.me?.role === 'gm') : [];
+    this.holes = below?.map
+      ? { polygons: openings.map((r) => r.points), rect: below.map.rect }
+      : null;
+    const ownerColor = (id: string) => s.players[id]?.color ?? null;
+    const animate = !useMotion.getState().reduced;
+    this.below.sync(below, openings, scene.gridSize, ownerColor, animate);
   }
 
   /** SL: Szene des Stockwerks darunter, wenn sie durchscheinen soll. */
@@ -569,6 +599,8 @@ class MapRenderer {
     this.trail.clear();
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
     this.floorGhost.sync(null, null);
+    this.below.clear();
+    this.holes = null;
     this.grid.clear();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
@@ -759,7 +791,7 @@ class MapRenderer {
     const tool = useGame.getState().mapTool;
     if (e.button === 0 && this.fogEditor.down(tool, this.world.toLocal(e.global))) return;
     if (e.button === 0 && tool === 'wall') {
-      this.walls.down(this.world.toLocal(e.global));
+      this.walls.down(this.world.toLocal(e.global), this.world.scale.x);
       return;
     }
     if (e.button === 0 && tool === 'door') {
@@ -1478,6 +1510,7 @@ class MapRenderer {
     this.fog.destroy();
     this.lighting.destroy();
     this.floorGhost.destroy();
+    this.below.destroy();
     this.walls.destroy();
     this.doors.destroy();
     this.areas.destroy();

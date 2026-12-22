@@ -172,6 +172,7 @@ Angriffe kennen ihre **Reichweite** in Metern: Nahkampf (Standard 1,5 m, Stangen
 
 - **Automatisch aus Wänden** (und geschlossenen Türen, nicht aus Fenstern): Von der günstigsten Ecke der angreifenden Figur zieht der
   Server Linien zu den vier Ecken des Ziels. 1–2 verdeckt = halb, 3 = drei Viertel, alle 4 (auch die Mitte) = voll.
+  Niedrige Wände zählen nicht, wenn Angreifer oder Ziel mindestens so hoch sind.
 - **Von Hand:** Neben den Angriffs-Schnellwürfen sitzt die Auswahl **🧱 Deckung** (auto, keine, halb, drei Viertel). Sie
   gilt für alle Ziele des Wurfs, bis man sie zurückstellt – z. B. für Deckung durch andere Figuren, Möbel, Bäume
   oder wenn die Wände nicht passen („keine“ hebt auch volle Deckung aus Wänden auf).
