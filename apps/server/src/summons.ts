@@ -363,7 +363,7 @@ function addCompanion(ctx: SummonCtx, msg: Extract<SummonMessage, { type: 'compa
   const [at] = positionsAround(ctx, home, 1);
   const id = newId();
   db.prepare(
-    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, knowledge) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, knowledge) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     id,
     advId,
