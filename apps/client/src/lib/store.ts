@@ -382,6 +382,20 @@ export const useGame = create<GameState>((set, get) => ({
         if (msg.kind === 'handout' && get().me?.role === 'player' && !current[msg.item.id]) {
           patch.unseenHandouts = [...get().unseenHandouts, msg.item.id];
         }
+        // Figur hat das gezeigte Stockwerk verlassen: nicht unsichtbar ausgewählt lassen, sonst
+        // träfen Schaden und Zauber sie weiter mit.
+        if (msg.kind === 'token' && get().selectedTokenIds.includes(msg.item.id)) {
+          const before = (current as Rec<Token>)[msg.item.id];
+          const { sceneId } = msg.item as Token;
+          if (before && before.sceneId !== sceneId && sceneId !== shownSceneId(get()))
+            Object.assign(
+              patch,
+              keptSelection(
+                get(),
+                Object.values(current).filter((x) => x.id !== msg.item.id),
+              ),
+            );
+        }
         if (msg.kind === 'scene' && get().me?.role === 'gm' && !get().viewSceneId)
           patch.viewSceneId = msg.item.id;
         set(patch);

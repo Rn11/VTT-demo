@@ -9,7 +9,15 @@ import {
   type Snapshot,
   type Token,
 } from '@vtt/shared';
-import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
+import {
+  Agent,
+  Client,
+  createAdventure,
+  joinPlayer,
+  setupGm,
+  startServer,
+  type Server,
+} from './helpers';
 
 let srv: Server;
 const open: Client[] = [];
@@ -147,6 +155,8 @@ describe('Figuren zwischen Stockwerken', () => {
     expect(s.tokens.find((t) => t.id === ada.id)).toMatchObject({ x: 650, y: 650 });
     expect(s.tokens.map((t) => t.id)).toContain(ghost.id);
     expect(s.scenes[0]!.level).toBeUndefined();
+    // Die eigene Figur verschwindet dabei nie (sonst ginge die Auswahl verloren).
+    expect(a.messages.some((m) => m.type === 'remove' && m.id === ada.id)).toBe(false);
     await gone;
     // Bea erfährt weder das neue Stockwerk noch, dass Alex woanders ist.
     const rest = JSON.stringify(await b.settle(since));
@@ -171,6 +181,31 @@ describe('Figuren zwischen Stockwerken', () => {
     const seen = await a.settle(from);
     expect(seen.filter(isError)).toEqual([]);
     expect(seen.map(tokOf).findLast((t) => t?.id === wolf.id)!.sceneId).toBe(og.id);
+  });
+
+  it('Zuschauer bleibt bei der Gruppe: folgt erst, wenn die letzte Spielerfigur geht', async () => {
+    const { g, b, adv, og, ada, makeToken } = await setup();
+    const bo = await makeToken({ name: 'Bo', ownerPlayerId: b.state.me.playerId });
+    const session = new Agent(srv.base);
+    await session.post(`/api/join/${adv.inviteToken}`, { name: 'Bildschirm', spectator: true });
+    const tv = await Client.connect(srv.base, adv.id, session);
+    open.push(tv);
+    const from = tv.messages.length;
+    await g.act(
+      { type: 'floor.token', id: ada.id, sceneId: og.id },
+      (m) => tokOf(m)?.sceneId === og.id,
+    );
+    expect((await tv.settle(from)).some((m) => snap(m))).toBe(false);
+    // Bea ist schon oben: Ihre nachgezogene Figur nimmt die Zuschauer trotzdem mit.
+    const bea = b.state.me.playerId!;
+    const seen = b.next((m) => !!snap(m));
+    g.send({ type: 'player.scene', id: bea, sceneId: og.id });
+    await seen;
+    const next = tv.next((m) => !!snap(m));
+    g.send({ type: 'floor.token', id: bo.id, sceneId: og.id });
+    const s = snap(await next)!;
+    expect(s.adventure.activeSceneId).toBe(og.id);
+    expect(s.tokens.map((t) => t.id)).toEqual(expect.arrayContaining([ada.id, bo.id]));
   });
 
   it('SL setzt Figur um und zurück; Rückgängig und Wiederholen nehmen den Spieler mit', async () => {

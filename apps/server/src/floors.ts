@@ -157,29 +157,60 @@ function followsToken(ctx: FloorCtx, playerId: string, before: Token): boolean {
   return !left;
 }
 
+function storePlayerScene(ctx: FloorCtx, playerId: string, sceneId: string): void {
+  // Aktive Szene = „mit der Gruppe“: kein eigener Eintrag.
+  const active = getAdventure(ctx.db, ctx.advId)?.activeSceneId ?? null;
+  ctx.db
+    .prepare('UPDATE players SET scene_id = ? WHERE id = ? AND adventure_id = ?')
+    .run(sceneId === active ? null : sceneId, playerId, ctx.advId);
+}
+
+/** Neue Szene eines Spielers melden (SL) und ihm den Gesamtzustand dort schicken. */
+function announcePlayerScene(ctx: FloorCtx, playerId: string): void {
+  const player = getOne(ctx.db, 'players', toPlayer, playerId, ctx.advId);
+  if (player) ctx.rooms.broadcastEntity(ctx.advId, 'player', player);
+  ctx.rooms.resyncPlayer(ctx.advId, playerId);
+}
+
+/**
+ * Zuschauer führen keine Figur: Verlässt die letzte Spielerfigur ihr Stockwerk, gehen sie mit,
+ * sonst sähen sie nur noch eine leere Karte.
+ */
+function storeSpectatorScenes(ctx: FloorCtx, from: string, to: string): string[] {
+  const left = ctx.db
+    .prepare(
+      `SELECT 1 FROM tokens JOIN players ON players.id = tokens.owner_player_id
+       WHERE tokens.scene_id = ? AND tokens.hidden = 0 AND players.spectator = 0`,
+    )
+    .get(from);
+  if (left) return [];
+  const sceneOf = ctx.rooms.sceneResolver(ctx.advId);
+  const watching = (
+    ctx.db
+      .prepare('SELECT id FROM players WHERE adventure_id = ? AND spectator = 1')
+      .all(ctx.advId) as { id: string }[]
+  ).filter(({ id }) => sceneOf(id) === from);
+  for (const { id } of watching) storePlayerScene(ctx, id, to);
+  return watching.map(({ id }) => id);
+}
+
 /**
  * Figur hat (schon gespeichert) die Szene gewechselt: Spieler nachziehen und verteilen. Wer auf
  * dem alten Stockwerk bleibt, sieht sie verschwinden; ihr Ziel erfährt er nicht.
  */
 export function announceFloorChange(ctx: FloorCtx, before: Token, after: Token): void {
-  const { db, rooms, advId } = ctx;
-  forgetMoves(advId, after.id);
+  forgetMoves(ctx.advId, after.id);
   const playerId = after.ownerPlayerId;
-  const follows = playerId !== null && followsToken(ctx, playerId, before);
-  if (follows) {
-    // Aktive Szene = „mit der Gruppe“: kein eigener Eintrag.
-    const active = getAdventure(db, advId)?.activeSceneId ?? null;
-    db.prepare('UPDATE players SET scene_id = ? WHERE id = ? AND adventure_id = ?').run(
-      after.sceneId === active ? null : after.sceneId,
-      playerId,
-      advId,
-    );
-  }
-  rooms.broadcastEntity(advId, 'token', after);
-  if (!follows) return;
-  const player = getOne(db, 'players', toPlayer, playerId, advId);
-  if (player) rooms.broadcastEntity(advId, 'player', player);
-  rooms.resyncPlayer(advId, playerId);
+  // Erst alle Szenen speichern, dann verteilen: Mitgehende verlieren die Figur sonst kurz aus der
+  // Sicht (und Auswahl), und der Ankunftsort gälte im Dunkeln nicht als erkundet.
+  const owner = playerId !== null && followsToken(ctx, playerId, before) ? [playerId] : [];
+  for (const id of owner) storePlayerScene(ctx, id, after.sceneId);
+  const spectators =
+    playerId !== null && !before.hidden
+      ? storeSpectatorScenes(ctx, before.sceneId, after.sceneId)
+      : [];
+  ctx.rooms.broadcastEntity(ctx.advId, 'token', after);
+  for (const id of new Set([...owner, ...spectators])) announcePlayerScene(ctx, id);
 }
 
 /** Figur auf ein anderes Stockwerk setzen; sie landet dort am Boden. */
