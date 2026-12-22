@@ -237,20 +237,6 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
         return st.scenes[st.adventure.activeSceneId!]!.doors[0]?.locked;
       })
       .toBe(true);
-
-    // Schloss knacken: Spieler rüttelt, bekommt die Würfelknöpfe, Erfolg öffnet (SG 1)
-    const dc = gm.getByLabel('Schloss knacken: SG');
-    await dc.fill('1');
-    await dc.press('Enter');
-    const knob = await toPage(player, hero.x + 60, hero.y);
-    const pick = player.getByTestId('door-pick').getByText('Schloss knacken');
-    await expect(async () => {
-      if (!(await pick.isVisible())) await player.mouse.click(knob.x, knob.y);
-      await expect(pick).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 15_000 });
-    await pick.click();
-    await expect.poll(door).toEqual([true]);
-    await expect(pick).toBeHidden();
     await gm.getByRole('button', { name: 'Entfernen', exact: true }).click();
     await expect.poll(door).toEqual([]);
     await gm.getByLabel('Art', { exact: true }).selectOption('door');

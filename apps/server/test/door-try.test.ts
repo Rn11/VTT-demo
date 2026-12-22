@@ -217,6 +217,25 @@ describe('Schloss knacken und aufbrechen', () => {
     expect(doors()[0]!.open).toBe(true);
     expect(character().values['inspiration']).toBe(false);
   });
+
+  it('Inspiration wirkt nicht aus der Ferne und nicht auf eine nun geheime Tür', async () => {
+    const { a, g, run, sceneId, sheet, token, addDoor, toggle, attempt, doors, character } =
+      await setup('dnd5e', { inspiration: true });
+    const id = await addDoor(locked(15, null));
+    await toggle(id);
+    dice.push(4);
+    const m = messages(await attempt(id, 'pick')).at(-1)!;
+    const spend = () => run(a, { type: 'luck.spend', messageId: m.id, characterId: sheet });
+    await run(g, { type: 'token.move', id: token, x: 900, y: 900 });
+    dice.push(20);
+    expect(errors(await spend())).toEqual(['rerollGone']);
+    await run(g, { type: 'token.move', id: token, x: 30, y: 35 });
+    await run(g, { type: 'door.update', sceneId, id, kind: 'secret' });
+    dice.push(20);
+    expect(errors(await spend())).toEqual(['rerollGone']);
+    expect(doors()[0]).toMatchObject({ kind: 'secret', open: false });
+    expect(character().values['inspiration']).toBe(true);
+  });
 });
 
 describe('Fenster', () => {

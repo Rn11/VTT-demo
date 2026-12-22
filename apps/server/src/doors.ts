@@ -32,7 +32,7 @@ import {
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
 import type { Db } from './db';
-import { getOne, toCharacter, toScene, toToken } from './repo';
+import { getAdventure, getOne, toCharacter, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 
@@ -67,11 +67,18 @@ export interface DoorCtx extends SceneCtx {
 export interface DoorNote {
   deed: DoorDeed;
   sceneId: string;
-  /** Tür (Schloss knacken, aufbrechen) bzw. suchende Figur. */
-  id: string;
+  /** Tür, an der es versucht wurde (beim Suchen keine). */
+  doorId?: string;
+  /** Figur, ihr Besitzer und wo sie stand: Der Wiederwurf gilt nur dort. */
+  tokenId: string;
+  playerId: string;
+  x: number;
+  y: number;
 }
 
 const UNABLE: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
+
+const isUnable = (t: Token): boolean => t.conditions.some((c) => UNABLE.includes(c));
 
 const noDoor = (): never => {
   throw new ActionError('notFound', { what: 'door' });
@@ -171,7 +178,7 @@ interface Attempt {
   deed: DoorDeed;
   mode: Advantage;
   dc?: number;
-  note: DoorNote;
+  doorId?: string;
   /** Ergebnis auswerten und anwenden. */
   settle(total: number, target: number | null): CheckOutcome;
 }
@@ -179,7 +186,7 @@ interface Attempt {
 /** Würfeln, Ergebnis anwenden, ins Protokoll schreiben, Aktion abbuchen. */
 function attempt(ctx: DoorCtx, a: Attempt): void {
   const { token, scene, deed } = a;
-  if (token.conditions.some((c) => UNABLE.includes(c))) throw new ActionError('forbidden');
+  if (isUnable(token)) throw new ActionError('forbidden');
   const payAction = ctx.planAction(token.id);
   const sheet = sheetOf(ctx, token);
   const plan = deedRoll(sheet, deed, a.mode);
@@ -213,7 +220,16 @@ function attempt(ctx: DoorCtx, a: Attempt): void {
     about: sheet?.id ?? token.id,
   });
   payAction();
-  if (outcome === 'fail' && sheet) ctx.noteFailure(message, sheet.id, a.note);
+  if (outcome !== 'fail' || !sheet || ctx.viewer.role !== 'player') return;
+  ctx.noteFailure(message, sheet.id, {
+    deed,
+    sceneId: scene.id,
+    ...(a.doorId ? { doorId: a.doorId } : {}),
+    tokenId: token.id,
+    playerId: ctx.viewer.playerId,
+    x: token.x,
+    y: token.y,
+  });
 }
 
 const dcOf = (door: Door, deed: DoorDeed): number | undefined =>
@@ -237,7 +253,7 @@ function tryDoor(ctx: DoorCtx, msg: TryMessage): void {
     deed: msg.way,
     mode: msg.advantage ?? 'normal',
     dc,
-    note: { deed: msg.way, sceneId: scene.id, id: door.id },
+    doorId: door.id,
     settle: (total, target) => {
       const outcome = checkOutcome(total, dc, target);
       if (outcome === 'success') saveDoors(ctx, scene, [openedBy(door, msg.way)]);
@@ -301,28 +317,35 @@ function search(ctx: DoorCtx, msg: SearchMessage): void {
     token,
     deed: 'search',
     mode: msg.advantage ?? 'normal',
-    note: { deed: 'search', sceneId: scene.id, id: token.id },
     settle: (total, target) => reveal(ctx, scene, token, total, target),
   });
 }
 
-/** Wiederwurf eines misslungenen Versuchs (nur W20): bewerten und Wirkung nachholen. */
+/**
+ * Wiederwurf eines misslungenen Versuchs (nur W20): bewerten und Wirkung nachholen. Nur solange die
+ * Figur noch dort steht und die Tür noch zu ist; sonst wirft es, bevor die Marke verbraucht ist.
+ */
 export function resettleDoor(
   ctx: SceneCtx,
   note: DoorNote,
   total: number,
   dc: number | undefined,
 ): CheckOutcome {
-  const scene = loadScene(ctx, note.sceneId);
-  if (note.deed === 'search') {
-    const token = getOne(ctx.db, 'tokens', toToken, note.id, ctx.advId);
-    // Inzwischen weitergegangen: gesucht wird, wo die Figur jetzt steht – nur auf derselben Szene.
-    return scene && token?.sceneId === scene.id ? reveal(ctx, scene, token, total, null) : 'fail';
-  }
+  const gone = (): never => {
+    throw new ActionError('rerollGone');
+  };
+  if (getAdventure(ctx.db, ctx.advId)?.paused) throw new ActionError('gamePaused');
+  const token = getOne(ctx.db, 'tokens', toToken, note.tokenId, ctx.advId) ?? gone();
+  const scene = loadScene(ctx, note.sceneId) ?? gone();
+  const stayed = token.sceneId === scene.id && token.x === note.x && token.y === note.y;
+  const mine = token.ownerPlayerId === note.playerId;
+  const here = ctx.rooms.sceneOfPlayer(ctx.advId, note.playerId) === scene.id;
+  if (!stayed || !mine || !here || isUnable(token)) return gone();
+  if (note.deed === 'search') return reveal(ctx, scene, token, total, null);
+  const door = scene.doors.find((d) => d.id === note.doorId) ?? gone();
+  if (door.kind === 'secret' || !doorWays(door).includes(note.deed)) return gone();
   const outcome = checkOutcome(total, dc, null);
-  const door = scene?.doors.find((d) => d.id === note.id);
-  if (outcome === 'success' && scene && door && doorWays(door).includes(note.deed))
-    saveDoors(ctx, scene, [openedBy(door, note.deed)]);
+  if (outcome === 'success') saveDoors(ctx, scene, [openedBy(door, note.deed)]);
   return outcome;
 }
 
