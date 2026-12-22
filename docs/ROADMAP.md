@@ -403,8 +403,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      laufende Flächen mit (Spielerleisten nicht, Spieler sind nicht Teil der ZIP). (offen aus #88, #95) `MA` `EX`
      Umgesetzt: ▲/▼ an der Makroleiste, dieselbe Wahl wie im Würfelfeld (gilt für einen Wurf). Export, Import und Kopie nehmen
      Flächen und Auren samt Konzentration mit; Flächen von Spielern gehören danach der SL.
-119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
+119. ✓ **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
      darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
+     Umgesetzt: Handout je Notiz wählbar, Server entfernt die Verknüpfung für Spieler ohne Freigabe; Freigeben direkt aus
+     der Notiz; Notiz ohne Text öffnet das Handout sofort. Auf-/Zudecken je Karte, auf Wunsch nur ein Symbol.
 120. ✓ **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
      Zustand mit Dauer, Falle einmalig oder wiederkehrend. (offen aus #87) `RE`
      Umgesetzt: Ziel in jeder Szene des Abenteuers, Spieler folgt seiner Figur, Ankommende verteilen sich auf freie Felder;

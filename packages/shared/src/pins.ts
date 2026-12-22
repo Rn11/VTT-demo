@@ -21,6 +21,8 @@ export interface Pin {
   icon: PinIcon;
   /** Spieler sehen den Pin samt Text. */
   visible: boolean;
+  /** Verknüpftes Handout; Spieler bekommen die ID nur, wenn sie das Handout sehen dürfen. */
+  handoutId: string | null;
 }
 
 const COORD_MAX = 100_000;
@@ -36,6 +38,8 @@ export const pinSchema = z.object({
   text: z.string().max(PIN_TEXT_MAX),
   icon: z.enum(PIN_ICONS),
   visible: z.boolean(),
+  /** Fehlt bei älteren Exporten. */
+  handoutId: id.nullable().default(null),
 });
 export type PinInput = z.infer<typeof pinSchema>;
 
@@ -43,14 +47,39 @@ export const pinMessages = [
   /** Pin anlegen oder ersetzen (nur SL). */
   z.object({ type: z.literal('pin.save'), sceneId: id, pin: pinSchema }),
   z.object({ type: z.literal('pin.remove'), sceneId: id, id }),
+  /** Alle Pins der Szene auf einmal auf- oder zudecken, auf Wunsch nur ein Symbol (nur SL). */
+  z.object({
+    type: z.literal('pin.reveal'),
+    sceneId: id,
+    visible: z.boolean(),
+    icon: z.enum(PIN_ICONS).nullable(),
+  }),
 ] as const;
 
 /** Neuer Pin an einer Kartenstelle (Voreinstellung: verborgen, Info-Symbol). */
 export function newPinInput(x: number, y: number): PinInput {
-  return { x: Math.round(x), y: Math.round(y), title: '', text: '', icon: 'info', visible: false };
+  return {
+    x: Math.round(x),
+    y: Math.round(y),
+    title: '',
+    text: '',
+    icon: 'info',
+    visible: false,
+    handoutId: null,
+  };
 }
 
-/** Pins für Spieler: nur aufgedeckte. */
-export function playerPins(pins: readonly Pin[]): Pin[] {
-  return pins.filter((p) => p.visible);
+/** Pins für Spieler: nur aufgedeckte, Verknüpfung nur zu Handouts, die sie sehen dürfen. */
+export function playerPins(
+  pins: readonly Pin[],
+  seesHandout: (handoutId: string) => boolean,
+): Pin[] {
+  return pins
+    .filter((p) => p.visible)
+    .map((p) => (p.handoutId && !seesHandout(p.handoutId) ? { ...p, handoutId: null } : p));
+}
+
+/** Pins, die ein gesammeltes Auf-/Zudecken ändert (`icon` null = alle Symbole). */
+export function pinsToReveal(pins: readonly Pin[], visible: boolean, icon: PinIcon | null): Pin[] {
+  return pins.filter((p) => p.visible !== visible && (!icon || p.icon === icon));
 }

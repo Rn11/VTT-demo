@@ -156,6 +156,7 @@ import {
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
 import { handlePin, type PinMessage } from './pins';
+import { unlinkHandout } from './pinHandouts';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
@@ -1673,6 +1674,7 @@ function runAction(
       handout(msg.id);
       db.prepare('DELETE FROM handouts WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'handout', msg.id);
+      unlinkHandout(db, rooms, advId, msg.id);
       if (rooms.stage(advId)?.handoutId === msg.id) rooms.setStage(advId, null);
       return;
     }

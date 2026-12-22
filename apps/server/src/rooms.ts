@@ -20,7 +20,15 @@ import { playerAudio, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { exploreScene, loadExplored } from './explored';
 import { loadMacros } from './macros';
-import { getAdventure, getOne, loadAdventureData, toPlayer, toScene, toToken } from './repo';
+import {
+  getAdventure,
+  getOne,
+  loadAdventureData,
+  toHandout,
+  toPlayer,
+  toScene,
+  toToken,
+} from './repo';
 import { stageFor } from './stage';
 import {
   buildSnapshot,
@@ -67,9 +75,9 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   encounter: 'encounters',
 };
 
-/** Vergleichsschlüssel der (gefilterten) Wände und Türen einer Szene. */
-const wallsKey = (sc: Pick<EntityMap['scene'], 'walls' | 'doors'>): string =>
-  JSON.stringify([sc.walls, sc.doors]);
+/** Vergleichsschlüssel dessen, was sich ohne Szenenänderung ändert: Wände, Türen, Pins (Handout-Freigabe). */
+const viewKey = (sc: Pick<EntityMap['scene'], 'walls' | 'doors' | 'pins'>): string =>
+  JSON.stringify([sc.walls, sc.doors, sc.pins]);
 
 function knownFromSnapshot(state: Snapshot): Map<EntityKind, Set<string>> {
   const map = new Map<EntityKind, Set<string>>();
@@ -148,8 +156,8 @@ export class Rooms {
     return ids.delete(msg.id);
   }
 
-  /** Zuletzt gesendete Wände/Türen je Verbindung und Szene (gefiltert, siehe sight.ts). */
-  private sentWalls = new WeakMap<Conn, Map<string, string>>();
+  /** Zuletzt gesendete Wände/Türen/Pins je Verbindung und Szene (gefiltert, siehe sight.ts). */
+  private sentViews = new WeakMap<Conn, Map<string, string>>();
   /** Zuletzt gesendete (gefilterte) Kampfleiste je Verbindung. */
   private sentCombat = new WeakMap<Conn, string>();
 
@@ -157,15 +165,15 @@ export class Rooms {
     if (conn.ws.readyState !== conn.ws.OPEN) return;
     if (!this.track(conn, msg)) return;
     if (msg.type === 'snapshot') {
-      this.sentWalls.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, wallsKey(sc)])));
+      this.sentViews.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, viewKey(sc)])));
       this.sentCombat.set(conn, JSON.stringify(msg.state.combat));
     } else if (msg.type === 'combat') {
       this.sentCombat.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'upsert' && msg.kind === 'scene') {
       const sc = msg.item as EntityMap['scene'];
-      let m = this.sentWalls.get(conn);
-      if (!m) this.sentWalls.set(conn, (m = new Map()));
-      m.set(sc.id, wallsKey(sc));
+      let m = this.sentViews.get(conn);
+      if (!m) this.sentViews.set(conn, (m = new Map()));
+      m.set(sc.id, viewKey(sc));
     }
     conn.ws.send(JSON.stringify(msg));
   }
@@ -298,7 +306,7 @@ export class Rooms {
 
   /**
    * Nach Nebel-, Licht-, Wand- oder Figurenänderung: Spieler bekommen nur Figuren, die auftauchen
-   * oder verschwinden, und die Szene nur, wenn sich ihre sichtbaren Wände/Türen ändern – statt
+   * oder verschwinden, und die Szene nur, wenn sich ihre sichtbaren Wände/Türen/Pins ändern – statt
    * eines kompletten Gesamtzustands bei jedem Pinselstrich oder Schritt.
    */
   refreshPlayerViews(adventureId: string): void {
@@ -324,7 +332,7 @@ export class Rooms {
         else if (!v && knows) this.send(c, { type: 'remove', kind: 'token', id: t.id });
       }
       const sc = visibleEntity(c.viewer, 'scene', d.scene, ctx);
-      if (sc && this.sentWalls.get(c)?.get(sc.id) !== wallsKey(sc))
+      if (sc && this.sentViews.get(c)?.get(sc.id) !== viewKey(sc))
         this.send(c, { type: 'upsert', kind: 'scene', item: sc });
     }
   }
@@ -343,7 +351,8 @@ export class Rooms {
       this.exploreActive(adventureId);
     if (kind === 'scene' || kind === 'token' || kind === 'adventure')
       this.refreshCombat(adventureId);
-    if (kind === 'scene') return this.refreshPlayerViews(adventureId);
+    // Freigabe eines Handouts entscheidet, ob Pins darauf verweisen dürfen.
+    if (kind === 'scene' || kind === 'handout') return this.refreshPlayerViews(adventureId);
     if (kind !== 'token') return;
     // Figuren bewegen Licht, Augen und Sinne: Fremdes hängt nur in eingebrannter oder magischer
     // Dunkelheit oder bei unsichtbaren SL-Figuren (Blindsicht, Wahre Sicht …) davon ab.
@@ -367,6 +376,7 @@ export class Rooms {
       this.sceneResolver(adventureId),
       (id) => getOne(this.db, 'scenes', toScene, id, adventureId),
       (scene) => this.sceneTokens(adventureId, scene.id),
+      (id) => getOne(this.db, 'handouts', toHandout, id, adventureId),
     );
   }
 

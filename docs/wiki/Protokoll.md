@@ -85,6 +85,9 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `note.update`    | C→S      | SL     | Titel, Text, Szene, `folder`                                                 |
 | `note.delete`    | C→S      | SL     | löscht die Notiz                                                             |
 | `folder.rename`  | C→S      | SL     | Ordner umbenennen/zusammenlegen; `to: ''` löst ihn auf                       |
+| `pin.save`       | C→S      | SL     | Kartennotiz anlegen/ersetzen; `handoutId` muss zum Abenteuer gehören         |
+| `pin.remove`     | C→S      | SL     | löscht die Kartennotiz                                                       |
+| `pin.reveal`     | C→S      | SL     | alle Notizen der Szene auf-/zudecken (`visible`), auf Wunsch nur ein `icon`  |
 
 ### Charaktere und Teilnehmer
 
