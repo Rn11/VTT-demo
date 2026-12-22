@@ -39,6 +39,7 @@ import { AttackLog } from './AttackLog';
 import { DeathSaveButton } from './DeathSaveButton';
 import { SaveLog } from './SaveLog';
 import { HpLog } from './HpLog';
+import { LuckReroll, LuckTag } from './LuckReroll';
 import { StatsDialog } from './StatsDialog';
 import { CheckLog } from './CheckLog';
 import { CheckRequest } from './CheckRequest';
@@ -137,6 +138,7 @@ function RollBody({ m }: { m: Message }) {
           {r.total}
         </span>
         {successes && <span className="muted">{t('rollSuccesses')}</span>}
+        <LuckTag roll={r} />
       </div>
       {(outcome || nat) && (
         <div className="roll-outcome">
@@ -234,7 +236,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         <>
           <RollBody m={m} />
           {m.attack ? (
-            <AttackLog attack={m.attack} />
+            <AttackLog messageId={m.id} attack={m.attack} />
           ) : m.save || countsSuccesses(m.roll) ? null : (
             <RollHp total={m.roll.total} />
           )}
@@ -258,6 +260,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
       {m.save && !m.reactions?.countered?.ok && (
         <SaveLog messageId={m.id} save={m.save} damage={m.roll?.total ?? null} />
       )}
+      {!m.reactions?.countered?.ok && <LuckReroll m={m} />}
       <ReactionOffers m={m} />
       {m.whisperTo && <WhisperNote to={m.whisperTo} />}
       {m.hidden && (

@@ -504,8 +504,9 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 135. **[+] Objekte auf der Karte:** Bilder unter den Figuren ablegen (Möbel, Wagen, eingestürzte Decke): drehen, skalieren,
      sperren, verborgen oder sichtbar, per Klick zwischen zwei Bildern wechseln. Nach #129. (Owlbear Props, Foundry Tiles,
      Roll20 Karten-Ebene) `KA` `SZ`
-136. **[+] Inspiration und Wiederwurf:** Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll einsetzen, Server
-     würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. (Foundry, D&D Beyond) `WÜ`
+136. ✓ **[+] Inspiration und Wiederwurf:** Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll einsetzen, Server
+     würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. Offen: Todesrettungswürfe,
+     Konzentration. (Foundry, D&D Beyond) `WÜ`
 137. **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
      Server laden, dazu Druckansicht. Einlesen erlaubt die SL. Mit `security-reviewer`. (Roll20 Characters) `BO` `EX`
 138. **[+] Mehr Monster im Kompendium:** SRD-5.1-Monster bis HG 10 und die häufigsten darüber (heute 29), mit Angriffen,
