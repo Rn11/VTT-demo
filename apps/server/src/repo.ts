@@ -272,6 +272,7 @@ export const toCharacter = (r: Row): Character => ({
   conditions: parseJson<Condition[]>(r.conditions, []),
   ownerPlayerId: strOrNull(r.owner_player_id),
   ...(r.companion_of ? { companionOf: str(r.companion_of) } : {}),
+  ...(r.portrait ? { portrait: str(r.portrait) } : {}),
 });
 
 export const toClock = (r: Row): Clock => ({

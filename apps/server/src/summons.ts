@@ -21,6 +21,7 @@ import {
 import { newId } from './db';
 import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
+import { releasePortrait } from './portrait';
 import { ActionError } from './actions';
 import { casterKeyOf } from './buffs';
 import { createMonsterSheet, findEntry, spawnMonster, type CompendiumCtx } from './compendium';
@@ -241,8 +242,10 @@ export function removeSummon(ctx: ConditionCtx, tok: Token): void {
   ctx.rooms.broadcastRemove(ctx.advId, 'token', tok.id);
   dropCombatant(ctx, tok.id);
   if (tok.characterId) {
+    const sheet = getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId);
     ctx.db.prepare('DELETE FROM characters WHERE id = ?').run(tok.characterId);
     ctx.rooms.broadcastRemove(ctx.advId, 'character', tok.characterId);
+    releasePortrait(ctx, sheet?.portrait);
   }
   ctx.post({
     kind: 'system',
@@ -378,6 +381,7 @@ function removeCompanion(ctx: SummonCtx, id: string): void {
   }
   db.prepare('DELETE FROM characters WHERE id = ?').run(c.id);
   ctx.rooms.broadcastRemove(advId, 'character', c.id);
+  releasePortrait(ctx, c.portrait);
 }
 
 export function handleSummon(ctx: SummonCtx, msg: SummonMessage): void {

@@ -226,13 +226,35 @@ const LIVE_COLUMNS: readonly string[] = ['hp', 'hp_temp', 'conditions', 'buffs',
 const liveColumns = (now: Row, old: Row): readonly string[] =>
   now.burn || old.burn ? [...LIVE_COLUMNS, 'light', 'burn'] : LIVE_COLUMNS;
 
+/**
+ * Porträts ändern sich am Verlauf vorbei (Spieler laden selbst hoch): Hatte die Figur damals kein
+ * Bild und trägt jetzt das Porträt ihres Charakters, bleibt es. Ein inzwischen gelöschtes Bild kommt
+ * nicht zurück; dann gilt das Porträt, sonst das jetzige Bild.
+ */
+function liveImage(db: Db, row: Row, now: Row | undefined): Row {
+  const known =
+    row.asset_id &&
+    db.prepare('SELECT 1 FROM assets WHERE id = ?').get(String(row.asset_id)) !== undefined;
+  if (known) return row;
+  const sheet = row.character_id
+    ? (db.prepare('SELECT portrait FROM characters WHERE id = ?').get(String(row.character_id)) as
+        { portrait: string | null } | undefined)
+    : undefined;
+  const portrait = sheet?.portrait ?? null;
+  if (row.asset_id) return { ...row, asset_id: portrait ?? now?.asset_id ?? null };
+  const worn =
+    portrait !== null && now?.asset_id === portrait && now.character_id === row.character_id;
+  return worn ? { ...row, asset_id: portrait } : row;
+}
+
 /** Zeile zurückschreiben (Spaltennamen stammen aus der Datenbank selbst). */
-function writeRow(db: Db, table: Table, id: string, row: Row | null, ownsLight = false): void {
-  if (!row) {
+function writeRow(db: Db, table: Table, id: string, old: Row | null, ownsLight = false): void {
+  if (!old) {
     db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
     return;
   }
   const exists = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as Row | undefined;
+  const row = table === 'tokens' ? liveImage(db, old, exists) : old;
   const skip =
     exists && table === 'tokens' ? (ownsLight ? LIVE_COLUMNS : liveColumns(exists, row)) : [];
   const cols = Object.keys(row).filter((c) => c !== 'id' && !skip.includes(c));

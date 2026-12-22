@@ -421,8 +421,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: bis zu 40 Kacheln im Reiter „Musik“, Umschalt+Buchstabe; Teilgruppe startet mit der Stimmung ihrer Szene,
      jede Spur eigen oder „wie die Gruppe“. SL hört und steuert die Szene, die sie ansieht. Offen: Kacheln in Schleife,
      Geräusch abbrechen.
-123. **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und
+123. ✓ **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und
      Anzahl, SL kann es entfernen. Mit `security-reviewer`. (offen aus #97) `FI` `BO`
+     Umgesetzt: Feld `portrait` am Charakter, ein Bild je Bogen (2 MB, 512 px, ohne Metadaten), gilt auch für verknüpfte
+     Figuren ohne eigenes SL-Bild; Besitzer und SL ändern oder entfernen es.
 124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
 125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code

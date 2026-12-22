@@ -417,6 +417,8 @@ const exportSchema = z.object({
           .default([]),
         items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).default([]),
         conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).default([]),
+        /** Eigenes Porträt (ältere Exporte ohne). */
+        portrait: idS.optional(),
       }),
     )
     .max(5000),
@@ -950,7 +952,7 @@ export function insertAdventure(
     }
     for (const c of parsed.characters) {
       db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(c.id),
         advId,
@@ -961,6 +963,7 @@ export function insertAdventure(
         JSON.stringify(c.quickRolls),
         JSON.stringify(c.items),
         JSON.stringify(c.conditions),
+        remap(c.portrait ?? null),
       );
     }
     // Verknüpfungen erst jetzt: Charaktere haben neue IDs.

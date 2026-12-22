@@ -179,7 +179,8 @@ oder liefert das vorhandene. Eingebaute Einträge (`srd.ts`) liegen im Code und 
 ## Nicht über WebSocket
 
 Konten, Abenteuer anlegen/umbenennen/löschen, Einladungslink erneuern, Beitritt, Datei-Upload, Bibliothek,
-Export/Import laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
+Export/Import und das eigene Porträt (`POST`/`DELETE /api/adventures/:id/characters/:characterId/portrait`, Besitzer und
+SL, `portrait.ts`) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
 `upsert`/`remove`/`snapshot` (z. B. neues `asset`, umbenanntes `adventure`).
 
 ## Neue Nachricht ergänzen
