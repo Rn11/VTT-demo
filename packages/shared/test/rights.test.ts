@@ -3,6 +3,8 @@ import {
   DEFAULT_RIGHTS,
   GROUP_EYES,
   darkView,
+  hasRight,
+  normalizeOwnRights,
   normalizeRights,
   requiredRight,
   seesThrough,
@@ -17,6 +19,23 @@ describe('Rechte der Spieler', () => {
       ...DEFAULT_RIGHTS,
       draw: false,
     });
+  });
+
+  it('eigene Ausnahme geht vor, sonst zählt die Gruppe', () => {
+    const own = normalizeOwnRights({
+      draw: false,
+      dice: true,
+      ping: null,
+      ruler: 'x',
+      fremd: true,
+    });
+    expect(own).toEqual({ draw: false, dice: true });
+    expect(normalizeOwnRights(null)).toEqual({});
+    const group = { ...DEFAULT_RIGHTS, dice: false, ping: false };
+    expect(hasRight(group, own, 'draw')).toBe(false);
+    expect(hasRight(group, own, 'dice')).toBe(true);
+    expect(hasRight(group, own, 'ping')).toBe(false);
+    expect(hasRight(group, undefined, 'ruler')).toBe(true);
   });
 
   it('ordnet Aktionen dem nötigen Recht zu', () => {

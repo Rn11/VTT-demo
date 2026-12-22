@@ -92,7 +92,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
               🎯 {x.name}{' '}
               {x.roll && die?.type === 'dice' && (
                 <>
-                  <RolledDie sides={20} value={die.rolls[0]?.value ?? 0} kept />
+                  <RolledDie sides={20} die={{ value: die.rolls[0]?.value ?? 0, kept: true }} />
                   <strong className="roll-total">{x.roll.total}</strong>{' '}
                 </>
               )}

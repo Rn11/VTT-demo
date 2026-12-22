@@ -928,9 +928,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await entry.getByRole('textbox', { name: /Text/ }).fill('Der Wirt lügt.');
     await entry.getByLabel('Titel').click();
     await gm.getByRole('tab', { name: 'Tagebuch' }).click();
-    await expect(
-      gm.getByTestId('journal-entry').getByRole('textbox', { name: /Text/ }),
-    ).toHaveValue('Der Wirt lügt.');
+    await expect(gm.getByTestId('journal-entry')).toContainText('Der Wirt lügt.');
 
     // Teilnehmerverwaltung: umbenennen und entfernen
     await gm.getByRole('tab', { name: 'Spieler' }).click();

@@ -13,6 +13,8 @@ import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
+import { FormattedField } from '../FormattedField';
+import { FormattedText } from '../FormattedText';
 import { Icon } from '../Icon';
 
 const ICON_KEY: Record<PinIcon, TextKey> = {
@@ -58,7 +60,7 @@ function PinReader({ pin }: { pin: Pin }) {
         <strong className="grow">{pin.title || t('pinDefaultName')}</strong>
         <CloseButton />
       </header>
-      {pin.text && <p className="pin-text">{pin.text}</p>}
+      {pin.text && <FormattedText text={pin.text} />}
     </section>
   );
 }
@@ -109,13 +111,13 @@ function PinEditor({ sceneId, pin }: { sceneId: string; pin: PinInput }) {
         />
         <CloseButton />
       </header>
-      <textarea
-        aria-label={t('pinText')}
+      <FormattedField
+        label={t('pinText')}
         placeholder={t('pinText')}
         maxLength={PIN_TEXT_MAX}
         rows={5}
         value={draft.text}
-        onChange={(e) => set({ text: e.target.value })}
+        onChange={(text) => set({ text })}
       />
       <div className="row">
         <select

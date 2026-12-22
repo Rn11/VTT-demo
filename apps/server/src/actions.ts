@@ -25,6 +25,8 @@ import {
   PLAYER_ACTIONS,
   requiredRight,
   haltedByPause,
+  hasRight,
+  normalizeOwnRights,
   normalizeRights,
   SENSES,
   applyHpChange,
@@ -718,8 +720,9 @@ function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage):
   return sceneOfFigure(db, adv.id, as, sceneOf, near ?? adv.activeSceneId) ?? adv.activeSceneId;
 }
 
-/** Darf ein Spieler das grundsätzlich? Zuschauer nie, sonst nach Rechten des Abenteuers. */
+/** Darf ein Spieler das grundsätzlich? Zuschauer nie, sonst nach eigener Ausnahme bzw. Rechten der Gruppe. */
 function checkPlayerRights(
+  db: Db,
   adv: AdventureRow,
   viewer: Extract<Viewer, { role: 'player' }>,
   msg: ClientMessage,
@@ -727,7 +730,9 @@ function checkPlayerRights(
   if (viewer.spectator) throw new ActionError('spectatorReadOnly');
   if (!PLAYER_ACTIONS.has(msg.type)) deny();
   const right = requiredRight(msg);
-  if (right && !adv.rights[right]) throw new ActionError('rightDisabled');
+  if (!right) return;
+  const own = getOne(db, 'players', toPlayer, viewer.playerId, adv.id)?.rights;
+  if (!hasRight(adv.rights, own, right)) throw new ActionError('rightDisabled');
 }
 
 /** Spiel angehalten: Züge der Spieler ablehnen und ihre schon verschobenen Figuren zurücksetzen. */
@@ -767,7 +772,7 @@ function runAction(
       : { ...stored, activeSceneId: gmSceneOf(db, rooms, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
   if (conn.viewer.role === 'player') {
-    checkPlayerRights(adv, conn.viewer, msg);
+    checkPlayerRights(db, adv, conn.viewer, msg);
     checkPause(db, rooms, conn, adv, msg);
   }
   const ctx: Ctx = { db, rooms, conn, adv };
@@ -1887,6 +1892,14 @@ function runAction(
         advId,
       );
       rooms.broadcastEntity(advId, 'adventure', toAdventure({ ...stored, rights }));
+      return;
+    }
+    case 'rights.player': {
+      const player = getOne(db, 'players', toPlayer, msg.id, advId) ?? notFound('player');
+      // `null` fällt beim Normalisieren weg: wieder wie die Gruppe.
+      const rights = normalizeOwnRights({ ...player.rights, ...msg.rights });
+      update(db, 'players', msg.id, { rights: JSON.stringify(rights) });
+      rooms.broadcastEntity(advId, 'player', { ...player, rights });
       return;
     }
     case 'game.pause': {

@@ -2,8 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { Handout, HandoutVisibility } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
+import { plainText } from '../lib/markdown';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FormattedField } from './FormattedField';
+import { FormattedText } from './FormattedText';
 import { FolderField, FolderList } from './Folders';
 import { useReveal } from '../lib/reveal';
 import { ImagePicker, Modal, Section, confirmDelete } from './ui';
@@ -17,7 +20,7 @@ function HandoutView({ h }: { h: Handout }) {
           <img src={assetUrl(h.assetId)} alt={h.title} />
         </a>
       )}
-      {h.body && <p className="pre">{h.body}</p>}
+      {h.body && <FormattedText text={h.body} />}
     </div>
   );
 }
@@ -46,10 +49,10 @@ function HandoutEditor({ h, onDone }: { h: Handout | null; onDone: () => void })
           autoFocus
         />
       </label>
-      <label>
+      <div>
         {t('text')}
-        <textarea rows={6} value={body} onChange={(e) => setBody(e.target.value)} />
-      </label>
+        <FormattedField rows={6} value={body} onChange={setBody} label={t('text')} startEditing />
+      </div>
       <label>
         {t('image')}
         <ImagePicker value={assetId} onChange={setAssetId} />
@@ -139,7 +142,7 @@ export function HandoutsPanel() {
                 {(fresh.has(h.id) || unseen.includes(h.id)) && (
                   <span className="badge">{t('newBadge')}</span>
                 )}
-                {h.body && <p className="muted clamp">{h.body}</p>}
+                {h.body && <p className="muted clamp">{plainText(h.body)}</p>}
               </div>
             </li>
           ))}

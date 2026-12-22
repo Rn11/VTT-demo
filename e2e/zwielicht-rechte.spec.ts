@@ -33,12 +33,21 @@ test('Rechte der Spieler und Zuschauer', async ({ browser, baseURL }) => {
   const gm = await gmCtx.newPage();
   await gm.goto(`/a/${adv.id}`);
   await gm.getByRole('tab', { name: 'Spieler' }).click();
-  await gm.getByLabel('Zeichnen und Zauberflächen').click();
-  await gm.getByLabel('Frei würfeln').click();
+  await gm.getByLabel('Zeichnen und Zauberflächen', { exact: true }).click();
+  await gm.getByRole('checkbox', { name: 'Frei würfeln' }).click();
   await expect(draw).toHaveCount(0);
   await expect(player.getByRole('button', { name: 'W20', exact: true })).toHaveCount(0);
   await expect(player.getByRole('button', { name: 'Lineal', exact: true })).toBeVisible();
   await expect(player.locator('#chat-input')).toBeVisible();
+
+  // Ausnahme nur für Alex: zeichnen wieder erlaubt, Lineal gesperrt.
+  await gm.getByTestId('own-rights').locator('summary').click();
+  await gm.getByLabel('Zeichnen und Zauberflächen: Alex').selectOption('on');
+  await expect(draw).toBeVisible();
+  await gm.getByLabel('Lineal: Alex').selectOption('off');
+  await expect(player.getByRole('button', { name: 'Lineal', exact: true })).toHaveCount(0);
+  await gm.getByLabel('Lineal: Alex').selectOption('');
+  await expect(player.getByRole('button', { name: 'Lineal', exact: true })).toBeVisible();
 
   // Bildschirm am Tisch tritt über denselben Link als Zuschauer bei.
   const tvCtx = await browser.newContext();
