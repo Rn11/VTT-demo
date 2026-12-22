@@ -15,6 +15,11 @@ import {
   MAX_ENCOUNTERS,
   encounterGroupsSchema,
   MAX_JOURNAL_ENTRIES,
+  MAX_ROW_LENGTH,
+  MAX_TABLE_DICE,
+  MAX_TABLE_NAME,
+  MAX_TABLE_ROWS,
+  isTableDice,
   folderName,
   JOURNAL_BODY_MAX,
   MAX_DECK_CARDS,
@@ -84,8 +89,11 @@ import {
   assetPath,
   insertAssetRow,
   assetKindForMime,
+  isPdf,
+  pdfPageFile,
   sniffAnimation,
   writeImageFiles,
+  writePdfFiles,
 } from './assets';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
@@ -141,12 +149,14 @@ const exportSchema = z.object({
     .array(
       z.object({
         id: idS,
-        kind: z.enum(['image', 'audio']),
+        kind: z.enum(['image', 'audio', 'pdf']),
         name: z.string().max(120),
         mime: z.string().max(60),
         file: z.string().max(200),
         /** Bewegte Fassung (animierte Karte/Figur). */
         animation: z.string().max(200).optional(),
+        /** Seite 1 einer PDF als Bild. */
+        cover: z.string().max(200).optional(),
       }),
     )
     .max(5000),
@@ -280,7 +290,13 @@ const exportSchema = z.object({
     .max(5000),
   rollTables: z
     .array(
-      z.object({ id: idS, name: z.string().max(80), rows: z.array(z.string().max(500)).max(200) }),
+      z.object({
+        id: idS,
+        name: z.string().max(MAX_TABLE_NAME),
+        rows: z.array(z.string().max(MAX_ROW_LENGTH)).max(MAX_TABLE_ROWS),
+        dice: z.string().max(MAX_TABLE_DICE).refine(isTableDice).default(''),
+        images: z.array(idS.nullable()).max(MAX_TABLE_ROWS).default([]),
+      }),
     )
     .max(1000)
     .default([]),
@@ -432,7 +448,7 @@ type RegionIds = Map<string, Map<string, string>>;
 const newRegionIds = (scenes: readonly { id: string; regions?: ImportedRegion[] }[]): RegionIds =>
   new Map(scenes.map((s) => [s.id, new Map((s.regions ?? []).map((r) => [r.id, newId()]))]));
 
-/** Regionen übernehmen: neue IDs, Teleportziele (auch auf andere Stockwerke) und Ton-Dateien umschreiben. */
+/** Regionen übernehmen: neue IDs, Teleportziele (auch in andere Szenen) und Ton-Dateien umschreiben. */
 function importRegions(
   sceneId: string,
   regions: readonly ImportedRegion[],
@@ -484,7 +500,22 @@ export function exportAdventure(
     const animation = moving ? `files/${path.basename(moving)}` : undefined;
     if (moving && animation)
       files[animation] = [fs.readFileSync(assetPath(dataDir, moving)), { level: 0 }];
-    assets.push({ id: a.id, kind: a.kind, name: a.name, mime: a.mime, file: name, animation });
+    const page = a.kind === 'pdf' ? pdfPageFile(a, 1) : null;
+    const cover = page && fs.existsSync(assetPath(dataDir, page)) ? page : null;
+    if (cover)
+      files[`files/${path.basename(cover)}`] = [
+        fs.readFileSync(assetPath(dataDir, cover)),
+        { level: 0 },
+      ];
+    assets.push({
+      id: a.id,
+      kind: a.kind,
+      name: a.name,
+      mime: a.mime,
+      file: name,
+      animation,
+      ...(cover && { cover: `files/${path.basename(cover)}` }),
+    });
   }
 
   files['adventure.json'] = strToU8(JSON.stringify({ ...content, assets }, null, 2));
@@ -642,6 +673,20 @@ async function writeImport(
         name: a.name,
         still: Buffer.from(buf),
         animation: data && format ? { format, data } : null,
+      });
+      remember(a.id, row.id);
+      assetRows.push(row);
+    } else if (a.kind === 'pdf') {
+      const cover = a.cover ? entries[a.cover] : undefined;
+      const data = Buffer.from(buf);
+      // Unlesbares überspringen: Das Handout behält Titel und Text.
+      if (!cover || !isPdf(data)) continue;
+      const row = await writePdfFiles(dataDir, {
+        adventureId: advId,
+        id: newId(),
+        name: a.name,
+        data,
+        cover: Buffer.from(cover),
       });
       remember(a.id, row.id);
       assetRows.push(row);
@@ -817,8 +862,16 @@ export function insertAdventure(
     }
     for (const rt of parsed.rollTables) {
       db.prepare(
-        'INSERT INTO roll_tables (id, adventure_id, name, rows, updated_at) VALUES (?, ?, ?, ?, ?)',
-      ).run(fresh(rt.id), advId, rt.name, JSON.stringify(rt.rows), now);
+        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(rt.id),
+        advId,
+        rt.name,
+        JSON.stringify(rt.rows),
+        rt.dice,
+        JSON.stringify(rt.images.map(remap)),
+        now,
+      );
     }
     for (const c of parsed.clocks) {
       db.prepare(

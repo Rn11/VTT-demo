@@ -108,7 +108,7 @@ Exakt aus `apps/server/src/config.ts`:
 | `BACKUP_KEEP_DAYS`  | `7` (mindestens 1)                                   | Anzahl täglicher Sicherungen                                                         |
 | `BACKUP_KEEP_WEEKS` | `4` (mindestens 0)                                   | Zusätzlich behaltene Sonntags-Sicherungen                                            |
 
-Fest eingebaute Grenzen (nicht per Variable änderbar): Bilder bis 30 MB, Audio bis 60 MB, Abenteuer-Import bis 500 MB.
+Fest eingebaute Grenzen (nicht per Variable änderbar): Bilder bis 30 MB, Audio bis 60 MB, PDF bis 60 MB, Abenteuer-Import bis 500 MB.
 
 Im Docker-Abbild sind vorgesetzt: `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=3000`, `DATA_DIR=/data`.
 

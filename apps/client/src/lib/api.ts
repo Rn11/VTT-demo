@@ -1,4 +1,4 @@
-import { localizeError, type Asset } from '@vtt/shared';
+import { localizeError, PDF_MIME, type Asset } from '@vtt/shared';
 import { lang, t } from '../i18n';
 import { useGame } from './store';
 import { videoPoster } from './videoPoster';
@@ -64,14 +64,33 @@ export function asViewer(url: string): string {
 export const assetUrl = (id: string, thumb = false) =>
   asViewer(`/api/assets/${id}${thumb ? '?thumb=1' : ''}`);
 
+/** Bild einer PDF-Seite (Bühne). */
+export const pdfPageUrl = (id: string, page: number) =>
+  withQuery(assetUrl(id), new URLSearchParams({ page: String(page) }));
+
 export const inviteUrl = (token: string) => `${location.origin}/join/${token}`;
 
 export async function uploadAsset(adventureId: string, file: File): Promise<Asset> {
   const form = new FormData();
-  form.append('file', file, file.name);
+  // Manche Systeme kennen den Dateityp nicht und melden ihn leer.
+  const pdf = file.type === PDF_MIME || /\.pdf$/i.test(file.name);
+  form.append('file', pdf ? new Blob([file], { type: PDF_MIME }) : file, file.name);
+  if (pdf) form.append('poster', await (await import('./pdf')).pdfCover(file), 'poster.webp');
   if (file.type.startsWith('video/')) form.append('poster', await videoPoster(file), 'poster.png');
   const r = await api.post<{ asset: Asset }>(`/api/adventures/${adventureId}/assets`, form);
   return r.asset;
+}
+
+/** Seite einer PDF als Bild hinterlegen, bevor sie auf die Bühne kommt (nur SL). */
+export async function uploadPdfPage(
+  adventureId: string,
+  assetId: string,
+  page: number,
+  image: Blob,
+): Promise<void> {
+  const form = new FormData();
+  form.append('file', image, 'page.webp');
+  await request('PUT', `/api/adventures/${adventureId}/assets/${assetId}/pages/${page}`, form);
 }
 
 export interface UvttImportResult {

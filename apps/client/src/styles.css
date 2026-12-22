@@ -1195,6 +1195,22 @@ button.clock-face {
   border: 1px dashed var(--parch-muted, #8a7a5a);
   border-radius: 4px;
 }
+.event-image,
+.table-result-image {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  margin: 6px auto 0;
+  border-radius: 4px;
+}
+.table-row-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .table-result-text {
   font-size: 1.05rem;
   white-space: pre-wrap;
@@ -1424,6 +1440,40 @@ button.clock-face {
   margin: 0 auto 12px;
   border-radius: 3px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.pdf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 8px;
+}
+.pdf-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdf-pages button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.pdf-bar a {
+  color: inherit;
+}
+.pdf-frame {
+  max-height: 65vh;
+  overflow: auto;
+  margin-bottom: 12px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.pdf-frame canvas {
+  display: block;
+}
+.pdf-frame canvas[hidden] {
+  display: none;
 }
 .image-picker {
   display: flex;
@@ -2675,6 +2725,11 @@ button {
 @media (max-width: 1700px) {
   .table-main:has(.clocks-bar) .map-top {
     top: 48px;
+  }
+  /* Notiz und Beute rutschen mit, sonst verdecken sie „Nächster Zug“. */
+  .table-main:has(.clocks-bar):has(.initiative-bar) .pin-panel {
+    top: 96px;
+    max-height: calc(100% - 172px);
   }
 }
 
@@ -4245,6 +4300,14 @@ button {
   white-space: nowrap;
   font-size: 0.68rem;
   line-height: 1.2;
+}
+/* Aufgeklappte Leiste reicht bis unter die Karte der ausgewählten Figur: die rückt darüber. */
+.map:has(.macro-slots) .selected-token-chip {
+  bottom: 96px;
+}
+/* Werkzeugfenster liegt über der Leiste, sonst sind seine untersten Knöpfe verdeckt. */
+.map:has(.map-flyout) .macro-bar {
+  z-index: 3;
 }
 @media (max-width: 700px) {
   /* Mausbedienungs-Hinweis weicht der offenen Leiste. */

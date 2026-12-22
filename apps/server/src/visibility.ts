@@ -165,6 +165,12 @@ export function sceneTokens(db: Db, adventureId: string, scene: Scene | null): T
   ).map(toToken);
 }
 
+/** Ist das Handout für diesen Betrachter freigegeben? */
+export const seesHandout = (viewer: Viewer, h: Handout): boolean =>
+  viewer.role === 'gm' ||
+  h.visibility === 'all' ||
+  (h.visibility === 'some' && h.playerIds.includes(viewer.playerId));
+
 export function visibleEntity<K extends EntityKind>(
   viewer: Viewer,
   kind: K,

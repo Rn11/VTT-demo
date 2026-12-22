@@ -13,22 +13,22 @@ Fehler gehen als `{ type: 'error', message }` nur an den Absender zurück.
 
 ## Server → Client
 
-| Nachricht                                | Wirkung im Client (`useGame.apply`)                                                            | Wann                                                    |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `snapshot { state }`                     | ersetzt den gesamten Zustand (gefiltert für diesen Empfänger)                                  | Verbindungsaufbau, Szenenwechsel, Nebel, Datei gelöscht |
-| `upsert { kind, item }`                  | legt eine Entität an oder ersetzt sie                                                          | jede Änderung, die der Empfänger sehen darf             |
-| `remove { kind, id }`                    | entfernt die Entität (auch wenn sie nur für diesen Empfänger unsichtbar wurde)                 | Löschen oder Unsichtbar-Werden                          |
-| `message { item }`                       | hängt einen Protokolleintrag an (max. 500 im Speicher)                                         | Chat, Wurf, Systemmeldung                               |
-| `audio { state, serverTime }`            | setzt den Audio-Zustand (Spieler: ihrer Szene; SL zusätzlich `scenes`) und die Zeit-Abweichung | jede Audio-Änderung                                     |
-| `sfx { assetId, volume }`                | löst ein einmaliges Geräusch aus                                                               | `sfx.play`                                              |
-| `ping { from, sceneId, x, y, focus }`    | pulsierendes Signal; `focus` zentriert die Ansicht                                             | `map.ping`                                              |
-| `ruler { from, sceneId, line }`          | geteiltes Lineal setzen/entfernen (`line: null`)                                               | `map.ruler`                                             |
-| `combat { state }`                       | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                                 | jede Kampf-Änderung                                     |
-| `macros { state }`                       | ersetzt die eigene Makroleiste                                                                 | nur an die Person selbst nach `macro.*`                 |
-| `soundboard { state }`                   | ersetzt das Klangbrett                                                                         | nur an die SL nach `soundboard.set`                     |
-| `presence { online }`                    | Liste der Verbundenen (`'gm'` oder Spieler-ID)                                                 | Verbinden/Trennen                                       |
-| `tableResult { tableId, index, hidden }` | Vorschlag aus einer Zufallstabelle                                                             | nur an die würfelnde SL nach `table.roll`               |
-| `error { message }`                      | zeigt einen Fehler an                                                                          | Ablehnung einer Aktion                                  |
+| Nachricht                                                              | Wirkung im Client (`useGame.apply`)                                                            | Wann                                                    |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `snapshot { state }`                                                   | ersetzt den gesamten Zustand (gefiltert für diesen Empfänger)                                  | Verbindungsaufbau, Szenenwechsel, Nebel, Datei gelöscht |
+| `upsert { kind, item }`                                                | legt eine Entität an oder ersetzt sie                                                          | jede Änderung, die der Empfänger sehen darf             |
+| `remove { kind, id }`                                                  | entfernt die Entität (auch wenn sie nur für diesen Empfänger unsichtbar wurde)                 | Löschen oder Unsichtbar-Werden                          |
+| `message { item }`                                                     | hängt einen Protokolleintrag an (max. 500 im Speicher)                                         | Chat, Wurf, Systemmeldung                               |
+| `audio { state, serverTime }`                                          | setzt den Audio-Zustand (Spieler: ihrer Szene; SL zusätzlich `scenes`) und die Zeit-Abweichung | jede Audio-Änderung                                     |
+| `sfx { assetId, volume }`                                              | löst ein einmaliges Geräusch aus                                                               | `sfx.play`                                              |
+| `ping { from, sceneId, x, y, focus }`                                  | pulsierendes Signal; `focus` zentriert die Ansicht                                             | `map.ping`                                              |
+| `ruler { from, sceneId, line }`                                        | geteiltes Lineal setzen/entfernen (`line: null`)                                               | `map.ruler`                                             |
+| `combat { state }`                                                     | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                                 | jede Kampf-Änderung                                     |
+| `macros { state }`                                                     | ersetzt die eigene Makroleiste                                                                 | nur an die Person selbst nach `macro.*`                 |
+| `soundboard { state }`                                                 | ersetzt das Klangbrett                                                                         | nur an die SL nach `soundboard.set`                     |
+| `presence { online }`                                                  | Liste der Verbundenen (`'gm'` oder Spieler-ID)                                                 | Verbinden/Trennen                                       |
+| `tableResult { tableId, resultId, index, text, image, steps, hidden }` | Vorschlag aus einer Zufallstabelle                                                             | nur an die würfelnde SL nach `table.roll`               |
+| `error { message }`                                                    | zeigt einen Fehler an                                                                          | Ablehnung einer Aktion                                  |
 
 `kind` in `upsert`/`remove` ist ein `EntityKind`: `adventure`, `player`, `scene`, `token`, `handout`, `note`,
 `character`, `asset`, `rollTable`, `drawing`.
@@ -78,6 +78,9 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `handout.create` | C→S      | SL     | neues Handout (zunächst `visibility: 'none'`)                                |
 | `handout.update` | C→S      | SL     | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds`, `folder` |
 | `handout.delete` | C→S      | SL     | löscht das Handout                                                           |
+| `stage.show`     | C→S      | SL     | Handout oder Bild zeigen, bei PDFs `page`, `playerIds` (`null` = alle)       |
+| `stage.page`     | C→S      | SL     | PDF auf der Bühne blättern; `n` = Nummer der Bühne                           |
+| `stage.close`    | C→S      | SL     | Bühne schließen                                                              |
 | `note.create`    | C→S      | SL     | private Notiz, optional einer Szene zugeordnet                               |
 | `note.update`    | C→S      | SL     | Titel, Text, Szene, `folder`                                                 |
 | `note.delete`    | C→S      | SL     | löscht die Notiz                                                             |
@@ -150,15 +153,16 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `combat.effect.add`    | C→S      | SL     | Effekt mit Rundenzahl (max. 20 je Teilnehmer)                                                                              |
 | `combat.effect.remove` | C→S      | SL     | Effekt entfernen                                                                                                           |
 
-### Zufallstabellen (`packages/shared/src/tables.ts`, Logik `apps/server/src/tables.ts`)
+### Zufallstabellen (`packages/shared/src/tables.ts`, Regeln `tableRows.ts`, Einfügen `tableImport.ts`, Logik `apps/server/src/tables.ts`)
 
-| Nachricht      | Richtung | Rechte | Wirkung                                                                       |
-| -------------- | -------- | ------ | ----------------------------------------------------------------------------- |
-| `table.create` | C→S      | SL     | Tabelle mit Zeilen (max. 200)                                                 |
-| `table.update` | C→S      | SL     | Name, Zeilen                                                                  |
-| `table.delete` | C→S      | SL     | löscht die Tabelle                                                            |
-| `table.roll`   | C→S      | SL     | würfelt eine Zeile; Antwort `tableResult` nur an die SL, nichts im Protokoll  |
-| `table.accept` | C→S      | SL     | übernimmt Zeile `index` als Ereigniskarte (`kind: 'event'`), `hidden` möglich |
+| Nachricht      | Richtung | Rechte | Wirkung                                                                                                                                       |
+| -------------- | -------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `table.create` | C→S      | SL     | Tabelle mit Zeilen (max. 200), wahlweise `dice`                                                                                               |
+| `table.update` | C→S      | SL     | Name, Zeilen, `dice` (leer = automatisch); Bilder folgen ihrer Zeile                                                                          |
+| `table.image`  | C→S      | SL     | Bild der Zeile `index` setzen oder entfernen                                                                                                  |
+| `table.delete` | C→S      | SL     | löscht die Tabelle                                                                                                                            |
+| `table.roll`   | C→S      | SL     | würfelt eine Zeile (mit `index`: genau diese) und löst Würfel und Untertabellen auf; Antwort `tableResult` nur an die SL, nichts im Protokoll |
+| `table.accept` | C→S      | SL     | übernimmt den Vorschlag `resultId` als Ereigniskarte (`kind: 'event'`, wahlweise `image`), `hidden` möglich                                   |
 
 ### Kompendium (`packages/shared/src/compendium.ts`, Logik `apps/server/src/compendium.ts`)
 

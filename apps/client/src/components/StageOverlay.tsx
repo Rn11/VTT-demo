@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { assetUrl } from '../lib/api';
+import { useEffect, useRef, useState } from 'react';
+import { assetUrl, pdfPageUrl } from '../lib/api';
+import { ensurePdfPage, pdfPageCount } from '../lib/pdfStage';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
@@ -25,6 +26,65 @@ function CloseForAll() {
     >
       {t('stageCloseAll')}
     </button>
+  );
+}
+
+/** SL: in der gezeigten PDF blättern. Alle Empfänger sehen dieselbe Seite. */
+function StagePages({ n, assetId, page }: { n: number; assetId: string; page: number }) {
+  const [pages, setPages] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    pdfPageCount(assetId)
+      .then((n) => current && setPages(n))
+      .catch((e: Error) => current && setError(e.message));
+    return () => {
+      current = false;
+    };
+  }, [assetId]);
+
+  // `aria-disabled` statt `disabled`: Sonst verlöre der Knopf beim Blättern den Tastaturfokus.
+  const canBack = !busy && page > 1;
+  const canNext = !busy && pages !== null && page < pages;
+  const turn = async (to: number) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await ensurePdfPage(assetId, to);
+      // Inzwischen geschlossen oder etwas anderes gezeigt: nicht mehr blättern.
+      if (useGame.getState().stage?.n !== n) return;
+      send({ type: 'stage.page', n, page: to });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span className="pdf-pages" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className="secondary"
+        aria-label={t('pdfPrev')}
+        aria-disabled={!canBack}
+        onClick={() => canBack && void turn(page - 1)}
+      >
+        ◀
+      </button>
+      <span data-testid="stage-pages">{t('pdfPageOf', { page, pages: pages ?? '…' })}</span>
+      <button
+        type="button"
+        className="secondary"
+        aria-label={t('pdfNext')}
+        aria-disabled={!canNext}
+        onClick={() => canNext && void turn(page + 1)}
+      >
+        ▶
+      </button>
+      {error && <span className="error-text">{error}</span>}
+    </span>
   );
 }
 
@@ -85,7 +145,18 @@ export function StageOverlay() {
       onClick={dismiss}
     >
       <figure className="stage-figure">
-        {stage.assetId && <img src={assetUrl(stage.assetId)} alt={stage.title} />}
+        {stage.assetId && (
+          <img
+            src={
+              stage.page === null ? assetUrl(stage.assetId) : pdfPageUrl(stage.assetId, stage.page)
+            }
+            alt={
+              stage.page === null
+                ? stage.title
+                : `${stage.title}, ${t('pdfPage', { page: stage.page })}`
+            }
+          />
+        )}
         <figcaption>
           <strong>{stage.title}</strong>
           {stage.body && <FormattedText text={stage.body} />}
@@ -96,6 +167,9 @@ export function StageOverlay() {
         {isGm && (
           <>
             <span className="muted">· {t('stageShownTo', { who: shownTo })}</span>
+            {stage.assetId && stage.page !== null && (
+              <StagePages key={stage.n} n={stage.n} assetId={stage.assetId} page={stage.page} />
+            )}
             <CloseForAll />
           </>
         )}

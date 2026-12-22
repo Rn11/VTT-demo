@@ -1,6 +1,15 @@
+import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ServerMessage } from '@vtt/shared';
-import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
+import type { Message, RollTable, ServerMessage, TableProposal } from '@vtt/shared';
+import {
+  Client,
+  createAdventure,
+  joinPlayer,
+  setupGm,
+  startServer,
+  type Agent,
+  type Server,
+} from './helpers';
 
 let srv: Server;
 const open: Client[] = [];
@@ -15,6 +24,25 @@ afterEach(async () => {
 
 const isTable = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'rollTable';
 const isMsg = (m: ServerMessage) => m.type === 'message';
+const isResult = (m: ServerMessage) => m.type === 'tableResult';
+const isError = (m: ServerMessage) => m.type === 'error';
+const itemOf = (m: ServerMessage) => (m as unknown as { item: RollTable }).item;
+const messageOf = (m: ServerMessage) => (m as unknown as { item: Message }).item;
+const roll = async (c: Client, id: string, hidden: boolean, index?: number) =>
+  (await c.act({ type: 'table.roll', id, hidden, index }, isResult)) as unknown as TableProposal;
+
+async function upload(gm: Agent, advId: string): Promise<string> {
+  const png = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: '#a00' },
+  })
+    .png()
+    .toBuffer();
+  const form = new FormData();
+  form.append('file', new Blob([new Uint8Array(png)], { type: 'image/png' }), 'krone.png');
+  const res = await gm.request('POST', `/api/adventures/${advId}/assets`, form);
+  expect(res.status).toBe(200);
+  return res.json.asset.id as string;
+}
 
 describe('Zufallstabellen', () => {
   it('bleiben geheim, würfeln offen oder verdeckt, nur für die Spielleitung', async () => {
@@ -54,7 +82,12 @@ describe('Zufallstabellen', () => {
 
     // Verdeckt übernommen: Ereigniskarte nur für die SL.
     const secret = await g.act(
-      { type: 'table.accept', id: table!.id, index: 1, hidden: true },
+      {
+        type: 'table.accept',
+        id: table!.id,
+        resultId: (await roll(g, table!.id, true, 1)).resultId,
+        hidden: true,
+      },
       isMsg,
     );
     expect(secret.type === 'message' && secret.item).toMatchObject({
@@ -68,7 +101,8 @@ describe('Zufallstabellen', () => {
 
     // Offen übernommen: alle sehen die Karte, ohne Würfel.
     const shown = a.next(isMsg);
-    g.send({ type: 'table.accept', id: table!.id, index: 0, hidden: false });
+    const { resultId } = await roll(g, table!.id, false, 0);
+    g.send({ type: 'table.accept', id: table!.id, resultId, hidden: false });
     const m = await shown;
     expect(m.type === 'message' && m.item).toMatchObject({
       kind: 'event',
@@ -76,9 +110,9 @@ describe('Zufallstabellen', () => {
       text: 'Begegnungen: Goblins',
     });
 
-    // Ungültige Zeile wird abgelehnt.
+    // Schon übernommen: derselbe Wurf zählt kein zweites Mal.
     const bad = await g.act(
-      { type: 'table.accept', id: table!.id, index: 5, hidden: false },
+      { type: 'table.accept', id: table!.id, resultId, hidden: false },
       (x) => x.type === 'error',
     );
     expect(bad.type).toBe('error');
@@ -89,7 +123,7 @@ describe('Zufallstabellen', () => {
     );
     expect(denied.type).toBe('error');
     const deniedAccept = await a.act(
-      { type: 'table.accept', id: table!.id, index: 0, hidden: false },
+      { type: 'table.accept', id: table!.id, resultId, hidden: false },
       (x) => x.type === 'error',
     );
     expect(deniedAccept.type).toBe('error');
@@ -97,5 +131,88 @@ describe('Zufallstabellen', () => {
     // Export/Import nimmt die Tabelle mit.
     const zip = await gm.request('GET', `/api/adventures/${adv.id}/export`);
     expect(zip.status).toBe(200);
+  });
+  it('löst Würfel und Untertabellen auf; Spieler sehen nur das fertige Ergebnis', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await Client.connect(srv.base, adv.id, gm);
+    const a = await Client.connect(srv.base, adv.id, alex);
+    open.push(g, a);
+    const image = await upload(gm, adv.id);
+
+    const loot = itemOf(
+      await g.act({ type: 'table.create', name: 'Schätze', rows: ['1–4: Krone'] }, isTable),
+    );
+    const main = itemOf(
+      await g.act(
+        { type: 'table.create', name: 'Funde', rows: ['2–12: 1W4 Truhen, [Schätze]'], dice: '2W6' },
+        isTable,
+      ),
+    );
+    expect(main).toMatchObject({ dice: '2W6', images: [null] });
+    const withImage = await g.act(
+      { type: 'table.image', id: loot.id, index: 0, assetId: image },
+      isTable,
+    );
+    expect(itemOf(withImage).images).toEqual([image]);
+
+    const since = a.messages.length;
+    const result = await roll(g, main.id, false);
+    expect(result.text).toMatch(/^[1-4] Truhen, Krone$/);
+    expect(result.steps).toHaveLength(3);
+    const shown = a.next(isMsg);
+    g.send({ type: 'table.accept', id: main.id, resultId: result.resultId, hidden: false });
+    expect(messageOf(await shown)).toMatchObject({ text: `Funde: ${result.text}`, image });
+    expect((await alex.request('GET', `/api/assets/${image}`)).status).toBe(200);
+    // Vorrat, Namen der Untertabelle und Einzelwürfe bleiben bei der SL.
+    const seen = JSON.stringify(await a.settle(since));
+    expect(seen).not.toContain('Schätze');
+    expect(seen).not.toContain('steps');
+
+    // Export und Import nehmen Würfel und Bild mit.
+    const zip = await gm.request('GET', `/api/adventures/${adv.id}/export`);
+    const file = new FormData();
+    const blob = new Blob([await zip.raw.arrayBuffer()], { type: 'application/zip' });
+    file.append('file', blob, 'x.zip');
+    const copy = await gm.request('POST', '/api/import', file);
+    const c = await Client.connect(srv.base, copy.json.adventure.id, gm);
+    open.push(c);
+    const byName = (name: string) => c.state.rollTables.find((x) => x.name === name)!;
+    expect(byName('Funde')).toMatchObject({ dice: '2W6', rows: main.rows, images: [null] });
+    const copied = byName('Schätze').images[0]!;
+    expect(copied).not.toBe(image);
+    expect(c.state.assets.some((x) => x.id === copied)).toBe(true);
+
+    // Gelöschtes Bild verschwindet aus Tabelle und Protokoll.
+    const fresh = g.next((m) => m.type === 'snapshot');
+    await gm.request('DELETE', `/api/adventures/${adv.id}/assets/${image}`);
+    await fresh;
+    expect(g.state.rollTables.find((x) => x.id === loot.id)!.images).toEqual([null]);
+    expect(g.state.messages.some((m) => m.image)).toBe(false);
+  });
+
+  it('prüft Würfelausdruck, Zeile und Bild; Bilder folgen ihrer Zeile', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const other = await createAdventure(gm);
+    const g = await Client.connect(srv.base, adv.id, gm);
+    open.push(g);
+    const image = await upload(gm, adv.id);
+    const foreign = await upload(gm, other.id);
+    const { id } = itemOf(
+      await g.act({ type: 'table.create', name: 'T', rows: ['a', 'b'] }, isTable),
+    );
+    await g.act({ type: 'table.image', id, index: 1, assetId: image }, isTable);
+    const moved = await g.act({ type: 'table.update', id, rows: ['b', '', 'a', 'c'] }, isTable);
+    expect(itemOf(moved)).toMatchObject({ rows: ['b', 'a', 'c'], images: [image, null, null] });
+
+    await g.act({ type: 'table.update', id, dice: 'Quatsch' }, isError);
+    await g.act({ type: 'table.update', id, dice: '7' }, isError);
+    await g.act({ type: 'table.image', id, index: 9, assetId: image }, isError);
+    await g.act({ type: 'table.image', id, index: 0, assetId: foreign }, isError);
+    await g.act({ type: 'table.roll', id, hidden: false, index: 9 }, isError);
+    const cleared = await g.act({ type: 'table.update', id, dice: '' }, isTable);
+    expect(itemOf(cleared)).toMatchObject({ dice: '', images: [image, null, null] });
   });
 });

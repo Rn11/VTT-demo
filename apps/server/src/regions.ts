@@ -2,11 +2,13 @@ import {
   DiceError,
   REGIONS_MAX,
   parseDice,
+  arrivalSpot,
   enteredRegions,
-  floorsOf,
   inRegion,
   isAirborne,
-  regionCenter,
+  movementWalls,
+  pathCrossesWall,
+  saveEffectOf,
   type ClientMessage,
   type Combat,
   type Message,
@@ -20,11 +22,13 @@ import { allScenes, getOne, toScene } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ActionError, type NewMessage } from './actions';
+import { firstThisTurn } from './areas';
+import { sceneTokens } from './visibility';
 import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
 
 /**
  * Regionen bearbeiten (nur SL) und beim Bewegen auslösen: Falle (Rettungswurf + Schaden wie
- * ein Zauber), Teleport/Treppe (Figur springt in die Ziel-Region). Schwieriges Gelände zählt
+ * ein Zauber), Teleport/Treppe/Übergang (Figur springt in die Ziel-Region, auch in anderer Szene). Schwieriges Gelände zählt
  * movement.ts, Ton-Zonen spielt der Client.
  */
 
@@ -92,7 +96,7 @@ export function handleRegion(ctx: RegionCtx & { viewer: Viewer }, msg: RegionMes
   saveRegions(ctx, s, regions);
 }
 
-/** Region auf der Szene oder einem anderen Stockwerk des Gebäudes (Treppe). */
+/** Region auf dieser oder einer anderen Szene des Abenteuers (Treppe, Übergang). */
 function findRegion(
   ctx: RegionCtx,
   scene: Scene,
@@ -101,9 +105,9 @@ function findRegion(
 ): { scene: Scene; region: Region } | null {
   const here = regions.find((r) => r.id === id);
   if (here) return { scene, region: here };
-  for (const floor of floorsOf(allScenes(ctx.db, ctx.advId), scene)) {
-    const region = floor.id === scene.id ? undefined : floor.regions.find((r) => r.id === id);
-    if (region) return { scene: floor, region };
+  for (const other of allScenes(ctx.db, ctx.advId)) {
+    const region = other.id === scene.id ? undefined : other.regions.find((r) => r.id === id);
+    if (region) return { scene: other, region };
   }
   return null;
 }
@@ -158,6 +162,7 @@ function springTrap(ctx: TriggerCtx, r: Region, t: Token): void {
       half: trap.half,
       ...(trap.damage ? { damage: trap.damage } : {}),
       ...(trap.damage && trap.damageType ? { damageType: trap.damageType } : {}),
+      ...saveEffectOf(trap),
     },
     ctx.rng,
   );
@@ -169,6 +174,7 @@ function springTrap(ctx: TriggerCtx, r: Region, t: Token): void {
     roll,
     save,
     hidden: t.hidden,
+    sceneId: t.sceneId,
     about: t.id,
     characterName: null,
     target: null,
@@ -179,18 +185,34 @@ function springTrap(ctx: TriggerCtx, r: Region, t: Token): void {
   if (updated) ctx.finishSaves(updated);
 }
 
+const isRecurring = (r: Region): boolean =>
+  r.effect === 'trap' && !!r.trap?.everyTurn && !r.trap.once;
+
 /** Scharfe Fallen unter `hit` auslösen; liefert den neuen Stand der Regionen. */
 function springTraps(ctx: TriggerCtx, scene: Scene, t: Token, hit: readonly Region[]): Region[] {
   let regions = scene.regions;
   for (const r of hit) {
     if (r.effect !== 'trap' || !r.trap?.armed) continue;
+    // Wiederkehrende Fallen treffen dieselbe Figur höchstens einmal je Zug.
+    if (isRecurring(r) && !firstThisTurn(ctx.advId, ctx.combat, `${r.id}:${t.characterId ?? t.id}`))
+      continue;
     springTrap(ctx, r, t);
+    // Eine versteckte Figur verrät die Falle nicht.
+    const visible = r.visible || !t.hidden;
+    if (visible === r.visible && !r.trap.once) continue;
     regions = regions.map((x) =>
-      x.id === r.id ? { ...x, visible: true, trap: { ...r.trap!, armed: !r.trap!.once } } : x,
+      x.id === r.id ? { ...x, visible, trap: { ...r.trap!, armed: !r.trap!.once } } : x,
     );
   }
   if (regions !== scene.regions) saveRegions(ctx, scene, regions);
   return regions;
+}
+
+/** Zugbeginn: wiederkehrende Fallen treffen, wer am Boden darin steht. */
+export function turnOnRegions(ctx: TriggerCtx, scene: Scene, t: Token): void {
+  if (isAirborne(t) || t.conditions.includes('dead')) return;
+  const under = (scene.regions ?? []).filter((r) => isRecurring(r) && inRegion(r, t.x, t.y));
+  springTraps(ctx, scene, t, under);
 }
 
 /** Figur landet: Fallen an dieser Stelle lösen aus wie beim Betreten. */
@@ -219,5 +241,21 @@ export function triggerRegions(
   const regions = isAirborne(t) ? scene.regions : springTraps(ctx, scene, t, entered);
   const portal = entered.find((r) => r.effect === 'teleport' && r.targetId);
   const target = portal?.targetId ? findRegion(ctx, scene, regions, portal.targetId) : null;
-  return target ? { ...regionCenter(target.region), scene: target.scene } : null;
+  if (!target) return null;
+  // Verborgene Figuren zählen nicht als Hindernis: ein ausgewichener Platz verriete sie.
+  const others = sceneTokens(ctx.db, ctx.advId, target.scene).filter(
+    (x) => x.id !== t.id && !x.hidden,
+  );
+  const { gridSize, mapWidth, mapHeight, walls, doors } = target.scene;
+  const blockers = movementWalls(walls, doors);
+  const reachable = (from: Point, to: Point) =>
+    to.x >= 0 &&
+    to.y >= 0 &&
+    to.x <= mapWidth &&
+    to.y <= mapHeight &&
+    !pathCrossesWall([from, to], blockers);
+  return {
+    ...arrivalSpot(target.region, gridSize, t.size, others, reachable),
+    scene: target.scene,
+  };
 }
