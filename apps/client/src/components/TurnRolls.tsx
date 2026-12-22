@@ -5,7 +5,7 @@ import { useAllowed } from '../lib/rights';
 import { useGame, type GameState } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
 import { t } from '../i18n';
-import { isOwn } from './CombatPanel';
+import { isOwn } from '../lib/ownTurn';
 import { DeathSaveButton, isDying } from './DeathSaveButton';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
 
