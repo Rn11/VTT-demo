@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AreaPlacer } from '../src/components/map/AreaPlacer';
+import type { SpellArea } from '@vtt/shared';
+import { AreaPlacer, movedArea } from '../src/components/map/AreaPlacer';
 import type { AreaDraft } from '../src/lib/store';
 
 const grid = {
@@ -55,5 +56,28 @@ describe('Zauberfläche setzen', () => {
     expect(placer.up(cone, grid)).toEqual({ at: { x: 100, y: 100 }, angle: 180 });
     placer.reset();
     expect(placer.up(cone, grid)).toBeNull();
+  });
+});
+
+describe('Zauberfläche versetzen', () => {
+  const area = {
+    id: 'a',
+    shape: 'line',
+    angle: 90,
+    x: 25,
+    y: 25,
+    cells: 4,
+    motion: { kind: 'action', cells: 2 },
+  } as SpellArea;
+
+  it('Linie rastet ein und behält ihre Richtung', () => {
+    const { area: moved, ok } = movedArea(area, { x: 110, y: 40 }, grid, false);
+    expect(moved).toMatchObject({ x: 125, y: 25, angle: 90 });
+    expect(ok).toBe(true);
+  });
+
+  it('außer Reichweite nur für die SL', () => {
+    expect(movedArea(area, { x: 500, y: 25 }, grid, false).ok).toBe(false);
+    expect(movedArea(area, { x: 500, y: 25 }, grid, true).ok).toBe(true);
   });
 });

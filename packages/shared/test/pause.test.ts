@@ -9,6 +9,7 @@ describe('haltedByPause', () => {
       'token.undoMove',
       'token.elevate',
       'door.toggle',
+      'area.move',
     ])
       expect(haltedByPause({ type })).toBe(true);
     expect(haltedByPause({ type: 'combat.maneuver', maneuver: 'shove', mode: 'push' })).toBe(true);

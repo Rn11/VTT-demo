@@ -14,7 +14,7 @@ const toPage = (page: Page, x: number, y: number) =>
     ([px, py]) => (window as unknown as { __vttMap: MapHelper }).__vttMap.worldToPage(px!, py!),
     [x, y],
   );
-type Areas = { areas?: { name: string; shape?: string; angle?: number }[] };
+type Areas = { areas?: { name: string; shape?: string; angle?: number; x: number; y: number }[] };
 type View = { tokens: Record<string, Areas>; scenes: Record<string, Areas> };
 const view = (page: Page) =>
   page.evaluate(() =>
@@ -65,7 +65,12 @@ test('Zauberflächen: Netz per Klick setzen, Aura wirkt beim Betreten', async ({
     {
       type: 'character.update',
       id: ch.id,
-      items: [ability('Netz'), ability('Feuerwand'), ability('Geistige Wächter')],
+      items: [
+        ability('Netz'),
+        ability('Mondstrahl'),
+        ability('Feuerwand'),
+        ability('Geistige Wächter'),
+      ],
     },
     upsert('character'),
   );
@@ -106,7 +111,24 @@ test('Zauberflächen: Netz per Klick setzen, Aura wirkt beim Betreten', async ({
     ((await view(player))[kind][id]?.areas ?? []).map((a) => a.name);
   await expect.poll(() => names('scenes', sceneId!)).toEqual(['Netz']);
 
-  // Feuerwand: vom Anfang nach unten ziehen; ersetzt das Netz (Konzentration).
+  // Mondstrahl löst das Netz ab, danach per Knopf versetzen.
+  const openSheet = () => player.getByTestId('character').filter({ hasText: 'Ada' }).click();
+  await openSheet();
+  const beam = player.getByTestId('area-Mondstrahl');
+  await beam.getByRole('button', { name: 'Auf Karte setzen' }).click();
+  await player.mouse.click(at.x, at.y);
+  await expect.poll(() => names('scenes', sceneId!)).toEqual(['Mondstrahl']);
+  await openSheet();
+  await beam.getByRole('button', { name: 'Versetzen' }).click();
+  await expect(player.getByText('höchstens 12 Felder')).toBeVisible();
+  const next = await toPage(player, 600, 300);
+  await player.mouse.move(next.x, next.y);
+  await player.mouse.click(next.x, next.y);
+  const beamX = async () =>
+    Math.round(((await view(player)).scenes[sceneId!]?.areas?.[0]?.x ?? 0) / 10);
+  await expect.poll(beamX).toBe(60);
+
+  // Feuerwand: vom Anfang nach unten ziehen; ersetzt den Mondstrahl (Konzentration).
   await player.getByTestId('character').filter({ hasText: 'Ada' }).click();
   await player
     .getByTestId('area-Feuerwand')
