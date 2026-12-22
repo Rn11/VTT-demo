@@ -49,7 +49,7 @@ export function TableResult({ table, onReroll }: Props) {
           </option>
         ))}
       </select>
-      <label className="row">
+      <label className="inline">
         <input
           type="checkbox"
           checked={hidden}

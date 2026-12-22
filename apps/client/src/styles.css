@@ -217,6 +217,10 @@ button.danger,
 .danger {
   color: #e07a6c;
 }
+/* Goldener Knopf: helles Rot wäre darauf kaum lesbar. */
+button.danger:not(.secondary, .link, .icon) {
+  color: #6b150d;
+}
 button.secondary.danger {
   border-color: #6e2a22;
 }
@@ -782,8 +786,14 @@ kbd {
 }
 .selected-token-chip > .row {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   align-items: center;
+}
+/* Name bleibt lesbar: Passen die Knöpfe nicht daneben, rutschen sie in die nächste Zeile. */
+.selected-token-chip > .row > .grow {
+  flex: 1 0 auto;
+  max-width: 100%;
 }
 .hp-quick {
   display: flex;
@@ -1288,6 +1298,9 @@ button.clock-face {
   text-transform: uppercase;
   color: var(--crimson-ink);
 }
+.table-count {
+  flex: 1 0 auto;
+}
 .table-result {
   display: flex;
   flex-direction: column;
@@ -1715,6 +1728,8 @@ button.clock-face {
   min-width: 160px;
 }
 fieldset {
+  /* Browser-Vorgabe ist die Breite des Inhalts: lange Zeilen sprengten sonst das Fenster. */
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 8px 12px 12px;
@@ -1989,6 +2004,7 @@ select.slot-pick {
   inset: 0;
   background: rgba(5, 3, 2, 0.72);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   z-index: 50;
   padding: 24px;
@@ -4555,6 +4571,10 @@ button {
   z-index: 3;
 }
 @media (max-width: 700px) {
+  /* Gegenstand, Angriff und Zauber im Bogen brechen um, statt seitlich hinauszulaufen. */
+  .sheet-item .row {
+    flex-wrap: wrap;
+  }
   /* Mausbedienungs-Hinweis weicht der offenen Leiste. */
   .map:has(.macro-slots) .map-hint {
     display: none;
