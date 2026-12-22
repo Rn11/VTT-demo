@@ -33,6 +33,7 @@ export * from './pause';
 export * from './pins';
 export * from './loot';
 export * from './tokenGroup';
+export * from './prefabs';
 export * from './history';
 export * from './magicDarkness';
 export * from './compendium';

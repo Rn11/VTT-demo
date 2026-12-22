@@ -21,6 +21,7 @@ import type { CalendarData } from './calendar';
 import type { TokenBurn } from './torches';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
+import type { Prefab } from './prefabs';
 import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
@@ -536,6 +537,8 @@ export interface Snapshot {
   compendium: CompendiumEntry[];
   /** Vorbereitete Begegnungen (nur Spielleitung). */
   encounters: Encounter[];
+  /** Bausteine (nur Spielleitung), ohne Inhalt. */
+  prefabs: Prefab[];
   messages: Message[];
   audio: AudioState;
   combat: Combat;
@@ -579,6 +582,7 @@ export interface EntityMap {
   journal: JournalEntry;
   compendium: CompendiumEntry;
   encounter: Encounter;
+  prefab: Prefab;
 }
 
 export type EntityKind = keyof EntityMap;

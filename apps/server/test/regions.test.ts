@@ -266,7 +266,11 @@ describe('Regionen', () => {
     it('versteckte Figur verrät die Falle nicht', async () => {
       const s = await setup();
       const trap = { ...POISON, everyTurn: true };
-      await s.save({ name: 'Gas', effect: 'trap', visible: false, trap }, rect(200, 0, 300, 200));
+      // Mit Leerzeichen: Drei Buchstaben allein stecken gelegentlich in einer zufälligen ID.
+      await s.save(
+        { name: 'Gas im Gang', effect: 'trap', visible: false, trap },
+        rect(200, 0, 300, 200),
+      );
       await s.g.act(
         { type: 'token.update', id: s.orc.id, hidden: true },
         (m) => !!tokOf(m)?.hidden,
@@ -275,7 +279,7 @@ describe('Regionen', () => {
       await run({ type: 'token.move', id: s.orc.id, x: 250, y: 100 });
       expect(traps(await run({ type: 'combat.next' }))).toBeGreaterThan(0);
       await s.a.settle(s.a.messages.length);
-      expect(JSON.stringify(s.a.messages)).not.toContain('Gas');
+      expect(JSON.stringify(s.a.messages)).not.toContain('Gas im Gang');
     });
 
     it('„bei jedem Betreten“ trifft nicht zu Zugbeginn', async () => {

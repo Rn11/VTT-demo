@@ -20,12 +20,24 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
 - Gleicher Umfang wie Export und Import, ohne Umweg über eine ZIP: keine Spieler, kein Protokoll, neuer Einladungslink, Spieler-Charaktere werden zu NSC.
 - Auch der nächste Termin wird nicht kopiert.
 
+## Einzelnen Charakter mitnehmen
+
+1. Bogen öffnen, **Als Datei sichern** (Besitzer und Spielleitung). Es entsteht `<Name>.vttchar`.
+2. Im anderen Abenteuer oder auf dem anderen Server lädt die Spielleitung die Datei: **+ Neuer Charakter** → **Aus Datei laden**.
+3. Der Bogen öffnet sich als NSC. Oben unter **Gehört zu** den Spieler wählen, erst dann sieht er ihn.
+
+- Enthalten: Name, Vorlage, alle Werte, eigene Felder, Schnellwürfe, Inventar, Zauber, Zustände, Porträt.
+- Nicht enthalten: Besitzer, Figuren auf der Karte, Begleiter, laufende Verwandlung (gesichert wird die eigene Gestalt).
+- Die Datei ist lesbarer Text und lässt sich verändern: Als Spielleitung den Bogen nach dem Laden kurz prüfen. Der Server lehnt Ungültiges ab und wandelt das Porträt neu um.
+- **Drucken** im Bogen öffnet den Druckdialog mit einer schlichten Fassung (nur Ausgefülltes); dort auch als PDF speicherbar.
+
 ## Inhalt der ZIP
 
 - `adventure.json` (Format `vtt-adventure`, Version 1):
   - Name und aktive Szene
   - Szenen: Karte, Größe, Raster, Maßstab und Einheit, Nebel, Reihenfolge
   - Spielfiguren (inkl. verdeckter)
+  - Bausteine
   - Handouts (Titel, Text, Bild, Sichtbarkeit, Ordner)
   - Zufallstabellen
   - Notizen

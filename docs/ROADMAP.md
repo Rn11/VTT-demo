@@ -445,8 +445,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
      Umgesetzt: Vorlagen Erde und Fantasy, Schaltjahre, bis zu vier Monde, jährliche Einträge; Vorstellen meldet erreichte
      Einträge. Spieler sehen ihn nur mit eingeblendeter Spielzeit. Offen: Mondlicht und Jahreszeiten auf die Szene wirken lassen.
-129. **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
+129. ✓ **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
      (Owlbear Prefabs) `KA` `EX`
+     Umgesetzt: Rahmen im Reiter „Szene“, eigene Kopie samt Bögen und Licht der Figuren, passt sich der Rastergröße an, geht mit
+     Export und Kopie mit. Offen: Wände, Türen, Beute und Kartennotizen im Baustein, Drehen, Übernahme in andere Abenteuer.
 130. ✓ **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,
      Export und Einladen, jederzeit entziehbar. Mit `security-reviewer`, nach #112. (Roll20 Invite as GM) `SP` `SI`
      Umgesetzt: „Weitere Spielleitung“ im Reiter „Spieler“ (`co_gms`), ohne Konto, Link gilt 7 Tage, höchstens fünf, eigene
@@ -507,8 +509,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 136. ✓ **[+] Inspiration und Wiederwurf:** Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll einsetzen, Server
      würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. Offen: Todesrettungswürfe,
      Konzentration. (Foundry, D&D Beyond) `WÜ`
-137. **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
+137. ✓ **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
      Server laden, dazu Druckansicht. Einlesen erlaubt die SL. Mit `security-reviewer`. (Roll20 Characters) `BO` `EX`
+     Umgesetzt: „Als Datei sichern“ (Besitzer und SL) und „Drucken“ im Bogen; die SL lädt die Datei unter „+ Neuer Charakter“
+     als NSC und weist den Besitzer zu. Offen: Begleiter gehen nicht mit.
 138. ✓ **[+] Mehr Monster im Kompendium:** 303 SRD-5.1-Monster (265 neu): alle bis HG 10 und die häufigsten darüber, mit
      Angriffen, Zusatzwirkungen, Mehrfachangriff, Odem, legendären Aktionen, Sinnen und Abwehr, deutsch und englisch;
      Filter nach Art und HG; Porträts aus den vorhandenen Motiven. (Roll20, Foundry) `KO`
