@@ -8,6 +8,7 @@ import {
   type QuickRoll,
 } from '@vtt/shared';
 import { send } from './socket';
+import { allowed } from './rights';
 import type { GameState } from './store';
 import { attackTargets, quickAttack } from './attack';
 import { castSpell, quickSave, saveTargets } from './save';
@@ -49,9 +50,9 @@ export function readiedPayload(sheet: Character, label: string) {
   };
 }
 
-/** Darf ich die bereitgehaltene Aktion auslösen? (SL oder Besitzer, Reaktion frei.) */
+/** Darf ich die bereitgehaltene Aktion auslösen? (SL oder Besitzer mit Würfelrecht, Reaktion frei.) */
 export function releasable(s: GameState, c: Combatant, own: boolean): boolean {
-  return canRelease(c) && (s.me?.role === 'gm' || own);
+  return canRelease(c) && (s.me?.role === 'gm' || (own && allowed(s, 'dice')));
 }
 
 /** Bereitgehaltene Aktion gegen die ausgewählten Ziele auslösen (kostet die Reaktion). */

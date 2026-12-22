@@ -28,6 +28,7 @@ import type {
   Token,
   CoverChoice,
   Stage,
+  Advantage,
 } from '@vtt/shared';
 
 import {
@@ -37,6 +38,8 @@ import {
   localizeError,
   type LootInput,
   type MacroBar,
+  type SceneAudioMap,
+  type SoundTile,
   type PartyStash,
   type Session,
 } from '@vtt/shared';
@@ -145,6 +148,10 @@ export interface GameState {
   schedule: Session | null;
   /** Eigene Makroleiste (zehn Plätze). */
   macros: MacroBar;
+  /** Eigene Spuren der Teilgruppen (nur SL, sonst leer). */
+  sceneAudio: SceneAudioMap;
+  /** Klangbrett (nur SL, sonst leer). */
+  soundboard: SoundTile[];
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
   explored: Explored | null;
   online: string[];
@@ -168,6 +175,8 @@ export interface GameState {
   selectedTokenIds: string[];
   /** Lokal: Deckung der Angriffsziele (`auto` = aus Wänden). */
   attackCover: CoverChoice;
+  /** Lokal: Vorteil/Nachteil für den nächsten Wurf (Würfelfeld und Makros). */
+  rollMode: Advantage;
   /** Lokal: offener Reiter der Seitenleiste. */
   sidebarTab: SidebarTab;
   /** Lokal: Suchtreffer, den der Reiter noch aufschlagen muss (null = erledigt). */
@@ -233,6 +242,7 @@ export interface GameState {
   clearReveal(): void;
   setFloorGhost(on: boolean): void;
   setMapTool(tool: MapTool): void;
+  setRollMode(mode: Advantage): void;
   placeArea(draft: AreaDraft): void;
   startAreaMove(id: string): void;
   selectRegion(id: string | null): void;
@@ -296,6 +306,8 @@ const empty = {
   party: EMPTY_PARTY,
   schedule: null,
   macros: EMPTY_MACROS,
+  sceneAudio: {},
+  soundboard: [],
   explored: null,
   online: [],
   history: { undo: 0, redo: 0 },
@@ -309,6 +321,7 @@ const empty = {
   selectedTokenId: null,
   selectedTokenIds: [],
   attackCover: 'auto' as CoverChoice,
+  rollMode: 'normal' as Advantage,
   sidebarTab: 'log' as SidebarTab,
   reveal: null as Reveal | null,
   sfx: null,
@@ -404,6 +417,8 @@ export const useGame = create<GameState>((set, get) => ({
           party: s.party ?? EMPTY_PARTY,
           schedule: s.schedule ?? null,
           macros: s.macros ?? EMPTY_MACROS,
+          sceneAudio: s.sceneAudio ?? {},
+          soundboard: s.soundboard ?? [],
           explored: s.explored ?? null,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
@@ -481,7 +496,11 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       }
       case 'audio':
-        set({ audio: msg.state, serverOffset: msg.serverTime - Date.now() });
+        set({
+          audio: msg.state,
+          sceneAudio: msg.scenes ?? {},
+          serverOffset: msg.serverTime - Date.now(),
+        });
         return;
       case 'combat':
         set({ combat: msg.state });
@@ -491,6 +510,9 @@ export const useGame = create<GameState>((set, get) => ({
         break;
       case 'schedule':
         set({ schedule: msg.state });
+        return;
+      case 'soundboard':
+        set({ soundboard: msg.state });
         return;
       case 'macros':
         set({ macros: msg.state });
@@ -577,6 +599,7 @@ export const useGame = create<GameState>((set, get) => ({
   revealItem: (reveal) => set({ sidebarTab: reveal.tab, reveal }),
   clearReveal: () => set({ reveal: null }),
   setFloorGhost: (floorGhost) => set({ floorGhost }),
+  setRollMode: (rollMode) => set({ rollMode }),
   setMapTool: (mapTool) => set({ mapTool, areaDraft: null, areaMoveId: null }),
   placeArea: (areaDraft) => set({ areaDraft, areaMoveId: null, mapTool: 'area-place' }),
   startAreaMove: (areaMoveId) => set({ areaMoveId, areaDraft: null, mapTool: 'area-place' }),

@@ -74,6 +74,8 @@ import {
   HEIGHT_MIN,
   HEIGHT_MAX,
   tokenBurnSchema,
+  remapSoundboard,
+  soundboardSchema,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -88,6 +90,14 @@ import {
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
+import {
+  areasExport,
+  concentrationExport,
+  exportConcentration,
+  exportMacros,
+  importLive,
+  macrosExport,
+} from './exportLive';
 
 const wallCoord = z.number().min(-FOG_ALL).max(FOG_ALL);
 
@@ -124,6 +134,8 @@ const exportSchema = z.object({
       .optional(),
     /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
     schedule: sessionSchema.nullish(),
+    /** Klangbrett der SL (ältere Exporte ohne). */
+    soundboard: soundboardSchema.optional(),
   }),
   assets: z
     .array(
@@ -198,6 +210,7 @@ const exportSchema = z.object({
           .array(pinSchema.extend({ id: z.string().min(1).max(64) }))
           .max(PINS_MAX)
           .optional(),
+        areas: areasExport,
         loot: z.array(lootSchema).max(LOOT_MAX).optional(),
         level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
         sort: z.number().int(),
@@ -248,6 +261,8 @@ const exportSchema = z.object({
         blindsight: z.number().min(0).max(LIGHT_MAX).optional(),
         tremorsense: z.number().min(0).max(LIGHT_MAX).optional(),
         truesight: z.number().min(0).max(LIGHT_MAX).optional(),
+        /** Auren der Figur. */
+        areas: areasExport,
       }),
     )
     .max(20000),
@@ -389,6 +404,10 @@ const exportSchema = z.object({
       }),
     )
     .max(5000),
+  /** Makroleiste der SL (ältere Exporte ohne). */
+  macros: macrosExport,
+  /** Konzentration auf laufende Flächen (ältere Exporte ohne). */
+  concentration: concentrationExport,
 });
 
 export type ExportData = z.infer<typeof exportSchema>;
@@ -486,6 +505,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       party: data.adventure.party,
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
+      soundboard: data.adventure.soundboard,
     },
     assets: [],
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
@@ -520,6 +540,8 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       })),
     drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
+    macros: exportMacros(db, adventureId),
+    concentration: exportConcentration(db, adventureId, data),
   };
 }
 
@@ -657,9 +679,14 @@ export function insertAdventure(
   { fresh, remap }: IdMap,
 ): void {
   const now = Date.now();
+  const audioIds = new Set(assetRows.filter((r) => r.kind === 'audio').map((r) => r.id));
+  const audioFile = (old: string): string | null => {
+    const id = remap(old);
+    return id && audioIds.has(id) ? id : null;
+  };
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, player_rights, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, player_rights, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -671,6 +698,7 @@ export function insertAdventure(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
       ),
       JSON.stringify(normalizeRights(parsed.adventure.rights ?? {})),
+      JSON.stringify(remapSoundboard(parsed.adventure.soundboard ?? [], audioFile)),
       now,
     );
     for (const r of assetRows) insertAssetRow(db, r);
@@ -880,6 +908,7 @@ export function insertAdventure(
       if (tokenId && characterId)
         db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(characterId, tokenId);
     }
+    importLive(db, advId, parsed, remap);
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(
       remap(parsed.adventure.activeSceneId),
       advId,

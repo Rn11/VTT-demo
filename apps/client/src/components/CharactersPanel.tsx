@@ -18,7 +18,7 @@ import {
   type SheetField,
 } from '@vtt/shared/sheets';
 import { send } from '../lib/socket';
-import { actorId, watching } from '../lib/rights';
+import { actorId, useAllowed, watching } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { macroDragProps } from '../lib/macroDrag';
 import { checkMacro } from '../lib/macros';
@@ -92,6 +92,7 @@ function Field({
         ? `${target}%`
         : null;
   const id = `f-${field.key}`;
+  const mayRoll = useAllowed('dice');
 
   let input;
   if (field.type === 'textarea') {
@@ -148,7 +149,7 @@ function Field({
             {hint}
           </span>
         )}
-        {expr && editable && (
+        {expr && editable && mayRoll && (
           <button
             type="button"
             className="die-btn small"

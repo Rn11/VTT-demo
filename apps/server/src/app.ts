@@ -23,6 +23,7 @@ import {
   type Scene,
   type Message,
   type Snapshot,
+  removeSceneAudioAsset,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -723,9 +724,12 @@ export async function buildApp(config: Config) {
     deleteAsset(db, config.dataDir, row);
     if (rooms.stage(id)?.assetId === assetId) rooms.setStage(id, null);
     const audio = removeAudioAsset(adv.audio, assetId, Date.now());
-    if (audio.music !== adv.audio.music || audio.ambience !== adv.audio.ambience) {
-      db.prepare('UPDATE adventures SET audio = ? WHERE id = ?').run(JSON.stringify(audio), id);
-    }
+    const sceneAudio = removeSceneAudioAsset(adv.sceneAudio, assetId, Date.now());
+    db.prepare('UPDATE adventures SET audio = ?, scene_audio = ? WHERE id = ?').run(
+      JSON.stringify(audio),
+      JSON.stringify(sceneAudio),
+      id,
+    );
     // Verweise wurden entfernt: alle bekommen einen frischen Zustand.
     for (const c of rooms.connections(id)) rooms.sendSnapshot(c);
     return { ok: true };

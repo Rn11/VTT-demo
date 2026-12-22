@@ -66,6 +66,7 @@ import { heightMessages } from './height';
 import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
 import { macroMessages } from './macros';
+import { soundboardMessages } from './soundboard';
 import { GRID_OFFSET_MAX, GRID_SIZE_MAX, GRID_SIZE_MIN } from './grid';
 import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
@@ -552,26 +553,55 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
   z.object({ type: z.literal('death.save'), as: id }),
 
-  // Musik und Geräusche (nur Spielleiter)
-  z.object({ type: z.literal('audio.play'), channel, assetId: id, loop: z.boolean() }),
+  // Musik und Geräusche (nur Spielleiter). `sceneId`: nur die abgetrennte Teilgruppe dort
+  // (siehe sceneAudio.ts); ohne Angabe gilt der Ton der Gruppe.
+  z.object({
+    type: z.literal('audio.play'),
+    channel,
+    assetId: id,
+    loop: z.boolean(),
+    sceneId: id.optional(),
+  }),
   z.object({
     type: z.literal('audio.playlist'),
     channel,
     assetIds: z.array(id).min(1).max(MAX_PLAYLIST),
     loop: z.boolean(),
+    sceneId: id.optional(),
   }),
   /** Nächster Titel; `from` = Index des endenden Titels (verhindert doppeltes Weiterschalten). */
   z.object({
     type: z.literal('audio.next'),
     channel,
     from: z.number().int().min(0).optional(),
+    sceneId: id.optional(),
   }),
-  z.object({ type: z.literal('audio.pause'), channel }),
-  z.object({ type: z.literal('audio.resume'), channel }),
-  z.object({ type: z.literal('audio.stop'), channel }),
-  z.object({ type: z.literal('audio.loop'), channel, loop: z.boolean() }),
-  z.object({ type: z.literal('audio.volume'), channel, volume: z.number().min(0).max(1) }),
-  z.object({ type: z.literal('sfx.play'), assetId: id, volume: z.number().min(0).max(1) }),
+  z.object({ type: z.literal('audio.pause'), channel, sceneId: id.optional() }),
+  z.object({ type: z.literal('audio.resume'), channel, sceneId: id.optional() }),
+  z.object({ type: z.literal('audio.stop'), channel, sceneId: id.optional() }),
+  z.object({
+    type: z.literal('audio.loop'),
+    channel,
+    loop: z.boolean(),
+    sceneId: id.optional(),
+  }),
+  z.object({
+    type: z.literal('audio.volume'),
+    channel,
+    volume: z.number().min(0).max(1),
+    sceneId: id.optional(),
+  }),
+  /** Spur einer Teilgruppe folgt wieder der Gruppe. */
+  z.object({ type: z.literal('audio.follow'), channel, sceneId: id }),
+  /** Geräusch einmal abspielen; mit `sceneId` nur für Spieler auf dieser Szene. */
+  z.object({
+    type: z.literal('sfx.play'),
+    assetId: id,
+    volume: z.number().min(0).max(1),
+    sceneId: id.optional(),
+  }),
+  // Klangbrett (nur Spielleitung, siehe soundboard.ts)
+  ...soundboardMessages,
 
   // Kampf und Initiative (siehe combat.ts)
   ...combatMessages,

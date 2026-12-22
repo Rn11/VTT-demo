@@ -62,4 +62,8 @@ jobs:
           if echo "$liste" | grep -q '"Nachher"'; then exit 1; fi
       - name: Logs bei Fehler
         if: failure()
-        run: docker compose -f docker-compose.caddy.yml --env-file .env logs
+        run: |
+          docker compose -f docker-compose.caddy.yml --env-file .env logs
+          # Wer hält Port 80/443 auf dem CI-Rechner („address already in use“)?
+          sudo ss -tuanp '( sport = :80 or sport = :443 )'
+          cat /proc/sys/net/ipv4/ip_local_port_range
