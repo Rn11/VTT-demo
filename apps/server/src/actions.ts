@@ -33,6 +33,7 @@ import {
   SENSES,
   applyHpChange,
   applyDefense,
+  attackD20,
   saveDamage,
   TOKEN_HP_MAX,
   isTemplateId,
@@ -130,6 +131,7 @@ import { advanceTime, handleTime, type TimeMessage } from './gametime';
 import { carryTorch, handleTorch, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
+import { handlePrefab, type PrefabMessage } from './prefabs';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
@@ -183,7 +185,24 @@ import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { deathAfterHp, mayCountDeath, rollDeathSave } from './deathsave';
-import { hpLogTarget, hpSnapshot, rememberHpUndo, undoHp } from './hpUndo';
+import {
+  canRevert,
+  changesSince,
+  hasChanges,
+  hpLogTarget,
+  hpSnapshot,
+  rememberHpUndo,
+  revertChanges,
+  undoHp,
+} from './hpUndo';
+import {
+  announceLuck,
+  luckHolder,
+  noteReroll,
+  ownerSees,
+  spendLuck,
+  withoutNewLuck,
+} from './reroll';
 import { requestCheck, rollChecks } from './checks';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
@@ -228,6 +247,8 @@ interface Ctx {
 
 /** Höchstgröße eines Charakterbogens (Werte bzw. eigene Felder, als JSON). */
 export const SHEET_MAX_CHARS = 64_000;
+/** Höchstzahl gespeicherter Werte je Bogen. */
+export const SHEET_MAX_FIELDS = 300;
 /** Farbe für vom Bogen gesetzte NSC-Figuren (ohne Spielerfarbe). */
 const PLACED_TOKEN_COLOR = '#8a8f98';
 
@@ -265,7 +286,7 @@ function update(db: Db, table: string, id: string, fields: Record<string, unknow
   db.prepare(sql).run(...(entries.map(([, v]) => v) as (string | number | null)[]), id);
 }
 
-function sheetJson(value: unknown): string {
+export function sheetJson(value: unknown): string {
   const json = JSON.stringify(value);
   if (json.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
   return json;
@@ -447,6 +468,7 @@ function applySaveDamage(ctx: Ctx, { message, rolled }: RolledSaves): void {
       type: 'token.hpDelta',
       ids: [x.tokenId],
       delta: -Math.min(amount, TOKEN_HP_MAX),
+      source: message.id,
       ...(save.damageType ? { damageType: save.damageType } : {}),
     });
   }
@@ -698,13 +720,13 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 
 /** Gespeicherte Würfe müssen gültige Ausdrücke sein. */
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
-function checkItemRolls(list: SheetItem[]): SheetItem[] {
+export function checkItemRolls(list: SheetItem[]): SheetItem[] {
   if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
   checkQuickRolls(list.filter((i) => i.roll).map((i) => ({ label: i.name, expression: i.roll })));
   return list;
 }
 
-function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
+export function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
   for (const q of list) {
     try {
       parseDice(q.expression);
@@ -978,6 +1000,7 @@ function runAction(
     rooms.resyncPlayers(advId);
   };
 
+  const undoCtx = () => ({ ...conditionCtxOf(ctx), sync: syncTokensFromSheet });
   /** Kampfstand immer frisch (frühere Schritte dieser Aktion können ihn geändert haben). */
   const reactionCtx = () => ({
     db,
@@ -1124,6 +1147,11 @@ function runAction(
       combat: () => (getAdventure(db, advId) ?? adv).combat,
     };
     handleEncounter(ctxE, msg as EncounterMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('prefab.')) {
+    handlePrefab({ db, rooms, advId, viewer: conn.viewer }, msg as PrefabMessage);
     return;
   }
 
@@ -1745,10 +1773,7 @@ function runAction(
       return;
     }
     case 'hp.undo':
-      undoHp(
-        { ...conditionCtxOf(ctx), viewer: conn.viewer, sync: syncTokensFromSheet },
-        msg.messageId,
-      );
+      undoHp({ ...undoCtx(), viewer: conn.viewer }, msg.messageId);
       return;
     case 'token.delete': {
       const doomed = token(msg.id);
@@ -1914,7 +1939,7 @@ function runAction(
       // Vorbereitete Zauber setzt nur `character.prepare` (Spieler); die SL darf direkt.
       const items = sentItems && !isGm ? keepPrepared(c.items, sentItems) : sentItems;
       // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
-      const sent = msg.values
+      const allowed = msg.values
         ? isGm
           ? msg.values
           : withoutPrepKeys(
@@ -1925,6 +1950,8 @@ function runAction(
               ),
             )
         : undefined;
+      // Marken (Inspiration, Glücksmarke) vergibt nur die SL; ablegen darf der Spieler.
+      const sent = allowed && !isGm ? withoutNewLuck(c, allowed) : allowed;
       const next = { ...c.values, ...sent };
       // RK folgt Ausrüstung und Attributen (wenn automatisch).
       const ac = acAfterUpdate(c, { ...c, values: next, items: items ?? c.items }, sent);
@@ -1932,7 +1959,7 @@ function runAction(
         // Mehr Erschöpfung (ab Stufe 4): TP auf das halbierte Maximum senken.
         const clamp = sent && 'exhaustion' in sent ? exhaustionHpClamp(next) : {};
         const merged = { ...next, ...ac, ...clamp };
-        if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
+        if (Object.keys(merged).length > SHEET_MAX_FIELDS) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
         if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       }
@@ -1947,6 +1974,7 @@ function runAction(
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
+      announceLuck(conditionCtxOf(ctx), c, after);
       if (
         msg.conditions ||
         (msg.values &&
@@ -2208,9 +2236,14 @@ function runAction(
         const spent =
           release?.combat ??
           planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
-        const { roll, attack, used } = msg.attack
+        const { roll, attack, used, autoCrit } = msg.attack
           ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
-          : { roll: rollDice(plainExpression(msg), rng), attack: null, used: null };
+          : {
+              roll: rollDice(plainExpression(msg), rng),
+              attack: null,
+              used: null,
+              autoCrit: false,
+            };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
         const slot = release?.readied.spell
           ? (release.readied.slot ?? null)
@@ -2239,6 +2272,17 @@ function runAction(
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         if (release ? release.readied.concentration : msg.concentration)
           startConcentration(conditionCtxOf(ctx), msg.as, sent.text || '?', sent.id, sent.hidden);
+        const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
+        if (holder && msg.as && attackD20(roll) !== null && ownerSees(holder, sent)) {
+          const { damage, onHit } = msg.attack ?? {};
+          const reroll = noteReroll(ctx, advId, sent.id, holder.id, {
+            as: msg.as,
+            ...(damage ? { damage } : {}),
+            ...(autoCrit ? { autoCrit } : {}),
+            ...(onHit ? { onHit } : {}),
+          });
+          rooms.broadcastMessage(advId, { ...sent, reroll });
+        }
       } catch (err) {
         if (err instanceof DiceError)
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
@@ -2440,20 +2484,78 @@ function runAction(
       const checkCtx = { db, rooms, advId, viewer: conn.viewer };
       const mode = msg.advantage ?? 'normal';
       const updated = rollChecks(checkCtx, msg.messageId, msg.characterIds, mode, rng);
-      if (updated) rooms.broadcastMessage(adv.id, updated);
+      if (!updated) return;
+      const { message, rolled } = updated;
+      // Verdeckte Probe: Wer nicht weiß, wie es ausging, würfelt auch nicht neu.
+      const holders = message.check?.blind
+        ? []
+        : rolled.filter(
+            (x) => x.roll && attackD20(x.roll) !== null && luckHolder({ db, advId }, x.characterId),
+          );
+      const reroll = holders.reduce(
+        (list, x) => noteReroll(ctx, advId, message.id, x.characterId, {}),
+        message.reroll ?? [],
+      );
+      rooms.broadcastMessage(adv.id, reroll.length ? { ...message, reroll } : message);
       return;
     }
     case 'save.roll': {
       const rng = (sides: number) => randomInt(1, sides + 1);
-      const saveCtx = {
+      const saveCtx = () => ({
         db,
         advId,
         activeSceneId: adv.activeSceneId,
         viewer: conn.viewer,
-        combat: adv.combat,
-      };
-      const updated = rollSaves(saveCtx, msg.messageId, msg.tokenIds, rng);
-      if (updated) finishSaves(ctx, updated);
+        combat: ctx.adv.combat,
+      });
+      const holderOf = (tokenId: string) => luckHolder({ db, advId }, tokenId);
+      // Wer eine Marke hat, wird einzeln abgerechnet: nur seine Folgen gehen beim Wiederwurf zurück.
+      const ids = [...new Set(msg.tokenIds)];
+      const single = ids.filter(holderOf);
+      const rest = ids.filter((x) => !single.includes(x));
+      for (const list of [...(rest.length ? [rest] : []), ...single.map((x) => [x])]) {
+        const holder = list.length === 1 ? holderOf(list[0]!) : null;
+        const before = holder && hpSnapshot(db, advId);
+        const updated = rollSaves(saveCtx(), msg.messageId, list, rng);
+        if (!updated) continue;
+        const [target] = updated.rolled;
+        if (!holder || !before || !target || target.secret || !ownerSees(holder, updated.message)) {
+          finishSaves(ctx, updated);
+          continue;
+        }
+        const { id } = updated.message;
+        const reroll = noteReroll(ctx, advId, id, holder.id, { tokenId: target.tokenId });
+        const noted = { ...updated, message: { ...updated.message, reroll } };
+        settleSaves(ctx, noted);
+        const undo = changesSince(db, advId, before);
+        if (hasChanges(undo))
+          noteReroll(ctx, advId, id, holder.id, { tokenId: target.tokenId, undo });
+        if (noted.message.save?.auto) applySaveDamage(ctx, noted);
+      }
+      return;
+    }
+    case 'luck.spend': {
+      spendLuck(
+        {
+          db,
+          rooms,
+          advId,
+          viewer: conn.viewer,
+          reactions: reactionCtx,
+          undoDamage: (id) => undoHp({ ...undoCtx(), viewer: SERVER_GM }, id),
+          canRevert: (undo, tokenId) => canRevert(conditionCtxOf(ctx), undo, [tokenId]),
+          revert: (undo, tokenId) => revertChanges(undoCtx(), undo, [tokenId]),
+          settleSave: (updated) => {
+            // Zurückgenommene Folgen haben den Kampfstand geändert.
+            const fresh = getAdventure(db, advId);
+            if (fresh) ctx.adv = { ...ctx.adv, combat: fresh.combat };
+            finishSaves(ctx, updated);
+          },
+          rider: (message, onHit) => applyRider(ctx, message, onHit, serverRng),
+        },
+        msg,
+        serverRng,
+      );
       return;
     }
   }

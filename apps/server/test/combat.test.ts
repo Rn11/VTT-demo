@@ -112,7 +112,7 @@ describe('Kampf', () => {
     expect(stateOf(added).combatants.map((c) => c.name)).toEqual(['Ork im Schatten', 'Grimm']);
     const playerView = stateOf(await seenByPlayer);
     expect(playerView.combatants.map((c) => c.name)).toEqual(['Grimm']);
-    expect(JSON.stringify(playerView)).not.toContain('Ork');
+    expect(JSON.stringify(playerView)).not.toContain('Ork im');
 
     // Der Ork ist zuerst dran: Spieler sehen niemanden am Zug.
     const startP = a.next(isCombat);

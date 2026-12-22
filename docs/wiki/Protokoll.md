@@ -130,10 +130,11 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Protokoll und Würfel
 
-| Nachricht   | Richtung | Rechte | Wirkung                                                                                                        |
-| ----------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------- |
-| `chat.send` | C→S      | SL+S   | Chatnachricht; `as` = Charakter als Sprecher, Spieler nur eigene (`speakerName`)                               |
-| `dice.roll` | C→S      | SL+S   | Server würfelt `expression`; `hidden` (nur Werfer + SL sehen es), `as`, `label`, `target` (Prozentwurf ≤ Ziel) |
+| Nachricht    | Richtung | Rechte | Wirkung                                                                                                                                                                  |
+| ------------ | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `chat.send`  | C→S      | SL+S   | Chatnachricht; `as` = Charakter als Sprecher, Spieler nur eigene (`speakerName`)                                                                                         |
+| `dice.roll`  | C→S      | SL+S   | Server würfelt `expression`; `hidden` (nur Werfer + SL sehen es), `as`, `label`, `target` (Prozentwurf ≤ Ziel)                                                           |
+| `luck.spend` | C→S      | SL+S   | Inspiration bzw. Glücksmarke von `characterId` (Spieler nur eigene) am Wurf `messageId` einsetzen; Angebot steht in `Message.reroll` (Logik `apps/server/src/reroll.ts`) |
 
 ### Musik und Geräusche (nur SL)
 
@@ -190,8 +191,9 @@ oder liefert das vorhandene. Eingebaute Einträge (`srd.ts`) liegen im Code und 
 ## Nicht über WebSocket
 
 Konten, Abenteuer anlegen/umbenennen/löschen, Einladungslink erneuern, Beitritt, Datei-Upload, Bibliothek,
-Export/Import und das eigene Porträt (`POST`/`DELETE /api/adventures/:id/characters/:characterId/portrait`, Besitzer und
-SL, `portrait.ts`) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
+Export/Import, das eigene Porträt (`POST`/`DELETE /api/adventures/:id/characters/:characterId/portrait`, Besitzer und
+SL, `portrait.ts`) und die Charakterdatei (`GET …/characters/:characterId/export` für Besitzer und SL, `POST …/characters/import`
+nur SL, `characterFile.ts`) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
 `upsert`/`remove`/`snapshot` (z. B. neues `asset`, umbenanntes `adventure`).
 
 ## Neue Nachricht ergänzen

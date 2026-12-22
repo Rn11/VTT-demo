@@ -3,6 +3,7 @@ import type { Character, SheetItem } from './types';
 import { abilityModifier } from './sheets';
 import { DAMAGE_TYPE_NAMES } from './damage';
 import { SRD_ENTRIES } from './srd';
+import { CLASS_SPELLS } from './spell-classes';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
 import { localizeEntry } from './compendium-i18n';
 import { DND_CLASSES, DND_CLASS_KEYS, type DndClassKey, type Name } from './levelup-data';
@@ -209,8 +210,10 @@ const itemEntry = (key: string): CompendiumEntry | undefined =>
 
 /** Zauber der Klassenliste mit Grad (0 = Zaubertricks, 1 = Grad 1). */
 export function classSpellOptions(cls: DndClassKey, level: 0 | 1): CompendiumEntry[] {
-  const list = CHARGEN_CLASSES[cls].spells?.list ?? [];
-  return list.map(spellEntry).filter((e): e is CompendiumEntry => e?.level === level);
+  if (!CHARGEN_CLASSES[cls].spells) return [];
+  return (CLASS_SPELLS[cls] ?? [])
+    .map(spellEntry)
+    .filter((e): e is CompendiumEntry => e?.level === level);
 }
 
 /** Zaubertricks für den Hochelfen (Magierliste). */

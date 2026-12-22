@@ -9,13 +9,16 @@ import {
   classSpellOptions,
   finalScores,
   gearItems,
+  localizeEntry,
   localizeError,
   spellCounts,
   type BuiltCharacter,
   type CompendiumEntry,
   type SkillKey,
 } from '@vtt/shared';
+import { useState } from 'react';
 import { lang, t } from '../../i18n';
+import { SPELL_FILTER_MIN, visibleSpells } from '../../lib/spellPicker';
 import {
   baseScores,
   fixedSkills,
@@ -163,14 +166,26 @@ export function SpellChecks({
   onToggle: (k: string) => void;
   testId: string;
 }) {
+  const [query, setQuery] = useState('');
+  const filter = options.length >= SPELL_FILTER_MIN;
   return (
     <fieldset className="chargen-checks chargen-spells" data-testid={testId}>
       <legend>{legend}</legend>
-      {options.map((e) => {
+      {filter && (
+        <input
+          type="search"
+          className="chargen-spell-filter"
+          aria-label={t('spellFilter')}
+          placeholder={t('spellFilter')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
+      {visibleSpells(options, filter ? query : '', picked, lang).map((e) => {
         const k = spellKey(e.id);
         const on = picked.includes(k);
         return (
-          <label key={k} className="check" title={e.text}>
+          <label key={k} className="check" title={localizeEntry(e, lang).text}>
             <input
               type="checkbox"
               checked={on}

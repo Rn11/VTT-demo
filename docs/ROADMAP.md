@@ -445,8 +445,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
      Umgesetzt: Vorlagen Erde und Fantasy, Schaltjahre, bis zu vier Monde, jährliche Einträge; Vorstellen meldet erreichte
      Einträge. Spieler sehen ihn nur mit eingeblendeter Spielzeit. Offen: Mondlicht und Jahreszeiten auf die Szene wirken lassen.
-129. **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
+129. ✓ **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
      (Owlbear Prefabs) `KA` `EX`
+     Umgesetzt: Rahmen im Reiter „Szene“, eigene Kopie samt Bögen und Licht der Figuren, passt sich der Rastergröße an, geht mit
+     Export und Kopie mit. Offen: Wände, Türen, Beute und Kartennotizen im Baustein, Drehen, Übernahme in andere Abenteuer.
 130. ✓ **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,
      Export und Einladen, jederzeit entziehbar. Mit `security-reviewer`, nach #112. (Roll20 Invite as GM) `SP` `SI`
      Umgesetzt: „Weitere Spielleitung“ im Reiter „Spieler“ (`co_gms`), ohne Konto, Link gilt 7 Tage, höchstens fünf, eigene
@@ -498,16 +500,19 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Foundry Chat-Karten) `AN`
      Umgesetzt: jede LP-Änderung steht im Protokoll, „Zurücknehmen“ nimmt nur sie zurück (auch Gestalt und Beschwörungen), späterer
      Schaden bleibt; Haken „Schaden automatisch abziehen“ an der Falle. Offen: von Hand eingetippte LP (Bogen, Figur) stehen nicht im Protokoll.
-134. **[+] Mehr Zauber im Kompendium:** SRD-5.1-Zauber der Grade 0–5 vervollständigen (heute 33), mit Wurf, Rettung, Zustand,
-     Dauer, Klassenliste, deutsch und englisch; Erstellung, Aufstieg und Vorbereiten bieten sie von selbst an. (Roll20,
-     D&D Beyond) `KO`
+134. ✓ **[+] Mehr Zauber im Kompendium:** alle 237 SRD-5.1-Zauber der Grade 0–5 (163 neu), mit Wurf, Rettung, Zustand,
+     Dauer, deutsch und englisch; vollständige SRD-Klassenlisten, Erstellung, Aufstieg und Tausch bieten sie an, mit
+     Suchfeld. Offen: Grade 6–9. (Roll20, D&D Beyond) `KO`
 135. **[+] Objekte auf der Karte:** Bilder unter den Figuren ablegen (Möbel, Wagen, eingestürzte Decke): drehen, skalieren,
      sperren, verborgen oder sichtbar, per Klick zwischen zwei Bildern wechseln. Nach #129. (Owlbear Props, Foundry Tiles,
      Roll20 Karten-Ebene) `KA` `SZ`
-136. **[+] Inspiration und Wiederwurf:** Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll einsetzen, Server
-     würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. (Foundry, D&D Beyond) `WÜ`
-137. **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
+136. ✓ **[+] Inspiration und Wiederwurf:** Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll einsetzen, Server
+     würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. Offen: Todesrettungswürfe,
+     Konzentration. (Foundry, D&D Beyond) `WÜ`
+137. ✓ **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
      Server laden, dazu Druckansicht. Einlesen erlaubt die SL. Mit `security-reviewer`. (Roll20 Characters) `BO` `EX`
+     Umgesetzt: „Als Datei sichern“ (Besitzer und SL) und „Drucken“ im Bogen; die SL lädt die Datei unter „+ Neuer Charakter“
+     als NSC und weist den Besitzer zu. Offen: Begleiter gehen nicht mit.
 138. **[+] Mehr Monster im Kompendium:** SRD-5.1-Monster bis HG 10 und die häufigsten darüber (heute 29), mit Angriffen,
      Zusatzwirkungen, Sinnen, Abwehr; Suche nach HG und Art; Porträts aus den vorhandenen Motiven. (Roll20, Foundry) `KO`
 139. **[+] Feste Lichtquellen:** Licht ohne Figur auf der Karte (Kerze, Wandfackel, Kamin, Mondstrahl): Radius, Farbe, an/aus,

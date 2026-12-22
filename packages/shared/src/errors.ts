@@ -36,6 +36,7 @@ const ENTITIES = {
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
+  prefab: ['Baustein', 'Prefab'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -69,6 +70,15 @@ const TEXTS = {
   hpUndoStale: [
     'Zurücknehmen geht nicht mehr (Gestalt gewechselt oder Figur gelöscht).',
     'Can no longer be undone (shape changed or token deleted).',
+  ],
+  luckNone: ['Keine Inspiration bzw. Glücksmarke übrig.', 'No inspiration or luck token left.'],
+  rerollGone: [
+    'Dieser Wurf lässt sich nicht mehr wiederholen (nur der letzte eigene W20-Wurf).',
+    'This roll can no longer be rerolled (only your latest d20 roll).',
+  ],
+  rerollDamage: [
+    'Der Schaden ist schon angewendet: erst im Protokoll zurücknehmen, dann neu würfeln.',
+    'The damage has already been applied: undo it in the log first, then reroll.',
   ],
   nothingToUndo: ['Nichts zum Rückgängigmachen.', 'Nothing to undo.'],
   movementExceeded: [
@@ -286,6 +296,11 @@ const TEXTS = {
   ],
   tooManyDecks: ['Zu viele Kartenstapel.', 'Too many decks.'],
   tooManyEncounters: ['Zu viele Begegnungen.', 'Too many encounters.'],
+  tooManyPrefabs: ['Zu viele Bausteine.', 'Too many prefabs.'],
+  prefabEmpty: [
+    'Im Baustein wäre nichts: Figuren der Spieler, Begleiter und Beschworenes gehören nicht hinein.',
+    'The prefab would be empty: player tokens, companions and summons are left out.',
+  ],
   rewardNotPlayer: [
     'Belohnungen gehen nur an Spielercharaktere.',
     'Rewards can only go to player characters.',
@@ -432,6 +447,10 @@ const TEXTS = {
   unsupportedFileType: [
     'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF), Videos für Karten und Figuren (WebM, MP4), Audio (MP3, OGG, WAV, M4A) und PDF für Handouts.',
     'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF), videos for maps and tokens (WebM, MP4), audio (MP3, OGG, WAV, M4A) and PDF for handouts.',
+  ],
+  characterFileInvalid: [
+    'Das ist keine gültige Charakterdatei (oder sie stammt aus einer neueren Version).',
+    'This is not a valid character file (or it comes from a newer version).',
   ],
   importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
   importTooLarge: ['Das Archiv ist entpackt zu groß.', 'The archive is too large once unpacked.'],

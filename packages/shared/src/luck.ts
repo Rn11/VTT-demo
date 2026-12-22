@@ -1,0 +1,52 @@
+import { attackD20 } from './attack';
+import {
+  formatTerm,
+  rollDice,
+  sumTerms,
+  type RollResult,
+  type RolledDiceTerm,
+  type Rng,
+} from './dice';
+import type { Character } from './types';
+
+/**
+ * Inspiration (D&D 5e) und Glücksmarke (Shadowdark): eine Marke je Charakter, die SL vergibt sie,
+ * der Spieler setzt sie nach einem eigenen W20-Wurf ein. Der Server würfelt den W20 neu.
+ * Inspiration: das bessere Ergebnis zählt (wie Vorteil). Glücksmarke: das neue Ergebnis gilt.
+ */
+
+/** Art der Marke, zugleich Schlüssel des Bogenfelds. */
+export type LuckKind = 'inspiration' | 'luck';
+
+const LUCK_BY_TEMPLATE: Readonly<Record<string, LuckKind>> = {
+  dnd5e: 'inspiration',
+  shadowdark: 'luck',
+};
+
+/** Marke dieses Systems, null = kennt keine (z. B. ist „Glück“ in Call of Cthulhu ein Prozentwert). */
+export const luckOf = (templateId: string): LuckKind | null => LUCK_BY_TEMPLATE[templateId] ?? null;
+
+/** Hat der Charakter gerade eine Marke? */
+export function holdsLuck(c: Pick<Character, 'templateId' | 'values'>): boolean {
+  const kind = luckOf(c.templateId);
+  return kind !== null && c.values[kind] === true;
+}
+
+/** W20 eines Wurfs neu würfeln (übrige Würfel bleiben); null = kein wiederholbarer W20-Wurf. */
+export function rerollD20(roll: RollResult, kind: LuckKind, rng: Rng): RollResult | null {
+  if (attackD20(roll) === null) return null;
+  const isD20 = (t: RollResult['terms'][number]): t is RolledDiceTerm =>
+    t.type === 'dice' && t.sides === 20;
+  const old = roll.terms.find(isD20)!;
+  const fresh = rollDice(formatTerm({ ...old, sign: 1 }, true), rng).terms.find(isD20)!;
+  const useFresh = kind === 'luck' || old.sign * fresh.subtotal > old.sign * old.subtotal;
+  const rolls = useFresh
+    ? [
+        ...old.rolls.map((d) => ({ value: d.value, kept: false, rerolled: true as const })),
+        ...fresh.rolls,
+      ]
+    : [...old.rolls, ...fresh.rolls.map((d) => ({ value: d.value, kept: false }))];
+  const next: RolledDiceTerm = { ...old, rolls, subtotal: (useFresh ? fresh : old).subtotal };
+  const terms = roll.terms.map((t) => (t === old ? next : t));
+  return { ...roll, terms, total: sumTerms(terms), luck: kind };
+}

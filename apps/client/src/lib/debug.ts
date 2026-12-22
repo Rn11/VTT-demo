@@ -54,6 +54,7 @@ const LIST_KEYS = [
   'decks',
   'journal',
   'compendium',
+  'prefabs',
 ] as const satisfies readonly (keyof GameState)[];
 
 /** Kompakter, JSON-fähiger Überblick über den Client-Zustand. */

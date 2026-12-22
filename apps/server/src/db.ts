@@ -211,6 +211,13 @@ CREATE TABLE IF NOT EXISTS encounters (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_encounters_adv ON encounters(adventure_id);
+CREATE TABLE IF NOT EXISTS prefabs (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_prefabs_adv ON prefabs(adventure_id);
 `;
 
 /** Datenordner je Datenbank: Löschen eines Bogens räumt auch dessen Porträtdatei weg. */
@@ -250,6 +257,8 @@ function migrate(db: Db): void {
   // Angewendeter Schaden und was zum Zurücknehmen nötig ist (hpUndo.ts).
   ensureColumn(db, 'messages', 'hp', 'hp TEXT');
   ensureColumn(db, 'messages', 'hp_undo', 'hp_undo TEXT');
+  // Womit Inspiration bzw. Glücksmarke den Wurf neu bewerten (reroll.ts).
+  ensureColumn(db, 'messages', 'reroll', 'reroll TEXT');
   // Bild an Ereigniskarten; Würfel und Bilder der Zufallstabellen (tables.ts).
   ensureColumn(db, 'messages', 'image', 'image TEXT');
   ensureColumn(db, 'roll_tables', 'dice', "dice TEXT NOT NULL DEFAULT ''");
