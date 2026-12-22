@@ -375,7 +375,14 @@ export interface Character {
   ownerPlayerId: string | null;
   /** Begleiter (Tiergefährte): Bogen, an dem er hängt; fehlt = eigenständig. */
   companionOf?: string;
+  /** Eigenes Porträt (Bild-ID); fehlt = keins. */
+  portrait?: string;
 }
+
+/** Eigenes Porträt: Kantenlänge nach dem Umwandeln, Grenzen der hochgeladenen Datei. */
+export const PORTRAIT_EDGE = 512;
+export const PORTRAIT_MAX_BYTES = 2 * 1024 * 1024;
+export const PORTRAIT_MAX_INPUT_EDGE = 4096;
 
 export type AssetKind = 'image' | 'audio' | 'pdf';
 

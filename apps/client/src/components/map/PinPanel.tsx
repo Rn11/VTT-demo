@@ -12,12 +12,14 @@ import {
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { t, type TextKey } from '../../i18n';
+import { openHandout } from '../../lib/pins';
 import { confirmDelete } from '../ui';
 import { FormattedField } from '../FormattedField';
 import { FormattedText } from '../FormattedText';
 import { Icon } from '../Icon';
+import { PinHandoutField } from './PinHandoutField';
 
-const ICON_KEY: Record<PinIcon, TextKey> = {
+export const PIN_ICON_KEY: Record<PinIcon, TextKey> = {
   info: 'pinIconInfo',
   alert: 'pinIconAlert',
   secret: 'pinIconSecret',
@@ -49,18 +51,21 @@ export function PinPanel({ scene, isGm }: { scene: Scene; isGm: boolean }) {
 const close = () => useGame.getState().openPin(null);
 
 function PinReader({ pin }: { pin: Pin }) {
+  const handout = useGame((s) => (pin.handoutId ? s.handouts[pin.handoutId] : undefined));
+  const title = pin.title || handout?.title || t('pinDefaultName');
   return (
-    <section
-      className="pin-panel"
-      aria-label={pin.title || t('pinDefaultName')}
-      data-testid="pin-panel"
-    >
+    <section className="pin-panel" aria-label={title} data-testid="pin-panel">
       <header className="row">
         <Icon name="pin" size={16} />
-        <strong className="grow">{pin.title || t('pinDefaultName')}</strong>
+        <strong className="grow">{title}</strong>
         <CloseButton />
       </header>
       {pin.text && <FormattedText text={pin.text} />}
+      {handout && (
+        <button type="button" className="secondary" onClick={() => openHandout(handout.id)}>
+          <Icon name="envelope" size={14} /> {t('pinOpenHandout', { title: handout.title })}
+        </button>
+      )}
     </section>
   );
 }
@@ -88,7 +93,11 @@ function PinEditor({ sceneId, pin }: { sceneId: string; pin: PinInput }) {
       ? useGame.getState().scenes[sceneId]?.pins.find((p) => p.id === pin.id)
       : undefined;
     const at = now ? { x: now.x, y: now.y } : {};
-    send({ type: 'pin.save', sceneId, pin: { ...draft, ...at, title: draft.title.trim() } });
+    // Handout kann bei offenem Feld gelöscht worden sein.
+    const linked = draft.handoutId && useGame.getState().handouts[draft.handoutId];
+    const handoutId = linked ? linked.id : null;
+    const title = draft.title.trim();
+    send({ type: 'pin.save', sceneId, pin: { ...draft, ...at, title, handoutId } });
     close();
   };
   const remove = () => {
@@ -127,7 +136,7 @@ function PinEditor({ sceneId, pin }: { sceneId: string; pin: PinInput }) {
         >
           {PIN_ICONS.map((i) => (
             <option key={i} value={i}>
-              {t(ICON_KEY[i])}
+              {t(PIN_ICON_KEY[i])}
             </option>
           ))}
         </select>
@@ -140,6 +149,11 @@ function PinEditor({ sceneId, pin }: { sceneId: string; pin: PinInput }) {
           {t('pinVisible')}
         </label>
       </div>
+      <PinHandoutField
+        value={draft.handoutId}
+        pinVisible={draft.visible}
+        onChange={(handoutId) => set({ handoutId })}
+      />
       {!draft.visible && <p className="flyout-note">{t('pinHiddenNote')}</p>}
       <div className="row">
         <button type="button" className="primary" onClick={save}>

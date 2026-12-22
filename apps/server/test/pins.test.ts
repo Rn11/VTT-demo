@@ -34,7 +34,7 @@ async function setup() {
     )!;
     return scene.pins.find((p) => p.title === title)!;
   };
-  return { gm, adv, g, a, sceneId, save };
+  return { gm, adv, g, a, sceneId, save, srvAlex: alex };
 }
 
 describe('Kartennotizen', () => {
@@ -102,5 +102,89 @@ describe('Kartennotizen', () => {
     expect(pins).toHaveLength(1);
     expect(pins[0]).toMatchObject({ title: 'Thron', text: 'Golden', visible: true });
     expect(pins[0]!.id).not.toBe(pin.id);
+  });
+
+  const isHandout = (m: ServerMessage) => m.type === 'upsert' && m.kind === 'handout';
+  async function withHandout() {
+    const s = await setup();
+    const made = await s.g.act(
+      { type: 'handout.create', title: 'Geheimbrief', body: 'Unter der Brücke', assetId: null },
+      isHandout,
+    );
+    const handoutId = (made as unknown as { item: { id: string } }).item.id;
+    const pin = await s.save('Briefkasten', { visible: true, handoutId });
+    await s.a.settle(0);
+    return { ...s, handoutId, pin };
+  }
+
+  it('aufgedeckter Pin verrät ein Handout erst, wenn der Spieler es sehen darf', async () => {
+    const { adv, g, a, handoutId, srvAlex } = await withHandout();
+    expect(lastScene(a).pins).toMatchObject([{ title: 'Briefkasten', handoutId: null }]);
+    expect(JSON.stringify(a.messages)).not.toContain(handoutId);
+    // Auch der Gesamtzustand beim Verbinden verrät nichts.
+    const again = await Client.connect(srv.base, adv.id, srvAlex);
+    open.push(again);
+    expect(JSON.stringify(again.state)).not.toContain(handoutId);
+
+    const set = async (patch: object) => {
+      const since = a.messages.length;
+      g.send({ type: 'handout.update', id: handoutId, ...patch });
+      await a.settle(since);
+      return lastScene(a).pins[0]!.handoutId;
+    };
+    expect(await set({ visibility: 'all' })).toBe(handoutId);
+    expect(await set({ visibility: 'none' })).toBeNull();
+    expect(await set({ visibility: 'some', playerIds: [a.state.me.playerId!] })).toBe(handoutId);
+    expect(await set({ visibility: 'some', playerIds: [] })).toBeNull();
+  });
+
+  it('gelöschtes Handout löst die Verknüpfung, auch nach Rückgängig', async () => {
+    const { g, sceneId, handoutId, pin } = await withHandout();
+    await g.act(
+      { type: 'pin.save', sceneId, pin: { ...pin, title: 'Kasten' } },
+      (m) => !!sceneOf(m),
+    );
+    await g.act({ type: 'handout.delete', id: handoutId }, (m) => !!sceneOf(m));
+    expect(lastScene(g).pins[0]!.handoutId).toBeNull();
+    await g.act({ type: 'history.undo' }, (m) => !!sceneOf(m));
+    expect(lastScene(g).pins[0]).toMatchObject({ title: 'Briefkasten', handoutId: null });
+    const err = await g.act(
+      { type: 'pin.save', sceneId, pin: { ...newPinInput(0, 0), handoutId } },
+      (m) => m.type === 'error',
+    );
+    expect(err.type === 'error' && err.code).toBe('notFound');
+  });
+
+  it('gesammelt aufdecken: je Symbol, mit Rückgängig, nur SL', async () => {
+    const { g, a, sceneId, save } = await setup();
+    await save('Tür', { icon: 'door' });
+    await save('Falle', { icon: 'secret' });
+    const reveal = { type: 'pin.reveal', sceneId, visible: true, icon: 'door' } as const;
+    const err = await a.act(reveal, (m) => m.type === 'error');
+    expect(err.type === 'error' && err.code).toBe('forbidden');
+    const since = a.messages.length;
+    g.send(reveal);
+    await a.settle(since);
+    expect(lastScene(a).pins.map((p) => p.title)).toEqual(['Tür']);
+    await g.act({ ...reveal, icon: null }, (m) => !!sceneOf(m));
+    expect(lastScene(g).pins.every((p) => p.visible)).toBe(true);
+    await g.act({ type: 'history.undo' }, (m) => !!sceneOf(m));
+    expect(lastScene(g).pins.map((p) => p.visible)).toEqual([true, false]);
+  });
+
+  it('Export/Import führt die Verknüpfung auf das neue Handout', async () => {
+    const { gm, adv, handoutId } = await withHandout();
+    const exp = await gm.get(`/api/adventures/${adv.id}/export`);
+    const form = new FormData();
+    const zip = new Blob([new Uint8Array(await exp.raw.arrayBuffer())], {
+      type: 'application/zip',
+    });
+    form.append('file', zip, 'x.zip');
+    const imp = await gm.request('POST', '/api/import', form);
+    const g2 = await Client.connect(srv.base, imp.json.adventure.id, gm);
+    open.push(g2);
+    const pin = g2.state.scenes.flatMap((s) => s.pins)[0]!;
+    expect(pin.handoutId).not.toBe(handoutId);
+    expect(g2.state.handouts.find((h) => h.id === pin.handoutId)?.title).toBe('Geheimbrief');
   });
 });

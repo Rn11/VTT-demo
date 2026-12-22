@@ -79,6 +79,33 @@ test('Kartennotizen: SL setzt verborgene Notiz, deckt sie auf, Spieler liest sie
   await player.mouse.click(ph.x, ph.y);
   await expect(player.getByTestId('pin-panel')).toContainText('Ein staubiger Thron aus Knochen.');
 
+  // Handout verknüpfen (ohne Pin-Text): der Spieler merkt davon nichts, bis es frei ist.
+  await act(
+    { type: 'handout.create', title: 'Alter Brief', body: 'Trefft mich am Hafen', assetId: null },
+    (m) => m.type === 'upsert' && m.kind === 'handout',
+  );
+  await gm.mouse.click(head.x, head.y);
+  await panel.getByRole('textbox', { name: 'Titel' }).fill('Briefkasten');
+  await panel.getByLabel('Handout', { exact: true }).selectOption({ label: 'Alter Brief' });
+  await expect(panel).toContainText('Spieler sehen dieses Handout noch nicht.');
+  await panel.getByRole('button', { name: 'Speichern' }).click();
+  const playerPanel = player.getByTestId('pin-panel');
+  await expect(playerPanel).toContainText('Briefkasten');
+  await expect(playerPanel.getByRole('button', { name: /Handout öffnen/ })).toHaveCount(0);
+
+  // Freigeben aus der Notiz heraus: Knopf erscheint und öffnet das Handout.
+  await gm.mouse.click(head.x, head.y);
+  await panel.getByRole('button', { name: 'Für alle freigeben' }).click();
+  await playerPanel.getByRole('button', { name: 'Handout öffnen: Alter Brief' }).click();
+  await expect(player.getByRole('dialog')).toContainText('Trefft mich am Hafen');
+  await player.keyboard.press('Escape');
+
+  // Gesammelt verdecken: Werkzeug wählen, alle Notizen verschwinden beim Spieler.
+  await panel.getByRole('button', { name: 'Schließen' }).click();
+  await gm.getByRole('button', { name: 'Kartennotiz setzen' }).click();
+  await gm.getByTestId('pin-bulk').getByRole('button', { name: 'Verdecken (1)' }).click();
+  await expect.poll(async () => (await pins(player)).length).toBe(0);
+
   ws.close();
   await gmCtx.close();
   await pCtx.close();

@@ -352,6 +352,13 @@ Stecknadeln auf der Karte mit Titel und Text, z. B. Raumbeschreibungen zum Vorle
 Anklicken öffnet eine Notiz zum Bearbeiten oder Löschen, Ziehen verschiebt sie. Notizen liegen über dem Nebel und
 lassen sich mit Strg+Z zurücknehmen. Verborgene Notizen erreichen Spieler nie.
 
+**Handout verknüpfen:** In der Notiz ein Handout wählen. Spieler sehen die Verknüpfung nur, wenn sie das Handout sehen
+dürfen; sonst wirkt die Notiz wie eine ohne Handout. **Für alle freigeben** gibt es direkt aus der Notiz frei. Hat die
+Notiz keinen eigenen Text, öffnet der Klick beim Spieler sofort das Handout.
+
+**Alle auf einmal:** Ist das Werkzeug **Kartennotiz setzen** aktiv, erscheint rechts **Alle Notizen dieser Karte**:
+**Aufdecken** oder **Verdecken**, auf Wunsch nur für ein Symbol (z. B. nur Raum/Tür).
+
 ### Beute
 
 Truhen, Säcke und Besiegte mit Münzen und Gegenständen, aus denen die Spieler selbst nehmen.
