@@ -38,6 +38,8 @@ import {
   localizeError,
   type LootInput,
   type MacroBar,
+  type SceneAudioMap,
+  type SoundTile,
   type PartyStash,
   type Session,
 } from '@vtt/shared';
@@ -146,6 +148,10 @@ export interface GameState {
   schedule: Session | null;
   /** Eigene Makroleiste (zehn Plätze). */
   macros: MacroBar;
+  /** Eigene Spuren der Teilgruppen (nur SL, sonst leer). */
+  sceneAudio: SceneAudioMap;
+  /** Klangbrett (nur SL, sonst leer). */
+  soundboard: SoundTile[];
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
   explored: Explored | null;
   online: string[];
@@ -300,6 +306,8 @@ const empty = {
   party: EMPTY_PARTY,
   schedule: null,
   macros: EMPTY_MACROS,
+  sceneAudio: {},
+  soundboard: [],
   explored: null,
   online: [],
   history: { undo: 0, redo: 0 },
@@ -409,6 +417,8 @@ export const useGame = create<GameState>((set, get) => ({
           party: s.party ?? EMPTY_PARTY,
           schedule: s.schedule ?? null,
           macros: s.macros ?? EMPTY_MACROS,
+          sceneAudio: s.sceneAudio ?? {},
+          soundboard: s.soundboard ?? [],
           explored: s.explored ?? null,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
@@ -486,7 +496,11 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       }
       case 'audio':
-        set({ audio: msg.state, serverOffset: msg.serverTime - Date.now() });
+        set({
+          audio: msg.state,
+          sceneAudio: msg.scenes ?? {},
+          serverOffset: msg.serverTime - Date.now(),
+        });
         return;
       case 'combat':
         set({ combat: msg.state });
@@ -496,6 +510,9 @@ export const useGame = create<GameState>((set, get) => ({
         break;
       case 'schedule':
         set({ schedule: msg.state });
+        return;
+      case 'soundboard':
+        set({ soundboard: msg.state });
         return;
       case 'macros':
         set({ macros: msg.state });

@@ -266,6 +266,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
+  // Abbrennende Lichtquelle (torches.ts).
+  ensureColumn(db, 'tokens', 'burn', 'burn TEXT');
   ensureColumn(db, 'tokens', 'stance', "stance TEXT NOT NULL DEFAULT 'none'");
   ensureColumn(db, 'tokens', 'darkvision', 'darkvision REAL NOT NULL DEFAULT 0');
   for (const sense of ['blindsight', 'tremorsense', 'truesight'])
@@ -285,6 +287,8 @@ function migrate(db: Db): void {
   // Rechte der Spieler und Zuschauer (rights.ts).
   ensureColumn(db, 'adventures', 'player_rights', "player_rights TEXT NOT NULL DEFAULT '{}'");
   // Spiel angehalten (pause.ts).
+  ensureColumn(db, 'adventures', 'scene_audio', "scene_audio TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'adventures', 'soundboard', "soundboard TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'paused', 'paused INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'players', 'spectator', 'spectator INTEGER NOT NULL DEFAULT 0');
   // Ausnahmen je Spieler (rights.ts); leer = wie Gruppe.

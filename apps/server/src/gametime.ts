@@ -16,6 +16,7 @@ import { elapseSummons } from './summons';
 import { ageAreas } from './areas';
 import { endConcentration, endConcentrationFor } from './concentration';
 import { rechargeDawn } from './recharge';
+import { burnDown } from './torches';
 
 /**
  * Spielzeit auf dem Server (shared/gametime.ts): gespeichert in `adventures.game_time`.
@@ -86,6 +87,8 @@ export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: n
   log(ctx, next, seconds, combatRounds);
   // Morgendämmerung: Ladungen magischer Gegenstände (nur beim Vorstellen).
   rechargeDawn(ctx, dawnsBetween(before.seconds, next.seconds));
+  // Lichter brennen auch für die Kampfrunden ab (im Kampf selbst zählt sie niemand).
+  burnDown(ctx, 'game', next.seconds - before.seconds);
   if (combatRounds === undefined && seconds > 0) elapse(ctx, next.seconds - before.seconds);
 }
 

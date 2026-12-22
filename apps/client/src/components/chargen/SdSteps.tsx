@@ -26,6 +26,7 @@ import {
 } from '@vtt/shared';
 import { diceExpr, t } from '../../i18n';
 import { toggle } from './draft';
+import { useAllowed } from '../../lib/rights';
 import { useAbilityRoll } from './StepAbilities';
 import { Cards, spellName, tr } from './StepsBasics';
 
@@ -59,6 +60,7 @@ export const initialSdDraft: SdDraft = {
 const ROLL_TALENT_BANDS = ['2', '3–6', '7–9', '10–11', '12'] as const;
 
 export function SdStepAbilities({ d, set }: SdStepProps) {
+  const mayRoll = useAllowed('dice');
   const { roll, waiting } = useAbilityRoll(
     (values) => set({ scores: sdScoresFromValues(values) }),
     SD_ABILITY_ROLL_EXPRESSION,
@@ -68,9 +70,10 @@ export function SdStepAbilities({ d, set }: SdStepProps) {
     <div className="stack">
       <p className="muted small">{t('chargenSdRollHint')}</p>
       <div className="row">
-        <button type="button" onClick={roll} disabled={waiting}>
+        <button type="button" onClick={roll} disabled={waiting || !mayRoll}>
           {waiting ? t('chargenRollWait') : t('chargenRoll')}
         </button>
+        {!mayRoll && <span className="muted">{t('diceOff')}</span>}
       </div>
       <table className="chargen-scores">
         <tbody>

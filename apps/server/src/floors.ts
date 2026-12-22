@@ -9,6 +9,7 @@ import {
   type SceneLevel,
   type Token,
 } from '@vtt/shared';
+import { refreshSceneAudio } from './audio';
 import { newId, tx, type Db } from './db';
 import { allScenes, getAdventure, getOne, toCharacter, toPlayer, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
@@ -167,6 +168,7 @@ function storePlayerScene(ctx: FloorCtx, playerId: string, sceneId: string): voi
   ctx.db
     .prepare('UPDATE players SET scene_id = ? WHERE id = ? AND adventure_id = ?')
     .run(sceneId === active ? null : sceneId, playerId, ctx.advId);
+  refreshSceneAudio(ctx);
 }
 
 /** Neue Szene eines Spielers melden (SL) und ihm den Gesamtzustand dort schicken. */

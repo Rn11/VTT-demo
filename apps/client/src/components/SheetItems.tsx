@@ -19,6 +19,7 @@ import {
   weaponAttack,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { useAllowed } from '../lib/rights';
 import { sheetUse, slotLabel } from '../lib/uses';
 import { t } from '../i18n';
 import { Icon } from './Icon';
@@ -92,6 +93,7 @@ function CommitInput({ value, onCommit, ...rest }: CommitInputProps) {
 
 /** Inventar oder Zauber/Fähigkeiten: Liste mit Anzahl bzw. Nutzungen, Wurf und Notiz. */
 export function SheetItems({ c, kind, editable }: Props) {
+  const mayRoll = useAllowed('dice');
   // Letzter gesendeter Stand: schnelle Folgeänderungen bauen darauf auf, nicht auf dem alten.
   const latest = useRef(c.items);
   useEffect(() => {
@@ -327,7 +329,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               maxLength={200}
               onCommit={(v) => patch(index, { roll: v.trim() })}
             />
-            {it.roll && editable && (
+            {it.roll && editable && mayRoll && (
               <button
                 type="button"
                 className="die-btn small"

@@ -49,6 +49,8 @@ import type {
   Session,
   OwnRights,
   PlayerRights,
+  SceneAudioMap,
+  SoundTile,
 } from '@vtt/shared';
 import {
   compendiumDataSchema,
@@ -58,12 +60,16 @@ import {
   STANCES,
   WEATHERS,
   normalizeGameTime,
+  tokenBurnSchema,
+  type TokenBurn,
   normalizeMood,
   normalizeParty,
   normalizeSession,
   normalizeOwnRights,
   normalizeRights,
   upgradeAudio,
+  normalizeSceneAudio,
+  normalizeSoundboard,
 } from '@vtt/shared';
 import type { Db } from './db';
 
@@ -89,6 +95,8 @@ export interface AdventureRow {
   inviteToken: string;
   activeSceneId: string | null;
   audio: AudioState;
+  sceneAudio: SceneAudioMap;
+  soundboard: SoundTile[];
   combat: Combat;
   time: GameTime;
   party: PartyStash;
@@ -105,6 +113,8 @@ export function toAdventureRow(r: Row): AdventureRow {
     inviteToken: str(r.invite_token),
     activeSceneId: strOrNull(r.active_scene_id),
     audio: upgradeAudio(parseJson<unknown>(r.audio, {})),
+    sceneAudio: normalizeSceneAudio(parseJson<unknown>(r.scene_audio, {})),
+    soundboard: normalizeSoundboard(parseJson<unknown>(r.soundboard, [])),
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
@@ -196,6 +206,7 @@ export const toToken = (r: Row): Token => ({
   locked: Boolean(r.locked),
   characterId: strOrNull(r.character_id),
   light: Number(r.light ?? 0),
+  ...burnField(r.burn),
   darkvision: Number(r.darkvision ?? 0),
   blindsight: Number(r.blindsight ?? 0),
   tremorsense: Number(r.tremorsense ?? 0),
@@ -209,6 +220,12 @@ export const toToken = (r: Row): Token => ({
 function areasField(raw: unknown): { areas?: SpellArea[] } {
   const areas = parseJson<SpellArea[]>(raw, []);
   return Array.isArray(areas) && areas.length ? { areas } : {};
+}
+
+/** Brennende Lichtquelle nur mitschicken, wenn vorhanden. */
+function burnField(raw: unknown): { burn?: TokenBurn } {
+  const burn = tokenBurnSchema.safeParse(parseJson<unknown>(raw, null));
+  return burn.success ? { burn: burn.data } : {};
 }
 
 /** Beschwörung nur mitschicken, wenn vorhanden. */

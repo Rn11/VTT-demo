@@ -9,11 +9,14 @@ import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { Session } from './schedule';
 import type { MacroBar } from './macros';
+import type { SceneAudioMap } from './sceneAudio';
+import type { SoundTile } from './soundboard';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable } from './tables';
 import type { Clock } from './clocks';
 import type { GameTime } from './gametime';
+import type { TokenBurn } from './torches';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
 import type { JournalEntry } from './journal';
@@ -171,6 +174,8 @@ export interface Token {
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */
   light: number;
+  /** Abbrennende Lichtquelle (siehe torches.ts); fehlt = Licht ohne Ablauf. */
+  burn?: TokenBurn;
   /** Dunkelsicht in Rasterfeldern: nur der Besitzer sieht so weit ins Dunkel (ohne Lichtschein). 0 = keine. */
   darkvision: number;
   /** Blindsicht in Rasterfeldern: nimmt ohne Augen wahr (Dunkelheit, unsichtbar, blind egal). 0 = keine. */
@@ -494,6 +499,10 @@ export interface Snapshot {
   explored?: Explored | null;
   /** Eigene Makroleiste (nur die der empfangenden Person). */
   macros?: MacroBar;
+  /** Eigene Spuren der Teilgruppen (nur Spielleitung). */
+  sceneAudio?: SceneAudioMap;
+  /** Klangbrett (nur Spielleitung). */
+  soundboard?: SoundTile[];
 }
 
 export interface EntityMap {
@@ -521,7 +530,8 @@ export type ServerMessage =
   | { [K in EntityKind]: { type: 'upsert'; kind: K; item: EntityMap[K] } }[EntityKind]
   | { type: 'remove'; kind: EntityKind; id: string }
   | { type: 'message'; item: Message }
-  | { type: 'audio'; state: AudioState; serverTime: number }
+  /** Spieler: Ton ihrer Szene. SL: Ton der Gruppe, dazu `scenes` = eigene Spuren der Teilgruppen. */
+  | { type: 'audio'; state: AudioState; scenes?: SceneAudioMap; serverTime: number }
   | { type: 'sfx'; assetId: string; volume: number }
   | {
       type: 'ping';
@@ -544,6 +554,8 @@ export type ServerMessage =
   | { type: 'schedule'; state: Session | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */
   | { type: 'macros'; state: MacroBar }
+  /** Klangbrett, nur an die Spielleitung. */
+  | { type: 'soundboard'; state: SoundTile[] }
   | { type: 'presence'; online: string[] }
   /** Rückgängig-/Wiederholen-Schritte, nur an die Spielleitung. */
   | { type: 'history'; undo: number; redo: number }

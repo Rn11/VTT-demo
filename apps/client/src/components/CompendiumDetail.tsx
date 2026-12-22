@@ -13,7 +13,7 @@ import {
   type MonsterStats,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
-import { actorId } from '../lib/rights';
+import { actorId, useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
 import {
   SYSTEM_LABEL,
@@ -44,6 +44,8 @@ function RollButton({
   expression: string;
   hidden: boolean;
 }) {
+  // Ohne Recht „Frei würfeln“ nur der Ausdruck.
+  if (!useAllowed('dice')) return <span className="small">{diceExpr(expression)}</span>;
   return (
     <button
       type="button"

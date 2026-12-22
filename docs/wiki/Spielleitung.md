@@ -210,7 +210,7 @@ Pause bleibt auch nach Neuladen oder Serverneustart bestehen.
 - **Rahmen ziehen:** Werkzeug **Figuren auswählen (Rahmen)** in der Kartenleiste oder ohne Werkzeug **Umschalt+Ziehen** auf freier Fläche. Gewählt wird, wessen Mitte im Rahmen liegt; gesperrte Figuren nicht. Mit Umschalt kommen Figuren zur Auswahl dazu.
 - **Gemeinsam ziehen:** eine Figur der Auswahl ziehen, alle anderen folgen, die Formation bleibt. Wegpunkte gelten für alle. Strg+Z nimmt die ganze Bewegung zurück.
 - Auch Spieler können so ihre eigenen Figuren zusammen bewegen. Steht einer davon eine Wand im Weg oder reicht die Bewegung im Kampf nicht, bleibt die ganze Gruppe stehen.
-- **Kopieren (nur Spielleitung):** **Strg+C** merkt die Auswahl, **Strg+V** setzt Kopien an den Mauszeiger, auch in einer anderen Szene. Kopien werden durchnummeriert („Goblin 2“); Monster und NSC bekommen einen eigenen Bogen mit eigenen LP.
+- **Kopieren (nur Spielleitung):** **Strg+C** merkt die Auswahl, **Strg+V** setzt Kopien an den Mauszeiger, auch in einer anderen Szene. Kopien werden durchnummeriert („Goblin 2“); Monster und NSC bekommen einen eigenen Bogen mit eigenen LP. Ohne Tastatur: **Rechtsklick** oder **langes Drücken** auf Figur oder Karte, dann **Kopieren** bzw. **Hier einfügen**.
 - Spielercharaktere gibt es je Szene nur einmal: In einer Szene ohne ihre Figur bleibt die Kopie mit dem Bogen verbunden, sonst entsteht ein bloßes Abbild ohne Bogen und Besitzer.
 - Strg+Z entfernt eingefügte Figuren wieder; ihre neuen Bögen bleiben in der Charakterliste.
 
@@ -274,6 +274,21 @@ Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klic
 Musik und Ambiente je Szene: [Stimmung](Musik-und-Geraeusche). Änderungen an Dunkelheit und Wetter blenden weich über.
 
 Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. **Magische Dunkelheit** setzt du unter **Zeichnen → Magische Dunkelheit** (Klick = 4,5 m, Ziehen = eigener Radius); du siehst sie halbdurchsichtig, Spieler fast schwarz. Sie hängt an der Konzentration des gewählten Sprechers, sonst entfernst du sie mit dem Radierer. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
+
+### Fackeln brennen ab
+
+Unter **Anzünden** (Figur anklicken oder Reiter **Szene**) brennen Fackel, Laterne und Kerze mit Restzeit. Du darfst das auch ohne Vorrat im Bogen, z. B. für NSC; deren Restzeit siehst nur du.
+
+| System       | Fackel           | Laterne (je Öl)   | Kerze          | Uhr        |
+| ------------ | ---------------- | ----------------- | -------------- | ---------- |
+| Shadowdark   | 6 Felder, 1 Std. | 12 Felder, 1 Std. | 1 Feld, 1 Std. | echte Zeit |
+| alle anderen | 4 Felder, 1 Std. | 6 Felder, 6 Std.  | 1 Feld, 1 Std. | Spielzeit  |
+
+- **Spielzeit** läuft beim Vorstellen der Uhr, bei Gruppenrasten und am Kampfende (6 s je Runde). Uhr setzen oder zurückstellen ändert nichts.
+- **Echte Zeit** läuft nur, solange du und mindestens ein Spieler oder Zuschauer (z. B. der Tisch-Bildschirm) verbunden sind, und ruht bei **Spiel anhalten**.
+- Warnung im Chat 10 Minuten (echte Zeit: 5 Minuten) vor dem Ende.
+- Beim Platzieren auf einer neuen Szene geht das Licht des Charakters mit.
+- Stellst du **Licht** von Hand, brennt es unbegrenzt, und der Spieler kann es nicht löschen.
 
 ### Wände
 
