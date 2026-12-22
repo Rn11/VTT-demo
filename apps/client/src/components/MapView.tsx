@@ -82,7 +82,10 @@ import { GridAlignLayer } from './map/GridAlignLayer';
 import { FloorGhost } from './map/FloorGhost';
 import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
-import { copyTokens, pasteTokens } from '../lib/tokenClipboard';
+import { LongPress, type MapPress } from './map/LongPress';
+import { MapMenu, type MapMenuHandlers } from './map/MapMenu';
+import { menuActions, menuSelection, useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
+import { copyTokens, hasCopied, pasteTokens } from '../lib/tokenClipboard';
 import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
 import { PauseBanner } from './Pause';
 import { rememberMove, undoMove } from '../lib/undoMove';
@@ -99,7 +102,7 @@ import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
 import { tokenRing } from '../lib/tokenRing';
-import { actorId, allowed, useAllowed, useSpectator } from '../lib/rights';
+import { actorId, allowed, useAllowed, useSpectator, watching } from '../lib/rights';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -219,6 +222,7 @@ class MapRenderer {
   } | null = null;
   private lasso = new LassoLayer();
   private align = new GridAlignLayer();
+  private longPress = new LongPress((press) => this.openMenu(press));
   /** Letzte Zeigerstelle auf der Karte (Einfügen kopierter Figuren). */
   private pointer: { x: number; y: number } | null = null;
   /** Zuletzt abgeglittener Pfad je Figur (Zähler aus dem Store). */
@@ -285,6 +289,7 @@ class MapRenderer {
     const up = (e: FederatedPointerEvent) => {
       if (this.drag && e.button === 2) return;
       this.onUp();
+      this.longPress.up(e.button);
     };
     app.stage.on('pointerup', up);
     app.stage.on('pointerupoutside', up);
@@ -453,6 +458,10 @@ class MapRenderer {
       const first = this.sceneId !== scene.id;
       this.sceneKey = key;
       this.sceneId = scene.id;
+      if (first) {
+        this.longPress.cancel();
+        useMapMenu.getState().close();
+      }
       this.drawScene(scene, url, aligning);
       if (first) this.fit(scene);
     }
@@ -545,6 +554,8 @@ class MapRenderer {
   }
 
   private clearScene(): void {
+    this.longPress.cancel();
+    useMapMenu.getState().close();
     this.sceneKey = '';
     this.mapAsset = null;
     this.mapSprite = null;
@@ -689,8 +700,15 @@ class MapRenderer {
       this.addWaypoint();
       return;
     }
+    if (e.button === 2) {
+      e.stopPropagation();
+      this.startPress(e, id);
+      this.startPan(e);
+      return;
+    }
     if (e.button !== 0) return;
     e.stopPropagation();
+    this.startPress(e, id);
     // Umschalt wählt mehrere (SL: Gruppen bewegen; Spieler: mehrere Ziele für Angriff/Zauber,
     // der Server prüft jedes Ziel auf Sicht).
     const st = useGame.getState();
@@ -784,6 +802,7 @@ class MapRenderer {
       this.ruler = { x: p.x, y: p.y };
       return;
     }
+    this.startPress(e, null);
     // Rahmen ziehen wählt Figuren: mit dem Werkzeug oder Umschalt+Ziehen.
     if (e.button === 0 && (tool === 'select' || (tool === 'pan' && e.shiftKey))) {
       this.lasso.down(this.world.toLocal(e.global), e.shiftKey);
@@ -791,11 +810,56 @@ class MapRenderer {
     }
     if (useGame.getState().selectedTokenIds.length && e.button === 0 && !e.shiftKey)
       useGame.getState().selectToken(null);
+    this.startPan(e);
+  }
+
+  private startPan(e: FederatedPointerEvent): void {
     this.pan = { x: e.global.x, y: e.global.y, wx: this.world.x, wy: this.world.y };
+  }
+
+  /* --- Kontextmenü: langes Drücken oder Rechtsklick --- */
+
+  private startPress(e: FederatedPointerEvent, tokenId: string | null): void {
+    const { mapTool, selectedTokenIds } = useGame.getState();
+    if (mapTool !== 'pan' && mapTool !== 'select') return;
+    this.longPress.down(e, tokenId, selectedTokenIds);
+  }
+
+  private openMenu(press: MapPress): void {
+    const s = useGame.getState();
+    const sceneId = this.sceneId;
+    if (!sceneId || watching(s.me)) return;
+    // Während des Drückens gelöschte Figuren fallen weg.
+    const tokenId = press.tokenId && s.tokens[press.tokenId] ? press.tokenId : null;
+    const before = press.selected.filter((id) => s.tokens[id]);
+    const actions = menuActions({
+      tokenId,
+      before,
+      isGm: s.me?.role === 'gm',
+      hasCopied: hasCopied(),
+      mayPing: allowed(s, 'ping'),
+    });
+    if (!actions.length) return;
+    // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.
+    if (this.pan) this.world.position.set(this.pan.wx, this.pan.wy);
+    this.pan = null;
+    this.lasso.cancel();
+    this.cancelDrag();
+    s.selectTokens(menuSelection(tokenId, before));
+    const { x, y, touch } = press;
+    const at = this.world.toLocal({ x, y });
+    useMapMenu.getState().open({ x, y, touch, at, sceneId, tokenId, before, actions });
+  }
+
+  /** Kopierte Figuren an einer Kartenstelle einfügen. */
+  pasteAt(at: { x: number; y: number }): boolean {
+    const scene = this.shownScene();
+    return !!scene && pasteTokens(scene.id, (size) => snapToGrid(at, size, scene));
   }
 
   private onMove(e: FederatedPointerEvent): void {
     this.pointer = { x: e.global.x, y: e.global.y };
+    this.longPress.move(e.global);
     if (this.pinch) return;
     if (this.alignMove(this.world.toLocal(e.global))) return;
     if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
@@ -973,8 +1037,12 @@ class MapRenderer {
   }
 
   private sendPing(globalX: number, globalY: number, focus: boolean): void {
+    this.pingAt(this.world.toLocal({ x: globalX, y: globalY }), focus);
+  }
+
+  /** Signal an einer Kartenstelle. */
+  pingAt(p: { x: number; y: number }, focus = false): void {
     if (!this.sceneId || !allowed(useGame.getState(), 'ping')) return;
-    const p = this.world.toLocal({ x: globalX, y: globalY });
     const isGm = useGame.getState().me?.role === 'gm';
     send({
       type: 'map.ping',
@@ -1127,6 +1195,7 @@ class MapRenderer {
   private cancelDrag(): void {
     const d = this.drag;
     if (!d) return;
+    this.longPress.cancel();
     this.drag = null;
     this.measureLayer.hide();
     this.placeGroup(d.group, d.from);
@@ -1199,10 +1268,7 @@ class MapRenderer {
     if (document.querySelector('[aria-modal="true"]')) return false;
     // Markierter Text (z. B. im Protokoll) geht vor.
     if (key === 'c') return !window.getSelection()?.toString() && copyTokens();
-    const scene = this.sceneId ? this.state.scenes[this.sceneId] : undefined;
-    if (!scene) return false;
-    const at = this.pointer ? this.world.toLocal(this.pointer) : this.center();
-    return pasteTokens(scene.id, (size) => snapToGrid(at, size, scene));
+    return this.pasteAt(this.pointer ? this.world.toLocal(this.pointer) : this.center());
   }
 
   /** Wände und geschlossene Türen, die Spieler aufhalten (jetziger Stand); leer für die SL. */
@@ -1274,6 +1340,7 @@ class MapRenderer {
   private onTouchDown = (e: PointerEvent): void => {
     if (e.pointerType !== 'touch') return;
     this.touches.set(e.pointerId, this.localPoint(e));
+    if (this.touches.size > 1) this.longPress.cancel();
     if (this.touches.size !== 2) return;
     const [a, b] = [...this.touches.values()] as [
       { x: number; y: number },
@@ -1308,6 +1375,7 @@ class MapRenderer {
   };
 
   private onTouchEnd = (e: PointerEvent): void => {
+    if (e.type === 'pointercancel') this.longPress.cancel();
     this.touches.delete(e.pointerId);
     if (this.touches.size < 2) this.pinch = null;
   };
@@ -1415,6 +1483,8 @@ class MapRenderer {
     c.removeEventListener('pointermove', this.onTouchMove);
     c.removeEventListener('pointerup', this.onTouchEnd);
     c.removeEventListener('pointercancel', this.onTouchEnd);
+    this.longPress.cancel();
+    useMapMenu.getState().close();
     this.lasso.destroy();
     this.align.destroy();
     this.measureLayer.destroy();
@@ -1445,6 +1515,12 @@ export function shareMapView(): void {
   current?.shareView();
 }
 
+/** Einträge des Kontextmenüs, die auf die Karte wirken. */
+const MENU_HANDLERS: MapMenuHandlers = {
+  paste: (menu: Menu) => current?.pasteAt(menu.at),
+  ping: (menu: Menu) => current?.pingAt(menu.at),
+};
+
 /** Mitte des sichtbaren Kartenausschnitts in Kartenkoordinaten. */
 export function mapCenter(): { x: number; y: number } | null {
   return current?.center() ?? null;
@@ -1472,6 +1548,7 @@ function hintFor(
   tool: MapTool,
   isGm: boolean,
   mayPing: boolean,
+  readOnly: boolean,
   aiming: boolean,
   moving: string | null,
 ): string {
@@ -1490,7 +1567,8 @@ function hintFor(
   if (tool === 'grid-align') return t('gridAlignHint');
   if (moving) return moving;
   if (tool === 'area-place') return t(aiming ? 'areaAiming' : 'areaPlacing');
-  if (isCoarsePointer()) return t('mapHintTouch');
+  if (isCoarsePointer())
+    return readOnly ? t('mapHintTouch') : `${t('mapHintTouch')} · ${t('mapMenuHint')}`;
   if (!mayPing) return t('mapHint');
   return `${t('mapHint')} · ${t(isGm ? 'pingHint' : 'pingHintPlayer')}`;
 }
@@ -1584,7 +1662,7 @@ export function MapView() {
   const tool = useGame((s) => s.mapTool);
   const aiming = useGame((s) => isDirected(s.areaDraft?.shape));
   const moving = useGame((s) => movingHint(s));
-  const hint = hintFor(tool, isGm, mayPing, aiming, moving);
+  const hint = hintFor(tool, isGm, mayPing, spectator, aiming, moving);
 
   return (
     <div className="map">
@@ -1605,6 +1683,7 @@ export function MapView() {
       <Dice3DOverlay />
       <CritFlash />
       <SceneCurtain />
+      <MapMenu handlers={MENU_HANDLERS} />
       <div className="map-hint">{hint}</div>
       {!spectator && <MacroBar />}
     </div>

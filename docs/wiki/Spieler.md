@@ -40,7 +40,8 @@ Die Reiter Szene, Notizen, Tabellen und Spieler gibt es nur für die SL.
 | Karte verschieben    | Ziehen                     | ein Finger ziehen |
 | Zoomen               | Mausrad                    | zwei Finger       |
 | Eigene Figur bewegen | Figur ziehen               | Figur ziehen      |
-| Signal setzen        | Doppelklick oder Alt+Klick | –                 |
+| Signal setzen        | Doppelklick oder Alt+Klick | lange drücken     |
+| Menü der Karte       | Rechtsklick                | lange drücken     |
 | Kartennotiz lesen    | Stecknadel anklicken       | antippen          |
 | Beute öffnen         | Truhe anklicken            | antippen          |
 
