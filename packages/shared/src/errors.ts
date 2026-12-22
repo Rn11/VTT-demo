@@ -145,6 +145,7 @@ const TEXTS = {
     'Zu weit weg: Stell deine Figur neben die Tür.',
     'Too far away: move your token next to the door.',
   ],
+  doorLocked: ['Die Tür ist verschlossen.', 'The door is locked.'],
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
   tooManyDoors: ['Zu viele Türen in dieser Szene.', 'Too many doors in this scene.'],
   tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],
@@ -174,6 +175,15 @@ const TEXTS = {
     'Someone just took something. Please edit again.',
   ],
   tooManyRegions: ['Zu viele Regionen auf dieser Karte.', 'Too many regions on this map.'],
+  areaFixed: ['Diese Fläche lässt sich nicht versetzen.', 'This area cannot be moved.'],
+  areaTooFar: [
+    'Zu weit: Die Fläche lässt sich höchstens {max} Felder versetzen.',
+    'Too far: the area can be moved at most {max} cells.',
+  ],
+  areaNotYourTurn: [
+    'Die Fläche lässt sich nur im eigenen Zug versetzen.',
+    'You can only move the area on your own turn.',
+  ],
   tooManyAreas: ['Zu viele Zauberflächen.', 'Too many spell areas.'],
   noCasterToken: [
     'Der Wirker hat keine Figur auf dieser Karte.',

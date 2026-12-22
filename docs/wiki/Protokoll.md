@@ -47,6 +47,9 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler, startet den Ton der Szene                                        |
 | `scene.mood`     | C→S      | SL     | spielt den Ton der Szene (`Scene.mood`, gesetzt per `scene.update`) für alle, ohne Szenenwechsel                                 |
 | `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche              |
+| `walls.update`   | C→S      | SL     | Wandzug `add`, `undo`, `clear`; Tür `addDoor` (`doorKind`: door\|secret\|window, `doorLocked`), `removeDoor`                     |
+| `door.toggle`    | C→S      | SL+S   | Tür öffnen/schließen; Spieler nur mit eigener Figur daneben (`doorTooFar`) und unverschlossen (`doorLocked`)                     |
+| `door.update`    | C→S      | SL     | Art (`kind`) oder Schloss (`locked`) ändern; Geheimtüren bekommen Spieler nur als Wandstück                                      |
 
 ### Spielfiguren
 
@@ -102,7 +105,7 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `player.update`    | C→S      | SL      | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                      |
 | `rights.update`    | C→S      | SL      | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly`       |
 | `rights.player`    | C→S      | SL      | Ausnahmen für einen Spieler (`id`, `rights`): `true`/`false`, `null` = wie Gruppe; fehlende bleiben. `player.rights` sehen nur SL und der Spieler selbst |
-| `game.pause`       | C→S      | SL      | Spiel anhalten/fortsetzen (`paused`); Züge, Türen und Wegstoßen der Spieler scheitern dann mit `gamePaused`                                              |
+| `game.pause`       | C→S      | SL      | Spiel anhalten/fortsetzen (`paused`); Züge, Türen, Wegstoßen und `area.move` der Spieler scheitern dann mit `gamePaused`                                 |
 | `player.remove`    | C→S      | SL      | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                       |
 
 ### Protokoll und Würfel

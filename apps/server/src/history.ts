@@ -157,6 +157,7 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'fog.update':
     case 'walls.update':
     case 'door.toggle':
+    case 'door.update':
     case 'token.create':
     case 'drawing.clear':
     case 'region.save':

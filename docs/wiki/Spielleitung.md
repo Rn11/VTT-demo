@@ -289,9 +289,19 @@ Du siehst die Wände als goldene Linien, sobald die Szene dunkel ist oder das We
 
 1. **Tür setzen** anklicken.
 2. Die Tür auf der Karte aufziehen (drücken, ziehen, loslassen).
-3. Ein Klick auf den runden Griff öffnet oder schließt die Tür. **Letzte Tür weg** entfernt die zuletzt gesetzte Tür.
+3. Werkzeug mit **Esc** weglegen: Ein Klick auf den runden Griff öffnet oder schließt die Tür.
 
-Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler können Türen in der laufenden Szene selbst öffnen und schließen. Die Griffe sehen sie nur in dunklen Szenen.
+Bei aktivem Werkzeug wählt der Klick auf den Griff die Tür aus: Art und Schloss ändern, öffnen, aufdecken oder entfernen. **Letzte Tür weg** entfernt die zuletzt gesetzte Tür.
+
+Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler können Türen in der laufenden Szene selbst öffnen und schließen, wenn ihre Figur daneben steht.
+
+| Art / Schloss    | Für Spieler                                                                            | Für dich                                                     |
+| ---------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Geheimtür**    | eine gewöhnliche Wand, bis du sie aufdeckst (der Server schickt sie auch nur als Wand) | violetter Griff; Klick deckt auf, der nächste Klick öffnet   |
+| **Verschlossen** | sieht aus wie jede Tür; beim Öffnen kommt „Die Tür ist verschlossen.“                  | roter Griff mit Schloss; Klick öffnet und schließt damit auf |
+| **Fenster**      | Sicht, Licht und Angriffe gehen durch, Figuren nicht; lässt sich nicht öffnen          | hellblaue Linie, Griff nur bei aktivem Werkzeug              |
+
+Ist die Tür auf dem Kartenbild eingezeichnet, sehen Spieler sie trotzdem: Für Geheimtüren eine Karte ohne gemalte Tür nehmen.
 
 ### Sichtlinien
 

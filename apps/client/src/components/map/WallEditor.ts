@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { MIN_DOOR_LENGTH, WALL_MAX_POINTS, type Scene } from '@vtt/shared';
+import { useDoorTool } from '../../lib/doorTool';
 import { send } from '../../lib/socket';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Ecken eines Wandzugs. */
@@ -47,10 +48,13 @@ export class WallEditor {
     const sceneId = this.sceneId();
     this.cancel();
     if (!a || !b || !sceneId || Math.hypot(b.x - a.x, b.y - a.y) < MIN_DOOR_LENGTH) return;
+    const { kind, locked } = useDoorTool.getState();
     send({
       type: 'walls.update',
       sceneId,
       addDoor: [a.x, a.y, Math.round(b.x), Math.round(b.y)],
+      ...(kind !== 'door' ? { doorKind: kind } : {}),
+      ...(locked && kind !== 'window' ? { doorLocked: true } : {}),
     });
   }
 

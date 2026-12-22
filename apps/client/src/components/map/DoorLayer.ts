@@ -2,16 +2,54 @@ import { watching } from '../../lib/rights';
 import { useGame } from '../../lib/store';
 import { Container, Graphics, type FederatedPointerEvent } from 'pixi.js';
 import type { Door, Scene } from '@vtt/shared';
-import { send } from '../../lib/socket';
+import { clickDoor, useDoorTool } from '../../lib/doorTool';
 import { easeOut } from '../../lib/easing';
 
 const CLOSED_COLOR = '#8a5a2b';
 const OPEN_COLOR = '#d8c08a';
+const SECRET_COLOR = '#a678e0';
+const WINDOW_COLOR = '#8fd0ea';
+const LOCKED_COLOR = '#c8553d';
+const SELECTED_COLOR = '#ffdd88';
 const HANDLE_RADIUS = 9;
 /** Ein offener Türflügel steht so weit (Bogenmaß) vom Rahmen ab. */
 const SWING = (Math.PI * 75) / 180;
 /** Dauer des Auf- oder Zuschwingens (ms). */
 const SWING_MS = 380;
+
+/** Was die Ansicht der Türen bestimmt (neben der Szene selbst). */
+export interface DoorMode {
+  scale: number;
+  reduced: boolean;
+  /** SL mit Tür-Werkzeug: Klick wählt aus, auch Fenster haben einen Griff. */
+  editing: boolean;
+  selectedId: string | null;
+}
+
+function doorColor(d: Door): string {
+  if (d.kind === 'window') return WINDOW_COLOR;
+  if (d.kind === 'secret') return SECRET_COLOR;
+  if (d.locked) return LOCKED_COLOR;
+  return d.open ? OPEN_COLOR : CLOSED_COLOR;
+}
+
+/** Zeichen im Griff: Riegel (zu), Vorhängeschloss (verschlossen), Raute (geheim). */
+function drawGlyph(g: Graphics, d: Door, x: number, y: number, r: number, color: string): void {
+  if (d.kind === 'secret') {
+    const s = r / 2;
+    g.poly([x, y - s, x + s, y, x, y + s, x - s, y]).fill({ color });
+  }
+  if (d.locked) {
+    const at = d.kind === 'secret' ? '#1a140e' : color;
+    const w = d.kind === 'secret' ? r * 0.4 : r * 0.9;
+    g.rect(x - w / 2, y - w * 0.1, w, w * 0.65).fill({ color: at });
+    g.moveTo(x - w * 0.3, y - w * 0.1)
+      .arc(x, y - w * 0.1, w * 0.3, Math.PI, 0)
+      .stroke({ width: w / 6, color: at });
+  } else if (!d.open && !d.kind) {
+    g.rect(x - r / 4, y - r / 2, r / 2, r).fill({ color });
+  }
+}
 
 interface DoorView {
   root: Container;
@@ -37,11 +75,10 @@ export class DoorLayer {
     this.root.eventMode = 'passive';
   }
 
-  sync(scene: Scene, show: boolean, scale: number, reduced = false): void {
-    this.root.visible = show;
+  sync(scene: Scene, { scale, reduced, editing, selectedId }: DoorMode): void {
     this.reduced = reduced;
     const r = Math.max(HANDLE_RADIUS, HANDLE_RADIUS / scale);
-    const key = `${scene.id}|${show}|${r.toFixed(1)}`;
+    const key = `${scene.id}|${editing}|${selectedId}|${r.toFixed(1)}`;
     if (key === this.key && scene.doors === this.shownDoors) return;
     const sameLayout = key === this.key;
     this.key = key;
@@ -49,11 +86,13 @@ export class DoorLayer {
     const prev = this.views;
     this.views = new Map();
     for (const c of this.root.removeChildren()) c.destroy({ children: true });
-    if (!show) return;
     const now = performance.now();
     for (const d of scene.doors) {
       const old = sameLayout ? prev.get(d.id) : undefined;
-      const view = this.door(scene.id, d, r, old?.shown ?? (d.open ? 1 : 0));
+      const view = this.door(scene.id, d, r, old?.shown ?? (d.open ? 1 : 0), {
+        editing,
+        selected: d.id === selectedId,
+      });
       const target = d.open ? 1 : 0;
       if (view.shown !== target) {
         view.from = view.shown;
@@ -79,8 +118,15 @@ export class DoorLayer {
     return busy;
   }
 
-  private door(sceneId: string, d: Door, r: number, shown: number): DoorView {
-    const color = d.open ? OPEN_COLOR : CLOSED_COLOR;
+  private door(
+    sceneId: string,
+    d: Door,
+    r: number,
+    shown: number,
+    { editing, selected }: { editing: boolean; selected: boolean },
+  ): DoorView {
+    const color = doorColor(d);
+    const isWindow = d.kind === 'window';
     const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
     const base = Math.atan2(d.y2 - d.y1, d.x2 - d.x1);
     const root = new Container();
@@ -93,16 +139,21 @@ export class DoorLayer {
     const leaf = new Graphics()
       .moveTo(0, 0)
       .lineTo(len, 0)
-      .stroke({ width: r / 1.5, color, alpha: 0.95, cap: 'round' });
+      .stroke({ width: isWindow ? r / 3 : r / 1.5, color, alpha: 0.95, cap: 'round' });
     leaf.position.set(d.x1, d.y1);
     leaf.rotation = base + SWING * shown;
+    root.addChild(frame, leaf);
+    const target = d.open ? 1 : 0;
+    const view = { root, leaf, shown, from: shown, to: target, start: 0, base };
+    // Fenster lassen sich nicht bedienen: Griff nur zum Bearbeiten.
+    if (isWindow && !editing) return view;
     const mx = (d.x1 + d.x2) / 2;
     const my = (d.y1 + d.y2) / 2;
     const handle = new Graphics()
       .circle(mx, my, r)
       .fill({ color: '#1a140e', alpha: 0.85 })
-      .stroke({ width: r / 4, color });
-    if (!d.open) handle.rect(mx - r / 4, my - r / 2, r / 2, r).fill({ color });
+      .stroke({ width: r / 4, color: selected ? SELECTED_COLOR : color });
+    drawGlyph(handle, d, mx, my, r, color);
     handle.eventMode = 'static';
     handle.cursor = 'pointer';
     handle.hitArea = { contains: (x: number, y: number) => Math.hypot(x - mx, y - my) <= r * 1.3 };
@@ -110,11 +161,11 @@ export class DoorLayer {
       if (e.button !== 0) return;
       e.stopPropagation();
       if (watching(useGame.getState().me)) return;
-      send({ type: 'door.toggle', sceneId, id: d.id, open: !d.open });
+      if (editing) useDoorTool.getState().set({ selectedId: selected ? null : d.id });
+      else clickDoor(sceneId, d);
     });
-    root.addChild(frame, leaf, handle);
-    const target = d.open ? 1 : 0;
-    return { root, leaf, shown, from: shown, to: target, start: 0, base };
+    root.addChild(handle);
+    return view;
   }
 
   destroy(): void {

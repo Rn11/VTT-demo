@@ -176,6 +176,8 @@ export interface GameState {
   mapTool: MapTool;
   /** Zauberfläche, die der nächste Klick auf die Karte setzt. */
   areaDraft: AreaDraft | null;
+  /** Liegende Fläche, die gerade versetzt wird (Werkzeug `area-place`). */
+  areaMoveId: string | null;
   /** Lokal (SL): Region im Bearbeitungsfeld. */
   selectedRegionId: string | null;
   /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
@@ -232,6 +234,7 @@ export interface GameState {
   setFloorGhost(on: boolean): void;
   setMapTool(tool: MapTool): void;
   placeArea(draft: AreaDraft): void;
+  startAreaMove(id: string): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   openLoot(loot: LootOpen): void;
@@ -311,6 +314,7 @@ const empty = {
   sfx: null,
   mapTool: 'pan' as MapTool,
   areaDraft: null as AreaDraft | null,
+  areaMoveId: null as string | null,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
   lootOpen: null as LootOpen,
@@ -334,6 +338,7 @@ const FORGET_ON_SWITCH = {
   selectedRegionId: null,
   mapTool: 'pan',
   areaDraft: null,
+  areaMoveId: null,
   pinOpen: null,
   lootOpen: null,
   reveal: null,
@@ -572,8 +577,9 @@ export const useGame = create<GameState>((set, get) => ({
   revealItem: (reveal) => set({ sidebarTab: reveal.tab, reveal }),
   clearReveal: () => set({ reveal: null }),
   setFloorGhost: (floorGhost) => set({ floorGhost }),
-  setMapTool: (mapTool) => set({ mapTool, areaDraft: null }),
-  placeArea: (areaDraft) => set({ areaDraft, mapTool: 'area-place' }),
+  setMapTool: (mapTool) => set({ mapTool, areaDraft: null, areaMoveId: null }),
+  placeArea: (areaDraft) => set({ areaDraft, areaMoveId: null, mapTool: 'area-place' }),
+  startAreaMove: (areaMoveId) => set({ areaMoveId, areaDraft: null, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   // Beide Fenster liegen an derselben Stelle: nur eins offen.
   openPin: (pinOpen) => set({ pinOpen, lootOpen: null }),

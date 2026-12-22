@@ -29,6 +29,8 @@ import {
   playerRegions,
   playerLoot,
   playerPins,
+  playerDoors,
+  playerWalls,
   stripMonsterState,
 } from '@vtt/shared';
 import type { AdventureData } from './repo';
@@ -190,8 +192,12 @@ export function visibleEntity<K extends EntityKind>(
           !fog ||
           circleRevealed(fog, areaCircle(a, sc.gridSize), sc.gridSize),
       );
+      // Geheimtüren kommen als Wand an, Schlösser gar nicht.
+      const walls = playerWalls(sc.walls, sc.doors);
+      const doors = playerDoors(sc.doors);
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
-      if (!sight) return { ...sc, darkZones, regions, pins, loot, areas, mood } as EntityMap[K];
+      if (!sight)
+        return { ...sc, darkZones, regions, pins, loot, areas, mood, walls, doors } as EntityMap[K];
       return {
         ...sc,
         darkZones,
@@ -200,8 +206,8 @@ export function visibleEntity<K extends EntityKind>(
         loot,
         mood,
         areas,
-        walls: sight.walls(sc.walls),
-        doors: sight.doors(sc.doors),
+        walls: sight.walls(walls),
+        doors: sight.doors(doors),
       } as EntityMap[K];
     }
     case 'token': {

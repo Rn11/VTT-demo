@@ -386,7 +386,7 @@ const SPELLS: Record<string, Pair> = {
   ],
   moonbeam: [
     '2nd level · Evocation · 120 ft, 5-ft cylinder, concentration, 1 minute',
-    'Whoever starts a turn there or enters makes a Con save, 2d10 radiant (half on success; +1d10 per higher level).',
+    'Whoever starts a turn there or enters makes a Con save, 2d10 radiant (half on success; +1d10 per higher level). Move it up to 60 ft as an action.',
   ],
   'spirit-guardians': [
     '3rd level · Conjuration · self, 15-ft radius, concentration, 10 minutes',
@@ -394,11 +394,11 @@ const SPELLS: Record<string, Pair> = {
   ],
   cloudkill: [
     '5th level · Conjuration · 120 ft, 20-ft sphere, concentration, 10 minutes',
-    'Whoever starts a turn there or enters makes a Con save, 5d8 poison (half on success; +1d8 per higher level).',
+    'Whoever starts a turn there or enters makes a Con save, 5d8 poison (half on success; +1d8 per higher level). Drifts 10 ft away from you at the start of your turn.',
   ],
   'wall-of-fire': [
     '4th level · Evocation · 120 ft, wall 60 ft long and 20 ft high, concentration, 1 minute',
-    'Opaque wall of flames: whoever stands in it or enters makes a Dex save, 5d8 fire (half on success; +1d8 per higher level).',
+    'Opaque wall of flames: whoever ends a turn in it or enters makes a Dex save, 5d8 fire (half on success; +1d8 per higher level).',
   ],
   'wind-wall': [
     '3rd level · Evocation · 120 ft, wall 50 ft long and 15 ft high, concentration, 1 minute',
