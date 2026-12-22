@@ -64,6 +64,10 @@ export function asViewer(url: string): string {
 export const assetUrl = (id: string, thumb = false) =>
   asViewer(`/api/assets/${id}${thumb ? '?thumb=1' : ''}`);
 
+/** Bewegte Fassung eines animierten Bilds oder Videos. */
+export const animationUrl = (id: string) =>
+  withQuery(assetUrl(id), new URLSearchParams({ anim: '1' }));
+
 /** Bild einer PDF-Seite (Bühne). */
 export const pdfPageUrl = (id: string, page: number) =>
   withQuery(assetUrl(id), new URLSearchParams({ page: String(page) }));

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { assetUrl, pdfPageUrl } from '../lib/api';
+import { pdfPageUrl } from '../lib/api';
 import { ensurePdfPage, pdfPageCount } from '../lib/pdfStage';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { FormattedText } from './FormattedText';
+import { AssetImage } from './MovingImage';
 
 /** Empfänger als Text für die SL. */
 function useShownTo(): string {
@@ -145,16 +146,13 @@ export function StageOverlay() {
       onClick={dismiss}
     >
       <figure className="stage-figure">
-        {stage.assetId && (
+        {stage.assetId && stage.page === null && (
+          <AssetImage assetId={stage.assetId} alt={stage.title} />
+        )}
+        {stage.assetId && stage.page !== null && (
           <img
-            src={
-              stage.page === null ? assetUrl(stage.assetId) : pdfPageUrl(stage.assetId, stage.page)
-            }
-            alt={
-              stage.page === null
-                ? stage.title
-                : `${stage.title}, ${t('pdfPage', { page: stage.page })}`
-            }
+            src={pdfPageUrl(stage.assetId, stage.page)}
+            alt={`${stage.title}, ${t('pdfPage', { page: stage.page })}`}
           />
         )}
         <figcaption>

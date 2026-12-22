@@ -153,7 +153,7 @@ Gegenstände und Zauber. **Enter** oder Antippen springt zum Treffer.
 
 ![Aufgedecktes Handout beim Spieler](bilder/handout.webp)
 
-Im Reiter **Handouts** erscheinen Briefe, Hinweise und Bilder, sobald die SL sie für dich aufdeckt. Neue sind mit „neu“ markiert, am Reiter zeigt eine Zahl, wie viele du noch nicht gesehen hast. Anklicken öffnet die Großansicht.
+Im Reiter **Handouts** erscheinen Briefe, Hinweise und Bilder, sobald die SL sie für dich aufdeckt. Neue sind mit „neu“ markiert, am Reiter zeigt eine Zahl, wie viele du noch nicht gesehen hast. Anklicken öffnet die Großansicht. Animierte Bilder und Videos laufen dort stumm; darunter stehen **Pause** und bei Videos mit Tonspur **Videoton an**.
 
 Steht dort „Noch keine Handouts aufgedeckt.“, ist noch nichts für dich freigegeben.
 

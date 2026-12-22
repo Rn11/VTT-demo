@@ -723,6 +723,8 @@ export const de = {
   pdfDownload: 'PDF laden',
   pdfNoPage: 'Die PDF hat nur {pages} Seiten.',
   animated: 'animiert',
+  videoSoundOn: 'Videoton an',
+  videoSoundOff: 'Videoton aus',
   grid: 'Raster anzeigen',
   gridSize: 'Rastergröße (Pixel pro Feld)',
   gridAlign: 'Raster ausrichten',
