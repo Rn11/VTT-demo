@@ -380,6 +380,19 @@ In der Kopfleiste steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Aben
 - **Kampfende** zählt die gespielten Runden mit 6 Sekunden je Runde.
 - **Zauber mit Dauer** (z. B. Schild des Glaubens, Mal des Jägers, Beschwörungen) laufen beim Vorstellen ab; die Konzentration endet dann. Direktes Setzen lässt Wirkungen unberührt.
 
+### Kalender der Spielwelt
+
+Uhr anklicken, dann **📅 Kalender**. Statt Tage zu zählen, zeigt die Spielzeit danach ein Datum (z. B. **12. Januar · 14:30**).
+
+1. Vorlage wählen: **Echter Kalender (Erde)** mit Schaltjahren, richtigen Wochentagen und Mondphasen (gut für Call of Cthulhu und Delta Green) oder **Fantasy-Kalender**.
+2. Anpassen: Monate (je Zeile Name und Tage), Wochentage, Schaltjahre, bis zu vier Monde, Datum von Spieltag 1 und Zeitrechnung.
+3. Im Monatsblatt einen Tag anklicken und **+ Eintrag** wählen. Einträge können jedes Jahr wiederkehren.
+
+- Spieler sehen den Kalender nur, wenn die Spielzeit eingeblendet ist, und darin nur Einträge mit **Für Spieler sichtbar**.
+- Stellst du die Zeit vor, meldet der Chat die erreichten Einträge. Verdeckte liest nur die SL.
+- Einträge hängen am Spieltag. Änderst du Monate oder Startdatum, bleiben sie dort und bekommen ein neues Datum.
+- Export, Import und Kopie nehmen Kalender und Einträge mit.
+
 ## Uhren und Kartenstapel
 
 Über der Karte legst du mit **Fortschrittsuhr** und **Stapel** an:

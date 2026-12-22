@@ -5,6 +5,7 @@ import type {
   EntityKind,
   EntityMap,
   Explored,
+  CalendarData,
   GameTime,
   MacroBar,
   PartyStash,
@@ -16,7 +17,7 @@ import type {
   Token,
   SoundTile,
 } from '@vtt/shared';
-import { playerAudio, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
+import { playerAudio, calendarForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { coGmKey } from './coGm';
 import { exploreScene, loadExplored } from './explored';
@@ -501,6 +502,13 @@ export class Rooms {
     const forPlayers = gameTimeForPlayer(time);
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'time', state: c.viewer.role === 'gm' ? time : forPlayers });
+  }
+
+  /** Kalender: Spieler nur mit eingeblendeter Spielzeit, ohne verdeckte Einträge. */
+  broadcastCalendar(adventureId: string, data: CalendarData, timeShown: boolean): void {
+    const forPlayers = calendarForPlayer(data, timeShown);
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'calendar', state: c.viewer.role === 'gm' ? data : forPlayers });
   }
 
   /** Gruppenkasse/-inventar: alle am Tisch sehen dasselbe. */

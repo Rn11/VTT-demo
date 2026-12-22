@@ -91,7 +91,7 @@ Fackeln, Kerzen und Laternen brennen ab: Eigene Figur anklicken, bei **Anzünden
 
 ### Spielzeit, Uhren und Kartenstapel
 
-Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Spielwelt. Über der Karte stehen außerdem Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
+Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Spielwelt. Hat sie einen Kalender eingerichtet, öffnet ein Klick darauf das Monatsblatt mit Mondphasen und freigegebenen Einträgen. Über der Karte stehen außerdem Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
 
 ## Eigener Charakter
 

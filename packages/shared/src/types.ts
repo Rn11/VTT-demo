@@ -16,6 +16,7 @@ import type { RollResult } from './dice';
 import type { RollTable, TableProposal } from './tables';
 import type { Clock } from './clocks';
 import type { GameTime } from './gametime';
+import type { CalendarData } from './calendar';
 import type { TokenBurn } from './torches';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
@@ -511,6 +512,8 @@ export interface Snapshot {
   combat: Combat;
   /** Spielzeit (Spieler: null, solange die SL sie nicht einblendet). */
   time: GameTime | null;
+  /** Kalender der Spielwelt; Spieler nur mit eingeblendeter Spielzeit und freigegebenen Einträgen. */
+  calendar: CalendarData | null;
   /** Gruppenkasse und Gruppeninventar (alle sehen sie). */
   party: PartyStash;
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
@@ -570,6 +573,7 @@ export type ServerMessage =
   /** Abgeschlossene Bewegung: Figur gleitet die Punkte ab (Start bis Ziel; undo = Rücknahme). */
   | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }
   | { type: 'time'; state: GameTime | null }
+  | { type: 'calendar'; state: CalendarData | null }
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }

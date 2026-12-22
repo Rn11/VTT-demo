@@ -21,6 +21,7 @@ import {
   seesThrough,
   playerAudio,
   gameTimeForPlayer,
+  calendarForPlayer,
   clearReady,
   combineAdvantage,
   areaCircle,
@@ -538,6 +539,10 @@ export function buildSnapshot(
       tokenDownCheck(data.tokens),
     ),
     time: viewer.role === 'gm' ? data.adventure.time : gameTimeForPlayer(data.adventure.time),
+    calendar:
+      viewer.role === 'gm'
+        ? data.adventure.calendar
+        : calendarForPlayer(data.adventure.calendar, data.adventure.time.shown),
     // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.
     party: data.adventure.party,
     // Termin und Antworten: alle am Tisch sehen dasselbe.
