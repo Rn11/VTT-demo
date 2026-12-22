@@ -200,6 +200,7 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await gm.mouse.move(w1.x, w1.y, { steps: 4 });
     await gm.mouse.up();
     await expect.poll(door).toEqual([false]);
+    await gm.keyboard.press('Escape');
     // Griff erst klickbar, wenn die SL-Karte die Tür gezeichnet hat (nächster Frame):
     // sonst geht der Klick ins Leere. Daher klicken, solange die Tür bei der SL zu ist.
     await expect.poll(() => doorsOf(gm)).toEqual([false]);
@@ -208,8 +209,36 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
       if ((await doorsOf(gm))[0] === false) await gm.mouse.click(handle.x, handle.y);
       await expect.poll(door, { timeout: 2_000 }).toEqual([true]);
     }).toPass({ timeout: 15_000 });
+    await gm.getByRole('button', { name: 'Tür setzen' }).click();
     await gm.getByRole('button', { name: 'Letzte Tür weg' }).click();
     await expect.poll(door).toEqual([]);
+
+    // Geheimtür: für Spieler eine Wand, bis die SL sie im Werkzeugfenster aufdeckt
+    await gm.getByLabel('Art', { exact: true }).selectOption('secret');
+    await gm.mouse.move(w0.x, w0.y);
+    await gm.mouse.down();
+    await gm.mouse.move(w1.x, w1.y, { steps: 4 });
+    await gm.mouse.up();
+    await expect.poll(walls).toBe(1);
+    expect(await door()).toEqual([]);
+    const reveal = gm.getByRole('button', { name: 'Aufdecken' });
+    await expect(async () => {
+      if (!(await reveal.isVisible())) await gm.mouse.click(handle.x, handle.y);
+      await expect(reveal).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
+    await reveal.click();
+    await expect.poll(door).toEqual([false]);
+    await expect.poll(walls).toBe(0);
+    await gm.getByLabel(/Verschlossen/).check();
+    await expect
+      .poll(async () => {
+        const st = await state(gm);
+        return st.scenes[st.adventure.activeSceneId!]!.doors[0]?.locked;
+      })
+      .toBe(true);
+    await gm.getByRole('button', { name: 'Entfernen', exact: true }).click();
+    await expect.poll(door).toEqual([]);
+    await gm.getByLabel('Art', { exact: true }).selectOption('door');
     await gm.keyboard.press('Escape');
   });
 

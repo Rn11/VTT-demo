@@ -144,6 +144,7 @@ const TEXTS = {
     'Zu weit weg: Stell deine Figur neben die Tür.',
     'Too far away: move your token next to the door.',
   ],
+  doorLocked: ['Die Tür ist verschlossen.', 'The door is locked.'],
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
   tooManyDoors: ['Zu viele Türen in dieser Szene.', 'Too many doors in this scene.'],
   tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],

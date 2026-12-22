@@ -15,7 +15,7 @@ import {
   gridFromFrame,
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
-  blockingWalls,
+  movementWalls,
   dedupePath,
   metersPerCell,
   turnMembers,
@@ -91,6 +91,7 @@ import { MacroBar } from './MacroBar';
 import { Dice3DOverlay } from './Dice3D';
 import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
+import { useDoorTool } from '../lib/doorTool';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
@@ -463,12 +464,13 @@ class MapRenderer {
     const walling = s.mapTool === 'wall' || s.mapTool === 'door';
     const zoom = this.world.scale.x;
     this.walls.sync(scene, isGm && (walling || scene.darkness > 0), zoom);
-    this.doors.sync(
-      scene,
-      (isGm && walling) || scene.darkness > 0,
-      zoom,
-      useMotion.getState().reduced,
-    );
+    const editing = isGm && s.mapTool === 'door';
+    this.doors.sync(scene, {
+      scale: zoom,
+      reduced: useMotion.getState().reduced,
+      editing,
+      selectedId: editing ? useDoorTool.getState().selectedId : null,
+    });
     if (!walling && this.walls.active) this.walls.cancel();
     const drawing = isFogTool(s.mapTool);
     const blocking =
@@ -1142,7 +1144,7 @@ class MapRenderer {
     const s = this.state;
     const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
     if (!scene || s?.me?.role === 'gm') return [];
-    return blockingWalls(scene.walls, scene.doors);
+    return movementWalls(scene.walls, scene.doors);
   }
 
   private onKey = (e: KeyboardEvent): void => {
@@ -1460,6 +1462,10 @@ export function MapView() {
           loop?.wake();
           renderer?.render(s);
         });
+        const unsubDoors = useDoorTool.subscribe(() => {
+          loop?.wake();
+          renderer?.render(useGame.getState());
+        });
         // Schwächere Grafikstufe: weniger Pixel (Handys haben oft 3× Pixeldichte).
         const unsubQuality = useQuality.subscribe(() => {
           const res = mapResolution();
@@ -1470,6 +1476,7 @@ export function MapView() {
         unsub = () => {
           sized.disconnect();
           unsubGame();
+          unsubDoors();
           unsubQuality();
         };
       });
