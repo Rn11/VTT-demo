@@ -77,7 +77,7 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator, Modifikator steht neben dem Wert)
 - **Rettungswürfe** 🎲: je Attribut ein Bonusfeld
 - **Fertigkeiten** 🎲: alle 18 Fertigkeiten (Akrobatik … Wahrnehmung) als Bonusfelder
-- **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf#schadensarten-und-resistenzen-dd-5e))
+- **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Inspiration (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke)), Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf#schadensarten-und-resistenzen-dd-5e))
 - **Fähigkeiten**: Übungen & Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung, Gold
 
 **Begleiter** (Tiergefährte, Reittier …): unten im Bogen Gestalt wählen und **+ Begleiter** drücken. Der Begleiter bekommt einen eigenen Bogen (Werte aus dem Kompendium) und steht, falls der Charakter auf der aktiven Szene ist, gleich daneben. Im Kampf handelt er mit der Initiative seines Charakters direkt hinter ihm. Höchstens 4 je Bogen; ✕ entfernt Bogen und Figur. Die SL kann jedes Monster anhängen. Beschwörungszauber: siehe [Kampf](Kampf#beschwörungen-vertrauter-tiere-spirituelle-waffe).
@@ -139,7 +139,7 @@ Kleriker, Druiden, Paladine (ab Stufe 2) und Magier haben im Bogen den Kasten **
 
 - **Grunddaten**: Abstammung, Klasse, Stufe, Erfahrungspunkte, Titel, Gesinnung, Hintergrund, Gottheit
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator)
-- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld)
+- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke))
 - **Ausrüstung**: Ausrüstung (Plätze), Gold, Talente, Zauber
 
 ### Mörk Borg

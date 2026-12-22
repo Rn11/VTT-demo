@@ -7,6 +7,8 @@ import {
   magicEffects,
   magicValues,
   type Character,
+  holdsLuck,
+  luckOf,
 } from '@vtt/shared';
 import {
   SHEET_TEMPLATES,
@@ -291,7 +293,8 @@ function Sheet({ c }: { c: Character }) {
                 field={f}
                 value={c.values[f.key]}
                 values={c.values}
-                editable={editable}
+                // Marken vergibt nur die SL; ablegen darf der Spieler.
+                editable={editable && (isGm || f.key !== luckOf(c.templateId) || holdsLuck(c))}
                 onSave={(v) => save(f.key, v)}
                 onRoll={roll(f)}
                 {...magicBoost(c, f)}

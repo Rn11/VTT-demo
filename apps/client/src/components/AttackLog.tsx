@@ -62,7 +62,7 @@ const OUTCOME: Record<AttackOutcome, { key: TextKey; cls: string }> = {
 };
 
 /** Angriff im Protokoll: Ziele mit Treffer/Daneben, Schadenswurf und (SL) Knöpfe zum Anwenden. */
-export function AttackLog({ attack }: { attack: AttackResult }) {
+export function AttackLog({ messageId, attack }: { messageId: string; attack: AttackResult }) {
   const hitIds = damagedTargets(attack).map((x) => x.tokenId);
   // SL wendet Schaden auf die getroffenen, noch vorhandenen Figuren mit LP an.
   const applyIds = useGame(
@@ -140,7 +140,13 @@ export function AttackLog({ attack }: { attack: AttackResult }) {
           </strong>
           {applyIds.length > 0 && dmg.total > 0 && (
             <div className="msg-hp">
-              <HpButtons ids={applyIds} amount={dmg.total} compact damageType={attack.damageType} />
+              <HpButtons
+                ids={applyIds}
+                amount={dmg.total}
+                compact
+                damageType={attack.damageType}
+                source={messageId}
+              />
             </div>
           )}
         </div>

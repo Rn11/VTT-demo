@@ -47,7 +47,8 @@ interface RowPatch {
   gone?: Row;
 }
 
-interface HpUndo {
+/** Was eine Aktion geändert hat (vorher/nachher), zum Zurücknehmen. */
+export interface HpUndo {
   tables: Record<Table, Record<string, RowPatch>>;
   concentration: Patch | null;
   combat: Patch | null;
@@ -121,12 +122,12 @@ function diffTable(before: Map<string, Row>, after: Map<string, Row>): Record<st
   );
 }
 
-/** Änderung seit `before` am Protokolleintrag merken; ältere Einträge verfallen. */
-export function rememberHpUndo(db: Db, advId: string, messageId: string, before: Snapshot): void {
+/** Alles, was sich seit `before` geändert hat. */
+export function changesSince(db: Db, advId: string, before: Snapshot): HpUndo {
   const after = hpSnapshot(db, advId);
   const table = (t: Table) => diffTable(before.rows[t], after.rows[t]);
   const characters = table('characters');
-  const undo: HpUndo = {
+  return {
     tables: { tokens: table('tokens'), characters, scenes: table('scenes') },
     concentration: diffJson(before.concentration, after.concentration),
     combat: diffJson(before.combat, after.combat),
@@ -135,6 +136,15 @@ export function rememberHpUndo(db: Db, advId: string, messageId: string, before:
       Object.keys(characters).map((id) => [id, formOf(after.rows.characters.get(id))]),
     ),
   };
+}
+
+/** Hat die Aktion überhaupt etwas geändert? */
+export const hasChanges = (c: HpUndo): boolean =>
+  !!c.concentration || !!c.combat || TABLES.some((t) => Object.keys(c.tables[t]).length > 0);
+
+/** Änderung seit `before` am Protokolleintrag merken; ältere Einträge verfallen. */
+export function rememberHpUndo(db: Db, advId: string, messageId: string, before: Snapshot): void {
+  const undo = changesSince(db, advId, before);
   db.prepare('UPDATE messages SET hp_undo = ? WHERE id = ?').run(JSON.stringify(undo), messageId);
   db.prepare(
     `UPDATE messages SET hp_undo = NULL WHERE adventure_id = ? AND hp_undo IS NOT NULL AND rowid NOT IN (
@@ -259,9 +269,9 @@ function withoutSpell(undo: HpUndo, targets: ReadonlySet<string>): HpUndo {
 }
 
 /** Getroffene Figuren samt Bögen und deren übrigen Figuren. */
-function targetIds(ctx: ConditionCtx, undo: HpUndo, log: HpLog): Set<string> {
+function targetIds(ctx: ConditionCtx, undo: HpUndo, tokenIds: readonly string[]): Set<string> {
   return new Set(
-    log.targets.flatMap(({ tokenId }) => {
+    tokenIds.flatMap((tokenId) => {
       const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
       const gone = undo.tables.tokens[tokenId]?.gone?.['character_id'];
       const sheet = t?.characterId ?? (gone ? String(gone) : null);
@@ -371,11 +381,10 @@ function mayUndo(ctx: ConditionCtx, viewer: Viewer, m: Message, log: HpLog): boo
   });
 }
 
+export type RevertCtx = ConditionCtx & { rooms: Rooms; sync: (charId: string) => void };
+
 /** Protokollierten Schaden bzw. Heilung zurücknehmen. */
-export function undoHp(
-  ctx: ConditionCtx & { viewer: Viewer; rooms: Rooms; sync: (charId: string) => void },
-  messageId: string,
-): void {
+export function undoHp(ctx: RevertCtx & { viewer: Viewer }, messageId: string): void {
   const { db, advId } = ctx;
   const row = db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
@@ -386,30 +395,72 @@ export function undoHp(
     throw new ActionError('notFound', { what: 'message' });
   const stored = parseJson<HpUndo | null>(row!['hp_undo'], null);
   if (!stored) throw new ActionError('nothingToUndo');
-  const now = hpSnapshot(db, advId);
+  const { undo: _open, ...log } = msg.hp;
+  const done: HpLog = { ...log, undone: true };
+  revertChanges(
+    ctx,
+    stored,
+    log.targets.map((x) => x.tokenId),
+    {
+      save: () =>
+        db
+          .prepare('UPDATE messages SET hp = ?, hp_undo = NULL WHERE id = ?')
+          .run(JSON.stringify(done), msg.id),
+      announce: () => ctx.rooms.broadcastMessage(advId, { ...msg, hp: done }),
+    },
+  );
+}
+
+/** Was sich vom Gemerkten noch zurücknehmen lässt; `stale` = Gestalt gewechselt oder Figur weg. */
+function planRevert(
+  ctx: ConditionCtx,
+  stored: HpUndo,
+  tokenIds: readonly string[],
+  now: Snapshot,
+): { undo: HpUndo; ended: string[]; replaced: boolean; stale: boolean } {
   const ended = endedKeys(stored.concentration);
   const replaced = ended.some((k) => Object.hasOwn(now.concentration, k));
-  const targets = targetIds(ctx, stored, msg.hp);
+  const targets = targetIds(ctx, stored, tokenIds);
   const undo = replaced ? withoutSpell(stored, targets) : stored;
   const moved = Object.entries(stored.forms).some(
     ([id, form]) => now.rows.characters.has(id) && formOf(now.rows.characters.get(id)) !== form,
   );
+  // Nur Kampfstand oder Konzentration geändert: hängt an keiner Zeile.
+  const bare = TABLES.every((t) => Object.keys(stored.tables[t]).length === 0);
   const left = TABLES.some((t) =>
     Object.entries(undo.tables[t]).some(([id, p]) => p.gone || now.rows[t].has(id)),
   );
-  if (moved || !left) throw new ActionError('hpUndoStale');
+  return { undo, ended, replaced, stale: moved || (!bare && !left) };
+}
 
-  const { undo: _open, ...log } = msg.hp;
-  const done: HpLog = { ...log, undone: true };
+/** Vorab prüfen, ob `revertChanges` durchgeht. */
+export const canRevert = (
+  ctx: ConditionCtx,
+  stored: HpUndo,
+  tokenIds: readonly string[],
+): boolean => !planRevert(ctx, stored, tokenIds, hpSnapshot(ctx.db, ctx.advId)).stale;
+
+/**
+ * Gemerkte Änderung zurücknehmen, spätere bleiben. `entry`: zugehörigen Protokolleintrag in
+ * derselben Transaktion speichern und danach verteilen.
+ */
+export function revertChanges(
+  ctx: RevertCtx,
+  stored: HpUndo,
+  tokenIds: readonly string[],
+  entry?: { save: () => unknown; announce: () => void },
+): void {
+  const { db, advId } = ctx;
+  const now = hpSnapshot(db, advId);
+  const { undo, ended, replaced, stale } = planRevert(ctx, stored, tokenIds, now);
+  if (stale) throw new ActionError('hpUndoStale');
+
   const written = tx(db, () => {
     const w = writeAll(ctx, undo, now);
-    db.prepare('UPDATE messages SET hp = ?, hp_undo = NULL WHERE id = ?').run(
-      JSON.stringify(done),
-      msg.id,
-    );
+    entry?.save();
     return w;
   });
-  ctx.rooms.broadcastMessage(advId, { ...msg, hp: done });
+  entry?.announce();
   broadcastAll(ctx, written);
   if (undo.combat && now.combat.active === undo.inCombat)
     saveCombat(db, ctx.rooms, advId, revertJson(undo.combat, now.combat) as Combat);

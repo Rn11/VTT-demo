@@ -70,6 +70,15 @@ const TEXTS = {
     'Zurücknehmen geht nicht mehr (Gestalt gewechselt oder Figur gelöscht).',
     'Can no longer be undone (shape changed or token deleted).',
   ],
+  luckNone: ['Keine Inspiration bzw. Glücksmarke übrig.', 'No inspiration or luck token left.'],
+  rerollGone: [
+    'Dieser Wurf lässt sich nicht mehr wiederholen (nur der letzte eigene W20-Wurf).',
+    'This roll can no longer be rerolled (only your latest d20 roll).',
+  ],
+  rerollDamage: [
+    'Der Schaden ist schon angewendet: erst im Protokoll zurücknehmen, dann neu würfeln.',
+    'The damage has already been applied: undo it in the log first, then reroll.',
+  ],
   nothingToUndo: ['Nichts zum Rückgängigmachen.', 'Nothing to undo.'],
   movementExceeded: [
     'Zu weit: in diesem Zug bleiben noch {left} m Bewegung.',

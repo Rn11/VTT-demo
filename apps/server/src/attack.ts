@@ -95,7 +95,7 @@ export function resolveAttack(
   as: string | null | undefined,
   req: AttackRequest,
   rng: Rng,
-): { roll: RollResult; attack: AttackResult; used: AttackUsed } {
+): { roll: RollResult; attack: AttackResult; used: AttackUsed; autoCrit: boolean } {
   // Schadensausdruck vorab prüfen, damit ein Tippfehler nicht erst nach dem Wurf auffällt.
   if (req.damage) parseDice(req.damage);
   if (req.onHit?.damage) parseDice(req.onHit.damage);
@@ -164,6 +164,7 @@ export function resolveAttack(
   return {
     roll,
     used: situation.used,
+    autoCrit: situation.autoCrit,
     attack: {
       targets,
       damage,
@@ -173,6 +174,42 @@ export function resolveAttack(
       ...(situation.kind ? { kind: situation.kind } : {}),
     },
   };
+}
+
+/** Womit ein Angriff nach einem Wiederwurf neu bewertet wird (Rest steht in der Nachricht). */
+export interface AttackNote {
+  as: string;
+  damage?: string;
+  autoCrit?: boolean;
+}
+
+/** Angriff nach dem Wiederwurf gegen die schon ermittelte RK (samt Deckung, Schild) neu bewerten. */
+export function reevaluateAttack(
+  ctx: DbCtx,
+  attack: AttackResult,
+  roll: RollResult,
+  note: AttackNote,
+  rng: Rng,
+): AttackResult {
+  const die = attackD20(roll);
+  const nat = die === 20 ? 20 : die === 1 ? 1 : null;
+  const targets = attack.targets.map((x) => {
+    const outcome = attackOutcome(roll.total, nat, x.ac);
+    return { ...x, outcome: outcome === 'hit' && note.autoCrit ? ('crit' as const) : outcome };
+  });
+  const crit = targets.some((x) => x.outcome === 'crit');
+  if (!note.damage || targets.every((x) => x.outcome === 'miss'))
+    return { ...attack, targets, crit, damage: null };
+  const tokens = targets.flatMap((x) => {
+    const t = getOne(ctx.db, 'tokens', toToken, x.tokenId, ctx.advId);
+    return t ? [t] : [];
+  });
+  const mark = markTerm(ctx, note.as, tokens, targets);
+  // Schaden bleibt, solange sich an „kritisch“ und am Zusatzschaden (Mal des Jägers) nichts ändert.
+  const sameMark = mark === markTerm(ctx, note.as, tokens, attack.targets);
+  if (attack.damage && attack.crit === crit && sameMark) return { ...attack, targets };
+  const expression = note.damage + mark;
+  return { ...attack, targets, crit, damage: rollDamage(expression, crit, rng) };
 }
 
 type DbCtx = Pick<AttackCtx, 'db' | 'advId'>;

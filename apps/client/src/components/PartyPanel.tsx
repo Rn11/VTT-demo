@@ -15,6 +15,7 @@ import { useGame } from '../lib/store';
 import { actorId, useSpectator } from '../lib/rights';
 import { t, type TextKey } from '../i18n';
 import { Section, confirmDelete } from './ui';
+import { LUCK_NAME } from './LuckReroll';
 import { SessionPlanner } from './SessionPlanner';
 import { CONDITION_ICONS } from './map/conditions';
 
@@ -28,7 +29,35 @@ function hpClass(r: PartyRow): string {
   return r.hp / r.hpMax <= 0.5 ? 'low' : '';
 }
 
-function MemberCard({ r }: { r: PartyRow }) {
+/** Inspiration bzw. Glücksmarke: SL vergibt und nimmt sie hier, Spieler sehen sie nur. */
+function LuckChip({ r, isGm }: { r: PartyRow; isGm: boolean }) {
+  if (!r.luck) return null;
+  const { kind, held } = r.luck;
+  const name = t(LUCK_NAME[kind]);
+  if (!isGm)
+    return held ? (
+      <div className="party-conds">
+        <span className="chip" data-testid="party-luck">
+          ✨ {name}
+        </span>
+      </div>
+    ) : null;
+  return (
+    <button
+      type="button"
+      className={held ? 'small party-luck' : 'small secondary party-luck'}
+      aria-pressed={held}
+      aria-label={`${r.name}: ${name}`}
+      title={t(held ? 'luckTake' : 'luckGive')}
+      data-testid="party-luck"
+      onClick={() => send({ type: 'character.update', id: r.id, values: { [kind]: !held } })}
+    >
+      ✨ {name}
+    </button>
+  );
+}
+
+function MemberCard({ r, isGm }: { r: PartyRow; isGm: boolean }) {
   const pct = r.hp !== null && r.hpMax ? Math.max(0, Math.min(100, (r.hp / r.hpMax) * 100)) : null;
   return (
     <li className="party-card" data-testid="party-member">
@@ -81,6 +110,7 @@ function MemberCard({ r }: { r: PartyRow }) {
           )}
         </div>
       )}
+      <LuckChip r={r} isGm={isGm} />
       {r.slots.length > 0 && (
         <div className="party-line small">
           <span className="muted">{t('partySlots')}</span>{' '}
@@ -351,7 +381,7 @@ export function PartyPanel() {
         ) : (
           <ul className="party-cards">
             {rows.map((r) => (
-              <MemberCard key={r.id} r={r} />
+              <MemberCard key={r.id} r={r} isGm={isGm} />
             ))}
           </ul>
         )}
