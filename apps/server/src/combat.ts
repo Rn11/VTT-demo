@@ -299,6 +299,7 @@ function announceExpired(ctx: CombatCtx, combat: Combat, expired: Expired[]): vo
         roll: null,
         hidden: ctx.rooms.combatantSecret(ctx.adv.id, e.combatant),
         about: e.combatant.tokenId ?? e.combatant.characterId,
+        who: { name: now },
         characterName: null,
         target: null,
       },
@@ -377,6 +378,7 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       hidden: secret(shown),
       about: shown.tokenId ?? shown.characterId,
       characterName: unit.length > 1 ? baseName(shown.name) : shown.name,
+      who: { speaker: shown },
       target: null,
     });
   }
@@ -429,6 +431,7 @@ function logDelay(ctx: CombatCtx, unit: readonly Combatant[]): void {
     roll: null,
     hidden: secret(shown),
     about: shown.tokenId ?? shown.characterId,
+    who: { name: shown },
     characterName: null,
     target: null,
   });

@@ -181,6 +181,18 @@ Bestehende Figur ändern: Auf der Karte anklicken, dann erscheint „Ausgewählt
 
 Hake **Für Spieler versteckt** an. Auf deiner Karte ist die Figur dann halbtransparent, Spieler sehen sie nicht. Der Server schickt versteckte Figuren gar nicht erst an Spieler. Zum Aufdecken den Haken wieder entfernen und speichern.
 
+### Was Spieler über Gegner wissen
+
+Unter **Spieler kennen** (Figur ohne Besitzer, Reiter **Szene**) gibst du einzeln frei:
+
+- **Name**: aus heißt sie bei Spielern „Unbekannt“, auch in Kampfleiste, Protokoll und Fehlermeldungen.
+- **Bild**: aus sehen Spieler nur eine Scheibe in der Farbe der Figur.
+- **Zustand (statt LP)**: unverletzt, angeschlagen, schwer verletzt (ab der Hälfte) oder am Boden, ohne Zahlen. „LP für Spieler sichtbar“ geht vor.
+- **Rüstungsklasse** und **Abwehr**: Werte aus dem verknüpften Bogen. Spieler lesen sie, wenn sie die Figur anklicken.
+
+**Für alle übernehmen** gilt für gleichnamige Figuren der Szene („Goblin“, „Goblin 2“). Im Reiter **Spieler** stellst du unter **Neue Gegner** ein, was bei neu gesetzten Figuren gilt; Verbündete (Haltung „Freund“) bleiben offen.
+Gibst du einen Namen frei, gilt das ab dann: Ältere Zeilen im Protokoll bleiben „Unbekannt“. Was du selbst in den Chat schreibst, ändert der Spieltisch nicht.
+
 ### Lebenspunkte, Zustände, Sperre
 
 ![Figur bearbeiten: Lebenspunkte, Licht, Dunkelsicht und Zustände](bilder/figur-bearbeiten.webp)

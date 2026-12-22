@@ -129,6 +129,7 @@ function announce(ctx: ConditionCtx, t: Token, burn: TokenBurn | null, source: B
     // Nur Lichter der Gruppe sind öffentlich; NSC-Lichter verrieten sonst Verborgenes.
     hidden: t.hidden || t.ownerPlayerId === null,
     about: t.id,
+    who: { name: t.id },
     characterName: null,
     target: null,
   });

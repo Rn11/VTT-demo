@@ -187,6 +187,7 @@ import { buildStage, turnStagePage } from './stage';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
+import { handleKnowledge, keepUnknown, newTokenKnowledge, noteUnknown } from './knowledge';
 import { deathAfterHp, mayCountDeath, rollDeathSave } from './deathsave';
 import {
   canRevert,
@@ -349,8 +350,8 @@ function audienceOf(ctx: MessageCtx, scope: MessageScope): Message['audience'] {
 /** `asGm`: Nachricht gilt als vom Spielleiter (verdeckte Systemmeldungen sieht dann nur er). */
 function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
   const v = ctx.conn.viewer;
-  const { sceneId, about, ...content } = m;
-  const msg: Message = {
+  const { sceneId, about, who, ...content } = m;
+  const draft: Message = {
     ...content,
     // Geflüstertes ist schon gezielt adressiert.
     audience: m.whisperTo ? null : audienceOf(ctx, { sceneId, about }),
@@ -359,9 +360,10 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
     authorId: asGm || v.role === 'gm' ? 'gm' : v.playerId,
     authorName: v.role === 'gm' || !asGm ? v.name : 'Spielleitung',
   };
+  const msg = noteUnknown(ctx.db, ctx.adv.id, draft, who);
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image, hp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image, hp, masked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -384,6 +386,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
       msg.audience ? JSON.stringify(msg.audience) : null,
       msg.image ?? null,
       msg.hp ? JSON.stringify(msg.hp) : null,
+      msg.masked ? JSON.stringify(msg.masked) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -506,6 +509,7 @@ function applyAreaHits(ctx: Ctx, list: readonly AreaHit[]): void {
       hidden: rooms.combatantSecret(advId, { hidden: false, tokenId: token.id }),
       sceneId: token.sceneId,
       about: token.id,
+      who: { token: token.id },
       characterName: null,
       target: null,
     });
@@ -605,6 +609,7 @@ function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng):
     save,
     hidden: attackMsg.hidden,
     characterName: attackMsg.characterName,
+    who: { speaker: attackMsg.masked?.includes('speaker') },
     sceneId: ctx.adv.activeSceneId,
     about: hit,
     target: null,
@@ -938,6 +943,7 @@ function runAction(
       roll: null,
       hidden: after.ownerPlayerId === null,
       about: after.id,
+      who: { name: after.id },
       characterName: null,
       target: null,
     });
@@ -1129,6 +1135,11 @@ function runAction(
 
   if (msg.type.startsWith('macro.')) {
     handleMacro({ db, rooms, advId, viewer: conn.viewer }, msg as MacroMessage);
+    return;
+  }
+
+  if (msg.type === 'knowledge.set' || msg.type === 'knowledge.defaults') {
+    handleKnowledge({ db, rooms, advId }, msg);
     return;
   }
 
@@ -1341,6 +1352,7 @@ function runAction(
         >[]
       ).map(toPlayer);
       db.prepare('UPDATE notes SET scene_id = NULL WHERE scene_id = ?').run(msg.id);
+      keepUnknown(db, advId, tokenIds);
       db.prepare('DELETE FROM scenes WHERE id = ?').run(msg.id);
       refreshSceneAudio({ db, rooms, advId });
       for (const p of sent) {
@@ -1443,7 +1455,7 @@ function runAction(
       requirePlayer(ctx, msg.ownerPlayerId);
       const id = newId();
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, stance, knowledge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         id,
         advId,
@@ -1457,6 +1469,7 @@ function runAction(
         msg.hidden ? 1 : 0,
         msg.ownerPlayerId,
         msg.stance ?? 'none',
+        newTokenKnowledge(db, advId, msg),
       );
       // Figur für einen Spieler mit genau einem Charakter: gleich mit dessen Bogen verknüpfen.
       const linkId = soleCharacterOf(msg.ownerPlayerId);
@@ -1502,7 +1515,7 @@ function runAction(
         : undefined;
       const id = newId();
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, knowledge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?)',
       ).run(
         id,
         advId,
@@ -1514,6 +1527,7 @@ function runAction(
         y,
         c.ownerPlayerId,
         c.id,
+        newTokenKnowledge(db, advId, c),
       );
       dressToken(db, token(id));
       carryTorch(conditionCtxOf(ctx), c.id, id);
@@ -1815,6 +1829,7 @@ function runAction(
         removeSummon(conditionCtxOf(ctx), doomed);
         return;
       }
+      keepUnknown(db, advId, [msg.id]);
       db.prepare('DELETE FROM tokens WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'token', msg.id);
       return;
@@ -2037,6 +2052,7 @@ function runAction(
         roll: null,
         // NSC-Bögen kennen Spieler nicht.
         hidden: c.ownerPlayerId === null,
+        who: { name: c.id },
         characterName: null,
         target: null,
       });
@@ -2058,6 +2074,7 @@ function runAction(
         i18n: { key: 'logHitDie', params },
         roll: null,
         hidden: r.c.ownerPlayerId === null,
+        who: { name: r.c.id },
         characterName: null,
         target: null,
       });
@@ -2096,6 +2113,7 @@ function runAction(
         roll: null,
         // Welche Zauber, steht nur im Bogen; NSC-Bögen kennen Spieler nicht.
         hidden: r.c.ownerPlayerId === null,
+        who: { name: r.c.id },
         characterName: null,
         target: null,
       });
@@ -2230,6 +2248,7 @@ function runAction(
         roll: null,
         hidden: false,
         characterName: speakerName(ctx, msg.as),
+        who: { speaker: msg.as },
         target: null,
         whisperTo: whisperRecipients(ctx, msg.to),
         // Reden dürfen alle am Tisch miteinander; nur NSC der SL sprechen auf ihrer Szene.
@@ -2294,6 +2313,7 @@ function runAction(
           roll,
           hidden,
           characterName,
+          who: { speaker: msg.as },
           target: msg.target ?? null,
           // Besitzer der Ziele lesen immer mit (Reaktion, Rettungswurf), auch von anderswo.
           ...(msg.attack
@@ -2345,6 +2365,7 @@ function runAction(
           save,
           hidden,
           characterName,
+          who: { speaker: msg.as },
           target: null,
           sceneId: adv.activeSceneId,
           about: msg.targetIds,
@@ -2389,6 +2410,7 @@ function runAction(
               roll: null,
               hidden,
               characterName,
+              who: { speaker: cast?.as },
               target: null,
               sceneId: adv.activeSceneId,
             }).id,
@@ -2418,6 +2440,7 @@ function runAction(
         roll: null,
         hidden,
         characterName,
+        who: { speaker: msg.as },
         target: null,
         sceneId: adv.activeSceneId,
       });
@@ -2448,6 +2471,7 @@ function runAction(
           roll: null,
           hidden,
           characterName,
+          who: { speaker: msg.as },
           target: null,
           sceneId: adv.activeSceneId,
           reactions: reactionsFor(reactionCtx(), { roll: null, hidden }, msg.as, slot),

@@ -17,7 +17,9 @@ import {
   type SummonKey,
   type Token,
   type TokenSummon,
+  nameUnknown,
 } from '@vtt/shared';
+import { newTokenKnowledge } from './knowledge';
 import { newId } from './db';
 import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
@@ -118,7 +120,7 @@ function spawnWeapon(
   const name = lang === 'en' ? 'Spiritual Weapon' : 'Spirituelle Waffe';
   ctx.db
     .prepare(
-      'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 1, ?, ?)',
+      'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, knowledge) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 1, ?, ?, ?)',
     )
     .run(
       id,
@@ -130,12 +132,18 @@ function spawnWeapon(
       at.y,
       look.hidden ? 1 : 0,
       look.owner,
+      newTokenKnowledge(ctx.db, ctx.advId, { ownerPlayerId: look.owner }),
     );
   return { tokenId: id, characterId: null as string | null, name };
 }
 
 /** Gruppen-Initiative: W20 + GE-Modifikator der Gestalt. */
-function groupInitiative(ctx: SummonCtx, entryId: string | null, name: string, hidden: boolean) {
+function groupInitiative(
+  ctx: SummonCtx,
+  entryId: string | null,
+  first: { tokenId: string; name: string },
+  hidden: boolean,
+) {
   const dex = (entryId && findEntry(ctx.db, ctx.advId, entryId)?.monster?.abilities[1]) || 10;
   const mod = Math.floor((dex - 10) / 2);
   const roll = rollDice(`1d20${mod < 0 ? mod : `+${mod}`}`, ctx.rng);
@@ -145,7 +153,8 @@ function groupInitiative(ctx: SummonCtx, entryId: string | null, name: string, h
     roll,
     hidden,
     sceneId: ctx.activeSceneId,
-    characterName: name,
+    characterName: first.name,
+    who: { speaker: first.tokenId },
     target: null,
   });
   return roll.total;
@@ -160,7 +169,7 @@ function joinCombat(
   const combat = loadCombat(ctx);
   if (!combat.active || spawned.length === 0) return;
   const follow = SUMMONS[opts.key].initiative === 'caster';
-  const init = follow ? null : groupInitiative(ctx, opts.entryId, spawned[0]!.name, opts.hidden);
+  const init = follow ? null : groupInitiative(ctx, opts.entryId, spawned[0]!, opts.hidden);
   const added: Combatant[] = spawned.map((s) => ({
     id: newId(),
     name: s.name.slice(0, 60),
@@ -238,9 +247,10 @@ function dropCombatant(ctx: ConditionCtx, tokenId: string): void {
 
 /** Beschworene Figur entfernen: Figur, ihr erzeugter Bogen und Kampfeintrag fallen weg. */
 export function removeSummon(ctx: ConditionCtx, tok: Token): void {
+  // Erst aus dem Kampf: Ohne Figur wüsste die Leiste nicht mehr, ob ihr Name bekannt ist.
+  dropCombatant(ctx, tok.id);
   ctx.db.prepare('DELETE FROM tokens WHERE id = ?').run(tok.id);
   ctx.rooms.broadcastRemove(ctx.advId, 'token', tok.id);
-  dropCombatant(ctx, tok.id);
   if (tok.characterId) {
     const sheet = getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId);
     ctx.db.prepare('DELETE FROM characters WHERE id = ?').run(tok.characterId);
@@ -255,6 +265,7 @@ export function removeSummon(ctx: ConditionCtx, tok: Token): void {
     hidden: tok.hidden,
     // Figur ist schon gelöscht.
     sceneId: tok.sceneId,
+    who: { name: nameUnknown(tok) },
     characterName: null,
     target: null,
   });
@@ -352,7 +363,7 @@ function addCompanion(ctx: SummonCtx, msg: Extract<SummonMessage, { type: 'compa
   const [at] = positionsAround(ctx, home, 1);
   const id = newId();
   db.prepare(
-    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, knowledge) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     id,
     advId,
@@ -365,6 +376,7 @@ function addCompanion(ctx: SummonCtx, msg: Extract<SummonMessage, { type: 'compa
     home.hidden ? 1 : 0,
     parent.ownerPlayerId,
     sheet.characterId,
+    newTokenKnowledge(db, advId, parent),
   );
   ctx.compendium.syncTokens(sheet.characterId, id);
 }
@@ -375,9 +387,9 @@ function removeCompanion(ctx: SummonCtx, id: string): void {
   if (!c?.companionOf) throw new ActionError('notFound', { what: 'character' });
   requireOwn(ctx, c.ownerPlayerId);
   for (const t of linkedTokens(db, advId, c.id)) {
+    dropCombatant(ctx, t.id);
     db.prepare('DELETE FROM tokens WHERE id = ?').run(t.id);
     ctx.rooms.broadcastRemove(advId, 'token', t.id);
-    dropCombatant(ctx, t.id);
   }
   db.prepare('DELETE FROM characters WHERE id = ?').run(c.id);
   ctx.rooms.broadcastRemove(advId, 'character', c.id);

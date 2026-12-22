@@ -2685,6 +2685,26 @@ input.init-badge:focus {
   color: var(--gold-hi);
 }
 
+/* Freigegebener Zustand eines Gegners (statt LP) */
+.health-mark {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.35em;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 60%);
+  background: #4fae54;
+}
+.health-mark.hurt {
+  background: #d9a93a;
+}
+.health-mark.bad {
+  background: #cf4030;
+}
+.health-mark.down {
+  background: #57524c;
+}
+
 /* ---------- Tablet/Handy ---------- */
 .map-canvas canvas {
   touch-action: none;

@@ -1,4 +1,5 @@
 import { HISTORY_LIMIT, SENSES, type ClientMessage, type HistoryState } from '@vtt/shared';
+import { keepUnknown } from './knowledge';
 import type { Db } from './db';
 import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
 import { cleanSceneMood } from './sceneMood';
@@ -189,6 +190,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'token.paste':
     case 'prefab.place':
       return msg.sceneId;
+    case 'knowledge.set':
+      return msg.ids.map(tokenScene).find((s) => s !== null) ?? null;
     case 'token.moveMany':
       return msg.moves.map((m) => tokenScene(m.id)).find((s) => s !== null) ?? null;
     case 'token.move':
@@ -306,6 +309,11 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
     keepFloor(row, tokenRow(db, advId, id), entry.tokenScenes.get(id)),
   ]);
   const writes = { ...entry.rows, tokens: tokenRows };
+  keepUnknown(
+    db,
+    advId,
+    tokenRows.flatMap(([id, row]) => (row ? [] : [id])),
+  );
   const inverse: HistoryEntry = {
     sceneId: entry.sceneId,
     lights: entry.lights,

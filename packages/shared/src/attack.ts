@@ -25,6 +25,8 @@ export interface AttackTarget {
   cover?: 'half' | 'threeQuarters';
   /** Schild (Reaktionszauber) wirkte: RK +5, schon in `ac` eingerechnet. */
   shield?: boolean;
+  /** Spieler kennen den Namen nicht (nur Server und SL). */
+  unknown?: boolean;
 }
 
 export interface AttackResult {

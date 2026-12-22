@@ -58,6 +58,7 @@ function startMonster(ctx: CombatCtx, combat: Combat, cur: Combatant, rng: Rng):
           roll,
           hidden: true,
           characterName: cur.name,
+          who: { speaker: cur },
           target: null,
         },
         true,
@@ -106,6 +107,7 @@ export function useLegendary(ctx: CombatCtx, combat: Combat, id: string, option:
     roll: null,
     hidden: ctx.rooms.combatantSecret(ctx.adv.id, c),
     about: c.tokenId ?? c.characterId,
+    who: { name: c },
     characterName: null,
     target: null,
   });
@@ -125,6 +127,7 @@ export function useLair(ctx: CombatCtx, combat: Combat, option: string): Combat 
     i18n: { key: 'logLair', params: { name: c.name, option } },
     roll: null,
     hidden: ctx.rooms.combatantSecret(ctx.adv.id, c),
+    who: { name: c },
     characterName: null,
     target: null,
   });

@@ -1,4 +1,6 @@
 import type { OwnRights, PlayerRights } from './rights';
+import type { Health, NameSlot, TokenKnowledge } from './knowledge';
+import type { DamageDefenses } from './damage';
 import type { ArmorStats } from './armor';
 import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
@@ -51,6 +53,8 @@ export interface Adventure {
   inviteToken?: string;
   /** Was Spieler dürfen (Zeichnen, Lineal, Ping, Tagebuch, Würfeln). */
   rights: PlayerRights;
+  /** Was Spieler über neue Gegner wissen (siehe knowledge.ts); nur SL. */
+  foeKnowledge?: TokenKnowledge;
   /** Spiel angehalten: Figuren der Spieler stehen still (siehe `pause.ts`). */
   paused: boolean;
 }
@@ -172,6 +176,14 @@ export interface Token {
   hpTemp: number | null;
   /** Lebenspunkte auch Spielern zeigen. */
   hpVisible: boolean;
+  /** Was Spieler über die Figur wissen (siehe knowledge.ts); fehlt = Voreinstellung. Nur SL. */
+  knowledge?: TokenKnowledge;
+  /** Freigegebener Zustand statt LP-Zahlen (nur Spieleransicht). */
+  health?: Health;
+  /** Freigegebene Rüstungsklasse (nur Spieleransicht). */
+  ac?: number;
+  /** Freigegebene Resistenzen, Immunitäten, Verwundbarkeiten (nur Spieleransicht). */
+  defenses?: DamageDefenses;
   conditions: Condition[];
   /** Gesperrt: niemand zieht die Figur versehentlich (SL entsperrt). */
   locked: boolean;
@@ -450,6 +462,8 @@ export interface Message {
   reroll?: string[];
   /** Angewendeter Schaden bzw. Heilung, zurücknehmbar. */
   hp?: HpLog | null;
+  /** Stellen mit Namen, die Spieler beim Entstehen nicht kannten (nur Server und SL). */
+  masked?: NameSlot[];
 }
 
 /** Schaden (`delta` < 0, nach Abwehr) oder Heilung an einer Figur. */
@@ -461,6 +475,8 @@ export interface HpLogTarget {
   owner?: string;
   /** TP der Figur sind für alle sichtbar (nur Server und SL). */
   open?: boolean;
+  /** Spieler kennen den Namen nicht (nur Server und SL). */
+  unknown?: boolean;
 }
 
 export interface HpLog {

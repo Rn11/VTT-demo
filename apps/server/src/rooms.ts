@@ -29,12 +29,14 @@ import { belowFor, type BelowSource } from './below';
 import type { Db } from './db';
 import { coGmKey } from './coGm';
 import { exploreScene, loadExplored } from './explored';
+import { linkedTokens } from './hplink';
 import { loadMacros } from './macros';
 import {
   allScenes,
   getAdventure,
   getOne,
   loadAdventureData,
+  toCharacter,
   toHandout,
   toPlayer,
   toScene,
@@ -45,6 +47,7 @@ import {
   buildSnapshot,
   combatTokenCheck,
   tokenDownCheck,
+  tokenUnknownCheck,
   visibleCombat,
   visibleEntity,
   visibleMessage,
@@ -423,6 +426,7 @@ export class Rooms {
       (id) => getOne(this.db, 'scenes', toScene, id, adventureId),
       (scene) => this.sceneTokens(adventureId, scene.id),
       (id) => getOne(this.db, 'handouts', toHandout, id, adventureId),
+      (id) => getOne(this.db, 'characters', toCharacter, id, adventureId),
     );
   }
 
@@ -471,7 +475,21 @@ export class Rooms {
         } as ServerMessage);
       else this.send(c, { type: 'remove', kind, id: item.id });
     }
+    if (kind === 'character') this.refreshKnown(adventureId, item.id, ctx);
     this.afterChange(adventureId, kind);
+  }
+
+  /** Bogen geändert: freigegebene RK und Abwehr seiner Figuren bei den Spielern nachziehen. */
+  private refreshKnown(adventureId: string, characterId: string, ctx: VisibilityContext): void {
+    const tokens = linkedTokens(this.db, adventureId, characterId).filter(
+      (t) => t.ownerPlayerId === null && (t.knowledge?.ac || t.knowledge?.defense),
+    );
+    for (const t of tokens)
+      for (const c of this.connections(adventureId)) {
+        if (c.viewer.role !== 'player') continue;
+        const item = visibleEntity(c.viewer, 'token', t, ctx);
+        if (item) this.send(c, { type: 'upsert', kind: 'token', item });
+      }
   }
 
   /**
@@ -491,6 +509,7 @@ export class Rooms {
       else if (visibleEntity(c.viewer, kind, before, ctx))
         this.send(c, { type: 'remove', kind, id: after.id });
     }
+    if (kind === 'character') this.refreshKnown(adventureId, after.id, ctx);
     this.afterChange(adventureId, kind);
   }
 
@@ -594,10 +613,17 @@ export class Rooms {
     const ctx = this.visibilityContext(adventureId);
     const tokens = this.allTokens(adventureId, combat);
     const down = tokenDownCheck(tokens);
+    const unknown = tokenUnknownCheck(tokens);
     for (const c of this.connections(adventureId))
       this.send(c, {
         type: 'combat',
-        state: visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx), down),
+        state: visibleCombat(
+          c.viewer,
+          combat,
+          combatTokenCheck(c.viewer, tokens, ctx),
+          down,
+          unknown,
+        ),
       });
   }
 
@@ -653,9 +679,16 @@ export class Rooms {
     const ctx = this.visibilityContext(adventureId);
     const tokens = this.allTokens(adventureId, combat);
     const down = tokenDownCheck(tokens);
+    const unknown = tokenUnknownCheck(tokens);
     for (const c of this.connections(adventureId)) {
       if (c.viewer.role !== 'player') continue;
-      const state = visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx), down);
+      const state = visibleCombat(
+        c.viewer,
+        combat,
+        combatTokenCheck(c.viewer, tokens, ctx),
+        down,
+        unknown,
+      );
       if (this.sentCombat.get(c) !== JSON.stringify(state)) this.send(c, { type: 'combat', state });
     }
   }

@@ -71,6 +71,8 @@ export interface SaveTarget {
   defense?: Defense;
   /** Misslungen, per legendärer Resistenz doch bestanden. */
   legendary?: boolean;
+  /** Spieler kennen den Namen nicht (nur Server und SL). */
+  unknown?: boolean;
 }
 
 export interface SaveResult extends SaveEffect {

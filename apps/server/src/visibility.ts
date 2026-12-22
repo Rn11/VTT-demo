@@ -1,4 +1,5 @@
 import type {
+  Character,
   HpLog,
   CheckResult,
   CheckTarget,
@@ -37,7 +38,10 @@ import {
   playerDoors,
   playerWalls,
   stripMonsterState,
+  nameUnknown,
+  UNKNOWN_NAME,
 } from '@vtt/shared';
+import { hideUnknown, knownToken } from './knowledge';
 import type { AdventureData } from './repo';
 import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
@@ -88,12 +92,16 @@ export interface VisibilityContext {
   sight: (playerId: string, eyes?: string) => PlayerSight | null;
   /** Handout zur Prüfung verknüpfter Kartennotizen (null = unbekannt, Verknüpfung entfällt). */
   handout: (id: string) => Handout | null;
+  /** Bogen einer Figur für freigegebene RK und Abwehr (null = nichts verraten). */
+  sheet: (id: string) => Character | null;
 }
 
 type LoadHandout = VisibilityContext['handout'];
+type LoadSheet = VisibilityContext['sheet'];
 
 /** Ohne Lader gilt jedes Handout als unbekannt: im Zweifel nichts verraten. */
 const NO_HANDOUTS: LoadHandout = () => null;
+const NO_SHEETS: LoadSheet = () => null;
 
 /**
  * Sichtbarkeit für eine Szene samt Dunkelheit (alle Spieler auf dieser Szene). Figuren werden
@@ -105,6 +113,7 @@ export function visibilityContext(
   scene: Scene | null,
   loadTokens: () => readonly Token[],
   handout: LoadHandout = NO_HANDOUTS,
+  sheet: LoadSheet = NO_SHEETS,
 ): VisibilityContext {
   const sights = new Map<string, PlayerSight>();
   let tokens: readonly Token[] | null = null;
@@ -112,6 +121,7 @@ export function visibilityContext(
     sceneOf: () => activeSceneId,
     fogOf: () => scene?.fog ?? null,
     handout,
+    sheet,
     sight: (playerId, eyes = playerId) => {
       if (!scene) return null;
       let s = sights.get(eyes);
@@ -134,6 +144,7 @@ export function splitVisibilityContext(
   loadScene: (sceneId: string) => Scene | null,
   loadTokens: (scene: Scene) => readonly Token[],
   handout: LoadHandout = NO_HANDOUTS,
+  sheet: LoadSheet = NO_SHEETS,
 ): VisibilityContext {
   const perScene = new Map<string | null, VisibilityContext>();
   const forPlayer = (playerId: string): VisibilityContext => {
@@ -149,6 +160,7 @@ export function splitVisibilityContext(
   return {
     sceneOf,
     handout,
+    sheet,
     fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
     sight: (playerId, eyes) => forPlayer(playerId).sight(playerId, eyes),
   };
@@ -193,7 +205,7 @@ export function visibleEntity<K extends EntityKind>(
   switch (kind) {
     case 'adventure': {
       // Aktive Szene je Spieler: bei aufgeteilter Gruppe die eigene.
-      const { inviteToken: _hidden, ...rest } = item as Adventure;
+      const { inviteToken: _hidden, foeKnowledge: _foes, ...rest } = item as Adventure;
       return { ...rest, activeSceneId: ctx.sceneOf(viewer.playerId) } as EntityMap[K];
     }
     case 'player': {
@@ -280,11 +292,12 @@ export function visibleEntity<K extends EntityKind>(
         characterId: null,
         ...(own ? {} : NO_SENSES),
       };
-      return (
+      const open =
         (own && !viewer.spectator) || t.hpVisible
           ? shown
-          : { ...shown, hp: null, hpMax: null, hpTemp: null }
-      ) as EntityMap[K];
+          : { ...shown, hp: null, hpMax: null, hpTemp: null };
+      // Name, Bild, Zustand, RK und Abwehr von Gegnern nur, soweit freigegeben.
+      return knownToken(t, open, ctx.sheet) as EntityMap[K];
     }
     case 'handout': {
       const h = item as EntityMap['handout'];
@@ -354,6 +367,12 @@ function visibleHp(
 
 export function visibleMessage(viewer: Viewer, stored: Message): Message | null {
   if (viewer.role === 'gm') return stored;
+  const m = playerMessage(viewer, stored);
+  return m && hideUnknown(m);
+}
+
+/** Nachricht für Spieler, noch mit den echten Namen. */
+function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   // Wer mitliest, verrät, wohin die SL andere geschickt hat: Feld bleibt beim SL.
   const { audience, ...raw } = stored;
   if (raw.authorId !== viewer.playerId) {
@@ -429,10 +448,15 @@ export function visibleCombat(
   combat: Combat,
   seesToken: (tokenId: string) => boolean = () => true,
   isDown: (tokenId: string) => boolean = () => false,
+  isUnknown: (c: Combatant) => boolean = () => false,
 ): Combat {
   if (viewer.role === 'gm') return combat;
   const combatants = combat.combatants
     .filter((c) => !c.hidden && (!c.tokenId || seesToken(c.tokenId)))
+    // Namen, die Spieler nicht kennen.
+    .map(({ unknown: _u, ...c }) =>
+      isUnknown({ ...c, unknown: _u }) ? { ...c, name: UNKNOWN_NAME } : c,
+    )
     // Aufladung und legendäre Vorräte bleiben SL-Wissen.
     .map(stripMonsterState)
     // Wem ein Eintrag folgt, verrät NSC-IDs: Reihenfolge reicht.
@@ -481,6 +505,15 @@ function visibleTurn(
 export function tokenDownCheck(tokens: readonly Token[]): (tokenId: string) => boolean {
   const down = new Set(tokens.filter((t) => t.hp === 0).map((t) => t.id));
   return (id) => down.has(id);
+}
+
+/** Prüft für `visibleCombat`, ob Spieler den Namen nicht kennen (gelöschte Figur: Vermerk). */
+export function tokenUnknownCheck(tokens: readonly Token[]): (c: Combatant) => boolean {
+  const byId = new Map(tokens.map((t) => [t.id, t]));
+  return (c) => {
+    const t = c.tokenId ? byId.get(c.tokenId) : undefined;
+    return t ? nameUnknown(t) : c.unknown === true;
+  };
 }
 
 /** Prüft für `visibleCombat`, ob der Betrachter eine Figur sieht (fehlende oder Spieler-Figur: ja). */
@@ -540,6 +573,7 @@ export function buildSnapshot(
     (id) => data.scenes.find((s) => s.id === id) ?? null,
     (scene) => data.tokens.filter((t) => t.sceneId === scene.id),
     (id) => data.handouts.find((h) => h.id === id) ?? null,
+    (id) => data.characters.find((c) => c.id === id) ?? null,
   );
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
@@ -580,6 +614,7 @@ export function buildSnapshot(
       data.adventure.combat,
       combatTokenCheck(viewer, data.tokens, ctx),
       tokenDownCheck(data.tokens),
+      tokenUnknownCheck(data.tokens),
     ),
     time: viewer.role === 'gm' ? data.adventure.time : gameTimeForPlayer(data.adventure.time),
     calendar:

@@ -9,7 +9,9 @@ import {
   type Rng,
   type Token,
   buffSaveTerm,
+  nameUnknown,
 } from '@vtt/shared';
+import { isUnknown } from './knowledge';
 import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
 import { buffsOf, clearBuffs } from './buffs';
@@ -68,6 +70,8 @@ interface Caster {
   conditions: readonly Condition[];
   /** Ohne Spielerbezug unsichtbar (NSC-Bogen ohne Figur, verdeckte Figur). */
   secret: boolean;
+  /** Spieler kennen den Namen nicht (vorab: Die Figur kann mit der Beschwörung verschwinden). */
+  unknown: boolean;
 }
 
 /** Wirker aus Sprecher-ID (Bogen oder – SL – Figur); null = unbekannt. */
@@ -78,7 +82,16 @@ function casterOf(ctx: ConditionCtx, id: string): Caster | null {
   if (ch) {
     const tokens = linkedTokens(db, advId, ch.id);
     const secret = !ch.ownerPlayerId && tokens.every((t) => isSecret(ctx, t));
-    return { key: ch.id, name: ch.name, sheet: true, tokens, conditions: ch.conditions, secret };
+    const unknown = isUnknown(db, advId, ch.id);
+    return {
+      key: ch.id,
+      name: ch.name,
+      sheet: true,
+      tokens,
+      conditions: ch.conditions,
+      secret,
+      unknown,
+    };
   }
   if (!tok) return null;
   const secret = isSecret(ctx, tok);
@@ -89,6 +102,7 @@ function casterOf(ctx: ConditionCtx, id: string): Caster | null {
     tokens: [tok],
     conditions: tok.conditions,
     secret,
+    unknown: nameUnknown(tok),
   };
 }
 
@@ -242,6 +256,7 @@ export function endConcentration(
     about: figureId,
     // Einzelne Figur kann schon weg sein (Beschwörung endete mit).
     ...(caster.tokens.length === 1 ? { sceneId: caster.tokens[0]!.sceneId } : {}),
+    who: { name: caster.unknown },
     characterName: null,
     target: null,
   });
@@ -298,6 +313,7 @@ export function concentrationDamage(
     hidden: caster.secret,
     about: targetId,
     characterName: caster.name,
+    who: { speaker: caster.unknown, name: caster.unknown },
     target: null,
   });
   if (!ok) endConcentration(ctx, caster.key, 'failed', targetId);
