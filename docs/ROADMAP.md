@@ -517,8 +517,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 140. **[+] Was Spieler über Gegner wissen:** statt LP-Zahlen auf Wunsch nur „unverletzt / angeschlagen / schwer verletzt“; SL gibt
      Bild, Name, RK oder Abwehr eines Monsters einzeln frei, bis dahin „Unbekannt“. (D&D Beyond Monster Reveals, Owlbear Token
      Anonymizer, Foundry Health Estimate) `FI` `SI`
-141. **[+] Zug verzögern, Hort und Verstärkung:** Zug nach hinten schieben (einfache Hausregel, SL schaltet frei), Hortaktion bei
+141. ✓ **[+] Zug verzögern, Hort und Verstärkung:** Zug nach hinten schieben (einfache Hausregel, SL schaltet frei), Hortaktion bei
      Initiative 20, Begegnung in Wellen (Verstärkung ab Runde X). (Fantasy Grounds, Foundry) `KF`
+     Umgesetzt: Verzögern hinter den Nächsten (Schalter der SL), „Hort“ als eigener Platz bei 20 mit Aktionen aus dem Bogen,
+     Begegnungsgruppen „ab Runde X“ treffen von selbst ein.
 142. **[+] Als App auf dem Handy:** auf den Startbildschirm legen, Vollbild, Bildschirm bleibt an, Hinweis „Du bist am Zug“ und
      „Probe offen“ mit Ton/Vibration oder Browser-Meldung, solange der Tisch offen ist. Kein Push-Dienst. (Roll20 Companion) `OB`
 143. **[+] Gegenstände weitergeben:** aus dem eigenen Bogen an einen anderen Charakter oder die Gruppe geben, Empfänger nimmt an;

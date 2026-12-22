@@ -17,7 +17,25 @@ export interface EncounterGroup {
   hidden: boolean;
   /** Bild der Figuren (Porträt); null = keins. */
   assetId: string | null;
+  /** Verstärkung: kommt erst ab dieser Runde; fehlt = von Anfang an. */
+  fromRound?: number;
 }
+
+/** Verstärkung, die im laufenden Kampf noch aussteht. Nur die Spielleitung sieht sie. */
+export interface Reinforcement {
+  id: string;
+  /** Runde, zu deren Beginn sie eintrifft. */
+  round: number;
+  sceneId: string;
+  group: EncounterGroup;
+  /** Sprache der Figurennamen und Bögen. */
+  lang?: 'de' | 'en';
+}
+
+/** Späteste Runde für Verstärkung. */
+export const MAX_WAVE_ROUND = 20;
+
+export const isWave = (g: Pick<EncounterGroup, 'fromRound'>): boolean => (g.fromRound ?? 1) > 1;
 
 /** Vorbereitete Begegnung einer Szene. Nur die Spielleitung sieht sie. */
 export interface Encounter {
@@ -50,6 +68,7 @@ export const encounterGroupSchema = z.object({
   formation: z.enum(FORMATIONS),
   hidden: z.boolean(),
   assetId: id.nullable(),
+  fromRound: z.number().int().min(1).max(MAX_WAVE_ROUND).optional(),
 });
 
 /** Gruppen einer Begegnung (höchstens `MAX_ENCOUNTER_MONSTERS` Monster insgesamt). */
@@ -72,6 +91,12 @@ export const encounterMessages = [
     groups: encounterGroupsSchema.optional(),
   }),
   z.object({ type: z.literal('encounter.delete'), id }),
+  /** Ausstehende Verstärkung sofort holen oder absagen. */
+  z.object({
+    type: z.literal('encounter.reinforce'),
+    id,
+    action: z.enum(['now', 'cancel']),
+  }),
   /** Figuren setzen, in den Kampf aufnehmen, Initiative würfeln, Kampf beginnen. */
   z.object({ type: z.literal('encounter.start'), id, lang: z.enum(['de', 'en']).optional() }),
 ] as const;

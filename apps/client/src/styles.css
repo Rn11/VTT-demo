@@ -4018,6 +4018,21 @@ button {
   width: 4em;
   flex: 0 0 auto;
 }
+.encounter-groups .wave {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.reinforcements ul {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .encounter-groups select {
   width: auto;
   flex: 1 1 6em;

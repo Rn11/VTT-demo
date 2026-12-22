@@ -432,9 +432,11 @@ export function visibleCombat(
       return rest;
     });
   const currentId = visibleTurn(combat, combatants, isDown);
-  if (currentId !== null) return { ...combat, currentId, combatants };
+  // Ausstehende Verstärkung bleibt SL-Wissen.
+  const { reinforcements: _r, ...open } = combat;
+  if (currentId !== null) return { ...open, currentId, combatants };
   // Verdeckter Zug: Der Zeitstempel verriete, wie viele Verdeckte nacheinander handeln.
-  const { turnStartedAt: _t, ...rest } = combat;
+  const { turnStartedAt: _t, ...rest } = open;
   return { ...rest, currentId, combatants };
 }
 

@@ -379,6 +379,10 @@ export const de = {
   logDownloadHint: 'Ganzes Protokoll als Markdown-Datei herunterladen (nur, was du sehen darfst)',
   logRechargeOk: '{ability}: aufgeladen.',
   logRechargeNo: '{ability}: lädt noch.',
+  logLair: '{name}: Hortaktion – {option}',
+  logDelay: '{name}: Zug verzögert.',
+  logReinforce: 'Verstärkung trifft ein: {name}',
+  logReinforceFailed: 'Verstärkung entfällt: Szene oder Monster fehlt oder der Kampf ist voll.',
   logLegendary: '{name}: legendäre Aktion – {option}',
   rechargeWait: 'Verbraucht – lädt zu Zugbeginn per W6 wieder auf.',
   areaPick:
@@ -1647,7 +1651,25 @@ export const de = {
     'Zählt zu Beginn jedes Zugs dieser Figur eine Runde herunter und endet dann von selbst.',
   combatActAs: 'Als {name} würfeln und sprechen (Protokoll)',
   combatOnTurn: 'am Zug',
-  combatSettings: 'Gruppen, Timer, Überraschung',
+  combatSettings: 'Gruppen, Timer, Hort, Überraschung',
+  delayTurns: 'Zug verzögern erlauben (Hausregel)',
+  delayTurnsHint:
+    'Wer am Zug ist und noch nichts getan hat, darf seinen Zug hinter den Nächsten schieben. Die neue Initiative bleibt.',
+  delayTurn: 'Verzögern',
+  delayTurnHint: 'Zug hinter den Nächsten schieben (nur, solange du noch nichts getan hast)',
+  lairName: 'Hort',
+  lairToggle: 'Hortaktion bei Initiative {n}',
+  lairHint:
+    'Eigener Platz in der Reihenfolge, nach allen mit gleicher Initiative. Zuerst verdeckt; mit dem Auge aufdecken.',
+  lairPick: 'Hortaktion wählen',
+  lairActionHint: 'Hortaktion ansagen und passende Wirkung würfeln',
+  lairRepeatHint: 'Letzte Runde schon genutzt – nicht zweimal hintereinander.',
+  lairNoOptions:
+    'Knöpfe erscheinen, wenn im Bogen eines Monsters eine Zeile steht wie „Hortaktionen: Lavafontäne; Beben; Giftwolke“.',
+  reinforcements: 'Verstärkung',
+  reinforceNow: 'Jetzt',
+  reinforceNowHint: 'Sofort aufstellen und in den Kampf aufnehmen',
+  reinforceCancel: 'Absagen',
   combatGroupNpcs: 'Gleichartige NSC gruppieren',
   combatGroupHint:
     'NSC mit gleichem Namen (ohne Nummer) und gleicher Haltung würfeln einmal Initiative und handeln in einem gemeinsamen Zug.',
@@ -1905,6 +1927,9 @@ export const de = {
   encounterAddMonster: 'Monster hinzufügen …',
   encounterCount: 'Anzahl',
   encounterFormation: 'Aufstellung',
+  encounterFromRound: 'ab Runde',
+  encounterFromRoundHint:
+    'Verstärkung: trifft zu Beginn dieser Runde ein (gezählt ab dem Start der Begegnung). 1 = von Anfang an.',
   formationCluster: 'Haufen',
   formationLine: 'Reihe',
   formationCircle: 'Kreis',

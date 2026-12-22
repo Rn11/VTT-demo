@@ -721,6 +721,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'reaction.cast',
   'combat.roll',
   'combat.next',
+  'combat.delay',
   'combat.dash',
   'combat.economy',
   'combat.standard',

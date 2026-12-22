@@ -1,20 +1,27 @@
 import {
   MAX_COMBATANTS,
   MAX_ENCOUNTERS,
+  baseName,
   encounterMonsterCount,
   formationOffsets,
+  isWave,
   type ClientMessage,
   type Combat,
   type Encounter,
   type EncounterGroup,
+  type Reinforcement,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
 import { getOne, toEncounter, toScene } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
-import { ActionError } from './actions';
+import { ActionError, type NewMessage } from './actions';
+import { saveCombat } from './combat';
 import { findEntry, monsterEntrySize, spawnMonster, type CompendiumCtx } from './compendium';
+
+/** Höchstzahl ausstehender Verstärkungen je Kampf. */
+const MAX_REINFORCEMENTS = 50;
 
 export type EncounterMessage = Extract<ClientMessage, { type: `encounter.${string}` }>;
 
@@ -28,6 +35,7 @@ export interface EncounterCtx {
   combatAction: (msg: Extract<ClientMessage, { type: `combat.${string}` }>) => void;
   /** Aktueller Kampfstand (nach vorherigen Schritten). */
   combat: () => Combat;
+  post: (m: NewMessage) => void;
 }
 
 const notFound = (): never => {
@@ -47,23 +55,23 @@ export function groupPositions(
   }));
 }
 
-function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: 'de' | 'en' | undefined): void {
+type JoinEntry = Extract<ClientMessage, { type: 'combat.add' }>['entries'][number];
+type Lang = 'de' | 'en' | undefined;
+
+/** Figuren der Gruppen setzen. Erst alles prüfen, dann setzen: keine halbe Begegnung. */
+function placeGroups(
+  ctx: EncounterCtx,
+  sceneId: string,
+  groups: readonly EncounterGroup[],
+  lang: Lang,
+): JoinEntry[] {
   const { db, advId } = ctx;
-  const scene = getOne(db, 'scenes', toScene, enc.sceneId, advId);
+  const scene = getOne(db, 'scenes', toScene, sceneId, advId);
   if (!scene) throw new ActionError('notFound', { what: 'scene' });
-  const total = encounterMonsterCount(enc.groups);
-  if (total === 0) throw new ActionError('encounterEmpty');
-  if (ctx.combat().combatants.length + total > MAX_COMBATANTS)
+  if (ctx.combat().combatants.length + encounterMonsterCount(groups) > MAX_COMBATANTS)
     throw new ActionError('tooManyCombatants');
-  // Erst alles prüfen, dann setzen: keine halbe Begegnung bei gelöschtem Eintrag.
-  const sizes = enc.groups.map((g) => {
-    const e = findEntry(db, advId, g.entryId);
-    if (!e) throw new ActionError('notFound', { what: 'compendium' });
-    const size = monsterEntrySize(e);
-    if (size === null) throw new ActionError('notAMonster');
-    return size;
-  });
-  const entries = enc.groups.flatMap((g, i) =>
+  const sizes = groups.map((g) => groupSize(ctx, g));
+  return groups.flatMap((g, i) =>
     groupPositions(g, scene.gridSize, sizes[i]!).map((p) => {
       const s = spawnMonster(ctx.compendium, {
         entryId: g.entryId,
@@ -84,6 +92,20 @@ function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: 'de' | 'en' | u
       };
     }),
   );
+}
+
+/** Figurengröße der Gruppe; Fehler, wenn der Eintrag fehlt oder kein Monster ist. */
+function groupSize(ctx: EncounterCtx, g: EncounterGroup): number {
+  const e = findEntry(ctx.db, ctx.advId, g.entryId);
+  if (!e) throw new ActionError('notFound', { what: 'compendium' });
+  const size = monsterEntrySize(e);
+  if (size === null) throw new ActionError('notAMonster');
+  return size;
+}
+
+/** Gesetzte Figuren in den Kampf aufnehmen und ihre Initiative würfeln. */
+function joinCombat(ctx: EncounterCtx, entries: JoinEntry[]): void {
+  if (entries.length === 0) return;
   ctx.combatAction({ type: 'combat.add', entries });
   const tokenIds = new Set(entries.map((e) => e.tokenId));
   // Wer zu einer Gruppe stieß, hat deren Initiative schon: nicht neu würfeln.
@@ -92,8 +114,92 @@ function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: 'de' | 'en' | u
     .combatants.filter((c) => c.tokenId && tokenIds.has(c.tokenId) && c.initiative === null)
     .map((c) => c.id);
   if (ids.length > 0) ctx.combatAction({ type: 'combat.roll', ids });
+}
+
+function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: Lang): void {
+  if (encounterMonsterCount(enc.groups) === 0) throw new ActionError('encounterEmpty');
+  const now = enc.groups.filter((g) => !isWave(g));
+  const waves = enc.groups.filter(isWave);
+  const before = ctx.combat();
+  if (now.length === 0 && before.combatants.length === 0) throw new ActionError('encounterNoStart');
+  // Fehlende Einträge jetzt melden, nicht erst mitten im Kampf.
+  for (const g of waves) groupSize(ctx, g);
+  const pending = before.reinforcements ?? [];
+  if (pending.length + waves.length > MAX_REINFORCEMENTS)
+    throw new ActionError('tooManyCombatants');
+  joinCombat(ctx, placeGroups(ctx, enc.sceneId, now, lang));
   // Läuft schon ein Kampf, stoßen die Monster nur dazu.
   if (!ctx.combat().active) ctx.combatAction({ type: 'combat.start' });
+  if (waves.length === 0) return;
+  const combat = ctx.combat();
+  const added = waves.map((group) => ({
+    id: newId(),
+    // „Ab Runde 3“ zählt ab dem Start der Begegnung.
+    round: combat.round + group.fromRound! - 1,
+    sceneId: enc.sceneId,
+    group,
+    ...(lang ? { lang } : {}),
+  }));
+  setPending(ctx, [...pending, ...added]);
+}
+
+function setPending(ctx: EncounterCtx, list: readonly Reinforcement[]): void {
+  const { reinforcements: _r, ...combat } = ctx.combat();
+  const reinforcements = list.toSorted((a, b) => a.round - b.round);
+  saveCombat(ctx.db, ctx.rooms, ctx.advId, {
+    ...combat,
+    ...(reinforcements.length ? { reinforcements } : {}),
+  });
+}
+
+/** Verstärkung meldet sich im Protokoll; verdeckt, sobald Spieler eine der Figuren nicht sehen. */
+function logArrival(ctx: EncounterCtx, entries: readonly JoinEntry[]): void {
+  const name = `${baseName(entries[0]!.name)} ×${entries.length}`;
+  ctx.post({
+    kind: 'system',
+    text: `Verstärkung trifft ein: ${name}`,
+    i18n: { key: 'logReinforce', params: { name } },
+    roll: null,
+    hidden: entries.some((e) => ctx.rooms.combatantSecret(ctx.advId, e)),
+    characterName: null,
+    target: null,
+  });
+}
+
+function arrive(ctx: EncounterCtx, r: Reinforcement): void {
+  const entries = placeGroups(ctx, r.sceneId, [r.group], r.lang);
+  joinCombat(ctx, entries);
+  logArrival(ctx, entries);
+}
+
+/**
+ * Verstärkung, die bis Runde `round` fällig ist, setzen. Was nicht mehr geht (Szene oder Monster
+ * gelöscht, Kampf voll), entfällt mit Hinweis an die SL: Der Zugwechsel darf daran nicht hängen.
+ */
+export function arriveDue(ctx: EncounterCtx, round: number): void {
+  const pending = ctx.combat().reinforcements ?? [];
+  const due = pending.filter((r) => r.round <= round);
+  if (due.length === 0) return;
+  setPending(
+    ctx,
+    pending.filter((r) => r.round > round),
+  );
+  for (const r of due) {
+    try {
+      arrive(ctx, r);
+    } catch (e) {
+      if (!(e instanceof ActionError)) throw e;
+      ctx.post({
+        kind: 'system',
+        text: 'Verstärkung entfällt: Szene oder Monster fehlt oder der Kampf ist voll.',
+        i18n: { key: 'logReinforceFailed', params: {} },
+        roll: null,
+        hidden: true,
+        characterName: null,
+        target: null,
+      });
+    }
+  }
 }
 
 export function handleEncounter(ctx: EncounterCtx, msg: EncounterMessage): void {
@@ -132,6 +238,18 @@ export function handleEncounter(ctx: EncounterCtx, msg: EncounterMessage): void 
       const enc = own(msg.id);
       db.prepare('DELETE FROM encounters WHERE id = ?').run(msg.id);
       rooms.broadcastRemoveVisible(advId, 'encounter', enc);
+      return;
+    }
+    case 'encounter.reinforce': {
+      const pending = ctx.combat().reinforcements ?? [];
+      const r = pending.find((x) => x.id === msg.id);
+      if (!r) throw new ActionError('notFound', { what: 'reinforcement' });
+      // Erst setzen: Geht es nicht, bleibt die Verstärkung angekündigt.
+      if (msg.action === 'now') arrive(ctx, r);
+      setPending(
+        ctx,
+        pending.filter((x) => x.id !== r.id),
+      );
       return;
     }
     case 'encounter.start':
