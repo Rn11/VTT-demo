@@ -1,4 +1,5 @@
 import type {
+  HpLog,
   CheckResult,
   CheckTarget,
   Adventure,
@@ -317,6 +318,20 @@ function visibleReactions(viewer: Extract<Viewer, { role: 'player' }>, m: Messag
   return { ...m, reactions: { ...rest, offers, ...(mine && level ? { level } : {}) } };
 }
 
+/** TP-Änderung: Spieler lesen nur Figuren, deren TP sie sehen; zurücknehmen nur eigene Einträge. */
+function visibleHp(
+  viewer: Extract<Viewer, { role: 'player' }>,
+  { targets, source: _source, undo, ...log }: HpLog,
+  mine: boolean,
+): HpLog | null {
+  const own = (owner: string | undefined) => owner === viewer.playerId && !viewer.spectator;
+  const shown = targets
+    .filter((x) => mine || x.open || own(x.owner))
+    .map(({ tokenId, name, delta }) => ({ tokenId, name, delta }));
+  if (!shown.length) return null;
+  return { ...log, targets: shown, ...(undo && mine ? { undo } : {}) };
+}
+
 export function visibleMessage(viewer: Viewer, stored: Message): Message | null {
   if (viewer.role === 'gm') return stored;
   // Wer mitliest, verrät, wohin die SL andere geschickt hat: Feld bleibt beim SL.
@@ -377,6 +392,10 @@ export function visibleMessage(viewer: Viewer, stored: Message): Message | null 
     return { ...m, save: { ...m.save, targets } };
   }
   if (m.check) return { ...m, check: visibleCheck(m.check) };
+  if (m.hp) {
+    const hp = visibleHp(viewer, m.hp, mine);
+    return hp && { ...m, hp };
+  }
   return m;
 }
 

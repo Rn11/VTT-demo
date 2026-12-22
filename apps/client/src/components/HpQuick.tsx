@@ -35,6 +35,8 @@ export function applyHp(
   amount: number,
   change: HpChange,
   damageType?: DamageType,
+  /** Zauber im Protokoll, dessen Schaden das ist. */
+  source?: string,
 ): void {
   const delta = hpDelta(amount, change);
   if (!ids.length || delta === 0) return;
@@ -43,6 +45,7 @@ export function applyHp(
     ids,
     delta,
     ...(damageType && delta < 0 ? { damageType } : {}),
+    ...(source ? { source } : {}),
   });
 }
 
@@ -52,12 +55,15 @@ export function HpButtons({
   amount,
   compact = false,
   damageType,
+  source,
 }: {
   ids: string[];
   amount: number | null;
   compact?: boolean;
   /** Schadensart (Server rechnet Abwehr je Ziel ein). */
   damageType?: DamageType;
+  /** Nachricht im Protokoll, aus der der Schaden stammt. */
+  source?: string;
 }) {
   const ok = ids.length > 0 && amount !== null && amount > 0;
   return (
@@ -71,7 +77,7 @@ export function HpButtons({
           aria-label={compact ? t(hint, { n: String(ids.length) }) : undefined}
           disabled={!ok}
           data-testid={`hp-${change}`}
-          onClick={() => ok && applyHp(ids, amount, change, damageType)}
+          onClick={() => ok && applyHp(ids, amount, change, damageType, source)}
         >
           {compact ? (change === 'half' ? `½ ${amount}` : `${sign}${amount}`) : t(label)}
         </button>

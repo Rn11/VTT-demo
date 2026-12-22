@@ -442,6 +442,7 @@ label.check {
   color: var(--muted);
   border-radius: 4px;
   padding: 0 4px;
+  white-space: nowrap;
 }
 
 /* Holz-Karten mit goldener Haarlinie */
@@ -609,7 +610,7 @@ label.check {
   }
 }
 /* Mittlere Breite: nur Symbole, damit die Namen der Mitspieler Platz haben. */
-@media (min-width: 1101px) and (max-width: 1600px) {
+@media (min-width: 701px) and (max-width: 1600px) {
   .topbar .wide-label {
     position: absolute;
     width: 1px;
@@ -688,9 +689,6 @@ label.check {
   .topbar-status:has(.game-time [aria-expanded='true']) > * {
     flex-shrink: 1;
     max-width: 100%;
-  }
-  .topbar-status .game-time:has([aria-expanded='true']) {
-    border-radius: 10px;
   }
 }
 .topbar > strong {
@@ -925,6 +923,11 @@ kbd {
   color: #f3e6c8;
   font-size: 0.85rem;
 }
+/* Aufgeklappt oft mehrzeilig: Pillenform schnitte Text und Knöpfe an. */
+.game-time:has([aria-expanded='true']) {
+  padding-block: 5px;
+  border-radius: 10px;
+}
 .game-time-form {
   display: flex;
   flex-wrap: wrap;
@@ -942,6 +945,7 @@ kbd {
   min-height: 0;
   background: none;
   border: none;
+  box-shadow: none;
   color: inherit;
   font: inherit;
   font-weight: 700;
@@ -1406,6 +1410,46 @@ button.clock-face {
   font-size: 1.05rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* Angewendeter Schaden bzw. Heilung mit „Zurücknehmen“ */
+.hp-log {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+}
+.hp-log-list {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.hp-log-list.undone {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+/* Inspiration, Glücksmarke */
+.luck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.luck-actions button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.luck-tag {
+  margin-left: 6px;
+  color: var(--parch-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.party-luck {
+  align-self: flex-start;
 }
 .hidden-note {
   margin-top: 4px;
@@ -2916,6 +2960,29 @@ button {
   transition: none !important;
 }
 
+/* Niedrige Karte (Handy, Tablet, kurzes Fenster): Leiste der SL (viele Knöpfe) mehrspaltig,
+   sonst verschwinden die obersten Werkzeuge unter Uhr und Kampfleiste. */
+@media (max-width: 900px), (max-height: 760px) {
+  .table-main {
+    --rail-cols: 2;
+  }
+  .map-rail:has(> .rail-btn:nth-of-type(7)) {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(var(--rail-cols), auto);
+  }
+  .map-rail:has(> .rail-btn:nth-of-type(7)) > .rail-sep {
+    display: none;
+  }
+  /* Offene Makroleiste läge auf den unteren Werkzeugen: Leiste rückt darüber, ihr Feld bleibt unten. */
+  .map:has(.macro-slots) .map-tools:has(.rail-btn:nth-of-type(7)) {
+    bottom: 96px;
+  }
+  .map:has(.macro-slots) .map-tools:has(.rail-btn:nth-of-type(7)) > .map-flyout {
+    margin-bottom: -60px;
+  }
+}
+
 /* Handy: Werkzeuge kompakt, Initiative-Leiste unter dem Uhr-Knopf statt darüber */
 @media (max-width: 700px) {
   .rail-btn {
@@ -2925,23 +2992,20 @@ button {
   .map-flyout {
     min-width: 0;
     max-width: calc(100vw - 80px);
-    max-height: 60vh;
+    max-height: calc(55vh - 46px); /* Karte ist mindestens 55vh hoch */
     overflow-y: auto;
   }
-  /* Leiste der SL (viele Knöpfe) mehrspaltig; im Kampf breiter, damit sie unter der Kampfleiste endet. */
-  .table-main {
-    --rail-cols: 2;
+  /* Die offene Makroleiste sitzt am Handy ganz unten (ohne Hinweiszeile). */
+  .map:has(.macro-slots) .map-tools:has(.rail-btn:nth-of-type(7)) {
+    bottom: 70px;
   }
+  /* Offenes Werkzeugfeld geht vor: sonst liegen seine Knöpfe unter Kampfleiste und Stockwerken. */
+  .map-tools:has(.map-flyout) {
+    z-index: 7;
+  }
+  /* Im Kampf breiter, damit die Leiste der SL unter der Kampfleiste endet. */
   .table-main:has(.initiative-bar.compact) {
     --rail-cols: 3;
-  }
-  .map-rail:has(> .rail-btn:nth-of-type(7)) {
-    flex: none;
-    display: grid;
-    grid-template-columns: repeat(var(--rail-cols), auto);
-  }
-  .map-rail:has(> .rail-btn:nth-of-type(7)) > .rail-sep {
-    display: none;
   }
   .map-rail:has(> .rail-btn:nth-of-type(7)) ~ .map-flyout {
     max-width: calc(100vw - 36px - var(--rail-cols) * 44px);
@@ -3064,8 +3128,15 @@ button {
 
 /* Kurzes Handy: Die Karte ist nur gut 350 px hoch. */
 @media (min-width: 360px) and (max-width: 700px) and (max-height: 760px) {
+  .table-main:has(.macro-slots) {
+    --rail-cols: 3;
+  }
   .table-main:has(.initiative-bar.compact) {
     --rail-cols: 4;
+  }
+  /* Zwei flache Reihen zwischen Gegnerzug und Makroleiste; ein offenes Feld braucht die Breite. */
+  .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)) {
+    --rail-cols: 6;
   }
 }
 
@@ -4338,7 +4409,7 @@ button {
   min-width: 3ch;
   text-align: center;
 }
-.party-panel input:not([type='number']) {
+.party-panel input:not([type='number'], [type='checkbox']) {
   flex: 1;
   min-width: 100px;
 }
@@ -4563,6 +4634,9 @@ button {
   gap: 6px;
   white-space: normal;
 }
+.session-form label.check input {
+  flex: none;
+}
 .session-poll-panel {
   margin-top: 10px;
 }
@@ -4702,9 +4776,19 @@ button {
   .sheet-item .row {
     flex-wrap: wrap;
   }
+  /* Unter den Werkzeugen der SL ist die ganze Breite frei. */
+  .map:has(.map-rail > .rail-btn:nth-of-type(7)) .macro-bar {
+    max-width: calc(100% - 20px);
+  }
   /* Mausbedienungs-Hinweis weicht der offenen Leiste. */
   .map:has(.macro-slots) .map-hint {
     display: none;
+  }
+  .map:has(.macro-slots) .macro-bar {
+    bottom: 8px;
+  }
+  .map:has(.macro-slots) .selected-token-chip {
+    bottom: 70px;
   }
 }
 

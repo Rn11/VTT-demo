@@ -13,6 +13,7 @@ import { useGame } from '../lib/store';
 import { canRollCheck, rollChecks } from '../lib/check';
 import { sheetText, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
+import { LuckTag } from './LuckReroll';
 
 const OUTCOME: Record<CheckOutcome, { key: TextKey; cls: string }> = {
   pending: { key: 'checkPending', cls: '' },
@@ -111,6 +112,7 @@ export function CheckLog({ messageId, check, label }: Props) {
             <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="check-outcome">
               {t(OUTCOME[x.outcome].key)}
             </span>
+            <LuckTag roll={x.roll} />
             <SanityLine x={x} />
             {mayRoll.includes(x.characterId) && (
               <span className="check-roll">

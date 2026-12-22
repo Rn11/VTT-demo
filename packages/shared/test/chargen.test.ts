@@ -122,7 +122,8 @@ describe('Bogen bauen', () => {
   });
 
   it('Kleriker bereitet WE-Mod + 1 Zauber vor, Zauberplätze Stufe 1', () => {
-    const c = choiceFor('cleric', 'human');
+    const base = choiceFor('cleric', 'human');
+    const c = { ...base, cantrips: ['sacred-flame', 'light', 'spare-the-dying'] };
     expect(c.spells).toHaveLength(4); // WE 15 + 1 = 16 → +3, +1
     const b = buildCharacter(c);
     expect(b.values).toMatchObject({ slotMax1: 2, slot1: 2, saveWis: 5 });

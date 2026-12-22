@@ -703,6 +703,7 @@ class MapRenderer {
       view.update(tok, scene.gridSize, highlighted, draggable, tokenRing(tok, ownerColor), {
         onTurn,
         animate,
+        quiet: s.quietTokens === s.tokens,
         motion: !useMotion.getState().reduced,
         height: [heightLabel(tok, scene), burnLabel(tok)].filter(Boolean).join('  '),
         exhaustion: tok.characterId ? exhaustionLevel(s.characters[tok.characterId]?.values) : 0,

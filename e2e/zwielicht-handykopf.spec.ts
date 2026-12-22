@@ -8,6 +8,8 @@ import { loginGm } from './gm-login';
  */
 
 const PHONE = { width: 390, height: 844 };
+const TABLET = { width: 768, height: 1024 };
+const SHORT_WINDOW = { width: 1366, height: 650 };
 const SMALL_PHONE = { width: 375, height: 667 };
 /** Zwei Zeilen samt Rand; vorher waren es bei der SL vier (rund 200 px). */
 const MAX_HEADER_HEIGHT = 100;
@@ -55,12 +57,22 @@ test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   }));
   await act({ type: 'combat.add', entries }, (m) => m.type === 'combat');
   await act({ type: 'combat.start' }, (m) => m.type === 'combat');
+  // Belegte Makroleiste klappt auf; sie darf die Werkzeuge nicht verdecken.
+  await act(
+    {
+      type: 'macro.set',
+      slot: 0,
+      macro: { kind: 'command', label: 'Angriff', text: '/r 1W20+5 Angriff' },
+    },
+    (m) => m.type === 'macros',
+  );
 
   // Act + Assert: SL.
   const gm = await gmCtx.newPage();
   await gm.goto(`/a/${adv.id}`);
   await expect(gm.locator('.presence li')).toHaveCount(PLAYERS.length + 1);
   await expect(gm.locator('.initiative-bar li.current')).toContainText('Hauptmann');
+  await expect(gm.getByTestId('macro-slot').first()).toBeVisible();
   await gm.screenshot({ path: 'test-results/handykopf-sl.png' });
   expect(await headerHeight(gm)).toBeLessThanOrEqual(MAX_HEADER_HEIGHT);
   const header = gm.locator('.topbar');
@@ -104,6 +116,8 @@ test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   await gm.locator('.map-rail').getByRole('button', { name: 'Nebel-Werkzeuge' }).click();
   await expect(gm.locator('.map-flyout')).toBeInViewport({ ratio: 1 });
   await gm.screenshot({ path: 'test-results/handykopf-nebel.png' });
+  // Oberster Knopf des Felds liegt über der Kampfleiste, nicht darunter.
+  await gm.locator('.map-flyout input[type="checkbox"]').first().click({ trial: true });
   await gm.locator('.map-rail').getByRole('button', { name: 'Nebel-Werkzeuge' }).click();
 
   // Kurzes Handy.
@@ -114,6 +128,7 @@ test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   await gm.locator('.map-rail').getByRole('button', { name: 'Nebel-Werkzeuge' }).click();
   await expect(gm.locator('.map-flyout')).toBeInViewport({ ratio: 1 });
   await gm.screenshot({ path: 'test-results/handykopf-klein-nebel.png' });
+  await gm.locator('.map-rail').getByRole('button', { name: 'Nebel-Werkzeuge' }).click();
 
   // Spieler.
   const player = await contexts[0]!.newPage();
@@ -122,6 +137,12 @@ test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   await player.screenshot({ path: 'test-results/handykopf-spieler.png' });
   expect(await headerHeight(player)).toBeLessThanOrEqual(MAX_HEADER_HEIGHT);
   expect(await coveredTools(player)).toEqual([]);
+
+  // Tablet und kurzes Fenster: alle Werkzeuge frei.
+  for (const size of [TABLET, SHORT_WINDOW]) {
+    await gm.setViewportSize(size);
+    await expect.poll(() => coveredTools(gm)).toEqual([]);
+  }
 
   ws.close();
 });

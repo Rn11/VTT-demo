@@ -2,7 +2,7 @@ import type { SheetItem } from './types';
 import { SRD_ENTRIES } from './srd';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
 import { localizeEntry } from './compendium-i18n';
-import { CHARGEN_CLASSES } from './chargen-data';
+import { CLASS_SPELLS } from './spell-classes';
 import type { DndClassKey } from './levelup-data';
 import type { AsiAbility } from './subclasses';
 import { isAlwaysPrepared, isPreparable } from './prep-flags';
@@ -44,54 +44,6 @@ export const PREPARES: Partial<Record<DndClassKey, { ability: AsiAbility; half: 
   druid: { ability: 'wis', half: false },
   paladin: { ability: 'cha', half: true },
   wizard: { ability: 'int', half: false },
-};
-
-/** Weitere Kompendiumzauber (v. a. Grad 2–5) mit ihren Klassen (SRD 5.1). */
-const HIGHER: Readonly<Record<string, readonly DndClassKey[]>> = {
-  'misty-step': ['sorcerer', 'warlock', 'wizard'],
-  'blindness-deafness': ['bard', 'cleric', 'sorcerer', 'wizard'],
-  'hold-person': ['bard', 'cleric', 'druid', 'sorcerer', 'warlock', 'wizard'],
-  darkness: ['sorcerer', 'warlock', 'wizard'],
-  'scorching-ray': ['sorcerer', 'wizard'],
-  'spiritual-weapon': ['cleric'],
-  'hypnotic-pattern': ['bard', 'sorcerer', 'warlock', 'wizard'],
-  fireball: ['sorcerer', 'wizard'],
-  'lightning-bolt': ['sorcerer', 'wizard'],
-  counterspell: ['sorcerer', 'warlock', 'wizard'],
-  haste: ['sorcerer', 'wizard'],
-  slow: ['sorcerer', 'wizard'],
-  'dispel-magic': ['bard', 'cleric', 'druid', 'paladin', 'sorcerer', 'warlock', 'wizard'],
-  fly: ['sorcerer', 'warlock', 'wizard'],
-  revivify: ['cleric', 'paladin'],
-  'conjure-animals': ['druid', 'ranger'],
-  'ice-storm': ['druid', 'sorcerer', 'wizard'],
-  polymorph: ['bard', 'druid', 'sorcerer', 'wizard'],
-  'hold-monster': ['bard', 'sorcerer', 'warlock', 'wizard'],
-  'cone-of-cold': ['sorcerer', 'wizard'],
-  'protection-from-evil-and-good': ['cleric', 'paladin', 'warlock', 'wizard'],
-  sanctuary: ['cleric'],
-  'lesser-restoration': ['bard', 'cleric', 'druid', 'paladin', 'ranger'],
-  'zone-of-truth': ['bard', 'cleric', 'paladin'],
-  'beacon-of-hope': ['cleric'],
-  'death-ward': ['cleric', 'paladin'],
-  'guardian-of-faith': ['cleric'],
-  'freedom-of-movement': ['bard', 'cleric', 'druid', 'ranger'],
-  'mass-cure-wounds': ['bard', 'cleric', 'druid'],
-  'raise-dead': ['bard', 'cleric', 'paladin'],
-  commune: ['cleric', 'paladin'],
-  'flame-strike': ['cleric'],
-  web: ['sorcerer', 'wizard'],
-  moonbeam: ['druid'],
-  'spirit-guardians': ['cleric'],
-  cloudkill: ['sorcerer', 'wizard'],
-  'wall-of-fire': ['druid', 'sorcerer', 'wizard'],
-  'wind-wall': ['druid', 'ranger'],
-};
-
-/** Grad-1-Zauber für Halbzauberer ohne Startliste (SRD 5.1). */
-const HALF_FIRST: Partial<Record<DndClassKey, readonly string[]>> = {
-  ranger: ['cure-wounds', 'detect-magic'],
-  paladin: ['bless', 'cure-wounds', 'detect-magic', 'shield-of-faith'],
 };
 
 const at = (t: Table | undefined, level: number) => (level < 1 ? 0 : (t?.[level - 1] ?? 0));
@@ -140,13 +92,8 @@ export function levelUpSpellOptions(
   maxLevel: number,
   items: readonly SheetItem[] = [],
 ): CompendiumEntry[] {
-  const keys = [
-    ...(CHARGEN_CLASSES[cls].spells?.list ?? []),
-    ...(HALF_FIRST[cls] ?? []),
-    ...Object.keys(HIGHER).filter((k) => HIGHER[k]!.includes(cls)),
-  ];
   const have = new Set(items.map((it) => norm(it.name)));
-  return [...new Set(keys)]
+  return (CLASS_SPELLS[cls] ?? [])
     .map(spellEntry)
     .filter((e): e is CompendiumEntry => e !== undefined && e.level !== null)
     .filter((e) => e.level! <= maxLevel)

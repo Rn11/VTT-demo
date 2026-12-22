@@ -59,6 +59,7 @@ export * from './damage';
 export * from './range';
 export * from './cover';
 export * from './check';
+export * from './luck';
 export * from './sanity';
 export * from './movement';
 export * from './turnOrder';

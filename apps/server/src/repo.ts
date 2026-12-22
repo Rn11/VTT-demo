@@ -22,6 +22,7 @@ import type {
   AttackResult,
   SaveResult,
   CheckResult,
+  HpLog,
   MessageReactions,
   RollTable,
   Clock,
@@ -474,6 +475,8 @@ export const toMessage = (r: Row): Message => ({
   save: parseJson<SaveResult | null>(r.save, null),
   reactions: parseJson<MessageReactions | null>(r.reactions, null),
   ...optionalCheck(r.check_req),
+  ...optionalReroll(r.reroll),
+  ...optionalHp(r),
   ...(r.image ? { image: str(r.image) } : {}),
 });
 
@@ -481,6 +484,18 @@ export const toMessage = (r: Row): Message => ({
 function optionalCheck(raw: unknown): { check?: CheckResult } {
   const check = parseJson<CheckResult | null>(raw, null);
   return check ? { check } : {};
+}
+
+/** Bögen, die hier noch neu würfeln können (Einzelheiten bleiben auf dem Server). */
+function optionalReroll(raw: unknown): { reroll?: string[] } {
+  const sheets = Object.keys(parseJson<Record<string, unknown> | null>(raw, null) ?? {});
+  return sheets.length ? { reroll: sheets } : {};
+}
+
+/** TP-Änderung; `undo` nur, solange der Server sie zurücknehmen kann. */
+function optionalHp(r: Row): { hp?: HpLog } {
+  const hp = parseJson<HpLog | null>(r.hp, null);
+  return hp ? { hp: { ...hp, ...(r.hp_undo ? { undo: true } : {}) } } : {};
 }
 
 /** Kompletter Rohzustand eines Abenteuers (ungefiltert). */
