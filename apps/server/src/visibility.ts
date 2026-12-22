@@ -7,6 +7,7 @@ import type {
   EntityKind,
   EntityMap,
   Fog,
+  Handout,
   Me,
   Message,
   Player,
@@ -73,7 +74,18 @@ export interface VisibilityContext {
    * `eyes`: wessen Figuren zählen (`eyesOf`; ohne Angabe die eigenen).
    */
   sight: (playerId: string, eyes?: string) => PlayerSight | null;
+  /** Handout zur Prüfung verknüpfter Kartennotizen (null = unbekannt, Verknüpfung entfällt). */
+  handout: (id: string) => Handout | null;
 }
+
+type LoadHandout = VisibilityContext['handout'];
+
+/** Ohne Lader gilt jedes Handout als unbekannt: im Zweifel nichts verraten. */
+const NO_HANDOUTS: LoadHandout = () => null;
+
+const seesHandout = (v: PlayerViewer, h: Handout | null): boolean =>
+  h !== null &&
+  (h.visibility === 'all' || (h.visibility === 'some' && h.playerIds.includes(v.playerId)));
 
 /**
  * Sichtbarkeit für eine Szene samt Dunkelheit (alle Spieler auf dieser Szene). Figuren werden
@@ -84,12 +96,14 @@ export function visibilityContext(
   activeSceneId: string | null,
   scene: Scene | null,
   loadTokens: () => readonly Token[],
+  handout: LoadHandout = NO_HANDOUTS,
 ): VisibilityContext {
   const sights = new Map<string, PlayerSight>();
   let tokens: readonly Token[] | null = null;
   return {
     sceneOf: () => activeSceneId,
     fogOf: () => scene?.fog ?? null,
+    handout,
     sight: (playerId, eyes = playerId) => {
       if (!scene) return null;
       let s = sights.get(eyes);
@@ -111,6 +125,7 @@ export function splitVisibilityContext(
   sceneOf: (playerId: string) => string | null,
   loadScene: (sceneId: string) => Scene | null,
   loadTokens: (scene: Scene) => readonly Token[],
+  handout: LoadHandout = NO_HANDOUTS,
 ): VisibilityContext {
   const perScene = new Map<string | null, VisibilityContext>();
   const forPlayer = (playerId: string): VisibilityContext => {
@@ -125,6 +140,7 @@ export function splitVisibilityContext(
   };
   return {
     sceneOf,
+    handout,
     fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
     sight: (playerId, eyes) => forPlayer(playerId).sight(playerId, eyes),
   };
@@ -178,8 +194,8 @@ export function visibleEntity<K extends EntityKind>(
       const darkZones = (sc.darkZones ?? []).map(publicDarkZone);
       // Regionen: verborgene (Fallen) und Fallenwerte/Teleportziele bleiben SL-Wissen.
       const regions = playerRegions(sc.regions ?? []);
-      // Kartennotizen: verborgene bleiben SL-Notizen.
-      const pins = playerPins(sc.pins ?? []);
+      // Kartennotizen: verborgene bleiben SL-Notizen, verdeckte Handouts dahinter ebenso.
+      const pins = playerPins(sc.pins ?? [], (id) => seesHandout(viewer, ctx.handout(id)));
       // Beute: verborgene fehlt, verschlossene kommt ohne Inhalt.
       const loot = playerLoot(sc.loot ?? []);
       // Szenen-Stimmung: kommende Titel bleiben SL-Wissen (wie Playlists).
@@ -233,10 +249,9 @@ export function visibleEntity<K extends EntityKind>(
     }
     case 'handout': {
       const h = item as EntityMap['handout'];
-      const visible =
-        h.visibility === 'all' ||
-        (h.visibility === 'some' && h.playerIds.includes(viewer.playerId));
-      return visible ? ({ ...h, playerIds: [], folder: '' } as unknown as EntityMap[K]) : null;
+      return seesHandout(viewer, h)
+        ? ({ ...h, playerIds: [], folder: '' } as unknown as EntityMap[K])
+        : null;
     }
     case 'note':
       return null;
@@ -458,6 +473,7 @@ export function buildSnapshot(
     playerSceneOf(data.players, data.adventure.activeSceneId),
     (id) => data.scenes.find((s) => s.id === id) ?? null,
     (scene) => data.tokens.filter((t) => t.sceneId === scene.id),
+    (id) => data.handouts.find((h) => h.id === id) ?? null,
   );
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {

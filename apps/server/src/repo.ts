@@ -176,7 +176,8 @@ export const toScene = (r: Row): Scene => ({
   doors: parseJson<Door[]>(r.doors, []),
   darkZones: parseJson<DarkZone[]>(r.dark_zones, []),
   regions: parseJson<Region[]>(r.regions, []),
-  pins: parseJson<Pin[]>(r.pins, []),
+  // Verknüpftes Handout fehlt bei älteren Pins.
+  pins: parseJson<Pin[]>(r.pins, []).map((p) => ({ ...p, handoutId: p.handoutId ?? null })),
   loot: parseJson<LootPile[]>(r.loot, []),
   ...(r.building ? { level: { building: str(r.building), floor: Number(r.floor ?? 0) } } : {}),
   mood: normalizeMood(parseJson<unknown>(r.mood, {})),
