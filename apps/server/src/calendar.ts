@@ -10,6 +10,7 @@ import {
 import { newId } from './db';
 import { parseJson } from './repo';
 import { ActionError } from './actions';
+import { followDaylight } from './daylight';
 import type { ConditionCtx } from './conditions';
 
 /**
@@ -36,6 +37,8 @@ function save(ctx: ConditionCtx, data: CalendarData): void {
     { game_time: string } | undefined;
   const { shown } = normalizeGameTime(parseJson<unknown>(row?.game_time, {}));
   ctx.rooms.broadcastCalendar(ctx.advId, data, shown);
+  // Jahreszeit und Mond können sich geändert haben.
+  followDaylight(ctx);
 }
 
 /** Einträge der erreichten Tage melden: freigegebene für alle, verdeckte nur für die SL. */

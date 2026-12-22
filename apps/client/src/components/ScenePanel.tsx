@@ -1,12 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react';
-import {
-  SCENE_PARTICLES,
-  STANCES,
-  WEATHERS,
-  type Player,
-  type Stance,
-  type Token,
-} from '@vtt/shared';
+import { SCENE_PARTICLES, STANCES, type Player, type Stance, type Token } from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
 import { api, assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
@@ -32,6 +25,7 @@ import {
 import { Icon } from './Icon';
 import { PrefabsPanel } from './PrefabsPanel';
 import { SceneCopyForm } from './SceneCopyForm';
+import { SceneSky } from './SceneSky';
 import { SceneMoodSettings } from './SceneMoodSettings';
 import { UvttImport } from './UvttImport';
 
@@ -169,16 +163,6 @@ function Scenes() {
   );
 }
 
-/** Stufen der Dunkelheit in Prozent. */
-const DARKNESS = [0, 40, 75, 100] as const;
-
-function nearestDarkness(d: number): number {
-  return DARKNESS.reduce(
-    (best, x) => (Math.abs(x - d * 100) < Math.abs(best - d * 100) ? x : best),
-    0,
-  );
-}
-
 function SceneSettings() {
   const scene = useGame((s) => (s.viewSceneId ? s.scenes[s.viewSceneId] : undefined));
   const aligning = useGame((s) => s.mapTool === 'grid-align');
@@ -263,40 +247,7 @@ function SceneSettings() {
             }}
           />
         </label>
-        <label className="inline" title={t('darknessHint')}>
-          {t('darkness')}
-          <select
-            value={nearestDarkness(scene.darkness)}
-            onChange={(e) =>
-              send({ type: 'scene.update', id: scene.id, darkness: Number(e.target.value) / 100 })
-            }
-          >
-            {DARKNESS.map((d) => (
-              <option key={d} value={d}>
-                {t(`darkness_${d}` as TextKey)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="inline">
-          {t('weather')}
-          <select
-            value={scene.weather}
-            onChange={(e) =>
-              send({
-                type: 'scene.update',
-                id: scene.id,
-                weather: WEATHERS.find((w) => w === e.target.value) ?? 'none',
-              })
-            }
-          >
-            {WEATHERS.map((w) => (
-              <option key={w} value={w}>
-                {t(`weather_${w}` as TextKey)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SceneSky key={scene.id} scene={scene} />
         <label className="inline">
           {t('particles')}
           <select
