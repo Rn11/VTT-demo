@@ -150,7 +150,8 @@ import {
   planArea,
   removeArea,
   stillHits,
-  turnStartHits,
+  turnHitsAt,
+  moveArea,
   dropAreas,
   type AreaHit,
 } from './areas';
@@ -488,6 +489,18 @@ function triggerAreas(
   if (list.length) applyAreaHits({ db, rooms, conn: { ...conn, viewer: SERVER_GM }, adv }, list);
 }
 
+/** Zugende: Flächen mit diesem Auslöser treffen, solange der alte Zug noch läuft. */
+function endTurnAreas(ctx: Ctx, combat: Combat): Combat {
+  const { db, rooms, adv } = ctx;
+  const list = turnHitsAt({ db, advId: adv.id, combat }, 'end');
+  if (!list.length) return combat;
+  // Treffer lesen und ändern den gespeicherten Stand (Zustände, Konzentration).
+  saveCombat(db, rooms, adv.id, combat);
+  const conn = { ...ctx.conn, viewer: SERVER_GM };
+  applyAreaHits({ db, rooms, conn, adv: { ...adv, combat } }, list);
+  return getAdventure(db, adv.id)?.combat ?? combat;
+}
+
 function settleSaves(ctx: Ctx, updated: RolledSaves): void {
   const { db, rooms, adv } = ctx;
   rooms.broadcastMessage(adv.id, updated.message);
@@ -699,7 +712,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
   if (msg.type === 'combat.start' || msg.type === 'combat.next')
-    triggerAreas(db, rooms, conn, turnStartHits);
+    triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   if (climber) triggerAreas(db, rooms, conn, (c) => climbHits(c, climber.id, heightOf(climber)));
@@ -919,7 +932,14 @@ function runAction(
   };
 
   if (msg.type.startsWith('combat.')) {
-    handleCombat({ ...ctx, post: (m, asGm) => addMessage(ctx, m, asGm) }, msg as CombatMessage);
+    handleCombat(
+      {
+        ...ctx,
+        post: (m, asGm) => addMessage(ctx, m, asGm),
+        endTurnAreas: (combat) => endTurnAreas(ctx, combat),
+      },
+      msg as CombatMessage,
+    );
     return;
   }
 
@@ -2193,6 +2213,12 @@ function runAction(
       const castId = removeArea({ ...cc, viewer: conn.viewer }, msg.id);
       endConcentrationFor(cc, castId);
       dropAreas(cc, castId);
+      return;
+    }
+    case 'area.move': {
+      const { activeSceneId } = adv;
+      const spent = moveArea({ db, rooms, advId, viewer: conn.viewer, activeSceneId, econ }, msg);
+      if (spent) commitCombat(spent);
       return;
     }
     case 'reaction.cast': {

@@ -7,6 +7,9 @@ import {
   areaAffects,
   areaTerrain,
   circleAtHeight,
+  driftFrom,
+  inMoveRange,
+  isOnTurn,
   combatTurnKey,
   turnMembers,
   entersArea,
@@ -20,6 +23,7 @@ import {
   spellBaseName,
   spellDc,
   type AreaEffect,
+  type AreaTrigger,
   type Character,
   type ClientMessage,
   type Combat,
@@ -37,12 +41,13 @@ import { sceneTokens, type Viewer } from './visibility';
 import { ActionError } from './actions';
 import { playerSide } from './attack';
 import { casterKeyOf } from './buffs';
+import { planSpend, speakerCombatant, type EconomyCtx } from './economy';
 import type { Rooms } from './rooms';
 
 /**
  * Bleibende Zauberflächen und Auren (shared/areas.ts) auf dem Server: speichern (`scenes.areas`,
  * `tokens.areas`), altern lassen, mit der Konzentration entfernen und feststellen, wen sie zu
- * Zugbeginn bzw. beim Betreten treffen. Rettungswurf und Schaden löst actions.ts aus.
+ * Zugbeginn, Zugende bzw. beim Betreten treffen. Rettungswurf und Schaden löst actions.ts aus.
  */
 
 interface DbCtx {
@@ -67,21 +72,21 @@ function writeToken(ctx: Store, t: Token, areas: SpellArea[]): void {
 }
 
 /** Alle Flächen und Auren des Abenteuers umrechnen (null = entfernen); Geändertes verteilen. */
-function mapAreas(ctx: Store, fn: (a: SpellArea) => SpellArea | null): void {
+function mapAreas(ctx: Store, fn: (a: SpellArea, scene: Scene | null) => SpellArea | null): void {
   const rows = (table: 'scenes' | 'tokens') =>
     ctx.db
       .prepare(`SELECT * FROM ${table} WHERE adventure_id = ? AND areas <> '[]'`)
       .all(ctx.advId) as Record<string, unknown>[];
-  const next = (list: readonly SpellArea[]) => {
-    const mapped = list.map(fn);
+  const next = (list: readonly SpellArea[], scene: Scene | null) => {
+    const mapped = list.map((a) => fn(a, scene));
     return mapped.some((a, i) => a !== list[i]) ? mapped.filter((a) => a !== null) : null;
   };
   for (const s of rows('scenes').map(toScene)) {
-    const areas = next(s.areas ?? []);
+    const areas = next(s.areas ?? [], s);
     if (areas) writeScene(ctx, s, areas);
   }
   for (const t of rows('tokens').map(toToken)) {
-    const areas = next(t.areas ?? []);
+    const areas = next(t.areas ?? [], null);
     if (areas) writeToken(ctx, t, areas);
   }
 }
@@ -107,16 +112,44 @@ export function ageAreas(
   return expired;
 }
 
+/**
+ * Zugbeginn des Wirkers: Seine wandernden Flächen ziehen von seiner Figur weg. Teilen sich mehrere
+ * NSC einen Bogen, zählt nur die erste kämpfende Figur, sonst zöge die Fläche mehrmals je Runde.
+ */
+export function driftAreas(
+  ctx: Store,
+  caster: string,
+  acting: string | null,
+  combat: Combat,
+): void {
+  const fights = (t: Token) => combat.combatants.some((c) => c.tokenId === t.id);
+  mapAreas(ctx, (a, scene) => {
+    if (!scene || a.caster !== caster || a.motion?.kind !== 'drift') return a;
+    const tokens = casterTokensOn(ctx, caster, scene.id);
+    const from = tokens.find(fights) ?? tokens[0];
+    if (!from || (from.id !== acting && tokens.some((t) => t.id === acting))) return a;
+    return { ...a, ...driftFrom(a, from, a.motion.cells, scene.gridSize) };
+  });
+}
+
 /** Restdauer, mit der Flächen beim Kampfende auslaufen (1 Minute). */
 const COMBAT_ROUNDS = 10;
 
 export const endCombatAreas = (ctx: Store): string[] =>
   ageAreas(ctx, COMBAT_ROUNDS, (a) => a.rounds !== null && a.rounds <= COMBAT_ROUNDS);
 
+/** Figuren eines Wirkers (Figuren- oder Bogen-ID) auf dieser Szene. */
+function casterTokensOn(ctx: DbCtx, key: string, sceneId: string): Token[] {
+  const own = getOne(ctx.db, 'tokens', toToken, key, ctx.advId);
+  return [...(own ? [own] : []), ...linkedTokens(ctx.db, ctx.advId, key)].filter(
+    (t) => t.sceneId === sceneId,
+  );
+}
+
 /** Figur, die der Sprecher auf der Szene führt (Träger der Aura). */
 function casterToken(ctx: DbCtx, as: string, sceneId: string): Token {
-  const own = getOne(ctx.db, 'tokens', toToken, as, ctx.advId);
-  const tok = own ?? linkedTokens(ctx.db, ctx.advId, as).find((t) => t.sceneId === sceneId);
+  const tok =
+    getOne(ctx.db, 'tokens', toToken, as, ctx.advId) ?? casterTokensOn(ctx, as, sceneId)[0];
   if (!tok) throw new ActionError('noCasterToken');
   return tok;
 }
@@ -175,6 +208,7 @@ export function planArea(
     y: Math.round(msg.at?.y ?? 0),
     cells: msg.cells,
     ...(carrier ? {} : shapeFields(msg)),
+    ...(!carrier && msg.motion ? { motion: msg.motion } : {}),
     color: msg.color ?? AREA_DEFAULT_COLOR,
     affects: msg.affects,
     side: party ? 'party' : 'gm',
@@ -218,6 +252,48 @@ export function removeArea(ctx: Store & { viewer: Viewer }, id: string): string 
   });
   if (!found) throw new ActionError('notFound', { what: 'area' });
   return found.castId;
+}
+
+/**
+ * Fläche versetzen; liefert den Kampfstand mit verbrauchter Aktion (undefined = kostet nichts).
+ * Spieler nur eigene, versetzbare Flächen im eigenen Zug und in Reichweite; die SL beliebig, sie
+ * zahlt nur für versetzbare Flächen ihrer NSC. Wen die Fläche dabei überstreicht, trifft sie noch nicht.
+ */
+export function moveArea(
+  ctx: Store & { viewer: Viewer; activeSceneId: string | null; econ: EconomyCtx },
+  msg: Extract<ClientMessage, { type: 'area.move' }>,
+): Combat | undefined {
+  const { viewer, econ } = ctx;
+  let spent: Combat | undefined;
+  let found = false;
+  mapAreas(ctx, (a, scene) => {
+    if (a.id !== msg.id || !scene) return a;
+    if (viewer.role !== 'gm') {
+      // Fremde und Flächen auf anderen Szenen melden sich wie unbekannte.
+      if (a.authorId !== viewer.playerId || scene.id !== ctx.activeSceneId) return a;
+      checkMove(econ, a, msg.at, scene);
+    }
+    found = true;
+    const pays = a.motion?.kind === 'action' && (viewer.role !== 'gm' || a.authorId === 'gm');
+    if (pays) spent = planSpend(econ, a.caster, 'action');
+    return { ...a, x: Math.round(msg.at.x), y: Math.round(msg.at.y) };
+  });
+  if (!found) throw new ActionError('notFound', { what: 'area' });
+  return spent;
+}
+
+function checkMove(
+  econ: EconomyCtx,
+  a: SpellArea,
+  at: { x: number; y: number },
+  scene: Scene,
+): void {
+  if (a.motion?.kind !== 'action') throw new ActionError('areaFixed');
+  if (!inMoveRange(a, at, scene)) throw new ActionError('areaTooFar', { max: a.motion.cells });
+  if (!econ.combat.active) return;
+  // Wer nicht mitkämpft, hat keinen Zug: sonst wäre das Versetzen kostenlos und jederzeit möglich.
+  const caster = a.caster ? speakerCombatant(econ, a.caster) : undefined;
+  if (!caster || !isOnTurn(econ.combat, caster)) throw new ActionError('areaNotYourTurn');
 }
 
 function areasAt(ctx: DbCtx, sceneId: string): { scene: Scene; placed: PlacedArea[] } | null {
@@ -313,8 +389,8 @@ export function stillHits(ctx: DbCtx, hit: AreaHit): boolean {
   return !!at && at.placed.some((p) => p.area.id === hit.area.id);
 }
 
-/** Zugbeginn: Flächen, in denen die Figuren am Zug stehen. */
-export function turnStartHits(ctx: DbCtx & { combat: Combat }): AreaHit[] {
+/** Zugbeginn bzw. Zugende: Flächen mit diesem Auslöser, in denen die Figuren am Zug stehen. */
+export function turnHitsAt(ctx: DbCtx & { combat: Combat }, trigger: AreaTrigger): AreaHit[] {
   if (!ctx.combat.active) return [];
   const tokens = turnMembers(ctx.combat).flatMap((c) => {
     const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId) : null;
@@ -322,7 +398,13 @@ export function turnStartHits(ctx: DbCtx & { combat: Combat }): AreaHit[] {
     if (tok) return c.id !== ctx.combat.currentId && tok.hp === 0 ? [] : [tok];
     return c.characterId ? linkedTokens(ctx.db, ctx.advId, c.characterId) : [];
   });
-  return tokens.flatMap((t) => hits(ctx, t, (p, g) => reachesToken(p, t, g)));
+  return tokens.flatMap((t) =>
+    hits(
+      ctx,
+      t,
+      (p, g) => (p.area.effect?.trigger ?? 'start') === trigger && reachesToken(p, t, g),
+    ),
+  );
 }
 
 /**

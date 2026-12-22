@@ -12,7 +12,7 @@ import { coverChoiceSchema } from './cover';
 import { actionCostSchema } from './economy';
 import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
-import { areaCastShape, areaRemoveMessage } from './areas';
+import { areaCastShape, areaMoveMessage, areaRemoveMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
@@ -481,6 +481,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   /** Fläche oder Aura beenden (Wirker oder SL); eine Konzentration darauf endet mit. */
   areaRemoveMessage,
+  areaMoveMessage,
   /** Beschwörung (Vertrauter, Tiere, Spirituelle Waffe): Figuren neben den Wirker setzen. */
   z.object({
     type: z.literal('summon.cast'),
@@ -648,6 +649,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'spell.buff',
   'area.cast',
   'area.remove',
+  'area.move',
   'summon.cast',
   'summon.dismiss',
   'companion.add',

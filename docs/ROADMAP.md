@@ -371,8 +371,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      zum Treffer; Ordner für Handouts und Notizen. Spieler finden nur, was ihr Client ohnehin kennt. (Foundry) `LI`
      Umgesetzt: Strg+K oder Lupe, auch Kartennotizen, Tagebuch und Texte; Suche läuft im Browser. Ordner als Feld
      `folder` (eine Ebene, umbenennen/auflösen), Spieler sehen Ordnernamen nie. Offen: Ordner für Szenen und Bögen.
-111. **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
+111. ✓ **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
      Auslöser „Zugende“ je Fläche wählbar. Nach #106. (offen aus #88) `RE` `KF`
+     Umgesetzt: Auslöser und Bewegung (liegt, per Aktion, wandert) samt Weite im Bogen; Mondstrahl 12 Felder, Wolke
+     2 Felder vom Wirker weg, Feuerwand am Zugende; SL versetzt jede Fläche frei. Offen: Wände halten Wolken nicht auf.
 112. ✓ **[+] Rechte je Spieler:** Schalter aus #99 zusätzlich je Person: wie Gruppe / erlaubt / gesperrt. (offen aus #99,
      Owlbear Rodeo) `SP`
      Umgesetzt: „Eigene Rechte“ auf der Karte des Spielers (`players.rights`), Ausnahme geht vor; andere Spieler sehen sie

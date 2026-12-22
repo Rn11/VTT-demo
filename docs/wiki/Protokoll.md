@@ -101,7 +101,7 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `player.update`    | C→S      | SL      | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                      |
 | `rights.update`    | C→S      | SL      | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly`       |
 | `rights.player`    | C→S      | SL      | Ausnahmen für einen Spieler (`id`, `rights`): `true`/`false`, `null` = wie Gruppe; fehlende bleiben. `player.rights` sehen nur SL und der Spieler selbst |
-| `game.pause`       | C→S      | SL      | Spiel anhalten/fortsetzen (`paused`); Züge, Türen und Wegstoßen der Spieler scheitern dann mit `gamePaused`                                              |
+| `game.pause`       | C→S      | SL      | Spiel anhalten/fortsetzen (`paused`); Züge, Türen, Wegstoßen und `area.move` der Spieler scheitern dann mit `gamePaused`                                 |
 | `player.remove`    | C→S      | SL      | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                       |
 
 ### Protokoll und Würfel

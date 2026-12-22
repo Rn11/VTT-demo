@@ -3,12 +3,14 @@ import { newRegionInput } from '@vtt/shared';
 import type {
   Character,
   ClientMessage,
+  Combat,
   Message,
   Scene,
   ServerMessage,
   SpellArea,
   Token,
 } from '@vtt/shared';
+import { advanceFrom } from '../src/combat';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -90,7 +92,14 @@ async function setup() {
       type: 'character.update',
       id: ada.id,
       values: { hp: 30, hpMax: 30, cha: 16, spellDc: 40 },
-      items: ['Geistige Wächter', 'Netz', 'Aura des Schutzes'].map(ability),
+      items: [
+        'Geistige Wächter',
+        'Netz',
+        'Aura des Schutzes',
+        'Mondstrahl',
+        'Feuerwand',
+        'Wolke des Todes',
+      ].map(ability),
     },
     (m) => charOf(m)?.values['cha'] === 16,
   );
@@ -446,5 +455,156 @@ describe('Auren und Zauberflächen', () => {
     await g.act(cast({ as: ghost.id, affects: 'all' }), auraOn(ghost.id));
     g.send({ type: 'token.move', id: orc.id, x: 300, y: 100 });
     expect(await latest(orc.id)).toMatchObject({ sceneId: og.id, hp });
+  });
+
+  const beam = {
+    label: 'Mondstrahl',
+    at: { x: 500, y: 100 },
+    cells: 1,
+    affects: 'all',
+    motion: { kind: 'action', cells: 12 },
+  } as const;
+  const zoneAt = (x: number) => (m: ServerMessage) => sceneOf(m)?.areas?.[0]?.x === x;
+  const errorOf = (m: ServerMessage) => (m.type === 'error' ? m.code : null);
+  const isError = (m: ServerMessage) => m.type === 'error';
+
+  it('Versetzen: kostet die Aktion, trifft erst zu Zugbeginn, nur im eigenen Zug und in Reichweite', async () => {
+    const { a, g, orc, fight, cast, latest, sceneAreas } = await setup();
+    await a.act(cast(beam), zoneAt(500));
+    await fight();
+    const id = sceneAreas()[0]!.id;
+    const move = (x: number): ClientMessage => ({ type: 'area.move', id, at: { x, y: 100 } });
+    // 13 Felder: zu weit.
+    expect(errorOf(await a.act(move(1150), isError))).toBe('areaTooFar');
+    await a.act(move(1000), zoneAt(1000));
+    expect((await latest(orc.id)).hp).toBe(30);
+    // Aktion ist verbraucht.
+    expect(errorOf(await a.act(move(900), isError))).toBe('actionSpent');
+    expect(sceneAreas()[0]!.x).toBe(1000);
+    await g.act({ type: 'combat.next' }, areaMsg);
+    expect((await latest(orc.id)).hp).toBe(25);
+    expect(errorOf(await a.act(move(900), isError))).toBe('areaNotYourTurn');
+    // Die SL versetzt beliebig weit, ohne Kosten.
+    await g.act(move(3000), zoneAt(3000));
+  });
+
+  it('Versetzen: feste und fremde Flächen lehnt der Server ab; Bewegung der SL-Fläche bleibt geheim', async () => {
+    const { a, g, orc, cast, sceneAreas } = await setup();
+    await a.act(cast({ ...beam, label: 'Netz', motion: undefined }), zoneAt(500));
+    const fixed = sceneAreas()[0]!.id;
+    const to = { x: 550, y: 100 };
+    expect(errorOf(await a.act({ type: 'area.move', id: fixed, at: to }, isError))).toBe(
+      'areaFixed',
+    );
+    const both = (m: ServerMessage) => sceneOf(m)?.areas?.length === 2;
+    const seen = await Promise.all([
+      a.next(both),
+      g.act(cast({ ...beam, as: orc.id, concentration: false }), both),
+    ]);
+    const foreign = sceneOf(seen[0])!.areas![1]!;
+    expect(foreign).not.toHaveProperty('motion');
+    expect(sceneOf(seen[1])!.areas![1]).toHaveProperty('motion');
+    expect(errorOf(await a.act({ type: 'area.move', id: foreign.id, at: to }, isError))).toBe(
+      'notFound',
+    );
+  });
+
+  it('Wolke wandert zu Beginn des Wirker-Zugs von ihm weg', async () => {
+    const { a, g, fight, cast, sceneAreas } = await setup();
+    await fight();
+    const cloud = { label: 'Wolke des Todes', motion: { kind: 'drift', cells: 2 } } as const;
+    await a.act(cast({ ...beam, ...cloud }), zoneAt(500));
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    await g.settle(g.messages.length);
+    expect(sceneAreas()[0]).toMatchObject({ x: 500, y: 100 });
+    await g.act({ type: 'combat.next' }, zoneAt(600));
+    expect(sceneAreas()[0]).toMatchObject({ x: 600, y: 100 });
+  });
+
+  it('Auslöser Zugende: trifft nicht zu Zugbeginn, sondern wenn der Zug darin endet', async () => {
+    const { a, g, orc, fight, cast, latest, areaLog } = await setup();
+    await fight();
+    const effect = { ability: 'dex', dc: 40, half: true, damage: '5', trigger: 'end' } as const;
+    await a.act(
+      cast({ ...beam, label: 'Feuerwand', at: { x: 1000, y: 100 }, motion: undefined, effect }),
+      zoneAt(1000),
+    );
+    // Ende von Adas Zug, Beginn des Ork-Zugs: nichts.
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    expect((await latest(orc.id)).hp).toBe(30);
+    expect(areaLog()).toHaveLength(0);
+    // Ork beendet seinen Zug darin.
+    await g.act({ type: 'combat.next' }, areaMsg);
+    expect((await latest(orc.id)).hp).toBe(25);
+  });
+
+  it('Auslöser Zugende: Betreten und Zugende im selben Zug zählen einmal; Spieler können ihn nicht erzwingen', async () => {
+    const { a, g, orc, fight, cast, move, latest } = await setup();
+    await fight();
+    const effect = { ability: 'dex', dc: 40, half: true, damage: '5', trigger: 'end' } as const;
+    await a.act(cast({ ...beam, label: 'Feuerwand', motion: undefined, effect }), zoneAt(500));
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    // Alex ist nicht am Zug: abgelehnt, bevor etwas ausgelöst wird.
+    await move(orc.id, 500);
+    expect((await latest(orc.id)).hp).toBe(25);
+    expect(errorOf(await a.act({ type: 'combat.next' }, isError))).toBe('forbidden');
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    expect((await latest(orc.id)).hp).toBe(25);
+  });
+
+  it('Versetzen: Wirker außerhalb des laufenden Kampfs und Pause sperren Spieler', async () => {
+    const { a, g, orc, cast, sceneAreas } = await setup();
+    await a.act(cast(beam), zoneAt(500));
+    await g.act(
+      {
+        type: 'combat.add',
+        entries: [
+          { name: 'Ork', tokenId: orc.id, characterId: null, hidden: false, initiative: 5 },
+        ],
+      },
+      (m) => m.type === 'combat',
+    );
+    await g.act({ type: 'combat.start' }, (m) => m.type === 'combat' && m.state.active);
+    const move: ClientMessage = {
+      type: 'area.move',
+      id: sceneAreas()[0]!.id,
+      at: { x: 550, y: 100 },
+    };
+    expect(errorOf(await a.act(move, isError))).toBe('areaNotYourTurn');
+    await g.act({ type: 'combat.end' }, (m) => m.type === 'combat' && !m.state.active);
+    g.send({ type: 'game.pause', paused: true });
+    await g.settle(g.messages.length);
+    expect(errorOf(await a.act(move, isError))).toBe('gamePaused');
+  });
+});
+
+describe('advanceFrom: Figur am Zug verschwindet am Zugende', () => {
+  const state = (ids: string[], currentId: string): Combat =>
+    ({
+      active: true,
+      round: 1,
+      currentId,
+      combatants: ids.map((id) => ({
+        id,
+        name: id,
+        tokenId: null,
+        characterId: null,
+        hidden: false,
+        initiative: 1,
+        effects: [],
+      })),
+    }) as Combat;
+  const never = () => false;
+
+  it.each([
+    ['am Anfang', 'a', ['b', 'c'], 'b', 1],
+    ['in der Mitte', 'b', ['a', 'c'], 'c', 1],
+    ['am Ende: neue Runde', 'c', ['a', 'b'], 'a', 2],
+  ])('%s: der Nächste kommt dran', (_name, gone, left, next, round) => {
+    const before = state(['a', 'b', 'c'], gone);
+    const { combat, acting } = advanceFrom(before, state(left, left[0]!), never);
+    expect(combat).toMatchObject({ currentId: next, round });
+    expect(combat.combatants.map((c) => c.id)).toEqual(left);
+    expect(acting.map((c) => c.id)).toEqual([next]);
   });
 });
