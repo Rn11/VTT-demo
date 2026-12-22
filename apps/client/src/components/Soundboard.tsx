@@ -162,7 +162,7 @@ export function Soundboard({ tracks }: { tracks: Asset[] }) {
     <Section
       title={t('soundboard')}
       actions={
-        <>
+        <div className="row">
           {tiles.length > 0 && (
             <button
               type="button"
@@ -182,7 +182,7 @@ export function Soundboard({ tracks }: { tracks: Asset[] }) {
               {t('tileAdd')}
             </button>
           )}
-        </>
+        </div>
       }
     >
       {tiles.length === 0 && <p className="muted">{t('soundboardHint')}</p>}
