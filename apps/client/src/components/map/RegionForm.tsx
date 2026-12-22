@@ -17,6 +17,7 @@ import { floorLabel } from '../../lib/floors';
 import { SAVE_ABILITY_KEY } from '../../lib/save';
 import { t, type TextKey } from '../../i18n';
 import { DamageTypeSelect } from '../DamageType';
+import { SpellCondition } from '../SheetSpell';
 import { NumField } from '../NumField';
 import { confirmDelete, useAssets } from '../ui';
 import { Icon } from '../Icon';
@@ -125,7 +126,7 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
   );
 }
 
-/** Ziel eines Teleports: Region dieser Szene oder eines anderen Stockwerks (Treppe). */
+/** Ziel: Region dieser Szene, eines anderen Stockwerks (Treppe) oder einer anderen Szene (Übergang). */
 function TargetSelect({
   scene,
   region,
@@ -136,7 +137,14 @@ function TargetSelect({
   onChange: (id: string | null) => void;
 }) {
   const scenes = useGame((s) => s.scenes);
-  const floors = floorsOf(Object.values(scenes), scene).filter((f) => f.id !== scene.id);
+  const all = Object.values(scenes);
+  const floors = floorsOf(all, scene).filter((f) => f.id !== scene.id);
+  const near = new Set([scene.id, ...floors.map((f) => f.id)]);
+  const others = all.filter((x) => !near.has(x.id)).sort((a, b) => a.sort - b.sort);
+  const groups = [
+    ...floors.map((f) => ({ scene: f, label: `${floorLabel(f.level!.floor)} · ${f.name}` })),
+    ...others.map((x) => ({ scene: x, label: `${t('regionTargetScene')} · ${x.name}` })),
+  ].filter((g) => g.scene.regions.length > 0);
   return (
     <select
       aria-label={t('regionTarget')}
@@ -152,20 +160,27 @@ function TargetSelect({
             {r.name || '–'}
           </option>
         ))}
-      {floors
-        .filter((f) => f.regions.length > 0)
-        .map((f) => (
-          <optgroup key={f.id} label={`${floorLabel(f.level!.floor)} · ${f.name}`}>
-            {f.regions.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name || '–'}
-              </option>
-            ))}
-          </optgroup>
-        ))}
+      {groups.map((g) => (
+        <optgroup key={g.scene.id} label={g.label}>
+          {g.scene.regions.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name || '–'}
+            </option>
+          ))}
+        </optgroup>
+      ))}
     </select>
   );
 }
+
+type TrapMode = 'once' | 'enter' | 'turn';
+const TRAP_MODES: Record<TrapMode, Pick<RegionTrap, 'once' | 'everyTurn'>> = {
+  once: { once: true, everyTurn: false },
+  enter: { once: false, everyTurn: false },
+  turn: { once: false, everyTurn: true },
+};
+const trapMode = (trap: RegionTrap): TrapMode =>
+  trap.once ? 'once' : trap.everyTurn ? 'turn' : 'enter';
 
 function TrapFields({ trap, onChange }: { trap: RegionTrap; onChange: (t: RegionTrap) => void }) {
   const set = (patch: Partial<RegionTrap>) => onChange({ ...trap, ...patch });
@@ -221,14 +236,20 @@ function TrapFields({ trap, onChange }: { trap: RegionTrap; onChange: (t: Region
         />
         {t('regionTrapHalf')}
       </label>
-      <label className="flyout-check">
-        <input
-          type="checkbox"
-          checked={trap.once}
-          onChange={(e) => set({ once: e.target.checked })}
-        />
-        {t('regionTrapOnce')}
-      </label>
+      <div className="flyout-row region-condition">
+        <SpellCondition save={trap} set={set} name={t('regionTrap')} />
+      </div>
+      <select
+        aria-label={t('regionTrapMode')}
+        title={t('regionTrapMode')}
+        data-testid="region-trap-mode"
+        value={trapMode(trap)}
+        onChange={(e) => set(TRAP_MODES[e.target.value as TrapMode])}
+      >
+        <option value="once">{t('regionTrapOnce')}</option>
+        <option value="enter">{t('regionTrapEnter')}</option>
+        <option value="turn">{t('regionTrapTurn')}</option>
+      </select>
       <label className="flyout-check">
         <input
           type="checkbox"

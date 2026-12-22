@@ -15,6 +15,11 @@ import {
   MAX_ENCOUNTERS,
   encounterGroupsSchema,
   MAX_JOURNAL_ENTRIES,
+  MAX_ROW_LENGTH,
+  MAX_TABLE_DICE,
+  MAX_TABLE_NAME,
+  MAX_TABLE_ROWS,
+  isTableDice,
   folderName,
   JOURNAL_BODY_MAX,
   MAX_DECK_CARDS,
@@ -73,6 +78,7 @@ import {
   gridOffset,
   HEIGHT_MIN,
   HEIGHT_MAX,
+  tokenBurnSchema,
   remapSoundboard,
   soundboardSchema,
 } from '@vtt/shared';
@@ -260,6 +266,7 @@ const exportSchema = z.object({
         locked: z.boolean().optional(),
         characterId: idS.nullable().optional(),
         light: z.number().min(0).max(LIGHT_MAX).optional(),
+        burn: tokenBurnSchema.optional(),
         darkvision: z.number().min(0).max(LIGHT_MAX).optional(),
         blindsight: z.number().min(0).max(LIGHT_MAX).optional(),
         tremorsense: z.number().min(0).max(LIGHT_MAX).optional(),
@@ -283,7 +290,13 @@ const exportSchema = z.object({
     .max(5000),
   rollTables: z
     .array(
-      z.object({ id: idS, name: z.string().max(80), rows: z.array(z.string().max(500)).max(200) }),
+      z.object({
+        id: idS,
+        name: z.string().max(MAX_TABLE_NAME),
+        rows: z.array(z.string().max(MAX_ROW_LENGTH)).max(MAX_TABLE_ROWS),
+        dice: z.string().max(MAX_TABLE_DICE).refine(isTableDice).default(''),
+        images: z.array(idS.nullable()).max(MAX_TABLE_ROWS).default([]),
+      }),
     )
     .max(1000)
     .default([]),
@@ -435,7 +448,7 @@ type RegionIds = Map<string, Map<string, string>>;
 const newRegionIds = (scenes: readonly { id: string; regions?: ImportedRegion[] }[]): RegionIds =>
   new Map(scenes.map((s) => [s.id, new Map((s.regions ?? []).map((r) => [r.id, newId()]))]));
 
-/** Regionen übernehmen: neue IDs, Teleportziele (auch auf andere Stockwerke) und Ton-Dateien umschreiben. */
+/** Regionen übernehmen: neue IDs, Teleportziele (auch in andere Szenen) und Ton-Dateien umschreiben. */
 function importRegions(
   sceneId: string,
   regions: readonly ImportedRegion[],
@@ -796,7 +809,7 @@ export function insertAdventure(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, elevation, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -815,6 +828,7 @@ export function insertAdventure(
         JSON.stringify(t.conditions ?? []),
         t.locked ? 1 : 0,
         t.light ?? 0,
+        t.burn ? JSON.stringify(t.burn) : null,
         t.darkvision ?? 0,
         t.blindsight ?? 0,
         t.tremorsense ?? 0,
@@ -839,8 +853,16 @@ export function insertAdventure(
     }
     for (const rt of parsed.rollTables) {
       db.prepare(
-        'INSERT INTO roll_tables (id, adventure_id, name, rows, updated_at) VALUES (?, ?, ?, ?, ?)',
-      ).run(fresh(rt.id), advId, rt.name, JSON.stringify(rt.rows), now);
+        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(rt.id),
+        advId,
+        rt.name,
+        JSON.stringify(rt.rows),
+        rt.dice,
+        JSON.stringify(rt.images.map(remap)),
+        now,
+      );
     }
     for (const c of parsed.clocks) {
       db.prepare(

@@ -226,6 +226,10 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'save', 'save TEXT');
   ensureColumn(db, 'messages', 'reactions', 'reactions TEXT');
   ensureColumn(db, 'messages', 'check_req', 'check_req TEXT');
+  // Bild an Ereigniskarten; Würfel und Bilder der Zufallstabellen (tables.ts).
+  ensureColumn(db, 'messages', 'image', 'image TEXT');
+  ensureColumn(db, 'roll_tables', 'dice', "dice TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'roll_tables', 'images', "images TEXT NOT NULL DEFAULT '[]'");
   // Aufgeteilte Gruppe: Spieler, die den Eintrag lesen dürfen (NULL = alle).
   ensureColumn(db, 'messages', 'audience', 'audience TEXT');
   // Attributswurf für die Charaktererstellung schon verbraucht.
@@ -266,6 +270,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
+  // Abbrennende Lichtquelle (torches.ts).
+  ensureColumn(db, 'tokens', 'burn', 'burn TEXT');
   ensureColumn(db, 'tokens', 'stance', "stance TEXT NOT NULL DEFAULT 'none'");
   ensureColumn(db, 'tokens', 'darkvision', 'darkvision REAL NOT NULL DEFAULT 0');
   for (const sense of ['blindsight', 'tremorsense', 'truesight'])

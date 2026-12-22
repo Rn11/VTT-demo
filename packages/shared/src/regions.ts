@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { damageTypeSchema, type DamageType } from './damage';
 import { pointInPolygon } from './fog';
-import { SAVE_ABILITIES, type SaveAbility } from './save';
+import {
+  SAVE_ABILITIES,
+  SAVE_CONDITIONS,
+  SAVE_MAX_ROUNDS,
+  type SaveAbility,
+  type SaveEffect,
+} from './save';
 
 /**
  * Regionen: Bereiche auf der Karte mit Wirkung (wie Foundry Regions). Die SL zeichnet sie;
@@ -17,7 +23,8 @@ export const REGIONS_MAX = 100;
 export const REGION_MAX_POINTS = 100;
 export const REGION_NAME_MAX = 60;
 
-export interface RegionTrap {
+/** Falle; Zustand, Dauer und Wiederholung bei Misserfolg wie bei einem Zauber. */
+export interface RegionTrap extends SaveEffect {
   ability: SaveAbility;
   dc: number;
   /** Halber Schaden bei gelungener Rettung. */
@@ -27,6 +34,8 @@ export interface RegionTrap {
   damageType: DamageType | null;
   /** Nur einmal auslösen (danach entschärft). */
   once: boolean;
+  /** Wiederkehrend: trifft im Kampf auch zu Zugbeginn, wer darin steht (höchstens einmal je Zug). */
+  everyTurn?: boolean;
   /** Scharf: löst beim Betreten aus. */
   armed: boolean;
 }
@@ -41,7 +50,7 @@ export interface Region {
   visible: boolean;
   /** Falle; Spieler sehen null. */
   trap: RegionTrap | null;
-  /** Teleport/Treppe: Ziel-Region derselben Szene oder eines Stockwerks des Gebäudes; Spieler sehen null. */
+  /** Teleport/Treppe/Übergang: Ziel-Region dieser oder einer anderen Szene; Spieler sehen null. */
   targetId: string | null;
   /** Ton-Zone: Audio-Datei und Lautstärke (0–1). */
   soundId: string | null;
@@ -69,6 +78,10 @@ export const regionTrapSchema = z.object({
   damage: z.string().trim().max(60),
   damageType: damageTypeSchema.nullable(),
   once: z.boolean(),
+  everyTurn: z.boolean().optional(),
+  condition: z.enum(SAVE_CONDITIONS).optional(),
+  rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
+  repeat: z.boolean().optional(),
   armed: z.boolean(),
 });
 
@@ -140,6 +153,41 @@ export function regionCenter(r: Pick<Region, 'points'>): { x: number; y: number 
 }
 
 type Point = { x: number; y: number };
+
+/** So viele Felder um die Mitte werden nach einem freien Platz abgesucht. */
+const SPOT_RADIUS = 5;
+/** Anteil, ab dem sich zwei Figuren nicht mehr als überlappend zählen (Rundung, krumme Raster). */
+const SPOT_TOLERANCE = 0.95;
+
+/**
+ * Ankunft in einer Region: Mitte oder, wenn dort schon jemand steht, das nächste freie Feld
+ * innerhalb der Region (sonst stünde eine ganze Gruppe aufeinander). `reachable` schließt Plätze
+ * hinter Wänden oder außerhalb der Karte aus. Alles voll = Mitte.
+ */
+export function arrivalSpot(
+  r: Pick<Region, 'points'>,
+  gridSize: number,
+  size: number,
+  others: readonly (Point & { size: number })[],
+  reachable: (from: Point, to: Point) => boolean = () => true,
+): Point {
+  const center = regionCenter(r);
+  const steps = Array.from({ length: 2 * SPOT_RADIUS + 1 }, (_, i) => i - SPOT_RADIUS);
+  const spots = steps
+    .flatMap((i) => steps.map((j) => ({ i, j, dist: Math.hypot(i, j) })))
+    .sort((a, b) => a.dist - b.dist)
+    .map(({ i, j }) => ({
+      x: Math.round(center.x + i * gridSize),
+      y: Math.round(center.y + j * gridSize),
+    }));
+  const free = (p: Point) =>
+    others.every(
+      (o) =>
+        Math.max(Math.abs(o.x - p.x), Math.abs(o.y - p.y)) >=
+        ((o.size + size) / 2) * gridSize * SPOT_TOLERANCE,
+    );
+  return spots.find((p) => inRegion(r, p.x, p.y) && free(p) && reachable(center, p)) ?? center;
+}
 
 /** Höchstzahl Abtastschritte je Teilstrecke (begrenzt die Arbeit bei riesigen Wegen). */
 const MAX_STEPS = 400;

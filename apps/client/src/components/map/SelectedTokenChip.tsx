@@ -4,6 +4,7 @@ import { useGame } from '../../lib/store';
 import { undoMove } from '../../lib/undoMove';
 import { HpQuick } from '../HpQuick';
 import { HeightControl } from '../HeightControl';
+import { TorchControl } from '../TorchControl';
 import { TokenFloor } from '../Floors';
 import { Icon } from '../Icon';
 
@@ -62,6 +63,7 @@ export function SelectedTokenChip() {
       {(gm || (own && !tok.locked && !paused && !readOnly)) && (
         <HeightControl key={tok.id} token={tok} />
       )}
+      {(gm || (own && !paused && !readOnly)) && <TorchControl token={tok} />}
       {gm && <TokenFloor token={tok} />}
     </div>
   );

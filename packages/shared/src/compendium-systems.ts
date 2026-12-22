@@ -351,6 +351,10 @@ item(
   '4d10',
   ['4W10, halber Schaden je weitere 3 m.', '4d10, half damage per further 3 yd.'],
 );
+item('coc7', 'kerosene', ['Petroleum', 'Kerosene'], ['Ausrüstung', 'Gear'], '', [
+  'Füllt eine Sturmlaterne für etwa 6 Stunden.',
+  'Fuels a storm lantern for about 6 hours.',
+]);
 item(
   'coc7',
   'lantern',
@@ -885,6 +889,25 @@ item(
     'Licht im Umkreis von 9 m – in echter Zeit gemessen.',
     'Light within 30 ft – tracked in real time.',
   ],
+);
+item(
+  'shadowdark',
+  'lantern',
+  ['Laterne', 'Lantern'],
+  ['Ausrüstung · 1 Platz', 'Gear · 1 slot'],
+  '',
+  [
+    'Leuchtet doppelt so weit wie eine Fackel, braucht Öl.',
+    'Shines twice as far as a torch, needs oil.',
+  ],
+);
+item(
+  'shadowdark',
+  'oil',
+  ['Öl (Flasche)', 'Oil (flask)'],
+  ['Ausrüstung · 1 Platz · 1 Stunde', 'Gear · 1 slot · 1 hour'],
+  '',
+  ['Füllt eine Laterne für eine Stunde.', 'Fuels a lantern for one hour.'],
 );
 item(
   'shadowdark',

@@ -13,9 +13,10 @@ import type { SceneAudioMap } from './sceneAudio';
 import type { SoundTile } from './soundboard';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
-import type { RollTable } from './tables';
+import type { RollTable, TableProposal } from './tables';
 import type { Clock } from './clocks';
 import type { GameTime } from './gametime';
+import type { TokenBurn } from './torches';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
 import type { JournalEntry } from './journal';
@@ -173,6 +174,8 @@ export interface Token {
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */
   light: number;
+  /** Abbrennende Lichtquelle (siehe torches.ts); fehlt = Licht ohne Ablauf. */
+  burn?: TokenBurn;
   /** Dunkelsicht in Rasterfeldern: nur der Besitzer sieht so weit ins Dunkel (ohne Lichtschein). 0 = keine. */
   darkvision: number;
   /** Blindsicht in Rasterfeldern: nimmt ohne Augen wahr (Dunkelheit, unsichtbar, blind egal). 0 = keine. */
@@ -413,6 +416,8 @@ export interface Message {
   whisperTo?: string[] | null;
   /** Aufgeteilte Gruppe: nur diese Spieler-IDs lesen mit (nur SL sieht das Feld); null = alle. */
   audience?: string[] | null;
+  /** Bild an einer Ereigniskarte (Zufallstabelle). */
+  image?: string | null;
   /** Angriffswurf mit Zielen, Treffern und Schaden. */
   attack?: AttackResult | null;
   /** Zauber mit Rettungswurf: SG, Ziele und ihre Rettungswürfe. */
@@ -561,5 +566,5 @@ export type ServerMessage =
   /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */
   | { type: 'explored'; sceneId: string; explored: Explored | null }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
-  | { type: 'tableResult'; tableId: string; index: number; hidden: boolean }
+  | ({ type: 'tableResult' } & TableProposal)
   | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

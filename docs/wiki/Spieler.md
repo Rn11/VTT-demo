@@ -40,7 +40,8 @@ Die Reiter Szene, Notizen, Tabellen und Spieler gibt es nur für die SL.
 | Karte verschieben    | Ziehen                     | ein Finger ziehen |
 | Zoomen               | Mausrad                    | zwei Finger       |
 | Eigene Figur bewegen | Figur ziehen               | Figur ziehen      |
-| Signal setzen        | Doppelklick oder Alt+Klick | –                 |
+| Signal setzen        | Doppelklick oder Alt+Klick | lange drücken     |
+| Menü der Karte       | Rechtsklick                | lange drücken     |
 | Kartennotiz lesen    | Stecknadel anklicken       | antippen          |
 | Beute öffnen         | Truhe anklicken            | antippen          |
 
@@ -85,6 +86,8 @@ Dunkel verdeckte Bereiche der Karte sind noch nicht aufgedeckt. Die SL deckt sie
 ![Dunkle Szene aus Spielersicht: nur die Fackel der Heldin erhellt die Umgebung](bilder/licht-spieler.webp)
 
 In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du eine eigene Figur, siehst du nur, was sie sieht. Hat sie Dunkelsicht, Blindsicht oder Wahre Sicht, siehst du in ihrem Umkreis auch ohne Licht; mit Erschütterungssinn spürst du dort zumindest die Figuren. Unsichtbare Gegner zeigt die Karte nur, wenn deine Figur sie mit einem solchen Sinn wahrnimmt. Magische Dunkelheit erscheint als schwarzer Kreis; was darin steht, siehst du nur mit Blindsicht, Erschütterungssinn oder Wahrer Sicht. Wirkst du selbst „Dunkelheit“, setzt du sie unter **Zeichnen → Magische Dunkelheit** mit einem Klick; sie endet mit deiner Konzentration. Wände und geschlossene Türen versperren die Sicht. Durch Fenster siehst du, gehen kannst du dort nicht. Türen öffnest und schließt du mit einem Klick auf den runden Griff, wenn deine Figur daneben steht; verschlossene öffnet nur die SL.
+
+Fackeln, Kerzen und Laternen brennen ab: Eigene Figur anklicken, bei **Anzünden** die Quelle wählen. Verbraucht wird eine Fackel oder Kerze aus deinem Bogen, bei der Laterne eine Flasche Öl. Die Restzeit steht über der Figur; **Löschen** hebt sie auf, wieder anzünden kostet dann nichts. Kurz vor Ende meldet es der Chat.
 
 ### Spielzeit, Uhren und Kartenstapel
 

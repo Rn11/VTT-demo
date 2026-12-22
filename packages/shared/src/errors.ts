@@ -53,6 +53,15 @@ const TEXTS = {
     'Das Spiel ist angehalten: Figuren und Türen bleiben, wie sie sind.',
     'The game is paused: tokens and doors stay as they are.',
   ],
+  lightFixed: [
+    'Das Licht dieser Figur hat die Spielleitung festgelegt.',
+    "The game master has set this token's light.",
+  ],
+  noLightSource: ['Nichts zum Anzünden im Inventar.', 'Nothing to light in the inventory.'],
+  noLanternOil: [
+    'Für die Laterne fehlt Laterne oder Öl im Inventar.',
+    'The inventory lacks a lantern or oil for it.',
+  ],
   spectatorReadOnly: ['Zuschauer können nur zusehen.', 'Spectators can only watch.'],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
@@ -215,6 +224,10 @@ const TEXTS = {
     'This adventure already has {max} players.',
   ],
   tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
+  tableResultGone: [
+    'Dieser Wurf ist nicht mehr da. Bitte neu würfeln.',
+    'This roll is gone. Please roll again.',
+  ],
   notAMonster: [
     'Nur Monster lassen sich auf die Karte setzen.',
     'Only monsters can be placed on the map.',
