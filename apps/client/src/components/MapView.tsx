@@ -480,7 +480,10 @@ class MapRenderer {
       s.mapTool === 'area-place' ||
       s.mapTool === 'grid-align' ||
       isDrawTool(s.mapTool);
-    this.tokenLayer.eventMode = blocking || s.mapTool === 'pin' ? 'none' : 'passive';
+    const passive = blocking || s.mapTool === 'pin' ? 'none' : 'passive';
+    this.tokenLayer.eventMode = passive;
+    // Türgriffe ebenso: Zeichnen oder Nebel darüber darf keine Geheimtür aufdecken.
+    this.doors.root.eventMode = editing ? 'passive' : passive;
     this.pins.setInteractive(!blocking);
     this.app.canvas.style.cursor = blocking || s.mapTool === 'select' ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();

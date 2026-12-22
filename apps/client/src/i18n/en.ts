@@ -968,7 +968,7 @@ export const en: Dict = {
   doorKindSecret: 'Secret door',
   doorKindWindow: 'Window',
   doorLocked: 'Locked (only the GM opens it)',
-  doorSecretNote: 'A wall to players until you reveal it: click the purple handle.',
+  doorSecretNote: 'A wall to players until you reveal it (click the handle).',
   doorWindowNote: 'Sight and light pass through, tokens do not.',
   doorSelected: 'Selected door',
   doorReveal: 'Reveal',

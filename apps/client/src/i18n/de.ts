@@ -990,7 +990,7 @@ export const de = {
   doorKindSecret: 'Geheimtür',
   doorKindWindow: 'Fenster',
   doorLocked: 'Verschlossen (nur SL öffnet)',
-  doorSecretNote: 'Für Spieler eine Wand, bis du sie aufdeckst: Klick auf den violetten Griff.',
+  doorSecretNote: 'Für Spieler eine Wand, bis du sie aufdeckst (Griff anklicken).',
   doorWindowNote: 'Sicht und Licht gehen durch, Figuren nicht.',
   doorSelected: 'Gewählte Tür',
   doorReveal: 'Aufdecken',
