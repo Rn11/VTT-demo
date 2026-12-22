@@ -378,6 +378,14 @@ const TEXTS = {
     'The file is too large (at most {mb} MB).',
   ],
   imageUnreadable: ['Das Bild konnte nicht gelesen werden.', 'The image could not be read.'],
+  portraitFormat: [
+    'Porträts bitte als PNG, JPG oder WebP hochladen.',
+    'Please upload portraits as PNG, JPG or WebP.',
+  ],
+  portraitTooBig: [
+    'Das Bild ist zu groß (höchstens {max} Pixel Kantenlänge).',
+    'The image is too large (at most {max} pixels per side).',
+  ],
   videoUnreadable: [
     'Das Video konnte nicht gelesen werden (WebM oder MP4, das dieser Browser abspielt).',
     'The video could not be read (WebM or MP4 that this browser can play).',

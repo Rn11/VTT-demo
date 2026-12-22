@@ -26,6 +26,7 @@ import { useReveal } from '../lib/reveal';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
+import { PortraitThumb, SheetPortrait } from './SheetPortrait';
 import { SheetItems } from './SheetItems';
 import { SheetCompanions } from './SheetCompanions';
 import { SheetPrepare } from './SheetPrepare';
@@ -235,6 +236,7 @@ function Sheet({ c }: { c: Character }) {
         </p>
       )}
       <div className="sheet-head">
+        <SheetPortrait c={c} editable={editable} />
         <label>
           {t('name')}
           <input
@@ -586,6 +588,7 @@ export function CharactersPanel() {
               onClick={() => setOpenId(c.id)}
               data-testid="character"
             >
+              <PortraitThumb c={c} />
               <div className="grow">
                 <strong>{c.name}</strong>
                 <div className="muted small">

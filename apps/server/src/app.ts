@@ -12,6 +12,7 @@ import {
   CodedError,
   PLAYER_COLORS,
   PORTRAITS,
+  PORTRAIT_MAX_BYTES,
   isDarkBurned,
   type DarkView,
   type Explored,
@@ -22,6 +23,7 @@ import {
   type LibraryAsset,
   type Scene,
   type Message,
+  type Character,
   type Snapshot,
   removeSceneAudioAsset,
 } from '@vtt/shared';
@@ -57,6 +59,7 @@ import {
   toAdventure,
   toAdventureRow,
   toAssetRow,
+  toCharacter,
   toScene,
   toToken,
   toMessage,
@@ -83,6 +86,7 @@ import {
 import { copyAdventure } from './adventureCopy';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
+import { removePortrait, storePortrait } from './portrait';
 import { buildScene, sceneLayout } from './mapbuild';
 import { UvttError, importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
@@ -195,6 +199,8 @@ export async function buildApp(config: Config) {
     fogMap: new RateLimiter(120, 60_000),
     log: new RateLimiter(10, 60_000),
     stats: new RateLimiter(30, 60_000),
+    /** Einziger Upload der Spieler, je Teilnehmer. */
+    portrait: new RateLimiter(10, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -711,6 +717,43 @@ export async function buildApp(config: Config) {
     const asset = publicAsset(row);
     if (created) rooms.broadcastEntity(id, 'asset', asset);
     return { asset };
+  });
+
+  /* ---------- Eigenes Porträt am Charakterbogen (Besitzer und SL) ---------- */
+
+  const portraitParams = z.object({ id: z.string().max(64), characterId: z.string().max(64) });
+
+  /** Rechte prüfen; `load` prüft jedes Mal frisch (Besitzer kann während des Hochladens wechseln). */
+  const portraitAccess = (req: FastifyRequest) => {
+    const { id, characterId } = parse(portraitParams, req.params);
+    const load = (): Character => {
+      const viewer = viewerFor(req.cookies, id);
+      if (!viewer) return fail(404, 'notFound', { what: 'adventure' });
+      const c = getOne(db, 'characters', toCharacter, characterId, id);
+      // NSC-Bögen gibt es für Spieler nicht: gleiche Antwort wie bei unbekannter ID.
+      if (!c || (viewer.role === 'player' && !c.ownerPlayerId))
+        return fail(404, 'notFound', { what: 'character' });
+      if (viewer.role === 'player' && (viewer.spectator || c.ownerPlayerId !== viewer.playerId))
+        return fail(403, 'forbidden');
+      return c;
+    };
+    const character = load();
+    const viewer = viewerFor(req.cookies, id)!;
+    enforce(limits.portrait, `${id}:${viewerKey(viewer)}`);
+    return { ctx: { db, rooms, advId: id }, character, load };
+  };
+
+  app.post('/api/adventures/:id/characters/:characterId/portrait', async (req) => {
+    const { ctx, load } = portraitAccess(req);
+    const file = await req.file({ limits: { files: 1, fileSize: PORTRAIT_MAX_BYTES } });
+    if (!file) fail(400, 'noFile');
+    return { portrait: await storePortrait(ctx, await file.toBuffer(), load) };
+  });
+
+  app.delete('/api/adventures/:id/characters/:characterId/portrait', async (req) => {
+    const { ctx, character } = portraitAccess(req);
+    removePortrait(ctx, character);
+    return { ok: true };
   });
 
   app.delete('/api/adventures/:id/assets/:assetId', async (req) => {
