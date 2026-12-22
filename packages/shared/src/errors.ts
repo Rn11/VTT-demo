@@ -468,6 +468,10 @@ const TEXTS = {
     'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF), Videos für Karten und Figuren (WebM, MP4), Audio (MP3, OGG, WAV, M4A) und PDF für Handouts.',
     'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF), videos for maps and tokens (WebM, MP4), audio (MP3, OGG, WAV, M4A) and PDF for handouts.',
   ],
+  characterFileInvalid: [
+    'Das ist keine gültige Charakterdatei (oder sie stammt aus einer neueren Version).',
+    'This is not a valid character file (or it comes from a newer version).',
+  ],
   importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
   importTooLarge: ['Das Archiv ist entpackt zu groß.', 'The archive is too large once unpacked.'],
   importMissingJson: [
