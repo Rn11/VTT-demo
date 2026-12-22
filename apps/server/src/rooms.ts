@@ -88,9 +88,9 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   prefab: 'prefabs',
 };
 
-/** Vergleichsschlüssel dessen, was sich ohne Szenenänderung ändert: Wände, Türen, Pins (Handout-Freigabe). */
-const viewKey = (sc: Pick<EntityMap['scene'], 'walls' | 'doors' | 'pins'>): string =>
-  JSON.stringify([sc.walls, sc.doors, sc.pins]);
+/** Vergleichsschlüssel dessen, was sich ohne Szenenänderung ändert: Wände, Türen, Objekte (Sicht), Pins (Handout-Freigabe). */
+const viewKey = (sc: Pick<EntityMap['scene'], 'walls' | 'doors' | 'pins' | 'props'>): string =>
+  JSON.stringify([sc.walls, sc.doors, sc.pins, sc.props]);
 
 function knownFromSnapshot(state: Snapshot): Map<EntityKind, Set<string>> {
   const map = new Map<EntityKind, Set<string>>();
@@ -169,7 +169,7 @@ export class Rooms {
     return ids.delete(msg.id);
   }
 
-  /** Zuletzt gesendete Wände/Türen/Pins je Verbindung und Szene (gefiltert, siehe sight.ts). */
+  /** Zuletzt gesendete Wände/Türen/Pins/Objekte je Verbindung und Szene (gefiltert, siehe sight.ts). */
   private sentViews = new WeakMap<Conn, Map<string, string>>();
   /** Zuletzt gesendeter Blick durch Öffnungen je Verbindung. */
   private sentBelow = new WeakMap<Conn, string>();

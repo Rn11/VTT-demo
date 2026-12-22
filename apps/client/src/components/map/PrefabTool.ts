@@ -115,6 +115,7 @@ export class PrefabTool {
       drawingIds: closed.hits(
         drawings.map((d) => ({ id: d.id, ...boundsCenter(drawingBounds(d)) })),
       ),
+      propIds: closed.hits(scene.props),
       regionIds: closed.hits(
         scene.regions.map((r) => ({ id: r.id, ...boundsCenter(pointBounds(r.points)) })),
       ),

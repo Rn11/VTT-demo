@@ -60,6 +60,7 @@ import { wallMessages } from './walls';
 import { regionMessages } from './regions';
 import { pinMessages } from './pins';
 import { lootMessages } from './loot';
+import { propMessages } from './props';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
@@ -661,6 +662,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...pinMessages,
   // Beute auf der Karte (SL füllt, alle nehmen, siehe loot.ts)
   ...lootMessages,
+  // Objekte unter den Figuren (nur Spielleitung, siehe props.ts)
+  ...propMessages,
   // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
   ...rightsMessages,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)

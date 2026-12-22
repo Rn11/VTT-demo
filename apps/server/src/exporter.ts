@@ -43,6 +43,9 @@ import {
   DARK_ZONES_MAX,
   REGIONS_MAX,
   LOOT_MAX,
+  PROPS_MAX,
+  propSchema,
+  remapProps,
   PINS_MAX,
   PARTY_COINS_MAX,
   PARTY_ITEMS_MAX,
@@ -207,6 +210,7 @@ const exportSchema = z.object({
           .optional(),
         areas: areasExport,
         loot: z.array(lootSchema).max(LOOT_MAX).optional(),
+        props: z.array(propSchema).max(PROPS_MAX).optional(),
         level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
         sort: z.number().int(),
         layout: mapLayoutSchema.nullable().optional(),
@@ -643,6 +647,11 @@ export function insertAdventure(
 ): void {
   const now = Date.now();
   const audioIds = new Set(assetRows.filter((r) => r.kind === 'audio').map((r) => r.id));
+  const imageIds = new Set(assetRows.filter((r) => r.kind === 'image').map((r) => r.id));
+  const imageFile = (old: string): string | null => {
+    const id = remap(old);
+    return id && imageIds.has(id) ? id : null;
+  };
   const audioFile = (old: string): string | null => {
     const id = remap(old);
     return id && audioIds.has(id) ? id : null;
@@ -692,7 +701,7 @@ export function insertAdventure(
     const handoutOf = (old: string | null) => (old && handoutIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, loot, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -741,6 +750,7 @@ export function insertAdventure(
             items: p.items.map((it) => ({ ...it, id: newId() })),
           })),
         ),
+        JSON.stringify(remapProps(s.props ?? [], imageFile).map((p) => ({ ...p, id: newId() }))),
         JSON.stringify(remapMood(s.mood ?? EMPTY_MOOD, remap)),
         s.layout ? JSON.stringify(s.layout) : null,
         s.level ? buildingId(s.level.building) : null,

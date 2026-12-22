@@ -34,6 +34,7 @@ export * from './pins';
 export * from './loot';
 export * from './tokenGroup';
 export * from './prefabs';
+export * from './props';
 export * from './history';
 export * from './magicDarkness';
 export * from './compendium';
