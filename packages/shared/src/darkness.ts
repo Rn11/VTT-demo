@@ -1,6 +1,7 @@
 import type { Scene, Token } from './types';
 import { pointInPolygon } from './fog';
 import { heightGap, radiusAtHeight, sightHeight } from './height';
+import { lightBodies } from './lights';
 import { inDarkZone } from './magicDarkness';
 import { seesThrough } from './rights';
 import {
@@ -54,19 +55,19 @@ const reachAt = (
   height === undefined ? r : radiusAtHeight(r, heightGap(t, { elevation: height }), gridSize);
 
 /**
- * Lichtkreise der übergebenen Figuren dieser Szene, wie sie die Karte zeichnet:
+ * Lichtkreise der übergebenen Figuren und der festen Lichter dieser Szene, wie sie die Karte zeichnet:
  * helles Licht = Radius in Feldern + halbe Figur, dämmriges reicht doppelt so weit.
  * Lichter in magischer Dunkelheit leuchten nicht. Die Karte zeigt Lichtkreise ohne Höhe; mit
  * `height` (Felder) gelten sie für ein Ziel in dieser Höhe (Kugel statt Kreis).
  */
 export function litCircles(
-  scene: Pick<Scene, 'id' | 'gridSize'> & Partial<Pick<Scene, 'darkZones'>>,
+  scene: Pick<Scene, 'id' | 'gridSize'> & Partial<Pick<Scene, 'darkZones' | 'lights'>>,
   tokens: readonly Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light' | 'elevation'>[],
   height?: number,
   low = false,
 ): LitCircle[] {
   const out: LitCircle[] = [];
-  for (const t of tokens) {
+  for (const t of [...tokens, ...lightBodies(scene)]) {
     if (t.sceneId !== scene.id || t.light <= 0 || inDarkZone(scene, t.x, t.y)) continue;
     const bright = t.light * scene.gridSize + (t.size * scene.gridSize) / 2;
     const r = reachAt(t, 2 * bright, height, scene.gridSize);
@@ -130,7 +131,8 @@ export function darkvisionCircles(
 }
 
 export function darkView(
-  scene: Pick<Scene, 'id' | 'gridSize' | 'walls' | 'doors'> & Partial<Pick<Scene, 'darkZones'>>,
+  scene: Pick<Scene, 'id' | 'gridSize' | 'walls' | 'doors'> &
+    Partial<Pick<Scene, 'darkZones' | 'lights'>>,
   tokens: readonly (SensingToken & Pick<Token, 'light'>)[],
   playerId: string,
   height?: number,
@@ -225,4 +227,27 @@ export function inSightLine(s: DarkSight, x: number, y: number, pad = 0): boolea
 /** Liegt der Punkt (mit Rand `pad`, z. B. Figurradius) im Licht und in Sichtlinie? */
 export function seesInDark(s: DarkSight, x: number, y: number, pad = 0): boolean {
   return s.lit.some((a) => inArea(a, x, y, pad)) && inSightLine(s, x, y, pad);
+}
+
+/** Richtungen und Anteile des Wegs zum Rand, an denen der Schein eines Lichts geprüft wird. */
+const SHINE_DIRS = 24;
+const SHINE_STEPS = [0.3, 0.65, 0.95] as const;
+
+/**
+ * Sieht jemand das Licht an diesem Ort oder etwas von dem Boden, den es erhellt (Fackel um die
+ * Ecke)? `pad`: Spielraum um die Quelle, falls sie genau auf einer Wand sitzt.
+ */
+export function seesShine(s: DarkSight, light: { x: number; y: number }, pad = 0): boolean {
+  if (inSightLine(s, light.x, light.y, pad)) return true;
+  const [x, y] = [Math.round(light.x), Math.round(light.y)];
+  return s.lit.some((a) => {
+    if (!a.poly || a.x !== x || a.y !== y) return false;
+    const corners = a.poly.length / 2;
+    const stride = Math.max(1, Math.floor(corners / SHINE_DIRS));
+    for (let i = 0; i < corners; i += stride)
+      for (const k of SHINE_STEPS)
+        if (inSightLine(s, x + (a.poly[2 * i]! - x) * k, y + (a.poly[2 * i + 1]! - y) * k))
+          return true;
+    return false;
+  });
 }

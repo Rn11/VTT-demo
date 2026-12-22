@@ -1,8 +1,9 @@
 import sharp from 'sharp';
-import type { Door } from '@vtt/shared';
+import { LIGHT_PRESETS, SCENE_LIGHTS_MAX, type Door, type SceneLight } from '@vtt/shared';
 import {
   LAYOUT_CELL,
   layoutDoorSegments,
+  layoutLights,
   layoutWalls,
   mapLayoutSchema,
   renderLayoutSvg,
@@ -11,10 +12,10 @@ import {
 import type { Db } from './db';
 import { newId } from './db';
 import { storeAsset } from './assets';
-import type { AssetRow } from './repo';
+import { getOne, toScene, type AssetRow } from './repo';
 
 /*
- * Map-Builder: Bauplan → Kartenbild (sharp), Wände und Türen → neue oder bestehende Szene.
+ * Map-Builder: Bauplan → Kartenbild (sharp), Wände, Türen und Lichter → neue oder bestehende Szene.
  * Der Bauplan bleibt an der Szene (Spalte `layout`), nur die SL kann ihn wieder laden.
  */
 
@@ -43,8 +44,21 @@ function layoutDoors(layout: MapLayout): Door[] {
 }
 
 /**
- * Szene aus Bauplan anlegen (`sceneId` fehlt) oder deren Karte, Wände und Türen ersetzen.
- * Nebel, Figuren, Licht und Wetter einer bestehenden Szene bleiben.
+ * Lichter der Karte: von Hand gesetzte bleiben, die aus dem Baukasten entstehen neu. Eine Fackel an
+ * derselben Stelle behält ihre Einstellungen (aus, andere Farbe).
+ */
+function mergeLights(layout: MapLayout, before: readonly SceneLight[]): SceneLight[] {
+  const manual = before.filter((l) => !l.built);
+  const built = layoutLights(layout).map(({ kind, x, y }): SceneLight => {
+    const known = before.find((l) => l.built && l.kind === kind && l.x === x && l.y === y);
+    return known ?? { ...LIGHT_PRESETS[kind], id: newId(), x, y, on: true, built: true };
+  });
+  return [...manual, ...built].slice(0, SCENE_LIGHTS_MAX);
+}
+
+/**
+ * Szene aus Bauplan anlegen (`sceneId` fehlt) oder deren Karte, Wände, Türen und gebaute Lichter
+ * ersetzen. Nebel, Figuren, Lichtstufe und Wetter einer bestehenden Szene bleiben.
  */
 export async function buildScene(
   db: Db,
@@ -59,7 +73,11 @@ export async function buildScene(
     mime: 'image/png',
     buffer: await renderLayoutPng(layout),
   });
+  const before = input.sceneId
+    ? getOne(db, 'scenes', toScene, input.sceneId, adventureId)?.lights
+    : undefined;
   const cols = {
+    lights: JSON.stringify(mergeLights(layout, before ?? [])),
     map_asset_id: asset.id,
     map_width: layout.w * LAYOUT_CELL,
     map_height: layout.h * LAYOUT_CELL,
@@ -71,7 +89,8 @@ export async function buildScene(
   if (input.sceneId) {
     db.prepare(
       `UPDATE scenes SET name = ?, map_asset_id = ?, map_width = ?, map_height = ?, grid_size = ?,
-       grid_offset_x = 0, grid_offset_y = 0, grid_type = 'square', walls = ?, doors = ?, layout = ? WHERE id = ? AND adventure_id = ?`,
+       grid_offset_x = 0, grid_offset_y = 0, grid_type = 'square', walls = ?, doors = ?, layout = ?,
+       lights = ? WHERE id = ? AND adventure_id = ?`,
     ).run(
       input.name,
       cols.map_asset_id,
@@ -81,6 +100,7 @@ export async function buildScene(
       cols.walls,
       cols.doors,
       cols.layout,
+      cols.lights,
       input.sceneId,
       adventureId,
     );
@@ -92,7 +112,7 @@ export async function buildScene(
     .get(adventureId) as { m: number };
   db.prepare(
     `INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size,
-     grid_visible, sort, walls, doors, layout) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+     grid_visible, sort, walls, doors, layout, lights) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
   ).run(
     sceneId,
     adventureId,
@@ -105,6 +125,7 @@ export async function buildScene(
     cols.walls,
     cols.doors,
     cols.layout,
+    cols.lights,
   );
   return { sceneId, asset, created: true };
 }

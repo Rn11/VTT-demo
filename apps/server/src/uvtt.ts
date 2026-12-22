@@ -2,10 +2,14 @@ import { z } from 'zod';
 import {
   CodedError,
   LIGHT_MAX,
+  LIGHT_MIN,
+  LIGHT_PRESETS,
   MAX_DOORS,
   MAX_WALLS,
   MIN_DOOR_LENGTH,
+  SCENE_LIGHTS_MAX,
   type Door,
+  type SceneLight,
   type Wall,
 } from '@vtt/shared';
 import type { Db } from './db';
@@ -16,16 +20,11 @@ import type { AssetRow } from './repo';
 /*
  * Universal VTT Format (.dd2vtt aus Dungeondraft, .uvtt aus Dungeon Alchemist u. a.):
  * JSON mit Kartenbild (Base64), Raster, Sichtlinien (Wände), Portalen (Türen) und Lichtern.
- * Koordinaten in Rasterfeldern ab `map_origin`. Lichter werden gesperrte Lichtfiguren ohne Besitzer
- * (das Sichtsystem kennt nur Figurenlicht; so sehen Spieler sie wie jede andere Lichtquelle).
+ * Koordinaten in Rasterfeldern ab `map_origin`. Lichter werden feste Lichtquellen der Szene.
  */
 
 export class UvttError extends CodedError {}
 
-/** Höchstens so viele Lichter je Import (jedes wird eine Figur). */
-export const MAX_UVTT_LIGHTS = 200;
-/** Lichtfiguren sind ein halbes Feld groß. */
-const LIGHT_TOKEN_SIZE = 0.5;
 /** Ecken eines Wandzugs fallen weg, wenn sie weniger als so viele Kartenpixel von der Geraden abweichen. */
 const COLLINEAR_TOLERANCE = 0.5;
 const MAX_GRID_PX = 1000;
@@ -75,14 +74,6 @@ const uvttSchema = z.object({
   image: z.string().min(16),
 });
 
-export interface UvttLight {
-  x: number;
-  y: number;
-  /** Helles Licht in Feldern wie `Token.light` (dämmriges reicht doppelt so weit). */
-  light: number;
-  color: string;
-}
-
 export interface UvttMap {
   image: Buffer;
   width: number;
@@ -90,7 +81,7 @@ export interface UvttMap {
   gridSize: number;
   walls: Wall[];
   doors: Door[];
-  lights: UvttLight[];
+  lights: SceneLight[];
   /** Szenen-Dunkelheit aus dem Umgebungslicht (weiß = 0). */
   darkness: number;
 }
@@ -183,13 +174,14 @@ export function parseUvtt(raw: Buffer | string): UvttMap {
 
   const lights = (u.lights ?? [])
     .filter((l) => l.range > 0)
-    .map((l): UvttLight => {
+    .map((l): SceneLight => {
       const [x, y] = px(l.position);
       // UVTT-Reichweite = Rand des Lichts; bei uns reicht dämmriges Licht doppelt so weit wie helles.
-      const bright = Math.round(Math.max(0.5, l.range / 2 - LIGHT_TOKEN_SIZE / 2) * 2) / 2;
-      return { x, y, light: Math.min(LIGHT_MAX, bright), color: uvttColor(l.color) ?? '#ffcc66' };
+      const radius = Math.min(LIGHT_MAX, Math.max(LIGHT_MIN, Math.round(l.range) / 2));
+      const color = uvttColor(l.color) ?? LIGHT_PRESETS.torch.color;
+      return { ...LIGHT_PRESETS.torch, id: newId(), x, y, radius, color, on: true };
     });
-  if (lights.length > MAX_UVTT_LIGHTS) throw new UvttError('tooManyLights');
+  if (lights.length > SCENE_LIGHTS_MAX) throw new UvttError('tooManyLights');
 
   const width = Math.round(u.resolution.map_size.x * g);
   const height = Math.round(u.resolution.map_size.y * g);
@@ -208,7 +200,7 @@ export function parseUvtt(raw: Buffer | string): UvttMap {
   };
 }
 
-/** Szene und Lichtfiguren speichern (in einer Transaktion aufrufen). */
+/** Szene samt Wänden, Türen und Lichtern speichern. */
 function insertScene(
   db: Db,
   adventureId: string,
@@ -222,7 +214,7 @@ function insertScene(
     .get(adventureId) as { m: number };
   db.prepare(
     `INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size,
-     grid_visible, sort, walls, doors, darkness) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+     grid_visible, sort, walls, doors, darkness, lights) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
   ).run(
     sceneId,
     adventureId,
@@ -235,23 +227,8 @@ function insertScene(
     JSON.stringify(map.walls),
     JSON.stringify(map.doors),
     map.darkness,
+    JSON.stringify(map.lights),
   );
-  const insertLight = db.prepare(
-    `INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden,
-     owner_player_id, locked, light) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, 0, NULL, 1, ?)`,
-  );
-  for (const l of map.lights)
-    insertLight.run(
-      newId(),
-      adventureId,
-      sceneId,
-      'Licht',
-      l.color,
-      l.x,
-      l.y,
-      LIGHT_TOKEN_SIZE,
-      l.light,
-    );
 }
 
 export interface ImportedScene {
@@ -262,7 +239,7 @@ export interface ImportedScene {
   lights: number;
 }
 
-/** Neue Szene aus einer UVTT-Datei: Kartenbild, Raster, Wände, Türen, Lichtfiguren. */
+/** Neue Szene aus einer UVTT-Datei: Kartenbild, Raster, Wände, Türen, Lichter. */
 export async function importUvttScene(
   db: Db,
   dataDir: string,

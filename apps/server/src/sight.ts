@@ -4,6 +4,7 @@ import type {
   DarkView,
   Door,
   Scene,
+  SceneLight,
   SceneProp,
   Sense,
   Token,
@@ -25,6 +26,7 @@ import {
   isRevealed,
   propSeen,
   seesInDark,
+  seesShine,
   seesThrough,
   sightReach,
 } from '@vtt/shared';
@@ -98,8 +100,14 @@ function senseCheck(scene: Scene, own: readonly Token[]): SenseCheck {
 const unperceived = (t: SeenToken, senses: SenseCheck): boolean =>
   t.conditions.includes('invisible') && !t.ownerPlayerId && !senses(t, SEE_INVISIBLE);
 
+/** Szene mit den festen Lichtern, die nicht unter Nebel liegen (sonst verriete sie ihr Schein). */
+export const withRevealedLights = (scene: Scene): Scene => ({
+  ...scene,
+  lights: scene.lights.filter((l) => isRevealed(scene.fog, l.x, l.y)),
+});
+
 /**
- * Licht, Wände und Augen für das Dunkelbild eines Spielers (Lichter aller Figuren, die er sieht).
+ * Licht, Wände und Augen für das Dunkelbild eines Spielers (feste Lichter und die aller Figuren, die er sieht).
  * `height`: was davon ein Ziel in dieser Höhe erreicht (fehlt = Kartenbild, ohne Höhe).
  */
 export function playerDarkView(
@@ -112,7 +120,7 @@ export function playerDarkView(
   const seen = tokens.filter(
     (t) => tokenUnderFogVisible(t, playerId, scene.id, scene.fog) && !unperceived(t, senses),
   );
-  return darkView(scene, seen, playerId, height);
+  return darkView(withRevealedLights(scene), seen, playerId, height);
 }
 
 export interface PlayerSight {
@@ -126,6 +134,8 @@ export interface PlayerSight {
   doors(list: readonly Door[]): Door[];
   /** Sieht der Spieler einen Teil des Objekts? Ertasten zählt nicht (stünde sonst durch Wände). */
   seesProp(p: SceneProp): boolean;
+  /** Sieht der Spieler dieses brennende Licht oder etwas von seinem Schein? */
+  seesLight(l: SceneLight): boolean;
 }
 
 /** Sicht eines Spielers auf der Szene (Figuren: alle der Szene, auch für ihn unsichtbare). */
@@ -215,6 +225,10 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
         (x, y) =>
           (!scene.fog.enabled || isRevealed(scene.fog, x, y)) && (!dark || seesInDark(dark, x, y)),
       ),
+    seesLight: (l) =>
+      isRevealed(scene.fog, l.x, l.y) &&
+      !inDarkZone(scene, l.x, l.y) &&
+      (!dark || seesShine(dark, l, grid / 4)),
     walls: (list) => (everything ? [...list] : list.flatMap(knownPieces)),
     doors: (list) =>
       everything ? [...list] : list.filter((d) => knowsSegment([d.x1, d.y1, d.x2, d.y2])),

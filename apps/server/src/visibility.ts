@@ -32,6 +32,7 @@ import {
   playerRegions,
   playerLoot,
   playerProps,
+  playerLights,
   playerPins,
   playerDoors,
   playerWalls,
@@ -234,6 +235,8 @@ export function visibleEntity<K extends EntityKind>(
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
       // Objekte: verborgene fehlen, ebenso solche ganz im Nebel oder im Dunkeln.
       const props = playerProps(sc.props ?? [], sight?.seesProp);
+      // Ohne Sicht (vorbereitete Szene) gibt es keine Lichter.
+      const lights = sight ? playerLights(sc.lights ?? [], sight.seesLight) : [];
       if (!sight)
         return {
           ...sc,
@@ -242,6 +245,7 @@ export function visibleEntity<K extends EntityKind>(
           pins,
           loot,
           props,
+          lights,
           areas,
           mood,
           walls,
@@ -254,6 +258,7 @@ export function visibleEntity<K extends EntityKind>(
         pins,
         loot,
         props,
+        lights,
         mood,
         areas,
         walls: sight.walls(walls),

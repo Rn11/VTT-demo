@@ -31,7 +31,7 @@ import {
   polygonSvg,
   seenSvg,
 } from './fogmap';
-import { playerDarkView } from './sight';
+import { playerDarkView, withRevealedLights } from './sight';
 import { eyesOf, type Viewer } from './visibility';
 
 /*
@@ -83,7 +83,10 @@ function look(viewer: Viewer, scene: Scene, src: BelowSource) {
   // Licht von Figuren im Nebel zählt nicht (wie auf der eigenen Karte): Es verriete sie.
   const shining = (t: Token): boolean =>
     plain(t) && (t.ownerPlayerId !== null || isRevealed(floor.fog, t.x, t.y));
-  const lower = isGm || floor.darkness <= 0 ? null : darkView(floor, tokens.filter(shining), '');
+  const lower =
+    isGm || floor.darkness <= 0
+      ? null
+      : darkView(withRevealedLights(floor), tokens.filter(shining), '');
   const rect = floor.mapAssetId ? openingRect(openings, scene, floor) : null;
   return { scene, floor, openings, tokens, upper, lower, rect, isGm };
 }

@@ -47,6 +47,7 @@ const SCENE_COLUMNS = [
   'regions',
   'pins',
   'props',
+  'lights',
   'mood',
 ] as const;
 
@@ -182,6 +183,9 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'prop.update':
     case 'prop.order':
     case 'prop.remove':
+    case 'light.add':
+    case 'light.update':
+    case 'light.remove':
     case 'token.paste':
     case 'prefab.place':
       return msg.sceneId;

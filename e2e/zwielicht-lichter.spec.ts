@@ -1,0 +1,123 @@
+import sharp from 'sharp';
+import { expect, test, type Page } from './test';
+import { gmSocket } from './gm-socket';
+import { loginGm } from './gm-login';
+
+/*
+ * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Fackeln aus dem Baukasten leuchten,
+ * die SL setzt, verschiebt und löscht feste Lichter; Spieler sehen in tiefer Dunkelheit ihren Schein.
+ */
+
+type Light = { id: string; x: number; y: number; on: boolean; kind: string; radius: number };
+type State = { scenes: Record<string, { lights: Light[] }>; lightId: string | null };
+type MapHelper = { worldToPage(x: number, y: number): { x: number; y: number } };
+
+const CELL = 70;
+const TOOL = 'Lichter';
+
+const toPage = (page: Page, x: number, y: number) =>
+  page.evaluate(
+    ([px, py]) => (window as unknown as { __vttMap: MapHelper }).__vttMap.worldToPage(px!, py!),
+    [x, y],
+  );
+const state = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __vtt: { getState(): unknown } }).__vtt.getState(),
+  ) as Promise<State>;
+
+/** Helligkeit (0–255) eines kleinen Kartenausschnitts. */
+async function brightness(page: Page, x: number, y: number): Promise<number> {
+  const p = await toPage(page, x, y);
+  const png = await page.screenshot({ clip: { x: p.x - 4, y: p.y - 4, width: 8, height: 8 } });
+  const { channels } = await sharp(png).stats();
+  return (channels[0]!.mean + channels[1]!.mean + channels[2]!.mean) / 3;
+}
+
+test('Feste Lichter: Baukasten-Fackel, setzen, ziehen, ausschalten, Handy', async ({
+  browser,
+  baseURL,
+}) => {
+  const ctx = await browser.newContext();
+  expect(await loginGm(ctx)).toBe(true);
+  const { adventure: adv } = (await (
+    await ctx.request.post('/api/adventures', { data: { name: 'Lichter', samples: false } })
+  ).json()) as { adventure: { id: string; inviteToken: string } };
+  const built = await ctx.request.post(`/api/adventures/${adv.id}/maps`, {
+    data: {
+      name: 'Halle',
+      layout: {
+        v: 1,
+        w: 24,
+        h: 14,
+        tiles: 'f'.repeat(24 * 14),
+        doors: [],
+        props: [{ k: 'torch', x: 3.5, y: 3.5 }],
+        seed: 1,
+      },
+    },
+  });
+  const { sceneId } = (await built.json()) as { sceneId: string };
+  const { ws, act } = await gmSocket(ctx, baseURL!, adv.id);
+  const upsert = (m: { type: string }) => m.type === 'upsert';
+  await act({ type: 'scene.activate', id: sceneId }, upsert);
+  await act({ type: 'scene.update', id: sceneId, darkness: 1 }, upsert);
+  const playerCtx = await browser.newContext();
+  await playerCtx.request.post(`/api/join/${adv.inviteToken}`, { data: { name: 'Alex' } });
+
+  const gm = await ctx.newPage();
+  const player = await playerCtx.newPage();
+  for (const page of [gm, player]) {
+    await page.goto(`/a/${adv.id}`);
+    await page.waitForFunction(() => !!(window as unknown as { __vttMap?: unknown }).__vttMap);
+    await expect(page.locator('.scene-curtain')).toHaveCount(0);
+  }
+  const lights = async () => (await state(gm)).scenes[sceneId]!.lights;
+
+  // Fackel aus dem Baukasten leuchtet, der Rest der Halle ist schwarz.
+  const torch = { x: 3.5 * CELL, y: 3.5 * CELL };
+  const spot = { x: 14.5 * CELL, y: 7.5 * CELL };
+  await expect.poll(() => brightness(player, torch.x + CELL, torch.y + CELL)).toBeGreaterThan(40);
+  expect(await brightness(player, spot.x + CELL, spot.y + CELL)).toBeLessThan(25);
+
+  // Klick setzt ein Licht mit den gewählten Einstellungen.
+  await gm.getByRole('button', { name: TOOL, exact: true }).click();
+  const tools = gm.getByTestId('light-tools');
+  await tools.getByLabel('Art').selectOption({ label: 'Laterne' });
+  const at = await toPage(gm, spot.x, spot.y);
+  await gm.mouse.click(at.x, at.y);
+  await expect.poll(async () => (await lights()).length).toBe(2);
+  expect((await lights())[1]).toMatchObject({ kind: 'lantern', radius: 6, on: true });
+  await expect.poll(() => brightness(player, spot.x + CELL, spot.y + CELL)).toBeGreaterThan(40);
+
+  // Ziehen wählt und verschiebt.
+  const to = await toPage(gm, spot.x + 3 * CELL, spot.y);
+  await gm.mouse.move(at.x, at.y);
+  await gm.mouse.down();
+  await gm.mouse.move(to.x, to.y, { steps: 6 });
+  await gm.mouse.up();
+  await expect.poll(async () => (await lights())[1]!.x).toBeGreaterThan(spot.x + 2 * CELL);
+  await expect(tools.getByLabel('Brennt')).toBeChecked();
+  await gm.screenshot({ path: 'test-results/lichter-sl.png' });
+  await player.screenshot({ path: 'test-results/lichter-spieler.png' });
+
+  // Ausschalten: beim Spieler dunkel und aus den Daten verschwunden.
+  await tools.getByLabel('Brennt').click();
+  await expect.poll(async () => (await state(player)).scenes[sceneId]!.lights.length).toBe(1);
+  await expect.poll(() => brightness(player, spot.x + 3 * CELL, spot.y + CELL)).toBeLessThan(25);
+
+  // Handy: Feld passt in die Breite, lässt die obere Kartenhälfte frei, alles ist erreichbar.
+  await gm.setViewportSize({ width: 390, height: 844 });
+  const flyout = gm.locator('.map-flyout');
+  await expect(flyout).toBeInViewport({ ratio: 1 });
+  const map = (await gm.getByTestId('map').boundingBox())!;
+  expect((await flyout.boundingBox())!.y).toBeGreaterThan(map.y + map.height * 0.4);
+  expect(await flyout.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await gm.screenshot({ path: 'test-results/lichter-handy.png' });
+  await tools.getByRole('button', { name: 'Löschen' }).click();
+  await expect.poll(async () => (await lights()).length).toBe(1);
+  await expect(tools.getByRole('button', { name: 'Löschen' })).toHaveCount(0);
+
+  ws.close();
+  await playerCtx.close();
+  await ctx.close();
+});

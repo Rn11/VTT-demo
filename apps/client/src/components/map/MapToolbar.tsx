@@ -11,6 +11,7 @@ import { DoorTools } from './DoorTools';
 import { WallTopTools } from './WallHeight';
 import { GridAlign } from './GridAlign';
 import { PropTools } from './PropTools';
+import { LightTools } from './LightTools';
 
 interface ToolDef {
   tool: MapTool;
@@ -243,6 +244,12 @@ export function MapToolbar({
               onClick={() => pick('prop')}
             />
             <RailButton
+              icon="candle"
+              label={t('lightTool')}
+              active={tool === 'light'}
+              onClick={() => pick('light')}
+            />
+            <RailButton
               icon="region"
               label={t('regions')}
               active={group === 'region'}
@@ -274,6 +281,11 @@ export function MapToolbar({
       {isGm && tool === 'prop' && (
         <Flyout label={t('propTool')}>
           <PropTools scene={scene} onAdd={onAddProp} />
+        </Flyout>
+      )}
+      {isGm && tool === 'light' && (
+        <Flyout label={t('lightTool')}>
+          <LightTools scene={scene} />
         </Flyout>
       )}
       {isGm && tool === 'grid-align' && (

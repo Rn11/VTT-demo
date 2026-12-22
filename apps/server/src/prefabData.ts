@@ -4,9 +4,11 @@ import {
   PREFAB_MAX_DRAWINGS,
   PREFAB_NAME_MAX,
   PROPS_MAX,
+  SCENE_LIGHTS_MAX,
   REGIONS_MAX,
   TOKEN_GROUP_MAX,
   prefabPropSchema,
+  prefabLightSchema,
   remapProps,
 } from '@vtt/shared';
 import { newId, type Db } from './db';
@@ -38,6 +40,7 @@ export const prefabDataSchema = z.object({
   regions: z.array(exportRegion).max(REGIONS_MAX),
   /** Fehlt in Bausteinen aus älteren Fassungen. */
   props: z.array(prefabPropSchema).max(PROPS_MAX).default([]),
+  lights: z.array(prefabLightSchema).max(SCENE_LIGHTS_MAX).default([]),
 });
 export type PrefabData = z.infer<typeof prefabDataSchema>;
 
@@ -64,7 +67,7 @@ export function loadPrefabData(db: Db, advId: string, id: string): PrefabData | 
     .prepare('SELECT data FROM prefabs WHERE id = ? AND adventure_id = ?')
     .get(id, advId) as { data: string } | undefined;
   const data = row ? parseJson<PrefabData | null>(row.data, null) : null;
-  return data && { ...data, props: data.props ?? [] };
+  return data && { ...data, props: data.props ?? [], lights: data.lights ?? [] };
 }
 
 export function exportPrefabs(db: Db, advId: string): z.infer<typeof prefabsExport> {
