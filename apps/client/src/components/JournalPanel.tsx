@@ -7,6 +7,8 @@ import { recapEntry } from '../lib/recap';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FormattedField } from './FormattedField';
+import { FormattedText } from './FormattedText';
 import { useReveal, scrollToItem } from '../lib/reveal';
 import { Section, confirmDelete } from './ui';
 
@@ -79,13 +81,13 @@ function EntryEditor({ entry }: { entry: JournalEntry }) {
           onBlur={blurTitle}
           aria-label={`${t('title')}: ${entry.title}`}
         />
-        <textarea
+        <FormattedField
           rows={6}
           value={draft.body}
           maxLength={JOURNAL_BODY_MAX}
-          onChange={(e) => edit({ body: e.target.value })}
+          onChange={(body) => edit({ body })}
           onBlur={flush}
-          aria-label={`${t('text')}: ${entry.title}`}
+          label={`${t('text')}: ${entry.title}`}
         />
         <div className="row">
           <small className="muted grow" aria-live="polite">
@@ -114,7 +116,7 @@ function EntryView({ entry }: { entry: JournalEntry }) {
     <li className="card note" data-testid="journal-entry" data-item-id={entry.id}>
       <div className="grow stack">
         <strong>{entry.title}</strong>
-        <p className="journal-text">{entry.body}</p>
+        <FormattedText text={entry.body} />
       </div>
     </li>
   );

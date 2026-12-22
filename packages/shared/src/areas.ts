@@ -1,4 +1,17 @@
 import { z } from 'zod';
+import {
+  AREA_SHAPES,
+  AREA_WIDTH_MAX,
+  AREA_WIDTH_MIN,
+  cellOffsets,
+  crossesConvex,
+  samplePoints,
+  shapeCircle,
+  shapeHeight,
+  type AreaGeometry,
+  type AreaShape,
+  type Circle,
+} from './area-shapes';
 import { spellBaseName } from './buffs';
 import { damageTypeSchema, type DamageType } from './damage';
 import { isRevealed } from './fog';
@@ -48,14 +61,10 @@ export interface AreaEffect {
   repeat?: boolean;
 }
 
-export interface SpellArea {
+/** Form, Lage und Maße aus `AreaGeometry`; bei Auren (immer Kreise) zählt die Figur statt x/y. */
+export interface SpellArea extends AreaGeometry {
   id: string;
   name: string;
-  /** Mitte in Kartenpixeln; bei Auren ohne Bedeutung (Figur zählt). */
-  x: number;
-  y: number;
-  /** Radius in Feldern (Aura: ab dem Rand der Figur). */
-  cells: number;
   color: string;
   affects: AreaAffects;
   side: Side;
@@ -100,6 +109,10 @@ export const areaCastShape = {
   /** Stelle der Fläche; fehlt = Aura um die Figur des Wirkers. */
   at: z.object({ x: coord, y: coord }).optional(),
   cells: z.number().min(AREA_CELLS_MIN).max(AREA_CELLS_MAX),
+  /** Form (fehlt = Kreis), Richtung und Linienbreite; Auren sind immer Kreise. */
+  shape: z.enum(AREA_SHAPES).optional(),
+  angle: z.number().min(-360).max(360).optional(),
+  width: z.number().min(AREA_WIDTH_MIN).max(AREA_WIDTH_MAX).optional(),
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
@@ -118,6 +131,7 @@ export const areaRemoveMessage = z.object({ type: z.literal('area.remove'), id }
 /** Voreinstellung zu einem bekannten Zauber bzw. Merkmal. */
 export interface AreaPreset {
   aura: boolean;
+  shape?: AreaShape;
   cells: number;
   affects: AreaAffects;
   rounds: number | null;
@@ -128,6 +142,8 @@ export interface AreaPreset {
   /** Kostet keine Aktion (dauerhaftes Merkmal). */
   passive?: boolean;
   level?: number;
+  /** Trifft nur beim Erscheinen (normaler Rettungswurf), nicht beim Betreten. */
+  onceOnly?: boolean;
   save?: { ability: SaveAbility; half: boolean; condition?: SaveCondition };
   damage?: { count: number; sides: number; type: DamageType };
   name: RegExp;
@@ -161,7 +177,8 @@ export const AREA_PRESETS = {
   },
   web: {
     aura: false,
-    cells: 2,
+    shape: 'cube',
+    cells: 4,
     affects: 'all',
     rounds: 600,
     concentration: true,
@@ -182,6 +199,45 @@ export const AREA_PRESETS = {
     save: { ability: 'con', half: true },
     damage: { count: 2, sides: 10, type: 'radiant' },
     name: /^(mondstrahl|moonbeam)$/,
+  },
+  wallOfFire: {
+    aura: false,
+    shape: 'line',
+    cells: 12,
+    affects: 'all',
+    rounds: 10,
+    concentration: true,
+    color: '#ff7a33',
+    level: 4,
+    save: { ability: 'dex', half: true },
+    damage: { count: 5, sides: 8, type: 'fire' },
+    name: /^(feuerwand|flammenwand|wall of fire)$/,
+  },
+  windWall: {
+    aura: false,
+    shape: 'line',
+    cells: 10,
+    affects: 'all',
+    rounds: 10,
+    concentration: true,
+    color: '#bfe3ea',
+    level: 3,
+    onceOnly: true,
+    name: /^(windwand|wind wall)$/,
+  },
+  bladeBarrier: {
+    aura: false,
+    shape: 'line',
+    cells: 20,
+    affects: 'all',
+    rounds: 100,
+    concentration: true,
+    color: '#c9ced6',
+    difficult: true,
+    level: 6,
+    save: { ability: 'dex', half: true },
+    damage: { count: 6, sides: 10, type: 'slashing' },
+    name: /^(klingenbarriere|klingenwand|blade barrier)$/,
   },
   protection: {
     aura: true,
@@ -209,30 +265,27 @@ export function areaPresetDamage(p: AreaPreset, slot?: number | null): string | 
   return `${p.damage.count + extra}d${p.damage.sides}`;
 }
 
-/** Kreis in Kartenpixeln. */
-export interface Circle {
-  x: number;
-  y: number;
-  r: number;
-}
-
-/** Kreis einer Fläche; mit Träger (Aura) ab dem Rand der Figur. */
+/** Kreis bzw. Umriss einer Fläche; mit Träger (Aura) ein Kreis ab dem Rand der Figur. */
 export function areaCircle(
-  a: Pick<SpellArea, 'x' | 'y' | 'cells'>,
+  a: AreaGeometry,
   gridSize: number,
   carrier?: Pick<Token, 'x' | 'y' | 'size'>,
 ): Circle {
   return carrier
     ? { x: carrier.x, y: carrier.y, r: (a.cells + carrier.size / 2) * gridSize }
-    : { x: a.x, y: a.y, r: a.cells * gridSize };
+    : shapeCircle(a, gridSize);
 }
 
 /** Randpunkte, an denen geprüft wird, ob ein Kreis aus dem Nebel ragt. */
 const RIM_POINTS = 8;
 
 /** Liegt die Mitte oder ein Teil des Randes im aufgedeckten Bereich? */
-export function circleRevealed(fog: Fog, c: Circle): boolean {
+export function circleRevealed(fog: Fog, c: Circle, gridSize: number): boolean {
   if (isRevealed(fog, c.x, c.y)) return true;
+  if (c.poly)
+    return samplePoints({ ...c, poly: c.poly }, gridSize / 2).some((p) =>
+      isRevealed(fog, p.x, p.y),
+    );
   return Array.from({ length: RIM_POINTS }, (_, i) => (2 * Math.PI * i) / RIM_POINTS).some((a) =>
     isRevealed(fog, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r),
   );
@@ -285,14 +338,29 @@ type Point = { x: number; y: number };
 const reach = (c: Circle, size: number, gridSize: number) =>
   c.r + (Math.max(0, size - 1) / 2) * gridSize + 1e-6;
 
+/** Berührt die Mitte eines Figurenfelds auf dem Weg a–b den Umriss? */
+const crossesCells = (
+  poly: readonly number[],
+  a: Point,
+  b: Point,
+  size: number,
+  gridSize: number,
+): boolean =>
+  cellOffsets(size, gridSize).some((o) =>
+    crossesConvex(poly, { x: a.x + o.x, y: a.y + o.y }, { x: b.x + o.x, y: b.y + o.y }),
+  );
+
 /** Steht die Figur in der Fläche (Mittelpunkt, große Figuren ab ihrem Randfeld)? */
 export function insideArea(c: Circle, at: Point, size: number, gridSize: number): boolean {
+  if (c.poly) return crossesCells(c.poly, at, at, size, gridSize);
   return Math.hypot(at.x - c.x, at.y - c.y) <= reach(c, size, gridSize);
 }
 
-/** Schnitt der Fläche (Kugel) in Höhe einer Figur; null = sie ist darüber oder darunter. */
+/** Schnitt der Fläche (Kugel; eckige Formen gerade nach oben) in Höhe einer Figur; null = sie ist darüber oder darunter. */
 export function circleAtHeight(p: PlacedArea, at: Elevated, gridSize: number): Circle | null {
-  const r = radiusAtHeight(p.circle.r, Math.abs(p.elevation - heightOf(at)), gridSize);
+  const gap = Math.abs(p.elevation - heightOf(at));
+  if (p.circle.poly) return gap < shapeHeight(p.area) ? p.circle : null;
+  const r = radiusAtHeight(p.circle.r, gap, gridSize);
   return r > 0 ? { ...p.circle, r } : null;
 }
 
@@ -315,6 +383,8 @@ export function entersArea(
 ): boolean {
   const start = path[0];
   if (!start || insideArea(c, start, size, gridSize)) return false;
+  const { poly } = c;
+  if (poly) return path.slice(1).some((b, i) => crossesCells(poly, path[i]!, b, size, gridSize));
   const r = reach(c, size, gridSize);
   return path.slice(1).some((b, i) => {
     const a = path[i]!;
@@ -329,6 +399,12 @@ export function entersArea(
 /** Ecken, mit denen ein Kreis als Region angenähert wird. */
 const CIRCLE_POINTS = 24;
 
+const roundPoints = (c: Circle): number[] =>
+  Array.from({ length: CIRCLE_POINTS }, (_, i) => {
+    const a = (2 * Math.PI * i) / CIRCLE_POINTS;
+    return [c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r];
+  }).flat();
+
 /** Schwieriges Gelände aus Flächen für eine Figur, als Regionen für `difficultExtra`. */
 export function areaTerrain(placed: readonly PlacedArea[], tokenId: string, side: Side): Region[] {
   return placed
@@ -336,10 +412,7 @@ export function areaTerrain(placed: readonly PlacedArea[], tokenId: string, side
     .map(({ area, circle }) => ({
       id: area.id,
       name: area.name,
-      points: Array.from({ length: CIRCLE_POINTS }, (_, i) => {
-        const a = (2 * Math.PI * i) / CIRCLE_POINTS;
-        return [circle.x + Math.cos(a) * circle.r, circle.y + Math.sin(a) * circle.r];
-      }).flat(),
+      points: circle.poly ? [...circle.poly] : roundPoints(circle),
       effect: 'difficult',
       visible: true,
       trap: null,

@@ -107,11 +107,59 @@ describe('Rechte der Spieler', () => {
     expect(await a.act(drawing(sceneId), isError)).toMatchObject({ code: 'rightDisabled' });
   });
 
+  it('Ausnahme je Spieler geht vor und gilt nur für diesen', async () => {
+    const { g, a, adv, sceneId, pid } = await setup();
+    const kim = await Client.connect(
+      srv.base,
+      adv.id,
+      await joinPlayer(srv.base, adv.inviteToken, 'Kim'),
+    );
+    open.push(kim);
+    const id = pid('Alex');
+    const roll: ClientMessage = { type: 'dice.roll', expression: 'd20' };
+    const isMessage = (m: ServerMessage) => m.type === 'message';
+    const own = async (rights: Record<string, boolean | null>) => {
+      const told = a.next(up('player'));
+      g.send({ type: 'rights.player', id, rights });
+      return itemOf<{ rights?: object }>(await told).rights;
+    };
+
+    await g.act({ type: 'rights.update', rights: { dice: false } }, up('adventure'));
+    expect(await own({ dice: true, draw: false })).toEqual({ dice: true, draw: false });
+    await a.act(roll, isMessage);
+    expect(await a.act(drawing(sceneId), isError)).toMatchObject({ code: 'rightDisabled' });
+    expect(await kim.act(roll, isError)).toMatchObject({ code: 'rightDisabled' });
+    await kim.act(drawing(sceneId), up('drawing'));
+
+    // Bleibt gespeichert: aber andere Spieler erfahren es nie.
+    const again = await Client.connect(
+      srv.base,
+      adv.id,
+      await joinPlayer(srv.base, adv.inviteToken, 'Mia'),
+    );
+    open.push(again);
+    expect(again.state.players.find((p) => p.id === id)!.rights).toBeUndefined();
+    await kim.settle(0);
+    for (const m of kim.messages)
+      if (m.type === 'upsert' && m.kind === 'player') expect(m.item.rights).toBeUndefined();
+
+    // Einzelnes zurück auf „wie Gruppe“, das andere bleibt.
+    expect(await own({ dice: null })).toEqual({ draw: false });
+    expect(await a.act(roll, isError)).toMatchObject({ code: 'rightDisabled' });
+    // Umbenennen lässt die Ausnahme stehen.
+    const renamed = a.next(up('player'));
+    g.send({ type: 'player.update', id, name: 'Alexa' });
+    expect(itemOf<object>(await renamed)).toMatchObject({ name: 'Alexa', rights: { draw: false } });
+  });
+
   it('Spieler dürfen Rechte und Rollen nicht ändern', async () => {
     const { a, pid } = await setup();
     expect(await a.act({ type: 'rights.update', rights: { draw: false } }, isError)).toMatchObject({
       code: 'forbidden',
     });
+    expect(
+      await a.act({ type: 'rights.player', id: pid('Alex'), rights: { dice: true } }, isError),
+    ).toMatchObject({ code: 'forbidden' });
     expect(
       await a.act({ type: 'player.update', id: pid('Alex'), spectator: true }, isError),
     ).toMatchObject({ code: 'forbidden' });

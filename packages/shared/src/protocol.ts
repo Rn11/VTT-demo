@@ -152,6 +152,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     particles: z.enum(SCENE_PARTICLES).optional(),
     mood: sceneMoodSchema.optional(),
   }),
+  /** Szene kopieren; `npcs`: auch NSC mit eigenem Bogen und Begegnungen (SL). */
+  z.object({ type: z.literal('scene.copy'), id, name: shortText.min(1), npcs: z.boolean() }),
   z.object({ type: z.literal('scene.delete'), id }),
   /** Erkundeten Nebel aller Spieler auf der Szene vergessen (SL). */
   z.object({ type: z.literal('explored.reset'), sceneId: id }),

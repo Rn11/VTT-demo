@@ -273,7 +273,10 @@ function TopBar({
             setTimeout(() => setCopied(false), 1500);
           }}
         >
-          <Icon name="link" /> {copied ? t('copied') : t('invite')}
+          <Icon name="link" />{' '}
+          <span className={copied ? undefined : 'wide-label'}>
+            {copied ? t('copied') : t('invite')}
+          </span>
         </button>
       )}
       {extra}

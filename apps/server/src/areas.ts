@@ -2,6 +2,7 @@ import {
   AREAS_MAX,
   AREAS_PER_PLAYER,
   AREA_DEFAULT_COLOR,
+  AREA_WIDTH_DEFAULT,
   abilityModifier,
   areaAffects,
   areaTerrain,
@@ -11,6 +12,7 @@ import {
   entersArea,
   heightOf,
   insideArea,
+  isDirected,
   magicValues,
   parseDice,
   placedAreas,
@@ -130,6 +132,16 @@ function sheetEffect(sheet: Character | null | undefined, msg: AreaCast): AreaEf
   return msg.effect && { ...msg.effect, dc: Math.min(40, Math.max(1, spellDc(sheet))) };
 }
 
+/** Form nur, wenn sie vom Kreis abweicht; Richtung und Breite nur, wo sie zählen. */
+function shapeFields({ shape, angle, width }: AreaCast): Partial<SpellArea> {
+  if (!shape || shape === 'circle') return {};
+  return {
+    shape,
+    ...(isDirected(shape) ? { angle: angle ?? 0 } : {}),
+    ...(shape === 'line' ? { width: width ?? AREA_WIDTH_DEFAULT } : {}),
+  };
+}
+
 export interface AreaPlan {
   place(castId: string): void;
 }
@@ -162,6 +174,7 @@ export function planArea(
     x: Math.round(msg.at?.x ?? 0),
     y: Math.round(msg.at?.y ?? 0),
     cells: msg.cells,
+    ...(carrier ? {} : shapeFields(msg)),
     color: msg.color ?? AREA_DEFAULT_COLOR,
     affects: msg.affects,
     side: party ? 'party' : 'gm',

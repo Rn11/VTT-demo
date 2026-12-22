@@ -12,10 +12,11 @@ export function PauseButton() {
     <button
       type="button"
       className={paused ? 'small' : 'secondary small'}
-      title={t('pauseGameHint')}
+      title={`${t(paused ? 'resumeGame' : 'pauseGame')}: ${t('pauseGameHint')}`}
       onClick={() => send({ type: 'game.pause', paused: !paused })}
     >
-      <Icon name={paused ? 'play' : 'pause'} /> {t(paused ? 'resumeGame' : 'pauseGame')}
+      <Icon name={paused ? 'play' : 'pause'} />{' '}
+      <span className="wide-label">{t(paused ? 'resumeGame' : 'pauseGame')}</span>
     </button>
   );
 }
