@@ -1,4 +1,10 @@
-import { naturalD20, percentileOutcome, type RollResult, type RolledTerm } from './dice';
+import {
+  naturalD20,
+  percentileOutcome,
+  singleDie,
+  type RolledDiceTerm,
+  type RollResult,
+} from './dice';
 import type { Message } from './types';
 
 /**
@@ -105,13 +111,11 @@ function samplesOf(m: Message, owners: RollOwners): Sample[] {
   return [...own, ...checks, ...saves];
 }
 
-type DiceTerm = Extract<RolledTerm, { type: 'dice' }>;
-
 const NO_DICE: DieStats = { count: 0, sum: 0, crits: 0, fumbles: 0 };
 
 function addDice(s: DieStats, roll: RollResult, sides: number, crit: boolean, fumble: boolean) {
   const values = roll.terms
-    .filter((x): x is DiceTerm => x.type === 'dice' && x.sides === sides)
+    .filter((x): x is RolledDiceTerm => x.type === 'dice' && x.sides === sides)
     .flatMap((x) => x.rolls.map((d) => d.value));
   return {
     count: s.count + values.length,
@@ -125,7 +129,7 @@ function addDice(s: DieStats, roll: RollResult, sides: number, crit: boolean, fu
 function percentile(r: RollResult): number | null {
   const [term, ...rest] = r.terms;
   if (rest.length > 0 || term?.type !== 'dice' || term.sides !== 100) return null;
-  return term.rolls.filter((d) => d.kept).length === 1 ? r.total : null;
+  return singleDie(term);
 }
 
 function addSample(s: RollerStats, { roll, target }: Sample): RollerStats {

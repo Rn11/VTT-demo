@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Message } from '@vtt/shared';
+import { rollDice, type Message } from '@vtt/shared';
 import { logToMarkdown, safeFileName } from '../src/lib/logExport';
 
 const msg = (over: Partial<Message>): Message => ({
@@ -43,6 +43,12 @@ describe('Protokoll-Export', () => {
     expect(md).toContain('Spielleitung: 🎲 Angriff: W20+5 = **17** _(🔒 verdeckt)_');
     expect(md).toContain('Psst _(🤫 geflüstert an Kim, Spielleitung)_');
     expect(md).toContain('Effekt „Gift“ auf Ork endet.');
+  });
+
+  it('schreibt Erfolge und entschärft Malzeichen im Ausdruck', () => {
+    const roll = rollDice('6d10>=8*2', () => 9);
+    const md = logToMarkdown('Gruft', [msg({ kind: 'roll', roll })], {});
+    expect(md).toContain('🎲 6W10\\>=8\\*2 = **12** Erfolge');
   });
 
   it('entschärft Markdown in Fremdtext und meldet Kürzung', () => {

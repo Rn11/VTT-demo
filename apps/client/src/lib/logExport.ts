@@ -1,4 +1,4 @@
-import { WHISPER_GM, type Message, type Player } from '@vtt/shared';
+import { countsSuccesses, WHISPER_GM, type Message, type Player } from '@vtt/shared';
 import { diceExpr, messageText, t } from '../i18n';
 
 /** Zeilenumbrüche einrücken, damit Mehrzeiliges in der Markdown-Liste bleibt. */
@@ -19,7 +19,8 @@ function body(m: Message): string {
   if (m.kind === 'event') return `📜 ${escapeMd(messageText(m))}`;
   if (m.kind === 'roll' && m.roll) {
     const what = m.text ? `${escapeMd(m.text)}: ` : '';
-    return `🎲 ${what}${diceExpr(m.roll.expression)} = **${m.roll.total}**`;
+    const unit = countsSuccesses(m.roll) ? ` ${t('rollSuccesses')}` : '';
+    return `🎲 ${what}${escapeMd(diceExpr(m.roll.expression))} = **${m.roll.total}**${unit}`;
   }
   return escapeMd(messageText(m));
 }

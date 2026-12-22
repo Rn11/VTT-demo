@@ -1,4 +1,4 @@
-import { parseDice, type RollResult, type RolledTerm } from './dice';
+import { formatTerm, parseDice, singleDie, type RolledDiceTerm, type RollResult } from './dice';
 import { parseSave, saveEffectOf, type SaveAbility, type SaveEffect } from './save';
 import type { AttackAdvantage } from './advantage';
 import type { QuickRoll } from './types';
@@ -54,12 +54,13 @@ export function attackOutcome(total: number, nat: 20 | 1 | null, ac: number | nu
  * sonst ließe sich die RK mit festen Werten erfragen.
  */
 export function attackD20(r: RollResult): number | null {
-  const all = r.terms.filter((t): t is Extract<RolledTerm, { type: 'dice' }> => t.type === 'dice');
+  const all = r.terms.filter((t): t is RolledDiceTerm => t.type === 'dice');
   // Genau ein W20; Zusatzwürfel (Segnen +1W4) stören nicht.
   const dice = all.filter((d) => d.sides === 20);
   if (dice.length !== 1) return null;
-  const kept = dice[0]!.rolls.filter((d) => d.kept);
-  return kept.length === 1 ? kept[0]!.value : null;
+  // Erfolge zählen oder malnehmen (`d20*0+15`) löst das Ergebnis vom Wurf: ebenfalls kein Vergleich.
+  const [d20] = dice;
+  return d20!.success || d20!.factor !== undefined ? null : singleDie(d20!);
 }
 
 /** Ziele, auf die der Schaden wirkt. */
@@ -76,15 +77,13 @@ export function acFromValues(values: Record<string, unknown>): number | null {
 
 /** Kritischer Treffer: alle Würfel doppelt (`1d8+3` → `2d8+3`). */
 export function critExpression(input: string): string {
-  const out = parseDice(input)
-    .map((t) => {
-      const sign = t.sign < 0 ? '-' : '+';
-      if (t.type === 'number') return `${sign}${t.value}`;
-      const keep = t.keep ? `${t.keep.mode === 'high' ? 'kh' : 'kl'}${t.keep.count * 2}` : '';
-      return `${sign}${t.count * 2}d${t.sides}${keep}`;
+  return parseDice(input)
+    .map((t, i) => {
+      if (t.type === 'number') return formatTerm(t, i === 0);
+      const keep = t.keep && { ...t.keep, count: t.keep.count * 2 };
+      return formatTerm({ ...t, count: t.count * 2, keep }, i === 0);
     })
     .join('');
-  return out.startsWith('+') ? out.slice(1) : out;
 }
 
 /** Würfelt der Ausdruck einen W20 (Angriffswurf möglich)? */
