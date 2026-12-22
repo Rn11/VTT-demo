@@ -35,6 +35,7 @@ import {
   EMPTY_MACROS,
   EMPTY_PARTY,
   localizeError,
+  type LootInput,
   type MacroBar,
   type PartyStash,
   type Session,
@@ -87,6 +88,7 @@ export type MapTool =
   | 'region-rect'
   | 'region-poly'
   | 'pin'
+  | 'loot'
   | 'area-place'
   | 'grid-align'
   | DrawTool
@@ -94,6 +96,8 @@ export type MapTool =
 
 /** Offene Kartennotiz: vorhandene (ID) oder neue an einer Kartenstelle. */
 export type PinOpen = { id: string } | { x: number; y: number } | null;
+/** Offene Beute: vorhandene (ID) oder neue mit Vorgaben (Kartenstelle, NSC). */
+export type LootOpen = { id: string } | { draft: LootInput } | null;
 
 /** Nebel-Pinsel (Aufdecken oder Zudecken)? */
 export const isBrushTool = (tool: MapTool): boolean => tool.endsWith('-brush');
@@ -178,6 +182,9 @@ export interface GameState {
   selectedRegionId: string | null;
   /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
   pinOpen: PinOpen;
+  lootOpen: LootOpen;
+  /** Zählt geöffnete Beute: jede beginnt mit frischem Formular. */
+  lootSeq: number;
   drawStyle: DrawStyle;
   /** Pinseldurchmesser für den Nebel in Feldern. */
   fogBrush: number;
@@ -230,6 +237,7 @@ export interface GameState {
   startAreaMove(id: string): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
+  openLoot(loot: LootOpen): void;
   setFogBrush(cells: number): void;
   setAlignCells(cells: number): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
@@ -309,6 +317,8 @@ const empty = {
   areaMoveId: null as string | null,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
+  lootOpen: null as LootOpen,
+  lootSeq: 0,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
   fogBrush: 2,
   alignCells: 1,
@@ -330,6 +340,7 @@ const FORGET_ON_SWITCH = {
   areaDraft: null,
   areaMoveId: null,
   pinOpen: null,
+  lootOpen: null,
   reveal: null,
   tableResult: null,
   unseenHandouts: [],
@@ -570,7 +581,9 @@ export const useGame = create<GameState>((set, get) => ({
   placeArea: (areaDraft) => set({ areaDraft, areaMoveId: null, mapTool: 'area-place' }),
   startAreaMove: (areaMoveId) => set({ areaMoveId, areaDraft: null, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
-  openPin: (pinOpen) => set({ pinOpen }),
+  // Beide Fenster liegen an derselben Stelle: nur eins offen.
+  openPin: (pinOpen) => set({ pinOpen, lootOpen: null }),
+  openLoot: (lootOpen) => set({ lootOpen, pinOpen: null, lootSeq: get().lootSeq + 1 }),
   setFogBrush: (fogBrush) => set({ fogBrush }),
   setAlignCells: (alignCells) => set({ alignCells }),
   setShareRuler: (shareRuler) => set({ shareRuler }),

@@ -24,6 +24,7 @@ export * from './regions';
 export * from './rights';
 export * from './pause';
 export * from './pins';
+export * from './loot';
 export * from './tokenGroup';
 export * from './history';
 export * from './magicDarkness';
