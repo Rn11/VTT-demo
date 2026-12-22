@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { EMPTY_COMBAT, type Combat, type Combatant, type Message } from '@vtt/shared';
+import { openAlerts } from '../src/lib/alerts';
+import type { GameState } from '../src/lib/store';
+
+const HERO = { id: 'hero', ownerPlayerId: 'p1' };
+const OTHER = { id: 'other', ownerPlayerId: 'p2' };
+
+function state(over: Record<string, unknown> = {}): GameState {
+  return {
+    me: { role: 'player', playerId: 'p1', name: 'Mira' },
+    combat: EMPTY_COMBAT,
+    characters: { hero: HERO, other: OTHER },
+    tokens: { t1: { id: 't1', characterId: 'hero', ownerPlayerId: null } },
+    messages: [],
+    ...over,
+  } as unknown as GameState;
+}
+
+const fighter = (id: string, characterId: string | null) =>
+  ({ id, name: id, characterId, tokenId: null }) as unknown as Combatant;
+
+const fight = (currentId: string | null, over: Partial<Combat> = {}): Combat => ({
+  ...EMPTY_COMBAT,
+  active: true,
+  round: 1,
+  currentId,
+  combatants: [fighter('a', 'hero'), fighter('b', 'other')],
+  ...over,
+});
+
+const check = (characterId: string, outcome = 'pending') =>
+  ({
+    id: 'm1',
+    text: 'Wahrnehmung',
+    check: { templateId: 'dnd5e', field: 'gibt-es-nicht', targets: [{ characterId, outcome }] },
+  }) as unknown as Message;
+
+const save = (tokenId: string, countered = false) =>
+  ({
+    id: 'm2',
+    text: 'Feuerball',
+    save: { targets: [{ tokenId, outcome: 'pending' }] },
+    reactions: countered ? { countered: { ok: true } } : null,
+  }) as unknown as Message;
+
+const keys = (s: GameState) => openAlerts(s).map((a) => a.key);
+
+describe('openAlerts', () => {
+  it('meldet nur den eigenen Zug, jede Runde neu', () => {
+    expect(keys(state({ combat: fight('a') }))).toEqual(['turn:1:a']);
+    expect(keys(state({ combat: fight('a', { round: 2 }) }))).toEqual(['turn:2:a']);
+    expect(keys(state({ combat: fight('b') }))).toEqual([]);
+  });
+
+  it('schweigt bei verdecktem Zug und ohne laufenden Kampf', () => {
+    expect(keys(state({ combat: fight(null) }))).toEqual([]);
+    expect(keys(state({ combat: fight('a', { active: false }) }))).toEqual([]);
+  });
+
+  it('meldet offene Proben eigener Bögen mit Namen, gewürfelte und fremde nicht', () => {
+    const [open] = openAlerts(state({ messages: [check('hero')] }));
+    expect(open).toMatchObject({ key: 'roll:m1', kind: 'roll' });
+    expect(open!.text).toContain('Wahrnehmung');
+    expect(keys(state({ messages: [check('hero', 'success')] }))).toEqual([]);
+    expect(keys(state({ messages: [check('other')] }))).toEqual([]);
+  });
+
+  it('meldet offene Rettungswürfe, außer der Zauber wurde aufgehoben', () => {
+    expect(keys(state({ messages: [save('t1')] }))).toEqual(['roll:m2']);
+    expect(keys(state({ messages: [save('t1', true)] }))).toEqual([]);
+  });
+
+  it('lässt Spielleitung, Zuschauer und Spieleransicht in Ruhe', () => {
+    const busy = { combat: fight('a'), messages: [check('hero')] };
+    for (const me of [
+      { role: 'gm', playerId: null },
+      { role: 'player', playerId: 'p1', spectator: true },
+      { role: 'player', playerId: 'p1', preview: 'p1' },
+    ])
+      expect(keys(state({ ...busy, me }))).toEqual([]);
+  });
+});

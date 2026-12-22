@@ -5,7 +5,7 @@ import { useNarrow } from '../lib/narrow';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Icon } from './Icon';
-import { isOwn } from './CombatPanel';
+import { isOwn } from '../lib/ownTurn';
 import { MoveBudget } from './MoveBudget';
 import { StandardActions, StandardBadges } from './StandardActions';
 import { ActionPips } from './ActionPips';

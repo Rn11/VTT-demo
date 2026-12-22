@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, type Gm } from '../lib/api';
 import { t } from '../i18n';
 import { Icon } from '../components/Icon';
+import { OpenLink } from '../components/OpenLink';
 import { MyTables, type MyTable } from '../components/MyTables';
 
 interface AuthPageProps {
@@ -36,6 +37,7 @@ export function AuthPage({ mode, tables = [], onDone }: AuthPageProps) {
   return (
     <div className="auth">
       <MyTables tables={tables} />
+      {mode === 'login' && <OpenLink />}
       <form className="card stack" onSubmit={(e) => void submit(e)}>
         <h1>
           <Icon name="dice" /> {t('appName')}

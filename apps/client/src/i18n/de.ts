@@ -1089,6 +1089,27 @@ export const de = {
   fogReveal: 'Aufdecken',
   fogHide: 'Zudecken',
   moreMenu: 'Mehr',
+
+  // Als App auf dem Handy
+  appSettings: 'Dieses Gerät',
+  appInstall: 'Auf den Startbildschirm legen',
+  appInstallIos: 'Als App: „Teilen“ antippen, dann „Zum Home-Bildschirm“.',
+  appInstallMenu: 'Als App: im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen.',
+  appFullscreen: 'Vollbild',
+  appKeepAwake: 'Bildschirm bleibt an',
+  appAlert: 'Ton und Vibration, wenn ich dran bin',
+  appNotify: 'Browser-Meldung, wenn ich dran bin',
+  appNotifyHint: 'Meldungen kommen nur, solange der Tisch im Hintergrund offen ist.',
+  appNotifyDenied: 'Browser-Meldungen sind blockiert. Erlaube sie in den Einstellungen der Seite.',
+  appNotifyMissing:
+    'Dieser Browser zeigt keine Meldungen. Auf dem iPhone gehen sie nur in der App.',
+  appNeedsHttps: 'Browser-Meldungen brauchen eine Adresse mit https.',
+  alertCheck: 'Probe offen: {name}',
+  alertSave: 'Rettungswurf offen',
+  openLinkLabel: 'Einladungslink oder persönlicher Link',
+  openLinkSubmit: 'Tisch öffnen',
+  openLinkInvalid: 'Das ist kein Link zu diesem Spieltisch.',
+
   wallsGroup: 'Wände und Türen',
   fogToolsHint: 'Aufdecken- und Zudecken-Werkzeuge ein- oder ausblenden',
   fogRevealBrush: 'Aufdecken: Pinsel',

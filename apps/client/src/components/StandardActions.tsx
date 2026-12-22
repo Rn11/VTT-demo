@@ -11,7 +11,7 @@ import {
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
-import { isOwn } from './CombatPanel';
+import { isOwn } from '../lib/ownTurn';
 import { GrappleBadge, ManeuverButtons } from './Maneuvers';
 import {
   combatantSheet,
