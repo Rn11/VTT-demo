@@ -1693,6 +1693,23 @@ button.clock-face {
   align-items: flex-end;
   flex-wrap: wrap;
 }
+.portrait-thumb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+}
+.sheet-portrait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sheet-portrait .portrait-thumb {
+  width: 72px;
+  height: 72px;
+}
 .sheet-head label {
   flex: 1;
   min-width: 160px;
@@ -2810,6 +2827,99 @@ button {
   .initiative-bar {
     width: 100%;
   }
+  /* Zwei feste Zeilen statt Umbruch: Reihenfolge wischbar, darunter was die Figur am Zug kann. */
+  .initiative-bar.compact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 4px;
+  }
+  .initiative-bar.compact li.round {
+    padding: 2px 4px;
+  }
+  .initiative-bar.compact li.round .turn-timer {
+    display: block;
+    line-height: 1.1;
+  }
+  .initiative-bar.compact li.order {
+    grid-column: 2;
+    padding: 0;
+  }
+  .initiative-bar.compact li.order > ol {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 2px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .initiative-bar.compact li.order li {
+    flex: none;
+    max-width: none;
+    white-space: nowrap;
+  }
+  .initiative-bar.compact li.next {
+    grid-column: 3;
+    padding: 0;
+  }
+  .initiative-bar.compact li.next button {
+    min-height: 34px;
+    padding: 2px 8px;
+  }
+  .initiative-bar.compact li.tools {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    max-width: none;
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .initiative-bar.compact li.tools > * {
+    flex: none;
+    margin-block: 0;
+  }
+  .initiative-bar.compact li.tools > :first-child {
+    margin-left: auto;
+  }
+  .initiative-bar.compact li.tools > :last-child {
+    margin-right: auto;
+  }
+  .initiative-bar.compact li.tools .std-actions {
+    flex-wrap: nowrap;
+    gap: 0;
+    margin-left: 0;
+  }
+  .initiative-bar.compact li.tools button.icon {
+    min-width: 26px;
+    min-height: 34px;
+    padding: 0 2px;
+    opacity: 0.85;
+  }
+  .initiative-bar.compact li.tools button.icon:is(:focus-visible, .active, [aria-pressed='true']) {
+    background: var(--gold-lo);
+    opacity: 1;
+  }
+  /* Eingabe für „Bereithalten“ braucht eine eigene Zeile. */
+  .initiative-bar.compact li.tools:has(.std-ready),
+  .initiative-bar.compact li.tools:has(.std-ready) .std-actions {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .monster-turn {
+    padding: 4px 10px;
+  }
+  /* Notiz und Beute rutschen unter die zweizeilige Leiste, sonst verdecken sie „Nächster Zug“. */
+  .table-main:has(.initiative-bar.compact) .pin-panel {
+    top: 96px;
+    max-height: calc(100% - 172px);
+  }
+  .table-main:has(.clocks-bar):has(.initiative-bar.compact) .pin-panel {
+    top: 136px;
+    max-height: calc(100% - 212px);
+  }
   /* Uhr- und Stapel-Knopf nebeneinander, sonst rutscht der zweite unter die Initiative-Leiste. */
   .clocks-bar {
     max-width: calc(100% - 20px);
@@ -2827,6 +2937,11 @@ button {
 @media (max-width: 1700px) {
   .table-main:has(.clocks-bar) .map-top {
     top: 48px;
+  }
+  /* Notiz und Beute rutschen mit, sonst verdecken sie „Nächster Zug“. */
+  .table-main:has(.clocks-bar):has(.initiative-bar) .pin-panel {
+    top: 96px;
+    max-height: calc(100% - 172px);
   }
 }
 
@@ -4397,6 +4512,14 @@ button {
   white-space: nowrap;
   font-size: 0.68rem;
   line-height: 1.2;
+}
+/* Aufgeklappte Leiste reicht bis unter die Karte der ausgewählten Figur: die rückt darüber. */
+.map:has(.macro-slots) .selected-token-chip {
+  bottom: 96px;
+}
+/* Werkzeugfenster liegt über der Leiste, sonst sind seine untersten Knöpfe verdeckt. */
+.map:has(.map-flyout) .macro-bar {
+  z-index: 3;
 }
 @media (max-width: 700px) {
   /* Mausbedienungs-Hinweis weicht der offenen Leiste. */

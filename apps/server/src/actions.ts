@@ -104,6 +104,7 @@ import {
   uniquePlayerName,
   type AdventureRow,
 } from './repo';
+import { adoptPortrait, releasePortrait } from './portrait';
 import type { Conn, Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { messageAudience, sceneOfFigure, type MessageScope } from './audience';
@@ -157,6 +158,7 @@ import {
 import { handleLoot, type LootMessage } from './loot';
 import { handleCalendar, type CalendarMessage } from './calendar';
 import { handlePin, type PinMessage } from './pins';
+import { unlinkHandout } from './pinHandouts';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
@@ -1351,6 +1353,7 @@ function runAction(
       const linkId = soleCharacterOf(msg.ownerPlayerId);
       if (linkId) {
         update(db, 'tokens', id, { character_id: linkId });
+        adoptPortrait(db, id);
         syncTokensFromSheet(linkId, id);
         return;
       }
@@ -1387,12 +1390,13 @@ function runAction(
         : undefined;
       const id = newId();
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 1, 0, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)',
       ).run(
         id,
         advId,
         s.id,
         c.name,
+        c.portrait ?? null,
         owner?.color ?? PLACED_TOKEN_COLOR,
         x,
         y,
@@ -1436,6 +1440,9 @@ function runAction(
         tremorsense: msg.tremorsense,
         truesight: msg.truesight,
       });
+      const linked = autoLink ?? msg.characterId;
+      if (linked && linked !== before.characterId)
+        adoptPortrait(db, msg.id, msg.assetId ? null : before.characterId);
       const after = token(msg.id);
       if (after.characterId) {
         // Neu verknüpft: Bogen gibt die Werte vor. Sonst geänderte LP in den Bogen schreiben.
@@ -1679,6 +1686,7 @@ function runAction(
       handout(msg.id);
       db.prepare('DELETE FROM handouts WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'handout', msg.id);
+      unlinkHandout(db, rooms, advId, msg.id);
       if (rooms.stage(advId)?.handoutId === msg.id) rooms.setStage(advId, null);
       return;
     }
@@ -1924,7 +1932,7 @@ function runAction(
       return;
     }
     case 'character.delete': {
-      character(msg.id);
+      const { portrait } = character(msg.id);
       const linked = linkedTokens(db, advId, msg.id);
       db.prepare(
         'UPDATE tokens SET character_id = NULL WHERE character_id = ? AND adventure_id = ?',
@@ -1932,6 +1940,7 @@ function runAction(
       for (const t of linked) rooms.broadcastEntity(advId, 'token', token(t.id));
       db.prepare('DELETE FROM characters WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'character', msg.id);
+      releasePortrait({ db, rooms, advId }, portrait);
       return;
     }
 

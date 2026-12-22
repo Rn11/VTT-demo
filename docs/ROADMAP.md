@@ -403,8 +403,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      laufende Flächen mit (Spielerleisten nicht, Spieler sind nicht Teil der ZIP). (offen aus #88, #95) `MA` `EX`
      Umgesetzt: ▲/▼ an der Makroleiste, dieselbe Wahl wie im Würfelfeld (gilt für einen Wurf). Export, Import und Kopie nehmen
      Flächen und Auren samt Konzentration mit; Flächen von Spielern gehören danach der SL.
-119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
+119. ✓ **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
      darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
+     Umgesetzt: Handout je Notiz wählbar, Server entfernt die Verknüpfung für Spieler ohne Freigabe; Freigeben direkt aus
+     der Notiz; Notiz ohne Text öffnet das Handout sofort. Auf-/Zudecken je Karte, auf Wunsch nur ein Symbol.
 120. ✓ **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
      Zustand mit Dauer, Falle einmalig oder wiederkehrend. (offen aus #87) `RE`
      Umgesetzt: Ziel in jeder Szene des Abenteuers, Spieler folgt seiner Figur, Ankommende verteilen sich auf freie Felder;
@@ -419,8 +421,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: bis zu 40 Kacheln im Reiter „Musik“, Umschalt+Buchstabe; Teilgruppe startet mit der Stimmung ihrer Szene,
      jede Spur eigen oder „wie die Gruppe“. SL hört und steuert die Szene, die sie ansieht. Offen: Kacheln in Schleife,
      Geräusch abbrechen.
-123. **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und
+123. ✓ **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und
      Anzahl, SL kann es entfernen. Mit `security-reviewer`. (offen aus #97) `FI` `BO`
+     Umgesetzt: Feld `portrait` am Charakter, ein Bild je Bogen (2 MB, 512 px, ohne Metadaten), gilt auch für verknüpfte
+     Figuren ohne eigenes SL-Bild; Besitzer und SL ändern oder entfernen es.
 124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
 125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code

@@ -81,6 +81,24 @@ export async function uploadAsset(adventureId: string, file: File): Promise<Asse
   return r.asset;
 }
 
+const portraitPath = (adventureId: string, characterId: string) =>
+  `/api/adventures/${adventureId}/characters/${characterId}/portrait`;
+
+/** Eigenes Porträt eines Charakters (Besitzer oder SL). */
+export async function uploadPortrait(
+  adventureId: string,
+  characterId: string,
+  file: File,
+): Promise<void> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  await api.post(portraitPath(adventureId, characterId), form);
+}
+
+export async function deletePortrait(adventureId: string, characterId: string): Promise<void> {
+  await api.del(portraitPath(adventureId, characterId));
+}
+
 /** Seite einer PDF als Bild hinterlegen, bevor sie auf die Bühne kommt (nur SL). */
 export async function uploadPdfPage(
   adventureId: string,

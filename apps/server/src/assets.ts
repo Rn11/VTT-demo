@@ -73,16 +73,19 @@ export interface ImageResult {
 /** Größtes angenommenes Bild (150 Megapixel, z. B. 14 000 × 10 700): begrenzt den Arbeitsspeicher beim Umwandeln. */
 const MAX_INPUT_PIXELS = 150_000_000;
 
-/** Wandelt ein Bild in WebP um (dreht nach EXIF, verkleinert auf max. 8192 px Kantenlänge). */
-export async function processImage(input: Buffer): Promise<ImageResult> {
+/** Wandelt ein Bild in WebP um (dreht nach EXIF, verkleinert auf `maxEdge` Kantenlänge). */
+export async function processImage(
+  input: Buffer,
+  maxEdge: number = MAX_IMAGE_EDGE,
+): Promise<ImageResult> {
   try {
     // Kein clone(): eine nie ausgeführte Ursprungs-Pipeline hält libvips-Speicher fest,
     // nach wenigen Bildern scheiterte jede Umwandlung mit „Out of memory“.
     const { data, info } = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
       .rotate()
       .resize({
-        width: MAX_IMAGE_EDGE,
-        height: MAX_IMAGE_EDGE,
+        width: maxEdge,
+        height: maxEdge,
         fit: 'inside',
         withoutEnlargement: true,
       })
@@ -130,12 +133,14 @@ export interface ImageFiles {
   /** Standbild, aus dem Bild und Vorschau entstehen. */
   still: Buffer;
   animation: { format: AnimationFormat; data: Buffer } | null;
+  /** Größte Kantenlänge; fehlt = wie Karten. */
+  maxEdge?: number;
 }
 
 /** Schreibt Standbild, Vorschau und ggf. die bewegte Fassung; liefert die Zeile für die Datenbank. */
 export async function writeImageFiles(dataDir: string, input: ImageFiles): Promise<AssetRow> {
   const { adventureId, animation } = input;
-  const img = await processImage(input.still);
+  const img = await processImage(input.still, input.maxEdge);
   const id = withAnimation(input.id, animation?.format ?? null);
   const row: AssetRow = {
     id,
@@ -148,6 +153,7 @@ export async function writeImageFiles(dataDir: string, input: ImageFiles): Promi
     width: img.width,
     height: img.height,
   };
+  fs.mkdirSync(advDir(dataDir, adventureId), { recursive: true });
   fs.writeFileSync(assetPath(dataDir, row.file), img.data);
   fs.writeFileSync(assetPath(dataDir, row.thumb!), img.thumb);
   const moving = animationFile(row);
@@ -343,6 +349,7 @@ export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   db.prepare('UPDATE scenes SET map_asset_id = NULL WHERE map_asset_id = ?').run(row.id);
   db.prepare('UPDATE tokens SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE handouts SET asset_id = NULL WHERE asset_id = ?').run(row.id);
+  db.prepare('UPDATE characters SET portrait = NULL WHERE portrait = ?').run(row.id);
   db.prepare('UPDATE messages SET image = NULL WHERE adventure_id = ? AND image = ?').run(
     row.adventureId,
     row.id,

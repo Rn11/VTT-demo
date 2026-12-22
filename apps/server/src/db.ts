@@ -203,12 +203,22 @@ CREATE TABLE IF NOT EXISTS encounters (
 CREATE INDEX IF NOT EXISTS idx_encounters_adv ON encounters(adventure_id);
 `;
 
+/** Datenordner je Datenbank: Löschen eines Bogens räumt auch dessen Porträtdatei weg. */
+const dataDirs = new WeakMap<Db, string>();
+
+export function dataDirOf(db: Db): string {
+  const dir = dataDirs.get(db);
+  if (dir === undefined) throw new Error('Datenbank ohne Datenordner');
+  return dir;
+}
+
 export function openDb(dataDir: string): Db {
   fs.mkdirSync(path.join(dataDir, 'uploads'), { recursive: true });
   const db = new DatabaseSync(path.join(dataDir, 'vtt.sqlite'));
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
   db.exec(SCHEMA);
   migrate(db);
+  dataDirs.set(db, dataDir);
   return db;
 }
 
@@ -285,6 +295,8 @@ function migrate(db: Db): void {
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
+  // Eigenes Porträt (portrait.ts).
+  ensureColumn(db, 'characters', 'portrait', 'portrait TEXT');
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
   // Kalender der Spielwelt samt Einträgen (calendar.ts).

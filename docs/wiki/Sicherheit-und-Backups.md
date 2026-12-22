@@ -11,6 +11,7 @@ Der Server begrenzt Versuche pro Client-IP (im Speicher, feste Zeitfenster). Bei
 | Einrichtung des ersten Kontos (pro IP) | zählt auf das Anmelde-Limit (10 pro 15 Minuten) |
 | Einladungslink/Beitritt/Wiederbeitritt | 30 Versuche pro Minute                          |
 | Uploads und Import                     | 60 pro Minute                                   |
+| Eigenes Porträt, pro Teilnehmer        | 10 pro Minute                                   |
 
 Die Limits gelten pro IP. Hinter einem Proxy ist daher die richtige Client-IP wichtig, siehe `TRUST_PROXY` in [Hosting](Hosting.md).
 
