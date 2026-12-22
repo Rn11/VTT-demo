@@ -8,6 +8,7 @@ import type { LootPile } from './loot';
 import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { Session } from './schedule';
+import type { SessionPoll } from './sessionPoll';
 import type { MacroBar } from './macros';
 import type { SceneAudioMap } from './sceneAudio';
 import type { SoundTile } from './soundboard';
@@ -16,6 +17,7 @@ import type { RollResult } from './dice';
 import type { RollTable, TableProposal } from './tables';
 import type { Clock } from './clocks';
 import type { GameTime } from './gametime';
+import type { CalendarData } from './calendar';
 import type { TokenBurn } from './torches';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
@@ -466,12 +468,23 @@ export interface AudioChannel {
 
 export type AudioState = Record<AudioChannelName, AudioChannel>;
 
+/** Zweite Spielleitung oder offene Einladung dazu (nur für den Besitzer des Abenteuers). */
+export interface CoGm {
+  id: string;
+  /** `null` = Einladung noch nicht angenommen. */
+  name: string | null;
+  /** Ende der offenen Einladung (ms). */
+  expiresAt: number | null;
+}
+
 export interface Me {
   role: Role;
   /** Eigene Spieler-ID; bei Zuschauern `GROUP_EYES` (sehen durch alle Spielerfiguren, besitzen nichts). */
   playerId: string | null;
   name: string;
   spectator?: true;
+  /** Zweite Spielleitung: ohne Löschen, Export, Einladen und Bibliothek. */
+  coGm?: true;
   /** Spieleransicht der SL: ID des Spielers, dessen Sicht gezeigt wird (nur lesen). */
   preview?: string;
 }
@@ -500,10 +513,14 @@ export interface Snapshot {
   combat: Combat;
   /** Spielzeit (Spieler: null, solange die SL sie nicht einblendet). */
   time: GameTime | null;
+  /** Kalender der Spielwelt; Spieler nur mit eingeblendeter Spielzeit und freigegebenen Einträgen. */
+  calendar: CalendarData | null;
   /** Gruppenkasse und Gruppeninventar (alle sehen sie). */
   party: PartyStash;
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
   schedule: Session | null;
+  /** Laufende Terminabstimmung. */
+  sessionPoll: SessionPoll | null;
   online: string[];
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
@@ -559,10 +576,12 @@ export type ServerMessage =
   /** Abgeschlossene Bewegung: Figur gleitet die Punkte ab (Start bis Ziel; undo = Rücknahme). */
   | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }
   | { type: 'time'; state: GameTime | null }
+  | { type: 'calendar'; state: CalendarData | null }
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }
   | { type: 'schedule'; state: Session | null }
+  | { type: 'schedule.poll'; state: SessionPoll | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */
   | { type: 'macros'; state: MacroBar }
   /** Klangbrett, nur an die Spielleitung. */

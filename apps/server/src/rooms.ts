@@ -5,10 +5,12 @@ import type {
   EntityKind,
   EntityMap,
   Explored,
+  CalendarData,
   GameTime,
   MacroBar,
   PartyStash,
   Session,
+  SessionPoll,
   Message,
   Stage,
   ServerMessage,
@@ -16,8 +18,9 @@ import type {
   Token,
   SoundTile,
 } from '@vtt/shared';
-import { playerAudio, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
+import { playerAudio, calendarForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
+import { coGmKey } from './coGm';
 import { exploreScene, loadExplored } from './explored';
 import { loadMacros } from './macros';
 import {
@@ -47,12 +50,13 @@ import {
 export const WS_MAX_PER_VIEWER = 10;
 
 /**
- * Schlüssel einer Person im Abenteuer: Spielleitung oder Spieler-ID. Die Spieleransicht der SL hat
+ * Schlüssel einer Person im Abenteuer: Spielleitung, zweite Spielleitung (`gm:<id>`) oder Spieler-ID. Die Spieleransicht der SL hat
  * einen eigenen: Sie belegt keine Plätze des Spielers und bekommt seine Makroleiste nicht.
  */
 export const viewerKey = (v: Viewer): string => {
-  if (v.role === 'gm') return 'gm';
-  return v.preview ? `preview:${v.playerId}` : v.playerId;
+  if (v.role === 'gm') return v.coGmId ? coGmKey(v.coGmId) : 'gm';
+  if (!v.preview) return v.playerId;
+  return v.coGmId ? `preview:${v.coGmId}:${v.playerId}` : `preview:${v.playerId}`;
 };
 
 const isPreview = (v: Viewer): boolean => v.role === 'player' && v.preview === true;
@@ -129,9 +133,9 @@ export class Rooms {
 
   online(adventureId: string): string[] {
     const ids = new Set<string>();
-    // Wer nur als Spieler zusieht, ist die Spielleitung: Der Spieler selbst gilt nicht als da.
+    // Auch die zweite Spielleitung zählt als SL. Wer nur als Spieler zusieht, ist die Spielleitung: Der Spieler selbst gilt nicht als da.
     for (const c of this.connections(adventureId))
-      ids.add(isPreview(c.viewer) ? 'gm' : viewerKey(c.viewer));
+      ids.add(c.viewer.role === 'gm' || isPreview(c.viewer) ? 'gm' : viewerKey(c.viewer));
     return [...ids];
   }
 
@@ -501,6 +505,13 @@ export class Rooms {
       this.send(c, { type: 'time', state: c.viewer.role === 'gm' ? time : forPlayers });
   }
 
+  /** Kalender: Spieler nur mit eingeblendeter Spielzeit, ohne verdeckte Einträge. */
+  broadcastCalendar(adventureId: string, data: CalendarData, timeShown: boolean): void {
+    const forPlayers = calendarForPlayer(data, timeShown);
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'calendar', state: c.viewer.role === 'gm' ? data : forPlayers });
+  }
+
   /** Gruppenkasse/-inventar: alle am Tisch sehen dasselbe. */
   broadcastParty(adventureId: string, party: PartyStash): void {
     for (const c of this.connections(adventureId)) this.send(c, { type: 'party', state: party });
@@ -510,6 +521,12 @@ export class Rooms {
   broadcastSchedule(adventureId: string, session: Session | null): void {
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'schedule', state: session });
+  }
+
+  /** Terminabstimmung: Vorschläge und Stimmen sehen alle am Tisch. */
+  broadcastSessionPoll(adventureId: string, poll: SessionPoll | null): void {
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'schedule.poll', state: poll });
   }
 
   /** Makroleiste: nur an die Verbindungen der Person, der sie gehört. */

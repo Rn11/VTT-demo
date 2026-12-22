@@ -156,6 +156,7 @@ import {
   type AreaHit,
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
+import { handleCalendar, type CalendarMessage } from './calendar';
 import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
@@ -1028,6 +1029,11 @@ function runAction(
 
   if (msg.type.startsWith('time.')) {
     handleTime(conditionCtxOf(ctx), msg as TimeMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('calendar.')) {
+    handleCalendar(conditionCtxOf(ctx), msg as CalendarMessage);
     return;
   }
 

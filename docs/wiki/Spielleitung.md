@@ -380,6 +380,19 @@ In der Kopfleiste steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Aben
 - **Kampfende** zählt die gespielten Runden mit 6 Sekunden je Runde.
 - **Zauber mit Dauer** (z. B. Schild des Glaubens, Mal des Jägers, Beschwörungen) laufen beim Vorstellen ab; die Konzentration endet dann. Direktes Setzen lässt Wirkungen unberührt.
 
+### Kalender der Spielwelt
+
+Uhr anklicken, dann **📅 Kalender**. Statt Tage zu zählen, zeigt die Spielzeit danach ein Datum (z. B. **12. Januar · 14:30**).
+
+1. Vorlage wählen: **Echter Kalender (Erde)** mit Schaltjahren, richtigen Wochentagen und Mondphasen (gut für Call of Cthulhu und Delta Green) oder **Fantasy-Kalender**.
+2. Anpassen: Monate (je Zeile Name und Tage), Wochentage, Schaltjahre, bis zu vier Monde, Datum von Spieltag 1 und Zeitrechnung.
+3. Im Monatsblatt einen Tag anklicken und **+ Eintrag** wählen. Einträge können jedes Jahr wiederkehren.
+
+- Spieler sehen den Kalender nur, wenn die Spielzeit eingeblendet ist, und darin nur Einträge mit **Für Spieler sichtbar**.
+- Stellst du die Zeit vor, meldet der Chat die erreichten Einträge. Verdeckte liest nur die SL.
+- Einträge hängen am Spieltag. Änderst du Monate oder Startdatum, bleiben sie dort und bekommen ein neues Datum.
+- Export, Import und Kopie nehmen Kalender und Einträge mit.
+
 ## Uhren und Kartenstapel
 
 Über der Karte legst du mit **Fortschrittsuhr** und **Stapel** an:
@@ -555,6 +568,21 @@ Zuschauer kennen damit auch, was sonst nur ein einzelner Spieler sieht; machst d
 bis dahin erkundete Karte. Wer zuschaut, steht mit Augensymbol in der
 Kopfzeile. Die Rolle ändert nach dem Beitritt nur die SL.
 
+### Weitere Spielleitung
+
+Zu zweit leiten, ohne zweites Konto. Reiter **Spieler**, Abschnitt **Weitere Spielleitung**:
+
+1. **Einmal-Link erzeugen**, dann **Link kopieren** und nur an die Person schicken, die mitleiten soll. Er gilt einmal
+   und 7 Tage; eine offene Einladung kannst du **Zurückziehen**.
+2. Die Person öffnet den Link, gibt ihren Namen ein und sitzt als SL am Tisch. Ihr Browser merkt sich den Zugang, die
+   Startseite führt sie zurück.
+3. **Zugang entziehen** wirkt sofort, auch wenn sie gerade am Tisch ist.
+
+Sie sieht und darf alles am Tisch, auch Geheimes, und hat eine eigene Makroleiste. Beim Besitzer bleiben: Abenteuer
+löschen, umbenennen, kopieren und exportieren, Spieler und weitere Spielleitungen einladen, persönliche Links sowie die
+Bibliothek mit Dateien aus anderen Abenteuern. Höchstens fünf, offene Einladungen zählen mit. Für ein anderes Gerät
+braucht sie einen neuen Link.
+
 ### Wiederbeitritt
 
 Der Browser merkt sich den Zugang. Wechselt ein Spieler das Gerät oder hat Browserdaten gelöscht:
@@ -586,6 +614,8 @@ Wichtig: Spieler sehen nur Charaktere, die einem Spieler zugewiesen sind. NSC-B�
 Reiter **Gruppe**: Übersicht aller Spielercharaktere (TP, RK, passive Wahrnehmung, Zustände, Erschöpfung, Zauberplätze, Trefferwürfel, Münzen), dazu Gruppenkasse und Gruppeninventar. Spieler sehen und bearbeiten Kasse und Inventar ebenfalls.
 
 - **Nächste Sitzung:** **Termin planen** (Beginn in deiner Ortszeit, Dauer, Titel, Hinweis). Spieler sagen zu oder ab, du siehst die Antworten. Ein neuer Beginn setzt die Antworten zurück; **Absagen** löscht den Termin. Beim Export wandert er ohne Antworten mit.
+- **Terminserie:** unter **Wiederholung** „jede Woche“ oder „jede zweite Woche“ wählen. Nach jeder Sitzung steht von selbst die nächste an, zur selben Ortszeit und mit neuen Antworten. **Fällt aus** überspringt einen Termin, **Serie beenden** löscht alles. Beim Verschieben entscheidest du, ob nur dieser Termin oder die ganze Serie umzieht.
+- **Abstimmung starten:** zwei bis fünf Zeitpunkte vorschlagen, Spieler stimmen über jeden ab. „beste Wahl“ markiert den Vorschlag mit den meisten Zusagen; **Übernehmen** macht einen Vorschlag zur nächsten Sitzung, die Stimmen werden zu Antworten. Eine laufende Serie geht danach am gewohnten Tag weiter. Die Abstimmung wird nicht exportiert.
 - **Einzahlen/Entnehmen** mit „ohne Bogen“ ändert nur die Kasse, mit einem Charakter wandern die Münzen vom bzw. in dessen Bogen.
 - **Gleichmäßig verteilen** teilt die ganze Kasse auf alle Spielercharaktere (Rest an die ersten, alphabetisch).
 - Kasse und Inventar wandern mit Export/Import.
