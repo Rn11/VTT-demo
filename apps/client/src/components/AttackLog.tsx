@@ -127,9 +127,12 @@ export function AttackLog({ attack }: { attack: AttackResult }) {
           </span>{' '}
           {dmg.terms.map((term, i) =>
             term.type === 'dice'
-              ? term.rolls.map((d, j) => (
-                  <RolledDie key={`${i}-${j}`} sides={term.sides} value={d.value} kept={d.kept} />
-                ))
+              ? [
+                  ...term.rolls.map((d, j) => (
+                    <RolledDie key={`${i}-${j}`} sides={term.sides} die={d} />
+                  )),
+                  term.factor !== undefined && <span key={`${i}-f`}> × {term.factor} </span>,
+                ]
               : null,
           )}
           <strong className="roll-total" data-testid="attack-damage">

@@ -42,8 +42,11 @@ function matchPlayer(rest: string, players: NamedPlayer[]) {
   return { player: best.p, text: text.slice(best.name.length).trim() };
 }
 
-/** Teil eines Würfelausdrucks (z. B. „2W6“, „+“, „3“, „4W6kh3“). */
-const DICE_TOKEN = /^[\dWwDd+\-()khlKHL%]+$/;
+/**
+ * Teil eines Würfelausdrucks (z. B. „2W6“, „+“, „3“, „4W6kh3“, „6W10>=8“, „)*2“). Mit `r` nur
+ * zusammen mit einer Ziffer, damit eine Bezeichnung nicht zum Ausdruck wird.
+ */
+const DICE_TOKEN = /^(?:[dwkhl%()*×·<>=≥≤+\-\d]+|(?=.*[\d%])[dwkhlr!%()*×·<>=≥≤+\-\d]+)$/i;
 
 function rollCommand(rest: string, hidden: boolean): ChatCommand {
   const tokens = rest.split(/\s+/).filter(Boolean);

@@ -385,8 +385,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      und Münzen wahlweise direkt in die Gruppenkasse. (Owlbear Loot!, offen aus #91) `GR` `FI`
 116. **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),
      Restzeit an der Figur, Verbrauch aus dem Inventar, Hinweis kurz vor Ende. Nach #105. (Owlbear Shadow Crawler) `FI`
-117. **[+] Würfel für mehr Systeme:** explodierende Würfel (`3W6!`), Erfolge zählen (`6W10>=8`), Wiederwurf (`2W6r1`), Klammern
+117. ✓ **[+] Würfel für mehr Systeme:** explodierende Würfel (`3W6!`), Erfolge zählen (`6W10>=8`), Wiederwurf (`2W6r1`), Klammern
      samt 3D-Würfel, Statistik und Hilfe im Würfelfeld. (Foundry, Roll20, Dice+) `WÜ`
+     Umgesetzt: überall, wo Ausdrücke stehen (Bogen, Makros, Regionen); dazu Malnehmen mit fester Zahl. Offen: bester
+     Wurf aus mehreren Gruppen (Savage Worlds).
 118. **[+] Makros und Export vervollständigen:** Makros beachten Vorteil/Nachteil; Export/Import nimmt die Makroleiste der SL und
      laufende Flächen mit (Spielerleisten nicht, Spieler sind nicht Teil der ZIP). (offen aus #88, #95) `MA` `EX`
 119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen

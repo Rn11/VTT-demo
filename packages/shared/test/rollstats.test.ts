@@ -66,6 +66,16 @@ describe('Würfelstatistik', () => {
     expect(dieAverage(s!.d100)).toBeNull();
   });
 
+  it('zählt Zusatzwürfel mit und wertet Erfolge nicht als Prozentwurf', () => {
+    const [s] = rollStats(
+      [msg({ roll: rolled('d20!', 20, 7) }), msg({ roll: rolled('d100>=50', 80) })],
+      owners,
+      names,
+    );
+    expect(s!.d20).toEqual({ count: 2, sum: 27, crits: 1, fumbles: 0 });
+    expect(s!.d100).toEqual({ count: 1, sum: 80, crits: 0, fumbles: 0 });
+  });
+
   it('wertet Prozentwürfe gegen den Zielwert', () => {
     const [s] = rollStats(
       [

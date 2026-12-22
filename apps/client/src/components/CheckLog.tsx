@@ -61,9 +61,7 @@ function TargetRoll({ x }: { x: CheckTarget }) {
   return (
     <>
       {die?.type === 'dice' &&
-        die.rolls.map((r, i) => (
-          <RolledDie key={i} sides={die.sides} value={r.value} kept={r.kept} />
-        ))}
+        die.rolls.map((r, i) => <RolledDie key={i} sides={die.sides} die={r} />)}
       <strong className="roll-total" data-testid="check-total">
         {x.roll.total}
       </strong>
