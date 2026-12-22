@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type MapMenuAction = 'copy' | 'paste' | 'add' | 'remove' | 'ping';
+export type MapMenuAction = 'copy' | 'paste' | 'add' | 'remove' | 'conditions' | 'ping';
 
 export interface MapMenu {
   /** Stelle im Kartenfeld (Bildschirmpixel). */
@@ -36,6 +36,8 @@ export function menuActions(c: {
   isGm: boolean;
   hasCopied: boolean;
   mayPing: boolean;
+  /** Hat die gedrückte Figur Zustände zum Erklären? */
+  hasConditions: boolean;
 }): MapMenuAction[] {
   const { tokenId, before } = c;
   const actions: MapMenuAction[] = [];
@@ -45,6 +47,7 @@ export function menuActions(c: {
     if (!before.includes(tokenId)) actions.push('add');
     else if (before.length > 1) actions.push('remove');
   }
+  if (c.hasConditions) actions.push('conditions');
   if (c.mayPing) actions.push('ping');
   return actions;
 }

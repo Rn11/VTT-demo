@@ -235,6 +235,8 @@ export interface GameState {
   selectedRegionId: string | null;
   /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
   pinOpen: PinOpen;
+  /** Lokal: Regelhilfe offen; `keys` = nur diese Einträge zeigen (leer = alles). */
+  rulesOpen: { keys: readonly string[] } | null;
   lootOpen: LootOpen;
   /** Zählt geöffnete Beute: jede beginnt mit frischem Formular. */
   lootSeq: number;
@@ -302,6 +304,8 @@ export interface GameState {
   placePrefab(id: string): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
+  openRules(keys?: readonly string[]): void;
+  closeRules(): void;
   openLoot(loot: LootOpen): void;
   setFogBrush(cells: number): void;
   setAlignCells(cells: number): void;
@@ -398,6 +402,7 @@ const empty = {
   prefabPlaceId: null as string | null,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
+  rulesOpen: null as { keys: readonly string[] } | null,
   lootOpen: null as LootOpen,
   lootSeq: 0,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
@@ -425,6 +430,7 @@ const FORGET_ON_SWITCH = {
   lightId: null,
   prefabPlaceId: null,
   pinOpen: null,
+  rulesOpen: null,
   lootOpen: null,
   reveal: null,
   tableResult: null,
@@ -730,6 +736,8 @@ export const useGame = create<GameState>((set, get) => ({
     set({ areaMoveId, areaDraft: null, prefabPlaceId: null, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   // Beide Fenster liegen an derselben Stelle: nur eins offen.
+  openRules: (keys = []) => set({ rulesOpen: { keys } }),
+  closeRules: () => set({ rulesOpen: null }),
   openPin: (pinOpen) => set({ pinOpen, lootOpen: null }),
   openLoot: (lootOpen) => set({ lootOpen, pinOpen: null, lootSeq: get().lootSeq + 1 }),
   setFogBrush: (fogBrush) => set({ fogBrush }),

@@ -3,17 +3,18 @@ import type { CompendiumEntry, CompendiumKind } from '@vtt/shared';
 import { lang, sheetText, t, type TextKey } from '../i18n';
 import type { IconName } from '../components/Icon';
 import { plainText } from './markdown';
+import { RULE_GROUP_LABEL, rulesFor, rulesSystem } from './rules';
 import type { GameState } from './store';
 
-/** Höchstens so viele Treffer zeigen, davon Kompendium. */
+/** Höchstens so viele Treffer zeigen, davon Kompendium und Regelhilfe. */
 const HIT_LIMIT = 40;
-const COMPENDIUM_LIMIT = 15;
+const KIND_LIMIT: Partial<Record<HitKind, number>> = { compendium: 15, rule: 10 };
 /** Länge des Textausschnitts und Vorlauf vor der Fundstelle. */
 const SNIPPET_LENGTH = 90;
 const SNIPPET_LEAD = 25;
 
 export type HitKind =
-  'scene' | 'character' | 'handout' | 'note' | 'pin' | 'journal' | 'table' | 'compendium';
+  'scene' | 'character' | 'handout' | 'note' | 'pin' | 'journal' | 'table' | 'rule' | 'compendium';
 
 export interface SearchHit {
   kind: HitKind;
@@ -43,11 +44,12 @@ const KIND_ORDER: HitKind[] = [
   'pin',
   'journal',
   'table',
+  'rule',
   'compendium',
 ];
 
 /** Texte mit Formatierung: im Ausschnitt ohne deren Zeichen. */
-const FORMATTED: ReadonlySet<HitKind> = new Set(['handout', 'note', 'pin', 'journal']);
+const FORMATTED: ReadonlySet<HitKind> = new Set(['handout', 'note', 'pin', 'journal', 'rule']);
 
 const COMPENDIUM_LABEL: Record<CompendiumKind, TextKey> = {
   monster: 'compMonsters',
@@ -177,6 +179,15 @@ function ownDocs(s: SearchState): Doc[] {
       extra: '',
       body: r.rows.join(' · '),
     })),
+    ...rulesFor(rulesSystem(s), isGm).map((r): Doc => ({
+      kind: 'rule',
+      id: r.key,
+      title: r.title,
+      label: 'rulesTitle',
+      icon: 'book',
+      extra: t(RULE_GROUP_LABEL[r.group]),
+      body: r.text,
+    })),
     ...Object.values(s.compendium).map(compendiumDoc),
   ];
 }
@@ -224,11 +235,13 @@ export function search(s: SearchState, input: string): SearchHit[] {
         KIND_ORDER.indexOf(a.doc.kind) - KIND_ORDER.indexOf(b.doc.kind) ||
         a.doc.title.localeCompare(b.doc.title),
     );
-  const fromBooks = new Set(
-    ranked.filter((r) => r.doc.kind === 'compendium').slice(0, COMPENDIUM_LIMIT),
-  );
+  const seen = new Map<HitKind, number>();
   return ranked
-    .filter((r) => r.doc.kind !== 'compendium' || fromBooks.has(r))
+    .filter(({ doc: { kind } }) => {
+      const n = (seen.get(kind) ?? 0) + 1;
+      seen.set(kind, n);
+      return n <= (KIND_LIMIT[kind] ?? HIT_LIMIT);
+    })
     .slice(0, HIT_LIMIT)
     .map(({ doc }) => {
       const { extra: _extra, body: _body, ...hit } = doc;

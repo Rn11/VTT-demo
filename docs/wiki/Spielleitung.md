@@ -542,6 +542,12 @@ bleiben dabei erhalten. Ein schon vorhandener Name legt beide Ordner zusammen. S
 Tabellen und Kompendium, auch im Text. Mit Pfeiltasten wählen, **Enter** springt zum Treffer: Reiter, Ordner und Eintrag
 gehen auf; bei Szenen und Kartennotizen wechselt nur deine Ansicht, nicht die der Spieler.
 
+## SL-Schirm
+
+**Mehr** (drei Punkte oben rechts) → **SL-Schirm** zeigt die [Regelhilfe](Spieler.md#regelhilfe) der Spieler und dazu Übersichten für
+dich (durchgestrichenes Auge): Schaden für Fallen, Gegenstände zerstören, Reisetempo, Moral, Schwierigkeit festlegen, je nach
+System. Suchfeld und Abschnitte grenzen ein; alles steht auch in **Strg+K**.
+
 ## Handouts
 
 Handouts sind Briefe, Hinweise oder Bilder für die Spieler.

@@ -79,9 +79,11 @@ describe('Suche', () => {
   it('Zuschauer und Spieleransicht bekommen kein Kompendium (Reiter fehlt)', () => {
     const own = { x: { id: 'x', kind: 'item', name: 'Feuerstab', nameEn: '', meta: '' } };
     const s = state({ compendium: own as unknown as Record<string, CompendiumEntry> });
+    const books = (st: SearchState, q: string) =>
+      search(st, q).filter((h) => h.kind === 'compendium');
     expect(ids(s, 'feuerstab')).toEqual(['x']);
-    expect(ids({ ...s, me: { ...player, spectator: true } as Me }, 'feuer')).toEqual([]);
-    expect(ids({ ...s, me: { ...player, preview: 'p1' } as Me }, 'feuer')).toEqual([]);
+    expect(books({ ...s, me: { ...player, spectator: true } as Me }, 'feuer')).toEqual([]);
+    expect(books({ ...s, me: { ...player, preview: 'p1' } as Me }, 'feuer')).toEqual([]);
   });
 
   it('Kompendium verdrängt eigene Treffer nicht', () => {
@@ -89,5 +91,13 @@ describe('Suche', () => {
     expect(hits.length).toBeLessThanOrEqual(40);
     expect(hits.filter((h) => h.kind === 'compendium')).toHaveLength(15);
     expect(hits.some((h) => h.id === 'n1')).toBe(true);
+  });
+
+  it('findet Regeln des Systems im Titel und Text, Übersichten der SL nur für sie', () => {
+    const rule = (s: SearchState, q: string) => search(s, q).filter((h) => h.kind === 'rule');
+    expect(rule(state(), 'betäubt')[0]).toMatchObject({ id: 'cond-stunned', title: 'Betäubt' });
+    expect(rule(state(), 'handlungsunfähig bewegungslos').length).toBeGreaterThan(0);
+    expect(rule(state(), 'reisetempo').map((h) => h.id)).toEqual(['travel']);
+    expect(rule(state({ me: player }), 'reisetempo')).toEqual([]);
   });
 });
