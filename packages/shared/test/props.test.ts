@@ -93,6 +93,10 @@ describe('Objekte auf der Karte', () => {
     const list = [prop({ swapped: true })];
     expect(remapProps(list, only('auf'))).toEqual([prop({ assetId: 'neu-auf', altId: null })]);
     expect(remapProps(list, only('zu'))).toEqual([prop({ assetId: 'neu-zu', altId: null })]);
+    // Noch nie gezeigtes zweites Bild: nicht ungefragt aufdecken.
+    expect(remapProps([prop()], only('auf'))).toMatchObject([
+      { assetId: 'neu-auf', visible: false },
+    ]);
     expect(remapProps(list, () => null)).toEqual([]);
   });
 });

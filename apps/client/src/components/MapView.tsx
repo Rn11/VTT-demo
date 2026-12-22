@@ -126,6 +126,8 @@ const RULER_SEND_MS = 80;
 const DROP_SETTLE_MS = 400;
 /** Kürzere Zeigerwege (Bildschirmpixel) beim Greifen einer Figur zählen als Klick. */
 const DRAG_MIN_PX = 4;
+/** So lange wartet ein Klick auf ein Objekt, ob daraus ein Doppelklick (Signal) wird (ms). */
+const DOUBLE_CLICK_MS = 280;
 /** Vorschau einer Fläche, die sich dorthin nicht versetzen lässt. */
 const AREA_BLOCKED_COLOR = '#d64545';
 /** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
@@ -216,6 +218,7 @@ class MapRenderer {
   private propTool = new PropTool(this.props);
   /** Objekt mit zweitem Bild, auf das die SL gerade drückt: Loslassen ohne Ziehen wechselt es. */
   private propTap: { id: string; x: number; y: number } | null = null;
+  private propTimer: ReturnType<typeof setTimeout> | undefined;
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
@@ -904,6 +907,9 @@ class MapRenderer {
   private pressProp(e: FederatedPointerEvent, tool: MapTool): void {
     const { me, selectedTokenIds } = useGame.getState();
     this.propTap = null;
+    const second = this.propTimer !== undefined;
+    this.dropPropSwap();
+    if (second) return;
     if (me?.role !== 'gm' || tool !== 'pan' || e.button !== 0 || e.shiftKey) return;
     const hit = propAt(this.shownScene()?.props ?? [], this.world.toLocal(e.global));
     if (hit?.altId && !selectedTokenIds.length)
@@ -915,13 +921,17 @@ class MapRenderer {
     this.propTap = null;
     const scene = this.shownScene();
     const prop = tap && scene?.props.find((p) => p.id === tap.id);
-    if (scene && prop?.altId)
-      send({
-        type: 'prop.update',
-        sceneId: scene.id,
-        id: prop.id,
-        patch: { swapped: !prop.swapped },
-      });
+    if (!scene || !prop?.altId) return;
+    const patch = { swapped: !prop.swapped };
+    this.propTimer = setTimeout(() => {
+      this.propTimer = undefined;
+      send({ type: 'prop.update', sceneId: scene.id, id: prop.id, patch });
+    }, DOUBLE_CLICK_MS);
+  }
+
+  private dropPropSwap(): void {
+    clearTimeout(this.propTimer);
+    this.propTimer = undefined;
   }
 
   private startPan(e: FederatedPointerEvent): void {
@@ -1659,6 +1669,7 @@ class MapRenderer {
   destroy(): void {
     this.destroyed = true;
     clearTimeout(this.urlTimer);
+    this.dropPropSwap();
     this.app.ticker.remove(this.tickTokens);
     this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKey);

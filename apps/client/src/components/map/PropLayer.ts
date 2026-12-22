@@ -67,7 +67,11 @@ export class PropLayer {
         this.show(view, tex);
       })
       .catch((err: unknown) => {
-        if (view.image === image && !view.sprite.destroyed) view.sprite.visible = false;
+        if (view.image === image && !view.sprite.destroyed) {
+          view.still = null;
+          view.sprite.texture = Texture.EMPTY;
+          view.sprite.visible = false;
+        }
         console.warn('Objektbild nicht ladbar', err);
       });
   }

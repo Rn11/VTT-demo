@@ -137,6 +137,10 @@ test('Objekte: ablegen, ziehen, drehen, skalieren, Bild wechseln, verbergen', as
   await expect.poll(async () => (await prop()).swapped).toBe(true);
   await expect.poll(async () => isGreen(await colorAt(gm, big.x + g / 4, big.y))).toBe(true);
   await expect.poll(async () => isGreen(await colorAt(player, big.x + g / 4, big.y))).toBe(true);
+  // Doppelklick ist ein Signal und wechselt nichts.
+  await gm.mouse.dblclick(spot.x, spot.y);
+  await gm.waitForTimeout(600);
+  expect((await prop()).swapped).toBe(true);
   // Ziehen auf dem Objekt verschiebt die Karte und wechselt nichts.
   await drag(gm, spot, { x: spot.x + 60, y: spot.y + 20 });
   expect((await prop()).swapped).toBe(true);

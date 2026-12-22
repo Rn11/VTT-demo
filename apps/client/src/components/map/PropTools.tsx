@@ -29,17 +29,19 @@ export function PropTools({ scene, onAdd }: Props) {
   const { selectProp, setPropSnap } = useGame.getState();
   const { props } = scene;
   // Neues Objekt (abgelegt oder dupliziert) gleich auswählen, sobald der Server es schickt.
-  const known = useRef<ReadonlySet<string> | null>(null);
+  const known = useRef<{ sceneId: string; ids: ReadonlySet<string> } | null>(null);
   const expectNew = () => {
-    known.current = new Set(props.map((p) => p.id));
+    known.current = { sceneId: scene.id, ids: new Set(props.map((p) => p.id)) };
   };
   useEffect(() => {
     const before = known.current;
-    const added = before && props.findLast((p) => !before.has(p.id));
-    if (!added) return;
+    if (!before) return;
+    // Nur die nächste Änderung derselben Szene zählt, sonst wurde das Ablegen abgelehnt.
     known.current = null;
-    useGame.getState().selectProp(added.id);
-  }, [props]);
+    if (before.sceneId !== scene.id) return;
+    const added = props.findLast((p) => !before.ids.has(p.id));
+    if (added) useGame.getState().selectProp(added.id);
+  }, [props, scene.id]);
   const prop = props.find((p) => p.id === propId);
   return (
     <div className="prop-tools" data-testid="prop-tools">

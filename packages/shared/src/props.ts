@@ -231,9 +231,10 @@ export function playerProps(
 
 /**
  * Dateien umschreiben (Import) oder gelöschte entfernen (`file` = null): Fehlt das erste Bild,
- * rückt das zweite nach; ohne Bild fällt das Objekt weg.
+ * rückt das zweite nach (verborgen, falls es Spieler noch nicht kannten); ohne Bild fällt das
+ * Objekt weg.
  */
-export function remapProps<T extends Pick<SceneProp, 'assetId' | 'altId' | 'swapped'>>(
+export function remapProps<T extends Pick<SceneProp, 'assetId' | 'altId' | 'swapped' | 'visible'>>(
   props: readonly T[],
   file: (old: string) => string | null,
 ): T[] {
@@ -241,7 +242,9 @@ export function remapProps<T extends Pick<SceneProp, 'assetId' | 'altId' | 'swap
     const first = file(p.assetId);
     const second = p.altId ? file(p.altId) : null;
     if (first && second) return [{ ...p, assetId: first, altId: second }];
-    const only = first ?? second;
-    return only ? [{ ...p, assetId: only, altId: null, swapped: false }] : [];
+    if (first) return [{ ...p, assetId: first, altId: null, swapped: false }];
+    if (!second) return [];
+    const visible = p.visible && p.swapped;
+    return [{ ...p, assetId: second, altId: null, swapped: false, visible }];
   });
 }

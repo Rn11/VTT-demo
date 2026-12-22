@@ -31,6 +31,8 @@ interface Drag {
   from: Point;
   box: PropBox;
   moved: boolean;
+  /** Auswahl davor (zweiter Finger stellt sie wieder her). */
+  before: string | null;
 }
 
 const boxOf = ({ x, y, w, h, angle }: PropBox): PropBox => ({ x, y, w, h, angle });
@@ -47,6 +49,8 @@ export class PropTool {
   readonly root = new Container();
   private frame = new Graphics();
   private drag: Drag | null = null;
+  /** Druck auf leere Karte: hebt erst beim Loslassen ohne Ziehen die Auswahl auf. */
+  private miss: Point | null = null;
   private scene: Scene | null = null;
   private zoom = 1;
 
@@ -57,7 +61,10 @@ export class PropTool {
 
   sync(s: GameState | null, scene: Scene | null, zoom: number): void {
     const on = s?.mapTool === 'prop' && s.me?.role === 'gm';
-    if (!on || scene?.id !== this.scene?.id) this.drag = null;
+    if (!on || scene?.id !== this.scene?.id) {
+      this.drag = null;
+      this.miss = null;
+    }
     this.scene = on ? scene : null;
     // Fremde Änderung während des Ziehens: gezogene Lage weiter zeigen.
     if (this.drag) this.layer.preview(this.drag.prop.id, this.drag.box);
@@ -105,10 +112,16 @@ export class PropTool {
   /** true = Klick verbraucht; auf leerer Karte bleibt Verschieben möglich. */
   down(p: Point, zoom: number): boolean {
     if (!this.scene) return false;
+    // Zweiter Finger während des Ziehens: nur abbrechen, nichts Neues greifen.
+    if (this.drag || this.miss) {
+      this.cancel();
+      return true;
+    }
+    const before = useGame.getState().propId;
     const chosen = this.selected();
     const reach = HANDLE_HIT_PX / zoom;
     const start = (mode: Mode, prop: SceneProp) => {
-      this.drag = { mode, prop, from: p, box: boxOf(prop), moved: false };
+      this.drag = { mode, prop, from: p, box: boxOf(prop), moved: false, before };
       return true;
     };
     if (chosen && !chosen.locked) {
@@ -116,14 +129,19 @@ export class PropTool {
       if (near(p, sizeHandle(chosen), reach)) return start('size', chosen);
     }
     const hit = propAt(this.scene.props, p);
-    useGame.getState().selectProp(hit?.id ?? null);
+    if (!hit) {
+      this.miss = p;
+      return false;
+    }
+    useGame.getState().selectProp(hit.id);
     // Gesperrte lassen sich wählen, die Karte darunter zieht mit.
-    return hit !== null && !hit.locked && start('move', hit);
+    return !hit.locked && start('move', hit);
   }
 
   /** true = Bewegung verbraucht. */
   move(p: Point, zoom: number): boolean {
     const { drag: d, scene } = this;
+    if (this.miss && !near(p, this.miss, DRAG_MIN_PX / zoom)) this.miss = null;
     if (!d || !scene) return false;
     if (!d.moved && near(p, d.from, DRAG_MIN_PX / zoom)) return true;
     const box = this.boxAt(d, p, scene);
@@ -149,6 +167,8 @@ export class PropTool {
   up(): void {
     const { drag: d, scene } = this;
     this.drag = null;
+    if (this.miss) useGame.getState().selectProp(null);
+    this.miss = null;
     if (!d?.moved || !scene || sameBox(d.box, d.prop)) return;
     const sent = send({ type: 'prop.update', sceneId: scene.id, id: d.prop.id, patch: d.box });
     if (sent) useGame.getState().placePropLocal(scene.id, d.prop.id, d.box);
@@ -159,7 +179,10 @@ export class PropTool {
   cancel(): void {
     const d = this.drag;
     this.drag = null;
-    if (d) this.layer.preview(d.prop.id, d.prop);
+    this.miss = null;
+    if (!d) return;
+    this.layer.preview(d.prop.id, d.prop);
+    useGame.getState().selectProp(d.before);
   }
 
   /** Entf löscht, Esc hebt die Auswahl auf; true = Taste verbraucht. */
