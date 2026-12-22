@@ -1,4 +1,6 @@
 import { CodedError } from './errors';
+import type { LuckKind } from './luck';
+
 /**
  * Würfel-Parser für Ausdrücke wie `2d6+3`, `W20`, `d%`, `4d6kh3`, `3d6!`, `2d6r1`, `6d10>=8`, `(d8+3)*2`.
  * "w" wird wie "d" behandelt (deutsche Schreibweise). Regeln eines Würfels wirken immer in der
@@ -68,6 +70,8 @@ export interface RollResult {
   expression: string;
   terms: RolledTerm[];
   total: number;
+  /** W20 mit Inspiration bzw. Glücksmarke neu gewürfelt. */
+  luck?: LuckKind;
 }
 
 export class DiceError extends CodedError {}
@@ -296,17 +300,20 @@ function rollTerm(t: DiceTerm, rng: Rng, mayExplode: () => boolean): RolledDiceT
   return { ...t, rolls, subtotal };
 }
 
+/** Gesamtergebnis der gewürfelten Terme. */
+export const sumTerms = (terms: readonly RolledTerm[]): number =>
+  terms.reduce(
+    (sum, t) => sum + t.sign * (t.type === 'number' ? t.value : t.subtotal * (t.factor ?? 1)),
+    0,
+  );
+
 export function rollDice(input: string, rng: Rng): RollResult {
   let explosions = 0;
   const mayExplode = () => explosions++ < MAX_EXPLOSIONS;
   const terms = parseDice(input).map((t): RolledTerm =>
     t.type === 'number' ? t : rollTerm(t, rng, mayExplode),
   );
-  const total = terms.reduce(
-    (sum, t) => sum + t.sign * (t.type === 'number' ? t.value : t.subtotal * (t.factor ?? 1)),
-    0,
-  );
-  return { expression: normalizeExpression(input), terms, total };
+  return { expression: normalizeExpression(input), terms, total: sumTerms(terms) };
 }
 
 const isDice = (t: RolledTerm): t is RolledDiceTerm => t.type === 'dice';

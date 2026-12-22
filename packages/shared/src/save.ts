@@ -82,7 +82,7 @@ export interface SaveResult extends SaveEffect {
   damageType?: DamageType;
   /** Dauerwirkung an Zielen mit misslungener Rettung. */
   buff?: BuffKey;
-  /** Zauberfläche: Schaden wendet der Server nach dem Wurf selbst an. */
+  /** Zauberfläche, Falle auf Wunsch: Schaden wendet der Server nach dem Wurf selbst an. */
   auto?: boolean;
   /** Nachricht des Zaubers, an dessen Konzentration Zustände hängen (fehlt = diese). */
   source?: string;

@@ -1411,6 +1411,46 @@ button.clock-face {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* Angewendeter Schaden bzw. Heilung mit „Zurücknehmen“ */
+.hp-log {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+}
+.hp-log-list {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.hp-log-list.undone {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+/* Inspiration, Glücksmarke */
+.luck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.luck-actions button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.luck-tag {
+  margin-left: 6px;
+  color: var(--parch-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.party-luck {
+  align-self: flex-start;
+}
 .hidden-note {
   margin-top: 4px;
   font-size: 0.78rem;
@@ -3961,6 +4001,9 @@ button {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.prefab-form .row.wrap {
+  flex-wrap: wrap;
 }
 .encounter .badge {
   align-self: flex-start;

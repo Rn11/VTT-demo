@@ -59,6 +59,22 @@
 .chargen-checks legend {
   font-weight: 600;
 }
+.chargen-spells .check {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.chargen-spells {
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.chargen-spell-filter {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  grid-column: 1 / -1;
+}
 .chargen-methods {
   display: flex;
   flex-wrap: wrap;

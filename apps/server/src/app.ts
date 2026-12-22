@@ -98,7 +98,7 @@ import {
 } from './assets';
 import { pdfAnswer, savePdfPage } from './pdf';
 import { copyAdventure } from './adventureCopy';
-import { CHARACTER_FILE_MAX_BYTES, exportCharacter, importCharacter } from './characterFile';
+import { CHARACTER_FILE_MAX_BYTES, characterFile, importCharacter } from './characterFile';
 import { exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
 import { removePortrait, storePortrait } from './portrait';
@@ -1070,7 +1070,7 @@ export async function buildApp(config: Config) {
     reply.header('Cache-Control', 'private, no-store');
     reply.header('Content-Type', 'application/json; charset=utf-8');
     attachment(reply, character.name, 'charakter', 'vttchar');
-    return reply.send(exportCharacter(db, character));
+    return reply.send(characterFile(db, character));
   });
 
   /** Charakterdatei einlesen (nur SL): kommt als NSC herein. */

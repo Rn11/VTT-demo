@@ -21,6 +21,7 @@ import type { CalendarData } from './calendar';
 import type { TokenBurn } from './torches';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
+import type { Prefab } from './prefabs';
 import type { JournalEntry } from './journal';
 import type { CompendiumEntry } from './compendium';
 import type { AttackResult, AttackRider } from './attack';
@@ -439,6 +440,30 @@ export interface Message {
   check?: CheckResult | null;
   /** Reaktionszauber: Angebote (Schild, Gegenzauber) und Ergebnis. */
   reactions?: MessageReactions | null;
+  /** Bögen, die ihren W20 hier noch mit Inspiration bzw. Glücksmarke neu würfeln können. */
+  reroll?: string[];
+  /** Angewendeter Schaden bzw. Heilung, zurücknehmbar. */
+  hp?: HpLog | null;
+}
+
+/** Schaden (`delta` < 0, nach Abwehr) oder Heilung an einer Figur. */
+export interface HpLogTarget {
+  tokenId: string;
+  name: string;
+  delta: number;
+  /** Spieler, dem die Figur gehört (nur Server und SL). */
+  owner?: string;
+  /** TP der Figur sind für alle sichtbar (nur Server und SL). */
+  open?: boolean;
+}
+
+export interface HpLog {
+  targets: HpLogTarget[];
+  /** Nachricht (Zauber), aus der die Änderung stammt. */
+  source?: string;
+  /** Der Betrachter kann den Eintrag noch zurücknehmen. */
+  undo?: boolean;
+  undone?: boolean;
 }
 
 /** Empfänger-ID für die Spielleitung beim Flüstern. */
@@ -512,6 +537,8 @@ export interface Snapshot {
   compendium: CompendiumEntry[];
   /** Vorbereitete Begegnungen (nur Spielleitung). */
   encounters: Encounter[];
+  /** Bausteine (nur Spielleitung), ohne Inhalt. */
+  prefabs: Prefab[];
   messages: Message[];
   audio: AudioState;
   combat: Combat;
@@ -555,13 +582,17 @@ export interface EntityMap {
   journal: JournalEntry;
   compendium: CompendiumEntry;
   encounter: Encounter;
+  prefab: Prefab;
 }
 
 export type EntityKind = keyof EntityMap;
 
 export type ServerMessage =
   | { type: 'snapshot'; state: Snapshot }
-  | { [K in EntityKind]: { type: 'upsert'; kind: K; item: EntityMap[K] } }[EntityKind]
+  /** `quiet`: TP-Änderung zurückgenommen, also weder Treffer noch Heilung zeigen. */
+  | {
+      [K in EntityKind]: { type: 'upsert'; kind: K; item: EntityMap[K]; quiet?: boolean };
+    }[EntityKind]
   | { type: 'remove'; kind: EntityKind; id: string }
   | { type: 'message'; item: Message }
   /** Spieler: Ton ihrer Szene. SL: Ton der Gruppe, dazu `scenes` = eigene Spuren der Teilgruppen. */

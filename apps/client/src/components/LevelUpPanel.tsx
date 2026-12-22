@@ -36,6 +36,7 @@ import {
 } from './LevelUpChoices';
 import { SpellChecks } from './chargen/StepsChoices';
 import { toggle } from './chargen/draft';
+import { sortSpells } from '../lib/spellPicker';
 import { lang, t } from '../i18n';
 
 const FLASH_MS = 1600;
@@ -209,7 +210,9 @@ function SpellSwapField({
   onChange: (v: SpellSwap) => void;
 }) {
   const known = [...new Set(c.items.filter(isSwappable).map((it) => it.name))];
-  const fresh = options.filter((e) => (e.level ?? 0) > 0 && !taken.includes(spellKeyOf(e)));
+  const fresh = sortSpells(options, lang).filter(
+    (e) => (e.level ?? 0) > 0 && !taken.includes(spellKeyOf(e)),
+  );
   const name = (e: (typeof options)[number]) => (lang === 'en' ? e.nameEn || e.name : e.name);
   return (
     <div className="levelup-choice" data-testid="levelup-swap">

@@ -10,10 +10,10 @@ import {
 import { checkItemRolls, checkQuickRolls, SHEET_MAX_FIELDS, sheetJson } from './actions';
 import { assetPath, deleteAsset, insertAssetRow, publicAsset } from './assets';
 import { dataDirOf, newId, tx, type Db } from './db';
+import { exportCharacter } from './exportShapes';
 import { ownShapes } from './forms';
 import { writePortrait, type PortraitCtx } from './portrait';
 import { getAssetRow, getOne, toCharacter, type AssetRow } from './repo';
-import { sheetSchema } from './sheetSchema';
 
 /*
  * Einzelner Charakter als Datei (#137): JSON mit Bogen und Porträt (Base64), ohne IDs, Besitzer,
@@ -27,6 +27,9 @@ const VERSION = 1;
 const PORTRAIT_MAX_BASE64 = 4 * Math.ceil(PORTRAIT_MAX_BYTES / 3);
 /** Obergrenze der ganzen Datei: Porträt plus reichlich Platz für den Bogen. */
 export const CHARACTER_FILE_MAX_BYTES = PORTRAIT_MAX_BASE64 + 1024 * 1024;
+
+/** Das Porträt steckt als Bild in der Datei, nicht als ID im Bogen. */
+const sheetSchema = exportCharacter.omit({ portrait: true });
 
 const fileSchema = z.object({
   format: z.literal(FORMAT),
@@ -58,7 +61,7 @@ function portraitData(db: Db, assetId: string | undefined): string | undefined {
 }
 
 /** Bogen in eigener Gestalt als Datei-Inhalt. */
-export function exportCharacter(db: Db, character: Character): string {
+export function characterFile(db: Db, character: Character): string {
   const own = ownShapes(db, { characters: [character], tokens: [] }).characters[0]!;
   const portrait = portraitData(db, own.portrait);
   const content: CharacterFile = {

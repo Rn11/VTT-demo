@@ -22,6 +22,7 @@ import type {
   Clock,
   Deck,
   Encounter,
+  Prefab,
   JournalEntry,
   CompendiumEntry,
   Drawing,
@@ -98,6 +99,8 @@ export type MapTool =
   | 'loot'
   | 'area-place'
   | 'grid-align'
+  | 'prefab-frame'
+  | 'prefab-place'
   | DrawTool
   | 'draw-erase';
 
@@ -105,6 +108,14 @@ export type MapTool =
 export type PinOpen = { id: string } | { x: number; y: number } | null;
 /** Offene Beute: vorhandene (ID) oder neue mit Vorgaben (Kartenstelle, NSC). */
 export type LootOpen = { id: string } | { draft: LootInput } | null;
+
+/** Aufgezogener Rahmen für einen neuen Baustein (nur SL): was darin liegt. */
+export interface PrefabDraft {
+  sceneId: string;
+  tokenIds: string[];
+  drawingIds: string[];
+  regionIds: string[];
+}
 
 /** Nebel-Pinsel (Aufdecken oder Zudecken)? */
 export const isBrushTool = (tool: MapTool): boolean => tool.endsWith('-brush');
@@ -130,6 +141,8 @@ export interface GameState {
   players: Rec<Player>;
   scenes: Rec<Scene>;
   tokens: Rec<Token>;
+  /** Stand von `tokens`, der nur Schaden/Heilung zurücknahm: kein Treffer- oder Heileffekt. */
+  quietTokens: Rec<Token> | null;
   handouts: Rec<Handout>;
   notes: Rec<Note>;
   characters: Rec<Character>;
@@ -141,6 +154,8 @@ export interface GameState {
   journal: Rec<JournalEntry>;
   compendium: Rec<CompendiumEntry>;
   encounters: Rec<Encounter>;
+  /** Bausteine (nur SL). */
+  prefabs: Rec<Prefab>;
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
@@ -196,6 +211,9 @@ export interface GameState {
   areaDraft: AreaDraft | null;
   /** Liegende Fläche, die gerade versetzt wird (Werkzeug `area-place`). */
   areaMoveId: string | null;
+  /** Lokal (SL): Inhalt des nächsten Bausteins; Baustein, den der nächste Klick setzt. */
+  prefabDraft: PrefabDraft | null;
+  prefabPlaceId: string | null;
   /** Lokal (SL): Region im Bearbeitungsfeld. */
   selectedRegionId: string | null;
   /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
@@ -254,6 +272,8 @@ export interface GameState {
   setRollMode(mode: Advantage): void;
   placeArea(draft: AreaDraft): void;
   startAreaMove(id: string): void;
+  setPrefabDraft(draft: PrefabDraft | null): void;
+  placePrefab(id: string): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   openLoot(loot: LootOpen): void;
@@ -286,6 +306,7 @@ const keyOf: Record<Exclude<EntityKind, 'adventure'>, keyof GameState> = {
   journal: 'journal',
   compendium: 'compendium',
   encounter: 'encounters',
+  prefab: 'prefabs',
 };
 
 let errorSeq = 0;
@@ -297,6 +318,7 @@ const empty = {
   players: {},
   scenes: {},
   tokens: {},
+  quietTokens: null,
   handouts: {},
   notes: {},
   characters: {},
@@ -308,6 +330,7 @@ const empty = {
   journal: {},
   compendium: {},
   encounters: {},
+  prefabs: {},
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
@@ -340,6 +363,8 @@ const empty = {
   mapTool: 'pan' as MapTool,
   areaDraft: null as AreaDraft | null,
   areaMoveId: null as string | null,
+  prefabDraft: null as PrefabDraft | null,
+  prefabPlaceId: null as string | null,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
   lootOpen: null as LootOpen,
@@ -364,6 +389,8 @@ const FORGET_ON_SWITCH = {
   mapTool: 'pan',
   areaDraft: null,
   areaMoveId: null,
+  prefabDraft: null,
+  prefabPlaceId: null,
   pinOpen: null,
   lootOpen: null,
   reveal: null,
@@ -422,6 +449,7 @@ export const useGame = create<GameState>((set, get) => ({
           journal: byId(s.journal),
           compendium: byId(s.compendium),
           encounters: byId(s.encounters),
+          prefabs: byId(s.prefabs ?? []),
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,
@@ -463,6 +491,7 @@ export const useGame = create<GameState>((set, get) => ({
         const patch: Partial<GameState> = {
           [key]: { ...current, [msg.item.id]: msg.item },
         } as Partial<GameState>;
+        if (msg.kind === 'token' && msg.quiet) patch.quietTokens = patch.tokens;
         if (msg.kind === 'handout' && get().me?.role === 'player' && !current[msg.item.id]) {
           patch.unseenHandouts = [...get().unseenHandouts, msg.item.id];
         }
@@ -624,9 +653,14 @@ export const useGame = create<GameState>((set, get) => ({
   clearReveal: () => set({ reveal: null }),
   setFloorGhost: (floorGhost) => set({ floorGhost }),
   setRollMode: (rollMode) => set({ rollMode }),
-  setMapTool: (mapTool) => set({ mapTool, areaDraft: null, areaMoveId: null }),
-  placeArea: (areaDraft) => set({ areaDraft, areaMoveId: null, mapTool: 'area-place' }),
-  startAreaMove: (areaMoveId) => set({ areaMoveId, areaDraft: null, mapTool: 'area-place' }),
+  setMapTool: (mapTool) => set({ mapTool, areaDraft: null, areaMoveId: null, prefabPlaceId: null }),
+  placeArea: (areaDraft) =>
+    set({ areaDraft, areaMoveId: null, prefabPlaceId: null, mapTool: 'area-place' }),
+  setPrefabDraft: (prefabDraft) => set({ prefabDraft }),
+  placePrefab: (prefabPlaceId) =>
+    set({ prefabPlaceId, areaDraft: null, areaMoveId: null, mapTool: 'prefab-place' }),
+  startAreaMove: (areaMoveId) =>
+    set({ areaMoveId, areaDraft: null, prefabPlaceId: null, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   // Beide Fenster liegen an derselben Stelle: nur eins offen.
   openPin: (pinOpen) => set({ pinOpen, lootOpen: null }),

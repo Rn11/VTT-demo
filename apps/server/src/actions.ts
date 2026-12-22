@@ -33,6 +33,7 @@ import {
   SENSES,
   applyHpChange,
   applyDefense,
+  attackD20,
   saveDamage,
   TOKEN_HP_MAX,
   isTemplateId,
@@ -66,6 +67,7 @@ import {
   damagedTargets,
   type AttackRider,
   type Rng,
+  type HpLogTarget,
   type Token,
   type Character,
   consumeHelp,
@@ -129,6 +131,7 @@ import { advanceTime, handleTime, type TimeMessage } from './gametime';
 import { carryTorch, handleTorch, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
+import { handlePrefab, type PrefabMessage } from './prefabs';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
@@ -181,7 +184,25 @@ import { buildStage, turnStagePage } from './stage';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
-import { deathAfterHp, rollDeathSave } from './deathsave';
+import { deathAfterHp, mayCountDeath, rollDeathSave } from './deathsave';
+import {
+  canRevert,
+  changesSince,
+  hasChanges,
+  hpLogTarget,
+  hpSnapshot,
+  rememberHpUndo,
+  revertChanges,
+  undoHp,
+} from './hpUndo';
+import {
+  announceLuck,
+  luckHolder,
+  noteReroll,
+  ownerSees,
+  spendLuck,
+  withoutNewLuck,
+} from './reroll';
 import { requestCheck, rollChecks } from './checks';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
@@ -337,7 +358,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image, hp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -359,6 +380,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
       msg.check ? JSON.stringify(msg.check) : null,
       msg.audience ? JSON.stringify(msg.audience) : null,
       msg.image ?? null,
+      msg.hp ? JSON.stringify(msg.hp) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -434,7 +456,7 @@ function finishSaves(ctx: Ctx, updated: RolledSaves): void {
   if (updated.message.save?.auto) applySaveDamage(ctx, updated);
 }
 
-/** Zauberfläche: Schaden nach dem Rettungswurf sofort abziehen (Abwehr rechnet hpDelta ein). */
+/** Zauberfläche, Falle: Schaden nach dem Rettungswurf sofort abziehen (Abwehr rechnet hpDelta ein). */
 function applySaveDamage(ctx: Ctx, { message, rolled }: RolledSaves): void {
   const { save, roll } = message;
   if (!save || !roll) return;
@@ -446,6 +468,7 @@ function applySaveDamage(ctx: Ctx, { message, rolled }: RolledSaves): void {
       type: 'token.hpDelta',
       ids: [x.tokenId],
       delta: -Math.min(amount, TOKEN_HP_MAX),
+      source: message.id,
       ...(save.damageType ? { damageType: save.damageType } : {}),
     });
   }
@@ -544,7 +567,7 @@ function settleSaves(ctx: Ctx, updated: RolledSaves): void {
   const condCtx = conditionCtxOf(ctx);
   // Verdeckter Wurf: Zauber-/Angriffsname bleibt SL-Wissen, Effekt heißt neutral.
   // Zauberflächen bringen ihren Namen schon passend mit (muss zur Konzentration passen).
-  const label = updated.message.hidden && !result.auto ? '?' : updated.message.text;
+  const label = updated.message.hidden && !result.source ? '?' : updated.message.text;
   const before = ctx.adv.combat;
   const combat = applyFailedSaves(condCtx, before, result, label, updated.failed);
   const castId = result.source ?? updated.message.id;
@@ -616,11 +639,14 @@ function enterRegions(
 ): void {
   const { db, rooms, adv } = ctx;
   const jump = triggerRegions(regionTriggers(ctx, sc), sc, t, path);
-  if (!jump) return;
+  // Eine Falle kann TP, Zustände oder die Figur selbst (Beschwörung) genommen haben.
+  const now = jump && getOne(db, 'tokens', toToken, t.id, adv.id);
+  if (!jump || !now) return;
   const at = { x: jump.x, y: jump.y };
-  if (jump.scene.id !== sc.id) return moveToFloor({ db, rooms, advId: adv.id }, t, jump.scene, at);
+  if (jump.scene.id !== sc.id)
+    return moveToFloor({ db, rooms, advId: adv.id }, now, jump.scene, at);
   update(db, 'tokens', t.id, at);
-  rooms.broadcastEntity(adv.id, 'token', { ...t, ...at });
+  rooms.broadcastEntity(adv.id, 'token', { ...now, ...at });
 }
 
 /** So viele Protokolleinträge pro Abenteuer bleiben gespeichert (älteste fallen weg). */
@@ -974,6 +1000,7 @@ function runAction(
     rooms.resyncPlayers(advId);
   };
 
+  const undoCtx = () => ({ ...conditionCtxOf(ctx), sync: syncTokensFromSheet });
   /** Kampfstand immer frisch (frühere Schritte dieser Aktion können ihn geändert haben). */
   const reactionCtx = () => ({
     db,
@@ -1120,6 +1147,11 @@ function runAction(
       combat: () => (getAdventure(db, advId) ?? adv).combat,
     };
     handleEncounter(ctxE, msg as EncounterMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('prefab.')) {
+    handlePrefab({ db, rooms, advId, viewer: conn.viewer }, msg as PrefabMessage);
     return;
   }
 
@@ -1655,14 +1687,29 @@ function runAction(
         msg.delta < 0
           ? -applyDefense(-msg.delta, tokenDefense(db, advId, t, msg.damageType))
           : msg.delta;
+      const stand = hpSnapshot(db, advId);
+      const logged: HpLogTarget[] = [];
+      const log = (t: Token, delta: number) =>
+        logged.push(hpLogTarget(conditionCtxOf(ctx), t, delta));
       const sheetsDone = new Set<string>();
       /** Eigene TP unter gerade gefallenen Gestalten. */
       const formHp = new Map<string, number>();
       for (const t of targets) {
         // Schaden zieht zuerst temporäre LP ab.
         const { hp, hpTemp } = applyHpChange(t, deltaOf(t));
-        if (hp === null || (hp === t.hp && hpTemp === t.hpTemp)) continue;
+        if (hp === null) continue;
+        const shown = msg.delta < 0 ? deltaOf(t) : hp - (t.hp ?? t.hpMax ?? 0);
+        if (hp === t.hp && hpTemp === t.hpTemp) {
+          // Schaden bei 0 TP ändert nur die Todesrettung.
+          const sheet = t.characterId ? character(t.characterId) : null;
+          if (shown < 0 && sheet && !sheetsDone.has(sheet.id) && mayCountDeath(sheet)) {
+            sheetsDone.add(sheet.id);
+            log(t, shown);
+          }
+          continue;
+        }
         if (!t.characterId) {
+          log(t, shown);
           update(db, 'tokens', t.id, { hp, hp_temp: hpTemp });
           rooms.broadcastEntity(advId, 'token', token(t.id));
           continue;
@@ -1670,6 +1717,7 @@ function runAction(
         // Mehrere Figuren desselben Bogens treffen ihn nur einmal.
         if (sheetsDone.has(t.characterId)) continue;
         sheetsDone.add(t.characterId);
+        log(t, shown);
         if (character(t.characterId).form && t.hp !== null && hp <= 0) {
           // Gestalt fällt: Restschaden trifft die eigenen TP.
           const excess = Math.max(0, -deltaOf(t) - (t.hpTemp ?? 0) - t.hp);
@@ -1682,6 +1730,23 @@ function runAction(
         writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
       }
+      // Vor den Folgen (Konzentrationswurf) ins Protokoll; gemerkt wird am Ende alles zusammen.
+      const entry =
+        logged.length > 0 &&
+        addMessage(ctx, {
+          kind: 'system',
+          text: '',
+          roll: null,
+          hidden: false,
+          characterName: null,
+          target: null,
+          about: logged.map((x) => x.tokenId),
+          hp: {
+            targets: logged,
+            undo: true,
+            ...(isGm && msg.source ? { source: msg.source } : {}),
+          },
+        });
       // Spielercharaktere: 0 TP = bewusstlos, Schaden bei 0 TP = Misserfolg beim Todesrettungswurf.
       const deathSeen = new Set<string>();
       for (const t of targets) {
@@ -1704,8 +1769,12 @@ function runAction(
         }
         dropFallenSummons(conditionCtxOf(ctx));
       }
+      if (entry) rememberHpUndo(db, advId, entry.id, stand);
       return;
     }
+    case 'hp.undo':
+      undoHp({ ...undoCtx(), viewer: conn.viewer }, msg.messageId);
+      return;
     case 'token.delete': {
       const doomed = token(msg.id);
       // Beschworene Figur: erzeugter Bogen und Kampfeintrag gehen mit.
@@ -1870,7 +1939,7 @@ function runAction(
       // Vorbereitete Zauber setzt nur `character.prepare` (Spieler); die SL darf direkt.
       const items = sentItems && !isGm ? keepPrepared(c.items, sentItems) : sentItems;
       // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
-      const sent = msg.values
+      const allowed = msg.values
         ? isGm
           ? msg.values
           : withoutPrepKeys(
@@ -1881,6 +1950,8 @@ function runAction(
               ),
             )
         : undefined;
+      // Marken (Inspiration, Glücksmarke) vergibt nur die SL; ablegen darf der Spieler.
+      const sent = allowed && !isGm ? withoutNewLuck(c, allowed) : allowed;
       const next = { ...c.values, ...sent };
       // RK folgt Ausrüstung und Attributen (wenn automatisch).
       const ac = acAfterUpdate(c, { ...c, values: next, items: items ?? c.items }, sent);
@@ -1903,6 +1974,7 @@ function runAction(
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
+      announceLuck(conditionCtxOf(ctx), c, after);
       if (
         msg.conditions ||
         (msg.values &&
@@ -2164,9 +2236,14 @@ function runAction(
         const spent =
           release?.combat ??
           planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
-        const { roll, attack, used } = msg.attack
+        const { roll, attack, used, autoCrit } = msg.attack
           ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
-          : { roll: rollDice(plainExpression(msg), rng), attack: null, used: null };
+          : {
+              roll: rollDice(plainExpression(msg), rng),
+              attack: null,
+              used: null,
+              autoCrit: false,
+            };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
         const slot = release?.readied.spell
           ? (release.readied.slot ?? null)
@@ -2195,6 +2272,17 @@ function runAction(
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         if (release ? release.readied.concentration : msg.concentration)
           startConcentration(conditionCtxOf(ctx), msg.as, sent.text || '?', sent.id, sent.hidden);
+        const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
+        if (holder && msg.as && attackD20(roll) !== null && ownerSees(holder, sent)) {
+          const { damage, onHit } = msg.attack ?? {};
+          const reroll = noteReroll(ctx, advId, sent.id, holder.id, {
+            as: msg.as,
+            ...(damage ? { damage } : {}),
+            ...(autoCrit ? { autoCrit } : {}),
+            ...(onHit ? { onHit } : {}),
+          });
+          rooms.broadcastMessage(advId, { ...sent, reroll });
+        }
       } catch (err) {
         if (err instanceof DiceError)
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
@@ -2396,20 +2484,78 @@ function runAction(
       const checkCtx = { db, rooms, advId, viewer: conn.viewer };
       const mode = msg.advantage ?? 'normal';
       const updated = rollChecks(checkCtx, msg.messageId, msg.characterIds, mode, rng);
-      if (updated) rooms.broadcastMessage(adv.id, updated);
+      if (!updated) return;
+      const { message, rolled } = updated;
+      // Verdeckte Probe: Wer nicht weiß, wie es ausging, würfelt auch nicht neu.
+      const holders = message.check?.blind
+        ? []
+        : rolled.filter(
+            (x) => x.roll && attackD20(x.roll) !== null && luckHolder({ db, advId }, x.characterId),
+          );
+      const reroll = holders.reduce(
+        (list, x) => noteReroll(ctx, advId, message.id, x.characterId, {}),
+        message.reroll ?? [],
+      );
+      rooms.broadcastMessage(adv.id, reroll.length ? { ...message, reroll } : message);
       return;
     }
     case 'save.roll': {
       const rng = (sides: number) => randomInt(1, sides + 1);
-      const saveCtx = {
+      const saveCtx = () => ({
         db,
         advId,
         activeSceneId: adv.activeSceneId,
         viewer: conn.viewer,
-        combat: adv.combat,
-      };
-      const updated = rollSaves(saveCtx, msg.messageId, msg.tokenIds, rng);
-      if (updated) finishSaves(ctx, updated);
+        combat: ctx.adv.combat,
+      });
+      const holderOf = (tokenId: string) => luckHolder({ db, advId }, tokenId);
+      // Wer eine Marke hat, wird einzeln abgerechnet: nur seine Folgen gehen beim Wiederwurf zurück.
+      const ids = [...new Set(msg.tokenIds)];
+      const single = ids.filter(holderOf);
+      const rest = ids.filter((x) => !single.includes(x));
+      for (const list of [...(rest.length ? [rest] : []), ...single.map((x) => [x])]) {
+        const holder = list.length === 1 ? holderOf(list[0]!) : null;
+        const before = holder && hpSnapshot(db, advId);
+        const updated = rollSaves(saveCtx(), msg.messageId, list, rng);
+        if (!updated) continue;
+        const [target] = updated.rolled;
+        if (!holder || !before || !target || target.secret || !ownerSees(holder, updated.message)) {
+          finishSaves(ctx, updated);
+          continue;
+        }
+        const { id } = updated.message;
+        const reroll = noteReroll(ctx, advId, id, holder.id, { tokenId: target.tokenId });
+        const noted = { ...updated, message: { ...updated.message, reroll } };
+        settleSaves(ctx, noted);
+        const undo = changesSince(db, advId, before);
+        if (hasChanges(undo))
+          noteReroll(ctx, advId, id, holder.id, { tokenId: target.tokenId, undo });
+        if (noted.message.save?.auto) applySaveDamage(ctx, noted);
+      }
+      return;
+    }
+    case 'luck.spend': {
+      spendLuck(
+        {
+          db,
+          rooms,
+          advId,
+          viewer: conn.viewer,
+          reactions: reactionCtx,
+          undoDamage: (id) => undoHp({ ...undoCtx(), viewer: SERVER_GM }, id),
+          canRevert: (undo, tokenId) => canRevert(conditionCtxOf(ctx), undo, [tokenId]),
+          revert: (undo, tokenId) => revertChanges(undoCtx(), undo, [tokenId]),
+          settleSave: (updated) => {
+            // Zurückgenommene Folgen haben den Kampfstand geändert.
+            const fresh = getAdventure(db, advId);
+            if (fresh) ctx.adv = { ...ctx.adv, combat: fresh.combat };
+            finishSaves(ctx, updated);
+          },
+          rider: (message, onHit) => applyRider(ctx, message, onHit, serverRng),
+        },
+        msg,
+        serverRng,
+      );
       return;
     }
   }

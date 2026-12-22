@@ -36,6 +36,8 @@ export interface RegionTrap extends SaveEffect {
   once: boolean;
   /** Wiederkehrend: trifft im Kampf auch zu Zugbeginn, wer darin steht (höchstens einmal je Zug). */
   everyTurn?: boolean;
+  /** Server zieht den Schaden nach dem Rettungswurf selbst ab. */
+  auto?: boolean;
   /** Scharf: löst beim Betreten aus. */
   armed: boolean;
 }
@@ -79,6 +81,7 @@ export const regionTrapSchema = z.object({
   damageType: damageTypeSchema.nullable(),
   once: z.boolean(),
   everyTurn: z.boolean().optional(),
+  auto: z.boolean().optional(),
   condition: z.enum(SAVE_CONDITIONS).optional(),
   rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
   repeat: z.boolean().optional(),

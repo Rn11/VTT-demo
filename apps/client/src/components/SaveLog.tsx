@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   applyDefense,
@@ -8,11 +8,13 @@ import {
   type SaveTarget,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
+import { appliedFrom } from '../lib/hpLog';
 import { applyHp } from './HpQuick';
 import { canRollSave, npcPending, rollSaves, saveEffectText, SAVE_ABILITY_KEY } from '../lib/save';
 import { CONDITION_ICONS } from './map/conditions';
 import { t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
+import { LuckTag } from './LuckReroll';
 import { DefenseTag, damageTypeName } from './DamageType';
 
 const OUTCOME: Record<SaveOutcome, { key: TextKey; cls: string }> = {
@@ -45,8 +47,16 @@ export function SaveLog({ messageId, save, damage }: Props) {
         .map((x) => x.tokenId),
     ),
   );
-  // Schon angewendeter Schaden (nur diese Ansicht), damit kein Ziel doppelt getroffen wird.
-  const [applied, setApplied] = useState<string[]>([]);
+  // Schon angewendeter Schaden laut Protokoll, damit kein Ziel doppelt getroffen wird.
+  // Zurückgenommen = wieder anwendbar.
+  const messages = useGame((s) => s.messages);
+  const applied = useMemo(() => appliedFrom(messages, messageId), [messages, messageId]);
+  /** Einträge je Ziel beim letzten Klick: bis der neue da ist, bleibt der Knopf weg. */
+  const [sent, setSent] = useState<Record<string, number>>({});
+  const isApplied = (id: string) => {
+    const { all, open } = applied[id] ?? { all: 0, open: 0 };
+    return open > 0 || sent[id] === all;
+  };
   // Schaden nach Rettung; angezeigt nach Abwehr (Server rechnet sie beim Anwenden selbst ein).
   const rawOf = (x: SaveTarget) =>
     damage === null ? null : saveDamage(damage, save.half, x.outcome);
@@ -58,13 +68,16 @@ export function SaveLog({ messageId, save, damage }: Props) {
   const applicable = (x: SaveTarget) => {
     if (save.auto) return false;
     const n = amountOf(x);
-    return (
-      isGm && n !== null && n > 0 && withHp.includes(x.tokenId) && !applied.includes(x.tokenId)
-    );
+    return isGm && n !== null && n > 0 && withHp.includes(x.tokenId) && !isApplied(x.tokenId);
   };
   const apply = (list: SaveTarget[]) => {
-    for (const x of list) applyHp([x.tokenId], rawOf(x) ?? 0, 'damage', save.damageType);
-    setApplied([...applied, ...list.map((x) => x.tokenId)]);
+    // Gleicher Betrag = ein Eintrag im Protokoll, gemeinsam zurücknehmbar.
+    for (const amount of new Set(list.map((x) => rawOf(x) ?? 0))) {
+      const ids = list.filter((x) => (rawOf(x) ?? 0) === amount).map((x) => x.tokenId);
+      applyHp(ids, amount, 'damage', save.damageType, messageId);
+    }
+    const counts = list.map((x) => [x.tokenId, applied[x.tokenId]?.all ?? 0]);
+    setSent({ ...sent, ...(Object.fromEntries(counts) as Record<string, number>) });
   };
   const open = save.targets.filter(applicable);
 
@@ -92,7 +105,9 @@ export function SaveLog({ messageId, save, damage }: Props) {
               🎯 {x.name}{' '}
               {x.roll && die?.type === 'dice' && (
                 <>
-                  <RolledDie sides={20} die={{ value: die.rolls[0]?.value ?? 0, kept: true }} />
+                  {die.rolls.map((d, i) => (
+                    <RolledDie key={i} sides={die.sides} die={d} />
+                  ))}
                   <strong className="roll-total">{x.roll.total}</strong>{' '}
                 </>
               )}
@@ -105,6 +120,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
                   </span>
                 )}
               </span>
+              <LuckTag roll={x.roll} />
               {n !== null && <DefenseTag defense={x.defense} />}
               {n !== null && (
                 <span className="muted" data-testid="save-damage">

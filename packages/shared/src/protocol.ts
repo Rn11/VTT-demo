@@ -46,6 +46,7 @@ import { torchMessages } from './torches';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
+import { prefabMessages } from './prefabs';
 import { rewardMessages } from './rewards';
 import { levelUpMessages } from './levelup';
 import { prepareMessages } from './prepare';
@@ -255,7 +256,11 @@ export const clientMessage = z.discriminatedUnion('type', [
       .refine((n) => n !== 0),
     /** Schadensart: Server rechnet Resistenz/Immunität/Verwundbarkeit je Ziel ein. */
     damageType: damageTypeSchema.optional(),
+    /** Zauber im Protokoll, dessen Schaden angewendet wird (nur SL). */
+    source: id.optional(),
   }),
+  /** Protokollierten Schaden bzw. Heilung zurücknehmen (Spieler: nur eigene Einträge). */
+  z.object({ type: z.literal('hp.undo'), messageId: id }),
 
   // Kartensignal und geteiltes Lineal (flüchtig, nicht gespeichert)
   z.object({
@@ -553,6 +558,9 @@ export const clientMessage = z.discriminatedUnion('type', [
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
   }),
 
+  /** Inspiration bzw. Glücksmarke einsetzen: letzten W20-Wurf dieses Bogens neu würfeln. */
+  z.object({ type: z.literal('luck.spend'), messageId: id, characterId: id }),
+
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
     type: z.literal('reaction.cast'),
@@ -633,6 +641,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...deckMessages,
   // Vorbereitete Begegnungen (siehe encounters.ts, nur SL)
   ...encounterMessages,
+  // Bausteine: Teile einer Szene als Vorlage (siehe prefabs.ts, nur SL)
+  ...prefabMessages,
   // Belohnung nach dem Kampf (siehe rewards.ts, nur SL)
   ...rewardMessages,
   // Stufenaufstieg (siehe levelup.ts)
@@ -709,6 +719,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'form.end',
   'save.roll',
   'check.roll',
+  'luck.spend',
   'death.save',
   'reaction.cast',
   'combat.roll',
@@ -726,6 +737,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'darkzone.add',
   'darkzone.remove',
   'token.hpDelta',
+  'hp.undo',
   'torch.light',
   'torch.out',
   'compendium.give',

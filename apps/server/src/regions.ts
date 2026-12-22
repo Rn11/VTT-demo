@@ -18,7 +18,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import { newId, type Db } from './db';
-import { allScenes, getOne, toScene } from './repo';
+import { allScenes, getOne, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ActionError, type NewMessage } from './actions';
@@ -172,7 +172,7 @@ function springTrap(ctx: TriggerCtx, r: Region, t: Token): void {
     text: `Falle: ${name}`,
     i18n: { key: 'logTrap', params: { name, token: t.name } },
     roll,
-    save,
+    save: { ...save, ...(roll && trap.auto ? { auto: true } : {}) },
     hidden: t.hidden,
     sceneId: t.sceneId,
     about: t.id,
@@ -189,10 +189,19 @@ const isRecurring = (r: Region): boolean =>
   r.effect === 'trap' && !!r.trap?.everyTurn && !r.trap.once;
 
 /** Scharfe Fallen unter `hit` auslösen; liefert den neuen Stand der Regionen. */
-function springTraps(ctx: TriggerCtx, scene: Scene, t: Token, hit: readonly Region[]): Region[] {
+function springTraps(
+  ctx: TriggerCtx,
+  scene: Scene,
+  start: Token,
+  hit: readonly Region[],
+): Region[] {
   let regions = scene.regions;
   for (const r of hit) {
     if (r.effect !== 'trap' || !r.trap?.armed) continue;
+    // Eine frühere Falle kann die Figur verändert oder (Beschwörung bei 0 TP) entfernt haben.
+    const now = getOne(ctx.db, 'tokens', toToken, start.id, ctx.advId);
+    if (!now) break;
+    const t = { ...now, x: start.x, y: start.y, elevation: start.elevation };
     // Wiederkehrende Fallen treffen dieselbe Figur höchstens einmal je Zug.
     if (isRecurring(r) && !firstThisTurn(ctx.advId, ctx.combat, `${r.id}:${t.characterId ?? t.id}`))
       continue;

@@ -30,6 +30,8 @@ export interface FxView {
   me: unknown;
   messages: readonly Message[];
   tokens: Readonly<Record<string, Token>>;
+  /** Figuren nach zurückgenommenem Schaden (siehe Store). */
+  quietTokens?: Readonly<Record<string, Token>> | null;
   scenes: Readonly<Record<string, { areas?: readonly SpellArea[] }>>;
 }
 
@@ -85,9 +87,9 @@ function messageCues(prev: FxView, next: FxView): FxCue[] {
   });
 }
 
-/** Gestiegene TP sichtbarer Figuren; neue Höchst-TP (Stufe, Gestalt) sind keine Heilung. */
+/** Gestiegene TP sichtbarer Figuren (nicht durch zurückgenommenen Schaden); neue Höchst-TP (Stufe, Gestalt) sind keine Heilung. */
 function healCues(prev: FxView, next: FxView): FxCue[] {
-  if (next.tokens === prev.tokens) return [];
+  if (next.tokens === prev.tokens || next.quietTokens === next.tokens) return [];
   return Object.values(next.tokens).flatMap((tok): FxCue[] => {
     const before = prev.tokens[tok.id];
     if (!before || before === tok || before.hp === null || tok.hp === null) return [];

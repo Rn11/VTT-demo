@@ -1,4 +1,5 @@
 import type {
+  HpLog,
   CheckResult,
   CheckTarget,
   Adventure,
@@ -294,7 +295,8 @@ export function visibleEntity<K extends EntityKind>(
         : ({ ...e, monster: null, creature: null, assetId: null } as EntityMap[K]);
     }
     case 'encounter':
-      // Vorbereitete Begegnungen verraten Monster und Aufstellung: nur SL.
+    case 'prefab':
+      // Vorbereitete Begegnungen und Bausteine verraten Monster und Aufstellung: nur SL.
       return null;
     case 'drawing': {
       // SL-Zeichnungen bleiben geheim; sonst nur auf der aktiven Szene.
@@ -314,6 +316,20 @@ function visibleReactions(viewer: Extract<Viewer, { role: 'player' }>, m: Messag
   const offers = r.offers.filter((o) => o.owner === viewer.playerId);
   const mine = m.authorId === viewer.playerId;
   return { ...m, reactions: { ...rest, offers, ...(mine && level ? { level } : {}) } };
+}
+
+/** TP-Änderung: Spieler lesen nur Figuren, deren TP sie sehen; zurücknehmen nur eigene Einträge. */
+function visibleHp(
+  viewer: Extract<Viewer, { role: 'player' }>,
+  { targets, source: _source, undo, ...log }: HpLog,
+  mine: boolean,
+): HpLog | null {
+  const own = (owner: string | undefined) => owner === viewer.playerId && !viewer.spectator;
+  const shown = targets
+    .filter((x) => mine || x.open || own(x.owner))
+    .map(({ tokenId, name, delta }) => ({ tokenId, name, delta }));
+  if (!shown.length) return null;
+  return { ...log, targets: shown, ...(undo && mine ? { undo } : {}) };
 }
 
 export function visibleMessage(viewer: Viewer, stored: Message): Message | null {
@@ -376,6 +392,10 @@ export function visibleMessage(viewer: Viewer, stored: Message): Message | null 
     return { ...m, save: { ...m.save, targets } };
   }
   if (m.check) return { ...m, check: visibleCheck(m.check) };
+  if (m.hp) {
+    const hp = visibleHp(viewer, m.hp, mine);
+    return hp && { ...m, hp };
+  }
   return m;
 }
 
@@ -517,6 +537,7 @@ export function buildSnapshot(
     journal: filterList(viewer, 'journal', data.journal, ctx),
     compendium: filterList(viewer, 'compendium', data.compendium, ctx),
     encounters: filterList(viewer, 'encounter', data.encounters, ctx),
+    prefabs: filterList(viewer, 'prefab', data.prefabs, ctx),
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),

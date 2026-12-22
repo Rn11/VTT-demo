@@ -81,7 +81,7 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator, Modifikator steht neben dem Wert)
 - **Rettungswürfe** 🎲: je Attribut ein Bonusfeld
 - **Fertigkeiten** 🎲: alle 18 Fertigkeiten (Akrobatik … Wahrnehmung) als Bonusfelder
-- **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf#schadensarten-und-resistenzen-dd-5e))
+- **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Inspiration (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke)), Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf#schadensarten-und-resistenzen-dd-5e))
 - **Fähigkeiten**: Übungen & Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung, Gold
 
 **Begleiter** (Tiergefährte, Reittier …): unten im Bogen Gestalt wählen und **+ Begleiter** drücken. Der Begleiter bekommt einen eigenen Bogen (Werte aus dem Kompendium) und steht, falls der Charakter auf der aktiven Szene ist, gleich daneben. Im Kampf handelt er mit der Initiative seines Charakters direkt hinter ihm. Höchstens 4 je Bogen; ✕ entfernt Bogen und Figur. Die SL kann jedes Monster anhängen. Beschwörungszauber: siehe [Kampf](Kampf#beschwörungen-vertrauter-tiere-spirituelle-waffe).
@@ -113,7 +113,7 @@ Bögen für **D&D 5e** und **Shadowdark** haben oben den Knopf **⬆ Stufenaufst
 - **Unterklasse**: ab ihrer Stufe (z. B. Paladin 3, Kleriker 1) erscheint die Auswahl: die SRD-Unterklasse der Klasse (Pfad des Berserkers, Kolleg des Wissens, Domäne des Lebens, Zirkel des Landes, Champion, Weg der offenen Hand, Eid der Hingabe, Jäger, Dieb, Drakonische Blutlinie, Der Unhold, Schule der Hervorrufung), eine **eigene** (Freitext) oder **Später**. Sie landet in Klammern hinter der Klasse („Paladin (Eid der Hingabe) 3“) und wird daran auch bei späteren Aufstiegen erkannt. SRD-Unterklassen bringen ihre Merkmale je Stufe mit, eigene einen Platzhalter („Merkmal: Heiliger Eid“). Drakonische Blutlinie: +1 TP je Zaubererstufe (bei später Wahl rückwirkend).
 - **Attributswerterhöhung** (Stufe 4, 8, 12, 16, 19; Kämpfer auch 6/14, Schurke 10): **+2 auf ein Attribut**, **+1 auf zwei Attribute** (höchstens 20, volle Attribute sind gesperrt), **Talent** (Name als Freitext, kommt in „Merkmale“) oder **Später** (nur Hinweis). Steigt ein Modifikator, wandern eingetragene Rettungswürfe, Fertigkeiten und Initiative mit, ebenso der Zauber-SG, wenn er zum Attribut passt. Höhere KO gibt rückwirkend +1 TP je bisheriger Stufe; der neue TP-Wurf nutzt schon den neuen Modifikator. Ist die [RK automatisch](#rüstung-und-rüstungsklasse-dd-5e), zieht sie mit (GES, bei Barbar KO, bei Mönch WE).
 
-- **Neue Zauber**: Zaubertricks und bekannte Zauber nach den SRD-Tabellen der Klasse (Barde, Hexenmeister, Zauberer, Waldläufer; Zaubertricks auch Kleriker, Druide, Magier), Magier +2 ins Zauberbuch. Ankreuzen aus der Klassenliste im Kompendium bis zum höchsten Platzgrad der Klasse; schon vorhandene Zauber fehlen. Die Zauber landen samt Würfel, Rettungswurf und Grad im Bogen. Vorbereitende Klassen (Kleriker, Druide, Paladin, Magier) sehen „Vorbereitbar nach langer Rast: N Zauber“ (Modifikator + Stufe, Paladin halbe Stufe). Weniger ankreuzen geht immer; andere Zauber kommen wie gewohnt per Ziehen aus dem Kompendium.
+- **Neue Zauber**: Zaubertricks und bekannte Zauber nach den SRD-Tabellen der Klasse (Barde, Hexenmeister, Zauberer, Waldläufer; Zaubertricks auch Kleriker, Druide, Magier), Magier +2 ins Zauberbuch. Ankreuzen aus der SRD-Klassenliste (alle Zauber bis Grad 5, mit Suchfeld nach Name, Grad oder Schule) bis zum höchsten Platzgrad der Klasse; schon vorhandene Zauber fehlen. Die Zauber landen samt Würfel, Rettungswurf und Grad im Bogen. Vorbereitende Klassen (Kleriker, Druide, Paladin, Magier) sehen „Vorbereitbar nach langer Rast: N Zauber“ (Modifikator + Stufe, Paladin halbe Stufe). Weniger ankreuzen geht immer; andere Zauber kommen wie gewohnt per Ziehen aus dem Kompendium.
 
 Die Vorschau zeigt alle Änderungen vor dem Klick auf **Aufsteigen**. Das Protokoll meldet „Ada erreicht Stufe 4: +6 TP (W10: 6).“ bzw. „… Neue Zauber: Feuerball, Nebelschritt.“ (NSC nur für die SL).
 
@@ -143,7 +143,7 @@ Kleriker, Druiden, Paladine (ab Stufe 2) und Magier haben im Bogen den Kasten **
 
 - **Grunddaten**: Abstammung, Klasse, Stufe, Erfahrungspunkte, Titel, Gesinnung, Hintergrund, Gottheit
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator)
-- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld)
+- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke))
 - **Ausrüstung**: Ausrüstung (Plätze), Gold, Talente, Zauber
 
 ### Mörk Borg

@@ -120,7 +120,7 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it) || !isReady(c, it)) return [];
     const dice = hasDice(it.roll);
     const expression = spellRoll(c, it);
-    if (dice && isSpellAttack(c, it)) return spellAttackRolls(c, it, expression);
+    if (isSpellAttack(c, it)) return spellAttackRolls(c, it, dice ? expression : '');
     if (it.kind === 'ability' && it.save && SAVE_TEMPLATES.has(c.templateId))
       return [
         {
@@ -179,7 +179,7 @@ export function spellAttackBonus(c: Pick<Character, 'values'>): number {
   return spellDc(c) - 8;
 }
 
-/** Zauberangriff als Paar („Feuerpfeil“ W20 + Bonus, „Feuerpfeil ⚔“ Schaden). */
+/** Zauberangriff als Paar („Feuerpfeil“ W20 + Bonus, „Feuerpfeil ⚔“ Schaden); ohne Würfel nur der Angriff. */
 function spellAttackRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items'>,
   it: SheetItem,
@@ -195,7 +195,9 @@ function spellAttackRolls(
       ...useOf(c, it),
       ...concOf(it),
     },
-    { label: `${it.name} ⚔`, expression: damage, ...upcastOf(it), ...typeOf(it) },
+    ...(damage
+      ? [{ label: `${it.name} ⚔`, expression: damage, ...upcastOf(it), ...typeOf(it) }]
+      : []),
   ];
 }
 

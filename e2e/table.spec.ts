@@ -324,15 +324,18 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await player.getByLabel('Würfeln', { exact: true }).fill('2W6+3');
     await player.getByRole('button', { name: 'Würfeln', exact: true }).click();
     await gm.getByRole('tab', { name: 'Protokoll' }).click();
-    await expect(gm.getByTestId('log-entry')).toHaveCount(1);
+    // Schaden und Heilung stehen auch im Protokoll: nur Würfe zählen.
+    const rolls = (page: Page) =>
+      page.getByTestId('log-entry').filter({ has: page.getByTestId('roll-total') });
+    await expect(rolls(gm)).toHaveCount(1);
     const total = Number(await gm.getByTestId('roll-total').first().textContent());
     expect(total).toBeGreaterThanOrEqual(5);
     expect(total).toBeLessThanOrEqual(15);
     await gm.getByLabel('verdeckt').check();
     await gm.getByRole('button', { name: 'W20' }).click();
-    await expect(gm.getByTestId('log-entry')).toHaveCount(2);
+    await expect(rolls(gm)).toHaveCount(2);
     await player.waitForTimeout(400);
-    await expect(player.getByTestId('log-entry')).toHaveCount(1);
+    await expect(rolls(player)).toHaveCount(1);
   });
 
   test('Charakterbogen und Probe vom Bogen', async () => {
