@@ -2,7 +2,7 @@ import { turnBegun, turnMembers, turnUnits } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
-import { isOwn } from './CombatPanel';
+import { isOwn } from '../lib/ownTurn';
 
 /** Darf der laufende Zug nach hinten? Prüft nur, was hier sichtbar ist; der Server entscheidet. */
 function canDelay(s: GameState): boolean {
