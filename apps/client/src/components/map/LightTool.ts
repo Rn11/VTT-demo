@@ -30,7 +30,7 @@ export class LightTool {
   private marks = new Graphics();
   private drag: Drag | null = null;
   /** Druck auf leere Karte: setzt oder hebt die Auswahl auf, aber erst beim Loslassen. */
-  private miss: Point | null = null;
+  private miss: { at: Point; screen: Point } | null = null;
   private scene: Scene | null = null;
   private zoom = 1;
 
@@ -79,7 +79,7 @@ export class LightTool {
   }
 
   /** true = Klick verbraucht; auf leerer Karte bleibt Verschieben möglich. */
-  down(p: Point, zoom: number): boolean {
+  down(p: Point, zoom: number, screen: Point): boolean {
     if (!this.scene) return false;
     // Zweiter Finger: nur abbrechen, nichts Neues greifen.
     if (this.drag || this.miss) {
@@ -88,7 +88,7 @@ export class LightTool {
     }
     const hit = lightNear(this.scene.lights, p, MARK_HIT_PX / zoom);
     if (!hit) {
-      this.miss = p;
+      this.miss = { at: p, screen: { x: screen.x, y: screen.y } };
       return false;
     }
     const { lightId, selectLight } = useGame.getState();
@@ -98,9 +98,10 @@ export class LightTool {
   }
 
   /** true = Bewegung verbraucht. */
-  move(p: Point, zoom: number): boolean {
+  move(p: Point, zoom: number, screen: Point): boolean {
     const d = this.drag;
-    if (this.miss && !near(p, this.miss, DRAG_MIN_PX / zoom)) this.miss = null;
+    // Am Bildschirm messen: Beim Verschieben der Karte wandert der Kartenpunkt mit dem Zeiger.
+    if (this.miss && !near(screen, this.miss.screen, DRAG_MIN_PX)) this.miss = null;
     if (!d) return false;
     if (!d.moved && near(p, d.from, DRAG_MIN_PX / zoom)) return true;
     const at = {
@@ -119,7 +120,7 @@ export class LightTool {
     const { lightId, lightLook, selectLight, moveLightLocal } = useGame.getState();
     if (miss && lightId) selectLight(null);
     else if (miss) {
-      const [x, y] = [Math.round(miss.x), Math.round(miss.y)];
+      const [x, y] = [Math.round(miss.at.x), Math.round(miss.at.y)];
       send({ type: 'light.add', sceneId: scene.id, x, y, look: lightLook });
     } else if (d?.moved) {
       if (send({ type: 'light.update', sceneId: scene.id, id: d.light.id, patch: d.at }))

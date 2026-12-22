@@ -89,6 +89,16 @@ test('Feste Lichter: Baukasten-Fackel, setzen, ziehen, ausschalten, Handy', asyn
   expect((await lights())[1]).toMatchObject({ kind: 'lantern', radius: 6, on: true });
   await expect.poll(() => brightness(player, spot.x + CELL, spot.y + CELL)).toBeGreaterThan(40);
 
+  // Langsames Verschieben der Karte auf leerer Stelle setzt nichts.
+  const free = await toPage(gm, 20 * CELL, 2 * CELL);
+  await gm.mouse.move(free.x, free.y);
+  await gm.mouse.down();
+  await gm.mouse.move(free.x + 40, free.y, { steps: 20 });
+  await gm.mouse.move(free.x, free.y, { steps: 20 });
+  await gm.mouse.up();
+  await gm.waitForTimeout(300);
+  expect(await lights()).toHaveLength(2);
+
   // Ziehen wählt und verschiebt.
   const to = await toPage(gm, spot.x + 3 * CELL, spot.y);
   await gm.mouse.move(at.x, at.y);

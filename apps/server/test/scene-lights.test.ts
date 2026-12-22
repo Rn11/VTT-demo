@@ -192,12 +192,14 @@ describe('Feste Lichtquellen', () => {
       return { id: r.json.sceneId as string, lights: JSON.parse(row.lights) as SceneLight[] };
     };
     const first = await build();
-    expect(first.lights).toMatchObject([{ kind: 'torch', x: 175, y: 105, built: true, on: true }]);
+    expect(first.lights).toMatchObject([
+      { kind: 'torch', x: 175, y: 105, built: { x: 175, y: 105 }, on: true },
+    ]);
     await run({
       type: 'light.update',
       sceneId: first.id,
       id: first.lights[0]!.id,
-      patch: { on: false },
+      patch: { on: false, x: 200, y: 105 },
     });
     await run({
       type: 'light.add',
@@ -212,5 +214,6 @@ describe('Feste Lichtquellen', () => {
       ['torch', false],
       ['hearth', true],
     ]);
+    expect(second.lights[1]).toMatchObject({ x: 200, y: 105 });
   });
 });
