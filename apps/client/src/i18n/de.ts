@@ -1476,6 +1476,7 @@ export const de = {
   combatEmpty: 'Noch niemand im Kampf.',
   combatIdle: 'Gerade kein Kampf.',
   combatHiddenTurn: 'Verdeckter Zug',
+  combatOrder: 'Reihenfolge im Kampf',
   combatYourTurn: 'Du bist am Zug!',
   effectName: 'Effekt',
   effectRounds: 'Runden',

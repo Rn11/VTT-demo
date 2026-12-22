@@ -1445,6 +1445,7 @@ export const en: Dict = {
   combatEmpty: 'Nobody in combat yet.',
   combatIdle: 'No combat right now.',
   combatHiddenTurn: 'Hidden turn',
+  combatOrder: 'Turn order',
   combatYourTurn: 'Your turn!',
   effectName: 'Effect',
   effectRounds: 'Rounds',
