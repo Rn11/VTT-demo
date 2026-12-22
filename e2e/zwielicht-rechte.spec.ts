@@ -23,6 +23,17 @@ test('Rechte der Spieler und Zuschauer', async ({ browser, baseURL }) => {
 
   const pCtx = await browser.newContext();
   await pCtx.request.post(`/api/join/${adv.inviteToken}`, { data: { name: 'Alex' } });
+  const { ws: pWs, act: pAct, snapshot: own } = await gmSocket(pCtx, baseURL!, adv.id);
+  await pAct(
+    {
+      type: 'character.create',
+      name: 'Ada',
+      templateId: 'dnd5e',
+      ownerPlayerId: own.players.find((p) => p.name === 'Alex')!.id,
+    },
+    (m) => m.type === 'upsert' && m.kind === 'character',
+  );
+  pWs.close();
   const player = await pCtx.newPage();
   await player.goto(`/a/${adv.id}`);
   const draw = player.getByRole('button', { name: 'Zeichnen', exact: true });
@@ -39,6 +50,20 @@ test('Rechte der Spieler und Zuschauer', async ({ browser, baseURL }) => {
   await expect(player.getByRole('button', { name: 'W20', exact: true })).toHaveCount(0);
   await expect(player.getByRole('button', { name: 'Lineal', exact: true })).toBeVisible();
   await expect(player.locator('#chat-input')).toBeVisible();
+
+  // Auch der eigene Bogen bietet dann keine Würfel mehr an, die der Server ablehnen würde.
+  await player.getByRole('tab', { name: 'Charaktere' }).click();
+  await player.getByTestId('character').filter({ hasText: 'Ada' }).click();
+  const sheet = player.getByRole('dialog', { name: 'Ada' });
+  await expect(sheet.getByLabel('Name', { exact: true })).toBeVisible();
+  const sheetDice = sheet.getByRole('button', { name: /^Würfeln: / });
+  await expect(sheetDice).toHaveCount(0);
+  await gm.getByRole('checkbox', { name: 'Frei würfeln' }).click();
+  await expect(sheetDice.first()).toBeVisible();
+  await gm.getByRole('checkbox', { name: 'Frei würfeln' }).click();
+  await expect(sheetDice).toHaveCount(0);
+  await player.keyboard.press('Escape');
+  await player.getByRole('tab', { name: 'Protokoll' }).click();
 
   // Ausnahme nur für Alex: zeichnen wieder erlaubt, Lineal gesperrt.
   await gm.getByTestId('own-rights').locator('summary').click();
