@@ -22,7 +22,7 @@ import { fieldRollExpression, fieldRollTarget } from '@vtt/shared/sheets';
 import { slotChoice, upcastAttack } from '../components/QuickRollButtons';
 import { sheetText, t, type TextKey } from '../i18n';
 import { attackTargets, quickAttack } from './attack';
-import { isPlainChat } from './chatCommands';
+import { isPlainChat, isRollCommand } from './chatCommands';
 import { sendChatInput } from './chatSend';
 import { checkSheets, requestCheck } from './check';
 import { castSpell, quickSave, saveTargets } from './save';
@@ -65,9 +65,13 @@ function requestTargets(s: GameState, m: Extract<Macro, { kind: 'request' }>): s
   return chosen.map((c) => c.id);
 }
 
+/** Löst das Makro einen freien Wurf aus (auch als Befehl `/r …`)? */
+const rollsDice = (m: Macro): boolean =>
+  m.kind === 'quick' || m.kind === 'check' || (m.kind === 'command' && isRollCommand(m.text));
+
 /** Warum das Makro gerade nichts auslösen kann (Quelle gelöscht, umbenannt …), sonst null. */
 export function macroProblem(s: GameState, m: Macro): TextKey | null {
-  if ((m.kind === 'quick' || m.kind === 'check') && !allowed(s, 'dice')) return 'diceOff';
+  if (rollsDice(m) && !allowed(s, 'dice')) return 'diceOff';
   switch (m.kind) {
     case 'command':
       // Empfänger weg: nie ersatzweise an alle schicken.
