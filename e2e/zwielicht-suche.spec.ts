@@ -60,6 +60,14 @@ test('Suche springt zum Treffer, Ordner klappen und lassen sich umbenennen', asy
   await gm.keyboard.press('Enter');
   await expect(folder.locator('summary')).toContainText('Hafenstadt');
 
+  // Notiz in den zugeklappten Ordner legen: er geht auf, die Notiz bleibt im Blick.
+  await folder.locator('summary').click();
+  const weather = gm.locator('.card.note').last();
+  await weather.getByRole('combobox', { name: 'Ordner' }).fill('Hafenstadt');
+  await gm.keyboard.press('Enter');
+  await expect(folder).toHaveAttribute('open');
+  await expect(folder.locator('.card.note')).toHaveCount(2);
+
   // Kartennotiz in einer anderen Szene: wechselt die Szene und öffnet sie.
   await gm.getByRole('button', { name: 'Suche' }).click();
   await field.fill('sarkophag');

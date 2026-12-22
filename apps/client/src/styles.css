@@ -3940,6 +3940,8 @@ button {
   outline-offset: 2px;
 }
 .search-hits {
+  /* Lange Ausschnitte kürzen statt den Dialog zu verbreitern (Handy). */
+  contain: inline-size;
   list-style: none;
   margin: 10px 0 0;
   padding: 0;

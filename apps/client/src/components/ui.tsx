@@ -147,6 +147,7 @@ export function Modal({
   title: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const initial = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -155,7 +156,11 @@ export function Modal({
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
   );
   useEffect(() => {
-    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
+    const active = document.activeElement;
+    // Gemerkt, weil StrictMode den Effekt doppelt ausführt und der Fokus dazwischen zurückspringt.
+    initial.current ??=
+      active instanceof HTMLElement && ref.current?.contains(active) ? active : ref.current;
+    initial.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current();
       else if (e.key === 'Tab' && ref.current) trapTab(e, ref.current);

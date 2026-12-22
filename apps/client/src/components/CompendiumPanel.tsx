@@ -125,7 +125,7 @@ export function CompendiumPanel() {
     if (!e) return;
     setKind(e.kind);
     setSystem('all');
-    setQuery(e.name);
+    setQuery(entryName(e));
     setOpenId(id);
     scrollToItem(id);
   });
