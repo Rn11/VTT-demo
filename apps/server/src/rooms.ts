@@ -10,6 +10,7 @@ import type {
   MacroBar,
   PartyStash,
   Session,
+  SessionPoll,
   Message,
   Stage,
   ServerMessage,
@@ -520,6 +521,12 @@ export class Rooms {
   broadcastSchedule(adventureId: string, session: Session | null): void {
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'schedule', state: session });
+  }
+
+  /** Terminabstimmung: Vorschläge und Stimmen sehen alle am Tisch. */
+  broadcastSessionPoll(adventureId: string, poll: SessionPoll | null): void {
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'schedule.poll', state: poll });
   }
 
   /** Makroleiste: nur an die Verbindungen der Person, der sie gehört. */

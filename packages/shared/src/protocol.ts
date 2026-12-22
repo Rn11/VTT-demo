@@ -67,6 +67,7 @@ import { partyMessages } from './party';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
+import { sessionPollMessages } from './sessionPoll';
 import { macroMessages } from './macros';
 import { soundboardMessages } from './soundboard';
 import { GRID_OFFSET_MAX, GRID_SIZE_MAX, GRID_SIZE_MIN } from './grid';
@@ -658,6 +659,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...floorMessages,
   // Terminplanung (SL setzt, Spieler antworten, siehe schedule.ts)
   ...scheduleMessages,
+  ...sessionPollMessages,
   // Makroleiste (jede Person ihre eigene, siehe macros.ts)
   ...macroMessages,
   ...darkZoneMessages,
@@ -728,6 +730,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.give',
   'loot.take',
   'schedule.answer',
+  'schedule.poll.vote',
   'macro.set',
   'macro.swap',
 ]);

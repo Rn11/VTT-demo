@@ -445,8 +445,11 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Export und Einladen, jederzeit entziehbar. Mit `security-reviewer`, nach #112. (Roll20 Invite as GM) `SP` `SI`
      Umgesetzt: „Weitere Spielleitung“ im Reiter „Spieler“ (`co_gms`), ohne Konto, Link gilt 7 Tage, höchstens fünf, eigene
      Makroleiste. Auch Umbenennen, Kopieren und Bibliothek bleiben beim Besitzer. Offen: Zugang auf ein zweites Gerät mitnehmen.
-131. **[+] Terminserie und Abstimmung:** wiederkehrender Termin (jede/jede zweite Woche), bis zu fünf Vorschläge zur Abstimmung,
+131. ✓ **[+] Terminserie und Abstimmung:** wiederkehrender Termin (jede/jede zweite Woche), bis zu fünf Vorschläge zur Abstimmung,
      SL übernimmt den besten. (offen aus #102) `GR`
+     Umgesetzt: Serie rückt nach jeder Sitzung von selbst weiter (Ortszeit der SL, auch nach der Zeitumstellung), einzelne
+     Termine verschieben oder ausfallen lassen; Stimmen je Vorschlag werden beim Übernehmen zu Antworten. Offen:
+     Kalenderdatei enthält nur den nächsten Termin, nicht die ganze Serie.
 132. **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
 
 ### Parallel bauen
