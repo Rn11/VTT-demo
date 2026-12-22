@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   builtinEntry,
   type Character,
@@ -112,7 +112,8 @@ describe('Gestalt annehmen', () => {
     });
     expect(sheet().values).toMatchObject({ ac: wolf.ac, hp: wolf.hp, wis: 18, slotMax1: 4 });
     expect(token()).toMatchObject({ hp: wolf.hp, hpMax: wolf.hp });
-    expect(token().assetId).not.toBeNull();
+    // Das Bild wird beim ersten Mal erst gemalt und nachgereicht.
+    await vi.waitFor(() => expect(token().assetId).not.toBeNull(), 5000);
     expect(token().assetId).not.toBe(before.token.assetId);
 
     await run(a, { type: 'form.end', characterId: ada });
