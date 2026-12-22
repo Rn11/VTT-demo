@@ -1307,7 +1307,14 @@ class MapRenderer {
       if (this.undoSelected()) e.preventDefault();
       return;
     }
-    if (tool === 'pan') return;
+    if (tool === 'pan') {
+      // Offene Beute oder Kartennotiz schließen (immer nur eine von beiden offen).
+      // Gilt Esc einem Dialog darüber, bleibt das Fenster samt Eingaben stehen.
+      const { lootOpen, pinOpen, openLoot } = useGame.getState();
+      const dialog = document.querySelector('[aria-modal="true"]');
+      if (e.key === 'Escape' && !dialog && (lootOpen || pinOpen)) openLoot(null);
+      return;
+    }
     if (tool === 'select' || tool === 'ruler' || isDrawTool(tool)) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
@@ -1536,7 +1543,6 @@ function isCoarsePointer(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
 }
 
-/** Bedienhinweis unten links, passend zum Werkzeug. */
 /** Hinweis beim Versetzen einer Fläche; null = es wird keine versetzt. */
 function movingHint(s: GameState): string | null {
   if (!s.areaMoveId) return null;
@@ -1545,6 +1551,7 @@ function movingHint(s: GameState): string | null {
   return s.me?.role === 'gm' || !max ? t('areaMoving') : t('areaMovingMax', { n: max });
 }
 
+/** Bedienhinweis unten links, passend zum Werkzeug. */
 function hintFor(
   tool: MapTool,
   isGm: boolean,

@@ -329,7 +329,7 @@ export const en: Dict = {
     'Scene tab: upload a map, grid, darkness and weather; "Show to players" switches over.',
   welcomeTipFog: 'Below the map: turn on fog, then reveal areas; walls and doors block light.',
   welcomeTipSecret: 'Hidden tokens, notes and secret rolls are visible only to you.',
-  keysEscape: 'Close dialog, leave map tool',
+  keysEscape: 'Close dialog, loot or map note, leave map tool',
   keysEnter: 'Finish shape (fog)',
   keysButton: 'Show keyboard shortcuts',
   logHidden: 'hidden',

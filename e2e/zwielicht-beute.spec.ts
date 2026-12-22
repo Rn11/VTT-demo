@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './test';
 import { gmSocket } from './gm-socket';
 import { loginGm } from './gm-login';
@@ -24,6 +25,15 @@ const view = (page: Page) =>
   page.evaluate(() =>
     (window as unknown as { __vtt: { getState(): unknown } }).__vtt.getState(),
   ) as Promise<View>;
+
+const fighter = (name: string) => ({
+  name,
+  tokenId: null,
+  characterId: null,
+  hidden: false,
+  initiative: 10,
+});
+const isCombat = (m: { type: string }) => m.type === 'combat';
 
 test('Beute: SL gibt Truhe frei, Spieler nimmt; NSC wird Beute', async ({ browser, baseURL }) => {
   const gmCtx = await browser.newContext();
@@ -104,6 +114,11 @@ test('Beute: SL gibt Truhe frei, Spieler nimmt; NSC wird Beute', async ({ browse
   expect(await loot(player)).toEqual([]);
   await gm.keyboard.press('Escape');
   await clickPile(gm, (await loot(gm))[0]!);
+  // Esc schließt die Beute wieder.
+  await expect(panel).toBeVisible();
+  await gm.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await clickPile(gm, (await loot(gm))[0]!);
   await panel.getByLabel('Für Spieler').selectOption('open');
   await panel.getByRole('button', { name: 'Speichern' }).click();
   await expect.poll(async () => (await loot(player)).length).toBe(1);
@@ -139,6 +154,25 @@ test('Beute: SL gibt Truhe frei, Spieler nimmt; NSC wird Beute', async ({ browse
   await expect.poll(async () => (await loot(gm)).length).toBe(2);
   expect((await loot(gm))[1]).toMatchObject({ title: 'Bandit', state: 'hidden', coins: 9 });
   expect(await loot(player)).toHaveLength(1);
+
+  // Im Kampf mit offener Makroleiste verdeckt nichts die Knöpfe der anderen Fenster.
+  await act({ type: 'combat.add', entries: [fighter('Bandit'), fighter('Ada')] }, isCombat);
+  await act({ type: 'combat.start' }, isCombat);
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  await gm.getByRole('button', { name: 'Makroleiste', exact: true }).click();
+  const chip = gm.getByTestId('selected-token-chip');
+  await expect(chip).toBeVisible();
+  const box = async (l: Locator) => (await l.boundingBox())!;
+  const chipBox = await box(chip);
+  expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(
+    (await box(gm.getByTestId('macro-bar'))).y,
+  );
+  await clickPile(gm, (await loot(gm))[0]!);
+  await expect(panel).toBeVisible();
+  const turnBar = await box(gm.locator('.initiative-bar'));
+  await expect
+    .poll(async () => (await box(panel)).y)
+    .toBeGreaterThanOrEqual(turnBar.y + turnBar.height);
 
   ws.close();
   await gmCtx.close();
