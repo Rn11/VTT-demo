@@ -2745,6 +2745,10 @@ button {
     padding: 0 2px;
     opacity: 0.85;
   }
+  .initiative-bar.compact li.tools button.icon:is(:focus-visible, .active, [aria-pressed='true']) {
+    background: var(--gold-lo);
+    opacity: 1;
+  }
   /* Eingabe für „Bereithalten“ braucht eine eigene Zeile. */
   .initiative-bar.compact li.tools:has(.std-ready),
   .initiative-bar.compact li.tools:has(.std-ready) .std-actions {
@@ -2753,6 +2757,15 @@ button {
   }
   .monster-turn {
     padding: 4px 10px;
+  }
+  /* Notiz und Beute rutschen unter die zweizeilige Leiste, sonst verdecken sie „Nächster Zug“. */
+  .table-main:has(.initiative-bar.compact) .pin-panel {
+    top: 96px;
+    max-height: calc(100% - 172px);
+  }
+  .table-main:has(.clocks-bar):has(.initiative-bar.compact) .pin-panel {
+    top: 136px;
+    max-height: calc(100% - 212px);
   }
   /* Uhr- und Stapel-Knopf nebeneinander, sonst rutscht der zweite unter die Initiative-Leiste. */
   .clocks-bar {
