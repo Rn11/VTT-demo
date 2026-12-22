@@ -756,6 +756,23 @@ export function insertAdventure(
       buildings.set(old, id);
       return id;
     };
+    // Vor den Szenen: deren Kartennotizen verweisen auf Handouts.
+    for (const h of parsed.handouts) {
+      db.prepare(
+        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(h.id),
+        advId,
+        h.title,
+        h.body,
+        remap(h.assetId),
+        h.visibility === 'some' ? 'none' : h.visibility,
+        h.folder,
+        now,
+      );
+    }
+    const handoutIds = new Set(parsed.handouts.map((h) => h.id));
+    const handoutOf = (old: string | null) => (old && handoutIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
       db.prepare(
         'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, loot, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -792,7 +809,13 @@ export function insertAdventure(
           })),
         ),
         JSON.stringify(importRegions(s.id, s.regions ?? [], regionIds, remap)),
-        JSON.stringify((s.pins ?? []).map((pin) => ({ ...pin, id: newId() }))),
+        JSON.stringify(
+          (s.pins ?? []).map((pin) => ({
+            ...pin,
+            id: newId(),
+            handoutId: handoutOf(pin.handoutId),
+          })),
+        ),
         JSON.stringify(
           (s.loot ?? []).map((p) => ({
             ...p,
@@ -837,20 +860,6 @@ export function insertAdventure(
         t.truesight ?? 0,
         t.elevation ?? 0,
         t.stance ?? 'none',
-      );
-    }
-    for (const h of parsed.handouts) {
-      db.prepare(
-        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      ).run(
-        fresh(h.id),
-        advId,
-        h.title,
-        h.body,
-        remap(h.assetId),
-        h.visibility === 'some' ? 'none' : h.visibility,
-        h.folder,
-        now,
       );
     }
     for (const rt of parsed.rollTables) {

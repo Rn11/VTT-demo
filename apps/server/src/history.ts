@@ -2,6 +2,7 @@ import { HISTORY_LIMIT, type ClientMessage, type HistoryState } from '@vtt/share
 import type { Db } from './db';
 import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
 import { cleanSceneMood } from './sceneMood';
+import { cleanPinHandouts } from './pinHandouts';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
 import { announceFloorChange } from './floors';
@@ -172,6 +173,7 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'region.remove':
     case 'pin.save':
     case 'pin.remove':
+    case 'pin.reveal':
     case 'token.paste':
       return msg.sceneId;
     case 'token.moveMany':
@@ -313,8 +315,9 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       const set = SCENE_COLUMNS.map((c) => `"${c}" = ?`).join(', ');
       const values = SCENE_COLUMNS.map((c) => entry.scene![c] as string | number | null);
       db.prepare(`UPDATE scenes SET ${set} WHERE id = ?`).run(...values, entry.sceneId);
-      // Inzwischen gelöschte Titel nicht zurückholen.
+      // Inzwischen gelöschte Titel und Handouts nicht zurückholen.
       cleanSceneMood(db, advId, entry.sceneId);
+      cleanPinHandouts(db, advId, entry.sceneId);
     }
     for (const table of TABLES)
       for (const [id, row] of writes[table]) writeRow(db, table, id, row, entry.lights.has(id));

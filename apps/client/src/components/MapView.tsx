@@ -60,7 +60,9 @@ import { RegionLayer } from './map/RegionLayer';
 import { LootLayer } from './map/LootLayer';
 import { LootPanel } from './map/LootPanel';
 import { PinLayer } from './map/PinLayer';
+import { PinBulkBar } from './map/PinBulkBar';
 import { PinPanel } from './map/PinPanel';
+import { openPin } from '../lib/pins';
 import { DoorLayer } from './map/DoorLayer';
 import { AreaLayer } from './map/AreaLayer';
 import { AreaPlacer, movedArea, type AreaSpot } from './map/AreaPlacer';
@@ -173,7 +175,7 @@ class MapRenderer {
     null;
   private regions = new RegionLayer();
   private pins = new PinLayer({
-    open: (id) => useGame.getState().openPin({ id }),
+    open: (id) => this.sceneId && openPin(this.sceneId, id),
     move: (id, x, y) => {
       // Aktuellen Stand nehmen (Text kann sich seit dem Zeichnen geändert haben).
       const sceneId = this.sceneId;
@@ -1686,6 +1688,7 @@ export function MapView() {
       {scene && isGm && <FloorBar scene={scene} />}
       <LegendaryBar />
       <SelectedTokenChip />
+      {scene && isGm && <PinBulkBar scene={scene} />}
       {scene && <PinPanel scene={scene} isGm={isGm} />}
       {scene && <LootPanel scene={scene} isGm={isGm} />}
       <Dice3DOverlay />
