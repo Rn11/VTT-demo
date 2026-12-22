@@ -30,6 +30,7 @@ import {
   useAssets,
 } from './ui';
 import { Icon } from './Icon';
+import { PrefabsPanel } from './PrefabsPanel';
 import { SceneCopyForm } from './SceneCopyForm';
 import { SceneMoodSettings } from './SceneMoodSettings';
 import { UvttImport } from './UvttImport';
@@ -539,6 +540,7 @@ export function ScenePanel() {
           {!selected && <p className="muted small">{t('noSelection')}</p>}
         </Section>
       )}
+      {hasScene && <PrefabsPanel />}
       <Images />
     </div>
   );

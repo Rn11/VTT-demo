@@ -46,6 +46,7 @@ import { torchMessages } from './torches';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
+import { prefabMessages } from './prefabs';
 import { rewardMessages } from './rewards';
 import { levelUpMessages } from './levelup';
 import { prepareMessages } from './prepare';
@@ -633,6 +634,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...deckMessages,
   // Vorbereitete Begegnungen (siehe encounters.ts, nur SL)
   ...encounterMessages,
+  // Bausteine: Teile einer Szene als Vorlage (siehe prefabs.ts, nur SL)
+  ...prefabMessages,
   // Belohnung nach dem Kampf (siehe rewards.ts, nur SL)
   ...rewardMessages,
   // Stufenaufstieg (siehe levelup.ts)

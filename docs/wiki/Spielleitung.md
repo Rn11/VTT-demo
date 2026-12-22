@@ -224,6 +224,19 @@ Pause bleibt auch nach Neuladen oder Serverneustart bestehen.
 - Spielercharaktere gibt es je Szene nur einmal: In einer Szene ohne ihre Figur bleibt die Kopie mit dem Bogen verbunden, sonst entsteht ein bloßes Abbild ohne Bogen und Besitzer.
 - Strg+Z entfernt eingefügte Figuren wieder; ihre neuen Bögen bleiben in der Charakterliste.
 
+### Bausteine
+
+Wiederkehrende Kartenteile (Wachposten, Lager mit Fackeln, Fallengang) einmal speichern und in jede Szene des Abenteuers setzen. Nur die Spielleitung sieht sie.
+
+1. Reiter **Szene**, Abschnitt **Bausteine**: **+ Neuer Baustein**, dann einen Rahmen um die Teile ziehen. Gewählt wird, was mit der Mitte im Rahmen liegt.
+2. Figuren, Zeichnungen oder Regionen bei Bedarf abwählen, benennen, **Speichern**.
+3. In einer beliebigen Szene **Setzen** drücken und auf die Karte tippen. Der Umriss zeigt vorher, wie viel Platz der Baustein braucht; er rastet am Raster ein und passt sich der Feldgröße an.
+
+- Der Baustein ist eine eigene Kopie: Er bleibt, auch wenn du das Original änderst oder löschst. NSC bekommen beim Setzen eigene Bögen (eigene LP) und freie Namen („Goblin 2“); Licht, Verstecktheit und Zustände gehen mit.
+- Nicht dabei: Figuren der Spieler, Begleiter, Beschworenes, laufende Zauber, Wände und Türen. Übergänge bleiben nur, wenn ihr Ziel im selben Baustein liegt.
+- Höchstens 50 Figuren und 300 Zeichnungen je Baustein, 100 Bausteine je Abenteuer.
+- **Strg+Z** nimmt das Setzen zurück; neue Bögen bleiben in der Charakterliste.
+
 ## Nebel des Krieges
 
 ![Nebel aus Sicht der Spielleitung: verdeckte Bereiche bleiben durchscheinend, Nebel-Werkzeuge unten](bilder/nebel-sl.webp)

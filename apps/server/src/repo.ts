@@ -28,6 +28,7 @@ import type {
   Deck,
   Encounter,
   EncounterGroup,
+  Prefab,
   JournalEntry,
   Drawing,
   DrawingKind,
@@ -331,6 +332,20 @@ export const toEncounter = (r: Row): Encounter => ({
   updatedAt: Number(r.updated_at),
 });
 
+/** Baustein für Clients: nur Anzahlen und Umriss, nie der Inhalt. */
+export const toPrefab = (r: Row): Prefab => {
+  const data = parseJson<Partial<Record<'tokens' | 'drawings' | 'regions', unknown[]>>>(r.data, {});
+  const { box } = parseJson<Partial<Pick<Prefab, 'box'>>>(r.data, {});
+  return {
+    id: str(r.id),
+    name: str(r.name),
+    tokens: data.tokens?.length ?? 0,
+    drawings: data.drawings?.length ?? 0,
+    regions: data.regions?.length ?? 0,
+    box: box ?? { x: 0, y: 0, w: 0, h: 0 },
+  };
+};
+
 /** Stapel für Clients: nur Anzahlen, nie Karten oder Reihenfolge. */
 export const toDeck = (r: Row): Deck => ({
   id: str(r.id),
@@ -485,6 +500,7 @@ export interface AdventureData {
   journal: JournalEntry[];
   compendium: CompendiumEntry[];
   encounters: Encounter[];
+  prefabs: Prefab[];
   messages: Message[];
 }
 
@@ -531,6 +547,7 @@ export function loadAdventureData(db: Db, id: string): AdventureData | null {
     encounters: all('SELECT * FROM encounters WHERE adventure_id = ? ORDER BY rowid').map(
       toEncounter,
     ),
+    prefabs: all('SELECT * FROM prefabs WHERE adventure_id = ? ORDER BY rowid').map(toPrefab),
     messages: (
       db
         .prepare(

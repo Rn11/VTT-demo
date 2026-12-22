@@ -91,6 +91,7 @@ import { BelowLayer } from './map/BelowLayer';
 import { belowView } from '../lib/below';
 import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
+import { PrefabTool, isPrefabTool } from './map/PrefabTool';
 import { LongPress, type MapPress } from './map/LongPress';
 import { MapMenu, type MapMenuHandlers } from './map/MapMenu';
 import { menuActions, menuSelection, useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
@@ -240,6 +241,7 @@ class MapRenderer {
     group: GroupMember[];
   } | null = null;
   private lasso = new LassoLayer();
+  private prefab = new PrefabTool();
   private align = new GridAlignLayer();
   private longPress = new LongPress((press) => this.openMenu(press));
   /** Letzte Zeigerstelle auf der Karte (Einfügen kopierter Figuren). */
@@ -304,6 +306,7 @@ class MapRenderer {
       this.loot.root,
       this.pins.root,
       this.lasso.root,
+      this.prefab.root,
       this.align.root,
     );
     this.fog.root.eventMode = 'none';
@@ -510,6 +513,7 @@ class MapRenderer {
     this.syncBelow(s, scene);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
+    this.prefab.sync(s, scene);
     this.areas.sync(scene, Object.values(s.tokens));
     const { areaDraft: draft, areaMoveId: moveId } = s;
     const { placing } = this;
@@ -545,6 +549,7 @@ class MapRenderer {
       s.mapTool === 'ruler' ||
       s.mapTool === 'area-place' ||
       s.mapTool === 'grid-align' ||
+      isPrefabTool(s.mapTool) ||
       isDrawTool(s.mapTool);
     const passive = blocking || s.mapTool === 'pin' || s.mapTool === 'loot' ? 'none' : 'passive';
     this.tokenLayer.eventMode = passive;
@@ -634,6 +639,7 @@ class MapRenderer {
     this.fogEditor.cancel();
     this.walls.cancel();
     this.lasso.cancel();
+    this.prefab.sync(null, null);
     this.align.cancel();
   }
 
@@ -831,6 +837,8 @@ class MapRenderer {
       this.align.down(this.world.toLocal(e.global));
       return;
     }
+    if (e.button === 0 && this.prefab.down(this.world.toLocal(e.global), this.world.scale.x))
+      return;
     if (e.button === 0 && tool === 'area-place') {
       const { areaDraft, areaMoveId } = useGame.getState();
       const scene = this.shownScene();
@@ -917,6 +925,7 @@ class MapRenderer {
     if (this.pinch) return;
     if (this.alignMove(this.world.toLocal(e.global))) return;
     if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
+    if (this.prefab.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.drag) {
       const view = this.tokens.get(this.drag.id);
       if (!view) return;
@@ -1182,6 +1191,7 @@ class MapRenderer {
     this.fogEditor.up();
     if (useGame.getState().mapTool === 'door') this.walls.doorUp();
     this.finishLasso();
+    this.prefab.up(this.world.scale.x);
     this.finishAlign();
     this.finishArea();
     const d = this.drag;
@@ -1423,7 +1433,13 @@ class MapRenderer {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
-    if (tool === 'pin' || tool === 'loot' || tool === 'area-place' || tool === 'grid-align') {
+    if (
+      tool === 'pin' ||
+      tool === 'loot' ||
+      tool === 'area-place' ||
+      tool === 'grid-align' ||
+      isPrefabTool(tool)
+    ) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -1467,6 +1483,7 @@ class MapRenderer {
     };
     this.fogEditor.dropBrush();
     this.lasso.cancel();
+    this.prefab.cancel();
     this.align.cancel();
     this.placer.reset();
     if (!this.drag?.moved) this.drag = null; // kein Klick: Auswahl behalten
@@ -1599,6 +1616,7 @@ class MapRenderer {
     this.longPress.cancel();
     useMapMenu.getState().close();
     this.lasso.destroy();
+    this.prefab.destroy();
     this.align.destroy();
     this.measureLayer.destroy();
     this.draw.destroy();
@@ -1679,6 +1697,8 @@ function hintFor(
   if (tool === 'pin') return t('pinHint');
   if (tool === 'loot') return t('lootHint');
   if (tool === 'grid-align') return t('gridAlignHint');
+  if (tool === 'prefab-frame') return t('prefabFrameHint');
+  if (tool === 'prefab-place') return t('prefabPlaceHint');
   if (moving) return moving;
   if (tool === 'area-place') return t(aiming ? 'areaAiming' : 'areaPlacing');
   if (isCoarsePointer())

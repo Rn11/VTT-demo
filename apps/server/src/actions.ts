@@ -129,6 +129,7 @@ import { advanceTime, handleTime, type TimeMessage } from './gametime';
 import { carryTorch, handleTorch, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
+import { handlePrefab, type PrefabMessage } from './prefabs';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
@@ -1118,6 +1119,11 @@ function runAction(
       combat: () => (getAdventure(db, advId) ?? adv).combat,
     };
     handleEncounter(ctxE, msg as EncounterMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('prefab.')) {
+    handlePrefab({ db, rooms, advId, viewer: conn.viewer }, msg as PrefabMessage);
     return;
   }
 
