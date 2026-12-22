@@ -31,8 +31,10 @@ CREATE TABLE IF NOT EXISTS adventures (
   combat TEXT NOT NULL DEFAULT '{}',
   concentration TEXT NOT NULL DEFAULT '{}',
   game_time TEXT NOT NULL DEFAULT '{}',
+  calendar TEXT NOT NULL DEFAULT '{}',
   party TEXT NOT NULL DEFAULT '{}',
   schedule TEXT NOT NULL DEFAULT 'null',
+  session_poll TEXT NOT NULL DEFAULT 'null',
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS players (
@@ -43,6 +45,15 @@ CREATE TABLE IF NOT EXISTS players (
   token TEXT NOT NULL UNIQUE,
   created_at INTEGER NOT NULL,
   scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL
+);
+CREATE TABLE IF NOT EXISTS co_gms (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT '',
+  code TEXT UNIQUE,
+  token TEXT UNIQUE,
+  expires_at INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS assets (
   id TEXT PRIMARY KEY,
@@ -298,8 +309,11 @@ function migrate(db: Db): void {
   ensureColumn(db, 'characters', 'portrait', 'portrait TEXT');
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
+  // Kalender der Spielwelt samt Einträgen (calendar.ts).
+  ensureColumn(db, 'adventures', 'calendar', "calendar TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
+  ensureColumn(db, 'adventures', 'session_poll', "session_poll TEXT NOT NULL DEFAULT 'null'");
   // Rechte der Spieler und Zuschauer (rights.ts).
   ensureColumn(db, 'adventures', 'player_rights', "player_rights TEXT NOT NULL DEFAULT '{}'");
   // Spiel angehalten (pause.ts).

@@ -55,6 +55,8 @@ describe('maskSecrets', () => {
   it('versteckt Einladungs-Token in Log-Adressen', () => {
     expect(maskSecrets('/api/join/abc123')).toBe('/api/join/***');
     expect(maskSecrets('/join/abc?x=1')).toBe('/join/***?x=1');
+    expect(maskSecrets('/api/rejoin/abc')).toBe('/api/rejoin/***');
+    expect(maskSecrets('/cogm/abc')).toBe('/cogm/***');
     expect(maskSecrets('/api/me')).toBe('/api/me');
   });
 });

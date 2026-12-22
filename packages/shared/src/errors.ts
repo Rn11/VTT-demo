@@ -32,6 +32,7 @@ const ENTITIES = {
   pin: ['Kartennotiz', 'Map note'],
   loot: ['Beute', 'Loot'],
   session: ['Termin', 'Session'],
+  calendarEvent: ['Kalendereintrag', 'Calendar entry'],
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
@@ -255,6 +256,7 @@ const TEXTS = {
   ],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
+  tooManyCalendarEvents: ['Zu viele Kalendereinträge.', 'Too many calendar entries.'],
   tooManyClocks: ['Zu viele Uhren.', 'Too many clocks.'],
   tooManyCharacters: [
     'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
@@ -291,6 +293,11 @@ const TEXTS = {
   partyNoMembers: [
     'Die Gruppe hat keine Spielercharaktere.',
     'The party has no player characters.',
+  ],
+  sessionNoRepeat: ['Dieser Termin wiederholt sich nicht.', 'This session does not repeat.'],
+  sessionPollChanged: [
+    'Dieser Vorschlag steht nicht mehr zur Wahl.',
+    'This proposal is no longer up for a vote.',
   ],
   sessionPast: ['Der Termin liegt in der Vergangenheit.', 'That date is in the past.'],
   sessionChanged: [
@@ -371,6 +378,14 @@ const TEXTS = {
   inviteInvalid: [
     'Dieser Einladungslink ist ungültig oder wurde erneuert.',
     'This invite link is invalid or has been renewed.',
+  ],
+  coGmInvalid: [
+    'Dieser Link ist ungültig, abgelaufen oder wurde schon benutzt.',
+    'This link is invalid, has expired or has already been used.',
+  ],
+  tooManyCoGms: [
+    'Höchstens {max} weitere Spielleitungen (offene Einladungen zählen mit).',
+    'At most {max} co-GMs (open invitations count too).',
   ],
   rejoinInvalid: [
     'Dieser persönliche Link ist ungültig oder wurde schon benutzt.',

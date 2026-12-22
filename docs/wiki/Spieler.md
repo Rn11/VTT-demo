@@ -91,7 +91,7 @@ Fackeln, Kerzen und Laternen brennen ab: Eigene Figur anklicken, bei **Anzünden
 
 ### Spielzeit, Uhren und Kartenstapel
 
-Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Spielwelt. Über der Karte stehen außerdem Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
+Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Spielwelt. Hat sie einen Kalender eingerichtet, öffnet ein Klick darauf das Monatsblatt mit Mondphasen und freigegebenen Einträgen. Über der Karte stehen außerdem Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
 
 ## Eigener Charakter
 
@@ -106,7 +106,8 @@ Bögen, die der SL gehören oder anderen Spielern, siehst du nur, wenn sie einem
 
 Reiter **Gruppe**: alle Spielercharaktere auf einen Blick (TP-Balken, RK, passive Wahrnehmung, Zustände, Zauberplätze, Trefferwürfel, Münzen).
 
-- **Nächste Sitzung:** Termin der SL in deiner Ortszeit. Mit **Zusage**, **Vielleicht** oder **Absage** antworten (änderbar, alle sehen es); eine Zahl am Reiter zeigt eine offene Antwort. **Kalenderdatei (.ics)** lädt den Termin für deinen Kalender herunter.
+- **Nächste Sitzung:** Termin der SL in deiner Ortszeit. Mit **Zusage**, **Vielleicht** oder **Absage** antworten (änderbar, alle sehen es); eine Zahl am Reiter zeigt eine offene Antwort. **Kalenderdatei (.ics)** lädt den Termin für deinen Kalender herunter. Bei einer Serie steht nach jeder Sitzung die nächste an, dann bitte neu antworten.
+- **Abstimmung über den Termin:** Hat die SL mehrere Zeitpunkte vorgeschlagen, zu jedem **Zusage**, **Vielleicht** oder **Absage** wählen. Alle sehen die Stimmen; der übernommene Vorschlag wird die nächste Sitzung.
 - **Gruppenkasse:** Anzahl eintragen, eigenen Charakter wählen, **Einzahlen** (Münzen aus dem Bogen) oder **Entnehmen** (Münzen in den Bogen).
 - **Gruppeninventar:** Gegenstand mit Anzahl und Notiz **Hinzufügen**; **1 nehmen** legt ein Stück in den Bogen des gewählten eigenen Charakters.
 - **Beute auf der Karte:** Truhe, Sack oder Besiegten anklicken, unter **Für** den eigenen Charakter oder **Gruppe** wählen, dann **Nehmen** oder **Alles nehmen**. Verschlossenes gibt erst die SL frei.

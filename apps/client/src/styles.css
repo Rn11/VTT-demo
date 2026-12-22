@@ -217,6 +217,10 @@ button.danger,
 .danger {
   color: #e07a6c;
 }
+/* Goldener Knopf: helles Rot wäre darauf kaum lesbar. */
+button.danger:not(.secondary, .link, .icon) {
+  color: #6b150d;
+}
 button.secondary.danger {
   border-color: #6e2a22;
 }
@@ -858,8 +862,14 @@ kbd {
 }
 .selected-token-chip > .row {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   align-items: center;
+}
+/* Name bleibt lesbar: Passen die Knöpfe nicht daneben, rutschen sie in die nächste Zeile. */
+.selected-token-chip > .row > .grow {
+  flex: 1 0 auto;
+  max-width: 100%;
 }
 .hp-quick {
   display: flex;
@@ -945,6 +955,108 @@ kbd {
 }
 .game-time-actions .icon {
   color: inherit;
+}
+/* Kalender der Spielwelt */
+.cal-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(220px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.cal-nav {
+  margin-bottom: 8px;
+}
+.cal-nav strong {
+  flex: 1;
+  text-align: center;
+}
+.cal-grid {
+  display: grid;
+  gap: 4px;
+}
+.cal-grid abbr {
+  text-align: center;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(10, 8, 6, 0.35);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.cal-day.off {
+  opacity: 0.35;
+}
+.cal-day.today {
+  border-color: var(--gold);
+  font-weight: 700;
+}
+.cal-day[aria-pressed='true'] {
+  background: rgba(201, 162, 74, 0.28);
+}
+.cal-moons {
+  min-height: 1.1em;
+  font-size: 0.75rem;
+}
+.cal-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.cal-dot.secret {
+  background: transparent;
+  border: 1px dashed #c9a0ff;
+}
+.cal-details h3 {
+  margin: 0 0 4px;
+}
+.cal-events {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.cal-event-form,
+.cal-editor {
+  display: grid;
+  gap: 10px;
+}
+.cal-editor-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.cal-editor fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.cal-editor input[type='number'] {
+  width: 7em;
+}
+.cal-footer {
+  margin-top: 14px;
+}
+@media (max-width: 640px) {
+  .cal-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .clock-hidden {
   outline: 1px dashed #c9a0ff;
@@ -1261,6 +1373,9 @@ button.clock-face {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--crimson-ink);
+}
+.table-count {
+  flex: 1 0 auto;
 }
 .table-result {
   display: flex;
@@ -1689,6 +1804,8 @@ button.clock-face {
   min-width: 160px;
 }
 fieldset {
+  /* Browser-Vorgabe ist die Breite des Inhalts: lange Zeilen sprengten sonst das Fenster. */
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 8px 12px 12px;
@@ -1963,6 +2080,7 @@ select.slot-pick {
   inset: 0;
   background: rgba(5, 3, 2, 0.72);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   z-index: 50;
   padding: 24px;
@@ -4413,6 +4531,39 @@ button {
 .session-answers .no {
   border-color: var(--crimson);
 }
+.session-form label.check {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 6px;
+  white-space: normal;
+}
+.session-poll-panel {
+  margin-top: 10px;
+}
+.session-poll-panel h4 {
+  margin: 0 0 6px;
+}
+.session-poll {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.session-poll > li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.session-poll-row {
+  align-items: flex-end;
+}
+.session-poll-row label {
+  flex: 1;
+}
 
 /* Makroleiste (#95): zehn Plätze unten über der Karte */
 .macro-bar {
@@ -4521,6 +4672,10 @@ button {
   z-index: 3;
 }
 @media (max-width: 700px) {
+  /* Gegenstand, Angriff und Zauber im Bogen brechen um, statt seitlich hinauszulaufen. */
+  .sheet-item .row {
+    flex-wrap: wrap;
+  }
   /* Mausbedienungs-Hinweis weicht der offenen Leiste. */
   .map:has(.macro-slots) .map-hint {
     display: none;
