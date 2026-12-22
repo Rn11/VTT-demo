@@ -20,6 +20,12 @@ einem Spieler-Cookie. Die Spielleitung sieht alles, Spieler nur das Freigegebene
 Spielerfiguren ihrer Szene: `eyesOf(viewer)` liefert dann `GROUP_EYES` (`*`), verglichen wird mit `seesThrough`
 (`packages/shared/src/rights.ts`). Lebenspunkte bekommen sie nur bei `hpVisible`, Geflüstertes nur, wenn es an sie geht.
 
+**Spieleransicht der SL** (`viewer.preview`): `/ws?adventure=<id>&as=<Spieler-ID>` ergibt für die SL dieses Abenteuers einen
+Spieler-Betrachter und damit denselben Filter; alle anderen bekommen keinen Zugang. `handleAction` lehnt jede Aktion ab
+(`previewReadOnly`). Anwesenheit, Verbindungsplätze und Makroleiste des Spielers bleiben unberührt (`viewerKey`). Dateien,
+Protokoll und Statistik nehmen ebenfalls `?as=`. Im Client trägt `me.preview` die Spieler-ID; Bedienelemente prüfen
+`actorId`/`watching` (`lib/rights.ts`).
+
 ## Regeln je Entität (`visibleEntity`)
 
 | Entität      | Spielleitung | Spieler                                                                                                                                                                                                              |

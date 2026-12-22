@@ -1,4 +1,5 @@
 import { t } from '../../i18n';
+import { useSpectator } from '../../lib/rights';
 import { useGame } from '../../lib/store';
 import { undoMove } from '../../lib/undoMove';
 import { HpQuick } from '../HpQuick';
@@ -22,6 +23,7 @@ export function SelectedTokenChip() {
       .map((x) => x!.name || '?')
       .join(', '),
   );
+  const readOnly = useSpectator();
   const moves = useGame((s) => (s.selectedTokenId ? (s.moveCounts[s.selectedTokenId] ?? 0) : 0));
   const tab = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
@@ -37,7 +39,7 @@ export function SelectedTokenChip() {
             <span className="muted"> {t('selectedMore', { n: String(more) })}</span>
           )}
         </span>
-        {(gm || own) && moves > 0 && !tok.locked && (
+        {(gm || own) && moves > 0 && !tok.locked && !readOnly && (
           <button
             type="button"
             className="small"

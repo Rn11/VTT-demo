@@ -910,6 +910,13 @@ export const en: Dict = {
     'Sees what the party sees together and cannot change anything. Good for a screen at the table or a stream.',
   joinSpectator: 'Just watch',
   mapOnly: 'Map only',
+  previewStart: 'View',
+  previewHint: 'Show map, log and handouts exactly as this player sees them.',
+  previewOf: 'View of {name}',
+  previewNote: 'Read-only',
+  previewEnd: 'Leave view',
+  previewReadOnly: 'Player view is read-only. Leave it to act.',
+  previewLost: 'The player view has ended.',
   rightsTitle: 'Player permissions',
   rightsHint:
     'Applies to all players. Requested checks, saving throws, initiative and death saves always work.',

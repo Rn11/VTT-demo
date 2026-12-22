@@ -77,9 +77,16 @@ export class Client {
   private waiters: { pred: (m: ServerMessage) => boolean; resolve: (m: ServerMessage) => void }[] =
     [];
 
-  static async connect(base: string, adventureId: string, agent: Agent): Promise<Client> {
+  /** `as`: Spieleransicht der SL (Spieler-ID). */
+  static async connect(
+    base: string,
+    adventureId: string,
+    agent: Agent,
+    as?: string,
+  ): Promise<Client> {
     const c = new Client();
-    c.ws = new WebSocket(`${base.replace('http', 'ws')}/ws?adventure=${adventureId}`, {
+    const view = as === undefined ? '' : `&as=${as}`;
+    c.ws = new WebSocket(`${base.replace('http', 'ws')}/ws?adventure=${adventureId}${view}`, {
       headers: { cookie: agent.cookieHeader },
     });
     c.closed = new Promise((resolve) => c.ws.once('close', (code) => resolve(code)));

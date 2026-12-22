@@ -6,6 +6,7 @@ import {
   type Message,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { actorId } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { quickAttack } from '../lib/attack';
 import { t } from '../i18n';
@@ -48,7 +49,8 @@ export function OpportunityButton({ m }: Props) {
     const tok = s.tokens[attackerId];
     const charId = tok?.characterId ?? combatant?.characterId;
     const owner = charId ? s.characters[charId]?.ownerPlayerId : null;
-    return !!s.me?.playerId && (tok?.ownerPlayerId === s.me.playerId || owner === s.me.playerId);
+    const me = actorId(s.me);
+    return !!me && (tok?.ownerPlayerId === me || owner === me);
   });
   // Stabile Auswahl (Bogen-Objekt); Angriff erst beim Rendern bestimmen.
   const sheet = useGame((s) => {

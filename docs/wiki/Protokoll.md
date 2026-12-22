@@ -1,6 +1,7 @@
 # Protokoll
 
-Alle Echtzeit-Nachrichten laufen als JSON über **einen** WebSocket pro Client (`/ws?adventure=<id>`).
+Alle Echtzeit-Nachrichten laufen als JSON über **einen** WebSocket pro Client (`/ws?adventure=<id>`,
+Spieleransicht der SL zusätzlich `&as=<Spieler-ID>`, nur lesend).
 
 - **Client → Server:** `ClientMessage`, definiert als zod-`discriminatedUnion('type', …)` in
   `packages/shared/src/protocol.ts` (Teile in `combat.ts` und `tables.ts`).

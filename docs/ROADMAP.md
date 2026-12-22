@@ -333,8 +333,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
 103. **[+] Karte am Raster ausrichten:** Rasterversatz (x/y) je Szene; Assistent: ein Feld auf dem Kartenbild aufziehen,
      Größe und Versatz werden berechnet, danach fein nachstellen. Einrasten, Nebel, Messen und Bewegung rechnen mit
      Versatz; Migration mit Versatz 0. (Roll20 Align to Grid, Owlbear Map Alignment) `KA` `SZ`
-104. **[+] Spieleransicht für die SL:** „Ansicht von …“ zeigt der SL Karte, Protokoll und Handouts genau so, wie der Server
+104. ✓ **[+] Spieleransicht für die SL:** „Ansicht von …“ zeigt der SL Karte, Protokoll und Handouts genau so, wie der Server
      sie für diesen Spieler filtert; nur lesen, deutlicher Rahmen, Ende per Klick. (Roll20 Player View) `SI`
+     Umgesetzt: Knopf „Ansicht“ je Spieler im Reiter „Spieler“, auch wenn er nicht da ist; eigene Verbindung mit
+     Spieler-Filter (`/ws?…&as=`, nur SL), Kartenbild und Protokoll-Export ebenso (`?as=`).
 105. **[+] Spiel anhalten:** SL hält die Bewegung der Spielerfiguren an (Knopf, `/pause`), alle sehen „Pause“; Würfeln und
      Chat gehen weiter, Server lehnt Züge ab. (Roll20 Pause Movement, Foundry, Owlbear Short Rest!) `SP` `FI`
 106. **[+] Weitere Flächenformen:** bleibende Zauberflächen auch als Kegel, Linie und Würfel (Feuerwand, Windwand), Treffer

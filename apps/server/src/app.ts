@@ -62,7 +62,7 @@ import {
 } from './repo';
 import { loadExplored } from './explored';
 import { foggedMap, resizedImage } from './fogmap';
-import { Rooms, type Conn } from './rooms';
+import { Rooms, viewerKey, type Conn } from './rooms';
 import { ActionError, handleAction } from './actions';
 import { clearHistory, sendHistory } from './history';
 import {
@@ -438,17 +438,45 @@ export async function buildApp(config: Config) {
     return { adventureId: String(r.adventure_id) };
   });
 
-  /** Wer bin ich in diesem Abenteuer? Spielleiter-Besitz geht vor Spieler-Cookie. */
+  /**
+   * Wer bin ich in diesem Abenteuer? Spielleiter-Besitz geht vor Spieler-Cookie.
+   * `as` (Spieler-ID): Spieleransicht der SL. Nur für die SL dieses Abenteuers und nur für dessen
+   * Spieler, sonst kein Zugang.
+   */
   const viewerFor = (
     cookies: Record<string, string | undefined>,
     adventureId: string,
+    as?: string | null,
   ): Viewer | null => {
     const adv = getAdventure(db, adventureId);
     if (!adv) return null;
     const gm = gmFromSession(db, cookies[GM_COOKIE]);
-    if (gm && gm.id === adv.gmId) return { role: 'gm', gmId: gm.id, name: gm.name };
+    const isGm = gm !== null && gm.id === adv.gmId;
+    if (as != null) return isGm ? previewViewer(adventureId, as) : null;
+    if (isGm) return { role: 'gm', gmId: gm.id, name: gm.name };
     const p = playerFromToken(db, adventureId, cookies[playerCookie(adventureId)]);
     return p ? { role: 'player', playerId: p.id, name: p.name, spectator: p.spectator } : null;
+  };
+
+  const previewViewer = (adventureId: string, playerId: string): Viewer | null => {
+    const r = db
+      .prepare('SELECT * FROM players WHERE id = ? AND adventure_id = ?')
+      .get(playerId, adventureId) as Record<string, unknown> | undefined;
+    if (!r) return null;
+    const p = toPlayer(r);
+    return {
+      role: 'player',
+      playerId: p.id,
+      name: p.name,
+      spectator: p.spectator === true,
+      preview: true,
+    };
+  };
+
+  /** Spieleransicht in REST-Aufrufen: `?as=<Spieler-ID>`. */
+  const asOf = (req: FastifyRequest): string | null => {
+    const as = (req.query as Record<string, unknown>).as;
+    return as === undefined ? null : String(as);
   };
 
   app.get('/api/adventures/:id/access', async (req) => {
@@ -460,7 +488,7 @@ export async function buildApp(config: Config) {
   /** Protokoll (neueste LOG_EXPORT_MAX Einträge, gefiltert wie live) für den Export als Datei. */
   app.get('/api/adventures/:id/log', async (req, reply) => {
     const { id } = parse(idParam, req.params);
-    const v = viewerFor(req.cookies, id);
+    const v = viewerFor(req.cookies, id, asOf(req));
     if (!v) return fail(404, 'notFound', { what: 'adventure' });
     enforce(limits.log, `log:${id}:${clientKey(req)}`);
     reply.header('Cache-Control', 'private, no-store');
@@ -482,7 +510,7 @@ export async function buildApp(config: Config) {
   /** Würfelstatistik und Sitzungsrückblick, je Betrachter gefiltert (siehe stats.ts). */
   app.get('/api/adventures/:id/stats', async (req, reply) => {
     const { id } = parse(idParam, req.params);
-    const v = viewerFor(req.cookies, id);
+    const v = viewerFor(req.cookies, id, asOf(req));
     if (!v) return fail(404, 'notFound', { what: 'adventure' });
     enforce(limits.stats, `stats:${id}:${clientKey(req)}`);
     reply.header('Cache-Control', 'private, no-store');
@@ -695,7 +723,7 @@ export async function buildApp(config: Config) {
   app.get('/api/assets/:id', async (req, reply: FastifyReply) => {
     const { id } = parse(idParam, req.params);
     const row = getAssetRow(db, id);
-    const viewer = row ? viewerFor(req.cookies, row.adventureId) : null;
+    const viewer = row ? viewerFor(req.cookies, row.adventureId, asOf(req)) : null;
     if (!row || !viewer) return fail(404, 'notFound', { what: 'file' });
     reply.header('X-Content-Type-Options', 'nosniff');
     const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id, viewer) : 'raw';
@@ -710,7 +738,7 @@ export async function buildApp(config: Config) {
     if (view !== 'raw') {
       const fogged = view;
       // Je Spieler, nicht je IP: Eine Gruppe im selben WLAN teilt sich sonst das Limit.
-      if (viewer.role === 'player') enforce(limits.fogMap, `fog:${viewer.playerId}`);
+      if (viewer.role === 'player') enforce(limits.fogMap, `fog:${viewerKey(viewer)}`);
       reply.header('Cache-Control', 'private, no-cache');
       reply.type('image/jpeg');
       return foggedMap(
@@ -723,7 +751,7 @@ export async function buildApp(config: Config) {
       );
     }
     if (maxEdge !== null && row.kind === 'image') {
-      const who = viewer.role === 'gm' ? viewer.gmId : viewer.playerId;
+      const who = viewer.role === 'gm' ? viewer.gmId : viewerKey(viewer);
       enforce(limits.fogMap, `resize:${who}`);
       reply.header('Cache-Control', 'private, max-age=31536000, immutable');
       reply.type('image/webp');
@@ -800,7 +828,11 @@ export async function buildApp(config: Config) {
       if (originHost !== host) return socket.destroy();
     }
     const adventureId = url.searchParams.get('adventure') ?? '';
-    const viewer = viewerFor(parseCookies(req.headers.cookie), adventureId);
+    const viewer = viewerFor(
+      parseCookies(req.headers.cookie),
+      adventureId,
+      url.searchParams.get('as'),
+    );
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (!viewer) return ws.close(4401, 'Kein Zugang');
       if (rooms.isFull(adventureId, viewer)) return ws.close(4429, 'Zu viele Verbindungen');
@@ -809,12 +841,12 @@ export async function buildApp(config: Config) {
   });
 
   const actionBudget = new ActionBudget();
-  const viewerKey = (c: Conn) =>
-    `${c.adventureId}|${c.viewer.role === 'gm' ? `gm:${c.viewer.gmId}` : c.viewer.playerId}`;
+  const budgetKeyOf = (c: Conn) =>
+    `${c.adventureId}|${c.viewer.role === 'gm' ? `gm:${c.viewer.gmId}` : viewerKey(c.viewer)}`;
 
   function attach(ws: WebSocket, conn: Conn) {
     let alive = true;
-    const budgetKey = viewerKey(conn);
+    const budgetKey = budgetKeyOf(conn);
     const ping = setInterval(() => {
       if (!alive) return ws.terminate();
       alive = false;

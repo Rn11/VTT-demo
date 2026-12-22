@@ -6,6 +6,7 @@ import type {
   EntityKind,
   EntityMap,
   Fog,
+  Me,
   Message,
   Player,
   Scene,
@@ -48,6 +49,8 @@ export type Viewer =
       name: string;
       /** Zuschauer: sieht durch alle Spielerfiguren, darf nichts ändern. */
       spectator?: boolean;
+      /** Spielleitung schaut durch die Augen dieses Spielers: gleicher Filter, nur lesen. */
+      preview?: boolean;
     };
 
 type PlayerViewer = Extract<Viewer, { role: 'player' }>;
@@ -395,6 +398,18 @@ function filterList<K extends EntityKind>(
   return out;
 }
 
+/** Wer bin ich? (Zuschauer sehen durch alle Spielerfiguren, Spieleransicht nennt ihren Spieler.) */
+function meFor(viewer: Viewer): Me {
+  if (viewer.role === 'gm') return { role: 'gm', playerId: null, name: viewer.name };
+  return {
+    role: 'player',
+    playerId: eyesOf(viewer),
+    name: viewer.name,
+    ...(viewer.spectator ? { spectator: true as const } : {}),
+    ...(viewer.preview ? { preview: viewer.playerId } : {}),
+  };
+}
+
 export function buildSnapshot(
   data: AdventureData,
   viewer: Viewer,
@@ -409,12 +424,7 @@ export function buildSnapshot(
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
     adventure,
-    me:
-      viewer.role === 'gm'
-        ? { role: 'gm', playerId: null, name: viewer.name }
-        : viewer.spectator
-          ? { role: 'player', playerId: GROUP_EYES, name: viewer.name, spectator: true }
-          : { role: 'player', playerId: viewer.playerId, name: viewer.name },
+    me: meFor(viewer),
     players: filterList(viewer, 'player', data.players, ctx),
     scenes: filterList(viewer, 'scene', data.scenes, ctx),
     tokens: filterList(viewer, 'token', data.tokens, ctx),

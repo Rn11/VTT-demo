@@ -668,6 +668,8 @@ function movesOf(
 }
 
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
+  if (conn.viewer.role === 'player' && conn.viewer.preview)
+    throw new ActionError('previewReadOnly');
   const moves = movesOf(db, conn.adventureId, msg);
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
   if (msg.type === 'combat.start' || msg.type === 'combat.next')

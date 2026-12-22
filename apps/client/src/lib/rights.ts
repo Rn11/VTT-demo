@@ -1,12 +1,23 @@
-import type { PlayerRight } from '@vtt/shared';
+import type { Me, PlayerRight } from '@vtt/shared';
 import { useGame, type GameState } from './store';
 
-/** Darf dieser Browser das? SL immer, Zuschauer nie, Spieler nach Freigabe der SL. */
+/** Nur zusehen: Zuschauer oder Spieleransicht der SL. */
+export const watching = (me: Me | null): boolean =>
+  me?.spectator === true || me?.preview !== undefined;
+
+/**
+ * Als welcher Spieler darf dieser Browser handeln? In der Spieleransicht als keiner ('' passt auf
+ * keinen Besitzer), obwohl `me.playerId` dort den gezeigten Spieler nennt (für dessen Sicht).
+ */
+export const actorId = (me: Me | null): string => (me?.preview ? '' : (me?.playerId ?? ''));
+
+/** Darf dieser Browser das? SL immer, Zuschauer und Spieleransicht nie, Spieler nach Freigabe der SL. */
 export function allowed(s: Pick<GameState, 'me' | 'adventure'>, right: PlayerRight): boolean {
   if (s.me?.role === 'gm') return true;
-  if (!s.me || s.me.spectator) return false;
+  if (!s.me || watching(s.me)) return false;
   return s.adventure?.rights[right] !== false;
 }
 
 export const useAllowed = (right: PlayerRight): boolean => useGame((s) => allowed(s, right));
-export const useSpectator = (): boolean => useGame((s) => s.me?.spectator === true);
+/** Bedienelemente ausblenden? (Zuschauer und Spieleransicht der SL) */
+export const useSpectator = (): boolean => useGame((s) => watching(s.me));
