@@ -255,7 +255,11 @@ export const clientMessage = z.discriminatedUnion('type', [
       .refine((n) => n !== 0),
     /** Schadensart: Server rechnet Resistenz/Immunität/Verwundbarkeit je Ziel ein. */
     damageType: damageTypeSchema.optional(),
+    /** Zauber im Protokoll, dessen Schaden angewendet wird (nur SL). */
+    source: id.optional(),
   }),
+  /** Protokollierten Schaden bzw. Heilung zurücknehmen (Spieler: nur eigene Einträge). */
+  z.object({ type: z.literal('hp.undo'), messageId: id }),
 
   // Kartensignal und geteiltes Lineal (flüchtig, nicht gespeichert)
   z.object({
@@ -726,6 +730,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'darkzone.add',
   'darkzone.remove',
   'token.hpDelta',
+  'hp.undo',
   'torch.light',
   'torch.out',
   'compendium.give',

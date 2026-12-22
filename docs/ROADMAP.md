@@ -487,9 +487,11 @@ Abgeglichen mit Roll20 (Änderungen bis Dezember 2026), Foundry VTT v14 samt ver
 und D&D Beyond Maps, dazu die offenen Reste aus Phase 6 und 7. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung, Effekte
 dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
 
-133. **[+] Schaden zurücknehmen:** angewendeter Schaden und Heilung im Protokoll mit einem Klick zurück (LP, temporäre LP,
+133. ✓ **[+] Schaden zurücknehmen:** angewendeter Schaden und Heilung im Protokoll mit einem Klick zurück (LP, temporäre LP,
      Zustände, Konzentration, Todesrettung wie vorher); Fallenschaden auf Wunsch automatisch abziehen. (offen aus #90, #120,
      Foundry Chat-Karten) `AN`
+     Umgesetzt: jede LP-Änderung steht im Protokoll, „Zurücknehmen“ nimmt nur sie zurück (auch Gestalt und Beschwörungen), späterer
+     Schaden bleibt; Haken „Schaden automatisch abziehen“ an der Falle. Offen: von Hand eingetippte LP (Bogen, Figur) stehen nicht im Protokoll.
 134. **[+] Mehr Zauber im Kompendium:** SRD-5.1-Zauber der Grade 0–5 vervollständigen (heute 33), mit Wurf, Rettung, Zustand,
      Dauer, Klassenliste, deutsch und englisch; Erstellung, Aufstieg und Vorbereiten bieten sie von selbst an. (Roll20,
      D&D Beyond) `KO`

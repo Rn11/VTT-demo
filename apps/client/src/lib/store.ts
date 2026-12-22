@@ -129,6 +129,8 @@ export interface GameState {
   players: Rec<Player>;
   scenes: Rec<Scene>;
   tokens: Rec<Token>;
+  /** Stand von `tokens`, der nur Schaden/Heilung zurücknahm: kein Treffer- oder Heileffekt. */
+  quietTokens: Rec<Token> | null;
   handouts: Rec<Handout>;
   notes: Rec<Note>;
   characters: Rec<Character>;
@@ -294,6 +296,7 @@ const empty = {
   players: {},
   scenes: {},
   tokens: {},
+  quietTokens: null,
   handouts: {},
   notes: {},
   characters: {},
@@ -458,6 +461,7 @@ export const useGame = create<GameState>((set, get) => ({
         const patch: Partial<GameState> = {
           [key]: { ...current, [msg.item.id]: msg.item },
         } as Partial<GameState>;
+        if (msg.kind === 'token' && msg.quiet) patch.quietTokens = patch.tokens;
         if (msg.kind === 'handout' && get().me?.role === 'player' && !current[msg.item.id]) {
           patch.unseenHandouts = [...get().unseenHandouts, msg.item.id];
         }

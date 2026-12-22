@@ -33,6 +33,10 @@ export function tracksDeathSaves(c: Character): boolean {
   return c.ownerPlayerId !== null && sheetHasField(c, DEATH_FAIL_KEY);
 }
 
+/** Zählt Schaden bei 0 TP noch als Misserfolg? */
+export const mayCountDeath = (c: Character): boolean =>
+  tracksDeathSaves(c) && deathState(deathSavesFromValues(c.values)) !== 'dead';
+
 /** Deutscher Rückfalltext je Ausgang (Client übersetzt per `death_*`). */
 const TEXT: Record<DeathStep['roll'] | DeathStep['state'], string> = {
   success: 'Erfolg',

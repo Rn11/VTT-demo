@@ -90,6 +90,7 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
 
 - Figur anklicken wählt sie aus, **Umschalt+Klick** nimmt weitere dazu (oder wieder heraus). Klick auf leere Karte hebt die Auswahl auf. **Umschalt+Ziehen** auf der Karte zieht einen Rahmen um mehrere Figuren.
 - Kasten unten rechts auf der Karte (bzw. „LP ändern“ im Figuren-Formular): **Betrag** eintippen, dann **Schaden**, **Halb** (halber Schaden, abgerundet, z. B. Rettungswurf geschafft) oder **Heilen**.
+- **Zurücknehmen:** Jede Änderung steht im Protokoll („Ork: −7 LP“). **↶ Zurücknehmen** macht genau diese rückgängig: LP, temporäre LP, Zustände, Todesrettung, Konzentration samt ihren Wirkungen, gefallene Gestalt und verschwundene Beschwörungen. Späterer Schaden bleibt. Die SL darf alles zurücknehmen (die letzten 100 Einträge), Spieler nur, was sie selbst angewendet haben. Mitlesen kann den Eintrag nur, wer die LP der Figur sieht.
 - Im **Protokoll** stehen bei ausgewählten Figuren unter jedem Wurf Knöpfe **−Summe**, **½ Summe**, **+Summe**: Schadenswurf mit einem Klick anwenden.
 - Schaden endet bei 0, Heilung beim Maximum. Verknüpfte Charakterbögen ziehen mit. Der Server rechnet.
 - **Temporäre LP** (Feld „temp.“ im Figuren-Formular bzw. „Temporäre TP“ im D&D-Bogen, beide synchron) fangen Schaden **zuerst** ab; erst der Rest geht von den LP. Heilung lässt sie stehen. Auf der Karte zeigt ein schmaler blauer Bogen außen am LP-Balken, wie viel sie noch abfangen.

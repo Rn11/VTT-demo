@@ -236,6 +236,17 @@ function TrapFields({ trap, onChange }: { trap: RegionTrap; onChange: (t: Region
         />
         {t('regionTrapHalf')}
       </label>
+      {trap.damage && (
+        <label className="flyout-check" title={t('regionTrapAutoHint')}>
+          <input
+            type="checkbox"
+            data-testid="region-trap-auto"
+            checked={trap.auto ?? false}
+            onChange={(e) => set({ auto: e.target.checked })}
+          />
+          {t('regionTrapAuto')}
+        </label>
+      )}
       <div className="flyout-row region-condition">
         <SpellCondition save={trap} set={set} name={t('regionTrap')} />
       </div>

@@ -30,6 +30,8 @@ export interface SfxView {
   messages: readonly Message[];
   combat: Combat;
   tokens: Readonly<Record<string, Token>>;
+  /** Figuren nach zurückgenommenem Schaden (siehe Store). */
+  quietTokens?: Readonly<Record<string, Token>> | null;
   scenes: Readonly<Record<string, { fog: Fog; doors?: readonly Door[] }>>;
   ping: { n: number } | null;
   drawings?: Readonly<Record<string, Pick<Drawing, 'kind'>>>;
@@ -45,7 +47,7 @@ export function newRoll(prev: SfxView, next: SfxView): Message | null {
 }
 
 function hpSounds(prev: SfxView, next: SfxView): SfxKind[] {
-  if (next.tokens === prev.tokens) return [];
+  if (next.tokens === prev.tokens || next.quietTokens === next.tokens) return [];
   let hurt = false;
   let healed = false;
   for (const [id, tok] of Object.entries(next.tokens)) {

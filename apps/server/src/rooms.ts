@@ -410,11 +410,23 @@ export class Rooms {
     }
   }
 
-  broadcastEntity<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
+  broadcastEntity<K extends EntityKind>(
+    adventureId: string,
+    kind: K,
+    item: EntityMap[K],
+    /** Ohne Treffer- und Heileffekt (zurückgenommener Schaden). */
+    quiet = false,
+  ): void {
     const ctx = this.visibilityContext(adventureId);
     for (const c of this.connections(adventureId)) {
       const v = visibleEntity(c.viewer, kind, item, ctx);
-      if (v) this.send(c, { type: 'upsert', kind, item: v } as ServerMessage);
+      if (v)
+        this.send(c, {
+          type: 'upsert',
+          kind,
+          item: v,
+          ...(quiet ? { quiet } : {}),
+        } as ServerMessage);
       else this.send(c, { type: 'remove', kind, id: item.id });
     }
     this.afterChange(adventureId, kind);
