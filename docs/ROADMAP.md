@@ -371,8 +371,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      `folder` (eine Ebene, umbenennen/auflösen), Spieler sehen Ordnernamen nie. Offen: Ordner für Szenen und Bögen.
 111. **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
      Auslöser „Zugende“ je Fläche wählbar. Nach #106. (offen aus #88) `RE` `KF`
-112. **[+] Rechte je Spieler:** Schalter aus #99 zusätzlich je Person: wie Gruppe / erlaubt / gesperrt. (offen aus #99,
+112. ✓ **[+] Rechte je Spieler:** Schalter aus #99 zusätzlich je Person: wie Gruppe / erlaubt / gesperrt. (offen aus #99,
      Owlbear Rodeo) `SP`
+     Umgesetzt: „Eigene Rechte“ auf der Karte des Spielers (`players.rights`), Ausnahme geht vor; andere Spieler sehen sie
+     nicht.
 113. **[+] Kontextmenü und Einfügen per Touch:** langes Drücken auf Figur oder Karte öffnet das Menü: Kopieren, Einfügen
      hier, Auswahl erweitern, Ping. (offen aus #96) `KA`
 114. **[+] Texte formatieren:** Handouts, Notizen, Pins und Tagebuch zeigen Überschriften, Listen, fett/kursiv, Tabellen

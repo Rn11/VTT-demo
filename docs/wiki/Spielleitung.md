@@ -460,7 +460,7 @@ Szene und deinem Reiter. Der Spieler merkt davon nichts und gilt dadurch nicht a
 ### Rechte der Spieler
 
 Reiter **Spieler**, Abschnitt **Rechte der Spieler**: Haken weg heißt, kein Spieler darf es mehr. Wirkt sofort, gilt
-für alle Spieler des Abenteuers, die SL darf immer alles.
+für alle Spieler des Abenteuers ohne eigene Ausnahme, die SL darf immer alles.
 
 - **Zeichnen und Zauberflächen** samt Radierer (auch magische Dunkelheit)
 - **Lineal**
@@ -468,6 +468,11 @@ für alle Spieler des Abenteuers, die SL darf immer alles.
 - **Im Tagebuch schreiben** (lesen geht weiter)
 - **Frei würfeln**: Würfelfeld, Schnellwürfe, Angriffe und Zauber mit Rettungswurf. Angeforderte Proben, Rettungswürfe,
   Initiative und Todesrettung gehen immer. Praktisch, wenn ihr mit echten Würfeln spielt.
+
+**Ausnahmen je Spieler:** Auf der Karte des Spielers unter **Eigene Rechte** stellst du jedes Recht auf „Wie Gruppe“,
+„Erlaubt“ oder „Gesperrt“. Die Ausnahme geht vor; die Zahl daneben zeigt, wie viele gesetzt sind. Andere Spieler erfahren
+davon nichts. Wer über den Einladungslink unter neuem Namen beitritt, beginnt ohne Ausnahmen; sicher sperrst du nur für die
+ganze Gruppe.
 
 ### Zuschauer
 

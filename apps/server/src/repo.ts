@@ -46,6 +46,7 @@ import type {
   GameTime,
   PartyStash,
   Session,
+  OwnRights,
   PlayerRights,
 } from '@vtt/shared';
 import {
@@ -59,6 +60,7 @@ import {
   normalizeMood,
   normalizeParty,
   normalizeSession,
+  normalizeOwnRights,
   normalizeRights,
   upgradeAudio,
 } from '@vtt/shared';
@@ -128,7 +130,14 @@ export const toPlayer = (r: Row): Player => ({
   color: str(r.color),
   sceneId: strOrNull(r.scene_id),
   ...(r.spectator ? { spectator: true as const } : {}),
+  ...ownRightsField(r.rights),
 });
+
+/** Ausnahmen von den Rechten der Gruppe nur mitschicken, wenn vorhanden. */
+function ownRightsField(raw: unknown): { rights?: OwnRights } {
+  const rights = normalizeOwnRights(parseJson<unknown>(raw, {}));
+  return Object.keys(rights).length ? { rights } : {};
+}
 
 export const toScene = (r: Row): Scene => ({
   id: str(r.id),

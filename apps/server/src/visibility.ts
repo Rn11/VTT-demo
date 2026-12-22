@@ -160,10 +160,10 @@ export function visibleEntity<K extends EntityKind>(
       return { ...rest, activeSceneId: ctx.sceneOf(viewer.playerId) } as EntityMap[K];
     }
     case 'player': {
-      // Wohin die SL andere Spieler geschickt hat, bleibt ihr Wissen.
+      // Wohin die SL andere Spieler geschickt hat und was sie ihnen sperrt, bleibt ihr Wissen.
       const p = item as Player;
       if (p.id === viewer.playerId) return item;
-      const { sceneId: _elsewhere, ...rest } = p;
+      const { sceneId: _elsewhere, rights: _exceptions, ...rest } = p;
       return rest as EntityMap[K];
     }
     case 'scene': {
