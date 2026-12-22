@@ -179,6 +179,17 @@ Angriffe kennen ihre **Reichweite** in Metern: Nahkampf (Standard 1,5 m, Stangen
   oder wenn die Wände nicht passen („keine“ hebt auch volle Deckung aus Wänden auf).
 - Das Protokoll zeigt „🧱 halbe Deckung (+2)“ am Ziel; die RK (nur SL) enthält den Bonus schon.
 
+## Inspiration und Glücksmarke
+
+Je Charakter höchstens eine Marke: **Inspiration** (D&D 5e) oder **Glücksmarke** (Shadowdark).
+
+- **Vergeben:** Die SL klickt im Reiter **Gruppe** am Charakter auf **✨ Inspiration** bzw. **✨ Glücksmarke** (oder kreuzt das Feld im Bogen an). Das Protokoll meldet es. Spieler können sich selbst keine Marke geben, nur eine ablegen.
+- **Einsetzen:** Wer beim Würfeln eine Marke hat, sieht am letzten eigenen W20-Wurf im Protokoll **✨ … neu würfeln** (Angriff, angeforderte Probe, Rettungswurf, freier Wurf). Die SL kann es für den Spieler tun. Der alte Würfel bleibt sichtbar.
+- **Inspiration:** Das **bessere** Ergebnis zählt. **Glücksmarke:** Das **neue** Ergebnis gilt, auch wenn es schlechter ist.
+- **Neu bewertet:** Treffer, kritischer Treffer und Schaden (samt Zusatzwirkung, wenn erst der neue Wurf trifft); Erfolg der Probe; beim Rettungswurf gehen Zustand, Dauerwirkung und von selbst abgezogener Schaden (Zauberfläche, Falle) zurück und werden passend neu angewendet.
+- **Schon angewendeter Schaden:** Hat die SL den Schaden dieses Wurfs per Knopf angewendet, muss sie ihn erst im Protokoll **↶ Zurücknehmen**.
+- **Nicht dabei:** Todesrettungswürfe, Initiative, Konzentrationswürfe, Wiederholungen am Zugende, verdeckte Proben und verdeckte Würfe der SL.
+
 ## Todesrettungswürfe (D&D 5e)
 
 Gilt für **Spielercharaktere** mit D&D-Bogen (Felder „Todesrettung Erfolge/Misserfolge“ im Abschnitt Kampf).

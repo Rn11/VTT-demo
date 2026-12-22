@@ -14,6 +14,7 @@ import { canRollSave, npcPending, rollSaves, saveEffectText, SAVE_ABILITY_KEY } 
 import { CONDITION_ICONS } from './map/conditions';
 import { t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
+import { LuckTag } from './LuckReroll';
 import { DefenseTag, damageTypeName } from './DamageType';
 
 const OUTCOME: Record<SaveOutcome, { key: TextKey; cls: string }> = {
@@ -104,7 +105,9 @@ export function SaveLog({ messageId, save, damage }: Props) {
               🎯 {x.name}{' '}
               {x.roll && die?.type === 'dice' && (
                 <>
-                  <RolledDie sides={20} die={{ value: die.rolls[0]?.value ?? 0, kept: true }} />
+                  {die.rolls.map((d, i) => (
+                    <RolledDie key={i} sides={die.sides} die={d} />
+                  ))}
                   <strong className="roll-total">{x.roll.total}</strong>{' '}
                 </>
               )}
@@ -117,6 +120,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
                   </span>
                 )}
               </span>
+              <LuckTag roll={x.roll} />
               {n !== null && <DefenseTag defense={x.defense} />}
               {n !== null && (
                 <span className="muted" data-testid="save-damage">

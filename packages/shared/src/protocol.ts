@@ -557,6 +557,9 @@ export const clientMessage = z.discriminatedUnion('type', [
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
   }),
 
+  /** Inspiration bzw. Glücksmarke einsetzen: letzten W20-Wurf dieses Bogens neu würfeln. */
+  z.object({ type: z.literal('luck.spend'), messageId: id, characterId: id }),
+
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
     type: z.literal('reaction.cast'),
@@ -713,6 +716,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'form.end',
   'save.roll',
   'check.roll',
+  'luck.spend',
   'death.save',
   'reaction.cast',
   'combat.roll',

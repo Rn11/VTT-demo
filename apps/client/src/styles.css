@@ -1430,6 +1430,27 @@ button.clock-face {
   text-decoration: line-through;
   opacity: 0.65;
 }
+/* Inspiration, Glücksmarke */
+.luck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.luck-actions button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.luck-tag {
+  margin-left: 6px;
+  color: var(--parch-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.party-luck {
+  align-self: flex-start;
+}
 .hidden-note {
   margin-top: 4px;
   font-size: 0.78rem;

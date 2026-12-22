@@ -828,6 +828,13 @@ export const de = {
   hpUndoHint:
     'Stellt LP, Zustände, Konzentration und Todesrettung wie vorher her; spätere Änderungen bleiben',
   hpUndone: 'zurückgenommen',
+  inspiration: 'Inspiration',
+  inspirationHint: 'Würfelt den W20 neu, das bessere Ergebnis zählt',
+  luck: 'Glücksmarke',
+  luckHint: 'Würfelt den W20 neu, das neue Ergebnis gilt',
+  luckReroll: '{luck}: neu würfeln',
+  luckGive: 'Vergeben',
+  luckTake: 'Wieder nehmen',
   hpApplyMany: 'LP ändern ({n} Figuren)',
   hpAmount: 'Betrag',
   hpDamage: 'Schaden',
@@ -1400,6 +1407,8 @@ export const de = {
   exhaustionDead: 'tot',
   exhaustionHint:
     'Der Server wendet die Stufen automatisch an: Würfe vom Bogen, Bewegung im Kampf, TP-Maximum. Lange Rast senkt um 1.',
+  logInspirationGiven: '{name} erhält Inspiration.',
+  logLuckGiven: '{name} erhält eine Glücksmarke.',
   logExhaustionDeath: '{name} stirbt an Erschöpfung.',
   logHitDie: '{name} gibt einen W{die} aus ({detail}): +{hp} TP.',
   partyRest: 'Gruppenrast',

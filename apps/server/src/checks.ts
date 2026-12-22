@@ -104,7 +104,7 @@ function mayRoll(ctx: CheckCtx, characterId: string): boolean {
 
 /**
  * Offene Proben würfeln: Ausdruck vom aktuellen Bogen, Ergebnis gegen SG bzw. Prozentziel.
- * Liefert die aktualisierte Nachricht oder null, wenn nichts mehr offen war.
+ * Liefert die aktualisierte Nachricht samt neuen Würfen oder null, wenn nichts mehr offen war.
  */
 export function rollChecks(
   ctx: CheckRollCtx,
@@ -112,7 +112,7 @@ export function rollChecks(
   characterIds: string[],
   mode: Advantage,
   rng: Rng,
-): Message | null {
+): { message: Message; rolled: CheckTarget[] } | null {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
     .get(messageId, ctx.advId);
@@ -126,33 +126,34 @@ export function rollChecks(
     if (!target || (target.secret && ctx.viewer.role !== 'gm')) notFound('character');
     if (!mayRoll(ctx, id)) throw new ActionError('forbidden');
   }
-  let changed = false;
+  const rolled: CheckTarget[] = [];
   const targets = check.targets.map((x): CheckTarget => {
     if (!wanted.has(x.characterId) || x.outcome !== 'pending') return x;
     const c = getOne(ctx.db, 'characters', toCharacter, x.characterId, ctx.advId);
     // Bogen inzwischen gelöscht oder umgestellt: Eintrag bleibt offen.
     const plan = c && c.templateId === check.templateId ? checkRoll(c, check.field, mode) : null;
     if (!plan) return x;
-    changed = true;
     const roll = rollDice(plan.expression, rng);
     const sanity =
       check.sanity && plan.target !== null
         ? loseSanity(ctx, c!, check.sanity, roll.total, plan.target, rng)
         : undefined;
-    return {
+    const done: CheckTarget = {
       ...x,
       roll,
       outcome: checkOutcome(roll.total, check.dc, plan.target),
       ...(plan.target !== null ? { target: plan.target } : {}),
       ...(sanity ? { sanity } : {}),
     };
+    rolled.push(done);
+    return done;
   });
-  if (!changed) return null;
+  if (!rolled.length) return null;
   const next: CheckResult = { ...check, targets };
   ctx.db
     .prepare('UPDATE messages SET check_req = ? WHERE id = ?')
     .run(JSON.stringify(next), msg.id);
-  return { ...msg, check: next };
+  return { message: { ...msg, check: next }, rolled };
 }
 
 /** Stabilitätsverlust würfeln, in den Bogen schreiben und an alle verteilen. */

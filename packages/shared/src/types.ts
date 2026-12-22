@@ -439,6 +439,8 @@ export interface Message {
   check?: CheckResult | null;
   /** Reaktionszauber: Angebote (Schild, Gegenzauber) und Ergebnis. */
   reactions?: MessageReactions | null;
+  /** Bögen, die ihren W20 hier noch mit Inspiration bzw. Glücksmarke neu würfeln können. */
+  reroll?: string[];
   /** Angewendeter Schaden bzw. Heilung, zurücknehmbar. */
   hp?: HpLog | null;
 }
