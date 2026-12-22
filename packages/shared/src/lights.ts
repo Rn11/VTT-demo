@@ -31,8 +31,8 @@ export interface SceneLight extends LightLook {
   x: number;
   y: number;
   on: boolean;
-  /** Aus dem Karten-Baukasten: Neubauen der Karte ersetzt es (nur SL). */
-  built?: boolean;
+  /** Platz im Karten-Baukasten: Daran erkennt ein Neubau das Licht wieder, auch verschoben (nur SL). */
+  built?: { x: number; y: number };
 }
 
 /** Übliche Werte (1 Feld = 1,5 m): Kerze 1,5 m, Fackel 6 m, Laterne 9 m helles Licht. */
@@ -58,7 +58,7 @@ const look = {
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   flicker: z.boolean(),
 };
-const stored = { ...look, id, on: z.boolean(), built: z.boolean().optional() };
+const stored = { ...look, id, on: z.boolean(), built: z.object({ x: coord, y: coord }).optional() };
 
 export const lightSchema = z.object({ ...stored, x: coord, y: coord });
 export const prefabLightSchema = z.object({ ...stored, x: cells, y: cells });
@@ -90,7 +90,7 @@ export const lightBodies = (
       elevation: 0,
     }));
 
-/** Lichter für Spieler: gelöschte fehlen, die Herkunft bleibt SL-Wissen. */
+/** Lichter für Spieler: ausgeschaltete fehlen, die Herkunft bleibt SL-Wissen. */
 export function playerLights(
   lights: readonly SceneLight[],
   sees: (l: SceneLight) => boolean,

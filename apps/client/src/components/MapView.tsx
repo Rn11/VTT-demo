@@ -881,7 +881,10 @@ class MapRenderer {
     }
     if (e.button === 0 && this.propTool.down(this.world.toLocal(e.global), this.world.scale.x))
       return;
-    if (e.button === 0 && this.lightTool.down(this.world.toLocal(e.global), this.world.scale.x))
+    if (
+      e.button === 0 &&
+      this.lightTool.down(this.world.toLocal(e.global), this.world.scale.x, e.global)
+    )
       return;
     if (e.button === 0 && tool === 'grid-align') {
       this.align.down(this.world.toLocal(e.global));
@@ -1009,7 +1012,7 @@ class MapRenderer {
     const tap = this.propTap;
     if (tap && distance(tap, e.global) >= DRAG_MIN_PX) this.propTap = null;
     if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x)) return;
-    if (this.lightTool.move(this.world.toLocal(e.global), this.world.scale.x)) return;
+    if (this.lightTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
     if (this.alignMove(this.world.toLocal(e.global))) return;
     if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.prefab.move(this.world.toLocal(e.global), this.world.scale.x)) return;

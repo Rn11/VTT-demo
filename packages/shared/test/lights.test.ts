@@ -67,7 +67,11 @@ describe('Feste Lichtquellen', () => {
   });
 
   it('zeigen Spielern nur brennende, ohne Herkunft', () => {
-    const list = [light({ built: true }), light({ id: 'l2', on: false }), light({ id: 'l3' })];
+    const list = [
+      light({ built: { x: 500, y: 500 } }),
+      light({ id: 'l2', on: false }),
+      light({ id: 'l3' }),
+    ];
     const shown = playerLights(list, (l) => l.id !== 'l3');
     expect(shown).toEqual([light()]);
     expect(shown[0]).not.toHaveProperty('built');

@@ -47,8 +47,8 @@ weichen höchstens ein Viertelfeld davon ab.
 ## Licht
 
 - Fackeln und Lagerfeuer werden [feste Lichter](Spielleitung.md#feste-lichter), sichtbar sobald die Szene dunkel ist.
-  Beim Aktualisieren der Karte entstehen sie neu; an gleicher Stelle behalten sie ihre Einstellungen, von Hand gesetzte
-  Lichter bleiben.
+  Beim Aktualisieren der Karte entstehen sie neu; was du an ihnen geändert oder verschoben hast, bleibt,
+  gelöschte kommen wieder (besser **Brennt** ausschalten). Von Hand gesetzte Lichter bleiben.
 
 ## Technik
 

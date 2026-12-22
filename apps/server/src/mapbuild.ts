@@ -44,14 +44,14 @@ function layoutDoors(layout: MapLayout): Door[] {
 }
 
 /**
- * Lichter der Karte: von Hand gesetzte bleiben, die aus dem Baukasten entstehen neu. Eine Fackel an
- * derselben Stelle behält ihre Einstellungen (aus, andere Farbe).
+ * Lichter der Karte: von Hand gesetzte bleiben, die aus dem Baukasten entstehen neu. Steht im
+ * Bauplan am selben Platz noch eine Fackel, behält sie Einstellungen und Ort (aus, verschoben).
  */
 function mergeLights(layout: MapLayout, before: readonly SceneLight[]): SceneLight[] {
   const manual = before.filter((l) => !l.built);
   const built = layoutLights(layout).map(({ kind, x, y }): SceneLight => {
-    const known = before.find((l) => l.built && l.kind === kind && l.x === x && l.y === y);
-    return known ?? { ...LIGHT_PRESETS[kind], id: newId(), x, y, on: true, built: true };
+    const known = before.find((l) => l.built?.x === x && l.built.y === y);
+    return known ?? { ...LIGHT_PRESETS[kind], id: newId(), x, y, on: true, built: { x, y } };
   });
   return [...manual, ...built].slice(0, SCENE_LIGHTS_MAX);
 }
