@@ -247,6 +247,8 @@ interface Ctx {
 
 /** Höchstgröße eines Charakterbogens (Werte bzw. eigene Felder, als JSON). */
 export const SHEET_MAX_CHARS = 64_000;
+/** Höchstzahl gespeicherter Werte je Bogen. */
+export const SHEET_MAX_FIELDS = 300;
 /** Farbe für vom Bogen gesetzte NSC-Figuren (ohne Spielerfarbe). */
 const PLACED_TOKEN_COLOR = '#8a8f98';
 
@@ -284,7 +286,7 @@ function update(db: Db, table: string, id: string, fields: Record<string, unknow
   db.prepare(sql).run(...(entries.map(([, v]) => v) as (string | number | null)[]), id);
 }
 
-function sheetJson(value: unknown): string {
+export function sheetJson(value: unknown): string {
   const json = JSON.stringify(value);
   if (json.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
   return json;
@@ -718,13 +720,13 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 
 /** Gespeicherte Würfe müssen gültige Ausdrücke sein. */
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
-function checkItemRolls(list: SheetItem[]): SheetItem[] {
+export function checkItemRolls(list: SheetItem[]): SheetItem[] {
   if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
   checkQuickRolls(list.filter((i) => i.roll).map((i) => ({ label: i.name, expression: i.roll })));
   return list;
 }
 
-function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
+export function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
   for (const q of list) {
     try {
       parseDice(q.expression);
@@ -1957,7 +1959,7 @@ function runAction(
         // Mehr Erschöpfung (ab Stufe 4): TP auf das halbierte Maximum senken.
         const clamp = sent && 'exhaustion' in sent ? exhaustionHpClamp(next) : {};
         const merged = { ...next, ...ac, ...clamp };
-        if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
+        if (Object.keys(merged).length > SHEET_MAX_FIELDS) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
         if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  actionCostSchema,
   attackRangeSchema,
   attackRiderSchema,
   CONDITIONS,
@@ -82,6 +83,7 @@ export const exportCharacter = z.object({
         onHit: attackRiderSchema.optional(),
         damageType: damageTypeSchema.optional(),
         range: attackRangeSchema.optional(),
+        cost: actionCostSchema.optional(),
       }),
     )
     .max(30)
