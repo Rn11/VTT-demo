@@ -2282,7 +2282,7 @@ const SPELLS: CompendiumEntry[] = [
     'evo',
     '36 m, Zylinder 1,5 m, Konzentration, 1 Minute',
     '2d10',
-    'Wer darin den Zug beginnt oder hineingerät: KO-Rettungswurf, 2W10 gleißend (halb bei Erfolg; +1W10 je höherem Grad).',
+    'Wer darin den Zug beginnt oder hineingerät: KO-Rettungswurf, 2W10 gleißend (halb bei Erfolg; +1W10 je höherem Grad). Per Aktion bis 18 m versetzen.',
     '1d10',
   ),
   spell(
@@ -2304,7 +2304,7 @@ const SPELLS: CompendiumEntry[] = [
     'con',
     '36 m, Kugel 6 m, Konzentration, 10 Minuten',
     '5d8',
-    'Wer darin den Zug beginnt oder hineingerät: KO-Rettungswurf, 5W8 Gift (halb bei Erfolg; +1W8 je höherem Grad).',
+    'Wer darin den Zug beginnt oder hineingerät: KO-Rettungswurf, 5W8 Gift (halb bei Erfolg; +1W8 je höherem Grad). Zieht zu Beginn deines Zugs 3 m von dir weg.',
     '1d8',
   ),
   spell(
@@ -2315,7 +2315,7 @@ const SPELLS: CompendiumEntry[] = [
     'evo',
     '36 m, Wand 18 m lang und 6 m hoch, Konzentration, 1 Minute',
     '5d8',
-    'Undurchsichtige Flammenwand: Wer in ihr steht oder hineingerät, macht einen GE-Rettungswurf, 5W8 Feuer (halb bei Erfolg; +1W8 je höherem Grad).',
+    'Undurchsichtige Flammenwand: Wer in ihr den Zug beendet oder hineingerät, macht einen GE-Rettungswurf, 5W8 Feuer (halb bei Erfolg; +1W8 je höherem Grad).',
     '1d8',
   ),
   spell(

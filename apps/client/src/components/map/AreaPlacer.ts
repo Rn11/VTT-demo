@@ -1,4 +1,11 @@
-import { isDirected, snapToGrid, type AreaGeometry, type Scene } from '@vtt/shared';
+import {
+  inMoveRange,
+  isDirected,
+  snapToGrid,
+  type AreaGeometry,
+  type Scene,
+  type SpellArea,
+} from '@vtt/shared';
 import type { AreaDraft } from '../../lib/store';
 
 type Point = { x: number; y: number };
@@ -8,6 +15,24 @@ type Grid = Pick<Scene, 'gridSize' | 'gridVisible' | 'gridType' | 'gridOffsetX' 
 export interface AreaSpot {
   at: Point;
   angle?: number;
+}
+
+/** Anfang bzw. Mitte einer Fläche am Zeiger: Würfel und Linie rasten ein. */
+function anchor(a: Pick<AreaGeometry, 'shape' | 'cells'>, p: Point, grid: Grid): Point {
+  if (a.shape === 'line') return snapToGrid(p, 1, grid);
+  if (a.shape === 'cube') return snapToGrid(p, a.cells, grid);
+  return round(p);
+}
+
+/** Liegende Fläche versetzen: neue Lage (Form und Richtung bleiben) und ob sie erlaubt ist. */
+export function movedArea(
+  a: SpellArea,
+  p: Point,
+  grid: Grid,
+  isGm: boolean,
+): { area: SpellArea; ok: boolean } {
+  const at = anchor(a, p, grid);
+  return { area: { ...a, ...at }, ok: isGm || inMoveRange(a, at, grid) };
 }
 
 const round = (p: Point): Point => ({ x: Math.round(p.x), y: Math.round(p.y) });
@@ -68,9 +93,7 @@ export class AreaPlacer {
   }
 
   private start(draft: AreaDraft, grid: Grid): Point {
-    if (draft.shape === 'line') return snapToGrid(this.last, 1, grid);
-    if (draft.shape === 'cube') return snapToGrid(this.last, draft.cells, grid);
-    return round(this.last);
+    return anchor(draft, this.last, grid);
   }
 
   private spot(draft: AreaDraft, grid: Grid): AreaSpot {

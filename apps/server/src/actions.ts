@@ -60,7 +60,9 @@ import {
   MAX_DOORS,
   MAX_WALLS,
   wallsFromPolyline,
-  blockingWalls,
+  movementWalls,
+  normalizeDoor,
+  swingDoor,
   crossesWall,
   combatTurnKey,
   dedupePath,
@@ -148,10 +150,12 @@ import {
   planArea,
   removeArea,
   stillHits,
-  turnStartHits,
+  turnHitsAt,
+  moveArea,
   dropAreas,
   type AreaHit,
 } from './areas';
+import { handleLoot, type LootMessage } from './loot';
 import { handlePin, type PinMessage } from './pins';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
@@ -486,6 +490,18 @@ function triggerAreas(
   if (list.length) applyAreaHits({ db, rooms, conn: { ...conn, viewer: SERVER_GM }, adv }, list);
 }
 
+/** Zugende: Flächen mit diesem Auslöser treffen, solange der alte Zug noch läuft. */
+function endTurnAreas(ctx: Ctx, combat: Combat): Combat {
+  const { db, rooms, adv } = ctx;
+  const list = turnHitsAt({ db, advId: adv.id, combat }, 'end');
+  if (!list.length) return combat;
+  // Treffer lesen und ändern den gespeicherten Stand (Zustände, Konzentration).
+  saveCombat(db, rooms, adv.id, combat);
+  const conn = { ...ctx.conn, viewer: SERVER_GM };
+  applyAreaHits({ db, rooms, conn, adv: { ...adv, combat } }, list);
+  return getAdventure(db, adv.id)?.combat ?? combat;
+}
+
 function settleSaves(ctx: Ctx, updated: RolledSaves): void {
   const { db, rooms, adv } = ctx;
   rooms.broadcastMessage(adv.id, updated.message);
@@ -642,7 +658,8 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
   if (msg.addDoor) {
     if (out.length >= MAX_DOORS) throw new ActionError('tooManyDoors');
     const [x1, y1, x2, y2] = msg.addDoor;
-    out = [...out, { id: newId(), x1, y1, x2, y2, open: false }];
+    const added = { id: newId(), x1, y1, x2, y2, open: false };
+    out = [...out, normalizeDoor({ ...added, kind: msg.doorKind, locked: msg.doorLocked })];
   }
   return out;
 }
@@ -696,7 +713,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
   if (msg.type === 'combat.start' || msg.type === 'combat.next')
-    triggerAreas(db, rooms, conn, turnStartHits);
+    triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   if (climber) triggerAreas(db, rooms, conn, (c) => climbHits(c, climber.id, heightOf(climber)));
@@ -778,6 +795,12 @@ function runAction(
   const now = Date.now();
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
+  /** Geänderte Tür speichern und verteilen. */
+  const saveDoor = (s: Scene, door: Door) => {
+    const doors = s.doors.map((d) => (d.id === door.id ? door : d));
+    db.prepare('UPDATE scenes SET doors = ? WHERE id = ?').run(JSON.stringify(doors), s.id);
+    rooms.broadcastEntity(advId, 'scene', { ...s, doors });
+  };
   const econ = { db, advId, combat: adv.combat, isGm };
   /** Kampfstand speichern; spätere Schritte (Rettungen, Konzentration) bauen darauf auf. */
   const commitCombat = (next: Combat) => {
@@ -910,7 +933,14 @@ function runAction(
   };
 
   if (msg.type.startsWith('combat.')) {
-    handleCombat({ ...ctx, post: (m, asGm) => addMessage(ctx, m, asGm) }, msg as CombatMessage);
+    handleCombat(
+      {
+        ...ctx,
+        post: (m, asGm) => addMessage(ctx, m, asGm),
+        endTurnAreas: (combat) => endTurnAreas(ctx, combat),
+      },
+      msg as CombatMessage,
+    );
     return;
   }
 
@@ -937,6 +967,12 @@ function runAction(
 
   if (msg.type.startsWith('pin.')) {
     handlePin({ db, rooms, advId, viewer: conn.viewer }, msg as PinMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('loot.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleLoot({ db, rooms, advId, viewer: conn.viewer, post }, msg as LootMessage);
     return;
   }
 
@@ -1018,7 +1054,7 @@ function runAction(
 
   if (msg.type.startsWith('reward.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
-    handleReward({ ...usesCtx, post }, msg as RewardMessage);
+    handleReward({ ...usesCtx, rooms, post }, msg as RewardMessage);
     return;
   }
 
@@ -1225,15 +1261,25 @@ function runAction(
       // Spieler nur in der laufenden Szene.
       if (!isGm && s.id !== adv.activeSceneId) deny();
       const door = (s.doors ?? []).find((d) => d.id === msg.id);
-      if (!door) throw new ActionError('notFound', { what: 'door' });
+      // Geheimtür: für Spieler gibt es sie nicht (auch nicht, wenn sie die ID von früher kennen).
+      if (!door || (!isGm && door.kind === 'secret'))
+        throw new ActionError('notFound', { what: 'door' });
+      if (door.kind === 'window') deny();
       if (door.open === msg.open) return;
       // Spieler nur mit eigener Figur an der Tür, sonst öffnet man jede Tür aus der Ferne.
       if (!isGm && !ownTokenNear(s, [door.x1, door.y1, door.x2, door.y2])) {
         throw new ActionError('doorTooFar');
       }
-      const doors = s.doors.map((d) => (d.id === msg.id ? { ...d, open: msg.open } : d));
-      db.prepare('UPDATE scenes SET doors = ? WHERE id = ?').run(JSON.stringify(doors), s.id);
-      rooms.broadcastEntity(advId, 'scene', { ...s, doors });
+      if (!isGm && door.locked) throw new ActionError('doorLocked');
+      saveDoor(s, swingDoor(door, msg.open));
+      return;
+    }
+    case 'door.update': {
+      const s = scene(msg.sceneId);
+      const door = (s.doors ?? []).find((d) => d.id === msg.id);
+      if (!door) throw new ActionError('notFound', { what: 'door' });
+      const next = { ...door, kind: msg.kind ?? door.kind, locked: msg.locked ?? door.locked };
+      saveDoor(s, normalizeDoor(next));
       return;
     }
     case 'scene.activate': {
@@ -1289,7 +1335,7 @@ function runAction(
         // Nicht in den Nebel und nicht hinter Wände/Türen setzen (sähe sonst Verborgenes):
         // mit Wänden nur in gerader Linie von einer eigenen Figur aus erreichbar.
         if (!isRevealed(s.fog, x, y)) throw new ActionError('placeInFog');
-        const blockers = blockingWalls(s.walls, s.doors);
+        const blockers = movementWalls(s.walls, s.doors);
         if (blockers.length) {
           const own = db
             .prepare(
@@ -1384,7 +1430,7 @@ function runAction(
       // Weg für Regionen (Falle, Teleport): ab Beginn des Ziehens, ausgewertet beim Loslassen.
       const origin = moveOrigin(advId, t, to, msg.drag ?? false);
       if (!isGm) {
-        const blockers = blockingWalls(sc.walls, sc.doors);
+        const blockers = movementWalls(sc.walls, sc.doors);
         if (pathCrossesWall([{ x: t.x, y: t.y }, ...waypoints, to], blockers)) {
           // Unbekannte Wand (im Dunkeln nicht übertragen): Figur beim Spieler zurücksetzen.
           rooms.sendEntity(conn, 'token', t);
@@ -1485,7 +1531,7 @@ function runAction(
       if (!rec || (!isGm && rec.turn !== turn)) throw new ActionError('nothingToUndo');
       const back = [...rec.points].reverse();
       const sc = scene(t.sceneId);
-      if (!isGm && pathCrossesWall(back, blockingWalls(sc.walls, sc.doors)))
+      if (!isGm && pathCrossesWall(back, movementWalls(sc.walls, sc.doors)))
         throw new ActionError('blockedByWall');
       popMove(advId, t.id);
       cancelDrag(advId, t.id);
@@ -2174,6 +2220,12 @@ function runAction(
       const castId = removeArea({ ...cc, viewer: conn.viewer }, msg.id);
       endConcentrationFor(cc, castId);
       dropAreas(cc, castId);
+      return;
+    }
+    case 'area.move': {
+      const { activeSceneId } = adv;
+      const spent = moveArea({ db, rooms, advId, viewer: conn.viewer, activeSceneId, econ }, msg);
+      if (spent) commitCombat(spent);
       return;
     }
     case 'reaction.cast': {

@@ -31,7 +31,7 @@ import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
 import { maneuver, releaseAll } from './maneuver';
-import { ageAreas, endCombatAreas } from './areas';
+import { ageAreas, driftAreas, endCombatAreas } from './areas';
 import { endConcentration, endConcentrationFor, endReadied } from './concentration';
 import { casterKeyOf, combatBuffCasters, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
@@ -47,6 +47,8 @@ export interface CombatCtx {
   conn: Conn;
   adv: AdventureRow;
   post: (m: NewMessage, asGm?: boolean) => void;
+  /** Zugende: Zauberflächen auslösen; liefert den Kampfstand danach. */
+  endTurnAreas: (combat: Combat) => Combat;
 }
 
 const INITIATIVE_FIELD = 'init';
@@ -110,6 +112,29 @@ export function advance(
   });
   const acting = combatants.filter((c) => starting.has(c.id));
   return { combat: { ...combat, round, currentId: acting[0]!.id, combatants }, expired, acting };
+}
+
+/**
+ * Wie `advance`, wenn die Figur am Zug durch die Wirkung am Zugende verschwunden sein kann (Beschworene
+ * mit 0 TP): Sie hält ihren Platz bis zum Wechsel, sonst würde der Nächste übersprungen.
+ */
+export function advanceFrom(
+  before: Combat,
+  after: Combat,
+  skip: (c: Combatant) => boolean,
+): ReturnType<typeof advance> {
+  const alive = new Set(after.combatants.map((c) => c.id));
+  const gone = before.combatants.find((c) => c.id === before.currentId);
+  if (!gone || turnMembers(before).some((c) => alive.has(c.id))) return advance(after, skip);
+  const at = before.combatants.slice(0, before.combatants.indexOf(gone));
+  const place = at.filter((c) => alive.has(c.id)).length;
+  const combatants = after.combatants.toSpliced(place, 0, gone);
+  const res = advance({ ...after, combatants, currentId: gone.id }, skip);
+  return {
+    ...res,
+    combat: withoutCombatant(res.combat, gone.id),
+    acting: res.acting.filter((c) => c.id !== gone.id),
+  };
 }
 
 /** Einen Zug zurück (ohne Effekte zurückzuzählen). */
@@ -240,6 +265,7 @@ function tickCasterBuffs(ctx: CombatCtx, cur: Combatant): void {
   if (buffsExpired || summonsExpired) endConcentration(cc, key, 'expired', cur.tokenId ?? key);
   for (const castId of ageAreas(cc, 1, (a) => a.caster === key))
     endConcentrationFor(cc, castId, 'expired');
+  driftAreas(cc, key, cur.tokenId, ctx.adv.combat);
 }
 
 /** Neue Runde: Flächen von Wirkern, die nie am Zug sind (nicht im Kampf, gefallen), altern hier. */
@@ -412,9 +438,10 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
         const cur = combat.combatants.find((c) => c.id === combat.currentId);
         if (!cur || cur.hidden || !ownedBy(ctx, cur, v.playerId)) deny();
       }
-      // Zugende: Rettungswürfe gegen Zustände wiederholen, dann weiter.
-      const afterSaves = endTurnSaves(conditionCtx(ctx), combat, rng);
-      const advanced = advance(afterSaves, (c) => fallenNpc(ctx, c));
+      // Zugende: Rettungswürfe gegen Zustände wiederholen, dann Zauberflächen (neue Zustände
+      // würfeln erst am nächsten Zugende erneut), dann weiter.
+      const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
+      const advanced = advanceFrom(combat, afterSaves, (c) => fallenNpc(ctx, c));
       const { expired } = advanced;
       // Monster: legendäre Aktionen frisch, Aufladung würfeln.
       const next = monsterTurnStart(ctx, advanced.combat, advanced.acting, rng);

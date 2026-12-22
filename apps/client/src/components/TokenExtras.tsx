@@ -4,6 +4,8 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { CONDITION_ICONS } from './map/conditions';
+import { Icon } from './Icon';
+import { lootDraft } from '../lib/loot';
 import { HpQuick } from './HpQuick';
 import { HeightControl } from './HeightControl';
 import { TokenFloor } from './Floors';
@@ -202,6 +204,19 @@ export function TokenExtras({ token }: { token: Token }) {
           {t('tokenLocked')}
         </label>
       </div>
+      {!token.ownerPlayerId && !token.summon && (
+        <button
+          type="button"
+          className="secondary small"
+          title={t('lootFromTokenHint')}
+          onClick={() => {
+            const s = useGame.getState();
+            s.openLoot({ draft: lootDraft(s, token) });
+          }}
+        >
+          <Icon name="chest" size={14} /> {t('lootFromToken')}
+        </button>
+      )}
       <HeightControl key={token.id} token={token} />
       <TokenFloor token={token} />
       <LightSelect token={token} onChange={(light) => update({ light })} />

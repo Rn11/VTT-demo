@@ -1,5 +1,5 @@
 import {
-  blockingWalls,
+  movementWalls,
   nextFreeName,
   pathCrossesWall,
   type ClientMessage,
@@ -59,7 +59,7 @@ export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]
     }
   };
   if (conn.viewer.role === 'player') {
-    const blockers = blockingWalls(sc.walls, sc.doors);
+    const blockers = movementWalls(sc.walls, sc.doors);
     const blocked = group.some(({ move, t }) =>
       pathCrossesWall(
         [{ x: t.x, y: t.y }, ...(move.path ?? []), { x: move.x, y: move.y }],

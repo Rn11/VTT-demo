@@ -81,6 +81,7 @@ export function requiredRight(msg: { type: string; line?: unknown }): PlayerRigh
     case 'drawing.create':
     case 'darkzone.add':
     case 'area.cast':
+    case 'area.move':
       return 'draw';
     case 'map.ruler':
       return msg.line ? 'ruler' : null;

@@ -114,7 +114,15 @@ async function setup() {
       angle: 90,
       width: 1,
       affects: 'all',
-      effect: null,
+      effect: {
+        ability: 'dex',
+        dc: 15,
+        half: true,
+        damage: '5d8',
+        damageType: 'fire',
+        trigger: 'end',
+      },
+      motion: { kind: 'action', cells: 4 },
       rounds: 10,
       hidden: true,
     },
@@ -190,7 +198,15 @@ describe('Export: laufende Flächen', () => {
       caster: newAda.id,
       effect: { damage: '3d8', damageType: 'radiant' },
     });
-    expect(wall).toMatchObject({ x: 400, y: 300, shape: 'line', angle: 90, hidden: true });
+    expect(wall).toMatchObject({
+      x: 400,
+      y: 300,
+      shape: 'line',
+      angle: 90,
+      hidden: true,
+      motion: { kind: 'action', cells: 4 },
+      effect: { trigger: 'end' },
+    });
     expect(wall.castId).not.toBe(aura.castId);
     expect(newAda.id).not.toBe(ada.id);
 

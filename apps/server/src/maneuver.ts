@@ -3,7 +3,7 @@ import {
   MAX_GRAPPLES,
   addGrapple,
   adjacent,
-  blockingWalls,
+  movementWalls,
   contestWon,
   crossesWall,
   exhaustedExpression,
@@ -250,7 +250,7 @@ export function maneuver(
     return spent;
   }
   const to = pushTarget(self, target, scene.gridSize);
-  if (crossesWall(target.x, target.y, to.x, to.y, blockingWalls(scene.walls, scene.doors))) {
+  if (crossesWall(target.x, target.y, to.x, to.y, movementWalls(scene.walls, scene.doors))) {
     log(ctx, 'pushBlocked', params, secret);
     return spent;
   }
@@ -329,7 +329,7 @@ export function dragGrappled(
   const dx = to.x - mover.x;
   const dy = to.y - mover.y;
   if (dx === 0 && dy === 0) return combat;
-  const walls = blockingWalls(scene.walls, scene.doors);
+  const walls = movementWalls(scene.walls, scene.doors);
   let next = combat;
   for (const id of holder.grapples) {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.adv.id);

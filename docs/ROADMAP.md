@@ -358,8 +358,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Abenteuer als Vorlage kopieren (ohne Spieler und Protokoll). (Foundry, Roll20) `SZ` `EX`
      Umgesetzt: Kopiersymbol in der Szenenliste (NSC mit eigenem Bogen und Begegnungen wahlweise), Knopf „Kopieren“ in
      der Übersicht (Umfang wie Export). Kopie eines Stockwerks steht für sich. Offen: ganzes Gebäude kopieren.
-108. **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
+108. ✓ **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
      als Wand); verschlossene Tür öffnet nur die SL; Fenster lässt Sicht und Licht durch, Bewegung nicht. (Foundry) `KA` `SI`
+     Umgesetzt: Art und Schloss im Tür-Werkzeug (Griff anklicken), Klick deckt auf, zweiter Klick öffnet; Öffnen schließt
+     auf. Türen zeigt die Karte jetzt auch in hellen Szenen. Offen: Schlösser knacken per Probe, Fenster öffnen.
 109. ✓ **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
      „überrascht“ (D&D 5e: keine Bewegung/Aktion im ersten Zug, Reaktion erst danach), optional Zug-Timer als Anzeige.
      (Fantasy Grounds, Owlbear Ticker!) `KF`
@@ -369,8 +371,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      zum Treffer; Ordner für Handouts und Notizen. Spieler finden nur, was ihr Client ohnehin kennt. (Foundry) `LI`
      Umgesetzt: Strg+K oder Lupe, auch Kartennotizen, Tagebuch und Texte; Suche läuft im Browser. Ordner als Feld
      `folder` (eine Ebene, umbenennen/auflösen), Spieler sehen Ordnernamen nie. Offen: Ordner für Szenen und Bögen.
-111. **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
+111. ✓ **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
      Auslöser „Zugende“ je Fläche wählbar. Nach #106. (offen aus #88) `RE` `KF`
+     Umgesetzt: Auslöser und Bewegung (liegt, per Aktion, wandert) samt Weite im Bogen; Mondstrahl 12 Felder, Wolke
+     2 Felder vom Wirker weg, Feuerwand am Zugende; SL versetzt jede Fläche frei. Offen: Wände halten Wolken nicht auf.
 112. ✓ **[+] Rechte je Spieler:** Schalter aus #99 zusätzlich je Person: wie Gruppe / erlaubt / gesperrt. (offen aus #99,
      Owlbear Rodeo) `SP`
      Umgesetzt: „Eigene Rechte“ auf der Karte des Spielers (`players.rights`), Ausnahme geht vor; andere Spieler sehen sie
@@ -381,8 +385,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      (Markdown, kein rohes HTML) und SL-Vorlesekästen. (Foundry-Editor) `LI`
      Umgesetzt: eigener kleiner Parser (`lib/markdown.ts`), Knöpfe über dem Textfeld, `>` = Vorlesekasten, auch auf der
      Bühne. Links und Bilder im Text bewusst nicht.
-115. **[+] Beute auf der Karte:** Truhe oder besiegter NSC als Beutehaufen, SL gibt frei, Spieler nehmen in den Bogen; Kampfbeute
+115. ✓ **[+] Beute auf der Karte:** Truhe oder besiegter NSC als Beutehaufen, SL gibt frei, Spieler nehmen in den Bogen; Kampfbeute
      und Münzen wahlweise direkt in die Gruppenkasse. (Owlbear Loot!, offen aus #91) `GR` `FI`
+     Umgesetzt: Truhe, Sack oder Besiegter (`scenes.loot`), verborgen/verschlossen/freigegeben; nehmen in den Bogen oder zur
+     Gruppe. NSC-Beute kommt aus dem Bogen. Offen: Waffenwerte wandern nicht mit, Beutetabellen, Beute in der Suche.
 116. **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),
      Restzeit an der Figur, Verbrauch aus dem Inventar, Hinweis kurz vor Ende. Nach #105. (Owlbear Shadow Crawler) `FI`
 117. ✓ **[+] Würfel für mehr Systeme:** explodierende Würfel (`3W6!`), Erfolge zählen (`6W10>=8`), Wiederwurf (`2W6r1`), Klammern
