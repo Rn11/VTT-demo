@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   DiceError,
+  addDice,
   applyAdvantage,
+  attackD20,
+  countsSuccesses,
+  critExpression,
+  withAdvantage,
+  expressionAdvantage,
   describeRoll,
   describeTerm,
   germanExpression,
@@ -11,7 +17,9 @@ import {
   fieldRollExpression,
   fieldRollTarget,
   getTemplate,
+  MAX_EXPLOSIONS,
   parseDice,
+  validSanityLoss,
   rollDice,
   type Rng,
 } from '../src';
@@ -61,7 +69,6 @@ describe('parseDice', () => {
     '2d6+',
     '3d6kh4',
     '2d6kh0',
-    'd6*2',
     '60d6+60d6',
     '1d6;rm',
   ])('lehnt "%s" ab', (expr) => {
@@ -211,5 +218,145 @@ describe('applyAdvantage', () => {
     expect(applyAdvantage('d100', 'advantage')).toBe('d100');
     expect(applyAdvantage('d200', 'advantage')).toBe('d200');
     expect(applyAdvantage('2d6+3', 'disadvantage')).toBe('2d6+3');
+  });
+});
+
+/** Augen je Würfel des ersten Terms, durchgestrichene in Klammern. */
+const faces = (r: ReturnType<typeof rollDice>): string => {
+  const t = r.terms[0]!;
+  return t.type === 'dice' ? t.rolls.map((d) => (d.kept ? d.value : `(${d.value})`)).join(' ') : '';
+};
+
+describe('Würfel für mehr Systeme (#117)', () => {
+  it('explodierende Würfel werfen bei der höchsten Augenzahl weiter', () => {
+    const r = rollDice('3W6!', seq(6, 6, 2, 1, 5));
+    expect(faces(r)).toBe('6 6 2 1 5');
+    expect(r.total).toBe(20);
+  });
+
+  it('begrenzt das Explodieren, auch wenn immer das Höchste fällt', () => {
+    const r = rollDice('2d2!+2d2!', (sides) => sides);
+    expect(r.total).toBe((4 + MAX_EXPLOSIONS) * 2);
+  });
+
+  it('Wiederwurf ersetzt niedrige Augen genau einmal', () => {
+    const r = rollDice('2W6r1', seq(1, 1, 4));
+    expect(faces(r)).toBe('(1) 1 4');
+    expect(r.total).toBe(5);
+    expect(rollDice('2d6r2', seq(2, 6, 3)).total).toBe(9);
+  });
+
+  it.each([
+    ['6d10>=8', 2],
+    ['6d10>8', 1],
+    ['6d10<=2', 2],
+    ['6d10<2', 1],
+    ['6d10=8', 1],
+    ['6d10≥8+1', 3],
+  ])('zählt Erfolge: %s', (expr, total) => {
+    expect(rollDice(expr, seq(1, 2, 5, 7, 8, 10)).total).toBe(total);
+  });
+
+  it('erkennt Erfolgs-Würfe', () => {
+    expect(countsSuccesses(rollDice('6W10>=8+1', seq(9)))).toBe(true);
+    expect(countsSuccesses(rollDice('6W10>=8+W6', seq(9)))).toBe(false);
+    expect(countsSuccesses(rollDice('7', seq(1)))).toBe(false);
+  });
+
+  it('verbindet Regeln in fester Folge, egal wie sie geschrieben sind', () => {
+    const values = [1, 6, 3, 5] as const;
+    const a = rollDice('2d6r1!kh2>=5', seq(...values));
+    const b = rollDice('2d6>=5kh2!r1', seq(...values));
+    expect(faces(a)).toBe('(1) 6 3 5');
+    expect(a.total).toBe(2);
+    expect(b.total).toBe(a.total);
+  });
+
+  it('rechnet Klammern und Malnehmen', () => {
+    expect(rollDice('(1W8+3)*2', seq(5)).total).toBe(16);
+    expect(rollDice('2*(1d8-3)', seq(5)).total).toBe(4);
+    expect(rollDice('20-(1d4+1)', seq(3)).total).toBe(16);
+    expect(rollDice('-(2-(d6+1))', seq(3)).total).toBe(2);
+    expect(rollDice('(1-3)×d6', seq(3)).total).toBe(-6);
+    expect(rollDice('2d6*0', seq(3)).total).toBe(0);
+  });
+
+  it('behält Klammern im angezeigten Ausdruck', () => {
+    const r = rollDice('(1W8 + 3) * 2', seq(5));
+    expect(germanExpression(r.expression)).toBe('(1W8+3)*2');
+    expect(describeRoll(r)).toBe('(1w8+3)*2 → [5] × 2 + 6 = 16');
+  });
+
+  it.each([
+    'd6*d6',
+    '(d6',
+    'd6)',
+    '()',
+    '2(d6)',
+    '(2)d6',
+    'd6**2',
+    'd6!!',
+    'd6r6',
+    'd6r0',
+    'd6r1r2',
+    'd6>=7',
+    'd6>=0',
+    'd6>=',
+    'd6=>5',
+    '1000000*2',
+    '(60d6)+60d6',
+  ])('lehnt "%s" ab', (expr) => {
+    expect(() => parseDice(expr)).toThrow(DiceError);
+  });
+
+  it('kommt mit tief geschachtelten Klammern zurecht', () => {
+    expect(rollDice(`${'('.repeat(98)}d6${')'.repeat(98)}`, seq(4)).total).toBe(4);
+  });
+
+  it('natürliche 20/1 trotz Explodieren und Wiederwurf', () => {
+    expect(naturalD20(rollDice('d20!+5', seq(20, 7)))).toBe(20);
+    expect(naturalD20(rollDice('d20r1', seq(1, 9)))).toBeNull();
+    expect(naturalD20(rollDice('d20r1', seq(1, 1)))).toBe(1);
+    expect(attackD20(rollDice('d20!', seq(20, 7)))).toBe(20);
+  });
+
+  it('Behalten vergleicht Würfel samt ihren Zusatzwürfeln', () => {
+    const r = rollDice('2d20kl1!', seq(20, 3, 15));
+    expect(faces(r)).toBe('(20) (3) 15');
+    expect(r.total).toBe(15);
+    expect(attackD20(r)).toBe(15);
+  });
+
+  it.each(['1d20>=1+14', '1d20*0+15', '(d20+1)*2'])(
+    'kein Angriffswurf, wenn der W20 das Ergebnis nicht trägt: %s',
+    (expr) => {
+      expect(attackD20(rollDice(expr, seq(9)))).toBeNull();
+    },
+  );
+
+  it('Vorteil, kritische Treffer und Zauberskalierung lassen die Regeln stehen', () => {
+    expect(applyAdvantage('(d20r1+2)*2', 'advantage')).toBe('(2d20kh1r1+2)*2');
+    expect(withAdvantage('(2d20kh1+2)*2', 'normal')).toBe('(1d20+2)*2');
+    expect(expressionAdvantage('2d20r1kh1')).toBe('advantage');
+    expect(withAdvantage('2d20r1!kh1+2', 'disadvantage')).toBe('2d20kl1r1!+2');
+    expect(critExpression('2d6r2!+3')).toBe('4d6r2!+3');
+    expect(critExpression('(1d8+3)*2')).toBe('2d8*2+6');
+    expect(addDice('2d6!', '1d6', 2)).toBe('2d6!+2d6');
+  });
+
+  it('beschreibt die Regeln', () => {
+    const text = (expr: string) => {
+      const t = rollDice(expr, seq(3)).terms[0]!;
+      return t.type === 'dice' ? describeTerm(t) : '';
+    };
+    expect(text('3d6!')).toBe('3W6, 6 würfelt weiter');
+    expect(text('2d6r2*2')).toBe('2W6, 1 bis 2 wird einmal neu gewürfelt, mal 2');
+    expect(text('6d10>=8')).toBe('6W10, Erfolg ab 8');
+  });
+
+  it('Stabilitätsverlust ohne Explodieren und Erfolge', () => {
+    expect(validSanityLoss('1d6+1')).toBe(true);
+    expect(validSanityLoss('1d6!')).toBe(false);
+    expect(validSanityLoss('3d6>=5')).toBe(false);
   });
 });

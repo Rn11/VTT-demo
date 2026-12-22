@@ -1,3 +1,4 @@
+import type { RolledDie as RolledDieData } from '@vtt/shared';
 import { t } from '../i18n';
 
 /** Kleine Würfelsymbole (W4 … W20, W100) als SVG, eingefärbt über `currentColor`. */
@@ -43,17 +44,24 @@ export function DieIcon({
   );
 }
 
+/** Zusatz im Tooltip: warum der Würfel zählt oder nicht. */
+function dieNote({ kept, rerolled, extra, success }: RolledDieData): string {
+  if (rerolled) return ` ${t('dieRerolled')}`;
+  if (!kept) return ` ${t('dieNotCounted')}`;
+  const notes = [extra && t('dieExtra'), success && t('dieSuccess')].filter(Boolean);
+  return notes.map((n) => ` ${n}`).join('');
+}
+
 /** Ein geworfener Würfel: Form im Hintergrund, Augenzahl groß darüber. */
-export function RolledDie({ sides, value, kept }: { sides: number; value: number; kept: boolean }) {
+export function RolledDie({ sides, die }: { sides: number; die: RolledDieData }) {
+  const { value, kept, success } = die;
   const cls = ['rolled-die'];
   if (!kept) cls.push('dropped');
+  else if (success !== undefined) cls.push(success ? 'max' : 'miss');
   else if (value === sides) cls.push('max');
   else if (value === 1) cls.push('min');
   return (
-    <span
-      className={cls.join(' ')}
-      title={`${t('diceLetter')}${sides}: ${value}${kept ? '' : ` ${t('dieNotCounted')}`}`}
-    >
+    <span className={cls.join(' ')} title={`${t('diceLetter')}${sides}: ${value}${dieNote(die)}`}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <polygon points={shapeFor(sides)} strokeLinejoin="round" />
       </svg>

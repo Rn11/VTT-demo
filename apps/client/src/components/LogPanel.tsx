@@ -9,7 +9,14 @@ import {
   type ItemUse,
   type ActionCost,
 } from '@vtt/shared';
-import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
+import {
+  countsSuccesses,
+  isPlainDice,
+  naturalD20,
+  percentileOutcome,
+  type RolledDiceTerm,
+  type SuccessLevel,
+} from '@vtt/shared/dice';
 import { api, asViewer } from '../lib/api';
 import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
 import { sendRoll } from '../lib/rollMode';
@@ -21,6 +28,7 @@ import { setSpeaker, speakerOptions, useSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame } from '../lib/store';
 import { describeDice, diceExpr, messageText, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
+import { DiceHelp } from './DiceHelp';
 import { Dice3DToggle } from './Dice3D';
 import { rollDrama } from '../lib/rollDrama';
 import { Icon } from './Icon';
@@ -84,19 +92,26 @@ function Term({ term, first }: { term: RolledTerm; first: boolean }) {
     <span className="term" title={describeDice(term)}>
       {sign && <span className="op">{sign}</span>}
       {term.rolls.map((d, i) => (
-        <RolledDie key={i} sides={term.sides} value={d.value} kept={d.kept} />
+        <RolledDie key={i} sides={term.sides} die={d} />
       ))}
+      {term.factor !== undefined && <span className="op">× {term.factor}</span>}
     </span>
   );
 }
 
 function RollBody({ m }: { m: Message }) {
   const r = m.roll!;
-  const dice = r.terms.filter((x): x is Extract<RolledTerm, { type: 'dice' }> => x.type === 'dice');
-  const keepNote = dice.filter((d) => d.keep).map(describeDice);
+  const dice = r.terms.filter((x): x is RolledDiceTerm => x.type === 'dice');
+  const ruleNote = dice.filter((d) => !isPlainDice(d)).map(describeDice);
   const nat = naturalD20(r);
   const outcome = m.target !== null ? percentileOutcome(r.total, m.target) : null;
-  const simple = r.terms.length === 1 && dice.length === 1 && dice[0]!.count === 1;
+  const successes = countsSuccesses(r);
+  // Ein einzelner Würfel ohne Rechnung: Symbol statt Aufzählung.
+  const simple =
+    r.terms.length === 1 &&
+    dice[0]?.rolls.length === 1 &&
+    dice[0].factor === undefined &&
+    !successes;
   const drama = rollDrama(m);
 
   return (
@@ -105,7 +120,7 @@ function RollBody({ m }: { m: Message }) {
         {t('rolls')} <strong>{(m.i18n ? messageText(m) : m.text) || diceExpr(r.expression)}</strong>
         {m.text && <span className="expr"> · {diceExpr(r.expression)}</span>}
       </div>
-      {keepNote.length > 0 && <div className="roll-note">{keepNote.join(' · ')}</div>}
+      {ruleNote.length > 0 && <div className="roll-note">{ruleNote.join(' · ')}</div>}
       <div className="roll-line">
         {!simple && (
           <span className="roll-terms">
@@ -119,6 +134,7 @@ function RollBody({ m }: { m: Message }) {
         <span className="roll-total" data-testid="roll-total" title={t('total')}>
           {r.total}
         </span>
+        {successes && <span className="muted">{t('rollSuccesses')}</span>}
       </div>
       {(outcome || nat) && (
         <div className="roll-outcome">
@@ -211,7 +227,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           <RollBody m={m} />
           {m.attack ? (
             <AttackLog attack={m.attack} />
-          ) : m.save ? null : (
+          ) : m.save || countsSuccesses(m.roll) ? null : (
             <RollHp total={m.roll.total} />
           )}
         </>
@@ -510,6 +526,7 @@ export function LogPanel() {
                 />
                 <button type="submit">{t('roll')}</button>
               </form>
+              <DiceHelp onPick={setExpr} />
               <div className="row">
                 <input
                   aria-label={t('rollLabel')}

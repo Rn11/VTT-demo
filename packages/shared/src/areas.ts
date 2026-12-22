@@ -102,7 +102,7 @@ export const areaEffectSchema = z.object({
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
-/** Gespeicherte Fläche bzw. Aura aus einer Exportdatei; neue Felder von `SpellArea` hier ergänzen. */
+/** Gespeicherte Fläche bzw. Aura aus einer Exportdatei; `satisfies` verlangt jedes Feld von `SpellArea`. */
 export const spellAreaSchema: z.ZodType<SpellArea> = z.object({
   id,
   name: z.string().trim().min(1).max(120),
@@ -123,7 +123,7 @@ export const spellAreaSchema: z.ZodType<SpellArea> = z.object({
   caster: id.nullable(),
   castId: z.string().max(64),
   hidden: z.boolean(),
-});
+} satisfies Record<keyof SpellArea, z.ZodType>);
 
 /** Gemeinsame Felder beim Wirken (ohne Verbrauch, den protocol.ts ergänzt). */
 export const areaCastShape = {

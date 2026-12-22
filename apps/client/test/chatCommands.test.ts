@@ -73,6 +73,18 @@ describe('parseChatCommand', () => {
     expect(parseChatCommand('/gm', players)).toMatchObject({ key: 'cmdNoText' });
     expect(parseChatCommand('/xyz', players)).toMatchObject({ key: 'cmdUnknown' });
     expect(parseChatCommand('/r', players)).toMatchObject({ key: 'cmdNoExpr' });
+    expect(parseChatCommand('/r (W8 + 3 )* 2 Wucht', players)).toMatchObject({
+      expression: '(W8+3)*2',
+      label: 'Wucht',
+    });
+    expect(parseChatCommand('/r 6W10!>= 8 Kraft', players)).toMatchObject({
+      expression: '6W10!>=8',
+      label: 'Kraft',
+    });
+    expect(parseChatCommand('/r 2W6r1 Rr!', players)).toMatchObject({
+      expression: '2W6r1',
+      label: 'Rr!',
+    });
     expect(parseChatCommand('/r Angriff', players)).toMatchObject({ key: 'cmdNoExpr' });
     const twins = [...players, { id: 'p9', name: 'kim' }];
     expect(parseChatCommand('/w Kim hi', twins)).toMatchObject({ key: 'cmdAmbiguous' });

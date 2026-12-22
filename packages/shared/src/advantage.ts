@@ -116,18 +116,21 @@ export function combineAdvantage(
   return adv ? 'advantage' : 'disadvantage';
 }
 
-const ADV_D20 = /(^|[+\-\s])2[dw]20k([hl])1(?![0-9])/i;
+const ADV_D20 = /(^|[+\-*(\s])2[dw]20((?:r\d+|!)*)k([hl])1(?![0-9])/i;
 
 /** Manuell gewählter Modus im Ausdruck (`2d20kh1` = Vorteil, `2d20kl1` = Nachteil). */
 export function expressionAdvantage(expression: string): Advantage {
   const m = ADV_D20.exec(expression);
   if (!m) return 'normal';
-  return m[2]!.toLowerCase() === 'h' ? 'advantage' : 'disadvantage';
+  return m[3]!.toLowerCase() === 'h' ? 'advantage' : 'disadvantage';
 }
 
 /** Ausdruck mit neuem Modus: vorhandenen Vorteil/Nachteil auf einen W20 zurückbauen, dann neu setzen. */
 export function withAdvantage(expression: string, mode: Advantage): string {
-  const base = expression.replace(ADV_D20, (_m, pre: string) => `${pre}1d20`);
+  const base = expression.replace(
+    ADV_D20,
+    (_m, pre: string, rules: string) => `${pre}1d20${rules}`,
+  );
   return applyAdvantage(base, mode);
 }
 
