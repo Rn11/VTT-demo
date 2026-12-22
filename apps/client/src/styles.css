@@ -849,6 +849,11 @@ button.clock-face {
   padding: 2px 9px;
   border-radius: 4px;
   pointer-events: none;
+  /* Einzeilig: zweite Zeile läge unter Werkzeug- und Makroleiste. */
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Seitenleiste als Lederband */
@@ -991,7 +996,7 @@ button.clock-face {
   display: flex;
   gap: 6px;
   justify-content: flex-end;
-  padding: 0 0 4px;
+  padding: 4px 12px;
 }
 .stats-scroll {
   overflow-x: auto;
