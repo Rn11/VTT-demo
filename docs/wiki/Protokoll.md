@@ -92,6 +92,10 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `character.rest`   | C→S      | SL+S    | Rast `short`/`long` (Spieler nur eigene)                                                                                                                 |
 | `character.hitDie` | C→S      | SL+S    | Trefferwürfel `die` (6/8/10/12) ausgeben, Server würfelt + KO, heilt; Fehler `noHitDice`/`hpFull`                                                        |
 | `party.rest`       | C→S      | SL      | Rast für alle Spielercharaktere                                                                                                                          |
+| `loot.save`        | C→S      | SL      | Beute anlegen/ersetzen; `rev` muss zum Stand passen, sonst `lootChanged`                                                                                 |
+| `loot.set`         | C→S      | SL      | Beute verschieben oder freigeben (`state`: `hidden`/`closed`/`open`)                                                                                     |
+| `loot.remove`      | C→S      | SL      | Beute löschen                                                                                                                                            |
+| `loot.take`        | C→S      | SL+S    | aus offener Beute nehmen (`all`/`coins`/`item`), Ziel: eigener Charakter oder `party`; Spieler nur auf ihrer Szene                                       |
 | `schedule.set`     | C→S      | SL      | Nächste Sitzung setzen/ändern; neuer Beginn setzt Antworten zurück                                                                                       |
 | `schedule.clear`   | C→S      | SL      | Termin streichen                                                                                                                                         |
 | `schedule.answer`  | C→S      | Spieler | Eigene Antwort (`yes`/`maybe`/`no`), `at` = gesehener Termin                                                                                             |

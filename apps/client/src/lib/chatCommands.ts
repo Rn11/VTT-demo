@@ -104,3 +104,7 @@ export function isPlainChat(input: string): boolean {
   const text = input.trim();
   return !text.startsWith('/') || text.startsWith('//');
 }
+
+/** Würfelt diese Eingabe (`/r …`, `/gr …`)? Dafür braucht ein Spieler das Recht „Frei würfeln“. */
+export const isRollCommand = (input: string): boolean =>
+  parseChatCommand(input, []).kind === 'roll';

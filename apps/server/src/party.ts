@@ -2,12 +2,14 @@ import {
   PARTY_COINS_MAX,
   PARTY_ITEMS_MAX,
   PARTY_QTY_MAX,
+  SHEET_ITEMS_MAX,
   addLoot,
   coinField,
   normalizeParty,
   partyMembers,
   sheetCount,
   splitEvenly,
+  stackIndex,
   takePartyItem,
   type Character,
   type ClientMessage,
@@ -56,7 +58,11 @@ function saveParty(ctx: PartyCtx, party: PartyStash): void {
   ctx.rooms.broadcastParty(ctx.advId, party);
 }
 
-const log = (text: string, key: string, params: Record<string, string>): NewMessage => ({
+export const partyLog = (
+  text: string,
+  key: string,
+  params: Record<string, string>,
+): NewMessage => ({
   kind: 'system',
   text,
   i18n: { key, params },
@@ -67,7 +73,7 @@ const log = (text: string, key: string, params: Record<string, string>): NewMess
 });
 
 /** Spielercharakter, den der Viewer bewegen darf (SL: alle Spielerbögen, Spieler: eigene). */
-function memberSheet(ctx: PartyCtx, id: string): Character {
+export function memberSheet(ctx: PartyCtx, id: string): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
   // Spieler: unbekannt und fremd gleich beantworten (verrät keine NSC-IDs).
   if (!c)
@@ -79,25 +85,23 @@ function memberSheet(ctx: PartyCtx, id: string): Character {
   return c;
 }
 
-type Sheet = Pick<Character, 'values' | 'items'>;
-
-/** Gleichnamiger einfacher Gegenstand im Bogen (wie `addLoot`), sonst -1. */
-function lootIndex(items: readonly SheetItem[], name: string): number {
-  const key = name.toLocaleLowerCase();
-  return items.findIndex(
-    (it) => it.kind === 'item' && !it.weapon && it.name.toLocaleLowerCase() === key,
-  );
-}
+export type Sheet = Pick<Character, 'values' | 'items'>;
 
 /** `addLoot`, aber ohne stilles Kappen: zu viele Stück lehnt der Server ab. */
-function loot(items: readonly SheetItem[], name: string, qty: number, note: string): SheetItem[] {
-  const i = lootIndex(items, name);
+export function stackItem(
+  items: readonly SheetItem[],
+  name: string,
+  qty: number,
+  note: string,
+): SheetItem[] {
+  const i = stackIndex(items, { name, note });
   if ((i >= 0 ? items[i]!.qty : 0) + qty > PARTY_QTY_MAX) throw new ActionError('invalidInput');
+  if (i < 0 && items.length >= SHEET_ITEMS_MAX) throw new ActionError('tooManyItems');
   return addLoot(items, { name, qty, note });
 }
 
 /** Münzen im Bogen ändern (ohne Münzfeld: Gegenstand „Münzen“). Wirft bei zu wenig. */
-function sheetCoins(c: Character, s: Sheet, delta: number): Sheet {
+export function sheetCoins(c: Character, s: Sheet, delta: number): Sheet {
   const field = coinField(c.templateId);
   if (field) {
     const raw = s.values[field];
@@ -109,8 +113,8 @@ function sheetCoins(c: Character, s: Sheet, delta: number): Sheet {
     if (next > PARTY_COINS_MAX) throw new ActionError('invalidInput');
     return { ...s, values: { ...s.values, [field]: next } };
   }
-  if (delta > 0) return { ...s, items: loot(s.items, COIN_ITEM, delta, '') };
-  const i = lootIndex(s.items, COIN_ITEM);
+  if (delta > 0) return { ...s, items: stackItem(s.items, COIN_ITEM, delta, '') };
+  const i = stackIndex(s.items, { name: COIN_ITEM, note: '' });
   const have = i >= 0 ? s.items[i]!.qty : 0;
   if (have + delta < 0) throw new ActionError('partyCoinsShort');
   const left = have + delta;
@@ -123,7 +127,7 @@ function sheetCoins(c: Character, s: Sheet, delta: number): Sheet {
   };
 }
 
-function writeSheets(ctx: PartyCtx, sheets: Map<string, Sheet>): void {
+function writeSheets(ctx: Pick<PartyCtx, 'db'>, sheets: Map<string, Sheet>): void {
   const rows = [...sheets].map(([id, s]) => ({
     id,
     data: JSON.stringify(s.values),
@@ -135,23 +139,54 @@ function writeSheets(ctx: PartyCtx, sheets: Map<string, Sheet>): void {
   for (const r of rows) stmt.run(r.data, r.items, r.id);
 }
 
-function broadcastSheets(ctx: PartyCtx, ids: Iterable<string>): void {
+function broadcastSheets(
+  ctx: Pick<PartyCtx, 'db' | 'rooms' | 'advId'>,
+  ids: Iterable<string>,
+): void {
   for (const id of ids) {
     const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
     if (c) ctx.rooms.broadcastEntity(ctx.advId, 'character', c);
   }
 }
 
-/** Bögen und Kasse gemeinsam speichern: keine halbe Buchung. */
-function commit(ctx: PartyCtx, party: PartyStash, sheets: Map<string, Sheet>): void {
+/** Münzen und Gegenstände zur Gruppe legen; Gleiches wird aufgestockt. */
+export function stashInParty(
+  party: PartyStash,
+  coins: number,
+  items: readonly Pick<PartyItem, 'name' | 'qty' | 'note'>[],
+): PartyStash {
+  if (party.coins + coins > PARTY_COINS_MAX) throw new ActionError('invalidInput');
+  const list = items.reduce<PartyItem[]>((acc, it) => {
+    const key = it.name.toLocaleLowerCase();
+    const same = acc.find((x) => x.name.toLocaleLowerCase() === key && x.note === it.note);
+    if ((same?.qty ?? 0) + it.qty > PARTY_QTY_MAX) throw new ActionError('invalidInput');
+    if (same) return acc.map((x) => (x === same ? { ...x, qty: x.qty + it.qty } : x));
+    return [...acc, { id: newId(), name: it.name, qty: it.qty, note: it.note }];
+  }, party.items);
+  if (list.length > PARTY_ITEMS_MAX) throw new ActionError('partyFull');
+  return { coins: party.coins + coins, items: list };
+}
+
+/**
+ * Bögen und Kasse (null = unverändert) gemeinsam speichern: keine halbe Buchung. `also` läuft in
+ * derselben Transaktion.
+ */
+export function commitParty(
+  ctx: Pick<PartyCtx, 'db' | 'rooms' | 'advId'>,
+  party: PartyStash | null,
+  sheets: Map<string, Sheet>,
+  also?: () => void,
+): void {
   tx(ctx.db, () => {
     writeSheets(ctx, sheets);
-    ctx.db
-      .prepare('UPDATE adventures SET party = ? WHERE id = ?')
-      .run(JSON.stringify(party), ctx.advId);
+    if (party)
+      ctx.db
+        .prepare('UPDATE adventures SET party = ? WHERE id = ?')
+        .run(JSON.stringify(party), ctx.advId);
+    also?.();
   });
   broadcastSheets(ctx, sheets.keys());
-  ctx.rooms.broadcastParty(ctx.advId, party);
+  if (party) ctx.rooms.broadcastParty(ctx.advId, party);
 }
 
 function moveCoins(ctx: PartyCtx, party: PartyStash, delta: number, characterId?: string): void {
@@ -165,8 +200,12 @@ function moveCoins(ctx: PartyCtx, party: PartyStash, delta: number, characterId?
     saveParty(ctx, next);
     ctx.post(
       delta > 0
-        ? log(`${who} legt ${p.n} Münzen in die Gruppenkasse (jetzt ${p.total}).`, 'logPartyIn', p)
-        : log(
+        ? partyLog(
+            `${who} legt ${p.n} Münzen in die Gruppenkasse (jetzt ${p.total}).`,
+            'logPartyIn',
+            p,
+          )
+        : partyLog(
             `${who} nimmt ${p.n} Münzen aus der Gruppenkasse (jetzt ${p.total}).`,
             'logPartyOut',
             p,
@@ -176,16 +215,16 @@ function moveCoins(ctx: PartyCtx, party: PartyStash, delta: number, characterId?
   }
   const c = memberSheet(ctx, characterId);
   const sheet = sheetCoins(c, c, -delta);
-  commit(ctx, next, new Map([[c.id, sheet]]));
+  commitParty(ctx, next, new Map([[c.id, sheet]]));
   const q = { ...p, name: c.name };
   ctx.post(
     delta > 0
-      ? log(
+      ? partyLog(
           `${c.name} zahlt ${q.n} Münzen in die Gruppenkasse ein (jetzt ${q.total}).`,
           'logPartyFrom',
           q,
         )
-      : log(
+      : partyLog(
           `${c.name} erhält ${q.n} Münzen aus der Gruppenkasse (jetzt ${q.total}).`,
           'logPartyTo',
           q,
@@ -205,9 +244,9 @@ function split(ctx: PartyCtx, party: PartyStash): void {
   const sheets = new Map<string, Sheet>(
     members.map((c, i) => [c.id, sheetCoins(c, c, shares[i]!)]),
   );
-  commit(ctx, { ...party, coins: 0 }, sheets);
+  commitParty(ctx, { ...party, coins: 0 }, sheets);
   const p = { n: String(party.coins), names: members.map((c) => c.name).join(', ') };
-  ctx.post(log(`Gruppenkasse verteilt: ${p.n} Münzen an ${p.names}.`, 'logPartySplit', p));
+  ctx.post(partyLog(`Gruppenkasse verteilt: ${p.n} Münzen an ${p.names}.`, 'logPartySplit', p));
 }
 
 function saveItem(
@@ -243,10 +282,16 @@ function giveItem(
   if (!item) throw new ActionError('notFound', { what: 'partyItem' });
   const n = Math.min(qty ?? item.qty, item.qty);
   const c = memberSheet(ctx, characterId);
-  const sheet = { ...c, items: loot(c.items, item.name, n, item.note) };
-  commit(ctx, { ...party, items: takePartyItem(party.items, id, n) }, new Map([[c.id, sheet]]));
+  const sheet = { ...c, items: stackItem(c.items, item.name, n, item.note) };
+  commitParty(
+    ctx,
+    { ...party, items: takePartyItem(party.items, id, n) },
+    new Map([[c.id, sheet]]),
+  );
   const p = { name: c.name, item: item.name, qty: String(n) };
-  ctx.post(log(`${p.name} nimmt ${p.qty}× ${p.item} aus dem Gruppeninventar.`, 'logPartyGive', p));
+  ctx.post(
+    partyLog(`${p.name} nimmt ${p.qty}× ${p.item} aus dem Gruppeninventar.`, 'logPartyGive', p),
+  );
 }
 
 export function handleParty(ctx: PartyCtx, msg: PartyMessage): void {

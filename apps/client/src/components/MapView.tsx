@@ -37,6 +37,7 @@ import {
   floorsOf,
   isDirected,
   shapeCircle,
+  newLootInput,
 } from '@vtt/shared';
 import { assetUrl, withQuery } from '../lib/api';
 import { heightLabel } from '../lib/floors';
@@ -55,6 +56,8 @@ import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
 import { WallEditor } from './map/WallEditor';
 import { RegionLayer } from './map/RegionLayer';
+import { LootLayer } from './map/LootLayer';
+import { LootPanel } from './map/LootPanel';
 import { PinLayer } from './map/PinLayer';
 import { PinPanel } from './map/PinPanel';
 import { DoorLayer } from './map/DoorLayer';
@@ -179,6 +182,12 @@ class MapRenderer {
       if (sceneId && pin) send({ type: 'pin.save', sceneId, pin: { ...pin, x, y } });
     },
   });
+  private loot = new LootLayer({
+    open: (id) => useGame.getState().openLoot({ id }),
+    move: (id, x, y) => {
+      if (this.sceneId) send({ type: 'loot.set', sceneId: this.sceneId, id, x, y });
+    },
+  });
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
@@ -265,6 +274,7 @@ class MapRenderer {
       this.walls.root,
       this.doors.root,
       this.measureLayer.root,
+      this.loot.root,
       this.pins.root,
       this.lasso.root,
       this.align.root,
@@ -472,6 +482,8 @@ class MapRenderer {
     this.regions.sync(scene.regions ?? [], s.me?.role === 'gm', s.selectedRegionId, scene.gridSize);
     const openPinId = s.pinOpen && 'id' in s.pinOpen ? s.pinOpen.id : null;
     this.pins.sync(scene.pins ?? [], s.me?.role === 'gm', openPinId, scene.gridSize);
+    const openLootId = s.lootOpen && 'id' in s.lootOpen ? s.lootOpen.id : null;
+    this.loot.sync(scene.loot ?? [], s.me?.role === 'gm', openLootId, scene.gridSize);
     this.syncSignals(s, scene);
     this.fog.update(scene, s.me?.role === 'gm');
     const isGm = s.me?.role === 'gm';
@@ -494,11 +506,12 @@ class MapRenderer {
       s.mapTool === 'area-place' ||
       s.mapTool === 'grid-align' ||
       isDrawTool(s.mapTool);
-    const passive = blocking || s.mapTool === 'pin' ? 'none' : 'passive';
+    const passive = blocking || s.mapTool === 'pin' || s.mapTool === 'loot' ? 'none' : 'passive';
     this.tokenLayer.eventMode = passive;
     // Türgriffe ebenso: Zeichnen oder Nebel darüber darf keine Geheimtür aufdecken.
     this.doors.root.eventMode = editing ? 'passive' : passive;
     this.pins.setInteractive(!blocking);
+    this.loot.setInteractive(!blocking);
     this.app.canvas.style.cursor = blocking || s.mapTool === 'select' ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
   }
@@ -563,6 +576,7 @@ class MapRenderer {
     this.darkZones.clear();
     this.regions.clear();
     this.pins.clear();
+    this.loot.clear();
     this.fogEditor.cancel();
     this.walls.cancel();
     this.lasso.cancel();
@@ -752,6 +766,11 @@ class MapRenderer {
     if (e.button === 0 && tool === 'pin') {
       const p = this.world.toLocal(e.global);
       useGame.getState().openPin({ x: Math.round(p.x), y: Math.round(p.y) });
+      return;
+    }
+    if (e.button === 0 && tool === 'loot') {
+      const p = this.world.toLocal(e.global);
+      useGame.getState().openLoot({ draft: newLootInput(p.x, p.y) });
       return;
     }
     if (e.button === 0 && tool === 'grid-align') {
@@ -1292,7 +1311,7 @@ class MapRenderer {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
-    if (tool === 'pin' || tool === 'area-place' || tool === 'grid-align') {
+    if (tool === 'pin' || tool === 'loot' || tool === 'area-place' || tool === 'grid-align') {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -1455,6 +1474,7 @@ class MapRenderer {
     this.darkZones.destroy();
     this.regions.destroy();
     this.pins.destroy();
+    this.loot.destroy();
     this.weather.destroy();
     this.motes.destroy();
     const c = this.app.canvas;
@@ -1543,6 +1563,7 @@ function hintFor(
   if (tool === 'wall') return t('wallHint');
   if (tool === 'door') return t('doorHint');
   if (tool === 'pin') return t('pinHint');
+  if (tool === 'loot') return t('lootHint');
   if (tool === 'grid-align') return t('gridAlignHint');
   if (moving) return moving;
   if (tool === 'area-place') return t(aiming ? 'areaAiming' : 'areaPlacing');
@@ -1658,6 +1679,7 @@ export function MapView() {
       <LegendaryBar />
       <SelectedTokenChip />
       {scene && <PinPanel scene={scene} isGm={isGm} />}
+      {scene && <LootPanel scene={scene} isGm={isGm} />}
       <Dice3DOverlay />
       <CritFlash />
       <SceneCurtain />

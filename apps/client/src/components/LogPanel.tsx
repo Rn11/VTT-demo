@@ -2,7 +2,6 @@ import { useAllowed, useSpectator } from '../lib/rights';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   WHISPER_GM,
-  applyAdvantage,
   characterQuickRolls,
   type Advantage,
   type Message,
@@ -20,6 +19,7 @@ import {
 } from '@vtt/shared/dice';
 import { api, asViewer } from '../lib/api';
 import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
+import { sendRoll } from '../lib/rollMode';
 import { send } from '../lib/socket';
 import { sendChatInput } from '../lib/chatSend';
 import { macroDragProps } from '../lib/macroDrag';
@@ -191,6 +191,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
   const mine = useGame((s) =>
     s.me?.role === 'gm' ? m.authorId === 'gm' : m.authorId === s.me?.playerId,
   );
+  const mayRoll = useAllowed('dice');
   return (
     <li
       className={`msg msg-${m.kind}${m.hidden ? ' msg-hidden' : ''}${m.whisperTo ? ' msg-whisper' : ''}`}
@@ -210,7 +211,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           )}
         </span>
         <time>{time}</time>
-        {mine && m.kind === 'roll' && m.roll && (
+        {mine && mayRoll && m.kind === 'roll' && m.roll && (
           <button
             type="button"
             className="icon reroll"
@@ -386,7 +387,8 @@ export function LogPanel() {
   const [hidden, setHidden] = useState(false);
   const isGm = useGame((s) => s.me?.role === 'gm');
   const [asking, setAsking] = useState(false);
-  const [advantage, setAdvantage] = useState<Advantage>('normal');
+  const advantage = useGame((s) => s.rollMode);
+  const setAdvantage = useGame((s) => s.setRollMode);
   // Schnellwürfe samt Waffenangriffen aus dem Inventar.
   const sheet = useGame((s) => (speaker ? s.characters[speaker] : undefined));
   const quickRolls = sheet ? characterQuickRolls(sheet) : undefined;
@@ -410,9 +412,9 @@ export function LogPanel() {
     cost?: ActionCost,
   ) => {
     if (!expression.trim()) return;
-    const sent = send({
+    const sent = sendRoll({
       type: 'dice.roll',
-      expression: applyAdvantage(expression, advantage),
+      expression,
       label: fixedLabel ?? (label.trim() || undefined),
       hidden,
       as: speaker,
@@ -423,7 +425,6 @@ export function LogPanel() {
     });
     if (!sent) return;
     setLabel('');
-    setAdvantage('normal');
   };
 
   const onRoll = (e: FormEvent) => {

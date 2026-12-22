@@ -11,6 +11,9 @@ import { characterLevel } from './upcast';
 export const MAX_REWARD_RECIPIENTS = 20;
 export const MAX_REWARD_ITEMS = 30;
 export const MAX_REWARD_TOTAL = 10_000_000;
+export const MAX_REWARD_NOTE = 300;
+/** Ziel „Gruppe“ statt eines Charakters: Gruppenkasse bzw. Gruppeninventar (siehe party.ts). */
+export const PARTY_TARGET = 'party';
 const MAX_ITEM_QTY = 99_999;
 
 /** EP-Feld je Bogenvorlage (Systeme ohne EP fehlen). */
@@ -26,20 +29,25 @@ const id = z.string().min(1).max(64);
 const total = z.number().int().min(0).max(MAX_REWARD_TOTAL);
 
 export const rewardItemSchema = z.object({
+  /** Charakter oder `PARTY_TARGET`. */
   to: id,
   name: z.string().trim().min(1).max(80),
   qty: z.number().int().min(1).max(MAX_ITEM_QTY),
-  note: z.string().trim().max(500),
+  note: z.string().trim().max(MAX_REWARD_NOTE),
 });
 export type RewardItem = z.infer<typeof rewardItemSchema>;
 
 export const rewardMessages = [
-  /** Nur SL: EP und Münzen gleichmäßig auf `recipients` teilen, Beute einzeln vergeben. */
+  /**
+   * Nur SL: EP und Münzen gleichmäßig auf `recipients` teilen, Beute einzeln vergeben. Mit
+   * `coinsToParty` gehen die Münzen ungeteilt in die Gruppenkasse.
+   */
   z.object({
     type: z.literal('reward.grant'),
     recipients: z.array(id).min(1).max(MAX_REWARD_RECIPIENTS),
     xp: total,
     coins: total,
+    coinsToParty: z.boolean().optional(),
     items: z.array(rewardItemSchema).max(MAX_REWARD_ITEMS),
     lang: z.enum(['de', 'en']).optional(),
   }),
@@ -88,12 +96,27 @@ export function monsterXp(
   return m ? crXp(m[1]!) : null;
 }
 
-/** Gegenstand ins Inventar: gleichnamiger einfacher Gegenstand wird aufgestockt. */
-export function addLoot(items: readonly SheetItem[], loot: Omit<RewardItem, 'to'>): SheetItem[] {
+/**
+ * Einfacher Gegenstand, auf den `loot` gestapelt wird (-1 = keiner). Eine andere Notiz (z. B.
+ * „verflucht“) ergibt eine eigene Zeile, damit sie nicht verloren geht.
+ */
+export function stackIndex(
+  items: readonly SheetItem[],
+  loot: Pick<RewardItem, 'name' | 'note'>,
+): number {
   const key = loot.name.toLocaleLowerCase();
-  const i = items.findIndex(
-    (it) => it.kind === 'item' && !it.weapon && it.name.toLocaleLowerCase() === key,
+  return items.findIndex(
+    (it) =>
+      it.kind === 'item' &&
+      !it.weapon &&
+      it.name.toLocaleLowerCase() === key &&
+      (loot.note === '' || it.note === loot.note),
   );
+}
+
+/** Gegenstand ins Inventar: gleicher einfacher Gegenstand wird aufgestockt. */
+export function addLoot(items: readonly SheetItem[], loot: Omit<RewardItem, 'to'>): SheetItem[] {
+  const i = stackIndex(items, loot);
   if (i >= 0)
     return items.map((it, j) =>
       j === i ? { ...it, qty: Math.min(MAX_ITEM_QTY, it.qty + loot.qty) } : it,

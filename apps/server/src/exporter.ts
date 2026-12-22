@@ -41,6 +41,7 @@ import {
   normalizeDoor,
   DARK_ZONES_MAX,
   REGIONS_MAX,
+  LOOT_MAX,
   PINS_MAX,
   PARTY_COINS_MAX,
   PARTY_ITEMS_MAX,
@@ -52,6 +53,7 @@ import {
   sessionSchema,
   PLAYER_RIGHTS,
   normalizeRights,
+  lootSchema,
   pinSchema,
   parseDice,
   regionSchema,
@@ -85,6 +87,14 @@ import {
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
+import {
+  areasExport,
+  concentrationExport,
+  exportConcentration,
+  exportMacros,
+  importLive,
+  macrosExport,
+} from './exportLive';
 
 const wallCoord = z.number().min(-FOG_ALL).max(FOG_ALL);
 
@@ -195,6 +205,8 @@ const exportSchema = z.object({
           .array(pinSchema.extend({ id: z.string().min(1).max(64) }))
           .max(PINS_MAX)
           .optional(),
+        areas: areasExport,
+        loot: z.array(lootSchema).max(LOOT_MAX).optional(),
         level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
         sort: z.number().int(),
         layout: mapLayoutSchema.nullable().optional(),
@@ -243,6 +255,8 @@ const exportSchema = z.object({
         blindsight: z.number().min(0).max(LIGHT_MAX).optional(),
         tremorsense: z.number().min(0).max(LIGHT_MAX).optional(),
         truesight: z.number().min(0).max(LIGHT_MAX).optional(),
+        /** Auren der Figur. */
+        areas: areasExport,
       }),
     )
     .max(20000),
@@ -384,6 +398,10 @@ const exportSchema = z.object({
       }),
     )
     .max(5000),
+  /** Makroleiste der SL (ältere Exporte ohne). */
+  macros: macrosExport,
+  /** Konzentration auf laufende Flächen (ältere Exporte ohne). */
+  concentration: concentrationExport,
 });
 
 export type ExportData = z.infer<typeof exportSchema>;
@@ -515,6 +533,8 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       })),
     drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
+    macros: exportMacros(db, adventureId),
+    concentration: exportConcentration(db, adventureId, data),
   };
 }
 
@@ -678,7 +698,7 @@ export function insertAdventure(
     };
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, loot, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -713,6 +733,14 @@ export function insertAdventure(
         ),
         JSON.stringify(importRegions(s.id, s.regions ?? [], regionIds, remap)),
         JSON.stringify((s.pins ?? []).map((pin) => ({ ...pin, id: newId() }))),
+        JSON.stringify(
+          (s.loot ?? []).map((p) => ({
+            ...p,
+            id: newId(),
+            rev: 0,
+            items: p.items.map((it) => ({ ...it, id: newId() })),
+          })),
+        ),
         JSON.stringify(remapMood(s.mood ?? EMPTY_MOOD, remap)),
         s.layout ? JSON.stringify(s.layout) : null,
         s.level ? buildingId(s.level.building) : null,
@@ -866,6 +894,7 @@ export function insertAdventure(
       if (tokenId && characterId)
         db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(characterId, tokenId);
     }
+    importLive(db, advId, parsed, remap);
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(
       remap(parsed.adventure.activeSceneId),
       advId,

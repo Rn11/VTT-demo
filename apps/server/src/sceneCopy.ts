@@ -6,6 +6,7 @@ import {
   type Door,
   type Drawing,
   type Encounter,
+  type LootPile,
   type Pin,
   type Region,
   type Scene,
@@ -74,6 +75,7 @@ function copySceneRow(db: Db, advId: string, row: Row, name: string): string {
     doors: JSON.stringify(withNewIds(json<Door[]>(row.doors, []))),
     regions: JSON.stringify(copyRegions(json<Region[]>(row.regions, []))),
     pins: JSON.stringify(withNewIds(json<Pin[]>(row.pins, []))),
+    loot: JSON.stringify(withNewIds(json<LootPile[]>(row.loot, []))),
     dark_zones: JSON.stringify(withNewIds(zones)),
     areas: '[]',
   });

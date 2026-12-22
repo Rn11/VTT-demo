@@ -1,13 +1,20 @@
 import { t } from '../i18n';
 import { parseChatCommand } from './chatCommands';
+import { sendRoll } from './rollMode';
 import { send } from './socket';
 import { useGame } from './store';
 
 /**
  * Chat-Eingabe ausführen: Nachricht, Wurf (`/r`), Flüstern … oder Hinweis bei falschem Befehl.
+ * `useMode`: Würfe nehmen das gewählte Vorteil/Nachteil mit (Makros).
  * `whisper` = im Chatfeld gewählter Empfänger. Rückgabe: erledigt (Eingabefeld darf leer werden).
  */
-export function sendChatInput(input: string, speaker: string | null, whisper = ''): boolean {
+export function sendChatInput(
+  input: string,
+  speaker: string | null,
+  whisper = '',
+  useMode = false,
+): boolean {
   const { players, me, adventure, pushError } = useGame.getState();
   const cmd = parseChatCommand(
     input,
@@ -20,7 +27,7 @@ export function sendChatInput(input: string, speaker: string | null, whisper = '
   // Spieler bekommen vom Server „keine Berechtigung“.
   if (cmd.kind === 'pause') return send({ type: 'game.pause', paused: !adventure?.paused });
   if (cmd.kind === 'roll')
-    return send({
+    return (useMode ? sendRoll : send)({
       type: 'dice.roll',
       expression: cmd.expression,
       label: cmd.label,
