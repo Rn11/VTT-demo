@@ -214,6 +214,10 @@ const TEXTS = {
     'This adventure already has {max} players.',
   ],
   tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
+  tableResultGone: [
+    'Dieser Wurf ist nicht mehr da. Bitte neu würfeln.',
+    'This roll is gone. Please roll again.',
+  ],
   notAMonster: [
     'Nur Monster lassen sich auf die Karte setzen.',
     'Only monsters can be placed on the map.',

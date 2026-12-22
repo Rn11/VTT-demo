@@ -16,6 +16,7 @@ import type {
   Note,
   Player,
   RollTable,
+  TableProposal,
   Clock,
   Deck,
   Encounter,
@@ -157,7 +158,7 @@ export interface GameState {
   /** Handouts, die seit dem letzten Öffnen des Reiters neu sichtbar wurden. */
   unseenHandouts: string[];
   /** SL: offener Vorschlag aus einer Zufallstabelle (noch nicht übernommen). */
-  tableResult: { tableId: string; index: number; hidden: boolean } | null;
+  tableResult: TableProposal | null;
   /** Lokal: Szene, Reiter und weggeklickte Bühne der SL, solange sie die Spieleransicht zeigt. */
   gmPlace: Pick<GameState, 'viewSceneId' | 'sidebarTab' | 'stageDismissed'> | null;
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */

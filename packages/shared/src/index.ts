@@ -10,6 +10,8 @@ export * from './audio';
 export * from './sceneMood';
 export * from './combat';
 export * from './tables';
+export * from './tableImport';
+export * from './tableRows';
 export * from './measure';
 export * from './hex';
 export * from './errors';

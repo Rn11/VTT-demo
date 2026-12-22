@@ -403,8 +403,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
 120. **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
      Zustand mit Dauer, Falle einmalig oder wiederkehrend. (offen aus #87) `RE`
-121. **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
+121. ✓ **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
      Text/CSV, Ergebnis mit Bild. (Roll20, Foundry) `TA` `EX`
+     Umgesetzt: gewichtet nach Bereich oder mit eigenem Würfel („2W6“), `[Name]` = Untertabelle, Bild je Eintrag auch auf
+     der Ereigniskarte, Einfügen aus Tabellenkalkulation, CSV und nummeriertem Text. Offen: Einträge abhaken (ohne Zurücklegen).
 122. **[+] Klangbrett und Ton je Teilgruppe:** Kacheln für Geräusche mit Lautstärke, Farbe und Taste; bei aufgeteilter Gruppe
      hört jeder den Ton seiner Szene. Nach #94. (Owlbear DJinni, offen aus #94) `AU`
 123. **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und

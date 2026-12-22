@@ -15,6 +15,11 @@ import {
   MAX_ENCOUNTERS,
   encounterGroupsSchema,
   MAX_JOURNAL_ENTRIES,
+  MAX_ROW_LENGTH,
+  MAX_TABLE_DICE,
+  MAX_TABLE_NAME,
+  MAX_TABLE_ROWS,
+  isTableDice,
   folderName,
   JOURNAL_BODY_MAX,
   MAX_DECK_CARDS,
@@ -274,7 +279,13 @@ const exportSchema = z.object({
     .max(5000),
   rollTables: z
     .array(
-      z.object({ id: idS, name: z.string().max(80), rows: z.array(z.string().max(500)).max(200) }),
+      z.object({
+        id: idS,
+        name: z.string().max(MAX_TABLE_NAME),
+        rows: z.array(z.string().max(MAX_ROW_LENGTH)).max(MAX_TABLE_ROWS),
+        dice: z.string().max(MAX_TABLE_DICE).refine(isTableDice).default(''),
+        images: z.array(idS.nullable()).max(MAX_TABLE_ROWS).default([]),
+      }),
     )
     .max(1000)
     .default([]),
@@ -794,8 +805,16 @@ export function insertAdventure(
     }
     for (const rt of parsed.rollTables) {
       db.prepare(
-        'INSERT INTO roll_tables (id, adventure_id, name, rows, updated_at) VALUES (?, ?, ?, ?, ?)',
-      ).run(fresh(rt.id), advId, rt.name, JSON.stringify(rt.rows), now);
+        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(rt.id),
+        advId,
+        rt.name,
+        JSON.stringify(rt.rows),
+        rt.dice,
+        JSON.stringify(rt.images.map(remap)),
+        now,
+      );
     }
     for (const c of parsed.clocks) {
       db.prepare(
