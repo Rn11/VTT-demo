@@ -370,8 +370,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Owlbear Rodeo) `SP`
 113. **[+] Kontextmenü und Einfügen per Touch:** langes Drücken auf Figur oder Karte öffnet das Menü: Kopieren, Einfügen
      hier, Auswahl erweitern, Ping. (offen aus #96) `KA`
-114. **[+] Texte formatieren:** Handouts, Notizen, Pins und Tagebuch zeigen Überschriften, Listen, fett/kursiv, Tabellen
+114. ✓ **[+] Texte formatieren:** Handouts, Notizen, Pins und Tagebuch zeigen Überschriften, Listen, fett/kursiv, Tabellen
      (Markdown, kein rohes HTML) und SL-Vorlesekästen. (Foundry-Editor) `LI`
+     Umgesetzt: eigener kleiner Parser (`lib/markdown.ts`), Knöpfe über dem Textfeld, `>` = Vorlesekasten, auch auf der
+     Bühne. Links und Bilder im Text bewusst nicht.
 115. **[+] Beute auf der Karte:** Truhe oder besiegter NSC als Beutehaufen, SL gibt frei, Spieler nehmen in den Bogen; Kampfbeute
      und Münzen wahlweise direkt in die Gruppenkasse. (Owlbear Loot!, offen aus #91) `GR` `FI`
 116. **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),

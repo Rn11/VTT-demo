@@ -3,6 +3,7 @@ import type { Note } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FormattedField } from './FormattedField';
 import { FolderField, FolderList } from './Folders';
 import { useReveal, scrollToItem } from '../lib/reveal';
 import { Section, confirmDelete } from './ui';
@@ -32,12 +33,12 @@ function NoteEditor({ note, onMove }: { note: Note; onMove: (folder: string) => 
           onBlur={saveTitle}
           aria-label={t('title')}
         />
-        <textarea
+        <FormattedField
           rows={5}
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={setBody}
           onBlur={saveBody}
-          aria-label={t('text')}
+          label={t('text')}
         />
         <div className="row">
           <label className="inline">

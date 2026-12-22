@@ -301,9 +301,6 @@ label.check {
 .error-text {
   color: #e07a6c;
 }
-.pre {
-  white-space: pre-wrap;
-}
 .clamp {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -319,9 +316,103 @@ label.check {
   width: 80px !important;
 }
 
-.journal-text {
-  margin: 0;
+/* Formatierter Text (Handouts, Notizen, Kartennotizen, Tagebuch) */
+.md {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.md > :first-child,
+.read-aloud > :first-child {
+  margin-top: 0;
+}
+.md > :last-child,
+.read-aloud > :last-child {
+  margin-bottom: 0;
+}
+.md p,
+.md li {
   white-space: pre-wrap;
+}
+.md p,
+.md ul,
+.md ol,
+.md .md-table,
+.md .read-aloud {
+  margin: 0 0 8px;
+}
+.md li > ul,
+.md li > ol {
+  margin: 0;
+}
+.md ul,
+.md ol {
+  padding-left: 1.5em;
+}
+.md h3,
+.md h4,
+.md h5 {
+  margin: 12px 0 4px;
+  color: inherit;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.md h3 {
+  font-size: 1.3em;
+}
+.md h4 {
+  font-size: 1.15em;
+}
+.md h5 {
+  font-size: 1em;
+}
+.md hr {
+  border: 0;
+  border-top: 1px solid currentColor;
+  opacity: 0.35;
+  margin: 10px 0;
+}
+.md-table {
+  overflow-x: auto;
+}
+.md table {
+  border-collapse: collapse;
+  overflow-wrap: normal;
+}
+.md th,
+.md td {
+  padding: 3px 8px;
+  border: 1px solid var(--gold-lo);
+  text-align: left;
+  vertical-align: top;
+}
+.read-aloud {
+  padding: 8px 12px;
+  color: var(--parch-ink);
+  background: var(--parch);
+  border: 1px solid var(--gold-lo);
+  border-left: 4px solid var(--gold);
+  border-radius: 4px;
+}
+.handout-view .read-aloud {
+  background: rgba(201, 162, 74, 0.2);
+}
+.md-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.md-field > textarea,
+.md-field > .md {
+  width: 100%;
+}
+.md-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.md-tools .small {
+  min-width: 30px;
 }
 
 .badge {
@@ -493,6 +584,34 @@ label.check {
   flex-wrap: wrap;
   position: relative;
   z-index: 2;
+}
+/* Breite Fenster: eine Zeile; viele Teilnehmer brechen in ihrer eigenen Liste um. */
+@media (min-width: 1101px) {
+  .topbar {
+    flex-wrap: nowrap;
+  }
+  .topbar > button,
+  .topbar > .more-menu {
+    flex: none;
+    white-space: nowrap;
+  }
+  .topbar .adv-name,
+  .topbar .scene-live {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+/* Mittlere Breite: nur Symbole, damit die Namen der Mitspieler Platz haben. */
+@media (min-width: 1101px) and (max-width: 1600px) {
+  .topbar .wide-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .topbar > strong {
   font-family: var(--font-title);
@@ -3551,16 +3670,11 @@ button {
   gap: 8px;
   align-items: center;
 }
-.pin-panel strong {
+.pin-panel header strong {
   color: var(--gold-hi);
 }
 .pin-panel textarea {
   resize: vertical;
-}
-.pin-text {
-  margin: 0;
-  white-space: pre-wrap;
-  line-height: 1.45;
 }
 @keyframes pin-in {
   from {
@@ -3698,16 +3812,19 @@ button {
   text-align: center;
   max-width: 70ch;
 }
-.stage-figure figcaption strong {
+.stage-figure figcaption > strong {
   font-family: var(--font-title);
   font-size: clamp(1.2rem, 3vw, 2rem);
   letter-spacing: 0.06em;
   color: var(--gold-hi);
 }
-.stage-figure figcaption p {
+.stage-figure figcaption .md {
   margin: 6px 0 0;
   max-height: 20vh;
   overflow: auto;
+}
+.stage-figure figcaption :is(ul, ol, table, .read-aloud) {
+  text-align: left;
 }
 .stage-foot {
   display: flex;

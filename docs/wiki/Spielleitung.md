@@ -384,6 +384,23 @@ Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
 3. Mit „Gehört zu Szene“ bindest du eine Notiz an eine Szene, „Ganzes Abenteuer“ gilt für alle. Notizen der gerade bearbeiteten Szene stehen oben.
 4. **Löschen** entfernt die Notiz.
 
+### Texte formatieren
+
+Handouts, Notizen, Kartennotizen und Tagebuch zeigen Formatierung. **Bearbeiten** öffnet das Textfeld mit Knöpfen
+darüber, **Vorschau** zeigt das Ergebnis. Du kannst die Zeichen auch selbst tippen:
+
+| Eingabe                                     | Ergebnis                                     |
+| ------------------------------------------- | -------------------------------------------- |
+| `# Titel`, `## Titel`, `### Titel`          | Überschrift                                  |
+| `**fett**`, `*kursiv*`                      | **fett**, _kursiv_                           |
+| `- Punkt`, `1. Punkt`                       | Liste, Unterpunkt mit zwei Leerzeichen davor |
+| `> Text`                                    | Vorlesekasten                                |
+| `---`                                       | Trennlinie                                   |
+| `\| A \| B \|`, darunter `\| --- \| --- \|` | Tabelle                                      |
+
+Der **Vorlesekasten** hebt Text zum Vorlesen auf Pergament hervor. In einem Handout sehen ihn auch die Spieler: Er ist
+kein Versteck. HTML, Links und Bilder im Text bleiben normaler Text. Ein `\` davor zeigt ein Zeichen unverändert (`\*`).
+
 ### Ordner
 
 Handouts (unter **Bearbeiten**) und Notizen haben ein Feld **Ordner**: vorhandenen wählen oder neuen Namen eintippen,
