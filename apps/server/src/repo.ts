@@ -48,6 +48,7 @@ import type {
   GameTime,
   PartyStash,
   Session,
+  SessionPoll,
   OwnRights,
   PlayerRights,
   SceneAudioMap,
@@ -69,6 +70,8 @@ import {
   normalizeMood,
   normalizeParty,
   normalizeSession,
+  normalizeSessionPoll,
+  upcomingSession,
   normalizeOwnRights,
   normalizeRights,
   upgradeAudio,
@@ -106,6 +109,7 @@ export interface AdventureRow {
   calendar: CalendarData;
   party: PartyStash;
   schedule: Session | null;
+  sessionPoll: SessionPoll | null;
   rights: PlayerRights;
   paused: boolean;
 }
@@ -124,7 +128,8 @@ export function toAdventureRow(r: Row): AdventureRow {
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     calendar: normalizeCalendar(parseJson<unknown>(r.calendar, null)),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
-    schedule: normalizeSession(parseJson<unknown>(r.schedule, null)),
+    schedule: upcomingSession(normalizeSession(parseJson<unknown>(r.schedule, null)), Date.now()),
+    sessionPoll: normalizeSessionPoll(parseJson<unknown>(r.session_poll, null)),
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
     paused: Boolean(r.paused),
   };

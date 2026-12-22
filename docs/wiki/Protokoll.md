@@ -103,10 +103,16 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `loot.set`             | C→S      | SL      | Beute verschieben oder freigeben (`state`: `hidden`/`closed`/`open`)                                                                                     |
 | `loot.remove`          | C→S      | SL      | Beute löschen                                                                                                                                            |
 | `loot.take`            | C→S      | SL+S    | aus offener Beute nehmen (`all`/`coins`/`item`), Ziel: eigener Charakter oder `party`; Spieler nur auf ihrer Szene                                       |
-| `schedule.set`         | C→S      | SL      | Nächste Sitzung setzen/ändern; neuer Beginn setzt Antworten zurück                                                                                       |
+| `schedule.set`         | C→S      | SL      | Nächste Sitzung setzen/ändern; neuer Beginn setzt Antworten zurück; `repeat` = Serie, `once` = nur diesen Termin verschieben                             |
 | `schedule.clear`       | C→S      | SL      | Termin streichen                                                                                                                                         |
 | `schedule.answer`      | C→S      | Spieler | Eigene Antwort (`yes`/`maybe`/`no`), `at` = gesehener Termin                                                                                             |
+| `schedule.skip`        | C→S      | SL      | Diesen Termin der Serie ausfallen lassen, `at` = gesehener Termin                                                                                        |
+| `schedule.poll.set`    | C→S      | SL      | Terminabstimmung starten/ändern (2–5 Zeitpunkte); Stimmen gebliebener Vorschläge bleiben                                                                 |
+| `schedule.poll.vote`   | C→S      | Spieler | Eigene Stimme zu Vorschlag `at`                                                                                                                          |
+| `schedule.poll.pick`   | C→S      | SL      | Vorschlag als nächste Sitzung übernehmen, Stimmen werden Antworten                                                                                       |
+| `schedule.poll.clear`  | C→S      | SL      | Abstimmung verwerfen                                                                                                                                     |
 | `schedule`             | S→C      | alle    | Termin samt Antworten (`null` = keiner)                                                                                                                  |
+| `schedule.poll`        | S→C      | alle    | Abstimmung samt Stimmen (`null` = keine)                                                                                                                 |
 | `calendar.set`         | C→S      | SL      | Kalender der Spielwelt einrichten (`null` = nur Tage zählen, Einträge bleiben)                                                                           |
 | `calendar.saveEvent`   | C→S      | SL      | Eintrag anlegen (ohne `id`) oder ändern                                                                                                                  |
 | `calendar.deleteEvent` | C→S      | SL      | Eintrag löschen                                                                                                                                          |
