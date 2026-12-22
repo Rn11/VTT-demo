@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Character, SheetItem } from './types';
 import { crXp } from './encounters';
 import { characterLevel } from './upcast';
+import { hasCharges, itemStats, sameStats, type ItemStats } from './sheet-item';
 
 /**
  * Belohnung nach dem Kampf: Die Spielleitung verteilt Erfahrungspunkte und Münzen gleichmäßig
@@ -98,24 +99,30 @@ export function monsterXp(
 
 /**
  * Einfacher Gegenstand, auf den `loot` gestapelt wird (-1 = keiner). Eine andere Notiz (z. B.
- * „verflucht“) ergibt eine eigene Zeile, damit sie nicht verloren geht.
+ * „verflucht“) ergibt eine eigene Zeile, damit sie nicht verloren geht. Mit `stats` (aus einem
+ * Bogen) müssen auch die Werte gleich sein; ohne ist der Gegenstand nur dem Namen nach bekannt.
  */
 export function stackIndex(
   items: readonly SheetItem[],
-  loot: Pick<RewardItem, 'name' | 'note'>,
+  loot: Pick<RewardItem, 'name' | 'note'> & { stats?: ItemStats },
 ): number {
+  const { stats } = loot;
+  if (hasCharges(stats)) return -1;
   const key = loot.name.toLocaleLowerCase();
   return items.findIndex(
     (it) =>
       it.kind === 'item' &&
-      !it.weapon &&
+      (stats ? !it.equipped && !it.attuned && sameStats(itemStats(it), stats) : !it.weapon) &&
       it.name.toLocaleLowerCase() === key &&
-      (loot.note === '' || it.note === loot.note),
+      ((loot.note === '' && !stats) || it.note === loot.note),
   );
 }
 
 /** Gegenstand ins Inventar: gleicher einfacher Gegenstand wird aufgestockt. */
-export function addLoot(items: readonly SheetItem[], loot: Omit<RewardItem, 'to'>): SheetItem[] {
+export function addLoot(
+  items: readonly SheetItem[],
+  loot: Omit<RewardItem, 'to'> & { stats?: ItemStats },
+): SheetItem[] {
   const i = stackIndex(items, loot);
   if (i >= 0)
     return items.map((it, j) =>
@@ -131,6 +138,7 @@ export function addLoot(items: readonly SheetItem[], loot: Omit<RewardItem, 'to'
       roll: '',
       uses: null,
       usesMax: null,
+      ...loot.stats,
     },
   ];
 }
