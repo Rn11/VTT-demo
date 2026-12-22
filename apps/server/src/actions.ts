@@ -131,12 +131,8 @@ import { handleClock, type ClockMessage } from './clocks';
 import { advanceTime, handleTime, type TimeMessage } from './gametime';
 import { carryTorch, handleTorch, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
-<<<<<<< HEAD
 import { arriveDue, handleEncounter, type EncounterCtx, type EncounterMessage } from './encounters';
-=======
-import { handleEncounter, type EncounterMessage } from './encounters';
 import { handlePrefab, type PrefabMessage } from './prefabs';
->>>>>>> origin/main
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
