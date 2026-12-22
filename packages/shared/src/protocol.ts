@@ -14,6 +14,7 @@ import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
 import { areaCastShape, areaMoveMessage, areaRemoveMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
+import { formMessages } from './forms';
 import { PDF_MAX_PAGES } from './pdf';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
@@ -67,6 +68,7 @@ import { partyMessages } from './party';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
+import { sessionPollMessages } from './sessionPoll';
 import { macroMessages } from './macros';
 import { soundboardMessages } from './soundboard';
 import { GRID_OFFSET_MAX, GRID_SIZE_MAX, GRID_SIZE_MIN } from './grid';
@@ -517,6 +519,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   /** Begleiter-Bogen samt Figuren entfernen (Besitzer oder SL). */
   z.object({ type: z.literal('companion.remove'), id }),
+  // Gestalt wechseln (Tiergestalt, Verwandlung, siehe forms.ts)
+  ...formMessages,
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({
     type: z.literal('save.roll'),
@@ -658,6 +662,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...floorMessages,
   // Terminplanung (SL setzt, Spieler antworten, siehe schedule.ts)
   ...scheduleMessages,
+  ...sessionPollMessages,
   // Makroleiste (jede Person ihre eigene, siehe macros.ts)
   ...macroMessages,
   ...darkZoneMessages,
@@ -700,6 +705,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'summon.dismiss',
   'companion.add',
   'companion.remove',
+  'form.take',
+  'form.end',
   'save.roll',
   'check.roll',
   'death.save',
@@ -728,6 +735,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.give',
   'loot.take',
   'schedule.answer',
+  'schedule.poll.vote',
   'macro.set',
   'macro.swap',
 ]);

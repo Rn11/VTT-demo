@@ -3,6 +3,7 @@ import type {
   Asset,
   AudioState,
   Character,
+  CharacterForm,
   Combat,
   Condition,
   TokenBuff,
@@ -47,12 +48,14 @@ import type {
   GameTime,
   PartyStash,
   Session,
+  SessionPoll,
   OwnRights,
   PlayerRights,
   SceneAudioMap,
   SoundTile,
 } from '@vtt/shared';
 import {
+  fieldNumber,
   compendiumDataSchema,
   EMPTY_COMBAT,
   EMPTY_FOG,
@@ -67,6 +70,8 @@ import {
   normalizeMood,
   normalizeParty,
   normalizeSession,
+  normalizeSessionPoll,
+  upcomingSession,
   normalizeOwnRights,
   normalizeRights,
   upgradeAudio,
@@ -104,6 +109,7 @@ export interface AdventureRow {
   calendar: CalendarData;
   party: PartyStash;
   schedule: Session | null;
+  sessionPoll: SessionPoll | null;
   rights: PlayerRights;
   paused: boolean;
 }
@@ -122,7 +128,8 @@ export function toAdventureRow(r: Row): AdventureRow {
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     calendar: normalizeCalendar(parseJson<unknown>(r.calendar, null)),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
-    schedule: normalizeSession(parseJson<unknown>(r.schedule, null)),
+    schedule: upcomingSession(normalizeSession(parseJson<unknown>(r.schedule, null)), Date.now()),
+    sessionPoll: normalizeSessionPoll(parseJson<unknown>(r.session_poll, null)),
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
     paused: Boolean(r.paused),
   };
@@ -277,7 +284,26 @@ export const toCharacter = (r: Row): Character => ({
   ownerPlayerId: strOrNull(r.owner_player_id),
   ...(r.companion_of ? { companionOf: str(r.companion_of) } : {}),
   ...(r.portrait ? { portrait: str(r.portrait) } : {}),
+  ...formField(r.form),
 });
+
+/** Gestalt ohne den gemerkten eigenen Bogen (der bleibt auf dem Server). */
+function formField(raw: unknown): { form?: CharacterForm } {
+  const f = parseJson<
+    (Omit<CharacterForm, 'hp' | 'hpMax'> & { saved: { values: Record<string, unknown> } }) | null
+  >(raw, null);
+  if (!f) return {};
+  const { hp, hpMax } = f.saved.values;
+  return {
+    form: {
+      mode: f.mode,
+      entryId: f.entryId,
+      name: f.name,
+      hp: fieldNumber(hp),
+      hpMax: fieldNumber(hpMax),
+    },
+  };
+}
 
 export const toClock = (r: Row): Clock => ({
   id: str(r.id),

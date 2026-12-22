@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   calendar TEXT NOT NULL DEFAULT '{}',
   party TEXT NOT NULL DEFAULT '{}',
   schedule TEXT NOT NULL DEFAULT 'null',
+  session_poll TEXT NOT NULL DEFAULT 'null',
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS players (
@@ -306,12 +307,16 @@ function migrate(db: Db): void {
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
   // Eigenes Porträt (portrait.ts).
   ensureColumn(db, 'characters', 'portrait', 'portrait TEXT');
+  // Angenommene Gestalt samt eigenem Bogen, eigenes Aussehen der Figur (forms.ts).
+  ensureColumn(db, 'characters', 'form', 'form TEXT');
+  ensureColumn(db, 'tokens', 'own_look', 'own_look TEXT');
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
   // Kalender der Spielwelt samt Einträgen (calendar.ts).
   ensureColumn(db, 'adventures', 'calendar', "calendar TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
+  ensureColumn(db, 'adventures', 'session_poll', "session_poll TEXT NOT NULL DEFAULT 'null'");
   // Rechte der Spieler und Zuschauer (rights.ts).
   ensureColumn(db, 'adventures', 'player_rights', "player_rights TEXT NOT NULL DEFAULT '{}'");
   // Spiel angehalten (pause.ts).

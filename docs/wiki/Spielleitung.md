@@ -614,6 +614,8 @@ Wichtig: Spieler sehen nur Charaktere, die einem Spieler zugewiesen sind. NSC-B�
 Reiter **Gruppe**: Übersicht aller Spielercharaktere (TP, RK, passive Wahrnehmung, Zustände, Erschöpfung, Zauberplätze, Trefferwürfel, Münzen), dazu Gruppenkasse und Gruppeninventar. Spieler sehen und bearbeiten Kasse und Inventar ebenfalls.
 
 - **Nächste Sitzung:** **Termin planen** (Beginn in deiner Ortszeit, Dauer, Titel, Hinweis). Spieler sagen zu oder ab, du siehst die Antworten. Ein neuer Beginn setzt die Antworten zurück; **Absagen** löscht den Termin. Beim Export wandert er ohne Antworten mit.
+- **Terminserie:** unter **Wiederholung** „jede Woche“ oder „jede zweite Woche“ wählen. Nach jeder Sitzung steht von selbst die nächste an, zur selben Ortszeit und mit neuen Antworten. **Fällt aus** überspringt einen Termin, **Serie beenden** löscht alles. Beim Verschieben entscheidest du, ob nur dieser Termin oder die ganze Serie umzieht.
+- **Abstimmung starten:** zwei bis fünf Zeitpunkte vorschlagen, Spieler stimmen über jeden ab. „beste Wahl“ markiert den Vorschlag mit den meisten Zusagen; **Übernehmen** macht einen Vorschlag zur nächsten Sitzung, die Stimmen werden zu Antworten. Eine laufende Serie geht danach am gewohnten Tag weiter. Die Abstimmung wird nicht exportiert.
 - **Einzahlen/Entnehmen** mit „ohne Bogen“ ändert nur die Kasse, mit einem Charakter wandern die Münzen vom bzw. in dessen Bogen.
 - **Gleichmäßig verteilen** teilt die ganze Kasse auf alle Spielercharaktere (Rest an die ersten, alphabetisch).
 - Kasse und Inventar wandern mit Export/Import.

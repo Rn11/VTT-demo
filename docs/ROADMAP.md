@@ -425,8 +425,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Anzahl, SL kann es entfernen. Mit `security-reviewer`. (offen aus #97) `FI` `BO`
      Umgesetzt: Feld `portrait` am Charakter, ein Bild je Bogen (2 MB, 512 px, ohne Metadaten), gilt auch für verknüpfte
      Figuren ohne eigenes SL-Bild; Besitzer und SL ändern oder entfernen es.
-124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
+124. ✓ **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
+     Umgesetzt (D&D 5e): Abschnitt „Gestalt wechseln“ im Bogen. Tiergestalt behält Geist, Übungen und Merkmale (HG nach
+     Druidenstufe), Verwandlung ersetzt alles; SL jedes Monster. Offen: Dauer und Ende mit der Konzentration des Wirkers.
 125. ✓ **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
      gezeichnet, unter 1 s, abschaltbar, aus bei „Weniger Bewegung“. (Owlbear Embers, Foundry Sequencer) `KA`
      Umgesetzt: zehn Schadensarten und Heilung auf Figuren (Treffer, Rettungswurf, gestiegene TP), dazu frisch gewirkte
@@ -447,8 +449,11 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Export und Einladen, jederzeit entziehbar. Mit `security-reviewer`, nach #112. (Roll20 Invite as GM) `SP` `SI`
      Umgesetzt: „Weitere Spielleitung“ im Reiter „Spieler“ (`co_gms`), ohne Konto, Link gilt 7 Tage, höchstens fünf, eigene
      Makroleiste. Auch Umbenennen, Kopieren und Bibliothek bleiben beim Besitzer. Offen: Zugang auf ein zweites Gerät mitnehmen.
-131. **[+] Terminserie und Abstimmung:** wiederkehrender Termin (jede/jede zweite Woche), bis zu fünf Vorschläge zur Abstimmung,
+131. ✓ **[+] Terminserie und Abstimmung:** wiederkehrender Termin (jede/jede zweite Woche), bis zu fünf Vorschläge zur Abstimmung,
      SL übernimmt den besten. (offen aus #102) `GR`
+     Umgesetzt: Serie rückt nach jeder Sitzung von selbst weiter (Ortszeit der SL, auch nach der Zeitumstellung), einzelne
+     Termine verschieben oder ausfallen lassen; Stimmen je Vorschlag werden beim Übernehmen zu Antworten. Offen:
+     Kalenderdatei enthält nur den nächsten Termin, nicht die ganze Serie.
 132. **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
 
 ### Parallel bauen

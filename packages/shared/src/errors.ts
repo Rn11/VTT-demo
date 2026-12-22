@@ -294,6 +294,11 @@ const TEXTS = {
     'Die Gruppe hat keine Spielercharaktere.',
     'The party has no player characters.',
   ],
+  sessionNoRepeat: ['Dieser Termin wiederholt sich nicht.', 'This session does not repeat.'],
+  sessionPollChanged: [
+    'Dieser Vorschlag steht nicht mehr zur Wahl.',
+    'This proposal is no longer up for a vote.',
+  ],
   sessionPast: ['Der Termin liegt in der Vergangenheit.', 'That date is in the past.'],
   sessionChanged: [
     'Der Termin wurde gerade verschoben. Bitte neu antworten.',
@@ -357,6 +362,17 @@ const TEXTS = {
   tooManySummons: ['Zu viele beschworene Figuren.', 'Too many summoned tokens.'],
   notASummon: ['Das ist keine beschworene Figur.', 'This is not a summoned token.'],
   tooManyCompanions: ['Zu viele Begleiter an diesem Bogen.', 'Too many companions on this sheet.'],
+  formNotAllowed: [
+    'Diese Gestalt kann der Charakter nicht annehmen.',
+    'This character cannot take that form.',
+  ],
+  formUnsupported: [
+    'Gestalten gibt es nur für D&D-5e-Bögen.',
+    'Forms are only available for D&D 5e sheets.',
+  ],
+  formActive: ['Bitte erst zurückverwandeln.', 'Please change back first.'],
+  formDown: ['Mit 0 TP ist kein Gestaltwechsel möglich.', 'You cannot change form at 0 HP.'],
+  formNone: ['Der Charakter hat schon seine eigene Gestalt.', 'This character is not transformed.'],
   tooManyActions: ['Zu viele Aktionen auf einmal.', 'Too many actions at once.'],
   invalidMessage: ['Ungültige Nachricht.', 'Invalid message.'],
   invalidInput: ['Ungültige Eingabe.', 'Invalid input.'],

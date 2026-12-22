@@ -127,7 +127,7 @@ function giveEntry(ctx: CompendiumCtx, msg: GiveMessage): void {
 }
 
 /** Bild des Abenteuers oder null (gelöschte/fremde Bilder fallen still weg). */
-function validImageOf(db: Db, advId: string, assetId: string | null): string | null {
+export function validImageOf(db: Db, advId: string, assetId: string | null): string | null {
   if (!assetId) return null;
   const a = getAssetRow(db, assetId);
   return a && a.adventureId === advId && a.kind === 'image' ? assetId : null;
