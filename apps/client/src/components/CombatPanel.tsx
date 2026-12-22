@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { isOnTurn, turnUnits, type Combatant, type Token } from '@vtt/shared';
-import { CONDITION_ICONS } from './map/conditions';
+import { ConditionChip } from './ConditionChip';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
 import { isOwn } from '../lib/ownTurn';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
-import { t, type TextKey } from '../i18n';
+import { t } from '../i18n';
 import { Section } from './ui';
 import { Icon } from './Icon';
 import { TurnRolls } from './TurnRolls';
@@ -207,8 +207,13 @@ function CombatantRow({ c, current, grouped = false }: RowProps) {
               title={e.save ? t('effectSaveHint', { dc: e.save.dc }) : t('effectHelp')}
               data-testid="effect-chip"
             >
-              {e.condition ? CONDITION_ICONS[e.condition] : <Icon name="sparkle" />} {e.name}
-              {e.condition && ` (${t(`cond_${e.condition}` as TextKey)})`}
+              {!e.condition && <Icon name="sparkle" />} {e.name}
+              {e.condition && (
+                <>
+                  {' '}
+                  <ConditionChip condition={e.condition} />
+                </>
+              )}
               {e.save && ` 🛡${e.save.dc}`}{' '}
               <span className="left">{t('effectLeft', { n: e.rounds })}</span>
               {isGm && (

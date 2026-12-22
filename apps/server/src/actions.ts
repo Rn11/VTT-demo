@@ -1,4 +1,5 @@
 import { withHistory } from './history';
+import { settleDaylight } from './daylight';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
 import {
@@ -162,6 +163,7 @@ import {
   type AreaHit,
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
+import { handleOffer, refreshOffers, type OfferMessage } from './offers';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
 import { handleCalendar, type CalendarMessage } from './calendar';
@@ -1121,6 +1123,12 @@ function runAction(
     return;
   }
 
+  if (msg.type.startsWith('item.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleOffer({ db, rooms, advId, viewer: conn.viewer, post }, msg as OfferMessage);
+    return;
+  }
+
   if (msg.type.startsWith('party.') && msg.type !== 'party.rest') {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleParty({ db, rooms, advId, viewer: conn.viewer, post }, msg as PartyMessage);
@@ -1313,6 +1321,8 @@ function runAction(
         grid_distance: msg.gridDistance,
         grid_unit: msg.gridUnit,
         darkness: msg.darkness,
+        // Von Hand gestellte Dunkelheit löst die Szene von der Spielzeit.
+        daylight: bool(msg.daylight ?? (msg.darkness === undefined ? undefined : false)),
         weather: msg.weather,
         particles: msg.particles,
       };
@@ -1330,6 +1340,7 @@ function runAction(
         }
       }
       update(db, 'scenes', msg.id, fields);
+      if (msg.daylight) settleDaylight(db, advId);
       rooms.broadcastEntity(advId, 'scene', scene(msg.id));
       return;
     }
@@ -2022,6 +2033,7 @@ function runAction(
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
+      if (c.ownerPlayerId !== after.ownerPlayerId) refreshOffers({ db, rooms, advId });
       announceLuck(conditionCtxOf(ctx), c, after);
       if (
         msg.conditions ||
@@ -2135,6 +2147,7 @@ function runAction(
       for (const t of linked) rooms.broadcastEntity(advId, 'token', token(t.id));
       db.prepare('DELETE FROM characters WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'character', msg.id);
+      refreshOffers({ db, rooms, advId });
       releasePortrait({ db, rooms, advId }, portrait);
       return;
     }
@@ -2225,6 +2238,7 @@ function runAction(
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
       dropAnswer({ db, rooms, advId }, pid);
+      refreshOffers({ db, rooms, advId });
       refreshSceneAudio({ db, rooms, advId });
       rooms.closeWhere(
         advId,

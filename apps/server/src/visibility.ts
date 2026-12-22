@@ -32,6 +32,8 @@ import {
   publicDarkZone,
   playerRegions,
   playerLoot,
+  offersFor,
+  type ItemOffer,
   playerProps,
   playerLights,
   playerPins,
@@ -217,7 +219,8 @@ export function visibleEntity<K extends EntityKind>(
     }
     case 'scene': {
       // Dass es weitere Stockwerke gibt (Keller!), bleibt SL-Wissen.
-      const { level: _level, ...sc } = item as EntityMap['scene'];
+      // Ebenso, ob das Licht der (womöglich verdeckten) Spielzeit folgt.
+      const { level: _level, daylight: _daylight, ...sc } = item as EntityMap['scene'];
       if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
       // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.
@@ -623,12 +626,26 @@ export function buildSnapshot(
         : calendarForPlayer(data.adventure.calendar, data.adventure.time.shown),
     // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.
     party: data.adventure.party,
+    offers: visibleOffers(viewer, data.adventure.offers, data.characters),
     // Termin und Antworten: alle am Tisch sehen dasselbe.
     schedule: data.adventure.schedule,
     sessionPoll: data.adventure.sessionPoll,
     online,
     serverTime: now,
   };
+}
+
+/** Angebote gehen nur Geber und Empfänger etwas an; die SL gibt direkt und braucht keine. */
+export function visibleOffers(
+  viewer: Viewer,
+  offers: readonly ItemOffer[],
+  characters: readonly Pick<Character, 'id' | 'ownerPlayerId'>[],
+): ItemOffer[] {
+  if (viewer.role === 'gm') return [];
+  const owners = new Map(characters.map((c) => [c.id, c.ownerPlayerId]));
+  // Fehlt einer der beiden (gelöscht, jetzt NSC), gilt das Angebot nicht mehr.
+  const open = offers.filter((o) => owners.get(o.fromId) && owners.get(o.toId));
+  return offersFor(open, viewer.playerId, (id) => owners.get(id) ?? null);
 }
 
 /** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */

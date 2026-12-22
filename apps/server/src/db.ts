@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   game_time TEXT NOT NULL DEFAULT '{}',
   calendar TEXT NOT NULL DEFAULT '{}',
   party TEXT NOT NULL DEFAULT '{}',
+  item_offers TEXT NOT NULL DEFAULT '[]',
   schedule TEXT NOT NULL DEFAULT 'null',
   session_poll TEXT NOT NULL DEFAULT 'null',
   created_at INTEGER NOT NULL
@@ -304,6 +305,7 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'mood', "mood TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
+  ensureColumn(db, 'scenes', 'daylight', 'daylight INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
   // Abbrennende Lichtquelle (torches.ts).
   ensureColumn(db, 'tokens', 'burn', 'burn TEXT');
@@ -329,6 +331,8 @@ function migrate(db: Db): void {
   // Kalender der Spielwelt samt Einträgen (calendar.ts).
   ensureColumn(db, 'adventures', 'calendar', "calendar TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
+  // Offene Angebote zwischen Charakteren (offers.ts).
+  ensureColumn(db, 'adventures', 'item_offers', "item_offers TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
   ensureColumn(db, 'adventures', 'session_poll', "session_poll TEXT NOT NULL DEFAULT 'null'");
   // Rechte der Spieler und Zuschauer (rights.ts).

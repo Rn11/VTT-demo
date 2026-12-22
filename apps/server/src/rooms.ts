@@ -51,6 +51,7 @@ import {
   visibleCombat,
   visibleEntity,
   visibleMessage,
+  visibleOffers,
   playerSceneOf,
   splitVisibilityContext,
   type Viewer,
@@ -588,6 +589,20 @@ export class Rooms {
   /** Gruppenkasse/-inventar: alle am Tisch sehen dasselbe. */
   broadcastParty(adventureId: string, party: PartyStash): void {
     for (const c of this.connections(adventureId)) this.send(c, { type: 'party', state: party });
+  }
+
+  /** Offene Angebote: jeder Spieler nur seine (als Geber oder Empfänger). */
+  broadcastOffers(adventureId: string): void {
+    const row = getAdventure(this.db, adventureId);
+    if (!row) return;
+    const owners = (
+      this.db
+        .prepare('SELECT id, owner_player_id FROM characters WHERE adventure_id = ?')
+        .all(adventureId) as { id: string; owner_player_id: string | null }[]
+    ).map((r) => ({ id: r.id, ownerPlayerId: r.owner_player_id }));
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'player')
+        this.send(c, { type: 'offers', state: visibleOffers(c.viewer, row.offers, owners) });
   }
 
   /** Nächste Sitzung mit Antworten: alle am Tisch sehen dasselbe. */

@@ -110,6 +110,7 @@ Reiter **Gruppe**: alle Spielercharaktere auf einen Blick (TP-Balken, RK, passiv
 - **Abstimmung über den Termin:** Hat die SL mehrere Zeitpunkte vorgeschlagen, zu jedem **Zusage**, **Vielleicht** oder **Absage** wählen. Alle sehen die Stimmen; der übernommene Vorschlag wird die nächste Sitzung.
 - **Gruppenkasse:** Anzahl eintragen, eigenen Charakter wählen, **Einzahlen** (Münzen aus dem Bogen) oder **Entnehmen** (Münzen in den Bogen).
 - **Gruppeninventar:** Gegenstand mit Anzahl und Notiz **Hinzufügen**; **1 nehmen** legt ein Stück in den Bogen des gewählten eigenen Charakters.
+- **Weitergeben:** 🎁 am Gegenstand im eigenen Bogen, dann **Gruppe** oder einen Charakter und die Anzahl wählen. An die Gruppe und eigene Charaktere geht es sofort, an andere als Angebot: Der Gegenstand bleibt bei dir, bis der andere im Reiter **Gruppe** **Annehmen** wählt; bis dahin kannst du **Zurückziehen**. Waffen-, Rüstungs-, Magie- und Zauberwerte samt Ladungen wandern mit. Angelegt oder eingestimmt ist der Gegenstand beim neuen Besitzer nicht.
 - **Beute auf der Karte:** Truhe, Sack oder Besiegten anklicken, unter **Für** den eigenen Charakter oder **Gruppe** wählen, dann **Nehmen** oder **Alles nehmen**. Verschlossenes gibt erst die SL frei.
 - Ein- und Auszahlungen und Entnahmen stehen im Protokoll.
 
@@ -147,7 +148,16 @@ Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, f�
 ## Suche
 
 **Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Bögen, aufgedeckte Handouts und Kartennotizen, Tagebuch,
-Gegenstände und Zauber. **Enter** oder Antippen springt zum Treffer.
+Gegenstände, Zauber und die Regelhilfe. **Enter** oder Antippen springt zum Treffer.
+
+## Regelhilfe
+
+**Mehr** (drei Punkte oben rechts) → **Regelhilfe** erklärt Proben, Aktionen, Deckung, Sterben und alle Zustände in Kurzform,
+für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark und Mörk Borg. Das System ergibt sich aus den Bögen und lässt sich
+umstellen (merkt sich das Gerät).
+
+Zustand unklar? **Antippen erklärt ihn**: im Bogen unter „Was bewirkt das?“, im Reiter Gruppe, bei Effekten im Kampf oder auf
+der Karte per langem Druck bzw. Rechtsklick auf die Figur → **Zustände erklären**.
 
 ## Handouts
 

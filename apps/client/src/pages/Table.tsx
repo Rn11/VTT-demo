@@ -1,3 +1,4 @@
+import { RulesDialog } from '../components/RulesDialog';
 import { StageOverlay } from '../components/StageOverlay';
 import {
   useCallback,
@@ -19,6 +20,7 @@ import { AppSettings } from '../components/AppSettings';
 import { useDice3D } from '../components/Dice3D';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
+import { incomingOffers } from '../lib/offers';
 import { useSpectator } from '../lib/rights';
 import { PreviewBar } from '../components/PreviewBar';
 import { useGame, type SidebarTab } from '../lib/store';
@@ -112,6 +114,7 @@ function SoundButton() {
 /** Selten genutztes (Tastenhilfe, Sprache) hinter einem Knopf, damit die Kopfzeile ruhig bleibt. */
 function MoreMenu({ onHelp }: { onHelp: () => void }) {
   const [open, setOpen] = useState(false);
+  const isGm = useGame((s) => s.me?.role === 'gm');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -142,6 +145,18 @@ function MoreMenu({ onHelp }: { onHelp: () => void }) {
       </button>
       {open && (
         <div className="more-panel">
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => {
+              // Das Menü verschwindet: Fokus auf seinen Knopf, dorthin kehrt der Dialog zurück.
+              ref.current?.querySelector('button')?.focus();
+              setOpen(false);
+              useGame.getState().openRules();
+            }}
+          >
+            <Icon name="book" /> {t(isGm ? 'rulesScreen' : 'rulesTitle')}
+          </button>
           <button
             type="button"
             className="secondary small"
@@ -356,6 +371,8 @@ function Sidebar({
   const openAnswer = useGame(
     (s) => needsAnswer(s.schedule, s.me, Date.now()) || needsVote(s.sessionPoll, s.me, Date.now()),
   );
+  const offered = useGame((s) => incomingOffers(s).length);
+  const partyOpen = offered + (openAnswer ? 1 : 0);
   const chosen = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
   const spectator = useSpectator();
@@ -431,9 +448,9 @@ function Sidebar({
             {x.id === 'handouts' && unseen > 0 && tab !== 'handouts' && (
               <span className="badge">{unseen}</span>
             )}
-            {x.id === 'party' && openAnswer && tab !== 'party' && (
-              <span className="badge" title={t('sessionAnswerOpen')}>
-                1
+            {x.id === 'party' && partyOpen > 0 && tab !== 'party' && (
+              <span className="badge" title={t(offered > 0 ? 'offersTitle' : 'sessionAnswerOpen')}>
+                {partyOpen}
               </span>
             )}
           </button>
@@ -555,6 +572,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       </main>
       <CompendiumDrop />
       <StageOverlay />
+      <RulesDialog />
       {help && (
         <ShortcutsHelp
           onClose={() => setHelp(false)}
