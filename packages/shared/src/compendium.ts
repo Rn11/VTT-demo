@@ -470,6 +470,14 @@ export function matchesQuery(e: CompendiumEntry, query: string): boolean {
   return words.every((w) => hay.includes(w));
 }
 
+/** Rang eines Treffers: 0 = genau dieser Name, 1 = am Wortanfang im Namen („Lich“ vor „Irrlicht“), 2 = sonst. */
+export function nameRank(name: string, query: string): number {
+  const q = fold(query).trim();
+  const n = fold(name);
+  if (!q || n === q) return 0;
+  return ` ${n}`.includes(` ${q}`) ? 1 : 2;
+}
+
 /** Herausforderungsgrad als Zahl (für Sortierung). */
 export function crValue(cr: string): number {
   const [a, b] = cr.split('/');

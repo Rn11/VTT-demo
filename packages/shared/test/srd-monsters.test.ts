@@ -15,6 +15,7 @@ import {
   monsterSheetValues,
   monsterSize,
   multiattackPlan,
+  nameRank,
   type CompendiumEntry,
 } from '../src';
 
@@ -78,6 +79,16 @@ describe('SRD-Monster', () => {
     ).toMatchObject({ ability: 'con', dc: 15, half: true });
     expect(legendaryInfo(statValues(entry('srd-m-lich')))?.actions).toBe(3);
   });
+
+  it('würfelt Zusatzschaden („plus 7 (2W6) Feuer“) mit', () => {
+    for (const e of monsters)
+      for (const a of e.monster!.actions) {
+        const plus = /plus \d+ \((\d+)W(\d+)/.exec(a.text);
+        if (plus) expect.soft(a.damage, `${e.id} ${a.name}`).toContain(`+${plus[1]}d${plus[2]}`);
+      }
+    expect(rolls('srd-m-ancient-red-dragon')[1]!.expression).toBe('2d10+10+4d6');
+    expect(rolls('srd-m-flying-snake')[1]!.expression).toBe('1+3d4');
+  });
 });
 
 describe('Filter nach Art und HG', () => {
@@ -97,6 +108,13 @@ describe('Filter nach Art und HG', () => {
     const dragons = ids({ kind: 'dragon', crMin: '13' }).map((e) => e.id);
     expect(dragons).toContain('srd-m-ancient-red-dragon');
     expect(dragons).not.toContain('srd-m-balor');
+  });
+
+  it('stellt Treffer im Namen nach vorn', () => {
+    expect(nameRank('Lich', 'lich')).toBe(0);
+    expect(nameRank('Uralter Roter Drache', 'dra')).toBe(1);
+    expect(nameRank('Irrlicht', 'lich')).toBe(2);
+    expect(nameRank('Irrlicht', '')).toBe(0);
   });
 
   it('beachtet Untertypen in Klammern nicht', () => {

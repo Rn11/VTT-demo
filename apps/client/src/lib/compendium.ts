@@ -6,6 +6,7 @@ import {
   localizeEntry,
   matchesMonsterFilter,
   matchesQuery,
+  nameRank,
   tokenSvg,
   type Asset,
   type Character,
@@ -37,7 +38,8 @@ function rank(e: CompendiumEntry): number {
 const builtinShown = BUILTIN_ENTRIES.map((e) => localizeEntry(e, lang));
 
 /**
- * Eingebaute + eigene Einträge, gefiltert (Art, System, Suche, bei Monstern Kreaturenart/HG) und sortiert.
+ * Eingebaute + eigene Einträge, gefiltert (Art, System, Suche, bei Monstern Kreaturenart/HG) und sortiert
+ * (Treffer im Namen zuerst).
  * `prefer` (System des Abenteuers): dessen Einträge zuerst, z. B. D&D-Goblin vor Shadowdark-Goblin.
  */
 export function filterEntries(
@@ -60,7 +62,10 @@ export function filterEntries(
     )
     .sort(
       (a, b) =>
-        first(a) - first(b) || rank(a) - rank(b) || entryName(a).localeCompare(entryName(b)),
+        first(a) - first(b) ||
+        nameRank(entryName(a), query) - nameRank(entryName(b), query) ||
+        rank(a) - rank(b) ||
+        entryName(a).localeCompare(entryName(b)),
     );
 }
 
