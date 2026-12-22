@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useAlertSignal } from '../lib/alertCenter';
 import { askInstall, isIos, isStandalone, isTouch, useInstall } from '../lib/install';
-import { enableNotify, notifyProblem, useNotify } from '../lib/notify';
+import { enableNotify, isGranted, notifyProblem, useNotify } from '../lib/notify';
 import { useGame } from '../lib/store';
 import { canKeepAwake, useKeepAwake } from '../lib/wakeLock';
 import { t } from '../i18n';
@@ -63,7 +63,9 @@ function NotifySwitch() {
   };
   return (
     <>
-      {!problem && <Switch label={t('appNotify')} on={on} onChange={(v) => void toggle(v)} />}
+      {!problem && (
+        <Switch label={t('appNotify')} on={on && isGranted()} onChange={(v) => void toggle(v)} />
+      )}
       <p className="small muted">{problem ?? t('appNotifyHint')}</p>
     </>
   );

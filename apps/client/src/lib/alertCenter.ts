@@ -28,20 +28,21 @@ function signal(alerts: readonly Alert[]): void {
 /** Meldungen sind Beiwerk: Lehnt der Browser sie ab, spielt der Tisch normal weiter. */
 const ignoreRefusal = (e: unknown) => console.warn('Browser-Meldung nicht möglich', e);
 
-function announce(fresh: readonly Alert[]): void {
+function announce(fresh: readonly Alert[], path: string): void {
   if (fresh.length === 0) return;
   useAlertToasts.setState((s) => ({ items: [...s.items, ...fresh].slice(-MAX_TOASTS) }));
   signal(fresh);
   if (!document.hidden) return;
   const vibrate = useAlertSignal.getState().on;
-  for (const a of fresh) showAlert(a, vibrate).catch(ignoreRefusal);
+  for (const a of fresh) showAlert(a, path, vibrate).catch(ignoreRefusal);
 }
 
 /** Einmal beim Betreten des Spieltischs aufrufen; liefert das Aufräumen. */
 export function startAlerts(): () => void {
+  const path = location.pathname;
   /** Offene Anlässe beim letzten Stand; null = noch kein Stand geladen (dann still übernehmen). */
   let known: ReadonlySet<string> | null = null;
-  const tidy = (open: ReadonlySet<string>) => void clearAlerts(open).catch(ignoreRefusal);
+  const tidy = (open: ReadonlySet<string>) => void clearAlerts(open, path).catch(ignoreRefusal);
 
   const update = (s: GameState) => {
     if (!s.me) return;
@@ -54,7 +55,10 @@ export function startAlerts(): () => void {
       useAlertToasts.setState((x) => ({ items: x.items.filter((a) => keys.has(a.key)) }));
       tidy(keys);
     }
-    announce(open.filter((a) => !before.has(a.key)));
+    announce(
+      open.filter((a) => !before.has(a.key)),
+      path,
+    );
   };
 
   const onVisible = () => {

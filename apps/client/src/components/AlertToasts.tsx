@@ -1,18 +1,26 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useAlertToasts } from '../lib/alertCenter';
 import { logEntryId, type Alert } from '../lib/alerts';
 import { useGame } from '../lib/store';
 
 const SHOW_MS = { turn: 6000, roll: 15_000 } as const;
 
+const onVisibility = (cb: () => void) => {
+  document.addEventListener('visibilitychange', cb);
+  return () => document.removeEventListener('visibilitychange', cb);
+};
+
 function AlertToast({ alert }: { alert: Alert }) {
   const dismiss = useAlertToasts((s) => s.dismiss);
   const setTab = useGame((s) => s.setSidebarTab);
   const { key, kind, text, messageId } = alert;
+  // Im Hintergrund läuft die Zeit nicht: Wer über die Meldung zurückkommt, findet den Hinweis noch.
+  const hidden = useSyncExternalStore(onVisibility, () => document.hidden);
   useEffect(() => {
+    if (hidden) return;
     const timer = setTimeout(() => dismiss(key), SHOW_MS[kind]);
     return () => clearTimeout(timer);
-  }, [key, kind, dismiss]);
+  }, [key, kind, dismiss, hidden]);
   const open = () => {
     dismiss(key);
     if (!messageId) return;

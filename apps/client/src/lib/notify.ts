@@ -18,6 +18,9 @@ type PhoneOptions = NotificationOptions & { vibrate?: number[]; renotify?: boole
 export const canNotify = (): boolean =>
   typeof Notification !== 'undefined' && 'serviceWorker' in navigator;
 
+/** Browser können die Erlaubnis später von selbst zurücknehmen. */
+export const isGranted = (): boolean => canNotify() && Notification.permission === 'granted';
+
 /** Meldungen einschalten: Erlaubnis holen, Service Worker anmelden. `false` = vom Browser abgelehnt. */
 export async function enableNotify(): Promise<boolean> {
   if ((await Notification.requestPermission()) !== 'granted') return false;
@@ -26,22 +29,23 @@ export async function enableNotify(): Promise<boolean> {
   return true;
 }
 
-const tagPrefix = (): string => `vtt:${location.pathname}:`;
+/** `path` = Adresse des Tischs; beim Verlassen zeigt `location` schon woandershin. */
+const tagPrefix = (path: string): string => `vtt:${path}:`;
 
 async function registration(): Promise<ServiceWorkerRegistration | undefined> {
   if (!canNotify()) return undefined;
   return navigator.serviceWorker.getRegistration('/');
 }
 
-export async function showAlert(alert: Alert, vibrate: boolean): Promise<void> {
-  if (!useNotify.getState().on || !canNotify() || Notification.permission !== 'granted') return;
+export async function showAlert(alert: Alert, path: string, vibrate: boolean): Promise<void> {
+  if (!useNotify.getState().on || !isGranted()) return;
   const reg = await registration();
   const options: PhoneOptions = {
     body: document.title,
-    tag: tagPrefix() + alert.key,
+    tag: tagPrefix(path) + alert.key,
     icon: '/icon-192.png',
     badge: '/badge-96.png',
-    data: { path: location.pathname },
+    data: { path },
     // Den Ton macht der Tisch selbst, wenn er darf.
     ...(vibrate ? { vibrate: VIBRATION_MS } : {}),
   };
@@ -49,10 +53,10 @@ export async function showAlert(alert: Alert, vibrate: boolean): Promise<void> {
 }
 
 /** Erledigte Meldungen dieses Tischs wegräumen; `open` = Schlüssel, die stehen bleiben. */
-export async function clearAlerts(open: ReadonlySet<string>): Promise<void> {
+export async function clearAlerts(open: ReadonlySet<string>, path: string): Promise<void> {
   const reg = await registration();
   if (!reg) return;
-  const prefix = tagPrefix();
+  const prefix = tagPrefix(path);
   for (const n of await reg.getNotifications())
     if (n.tag.startsWith(prefix) && !open.has(n.tag.slice(prefix.length))) n.close();
 }
