@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   combat TEXT NOT NULL DEFAULT '{}',
   concentration TEXT NOT NULL DEFAULT '{}',
   game_time TEXT NOT NULL DEFAULT '{}',
+  calendar TEXT NOT NULL DEFAULT '{}',
   party TEXT NOT NULL DEFAULT '{}',
   schedule TEXT NOT NULL DEFAULT 'null',
   created_at INTEGER NOT NULL
@@ -298,6 +299,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'characters', 'portrait', 'portrait TEXT');
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
+  // Kalender der Spielwelt samt Einträgen (calendar.ts).
+  ensureColumn(db, 'adventures', 'calendar', "calendar TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
   // Rechte der Spieler und Zuschauer (rights.ts).
