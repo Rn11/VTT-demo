@@ -59,7 +59,9 @@ export function SelectedTokenChip() {
         )}
       </div>
       <HpQuick />
-      {(gm || (own && !tok.locked && !paused && !readOnly)) && <HeightControl key={tok.id} token={tok} />}
+      {(gm || (own && !tok.locked && !paused && !readOnly)) && (
+        <HeightControl key={tok.id} token={tok} />
+      )}
       {gm && <TokenFloor token={tok} />}
     </div>
   );

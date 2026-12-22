@@ -567,5 +567,5 @@ export function shownSceneId(s: GameState): string | null {
   return s.me?.role === 'gm' ? s.viewSceneId : (s.adventure?.activeSceneId ?? null);
 }
 
-// Für Tests und Fehlersuche im Browser erreichbar.
-(window as unknown as { __vtt: typeof useGame }).__vtt = useGame;
+// Für Tests und Fehlersuche im Browser erreichbar (Unit-Tests laufen ohne `window`).
+if (typeof window !== 'undefined') (window as unknown as { __vtt: typeof useGame }).__vtt = useGame;
