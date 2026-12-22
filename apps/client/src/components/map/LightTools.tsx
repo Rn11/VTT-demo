@@ -65,6 +65,7 @@ export function LightTools({ scene }: { scene: Scene }) {
         <label className="prop-field">
           <span>{t('lightRadius')}</span>
           <NumField
+            key={light?.id}
             value={look.radius}
             min={LIGHT_MIN}
             max={LIGHT_MAX}
