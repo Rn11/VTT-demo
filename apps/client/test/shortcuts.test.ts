@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   historyKeyFor,
+  isSearchKey,
   macroSlotFor,
   nextTabIndex,
   shortcutFor,
@@ -75,5 +76,20 @@ describe('Rückgängig-Kürzel', () => {
     expect(historyKeyFor(k('z', { ctrlKey: false }))).toBeNull();
     expect(historyKeyFor(k('z', { altKey: true }))).toBeNull();
     expect(historyKeyFor(k('x'))).toBeNull();
+  });
+});
+
+describe('isSearchKey', () => {
+  const k = (extra: Partial<KeyInfo & { shiftKey: boolean }>) =>
+    isSearchKey({ ...key('k'), shiftKey: false, ...extra });
+  it('Strg+K und Cmd+K, auch beim Tippen', () => {
+    expect(k({ ctrlKey: true })).toBe(true);
+    expect(k({ metaKey: true, key: 'K', typing: true })).toBe(true);
+  });
+  it('sonst nichts', () => {
+    expect(k({})).toBe(false);
+    expect(k({ ctrlKey: true, shiftKey: true })).toBe(false);
+    expect(k({ ctrlKey: true, altKey: true })).toBe(false);
+    expect(k({ ctrlKey: true, key: 'j' })).toBe(false);
   });
 });

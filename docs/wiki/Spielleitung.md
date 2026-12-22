@@ -384,6 +384,18 @@ Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
 3. Mit „Gehört zu Szene“ bindest du eine Notiz an eine Szene, „Ganzes Abenteuer“ gilt für alle. Notizen der gerade bearbeiteten Szene stehen oben.
 4. **Löschen** entfernt die Notiz.
 
+### Ordner
+
+Handouts (unter **Bearbeiten**) und Notizen haben ein Feld **Ordner**: vorhandenen wählen oder neuen Namen eintippen,
+leer = kein Ordner. Ordner lassen sich auf- und zuklappen (merkt sich das Gerät), umbenennen und auflösen; die Einträge
+bleiben dabei erhalten. Ein schon vorhandener Name legt beide Ordner zusammen. Spieler sehen Ordnernamen nie.
+
+## Suche
+
+**Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Szenen, Bögen, Handouts, Notizen, Kartennotizen, Tagebuch,
+Tabellen und Kompendium, auch im Text. Mit Pfeiltasten wählen, **Enter** springt zum Treffer: Reiter, Ordner und Eintrag
+gehen auf; bei Szenen und Kartennotizen wechselt nur deine Ansicht, nicht die der Spieler.
+
 ## Handouts
 
 Handouts sind Briefe, Hinweise oder Bilder für die Spieler.

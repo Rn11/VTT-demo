@@ -17,6 +17,7 @@ export * from './clocks';
 export * from './gametime';
 export * from './decks';
 export * from './journal';
+export * from './folders';
 export * from './walls';
 export * from './regions';
 export * from './rights';

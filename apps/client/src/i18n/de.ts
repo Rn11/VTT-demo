@@ -292,6 +292,7 @@ export const de = {
   keysTabArrows: 'In der Reiterleiste: vor/zurück, erster/letzter',
   keysChat: 'Ins Chatfeld springen',
   keysHelp: 'Diese Hilfe',
+  keysSearch: 'Suche öffnen',
   keysTour: 'Erste Schritte zeigen',
   welcomeTitle: 'Willkommen am Tisch, {name}!',
   welcomeDone: 'Verstanden',
@@ -525,6 +526,25 @@ export const de = {
   noHandoutsPlayer: 'Noch keine Handouts aufgedeckt.',
   newBadge: 'neu',
   noPlayersYet: 'Noch keine Spieler beigetreten.',
+
+  // Ordner und Suche
+  folder: 'Ordner',
+  folderNone: 'kein Ordner',
+  folderName: 'Name des Ordners',
+  folderRename: 'Ordner umbenennen',
+  folderDissolve: 'Ordner auflösen',
+  folderDissolveHint: 'Einträge bleiben erhalten, nur ohne Ordner',
+  searchOpen: 'Suche',
+  searchKeys: 'Strg+K',
+  searchPlaceholderGm: 'Szenen, Bögen, Handouts, Notizen, Tabellen, Kompendium …',
+  searchPlaceholder: 'Bögen, Handouts, Tagebuch, Kompendium …',
+  searchHint: 'Pfeiltasten wählen, Enter öffnet den Treffer.',
+  searchEmpty: 'Nichts gefunden.',
+  searchResults: 'Treffer',
+  searchCharacter: 'Bogen',
+  searchHandout: 'Handout',
+  searchNote: 'Notiz',
+  searchTable: 'Tabelle',
 
   // Notizen
   newNote: 'Neue Notiz',

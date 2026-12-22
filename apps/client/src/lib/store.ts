@@ -56,6 +56,12 @@ export type SidebarTab =
   | 'players'
   | 'party';
 
+/** Suchtreffer, den der passende Reiter aufschlagen soll. */
+export interface Reveal {
+  tab: SidebarTab;
+  id: string;
+}
+
 /** Aktives Kartenwerkzeug; `pan` = verschieben und Figuren ziehen. */
 export type DrawTool =
   | 'draw-free'
@@ -160,6 +166,8 @@ export interface GameState {
   attackCover: CoverChoice;
   /** Lokal: offener Reiter der Seitenleiste. */
   sidebarTab: SidebarTab;
+  /** Lokal: Suchtreffer, den der Reiter noch aufschlagen muss (null = erledigt). */
+  reveal: Reveal | null;
   sfx: { assetId: string; volume: number; n: number } | null;
   mapTool: MapTool;
   /** Zauberfläche, die der nächste Klick auf die Karte setzt. */
@@ -211,6 +219,9 @@ export interface GameState {
   /** Mehrere Figuren auswählen (z. B. alle in einer Zauberfläche). */
   selectTokens(ids: string[]): void;
   setSidebarTab(tab: SidebarTab): void;
+  /** Reiter öffnen und dort den Eintrag aufschlagen. */
+  revealItem(target: Reveal): void;
+  clearReveal(): void;
   setFloorGhost(on: boolean): void;
   setMapTool(tool: MapTool): void;
   placeArea(draft: AreaDraft): void;
@@ -288,6 +299,7 @@ const empty = {
   selectedTokenIds: [],
   attackCover: 'auto' as CoverChoice,
   sidebarTab: 'log' as SidebarTab,
+  reveal: null as Reveal | null,
   sfx: null,
   mapTool: 'pan' as MapTool,
   areaDraft: null as AreaDraft | null,
@@ -313,6 +325,7 @@ const FORGET_ON_SWITCH = {
   mapTool: 'pan',
   areaDraft: null,
   pinOpen: null,
+  reveal: null,
   tableResult: null,
   unseenHandouts: [],
   ping: null,
@@ -544,7 +557,9 @@ export const useGame = create<GameState>((set, get) => ({
     set({ selectedTokenId: rest.at(-1) ?? null, selectedTokenIds: rest });
   },
   selectTokens: (ids) => set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids }),
-  setSidebarTab: (sidebarTab) => set({ sidebarTab }),
+  setSidebarTab: (sidebarTab) => set({ sidebarTab, reveal: null }),
+  revealItem: (reveal) => set({ sidebarTab: reveal.tab, reveal }),
+  clearReveal: () => set({ reveal: null }),
   setFloorGhost: (floorGhost) => set({ floorGhost }),
   setMapTool: (mapTool) => set({ mapTool, areaDraft: null }),
   placeArea: (areaDraft) => set({ areaDraft, mapTool: 'area-place' }),

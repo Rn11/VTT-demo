@@ -219,6 +219,7 @@ export const toHandout = (r: Row): Handout => ({
   assetId: strOrNull(r.asset_id),
   visibility: str(r.visibility) as HandoutVisibility,
   playerIds: parseJson<string[]>(r.player_ids, []),
+  folder: str(r.folder),
   updatedAt: Number(r.updated_at),
 });
 
@@ -227,6 +228,7 @@ export const toNote = (r: Row): Note => ({
   title: str(r.title),
   body: str(r.body),
   sceneId: strOrNull(r.scene_id),
+  folder: str(r.folder),
   updatedAt: Number(r.updated_at),
 });
 

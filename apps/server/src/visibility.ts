@@ -226,7 +226,7 @@ export function visibleEntity<K extends EntityKind>(
       const visible =
         h.visibility === 'all' ||
         (h.visibility === 'some' && h.playerIds.includes(viewer.playerId));
-      return visible ? ({ ...h, playerIds: [] } as unknown as EntityMap[K]) : null;
+      return visible ? ({ ...h, playerIds: [], folder: '' } as unknown as EntityMap[K]) : null;
     }
     case 'note':
       return null;
