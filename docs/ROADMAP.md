@@ -530,8 +530,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      „Probe offen“ mit Ton/Vibration oder Browser-Meldung, solange der Tisch offen ist. Kein Push-Dienst. (Roll20 Companion) `OB`
 143. **[+] Gegenstände weitergeben:** aus dem eigenen Bogen an einen anderen Charakter oder die Gruppe geben, Empfänger nimmt an;
      Waffen-, Rüstungs- und Zauberwerte wandern mit, auch bei Beute. (offen aus #115, Foundry Item Piles) `GR` `BO`
-144. **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
+144. ✓ **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
      Tipp auf einen Zustand erklärt ihn. Eigene Texte bzw. SRD. (Owlbear DM Screen) `LI`
+     Umgesetzt: „Mehr“ → Regelhilfe bzw. SL-Schirm für alle fünf Systeme, Treffer in Strg+K, Zustände an Bogen, Gruppe, Kampf
+     und im Kartenmenü antippbar. Offen: eigene Einträge der SL.
 145. **[+] Verweise in Texten:** `[[Name]]` springt zu Szene, Handout, Bogen, Tabelle oder Kompendium, `[[2W6+3]]` wird zum
      Würfelknopf. Server schickt Ziele nur, wenn der Leser sie sehen darf. (Foundry-Verknüpfungen, D&D Beyond) `LI`
 146. **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel, forcierter Wurf, Glück ausgeben, Steigerungsphase nach der Sitzung (Haken
