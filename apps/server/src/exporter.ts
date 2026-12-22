@@ -37,6 +37,8 @@ import {
   FOG_MAX_SHAPES,
   MAX_WALLS,
   MAX_DOORS,
+  DOOR_KINDS,
+  normalizeDoor,
   DARK_ZONES_MAX,
   REGIONS_MAX,
   PINS_MAX,
@@ -165,6 +167,8 @@ const exportSchema = z.object({
               x2: wallCoord,
               y2: wallCoord,
               open: z.boolean(),
+              kind: z.enum(DOOR_KINDS).optional(),
+              locked: z.boolean().optional(),
             }),
           )
           .max(MAX_DOORS)
@@ -695,7 +699,7 @@ export function insertAdventure(
         s.weather ?? 'none',
         s.particles ?? 'none',
         JSON.stringify(s.walls ?? []),
-        JSON.stringify((s.doors ?? []).map((d) => ({ ...d, id: newId() }))),
+        JSON.stringify((s.doors ?? []).map((d) => normalizeDoor({ ...d, id: newId() }))),
         // Bindung an Konzentration gilt nur im alten Abenteuer: Zonen kommen als SL-Zonen herein.
         JSON.stringify(
           (s.darkZones ?? []).map((z) => ({

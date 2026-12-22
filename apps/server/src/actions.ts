@@ -60,7 +60,9 @@ import {
   MAX_DOORS,
   MAX_WALLS,
   wallsFromPolyline,
-  blockingWalls,
+  movementWalls,
+  normalizeDoor,
+  swingDoor,
   crossesWall,
   combatTurnKey,
   dedupePath,
@@ -642,7 +644,8 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
   if (msg.addDoor) {
     if (out.length >= MAX_DOORS) throw new ActionError('tooManyDoors');
     const [x1, y1, x2, y2] = msg.addDoor;
-    out = [...out, { id: newId(), x1, y1, x2, y2, open: false }];
+    const added = { id: newId(), x1, y1, x2, y2, open: false };
+    out = [...out, normalizeDoor({ ...added, kind: msg.doorKind, locked: msg.doorLocked })];
   }
   return out;
 }
@@ -778,6 +781,12 @@ function runAction(
   const now = Date.now();
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
+  /** Geänderte Tür speichern und verteilen. */
+  const saveDoor = (s: Scene, door: Door) => {
+    const doors = s.doors.map((d) => (d.id === door.id ? door : d));
+    db.prepare('UPDATE scenes SET doors = ? WHERE id = ?').run(JSON.stringify(doors), s.id);
+    rooms.broadcastEntity(advId, 'scene', { ...s, doors });
+  };
   const econ = { db, advId, combat: adv.combat, isGm };
   /** Kampfstand speichern; spätere Schritte (Rettungen, Konzentration) bauen darauf auf. */
   const commitCombat = (next: Combat) => {
@@ -1225,15 +1234,25 @@ function runAction(
       // Spieler nur in der laufenden Szene.
       if (!isGm && s.id !== adv.activeSceneId) deny();
       const door = (s.doors ?? []).find((d) => d.id === msg.id);
-      if (!door) throw new ActionError('notFound', { what: 'door' });
+      // Geheimtür: für Spieler gibt es sie nicht (auch nicht, wenn sie die ID von früher kennen).
+      if (!door || (!isGm && door.kind === 'secret'))
+        throw new ActionError('notFound', { what: 'door' });
+      if (door.kind === 'window') deny();
       if (door.open === msg.open) return;
       // Spieler nur mit eigener Figur an der Tür, sonst öffnet man jede Tür aus der Ferne.
       if (!isGm && !ownTokenNear(s, [door.x1, door.y1, door.x2, door.y2])) {
         throw new ActionError('doorTooFar');
       }
-      const doors = s.doors.map((d) => (d.id === msg.id ? { ...d, open: msg.open } : d));
-      db.prepare('UPDATE scenes SET doors = ? WHERE id = ?').run(JSON.stringify(doors), s.id);
-      rooms.broadcastEntity(advId, 'scene', { ...s, doors });
+      if (!isGm && door.locked) throw new ActionError('doorLocked');
+      saveDoor(s, swingDoor(door, msg.open));
+      return;
+    }
+    case 'door.update': {
+      const s = scene(msg.sceneId);
+      const door = (s.doors ?? []).find((d) => d.id === msg.id);
+      if (!door) throw new ActionError('notFound', { what: 'door' });
+      const next = { ...door, kind: msg.kind ?? door.kind, locked: msg.locked ?? door.locked };
+      saveDoor(s, normalizeDoor(next));
       return;
     }
     case 'scene.activate': {
@@ -1289,7 +1308,7 @@ function runAction(
         // Nicht in den Nebel und nicht hinter Wände/Türen setzen (sähe sonst Verborgenes):
         // mit Wänden nur in gerader Linie von einer eigenen Figur aus erreichbar.
         if (!isRevealed(s.fog, x, y)) throw new ActionError('placeInFog');
-        const blockers = blockingWalls(s.walls, s.doors);
+        const blockers = movementWalls(s.walls, s.doors);
         if (blockers.length) {
           const own = db
             .prepare(
@@ -1384,7 +1403,7 @@ function runAction(
       // Weg für Regionen (Falle, Teleport): ab Beginn des Ziehens, ausgewertet beim Loslassen.
       const origin = moveOrigin(advId, t, to, msg.drag ?? false);
       if (!isGm) {
-        const blockers = blockingWalls(sc.walls, sc.doors);
+        const blockers = movementWalls(sc.walls, sc.doors);
         if (pathCrossesWall([{ x: t.x, y: t.y }, ...waypoints, to], blockers)) {
           // Unbekannte Wand (im Dunkeln nicht übertragen): Figur beim Spieler zurücksetzen.
           rooms.sendEntity(conn, 'token', t);
@@ -1485,7 +1504,7 @@ function runAction(
       if (!rec || (!isGm && rec.turn !== turn)) throw new ActionError('nothingToUndo');
       const back = [...rec.points].reverse();
       const sc = scene(t.sceneId);
-      if (!isGm && pathCrossesWall(back, blockingWalls(sc.walls, sc.doors)))
+      if (!isGm && pathCrossesWall(back, movementWalls(sc.walls, sc.doors)))
         throw new ActionError('blockedByWall');
       popMove(advId, t.id);
       cancelDrag(advId, t.id);

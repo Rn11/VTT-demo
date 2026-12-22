@@ -358,8 +358,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Abenteuer als Vorlage kopieren (ohne Spieler und Protokoll). (Foundry, Roll20) `SZ` `EX`
      Umgesetzt: Kopiersymbol in der Szenenliste (NSC mit eigenem Bogen und Begegnungen wahlweise), Knopf „Kopieren“ in
      der Übersicht (Umfang wie Export). Kopie eines Stockwerks steht für sich. Offen: ganzes Gebäude kopieren.
-108. **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
+108. ✓ **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
      als Wand); verschlossene Tür öffnet nur die SL; Fenster lässt Sicht und Licht durch, Bewegung nicht. (Foundry) `KA` `SI`
+     Umgesetzt: Art und Schloss im Tür-Werkzeug (Griff anklicken), Klick deckt auf, zweiter Klick öffnet; Öffnen schließt
+     auf. Türen zeigt die Karte jetzt auch in hellen Szenen. Offen: Schlösser knacken per Probe, Fenster öffnen.
 109. ✓ **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
      „überrascht“ (D&D 5e: keine Bewegung/Aktion im ersten Zug, Reaktion erst danach), optional Zug-Timer als Anzeige.
      (Fantasy Grounds, Owlbear Ticker!) `KF`
