@@ -7,6 +7,7 @@ import { HeightControl } from '../HeightControl';
 import { TorchControl } from '../TorchControl';
 import { TokenFloor } from '../Floors';
 import { Icon } from '../Icon';
+import { SearchControl } from './DoorPanel';
 
 /**
  * Zeigt die angeklickte Figur. SL: Knopf zum Bearbeiten (solange der Reiter „Szene“ nicht offen ist),
@@ -64,6 +65,7 @@ export function SelectedTokenChip() {
         <HeightControl key={tok.id} token={tok} />
       )}
       {(gm || (own && !paused && !readOnly)) && <TorchControl token={tok} />}
+      {own && !gm && !paused && !readOnly && <SearchControl tokenId={tok.id} />}
       {gm && <TokenFloor token={tok} />}
     </div>
   );

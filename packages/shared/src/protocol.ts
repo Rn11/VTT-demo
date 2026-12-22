@@ -740,6 +740,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'journal.update',
   'journal.delete',
   'door.toggle',
+  'door.try',
+  'door.search',
   'darkzone.add',
   'darkzone.remove',
   'token.hpDelta',

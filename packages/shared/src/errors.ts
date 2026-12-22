@@ -189,6 +189,12 @@ const TEXTS = {
     'Too far away: move your token next to the door.',
   ],
   doorLocked: ['Die Tür ist verschlossen.', 'The door is locked.'],
+  doorNoWay: ['So lässt sich das nicht öffnen.', 'It cannot be opened that way.'],
+  doorBroken: [
+    'Aufgebrochen: Das lässt sich nicht mehr schließen.',
+    'Broken open: it no longer closes.',
+  ],
+  windowFixed: ['Das Fenster lässt sich nicht öffnen.', 'The window does not open.'],
   notFoundGeneric: ['Nicht gefunden.', 'Not found.'],
   tooManyDoors: ['Zu viele Türen in dieser Szene.', 'Too many doors in this scene.'],
   tooManyWalls: ['Zu viele Wände in dieser Szene.', 'Too many walls in this scene.'],

@@ -55,15 +55,12 @@ import {
   wallsFromPolyline,
   withTop,
   movementWalls,
-  normalizeDoor,
-  swingDoor,
+  withDoorSettings,
   crossesWall,
   combatTurnKey,
   resumesTurn,
   dedupePath,
   pathCrossesWall,
-  distanceToSegment,
-  DOOR_REACH_CELLS,
   isRevealed,
   damagedTargets,
   type AttackRider,
@@ -207,6 +204,7 @@ import {
   withoutNewLuck,
 } from './reroll';
 import { requestCheck, rollChecks } from './checks';
+import { handleDoor } from './doors';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { markRecharge, spendResist } from './legendary';
@@ -716,7 +714,8 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
     const [x1, y1, x2, y2] = msg.addDoor;
     const top = msg.top === undefined ? {} : { top: msg.top };
     const added = { id: newId(), x1, y1, x2, y2, open: false, ...top };
-    out = [...out, normalizeDoor({ ...added, kind: msg.doorKind, locked: msg.doorLocked })];
+    const door = { ...added, kind: msg.doorKind, locked: msg.doorLocked };
+    out = [...out, withDoorSettings(door, msg.doorSettings ?? {})];
   }
   return out;
 }
@@ -869,12 +868,6 @@ function runAction(
   const advId = adv.id;
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
-  /** Geänderte Tür speichern und verteilen. */
-  const saveDoor = (s: Scene, door: Door) => {
-    const doors = s.doors.map((d) => (d.id === door.id ? door : d));
-    db.prepare('UPDATE scenes SET doors = ? WHERE id = ?').run(JSON.stringify(doors), s.id);
-    rooms.broadcastEntity(advId, 'scene', { ...s, doors });
-  };
   const econ = { db, advId, combat: adv.combat, isGm };
   /** Kampfstand speichern; spätere Schritte (Rettungen, Konzentration) bauen darauf auf. */
   const commitCombat = (next: Combat) => {
@@ -886,14 +879,6 @@ function runAction(
     const next = markRecharge({ ...econ, combat: ctx.adv.combat }, as, label);
     if (next) commitCombat(next);
   };
-  const ownTokenNear = (s: Scene, w: Wall): boolean =>
-    (
-      db
-        .prepare('SELECT * FROM tokens WHERE scene_id = ? AND owner_player_id = ?')
-        .all(s.id, playerId) as Record<string, unknown>[]
-    )
-      .map(toToken)
-      .some((t) => distanceToSegment(t.x, t.y, w) <= (DOOR_REACH_CELLS + t.size / 2) * s.gridSize);
   const token = (id: string) => getOne(db, 'tokens', toToken, id, advId) ?? notFound('token');
   const handout = (id: string) =>
     getOne(db, 'handouts', toHandout, id, advId) ?? notFound('handout');
@@ -1393,39 +1378,34 @@ function runAction(
       rooms.broadcastEntity(advId, 'scene', { ...s, walls, doors });
       return;
     }
-    case 'door.toggle': {
-      const s = scene(msg.sceneId);
-      // Spieler nur in der laufenden Szene.
-      if (!isGm && s.id !== adv.activeSceneId) deny();
-      const door = (s.doors ?? []).find((d) => d.id === msg.id);
-      // Geheimtür: für Spieler gibt es sie nicht (auch nicht, wenn sie die ID von früher kennen).
-      if (!door || (!isGm && door.kind === 'secret'))
-        throw new ActionError('notFound', { what: 'door' });
-      if (door.kind === 'window') deny();
-      if (door.open === msg.open) return;
-      // Spieler nur mit eigener Figur an der Tür, sonst öffnet man jede Tür aus der Ferne.
-      if (!isGm && !ownTokenNear(s, [door.x1, door.y1, door.x2, door.y2])) {
-        throw new ActionError('doorTooFar');
-      }
-      if (!isGm && door.locked) throw new ActionError('doorLocked');
-      saveDoor(s, swingDoor(door, msg.open));
+    case 'door.toggle':
+    case 'door.update':
+    case 'door.try':
+    case 'door.search':
+      handleDoor(
+        {
+          db,
+          rooms,
+          advId,
+          viewer: conn.viewer,
+          activeSceneId: adv.activeSceneId,
+          rng: serverRng,
+          post: (m) => addMessage(ctx, m),
+          planAction: (as) => {
+            const next = planSpend({ ...econ, combat: ctx.adv.combat }, as, 'action');
+            return () => next && commitCombat(next);
+          },
+          noteFailure: (m, characterId, door) => {
+            const roll = m.check?.targets[0]?.roll;
+            if (!roll || attackD20(roll) === null || !luckHolder({ db, advId }, characterId))
+              return;
+            const reroll = noteReroll(ctx, advId, m.id, characterId, { door });
+            rooms.broadcastMessage(advId, { ...m, reroll });
+          },
+        },
+        msg,
+      );
       return;
-    }
-    case 'door.update': {
-      const s = scene(msg.sceneId);
-      const door = (s.doors ?? []).find((d) => d.id === msg.id);
-      if (!door) throw new ActionError('notFound', { what: 'door' });
-      const { top: before, ...rest } = door;
-      const top = msg.top === undefined ? before : (msg.top ?? undefined);
-      const next = {
-        ...rest,
-        kind: msg.kind ?? door.kind,
-        locked: msg.locked ?? door.locked,
-        ...(top === undefined ? {} : { top }),
-      };
-      saveDoor(s, normalizeDoor(next));
-      return;
-    }
     case 'scene.activate': {
       const { mood } = scene(msg.id);
       setActiveScene(msg.id);

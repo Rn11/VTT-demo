@@ -2,10 +2,10 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   checkField,
   groupOutcome,
-  type Advantage,
   type CheckOutcome,
   type CheckResult,
   type CheckTarget,
+  type DoorDeed,
   type SanityNote,
   germanExpression,
 } from '@vtt/shared';
@@ -14,12 +14,24 @@ import { canRollCheck, rollChecks } from '../lib/check';
 import { sheetText, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { LuckTag } from './LuckReroll';
+import { RollButtons } from './RollButtons';
 
 const OUTCOME: Record<CheckOutcome, { key: TextKey; cls: string }> = {
   pending: { key: 'checkPending', cls: '' },
   success: { key: 'checkSuccess', cls: 'success' },
   fail: { key: 'checkFail', cls: 'failure' },
   rolled: { key: 'checkRolled', cls: '' },
+};
+
+/** Probe an einer Tür: Überschrift; beim Suchen heißt Erfolg „gefunden“. */
+const DEED: Record<DoorDeed, TextKey> = {
+  pick: 'deedPick',
+  force: 'deedForce',
+  search: 'deedSearch',
+};
+const FOUND: Partial<Record<CheckOutcome, TextKey>> = {
+  success: 'deedFound',
+  fail: 'deedFoundNothing',
 };
 
 const NOTE: Record<SanityNote, TextKey> = {
@@ -43,11 +55,6 @@ function SanityLine({ x }: { x: CheckTarget }) {
     </span>
   );
 }
-
-const MODES: { mode: Advantage; key: TextKey; label: string }[] = [
-  { mode: 'advantage', key: 'advAdvantage', label: '▲' },
-  { mode: 'disadvantage', key: 'advDisadvantage', label: '▼' },
-];
 
 interface Props {
   messageId: string;
@@ -86,7 +93,16 @@ export function CheckLog({ messageId, check, label }: Props) {
   return (
     <div className="attack-log check-log" data-testid="check-log">
       <div className="check-head">
-        <strong>🎯 {t('checkRequested', { name })}</strong>
+        <strong>
+          {check.deed ? (
+            <>
+              {check.deed === 'search' ? '🔍' : '🔒'} {t(DEED[check.deed])}
+              {field && ` (${name})`}
+            </>
+          ) : (
+            <>🎯 {t('checkRequested', { name })}</>
+          )}
+        </strong>
         <span className="small muted">
           {check.dc !== undefined && <> · {t('checkDc', { dc: check.dc })}</>}
           {check.dcHidden && !isGm && <> · {t('checkDcHidden')}</>}
@@ -110,34 +126,17 @@ export function CheckLog({ messageId, check, label }: Props) {
             {x.name}
             {x.secret && <span className="muted"> ({t('checkNpc')})</span>} <TargetRoll x={x} />
             <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="check-outcome">
-              {t(OUTCOME[x.outcome].key)}
+              {t((check.deed === 'search' && FOUND[x.outcome]) || OUTCOME[x.outcome].key)}
             </span>
             <LuckTag roll={x.roll} />
             <SanityLine x={x} />
             {mayRoll.includes(x.characterId) && (
-              <span className="check-roll">
-                <button
-                  type="button"
-                  className="small"
-                  data-testid="check-roll"
-                  onClick={() => rollChecks(messageId, [x.characterId])}
-                >
-                  🎲 {t('checkRoll')}
-                </button>
-                {!percent &&
-                  MODES.map((m) => (
-                    <button
-                      key={m.mode}
-                      type="button"
-                      className="small secondary"
-                      title={t(m.key)}
-                      aria-label={`${t('checkRoll')} (${t(m.key)})`}
-                      onClick={() => rollChecks(messageId, [x.characterId], m.mode)}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-              </span>
+              <RollButtons
+                label={t('checkRoll')}
+                plain={percent}
+                testId="check-roll"
+                onRoll={(mode) => rollChecks(messageId, [x.characterId], mode)}
+              />
             )}
           </li>
         ))}

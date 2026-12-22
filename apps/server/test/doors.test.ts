@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ClientMessage, Scene, ServerMessage, Token } from '@vtt/shared';
+import type { ClientMessage, DoorSettings, Scene, ServerMessage, Token } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -54,8 +54,11 @@ async function setup() {
     g.send(msg);
     return { gm: itemOf<Scene>(await forGm), player: itemOf<Scene>(await forPlayer) };
   };
-  const addDoor = (extra: { doorKind?: 'secret' | 'window'; doorLocked?: boolean }) =>
-    run({ type: 'walls.update', sceneId, addDoor: [50, 10, 50, 60], ...extra });
+  const addDoor = (extra: {
+    doorKind?: 'secret' | 'window';
+    doorLocked?: boolean;
+    doorSettings?: DoorSettings;
+  }) => run({ type: 'walls.update', sceneId, addDoor: [50, 10, 50, 60], ...extra });
   const refused = async (msg: ClientMessage) => {
     const m = await a.act(msg, isError);
     return m.type === 'error' ? m.code : null;
@@ -118,12 +121,12 @@ describe('Schlösser', () => {
 });
 
 describe('Fenster', () => {
-  it('halten Figuren auf und lassen sich nicht öffnen', async () => {
+  it('halten Figuren auf und lassen sich ohne Erlaubnis nicht öffnen', async () => {
     const { sceneId, addDoor, refused, step } = await setup();
     const made = await addDoor({ doorKind: 'window' });
     expect(made.player.doors[0]).toMatchObject({ kind: 'window', open: false });
     const id = made.gm.doors[0]!.id;
-    expect(await refused({ type: 'door.toggle', sceneId, id, open: true })).toBe('forbidden');
+    expect(await refused({ type: 'door.toggle', sceneId, id, open: true })).toBe('windowFixed');
     expect(await refused(step)).toBe('blockedByWall');
   });
 });
@@ -131,7 +134,11 @@ describe('Fenster', () => {
 it('Export und Import behalten Art und Schloss', async () => {
   const { gm, adv, addDoor } = await setup();
   await addDoor({ doorKind: 'window' });
-  await addDoor({ doorKind: 'secret', doorLocked: true });
+  await addDoor({
+    doorKind: 'secret',
+    doorLocked: true,
+    doorSettings: { pickDc: 12, findDc: 18 },
+  });
   const exp = await gm.get(`/api/adventures/${adv.id}/export`);
   const form = new FormData();
   form.append(
@@ -144,6 +151,6 @@ it('Export und Import behalten Art und Schloss', async () => {
   open.push(c);
   expect(c.state.scenes[0]!.doors).toMatchObject([
     { kind: 'window' },
-    { kind: 'secret', locked: true },
+    { kind: 'secret', locked: true, pickDc: 12, findDc: 18 },
   ]);
 });

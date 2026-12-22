@@ -21,7 +21,7 @@ const SWING_MS = 380;
 export interface DoorMode {
   scale: number;
   reduced: boolean;
-  /** SL mit Tür-Werkzeug: Klick wählt aus, auch Fenster haben einen Griff. */
+  /** SL mit Tür-Werkzeug: Klick wählt aus, auch feste Fenster haben einen Griff. */
   editing: boolean;
   selectedId: string | null;
 }
@@ -139,14 +139,19 @@ export class DoorLayer {
     const leaf = new Graphics()
       .moveTo(0, 0)
       .lineTo(len, 0)
-      .stroke({ width: isWindow ? r / 3 : r / 1.5, color, alpha: 0.95, cap: 'round' });
+      .stroke({
+        width: isWindow ? r / 3 : r / 1.5,
+        color,
+        alpha: d.broken ? 0.4 : 0.95,
+        cap: 'round',
+      });
     leaf.position.set(d.x1, d.y1);
     leaf.rotation = base + SWING * shown;
     root.addChild(frame, leaf);
     const target = d.open ? 1 : 0;
     const view = { root, leaf, shown, from: shown, to: target, start: 0, base };
-    // Fenster lassen sich nicht bedienen: Griff nur zum Bearbeiten.
-    if (isWindow && !editing) return view;
+    // Feste Fenster lassen sich nicht bedienen: Griff nur zum Bearbeiten.
+    if (isWindow && !editing && !d.opens && !d.open && !d.ways) return view;
     const mx = (d.x1 + d.x2) / 2;
     const my = (d.y1 + d.y2) / 2;
     const handle = new Graphics()

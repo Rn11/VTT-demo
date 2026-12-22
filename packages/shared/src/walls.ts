@@ -13,10 +13,17 @@ export type Wall = [x1: number, y1: number, x2: number, y2: number, top?: number
 
 /**
  * `secret`: für Spieler eine Wand, bis die SL sie aufdeckt (dann `door`).
- * `window`: Sicht und Licht gehen durch, Bewegung nicht; lässt sich nicht öffnen.
+ * `window`: Sicht und Licht gehen durch, Bewegung nur bei offenem Fenster.
  */
 export const DOOR_KINDS = ['door', 'secret', 'window'] as const;
 export type DoorKind = (typeof DOOR_KINDS)[number];
+
+/** Wie sich eine verschlossene Tür per Wurf öffnen lässt: Schloss knacken oder mit Gewalt. */
+export const DOOR_WAYS = ['pick', 'force'] as const;
+export type DoorWay = (typeof DOOR_WAYS)[number];
+
+/** Höchster SG für Schlösser und Geheimtüren. */
+export const DOOR_MAX_DC = 40;
 
 /** Tür als Strecke wie eine Wand; geschlossen (`open: false`) hält sie Licht auf. */
 export interface Door {
@@ -30,8 +37,22 @@ export interface Door {
   kind?: DoorKind;
   /** Oberkante in Feldern (Gartentor); fehlt = bis zur Decke. */
   top?: number;
-  /** Verschlossen: nur die SL öffnet sie. Spieler erfahren es erst beim Versuch. */
+  /** Verschlossen. Spieler erfahren es erst beim Versuch (`known`). */
   locked?: boolean;
+  /** SG, das Schloss zu knacken; fehlt = geht nicht. Nur die SL sieht ihn (ebenso die folgenden). */
+  pickDc?: number;
+  /** SG, die Tür aufzubrechen bzw. das Fenster einzuschlagen; fehlt = geht nicht. */
+  forceDc?: number;
+  /** SG, die Geheimtür per Suchen zu finden; fehlt = nur die SL deckt sie auf. */
+  findDc?: number;
+  /** Ein Spieler hat an der verschlossenen Tür gerüttelt: Alle wissen, dass sie zu ist. */
+  known?: boolean;
+  /** Fenster: Spieler können es öffnen und schließen. */
+  opens?: boolean;
+  /** Aufgebrochen oder eingeschlagen: steht offen, bis die SL sie schließt. */
+  broken?: boolean;
+  /** Nur in der Fassung für Spieler: was sie an der verschlossenen Tür versuchen können. */
+  ways?: DoorWay[];
 }
 
 export const MAX_WALLS = 1000;
@@ -47,6 +68,17 @@ const id = z.string().min(1).max(64);
 /** Niedrigste Oberkante (Felder); darunter wäre es keine Wand mehr. */
 export const WALL_TOP_MIN = 0.1;
 export const wallTopSchema = z.number().finite().min(WALL_TOP_MIN).max(HEIGHT_MAX);
+
+export const doorDcSchema = z.number().int().min(1).max(DOOR_MAX_DC);
+/** SG und Fenster-Schalter (nur SL); null = kein SG, fehlende Felder bleiben. */
+const doorSettings = {
+  pickDc: doorDcSchema.nullable().optional(),
+  forceDc: doorDcSchema.nullable().optional(),
+  findDc: doorDcSchema.nullable().optional(),
+  opens: z.boolean().optional(),
+};
+const doorSettingsSchema = z.object(doorSettings);
+export type DoorSettings = z.infer<typeof doorSettingsSchema>;
 
 export const wallMessages = [
   z.object({
@@ -76,6 +108,7 @@ export const wallMessages = [
     /** Art und Schloss der neuen Tür. */
     doorKind: z.enum(DOOR_KINDS).optional(),
     doorLocked: z.boolean().optional(),
+    doorSettings: doorSettingsSchema.optional(),
     /** Diese Tür entfernen. */
     removeDoor: id.optional(),
   }),
@@ -86,6 +119,24 @@ export const wallMessages = [
     id,
     open: z.boolean(),
   }),
+  /**
+   * Verschlossene Tür per Wurf öffnen (nur Spieler, eigene Figur daneben). `tokenId`: welche eigene
+   * Figur es versucht; fehlt = die erste an der Tür.
+   */
+  z.object({
+    type: z.literal('door.try'),
+    sceneId: id,
+    id,
+    way: z.enum(DOOR_WAYS),
+    tokenId: id.optional(),
+    advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+  }),
+  /** Mit einer eigenen Figur nach Geheimtüren in der Nähe suchen (nur Spieler). */
+  z.object({
+    type: z.literal('door.search'),
+    tokenId: id,
+    advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+  }),
   /** Art, Schloss oder Höhe einer Tür ändern (nur SL); `kind: 'door'` deckt eine Geheimtür auf. */
   z.object({
     type: z.literal('door.update'),
@@ -94,6 +145,7 @@ export const wallMessages = [
     kind: z.enum(DOOR_KINDS).optional(),
     locked: z.boolean().optional(),
     top: wallTopSchema.nullable().optional(),
+    ...doorSettings,
   }),
 ] as const;
 
@@ -250,6 +302,8 @@ export function distanceToSegment(px: number, py: number, w: Wall): number {
 
 /** Spieler erreichen eine Tür nur mit eigener Figur in dieser Nähe (Felder ab Figurrand). */
 export const DOOR_REACH_CELLS = 1.5;
+/** So nah (Felder) an der Figur findet eine Suche Geheimtüren. */
+export const SEARCH_REACH_CELLS = 3;
 
 /** Schneidet irgendeine Teilstrecke des Pfads eine Wand? */
 export function pathCrossesWall(

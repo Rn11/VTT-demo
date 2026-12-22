@@ -16,6 +16,8 @@ export function haltedByPause(msg: { type: string; maneuver?: unknown; mode?: un
     case 'token.undoMove':
     case 'token.elevate':
     case 'door.toggle':
+    case 'door.try':
+    case 'door.search':
     case 'area.move':
     case 'torch.light':
       return true;
