@@ -79,6 +79,10 @@ function copySceneRow(db: Db, advId: string, row: Row, name: string): string {
   });
 }
 
+/** Konzentration gehört zum laufenden Zauber des Originals; übrige Zustände bleiben. */
+const calmConditions = (v: unknown): string =>
+  JSON.stringify(json<string[]>(v, []).filter((c) => c !== 'concentrating'));
+
 /** NSC samt Bogen kopieren; Namen bleiben. Liefert die neuen IDs. */
 function copyNpcs(
   db: Db,
@@ -104,7 +108,10 @@ function copyNpcs(
       .prepare('SELECT * FROM characters WHERE id = ? AND adventure_id = ?')
       .get(id, advId) as Row | undefined;
     if (!sheet) return null;
-    const copy = insertCopy(db, 'characters', sheet);
+    const copy = insertCopy(db, 'characters', {
+      ...sheet,
+      conditions: calmConditions(sheet.conditions),
+    });
     sheets.set(id, copy);
     return copy;
   };
@@ -113,6 +120,7 @@ function copyNpcs(
       ...row,
       scene_id: to,
       character_id: row.character_id ? sheetCopy(String(row.character_id)) : null,
+      conditions: calmConditions(row.conditions),
       buffs: '[]',
       areas: '[]',
     }),

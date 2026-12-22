@@ -141,6 +141,9 @@ describe('Szene kopieren', () => {
     const margaSheet = await sheet('Marga', null);
     await run({ type: 'token.update', id: marga.id, characterId: margaSheet.id });
     await run({ type: 'token.update', id: marga.id, hp: 9, hpMax: 9 });
+    srv.db
+      .prepare('UPDATE tokens SET conditions = ? WHERE id = ?')
+      .run('["prone","concentrating"]', marga.id);
     await token('Fass', { hidden: true });
     await token('Alrik', { ownerPlayerId: alexId });
     const pet = await token('Wolf');
@@ -162,7 +165,7 @@ describe('Szene kopieren', () => {
     const sheets = itemsOf<Character>(res.gm, 'character');
     expect(sheets.map((c) => c.name)).toEqual(['Marga']);
     expect(sheets[0]!.id).not.toBe(margaSheet.id);
-    expect(tokens[0]).toMatchObject({ characterId: sheets[0]!.id, hp: 9 });
+    expect(tokens[0]).toMatchObject({ characterId: sheets[0]!.id, hp: 9, conditions: ['prone'] });
 
     // Schaden in der Kopie trifft das Original nicht.
     await run({ type: 'token.update', id: tokens[0]!.id, hp: 2 });

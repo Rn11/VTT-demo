@@ -11,8 +11,8 @@ export function SceneCopyForm({ scene, onClose }: { scene: Scene; onClose: () =>
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    send({ type: 'scene.copy', id: scene.id, name: name.trim(), npcs });
-    onClose();
+    // Ohne Verbindung bleibt das Formular mit den Eingaben offen.
+    if (send({ type: 'scene.copy', id: scene.id, name: name.trim(), npcs })) onClose();
   };
   return (
     <form className="stack" aria-label={`${t('sceneCopy')}: ${scene.name}`} onSubmit={submit}>

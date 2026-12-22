@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   SCENE_PARTICLES,
   STANCES,
@@ -60,6 +60,7 @@ function Scenes() {
   const [name, setName] = useState('');
   const [building, setBuilding] = useState(false);
   const [copyId, setCopyId] = useState<string | null>(null);
+  const copyButton = useRef<HTMLButtonElement | null>(null);
   const copying = scenes.find((s) => s.id === copyId);
 
   const create = (e: FormEvent) => {
@@ -116,7 +117,10 @@ function Scenes() {
               aria-label={t('sceneCopy')}
               title={t('sceneCopy')}
               aria-expanded={s.id === copyId}
-              onClick={() => setCopyId(s.id === copyId ? null : s.id)}
+              onClick={(e) => {
+                copyButton.current = e.currentTarget;
+                setCopyId(s.id === copyId ? null : s.id);
+              }}
             >
               <Icon name="copy" />
             </button>
@@ -132,7 +136,14 @@ function Scenes() {
         ))}
       </ul>
       {copying && (
-        <SceneCopyForm key={copying.id} scene={copying} onClose={() => setCopyId(null)} />
+        <SceneCopyForm
+          key={copying.id}
+          scene={copying}
+          onClose={() => {
+            setCopyId(null);
+            copyButton.current?.focus();
+          }}
+        />
       )}
       <form className="row" onSubmit={create}>
         <input

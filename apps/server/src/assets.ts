@@ -227,12 +227,14 @@ export async function copyAssetFiles(
     await fs.promises.copyFile(assetPath(dataDir, rel), assetPath(dataDir, file));
     return file;
   };
+  // Fehlt nur die Vorschau (z. B. nach Teil-Wiederherstellung), zählt das Bild selbst.
+  const thumb = src.thumb && fs.existsSync(assetPath(dataDir, src.thumb)) ? src.thumb : null;
   const row: AssetRow = {
     ...src,
     id,
     adventureId,
     file: await target(src.file, ''),
-    thumb: src.thumb ? await target(src.thumb, '.thumb') : null,
+    thumb: thumb ? await target(thumb, '.thumb') : null,
   };
   const [from, to] = [animationFile(src), animationFile(row)];
   if (from && to && fs.existsSync(assetPath(dataDir, from)))

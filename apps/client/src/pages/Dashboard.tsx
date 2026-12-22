@@ -247,7 +247,11 @@ export function Dashboard({ gm, onLogout }: { gm: Gm; onLogout: () => void }) {
             {t('withSamples')}
           </label>
         </form>
-        {error && <p className="error-text">{error}</p>}
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
         {list === null ? (
           <p>{t('loading')}</p>
         ) : list.length === 0 ? (
