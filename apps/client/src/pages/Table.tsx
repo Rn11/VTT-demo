@@ -100,7 +100,7 @@ function SoundButton() {
       onClick={enable}
       title={t('soundOnHint')}
     >
-      <Icon name="speaker" /> {t('soundOn')}
+      <Icon name="speaker" /> <span className="phone-label">{t('soundOn')}</span>
     </button>
   );
 }
@@ -160,7 +160,7 @@ function SpectatorControls({ wide, onWide }: { wide: boolean; onWide: (on: boole
   return (
     <>
       <span className="badge" title={t('spectatorHint')} data-testid="spectator-badge">
-        <Icon name="eye" /> {t('spectator')}
+        <Icon name="eye" /> <span className="phone-label">{t('spectator')}</span>
       </span>
       <button
         type="button"
@@ -210,57 +210,60 @@ function TopBar({
         </button>
       )}
       <h1 className="adv-name">{adventure?.name}</h1>
-      {isGm ? (
-        <span className="scene-info">
-          {viewing && viewing.id !== active?.id && (
-            <span className="badge warn">{t('viewing', { name: viewing.name })}</span>
-          )}
-          {active && (
-            <span className="muted scene-live" title={t('playersSee', { name: active.name })}>
-              <Icon name="eye" /> {active.name}
-            </span>
-          )}
-          {viewing && viewing.id !== active?.id && (
-            <button
-              type="button"
-              className="small"
-              onClick={() => send({ type: 'scene.activate', id: viewing.id })}
-            >
-              {t('showToPlayers')}
-            </button>
-          )}
-        </span>
-      ) : (
-        <span className="muted">{active?.name}</span>
-      )}
-      <GameTimeBar />
-      {isGm && <PauseButton />}
-      <span className="grow" />
-      {status === 'offline' && <span className="badge warn">{t('offline')}</span>}
-      <ul className="presence" aria-label={t('tabPlayers')}>
-        <li
-          className={online.includes('gm') ? 'on' : 'off'}
-          title={`${t('gm')} – ${online.includes('gm') ? t('online') : t('offlineShort')}`}
-        >
-          <span className="dot" style={{ background: '#c9a0ff' }} /> {t('gm')}
-        </li>
-        {Object.values(players).map((p) => (
-          <li
-            key={p.id}
-            className={online.includes(p.id) ? 'on' : 'off'}
-            title={`${online.includes(p.id) ? t('online') : t('offlineShort')}${p.spectator ? ` · ${t('spectator')}` : ''}`}
-          >
-            <span className="dot" style={{ background: p.color }} /> {p.name}
-            {p.spectator && (
-              <>
-                <Icon name="eye" size={14} />
-                <span className="sr-only">{t('spectator')}</span>
-              </>
+      {/* Am Handy eigene, wischbare zweite Zeile; sonst liegt alles in einer (display: contents). */}
+      <div className="topbar-status">
+        {isGm ? (
+          <span className="scene-info">
+            {viewing && viewing.id !== active?.id && (
+              <span className="badge warn">{t('viewing', { name: viewing.name })}</span>
             )}
-            {me?.playerId === p.id && !preview ? ` ${t('youSuffix')}` : ''}
+            {active && (
+              <span className="muted scene-live" title={t('playersSee', { name: active.name })}>
+                <Icon name="eye" /> {active.name}
+              </span>
+            )}
+            {viewing && viewing.id !== active?.id && (
+              <button
+                type="button"
+                className="small"
+                onClick={() => send({ type: 'scene.activate', id: viewing.id })}
+              >
+                {t('showToPlayers')}
+              </button>
+            )}
+          </span>
+        ) : (
+          <span className="muted scene-live">{active?.name}</span>
+        )}
+        <GameTimeBar />
+        {isGm && <PauseButton />}
+        <span className="grow" />
+        {status === 'offline' && <span className="badge warn">{t('offline')}</span>}
+        <ul className="presence" aria-label={t('tabPlayers')}>
+          <li
+            className={online.includes('gm') ? 'on' : 'off'}
+            title={`${t('gm')} – ${online.includes('gm') ? t('online') : t('offlineShort')}`}
+          >
+            <span className="dot" style={{ background: '#c9a0ff' }} /> {t('gm')}
           </li>
-        ))}
-      </ul>
+          {Object.values(players).map((p) => (
+            <li
+              key={p.id}
+              className={online.includes(p.id) ? 'on' : 'off'}
+              title={`${online.includes(p.id) ? t('online') : t('offlineShort')}${p.spectator ? ` · ${t('spectator')}` : ''}`}
+            >
+              <span className="dot" style={{ background: p.color }} /> {p.name}
+              {p.spectator && (
+                <>
+                  <Icon name="eye" size={14} />
+                  <span className="sr-only">{t('spectator')}</span>
+                </>
+              )}
+              {me?.playerId === p.id && !preview ? ` ${t('youSuffix')}` : ''}
+            </li>
+          ))}
+        </ul>
+      </div>
       <SoundButton />
       {isGm && adventure?.inviteToken && (
         <button
