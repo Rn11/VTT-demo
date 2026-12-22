@@ -21,8 +21,8 @@ import { publicAsset } from './assets';
 import { findEntry, validImageOf } from './compendium';
 import type { ConditionCtx } from './conditions';
 import { dataDirOf, tx, type Db } from './db';
-import { linkedTokens } from './hplink';
-import { getOne, parseJson, toCharacter } from './repo';
+import { hpFromSheet, linkedTokens } from './hplink';
+import { getOne, parseJson, toCharacter, toToken } from './repo';
 import { ensurePortrait } from './samples';
 import type { Viewer } from './visibility';
 
@@ -50,6 +50,8 @@ interface StoredForm extends Omit<CharacterForm, 'hp' | 'hpMax'> {
 
 /** Aussehen einer Figur vor dem Verwandeln. */
 interface OwnLook extends Pick<Token, Sense | 'size' | 'hp' | 'hpMax'> {
+  /** Getragene Gestalt: Rückgängig (history.ts) erkennt daran einen Wechsel. */
+  entryId: string;
   assetId: string | null;
   /** Trug das Porträt ihres Charakters (zurück kommt dann das heutige). */
   portrait: boolean;
@@ -86,6 +88,7 @@ export function dressToken(db: Db, t: Token): void {
     .get(t.characterId) as { portrait: string | null };
   const worn = t.assetId !== null && t.assetId === portrait;
   const look: OwnLook = {
+    entryId: form.entryId,
     assetId: worn ? null : t.assetId,
     portrait: worn,
     size: t.size,
@@ -115,6 +118,32 @@ export function undressToken(db: Db, tokenId: string, portrait: string | null): 
     look.hpMax,
     ...SENSES.map((s) => look[s]),
     tokenId,
+  );
+}
+
+/**
+ * Figur aus dem Verlauf zurückgeholt (history.ts): Die Gestalt kann seither begonnen, geendet oder
+ * ihr Bild erst bekommen haben. Aussehen und TP an den heutigen Bogen angleichen.
+ */
+export function matchForm(db: Db, advId: string, t: Token): void {
+  const c = t.characterId ? getOne(db, 'characters', toCharacter, t.characterId, advId) : null;
+  const form = c?.form ? storedForm(db, c.id) : null;
+  const look = ownLook(db, t.id);
+  if (!form && !look) return;
+  if (look?.entryId !== form?.entryId) {
+    undressToken(db, t.id, c?.portrait ?? null);
+    const own = getOne(db, 'tokens', toToken, t.id, advId);
+    if (own) dressToken(db, own);
+  } else if (form && t.assetId === null)
+    db.prepare('UPDATE tokens SET asset_id = ? WHERE id = ?').run(form.assetId, t.id);
+  const now = getOne(db, 'tokens', toToken, t.id, advId);
+  if (!c || !now) return;
+  const { hp, hpMax, hpTemp } = hpFromSheet(c, now);
+  db.prepare('UPDATE tokens SET hp = ?, hp_max = ?, hp_temp = ? WHERE id = ?').run(
+    hp,
+    hpMax,
+    hpTemp,
+    t.id,
   );
 }
 
@@ -196,11 +225,14 @@ function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'for
   const hp = Number(c.values['hp'] ?? '');
   if (c.values['hp'] !== undefined && c.values['hp'] !== '' && hp <= 0)
     throw new ActionError('formDown');
+  const lang = msg.lang ?? 'de';
+  const entry = localizeEntry(found, lang);
+  // Vor dem Verbuchen prüfen: sonst wäre die Nutzung weg, ohne dass die Gestalt gelingt.
+  if (JSON.stringify(takeForm(c, entry.monster!, msg.mode, lang).values).length > SHEET_MAX_CHARS)
+    throw new ActionError('sheetTooLarge');
   if (msg.mode === 'wild') ctx.spend(c.id, wildShapeItem(c.items)?.name ?? null);
   // Verbrauchte Nutzung steht schon im Bogen.
   const fresh = getOne(db, 'characters', toCharacter, c.id, advId)!;
-  const lang = msg.lang ?? 'de';
-  const entry = localizeEntry(found, lang);
   const { saved, size, ...sheet } = takeForm(fresh, entry.monster!, msg.mode, lang);
   const form: StoredForm = {
     mode: msg.mode,

@@ -92,7 +92,7 @@ Nur D&D 5e, Abschnitt **Gestalt wechseln** oben im Bogen: Gestalt wählen, **Ver
 - **Verwandlung** (Zauber im Bogen): alle Werte kommen vom Tier, HG höchstens die Stufe. Den Zauber selbst wie gewohnt wirken.
 - **Spielleitung:** jedes D&D-Monster, auch eigene, an jedem D&D-Bogen (z. B. wenn jemand anderes verwandelt wird).
 - **Zurück:** Knopf **Zurückverwandeln**, bei 0 TP von selbst (Restschaden trifft die eigenen TP) oder mit einer langen Rast.
-- Zauber und Ausrüstung ruhen in der Gestalt; Zauberplätze, Münzen, EP und neue Beute laufen weiter. Stufenaufstieg und Zauber vorbereiten gehen erst danach wieder.
+- Zauber und Ausrüstung ruhen in der Gestalt; Zauberplätze, Münzen, EP und neue Beute laufen weiter. Stufenaufstieg und Zauber vorbereiten gehen erst danach wieder. Änderungen an Werten und Schnellwürfen der Gestalt enden mit ihr; Trefferwürfel heilen die Gestalt.
 - Dauer und Konzentration des Wirkers beendet ihr von Hand per Knopf. Ein Export enthält immer die eigene Gestalt.
 
 ### Stufenaufstieg

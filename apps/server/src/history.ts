@@ -6,6 +6,7 @@ import { cleanPinHandouts } from './pinHandouts';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
 import { announceFloorChange } from './floors';
+import { matchForm } from './forms';
 import { linkedTokens } from './hplink';
 import { carryTorch } from './torches';
 
@@ -329,6 +330,10 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
     }
     for (const table of TABLES)
       for (const [id, row] of writes[table]) writeRow(db, table, id, row, entry.lights.has(id));
+    for (const [id] of tokenRows) {
+      const t = getOne(db, 'tokens', toToken, id, advId);
+      if (t) matchForm(db, advId, t);
+    }
     db.exec('COMMIT');
   } catch {
     // z. B. verknüpfter Bogen inzwischen gelöscht (Fremdschlüssel).

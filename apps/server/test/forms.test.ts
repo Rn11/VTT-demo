@@ -247,6 +247,25 @@ describe('Gestalt und übrige Funktionen', () => {
     expect(token()).toMatchObject({ name: 'Ada', size: 1, hp: 30, assetId: null });
   });
 
+  it('in der Gestalt gelöschte Figur kommt nach dem Zurückverwandeln in eigener Gestalt wieder', async () => {
+    const { g, ada, tokenId, token, take, run } = await setup();
+    await take(g, 'srd-m-brown-bear', 'polymorph');
+    await run(g, { type: 'token.delete', id: tokenId });
+    await run(g, { type: 'form.end', characterId: ada });
+    await run(g, { type: 'history.undo' });
+    expect(token()).toMatchObject({ size: 1, hp: 30, assetId: null });
+    await take(g, 'srd-m-brown-bear', 'polymorph');
+    expect(token()).toMatchObject({ size: 2, hp: bear.hp });
+  });
+
+  it('vor dem Verwandeln gelöschte Figur kommt in der laufenden Gestalt wieder', async () => {
+    const { g, tokenId, token, take, run } = await setup();
+    await run(g, { type: 'token.delete', id: tokenId });
+    await take(g, 'srd-m-brown-bear', 'polymorph');
+    await run(g, { type: 'history.undo' });
+    expect(token()).toMatchObject({ size: 2, hp: bear.hp });
+  });
+
   it('vom Bogen gelöste Figur bekommt ihr eigenes Aussehen zurück', async () => {
     const { g, tokenId, token, take, run } = await setup();
     await take(g, 'srd-m-brown-bear', 'polymorph');
