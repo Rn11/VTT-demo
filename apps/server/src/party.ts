@@ -275,7 +275,8 @@ function saveItem(
   if (!known && party.items.length >= PARTY_ITEMS_MAX) throw new ActionError('partyFull');
   const item: PartyItem = {
     name: input.name,
-    qty: input.qty,
+    // Ladungen gehören zum Stück: Stückzahl erhöhen würde sie vermehren.
+    qty: known && hasCharges(known.stats) ? Math.min(input.qty, known.qty) : input.qty,
     note: input.note,
     id: known?.id ?? newId(),
     // Werte kommen nur aus Bögen und Beute, nicht aus dem Formular.

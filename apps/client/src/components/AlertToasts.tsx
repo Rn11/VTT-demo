@@ -24,7 +24,13 @@ function AlertToast({ alert }: { alert: Alert }) {
   }, [key, kind, dismiss, hidden]);
   const open = () => {
     dismiss(key);
-    if (kind === 'offer') return setTab('party');
+    if (kind === 'offer') {
+      setTab('party');
+      requestAnimationFrame(() =>
+        document.querySelector('.party-panel .item-offers')?.scrollIntoView({ block: 'center' }),
+      );
+      return;
+    }
     if (!messageId) return;
     // Gewürfelt wird im Protokoll; am Handy liegt es unter der Karte.
     setTab('log');

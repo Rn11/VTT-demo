@@ -81,7 +81,8 @@ export function GiveItem({
   const [chosen, setChosen] = useState('');
   const [qty, setQty] = useState('1');
   const to = others.some((x) => x.id === chosen) ? chosen : PARTY_TARGET;
-  const n = Math.min(it.qty, Math.max(1, Math.trunc(Number(qty)) || 1));
+  const n = it.qty > 1 ? Number(qty) : 1;
+  const valid = Number.isInteger(n) && n >= 1 && n <= it.qty;
   const asks =
     to !== PARTY_TARGET && me?.role !== 'gm' && characters[to]?.ownerPlayerId !== actorId(me);
   return (
@@ -115,6 +116,7 @@ export function GiveItem({
         <button
           type="button"
           className="small"
+          disabled={!valid}
           onClick={() => {
             send({ type: 'item.give', characterId: c.id, index, name: it.name, qty: n, to });
             onDone();

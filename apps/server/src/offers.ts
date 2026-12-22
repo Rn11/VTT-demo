@@ -4,7 +4,7 @@ import {
   itemStats,
   offerOf,
   offeredIndex,
-  sameStats,
+  sameOffered,
   statsField,
   takeSheetItem,
   type Character,
@@ -134,12 +134,7 @@ function give(ctx: PartyCtx, msg: GiveMessage): void {
   const offers = loadOffers(ctx);
   // Dasselbe noch einmal angeboten: neue Anzahl ersetzt die alte.
   const others = offers.filter(
-    (o) =>
-      o.fromId !== offer.fromId ||
-      o.toId !== offer.toId ||
-      o.name !== offer.name ||
-      o.note !== offer.note ||
-      !sameStats(o.stats, offer.stats),
+    (o) => o.fromId !== offer.fromId || o.toId !== offer.toId || !sameOffered(o, offer),
   );
   if (others.filter((o) => o.fromId === from.id).length >= OFFERS_MAX)
     throw new ActionError('tooManyOffers');

@@ -67,16 +67,27 @@ const withoutUses = (s: ItemOffer['stats']): ItemOffer['stats'] => {
   return rest;
 };
 
-/** Stelle des angebotenen Gegenstands im Bogen des Gebers (-1 = nicht mehr da oder zu wenige). */
+/** Dasselbe Ding (Ladungen und Anzahl zählen nicht)? */
+export const sameOffered = (
+  a: Pick<ItemOffer, 'name' | 'note' | 'stats'>,
+  b: Pick<ItemOffer, 'name' | 'note' | 'stats'>,
+): boolean =>
+  a.name === b.name && a.note === b.note && sameStats(withoutUses(a.stats), withoutUses(b.stats));
+
+/**
+ * Stelle des angebotenen Gegenstands im Bogen des Gebers (-1 = nicht mehr da oder zu wenige).
+ * Unter gleichen zählt zuerst der mit denselben Ladungen, dann der nicht getragene.
+ */
 export function offeredIndex(items: readonly SheetItem[], o: ItemOffer): number {
-  return items.findIndex(
-    (it) =>
+  const rank = (it: SheetItem): number =>
+    (sameStats(itemStats(it), o.stats) ? 2 : 0) + (it.equipped || it.attuned ? 0 : 1);
+  return items.reduce((best, it, i) => {
+    const fits =
       it.kind === 'item' &&
-      it.name === o.name &&
-      it.note === o.note &&
       it.qty >= o.qty &&
-      sameStats(withoutUses(itemStats(it)), withoutUses(o.stats)),
-  );
+      sameOffered({ name: it.name, note: it.note, stats: itemStats(it) }, o);
+    return fits && (best < 0 || rank(it) > rank(items[best]!)) ? i : best;
+  }, -1);
 }
 
 /** Stückzahl aus einem Eintrag nehmen; bei 0 fällt er weg. */

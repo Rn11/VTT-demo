@@ -4,6 +4,8 @@ import {
   PARTY_ITEM_NOTE_MAX,
   PARTY_QTY_MAX,
   PARTY_COINS_MAX,
+  germanExpression,
+  hasCharges,
   partyMembers,
   partyRow,
   type Character,
@@ -234,6 +236,19 @@ function Coins({ movers, isGm }: { movers: Character[]; isGm: boolean }) {
   );
 }
 
+/** Werte in Kurzform, damit gleichnamige Gegenstände unterscheidbar sind: „+1 · 1W8 · 3/7“. */
+function statsText({ stats }: PartyItem): string {
+  if (!stats) return '';
+  const { magic, roll, uses, usesMax } = stats;
+  return [
+    magic && (magic.bonus ? `✨ +${magic.bonus}` : '✨'),
+    roll && germanExpression(roll),
+    hasCharges(stats) && `${uses ?? dash}/${usesMax ?? dash}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
   const [to, setTo] = useState(movers[0]?.id ?? '');
   const spectator = useSpectator();
@@ -245,6 +260,7 @@ function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
       <div className="row">
         <span className="grow">
           <strong>{it.name}</strong>
+          {statsText(it) && <span className="muted small"> {statsText(it)}</span>}
           {it.note && <span className="muted small"> – {it.note}</span>}
         </span>
         {!spectator && (
@@ -266,7 +282,7 @@ function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
             type="button"
             className="secondary small"
             aria-label={`${it.name}: ${t('partyMore')}`}
-            disabled={it.qty >= PARTY_QTY_MAX}
+            disabled={it.qty >= PARTY_QTY_MAX || hasCharges(it.stats)}
             onClick={() => setQty(it.qty + 1)}
           >
             +
