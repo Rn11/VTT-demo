@@ -12,6 +12,10 @@ import { AUDIO_CHANNELS } from '@vtt/shared';
 import { api, copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
 import { startSfx } from '../lib/sfx';
+import { startAlerts } from '../lib/alertCenter';
+import { startKeepAwake } from '../lib/wakeLock';
+import { AlertToasts } from '../components/AlertToasts';
+import { AppSettings } from '../components/AppSettings';
 import { useDice3D } from '../components/Dice3D';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
@@ -149,6 +153,7 @@ function MoreMenu({ onHelp }: { onHelp: () => void }) {
             <Icon name="keyboard" /> {t('keysButton')}
           </button>
           <LanguageToggle />
+          <AppSettings />
         </div>
       )}
     </div>
@@ -492,10 +497,14 @@ export function TablePage({ adventureId }: { adventureId: string }) {
     socket.connect(adventureId);
     const stopAudio = startAudio();
     const stopSfx = startSfx(() => useDice3D.getState().on);
+    const stopAlerts = startAlerts();
+    const stopKeepAwake = startKeepAwake();
     return () => {
       socket.disconnect();
       stopAudio();
       stopSfx();
+      stopAlerts();
+      stopKeepAwake();
       useGame.getState().reset();
     };
   }, [access, adventureId]);
@@ -559,6 +568,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
         // Treffer liegen in der Seitenleiste: „Nur Karte“ dafür beenden.
         <SearchDialog onClose={() => setSearching(false)} onOpen={() => setWide(false)} />
       )}
+      <AlertToasts />
       <Errors />
     </div>
   );

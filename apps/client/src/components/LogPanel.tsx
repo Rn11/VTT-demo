@@ -37,6 +37,7 @@ import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { DeathSaveButton } from './DeathSaveButton';
+import { logEntryId } from '../lib/alerts';
 import { SaveLog } from './SaveLog';
 import { HpLog } from './HpLog';
 import { LuckReroll, LuckTag } from './LuckReroll';
@@ -203,6 +204,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
   const mayRoll = useAllowed('dice');
   return (
     <li
+      id={logEntryId(m.id)}
       className={`msg msg-${m.kind}${m.hidden ? ' msg-hidden' : ''}${m.whisperTo ? ' msg-whisper' : ''}`}
       data-testid="log-entry"
     >

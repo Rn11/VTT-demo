@@ -3,7 +3,7 @@ import { isOnTurn, turnUnits, type Combatant, type Token } from '@vtt/shared';
 import { CONDITION_ICONS } from './map/conditions';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
-import { actorId } from '../lib/rights';
+import { isOwn } from '../lib/ownTurn';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
@@ -27,15 +27,6 @@ import { Reinforcements } from './Reinforcements';
 import { EncountersPanel } from './EncountersPanel';
 import { RewardDialog } from './RewardDialog';
 import { rewardDraft, type RewardDraft } from '../lib/rewards';
-
-/** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler (und darf er handeln)? */
-export function isOwn(s: GameState, c: Combatant): boolean {
-  const me = actorId(s.me);
-  if (!me) return false;
-  const ch = c.characterId ? s.characters[c.characterId] : undefined;
-  const tok = c.tokenId ? s.tokens[c.tokenId] : undefined;
-  return ch?.ownerPlayerId === me || tok?.ownerPlayerId === me;
-}
 
 const MAX_EFFECT_ROUNDS = 100;
 

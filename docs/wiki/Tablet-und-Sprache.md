@@ -12,6 +12,19 @@
 - Kompendium: Einträge am Griff ⠿ mit dem Finger auf Figur oder Bogen ziehen, siehe [Kompendium](Kompendium#per-ziehen-verteilen).
 - Auf Touch-Geräten (`pointer: coarse`) sind Knöpfe größer (mind. 40 px, Reiter 44 px), Eingabefelder haben 16 px Schrift (kein automatischer iOS-Zoom). Unter 900 px Breite steht die Seitenleiste unter der Karte (`styles.css`).
 
+## Als App auf dem Handy
+
+Alles unter **Mehr** (drei Punkte in der Kopfzeile), jeder Schalter gilt nur für dieses Gerät:
+
+- **Auf den Startbildschirm legen**: startet den Spieltisch ohne Adresszeile. Auf dem iPhone über „Teilen“ und „Zum Home-Bildschirm“, sonst per Knopf oder Browser-Menü.
+- Die App auf dem iPhone kennt deine Anmeldung aus Safari unter Umständen nicht. Bitte die SL um deinen persönlichen Link und füge ihn in der App unter „Einladungslink oder persönlicher Link“ ein.
+- **Vollbild**: blendet Adress- und Statuszeile aus (nicht auf dem iPhone).
+- **Bildschirm bleibt an**: auf Handy und Tablet von Anfang an eingeschaltet, solange der Tisch zu sehen ist.
+- **Ton und Vibration, wenn ich dran bin**: bei „Du bist am Zug!“, offener Probe und offenem Rettungswurf. Der Hinweis erscheint unten auf dem Bildschirm; antippen führt zum Würfelknopf. Der Ton folgt der Lautstärke der Soundeffekte.
+- **Browser-Meldung, wenn ich dran bin**: für den Fall, dass gerade eine andere App vorn ist. Kommt nur, solange der Tisch offen ist; legt das Handy ihn schlafen, meldet er sich erst beim Zurückkehren. Es gibt keinen Push-Dienst.
+
+„Bildschirm bleibt an“ und Browser-Meldungen brauchen eine Adresse mit https, siehe [Hosting](Hosting.md).
+
 ## Sprache
 
 - Oberfläche auf Deutsch und Englisch. Texte: `apps/client/src/i18n/de.ts` und `en.ts`.

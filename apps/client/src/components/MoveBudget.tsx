@@ -4,7 +4,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { meters, moveBudget } from '../lib/movement';
 import { t } from '../i18n';
-import { isOwn } from './CombatPanel';
+import { isOwn } from '../lib/ownTurn';
 
 type Props = { c: Combatant };
 

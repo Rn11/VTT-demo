@@ -528,8 +528,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Initiative 20, Begegnung in Wellen (Verstärkung ab Runde X). (Fantasy Grounds, Foundry) `KF`
      Umgesetzt: Verzögern hinter den Nächsten (Schalter der SL), „Hort“ als eigener Platz bei 20 mit Aktionen aus dem Bogen,
      Begegnungsgruppen „ab Runde X“ treffen von selbst ein.
-142. **[+] Als App auf dem Handy:** auf den Startbildschirm legen, Vollbild, Bildschirm bleibt an, Hinweis „Du bist am Zug“ und
+142. ✓ **[+] Als App auf dem Handy:** auf den Startbildschirm legen, Vollbild, Bildschirm bleibt an, Hinweis „Du bist am Zug“ und
      „Probe offen“ mit Ton/Vibration oder Browser-Meldung, solange der Tisch offen ist. Kein Push-Dienst. (Roll20 Companion) `OB`
+     Umgesetzt: Manifest und Symbole, Schalter je Gerät im Menü „Mehr“; Hinweise auch bei offenem Rettungswurf. Bildschirm und
+     Meldungen brauchen https. Offen: legt das Handy den Tisch schlafen, kommt der Hinweis erst beim Zurückkehren.
 143. **[+] Gegenstände weitergeben:** aus dem eigenen Bogen an einen anderen Charakter oder die Gruppe geben, Empfänger nimmt an;
      Waffen-, Rüstungs- und Zauberwerte wandern mit, auch bei Beute. (offen aus #115, Foundry Item Piles) `GR` `BO`
 144. **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
