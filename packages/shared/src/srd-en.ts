@@ -396,6 +396,14 @@ const SPELLS: Record<string, Pair> = {
     '5th level · Conjuration · 120 ft, 20-ft sphere, concentration, 10 minutes',
     'Whoever starts a turn there or enters makes a Con save, 5d8 poison (half on success; +1d8 per higher level).',
   ],
+  'wall-of-fire': [
+    '4th level · Evocation · 120 ft, wall 60 ft long and 20 ft high, concentration, 1 minute',
+    'Opaque wall of flames: whoever stands in it or enters makes a Dex save, 5d8 fire (half on success; +1d8 per higher level).',
+  ],
+  'wind-wall': [
+    '3rd level · Evocation · 120 ft, wall 50 ft long and 15 ft high, concentration, 1 minute',
+    'On appearing: Str save, 3d8 bludgeoning (half on success). Afterwards the wind keeps out fog, gas, arrows and small flyers.',
+  ],
   'flame-strike': [
     '5th level · Evocation · 60 ft, 10-ft cylinder',
     'Dex save, 4d6 fire + 4d6 radiant (half on success; +1d6 per higher level).',

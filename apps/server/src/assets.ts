@@ -214,25 +214,42 @@ export function insertAssetRow(db: Db, row: AssetRow): void {
   );
 }
 
-/** Kopiert eine Datei (samt Vorschaubild) in ein anderes Abenteuer. */
-export function copyAsset(db: Db, dataDir: string, src: AssetRow, adventureId: string): AssetRow {
+/** Kopiert eine Datei (samt Vorschaubild und bewegter Fassung) auf der Platte; ohne Datenbank. */
+export async function copyAssetFiles(
+  dataDir: string,
+  src: AssetRow,
+  adventureId: string,
+): Promise<AssetRow> {
   const id = withAnimation(newId(16), animationFormat(src.id));
   fs.mkdirSync(advDir(dataDir, adventureId), { recursive: true });
-  const target = (rel: string, suffix: string) => {
+  const target = async (rel: string, suffix: string) => {
     const file = `${adventureId}/${id}${suffix}${path.extname(rel)}`;
-    fs.copyFileSync(assetPath(dataDir, rel), assetPath(dataDir, file));
+    await fs.promises.copyFile(assetPath(dataDir, rel), assetPath(dataDir, file));
     return file;
   };
+  // Fehlt nur die Vorschau (z. B. nach Teil-Wiederherstellung), zählt das Bild selbst.
+  const thumb = src.thumb && fs.existsSync(assetPath(dataDir, src.thumb)) ? src.thumb : null;
   const row: AssetRow = {
     ...src,
     id,
     adventureId,
-    file: target(src.file, ''),
-    thumb: src.thumb ? target(src.thumb, '.thumb') : null,
+    file: await target(src.file, ''),
+    thumb: thumb ? await target(thumb, '.thumb') : null,
   };
   const [from, to] = [animationFile(src), animationFile(row)];
   if (from && to && fs.existsSync(assetPath(dataDir, from)))
-    fs.copyFileSync(assetPath(dataDir, from), assetPath(dataDir, to));
+    await fs.promises.copyFile(assetPath(dataDir, from), assetPath(dataDir, to));
+  return row;
+}
+
+/** Kopiert eine Datei in ein anderes Abenteuer. */
+export async function copyAsset(
+  db: Db,
+  dataDir: string,
+  src: AssetRow,
+  adventureId: string,
+): Promise<AssetRow> {
+  const row = await copyAssetFiles(dataDir, src, adventureId);
   insertAssetRow(db, row);
   return row;
 }

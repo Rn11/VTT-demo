@@ -14,7 +14,7 @@ const toPage = (page: Page, x: number, y: number) =>
     ([px, py]) => (window as unknown as { __vttMap: MapHelper }).__vttMap.worldToPage(px!, py!),
     [x, y],
   );
-type Areas = { areas?: { name: string }[] };
+type Areas = { areas?: { name: string; shape?: string; angle?: number }[] };
 type View = { tokens: Record<string, Areas>; scenes: Record<string, Areas> };
 const view = (page: Page) =>
   page.evaluate(() =>
@@ -65,7 +65,7 @@ test('Zauberflächen: Netz per Klick setzen, Aura wirkt beim Betreten', async ({
     {
       type: 'character.update',
       id: ch.id,
-      items: [ability('Netz'), ability('Geistige Wächter')],
+      items: [ability('Netz'), ability('Feuerwand'), ability('Geistige Wächter')],
     },
     upsert('character'),
   );
@@ -106,7 +106,27 @@ test('Zauberflächen: Netz per Klick setzen, Aura wirkt beim Betreten', async ({
     ((await view(player))[kind][id]?.areas ?? []).map((a) => a.name);
   await expect.poll(() => names('scenes', sceneId!)).toEqual(['Netz']);
 
-  // Aura löst das Netz ab (Konzentration). Beim Setzen hat sich der Bogen geschlossen.
+  // Feuerwand: vom Anfang nach unten ziehen; ersetzt das Netz (Konzentration).
+  await player.getByTestId('character').filter({ hasText: 'Ada' }).click();
+  await player
+    .getByTestId('area-Feuerwand')
+    .getByRole('button', { name: 'Auf Karte setzen' })
+    .click();
+  const from = await toPage(player, 600, 100);
+  const to = await toPage(player, 600, 400);
+  await player.mouse.move(from.x, from.y);
+  await player.mouse.down();
+  await player.mouse.move(to.x, to.y, { steps: 4 });
+  await player.mouse.up();
+  await expect.poll(() => names('scenes', sceneId!)).toEqual(['Feuerwand']);
+  const wall = (await view(player)).scenes[sceneId!]!.areas![0]!;
+  expect(wall.shape).toBe('line');
+  // Der Anfang rastet ein, darum nur ungefähr senkrecht.
+  expect(Math.abs(wall.angle! - 90)).toBeLessThan(15);
+  if (process.env['AREA_SHOT'])
+    await player.screenshot({ path: `${process.env['AREA_SHOT']}.wand.png` });
+
+  // Aura löst die Feuerwand ab (Konzentration). Beim Setzen hat sich der Bogen geschlossen.
   await player.getByTestId('character').filter({ hasText: 'Ada' }).click();
   await player
     .getByTestId('area-Geistige Wächter')

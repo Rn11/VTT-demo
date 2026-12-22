@@ -84,6 +84,8 @@ const HIGHER: Readonly<Record<string, readonly DndClassKey[]>> = {
   moonbeam: ['druid'],
   'spirit-guardians': ['cleric'],
   cloudkill: ['sorcerer', 'wizard'],
+  'wall-of-fire': ['druid', 'sorcerer', 'wizard'],
+  'wind-wall': ['druid', 'ranger'],
 };
 
 /** Grad-1-Zauber für Halbzauberer ohne Startliste (SRD 5.1). */

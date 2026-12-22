@@ -79,6 +79,7 @@ import {
   storeAsset,
   uploadsDir,
 } from './assets';
+import { copyAdventure } from './adventureCopy';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
 import { buildScene, sceneLayout } from './mapbuild';
@@ -322,6 +323,21 @@ export async function buildApp(config: Config) {
     ).run(id, gm.id, body.name, newId(18), Date.now());
     if (body.samples) await createSampleContent(db, config.dataDir, id);
     return { adventure: summary(getAdventure(db, id)!) };
+  });
+
+  /** Abenteuer als Vorlage kopieren (ohne Spieler und Protokoll). */
+  app.post('/api/adventures/:id/copy', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const { name } = parse(z.object({ name: z.string().trim().min(1).max(120) }), req.body);
+    const copyId = await copyAdventure(db, config.dataDir, {
+      sourceId: id,
+      gmId: adv.gmId,
+      name,
+      inviteToken: newId(18),
+    });
+    return { adventure: summary(getAdventure(db, copyId)!) };
   });
 
   app.patch('/api/adventures/:id', async (req) => {
@@ -662,7 +678,7 @@ export async function buildApp(config: Config) {
     const src = getAssetRow(db, assetId);
     const owner = src ? getAdventure(db, src.adventureId) : null;
     if (!src || !owner || owner.gmId !== adv.gmId) fail(404, 'notFound', { what: 'file' });
-    const asset = publicAsset(copyAsset(db, config.dataDir, src, id));
+    const asset = publicAsset(await copyAsset(db, config.dataDir, src, id));
     rooms.broadcastEntity(id, 'asset', asset);
     return { asset };
   });

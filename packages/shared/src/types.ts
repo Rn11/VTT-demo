@@ -1,4 +1,4 @@
-import type { PlayerRights } from './rights';
+import type { OwnRights, PlayerRights } from './rights';
 import type { ArmorStats } from './armor';
 import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
@@ -55,6 +55,8 @@ export interface Player {
   sceneId?: string | null;
   /** Zuschauer: sieht wie die Gruppe, darf nichts ändern. */
   spectator?: true;
+  /** Eigene Rechte abweichend von der Gruppe; kennen nur die SL und der Spieler selbst. */
+  rights?: OwnRights;
 }
 
 export interface FogShape {

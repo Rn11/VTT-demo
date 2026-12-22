@@ -55,7 +55,7 @@ const RIGHT_LABELS: Record<PlayerRight, TextKey> = {
   dice: 'rightDice',
 };
 
-/** Was Spieler dürfen: gilt für alle Spieler des Abenteuers. */
+/** Was Spieler dürfen: gilt für alle Spieler ohne eigene Ausnahme. */
 function RightsSection() {
   const rights = useGame((s) => s.adventure?.rights) ?? DEFAULT_RIGHTS;
   return (
@@ -74,6 +74,44 @@ function RightsSection() {
         ))}
       </div>
     </Section>
+  );
+}
+
+/** Ausnahmen für einen Spieler: je Recht wie Gruppe, erlaubt oder gesperrt. */
+function OwnRightsEditor({ p }: { p: Player }) {
+  const group = useGame((s) => s.adventure?.rights) ?? DEFAULT_RIGHTS;
+  const count = Object.keys(p.rights ?? {}).length;
+  // Zuschauer dürfen ohnehin nichts.
+  if (p.spectator) return null;
+  return (
+    <details className="own-rights" data-testid="own-rights">
+      <summary>
+        {t('ownRights')} {count > 0 && <span className="badge">{count}</span>}
+      </summary>
+      {PLAYER_RIGHTS.map((r) => {
+        const own = p.rights?.[r];
+        return (
+          <label key={r}>
+            <span>{t(RIGHT_LABELS[r])}</span>
+            <select
+              aria-label={`${t(RIGHT_LABELS[r])}: ${p.name}`}
+              value={own === undefined ? '' : own ? 'on' : 'off'}
+              onChange={(e) =>
+                send({
+                  type: 'rights.player',
+                  id: p.id,
+                  rights: { [r]: e.target.value === '' ? null : e.target.value === 'on' },
+                })
+              }
+            >
+              <option value="">{t(group[r] ? 'rightGroupOn' : 'rightGroupOff')}</option>
+              <option value="on">{t('rightOn')}</option>
+              <option value="off">{t('rightOff')}</option>
+            </select>
+          </label>
+        );
+      })}
+    </details>
   );
 }
 
@@ -148,6 +186,8 @@ function PlayerCard({ p }: { p: Player }) {
         />{' '}
         {t('spectator')}
       </label>
+
+      <OwnRightsEditor p={p} />
 
       <PlayerScene p={p} />
 

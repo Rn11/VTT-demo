@@ -97,6 +97,15 @@ So richtest du das Raster am Kartenbild aus:
 
 Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie sind, und rasten beim nächsten Ziehen ins neue Raster ein.
 
+### Szene kopieren
+
+Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Kartennotizen, Stimmung und deine Zeichnungen.
+
+- **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
+- Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
+- War die Szene ein Stockwerk, steht die Kopie für sich; Treppen auf andere Stockwerke verlieren ihr Ziel.
+- Die aktive Szene bleibt, Spieler bemerken nichts.
+
 ### Aktive Szene und Vorbereiten
 
 Zwei Dinge sind getrennt:
@@ -468,7 +477,7 @@ Szene und deinem Reiter. Der Spieler merkt davon nichts und gilt dadurch nicht a
 ### Rechte der Spieler
 
 Reiter **Spieler**, Abschnitt **Rechte der Spieler**: Haken weg heißt, kein Spieler darf es mehr. Wirkt sofort, gilt
-für alle Spieler des Abenteuers, die SL darf immer alles.
+für alle Spieler des Abenteuers ohne eigene Ausnahme, die SL darf immer alles.
 
 - **Zeichnen und Zauberflächen** samt Radierer (auch magische Dunkelheit)
 - **Lineal**
@@ -476,6 +485,11 @@ für alle Spieler des Abenteuers, die SL darf immer alles.
 - **Im Tagebuch schreiben** (lesen geht weiter)
 - **Frei würfeln**: Würfelfeld, Schnellwürfe, Angriffe und Zauber mit Rettungswurf. Angeforderte Proben, Rettungswürfe,
   Initiative und Todesrettung gehen immer. Praktisch, wenn ihr mit echten Würfeln spielt.
+
+**Ausnahmen je Spieler:** Auf der Karte des Spielers unter **Eigene Rechte** stellst du jedes Recht auf „Wie Gruppe“,
+„Erlaubt“ oder „Gesperrt“. Die Ausnahme geht vor; die Zahl daneben zeigt, wie viele gesetzt sind. Andere Spieler erfahren
+davon nichts. Wer über den Einladungslink unter neuem Namen beitritt, beginnt ohne Ausnahmen; sicher sperrst du nur für die
+ganze Gruppe.
 
 ### Zuschauer
 

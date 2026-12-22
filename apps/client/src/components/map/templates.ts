@@ -1,9 +1,8 @@
 /* Geometrie der Flächen-Schablonen (Kegel, Explosion) – ohne Pixi, testbar. */
 
-/** Halber Öffnungswinkel eines Kegels: Breite am Ende = Länge (wie D&D 5e, ~53°). */
-export const CONE_HALF_ANGLE = Math.atan(0.5);
-/** Bogenpunkte am Kegelende. */
-const CONE_ARC_STEPS = 16;
+import { CONE_HALF_ANGLE, conePolygon } from '@vtt/shared';
+
+export { CONE_HALF_ANGLE, conePolygon };
 
 export type TemplateKind = 'cone' | 'burst';
 
@@ -13,19 +12,6 @@ export const isTemplateKind = (kind: string): kind is TemplateKind =>
 /** Länge (Kegel) bzw. Radius (Explosion) aus Start und Ende. */
 export function templateSize(p: readonly number[]): number {
   return Math.hypot((p[2] ?? 0) - (p[0] ?? 0), (p[3] ?? 0) - (p[1] ?? 0));
-}
-
-/** Umriss eines Kegels als Polygon [x, y, …]: Spitze im Start, Bogen um das Ende. */
-export function conePolygon(p: readonly number[]): number[] {
-  const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = p;
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  const dir = Math.atan2(y1 - y0, x1 - x0);
-  const out = [x0, y0];
-  for (let i = 0; i <= CONE_ARC_STEPS; i++) {
-    const a = dir - CONE_HALF_ANGLE + (2 * CONE_HALF_ANGLE * i) / CONE_ARC_STEPS;
-    out.push(x0 + Math.cos(a) * len, y0 + Math.sin(a) * len);
-  }
-  return out;
 }
 
 /**
