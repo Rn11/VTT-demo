@@ -49,6 +49,10 @@ export const en: Dict = {
   renewInvite: 'Create new link',
   renewInviteConfirm:
     'The old link will stop working. Players who already joined stay in. Continue?',
+  copy: 'Copy',
+  copyOf: '{name} (copy)',
+  copyAdventureName:
+    'Name of the copy (players and the log are not copied, player characters become NPCs)',
   export: 'Export',
   import: 'Import adventure (ZIP)',
   importHint: 'Players and the log are not exported. Player characters become NPCs on import.',
@@ -560,6 +564,9 @@ export const en: Dict = {
   scenes: 'Scenes',
   newScene: 'New scene',
   sceneName: 'Scene name',
+  sceneCopy: 'Copy scene',
+  sceneCopyNpcs: 'Copy NPCs and encounters too',
+  sceneCopyHint: 'Player tokens stay in the old scene.',
   active: 'active',
   map: 'Map',
   chooseMap: 'Choose map',

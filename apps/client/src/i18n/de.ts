@@ -50,6 +50,10 @@ export const de = {
   renewInvite: 'Neuen Link erzeugen',
   renewInviteConfirm:
     'Der alte Link funktioniert danach nicht mehr. Bereits beigetretene Spieler bleiben drin. Fortfahren?',
+  copy: 'Kopieren',
+  copyOf: '{name} (Kopie)',
+  copyAdventureName:
+    'Name der Kopie (Spieler und Protokoll werden nicht kopiert, Spieler-Charaktere werden zu NSC)',
   export: 'Exportieren',
   import: 'Abenteuer importieren (ZIP)',
   importHint:
@@ -577,6 +581,9 @@ export const de = {
   scenes: 'Szenen',
   newScene: 'Neue Szene',
   sceneName: 'Name der Szene',
+  sceneCopy: 'Szene kopieren',
+  sceneCopyNpcs: 'NSC und Begegnungen mitkopieren',
+  sceneCopyHint: 'Figuren der Spieler bleiben in der alten Szene.',
   active: 'aktiv',
   map: 'Karte',
   chooseMap: 'Karte auswählen',

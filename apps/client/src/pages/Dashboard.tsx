@@ -4,14 +4,38 @@ import { navigate } from '../lib/router';
 import { t } from '../i18n';
 import { LanguageToggle } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { copyName } from '../lib/copyName';
 
-function AdventureRow({ a, onChange }: { a: AdventureSummary; onChange: () => void }) {
+function AdventureRow({
+  a,
+  onChange,
+  onError,
+}: {
+  a: AdventureSummary;
+  onChange: () => void;
+  onError: (message: string | null) => void;
+}) {
+  const [copying, setCopying] = useState(false);
   const [copied, setCopied] = useState(false);
   const rename = async () => {
     const name = window.prompt(t('adventureName'), a.name);
     if (!name?.trim()) return;
     await api.patch(`/api/adventures/${a.id}`, { name: name.trim() });
     onChange();
+  };
+  const copy = async () => {
+    const name = window.prompt(t('copyAdventureName'), copyName(a.name));
+    if (!name?.trim()) return;
+    setCopying(true);
+    onError(null);
+    try {
+      await api.post(`/api/adventures/${a.id}/copy`, { name: name.trim().slice(0, 120) });
+      onChange();
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setCopying(false);
+    }
   };
   const remove = async () => {
     if (!window.confirm(t('confirmDelete', { name: a.name }))) return;
@@ -63,6 +87,9 @@ function AdventureRow({ a, onChange }: { a: AdventureSummary; onChange: () => vo
         <a className="button secondary" href={`/api/adventures/${a.id}/export`} download>
           {t('export')}
         </a>
+        <button type="button" className="link" disabled={copying} onClick={() => void copy()}>
+          {copying ? t('loading') : t('copy')}
+        </button>
         <button type="button" className="link" onClick={() => void rename()}>
           {t('rename')}
         </button>
@@ -228,7 +255,7 @@ export function Dashboard({ gm, onLogout }: { gm: Gm; onLogout: () => void }) {
         ) : (
           <ul className="cards">
             {list.map((a) => (
-              <AdventureRow key={a.id} a={a} onChange={load} />
+              <AdventureRow key={a.id} a={a} onChange={load} onError={setError} />
             ))}
           </ul>
         )}

@@ -30,6 +30,7 @@ import {
   useAssets,
 } from './ui';
 import { Icon } from './Icon';
+import { SceneCopyForm } from './SceneCopyForm';
 import { SceneMoodSettings } from './SceneMoodSettings';
 import { UvttImport } from './UvttImport';
 
@@ -58,6 +59,8 @@ function Scenes() {
   const split = players.some((p) => p.sceneId);
   const [name, setName] = useState('');
   const [building, setBuilding] = useState(false);
+  const [copyId, setCopyId] = useState<string | null>(null);
+  const copying = scenes.find((s) => s.id === copyId);
 
   const create = (e: FormEvent) => {
     e.preventDefault();
@@ -110,6 +113,16 @@ function Scenes() {
             <button
               type="button"
               className="icon"
+              aria-label={t('sceneCopy')}
+              title={t('sceneCopy')}
+              aria-expanded={s.id === copyId}
+              onClick={() => setCopyId(s.id === copyId ? null : s.id)}
+            >
+              <Icon name="copy" />
+            </button>
+            <button
+              type="button"
+              className="icon"
               aria-label={t('delete')}
               onClick={() => confirmDelete(s.name) && send({ type: 'scene.delete', id: s.id })}
             >
@@ -118,6 +131,9 @@ function Scenes() {
           </li>
         ))}
       </ul>
+      {copying && (
+        <SceneCopyForm key={copying.id} scene={copying} onClose={() => setCopyId(null)} />
+      )}
       <form className="row" onSubmit={create}>
         <input
           placeholder={t('sceneName')}

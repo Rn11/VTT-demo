@@ -160,6 +160,7 @@ import {
   type RegionMessage,
   type TriggerCtx,
 } from './regions';
+import { handleSceneCopy } from './sceneCopy';
 import { dissolveSingleFloor, handleFloor, moveToFloor, type FloorMessage } from './floors';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handlePointer, type PointerMessage } from './pointers';
@@ -1102,6 +1103,9 @@ function runAction(
       if (!adv.activeSceneId) setActiveScene(id);
       return;
     }
+    case 'scene.copy':
+      handleSceneCopy(ctx, msg);
+      return;
     case 'scene.update': {
       scene(msg.id);
       const fields: Record<string, unknown> = {
