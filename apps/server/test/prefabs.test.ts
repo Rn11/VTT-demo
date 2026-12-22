@@ -109,6 +109,7 @@ async function setup() {
       tokenIds: [bandit.id],
       drawingIds: [circle.id],
       regionIds: ['r1', 'r2'],
+      propIds: [],
       ...patch,
     });
   const save = async (patch: Parameters<typeof create>[0] = {}) =>

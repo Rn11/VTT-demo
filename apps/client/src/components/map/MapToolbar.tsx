@@ -10,6 +10,7 @@ import { RegionForm } from './RegionForm';
 import { DoorTools } from './DoorTools';
 import { WallTopTools } from './WallHeight';
 import { GridAlign } from './GridAlign';
+import { PropTools } from './PropTools';
 
 interface ToolDef {
   tool: MapTool;
@@ -132,11 +133,14 @@ export function MapToolbar({
   scene,
   isGm,
   onShareView,
+  onAddProp,
 }: {
   scene: Scene;
   isGm: boolean;
   /** SL: Ansicht aller auf den eigenen Ausschnitt ziehen. */
   onShareView: () => void;
+  /** SL: Bild als Objekt in die Mitte des Ausschnitts legen. */
+  onAddProp: (assetId: string) => void;
 }) {
   const tool = useGame((s) => s.mapTool);
   const setTool = useGame((s) => s.setMapTool);
@@ -233,6 +237,12 @@ export function MapToolbar({
               onClick={() => pick('loot')}
             />
             <RailButton
+              icon="chair"
+              label={t('propTool')}
+              active={tool === 'prop'}
+              onClick={() => pick('prop')}
+            />
+            <RailButton
               icon="region"
               label={t('regions')}
               active={group === 'region'}
@@ -261,6 +271,11 @@ export function MapToolbar({
       {group === 'draw' && <DrawTools scene={scene} tool={tool} toggle={toggle} isGm={isGm} />}
       {isGm && group === 'fog' && <FogTools scene={scene} tool={tool} toggle={toggle} />}
       {isGm && (tool === 'wall' || tool === 'door') && <WallTools scene={scene} tool={tool} />}
+      {isGm && tool === 'prop' && (
+        <Flyout label={t('propTool')}>
+          <PropTools scene={scene} onAdd={onAddProp} />
+        </Flyout>
+      )}
       {isGm && tool === 'grid-align' && (
         <Flyout label={t('gridAlign')}>
           <GridAlign scene={scene} />

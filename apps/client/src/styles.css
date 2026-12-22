@@ -3143,7 +3143,7 @@ button {
   }
   /* Zwei flache Reihen zwischen Gegnerzug und Makroleiste; ein offenes Feld braucht die Breite. */
   .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)) {
-    --rail-cols: 6;
+    --rail-cols: 7;
   }
 }
 
@@ -4361,6 +4361,48 @@ button {
   .pin-panel {
     animation: none;
   }
+}
+
+/* Objekte unter den Figuren (#135) */
+.prop-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.prop-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+}
+.prop-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.prop-turn {
+  flex-wrap: nowrap;
+}
+.prop-turn input {
+  min-width: 0;
+}
+/* Langes Feld: nie höher als die Karte. Am Handy nur unten, damit man das Objekt darüber noch sieht. */
+.map-flyout:has(.prop-tools) {
+  max-height: calc(100vh - 130px);
+  overflow-y: auto;
+}
+@media (max-width: 900px) {
+  .map-flyout:has(.prop-tools) {
+    max-height: min(210px, calc(55vh - 46px));
+  }
+}
+.prop-tools .image-picker {
+  flex-wrap: wrap;
+}
+.prop-tools .image-picker select {
+  min-width: 0;
+  flex: 1 1 120px;
 }
 
 /* Gruppenübersicht (#91) */

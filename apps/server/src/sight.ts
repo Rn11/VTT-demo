@@ -1,4 +1,14 @@
-import type { Condition, DarkSight, DarkView, Door, Scene, Sense, Token, Wall } from '@vtt/shared';
+import type {
+  Condition,
+  DarkSight,
+  DarkView,
+  Door,
+  Scene,
+  SceneProp,
+  Sense,
+  Token,
+  Wall,
+} from '@vtt/shared';
 import {
   blockingWalls,
   crossesWall,
@@ -13,6 +23,7 @@ import {
   sightHeight,
   withTop,
   isRevealed,
+  propSeen,
   seesInDark,
   seesThrough,
   sightReach,
@@ -113,6 +124,8 @@ export interface PlayerSight {
   /** Wände/Türen, die der Spieler kennen darf (am Sichtbereich oder in Reichweite eigener Figuren). */
   walls(list: readonly Wall[]): Wall[];
   doors(list: readonly Door[]): Door[];
+  /** Sieht der Spieler einen Teil des Objekts? Ertasten zählt nicht (stünde sonst durch Wände). */
+  seesProp(p: SceneProp): boolean;
 }
 
 /** Sicht eines Spielers auf der Szene (Figuren: alle der Szene, auch für ihn unsichtbare). */
@@ -194,6 +207,14 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
         ? inSightLine(darkAt(dark, heightOf(t)), t.x, t.y, r)
         : seesInDark(darkAt(dark, heightOf(t)), t.x, t.y, r);
     },
+    seesProp: (p) =>
+      everything ||
+      propSeen(
+        p,
+        pad,
+        (x, y) =>
+          (!scene.fog.enabled || isRevealed(scene.fog, x, y)) && (!dark || seesInDark(dark, x, y)),
+      ),
     walls: (list) => (everything ? [...list] : list.flatMap(knownPieces)),
     doors: (list) =>
       everything ? [...list] : list.filter((d) => knowsSegment([d.x1, d.y1, d.x2, d.y2])),

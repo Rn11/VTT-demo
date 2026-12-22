@@ -31,6 +31,7 @@ import {
   publicDarkZone,
   playerRegions,
   playerLoot,
+  playerProps,
   playerPins,
   playerDoors,
   playerWalls,
@@ -231,14 +232,28 @@ export function visibleEntity<K extends EntityKind>(
       const walls = playerWalls(sc.walls, sc.doors);
       const doors = playerDoors(sc.doors);
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
+      // Objekte: verborgene fehlen, ebenso solche ganz im Nebel oder im Dunkeln.
+      const props = playerProps(sc.props ?? [], sight?.seesProp);
       if (!sight)
-        return { ...sc, darkZones, regions, pins, loot, areas, mood, walls, doors } as EntityMap[K];
+        return {
+          ...sc,
+          darkZones,
+          regions,
+          pins,
+          loot,
+          props,
+          areas,
+          mood,
+          walls,
+          doors,
+        } as EntityMap[K];
       return {
         ...sc,
         darkZones,
         regions,
         pins,
         loot,
+        props,
         mood,
         areas,
         walls: sight.walls(walls),

@@ -45,6 +45,7 @@ import type {
   Region,
   Pin,
   LootPile,
+  SceneProp,
   CompendiumEntry,
   CompendiumData,
   GameTime,
@@ -192,6 +193,7 @@ export const toScene = (r: Row): Scene => ({
   // Verknüpftes Handout fehlt bei älteren Pins.
   pins: parseJson<Pin[]>(r.pins, []).map((p) => ({ ...p, handoutId: p.handoutId ?? null })),
   loot: parseJson<LootPile[]>(r.loot, []),
+  props: parseJson<SceneProp[]>(r.props, []),
   ...(r.building ? { level: { building: str(r.building), floor: Number(r.floor ?? 0) } } : {}),
   mood: normalizeMood(parseJson<unknown>(r.mood, {})),
   ...areasField(r.areas),
@@ -335,7 +337,10 @@ export const toEncounter = (r: Row): Encounter => ({
 
 /** Baustein für Clients: nur Anzahlen und Umriss, nie der Inhalt. */
 export const toPrefab = (r: Row): Prefab => {
-  const data = parseJson<Partial<Record<'tokens' | 'drawings' | 'regions', unknown[]>>>(r.data, {});
+  const data = parseJson<Partial<Record<'tokens' | 'drawings' | 'regions' | 'props', unknown[]>>>(
+    r.data,
+    {},
+  );
   const { box } = parseJson<Partial<Pick<Prefab, 'box'>>>(r.data, {});
   return {
     id: str(r.id),
@@ -343,6 +348,7 @@ export const toPrefab = (r: Row): Prefab => {
     tokens: data.tokens?.length ?? 0,
     drawings: data.drawings?.length ?? 0,
     regions: data.regions?.length ?? 0,
+    props: data.props?.length ?? 0,
     box: box ?? { x: 0, y: 0, w: 0, h: 0 },
   };
 };

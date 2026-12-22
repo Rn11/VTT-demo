@@ -9,6 +9,7 @@ import {
   type LootPile,
   type Pin,
   type Region,
+  type SceneProp,
   type Scene,
   type Token,
 } from '@vtt/shared';
@@ -28,7 +29,7 @@ import { insertCopy, type CopyRow as Row } from './tokenGroup';
 import { ActionError } from './actions';
 
 /**
- * Szene kopieren (nur SL): Karte, Raster, Nebel, Licht, Wände, Türen, Regionen, Kartennotizen,
+ * Szene kopieren (nur SL): Karte, Raster, Nebel, Licht, Wände, Türen, Regionen, Objekte, Kartennotizen,
  * Stimmung, Bauplan und SL-Zeichnungen; auf Wunsch auch NSC (mit eigenem Bogen, also eigenen LP)
  * und Begegnungen. Nicht dabei: Figuren und Begleiter der Spieler, Beschworenes, laufende Zauber,
  * der erkundete Nebel und die Zugehörigkeit zu einem Gebäude.
@@ -94,6 +95,7 @@ function copySceneRow(db: Db, advId: string, row: Row, name: string): string {
     ),
     pins: JSON.stringify(withNewIds(json<Pin[]>(row.pins, []))),
     loot: JSON.stringify(withNewIds(json<LootPile[]>(row.loot, []))),
+    props: JSON.stringify(withNewIds(json<SceneProp[]>(row.props, []))),
     dark_zones: JSON.stringify(withNewIds(zones)),
     areas: '[]',
   });

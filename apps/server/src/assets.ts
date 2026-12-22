@@ -16,6 +16,7 @@ import { removeSoundTiles } from './audio';
 import type { Db } from './db';
 import { newId } from './db';
 import { cleanSceneMood } from './sceneMood';
+import { unlinkPropImage } from './props';
 import { toAsset, toRollTable, type AssetRow } from './repo';
 
 export class AssetError extends CodedError {}
@@ -356,6 +357,7 @@ export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   );
   removeTableImage(db, row.adventureId, row.id);
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
+  if (row.kind === 'image') unlinkPropImage(db, row.adventureId, row.id);
   if (row.kind === 'audio') {
     const scenes = db
       .prepare('SELECT id FROM scenes WHERE adventure_id = ? AND instr(mood, ?) > 0')
