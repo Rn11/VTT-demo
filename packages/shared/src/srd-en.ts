@@ -42,6 +42,12 @@ const ITEMS: Record<string, Pair> = {
   plate: ['Heavy armor · AC 18, Str 15', 'Disadvantage on Stealth.'],
   shield: ['Shield · +2 AC', ''],
   torch: ['Gear · 1 hour of light', 'Bright light 20 ft, dim light another 20 ft.'],
+  candle: ['Gear · 1 hour of light', 'Bright light 5 ft, dim light another 5 ft.'],
+  lantern: [
+    'Gear · 6 hours per oil',
+    'Bright light 30 ft, dim light another 30 ft. Uses a flask of oil.',
+  ],
+  oil: ['Gear', 'Fuels a lantern for 6 hours.'],
   rope: ['Gear', 'Can be burst with a DC 17 Strength check.'],
   rations: ['Gear', 'Jerky, hardtack, nuts.'],
   'thieves-tools': ['Tool', 'For picking locks and disarming traps.'],

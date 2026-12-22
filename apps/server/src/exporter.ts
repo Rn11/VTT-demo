@@ -73,6 +73,7 @@ import {
   gridOffset,
   HEIGHT_MIN,
   HEIGHT_MAX,
+  tokenBurnSchema,
   remapSoundboard,
   soundboardSchema,
 } from '@vtt/shared';
@@ -255,6 +256,7 @@ const exportSchema = z.object({
         locked: z.boolean().optional(),
         characterId: idS.nullable().optional(),
         light: z.number().min(0).max(LIGHT_MAX).optional(),
+        burn: tokenBurnSchema.optional(),
         darkvision: z.number().min(0).max(LIGHT_MAX).optional(),
         blindsight: z.number().min(0).max(LIGHT_MAX).optional(),
         tremorsense: z.number().min(0).max(LIGHT_MAX).optional(),
@@ -762,7 +764,7 @@ export function insertAdventure(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, elevation, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -781,6 +783,7 @@ export function insertAdventure(
         JSON.stringify(t.conditions ?? []),
         t.locked ? 1 : 0,
         t.light ?? 0,
+        t.burn ? JSON.stringify(t.burn) : null,
         t.darkvision ?? 0,
         t.blindsight ?? 0,
         t.tremorsense ?? 0,

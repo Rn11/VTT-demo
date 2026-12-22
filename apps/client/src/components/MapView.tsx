@@ -38,6 +38,7 @@ import {
   isDirected,
   shapeCircle,
   newLootInput,
+  burnLabel,
 } from '@vtt/shared';
 import { assetUrl, withQuery } from '../lib/api';
 import { heightLabel } from '../lib/floors';
@@ -644,7 +645,7 @@ class MapRenderer {
         onTurn,
         animate,
         motion: !useMotion.getState().reduced,
-        height: heightLabel(tok, scene),
+        height: [heightLabel(tok, scene), burnLabel(tok)].filter(Boolean).join('  '),
         exhaustion: tok.characterId ? exhaustionLevel(s.characters[tok.characterId]?.values) : 0,
       });
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.

@@ -5,6 +5,8 @@ import { cleanSceneMood } from './sceneMood';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
 import { announceFloorChange } from './floors';
+import { linkedTokens } from './hplink';
+import { carryTorch } from './torches';
 
 /**
  * Rückgängig/Wiederholen für die Spielleitung (wie Owlbear Rodeo): Vor jeder Kartenänderung
@@ -51,6 +53,8 @@ export interface HistoryEntry {
   rows: Record<Table, [string, Row | null][]>;
   /** Szene jeder Figur nach dem Schritt: ging sie seither woanders hin, bleibt sie dort. */
   tokenScenes: Map<string, string>;
+  /** Figuren, deren Lichtquelle der Schritt selbst beendet hat (SL stellt Licht von Hand). */
+  lights: ReadonlySet<string>;
 }
 
 interface Snapshot {
@@ -138,7 +142,11 @@ function diff(db: Db, advId: string, before: Snapshot): HistoryEntry | null {
     const now = tokenRow(db, advId, id);
     if (now) tokenScenes.set(id, String(now.scene_id));
   }
-  return { sceneId: before.sceneId, scene: sceneChanged ? before.scene : null, rows, tokenScenes };
+  const lights = new Set(
+    rows.tokens.flatMap(([id, old]) => (old?.burn && !tokenRow(db, advId, id)?.burn ? [id] : [])),
+  );
+  const oldScene = sceneChanged ? before.scene : null;
+  return { sceneId: before.sceneId, scene: oldScene, rows, tokenScenes, lights };
 }
 
 const HP_FIELDS = ['hp', 'hpMax', 'hpTemp', 'conditions', 'characterId'] as const;
@@ -212,14 +220,19 @@ function push(list: HistoryEntry[], entry: HistoryEntry): void {
  */
 const LIVE_COLUMNS: readonly string[] = ['hp', 'hp_temp', 'conditions', 'buffs', 'areas'];
 
+/** Licht läuft mit, solange vorher oder jetzt eine Lichtquelle abbrennt (torches.ts). */
+const liveColumns = (now: Row, old: Row): readonly string[] =>
+  now.burn || old.burn ? [...LIVE_COLUMNS, 'light', 'burn'] : LIVE_COLUMNS;
+
 /** Zeile zurückschreiben (Spaltennamen stammen aus der Datenbank selbst). */
-function writeRow(db: Db, table: Table, id: string, row: Row | null): void {
+function writeRow(db: Db, table: Table, id: string, row: Row | null, ownsLight = false): void {
   if (!row) {
     db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
     return;
   }
-  const exists = db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id);
-  const skip = exists && table === 'tokens' ? LIVE_COLUMNS : [];
+  const exists = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as Row | undefined;
+  const skip =
+    exists && table === 'tokens' ? (ownsLight ? LIVE_COLUMNS : liveColumns(exists, row)) : [];
   const cols = Object.keys(row).filter((c) => c !== 'id' && !skip.includes(c));
   const values = cols.map((c) => row[c] as string | number | null);
   if (exists) {
@@ -250,6 +263,7 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
   const writes = { ...entry.rows, tokens: tokenRows };
   const inverse: HistoryEntry = {
     sceneId: entry.sceneId,
+    lights: entry.lights,
     tokenScenes: new Map(
       tokenRows.flatMap(([id, row]) => (row ? [[id, String(row.scene_id)] as const] : [])),
     ),
@@ -263,6 +277,14 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       drawings: entry.rows.drawings.map(([id]) => [id, now.rows.drawings.get(id) ?? null]),
     },
   };
+  // Platzieren zurücknehmen: mitgewanderte Fackel zurück an eine andere Figur des Charakters.
+  const torches = { db, rooms, advId };
+  for (const [id, row] of tokenRows) {
+    const t = row ? null : getOne(db, 'tokens', toToken, id, advId);
+    if (!t?.burn || !t.characterId) continue;
+    const other = linkedTokens(db, advId, t.characterId).filter((x) => x.id !== id);
+    if (other.length) carryTorch(torches, t.characterId, other.at(-1)!.id);
+  }
   db.exec('BEGIN');
   try {
     if (entry.scene) {
@@ -272,13 +294,18 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       // Inzwischen gelöschte Titel nicht zurückholen.
       cleanSceneMood(db, advId, entry.sceneId);
     }
-    for (const table of TABLES) for (const [id, row] of writes[table]) writeRow(db, table, id, row);
+    for (const table of TABLES)
+      for (const [id, row] of writes[table]) writeRow(db, table, id, row, entry.lights.has(id));
     db.exec('COMMIT');
   } catch {
     // z. B. verknüpfter Bogen inzwischen gelöscht (Fremdschlüssel).
     db.exec('ROLLBACK');
     throw new ActionError('undoStale');
   }
+  // Platzieren wiederholen: Fackel wandert wieder mit, statt sich zu verdoppeln.
+  for (const [id, row] of tokenRows)
+    if (row?.burn && row.character_id && !inverse.rows.tokens.find(([x]) => x === id)?.[1])
+      carryTorch(torches, String(row.character_id), id);
   broadcast(db, rooms, advId, entry, inverse, now);
   return inverse;
 }

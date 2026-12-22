@@ -1347,6 +1347,23 @@ const ITEMS: CompendiumEntry[] = [
     'Helles Licht 6 m, dämmriges weitere 6 m.',
   ),
   item(
+    'candle',
+    'Kerze',
+    'Candle',
+    'Ausrüstung · 1 Stunde Licht',
+    '',
+    'Helles Licht 1,5 m, dämmriges weitere 1,5 m.',
+  ),
+  item(
+    'lantern',
+    'Laterne',
+    'Lantern',
+    'Ausrüstung · 6 Stunden je Öl',
+    '',
+    'Helles Licht 9 m, dämmriges weitere 9 m. Verbraucht eine Flasche Öl.',
+  ),
+  item('oil', 'Öl (Flasche)', 'Oil (flask)', 'Ausrüstung', '', 'Füllt eine Laterne für 6 Stunden.'),
+  item(
     'rope',
     'Hanfseil (15 m)',
     'Hempen Rope (50 ft)',
