@@ -55,6 +55,7 @@ Weitere Filter außerhalb von `visibleEntity`:
 | Ton je Teilgruppe   | `playerAudio` (`shared/sceneAudio.ts`)     | Spieler bekommen nur den Ton ihrer Szene; Spuren anderer Teilgruppen nur die SL                                                                             |
 | Klangbrett          | `buildSnapshot`, `sendSoundboard`          | nur SL; Spieler bekommen beim Auslösen nur `sfx`                                                                                                            |
 | Spielzeit           | `gameTimeForPlayer` (`shared/gametime.ts`) | `null`, solange die SL sie nicht einblendet; Protokolleinträge dazu dann `hidden`                                                                           |
+| Kalender            | `calendarForPlayer` (`shared/calendar.ts`) | `null` ohne eingeblendete Spielzeit; verdeckte Einträge fehlen, ihre Protokollzeilen sind `hidden`                                                          |
 | Ping/Lineal         | `pointers.ts`                              | flüchtig; nur Signale der aktiven Szene an Spieler, Vorbereitungsszene nur SL                                                                               |
 | Bauplan (Baukasten) | `mapbuild.ts`                              | nie im Szenen-Objekt; nur per `GET …/scenes/:id/layout` für die eigene SL                                                                                   |
 | Snapshot            | `buildSnapshot`                            | wendet alles oben auf einmal an; `me` enthält Rolle und eigene ID                                                                                           |
@@ -92,6 +93,11 @@ Wichtige Folgen:
 
 Bekannte Grenze (steht auch in der README): Das Kartenbild selbst wird vom Nebel nur überdeckt, nicht serverseitig
 beschnitten. Spieler können das Bild der aktiven Szene laden.
+
+## Weitere Spielleitung
+
+`Viewer` mit `role: 'gm'` und `coGmId` sieht alles wie der Besitzer, nur `Adventure.inviteToken` fehlt. HTTP-Routen am
+Tisch prüfen `ledAdventure`, alles rund um Löschen, Export, Einladen und fremde Abenteuer `ownAdventure` (`app.ts`).
 
 ## Checkliste: neue Nachricht oder Entität
 

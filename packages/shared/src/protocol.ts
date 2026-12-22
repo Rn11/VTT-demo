@@ -40,6 +40,7 @@ import { combatMessages } from './combat';
 import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
 import { timeMessages } from './gametime';
+import { calendarMessages } from './calendar';
 import { torchMessages } from './torches';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
@@ -621,6 +622,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...clockMessages,
   // Spielzeit (siehe gametime.ts)
   ...timeMessages,
+  // Kalender der Spielwelt (siehe calendar.ts)
+  ...calendarMessages,
   // Brennende Lichtquellen (siehe torches.ts)
   ...torchMessages,
   // Kartenstapel (siehe decks.ts)

@@ -12,6 +12,7 @@ import {
   CodedError,
   PLAYER_COLORS,
   PORTRAITS,
+  PORTRAIT_MAX_BYTES,
   isDarkBurned,
   type DarkView,
   type Explored,
@@ -22,6 +23,7 @@ import {
   type LibraryAsset,
   type Scene,
   type Message,
+  type Character,
   type Snapshot,
   removeSceneAudioAsset,
   PDF_MIME,
@@ -59,12 +61,24 @@ import {
   toAdventure,
   toAdventureRow,
   toAssetRow,
+  toCharacter,
   toScene,
   toToken,
   toMessage,
   uniquePlayerName,
   type AdventureRow,
 } from './repo';
+import {
+  CO_GM_COOKIE_PREFIX,
+  MAX_CO_GMS,
+  coGmCookie,
+  coGmFromToken,
+  coGmInvite,
+  inviteCoGm,
+  listCoGms,
+  redeemCoGm,
+  removeCoGm,
+} from './coGm';
 import { loadExplored } from './explored';
 import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, viewerKey, type Conn } from './rooms';
@@ -86,6 +100,7 @@ import { pdfAnswer, savePdfPage } from './pdf';
 import { copyAdventure } from './adventureCopy';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
+import { removePortrait, storePortrait } from './portrait';
 import { buildScene, sceneLayout } from './mapbuild';
 import { UvttError, importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
@@ -140,8 +155,9 @@ const maxEdgeSchema = z.coerce
   .int()
   .refine((n) => MAX_EDGES.includes(n));
 
-/** Einladungs-Token in Adressen (`/join/<token>`, `/api/join/<token>`) für Logs unkenntlich machen. */
-export const maskSecrets = (url: string): string => url.replace(/(\/join\/)[^/?#]+/g, '$1***');
+/** Token in Adressen (`/join/<token>`, `/rejoin/<code>`, `/cogm/<code>`) für Logs unkenntlich machen. */
+export const maskSecrets = (url: string): string =>
+  url.replace(/(\/(?:join|rejoin|cogm)\/)[^/?#]+/g, '$1***');
 
 /** Dauer seit `start` in ms, auf 0,1 gerundet. */
 const elapsed = (start: number) => Math.round((performance.now() - start) * 10) / 10;
@@ -198,6 +214,8 @@ export async function buildApp(config: Config) {
     fogMap: new RateLimiter(120, 60_000),
     log: new RateLimiter(10, 60_000),
     stats: new RateLimiter(30, 60_000),
+    /** Einziger Upload der Spieler, je Teilnehmer. */
+    portrait: new RateLimiter(10, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -233,6 +251,11 @@ export async function buildApp(config: Config) {
     const adv = getAdventure(db, id);
     if (!adv || adv.gmId !== gm.id) fail(404, 'notFound', { what: 'adventure' });
     return adv;
+  };
+  /** Abenteuer, das der Anfragende leitet: Besitzer oder zweite Spielleitung. */
+  const ledAdventure = (req: FastifyRequest, id: string): AdventureRow => {
+    const adv = getAdventure(db, id);
+    return adv && coGmFromToken(db, id, req.cookies[coGmCookie(id)]) ? adv : ownAdventure(req, id);
   };
   const summary = (a: AdventureRow) => ({ id: a.id, name: a.name, inviteToken: a.inviteToken });
 
@@ -270,9 +293,20 @@ export async function buildApp(config: Config) {
       return player ? [{ id: adv.id, name: adv.name, playerName: player.name }] : [];
     });
 
+  /** Tische, die dieser Browser als zweite Spielleitung mitleitet. */
+  const coGmTables = (cookies: Record<string, string | undefined>) =>
+    Object.entries(cookies).flatMap(([key, token]) => {
+      if (!key.startsWith(CO_GM_COOKIE_PREFIX)) return [];
+      const adv = getAdventure(db, key.slice(CO_GM_COOKIE_PREFIX.length));
+      const co = adv && coGmFromToken(db, adv.id, token);
+      return co ? [{ id: adv.id, name: adv.name, playerName: co.name, coGm: true as const }] : [];
+    });
+
   app.get('/api/me', async (req) => {
     const gm = currentGm(req);
-    return { gm, needsSetup: gmCount(db) === 0, tables: playerTables(req.cookies) };
+    const led = coGmTables(req.cookies);
+    const played = playerTables(req.cookies).filter((p) => !led.some((l) => l.id === p.id));
+    return { gm, needsSetup: gmCount(db) === 0, tables: [...led, ...played] };
   });
 
   app.post('/api/setup', async (req, reply) => {
@@ -476,8 +510,64 @@ export async function buildApp(config: Config) {
     return { adventureId: String(r.adventure_id) };
   });
 
+  /* ---------- Zweite Spielleitung (coGm.ts); verwalten darf sie nur der Besitzer ---------- */
+
+  app.get('/api/adventures/:id/cogms', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ownAdventure(req, id);
+    return { coGms: listCoGms(db, id) };
+  });
+
+  app.post('/api/adventures/:id/cogms', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ownAdventure(req, id);
+    const invite = inviteCoGm(db, id);
+    if (!invite) fail(409, 'tooManyCoGms', { max: MAX_CO_GMS });
+    return { id: invite.id, path: `/cogm/${invite.code}` };
+  });
+
+  app.delete('/api/adventures/:id/cogms/:coGmId', async (req) => {
+    const { id, coGmId } = parse(
+      z.object({ id: z.string().max(64), coGmId: z.string().max(64) }),
+      req.params,
+    );
+    ownAdventure(req, id);
+    if (!removeCoGm(db, id, coGmId)) fail(404, 'notFoundGeneric');
+    // Auch ihre Spieleransichten: Sie hängen am selben Zugang.
+    rooms.closeWhere(id, (c) => c.viewer.coGmId === coGmId, 4403, 'Zugang entzogen');
+    return { ok: true };
+  });
+
+  const codeParam = z.object({ code: z.string().min(1).max(64) });
+
+  app.get('/api/cogm/:code', async (req) => {
+    enforce(limits.join, clientKey(req));
+    const { code } = parse(codeParam, req.params);
+    const id = coGmInvite(db, code);
+    const adv = id ? getAdventure(db, id) : null;
+    if (!adv) fail(404, 'coGmInvalid');
+    // Wer schon leitet (z. B. der Besitzer beim Ausprobieren), verbraucht den Link nicht.
+    const leads = viewerFor(req.cookies, adv.id)?.role === 'gm';
+    return { adventureId: adv.id, adventureName: adv.name, leads };
+  });
+
+  app.post('/api/cogm/:code', async (req, reply) => {
+    enforce(limits.join, clientKey(req));
+    const { code } = parse(codeParam, req.params);
+    const { name } = parse(z.object({ name: nameSchema }), req.body);
+    const id = coGmInvite(db, code);
+    if (id && viewerFor(req.cookies, id)?.role === 'gm') return { adventureId: id };
+    const access = redeemCoGm(db, code, name);
+    if (!access) fail(404, 'coGmInvalid');
+    reply.setCookie(coGmCookie(access.adventureId), access.token, {
+      ...COOKIE_OPTS,
+      maxAge: 365 * 86400,
+    });
+    return { adventureId: access.adventureId };
+  });
+
   /**
-   * Wer bin ich in diesem Abenteuer? Spielleiter-Besitz geht vor Spieler-Cookie.
+   * Wer bin ich in diesem Abenteuer? Besitz geht vor zweiter Spielleitung, die vor Spieler-Cookie.
    * `as` (Spieler-ID): Spieleransicht der SL. Nur für die SL dieses Abenteuers und nur für dessen
    * Spieler, sonst kein Zugang.
    */
@@ -489,14 +579,20 @@ export async function buildApp(config: Config) {
     const adv = getAdventure(db, adventureId);
     if (!adv) return null;
     const gm = gmFromSession(db, cookies[GM_COOKIE]);
-    const isGm = gm !== null && gm.id === adv.gmId;
-    if (as != null) return isGm ? previewViewer(adventureId, as) : null;
-    if (isGm) return { role: 'gm', gmId: gm.id, name: gm.name };
+    const owner = gm !== null && gm.id === adv.gmId ? gm : null;
+    const co = owner ? null : coGmFromToken(db, adventureId, cookies[coGmCookie(adventureId)]);
+    if (as != null) return owner || co ? previewViewer(adventureId, as, co?.id) : null;
+    if (owner) return { role: 'gm', gmId: owner.id, name: owner.name };
+    if (co) return { role: 'gm', gmId: co.id, name: co.name, coGmId: co.id };
     const p = playerFromToken(db, adventureId, cookies[playerCookie(adventureId)]);
     return p ? { role: 'player', playerId: p.id, name: p.name, spectator: p.spectator } : null;
   };
 
-  const previewViewer = (adventureId: string, playerId: string): Viewer | null => {
+  const previewViewer = (
+    adventureId: string,
+    playerId: string,
+    coGmId: string | undefined,
+  ): Viewer | null => {
     const r = db
       .prepare('SELECT * FROM players WHERE id = ? AND adventure_id = ?')
       .get(playerId, adventureId) as Record<string, unknown> | undefined;
@@ -508,6 +604,7 @@ export async function buildApp(config: Config) {
       name: p.name,
       spectator: p.spectator === true,
       preview: true,
+      ...(coGmId ? { coGmId } : {}),
     };
   };
 
@@ -559,7 +656,7 @@ export async function buildApp(config: Config) {
 
   app.post('/api/adventures/:id/assets', async (req) => {
     const { id } = parse(idParam, req.params);
-    ownAdventure(req, id);
+    ledAdventure(req, id);
     enforce(limits.upload, clientKey(req));
     const maxBytes = (mime: string) => {
       if (mime.startsWith('audio/')) return config.maxAudioBytes;
@@ -590,6 +687,8 @@ export async function buildApp(config: Config) {
       else file = { filename, mimetype, buffer };
     }
     if (!file) fail(400, 'noFile');
+    // Zugang kann während des Hochladens entzogen worden sein.
+    ledAdventure(req, id);
     const row = await storeAsset(db, config.dataDir, {
       adventureId: id,
       name: file.filename,
@@ -598,7 +697,7 @@ export async function buildApp(config: Config) {
       ...(poster && { poster }),
     });
     const asset = publicAsset(row);
-    rooms.broadcastEntity(id, 'asset', asset);
+    rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
   });
 
@@ -612,14 +711,16 @@ export async function buildApp(config: Config) {
       }),
       req.params,
     );
-    ownAdventure(req, id);
+    ledAdventure(req, id);
     enforce(limits.upload, clientKey(req));
     const row = getAssetRow(db, assetId);
     if (!row || row.adventureId !== id || row.kind !== 'pdf')
       return fail(404, 'notFound', { what: 'file' });
     const file = await req.file({ limits: { fileSize: config.maxImageBytes } });
     if (!file) return fail(400, 'noFile');
-    await savePdfPage(config.dataDir, row, page, await file.toBuffer());
+    const image = await file.toBuffer();
+    ledAdventure(req, id);
+    await savePdfPage(config.dataDir, row, page, image);
     return { ok: true };
   });
 
@@ -634,13 +735,13 @@ export async function buildApp(config: Config) {
   /** Bauplan → Kartenbild + Wände + Türen; neue Szene oder bestehende ersetzen. */
   app.post('/api/adventures/:id/maps', async (req) => {
     const { id } = parse(idParam, req.params);
-    const adv = ownAdventure(req, id);
+    const adv = ledAdventure(req, id);
     enforce(limits.upload, clientKey(req));
     const body = parse(buildBody, req.body);
     if (body.sceneId && !getOne(db, 'scenes', toScene, body.sceneId, id))
       fail(404, 'notFound', { what: 'scene' });
     const built = await buildScene(db, config.dataDir, id, body);
-    rooms.broadcastEntity(id, 'asset', publicAsset(built.asset));
+    rooms.broadcastCreated(id, 'asset', publicAsset(built.asset));
     const scene = getOne(db, 'scenes', toScene, built.sceneId, id)!;
     rooms.broadcastEntity(id, 'scene', scene);
     if (!adv.activeSceneId) {
@@ -653,7 +754,7 @@ export async function buildApp(config: Config) {
   /** Universal VTT (.dd2vtt/.uvtt): Karte, Raster, Wände, Türen und Lichter als neue Szene. */
   app.post('/api/adventures/:id/uvtt', async (req) => {
     const { id } = parse(idParam, req.params);
-    const adv = ownAdventure(req, id);
+    const adv = ledAdventure(req, id);
     enforce(limits.upload, clientKey(req));
     // Bild steckt als Base64 im JSON (gut ein Drittel größer).
     const limit = Math.ceil(config.maxImageBytes * UVTT_BASE64_FACTOR);
@@ -662,6 +763,7 @@ export async function buildApp(config: Config) {
     const buffer = await file.toBuffer();
     if (buffer.length > limit)
       fail(413, 'fileTooLargeMax', { mb: Math.round(limit / 1024 / 1024) });
+    ledAdventure(req, id);
     const name =
       file.filename
         .replace(/\.[^.]+$/, '')
@@ -685,7 +787,7 @@ export async function buildApp(config: Config) {
       z.object({ id: z.string().max(64), sceneId: z.string().max(64) }),
       req.params,
     );
-    ownAdventure(req, id);
+    ledAdventure(req, id);
     return { layout: sceneLayout(db, id, sceneId) };
   });
 
@@ -722,7 +824,7 @@ export async function buildApp(config: Config) {
     const owner = src ? getAdventure(db, src.adventureId) : null;
     if (!src || !owner || owner.gmId !== adv.gmId) fail(404, 'notFound', { what: 'file' });
     const asset = publicAsset(await copyAsset(db, config.dataDir, src, id));
-    rooms.broadcastEntity(id, 'asset', asset);
+    rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
   });
 
@@ -733,12 +835,49 @@ export async function buildApp(config: Config) {
       z.object({ id: z.string().max(64), kind: z.enum(PORTRAITS) }),
       req.params,
     );
-    ownAdventure(req, id);
+    ledAdventure(req, id);
     enforce(limits.upload, clientKey(req));
     const { row, created } = await ensurePortrait(db, config.dataDir, id, kind);
     const asset = publicAsset(row);
-    if (created) rooms.broadcastEntity(id, 'asset', asset);
+    if (created) rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
+  });
+
+  /* ---------- Eigenes Porträt am Charakterbogen (Besitzer und SL) ---------- */
+
+  const portraitParams = z.object({ id: z.string().max(64), characterId: z.string().max(64) });
+
+  /** Rechte prüfen; `load` prüft jedes Mal frisch (Besitzer kann während des Hochladens wechseln). */
+  const portraitAccess = (req: FastifyRequest) => {
+    const { id, characterId } = parse(portraitParams, req.params);
+    const load = (): Character => {
+      const viewer = viewerFor(req.cookies, id);
+      if (!viewer) return fail(404, 'notFound', { what: 'adventure' });
+      const c = getOne(db, 'characters', toCharacter, characterId, id);
+      // NSC-Bögen gibt es für Spieler nicht: gleiche Antwort wie bei unbekannter ID.
+      if (!c || (viewer.role === 'player' && !c.ownerPlayerId))
+        return fail(404, 'notFound', { what: 'character' });
+      if (viewer.role === 'player' && (viewer.spectator || c.ownerPlayerId !== viewer.playerId))
+        return fail(403, 'forbidden');
+      return c;
+    };
+    const character = load();
+    const viewer = viewerFor(req.cookies, id)!;
+    enforce(limits.portrait, `${id}:${viewerKey(viewer)}`);
+    return { ctx: { db, rooms, advId: id }, character, load };
+  };
+
+  app.post('/api/adventures/:id/characters/:characterId/portrait', async (req) => {
+    const { ctx, load } = portraitAccess(req);
+    const file = await req.file({ limits: { files: 1, fileSize: PORTRAIT_MAX_BYTES } });
+    if (!file) fail(400, 'noFile');
+    return { portrait: await storePortrait(ctx, await file.toBuffer(), load) };
+  });
+
+  app.delete('/api/adventures/:id/characters/:characterId/portrait', async (req) => {
+    const { ctx, character } = portraitAccess(req);
+    removePortrait(ctx, character);
+    return { ok: true };
   });
 
   app.delete('/api/adventures/:id/assets/:assetId', async (req) => {
@@ -746,7 +885,7 @@ export async function buildApp(config: Config) {
       z.object({ id: z.string().max(64), assetId: z.string().max(64) }),
       req.params,
     );
-    const adv = ownAdventure(req, id);
+    const adv = ledAdventure(req, id);
     const row = getAssetRow(db, assetId);
     if (!row || row.adventureId !== id) fail(404, 'notFound', { what: 'file' });
     deleteAsset(db, config.dataDir, row);
@@ -962,6 +1101,8 @@ export async function buildApp(config: Config) {
       app.log.info({ ...who, code }, 'ws getrennt');
     });
     ws.on('message', (raw) => {
+      // Zugang entzogen: Bis der Browser das Schließen bestätigt, kämen sonst noch Aktionen durch.
+      if (ws.readyState !== ws.OPEN) return;
       if (!actionBudget.take(budgetKey)) {
         app.log.warn(who, 'ws zu viele Aktionen');
         return rooms.send(conn, wsError(new CodedError('tooManyActions')));

@@ -4,6 +4,7 @@ import { navigate } from '../lib/router';
 import { t } from '../i18n';
 import { LanguageToggle } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { MyTables, type MyTable } from '../components/MyTables';
 import { copyName } from '../lib/copyName';
 
 function AdventureRow({
@@ -149,7 +150,14 @@ function AddGm() {
   );
 }
 
-export function Dashboard({ gm, onLogout }: { gm: Gm; onLogout: () => void }) {
+interface DashboardProps {
+  gm: Gm;
+  /** Fremde Abenteuer, die dieser Browser als zweite Spielleitung mitleitet. */
+  led?: MyTable[];
+  onLogout: () => void;
+}
+
+export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
   const [list, setList] = useState<AdventureSummary[] | null>(null);
   const [name, setName] = useState('');
   const [samples, setSamples] = useState(true);
@@ -263,6 +271,7 @@ export function Dashboard({ gm, onLogout }: { gm: Gm; onLogout: () => void }) {
             ))}
           </ul>
         )}
+        <MyTables tables={led} />
         <div className="card stack">
           <div className="row">
             <button

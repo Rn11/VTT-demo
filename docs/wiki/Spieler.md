@@ -91,13 +91,14 @@ Fackeln, Kerzen und Laternen brennen ab: Eigene Figur anklicken, bei **Anzünden
 
 ### Spielzeit, Uhren und Kartenstapel
 
-Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Spielwelt. Über der Karte stehen außerdem Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
+Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Spielwelt. Hat sie einen Kalender eingerichtet, öffnet ein Klick darauf das Monatsblatt mit Mondphasen und freigegebenen Einträgen. Über der Karte stehen außerdem Fortschrittsuhren und Kartenstapel, wenn die SL sie freigibt. Dürft ihr sie füllen oder ziehen, reicht ein Klick. Eine verdeckt gezogene Karte sehen nur du und die SL.
 
 ## Eigener Charakter
 
 1. Reiter **Charaktere** öffnen. Deine Charaktere stehen oben.
 2. **+ Neuer Charakter**: Name eintragen, **Bogen-Vorlage** wählen, **Anlegen**. Details in [Charakterbögen](Charakterboegen.md). Für D&D 5e führt **✨ Geführt erstellen** Schritt für Schritt zum fertigen Bogen ([Anleitung](Charakterboegen.md#geführt-erstellen-dd-5e)).
 3. Den Charakter anklicken, um den Bogen zu öffnen und auszufüllen. Eingaben werden gespeichert, sobald du ein Feld verlässt.
+4. **Porträt hochladen** oben im Bogen: Bild wählen und zuschneiden, es erscheint auch auf deiner Figur ([Anleitung](Charakterboegen.md#eigenes-porträt)).
 
 Bögen, die der SL gehören oder anderen Spielern, siehst du nur, wenn sie einem Spieler zugewiesen sind, und dann nur lesend („Nur ansehen – gehört …“).
 

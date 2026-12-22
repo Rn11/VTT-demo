@@ -54,6 +54,15 @@ Alle Texte und Tabellen sind **selbst geschrieben** (inoffiziell, keine Verlagst
 - NSC-Bögen sieht nur die Spielleitung.
 - **Löschen** gibt es nur für die Spielleitung.
 
+## Eigenes Porträt
+
+Oben im Bogen steht **Porträt hochladen** (Besitzer und Spielleitung): Bild wählen, im Kreis zuschneiden, **Übernehmen**.
+
+- Alle sehen das Porträt: im Bogen, in der Charakterliste und als Bild der verknüpften Figur auf der Karte.
+- Hat die Spielleitung der Figur ein anderes Bild gegeben, bleibt dieses. Neue Figuren des Charakters bekommen das Porträt.
+- Ein Bild je Charakter; ein neues ersetzt das alte. **Porträt entfernen** können Besitzer und Spielleitung.
+- Der Server nimmt PNG, JPG und WebP bis 2 MB an, verkleinert auf 512 Pixel und entfernt Metadaten wie den Aufnahmeort. Bewegte Bilder werden zum Standbild. Der Zuschnitt verkleinert große Fotos schon vorher im Browser.
+
 ## Vorlagen
 
 Jede Vorlage ist in Abschnitte gegliedert. Felder mit 🎲 haben einen Würfel-Knopf (siehe [Würfel-Knöpfe](#würfel-knöpfe)).

@@ -8,6 +8,7 @@ import type {
   ClientMessage,
   Combat,
   Explored,
+  CalendarData,
   GameTime,
   EntityKind,
   Handout,
@@ -144,6 +145,8 @@ export interface GameState {
   combat: Combat;
   /** Spielzeit (Spieler: null, solange verdeckt). */
   time: GameTime | null;
+  /** Kalender der Spielwelt (Spieler: null, solange verdeckt). */
+  calendar: CalendarData | null;
   /** Gruppenkasse und Gruppeninventar. */
   party: PartyStash;
   /** Nächste Sitzung mit Zu-/Absagen. */
@@ -306,6 +309,7 @@ const empty = {
   audio: null,
   combat: EMPTY_COMBAT,
   time: null,
+  calendar: null,
   party: EMPTY_PARTY,
   schedule: null,
   sessionPoll: null,
@@ -418,6 +422,7 @@ export const useGame = create<GameState>((set, get) => ({
           audio: s.audio,
           combat: s.combat,
           time: s.time,
+          calendar: s.calendar ?? null,
           party: s.party ?? EMPTY_PARTY,
           schedule: s.schedule ?? null,
           sessionPoll: s.sessionPoll ?? null,
@@ -524,6 +529,9 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'macros':
         set({ macros: msg.state });
+        return;
+      case 'calendar':
+        set({ calendar: msg.state });
         return;
       case 'time':
         set({ time: msg.state });

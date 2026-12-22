@@ -2,17 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { api, type Gm } from '../lib/api';
 import { t } from '../i18n';
 import { Icon } from '../components/Icon';
-
-/** Tisch, an dem dieser Browser schon als Spieler sitzt. */
-export interface PlayerTable {
-  id: string;
-  name: string;
-  playerName: string;
-}
+import { MyTables, type MyTable } from '../components/MyTables';
 
 interface AuthPageProps {
   mode: 'setup' | 'login';
-  tables?: PlayerTable[];
+  tables?: MyTable[];
   onDone: (gm: Gm) => void;
 }
 
@@ -41,16 +35,7 @@ export function AuthPage({ mode, tables = [], onDone }: AuthPageProps) {
 
   return (
     <div className="auth">
-      {tables.length > 0 && (
-        <nav className="card stack my-tables" aria-label={t('myTablesTitle')}>
-          <p className="muted">{t('myTablesTitle')}</p>
-          {tables.map((x) => (
-            <a key={x.id} className="button" href={`/a/${encodeURIComponent(x.id)}`}>
-              {t('myTablesOpen', { name: x.name, player: x.playerName })}
-            </a>
-          ))}
-        </nav>
-      )}
+      <MyTables tables={tables} />
       <form className="card stack" onSubmit={(e) => void submit(e)}>
         <h1>
           <Icon name="dice" /> {t('appName')}

@@ -92,7 +92,7 @@ import { copyTokens, hasCopied, pasteTokens } from '../lib/tokenClipboard';
 import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
 import { PauseBanner } from './Pause';
 import { rememberMove, undoMove } from '../lib/undoMove';
-import { InitiativeBar } from './CombatPanel';
+import { InitiativeBar } from './InitiativeBar';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { LegendaryBar } from './LegendaryBar';

@@ -421,8 +421,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: bis zu 40 Kacheln im Reiter „Musik“, Umschalt+Buchstabe; Teilgruppe startet mit der Stimmung ihrer Szene,
      jede Spur eigen oder „wie die Gruppe“. SL hört und steuert die Szene, die sie ansieht. Offen: Kacheln in Schleife,
      Geräusch abbrechen.
-123. **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und
+123. ✓ **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und
      Anzahl, SL kann es entfernen. Mit `security-reviewer`. (offen aus #97) `FI` `BO`
+     Umgesetzt: Feld `portrait` am Charakter, ein Bild je Bogen (2 MB, 512 px, ohne Metadaten), gilt auch für verknüpfte
+     Figuren ohne eigenes SL-Bild; Besitzer und SL ändern oder entfernen es.
 124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
 125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
@@ -433,12 +435,16 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Seite als Bild (zeichnet der Browser der SL). Offen: Textsuche, Seitenbereich je Handout.
 127. **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
      man das Stockwerk darunter. Nach #98. (offen aus #98, Foundry Wall Height) `KA` `SI`
-128. **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler
+128. ✓ **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
+     Umgesetzt: Vorlagen Erde und Fantasy, Schaltjahre, bis zu vier Monde, jährliche Einträge; Vorstellen meldet erreichte
+     Einträge. Spieler sehen ihn nur mit eingeblendeter Spielzeit. Offen: Mondlicht und Jahreszeiten auf die Szene wirken lassen.
 129. **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
      (Owlbear Prefabs) `KA` `EX`
-130. **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,
+130. ✓ **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,
      Export und Einladen, jederzeit entziehbar. Mit `security-reviewer`, nach #112. (Roll20 Invite as GM) `SP` `SI`
+     Umgesetzt: „Weitere Spielleitung“ im Reiter „Spieler“ (`co_gms`), ohne Konto, Link gilt 7 Tage, höchstens fünf, eigene
+     Makroleiste. Auch Umbenennen, Kopieren und Bibliothek bleiben beim Besitzer. Offen: Zugang auf ein zweites Gerät mitnehmen.
 131. ✓ **[+] Terminserie und Abstimmung:** wiederkehrender Termin (jede/jede zweite Woche), bis zu fünf Vorschläge zur Abstimmung,
      SL übernimmt den besten. (offen aus #102) `GR`
      Umgesetzt: Serie rückt nach jeder Sitzung von selbst weiter (Ortszeit der SL, auch nach der Zeitumstellung), einzelne

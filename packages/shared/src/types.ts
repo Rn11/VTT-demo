@@ -17,6 +17,7 @@ import type { RollResult } from './dice';
 import type { RollTable, TableProposal } from './tables';
 import type { Clock } from './clocks';
 import type { GameTime } from './gametime';
+import type { CalendarData } from './calendar';
 import type { TokenBurn } from './torches';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
@@ -376,7 +377,14 @@ export interface Character {
   ownerPlayerId: string | null;
   /** Begleiter (Tiergefährte): Bogen, an dem er hängt; fehlt = eigenständig. */
   companionOf?: string;
+  /** Eigenes Porträt (Bild-ID); fehlt = keins. */
+  portrait?: string;
 }
+
+/** Eigenes Porträt: Kantenlänge nach dem Umwandeln, Grenzen der hochgeladenen Datei. */
+export const PORTRAIT_EDGE = 512;
+export const PORTRAIT_MAX_BYTES = 2 * 1024 * 1024;
+export const PORTRAIT_MAX_INPUT_EDGE = 4096;
 
 export type AssetKind = 'image' | 'audio' | 'pdf';
 
@@ -460,12 +468,23 @@ export interface AudioChannel {
 
 export type AudioState = Record<AudioChannelName, AudioChannel>;
 
+/** Zweite Spielleitung oder offene Einladung dazu (nur für den Besitzer des Abenteuers). */
+export interface CoGm {
+  id: string;
+  /** `null` = Einladung noch nicht angenommen. */
+  name: string | null;
+  /** Ende der offenen Einladung (ms). */
+  expiresAt: number | null;
+}
+
 export interface Me {
   role: Role;
   /** Eigene Spieler-ID; bei Zuschauern `GROUP_EYES` (sehen durch alle Spielerfiguren, besitzen nichts). */
   playerId: string | null;
   name: string;
   spectator?: true;
+  /** Zweite Spielleitung: ohne Löschen, Export, Einladen und Bibliothek. */
+  coGm?: true;
   /** Spieleransicht der SL: ID des Spielers, dessen Sicht gezeigt wird (nur lesen). */
   preview?: string;
 }
@@ -494,6 +513,8 @@ export interface Snapshot {
   combat: Combat;
   /** Spielzeit (Spieler: null, solange die SL sie nicht einblendet). */
   time: GameTime | null;
+  /** Kalender der Spielwelt; Spieler nur mit eingeblendeter Spielzeit und freigegebenen Einträgen. */
+  calendar: CalendarData | null;
   /** Gruppenkasse und Gruppeninventar (alle sehen sie). */
   party: PartyStash;
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
@@ -555,6 +576,7 @@ export type ServerMessage =
   /** Abgeschlossene Bewegung: Figur gleitet die Punkte ab (Start bis Ziel; undo = Rücknahme). */
   | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }
   | { type: 'time'; state: GameTime | null }
+  | { type: 'calendar'; state: CalendarData | null }
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }

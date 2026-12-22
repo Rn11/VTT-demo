@@ -32,6 +32,7 @@ const ENTITIES = {
   pin: ['Kartennotiz', 'Map note'],
   loot: ['Beute', 'Loot'],
   session: ['Termin', 'Session'],
+  calendarEvent: ['Kalendereintrag', 'Calendar entry'],
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
@@ -255,6 +256,7 @@ const TEXTS = {
   ],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
+  tooManyCalendarEvents: ['Zu viele Kalendereinträge.', 'Too many calendar entries.'],
   tooManyClocks: ['Zu viele Uhren.', 'Too many clocks.'],
   tooManyCharacters: [
     'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
@@ -377,6 +379,14 @@ const TEXTS = {
     'Dieser Einladungslink ist ungültig oder wurde erneuert.',
     'This invite link is invalid or has been renewed.',
   ],
+  coGmInvalid: [
+    'Dieser Link ist ungültig, abgelaufen oder wurde schon benutzt.',
+    'This link is invalid, has expired or has already been used.',
+  ],
+  tooManyCoGms: [
+    'Höchstens {max} weitere Spielleitungen (offene Einladungen zählen mit).',
+    'At most {max} co-GMs (open invitations count too).',
+  ],
   rejoinInvalid: [
     'Dieser persönliche Link ist ungültig oder wurde schon benutzt.',
     'This personal link is invalid or has already been used.',
@@ -388,6 +398,14 @@ const TEXTS = {
     'The file is too large (at most {mb} MB).',
   ],
   imageUnreadable: ['Das Bild konnte nicht gelesen werden.', 'The image could not be read.'],
+  portraitFormat: [
+    'Porträts bitte als PNG, JPG oder WebP hochladen.',
+    'Please upload portraits as PNG, JPG or WebP.',
+  ],
+  portraitTooBig: [
+    'Das Bild ist zu groß (höchstens {max} Pixel Kantenlänge).',
+    'The image is too large (at most {max} pixels per side).',
+  ],
   videoUnreadable: [
     'Das Video konnte nicht gelesen werden (WebM oder MP4, das dieser Browser abspielt).',
     'The video could not be read (WebM or MP4 that this browser can play).',

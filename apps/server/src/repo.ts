@@ -61,6 +61,8 @@ import {
   STANCES,
   WEATHERS,
   normalizeGameTime,
+  normalizeCalendar,
+  type CalendarData,
   tokenBurnSchema,
   type TokenBurn,
   normalizeMood,
@@ -102,6 +104,7 @@ export interface AdventureRow {
   soundboard: SoundTile[];
   combat: Combat;
   time: GameTime;
+  calendar: CalendarData;
   party: PartyStash;
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
@@ -121,6 +124,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     soundboard: normalizeSoundboard(parseJson<unknown>(r.soundboard, [])),
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
+    calendar: normalizeCalendar(parseJson<unknown>(r.calendar, null)),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
     schedule: upcomingSession(normalizeSession(parseJson<unknown>(r.schedule, null)), Date.now()),
     sessionPoll: normalizeSessionPoll(parseJson<unknown>(r.session_poll, null)),
@@ -277,6 +281,7 @@ export const toCharacter = (r: Row): Character => ({
   conditions: parseJson<Condition[]>(r.conditions, []),
   ownerPlayerId: strOrNull(r.owner_player_id),
   ...(r.companion_of ? { companionOf: str(r.companion_of) } : {}),
+  ...(r.portrait ? { portrait: str(r.portrait) } : {}),
 });
 
 export const toClock = (r: Row): Clock => ({

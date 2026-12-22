@@ -56,6 +56,7 @@ import {
   sceneMoodSchema,
   partyItemSchema,
   sessionSchema,
+  calendarDataSchema,
   PLAYER_RIGHTS,
   normalizeRights,
   lootSchema,
@@ -129,6 +130,8 @@ const exportSchema = z.object({
     time: z
       .object({ seconds: z.number().int().min(0).max(MAX_GAME_SECONDS), shown: z.boolean() })
       .optional(),
+    /** Kalender samt Einträgen (ältere Exporte ohne). */
+    calendar: calendarDataSchema.optional(),
     /** Rechte der Spieler (ältere Exporte ohne = alles erlaubt). */
     rights: z.partialRecord(z.enum(PLAYER_RIGHTS), z.boolean()).optional(),
     /** Gruppenkasse/-inventar (ältere Exporte ohne; beim Import normalisiert). */
@@ -417,6 +420,8 @@ const exportSchema = z.object({
           .default([]),
         items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).default([]),
         conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).default([]),
+        /** Eigenes Porträt (ältere Exporte ohne). */
+        portrait: idS.optional(),
       }),
     )
     .max(5000),
@@ -533,6 +538,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       name: data.adventure.name,
       activeSceneId: data.adventure.activeSceneId,
       time: data.adventure.time,
+      calendar: data.adventure.calendar,
       party: data.adventure.party,
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
@@ -731,13 +737,14 @@ export function insertAdventure(
   };
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, player_rights, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, schedule, player_rights, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
       parsed.adventure.name,
       inviteToken,
       JSON.stringify(parsed.adventure.time ?? {}),
+      JSON.stringify(parsed.adventure.calendar ?? {}),
       JSON.stringify(normalizeParty(parsed.adventure.party ?? {})),
       JSON.stringify(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
@@ -950,7 +957,7 @@ export function insertAdventure(
     }
     for (const c of parsed.characters) {
       db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(c.id),
         advId,
@@ -961,6 +968,7 @@ export function insertAdventure(
         JSON.stringify(c.quickRolls),
         JSON.stringify(c.items),
         JSON.stringify(c.conditions),
+        remap(c.portrait ?? null),
       );
     }
     // Verknüpfungen erst jetzt: Charaktere haben neue IDs.

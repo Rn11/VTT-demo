@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   combat TEXT NOT NULL DEFAULT '{}',
   concentration TEXT NOT NULL DEFAULT '{}',
   game_time TEXT NOT NULL DEFAULT '{}',
+  calendar TEXT NOT NULL DEFAULT '{}',
   party TEXT NOT NULL DEFAULT '{}',
   schedule TEXT NOT NULL DEFAULT 'null',
   session_poll TEXT NOT NULL DEFAULT 'null',
@@ -44,6 +45,15 @@ CREATE TABLE IF NOT EXISTS players (
   token TEXT NOT NULL UNIQUE,
   created_at INTEGER NOT NULL,
   scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL
+);
+CREATE TABLE IF NOT EXISTS co_gms (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT '',
+  code TEXT UNIQUE,
+  token TEXT UNIQUE,
+  expires_at INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS assets (
   id TEXT PRIMARY KEY,
@@ -203,12 +213,22 @@ CREATE TABLE IF NOT EXISTS encounters (
 CREATE INDEX IF NOT EXISTS idx_encounters_adv ON encounters(adventure_id);
 `;
 
+/** Datenordner je Datenbank: Löschen eines Bogens räumt auch dessen Porträtdatei weg. */
+const dataDirs = new WeakMap<Db, string>();
+
+export function dataDirOf(db: Db): string {
+  const dir = dataDirs.get(db);
+  if (dir === undefined) throw new Error('Datenbank ohne Datenordner');
+  return dir;
+}
+
 export function openDb(dataDir: string): Db {
   fs.mkdirSync(path.join(dataDir, 'uploads'), { recursive: true });
   const db = new DatabaseSync(path.join(dataDir, 'vtt.sqlite'));
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
   db.exec(SCHEMA);
   migrate(db);
+  dataDirs.set(db, dataDir);
   return db;
 }
 
@@ -285,8 +305,12 @@ function migrate(db: Db): void {
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
+  // Eigenes Porträt (portrait.ts).
+  ensureColumn(db, 'characters', 'portrait', 'portrait TEXT');
   // Spielzeit (gametime.ts).
   ensureColumn(db, 'adventures', 'game_time', "game_time TEXT NOT NULL DEFAULT '{}'");
+  // Kalender der Spielwelt samt Einträgen (calendar.ts).
+  ensureColumn(db, 'adventures', 'calendar', "calendar TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
   ensureColumn(db, 'adventures', 'session_poll', "session_poll TEXT NOT NULL DEFAULT 'null'");
