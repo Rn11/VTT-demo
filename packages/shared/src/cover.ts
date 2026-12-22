@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Footprint } from './advantage';
-import { crossesWall, type Wall } from './walls';
+import { sightHeight, type Elevated } from './height';
+import { crossesWall, wallsAbove, type Wall } from './walls';
 
 /**
  * Deckung (D&D 5e): halb +2 RK, drei Viertel +5 RK, voll = nicht anvisierbar.
@@ -38,11 +39,13 @@ function corners(f: Footprint, gridSize: number): [number, number][] {
 
 /** Deckung des Ziels gegen den Angreifer aus Wänden (und geschlossenen Türen). */
 export function wallCover(
-  attacker: Footprint,
-  target: Footprint,
+  attacker: Footprint & Elevated,
+  target: Footprint & Elevated,
   gridSize: number,
-  walls: readonly Wall[],
+  allWalls: readonly Wall[],
 ): Cover {
+  // Wer über eine niedrige Wand ragt, schießt darüber hinweg.
+  const walls = wallsAbove(allWalls, sightHeight(attacker, target));
   if (!walls.length) return 'none';
   const to = corners(target, gridSize);
   let best = to.length;

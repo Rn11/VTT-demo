@@ -33,6 +33,8 @@ export interface TokenFx {
   onTurn: boolean;
   /** Änderungen animieren (aus bei „Bewegung reduzieren“ und beim ersten Laden). */
   animate: boolean;
+  /** Schaden/Heilung zurückgenommen: TP ohne Aufblitzen ändern. */
+  quiet?: boolean;
   /** Dauerhafte Bewegung erlaubt (aus bei „Weniger Bewegung“). */
   motion: boolean;
   /** Text über der Figur: Höhe („▲ 9 m“) und Restzeit des Lichts („🔥 45 min“); leer/fehlt = keiner. */
@@ -249,7 +251,8 @@ export class TokenView {
     const sameMax = this.lastHpMax === tok.hpMax;
     this.lastHp = tok.hp;
     this.lastHpMax = tok.hpMax;
-    if (fx.animate && sameMax && typeof prevHp === 'number' && tok.hp !== null && tok.hp !== prevHp)
+    const flash = fx.animate && !fx.quiet && sameMax;
+    if (flash && typeof prevHp === 'number' && tok.hp !== null && tok.hp !== prevHp)
       this.hpChanged(tok.hp - prevHp, r, now);
     // Neuer Zustand: Symbole kurz aufploppen lassen.
     const added = tok.conditions.some((c) => !this.conditions.includes(c));

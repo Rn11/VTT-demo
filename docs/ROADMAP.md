@@ -437,8 +437,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Bedarf geladen. Mit `security-reviewer`. (Owlbear PDF!, Foundry) `LI`
      Umgesetzt: pdf.js lokal, bis 60 MB. Freigegebenes Handout = ganze PDF; auf der Bühne bekommen Spieler nur die gezeigte
      Seite als Bild (zeichnet der Browser der SL). Offen: Textsuche, Seitenbereich je Handout.
-127. **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
+127. ✓ **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
      man das Stockwerk darunter. Nach #98. (offen aus #98, Foundry Wall Height) `KA` `SI`
+     Umgesetzt: Höhe je Wand und Tür (leer = bis zur Decke), gilt für Bewegung, Sicht, Licht und Deckung; Region „Öffnung im
+     Boden“ zeigt Karte und Figuren darunter, vom Server zugeschnitten. Offen: Hineinfallen, Blick über zwei Stockwerke.
 128. ✓ **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
      Umgesetzt: Vorlagen Erde und Fantasy, Schaltjahre, bis zu vier Monde, jährliche Einträge; Vorstellen meldet erreichte
@@ -454,7 +456,9 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: Serie rückt nach jeder Sitzung von selbst weiter (Ortszeit der SL, auch nach der Zeitumstellung), einzelne
      Termine verschieben oder ausfallen lassen; Stimmen je Vorschlag werden beim Übernehmen zu Antworten. Offen:
      Kalenderdatei enthält nur den nächsten Termin, nicht die ganze Serie.
-132. **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+132. ✓ **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+     Umgesetzt: laufen stumm in Schleife, mit Pause und bei Videos mit Tonspur „Videoton an“ (jeder für sich). „Weniger
+     Bewegung“ und Grafik „Niedrig“ starten mit dem Standbild. Offen: Video für alle gleichzeitig starten.
 
 ### Parallel bauen
 
@@ -489,9 +493,11 @@ Abgeglichen mit Roll20 (Änderungen bis Dezember 2026), Foundry VTT v14 samt ver
 und D&D Beyond Maps, dazu die offenen Reste aus Phase 6 und 7. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung, Effekte
 dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
 
-133. **[+] Schaden zurücknehmen:** angewendeter Schaden und Heilung im Protokoll mit einem Klick zurück (LP, temporäre LP,
+133. ✓ **[+] Schaden zurücknehmen:** angewendeter Schaden und Heilung im Protokoll mit einem Klick zurück (LP, temporäre LP,
      Zustände, Konzentration, Todesrettung wie vorher); Fallenschaden auf Wunsch automatisch abziehen. (offen aus #90, #120,
      Foundry Chat-Karten) `AN`
+     Umgesetzt: jede LP-Änderung steht im Protokoll, „Zurücknehmen“ nimmt nur sie zurück (auch Gestalt und Beschwörungen), späterer
+     Schaden bleibt; Haken „Schaden automatisch abziehen“ an der Falle. Offen: von Hand eingetippte LP (Bogen, Figur) stehen nicht im Protokoll.
 134. ✓ **[+] Mehr Zauber im Kompendium:** alle 237 SRD-5.1-Zauber der Grade 0–5 (163 neu), mit Wurf, Rettung, Zustand,
      Dauer, deutsch und englisch; vollständige SRD-Klassenlisten, Erstellung, Aufstieg und Tausch bieten sie an, mit
      Suchfeld. Offen: Grade 6–9. (Roll20, D&D Beyond) `KO`

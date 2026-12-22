@@ -35,6 +35,7 @@ import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
 import type { CharacterForm } from './forms';
 import type { Explored } from './explored';
+import type { Below } from './openings';
 import type { SceneLevel } from './floors';
 
 export type Role = 'gm' | 'player';
@@ -438,6 +439,28 @@ export interface Message {
   check?: CheckResult | null;
   /** Reaktionszauber: Angebote (Schild, Gegenzauber) und Ergebnis. */
   reactions?: MessageReactions | null;
+  /** Angewendeter Schaden bzw. Heilung, zurücknehmbar. */
+  hp?: HpLog | null;
+}
+
+/** Schaden (`delta` < 0, nach Abwehr) oder Heilung an einer Figur. */
+export interface HpLogTarget {
+  tokenId: string;
+  name: string;
+  delta: number;
+  /** Spieler, dem die Figur gehört (nur Server und SL). */
+  owner?: string;
+  /** TP der Figur sind für alle sichtbar (nur Server und SL). */
+  open?: boolean;
+}
+
+export interface HpLog {
+  targets: HpLogTarget[];
+  /** Nachricht (Zauber), aus der die Änderung stammt. */
+  source?: string;
+  /** Der Betrachter kann den Eintrag noch zurücknehmen. */
+  undo?: boolean;
+  undone?: boolean;
 }
 
 /** Empfänger-ID für die Spielleitung beim Flüstern. */
@@ -528,6 +551,8 @@ export interface Snapshot {
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
   explored?: Explored | null;
+  /** Blick durch Öffnungen aufs Stockwerk darunter (nur Spieler; die SL rechnet selbst). */
+  below?: Below | null;
   /** Eigene Makroleiste (nur die der empfangenden Person). */
   macros?: MacroBar;
   /** Eigene Spuren der Teilgruppen (nur Spielleitung). */
@@ -558,7 +583,10 @@ export type EntityKind = keyof EntityMap;
 
 export type ServerMessage =
   | { type: 'snapshot'; state: Snapshot }
-  | { [K in EntityKind]: { type: 'upsert'; kind: K; item: EntityMap[K] } }[EntityKind]
+  /** `quiet`: TP-Änderung zurückgenommen, also weder Treffer noch Heilung zeigen. */
+  | {
+      [K in EntityKind]: { type: 'upsert'; kind: K; item: EntityMap[K]; quiet?: boolean };
+    }[EntityKind]
   | { type: 'remove'; kind: EntityKind; id: string }
   | { type: 'message'; item: Message }
   /** Spieler: Ton ihrer Szene. SL: Ton der Gruppe, dazu `scenes` = eigene Spuren der Teilgruppen. */
@@ -594,6 +622,8 @@ export type ServerMessage =
   | { type: 'history'; undo: number; redo: number }
   /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */
   | { type: 'explored'; sceneId: string; explored: Explored | null }
+  /** Neuer Blick durch Öffnungen im Boden (null = nichts mehr zu sehen). */
+  | { type: 'below'; below: Below | null }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
   | ({ type: 'tableResult' } & TableProposal)
   | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

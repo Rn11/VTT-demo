@@ -7,6 +7,7 @@ import type {
   Character,
   ClientMessage,
   Combat,
+  Below,
   Explored,
   CalendarData,
   GameTime,
@@ -129,6 +130,8 @@ export interface GameState {
   players: Rec<Player>;
   scenes: Rec<Scene>;
   tokens: Rec<Token>;
+  /** Stand von `tokens`, der nur Schaden/Heilung zurücknahm: kein Treffer- oder Heileffekt. */
+  quietTokens: Rec<Token> | null;
   handouts: Rec<Handout>;
   notes: Rec<Note>;
   characters: Rec<Character>;
@@ -160,6 +163,8 @@ export interface GameState {
   soundboard: SoundTile[];
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
   explored: Explored | null;
+  /** Blick durch Öffnungen im Boden (nur Spieler, vom Server gefiltert). */
+  below: Below | null;
   online: string[];
   /** Rückgängig-/Wiederholen-Schritte der SL (Server zählt). */
   history: HistoryState;
@@ -294,6 +299,7 @@ const empty = {
   players: {},
   scenes: {},
   tokens: {},
+  quietTokens: null,
   handouts: {},
   notes: {},
   characters: {},
@@ -317,6 +323,7 @@ const empty = {
   sceneAudio: {},
   soundboard: [],
   explored: null,
+  below: null,
   online: [],
   history: { undo: 0, redo: 0 },
   serverOffset: 0,
@@ -430,6 +437,7 @@ export const useGame = create<GameState>((set, get) => ({
           sceneAudio: s.sceneAudio ?? {},
           soundboard: s.soundboard ?? [],
           explored: s.explored ?? null,
+          below: s.below ?? null,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
@@ -458,6 +466,7 @@ export const useGame = create<GameState>((set, get) => ({
         const patch: Partial<GameState> = {
           [key]: { ...current, [msg.item.id]: msg.item },
         } as Partial<GameState>;
+        if (msg.kind === 'token' && msg.quiet) patch.quietTokens = patch.tokens;
         if (msg.kind === 'handout' && get().me?.role === 'player' && !current[msg.item.id]) {
           patch.unseenHandouts = [...get().unseenHandouts, msg.item.id];
         }
@@ -570,6 +579,9 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'explored':
         set({ explored: msg.explored });
+        return;
+      case 'below':
+        set({ below: msg.below });
         return;
       case 'presence': {
         // Lineale von Teilnehmern, die gegangen sind, verschwinden.

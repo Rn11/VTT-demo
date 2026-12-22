@@ -18,12 +18,20 @@ import type {
   Token,
   SoundTile,
 } from '@vtt/shared';
-import { playerAudio, calendarForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
+import {
+  playerAudio,
+  calendarForPlayer,
+  gameTimeForPlayer,
+  isDarkBurned,
+  openingsOf,
+} from '@vtt/shared';
+import { belowFor, type BelowSource } from './below';
 import type { Db } from './db';
 import { coGmKey } from './coGm';
 import { exploreScene, loadExplored } from './explored';
 import { loadMacros } from './macros';
 import {
+  allScenes,
   getAdventure,
   getOne,
   loadAdventureData,
@@ -162,6 +170,8 @@ export class Rooms {
 
   /** Zuletzt gesendete Wände/Türen/Pins je Verbindung und Szene (gefiltert, siehe sight.ts). */
   private sentViews = new WeakMap<Conn, Map<string, string>>();
+  /** Zuletzt gesendeter Blick durch Öffnungen je Verbindung. */
+  private sentBelow = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Kampfleiste je Verbindung. */
   private sentCombat = new WeakMap<Conn, string>();
 
@@ -171,8 +181,11 @@ export class Rooms {
     if (msg.type === 'snapshot') {
       this.sentViews.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, viewKey(sc)])));
       this.sentCombat.set(conn, JSON.stringify(msg.state.combat));
+      this.sentBelow.set(conn, JSON.stringify(msg.state.below ?? null));
     } else if (msg.type === 'combat') {
       this.sentCombat.set(conn, JSON.stringify(msg.state));
+    } else if (msg.type === 'below') {
+      this.sentBelow.set(conn, JSON.stringify(msg.below));
     } else if (msg.type === 'upsert' && msg.kind === 'scene') {
       const sc = msg.item as EntityMap['scene'];
       let m = this.sentViews.get(conn);
@@ -192,7 +205,13 @@ export class Rooms {
     if (conn.viewer.role === 'player') {
       const own = state.adventure.activeSceneId;
       const active = data.scenes.find((sc) => sc.id === own);
-      if (active) state.explored = loadExplored(this.db, active, conn.viewer.playerId);
+      if (active) {
+        state.explored = loadExplored(this.db, active, conn.viewer.playerId);
+        state.below = belowFor(conn.viewer, active, {
+          scenes: () => data.scenes,
+          tokens: (sc) => data.tokens.filter((t) => t.sceneId === sc.id),
+        });
+      }
     }
     state.macros = loadMacros(this.db, conn.adventureId, conn.viewer);
     this.send(conn, { type: 'snapshot', state });
@@ -323,6 +342,7 @@ export class Rooms {
       }
       return scenes.get(id) ?? null;
     };
+    const source = this.belowSource(adventureId);
     for (const c of this.connections(adventureId)) {
       if (c.viewer.role !== 'player') continue;
       const id = ctx.sceneOf(c.viewer.playerId);
@@ -338,7 +358,23 @@ export class Rooms {
       const sc = visibleEntity(c.viewer, 'scene', d.scene, ctx);
       if (sc && this.sentViews.get(c)?.get(sc.id) !== viewKey(sc))
         this.send(c, { type: 'upsert', kind: 'scene', item: sc });
+      const below = belowFor(c.viewer, d.scene, source);
+      if (this.sentBelow.get(c) !== JSON.stringify(below)) this.send(c, { type: 'below', below });
     }
+  }
+
+  /** Szenen und Figuren für den Blick durch Öffnungen, je Verteilung höchstens einmal geladen. */
+  belowSource(adventureId: string): BelowSource {
+    let scenes: EntityMap['scene'][] | null = null;
+    const tokens = new Map<string, Token[]>();
+    return {
+      scenes: () => (scenes ??= allScenes(this.db, adventureId)),
+      tokens: (sc) => {
+        const known = tokens.get(sc.id) ?? this.sceneTokens(adventureId, sc.id);
+        tokens.set(sc.id, known);
+        return known;
+      },
+    };
   }
 
   private sceneTokens(adventureId: string, sceneId: string) {
@@ -359,10 +395,14 @@ export class Rooms {
     if (kind === 'scene' || kind === 'handout') return this.refreshPlayerViews(adventureId);
     if (kind !== 'token') return;
     // Figuren bewegen Licht, Augen und Sinne: Fremdes hängt nur in eingebrannter oder magischer
-    // Dunkelheit oder bei unsichtbaren SL-Figuren (Blindsicht, Wahre Sicht …) davon ab.
+    // Dunkelheit oder bei unsichtbaren SL-Figuren (Blindsicht, Wahre Sicht …) davon ab. Durch
+    // Öffnungen sieht man auch Figuren auf dem Stockwerk darunter.
     const sightMatters = this.playerScenes(adventureId).some(
       (sc) =>
-        isDarkBurned(sc) || sc.darkZones.length > 0 || this.hasInvisibleNpc(adventureId, sc.id),
+        isDarkBurned(sc) ||
+        sc.darkZones.length > 0 ||
+        openingsOf(sc, false).length > 0 ||
+        this.hasInvisibleNpc(adventureId, sc.id),
     );
     if (sightMatters) this.refreshPlayerViews(adventureId);
   }
@@ -410,11 +450,23 @@ export class Rooms {
     }
   }
 
-  broadcastEntity<K extends EntityKind>(adventureId: string, kind: K, item: EntityMap[K]): void {
+  broadcastEntity<K extends EntityKind>(
+    adventureId: string,
+    kind: K,
+    item: EntityMap[K],
+    /** Ohne Treffer- und Heileffekt (zurückgenommener Schaden). */
+    quiet = false,
+  ): void {
     const ctx = this.visibilityContext(adventureId);
     for (const c of this.connections(adventureId)) {
       const v = visibleEntity(c.viewer, kind, item, ctx);
-      if (v) this.send(c, { type: 'upsert', kind, item: v } as ServerMessage);
+      if (v)
+        this.send(c, {
+          type: 'upsert',
+          kind,
+          item: v,
+          ...(quiet ? { quiet } : {}),
+        } as ServerMessage);
       else this.send(c, { type: 'remove', kind, id: item.id });
     }
     this.afterChange(adventureId, kind);

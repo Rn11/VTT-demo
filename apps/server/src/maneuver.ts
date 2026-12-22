@@ -10,6 +10,7 @@ import {
   exhaustionLevel,
   fieldBonus,
   getTemplate,
+  heightOf,
   grapplerOf,
   pushTarget,
   releaseGrapple,
@@ -250,7 +251,8 @@ export function maneuver(
     return spent;
   }
   const to = pushTarget(self, target, scene.gridSize);
-  if (crossesWall(target.x, target.y, to.x, to.y, movementWalls(scene.walls, scene.doors))) {
+  const walls = movementWalls(scene.walls, scene.doors);
+  if (crossesWall(target.x, target.y, to.x, to.y, walls, heightOf(target))) {
     log(ctx, 'pushBlocked', params, secret);
     return spent;
   }
@@ -347,7 +349,7 @@ export function dragGrappled(
       continue;
     }
     const dest = { x: t.x + dx, y: t.y + dy };
-    if (crossesWall(t.x, t.y, dest.x, dest.y, walls)) {
+    if (crossesWall(t.x, t.y, dest.x, dest.y, walls, heightOf(t))) {
       if (!adjacent({ ...mover, ...to }, t, scene.gridSize)) {
         setTokenCondition(
           { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: () => undefined },

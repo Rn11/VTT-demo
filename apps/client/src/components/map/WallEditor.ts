@@ -1,15 +1,26 @@
 import { Container, Graphics } from 'pixi.js';
-import { MIN_DOOR_LENGTH, WALL_MAX_POINTS, type Scene } from '@vtt/shared';
+import { MIN_DOOR_LENGTH, WALL_MAX_POINTS, distanceToSegment, type Scene } from '@vtt/shared';
 import { useDoorTool } from '../../lib/doorTool';
 import { send } from '../../lib/socket';
+import { useWallTool } from '../../lib/wallTool';
 
 /** Mindestabstand (Kartenpixel) zwischen zwei Ecken eines Wandzugs. */
 const MIN_STEP = 4;
 const WALL_COLOR = '#e0b252';
+/** Niedrige Wände: Fliegende kommen und sehen darüber. */
+const LOW_WALL_COLOR = '#7fc4e8';
+/** So nah (Bildschirmpixel) trifft ein Klick eine Wand. */
+const PICK_PX = 14;
 const PREVIEW_COLOR = '#ffdd88';
 const DOOR_COLOR = '#8a5a2b';
 
 type Point = { x: number; y: number };
+
+/** Eingestellte Höhe für neue Wände und Türen (ohne Angabe bis zur Decke). */
+function nextTop(): { top?: number } {
+  const { top } = useWallTool.getState();
+  return top === null ? {} : { top };
+}
 
 /**
  * Wände für die Spielleitung: vorhandene Wände anzeigen und neue Wandzüge zeichnen
@@ -22,7 +33,7 @@ export class WallEditor {
   private points: number[] = [];
   private cursor: Point | null = null;
   private key = '';
-  private shown: readonly unknown[] | null = null;
+  private shown: Scene['walls'] = [];
 
   constructor(private sceneId: () => string | null) {
     this.root.eventMode = 'none';
@@ -53,6 +64,7 @@ export class WallEditor {
       type: 'walls.update',
       sceneId,
       addDoor: [a.x, a.y, Math.round(b.x), Math.round(b.y)],
+      ...nextTop(),
       ...(kind !== 'door' ? { doorKind: kind } : {}),
       ...(locked && kind !== 'window' ? { doorLocked: true } : {}),
     });
@@ -77,12 +89,36 @@ export class WallEditor {
     this.shown = scene.walls;
     this.walls.clear();
     if (!show) return;
-    for (const [x1, y1, x2, y2] of scene.walls) this.walls.moveTo(x1, y1).lineTo(x2, y2);
-    if (scene.walls.length)
-      this.walls.stroke({ width, color: WALL_COLOR, alpha: 0.9, cap: 'round' });
+    const low = scene.walls.filter((w) => w[4] !== undefined);
+    const full = scene.walls.filter((w) => w[4] === undefined);
+    for (const [list, color] of [
+      [full, WALL_COLOR],
+      [low, LOW_WALL_COLOR],
+    ] as const) {
+      for (const [x1, y1, x2, y2] of list) this.walls.moveTo(x1, y1).lineTo(x2, y2);
+      if (list.length) this.walls.stroke({ width, color, alpha: 0.9, cap: 'round' });
+    }
   }
 
-  down(p: Point): void {
+  /** Angeklicktem Wandstück die eingestellte Höhe geben. */
+  private retop(p: Point, scale: number): void {
+    const sceneId = this.sceneId();
+    const near = this.shown
+      .map((wall) => ({ wall, d: distanceToSegment(p.x, p.y, wall) }))
+      .reduce<{ wall: Scene['walls'][number]; d: number } | null>(
+        (best, x) => (!best || x.d < best.d ? x : best),
+        null,
+      );
+    if (!sceneId || !near || near.d * scale > PICK_PX) return;
+    const [x1, y1, x2, y2, before] = near.wall;
+    const { top } = useWallTool.getState();
+    if ((before ?? null) === top) return;
+    send({ type: 'walls.update', sceneId, setTop: { wall: [x1, y1, x2, y2], top } });
+  }
+
+  /** `scale`: jetziger Zoom (für die Trefferweite). */
+  down(p: Point, scale: number): void {
+    if (useWallTool.getState().edit) return this.retop(p, scale);
     const n = this.points.length;
     if (n >= WALL_MAX_POINTS * 2) return;
     const far =
@@ -104,7 +140,7 @@ export class WallEditor {
     const pts = this.points;
     const sceneId = this.sceneId();
     this.cancel();
-    if (sceneId && pts.length >= 4) send({ type: 'walls.update', sceneId, add: pts });
+    if (sceneId && pts.length >= 4) send({ type: 'walls.update', sceneId, add: pts, ...nextTop() });
   }
 
   cancel(): void {

@@ -38,6 +38,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { DeathSaveButton } from './DeathSaveButton';
 import { SaveLog } from './SaveLog';
+import { HpLog } from './HpLog';
 import { StatsDialog } from './StatsDialog';
 import { CheckLog } from './CheckLog';
 import { CheckRequest } from './CheckRequest';
@@ -240,6 +241,8 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         </>
       ) : m.check ? (
         <CheckLog messageId={m.id} check={m.check} label={m.text} />
+      ) : m.hp ? (
+        <HpLog messageId={m.id} hp={m.hp} />
       ) : (
         <div className="msg-text">
           {messageText(m)}
