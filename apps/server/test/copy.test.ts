@@ -239,6 +239,13 @@ describe('Abenteuer kopieren', () => {
         adv.id,
       );
 
+    for (const table of ['handouts', 'notes'])
+      srv.db
+        .prepare(
+          `INSERT INTO ${table} (id, adventure_id, title, body, folder, updated_at) VALUES (?, ?, 'Brief', '', 'Akt 1', 1)`,
+        )
+        .run(`${table}-1`, adv.id);
+
     const res = await gm.post(`/api/adventures/${adv.id}/copy`, { name: 'Vorlage' });
     expect(res.status).toBe(200);
     const copy = res.json.adventure as { id: string; name: string; inviteToken: string };
@@ -250,6 +257,8 @@ describe('Abenteuer kopieren', () => {
     open.push(c);
     expect(c.state.players).toEqual([]);
     expect(c.state.messages).toEqual([]);
+    expect(c.state.handouts).toMatchObject([{ title: 'Brief', folder: 'Akt 1' }]);
+    expect(c.state.notes).toMatchObject([{ title: 'Brief', folder: 'Akt 1' }]);
     const row = srv.db.prepare('SELECT schedule FROM adventures WHERE id = ?').get(copy.id);
     expect(row).toMatchObject({ schedule: 'null' });
     const scene = c.state.scenes[0]!;
