@@ -129,6 +129,7 @@ import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { handleReward, type RewardMessage } from './rewards';
+import { renameFolder } from './folders';
 import { handleJournal, type JournalMessage } from './journal';
 import {
   sensesFromSheet,
@@ -142,6 +143,7 @@ import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
 import {
   auraSaveTerm,
+  climbHits,
   moveHits,
   planArea,
   removeArea,
@@ -162,6 +164,7 @@ import {
   type RegionMessage,
   type TriggerCtx,
 } from './regions';
+import { handleSceneCopy } from './sceneCopy';
 import { dissolveSingleFloor, handleFloor, moveToFloor, type FloorMessage } from './floors';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handlePointer, type PointerMessage } from './pointers';
@@ -689,11 +692,14 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   if (conn.viewer.role === 'player' && conn.viewer.preview)
     throw new ActionError('previewReadOnly');
   const moves = movesOf(db, conn.adventureId, msg);
+  const climber =
+    msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
   if (msg.type === 'combat.start' || msg.type === 'combat.next')
     triggerAreas(db, rooms, conn, turnStartHits);
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
+  if (climber) triggerAreas(db, rooms, conn, (c) => climbHits(c, climber.id, heightOf(climber)));
 }
 
 /** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */
@@ -1109,6 +1115,9 @@ function runAction(
       if (!adv.activeSceneId) setActiveScene(id);
       return;
     }
+    case 'scene.copy':
+      handleSceneCopy(ctx, msg);
+      return;
     case 'scene.update': {
       scene(msg.id);
       const fields: Record<string, unknown> = {
@@ -1560,8 +1569,8 @@ function runAction(
       if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
       const id = newId();
       db.prepare(
-        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      ).run(id, advId, msg.title, msg.body, msg.assetId, Date.now());
+        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(id, advId, msg.title, msg.body, msg.assetId, msg.folder ?? '', Date.now());
       rooms.broadcastEntity(advId, 'handout', handout(id));
       return;
     }
@@ -1579,6 +1588,7 @@ function runAction(
         asset_id: msg.assetId,
         visibility: msg.visibility,
         player_ids: playerIds,
+        folder: msg.folder,
         updated_at: Date.now(),
       });
       rooms.broadcastEntity(advId, 'handout', handout(msg.id));
@@ -1603,8 +1613,8 @@ function runAction(
       if (msg.sceneId) scene(msg.sceneId);
       const id = newId();
       db.prepare(
-        'INSERT INTO notes (id, adventure_id, title, body, scene_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      ).run(id, advId, msg.title, msg.body, msg.sceneId, Date.now());
+        'INSERT INTO notes (id, adventure_id, title, body, scene_id, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(id, advId, msg.title, msg.body, msg.sceneId, msg.folder ?? '', Date.now());
       rooms.broadcastEntity(advId, 'note', note(id));
       return;
     }
@@ -1615,6 +1625,7 @@ function runAction(
         title: msg.title,
         body: msg.body,
         scene_id: msg.sceneId,
+        folder: msg.folder,
         updated_at: Date.now(),
       });
       rooms.broadcastEntity(advId, 'note', note(msg.id));
@@ -1626,6 +1637,9 @@ function runAction(
       rooms.broadcastRemove(advId, 'note', msg.id);
       return;
     }
+    case 'folder.rename':
+      renameFolder({ db, rooms, advId }, msg);
+      return;
 
     case 'character.create': {
       if (!isTemplateId(msg.templateId)) throw new ActionError('unknownTemplate');

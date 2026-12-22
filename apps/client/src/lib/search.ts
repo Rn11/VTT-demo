@@ -1,0 +1,232 @@
+import { BUILTIN_ENTRIES, fold, getTemplate, localizeEntry } from '@vtt/shared';
+import type { CompendiumEntry, CompendiumKind } from '@vtt/shared';
+import { lang, sheetText, t, type TextKey } from '../i18n';
+import type { IconName } from '../components/Icon';
+import type { GameState } from './store';
+
+/** Höchstens so viele Treffer zeigen, davon Kompendium. */
+const HIT_LIMIT = 40;
+const COMPENDIUM_LIMIT = 15;
+/** Länge des Textausschnitts und Vorlauf vor der Fundstelle. */
+const SNIPPET_LENGTH = 90;
+const SNIPPET_LEAD = 25;
+
+export type HitKind =
+  'scene' | 'character' | 'handout' | 'note' | 'pin' | 'journal' | 'table' | 'compendium';
+
+export interface SearchHit {
+  kind: HitKind;
+  id: string;
+  title: string;
+  /** Beschriftung der Art (Kompendium: Monster/Gegenstände/Zauber). */
+  label: TextKey;
+  icon: IconName;
+  /** Ordner, Besitzer, Kurzinfo oder Textausschnitt. */
+  detail: string;
+  /** Kartennotiz: ihre Szene. */
+  sceneId?: string;
+}
+
+interface Doc extends Omit<SearchHit, 'detail'> {
+  /** Weitere Suchwörter (Ordner, Besitzer, englischer Name …). */
+  extra: string;
+  body: string;
+}
+
+/** Eigenes vor Kompendium, sonst in der Reihenfolge der Reiter. */
+const KIND_ORDER: HitKind[] = [
+  'scene',
+  'character',
+  'handout',
+  'note',
+  'pin',
+  'journal',
+  'table',
+  'compendium',
+];
+
+const COMPENDIUM_LABEL: Record<CompendiumKind, TextKey> = {
+  monster: 'compMonsters',
+  item: 'compItems',
+  spell: 'compSpells',
+};
+
+const compendiumDoc = (e: CompendiumEntry): Doc => ({
+  kind: 'compendium',
+  id: e.id,
+  title: lang === 'en' && e.nameEn ? e.nameEn : e.name,
+  label: COMPENDIUM_LABEL[e.kind],
+  icon: 'books',
+  extra: [e.name, e.nameEn, e.meta].join(' '),
+  body: '',
+});
+
+interface Prepared {
+  doc: Doc;
+  title: string;
+  hay: string;
+}
+
+const prepare = (doc: Doc): Prepared => ({
+  doc,
+  title: fold(doc.title),
+  hay: fold(`${doc.title} ${doc.extra} ${doc.body}`),
+});
+
+/** Eingebautes Kompendium ändert sich nicht: nur einmal aufbereiten. */
+let builtin: { monster: boolean; prepared: Prepared }[] | null = null;
+const builtinDocs = () =>
+  (builtin ??= BUILTIN_ENTRIES.map((e) => ({
+    monster: e.kind === 'monster',
+    prepared: prepare(compendiumDoc(localizeEntry(e, lang))),
+  })));
+
+export type SearchState = Pick<
+  GameState,
+  | 'me'
+  | 'adventure'
+  | 'players'
+  | 'scenes'
+  | 'characters'
+  | 'handouts'
+  | 'notes'
+  | 'journal'
+  | 'rollTables'
+  | 'compendium'
+>;
+
+/** Alles Durchsuchbare, das dieser Client kennt; der Server hat für Spieler schon gefiltert. */
+function ownDocs(s: SearchState): Doc[] {
+  const isGm = s.me?.role === 'gm';
+  const scenes = Object.values(s.scenes);
+  const shownPins = scenes.filter((sc) => isGm || sc.id === s.adventure?.activeSceneId);
+  return [
+    // Spieler können Szenen nicht wechseln: dort wäre der Treffer eine Sackgasse.
+    ...(isGm ? scenes : []).map((sc): Doc => ({
+      kind: 'scene',
+      id: sc.id,
+      title: sc.name,
+      label: 'tabScene',
+      icon: 'map',
+      extra: '',
+      body: '',
+    })),
+    ...Object.values(s.characters).map((c): Doc => ({
+      kind: 'character',
+      id: c.id,
+      title: c.name,
+      label: 'searchCharacter',
+      icon: 'shield',
+      extra: [
+        sheetText(getTemplate(c.templateId).name),
+        c.ownerPlayerId ? (s.players[c.ownerPlayerId]?.name ?? '') : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      body: c.items.map((i) => i.name).join(', '),
+    })),
+    ...Object.values(s.handouts).map((h): Doc => ({
+      kind: 'handout',
+      id: h.id,
+      title: h.title,
+      label: 'searchHandout',
+      icon: 'envelope',
+      extra: h.folder,
+      body: h.body,
+    })),
+    ...Object.values(s.notes).map((n): Doc => ({
+      kind: 'note',
+      id: n.id,
+      title: n.title,
+      label: 'searchNote',
+      icon: 'quill',
+      extra: n.folder,
+      body: n.body,
+    })),
+    ...shownPins.flatMap((sc) =>
+      sc.pins.map((p): Doc => ({
+        kind: 'pin',
+        id: p.id,
+        sceneId: sc.id,
+        title: p.title || t('pinDefaultName'),
+        label: 'pinDefaultName',
+        icon: 'pin',
+        extra: sc.name,
+        body: p.text,
+      })),
+    ),
+    ...Object.values(s.journal).map((j): Doc => ({
+      kind: 'journal',
+      id: j.id,
+      title: j.title,
+      label: 'tabJournal',
+      icon: 'book',
+      extra: '',
+      body: j.body,
+    })),
+    ...Object.values(s.rollTables).map((r): Doc => ({
+      kind: 'table',
+      id: r.id,
+      title: r.name,
+      label: 'searchTable',
+      icon: 'dice',
+      extra: '',
+      body: r.rows.join(' · '),
+    })),
+    ...Object.values(s.compendium).map(compendiumDoc),
+  ];
+}
+
+/** 0 = Titel beginnt so, 1 = ein Wort im Titel beginnt so, 2 = im Titel, 3 = nur im Text. */
+function score(p: Prepared, query: string, words: string[]): number {
+  if (p.title.startsWith(query)) return 0;
+  if (words.every((w) => p.title.split(/[^\p{L}\p{N}]+/u).some((x) => x.startsWith(w)))) return 1;
+  return words.every((w) => p.title.includes(w)) ? 2 : 3;
+}
+
+/** Textstelle um das erste gefundene Wort, sonst Zusatzangaben. */
+function detailOf(doc: Doc, words: string[]): string {
+  const rest = fold(`${doc.title} ${doc.extra}`);
+  const inBody = words.find((w) => !rest.includes(w));
+  if (!inBody)
+    return doc.kind === 'compendium' ? doc.extra.split(' · ').slice(1).join(' · ') : doc.extra;
+  const text = doc.body.replace(/\s+/g, ' ');
+  const at = Math.max(0, fold(text).indexOf(inBody) - SNIPPET_LEAD);
+  const cut = text.slice(at, at + SNIPPET_LENGTH);
+  return `${at > 0 ? '…' : ''}${cut}${at + SNIPPET_LENGTH < text.length ? '…' : ''}`;
+}
+
+/** Suche über alles, was dieser Client kennt. Alle Wörter müssen vorkommen. */
+export function search(s: SearchState, input: string): SearchHit[] {
+  const query = fold(input).trim().replace(/\s+/g, ' ');
+  if (!query) return [];
+  const words = query.split(' ');
+  const isGm = s.me?.role === 'gm';
+  // Zuschauer und Spieleransicht der SL haben keinen Kompendium-Reiter.
+  const watching = s.me?.spectator === true || s.me?.preview !== undefined;
+  const books = watching
+    ? []
+    : builtinDocs().flatMap((b) => (b.monster && !isGm ? [] : [b.prepared]));
+  const own = ownDocs(s)
+    .filter((d) => d.kind !== 'compendium' || !watching)
+    .map(prepare);
+  const ranked = [...own, ...books]
+    .filter((p) => words.every((w) => p.hay.includes(w)))
+    .map((p) => ({ doc: p.doc, rank: score(p, query, words) }))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        KIND_ORDER.indexOf(a.doc.kind) - KIND_ORDER.indexOf(b.doc.kind) ||
+        a.doc.title.localeCompare(b.doc.title),
+    );
+  const fromBooks = new Set(
+    ranked.filter((r) => r.doc.kind === 'compendium').slice(0, COMPENDIUM_LIMIT),
+  );
+  return ranked
+    .filter((r) => r.doc.kind !== 'compendium' || fromBooks.has(r))
+    .slice(0, HIT_LIMIT)
+    .map(({ doc }) => {
+      const { extra: _extra, body: _body, ...hit } = doc;
+      return { ...hit, detail: detailOf(doc, words) };
+    });
+}

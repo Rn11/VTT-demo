@@ -97,6 +97,15 @@ So richtest du das Raster am Kartenbild aus:
 
 Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie sind, und rasten beim nächsten Ziehen ins neue Raster ein.
 
+### Szene kopieren
+
+Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Kartennotizen, Stimmung und deine Zeichnungen.
+
+- **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
+- Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
+- War die Szene ein Stockwerk, steht die Kopie für sich; Treppen auf andere Stockwerke verlieren ihr Ziel.
+- Die aktive Szene bleibt, Spieler bemerken nichts.
+
 ### Aktive Szene und Vorbereiten
 
 Zwei Dinge sind getrennt:
@@ -132,7 +141,7 @@ Ein Gebäude besteht aus gestapelten Szenen: Jedes Stockwerk hat eigene Karte, W
 2. Rechts auf der Karte wechselst du zwischen den Stockwerken; Farbpunkte zeigen, wer wo ist. **◩** lässt das Stockwerk darunter durchscheinen (nur für dich), praktisch zum Ausrichten von Treppen.
 3. Treppe: auf beiden Stockwerken eine [Region](#regionen) zeichnen und bei **Teleport/Treppe** die Region des anderen Stockwerks als Ziel wählen. Für beide Richtungen beide Regionen verknüpfen.
 
-Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
+Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Zuschauer gehen mit, sobald die letzte Spielerfigur das Stockwerk verlässt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
 
 ## Figuren (Tokens)
 
@@ -383,6 +392,18 @@ Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
 2. Titel und Text eintragen. Gespeichert wird, sobald du das Feld verlässt.
 3. Mit „Gehört zu Szene“ bindest du eine Notiz an eine Szene, „Ganzes Abenteuer“ gilt für alle. Notizen der gerade bearbeiteten Szene stehen oben.
 4. **Löschen** entfernt die Notiz.
+
+### Ordner
+
+Handouts (unter **Bearbeiten**) und Notizen haben ein Feld **Ordner**: vorhandenen wählen oder neuen Namen eintippen,
+leer = kein Ordner. Ordner lassen sich auf- und zuklappen (merkt sich das Gerät), umbenennen und auflösen; die Einträge
+bleiben dabei erhalten. Ein schon vorhandener Name legt beide Ordner zusammen. Spieler sehen Ordnernamen nie.
+
+## Suche
+
+**Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Szenen, Bögen, Handouts, Notizen, Kartennotizen, Tagebuch,
+Tabellen und Kompendium, auch im Text. Mit Pfeiltasten wählen, **Enter** springt zum Treffer: Reiter, Ordner und Eintrag
+gehen auf; bei Szenen und Kartennotizen wechselt nur deine Ansicht, nicht die der Spieler.
 
 ## Handouts
 

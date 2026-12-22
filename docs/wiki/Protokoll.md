@@ -69,14 +69,15 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Handouts, Notizen
 
-| Nachricht        | Richtung | Rechte | Wirkung                                                            |
-| ---------------- | -------- | ------ | ------------------------------------------------------------------ |
-| `handout.create` | C→S      | SL     | neues Handout (zunächst `visibility: 'none'`)                      |
-| `handout.update` | C→S      | SL     | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds` |
-| `handout.delete` | C→S      | SL     | löscht das Handout                                                 |
-| `note.create`    | C→S      | SL     | private Notiz, optional einer Szene zugeordnet                     |
-| `note.update`    | C→S      | SL     | Titel, Text, Szene                                                 |
-| `note.delete`    | C→S      | SL     | löscht die Notiz                                                   |
+| Nachricht        | Richtung | Rechte | Wirkung                                                                      |
+| ---------------- | -------- | ------ | ---------------------------------------------------------------------------- |
+| `handout.create` | C→S      | SL     | neues Handout (zunächst `visibility: 'none'`)                                |
+| `handout.update` | C→S      | SL     | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds`, `folder` |
+| `handout.delete` | C→S      | SL     | löscht das Handout                                                           |
+| `note.create`    | C→S      | SL     | private Notiz, optional einer Szene zugeordnet                               |
+| `note.update`    | C→S      | SL     | Titel, Text, Szene, `folder`                                                 |
+| `note.delete`    | C→S      | SL     | löscht die Notiz                                                             |
+| `folder.rename`  | C→S      | SL     | Ordner umbenennen/zusammenlegen; `to: ''` löst ihn auf                       |
 
 ### Charaktere und Teilnehmer
 

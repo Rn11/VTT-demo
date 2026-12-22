@@ -206,6 +206,54 @@ describe('Auren und Zauberflächen', () => {
     expect(after.conditions).not.toContain('restrained');
   });
 
+  it('Linie: trifft beim Durchqueren, nicht daneben; Spieler sehen Form und Richtung', async () => {
+    const { a, orc, cast, move, latest } = await setup();
+    const wall = (y: number) =>
+      cast({
+        label: 'Netz',
+        at: { x: 500, y },
+        shape: 'line',
+        angle: 90,
+        cells: 6,
+        affects: 'all',
+        effect: { ability: 'dex', dc: 40, half: true, damage: '5', damageType: 'fire' },
+      });
+    // Unterhalb des Wegs: kein Treffer, obwohl der Umkreis den Weg berührt.
+    await a.act(wall(175), (m) => !!sceneOf(m)?.areas?.length);
+    await move(orc.id, 300);
+    expect((await latest(orc.id)).hp).toBe(30);
+    const seen = await a.act(wall(25), (m) => sceneOf(m)?.areas?.[0]?.y === 25);
+    expect(sceneOf(seen)!.areas).toEqual([
+      expect.objectContaining({ shape: 'line', angle: 90, width: 1, effect: null }),
+    ]);
+    await move(orc.id, 1000);
+    expect((await latest(orc.id)).hp).toBe(25);
+  });
+
+  it('Auren bleiben Kreise, auch wenn eine Form mitkommt', async () => {
+    const { a, adaTok, cast } = await setup();
+    const seen = await a.act(cast({ shape: 'line', angle: 45, width: 2 }), auraOn(adaTok.id));
+    expect(tokOf(seen)!.areas![0]).not.toHaveProperty('shape');
+    expect(tokOf(seen)!.areas![0]).not.toHaveProperty('width');
+  });
+
+  it('Höhe zählt: hoch darüber kein Treffer, beim Sinken hinein oder hindurch schon', async () => {
+    const { a, g, adaTok, orc, cast, move, latest } = await setup();
+    const elevate = (id: string, elevation: number) =>
+      g.act({ type: 'token.elevate', id, elevation }, (m) => tokOf(m)?.elevation === elevation);
+    await a.act(cast({}), auraOn(adaTok.id));
+    await elevate(orc.id, 12);
+    await move(orc.id, 150);
+    expect((await latest(orc.id)).hp).toBe(30);
+    await elevate(orc.id, 1);
+    expect((await latest(orc.id)).hp).toBe(25);
+    await elevate(orc.id, 12);
+    expect((await latest(orc.id)).hp).toBe(25);
+    // Durch die Aura hindurch bis tief darunter.
+    await elevate(orc.id, -12);
+    expect((await latest(orc.id)).hp).toBe(20);
+  });
+
   it('Gruppenbewegung löst Flächen aus; kopierte Figur nimmt die Aura nicht mit', async () => {
     const { g, a, ada, adaTok, orc, sceneId, cast, latest } = await setup();
     await g.act(

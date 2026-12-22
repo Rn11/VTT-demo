@@ -7,6 +7,7 @@ import { recapEntry } from '../lib/recap';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { useReveal, scrollToItem } from '../lib/reveal';
 import { Section, confirmDelete } from './ui';
 
 /** Wartezeit bis zum automatischen Speichern beim Tippen. */
@@ -68,7 +69,7 @@ function EntryEditor({ entry }: { entry: JournalEntry }) {
   const time = updated.toLocaleString(t('timeLocale'), { dateStyle: 'short', timeStyle: 'short' });
 
   return (
-    <li className="card note" data-testid="journal-entry">
+    <li className="card note" data-testid="journal-entry" data-item-id={entry.id}>
       <div className="grow stack">
         <input
           className="title-input"
@@ -110,7 +111,7 @@ function EntryEditor({ entry }: { entry: JournalEntry }) {
 /** Nur lesen (Zuschauer oder Tagebuch von der SL gesperrt). */
 function EntryView({ entry }: { entry: JournalEntry }) {
   return (
-    <li className="card note" data-testid="journal-entry">
+    <li className="card note" data-testid="journal-entry" data-item-id={entry.id}>
       <div className="grow stack">
         <strong>{entry.title}</strong>
         <p className="journal-text">{entry.body}</p>
@@ -161,6 +162,7 @@ function RecapButton() {
 /** Gemeinsames Tagebuch: alle am Tisch schreiben mit (Questlog, Hinweise, Namen). */
 export function JournalPanel() {
   const mayWrite = useAllowed('journal');
+  useReveal('journal', scrollToItem);
   const entries = Object.values(useGame((s) => s.journal)).sort(byTitle);
   return (
     <div className="panel">

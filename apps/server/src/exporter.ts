@@ -15,6 +15,7 @@ import {
   MAX_ENCOUNTERS,
   encounterGroupsSchema,
   MAX_JOURNAL_ENTRIES,
+  folderName,
   JOURNAL_BODY_MAX,
   MAX_DECK_CARDS,
   DECK_CARD_MAX_LENGTH,
@@ -249,6 +250,7 @@ const exportSchema = z.object({
         body: z.string().max(20000),
         assetId: idS.nullable(),
         visibility: z.enum(['none', 'all', 'some']),
+        folder: folderName.default(''),
       }),
     )
     .max(5000),
@@ -343,6 +345,7 @@ const exportSchema = z.object({
         title: z.string().max(120),
         body: z.string().max(20000),
         sceneId: idS.nullable(),
+        folder: folderName.default(''),
       }),
     )
     .max(5000),
@@ -423,19 +426,22 @@ function validPile(pile: number[], size: number): boolean {
   return pile.every((i) => i < size) && new Set(pile).size === pile.length;
 }
 
-export function exportAdventure(
-  db: Db,
-  dataDir: string,
-  adventureId: string,
-): { name: string; zip: Uint8Array } | null {
-  const data = loadAdventureData(db, adventureId);
-  if (!data) return null;
-  const rows = (
+export const assetRowsOf = (db: Db, adventureId: string): AssetRow[] =>
+  (
     db.prepare('SELECT * FROM assets WHERE adventure_id = ?').all(adventureId) as Record<
       string,
       unknown
     >[]
   ).map(toAssetRow);
+
+export function exportAdventure(
+  db: Db,
+  dataDir: string,
+  adventureId: string,
+): { name: string; zip: Uint8Array } | null {
+  const content = adventureJson(db, adventureId);
+  if (!content) return null;
+  const rows = assetRowsOf(db, adventureId);
 
   const files: Zippable = {};
   const assets: ExportData['assets'] = [];
@@ -453,7 +459,15 @@ export function exportAdventure(
     assets.push({ id: a.id, kind: a.kind, name: a.name, mime: a.mime, file: name, animation });
   }
 
-  const json: ExportData = {
+  files['adventure.json'] = strToU8(JSON.stringify({ ...content, assets }, null, 2));
+  return { name: content.adventure.name, zip: zipSync(files) };
+}
+
+/** Inhalt eines Abenteuers wie im Export, noch ohne Dateiliste. */
+export function adventureJson(db: Db, adventureId: string): ExportData | null {
+  const data = loadAdventureData(db, adventureId);
+  if (!data) return null;
+  return {
     format: FORMAT,
     version: VERSION,
     adventure: {
@@ -464,7 +478,7 @@ export function exportAdventure(
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
     },
-    assets,
+    assets: [],
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
     tokens: data.tokens.map(({ ownerPlayerId: _o, ...t }) => t),
     handouts: data.handouts.map((h) => ({
@@ -473,6 +487,7 @@ export function exportAdventure(
       body: h.body,
       assetId: h.assetId,
       visibility: h.visibility === 'some' ? 'none' : h.visibility,
+      folder: h.folder,
     })),
     notes: data.notes.map(({ updatedAt: _u, ...n }) => n),
     rollTables: data.rollTables.map(({ updatedAt: _u, ...t }) => t),
@@ -497,14 +512,34 @@ export function exportAdventure(
     drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
   };
-  files['adventure.json'] = strToU8(JSON.stringify(json, null, 2));
-  return { name: data.adventure.name, zip: zipSync(files) };
 }
 
 /** Grenzen beim Entpacken: je Datei (größte erlaubte Audiodatei + Puffer) und insgesamt. */
 const IMPORT_MAX_ENTRY = 64 * 1024 * 1024;
 // Bilder/Audio packen kaum: knapp über der Upload-Grenze (500 MB) reicht für echte Exporte.
 const IMPORT_MAX_UNPACKED = 600 * 1024 * 1024;
+
+interface ImportTarget {
+  gmId: string;
+  advId: string;
+  inviteToken: string;
+}
+
+/** Alte → neue IDs beim Übernehmen eines Abenteuers. */
+export function idMap() {
+  const map = new Map<string, string>();
+  const remember = (old: string, id: string) => void map.set(old, id);
+  return {
+    remember,
+    remap: (old: string | null): string | null => (old ? (map.get(old) ?? null) : null),
+    fresh: (old: string): string => {
+      const id = newId();
+      remember(old, id);
+      return id;
+    },
+  };
+}
+export type IdMap = ReturnType<typeof idMap>;
 
 export async function importAdventure(
   db: Db,
@@ -539,30 +574,11 @@ export async function importAdventure(
   }
 
   const advId = newId();
-  const map = new Map<string, string>();
-  const remap = (old: string | null): string | null => (old ? (map.get(old) ?? null) : null);
-  const remember = (old: string, id: string) => void map.set(old, id);
-  const fresh = (old: string) => {
-    const id = newId();
-    remember(old, id);
-    return id;
-  };
-
+  const ids = idMap();
   const dir = path.join(dataDir, 'uploads', advId);
   fs.mkdirSync(dir, { recursive: true });
   try {
-    await writeImport(
-      db,
-      dataDir,
-      gmId,
-      advId,
-      inviteToken,
-      parsed,
-      entries,
-      fresh,
-      remap,
-      remember,
-    );
+    await writeImport(db, dataDir, { gmId, advId, inviteToken }, parsed, entries, ids);
   } catch (err) {
     fs.rmSync(dir, { recursive: true, force: true });
     throw err;
@@ -573,15 +589,13 @@ export async function importAdventure(
 async function writeImport(
   db: Db,
   dataDir: string,
-  gmId: string,
-  advId: string,
-  inviteToken: string,
+  target: ImportTarget,
   parsed: ExportData,
   entries: Record<string, Uint8Array>,
-  fresh: (old: string) => string,
-  remap: (old: string | null) => string | null,
-  remember: (old: string, id: string) => void,
+  ids: IdMap,
 ): Promise<void> {
+  const { advId } = target;
+  const { fresh, remember } = ids;
   // Dateien zuerst schreiben (außerhalb der Transaktion, da asynchron); Bilder werden erneut geprüft.
   const assetRows: AssetRow[] = [];
   for (const a of parsed.assets) {
@@ -622,6 +636,17 @@ async function writeImport(
     }
   }
 
+  insertAdventure(db, target, parsed, assetRows, ids);
+}
+
+/** Schreibt ein Abenteuer mit neuen IDs in die Datenbank (Dateien liegen schon bereit). */
+export function insertAdventure(
+  db: Db,
+  { gmId, advId, inviteToken }: ImportTarget,
+  parsed: ExportData,
+  assetRows: readonly AssetRow[],
+  { fresh, remap }: IdMap,
+): void {
   const now = Date.now();
   tx(db, () => {
     db.prepare(
@@ -723,7 +748,7 @@ async function writeImport(
     }
     for (const h of parsed.handouts) {
       db.prepare(
-        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(h.id),
         advId,
@@ -731,6 +756,7 @@ async function writeImport(
         h.body,
         remap(h.assetId),
         h.visibility === 'some' ? 'none' : h.visibility,
+        h.folder,
         now,
       );
     }
@@ -811,8 +837,8 @@ async function writeImport(
     }
     for (const n of parsed.notes) {
       db.prepare(
-        'INSERT INTO notes (id, adventure_id, title, body, scene_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      ).run(fresh(n.id), advId, n.title, n.body, remap(n.sceneId), now);
+        'INSERT INTO notes (id, adventure_id, title, body, scene_id, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(fresh(n.id), advId, n.title, n.body, remap(n.sceneId), n.folder, now);
     }
     for (const c of parsed.characters) {
       db.prepare(

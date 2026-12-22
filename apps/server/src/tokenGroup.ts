@@ -17,7 +17,8 @@ import { ActionError } from './actions';
 
 type Moves = Extract<ClientMessage, { type: 'token.moveMany' }>['moves'];
 type Copies = Extract<ClientMessage, { type: 'token.paste' }>['copies'];
-type Row = Record<string, string | number | null>;
+export type CopyRow = Record<string, string | number | null>;
+type Row = CopyRow;
 
 interface GroupCtx {
   db: Db;
@@ -83,7 +84,11 @@ export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]
 }
 
 /** Zeile unter neuer ID einfügen (Spaltennamen stammen aus der Datenbank selbst). */
-function insertCopy(db: Db, table: 'tokens' | 'characters', row: Row): string {
+export function insertCopy(
+  db: Db,
+  table: 'tokens' | 'characters' | 'scenes' | 'drawings' | 'encounters',
+  row: CopyRow,
+): string {
   const copy: Row = { ...row, id: newId() };
   const cols = Object.keys(copy);
   const names = cols.map((c) => `"${c}"`).join(', ');

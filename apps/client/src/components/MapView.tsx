@@ -35,12 +35,21 @@ import {
   inDarkZone,
   exhaustionLevel,
   floorsOf,
+  isDirected,
+  shapeCircle,
 } from '@vtt/shared';
 import { assetUrl, withQuery } from '../lib/api';
 import { heightLabel } from '../lib/floors';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
-import { isBrushTool, shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
+import {
+  isBrushTool,
+  shownSceneId,
+  useGame,
+  type AreaDraft,
+  type GameState,
+  type MapTool,
+} from '../lib/store';
 import { t } from '../i18n';
 import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
@@ -50,6 +59,7 @@ import { PinLayer } from './map/PinLayer';
 import { PinPanel } from './map/PinPanel';
 import { DoorLayer } from './map/DoorLayer';
 import { AreaLayer } from './map/AreaLayer';
+import { AreaPlacer, type AreaSpot } from './map/AreaPlacer';
 import { DarkZoneLayer } from './map/DarkZoneLayer';
 import { WeatherLayer } from './map/WeatherLayer';
 import { LightingLayer, type LightSource, type Viewer } from './map/LightingLayer';
@@ -147,6 +157,9 @@ class MapRenderer {
   private darkZones = new DarkZoneLayer();
   /** Zauberflächen und Auren. */
   private areas = new AreaLayer();
+  private placer = new AreaPlacer();
+  /** Zauber und Szene, für die der gesetzte Anfang gilt. */
+  private placing: { draft: AreaDraft | null; sceneId: string } | null = null;
   private regions = new RegionLayer();
   private pins = new PinLayer({
     open: (id) => useGame.getState().openPin({ id }),
@@ -435,7 +448,11 @@ class MapRenderer {
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.areas.sync(scene, Object.values(s.tokens));
-    if (s.mapTool !== 'area-place') this.areas.hidePreview();
+    if (this.placing?.draft !== s.areaDraft || this.placing.sceneId !== scene.id) {
+      this.placing = { draft: s.areaDraft, sceneId: scene.id };
+      this.placer.reset();
+      this.areas.hidePreview();
+    }
     this.darkZones.sync(scene.darkZones ?? [], s.me?.role === 'gm');
     this.regions.sync(scene.regions ?? [], s.me?.role === 'gm', s.selectedRegionId, scene.gridSize);
     const openPinId = s.pinOpen && 'id' in s.pinOpen ? s.pinOpen.id : null;
@@ -714,7 +731,11 @@ class MapRenderer {
       return;
     }
     if (e.button === 0 && tool === 'area-place') {
-      this.placeArea(this.world.toLocal(e.global));
+      const { areaDraft } = useGame.getState();
+      const scene = this.shownScene();
+      if (areaDraft && scene)
+        this.placeArea(this.placer.down(this.world.toLocal(e.global), areaDraft, scene));
+      this.previewArea();
       return;
     }
     if (tool === 'pan' && e.button === 0 && e.altKey) {
@@ -765,7 +786,8 @@ class MapRenderer {
       d.moved = true;
       this.showDragPath();
     } else if (useGame.getState().mapTool === 'area-place') {
-      this.previewArea(this.world.toLocal(e.global));
+      this.placer.move(this.world.toLocal(e.global));
+      this.previewArea();
     } else if (isDrawTool(useGame.getState().mapTool)) {
       const p = this.world.toLocal(e.global);
       this.draw.move(p.x, p.y);
@@ -786,17 +808,33 @@ class MapRenderer {
     }
   }
 
-  /** Zauberfläche aus dem Bogen an die geklickte Stelle setzen. */
-  private placeArea(p: { x: number; y: number }): void {
+  private shownScene(): Scene | undefined {
+    return this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
+  }
+
+  /** Zauberfläche aus dem Bogen an die gewählte Stelle setzen (null = Richtung fehlt noch). */
+  private placeArea(spot: AreaSpot | null): void {
     const { areaDraft, setMapTool } = useGame.getState();
-    if (areaDraft) send({ ...areaDraft, at: { x: Math.round(p.x), y: Math.round(p.y) } });
+    if (!areaDraft || !spot) return;
+    send({ ...areaDraft, ...spot });
     setMapTool('pan');
   }
 
-  private previewArea(p: { x: number; y: number }): void {
-    const draft = useGame.getState().areaDraft;
-    const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
-    if (draft && scene) this.areas.showPreview(p.x, p.y, draft.cells * scene.gridSize, draft.color);
+  /** Kegel oder Linie losgelassen: steht die Richtung, wird gewirkt. */
+  private finishArea(): void {
+    const { areaDraft } = useGame.getState();
+    const scene = this.shownScene();
+    if (areaDraft && scene) this.placeArea(this.placer.up(areaDraft, scene));
+  }
+
+  private previewArea(): void {
+    const { areaDraft } = useGame.getState();
+    const scene = this.shownScene();
+    if (areaDraft && scene)
+      this.areas.showPreview(
+        shapeCircle(this.placer.preview(areaDraft, scene), scene.gridSize),
+        areaDraft.color,
+      );
   }
 
   private showMeasure(ax: number, ay: number, bx: number, by: number, share = false): void {
@@ -904,6 +942,7 @@ class MapRenderer {
     if (useGame.getState().mapTool === 'door') this.walls.doorUp();
     this.finishLasso();
     this.finishAlign();
+    this.finishArea();
     const d = this.drag;
     this.drag = null;
     if (!d) return;
@@ -1182,6 +1221,7 @@ class MapRenderer {
     this.fogEditor.dropBrush();
     this.lasso.cancel();
     this.align.cancel();
+    this.placer.reset();
     if (!this.drag?.moved) this.drag = null; // kein Klick: Auswahl behalten
     this.onUp(); // laufendes Ziehen sauber beenden
   };
@@ -1351,7 +1391,7 @@ function isCoarsePointer(): boolean {
 }
 
 /** Bedienhinweis unten links, passend zum Werkzeug. */
-function hintFor(tool: MapTool, isGm: boolean, mayPing: boolean): string {
+function hintFor(tool: MapTool, isGm: boolean, mayPing: boolean, aiming: boolean): string {
   if (tool === 'ruler') return t('rulerHint');
   if (tool === 'select') return t(isGm ? 'selectHintGm' : 'selectHint');
   if (tool === 'draw-erase') return t('eraseHint');
@@ -1364,7 +1404,7 @@ function hintFor(tool: MapTool, isGm: boolean, mayPing: boolean): string {
   if (tool === 'door') return t('doorHint');
   if (tool === 'pin') return t('pinHint');
   if (tool === 'grid-align') return t('gridAlignHint');
-  if (tool === 'area-place') return t('areaPlacing');
+  if (tool === 'area-place') return t(aiming ? 'areaAiming' : 'areaPlacing');
   if (isCoarsePointer()) return t('mapHintTouch');
   if (!mayPing) return t('mapHint');
   return `${t('mapHint')} · ${t(isGm ? 'pingHint' : 'pingHintPlayer')}`;
@@ -1452,7 +1492,8 @@ export function MapView() {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const mayPing = useAllowed('ping');
   const tool = useGame((s) => s.mapTool);
-  const hint = hintFor(tool, isGm, mayPing);
+  const aiming = useGame((s) => isDirected(s.areaDraft?.shape));
+  const hint = hintFor(tool, isGm, mayPing, aiming);
 
   return (
     <div className="map">

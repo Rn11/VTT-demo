@@ -46,6 +46,10 @@ export function historyKeyFor(k: KeyInfo & { shiftKey: boolean }): 'undo' | 'red
   return null;
 }
 
+/** Strg+K (Cmd+K) = Suche, auch aus einem Eingabefeld heraus. */
+export const isSearchKey = (k: Omit<KeyInfo, 'typing'> & { shiftKey: boolean }): boolean =>
+  (k.ctrlKey || k.metaKey) && !k.altKey && !k.shiftKey && k.key.toLowerCase() === 'k';
+
 /** Pfeiltasten in einer Reiterleiste (WAI-ARIA Tabs): nächster Index oder null. */
 export function nextTabIndex(key: string, current: number, count: number): number | null {
   if (count <= 0) return null;

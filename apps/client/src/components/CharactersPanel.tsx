@@ -22,6 +22,7 @@ import { actorId, watching } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { macroDragProps } from '../lib/macroDrag';
 import { checkMacro } from '../lib/macros';
+import { useReveal } from '../lib/reveal';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
@@ -530,6 +531,7 @@ export function CharactersPanel() {
   useEffect(() => {
     if (placingArea) setOpenId(null);
   }, [placingArea]);
+  useReveal('characters', setOpenId);
   const open = openId ? characters.find((c) => c.id === openId) : undefined;
   const isGm = me?.role === 'gm';
 

@@ -4,6 +4,8 @@ import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { FolderField, FolderList } from './Folders';
+import { useReveal } from '../lib/reveal';
 import { ImagePicker, Modal, Section, confirmDelete } from './ui';
 import { StageDialog } from './StageDialog';
 
@@ -24,11 +26,12 @@ function HandoutEditor({ h, onDone }: { h: Handout | null; onDone: () => void })
   const [title, setTitle] = useState(h?.title ?? '');
   const [body, setBody] = useState(h?.body ?? '');
   const [assetId, setAssetId] = useState<string | null>(h?.assetId ?? null);
+  const [folder, setFolder] = useState(h?.folder ?? '');
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    if (h) send({ type: 'handout.update', id: h.id, title: title.trim(), body, assetId });
-    else send({ type: 'handout.create', title: title.trim(), body, assetId });
+    if (h) send({ type: 'handout.update', id: h.id, title: title.trim(), body, assetId, folder });
+    else send({ type: 'handout.create', title: title.trim(), body, assetId, folder });
     onDone();
   };
   return (
@@ -51,6 +54,7 @@ function HandoutEditor({ h, onDone }: { h: Handout | null; onDone: () => void })
         {t('image')}
         <ImagePicker value={assetId} onChange={setAssetId} />
       </label>
+      <FolderField kind="handout" value={folder} onChange={setFolder} />
       <div className="row end">
         <button type="button" className="secondary" onClick={onDone}>
           {t('cancel')}
@@ -111,6 +115,8 @@ export function HandoutsPanel() {
   /** SL: Bühnen-Dialog (Handout oder freies Bild). */
   const [staging, setStaging] = useState<Handout | 'image' | null>(null);
 
+  useReveal('handouts', (id) => setViewing(useGame.getState().handouts[id] ?? null));
+
   useEffect(() => {
     useGame.getState().markHandoutsSeen();
   }, [unseen.length]);
@@ -163,8 +169,8 @@ export function HandoutsPanel() {
         }
       >
         {handouts.length === 0 && <p className="empty">{t('noHandoutsGm')}</p>}
-        <ul className="cards">
-          {handouts.map((h) => (
+        <FolderList kind="handout" items={handouts}>
+          {(h) => (
             <li
               key={h.id}
               className={`card${h.visibility === 'none' ? ' covered' : ''}`}
@@ -202,8 +208,8 @@ export function HandoutsPanel() {
                 </div>
               </div>
             </li>
-          ))}
-        </ul>
+          )}
+        </FolderList>
       </Section>
       {editing && (
         <Modal
