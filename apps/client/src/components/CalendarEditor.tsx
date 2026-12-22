@@ -138,18 +138,27 @@ export function CalendarEditor({
   const { months, bad } = parseMonths(draft.months);
   const weekdays = parseWeekdays(draft.weekdays);
 
+  // Gekürzte Listen: Auswahl zeigt sonst auf einen Eintrag, den es nicht mehr gibt.
+  const within = (at: number, length: number) => Math.max(0, Math.min(at, length - 1));
+  const start = {
+    ...draft.start,
+    month: within(draft.start.month, months.length),
+    weekday: within(draft.start.weekday, weekdays.length),
+  };
+  const leap = draft.leap && { ...draft.leap, month: within(draft.leap.month, months.length) };
+
   // Beim echten Kalender folgen Wochentag und erster Mond dem Datum.
   const setStart = (part: Partial<Calendar['start']>) => {
-    const start = { ...draft.start, ...part };
-    if (!isEarth({ months, weekdays, leap: draft.leap })) return patch({ start });
-    const { weekday, age } = earthSky(start.year, start.month, start.day);
+    const next = { ...start, ...part };
+    if (!isEarth({ months, weekdays, leap })) return patch({ start: next });
+    const { weekday, age } = earthSky(next.year, next.month, next.day);
     patch({
-      start: { ...start, weekday },
+      start: { ...next, weekday },
       moons: draft.moons.map((m, i) => (i === 0 ? { ...m, age } : m)),
     });
   };
 
-  const parsed = calendarSchema.safeParse({ ...draft, months, weekdays });
+  const parsed = calendarSchema.safeParse({ ...draft, months, weekdays, start, leap });
   const valid = bad === null && parsed.success;
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -197,14 +206,14 @@ export function CalendarEditor({
               type="number"
               required
               min={1}
-              value={draft.start.day}
+              value={start.day}
               onChange={(e) => setStart({ day: Math.trunc(Number(e.target.value)) })}
             />
           </label>
           <label>
             {t('calMonth')}
             <select
-              value={draft.start.month}
+              value={start.month}
               onChange={(e) => setStart({ month: Number(e.target.value) })}
             >
               {monthOptions}
@@ -217,7 +226,7 @@ export function CalendarEditor({
               required
               min={1}
               max={CALENDAR_YEAR_MAX}
-              value={draft.start.year}
+              value={start.year}
               onChange={(e) => setStart({ year: Math.trunc(Number(e.target.value)) })}
             />
           </label>
@@ -233,10 +242,8 @@ export function CalendarEditor({
             <label>
               {t('calWeekday')}
               <select
-                value={draft.start.weekday}
-                onChange={(e) =>
-                  patch({ start: { ...draft.start, weekday: Number(e.target.value) } })
-                }
+                value={start.weekday}
+                onChange={(e) => patch({ start: { ...start, weekday: Number(e.target.value) } })}
               >
                 {weekdays.map((w, i) => (
                   <option key={i} value={i}>
@@ -253,10 +260,10 @@ export function CalendarEditor({
         <div className="row wrap">
           <select
             aria-label={t('calLeap')}
-            value={draft.leap?.rule ?? ''}
+            value={leap?.rule ?? ''}
             onChange={(e) => {
               const rule = e.target.value as LeapRule | '';
-              patch({ leap: rule ? { month: draft.leap?.month ?? 0, rule } : null });
+              patch({ leap: rule ? { month: leap?.month ?? 0, rule } : null });
             }}
           >
             <option value="">{t('calLeapNone')}</option>
@@ -266,14 +273,12 @@ export function CalendarEditor({
               </option>
             ))}
           </select>
-          {draft.leap && (
+          {leap && (
             <label>
               {t('calLeapMonth')}
               <select
-                value={draft.leap.month}
-                onChange={(e) =>
-                  patch({ leap: draft.leap && { ...draft.leap, month: Number(e.target.value) } })
-                }
+                value={leap.month}
+                onChange={(e) => patch({ leap: { ...leap, month: Number(e.target.value) } })}
               >
                 {monthOptions}
               </select>

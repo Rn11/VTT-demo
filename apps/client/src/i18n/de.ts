@@ -1339,7 +1339,7 @@ export const de = {
   calNoSuchDate: 'Dieses Datum gibt es nicht, oder es liegt vor Spieltag 1.',
   calNoEvents: 'Keine Einträge an diesem Tag.',
   calGo: 'Spielzeit auf diesen Tag stellen',
-  calGoHint: 'Uhrzeit bleibt, Wirkungen laufen nicht ab.',
+  calGoHint: 'Uhrzeit bleibt. Wirkungen laufen nicht ab, Einträge werden nicht gemeldet.',
   calEventAdd: '+ Eintrag',
   calEventTitle: 'Titel',
   calEventText: 'Text (optional)',

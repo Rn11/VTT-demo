@@ -28,9 +28,14 @@ test('Kalender: einrichten, eintragen, für Spieler freigeben', async ({ browser
   const dialog = gm.getByRole('dialog', { name: 'Kalender' });
   await dialog.getByRole('button', { name: /Fantasy-Kalender/ }).click();
   await dialog.getByLabel('Jahr', { exact: true }).fill('1492');
+  await dialog.getByRole('combobox', { name: 'Monat', exact: true }).selectOption('Julmond');
   await dialog.getByLabel(/^Monate/).fill('Hammer 30\nKrallen');
   await expect(dialog.getByRole('alert')).toContainText('Krallen');
   await dialog.getByLabel(/^Monate/).fill('Hammer 30\nKrallen 28');
+  // Gekürzte Liste: Startmonat rückt auf den letzten Monat, Speichern bleibt möglich.
+  await expect(dialog.getByRole('combobox', { name: 'Monat', exact: true })).toHaveValue('1');
+  await expect(dialog.getByRole('button', { name: 'Kalender speichern' })).toBeEnabled();
+  await dialog.getByRole('combobox', { name: 'Monat', exact: true }).selectOption('Hammer');
   if (process.env.SHOT) await gm.screenshot({ path: `${process.env.SHOT}-editor.png` });
   await dialog.getByRole('button', { name: 'Kalender speichern' }).click();
   await expect(gmTime).toContainText('1. Hammer · 08:00');
@@ -60,7 +65,12 @@ test('Kalender: einrichten, eintragen, für Spieler freigeben', async ({ browser
   await expect(pDialog.getByTestId('cal-event')).toHaveText(/Winterfest/);
   await expect(pDialog.getByRole('button', { name: '+ Eintrag' })).toHaveCount(0);
   if (process.env.SHOT) await player.screenshot({ path: `${process.env.SHOT}-spieler.png` });
-  await player.keyboard.press('Escape');
+  // Verdecken schließt das Fenster, Einblenden öffnet es nicht von selbst.
+  const visible = gmTime.getByRole('button', { name: 'Spielzeit für Spieler sichtbar' });
+  await visible.click();
+  await expect(pDialog).toHaveCount(0);
+  await visible.click();
+  await expect(pTime).toContainText('2. Hammer · 08:00');
   await expect(pDialog).toHaveCount(0);
 
   // Datum direkt stellen: 28. Krallen gibt es, den 29. nicht.

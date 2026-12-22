@@ -215,7 +215,7 @@ function trapTab(e: KeyboardEvent, box: HTMLElement) {
     return;
   }
   const active = document.activeElement;
-  if (e.shiftKey && (active === first || active === box)) {
+  if (e.shiftKey && (active === first || active === box || !box.contains(active))) {
     e.preventDefault();
     last.focus();
   } else if (!e.shiftKey && (active === last || !box.contains(active))) {

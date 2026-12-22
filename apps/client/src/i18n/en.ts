@@ -1310,7 +1310,7 @@ export const en: Dict = {
   calNoSuchDate: 'This date does not exist or is before game day 1.',
   calNoEvents: 'No entries on this day.',
   calGo: 'Set game time to this day',
-  calGoHint: 'Keeps the time of day, effects do not expire.',
+  calGoHint: 'Keeps the time of day. Effects do not expire, entries are not announced.',
   calEventAdd: '+ Entry',
   calEventTitle: 'Title',
   calEventText: 'Text (optional)',

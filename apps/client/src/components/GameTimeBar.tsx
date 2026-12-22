@@ -152,6 +152,9 @@ export function GameTimeBar() {
   // Bedienknöpfe der SL eingeklappt, damit die Leiste die Initiative nicht verdeckt.
   const [open, setOpen] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
+  // Verdeckt oder entfernt: Fenster schließen, damit es beim Einblenden nicht von selbst aufgeht.
+  const available = time !== null && (isGm || calendar !== null);
+  if (showCalendar && !available) setShowCalendar(false);
   if (!time) return null;
   const { day } = timeParts(time.seconds);
   const phase = dayPhase(time.seconds);
