@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_TRAP,
   newRegionInput,
+  type ClientMessage,
   type Message,
   type Region,
   type Scene,
@@ -147,6 +148,145 @@ describe('Regionen', () => {
     await move(a, ada, 350);
     const toks = (await a.settle(since, 300)).map(tokOf).filter(Boolean);
     expect(toks.at(-1)).toMatchObject({ x: 1050, y: 1050 });
+  });
+
+  it('Übergang führt in eine andere Szene: Spieler folgt, Platz daneben, Ziel bleibt geheim', async () => {
+    const { g, a, ada, orc, sceneId, save } = await setup();
+    const forest = sceneOf(
+      await g.act({ type: 'scene.create', name: 'Wald' }, (m) => sceneOf(m)?.name === 'Wald'),
+    )!;
+    const saved = sceneOf(
+      await g.act(
+        {
+          type: 'region.save',
+          sceneId: forest.id,
+          region: newRegionInput(rect(1000, 1000, 1500, 1500), 'Waldrand'),
+        },
+        (m) => (sceneOf(m)?.regions.length ?? 0) > 0,
+      ),
+    )!;
+    const targetId = saved.regions[0]!.id;
+    const gate = await save({ name: 'Tor', effect: 'teleport', targetId }, rect(300, 0, 400, 200));
+    expect(gate.targetId).toBe(targetId);
+    expect(JSON.stringify(a.messages)).not.toContain(targetId);
+
+    const orcGone = a.next((m) => m.type === 'remove' && m.id === orc.id);
+    await g.act(
+      { type: 'token.move', id: orc.id, x: 350, y: 100 },
+      (m) => tokOf(m)?.sceneId === forest.id,
+    );
+    await orcGone;
+    const arrived = a.next((m) => m.type === 'snapshot');
+    a.send({ type: 'token.move', id: ada.id, x: 350, y: 100 });
+    const snap = await arrived;
+    if (snap.type !== 'snapshot') throw new Error('kein Snapshot');
+    expect(snap.state.adventure.activeSceneId).toBe(forest.id);
+    const [there, other] = [ada.id, orc.id].map((id) =>
+      snap.state.tokens.find((t) => t.id === id)!,
+    );
+    expect(other).toMatchObject({ x: 1250, y: 1250 });
+    // Nicht aufeinander, sondern ein Feld daneben.
+    expect(Math.hypot(there!.x - 1250, there!.y - 1250)).toBeCloseTo(forest.gridSize, 0);
+    // Rest der Gruppe bleibt.
+    expect(
+      [...g.messages].some(
+        (m) =>
+          m.type === 'upsert' &&
+          m.kind === 'adventure' &&
+          (m.item as { activeSceneId: string }).activeSceneId !== sceneId,
+      ),
+    ).toBe(false);
+  });
+
+  describe('im Kampf', () => {
+    const POISON = {
+      ...DEFAULT_TRAP,
+      dc: 40,
+      damage: '',
+      once: false,
+      condition: 'poisoned' as const,
+      rounds: 3,
+    };
+    const combatOf = (list: ServerMessage[]) =>
+      list.flatMap((m) => (m.type === 'combat' ? [m.state] : [])).at(-1)!;
+    const traps = (list: ServerMessage[]) =>
+      list.filter((m) => msgOf(m)?.i18n?.key === 'logTrap').length;
+
+    /** Nur der Ork kämpft: jeder „Weiter“ ist wieder sein Zug. */
+    async function fight(s: Awaited<ReturnType<typeof setup>>) {
+      await s.g.act(
+        {
+          type: 'combat.add',
+          entries: [
+            { name: 'Ork', tokenId: s.orc.id, characterId: null, hidden: false, initiative: 10 },
+          ],
+        },
+        (m) => m.type === 'combat',
+      );
+      const from = s.g.messages.length;
+      s.g.send({ type: 'combat.start' });
+      await s.g.settle(from);
+      return async (msg: ClientMessage) => {
+        const since = s.g.messages.length;
+        s.g.send(msg);
+        return s.g.settle(since);
+      };
+    }
+
+    it('setzt den Zustand mit Dauer; die Bewegung überschreibt ihn nicht', async () => {
+      const s = await setup();
+      await s.save(
+        { name: 'Gas', effect: 'trap', trap: { ...POISON, repeat: true } },
+        rect(200, 0, 300, 200),
+      );
+      const run = await fight(s);
+      const seen = await run({ type: 'token.move', id: s.orc.id, x: 250, y: 100 });
+      expect(seen.map(tokOf).filter(Boolean).at(-1)!.conditions).toContain('poisoned');
+      const c = combatOf(seen).combatants[0]!;
+      expect(c.moved).toBeGreaterThan(0);
+      expect(c.effects).toMatchObject([
+        { condition: 'poisoned', rounds: 3, save: { ability: 'dex', dc: 40 } },
+      ]);
+    });
+
+    it('wiederkehrend: trifft auch zu Zugbeginn, höchstens einmal je Zug', async () => {
+      const s = await setup();
+      await s.save(
+        { name: 'Gas', effect: 'trap', trap: { ...POISON, everyTurn: true } },
+        rect(200, 0, 300, 200),
+      );
+      const run = await fight(s);
+      const go = (x: number) => run({ type: 'token.move', id: s.orc.id, x, y: 100 });
+      expect(traps(await go(250))).toBeGreaterThan(0);
+      await go(100);
+      expect(traps(await go(250))).toBe(0);
+      expect(traps(await run({ type: 'combat.next' }))).toBeGreaterThan(0);
+    });
+
+    it('versteckte Figur verrät die Falle nicht', async () => {
+      const s = await setup();
+      const trap = { ...POISON, everyTurn: true };
+      await s.save({ name: 'Gas', effect: 'trap', visible: false, trap }, rect(200, 0, 300, 200));
+      await s.g.act(
+        { type: 'token.update', id: s.orc.id, hidden: true },
+        (m) => !!tokOf(m)?.hidden,
+      );
+      const run = await fight(s);
+      await run({ type: 'token.move', id: s.orc.id, x: 250, y: 100 });
+      expect(traps(await run({ type: 'combat.next' }))).toBeGreaterThan(0);
+      await s.a.settle(s.a.messages.length);
+      expect(JSON.stringify(s.a.messages)).not.toContain('Gas');
+    });
+
+    it('„bei jedem Betreten“ trifft nicht zu Zugbeginn', async () => {
+      const s = await setup();
+      await s.save({ name: 'Gas', effect: 'trap', trap: POISON }, rect(200, 0, 300, 200));
+      const run = await fight(s);
+      expect(
+        traps(await run({ type: 'token.move', id: s.orc.id, x: 250, y: 100 })),
+      ).toBeGreaterThan(0);
+      expect(traps(await run({ type: 'combat.next' }))).toBe(0);
+    });
   });
 
   it('Falle mit ungültigem Würfelausdruck wird abgelehnt', async () => {

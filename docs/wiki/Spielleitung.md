@@ -103,7 +103,7 @@ Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B.
 
 - **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
 - Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
-- War die Szene ein Stockwerk, steht die Kopie für sich; Treppen auf andere Stockwerke verlieren ihr Ziel.
+- War die Szene ein Stockwerk, steht die Kopie für sich; Treppen auf andere Stockwerke verlieren ihr Ziel. Übergänge in andere Szenen bleiben.
 - Die aktive Szene bleibt, Spieler bemerken nichts.
 
 ### Aktive Szene und Vorbereiten
@@ -139,7 +139,7 @@ Ein Gebäude besteht aus gestapelten Szenen: Jedes Stockwerk hat eigene Karte, W
 
 1. Szene des Erdgeschosses wählen, unter **Stockwerke** auf **Stockwerk darüber** oder **Keller darunter** klicken. Raster und Dunkelheit werden übernommen, die Karte setzt du selbst. Eine vorhandene Szene hängst du mit **Als Stockwerk anhängen an …** an.
 2. Rechts auf der Karte wechselst du zwischen den Stockwerken; Farbpunkte zeigen, wer wo ist. **◩** lässt das Stockwerk darunter durchscheinen (nur für dich), praktisch zum Ausrichten von Treppen.
-3. Treppe: auf beiden Stockwerken eine [Region](#regionen) zeichnen und bei **Teleport/Treppe** die Region des anderen Stockwerks als Ziel wählen. Für beide Richtungen beide Regionen verknüpfen.
+3. Treppe: auf beiden Stockwerken eine [Region](#regionen) zeichnen und bei **Teleport/Treppe/Übergang** die Region des anderen Stockwerks als Ziel wählen. Für beide Richtungen beide Regionen verknüpfen.
 
 Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Zuschauer gehen mit, sobald die letzte Spielerfigur das Stockwerk verlässt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
 
@@ -319,8 +319,8 @@ Regionen sind Bereiche auf der Karte mit Wirkung.
 Wirkungen:
 
 - **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
-- **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Nur einmal auslösen** entschärft sie danach. Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
-- **Teleport/Treppe:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region (gleiche Karte oder anderes [Stockwerk](#stockwerke)).
+- **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Zustand bei Misserfolg** setzt z. B. vergiftet oder festgesetzt, im Kampf mit Dauer in Runden und auf Wunsch neuer Rettung am Zugende; außerhalb des Kampfs bleibt der Zustand, bis du ihn entfernst. **Auslösen:** einmalig (danach entschärft), bei jedem Betreten, oder wiederkehrend: dann trifft sie im Kampf auch jeden, der zu Beginn seines Zugs darin steht (höchstens einmal je Zug, z. B. Giftgas, Flammen). Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
+- **Teleport/Treppe/Übergang:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region oder auf das nächste freie Feld daneben. Das Ziel liegt auf derselben Karte, einem anderen [Stockwerk](#stockwerke) oder in einer anderen Szene (Stadttor → Wald). Der Spieler folgt seiner Figur, die übrigen bleiben, wo sie sind. Für den Rückweg die Ziel-Region ebenso verknüpfen.
 - **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
 
 Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie.
