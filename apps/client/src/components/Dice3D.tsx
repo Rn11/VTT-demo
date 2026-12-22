@@ -4,6 +4,7 @@ import type { Message } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { useMotion } from '../lib/motion';
+import { useSpellFx } from '../lib/spellFx';
 import {
   pauseQualityWatch,
   QUALITY_SETTINGS,
@@ -134,6 +135,7 @@ export function Dice3DToggle() {
     previewTimer.current = setTimeout(requestPreview, PREVIEW_DELAY_MS);
   };
   const motion = useMotion();
+  const spellFx = useSpellFx();
   const sfx = useSfx();
   const quality = useQuality();
   return (
@@ -181,6 +183,15 @@ export function Dice3DToggle() {
         <label className="check reduce-motion-toggle">
           <input type="checkbox" checked={motion.reduced} onChange={motion.toggle} />{' '}
           {t('reduceMotion')}
+        </label>
+        <label className="check" title={t('spellFxHint')}>
+          <input
+            type="checkbox"
+            checked={spellFx.on && !motion.reduced}
+            disabled={motion.reduced}
+            onChange={spellFx.toggle}
+          />{' '}
+          {t('spellFxOn')}
         </label>
         <label className="inline" title={t('qualityHint')}>
           {t('quality')}

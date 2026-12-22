@@ -1575,6 +1575,8 @@ export const de = {
   dice3dHint: '3D-Würfel über der Karte zeigen (nur auf diesem Gerät)',
   diceOptions: 'Würfel & Effekte',
   reduceMotion: 'Weniger Bewegung (keine Animationen auf der Karte)',
+  spellFxOn: 'Zaubereffekte (Feuer, Kälte, Blitz, Heilung …)',
+  spellFxHint: 'Kurzer Effekt auf Figuren und Zauberflächen; aus bei „Weniger Bewegung“',
   sfxOn: 'Soundeffekte (Würfel, Zug, Treffer …)',
   quality: 'Grafik',
   qualityHint: 'Weniger Effekte und Pixel auf Handys und schwachen Geräten',

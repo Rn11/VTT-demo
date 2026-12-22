@@ -1541,6 +1541,8 @@ export const en: Dict = {
   dice3dHint: 'Show 3D dice over the map (this device only)',
   diceOptions: 'Dice & effects',
   reduceMotion: 'Reduce motion (no animations on the map)',
+  spellFxOn: 'Spell effects (fire, cold, lightning, healing …)',
+  spellFxHint: 'Short effect on tokens and spell areas; off with “Reduce motion”',
   sfxOn: 'Sound effects (dice, turn, hits …)',
   quality: 'Graphics',
   qualityHint: 'Fewer effects and pixels on phones and slow devices',
