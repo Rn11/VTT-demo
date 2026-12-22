@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { BUFFS, SUMMONS, type Combatant, type Token } from '@vtt/shared';
+import { BUFFS, SUMMONS, isOnTurn, turnUnits, type Combatant, type Token } from '@vtt/shared';
 import { CONDITION_ICONS } from './map/conditions';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
@@ -12,6 +12,16 @@ import { TurnRolls } from './TurnRolls';
 import { MoveBudget } from './MoveBudget';
 import { StandardActions, StandardBadges } from './StandardActions';
 import { ActionPips } from './ActionPips';
+import { CombatSettings } from './CombatSettings';
+import {
+  GroupFocus,
+  GroupTools,
+  SurpriseBadge,
+  SurpriseToggle,
+  UngroupButton,
+  unitName,
+} from './CombatGroup';
+import { TurnTimer } from './TurnTimer';
 import { EncountersPanel } from './EncountersPanel';
 import { RewardDialog } from './RewardDialog';
 import { rewardDraft, type RewardDraft } from '../lib/rewards';
@@ -80,7 +90,15 @@ function EffectForm({ id, onDone }: { id: string; onDone: () => void }) {
 }
 
 /** Initiative als runde Plakette; die Spielleitung kann sie direkt ändern. */
-function InitiativeBadge({ c, editable }: { c: Combatant; editable: boolean }) {
+function InitiativeBadge({
+  c,
+  editable,
+  name = c.name,
+}: {
+  c: Combatant;
+  editable: boolean;
+  name?: string;
+}) {
   const [init, setInit] = useState<string | null>(null);
   const save = () => {
     if (init === null) return;
@@ -94,7 +112,7 @@ function InitiativeBadge({ c, editable }: { c: Combatant; editable: boolean }) {
       className="init-badge"
       type="number"
       title={t('combatInitiative')}
-      aria-label={`${t('combatInitiative')}: ${c.name}`}
+      aria-label={`${t('combatInitiative')}: ${name}`}
       placeholder="–"
       value={init ?? c.initiative ?? ''}
       onChange={(e) => setInit(e.target.value)}
@@ -129,24 +147,27 @@ function ActAsButton({ c }: { c: Combatant }) {
   );
 }
 
-function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
+type RowProps = { c: Combatant; current: boolean; grouped?: boolean };
+
+function CombatantRow({ c, current, grouped = false }: RowProps) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const own = useGame((s) => isOwn(s, c));
   const [addingEffect, setAddingEffect] = useState(false);
   return (
     <li className={`combatant${current ? ' current' : ''}${c.hidden ? ' hidden' : ''}`}>
       <div className="combatant-main">
-        <InitiativeBadge c={c} editable={isGm} />
+        {!grouped && <InitiativeBadge c={c} editable={isGm} />}
         <div className="combatant-name">
           <strong>{c.name}</strong>
           {current && <span className="turn-tag">{t('combatOnTurn')}</span>}
+          <SurpriseBadge c={c} />
           <ActionPips c={c} />
           <StandardBadges c={c} />
           {current && <MoveBudget c={c} />}
           {current && <StandardActions c={c} />}
         </div>
         <div className="combatant-tools">
-          {(isGm || (own && c.initiative === null)) && (
+          {!grouped && (isGm || (own && c.initiative === null)) && (
             <button
               type="button"
               className="icon"
@@ -160,6 +181,8 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
           {isGm && (
             <>
               <ActAsButton c={c} />
+              <SurpriseToggle list={[c]} name={c.name} />
+              {grouped && <UngroupButton c={c} />}
               <button
                 type="button"
                 className="icon"
@@ -221,6 +244,36 @@ function CombatantRow({ c, current }: { c: Combatant; current: boolean }) {
         </ul>
       )}
       {isGm && addingEffect && <EffectForm id={c.id} onDone={() => setAddingEffect(false)} />}
+    </li>
+  );
+}
+
+/** Gruppe gleichartiger NSC: Kopf mit gemeinsamer Initiative, darunter die Mitglieder. */
+function GroupRow({ unit }: { unit: readonly Combatant[] }) {
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const combat = useGame((s) => s.combat);
+  const onTurn = combat.active && isOnTurn(combat, unit[0]!);
+  const name = unitName(unit);
+  return (
+    <li className={`combatant group${onTurn ? ' current' : ''}`} data-testid="combat-group">
+      <div className="combatant-main">
+        <InitiativeBadge c={unit[0]!} editable={isGm} name={name} />
+        <div className="combatant-name">
+          <strong>{name}</strong>
+          {onTurn && <span className="turn-tag">{t('combatOnTurn')}</span>}
+        </div>
+        {isGm && <GroupTools unit={unit} />}
+      </div>
+      <ol className="combatants">
+        {unit.map((c) => (
+          <CombatantRow
+            key={c.id}
+            c={c}
+            grouped
+            current={combat.active && c.id === combat.currentId}
+          />
+        ))}
+      </ol>
     </li>
   );
 }
@@ -340,9 +393,11 @@ export function CombatPanel() {
                 {isGm ? t('combatNext') : t('combatPass')} ▶
               </button>
             )}
+            <TurnTimer />
             {!isGm && ownTurn && <span className="badge">{t('combatYourTurn')}</span>}
           </div>
         )}
+        <GroupFocus />
         <TurnRolls />
         {isGm && (
           <div className="row">
@@ -368,6 +423,7 @@ export function CombatPanel() {
           </div>
         )}
         {isGm && <AddForm />}
+        {isGm && <CombatSettings />}
         {isGm && (
           <div className="row">
             <button
@@ -385,9 +441,12 @@ export function CombatPanel() {
           <p className="empty">{isGm ? t('combatEmpty') : t('combatIdle')}</p>
         )}
         <ol className="combatants">
-          {combat.combatants.map((c) => (
-            <CombatantRow key={c.id} c={c} current={combat.active && c.id === combat.currentId} />
-          ))}
+          {turnUnits(combat.combatants).map((unit) => {
+            const c = unit[0]!;
+            if (unit.length > 1) return <GroupRow key={c.group} unit={unit} />;
+            const current = combat.active && c.id === combat.currentId;
+            return <CombatantRow key={c.id} c={c} current={current} />;
+          })}
         </ol>
       </Section>
       {isGm && <EncountersPanel />}
@@ -424,6 +483,56 @@ function BuffChips({ c }: { c: Combatant }) {
   );
 }
 
+/** Marken eines Teilnehmers in der Leiste: Überraschung, Aktionen, Wirkungen, Effekte. */
+function BarMarks({ c }: { c: Combatant }) {
+  return (
+    <>
+      <SurpriseBadge c={c} />
+      <StandardBadges c={c} />
+      <BuffChips c={c} />
+      {c.effects.length > 0 && (
+        <span className="fx">
+          {' '}
+          <Icon name="sparkle" />
+          {c.effects.length}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Eintrag der Leiste: ein Teilnehmer oder eine Gruppe („Goblin ×3“). */
+function BarUnit({ unit }: { unit: readonly Combatant[] }) {
+  const currentId = useGame((s) => s.combat.currentId);
+  const current = unit.find((c) => c.id === currentId);
+  const effects = unit.flatMap((c) =>
+    c.effects.map((e) => {
+      const text = `${e.name} (${t('effectLeft', { n: e.rounds })})`;
+      return unit.length > 1 ? `${c.name}: ${text}` : text;
+    }),
+  );
+  const hidden = unit.every((c) => c.hidden);
+  return (
+    <li
+      className={`${current ? 'current' : ''}${hidden ? ' hidden' : ''}`}
+      title={effects.join(', ')}
+    >
+      {unitName(unit)}
+      {current && (
+        <>
+          {' '}
+          <ActionPips c={current} />
+          <MoveBudget c={current} />
+          <StandardActions c={current} />
+        </>
+      )}
+      {unit.map((c) => (
+        <BarMarks key={c.id} c={c} />
+      ))}
+    </li>
+  );
+}
+
 /** Schmale Leiste über der Karte: Reihenfolge, aktueller Zug, Runde. */
 export function InitiativeBar() {
   const combat = useGame((s) => s.combat);
@@ -435,33 +544,12 @@ export function InitiativeBar() {
   if (!combat.active || combat.combatants.length === 0) return null;
   return (
     <ol className="initiative-bar" aria-label={t('combatRound', { n: combat.round })}>
-      <li className="round">{t('combatRound', { n: combat.round })}</li>
+      <li className="round">
+        {t('combatRound', { n: combat.round })} <TurnTimer />
+      </li>
       {combat.currentId === null && <li className="current">{t('combatHiddenTurn')}</li>}
-      {combat.combatants.map((c) => (
-        <li
-          key={c.id}
-          className={`${c.id === combat.currentId ? 'current' : ''}${c.hidden ? ' hidden' : ''}`}
-          title={c.effects.map((e) => `${e.name} (${t('effectLeft', { n: e.rounds })})`).join(', ')}
-        >
-          {c.name}
-          {c.id === combat.currentId && (
-            <>
-              {' '}
-              <ActionPips c={c} />
-              <MoveBudget c={c} />
-              <StandardActions c={c} />
-            </>
-          )}
-          <StandardBadges c={c} />
-          <BuffChips c={c} />
-          {c.effects.length > 0 && (
-            <span className="fx">
-              {' '}
-              <Icon name="sparkle" />
-              {c.effects.length}
-            </span>
-          )}
-        </li>
+      {turnUnits(combat.combatants).map((unit) => (
+        <BarUnit key={unit[0]!.group ?? unit[0]!.id} unit={unit} />
       ))}
       {(isGm || ownTurn) && (
         <li className="next">

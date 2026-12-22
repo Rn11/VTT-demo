@@ -2,6 +2,7 @@ import {
   actionArea,
   characterQuickRolls,
   hasD20,
+  isOnTurn,
   legendaryInfo,
   legendaryLeft,
   legendaryResistance,
@@ -98,7 +99,8 @@ export function LegendaryBar() {
     <section className="legendary-bar" aria-label={t('legendaryTitle')} data-testid="legendary">
       {rows.map(({ c, sheet, info }) => {
         const left = legendaryLeft(c, info);
-        const own = combat.currentId === c.id;
+        const own = isOnTurn(combat, c);
+        const blocked = own ? t('legendaryOwnTurnHint') : c.surprised ? t('surprisedHint') : null;
         const resist = legendaryResistance(sheet.values);
         return (
           <div key={c.id} className="legendary-row">
@@ -122,8 +124,8 @@ export function LegendaryBar() {
                   key={o.name}
                   type="button"
                   className="small secondary"
-                  disabled={own || o.cost > left}
-                  title={own ? t('legendaryOwnTurnHint') : t('legendaryHint')}
+                  disabled={blocked !== null || o.cost > left}
+                  title={blocked ?? t('legendaryHint')}
                   onClick={() => triggerLegendary(c, sheet, o)}
                 >
                   ★ {o.name}

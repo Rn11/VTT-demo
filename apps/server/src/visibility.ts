@@ -3,6 +3,7 @@ import type {
   CheckTarget,
   Adventure,
   Combat,
+  Combatant,
   EntityKind,
   EntityMap,
   Fog,
@@ -344,6 +345,7 @@ export function visibleCombat(
   viewer: Viewer,
   combat: Combat,
   seesToken: (tokenId: string) => boolean = () => true,
+  isDown: (tokenId: string) => boolean = () => false,
 ): Combat {
   if (viewer.role === 'gm') return combat;
   const combatants = combat.combatants
@@ -367,8 +369,33 @@ export function visibleCombat(
       const { help: _h, ...rest } = c;
       return rest;
     });
-  const currentId = combatants.some((c) => c.id === combat.currentId) ? combat.currentId : null;
-  return { ...combat, currentId, combatants };
+  const currentId = visibleTurn(combat, combatants, isDown);
+  if (currentId !== null) return { ...combat, currentId, combatants };
+  // Verdeckter Zug: Der Zeitstempel verriete, wie viele Verdeckte nacheinander handeln.
+  const { turnStartedAt: _t, ...rest } = combat;
+  return { ...rest, currentId, combatants };
+}
+
+/**
+ * Wer für den Spieler am Zug ist. Führt die SL gerade ein verdecktes Mitglied einer Gruppe, zeigt
+ * der Zug auf ein sichtbares, aber nie auf ein gefallenes (das verriete das verdeckte).
+ */
+function visibleTurn(
+  combat: Combat,
+  visible: readonly Combatant[],
+  isDown: (tokenId: string) => boolean,
+): string | null {
+  if (visible.some((c) => c.id === combat.currentId)) return combat.currentId;
+  const group = combat.combatants.find((c) => c.id === combat.currentId)?.group;
+  if (!group) return null;
+  const mate = visible.find((c) => c.group === group && !(c.tokenId && isDown(c.tokenId)));
+  return mate?.id ?? null;
+}
+
+/** Prüft für `visibleCombat`, ob eine Figur gefallen ist (0 LP). */
+export function tokenDownCheck(tokens: readonly Token[]): (tokenId: string) => boolean {
+  const down = new Set(tokens.filter((t) => t.hp === 0).map((t) => t.id));
+  return (id) => down.has(id);
 }
 
 /** Prüft für `visibleCombat`, ob der Betrachter eine Figur sieht (fehlende oder Spieler-Figur: ja). */
@@ -448,6 +475,7 @@ export function buildSnapshot(
       viewer,
       data.adventure.combat,
       combatTokenCheck(viewer, data.tokens, ctx),
+      tokenDownCheck(data.tokens),
     ),
     time: viewer.role === 'gm' ? data.adventure.time : gameTimeForPlayer(data.adventure.time),
     // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.

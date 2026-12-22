@@ -1386,6 +1386,8 @@ function runAction(
         cancelDrag(advId, t.id);
         update(db, 'tokens', msg.id, plan.start);
         rooms.broadcastEntity(advId, 'token', { ...t, ...plan.start });
+        if (plan.combatant.surprised)
+          throw new ActionError('surprised', { name: plan.combatant.name });
         throw new ActionError('movementExceeded', { left });
       }
       update(db, 'tokens', msg.id, to);

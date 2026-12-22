@@ -25,6 +25,7 @@ import { stageFor } from './stage';
 import {
   buildSnapshot,
   combatTokenCheck,
+  tokenDownCheck,
   visibleCombat,
   visibleEntity,
   visibleMessage,
@@ -495,10 +496,11 @@ export class Rooms {
   broadcastCombat(adventureId: string, combat: Combat): void {
     const ctx = this.visibilityContext(adventureId);
     const tokens = this.allTokens(adventureId, combat);
+    const down = tokenDownCheck(tokens);
     for (const c of this.connections(adventureId))
       this.send(c, {
         type: 'combat',
-        state: visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx)),
+        state: visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx), down),
       });
   }
 
@@ -553,9 +555,10 @@ export class Rooms {
     if (!combat?.active) return;
     const ctx = this.visibilityContext(adventureId);
     const tokens = this.allTokens(adventureId, combat);
+    const down = tokenDownCheck(tokens);
     for (const c of this.connections(adventureId)) {
       if (c.viewer.role !== 'player') continue;
-      const state = visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx));
+      const state = visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx), down);
       if (this.sentCombat.get(c) !== JSON.stringify(state)) this.send(c, { type: 'combat', state });
     }
   }
