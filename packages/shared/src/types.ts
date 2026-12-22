@@ -451,6 +451,8 @@ export interface Me {
   playerId: string | null;
   name: string;
   spectator?: true;
+  /** Spieleransicht der SL: ID des Spielers, dessen Sicht gezeigt wird (nur lesen). */
+  preview?: string;
 }
 
 export interface Snapshot {

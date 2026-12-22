@@ -16,6 +16,7 @@ import {
 } from '@vtt/shared';
 import { api } from './api';
 import { send } from './socket';
+import { actorId } from './rights';
 import { shownSceneId, useGame, type GameState } from './store';
 import { freeTokenSpot } from './tokenPlacement';
 import { lang, t } from '../i18n';
@@ -139,7 +140,7 @@ export function giveToToken(entry: CompendiumEntry, tokenId: string): void {
 export function droppableCharacters(st: Pick<GameState, 'me' | 'characters'>): Character[] {
   const me = st.me;
   return Object.values(st.characters).filter(
-    (c) => me?.role === 'gm' || (me?.playerId != null && c.ownerPlayerId === me.playerId),
+    (c) => me?.role === 'gm' || (!!actorId(me) && c.ownerPlayerId === actorId(me)),
   );
 }
 

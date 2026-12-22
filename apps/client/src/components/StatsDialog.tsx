@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DieStats, RollerStats, StatsResponse } from '@vtt/shared';
-import { api } from '../lib/api';
+import { api, asViewer } from '../lib/api';
 import { averageText, rollerName } from '../lib/recap';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
@@ -82,7 +82,7 @@ export function StatsDialog({
   useEffect(() => {
     let alive = true;
     api
-      .get<StatsResponse>(`/api/adventures/${adventureId}/stats`)
+      .get<StatsResponse>(asViewer(`/api/adventures/${adventureId}/stats`))
       .then((r) => alive && setStats(r))
       .catch((e: Error) => {
         if (!alive) return;

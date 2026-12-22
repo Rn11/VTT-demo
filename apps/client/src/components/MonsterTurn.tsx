@@ -13,6 +13,7 @@ import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { isOwn } from './CombatPanel';
+import { GroupFocus } from './CombatGroup';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
 
@@ -125,6 +126,7 @@ export function MonsterTurn() {
       </header>
       {!collapsed && (
         <>
+          <GroupFocus />
           <div className="monster-dice">
             {QUICK_DICE.map((n) => (
               <button

@@ -202,12 +202,13 @@ export function search(s: SearchState, input: string): SearchHit[] {
   if (!query) return [];
   const words = query.split(' ');
   const isGm = s.me?.role === 'gm';
-  // Zuschauer haben keinen Kompendium-Reiter.
-  const books = s.me?.spectator
+  // Zuschauer und Spieleransicht der SL haben keinen Kompendium-Reiter.
+  const watching = s.me?.spectator === true || s.me?.preview !== undefined;
+  const books = watching
     ? []
     : builtinDocs().flatMap((b) => (b.monster && !isGm ? [] : [b.prepared]));
   const own = ownDocs(s)
-    .filter((d) => d.kind !== 'compendium' || !s.me?.spectator)
+    .filter((d) => d.kind !== 'compendium' || !watching)
     .map(prepare);
   const ranked = [...own, ...books]
     .filter((p) => words.every((w) => p.hay.includes(w)))

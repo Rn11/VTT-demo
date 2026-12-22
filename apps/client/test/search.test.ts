@@ -76,11 +76,12 @@ describe('Suche', () => {
     expect(search(state(), 'goblin').some((h) => h.label === 'compMonsters')).toBe(true);
   });
 
-  it('Zuschauer bekommen kein Kompendium (Reiter fehlt)', () => {
+  it('Zuschauer und Spieleransicht bekommen kein Kompendium (Reiter fehlt)', () => {
     const own = { x: { id: 'x', kind: 'item', name: 'Feuerstab', nameEn: '', meta: '' } };
     const s = state({ compendium: own as unknown as Record<string, CompendiumEntry> });
     expect(ids(s, 'feuerstab')).toEqual(['x']);
     expect(ids({ ...s, me: { ...player, spectator: true } as Me }, 'feuer')).toEqual([]);
+    expect(ids({ ...s, me: { ...player, preview: 'p1' } as Me }, 'feuer')).toEqual([]);
   });
 
   it('Kompendium verdrängt eigene Treffer nicht', () => {

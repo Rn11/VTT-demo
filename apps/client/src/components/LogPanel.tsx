@@ -11,7 +11,7 @@ import {
   type ActionCost,
 } from '@vtt/shared';
 import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
-import { api } from '../lib/api';
+import { api, asViewer } from '../lib/api';
 import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
 import { send } from '../lib/socket';
 import { sendChatInput } from '../lib/chatSend';
@@ -330,7 +330,7 @@ function LogTools() {
     setBusy(true);
     try {
       const { messages, truncated } = await api.get<{ messages: Message[]; truncated?: boolean }>(
-        `/api/adventures/${adventure.id}/log`,
+        asViewer(`/api/adventures/${adventure.id}/log`),
       );
       downloadText(
         `${safeFileName(adventure.name)}.md`,

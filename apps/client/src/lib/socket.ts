@@ -15,10 +15,15 @@ const FINAL_CLOSE: Record<number, 'denied' | 'gone' | 'kicked'> = {
   4403: 'kicked',
 };
 
+/** Nur die Spieleransicht ist zu Ende (Spieler entfernt, zu viele offen), nicht der Tisch. */
+const PREVIEW_LOST = new Set([4401, 4403, 4429]);
+
 /** Hält die WebSocket-Verbindung zum Spieltisch und verbindet sich bei Abbrüchen neu. */
 class GameSocket {
   private ws: WebSocket | null = null;
   private adventureId: string | null = null;
+  /** Spieleransicht der SL: durch wessen Augen (Spieler-ID). */
+  private as: string | null = null;
   private retry = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private hiddenSince: number | null = null;
@@ -28,10 +33,19 @@ class GameSocket {
   connect(adventureId: string): void {
     this.disconnect();
     this.adventureId = adventureId;
+    this.as = null;
     this.finished = false;
     window.addEventListener('online', this.onOnline);
     document.addEventListener('visibilitychange', this.onVisibility);
     this.open();
+  }
+
+  /** Spieleransicht zeigen (Spieler-ID) oder beenden (null): neue Verbindung mit dessen Filter. */
+  viewAs(playerId: string | null): void {
+    if (!this.adventureId || playerId === this.as) return;
+    useGame.getState().switchView(playerId !== null);
+    this.as = playerId;
+    this.reconnectNow();
   }
 
   private open(): void {
@@ -39,9 +53,9 @@ class GameSocket {
     const store = useGame.getState();
     store.setStatus(store.me ? 'offline' : 'connecting');
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(
-      `${proto}://${location.host}/ws?adventure=${encodeURIComponent(this.adventureId)}`,
-    );
+    const query = new URLSearchParams({ adventure: this.adventureId });
+    if (this.as) query.set('as', this.as);
+    const ws = new WebSocket(`${proto}://${location.host}/ws?${query}`);
     this.ws = ws;
     // Zeitgeber je Verbindung: Das späte onclose einer ersetzten Verbindung trifft ihn nicht.
     const connectTimer = setTimeout(() => {
@@ -59,6 +73,10 @@ class GameSocket {
       clearTimeout(connectTimer);
       if (this.ws !== ws) return;
       this.ws = null;
+      if (this.as && PREVIEW_LOST.has(ev.code)) {
+        this.viewAs(null);
+        return useGame.getState().pushError(t('previewLost'));
+      }
       const final = FINAL_CLOSE[ev.code];
       if (final) {
         this.finished = true;
@@ -104,13 +122,17 @@ class GameSocket {
 
   /** Liefert false (und meldet es), wenn gerade keine Verbindung besteht. */
   send(msg: ClientMessage): boolean {
+    if (this.as) return this.refuse(t('previewReadOnly'));
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(msg));
       debugMessage('out', msg);
       return true;
     }
     // Ein Hinweis genügt, auch wenn z. B. beim Ziehen viele Aktionen ins Leere gehen.
-    const text = t('notSentOffline');
+    return this.refuse(t('notSentOffline'));
+  }
+
+  private refuse(text: string): false {
     const store = useGame.getState();
     if (store.errors.at(-1)?.text !== text) store.pushError(text);
     return false;

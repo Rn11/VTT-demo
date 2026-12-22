@@ -1,4 +1,12 @@
-import type { Combat, Door, Drawing, Fog, Message, Token } from '@vtt/shared';
+import {
+  combatTurnKey,
+  type Combat,
+  type Door,
+  type Drawing,
+  type Fog,
+  type Message,
+  type Token,
+} from '@vtt/shared';
 
 /** Alle Geräusche des Spieltischs. Erzeugt in `sfx.ts`, keine Audiodateien nötig. */
 export type SfxKind =
@@ -95,7 +103,8 @@ export function sfxFor(prev: SfxView, next: SfxView): SfxKind[] {
   if (
     c.active &&
     c.currentId &&
-    (c.currentId !== prev.combat.currentId || c.round !== prev.combat.round)
+    // Wechsel innerhalb einer Gruppe ist kein neuer Zug; ein aufgedeckter Zug schon.
+    (!prev.combat.currentId || combatTurnKey(c) !== combatTurnKey(prev.combat))
   )
     out.push('turn');
   if (next.ping && next.ping !== prev.ping) out.push('ping');

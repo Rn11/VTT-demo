@@ -132,7 +132,7 @@ Ein Gebäude besteht aus gestapelten Szenen: Jedes Stockwerk hat eigene Karte, W
 2. Rechts auf der Karte wechselst du zwischen den Stockwerken; Farbpunkte zeigen, wer wo ist. **◩** lässt das Stockwerk darunter durchscheinen (nur für dich), praktisch zum Ausrichten von Treppen.
 3. Treppe: auf beiden Stockwerken eine [Region](#regionen) zeichnen und bei **Teleport/Treppe** die Region des anderen Stockwerks als Ziel wählen. Für beide Richtungen beide Regionen verknüpfen.
 
-Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
+Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Zuschauer gehen mit, sobald die letzte Spielerfigur das Stockwerk verlässt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
 
 ## Figuren (Tokens)
 
@@ -438,7 +438,15 @@ Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spi
 - Charaktere und Figuren zuweisen (siehe [Charaktere zuweisen](#charaktere-zuweisen)),
 - **Zuschauer** an- oder abhaken (siehe [Zuschauer](#zuschauer)),
 - **Persönlichen Link kopieren**,
-- den Spieler **Entfernen**.
+- den Spieler **Entfernen**,
+- mit **Ansicht** den Tisch durch seine Augen sehen (siehe [Spieleransicht](#spieleransicht)).
+
+### Spieleransicht
+
+**Ansicht** auf der Karte eines Spielers zeigt dir Karte, Protokoll, Handouts und Kampf genau so, wie der Server sie für
+diesen Spieler filtert, auch wenn er gerade nicht da ist. Ein gelber Rahmen und die Leiste „Ansicht von …“ erinnern
+daran. Du kannst dort nur ansehen; Änderungen am Tisch kommen live an. **Ansicht beenden** bringt dich zurück zu deiner
+Szene und deinem Reiter. Der Spieler merkt davon nichts und gilt dadurch nicht als online.
 
 ### Rechte der Spieler
 

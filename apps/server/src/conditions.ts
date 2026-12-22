@@ -1,6 +1,7 @@
 import {
   saveExpression,
   rollDice,
+  turnMembers,
   type Combat,
   type CombatEffect,
   type Combatant,
@@ -138,13 +139,18 @@ export function clearEffectConditions(
 }
 
 /**
- * Ende des Zugs von `c`: Effekte mit Rettungswurf würfelt der Server neu (W20 + Bonus des
+ * Ende des Zugs (Gruppe: aller Mitglieder): Effekte mit Rettungswurf würfelt der Server neu (W20 + Bonus des
  * Bogens gegen den SG). Erfolg beendet Effekt und Zustand. Gibt den neuen Kampfstand zurück.
  */
 export function endTurnSaves(ctx: ConditionCtx, combat: Combat, rng: Rng): Combat {
-  const c = combat.combatants.find((x) => x.id === combat.currentId);
-  if (!c || !c.effects.some((e) => e.save)) return combat;
+  return turnMembers(combat).reduce((state, c) => repeatSaves(ctx, state, c, rng), combat);
+}
+
+function repeatSaves(ctx: ConditionCtx, combat: Combat, c: Combatant, rng: Rng): Combat {
+  if (!c.effects.some((e) => e.save)) return combat;
   const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId) : null;
+  // Gefallene Mitglieder einer Gruppe hatten keinen Zug.
+  if (c.id !== combat.currentId && tok?.hp === 0) return combat;
   const charId = c.characterId ?? tok?.characterId ?? null;
   const ch = charId ? getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId) : null;
   const aura = auraSaveTerm(ctx, tok?.id ?? charId);

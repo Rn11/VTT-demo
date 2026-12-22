@@ -25,6 +25,7 @@ import { stageFor } from './stage';
 import {
   buildSnapshot,
   combatTokenCheck,
+  tokenDownCheck,
   visibleCombat,
   visibleEntity,
   visibleMessage,
@@ -37,8 +38,16 @@ import {
 /** Höchstzahl gleichzeitiger Verbindungen einer Person (Tabs, Geräte) je Abenteuer. */
 export const WS_MAX_PER_VIEWER = 10;
 
-/** Schlüssel einer Person im Abenteuer: Spielleitung oder Spieler-ID. */
-export const viewerKey = (v: Viewer): string => (v.role === 'gm' ? 'gm' : v.playerId);
+/**
+ * Schlüssel einer Person im Abenteuer: Spielleitung oder Spieler-ID. Die Spieleransicht der SL hat
+ * einen eigenen: Sie belegt keine Plätze des Spielers und bekommt seine Makroleiste nicht.
+ */
+export const viewerKey = (v: Viewer): string => {
+  if (v.role === 'gm') return 'gm';
+  return v.preview ? `preview:${v.playerId}` : v.playerId;
+};
+
+const isPreview = (v: Viewer): boolean => v.role === 'player' && v.preview === true;
 
 /** Liste im Gesamtzustand je Objektart (Record: neue Arten erzwingen hier einen Eintrag). */
 const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> = {
@@ -112,7 +121,9 @@ export class Rooms {
 
   online(adventureId: string): string[] {
     const ids = new Set<string>();
-    for (const c of this.connections(adventureId)) ids.add(viewerKey(c.viewer));
+    // Wer nur als Spieler zusieht, ist die Spielleitung: Der Spieler selbst gilt nicht als da.
+    for (const c of this.connections(adventureId))
+      ids.add(isPreview(c.viewer) ? 'gm' : viewerKey(c.viewer));
     return [...ids];
   }
 
@@ -485,10 +496,11 @@ export class Rooms {
   broadcastCombat(adventureId: string, combat: Combat): void {
     const ctx = this.visibilityContext(adventureId);
     const tokens = this.allTokens(adventureId, combat);
+    const down = tokenDownCheck(tokens);
     for (const c of this.connections(adventureId))
       this.send(c, {
         type: 'combat',
-        state: visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx)),
+        state: visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx), down),
       });
   }
 
@@ -543,9 +555,10 @@ export class Rooms {
     if (!combat?.active) return;
     const ctx = this.visibilityContext(adventureId);
     const tokens = this.allTokens(adventureId, combat);
+    const down = tokenDownCheck(tokens);
     for (const c of this.connections(adventureId)) {
       if (c.viewer.role !== 'player') continue;
-      const state = visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx));
+      const state = visibleCombat(c.viewer, combat, combatTokenCheck(c.viewer, tokens, ctx), down);
       if (this.sentCombat.get(c) !== JSON.stringify(state)) this.send(c, { type: 'combat', state });
     }
   }

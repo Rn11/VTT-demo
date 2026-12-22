@@ -74,6 +74,7 @@ export function castingCost(note: string): ActionCost {
 
 /** Ist das Kontingent verbraucht (Aktion: auch, wenn kein weiterer Angriff mehr geht)? */
 export function slotSpent(c: Combatant, slot: EconomySlot, perAction = 1): boolean {
+  if (c.surprised) return true;
   if (slot === 'bonus') return !!c.bonus;
   if (slot === 'reaction') return !!c.reaction;
   if (!c.action) return false;

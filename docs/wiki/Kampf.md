@@ -51,7 +51,23 @@ Nur Spielleitung (bis zu 100 Einträge):
 - Spielleitung kann den Wert im Zahlenfeld per Hand setzen (leer = kein Wert) und jederzeit neu würfeln.
 - **Spieler** sehen 🎲 nur an eigenen Einträgen (über Charakter oder Figur) und nur, solange noch keine Initiative gesetzt ist. Neuwürfe bleiben der Spielleitung vorbehalten.
 
+### Gruppeninitiative
+
+Nur Spielleitung, unter **Gruppen, Timer, Überraschung** im Reiter: **Gleichartige NSC gruppieren** (Standard: aus, bleibt über das Kampfende hinaus gesetzt).
+
+- Gleichartig: gleicher Name ohne Nummer („Goblin“, „Goblin 2“) und gleiche Haltung. Figuren von Spielern, Begleiter und Beschworene bleiben einzeln.
+- Die Gruppe steht als „Goblin ×3“ in Liste und Leiste, würfelt **einmal** Initiative (ein Eintrag im Protokoll) und hat einen **gemeinsamen Zug**: Alle Mitglieder dürfen sich bewegen und handeln, jedes mit eigener Bewegung und eigenen Aktionen.
+- Im Zug der Gruppe wählt die Spielleitung über die Namensknöpfe (Reiter und Monster-Zug-Box), wer gerade handelt. Gefallene (💀) werden ausgelassen.
+- Nachzügler (auch aus Begegnungen) stoßen zur Gruppe und übernehmen ihre Initiative. ⛓ löst ein Mitglied heraus (nicht im laufenden Zug der Gruppe).
+- Spieler sehen nur die Anzahl der Mitglieder, die sie auch sonst sehen.
+
+### Überraschung
+
+😲 am Eintrag oder an der Gruppe, oder **Spieler überrascht** / **NSC überrascht** für eine ganze Seite. Wer überrascht ist, hat bis zum **Ende seines ersten Zugs** keine Bewegung, keine Aktion und keine Reaktion (D&D 5e); danach fällt die Marke von selbst weg. Der Server lehnt Versuche von Spielern ab, die Spielleitung darf trotzdem.
+
 ## Zug und Runden
+
+- **Zug-Timer** (Spielleitung, aus oder 0:30 bis 5:00): Restzeit ⏱ für alle, überzogen rot mit Minus. Reine Anzeige, der Zug endet nicht von selbst; die Zeit läuft auch bei angehaltenem Spiel weiter. Bei verdeckten Zügen sehen Spieler keine Zeit.
 
 - Zeile oben: **Zug zurück** (◀, nur Spielleitung) und **Nächster Zug** (▶). Spieler sehen statt „Nächster Zug“ den Knopf **Zug beenden**, aber nur wenn ihr eigener Eintrag dran ist; dazu die Meldung **Du bist am Zug!**
 - Der aktuelle Eintrag ist in Liste und Leiste hervorgehoben.
@@ -239,6 +255,7 @@ Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die 
 - **Setzen:** **Auf Karte setzen** drücken, dann auf die Mitte klicken (Esc bricht ab). **Aura an** legt den Ring sofort um die eigene Figur. Jede andere Fähigkeit mit Rettungswurf lässt sich ebenso als Fläche oder Aura wirken; Radius, Betroffene und Runden sind einstellbar.
 - **Wirkung:** Beginnt eine betroffene Figur ihren Zug darin oder betritt sie die Fläche (auch im Vorbeigehen), kommt ein Rettungswurf ins Protokoll, je Fläche und Zug höchstens einmal. NSC würfeln sofort, Spieler selbst. Den Schaden zieht der Server danach ab („✓ abgezogen“). Beim Wirken und wenn eine Aura über jemanden hinwegzieht, passiert noch nichts, erst zu dessen Zugbeginn.
 - **Ende:** mit der Konzentration, nach Ablauf der Runden (zählen zu Beginn des Wirker-Zugs), per **Beenden** im Bogen oder mit dem Radierer (Spieler nur eigene). Das Ende der Konzentration nimmt auch Zustände des Zaubers weg. Kampfende beendet Flächen mit höchstens 10 Restrunden.
+- **Höhe:** Flächen und Auren wirken als Kugel (Flächen ab dem Boden, Auren um ihren Träger). Wer hoch genug darüber fliegt, bleibt verschont; Steigen oder Sinken hinein löst sie aus.
 - **Sichtbarkeit:** Spieler sehen Ring und Namen, keine Werte. **Verdeckt** (nur SL) zeigt sie nur der SL. Auren verdeckter Figuren und fremde Flächen ganz im Nebel sehen Spieler nicht. Spieler wirken nur Fähigkeiten, die in ihrem Bogen stehen; den SG liest der Server dort ab. Export/Import nimmt laufende Flächen nicht mit.
 - Vereinfachungen: nur Kreise; Flächen lassen sich nicht verschieben (neu setzen); Wände begrenzen sie nicht.
 

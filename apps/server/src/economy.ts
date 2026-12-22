@@ -1,6 +1,7 @@
 import {
   SPENT_ERROR,
   attacksPerAction,
+  isOnTurn,
   setSlot,
   spend,
   type ActionCost,
@@ -62,8 +63,11 @@ export function spendFor(
   cost: ActionCost,
   sheet = combatantSheet(ctx, c),
 ): Combat | undefined {
+  // Überrascht: keine Aktion und keine Reaktion, in jedem System (die SL darf).
+  if (ctx.combat.active && c.surprised && !ctx.isGm)
+    throw new ActionError('surprised', { name: c.name });
   if (!ctx.combat.active || sheet?.templateId !== ECONOMY_TEMPLATE) return undefined;
-  const onTurn = ctx.combat.currentId === c.id;
+  const onTurn = isOnTurn(ctx.combat, c);
   const buffs = economyOf(ctx, c.tokenId ?? c.characterId);
   const res = spend(c, cost, attacksPerAction(sheet.values), onTurn, buffs);
   if (!res) return undefined;

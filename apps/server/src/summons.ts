@@ -9,6 +9,7 @@ import {
   rollDice,
   summonCount,
   summonEndsWithCombat,
+  withoutCombatant,
   type ClientMessage,
   type Combat,
   type Combatant,
@@ -24,6 +25,7 @@ import { ActionError } from './actions';
 import { casterKeyOf } from './buffs';
 import { createMonsterSheet, findEntry, spawnMonster, type CompendiumCtx } from './compendium';
 import { saveCombat, sortCombatants } from './combat';
+import { stampTurn } from './combatGroups';
 import type { ConditionCtx } from './conditions';
 import type { Viewer } from './visibility';
 
@@ -227,13 +229,10 @@ function summonTokens(ctx: ConditionCtx): Token[] {
 /** Kampfeinträge einer Figur entfernen (Zug geht an den Nächsten). */
 function dropCombatant(ctx: ConditionCtx, tokenId: string): void {
   const combat = loadCombat(ctx);
-  const idx = combat.combatants.findIndex((c) => c.tokenId === tokenId);
-  if (idx < 0) return;
-  const gone = combat.combatants[idx]!;
-  const rest = combat.combatants.filter((c) => c.tokenId !== tokenId);
-  const currentId =
-    combat.currentId === gone.id ? ((rest[idx] ?? rest[0] ?? null)?.id ?? null) : combat.currentId;
-  saveCombat(ctx.db, ctx.rooms, ctx.advId, { ...combat, currentId, combatants: rest });
+  const gone = combat.combatants.filter((c) => c.tokenId === tokenId);
+  if (!gone.length) return;
+  const rest = gone.reduce((state, c) => withoutCombatant(state, c.id), combat);
+  saveCombat(ctx.db, ctx.rooms, ctx.advId, stampTurn(combat, rest));
 }
 
 /** Beschworene Figur entfernen: Figur, ihr erzeugter Bogen und Kampfeintrag fallen weg. */

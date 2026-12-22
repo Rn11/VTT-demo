@@ -13,6 +13,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import { send } from './socket';
+import { actorId } from './rights';
 import type { GameState } from './store';
 import { t, type TextKey } from '../i18n';
 
@@ -104,10 +105,11 @@ export function canRollSave(s: GameState, target: SaveTarget): boolean {
   if (target.outcome !== 'pending') return false;
   if (s.me?.role === 'gm') return true;
   const tok: Token | undefined = s.tokens[target.tokenId];
-  if (!tok || !s.me?.playerId) return false;
-  if (tok.ownerPlayerId === s.me.playerId) return true;
+  const me = actorId(s.me);
+  if (!tok || !me) return false;
+  if (tok.ownerPlayerId === me) return true;
   const c = tok.characterId ? s.characters[tok.characterId] : undefined;
-  return !!c && c.ownerPlayerId === s.me.playerId;
+  return !!c && c.ownerPlayerId === me;
 }
 
 /** Offene Ziele ohne Spieler (Monster, NSC): würfelt die SL gesammelt. */
