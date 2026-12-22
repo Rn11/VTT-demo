@@ -5,10 +5,13 @@ import {
   areaForSpell,
   areaPresetDamage,
   areaTerrain,
+  circleAtHeight,
+  circleRevealed,
   difficultExtra,
   entersArea,
   insideArea,
   publicAreas,
+  type Fog,
   type PlacedArea,
   type SpellArea,
 } from '../src';
@@ -56,6 +59,58 @@ describe('Zauberflächen', () => {
     expect(fixed).toEqual({ x: 200, y: 200, r: 100 });
     expect(insideArea(fixed, { x: 325, y: 200 }, 1, 50)).toBe(false);
     expect(insideArea(fixed, { x: 325, y: 200 }, 2, 50)).toBe(true);
+  });
+
+  it('eckige Flächen treffen je Feld: Linie, Würfel, Kegel', () => {
+    const hit = (p: Partial<SpellArea>, x: number, y: number, size = 1) =>
+      insideArea(areaCircle(area(p), 50), { x, y }, size, 50);
+    // Linie über 4 Felder nach rechts, erstes Feld bei 200/200.
+    const line = { shape: 'line', cells: 4, width: 1, angle: 0 } as const;
+    expect([150, 200, 350, 400].map((x) => hit(line, x, 200))).toEqual([false, true, true, false]);
+    expect(hit(line, 250, 250)).toBe(false);
+    expect(hit(line, 275, 225, 2)).toBe(true);
+    // Breite 2 trifft genau zwei Reihen.
+    const wide = { ...line, width: 2 };
+    expect([150, 200, 250, 300].map((y) => hit(wide, 250, y))).toEqual([false, true, true, false]);
+    // Würfel 2×2 um 200/200: die vier Felder ringsum, nicht das nächste.
+    const cube = { shape: 'cube', cells: 2 } as const;
+    expect(hit(cube, 175, 225)).toBe(true);
+    expect(hit(cube, 275, 225)).toBe(false);
+    // Kegel nach unten.
+    const cone = { shape: 'cone', cells: 4, angle: 90 } as const;
+    expect(hit(cone, 200, 350)).toBe(true);
+    expect(hit(cone, 250, 225)).toBe(false);
+    expect(hit(cone, 200, 150)).toBe(false);
+  });
+
+  it('eckige Flächen: Durchqueren, Höhe und Nebel', () => {
+    const wall = area({ shape: 'line', cells: 4, width: 1, angle: 0 });
+    const c = areaCircle(wall, 50);
+    const enters = (...path: [number, number][]) =>
+      entersArea(
+        c,
+        path.map(([x, y]) => ({ x, y })),
+        1,
+        50,
+      );
+    expect(enters([250, 0], [250, 400])).toBe(true);
+    expect(enters([500, 0], [500, 400])).toBe(false);
+    expect(enters([200, 200], [250, 400])).toBe(false);
+    const p: PlacedArea = { area: wall, circle: c, elevation: 0, carrierId: null };
+    expect(circleAtHeight(p, { elevation: 3 }, 50)).toBe(c);
+    expect(circleAtHeight(p, { elevation: 4 }, 50)).toBeNull();
+    const fog = (x: number): Fog => ({
+      enabled: true,
+      shapes: [{ op: 'reveal', points: [x, 180, x + 20, 180, x + 20, 220, x, 220] }],
+    });
+    expect(circleRevealed(fog(340), c, 50)).toBe(true);
+    expect(circleRevealed(fog(400), c, 50)).toBe(false);
+  });
+
+  it('Feuerwand ist eine Linie, Netz ein Würfel', () => {
+    expect(areaForSpell('Feuerwand (Grad 5)')).toMatchObject({ shape: 'line', cells: 12 });
+    expect(areaForSpell('Web')).toMatchObject({ shape: 'cube', cells: 4 });
+    expect(areaForSpell('Windwand')?.onceOnly).toBe(true);
   });
 
   it('Betreten: von außen hinein oder hindurch, nicht beim Bewegen darin', () => {

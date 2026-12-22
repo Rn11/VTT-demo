@@ -185,7 +185,7 @@ export function visibleEntity<K extends EntityKind>(
         (a) =>
           (a.authorId !== 'gm' && seesThrough(a.authorId, eyesOf(viewer))) ||
           !fog ||
-          circleRevealed(fog, areaCircle(a, sc.gridSize)),
+          circleRevealed(fog, areaCircle(a, sc.gridSize), sc.gridSize),
       );
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
       if (!sight) return { ...sc, darkZones, regions, pins, areas, mood } as EntityMap[K];
