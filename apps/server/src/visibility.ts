@@ -83,10 +83,6 @@ type LoadHandout = VisibilityContext['handout'];
 /** Ohne Lader gilt jedes Handout als unbekannt: im Zweifel nichts verraten. */
 const NO_HANDOUTS: LoadHandout = () => null;
 
-const seesHandout = (v: PlayerViewer, h: Handout | null): boolean =>
-  h !== null &&
-  (h.visibility === 'all' || (h.visibility === 'some' && h.playerIds.includes(v.playerId)));
-
 /**
  * Sichtbarkeit für eine Szene samt Dunkelheit (alle Spieler auf dieser Szene). Figuren werden
  * erst bei Bedarf geladen, die Sicht je Spieler einmal berechnet (Kontext lebt nur für eine
@@ -201,7 +197,10 @@ export function visibleEntity<K extends EntityKind>(
       // Regionen: verborgene (Fallen) und Fallenwerte/Teleportziele bleiben SL-Wissen.
       const regions = playerRegions(sc.regions ?? []);
       // Kartennotizen: verborgene bleiben SL-Notizen, verdeckte Handouts dahinter ebenso.
-      const pins = playerPins(sc.pins ?? [], (id) => seesHandout(viewer, ctx.handout(id)));
+      const pins = playerPins(sc.pins ?? [], (id) => {
+        const h = ctx.handout(id);
+        return h !== null && seesHandout(viewer, h);
+      });
       // Beute: verborgene fehlt, verschlossene kommt ohne Inhalt.
       const loot = playerLoot(sc.loot ?? []);
       // Szenen-Stimmung: kommende Titel bleiben SL-Wissen (wie Playlists).
