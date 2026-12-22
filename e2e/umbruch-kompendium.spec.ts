@@ -42,6 +42,17 @@ test('Kompendium: Untertitel umbrechen, kein Querscrollen (breit und Handy)', as
   await gm.goto(`/a/${adv.id}`);
   await expect(gm.getByTestId('map').locator('canvas')).toBeVisible();
   await gm.getByRole('tab', { name: 'Kompendium' }).click();
+  // Filter nach Art und HG: Drachen ab HG 17; eine kleinere Obergrenze zieht die Untergrenze mit.
+  await gm.getByLabel('Art der Kreatur').selectOption('dragon');
+  await gm.getByLabel('HG mindestens').selectOption('17');
+  await expect(gm.getByTestId('comp-entry').first()).toContainText('Ausgewachsener');
+  await gm.getByLabel('HG höchstens').selectOption('1');
+  await expect(gm.getByLabel('HG mindestens')).toHaveValue('1');
+  await expect(gm.getByTestId('comp-entry').first()).toContainText('HG 1');
+  await gm.getByLabel('Art der Kreatur').selectOption('');
+  await gm.getByLabel('HG mindestens').selectOption('');
+  await gm.getByLabel('HG höchstens').selectOption('');
+
   await gm.getByLabel(/^Suchen/).fill('Besucher');
   const entry = gm.getByTestId('comp-entry').filter({ hasText: 'SAN-Verlust' }).first();
   await expect(entry).toBeVisible();

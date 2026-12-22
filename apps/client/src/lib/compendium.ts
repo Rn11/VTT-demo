@@ -4,6 +4,7 @@ import {
   crValue,
   entryPortrait,
   localizeEntry,
+  matchesMonsterFilter,
   matchesQuery,
   tokenSvg,
   type Asset,
@@ -12,6 +13,7 @@ import {
   type CompendiumEntry,
   type CompendiumKind,
   type CompendiumSystem,
+  type MonsterFilter,
   type Portrait,
 } from '@vtt/shared';
 import { api } from './api';
@@ -35,7 +37,7 @@ function rank(e: CompendiumEntry): number {
 const builtinShown = BUILTIN_ENTRIES.map((e) => localizeEntry(e, lang));
 
 /**
- * Eingebaute + eigene Einträge, gefiltert (Art, System, Suche) und sortiert.
+ * Eingebaute + eigene Einträge, gefiltert (Art, System, Suche, bei Monstern Kreaturenart/HG) und sortiert.
  * `prefer` (System des Abenteuers): dessen Einträge zuerst, z. B. D&D-Goblin vor Shadowdark-Goblin.
  */
 export function filterEntries(
@@ -44,6 +46,7 @@ export function filterEntries(
   query: string,
   system: CompendiumSystem | 'all' = 'all',
   prefer: CompendiumSystem | null = null,
+  monster: MonsterFilter = {},
 ): CompendiumEntry[] {
   const first = (e: CompendiumEntry) => (prefer && e.system !== prefer ? 1 : 0);
   return [...custom, ...builtinShown]
@@ -52,6 +55,7 @@ export function filterEntries(
         e.kind === kind &&
         // Eigene Einträge immer zeigen, sonst verschwinden sie im System-Filter.
         (system === 'all' || e.system === system || e.source === 'custom') &&
+        matchesMonsterFilter(e, monster) &&
         matchesQuery(e, query),
     )
     .sort(

@@ -9,6 +9,7 @@ import {
   type CompendiumEntry,
   type CompendiumKind,
   type CompendiumSystem,
+  type MonsterFilter,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { useReveal, scrollToItem } from '../lib/reveal';
@@ -24,8 +25,12 @@ import { assetUrl } from '../lib/api';
 import { lang, t, type TextKey } from '../i18n';
 import { CompendiumDetail } from './CompendiumDetail';
 import { Icon } from './Icon';
+import { MonsterFilterBar } from './MonsterFilterBar';
 import { CompendiumEditor, blankEntry } from './CompendiumEditor';
 import { DRAG_THRESHOLD, beginCompendiumDrag, type DropTarget } from '../lib/compendiumDrag';
+
+/** Kein Filter nach Kreaturenart/HG. */
+const NO_FILTER: MonsterFilter = {};
 
 /** Höchstens so viele Treffer gleichzeitig anzeigen (Suche grenzt ein). */
 const LIST_LIMIT = 150;
@@ -114,6 +119,10 @@ export function CompendiumPanel() {
   const kind = kinds.some((k) => k.kind === chosen) ? chosen : kinds[0]!.kind;
   const [query, setQuery] = useState('');
   const [system, setSystem] = useState<CompendiumSystem | 'all'>('all');
+  const [monsterFilter, setMonsterFilter] = useState<MonsterFilter>(NO_FILTER);
+  // Kreaturenart und HG gibt es nur bei D&D-Werten.
+  const filterable = kind === 'monster' && (system === 'all' || system === 'dnd5e');
+  const activeFilter = filterable ? monsterFilter : NO_FILTER;
   // System des Abenteuers (aus den Bögen): dessen Einträge stehen oben, nichts wird ausgeblendet.
   const characters = useGame((s) => s.characters);
   const advSystem = useMemo(() => adventureSystem(Object.values(characters)), [characters]);
@@ -125,6 +134,7 @@ export function CompendiumPanel() {
     if (!e) return;
     setKind(e.kind);
     setSystem('all');
+    setMonsterFilter(NO_FILTER);
     setQuery(entryName(e));
     setOpenId(id);
     scrollToItem(id);
@@ -132,8 +142,8 @@ export function CompendiumPanel() {
 
   const custom = useMemo(() => Object.values(customMap), [customMap]);
   const all = useMemo(
-    () => filterEntries(custom, kind, query, system, advSystem),
-    [custom, kind, query, system, advSystem],
+    () => filterEntries(custom, kind, query, system, advSystem, activeFilter),
+    [custom, kind, query, system, advSystem, activeFilter],
   );
   const shown = all.slice(0, LIST_LIMIT);
   const me = useGame((s) => s.me);
@@ -183,6 +193,7 @@ export function CompendiumPanel() {
           </option>
         ))}
       </select>
+      {filterable && <MonsterFilterBar value={monsterFilter} onChange={setMonsterFilter} />}
       <input
         type="search"
         value={query}

@@ -1,7 +1,7 @@
 # Kompendium
 
 Reiter **Kompendium** (📚): durchsuchbare Bibliothek aus **Monstern**, **Gegenständen** und **Zaubern**.
-Eingebaut sind 29 Monster, 61 Gegenstände (alle 12 SRD-Rüstungen und Schild, magische Gegenstände mit Einstimmung und Boni – siehe [Charakterbögen](Charakterboegen#magische-gegenstände-dd-5e)) und alle 237 Zauber der Grade 0–5 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
+Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 61 Gegenstände (alle 12 SRD-Rüstungen und Schild, magische Gegenstände mit Einstimmung und Boni – siehe [Charakterbögen](Charakterboegen#magische-gegenstände-dd-5e)) und alle 237 Zauber der Grade 0–5 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
 plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark** (je 6 Kreaturen, 6–7 Gegenstände,
 3–5 Rituale/Zauber). Dazu kommen eigene Einträge der Spielleitung.
 
@@ -16,6 +16,7 @@ Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
   das ist die häufigste Bogenvorlage der Spielercharaktere (ohne solche die der übrigen Bögen).
 - Suchfeld: Name (deutsch oder englisch), Typ oder Herausforderungsgrad, z. B. `untoter`, `owl`, `hg 1/4`.
   Groß-/Kleinschreibung und Umlaute egal (`eulenbar` findet „Eulenbär“).
+- **Monster filtern** (D&D 5e): nach **Art der Kreatur** (Drachen, Untote, Tiere …) und **HG von/bis**, auch zusammen mit der Suche.
 - Monster sind nach Herausforderungsgrad sortiert, Zauber nach Grad, Gegenstände nach Name.
 - Eintrag anklicken klappt ihn auf.
 
