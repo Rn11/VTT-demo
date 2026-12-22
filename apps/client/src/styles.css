@@ -99,7 +99,7 @@ button,
   color: inherit;
 }
 
-input:not([type='checkbox']):not([type='range']):not([type='color']),
+input:not([type='checkbox'], [type='radio']):not([type='range']):not([type='color']),
 select,
 textarea {
   background: #0f0c09;
@@ -138,13 +138,16 @@ input[type='color'] {
   cursor: pointer;
 }
 input[type='range'],
+input[type='radio'],
 input[type='checkbox'] {
   accent-color: var(--gold);
 }
 input[type='range'] {
   width: 100%;
 }
+input[type='radio'],
 input[type='checkbox'] {
+  flex: none;
   width: 16px;
   height: 16px;
 }
@@ -2284,6 +2287,10 @@ select.slot-pick {
   gap: 6px;
   padding: 4px 9px;
   font-size: 0.82rem;
+}
+/* Lange Beschriftung bricht um, statt am Handy über den Rand zu ragen. */
+.map-flyout > button {
+  white-space: normal;
 }
 .flyout-tool {
   justify-content: flex-start;
@@ -4453,6 +4460,8 @@ button {
 }
 .stage-foot {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 10px;
   font-size: 0.85rem;
@@ -4463,6 +4472,8 @@ button {
   left: 50%;
   transform: translateX(-50%);
   z-index: 44;
+  width: max-content;
+  max-width: calc(100vw - 24px);
   display: flex;
   align-items: center;
   gap: 10px;

@@ -55,6 +55,9 @@ test('Bühne: SL zeigt Handout groß, Spieler schließt per Klick, SL für alle'
   // SL: Handouts-Reiter, „Zeigen“, an alle.
   await gm.getByRole('tab', { name: 'Handouts' }).click();
   await gm.getByTestId('handout').getByRole('button', { name: 'Zeigen' }).click();
+  // Auswahlpunkt bleibt klein neben seiner Beschriftung (nicht wie ein Textfeld gestreckt).
+  const choice = (await gm.getByRole('radio', { name: 'Allen' }).boundingBox())!;
+  expect(choice.width).toBeLessThan(30);
   await gm.getByTestId('stage-submit').click();
 
   const stage = player.getByTestId('stage');
@@ -68,6 +71,14 @@ test('Bühne: SL zeigt Handout groß, Spieler schließt per Klick, SL für alle'
   await gm.getByTestId('stage').click();
   const pill = gm.getByTestId('stage-pill');
   await expect(pill).toContainText('Brief');
+  // Handy: Hinweis bleibt flach und im Bild, verdeckt also weder Kampfleiste noch Protokoll.
+  const desktop = gm.viewportSize()!;
+  await gm.setViewportSize({ width: 390, height: 844 });
+  const note = (await pill.boundingBox())!;
+  expect(note.height).toBeLessThan(70);
+  expect(note.x).toBeGreaterThanOrEqual(0);
+  expect(note.x + note.width).toBeLessThanOrEqual(390);
+  await gm.setViewportSize(desktop);
   await pill.getByRole('button', { name: 'Für alle schließen' }).click();
   await expect(pill).toBeHidden();
   await expect.poll(async () => (await view(player)).stage).toBeNull();

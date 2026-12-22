@@ -267,7 +267,8 @@ export function monsterSize(type: string): number {
   const t = type.toLowerCase();
   if (/gargantuan|gigantisch/.test(t)) return 4;
   if (/huge|riesig/.test(t)) return 3;
-  if (/large|groß/.test(t)) return 2;
+  // „Mittelgroß“ enthält „groß“, belegt aber nur ein Feld.
+  if (/large|groß/.test(t) && !t.includes('mittelgroß')) return 2;
   return 1;
 }
 
