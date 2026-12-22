@@ -3,8 +3,11 @@ import {
   MAX_PREFABS,
   PREFAB_MAX_DRAWINGS,
   PREFAB_NAME_MAX,
+  PROPS_MAX,
   REGIONS_MAX,
   TOKEN_GROUP_MAX,
+  prefabPropSchema,
+  remapProps,
 } from '@vtt/shared';
 import { newId, type Db } from './db';
 import { exportCharacter, exportDrawing, exportRegion, exportToken } from './exportShapes';
@@ -33,6 +36,8 @@ export const prefabDataSchema = z.object({
   drawings: z.array(exportDrawing).max(PREFAB_MAX_DRAWINGS),
   /** `targetId` zeigt nur auf Regionen desselben Bausteins. */
   regions: z.array(exportRegion).max(REGIONS_MAX),
+  /** Fehlt in Bausteinen aus älteren Fassungen. */
+  props: z.array(prefabPropSchema).max(PROPS_MAX).default([]),
 });
 export type PrefabData = z.infer<typeof prefabDataSchema>;
 
@@ -58,7 +63,8 @@ export function loadPrefabData(db: Db, advId: string, id: string): PrefabData | 
   const row = db
     .prepare('SELECT data FROM prefabs WHERE id = ? AND adventure_id = ?')
     .get(id, advId) as { data: string } | undefined;
-  return row ? parseJson<PrefabData | null>(row.data, null) : null;
+  const data = row ? parseJson<PrefabData | null>(row.data, null) : null;
+  return data && { ...data, props: data.props ?? [] };
 }
 
 export function exportPrefabs(db: Db, advId: string): z.infer<typeof prefabsExport> {
@@ -84,5 +90,6 @@ export function importPrefabs(
       }),
       tokens: data.tokens.map((t) => ({ ...t, assetId: remap(t.assetId) })),
       regions: data.regions.map((r) => ({ ...r, soundId: remap(r.soundId) })),
+      props: remapProps(data.props, remap),
     });
 }

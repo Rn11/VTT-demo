@@ -1,3 +1,4 @@
+import { SRD_MONSTER_ROWS, monsterEnFromRow } from './srd-monsters';
 import { SRD_SPELL_ROWS, spellMetaEn } from './srd-spells';
 import type { EntryEn } from './compendium-i18n';
 
@@ -876,7 +877,7 @@ const MONSTERS: Record<string, MonsterEn> = {
         'Regeneration',
         'Regains 10 HP at the start of its turn unless it took acid or fire damage since its last turn.',
       ],
-      ['Multiattack', 'One bite and two claw attacks.'],
+      ['Multiattack', 'One bite and two attacks with claws.'],
     ],
     [
       ['Bite', 'Melee, 5 ft. 7 (1d6+4) piercing.'],
@@ -921,7 +922,7 @@ const MONSTERS: Record<string, MonsterEn> = {
     ],
     [
       ['Fire Immunity', 'Takes no fire damage.'],
-      ['Multiattack', 'One bite and two claw attacks.'],
+      ['Multiattack', 'One bite and two attacks with claws.'],
     ],
     [
       ['Bite', 'Melee, 10 ft. 17 (2d10+6) piercing plus 3 (1d6) fire.'],
@@ -996,4 +997,5 @@ export const SRD_EN: ReadonlyMap<string, EntryEn> = new Map<string, EntryEn>([
     { meta: spellMetaEn(r), text: r.text[1] },
   ]),
   ...Object.entries(MONSTERS).map(([k, m]): [string, EntryEn] => [`srd-m-${k}`, monsterEn(m)]),
+  ...SRD_MONSTER_ROWS.map(monsterEnFromRow),
 ]);

@@ -10,6 +10,7 @@ const PARTS = [
   { key: 'tokenIds', label: 'prefabTokens' },
   { key: 'drawingIds', label: 'prefabDrawings' },
   { key: 'regionIds', label: 'prefabRegions' },
+  { key: 'propIds', label: 'prefabProps' },
 ] as const satisfies readonly { key: keyof PrefabDraft; label: TextKey }[];
 type PartKey = (typeof PARTS)[number]['key'];
 
@@ -49,6 +50,7 @@ function DraftForm({ draft }: { draft: PrefabDraft }) {
       tokenIds: ids('tokenIds'),
       drawingIds: ids('drawingIds'),
       regionIds: ids('regionIds'),
+      propIds: ids('propIds'),
     });
     if (sent) setDraft(null);
   };
@@ -99,6 +101,7 @@ function PrefabRow({ prefab }: { prefab: Prefab }) {
     prefab.tokens && t('prefabTokens', { n: prefab.tokens }),
     prefab.drawings && t('prefabDrawings', { n: prefab.drawings }),
     prefab.regions && t('prefabRegions', { n: prefab.regions }),
+    prefab.props && t('prefabProps', { n: prefab.props }),
   ].filter(Boolean);
   return (
     <li className="encounter" data-testid="prefab">

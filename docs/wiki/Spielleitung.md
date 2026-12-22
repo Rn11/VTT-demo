@@ -100,7 +100,7 @@ Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie
 
 ### Szene kopieren
 
-Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Kartennotizen, Beute, Stimmung und deine Zeichnungen.
+Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Objekte, Kartennotizen, Beute, Stimmung und deine Zeichnungen.
 
 - **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
 - Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
@@ -151,7 +151,7 @@ Loch, Galerie oder Schacht: auf dem oberen Stockwerk eine [Region](#regionen) ze
 - Spieler sehen nur, was in der Öffnung liegt und unten aufgedeckt und beleuchtet ist. Versteckte und unsichtbare Figuren fehlen. Dunkelsicht reicht nicht hinab.
 - Oben gelten Nebel, Dunkelheit und Wände: Wer die Öffnung nicht sieht, sieht auch nicht hindurch.
 - **Für Spieler sichtbar** aus: Nur du siehst hindurch (z. B. eine noch verschlossene Falltür).
-- Zeichnungen, Beute, Flächen und Türen des unteren Stockwerks sind nicht zu sehen. Die Figuren lassen sich von oben nicht anwählen, und niemand fällt von selbst hinein.
+- Zeichnungen, Objekte, Beute, Flächen und Türen des unteren Stockwerks sind nicht zu sehen. Die Figuren lassen sich von oben nicht anwählen, und niemand fällt von selbst hinein.
 
 ## Figuren (Tokens)
 
@@ -224,12 +224,24 @@ Pause bleibt auch nach Neuladen oder Serverneustart bestehen.
 - Spielercharaktere gibt es je Szene nur einmal: In einer Szene ohne ihre Figur bleibt die Kopie mit dem Bogen verbunden, sonst entsteht ein bloßes Abbild ohne Bogen und Besitzer.
 - Strg+Z entfernt eingefügte Figuren wieder; ihre neuen Bögen bleiben in der Charakterliste.
 
+### Objekte
+
+Möbel, Wagen oder eine eingestürzte Decke liegen als Bild unter den Figuren.
+
+1. Knopf **Objekte** (Stuhl) in der Werkzeugleiste, dann unter **Bild als Objekt ablegen** ein Bild wählen oder hochladen. Es erscheint in der Mitte des Kartenausschnitts und ist gleich gewählt.
+2. Ziehen verschiebt, die Ecke unten rechts ändert die Größe, der runde Griff dreht. Mit **Am Raster einrasten** geht das in halben Feldern und 15°-Schritten. Genaue Werte stehen im Feld daneben.
+3. **Zweites Bild** wählen, wenn das Objekt sein Aussehen wechseln soll (Truhe zu / auf). Danach genügt ohne Werkzeug ein Klick auf das Objekt, auch wenn es gesperrt ist.
+
+- **Für Spieler sichtbar** aus: nur du siehst es (blass). Im Nebel oder Dunkeln sehen Spieler ein Objekt erst, wenn sie einen Teil davon sehen. Name und zweites Bild erfahren sie nie.
+- **Gesperrt** schützt vor versehentlichem Ziehen. Entf löscht, Esc hebt die Auswahl auf, Rückgängig gilt auch hier.
+- Objekte sind nur Bild: Sie halten weder Licht noch Figuren auf. Höchstens 200 je Szene.
+
 ### Bausteine
 
 Wiederkehrende Kartenteile (Wachposten, Lager mit Fackeln, Fallengang) einmal speichern und in jede Szene des Abenteuers setzen. Nur die Spielleitung sieht sie.
 
 1. Reiter **Szene**, Abschnitt **Bausteine**: **+ Neuer Baustein**, dann einen Rahmen um die Teile ziehen. Gewählt wird, was mit der Mitte im Rahmen liegt.
-2. Figuren, Zeichnungen oder Regionen bei Bedarf abwählen, benennen, **Speichern**.
+2. Figuren, Zeichnungen, Regionen oder Objekte bei Bedarf abwählen, benennen, **Speichern**.
 3. In einer beliebigen Szene **Setzen** drücken und auf die Karte tippen. Der Umriss zeigt vorher, wie viel Platz der Baustein braucht; er rastet am Raster ein und passt sich der Feldgröße an.
 
 - Der Baustein ist eine eigene Kopie: Er bleibt, auch wenn du das Original änderst oder löschst. NSC bekommen beim Setzen eigene Bögen (eigene LP) und freie Namen („Goblin 2“); Licht, Verstecktheit und Zustände gehen mit.

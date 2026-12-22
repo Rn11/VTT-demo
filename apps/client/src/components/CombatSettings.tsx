@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { TURN_TIMER_SECONDS, type Combatant } from '@vtt/shared';
+import { LAIR_INITIATIVE, TURN_TIMER_SECONDS, type Combatant } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { clock } from '../lib/turnTimer';
@@ -15,7 +15,7 @@ function playerLed(s: GameState, c: Combatant): boolean {
 /** Eine Seite (Spieler bzw. NSC) auf einmal überrascht setzen oder zurücknehmen. */
 function SurpriseSide({ players, label }: { players: boolean; label: TextKey }) {
   const side = useGame(
-    useShallow((s) => s.combat.combatants.filter((c) => playerLed(s, c) === players)),
+    useShallow((s) => s.combat.combatants.filter((c) => !c.lair && playerLed(s, c) === players)),
   );
   const on = side.length > 0 && side.every((c) => c.surprised);
   return (
@@ -31,10 +31,12 @@ function SurpriseSide({ players, label }: { players: boolean; label: TextKey }) 
   );
 }
 
-/** Spielleitung: Gruppeninitiative, Zug-Timer, Überraschung je Seite. */
+/** Spielleitung: Gruppeninitiative, Zug-Timer, Verzögern, Hort, Überraschung je Seite. */
 export function CombatSettings() {
   const groupNpcs = useGame((s) => !!s.combat.groupNpcs);
   const seconds = useGame((s) => s.combat.turnSeconds ?? 0);
+  const delayTurns = useGame((s) => !!s.combat.delayTurns);
+  const lair = useGame((s) => s.combat.combatants.some((c) => c.lair));
   return (
     <details className="combat-settings">
       <summary>{t('combatSettings')}</summary>
@@ -45,6 +47,22 @@ export function CombatSettings() {
           onChange={(e) => send({ type: 'combat.settings', groupNpcs: e.target.checked })}
         />{' '}
         {t('combatGroupNpcs')}
+      </label>
+      <label className="check" title={t('delayTurnsHint')}>
+        <input
+          type="checkbox"
+          checked={delayTurns}
+          onChange={(e) => send({ type: 'combat.settings', delayTurns: e.target.checked })}
+        />{' '}
+        {t('delayTurns')}
+      </label>
+      <label className="check" title={t('lairHint')}>
+        <input
+          type="checkbox"
+          checked={lair}
+          onChange={(e) => send({ type: 'combat.lair', on: e.target.checked, name: t('lairName') })}
+        />{' '}
+        {t('lairToggle', { n: LAIR_INITIATIVE })}
       </label>
       <label className="turn-timer-pick" title={t('turnTimerHint')}>
         <span>{t('turnTimer')}</span>

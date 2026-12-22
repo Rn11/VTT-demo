@@ -91,42 +91,45 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Charaktere und Teilnehmer
 
-| Nachricht              | Richtung | Rechte  | Wirkung                                                                                                                                                  |
-| ---------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `character.create`     | C→S      | SL+S    | Spieler legen nur für sich an (Besitzer wird serverseitig gesetzt); `templateId` muss existieren                                                         |
-| `character.update`     | C→S      | SL+S    | Spieler nur eigene und ohne `ownerPlayerId` zu ändern; `values` werden gemergt (max. 300 Felder); `quickRolls` müssen gültige Würfelausdrücke sein       |
-| `character.delete`     | C→S      | SL      | löscht den Charakter                                                                                                                                     |
-| `character.rest`       | C→S      | SL+S    | Rast `short`/`long` (Spieler nur eigene)                                                                                                                 |
-| `character.hitDie`     | C→S      | SL+S    | Trefferwürfel `die` (6/8/10/12) ausgeben, Server würfelt + KO, heilt; Fehler `noHitDice`/`hpFull`                                                        |
-| `party.rest`           | C→S      | SL      | Rast für alle Spielercharaktere                                                                                                                          |
-| `loot.save`            | C→S      | SL      | Beute anlegen/ersetzen; `rev` muss zum Stand passen, sonst `lootChanged`                                                                                 |
-| `loot.set`             | C→S      | SL      | Beute verschieben oder freigeben (`state`: `hidden`/`closed`/`open`)                                                                                     |
-| `loot.remove`          | C→S      | SL      | Beute löschen                                                                                                                                            |
-| `loot.take`            | C→S      | SL+S    | aus offener Beute nehmen (`all`/`coins`/`item`), Ziel: eigener Charakter oder `party`; Spieler nur auf ihrer Szene                                       |
-| `schedule.set`         | C→S      | SL      | Nächste Sitzung setzen/ändern; neuer Beginn setzt Antworten zurück; `repeat` = Serie, `once` = nur diesen Termin verschieben                             |
-| `schedule.clear`       | C→S      | SL      | Termin streichen                                                                                                                                         |
-| `schedule.answer`      | C→S      | Spieler | Eigene Antwort (`yes`/`maybe`/`no`), `at` = gesehener Termin                                                                                             |
-| `schedule.skip`        | C→S      | SL      | Diesen Termin der Serie ausfallen lassen, `at` = gesehener Termin                                                                                        |
-| `schedule.poll.set`    | C→S      | SL      | Terminabstimmung starten/ändern (2–5 Zeitpunkte); Stimmen gebliebener Vorschläge bleiben                                                                 |
-| `schedule.poll.vote`   | C→S      | Spieler | Eigene Stimme zu Vorschlag `at`                                                                                                                          |
-| `schedule.poll.pick`   | C→S      | SL      | Vorschlag als nächste Sitzung übernehmen, Stimmen werden Antworten                                                                                       |
-| `schedule.poll.clear`  | C→S      | SL      | Abstimmung verwerfen                                                                                                                                     |
-| `schedule`             | S→C      | alle    | Termin samt Antworten (`null` = keiner)                                                                                                                  |
-| `schedule.poll`        | S→C      | alle    | Abstimmung samt Stimmen (`null` = keine)                                                                                                                 |
-| `calendar.set`         | C→S      | SL      | Kalender der Spielwelt einrichten (`null` = nur Tage zählen, Einträge bleiben)                                                                           |
-| `calendar.saveEvent`   | C→S      | SL      | Eintrag anlegen (ohne `id`) oder ändern                                                                                                                  |
-| `calendar.deleteEvent` | C→S      | SL      | Eintrag löschen                                                                                                                                          |
-| `below`                | S→C      | S       | Blick durch Öffnungen im Boden (`null` = nichts); Bild über `GET /api/scenes/:id/below`                                                                  |
-| `calendar`             | S→C      | alle    | Kalender samt Einträgen; Spieler `null` ohne eingeblendete Spielzeit, sonst nur freigegebene Einträge                                                    |
-| `macro.set`            | C→S      | alle    | Platz der eigenen Makroleiste belegen oder leeren (Tabelle/Gruppenprobe nur SL)                                                                          |
-| `macro.swap`           | C→S      | alle    | zwei Plätze tauschen                                                                                                                                     |
-| `player.update`        | C→S      | SL      | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                      |
-| `rights.update`        | C→S      | SL      | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly`       |
-| `rights.player`        | C→S      | SL      | Ausnahmen für einen Spieler (`id`, `rights`): `true`/`false`, `null` = wie Gruppe; fehlende bleiben. `player.rights` sehen nur SL und der Spieler selbst |
-| `game.pause`           | C→S      | SL      | Spiel anhalten/fortsetzen (`paused`); Züge, Türen, Wegstoßen `area.move`, `torch.light` der Spieler scheitern dann mit `gamePaused`                      |
-| `torch.light`          | C→S      | SL+S    | Lichtquelle (`torch`/`lantern`/`candle`) der Figur anzünden; verbraucht Vorrat aus dem Bogen (SL auch ohne), Rest brennt weiter                          |
-| `torch.out`            | C→S      | SL+S    | Lichtquelle löschen; Restzeit bleibt in `token.burn`                                                                                                     |
-| `player.remove`        | C→S      | SL      | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                       |
+| Nachricht                                  | Richtung | Rechte  | Wirkung                                                                                                                                                  |
+| ------------------------------------------ | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `character.create`                         | C→S      | SL+S    | Spieler legen nur für sich an (Besitzer wird serverseitig gesetzt); `templateId` muss existieren                                                         |
+| `character.update`                         | C→S      | SL+S    | Spieler nur eigene und ohne `ownerPlayerId` zu ändern; `values` werden gemergt (max. 300 Felder); `quickRolls` müssen gültige Würfelausdrücke sein       |
+| `character.delete`                         | C→S      | SL      | löscht den Charakter                                                                                                                                     |
+| `character.rest`                           | C→S      | SL+S    | Rast `short`/`long` (Spieler nur eigene)                                                                                                                 |
+| `character.hitDie`                         | C→S      | SL+S    | Trefferwürfel `die` (6/8/10/12) ausgeben, Server würfelt + KO, heilt; Fehler `noHitDice`/`hpFull`                                                        |
+| `party.rest`                               | C→S      | SL      | Rast für alle Spielercharaktere                                                                                                                          |
+| `prop.add`                                 | C→S      | SL      | Bild als Objekt unter die Figuren legen (Größe nach Seitenverhältnis)                                                                                    |
+| `prop.update`                              | C→S      | SL      | Lage, Größe, Drehung, Bilder, `swapped`, `visible`, `locked`, Name ändern (`patch`)                                                                      |
+| `prop.copy` / `prop.order` / `prop.remove` | C→S      | SL      | Objekt duplizieren, nach vorn/hinten (`to`), löschen                                                                                                     |
+| `loot.save`                                | C→S      | SL      | Beute anlegen/ersetzen; `rev` muss zum Stand passen, sonst `lootChanged`                                                                                 |
+| `loot.set`                                 | C→S      | SL      | Beute verschieben oder freigeben (`state`: `hidden`/`closed`/`open`)                                                                                     |
+| `loot.remove`                              | C→S      | SL      | Beute löschen                                                                                                                                            |
+| `loot.take`                                | C→S      | SL+S    | aus offener Beute nehmen (`all`/`coins`/`item`), Ziel: eigener Charakter oder `party`; Spieler nur auf ihrer Szene                                       |
+| `schedule.set`                             | C→S      | SL      | Nächste Sitzung setzen/ändern; neuer Beginn setzt Antworten zurück; `repeat` = Serie, `once` = nur diesen Termin verschieben                             |
+| `schedule.clear`                           | C→S      | SL      | Termin streichen                                                                                                                                         |
+| `schedule.answer`                          | C→S      | Spieler | Eigene Antwort (`yes`/`maybe`/`no`), `at` = gesehener Termin                                                                                             |
+| `schedule.skip`                            | C→S      | SL      | Diesen Termin der Serie ausfallen lassen, `at` = gesehener Termin                                                                                        |
+| `schedule.poll.set`                        | C→S      | SL      | Terminabstimmung starten/ändern (2–5 Zeitpunkte); Stimmen gebliebener Vorschläge bleiben                                                                 |
+| `schedule.poll.vote`                       | C→S      | Spieler | Eigene Stimme zu Vorschlag `at`                                                                                                                          |
+| `schedule.poll.pick`                       | C→S      | SL      | Vorschlag als nächste Sitzung übernehmen, Stimmen werden Antworten                                                                                       |
+| `schedule.poll.clear`                      | C→S      | SL      | Abstimmung verwerfen                                                                                                                                     |
+| `schedule`                                 | S→C      | alle    | Termin samt Antworten (`null` = keiner)                                                                                                                  |
+| `schedule.poll`                            | S→C      | alle    | Abstimmung samt Stimmen (`null` = keine)                                                                                                                 |
+| `calendar.set`                             | C→S      | SL      | Kalender der Spielwelt einrichten (`null` = nur Tage zählen, Einträge bleiben)                                                                           |
+| `calendar.saveEvent`                       | C→S      | SL      | Eintrag anlegen (ohne `id`) oder ändern                                                                                                                  |
+| `calendar.deleteEvent`                     | C→S      | SL      | Eintrag löschen                                                                                                                                          |
+| `below`                                    | S→C      | S       | Blick durch Öffnungen im Boden (`null` = nichts); Bild über `GET /api/scenes/:id/below`                                                                  |
+| `calendar`                                 | S→C      | alle    | Kalender samt Einträgen; Spieler `null` ohne eingeblendete Spielzeit, sonst nur freigegebene Einträge                                                    |
+| `macro.set`                                | C→S      | alle    | Platz der eigenen Makroleiste belegen oder leeren (Tabelle/Gruppenprobe nur SL)                                                                          |
+| `macro.swap`                               | C→S      | alle    | zwei Plätze tauschen                                                                                                                                     |
+| `player.update`                            | C→S      | SL      | Name, Farbe, `spectator` (Zuschauer) eines Spielers                                                                                                      |
+| `rights.update`                            | C→S      | SL      | Rechte der Spieler (`draw`, `ruler`, `ping`, `journal`, `dice`); fehlende bleiben. Verstoß: Fehler `rightDisabled`, Zuschauer: `spectatorReadOnly`       |
+| `rights.player`                            | C→S      | SL      | Ausnahmen für einen Spieler (`id`, `rights`): `true`/`false`, `null` = wie Gruppe; fehlende bleiben. `player.rights` sehen nur SL und der Spieler selbst |
+| `game.pause`                               | C→S      | SL      | Spiel anhalten/fortsetzen (`paused`); Züge, Türen, Wegstoßen `area.move`, `torch.light` der Spieler scheitern dann mit `gamePaused`                      |
+| `torch.light`                              | C→S      | SL+S    | Lichtquelle (`torch`/`lantern`/`candle`) der Figur anzünden; verbraucht Vorrat aus dem Bogen (SL auch ohne), Rest brennt weiter                          |
+| `torch.out`                                | C→S      | SL+S    | Lichtquelle löschen; Restzeit bleibt in `token.burn`                                                                                                     |
+| `player.remove`                            | C→S      | SL      | entfernt Spieler, löst Besitz an Figuren/Charakteren/Handouts, schließt dessen Verbindung (`4403`)                                                       |
 
 ### Protokoll und Würfel
 

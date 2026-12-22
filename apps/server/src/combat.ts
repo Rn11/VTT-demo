@@ -14,7 +14,10 @@ import {
   type Combat,
   type CombatEffect,
   type Combatant,
+  LAIR_INITIATIVE,
+  leaderIn,
   placeFollowers,
+  turnBegun,
   grapplerOf,
   baseName,
   isOnTurn,
@@ -35,7 +38,7 @@ import { ageAreas, driftAreas, endCombatAreas } from './areas';
 import { endConcentration, endConcentrationFor, endReadied } from './concentration';
 import { casterKeyOf, combatBuffCasters, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
-import { monsterTurnStart, useLegendary } from './legendary';
+import { monsterTurnStart, useLair, useLegendary } from './legendary';
 import { advanceCombatTime } from './gametime';
 import { groupAlike, keptSettings, stampTurn, ungroupAll, ungroupOne } from './combatGroups';
 
@@ -49,6 +52,8 @@ export interface CombatCtx {
   post: (m: NewMessage, asGm?: boolean) => void;
   /** Zugende: Zauberflächen auslösen; liefert den Kampfstand danach. */
   endTurnAreas: (combat: Combat) => Combat;
+  /** Fällige Verstärkung setzen; liefert den Kampfstand danach. */
+  reinforce: (combat: Combat, round: number) => Combat;
 }
 
 const INITIATIVE_FIELD = 'init';
@@ -59,7 +64,10 @@ export function sortCombatants(list: readonly Combatant[]): Combatant[] {
   const rank = (c: Combatant) => c.initiative ?? -Infinity;
   // Beschworene/Begleiter mit Initiative „wie der Wirker“ stehen direkt hinter ihm.
   // Gruppen stehen auch bei Gleichstand mit anderen beisammen.
-  return placeFollowers(turnUnits([...list].sort((a, b) => rank(b) - rank(a))).flat());
+  // Der Hort handelt bei Gleichstand zuletzt.
+  const byRank = (a: Combatant, b: Combatant) =>
+    rank(b) - rank(a) || Number(!!a.lair) - Number(!!b.lair);
+  return placeFollowers(turnUnits([...list].sort(byRank)).flat());
 }
 
 export interface Expired {
@@ -78,56 +86,117 @@ function startTurn(c: Combatant): { combatant: Combatant; expired: Expired[] } {
   return { combatant: { ...freshTurn(c), effects, moved: 0, dash: false }, expired };
 }
 
+/** Wer keinen Zug bekommt; `wraps`: Der Zug läge schon in der nächsten Runde. */
+export type SkipTurn = (c: Combatant, wraps: boolean) => boolean;
+
+export interface Advanced {
+  combat: Combat;
+  expired: Expired[];
+  /** Wessen Zug gerade beginnt (ohne verschobene Züge, die nur weiterlaufen). */
+  acting: Combatant[];
+}
+
+const undelayed = ({ delayed: _d, ...c }: Combatant): Combatant => c;
+
+/** Zug an die nächste Einheit nach Platz `idx` (−1 = vor der ersten) geben. */
+function passTurn(
+  combat: Combat,
+  idx: number,
+  leaving: ReadonlySet<string>,
+  skip: SkipTurn,
+): Advanced {
+  const units = turnUnits(combat.combatants);
+  if (units.length === 0) return { combat, expired: [], acting: [] };
+  // Übersprungene (z. B. gefallene NSC) überspringen; sind alle betroffen, normal weiter.
+  const at = (step: number) => units[(idx + step) % units.length]!;
+  const wrapsAt = (step: number) => idx + step >= units.length;
+  const down = (step: number) => at(step).every((c) => skip(c, wrapsAt(step)));
+  let step = 1;
+  while (step < units.length && down(step)) step++;
+  if (down(step)) step = 1;
+  const wraps = wrapsAt(step);
+  const round = idx === -1 ? Math.max(combat.round, 1) : wraps ? combat.round + 1 : combat.round;
+  const unit = at(step);
+  // Gefallene Mitglieder einer Gruppe haben keinen Zug.
+  const starting = new Set(
+    (down(step) ? unit : unit.filter((c) => !skip(c, wraps))).map((c) => c.id),
+  );
+  const expired: Expired[] = [];
+  const acting: Combatant[] = [];
+  const combatants = combat.combatants.map((c) => {
+    const ended = leaving.has(c.id) ? endTurn(c) : c;
+    // Verschobene Züge gelten nur in ihrer Runde.
+    const left = c.delayed && (wraps || leaving.has(c.id)) ? undelayed(ended) : ended;
+    if (!starting.has(c.id) || left.delayed) return left;
+    const started = startTurn(left);
+    expired.push(...started.expired);
+    acting.push(started.combatant);
+    return started.combatant;
+  });
+  const currentId = combatants.find((c) => starting.has(c.id))!.id;
+  return { combat: { ...combat, round, currentId, combatants }, expired, acting };
+}
+
 /**
  * Nächster Zug (Gruppe: gemeinsam). Zu Beginn zählen die Effekte der Handelnden herunter;
  * abgelaufene fallen weg. Am Ende des Vorgängers enden Rückzug und Überraschung.
  */
-export function advance(
-  combat: Combat,
-  skip: (c: Combatant) => boolean = () => false,
-): { combat: Combat; expired: Expired[]; acting: Combatant[] } {
+export function advance(combat: Combat, skip: SkipTurn = () => false): Advanced {
   const units = turnUnits(combat.combatants);
-  if (units.length === 0) return { combat, expired: [], acting: [] };
   const idx = units.findIndex((u) => u.some((c) => c.id === combat.currentId));
-  const down = (u: readonly Combatant[]) => u.every(skip);
-  // Übersprungene (z. B. gefallene NSC) überspringen; sind alle betroffen, normal weiter.
-  const at = (step: number) => units[(idx + step) % units.length]!;
-  let step = 1;
-  while (step < units.length && down(at(step))) step++;
-  if (down(at(step))) step = 1;
-  const nextIdx = (idx + step) % units.length;
-  const wraps = idx + step >= units.length;
-  const round = idx === -1 ? Math.max(combat.round, 1) : wraps ? combat.round + 1 : combat.round;
-  const unit = units[nextIdx]!;
-  const leaving = new Set((units[idx] ?? []).map((c) => c.id));
-  // Gefallene Mitglieder einer Gruppe haben keinen Zug.
-  const starting = new Set((down(unit) ? unit : unit.filter((c) => !skip(c))).map((c) => c.id));
-  const expired: Expired[] = [];
-  const combatants = combat.combatants.map((c) => {
-    const left = leaving.has(c.id) ? endTurn(c) : c;
-    if (!starting.has(c.id)) return left;
-    const started = startTurn(left);
-    expired.push(...started.expired);
-    return started.combatant;
+  return passTurn(combat, idx, new Set((units[idx] ?? []).map((c) => c.id)), skip);
+}
+
+/**
+ * Hausregel „Zug verzögern“: Die Handelnden rücken hinter die nächste Einheit, die diese Runde noch
+ * dran ist, und übernehmen deren Initiative. Ihr Zug endet nicht, sondern läuft dort weiter.
+ * null, wenn danach niemand mehr kommt. `secret`: Hinter wen es nicht geht, weil die neue
+ * Initiative einen verdeckten Teilnehmer verriete.
+ */
+export function delayTurn(
+  combat: Combat,
+  skip: SkipTurn,
+  secret: (c: Combatant) => boolean = () => false,
+): Advanced | null {
+  const units = turnUnits(combat.combatants);
+  const idx = units.findIndex((u) => u.some((c) => c.id === combat.currentId));
+  const unit = units[idx];
+  if (!unit || unit.some((c) => c.lair)) return null;
+  const movers = new Set(unit.map((c) => c.id));
+  // Begleiter stehen immer hinter ihrem Charakter: weder an ihnen vorbei noch sie von ihm weg.
+  const leaderOf = leaderIn(combat.combatants);
+  if (unit.some((c) => leaderOf(c))) return null;
+  const behind = units.slice(idx + 1).find((u) => {
+    const leader = leaderOf(u[0]!);
+    if (leader && movers.has(leader.id)) return false;
+    return u[0]!.initiative !== null && !u.every((c) => skip(c, false) || secret(c));
   });
-  const acting = combatants.filter((c) => starting.has(c.id));
-  return { combat: { ...combat, round, currentId: acting[0]!.id, combatants }, expired, acting };
+  if (!behind) return null;
+  const { initiative, lair } = behind[0]!;
+  // Der Hort verliert Gleichstände: hinter ihm steht man erst eine Stufe tiefer.
+  const moved = unit.map((c) => ({
+    ...c,
+    initiative: lair ? initiative! - 1 : initiative,
+    delayed: true,
+  }));
+  const rest = combat.combatants.filter((c) => !movers.has(c.id));
+  const place = rest.indexOf(behind.at(-1)!) + 1;
+  const combatants = sortCombatants(rest.toSpliced(place, 0, ...moved));
+  return passTurn({ ...combat, combatants }, idx - 1, new Set(), skip);
 }
 
 /**
  * Wie `advance`, wenn die Figur am Zug durch die Wirkung am Zugende verschwunden sein kann (Beschworene
  * mit 0 TP): Sie hält ihren Platz bis zum Wechsel, sonst würde der Nächste übersprungen.
  */
-export function advanceFrom(
-  before: Combat,
-  after: Combat,
-  skip: (c: Combatant) => boolean,
-): ReturnType<typeof advance> {
+export function advanceFrom(before: Combat, after: Combat, skip: SkipTurn): Advanced {
   const alive = new Set(after.combatants.map((c) => c.id));
   const gone = before.combatants.find((c) => c.id === before.currentId);
   if (!gone || turnMembers(before).some((c) => alive.has(c.id))) return advance(after, skip);
   const at = before.combatants.slice(0, before.combatants.indexOf(gone));
-  const place = at.filter((c) => alive.has(c.id)).length;
+  // Hinter den letzten Verbliebenen davor (Verstärkung kann dazwischen stehen).
+  const pred = at.findLast((c) => alive.has(c.id));
+  const place = after.combatants.findIndex((c) => c.id === pred?.id) + 1;
   const combatants = after.combatants.toSpliced(place, 0, gone);
   const res = advance({ ...after, combatants, currentId: gone.id }, skip);
   return {
@@ -282,7 +351,8 @@ function tickIdleAreas(ctx: CombatCtx, combat: Combat): void {
 
 function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
   const v = ctx.conn.viewer;
-  const targets = [...new Set(ids)].map((id) => find(combat, id));
+  // Der Hort hat feste Initiative.
+  const targets = [...new Set(ids)].map((id) => find(combat, id)).filter((c) => !c.lair);
   // Erst alles prüfen, dann würfeln: kein halber Wurf bei Ablehnung.
   // Spieler würfeln nur einmal; Neuwurf bleibt der Spielleitung vorbehalten.
   if (v.role === 'player') {
@@ -347,13 +417,46 @@ function requireGroupIdle(combat: Combat): void {
   if (combat.active && turnMembers(combat).length > 1) throw new ActionError('groupOnTurn');
 }
 
+/** Verschobener Zug fürs Protokoll; nennt nie, hinter wem (der könnte verdeckt sein). */
+function logDelay(ctx: CombatCtx, unit: readonly Combatant[]): void {
+  const secret = (c: Combatant) => ctx.rooms.combatantSecret(ctx.adv.id, c);
+  const shown = unit.find((c) => !secret(c)) ?? unit[0]!;
+  const name = unit.length > 1 ? baseName(shown.name) : shown.name;
+  ctx.post({
+    kind: 'system',
+    text: `${name}: Zug verzögert.`,
+    i18n: { key: 'logDelay', params: { name } },
+    roll: null,
+    hidden: secret(shown),
+    about: shown.tokenId ?? shown.characterId,
+    characterName: null,
+    target: null,
+  });
+}
+
+/** Zugwechsel speichern und alles auslösen, was am Zugbeginn hängt. */
+function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: number): void {
+  const { acting, expired } = advanced;
+  // Monster: legendäre Aktionen frisch, Aufladung würfeln.
+  const next = monsterTurnStart(ctx, advanced.combat, acting, rng);
+  save(ctx, next);
+  announceExpired(ctx, next, expired);
+  for (const c of acting) tickCasterBuffs(ctx, c);
+  if (next.round > round) tickIdleAreas(ctx, next);
+  // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
+  const started = new Set(acting.map((c) => c.id));
+  for (const c of before.combatants)
+    if (started.has(c.id) && c.readied?.spell) lapseReadied(ctx, c);
+}
+
 export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
   const v = ctx.conn.viewer;
   const combat = ctx.adv.combat;
 
   switch (msg.type) {
     case 'combat.start': {
-      const started: Combat = { ...combat, active: true, round: 0, currentId: null };
+      const combatants = combat.combatants.map(undelayed);
+      const started: Combat = { ...combat, combatants, active: true, round: 0, currentId: null };
       const { combat: next, expired, acting } = advance(started);
       save(ctx, { ...next, round: 1 });
       announceExpired(ctx, next, expired);
@@ -438,23 +541,58 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
         const cur = combat.combatants.find((c) => c.id === combat.currentId);
         if (!cur || cur.hidden || !ownedBy(ctx, cur, v.playerId)) deny();
       }
+      const fallen: SkipTurn = (c) => fallenNpc(ctx, c);
       // Zugende: Rettungswürfe gegen Zustände wiederholen, dann Zauberflächen (neue Zustände
       // würfeln erst am nächsten Zugende erneut), dann weiter.
       const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
-      const advanced = advanceFrom(combat, afterSaves, (c) => fallenNpc(ctx, c));
-      const { expired } = advanced;
-      // Monster: legendäre Aktionen frisch, Aufladung würfeln.
-      const next = monsterTurnStart(ctx, advanced.combat, advanced.acting, rng);
-      save(ctx, next);
-      announceExpired(ctx, next, expired);
-      for (const c of advanced.acting) tickCasterBuffs(ctx, c);
-      if (next.round > combat.round) tickIdleAreas(ctx, next);
-      // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
-      const started = new Set(advanced.acting.map((c) => c.id));
-      for (const c of afterSaves.combatants)
-        if (started.has(c.id) && c.readied?.spell) lapseReadied(ctx, c);
+      // Beginnt gleich eine Runde, trifft vorher fällige Verstärkung ein; sie handelt erst in ihr.
+      const { round } = advanceFrom(combat, afterSaves, fallen).combat;
+      const joined = round > combat.round ? ctx.reinforce(afterSaves, round) : afterSaves;
+      const known = new Set(afterSaves.combatants.map((c) => c.id));
+      const skip: SkipTurn = (c, wraps) => fallen(c, wraps) || (!wraps && !known.has(c.id));
+      beginTurn(ctx, joined, advanceFrom(combat, joined, skip), combat.round);
       return;
     }
+    case 'combat.delay': {
+      if (!combat.active) throw new ActionError('noCombat');
+      const cur = combat.combatants.find((c) => c.id === combat.currentId);
+      if (v.role === 'player' && (!cur || cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
+      if (!combat.delayTurns) throw new ActionError('delayOff');
+      const begun = v.role === 'player' ? turnMembers(combat).find(turnBegun) : undefined;
+      if (begun) throw new ActionError('delayBegun', { name: begun.name });
+      const secret = (c: Combatant) =>
+        v.role === 'player' && ctx.rooms.combatantSecret(ctx.adv.id, c);
+      const delayed = delayTurn(combat, (c) => fallenNpc(ctx, c), secret);
+      if (!cur || !delayed) throw new ActionError('delayLast');
+      logDelay(ctx, turnMembers(combat));
+      beginTurn(ctx, combat, delayed, combat.round);
+      return;
+    }
+    case 'combat.lair': {
+      const lair = combat.combatants.find((c) => c.lair);
+      if (msg.on === !!lair) return;
+      if (lair) {
+        save(ctx, withoutCombatant(combat, lair.id));
+        return;
+      }
+      if (combat.combatants.length >= MAX_COMBATANTS) throw new ActionError('tooManyCombatants');
+      const added: Combatant = {
+        id: newId(),
+        name: msg.name ?? 'Hort',
+        tokenId: null,
+        characterId: null,
+        // Erst die SL deckt auf, dass der Ort selbst handelt.
+        hidden: true,
+        initiative: LAIR_INITIATIVE,
+        effects: [],
+        lair: {},
+      };
+      save(ctx, { ...combat, combatants: sortCombatants([...combat.combatants, added]) });
+      return;
+    }
+    case 'combat.lairAction':
+      save(ctx, useLair(ctx, combat, msg.option));
+      return;
     case 'combat.dash': {
       if (!combat.active) throw new ActionError('noCombat');
       const cur = combat.combatants.find((c) => c.id === combat.currentId);
@@ -502,6 +640,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
     case 'combat.settings': {
       const groupNpcs = msg.groupNpcs ?? !!combat.groupNpcs;
       const turnSeconds = msg.turnSeconds ?? combat.turnSeconds;
+      const delayTurns = msg.delayTurns ?? combat.delayTurns;
       const list = combat.combatants;
       if (!groupNpcs && combat.groupNpcs) requireGroupIdle(combat);
       const regrouped =
@@ -510,10 +649,10 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
           : groupNpcs
             ? groupAlike(ctx, list, new Set(list.map((c) => c.id)))
             : ungroupAll(list);
-      const { groupNpcs: _g, turnSeconds: _s, ...rest } = combat;
+      const { groupNpcs: _g, turnSeconds: _s, delayTurns: _d, ...rest } = combat;
       save(ctx, {
         ...rest,
-        ...keptSettings({ ...rest, groupNpcs, turnSeconds }),
+        ...keptSettings({ ...rest, groupNpcs, turnSeconds, delayTurns }),
         combatants: sortCombatants(regrouped),
       });
       return;

@@ -41,6 +41,7 @@ import {
   placedAreas,
   shapeCircle,
   newLootInput,
+  propAt,
   burnLabel,
 } from '@vtt/shared';
 import { assetUrl, withQuery } from '../lib/api';
@@ -62,6 +63,8 @@ import { WallEditor } from './map/WallEditor';
 import { RegionLayer } from './map/RegionLayer';
 import { LootLayer } from './map/LootLayer';
 import { LootPanel } from './map/LootPanel';
+import { PropLayer } from './map/PropLayer';
+import { PropTool } from './map/PropTool';
 import { PinLayer } from './map/PinLayer';
 import { PinBulkBar } from './map/PinBulkBar';
 import { PinPanel } from './map/PinPanel';
@@ -123,6 +126,8 @@ const RULER_SEND_MS = 80;
 const DROP_SETTLE_MS = 400;
 /** Kürzere Zeigerwege (Bildschirmpixel) beim Greifen einer Figur zählen als Klick. */
 const DRAG_MIN_PX = 4;
+/** So lange wartet ein Klick auf ein Objekt, ob daraus ein Doppelklick (Signal) wird (ms). */
+const DOUBLE_CLICK_MS = 280;
 /** Vorschau einer Fläche, die sich dorthin nicht versetzen lässt. */
 const AREA_BLOCKED_COLOR = '#d64545';
 /** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
@@ -208,6 +213,12 @@ class MapRenderer {
       if (this.sceneId) send({ type: 'loot.set', sceneId: this.sceneId, id, x, y });
     },
   });
+  /** Objekte unter den Figuren und ihr Werkzeug (SL). */
+  private props = new PropLayer();
+  private propTool = new PropTool(this.props);
+  /** Objekt mit zweitem Bild, auf das die SL gerade drückt: Loslassen ohne Ziehen wechselt es. */
+  private propTap: { id: string; x: number; y: number } | null = null;
+  private propTimer: ReturnType<typeof setTimeout> | undefined;
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
@@ -288,6 +299,7 @@ class MapRenderer {
       this.mapLayer,
       this.below.root,
       this.floorGhost.root,
+      this.props.root,
       this.grid,
       this.regions.root,
       this.areas.root,
@@ -303,6 +315,7 @@ class MapRenderer {
       this.walls.root,
       this.doors.root,
       this.measureLayer.root,
+      this.propTool.root,
       this.loot.root,
       this.pins.root,
       this.lasso.root,
@@ -343,6 +356,7 @@ class MapRenderer {
     this.draw.layer.tick(now);
     let busy = false;
     const zoom = this.world.scale.x;
+    this.propTool.rescale(zoom);
     for (const v of this.tokens.values()) {
       v.setZoom(zoom);
       busy = v.tick(now, ticker.deltaMS) || busy;
@@ -377,6 +391,8 @@ class MapRenderer {
         if (asset && animationFormat(asset))
           wanted.set(asset, Math.min(animationEdge, TOKEN_ANIMATION_EDGE));
       }
+      for (const id of this.props.images)
+        if (animationFormat(id)) wanted.set(id, Math.min(animationEdge, TOKEN_ANIMATION_EDGE));
       // Eingebrannter Nebel/Dunkelheit: Der Server gibt Spielern nur das Standbild.
       const burned = s.me?.role === 'player' && (scene.fog.enabled || isDarkBurned(scene));
       if (scene.mapAssetId && animationFormat(scene.mapAssetId) && !burned) {
@@ -386,6 +402,7 @@ class MapRenderer {
     }
     this.animations.tick(wanted, now, ambientMs, (textureOf) => {
       for (const v of this.tokens.values()) v.setAnimated(textureOf);
+      this.props.setAnimated(textureOf);
       const map = this.mapSprite;
       const tex = map && (textureOf(mapId) ?? map.still);
       if (!scene || !map || !tex || map.sprite.texture === tex) return;
@@ -511,6 +528,8 @@ class MapRenderer {
     if (this.drag && s.adventure?.paused && s.me?.role !== 'gm') this.cancelDrag();
     this.floorGhost.sync(this.ghostScene(s, scene), scene);
     this.syncBelow(s, scene);
+    this.props.sync(scene.props ?? []);
+    this.propTool.sync(s, scene, this.world.scale.x);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.prefab.sync(s, scene);
@@ -549,6 +568,7 @@ class MapRenderer {
       s.mapTool === 'ruler' ||
       s.mapTool === 'area-place' ||
       s.mapTool === 'grid-align' ||
+      s.mapTool === 'prop' ||
       isPrefabTool(s.mapTool) ||
       isDrawTool(s.mapTool);
     const passive = blocking || s.mapTool === 'pin' || s.mapTool === 'loot' ? 'none' : 'passive';
@@ -557,7 +577,8 @@ class MapRenderer {
     this.doors.root.eventMode = editing ? 'passive' : passive;
     this.pins.setInteractive(!blocking);
     this.loot.setInteractive(!blocking);
-    this.app.canvas.style.cursor = blocking || s.mapTool === 'select' ? 'crosshair' : '';
+    this.app.canvas.style.cursor =
+      (blocking && s.mapTool !== 'prop') || s.mapTool === 'select' ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
   }
 
@@ -636,6 +657,9 @@ class MapRenderer {
     this.regions.clear();
     this.pins.clear();
     this.loot.clear();
+    this.props.clear();
+    this.propTool.sync(null, null, 1);
+    this.propTap = null;
     this.fogEditor.cancel();
     this.walls.cancel();
     this.lasso.cancel();
@@ -834,6 +858,8 @@ class MapRenderer {
       useGame.getState().openLoot({ draft: newLootInput(p.x, p.y) });
       return;
     }
+    if (e.button === 0 && this.propTool.down(this.world.toLocal(e.global), this.world.scale.x))
+      return;
     if (e.button === 0 && tool === 'grid-align') {
       this.align.down(this.world.toLocal(e.global));
       return;
@@ -866,6 +892,7 @@ class MapRenderer {
       return;
     }
     this.startPress(e, null);
+    this.pressProp(e, tool);
     // Rahmen ziehen wählt Figuren: mit dem Werkzeug oder Umschalt+Ziehen.
     if (e.button === 0 && (tool === 'select' || (tool === 'pan' && e.shiftKey))) {
       this.lasso.down(this.world.toLocal(e.global), e.shiftKey);
@@ -874,6 +901,37 @@ class MapRenderer {
     if (useGame.getState().selectedTokenIds.length && e.button === 0 && !e.shiftKey)
       useGame.getState().selectToken(null);
     this.startPan(e);
+  }
+
+  /** Klick auf ein Objekt mit zwei Bildern (nur SL, freie Hand, keine Figur gewählt). */
+  private pressProp(e: FederatedPointerEvent, tool: MapTool): void {
+    const { me, selectedTokenIds } = useGame.getState();
+    this.propTap = null;
+    const second = this.propTimer !== undefined;
+    this.dropPropSwap();
+    if (second) return;
+    if (me?.role !== 'gm' || tool !== 'pan' || e.button !== 0 || e.shiftKey) return;
+    const hit = propAt(this.shownScene()?.props ?? [], this.world.toLocal(e.global));
+    if (hit?.altId && !selectedTokenIds.length)
+      this.propTap = { id: hit.id, x: e.global.x, y: e.global.y };
+  }
+
+  private finishPropTap(): void {
+    const tap = this.propTap;
+    this.propTap = null;
+    const scene = this.shownScene();
+    const prop = tap && scene?.props.find((p) => p.id === tap.id);
+    if (!scene || !prop?.altId) return;
+    const patch = { swapped: !prop.swapped };
+    this.propTimer = setTimeout(() => {
+      this.propTimer = undefined;
+      send({ type: 'prop.update', sceneId: scene.id, id: prop.id, patch });
+    }, DOUBLE_CLICK_MS);
+  }
+
+  private dropPropSwap(): void {
+    clearTimeout(this.propTimer);
+    this.propTimer = undefined;
   }
 
   private startPan(e: FederatedPointerEvent): void {
@@ -906,6 +964,7 @@ class MapRenderer {
     // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.
     if (this.pan) this.world.position.set(this.pan.wx, this.pan.wy);
     this.pan = null;
+    this.propTap = null;
     this.lasso.cancel();
     this.cancelDrag();
     s.selectTokens(menuSelection(tokenId, before));
@@ -924,6 +983,9 @@ class MapRenderer {
     this.pointer = { x: e.global.x, y: e.global.y };
     this.longPress.move(e.global);
     if (this.pinch) return;
+    const tap = this.propTap;
+    if (tap && distance(tap, e.global) >= DRAG_MIN_PX) this.propTap = null;
+    if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.alignMove(this.world.toLocal(e.global))) return;
     if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.prefab.move(this.world.toLocal(e.global), this.world.scale.x)) return;
@@ -1193,6 +1255,8 @@ class MapRenderer {
     if (useGame.getState().mapTool === 'door') this.walls.doorUp();
     this.finishLasso();
     this.prefab.up(this.world.scale.x);
+    this.propTool.up();
+    this.finishPropTap();
     this.finishAlign();
     this.finishArea();
     const d = this.drag;
@@ -1444,6 +1508,11 @@ class MapRenderer {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
+    if (tool === 'prop') {
+      if (this.propTool.key(e.key)) e.preventDefault();
+      else if (e.key === 'Escape') useGame.getState().setMapTool('pan');
+      return;
+    }
     if (tool === 'wall') {
       if (e.key === 'Enter') this.walls.finish();
       else if (e.key === 'Escape') {
@@ -1485,6 +1554,8 @@ class MapRenderer {
     this.fogEditor.dropBrush();
     this.lasso.cancel();
     this.prefab.cancel();
+    this.propTool.cancel();
+    this.propTap = null;
     this.align.cancel();
     this.placer.reset();
     if (!this.drag?.moved) this.drag = null; // kein Klick: Auswahl behalten
@@ -1567,6 +1638,12 @@ class MapRenderer {
     });
   }
 
+  /** SL: Bild als neues Objekt in die Mitte des sichtbaren Ausschnitts legen. */
+  addProp(assetId: string): void {
+    const { x, y } = this.center();
+    if (this.sceneId) send({ type: 'prop.add', sceneId: this.sceneId, assetId, x, y });
+  }
+
   center(): { x: number; y: number } {
     const { width, height } = this.app.screen;
     return this.world.toLocal({ x: width / 2, y: height / 2 });
@@ -1592,6 +1669,7 @@ class MapRenderer {
   destroy(): void {
     this.destroyed = true;
     clearTimeout(this.urlTimer);
+    this.dropPropSwap();
     this.app.ticker.remove(this.tickTokens);
     this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKey);
@@ -1606,6 +1684,8 @@ class MapRenderer {
     this.regions.destroy();
     this.pins.destroy();
     this.loot.destroy();
+    this.props.destroy();
+    this.propTool.destroy();
     this.weather.destroy();
     this.motes.destroy();
     const c = this.app.canvas;
@@ -1647,6 +1727,8 @@ export function pageToMap(px: number, py: number): { x: number; y: number } | nu
 export function shareMapView(): void {
   current?.shareView();
 }
+
+const addMapProp = (assetId: string): void => current?.addProp(assetId);
 
 /** Einträge des Kontextmenüs, die auf die Karte wirken. */
 const MENU_HANDLERS: MapMenuHandlers = {
@@ -1697,6 +1779,7 @@ function hintFor(
   if (tool === 'door') return t('doorHint');
   if (tool === 'pin') return t('pinHint');
   if (tool === 'loot') return t('lootHint');
+  if (tool === 'prop') return t('propHint');
   if (tool === 'grid-align') return t('gridAlignHint');
   if (tool === 'prefab-frame') return t('prefabFrameHint');
   if (tool === 'prefab-place') return t('prefabPlaceHint');
@@ -1804,7 +1887,9 @@ export function MapView() {
     <div className="map">
       <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
-      {scene && <MapToolbar scene={scene} isGm={isGm} onShareView={shareMapView} />}
+      {scene && (
+        <MapToolbar scene={scene} isGm={isGm} onShareView={shareMapView} onAddProp={addMapProp} />
+      )}
       {/* Oben mittig: Zugleiste, darunter (je nach Höhe der Leiste) der Monsterzug. */}
       <div className="map-top">
         <PauseBanner />

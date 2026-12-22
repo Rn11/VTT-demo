@@ -1,4 +1,5 @@
 import { mentionsConcentration } from './concentration';
+import { SRD_MONSTER_ROWS, monsterFromRow } from './srd-monsters';
 import { SPELL_SCHOOLS, SRD_SPELL_ROWS, type SpellSchool } from './srd-spells';
 import type { CompendiumEntry, MonsterAction, MonsterStats, MonsterTrait } from './compendium';
 
@@ -2344,6 +2345,7 @@ const MORE_SPELLS: CompendiumEntry[] = SRD_SPELL_ROWS.map((r) =>
 /** Alle SRD-Einträge. */
 export const SRD_ENTRIES: readonly CompendiumEntry[] = [
   ...MONSTERS,
+  ...SRD_MONSTER_ROWS.map(monsterFromRow),
   ...ITEMS,
   ...SPELLS,
   ...MORE_SPELLS,
