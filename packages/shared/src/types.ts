@@ -6,6 +6,7 @@ import type { Region } from './regions';
 import type { Pin } from './pins';
 import type { LootPile } from './loot';
 import type { SceneProp } from './props';
+import type { SceneLight } from './lights';
 import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { Session } from './schedule';
@@ -124,6 +125,8 @@ export interface Scene {
   loot: LootPile[];
   /** Objekte unter den Figuren (siehe props.ts); Spieler sehen nur sichtbare. */
   props: SceneProp[];
+  /** Feste Lichtquellen (siehe lights.ts); Spieler sehen nur brennende, deren Schein sie sehen. */
+  lights: SceneLight[];
   /** Stockwerk eines Gebäudes (siehe floors.ts); fehlt = eigenständig. Spieler sehen es nicht. */
   level?: SceneLevel;
   /** Ton beim Aktivieren (siehe sceneMood.ts); Spieler sehen ihn nicht. */

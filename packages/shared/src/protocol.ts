@@ -61,6 +61,7 @@ import { regionMessages } from './regions';
 import { pinMessages } from './pins';
 import { lootMessages } from './loot';
 import { propMessages } from './props';
+import { LIGHT_MAX, lightMessages } from './lights';
 import { MAX_PLAYLIST } from './audio';
 import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
@@ -84,7 +85,6 @@ export { attackRiderSchema };
 
 const id = z.string().min(1).max(64);
 /** Größter Lichtradius einer Figur (Rasterfelder). */
-export const LIGHT_MAX = 30;
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 /** Rasterversatz einer Szene in Kartenpixeln. */
 export const gridOffset = z.number().min(0).max(GRID_OFFSET_MAX);
@@ -667,6 +667,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...lootMessages,
   // Objekte unter den Figuren (nur Spielleitung, siehe props.ts)
   ...propMessages,
+  // Feste Lichtquellen (nur Spielleitung, siehe lights.ts)
+  ...lightMessages,
   // Rechte der Spieler (nur Spielleitung, siehe rights.ts)
   ...rightsMessages,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)

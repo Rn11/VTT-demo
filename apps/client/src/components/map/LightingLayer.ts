@@ -58,6 +58,10 @@ export interface LightSource {
   sightOnly?: boolean;
   /** Höhe in Feldern: scheint über niedrige Wände. */
   up?: number;
+  /** Farbe des Scheins (sonst warmer Fackelschein). */
+  color?: string;
+  /** Brennt ruhig, ohne Flackern. */
+  steady?: boolean;
 }
 
 /** Sanftes, je Lichtquelle versetztes Flackern um 1 (ca. ±4 %). */
@@ -69,6 +73,8 @@ export function flicker(id: string, now: number): number {
     1 + 0.025 * Math.sin(t * 7.3) + 0.015 * Math.sin(t * 13.1 + 1.7) + 0.01 * Math.sin(t * 23.9)
   );
 }
+
+const flickers = (l: LightSource): boolean => !l.sightOnly && !l.steady;
 
 /** Kurzer Fingerabdruck der Wände (Anzahl + Prüfsumme), um Neuberechnungen zu sparen. */
 function wallSignature(walls: readonly Wall[]): string {
@@ -159,7 +165,7 @@ export class LightingLayer {
     const on = scene.darkness > 0;
     this.dark.visible = on;
     this.glow.visible = on;
-    this.animated = on && flickering && lights.some((l) => !l.sightOnly);
+    this.animated = on && flickering && lights.some(flickers);
     if (!on) {
       this.syncGlows([], now, false);
       return;
@@ -221,7 +227,7 @@ export class LightingLayer {
     this.sight = [];
     this.pruneShadows(lights, viewers);
     for (const l of lights) {
-      const f = flickering && !l.sightOnly ? flicker(l.id, now) : 1;
+      const f = flickering && flickers(l) ? flicker(l.id, now) : 1;
       const outer = l.bright * 2 * f;
       const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, outer);
       g.addColorStop(0, 'rgba(0,0,0,1)');
@@ -384,12 +390,12 @@ export class LightingLayer {
         this.glowTex ??= radialTexture();
         s = new Sprite(this.glowTex);
         s.anchor.set(0.5);
-        s.tint = GLOW_COLOR;
         s.blendMode = 'add';
         this.glow.addChild(s);
         this.glows.set(l.id, s);
       }
-      const f = flickering ? flicker(l.id, now) : 1;
+      s.tint = l.color ?? GLOW_COLOR;
+      const f = flickering && flickers(l) ? flicker(l.id, now) : 1;
       // Schein hinter Wänden würde sonst durch die Sichtlinien-Dunkelheit leuchten.
       s.visible = this.sight.length === 0 || this.sight.some((p) => pointInPolygon(p, l.x, l.y));
       s.position.set(l.x, l.y);

@@ -44,6 +44,8 @@ import {
   REGIONS_MAX,
   LOOT_MAX,
   PROPS_MAX,
+  SCENE_LIGHTS_MAX,
+  lightSchema,
   propSchema,
   remapProps,
   PINS_MAX,
@@ -212,6 +214,7 @@ const exportSchema = z.object({
         areas: areasExport,
         loot: z.array(lootSchema).max(LOOT_MAX).optional(),
         props: z.array(propSchema).max(PROPS_MAX).optional(),
+        lights: z.array(lightSchema).max(SCENE_LIGHTS_MAX).optional(),
         level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
         sort: z.number().int(),
         layout: mapLayoutSchema.nullable().optional(),
@@ -702,7 +705,7 @@ export function insertAdventure(
     const handoutOf = (old: string | null) => (old && handoutIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -753,6 +756,7 @@ export function insertAdventure(
           })),
         ),
         JSON.stringify(remapProps(s.props ?? [], imageFile).map((p) => ({ ...p, id: newId() }))),
+        JSON.stringify((s.lights ?? []).map((l) => ({ ...l, id: newId() }))),
         JSON.stringify(remapMood(s.mood ?? EMPTY_MOOD, remap)),
         s.layout ? JSON.stringify(s.layout) : null,
         s.level ? buildingId(s.level.building) : null,

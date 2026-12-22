@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Wall } from '../walls';
+import type { LightKind } from '../lights';
 
 /**
  * Bauplan einer Karte aus Kacheln (Map-Builder und Beispielkarten). Daraus entstehen Kartenbild
@@ -237,6 +238,21 @@ export function layoutDoorSegments(l: MapLayout): [number, number, number, numbe
       ? [d.x * S, (d.y + 0.5) * S, (d.x + 1) * S, (d.y + 0.5) * S]
       : [(d.x + 0.5) * S, d.y * S, (d.x + 0.5) * S, (d.y + 1) * S],
   );
+}
+
+/** Einrichtung, die leuchtet. */
+const GLOWING_PROPS: Partial<Record<PropKind, LightKind>> = { torch: 'torch', campfire: 'hearth' };
+
+/** Fackeln und Feuer als Lichtquellen (Mitte in Kartenpixeln), je Platz höchstens eine. */
+export function layoutLights(l: MapLayout): { kind: LightKind; x: number; y: number }[] {
+  const places = new Map<string, { kind: LightKind; x: number; y: number }>();
+  for (const p of l.props) {
+    const kind = GLOWING_PROPS[p.k];
+    if (!kind) continue;
+    const [x, y] = [Math.round(p.x * LAYOUT_CELL), Math.round(p.y * LAYOUT_CELL)];
+    places.set(`${x},${y}`, { kind, x, y });
+  }
+  return [...places.values()];
 }
 
 /** Passende Türrichtung für ein Feld: quer zum Durchgang (Wände links+rechts → waagerecht). */

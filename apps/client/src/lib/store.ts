@@ -42,6 +42,9 @@ import {
   localizeError,
   type LootInput,
   type PropBox,
+  LIGHT_PRESETS,
+  type LightLook,
+  type SceneLight,
   type MacroBar,
   type SceneAudioMap,
   type SoundTile,
@@ -99,6 +102,7 @@ export type MapTool =
   | 'pin'
   | 'loot'
   | 'prop'
+  | 'light'
   | 'area-place'
   | 'grid-align'
   | 'prefab-frame'
@@ -118,6 +122,7 @@ export interface PrefabDraft {
   drawingIds: string[];
   regionIds: string[];
   propIds: string[];
+  lightIds: string[];
 }
 
 /** Nebel-Pinsel (Aufdecken oder Zudecken)? */
@@ -219,6 +224,9 @@ export interface GameState {
   /** Gewähltes Objekt (Werkzeug „Objekte“) und ob es am Raster einrastet. */
   propId: string | null;
   propSnap: boolean;
+  /** Gewähltes festes Licht (Werkzeug „Lichter“) und Einstellungen für das nächste neue. */
+  lightId: string | null;
+  lightLook: LightLook;
   prefabPlaceId: string | null;
   /** Lokal (SL): Region im Bearbeitungsfeld. */
   selectedRegionId: string | null;
@@ -281,6 +289,11 @@ export interface GameState {
   setPrefabDraft(draft: PrefabDraft | null): void;
   selectProp(id: string | null): void;
   setPropSnap(on: boolean): void;
+  /** Wählt ein Licht; neue Lichter übernehmen seine Einstellungen. */
+  selectLight(light: SceneLight | null): void;
+  setLightLook(patch: Partial<LightLook>): void;
+  /** Neuen Ort sofort zeigen, bis der Server ihn bestätigt. */
+  moveLightLocal(sceneId: string, id: string, at: { x: number; y: number }): void;
   /** Lage sofort zeigen, bis der Server sie bestätigt. */
   placePropLocal(sceneId: string, id: string, box: PropBox): void;
   placePrefab(id: string): void;
@@ -376,6 +389,8 @@ const empty = {
   prefabDraft: null as PrefabDraft | null,
   propId: null as string | null,
   propSnap: true,
+  lightId: null as string | null,
+  lightLook: LIGHT_PRESETS.torch,
   prefabPlaceId: null as string | null,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
@@ -403,6 +418,7 @@ const FORGET_ON_SWITCH = {
   areaMoveId: null,
   prefabDraft: null,
   propId: null,
+  lightId: null,
   prefabPlaceId: null,
   pinOpen: null,
   lootOpen: null,
@@ -667,12 +683,32 @@ export const useGame = create<GameState>((set, get) => ({
   setFloorGhost: (floorGhost) => set({ floorGhost }),
   setRollMode: (rollMode) => set({ rollMode }),
   setMapTool: (mapTool) =>
-    set({ mapTool, areaDraft: null, areaMoveId: null, prefabPlaceId: null, propId: null }),
+    set({
+      mapTool,
+      areaDraft: null,
+      areaMoveId: null,
+      prefabPlaceId: null,
+      propId: null,
+      lightId: null,
+    }),
   placeArea: (areaDraft) =>
     set({ areaDraft, areaMoveId: null, prefabPlaceId: null, mapTool: 'area-place' }),
   setPrefabDraft: (prefabDraft) => set({ prefabDraft }),
   selectProp: (propId) => set({ propId }),
   setPropSnap: (propSnap) => set({ propSnap }),
+  selectLight: (light) => {
+    if (!light) return set({ lightId: null });
+    const { kind, radius, color, flicker } = light;
+    set({ lightId: light.id, lightLook: { kind, radius, color, flicker } });
+  },
+  setLightLook: (patch) => set((s) => ({ lightLook: { ...s.lightLook, ...patch } })),
+  moveLightLocal: (sceneId, id, at) =>
+    set((s) => {
+      const scene = s.scenes[sceneId];
+      if (!scene) return s;
+      const lights = scene.lights.map((l) => (l.id === id ? { ...l, ...at } : l));
+      return { scenes: { ...s.scenes, [sceneId]: { ...scene, lights } } };
+    }),
   placePropLocal: (sceneId, id, box) =>
     set((s) => {
       const scene = s.scenes[sceneId];

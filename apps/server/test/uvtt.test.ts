@@ -93,8 +93,8 @@ describe('UVTT-Parser', () => {
     expect(map.doors).toEqual([
       { id: expect.any(String), x1: 100, y1: 0, x2: 300, y2: 0, open: false },
     ]);
-    // Reichweite 4 = Rand des dämmrigen Lichts → 1,75 helles Licht, auf halbe Felder gerundet.
-    expect(map.lights).toEqual([{ x: 200, y: 200, light: 2, color: '#ff8800' }]);
+    // Reichweite 4 = Rand des dämmrigen Lichts → 2 Felder helles Licht.
+    expect(map.lights).toMatchObject([{ x: 200, y: 200, radius: 2, color: '#ff8800', on: true }]);
     expect(map.darkness).toBe(1);
   });
 
@@ -128,7 +128,7 @@ afterEach(async () => {
 });
 
 describe('UVTT-Import', () => {
-  it('legt eine Szene mit Karte, Wänden, Tür und Lichtfigur an', async () => {
+  it('legt eine Szene mit Karte, Wänden, Tür und festem Licht an', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm);
     const r = await gm.post(`/api/adventures/${adv.id}/uvtt`, await upload(await sampleUvtt()));
@@ -136,7 +136,7 @@ describe('UVTT-Import', () => {
     expect(r.json).toMatchObject({ walls: 6, doors: 1, lights: 1 });
     const c = await Client.connect(srv.base, adv.id, gm);
     const scene = c.state.scenes.find((s) => s.id === r.json.sceneId)!;
-    const lights = c.state.tokens.filter((t) => t.sceneId === r.json.sceneId);
+    const tokens = c.state.tokens.filter((t) => t.sceneId === r.json.sceneId);
     c.close();
     expect(scene.name).toBe('Gruft');
     expect([scene.mapWidth, scene.mapHeight, scene.gridSize]).toEqual([400, 300, 100]);
@@ -144,16 +144,8 @@ describe('UVTT-Import', () => {
     expect(scene.doors[0]!.open).toBe(false);
     expect(scene.darkness).toBe(1);
     expect(scene.mapAssetId).toBeTruthy();
-    expect(lights).toHaveLength(1);
-    expect(lights[0]).toMatchObject({
-      x: 200,
-      y: 200,
-      light: 2,
-      locked: true,
-      hidden: false,
-      ownerPlayerId: null,
-      color: '#ff8800',
-    });
+    expect(tokens).toEqual([]);
+    expect(scene.lights).toMatchObject([{ x: 200, y: 200, radius: 2, color: '#ff8800' }]);
   });
 
   it('weist kaputte Dateien und Spieler ab', async () => {

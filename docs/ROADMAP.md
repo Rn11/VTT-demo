@@ -518,9 +518,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 138. ✓ **[+] Mehr Monster im Kompendium:** 303 SRD-5.1-Monster (265 neu): alle bis HG 10 und die häufigsten darüber, mit
      Angriffen, Zusatzwirkungen, Mehrfachangriff, Odem, legendären Aktionen, Sinnen und Abwehr, deutsch und englisch;
      Filter nach Art und HG; Porträts aus den vorhandenen Motiven. (Roll20, Foundry) `KO`
-139. **[+] Feste Lichtquellen:** Licht ohne Figur auf der Karte (Kerze, Wandfackel, Kamin, Mondstrahl): Radius, Farbe, an/aus,
+139. ✓ **[+] Feste Lichtquellen:** Licht ohne Figur auf der Karte (Kerze, Wandfackel, Kamin, Mondstrahl): Radius, Farbe, an/aus,
      dezentes Flackern; zählt für Sicht und Lichtregeln. Ersetzt die Lichtfiguren
      des Universal-VTT-Imports, Fackeln aus dem Baukasten leuchten. Nach #129. (Foundry, Roll20 Lighting) `KA` `SI`
+     Umgesetzt: Werkzeug „Lichter“ der SL, auch in Bausteinen, Kopien und Export. Offen: Höhe je Licht, Lichtkegel, Spieler
+     löschen oder entzünden selbst.
 140. **[+] Was Spieler über Gegner wissen:** statt LP-Zahlen auf Wunsch nur „unverletzt / angeschlagen / schwer verletzt“; SL gibt
      Bild, Name, RK oder Abwehr eines Monsters einzeln frei, bis dahin „Unbekannt“. (D&D Beyond Monster Reveals, Owlbear Token
      Anonymizer, Foundry Health Estimate) `FI` `SI`

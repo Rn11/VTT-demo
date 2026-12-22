@@ -11,6 +11,7 @@ const scene = {
   fog: { enabled: false, shapes: [] },
   walls: [],
   doors: [],
+  lights: [],
 } as unknown as Scene;
 const token = (over: Partial<Token>): Token =>
   ({
