@@ -11,6 +11,7 @@ import { StandardActions, StandardBadges } from './StandardActions';
 import { ActionPips } from './ActionPips';
 import { SurpriseBadge, unitName } from './CombatGroup';
 import { TurnTimer } from './TurnTimer';
+import { DelayButton } from './DelayTurn';
 
 /** Dauerwirkungen an der Figur des Teilnehmers mit verbleibenden Runden (Segnen ✨7). */
 function BuffChips({ c }: { c: Combatant }) {
@@ -61,10 +62,13 @@ function BarMarks({ c }: { c: Combatant }) {
 
 /** Was die Figur am Zug noch tun kann: Aktionen, Restbewegung, Standardaktionen. */
 function TurnTools({ c }: { c: Combatant }) {
+  // Der Hort hat nur seine Hortaktion (eigene Leiste).
+  if (c.lair) return null;
   return (
     <>
       <ActionPips c={c} />
       <MoveBudget c={c} />
+      <DelayButton small />
       <StandardActions c={c} />
     </>
   );
@@ -166,7 +170,7 @@ export function InitiativeBar() {
           </button>
         </li>
       )}
-      {compact && current && (
+      {compact && current && !current.lair && (
         <li className="tools">
           <TurnTools key={current.id} c={current} />
         </li>

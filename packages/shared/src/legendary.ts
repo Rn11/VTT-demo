@@ -7,6 +7,8 @@ import type { Combatant } from './combat';
  * - Legendäre Aktionen („Legendäre Aktionen (3): Entdecken; Schwanzangriff; Flügelangriff (kostet 2)“):
  *   Vorrat, nur außerhalb des eigenen Zugs, frischt zu Beginn des eigenen Zugs auf.
  * - Legendäre Resistenz („Legendäre Resistenz (3/Tag)“): misslungene Rettung gilt als gelungen.
+ * - Hortaktionen („Hortaktionen: Lavafontäne; Beben“): eine je Runde bei Initiative 20, nie zweimal
+ *   hintereinander dieselbe.
  * - Mehrfachangriff („Ein Biss und zwei Klauenangriffe“): Angriffsfolge für einen Knopf.
  */
 
@@ -83,6 +85,31 @@ export function legendaryInfo(values: Values): LegendaryInfo | null {
 export function legendaryLeft(c: Pick<Combatant, 'legendary'>, info: LegendaryInfo): number {
   return Math.max(0, info.actions - (c.legendary ?? 0));
 }
+
+const LAIR = /^(?:hortaktionen|lair actions)\s*:\s*(.+)$/im;
+
+/** Hortaktionen aus dem Bogen (bis zum ersten Satzende, getrennt durch „;“). */
+export function lairOptions(values: Values): string[] {
+  const list = (LAIR.exec(text(values))?.[1] ?? '').split(/\.(?:\s|$)/)[0] ?? '';
+  const names = list.split(';').map((o) => o.trim().slice(0, 60).trim());
+  return [...new Set(names.filter(Boolean))].slice(0, LEGENDARY_OPTIONS_MAX);
+}
+
+/** Der Hort handelt bei Initiative 20 (nach allen anderen mit 20). */
+export const LAIR_INITIATIVE = 20;
+
+/** Stand des Horts: Aktion dieser Runde und die der vorigen (nicht wiederholbar). */
+export interface LairState {
+  used?: string;
+  last?: string;
+}
+
+/** Der Hort ist wieder an der Reihe: die letzte Aktion merken, eine neue ist frei. */
+export const refreshLair = (l: LairState): LairState => (l.used ? { last: l.used } : {});
+
+/** Gleiche Hortaktion? (Groß-/Kleinschreibung egal) */
+export const sameOption = (a: string | undefined, b: string): boolean =>
+  a?.toLowerCase() === b.toLowerCase();
 
 const RESIST = /(?:legendäre resistenz|legendary resistance)\s*\((\d)\s*\/\s*(?:tag|day)\)/i;
 
@@ -162,16 +189,22 @@ export function refreshLegendary(c: Combatant): Combatant {
   return rest;
 }
 
-/** Felder, die nur die Spielleitung sieht (Aufladung, Vorräte). */
+/** Felder, die nur die Spielleitung sieht (Aufladung, Vorräte, Hort). */
 export function stripMonsterState(c: Combatant): Combatant {
-  if (c.recharge === undefined && c.legendary === undefined && c.legendaryResist === undefined)
-    return c;
-  const { recharge: _r, legendary: _l, legendaryResist: _s, ...rest } = c;
+  const secret = [c.recharge, c.legendary, c.legendaryResist, c.lair];
+  if (secret.every((x) => x === undefined)) return c;
+  const { recharge: _r, legendary: _l, legendaryResist: _s, lair: _h, ...rest } = c;
   return rest;
 }
 
 export const legendaryMessage = z.object({
   type: z.literal('combat.legendary'),
   id: z.string().min(1).max(64),
+  option: z.string().trim().min(1).max(60),
+});
+
+/** Hortaktion ansagen, solange der Hort an der Reihe ist (nur SL). */
+export const lairActionMessage = z.object({
+  type: z.literal('combat.lairAction'),
   option: z.string().trim().min(1).max(60),
 });

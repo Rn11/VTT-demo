@@ -27,7 +27,7 @@ test('Gruppeninitiative, Überraschung und Zug-Timer', async ({ browser, baseURL
   const isCombat = (m: { type: string }) => m.type === 'combat';
 
   await gm.getByRole('tab', { name: 'Kampf' }).click();
-  await gm.getByText('Gruppen, Timer, Überraschung').click();
+  await gm.getByText('Gruppen, Timer, Hort, Überraschung').click();
   await gm.getByLabel('Gleichartige NSC gruppieren').click();
   await expect(gm.getByLabel('Gleichartige NSC gruppieren')).toBeChecked();
   await gm.getByLabel('Zug-Timer').selectOption('60');

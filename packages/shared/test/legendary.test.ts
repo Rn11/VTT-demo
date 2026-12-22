@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  lairOptions,
+  refreshLair,
   actionArea,
   SRD_ENTRIES,
   legendaryInfo,
@@ -103,5 +105,25 @@ describe('Mehrfachangriff und Fläche', () => {
       'Flügelangriff',
     ]);
     expect(legendaryResistance(values)).toBe(3);
+  });
+});
+
+describe('lairOptions', () => {
+  it('liest Hortaktionen aus dem Bogentext, auf Deutsch und Englisch', () => {
+    const de = {
+      features: 'Zäh: egal\n\nHortaktionen: Lavafontäne; Beben ; beben. Bei Initiative 20.',
+    };
+    expect(lairOptions(de)).toEqual(['Lavafontäne', 'Beben', 'beben']);
+    expect(lairOptions({ features: 'Lair Actions: Tremor; Poison cloud' })).toEqual([
+      'Tremor',
+      'Poison cloud',
+    ]);
+    expect(lairOptions({ features: 'Legendäre Aktionen (3): Beben' })).toEqual([]);
+    expect(lairOptions(undefined)).toEqual([]);
+  });
+
+  it('merkt sich nur die Aktion der vorigen Runde', () => {
+    expect(refreshLair({ used: 'Beben', last: 'Lava' })).toEqual({ last: 'Beben' });
+    expect(refreshLair({ last: 'Beben' })).toEqual({});
   });
 });
