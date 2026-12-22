@@ -50,6 +50,10 @@ export const de = {
   renewInvite: 'Neuen Link erzeugen',
   renewInviteConfirm:
     'Der alte Link funktioniert danach nicht mehr. Bereits beigetretene Spieler bleiben drin. Fortfahren?',
+  copy: 'Kopieren',
+  copyOf: '{name} (Kopie)',
+  copyAdventureName:
+    'Name der Kopie (Spieler und Protokoll werden nicht kopiert, Spieler-Charaktere werden zu NSC)',
   export: 'Exportieren',
   import: 'Abenteuer importieren (ZIP)',
   importHint:
@@ -292,6 +296,7 @@ export const de = {
   keysTabArrows: 'In der Reiterleiste: vor/zurück, erster/letzter',
   keysChat: 'Ins Chatfeld springen',
   keysHelp: 'Diese Hilfe',
+  keysSearch: 'Suche öffnen',
   keysTour: 'Erste Schritte zeigen',
   welcomeTitle: 'Willkommen am Tisch, {name}!',
   welcomeDone: 'Verstanden',
@@ -534,6 +539,25 @@ export const de = {
   newBadge: 'neu',
   noPlayersYet: 'Noch keine Spieler beigetreten.',
 
+  // Ordner und Suche
+  folder: 'Ordner',
+  folderNone: 'kein Ordner',
+  folderName: 'Name des Ordners',
+  folderRename: 'Ordner umbenennen',
+  folderDissolve: 'Ordner auflösen',
+  folderDissolveHint: 'Einträge bleiben erhalten, nur ohne Ordner',
+  searchOpen: 'Suche',
+  searchKeys: 'Strg+K',
+  searchPlaceholderGm: 'Szenen, Bögen, Handouts, Notizen, Tabellen, Kompendium …',
+  searchPlaceholder: 'Bögen, Handouts, Tagebuch, Kompendium …',
+  searchHint: 'Pfeiltasten wählen, Enter öffnet den Treffer.',
+  searchEmpty: 'Nichts gefunden.',
+  searchResults: 'Treffer',
+  searchCharacter: 'Bogen',
+  searchHandout: 'Handout',
+  searchNote: 'Notiz',
+  searchTable: 'Tabelle',
+
   // Notizen
   newNote: 'Neue Notiz',
   noteScene: 'Gehört zu Szene',
@@ -585,6 +609,9 @@ export const de = {
   scenes: 'Szenen',
   newScene: 'Neue Szene',
   sceneName: 'Name der Szene',
+  sceneCopy: 'Szene kopieren',
+  sceneCopyNpcs: 'NSC und Begegnungen mitkopieren',
+  sceneCopyHint: 'Figuren der Spieler bleiben in der alten Szene.',
   active: 'aktiv',
   map: 'Karte',
   chooseMap: 'Karte auswählen',

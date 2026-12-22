@@ -11,9 +11,11 @@ import {
   type CompendiumSystem,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
+import { useReveal, scrollToItem } from '../lib/reveal';
 import {
   droppableCharacters,
   entryName,
+  findCompendiumEntry,
   filterEntries,
   SYSTEM_LABEL,
   portraitUrl,
@@ -118,6 +120,16 @@ export function CompendiumPanel() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CompendiumEntry | null>(null);
 
+  useReveal('compendium', (id) => {
+    const e = findCompendiumEntry(id);
+    if (!e) return;
+    setKind(e.kind);
+    setSystem('all');
+    setQuery(entryName(e));
+    setOpenId(id);
+    scrollToItem(id);
+  });
+
   const custom = useMemo(() => Object.values(customMap), [customMap]);
   const all = useMemo(
     () => filterEntries(custom, kind, query, system, advSystem),
@@ -189,6 +201,7 @@ export function CompendiumPanel() {
               key={e.id}
               className={`comp-entry${open ? ' open' : ''}`}
               data-testid="comp-entry"
+              data-item-id={e.id}
               data-drag={canDrag(e) || undefined}
               onPointerDown={canDrag(e) ? (ev) => onEntryPointerDown(ev, e) : undefined}
             >

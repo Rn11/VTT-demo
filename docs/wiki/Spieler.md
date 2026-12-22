@@ -137,6 +137,11 @@ Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder 
 
 Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, für welchen Charakter du sprichst, siehe [Sprecher-Auswahl](Charakterboegen.md#sprecher-auswahl).
 
+## Suche
+
+**Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Bögen, aufgedeckte Handouts und Kartennotizen, Tagebuch,
+Gegenstände und Zauber. **Enter** oder Antippen springt zum Treffer.
+
 ## Handouts
 
 ![Aufgedecktes Handout beim Spieler](bilder/handout.webp)

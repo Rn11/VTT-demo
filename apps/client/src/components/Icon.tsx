@@ -35,6 +35,7 @@ const PATHS = {
   card: 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M12 8l1.5 4L12 16l-1.5-4z',
   books: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5.5l3.5-1 3 14.5-3.5 1z M4 8h4 M10 8h4',
   pencil: 'M4 20l1-5L16 4l4 4L9 19z M13.5 6.5l4 4',
+  copy: 'M9 9h11v11H9z M15 9V4H4v11h5',
   ruler: 'M3 16L16 3l5 5L8 21z M7 12l2 2 M10 9l2 2 M13 6l2 2 M5 14l1.5 1.5 M11 8l1.5 1.5',
   fog: 'M4 9h11a3 3 0 1 0-3-3 M2 13h16a3 3 0 1 1-3 3 M5 17h7 M3 5h4',
   wall: 'M3 5h18v14H3z M3 9.7h18 M3 14.3h18 M9 5v4.7 M15 5v4.7 M6 9.7v4.6 M12 9.7v4.6 M18 9.7v4.6 M9 14.3V19 M15 14.3V19',
@@ -65,6 +66,8 @@ const PATHS = {
   pause: 'M8 5v14 M16 5v14',
   play: 'M7 4l12 8-12 8z',
   back: 'M15 5l-7 7 7 7',
+  search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M15.5 15.5L21 21',
+  folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

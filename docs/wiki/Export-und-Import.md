@@ -14,13 +14,19 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
 - Es entsteht ein neues Abenteuer mit neuen IDs und neuem Einladungslink.
 - Ist der Import fehlgeschlagen, werden die schon geschriebenen Dateien gelöscht.
 
+## Kopieren (Vorlage)
+
+- Übersicht: Knopf **Kopieren** beim Abenteuer, Namen eingeben.
+- Gleicher Umfang wie Export und Import, ohne Umweg über eine ZIP: keine Spieler, kein Protokoll, neuer Einladungslink, Spieler-Charaktere werden zu NSC.
+- Auch der nächste Termin wird nicht kopiert.
+
 ## Inhalt der ZIP
 
 - `adventure.json` (Format `vtt-adventure`, Version 1):
   - Name und aktive Szene
   - Szenen: Karte, Größe, Raster, Maßstab und Einheit, Nebel, Reihenfolge
   - Spielfiguren (inkl. verdeckter)
-  - Handouts (Titel, Text, Bild, Sichtbarkeit)
+  - Handouts (Titel, Text, Bild, Sichtbarkeit, Ordner)
   - Zufallstabellen
   - Notizen
   - Charaktere (Werte, eigene Felder, Schnellwürfe)

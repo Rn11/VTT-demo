@@ -354,8 +354,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: Form im Bogen wählbar, Kegel und Linie mit Richtung (ziehen oder zwei Klicks), Linie und Würfel rasten
      ein; Feuerwand, Windwand, Klingenbarriere voreingestellt, Netz ist ein Würfel. Offen: Ringwand, Hitzeseite,
      gedrehte Würfel, Wände als Sichtsperre.
-107. **[+] Szene kopieren:** Szene samt Raster, Wänden, Türen, Regionen, Pins und auf Wunsch NSC duplizieren; dazu ganzes
+107. ✓ **[+] Szene kopieren:** Szene samt Raster, Wänden, Türen, Regionen, Pins und auf Wunsch NSC duplizieren; dazu ganzes
      Abenteuer als Vorlage kopieren (ohne Spieler und Protokoll). (Foundry, Roll20) `SZ` `EX`
+     Umgesetzt: Kopiersymbol in der Szenenliste (NSC mit eigenem Bogen und Begegnungen wahlweise), Knopf „Kopieren“ in
+     der Übersicht (Umfang wie Export). Kopie eines Stockwerks steht für sich. Offen: ganzes Gebäude kopieren.
 108. **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
      als Wand); verschlossene Tür öffnet nur die SL; Fenster lässt Sicht und Licht durch, Bewegung nicht. (Foundry) `KA` `SI`
 109. ✓ **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
@@ -363,8 +365,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      (Fantasy Grounds, Owlbear Ticker!) `KF`
      Umgesetzt: gleicher Name und gleiche Haltung = Gruppe (abschaltbar, Standard aus), SL wählt das handelnde Mitglied;
      Überraschung je Figur, Gruppe oder Seite, endet mit dem ersten Zug; Timer 0:30–5:00 nur als Anzeige.
-110. **[+] Suche und Ordner:** ein Suchfeld (Strg+K) über Szenen, Bögen, Handouts, Notizen, Tabellen und Kompendium, springt
+110. ✓ **[+] Suche und Ordner:** ein Suchfeld (Strg+K) über Szenen, Bögen, Handouts, Notizen, Tabellen und Kompendium, springt
      zum Treffer; Ordner für Handouts und Notizen. Spieler finden nur, was ihr Client ohnehin kennt. (Foundry) `LI`
+     Umgesetzt: Strg+K oder Lupe, auch Kartennotizen, Tagebuch und Texte; Suche läuft im Browser. Ordner als Feld
+     `folder` (eine Ebene, umbenennen/auflösen), Spieler sehen Ordnernamen nie. Offen: Ordner für Szenen und Bögen.
 111. **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
      Auslöser „Zugende“ je Fläche wählbar. Nach #106. (offen aus #88) `RE` `KF`
 112. **[+] Rechte je Spieler:** Schalter aus #99 zusätzlich je Person: wie Gruppe / erlaubt / gesperrt. (offen aus #99,
