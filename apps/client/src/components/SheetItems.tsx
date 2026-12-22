@@ -15,6 +15,8 @@ import {
   SPELL_LEVEL_MAX,
   canUse,
   germanExpression,
+  itemStats,
+  sameStats,
   spellRoll,
   weaponAttack,
 } from '@vtt/shared';
@@ -100,8 +102,18 @@ export function SheetItems({ c, kind, editable }: Props) {
   useEffect(() => {
     latest.current = c.items;
   }, [c.items]);
-  /** Geöffnetes „Weitergeben“; der Name merkt, wenn die Liste sich darunter verschiebt. */
-  const [giving, setGiving] = useState<{ index: number; name: string } | null>(null);
+  /** Geöffnetes „Weitergeben“; der Eintrag merkt, wenn die Liste sich darunter verschiebt. */
+  const [giving, setGiving] = useState<{ index: number; it: SheetItem } | null>(null);
+  const isGiving = (it: SheetItem, index: number) =>
+    giving?.index === index &&
+    giving.it.name === it.name &&
+    giving.it.note === it.note &&
+    sameStats(itemStats(giving.it), itemStats(it));
+  const giveId = (index: number) => `give-${c.id}-${index}`;
+  const closeGiving = (index: number) => {
+    setGiving(null);
+    document.getElementById(giveId(index))?.focus();
+  };
   const entries = c.items.map((it, index) => ({ it, index })).filter((e) => e.it.kind === kind);
 
   const save = (items: SheetItem[]) => {
@@ -311,22 +323,6 @@ export function SheetItems({ c, kind, editable }: Props) {
                 )}
               </span>
             )}
-            {editable && kind === 'item' && it.qty > 0 && (
-              <button
-                type="button"
-                className="icon"
-                aria-label={`${t('itemGive')}: ${it.name}`}
-                title={t('itemGiveHint')}
-                aria-expanded={giving?.index === index && giving.name === it.name}
-                onClick={() =>
-                  setGiving((g) =>
-                    g?.index === index && g.name === it.name ? null : { index, name: it.name },
-                  )
-                }
-              >
-                🎁
-              </button>
-            )}
             {editable && (
               <button
                 type="button"
@@ -338,9 +334,6 @@ export function SheetItems({ c, kind, editable }: Props) {
               </button>
             )}
           </div>
-          {giving?.index === index && giving.name === it.name && it.qty > 0 && editable && (
-            <GiveItem c={c} it={it} index={index} onDone={() => setGiving(null)} />
-          )}
           <div className="row">
             <CommitInput
               className="roll-expr"
@@ -364,6 +357,19 @@ export function SheetItems({ c, kind, editable }: Props) {
                 <Icon name="dice" />
               </button>
             )}
+            {editable && kind === 'item' && it.qty > 0 && (
+              <button
+                type="button"
+                id={giveId(index)}
+                className="icon"
+                aria-label={`${t('itemGive')}: ${it.name}`}
+                title={t('itemGiveHint')}
+                aria-expanded={isGiving(it, index)}
+                onClick={() => setGiving(isGiving(it, index) ? null : { index, it })}
+              >
+                🎁
+              </button>
+            )}
             {it.roll && c.templateId === DAMAGE_TYPE_TEMPLATE && (editable || it.damageType) && (
               <DamageTypeSelect
                 value={it.damageType}
@@ -382,6 +388,9 @@ export function SheetItems({ c, kind, editable }: Props) {
               onCommit={(v) => patch(index, { note: v })}
             />
           </div>
+          {editable && it.qty > 0 && isGiving(it, index) && (
+            <GiveItem c={c} it={it} index={index} onDone={() => closeGiving(index)} />
+          )}
           <SheetWeapon
             c={c}
             it={it}

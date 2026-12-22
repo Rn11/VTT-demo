@@ -67,6 +67,9 @@ describe('Gegenstände weitergeben', () => {
     expect(offeredIndex([sword], { ...offer, qty: 2 })).toBe(-1);
     const wand = item({ uses: 3, usesMax: 7 });
     expect(offeredIndex([{ ...wand, uses: 1 }], offerOf(wand, ids))).toBe(0);
+    // Unter gleichen: dieselben Ladungen, sonst der nicht getragene.
+    expect(offeredIndex([{ ...wand, uses: 7 }, wand], offerOf(wand, ids))).toBe(1);
+    expect(offeredIndex([sword, { ...sword, attuned: false }], offer)).toBe(1);
   });
 
   it('nimmt Stücke heraus, der leere Eintrag fällt weg', () => {
