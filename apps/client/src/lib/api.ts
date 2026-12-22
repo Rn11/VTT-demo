@@ -1,5 +1,6 @@
 import { localizeError, type Asset } from '@vtt/shared';
 import { lang, t } from '../i18n';
+import { videoPoster } from './videoPoster';
 
 export class ApiError extends Error {
   constructor(
@@ -55,6 +56,7 @@ export const inviteUrl = (token: string) => `${location.origin}/join/${token}`;
 export async function uploadAsset(adventureId: string, file: File): Promise<Asset> {
   const form = new FormData();
   form.append('file', file, file.name);
+  if (file.type.startsWith('video/')) form.append('poster', await videoPoster(file), 'poster.png');
   const r = await api.post<{ asset: Asset }>(`/api/adventures/${adventureId}/assets`, form);
   return r.asset;
 }

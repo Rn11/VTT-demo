@@ -4,6 +4,7 @@ import {
   REGION_EFFECTS,
   REGION_NAME_MAX,
   SAVE_ABILITIES,
+  floorsOf,
   type Region,
   type RegionEffect,
   type RegionTrap,
@@ -12,6 +13,7 @@ import {
 } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
+import { floorLabel } from '../../lib/floors';
 import { SAVE_ABILITY_KEY } from '../../lib/save';
 import { t, type TextKey } from '../../i18n';
 import { DamageTypeSelect } from '../DamageType';
@@ -112,21 +114,7 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
         <TrapFields trap={region.trap ?? DEFAULT_TRAP} onChange={(trap) => save({ trap })} />
       )}
       {region.effect === 'teleport' && (
-        <select
-          aria-label={t('regionTarget')}
-          data-testid="region-target"
-          value={region.targetId ?? ''}
-          onChange={(e) => save({ targetId: e.target.value || null })}
-        >
-          <option value="">{t('regionTarget')}</option>
-          {(scene.regions ?? [])
-            .filter((r) => r.id !== region.id)
-            .map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name || '–'}
-              </option>
-            ))}
-        </select>
+        <TargetSelect scene={scene} region={region} onChange={(targetId) => save({ targetId })} />
       )}
       {region.effect === 'sound' && <SoundFields region={region} save={save} />}
       {region.effect === 'difficult' && <p className="flyout-note">{t('regionDifficultHint')}</p>}
@@ -134,6 +122,48 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
         <Icon name="trash" /> {t('regionDelete')}
       </button>
     </>
+  );
+}
+
+/** Ziel eines Teleports: Region dieser Szene oder eines anderen Stockwerks (Treppe). */
+function TargetSelect({
+  scene,
+  region,
+  onChange,
+}: {
+  scene: Scene;
+  region: Region;
+  onChange: (id: string | null) => void;
+}) {
+  const scenes = useGame((s) => s.scenes);
+  const floors = floorsOf(Object.values(scenes), scene).filter((f) => f.id !== scene.id);
+  return (
+    <select
+      aria-label={t('regionTarget')}
+      data-testid="region-target"
+      value={region.targetId ?? ''}
+      onChange={(e) => onChange(e.target.value || null)}
+    >
+      <option value="">{t('regionTarget')}</option>
+      {(scene.regions ?? [])
+        .filter((r) => r.id !== region.id)
+        .map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.name || '–'}
+          </option>
+        ))}
+      {floors
+        .filter((f) => f.regions.length > 0)
+        .map((f) => (
+          <optgroup key={f.id} label={`${floorLabel(f.level!.floor)} · ${f.name}`}>
+            {f.regions.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name || '–'}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+    </select>
   );
 }
 

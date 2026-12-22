@@ -2,6 +2,8 @@ import { t } from '../../i18n';
 import { useGame } from '../../lib/store';
 import { undoMove } from '../../lib/undoMove';
 import { HpQuick } from '../HpQuick';
+import { HeightControl } from '../HeightControl';
+import { TokenFloor } from '../Floors';
 import { Icon } from '../Icon';
 
 /**
@@ -54,6 +56,8 @@ export function SelectedTokenChip() {
         )}
       </div>
       <HpQuick />
+      {(gm || (own && !tok.locked)) && <HeightControl key={tok.id} token={tok} />}
+      {gm && <TokenFloor token={tok} />}
     </div>
   );
 }

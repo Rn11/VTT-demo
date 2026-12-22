@@ -4,6 +4,7 @@ import type { MagicProps } from './magic';
 import type { Door, Wall } from './walls';
 import type { Region } from './regions';
 import type { Pin } from './pins';
+import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { Session } from './schedule';
 import type { MacroBar } from './macros';
@@ -27,6 +28,7 @@ import type { TokenBuff } from './buffs';
 import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
 import type { Explored } from './explored';
+import type { SceneLevel } from './floors';
 
 export type Role = 'gm' | 'player';
 
@@ -102,6 +104,10 @@ export interface Scene {
   regions: Region[];
   /** Kartennotizen (siehe pins.ts); Spieler sehen nur aufgedeckte. */
   pins: Pin[];
+  /** Stockwerk eines Gebäudes (siehe floors.ts); fehlt = eigenständig. Spieler sehen es nicht. */
+  level?: SceneLevel;
+  /** Ton beim Aktivieren (siehe sceneMood.ts); Spieler sehen ihn nicht. */
+  mood: SceneMood;
   /** Bleibende Zauberflächen (siehe areas.ts); Spieler sehen nur offene, ohne Werte. */
   areas?: SpellArea[];
 }
@@ -134,6 +140,8 @@ export interface Token {
   y: number;
   /** Größe in Rasterfeldern (1 = ein Feld). */
   size: number;
+  /** Höhe über dem Boden in Rasterfeldern (siehe height.ts); fehlt = am Boden. */
+  elevation?: number;
   hidden: boolean;
   ownerPlayerId: string | null;
   /** Lebenspunkte; null = kein Balken. Bei Spielern null, solange nicht freigegeben. */

@@ -67,6 +67,8 @@ export class Agent {
 
 /** WebSocket-Client, der alle Servernachrichten sammelt. */
 export class Client {
+  /** Alle offenen Verbindungen dieser Testdatei. */
+  private static connected = new Set<Client>();
   messages: ServerMessage[] = [];
   state!: Snapshot;
   /** Wird mit dem Schließcode erfüllt, sobald der Server die Verbindung beendet. */
@@ -81,6 +83,8 @@ export class Client {
       headers: { cookie: agent.cookieHeader },
     });
     c.closed = new Promise((resolve) => c.ws.once('close', (code) => resolve(code)));
+    Client.connected.add(c);
+    c.ws.once('close', () => Client.connected.delete(c));
     c.ws.on('message', (raw) => {
       const m = JSON.parse(String(raw)) as ServerMessage;
       c.messages.push(m);
@@ -124,7 +128,9 @@ export class Client {
   /** Gibt dem Server kurz Zeit und liefert alle bisher empfangenen Nachrichten seit `since`. */
   async settle(since: number, ms = 150): Promise<ServerMessage[]> {
     await new Promise((r) => setTimeout(r, ms));
-    await this.roundTrip();
+    // Runde 1: Server hat alles verarbeitet, auch von anderen Clients. Runde 2: Folgen sind zugestellt.
+    for (let round = 0; round < 2; round++)
+      await Promise.all([...Client.connected].map((c) => c.roundTrip()));
     return this.messages.slice(since);
   }
 

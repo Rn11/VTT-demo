@@ -47,7 +47,7 @@ export function MyVolume() {
   );
 }
 
-const CHANNEL_LABEL: Record<AudioChannelName, TextKey> = {
+export const CHANNEL_LABEL: Record<AudioChannelName, TextKey> = {
   music: 'channelMusic',
   ambience: 'channelAmbience',
 };

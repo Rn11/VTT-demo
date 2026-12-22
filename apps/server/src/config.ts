@@ -9,6 +9,8 @@ export interface Config {
   production: boolean;
   maxImageBytes: number;
   maxAudioBytes: number;
+  /** Animierte Karten/Figuren (WebM, MP4); unter der Grenze je Datei beim Import. */
+  maxVideoBytes: number;
   maxImportBytes: number;
   /** Welchen Proxys X-Forwarded-For geglaubt wird (Fastify trustProxy). */
   trustProxy: boolean | string[];
@@ -49,6 +51,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     production,
     maxImageBytes: 30 * 1024 * 1024,
     maxAudioBytes: 60 * 1024 * 1024,
+    maxVideoBytes: 60 * 1024 * 1024,
     maxImportBytes: 500 * 1024 * 1024,
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
     backup: backupOn

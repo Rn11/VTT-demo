@@ -82,6 +82,7 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await player.locator('.whisper-select').selectOption('gm');
   await player.locator('#chat-input').fill('Geheim');
   await dragToSlot(player, player.getByRole('button', { name: 'Senden', exact: true }), 5);
+  // Erst wenn das Makro liegt: Klick auf den leeren Platz öffnet sonst den Dialog.
   await expect(slot(player, 5)).toContainText('Geheim');
   await expect(log).toHaveCount(2);
   await player.locator('.whisper-select').selectOption('');
@@ -115,6 +116,8 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await gm.getByRole('tab', { name: 'Tabellen' }).click();
   await expect(gm.getByTestId('macro-slot')).toHaveCount(0);
   await dragToSlot(gm, gm.getByRole('button', { name: 'Verdeckt würfeln' }), 10);
+  // Erst wenn der Server den Platz gespeichert hat, wirkt die Taste.
+  await expect(slot(gm, 10)).toContainText('Wetter');
   await gm.getByRole('tab', { name: 'Protokoll' }).click();
   await gm.keyboard.press('Shift+Digit0');
   await expect(gm.getByTestId('table-result')).toContainText('Regen');

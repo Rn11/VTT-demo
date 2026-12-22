@@ -41,7 +41,7 @@ export interface Region {
   visible: boolean;
   /** Falle; Spieler sehen null. */
   trap: RegionTrap | null;
-  /** Teleport/Treppe: Ziel-Region derselben Szene; Spieler sehen null. */
+  /** Teleport/Treppe: Ziel-Region derselben Szene oder eines Stockwerks des Gebäudes; Spieler sehen null. */
   targetId: string | null;
   /** Ton-Zone: Audio-Datei und Lautstärke (0–1). */
   soundId: string | null;

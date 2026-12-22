@@ -66,6 +66,15 @@ Eine Szene ist eine Karte samt Figuren, Raster und Nebel. Ein Abenteuer kann meh
 
 Mit **Aus anderen Abenteuern** (im Abschnitt „Bilder“) übernimmst du Dateien aus deinen anderen Abenteuern, ohne sie neu hochzuladen.
 
+**Animierte Karten und Figuren:** Als Bild gehen auch Videos (WebM, MP4, bis 60 MB) und animierte WebP/GIF, z. B. für Wasser oder Feuer. Sie laufen in Schleife und ohne Ton; in der Bilderliste steht „animiert“ daran. Ein Standbild erscheint stattdessen:
+
+- für Spieler, solange auf der Szene Nebel oder tiefe Dunkelheit liegt (sonst verriete das Video die verdeckte Karte),
+- bei „Weniger Bewegung“ und bei Grafik „Niedrig“ (auch automatisch auf schwachen Geräten),
+- in Handouts und bei „Bild zeigen“,
+- bei WebP/GIF, wenn der Tisch ohne HTTPS läuft (außer `localhost`) oder der Browser es nicht kann. WebM läuft auch dann.
+
+Bewegte Dateien speichert der Server unverändert, samt Tonspur und Metadaten (bei Handyvideos z. B. der Aufnahmeort). Spieler können sie herunterladen.
+
 ### Raster und Maßstab
 
 Im Abschnitt „Karte: …“ der gewählten Szene:
@@ -115,6 +124,16 @@ Im **Protokoll** lesen Spieler nur, was Figuren auf ihrer Szene tun (Würfe, Ang
 Nachrichten der Spieler, freie Würfe ohne Figur, Rasten und Aufstiege erreichen weiter alle; du siehst alles. Das bleibt auch so,
 wenn die Gruppe wieder zusammen ist.
 
+### Stockwerke
+
+Ein Gebäude besteht aus gestapelten Szenen: Jedes Stockwerk hat eigene Karte, Wände, Nebel und Licht.
+
+1. Szene des Erdgeschosses wählen, unter **Stockwerke** auf **Stockwerk darüber** oder **Keller darunter** klicken. Raster und Dunkelheit werden übernommen, die Karte setzt du selbst. Eine vorhandene Szene hängst du mit **Als Stockwerk anhängen an …** an.
+2. Rechts auf der Karte wechselst du zwischen den Stockwerken; Farbpunkte zeigen, wer wo ist. **◩** lässt das Stockwerk darunter durchscheinen (nur für dich), praktisch zum Ausrichten von Treppen.
+3. Treppe: auf beiden Stockwerken eine [Region](#regionen) zeichnen und bei **Teleport/Treppe** die Region des anderen Stockwerks als Ziel wählen. Für beide Richtungen beide Regionen verknüpfen.
+
+Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
+
 ## Figuren (Tokens)
 
 ![Ausgewählte Figur mit Knopf „Bearbeiten“ unten rechts](bilder/figur-auswahl.webp)
@@ -154,6 +173,16 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 - **LP für Spieler sichtbar**: ohne Haken sehen Spieler den Balken nur bei eigenen Figuren; der Server schickt die Werte sonst nicht.
 - **Zustände** (vergiftet, bewusstlos, liegend, brennend, gesegnet, …): Symbol über der Figur, für alle sichtbar. Viele haben zusätzlich eine animierte Aura (z. B. grüne Blasen bei Gift, Funken bei Feuer, Sterne bei Betäubung); bei „Weniger Bewegung“ bleibt nur der farbige Schein. Unsichtbare Figuren erscheinen durchscheinend.
 - **Gesperrt**: Figur lässt sich nicht ziehen, auch nicht von dir (Schloss-Symbol). Zum Bewegen Haken entfernen.
+
+### Höhe
+
+**Höhe** hebt eine Figur über den Boden (Fliegen, Balkon) oder darunter (Grube), in der Einheit der Szene; **−**/**+** ändern um ein Feld. Über der Figur steht dann z. B. „▲ 9 m“. Spieler stellen die Höhe eigener Figuren selbst ein.
+
+- Reichweite und Nahkampf zählen den Höhenunterschied (der größere Wert aus waagerecht und senkrecht gilt).
+- Licht, Dunkelsicht und besondere Sinne reichen als Kugel: Eine Fackel zeigt kein Ziel hoch darüber.
+- Im Kampf kosten Steigen und Sinken Bewegung und können Gelegenheitsangriffe auslösen.
+- Wer über dem Boden ist, löst keine Bodenfallen aus und ignoriert schwieriges Gelände.
+- Wände haben keine Höhe: Auch fliegende Figuren sehen und ziehen nicht darüber hinweg.
 
 ### Wer darf Figuren ziehen
 
@@ -226,6 +255,8 @@ Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klic
 
 ![Szene „Stockfinster“ aus Sicht der Spielleitung: Die Heldin trägt eine Fackel](bilder/licht-sl.webp)
 
+Musik und Ambiente je Szene: [Stimmung](Musik-und-Geraeusche). Änderungen an Dunkelheit und Wetter blenden weich über.
+
 Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. **Magische Dunkelheit** setzt du unter **Zeichnen → Magische Dunkelheit** (Klick = 4,5 m, Ziehen = eigener Radius); du siehst sie halbdurchsichtig, Spieler fast schwarz. Sie hängt an der Konzentration des gewählten Sprechers, sonst entfernst du sie mit dem Radierer. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
 
 ### Wände
@@ -263,7 +294,7 @@ Wirkungen:
 
 - **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
 - **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Nur einmal auslösen** entschärft sie danach. Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
-- **Teleport/Treppe:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region (gleiche Karte).
+- **Teleport/Treppe:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region (gleiche Karte oder anderes [Stockwerk](#stockwerke)).
 - **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
 
 Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie.

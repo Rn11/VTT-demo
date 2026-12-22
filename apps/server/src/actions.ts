@@ -71,6 +71,8 @@ import {
   type Token,
   type Character,
   consumeHelp,
+  heightOf,
+  isAirborne,
   acAfterUpdate,
   ATTUNE_MAX,
   attunedCount,
@@ -79,7 +81,10 @@ import {
   REST_SECONDS,
   keepPrepared,
   withoutPrepKeys,
+  applyMood,
+  type SceneMood,
 } from '@vtt/shared';
+import { existingMood } from './sceneMood';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import {
@@ -108,6 +113,7 @@ import {
   opportunityThreats,
   overLimit,
   planMove,
+  planClimb,
 } from './movement';
 import { planSpend, type EconomyCtx } from './economy';
 import { planRelease } from './standard';
@@ -145,8 +151,16 @@ import { handlePin, type PinMessage } from './pins';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
+import {
+  handleRegion,
+  landOnRegions,
+  moveOrigin,
+  triggerRegions,
+  type RegionMessage,
+  type TriggerCtx,
+} from './regions';
+import { dissolveSingleFloor, handleFloor, moveToFloor, type FloorMessage } from './floors';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
-import { handleRegion, moveOrigin, triggerRegions, type RegionMessage } from './regions';
 import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage } from './stage';
 import { handleCompendium, type CompendiumMessage } from './compendium';
@@ -243,6 +257,12 @@ function saveAudio(ctx: Ctx, state: AudioState): void {
     .prepare('UPDATE adventures SET audio = ? WHERE id = ?')
     .run(JSON.stringify(state), ctx.adv.id);
   ctx.rooms.broadcastAudio(ctx.adv.id, state);
+}
+
+/** Ton einer Szene für alle abspielen; inzwischen gelöschte Titel werden übergangen. */
+function playMood(ctx: Ctx, mood: SceneMood): void {
+  const existing = existingMood(ctx.db, ctx.adv.id, mood);
+  saveAudio(ctx, applyMood(ctx.adv.audio, existing, Date.now()));
 }
 
 /**
@@ -528,6 +548,21 @@ function applyRider(ctx: Ctx, attackMsg: Message, rider: AttackRider, rng: Rng):
   if (updated) finishSaves(ctx, updated);
 }
 
+/** Auslösen von Regionen auf dieser Szene (Protokoll und Rettungswürfe als Spielleitung). */
+function regionTriggers(ctx: Ctx, sc: Scene): TriggerCtx {
+  return {
+    db: ctx.db,
+    rooms: ctx.rooms,
+    advId: ctx.adv.id,
+    // Szene der Region (SL kann auch auf einer Nebenszene einer aufgeteilten Gruppe ziehen).
+    activeSceneId: sc.id,
+    combat: ctx.adv.combat,
+    rng: (sides: number) => randomInt(1, sides + 1),
+    post: (m) => addMessage(ctx, m, true),
+    finishSaves: (u) => finishSaves(ctx, u),
+  };
+}
+
 /** Regionen auf dem Weg auslösen (Falle, Teleport); ein Teleport versetzt die Figur. */
 function enterRegions(
   ctx: Ctx,
@@ -536,25 +571,12 @@ function enterRegions(
   path: readonly { x: number; y: number }[],
 ): void {
   const { db, rooms, adv } = ctx;
-  const jump = triggerRegions(
-    {
-      db,
-      rooms,
-      advId: adv.id,
-      // Szene der Region (SL kann auch auf einer Nebenszene einer aufgeteilten Gruppe ziehen).
-      activeSceneId: sc.id,
-      combat: adv.combat,
-      rng: (sides: number) => randomInt(1, sides + 1),
-      post: (m) => addMessage(ctx, m, true),
-      finishSaves: (u) => finishSaves(ctx, u),
-    },
-    sc,
-    t,
-    path,
-  );
+  const jump = triggerRegions(regionTriggers(ctx, sc), sc, t, path);
   if (!jump) return;
-  update(db, 'tokens', t.id, jump);
-  rooms.broadcastEntity(adv.id, 'token', { ...t, ...jump });
+  const at = { x: jump.x, y: jump.y };
+  if (jump.scene.id !== sc.id) return moveToFloor({ db, rooms, advId: adv.id }, t, jump.scene, at);
+  update(db, 'tokens', t.id, at);
+  rooms.broadcastEntity(adv.id, 'token', { ...t, ...at });
 }
 
 /** So viele Protokolleinträge pro Abenteuer bleiben gespeichert (älteste fallen weg). */
@@ -649,12 +671,14 @@ function movesOf(
   db: Db,
   advId: string,
   msg: ClientMessage,
-): { id: string; path: { x: number; y: number }[] }[] {
+): { id: string; sceneId: string; path: { x: number; y: number }[] }[] {
   const moves =
     msg.type === 'token.moveMany' ? msg.moves : msg.type === 'token.move' && !msg.drag ? [msg] : [];
   return moves.flatMap(({ id, x, y, path }) => {
     const from = getOne(db, 'tokens', toToken, id, advId);
-    return from ? [{ id, path: [{ x: from.x, y: from.y }, ...(path ?? []), { x, y }] }] : [];
+    if (!from) return [];
+    const { sceneId } = from;
+    return [{ id, sceneId, path: [{ x: from.x, y: from.y }, ...(path ?? []), { x, y }] }];
   });
 }
 
@@ -663,7 +687,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
   if (msg.type === 'combat.start' || msg.type === 'combat.next')
     triggerAreas(db, rooms, conn, turnStartHits);
-  for (const { id, path } of moves) triggerAreas(db, rooms, conn, (c) => moveHits(c, id, path));
+  for (const { id, sceneId, path } of moves)
+    triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
 }
 
 /** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */
@@ -693,14 +718,24 @@ function checkPlayerRights(
   if (right && !adv.rights[right]) throw new ActionError('rightDisabled');
 }
 
-function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
+/** `groupScene`: Szene einer gemeinsam ziehenden Gruppe; gilt auch, wenn der Spieler einer Figur schon aufs nächste Stockwerk folgt. */
+function runAction(
+  db: Db,
+  rooms: Rooms,
+  conn: Conn,
+  msg: ClientMessage,
+  groupScene?: string | null,
+): void {
   const stored = getAdventure(db, conn.adventureId);
   if (!stored) return notFound('adventure');
   // Gruppe aufgeteilt: Für Spieler ist „aktive Szene“ immer die eigene (Rechte, Platzieren, Sicht).
   // SL handelt als Figur (`as` = Figur- oder Bogen-ID): Regeln gelten auf der Szene dieser Figur.
   const adv =
     conn.viewer.role === 'player'
-      ? { ...stored, activeSceneId: rooms.sceneOfPlayer(stored.id, conn.viewer.playerId) }
+      ? {
+          ...stored,
+          activeSceneId: groupScene ?? rooms.sceneOfPlayer(stored.id, conn.viewer.playerId),
+        }
       : { ...stored, activeSceneId: gmSceneOf(db, rooms, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
   if (conn.viewer.role === 'player') checkPlayerRights(adv, conn.viewer, msg);
@@ -894,6 +929,11 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
     return;
   }
 
+  if (msg.type.startsWith('floor.')) {
+    handleFloor({ db, rooms, advId, viewer: conn.viewer }, msg as FloorMessage);
+    return;
+  }
+
   if (msg.type.startsWith('time.')) {
     handleTime(conditionCtxOf(ctx), msg as TimeMessage);
     return;
@@ -1057,6 +1097,11 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
         weather: msg.weather,
         particles: msg.particles,
       };
+      if (msg.mood) {
+        for (const track of [msg.mood.music, msg.mood.ambience])
+          for (const a of track?.assetIds ?? []) requireAsset(ctx, a, 'audio');
+        fields.mood = JSON.stringify(msg.mood);
+      }
       if (msg.mapAssetId !== undefined) {
         fields.map_asset_id = msg.mapAssetId;
         if (msg.mapAssetId) {
@@ -1070,7 +1115,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       return;
     }
     case 'scene.delete': {
-      scene(msg.id);
+      const { level } = scene(msg.id);
       const tokenIds = (
         db.prepare('SELECT id FROM tokens WHERE scene_id = ?').all(msg.id) as { id: string }[]
       ).map((r) => String(r.id));
@@ -1096,6 +1141,7 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       for (const t of tokenIds) rooms.broadcastRemove(advId, 'token', t);
       for (const e of encounters) rooms.broadcastRemoveVisible(advId, 'encounter', e);
       rooms.broadcastRemove(advId, 'scene', msg.id);
+      dissolveSingleFloor({ db, rooms, advId }, level);
       if (adv.activeSceneId === msg.id) {
         const next = db
           .prepare('SELECT id FROM scenes WHERE adventure_id = ? ORDER BY sort LIMIT 1')
@@ -1155,8 +1201,13 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
       return;
     }
     case 'scene.activate': {
-      scene(msg.id);
+      const { mood } = scene(msg.id);
       setActiveScene(msg.id);
+      playMood(ctx, mood);
+      return;
+    }
+    case 'scene.mood': {
+      playMood(ctx, scene(msg.id).mood);
       return;
     }
 
@@ -1344,9 +1395,34 @@ function runAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
           addMessage(ctx, opportunityMessage(mctx, foe, moved), true);
       return;
     }
+    case 'token.elevate': {
+      const t = token(msg.id);
+      const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
+      if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
+      if (msg.elevation === heightOf(t)) return;
+      const sc = scene(t.sceneId);
+      // Im Kampf kosten Steigen und Sinken Bewegung wie eine waagerechte Strecke.
+      const mctx = { db, rooms, advId, combat: adv.combat, isGm };
+      const plan = planClimb(mctx, t, sc, msg.elevation);
+      const left = plan ? overLimit(mctx, plan) : null;
+      if (left !== null) throw new ActionError('movementExceeded', { left });
+      update(db, 'tokens', t.id, { elevation: msg.elevation });
+      const after = token(t.id);
+      rooms.broadcastEntity(advId, 'token', after);
+      const counted = plan && countMove(adv.combat, plan);
+      if (counted) commitCombat(counted);
+      if (isAirborne(t) && !isAirborne(after)) landOnRegions(regionTriggers(ctx, sc), sc, after);
+      if (!plan || !counted) return;
+      if (plan.combatant.disengage) return;
+      // Aus der Reichweite aufsteigen provoziert wie Weglaufen.
+      const to = { x: t.x, y: t.y, elevation: msg.elevation };
+      for (const foe of opportunityThreats(mctx, sc, t, t, to))
+        addMessage(ctx, opportunityMessage(mctx, foe, after), true);
+      return;
+    }
     case 'token.moveMany':
       moveMany({ db, rooms, conn, adv }, msg.moves, (m) =>
-        runAction(db, rooms, conn, { type: 'token.move', ...m }),
+        runAction(db, rooms, conn, { type: 'token.move', ...m }, adv.activeSceneId),
       );
       return;
     case 'token.paste': {

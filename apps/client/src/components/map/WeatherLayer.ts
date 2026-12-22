@@ -1,5 +1,6 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { qualityParams } from '../../lib/quality';
+import { SwapFade } from '../../lib/crossfade';
 import { particleAt, particleCount, type Weather } from './weather';
 
 /** Wetter etwas früher neu zeichnen als die `ambient`-Bildrate, damit kein Bild ausfällt. */
@@ -25,7 +26,7 @@ export class WeatherLayer {
   private g = new Graphics();
   private mist = new Container();
   private mistTex: Texture | null = null;
-  private weather: Weather = 'none';
+  private fade = new SwapFade<Weather>('none', 'none');
   private lastDraw = 0;
   private enabled = true;
   /** Bei reduzierter Bewegung: zuletzt gezeichnetes Standbild (Wetter + Größe). */
@@ -41,11 +42,18 @@ export class WeatherLayer {
     return this.enabled && this.weather !== 'none';
   }
 
-  set(weather: Weather, enabled: boolean): void {
+  /** Gerade gezeigtes Wetter; beim Wechsel erst noch das alte. */
+  private get weather(): Weather {
+    return this.fade.shown;
+  }
+
+  set(weather: Weather, enabled: boolean, now: number): void {
     this.enabled = enabled;
-    this.root.visible = weather !== 'none';
-    if (weather === this.weather) return;
-    this.weather = weather;
+    const before = this.weather;
+    this.fade.step(weather, now, !enabled);
+    this.root.alpha = this.fade.alpha;
+    this.root.visible = this.weather !== 'none';
+    if (before === this.weather) return;
     this.stillKey = '';
     this.g.clear();
     this.mist.removeChildren().forEach((c) => c.destroy());

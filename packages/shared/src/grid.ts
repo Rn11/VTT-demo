@@ -77,3 +77,22 @@ export function gridFromFrame(f: AlignFrame, type: GridType): GridPlacement | nu
   const o = normalizeOffset(type, f.size, at.x, at.y);
   return { gridSize: f.size, gridOffsetX: o.x, gridOffsetY: o.y };
 }
+
+/**
+ * Überträgt Kartenpunkte auf eine andere Karte, gleiches Feld über gleichem Feld (Stockwerke):
+ * Ziel = Punkt · scale + (x, y). Der Versatz ist nur bis auf ganze Felder bekannt, deshalb gilt
+ * die kleinste Verschiebung.
+ */
+export function gridTransfer(
+  from: GridPlacement,
+  to: GridPlacement & Pick<Scene, 'gridType'>,
+): { scale: number; x: number; y: number } {
+  const scale = to.gridSize / from.gridSize;
+  const period = gridPeriod(to.gridType, to.gridSize);
+  const nearest = (d: number, p: number) => round2(d - Math.round(d / p) * p);
+  return {
+    scale,
+    x: nearest(to.gridOffsetX - from.gridOffsetX * scale, period.x),
+    y: nearest(to.gridOffsetY - from.gridOffsetY * scale, period.y),
+  };
+}

@@ -1,8 +1,16 @@
 // Pixi ohne eval: nötig, weil die Content-Security-Policy kein 'unsafe-eval' erlaubt.
 import 'pixi.js/unsafe-eval';
 import { useEffect, useRef } from 'react';
-import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import {
+  Application,
+  Container,
+  Graphics,
+  Sprite,
+  type FederatedPointerEvent,
+  type Texture,
+} from 'pixi.js';
+import {
+  animationFormat,
   seesThrough,
   gridFromFrame,
   GRID_SIZE_MAX,
@@ -25,8 +33,10 @@ import {
   darkReach,
   inDarkZone,
   exhaustionLevel,
+  floorsOf,
 } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
+import { heightLabel } from '../lib/floors';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
 import { isBrushTool, shownSceneId, useGame, type GameState, type MapTool } from '../lib/store';
@@ -47,6 +57,7 @@ import { MeasureLayer, type PathBudget } from './map/MeasureLayer';
 import { meters, moveBudget } from '../lib/movement';
 import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
+import { AnimationPool } from './map/AnimationPool';
 import { PingLayer } from './map/PingLayer';
 import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
@@ -54,6 +65,8 @@ import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
 import { drawGrid } from './map/grid';
 import { GridAlignLayer } from './map/GridAlignLayer';
+import { FloorGhost } from './map/FloorGhost';
+import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
 import { copyTokens, pasteTokens } from '../lib/tokenClipboard';
 import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
@@ -68,8 +81,8 @@ import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
+import { stepDarkness, stepLight } from '../lib/lightFade';
 import { tokenRing } from '../lib/tokenRing';
-import { stepLight } from '../lib/lightFade';
 import { allowed, useAllowed, useSpectator } from '../lib/rights';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
@@ -80,6 +93,8 @@ const DROP_SETTLE_MS = 400;
 const DRAG_MIN_PX = 4;
 /** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
 const MAP_REFRESH_MS = 700;
+/** Größte Kantenlänge animierter Figuren (px). */
+const TOKEN_ANIMATION_EDGE = 512;
 
 /**
  * Kartenbild-URL. Spieler bekommen bei Nebel ein serverseitig vernebeltes Bild;
@@ -116,6 +131,7 @@ const baseUrl = (url: string) => url.split('?')[0];
 class MapRenderer {
   private world = new Container();
   private mapLayer = new Container();
+  private floorGhost = new FloorGhost();
   private grid = new Graphics();
   // Ausgewählte/überfahrene Figuren (voller Name) liegen oben.
   private tokenLayer = new Container({ sortableChildren: true });
@@ -149,6 +165,9 @@ class MapRenderer {
   private sceneKey = '';
   private sceneId: string | null = null;
   private mapAsset: string | null = null;
+  /** Gezeigtes Kartenbild und sein Standbild (animierte Karten tauschen die Textur). */
+  private mapSprite: { sprite: Sprite; still: Texture } | null = null;
+  private animations = new AnimationPool();
   private wantedUrl: string | null = null;
   private readyUrl: string | null = null;
   private urlTimer: ReturnType<typeof setTimeout> | undefined;
@@ -203,9 +222,13 @@ class MapRenderer {
   /** Gerade losgelassene Figuren: Server-Echos vom Ziehen eine Weile ignorieren. */
   private dropped: { ids: ReadonlySet<string>; until: number } | null = null;
 
+  /** Gezeigte Dunkelheit der Szene (zieht der Lichtstufe weich nach). */
+  private darkShown: { sceneId: string; value: number } | null = null;
+
   constructor(private app: Application) {
     this.world.addChild(
       this.mapLayer,
+      this.floorGhost.root,
       this.grid,
       this.regions.root,
       this.areas.root,
@@ -261,18 +284,49 @@ class MapRenderer {
       busy = v.tick(now, ticker.deltaMS) || busy;
     }
     busy = this.tickTrail(now) || busy;
+    this.tickAnimations(now);
     const fading = this.updateLighting(now, ticker.deltaMS);
     const casting = this.draw.layer.tickCasts(now);
     this.areas.follow((id) => this.tokens.get(id)?.root);
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
-    this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced);
+    this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced, now);
     this.weather.tick(now, this.app.screen.width, this.app.screen.height);
-    this.motes.set(scene?.particles ?? 'none', !useMotion.getState().reduced);
+    this.motes.set(scene?.particles ?? 'none', !useMotion.getState().reduced, now);
     const { width, height } = this.app.screen;
     this.motes.tick(now, width, height, this.world.position.x, this.world.position.y);
     reportFrame(ticker.deltaMS, this.ambient);
   };
+
+  /** Bewegte Karten und Figuren; Standbild bei „Weniger Bewegung“ und niedriger Grafik. */
+  private tickAnimations(now: number): void {
+    const s = this.state;
+    const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
+    const { animationEdge, ambientMs } = qualityParams();
+    const wanted = new Map<string, number>();
+    let mapId: string | null = null;
+    if (s && scene && animationEdge > 0 && !useMotion.getState().reduced) {
+      for (const id of this.tokens.keys()) {
+        const asset = s.tokens[id]?.assetId;
+        if (asset && animationFormat(asset))
+          wanted.set(asset, Math.min(animationEdge, TOKEN_ANIMATION_EDGE));
+      }
+      // Eingebrannter Nebel/Dunkelheit: Der Server gibt Spielern nur das Standbild.
+      const burned = s.me?.role === 'player' && (scene.fog.enabled || isDarkBurned(scene));
+      if (scene.mapAssetId && animationFormat(scene.mapAssetId) && !burned) {
+        mapId = scene.mapAssetId;
+        wanted.set(mapId, Math.min(animationEdge, mapTextureLimit()));
+      }
+    }
+    this.animations.tick(wanted, now, ambientMs, (textureOf) => {
+      for (const v of this.tokens.values()) v.setAnimated(textureOf);
+      const map = this.mapSprite;
+      const tex = map && (textureOf(mapId) ?? map.still);
+      if (!scene || !map || !tex || map.sprite.texture === tex) return;
+      map.sprite.texture = tex;
+      map.sprite.setSize(scene.mapWidth, scene.mapHeight);
+    });
+  }
 
   /** Laufende Figuren (gezogen oder gleitend) hinterlassen Fußspuren. */
   private tickTrail(now: number): boolean {
@@ -346,7 +400,12 @@ class MapRenderer {
       q.ambientMs,
       sceneExplored(s, scene),
     );
-    return fading;
+    // Lichtstufe geändert: weich nachziehen. Szenenwechsel springt (dort blendet der Vorhang).
+    const known = this.darkShown?.sceneId === scene.id ? this.darkShown.value : undefined;
+    const dark = stepDarkness(known, scene.darkness, dtMs, reduced);
+    this.darkShown = { sceneId: scene.id, value: dark.shown };
+    this.lighting.showDarkness(dark.shown, s.me?.role === 'gm');
+    return fading || dark.busy;
   }
 
   render(s: GameState): void {
@@ -369,6 +428,7 @@ class MapRenderer {
       this.drawScene(scene, url, aligning);
       if (first) this.fit(scene);
     }
+    this.floorGhost.sync(this.ghostScene(s, scene), scene);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.areas.sync(scene, Object.values(s.tokens));
@@ -404,6 +464,13 @@ class MapRenderer {
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
   }
 
+  /** SL: Szene des Stockwerks darunter, wenn sie durchscheinen soll. */
+  private ghostScene(s: GameState, scene: Scene): Scene | null {
+    if (!s.floorGhost || s.me?.role !== 'gm') return null;
+    const floors = floorsOf(Object.values(s.scenes), scene);
+    return floors[floors.findIndex((f) => f.id === scene.id) + 1] ?? null;
+  }
+
   /**
    * Neuer Nebel-/Lichtstand derselben Karte höchstens alle MAP_REFRESH_MS laden: Beim Ziehen einer
    * Lichtfigur ändert er sich alle 80 ms, jedes Mal ein neues Bild vom Server wäre zu viel.
@@ -437,12 +504,14 @@ class MapRenderer {
   private clearScene(): void {
     this.sceneKey = '';
     this.mapAsset = null;
+    this.mapSprite = null;
     clearTimeout(this.urlTimer);
     this.urlTimer = undefined;
     this.tokensShown = null;
     this.sceneId = null;
     this.trail.clear();
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
+    this.floorGhost.sync(null, null);
     this.grid.clear();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
@@ -468,6 +537,7 @@ class MapRenderer {
       this.mapAsset = url;
       // Neuer Nebelstand derselben Karte: altes Bild stehen lassen, bis das neue geladen ist.
       if (!sameImage) {
+        this.mapSprite = null;
         this.mapLayer.removeChildren().forEach((c) => c.destroy());
         this.mapLayer.addChild(new Graphics().rect(0, 0, w, h).fill('#3a332b'));
       }
@@ -479,6 +549,7 @@ class MapRenderer {
           sprite.height = h;
           if (sameImage) this.mapLayer.removeChildren(1).forEach((c) => c.destroy());
           this.mapLayer.addChild(sprite);
+          this.mapSprite = { sprite, still: tex };
           if (previous && previous !== url && previous.includes('?f=')) dropTexture(previous);
         });
       }
@@ -514,6 +585,7 @@ class MapRenderer {
         onTurn,
         animate,
         motion: !useMotion.getState().reduced,
+        height: heightLabel(tok, scene),
         exhaustion: tok.characterId ? exhaustionLevel(s.characters[tok.characterId]?.values) : 0,
       });
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
@@ -1195,6 +1267,7 @@ class MapRenderer {
       this.lighting.animated ||
       this.weather.animated ||
       this.motes.animated ||
+      this.animations.animated ||
       [...this.tokens.values()].some((v) => v.pulsing)
     );
   }
@@ -1212,6 +1285,7 @@ class MapRenderer {
     window.removeEventListener('keydown', this.onKey);
     this.fog.destroy();
     this.lighting.destroy();
+    this.floorGhost.destroy();
     this.walls.destroy();
     this.doors.destroy();
     this.areas.destroy();
@@ -1235,6 +1309,7 @@ class MapRenderer {
     for (const r of this.remoteRulers.values()) r.destroy();
     for (const v of this.tokens.values()) v.destroy();
     this.tokens.clear();
+    this.animations.destroy();
   }
 }
 
@@ -1383,6 +1458,7 @@ export function MapView() {
         <InitiativeBar />
         <MonsterTurn />
       </div>
+      {scene && isGm && <FloorBar scene={scene} />}
       <LegendaryBar />
       <SelectedTokenChip />
       {scene && <PinPanel scene={scene} isGm={isGm} />}

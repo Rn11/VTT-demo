@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Scene } from './types';
 import type { Footprint } from './advantage';
+import { heightCells } from './height';
 
 /**
  * Nah- und Fernkampf (D&D 5e). Reichweiten in Metern: `melee` = Reichweite im Nahkampf,
@@ -107,10 +108,11 @@ export function metersPerCell(scene: Pick<Scene, 'gridDistance' | 'gridUnit'>): 
   return MELEE_REACH;
 }
 
-/** Abstand von Rand zu Rand in Feldern (direkt daneben = 1, Diagonale zählt wie gerade). */
+/** Abstand von Rand zu Rand in Feldern (direkt daneben = 1, Diagonale und Höhe zählen wie gerade). */
 export function cellsBetween(a: Footprint, b: Footprint, gridSize: number): number {
   const center = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / gridSize;
-  return Math.max(1, Math.round(center - (a.size + b.size) / 2 + 1));
+  const flat = center - (a.size + b.size) / 2 + 1;
+  return Math.max(1, Math.round(Math.max(flat, heightCells(a, b))));
 }
 
 /** Urteil über einen Angriff auf ein Ziel in `dist` Metern. */

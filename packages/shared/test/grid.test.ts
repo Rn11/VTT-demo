@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   alignFrame,
   gridFromFrame,
+  gridTransfer,
   hexRadius,
   measure,
   normalizeOffset,
@@ -85,6 +86,18 @@ describe('Raster aus Rahmen', () => {
     const f = (d: number) => alignFrame({ x: 0, y: 0 }, { x: d, y: d }, 1, 'square');
     expect(gridFromFrame(f(4), 'square')).toBeNull();
     expect(gridFromFrame(f(600), 'square')).toBeNull();
+  });
+});
+
+describe('gridTransfer', () => {
+  it('legt gleiche Felder übereinander, auch bei anderer Größe', () => {
+    const to = grid({ gridSize: 140, gridOffsetX: 30 });
+    expect(gridTransfer(grid({ gridOffsetX: 10 }), to)).toEqual({ scale: 2, x: 10, y: 0 });
+  });
+
+  it('nimmt die kleinste Verschiebung statt fast eines ganzen Feldes', () => {
+    const t = gridTransfer(grid({ gridOffsetX: 68 }), grid({ gridOffsetX: 2 }));
+    expect(t).toEqual({ scale: 1, x: 4, y: 0 });
   });
 });
 

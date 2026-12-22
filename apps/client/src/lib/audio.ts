@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { AUDIO_CHANNELS, type AudioChannel, type AudioChannelName } from '@vtt/shared';
 import { assetUrl } from './api';
+import { fadeDone, fadeValue, type Fade } from './crossfade';
 import { send } from './socket';
 import { useGame } from './store';
 import { startRegionSound } from './regionSound';
@@ -11,6 +12,8 @@ import { startRegionSound } from './regionSound';
  */
 
 const VOLUME_KEY = 'vtt.volume';
+/** Takt der Lautstärkeblende. */
+const FADE_STEP_MS = 50;
 
 function loadVolume(): number {
   try {
@@ -38,13 +41,13 @@ export const useSound = create<SoundState>((set) => ({
   enable() {
     set({ enabled: true, blocked: false });
     // Ein leerer Abspielversuch im Klick-Ereignis schaltet Audio für die Seite frei.
-    for (const p of Object.values(players)) {
-      p.el.muted = true;
-      void p.el
+    for (const { el } of Object.values(players).flatMap((p) => p.decks)) {
+      el.muted = true;
+      void el
         .play()
         .catch(() => undefined)
         .finally(() => {
-          p.el.muted = false;
+          el.muted = false;
           sync();
         });
     }
@@ -59,53 +62,138 @@ export const useSound = create<SoundState>((set) => ({
   },
 }));
 
-/** Ein Audio-Element pro Spur; Musik und Ambiente laufen gleichzeitig. */
-class ChannelPlayer {
+/** Ein Audio-Element mit eigener Blende. */
+class Deck {
   readonly el = new Audio();
-  private currentAsset: string | null = null;
+  asset: string | null = null;
+  /** Spurlautstärke × eigener Regler, ohne Blende. */
+  level = 0;
+  private fade: Fade = { from: 0, to: 0, start: 0 };
+
+  constructor() {
+    this.el.preload = 'auto';
+  }
+
+  load(asset: string): void {
+    this.asset = asset;
+    this.el.src = assetUrl(asset);
+  }
+
+  fadeTo(to: number, now: number, instant = false): void {
+    this.fade = { from: instant ? to : fadeValue(this.fade, now), to, start: now };
+    this.apply(now);
+  }
+
+  /** Lautstärke setzen; true = Blende läuft noch. Ausgeblendetes hält an. */
+  apply(now: number): boolean {
+    this.el.volume = Math.min(1, this.level * fadeValue(this.fade, now));
+    if (!fadeDone(this.fade, now)) return true;
+    if (this.fade.to === 0) this.unload();
+    return false;
+  }
+
+  unload(): void {
+    this.el.pause();
+    this.asset = null;
+    this.el.removeAttribute('src');
+  }
+}
+
+/**
+ * Zwei Decks pro Spur: Beim Titelwechsel (z. B. Szenen-Stimmung) blendet das alte aus,
+ * während das neue einblendet. Musik und Ambiente laufen gleichzeitig.
+ */
+class ChannelPlayer {
+  readonly decks: readonly [Deck, Deck] = [new Deck(), new Deck()];
+  private active = 0;
   private ch: AudioChannel | null = null;
+  /** Zuletzt verlangter Titel (null = Stille). */
+  private playingAsset: string | null = null;
+  private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor(private readonly name: AudioChannelName) {
-    this.el.preload = 'auto';
-    this.el.addEventListener('loadedmetadata', sync);
-    this.el.addEventListener('ended', () => this.onEnded());
+    for (const deck of this.decks) {
+      deck.el.addEventListener('loadedmetadata', sync);
+      deck.el.addEventListener('ended', () => this.onEnded(deck));
+    }
+  }
+
+  private get deck(): Deck {
+    return this.decks[this.active]!;
   }
 
   /** Playlist: Spielleitung meldet das Ende, Server schaltet weiter (für alle gleich). */
-  private onEnded(): void {
+  private onEnded(deck: Deck): void {
     const ch = this.ch;
-    if (!ch || ch.playlist.length === 0 || useGame.getState().me?.role !== 'gm') return;
+    if (deck !== this.deck || !ch || ch.playlist.length === 0) return;
+    if (useGame.getState().me?.role !== 'gm') return;
     send({ type: 'audio.next', channel: this.name, from: ch.index });
   }
 
   private targetPosition(ch: AudioChannel, repeat: boolean): number {
     const now = Date.now() + useGame.getState().serverOffset;
     let pos = ch.playing ? ch.position + (now - ch.anchor) / 1000 : ch.position;
-    const d = this.el.duration;
+    const d = this.deck.el.duration;
     if (Number.isFinite(d) && d > 0) pos = repeat ? pos % d : Math.min(pos, d);
     return Math.max(0, pos);
   }
 
+  private runFades(): void {
+    if (this.timer !== undefined) return;
+    this.timer = setInterval(() => {
+      const now = performance.now();
+      const busy = this.decks.map((d) => d.apply(now)).some(Boolean);
+      if (busy) return;
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }, FADE_STEP_MS);
+  }
+
+  /** Auf einen anderen Titel (oder Stille) wechseln. */
+  private change(asset: string | null): void {
+    const now = performance.now();
+    const old = this.deck;
+    // Titel zu Ende oder angehalten: nichts auszublenden, der nächste setzt voll ein.
+    const audible = !old.el.paused && !old.el.ended;
+    const followsOn = old.asset !== null && !audible;
+    if (audible) old.fadeTo(0, now);
+    else old.unload();
+    if (asset !== null) {
+      this.active = 1 - this.active;
+      this.deck.fadeTo(0, now, true);
+      this.deck.load(asset);
+      this.deck.fadeTo(1, now, followsOn);
+    }
+    this.runFades();
+  }
+
   stop(): void {
-    this.el.pause();
-    this.currentAsset = null;
-    this.el.removeAttribute('src');
+    clearInterval(this.timer);
+    this.timer = undefined;
+    this.playingAsset = null;
+    for (const d of this.decks) d.unload();
   }
 
   sync(ch: AudioChannel | undefined, enabled: boolean, volume: number): void {
     this.ch = ch ?? null;
-    if (!ch || !ch.assetId) {
-      this.stop();
+    const asset = ch?.assetId ?? null;
+    if (this.playingAsset !== asset) {
+      this.playingAsset = asset;
+      this.change(asset);
+    }
+    const other = this.decks[1 - this.active]!;
+    if (!enabled || (asset !== null && !ch?.playing)) this.decks.forEach((d) => d.el.pause());
+    else if (other.asset === null) other.el.pause();
+    if (!ch || asset === null) {
+      if (this.deck.asset === null) this.deck.el.pause();
       return;
     }
-    const el = this.el;
-    if (this.currentAsset !== ch.assetId) {
-      this.currentAsset = ch.assetId;
-      el.src = assetUrl(ch.assetId);
-    }
+    const deck = this.deck;
+    const el = deck.el;
     const repeat = ch.loop && ch.playlist.length === 0;
     el.loop = repeat;
-    el.volume = Math.min(1, ch.volume * volume);
+    deck.level = ch.volume * volume;
+    deck.apply(performance.now());
     if (!ch.playing || !enabled) {
       el.pause();
       if (!ch.playing && el.readyState > 0) el.currentTime = this.targetPosition(ch, repeat);
@@ -118,7 +206,12 @@ class ChannelPlayer {
       return;
     }
     if (el.readyState > 0 && Math.abs(el.currentTime - pos) > 0.75) el.currentTime = pos;
-    if (el.paused) el.play().catch(() => useSound.setState({ blocked: true }));
+    if (el.paused)
+      el.play().catch((e: unknown) => {
+        // Abbruch durch Titelwechsel ist keine Sperre des Browsers.
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+        useSound.setState({ blocked: true });
+      });
   }
 }
 

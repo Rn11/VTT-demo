@@ -282,8 +282,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Spieler-Szene (`splitVisibilityContext`). Szene aktivieren holt alle zurück. SL-Aktionen „als Figur“ gelten
     auf deren Szene; Kampfleiste bleibt eine für alle. Protokoll je Szene getrennt
     (Empfängerkreis je Eintrag, `audience.ts`); Gespräch und freie Würfe erreichen alle.
-94. **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild
+94. ✓ **[+] Szenen-Stimmung:** Szene bringt Musik, Ambiente, Wetter und Lichtstufe mit; Aktivieren blendet Ton und Bild
     weich über. (Alchemy Moods, Foundry Szenen-Playlist)
+    Umgesetzt: `scenes.mood` je Spur „weiterlaufen lassen“, Stille oder Titel/Playlist mit Lautstärke (nur SL sieht es),
+    „Laufenden Ton übernehmen“, „Jetzt für alle abspielen“. Titel, Wetter, Teilchen und Lichtstufe blenden weich.
+    Offen: Ton bleibt bei aufgeteilter Gruppe für alle gleich.
 95. ✓ **[+] Makroleiste:** Leiste unten für Schnellwürfe, Chat-Befehle, Zufallstabellen und Proben per Ziehen,
     Tasten Umschalt+1–0, je Spieler gespeichert. (Foundry Hotbar, Roll20 Macro Bar)
     Umgesetzt: zehn Plätze je Person (`macro_bars`, nur für sie selbst sichtbar), belegen per Ziehen oder Dialog, tauschen
@@ -299,8 +302,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Umgesetzt: Zuschnitt im Browser (auch für vorhandene Bilder, max. 512 px), Feld `stance` je Figur (Ring:
     Besitzer > Haltung > eigene Farbe), Begegnungen setzen „Feind“, Farblinie im Zug-Ring. Offen: Spieler laden
     selbst ein Porträt hoch.
-98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
+98. ✓ **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
     Szenen mit Stockwerken, obere Ebene blendet aus. (Foundry v14 Scene Levels, TaleSpire)
+    Umgesetzt: Höhe je Figur (zählt bei Reichweite, Nahkampf, Licht, Sinnen; Steigen kostet im Kampf Bewegung),
+    Stockwerke als gestapelte Szenen mit Umschalter, Treppen per Teleport-Region, Spieler folgt seiner Figur. Offen:
+    Wände haben keine Höhe (Drüberfliegen), kein Blick von oben auf das Stockwerk darunter für Spieler.
 99. ✓ **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
     Rolle „Zuschauer“ (nur sehen, z. B. für Stream/Bildschirm am Tisch). (Owlbear Rodeo, Foundry Benutzerrechte)
     Umgesetzt: Schalter im Reiter „Spieler“ (für alle Spieler, `adventures.player_rights`); Zuschauer per Haken beim
@@ -310,8 +316,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
       Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
       Umgesetzt: „Statistik“ im Protokoll (letzte Sitzung/gesamt, W20 und W100, je Betrachter gefiltert), „Sitzung
       zusammenfassen“ im Tagebuch nur aus öffentlichen Einträgen; Sitzung = Protokoll bis zur letzten Pause über 6 Std.
-101.  **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
+101.  ✓ **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
       Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
+      Umgesetzt: WebM, MP4, animiertes WebP/GIF (Videos bis 60 MB, ohne Ton), höchstens 20 Bilder/s. Standbild bei
+      „Weniger Bewegung“, Grafik „Niedrig“ und für Spieler unter Nebel/tiefer Dunkelheit. WebP/GIF bewegen sich nur
+      über HTTPS oder localhost (WebCodecs). Offen: Handouts und Bühne zeigen das Standbild.
 102.  ✓ **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
       Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
       Umgesetzt: ein Termin je Abenteuer im Reiter „Gruppe“ (Beginn, Dauer, Titel, Hinweis), Zusage/Vielleicht/Absage,
@@ -320,5 +329,102 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
 
 Bewusst nicht übernommen: Marktplatz/Bezahlinhalte, Video-/Sprachchat, 3D-Tisch (TaleSpire), Fremd-Erweiterungen
 zur Laufzeit (kein externer Server).
+
+## Phase 7: Zweite Runde Abgleich mit anderen VTTs (Recherche 2026-12-21)
+
+Abgeglichen mit Foundry VTT v14, Roll20 (Änderungen 2026), Owlbear Rodeo 2.4 samt Erweiterungen und D&D Beyond Maps,
+dazu die offenen Punkte aus Phase 6. Reihenfolge = Nutzen am Tisch. Je Punkt ein kurzer Thread und eine PR.
+In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel siehe „Parallel bauen“).
+
+103. ✓ **[+] Karte am Raster ausrichten:** Rasterversatz (x/y) je Szene; Assistent: ein Feld auf dem Kartenbild aufziehen,
+     Größe und Versatz werden berechnet, danach fein nachstellen. Einrasten, Nebel, Messen und Bewegung rechnen mit
+     Versatz; Migration mit Versatz 0. (Roll20 Align to Grid, Owlbear Map Alignment) `KA` `SZ`
+     Umgesetzt: „Raster ausrichten“ im Reiter „Szene“ (1–10 Felder je Seite umranden, Hex eine Zeile), Nachstellen mit
+     −/+, krumme Feldgrößen (69,8). Offen: automatische Rastererkennung.
+104. **[+] Spieleransicht für die SL:** „Ansicht von …“ zeigt der SL Karte, Protokoll und Handouts genau so, wie der Server
+     sie für diesen Spieler filtert; nur lesen, deutlicher Rahmen, Ende per Klick. (Roll20 Player View) `SI`
+105. **[+] Spiel anhalten:** SL hält die Bewegung der Spielerfiguren an (Knopf, `/pause`), alle sehen „Pause“; Würfeln und
+     Chat gehen weiter, Server lehnt Züge ab. (Roll20 Pause Movement, Foundry, Owlbear Short Rest!) `SP` `FI`
+106. **[+] Weitere Flächenformen:** bleibende Zauberflächen auch als Kegel, Linie und Würfel (Feuerwand, Windwand), Treffer
+     je Feld wie bei Kegel/Explosion. (offen aus #88, Foundry Template Regions) `RE` `KA`
+107. **[+] Szene kopieren:** Szene samt Raster, Wänden, Türen, Regionen, Pins und auf Wunsch NSC duplizieren; dazu ganzes
+     Abenteuer als Vorlage kopieren (ohne Spieler und Protokoll). (Foundry, Roll20) `SZ` `EX`
+108. **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
+     als Wand); verschlossene Tür öffnet nur die SL; Fenster lässt Sicht und Licht durch, Bewegung nicht. (Foundry) `KA` `SI`
+109. **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
+     „überrascht“ (D&D 5e: keine Bewegung/Aktion im ersten Zug, Reaktion erst danach), optional Zug-Timer als Anzeige.
+     (Fantasy Grounds, Owlbear Ticker!) `KF`
+110. **[+] Suche und Ordner:** ein Suchfeld (Strg+K) über Szenen, Bögen, Handouts, Notizen, Tabellen und Kompendium, springt
+     zum Treffer; Ordner für Handouts und Notizen. Spieler finden nur, was ihr Client ohnehin kennt. (Foundry) `LI`
+111. **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,
+     Auslöser „Zugende“ je Fläche wählbar. Nach #106. (offen aus #88) `RE` `KF`
+112. **[+] Rechte je Spieler:** Schalter aus #99 zusätzlich je Person: wie Gruppe / erlaubt / gesperrt. (offen aus #99,
+     Owlbear Rodeo) `SP`
+113. **[+] Kontextmenü und Einfügen per Touch:** langes Drücken auf Figur oder Karte öffnet das Menü: Kopieren, Einfügen
+     hier, Auswahl erweitern, Ping. (offen aus #96) `KA`
+114. **[+] Texte formatieren:** Handouts, Notizen, Pins und Tagebuch zeigen Überschriften, Listen, fett/kursiv, Tabellen
+     (Markdown, kein rohes HTML) und SL-Vorlesekästen. (Foundry-Editor) `LI`
+115. **[+] Beute auf der Karte:** Truhe oder besiegter NSC als Beutehaufen, SL gibt frei, Spieler nehmen in den Bogen; Kampfbeute
+     und Münzen wahlweise direkt in die Gruppenkasse. (Owlbear Loot!, offen aus #91) `GR` `FI`
+116. **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),
+     Restzeit an der Figur, Verbrauch aus dem Inventar, Hinweis kurz vor Ende. Nach #105. (Owlbear Shadow Crawler) `FI`
+117. **[+] Würfel für mehr Systeme:** explodierende Würfel (`3W6!`), Erfolge zählen (`6W10>=8`), Wiederwurf (`2W6r1`), Klammern
+     samt 3D-Würfel, Statistik und Hilfe im Würfelfeld. (Foundry, Roll20, Dice+) `WÜ`
+118. **[+] Makros und Export vervollständigen:** Makros beachten Vorteil/Nachteil; Export/Import nimmt die Makroleiste der SL und
+     laufende Flächen mit (Spielerleisten nicht, Spieler sind nicht Teil der ZIP). (offen aus #88, #95) `MA` `EX`
+119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
+     darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
+120. **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
+     Zustand mit Dauer, Falle einmalig oder wiederkehrend. (offen aus #87) `RE`
+121. **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
+     Text/CSV, Ergebnis mit Bild. (Roll20, Foundry) `TA` `EX`
+122. **[+] Klangbrett und Ton je Teilgruppe:** Kacheln für Geräusche mit Lautstärke, Farbe und Taste; bei aufgeteilter Gruppe
+     hört jeder den Ton seiner Szene. Nach #94. (Owlbear DJinni, offen aus #94) `AU`
+123. **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und
+     Anzahl, SL kann es entfernen. Mit `security-reviewer`. (offen aus #97) `FI` `BO`
+124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
+     bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
+125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
+     gezeichnet, unter 1 s, abschaltbar, aus bei „Weniger Bewegung“. (Owlbear Embers, Foundry Sequencer) `KA`
+126. **[+] PDF als Handout:** PDF hochladen, seitenweise zeigen (auch auf der Bühne), Betrachter lokal mitgeliefert und nur bei
+     Bedarf geladen. Mit `security-reviewer`. (Owlbear PDF!, Foundry) `LI`
+127. **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
+     man das Stockwerk darunter. Nach #98. (offen aus #98, Foundry Wall Height) `KA` `SI`
+128. **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler
+     freigebbar. (Owlbear Calendar!) `ZT` `EX`
+129. **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
+     (Owlbear Prefabs) `KA` `EX`
+130. **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,
+     Export und Einladen, jederzeit entziehbar. Mit `security-reviewer`, nach #112. (Roll20 Invite as GM) `SP` `SI`
+131. **[+] Terminserie und Abstimmung:** wiederkehrender Termin (jede/jede zweite Woche), bis zu fünf Vorschläge zur Abstimmung,
+     SL übernimmt den besten. (offen aus #102) `GR`
+132. **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+
+### Parallel bauen
+
+Gleiches Kürzel = gleiche Dateien, nicht gleichzeitig bauen.
+
+- `KA` Karte (`MapView.tsx`, `components/map/`) · `SZ` Szenen (`ScenePanel.tsx`) · `SI` Sichtbarkeit (`visibility.ts`, `sight.ts`,
+  `rooms.ts`) · `FI` Figuren (`token.*` in `actions.ts`, `movement.ts`) · `RE` Flächen und Regionen (`areas.ts`, `regions.ts`)
+- `KF` Kampf (`combat.ts`, `CombatPanel.tsx`) · `SP` Spieler und Rechte (`rights.ts`, `PlayersPanel.tsx`) · `LI` Handouts, Notizen,
+  Tagebuch · `GR` Gruppe (`party.ts`, `rewards.ts`, `schedule.ts`) · `BO` Bogen (`SheetArea.tsx`) · `EX` Export (`exporter.ts`)
+- `WÜ` Würfel (`dice.ts`) · `MA` Makros (`macros.ts`) · `TA` Tabellen (`tables.ts`) · `AU` Ton (`audio.ts`) · `ZT` Spielzeit
+  (`gametime.ts`)
+
+Vorschlag in Wellen (höchstens fünf Threads, innerhalb einer Welle kein Kürzel doppelt):
+
+1. #103, #104, #105, #109, #110
+2. #106, #107, #112, #114, #117
+3. #108, #111, #115, #118, #122
+4. #113, #116, #120, #121, #126
+5. #119, #123, #128, #130, #131
+6. #124, #125, #132
+7. #127, danach #129
+
+Fast jeder Punkt ergänzt `protocol.ts`, `db.ts` (Migration) und `i18n/de.ts` + `en.ts`: beim Zusammenführen beide Seiten behalten.
+Fahrplan: jeder Thread ändert nur seinen eigenen Punkt.
+
+Weiter bewusst nicht: Marktplatz, Sprach-/Videochat, 3D-Tisch, Fremd-Erweiterungen, Bluetooth-Würfel, Import von fremden
+Bogen-Diensten (externer Server).
 
 ## Später / offen
