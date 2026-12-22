@@ -111,7 +111,7 @@ function TableEditor({ table }: { table: RollTable }) {
         <DiceField table={table} />
         {count > 0 && <TableImages table={table} />}
         <div className="row">
-          <span className="muted grow nowrap">{t('tableCount', { n: count })}</span>
+          <span className="muted grow nowrap table-count">{t('tableCount', { n: count })}</span>
           <button
             type="button"
             className="small"
