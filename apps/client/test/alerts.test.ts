@@ -13,6 +13,7 @@ function state(over: Record<string, unknown> = {}): GameState {
     characters: { hero: HERO, other: OTHER },
     tokens: { t1: { id: 't1', characterId: 'hero', ownerPlayerId: null } },
     messages: [],
+    offers: [],
     ...over,
   } as unknown as GameState;
 }
@@ -71,8 +72,26 @@ describe('openAlerts', () => {
     expect(keys(state({ messages: [save('t1', true)] }))).toEqual([]);
   });
 
+  it('meldet Angebote an eigene Charaktere, eigene Angebote nicht', () => {
+    const offer = (fromId: string, toId: string) => ({
+      id: 'o',
+      fromId,
+      toId,
+      name: 'Seil',
+      qty: 2,
+    });
+    const [open] = openAlerts(state({ offers: [offer('other', 'hero')] }));
+    expect(open).toMatchObject({ key: 'offer:o', kind: 'offer' });
+    expect(open!.text).toContain('2× Seil');
+    expect(keys(state({ offers: [offer('hero', 'other')] }))).toEqual([]);
+  });
+
   it('lässt Spielleitung, Zuschauer und Spieleransicht in Ruhe', () => {
-    const busy = { combat: fight('a'), messages: [check('hero')] };
+    const busy = {
+      combat: fight('a'),
+      messages: [check('hero')],
+      offers: [{ id: 'o', toId: 'hero' }],
+    };
     for (const me of [
       { role: 'gm', playerId: null },
       { role: 'player', playerId: 'p1', spectator: true },

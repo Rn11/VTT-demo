@@ -3,7 +3,8 @@ import { useAlertToasts } from '../lib/alertCenter';
 import { logEntryId, type Alert } from '../lib/alerts';
 import { useGame } from '../lib/store';
 
-const SHOW_MS = { turn: 6000, roll: 15_000 } as const;
+const ICON = { turn: '⚔', roll: '🎲', offer: '🎁' } as const;
+const SHOW_MS = { turn: 6000, roll: 15_000, offer: 15_000 } as const;
 
 const onVisibility = (cb: () => void) => {
   document.addEventListener('visibilitychange', cb);
@@ -23,6 +24,7 @@ function AlertToast({ alert }: { alert: Alert }) {
   }, [key, kind, dismiss, hidden]);
   const open = () => {
     dismiss(key);
+    if (kind === 'offer') return setTab('party');
     if (!messageId) return;
     // Gewürfelt wird im Protokoll; am Handy liegt es unter der Karte.
     setTab('log');
@@ -32,12 +34,12 @@ function AlertToast({ alert }: { alert: Alert }) {
   };
   return (
     <button type="button" className="toast alert" onClick={open}>
-      {kind === 'roll' ? '🎲' : '⚔'} {text}
+      {ICON[kind]} {text}
     </button>
   );
 }
 
-/** „Du bist am Zug“, „Probe offen“: kurz eingeblendet, Tippen führt zum Würfelknopf. */
+/** „Du bist am Zug“, „Probe offen“: kurz eingeblendet, „Angebot“; Tippen führt zum Würfelknopf bzw. zur Gruppe. */
 export function AlertToasts() {
   const items = useAlertToasts((s) => s.items);
   return (

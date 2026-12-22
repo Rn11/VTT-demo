@@ -49,6 +49,7 @@ import {
   type SceneAudioMap,
   type SoundTile,
   type PartyStash,
+  type ItemOffer,
   type Session,
   type SessionPoll,
 } from '@vtt/shared';
@@ -173,6 +174,8 @@ export interface GameState {
   calendar: CalendarData | null;
   /** Gruppenkasse und Gruppeninventar. */
   party: PartyStash;
+  /** Offene Angebote (eigene, als Geber oder Empfänger). */
+  offers: ItemOffer[];
   /** Nächste Sitzung mit Zu-/Absagen. */
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
@@ -360,6 +363,7 @@ const empty = {
   time: null,
   calendar: null,
   party: EMPTY_PARTY,
+  offers: [],
   schedule: null,
   sessionPoll: null,
   macros: EMPTY_MACROS,
@@ -485,6 +489,7 @@ export const useGame = create<GameState>((set, get) => ({
           time: s.time,
           calendar: s.calendar ?? null,
           party: s.party ?? EMPTY_PARTY,
+          offers: s.offers ?? [],
           schedule: s.schedule ?? null,
           sessionPoll: s.sessionPoll ?? null,
           macros: s.macros ?? EMPTY_MACROS,
@@ -580,6 +585,9 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'party':
         set({ party: msg.state });
+        break;
+      case 'offers':
+        set({ offers: msg.state });
         break;
       case 'schedule':
         set({ schedule: msg.state });

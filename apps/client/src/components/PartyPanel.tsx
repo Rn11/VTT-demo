@@ -17,6 +17,7 @@ import { t, type TextKey } from '../i18n';
 import { Section, confirmDelete } from './ui';
 import { LUCK_NAME } from './LuckReroll';
 import { SessionPlanner } from './SessionPlanner';
+import { ItemOffers } from './ItemOffers';
 import { CONDITION_ICONS } from './map/conditions';
 
 /** Gruppenübersicht (#91): Spielerbögen auf einen Blick, Gruppenkasse, Gruppeninventar. */
@@ -374,6 +375,7 @@ export function PartyPanel() {
   const movers = useMovers(members);
   return (
     <div className="panel party-panel">
+      <ItemOffers />
       <SessionPlanner />
       <Section title={t('partyOverview')}>
         {rows.length === 0 ? (

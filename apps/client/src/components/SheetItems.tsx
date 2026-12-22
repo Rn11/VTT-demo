@@ -23,6 +23,7 @@ import { useAllowed } from '../lib/rights';
 import { sheetUse, slotLabel } from '../lib/uses';
 import { t } from '../i18n';
 import { Icon } from './Icon';
+import { GiveItem, ItemOffers } from './ItemOffers';
 import { SheetWeapon } from './SheetWeapon';
 import { SheetSpell } from './SheetSpell';
 import { SheetBuff } from './SheetBuff';
@@ -99,6 +100,8 @@ export function SheetItems({ c, kind, editable }: Props) {
   useEffect(() => {
     latest.current = c.items;
   }, [c.items]);
+  /** Geöffnetes „Weitergeben“; der Name merkt, wenn die Liste sich darunter verschiebt. */
+  const [giving, setGiving] = useState<{ index: number; name: string } | null>(null);
   const entries = c.items.map((it, index) => ({ it, index })).filter((e) => e.it.kind === kind);
 
   const save = (items: SheetItem[]) => {
@@ -146,6 +149,7 @@ export function SheetItems({ c, kind, editable }: Props) {
           ✨ {t('attuneCount', { n: attuned, max: ATTUNE_MAX })}
         </p>
       )}
+      {kind === 'item' && <ItemOffers characterId={c.id} />}
       {entries.length === 0 && <p className="muted small">{t('itemsEmpty')}</p>}
       {entries.map(({ it, index }) => (
         <div
@@ -307,6 +311,22 @@ export function SheetItems({ c, kind, editable }: Props) {
                 )}
               </span>
             )}
+            {editable && kind === 'item' && it.qty > 0 && (
+              <button
+                type="button"
+                className="icon"
+                aria-label={`${t('itemGive')}: ${it.name}`}
+                title={t('itemGiveHint')}
+                aria-expanded={giving?.index === index && giving.name === it.name}
+                onClick={() =>
+                  setGiving((g) =>
+                    g?.index === index && g.name === it.name ? null : { index, name: it.name },
+                  )
+                }
+              >
+                🎁
+              </button>
+            )}
             {editable && (
               <button
                 type="button"
@@ -318,6 +338,9 @@ export function SheetItems({ c, kind, editable }: Props) {
               </button>
             )}
           </div>
+          {giving?.index === index && giving.name === it.name && it.qty > 0 && editable && (
+            <GiveItem c={c} it={it} index={index} onDone={() => setGiving(null)} />
+          )}
           <div className="row">
             <CommitInput
               className="roll-expr"
