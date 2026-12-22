@@ -78,10 +78,16 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `handout.create` | C→S      | SL     | neues Handout (zunächst `visibility: 'none'`)                                |
 | `handout.update` | C→S      | SL     | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds`, `folder` |
 | `handout.delete` | C→S      | SL     | löscht das Handout                                                           |
+| `stage.show`     | C→S      | SL     | Handout oder Bild zeigen, bei PDFs `page`, `playerIds` (`null` = alle)       |
+| `stage.page`     | C→S      | SL     | PDF auf der Bühne blättern; `n` = Nummer der Bühne                           |
+| `stage.close`    | C→S      | SL     | Bühne schließen                                                              |
 | `note.create`    | C→S      | SL     | private Notiz, optional einer Szene zugeordnet                               |
 | `note.update`    | C→S      | SL     | Titel, Text, Szene, `folder`                                                 |
 | `note.delete`    | C→S      | SL     | löscht die Notiz                                                             |
 | `folder.rename`  | C→S      | SL     | Ordner umbenennen/zusammenlegen; `to: ''` löst ihn auf                       |
+| `pin.save`       | C→S      | SL     | Kartennotiz anlegen/ersetzen; `handoutId` muss zum Abenteuer gehören         |
+| `pin.remove`     | C→S      | SL     | löscht die Kartennotiz                                                       |
+| `pin.reveal`     | C→S      | SL     | alle Notizen der Szene auf-/zudecken (`visible`), auf Wunsch nur ein `icon`  |
 
 ### Charaktere und Teilnehmer
 
@@ -173,7 +179,8 @@ oder liefert das vorhandene. Eingebaute Einträge (`srd.ts`) liegen im Code und 
 ## Nicht über WebSocket
 
 Konten, Abenteuer anlegen/umbenennen/löschen, Einladungslink erneuern, Beitritt, Datei-Upload, Bibliothek,
-Export/Import laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
+Export/Import und das eigene Porträt (`POST`/`DELETE /api/adventures/:id/characters/:characterId/portrait`, Besitzer und
+SL, `portrait.ts`) laufen über HTTP (`apps/server/src/app.ts`). Änderungen daran erreichen die Clients trotzdem als
 `upsert`/`remove`/`snapshot` (z. B. neues `asset`, umbenanntes `adventure`).
 
 ## Neue Nachricht ergänzen

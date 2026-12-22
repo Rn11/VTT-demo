@@ -22,7 +22,7 @@ import { floorLabel } from '../lib/floors';
 import { LibraryPicker } from './LibraryPicker';
 import {
   AnimatedBadge,
-  IMAGE_ACCEPT,
+  HANDOUT_ACCEPT,
   ImagePicker,
   Section,
   UploadButton,
@@ -490,14 +490,14 @@ function TokenForm({ token }: { token?: Token }) {
 }
 
 function Images() {
-  const images = useAssets('image');
+  const images = [...useAssets('image'), ...useAssets('pdf')];
   const adventureId = useGame((s) => s.adventure?.id);
   return (
     <Section
       title={t('images')}
-      actions={<UploadButton accept={IMAGE_ACCEPT} label={t('upload')} />}
+      actions={<UploadButton accept={HANDOUT_ACCEPT} label={t('upload')} />}
     >
-      <LibraryPicker kind="image" />
+      <LibraryPicker kinds={['image', 'pdf']} />
       {images.length === 0 && <p className="empty">{t('noImages')}</p>}
       <ul className="image-grid">
         {images.map((a) => (

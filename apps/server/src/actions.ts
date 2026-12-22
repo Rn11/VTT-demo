@@ -18,6 +18,8 @@ import {
   scoresFromRoll,
   type RollResult,
   CodedError,
+  isPdfAsset,
+  type AssetKind,
   WHISPER_GM,
   type ErrorEntity,
   type Combat,
@@ -102,6 +104,7 @@ import {
   uniquePlayerName,
   type AdventureRow,
 } from './repo';
+import { adoptPortrait, releasePortrait } from './portrait';
 import type { Conn, Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { messageAudience, sceneOfFigure, type MessageScope } from './audience';
@@ -154,6 +157,7 @@ import {
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
 import { handlePin, type PinMessage } from './pins';
+import { unlinkHandout } from './pinHandouts';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
@@ -170,7 +174,7 @@ import { handleSceneCopy } from './sceneCopy';
 import { dissolveSingleFloor, handleFloor, moveToFloor, type FloorMessage } from './floors';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handlePointer, type PointerMessage } from './pointers';
-import { buildStage } from './stage';
+import { buildStage, turnStagePage } from './stage';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
@@ -229,11 +233,16 @@ const notFound = (what: ErrorEntity): never => {
   throw new ActionError('notFound', { what });
 };
 
-function requireAsset(ctx: Ctx, id: string, kind: 'image' | 'audio') {
+function requireAsset(ctx: Ctx, id: string, kind: AssetKind) {
   const a = getAssetRow(ctx.db, id);
-  if (!a || a.adventureId !== ctx.adv.id || a.kind !== kind) notFound(kind);
+  if (!a || a.adventureId !== ctx.adv.id || a.kind !== kind)
+    notFound(kind === 'pdf' ? 'file' : kind);
   return a!;
 }
+
+/** Handouts zeigen ein Bild oder eine PDF. */
+const requireHandoutAsset = (ctx: Ctx, id: string) =>
+  requireAsset(ctx, id, isPdfAsset(id) ? 'pdf' : 'image');
 
 function requirePlayer(ctx: Ctx, id: string | null): void {
   if (id === null) return;
@@ -1338,6 +1347,7 @@ function runAction(
       const linkId = soleCharacterOf(msg.ownerPlayerId);
       if (linkId) {
         update(db, 'tokens', id, { character_id: linkId });
+        adoptPortrait(db, id);
         syncTokensFromSheet(linkId, id);
         return;
       }
@@ -1374,12 +1384,13 @@ function runAction(
         : undefined;
       const id = newId();
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 1, 0, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)',
       ).run(
         id,
         advId,
         s.id,
         c.name,
+        c.portrait ?? null,
         owner?.color ?? PLACED_TOKEN_COLOR,
         x,
         y,
@@ -1423,6 +1434,9 @@ function runAction(
         tremorsense: msg.tremorsense,
         truesight: msg.truesight,
       });
+      const linked = autoLink ?? msg.characterId;
+      if (linked && linked !== before.characterId)
+        adoptPortrait(db, msg.id, msg.assetId ? null : before.characterId);
       const after = token(msg.id);
       if (after.characterId) {
         // Neu verknüpft: Bogen gibt die Werte vor. Sonst geänderte LP in den Bogen schreiben.
@@ -1634,7 +1648,7 @@ function runAction(
     }
 
     case 'handout.create': {
-      if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
+      if (msg.assetId) requireHandoutAsset(ctx, msg.assetId);
       const id = newId();
       db.prepare(
         'INSERT INTO handouts (id, adventure_id, title, body, asset_id, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -1644,7 +1658,7 @@ function runAction(
     }
     case 'handout.update': {
       handout(msg.id);
-      if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
+      if (msg.assetId) requireHandoutAsset(ctx, msg.assetId);
       let playerIds: string | undefined;
       if (msg.playerIds) {
         for (const p of msg.playerIds) requirePlayer(ctx, p);
@@ -1666,12 +1680,16 @@ function runAction(
       handout(msg.id);
       db.prepare('DELETE FROM handouts WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'handout', msg.id);
+      unlinkHandout(db, rooms, advId, msg.id);
       if (rooms.stage(advId)?.handoutId === msg.id) rooms.setStage(advId, null);
       return;
     }
 
     case 'stage.show':
       rooms.setStage(advId, buildStage(db, advId, msg));
+      return;
+    case 'stage.page':
+      rooms.setStage(advId, turnStagePage(rooms.stage(advId), msg.n, msg.page));
       return;
     case 'stage.close':
       rooms.setStage(advId, null);
@@ -1908,7 +1926,7 @@ function runAction(
       return;
     }
     case 'character.delete': {
-      character(msg.id);
+      const { portrait } = character(msg.id);
       const linked = linkedTokens(db, advId, msg.id);
       db.prepare(
         'UPDATE tokens SET character_id = NULL WHERE character_id = ? AND adventure_id = ?',
@@ -1916,6 +1934,7 @@ function runAction(
       for (const t of linked) rooms.broadcastEntity(advId, 'token', token(t.id));
       db.prepare('DELETE FROM characters WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'character', msg.id);
+      releasePortrait({ db, rooms, advId }, portrait);
       return;
     }
 

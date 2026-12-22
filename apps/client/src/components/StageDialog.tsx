@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
-import type { Handout } from '@vtt/shared';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { isPdfAsset, PDF_MAX_PAGES, type Handout } from '@vtt/shared';
+import { ensurePdfPage } from '../lib/pdfStage';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
@@ -14,15 +15,42 @@ export function StageDialog({ handout, onDone }: { handout: Handout | null; onDo
   const [assetId, setAssetId] = useState<string | null>(null);
   const [all, setAll] = useState(true);
   const [picked, setPicked] = useState<string[]>([]);
-  const ready = (handout !== null || assetId !== null) && (all || picked.length > 0);
+  const [page, setPage] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const shown = handout ? handout.assetId : assetId;
+  const pdf = shown !== null && isPdfAsset(shown);
+  const ready = !busy && (handout !== null || assetId !== null) && (all || picked.length > 0);
 
-  const submit = (e: FormEvent) => {
+  /** Abgebrochen, während die Seite noch hochlädt: nichts mehr zeigen. */
+  const alive = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
+    if (pdf) {
+      setBusy(true);
+      setError(null);
+      try {
+        await ensurePdfPage(shown, page);
+      } catch (err) {
+        setError((err as Error).message);
+        setBusy(false);
+        return;
+      }
+      if (!alive.current) return;
+    }
     send({
       type: 'stage.show',
       handoutId: handout?.id ?? null,
       assetId: handout ? null : assetId,
+      ...(pdf && { page }),
       playerIds: all ? null : picked,
     });
     onDone();
@@ -35,13 +63,29 @@ export function StageDialog({ handout, onDone }: { handout: Handout | null; onDo
       title={handout ? t('stageShowNamed', { title: handout.title }) : t('stageShowImage')}
       onClose={onDone}
     >
-      <form className="stack" onSubmit={submit}>
+      <form className="stack" onSubmit={(e) => void submit(e)}>
         {!handout && (
           <label>
-            {t('image')}
-            <ImagePicker value={assetId} onChange={setAssetId} />
+            {t('imageOrPdf')}
+            <ImagePicker value={assetId} onChange={setAssetId} pdf />
           </label>
         )}
+        {pdf && (
+          <label>
+            {t('pdfStagePage')}
+            <input
+              type="number"
+              min={1}
+              max={PDF_MAX_PAGES}
+              required
+              value={page || ''}
+              onChange={(e) => setPage(Math.trunc(Number(e.target.value)))}
+              data-testid="stage-page"
+            />
+            <span className="muted small">{t('pdfStageHint')}</span>
+          </label>
+        )}
+        {error && <p className="error-text">{error}</p>}
         <fieldset className="stack">
           <legend>{t('stageTo')}</legend>
           <label className="check">
@@ -73,7 +117,7 @@ export function StageDialog({ handout, onDone }: { handout: Handout | null; onDo
             {t('cancel')}
           </button>
           <button type="submit" disabled={!ready} data-testid="stage-submit">
-            {t('stageShow')}
+            {busy ? t('loading') : t('stageShow')}
           </button>
         </div>
       </form>

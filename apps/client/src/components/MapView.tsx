@@ -60,7 +60,9 @@ import { RegionLayer } from './map/RegionLayer';
 import { LootLayer } from './map/LootLayer';
 import { LootPanel } from './map/LootPanel';
 import { PinLayer } from './map/PinLayer';
+import { PinBulkBar } from './map/PinBulkBar';
 import { PinPanel } from './map/PinPanel';
+import { openPin } from '../lib/pins';
 import { DoorLayer } from './map/DoorLayer';
 import { AreaLayer } from './map/AreaLayer';
 import { AreaPlacer, movedArea, type AreaSpot } from './map/AreaPlacer';
@@ -173,7 +175,7 @@ class MapRenderer {
     null;
   private regions = new RegionLayer();
   private pins = new PinLayer({
-    open: (id) => useGame.getState().openPin({ id }),
+    open: (id) => this.sceneId && openPin(this.sceneId, id),
     move: (id, x, y) => {
       // Aktuellen Stand nehmen (Text kann sich seit dem Zeichnen geändert haben).
       const sceneId = this.sceneId;
@@ -1307,7 +1309,14 @@ class MapRenderer {
       if (this.undoSelected()) e.preventDefault();
       return;
     }
-    if (tool === 'pan') return;
+    if (tool === 'pan') {
+      // Offene Beute oder Kartennotiz schließen (immer nur eine von beiden offen).
+      // Gilt Esc einem Dialog darüber, bleibt das Fenster samt Eingaben stehen.
+      const { lootOpen, pinOpen, openLoot } = useGame.getState();
+      const dialog = document.querySelector('[aria-modal="true"]');
+      if (e.key === 'Escape' && !dialog && (lootOpen || pinOpen)) openLoot(null);
+      return;
+    }
     if (tool === 'select' || tool === 'ruler' || isDrawTool(tool)) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
@@ -1536,7 +1545,6 @@ function isCoarsePointer(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
 }
 
-/** Bedienhinweis unten links, passend zum Werkzeug. */
 /** Hinweis beim Versetzen einer Fläche; null = es wird keine versetzt. */
 function movingHint(s: GameState): string | null {
   if (!s.areaMoveId) return null;
@@ -1545,6 +1553,7 @@ function movingHint(s: GameState): string | null {
   return s.me?.role === 'gm' || !max ? t('areaMoving') : t('areaMovingMax', { n: max });
 }
 
+/** Bedienhinweis unten links, passend zum Werkzeug. */
 function hintFor(
   tool: MapTool,
   isGm: boolean,
@@ -1679,6 +1688,7 @@ export function MapView() {
       {scene && isGm && <FloorBar scene={scene} />}
       <LegendaryBar />
       <SelectedTokenChip />
+      {scene && isGm && <PinBulkBar scene={scene} />}
       {scene && <PinPanel scene={scene} isGm={isGm} />}
       {scene && <LootPanel scene={scene} isGm={isGm} />}
       <Dice3DOverlay />

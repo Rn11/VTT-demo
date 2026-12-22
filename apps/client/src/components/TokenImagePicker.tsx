@@ -84,6 +84,7 @@ export function TokenImagePicker({ value, onChange, ring }: Props) {
           source={source}
           ring={ring}
           onClose={() => setSource(null)}
+          upload={uploadAsset}
           onDone={(asset) => {
             onChange(asset.id);
             setSource(null);

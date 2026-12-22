@@ -89,8 +89,11 @@ import {
   assetPath,
   insertAssetRow,
   assetKindForMime,
+  isPdf,
+  pdfPageFile,
   sniffAnimation,
   writeImageFiles,
+  writePdfFiles,
 } from './assets';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
@@ -146,12 +149,14 @@ const exportSchema = z.object({
     .array(
       z.object({
         id: idS,
-        kind: z.enum(['image', 'audio']),
+        kind: z.enum(['image', 'audio', 'pdf']),
         name: z.string().max(120),
         mime: z.string().max(60),
         file: z.string().max(200),
         /** Bewegte Fassung (animierte Karte/Figur). */
         animation: z.string().max(200).optional(),
+        /** Seite 1 einer PDF als Bild. */
+        cover: z.string().max(200).optional(),
       }),
     )
     .max(5000),
@@ -412,6 +417,8 @@ const exportSchema = z.object({
           .default([]),
         items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).default([]),
         conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).default([]),
+        /** Eigenes Porträt (ältere Exporte ohne). */
+        portrait: idS.optional(),
       }),
     )
     .max(5000),
@@ -495,7 +502,22 @@ export function exportAdventure(
     const animation = moving ? `files/${path.basename(moving)}` : undefined;
     if (moving && animation)
       files[animation] = [fs.readFileSync(assetPath(dataDir, moving)), { level: 0 }];
-    assets.push({ id: a.id, kind: a.kind, name: a.name, mime: a.mime, file: name, animation });
+    const page = a.kind === 'pdf' ? pdfPageFile(a, 1) : null;
+    const cover = page && fs.existsSync(assetPath(dataDir, page)) ? page : null;
+    if (cover)
+      files[`files/${path.basename(cover)}`] = [
+        fs.readFileSync(assetPath(dataDir, cover)),
+        { level: 0 },
+      ];
+    assets.push({
+      id: a.id,
+      kind: a.kind,
+      name: a.name,
+      mime: a.mime,
+      file: name,
+      animation,
+      ...(cover && { cover: `files/${path.basename(cover)}` }),
+    });
   }
 
   files['adventure.json'] = strToU8(JSON.stringify({ ...content, assets }, null, 2));
@@ -656,6 +678,20 @@ async function writeImport(
       });
       remember(a.id, row.id);
       assetRows.push(row);
+    } else if (a.kind === 'pdf') {
+      const cover = a.cover ? entries[a.cover] : undefined;
+      const data = Buffer.from(buf);
+      // Unlesbares überspringen: Das Handout behält Titel und Text.
+      if (!cover || !isPdf(data)) continue;
+      const row = await writePdfFiles(dataDir, {
+        adventureId: advId,
+        id: newId(),
+        name: a.name,
+        data,
+        cover: Buffer.from(cover),
+      });
+      remember(a.id, row.id);
+      assetRows.push(row);
     } else {
       if (assetKindForMime(a.mime) !== 'audio') continue;
       const id = fresh(a.id);
@@ -720,6 +756,23 @@ export function insertAdventure(
       buildings.set(old, id);
       return id;
     };
+    // Vor den Szenen: deren Kartennotizen verweisen auf Handouts.
+    for (const h of parsed.handouts) {
+      db.prepare(
+        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(h.id),
+        advId,
+        h.title,
+        h.body,
+        remap(h.assetId),
+        h.visibility === 'some' ? 'none' : h.visibility,
+        h.folder,
+        now,
+      );
+    }
+    const handoutIds = new Set(parsed.handouts.map((h) => h.id));
+    const handoutOf = (old: string | null) => (old && handoutIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
       db.prepare(
         'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, loot, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -756,7 +809,13 @@ export function insertAdventure(
           })),
         ),
         JSON.stringify(importRegions(s.id, s.regions ?? [], regionIds, remap)),
-        JSON.stringify((s.pins ?? []).map((pin) => ({ ...pin, id: newId() }))),
+        JSON.stringify(
+          (s.pins ?? []).map((pin) => ({
+            ...pin,
+            id: newId(),
+            handoutId: handoutOf(pin.handoutId),
+          })),
+        ),
         JSON.stringify(
           (s.loot ?? []).map((p) => ({
             ...p,
@@ -801,20 +860,6 @@ export function insertAdventure(
         t.truesight ?? 0,
         t.elevation ?? 0,
         t.stance ?? 'none',
-      );
-    }
-    for (const h of parsed.handouts) {
-      db.prepare(
-        'INSERT INTO handouts (id, adventure_id, title, body, asset_id, visibility, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      ).run(
-        fresh(h.id),
-        advId,
-        h.title,
-        h.body,
-        remap(h.assetId),
-        h.visibility === 'some' ? 'none' : h.visibility,
-        h.folder,
-        now,
       );
     }
     for (const rt of parsed.rollTables) {
@@ -907,7 +952,7 @@ export function insertAdventure(
     }
     for (const c of parsed.characters) {
       db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(c.id),
         advId,
@@ -918,6 +963,7 @@ export function insertAdventure(
         JSON.stringify(c.quickRolls),
         JSON.stringify(c.items),
         JSON.stringify(c.conditions),
+        remap(c.portrait ?? null),
       );
     }
     // Verknüpfungen erst jetzt: Charaktere haben neue IDs.

@@ -30,21 +30,50 @@ async function colorAt(page: Page, x: number, y: number): Promise<string> {
   const [r, g, b] = channels.map((c) => c.mean > 110) as [boolean, boolean, boolean];
   return r && g ? 'gelb' : r ? 'rot' : g ? 'grün' : b ? 'blau' : 'dunkel';
 }
-/**
- * Ungleiche Pausen: Mit festem Takt fällt jedes Bildschirmfoto (auf der CI rund 2 s) in dieselbe
- * Phase der 2-s-Schleife des Videos, und die zweite Farbe taucht nie auf.
- */
-const UNEVEN_INTERVALS = Array.from({ length: 60 }, (_, i) => 150 + ((i * 370) % 1000));
+/** Gezeichnetes WebGL-Bild bleibt lesbar: So kann die Seite ihre eigenen Pixel prüfen. */
+function keepDrawing(): void {
+  const original = HTMLCanvasElement.prototype.getContext as (
+    this: HTMLCanvasElement,
+    type: string,
+    options?: object,
+  ) => RenderingContext | null;
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    type: string,
+    options?: object,
+  ) {
+    const webgl = type.startsWith('webgl');
+    return original.call(this, type, webgl ? { ...options, preserveDrawingBuffer: true } : options);
+  } as typeof HTMLCanvasElement.prototype.getContext;
+}
 
-/** Wartet, bis der Punkt nacheinander beide Farben gezeigt hat. */
+/**
+ * Wartet, bis der Punkt nacheinander beide Farben gezeigt hat. Liest die Kartenfläche in der Seite:
+ * Bildschirmfotos dauern auf der CI so lang, dass jedes in dieselbe Phase der Schleife fallen kann.
+ */
 async function expectMoving(page: Page, x: number, y: number, colors: string[]) {
-  const seen = new Set<string>();
-  await expect
-    .poll(async () => seen.add(await colorAt(page, x, y)) && colors.every((c) => seen.has(c)), {
-      timeout: 30_000,
-      intervals: UNEVEN_INTERVALS,
-    })
-    .toBe(true);
+  const seen = () =>
+    page.evaluate(
+      async ([wx, wy]) => {
+        const map = document.querySelector<HTMLCanvasElement>('[data-testid="map"] canvas')!;
+        const probe = document.createElement('canvas');
+        probe.width = probe.height = 1;
+        const ctx = probe.getContext('2d', { willReadFrequently: true })!;
+        const found = new Set<string>();
+        for (let i = 0; i < 30; i++) {
+          const p = (window as unknown as Win).__vttMap!.worldToPage(wx!, wy!);
+          const box = map.getBoundingClientRect();
+          const k = map.width / box.width;
+          ctx.drawImage(map, (p.x - box.x) * k, (p.y - box.y) * k, 1, 1, 0, 0, 1, 1);
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((c) => c > 110);
+          found.add(r && g ? 'gelb' : r ? 'rot' : g ? 'grün' : b ? 'blau' : 'dunkel');
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        return [...found];
+      },
+      [x, y],
+    );
+  await expect.poll(seen, { timeout: 30_000 }).toEqual(expect.arrayContaining(colors));
 }
 
 /** Zwei Vollflächen als animiertes WebP. */
@@ -77,8 +106,10 @@ test('Animierte Karte und Figur laufen, unter Nebel bleibt dem Spieler das Stand
   await pCtx.request.post(`/api/join/${adv.inviteToken}`, { data: { name: 'Alex' } });
 
   // „Automatisch“ stuft auf langsamen CI-Rechnern auf „Niedrig“ herab, dann gilt das Standbild.
-  for (const ctx of [gmCtx, pCtx])
+  for (const ctx of [gmCtx, pCtx]) {
     await ctx.addInitScript(() => localStorage.setItem('vtt.quality', 'high'));
+    await ctx.addInitScript(keepDrawing);
+  }
 
   const { ws, act } = await gmSocket(gmCtx, baseURL!, adv.id);
   const isUpsert = (kind: string) => (m: Msg) => m.type === 'upsert' && m.kind === kind;

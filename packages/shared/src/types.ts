@@ -265,6 +265,8 @@ export interface Stage {
   title: string;
   body: string;
   assetId: string | null;
+  /** Gezeigte Seite, wenn `assetId` eine PDF ist (Spieler bekommen nur diese als Bild), sonst null. */
+  page: number | null;
   /** Gezeigtes Handout (null = Bild aus der Bibliothek). */
   handoutId: string | null;
   /** Empfänger (null = alle). Spieler sehen immer null. */
@@ -373,9 +375,16 @@ export interface Character {
   ownerPlayerId: string | null;
   /** Begleiter (Tiergefährte): Bogen, an dem er hängt; fehlt = eigenständig. */
   companionOf?: string;
+  /** Eigenes Porträt (Bild-ID); fehlt = keins. */
+  portrait?: string;
 }
 
-export type AssetKind = 'image' | 'audio';
+/** Eigenes Porträt: Kantenlänge nach dem Umwandeln, Grenzen der hochgeladenen Datei. */
+export const PORTRAIT_EDGE = 512;
+export const PORTRAIT_MAX_BYTES = 2 * 1024 * 1024;
+export const PORTRAIT_MAX_INPUT_EDGE = 4096;
+
+export type AssetKind = 'image' | 'audio' | 'pdf';
 
 export interface Asset {
   id: string;

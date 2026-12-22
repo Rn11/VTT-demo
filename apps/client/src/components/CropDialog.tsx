@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { Asset } from '@vtt/shared';
-import { uploadAsset } from '../lib/api';
 import {
   CROP_MAX_ZOOM,
   clampCrop,
@@ -25,11 +23,13 @@ export interface CropSource {
   name: string;
 }
 
-interface Props {
+interface Props<T> {
   source: CropSource;
   ring: Ring;
   onClose: () => void;
-  onDone: (asset: Asset) => void;
+  /** Ausschnitt hochladen; Ergebnis geht an `onDone`. */
+  upload: (adventureId: string, file: File) => Promise<T>;
+  onDone: (result: T) => void;
 }
 
 /** Zeichenfläche der Vorschau in Pixeln (angezeigt kleiner, daher scharf). */
@@ -108,7 +108,7 @@ function useSourceImage(data: Blob | string, onError: () => void): HTMLImageElem
 }
 
 /** Zuschnitt-Dialog: Bild im Kreis verschieben und vergrößern, dann hochladen. */
-export function CropDialog({ source, ring, onClose, onDone }: Props) {
+export function CropDialog<T>({ source, ring, onClose, upload, onDone }: Props<T>) {
   const adventureId = useGame((s) => s.adventure?.id);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -183,9 +183,9 @@ export function CropDialog({ source, ring, onClose, onDone }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const asset = await uploadAsset(adventureId, await renderCrop(img, crop, source.name));
+      const result = await upload(adventureId, await renderCrop(img, crop, source.name));
       // Währenddessen abgebrochen: Auswahl nicht mehr ändern.
-      if (mounted.current) onDone(asset);
+      if (mounted.current) onDone(result);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

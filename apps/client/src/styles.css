@@ -1441,6 +1441,40 @@ button.clock-face {
   border-radius: 3px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
+.pdf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 8px;
+}
+.pdf-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdf-pages button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.pdf-bar a {
+  color: inherit;
+}
+.pdf-frame {
+  max-height: 65vh;
+  overflow: auto;
+  margin-bottom: 12px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.pdf-frame canvas {
+  display: block;
+}
+.pdf-frame canvas[hidden] {
+  display: none;
+}
 .image-picker {
   display: flex;
   gap: 6px;
@@ -1556,6 +1590,23 @@ button.clock-face {
   gap: 10px;
   align-items: flex-end;
   flex-wrap: wrap;
+}
+.portrait-thumb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+}
+.sheet-portrait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sheet-portrait .portrait-thumb {
+  width: 72px;
+  height: 72px;
 }
 .sheet-head label {
   flex: 1;
@@ -2784,6 +2835,11 @@ button {
 @media (max-width: 1700px) {
   .table-main:has(.clocks-bar) .map-top {
     top: 48px;
+  }
+  /* Notiz und Beute rutschen mit, sonst verdecken sie „Nächster Zug“. */
+  .table-main:has(.clocks-bar):has(.initiative-bar) .pin-panel {
+    top: 96px;
+    max-height: calc(100% - 172px);
   }
 }
 
@@ -4354,6 +4410,14 @@ button {
   white-space: nowrap;
   font-size: 0.68rem;
   line-height: 1.2;
+}
+/* Aufgeklappte Leiste reicht bis unter die Karte der ausgewählten Figur: die rückt darüber. */
+.map:has(.macro-slots) .selected-token-chip {
+  bottom: 96px;
+}
+/* Werkzeugfenster liegt über der Leiste, sonst sind seine untersten Knöpfe verdeckt. */
+.map:has(.map-flyout) .macro-bar {
+  z-index: 3;
 }
 @media (max-width: 700px) {
   /* Mausbedienungs-Hinweis weicht der offenen Leiste. */

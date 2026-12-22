@@ -12,6 +12,7 @@ import {
   CodedError,
   PLAYER_COLORS,
   PORTRAITS,
+  PORTRAIT_MAX_BYTES,
   isDarkBurned,
   type DarkView,
   type Explored,
@@ -22,8 +23,11 @@ import {
   type LibraryAsset,
   type Scene,
   type Message,
+  type Character,
   type Snapshot,
   removeSceneAudioAsset,
+  PDF_MIME,
+  pdfPage,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -57,6 +61,7 @@ import {
   toAdventure,
   toAdventureRow,
   toAssetRow,
+  toCharacter,
   toScene,
   toToken,
   toMessage,
@@ -80,9 +85,11 @@ import {
   storeAsset,
   uploadsDir,
 } from './assets';
+import { pdfAnswer, savePdfPage } from './pdf';
 import { copyAdventure } from './adventureCopy';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
+import { removePortrait, storePortrait } from './portrait';
 import { buildScene, sceneLayout } from './mapbuild';
 import { UvttError, importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
@@ -195,6 +202,8 @@ export async function buildApp(config: Config) {
     fogMap: new RateLimiter(120, 60_000),
     log: new RateLimiter(10, 60_000),
     stats: new RateLimiter(30, 60_000),
+    /** Einziger Upload der Spieler, je Teilnehmer. */
+    portrait: new RateLimiter(10, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -558,20 +567,24 @@ export async function buildApp(config: Config) {
     const { id } = parse(idParam, req.params);
     ownAdventure(req, id);
     enforce(limits.upload, clientKey(req));
-    const maxBytes = (mime: string) =>
-      mime.startsWith('audio/')
-        ? config.maxAudioBytes
-        : isVideoMime(mime)
-          ? config.maxVideoBytes
-          : config.maxImageBytes;
+    const maxBytes = (mime: string) => {
+      if (mime.startsWith('audio/')) return config.maxAudioBytes;
+      if (isVideoMime(mime)) return config.maxVideoBytes;
+      return mime === PDF_MIME ? config.maxPdfBytes : config.maxImageBytes;
+    };
     const parts = req.files({
       limits: {
         files: 2,
-        fileSize: Math.max(config.maxImageBytes, config.maxAudioBytes, config.maxVideoBytes),
+        fileSize: Math.max(
+          config.maxImageBytes,
+          config.maxAudioBytes,
+          config.maxVideoBytes,
+          config.maxPdfBytes,
+        ),
       },
     });
     let file: { filename: string; mimetype: string; buffer: Buffer } | undefined;
-    // Videos bringen ihr Standbild als zweite Datei „poster“ mit.
+    // Videos bringen ihr Standbild, PDFs ihre erste Seite als zweite Datei „poster“ mit.
     let poster: Buffer | undefined;
     for await (const part of parts) {
       const { fieldname, filename, mimetype } = part;
@@ -591,8 +604,29 @@ export async function buildApp(config: Config) {
       ...(poster && { poster }),
     });
     const asset = publicAsset(row);
-    rooms.broadcastEntity(id, 'asset', asset);
+    rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
+  });
+
+  /** Bild einer PDF-Seite für die Bühne: Spieler bekommen so nur die gezeigte Seite, nie die Datei. */
+  app.put('/api/adventures/:id/assets/:assetId/pages/:page', async (req) => {
+    const { id, assetId, page } = parse(
+      z.object({
+        id: z.string().max(64),
+        assetId: z.string().max(64),
+        page: z.coerce.number().pipe(pdfPage),
+      }),
+      req.params,
+    );
+    ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const row = getAssetRow(db, assetId);
+    if (!row || row.adventureId !== id || row.kind !== 'pdf')
+      return fail(404, 'notFound', { what: 'file' });
+    const file = await req.file({ limits: { fileSize: config.maxImageBytes } });
+    if (!file) return fail(400, 'noFile');
+    await savePdfPage(config.dataDir, row, page, await file.toBuffer());
+    return { ok: true };
   });
 
   /* ---------- Map-Builder ---------- */
@@ -612,7 +646,7 @@ export async function buildApp(config: Config) {
     if (body.sceneId && !getOne(db, 'scenes', toScene, body.sceneId, id))
       fail(404, 'notFound', { what: 'scene' });
     const built = await buildScene(db, config.dataDir, id, body);
-    rooms.broadcastEntity(id, 'asset', publicAsset(built.asset));
+    rooms.broadcastCreated(id, 'asset', publicAsset(built.asset));
     const scene = getOne(db, 'scenes', toScene, built.sceneId, id)!;
     rooms.broadcastEntity(id, 'scene', scene);
     if (!adv.activeSceneId) {
@@ -694,7 +728,7 @@ export async function buildApp(config: Config) {
     const owner = src ? getAdventure(db, src.adventureId) : null;
     if (!src || !owner || owner.gmId !== adv.gmId) fail(404, 'notFound', { what: 'file' });
     const asset = publicAsset(await copyAsset(db, config.dataDir, src, id));
-    rooms.broadcastEntity(id, 'asset', asset);
+    rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
   });
 
@@ -709,8 +743,45 @@ export async function buildApp(config: Config) {
     enforce(limits.upload, clientKey(req));
     const { row, created } = await ensurePortrait(db, config.dataDir, id, kind);
     const asset = publicAsset(row);
-    if (created) rooms.broadcastEntity(id, 'asset', asset);
+    if (created) rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
+  });
+
+  /* ---------- Eigenes Porträt am Charakterbogen (Besitzer und SL) ---------- */
+
+  const portraitParams = z.object({ id: z.string().max(64), characterId: z.string().max(64) });
+
+  /** Rechte prüfen; `load` prüft jedes Mal frisch (Besitzer kann während des Hochladens wechseln). */
+  const portraitAccess = (req: FastifyRequest) => {
+    const { id, characterId } = parse(portraitParams, req.params);
+    const load = (): Character => {
+      const viewer = viewerFor(req.cookies, id);
+      if (!viewer) return fail(404, 'notFound', { what: 'adventure' });
+      const c = getOne(db, 'characters', toCharacter, characterId, id);
+      // NSC-Bögen gibt es für Spieler nicht: gleiche Antwort wie bei unbekannter ID.
+      if (!c || (viewer.role === 'player' && !c.ownerPlayerId))
+        return fail(404, 'notFound', { what: 'character' });
+      if (viewer.role === 'player' && (viewer.spectator || c.ownerPlayerId !== viewer.playerId))
+        return fail(403, 'forbidden');
+      return c;
+    };
+    const character = load();
+    const viewer = viewerFor(req.cookies, id)!;
+    enforce(limits.portrait, `${id}:${viewerKey(viewer)}`);
+    return { ctx: { db, rooms, advId: id }, character, load };
+  };
+
+  app.post('/api/adventures/:id/characters/:characterId/portrait', async (req) => {
+    const { ctx, load } = portraitAccess(req);
+    const file = await req.file({ limits: { files: 1, fileSize: PORTRAIT_MAX_BYTES } });
+    if (!file) fail(400, 'noFile');
+    return { portrait: await storePortrait(ctx, await file.toBuffer(), load) };
+  });
+
+  app.delete('/api/adventures/:id/characters/:characterId/portrait', async (req) => {
+    const { ctx, character } = portraitAccess(req);
+    removePortrait(ctx, character);
+    return { ok: true };
   });
 
   app.delete('/api/adventures/:id/assets/:assetId', async (req) => {
@@ -781,6 +852,15 @@ export async function buildApp(config: Config) {
     const viewer = row ? viewerFor(req.cookies, row.adventureId, asOf(req)) : null;
     if (!row || !viewer) return fail(404, 'notFound', { what: 'file' });
     reply.header('X-Content-Type-Options', 'nosniff');
+    if (row.kind === 'pdf') {
+      const answer = pdfAnswer(db, row, viewer, rooms.stage(row.adventureId), req.query);
+      if (!answer || !fs.existsSync(assetPath(config.dataDir, answer.file)))
+        return fail(404, 'notFound', { what: 'file' });
+      reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+      reply.type(answer.mime);
+      if (answer.download) reply.header('Content-Disposition', answer.download);
+      return reply.sendFile(answer.file, { cacheControl: false });
+    }
     const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id, viewer) : 'raw';
     if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
     const query = req.query as Record<string, string | undefined>;

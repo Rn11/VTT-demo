@@ -9,11 +9,13 @@ import { AnimatedBadge } from './ui';
 type LoadState = 'idle' | 'loading' | 'error';
 
 /** Dateien aus anderen eigenen Abenteuern anzeigen und ins aktuelle übernehmen. */
-export function LibraryPicker({ kind }: { kind: AssetKind }) {
+export function LibraryPicker({ kinds }: { kinds: readonly AssetKind[] }) {
   const adventureId = useGame((s) => s.adventure?.id);
   const [items, setItems] = useState<LibraryAsset[] | null>(null);
   const [state, setState] = useState<LoadState>('idle');
   const [taken, setTaken] = useState<string[]>([]);
+
+  const pictures = !kinds.includes('audio');
 
   const load = () => {
     if (!adventureId) return;
@@ -21,7 +23,7 @@ export function LibraryPicker({ kind }: { kind: AssetKind }) {
     api
       .get<{ assets: LibraryAsset[] }>(`/api/adventures/${adventureId}/library`)
       .then((r) => {
-        setItems(r.assets.filter((a) => a.kind === kind));
+        setItems(r.assets.filter((a) => kinds.includes(a.kind)));
         setState('idle');
       })
       .catch(() => setState('error'));
@@ -66,10 +68,10 @@ export function LibraryPicker({ kind }: { kind: AssetKind }) {
       {[...groups].map(([name, list]) => (
         <div key={name}>
           <div className="muted small">{name}</div>
-          <ul className={kind === 'image' ? 'image-grid library-grid' : 'tracks'}>
+          <ul className={pictures ? 'image-grid library-grid' : 'tracks'}>
             {list.map((a) => (
               <li key={a.id} title={a.name}>
-                {kind === 'image' && <img src={assetUrl(a.id, true)} alt={a.name} />}
+                {pictures && <img src={assetUrl(a.id, true)} alt={a.name} />}
                 <AnimatedBadge id={a.id} />
                 <span className="small clamp grow">{a.name}</span>
                 <button
