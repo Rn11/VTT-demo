@@ -12,10 +12,10 @@ import {
 /**
  * Regionen: Bereiche auf der Karte mit Wirkung (wie Foundry Regions). Die SL zeichnet sie;
  * der Server wertet sie bei jeder Bewegung aus (schwieriges Gelände, Falle, Teleport), der
- * Client spielt Ton-Zonen ab.
+ * Client spielt Ton-Zonen ab. Durch eine Öffnung sieht man das Stockwerk darunter (openings.ts).
  */
 
-export const REGION_EFFECTS = ['difficult', 'trap', 'teleport', 'sound'] as const;
+export const REGION_EFFECTS = ['difficult', 'trap', 'teleport', 'opening', 'sound'] as const;
 export type RegionEffect = (typeof REGION_EFFECTS)[number];
 
 export const REGIONS_MAX = 100;

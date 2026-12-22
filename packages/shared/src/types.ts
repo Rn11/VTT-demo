@@ -35,6 +35,7 @@ import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
 import type { CharacterForm } from './forms';
 import type { Explored } from './explored';
+import type { Below } from './openings';
 import type { SceneLevel } from './floors';
 
 export type Role = 'gm' | 'player';
@@ -550,6 +551,8 @@ export interface Snapshot {
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
   explored?: Explored | null;
+  /** Blick durch Öffnungen aufs Stockwerk darunter (nur Spieler; die SL rechnet selbst). */
+  below?: Below | null;
   /** Eigene Makroleiste (nur die der empfangenden Person). */
   macros?: MacroBar;
   /** Eigene Spuren der Teilgruppen (nur Spielleitung). */
@@ -619,6 +622,8 @@ export type ServerMessage =
   | { type: 'history'; undo: number; redo: number }
   /** Erkundeter Nebel des Empfängers auf der aktiven Szene (null = zurückgesetzt). */
   | { type: 'explored'; sceneId: string; explored: Explored | null }
+  /** Neuer Blick durch Öffnungen im Boden (null = nichts mehr zu sehen). */
+  | { type: 'below'; below: Below | null }
   /** Vorschlag aus einer Zufallstabelle, nur an die würfelnde Spielleitung. */
   | ({ type: 'tableResult' } & TableProposal)
   | { type: 'error'; message: string; code?: string; params?: Record<string, string | number> };

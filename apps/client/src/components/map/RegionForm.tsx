@@ -4,6 +4,7 @@ import {
   REGION_EFFECTS,
   REGION_NAME_MAX,
   SAVE_ABILITIES,
+  floorBelow,
   floorsOf,
   type Region,
   type RegionEffect,
@@ -26,6 +27,7 @@ const EFFECT_KEY: Record<RegionEffect, TextKey> = {
   difficult: 'regionDifficult',
   trap: 'regionTrap',
   teleport: 'regionTeleport',
+  opening: 'regionOpening',
   sound: 'regionSound',
 };
 
@@ -119,10 +121,22 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
       )}
       {region.effect === 'sound' && <SoundFields region={region} save={save} />}
       {region.effect === 'difficult' && <p className="flyout-note">{t('regionDifficultHint')}</p>}
+      {region.effect === 'opening' && <OpeningNote scene={scene} />}
       <button type="button" className="secondary danger-soft" onClick={remove}>
         <Icon name="trash" /> {t('regionDelete')}
       </button>
     </>
+  );
+}
+
+/** Öffnung im Boden: erklärt den Blick hinab oder dass darunter noch nichts liegt. */
+function OpeningNote({ scene }: { scene: Scene }) {
+  const scenes = useGame((s) => s.scenes);
+  const below = floorBelow(Object.values(scenes), scene);
+  return (
+    <p className="flyout-note" data-testid="region-opening-note">
+      {below ? t('regionOpeningHint', { name: below.name }) : t('regionOpeningNone')}
+    </p>
   );
 }
 

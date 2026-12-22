@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { strToU8, zipSync } from 'fflate';
-import type { ClientMessage, ServerMessage, Wall } from '@vtt/shared';
+import type { ClientMessage, ServerMessage } from '@vtt/shared';
+
+type Segment = [number, number, number, number];
 import { attackD20 } from '@vtt/shared';
 import {
   Agent,
@@ -982,8 +984,8 @@ describe('Dunkelheit im Datenverkehr', () => {
     a0.close();
     const own = await created('Alex', 2 * cell, alexId);
     const ork = await created('Ork', 8 * cell, null);
-    const near: Wall = [4 * cell, 0, 4 * cell, 4 * cell];
-    const far: Wall = [
+    const near: Segment = [4 * cell, 0, 4 * cell, 4 * cell];
+    const far: Segment = [
       scene.mapWidth - 100,
       scene.mapHeight - 50,
       scene.mapWidth - 20,

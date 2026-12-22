@@ -1,11 +1,12 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Region, RegionEffect } from '@vtt/shared';
 
-/** Farbe je Wirkung: Gelände erdig, Falle rot, Teleport violett, Ton blau. */
+/** Farbe je Wirkung: Gelände erdig, Falle rot, Teleport violett, Öffnung grau, Ton blau. */
 export const REGION_COLORS: Record<RegionEffect, number> = {
   difficult: 0xb08a4e,
   trap: 0xc0392b,
   teleport: 0x8b6cd8,
+  opening: 0x9fb4c0,
   sound: 0x4a90c2,
 };
 const FILL_ALPHA = 0.1;

@@ -7,6 +7,7 @@ import type {
   Character,
   ClientMessage,
   Combat,
+  Below,
   Explored,
   CalendarData,
   GameTime,
@@ -162,6 +163,8 @@ export interface GameState {
   soundboard: SoundTile[];
   /** Erkundeter Nebel des Spielers auf der aktiven Szene. */
   explored: Explored | null;
+  /** Blick durch Öffnungen im Boden (nur Spieler, vom Server gefiltert). */
+  below: Below | null;
   online: string[];
   /** Rückgängig-/Wiederholen-Schritte der SL (Server zählt). */
   history: HistoryState;
@@ -320,6 +323,7 @@ const empty = {
   sceneAudio: {},
   soundboard: [],
   explored: null,
+  below: null,
   online: [],
   history: { undo: 0, redo: 0 },
   serverOffset: 0,
@@ -433,6 +437,7 @@ export const useGame = create<GameState>((set, get) => ({
           sceneAudio: s.sceneAudio ?? {},
           soundboard: s.soundboard ?? [],
           explored: s.explored ?? null,
+          below: s.below ?? null,
           online: s.online,
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
@@ -574,6 +579,9 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'explored':
         set({ explored: msg.explored });
+        return;
+      case 'below':
+        set({ below: msg.below });
         return;
       case 'presence': {
         // Lineale von Teilnehmern, die gegangen sind, verschwinden.

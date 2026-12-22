@@ -437,8 +437,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Bedarf geladen. Mit `security-reviewer`. (Owlbear PDF!, Foundry) `LI`
      Umgesetzt: pdf.js lokal, bis 60 MB. Freigegebenes Handout = ganze PDF; auf der Bühne bekommen Spieler nur die gezeigte
      Seite als Bild (zeichnet der Browser der SL). Offen: Textsuche, Seitenbereich je Handout.
-127. **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
+127. ✓ **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
      man das Stockwerk darunter. Nach #98. (offen aus #98, Foundry Wall Height) `KA` `SI`
+     Umgesetzt: Höhe je Wand und Tür (leer = bis zur Decke), gilt für Bewegung, Sicht, Licht und Deckung; Region „Öffnung im
+     Boden“ zeigt Karte und Figuren darunter, vom Server zugeschnitten. Offen: Hineinfallen, Blick über zwei Stockwerke.
 128. ✓ **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
      Umgesetzt: Vorlagen Erde und Fantasy, Schaltjahre, bis zu vier Monde, jährliche Einträge; Vorstellen meldet erreichte
@@ -454,7 +456,9 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: Serie rückt nach jeder Sitzung von selbst weiter (Ortszeit der SL, auch nach der Zeitumstellung), einzelne
      Termine verschieben oder ausfallen lassen; Stimmen je Vorschlag werden beim Übernehmen zu Antworten. Offen:
      Kalenderdatei enthält nur den nächsten Termin, nicht die ganze Serie.
-132. **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+132. ✓ **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+     Umgesetzt: laufen stumm in Schleife, mit Pause und bei Videos mit Tonspur „Videoton an“ (jeder für sich). „Weniger
+     Bewegung“ und Grafik „Niedrig“ starten mit dem Standbild. Offen: Video für alle gleichzeitig starten.
 
 ### Parallel bauen
 
