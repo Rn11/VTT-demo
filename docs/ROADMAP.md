@@ -498,9 +498,9 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Foundry Chat-Karten) `AN`
      Umgesetzt: jede LP-Änderung steht im Protokoll, „Zurücknehmen“ nimmt nur sie zurück (auch Gestalt und Beschwörungen), späterer
      Schaden bleibt; Haken „Schaden automatisch abziehen“ an der Falle. Offen: von Hand eingetippte LP (Bogen, Figur) stehen nicht im Protokoll.
-134. **[+] Mehr Zauber im Kompendium:** SRD-5.1-Zauber der Grade 0–5 vervollständigen (heute 33), mit Wurf, Rettung, Zustand,
-     Dauer, Klassenliste, deutsch und englisch; Erstellung, Aufstieg und Vorbereiten bieten sie von selbst an. (Roll20,
-     D&D Beyond) `KO`
+134. ✓ **[+] Mehr Zauber im Kompendium:** alle 237 SRD-5.1-Zauber der Grade 0–5 (163 neu), mit Wurf, Rettung, Zustand,
+     Dauer, deutsch und englisch; vollständige SRD-Klassenlisten, Erstellung, Aufstieg und Tausch bieten sie an, mit
+     Suchfeld. Offen: Grade 6–9. (Roll20, D&D Beyond) `KO`
 135. **[+] Objekte auf der Karte:** Bilder unter den Figuren ablegen (Möbel, Wagen, eingestürzte Decke): drehen, skalieren,
      sperren, verborgen oder sichtbar, per Klick zwischen zwei Bildern wechseln. Nach #129. (Owlbear Props, Foundry Tiles,
      Roll20 Karten-Ebene) `KA` `SZ`

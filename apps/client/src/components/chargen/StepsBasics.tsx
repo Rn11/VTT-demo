@@ -1,3 +1,4 @@
+import { sortSpells } from '../../lib/spellPicker';
 import {
   ABILITY_SHORT,
   ALIGNMENTS,
@@ -135,7 +136,7 @@ export function StepSpecies({ d, set }: StepProps) {
             onChange={(e) => set({ speciesCantrip: e.target.value || null })}
           >
             <option value="">{t('chargenNone')}</option>
-            {elfCantripOptions().map((e) => (
+            {sortSpells(elfCantripOptions(), lang).map((e) => (
               <option key={e.id} value={spellKey(e.id)}>
                 {spellName(e)}
               </option>

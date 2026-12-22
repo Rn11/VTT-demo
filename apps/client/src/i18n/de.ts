@@ -1757,6 +1757,7 @@ export const de = {
   compMonsters: 'Monster',
   compItems: 'Gegenstände',
   compSpells: 'Zauber',
+  spellFilter: 'Zauber suchen (Name, Grad, Schule)',
   compSearch: 'Suchen (Name, Typ, HG …)',
   compEmpty: 'Nichts gefunden.',
   compCustom: 'Eigener Eintrag',

@@ -1,4 +1,5 @@
 import { mentionsConcentration } from './concentration';
+import { SPELL_SCHOOLS, SRD_SPELL_ROWS, type SpellSchool } from './srd-spells';
 import type { CompendiumEntry, MonsterAction, MonsterStats, MonsterTrait } from './compendium';
 
 /**
@@ -99,23 +100,12 @@ function item(
   };
 }
 
-const SCHOOLS = {
-  abj: 'Bannmagie',
-  con: 'Beschwörung',
-  div: 'Erkenntnismagie',
-  enc: 'Verzauberung',
-  evo: 'Hervorrufung',
-  ill: 'Illusion',
-  nec: 'Nekromantie',
-  tra: 'Verwandlung',
-} as const;
-
 function spell(
   key: string,
   name: string,
   nameEn: string,
   level: number,
-  school: keyof typeof SCHOOLS,
+  school: SpellSchool,
   info: string,
   roll: string,
   text: string,
@@ -128,7 +118,7 @@ function spell(
     kind: 'spell',
     name,
     nameEn,
-    meta: `${grade} · ${SCHOOLS[school]} · ${info}`,
+    meta: `${grade} · ${SPELL_SCHOOLS[school][0]} · ${info}`,
     text,
     roll,
     level,
@@ -2347,5 +2337,14 @@ const SPELLS: CompendiumEntry[] = [
   ),
 ];
 
+const MORE_SPELLS: CompendiumEntry[] = SRD_SPELL_ROWS.map((r) =>
+  spell(r.key, r.name, r.nameEn, r.level, r.school, r.info[0], r.roll ?? '', r.text[0], r.scale),
+);
+
 /** Alle SRD-Einträge. */
-export const SRD_ENTRIES: readonly CompendiumEntry[] = [...MONSTERS, ...ITEMS, ...SPELLS];
+export const SRD_ENTRIES: readonly CompendiumEntry[] = [
+  ...MONSTERS,
+  ...ITEMS,
+  ...SPELLS,
+  ...MORE_SPELLS,
+];
