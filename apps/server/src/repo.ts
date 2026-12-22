@@ -324,12 +324,18 @@ export const toDeckRow = (r: Row): DeckRow => ({
   pile: parseJson<number[]>(r.pile, []),
 });
 
-export const toRollTable = (r: Row): RollTable => ({
-  id: str(r.id),
-  name: str(r.name),
-  rows: parseJson<string[]>(r.rows, []),
-  updatedAt: Number(r.updated_at),
-});
+export const toRollTable = (r: Row): RollTable => {
+  const rows = parseJson<string[]>(r.rows, []);
+  const images = parseJson<(string | null)[]>(r.images, []);
+  return {
+    id: str(r.id),
+    name: str(r.name),
+    rows,
+    dice: str(r.dice),
+    images: rows.map((_, i) => images[i] ?? null),
+    updatedAt: Number(r.updated_at),
+  };
+};
 
 /** Eigener Kompendium-Eintrag; kaputte Daten werden zu einem leeren Gegenstand. */
 export const toCompendium = (r: Row): CompendiumEntry => {
@@ -421,6 +427,7 @@ export const toMessage = (r: Row): Message => ({
   save: parseJson<SaveResult | null>(r.save, null),
   reactions: parseJson<MessageReactions | null>(r.reactions, null),
   ...optionalCheck(r.check_req),
+  ...(r.image ? { image: str(r.image) } : {}),
 });
 
 /** Angeforderte Probe nur an Nachrichten, die eine haben. */

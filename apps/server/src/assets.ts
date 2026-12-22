@@ -12,7 +12,7 @@ import { removeSoundTiles } from './audio';
 import type { Db } from './db';
 import { newId } from './db';
 import { cleanSceneMood } from './sceneMood';
-import { toAsset, type AssetRow } from './repo';
+import { toAsset, toRollTable, type AssetRow } from './repo';
 
 export class AssetError extends CodedError {}
 
@@ -255,11 +255,29 @@ export async function copyAsset(
   return row;
 }
 
+/** Nimmt ein gelöschtes Bild aus den Zufallstabellen. */
+function removeTableImage(db: Db, adventureId: string, assetId: string): void {
+  const tables = db
+    .prepare('SELECT * FROM roll_tables WHERE adventure_id = ? AND instr(images, ?) > 0')
+    .all(adventureId, assetId)
+    .map(toRollTable);
+  for (const t of tables)
+    db.prepare('UPDATE roll_tables SET images = ? WHERE id = ?').run(
+      JSON.stringify(t.images.map((i) => (i === assetId ? null : i))),
+      t.id,
+    );
+}
+
 /** Entfernt eine Datei und alle Verweise darauf. */
 export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   db.prepare('UPDATE scenes SET map_asset_id = NULL WHERE map_asset_id = ?').run(row.id);
   db.prepare('UPDATE tokens SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE handouts SET asset_id = NULL WHERE asset_id = ?').run(row.id);
+  db.prepare('UPDATE messages SET image = NULL WHERE adventure_id = ? AND image = ?').run(
+    row.adventureId,
+    row.id,
+  );
+  removeTableImage(db, row.adventureId, row.id);
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
   if (row.kind === 'audio') {
     const scenes = db

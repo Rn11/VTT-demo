@@ -410,8 +410,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: Ziel in jeder Szene des Abenteuers, Spieler folgt seiner Figur, Ankommende verteilen sich auf freie Felder;
      Zustand samt Runden und Wiederholung am Zugende; wiederkehrend = Betreten und Zugbeginn. Offen: Schaden der Falle
      automatisch abziehen, ganze Gruppe auf einmal mitnehmen.
-121. **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
+121. ✓ **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
      Text/CSV, Ergebnis mit Bild. (Roll20, Foundry) `TA` `EX`
+     Umgesetzt: gewichtet nach Bereich oder mit eigenem Würfel („2W6“), `[Name]` = Untertabelle, Bild je Eintrag auch auf
+     der Ereigniskarte, Einfügen aus Tabellenkalkulation, CSV und nummeriertem Text. Offen: Einträge abhaken (ohne Zurücklegen).
 122. ✓ **[+] Klangbrett und Ton je Teilgruppe:** Kacheln für Geräusche mit Lautstärke, Farbe und Taste; bei aufgeteilter Gruppe
      hört jeder den Ton seiner Szene. Nach #94. (Owlbear DJinni, offen aus #94) `AU`
      Umgesetzt: bis zu 40 Kacheln im Reiter „Musik“, Umschalt+Buchstabe; Teilgruppe startet mit der Stimmung ihrer Szene,
