@@ -129,6 +129,7 @@ import { carryTorch, handleTorch, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
+import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
 import { renameFolder } from './folders';
 import { handleJournal, type JournalMessage } from './journal';
@@ -399,21 +400,30 @@ function tokenConcentration(
   ctx: Ctx,
   before: Token,
   msg: { hp?: number | null; conditions?: unknown },
+  /** Eigene TP, falls dabei die Gestalt endete. */
+  own?: number | null,
 ): void {
   const cc = conditionCtxOf(ctx);
   if (msg.conditions) syncConcentration(cc, before.characterId ?? before.id);
   if (typeof msg.hp === 'number' && before.hp !== null && msg.hp < before.hp)
-    concentrationDamage(cc, before.id, before.hp - msg.hp, msg.hp, serverRng);
+    concentrationDamage(cc, before.id, before.hp - msg.hp, own ?? msg.hp, serverRng);
 }
 
 /** Bogen bearbeitet: gesunkene TP = Schaden (Konzentrationswurf), Zustände abgleichen. */
-function sheetConcentration(ctx: Ctx, before: Character, hp: unknown, conditions: boolean): void {
+function sheetConcentration(
+  ctx: Ctx,
+  before: Character,
+  hp: unknown,
+  conditions: boolean,
+  /** Eigene TP, falls dabei die Gestalt endete. */
+  own?: number | null,
+): void {
   const cc = conditionCtxOf(ctx);
   if (conditions) syncConcentration(cc, before.id);
   const old = sheetNumber(before.values['hp']);
   const now = sheetNumber(hp);
   if (old === null || now === null || now >= old) return;
-  concentrationDamage(cc, before.id, old - now, now, serverRng);
+  concentrationDamage(cc, before.id, old - now, own ?? now, serverRng);
 }
 
 function finishSaves(ctx: Ctx, updated: RolledSaves): void {
@@ -913,6 +923,24 @@ function runAction(
     }
   };
 
+  const ownsSheet = (id: string) => isGm || character(id).ownerPlayerId === playerId;
+  const formCtx = (): FormCtx => ({
+    ...conditionCtxOf(ctx),
+    viewer: conn.viewer,
+    syncTokens: syncTokensFromSheet,
+    spend: (id, item) => {
+      const spent = planSpend(econ, id, 'action');
+      if (item) spendForRoll(usesCtx, id, { item });
+      if (spent) commitCombat(spent);
+    },
+  });
+  /** Gestalt auf 0 TP gesetzt: zurück in die eigene, Werte unter 0 zählen als Restschaden. */
+  const endFormAtZero = (charId: string | null, hp: unknown): boolean => {
+    const n = sheetNumber(hp);
+    if (!charId || n === null || n > 0) return false;
+    return revertForm(formCtx(), charId, -n) !== undefined;
+  };
+
   /** Einziger Charakter des Spielers (für automatische Verknüpfung), sonst null. */
   const soleCharacterOf = (pid: string | null): string | null => {
     if (!pid) return null;
@@ -1354,6 +1382,7 @@ function runAction(
       if (linkId) {
         update(db, 'tokens', id, { character_id: linkId });
         adoptPortrait(db, id);
+        dressToken(db, token(id));
         syncTokensFromSheet(linkId, id);
         return;
       }
@@ -1403,6 +1432,7 @@ function runAction(
         c.ownerPlayerId,
         c.id,
       );
+      dressToken(db, token(id));
       carryTorch(conditionCtxOf(ctx), c.id, id);
       syncTokensFromSheet(c.id, id);
       return;
@@ -1441,8 +1471,13 @@ function runAction(
         truesight: msg.truesight,
       });
       const linked = autoLink ?? msg.characterId;
-      if (linked && linked !== before.characterId)
+      // Vom Bogen gelöst: eigenes Aussehen zurück; am neuen Bogen gilt dessen Gestalt.
+      if (linked !== undefined && linked !== before.characterId && before.characterId)
+        undressToken(db, msg.id, character(before.characterId).portrait ?? null);
+      if (linked && linked !== before.characterId) {
         adoptPortrait(db, msg.id, msg.assetId ? null : before.characterId);
+        dressToken(db, token(msg.id));
+      }
       const after = token(msg.id);
       if (after.characterId) {
         // Neu verknüpft: Bogen gibt die Werte vor. Sonst geänderte LP in den Bogen schreiben.
@@ -1457,7 +1492,8 @@ function runAction(
           writeConditionsToSheet(after.characterId, after.conditions);
         syncTokensFromSheet(after.characterId, after.id);
       } else rooms.broadcastEntity(advId, 'token', after);
-      tokenConcentration(ctx, before, msg);
+      const own = endFormAtZero(before.characterId, msg.hp) ? token(msg.id).hp : undefined;
+      tokenConcentration(ctx, before, msg, own);
       dropFallenSummons(conditionCtxOf(ctx));
       return;
     }
@@ -1602,6 +1638,8 @@ function runAction(
           ? -applyDefense(-msg.delta, tokenDefense(db, advId, t, msg.damageType))
           : msg.delta;
       const sheetsDone = new Set<string>();
+      /** Eigene TP unter gerade gefallenen Gestalten. */
+      const formHp = new Map<string, number>();
       for (const t of targets) {
         // Schaden zieht zuerst temporäre LP ab.
         const { hp, hpTemp } = applyHpChange(t, deltaOf(t));
@@ -1614,6 +1652,14 @@ function runAction(
         // Mehrere Figuren desselben Bogens treffen ihn nur einmal.
         if (sheetsDone.has(t.characterId)) continue;
         sheetsDone.add(t.characterId);
+        if (character(t.characterId).form && t.hp !== null && hp <= 0) {
+          // Gestalt fällt: Restschaden trifft die eigenen TP.
+          const excess = Math.max(0, -deltaOf(t) - (t.hpTemp ?? 0) - t.hp);
+          writeHpToSheet(t.characterId, hp, undefined, hpTemp);
+          const own = revertForm(formCtx(), t.characterId, excess);
+          formHp.set(t.characterId, own ?? 0);
+          continue;
+        }
         update(db, 'tokens', t.id, { hp, hp_temp: hpTemp });
         writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
@@ -1624,7 +1670,8 @@ function runAction(
         if (!t.characterId || deathSeen.has(t.characterId)) continue;
         deathSeen.add(t.characterId);
         const damage = Math.max(0, -deltaOf(t) - (t.hpTemp ?? 0));
-        deathAfterHp(conditionCtxOf(ctx), t.characterId, t.hp, damage);
+        const before = t.hp === null ? null : t.hp + (formHp.get(t.characterId) ?? 0);
+        deathAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         syncTokensFromSheet(t.characterId);
       }
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
@@ -1845,12 +1892,16 @@ function runAction(
       )
         syncTokensFromSheet(msg.id);
       exhaustionDeath(c, after);
-      sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions));
+      const own = endFormAtZero(msg.id, msg.values?.['hp'])
+        ? sheetNumber(character(msg.id).values['hp'])
+        : undefined;
+      sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions), own);
       if (msg.values?.['hp'] !== undefined) dropFallenSummons(conditionCtxOf(ctx));
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
     }
     case 'character.rest': {
+      if (msg.kind === 'long' && ownsSheet(msg.id)) revertForm(formCtx(), msg.id);
       const c = restCharacter(usesCtx, msg.id, msg.kind);
       if (msg.kind === 'long') syncTokensFromSheet(c.id);
       addMessage(ctx, {
@@ -1892,6 +1943,8 @@ function runAction(
     case 'party.rest': {
       const ids = partyCharacterIds(usesCtx);
       for (const id of ids) {
+        // Keine Gestalt hält eine lange Rast durch.
+        if (msg.kind === 'long') revertForm(formCtx(), id);
         restCharacter(usesCtx, id, msg.kind);
         if (msg.kind === 'long') syncTokensFromSheet(id);
       }
@@ -1933,6 +1986,7 @@ function runAction(
     }
     case 'character.delete': {
       const { portrait } = character(msg.id);
+      for (const t of linkedTokens(db, advId, msg.id)) undressToken(db, t.id, portrait ?? null);
       const linked = linkedTokens(db, advId, msg.id);
       db.prepare(
         'UPDATE tokens SET character_id = NULL WHERE character_id = ? AND adventure_id = ?',
@@ -2205,6 +2259,10 @@ function runAction(
       );
       return;
     }
+    case 'form.take':
+    case 'form.end':
+      handleForm(formCtx(), msg);
+      return;
     case 'spell.buff': {
       const characterName = speakerName(ctx, msg.as);
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };

@@ -1,4 +1,4 @@
-import { HISTORY_LIMIT, type ClientMessage, type HistoryState } from '@vtt/shared';
+import { HISTORY_LIMIT, SENSES, type ClientMessage, type HistoryState } from '@vtt/shared';
 import type { Db } from './db';
 import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
 import { cleanSceneMood } from './sceneMood';
@@ -226,6 +226,12 @@ const LIVE_COLUMNS: readonly string[] = ['hp', 'hp_temp', 'conditions', 'buffs',
 const liveColumns = (now: Row, old: Row): readonly string[] =>
   now.burn || old.burn ? [...LIVE_COLUMNS, 'light', 'burn'] : LIVE_COLUMNS;
 
+/** Seither die Gestalt gewechselt (forms.ts): Aussehen, Größe und Sinne von heute behalten. */
+const formColumns = (now: Row, old: Row): readonly string[] =>
+  (now.own_look ?? null) === (old.own_look ?? null)
+    ? []
+    : ['own_look', 'asset_id', 'size', 'hp_max', ...SENSES];
+
 /**
  * Porträts ändern sich am Verlauf vorbei (Spieler laden selbst hoch): Hatte die Figur damals kein
  * Bild und trägt jetzt das Porträt ihres Charakters, bleibt es. Ein inzwischen gelöschtes Bild kommt
@@ -256,7 +262,9 @@ function writeRow(db: Db, table: Table, id: string, old: Row | null, ownsLight =
   const exists = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as Row | undefined;
   const row = table === 'tokens' ? liveImage(db, old, exists) : old;
   const skip =
-    exists && table === 'tokens' ? (ownsLight ? LIVE_COLUMNS : liveColumns(exists, row)) : [];
+    exists && table === 'tokens'
+      ? [...(ownsLight ? LIVE_COLUMNS : liveColumns(exists, row)), ...formColumns(exists, row)]
+      : [];
   const cols = Object.keys(row).filter((c) => c !== 'id' && !skip.includes(c));
   const values = cols.map((c) => row[c] as string | number | null);
   if (exists) {

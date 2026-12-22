@@ -425,8 +425,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Anzahl, SL kann es entfernen. Mit `security-reviewer`. (offen aus #97) `FI` `BO`
      Umgesetzt: Feld `portrait` am Charakter, ein Bild je Bogen (2 MB, 512 px, ohne Metadaten), gilt auch für verknüpfte
      Figuren ohne eigenes SL-Bild; Besitzer und SL ändern oder entfernen es.
-124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
+124. ✓ **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
+     Umgesetzt (D&D 5e): Abschnitt „Gestalt wechseln“ im Bogen. Tiergestalt behält Geist, Übungen und Merkmale (HG nach
+     Druidenstufe), Verwandlung ersetzt alles; SL jedes Monster. Offen: Dauer und Ende mit der Konzentration des Wirkers.
 125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
      gezeichnet, unter 1 s, abschaltbar, aus bei „Weniger Bewegung“. (Owlbear Embers, Foundry Sequencer) `KA`
 126. ✓ **[+] PDF als Handout:** PDF hochladen, seitenweise zeigen (auch auf der Bühne), Betrachter lokal mitgeliefert und nur bei

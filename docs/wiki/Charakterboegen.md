@@ -84,6 +84,17 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 
 Rettungswürfe, Fertigkeiten und Initiative: Trag den **Gesamtbonus** ein (Attributsmodifikator + ggf. Übungsbonus). Bleibt das Feld leer, wird mit dem Modifikator des passenden Attributs gewürfelt; der Platzhalter im Feld zeigt ihn (z. B. Heimlichkeit leer, Geschicklichkeit 14 → `W20+2`).
 
+### Gestalt wechseln (Tiergestalt, Verwandlung)
+
+Nur D&D 5e, Abschnitt **Gestalt wechseln** oben im Bogen: Gestalt wählen, **Verwandeln** drücken. Bild, Größe, Werte, Angriffe und TP kommen dann aus dem Kompendium.
+
+- **Tiergestalt** (Druide ab Stufe 2): Intelligenz, Weisheit, Charisma, Übungen und Klassenmerkmale bleiben. Höchster HG 1/4, ab Stufe 4 1/2, ab Stufe 8 1; Zirkel des Mondes mehr. Schwimmen ab Stufe 4, Fliegen ab Stufe 8. Kostet im Kampf die Aktion und eine Nutzung des Eintrags „Tiergestalt“ (falls im Bogen).
+- **Verwandlung** (Zauber im Bogen): alle Werte kommen vom Tier, HG höchstens die Stufe. Den Zauber selbst wie gewohnt wirken.
+- **Spielleitung:** jedes D&D-Monster, auch eigene, an jedem D&D-Bogen (z. B. wenn jemand anderes verwandelt wird).
+- **Zurück:** Knopf **Zurückverwandeln**, bei 0 TP von selbst (Restschaden trifft die eigenen TP) oder mit einer langen Rast.
+- Zauber und Ausrüstung ruhen in der Gestalt; Zauberplätze, Münzen, EP und neue Beute laufen weiter. Stufenaufstieg und Zauber vorbereiten gehen erst danach wieder.
+- Dauer und Konzentration des Wirkers beendet ihr von Hand per Knopf. Ein Export enthält immer die eigene Gestalt.
+
 ### Stufenaufstieg
 
 Bögen für **D&D 5e** und **Shadowdark** haben oben den Knopf **⬆ Stufenaufstieg** (Besitzer und SL). Reichen die EP für eine höhere Stufe (D&D 5e), leuchtet er leicht golden; aufsteigen geht aber jederzeit (Meilensteine).

@@ -3,6 +3,7 @@ import type {
   Asset,
   AudioState,
   Character,
+  CharacterForm,
   Combat,
   Condition,
   TokenBuff,
@@ -53,6 +54,7 @@ import type {
   SoundTile,
 } from '@vtt/shared';
 import {
+  fieldNumber,
   compendiumDataSchema,
   EMPTY_COMBAT,
   EMPTY_FOG,
@@ -277,7 +279,26 @@ export const toCharacter = (r: Row): Character => ({
   ownerPlayerId: strOrNull(r.owner_player_id),
   ...(r.companion_of ? { companionOf: str(r.companion_of) } : {}),
   ...(r.portrait ? { portrait: str(r.portrait) } : {}),
+  ...formField(r.form),
 });
+
+/** Gestalt ohne den gemerkten eigenen Bogen (der bleibt auf dem Server). */
+function formField(raw: unknown): { form?: CharacterForm } {
+  const f = parseJson<
+    (Omit<CharacterForm, 'hp' | 'hpMax'> & { saved: { values: Record<string, unknown> } }) | null
+  >(raw, null);
+  if (!f) return {};
+  const { hp, hpMax } = f.saved.values;
+  return {
+    form: {
+      mode: f.mode,
+      entryId: f.entryId,
+      name: f.name,
+      hp: fieldNumber(hp),
+      hpMax: fieldNumber(hpMax),
+    },
+  };
+}
 
 export const toClock = (r: Row): Clock => ({
   id: str(r.id),

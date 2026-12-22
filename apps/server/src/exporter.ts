@@ -96,6 +96,7 @@ import {
   writeImageFiles,
   writePdfFiles,
 } from './assets';
+import { ownShapes } from './forms';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
@@ -529,8 +530,9 @@ export function exportAdventure(
 
 /** Inhalt eines Abenteuers wie im Export, noch ohne Dateiliste. */
 export function adventureJson(db: Db, adventureId: string): ExportData | null {
-  const data = loadAdventureData(db, adventureId);
-  if (!data) return null;
+  const loaded = loadAdventureData(db, adventureId);
+  if (!loaded) return null;
+  const data = { ...loaded, ...ownShapes(db, loaded) };
   return {
     format: FORMAT,
     version: VERSION,

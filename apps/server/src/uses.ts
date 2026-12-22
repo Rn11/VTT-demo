@@ -16,6 +16,7 @@ import {
 import type { Db } from './db';
 import { getOne, toCharacter, toToken } from './repo';
 import type { Viewer } from './visibility';
+import { updateSavedItems } from './forms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
 
 export interface UsesCtx {
@@ -91,6 +92,7 @@ export function restCharacter(ctx: UsesCtx, id: string, kind: RestKind): Charact
   const c = ownSheet(ctx, id);
   const { items, values } = restSheet(c, kind);
   save(ctx, c, items, values);
+  updateSavedItems(ctx.db, c.id, (list) => restSheet({ ...c, items: list }, kind).items);
   return c;
 }
 
@@ -134,6 +136,7 @@ export function prepareCharacter(
   spells: readonly string[],
 ): { c: Character; count: number } {
   const c = ownSheet(ctx, id);
+  if (c.form) throw new ActionError('formActive');
   try {
     if (ctx.viewer.role !== 'gm' && !canPrepare(c)) throw new PrepareError('prepareLocked');
     const next = prepareSpells(c, spells);
