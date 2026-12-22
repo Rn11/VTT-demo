@@ -49,3 +49,11 @@ export function withoutCombatant(combat: Combat, id: string): Combat {
   const next = mate ?? combatants[idx] ?? combatants[0];
   return { ...combat, combatants, currentId: next?.id ?? null };
 }
+
+/** Hat der Teilnehmer in diesem Zug schon etwas getan (dann lässt er sich nicht mehr verschieben)? */
+export const turnBegun = (c: Combatant): boolean =>
+  !!(c.action || c.attacks || c.bonus || c.moved || c.dash || c.disengage || c.hasteAction);
+
+/** Läuft ein verschobener Zug weiter? Dann ist sein Beginn (Effekte, Flächen, Fallen) schon vorbei. */
+export const resumesTurn = (combat: Pick<Combat, 'currentId' | 'combatants'>): boolean =>
+  turnMembers(combat).some((c) => c.delayed);

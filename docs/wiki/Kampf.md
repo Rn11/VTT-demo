@@ -19,7 +19,10 @@ Nur Spielleitung, unten im Reiter **Kampf**. Begegnungen gehören zur gerade ang
 1. **+ Neue Begegnung** legt eine Begegnung an; Name direkt im Feld ändern.
 2. **Monster hinzufügen …**: Namen tippen oder aus der Liste wählen (alle Monster des Kompendiums, eigene eingeschlossen; das System des Abenteuers zuerst). Jede Zeile ist eine Gruppe gleicher Monster.
 3. Je Gruppe: **Anzahl** (bis 20), **Aufstellung** (Haufen, Reihe, Kreis), 👁 **verdeckt** (Standard: an) und 🗺 **Position**: danach auf die Karte tippen, dort steht die Mitte der Gruppe (Esc bricht ab). Ohne Wahl gilt die Kartenmitte beim Hinzufügen. Höchstens 50 Monster je Begegnung.
-4. **Starten**: setzt die Figuren (mit Bogen und Porträt wie beim Ziehen aus dem Kompendium), nimmt sie in den Kampf auf, würfelt ihre Initiative und beginnt den Kampf. Läuft schon ein Kampf, stoßen sie nur dazu. Die Begegnung bleibt erhalten und lässt sich erneut starten.
+4. **ab Runde** (Standard 1): Ab 2 kommt die Gruppe als **Verstärkung**, siehe unten.
+5. **Starten**: setzt die Figuren (mit Bogen und Porträt wie beim Ziehen aus dem Kompendium), nimmt sie in den Kampf auf, würfelt ihre Initiative und beginnt den Kampf. Läuft schon ein Kampf, stoßen sie nur dazu. Die Begegnung bleibt erhalten und lässt sich erneut starten.
+
+**Verstärkung:** Gruppen mit **ab Runde** 2 oder später treffen zu Beginn dieser Runde von selbst ein (gezählt ab dem Start der Begegnung), würfeln Initiative und handeln in derselben Runde mit. Ausstehende stehen im Reiter unter **Verstärkung**: **Jetzt** holt sie sofort, ✕ sagt sie ab. Spieler erfahren vorher nichts; das Protokoll meldet die Ankunft allen nur, wenn die Figuren sichtbar sind. Fehlt das Monster inzwischen oder ist der Kampf voll, entfällt sie mit Hinweis an die SL.
 
 **Schwierigkeit (D&D 5e):** Unter dem Namen steht die Einstufung nach Erfahrungspunkten (Trivial, Leicht, Mittel, Schwer, Tödlich) mit Summe der Monster-EP und angepassten EP (Multiplikator für mehrere Monster; bei weniger als 3 SC eine Stufe höher, ab 6 SC eine niedriger). Die Gruppe sind alle D&D-Charaktere von Spielern mit ihrer Stufe; gibt es keine, lassen sich Anzahl und Stufe von Hand einstellen. Die Schwellen zeigt der Tooltip. Für Monster anderer Systeme (Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg) gibt es keine Schwierigkeit, Starten funktioniert genauso.
 
@@ -54,7 +57,7 @@ Nur Spielleitung (bis zu 100 Einträge):
 
 ### Gruppeninitiative
 
-Nur Spielleitung, unter **Gruppen, Timer, Überraschung** im Reiter: **Gleichartige NSC gruppieren** (Standard: aus, bleibt über das Kampfende hinaus gesetzt).
+Nur Spielleitung, unter **Gruppen, Timer, Hort, Überraschung** im Reiter: **Gleichartige NSC gruppieren** (Standard: aus, bleibt über das Kampfende hinaus gesetzt).
 
 - Gleichartig: gleicher Name ohne Nummer („Goblin“, „Goblin 2“) und gleiche Haltung. Figuren von Spielern, Begleiter und Beschworene bleiben einzeln.
 - Die Gruppe steht als „Goblin ×3“ in Liste und Leiste, würfelt **einmal** Initiative (ein Eintrag im Protokoll) und hat einen **gemeinsamen Zug**: Alle Mitglieder dürfen sich bewegen und handeln, jedes mit eigener Bewegung und eigenen Aktionen.
@@ -66,11 +69,19 @@ Nur Spielleitung, unter **Gruppen, Timer, Überraschung** im Reiter: **Gleichart
 
 😲 am Eintrag oder an der Gruppe, oder **Spieler überrascht** / **NSC überrascht** für eine ganze Seite. Wer überrascht ist, hat bis zum **Ende seines ersten Zugs** keine Bewegung, keine Aktion und keine Reaktion (D&D 5e); danach fällt die Marke von selbst weg. Der Server lehnt Versuche von Spielern ab, die Spielleitung darf trotzdem.
 
+### Hortaktion (D&D 5e)
+
+Nur Spielleitung, unter **Gruppen, Timer, Hort, Überraschung**: **Hortaktion bei Initiative 20** nimmt den Ort als eigenen Eintrag „Hort“ auf, nach allen anderen mit 20. Er ist zuerst verdeckt (Spieler sehen „Verdeckter Zug“); 👁 deckt ihn auf.
+
+- Ist der Hort an der Reihe, zeigt die Leiste unten links einen Knopf je Hortaktion. Sie stammen aus dem Bogen der Monster im Kampf, Zeile „Hortaktionen: Lavafontäne; Beben; Giftwolke.“ (englisch „Lair Actions: …“).
+- Eine Aktion je Runde, nie zweimal hintereinander dieselbe. Der Knopf sagt sie im Protokoll an und würfelt einen gleichnamigen Angriff oder Rettungswurf des Bogens gleich mit.
+
 ## Zug und Runden
 
 - **Zug-Timer** (Spielleitung, aus oder 0:30 bis 5:00): Restzeit ⏱ für alle, überzogen rot mit Minus. Reine Anzeige, der Zug endet nicht von selbst; die Zeit läuft auch bei angehaltenem Spiel weiter. Bei verdeckten Zügen sehen Spieler keine Zeit.
 
 - Zeile oben: **Zug zurück** (◀, nur Spielleitung) und **Nächster Zug** (▶). Spieler sehen statt „Nächster Zug“ den Knopf **Zug beenden**, aber nur wenn ihr eigener Eintrag dran ist; dazu die Meldung **Du bist am Zug!**
+- **Verzögern** (⤵, Hausregel): Die Spielleitung schaltet es unter **Gruppen, Timer, Hort, Überraschung** frei. Wer am Zug ist und noch nichts getan hat, rückt hinter den Nächsten, der diese Runde noch dran ist, und behält diese Initiative. Mehrmals möglich, aber nicht über das Rundenende hinaus. Der Zug läuft dort nur weiter: Effekte, Zauberflächen und Fallen wirken nicht noch einmal. Begleiter ziehen mit. Spieler rücken nur hinter Teilnehmer, die alle sehen.
 - Der aktuelle Eintrag ist in Liste und Leiste hervorgehoben.
 - Nach dem letzten Eintrag beginnt die nächste **Runde** (Anzeige „Runde {n}“ als Titel des Abschnitts und in der Leiste). Die Runde zählt hoch, wenn die Reihenfolge von vorn beginnt.
 - **Zug zurück** wechselt zum Vorgänger, bei Beginn einer Runde in die vorige Runde (nicht unter Runde 1). Effekte werden dabei **nicht** zurückgezählt.

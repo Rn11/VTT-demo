@@ -8,7 +8,7 @@ import { getOne, toCharacter, toToken } from './repo';
 /** Woran gleichartige NSC erkannt werden (Name ohne Nummer + Haltung); null = nie gruppieren. */
 function alikeKey(ctx: CombatCtx, c: Combatant): string | null {
   // Begleiter und Beschworene handeln mit ihrem Charakter.
-  if (c.follows) return null;
+  if (c.follows || c.lair) return null;
   const advId = ctx.adv.id;
   const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, advId) : undefined;
   const charId = c.characterId ?? tok?.characterId;
@@ -64,7 +64,10 @@ export function stampTurn(before: Combat, next: Combat, now = Date.now()): Comba
 }
 
 /** Einstellungen, die das Kampfende überdauern. */
-export const keptSettings = (c: Combat): Pick<Combat, 'groupNpcs' | 'turnSeconds'> => ({
+export const keptSettings = (
+  c: Combat,
+): Pick<Combat, 'groupNpcs' | 'turnSeconds' | 'delayTurns'> => ({
   ...(c.groupNpcs ? { groupNpcs: true } : {}),
   ...(c.turnSeconds ? { turnSeconds: c.turnSeconds } : {}),
+  ...(c.delayTurns ? { delayTurns: true } : {}),
 });

@@ -36,6 +36,7 @@ const ENTITIES = {
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
+  reinforcement: ['Verstärkung', 'Reinforcements'],
   prefab: ['Baustein', 'Prefab'],
 } as const satisfies Record<string, readonly [string, string]>;
 
@@ -114,6 +115,21 @@ const TEXTS = {
     'Group checks only with player characters (players would not see NPC results).',
   ],
   spellCountered: ['Der Zauber wurde per Gegenzauber unterbrochen.', 'The spell was countered.'],
+  lairNotOnTurn: ['Der Hort ist gerade nicht an der Reihe.', 'It is not the lair’s turn.'],
+  lairSpent: [
+    'Der Hort hat diese Runde schon gehandelt.',
+    'The lair has already acted this round.',
+  ],
+  lairRepeat: [
+    'Dieselbe Hortaktion geht nicht zweimal hintereinander.',
+    'The same lair action can’t be used twice in a row.',
+  ],
+  delayOff: ['Zug verzögern ist an diesem Tisch aus.', 'Delaying turns is off at this table.'],
+  delayBegun: ['{name} hat in diesem Zug schon gehandelt.', '{name} has already acted this turn.'],
+  delayLast: [
+    'Der Zug lässt sich diese Runde nicht weiter nach hinten schieben.',
+    'The turn can’t be delayed any further this round.',
+  ],
   noLegendary: ['{name} hat keine legendären Aktionen.', '{name} has no legendary actions.'],
   legendaryOwnTurn: [
     'Legendäre Aktionen gehen nur am Ende fremder Züge.',
@@ -364,6 +380,10 @@ const TEXTS = {
   chargenSpells: [
     'Die Zauberwahl passt nicht zur Klasse.',
     'The spell choices do not fit the class.',
+  ],
+  encounterNoStart: [
+    'Mindestens eine Gruppe muss von Anfang an dabei sein.',
+    'At least one group must be there from the start.',
   ],
   encounterEmpty: ['Die Begegnung enthält keine Monster.', 'The encounter has no monsters.'],
   tooManyJournal: ['Zu viele Tagebucheinträge.', 'Too many journal entries.'],

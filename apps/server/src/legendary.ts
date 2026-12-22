@@ -3,9 +3,11 @@ import {
   legendaryInfo,
   legendaryLeft,
   rechargeMin,
+  refreshLair,
   refreshLegendary,
   resistLeft,
   rollDice,
+  sameOption,
   spendRecharge,
   type Combat,
   type Combatant,
@@ -40,6 +42,7 @@ export function monsterTurnStart(
  * per W6 zurückholen (Wurf nur für die SL im Protokoll).
  */
 function startMonster(ctx: CombatCtx, combat: Combat, cur: Combatant, rng: Rng): Combat {
+  if (cur.lair) return replace(combat, { ...cur, lair: refreshLair(cur.lair) });
   let next = refreshLegendary(cur);
   if (next.recharge?.length) {
     const left: string[] = [];
@@ -107,6 +110,25 @@ export function useLegendary(ctx: CombatCtx, combat: Combat, id: string, option:
     target: null,
   });
   return replace(combat, { ...c, legendary: (c.legendary ?? 0) + cost });
+}
+
+/** Hortaktion ansagen: nur an der Reihe, einmal je Runde und nie zweimal hintereinander dieselbe. */
+export function useLair(ctx: CombatCtx, combat: Combat, option: string): Combat {
+  if (!combat.active) throw new ActionError('noCombat');
+  const c = combat.combatants.find((x) => x.lair && isOnTurn(combat, x));
+  if (!c?.lair) throw new ActionError('lairNotOnTurn');
+  if (c.lair.used) throw new ActionError('lairSpent');
+  if (sameOption(c.lair.last, option)) throw new ActionError('lairRepeat');
+  ctx.post({
+    kind: 'system',
+    text: `${c.name}: Hortaktion – ${option}`,
+    i18n: { key: 'logLair', params: { name: c.name, option } },
+    roll: null,
+    hidden: ctx.rooms.combatantSecret(ctx.adv.id, c),
+    characterName: null,
+    target: null,
+  });
+  return replace(combat, { ...c, lair: { ...c.lair, used: option } });
 }
 
 /** Kann die Figur eine misslungene Rettung per legendärer Resistenz bestehen? */

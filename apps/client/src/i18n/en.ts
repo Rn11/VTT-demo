@@ -368,6 +368,10 @@ export const en: Dict = {
   logDownloadHint: 'Download the whole log as a Markdown file (only what you may see)',
   logRechargeOk: '{ability}: recharged.',
   logRechargeNo: '{ability}: still recharging.',
+  logLair: '{name}: lair action – {option}',
+  logDelay: '{name}: turn delayed.',
+  logReinforce: 'Reinforcements arrive: {name}',
+  logReinforceFailed: 'Reinforcements called off: scene or monster missing, or the fight is full.',
   logLegendary: '{name}: legendary action – {option}',
   rechargeWait: 'Used – recharges on a d6 at the start of its turn.',
   areaPick:
@@ -1620,7 +1624,25 @@ export const en: Dict = {
     'Counts down one round at the start of each of this figure’s turns and then ends on its own.',
   combatActAs: 'Roll and speak as {name} (log)',
   combatOnTurn: 'on turn',
-  combatSettings: 'Groups, timer, surprise',
+  combatSettings: 'Groups, timer, lair, surprise',
+  delayTurns: 'Allow delaying turns (house rule)',
+  delayTurnsHint:
+    'Whoever is on turn and has done nothing yet may move their turn behind the next one. The new initiative stays.',
+  delayTurn: 'Delay',
+  delayTurnHint: 'Move the turn behind the next one (only while you have done nothing yet)',
+  lairName: 'Lair',
+  lairToggle: 'Lair action on initiative {n}',
+  lairHint:
+    'Its own place in the order, after everyone with the same initiative. Hidden at first; reveal it with the eye.',
+  lairPick: 'Choose a lair action',
+  lairActionHint: 'Announce the lair action and roll its effect',
+  lairRepeatHint: 'Used last round – not twice in a row.',
+  lairNoOptions:
+    'Buttons appear once a monster’s sheet has a line like “Lair Actions: Lava spout; Tremor; Poison cloud”.',
+  reinforcements: 'Reinforcements',
+  reinforceNow: 'Now',
+  reinforceNowHint: 'Place them and add them to the fight right away',
+  reinforceCancel: 'Call off',
   combatGroupNpcs: 'Group similar NPCs',
   combatGroupHint:
     'NPCs with the same name (ignoring numbers) and the same attitude roll initiative once and share one turn.',
@@ -1914,6 +1936,9 @@ export const en: Dict = {
   encounterAddMonster: 'Add monster …',
   encounterCount: 'Count',
   encounterFormation: 'Formation',
+  encounterFromRound: 'from round',
+  encounterFromRoundHint:
+    'Reinforcements: arrive at the start of this round (counted from the start of the encounter). 1 = there from the start.',
   formationCluster: 'Cluster',
   formationLine: 'Line',
   formationCircle: 'Circle',

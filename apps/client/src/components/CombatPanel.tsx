@@ -22,6 +22,8 @@ import {
   unitName,
 } from './CombatGroup';
 import { TurnTimer } from './TurnTimer';
+import { DelayButton } from './DelayTurn';
+import { Reinforcements } from './Reinforcements';
 import { EncountersPanel } from './EncountersPanel';
 import { RewardDialog } from './RewardDialog';
 import { rewardDraft, type RewardDraft } from '../lib/rewards';
@@ -163,11 +165,11 @@ function CombatantRow({ c, current, grouped = false }: RowProps) {
           <SurpriseBadge c={c} />
           <ActionPips c={c} />
           <StandardBadges c={c} />
-          {current && <MoveBudget c={c} />}
-          {current && <StandardActions c={c} />}
+          {current && !c.lair && <MoveBudget c={c} />}
+          {current && !c.lair && <StandardActions c={c} />}
         </div>
         <div className="combatant-tools">
-          {!grouped && (isGm || (own && c.initiative === null)) && (
+          {!grouped && !c.lair && (isGm || (own && c.initiative === null)) && (
             <button
               type="button"
               className="icon"
@@ -181,7 +183,7 @@ function CombatantRow({ c, current, grouped = false }: RowProps) {
           {isGm && (
             <>
               <ActAsButton c={c} />
-              <SurpriseToggle list={[c]} name={c.name} />
+              {!c.lair && <SurpriseToggle list={[c]} name={c.name} />}
               {grouped && <UngroupButton c={c} />}
               <button
                 type="button"
@@ -393,6 +395,7 @@ export function CombatPanel() {
                 {isGm ? t('combatNext') : t('combatPass')} ▶
               </button>
             )}
+            <DelayButton />
             <TurnTimer />
             {!isGm && ownTurn && <span className="badge">{t('combatYourTurn')}</span>}
           </div>
@@ -422,6 +425,7 @@ export function CombatPanel() {
             )}
           </div>
         )}
+        {isGm && <Reinforcements />}
         {isGm && <AddForm />}
         {isGm && <CombatSettings />}
         {isGm && (
