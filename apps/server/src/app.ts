@@ -66,7 +66,7 @@ import {
 import { loadExplored } from './explored';
 import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, viewerKey, type Conn } from './rooms';
-import { ActionError, handleAction } from './actions';
+import { ActionError, handleAction, serverCtx } from './actions';
 import { clearHistory, sendHistory } from './history';
 import {
   AssetError,
@@ -93,6 +93,7 @@ import { playerDarkView } from './sight';
 /** Höchstens so viele Einträge im Protokoll-Export. */
 const LOG_EXPORT_MAX = 20_000;
 import { scheduleBackups } from './backup';
+import { TORCH_SWEEP_MS, sweepTorches } from './torches';
 import { debugState, processInfo } from './debug';
 import {
   ActionBudget,
@@ -169,6 +170,19 @@ export async function buildApp(config: Config) {
   purgeSessions(db);
   const sessionSweep = setInterval(() => purgeSessions(db), 60 * 60_000);
   sessionSweep.unref();
+
+  // Fackeln mit echter Zeit (Shadowdark) brennen ab; nach Standby zählt höchstens ein doppelter Takt.
+  let lastSweep = Date.now();
+  const torchSweep = setInterval(() => {
+    const ms = Math.min(Math.max(0, Date.now() - lastSweep), 2 * TORCH_SWEEP_MS);
+    lastSweep = Date.now();
+    try {
+      sweepTorches(db, rooms, ms / 1000, (id) => serverCtx(db, rooms, id));
+    } catch (err) {
+      app.log.error({ err }, 'Fackeln abbrennen fehlgeschlagen');
+    }
+  }, TORCH_SWEEP_MS);
+  torchSweep.unref();
 
   // Schutz gegen Durchprobieren von Passwörtern und Links.
   const limits = {
@@ -961,6 +975,7 @@ export async function buildApp(config: Config) {
   });
   app.addHook('onClose', async () => {
     clearInterval(sessionSweep);
+    clearInterval(torchSweep);
     stopBackups();
     db.close();
   });

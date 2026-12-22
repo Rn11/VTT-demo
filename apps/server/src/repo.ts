@@ -60,6 +60,8 @@ import {
   STANCES,
   WEATHERS,
   normalizeGameTime,
+  tokenBurnSchema,
+  type TokenBurn,
   normalizeMood,
   normalizeParty,
   normalizeSession,
@@ -204,6 +206,7 @@ export const toToken = (r: Row): Token => ({
   locked: Boolean(r.locked),
   characterId: strOrNull(r.character_id),
   light: Number(r.light ?? 0),
+  ...burnField(r.burn),
   darkvision: Number(r.darkvision ?? 0),
   blindsight: Number(r.blindsight ?? 0),
   tremorsense: Number(r.tremorsense ?? 0),
@@ -217,6 +220,12 @@ export const toToken = (r: Row): Token => ({
 function areasField(raw: unknown): { areas?: SpellArea[] } {
   const areas = parseJson<SpellArea[]>(raw, []);
   return Array.isArray(areas) && areas.length ? { areas } : {};
+}
+
+/** Brennende Lichtquelle nur mitschicken, wenn vorhanden. */
+function burnField(raw: unknown): { burn?: TokenBurn } {
+  const burn = tokenBurnSchema.safeParse(parseJson<unknown>(raw, null));
+  return burn.success ? { burn: burn.data } : {};
 }
 
 /** Beschwörung nur mitschicken, wenn vorhanden. */

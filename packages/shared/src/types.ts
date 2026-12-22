@@ -16,6 +16,7 @@ import type { RollResult } from './dice';
 import type { RollTable } from './tables';
 import type { Clock } from './clocks';
 import type { GameTime } from './gametime';
+import type { TokenBurn } from './torches';
 import type { Deck } from './decks';
 import type { Encounter } from './encounters';
 import type { JournalEntry } from './journal';
@@ -173,6 +174,8 @@ export interface Token {
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */
   light: number;
+  /** Abbrennende Lichtquelle (siehe torches.ts); fehlt = Licht ohne Ablauf. */
+  burn?: TokenBurn;
   /** Dunkelsicht in Rasterfeldern: nur der Besitzer sieht so weit ins Dunkel (ohne Lichtschein). 0 = keine. */
   darkvision: number;
   /** Blindsicht in Rasterfeldern: nimmt ohne Augen wahr (Dunkelheit, unsichtbar, blind egal). 0 = keine. */

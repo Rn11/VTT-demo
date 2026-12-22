@@ -275,6 +275,21 @@ Musik und Ambiente je Szene: [Stimmung](Musik-und-Geraeusche). Änderungen an Du
 
 Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. **Magische Dunkelheit** setzt du unter **Zeichnen → Magische Dunkelheit** (Klick = 4,5 m, Ziehen = eigener Radius); du siehst sie halbdurchsichtig, Spieler fast schwarz. Sie hängt an der Konzentration des gewählten Sprechers, sonst entfernst du sie mit dem Radierer. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
 
+### Fackeln brennen ab
+
+Unter **Anzünden** (Figur anklicken oder Reiter **Szene**) brennen Fackel, Laterne und Kerze mit Restzeit. Du darfst das auch ohne Vorrat im Bogen, z. B. für NSC; deren Restzeit siehst nur du.
+
+| System       | Fackel           | Laterne (je Öl)   | Kerze          | Uhr        |
+| ------------ | ---------------- | ----------------- | -------------- | ---------- |
+| Shadowdark   | 6 Felder, 1 Std. | 12 Felder, 1 Std. | 1 Feld, 1 Std. | echte Zeit |
+| alle anderen | 4 Felder, 1 Std. | 6 Felder, 6 Std.  | 1 Feld, 1 Std. | Spielzeit  |
+
+- **Spielzeit** läuft beim Vorstellen der Uhr, bei Gruppenrasten und am Kampfende (6 s je Runde). Uhr setzen oder zurückstellen ändert nichts.
+- **Echte Zeit** läuft nur, solange du und mindestens ein Spieler oder Zuschauer (z. B. der Tisch-Bildschirm) verbunden sind, und ruht bei **Spiel anhalten**.
+- Warnung im Chat 10 Minuten (echte Zeit: 5 Minuten) vor dem Ende.
+- Beim Platzieren auf einer neuen Szene geht das Licht des Charakters mit.
+- Stellst du **Licht** von Hand, brennt es unbegrenzt, und der Spieler kann es nicht löschen.
+
 ### Wände
 
 Wände halten das Licht der Figuren auf. Dahinter bleibt es dunkel.

@@ -221,7 +221,7 @@ export function visibleEntity<K extends EntityKind>(
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
       const shown = {
-        ...publicAuras(publicSummon(publicBuffs(t))),
+        ...publicBurn(publicAuras(publicSummon(publicBuffs(t)))),
         characterId: null,
         ...(own ? {} : NO_SENSES),
       };
@@ -511,6 +511,13 @@ export function buildSnapshot(
 /** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */
 export function publicSummon(t: Token): Token {
   return t.summon ? { ...t, summon: { ...t.summon, caster: null } } : t;
+}
+
+/** Restzeit einer Lichtquelle: bei Figuren der Gruppe offen, bei NSC SL-Wissen. */
+function publicBurn(t: Token): Token {
+  if (t.ownerPlayerId !== null) return t;
+  const { burn: _burn, ...rest } = t;
+  return rest;
 }
 
 /** Auren für Spieler: verdeckte fallen weg, Werte bleiben SL-Wissen. */
