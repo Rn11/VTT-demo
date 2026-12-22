@@ -100,7 +100,7 @@ export function insertCopy(
   return String(copy.id);
 }
 
-function takenNames(db: Db, advId: string): Set<string> {
+export function takenNames(db: Db, advId: string): Set<string> {
   const rows = db
     .prepare(
       'SELECT name FROM tokens WHERE adventure_id = ? UNION SELECT name FROM characters WHERE adventure_id = ?',

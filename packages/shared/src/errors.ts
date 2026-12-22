@@ -36,6 +36,7 @@ const ENTITIES = {
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
+  prefab: ['Baustein', 'Prefab'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -295,6 +296,11 @@ const TEXTS = {
   ],
   tooManyDecks: ['Zu viele Kartenstapel.', 'Too many decks.'],
   tooManyEncounters: ['Zu viele Begegnungen.', 'Too many encounters.'],
+  tooManyPrefabs: ['Zu viele Bausteine.', 'Too many prefabs.'],
+  prefabEmpty: [
+    'Im Baustein wäre nichts: Figuren der Spieler, Begleiter und Beschworenes gehören nicht hinein.',
+    'The prefab would be empty: player tokens, companions and summons are left out.',
+  ],
   rewardNotPlayer: [
     'Belohnungen gehen nur an Spielercharaktere.',
     'Rewards can only go to player characters.',

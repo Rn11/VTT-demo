@@ -7,7 +7,6 @@ import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import {
   COMPENDIUM_MAX,
   compendiumDataSchema,
-  CONDITIONS,
   CLOCK_MAX_SEGMENTS,
   CLOCK_MIN_SEGMENTS,
   MAX_CLOCKS,
@@ -26,12 +25,8 @@ import {
   DECK_CARD_MAX_LENGTH,
   clampFilled,
   CodedError,
-  DRAWING_KINDS,
-  LIGHT_MAX,
   SCENE_PARTICLES,
-  STANCES,
   WEATHERS,
-  DRAWING_MAX_POINTS,
   EMPTY_FOG,
   validDrawingShape,
   FOG_ALL,
@@ -62,25 +57,14 @@ import {
   normalizeRights,
   lootSchema,
   pinSchema,
-  parseDice,
-  regionSchema,
   type Region,
   type RegionInput,
   DARK_ZONE_MAX_R,
   DARK_ZONE_MIN_R,
-  SHEET_ITEMS_MAX,
-  sheetItemSchema,
-  spellSaveSchema,
-  attackRiderSchema,
-  attackRangeSchema,
-  damageTypeSchema,
   MAX_GAME_SECONDS,
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
   gridOffset,
-  HEIGHT_MIN,
-  HEIGHT_MAX,
-  tokenBurnSchema,
   remapSoundboard,
   soundboardSchema,
 } from '@vtt/shared';
@@ -98,6 +82,8 @@ import {
   writePdfFiles,
 } from './assets';
 import { ownShapes } from './forms';
+import { exportCharacter, exportDrawing, exportRegion, exportToken } from './exportShapes';
+import { exportPrefabs, importPrefabs, prefabsExport } from './prefabData';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
@@ -214,14 +200,7 @@ const exportSchema = z.object({
           )
           .max(DARK_ZONES_MAX)
           .optional(),
-        regions: z
-          .array(
-            regionSchema
-              .extend({ id: z.string().min(1).max(64) })
-              .refine((r) => !r.trap?.damage || validDice(r.trap.damage)),
-          )
-          .max(REGIONS_MAX)
-          .optional(),
+        regions: z.array(exportRegion).max(REGIONS_MAX).optional(),
         pins: z
           .array(pinSchema.extend({ id: z.string().min(1).max(64) }))
           .max(PINS_MAX)
@@ -252,31 +231,10 @@ const exportSchema = z.object({
     .max(1000),
   tokens: z
     .array(
-      z.object({
+      exportToken.extend({
         id: idS,
         sceneId: idS,
-        name: z.string().max(120),
-        assetId: idS.nullable(),
-        color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-        x: z.number().finite(),
-        y: z.number().finite(),
-        stance: z.enum(STANCES).optional(),
-        size: z.number().min(0.25).max(20),
-        elevation: z.number().min(HEIGHT_MIN).max(HEIGHT_MAX).optional(),
-        hidden: z.boolean(),
-        hp: z.number().int().nullable().optional(),
-        hpMax: z.number().int().nullable().optional(),
-        hpTemp: z.number().int().min(0).nullable().optional(),
-        hpVisible: z.boolean().optional(),
-        conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
-        locked: z.boolean().optional(),
         characterId: idS.nullable().optional(),
-        light: z.number().min(0).max(LIGHT_MAX).optional(),
-        burn: tokenBurnSchema.optional(),
-        darkvision: z.number().min(0).max(LIGHT_MAX).optional(),
-        blindsight: z.number().min(0).max(LIGHT_MAX).optional(),
-        tremorsense: z.number().min(0).max(LIGHT_MAX).optional(),
-        truesight: z.number().min(0).max(LIGHT_MAX).optional(),
         /** Auren der Figur. */
         areas: areasExport,
       }),
@@ -334,6 +292,8 @@ const exportSchema = z.object({
     .array(compendiumDataSchema.extend({ id: idS }))
     .max(COMPENDIUM_MAX)
     .default([]),
+  /** Bausteine (ältere Exporte ohne). */
+  prefabs: prefabsExport,
   encounters: z
     .array(
       z.object({
@@ -369,18 +329,7 @@ const exportSchema = z.object({
     .max(MAX_DECKS)
     .default([]),
   drawings: z
-    .array(
-      z.object({
-        id: idS,
-        sceneId: idS,
-        kind: z.enum(DRAWING_KINDS),
-        points: z.array(z.number().finite().min(-100_000).max(100_000)).max(DRAWING_MAX_POINTS * 2),
-        color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-        width: z.number().min(1).max(40),
-        text: z.string().max(200),
-        gmOnly: z.boolean(),
-      }),
-    )
+    .array(exportDrawing.extend({ id: idS, sceneId: idS }))
     .max(20000)
     .transform((list) => list.filter(validDrawingShape))
     .default([]),
@@ -395,39 +344,7 @@ const exportSchema = z.object({
       }),
     )
     .max(5000),
-  characters: z
-    .array(
-      z.object({
-        id: idS,
-        name: z.string().max(120),
-        templateId: z.string().max(40),
-        values: z.record(
-          z.string().max(60),
-          z.union([z.string().max(5000), z.number(), z.boolean()]),
-        ),
-        custom: z
-          .array(z.object({ label: z.string().max(120), value: z.string().max(5000) }))
-          .max(100),
-        quickRolls: z
-          .array(
-            z.object({
-              label: z.string().max(40),
-              expression: z.string().max(200),
-              save: spellSaveSchema.optional(),
-              onHit: attackRiderSchema.optional(),
-              damageType: damageTypeSchema.optional(),
-              range: attackRangeSchema.optional(),
-            }),
-          )
-          .max(30)
-          .default([]),
-        items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).default([]),
-        conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).default([]),
-        /** Eigenes Porträt (ältere Exporte ohne). */
-        portrait: idS.optional(),
-      }),
-    )
-    .max(5000),
+  characters: z.array(exportCharacter.extend({ id: idS })).max(5000),
   /** Makroleiste der SL (ältere Exporte ohne). */
   macros: macrosExport,
   /** Konzentration auf laufende Flächen (ältere Exporte ohne). */
@@ -439,16 +356,6 @@ export type ExportData = z.infer<typeof exportSchema>;
 export class ImportError extends CodedError {}
 
 /** Stapelreihenfolge aus einer Datei: jede Karte höchstens einmal, alle Indizes gültig. */
-/** Würfelausdruck gültig (Fallenschaden aus Importdateien)? */
-function validDice(expr: string): boolean {
-  try {
-    parseDice(expr);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 type ImportedRegion = RegionInput & { id: string };
 /** Neue Region-IDs je Szene (alte Szenen-ID → alte Region-ID → neue ID). */
 type RegionIds = Map<string, Map<string, string>>;
@@ -564,6 +471,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
     clocks: data.clocks.map(({ createdAt: _c, ...c }) => c),
     journal: data.journal.map(({ updatedAt: _u, ...j }) => j),
     compendium: data.compendium.map(({ source: _s, ...e }) => e),
+    prefabs: exportPrefabs(db, adventureId),
     encounters: data.encounters.map(({ sceneId, name, groups }) => ({ sceneId, name, groups })),
     decks: (
       db
@@ -983,6 +891,7 @@ export function insertAdventure(
         db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(characterId, tokenId);
     }
     importLive(db, advId, parsed, remap);
+    importPrefabs(db, advId, parsed.prefabs, remap);
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(
       remap(parsed.adventure.activeSceneId),
       advId,

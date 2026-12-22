@@ -85,6 +85,7 @@ const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> =
   journal: 'journal',
   compendium: 'compendium',
   encounter: 'encounters',
+  prefab: 'prefabs',
 };
 
 /** Vergleichsschlüssel dessen, was sich ohne Szenenänderung ändert: Wände, Türen, Pins (Handout-Freigabe). */

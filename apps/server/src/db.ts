@@ -211,6 +211,13 @@ CREATE TABLE IF NOT EXISTS encounters (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_encounters_adv ON encounters(adventure_id);
+CREATE TABLE IF NOT EXISTS prefabs (
+  id TEXT PRIMARY KEY,
+  adventure_id TEXT NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_prefabs_adv ON prefabs(adventure_id);
 `;
 
 /** Datenordner je Datenbank: Löschen eines Bogens räumt auch dessen Porträtdatei weg. */
