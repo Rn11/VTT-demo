@@ -8,6 +8,7 @@ import type { LootPile } from './loot';
 import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { Session } from './schedule';
+import type { SessionPoll } from './sessionPoll';
 import type { MacroBar } from './macros';
 import type { SceneAudioMap } from './sceneAudio';
 import type { SoundTile } from './soundboard';
@@ -497,6 +498,8 @@ export interface Snapshot {
   party: PartyStash;
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
   schedule: Session | null;
+  /** Laufende Terminabstimmung. */
+  sessionPoll: SessionPoll | null;
   online: string[];
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
@@ -556,6 +559,7 @@ export type ServerMessage =
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }
   | { type: 'schedule'; state: Session | null }
+  | { type: 'schedule.poll'; state: SessionPoll | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */
   | { type: 'macros'; state: MacroBar }
   /** Klangbrett, nur an die Spielleitung. */

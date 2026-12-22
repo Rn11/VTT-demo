@@ -292,6 +292,11 @@ const TEXTS = {
     'Die Gruppe hat keine Spielercharaktere.',
     'The party has no player characters.',
   ],
+  sessionNoRepeat: ['Dieser Termin wiederholt sich nicht.', 'This session does not repeat.'],
+  sessionPollChanged: [
+    'Dieser Vorschlag steht nicht mehr zur Wahl.',
+    'This proposal is no longer up for a vote.',
+  ],
   sessionPast: ['Der Termin liegt in der Vergangenheit.', 'That date is in the past.'],
   sessionChanged: [
     'Der Termin wurde gerade verschoben. Bitte neu antworten.',

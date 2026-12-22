@@ -4202,6 +4202,39 @@ button {
 .session-answers .no {
   border-color: var(--crimson);
 }
+.session-form label.check {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 6px;
+  white-space: normal;
+}
+.session-poll-panel {
+  margin-top: 10px;
+}
+.session-poll-panel h4 {
+  margin: 0 0 6px;
+}
+.session-poll {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.session-poll > li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.session-poll-row {
+  align-items: flex-end;
+}
+.session-poll-row label {
+  flex: 1;
+}
 
 /* Makroleiste (#95): zehn Plätze unten über der Karte */
 .macro-bar {

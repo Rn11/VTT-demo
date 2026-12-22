@@ -43,6 +43,7 @@ import {
   type SoundTile,
   type PartyStash,
   type Session,
+  type SessionPoll,
 } from '@vtt/shared';
 import { lang } from '../i18n';
 
@@ -147,6 +148,7 @@ export interface GameState {
   party: PartyStash;
   /** Nächste Sitzung mit Zu-/Absagen. */
   schedule: Session | null;
+  sessionPoll: SessionPoll | null;
   /** Eigene Makroleiste (zehn Plätze). */
   macros: MacroBar;
   /** Eigene Spuren der Teilgruppen (nur SL, sonst leer). */
@@ -306,6 +308,7 @@ const empty = {
   time: null,
   party: EMPTY_PARTY,
   schedule: null,
+  sessionPoll: null,
   macros: EMPTY_MACROS,
   sceneAudio: {},
   soundboard: [],
@@ -417,6 +420,7 @@ export const useGame = create<GameState>((set, get) => ({
           time: s.time,
           party: s.party ?? EMPTY_PARTY,
           schedule: s.schedule ?? null,
+          sessionPoll: s.sessionPoll ?? null,
           macros: s.macros ?? EMPTY_MACROS,
           sceneAudio: s.sceneAudio ?? {},
           soundboard: s.soundboard ?? [],
@@ -511,6 +515,9 @@ export const useGame = create<GameState>((set, get) => ({
         break;
       case 'schedule':
         set({ schedule: msg.state });
+        return;
+      case 'schedule.poll':
+        set({ sessionPoll: msg.state });
         return;
       case 'soundboard':
         set({ soundboard: msg.state });

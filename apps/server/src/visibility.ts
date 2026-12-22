@@ -524,6 +524,7 @@ export function buildSnapshot(
     party: data.adventure.party,
     // Termin und Antworten: alle am Tisch sehen dasselbe.
     schedule: data.adventure.schedule,
+    sessionPoll: data.adventure.sessionPoll,
     online,
     serverTime: now,
   };

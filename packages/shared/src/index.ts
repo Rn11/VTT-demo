@@ -86,5 +86,6 @@ export * from './floors';
 export * from './animation';
 export * from './pdf';
 export * from './schedule';
+export * from './sessionPoll';
 export * from './macros';
 export * from './grid';

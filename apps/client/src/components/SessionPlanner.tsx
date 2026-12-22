@@ -1,15 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import {
   SESSION_ANSWERS,
-  SESSION_MINUTES_DEFAULT,
-  SESSION_MINUTES_MAX,
-  SESSION_MINUTES_MIN,
-  SESSION_NOTE_MAX,
-  SESSION_TITLE_MAX,
+  SESSION_REPEAT_WEEKS,
   sessionIcs,
   sessionOver,
+  upcomingSession,
   type Session,
-  type SessionAnswer,
+  type SessionRepeatWeeks,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { watching } from '../lib/rights';
@@ -17,43 +14,38 @@ import { useGame } from '../lib/store';
 import { downloadText, safeFileName } from '../lib/logExport';
 import { fromLocalInput, suggestStart, toLocalInput } from '../lib/schedule';
 import { t, type TextKey } from '../i18n';
+import { ANSWER_ICON, ANSWER_TEXT, whenText } from './sessionText';
+import { SessionDetailsFields, useSessionDetails } from './SessionDetailsFields';
+import { SessionPollPanel } from './SessionPollPanel';
 import { Section } from './ui';
 
-/** Terminplanung (#102): nächste Sitzung, Zu-/Absagen, Kalenderdatei. */
+/** Terminplanung (#102, #131): nächste Sitzung oder Serie, Zu-/Absagen, Kalenderdatei, Abstimmung. */
 
-const ANSWER_TEXT: Record<SessionAnswer, TextKey> = {
-  yes: 'sessionYes',
-  maybe: 'sessionMaybe',
-  no: 'sessionNo',
+/** Zeitzone des Geräts; die Serie behält damit ihre Uhrzeit über die Zeitumstellung. */
+const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const REPEAT_TEXT: Record<SessionRepeatWeeks, TextKey> = {
+  1: 'sessionRepeat1',
+  2: 'sessionRepeat2',
 };
-const ANSWER_ICON: Record<SessionAnswer, string> = { yes: '✓', maybe: '?', no: '✗' };
-
-function whenText(at: number): string {
-  return new Date(at).toLocaleString(t('timeLocale'), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function SessionForm({ current, onDone }: { current: Session | null; onDone: () => void }) {
   const [start, setStart] = useState(() => toLocalInput(current?.at ?? suggestStart(Date.now())));
-  const [hours, setHours] = useState(String((current?.minutes ?? SESSION_MINUTES_DEFAULT) / 60));
-  const [title, setTitle] = useState(current?.title ?? '');
-  const [note, setNote] = useState(current?.note ?? '');
+  const [weeks, setWeeks] = useState<SessionRepeatWeeks | null>(current?.repeat?.weeks ?? null);
+  const [once, setOnce] = useState(true);
+  const details = useSessionDetails(current);
   // Unveränderte Eingabe behält den genauen Zeitpunkt, sonst gälte der Termin als verschoben.
   const at = current && start === toLocalInput(current.at) ? current.at : fromLocalInput(start);
-  const minutes = Math.round(Number(hours) * 60);
-  const valid = at !== null && minutes >= SESSION_MINUTES_MIN && minutes <= SESSION_MINUTES_MAX;
+  const moved = current !== null && at !== current.at;
+  const mayMoveOnce = moved && current.repeat !== null && weeks === current.repeat.weeks;
+  const valid = at !== null && details.value !== null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (at === null || !valid) return;
+    if (at === null || !details.value) return;
     send({
       type: 'schedule.set',
-      session: { at, minutes, title: title.trim(), note: note.trim() },
+      session: { ...details.value, at, repeat: weeks && { weeks, tz: deviceZone() } },
+      once: mayMoveOnce && once,
     });
     onDone();
   };
@@ -71,35 +63,29 @@ function SessionForm({ current, onDone }: { current: Session | null; onDone: () 
         />
       </label>
       <label>
-        {t('sessionHours')}
-        <input
-          type="number"
-          required
-          min={SESSION_MINUTES_MIN / 60}
-          max={SESSION_MINUTES_MAX / 60}
-          step={0.25}
-          value={hours}
-          onChange={(e) => setHours(e.target.value)}
-        />
+        {t('sessionRepeat')}
+        <select
+          value={weeks ?? ''}
+          onChange={(e) =>
+            setWeeks(SESSION_REPEAT_WEEKS.find((w) => String(w) === e.target.value) ?? null)
+          }
+        >
+          <option value="">{t('sessionRepeatNone')}</option>
+          {SESSION_REPEAT_WEEKS.map((w) => (
+            <option key={w} value={w}>
+              {t(REPEAT_TEXT[w])}
+            </option>
+          ))}
+        </select>
       </label>
-      <label>
-        {t('sessionName')}
-        <input
-          maxLength={SESSION_TITLE_MAX}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-      </label>
-      <label>
-        {t('sessionNote')}
-        <textarea
-          rows={2}
-          maxLength={SESSION_NOTE_MAX}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </label>
-      {current && at !== current.at && <p className="hint">{t('sessionResetHint')}</p>}
+      {mayMoveOnce && (
+        <label className="check">
+          <input type="checkbox" checked={once} onChange={(e) => setOnce(e.target.checked)} />
+          {t('sessionOnce')}
+        </label>
+      )}
+      <SessionDetailsFields form={details} />
+      {moved && <p className="hint">{t('sessionResetHint')}</p>}
       <div className="row wrap">
         <button type="submit" className="small" disabled={!valid}>
           {t('sessionSave')}
@@ -175,6 +161,7 @@ function SessionView({ s, over }: { s: Session; over: boolean }) {
           ({(s.minutes / 60).toLocaleString(t('timeLocale'), { maximumFractionDigits: 2 })} h)
         </span>
         {over && <span className="badge">{t('sessionOver')}</span>}
+        {s.repeat && <span className="tag">{t(REPEAT_TEXT[s.repeat.weeks])}</span>}
       </p>
       {s.note && <p className="small session-note">{s.note}</p>}
       {!over && me?.role === 'player' && me.playerId && !watching(me) && (
@@ -193,12 +180,16 @@ function SessionView({ s, over }: { s: Session; over: boolean }) {
 }
 
 export function SessionPlanner() {
-  const s = useGame((g) => g.schedule);
+  const stored = useGame((g) => g.schedule);
   const isGm = useGame((g) => g.me?.role === 'gm');
   const [editing, setEditing] = useState(false);
-  const over = s !== null && sessionOver(s, Date.now());
+  const now = Date.now();
+  const s = upcomingSession(stored, now);
+  const over = s !== null && sessionOver(s, now);
   const clear = () =>
-    (over || window.confirm(t('sessionClearConfirm'))) && send({ type: 'schedule.clear' });
+    (over || window.confirm(t(s?.repeat ? 'sessionClearSeriesConfirm' : 'sessionClearConfirm'))) &&
+    send({ type: 'schedule.clear' });
+  const clearText = over ? 'sessionRemove' : s?.repeat ? 'sessionClearSeries' : 'sessionClear';
   return (
     <Section title={t('sessionTitle')}>
       {s ? (
@@ -207,20 +198,37 @@ export function SessionPlanner() {
         !editing && <p className="muted small">{t('sessionNone')}</p>
       )}
       {isGm && editing && (
-        <SessionForm current={over ? null : s} onDone={() => setEditing(false)} />
+        <SessionForm
+          // Verschiebt sich der Termin währenddessen, beginnt das Formular mit dem neuen Stand.
+          key={s ? `${s.id}@${s.at}` : ''}
+          current={over ? null : s}
+          onDone={() => setEditing(false)}
+        />
       )}
       {isGm && !editing && (
         <div className="row wrap">
           <button type="button" className="small" onClick={() => setEditing(true)}>
             {t(s && !over ? 'sessionEdit' : 'sessionPlan')}
           </button>
+          {s?.repeat && !over && (
+            <button
+              type="button"
+              className="secondary small"
+              onClick={() =>
+                window.confirm(t('sessionSkipConfirm')) && send({ type: 'schedule.skip', at: s.at })
+              }
+            >
+              {t('sessionSkip')}
+            </button>
+          )}
           {s && (
             <button type="button" className="secondary small danger" onClick={clear}>
-              {t(over ? 'sessionRemove' : 'sessionClear')}
+              {t(clearText)}
             </button>
           )}
         </div>
       )}
+      <SessionPollPanel planned={over ? null : s} />
     </Section>
   );
 }
