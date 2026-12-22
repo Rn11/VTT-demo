@@ -59,6 +59,7 @@ import {
   swingDoor,
   crossesWall,
   combatTurnKey,
+  resumesTurn,
   dedupePath,
   pathCrossesWall,
   distanceToSegment,
@@ -130,7 +131,7 @@ import { handleClock, type ClockMessage } from './clocks';
 import { advanceTime, handleTime, type TimeMessage } from './gametime';
 import { carryTorch, handleTorch, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
-import { handleEncounter, type EncounterMessage } from './encounters';
+import { arriveDue, handleEncounter, type EncounterCtx, type EncounterMessage } from './encounters';
 import { handlePrefab, type PrefabMessage } from './prefabs';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
@@ -248,6 +249,8 @@ interface Ctx {
 
 /** Höchstgröße eines Charakterbogens (Werte bzw. eigene Felder, als JSON). */
 export const SHEET_MAX_CHARS = 64_000;
+/** Höchstzahl gespeicherter Werte je Bogen. */
+export const SHEET_MAX_FIELDS = 300;
 /** Farbe für vom Bogen gesetzte NSC-Figuren (ohne Spielerfarbe). */
 const PLACED_TOKEN_COLOR = '#8a8f98';
 
@@ -285,7 +288,7 @@ function update(db: Db, table: string, id: string, fields: Record<string, unknow
   db.prepare(sql).run(...(entries.map(([, v]) => v) as (string | number | null)[]), id);
 }
 
-function sheetJson(value: unknown): string {
+export function sheetJson(value: unknown): string {
   const json = JSON.stringify(value);
   if (json.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
   return json;
@@ -719,13 +722,13 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 
 /** Gespeicherte Würfe müssen gültige Ausdrücke sein. */
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
-function checkItemRolls(list: SheetItem[]): SheetItem[] {
+export function checkItemRolls(list: SheetItem[]): SheetItem[] {
   if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
   checkQuickRolls(list.filter((i) => i.roll).map((i) => ({ label: i.name, expression: i.roll })));
   return list;
 }
 
-function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
+export function checkQuickRolls(list: QuickRoll[]): QuickRoll[] {
   for (const q of list) {
     try {
       parseDice(q.expression);
@@ -758,6 +761,14 @@ function movesOf(
   });
 }
 
+const TURN_CHANGES: ReadonlySet<string> = new Set(['combat.start', 'combat.next', 'combat.delay']);
+
+/** Läuft nur ein verschobener Zug weiter? Dann wirkt der Zugbeginn nicht noch einmal. */
+function turnResumed(db: Db, advId: string): boolean {
+  const adv = getAdventure(db, advId);
+  return !!adv && resumesTurn(adv.combat);
+}
+
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   if (conn.viewer.role === 'player' && conn.viewer.preview)
     throw new ActionError('previewReadOnly');
@@ -765,7 +776,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
-  if (msg.type === 'combat.start' || msg.type === 'combat.next') {
+  if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);
   }
@@ -1014,6 +1025,28 @@ function runAction(
     broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
   };
 
+  const compendiumCtx = {
+    db,
+    rooms,
+    advId,
+    viewer: conn.viewer,
+    syncTokens: syncTokensFromSheet,
+    broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
+  };
+  const asGm = conn.viewer.role === 'gm' ? conn.viewer : SERVER_GM;
+  /** Begegnungen und Verstärkung handeln als Spielleitung (auch im Zugwechsel eines Spielers). */
+  const encounterCtx = (): EncounterCtx => ({
+    db,
+    rooms,
+    advId,
+    viewer: conn.viewer,
+    compendium: { ...compendiumCtx, viewer: asGm },
+    // Eigener Durchlauf je Schritt: liest den Kampfstand frisch und prüft wie von Hand.
+    combatAction: (m) => handleAction(db, rooms, { ...conn, viewer: asGm }, m),
+    combat: () => (getAdventure(db, advId) ?? adv).combat,
+    post: (m) => addMessage({ ...ctx, conn: { ...conn, viewer: asGm } }, m),
+  });
+
   if (isAudioMessage(msg)) {
     for (const a of audioAssets(msg)) requireAsset(ctx, a, 'audio');
     handleAudio({ db, rooms, advId }, msg);
@@ -1025,6 +1058,14 @@ function runAction(
         ...ctx,
         post: (m, asGm) => addMessage(ctx, m, asGm),
         endTurnAreas: (combat) => endTurnAreas(ctx, combat),
+        reinforce: (combat, round) => {
+          if (!combat.reinforcements?.length) return combat;
+          // Die Schritte lesen den gespeicherten Stand.
+          saveCombat(db, rooms, advId, combat);
+          const ctxE = encounterCtx();
+          arriveDue(ctxE, round);
+          return ctxE.combat();
+        },
       },
       msg as CombatMessage,
     );
@@ -1126,31 +1167,13 @@ function runAction(
     return;
   }
 
-  const compendiumCtx = {
-    db,
-    rooms,
-    advId,
-    viewer: conn.viewer,
-    syncTokens: syncTokensFromSheet,
-    broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
-  };
   if (msg.type.startsWith('compendium.')) {
     handleCompendium(compendiumCtx, msg as CompendiumMessage);
     return;
   }
 
   if (msg.type.startsWith('encounter.')) {
-    const ctxE = {
-      db,
-      rooms,
-      advId,
-      viewer: conn.viewer,
-      compendium: compendiumCtx,
-      // Eigener Durchlauf je Schritt: liest den Kampfstand frisch und prüft wie von Hand.
-      combatAction: (m: CombatMessage) => handleAction(db, rooms, conn, m),
-      combat: () => (getAdventure(db, advId) ?? adv).combat,
-    };
-    handleEncounter(ctxE, msg as EncounterMessage);
+    handleEncounter(encounterCtx(), msg as EncounterMessage);
     return;
   }
 
@@ -1963,7 +1986,7 @@ function runAction(
         // Mehr Erschöpfung (ab Stufe 4): TP auf das halbierte Maximum senken.
         const clamp = sent && 'exhaustion' in sent ? exhaustionHpClamp(next) : {};
         const merged = { ...next, ...ac, ...clamp };
-        if (Object.keys(merged).length > 300) throw new ActionError('tooManyFields');
+        if (Object.keys(merged).length > SHEET_MAX_FIELDS) throw new ActionError('tooManyFields');
         data = JSON.stringify(merged);
         if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       }

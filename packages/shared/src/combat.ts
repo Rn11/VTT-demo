@@ -3,7 +3,8 @@ import type { Condition } from './types';
 import type { SaveAbility } from './save';
 import { ECONOMY_SLOTS, type ActionUse } from './economy';
 import { MAX_TRIGGER, STANDARD_ACTIONS, readiedSchema, type Readied } from './standard';
-import { legendaryMessage } from './legendary';
+import { lairActionMessage, legendaryMessage, type LairState } from './legendary';
+import type { Reinforcement } from './encounters';
 import { maneuverMessage } from './maneuver';
 import { MAX_TURN_SECONDS } from './turnOrder';
 
@@ -68,6 +69,10 @@ export interface Combatant {
   group?: string;
   /** Überrascht (D&D 5e): bis zum Ende des ersten Zugs keine Bewegung, Aktion oder Reaktion. */
   surprised?: boolean;
+  /** Zug nach hinten geschoben: läuft beim nächsten Mal weiter, statt neu zu beginnen. */
+  delayed?: boolean;
+  /** Hort (D&D 5e): eigener Platz bei Initiative 20 ohne Figur, verliert Gleichstände. Inhalt nur SL. */
+  lair?: LairState;
 }
 
 export interface Combat {
@@ -81,6 +86,10 @@ export interface Combat {
   groupNpcs?: boolean;
   /** Zug-Timer in Sekunden (nur Anzeige); fehlt = aus. Bleibt über das Kampfende hinaus. */
   turnSeconds?: number;
+  /** Hausregel: Wer am Zug ist, darf ihn nach hinten schieben. Bleibt über das Kampfende hinaus. */
+  delayTurns?: boolean;
+  /** Angekündigte Verstärkung aus Begegnungen. Nur SL. */
+  reinforcements?: Reinforcement[];
   /** Beginn des laufenden Zugs (Serverzeit), nur mit Zug-Timer. */
   turnStartedAt?: number;
 }
@@ -125,11 +134,17 @@ export const combatMessages = [
   /** Zug weitergeben; Spieler nur, wenn ihr eigener Eintrag dran ist. */
   z.object({ type: z.literal('combat.next') }),
   z.object({ type: z.literal('combat.prev') }),
-  /** Gruppeninitiative und Zug-Timer (0 = aus) einstellen (nur SL). */
+  /** Zug hinter den Nächsten schieben (Hausregel); Spieler nur den eigenen. */
+  z.object({ type: z.literal('combat.delay') }),
+  /** Hort in die Reihenfolge aufnehmen oder entfernen (nur SL). */
+  z.object({ type: z.literal('combat.lair'), on: z.boolean(), name: name.optional() }),
+  lairActionMessage,
+  /** Gruppeninitiative, Zug-Timer (0 = aus) und Verzögern einstellen (nur SL). */
   z.object({
     type: z.literal('combat.settings'),
     groupNpcs: z.boolean().optional(),
     turnSeconds: z.number().int().min(0).max(MAX_TURN_SECONDS).optional(),
+    delayTurns: z.boolean().optional(),
   }),
   /** Teilnehmer aus seiner Gruppe lösen (nur SL). */
   z.object({ type: z.literal('combat.ungroup'), id }),

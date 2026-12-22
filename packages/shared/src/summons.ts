@@ -134,17 +134,22 @@ export function summonEndsWithCombat(s: TokenSummon): boolean {
   return s.rounds !== null && s.rounds <= 10;
 }
 
-/**
- * Initiative „wie der Wirker“: Folgende Einträge (`follows`) bekommen den Wert ihres Wirkers und
- * stehen direkt hinter ihm. Erwartet eine bereits nach Initiative sortierte Liste.
- */
-export function placeFollowers(list: readonly Combatant[]): Combatant[] {
-  const leaderOf = (c: Combatant) =>
+/** Wem ein Teilnehmer in der Reihenfolge folgt (nur, wenn der im Kampf steht). */
+export const leaderIn =
+  (list: readonly Combatant[]) =>
+  (c: Combatant): Combatant | undefined =>
     c.follows
       ? list.find(
           (p) => p !== c && !p.follows && (p.characterId === c.follows || p.tokenId === c.follows),
         )
       : undefined;
+
+/**
+ * Initiative „wie der Wirker“: Folgende Einträge (`follows`) bekommen den Wert ihres Wirkers und
+ * stehen direkt hinter ihm. Erwartet eine bereits nach Initiative sortierte Liste.
+ */
+export function placeFollowers(list: readonly Combatant[]): Combatant[] {
+  const leaderOf = leaderIn(list);
   const followers = new Map<string, Combatant[]>();
   const rest: Combatant[] = [];
   for (const c of list) {

@@ -54,6 +54,10 @@ Alle Texte und Tabellen sind **selbst geschrieben** (inoffiziell, keine Verlagst
 - NSC-Bögen sieht nur die Spielleitung.
 - **Löschen** gibt es nur für die Spielleitung.
 
+## Sichern, mitnehmen, drucken
+
+Oben im Bogen: **Als Datei sichern** (Besitzer und Spielleitung) und **Drucken**. Eine gesicherte Datei lädt die Spielleitung in jedes andere Abenteuer, siehe [Export und Import](Export-und-Import.md#einzelnen-charakter-mitnehmen).
+
 ## Eigenes Porträt
 
 Oben im Bogen steht **Porträt hochladen** (Besitzer und Spielleitung): Bild wählen, im Kreis zuschneiden, **Übernehmen**.

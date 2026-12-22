@@ -3,15 +3,16 @@ import {
   characterQuickRolls,
   hasD20,
   isOnTurn,
+  lairOptions,
   legendaryInfo,
   legendaryLeft,
   legendaryResistance,
   nameMatches,
   resistLeft,
+  sameOption,
   saveEffectOf,
   type Character,
   type Combatant,
-  type LegendaryOption,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
@@ -26,15 +27,15 @@ function sheetOf(s: Pick<GameState, 'characters' | 'tokens'>, c: Combatant): Cha
 }
 
 /**
- * Legendäre Aktion nutzen und passende Wirkung würfeln (Schwanzangriff → Angriff „Schwanz“,
+ * Legendäre Aktion bzw. Hortaktion ansagen (`announce`) und passende Wirkung würfeln (Schwanzangriff → Angriff „Schwanz“,
  * Flügelangriff → Rettungswurf). Flächenangriff ohne Ziele: erst Schablone aufziehen.
  */
-function triggerLegendary(c: Combatant, sheet: Character, option: LegendaryOption): void {
+function triggerOption(c: Combatant, sheet: Character, option: string, announce: () => void): void {
   const s = useGame.getState();
   const rolls = characterQuickRolls(sheet);
   const i = rolls.findIndex(
     (q) =>
-      nameMatches(q.label, option.name) &&
+      nameMatches(q.label, option) &&
       ((hasD20(q.expression) && !q.label.endsWith('⚔')) || quickSave(q)),
   );
   const q = rolls[i];
@@ -45,7 +46,7 @@ function triggerLegendary(c: Combatant, sheet: Character, option: LegendaryOptio
     s.setMapTool(area === 'cone' ? 'draw-cone' : 'draw-burst');
     return;
   }
-  send({ type: 'combat.legendary', id: c.id, option: option.name });
+  announce();
   if (!q) return;
   if (save?.dc) {
     castSpell({
@@ -77,6 +78,38 @@ function triggerLegendary(c: Combatant, sheet: Character, option: LegendaryOptio
 const pips = (left: number, total: number): string =>
   '◆'.repeat(left) + '◇'.repeat(Math.max(0, total - left));
 
+type SheetRow = { c: Combatant; sheet: Character };
+
+/** Hort an der Reihe: Hortaktionen aller Monster im Kampf, sonst ein freier Knopf. */
+function LairRow({ lair, monsters }: { lair: Combatant; monsters: readonly SheetRow[] }) {
+  const { used, last } = lair.lair ?? {};
+  const options = monsters
+    .flatMap((m) => lairOptions(m.sheet.values).map((name) => ({ ...m, name })))
+    // Gleiche Monster nennen dieselben Aktionen.
+    .filter((o, i, all) => all.findIndex((x) => sameOption(x.name, o.name)) === i);
+  const say = (option: string) => () => send({ type: 'combat.lairAction', option });
+  return (
+    <div className="legendary-row" data-testid="lair">
+      <strong>🏰 {lair.name}</strong> <span className="muted">{used ?? t('lairPick')}</span>
+      <div className="row wrap">
+        {options.map((o) => (
+          <button
+            key={o.name}
+            type="button"
+            className="small secondary"
+            disabled={!!used || sameOption(last, o.name)}
+            title={sameOption(last, o.name) ? t('lairRepeatHint') : t('lairActionHint')}
+            onClick={() => triggerOption(o.c, o.sheet, o.name, say(o.name))}
+          >
+            🏰 {o.name}
+          </button>
+        ))}
+      </div>
+      {options.length === 0 && <p className="hint">{t('lairNoOptions')}</p>}
+    </div>
+  );
+}
+
 /**
  * Spielleitung: legendäre Aktionen und Resistenzen der Monster im Kampf. Nur außerhalb des
  * eigenen Zugs nutzbar; der Vorrat frischt zu Beginn des eigenen Zugs auf (Server).
@@ -88,15 +121,20 @@ export function LegendaryBar() {
   const characters = useGame((s) => s.characters);
   const tokens = useGame((s) => s.tokens);
   if (!isGm || !combat.active) return null;
-  const rows = combat.combatants.flatMap((c) => {
+  const sheets = combat.combatants.flatMap((c): SheetRow[] => {
     const sheet = sheetOf({ characters, tokens }, c);
-    const info = legendaryInfo(sheet?.values);
-    return sheet && info ? [{ c, sheet, info }] : [];
+    return sheet ? [{ c, sheet }] : [];
   });
-  if (!rows.length) return null;
+  const rows = sheets.flatMap(({ c, sheet }) => {
+    const info = legendaryInfo(sheet.values);
+    return info ? [{ c, sheet, info }] : [];
+  });
+  const lair = combat.combatants.find((c) => c.lair && isOnTurn(combat, c));
+  if (!rows.length && !lair) return null;
 
   return (
     <section className="legendary-bar" aria-label={t('legendaryTitle')} data-testid="legendary">
+      {lair && <LairRow lair={lair} monsters={sheets} />}
       {rows.map(({ c, sheet, info }) => {
         const left = legendaryLeft(c, info);
         const own = isOnTurn(combat, c);
@@ -126,7 +164,11 @@ export function LegendaryBar() {
                   className="small secondary"
                   disabled={blocked !== null || o.cost > left}
                   title={blocked ?? t('legendaryHint')}
-                  onClick={() => triggerLegendary(c, sheet, o)}
+                  onClick={() =>
+                    triggerOption(c, sheet, o.name, () =>
+                      send({ type: 'combat.legendary', id: c.id, option: o.name }),
+                    )
+                  }
                 >
                   ★ {o.name}
                   {o.cost > 1 && ` (${o.cost})`}

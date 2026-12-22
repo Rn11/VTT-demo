@@ -198,6 +198,11 @@ test('niedrige Wand überfliegen und durch eine Öffnung hinabsehen', async ({
     const box = (await gm.getByTestId('wall-top').boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
+    // Lange Knopftexte brechen um, statt aus dem Feld zu ragen.
+    const spill = await gm
+      .locator('.map-flyout button')
+      .evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth + 1).length);
+    expect(spill).toBe(0);
     if (process.env.SHOT_DIR)
       await gm.screenshot({ path: `${process.env.SHOT_DIR}/handy-${tool.slice(0, 3)}.png` });
   }

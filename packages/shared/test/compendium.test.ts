@@ -84,6 +84,9 @@ describe('SRD-Kompendium', () => {
     expect(monsterSize('Großer Riese')).toBe(2);
     expect(monsterSize('Riesiger Riese')).toBe(3);
     expect(monsterSize('Kleiner Humanoide')).toBe(1);
+    expect(monsterSize('Mittelgroßes Tier')).toBe(1);
+    expect(monsterSize('Medium beast')).toBe(1);
+    expect(monsterSize(srdEntry('srd-m-wolf')!.monster!.type)).toBe(1);
     expect(crValue('1/4')).toBe(0.25);
     expect(crValue('10')).toBe(10);
   });

@@ -29,6 +29,7 @@ import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { PortraitThumb, SheetPortrait } from './SheetPortrait';
+import { CharacterLoad, SheetTransfer } from './SheetTransfer';
 import { SheetItems } from './SheetItems';
 import { SheetCompanions } from './SheetCompanions';
 import { SheetForm } from './SheetForm';
@@ -278,6 +279,7 @@ function Sheet({ c }: { c: Character }) {
           </button>
         )}
       </div>
+      <SheetTransfer c={c} editable={editable} />
       <SheetForm key={c.id} c={c} editable={editable} />
       {!c.form && <LevelUpPanel c={c} editable={editable} />}
       {template.sections.map((sec) => (
@@ -451,9 +453,11 @@ type Guided = 'guided' | 'guidedSd';
 
 function NewCharacter({
   onDone,
+  onLoaded,
   onGuided,
 }: {
   onDone: () => void;
+  onLoaded: (id: string) => void;
   onGuided: (kind: Guided) => void;
 }) {
   const me = useGame((s) => s.me);
@@ -502,6 +506,7 @@ function NewCharacter({
           </select>
         </label>
       )}
+      {me?.role === 'gm' && <CharacterLoad onLoaded={onLoaded} />}
       <div className="row end">
         <button
           type="button"
@@ -619,7 +624,14 @@ export function CharactersPanel() {
       </Section>
       {creating === 'simple' && (
         <Modal title={t('newCharacter')} onClose={() => setCreating(false)}>
-          <NewCharacter onDone={() => setCreating(false)} onGuided={setCreating} />
+          <NewCharacter
+            onDone={() => setCreating(false)}
+            onLoaded={(id) => {
+              setCreating(false);
+              setOpenId(id);
+            }}
+            onGuided={setCreating}
+          />
         </Modal>
       )}
       {creating === 'guided' && (

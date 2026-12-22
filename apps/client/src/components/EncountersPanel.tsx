@@ -6,6 +6,7 @@ import {
   MAX_ENCOUNTER_GROUPS,
   MAX_ENCOUNTER_MONSTERS,
   MAX_GROUP_COUNT,
+  MAX_WAVE_ROUND,
   type Encounter,
   type EncounterGroup,
   type EncounterRating,
@@ -253,6 +254,17 @@ function EncounterCard({ enc, levels }: { enc: Encounter; levels: number[] }) {
                   </option>
                 ))}
               </select>
+              <label className="wave" title={t('encounterFromRoundHint')}>
+                <span>{t('encounterFromRound')}</span>
+                <NumField
+                  className="num"
+                  value={g.fromRound ?? 1}
+                  min={1}
+                  max={MAX_WAVE_ROUND}
+                  aria-label={t('encounterFromRound')}
+                  onCommit={(v) => v !== null && patch(i, { fromRound: v })}
+                />
+              </label>
               <label className="check" title={t('encounterHiddenHint')}>
                 <input
                   type="checkbox"
