@@ -46,7 +46,12 @@ test('Stufenaufstieg: neue Zauber wählen', async ({ browser, baseURL }) => {
   await expect(spells).toContainText('Neue Zauber (0/2, bis Grad 3)');
   await expect(spells.getByRole('checkbox', { name: /Kegel der Kälte/ })).toHaveCount(0);
   await spells.getByRole('checkbox', { name: /Feuerball/ }).check();
+  // Suchfeld: Treffer nach Name, Gewähltes bleibt stehen.
+  const filter = spells.getByRole('searchbox');
+  await filter.fill('nebelschr');
+  await expect(spells.getByRole('checkbox')).toHaveCount(2);
   await spells.getByRole('checkbox', { name: /Nebelschritt/ }).check();
+  await filter.fill('');
   await expect(spells.getByRole('checkbox', { name: /Hast/ })).toBeDisabled();
   await expect(up).toContainText('Vorbereitbar nach langer Rast: 8 Zauber');
   const preview = up.getByTestId('levelup-preview');

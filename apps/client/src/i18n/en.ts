@@ -1705,6 +1705,7 @@ export const en: Dict = {
   compMonsters: 'Monsters',
   compItems: 'Items',
   compSpells: 'Spells',
+  spellFilter: 'Search spells (name, level, school)',
   compSearch: 'Search (name, type, CR …)',
   compEmpty: 'Nothing found.',
   compCustom: 'Custom entry',
