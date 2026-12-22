@@ -36,6 +36,11 @@ Inter (Rasmus Andersson) und Barlow Semi Condensed (Jeremy Tribby), eingebunden
 über @fontsource, stehen unter der SIL Open Font License 1.1
 (https://openfontlicense.org).
 
+Ersatzschriften des PDF-Betrachters (aus pdfjs-dist, im Client unter pdfjs/):
+Foxit-Schriften (PDFium Authors, BSD-3-Clause) und Liberation Sans (Red Hat,
+siehe LICENSE_LIBERATION). Lizenztexte liegen jeweils daneben, ebenso die der
+Bild-Dekoder OpenJPEG (BSD-2-Clause) und JBIG2 (PDFium).
+
 ------------------------------------------------------------------------------
 3. Klänge und Bilder
 ------------------------------------------------------------------------------

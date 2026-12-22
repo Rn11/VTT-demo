@@ -83,8 +83,11 @@ import {
   assetPath,
   insertAssetRow,
   assetKindForMime,
+  isPdf,
+  pdfPageFile,
   sniffAnimation,
   writeImageFiles,
+  writePdfFiles,
 } from './assets';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
@@ -140,12 +143,14 @@ const exportSchema = z.object({
     .array(
       z.object({
         id: idS,
-        kind: z.enum(['image', 'audio']),
+        kind: z.enum(['image', 'audio', 'pdf']),
         name: z.string().max(120),
         mime: z.string().max(60),
         file: z.string().max(200),
         /** Bewegte Fassung (animierte Karte/Figur). */
         animation: z.string().max(200).optional(),
+        /** Seite 1 einer PDF als Bild. */
+        cover: z.string().max(200).optional(),
       }),
     )
     .max(5000),
@@ -482,7 +487,22 @@ export function exportAdventure(
     const animation = moving ? `files/${path.basename(moving)}` : undefined;
     if (moving && animation)
       files[animation] = [fs.readFileSync(assetPath(dataDir, moving)), { level: 0 }];
-    assets.push({ id: a.id, kind: a.kind, name: a.name, mime: a.mime, file: name, animation });
+    const page = a.kind === 'pdf' ? pdfPageFile(a, 1) : null;
+    const cover = page && fs.existsSync(assetPath(dataDir, page)) ? page : null;
+    if (cover)
+      files[`files/${path.basename(cover)}`] = [
+        fs.readFileSync(assetPath(dataDir, cover)),
+        { level: 0 },
+      ];
+    assets.push({
+      id: a.id,
+      kind: a.kind,
+      name: a.name,
+      mime: a.mime,
+      file: name,
+      animation,
+      ...(cover && { cover: `files/${path.basename(cover)}` }),
+    });
   }
 
   files['adventure.json'] = strToU8(JSON.stringify({ ...content, assets }, null, 2));
@@ -640,6 +660,20 @@ async function writeImport(
         name: a.name,
         still: Buffer.from(buf),
         animation: data && format ? { format, data } : null,
+      });
+      remember(a.id, row.id);
+      assetRows.push(row);
+    } else if (a.kind === 'pdf') {
+      const cover = a.cover ? entries[a.cover] : undefined;
+      const data = Buffer.from(buf);
+      // Unlesbares überspringen: Das Handout behält Titel und Text.
+      if (!cover || !isPdf(data)) continue;
+      const row = await writePdfFiles(dataDir, {
+        adventureId: advId,
+        id: newId(),
+        name: a.name,
+        data,
+        cover: Buffer.from(cover),
       });
       remember(a.id, row.id);
       assetRows.push(row);

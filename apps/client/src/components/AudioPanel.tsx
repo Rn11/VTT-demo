@@ -258,7 +258,7 @@ export function AudioPanel() {
         title={t('uploadAudio')}
         actions={<UploadButton accept="audio/*" label={t('upload')} />}
       >
-        <LibraryPicker kind="audio" />
+        <LibraryPicker kinds={['audio']} />
         {tracks.length === 0 && <p className="empty">{t('noTracks')}</p>}
         {tracks.length > 0 && (
           <>

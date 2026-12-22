@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import type { Handout, HandoutVisibility } from '@vtt/shared';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { isPdfAsset, type Handout, type HandoutVisibility } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { plainText } from '../lib/markdown';
@@ -12,10 +12,18 @@ import { useReveal } from '../lib/reveal';
 import { ImagePicker, Modal, Section, confirmDelete } from './ui';
 import { StageDialog } from './StageDialog';
 
+/** Betrachter samt pdf.js erst laden, wenn jemand eine PDF öffnet. */
+const PdfViewer = lazy(() => import('./PdfViewer'));
+
 function HandoutView({ h }: { h: Handout }) {
   return (
     <div className="handout-view">
-      {h.assetId && (
+      {h.assetId && isPdfAsset(h.assetId) && (
+        <Suspense fallback={<p className="muted">{t('loading')}</p>}>
+          <PdfViewer key={h.assetId} assetId={h.assetId} title={h.title} />
+        </Suspense>
+      )}
+      {h.assetId && !isPdfAsset(h.assetId) && (
         <a href={assetUrl(h.assetId)} target="_blank" rel="noreferrer">
           <img src={assetUrl(h.assetId)} alt={h.title} />
         </a>
@@ -54,9 +62,10 @@ function HandoutEditor({ h, onDone }: { h: Handout | null; onDone: () => void })
         <FormattedField rows={6} value={body} onChange={setBody} label={t('text')} startEditing />
       </div>
       <label>
-        {t('image')}
-        <ImagePicker value={assetId} onChange={setAssetId} />
+        {t('imageOrPdf')}
+        <ImagePicker value={assetId} onChange={setAssetId} pdf />
       </label>
+      {assetId && isPdfAsset(assetId) && <p className="muted small">{t('pdfShareHint')}</p>}
       <FolderField kind="handout" value={folder} onChange={setFolder} />
       <div className="row end">
         <button type="button" className="secondary" onClick={onDone}>

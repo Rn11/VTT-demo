@@ -1,4 +1,4 @@
-import type { ClientMessage, Stage } from '@vtt/shared';
+import { isPdfAsset, type ClientMessage, type Stage } from '@vtt/shared';
 import type { Db } from './db';
 import { getAssetRow, getOne, toHandout } from './repo';
 import type { Viewer } from './visibility';
@@ -26,6 +26,17 @@ function requirePlayers(db: Db, advId: string, ids: string[]): string[] {
   return unique;
 }
 
+/** Seitenzahl nur bei PDFs; das Seitenbild lädt der Browser der SL vorher hoch (siehe pdf.ts). */
+const pageOf = (assetId: string | null, page = 1): number | null =>
+  assetId && isPdfAsset(assetId) ? page : null;
+
+/** Blättert in der gezeigten PDF (gleiche Nummer: kein neues Einblenden, Weggeklicktes bleibt zu). */
+export function turnStagePage(stage: Stage | null, n: number, page: number): Stage {
+  if (!stage || stage.n !== n || stage.page === null)
+    throw new ActionError('notFound', { what: 'pdfPage' });
+  return { ...stage, page };
+}
+
 /** Baut den Bühneninhalt aus Handout oder Bibliotheksbild (Server prüft Zugehörigkeit). */
 export function buildStage(
   db: Db,
@@ -41,12 +52,21 @@ export function buildStage(
       title: h.title,
       body: h.body,
       assetId: h.assetId,
+      page: pageOf(h.assetId, msg.page),
       handoutId: h.id,
       playerIds,
     };
   }
   const a = msg.assetId ? getAssetRow(db, msg.assetId) : null;
-  if (!a || a.adventureId !== advId || a.kind !== 'image')
+  if (!a || a.adventureId !== advId || (a.kind !== 'image' && a.kind !== 'pdf'))
     throw new ActionError('notFound', { what: 'image' });
-  return { n: ++seq, title: a.name, body: '', assetId: a.id, handoutId: null, playerIds };
+  return {
+    n: ++seq,
+    title: a.name,
+    body: '',
+    assetId: a.id,
+    page: pageOf(a.id, msg.page),
+    handoutId: null,
+    playerIds,
+  };
 }

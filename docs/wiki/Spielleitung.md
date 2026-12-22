@@ -459,10 +459,16 @@ Handouts sind Briefe, Hinweise oder Bilder für die Spieler.
 
 **Bearbeiten** ändert Titel, Text und Bild, **Löschen** entfernt das Handout. Titel oder Bild anklicken zeigt es in Großansicht.
 
+**PDF als Handout:** Unter **Bild oder PDF** geht auch eine PDF (bis 60 MB). Anklicken öffnet den Betrachter: blättern
+(auch mit ←/→), vergrößern, laden. Wer das Handout sieht, kann die **ganze** PDF lesen und laden. Sollen die Spieler nur
+eine Seite sehen, lass das Handout verdeckt und nimm **Zeigen**.
+
 ### Bild zeigen (Bühne)
 
 - **Zeigen** am Handout oder **Bild zeigen** (beliebiges Bild aus der Bibliothek): wählen, ob **Allen** oder **Ausgewählten Spielern**.
 - Das Bild blendet bei den Empfängern bildschirmfüllend ein, mit Titel und Text. Klick oder Esc schließt es nur bei dem, der klickt.
+- Bei einer PDF wählst du die **Seite** und blätterst danach unten mit ◀ ▶ für alle. Spieler bekommen nur die gezeigte
+  Seite als Bild, nie die Datei.
 - Das Handout wird dabei **nicht** freigegeben: Sichtbarkeit bleibt, wie sie ist.
 - Oben erscheint bei dir „Bühne: …“ mit **Für alle schließen**. Wer später dazukommt, sieht das offene Bild auch.
 - Kartenleiste, Knopf **Ansicht aller auf meinen Ausschnitt**: zieht alle Spieler auf deinen Kartenausschnitt samt Zoom (wie Umschalt+Doppelklick, nur mit Zoom).
