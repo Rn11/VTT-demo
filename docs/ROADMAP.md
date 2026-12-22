@@ -431,8 +431,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Seite als Bild (zeichnet der Browser der SL). Offen: Textsuche, Seitenbereich je Handout.
 127. **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
      man das Stockwerk darunter. Nach #98. (offen aus #98, Foundry Wall Height) `KA` `SI`
-128. **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler
+128. ✓ **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
+     Umgesetzt: Vorlagen Erde und Fantasy, Schaltjahre, bis zu vier Monde, jährliche Einträge; Vorstellen meldet erreichte
+     Einträge. Spieler sehen ihn nur mit eingeblendeter Spielzeit. Offen: Mondlicht und Jahreszeiten auf die Szene wirken lassen.
 129. **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
      (Owlbear Prefabs) `KA` `EX`
 130. **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,

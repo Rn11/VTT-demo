@@ -2,14 +2,17 @@ import {
   ROUND_SECONDS,
   clampGameSeconds,
   clockText,
+  dateOfDay,
   dawnsBetween,
   normalizeGameTime,
   stepUnit,
   timeParts,
+  yearText,
   type ClientMessage,
   type GameTime,
 } from '@vtt/shared';
 import { parseJson } from './repo';
+import { announceEvents, loadCalendar } from './calendar';
 import type { ConditionCtx } from './conditions';
 import { elapseBuffs } from './buffs';
 import { elapseSummons } from './summons';
@@ -41,16 +44,29 @@ function save(ctx: ConditionCtx, t: GameTime): void {
   ctx.rooms.broadcastTime(ctx.advId, t);
 }
 
+/** Tag im Protokoll: mit Kalender das Datum (Textschlüssel `…Date`), sonst der gezählte Tag. */
+function dateParams(
+  ctx: ConditionCtx,
+  gameDay: number,
+): { text: string; keySuffix: '' | 'Date'; params: Record<string, string | number> } {
+  const { calendar } = loadCalendar(ctx);
+  if (!calendar) return { text: `Tag ${gameDay}`, keySuffix: '', params: { day: gameDay } };
+  const { day, ...rest } = dateOfDay(calendar, gameDay);
+  const month = calendar.months[rest.month]!.name;
+  const year = yearText(calendar, rest.year);
+  return { text: `${day}. ${month} ${year}`, keySuffix: 'Date', params: { day, month, year } };
+}
+
 /** Protokoll: eingeblendet für alle, sonst nur für die SL. `step` null/negativ = gesetzt. */
 function log(ctx: ConditionCtx, t: GameTime, step: number | null, rounds?: number): void {
-  const day = timeParts(t.seconds).day;
   const clock = clockText(t.seconds);
-  const when = `Tag ${day}, ${clock}`;
+  const date = dateParams(ctx, timeParts(t.seconds).day);
+  const when = `${date.text}, ${clock}`;
   const post = (text: string, key: string, params: Record<string, string | number>) =>
     ctx.post({
       kind: 'system',
       text,
-      i18n: { key, params: { ...params, day, clock } },
+      i18n: { key: `${key}${date.keySuffix}`, params: { ...params, ...date.params, clock } },
       roll: null,
       hidden: !t.shown,
       characterName: null,
@@ -85,6 +101,7 @@ export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: n
   if (next.seconds === before.seconds) return;
   save(ctx, next);
   log(ctx, next, seconds, combatRounds);
+  announceEvents(ctx, timeParts(before.seconds).day, timeParts(next.seconds).day, next.shown);
   // Morgendämmerung: Ladungen magischer Gegenstände (nur beim Vorstellen).
   rechargeDawn(ctx, dawnsBetween(before.seconds, next.seconds));
   // Lichter brennen auch für die Kampfrunden ab (im Kampf selbst zählt sie niemand).
@@ -113,6 +130,7 @@ export function handleTime(ctx: ConditionCtx, msg: TimeMessage): void {
       const before = loadTime(ctx);
       if (before.shown === msg.shown) return;
       save(ctx, { ...before, shown: msg.shown });
+      ctx.rooms.broadcastCalendar(ctx.advId, loadCalendar(ctx), msg.shown);
       return;
     }
   }

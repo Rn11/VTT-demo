@@ -32,6 +32,7 @@ const ENTITIES = {
   pin: ['Kartennotiz', 'Map note'],
   loot: ['Beute', 'Loot'],
   session: ['Termin', 'Session'],
+  calendarEvent: ['Kalendereintrag', 'Calendar entry'],
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
@@ -255,6 +256,7 @@ const TEXTS = {
   ],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
+  tooManyCalendarEvents: ['Zu viele Kalendereinträge.', 'Too many calendar entries.'],
   tooManyClocks: ['Zu viele Uhren.', 'Too many clocks.'],
   tooManyCharacters: [
     'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
