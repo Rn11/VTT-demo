@@ -1,6 +1,6 @@
 import { parseDice } from './dice';
 import { MAX_ROW_LENGTH, MAX_TABLE_DICE, MAX_TABLE_ROWS } from './tables';
-import { parseRange, rangeNumber } from './tableRows';
+import { parseRange, rangeNumber, tableLayout } from './tableRows';
 
 /** Eingefügter Text oder CSV (Excel, Google Sheets, PDF) als Zeilen einer Zufallstabelle. */
 export interface TableImport {
@@ -97,6 +97,10 @@ function fromNumberedText(lines: readonly string[]): Parsed | null {
   };
 }
 
+/** CSV mit nur einer Spalte: ganz in Anführungszeichen stehende Zeilen auspacken. */
+const unquote = (line: string): string =>
+  /^"(?:[^"]|"")*"$/.test(line) ? line.slice(1, -1).replace(/""/g, '"').trim() : line;
+
 function parse(text: string): Parsed {
   for (const separator of SEPARATORS) {
     const found = fromColumns(parseCsv(text, separator));
@@ -104,7 +108,7 @@ function parse(text: string): Parsed {
   }
   const lines = text
     .split('\n')
-    .map((l) => l.trim())
+    .map((l) => unquote(l.trim()))
     .filter(Boolean);
   if (!lines.every((l) => parseRange(l))) {
     const numbered = fromNumberedText(lines);
@@ -121,7 +125,8 @@ export function parseTableText(input: string): TableImport {
   const { rows, dice } = parse(input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
   return {
     rows: rows.slice(0, MAX_TABLE_ROWS).map((r) => r.slice(0, MAX_ROW_LENGTH)),
-    dice,
+    // Bei Lücken passt der Würfel nicht (W66 meint zwei W6, nicht 66 Seiten): automatisch würfeln.
+    dice: tableLayout(rows).issue === 'gap' ? '' : dice,
     dropped: Math.max(0, rows.length - MAX_TABLE_ROWS),
   };
 }

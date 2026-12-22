@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   alignImages,
+  autoSides,
   indexForTotal,
   MAX_RESULT_LENGTH,
   MAX_TABLE_ROWS,
@@ -69,6 +70,13 @@ describe('Würfeln auf Tabellen', () => {
     expect(new Set(sides)).toEqual(new Set([4]));
   });
 
+  it('zählt überschnittene Zahlen einmal und gibt sie dem oberen Eintrag', () => {
+    const t = table('T', ['1-6: a', '4-6: b']);
+    const texts = [1, 2, 3, 4, 5, 6].map((n) => rollOnTable(t, [t], seq(n)).text);
+    expect(new Set(texts)).toEqual(new Set(['a']));
+    expect(autoSides(tableLayout(t.rows).entries)).toBe(6);
+  });
+
   it('würfelt mit eigenem Ausdruck', () => {
     const t = table('T', ['2–6: a', '7: b', '8–12: c'], { dice: '2W6' });
     expect(rollOnTable(t, [t], seq(3, 4))).toMatchObject({ index: 1, text: 'b' });
@@ -120,7 +128,9 @@ describe('Bilder nach Textänderung', () => {
   it('folgen ihrem Text, sonst der Stelle', () => {
     expect(alignImages(['a', 'b'], ['1', '2'], ['b', 'a'])).toEqual(['2', '1']);
     expect(alignImages(['a', 'b'], ['1', '2'], ['a', 'neu'])).toEqual(['1', '2']);
-    expect(alignImages(['a', 'b'], ['1', '2'], ['neu', 'b', 'c'])).toEqual([null, '2', null]);
+    expect(alignImages(['a', 'b'], ['1', '2'], ['neu', 'b', 'c'])).toEqual(['1', '2', null]);
+    expect(alignImages(['a', 'b'], ['1', '2'], ['a', 'b!', 'c'])).toEqual(['1', '2', null]);
+    expect(alignImages(['a', 'b', 'c'], ['1', '2', '3'], ['neu', 'c'])).toEqual([null, '3']);
   });
 });
 
@@ -148,6 +158,14 @@ describe('Text und CSV einfügen', () => {
     const plain = ['3 Goblins', '2 Orks, müde', '10 Ratten'];
     expect(parseTableText(plain.join('\n')).rows).toEqual(plain);
     expect(parseTableText('1–3: a\n4: b').rows).toEqual(['1–3: a', '4: b']);
+  });
+
+  it('lässt den Würfel bei Lücken weg und packt einspaltiges CSV aus', () => {
+    expect(parseTableText('W66;Fund\n11-16;a\n21-26;b')).toMatchObject({
+      rows: ['11–16: a', '21–26: b'],
+      dice: '',
+    });
+    expect(parseTableText('"Goblins, ""wild"""\nOrks').rows).toEqual(['Goblins, "wild"', 'Orks']);
   });
 
   it('kürzt auf die Obergrenze und verträgt leeren Text', () => {

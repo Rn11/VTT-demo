@@ -61,11 +61,24 @@ export function tableLayout(rows: readonly string[]): TableLayout {
   };
 }
 
-const sizeOf = (e: TableEntry): number => e.to - e.from + 1;
+type Span = Pick<TableEntry, 'from' | 'to'>;
+
+/** Belegte Zahlen ohne Überschneidungen, aufsteigend: jede Zahl zählt genau einmal. */
+function coveredSpans(entries: readonly TableEntry[]): Span[] {
+  return [...entries]
+    .sort((a, b) => a.from - b.from)
+    .reduce<Span[]>((spans, { from, to }) => {
+      const last = spans.at(-1);
+      if (!last || from > last.to) return [...spans, { from, to }];
+      return [...spans.slice(0, -1), { from: last.from, to: Math.max(last.to, to) }];
+    }, []);
+}
+
+const sizeOf = (s: Span): number => s.to - s.from + 1;
 
 /** Zahl der Seiten, mit denen ohne eigenen Ausdruck gewürfelt wird (Lücken zählen nicht). */
 export const autoSides = (entries: readonly TableEntry[]): number =>
-  entries.reduce((n, e) => n + sizeOf(e), 0);
+  coveredSpans(entries).reduce((n, s) => n + sizeOf(s), 0);
 
 /** Zeile zu einer gewürfelten Zahl; außerhalb aller Bereiche zählt der nächste darunter, sonst der niedrigste. */
 export function indexForTotal(entries: readonly TableEntry[], total: number): number {
@@ -81,9 +94,12 @@ export function indexForTotal(entries: readonly TableEntry[], total: number): nu
 
 function pickAuto(entries: readonly TableEntry[], rng: Rng): { index: number; total: number } {
   let left = rng(autoSides(entries));
-  for (const [index, e] of entries.entries()) {
-    if (left <= sizeOf(e)) return { index, total: e.from + left - 1 };
-    left -= sizeOf(e);
+  for (const span of coveredSpans(entries)) {
+    if (left <= sizeOf(span)) {
+      const total = span.from + left - 1;
+      return { index: indexForTotal(entries, total), total };
+    }
+    left -= sizeOf(span);
   }
   throw new Error('Zufallszahl außerhalb der Tabelle');
 }
@@ -172,7 +188,11 @@ export function rollOnTable(
   return { index, text: text.slice(0, MAX_RESULT_LENGTH), image, steps };
 }
 
-/** Bilder nach einer Textänderung wieder ihren Zeilen zuordnen: erst gleicher Text, dann gleiche Stelle. */
+/**
+ * Bilder nach einer Textänderung wieder ihren Zeilen zuordnen: gleicher Text behält sein Bild.
+ * Geänderte Zeilen erben der Reihe nach von den alten Zeilen an derselben Stelle (nach derselben
+ * unveränderten Zeile), solange dort keine weggefallen ist.
+ */
 export function alignImages(
   oldRows: readonly string[],
   oldImages: readonly (string | null)[],
@@ -184,9 +204,16 @@ export function alignImages(
     if (i >= 0) used.add(i);
     return i;
   });
-  const sameLength = oldRows.length === newRows.length;
-  return matches.map((m, i) => {
-    if (m >= 0) return oldImages[m] ?? null;
-    return sameLength && !used.has(i) ? (oldImages[i] ?? null) : null;
+  return matches.map((match, i) => {
+    if (match >= 0) return oldImages[match] ?? null;
+    let start = i;
+    while (start > 0 && matches[start - 1]! < 0) start--;
+    let end = i + 1;
+    while (end < matches.length && matches[end]! < 0) end++;
+    const oldStart = start > 0 ? matches[start - 1]! + 1 : 0;
+    let oldEnd = oldStart;
+    while (oldEnd < oldRows.length && !used.has(oldEnd)) oldEnd++;
+    const from = oldStart + i - start;
+    return from < oldEnd && oldEnd - oldStart <= end - start ? (oldImages[from] ?? null) : null;
   });
 }

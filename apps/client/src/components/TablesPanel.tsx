@@ -56,10 +56,9 @@ function DiceField({ table }: { table: RollTable }) {
     send({ type: 'table.update', id: table.id, dice: text });
   const auto = diceExpr(`d${autoSides(tableLayout(table.rows).entries)}`);
   return (
-    <label className="row" title={t('tableDiceHint')}>
+    <label title={t('tableDiceHint')}>
       {t('tableDice')}
       <input
-        className="grow"
         value={dice}
         maxLength={MAX_TABLE_DICE}
         placeholder={table.rows.length > 0 ? t('tableDiceAuto', { dice: auto }) : ''}
