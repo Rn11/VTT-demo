@@ -99,7 +99,7 @@ Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie
 
 ### Szene kopieren
 
-Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Kartennotizen, Stimmung und deine Zeichnungen.
+Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Kartennotizen, Beute, Stimmung und deine Zeichnungen.
 
 - **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
 - Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
@@ -326,6 +326,19 @@ Stecknadeln auf der Karte mit Titel und Text, z. B. Raumbeschreibungen zum Vorle
 
 Anklicken öffnet eine Notiz zum Bearbeiten oder Löschen, Ziehen verschiebt sie. Notizen liegen über dem Nebel und
 lassen sich mit Strg+Z zurücknehmen. Verborgene Notizen erreichen Spieler nie.
+
+### Beute
+
+Truhen, Säcke und Besiegte mit Münzen und Gegenständen, aus denen die Spieler selbst nehmen.
+
+1. Knopf **Beute ablegen** (Truhe) in der Werkzeugleiste, dann auf die Karte klicken. Oder: NSC-Figur wählen, im Reiter
+   **Szene** auf **Als Beute ablegen** klicken; Münzen und Gegenstände kommen aus dem Bogen (Bogen und Figur bleiben).
+2. Name, Symbol, Münzen und Gegenstände eintragen, **Speichern**.
+3. **Für Spieler** bestimmt, was sie sehen: **verborgen** (nichts), **verschlossen** (nur den Behälter), **freigegeben** (Inhalt, sie dürfen nehmen).
+
+Freigegebene Beute verteilst du auch selbst: Ziel wählen (Charakter oder **Gruppe**), dann **Nehmen** oder **Alles nehmen**.
+Jede Entnahme steht im Protokoll. Ziehen verschiebt die Beute, sie liegt über dem Nebel. Strg+Z ändert sie nicht, damit
+Genommenes nicht doppelt zurückkommt. Nimmt jemand etwas, während du bearbeitest, weist das Fenster darauf hin; **Neu laden** holt den aktuellen Inhalt.
 
 ## Spielzeit
 

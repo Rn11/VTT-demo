@@ -165,6 +165,9 @@ export function dieAverage(s: DieStats): number | null {
   return s.count === 0 ? null : Math.round((s.sum / s.count) * 10) / 10;
 }
 
+/** Beute und Münzen für einzelne bzw. für die Gruppe (dann ohne `name`). */
+const LOOT_KEYS = ['logRewardLoot', 'logLootItem', 'logRewardPartyLoot', 'logLootPartyItem'];
+const COIN_KEYS = ['logRewardCoins', 'logLootCoins', 'logRewardPartyCoins', 'logLootPartyCoins'];
 const LEVEL_KEYS: ReadonlySet<string> = new Set(['logLevelUpDone', 'logLevelUpSpellsDone']);
 
 /** Kämpfe, Belohnungen und Aufstiege aus den Systemmeldungen (nur öffentliche übergeben!). */
@@ -175,8 +178,8 @@ export function sessionRecap(messages: readonly Message[], rolls: RollerStats[])
     of(key).reduce((n, p) => n + (Number(p[param]) || 0), 0);
 
   const loot = new Map<string, SessionRecap['loot'][number]>();
-  for (const p of of('logRewardLoot')) {
-    const [name, item] = [String(p.name), String(p.item)];
+  for (const p of LOOT_KEYS.flatMap(of)) {
+    const [name, item] = [String(p.name ?? ''), String(p.item)];
     const key = JSON.stringify([name, item]);
     loot.set(key, { name, item, qty: (loot.get(key)?.qty ?? 0) + (Number(p.qty) || 0) });
   }
@@ -187,7 +190,7 @@ export function sessionRecap(messages: readonly Message[], rolls: RollerStats[])
   return {
     combats: of('logCombatEnd').map((p) => Number(p.rounds) || 0),
     xp: sum('logRewardXp', 'xp'),
-    coins: sum('logRewardCoins', 'coins'),
+    coins: COIN_KEYS.reduce((n, key) => n + sum(key, 'coins'), 0),
     loot: [...loot.values()],
     levelUps: [...levels].map(([name, level]) => ({ name, level })),
     rolls,

@@ -152,6 +152,7 @@ import {
   dropAreas,
   type AreaHit,
 } from './areas';
+import { handleLoot, type LootMessage } from './loot';
 import { handlePin, type PinMessage } from './pins';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
@@ -940,6 +941,12 @@ function runAction(
     return;
   }
 
+  if (msg.type.startsWith('loot.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleLoot({ db, rooms, advId, viewer: conn.viewer, post }, msg as LootMessage);
+    return;
+  }
+
   if (msg.type.startsWith('party.') && msg.type !== 'party.rest') {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleParty({ db, rooms, advId, viewer: conn.viewer, post }, msg as PartyMessage);
@@ -1018,7 +1025,7 @@ function runAction(
 
   if (msg.type.startsWith('reward.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
-    handleReward({ ...usesCtx, post }, msg as RewardMessage);
+    handleReward({ ...usesCtx, rooms, post }, msg as RewardMessage);
     return;
   }
 

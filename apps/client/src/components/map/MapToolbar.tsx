@@ -225,6 +225,12 @@ export function MapToolbar({
               onClick={() => pick('pin')}
             />
             <RailButton
+              icon="chest"
+              label={t('lootTool')}
+              active={tool === 'loot'}
+              onClick={() => pick('loot')}
+            />
+            <RailButton
               icon="region"
               label={t('regions')}
               active={group === 'region'}

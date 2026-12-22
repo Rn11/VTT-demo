@@ -1,5 +1,6 @@
 import {
   COIN_FIELD,
+  PARTY_TARGET,
   XP_FIELD,
   addLoot,
   levelUpTo,
@@ -9,13 +10,15 @@ import {
   type ClientMessage,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { tx } from './db';
+import { commitParty, loadParty, partyLog as log, stashInParty } from './party';
+import type { Rooms } from './rooms';
 import { getOne, toCharacter } from './repo';
 import type { Viewer } from './visibility';
-import { ActionError, SHEET_MAX_CHARS, type NewMessage } from './actions';
+import { ActionError, type NewMessage } from './actions';
 
 /**
- * Belohnung nach dem Kampf (nur SL): EP und Münzen gleichmäßig teilen, Beute einzeln vergeben.
+ * Belohnung nach dem Kampf (nur SL): EP und Münzen gleichmäßig teilen, Beute einzeln vergeben;
+ * Münzen und Beute wahlweise in die Gruppenkasse.
  * Nur Spielercharaktere: Ihre Bögen und das Protokoll sehen alle, NSC-Namen bleiben geheim.
  */
 
@@ -23,23 +26,13 @@ export type RewardMessage = Extract<ClientMessage, { type: `reward.${string}` }>
 
 export interface RewardCtx {
   db: Db;
+  rooms: Rooms;
   advId: string;
   viewer: Viewer;
-  broadcastCharacter: (id: string) => void;
   post: (m: NewMessage) => void;
 }
 
 const COIN_ITEM = { de: 'Münzen', en: 'Coins' } as const;
-
-const log = (text: string, key: string, params: Record<string, string>): NewMessage => ({
-  kind: 'system',
-  text,
-  i18n: { key, params },
-  roll: null,
-  hidden: false,
-  characterName: null,
-  target: null,
-});
 
 function playerSheet(ctx: RewardCtx, id: string): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
@@ -70,7 +63,9 @@ export function handleReward(ctx: RewardCtx, msg: RewardMessage): void {
   const lang = msg.lang ?? 'de';
   const recipients = [...new Set(msg.recipients)].map((id) => playerSheet(ctx, id));
   const byId = new Map(recipients.map((c) => [c.id, c]));
-  for (const it of msg.items) if (!byId.has(it.to)) byId.set(it.to, playerSheet(ctx, it.to));
+  const shared = msg.items.filter((it) => it.to === PARTY_TARGET);
+  const single = msg.items.filter((it) => it.to !== PARTY_TARGET);
+  for (const it of single) if (!byId.has(it.to)) byId.set(it.to, playerSheet(ctx, it.to));
 
   // Alles erst berechnen, dann gemeinsam speichern: keine halbe Belohnung.
   const sheets = new Map<string, Sheet>([...byId].map(([id, c]) => [id, c]));
@@ -78,27 +73,21 @@ export function handleReward(ctx: RewardCtx, msg: RewardMessage): void {
   // EP abgerundet für alle gleich (DMG); Münzen mit Rest an die ersten.
   const xpShares = withXp.map(() => Math.floor(msg.xp / withXp.length));
   withXp.forEach((c, i) => sheets.set(c.id, grantXp(c, sheets.get(c.id)!, xpShares[i]!)));
-  const coinShares = splitEvenly(msg.coins, recipients.length);
+  const coinShares = splitEvenly(msg.coinsToParty ? 0 : msg.coins, recipients.length);
   recipients.forEach((c, i) =>
     sheets.set(c.id, grantCoins(c, sheets.get(c.id)!, coinShares[i]!, lang)),
   );
-  for (const it of msg.items) {
+  for (const it of single) {
     const s = sheets.get(it.to)!;
     sheets.set(it.to, { ...s, items: addLoot(s.items, it) });
   }
 
-  const rows = [...sheets].map(([id, s]) => ({
-    id,
-    data: JSON.stringify(s.values),
-    items: JSON.stringify(s.items),
-  }));
-  if (rows.some((r) => r.data.length > SHEET_MAX_CHARS || r.items.length > SHEET_MAX_CHARS))
-    throw new ActionError('sheetTooLarge');
-  tx(ctx.db, () => {
-    const stmt = ctx.db.prepare('UPDATE characters SET data = ?, items = ? WHERE id = ?');
-    for (const r of rows) stmt.run(r.data, r.items, r.id);
-  });
-  for (const r of rows) ctx.broadcastCharacter(r.id);
+  const partyCoins = msg.coinsToParty ? msg.coins : 0;
+  const party =
+    partyCoins > 0 || shared.length > 0
+      ? stashInParty(loadParty(ctx.db, ctx.advId), partyCoins, shared)
+      : null;
+  commitParty(ctx, party, sheets);
   postLog(ctx, msg, recipients, withXp, xpShares, sheets, byId);
 }
 
@@ -116,11 +105,19 @@ function postLog(
     const p = { names: names(withXp), xp: String(msg.xp), each: String(xpShares[0]) };
     ctx.post(log(`EP: ${p.xp} für ${p.names} (${p.each} je Kopf).`, 'logRewardXp', p));
   }
-  if (msg.coins > 0) {
+  if (msg.coins > 0 && msg.coinsToParty) {
+    const p = { coins: String(msg.coins) };
+    ctx.post(log(`Münzen für die Gruppenkasse: ${p.coins}.`, 'logRewardPartyCoins', p));
+  } else if (msg.coins > 0) {
     const p = { names: names(recipients), coins: String(msg.coins) };
     ctx.post(log(`Münzen: ${p.coins} für ${p.names}.`, 'logRewardCoins', p));
   }
   for (const it of msg.items) {
+    if (it.to === PARTY_TARGET) {
+      const p = { item: it.name, qty: String(it.qty) };
+      ctx.post(log(`Ins Gruppeninventar: ${p.qty}× ${p.item}.`, 'logRewardPartyLoot', p));
+      continue;
+    }
     const p = { name: byId.get(it.to)?.name ?? '', item: it.name, qty: String(it.qty) };
     ctx.post(log(`${p.name} erhält ${p.qty}× ${p.item}.`, 'logRewardLoot', p));
   }
