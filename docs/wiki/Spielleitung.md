@@ -568,6 +568,21 @@ Zuschauer kennen damit auch, was sonst nur ein einzelner Spieler sieht; machst d
 bis dahin erkundete Karte. Wer zuschaut, steht mit Augensymbol in der
 Kopfzeile. Die Rolle ändert nach dem Beitritt nur die SL.
 
+### Weitere Spielleitung
+
+Zu zweit leiten, ohne zweites Konto. Reiter **Spieler**, Abschnitt **Weitere Spielleitung**:
+
+1. **Einmal-Link erzeugen**, dann **Link kopieren** und nur an die Person schicken, die mitleiten soll. Er gilt einmal
+   und 7 Tage; eine offene Einladung kannst du **Zurückziehen**.
+2. Die Person öffnet den Link, gibt ihren Namen ein und sitzt als SL am Tisch. Ihr Browser merkt sich den Zugang, die
+   Startseite führt sie zurück.
+3. **Zugang entziehen** wirkt sofort, auch wenn sie gerade am Tisch ist.
+
+Sie sieht und darf alles am Tisch, auch Geheimes, und hat eine eigene Makroleiste. Beim Besitzer bleiben: Abenteuer
+löschen, umbenennen, kopieren und exportieren, Spieler und weitere Spielleitungen einladen, persönliche Links sowie die
+Bibliothek mit Dateien aus anderen Abenteuern. Höchstens fünf, offene Einladungen zählen mit. Für ein anderes Gerät
+braucht sie einen neuen Link.
+
 ### Wiederbeitritt
 
 Der Browser merkt sich den Zugang. Wechselt ein Spieler das Gerät oder hat Browserdaten gelöscht:

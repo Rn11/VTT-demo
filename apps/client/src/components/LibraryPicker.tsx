@@ -11,6 +11,7 @@ type LoadState = 'idle' | 'loading' | 'error';
 /** Dateien aus anderen eigenen Abenteuern anzeigen und ins aktuelle übernehmen. */
 export function LibraryPicker({ kinds }: { kinds: readonly AssetKind[] }) {
   const adventureId = useGame((s) => s.adventure?.id);
+  const coGm = useGame((s) => s.me?.coGm === true);
   const [items, setItems] = useState<LibraryAsset[] | null>(null);
   const [state, setState] = useState<LoadState>('idle');
   const [taken, setTaken] = useState<string[]>([]);
@@ -36,6 +37,9 @@ export function LibraryPicker({ kinds }: { kinds: readonly AssetKind[] }) {
       .then(() => setTaken((x) => [...x, id]))
       .catch(() => setState('error'));
   };
+
+  // Andere Abenteuer gehören dem Besitzer, nicht der zweiten Spielleitung.
+  if (coGm) return null;
 
   if (items === null) {
     return (

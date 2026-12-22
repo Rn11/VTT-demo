@@ -6,6 +6,7 @@ import { shownSceneId, useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
 import { Icon } from './Icon';
+import { CoGmSection } from './CoGmSection';
 
 function useCopied(): [boolean, () => void] {
   const [copied, setCopied] = useState(false);
@@ -117,6 +118,7 @@ function OwnRightsEditor({ p }: { p: Player }) {
 
 function PlayerCard({ p }: { p: Player }) {
   const online = useGame((s) => s.online.includes(p.id));
+  const coGm = useGame((s) => s.me?.coGm === true);
   const offline = useGame((s) => s.status !== 'online');
   const adventureId = useGame((s) => s.adventure?.id);
   const characters = Object.values(useGame((s) => s.characters));
@@ -277,14 +279,16 @@ function PlayerCard({ p }: { p: Player }) {
         >
           <Icon name="eye" /> {t('previewStart')}
         </button>
-        <button
-          type="button"
-          className="secondary small"
-          onClick={() => void personalLink()}
-          title={t('personalLinkHint')}
-        >
-          <Icon name="link" /> {copied ? t('copied') : t('personalLink')}
-        </button>
+        {!coGm && (
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => void personalLink()}
+            title={t('personalLinkHint')}
+          >
+            <Icon name="link" /> {copied ? t('copied') : t('personalLink')}
+          </button>
+        )}
         <button
           type="button"
           className="secondary small danger"
@@ -304,12 +308,13 @@ function PlayerCard({ p }: { p: Player }) {
 export function PlayersPanel() {
   const players = Object.values(useGame((s) => s.players));
   const invite = useGame((s) => s.adventure?.inviteToken);
+  const coGm = useGame((s) => s.me?.coGm === true);
   const [copied, markCopied] = useCopied();
   return (
     <div className="panel">
-      <Section title={t('invitePlayers')}>
-        <p className="muted small">{t('inviteHint')}</p>
-        {invite && (
+      {invite && (
+        <Section title={t('invitePlayers')}>
+          <p className="muted small">{t('inviteHint')}</p>
           <div className="row">
             <code className="invite-url grow">{inviteUrl(invite)}</code>
             <button
@@ -323,11 +328,12 @@ export function PlayersPanel() {
               {copied ? t('copied') : t('copyInvite')}
             </button>
           </div>
-        )}
-      </Section>
+        </Section>
+      )}
+      {!coGm && <CoGmSection />}
       <RightsSection />
       <Section title={t('playersTitle')}>
-        {players.length === 0 && <p className="empty">{t('noPlayers')}</p>}
+        {players.length === 0 && <p className="empty">{t(coGm ? 'coGmNoPlayers' : 'noPlayers')}</p>}
         <ul className="cards">
           {players.map((p) => (
             <PlayerCard key={p.id} p={p} />

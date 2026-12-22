@@ -31,6 +31,7 @@ export const de = {
   loginHint: 'Spieler brauchen keine Anmeldung, sondern den Einladungslink der Spielleitung.',
   myTablesTitle: 'Zurück an deinen Tisch',
   myTablesOpen: '{name} – als {player} ▶',
+  myTablesLead: '{name} – mitleiten als {player} ▶',
   name: 'Name',
   password: 'Passwort',
   passwordHint: 'mindestens 8 Zeichen',
@@ -1152,12 +1153,30 @@ export const de = {
   mapMenuPing: 'Signal setzen',
   mapMenuHint: 'Lange drücken: Menü',
 
+  // Zweite Spielleitung
+  coGmTitle: 'Weitere Spielleitung',
+  coGmHint:
+    'Leitet mit und sieht alles am Tisch, auch Geheimes. Löschen, Export und Einladen bleiben bei dir. Der Link gilt einmal und 7 Tage.',
+  coGmInvite: 'Einmal-Link erzeugen',
+  coGmCopy: 'Link kopieren',
+  coGmLinkHint: 'Nur an die Person schicken, die mitleiten soll.',
+  coGmOpen: 'Einladung offen bis {date}',
+  coGmWithdraw: 'Zurückziehen',
+  coGmRemove: 'Zugang entziehen',
+  coGmRemoveConfirm: '„{name}“ den Zugang als Spielleitung entziehen?',
+  coGmJoinTitle: 'Mitleiten: „{name}“',
+  coGmJoinHint: 'Du wirst zweite Spielleitung und siehst auch alle Geheimnisse des Abenteuers.',
+  coGmJoin: 'Mitleiten',
+  coGmInvalid:
+    'Dieser Link ist ungültig, abgelaufen oder wurde schon benutzt. Bitte die Spielleitung um einen neuen.',
+
   // Spielerverwaltung
   playersTitle: 'Teilnehmer',
   invitePlayers: 'Neue Spieler einladen',
   inviteHint:
     'Schicke diesen Link an deine Runde. Wer ihn öffnet, gibt einen Namen ein und ist dabei.',
   noPlayers: 'Noch niemand beigetreten. Teile den Einladungslink oben.',
+  coGmNoPlayers: 'Noch niemand beigetreten.',
   playerName: 'Name',
   playerColor: 'Farbe',
   characters: 'Charaktere',

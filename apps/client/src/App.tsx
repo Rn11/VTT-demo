@@ -4,7 +4,9 @@ import { usePath } from './lib/router';
 import { t } from './i18n';
 import { LanguageToggle } from './components/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { AuthPage, type PlayerTable } from './pages/Auth';
+import type { MyTable } from './components/MyTables';
+import { AuthPage } from './pages/Auth';
+import { CoGmJoinPage } from './pages/CoGmJoin';
 import { Dashboard } from './pages/Dashboard';
 import { JoinPage } from './pages/Join';
 import { RejoinPage } from './pages/Rejoin';
@@ -18,7 +20,7 @@ const prefetchTable = () => {
   idle(() => void loadTable().catch(() => undefined));
 };
 
-type Me = { gm: Gm | null; needsSetup: boolean; tables?: PlayerTable[] };
+type Me = { gm: Gm | null; needsSetup: boolean; tables?: MyTable[] };
 
 function Home() {
   const [me, setMe] = useState<Me | null>(null);
@@ -37,10 +39,14 @@ function Home() {
   if (me.needsSetup)
     return <AuthPage mode="setup" onDone={(gm) => setMe({ gm, needsSetup: false })} />;
   if (!me.gm)
-    return (
-      <AuthPage mode="login" tables={me.tables} onDone={(gm) => setMe({ gm, needsSetup: false })} />
-    );
-  return <Dashboard gm={me.gm} onLogout={() => setMe({ gm: null, needsSetup: false })} />;
+    return <AuthPage mode="login" tables={me.tables} onDone={(gm) => setMe({ ...me, gm })} />;
+  return (
+    <Dashboard
+      gm={me.gm}
+      led={me.tables?.filter((x) => x.coGm)}
+      onLogout={() => setMe({ ...me, gm: null })}
+    />
+  );
 }
 
 export function App() {
@@ -68,6 +74,8 @@ function Page({ path }: { path: string }) {
   if (join) return <JoinPage token={decodeURIComponent(join[1]!)} />;
   const rejoin = /^\/rejoin\/([^/]+)$/.exec(path);
   if (rejoin) return <RejoinPage code={decodeURIComponent(rejoin[1]!)} />;
+  const coGm = /^\/cogm\/([^/]+)$/.exec(path);
+  if (coGm) return <CoGmJoinPage code={decodeURIComponent(coGm[1]!)} />;
   const table = /^\/a\/([^/]+)$/.exec(path);
   if (table)
     return (
