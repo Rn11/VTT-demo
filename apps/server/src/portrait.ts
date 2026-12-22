@@ -52,6 +52,7 @@ const REFERENCES = [
   ['handouts', 'asset_id'],
   ['compendium', 'data'],
   ['encounters', 'groups'],
+  ['prefabs', 'data'],
   ['roll_tables', 'images'],
   ['messages', 'image'],
 ] as const;

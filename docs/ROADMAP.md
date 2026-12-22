@@ -445,8 +445,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
      Umgesetzt: Vorlagen Erde und Fantasy, Schaltjahre, bis zu vier Monde, jährliche Einträge; Vorstellen meldet erreichte
      Einträge. Spieler sehen ihn nur mit eingeblendeter Spielzeit. Offen: Mondlicht und Jahreszeiten auf die Szene wirken lassen.
-129. **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
+129. ✓ **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
      (Owlbear Prefabs) `KA` `EX`
+     Umgesetzt: Rahmen im Reiter „Szene“, eigene Kopie samt Bögen und Licht der Figuren, passt sich der Rastergröße an, geht mit
+     Export und Kopie mit. Offen: Wände, Türen, Beute und Kartennotizen im Baustein, Drehen, Übernahme in andere Abenteuer.
 130. ✓ **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,
      Export und Einladen, jederzeit entziehbar. Mit `security-reviewer`, nach #112. (Roll20 Invite as GM) `SP` `SI`
      Umgesetzt: „Weitere Spielleitung“ im Reiter „Spieler“ (`co_gms`), ohne Konto, Link gilt 7 Tage, höchstens fünf, eigene

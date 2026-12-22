@@ -26,6 +26,7 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
   - Name und aktive Szene
   - Szenen: Karte, Größe, Raster, Maßstab und Einheit, Nebel, Reihenfolge
   - Spielfiguren (inkl. verdeckter)
+  - Bausteine
   - Handouts (Titel, Text, Bild, Sichtbarkeit, Ordner)
   - Zufallstabellen
   - Notizen
