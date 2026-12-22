@@ -229,7 +229,8 @@ test.describe('Spielleitung und Spieler spielen gemeinsam', () => {
     await reveal.click();
     await expect.poll(door).toEqual([false]);
     await expect.poll(walls).toBe(0);
-    await gm.getByLabel(/Verschlossen/).check();
+    // click statt check: Das Häkchen folgt erst der Antwort des Servers.
+    await gm.getByLabel(/Verschlossen/).click();
     await expect
       .poll(async () => {
         const st = await state(gm);
