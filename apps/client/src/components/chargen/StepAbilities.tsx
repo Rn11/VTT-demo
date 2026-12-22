@@ -15,6 +15,7 @@ import {
   type AsiAbility,
 } from '@vtt/shared';
 import { send } from '../../lib/socket';
+import { useAllowed } from '../../lib/rights';
 import { useGame } from '../../lib/store';
 import { t } from '../../i18n';
 import { assignSlot, baseScores, poolOf, suggestOrder, type Draft } from './draft';
@@ -92,6 +93,7 @@ function pointBuyOps({ d, set }: StepProps) {
 
 export function StepAbilities({ d, set }: StepProps) {
   const { roll, waiting } = useAbilityRoll((pool) => set({ pool, order: suggestOrder(d.cls) }));
+  const mayRoll = useAllowed('dice');
   const pool = poolOf(d);
   const base = baseScores(d);
   const final = finalScores({ ...d, scores: base });
@@ -157,7 +159,7 @@ export function StepAbilities({ d, set }: StepProps) {
       </div>
       <div className="row">
         {d.method === 'roll' && (
-          <button type="button" onClick={roll} disabled={waiting}>
+          <button type="button" onClick={roll} disabled={waiting || !mayRoll}>
             {waiting ? t('chargenRollWait') : t('chargenRoll')}
           </button>
         )}
@@ -173,7 +175,9 @@ export function StepAbilities({ d, set }: StepProps) {
         {d.method === 'pointBuy' && (
           <span className="muted">{t('chargenPointsLeft', { n: pb.left })}</span>
         )}
-        {d.method === 'roll' && !pool && <span className="muted">{t('chargenRollFirst')}</span>}
+        {d.method === 'roll' && !pool && (
+          <span className="muted">{t(mayRoll ? 'chargenRollFirst' : 'diceOff')}</span>
+        )}
       </div>
       <table className="chargen-scores">
         <tbody>

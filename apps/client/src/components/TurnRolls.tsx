@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { characterQuickRolls, type ActionCost, type ItemUse } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { useAllowed } from '../lib/rights';
 import { useGame, type GameState } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
 import { t } from '../i18n';
@@ -28,8 +29,10 @@ export function TurnRolls() {
   const speaker = turn?.sheet.id ?? null;
   const targets = useGame(useShallow((s) => (speaker ? attackTargets(s, speaker) : [])));
   const names = useGame((s) => targetNames(s, targets));
+  const mayRoll = useAllowed('dice');
   if (!turn) return null;
-  const rolls = characterQuickRolls(turn.sheet);
+  // Ohne Recht „Frei würfeln“ bleibt nur der Todesrettungswurf.
+  const rolls = mayRoll ? characterQuickRolls(turn.sheet) : [];
   const dying = isDying(turn.sheet);
   if (!rolls.length && !dying) return null;
   const roll = (

@@ -6,7 +6,7 @@ import {
   type Message,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
-import { actorId } from '../lib/rights';
+import { actorId, useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { quickAttack } from '../lib/attack';
 import { t } from '../i18n';
@@ -44,6 +44,7 @@ export function OpportunityButton({ m }: Props) {
   const combatant = useGame((s) =>
     attackerCombatant(s.combat.combatants, attackerId, s.tokens[attackerId]?.characterId),
   );
+  const mayRoll = useAllowed('dice');
   const allowed = useGame((s) => {
     if (s.me?.role === 'gm') return true;
     const tok = s.tokens[attackerId];
@@ -64,7 +65,7 @@ export function OpportunityButton({ m }: Props) {
     return turn !== undefined && (!s.combat.active || combatTurnKey(s.combat) !== String(turn));
   });
   const found = opportunity(sheet, targetId);
-  if (!allowed || !attackerId || !targetId) return null;
+  if (!allowed || !mayRoll || !attackerId || !targetId) return null;
   const blocked = expired
     ? t('opportunityExpired')
     : combatant?.reaction

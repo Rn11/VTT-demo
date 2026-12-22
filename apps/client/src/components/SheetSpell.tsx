@@ -17,6 +17,7 @@ import {
   type ItemUse,
 } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
+import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { slotLabel } from '../lib/uses';
 import { targetNames } from '../lib/attack';
@@ -41,6 +42,7 @@ const hasDice = (roll: string) => /\d*[dw]\d+/i.test(roll);
 export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Props) {
   const targets = useGame(useShallow((s) => (editable ? saveTargets(s, c.id) : [])));
   const names = useGame((s) => targetNames(s, targets));
+  const mayRoll = useAllowed('dice');
   if (!SAVE_TEMPLATES.has(c.templateId) || it.kind !== 'ability') return null;
   const save = it.save;
   if (!editable && !save) return null;
@@ -105,7 +107,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
             {hasDice(it.roll) && ` · ${germanExpression(it.roll)}`}
             {save.condition && ` · ${saveEffectText(save, `${CONDITION_ICONS[save.condition]} `)}`}
           </span>
-          {editable && (
+          {editable && mayRoll && (
             <button
               type="button"
               className={`small ${targets.length ? '' : 'secondary'}`}

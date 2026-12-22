@@ -191,6 +191,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
   const mine = useGame((s) =>
     s.me?.role === 'gm' ? m.authorId === 'gm' : m.authorId === s.me?.playerId,
   );
+  const mayRoll = useAllowed('dice');
   return (
     <li
       className={`msg msg-${m.kind}${m.hidden ? ' msg-hidden' : ''}${m.whisperTo ? ' msg-whisper' : ''}`}
@@ -210,7 +211,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           )}
         </span>
         <time>{time}</time>
-        {mine && m.kind === 'roll' && m.roll && (
+        {mine && mayRoll && m.kind === 'roll' && m.roll && (
           <button
             type="button"
             className="icon reroll"
