@@ -4242,16 +4242,17 @@ button {
   color: #b9a3ff;
 }
 
-/* Legendäre Aktionen (SL): unten links über dem Kartenhinweis. */
+/* Legendäre Aktionen und Hort (SL): unten neben der Werkzeugleiste, über der offenen Makroleiste. */
 .legendary-bar {
+  --rail-width: 58px;
   position: absolute;
-  left: 10px;
+  left: calc(10px + var(--rail-width));
   bottom: 36px;
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-width: min(340px, calc(100% - 20px));
+  max-width: min(340px, calc(100% - 20px - var(--rail-width)));
   padding: 8px 10px;
   border-radius: 10px;
   background: rgba(20, 15, 10, 0.92);
@@ -4265,6 +4266,48 @@ button {
 .legendary-row .row.wrap {
   flex-wrap: wrap;
   margin-top: 4px;
+}
+@media (max-width: 900px), (max-height: 760px) {
+  .legendary-bar {
+    --rail-width: calc(16px + var(--rail-cols) * 42px);
+  }
+  /* Schmale Karte: über dem Knopf der eingeklappten Makroleiste bleiben. */
+  .map:has(.macro-bar) .legendary-bar {
+    bottom: 78px;
+  }
+}
+.map:has(.macro-slots) .legendary-bar {
+  bottom: 96px;
+}
+@media (max-width: 700px) {
+  .legendary-bar {
+    --rail-width: calc(16px + var(--rail-cols) * 38px);
+    max-height: 110px;
+    overflow-y: auto;
+  }
+  .map:has(.macro-slots) .legendary-bar {
+    bottom: 70px;
+  }
+}
+/* Kurzes Handy: Knöpfe in einer Reihe zum Wischen. */
+@media (min-width: 360px) and (max-width: 700px) and (max-height: 760px) {
+  .legendary-bar {
+    max-height: 66px;
+    padding: 3px 8px;
+  }
+  .legendary-row .row.wrap {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-top: 0;
+  }
+  .legendary-row .row.wrap > button {
+    flex: none;
+  }
+  /* Die Werkzeuge liegen mit Makroleiste in zwei flachen Reihen, die Leiste rückt darüber. */
+  .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)) .legendary-bar {
+    --rail-width: 0px;
+    bottom: 168px;
+  }
 }
 .legendary-pips {
   color: var(--gold-hi);

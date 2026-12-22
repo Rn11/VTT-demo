@@ -144,6 +144,14 @@ test('Zug verzögern, Hortaktion und Verstärkung', async ({ browser, baseURL })
   await expect(gmBar.locator('li.current')).toContainText('Hort');
   await expect(bar.locator('li.current')).toContainText('Verdeckter Zug');
   const lair = gm.getByTestId('lair');
+  // Offene Makroleiste und Werkzeuge verdecken die Hortaktionen nicht.
+  const macros = gm.getByTestId('macro-bar');
+  await macros.getByRole('button', { name: 'Makroleiste', exact: true }).click();
+  await expect(macros.locator('.macro-slots')).toBeVisible();
+  const lairBox = (await gm.getByTestId('legendary').boundingBox())!;
+  const railBox = (await gm.locator('.map-rail').boundingBox())!;
+  expect(lairBox.y + lairBox.height).toBeLessThanOrEqual((await macros.boundingBox())!.y);
+  expect(lairBox.x).toBeGreaterThanOrEqual(railBox.x + railBox.width);
   await lair.getByRole('button', { name: /Beben/ }).click();
   await expect(lair.getByRole('button', { name: /Lavafontäne/ })).toBeDisabled();
   await gm.screenshot({ path: test.info().outputPath('hort.png') });
