@@ -1,4 +1,7 @@
 import {
+  DEATH_FAIL_KEY,
+  DEATH_SAVES_NEEDED,
+  DEATH_SUCCESS_KEY,
   EMPTY_COMBAT,
   effectiveHpMax,
   type Combat,
@@ -10,9 +13,9 @@ import {
 import { ActionError } from './actions';
 import { saveCombat } from './combat';
 import { endConcentration } from './concentration';
-import type { ConditionCtx } from './conditions';
+import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
-import { deathAfterHp } from './deathsave';
+import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
 import { diffJson, revertJson, type Patch } from './jsonPatch';
 import { getOne, parseJson, toCharacter, toMessage, toScene, toToken } from './repo';
@@ -160,15 +163,23 @@ function revertTemp(p: Patch, now: unknown, none: unknown): unknown {
   return next > 0 ? next : none;
 }
 
+/** Zähler der Todesrettung: nur die eigenen Kreuze zurück, spätere bleiben. */
+function revertCount(p: Patch, now: unknown): unknown {
+  if (p.t !== 'value' || num(now) === num(p.a)) return p.t === 'value' ? p.b : now;
+  return Math.max(0, Math.min(DEATH_SAVES_NEEDED, num(now) + num(p.b) - num(p.a)));
+}
+
 function revertValues(p: Patch, now: unknown): unknown {
   if (p.t !== 'object') return revertJson(p, now);
-  const { hp, hpTemp, ...rest } = p.keys;
+  const { hp, hpTemp, [DEATH_FAIL_KEY]: fail, [DEATH_SUCCESS_KEY]: success, ...rest } = p.keys;
   const values = revertJson({ t: 'object', keys: rest }, now) as Row;
   const max = effectiveHpMax(values as Parameters<typeof effectiveHpMax>[0]);
   // Felder, die es vorher nicht gab, verschwinden wieder (JSON lässt undefined weg).
   return {
     ...values,
     ...(hp ? { hp: revertHp(hp, values['hp'], max) } : {}),
+    ...(fail ? { [DEATH_FAIL_KEY]: revertCount(fail, values[DEATH_FAIL_KEY]) } : {}),
+    ...(success ? { [DEATH_SUCCESS_KEY]: revertCount(success, values[DEATH_SUCCESS_KEY]) } : {}),
     ...(hpTemp ? { hpTemp: revertTemp(hpTemp, values['hpTemp'], '') } : {}),
   };
 }
@@ -309,26 +320,31 @@ function broadcastAll(ctx: ConditionCtx, { changed }: Written): void {
   }
 }
 
-/** Todesrettung nachziehen, wenn seither weitere TP-Änderungen kamen. */
+/** Todesrettung nachziehen, wenn seither weitere Änderungen (Treffer, Todeswürfe) kamen. */
 function settleDeath(
   ctx: ConditionCtx,
   undo: HpUndo,
   hpBefore: ReadonlyMap<string, number | null>,
-  sync: (charId: string) => void,
 ): void {
   for (const [id, before] of hpBefore) {
     const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
-    if (!c || before === null) continue;
+    if (!c || before === null || !tracksDeathSaves(c)) continue;
     const after = num(c.values['hp']);
+    if (before <= 0 && after > 0) {
+      reviveAfterUndo(ctx, c);
+      continue;
+    }
+    if (after > 0) continue;
+    // Weniger als drei Misserfolge übrig: der tödliche Treffer war dieser.
+    if (before <= 0 && num(c.values[DEATH_FAIL_KEY]) < DEATH_SAVES_NEEDED) {
+      if (c.conditions.includes('dead') && !exhaustionDead(c))
+        setSheetCondition(ctx, id, 'dead', false);
+      continue;
+    }
     const data = undo.tables.characters[id]?.cols?.['data']?.patch;
     const hp = data?.t === 'object' ? data.keys['hp'] : undefined;
-    const exact = hp?.t === 'value' && num(hp.b) === after;
-    const counted = num(c.values['deathFail']) > 0 || num(c.values['deathSuccess']) > 0;
-    if ((after > 0 && counted) || (after <= 0 && before > 0 && !exact)) {
-      // Wach mit alten Zählern: wie eine Heilung von 0 behandeln.
-      deathAfterHp(ctx, id, after > 0 ? 0 : before, 0);
-      sync(id);
-    }
+    // Genau der alte Stand (Heilung zurück): Zähler und Zustände sind schon wie vorher.
+    if (before > 0 && !(hp?.t === 'value' && num(hp.b) === after)) deathAfterHp(ctx, id, before, 0);
   }
 }
 
@@ -397,7 +413,9 @@ export function undoHp(
   broadcastAll(ctx, written);
   if (undo.combat && now.combat.active === undo.inCombat)
     saveCombat(db, ctx.rooms, advId, revertJson(undo.combat, now.combat) as Combat);
-  settleDeath(ctx, undo, written.hpBefore, ctx.sync);
+  settleDeath(ctx, undo, written.hpBefore);
+  // Seither dazugekommene Figuren desselben Bogens ziehen mit.
+  for (const id of written.changed.characters) ctx.sync(id);
   if (!replaced) dropLostConcentration(ctx, ended);
 }
 

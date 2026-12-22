@@ -29,6 +29,12 @@ describe('jsonPatch', () => {
     });
   });
 
+  it('Dauerwirkungen ohne ID: ein anderer neuer Zauber stört nicht', () => {
+    const bless = { key: 'bless', caster: 'a', rounds: 9 };
+    const haste = { key: 'haste', caster: 'b', rounds: 3 };
+    expect(undo([bless], [], [haste])).toEqual([bless, haste]);
+  });
+
   it('gleich bleibt ohne Unterschied', () => {
     expect(diffJson({ a: [1, { id: 'x' }] }, { a: [1, { id: 'x' }] })).toBeNull();
   });

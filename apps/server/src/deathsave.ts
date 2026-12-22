@@ -1,5 +1,6 @@
 import {
   DEATH_FAIL_KEY,
+  EXHAUSTION_DEAD,
   DEATH_SAVES_NEEDED,
   DEATH_SUCCESS_KEY,
   deathDamage,
@@ -66,6 +67,17 @@ function writeSaves(
   ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), c.id);
   ctx.rooms.broadcastEntity(ctx.advId, 'character', { ...c, values });
   if (hp !== undefined) sync?.(c.id);
+}
+
+/** An Erschöpfung gestorben: hat mit Schaden nichts zu tun. */
+export const exhaustionDead = (c: Character): boolean =>
+  exhaustionLevel(c.values) >= EXHAUSTION_DEAD;
+
+/** Der Schaden, der die Figur zu Boden brachte, ist zurückgenommen: wach, Zähler leer. */
+export function reviveAfterUndo(ctx: ConditionCtx, c: Character): void {
+  writeSaves(ctx, c, { success: 0, fail: 0 });
+  setSheetCondition(ctx, c.id, 'unconscious', false);
+  if (!exhaustionDead(c)) setSheetCondition(ctx, c.id, 'dead', false);
 }
 
 const hpOf = (c: Character): number | null => {

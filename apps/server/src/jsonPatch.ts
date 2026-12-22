@@ -14,11 +14,18 @@ export type Patch =
   | { t: 'set'; gone: unknown[]; born: unknown[] };
 
 type Obj = Record<string, unknown>;
-type Item = Obj & { id: string };
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isItems = (v: unknown): v is Item[] =>
-  Array.isArray(v) && v.every((x) => isObj(x) && typeof x['id'] === 'string');
+/** Kennung eines Eintrags: `id`, bei Dauerwirkungen (`buffs`) Zauber und Wirker. */
+function idOf(x: unknown): string | null {
+  if (!isObj(x)) return null;
+  if (typeof x['id'] === 'string') return x['id'];
+  return typeof x['key'] === 'string' ? `${x['key']}:${String(x['caster'] ?? '')}` : null;
+}
+const isItems = (v: unknown): v is unknown[] =>
+  Array.isArray(v) && v.every((x) => idOf(x) !== null) && new Set(v.map(idOf)).size === v.length;
+/** Nur nach `isItems` benutzen. */
+const key = (x: unknown): string => idOf(x)!;
 const isSet = (v: unknown): v is unknown[] =>
   Array.isArray(v) && v.every((x) => typeof x !== 'object') && new Set(v).size === v.length;
 
@@ -45,18 +52,18 @@ export function diffJson(b: unknown, a: unknown): Patch | null {
       born: a.filter((x) => !b.includes(x)),
     };
   if (isItems(b) && isItems(a)) {
-    const now = new Map(a.map((x) => [x.id, x]));
-    const old = new Set(b.map((x) => x.id));
+    const now = new Map(a.map((x) => [key(x), x]));
+    const old = new Set(b.map((x) => key(x)));
     return {
       t: 'items',
       keys: Object.fromEntries(
         b.flatMap((x) => {
-          const p = now.has(x.id) ? diffJson(x, now.get(x.id)) : null;
-          return p ? [[x.id, p]] : [];
+          const p = now.has(key(x)) ? diffJson(x, now.get(key(x))) : null;
+          return p ? [[key(x), p]] : [];
         }),
       ),
-      gone: b.flatMap((x, i): [number, unknown][] => (now.has(x.id) ? [] : [[i, x]])),
-      born: a.filter((x) => !old.has(x.id)).map((x) => x.id),
+      gone: b.flatMap((x, i): [number, unknown][] => (now.has(key(x)) ? [] : [[i, x]])),
+      born: a.filter((x) => !old.has(key(x))).map((x) => key(x)),
     };
   }
   return { t: 'value', b, a };
@@ -86,12 +93,11 @@ export function revertJson(p: Patch, now: unknown): unknown {
     case 'items': {
       if (!isItems(now)) return now;
       const kept: unknown[] = now
-        .filter((x) => !p.born.includes(x.id))
-        .map((x) => (Object.hasOwn(p.keys, x.id) ? revertJson(p.keys[x.id]!, x) : x));
-      const ids = new Set(now.map((x) => x.id));
+        .filter((x) => !p.born.includes(key(x)))
+        .map((x) => (Object.hasOwn(p.keys, key(x)) ? revertJson(p.keys[key(x)]!, x) : x));
+      const ids = new Set(now.map((x) => key(x)));
       return p.gone.reduce<unknown[]>(
-        (list, [i, x]) =>
-          ids.has((x as Item).id) ? list : [...list.slice(0, i), x, ...list.slice(i)],
+        (list, [i, x]) => (ids.has(key(x)) ? list : [...list.slice(0, i), x, ...list.slice(i)]),
         kept,
       );
     }

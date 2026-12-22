@@ -87,7 +87,7 @@ async function setup(values: Record<string, number | string> = {}) {
   const hit = async (id: string, delta: number, c = g) =>
     hpMsgs(await run(c, { type: 'token.hpDelta', ids: [id], delta }))[0]!;
   const undo = (m: Message, c = g) => run(c, { type: 'hp.undo', messageId: m.id });
-  return { g, a, b, adv, ada, adaTok, orc, sceneId, run, token, sheet, hit, undo };
+  return { g, a, b, adv, ada, adaTok, orc, sceneId, run, token, sheet, hit, undo, makeToken };
 }
 
 describe('Schaden zurücknehmen', () => {
@@ -140,6 +140,38 @@ describe('Schaden zurücknehmen', () => {
     expect(sheet().values).toMatchObject({ hp: 20, deathFail: 0 });
     expect(sheet().conditions).not.toContain('unconscious');
     expect(token(adaTok).conditions).toEqual([]);
+  });
+
+  it('Misserfolge späterer Treffer bleiben, nur der eigene geht zurück', async () => {
+    const { adaTok, sheet, hit, undo } = await setup({ hp: 1 });
+    await hit(adaTok, -1);
+    const first = await hit(adaTok, -2);
+    await hit(adaTok, -2);
+    await hit(adaTok, -2);
+    expect(sheet().conditions).toContain('dead');
+    await undo(first);
+    expect(sheet().values['deathFail']).toBe(2);
+    expect(sheet().conditions).toEqual(['unconscious']);
+  });
+
+  it('seither gestorben: der zurückgenommene Treffer holt die Figur zurück', async () => {
+    const { g, ada, adaTok, token, sheet, run, hit, undo } = await setup();
+    const m = await hit(adaTok, -20);
+    await run(g, { type: 'character.update', id: ada, values: { deathFail: 3 } });
+    await run(g, { type: 'character.update', id: ada, conditions: ['unconscious', 'dead'] });
+    await undo(m);
+    expect(sheet().values).toMatchObject({ hp: 20, deathFail: 0 });
+    expect(token(adaTok).conditions).toEqual([]);
+  });
+
+  it('später platzierte Figur desselben Bogens zieht mit', async () => {
+    const { g, ada, adaTok, token, run, hit, undo, makeToken } = await setup();
+    const m = await hit(adaTok, -8);
+    const other = await makeToken('Ada 2', null);
+    await run(g, { type: 'token.update', id: other, characterId: ada });
+    expect(token(other).hp).toBe(12);
+    await undo(m);
+    expect(token(other).hp).toBe(20);
   });
 
   it('sofort tot durch massiven Schaden: lebt danach wieder', async () => {
