@@ -379,8 +379,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Owlbear Rodeo) `SP`
      Umgesetzt: „Eigene Rechte“ auf der Karte des Spielers (`players.rights`), Ausnahme geht vor; andere Spieler sehen sie
      nicht.
-113. **[+] Kontextmenü und Einfügen per Touch:** langes Drücken auf Figur oder Karte öffnet das Menü: Kopieren, Einfügen
+113. ✓ **[+] Kontextmenü und Einfügen per Touch:** langes Drücken auf Figur oder Karte öffnet das Menü: Kopieren, Einfügen
      hier, Auswahl erweitern, Ping. (offen aus #96) `KA`
+     Umgesetzt: auch per Rechtsklick; Einträge nach Rolle und Recht (Kopieren/Einfügen nur SL), die Auswahl vor dem
+     Drücken bleibt erhalten. Offen: Bearbeiten, Verstecken und Löschen im Menü.
 114. ✓ **[+] Texte formatieren:** Handouts, Notizen, Pins und Tagebuch zeigen Überschriften, Listen, fett/kursiv, Tabellen
      (Markdown, kein rohes HTML) und SL-Vorlesekästen. (Foundry-Editor) `LI`
      Umgesetzt: eigener kleiner Parser (`lib/markdown.ts`), Knöpfe über dem Textfeld, `>` = Vorlesekasten, auch auf der

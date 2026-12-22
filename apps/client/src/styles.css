@@ -2322,6 +2322,35 @@ input.init-badge:focus {
 /* ---------- Tablet/Handy ---------- */
 .map-canvas canvas {
   touch-action: none;
+  user-select: none;
+  /* iOS: langes Drücken gehört dem Kartenmenü. */
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.map-menu {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 4px;
+  background: rgba(20, 16, 12, 0.96);
+  border: 1px solid var(--gold-lo);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+.map-menu button {
+  justify-content: flex-start;
+  text-align: left;
+  color: var(--gold-hi);
+  text-shadow: none;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.map-menu button:hover,
+.map-menu button:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
 }
 @media (pointer: coarse) {
   button,

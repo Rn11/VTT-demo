@@ -1112,6 +1112,12 @@ export const de = {
   wallHint: 'Klicken: Ecke setzen · Doppelklick/Enter: Wand fertig · Esc: abbrechen',
   fogHintPoly: 'Klicken: Ecke setzen · Doppelklick/Enter: fertig · Esc: abbrechen',
   mapHintTouch: 'Ein Finger: Karte verschieben · Zwei Finger: zoomen',
+  mapMenu: 'Menü der Karte',
+  mapMenuPaste: 'Hier einfügen',
+  mapMenuAdd: 'Zur Auswahl hinzufügen',
+  mapMenuRemove: 'Aus der Auswahl nehmen',
+  mapMenuPing: 'Signal setzen',
+  mapMenuHint: 'Lange drücken: Menü',
 
   // Spielerverwaltung
   playersTitle: 'Teilnehmer',

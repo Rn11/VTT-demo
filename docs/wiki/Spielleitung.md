@@ -210,7 +210,7 @@ Pause bleibt auch nach Neuladen oder Serverneustart bestehen.
 - **Rahmen ziehen:** Werkzeug **Figuren auswählen (Rahmen)** in der Kartenleiste oder ohne Werkzeug **Umschalt+Ziehen** auf freier Fläche. Gewählt wird, wessen Mitte im Rahmen liegt; gesperrte Figuren nicht. Mit Umschalt kommen Figuren zur Auswahl dazu.
 - **Gemeinsam ziehen:** eine Figur der Auswahl ziehen, alle anderen folgen, die Formation bleibt. Wegpunkte gelten für alle. Strg+Z nimmt die ganze Bewegung zurück.
 - Auch Spieler können so ihre eigenen Figuren zusammen bewegen. Steht einer davon eine Wand im Weg oder reicht die Bewegung im Kampf nicht, bleibt die ganze Gruppe stehen.
-- **Kopieren (nur Spielleitung):** **Strg+C** merkt die Auswahl, **Strg+V** setzt Kopien an den Mauszeiger, auch in einer anderen Szene. Kopien werden durchnummeriert („Goblin 2“); Monster und NSC bekommen einen eigenen Bogen mit eigenen LP.
+- **Kopieren (nur Spielleitung):** **Strg+C** merkt die Auswahl, **Strg+V** setzt Kopien an den Mauszeiger, auch in einer anderen Szene. Kopien werden durchnummeriert („Goblin 2“); Monster und NSC bekommen einen eigenen Bogen mit eigenen LP. Ohne Tastatur: **Rechtsklick** oder **langes Drücken** auf Figur oder Karte, dann **Kopieren** bzw. **Hier einfügen**.
 - Spielercharaktere gibt es je Szene nur einmal: In einer Szene ohne ihre Figur bleibt die Kopie mit dem Bogen verbunden, sonst entsteht ein bloßes Abbild ohne Bogen und Besitzer.
 - Strg+Z entfernt eingefügte Figuren wieder; ihre neuen Bögen bleiben in der Charakterliste.
 

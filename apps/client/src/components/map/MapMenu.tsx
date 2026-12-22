@@ -1,0 +1,130 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { t, type TextKey } from '../../i18n';
+import { useMapMenu, type MapMenu as Menu, type MapMenuAction } from '../../lib/mapMenu';
+import { useGame } from '../../lib/store';
+import { copyTokens } from '../../lib/tokenClipboard';
+import { Icon, type IconName } from '../Icon';
+
+/** Abstand zum Rand des Kartenfelds und (Touch) zum Finger. */
+const EDGE_PX = 6;
+const FINGER_PX = 14;
+
+const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
+  copy: { label: 'copy', icon: 'copy' },
+  paste: { label: 'mapMenuPaste', icon: 'pin' },
+  add: { label: 'mapMenuAdd', icon: 'select' },
+  remove: { label: 'mapMenuRemove', icon: 'select' },
+  ping: { label: 'mapMenuPing', icon: 'bell' },
+};
+
+/** Aktionen, die der Karte gehören (Einrasten, Senden). */
+export interface MapMenuHandlers {
+  paste(menu: Menu): void;
+  ping(menu: Menu): void;
+}
+
+function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
+  const { selectTokens, tokens } = useGame.getState();
+  // Inzwischen gelöschte Figuren nicht wieder auswählen.
+  const select = (ids: readonly (string | null)[]) =>
+    selectTokens(ids.filter((id): id is string => id !== null && !!tokens[id]));
+  if (action === 'copy') copyTokens();
+  else if (action === 'paste') map.paste(menu);
+  else if (action === 'add') select([...menu.before, menu.tokenId]);
+  else if (action === 'remove') select(menu.before.filter((id) => id !== menu.tokenId));
+  else map.ping(menu);
+}
+
+/** Kontextmenü der Karte: langes Drücken (Touch) oder Rechtsklick. */
+export function MapMenu({ handlers }: { handlers: MapMenuHandlers }) {
+  const menu = useMapMenu((s) => s.menu);
+  return menu && <OpenMenu key={`${menu.x}|${menu.y}`} menu={menu} handlers={handlers} />;
+}
+
+function OpenMenu({ menu, handlers }: { menu: Menu; handlers: MapMenuHandlers }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useMapMenu((s) => s.close);
+  const count = useGame((s) => s.selectedTokenIds.length);
+  const gap = menu.touch ? FINGER_PX : 0;
+  const [pos, setPos] = useState({ left: menu.x + gap, top: menu.y + gap });
+
+  // Im Kartenfeld halten; passt es nicht neben den Finger, klappt es auf die andere Seite.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const field = el?.parentElement;
+    if (!el || !field) return;
+    const fit = (p: number, size: number, max: number) => {
+      const after = p + gap;
+      const start = after + size + EDGE_PX <= max ? after : p - gap - size;
+      return Math.max(EDGE_PX, Math.min(start, max - size - EDGE_PX));
+    };
+    setPos({
+      left: fit(menu.x, el.offsetWidth, field.clientWidth),
+      top: fit(menu.y, el.offsetHeight, field.clientHeight),
+    });
+    el.querySelector('button')?.focus({ preventScroll: true });
+  }, [menu, gap]);
+
+  // Nach dem Schließen bekommt das vorher benutzte Element den Fokus zurück.
+  const [opener] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      if (document.activeElement === document.body && opener instanceof HTMLElement)
+        opener.focus({ preventScroll: true });
+    },
+    [opener],
+  );
+
+  useEffect(() => {
+    const outside = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) close();
+    };
+    window.addEventListener('pointerdown', outside, true);
+    window.addEventListener('wheel', outside, { capture: true, passive: true });
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('wheel', outside, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [close]);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape' || e.key === 'Tab') close();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const items = [...e.currentTarget.querySelectorAll('button')];
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const at = items.indexOf(document.activeElement as HTMLButtonElement);
+      items[(at + step + items.length) % items.length]?.focus();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  return (
+    <div
+      ref={ref}
+      className="map-menu"
+      role="menu"
+      aria-label={t('mapMenu')}
+      style={pos}
+      onKeyDown={onKeyDown}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {menu.actions.map((action) => (
+        <button
+          key={action}
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            run(action, menu, handlers);
+            close();
+          }}
+        >
+          <Icon name={ENTRIES[action].icon} /> {t(ENTRIES[action].label)}
+          {action === 'copy' && count > 1 && ` (${count})`}
+        </button>
+      ))}
+    </div>
+  );
+}
