@@ -11,6 +11,7 @@ import {
   type WeaponAbility,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
 import { t, type TextKey } from '../i18n';
@@ -59,6 +60,7 @@ function attackWith(c: Character, it: SheetItem): void {
 export function SheetWeapon({ c, it, editable, onChange }: Props) {
   const targets = useGame((s) => (editable ? attackTargets(s, c.id).length : 0));
   const names = useGame((s) => (targets ? targetNames(s, attackTargets(s, c.id)) : ''));
+  const mayRoll = useAllowed('dice');
   if (!Object.hasOwn(WEAPON_TEMPLATES, c.templateId) || it.kind !== 'item') return null;
   const a = weaponAttack(c, it);
   if (!editable && !a) return null;
@@ -83,7 +85,7 @@ export function SheetWeapon({ c, it, editable, onChange }: Props) {
           <span className="small weapon-stats" data-testid="weapon-stats">
             ⚔ {signed(a.bonus)} · {germanExpression(a.damage)}
           </span>
-          {editable && (
+          {editable && mayRoll && (
             <button
               type="button"
               className={`small ${targets ? '' : 'secondary'}`}

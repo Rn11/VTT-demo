@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPlainChat, parseChatCommand } from '../src/lib/chatCommands';
+import { isPlainChat, isRollCommand, parseChatCommand } from '../src/lib/chatCommands';
 
 const players = [
   { id: 'p1', name: 'Alex' },
@@ -99,5 +99,14 @@ describe('isPlainChat', () => {
     expect(isPlainChat(' //wörtlich')).toBe(true);
     expect(isPlainChat('/r W20')).toBe(false);
     expect(isPlainChat(' /gm Hilfe')).toBe(false);
+  });
+});
+
+describe('isRollCommand', () => {
+  it('erkennt Würfelbefehle, nicht Chat oder Flüstern', () => {
+    expect(isRollCommand('/r 2W6+3 Schaden')).toBe(true);
+    expect(isRollCommand('/gr W20')).toBe(true);
+    expect(isRollCommand('2W6 Orks greifen an')).toBe(false);
+    expect(isRollCommand('/w Alex /r W20')).toBe(false);
   });
 });

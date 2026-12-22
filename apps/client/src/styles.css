@@ -2642,6 +2642,13 @@ button {
   }
 }
 
+/* Neben Uhren- und Stapel-Knopf ist erst auf breiten Schirmen Platz für die Kampfleiste. */
+@media (max-width: 1700px) {
+  .table-main:has(.clocks-bar) .map-top {
+    top: 48px;
+  }
+}
+
 /* ---------- Kritisch / Patzer ---------- */
 
 .crit-flash {
