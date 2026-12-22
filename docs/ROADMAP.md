@@ -302,8 +302,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
     Umgesetzt: Zuschnitt im Browser (auch für vorhandene Bilder, max. 512 px), Feld `stance` je Figur (Ring:
     Besitzer > Haltung > eigene Farbe), Begegnungen setzen „Feind“, Farblinie im Zug-Ring. Offen: Spieler laden
     selbst ein Porträt hoch.
-98. **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
+98. ✓ **[+] Höhe und Ebenen:** Figurenhöhe (Fliegen, #66) als Zahl an der Figur, zählt bei Reichweite und Sicht;
     Szenen mit Stockwerken, obere Ebene blendet aus. (Foundry v14 Scene Levels, TaleSpire)
+    Umgesetzt: Höhe je Figur (zählt bei Reichweite, Nahkampf, Licht, Sinnen; Steigen kostet im Kampf Bewegung),
+    Stockwerke als gestapelte Szenen mit Umschalter, Treppen per Teleport-Region, Spieler folgt seiner Figur. Offen:
+    Wände haben keine Höhe (Drüberfliegen), kein Blick von oben auf das Stockwerk darunter für Spieler.
 99. ✓ **[+] Rechte feinsteuern + Zuschauer:** SL erlaubt Spielern Zeichnen, Lineal, Ping, Notizen, Würfel einzeln;
     Rolle „Zuschauer“ (nur sehen, z. B. für Stream/Bildschirm am Tisch). (Owlbear Rodeo, Foundry Benutzerrechte)
     Umgesetzt: Schalter im Reiter „Spieler“ (für alle Spieler, `adventures.player_rights`); Zuschauer per Haken beim
@@ -313,8 +316,11 @@ TaleSpire. Nur Lücken; Reihenfolge = Priorität (Nutzen am Tisch zuerst). Effek
       Zusammenfassung (Kämpfe, Beute, EP, Stufenaufstiege) als Tagebuch-Eintrag. (Roll20, Shard Tabletop)
       Umgesetzt: „Statistik“ im Protokoll (letzte Sitzung/gesamt, W20 und W100, je Betrachter gefiltert), „Sitzung
       zusammenfassen“ im Tagebuch nur aus öffentlichen Einträgen; Sitzung = Protokoll bis zur letzten Pause über 6 Std.
-101.  **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
+101.  ✓ **[+] Animierte Karten und Figuren:** WebM/animiertes WebP als Karte oder Figur (z. B. Wasser, Feuer), dezent,
       Standbild für Nebel-Einbrennen und schwache Geräte. (Roll20, Foundry)
+      Umgesetzt: WebM, MP4, animiertes WebP/GIF (Videos bis 60 MB, ohne Ton), höchstens 20 Bilder/s. Standbild bei
+      „Weniger Bewegung“, Grafik „Niedrig“ und für Spieler unter Nebel/tiefer Dunkelheit. WebP/GIF bewegen sich nur
+      über HTTPS oder localhost (WebCodecs). Offen: Handouts und Bühne zeigen das Standbild.
 102.  ✓ **[+] Terminplanung:** Nächste Sitzung mit Zu-/Absage der Spieler im Abenteuer, Kalenderdatei (.ics) zum
       Herunterladen, kein externer Dienst. (Roll20 Scheduler, Shard Tabletop)
       Umgesetzt: ein Termin je Abenteuer im Reiter „Gruppe“ (Beginn, Dauer, Titel, Hinweis), Zusage/Vielleicht/Absage,
@@ -330,15 +336,19 @@ Abgeglichen mit Foundry VTT v14, Roll20 (Änderungen 2026), Owlbear Rodeo 2.4 sa
 dazu die offenen Punkte aus Phase 6. Reihenfolge = Nutzen am Tisch. Je Punkt ein kurzer Thread und eine PR.
 In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel siehe „Parallel bauen“).
 
-103. **[+] Karte am Raster ausrichten:** Rasterversatz (x/y) je Szene; Assistent: ein Feld auf dem Kartenbild aufziehen,
+103. ✓ **[+] Karte am Raster ausrichten:** Rasterversatz (x/y) je Szene; Assistent: ein Feld auf dem Kartenbild aufziehen,
      Größe und Versatz werden berechnet, danach fein nachstellen. Einrasten, Nebel, Messen und Bewegung rechnen mit
      Versatz; Migration mit Versatz 0. (Roll20 Align to Grid, Owlbear Map Alignment) `KA` `SZ`
+     Umgesetzt: „Raster ausrichten“ im Reiter „Szene“ (1–10 Felder je Seite umranden, Hex eine Zeile), Nachstellen mit
+     −/+, krumme Feldgrößen (69,8). Offen: automatische Rastererkennung.
 104. ✓ **[+] Spieleransicht für die SL:** „Ansicht von …“ zeigt der SL Karte, Protokoll und Handouts genau so, wie der Server
      sie für diesen Spieler filtert; nur lesen, deutlicher Rahmen, Ende per Klick. (Roll20 Player View) `SI`
      Umgesetzt: Knopf „Ansicht“ je Spieler im Reiter „Spieler“, auch wenn er nicht da ist; eigene Verbindung mit
      Spieler-Filter (`/ws?…&as=`, nur SL), Kartenbild und Protokoll-Export ebenso (`?as=`).
-105. **[+] Spiel anhalten:** SL hält die Bewegung der Spielerfiguren an (Knopf, `/pause`), alle sehen „Pause“; Würfeln und
+105. ✓ **[+] Spiel anhalten:** SL hält die Bewegung der Spielerfiguren an (Knopf, `/pause`), alle sehen „Pause“; Würfeln und
      Chat gehen weiter, Server lehnt Züge ab. (Roll20 Pause Movement, Foundry, Owlbear Short Rest!) `SP` `FI`
+     Umgesetzt: Knopf in der Kopfzeile der SL, `adventures.paused`; auch Türen, Flughöhe und Wegstoßen ruhen. Charaktere
+     platzieren und Beschwören bleibt möglich.
 106. **[+] Weitere Flächenformen:** bleibende Zauberflächen auch als Kegel, Linie und Würfel (Feuerwand, Windwand), Treffer
      je Feld wie bei Kegel/Explosion. (offen aus #88, Foundry Template Regions) `RE` `KA`
 107. **[+] Szene kopieren:** Szene samt Raster, Wänden, Türen, Regionen, Pins und auf Wunsch NSC duplizieren; dazu ganzes

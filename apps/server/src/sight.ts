@@ -4,6 +4,8 @@ import {
   crossesWall,
   darkSight,
   darkView,
+  distance3d,
+  heightOf,
   inDarkZone,
   inSightLine,
   isFlying,
@@ -41,7 +43,10 @@ const SEE_INVISIBLE: readonly Sense[] = ['blindsight', 'tremorsense', 'truesight
 /** Ohne Bewusstsein nimmt eine eigene Figur nichts wahr (wie `viewOf`). */
 const UNAWARE: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
 
-type SeenToken = Pick<Token, 'x' | 'y' | 'size' | 'light' | 'conditions' | 'ownerPlayerId'>;
+type SeenToken = Pick<
+  Token,
+  'x' | 'y' | 'size' | 'light' | 'conditions' | 'ownerPlayerId' | 'elevation'
+>;
 type SenseCheck = (t: SeenToken, list: readonly Sense[]) => boolean;
 
 /** Eigene, nicht verdeckte Figuren des Spielers auf der Szene. */
@@ -69,7 +74,7 @@ function senseCheck(scene: Scene, own: readonly Token[]): SenseCheck {
         const cells = o[s];
         return (
           cells > 0 &&
-          Math.hypot(o.x - t.x, o.y - t.y) <= (cells + (o.size + t.size) / 2) * grid &&
+          distance3d(o, t, grid) <= (cells + (o.size + t.size) / 2) * grid &&
           !crossesWall(o.x, o.y, t.x, t.y, blockers)
         );
       }),
@@ -80,13 +85,21 @@ function senseCheck(scene: Scene, own: readonly Token[]): SenseCheck {
 const unperceived = (t: SeenToken, senses: SenseCheck): boolean =>
   t.conditions.includes('invisible') && !t.ownerPlayerId && !senses(t, SEE_INVISIBLE);
 
-/** Licht, Wände und Augen für das Dunkelbild eines Spielers (Lichter aller Figuren, die er sieht). */
-export function playerDarkView(scene: Scene, tokens: readonly Token[], playerId: string): DarkView {
+/**
+ * Licht, Wände und Augen für das Dunkelbild eines Spielers (Lichter aller Figuren, die er sieht).
+ * `height`: was davon ein Ziel in dieser Höhe erreicht (fehlt = Kartenbild, ohne Höhe).
+ */
+export function playerDarkView(
+  scene: Scene,
+  tokens: readonly Token[],
+  playerId: string,
+  height?: number,
+): DarkView {
   const senses = senseCheck(scene, ownTokens(scene, tokens, playerId));
   const seen = tokens.filter(
     (t) => tokenUnderFogVisible(t, playerId, scene.id, scene.fog) && !unperceived(t, senses),
   );
-  return darkView(scene, seen, playerId);
+  return darkView(scene, seen, playerId, height);
 }
 
 export interface PlayerSight {
@@ -106,6 +119,18 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   const dark: DarkSight | null = burned
     ? darkSight(playerDarkView(scene, tokens, playerId), sightReach(scene))
     : null;
+  // Figuren in der Luft: Licht und Dunkelsicht reichen als Kugel, je Zielhöhe einmal berechnet.
+  const flat = tokens.every((t) => heightOf(t) === 0);
+  const byHeight = new Map<number, DarkSight>();
+  const darkAt = (ground: DarkSight, height: number): DarkSight => {
+    if (flat && height === 0) return ground;
+    let d = byHeight.get(height);
+    if (!d) {
+      d = darkSight(playerDarkView(scene, tokens, playerId, height), sightReach(scene));
+      byHeight.set(height, d);
+    }
+    return d;
+  };
   const own = ownTokens(scene, tokens, playerId);
   const grid = scene.gridSize;
   const pad = grid / 2;
@@ -162,7 +187,9 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
       // Erschütterungssinn zeigt Figuren, aber keine Karte (Blindsicht/Wahre Sicht: Lichtkreise).
       if (senses(t, ['tremorsense'])) return true;
       const r = (t.size * grid) / 2;
-      return t.light > 0 ? inSightLine(dark, t.x, t.y, r) : seesInDark(dark, t.x, t.y, r);
+      return t.light > 0
+        ? inSightLine(dark, t.x, t.y, r)
+        : seesInDark(darkAt(dark, heightOf(t)), t.x, t.y, r);
     },
     walls: (list) => (everything ? [...list] : list.flatMap(knownPieces)),
     doors: (list) =>

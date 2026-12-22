@@ -5,6 +5,8 @@ import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { CONDITION_ICONS } from './map/conditions';
 import { HpQuick } from './HpQuick';
+import { HeightControl } from './HeightControl';
+import { TokenFloor } from './Floors';
 
 /** Grenzen wie im Protokoll (`hpValue`). */
 const HP_MIN = -9999;
@@ -200,6 +202,8 @@ export function TokenExtras({ token }: { token: Token }) {
           {t('tokenLocked')}
         </label>
       </div>
+      <HeightControl key={token.id} token={token} />
+      <TokenFloor token={token} />
       <LightSelect token={token} onChange={(light) => update({ light })} />
       {SENSES.map((sense) => (
         <SenseSelect

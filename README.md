@@ -16,7 +16,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Handouts:** Text und/oder Bild, für alle oder ausgewählte Spieler aufdecken; neue Handouts werden markiert.
 - **Charakterbögen:** Vorlagen für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg und „Frei“, eigene Zusatzfelder, Würfel-Knöpfe an passenden Feldern. Ohne Regelautomatik.
 - **Musik und Geräusche:** Die Spielleitung spielt Musik synchron für alle ab (Pause, Wiederholen, Lautstärke) oder löst einmalige Geräusche aus. Jeder Spieler hat einen eigenen Lautstärkeregler.
-- **Protokoll und Chat** für Würfe und Nachrichten, Flüstern und Chat-Befehle (`/r`, `/gr`, `/w`, `/gm`).
+- **Protokoll und Chat** für Würfe und Nachrichten, Flüstern und Chat-Befehle (`/r`, `/gr`, `/w`, `/gm`, `/pause`).
 - **Uhren, Kartenstapel, Tagebuch:** Fortschrittsuhren, Kartenstapel (Spielkarten oder eigene), gemeinsames Tagebuch für alle am Tisch.
 - **Export/Import** eines Abenteuers als ZIP-Datei.
 - **Beispielinhalte:** Auf Wunsch wird ein Abenteuer mit selbst erzeugter Beispielkarte und -figuren angelegt (keine fremden Bilder, keine Lizenzfragen).
@@ -123,7 +123,7 @@ gewünschte Datei als `vtt.sqlite` zurückkopieren. Hochgeladene Dateien (`uploa
 
 Zum vollständigen Sichern den Ordner kopieren, während der Server gestoppt ist. Einzelne Abenteuer lassen sich auch über „Exportieren“ als ZIP-Datei sichern. Spieler und Protokoll werden dabei nicht exportiert, und Spieler-Charaktere werden beim Import zu Nichtspielercharakteren.
 
-Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel Kantenlänge verkleinert. Erlaubt sind Bilder bis 30 MB und Audio bis 60 MB.
+Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel Kantenlänge verkleinert. Erlaubt sind Bilder bis 30 MB, Audio bis 60 MB und Videos (WebM, MP4) als animierte Karten und Figuren bis 60 MB.
 
 ## Einstellungen
 

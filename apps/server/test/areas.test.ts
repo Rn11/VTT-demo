@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { newRegionInput } from '@vtt/shared';
 import type {
   Character,
   ClientMessage,
@@ -350,5 +351,52 @@ describe('Auren und Zauberflächen', () => {
     expect((await latest(orc.id)).hp).toBe(25);
     await g.act({ type: 'history.undo' }, (m) => tokOf(m)?.id === orc.id && tokOf(m)!.x === 1000);
     expect((await latest(orc.id)).hp).toBe(25);
+  });
+
+  it.each([
+    ['an der alten Stelle des Wegs trifft nicht', { x: 500, y: 100 }, 30],
+    ['am Treppenende trifft', { x: 1500, y: 600 }, 25],
+  ])('Treppe: Aura auf dem anderen Stockwerk %s', async (_name, at, hp) => {
+    const { g, orc, sceneId, cast, latest } = await setup();
+    const og = sceneOf(
+      await g.act(
+        { type: 'floor.add', sceneId, where: 'above', name: 'Oben' },
+        (m) => sceneOf(m)?.name === 'Oben',
+      ),
+    )!;
+    const square = (x: number, y: number) =>
+      newRegionInput([x - 50, y - 50, x + 50, y - 50, x + 50, y + 50, x - 50, y + 50], 'Treppe');
+    const saved = await g.act(
+      { type: 'region.save', sceneId: og.id, region: square(1500, 600) },
+      (m) => sceneOf(m)?.id === og.id,
+    );
+    const targetId = sceneOf(saved)!.regions.at(-1)!.id;
+    await g.act(
+      {
+        type: 'region.save',
+        sceneId,
+        region: { ...square(300, 100), effect: 'teleport', targetId },
+      },
+      (m) => sceneOf(m)?.id === sceneId,
+    );
+    const ghost = tokOf(
+      await g.act(
+        {
+          type: 'token.create',
+          sceneId: og.id,
+          name: 'Geist',
+          assetId: null,
+          color: '#aa3333',
+          ...at,
+          size: 1,
+          hidden: false,
+          ownerPlayerId: null,
+        },
+        (m) => tokOf(m)?.name === 'Geist',
+      ),
+    )!;
+    await g.act(cast({ as: ghost.id, affects: 'all' }), auraOn(ghost.id));
+    g.send({ type: 'token.move', id: orc.id, x: 300, y: 100 });
+    expect(await latest(orc.id)).toMatchObject({ sceneId: og.id, hp });
   });
 });

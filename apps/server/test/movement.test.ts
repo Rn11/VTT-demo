@@ -124,6 +124,33 @@ describe('Bewegung im Kampf', () => {
     expect(movedOf(g, 'Ada')).toBe(12);
   });
 
+  it('Steigen kostet Bewegung, stoppt an der Bewegungsrate und provoziert', async () => {
+    const { g, a, adaTok, movedOf } = await setup();
+    const rise = (elevation: number) =>
+      a.act(
+        { type: 'token.elevate', id: adaTok.id, elevation },
+        (m) => m.type === 'error' || tokOf(m)?.elevation === elevation,
+      );
+    const since = g.messages.length;
+    expect((await rise(4)).type).toBe('upsert');
+    const seen = await g.settle(since);
+    expect(movedOf(a, 'Ada')).toBe(6);
+    expect(seen.map(msgOf).some((m) => m?.i18n?.key === 'logOpportunity')).toBe(true);
+    expect(await rise(7)).toMatchObject({ code: 'movementExceeded', params: { left: 3 } });
+    expect((await rise(6)).type).toBe('upsert');
+  });
+
+  it('viele winzige Höhenschritte sind nicht umsonst', async () => {
+    const { a, adaTok, movedOf } = await setup();
+    for (const elevation of [0.03, 0.06, 0.09])
+      await a.act(
+        { type: 'token.elevate', id: adaTok.id, elevation },
+        (m) => tokOf(m)?.elevation === elevation,
+      );
+    await a.settle(a.messages.length);
+    expect(movedOf(a, 'Ada')).toBeCloseTo(0.3);
+  });
+
   it('Spurt verdoppelt, liegend halbiert, Zugwechsel setzt zurück', async () => {
     const { g, a, adaTok, move, movedOf } = await setup();
     await g.act(

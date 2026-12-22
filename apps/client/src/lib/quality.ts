@@ -18,12 +18,20 @@ export interface QualityParams {
   flickerDark: boolean;
   /** Höchste Pixeldichte der Karte. */
   maxResolution: number;
+  /** Größte Kantenlänge bewegter Karten/Figuren (px); 0 = nur Standbild. */
+  animationEdge: number;
 }
 
 export const QUALITY: Record<QualityLevel, QualityParams> = {
-  high: { ambientMs: 50, particles: 1, flickerDark: true, maxResolution: 2 },
-  medium: { ambientMs: 100, particles: 0.6, flickerDark: false, maxResolution: 1.5 },
-  low: { ambientMs: 200, particles: 0.35, flickerDark: false, maxResolution: 1 },
+  high: { ambientMs: 50, particles: 1, flickerDark: true, maxResolution: 2, animationEdge: 4096 },
+  medium: {
+    ambientMs: 100,
+    particles: 0.6,
+    flickerDark: false,
+    maxResolution: 1.5,
+    animationEdge: 2048,
+  },
+  low: { ambientMs: 200, particles: 0.35, flickerDark: false, maxResolution: 1, animationEdge: 0 },
 };
 
 const LOWER: Record<QualityLevel, QualityLevel> = { high: 'medium', medium: 'low', low: 'low' };

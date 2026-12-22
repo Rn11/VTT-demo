@@ -47,6 +47,10 @@ const TEXTS = {
     'Spieleransicht: nur ansehen. Zum Handeln die Ansicht beenden.',
     'Player view is read-only. Leave it to act.',
   ],
+  gamePaused: [
+    'Das Spiel ist angehalten: Figuren und Türen bleiben, wie sie sind.',
+    'The game is paused: tokens and doors stay as they are.',
+  ],
   spectatorReadOnly: ['Zuschauer können nur zusehen.', 'Spectators can only watch.'],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
@@ -216,6 +220,11 @@ const TEXTS = {
     'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
     'You already have a lot of characters. Please have old ones deleted.',
   ],
+  tooManyFloors: ['Mehr Stockwerke gehen nicht.', 'No more floors possible.'],
+  notSameBuilding: [
+    'Die Figur kann nur auf ein Stockwerk desselben Gebäudes wechseln.',
+    'The token can only move to a floor of the same building.',
+  ],
   noActiveScene: ['Es ist keine Szene aktiv.', 'No scene is active.'],
   placeInFog: [
     'Dort liegt noch Nebel. Bitte an eine aufgedeckte Stelle setzen.',
@@ -334,9 +343,13 @@ const TEXTS = {
     'The file is too large (at most {mb} MB).',
   ],
   imageUnreadable: ['Das Bild konnte nicht gelesen werden.', 'The image could not be read.'],
+  videoUnreadable: [
+    'Das Video konnte nicht gelesen werden (WebM oder MP4, das dieser Browser abspielt).',
+    'The video could not be read (WebM or MP4 that this browser can play).',
+  ],
   unsupportedFileType: [
-    'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF) und Audio (MP3, OGG, WAV, M4A).',
-    'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF) and audio (MP3, OGG, WAV, M4A).',
+    'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Bilder (PNG, JPG, WebP, GIF), Videos für Karten und Figuren (WebM, MP4) und Audio (MP3, OGG, WAV, M4A).',
+    'This file type is not supported. Allowed are images (PNG, JPG, WebP, GIF), videos for maps and tokens (WebM, MP4) and audio (MP3, OGG, WAV, M4A).',
   ],
   importNotZip: ['Die Datei ist kein gültiges ZIP-Archiv.', 'The file is not a valid ZIP archive.'],
   importTooLarge: ['Das Archiv ist entpackt zu groß.', 'The archive is too large once unpacked.'],

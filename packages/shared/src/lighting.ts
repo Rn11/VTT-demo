@@ -3,6 +3,7 @@ import type { AdvantageSource, SituationSource } from './advantage';
 import { DARK_BURN_MIN } from './darkness';
 import { blockingWalls, crossesWall, type Wall } from './walls';
 import { wallCover } from './cover';
+import { distance3d, isAirborne } from './height';
 import { FT_TO_M, metersPerCell } from './range';
 import { darkZoneBetween, inDarkZone } from './magicDarkness';
 
@@ -27,11 +28,12 @@ export function ambientLight(darkness: number): LightLevel {
 
 type LightScene = Pick<Scene, 'id' | 'gridSize' | 'darkness' | 'walls' | 'doors'> &
   Partial<Pick<Scene, 'darkZones'>>;
-type LightToken = Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light'>;
+type LightToken = Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light' | 'elevation'>;
 
 /**
  * Lichtstufe an einem Punkt (alle Lichter der Szene, auch verdeckte: Physik, keine Anzeige).
- * In magischer Dunkelheit immer dunkel; Lichtquellen darin leuchten nicht.
+ * In magischer Dunkelheit immer dunkel; Lichtquellen darin leuchten nicht. `elevation`: Höhe des
+ * Punkts in Feldern (Licht reicht als Kugel).
  */
 export function lightAt(
   scene: LightScene,
@@ -39,6 +41,7 @@ export function lightAt(
   x: number,
   y: number,
   walls: readonly Wall[] = blockingWalls(scene.walls, scene.doors),
+  elevation = 0,
 ): LightLevel {
   if (inDarkZone(scene, x, y)) return 'dark';
   let level = ambientLight(scene.darkness);
@@ -46,7 +49,7 @@ export function lightAt(
     if (level === 'bright') break;
     if (t.sceneId !== scene.id || !(t.light > 0) || inDarkZone(scene, t.x, t.y)) continue;
     const bright = t.light * scene.gridSize + (t.size * scene.gridSize) / 2;
-    const d = Math.hypot(t.x - x, t.y - y);
+    const d = distance3d(t, { x, y, elevation }, scene.gridSize);
     if (d > 2 * bright || crossesWall(t.x, t.y, x, y, walls)) continue;
     level = brighter(level, d <= bright ? 'bright' : 'dim');
   }
@@ -82,10 +85,10 @@ type ViewToken = LightToken &
   Partial<Pick<Token, 'blindsight' | 'tremorsense' | 'truesight'>>;
 
 /** Fliegt die Figur? Dann spürt Erschütterungssinn sie nicht. */
-export const isFlying = (t: { conditions: readonly Condition[] }): boolean =>
-  t.conditions.includes('flying');
+export const isFlying = (t: { conditions: readonly Condition[]; elevation?: number }): boolean =>
+  t.conditions.includes('flying') || isAirborne(t);
 
-/** Reicht der Sinn des Beobachters bis zum Ziel? (Mitte zu Mitte, Ränder zählen mit.) */
+/** Reicht der Sinn des Beobachters bis zum Ziel? (Mitte zu Mitte samt Höhe, Ränder zählen mit.) */
 function senseReaches(
   scene: Pick<Scene, 'gridSize'>,
   o: ViewToken,
@@ -94,7 +97,7 @@ function senseReaches(
 ): boolean {
   const cells = o[sense] ?? 0;
   if (!(cells > 0)) return false;
-  return Math.hypot(o.x - t.x, o.y - t.y) <= (cells + (o.size + t.size) / 2) * scene.gridSize;
+  return distance3d(o, t, scene.gridSize) <= (cells + (o.size + t.size) / 2) * scene.gridSize;
 }
 
 function coverQuality(
@@ -124,7 +127,9 @@ export function viewOf(
   if (target.conditions.includes('invisible') && !truesight) return 'none';
   if (!truesight && darkZoneBetween(scene, observer.x, observer.y, target.x, target.y))
     return 'none';
-  let level: LightLevel = truesight ? 'bright' : lightAt(scene, tokens, target.x, target.y, walls);
+  let level: LightLevel = truesight
+    ? 'bright'
+    : lightAt(scene, tokens, target.x, target.y, walls, target.elevation);
   if (reaches('darkvision')) level = level === 'dark' ? 'dim' : 'bright';
   if (level === 'dark') return 'none';
   if (level === 'dim') return 'obscured';

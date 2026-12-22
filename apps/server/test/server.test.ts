@@ -323,8 +323,8 @@ describe('Nebel des Krieges', () => {
         points: [x - 10, y - 10, x + 10, y - 10, x + 10, y + 10, x - 10, y + 10],
       },
     });
-    await a.settle(a.messages.length);
-    expect(knownTokens(a)).toEqual([token.id]);
+    // Auf die Figur warten statt feste Zeit: unter Last braucht der Server länger.
+    await expect.poll(() => knownTokens(a), { timeout: 5000 }).toEqual([token.id]);
 
     // Figur wandert in den Nebel → verschwindet beim Spieler.
     const gone = a.next((m) => m.type === 'remove' && m.kind === 'token');
@@ -340,16 +340,15 @@ describe('Nebel des Krieges', () => {
     g.send({ type: 'fog.update', sceneId, reset: 'reveal' });
     const s3 = await all;
     expect(s3.type === 'upsert' && s3.kind === 'scene' && s3.item.fog.shapes).toHaveLength(1);
-    await a.settle(a.messages.length);
-    expect(knownTokens(a).length).toBe(g.state.tokens.filter((t) => !t.hidden).length);
+    const visible = g.state.tokens.filter((t) => !t.hidden).length;
+    await expect.poll(() => knownTokens(a).length, { timeout: 5000 }).toBe(visible);
 
     // Rückgängig nimmt den letzten Bereich weg; leerer Nebel bleibt leer.
     const undone = a.next((m) => m.type === 'upsert' && m.kind === 'scene');
     g.send({ type: 'fog.update', sceneId, undo: true });
     const s4 = await undone;
     expect(s4.type === 'upsert' && s4.kind === 'scene' && s4.item.fog.shapes).toHaveLength(0);
-    await a.settle(a.messages.length);
-    expect(knownTokens(a)).toEqual([token.id]);
+    await expect.poll(() => knownTokens(a), { timeout: 5000 }).toEqual([token.id]);
   });
 });
 
