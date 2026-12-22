@@ -133,7 +133,7 @@ Langformen gehen auch: `/roll`, `/gmroll`, `/whisper`, `/help` (oder `/hilfe`).
 
 ## Tagebuch
 
-Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen und ändern. Gespeichert wird automatisch beim Tippen.
+Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen und ändern. Gespeichert wird automatisch beim Tippen. **Bearbeiten** öffnet einen Eintrag, die Knöpfe über dem Text machen Überschriften, Listen, Tabellen und Fettes, siehe [Texte formatieren](Spielleitung#texte-formatieren).
 
 Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, für welchen Charakter du sprichst, siehe [Sprecher-Auswahl](Charakterboegen.md#sprecher-auswahl).
 

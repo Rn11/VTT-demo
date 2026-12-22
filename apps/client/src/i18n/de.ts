@@ -101,6 +101,17 @@ export const de = {
   tabAudio: 'Musik',
   tabScene: 'Szene',
   tabJournal: 'Tagebuch',
+  // Texte formatieren (#114)
+  formatTools: 'Formatierung',
+  formatBold: 'Fett',
+  formatItalic: 'Kursiv',
+  formatHeading: 'Überschrift',
+  formatList: 'Liste',
+  formatTable: 'Tabelle',
+  formatReadAloud: 'Vorlesekasten',
+  formatPreview: 'Vorschau',
+  formatColumn: 'Spalte',
+
   journalNew: 'Neuer Eintrag',
   journalHint:
     'Gemeinsam für alle am Tisch: Questlog, Namen, Hinweise. Alle können lesen und ändern.',

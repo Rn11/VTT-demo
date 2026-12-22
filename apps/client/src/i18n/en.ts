@@ -95,6 +95,17 @@ export const en: Dict = {
   tabAudio: 'Music',
   tabScene: 'Scene',
   tabJournal: 'Journal',
+  // Texte formatieren (#114)
+  formatTools: 'Formatting',
+  formatBold: 'Bold',
+  formatItalic: 'Italic',
+  formatHeading: 'Heading',
+  formatList: 'List',
+  formatTable: 'Table',
+  formatReadAloud: 'Read-aloud box',
+  formatPreview: 'Preview',
+  formatColumn: 'Column',
+
   journalNew: 'New entry',
   journalHint:
     'Shared by everyone at the table: quest log, names, clues. Everyone can read and edit.',
