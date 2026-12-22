@@ -40,6 +40,8 @@ export interface Adventure {
   inviteToken?: string;
   /** Was Spieler dürfen (Zeichnen, Lineal, Ping, Tagebuch, Würfeln). */
   rights: PlayerRights;
+  /** Spiel angehalten: Figuren der Spieler stehen still (siehe `pause.ts`). */
+  paused: boolean;
 }
 
 export interface Player {

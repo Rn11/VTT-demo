@@ -70,6 +70,7 @@ import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
 import { copyTokens, pasteTokens } from '../lib/tokenClipboard';
 import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
+import { PauseBanner } from './Pause';
 import { rememberMove, undoMove } from '../lib/undoMove';
 import { InitiativeBar } from './CombatPanel';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
@@ -428,6 +429,8 @@ class MapRenderer {
       this.drawScene(scene, url, aligning);
       if (first) this.fit(scene);
     }
+    // Spiel angehalten: laufendes Ziehen eines Spielers abbrechen.
+    if (this.drag && s.adventure?.paused && s.me?.role !== 'gm') this.cancelDrag();
     this.floorGhost.sync(this.ghostScene(s, scene), scene);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
@@ -624,8 +627,9 @@ class MapRenderer {
     const s = this.state;
     const tok = s?.tokens[id];
     if (!s || !tok || tok.locked) return false;
+    if (s.me?.role === 'gm') return true;
     return (
-      s.me?.role === 'gm' || (tok.ownerPlayerId !== null && tok.ownerPlayerId === s.me?.playerId)
+      !s.adventure?.paused && tok.ownerPlayerId !== null && tok.ownerPlayerId === s.me?.playerId
     );
   }
 
@@ -1455,6 +1459,7 @@ export function MapView() {
       {scene && <MapToolbar scene={scene} isGm={isGm} onShareView={shareMapView} />}
       {/* Oben mittig: Zugleiste, darunter (je nach Höhe der Leiste) der Monsterzug. */}
       <div className="map-top">
+        <PauseBanner />
         <InitiativeBar />
         <MonsterTurn />
       </div>

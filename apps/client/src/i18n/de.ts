@@ -212,7 +212,7 @@ export const de = {
   hiddenRollHint: 'Nur du und die Spielleitung sehen den Wurf',
   chatPlaceholder: 'Nachricht schreiben … (/? für Befehle)',
   cmdHelp:
-    'Befehle: /r 2W6+3 Text (würfeln) · /gr W20 (verdeckt würfeln) · /w Name Text (flüstern) · /gm Text (an die Spielleitung) · //Text (wörtlich). Auch: /roll, /gmroll, /whisper, /help',
+    'Befehle: /r 2W6+3 Text (würfeln) · /gr W20 (verdeckt würfeln) · /w Name Text (flüstern) · /gm Text (an die Spielleitung) · /pause (Spielleitung: Spiel anhalten/weiter) · //Text (wörtlich). Auch: /roll, /gmroll, /whisper, /help',
   cmdUnknown: 'Unbekannter Befehl {cmd}. /? zeigt alle Befehle, //Text schickt ihn wörtlich.',
   cmdNoPlayer: 'Kein Spieler passt zu „{name}“.',
   cmdAmbiguous: 'Mehrere Spieler heißen so: „{name}“. Bitte über die Auswahl flüstern.',
@@ -971,6 +971,12 @@ export const de = {
     'Sieht, was die Gruppe zusammen sieht, und kann nichts ändern. Gut für einen Bildschirm am Tisch oder einen Stream.',
   joinSpectator: 'Nur zuschauen',
   mapOnly: 'Nur Karte',
+  pauseGame: 'Spiel anhalten',
+  pauseGameHint:
+    'Spieler können ihre Figuren nicht bewegen; Würfeln und Chat gehen weiter (/pause)',
+  resumeGame: 'Weiterspielen',
+  pausedTitle: 'Pause',
+  pausedHint: 'Figuren stehen still, Würfeln und Chat gehen weiter.',
   rightsTitle: 'Rechte der Spieler',
   rightsHint:
     'Gilt für alle Spieler. Angeforderte Proben, Rettungswürfe, Initiative und Todesrettung gehen immer.',

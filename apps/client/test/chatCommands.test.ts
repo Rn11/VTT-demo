@@ -47,6 +47,10 @@ describe('parseChatCommand', () => {
     expect(parseChatCommand('/hilfe', players)).toMatchObject({ kind: 'notice', key: 'cmdHelp' });
   });
 
+  it('versteht /pause', () => {
+    expect(parseChatCommand('/pause', players)).toEqual({ kind: 'pause' });
+  });
+
   it('flüstert an den passendsten Spieler oder die SL', () => {
     expect(parseChatCommand('/w alex der große psst', players)).toEqual({
       kind: 'chat',

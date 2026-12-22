@@ -20,6 +20,7 @@ export * from './journal';
 export * from './walls';
 export * from './regions';
 export * from './rights';
+export * from './pause';
 export * from './pins';
 export * from './tokenGroup';
 export * from './history';

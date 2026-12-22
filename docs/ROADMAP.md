@@ -343,8 +343,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      −/+, krumme Feldgrößen (69,8). Offen: automatische Rastererkennung.
 104. **[+] Spieleransicht für die SL:** „Ansicht von …“ zeigt der SL Karte, Protokoll und Handouts genau so, wie der Server
      sie für diesen Spieler filtert; nur lesen, deutlicher Rahmen, Ende per Klick. (Roll20 Player View) `SI`
-105. **[+] Spiel anhalten:** SL hält die Bewegung der Spielerfiguren an (Knopf, `/pause`), alle sehen „Pause“; Würfeln und
+105. ✓ **[+] Spiel anhalten:** SL hält die Bewegung der Spielerfiguren an (Knopf, `/pause`), alle sehen „Pause“; Würfeln und
      Chat gehen weiter, Server lehnt Züge ab. (Roll20 Pause Movement, Foundry, Owlbear Short Rest!) `SP` `FI`
+     Umgesetzt: Knopf in der Kopfzeile der SL, `adventures.paused`; auch Türen, Flughöhe und Wegstoßen ruhen. Charaktere
+     platzieren und Beschwören bleibt möglich.
 106. **[+] Weitere Flächenformen:** bleibende Zauberflächen auch als Kegel, Linie und Würfel (Feuerwand, Windwand), Treffer
      je Feld wie bei Kegel/Explosion. (offen aus #88, Foundry Template Regions) `RE` `KA`
 107. **[+] Szene kopieren:** Szene samt Raster, Wänden, Türen, Regionen, Pins und auf Wunsch NSC duplizieren; dazu ganzes

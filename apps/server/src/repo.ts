@@ -91,6 +91,7 @@ export interface AdventureRow {
   party: PartyStash;
   schedule: Session | null;
   rights: PlayerRights;
+  paused: boolean;
 }
 
 export function toAdventureRow(r: Row): AdventureRow {
@@ -106,6 +107,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     party: normalizeParty(parseJson<unknown>(r.party, {})),
     schedule: normalizeSession(parseJson<unknown>(r.schedule, null)),
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
+    paused: Boolean(r.paused),
   };
 }
 
@@ -116,6 +118,7 @@ export function toAdventure(a: AdventureRow): Adventure {
     activeSceneId: a.activeSceneId,
     inviteToken: a.inviteToken,
     rights: a.rights,
+    paused: a.paused,
   };
 }
 

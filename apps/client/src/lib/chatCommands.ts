@@ -7,6 +7,7 @@ type NoticeKey =
 export type ChatCommand =
   | { kind: 'chat'; text: string; to?: string[] }
   | { kind: 'roll'; expression: string; label?: string; hidden: boolean }
+  | { kind: 'pause' }
   | { kind: 'notice'; key: NoticeKey; params: Record<string, string> };
 
 interface NamedPlayer {
@@ -55,7 +56,7 @@ function rollCommand(rest: string, hidden: boolean): ChatCommand {
 }
 
 /**
- * Chat-Befehle: `/r 2W6+3 Angriff`, `/gr W20` (verdeckt), `/w Name Text`, `/gm Text`, `/?`.
+ * Chat-Befehle: `/r 2W6+3 Angriff`, `/gr W20` (verdeckt), `/w Name Text`, `/gm Text`, `/pause` (SL), `/?`.
  * Langformen wie in anderen Tischen: `/roll`, `/gmroll`, `/whisper`, `/help` (auch `/hilfe`).
  * `//text` schickt „/text“ wörtlich. Alles andere ist normaler Chat.
  * `players`: mögliche Flüster-Empfänger (ohne den Schreibenden selbst).
@@ -78,6 +79,8 @@ export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCom
     case '/help':
     case '/hilfe':
       return notice('cmdHelp');
+    case '/pause':
+      return { kind: 'pause' };
     case '/gm':
       return rest ? { kind: 'chat', text: rest, to: [WHISPER_GM] } : notice('cmdNoText');
     case '/w':

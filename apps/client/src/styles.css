@@ -3691,6 +3691,19 @@ button {
   }
 }
 
+/* Spiel angehalten */
+.pause-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 999px;
+  background: rgba(20, 15, 10, 0.92);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  font-size: 0.85rem;
+}
+
 /* Gruppe aufteilen: Spieler je Szene */
 .scene-players {
   display: inline-flex;
