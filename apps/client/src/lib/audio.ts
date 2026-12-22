@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { AUDIO_CHANNELS, type AudioChannel, type AudioChannelName } from '@vtt/shared';
 import { assetUrl } from './api';
+import { audioScene, heardAudio } from './sceneAudio';
+import { startPlaylistClock } from './playlistClock';
+import { startSoundboardKeys } from './soundboard';
 import { fadeDone, fadeValue, type Fade } from './crossfade';
 import { send } from './socket';
 import { useGame } from './store';
@@ -126,8 +129,12 @@ class ChannelPlayer {
   private onEnded(deck: Deck): void {
     const ch = this.ch;
     if (deck !== this.deck || !ch || ch.playlist.length === 0) return;
-    if (useGame.getState().me?.role !== 'gm') return;
-    send({ type: 'audio.next', channel: this.name, from: ch.index });
+    const s = useGame.getState();
+    if (s.me?.role !== 'gm') return;
+    // Folgt die Teilgruppe der Gruppe, schaltet deren Spur weiter (sonst trennte sie sich ab).
+    const scene = audioScene(s);
+    const own = scene !== null && s.sceneAudio[scene]?.[this.name] ? { sceneId: scene } : {};
+    send({ type: 'audio.next', channel: this.name, from: ch.index, ...own });
   }
 
   private targetPosition(ch: AudioChannel, repeat: boolean): number {
@@ -203,6 +210,8 @@ class ChannelPlayer {
     const d = el.duration;
     if (!repeat && Number.isFinite(d) && pos >= d) {
       el.pause();
+      // Titel lief ungehört zu Ende (z. B. andere Teilgruppe angesehen): trotzdem weiterschalten.
+      this.onEnded(deck);
       return;
     }
     if (el.readyState > 0 && Math.abs(el.currentTime - pos) > 0.75) el.currentTime = pos;
@@ -221,7 +230,7 @@ const players: Record<AudioChannelName, ChannelPlayer> = {
 };
 
 function sync(): void {
-  const a = useGame.getState().audio;
+  const a = heardAudio(useGame.getState());
   const { enabled, volume } = useSound.getState();
   for (const name of AUDIO_CHANNELS) players[name].sync(a?.[name], enabled, volume);
 }
@@ -244,16 +253,25 @@ export function startAudio(): () => void {
   if (started) return () => undefined;
   started = true;
   const unsubGame = useGame.subscribe((s, prev) => {
-    if (s.audio !== prev.audio) sync();
+    if (
+      s.audio !== prev.audio ||
+      s.sceneAudio !== prev.sceneAudio ||
+      s.viewSceneId !== prev.viewSceneId
+    )
+      sync();
     if (s.sfx !== prev.sfx) playSfx();
   });
   const unsubSound = useSound.subscribe(sync);
   const stopZones = startRegionSound();
+  const stopClock = startPlaylistClock();
+  const stopKeys = startSoundboardKeys();
   sync();
   return () => {
     unsubGame();
     unsubSound();
     stopZones();
+    stopClock();
+    stopKeys();
     for (const p of Object.values(players)) p.stop();
     started = false;
   };

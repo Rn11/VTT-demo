@@ -48,13 +48,29 @@ const json = <T>(v: unknown, fallback: T): T => parseJson<T>(v, fallback);
 const withNewIds = <T extends { id: string }>(list: readonly T[]): T[] =>
   list.map((x) => ({ ...x, id: newId() }));
 
-/** Regionen mit neuen IDs; Ziele auf anderen Stockwerken entfallen (Kopie steht für sich). */
-function copyRegions(regions: readonly Region[]): Region[] {
+/** Regionen der übrigen Szenen ohne die Stockwerke desselben Gebäudes. */
+function outsideRegions(db: Db, advId: string, row: Row): Set<string> {
+  const rows = db
+    .prepare(
+      `SELECT regions FROM scenes
+       WHERE adventure_id = ? AND id <> ? AND (building IS NULL OR building IS NOT ?)`,
+    )
+    .all(advId, row.id!, row.building!) as Row[];
+  return new Set(rows.flatMap((r) => json<Region[]>(r.regions, []).map((x) => x.id)));
+}
+
+/**
+ * Regionen mit neuen IDs. Übergänge in andere Szenen (`outside`) bleiben, Treppen auf andere
+ * Stockwerke entfallen: Die Kopie gehört nicht zum Gebäude.
+ */
+function copyRegions(regions: readonly Region[], outside: ReadonlySet<string>): Region[] {
   const ids = new Map(regions.map((r) => [r.id, newId()]));
   return regions.map((r) => ({
     ...r,
     id: ids.get(r.id)!,
-    targetId: (r.targetId && ids.get(r.targetId)) || null,
+    targetId:
+      (r.targetId && (ids.get(r.targetId) ?? (outside.has(r.targetId) ? r.targetId : null))) ||
+      null,
   }));
 }
 
@@ -73,7 +89,9 @@ function copySceneRow(db: Db, advId: string, row: Row, name: string): string {
     building: null,
     floor: 0,
     doors: JSON.stringify(withNewIds(json<Door[]>(row.doors, []))),
-    regions: JSON.stringify(copyRegions(json<Region[]>(row.regions, []))),
+    regions: JSON.stringify(
+      copyRegions(json<Region[]>(row.regions, []), outsideRegions(db, advId, row)),
+    ),
     pins: JSON.stringify(withNewIds(json<Pin[]>(row.pins, []))),
     loot: JSON.stringify(withNewIds(json<LootPile[]>(row.loot, []))),
     dark_zones: JSON.stringify(withNewIds(zones)),

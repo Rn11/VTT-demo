@@ -8,6 +8,7 @@ import {
   type AnimationFormat,
   type Asset,
 } from '@vtt/shared';
+import { removeSoundTiles } from './audio';
 import type { Db } from './db';
 import { newId } from './db';
 import { cleanSceneMood } from './sceneMood';
@@ -283,6 +284,7 @@ export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
       .prepare('SELECT id FROM scenes WHERE adventure_id = ? AND instr(mood, ?) > 0')
       .all(row.adventureId, row.id) as { id: string }[];
     for (const s of scenes) cleanSceneMood(db, row.adventureId, s.id);
+    removeSoundTiles(db, row.adventureId, row.id);
   }
   for (const rel of [row.file, row.thumb, animationFile(row)])
     if (rel) fs.rmSync(assetPath(dataDir, rel), { force: true });

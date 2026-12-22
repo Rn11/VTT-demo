@@ -379,8 +379,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Owlbear Rodeo) `SP`
      Umgesetzt: „Eigene Rechte“ auf der Karte des Spielers (`players.rights`), Ausnahme geht vor; andere Spieler sehen sie
      nicht.
-113. **[+] Kontextmenü und Einfügen per Touch:** langes Drücken auf Figur oder Karte öffnet das Menü: Kopieren, Einfügen
+113. ✓ **[+] Kontextmenü und Einfügen per Touch:** langes Drücken auf Figur oder Karte öffnet das Menü: Kopieren, Einfügen
      hier, Auswahl erweitern, Ping. (offen aus #96) `KA`
+     Umgesetzt: auch per Rechtsklick; Einträge nach Rolle und Recht (Kopieren/Einfügen nur SL), die Auswahl vor dem
+     Drücken bleibt erhalten. Offen: Bearbeiten, Verstecken und Löschen im Menü.
 114. ✓ **[+] Texte formatieren:** Handouts, Notizen, Pins und Tagebuch zeigen Überschriften, Listen, fett/kursiv, Tabellen
      (Markdown, kein rohes HTML) und SL-Vorlesekästen. (Foundry-Editor) `LI`
      Umgesetzt: eigener kleiner Parser (`lib/markdown.ts`), Knöpfe über dem Textfeld, `>` = Vorlesekasten, auch auf der
@@ -389,8 +391,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      und Münzen wahlweise direkt in die Gruppenkasse. (Owlbear Loot!, offen aus #91) `GR` `FI`
      Umgesetzt: Truhe, Sack oder Besiegter (`scenes.loot`), verborgen/verschlossen/freigegeben; nehmen in den Bogen oder zur
      Gruppe. NSC-Beute kommt aus dem Bogen. Offen: Waffenwerte wandern nicht mit, Beutetabellen, Beute in der Suche.
-116. **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),
+116. ✓ **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),
      Restzeit an der Figur, Verbrauch aus dem Inventar, Hinweis kurz vor Ende. Nach #105. (Owlbear Shadow Crawler) `FI`
+     Umgesetzt: Fackel, Laterne (Öl) und Kerze (`tokens.burn`), löschen hebt den Rest auf, Licht geht auf neue Szenen mit.
+     Echte Zeit läuft nur mit SL und Spieler am Tisch. Offen: Licht-Zauber mit Dauer.
 117. ✓ **[+] Würfel für mehr Systeme:** explodierende Würfel (`3W6!`), Erfolge zählen (`6W10>=8`), Wiederwurf (`2W6r1`), Klammern
      samt 3D-Würfel, Statistik und Hilfe im Würfelfeld. (Foundry, Roll20, Dice+) `WÜ`
      Umgesetzt: überall, wo Ausdrücke stehen (Bogen, Makros, Regionen); dazu Malnehmen mit fester Zahl. Offen: bester
@@ -401,14 +405,20 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Flächen und Auren samt Konzentration mit; Flächen von Spielern gehören danach der SL.
 119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
      darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
-120. **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
+120. ✓ **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
      Zustand mit Dauer, Falle einmalig oder wiederkehrend. (offen aus #87) `RE`
+     Umgesetzt: Ziel in jeder Szene des Abenteuers, Spieler folgt seiner Figur, Ankommende verteilen sich auf freie Felder;
+     Zustand samt Runden und Wiederholung am Zugende; wiederkehrend = Betreten und Zugbeginn. Offen: Schaden der Falle
+     automatisch abziehen, ganze Gruppe auf einmal mitnehmen.
 121. ✓ **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
      Text/CSV, Ergebnis mit Bild. (Roll20, Foundry) `TA` `EX`
      Umgesetzt: gewichtet nach Bereich oder mit eigenem Würfel („2W6“), `[Name]` = Untertabelle, Bild je Eintrag auch auf
      der Ereigniskarte, Einfügen aus Tabellenkalkulation, CSV und nummeriertem Text. Offen: Einträge abhaken (ohne Zurücklegen).
-122. **[+] Klangbrett und Ton je Teilgruppe:** Kacheln für Geräusche mit Lautstärke, Farbe und Taste; bei aufgeteilter Gruppe
+122. ✓ **[+] Klangbrett und Ton je Teilgruppe:** Kacheln für Geräusche mit Lautstärke, Farbe und Taste; bei aufgeteilter Gruppe
      hört jeder den Ton seiner Szene. Nach #94. (Owlbear DJinni, offen aus #94) `AU`
+     Umgesetzt: bis zu 40 Kacheln im Reiter „Musik“, Umschalt+Buchstabe; Teilgruppe startet mit der Stimmung ihrer Szene,
+     jede Spur eigen oder „wie die Gruppe“. SL hört und steuert die Szene, die sie ansieht. Offen: Kacheln in Schleife,
+     Geräusch abbrechen.
 123. **[+] Eigenes Porträt:** Spieler laden für ihren Charakter ein Bild hoch und schneiden es zu; Grenzen für Größe und
      Anzahl, SL kann es entfernen. Mit `security-reviewer`. (offen aus #97) `FI` `BO`
 124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;

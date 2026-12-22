@@ -16,7 +16,7 @@ const toPage = (page: Page, x: number, y: number) =>
   );
 type View = {
   tokens: Record<string, { name: string }>;
-  scenes: Record<string, { regions?: { name: string; effect: string }[] }>;
+  scenes: Record<string, { regions?: { name: string; effect: string; trap?: object | null }[] }>;
 };
 const view = (page: Page) =>
   page.evaluate(() =>
@@ -91,6 +91,45 @@ test('Regionen: SL zeichnet verborgene Falle, Betreten löst sie aus', async ({
   // Zur Falle machen: wird verborgen, Spieler sieht nichts mehr.
   await gm.getByTestId('region-effect').selectOption('trap');
   await expect.poll(playerRegions).toEqual([]);
+
+  // Zustand mit Dauer und Auslöser einstellen; kommt so beim Server an.
+  await gm.getByLabel('Zustand bei Misserfolg: Falle').selectOption('poisoned');
+  await gm.getByLabel(/Runden.*: Falle/).fill('3');
+  await gm.getByTestId('region-trap-mode').selectOption('turn');
+  const trap = async () => (await view(gm)).scenes[sceneId!]?.regions?.[0]?.trap;
+  await expect
+    .poll(trap)
+    .toMatchObject({ condition: 'poisoned', rounds: 3, once: false, everyTurn: true });
+
+  // Übergang: Regionen anderer Szenen stehen als Ziel zur Wahl.
+  const wald = (
+    await act(
+      { type: 'scene.create', name: 'Wald' },
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    )
+  ).item as { id: string };
+  const edge = {
+    name: 'Waldrand',
+    points: [0, 0, 200, 0, 200, 200, 0, 200],
+    effect: 'difficult',
+    visible: true,
+    trap: null,
+    targetId: null,
+    soundId: null,
+    volume: 1,
+  };
+  await act(
+    { type: 'region.save', sceneId: wald.id, region: edge },
+    (m) => m.type === 'upsert' && m.kind === 'scene',
+  );
+  await gm.getByTestId('region-effect').selectOption('teleport');
+  await gm.getByTestId('region-target').selectOption({ label: 'Waldrand' });
+  await expect
+    .poll(async () => (await view(gm)).scenes[sceneId!]?.regions?.[0])
+    .toMatchObject({ effect: 'teleport', targetId: expect.any(String) });
+  await gm.screenshot({ path: '/tmp/ziel.png' });
+  await gm.getByTestId('region-effect').selectOption('trap');
+  await gm.screenshot({ path: '/tmp/falle.png' });
 
   // Ada läuft hinein: Falle löst aus, ist danach sichtbar.
   await act({ type: 'token.move', id: ada.id, x: 425, y: 200 }, (m) => m.type === 'message');

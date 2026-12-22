@@ -9,6 +9,7 @@ import {
   type MoodTrack,
   type Scene,
 } from '@vtt/shared';
+import { audioScene, heardAudio } from '../lib/sceneAudio';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
@@ -99,17 +100,19 @@ function MoodChannel({
 /** Szenen-Stimmung: Ton, den die Szene beim Aktivieren mitbringt (nur SL). */
 export function SceneMoodSettings() {
   const scene = useGame((s) => (s.viewSceneId ? s.scenes[s.viewSceneId] : undefined));
-  const audio = useGame((s) => s.audio);
+  const split = useGame((s) => audioScene(s) !== null);
   const tracks = useAssets('audio');
   if (!scene) return null;
   const mood = scene.mood ?? EMPTY_MOOD;
-  const capture = () =>
-    audio &&
+  const capture = () => {
+    const audio = heardAudio(useGame.getState());
+    if (!audio) return;
     send({
       type: 'scene.update',
       id: scene.id,
       mood: { music: moodFromChannel(audio.music), ambience: moodFromChannel(audio.ambience) },
     });
+  };
   return (
     <Section title={`${t('mood')}: ${scene.name}`}>
       <div className="stack">
@@ -127,7 +130,7 @@ export function SceneMoodSettings() {
               className="secondary"
               onClick={() => send({ type: 'scene.mood', id: scene.id })}
             >
-              {t('moodPlay')}
+              {t(split ? 'moodPlayScene' : 'moodPlay')}
             </button>
           )}
         </div>

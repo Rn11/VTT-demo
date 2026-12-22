@@ -1,6 +1,5 @@
 import type { WebSocket } from 'ws';
 import type {
-  AudioState,
   Combat,
   Combatant,
   EntityKind,
@@ -15,8 +14,9 @@ import type {
   ServerMessage,
   Snapshot,
   Token,
+  SoundTile,
 } from '@vtt/shared';
-import { audioForPlayer, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
+import { playerAudio, gameTimeForPlayer, isDarkBurned } from '@vtt/shared';
 import type { Db } from './db';
 import { exploreScene, loadExplored } from './explored';
 import { loadMacros } from './macros';
@@ -461,12 +461,28 @@ export class Rooms {
     }
   }
 
-  broadcastAudio(adventureId: string, state: AudioState): void {
-    const forPlayers = audioForPlayer(state);
+  /** Gespeicherten Ton verteilen: SL alles, Spieler nur den ihrer Szene. */
+  broadcastAudio(adventureId: string): void {
+    const adv = getAdventure(this.db, adventureId);
+    if (!adv) return;
+    const { audio, sceneAudio } = adv;
+    const sceneOf = this.sceneResolver(adventureId);
+    const serverTime = Date.now();
     for (const c of this.connections(adventureId)) {
-      const visible = c.viewer.role === 'gm' ? state : forPlayers;
-      this.send(c, { type: 'audio', state: visible, serverTime: Date.now() });
+      const v = c.viewer;
+      if (v.role === 'gm')
+        this.send(c, { type: 'audio', state: audio, scenes: sceneAudio, serverTime });
+      else {
+        const state = playerAudio(audio, sceneAudio, sceneOf(v.playerId));
+        this.send(c, { type: 'audio', state, serverTime });
+      }
     }
+  }
+
+  /** Klangbrett: nur an die Spielleitung. */
+  sendSoundboard(adventureId: string, tiles: SoundTile[]): void {
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'gm') this.send(c, { type: 'soundboard', state: tiles });
   }
 
   broadcastTime(adventureId: string, time: GameTime): void {
@@ -563,8 +579,14 @@ export class Rooms {
     }
   }
 
-  broadcastSfx(adventureId: string, assetId: string, volume: number): void {
-    for (const c of this.connections(adventureId)) this.send(c, { type: 'sfx', assetId, volume });
+  /** Geräusch einmal abspielen; mit Szene nur für Spieler dort (die SL hört immer mit). */
+  broadcastSfx(adventureId: string, assetId: string, volume: number, sceneId?: string): void {
+    const sceneOf = this.sceneResolver(adventureId);
+    for (const c of this.connections(adventureId)) {
+      const v = c.viewer;
+      if (sceneId && v.role === 'player' && sceneOf(v.playerId) !== sceneId) continue;
+      this.send(c, { type: 'sfx', assetId, volume });
+    }
   }
 
   broadcastPresence(adventureId: string): void {

@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 import { lootDraft } from '../lib/loot';
 import { HpQuick } from './HpQuick';
 import { HeightControl } from './HeightControl';
+import { TorchControl } from './TorchControl';
 import { TokenFloor } from './Floors';
 
 /** Grenzen wie im Protokoll (`hpValue`). */
@@ -220,6 +221,7 @@ export function TokenExtras({ token }: { token: Token }) {
       <HeightControl key={token.id} token={token} />
       <TokenFloor token={token} />
       <LightSelect token={token} onChange={(light) => update({ light })} />
+      <TorchControl token={token} />
       {SENSES.map((sense) => (
         <SenseSelect
           key={sense}

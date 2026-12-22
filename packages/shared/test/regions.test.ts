@@ -7,6 +7,7 @@ import {
   regionCenter,
   DEFAULT_TRAP,
   type Region,
+  arrivalSpot,
 } from '../src';
 
 const G = 50;
@@ -129,5 +130,28 @@ describe('Regionen: Grenzen', () => {
       1000,
     );
     expect(Date.now() - t0).toBeLessThan(1000);
+  });
+});
+
+describe('arrivalSpot', () => {
+  const room = { points: [0, 0, 300, 0, 300, 300, 0, 300] };
+
+  it('nimmt die Mitte, wenn sie frei ist', () => {
+    expect(arrivalSpot(room, 100, 1, [])).toEqual({ x: 150, y: 150 });
+  });
+
+  it('weicht auf ein freies Feld in der Region aus', () => {
+    const p = arrivalSpot(room, 100, 1, [{ x: 150, y: 150, size: 1 }]);
+    expect(Math.hypot(p.x - 150, p.y - 150)).toBe(100);
+  });
+
+  it('überspringt unerreichbare Plätze', () => {
+    const left = (_: unknown, p: { x: number }) => p.x < 150;
+    const p = arrivalSpot(room, 100, 1, [{ x: 150, y: 150, size: 1 }], left);
+    expect(p).toEqual({ x: 50, y: 150 });
+  });
+
+  it('beachtet die Größe und bleibt bei voller Region in der Mitte', () => {
+    expect(arrivalSpot(room, 100, 1, [{ x: 150, y: 150, size: 3 }])).toEqual({ x: 150, y: 150 });
   });
 });

@@ -18,7 +18,7 @@ import {
   EMPTY_MOOD,
   GROUP_EYES,
   seesThrough,
-  audioForPlayer,
+  playerAudio,
   gameTimeForPlayer,
   clearReady,
   combineAdvantage,
@@ -221,7 +221,7 @@ export function visibleEntity<K extends EntityKind>(
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
       const shown = {
-        ...publicAuras(publicSummon(publicBuffs(t))),
+        ...publicBurn(publicAuras(publicSummon(publicBuffs(t)))),
         characterId: null,
         ...(own ? {} : NO_SENSES),
       };
@@ -480,7 +480,18 @@ export function buildSnapshot(
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),
-    audio: viewer.role === 'gm' ? data.adventure.audio : audioForPlayer(data.adventure.audio),
+    audio:
+      viewer.role === 'gm'
+        ? data.adventure.audio
+        : playerAudio(
+            data.adventure.audio,
+            data.adventure.sceneAudio,
+            ctx.sceneOf(viewer.playerId),
+          ),
+    // Eigene Spuren der Teilgruppen und Klangbrett: nur Spielleitung (verraten kommende Titel).
+    ...(viewer.role === 'gm'
+      ? { sceneAudio: data.adventure.sceneAudio, soundboard: data.adventure.soundboard }
+      : {}),
     combat: visibleCombat(
       viewer,
       data.adventure.combat,
@@ -500,6 +511,13 @@ export function buildSnapshot(
 /** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */
 export function publicSummon(t: Token): Token {
   return t.summon ? { ...t, summon: { ...t.summon, caster: null } } : t;
+}
+
+/** Restzeit einer Lichtquelle: bei Figuren der Gruppe offen, bei NSC SL-Wissen. */
+function publicBurn(t: Token): Token {
+  if (t.ownerPlayerId !== null) return t;
+  const { burn: _burn, ...rest } = t;
+  return rest;
 }
 
 /** Auren für Spieler: verdeckte fallen weg, Werte bleiben SL-Wissen. */
