@@ -177,6 +177,8 @@ export class DrawingLayer {
   private sparks = new Map<string, TemplateSparks>();
   /** Funken an (aus bei „Weniger Bewegung“). */
   private sparkle = true;
+  /** Wirk-Effekt neuer Schablonen an (Einstellung „Zaubereffekte“). */
+  casting = true;
   private lastSparkDraw = 0;
   /** Wirk-Effekte neu erschienener Schablonen. */
   private casts = new Map<string, CastBurst>();
@@ -206,7 +208,7 @@ export class DrawingLayer {
         view.addChild(fx.g);
         this.sparks.set(d.id, fx);
       }
-      if (!known && this.primed && this.sparkle && isTemplateKind(d.kind) && d.points.length >= 4)
+      if (!known && this.primed && this.casting && isTemplateKind(d.kind) && d.points.length >= 4)
         this.cast(d.id, d.kind, d.points, d.color);
     }
     this.primed = true;

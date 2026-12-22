@@ -427,8 +427,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Figuren ohne eigenes SL-Bild; Besitzer und SL ändern oder entfernen es.
 124. **[+] Gestalt wechseln:** Tiergestalt/Verwandlung tauscht Bild, Größe und Werte gegen einen Kompendium-Eintrag, eigene TP;
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
-125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
+125. ✓ **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
      gezeichnet, unter 1 s, abschaltbar, aus bei „Weniger Bewegung“. (Owlbear Embers, Foundry Sequencer) `KA`
+     Umgesetzt: zehn Schadensarten und Heilung auf Figuren (Treffer, Rettungswurf, gestiegene TP), dazu frisch gewirkte
+     Flächen und Auren in ihrer Form; Schalter je Gerät. Waffenschaden bewusst ohne Effekt. Offen: Geschoss vom Wirker zum Ziel.
 126. ✓ **[+] PDF als Handout:** PDF hochladen, seitenweise zeigen (auch auf der Bühne), Betrachter lokal mitgeliefert und nur bei
      Bedarf geladen. Mit `security-reviewer`. (Owlbear PDF!, Foundry) `LI`
      Umgesetzt: pdf.js lokal, bis 60 MB. Freigegebenes Handout = ganze PDF; auf der Bühne bekommen Spieler nur die gezeigte
