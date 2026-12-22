@@ -930,6 +930,13 @@ export const de = {
   portraitUpload: 'Porträt hochladen',
   portraitChange: 'Porträt ändern',
   portraitRemove: 'Porträt entfernen',
+  characterSave: 'Als Datei sichern',
+  characterSaveHint:
+    'Bogen samt Porträt als Datei, zum Mitnehmen in ein anderes Abenteuer. Einlesen kann ihn dort die Spielleitung.',
+  characterPrint: 'Drucken',
+  characterLoad: 'Aus Datei laden',
+  characterLoadHint:
+    'Lädt eine gesicherte Charakterdatei (.vttchar) als NSC. Danach oben im Bogen unter „Gehört zu“ den Spieler wählen.',
   portraitHint: 'Für alle sichtbar, auch als Bild der Figur auf der Karte.',
   cropTitle: 'Bild zuschneiden',
   cropAction: 'Zuschneiden',

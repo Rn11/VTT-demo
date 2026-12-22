@@ -68,12 +68,6 @@ import {
   type RegionInput,
   DARK_ZONE_MAX_R,
   DARK_ZONE_MIN_R,
-  SHEET_ITEMS_MAX,
-  sheetItemSchema,
-  spellSaveSchema,
-  attackRiderSchema,
-  attackRangeSchema,
-  damageTypeSchema,
   MAX_GAME_SECONDS,
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
@@ -98,6 +92,7 @@ import {
   writePdfFiles,
 } from './assets';
 import { ownShapes } from './forms';
+import { sheetSchema } from './sheetSchema';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
@@ -397,32 +392,8 @@ const exportSchema = z.object({
     .max(5000),
   characters: z
     .array(
-      z.object({
+      sheetSchema.extend({
         id: idS,
-        name: z.string().max(120),
-        templateId: z.string().max(40),
-        values: z.record(
-          z.string().max(60),
-          z.union([z.string().max(5000), z.number(), z.boolean()]),
-        ),
-        custom: z
-          .array(z.object({ label: z.string().max(120), value: z.string().max(5000) }))
-          .max(100),
-        quickRolls: z
-          .array(
-            z.object({
-              label: z.string().max(40),
-              expression: z.string().max(200),
-              save: spellSaveSchema.optional(),
-              onHit: attackRiderSchema.optional(),
-              damageType: damageTypeSchema.optional(),
-              range: attackRangeSchema.optional(),
-            }),
-          )
-          .max(30)
-          .default([]),
-        items: z.array(sheetItemSchema).max(SHEET_ITEMS_MAX).default([]),
-        conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).default([]),
         /** Eigenes Porträt (ältere Exporte ohne). */
         portrait: idS.optional(),
       }),

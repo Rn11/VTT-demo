@@ -916,6 +916,13 @@ export const en: Dict = {
   portraitUpload: 'Upload portrait',
   portraitChange: 'Change portrait',
   portraitRemove: 'Remove portrait',
+  characterSave: 'Save as file',
+  characterSaveHint:
+    'Sheet and portrait as a file to take into another adventure. The game master can load it there.',
+  characterPrint: 'Print',
+  characterLoad: 'Load from file',
+  characterLoadHint:
+    'Loads a saved character file (.vttchar) as an NPC. Then pick the player under “Belongs to” at the top of the sheet.',
   portraitHint: 'Visible to everyone, also as the token image on the map.',
   cropTitle: 'Crop image',
   cropAction: 'Crop',

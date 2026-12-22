@@ -8,7 +8,7 @@ import {
 import { AssetError, deleteAsset, insertAssetRow, publicAsset, writeImageFiles } from './assets';
 import { dataDirOf, newId, tx, type Db } from './db';
 import { linkedTokens } from './hplink';
-import { getAssetRow, getOne, toCharacter, toToken } from './repo';
+import { getAssetRow, getOne, toCharacter, toToken, type AssetRow } from './repo';
 import type { Rooms } from './rooms';
 
 /**
@@ -99,6 +99,23 @@ function setPortrait(ctx: PortraitCtx, before: Character, assetId: string | null
   releasePortrait(ctx, before.portrait);
 }
 
+/** Bild prüfen und klein ablegen; noch ohne Datenbank. */
+export async function writePortrait(
+  ctx: PortraitCtx,
+  name: string,
+  buffer: Buffer,
+): Promise<AssetRow> {
+  await checkUpload(buffer);
+  return writeImageFiles(dataDirOf(ctx.db), {
+    adventureId: ctx.advId,
+    id: newId(16),
+    name,
+    still: buffer,
+    animation: null,
+    maxEdge: PORTRAIT_EDGE,
+  });
+}
+
 /**
  * Neues Porträt speichern. `load` liefert den Charakter nur, wenn der Absender ihn (noch) bearbeiten
  * darf; es läuft nach dem Umwandeln erneut, weil sich Besitzer oder Bogen inzwischen ändern können.
@@ -108,23 +125,13 @@ export async function storePortrait(
   buffer: Buffer,
   load: () => Character,
 ): Promise<string> {
-  const { name } = load();
-  await checkUpload(buffer);
-  const dataDir = dataDirOf(ctx.db);
-  const row = await writeImageFiles(dataDir, {
-    adventureId: ctx.advId,
-    id: newId(16),
-    name,
-    still: buffer,
-    animation: null,
-    maxEdge: PORTRAIT_EDGE,
-  });
+  const row = await writePortrait(ctx, load().name, buffer);
   let current: Character;
   try {
     current = load();
     insertAssetRow(ctx.db, row);
   } catch (err) {
-    deleteAsset(ctx.db, dataDir, row);
+    deleteAsset(ctx.db, dataDirOf(ctx.db), row);
     throw err;
   }
   // Nur an die SL: Mit der ID könnte ein Spieler das Bild eines verborgenen NSC abrufen.

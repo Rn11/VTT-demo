@@ -4839,3 +4839,85 @@ button {
   border: 4px solid var(--warn);
   pointer-events: none;
 }
+
+/* ---------- Druckansicht des Bogens ---------- */
+
+.print-sheet {
+  display: none;
+}
+@media print {
+  html:has(.print-sheet),
+  body:has(.print-sheet) {
+    height: auto;
+    background: #fff;
+    color-scheme: light;
+  }
+  body:has(.print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet {
+    display: block;
+    color: #000;
+    font-size: 10.5pt;
+  }
+  .print-sheet header {
+    display: flex;
+    gap: 12pt;
+    align-items: center;
+  }
+  .print-sheet header img {
+    width: 72pt;
+    height: 72pt;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+  .print-sheet h1,
+  .print-sheet h2 {
+    margin: 0;
+    color: #000;
+    text-shadow: none;
+  }
+  .print-sheet h2 {
+    margin: 10pt 0 4pt;
+    border-bottom: 0.75pt solid #888;
+    font-size: 12pt;
+    break-after: avoid;
+  }
+  .print-sheet p,
+  .print-sheet dl,
+  .print-sheet dd {
+    margin: 0;
+  }
+  .print-sheet dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2pt 12pt;
+  }
+  .print-sheet dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 6pt;
+    break-inside: avoid;
+  }
+  .print-sheet dl > .long {
+    display: block;
+    grid-column: 1 / -1;
+    break-inside: auto;
+  }
+  .print-sheet dt {
+    font-weight: 700;
+  }
+  .print-sheet dd,
+  .print-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .print-sheet ul {
+    margin: 0;
+    padding-left: 14pt;
+  }
+  .print-sheet li {
+    break-inside: avoid;
+  }
+}

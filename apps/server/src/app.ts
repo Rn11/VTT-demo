@@ -86,7 +86,6 @@ import { Rooms, viewerKey, type Conn } from './rooms';
 import { ActionError, handleAction, serverCtx } from './actions';
 import { clearHistory, sendHistory } from './history';
 import {
-  AssetError,
   animationFile,
   assetPath,
   isVideoMime,
@@ -99,11 +98,12 @@ import {
 } from './assets';
 import { pdfAnswer, savePdfPage } from './pdf';
 import { copyAdventure } from './adventureCopy';
-import { ImportError, exportAdventure, importAdventure } from './exporter';
+import { CHARACTER_FILE_MAX_BYTES, exportCharacter, importCharacter } from './characterFile';
+import { exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
 import { removePortrait, storePortrait } from './portrait';
 import { buildScene, sceneLayout } from './mapbuild';
-import { UvttError, importUvttScene } from './uvtt';
+import { importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { adventureStats } from './stats';
 import { eyesOf, visibleMessage, type Viewer } from './visibility';
@@ -217,6 +217,7 @@ export async function buildApp(config: Config) {
     stats: new RateLimiter(30, 60_000),
     /** Einziger Upload der Spieler, je Teilnehmer. */
     portrait: new RateLimiter(10, 60_000),
+    characterFile: new RateLimiter(30, 60_000),
   };
   await app.register(multipart, { limits: { files: 1, fileSize: config.maxImportBytes } });
   await app.register(fastifyStatic, { root: uploadsDir(config.dataDir), serve: false });
@@ -227,8 +228,7 @@ export async function buildApp(config: Config) {
       return reply.status(429).send(errorBody(err));
     }
     if (err instanceof HttpError) return reply.status(err.status).send(errorBody(err));
-    if (err instanceof AssetError || err instanceof ImportError || err instanceof UvttError)
-      return reply.status(400).send(errorBody(err));
+    if (err instanceof CodedError) return reply.status(400).send(errorBody(err));
     const status = (err as { statusCode?: number }).statusCode;
     if (status === 413 || (err as { code?: string }).code === 'FST_REQ_FILE_TOO_LARGE') {
       return reply.status(413).send(codedBody('fileTooLarge'));
@@ -846,13 +846,16 @@ export async function buildApp(config: Config) {
 
   /* ---------- Eigenes Porträt am Charakterbogen (Besitzer und SL) ---------- */
 
-  const portraitParams = z.object({ id: z.string().max(64), characterId: z.string().max(64) });
+  const sheetParams = z.object({ id: z.string().max(64), characterId: z.string().max(64) });
 
-  /** Rechte prüfen; `load` prüft jedes Mal frisch (Besitzer kann während des Hochladens wechseln). */
-  const portraitAccess = (req: FastifyRequest) => {
-    const { id, characterId } = parse(portraitParams, req.params);
+  /**
+   * Bogen, den der Anfragende bearbeiten darf (Besitzer und SL). `load` prüft jedes Mal frisch
+   * (Besitzer kann während des Hochladens wechseln).
+   */
+  const sheetAccess = (req: FastifyRequest, limit: RateLimiter, as: string | null = null) => {
+    const { id, characterId } = parse(sheetParams, req.params);
     const load = (): Character => {
-      const viewer = viewerFor(req.cookies, id);
+      const viewer = viewerFor(req.cookies, id, as);
       if (!viewer) return fail(404, 'notFound', { what: 'adventure' });
       const c = getOne(db, 'characters', toCharacter, characterId, id);
       // NSC-Bögen gibt es für Spieler nicht: gleiche Antwort wie bei unbekannter ID.
@@ -863,20 +866,20 @@ export async function buildApp(config: Config) {
       return c;
     };
     const character = load();
-    const viewer = viewerFor(req.cookies, id)!;
-    enforce(limits.portrait, `${id}:${viewerKey(viewer)}`);
+    const viewer = viewerFor(req.cookies, id, as)!;
+    enforce(limit, `${id}:${viewerKey(viewer)}`);
     return { ctx: { db, rooms, advId: id }, character, load };
   };
 
   app.post('/api/adventures/:id/characters/:characterId/portrait', async (req) => {
-    const { ctx, load } = portraitAccess(req);
+    const { ctx, load } = sheetAccess(req, limits.portrait);
     const file = await req.file({ limits: { files: 1, fileSize: PORTRAIT_MAX_BYTES } });
     if (!file) fail(400, 'noFile');
     return { portrait: await storePortrait(ctx, await file.toBuffer(), load) };
   });
 
   app.delete('/api/adventures/:id/characters/:characterId/portrait', async (req) => {
-    const { ctx, character } = portraitAccess(req);
+    const { ctx, character } = sheetAccess(req, limits.portrait);
     removePortrait(ctx, character);
     return { ok: true };
   });
@@ -1032,16 +1035,21 @@ export async function buildApp(config: Config) {
 
   /* ---------- Export / Import ---------- */
 
+  /** Antwort als Datei zum Herunterladen; der Name kommt aus Nutzereingaben. */
+  const attachment = (reply: FastifyReply, name: string, fallback: string, ext: string): void => {
+    const safe = name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || fallback;
+    reply.header(
+      'Content-Disposition',
+      `attachment; filename="vtt-export.${ext}"; filename*=UTF-8''${encodeURIComponent(safe)}.${ext}`,
+    );
+  };
+
   app.get('/api/adventures/:id/export', async (req, reply) => {
     const { id } = parse(idParam, req.params);
     ownAdventure(req, id);
     const result = exportAdventure(db, config.dataDir, id)!;
-    const safe = result.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'abenteuer';
     reply.header('Content-Type', 'application/zip');
-    reply.header(
-      'Content-Disposition',
-      `attachment; filename="vtt-export.zip"; filename*=UTF-8''${encodeURIComponent(safe)}.zip`,
-    );
+    attachment(reply, result.name, 'abenteuer', 'zip');
     return reply.send(Buffer.from(result.zip));
   });
 
@@ -1054,6 +1062,27 @@ export async function buildApp(config: Config) {
     // Buffer ist schon ein Uint8Array: keine zweite Kopie im Speicher.
     const id = await importAdventure(db, config.dataDir, gm.id, buffer, newId(18));
     return { adventure: summary(getAdventure(db, id)!) };
+  });
+
+  /** Einzelner Charakter als Datei (Besitzer und SL). */
+  app.get('/api/adventures/:id/characters/:characterId/export', async (req, reply) => {
+    const { character } = sheetAccess(req, limits.characterFile, asOf(req));
+    reply.header('Cache-Control', 'private, no-store');
+    reply.header('Content-Type', 'application/json; charset=utf-8');
+    attachment(reply, character.name, 'charakter', 'vttchar');
+    return reply.send(exportCharacter(db, character));
+  });
+
+  /** Charakterdatei einlesen (nur SL): kommt als NSC herein. */
+  app.post('/api/adventures/:id/characters/import', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const file = await req.file({ limits: { files: 1, fileSize: CHARACTER_FILE_MAX_BYTES } });
+    if (!file) fail(400, 'noFile');
+    const recheck = () => void ledAdventure(req, id);
+    const buffer = await file.toBuffer();
+    return { id: await importCharacter({ db, rooms, advId: id }, buffer, recheck) };
   });
 
   /* ---------- Gebauter Client (Produktion) ---------- */

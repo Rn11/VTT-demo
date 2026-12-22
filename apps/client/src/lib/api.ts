@@ -107,6 +107,21 @@ export async function deletePortrait(adventureId: string, characterId: string): 
   await api.del(portraitPath(adventureId, characterId));
 }
 
+/** Adresse der Charakterdatei (Besitzer oder SL). */
+export const characterFileUrl = (adventureId: string, characterId: string) =>
+  asViewer(`/api/adventures/${adventureId}/characters/${characterId}/export`);
+
+/** Charakterdatei als neuen NSC einlesen (nur SL); liefert die ID des Bogens. */
+export async function importCharacterFile(adventureId: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  const r = await api.post<{ id: string }>(
+    `/api/adventures/${adventureId}/characters/import`,
+    form,
+  );
+  return r.id;
+}
+
 /** Seite einer PDF als Bild hinterlegen, bevor sie auf die Bühne kommt (nur SL). */
 export async function uploadPdfPage(
   adventureId: string,

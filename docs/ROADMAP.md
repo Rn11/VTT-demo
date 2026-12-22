@@ -504,8 +504,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Roll20 Karten-Ebene) `KA` `SZ`
 136. **[+] Inspiration und Wiederwurf:** Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll einsetzen, Server
      würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. (Foundry, D&D Beyond) `WÜ`
-137. **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
+137. ✓ **[+] Charakter mitnehmen:** einzelnen Bogen samt Porträt als Datei sichern und in ein anderes Abenteuer oder auf einen anderen
      Server laden, dazu Druckansicht. Einlesen erlaubt die SL. Mit `security-reviewer`. (Roll20 Characters) `BO` `EX`
+     Umgesetzt: „Als Datei sichern“ (Besitzer und SL) und „Drucken“ im Bogen; die SL lädt die Datei unter „+ Neuer Charakter“
+     als NSC und weist den Besitzer zu. Offen: Begleiter gehen nicht mit.
 138. **[+] Mehr Monster im Kompendium:** SRD-5.1-Monster bis HG 10 und die häufigsten darüber (heute 29), mit Angriffen,
      Zusatzwirkungen, Sinnen, Abwehr; Suche nach HG und Art; Porträts aus den vorhandenen Motiven. (Roll20, Foundry) `KO`
 139. **[+] Feste Lichtquellen:** Licht ohne Figur auf der Karte (Kerze, Wandfackel, Kamin, Mondstrahl): Radius, Farbe, an/aus,
