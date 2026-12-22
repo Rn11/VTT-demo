@@ -110,6 +110,7 @@ async function setup() {
       drawingIds: [circle.id],
       regionIds: ['r1', 'r2'],
       propIds: [],
+      lightIds: [],
       ...patch,
     });
   const save = async (patch: Parameters<typeof create>[0] = {}) =>
