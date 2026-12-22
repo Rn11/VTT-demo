@@ -67,7 +67,7 @@ Nur Spielleitung, unter **Gruppen, Timer, Überraschung** im Reiter: **Gleichart
 
 ## Zug und Runden
 
-- **Zug-Timer** (Spielleitung, aus oder 0:30 bis 5:00): Restzeit ⏱ für alle, überzogen rot mit Minus. Reine Anzeige, der Zug endet nicht von selbst. Bei verdeckten Zügen sehen Spieler keine Zeit.
+- **Zug-Timer** (Spielleitung, aus oder 0:30 bis 5:00): Restzeit ⏱ für alle, überzogen rot mit Minus. Reine Anzeige, der Zug endet nicht von selbst; die Zeit läuft auch bei angehaltenem Spiel weiter. Bei verdeckten Zügen sehen Spieler keine Zeit.
 
 - Zeile oben: **Zug zurück** (◀, nur Spielleitung) und **Nächster Zug** (▶). Spieler sehen statt „Nächster Zug“ den Knopf **Zug beenden**, aber nur wenn ihr eigener Eintrag dran ist; dazu die Meldung **Du bist am Zug!**
 - Der aktuelle Eintrag ist in Liste und Leiste hervorgehoben.
