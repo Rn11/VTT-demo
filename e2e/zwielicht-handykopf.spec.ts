@@ -91,6 +91,13 @@ test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   await gm.screenshot({ path: 'test-results/handykopf-uhr.png' });
   for (const step of await header.locator('.game-time-actions button').all())
     await expect(step).toBeInViewport({ ratio: 1 });
+  // Der Kalender öffnet aus der wischbaren Zeile heraus und wird von ihr nicht beschnitten.
+  await header.getByRole('button', { name: 'Kalender' }).click();
+  const calendar = gm.getByRole('dialog');
+  await expect(calendar).toBeInViewport({ ratio: 1 });
+  await gm.screenshot({ path: 'test-results/handykopf-kalender.png' });
+  await gm.keyboard.press('Escape');
+  await expect(calendar).toHaveCount(0);
   await header.locator('.game-time-now').click();
 
   // Werkzeugfeld passt neben die Leiste.
