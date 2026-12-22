@@ -311,11 +311,12 @@ export function turnStartHits(ctx: DbCtx & { combat: Combat }): AreaHit[] {
 
 /**
  * Bewegung von `path[0]` aus: Flächen, die die Figur betritt oder durchquert. Ein Teleport am
- * Ende zählt mit. Bewegt sich eine Aura über andere, lösen sie erst zu deren Zugbeginn aus.
+ * Ende zählt mit; führt er auf ein anderes Stockwerk, zählt nur die Ankunft dort. Bewegt sich eine Aura über andere, lösen sie erst zu deren Zugbeginn aus.
  */
 export function moveHits(
   ctx: DbCtx & { combat: Combat },
   tokenId: string,
+  fromSceneId: string,
   path: readonly { x: number; y: number }[],
 ): AreaHit[] {
   const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
@@ -325,6 +326,7 @@ export function moveHits(
   const jumped = last.x !== t.x || last.y !== t.y;
   return hits(ctx, t, (p, g) => {
     if (p.carrierId === t.id) return false;
+    if (t.sceneId !== fromSceneId) return insideArea(p.circle, t, t.size, g);
     if (entersArea(p.circle, path, t.size, g)) return true;
     return jumped && !insideArea(p.circle, start, t.size, g) && insideArea(p.circle, t, t.size, g);
   });

@@ -1,7 +1,10 @@
 import { t } from '../../i18n';
+import { useSpectator } from '../../lib/rights';
 import { useGame } from '../../lib/store';
 import { undoMove } from '../../lib/undoMove';
 import { HpQuick } from '../HpQuick';
+import { HeightControl } from '../HeightControl';
+import { TokenFloor } from '../Floors';
 import { Icon } from '../Icon';
 
 /**
@@ -22,7 +25,9 @@ export function SelectedTokenChip() {
       .map((x) => x!.name || '?')
       .join(', '),
   );
+  const readOnly = useSpectator();
   const moves = useGame((s) => (s.selectedTokenId ? (s.moveCounts[s.selectedTokenId] ?? 0) : 0));
+  const paused = useGame((s) => s.adventure?.paused === true);
   const tab = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
   if (!tok || (gm && tab === 'scene')) return null;
@@ -37,7 +42,7 @@ export function SelectedTokenChip() {
             <span className="muted"> {t('selectedMore', { n: String(more) })}</span>
           )}
         </span>
-        {(gm || own) && moves > 0 && !tok.locked && (
+        {(gm || (own && !paused && !readOnly)) && moves > 0 && !tok.locked && (
           <button
             type="button"
             className="small"
@@ -54,6 +59,10 @@ export function SelectedTokenChip() {
         )}
       </div>
       <HpQuick />
+      {(gm || (own && !tok.locked && !paused && !readOnly)) && (
+        <HeightControl key={tok.id} token={tok} />
+      )}
+      {gm && <TokenFloor token={tok} />}
     </div>
   );
 }

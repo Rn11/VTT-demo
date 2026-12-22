@@ -8,7 +8,7 @@ import { useGame } from './store';
  * `whisper` = im Chatfeld gewählter Empfänger. Rückgabe: erledigt (Eingabefeld darf leer werden).
  */
 export function sendChatInput(input: string, speaker: string | null, whisper = ''): boolean {
-  const { players, me, pushError } = useGame.getState();
+  const { players, me, adventure, pushError } = useGame.getState();
   const cmd = parseChatCommand(
     input,
     Object.values(players).filter((p) => p.id !== me?.playerId),
@@ -17,6 +17,8 @@ export function sendChatInput(input: string, speaker: string | null, whisper = '
     pushError(t(cmd.key, cmd.params));
     return cmd.key === 'cmdHelp';
   }
+  // Spieler bekommen vom Server „keine Berechtigung“.
+  if (cmd.kind === 'pause') return send({ type: 'game.pause', paused: !adventure?.paused });
   if (cmd.kind === 'roll')
     return send({
       type: 'dice.roll',

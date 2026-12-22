@@ -7,6 +7,7 @@ import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
 import { RegionForm } from './RegionForm';
+import { GridAlign } from './GridAlign';
 
 interface ToolDef {
   tool: MapTool;
@@ -252,6 +253,11 @@ export function MapToolbar({
       {group === 'draw' && <DrawTools scene={scene} tool={tool} toggle={toggle} isGm={isGm} />}
       {isGm && group === 'fog' && <FogTools scene={scene} tool={tool} toggle={toggle} />}
       {isGm && (tool === 'wall' || tool === 'door') && <WallTools scene={scene} tool={tool} />}
+      {isGm && tool === 'grid-align' && (
+        <Flyout label={t('gridAlign')}>
+          <GridAlign scene={scene} />
+        </Flyout>
+      )}
       {isGm && group === 'region' && <RegionTools scene={scene} tool={tool} toggle={toggle} />}
     </div>
   );

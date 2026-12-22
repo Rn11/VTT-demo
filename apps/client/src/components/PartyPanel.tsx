@@ -12,7 +12,7 @@ import {
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
-import { useSpectator } from '../lib/rights';
+import { actorId, useSpectator } from '../lib/rights';
 import { t, type TextKey } from '../i18n';
 import { Section, confirmDelete } from './ui';
 import { SessionPlanner } from './SessionPlanner';
@@ -101,7 +101,7 @@ function MemberCard({ r }: { r: PartyRow }) {
 function useMovers(members: Character[]): Character[] {
   const me = useGame((s) => s.me);
   return useMemo(
-    () => (me?.role === 'gm' ? members : members.filter((c) => c.ownerPlayerId === me?.playerId)),
+    () => (me?.role === 'gm' ? members : members.filter((c) => c.ownerPlayerId === actorId(me))),
     [members, me],
   );
 }

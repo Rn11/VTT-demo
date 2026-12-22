@@ -35,6 +35,8 @@ export interface TokenFx {
   animate: boolean;
   /** Dauerhafte Bewegung erlaubt (aus bei „Weniger Bewegung“). */
   motion: boolean;
+  /** Höhe über dem Boden als Text („▲ 9 m“); leer/fehlt = am Boden. */
+  height?: string;
   /** Erschöpfungsstufe aus dem verknüpften Bogen (0/fehlt = keine). */
   exhaustion?: number;
 }
@@ -99,6 +101,17 @@ export class TokenView {
     text: '',
     style: { fontFamily: TITLE_FONT, fontWeight: '600', fill: '#f5e6c4', letterSpacing: 0.4 },
   });
+  /** Höhenangabe über der Figur; Schatten rückt ab, wenn sie in der Luft ist. */
+  private heightText = new Text({
+    text: '',
+    style: {
+      fontFamily: FONT,
+      fontWeight: '700',
+      fill: '#d9ecff',
+      stroke: { color: '#0b0f14', width: 4 },
+    },
+    resolution: BADGE_RESOLUTION,
+  });
   private assetId: string | null = null;
   private hpBar = new Graphics();
   /** Zustands-Plaketten rund um den Rand. */
@@ -128,6 +141,7 @@ export class TokenView {
   constructor() {
     this.letters.anchor.set(0.5);
     this.label.anchor.set(0.5, 0);
+    this.heightText.anchor.set(0.5, 1);
     this.nameTag.addChild(this.plate, this.label);
     this.flash.visible = false;
     this.halo.visible = false;
@@ -145,6 +159,7 @@ export class TokenView {
       this.nameTag,
       this.hpBar,
       this.badges,
+      this.heightText,
       this.flash,
     );
     this.root.eventMode = 'static';
@@ -188,12 +203,22 @@ export class TokenView {
 
     this.drawLabel(tok.name, r, grid);
     this.drawExtras(tok, r, rim, grid, fx.exhaustion ?? 0);
+    this.drawHeight(fx.height ?? '', r, grid);
     this.updateFx(tok, r, rim, ring, fx);
     // Unsichtbar: nur schemenhaft (wer sie sieht, soll es merken).
     this.root.alpha = tok.hidden ? 0.5 : tok.conditions.includes('invisible') ? 0.6 : 1;
     this.root.cursor = draggable ? 'grab' : 'default';
     this.root.hitArea = { contains: (x: number, y: number) => x * x + y * y <= r * r };
     this.syncImage(tok.assetId, inner);
+  }
+
+  private drawHeight(text: string, r: number, grid: number): void {
+    this.heightText.visible = text !== '';
+    this.heightText.text = text;
+    this.heightText.style.fontSize = Math.max(11, Math.min(18, grid * 0.22));
+    this.heightText.position.set(0, -r * 0.92);
+    const lift = text.startsWith('▲') ? r * 0.22 : 0;
+    this.shadow.position.set(lift, lift);
   }
 
   /** Grundfläche ohne Bild: Farbverlauf aus versetzten Kreisen, feiner Zierring. */
@@ -471,6 +496,7 @@ export class TokenView {
   private applyZoom(): void {
     const boost = labelBoost(Number(this.label.style.fontSize), this.zoom);
     this.nameTag.scale.set(boost);
+    this.heightText.scale.set(boost);
     this.drawPlate(boost);
     // Beim Hineinzoomen schärfer rendern; Stufen, damit nicht jeder Zoomschritt neu rastert.
     const dpr = globalThis.devicePixelRatio || 1;

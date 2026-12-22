@@ -30,13 +30,19 @@ async function colorAt(page: Page, x: number, y: number): Promise<string> {
   const [r, g, b] = channels.map((c) => c.mean > 110) as [boolean, boolean, boolean];
   return r && g ? 'gelb' : r ? 'rot' : g ? 'grün' : b ? 'blau' : 'dunkel';
 }
+/**
+ * Ungleiche Pausen: Mit festem Takt fällt jedes Bildschirmfoto (auf der CI rund 2 s) in dieselbe
+ * Phase der 2-s-Schleife des Videos, und die zweite Farbe taucht nie auf.
+ */
+const UNEVEN_INTERVALS = Array.from({ length: 60 }, (_, i) => 150 + ((i * 370) % 1000));
+
 /** Wartet, bis der Punkt nacheinander beide Farben gezeigt hat. */
 async function expectMoving(page: Page, x: number, y: number, colors: string[]) {
   const seen = new Set<string>();
   await expect
     .poll(async () => seen.add(await colorAt(page, x, y)) && colors.every((c) => seen.has(c)), {
       timeout: 30_000,
-      intervals: [150],
+      intervals: UNEVEN_INTERVALS,
     })
     .toBe(true);
 }

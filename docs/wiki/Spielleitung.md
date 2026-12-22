@@ -81,10 +81,21 @@ Im Abschnitt „Karte: …“ der gewählten Szene:
 
 - **Raster anzeigen**: Raster ein- oder ausblenden.
 - **Raster**: Quadrate oder Sechsecke (Hex, Spitze oben). Figuren rasten auf Feldmitten ein, das Lineal zählt Hex-Felder.
-- **Rastergröße (Pixel pro Feld)**: zwischen 10 und 500. Passe sie an die Kästchen deiner Karte an.
+- **Rastergröße (Pixel pro Feld)**: zwischen 10 und 500. Passe sie an die Kästchen deiner Karte an, auch krumme Werte wie 69,8 gehen.
+- **Raster ausrichten**: legt das Raster genau auf ein Kartenbild mit eingezeichneten Kästchen (siehe unten).
 - **Maßstab pro Feld** und **Einheit** (m, ft, km oder mi): Das Lineal rechnet damit Felder in Strecke um.
 
 Ist das Raster sichtbar, rasten Figuren nach dem Ziehen im Raster ein.
+
+So richtest du das Raster am Kartenbild aus:
+
+1. **Raster ausrichten** drücken. Das Raster leuchtet golden, bis du fertig bist.
+2. Auf der Karte ein eingezeichnetes Feld von Ecke zu Ecke umranden. Größe und Versatz werden berechnet. Genauer wird
+   es mit mehreren Feldern: **Felder im Rahmen** z. B. auf 5 stellen und 5 × 5 Felder umranden.
+   Bei Sechsecken den Rahmen von der linken zur rechten Kante ziehen, oben an der Spitze beginnen.
+3. Mit **−** und **+** Feldgröße (Schritt 0,1) und Versatz (Schritt 1 Pixel) nachstellen, dann Esc.
+
+Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie sind, und rasten beim nächsten Ziehen ins neue Raster ein.
 
 ### Aktive Szene und Vorbereiten
 
@@ -112,6 +123,16 @@ Handelst du als Figur (Würfeln, Angriff), gelten die Regeln auf der Szene diese
 Im **Protokoll** lesen Spieler nur, was Figuren auf ihrer Szene tun (Würfe, Angriffe, Zauber, Fallen, Effekte).
 Nachrichten der Spieler, freie Würfe ohne Figur, Rasten und Aufstiege erreichen weiter alle; du siehst alles. Das bleibt auch so,
 wenn die Gruppe wieder zusammen ist.
+
+### Stockwerke
+
+Ein Gebäude besteht aus gestapelten Szenen: Jedes Stockwerk hat eigene Karte, Wände, Nebel und Licht.
+
+1. Szene des Erdgeschosses wählen, unter **Stockwerke** auf **Stockwerk darüber** oder **Keller darunter** klicken. Raster und Dunkelheit werden übernommen, die Karte setzt du selbst. Eine vorhandene Szene hängst du mit **Als Stockwerk anhängen an …** an.
+2. Rechts auf der Karte wechselst du zwischen den Stockwerken; Farbpunkte zeigen, wer wo ist. **◩** lässt das Stockwerk darunter durchscheinen (nur für dich), praktisch zum Ausrichten von Treppen.
+3. Treppe: auf beiden Stockwerken eine [Region](#regionen) zeichnen und bei **Teleport/Treppe** die Region des anderen Stockwerks als Ziel wählen. Für beide Richtungen beide Regionen verknüpfen.
+
+Wechselt eine Figur das Stockwerk (Treppe oder Auswahl **Stockwerk** an der Figur), folgt ihr Spieler automatisch; bei Vertrauten und Begleitern nur, wenn dort keine eigene Figur zurückbleibt. Die anderen sehen die Figur nur verschwinden. Dass es weitere Stockwerke gibt, erfahren Spieler nicht.
 
 ## Figuren (Tokens)
 
@@ -153,10 +174,27 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 - **Zustände** (vergiftet, bewusstlos, liegend, brennend, gesegnet, …): Symbol über der Figur, für alle sichtbar. Viele haben zusätzlich eine animierte Aura (z. B. grüne Blasen bei Gift, Funken bei Feuer, Sterne bei Betäubung); bei „Weniger Bewegung“ bleibt nur der farbige Schein. Unsichtbare Figuren erscheinen durchscheinend.
 - **Gesperrt**: Figur lässt sich nicht ziehen, auch nicht von dir (Schloss-Symbol). Zum Bewegen Haken entfernen.
 
+### Höhe
+
+**Höhe** hebt eine Figur über den Boden (Fliegen, Balkon) oder darunter (Grube), in der Einheit der Szene; **−**/**+** ändern um ein Feld. Über der Figur steht dann z. B. „▲ 9 m“. Spieler stellen die Höhe eigener Figuren selbst ein.
+
+- Reichweite und Nahkampf zählen den Höhenunterschied (der größere Wert aus waagerecht und senkrecht gilt).
+- Licht, Dunkelsicht und besondere Sinne reichen als Kugel: Eine Fackel zeigt kein Ziel hoch darüber.
+- Im Kampf kosten Steigen und Sinken Bewegung und können Gelegenheitsangriffe auslösen.
+- Wer über dem Boden ist, löst keine Bodenfallen aus und ignoriert schwieriges Gelände.
+- Wände haben keine Höhe: Auch fliegende Figuren sehen und ziehen nicht darüber hinweg.
+
 ### Wer darf Figuren ziehen
 
 - Du (SL) kannst alle nicht gesperrten Figuren ziehen.
 - Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur weder versteckt noch gesperrt ist.
+
+### Spiel anhalten
+
+Knopf **Spiel anhalten** in der Kopfzeile oder `/pause` im Chat: Alle sehen „Pause“, Spieler können ihre Figuren nicht
+mehr bewegen, keine Flughöhe ändern, keine Türen öffnen und niemanden wegstoßen. Ein gerade laufendes Ziehen bricht ab. Würfeln, Chat, Bögen
+und Kampfreihenfolge gehen weiter, du selbst darfst alles. **Weiterspielen** oder noch einmal `/pause` hebt es auf. Die
+Pause bleibt auch nach Neuladen oder Serverneustart bestehen.
 
 ### Mehrere Figuren wählen, ziehen, kopieren
 
@@ -263,7 +301,7 @@ Wirkungen:
 
 - **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
 - **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Nur einmal auslösen** entschärft sie danach. Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
-- **Teleport/Treppe:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region (gleiche Karte).
+- **Teleport/Treppe:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region (gleiche Karte oder anderes [Stockwerk](#stockwerke)).
 - **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
 
 Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie.
@@ -388,7 +426,15 @@ Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spi
 - Charaktere und Figuren zuweisen (siehe [Charaktere zuweisen](#charaktere-zuweisen)),
 - **Zuschauer** an- oder abhaken (siehe [Zuschauer](#zuschauer)),
 - **Persönlichen Link kopieren**,
-- den Spieler **Entfernen**.
+- den Spieler **Entfernen**,
+- mit **Ansicht** den Tisch durch seine Augen sehen (siehe [Spieleransicht](#spieleransicht)).
+
+### Spieleransicht
+
+**Ansicht** auf der Karte eines Spielers zeigt dir Karte, Protokoll, Handouts und Kampf genau so, wie der Server sie für
+diesen Spieler filtert, auch wenn er gerade nicht da ist. Ein gelber Rahmen und die Leiste „Ansicht von …“ erinnern
+daran. Du kannst dort nur ansehen; Änderungen am Tisch kommen live an. **Ansicht beenden** bringt dich zurück zu deiner
+Szene und deinem Reiter. Der Spieler merkt davon nichts und gilt dadurch nicht als online.
 
 ### Rechte der Spieler
 

@@ -63,6 +63,11 @@ import {
   attackRangeSchema,
   damageTypeSchema,
   MAX_GAME_SECONDS,
+  GRID_SIZE_MAX,
+  GRID_SIZE_MIN,
+  gridOffset,
+  HEIGHT_MIN,
+  HEIGHT_MAX,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -135,7 +140,9 @@ const exportSchema = z.object({
         mapAssetId: idS.nullable(),
         mapWidth: z.number(),
         mapHeight: z.number(),
-        gridSize: z.number().int().min(10).max(500),
+        gridSize: z.number().min(GRID_SIZE_MIN).max(GRID_SIZE_MAX),
+        gridOffsetX: gridOffset.optional(),
+        gridOffsetY: gridOffset.optional(),
         gridVisible: z.boolean(),
         gridType: z.enum(['square', 'hex']).optional(),
         gridDistance: z.number().min(0.01).max(10_000).optional(),
@@ -183,6 +190,7 @@ const exportSchema = z.object({
           .array(pinSchema.extend({ id: z.string().min(1).max(64) }))
           .max(PINS_MAX)
           .optional(),
+        level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
         sort: z.number().int(),
         layout: mapLayoutSchema.nullable().optional(),
         fog: z
@@ -216,6 +224,7 @@ const exportSchema = z.object({
         y: z.number().finite(),
         stance: z.enum(STANCES).optional(),
         size: z.number().min(0.25).max(20),
+        elevation: z.number().min(HEIGHT_MIN).max(HEIGHT_MAX).optional(),
         hidden: z.boolean(),
         hp: z.number().int().nullable().optional(),
         hpMax: z.number().int().nullable().optional(),
@@ -385,16 +394,27 @@ function validDice(expr: string): boolean {
   }
 }
 
-/** Regionen übernehmen: neue IDs, Teleportziele und Ton-Dateien umschreiben. */
+type ImportedRegion = RegionInput & { id: string };
+/** Neue Region-IDs je Szene (alte Szenen-ID → alte Region-ID → neue ID). */
+type RegionIds = Map<string, Map<string, string>>;
+
+const newRegionIds = (scenes: readonly { id: string; regions?: ImportedRegion[] }[]): RegionIds =>
+  new Map(scenes.map((s) => [s.id, new Map((s.regions ?? []).map((r) => [r.id, newId()]))]));
+
+/** Regionen übernehmen: neue IDs, Teleportziele (auch auf andere Stockwerke) und Ton-Dateien umschreiben. */
 function importRegions(
-  regions: readonly (RegionInput & { id: string })[],
+  sceneId: string,
+  regions: readonly ImportedRegion[],
+  allIds: RegionIds,
   remap: (old: string | null) => string | null,
 ): Region[] {
-  const ids = new Map(regions.map((r) => [r.id, newId()]));
+  const ids = allIds.get(sceneId)!;
+  const target = (old: string): string | null =>
+    ids.get(old) ?? [...allIds.values()].find((m) => m.has(old))?.get(old) ?? null;
   return regions.map((r) => ({
     ...r,
     id: ids.get(r.id)!,
-    targetId: r.targetId ? (ids.get(r.targetId) ?? null) : null,
+    targetId: r.targetId ? target(r.targetId) : null,
     soundId: remap(r.soundId),
   }));
 }
@@ -620,9 +640,16 @@ async function writeImport(
       now,
     );
     for (const r of assetRows) insertAssetRow(db, r);
+    const regionIds = newRegionIds(parsed.scenes);
+    const buildings = new Map<string, string>();
+    const buildingId = (old: string): string => {
+      const id = buildings.get(old) ?? newId();
+      buildings.set(old, id);
+      return id;
+    };
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, mood, layout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -631,6 +658,8 @@ async function writeImport(
         s.mapWidth,
         s.mapHeight,
         s.gridSize,
+        s.gridOffsetX ?? 0,
+        s.gridOffsetY ?? 0,
         s.gridVisible ? 1 : 0,
         s.gridType ?? 'square',
         s.gridDistance ?? 1.5,
@@ -653,17 +682,19 @@ async function writeImport(
             concentration: null,
           })),
         ),
-        JSON.stringify(importRegions(s.regions ?? [], remap)),
+        JSON.stringify(importRegions(s.id, s.regions ?? [], regionIds, remap)),
         JSON.stringify((s.pins ?? []).map((pin) => ({ ...pin, id: newId() }))),
         JSON.stringify(remapMood(s.mood ?? EMPTY_MOOD, remap)),
         s.layout ? JSON.stringify(s.layout) : null,
+        s.level ? buildingId(s.level.building) : null,
+        s.level?.floor ?? 0,
       );
     }
     for (const t of parsed.tokens) {
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, darkvision, blindsight, tremorsense, truesight, elevation, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -686,6 +717,7 @@ async function writeImport(
         t.blindsight ?? 0,
         t.tremorsense ?? 0,
         t.truesight ?? 0,
+        t.elevation ?? 0,
         t.stance ?? 'none',
       );
     }

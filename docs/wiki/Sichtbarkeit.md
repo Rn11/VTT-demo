@@ -20,22 +20,28 @@ einem Spieler-Cookie. Die Spielleitung sieht alles, Spieler nur das Freigegebene
 Spielerfiguren ihrer Szene: `eyesOf(viewer)` liefert dann `GROUP_EYES` (`*`), verglichen wird mit `seesThrough`
 (`packages/shared/src/rights.ts`). Lebenspunkte bekommen sie nur bei `hpVisible`, Geflüstertes nur, wenn es an sie geht.
 
+**Spieleransicht der SL** (`viewer.preview`): `/ws?adventure=<id>&as=<Spieler-ID>` ergibt für die SL dieses Abenteuers einen
+Spieler-Betrachter und damit denselben Filter; alle anderen bekommen keinen Zugang. `handleAction` lehnt jede Aktion ab
+(`previewReadOnly`). Anwesenheit, Verbindungsplätze und Makroleiste des Spielers bleiben unberührt (`viewerKey`). Dateien,
+Protokoll und Statistik nehmen ebenfalls `?as=`. Im Client trägt `me.preview` die Spieler-ID; Bedienelemente prüfen
+`actorId`/`watching` (`lib/rights.ts`).
+
 ## Regeln je Entität (`visibleEntity`)
 
-| Entität      | Spielleitung | Spieler                                                                                                                                                                                                              |
-| ------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adventure`  | alles        | ohne `inviteToken`                                                                                                                                                                                                   |
-| `player`     | alle         | alle (Name, Farbe)                                                                                                                                                                                                   |
-| `scene`      | alle         | nur die **aktive** Szene (inkl. ihrer Nebelformen, die der Client zum Zeichnen braucht)                                                                                                                              |
-| `token`      | alle         | nicht `hidden`, nur aktive Szene; fremde Figuren nur, wenn sie nicht unter Nebel liegen (`isRevealed`); **eigene** Figuren bleiben unter Nebel sichtbar; `hp`/`hpMax` nur bei eigenen oder `hpVisible`, sonst `null` |
-| `handout`    | alle         | `visibility: 'all'`, oder `'some'` und eigene ID in `playerIds`; `playerIds` wird für Spieler geleert                                                                                                                |
-| `note`       | alle         | nie                                                                                                                                                                                                                  |
-| `character`  | alle         | nur mit Besitzer (`ownerPlayerId` gesetzt); NSC-Bögen nie. Es sind alle Spieler-Charaktere sichtbar, nicht nur eigene                                                                                                |
-| `asset`      | alle         | nie (Listen); Dateien liefert `GET /api/assets/:id` nur an Mitglieder des Abenteuers                                                                                                                                 |
-| `drawing`    | alle         | nicht `gmOnly`, nur aktive Szene; Entfernen geht nur an Empfänger, die sie sehen durften (`broadcastRemoveVisible`)                                                                                                  |
-| `rollTable`  | alle         | nie                                                                                                                                                                                                                  |
-| `compendium` | alle         | nur Gegenstände und Zauber (`kind !== 'monster'`), `assetId` geleert; wird ein Eintrag zum Monster, geht vorher `remove` raus                                                                                        |
-| unbekannt    | alle         | `default: return null`, also **standardmäßig unsichtbar**                                                                                                                                                            |
+| Entität      | Spielleitung | Spieler                                                                                                                                                                                                                                                 |
+| ------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adventure`  | alles        | ohne `inviteToken`                                                                                                                                                                                                                                      |
+| `player`     | alle         | alle (Name, Farbe)                                                                                                                                                                                                                                      |
+| `scene`      | alle         | nur die **aktive** Szene (inkl. ihrer Nebelformen, die der Client zum Zeichnen braucht), ohne `level` (Stockwerke)                                                                                                                                      |
+| `token`      | alle         | nicht `hidden`, nur aktive Szene; fremde Figuren nur, wenn sie nicht unter Nebel liegen (`isRevealed`), im Dunkeln zählt auch `elevation`; **eigene** Figuren bleiben unter Nebel sichtbar; `hp`/`hpMax` nur bei eigenen oder `hpVisible`, sonst `null` |
+| `handout`    | alle         | `visibility: 'all'`, oder `'some'` und eigene ID in `playerIds`; `playerIds` wird für Spieler geleert                                                                                                                                                   |
+| `note`       | alle         | nie                                                                                                                                                                                                                                                     |
+| `character`  | alle         | nur mit Besitzer (`ownerPlayerId` gesetzt); NSC-Bögen nie. Es sind alle Spieler-Charaktere sichtbar, nicht nur eigene                                                                                                                                   |
+| `asset`      | alle         | nie (Listen); Dateien liefert `GET /api/assets/:id` nur an Mitglieder des Abenteuers                                                                                                                                                                    |
+| `drawing`    | alle         | nicht `gmOnly`, nur aktive Szene; Entfernen geht nur an Empfänger, die sie sehen durften (`broadcastRemoveVisible`)                                                                                                                                     |
+| `rollTable`  | alle         | nie                                                                                                                                                                                                                                                     |
+| `compendium` | alle         | nur Gegenstände und Zauber (`kind !== 'monster'`), `assetId` geleert; wird ein Eintrag zum Monster, geht vorher `remove` raus                                                                                                                           |
+| unbekannt    | alle         | `default: return null`, also **standardmäßig unsichtbar**                                                                                                                                                                                               |
 
 Weitere Filter außerhalb von `visibleEntity`:
 

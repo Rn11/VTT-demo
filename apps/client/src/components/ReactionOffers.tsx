@@ -1,5 +1,6 @@
 import type { Message, ReactionSpell } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { useSpectator } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 
@@ -14,6 +15,7 @@ const LABEL: Record<ReactionSpell, { icon: string; key: TextKey }> = {
  */
 export function ReactionOffers({ m }: { m: Message }) {
   const round = useGame((s) => (s.combat.active ? s.combat.round : null));
+  const readOnly = useSpectator();
   const offers = (m.reactions?.offers ?? []).filter((o) => o.round === round);
   if (!offers.length) return null;
   return (
@@ -23,6 +25,7 @@ export function ReactionOffers({ m }: { m: Message }) {
           key={`${o.spell}-${o.tokenId}`}
           type="button"
           className="small"
+          disabled={readOnly}
           data-testid={`reaction-${o.spell}`}
           title={t(`${LABEL[o.spell].key}Hint` as TextKey)}
           onClick={() =>

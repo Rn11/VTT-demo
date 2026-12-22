@@ -3,6 +3,7 @@ import { BUFFS, SUMMONS, isOnTurn, turnUnits, type Combatant, type Token } from 
 import { CONDITION_ICONS } from './map/conditions';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
+import { actorId } from '../lib/rights';
 import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
@@ -25,9 +26,9 @@ import { EncountersPanel } from './EncountersPanel';
 import { RewardDialog } from './RewardDialog';
 import { rewardDraft, type RewardDraft } from '../lib/rewards';
 
-/** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler? */
+/** Gehört der Eintrag (über Charakter oder Figur) dem eigenen Spieler (und darf er handeln)? */
 export function isOwn(s: GameState, c: Combatant): boolean {
-  const me = s.me?.playerId;
+  const me = actorId(s.me);
   if (!me) return false;
   const ch = c.characterId ? s.characters[c.characterId] : undefined;
   const tok = c.tokenId ? s.tokens[c.tokenId] : undefined;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_RIGHTS, PLAYER_RIGHTS, type Player, type PlayerRight } from '@vtt/shared';
 import { api, copyText, inviteUrl } from '../lib/api';
-import { send } from '../lib/socket';
+import { send, socket } from '../lib/socket';
 import { shownSceneId, useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
@@ -79,6 +79,7 @@ function RightsSection() {
 
 function PlayerCard({ p }: { p: Player }) {
   const online = useGame((s) => s.online.includes(p.id));
+  const offline = useGame((s) => s.status !== 'online');
   const adventureId = useGame((s) => s.adventure?.id);
   const characters = Object.values(useGame((s) => s.characters));
   const sceneId = useGame(shownSceneId);
@@ -226,6 +227,16 @@ function PlayerCard({ p }: { p: Player }) {
       </div>
 
       <div className="row end">
+        <button
+          type="button"
+          className="secondary small"
+          title={t('previewHint')}
+          aria-label={`${t('previewStart')}: ${p.name}`}
+          disabled={offline}
+          onClick={() => socket.viewAs(p.id)}
+        >
+          <Icon name="eye" /> {t('previewStart')}
+        </button>
         <button
           type="button"
           className="secondary small"

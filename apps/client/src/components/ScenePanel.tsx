@@ -17,6 +17,8 @@ import { freeTokenSpot } from '../lib/tokenPlacement';
 import { TokenImagePicker } from './TokenImagePicker';
 import { tokenRing } from '../lib/tokenRing';
 import { TokenExtras } from './TokenExtras';
+import { FloorSettings } from './Floors';
+import { floorLabel } from '../lib/floors';
 import { LibraryPicker } from './LibraryPicker';
 import {
   AnimatedBadge,
@@ -76,6 +78,7 @@ function Scenes() {
             >
               {s.name}
             </button>
+            {s.level && <span className="badge muted">{floorLabel(s.level.floor)}</span>}
             <ScenePlayers
               players={players.filter((p) =>
                 p.sceneId ? p.sceneId === s.id : split && s.id === activeId,
@@ -150,6 +153,8 @@ function nearestDarkness(d: number): number {
 
 function SceneSettings() {
   const scene = useGame((s) => (s.viewSceneId ? s.scenes[s.viewSceneId] : undefined));
+  const aligning = useGame((s) => s.mapTool === 'grid-align');
+  const setTool = useGame((s) => s.setMapTool);
   const [grid, setGrid] = useState(scene?.gridSize ?? 70);
   useEffect(() => setGrid(scene?.gridSize ?? 70), [scene?.gridSize]);
   const [dist, setDist] = useState(scene?.gridDistance ?? 1.5);
@@ -195,16 +200,25 @@ function SceneSettings() {
             type="number"
             min={10}
             max={500}
+            step="any"
             value={grid}
             onChange={(e) => setGrid(Number(e.target.value))}
             onBlur={() =>
               grid >= 10 &&
               grid <= 500 &&
               grid !== scene.gridSize &&
-              send({ type: 'scene.update', id: scene.id, gridSize: Math.round(grid) })
+              send({ type: 'scene.update', id: scene.id, gridSize: grid })
             }
           />
         </label>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => setTool(aligning ? 'pan' : 'grid-align')}
+          aria-pressed={aligning}
+        >
+          {t('gridAlign')}
+        </button>
         <label className="inline">
           {t('gridScale')}
           <input
@@ -287,6 +301,7 @@ function SceneSettings() {
             ))}
           </select>
         </label>
+        <FloorSettings scene={scene} />
       </div>
     </Section>
   );

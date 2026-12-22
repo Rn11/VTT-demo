@@ -7,6 +7,7 @@ import type {
   EntityKind,
   EntityMap,
   Fog,
+  Me,
   Message,
   Player,
   Scene,
@@ -49,6 +50,8 @@ export type Viewer =
       name: string;
       /** Zuschauer: sieht durch alle Spielerfiguren, darf nichts ändern. */
       spectator?: boolean;
+      /** Spielleitung schaut durch die Augen dieses Spielers: gleicher Filter, nur lesen. */
+      preview?: boolean;
     };
 
 type PlayerViewer = Extract<Viewer, { role: 'player' }>;
@@ -164,7 +167,8 @@ export function visibleEntity<K extends EntityKind>(
       return rest as EntityMap[K];
     }
     case 'scene': {
-      const sc = item as EntityMap['scene'];
+      // Dass es weitere Stockwerke gibt (Keller!), bleibt SL-Wissen.
+      const { level: _level, ...sc } = item as EntityMap['scene'];
       if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
       // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.
@@ -422,6 +426,18 @@ function filterList<K extends EntityKind>(
   return out;
 }
 
+/** Wer bin ich? (Zuschauer sehen durch alle Spielerfiguren, Spieleransicht nennt ihren Spieler.) */
+function meFor(viewer: Viewer): Me {
+  if (viewer.role === 'gm') return { role: 'gm', playerId: null, name: viewer.name };
+  return {
+    role: 'player',
+    playerId: eyesOf(viewer),
+    name: viewer.name,
+    ...(viewer.spectator ? { spectator: true as const } : {}),
+    ...(viewer.preview ? { preview: viewer.playerId } : {}),
+  };
+}
+
 export function buildSnapshot(
   data: AdventureData,
   viewer: Viewer,
@@ -436,12 +452,7 @@ export function buildSnapshot(
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
     adventure,
-    me:
-      viewer.role === 'gm'
-        ? { role: 'gm', playerId: null, name: viewer.name }
-        : viewer.spectator
-          ? { role: 'player', playerId: GROUP_EYES, name: viewer.name, spectator: true }
-          : { role: 'player', playerId: viewer.playerId, name: viewer.name },
+    me: meFor(viewer),
     players: filterList(viewer, 'player', data.players, ctx),
     scenes: filterList(viewer, 'scene', data.scenes, ctx),
     tokens: filterList(viewer, 'token', data.tokens, ctx),

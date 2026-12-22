@@ -1,4 +1,5 @@
-/* ==========================================================================
+/* ===================================================================}
+
    Spieltisch – dunkles Fantasy-Design
    Holz und Leder als Grundflächen, Gold als Akzent, Pergament für Protokoll und Handouts.
    ========================================================================== */
@@ -1808,6 +1809,13 @@ select.slot-pick {
   padding: 0;
   border: none;
   background: none;
+}
+.grid-step {
+  flex-wrap: nowrap;
+}
+.grid-step input {
+  width: 64px;
+  text-align: right;
 }
 .map-flyout .danger-soft:hover {
   border-color: var(--crimson);
@@ -3736,6 +3744,19 @@ button {
   }
 }
 
+/* Spiel angehalten */
+.pause-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 999px;
+  background: rgba(20, 15, 10, 0.92);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  font-size: 0.85rem;
+}
+
 /* Gruppe aufteilen: Spieler je Szene */
 .scene-players {
   display: inline-flex;
@@ -3745,6 +3766,50 @@ button {
 .scene-players .dot {
   width: 8px;
   height: 8px;
+}
+
+/* ---------- Höhe und Stockwerke ---------- */
+
+.height-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+.height-control input.narrow {
+  width: 4.5em;
+}
+.floor-bar {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 50%;
+  overflow-y: auto;
+  padding: 5px;
+  background: rgba(14, 11, 8, 0.88);
+  border: 1px solid var(--gold-lo);
+  border-radius: 10px;
+}
+.floor-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 52px;
+}
+.floor-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
 }
 
 /* Terminplanung (#102) */
@@ -3889,4 +3954,26 @@ button {
   .map:has(.macro-slots) .map-hint {
     display: none;
   }
+}
+
+/* Spieleransicht der SL: Leiste oben und Rahmen um alles, damit man sie nie mit der eigenen verwechselt */
+.preview-bar {
+  position: relative;
+  z-index: 46;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 5px 14px;
+  background: var(--warn);
+  color: #20160a;
+}
+.previewing::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  border: 4px solid var(--warn);
+  pointer-events: none;
 }

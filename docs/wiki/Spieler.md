@@ -17,6 +17,8 @@ Nur zusehen? Vor dem Beitreten **Nur zuschauen** anhaken (z. B. für einen Bilds
 
 Fehlt ein Werkzeug (Zeichnen, Lineal, Würfel …), hat die SL es für Spieler ausgeschaltet.
 
+Steht oben auf der Karte „Pause“, hat die SL das Spiel angehalten: Figuren und Türen ruhen, Würfeln und Chat gehen weiter.
+
 Zeigt der Link „Dieser Einladungslink ist ungültig oder wurde erneuert“, frag die SL nach dem aktuellen Link.
 
 Solange die SL keine Szene freigegeben hat, steht auf der Karte „Der Spielleiter hat noch keine Szene freigegeben.“
@@ -48,6 +50,8 @@ Unter der Karte steht jeweils ein Hinweis, z. B. „Ziehen: Karte verschieben ·
 Du kannst nur Figuren ziehen, die dir die SL zugewiesen hat. Hat das Raster an, rastet die Figur nach dem Loslassen im Feld ein. Beim Ziehen siehst du die Strecke, z. B. „3 Felder · 4,5 m“.
 
 Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
+
+Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **Höhe** ein. Im Kampf kostet das Bewegung. Läufst du auf eine Treppe, wechselt deine Ansicht mit auf das andere Stockwerk.
 
 Mehrere eigene Figuren (z. B. mit Begleiter): **Umschalt+Ziehen** auf freier Fläche zieht einen Rahmen, dann eine davon ziehen; alle bewegen sich gemeinsam.
 
@@ -121,6 +125,7 @@ Im Reiter **Protokoll**:
 | `/gr W20`          | verdeckt würfeln (nur du und die SL)       |
 | `/w Name Text`     | an einen Spieler flüstern                  |
 | `/gm Text`         | an die SL flüstern                         |
+| `/pause`           | Spiel anhalten oder fortsetzen (nur SL)    |
 | `/?`               | alle Befehle anzeigen                      |
 | `//Text`           | Text mit Schrägstrich wörtlich senden      |
 

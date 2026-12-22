@@ -43,6 +43,14 @@ const TEXTS = {
     'Das hat die Spielleitung gerade nicht freigegeben.',
     'The game master has not enabled this right now.',
   ],
+  previewReadOnly: [
+    'Spieleransicht: nur ansehen. Zum Handeln die Ansicht beenden.',
+    'Player view is read-only. Leave it to act.',
+  ],
+  gamePaused: [
+    'Das Spiel ist angehalten: Figuren und Türen bleiben, wie sie sind.',
+    'The game is paused: tokens and doors stay as they are.',
+  ],
   spectatorReadOnly: ['Zuschauer können nur zusehen.', 'Spectators can only watch.'],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],
@@ -219,6 +227,11 @@ const TEXTS = {
   tooManyCharacters: [
     'Du hast schon sehr viele Charaktere. Bitte alte löschen lassen.',
     'You already have a lot of characters. Please have old ones deleted.',
+  ],
+  tooManyFloors: ['Mehr Stockwerke gehen nicht.', 'No more floors possible.'],
+  notSameBuilding: [
+    'Die Figur kann nur auf ein Stockwerk desselben Gebäudes wechseln.',
+    'The token can only move to a floor of the same building.',
   ],
   noActiveScene: ['Es ist keine Szene aktiv.', 'No scene is active.'],
   placeInFog: [
