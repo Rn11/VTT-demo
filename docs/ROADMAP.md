@@ -538,8 +538,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Waffen-, Rüstungs- und Zauberwerte wandern mit, auch bei Beute. (offen aus #115, Foundry Item Piles) `GR` `BO`
      Umgesetzt: 🎁 am Gegenstand; an Gruppe und eigene Charaktere sofort, sonst als Angebot. Die SL gibt direkt. Offen: Tausch
      gegen Münzen, Kompendium-Einträge direkt in die Beute.
-144. **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
+144. ✓ **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
      Tipp auf einen Zustand erklärt ihn. Eigene Texte bzw. SRD. (Owlbear DM Screen) `LI`
+     Umgesetzt: „Mehr“ → Regelhilfe bzw. SL-Schirm für alle fünf Systeme, Treffer in Strg+K, Zustände an Bogen, Gruppe, Kampf
+     und im Kartenmenü antippbar. Offen: eigene Einträge der SL.
 145. **[+] Verweise in Texten:** `[[Name]]` springt zu Szene, Handout, Bogen, Tabelle oder Kompendium, `[[2W6+3]]` wird zum
      Würfelknopf. Server schickt Ziele nur, wenn der Leser sie sehen darf. (Foundry-Verknüpfungen, D&D Beyond) `LI`
 146. **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel, forcierter Wurf, Glück ausgeben, Steigerungsphase nach der Sitzung (Haken

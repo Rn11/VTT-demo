@@ -5090,3 +5090,57 @@ button {
     break-inside: avoid;
   }
 }
+
+/* ---------- Regelhilfe / SL-Schirm ---------- */
+
+.modal:has(.rules-all) {
+  width: min(1240px, 100%);
+}
+.rules-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.rules-tools input[type='search'] {
+  flex: 1 1 200px;
+}
+.rules-tools select {
+  width: auto;
+}
+.rules-all .rules-cards {
+  columns: 320px;
+  column-gap: 14px;
+}
+.rules-all section > h3 {
+  margin: 14px 0 8px;
+}
+.rule-card {
+  break-inside: avoid;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--leather);
+}
+.rule-card h3,
+.rule-card h4 {
+  margin: 0 0 6px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cond-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 6px 0 0;
+}
+button.cond-chip {
+  font: inherit;
+  font-size: 0.8rem;
+  color: inherit;
+  cursor: help;
+}

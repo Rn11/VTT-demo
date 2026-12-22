@@ -1,3 +1,4 @@
+import { RulesDialog } from '../components/RulesDialog';
 import { StageOverlay } from '../components/StageOverlay';
 import {
   useCallback,
@@ -113,6 +114,7 @@ function SoundButton() {
 /** Selten genutztes (Tastenhilfe, Sprache) hinter einem Knopf, damit die Kopfzeile ruhig bleibt. */
 function MoreMenu({ onHelp }: { onHelp: () => void }) {
   const [open, setOpen] = useState(false);
+  const isGm = useGame((s) => s.me?.role === 'gm');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -143,6 +145,18 @@ function MoreMenu({ onHelp }: { onHelp: () => void }) {
       </button>
       {open && (
         <div className="more-panel">
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => {
+              // Das Menü verschwindet: Fokus auf seinen Knopf, dorthin kehrt der Dialog zurück.
+              ref.current?.querySelector('button')?.focus();
+              setOpen(false);
+              useGame.getState().openRules();
+            }}
+          >
+            <Icon name="book" /> {t(isGm ? 'rulesScreen' : 'rulesTitle')}
+          </button>
           <button
             type="button"
             className="secondary small"
@@ -558,6 +572,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       </main>
       <CompendiumDrop />
       <StageOverlay />
+      <RulesDialog />
       {help && (
         <ShortcutsHelp
           onClose={() => setHelp(false)}

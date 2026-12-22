@@ -57,7 +57,14 @@ describe('Langes Drücken', () => {
 });
 
 describe('Einträge des Kartenmenüs', () => {
-  const base = { tokenId: null, before: [], isGm: true, hasCopied: false, mayPing: true };
+  const base = {
+    tokenId: null,
+    before: [],
+    isGm: true,
+    hasCopied: false,
+    hasConditions: false,
+    mayPing: true,
+  };
 
   it('SL: Kopieren braucht eine Figur, Einfügen etwas Kopiertes', () => {
     expect(menuActions(base)).toEqual(['ping']);
@@ -76,6 +83,11 @@ describe('Einträge des Kartenmenüs', () => {
     const player = { ...base, isGm: false, hasCopied: true, tokenId: 'a' };
     expect(menuActions(player)).toEqual(['ping']);
     expect(menuActions({ ...player, mayPing: false })).toEqual([]);
+  });
+
+  it('Figur mit Zuständen bietet die Erklärung an, auch Spielern', () => {
+    const player = { ...base, isGm: false, tokenId: 'a', hasConditions: true };
+    expect(menuActions(player)).toEqual(['conditions', 'ping']);
   });
 
   it('gedrückte Figur führt die Auswahl', () => {
