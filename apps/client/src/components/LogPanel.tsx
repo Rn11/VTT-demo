@@ -20,6 +20,7 @@ import {
 import { api, asViewer } from '../lib/api';
 import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
 import { sendRoll } from '../lib/rollMode';
+import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { sendChatInput } from '../lib/chatSend';
 import { macroDragProps } from '../lib/macroDrag';
@@ -173,6 +174,11 @@ function EventItem({ m }: { m: Message }) {
     <li className={`msg msg-event${m.hidden ? ' msg-hidden' : ''}`} data-testid="log-event">
       {table && <div className="event-title">{table}</div>}
       <div className="msg-text">{result}</div>
+      {m.image && (
+        <a href={assetUrl(m.image)} target="_blank" rel="noreferrer">
+          <img className="event-image" src={assetUrl(m.image)} alt={result} />
+        </a>
+      )}
       {m.hidden && (
         <div className="hidden-note">
           <Icon name="lock" /> {t('hiddenEventInfo')}

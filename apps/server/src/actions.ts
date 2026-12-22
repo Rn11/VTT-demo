@@ -18,6 +18,8 @@ import {
   scoresFromRoll,
   type RollResult,
   CodedError,
+  isPdfAsset,
+  type AssetKind,
   WHISPER_GM,
   type ErrorEntity,
   type Combat,
@@ -171,7 +173,7 @@ import { handleSceneCopy } from './sceneCopy';
 import { dissolveSingleFloor, handleFloor, moveToFloor, type FloorMessage } from './floors';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handlePointer, type PointerMessage } from './pointers';
-import { buildStage } from './stage';
+import { buildStage, turnStagePage } from './stage';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
@@ -230,11 +232,16 @@ const notFound = (what: ErrorEntity): never => {
   throw new ActionError('notFound', { what });
 };
 
-function requireAsset(ctx: Ctx, id: string, kind: 'image' | 'audio') {
+function requireAsset(ctx: Ctx, id: string, kind: AssetKind) {
   const a = getAssetRow(ctx.db, id);
-  if (!a || a.adventureId !== ctx.adv.id || a.kind !== kind) notFound(kind);
+  if (!a || a.adventureId !== ctx.adv.id || a.kind !== kind)
+    notFound(kind === 'pdf' ? 'file' : kind);
   return a!;
 }
+
+/** Handouts zeigen ein Bild oder eine PDF. */
+const requireHandoutAsset = (ctx: Ctx, id: string) =>
+  requireAsset(ctx, id, isPdfAsset(id) ? 'pdf' : 'image');
 
 function requirePlayer(ctx: Ctx, id: string | null): void {
   if (id === null) return;
@@ -324,7 +331,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
   };
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -345,6 +352,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
       msg.reactions ? JSON.stringify(msg.reactions) : null,
       msg.check ? JSON.stringify(msg.check) : null,
       msg.audience ? JSON.stringify(msg.audience) : null,
+      msg.image ?? null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -1639,7 +1647,7 @@ function runAction(
     }
 
     case 'handout.create': {
-      if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
+      if (msg.assetId) requireHandoutAsset(ctx, msg.assetId);
       const id = newId();
       db.prepare(
         'INSERT INTO handouts (id, adventure_id, title, body, asset_id, folder, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -1649,7 +1657,7 @@ function runAction(
     }
     case 'handout.update': {
       handout(msg.id);
-      if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
+      if (msg.assetId) requireHandoutAsset(ctx, msg.assetId);
       let playerIds: string | undefined;
       if (msg.playerIds) {
         for (const p of msg.playerIds) requirePlayer(ctx, p);
@@ -1677,6 +1685,9 @@ function runAction(
 
     case 'stage.show':
       rooms.setStage(advId, buildStage(db, advId, msg));
+      return;
+    case 'stage.page':
+      rooms.setStage(advId, turnStagePage(rooms.stage(advId), msg.n, msg.page));
       return;
     case 'stage.close':
       rooms.setStage(advId, null);

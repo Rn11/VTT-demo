@@ -236,6 +236,10 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'save', 'save TEXT');
   ensureColumn(db, 'messages', 'reactions', 'reactions TEXT');
   ensureColumn(db, 'messages', 'check_req', 'check_req TEXT');
+  // Bild an Ereigniskarten; Würfel und Bilder der Zufallstabellen (tables.ts).
+  ensureColumn(db, 'messages', 'image', 'image TEXT');
+  ensureColumn(db, 'roll_tables', 'dice', "dice TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'roll_tables', 'images', "images TEXT NOT NULL DEFAULT '[]'");
   // Aufgeteilte Gruppe: Spieler, die den Eintrag lesen dürfen (NULL = alle).
   ensureColumn(db, 'messages', 'audience', 'audience TEXT');
   // Attributswurf für die Charaktererstellung schon verbraucht.

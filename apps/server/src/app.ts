@@ -26,6 +26,8 @@ import {
   type Character,
   type Snapshot,
   removeSceneAudioAsset,
+  PDF_MIME,
+  pdfPage,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -83,6 +85,7 @@ import {
   storeAsset,
   uploadsDir,
 } from './assets';
+import { pdfAnswer, savePdfPage } from './pdf';
 import { copyAdventure } from './adventureCopy';
 import { ImportError, exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
@@ -564,20 +567,24 @@ export async function buildApp(config: Config) {
     const { id } = parse(idParam, req.params);
     ownAdventure(req, id);
     enforce(limits.upload, clientKey(req));
-    const maxBytes = (mime: string) =>
-      mime.startsWith('audio/')
-        ? config.maxAudioBytes
-        : isVideoMime(mime)
-          ? config.maxVideoBytes
-          : config.maxImageBytes;
+    const maxBytes = (mime: string) => {
+      if (mime.startsWith('audio/')) return config.maxAudioBytes;
+      if (isVideoMime(mime)) return config.maxVideoBytes;
+      return mime === PDF_MIME ? config.maxPdfBytes : config.maxImageBytes;
+    };
     const parts = req.files({
       limits: {
         files: 2,
-        fileSize: Math.max(config.maxImageBytes, config.maxAudioBytes, config.maxVideoBytes),
+        fileSize: Math.max(
+          config.maxImageBytes,
+          config.maxAudioBytes,
+          config.maxVideoBytes,
+          config.maxPdfBytes,
+        ),
       },
     });
     let file: { filename: string; mimetype: string; buffer: Buffer } | undefined;
-    // Videos bringen ihr Standbild als zweite Datei „poster“ mit.
+    // Videos bringen ihr Standbild, PDFs ihre erste Seite als zweite Datei „poster“ mit.
     let poster: Buffer | undefined;
     for await (const part of parts) {
       const { fieldname, filename, mimetype } = part;
@@ -599,6 +606,27 @@ export async function buildApp(config: Config) {
     const asset = publicAsset(row);
     rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
+  });
+
+  /** Bild einer PDF-Seite für die Bühne: Spieler bekommen so nur die gezeigte Seite, nie die Datei. */
+  app.put('/api/adventures/:id/assets/:assetId/pages/:page', async (req) => {
+    const { id, assetId, page } = parse(
+      z.object({
+        id: z.string().max(64),
+        assetId: z.string().max(64),
+        page: z.coerce.number().pipe(pdfPage),
+      }),
+      req.params,
+    );
+    ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const row = getAssetRow(db, assetId);
+    if (!row || row.adventureId !== id || row.kind !== 'pdf')
+      return fail(404, 'notFound', { what: 'file' });
+    const file = await req.file({ limits: { fileSize: config.maxImageBytes } });
+    if (!file) return fail(400, 'noFile');
+    await savePdfPage(config.dataDir, row, page, await file.toBuffer());
+    return { ok: true };
   });
 
   /* ---------- Map-Builder ---------- */
@@ -824,6 +852,15 @@ export async function buildApp(config: Config) {
     const viewer = row ? viewerFor(req.cookies, row.adventureId, asOf(req)) : null;
     if (!row || !viewer) return fail(404, 'notFound', { what: 'file' });
     reply.header('X-Content-Type-Options', 'nosniff');
+    if (row.kind === 'pdf') {
+      const answer = pdfAnswer(db, row, viewer, rooms.stage(row.adventureId), req.query);
+      if (!answer || !fs.existsSync(assetPath(config.dataDir, answer.file)))
+        return fail(404, 'notFound', { what: 'file' });
+      reply.header('Cache-Control', 'private, max-age=31536000, immutable');
+      reply.type(answer.mime);
+      if (answer.download) reply.header('Content-Disposition', answer.download);
+      return reply.sendFile(answer.file, { cacheControl: false });
+    }
     const view = viewer.role === 'player' ? playerAssetView(row.adventureId, id, viewer) : 'raw';
     if (view === 'deny') return fail(404, 'notFound', { what: 'file' });
     const query = req.query as Record<string, string | undefined>;

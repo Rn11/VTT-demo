@@ -7,6 +7,7 @@ import type {
   EntityKind,
   EntityMap,
   Fog,
+  Handout,
   Me,
   Message,
   Player,
@@ -149,6 +150,12 @@ export function sceneTokens(db: Db, adventureId: string, scene: Scene | null): T
   ).map(toToken);
 }
 
+/** Ist das Handout für diesen Betrachter freigegeben? */
+export const seesHandout = (viewer: Viewer, h: Handout): boolean =>
+  viewer.role === 'gm' ||
+  h.visibility === 'all' ||
+  (h.visibility === 'some' && h.playerIds.includes(viewer.playerId));
+
 export function visibleEntity<K extends EntityKind>(
   viewer: Viewer,
   kind: K,
@@ -233,10 +240,9 @@ export function visibleEntity<K extends EntityKind>(
     }
     case 'handout': {
       const h = item as EntityMap['handout'];
-      const visible =
-        h.visibility === 'all' ||
-        (h.visibility === 'some' && h.playerIds.includes(viewer.playerId));
-      return visible ? ({ ...h, playerIds: [], folder: '' } as unknown as EntityMap[K]) : null;
+      return seesHandout(viewer, h)
+        ? ({ ...h, playerIds: [], folder: '' } as unknown as EntityMap[K])
+        : null;
     }
     case 'note':
       return null;

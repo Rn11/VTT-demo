@@ -107,7 +107,11 @@ Export/Import, `/api/health`. Login und Beitritt sind über `RateLimiter` (`secu
   damit Spieler es ohne Dateiliste kennen. Bei Videos liefert der Browser das Standbild als zweite Datei `poster` mit.
   Auslieferung `?anim=1`; Spieler bekommen sie bei Nebel/tiefer Dunkelheit nie (404). Wiedergabe: `map/AnimationPool.ts`.
 - **Audio** (MP3, OGG, WAV, WebM, M4A, AAC, FLAC) wird unverändert abgelegt; Dateiendung kommt aus einer festen Mime-Tabelle.
-- Andere Typen: `AssetError` → HTTP 400. Größenlimits kommen aus `config.ts` (`maxImageBytes`, `maxAudioBytes`).
+- **PDF** (nur Handouts, `apps/server/src/pdf.ts`): ID endet auf `~pdf`; Seite 1 liefert der Browser als `poster`. Spieler
+  bekommen die Datei nur mit freigegebenem Handout, auf der Bühne nur `?page=N` der gezeigten Seite (Bild, das der Browser
+  der SL per `PUT …/assets/:id/pages/:n` hochlädt). Anzeige: pdf.js, nur bei Bedarf geladen (`lib/pdf.ts`, Schriften unter
+  `/pdfjs/`).
+- Andere Typen: `AssetError` → HTTP 400. Größenlimits kommen aus `config.ts` (`maxImageBytes`, `maxAudioBytes`, `maxPdfBytes`).
 - Ausgeliefert wird über `GET /api/assets/:id` (optional `?thumb=1`), nur wenn der Aufrufer Zugang zum Abenteuer hat
   (`viewerFor`). Header: `private, immutable`, `nosniff`.
 - `Asset` im Snapshot ist für Spieler **leer** (`visibleEntity` liefert für `asset` `null`); Spieler laden Bilder

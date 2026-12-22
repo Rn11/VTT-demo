@@ -4,15 +4,19 @@ import sharp from 'sharp';
 import {
   animationFormat,
   CodedError,
+  isPdfAsset,
+  PDF_MIME,
   withAnimation,
+  withPdf,
   type AnimationFormat,
   type Asset,
+  type AssetKind,
 } from '@vtt/shared';
 import { removeSoundTiles } from './audio';
 import type { Db } from './db';
 import { newId } from './db';
 import { cleanSceneMood } from './sceneMood';
-import { toAsset, type AssetRow } from './repo';
+import { toAsset, toRollTable, type AssetRow } from './repo';
 
 export class AssetError extends CodedError {}
 
@@ -38,9 +42,10 @@ const VIDEO_MIMES = new Set(['video/webm', 'video/mp4']);
 export const isVideoMime = (mime: string) => VIDEO_MIMES.has(mime);
 
 /** Videos zählen als Bild: gespeichert wird ihr Standbild samt bewegter Fassung. */
-export function assetKindForMime(mime: string): 'image' | 'audio' | null {
+export function assetKindForMime(mime: string): AssetKind | null {
   if (IMAGE_MIMES.has(mime) || isVideoMime(mime)) return 'image';
   if (mime in AUDIO_MIMES) return 'audio';
+  if (mime === PDF_MIME) return 'pdf';
   return null;
 }
 
@@ -156,12 +161,62 @@ export async function writeImageFiles(dataDir: string, input: ImageFiles): Promi
   return row;
 }
 
+/** Manche PDFs haben etwas Müll vor dem Kopf; Betrachter suchen ihn in den ersten 1024 Byte. */
+const PDF_HEADER_WINDOW = 1024;
+export const isPdf = (buf: Buffer): boolean =>
+  buf.subarray(0, PDF_HEADER_WINDOW).includes('%PDF-', 0, 'latin1');
+
+/** Bild einer PDF-Seite, relativ zu `uploads/` (gerendert vom Browser der SL). */
+export const pdfPageFile = (row: Pick<AssetRow, 'id' | 'adventureId'>, page: number): string =>
+  `${row.adventureId}/${row.id}.page-${page}.webp`;
+
+export interface PdfFiles {
+  adventureId: string;
+  /** Neue ID ohne PDF-Anhang. */
+  id: string;
+  name: string;
+  data: Buffer;
+  /** Seite 1 als Bild. */
+  cover: Buffer;
+}
+
+/** Schreibt PDF, Seite 1 und Vorschau; liefert die Zeile für die Datenbank. */
+export async function writePdfFiles(dataDir: string, input: PdfFiles): Promise<AssetRow> {
+  const { adventureId } = input;
+  if (!isPdf(input.data)) throw new AssetError('pdfUnreadable');
+  const img = await processImage(input.cover);
+  const id = withPdf(input.id);
+  const row: AssetRow = {
+    id,
+    adventureId,
+    kind: 'pdf',
+    name: input.name,
+    mime: PDF_MIME,
+    file: `${adventureId}/${id}.pdf`,
+    thumb: `${adventureId}/${id}.thumb.webp`,
+    width: img.width,
+    height: img.height,
+  };
+  fs.writeFileSync(assetPath(dataDir, row.file), input.data);
+  fs.writeFileSync(assetPath(dataDir, row.thumb!), img.thumb);
+  fs.writeFileSync(assetPath(dataDir, pdfPageFile(row, 1)), img.data);
+  return row;
+}
+
+/** Entfernt alle Seitenbilder einer PDF. */
+function removePdfPages(dataDir: string, row: AssetRow): void {
+  const dir = advDir(dataDir, row.adventureId);
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir))
+    if (name.startsWith(`${row.id}.page-`)) fs.rmSync(path.join(dir, name), { force: true });
+}
+
 export interface StoreInput {
   adventureId: string;
   name: string;
   mime: string;
   buffer: Buffer;
-  /** Standbild eines Videos (der Server kann Videos nicht dekodieren, der Browser liefert es mit). */
+  /** Standbild eines Videos oder Seite 1 einer PDF (der Server kann beides nicht zeichnen, der Browser liefert es mit). */
   poster?: Buffer;
 }
 
@@ -184,6 +239,15 @@ export async function storeAsset(db: Db, dataDir: string, input: StoreInput): Pr
       name: cleanName(input.name),
       still: video ? input.poster! : input.buffer,
       animation: format && { format, data: input.buffer },
+    });
+  } else if (kind === 'pdf') {
+    if (!input.poster) throw new AssetError('pdfUnreadable');
+    row = await writePdfFiles(dataDir, {
+      adventureId: input.adventureId,
+      id,
+      name: cleanName(input.name),
+      data: input.buffer,
+      cover: input.poster,
     });
   } else {
     const file = `${input.adventureId}/${id}.${AUDIO_MIMES[input.mime]}`;
@@ -227,7 +291,9 @@ export async function copyAssetFiles(
   src: AssetRow,
   adventureId: string,
 ): Promise<AssetRow> {
-  const id = withAnimation(newId(16), animationFormat(src.id));
+  const id = isPdfAsset(src.id)
+    ? withPdf(newId(16))
+    : withAnimation(newId(16), animationFormat(src.id));
   fs.mkdirSync(advDir(dataDir, adventureId), { recursive: true });
   const target = async (rel: string, suffix: string) => {
     const file = `${adventureId}/${id}${suffix}${path.extname(rel)}`;
@@ -243,7 +309,11 @@ export async function copyAssetFiles(
     file: await target(src.file, ''),
     thumb: thumb ? await target(thumb, '.thumb') : null,
   };
-  const [from, to] = [animationFile(src), animationFile(row)];
+  // Weitere PDF-Seiten entstehen beim Zeigen neu.
+  const [from, to] =
+    src.kind === 'pdf'
+      ? [pdfPageFile(src, 1), pdfPageFile(row, 1)]
+      : [animationFile(src), animationFile(row)];
   if (from && to && fs.existsSync(assetPath(dataDir, from)))
     await fs.promises.copyFile(assetPath(dataDir, from), assetPath(dataDir, to));
   return row;
@@ -261,12 +331,30 @@ export async function copyAsset(
   return row;
 }
 
+/** Nimmt ein gelöschtes Bild aus den Zufallstabellen. */
+function removeTableImage(db: Db, adventureId: string, assetId: string): void {
+  const tables = db
+    .prepare('SELECT * FROM roll_tables WHERE adventure_id = ? AND instr(images, ?) > 0')
+    .all(adventureId, assetId)
+    .map(toRollTable);
+  for (const t of tables)
+    db.prepare('UPDATE roll_tables SET images = ? WHERE id = ?').run(
+      JSON.stringify(t.images.map((i) => (i === assetId ? null : i))),
+      t.id,
+    );
+}
+
 /** Entfernt eine Datei und alle Verweise darauf. */
 export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
   db.prepare('UPDATE scenes SET map_asset_id = NULL WHERE map_asset_id = ?').run(row.id);
   db.prepare('UPDATE tokens SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE handouts SET asset_id = NULL WHERE asset_id = ?').run(row.id);
   db.prepare('UPDATE characters SET portrait = NULL WHERE portrait = ?').run(row.id);
+  db.prepare('UPDATE messages SET image = NULL WHERE adventure_id = ? AND image = ?').run(
+    row.adventureId,
+    row.id,
+  );
+  removeTableImage(db, row.adventureId, row.id);
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
   if (row.kind === 'audio') {
     const scenes = db
@@ -275,6 +363,7 @@ export function deleteAsset(db: Db, dataDir: string, row: AssetRow): void {
     for (const s of scenes) cleanSceneMood(db, row.adventureId, s.id);
     removeSoundTiles(db, row.adventureId, row.id);
   }
+  if (row.kind === 'pdf') removePdfPages(dataDir, row);
   for (const rel of [row.file, row.thumb, animationFile(row)])
     if (rel) fs.rmSync(assetPath(dataDir, rel), { force: true });
 }

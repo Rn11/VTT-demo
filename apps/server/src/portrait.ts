@@ -51,6 +51,8 @@ const REFERENCES = [
   ['handouts', 'asset_id'],
   ['compendium', 'data'],
   ['encounters', 'groups'],
+  ['roll_tables', 'images'],
+  ['messages', 'image'],
 ] as const;
 
 const inUse = ({ db, rooms, advId }: PortraitCtx, assetId: string): boolean =>

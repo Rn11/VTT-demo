@@ -7,7 +7,9 @@ COPY apps/server/package.json apps/server/
 COPY apps/client/package.json apps/client/
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+# pdf.js steckt fertig im gebauten Client; das Paket samt Node-Zeichenfläche braucht der Server nicht.
+RUN npm run build && npm prune --omit=dev \
+  && rm -rf node_modules/pdfjs-dist node_modules/@napi-rs
 
 FROM node:22-bookworm-slim
 WORKDIR /app
