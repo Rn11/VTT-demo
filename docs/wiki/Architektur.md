@@ -102,6 +102,10 @@ Export/Import, `/api/health`. Login und Beitritt sind über `RateLimiter` (`secu
 - **Bilder** (PNG, JPEG, WebP, GIF, AVIF) gehen durch `processImage`: sharp dreht nach EXIF, verkleinert auf höchstens
   8192 px Kantenlänge (`MAX_IMAGE_EDGE`) und schreibt **WebP** (Qualität 85) plus ein 256-px-Vorschaubild.
   Gespeichert wird als `uploads/<adventureId>/<assetId>.webp` und `….thumb.webp`.
+- **Animierte Bilder** (WebM, MP4, animiertes WebP/GIF): `file` bleibt das Standbild, die bewegte Datei liegt unverändert
+  als `….anim.<format>` daneben (`animationFile`). Das Format steckt in der ID (`…~webm`, `packages/shared/src/animation.ts`),
+  damit Spieler es ohne Dateiliste kennen. Bei Videos liefert der Browser das Standbild als zweite Datei `poster` mit.
+  Auslieferung `?anim=1`; Spieler bekommen sie bei Nebel/tiefer Dunkelheit nie (404). Wiedergabe: `map/AnimationPool.ts`.
 - **Audio** (MP3, OGG, WAV, WebM, M4A, AAC, FLAC) wird unverändert abgelegt; Dateiendung kommt aus einer festen Mime-Tabelle.
 - Andere Typen: `AssetError` → HTTP 400. Größenlimits kommen aus `config.ts` (`maxImageBytes`, `maxAudioBytes`).
 - Ausgeliefert wird über `GET /api/assets/:id` (optional `?thumb=1`), nur wenn der Aufrufer Zugang zum Abenteuer hat

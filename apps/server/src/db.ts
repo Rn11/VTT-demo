@@ -241,6 +241,9 @@ function migrate(db: Db): void {
   ensureColumn(db, 'tokens', 'character_id', 'character_id TEXT');
   ensureColumn(db, 'scenes', 'grid_distance', 'grid_distance REAL NOT NULL DEFAULT 1.5');
   ensureColumn(db, 'scenes', 'grid_unit', "grid_unit TEXT NOT NULL DEFAULT 'm'");
+  // Rasterversatz: bestehende Szenen beginnen wie bisher an der Kartenecke.
+  ensureColumn(db, 'scenes', 'grid_offset_x', 'grid_offset_x REAL NOT NULL DEFAULT 0');
+  ensureColumn(db, 'scenes', 'grid_offset_y', 'grid_offset_y REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'characters', 'items', "items TEXT NOT NULL DEFAULT '[]'");
@@ -252,6 +255,10 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'dark_zones', "dark_zones TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'regions', "regions TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'scenes', 'pins', "pins TEXT NOT NULL DEFAULT '[]'");
+  // Stockwerke (floors.ts): Gebäude und Etage; Figurenhöhe in Feldern.
+  ensureColumn(db, 'scenes', 'building', 'building TEXT');
+  ensureColumn(db, 'scenes', 'floor', 'floor INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'tokens', 'elevation', 'elevation REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'mood', "mood TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');

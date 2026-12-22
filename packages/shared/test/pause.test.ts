@@ -3,7 +3,13 @@ import { haltedByPause } from '../src';
 
 describe('haltedByPause', () => {
   it('hält Bewegung, Türen und Wegstoßen an', () => {
-    for (const type of ['token.move', 'token.moveMany', 'token.undoMove', 'door.toggle'])
+    for (const type of [
+      'token.move',
+      'token.moveMany',
+      'token.undoMove',
+      'token.elevate',
+      'door.toggle',
+    ])
       expect(haltedByPause({ type })).toBe(true);
     expect(haltedByPause({ type: 'combat.maneuver', maneuver: 'shove', mode: 'push' })).toBe(true);
   });

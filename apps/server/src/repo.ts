@@ -137,6 +137,8 @@ export const toScene = (r: Row): Scene => ({
   mapWidth: Number(r.map_width),
   mapHeight: Number(r.map_height),
   gridSize: Number(r.grid_size),
+  gridOffsetX: Number(r.grid_offset_x ?? 0),
+  gridOffsetY: Number(r.grid_offset_y ?? 0),
   gridVisible: Boolean(r.grid_visible),
   gridType: str(r.grid_type ?? 'square') === 'hex' ? 'hex' : 'square',
   gridDistance: Number(r.grid_distance ?? 1.5),
@@ -155,6 +157,7 @@ export const toScene = (r: Row): Scene => ({
   darkZones: parseJson<DarkZone[]>(r.dark_zones, []),
   regions: parseJson<Region[]>(r.regions, []),
   pins: parseJson<Pin[]>(r.pins, []),
+  ...(r.building ? { level: { building: str(r.building), floor: Number(r.floor ?? 0) } } : {}),
   mood: normalizeMood(parseJson<unknown>(r.mood, {})),
   ...areasField(r.areas),
 });
@@ -171,6 +174,7 @@ export const toToken = (r: Row): Token => ({
   x: Number(r.x),
   y: Number(r.y),
   size: Number(r.size),
+  ...(Number(r.elevation ?? 0) ? { elevation: Number(r.elevation) } : {}),
   hidden: Boolean(r.hidden),
   ownerPlayerId: strOrNull(r.owner_player_id),
   hp: numOrNull(r.hp),
@@ -481,6 +485,14 @@ export function getOne<T>(
     .prepare(`SELECT * FROM ${table} WHERE id = ? AND adventure_id = ?`)
     .get(id, adventureId) as Row | undefined;
   return r ? map(r) : null;
+}
+
+export function allScenes(db: Db, adventureId: string): Scene[] {
+  return (
+    db
+      .prepare('SELECT * FROM scenes WHERE adventure_id = ? ORDER BY sort, rowid')
+      .all(adventureId) as Row[]
+  ).map(toScene);
 }
 
 export function getAssetRow(db: Db, id: string): AssetRow | null {

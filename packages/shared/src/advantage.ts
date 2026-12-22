@@ -1,3 +1,4 @@
+import { heightCells } from './height';
 import { applyAdvantage, type Advantage } from './dice';
 import type { Condition } from './types';
 import type { AttackKind } from './range';
@@ -140,10 +141,14 @@ export interface Footprint {
   x: number;
   y: number;
   size: number;
+  /** Höhe in Feldern (fehlt = am Boden). */
+  elevation?: number;
 }
 
 /** Stehen zwei Figuren direkt nebeneinander (Abstand der Ränder höchstens ein halbes Feld)? */
 export function adjacent(a: Footprint, b: Footprint, gridSize: number): boolean {
   const reach = ((a.size + b.size) / 2 + 0.5) * gridSize;
+  // Senkrecht ebenso: höchstens ein halbes Feld Luft über der unteren Figur.
+  if (heightCells(a, b) > 1.5) return false;
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= reach;
 }

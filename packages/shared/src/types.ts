@@ -28,6 +28,7 @@ import type { TokenBuff } from './buffs';
 import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
 import type { Explored } from './explored';
+import type { SceneLevel } from './floors';
 
 export type Role = 'gm' | 'player';
 
@@ -76,7 +77,11 @@ export interface Scene {
   mapAssetId: string | null;
   mapWidth: number;
   mapHeight: number;
+  /** Pixel je Feld, auch krumm (z. B. 69,8). */
   gridSize: number;
+  /** Versatz des Rasters in Kartenpixeln (Quadrat: Feldecke, Hex: Feldmitte), siehe grid.ts. */
+  gridOffsetX: number;
+  gridOffsetY: number;
   gridVisible: boolean;
   /** Quadrat- oder Hex-Raster (Spitze oben). */
   gridType: GridType;
@@ -101,6 +106,8 @@ export interface Scene {
   regions: Region[];
   /** Kartennotizen (siehe pins.ts); Spieler sehen nur aufgedeckte. */
   pins: Pin[];
+  /** Stockwerk eines Gebäudes (siehe floors.ts); fehlt = eigenständig. Spieler sehen es nicht. */
+  level?: SceneLevel;
   /** Ton beim Aktivieren (siehe sceneMood.ts); Spieler sehen ihn nicht. */
   mood: SceneMood;
   /** Bleibende Zauberflächen (siehe areas.ts); Spieler sehen nur offene, ohne Werte. */
@@ -135,6 +142,8 @@ export interface Token {
   y: number;
   /** Größe in Rasterfeldern (1 = ein Feld). */
   size: number;
+  /** Höhe über dem Boden in Rasterfeldern (siehe height.ts); fehlt = am Boden. */
+  elevation?: number;
   hidden: boolean;
   ownerPlayerId: string | null;
   /** Lebenspunkte; null = kein Balken. Bei Spielern null, solange nicht freigegeben. */

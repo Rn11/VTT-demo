@@ -82,6 +82,7 @@ export type MapTool =
   | 'region-poly'
   | 'pin'
   | 'area-place'
+  | 'grid-align'
   | DrawTool
   | 'draw-erase';
 
@@ -148,6 +149,8 @@ export interface GameState {
   tableResult: { tableId: string; index: number; hidden: boolean } | null;
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */
   viewSceneId: string | null;
+  /** Lokal (SL): Stockwerk darunter durchscheinen lassen. */
+  floorGhost: boolean;
   selectedTokenId: string | null;
   /** Lokal: alle ausgewählten Figuren (Umschalt+Klick, Rahmen), enthält `selectedTokenId`. */
   selectedTokenIds: string[];
@@ -166,6 +169,8 @@ export interface GameState {
   drawStyle: DrawStyle;
   /** Pinseldurchmesser für den Nebel in Feldern. */
   fogBrush: number;
+  /** Raster ausrichten: Felder je Seite im aufgezogenen Rahmen. */
+  alignCells: number;
   /** Zuletzt empfangenes Kartensignal; `n` zählt hoch, damit gleiche Pings erkannt werden. */
   ping: {
     from: string;
@@ -204,11 +209,13 @@ export interface GameState {
   /** Mehrere Figuren auswählen (z. B. alle in einer Zauberfläche). */
   selectTokens(ids: string[]): void;
   setSidebarTab(tab: SidebarTab): void;
+  setFloorGhost(on: boolean): void;
   setMapTool(tool: MapTool): void;
   placeArea(draft: AreaDraft): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   setFogBrush(cells: number): void;
+  setAlignCells(cells: number): void;
   setDrawStyle(patch: Partial<DrawStyle>): void;
   setShareRuler(on: boolean): void;
   /** Optimistische Bewegung während des Ziehens. */
@@ -271,6 +278,7 @@ const empty = {
   unseenHandouts: [],
   tableResult: null,
   viewSceneId: null,
+  floorGhost: false,
   selectedTokenId: null,
   selectedTokenIds: [],
   attackCover: 'auto' as CoverChoice,
@@ -282,6 +290,7 @@ const empty = {
   pinOpen: null as PinOpen,
   drawStyle: { color: '#c0392b', width: 4, gmOnly: false } as DrawStyle,
   fogBrush: 2,
+  alignCells: 1,
   ping: null as GameState['ping'],
   stage: null as Stage | null,
   stageDismissed: 0,
@@ -502,11 +511,13 @@ export const useGame = create<GameState>((set, get) => ({
   },
   selectTokens: (ids) => set({ selectedTokenId: ids.at(-1) ?? null, selectedTokenIds: ids }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
+  setFloorGhost: (floorGhost) => set({ floorGhost }),
   setMapTool: (mapTool) => set({ mapTool, areaDraft: null }),
   placeArea: (areaDraft) => set({ areaDraft, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),
   openPin: (pinOpen) => set({ pinOpen }),
   setFogBrush: (fogBrush) => set({ fogBrush }),
+  setAlignCells: (alignCells) => set({ alignCells }),
   setShareRuler: (shareRuler) => set({ shareRuler }),
   setDrawStyle: (patch) => set({ drawStyle: { ...get().drawStyle, ...patch } }),
   moveTokenLocal(id, x, y) {
