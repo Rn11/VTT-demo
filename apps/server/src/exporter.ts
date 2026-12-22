@@ -432,7 +432,7 @@ type RegionIds = Map<string, Map<string, string>>;
 const newRegionIds = (scenes: readonly { id: string; regions?: ImportedRegion[] }[]): RegionIds =>
   new Map(scenes.map((s) => [s.id, new Map((s.regions ?? []).map((r) => [r.id, newId()]))]));
 
-/** Regionen übernehmen: neue IDs, Teleportziele (auch auf andere Stockwerke) und Ton-Dateien umschreiben. */
+/** Regionen übernehmen: neue IDs, Teleportziele (auch in andere Szenen) und Ton-Dateien umschreiben. */
 function importRegions(
   sceneId: string,
   regions: readonly ImportedRegion[],

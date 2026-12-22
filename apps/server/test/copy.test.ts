@@ -135,6 +135,23 @@ describe('Szene kopieren', () => {
     expect(copy.areas ?? []).toEqual([]);
   });
 
+  it('behält Übergänge in andere Szenen, aber keine Treppen im Gebäude', async () => {
+    const { run, g, sceneId } = await setup();
+    const add = async (name: string) =>
+      itemsOf<Scene>([await g.act({ type: 'scene.create', name }, isScene)], 'scene')[0]!.id;
+    const [town, upstairs] = [await add('Stadt'), await add('Oben')];
+    const set = (id: string, regions: Region[], building: string | null) =>
+      srv.db
+        .prepare('UPDATE scenes SET regions = ?, building = ? WHERE id = ?')
+        .run(JSON.stringify(regions), building, id);
+    set(town, [region('tor', 0, null)], null);
+    set(upstairs, [region('treppe', 0, null)], 'haus');
+    set(sceneId, [region('r1', 0, 'tor'), region('r2', 200, 'treppe')], 'haus');
+    const res = await run({ type: 'scene.copy', id: sceneId, name: 'Kopie', npcs: false });
+    const copy = itemsOf<Scene>(res.gm, 'scene')[0]!;
+    expect(copy.regions.map((r) => r.targetId)).toEqual(['tor', null]);
+  });
+
   it('kopiert NSC mit eigenem Bogen, aber keine Figuren der Spieler', async () => {
     const { run, token, sheet, sceneId, alexId, g } = await setup();
     const marga = await token('Marga');

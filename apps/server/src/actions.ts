@@ -147,6 +147,7 @@ import {
   removeArea,
   stillHits,
   turnHitsAt,
+  turnTokens,
   moveArea,
   dropAreas,
   type AreaHit,
@@ -161,6 +162,7 @@ import {
   landOnRegions,
   moveOrigin,
   triggerRegions,
+  turnOnRegions,
   type RegionMessage,
   type TriggerCtx,
 } from './regions';
@@ -475,6 +477,17 @@ function triggerAreas(
   if (list.length) applyAreaHits({ db, rooms, conn: { ...conn, viewer: SERVER_GM }, adv }, list);
 }
 
+/** Zugbeginn: wiederkehrende Fallen unter den Figuren am Zug auslösen. */
+function triggerTurnTraps(db: Db, rooms: Rooms, conn: Conn): void {
+  const adv = getAdventure(db, conn.adventureId);
+  if (!adv) return;
+  const ctx: Ctx = { db, rooms, conn: { ...conn, viewer: SERVER_GM }, adv };
+  for (const t of turnTokens({ db, advId: adv.id, combat: adv.combat })) {
+    const sc = getOne(db, 'scenes', toScene, t.sceneId, adv.id);
+    if (sc) turnOnRegions(regionTriggers(ctx, sc), sc, t);
+  }
+}
+
 /** Zugende: Flächen mit diesem Auslöser treffen, solange der alte Zug noch läuft. */
 function endTurnAreas(ctx: Ctx, combat: Combat): Combat {
   const { db, rooms, adv } = ctx;
@@ -697,8 +710,10 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
-  if (msg.type === 'combat.start' || msg.type === 'combat.next')
+  if (msg.type === 'combat.start' || msg.type === 'combat.next') {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
+    triggerTurnTraps(db, rooms, conn);
+  }
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   if (climber) triggerAreas(db, rooms, conn, (c) => climbHits(c, climber.id, heightOf(climber)));
@@ -1472,12 +1487,11 @@ function runAction(
           turn: adv.combat.active ? combatTurnKey(adv.combat) : null,
           combatantId: counted ? plan.combatant.id : null,
         });
+      // Erst die Strecke speichern: Fallen ändern den Kampfstand (Zustand mit Dauer).
+      const nextCombat = counted ?? dragged;
+      if (nextCombat && nextCombat !== adv.combat) commitCombat(nextCombat);
       if (!msg.drag) enterRegions(ctx, sc, moved, [origin, ...waypoints, to]);
-      if (!plan || !counted) {
-        if (dragged !== adv.combat) saveCombat(db, rooms, advId, dragged);
-        return;
-      }
-      saveCombat(db, rooms, advId, counted);
+      if (!plan || !counted) return;
       // Rückzug: keine Gelegenheitsangriffe bis Zugende.
       if (plan.combatant.disengage) return;
       // Jede Teilstrecke für sich: wer die Reichweite verlässt, provoziert (auch bei Rückkehr).

@@ -356,7 +356,7 @@ export interface AreaHit {
 const turnHits = new Map<string, { turn: string; seen: Set<string> }>();
 
 /** Höchstens einmal je Figur und Zug; außerhalb des Kampfs immer. */
-function firstThisTurn(advId: string, combat: Combat, key: string): boolean {
+export function firstThisTurn(advId: string, combat: Combat, key: string): boolean {
   if (!combat.active) return true;
   const turn = combatTurnKey(combat);
   const known = turnHits.get(advId);
@@ -389,16 +389,20 @@ export function stillHits(ctx: DbCtx, hit: AreaHit): boolean {
   return !!at && at.placed.some((p) => p.area.id === hit.area.id);
 }
 
-/** Zugbeginn bzw. Zugende: Flächen mit diesem Auslöser, in denen die Figuren am Zug stehen. */
-export function turnHitsAt(ctx: DbCtx & { combat: Combat }, trigger: AreaTrigger): AreaHit[] {
+/** Figuren, die gerade am Zug sind (bei Gruppeninitiative alle stehenden Mitglieder). */
+export function turnTokens(ctx: DbCtx & { combat: Combat }): Token[] {
   if (!ctx.combat.active) return [];
-  const tokens = turnMembers(ctx.combat).flatMap((c) => {
+  return turnMembers(ctx.combat).flatMap((c) => {
     const tok = c.tokenId ? getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId) : null;
     // Gefallene Mitglieder einer Gruppe haben keinen Zug.
     if (tok) return c.id !== ctx.combat.currentId && tok.hp === 0 ? [] : [tok];
     return c.characterId ? linkedTokens(ctx.db, ctx.advId, c.characterId) : [];
   });
-  return tokens.flatMap((t) =>
+}
+
+/** Zugbeginn bzw. Zugende: Flächen mit diesem Auslöser, in denen die Figuren am Zug stehen. */
+export function turnHitsAt(ctx: DbCtx & { combat: Combat }, trigger: AreaTrigger): AreaHit[] {
+  return turnTokens(ctx).flatMap((t) =>
     hits(
       ctx,
       t,

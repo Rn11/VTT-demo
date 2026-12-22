@@ -405,8 +405,11 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Flächen und Auren samt Konzentration mit; Flächen von Spielern gehören danach der SL.
 119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
      darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
-120. **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
+120. ✓ **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt
      Zustand mit Dauer, Falle einmalig oder wiederkehrend. (offen aus #87) `RE`
+     Umgesetzt: Ziel in jeder Szene des Abenteuers, Spieler folgt seiner Figur, Ankommende verteilen sich auf freie Felder;
+     Zustand samt Runden und Wiederholung am Zugende; wiederkehrend = Betreten und Zugbeginn. Offen: Schaden der Falle
+     automatisch abziehen, ganze Gruppe auf einmal mitnehmen.
 121. **[+] Zufallstabellen ausbauen:** Bereiche (`1–3`, `4–6`), Untertabellen, eingebettete Würfel („2W6 Goblins“), Einfügen aus
      Text/CSV, Ergebnis mit Bild. (Roll20, Foundry) `TA` `EX`
 122. ✓ **[+] Klangbrett und Ton je Teilgruppe:** Kacheln für Geräusche mit Lautstärke, Farbe und Taste; bei aufgeteilter Gruppe
