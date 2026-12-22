@@ -1,6 +1,7 @@
 import { checkField, combatTurnKey } from '@vtt/shared';
 import { sheetText, t } from '../i18n';
 import { canRollCheck } from './check';
+import { incomingOffers, offerLabel } from './offers';
 import { isOwn } from './ownTurn';
 import { canRollSave } from './save';
 import type { GameState } from './store';
@@ -9,7 +10,7 @@ import type { GameState } from './store';
 export interface Alert {
   /** Eindeutig je Anlass: gleicher Schlüssel = schon gemeldet. */
   key: string;
-  kind: 'turn' | 'roll';
+  kind: 'turn' | 'roll' | 'offer';
   text: string;
   /** Protokolleintrag mit dem Würfelknopf (nur `roll`). */
   messageId?: string;
@@ -44,10 +45,17 @@ function rollAlerts(s: GameState): Alert[] {
   });
 }
 
+const offerAlerts = (s: GameState): Alert[] =>
+  incomingOffers(s).map((o) => ({
+    key: `offer:${o.id}`,
+    kind: 'offer',
+    text: t('alertOffer', { from: s.characters[o.fromId]?.name ?? '?', item: offerLabel(o) }),
+  }));
+
 /** Offene Anlässe für diesen Spieler. SL, Zuschauer und Spieleransicht bekommen keine. */
 export function openAlerts(s: GameState): Alert[] {
   if (s.me?.role !== 'player' || s.me.spectator || s.me.preview) return [];
-  return [...turnAlert(s), ...rollAlerts(s)];
+  return [...turnAlert(s), ...rollAlerts(s), ...offerAlerts(s)];
 }
 
 /** Kann sich an den offenen Anlässen etwas geändert haben? Spart das Durchsuchen des Protokolls. */
@@ -55,5 +63,6 @@ export const alertsTouched = (prev: GameState, next: GameState): boolean =>
   prev.me !== next.me ||
   prev.combat !== next.combat ||
   prev.messages !== next.messages ||
+  prev.offers !== next.offers ||
   prev.characters !== next.characters ||
   prev.tokens !== next.tokens;

@@ -426,6 +426,10 @@ Truhen, Säcke und Besiegte mit Münzen und Gegenständen, aus denen die Spieler
 2. Name, Symbol, Münzen und Gegenstände eintragen, **Speichern**.
 3. **Für Spieler** bestimmt, was sie sehen: **verborgen** (nichts), **verschlossen** (nur den Behälter), **freigegeben** (Inhalt, sie dürfen nehmen).
 
+Werte aus dem Bogen (Waffe, Rüstung, Magie, Zauber) bleiben an der Beute und landen beim Finder.
+
+Mit 🎁 im Bogen gibst du Gegenstände direkt an Charaktere oder die Gruppe, auch von einem NSC (sein Name bleibt geheim).
+
 Freigegebene Beute verteilst du auch selbst: Ziel wählen (Charakter oder **Gruppe**), dann **Nehmen** oder **Alles nehmen**.
 Jede Entnahme steht im Protokoll. Ziehen verschiebt die Beute, sie liegt über dem Nebel. Strg+Z ändert sie nicht, damit
 Genommenes nicht doppelt zurückkommt. Nimmt jemand etwas, während du bearbeitest, weist das Fenster darauf hin; **Neu laden** holt den aktuellen Inhalt.

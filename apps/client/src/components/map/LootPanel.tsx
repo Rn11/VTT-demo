@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   LOOT_ICONS,
   LOOT_ITEMS_MAX,
+  LOOT_NOTE_MAX,
   LOOT_STATES,
   LOOT_TITLE_MAX,
   PARTY_COINS_MAX,
   PARTY_ITEM_NAME_MAX,
-  PARTY_ITEM_NOTE_MAX,
   PARTY_QTY_MAX,
   PARTY_TARGET,
   lootIsEmpty,
@@ -323,7 +323,7 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
             className="note"
             aria-label={t('partyItemNote')}
             placeholder={t('partyItemNote')}
-            maxLength={PARTY_ITEM_NOTE_MAX}
+            maxLength={LOOT_NOTE_MAX}
             value={r.note}
             onChange={(e) => patchRow(r.key, { note: e.target.value })}
           />

@@ -9,6 +9,7 @@ import type { SceneProp } from './props';
 import type { SceneLight } from './lights';
 import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
+import type { ItemOffer } from './offers';
 import type { Session } from './schedule';
 import type { SessionPoll } from './sessionPoll';
 import type { MacroBar } from './macros';
@@ -554,6 +555,8 @@ export interface Snapshot {
   calendar: CalendarData | null;
   /** Gruppenkasse und Gruppeninventar (alle sehen sie). */
   party: PartyStash;
+  /** Offene Angebote (nur eigene, als Geber oder Empfänger). */
+  offers: ItemOffer[];
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
   schedule: Session | null;
   /** Laufende Terminabstimmung. */
@@ -623,6 +626,8 @@ export type ServerMessage =
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }
+  /** Offene Angebote des Empfängers. */
+  | { type: 'offers'; state: ItemOffer[] }
   | { type: 'schedule'; state: Session | null }
   | { type: 'schedule.poll'; state: SessionPoll | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */
