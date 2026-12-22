@@ -157,6 +157,12 @@ const RECIPES: Record<SfxKind, (ctx: Ctx, out: AudioNode, t: number, strength: n
       }),
     );
   },
+  alert(ctx, out, t) {
+    // Zwei Töne aufwärts: „du bist gemeint“, unterscheidbar von der Zugglocke.
+    [12, 16].forEach((s, i) =>
+      tone(ctx, out, { t: t + i * 0.14, freq: NOTE(s), type: 'triangle', peak: 0.2, decay: 0.35 }),
+    );
+  },
   turn(ctx, out, t) {
     // Kleine Glocke: Grundton plus unharmonische Obertöne.
     for (const [mul, peak] of [

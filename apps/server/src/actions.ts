@@ -162,7 +162,9 @@ import {
   type AreaHit,
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
+import { handleOffer, refreshOffers, type OfferMessage } from './offers';
 import { handleProp, type PropMessage } from './props';
+import { handleLight, type LightMessage } from './lights';
 import { handleCalendar, type CalendarMessage } from './calendar';
 import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
@@ -1103,9 +1105,20 @@ function runAction(
     return;
   }
 
+  if (msg.type.startsWith('light.')) {
+    handleLight({ db, rooms, advId, viewer: conn.viewer }, msg as LightMessage);
+    return;
+  }
+
   if (msg.type.startsWith('loot.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleLoot({ db, rooms, advId, viewer: conn.viewer, post }, msg as LootMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('item.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleOffer({ db, rooms, advId, viewer: conn.viewer, post }, msg as OfferMessage);
     return;
   }
 
@@ -2001,6 +2014,7 @@ function runAction(
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
+      if (c.ownerPlayerId !== after.ownerPlayerId) refreshOffers({ db, rooms, advId });
       announceLuck(conditionCtxOf(ctx), c, after);
       if (
         msg.conditions ||
@@ -2111,6 +2125,7 @@ function runAction(
       for (const t of linked) rooms.broadcastEntity(advId, 'token', token(t.id));
       db.prepare('DELETE FROM characters WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'character', msg.id);
+      refreshOffers({ db, rooms, advId });
       releasePortrait({ db, rooms, advId }, portrait);
       return;
     }
@@ -2201,6 +2216,7 @@ function runAction(
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
       dropAnswer({ db, rooms, advId }, pid);
+      refreshOffers({ db, rooms, advId });
       refreshSceneAudio({ db, rooms, advId });
       rooms.closeWhere(
         advId,

@@ -65,6 +65,7 @@ import { LootLayer } from './map/LootLayer';
 import { LootPanel } from './map/LootPanel';
 import { PropLayer } from './map/PropLayer';
 import { PropTool } from './map/PropTool';
+import { LightTool } from './map/LightTool';
 import { PinLayer } from './map/PinLayer';
 import { PinBulkBar } from './map/PinBulkBar';
 import { PinPanel } from './map/PinPanel';
@@ -216,6 +217,8 @@ class MapRenderer {
   /** Objekte unter den Figuren und ihr Werkzeug (SL). */
   private props = new PropLayer();
   private propTool = new PropTool(this.props);
+  /** Marken der festen Lichter und ihr Werkzeug (SL). */
+  private lightTool = new LightTool();
   /** Objekt mit zweitem Bild, auf das die SL gerade drückt: Loslassen ohne Ziehen wechselt es. */
   private propTap: { id: string; x: number; y: number } | null = null;
   private propTimer: ReturnType<typeof setTimeout> | undefined;
@@ -316,6 +319,7 @@ class MapRenderer {
       this.doors.root,
       this.measureLayer.root,
       this.propTool.root,
+      this.lightTool.root,
       this.loot.root,
       this.pins.root,
       this.lasso.root,
@@ -357,6 +361,7 @@ class MapRenderer {
     let busy = false;
     const zoom = this.world.scale.x;
     this.propTool.rescale(zoom);
+    this.lightTool.rescale(zoom);
     for (const v of this.tokens.values()) {
       v.setZoom(zoom);
       busy = v.tick(now, ticker.deltaMS) || busy;
@@ -430,7 +435,7 @@ class MapRenderer {
     return this.trail.tick(now);
   }
 
-  /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen). */
+  /** Lichtquellen folgen den sichtbaren Figuren (auch beim Gleiten und Ziehen), dazu feste Lichter. */
   private updateLighting(now: number, dtMs: number): boolean {
     const s = this.state;
     const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
@@ -466,6 +471,19 @@ class MapRenderer {
             bright: (reach * scene.gridSize + half) / 2,
             sightOnly: true,
           });
+      }
+    if (scene.darkness > 0)
+      for (const l of scene.lights) {
+        const id = `fixed:${l.id}`;
+        const lit = l.on && !inDarkZone(scene, l.x, l.y);
+        const target = lit ? l.radius * scene.gridSize : 0;
+        const step = stepLight(this.litShown.get(id), target, dtMs, reduced);
+        shown.set(id, step.shown);
+        fading ||= step.busy;
+        if (step.shown > 0) {
+          const { x, y } = this.lightTool.placeOf(l);
+          lights.push({ id, x, y, bright: step.shown, color: l.color, steady: !l.flicker });
+        }
       }
     this.litShown = shown;
     const viewers: Viewer[] = [];
@@ -530,6 +548,7 @@ class MapRenderer {
     this.syncBelow(s, scene);
     this.props.sync(scene.props ?? []);
     this.propTool.sync(s, scene, this.world.scale.x);
+    this.lightTool.sync(s, scene, this.world.scale.x);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.prefab.sync(s, scene);
@@ -569,6 +588,7 @@ class MapRenderer {
       s.mapTool === 'area-place' ||
       s.mapTool === 'grid-align' ||
       s.mapTool === 'prop' ||
+      s.mapTool === 'light' ||
       isPrefabTool(s.mapTool) ||
       isDrawTool(s.mapTool);
     const passive = blocking || s.mapTool === 'pin' || s.mapTool === 'loot' ? 'none' : 'passive';
@@ -659,6 +679,7 @@ class MapRenderer {
     this.loot.clear();
     this.props.clear();
     this.propTool.sync(null, null, 1);
+    this.lightTool.sync(null, null, 1);
     this.propTap = null;
     this.fogEditor.cancel();
     this.walls.cancel();
@@ -860,6 +881,11 @@ class MapRenderer {
     }
     if (e.button === 0 && this.propTool.down(this.world.toLocal(e.global), this.world.scale.x))
       return;
+    if (
+      e.button === 0 &&
+      this.lightTool.down(this.world.toLocal(e.global), this.world.scale.x, e.global)
+    )
+      return;
     if (e.button === 0 && tool === 'grid-align') {
       this.align.down(this.world.toLocal(e.global));
       return;
@@ -986,6 +1012,7 @@ class MapRenderer {
     const tap = this.propTap;
     if (tap && distance(tap, e.global) >= DRAG_MIN_PX) this.propTap = null;
     if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x)) return;
+    if (this.lightTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
     if (this.alignMove(this.world.toLocal(e.global))) return;
     if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.prefab.move(this.world.toLocal(e.global), this.world.scale.x)) return;
@@ -1256,6 +1283,7 @@ class MapRenderer {
     this.finishLasso();
     this.prefab.up(this.world.scale.x);
     this.propTool.up();
+    this.lightTool.up();
     this.finishPropTap();
     this.finishAlign();
     this.finishArea();
@@ -1508,8 +1536,8 @@ class MapRenderer {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
-    if (tool === 'prop') {
-      if (this.propTool.key(e.key)) e.preventDefault();
+    if (tool === 'prop' || tool === 'light') {
+      if ((tool === 'prop' ? this.propTool : this.lightTool).key(e.key)) e.preventDefault();
       else if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -1555,6 +1583,7 @@ class MapRenderer {
     this.lasso.cancel();
     this.prefab.cancel();
     this.propTool.cancel();
+    this.lightTool.cancel();
     this.propTap = null;
     this.align.cancel();
     this.placer.reset();
@@ -1686,6 +1715,7 @@ class MapRenderer {
     this.loot.destroy();
     this.props.destroy();
     this.propTool.destroy();
+    this.lightTool.destroy();
     this.weather.destroy();
     this.motes.destroy();
     const c = this.app.canvas;
@@ -1780,6 +1810,7 @@ function hintFor(
   if (tool === 'pin') return t('pinHint');
   if (tool === 'loot') return t('lootHint');
   if (tool === 'prop') return t('propHint');
+  if (tool === 'light') return t('lightHint');
   if (tool === 'grid-align') return t('gridAlignHint');
   if (tool === 'prefab-frame') return t('prefabFrameHint');
   if (tool === 'prefab-place') return t('prefabPlaceHint');

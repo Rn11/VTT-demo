@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { PROPS_MAX } from './props';
+import { SCENE_LIGHTS_MAX } from './lights';
 import { REGIONS_MAX } from './regions';
 import { snapToGrid, type Grid } from './grid';
 import { TOKEN_GROUP_MAX } from './tokenGroup';
 import type { Character, DrawingKind, Token } from './types';
 
 /**
- * Bausteine (wie Owlbear Prefabs): Figuren samt Licht und Bogen, Zeichnungen, Regionen und Objekte eines
- * Kartenausschnitts als Vorlage. Nur die Spielleitung kennt sie. Der Inhalt bleibt auf dem Server
+ * Bausteine (wie Owlbear Prefabs): Figuren samt Licht und Bogen, Zeichnungen, Regionen, Objekte und feste
+ * Lichter eines  * Kartenausschnitts als Vorlage. Nur die Spielleitung kennt sie. Der Inhalt bleibt auf dem Server
  * (server/prefabs.ts), der Client bekommt Anzahlen und Umriss.
  */
 export interface Prefab {
@@ -17,6 +18,7 @@ export interface Prefab {
   drawings: number;
   regions: number;
   props: number;
+  lights: number;
   box: PrefabBox;
 }
 
@@ -48,6 +50,7 @@ export const prefabMessages = [
     regionIds: z.array(id).max(REGIONS_MAX),
     /** Fehlt bei Tabs, die vor einem Update geöffnet wurden. */
     propIds: z.array(id).max(PROPS_MAX).default([]),
+    lightIds: z.array(id).max(SCENE_LIGHTS_MAX).default([]),
   }),
   z.object({ type: z.literal('prefab.rename'), id, name }),
   z.object({ type: z.literal('prefab.delete'), id }),

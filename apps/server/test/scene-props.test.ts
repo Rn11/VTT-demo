@@ -187,6 +187,7 @@ describe('Objekte auf der Karte', () => {
       drawingIds: [],
       regionIds: [],
       propIds: [prop.id],
+      lightIds: [],
     });
     const prefab = itemsOf<Prefab>(saved.gm, 'prefab')[0]!;
     expect(prefab).toMatchObject({ props: 1, box: { w: 2, h: 1 } });

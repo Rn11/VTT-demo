@@ -3,6 +3,7 @@ import type {
   CheckResult,
   CheckTarget,
   Adventure,
+  Character,
   Combat,
   Combatant,
   EntityKind,
@@ -31,7 +32,10 @@ import {
   publicDarkZone,
   playerRegions,
   playerLoot,
+  offersFor,
+  type ItemOffer,
   playerProps,
+  playerLights,
   playerPins,
   playerDoors,
   playerWalls,
@@ -234,6 +238,8 @@ export function visibleEntity<K extends EntityKind>(
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
       // Objekte: verborgene fehlen, ebenso solche ganz im Nebel oder im Dunkeln.
       const props = playerProps(sc.props ?? [], sight?.seesProp);
+      // Ohne Sicht (vorbereitete Szene) gibt es keine Lichter.
+      const lights = sight ? playerLights(sc.lights ?? [], sight.seesLight) : [];
       if (!sight)
         return {
           ...sc,
@@ -242,6 +248,7 @@ export function visibleEntity<K extends EntityKind>(
           pins,
           loot,
           props,
+          lights,
           areas,
           mood,
           walls,
@@ -254,6 +261,7 @@ export function visibleEntity<K extends EntityKind>(
         pins,
         loot,
         props,
+        lights,
         mood,
         areas,
         walls: sight.walls(walls),
@@ -583,12 +591,26 @@ export function buildSnapshot(
         : calendarForPlayer(data.adventure.calendar, data.adventure.time.shown),
     // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.
     party: data.adventure.party,
+    offers: visibleOffers(viewer, data.adventure.offers, data.characters),
     // Termin und Antworten: alle am Tisch sehen dasselbe.
     schedule: data.adventure.schedule,
     sessionPoll: data.adventure.sessionPoll,
     online,
     serverTime: now,
   };
+}
+
+/** Angebote gehen nur Geber und Empfänger etwas an; die SL gibt direkt und braucht keine. */
+export function visibleOffers(
+  viewer: Viewer,
+  offers: readonly ItemOffer[],
+  characters: readonly Pick<Character, 'id' | 'ownerPlayerId'>[],
+): ItemOffer[] {
+  if (viewer.role === 'gm') return [];
+  const owners = new Map(characters.map((c) => [c.id, c.ownerPlayerId]));
+  // Fehlt einer der beiden (gelöscht, jetzt NSC), gilt das Angebot nicht mehr.
+  const open = offers.filter((o) => owners.get(o.fromId) && owners.get(o.toId));
+  return offersFor(open, viewer.playerId, (id) => owners.get(id) ?? null);
 }
 
 /** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */

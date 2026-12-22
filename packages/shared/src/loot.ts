@@ -3,13 +3,13 @@ import type { Character } from './types';
 import {
   PARTY_COINS_MAX,
   PARTY_ITEM_NAME_MAX,
-  PARTY_ITEM_NOTE_MAX,
   PARTY_QTY_MAX,
   coinField,
   partyItemSchema,
   type PartyItem,
 } from './party';
 import { sheetCount } from './rewards';
+import { itemStats, statsField } from './sheet-item';
 
 /**
  * Beute auf der Karte (Owlbear „Loot!“): Truhe, Sack oder besiegter NSC mit Münzen und
@@ -27,6 +27,8 @@ export type LootState = (typeof LOOT_STATES)[number];
 export const LOOT_MAX = 100;
 export const LOOT_ITEMS_MAX = 50;
 export const LOOT_TITLE_MAX = 60;
+/** Kürzer als im Bogen: Die ganze Beute muss in eine Nachricht passen. */
+export const LOOT_NOTE_MAX = 300;
 
 export interface LootPile {
   id: string;
@@ -117,7 +119,8 @@ export function lootFromSheet(
       .map((it) => ({
         name: it.name.trim().slice(0, PARTY_ITEM_NAME_MAX).trim(),
         qty: Math.max(1, Math.min(PARTY_QTY_MAX, Math.trunc(it.qty))),
-        note: it.note.trim().slice(0, PARTY_ITEM_NOTE_MAX).trim(),
+        note: it.note.trim().slice(0, LOOT_NOTE_MAX).trim(),
+        ...statsField(itemStats(it)),
       })),
   };
 }

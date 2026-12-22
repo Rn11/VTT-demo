@@ -46,10 +46,12 @@ import type {
   Pin,
   LootPile,
   SceneProp,
+  SceneLight,
   CompendiumEntry,
   CompendiumData,
   GameTime,
   PartyStash,
+  ItemOffer,
   Session,
   SessionPoll,
   OwnRights,
@@ -71,6 +73,7 @@ import {
   tokenBurnSchema,
   type TokenBurn,
   normalizeMood,
+  normalizeOffers,
   normalizeParty,
   normalizeSession,
   normalizeSessionPoll,
@@ -111,6 +114,7 @@ export interface AdventureRow {
   time: GameTime;
   calendar: CalendarData;
   party: PartyStash;
+  offers: ItemOffer[];
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
   rights: PlayerRights;
@@ -131,6 +135,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     calendar: normalizeCalendar(parseJson<unknown>(r.calendar, null)),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
+    offers: normalizeOffers(parseJson<unknown>(r.item_offers, [])),
     schedule: upcomingSession(normalizeSession(parseJson<unknown>(r.schedule, null)), Date.now()),
     sessionPoll: normalizeSessionPoll(parseJson<unknown>(r.session_poll, null)),
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
@@ -194,6 +199,7 @@ export const toScene = (r: Row): Scene => ({
   pins: parseJson<Pin[]>(r.pins, []).map((p) => ({ ...p, handoutId: p.handoutId ?? null })),
   loot: parseJson<LootPile[]>(r.loot, []),
   props: parseJson<SceneProp[]>(r.props, []),
+  lights: parseJson<SceneLight[]>(r.lights, []),
   ...(r.building ? { level: { building: str(r.building), floor: Number(r.floor ?? 0) } } : {}),
   mood: normalizeMood(parseJson<unknown>(r.mood, {})),
   ...areasField(r.areas),
@@ -337,10 +343,9 @@ export const toEncounter = (r: Row): Encounter => ({
 
 /** Baustein für Clients: nur Anzahlen und Umriss, nie der Inhalt. */
 export const toPrefab = (r: Row): Prefab => {
-  const data = parseJson<Partial<Record<'tokens' | 'drawings' | 'regions' | 'props', unknown[]>>>(
-    r.data,
-    {},
-  );
+  const data = parseJson<
+    Partial<Record<'tokens' | 'drawings' | 'regions' | 'props' | 'lights', unknown[]>>
+  >(r.data, {});
   const { box } = parseJson<Partial<Pick<Prefab, 'box'>>>(r.data, {});
   return {
     id: str(r.id),
@@ -349,6 +354,7 @@ export const toPrefab = (r: Row): Prefab => {
     drawings: data.drawings?.length ?? 0,
     regions: data.regions?.length ?? 0,
     props: data.props?.length ?? 0,
+    lights: data.lights?.length ?? 0,
     box: box ?? { x: 0, y: 0, w: 0, h: 0 },
   };
 };

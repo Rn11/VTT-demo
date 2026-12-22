@@ -39,6 +39,7 @@ const ENTITIES = {
   reinforcement: ['Verstärkung', 'Reinforcements'],
   prefab: ['Baustein', 'Prefab'],
   prop: ['Objekt', 'Object'],
+  light: ['Licht', 'Light'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -211,6 +212,7 @@ const TEXTS = {
   tooManyPins: ['Zu viele Notizen auf dieser Karte.', 'Too many notes on this map.'],
   tooManyLoot: ['Zu viel Beute auf dieser Karte.', 'Too much loot on this map.'],
   tooManyProps: ['Zu viele Objekte auf dieser Karte.', 'Too many objects on this map.'],
+  tooManySceneLights: ['Zu viele Lichter auf dieser Karte.', 'Too many lights on this map.'],
   lootClosed: ['Noch nicht freigegeben.', 'Not released yet.'],
   lootGone: ['Das ist schon weg.', 'That is already gone.'],
   lootChanged: [
@@ -325,6 +327,9 @@ const TEXTS = {
   ],
   rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
+  itemGone: ['Der Gegenstand ist nicht mehr da.', 'That item is no longer there.'],
+  offerGone: ['Das Angebot gilt nicht mehr.', 'That offer is no longer valid.'],
+  tooManyOffers: ['Zu viele offene Angebote.', 'Too many open offers.'],
   partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
   partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
   partyNoMembers: [

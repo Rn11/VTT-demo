@@ -12,7 +12,7 @@ import {
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
-import { isOwn } from './CombatPanel';
+import { isOwn } from '../lib/ownTurn';
 import { GroupFocus } from './CombatGroup';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';

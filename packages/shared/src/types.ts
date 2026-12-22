@@ -6,8 +6,10 @@ import type { Region } from './regions';
 import type { Pin } from './pins';
 import type { LootPile } from './loot';
 import type { SceneProp } from './props';
+import type { SceneLight } from './lights';
 import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
+import type { ItemOffer } from './offers';
 import type { Session } from './schedule';
 import type { SessionPoll } from './sessionPoll';
 import type { MacroBar } from './macros';
@@ -122,6 +124,8 @@ export interface Scene {
   loot: LootPile[];
   /** Objekte unter den Figuren (siehe props.ts); Spieler sehen nur sichtbare. */
   props: SceneProp[];
+  /** Feste Lichtquellen (siehe lights.ts); Spieler sehen nur brennende, deren Schein sie sehen. */
+  lights: SceneLight[];
   /** Stockwerk eines Gebäudes (siehe floors.ts); fehlt = eigenständig. Spieler sehen es nicht. */
   level?: SceneLevel;
   /** Ton beim Aktivieren (siehe sceneMood.ts); Spieler sehen ihn nicht. */
@@ -551,6 +555,8 @@ export interface Snapshot {
   calendar: CalendarData | null;
   /** Gruppenkasse und Gruppeninventar (alle sehen sie). */
   party: PartyStash;
+  /** Offene Angebote (nur eigene, als Geber oder Empfänger). */
+  offers: ItemOffer[];
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
   schedule: Session | null;
   /** Laufende Terminabstimmung. */
@@ -620,6 +626,8 @@ export type ServerMessage =
   /** Bühne: gezeigtes Bild (null = geschlossen). */
   | { type: 'stage'; stage: Stage | null }
   | { type: 'party'; state: PartyStash }
+  /** Offene Angebote des Empfängers. */
+  | { type: 'offers'; state: ItemOffer[] }
   | { type: 'schedule'; state: Session | null }
   | { type: 'schedule.poll'; state: SessionPoll | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */

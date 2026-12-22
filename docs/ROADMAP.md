@@ -518,9 +518,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 138. ✓ **[+] Mehr Monster im Kompendium:** 303 SRD-5.1-Monster (265 neu): alle bis HG 10 und die häufigsten darüber, mit
      Angriffen, Zusatzwirkungen, Mehrfachangriff, Odem, legendären Aktionen, Sinnen und Abwehr, deutsch und englisch;
      Filter nach Art und HG; Porträts aus den vorhandenen Motiven. (Roll20, Foundry) `KO`
-139. **[+] Feste Lichtquellen:** Licht ohne Figur auf der Karte (Kerze, Wandfackel, Kamin, Mondstrahl): Radius, Farbe, an/aus,
+139. ✓ **[+] Feste Lichtquellen:** Licht ohne Figur auf der Karte (Kerze, Wandfackel, Kamin, Mondstrahl): Radius, Farbe, an/aus,
      dezentes Flackern; zählt für Sicht und Lichtregeln. Ersetzt die Lichtfiguren
      des Universal-VTT-Imports, Fackeln aus dem Baukasten leuchten. Nach #129. (Foundry, Roll20 Lighting) `KA` `SI`
+     Umgesetzt: Werkzeug „Lichter“ der SL, auch in Bausteinen, Kopien und Export. Offen: Höhe je Licht, Lichtkegel, Spieler
+     löschen oder entzünden selbst.
 140. **[+] Was Spieler über Gegner wissen:** statt LP-Zahlen auf Wunsch nur „unverletzt / angeschlagen / schwer verletzt“; SL gibt
      Bild, Name, RK oder Abwehr eines Monsters einzeln frei, bis dahin „Unbekannt“. (D&D Beyond Monster Reveals, Owlbear Token
      Anonymizer, Foundry Health Estimate) `FI` `SI`
@@ -528,10 +530,14 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Initiative 20, Begegnung in Wellen (Verstärkung ab Runde X). (Fantasy Grounds, Foundry) `KF`
      Umgesetzt: Verzögern hinter den Nächsten (Schalter der SL), „Hort“ als eigener Platz bei 20 mit Aktionen aus dem Bogen,
      Begegnungsgruppen „ab Runde X“ treffen von selbst ein.
-142. **[+] Als App auf dem Handy:** auf den Startbildschirm legen, Vollbild, Bildschirm bleibt an, Hinweis „Du bist am Zug“ und
+142. ✓ **[+] Als App auf dem Handy:** auf den Startbildschirm legen, Vollbild, Bildschirm bleibt an, Hinweis „Du bist am Zug“ und
      „Probe offen“ mit Ton/Vibration oder Browser-Meldung, solange der Tisch offen ist. Kein Push-Dienst. (Roll20 Companion) `OB`
-143. **[+] Gegenstände weitergeben:** aus dem eigenen Bogen an einen anderen Charakter oder die Gruppe geben, Empfänger nimmt an;
+     Umgesetzt: Manifest und Symbole, Schalter je Gerät im Menü „Mehr“; Hinweise auch bei offenem Rettungswurf. Bildschirm und
+     Meldungen brauchen https. Offen: legt das Handy den Tisch schlafen, kommt der Hinweis erst beim Zurückkehren.
+143. ✓ **[+] Gegenstände weitergeben:** aus dem eigenen Bogen an einen anderen Charakter oder die Gruppe geben, Empfänger nimmt an;
      Waffen-, Rüstungs- und Zauberwerte wandern mit, auch bei Beute. (offen aus #115, Foundry Item Piles) `GR` `BO`
+     Umgesetzt: 🎁 am Gegenstand; an Gruppe und eigene Charaktere sofort, sonst als Angebot. Die SL gibt direkt. Offen: Tausch
+     gegen Münzen, Kompendium-Einträge direkt in die Beute.
 144. **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
      Tipp auf einen Zustand erklärt ihn. Eigene Texte bzw. SRD. (Owlbear DM Screen) `LI`
 145. **[+] Verweise in Texten:** `[[Name]]` springt zu Szene, Handout, Bogen, Tabelle oder Kompendium, `[[2W6+3]]` wird zum

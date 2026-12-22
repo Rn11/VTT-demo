@@ -22,7 +22,8 @@ export type SfxKind =
   | 'conceal'
   | 'click'
   | 'door'
-  | 'spell';
+  | 'spell'
+  | 'alert';
 
 /** Ausschnitt des Spielzustands, aus dem Geräusche abgeleitet werden. */
 export interface SfxView {

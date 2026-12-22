@@ -2,6 +2,7 @@ import {
   LOOT_MAX,
   PARTY_TARGET,
   lootIsEmpty,
+  statsField,
   takePartyItem,
   type ClientMessage,
   type LootPile,
@@ -10,7 +11,7 @@ import {
 } from '@vtt/shared';
 import { newId } from './db';
 import { getOne, toScene } from './repo';
-import { ActionError, type NewMessage } from './actions';
+import { ActionError, checkQuickRolls, type NewMessage } from './actions';
 import {
   commitParty,
   loadParty,
@@ -44,6 +45,11 @@ function saveLoot(ctx: PartyCtx, s: Scene, loot: LootPile[]): void {
 const swap = (loot: readonly LootPile[], pile: LootPile): LootPile[] =>
   loot.map((p) => (p.id === pile.id ? pile : p));
 
+/** Würfe an Gegenständen müssen gültig sein, sonst nimmt der Bogen sie später nicht. */
+function checkStats(label: string, stats: PartyItem['stats']): void {
+  if (stats?.roll) checkQuickRolls([{ label, expression: stats.roll }]);
+}
+
 function savePile(ctx: PartyCtx, s: Scene, input: SaveMessage['pile']): void {
   const known = input.id ? s.loot.find((p) => p.id === input.id) : undefined;
   if (input.id && !known) throw new ActionError('notFound', { what: 'loot' });
@@ -54,7 +60,8 @@ function savePile(ctx: PartyCtx, s: Scene, input: SaveMessage['pile']): void {
   const items = input.items.map((it): PartyItem => {
     const id = it.id && !seen.has(it.id) ? it.id : newId();
     seen.add(id);
-    return { id, name: it.name, qty: it.qty, note: it.note };
+    checkStats(it.name, it.stats);
+    return { id, name: it.name, qty: it.qty, note: it.note, ...statsField(it.stats) };
   });
   const pile: LootPile = {
     ...input,
@@ -112,7 +119,7 @@ function take(ctx: PartyCtx, s: Scene | null, msg: TakeMessage): void {
     name = c.name;
     const paid: Sheet = coins > 0 ? sheetCoins(c, c, coins) : c;
     const sheet = items.reduce<Sheet>(
-      (acc, it) => ({ ...acc, items: stackItem(acc.items, it.name, it.qty, it.note) }),
+      (acc, it) => ({ ...acc, items: stackItem(acc.items, it) }),
       paid,
     );
     commitParty(ctx, null, new Map([[c.id, sheet]]), () => writeLoot(ctx, scene, loot));
