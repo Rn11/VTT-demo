@@ -23,7 +23,7 @@ Die Bibliothek („Aus anderen Abenteuern“, Schlüssel `library`) holt Dateien
 Bilder (Karten, Figuren, Handouts):
 
 - Erlaubt: PNG, JPG, WebP, GIF. Im Code zusätzlich AVIF.
-- Animiert für Karten und Figuren: WebM, MP4 (max. 60 MB), WebP, GIF. Daneben wird ein Standbild gespeichert.
+- Animiert für Karten, Figuren, Handouts und Bühne: WebM, MP4 (max. 60 MB), WebP, GIF. Daneben wird ein Standbild gespeichert.
 - Bilder max. 30 MB (README).
 - PDF für Handouts und die Bühne (max. 60 MB); nicht als Karte oder Figur nutzbar. Mit Passwort geschützte PDFs gehen nicht.
 - Wird in WebP umgewandelt, max. 8192 px Kantenlänge. Vorschau 256 px.

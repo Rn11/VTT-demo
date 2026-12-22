@@ -79,6 +79,7 @@ export * from './chargen-sd';
 export * from './exhaustion';
 export * from './legendary';
 export * from './summons';
+export * from './forms';
 export * from './prep-flags';
 export * from './prepare';
 export * from './domain-spells';

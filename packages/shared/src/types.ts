@@ -33,6 +33,7 @@ import type { ActionCost } from './economy';
 import type { TokenBuff } from './buffs';
 import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
+import type { CharacterForm } from './forms';
 import type { Explored } from './explored';
 import type { Below } from './openings';
 import type { SceneLevel } from './floors';
@@ -378,6 +379,8 @@ export interface Character {
   ownerPlayerId: string | null;
   /** Begleiter (Tiergefährte): Bogen, an dem er hängt; fehlt = eigenständig. */
   companionOf?: string;
+  /** Angenommene Gestalt (Tiergestalt, Verwandlung), siehe forms.ts; fehlt = eigene Gestalt. */
+  form?: CharacterForm;
   /** Eigenes Porträt (Bild-ID); fehlt = keins. */
   portrait?: string;
 }

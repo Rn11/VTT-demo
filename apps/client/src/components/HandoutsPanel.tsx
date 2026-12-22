@@ -10,6 +10,7 @@ import { FormattedText } from './FormattedText';
 import { FolderField, FolderList } from './Folders';
 import { useReveal } from '../lib/reveal';
 import { ImagePicker, Modal, Section, confirmDelete } from './ui';
+import { AssetImage } from './MovingImage';
 import { StageDialog } from './StageDialog';
 
 /** Betrachter samt pdf.js erst laden, wenn jemand eine PDF öffnet. */
@@ -23,11 +24,7 @@ function HandoutView({ h }: { h: Handout }) {
           <PdfViewer key={h.assetId} assetId={h.assetId} title={h.title} />
         </Suspense>
       )}
-      {h.assetId && !isPdfAsset(h.assetId) && (
-        <a href={assetUrl(h.assetId)} target="_blank" rel="noreferrer">
-          <img src={assetUrl(h.assetId)} alt={h.title} />
-        </a>
-      )}
+      {h.assetId && !isPdfAsset(h.assetId) && <AssetImage assetId={h.assetId} alt={h.title} link />}
       {h.body && <FormattedText text={h.body} />}
     </div>
   );

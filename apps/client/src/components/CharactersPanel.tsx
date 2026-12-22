@@ -29,6 +29,7 @@ import { Icon } from './Icon';
 import { PortraitThumb, SheetPortrait } from './SheetPortrait';
 import { SheetItems } from './SheetItems';
 import { SheetCompanions } from './SheetCompanions';
+import { SheetForm } from './SheetForm';
 import { SheetPrepare } from './SheetPrepare';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
@@ -275,7 +276,8 @@ function Sheet({ c }: { c: Character }) {
           </button>
         )}
       </div>
-      <LevelUpPanel c={c} editable={editable} />
+      <SheetForm key={c.id} c={c} editable={editable} />
+      {!c.form && <LevelUpPanel c={c} editable={editable} />}
       {template.sections.map((sec) => (
         <fieldset key={sec.title}>
           <legend>{sheetText(sec.title)}</legend>
@@ -300,7 +302,7 @@ function Sheet({ c }: { c: Character }) {
       ))}
       <SheetConditions c={c} editable={editable} />
       <SheetResources c={c} editable={editable} />
-      <SheetPrepare c={c} editable={editable} isGm={isGm} />
+      {!c.form && <SheetPrepare c={c} editable={editable} isGm={isGm} />}
       <SheetItems c={c} kind="item" editable={editable} />
       <SheetItems c={c} kind="ability" editable={editable} />
       <SheetCompanions c={c} editable={editable} />

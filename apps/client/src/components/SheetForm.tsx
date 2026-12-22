@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import {
+  FORM_MODES,
+  FORM_TEMPLATE,
+  formModes,
+  mayTakeForm,
+  wildShapeItem,
+  type Character,
+  type CompendiumEntry,
+  type FormMode,
+} from '@vtt/shared';
+import { useGame } from '../lib/store';
+import { send } from '../lib/socket';
+import { entryName, filterEntries } from '../lib/compendium';
+import { lang, t } from '../i18n';
+
+const NO_ENTRIES: readonly CompendiumEntry[] = [];
+
+/** Laufende Gestalt mit eigenen TP und Knopf zurück. */
+function ActiveForm({ c, editable }: { c: Character; editable: boolean }) {
+  const form = c.form!;
+  return (
+    <fieldset className="sheet-form" data-testid="shape">
+      <legend>{t('shapeTitle')}</legend>
+      <div className="row">
+        <strong>
+          🐾 {t('shapeActive', { mode: t(`shapeMode_${form.mode}`), name: form.name })}
+        </strong>
+        {form.hp !== null && (
+          <span className="muted">
+            {t('shapeOwnHp', { hp: form.hp, max: form.hpMax ?? form.hp })}
+          </span>
+        )}
+        {editable && (
+          <button
+            type="button"
+            className="small"
+            onClick={() => send({ type: 'form.end', characterId: c.id })}
+          >
+            {t('shapeEnd')}
+          </button>
+        )}
+      </div>
+      <p className="muted small">{t('shapeEndHint')}</p>
+    </fieldset>
+  );
+}
+
+/** Tiergestalt/Verwandlung (D&D 5e): Spieler erlaubte Tiere, SL jedes Monster. */
+export function SheetForm({ c, editable }: { c: Character; editable: boolean }) {
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const custom = useGame((s) => s.compendium);
+  const own = formModes(c);
+  const modes: readonly FormMode[] = isGm ? FORM_MODES : own;
+  const [picked, setMode] = useState<FormMode | null>(null);
+  const [form, setForm] = useState('');
+  if (c.form) return <ActiveForm c={c} editable={editable} />;
+  const mode = picked && modes.includes(picked) ? picked : (own[0] ?? modes.at(-1));
+  if (!editable || !mode || c.templateId !== FORM_TEMPLATE) return null;
+  const options = filterEntries(isGm ? Object.values(custom) : NO_ENTRIES, 'monster', '').filter(
+    (e) => e.monster && (isGm || mayTakeForm(c, e, mode)),
+  );
+  const chosen = options.find((e) => e.id === form) ?? options[0];
+  const uses = mode === 'wild' ? wildShapeItem(c.items) : undefined;
+  return (
+    <fieldset className="sheet-form" data-testid="shape">
+      <legend>{t('shapeTitle')}</legend>
+      <div className="row">
+        {modes.length > 1 && (
+          <select
+            aria-label={t('shapeMode')}
+            value={mode}
+            onChange={(e) => setMode(e.target.value as FormMode)}
+          >
+            {modes.map((m) => (
+              <option key={m} value={m}>
+                {t(`shapeMode_${m}`)}
+              </option>
+            ))}
+          </select>
+        )}
+        {chosen ? (
+          <>
+            <select
+              aria-label={t('shapeForm')}
+              value={chosen.id}
+              onChange={(e) => setForm(e.target.value)}
+            >
+              {options.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {entryName(e)} ({e.monster!.cr})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="small"
+              disabled={uses?.uses === 0}
+              title={uses?.uses === 0 ? t('useEmpty') : undefined}
+              onClick={() =>
+                send({ type: 'form.take', characterId: c.id, entryId: chosen.id, mode, lang })
+              }
+            >
+              🐾 {t('shapeTake')}
+            </button>
+            {uses && <span className="muted small">{t('shapeUses', { n: uses.uses ?? 0 })}</span>}
+          </>
+        ) : (
+          <span className="muted small">{t('shapeNone')}</span>
+        )}
+      </div>
+      <p className="muted small">{t(`shapeHint_${mode}`)}</p>
+    </fieldset>
+  );
+}

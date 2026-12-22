@@ -14,6 +14,7 @@ import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
 import { areaCastShape, areaMoveMessage, areaRemoveMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
+import { formMessages } from './forms';
 import { PDF_MAX_PAGES } from './pdf';
 
 /** Größte Punktzahl einer Freihandzeichnung. */
@@ -518,6 +519,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   /** Begleiter-Bogen samt Figuren entfernen (Besitzer oder SL). */
   z.object({ type: z.literal('companion.remove'), id }),
+  // Gestalt wechseln (Tiergestalt, Verwandlung, siehe forms.ts)
+  ...formMessages,
   /** Rettungswürfe offener Ziele eines Zaubers (SL: alle, Spieler: eigene Figuren). */
   z.object({
     type: z.literal('save.roll'),
@@ -702,6 +705,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'summon.dismiss',
   'companion.add',
   'companion.remove',
+  'form.take',
+  'form.end',
   'save.roll',
   'check.roll',
   'death.save',

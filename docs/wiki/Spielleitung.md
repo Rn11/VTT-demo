@@ -70,8 +70,9 @@ Mit **Aus anderen Abenteuern** (im Abschnitt „Bilder“) übernimmst du Dateie
 
 - für Spieler, solange auf der Szene Nebel oder tiefe Dunkelheit liegt (sonst verriete das Video die verdeckte Karte),
 - bei „Weniger Bewegung“ und bei Grafik „Niedrig“ (auch automatisch auf schwachen Geräten),
-- in Handouts und bei „Bild zeigen“,
 - bei WebP/GIF, wenn der Tisch ohne HTTPS läuft (außer `localhost`) oder der Browser es nicht kann. WebM läuft auch dann.
+
+In Handouts und auf der Bühne laufen sie ebenfalls, siehe [Bewegte Handouts](#bewegte-handouts).
 
 Bewegte Dateien speichert der Server unverändert, samt Tonspur und Metadaten (bei Handyvideos z. B. der Aufnahmeort). Spieler können sie herunterladen.
 
@@ -517,6 +518,13 @@ Handouts sind Briefe, Hinweise oder Bilder für die Spieler.
 **PDF als Handout:** Unter **Bild oder PDF** geht auch eine PDF (bis 60 MB). Anklicken öffnet den Betrachter: blättern
 (auch mit ←/→), vergrößern, laden. Wer das Handout sieht, kann die **ganze** PDF lesen und laden. Sollen die Spieler nur
 eine Seite sehen, lass das Handout verdeckt und nimm **Zeigen**.
+
+### Bewegte Handouts
+
+Animierte Bilder und Videos laufen im Handout und bei **Bild zeigen** in Schleife und zunächst stumm. Darunter stehen
+**Pause** und, wenn das Video eine Tonspur hat, **Videoton an**; beides gilt nur für den, der klickt (Lautstärke: eigener
+Regler im Reiter „Musik“). Bei „Weniger Bewegung“ und Grafik „Niedrig“ steht zuerst das Standbild, **Abspielen** startet es.
+Dient dieselbe Datei als Karte unter Nebel, sehen Spieler sie auch hier nicht.
 
 ### Bild zeigen (Bühne)
 

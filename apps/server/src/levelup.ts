@@ -49,6 +49,7 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, msg.id, ctx.advId);
   if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
     throw new ActionError('notFound', { what: 'character' });
+  if (c.form) throw new ActionError('formActive');
   let plan;
   try {
     plan = planLevelUp(

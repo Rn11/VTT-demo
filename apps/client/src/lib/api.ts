@@ -68,6 +68,10 @@ export const assetUrl = (id: string, thumb = false) =>
 export const belowUrl = (sceneId: string, key: string) =>
   withQuery(asViewer(`/api/scenes/${sceneId}/below`), new URLSearchParams({ v: key }));
 
+/** Bewegte Fassung eines animierten Bilds oder Videos. */
+export const animationUrl = (id: string) =>
+  withQuery(assetUrl(id), new URLSearchParams({ anim: '1' }));
+
 /** Bild einer PDF-Seite (Bühne). */
 export const pdfPageUrl = (id: string, page: number) =>
   withQuery(assetUrl(id), new URLSearchParams({ page: String(page) }));

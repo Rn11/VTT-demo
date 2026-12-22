@@ -242,6 +242,12 @@ Diese D&D-5e-Zauber rechnet der Server selbst ein. Alle sind Konzentrationszaube
 - **Sichtbarkeit:** Spieler sehen offene Wirkungen an allen sichtbaren Figuren, aber nie den Wirker. Verdeckt gewirkte Zauber sieht nur die SL.
 - Vereinfachungen: Hast-Zusatzaktion ohne Auswahlbeschränkung, keine Lethargie danach; Verlangsamen ohne Wiederholungswurf (SL beendet per Konzentration); Mal des Jägers/Verhexen addieren den Schaden zum Waffenschaden und springen nicht auf ein neues Ziel.
 
+### Zaubereffekte
+
+Trifft ein Angriff mit Schadensart oder misslingt ein Rettungswurf gegen Schaden, zeigt die Karte unter einer Sekunde lang einen passenden Effekt auf der Figur: Funken bei Feuer, Splitter bei Kälte, ein Blitz, Blasen bei Säure und Gift, Druckwellen bei Schall und so weiter. Heilung zeigt grüne Kreuze, eine frisch gewirkte Fläche oder Aura leuchtet in ihrer Form auf. Wucht-, Hieb- und Stichschaden bleiben ohne Effekt.
+
+Spieler sehen Effekte nur auf Figuren und Flächen, die sie ohnehin sehen. Abschalten (pro Gerät): **Würfel & Effekte → Zaubereffekte**; „Weniger Bewegung“ schaltet sie immer ab.
+
 ### Auren und bleibende Zauberflächen
 
 Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die Figur des Wirkers und wandert mit. Im Bogen beim Zauber **Bleibende Fläche / Aura** aufklappen. Bekannte Zauber sind voreingestellt (Name deutsch oder englisch):
