@@ -46,6 +46,7 @@ export function Welcome({
 }) {
   const role = useGame((s) => s.me?.role ?? null);
   const name = useGame((s) => s.me?.name ?? '');
+  const coGm = useGame((s) => s.me?.coGm === true);
   const [dismissed, setDismissed] = useState(false);
   const ref = useRef<HTMLElement>(null);
   // Über die Hilfe neu geöffnet: Fokus auf die Karte, damit man sie bemerkt.
@@ -62,7 +63,9 @@ export function Welcome({
     // Karte verschwindet: Fokus nicht auf <body> fallen lassen.
     document.getElementById('tab-panel')?.focus();
   };
-  const tips = role === 'gm' ? GM_TIPS : PLAYER_TIPS;
+  // Einladen kann nur der Besitzer des Abenteuers.
+  const gmTips = coGm ? GM_TIPS.filter((k) => k !== 'welcomeTipInvite') : GM_TIPS;
+  const tips = role === 'gm' ? gmTips : PLAYER_TIPS;
   return (
     <section ref={ref} tabIndex={-1} className="welcome" aria-labelledby="welcome-title">
       <h2 id="welcome-title">{t('welcomeTitle', { name })}</h2>

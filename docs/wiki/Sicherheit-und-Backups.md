@@ -9,7 +9,7 @@ Der Server begrenzt Versuche pro Client-IP (im Speicher, feste Zeitfenster). Bei
 | Anmeldung, pro IP und Name             | 10 Versuche pro 15 Minuten                      |
 | Anmeldung, pro IP (alle Namen)         | 30 Versuche pro 15 Minuten                      |
 | Einrichtung des ersten Kontos (pro IP) | zählt auf das Anmelde-Limit (10 pro 15 Minuten) |
-| Einladungslink/Beitritt/Wiederbeitritt | 30 Versuche pro Minute                          |
+| Einladungs-, Rückkehr- und SL-Links    | 30 Versuche pro Minute                          |
 | Uploads und Import                     | 60 pro Minute                                   |
 
 Die Limits gelten pro IP. Hinter einem Proxy ist daher die richtige Client-IP wichtig, siehe `TRUST_PROXY` in [Hosting](Hosting.md).
@@ -22,6 +22,7 @@ Es gibt keine dauerhafte Kontosperre, sondern die Rate-Limits oben: Nach 10 fals
 
 - Spielleiter-Anmeldung: Cookie `vtt_gm`, 60 Tage gültig.
 - Spieler: Cookie pro Abenteuer, 365 Tage.
+- Weitere Spielleitung: Cookie `vtt_c_<Abenteuer>`, 365 Tage, bis der Besitzer den Zugang entzieht.
 - Cookies sind `httpOnly` und werden über HTTPS automatisch `secure`.
 
 ## Sicherheits-Header

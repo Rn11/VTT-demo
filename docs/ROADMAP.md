@@ -435,8 +435,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      freigebbar. (Owlbear Calendar!) `ZT` `EX`
 129. **[+] Bausteine:** Auswahl aus Figuren, Lichtern, Zeichnungen und Regionen als Vorlage speichern und in jede Szene setzen.
      (Owlbear Prefabs) `KA` `EX`
-130. **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,
+130. ✓ **[+] Zweite Spielleitung:** SL lädt eine Mit-SL per Einmal-Link ein; sieht und darf alles im Abenteuer außer Löschen,
      Export und Einladen, jederzeit entziehbar. Mit `security-reviewer`, nach #112. (Roll20 Invite as GM) `SP` `SI`
+     Umgesetzt: „Weitere Spielleitung“ im Reiter „Spieler“ (`co_gms`), ohne Konto, Link gilt 7 Tage, höchstens fünf, eigene
+     Makroleiste. Auch Umbenennen, Kopieren und Bibliothek bleiben beim Besitzer. Offen: Zugang auf ein zweites Gerät mitnehmen.
 131. **[+] Terminserie und Abstimmung:** wiederkehrender Termin (jede/jede zweite Woche), bis zu fünf Vorschläge zur Abstimmung,
      SL übernimmt den besten. (offen aus #102) `GR`
 132. **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`

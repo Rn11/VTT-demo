@@ -372,6 +372,14 @@ const TEXTS = {
     'Dieser Einladungslink ist ungültig oder wurde erneuert.',
     'This invite link is invalid or has been renewed.',
   ],
+  coGmInvalid: [
+    'Dieser Link ist ungültig, abgelaufen oder wurde schon benutzt.',
+    'This link is invalid, has expired or has already been used.',
+  ],
+  tooManyCoGms: [
+    'Höchstens {max} weitere Spielleitungen (offene Einladungen zählen mit).',
+    'At most {max} co-GMs (open invitations count too).',
+  ],
   rejoinInvalid: [
     'Dieser persönliche Link ist ungültig oder wurde schon benutzt.',
     'This personal link is invalid or has already been used.',

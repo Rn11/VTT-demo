@@ -459,12 +459,23 @@ export interface AudioChannel {
 
 export type AudioState = Record<AudioChannelName, AudioChannel>;
 
+/** Zweite Spielleitung oder offene Einladung dazu (nur für den Besitzer des Abenteuers). */
+export interface CoGm {
+  id: string;
+  /** `null` = Einladung noch nicht angenommen. */
+  name: string | null;
+  /** Ende der offenen Einladung (ms). */
+  expiresAt: number | null;
+}
+
 export interface Me {
   role: Role;
   /** Eigene Spieler-ID; bei Zuschauern `GROUP_EYES` (sehen durch alle Spielerfiguren, besitzen nichts). */
   playerId: string | null;
   name: string;
   spectator?: true;
+  /** Zweite Spielleitung: ohne Löschen, Export, Einladen und Bibliothek. */
+  coGm?: true;
   /** Spieleransicht der SL: ID des Spielers, dessen Sicht gezeigt wird (nur lesen). */
   preview?: string;
 }

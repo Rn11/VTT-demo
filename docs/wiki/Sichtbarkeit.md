@@ -93,6 +93,11 @@ Wichtige Folgen:
 Bekannte Grenze (steht auch in der README): Das Kartenbild selbst wird vom Nebel nur überdeckt, nicht serverseitig
 beschnitten. Spieler können das Bild der aktiven Szene laden.
 
+## Weitere Spielleitung
+
+`Viewer` mit `role: 'gm'` und `coGmId` sieht alles wie der Besitzer, nur `Adventure.inviteToken` fehlt. HTTP-Routen am
+Tisch prüfen `ledAdventure`, alles rund um Löschen, Export, Einladen und fremde Abenteuer `ownAdventure` (`app.ts`).
+
 ## Checkliste: neue Nachricht oder Entität
 
 - [ ] Wer darf senden? Nur SL (Standard) oder auch Spieler (`PLAYER_ACTIONS` + Feinprüfung in `actions.ts`)?

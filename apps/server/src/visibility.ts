@@ -47,7 +47,13 @@ const NO_SENSES = { darkvision: 0, blindsight: 0, tremorsense: 0, truesight: 0 }
  * Alles, was hier `null` liefert, verlässt den Server nicht in Richtung dieses Betrachters.
  */
 export type Viewer =
-  | { role: 'gm'; gmId: string; name: string }
+  | {
+      role: 'gm';
+      gmId: string;
+      name: string;
+      /** Zweite Spielleitung (coGm.ts): sieht und darf alles am Tisch, lädt aber niemanden ein. */
+      coGmId?: string;
+    }
   | {
       role: 'player';
       playerId: string;
@@ -56,6 +62,8 @@ export type Viewer =
       spectator?: boolean;
       /** Spielleitung schaut durch die Augen dieses Spielers: gleicher Filter, nur lesen. */
       preview?: boolean;
+      /** Spieleransicht einer zweiten Spielleitung: endet mit deren Zugang. */
+      coGmId?: string;
     };
 
 type PlayerViewer = Extract<Viewer, { role: 'player' }>;
@@ -162,7 +170,11 @@ export function visibleEntity<K extends EntityKind>(
   item: EntityMap[K],
   ctx: VisibilityContext,
 ): EntityMap[K] | null {
-  if (viewer.role === 'gm') return item;
+  if (viewer.role === 'gm') {
+    if (!viewer.coGmId || kind !== 'adventure') return item;
+    const { inviteToken: _owner, ...rest } = item as Adventure;
+    return rest as EntityMap[K];
+  }
   switch (kind) {
     case 'adventure': {
       // Aktive Szene je Spieler: bei aufgeteilter Gruppe die eigene.
@@ -444,7 +456,13 @@ function filterList<K extends EntityKind>(
 
 /** Wer bin ich? (Zuschauer sehen durch alle Spielerfiguren, Spieleransicht nennt ihren Spieler.) */
 function meFor(viewer: Viewer): Me {
-  if (viewer.role === 'gm') return { role: 'gm', playerId: null, name: viewer.name };
+  if (viewer.role === 'gm')
+    return {
+      role: 'gm',
+      playerId: null,
+      name: viewer.name,
+      ...(viewer.coGmId ? { coGm: true as const } : {}),
+    };
   return {
     role: 'player',
     playerId: eyesOf(viewer),

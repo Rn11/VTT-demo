@@ -31,6 +31,7 @@ export const en: Dict = {
   loginHint: 'Players don’t sign in – they use the invite link from the game master.',
   myTablesTitle: 'Back to your table',
   myTablesOpen: '{name} – as {player} ▶',
+  myTablesLead: '{name} – co-run as {player} ▶',
   name: 'Name',
   password: 'Password',
   passwordHint: 'at least 8 characters',
@@ -1112,10 +1113,28 @@ export const en: Dict = {
   wallHint: 'Click: add corner · Double-click/Enter: finish wall · Esc: cancel',
   fogHintPoly: 'Click: add corner · Double-click/Enter: done · Esc: cancel',
 
+  // Co-GM
+  coGmTitle: 'Co-GMs',
+  coGmHint:
+    'Runs the game with you and sees everything at the table, secrets included. Deleting, exporting and inviting stay with you. The link works once, for 7 days.',
+  coGmInvite: 'Create one-time link',
+  coGmCopy: 'Copy link',
+  coGmLinkHint: 'Only send it to the person who should co-run the game.',
+  coGmOpen: 'Invitation open until {date}',
+  coGmWithdraw: 'Withdraw',
+  coGmRemove: 'Revoke access',
+  coGmRemoveConfirm: 'Revoke game master access for “{name}”?',
+  coGmJoinTitle: 'Co-run “{name}”',
+  coGmJoinHint: 'You become a co-GM and will see all secrets of this adventure.',
+  coGmJoin: 'Co-run the game',
+  coGmInvalid:
+    'This link is invalid, has expired or was already used. Ask the game master for a new one.',
+
   playersTitle: 'Participants',
   invitePlayers: 'Invite new players',
   inviteHint: 'Send this link to your group. Whoever opens it enters a name and is in.',
   noPlayers: 'Nobody has joined yet. Share the invite link above.',
+  coGmNoPlayers: 'Nobody has joined yet.',
   playerName: 'Name',
   playerColor: 'Colour',
   characters: 'Characters',
