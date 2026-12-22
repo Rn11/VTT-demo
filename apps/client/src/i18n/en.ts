@@ -922,7 +922,7 @@ export const en: Dict = {
   characterPrint: 'Print',
   characterLoad: 'Load from file',
   characterLoadHint:
-    'Loads a saved character file (.vttchar) as an NPC. Then pick the player under “Belongs to” at the top of the sheet.',
+    'Loads a saved character file (.vttchar) as an NPC. Then pick the player under “Owner” at the top of the sheet.',
   portraitHint: 'Visible to everyone, also as the token image on the map.',
   cropTitle: 'Crop image',
   cropAction: 'Crop',
