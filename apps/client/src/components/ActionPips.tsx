@@ -41,7 +41,8 @@ export function ActionPips({ c }: Props) {
     <span className="action-pips" data-testid="action-pips">
       {ECONOMY_SLOTS.map((slot) => {
         const spent = slotSpent(c, slot, per);
-        const mayToggle = isGm || (own && !spent);
+        // Überrascht: nichts umzuschalten, bis der erste Zug endet.
+        const mayToggle = !c.surprised && (isGm || (own && !spent));
         const name = t(LABEL[slot]);
         const state = t(spent ? 'econSpent' : 'econFree');
         const more =

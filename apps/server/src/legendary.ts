@@ -1,4 +1,5 @@
 import {
+  isOnTurn,
   legendaryInfo,
   legendaryLeft,
   rechargeMin,
@@ -24,13 +25,21 @@ const replace = (combat: Combat, next: Combatant): Combat => ({
   combatants: combat.combatants.map((c) => (c.id === next.id ? next : c)),
 });
 
+/** Zugbeginn: alle Teilnehmer, die jetzt handeln (Gruppe zusammen). */
+export function monsterTurnStart(
+  ctx: CombatCtx,
+  combat: Combat,
+  acting: readonly Combatant[],
+  rng: Rng,
+): Combat {
+  return acting.reduce((state, c) => startMonster(ctx, state, c, rng), combat);
+}
+
 /**
- * Zugbeginn des aktuellen Teilnehmers: legendäre Aktionen frisch, verbrauchte Aufladungen
+ * Zugbeginn eines Teilnehmers: legendäre Aktionen frisch, verbrauchte Aufladungen
  * per W6 zurückholen (Wurf nur für die SL im Protokoll).
  */
-export function monsterTurnStart(ctx: CombatCtx, combat: Combat, rng: Rng): Combat {
-  const cur = combat.combatants.find((c) => c.id === combat.currentId);
-  if (!cur) return combat;
+function startMonster(ctx: CombatCtx, combat: Combat, cur: Combatant, rng: Rng): Combat {
   let next = refreshLegendary(cur);
   if (next.recharge?.length) {
     const left: string[] = [];
@@ -81,7 +90,8 @@ export function useLegendary(ctx: CombatCtx, combat: Combat, id: string, option:
   const econ = { db: ctx.db, advId: ctx.adv.id, combat, isGm: true };
   const info = legendaryInfo(combatantSheet(econ, c)?.values);
   if (!info) throw new ActionError('noLegendary', { name: c.name });
-  if (combat.currentId === c.id) throw new ActionError('legendaryOwnTurn');
+  if (isOnTurn(combat, c)) throw new ActionError('legendaryOwnTurn');
+  if (c.surprised) throw new ActionError('surprised', { name: c.name });
   const chosen = info.options.find((o) => o.name.toLowerCase() === option.toLowerCase());
   const cost = chosen?.cost ?? 1;
   if (legendaryLeft(c, info) < cost) throw new ActionError('legendarySpent', { name: c.name });

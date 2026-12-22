@@ -346,9 +346,11 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Abenteuer als Vorlage kopieren (ohne Spieler und Protokoll). (Foundry, Roll20) `SZ` `EX`
 108. **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
      als Wand); verschlossene Tür öffnet nur die SL; Fenster lässt Sicht und Licht durch, Bewegung nicht. (Foundry) `KA` `SI`
-109. **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
+109. ✓ **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter
      „überrascht“ (D&D 5e: keine Bewegung/Aktion im ersten Zug, Reaktion erst danach), optional Zug-Timer als Anzeige.
      (Fantasy Grounds, Owlbear Ticker!) `KF`
+     Umgesetzt: gleicher Name und gleiche Haltung = Gruppe (abschaltbar, Standard aus), SL wählt das handelnde Mitglied;
+     Überraschung je Figur, Gruppe oder Seite, endet mit dem ersten Zug; Timer 0:30–5:00 nur als Anzeige.
 110. **[+] Suche und Ordner:** ein Suchfeld (Strg+K) über Szenen, Bögen, Handouts, Notizen, Tabellen und Kompendium, springt
      zum Treffer; Ordner für Handouts und Notizen. Spieler finden nur, was ihr Client ohnehin kennt. (Foundry) `LI`
 111. **[+] Flächen verschieben, Wirkung am Zugende:** Mondstrahl per Aktion versetzen, Wolke des Todes wandert zu Zugbeginn,

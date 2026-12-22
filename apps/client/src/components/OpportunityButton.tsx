@@ -67,9 +67,11 @@ export function OpportunityButton({ m }: Props) {
     ? t('opportunityExpired')
     : combatant?.reaction
       ? t('opportunityReactionUsed')
-      : !found
-        ? t('opportunityNoWeapon')
-        : null;
+      : combatant?.surprised
+        ? t('surprisedHint')
+        : !found
+          ? t('opportunityNoWeapon')
+          : null;
   const run = () => {
     if (!found || blocked) return;
     // Ausgelöst beim Verlassen der Reichweite: Ziel steht schon weiter weg, Reichweite nicht prüfen.

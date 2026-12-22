@@ -10,6 +10,7 @@ import {
   buffSpeedFactor,
   combatTurnKey,
   dragFactor,
+  turnMembers,
   turnSpeed,
   type Combat,
   type Combatant,
@@ -61,10 +62,9 @@ const turnKey = combatTurnKey;
 /** Kampfteilnehmer am Zug, wenn die Figur zu ihm gehört. */
 export function moverOf(combat: Combat, t: Token): Combatant | undefined {
   if (!combat.active) return undefined;
-  const c = combat.combatants.find((x) => x.id === combat.currentId);
-  if (!c) return undefined;
-  if (c.tokenId) return c.tokenId === t.id ? c : undefined;
-  return c.characterId && c.characterId === t.characterId ? c : undefined;
+  return turnMembers(combat).find((c) =>
+    c.tokenId ? c.tokenId === t.id : !!c.characterId && c.characterId === t.characterId,
+  );
 }
 
 /** Bewegungsrate der Figur (verknüpfter Bogen, sonst Bogen des Teilnehmers). */
@@ -80,6 +80,7 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant): number | null {
 
 /** Erlaubte Bewegung für diesen Zug; null = unbekannt. */
 export function moveLimit(ctx: MoveCtx, t: Token, c: Combatant): number | null {
+  if (c.surprised) return 0;
   const base = baseSpeed(ctx, t, c);
   if (base === null) return null;
   // Wer jemanden gepackt hält, bewegt sich halb so schnell (außer bei viel kleineren Zielen).
@@ -166,6 +167,9 @@ function combatantOf(combat: Combat, t: Token): Combatant | undefined {
   );
 }
 
+/** Reaktion verbraucht oder überrascht? */
+const cannotReact = (c: Combatant | undefined): boolean => !!c?.reaction || !!c?.surprised;
+
 /** Schon gemeldete Paare (Angreifer→Ziel) im laufenden Zug, je Abenteuer. */
 const warned = new Map<string, { turn: string; pairs: Set<string> }>();
 
@@ -203,7 +207,7 @@ export function opportunityThreats(
       !adjacent(after, e, scene.gridSize) &&
       path.some((p) => adjacent(p, e, scene.gridSize)) &&
       playerSide(ctx, e) !== side &&
-      !combatantOf(ctx.combat, e)?.reaction &&
+      !cannotReact(combatantOf(ctx.combat, e)) &&
       !alreadyWarned(ctx, e.id, mover.id),
   );
 }

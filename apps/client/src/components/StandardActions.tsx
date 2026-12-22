@@ -60,7 +60,7 @@ function cunning(s: GameState, c: Combatant): boolean {
   const tok = c.tokenId ? s.tokens[c.tokenId] : undefined;
   const charId = c.characterId ?? tok?.characterId;
   const sheet = charId ? s.characters[charId] : undefined;
-  return hasCunningAction(sheet?.values) && slotSpent(c, 'action') && !c.bonus;
+  return hasCunningAction(sheet?.values) && slotSpent(c, 'action') && !slotSpent(c, 'bonus');
 }
 
 /** Knöpfe für Standardaktionen (D&D 5e) der Figur am Zug; SL und Besitzer. */

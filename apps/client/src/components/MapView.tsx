@@ -15,6 +15,7 @@ import {
   blockingWalls,
   dedupePath,
   metersPerCell,
+  turnMembers,
   MOVE_WAYPOINTS_MAX,
   TOKEN_GROUP_MAX,
   pathMeters,
@@ -559,8 +560,12 @@ class MapRenderer {
   }
 
   private syncTokens(s: GameState, scene: Scene): void {
-    const turnTokenId =
-      s.combat.combatants.find((c) => c.id === s.combat.currentId)?.tokenId ?? null;
+    // Gruppe am Zug: alle Mitglieder leuchten, gefallene nicht.
+    const turnTokenIds = new Set(
+      turnMembers(s.combat)
+        .filter((c) => c.id === s.combat.currentId || s.tokens[c.tokenId ?? '']?.hp !== 0)
+        .map((c) => c.tokenId),
+    );
     const animate = !useMotion.getState().reduced && this.tokensShown === scene.id;
     // Erst animieren, wenn die Figuren der Szene einmal da waren (nicht beim Laden aufploppen).
     if (Object.values(s.tokens).some((t) => t.sceneId === scene.id)) this.tokensShown = scene.id;
@@ -580,8 +585,8 @@ class MapRenderer {
       }
       const draggable = this.canDrag(tok.id);
       const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
-      const highlighted = s.selectedTokenIds.includes(tok.id) || tok.id === turnTokenId;
-      const onTurn = s.combat.active && tok.id === turnTokenId;
+      const highlighted = s.selectedTokenIds.includes(tok.id) || turnTokenIds.has(tok.id);
+      const onTurn = s.combat.active && turnTokenIds.has(tok.id);
       view.update(tok, scene.gridSize, highlighted, draggable, tokenRing(tok, ownerColor), {
         onTurn,
         animate,
@@ -1035,13 +1040,11 @@ class MapRenderer {
     const s = this.state;
     const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
     if (!s || !scene || !s.combat.active) return null;
-    const c = s.combat.combatants.find((x) => x.id === s.combat.currentId);
     const tok = s.tokens[id];
+    const c = turnMembers(s.combat).find((x) =>
+      x.tokenId ? x.tokenId === id : !!x.characterId && x.characterId === tok?.characterId,
+    );
     if (!c || !tok) return null;
-    const mine = c.tokenId
-      ? c.tokenId === id
-      : !!c.characterId && c.characterId === tok.characterId;
-    if (!mine) return null;
     const b = moveBudget(s, c);
     if (b.limit === null) return null;
     return {

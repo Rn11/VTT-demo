@@ -123,6 +123,34 @@ describe('Begegnungen', () => {
     expect(pc?.type === 'combat' && pc.state.combatants).toHaveLength(2);
   });
 
+  it('Verstärkung übernimmt die Initiative ihrer Gruppe ohne neuen Wurf', async () => {
+    const { g, sceneId } = await setup();
+    await g.act({ type: 'combat.settings', groupNpcs: true }, (m) => m.type === 'combat');
+    const enc = encounterOf(
+      await g.act(
+        { type: 'encounter.create', sceneId, name: 'A', groups: [goblins(2, false)] },
+        isEncounter,
+      ),
+    );
+    g.send({ type: 'encounter.start', id: enc.id });
+    await g.settle(0);
+    const last = () => {
+      const m = g.messages.filter((x) => x.type === 'combat').at(-1);
+      return m?.type === 'combat' ? m.state.combatants : [];
+    };
+    const group = last()[0]!;
+    await g.act(
+      { type: 'combat.update', id: group.id, initiative: 99 },
+      (m) => m.type === 'combat',
+    );
+    const since = g.messages.length;
+    g.send({ type: 'encounter.start', id: enc.id });
+    const frames = await g.settle(since);
+    expect(last()).toHaveLength(4);
+    expect(last().every((c) => c.group === group.group && c.initiative === 99)).toBe(true);
+    expect(frames.some((m) => m.type === 'message' && m.item.kind === 'roll')).toBe(false);
+  });
+
   it('läuft ein Kampf, stoßen die Monster dazu', async () => {
     const { g, sceneId } = await setup();
     const first = encounterOf(

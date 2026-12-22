@@ -1900,6 +1900,59 @@ input.init-badge:focus {
   background: var(--gold-lo);
   border-radius: 6px;
 }
+.combatant.group > .combatants {
+  margin: 8px 0 0 12px;
+  gap: 6px;
+}
+.combatant.group .combatant .effects,
+.combatant.group .combatant .effect-form {
+  margin-left: 0;
+}
+.combatant.group .combatant.current {
+  animation: none;
+}
+.group-focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.group-focus button.active,
+.combat-settings button.active {
+  border-color: var(--gold-hi);
+  color: var(--gold-hi);
+}
+.combat-settings {
+  margin: 6px 0;
+}
+.combat-settings summary {
+  cursor: pointer;
+}
+.combat-settings > :not(summary) {
+  margin-top: 6px;
+}
+.combat-settings .turn-timer-pick {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.combat-settings .turn-timer-pick select {
+  width: auto;
+}
+.surprise-badge {
+  margin-left: 4px;
+  font-size: 0.78rem;
+  opacity: 0.9;
+}
+.turn-timer {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.turn-timer.over {
+  color: var(--crimson);
+  font-weight: 700;
+}
 .combatant .effects {
   list-style: none;
   display: flex;

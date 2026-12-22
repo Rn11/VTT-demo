@@ -34,7 +34,7 @@ export function moveBudget(s: GameState, c: Combatant): MoveBudget {
   const dash = c.dash ?? false;
   return {
     moved: c.moved ?? 0,
-    limit: base === null ? null : turnSpeed(base, tok?.conditions ?? [], dash),
+    limit: c.surprised ? 0 : base === null ? null : turnSpeed(base, tok?.conditions ?? [], dash),
     dash,
   };
 }

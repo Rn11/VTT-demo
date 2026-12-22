@@ -205,6 +205,14 @@ const TEXTS = {
   tooManyItems: ['Der Bogen hat zu viele Einträge.', 'The sheet has too many entries.'],
   compendiumFull: ['Zu viele eigene Kompendium-Einträge.', 'Too many custom compendium entries.'],
   monsterMissing: ['Monster-Einträge brauchen Werte.', 'Monster entries need stats.'],
+  surprised: [
+    '{name} ist überrascht: bis zum Ende des ersten Zugs keine Bewegung, Aktion oder Reaktion.',
+    '{name} is surprised: no movement, actions or reactions until their first turn ends.',
+  ],
+  groupOnTurn: [
+    'Die Gruppe ist gerade am Zug. Erst den Zug beenden, dann lösen.',
+    'The group is taking its turn. End the turn first, then split it.',
+  ],
   noCombat: ['Es läuft kein Kampf.', 'No combat is running.'],
   tooManyCombatants: ['Zu viele Kampfteilnehmer.', 'Too many combatants.'],
   tooManyClocks: ['Zu viele Uhren.', 'Too many clocks.'],
