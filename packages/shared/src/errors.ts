@@ -37,6 +37,7 @@ const ENTITIES = {
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
   prefab: ['Baustein', 'Prefab'],
+  prop: ['Objekt', 'Object'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ErrorEntity = keyof typeof ENTITIES;
@@ -193,6 +194,7 @@ const TEXTS = {
   invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],
   tooManyPins: ['Zu viele Notizen auf dieser Karte.', 'Too many notes on this map.'],
   tooManyLoot: ['Zu viel Beute auf dieser Karte.', 'Too much loot on this map.'],
+  tooManyProps: ['Zu viele Objekte auf dieser Karte.', 'Too many objects on this map.'],
   lootClosed: ['Noch nicht freigegeben.', 'Not released yet.'],
   lootGone: ['Das ist schon weg.', 'That is already gone.'],
   lootChanged: [

@@ -503,9 +503,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 134. ✓ **[+] Mehr Zauber im Kompendium:** alle 237 SRD-5.1-Zauber der Grade 0–5 (163 neu), mit Wurf, Rettung, Zustand,
      Dauer, deutsch und englisch; vollständige SRD-Klassenlisten, Erstellung, Aufstieg und Tausch bieten sie an, mit
      Suchfeld. Offen: Grade 6–9. (Roll20, D&D Beyond) `KO`
-135. **[+] Objekte auf der Karte:** Bilder unter den Figuren ablegen (Möbel, Wagen, eingestürzte Decke): drehen, skalieren,
+135. ✓ **[+] Objekte auf der Karte:** Bilder unter den Figuren ablegen (Möbel, Wagen, eingestürzte Decke): drehen, skalieren,
      sperren, verborgen oder sichtbar, per Klick zwischen zwei Bildern wechseln. Nach #129. (Owlbear Props, Foundry Tiles,
      Roll20 Karten-Ebene) `KA` `SZ`
+     Umgesetzt: Werkzeug „Objekte“ der SL, auch in Bausteinen, Kopien und Export. Offen: Spieler können nicht selbst wechseln,
+     Objekte des unteren Stockwerks scheinen nicht durch Öffnungen, Mehrfachauswahl.
 136. ✓ **[+] Inspiration und Wiederwurf:** Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll einsetzen, Server
      würfelt neu und bewertet Angriff, Probe oder Rettung neu; SL vergibt die Marken. Offen: Todesrettungswürfe,
      Konzentration. (Foundry, D&D Beyond) `WÜ`

@@ -5,6 +5,7 @@ import type { Door, Wall } from './walls';
 import type { Region } from './regions';
 import type { Pin } from './pins';
 import type { LootPile } from './loot';
+import type { SceneProp } from './props';
 import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { Session } from './schedule';
@@ -119,6 +120,8 @@ export interface Scene {
   pins: Pin[];
   /** Beute auf der Karte (siehe loot.ts); Spieler sehen nur freigegebene. */
   loot: LootPile[];
+  /** Objekte unter den Figuren (siehe props.ts); Spieler sehen nur sichtbare. */
+  props: SceneProp[];
   /** Stockwerk eines Gebäudes (siehe floors.ts); fehlt = eigenständig. Spieler sehen es nicht. */
   level?: SceneLevel;
   /** Ton beim Aktivieren (siehe sceneMood.ts); Spieler sehen ihn nicht. */

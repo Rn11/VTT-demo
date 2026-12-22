@@ -3,6 +3,7 @@ import type { Db } from './db';
 import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
 import { cleanSceneMood } from './sceneMood';
 import { cleanPinHandouts } from './pinHandouts';
+import { cleanProps } from './props';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
 import { announceFloorChange } from './floors';
@@ -45,6 +46,7 @@ const SCENE_COLUMNS = [
   'particles',
   'regions',
   'pins',
+  'props',
   'mood',
 ] as const;
 
@@ -175,6 +177,11 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'pin.save':
     case 'pin.remove':
     case 'pin.reveal':
+    case 'prop.add':
+    case 'prop.copy':
+    case 'prop.update':
+    case 'prop.order':
+    case 'prop.remove':
     case 'token.paste':
     case 'prefab.place':
       return msg.sceneId;
@@ -325,9 +332,10 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       const set = SCENE_COLUMNS.map((c) => `"${c}" = ?`).join(', ');
       const values = SCENE_COLUMNS.map((c) => entry.scene![c] as string | number | null);
       db.prepare(`UPDATE scenes SET ${set} WHERE id = ?`).run(...values, entry.sceneId);
-      // Inzwischen gelöschte Titel und Handouts nicht zurückholen.
+      // Inzwischen gelöschte Titel, Handouts und Bilder nicht zurückholen.
       cleanSceneMood(db, advId, entry.sceneId);
       cleanPinHandouts(db, advId, entry.sceneId);
+      cleanProps(db, advId, entry.sceneId);
     }
     for (const table of TABLES)
       for (const [id, row] of writes[table]) writeRow(db, table, id, row, entry.lights.has(id));
