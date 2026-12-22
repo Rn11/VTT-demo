@@ -51,6 +51,8 @@ function hpSounds(prev: SfxView, next: SfxView): SfxKind[] {
   for (const [id, tok] of Object.entries(next.tokens)) {
     const before = prev.tokens[id];
     if (!before || before === tok || tok.hp === null || before.hp === null) continue;
+    // Neues Maximum (Gestalt gewechselt) ist weder Schaden noch Heilung.
+    if (tok.hpMax !== before.hpMax) continue;
     if (tok.hp < before.hp) hurt = true;
     else if (tok.hp > before.hp) healed = true;
   }

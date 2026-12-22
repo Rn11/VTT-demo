@@ -128,6 +128,7 @@ export class TokenView {
   private dimmed = false;
   private floaters: { text: Text; start: number; y: number }[] = [];
   private lastHp: number | null | undefined = undefined;
+  private lastHpMax: number | null | undefined = undefined;
   private onTurn = false;
   private conditions: readonly string[] = [];
   private target: { x: number; y: number } | null = null;
@@ -244,8 +245,11 @@ export class TokenView {
   private updateFx(tok: Token, r: number, rim: number, ring: Ring, fx: TokenFx): void {
     const now = performance.now();
     const prevHp = this.lastHp;
+    // Neues Maximum (Gestalt gewechselt, Stufenaufstieg) ist weder Schaden noch Heilung.
+    const sameMax = this.lastHpMax === tok.hpMax;
     this.lastHp = tok.hp;
-    if (fx.animate && typeof prevHp === 'number' && tok.hp !== null && tok.hp !== prevHp)
+    this.lastHpMax = tok.hpMax;
+    if (fx.animate && sameMax && typeof prevHp === 'number' && tok.hp !== null && tok.hp !== prevHp)
       this.hpChanged(tok.hp - prevHp, r, now);
     // Neuer Zustand: Symbole kurz aufploppen lassen.
     const added = tok.conditions.some((c) => !this.conditions.includes(c));
