@@ -284,6 +284,8 @@ function migrate(db: Db): void {
   // Spiel angehalten (pause.ts).
   ensureColumn(db, 'adventures', 'paused', 'paused INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'players', 'spectator', 'spectator INTEGER NOT NULL DEFAULT 0');
+  // Ausnahmen je Spieler (rights.ts); leer = wie Gruppe.
+  ensureColumn(db, 'players', 'rights', "rights TEXT NOT NULL DEFAULT '{}'");
   // Gruppe aufteilen: eigene Szene je Spieler (NULL = folgt der aktiven Szene).
   ensureColumn(db, 'players', 'scene_id', 'scene_id TEXT REFERENCES scenes(id) ON DELETE SET NULL');
 }

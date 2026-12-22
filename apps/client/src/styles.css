@@ -1383,6 +1383,22 @@ button.clock-face {
   flex: 1;
   min-width: 140px;
 }
+.own-rights summary {
+  cursor: pointer;
+}
+.own-rights label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.own-rights label > span {
+  flex: 1 1 140px;
+}
+.own-rights select {
+  flex: 0 1 190px;
+}
 
 /* ---------- Charakterbögen ---------- */
 
