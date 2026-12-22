@@ -105,6 +105,7 @@ import { SceneCurtain } from './SceneCurtain';
 import { useDoorTool } from '../lib/doorTool';
 import { useMotion } from '../lib/motion';
 import { AFTER_DICE_MS } from '../lib/rollDrama';
+import { newRoll } from '../lib/sfxEvents';
 import { spellFxFor, useSpellFx, type FxCue } from '../lib/spellFx';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
@@ -246,6 +247,10 @@ class MapRenderer {
   private trail = new TrailLayer();
   /** Kurze Zaubereffekte auf Figuren und Flächen. */
   private spells = new SpellFxLayer();
+  /** Bis dahin rollen die 3D-Würfel noch; Treffer warten so lange. */
+  private diceUntil = 0;
+  /** Schon gezeigte Flächen: Wieder in Sicht gekommene leuchten nicht erneut auf. */
+  private areasPlayed = new Set<string>();
   private lastPing = 0;
   private remoteRulers = new Map<string, MeasureLayer>();
   /** Zeitpunkt des letzten gesendeten Lineal-Updates; 0 = nichts geteilt. */
@@ -1015,11 +1020,17 @@ class MapRenderer {
     const scene = this.sceneId ? next.scenes[this.sceneId] : undefined;
     if (!scene || !spellFxOn()) return;
     const now = performance.now();
+    if (useDice3D.getState().on && newRoll(prev, next)) this.diceUntil = now + AFTER_DICE_MS;
     for (const cue of spellFxFor(prev, next)) {
       if (cue.type === 'token') {
         const spot = this.tokenSpot(next, scene, cue.tokenId);
-        const wait = cue.afterDice && useDice3D.getState().on ? AFTER_DICE_MS : 0;
-        if (spot) this.spells.play(cue.kind, spot, cue.tokenId, now + wait);
+        if (spot)
+          this.spells.play(
+            cue.kind,
+            spot,
+            cue.tokenId,
+            cue.afterDice ? Math.max(now, this.diceUntil) : now,
+          );
       } else this.playArea(next, scene, cue, now);
     }
   }
@@ -1041,9 +1052,15 @@ class MapRenderer {
     const placed = placedAreas(scene, Object.values(s.tokens)).find(
       (p) => p.area.id === cue.areaId,
     );
-    if (!placed) return;
+    if (!placed || this.areasPlayed.has(cue.areaId)) return;
+    this.areasPlayed.add(cue.areaId);
+    const { carrierId } = placed;
     const color = cue.kind === 'plain' ? placed.area.color : undefined;
-    const spot = { circle: placed.circle, unit: scene.gridSize / 2 };
+    const spot = {
+      circle: placed.circle,
+      unit: scene.gridSize / 2,
+      ...(carrierId ? { follow: () => this.tokens.get(carrierId)?.root } : {}),
+    };
     this.spells.play(cue.kind, spot, cue.areaId, now, color);
   }
 
