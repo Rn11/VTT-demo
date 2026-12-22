@@ -3902,3 +3902,25 @@ button {
     display: none;
   }
 }
+
+/* Spieleransicht der SL: Leiste oben und Rahmen um alles, damit man sie nie mit der eigenen verwechselt */
+.preview-bar {
+  position: relative;
+  z-index: 46;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 5px 14px;
+  background: var(--warn);
+  color: #20160a;
+}
+.previewing::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  border: 4px solid var(--warn);
+  pointer-events: none;
+}

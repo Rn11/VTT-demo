@@ -43,6 +43,10 @@ const TEXTS = {
     'Das hat die Spielleitung gerade nicht freigegeben.',
     'The game master has not enabled this right now.',
   ],
+  previewReadOnly: [
+    'Spieleransicht: nur ansehen. Zum Handeln die Ansicht beenden.',
+    'Player view is read-only. Leave it to act.',
+  ],
   gamePaused: [
     'Das Spiel ist angehalten: Figuren und Türen bleiben, wie sie sind.',
     'The game is paused: tokens and doors stay as they are.',

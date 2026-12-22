@@ -1,5 +1,6 @@
 import { localizeError, type Asset } from '@vtt/shared';
 import { lang, t } from '../i18n';
+import { useGame } from './store';
 import { videoPoster } from './videoPoster';
 
 export class ApiError extends Error {
@@ -48,8 +49,20 @@ export interface AdventureSummary {
   inviteToken: string;
 }
 
+/** Abfrageteil an eine Adresse hängen, die schon einen haben kann. */
+export function withQuery(url: string, params: URLSearchParams): string {
+  const query = params.toString();
+  return query ? `${url}${url.includes('?') ? '&' : '?'}${query}` : url;
+}
+
+/** Spieleransicht der SL: Server soll auch hier wie für diesen Spieler filtern (`as`). */
+export function asViewer(url: string): string {
+  const as = useGame.getState().me?.preview;
+  return as ? withQuery(url, new URLSearchParams({ as })) : url;
+}
+
 export const assetUrl = (id: string, thumb = false) =>
-  `/api/assets/${id}${thumb ? '?thumb=1' : ''}`;
+  asViewer(`/api/assets/${id}${thumb ? '?thumb=1' : ''}`);
 
 export const inviteUrl = (token: string) => `${location.origin}/join/${token}`;
 

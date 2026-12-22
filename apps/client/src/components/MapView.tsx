@@ -35,7 +35,7 @@ import {
   exhaustionLevel,
   floorsOf,
 } from '@vtt/shared';
-import { assetUrl } from '../lib/api';
+import { assetUrl, withQuery } from '../lib/api';
 import { heightLabel } from '../lib/floors';
 import { clampScale, distance, midpoint, pinchTransform, type PinchStart } from '../lib/pinch';
 import { send } from '../lib/socket';
@@ -84,7 +84,7 @@ import { useMotion } from '../lib/motion';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
 import { tokenRing } from '../lib/tokenRing';
-import { allowed, useAllowed, useSpectator } from '../lib/rights';
+import { actorId, allowed, useAllowed, useSpectator } from '../lib/rights';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -118,8 +118,7 @@ function mapUrl(s: GameState, scene: Scene): string | null {
   // Zu große Karten verkleinert anfordern, sonst bleibt die Fläche auf schwachen Geräten leer.
   const limit = mapTextureLimit();
   if (Math.max(scene.mapWidth, scene.mapHeight) > limit) params.set('max', String(limit));
-  const query = params.toString();
-  return query ? `${assetUrl(scene.mapAssetId)}?${query}` : assetUrl(scene.mapAssetId);
+  return withQuery(assetUrl(scene.mapAssetId), params);
 }
 /** Erkundeter Nebel des Spielers, falls er zu dieser Szene gehört. */
 function sceneExplored(s: GameState, scene: Scene): Explored | null {
@@ -629,7 +628,7 @@ class MapRenderer {
     if (!s || !tok || tok.locked) return false;
     if (s.me?.role === 'gm') return true;
     return (
-      !s.adventure?.paused && tok.ownerPlayerId !== null && tok.ownerPlayerId === s.me?.playerId
+      !s.adventure?.paused && tok.ownerPlayerId !== null && tok.ownerPlayerId === actorId(s.me)
     );
   }
 

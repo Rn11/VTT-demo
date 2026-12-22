@@ -1,6 +1,6 @@
 import { CanvasSource, Texture } from 'pixi.js';
 import { ANIMATION_MIMES, animationFormat, type AnimationFormat } from '@vtt/shared';
-import { assetUrl } from '../../lib/api';
+import { assetUrl, withQuery } from '../../lib/api';
 import { ambientInterval } from './renderLoop';
 
 /*
@@ -130,7 +130,7 @@ async function imagePlayer(url: string, type: string, signal: AbortSignal): Prom
 }
 
 const openPlayer = (id: string, format: AnimationFormat, signal: AbortSignal) => {
-  const url = `${assetUrl(id)}?anim=1`;
+  const url = withQuery(assetUrl(id), new URLSearchParams({ anim: '1' }));
   const type = ANIMATION_MIMES[format];
   return type.startsWith('video/') ? videoPlayer(url, signal) : imagePlayer(url, type, signal);
 };

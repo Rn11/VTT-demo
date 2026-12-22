@@ -16,6 +16,7 @@ import { useDice3D } from '../components/Dice3D';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
 import { useSpectator } from '../lib/rights';
+import { PreviewBar } from '../components/PreviewBar';
 import { useGame, type SidebarTab } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
@@ -176,6 +177,7 @@ function TopBar({ onHelp, extra }: { onHelp: () => void; extra?: ReactNode }) {
   const status = useGame((s) => s.status);
   const [copied, setCopied] = useState(false);
   const isGm = me?.role === 'gm';
+  const preview = me?.preview;
   const active = adventure?.activeSceneId ? scenes[adventure.activeSceneId] : undefined;
   const viewing = viewSceneId ? scenes[viewSceneId] : undefined;
 
@@ -240,7 +242,7 @@ function TopBar({ onHelp, extra }: { onHelp: () => void; extra?: ReactNode }) {
                 <span className="sr-only">{t('spectator')}</span>
               </>
             )}
-            {me?.playerId === p.id ? ` ${t('youSuffix')}` : ''}
+            {me?.playerId === p.id && !preview ? ` ${t('youSuffix')}` : ''}
           </li>
         ))}
       </ul>
@@ -430,7 +432,9 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const [help, setHelp] = useState(false);
   const openHelp = useCallback(() => setHelp(true), []);
   const [tour, setTour] = useState(false);
-  const spectator = useSpectator();
+  // „Nur Karte“ gehört zur Zuschauerrolle; die Spieleransicht hat ihre eigene Leiste.
+  const spectator = useGame((s) => s.me?.spectator === true);
+  const preview = useGame((s) => s.me?.preview);
   const [wide, setWide] = useState(false);
   const endTour = useCallback(() => setTour(false), []);
 
@@ -471,15 +475,24 @@ export function TablePage({ adventureId }: { adventureId: string }) {
     return <div className="center-msg">{t('connecting')}</div>;
 
   return (
-    <div className="table">
+    <div className={preview ? 'table previewing' : 'table'}>
+      <PreviewBar />
       <TopBar
         onHelp={openHelp}
         extra={spectator && <SpectatorControls wide={wide} onWide={setWide} />}
       />
       <main className="table-main">
-        <MapView />
+        {/* Neu aufbauen beim Wechsel der Sicht: Karte und Ebenen merken sich die Rolle. */}
+        <MapView key={preview ?? 'own'} />
         <ClocksBar />
-        {!(spectator && wide) && <Sidebar onHelp={openHelp} tour={tour} onTourDone={endTour} />}
+        {!(spectator && wide) && (
+          <Sidebar
+            key={`side-${preview ?? 'own'}`}
+            onHelp={openHelp}
+            tour={tour}
+            onTourDone={endTour}
+          />
+        )}
       </main>
       <CompendiumDrop />
       <StageOverlay />

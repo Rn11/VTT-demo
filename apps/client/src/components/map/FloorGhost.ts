@@ -1,6 +1,6 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { gridTransfer, type Scene } from '@vtt/shared';
-import { assetUrl } from '../../lib/api';
+import { assetUrl, withQuery } from '../../lib/api';
 import { loadTexture, mapTextureLimit } from './textures';
 
 const GHOST_ALPHA = 0.35;
@@ -47,7 +47,9 @@ export class FloorGhost {
   private urlOf(s: Scene): string {
     const limit = mapTextureLimit();
     const base = assetUrl(s.mapAssetId!);
-    return Math.max(s.mapWidth, s.mapHeight) > limit ? `${base}?max=${limit}` : base;
+    return Math.max(s.mapWidth, s.mapHeight) > limit
+      ? withQuery(base, new URLSearchParams({ max: String(limit) }))
+      : base;
   }
 
   destroy(): void {

@@ -12,6 +12,7 @@ import {
   type SessionAnswer,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
+import { watching } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { downloadText, safeFileName } from '../lib/logExport';
 import { fromLocalInput, suggestStart, toLocalInput } from '../lib/schedule';
@@ -176,7 +177,7 @@ function SessionView({ s, over }: { s: Session; over: boolean }) {
         {over && <span className="badge">{t('sessionOver')}</span>}
       </p>
       {s.note && <p className="small session-note">{s.note}</p>}
-      {!over && me?.role === 'player' && me.playerId && !me.spectator && (
+      {!over && me?.role === 'player' && me.playerId && !watching(me) && (
         <AnswerButtons s={s} playerId={me.playerId} />
       )}
       <Answers s={s} />

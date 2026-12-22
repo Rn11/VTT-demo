@@ -971,6 +971,13 @@ export const de = {
     'Sieht, was die Gruppe zusammen sieht, und kann nichts ändern. Gut für einen Bildschirm am Tisch oder einen Stream.',
   joinSpectator: 'Nur zuschauen',
   mapOnly: 'Nur Karte',
+  previewStart: 'Ansicht',
+  previewHint: 'Karte, Protokoll und Handouts genau so zeigen, wie dieser Spieler sie sieht.',
+  previewOf: 'Ansicht von {name}',
+  previewNote: 'Nur ansehen',
+  previewEnd: 'Ansicht beenden',
+  previewReadOnly: 'Spieleransicht: nur ansehen. Zum Handeln die Ansicht beenden.',
+  previewLost: 'Die Spieleransicht wurde beendet.',
   pauseGame: 'Spiel anhalten',
   pauseGameHint:
     'Spieler können ihre Figuren nicht bewegen; Würfeln und Chat gehen weiter (/pause)',
