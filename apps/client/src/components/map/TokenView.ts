@@ -35,7 +35,7 @@ export interface TokenFx {
   animate: boolean;
   /** Dauerhafte Bewegung erlaubt (aus bei „Weniger Bewegung“). */
   motion: boolean;
-  /** Höhe über dem Boden als Text („▲ 9 m“); leer/fehlt = am Boden. */
+  /** Text über der Figur: Höhe („▲ 9 m“) und Restzeit des Lichts („🔥 45 min“); leer/fehlt = keiner. */
   height?: string;
   /** Erschöpfungsstufe aus dem verknüpften Bogen (0/fehlt = keine). */
   exhaustion?: number;

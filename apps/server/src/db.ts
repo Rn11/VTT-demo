@@ -266,6 +266,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
+  // Abbrennende Lichtquelle (torches.ts).
+  ensureColumn(db, 'tokens', 'burn', 'burn TEXT');
   ensureColumn(db, 'tokens', 'stance', "stance TEXT NOT NULL DEFAULT 'none'");
   ensureColumn(db, 'tokens', 'darkvision', 'darkvision REAL NOT NULL DEFAULT 0');
   for (const sense of ['blindsight', 'tremorsense', 'truesight'])

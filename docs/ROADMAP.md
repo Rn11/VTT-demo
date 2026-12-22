@@ -389,8 +389,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      und Münzen wahlweise direkt in die Gruppenkasse. (Owlbear Loot!, offen aus #91) `GR` `FI`
      Umgesetzt: Truhe, Sack oder Besiegter (`scenes.loot`), verborgen/verschlossen/freigegeben; nehmen in den Bogen oder zur
      Gruppe. NSC-Beute kommt aus dem Bogen. Offen: Waffenwerte wandern nicht mit, Beutetabellen, Beute in der Suche.
-116. **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),
+116. ✓ **[+] Fackeln brennen ab:** Lichtquelle mit Dauer nach Spielzeit, in Shadowdark nach Echtzeit (1 Std., hält bei Pause),
      Restzeit an der Figur, Verbrauch aus dem Inventar, Hinweis kurz vor Ende. Nach #105. (Owlbear Shadow Crawler) `FI`
+     Umgesetzt: Fackel, Laterne (Öl) und Kerze (`tokens.burn`), löschen hebt den Rest auf, Licht geht auf neue Szenen mit.
+     Echte Zeit läuft nur mit SL und Spieler am Tisch. Offen: Licht-Zauber mit Dauer.
 117. ✓ **[+] Würfel für mehr Systeme:** explodierende Würfel (`3W6!`), Erfolge zählen (`6W10>=8`), Wiederwurf (`2W6r1`), Klammern
      samt 3D-Würfel, Statistik und Hilfe im Würfelfeld. (Foundry, Roll20, Dice+) `WÜ`
      Umgesetzt: überall, wo Ausdrücke stehen (Bogen, Makros, Regionen); dazu Malnehmen mit fester Zahl. Offen: bester

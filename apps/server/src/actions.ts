@@ -127,6 +127,7 @@ import { lastMove, popMove, recordMove, refundMove } from './moveHistory';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { advanceTime, handleTime, type TimeMessage } from './gametime';
+import { carryTorch, handleTorch, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
 import { handleEncounter, type EncounterMessage } from './encounters';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
@@ -314,15 +315,18 @@ function whisperRecipients(ctx: Ctx, to: string[] | undefined): string[] | null 
   return ids;
 }
 
+/** Was eine Nachricht braucht: Absender statt ganzer Verbindung (auch der Server selbst schreibt). */
+type MessageCtx = Omit<Ctx, 'conn'> & { conn: Pick<Conn, 'viewer'> };
+
 /** Empfängerkreis (frisch gelesen: die Aktion kann Szenen oder Spieler geändert haben). */
-function audienceOf(ctx: Ctx, scope: MessageScope): Message['audience'] {
+function audienceOf(ctx: MessageCtx, scope: MessageScope): Message['audience'] {
   const { db, rooms, adv } = ctx;
   const active = getAdventure(db, adv.id)?.activeSceneId ?? null;
   return messageAudience(db, adv.id, scope, rooms.sceneResolver(adv.id), active);
 }
 
 /** `asGm`: Nachricht gilt als vom Spielleiter (verdeckte Systemmeldungen sieht dann nur er). */
-function addMessage(ctx: Ctx, m: NewMessage, asGm = false): Message {
+function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
   const v = ctx.conn.viewer;
   const { sceneId, about, ...content } = m;
   const msg: Message = {
@@ -722,6 +726,14 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
 /** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */
 const SERVER_GM: Conn['viewer'] = { role: 'gm', gmId: '', name: 'Spielleitung' };
 
+/** Kontext ohne Verbindung: Ereignisse, die der Server selbst auslöst (abbrennende Fackeln). */
+export function serverCtx(db: Db, rooms: Rooms, advId: string): ConditionCtx | null {
+  const adv = getAdventure(db, advId);
+  if (!adv) return null;
+  const ctx = { db, rooms, conn: { viewer: SERVER_GM }, adv };
+  return { db, rooms, advId, post: (m) => addMessage(ctx, m) };
+}
+
 /** Szene für Aktionen der SL: die der Figur, als die sie handelt, sonst die aktive. */
 function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage): string | null {
   const as = 'as' in msg && typeof msg.as === 'string' ? msg.as : null;
@@ -1005,6 +1017,11 @@ function runAction(
 
   if (msg.type.startsWith('time.')) {
     handleTime(conditionCtxOf(ctx), msg as TimeMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('torch.')) {
+    handleTorch({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg as TorchMessage);
     return;
   }
 
@@ -1366,6 +1383,7 @@ function runAction(
         c.ownerPlayerId,
         c.id,
       );
+      carryTorch(conditionCtxOf(ctx), c.id, id);
       syncTokensFromSheet(c.id, id);
       return;
     }
@@ -1395,6 +1413,8 @@ function runAction(
         locked: bool(msg.locked),
         character_id: autoLink ?? msg.characterId,
         light: msg.light,
+        // Licht von Hand gestellt: brennt nicht mehr ab.
+        burn: msg.light === undefined ? undefined : null,
         darkvision: msg.darkvision,
         blindsight: msg.blindsight,
         tremorsense: msg.tremorsense,

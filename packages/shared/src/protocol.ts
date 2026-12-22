@@ -39,6 +39,7 @@ import { combatMessages } from './combat';
 import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
 import { timeMessages } from './gametime';
+import { torchMessages } from './torches';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
@@ -582,6 +583,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...clockMessages,
   // Spielzeit (siehe gametime.ts)
   ...timeMessages,
+  // Brennende Lichtquellen (siehe torches.ts)
+  ...torchMessages,
   // Kartenstapel (siehe decks.ts)
   ...deckMessages,
   // Vorbereitete Begegnungen (siehe encounters.ts, nur SL)
@@ -676,6 +679,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'darkzone.add',
   'darkzone.remove',
   'token.hpDelta',
+  'torch.light',
+  'torch.out',
   'compendium.give',
   'party.coins',
   'party.item.save',
