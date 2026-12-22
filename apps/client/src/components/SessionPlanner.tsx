@@ -157,10 +157,10 @@ function SessionView({ s, over }: { s: Session; over: boolean }) {
       {s.title && <strong>{s.title}</strong>}
       <p className="session-when">
         <time dateTime={new Date(s.at).toISOString()}>{whenText(s.at)}</time>{' '}
-        <span className="muted small">
+        <span className="muted small nowrap">
           ({(s.minutes / 60).toLocaleString(t('timeLocale'), { maximumFractionDigits: 2 })} h)
         </span>
-        {over && <span className="badge">{t('sessionOver')}</span>}
+        {over && <span className="badge">{t('sessionOver')}</span>}{' '}
         {s.repeat && <span className="tag">{t(REPEAT_TEXT[s.repeat.weeks])}</span>}
       </p>
       {s.note && <p className="small session-note">{s.note}</p>}
