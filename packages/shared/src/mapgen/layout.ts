@@ -243,14 +243,16 @@ export function layoutDoorSegments(l: MapLayout): [number, number, number, numbe
 /** Einrichtung, die leuchtet. */
 const GLOWING_PROPS: Partial<Record<PropKind, LightKind>> = { torch: 'torch', campfire: 'hearth' };
 
-/** Fackeln und Feuer als Lichtquellen (Mitte in Kartenpixeln). */
+/** Fackeln und Feuer als Lichtquellen (Mitte in Kartenpixeln), je Platz höchstens eine. */
 export function layoutLights(l: MapLayout): { kind: LightKind; x: number; y: number }[] {
-  return l.props.flatMap((p) => {
+  const places = new Map<string, { kind: LightKind; x: number; y: number }>();
+  for (const p of l.props) {
     const kind = GLOWING_PROPS[p.k];
-    return kind
-      ? [{ kind, x: Math.round(p.x * LAYOUT_CELL), y: Math.round(p.y * LAYOUT_CELL) }]
-      : [];
-  });
+    if (!kind) continue;
+    const [x, y] = [Math.round(p.x * LAYOUT_CELL), Math.round(p.y * LAYOUT_CELL)];
+    places.set(`${x},${y}`, { kind, x, y });
+  }
+  return [...places.values()];
 }
 
 /** Passende Türrichtung für ein Feld: quer zum Durchgang (Wände links+rechts → waagerecht). */

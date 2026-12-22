@@ -38,6 +38,8 @@ import {
 
 /** Spieler ertasten Wände und Türen bis zu so vielen Feldern um eigene Figuren (auch im Dunkeln). */
 export const FEEL_CELLS = 3;
+/** Spielraum (Kartenpixel) für Lichter, die genau auf einer Wand sitzen. */
+const LIGHT_PAD = 2;
 /** Höchstens so viele Prüfpunkte je Wandstück. */
 const MAX_WALL_SAMPLES = 1000;
 
@@ -228,7 +230,7 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
     seesLight: (l) =>
       isRevealed(scene.fog, l.x, l.y) &&
       !inDarkZone(scene, l.x, l.y) &&
-      (!dark || seesShine(dark, l, grid / 4)),
+      (!dark || seesShine(dark, l, LIGHT_PAD)),
     walls: (list) => (everything ? [...list] : list.flatMap(knownPieces)),
     doors: (list) =>
       everything ? [...list] : list.filter((d) => knowsSegment([d.x1, d.y1, d.x2, d.y2])),
