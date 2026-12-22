@@ -39,9 +39,11 @@ const KIND_WORDS: readonly [CreatureKind, RegExp][] = [
   ['giant', /\briesen?\b|\bgiant\b/i],
 ];
 
-/** Art aus dem Typ-Text („Großer Riese“, „Large giant“); unbekannt = null. */
-export const creatureKind = (type: string): CreatureKind | null =>
-  KIND_WORDS.find(([, re]) => re.test(type))?.[0] ?? null;
+/** Art aus dem Typ-Text („Großer Riese“, „Humanoid (dragonborn)“ ohne Zusatz); unbekannt = null. */
+export function creatureKind(type: string): CreatureKind | null {
+  const main = type.replace(/\([^)]*\)/g, '');
+  return KIND_WORDS.find(([, re]) => re.test(main))?.[0] ?? null;
+}
 
 /** Auswahl im Kompendium; leere Felder schränken nicht ein. */
 export interface MonsterFilter {

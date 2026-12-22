@@ -12,7 +12,7 @@ export const MONSTERS_CR_3_4: readonly SrdMonsterRow[] = [
     size: 'medium',
     kind: 'monstrosity',
     alignment: 'unaligned',
-    ac: 12,
+    ac: 15,
     hp: 52,
     hitDice: '8d8+16',
     speed: 20,
@@ -877,8 +877,8 @@ export const MONSTERS_CR_3_4: readonly SrdMonsterRow[] = [
       {
         name: ['Aussaugender Kuss', 'Draining Kiss'],
         text: [
-          'Bezaubertes oder williges Ziel (Kuss): KO-Rettungswurf SG 15, 5W10+5 psychisch (halb bei Erfolg); TP-Maximum sinkt ebenso, bei 0 stirbt es.',
-          'Kisses a creature it has charmed or a willing one: DC 15 Con save, 5d10+5 psychic (half on success); HP maximum drops as much, the target dies at 0.',
+          'Williges oder ihr höriges Ziel (Kuss): KO-Rettungswurf SG 15, 5W10+5 psychisch (halb bei Erfolg); TP-Maximum sinkt ebenso, bei 0 stirbt es.',
+          'Kisses a creature under its charm or a willing one: DC 15 Con save, 5d10+5 psychic (half on success); HP maximum drops as much, the target dies at 0.',
         ],
         damage: '5d10+5',
       },

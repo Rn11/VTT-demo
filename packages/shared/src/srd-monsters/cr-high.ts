@@ -1339,8 +1339,8 @@ export const MONSTERS_CR_HIGH: readonly SrdMonsterRow[] = [
     actions: [
       atk('Bite', 14, ['4d6+8', 'piercing'], {
         extra: [
-          'Ziel: KO-Rettungswurf SG 21 oder vergiftet, nicht heilbar und (6W6) Gift je Zugbeginn; Wiederholung am Zugende.',
-          'Target: DC 21 Con save or poisoned, unable to regain HP and (6d6) poison at the start of each turn; repeats the save at the end of each turn.',
+          'Ziel: KO-Rettungswurf SG 21 oder vergiftet, nicht heilbar und 6W6 Gift je Zugbeginn; Wiederholung am Zugende.',
+          'Target: DC 21 Con save or poisoned, unable to regain HP and 6d6 poison at the start of each turn; repeats the save at the end of each turn.',
         ],
       }),
       atk('Claw', 14, ['2d8+8', 'slashing'], { reach: 10 }),

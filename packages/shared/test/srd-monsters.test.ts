@@ -99,6 +99,18 @@ describe('Filter nach Art und HG', () => {
     expect(dragons).not.toContain('srd-m-balor');
   });
 
+  it('beachtet Untertypen in Klammern nicht', () => {
+    expect(creatureKind('Medium humanoid (dragonborn)')).toBe('humanoid');
+  });
+
+  it('TP passen zu Trefferwürfeln und Konstitution', () => {
+    for (const { id, monster } of monsters) {
+      const [, n, sides, bonus] = /^(\d+)[dW](\d+)([+-]\d+)?$/.exec(monster!.hitDice)!;
+      const mean = Math.floor((Number(n) * (Number(sides) + 1)) / 2) + Number(bonus ?? 0);
+      expect.soft(monster!.hp, id).toBe(Math.max(1, mean));
+    }
+  });
+
   it('blendet Kreaturen ohne HG nur bei aktivem Filter aus', () => {
     const creature = BUILTIN_ENTRIES.find((e) => e.creature)!;
     expect(matchesMonsterFilter(creature, {})).toBe(true);

@@ -801,7 +801,7 @@ export const MONSTERS_CR_HALF_1: readonly SrdMonsterRow[] = [
     size: 'medium',
     kind: 'humanoid',
     alignment: 'neutral',
-    ac: 13,
+    ac: 15,
     hp: 22,
     hitDice: '4d8+4',
     speed: 30,
