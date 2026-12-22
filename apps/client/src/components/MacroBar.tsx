@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { Macro } from '@vtt/shared';
+import type { Advantage, Macro } from '@vtt/shared';
 import { MACRO_SLOT_ATTR, macroDragProps, useMacroDrag } from '../lib/macroDrag';
 import { canPlace, macroHint, macroProblem, runMacro } from '../lib/macros';
 import { isTypingTarget, macroSlotFor } from '../lib/shortcuts';
 import { useGame } from '../lib/store';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { Icon, type IconName } from './Icon';
 import { MacroDialog } from './MacroDialog';
 
@@ -80,6 +80,33 @@ function Slot({
   );
 }
 
+const MODES: { mode: Advantage; key: TextKey; label: string }[] = [
+  { mode: 'advantage', key: 'advAdvantage', label: '▲' },
+  { mode: 'disadvantage', key: 'advDisadvantage', label: '▼' },
+];
+
+/** Vorteil/Nachteil fürs nächste Makro; dieselbe Wahl wie im Würfelfeld, nochmal klicken = normal. */
+function RollModeToggle() {
+  const mode = useGame((s) => s.rollMode);
+  const setMode = useGame((s) => s.setRollMode);
+  return (
+    <div className="macro-mode" role="group" aria-label={t('macroMode')} title={t('advHint')}>
+      {MODES.map((m) => (
+        <button
+          key={m.mode}
+          type="button"
+          className="macro-toggle"
+          aria-pressed={mode === m.mode}
+          aria-label={t(m.key)}
+          onClick={() => setMode(mode === m.mode ? 'normal' : m.mode)}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Vorschau am Zeiger während des Ziehens. */
 function MacroGhost() {
   const { macro, x, y, over } = useMacroDrag();
@@ -103,6 +130,8 @@ export function MacroBar() {
   const [chosen, setChosen] = useState(readOpen);
   const [editing, setEditing] = useState(false);
   const [dialog, setDialog] = useState<number | null>(null);
+  // Eingeklappt lösen die Tasten weiter aus: eine offene Wahl bleibt sichtbar.
+  const modeSet = useGame((s) => s.rollMode !== 'normal');
   const open = placeable || (chosen ?? macros.some(Boolean));
 
   useEffect(() => {
@@ -147,6 +176,7 @@ export function MacroBar() {
         >
           <Icon name="keyboard" size={18} />
         </button>
+        {(open || modeSet) && <RollModeToggle />}
         {open && (
           <>
             <div className="macro-slots">

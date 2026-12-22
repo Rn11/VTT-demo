@@ -304,6 +304,7 @@ export const de = {
   macroCommandPlaceholder: '/r W20+5 Angriff',
   macroLabel: 'Beschriftung',
   macroClear: 'Platz leeren',
+  macroMode: 'Vorteil/Nachteil für den nächsten Wurf',
   macroChecks: 'Proben',
   macroGone: 'Quelle fehlt: gelöscht, umbenannt oder nicht mehr deine.',
   macroNoValue: '„{name}“ hat im Bogen noch keinen Wert.',

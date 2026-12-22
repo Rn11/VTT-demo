@@ -395,8 +395,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      samt 3D-Würfel, Statistik und Hilfe im Würfelfeld. (Foundry, Roll20, Dice+) `WÜ`
      Umgesetzt: überall, wo Ausdrücke stehen (Bogen, Makros, Regionen); dazu Malnehmen mit fester Zahl. Offen: bester
      Wurf aus mehreren Gruppen (Savage Worlds).
-118. **[+] Makros und Export vervollständigen:** Makros beachten Vorteil/Nachteil; Export/Import nimmt die Makroleiste der SL und
+118. ✓ **[+] Makros und Export vervollständigen:** Makros beachten Vorteil/Nachteil; Export/Import nimmt die Makroleiste der SL und
      laufende Flächen mit (Spielerleisten nicht, Spieler sind nicht Teil der ZIP). (offen aus #88, #95) `MA` `EX`
+     Umgesetzt: ▲/▼ an der Makroleiste, dieselbe Wahl wie im Würfelfeld (gilt für einen Wurf). Export, Import und Kopie nehmen
+     Flächen und Auren samt Konzentration mit; Flächen von Spielern gehören danach der SL.
 119. **[+] Pins mit Handout:** Pin öffnet ein Handout; aufgedeckter Pin verrät das Handout nur, wenn der Spieler es sehen
      darf. Dazu Pins gesammelt auf-/zudecken. (offen aus #89, Roll20 Map Pins) `KA` `LI`
 120. **[+] Regionen erweitern:** Übergang zu einer Region in anderer Szene (baut auf den Treppen aus #98 auf), Falle setzt

@@ -28,6 +28,7 @@ import type {
   Token,
   CoverChoice,
   Stage,
+  Advantage,
 } from '@vtt/shared';
 
 import {
@@ -168,6 +169,8 @@ export interface GameState {
   selectedTokenIds: string[];
   /** Lokal: Deckung der Angriffsziele (`auto` = aus Wänden). */
   attackCover: CoverChoice;
+  /** Lokal: Vorteil/Nachteil für den nächsten Wurf (Würfelfeld und Makros). */
+  rollMode: Advantage;
   /** Lokal: offener Reiter der Seitenleiste. */
   sidebarTab: SidebarTab;
   /** Lokal: Suchtreffer, den der Reiter noch aufschlagen muss (null = erledigt). */
@@ -233,6 +236,7 @@ export interface GameState {
   clearReveal(): void;
   setFloorGhost(on: boolean): void;
   setMapTool(tool: MapTool): void;
+  setRollMode(mode: Advantage): void;
   placeArea(draft: AreaDraft): void;
   startAreaMove(id: string): void;
   selectRegion(id: string | null): void;
@@ -309,6 +313,7 @@ const empty = {
   selectedTokenId: null,
   selectedTokenIds: [],
   attackCover: 'auto' as CoverChoice,
+  rollMode: 'normal' as Advantage,
   sidebarTab: 'log' as SidebarTab,
   reveal: null as Reveal | null,
   sfx: null,
@@ -577,6 +582,7 @@ export const useGame = create<GameState>((set, get) => ({
   revealItem: (reveal) => set({ sidebarTab: reveal.tab, reveal }),
   clearReveal: () => set({ reveal: null }),
   setFloorGhost: (floorGhost) => set({ floorGhost }),
+  setRollMode: (rollMode) => set({ rollMode }),
   setMapTool: (mapTool) => set({ mapTool, areaDraft: null, areaMoveId: null }),
   placeArea: (areaDraft) => set({ areaDraft, areaMoveId: null, mapTool: 'area-place' }),
   startAreaMove: (areaMoveId) => set({ areaMoveId, areaDraft: null, mapTool: 'area-place' }),

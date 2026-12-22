@@ -87,6 +87,14 @@ import {
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
 import { sceneLayout } from './mapbuild';
+import {
+  areasExport,
+  concentrationExport,
+  exportConcentration,
+  exportMacros,
+  importLive,
+  macrosExport,
+} from './exportLive';
 
 const wallCoord = z.number().min(-FOG_ALL).max(FOG_ALL);
 
@@ -197,6 +205,7 @@ const exportSchema = z.object({
           .array(pinSchema.extend({ id: z.string().min(1).max(64) }))
           .max(PINS_MAX)
           .optional(),
+        areas: areasExport,
         loot: z.array(lootSchema).max(LOOT_MAX).optional(),
         level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
         sort: z.number().int(),
@@ -246,6 +255,8 @@ const exportSchema = z.object({
         blindsight: z.number().min(0).max(LIGHT_MAX).optional(),
         tremorsense: z.number().min(0).max(LIGHT_MAX).optional(),
         truesight: z.number().min(0).max(LIGHT_MAX).optional(),
+        /** Auren der Figur. */
+        areas: areasExport,
       }),
     )
     .max(20000),
@@ -387,6 +398,10 @@ const exportSchema = z.object({
       }),
     )
     .max(5000),
+  /** Makroleiste der SL (ältere Exporte ohne). */
+  macros: macrosExport,
+  /** Konzentration auf laufende Flächen (ältere Exporte ohne). */
+  concentration: concentrationExport,
 });
 
 export type ExportData = z.infer<typeof exportSchema>;
@@ -518,6 +533,8 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       })),
     drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
     characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
+    macros: exportMacros(db, adventureId),
+    concentration: exportConcentration(db, adventureId, data),
   };
 }
 
@@ -877,6 +894,7 @@ export function insertAdventure(
       if (tokenId && characterId)
         db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(characterId, tokenId);
     }
+    importLive(db, advId, parsed, remap);
     db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(
       remap(parsed.adventure.activeSceneId),
       advId,

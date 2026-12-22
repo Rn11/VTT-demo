@@ -60,7 +60,7 @@ Drei Knöpfe: **Normal**, **Vorteil**, **Nachteil**. Tooltip: „Gilt für den n
 - Der erste einzelne W20 im Ausdruck wird zu `2W20kh1` (Vorteil) bzw. `2W20kl1` (Nachteil).
 - Beispiel: `W20+5` mit Vorteil wird zu `2W20kh1+5`.
 - Ausdrücke ohne einzelnen W20 bleiben unverändert.
-- Nach jedem Wurf springt die Auswahl auf **Normal** zurück.
+- Nach dem W20-Wurf springt die Auswahl auf **Normal** zurück. Würfe ohne W20 (Schaden) verbrauchen sie nicht.
 - Gilt auch für die Würfel-Knöpfe und Schnellwürfe.
 
 ## Würfel-Knöpfe und Schnellwürfe
@@ -78,7 +78,7 @@ Zehn Plätze unten über der Karte, ausgelöst per Klick oder **Umschalt+1** bis
 - **Ohne Ziehen:** leeren Platz anklicken und auswählen. Belegte Plätze ändern oder leeren: Rechtsklick, oder Stift einschalten und Platz anklicken.
 - **Tauschen:** einen Platz auf einen anderen ziehen.
 - Schnellwürfe und Proben nehmen immer die aktuellen Werte des Bogens; Ziele sind die ausgewählten Figuren, bei Zaubern gilt der niedrigste freie Platz. Verborgene Monster würfeln verdeckt.
-- Vorteil/Nachteil aus dem Protokoll gilt nicht für Makros.
+- **Vorteil/Nachteil:** ▲ und ▼ links in der Leiste, dieselbe Wahl wie im Protokoll. Gilt für das nächste Makro mit W20 (Schnellwurf, Probe, `/r`), danach wieder **Normal**. Gruppenproben und Zauber mit Rettungswurf ändert sie nicht.
 - Blasser Platz: Quelle gelöscht, umbenannt oder nicht mehr deine.
 - Auf deutschen Tastaturen ist Umschalt+7 auch „/“ (Chat): Ist Platz 7 belegt, geht das Makro vor.
 
