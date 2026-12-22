@@ -217,6 +217,10 @@ button.danger,
 .danger {
   color: #e07a6c;
 }
+/* Goldener Knopf: helles Rot wäre darauf kaum lesbar. */
+button.danger:not(.secondary, .link, .icon) {
+  color: #6b150d;
+}
 button.secondary.danger {
   border-color: #6e2a22;
 }
@@ -591,6 +595,7 @@ label.check {
     flex-wrap: nowrap;
   }
   .topbar > button,
+  .topbar-status > button,
   .topbar > .more-menu {
     flex: none;
     white-space: nowrap;
@@ -611,6 +616,81 @@ label.check {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+.topbar-status {
+  display: contents;
+}
+/* Handy: genau zwei Zeilen – Name und Knöpfe, darunter Szene, Zeit und Mitspieler zum Wischen. */
+@media (max-width: 700px) {
+  .topbar {
+    gap: 4px 6px;
+    padding: 4px 8px;
+  }
+  .topbar .adv-name {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar > button,
+  .topbar > .badge {
+    flex: none;
+    padding-inline: 10px;
+  }
+  .topbar .wide-label,
+  .topbar .phone-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .topbar-status {
+    order: 1;
+    flex: 0 0 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-block: 3px; /* Platz für den Fokusrahmen */
+    position: relative;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .topbar-status > * {
+    flex: none;
+  }
+  .topbar-status > .grow {
+    display: none;
+  }
+  /* Anhalten und „Verbindung weg“ sind immer ohne Wischen zu sehen. */
+  .topbar-status > button,
+  .topbar-status > .badge {
+    order: -1;
+  }
+  .topbar-status .presence {
+    flex-wrap: nowrap;
+  }
+  .topbar-status .scene-live {
+    display: block;
+    max-width: 38vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Uhr gestellt wird selten: dann darf die Zeile umbrechen. */
+  .topbar-status:has(.game-time [aria-expanded='true']) {
+    flex-wrap: wrap;
+  }
+  .topbar-status:has(.game-time [aria-expanded='true']) > * {
+    flex-shrink: 1;
+    max-width: 100%;
+  }
+  .topbar-status .game-time:has([aria-expanded='true']) {
+    border-radius: 10px;
   }
 }
 .topbar > strong {
@@ -782,8 +862,14 @@ kbd {
 }
 .selected-token-chip > .row {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   align-items: center;
+}
+/* Name bleibt lesbar: Passen die Knöpfe nicht daneben, rutschen sie in die nächste Zeile. */
+.selected-token-chip > .row > .grow {
+  flex: 1 0 auto;
+  max-width: 100%;
 }
 .hp-quick {
   display: flex;
@@ -1288,6 +1374,9 @@ button.clock-face {
   text-transform: uppercase;
   color: var(--crimson-ink);
 }
+.table-count {
+  flex: 1 0 auto;
+}
 .table-result {
   display: flex;
   flex-direction: column;
@@ -1734,6 +1823,8 @@ button.clock-face {
   min-width: 160px;
 }
 fieldset {
+  /* Browser-Vorgabe ist die Breite des Inhalts: lange Zeilen sprengten sonst das Fenster. */
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 8px 12px 12px;
@@ -2008,6 +2099,7 @@ select.slot-pick {
   inset: 0;
   background: rgba(5, 3, 2, 0.72);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   z-index: 50;
   padding: 24px;
@@ -2836,6 +2928,24 @@ button {
     max-height: 60vh;
     overflow-y: auto;
   }
+  /* Leiste der SL (viele Knöpfe) mehrspaltig; im Kampf breiter, damit sie unter der Kampfleiste endet. */
+  .table-main {
+    --rail-cols: 2;
+  }
+  .table-main:has(.initiative-bar.compact) {
+    --rail-cols: 3;
+  }
+  .map-rail:has(> .rail-btn:nth-of-type(7)) {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(var(--rail-cols), auto);
+  }
+  .map-rail:has(> .rail-btn:nth-of-type(7)) > .rail-sep {
+    display: none;
+  }
+  .map-rail:has(> .rail-btn:nth-of-type(7)) ~ .map-flyout {
+    max-width: calc(100vw - 36px - var(--rail-cols) * 44px);
+  }
   .map-top {
     top: 48px;
     left: 10px;
@@ -2949,6 +3059,13 @@ button {
   /* Ohne Uhren-Leiste (Spieler ohne Uhren) bleibt die Initiative oben. */
   .table-main:not(:has(.clocks-bar)) .map-top {
     top: 8px;
+  }
+}
+
+/* Kurzes Handy: Die Karte ist nur gut 350 px hoch. */
+@media (min-width: 360px) and (max-width: 700px) and (max-height: 760px) {
+  .table-main:has(.initiative-bar.compact) {
+    --rail-cols: 4;
   }
 }
 
@@ -4578,6 +4695,10 @@ button {
   z-index: 3;
 }
 @media (max-width: 700px) {
+  /* Gegenstand, Angriff und Zauber im Bogen brechen um, statt seitlich hinauszulaufen. */
+  .sheet-item .row {
+    flex-wrap: wrap;
+  }
   /* Mausbedienungs-Hinweis weicht der offenen Leiste. */
   .map:has(.macro-slots) .map-hint {
     display: none;

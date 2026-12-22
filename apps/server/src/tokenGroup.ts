@@ -153,7 +153,10 @@ export function pasteTokens(
       }
       const placed = linkedTokens(db, advId, sheet.id).some((t) => t.sceneId === scene.id);
       if (!placed) return paste({}, sheet.id);
-      return paste({ name: freshName(String(row.name)), owner_player_id: null }, null);
+      return paste(
+        { name: freshName(String(row.name)), owner_player_id: null, own_look: null },
+        null,
+      );
     });
     if (!pasted.length) throw new ActionError('notFound', { what: 'token' });
     return pasted;

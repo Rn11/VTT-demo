@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { rechargeAtDawn, type Rng } from '@vtt/shared';
 import { toCharacter } from './repo';
 import type { ConditionCtx } from './conditions';
+import { updateSavedItems } from './forms';
 
 /**
  * Morgendämmerung (shared/recharge.ts): Überschreitet die Spielzeit 06:00, würfelt der Server
@@ -18,6 +19,8 @@ export function rechargeDawn(ctx: ConditionCtx, dawns: number, rng: Rng = server
     .all(ctx.advId) as Parameters<typeof toCharacter>[0][];
   for (const row of rows) {
     const c = toCharacter(row);
+    // Abgelegte Ausrüstung (fremde Gestalt) lädt still mit auf.
+    updateSavedItems(ctx.db, c.id, (list) => rechargeAtDawn(list, dawns, rng).items);
     const { items, gains } = rechargeAtDawn(c.items, dawns, rng);
     if (!gains.length) continue;
     ctx.db.prepare('UPDATE characters SET items = ? WHERE id = ?').run(JSON.stringify(items), c.id);

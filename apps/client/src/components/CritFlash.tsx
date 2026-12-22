@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../lib/store';
 import { useMotion } from '../lib/motion';
-import { rollDrama, type RollDrama } from '../lib/rollDrama';
+import { AFTER_DICE_MS, rollDrama, type RollDrama } from '../lib/rollDrama';
 import { t } from '../i18n';
 import { useDice3D } from './Dice3D';
 
-/** Wartezeit, bis die 3D-Würfel liegen (ms). */
-const AFTER_DICE_MS = 1300;
 /** So lange ist der Effekt zu sehen (ms, passend zur CSS-Animation). */
 const SHOW_MS = 1800;
 

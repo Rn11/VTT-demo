@@ -63,7 +63,7 @@ export function SheetMagic({ it, editable, onChange }: Props) {
       </summary>
       {editable && (
         <div className="row wrap">
-          <label>
+          <label className="inline">
             <input
               type="checkbox"
               checked={!!cur.attune}
@@ -87,7 +87,7 @@ export function SheetMagic({ it, editable, onChange }: Props) {
             </label>
           ))}
           {!!cur.ac && (
-            <label>
+            <label className="inline">
               <input
                 type="checkbox"
                 checked={!!cur.noArmor}

@@ -140,7 +140,7 @@ function PinEditor({ sceneId, pin }: { sceneId: string; pin: PinInput }) {
             </option>
           ))}
         </select>
-        <label className="grow">
+        <label className="inline grow">
           <input
             type="checkbox"
             checked={draft.visible}
