@@ -51,6 +51,7 @@ import type {
   CompendiumData,
   GameTime,
   PartyStash,
+  ItemOffer,
   Session,
   SessionPoll,
   OwnRights,
@@ -72,6 +73,7 @@ import {
   tokenBurnSchema,
   type TokenBurn,
   normalizeMood,
+  normalizeOffers,
   normalizeParty,
   normalizeSession,
   normalizeSessionPoll,
@@ -112,6 +114,7 @@ export interface AdventureRow {
   time: GameTime;
   calendar: CalendarData;
   party: PartyStash;
+  offers: ItemOffer[];
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
   rights: PlayerRights;
@@ -132,6 +135,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     calendar: normalizeCalendar(parseJson<unknown>(r.calendar, null)),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
+    offers: normalizeOffers(parseJson<unknown>(r.item_offers, [])),
     schedule: upcomingSession(normalizeSession(parseJson<unknown>(r.schedule, null)), Date.now()),
     sessionPoll: normalizeSessionPoll(parseJson<unknown>(r.session_poll, null)),
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),

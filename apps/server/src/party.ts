@@ -3,6 +3,7 @@ import {
   PARTY_ITEMS_MAX,
   PARTY_QTY_MAX,
   SHEET_ITEMS_MAX,
+  acAfterUpdate,
   addLoot,
   coinField,
   normalizeParty,
@@ -16,6 +17,9 @@ import {
   type PartyItem,
   type PartyStash,
   type SheetItem,
+  hasCharges,
+  sameStats,
+  statsField,
 } from '@vtt/shared';
 import { newId, tx, type Db } from './db';
 import { getOne, parseJson, toCharacter } from './repo';
@@ -88,16 +92,12 @@ export function memberSheet(ctx: PartyCtx, id: string): Character {
 export type Sheet = Pick<Character, 'values' | 'items'>;
 
 /** `addLoot`, aber ohne stilles Kappen: zu viele Stück lehnt der Server ab. */
-export function stackItem(
-  items: readonly SheetItem[],
-  name: string,
-  qty: number,
-  note: string,
-): SheetItem[] {
-  const i = stackIndex(items, { name, note });
+export function stackItem(items: readonly SheetItem[], item: Omit<PartyItem, 'id'>): SheetItem[] {
+  const { name, qty, note, stats } = item;
+  const i = stackIndex(items, item);
   if ((i >= 0 ? items[i]!.qty : 0) + qty > PARTY_QTY_MAX) throw new ActionError('invalidInput');
   if (i < 0 && items.length >= SHEET_ITEMS_MAX) throw new ActionError('tooManyItems');
-  return addLoot(items, { name, qty, note });
+  return addLoot(items, { name, qty, note, ...(stats ? { stats } : {}) });
 }
 
 /** Münzen im Bogen ändern (ohne Münzfeld: Gegenstand „Münzen“). Wirft bei zu wenig. */
@@ -113,7 +113,8 @@ export function sheetCoins(c: Character, s: Sheet, delta: number): Sheet {
     if (next > PARTY_COINS_MAX) throw new ActionError('invalidInput');
     return { ...s, values: { ...s.values, [field]: next } };
   }
-  if (delta > 0) return { ...s, items: stackItem(s.items, COIN_ITEM, delta, '') };
+  if (delta > 0)
+    return { ...s, items: stackItem(s.items, { name: COIN_ITEM, qty: delta, note: '' }) };
   const i = stackIndex(s.items, { name: COIN_ITEM, note: '' });
   const have = i >= 0 ? s.items[i]!.qty : 0;
   if (have + delta < 0) throw new ActionError('partyCoinsShort');
@@ -127,10 +128,16 @@ export function sheetCoins(c: Character, s: Sheet, delta: number): Sheet {
   };
 }
 
-function writeSheets(ctx: Pick<PartyCtx, 'db'>, sheets: Map<string, Sheet>): void {
+/** RK folgt der Ausrüstung: abgegebene Rüstung zählt nicht mehr, ein Schutzring sofort. */
+function valuesWithAc(ctx: Pick<PartyCtx, 'db' | 'advId'>, id: string, s: Sheet): Sheet['values'] {
+  const before = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
+  return before ? { ...s.values, ...acAfterUpdate(before, { ...before, ...s }) } : s.values;
+}
+
+function writeSheets(ctx: Pick<PartyCtx, 'db' | 'advId'>, sheets: Map<string, Sheet>): void {
   const rows = [...sheets].map(([id, s]) => ({
     id,
-    data: JSON.stringify(s.values),
+    data: JSON.stringify(valuesWithAc(ctx, id, s)),
     items: JSON.stringify(s.items),
   }));
   if (rows.some((r) => r.data.length > SHEET_MAX_CHARS || r.items.length > SHEET_MAX_CHARS))
@@ -153,15 +160,24 @@ function broadcastSheets(
 export function stashInParty(
   party: PartyStash,
   coins: number,
-  items: readonly Pick<PartyItem, 'name' | 'qty' | 'note'>[],
+  items: readonly Omit<PartyItem, 'id'>[],
 ): PartyStash {
   if (party.coins + coins > PARTY_COINS_MAX) throw new ActionError('invalidInput');
   const list = items.reduce<PartyItem[]>((acc, it) => {
     const key = it.name.toLocaleLowerCase();
-    const same = acc.find((x) => x.name.toLocaleLowerCase() === key && x.note === it.note);
+    const same = acc.find(
+      (x) =>
+        x.name.toLocaleLowerCase() === key &&
+        x.note === it.note &&
+        !hasCharges(it.stats) &&
+        sameStats(x.stats, it.stats),
+    );
     if ((same?.qty ?? 0) + it.qty > PARTY_QTY_MAX) throw new ActionError('invalidInput');
     if (same) return acc.map((x) => (x === same ? { ...x, qty: x.qty + it.qty } : x));
-    return [...acc, { id: newId(), name: it.name, qty: it.qty, note: it.note }];
+    return [
+      ...acc,
+      { id: newId(), name: it.name, qty: it.qty, note: it.note, ...statsField(it.stats) },
+    ];
   }, party.items);
   if (list.length > PARTY_ITEMS_MAX) throw new ActionError('partyFull');
   return { coins: party.coins + coins, items: list };
@@ -259,9 +275,12 @@ function saveItem(
   if (!known && party.items.length >= PARTY_ITEMS_MAX) throw new ActionError('partyFull');
   const item: PartyItem = {
     name: input.name,
-    qty: input.qty,
+    // Ladungen gehören zum Stück: Stückzahl erhöhen würde sie vermehren.
+    qty: known && hasCharges(known.stats) ? Math.min(input.qty, known.qty) : input.qty,
     note: input.note,
     id: known?.id ?? newId(),
+    // Werte kommen nur aus Bögen und Beute, nicht aus dem Formular.
+    ...statsField(known?.stats),
   };
   saveParty(ctx, {
     ...party,
@@ -282,7 +301,7 @@ function giveItem(
   if (!item) throw new ActionError('notFound', { what: 'partyItem' });
   const n = Math.min(qty ?? item.qty, item.qty);
   const c = memberSheet(ctx, characterId);
-  const sheet = { ...c, items: stackItem(c.items, item.name, n, item.note) };
+  const sheet = { ...c, items: stackItem(c.items, { ...item, qty: n }) };
   commitParty(
     ctx,
     { ...party, items: takePartyItem(party.items, id, n) },

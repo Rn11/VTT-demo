@@ -333,6 +333,9 @@ const TEXTS = {
   ],
   rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
+  itemGone: ['Der Gegenstand ist nicht mehr da.', 'That item is no longer there.'],
+  offerGone: ['Das Angebot gilt nicht mehr.', 'That offer is no longer valid.'],
+  tooManyOffers: ['Zu viele offene Angebote.', 'Too many open offers.'],
   partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
   partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
   partyNoMembers: [

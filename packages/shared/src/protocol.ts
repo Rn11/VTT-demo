@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, STANCES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
-import { SCALE_MAX_LENGTH } from './upcast';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 import { CHECK_MAX_DC, CHECK_MAX_TARGETS } from './check';
 import { SANITY_LOSS_MAX_LENGTH } from './sanity';
@@ -52,8 +51,6 @@ import { levelUpMessages } from './levelup';
 import { prepareMessages } from './prepare';
 import { chargenMessages } from './chargen';
 import { sdChargenMessages } from './chargen-sd';
-import { armorStatsSchema } from './armor';
-import { magicSchema } from './magic';
 import { folderMessages, folderName } from './folders';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
@@ -68,6 +65,7 @@ import { rightsMessages } from './rights';
 import { pauseMessages } from './pause';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
+import { offerMessages } from './offers';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
@@ -79,6 +77,7 @@ import { historyMessages } from './history';
 import { darkZoneMessages } from './magicDarkness';
 import { compendiumMessages } from './compendium';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
+import { SHEET_ITEMS_MAX, sheetItemSchema } from './sheet-item';
 import { itemUseSchema } from './standard';
 
 export { attackRiderSchema };
@@ -91,35 +90,6 @@ export const gridOffset = z.number().min(0).max(GRID_OFFSET_MAX);
 
 const coord = z.number().finite().min(-100_000).max(100_000);
 
-/** Höchstzahl an Inventar-/Fähigkeitseinträgen je Bogen. */
-export const SHEET_ITEMS_MAX = 200;
-const usesValue = z.number().int().min(0).max(999).nullable();
-/** Inventar- oder Fähigkeitseintrag im Charakterbogen. */
-export const sheetItemSchema = z.object({
-  kind: z.enum(['item', 'ability']),
-  name: z.string().trim().min(1).max(80),
-  qty: z.number().int().min(0).max(99_999),
-  note: z.string().max(1000),
-  roll: z.string().trim().max(200),
-  uses: usesValue,
-  usesMax: usesValue,
-  weapon: z.enum(['str', 'dex', 'finesse']).optional(),
-  save: z
-    .object({ ability: z.enum(SAVE_ABILITIES), half: z.boolean() })
-    .extend(saveEffectShape())
-    .optional(),
-  onHit: attackRiderSchema.optional(),
-  level: z.number().int().min(0).max(SPELL_LEVEL_MAX).optional(),
-  scale: z.string().trim().min(1).max(SCALE_MAX_LENGTH).optional(),
-  concentration: z.boolean().optional(),
-  damageType: damageTypeSchema.optional(),
-  armor: armorStatsSchema.optional(),
-  equipped: z.boolean().optional(),
-  magic: magicSchema.optional(),
-  attuned: z.boolean().optional(),
-  prepared: z.boolean().optional(),
-  alwaysPrepared: z.boolean().optional(),
-});
 /** Rettungswurf eines Schnellwurfs bzw. Zaubers. */
 export const spellSaveSchema = z
   .object({
@@ -672,6 +642,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...pauseMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
+  // Gegenstände weitergeben (siehe offers.ts)
+  ...offerMessages,
   // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)
   ...heightMessages,
   ...floorMessages,
@@ -754,6 +726,9 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'party.item.remove',
   'party.item.give',
   'loot.take',
+  'item.give',
+  'item.accept',
+  'item.decline',
   'schedule.answer',
   'schedule.poll.vote',
   'macro.set',

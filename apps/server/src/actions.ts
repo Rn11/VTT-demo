@@ -159,6 +159,7 @@ import {
   type AreaHit,
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
+import { handleOffer, refreshOffers, type OfferMessage } from './offers';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
 import { handleCalendar, type CalendarMessage } from './calendar';
@@ -1100,6 +1101,12 @@ function runAction(
     return;
   }
 
+  if (msg.type.startsWith('item.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleOffer({ db, rooms, advId, viewer: conn.viewer, post }, msg as OfferMessage);
+    return;
+  }
+
   if (msg.type.startsWith('party.') && msg.type !== 'party.rest') {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleParty({ db, rooms, advId, viewer: conn.viewer, post }, msg as PartyMessage);
@@ -1987,6 +1994,7 @@ function runAction(
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
+      if (c.ownerPlayerId !== after.ownerPlayerId) refreshOffers({ db, rooms, advId });
       announceLuck(conditionCtxOf(ctx), c, after);
       if (
         msg.conditions ||
@@ -2097,6 +2105,7 @@ function runAction(
       for (const t of linked) rooms.broadcastEntity(advId, 'token', token(t.id));
       db.prepare('DELETE FROM characters WHERE id = ?').run(msg.id);
       rooms.broadcastRemove(advId, 'character', msg.id);
+      refreshOffers({ db, rooms, advId });
       releasePortrait({ db, rooms, advId }, portrait);
       return;
     }
@@ -2187,6 +2196,7 @@ function runAction(
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
       dropAnswer({ db, rooms, advId }, pid);
+      refreshOffers({ db, rooms, advId });
       refreshSceneAudio({ db, rooms, advId });
       rooms.closeWhere(
         advId,

@@ -19,6 +19,7 @@ import { AppSettings } from '../components/AppSettings';
 import { useDice3D } from '../components/Dice3D';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
+import { incomingOffers } from '../lib/offers';
 import { useSpectator } from '../lib/rights';
 import { PreviewBar } from '../components/PreviewBar';
 import { useGame, type SidebarTab } from '../lib/store';
@@ -356,6 +357,8 @@ function Sidebar({
   const openAnswer = useGame(
     (s) => needsAnswer(s.schedule, s.me, Date.now()) || needsVote(s.sessionPoll, s.me, Date.now()),
   );
+  const offered = useGame((s) => incomingOffers(s).length);
+  const partyOpen = offered + (openAnswer ? 1 : 0);
   const chosen = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
   const spectator = useSpectator();
@@ -431,9 +434,9 @@ function Sidebar({
             {x.id === 'handouts' && unseen > 0 && tab !== 'handouts' && (
               <span className="badge">{unseen}</span>
             )}
-            {x.id === 'party' && openAnswer && tab !== 'party' && (
-              <span className="badge" title={t('sessionAnswerOpen')}>
-                1
+            {x.id === 'party' && partyOpen > 0 && tab !== 'party' && (
+              <span className="badge" title={t(offered > 0 ? 'offersTitle' : 'sessionAnswerOpen')}>
+                {partyOpen}
               </span>
             )}
           </button>

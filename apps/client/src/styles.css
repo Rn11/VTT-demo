@@ -4460,6 +4460,21 @@ button {
   flex-direction: column;
   gap: 5px;
 }
+.item-offers {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.item-offers .party-item {
+  border-color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.give-item select {
+  min-width: 0;
+}
 .party-head {
   display: flex;
   justify-content: space-between;

@@ -5,7 +5,7 @@ import { characterQuickRolls } from '../src/weapons';
 import { entryToSheetItem } from '../src/compendium';
 import { SRD_ENTRIES } from '../src/srd';
 import { parseDice } from '../src/dice';
-import { sheetItemSchema } from '../src/protocol';
+import { sheetItemSchema } from '../src/sheet-item';
 
 const spell = (name: string, level: number, roll: string, scale?: string): SheetItem => ({
   kind: 'ability',

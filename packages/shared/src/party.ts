@@ -6,6 +6,7 @@ import { hitDicePools, type HitDicePool } from './rest';
 import { COIN_FIELD, sheetCount } from './rewards';
 import { holdsLuck, luckOf, type LuckKind } from './luck';
 import { exhaustionLevel } from './exhaustion';
+import { itemStatsSchema, statsField, type ItemStats } from './sheet-item';
 
 /**
  * Gruppenübersicht (Roll20 Party Tools, Fantasy Grounds Party Sheet): alle Spielercharaktere auf
@@ -15,7 +16,7 @@ import { exhaustionLevel } from './exhaustion';
 
 export const PARTY_ITEMS_MAX = 200;
 export const PARTY_ITEM_NAME_MAX = 80;
-export const PARTY_ITEM_NOTE_MAX = 300;
+export const PARTY_ITEM_NOTE_MAX = 1000;
 export const PARTY_QTY_MAX = 99_999;
 export const PARTY_COINS_MAX = 10_000_000;
 
@@ -24,6 +25,8 @@ export interface PartyItem {
   name: string;
   qty: number;
   note: string;
+  /** Waffen-, Rüstungs-, Zauber- und Magiewerte; fehlt = einfacher Gegenstand. */
+  stats?: ItemStats;
 }
 
 export interface PartyStash {
@@ -42,6 +45,7 @@ export const partyItemSchema = z.object({
   name: z.string().trim().min(1).max(PARTY_ITEM_NAME_MAX),
   qty: z.number().int().min(1).max(PARTY_QTY_MAX),
   note: z.string().trim().max(PARTY_ITEM_NOTE_MAX),
+  stats: itemStatsSchema.optional(),
 });
 export type PartyItemInput = z.infer<typeof partyItemSchema>;
 
@@ -88,6 +92,7 @@ export function normalizeParty(raw: unknown): PartyStash {
           name: it.name.slice(0, PARTY_ITEM_NAME_MAX),
           qty: Math.min(PARTY_QTY_MAX, Math.max(1, sheetCount(it.qty))),
           note: typeof it.note === 'string' ? it.note.slice(0, PARTY_ITEM_NOTE_MAX) : '',
+          ...statsField(itemStatsSchema.safeParse(it.stats).data),
         }))
         .slice(0, PARTY_ITEMS_MAX)
     : [];
