@@ -2,7 +2,6 @@ import { useAllowed, useSpectator } from '../lib/rights';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   WHISPER_GM,
-  applyAdvantage,
   characterQuickRolls,
   type Advantage,
   type Message,
@@ -13,6 +12,7 @@ import {
 import { naturalD20, percentileOutcome, type SuccessLevel } from '@vtt/shared/dice';
 import { api, asViewer } from '../lib/api';
 import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
+import { sendRoll } from '../lib/rollMode';
 import { send } from '../lib/socket';
 import { sendChatInput } from '../lib/chatSend';
 import { macroDragProps } from '../lib/macroDrag';
@@ -370,7 +370,8 @@ export function LogPanel() {
   const [hidden, setHidden] = useState(false);
   const isGm = useGame((s) => s.me?.role === 'gm');
   const [asking, setAsking] = useState(false);
-  const [advantage, setAdvantage] = useState<Advantage>('normal');
+  const advantage = useGame((s) => s.rollMode);
+  const setAdvantage = useGame((s) => s.setRollMode);
   // Schnellwürfe samt Waffenangriffen aus dem Inventar.
   const sheet = useGame((s) => (speaker ? s.characters[speaker] : undefined));
   const quickRolls = sheet ? characterQuickRolls(sheet) : undefined;
@@ -394,9 +395,9 @@ export function LogPanel() {
     cost?: ActionCost,
   ) => {
     if (!expression.trim()) return;
-    const sent = send({
+    const sent = sendRoll({
       type: 'dice.roll',
-      expression: applyAdvantage(expression, advantage),
+      expression,
       label: fixedLabel ?? (label.trim() || undefined),
       hidden,
       as: speaker,
@@ -407,7 +408,6 @@ export function LogPanel() {
     });
     if (!sent) return;
     setLabel('');
-    setAdvantage('normal');
   };
 
   const onRoll = (e: FormEvent) => {

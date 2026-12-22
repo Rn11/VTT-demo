@@ -4032,6 +4032,13 @@ button {
   box-shadow: none;
   color: var(--muted);
 }
+.macro-mode {
+  flex: none;
+  display: flex;
+}
+.macro-mode .macro-toggle {
+  width: 24px;
+}
 .macro-toggle:hover,
 .macro-toggle[aria-pressed='true'] {
   color: var(--gold);

@@ -285,6 +285,7 @@ export const en: Dict = {
   macroCommandPlaceholder: '/r d20+5 Attack',
   macroLabel: 'Label',
   macroClear: 'Clear slot',
+  macroMode: 'Advantage/disadvantage for the next roll',
   macroChecks: 'Checks',
   macroGone: 'Source missing: deleted, renamed or no longer yours.',
   macroNoValue: '“{name}” has no value on the sheet yet.',
