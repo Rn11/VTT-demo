@@ -265,6 +265,8 @@ export interface Stage {
   title: string;
   body: string;
   assetId: string | null;
+  /** Gezeigte Seite, wenn `assetId` eine PDF ist (Spieler bekommen nur diese als Bild), sonst null. */
+  page: number | null;
   /** Gezeigtes Handout (null = Bild aus der Bibliothek). */
   handoutId: string | null;
   /** Empfänger (null = alle). Spieler sehen immer null. */
@@ -375,7 +377,7 @@ export interface Character {
   companionOf?: string;
 }
 
-export type AssetKind = 'image' | 'audio';
+export type AssetKind = 'image' | 'audio' | 'pdf';
 
 export interface Asset {
   id: string;

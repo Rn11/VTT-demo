@@ -78,6 +78,9 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `handout.create` | C→S      | SL     | neues Handout (zunächst `visibility: 'none'`)                                |
 | `handout.update` | C→S      | SL     | Titel, Text, Bild, `visibility` (`none`/`all`/`some`), `playerIds`, `folder` |
 | `handout.delete` | C→S      | SL     | löscht das Handout                                                           |
+| `stage.show`     | C→S      | SL     | Handout oder Bild zeigen, bei PDFs `page`, `playerIds` (`null` = alle)       |
+| `stage.page`     | C→S      | SL     | PDF auf der Bühne blättern; `n` = Nummer der Bühne                           |
+| `stage.close`    | C→S      | SL     | Bühne schließen                                                              |
 | `note.create`    | C→S      | SL     | private Notiz, optional einer Szene zugeordnet                               |
 | `note.update`    | C→S      | SL     | Titel, Text, Szene, `folder`                                                 |
 | `note.delete`    | C→S      | SL     | löscht die Notiz                                                             |

@@ -425,8 +425,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      bei 0 TP oder per Knopf zurück mit Restschaden. (Owlbear Changr, Foundry Active Effects v14) `FI` `BO`
 125. **[+] Dezente Zaubereffekte:** kurze Effekte je Schadensart bei Treffer und Fläche (Feuer, Kälte, Blitz, Heilung), im Code
      gezeichnet, unter 1 s, abschaltbar, aus bei „Weniger Bewegung“. (Owlbear Embers, Foundry Sequencer) `KA`
-126. **[+] PDF als Handout:** PDF hochladen, seitenweise zeigen (auch auf der Bühne), Betrachter lokal mitgeliefert und nur bei
+126. ✓ **[+] PDF als Handout:** PDF hochladen, seitenweise zeigen (auch auf der Bühne), Betrachter lokal mitgeliefert und nur bei
      Bedarf geladen. Mit `security-reviewer`. (Owlbear PDF!, Foundry) `LI`
+     Umgesetzt: pdf.js lokal, bis 60 MB. Freigegebenes Handout = ganze PDF; auf der Bühne bekommen Spieler nur die gezeigte
+     Seite als Bild (zeichnet der Browser der SL). Offen: Textsuche, Seitenbereich je Handout.
 127. **[+] Niedrige Wände und Blick hinab:** Wand mit Höhe, Fliegende sehen und ziehen darüber; durch Öffnungen im Boden sieht
      man das Stockwerk darunter. Nach #98. (offen aus #98, Foundry Wall Height) `KA` `SI`
 128. **[+] Kalender der Spielwelt:** eigene Monate, Wochentage und Mondphasen zur Spielzeit, Einträge mit Datum, für Spieler

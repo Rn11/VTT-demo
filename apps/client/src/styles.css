@@ -1441,6 +1441,40 @@ button.clock-face {
   border-radius: 3px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
+.pdf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 8px;
+}
+.pdf-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdf-pages button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.pdf-bar a {
+  color: inherit;
+}
+.pdf-frame {
+  max-height: 65vh;
+  overflow: auto;
+  margin-bottom: 12px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.pdf-frame canvas {
+  display: block;
+}
+.pdf-frame canvas[hidden] {
+  display: none;
+}
 .image-picker {
   display: flex;
   gap: 6px;

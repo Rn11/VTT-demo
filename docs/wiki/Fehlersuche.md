@@ -45,7 +45,7 @@ Nur Probleme, die sich aus Code und Vorlagen des Projekts ableiten lassen.
 
 ## Upload zu groß
 
-- Grenzen im Spieltisch: Bild 30 MB, Audio 60 MB, Abenteuer-Import (ZIP) 500 MB. Meldung: „Die Datei ist zu groß (höchstens … MB).“ (HTTP 413).
+- Grenzen im Spieltisch: Bild 30 MB, Audio 60 MB, PDF 60 MB, Abenteuer-Import (ZIP) 500 MB. Meldung: „Die Datei ist zu groß (höchstens … MB).“ (HTTP 413).
 - Brichst du schon vorher ab (Fehler 413 vom Proxy), erlaubt der Proxy zu wenig: Die Vorlagen setzen 500 MB (`request_body max_size 500MB` bei Caddy, `client_max_body_size 500m` bei nginx). Eigene Proxys entsprechend einstellen.
 - Cloudflare begrenzt Uploads je nach Tarif zusätzlich; dazu findet sich im Projekt nichts.
 - Bilder werden beim Hochladen in WebP umgewandelt und auf höchstens 8192 Pixel Kantenlänge verkleinert.
