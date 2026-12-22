@@ -2307,6 +2307,27 @@ const SPELLS: CompendiumEntry[] = [
     'Wer darin den Zug beginnt oder hineingerät: KO-Rettungswurf, 5W8 Gift (halb bei Erfolg; +1W8 je höherem Grad).',
     '1d8',
   ),
+  spell(
+    'wall-of-fire',
+    'Feuerwand',
+    'Wall of Fire',
+    4,
+    'evo',
+    '36 m, Wand 18 m lang und 6 m hoch, Konzentration, 1 Minute',
+    '5d8',
+    'Undurchsichtige Flammenwand: Wer in ihr steht oder hineingerät, macht einen GE-Rettungswurf, 5W8 Feuer (halb bei Erfolg; +1W8 je höherem Grad).',
+    '1d8',
+  ),
+  spell(
+    'wind-wall',
+    'Windwand',
+    'Wind Wall',
+    3,
+    'evo',
+    '36 m, Wand 15 m lang und 4,5 m hoch, Konzentration, 1 Minute',
+    '3d8',
+    'Beim Erscheinen: ST-Rettungswurf, 3W8 Wucht (halb bei Erfolg). Danach hält der Wind Nebel, Gas, Pfeile und kleine Flieger ab.',
+  ),
 ];
 
 /** Alle SRD-Einträge. */

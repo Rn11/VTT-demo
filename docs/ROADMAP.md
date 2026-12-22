@@ -349,8 +349,11 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Chat gehen weiter, Server lehnt Züge ab. (Roll20 Pause Movement, Foundry, Owlbear Short Rest!) `SP` `FI`
      Umgesetzt: Knopf in der Kopfzeile der SL, `adventures.paused`; auch Türen, Flughöhe und Wegstoßen ruhen. Charaktere
      platzieren und Beschwören bleibt möglich.
-106. **[+] Weitere Flächenformen:** bleibende Zauberflächen auch als Kegel, Linie und Würfel (Feuerwand, Windwand), Treffer
+106. ✓ **[+] Weitere Flächenformen:** bleibende Zauberflächen auch als Kegel, Linie und Würfel (Feuerwand, Windwand), Treffer
      je Feld wie bei Kegel/Explosion. (offen aus #88, Foundry Template Regions) `RE` `KA`
+     Umgesetzt: Form im Bogen wählbar, Kegel und Linie mit Richtung (ziehen oder zwei Klicks), Linie und Würfel rasten
+     ein; Feuerwand, Windwand, Klingenbarriere voreingestellt, Netz ist ein Würfel. Offen: Ringwand, Hitzeseite,
+     gedrehte Würfel, Wände als Sichtsperre.
 107. **[+] Szene kopieren:** Szene samt Raster, Wänden, Türen, Regionen, Pins und auf Wunsch NSC duplizieren; dazu ganzes
      Abenteuer als Vorlage kopieren (ohne Spieler und Protokoll). (Foundry, Roll20) `SZ` `EX`
 108. **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie

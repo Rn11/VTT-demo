@@ -2,6 +2,7 @@ import {
   DARKNESS_SPELL_CELLS,
   DARK_ZONE_MAX_R,
   DRAWING_MAX_POINTS,
+  inCircle,
   placedAreas,
   type DarkZone,
   type Drawing,
@@ -186,8 +187,7 @@ export class DrawController {
     if (!scene) return;
     const area = placedAreas(scene, Object.values(st.tokens))
       .filter(
-        ({ area: a, circle: c }) =>
-          (me === 'gm' || a.authorId === me) && Math.hypot(c.x - x, c.y - y) <= c.r,
+        ({ area: a, circle: c }) => (me === 'gm' || a.authorId === me) && inCircle(c, { x, y }),
       )
       .sort((a, b) => a.circle.r - b.circle.r)[0];
     if (area) send({ type: 'area.remove', id: area.area.id });

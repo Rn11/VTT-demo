@@ -2,6 +2,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import {
   AREA_DEFAULT_COLOR,
   placedAreas,
+  type Circle,
   type PlacedArea,
   type Scene,
   type Token,
@@ -14,6 +15,19 @@ const HIDDEN_ALPHA = 0.5;
 const LABEL_SIZE = 13;
 /** Schriftgröße großer Flächen relativ zum Radius (auch herausgezoomt lesbar). */
 const LABEL_SHARE = 0.12;
+/** Bei eckigen Formen steht der Name kleiner in der Mitte. */
+const POLY_LABEL_SHARE = 0.06;
+
+/** Umriss um den Nullpunkt (Auren folgen ihrer Figur, darum die Lage am Container). */
+function drawArea(g: Graphics, c: Circle, color: string): void {
+  if (c.poly)
+    g.poly(
+      c.poly.map((v, i) => v - (i % 2 ? c.y : c.x)),
+      true,
+    );
+  else g.circle(0, 0, c.r);
+  g.fill({ color, alpha: FILL_ALPHA }).stroke({ color, width: 2, alpha: RIM_ALPHA });
+}
 
 /** Bleibende Zauberflächen und Auren unter den Figuren; Auren folgen der gezeichneten Figur. */
 export class AreaLayer {
@@ -33,7 +47,7 @@ export class AreaLayer {
     const key = placed
       .map(({ area: a, circle: c, carrierId }) => {
         const at = carrierId ?? `${c.x}:${c.y}`;
-        return `${a.id}:${at}:${c.r}:${a.color}:${a.hidden}:${a.name}`;
+        return `${a.id}:${at}:${c.r}:${c.poly?.join() ?? ''}:${a.color}:${a.hidden}:${a.name}`;
       })
       .join('|');
     if (key === this.key) return;
@@ -44,21 +58,20 @@ export class AreaLayer {
 
   private draw({ area, circle, carrierId }: PlacedArea): void {
     const view = new Container();
-    const g = new Graphics()
-      .circle(0, 0, circle.r)
-      .fill({ color: area.color, alpha: FILL_ALPHA })
-      .stroke({ color: area.color, width: 2, alpha: RIM_ALPHA });
+    const g = new Graphics();
+    drawArea(g, circle, area.color);
+    const share = circle.poly ? POLY_LABEL_SHARE : LABEL_SHARE;
     const label = new Text({
       text: area.name,
       style: {
         fontFamily: 'Inter Variable, sans-serif',
-        fontSize: Math.max(LABEL_SIZE, circle.r * LABEL_SHARE),
+        fontSize: Math.max(LABEL_SIZE, circle.r * share),
         fill: 0xffffff,
         stroke: { color: 0x000000, width: 3 },
       },
     });
-    label.anchor.set(0.5, 0);
-    label.y = -circle.r + 3;
+    label.anchor.set(0.5, circle.poly ? 0.5 : 0);
+    label.y = circle.poly ? 0 : -circle.r + 3;
     label.alpha = 0.85;
     view.addChild(g, label);
     view.alpha = area.hidden ? HIDDEN_ALPHA : 1;
@@ -75,12 +88,9 @@ export class AreaLayer {
     }
   }
 
-  showPreview(x: number, y: number, r: number, color = AREA_DEFAULT_COLOR): void {
-    this.preview
-      .clear()
-      .circle(x, y, r)
-      .fill({ color, alpha: FILL_ALPHA })
-      .stroke({ color, width: 2, alpha: RIM_ALPHA });
+  showPreview(c: Circle, color = AREA_DEFAULT_COLOR): void {
+    this.preview.clear().position.set(c.x, c.y);
+    drawArea(this.preview, c, color);
   }
 
   hidePreview(): void {
