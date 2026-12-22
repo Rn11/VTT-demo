@@ -5,13 +5,16 @@ import {
   abilityModifier,
   areaAffects,
   areaTerrain,
+  circleAtHeight,
   combatTurnKey,
   turnMembers,
   entersArea,
+  heightOf,
   insideArea,
   magicValues,
   parseDice,
   placedAreas,
+  reachesToken,
   spellBaseName,
   spellDc,
   type AreaEffect,
@@ -213,7 +216,10 @@ function areasAt(ctx: DbCtx, sceneId: string): { scene: Scene; placed: PlacedAre
 
 /** Schwieriges Gelände aus Zauberflächen für diese Figur. */
 export function areaRegions(ctx: DbCtx, scene: Scene, t: Token): Region[] {
-  const placed = placedAreas(scene, sceneTokens(ctx.db, ctx.advId, scene));
+  const placed = placedAreas(scene, sceneTokens(ctx.db, ctx.advId, scene)).flatMap((p) => {
+    const circle = circleAtHeight(p, t, scene.gridSize);
+    return circle ? [{ ...p, circle }] : [];
+  });
   return placed.some((p) => p.area.difficult) ? areaTerrain(placed, t.id, sideOf(ctx, t)) : [];
 }
 
@@ -227,10 +233,7 @@ function protection(ctx: DbCtx, t: Token): number {
   const side = sideOf(ctx, t);
   const bonuses = at.placed
     .filter(
-      (p) =>
-        p.area.protect &&
-        areaAffects(p, t.id, side) &&
-        insideArea(p.circle, t, t.size, at.scene.gridSize),
+      (p) => p.area.protect && areaAffects(p, t.id, side) && reachesToken(p, t, at.scene.gridSize),
     )
     .map((p) => {
       const carrier = p.carrierId && getOne(ctx.db, 'tokens', toToken, p.carrierId, ctx.advId);
@@ -306,7 +309,7 @@ export function turnStartHits(ctx: DbCtx & { combat: Combat }): AreaHit[] {
     if (tok) return c.id !== ctx.combat.currentId && tok.hp === 0 ? [] : [tok];
     return c.characterId ? linkedTokens(ctx.db, ctx.advId, c.characterId) : [];
   });
-  return tokens.flatMap((t) => hits(ctx, t, (p, g) => insideArea(p.circle, t, t.size, g)));
+  return tokens.flatMap((t) => hits(ctx, t, (p, g) => reachesToken(p, t, g)));
 }
 
 /**
@@ -326,8 +329,29 @@ export function moveHits(
   const jumped = last.x !== t.x || last.y !== t.y;
   return hits(ctx, t, (p, g) => {
     if (p.carrierId === t.id) return false;
-    if (t.sceneId !== fromSceneId) return insideArea(p.circle, t, t.size, g);
-    if (entersArea(p.circle, path, t.size, g)) return true;
-    return jumped && !insideArea(p.circle, start, t.size, g) && insideArea(p.circle, t, t.size, g);
+    const circle = circleAtHeight(p, t, g);
+    if (!circle) return false;
+    if (t.sceneId !== fromSceneId) return insideArea(circle, t, t.size, g);
+    if (entersArea(circle, path, t.size, g)) return true;
+    return jumped && !insideArea(circle, start, t.size, g) && insideArea(circle, t, t.size, g);
+  });
+}
+
+/** Steigen oder Sinken von Höhe `from` aus: Flächen, in die die Figur dabei gerät (auch hindurch). */
+export function climbHits(
+  ctx: DbCtx & { combat: Combat },
+  tokenId: string,
+  from: number,
+): AreaHit[] {
+  const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
+  if (!t) return [];
+  const [low, high] = [Math.min(from, heightOf(t)), Math.max(from, heightOf(t))];
+  return hits(ctx, t, (p, g) => {
+    const nearest = Math.min(high, Math.max(low, p.elevation));
+    return (
+      p.carrierId !== t.id &&
+      !reachesToken(p, { ...t, elevation: from }, g) &&
+      reachesToken(p, { ...t, elevation: nearest }, g)
+    );
   });
 }

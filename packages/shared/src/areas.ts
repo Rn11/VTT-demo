@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { spellBaseName } from './buffs';
 import { damageTypeSchema, type DamageType } from './damage';
 import { isRevealed } from './fog';
+import { heightOf, radiusAtHeight, type Elevated } from './height';
 import type { Region } from './regions';
 import {
   SAVE_ABILITIES,
@@ -241,6 +242,8 @@ export function circleRevealed(fog: Fog, c: Circle): boolean {
 export interface PlacedArea {
   area: SpellArea;
   circle: Circle;
+  /** Höhe der Mitte in Feldern: Flächen liegen am Boden, Auren schweben mit ihrem Träger. */
+  elevation: number;
   /** Träger der Aura; null = feste Fläche. */
   carrierId: string | null;
 }
@@ -253,6 +256,7 @@ export function placedAreas(
   const fixed = (scene.areas ?? []).map((area) => ({
     area,
     circle: areaCircle(area, scene.gridSize),
+    elevation: 0,
     carrierId: null,
   }));
   const auras = tokens
@@ -261,6 +265,7 @@ export function placedAreas(
       (t.areas ?? []).map((area) => ({
         area,
         circle: areaCircle(area, scene.gridSize, t),
+        elevation: heightOf(t),
         carrierId: t.id,
       })),
     );
@@ -283,6 +288,22 @@ const reach = (c: Circle, size: number, gridSize: number) =>
 /** Steht die Figur in der Fläche (Mittelpunkt, große Figuren ab ihrem Randfeld)? */
 export function insideArea(c: Circle, at: Point, size: number, gridSize: number): boolean {
   return Math.hypot(at.x - c.x, at.y - c.y) <= reach(c, size, gridSize);
+}
+
+/** Schnitt der Fläche (Kugel) in Höhe einer Figur; null = sie ist darüber oder darunter. */
+export function circleAtHeight(p: PlacedArea, at: Elevated, gridSize: number): Circle | null {
+  const r = radiusAtHeight(p.circle.r, Math.abs(p.elevation - heightOf(at)), gridSize);
+  return r > 0 ? { ...p.circle, r } : null;
+}
+
+/** Wie `insideArea`, aber mit Höhe: Wer hoch genug darüber fliegt, steht nicht darin. */
+export function reachesToken(
+  p: PlacedArea,
+  t: Pick<Token, 'x' | 'y' | 'size' | 'elevation'>,
+  gridSize: number,
+): boolean {
+  const c = circleAtHeight(p, t, gridSize);
+  return !!c && insideArea(c, t, t.size, gridSize);
 }
 
 /** Führt der Weg von außen in die Fläche (auch nur im Vorbeigehen)? */
