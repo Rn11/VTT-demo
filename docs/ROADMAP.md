@@ -351,8 +351,10 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      platzieren und Beschwören bleibt möglich.
 106. **[+] Weitere Flächenformen:** bleibende Zauberflächen auch als Kegel, Linie und Würfel (Feuerwand, Windwand), Treffer
      je Feld wie bei Kegel/Explosion. (offen aus #88, Foundry Template Regions) `RE` `KA`
-107. **[+] Szene kopieren:** Szene samt Raster, Wänden, Türen, Regionen, Pins und auf Wunsch NSC duplizieren; dazu ganzes
+107. ✓ **[+] Szene kopieren:** Szene samt Raster, Wänden, Türen, Regionen, Pins und auf Wunsch NSC duplizieren; dazu ganzes
      Abenteuer als Vorlage kopieren (ohne Spieler und Protokoll). (Foundry, Roll20) `SZ` `EX`
+     Umgesetzt: Kopiersymbol in der Szenenliste (NSC mit eigenem Bogen und Begegnungen wahlweise), Knopf „Kopieren“ in
+     der Übersicht (Umfang wie Export). Kopie eines Stockwerks steht für sich. Offen: ganzes Gebäude kopieren.
 108. **[+] Geheimtüren, Schlösser, Fenster:** Geheimtür ist für Spieler eine Wand, bis die SL sie aufdeckt (Server schickt sie
      als Wand); verschlossene Tür öffnet nur die SL; Fenster lässt Sicht und Licht durch, Bewegung nicht. (Foundry) `KA` `SI`
 109. ✓ **[+] Gruppeninitiative und Überraschung:** gleichartige NSC mit einem Wurf und gemeinsamem Zug, Schalter

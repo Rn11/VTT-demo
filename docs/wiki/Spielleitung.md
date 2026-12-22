@@ -97,6 +97,15 @@ So richtest du das Raster am Kartenbild aus:
 
 Das Ausrichten lässt sich rückgängig machen. Stehende Figuren bleiben, wo sie sind, und rasten beim nächsten Ziehen ins neue Raster ein.
 
+### Szene kopieren
+
+Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B. Taverne bei Tag und bei Nacht. Mit dabei: Karte, Raster, Nebel, Licht, Wetter, Wände, Türen, Regionen, Kartennotizen, Stimmung und deine Zeichnungen.
+
+- **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
+- Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
+- War die Szene ein Stockwerk, steht die Kopie für sich; Treppen auf andere Stockwerke verlieren ihr Ziel.
+- Die aktive Szene bleibt, Spieler bemerken nichts.
+
 ### Aktive Szene und Vorbereiten
 
 Zwei Dinge sind getrennt:
