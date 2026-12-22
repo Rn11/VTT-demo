@@ -37,6 +37,13 @@ export function macroSlotFor(
   return digit === undefined ? null : (Number(digit) + 9) % 10;
 }
 
+/** Umschalt+Buchstabe = Kachel des Klangbretts mit dieser Taste. */
+export function soundKeyFor(k: KeyInfo & { shiftKey: boolean }): string | null {
+  if (k.typing || !k.shiftKey || k.ctrlKey || k.altKey || k.metaKey) return null;
+  const key = k.key.toLowerCase();
+  return /^[a-z]$/.test(key) ? key : null;
+}
+
 /** Strg+Z = rückgängig, Strg+Y bzw. Strg+Umschalt+Z = wiederholen (Cmd auf dem Mac). */
 export function historyKeyFor(k: KeyInfo & { shiftKey: boolean }): 'undo' | 'redo' | null {
   if (k.typing || k.altKey || !(k.ctrlKey || k.metaKey)) return null;

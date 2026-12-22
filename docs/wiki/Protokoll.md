@@ -13,21 +13,22 @@ Fehler gehen als `{ type: 'error', message }` nur an den Absender zurück.
 
 ## Server → Client
 
-| Nachricht                                | Wirkung im Client (`useGame.apply`)                                            | Wann                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `snapshot { state }`                     | ersetzt den gesamten Zustand (gefiltert für diesen Empfänger)                  | Verbindungsaufbau, Szenenwechsel, Nebel, Datei gelöscht |
-| `upsert { kind, item }`                  | legt eine Entität an oder ersetzt sie                                          | jede Änderung, die der Empfänger sehen darf             |
-| `remove { kind, id }`                    | entfernt die Entität (auch wenn sie nur für diesen Empfänger unsichtbar wurde) | Löschen oder Unsichtbar-Werden                          |
-| `message { item }`                       | hängt einen Protokolleintrag an (max. 500 im Speicher)                         | Chat, Wurf, Systemmeldung                               |
-| `audio { state, serverTime }`            | setzt den Audio-Zustand und die Zeit-Abweichung                                | jede Audio-Änderung                                     |
-| `sfx { assetId, volume }`                | löst ein einmaliges Geräusch aus                                               | `sfx.play`                                              |
-| `ping { from, sceneId, x, y, focus }`    | pulsierendes Signal; `focus` zentriert die Ansicht                             | `map.ping`                                              |
-| `ruler { from, sceneId, line }`          | geteiltes Lineal setzen/entfernen (`line: null`)                               | `map.ruler`                                             |
-| `combat { state }`                       | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                 | jede Kampf-Änderung                                     |
-| `macros { state }`                       | ersetzt die eigene Makroleiste                                                 | nur an die Person selbst nach `macro.*`                 |
-| `presence { online }`                    | Liste der Verbundenen (`'gm'` oder Spieler-ID)                                 | Verbinden/Trennen                                       |
-| `tableResult { tableId, index, hidden }` | Vorschlag aus einer Zufallstabelle                                             | nur an die würfelnde SL nach `table.roll`               |
-| `error { message }`                      | zeigt einen Fehler an                                                          | Ablehnung einer Aktion                                  |
+| Nachricht                                | Wirkung im Client (`useGame.apply`)                                                            | Wann                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `snapshot { state }`                     | ersetzt den gesamten Zustand (gefiltert für diesen Empfänger)                                  | Verbindungsaufbau, Szenenwechsel, Nebel, Datei gelöscht |
+| `upsert { kind, item }`                  | legt eine Entität an oder ersetzt sie                                                          | jede Änderung, die der Empfänger sehen darf             |
+| `remove { kind, id }`                    | entfernt die Entität (auch wenn sie nur für diesen Empfänger unsichtbar wurde)                 | Löschen oder Unsichtbar-Werden                          |
+| `message { item }`                       | hängt einen Protokolleintrag an (max. 500 im Speicher)                                         | Chat, Wurf, Systemmeldung                               |
+| `audio { state, serverTime }`            | setzt den Audio-Zustand (Spieler: ihrer Szene; SL zusätzlich `scenes`) und die Zeit-Abweichung | jede Audio-Änderung                                     |
+| `sfx { assetId, volume }`                | löst ein einmaliges Geräusch aus                                                               | `sfx.play`                                              |
+| `ping { from, sceneId, x, y, focus }`    | pulsierendes Signal; `focus` zentriert die Ansicht                                             | `map.ping`                                              |
+| `ruler { from, sceneId, line }`          | geteiltes Lineal setzen/entfernen (`line: null`)                                               | `map.ruler`                                             |
+| `combat { state }`                       | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                                 | jede Kampf-Änderung                                     |
+| `macros { state }`                       | ersetzt die eigene Makroleiste                                                                 | nur an die Person selbst nach `macro.*`                 |
+| `soundboard { state }`                   | ersetzt das Klangbrett                                                                         | nur an die SL nach `soundboard.set`                     |
+| `presence { online }`                    | Liste der Verbundenen (`'gm'` oder Spieler-ID)                                                 | Verbinden/Trennen                                       |
+| `tableResult { tableId, index, hidden }` | Vorschlag aus einer Zufallstabelle                                                             | nur an die würfelnde SL nach `table.roll`               |
+| `error { message }`                      | zeigt einen Fehler an                                                                          | Ablehnung einer Aktion                                  |
 
 `kind` in `upsert`/`remove` ist ein `EntityKind`: `adventure`, `player`, `scene`, `token`, `handout`, `note`,
 `character`, `asset`, `rollTable`, `drawing`.
@@ -117,15 +118,17 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Musik und Geräusche (nur SL)
 
-| Nachricht                                     | Richtung | Rechte | Wirkung                                                    |
-| --------------------------------------------- | -------- | ------ | ---------------------------------------------------------- |
-| `audio.play`                                  | C→S      | SL     | Einzeltitel auf Kanal `music` oder `ambience`              |
-| `audio.playlist`                              | C→S      | SL     | Playlist (max. 100 Titel)                                  |
-| `audio.next`                                  | C→S      | SL     | nächster Titel; `from` verhindert doppeltes Weiterschalten |
-| `audio.pause` / `audio.resume` / `audio.stop` | C→S      | SL     | Kanal steuern                                              |
-| `audio.loop`                                  | C→S      | SL     | Wiederholen an/aus                                         |
-| `audio.volume`                                | C→S      | SL     | Lautstärke 0–1                                             |
-| `sfx.play`                                    | C→S      | SL     | einmaliges Geräusch an alle (nicht gespeichert)            |
+| Nachricht                                     | Richtung | Rechte | Wirkung                                                         |
+| --------------------------------------------- | -------- | ------ | --------------------------------------------------------------- |
+| `audio.play`                                  | C→S      | SL     | Einzeltitel auf Kanal `music` oder `ambience`                   |
+| `audio.playlist`                              | C→S      | SL     | Playlist (max. 100 Titel)                                       |
+| `audio.next`                                  | C→S      | SL     | nächster Titel; `from` verhindert doppeltes Weiterschalten      |
+| `audio.pause` / `audio.resume` / `audio.stop` | C→S      | SL     | Kanal steuern                                                   |
+| `audio.loop`                                  | C→S      | SL     | Wiederholen an/aus                                              |
+| `audio.volume`                                | C→S      | SL     | Lautstärke 0–1                                                  |
+| `audio.follow`                                | C→S      | SL     | Spur einer Teilgruppe (`sceneId`) folgt wieder der Gruppe       |
+| `soundboard.set`                              | C→S      | SL     | ganzes Klangbrett speichern (max. 40 Kacheln, Tasten eindeutig) |
+| `sfx.play`                                    | C→S      | SL     | einmaliges Geräusch; mit `sceneId` nur an Spieler dort          |
 
 ### Kampf (`packages/shared/src/combat.ts`, Logik `apps/server/src/combat.ts`)
 
