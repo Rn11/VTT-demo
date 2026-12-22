@@ -454,7 +454,9 @@ In Klammern: Vorbild bzw. Herkunft. Am Ende jeder Zeile die Bereiche (Kürzel si
      Umgesetzt: Serie rückt nach jeder Sitzung von selbst weiter (Ortszeit der SL, auch nach der Zeitumstellung), einzelne
      Termine verschieben oder ausfallen lassen; Stimmen je Vorschlag werden beim Übernehmen zu Antworten. Offen:
      Kalenderdatei enthält nur den nächsten Termin, nicht die ganze Serie.
-132. **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+132. ✓ **[+] Bewegte Handouts:** animierte Bilder und Videos auch im Handout und auf der Bühne. Nach #101. (offen aus #101) `LI`
+     Umgesetzt: laufen stumm in Schleife, mit Pause und bei Videos mit Tonspur „Videoton an“ (jeder für sich). „Weniger
+     Bewegung“ und Grafik „Niedrig“ starten mit dem Standbild. Offen: Video für alle gleichzeitig starten.
 
 ### Parallel bauen
 

@@ -105,7 +105,8 @@ Export/Import, `/api/health`. Login und Beitritt sind über `RateLimiter` (`secu
 - **Animierte Bilder** (WebM, MP4, animiertes WebP/GIF): `file` bleibt das Standbild, die bewegte Datei liegt unverändert
   als `….anim.<format>` daneben (`animationFile`). Das Format steckt in der ID (`…~webm`, `packages/shared/src/animation.ts`),
   damit Spieler es ohne Dateiliste kennen. Bei Videos liefert der Browser das Standbild als zweite Datei `poster` mit.
-  Auslieferung `?anim=1`; Spieler bekommen sie bei Nebel/tiefer Dunkelheit nie (404). Wiedergabe: `map/AnimationPool.ts`.
+  Auslieferung `?anim=1`; Spieler bekommen sie bei Nebel/tiefer Dunkelheit nie (404). Wiedergabe: Karte
+  `map/AnimationPool.ts`, Handout und Bühne `components/MovingImage.tsx`.
 - **Audio** (MP3, OGG, WAV, WebM, M4A, AAC, FLAC) wird unverändert abgelegt; Dateiendung kommt aus einer festen Mime-Tabelle.
 - **PDF** (nur Handouts, `apps/server/src/pdf.ts`): ID endet auf `~pdf`; Seite 1 liefert der Browser als `poster`. Spieler
   bekommen die Datei nur mit freigegebenem Handout, auf der Bühne nur `?page=N` der gezeigten Seite (Bild, das der Browser

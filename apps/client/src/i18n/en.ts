@@ -722,6 +722,8 @@ export const en: Dict = {
   pdfDownload: 'Download PDF',
   pdfNoPage: 'The PDF only has {pages} pages.',
   animated: 'animated',
+  videoSoundOn: 'Video sound on',
+  videoSoundOff: 'Video sound off',
   grid: 'Show grid',
   gridSize: 'Grid size (pixels per square)',
   gridAlign: 'Align grid',
