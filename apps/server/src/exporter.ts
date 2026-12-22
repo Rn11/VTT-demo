@@ -73,6 +73,8 @@ import {
   gridOffset,
   HEIGHT_MIN,
   HEIGHT_MAX,
+  remapSoundboard,
+  soundboardSchema,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -131,6 +133,8 @@ const exportSchema = z.object({
       .optional(),
     /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
     schedule: sessionSchema.nullish(),
+    /** Klangbrett der SL (ältere Exporte ohne). */
+    soundboard: soundboardSchema.optional(),
   }),
   assets: z
     .array(
@@ -499,6 +503,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       party: data.adventure.party,
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
+      soundboard: data.adventure.soundboard,
     },
     assets: [],
     scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
@@ -672,9 +677,14 @@ export function insertAdventure(
   { fresh, remap }: IdMap,
 ): void {
   const now = Date.now();
+  const audioIds = new Set(assetRows.filter((r) => r.kind === 'audio').map((r) => r.id));
+  const audioFile = (old: string): string | null => {
+    const id = remap(old);
+    return id && audioIds.has(id) ? id : null;
+  };
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, player_rights, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, party, schedule, player_rights, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -686,6 +696,7 @@ export function insertAdventure(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
       ),
       JSON.stringify(normalizeRights(parsed.adventure.rights ?? {})),
+      JSON.stringify(remapSoundboard(parsed.adventure.soundboard ?? [], audioFile)),
       now,
     );
     for (const r of assetRows) insertAssetRow(db, r);

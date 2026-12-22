@@ -49,6 +49,8 @@ import type {
   Session,
   OwnRights,
   PlayerRights,
+  SceneAudioMap,
+  SoundTile,
 } from '@vtt/shared';
 import {
   compendiumDataSchema,
@@ -64,6 +66,8 @@ import {
   normalizeOwnRights,
   normalizeRights,
   upgradeAudio,
+  normalizeSceneAudio,
+  normalizeSoundboard,
 } from '@vtt/shared';
 import type { Db } from './db';
 
@@ -89,6 +93,8 @@ export interface AdventureRow {
   inviteToken: string;
   activeSceneId: string | null;
   audio: AudioState;
+  sceneAudio: SceneAudioMap;
+  soundboard: SoundTile[];
   combat: Combat;
   time: GameTime;
   party: PartyStash;
@@ -105,6 +111,8 @@ export function toAdventureRow(r: Row): AdventureRow {
     inviteToken: str(r.invite_token),
     activeSceneId: strOrNull(r.active_scene_id),
     audio: upgradeAudio(parseJson<unknown>(r.audio, {})),
+    sceneAudio: normalizeSceneAudio(parseJson<unknown>(r.scene_audio, {})),
+    soundboard: normalizeSoundboard(parseJson<unknown>(r.soundboard, [])),
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     party: normalizeParty(parseJson<unknown>(r.party, {})),

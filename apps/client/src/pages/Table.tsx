@@ -300,6 +300,7 @@ function ShortcutsHelp({ onClose, onTour }: { onClose: () => void; onTour: () =>
     ['1 – 9', 'keysTabs'],
     ['← → Home End', 'keysTabArrows'],
     ['Umschalt+1 – 0', 'keysMacros'],
+    ['Umschalt+A – Z', 'keysSounds'],
     ['/', 'keysChat'],
     ['Strg+K', 'keysSearch'],
     ['Strg+Z / Strg+Y', 'keysUndo'],

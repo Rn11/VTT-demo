@@ -18,7 +18,7 @@ import {
   EMPTY_MOOD,
   GROUP_EYES,
   seesThrough,
-  audioForPlayer,
+  playerAudio,
   gameTimeForPlayer,
   clearReady,
   combineAdvantage,
@@ -480,7 +480,18 @@ export function buildSnapshot(
     messages: data.messages
       .map((m) => visibleMessage(viewer, m))
       .filter((m): m is Message => m !== null),
-    audio: viewer.role === 'gm' ? data.adventure.audio : audioForPlayer(data.adventure.audio),
+    audio:
+      viewer.role === 'gm'
+        ? data.adventure.audio
+        : playerAudio(
+            data.adventure.audio,
+            data.adventure.sceneAudio,
+            ctx.sceneOf(viewer.playerId),
+          ),
+    // Eigene Spuren der Teilgruppen und Klangbrett: nur Spielleitung (verraten kommende Titel).
+    ...(viewer.role === 'gm'
+      ? { sceneAudio: data.adventure.sceneAudio, soundboard: data.adventure.soundboard }
+      : {}),
     combat: visibleCombat(
       viewer,
       data.adventure.combat,
