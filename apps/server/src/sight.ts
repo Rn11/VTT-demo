@@ -10,6 +10,8 @@ import {
   inSightLine,
   isFlying,
   isDarkBurned,
+  sightHeight,
+  withTop,
   isRevealed,
   seesInDark,
   seesThrough,
@@ -75,7 +77,7 @@ function senseCheck(scene: Scene, own: readonly Token[]): SenseCheck {
         return (
           cells > 0 &&
           distance3d(o, t, grid) <= (cells + (o.size + t.size) / 2) * grid &&
-          !crossesWall(o.x, o.y, t.x, t.y, blockers)
+          !crossesWall(o.x, o.y, t.x, t.y, blockers, sightHeight(o, t))
         );
       }),
     );
@@ -153,7 +155,8 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
     revealed(x, y) && (!dark || felt(x, y) || seesInDark(dark, x, y, pad));
 
   /** Bekannte Teilstücke einer Wand (lange Wände verraten so nicht ihren Verlauf im Dunkeln). */
-  const knownPieces = ([x1, y1, x2, y2]: Wall): Wall[] => {
+  const knownPieces = (wall: Wall): Wall[] => {
+    const [x1, y1, x2, y2, top] = wall;
     const len = Math.hypot(x2 - x1, y2 - y1);
     const n = Math.min(MAX_WALL_SAMPLES, Math.max(1, Math.ceil(len / pad)));
     const at = (i: number): [number, number] => {
@@ -168,7 +171,7 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
       if (!known && start >= 0) {
         // Ein Prüfabstand Rand: so schließen die Stücke den Sichtbereich sicher ab.
         const whole = start === 0 && i === n + 1;
-        pieces.push(whole ? [x1, y1, x2, y2] : [...at(start - 1), ...at(i)]);
+        pieces.push(whole ? wall : withTop([...at(start - 1), ...at(i)], top));
         start = -1;
       }
     }
@@ -188,7 +191,7 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
       if (senses(t, ['tremorsense'])) return true;
       const r = (t.size * grid) / 2;
       return t.light > 0
-        ? inSightLine(dark, t.x, t.y, r)
+        ? inSightLine(darkAt(dark, heightOf(t)), t.x, t.y, r)
         : seesInDark(darkAt(dark, heightOf(t)), t.x, t.y, r);
     },
     walls: (list) => (everything ? [...list] : list.flatMap(knownPieces)),

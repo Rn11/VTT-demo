@@ -1,4 +1,4 @@
-import { crossesWall, type Token, type Wall } from '@vtt/shared';
+import { crossesWall, heightOf, type Token, type Wall } from '@vtt/shared';
 
 /** Reine Rechnungen für Rahmenauswahl und Gruppenbewegung. */
 
@@ -12,9 +12,14 @@ export interface GroupMember {
   id: string;
   ox: number;
   oy: number;
+  /** Höhe in Feldern (nur in der Luft): zieht über niedrige Wände. */
+  up?: number;
 }
 
-type Placed = Pick<Token, 'id' | 'x' | 'y' | 'sceneId'>;
+type Placed = Pick<Token, 'id' | 'x' | 'y' | 'sceneId' | 'elevation'>;
+
+const upOf = (t: Pick<Token, 'elevation'> | undefined): { up?: number } =>
+  t && heightOf(t) > 0 ? { up: heightOf(t) } : {};
 
 /**
  * Gruppe beim Greifen von `id`: die ganze Auswahl, wenn die Figur dazugehört, sonst nur sie.
@@ -27,12 +32,12 @@ export function dragGroup(
   canDrag: (id: string) => boolean,
 ): GroupMember[] {
   const lead = tokens[id];
-  const self = { id, ox: 0, oy: 0 };
+  const self = { id, ox: 0, oy: 0, ...upOf(lead) };
   if (!lead || !selected.includes(id)) return [self];
   const rest = selected.flatMap((x) => {
     const tok = tokens[x];
     if (!tok || x === id || tok.sceneId !== lead.sceneId || !canDrag(x)) return [];
-    return [{ id: x, ox: tok.x - lead.x, oy: tok.y - lead.y }];
+    return [{ id: x, ox: tok.x - lead.x, oy: tok.y - lead.y, ...upOf(tok) }];
   });
   return [self, ...rest];
 }
@@ -45,7 +50,9 @@ export function groupCrossesWall(
   walls: Wall[],
 ): boolean {
   if (!walls.length) return false;
-  return group.some((m) => crossesWall(a.x + m.ox, a.y + m.oy, b.x + m.ox, b.y + m.oy, walls));
+  return group.some((m) =>
+    crossesWall(a.x + m.ox, a.y + m.oy, b.x + m.ox, b.y + m.oy, walls, m.up),
+  );
 }
 
 /** Figuren, deren Mitte im Rahmen zwischen zwei Ecken liegt. */

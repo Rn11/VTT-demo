@@ -52,6 +52,7 @@ import {
   MAX_DOORS,
   MAX_WALLS,
   wallsFromPolyline,
+  withTop,
   movementWalls,
   normalizeDoor,
   swingDoor,
@@ -664,9 +665,14 @@ function nextWalls(walls: Wall[], msg: Extract<ClientMessage, { type: 'walls.upd
   let out = msg.clear ? [] : walls;
   if (msg.undo) out = out.slice(0, Math.max(0, out.length - msg.undo));
   if (msg.add) {
-    const added = wallsFromPolyline(msg.add);
+    const added = wallsFromPolyline(msg.add, msg.top);
     if (out.length + added.length > MAX_WALLS) throw new ActionError('tooManyWalls');
     out = [...out, ...added];
+  }
+  const { setTop } = msg;
+  if (setTop) {
+    const same = (w: Wall) => setTop.wall.every((v, i) => w[i] === v);
+    if (out.some(same)) out = out.map((w) => (same(w) ? withTop(w, setTop.top) : w));
   }
   return out;
 }
@@ -677,7 +683,8 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
   if (msg.addDoor) {
     if (out.length >= MAX_DOORS) throw new ActionError('tooManyDoors');
     const [x1, y1, x2, y2] = msg.addDoor;
-    const added = { id: newId(), x1, y1, x2, y2, open: false };
+    const top = msg.top === undefined ? {} : { top: msg.top };
+    const added = { id: newId(), x1, y1, x2, y2, open: false, ...top };
     out = [...out, normalizeDoor({ ...added, kind: msg.doorKind, locked: msg.doorLocked })];
   }
   return out;
@@ -1307,7 +1314,7 @@ function runAction(
     case 'walls.update': {
       const s = scene(msg.sceneId);
       const doorChange = msg.addDoor !== undefined || msg.removeDoor !== undefined;
-      if (!msg.add && !msg.undo && !msg.clear && !doorChange) return;
+      if (!msg.add && !msg.undo && !msg.clear && !msg.setTop && !doorChange) return;
       const walls = nextWalls(s.walls ?? [], msg);
       const doors = nextDoors(s.doors ?? [], msg);
       if (walls === s.walls && doors.length === (s.doors ?? []).length && !msg.addDoor) return;
@@ -1341,7 +1348,14 @@ function runAction(
       const s = scene(msg.sceneId);
       const door = (s.doors ?? []).find((d) => d.id === msg.id);
       if (!door) throw new ActionError('notFound', { what: 'door' });
-      const next = { ...door, kind: msg.kind ?? door.kind, locked: msg.locked ?? door.locked };
+      const { top: before, ...rest } = door;
+      const top = msg.top === undefined ? before : (msg.top ?? undefined);
+      const next = {
+        ...rest,
+        kind: msg.kind ?? door.kind,
+        locked: msg.locked ?? door.locked,
+        ...(top === undefined ? {} : { top }),
+      };
       saveDoor(s, normalizeDoor(next));
       return;
     }
@@ -1404,11 +1418,13 @@ function runAction(
         if (blockers.length) {
           const own = db
             .prepare(
-              'SELECT x, y FROM tokens WHERE adventure_id = ? AND scene_id = ? AND owner_player_id = ? AND hidden = 0',
+              'SELECT x, y, elevation FROM tokens WHERE adventure_id = ? AND scene_id = ? AND owner_player_id = ? AND hidden = 0',
             )
-            .all(advId, s.id, playerId) as { x: number; y: number }[];
-          if (!own.some((o) => !crossesWall(o.x, o.y, x, y, blockers)))
-            throw new ActionError('placeBehindWall');
+            .all(advId, s.id, playerId) as { x: number; y: number; elevation: number }[];
+          // Neue Figur steht am Boden: Von oben sieht man über niedrige Wände.
+          const reaches = (o: (typeof own)[number]) =>
+            !crossesWall(o.x, o.y, x, y, blockers, Math.max(0, o.elevation));
+          if (!own.some(reaches)) throw new ActionError('placeBehindWall');
         }
       }
       if (linkedTokens(db, advId, c.id).some((t) => t.sceneId === s.id))
@@ -1510,7 +1526,7 @@ function runAction(
       const origin = moveOrigin(advId, t, to, msg.drag ?? false);
       if (!isGm) {
         const blockers = movementWalls(sc.walls, sc.doors);
-        if (pathCrossesWall([{ x: t.x, y: t.y }, ...waypoints, to], blockers)) {
+        if (pathCrossesWall([{ x: t.x, y: t.y }, ...waypoints, to], blockers, heightOf(t))) {
           // Unbekannte Wand (im Dunkeln nicht übertragen): Figur beim Spieler zurücksetzen.
           rooms.sendEntity(conn, 'token', t);
           throw new ActionError('blockedByWall');
@@ -1609,7 +1625,7 @@ function runAction(
       if (!rec || (!isGm && rec.turn !== turn)) throw new ActionError('nothingToUndo');
       const back = [...rec.points].reverse();
       const sc = scene(t.sceneId);
-      if (!isGm && pathCrossesWall(back, movementWalls(sc.walls, sc.doors)))
+      if (!isGm && pathCrossesWall(back, movementWalls(sc.walls, sc.doors), heightOf(t)))
         throw new ActionError('blockedByWall');
       popMove(advId, t.id);
       cancelDrag(advId, t.id);

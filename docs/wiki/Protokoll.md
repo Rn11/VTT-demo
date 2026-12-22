@@ -40,17 +40,17 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Szenen und Nebel
 
-| Nachricht        | Richtung | Rechte | Wirkung                                                                                                                          |
-| ---------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                                    |
-| `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridType`, `gridDistance`, `gridUnit`) |
-| `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                            |
-| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler, startet den Ton der Szene                                        |
-| `scene.mood`     | C→S      | SL     | spielt den Ton der Szene (`Scene.mood`, gesetzt per `scene.update`) für alle, ohne Szenenwechsel                                 |
-| `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche              |
-| `walls.update`   | C→S      | SL     | Wandzug `add`, `undo`, `clear`; Tür `addDoor` (`doorKind`: door\|secret\|window, `doorLocked`), `removeDoor`                     |
-| `door.toggle`    | C→S      | SL+S   | Tür öffnen/schließen; Spieler nur mit eigener Figur daneben (`doorTooFar`) und unverschlossen (`doorLocked`)                     |
-| `door.update`    | C→S      | SL     | Art (`kind`) oder Schloss (`locked`) ändern; Geheimtüren bekommen Spieler nur als Wandstück                                      |
+| Nachricht        | Richtung | Rechte | Wirkung                                                                                                                                         |
+| ---------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scene.create`   | C→S      | SL     | neue Szene; ist sie die erste, wird sie aktiv                                                                                                   |
+| `scene.update`   | C→S      | SL     | Name, Kartenbild (`mapAssetId`, übernimmt Bildgröße), Raster (`gridSize`, `gridVisible`, `gridType`, `gridDistance`, `gridUnit`)                |
+| `scene.delete`   | C→S      | SL     | löscht Szene samt Figuren; war sie aktiv, wird die erste übrige aktiv                                                                           |
+| `scene.activate` | C→S      | SL     | macht die Szene für Spieler sichtbar, Snapshot an alle Spieler, startet den Ton der Szene                                                       |
+| `scene.mood`     | C→S      | SL     | spielt den Ton der Szene (`Scene.mood`, gesetzt per `scene.update`) für alle, ohne Szenenwechsel                                                |
+| `fog.update`     | C→S      | SL     | `enabled`, `add: { op: reveal\|hide, points }` (Polygon, 3–200 Ecken) oder `reset: reveal\|hide`; max. 500 Bereiche                             |
+| `walls.update`   | C→S      | SL     | Wandzug `add` (`top`: Höhe in Feldern), `setTop`, `undo`, `clear`; Tür `addDoor` (`doorKind`: door\|secret\|window, `doorLocked`), `removeDoor` |
+| `door.toggle`    | C→S      | SL+S   | Tür öffnen/schließen; Spieler nur mit eigener Figur daneben (`doorTooFar`) und unverschlossen (`doorLocked`)                                    |
+| `door.update`    | C→S      | SL     | Art (`kind`), Schloss (`locked`) oder Höhe (`top`) ändern; Geheimtüren bekommen Spieler nur als Wandstück                                       |
 
 ### Spielfiguren
 
@@ -116,6 +116,7 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `calendar.set`         | C→S      | SL      | Kalender der Spielwelt einrichten (`null` = nur Tage zählen, Einträge bleiben)                                                                           |
 | `calendar.saveEvent`   | C→S      | SL      | Eintrag anlegen (ohne `id`) oder ändern                                                                                                                  |
 | `calendar.deleteEvent` | C→S      | SL      | Eintrag löschen                                                                                                                                          |
+| `below`                | S→C      | S       | Blick durch Öffnungen im Boden (`null` = nichts); Bild über `GET /api/scenes/:id/below`                                                                  |
 | `calendar`             | S→C      | alle    | Kalender samt Einträgen; Spieler `null` ohne eingeblendete Spielzeit, sonst nur freigegebene Einträge                                                    |
 | `macro.set`            | C→S      | alle    | Platz der eigenen Makroleiste belegen oder leeren (Tabelle/Gruppenprobe nur SL)                                                                          |
 | `macro.swap`           | C→S      | alle    | zwei Plätze tauschen                                                                                                                                     |

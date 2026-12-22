@@ -16,6 +16,9 @@ export interface Elevated {
 
 export const heightOf = (t: Elevated): number => t.elevation ?? 0;
 
+/** Höhe, in der eine Sichtlinie zwischen beiden Wände überwindet (die größere, siehe walls.ts). */
+export const sightHeight = (a: Elevated, b: Elevated): number => Math.max(heightOf(a), heightOf(b));
+
 /** Ab einem halben Feld über dem Boden lösen Bodenregionen (Falle, Gelände) nicht mehr aus. */
 const AIRBORNE_MIN = 0.5;
 export const isAirborne = (t: Elevated): boolean => heightOf(t) >= AIRBORNE_MIN;

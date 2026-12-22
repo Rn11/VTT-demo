@@ -3,7 +3,9 @@ import { useEffect } from 'react';
 import { t, type TextKey } from '../../i18n';
 import { clickDoor, useDoorTool } from '../../lib/doorTool';
 import { send } from '../../lib/socket';
+import { useWallTool } from '../../lib/wallTool';
 import { Icon } from '../Icon';
+import { TopField } from './WallHeight';
 
 const KIND_LABELS: Record<DoorKind, TextKey> = {
   door: 'doorKindDoor',
@@ -65,6 +67,11 @@ function SelectedDoor({ scene, door }: { scene: Scene; door: Door }) {
         locked={door.locked ?? false}
         onChange={(patch) => send({ type: 'door.update', ...at, ...patch })}
       />
+      <TopField
+        scene={scene}
+        top={door.top ?? null}
+        onChange={(top) => send({ type: 'door.update', ...at, top })}
+      />
       <div className="flyout-row">
         {door.kind !== 'window' && (
           <button type="button" className="secondary" onClick={() => clickDoor(scene.id, door)}>
@@ -86,6 +93,7 @@ function SelectedDoor({ scene, door }: { scene: Scene; door: Door }) {
 /** Tür-Werkzeug der SL: Art der nächsten Tür oder Einstellungen der angeklickten. */
 export function DoorTools({ scene }: { scene: Scene }) {
   const { kind, locked, selectedId, set } = useDoorTool();
+  const { top, set: setWall } = useWallTool();
   // Werkzeug weggelegt: Auswahl aufheben.
   useEffect(() => () => useDoorTool.getState().set({ selectedId: null }), []);
   const selected = scene.doors.find((d) => d.id === selectedId);
@@ -95,6 +103,7 @@ export function DoorTools({ scene }: { scene: Scene }) {
     <>
       <p className="flyout-note">{t('doorTitle')}</p>
       <DoorFields kind={kind} locked={locked} onChange={set} />
+      <TopField scene={scene} top={top} onChange={(next) => setWall({ top: next })} />
       {last && (
         <button
           type="button"

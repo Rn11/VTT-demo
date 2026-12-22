@@ -8,6 +8,7 @@ import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
 import { RegionForm } from './RegionForm';
 import { DoorTools } from './DoorTools';
+import { WallTopTools } from './WallHeight';
 import { GridAlign } from './GridAlign';
 
 interface ToolDef {
@@ -323,7 +324,10 @@ function WallTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
       {tool === 'door' ? (
         <DoorTools scene={scene} />
       ) : (
-        <p className="flyout-note">{t('wallsTitle')}</p>
+        <>
+          <p className="flyout-note">{t('wallsTitle')}</p>
+          <WallTopTools scene={scene} />
+        </>
       )}
       {tool === 'wall' && scene.walls.length > 0 && (
         <>
