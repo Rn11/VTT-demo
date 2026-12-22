@@ -3,6 +3,8 @@ import {
   areaAffects,
   areaCircle,
   areaForSpell,
+  driftFrom,
+  inMoveRange,
   areaPresetDamage,
   areaTerrain,
   circleAtHeight,
@@ -158,5 +160,28 @@ describe('Zauberflächen', () => {
       ['a', null, null, ''],
       ['p', 'ada', null, ''],
     ]);
+  });
+});
+
+describe('Flächen versetzen und wandern', () => {
+  const grid = { gridSize: 50, gridType: 'square', gridOffsetX: 0, gridOffsetY: 0 } as const;
+
+  it('Reichweite zählt wie das Lineal: Diagonale wie ein gerades Feld', () => {
+    const beam = { x: 0, y: 0, motion: { kind: 'action', cells: 2 } } as const;
+    expect(inMoveRange(beam, { x: 100, y: 100 }, grid)).toBe(true);
+    expect(inMoveRange(beam, { x: 150, y: 0 }, grid)).toBe(false);
+    expect(inMoveRange({ x: 0, y: 0 }, { x: 0, y: 0 }, grid)).toBe(false);
+  });
+
+  it('wandert vom Wirker weg; genau über ihm bleibt die Fläche liegen', () => {
+    const cloud = { x: 300, y: 400, cells: 4 };
+    expect(driftFrom(cloud, { x: 0, y: 0 }, 2, 50)).toEqual({ x: 360, y: 480 });
+    expect(driftFrom(cloud, { x: 300, y: 400 }, 2, 50)).toEqual({ x: 300, y: 400 });
+  });
+
+  it('Voreinstellungen: Mondstrahl per Aktion, Wolke wandert, Feuerwand am Zugende', () => {
+    expect(areaForSpell('Mondstrahl')?.motion).toEqual({ kind: 'action', cells: 12 });
+    expect(areaForSpell('Wolke des Todes')?.motion).toEqual({ kind: 'drift', cells: 2 });
+    expect(areaForSpell('Feuerwand')?.trigger).toBe('end');
   });
 });

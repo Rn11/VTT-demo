@@ -247,10 +247,10 @@ Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die 
 | Zauber            | Art    | Größe     | Trifft     | Wirkung                                                             | Dauer      |
 | ----------------- | ------ | --------- | ---------- | ------------------------------------------------------------------- | ---------- |
 | Geistige Wächter  | Aura   | 3 Felder  | Gegner     | WE-Rettung, 3W8 gleißend; schwieriges Gelände                       | 100 Rd.    |
-| Wolke des Todes   | Fläche | 4 Felder  | alle       | KO-Rettung, 5W8 Gift                                                | 100 Rd.    |
+| Wolke des Todes   | Fläche | 4 Felder  | alle       | KO-Rettung, 5W8 Gift; wandert 2 Felder je Runde                     | 100 Rd.    |
 | Netz              | Würfel | 4 Felder  | alle       | GE-Rettung oder festgesetzt; schwieriges Gelände                    | 600 Rd.    |
-| Mondstrahl        | Fläche | 1 Feld    | alle       | KO-Rettung, 2W10 gleißend                                           | 10 Rd.     |
-| Feuerwand         | Linie  | 12 Felder | alle       | GE-Rettung, 5W8 Feuer                                               | 10 Rd.     |
+| Mondstrahl        | Fläche | 1 Feld    | alle       | KO-Rettung, 2W10 gleißend; per Aktion bis 12 Felder versetzen       | 10 Rd.     |
+| Feuerwand         | Linie  | 12 Felder | alle       | GE-Rettung, 5W8 Feuer; Auslöser Zugende                             | 10 Rd.     |
 | Windwand          | Linie  | 10 Felder | alle       | nur Anzeige; Schaden beim Erscheinen über den normalen Rettungswurf | 10 Rd.     |
 | Klingenbarriere   | Linie  | 20 Felder | alle       | GE-Rettung, 6W10 Hieb; schwieriges Gelände                          | 100 Rd.    |
 | Aura des Schutzes | Aura   | 2 Felder  | Verbündete | CH-Modifikator (mind. +1) auf Rettungswürfe                         | unbegrenzt |
@@ -258,10 +258,14 @@ Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die 
 - **Formen:** Kreis (Radius), Kegel (Länge, am Ende so breit wie lang), Linie/Wand (Länge und Breite) und Würfel (Kante). Eckige Formen treffen je Feld: Eine Figur steht darin, wenn die Mitte eines ihrer Felder darin liegt. Auren sind immer Kreise.
 - **Setzen:** **Auf Karte setzen** drücken, dann auf die Mitte klicken (Esc bricht ab). Kegel und Linie: vom Anfang in die Richtung ziehen oder Anfang und Richtung nacheinander anklicken. Linie und Würfel rasten am Raster ein. **Aura an** legt den Ring sofort um die eigene Figur. Jede andere Fähigkeit mit Rettungswurf lässt sich ebenso als Fläche oder Aura wirken; Form, Größe, Betroffene und Runden sind einstellbar.
 - **Wirkung:** Beginnt eine betroffene Figur ihren Zug darin oder betritt sie die Fläche (auch im Vorbeigehen), kommt ein Rettungswurf ins Protokoll, je Fläche und Zug höchstens einmal. NSC würfeln sofort, Spieler selbst. Den Schaden zieht der Server danach ab („✓ abgezogen“). Beim Wirken und wenn eine Aura über jemanden hinwegzieht, passiert noch nichts, erst zu dessen Zugbeginn.
+- **Auslöser:** je Fläche **Zugbeginn** oder **Zugende** (Feuerwand). Betreten zählt bei beiden; auch am Zugende gilt höchstens ein Treffer je Fläche und Zug.
+- **Versetzen:** Mondstrahl und Flächen mit „per Aktion versetzen“ bekommen im Bogen den Knopf **Versetzen**: neue Stelle anklicken, die Vorschau ist rot, wenn es zu weit ist (gemessen wie mit dem Lineal). Geht im Kampf nur im eigenen Zug und kostet die Aktion (D&D 5e); wer nicht mitkämpft, versetzt währenddessen nichts. Die SL versetzt jede Fläche beliebig weit.
+- **Wandern:** Wolke des Todes zieht zu Beginn des Wirker-Zugs von seiner Figur weg. Ohne Figur des Wirkers auf der Karte bleibt sie liegen; teilen sich mehrere NSC einen Bogen, zählt die erste kämpfende Figur.
+- Wen eine versetzte oder wandernde Fläche überstreicht, trifft sie erst an dessen Zugbeginn bzw. Zugende.
 - **Ende:** mit der Konzentration, nach Ablauf der Runden (zählen zu Beginn des Wirker-Zugs), per **Beenden** im Bogen oder mit dem Radierer (Spieler nur eigene). Das Ende der Konzentration nimmt auch Zustände des Zaubers weg. Kampfende beendet Flächen mit höchstens 10 Restrunden.
 - **Höhe:** Flächen und Auren wirken als Kugel (Flächen ab dem Boden, Auren um ihren Träger), Linien 4 Felder hoch, Würfel so hoch wie ihre Kante, Kegel halb so hoch wie lang. Wer hoch genug darüber fliegt, bleibt verschont; Steigen oder Sinken hinein löst sie aus.
 - **Sichtbarkeit:** Spieler sehen Ring und Namen, keine Werte. **Verdeckt** (nur SL) zeigt sie nur der SL. Auren verdeckter Figuren und fremde Flächen ganz im Nebel sehen Spieler nicht. Spieler wirken nur Fähigkeiten, die in ihrem Bogen stehen; den SG liest der Server dort ab. Export/Import nimmt laufende Flächen nicht mit.
-- Vereinfachungen: Wände sind gerade (kein Ring), Würfel liegen am Raster; Feuerwand ohne Hitzeseite und Sichtsperre; Flächen lassen sich nicht verschieben (neu setzen); Wände begrenzen sie nicht.
+- Vereinfachungen: Wände sind gerade (kein Ring), Würfel liegen am Raster; Feuerwand ohne Hitzeseite und Sichtsperre; Wände begrenzen Flächen nicht und halten sie nicht auf.
 
 ### Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe)
 

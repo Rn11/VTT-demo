@@ -3,7 +3,9 @@ import {
   AREA_CELLS_MAX,
   AREA_CELLS_MIN,
   AREA_MAX_ROUNDS,
+  AREA_MOTIONS,
   AREA_SHAPES,
+  AREA_TRIGGERS,
   AREA_WIDTH_DEFAULT,
   AREA_WIDTH_MAX,
   AREA_WIDTH_MIN,
@@ -17,8 +19,10 @@ import {
   spellRoll,
   type AreaAffects,
   type AreaEffect,
+  type AreaMotionKind,
   type AreaPreset,
   type AreaShape,
+  type AreaTrigger,
   type Character,
   type ItemUse,
   type SheetItem,
@@ -26,7 +30,7 @@ import {
 } from '@vtt/shared';
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useGame, type AreaDraft, type GameState } from '../lib/store';
+import { shownSceneId, useGame, type AreaDraft, type GameState } from '../lib/store';
 import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
 import { slotLabel } from '../lib/uses';
@@ -50,7 +54,14 @@ interface Options {
   /** 0 = unbegrenzt. */
   rounds: number;
   hidden: boolean;
+  trigger: AreaTrigger;
+  /** 'none' = Fläche bleibt liegen. */
+  motion: AreaMotionKind | 'none';
+  motionCells: number;
 }
+
+/** Weite beim Versetzen und Wandern, wenn kein Zauber sie vorgibt. */
+const DEFAULT_MOTION_CELLS = { action: 12, drift: 2 } as const;
 
 const DEFAULTS: Options = {
   aura: false,
@@ -60,6 +71,9 @@ const DEFAULTS: Options = {
   affects: 'all',
   rounds: 10,
   hidden: false,
+  trigger: 'start',
+  motion: 'none',
+  motionCells: 1,
 };
 
 const optionsOf = (p: AreaPreset | null): Options =>
@@ -71,6 +85,9 @@ const optionsOf = (p: AreaPreset | null): Options =>
         cells: p.cells,
         affects: p.affects,
         rounds: p.rounds ?? 0,
+        trigger: p.trigger ?? 'start',
+        motion: p.motion?.kind ?? 'none',
+        motionCells: p.motion?.cells ?? DEFAULTS.motionCells,
       }
     : DEFAULTS;
 
@@ -89,6 +106,7 @@ function effectOf(
   c: Character,
   it: SheetItem,
   preset: AreaPreset | null,
+  trigger: AreaTrigger,
   slot?: number,
 ): AreaEffect | null {
   if (preset?.onceOnly) return null;
@@ -106,6 +124,7 @@ function effectOf(
     dc: spellDc(c),
     ...(damage ? { damage, ...(damageType ? { damageType } : {}) } : {}),
     ...saveEffectOf(save),
+    ...(trigger === 'end' ? { trigger } : {}),
   };
 }
 
@@ -122,6 +141,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
   const active = useGame(useShallow((s) => (editable ? activeAreas(s, c, it.name) : [])));
   const isGm = useGame((s) => s.me?.role === 'gm');
   const mayDraw = useAllowed('draw');
+  const zones = useGame((s) => s.scenes[shownSceneId(s) ?? '']?.areas);
   if (!editable || it.kind !== 'ability' || !SAVE_TEMPLATES.has(c.templateId)) return null;
   if (!preset && !it.save) return null;
   // Ohne Recht „Zauberflächen“ nur noch laufende beenden.
@@ -138,7 +158,10 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
       ...(o.aura || o.shape === 'circle' ? {} : { shape: o.shape }),
       ...(!o.aura && o.shape === 'line' ? { width: o.width } : {}),
       affects: o.affects,
-      effect: effectOf(c, it, preset, use?.slot),
+      effect: effectOf(c, it, preset, o.trigger, use?.slot),
+      ...(!o.aura && o.motion !== 'none'
+        ? { motion: { kind: o.motion, cells: o.motionCells } }
+        : {}),
       rounds: o.rounds || null,
       difficult: preset?.difficult,
       protect: preset?.protect,
@@ -150,6 +173,20 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
     if (o.aura) send(draft);
     else useGame.getState().placeArea(draft);
   };
+  /** Versetzen: der Wirker nur dafür gedachte Flächen, die SL jede auf der gezeigten Karte. */
+  const movable = (a: SpellArea) =>
+    mayDraw && (isGm || a.motion?.kind === 'action') && !!zones?.some((z) => z.id === a.id);
+  const setMotion = (motion: Options['motion']) =>
+    set({
+      motion,
+      motionCells:
+        motion === 'none'
+          ? o.motionCells
+          : preset?.motion?.kind === motion
+            ? preset.motion.cells
+            : DEFAULT_MOTION_CELLS[motion],
+    });
+  const triggers = !preset?.onceOnly && !!(it.save ?? preset?.save);
   const numberIn = (v: string, min: number, max: number) =>
     Math.min(max, Math.max(min, Number(v) || min));
 
@@ -229,6 +266,49 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
             }
           />
         </label>
+        {triggers && (
+          <select
+            aria-label={`${t('areaTrigger')}: ${it.name}`}
+            title={t('areaTriggerHint')}
+            value={o.trigger}
+            onChange={(e) => set({ trigger: e.target.value as AreaTrigger })}
+          >
+            {AREA_TRIGGERS.map((k) => (
+              <option key={k} value={k}>
+                {t(`areaTrigger_${k}` as TextKey)}
+              </option>
+            ))}
+          </select>
+        )}
+        {!o.aura && (
+          <select
+            aria-label={`${t('areaMotion')}: ${it.name}`}
+            title={t('areaMotionHint')}
+            value={o.motion}
+            onChange={(e) => setMotion(e.target.value as Options['motion'])}
+          >
+            {(['none', ...AREA_MOTIONS] as const).map((k) => (
+              <option key={k} value={k}>
+                {t(`areaMotion_${k}` as TextKey)}
+              </option>
+            ))}
+          </select>
+        )}
+        {!o.aura && o.motion !== 'none' && (
+          <label className="inline small">
+            {t('areaMotionCells')}
+            <input
+              type="number"
+              className="narrow"
+              min={1}
+              max={AREA_CELLS_MAX}
+              value={o.motionCells}
+              onChange={(e) =>
+                set({ motionCells: Math.trunc(numberIn(e.target.value, 1, AREA_CELLS_MAX)) })
+              }
+            />
+          </label>
+        )}
         {isGm && (
           <label className="inline small">
             <input
@@ -252,6 +332,17 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
         >
           {t(o.aura ? 'areaCastAura' : 'areaCastZone')}
         </button>
+        {active.filter(movable).map((a) => (
+          <button
+            key={`move-${a.id}`}
+            type="button"
+            className="small secondary"
+            title={t(isGm ? 'areaMoveHintGm' : 'areaMoveHint')}
+            onClick={() => useGame.getState().startAreaMove(a.id)}
+          >
+            {t('areaMove')}
+          </button>
+        ))}
         {active.map((a) => (
           <button
             key={a.id}
