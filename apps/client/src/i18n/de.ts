@@ -339,7 +339,7 @@ export const de = {
   welcomeTipFog:
     'Unter der Karte: Nebel an, dann Bereiche aufdecken; Wände und Türen halten Licht auf.',
   welcomeTipSecret: 'Versteckte Figuren, Notizen und verdeckte Würfe siehst nur du.',
-  keysEscape: 'Dialog schließen, Kartenwerkzeug beenden',
+  keysEscape: 'Dialog, Beute oder Kartennotiz schließen, Kartenwerkzeug beenden',
   keysEnter: 'Form fertig zeichnen (Nebel)',
   keysButton: 'Tastaturkürzel anzeigen',
   logHidden: 'verdeckt',
