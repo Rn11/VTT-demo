@@ -33,7 +33,7 @@ const num = (v: unknown, fallback: number): number =>
 const flag = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
 
 /** Feld für Feld prüfen; Unbrauchbares fällt auf den Standard zurück. */
-function toChannel(raw: unknown, base: AudioChannel): AudioChannel {
+export function toChannel(raw: unknown, base: AudioChannel): AudioChannel {
   if (!isRecord(raw)) return base;
   const playlist = Array.isArray(raw.playlist)
     ? raw.playlist.filter((x): x is string => typeof x === 'string')

@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { AUDIO_CHANNELS, channelPosition, type Asset, type AudioChannelName } from '@vtt/shared';
 import { api } from '../lib/api';
 import { useSound } from '../lib/audio';
+import { audioScene, audioTarget, heardAudio, soundTarget } from '../lib/sceneAudio';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { LibraryPicker } from './LibraryPicker';
+import { Soundboard } from './Soundboard';
 import { Section, UploadButton, useAssets } from './ui';
 import { Icon } from './Icon';
 
@@ -53,7 +55,11 @@ export const CHANNEL_LABEL: Record<AudioChannelName, TextKey> = {
 };
 
 function ChannelControls({ name, tracks }: { name: AudioChannelName; tracks: Asset[] }) {
-  const ch = useGame((s) => s.audio?.[name]);
+  const ch = useGame((s) => heardAudio(s)?.[name]);
+  const scene = useGame(audioScene);
+  /** Eigene Spur der Teilgruppe (sonst folgt sie der Gruppe). */
+  const detached = useGame((s) => scene !== null && Boolean(s.sceneAudio[scene]?.[name]));
+  const target = scene ? { sceneId: scene } : {};
   const offset = useGame((s) => s.serverOffset);
   const now = useNow();
   const current = ch?.assetId ? tracks.find((a) => a.id === ch.assetId) : undefined;
@@ -63,6 +69,20 @@ function ChannelControls({ name, tracks }: { name: AudioChannelName; tracks: Ass
   return (
     <Section title={t(CHANNEL_LABEL[name])}>
       <div className="now-playing" data-testid={`channel-${name}`}>
+        {scene && (
+          <div className="row">
+            <span className="muted grow">{t(detached ? 'audioDetached' : 'audioFollows')}</span>
+            {detached && (
+              <button
+                type="button"
+                className="secondary small"
+                onClick={() => send({ type: 'audio.follow', channel, sceneId: scene })}
+              >
+                {t('audioFollow')}
+              </button>
+            )}
+          </div>
+        )}
         {current && ch ? (
           <>
             <div>
@@ -77,11 +97,17 @@ function ChannelControls({ name, tracks }: { name: AudioChannelName; tracks: Ass
             </div>
             <div className="row">
               {ch.playing ? (
-                <button type="button" onClick={() => send({ type: 'audio.pause', channel })}>
+                <button
+                  type="button"
+                  onClick={() => send({ type: 'audio.pause', channel, ...target })}
+                >
                   {t('pause')}
                 </button>
               ) : (
-                <button type="button" onClick={() => send({ type: 'audio.resume', channel })}>
+                <button
+                  type="button"
+                  onClick={() => send({ type: 'audio.resume', channel, ...target })}
+                >
                   {t('resume')}
                 </button>
               )}
@@ -89,7 +115,7 @@ function ChannelControls({ name, tracks }: { name: AudioChannelName; tracks: Ass
                 <button
                   type="button"
                   className="secondary"
-                  onClick={() => send({ type: 'audio.next', channel })}
+                  onClick={() => send({ type: 'audio.next', channel, ...target })}
                 >
                   ⏭ {t('nextTrack')}
                 </button>
@@ -97,7 +123,7 @@ function ChannelControls({ name, tracks }: { name: AudioChannelName; tracks: Ass
               <button
                 type="button"
                 className="secondary"
-                onClick={() => send({ type: 'audio.stop', channel })}
+                onClick={() => send({ type: 'audio.stop', channel, ...target })}
               >
                 {t('stop')}
               </button>
@@ -105,7 +131,9 @@ function ChannelControls({ name, tracks }: { name: AudioChannelName; tracks: Ass
                 <input
                   type="checkbox"
                   checked={ch.loop}
-                  onChange={(e) => send({ type: 'audio.loop', channel, loop: e.target.checked })}
+                  onChange={(e) =>
+                    send({ type: 'audio.loop', channel, loop: e.target.checked, ...target })
+                  }
                 />
                 {t('loop')}
               </label>
@@ -115,7 +143,7 @@ function ChannelControls({ name, tracks }: { name: AudioChannelName; tracks: Ass
           <p className="muted">{t('nothingPlaying')}</p>
         )}
         <label className="inline">
-          {t('masterVolume')}
+          {t(scene ? 'sceneVolume' : 'masterVolume')}
           <input
             type="range"
             min={0}
@@ -123,11 +151,46 @@ function ChannelControls({ name, tracks }: { name: AudioChannelName; tracks: Ass
             step={0.05}
             value={ch?.volume ?? 0.6}
             onChange={(e) =>
-              send({ type: 'audio.volume', channel, volume: Number(e.target.value) })
+              send({ type: 'audio.volume', channel, volume: Number(e.target.value), ...target })
             }
           />
         </label>
       </div>
+    </Section>
+  );
+}
+
+/** Aufgeteilte Gruppe: wessen Ton gerade zu hören ist und gesteuert wird (= angesehene Szene). */
+function AudioTargets() {
+  const sceneAudio = useGame((s) => s.sceneAudio);
+  const scenes = useGame((s) => s.scenes);
+  const players = useGame((s) => s.players);
+  const activeId = useGame((s) => s.adventure?.activeSceneId ?? null);
+  const current = useGame(audioScene);
+  const setViewScene = useGame((s) => s.setViewScene);
+  const ids = Object.keys(sceneAudio);
+  if (ids.length === 0) return null;
+  const names = (id: string) =>
+    Object.values(players)
+      .filter((p) => p.sceneId === id)
+      .map((p) => p.name)
+      .join(', ');
+  return (
+    <Section title={t('audioFor')}>
+      <div className="audio-targets" data-testid="audio-targets">
+        {[null, ...ids].map((id) => (
+          <button
+            key={id ?? 'group'}
+            type="button"
+            className="secondary small"
+            aria-pressed={current === id}
+            onClick={() => setViewScene(id ?? activeId)}
+          >
+            {id === null ? t('audioGroup') : `${scenes[id]?.name ?? '?'} (${names(id)})`}
+          </button>
+        ))}
+      </div>
+      <p className="muted small">{t('audioForHint')}</p>
     </Section>
   );
 }
@@ -158,8 +221,8 @@ function PlayerAudioView() {
 
 export function AudioPanel() {
   const isGm = useGame((s) => s.me?.role === 'gm');
-  const musicId = useGame((s) => s.audio?.music.assetId);
-  const ambienceId = useGame((s) => s.audio?.ambience.assetId);
+  const musicId = useGame((s) => heardAudio(s)?.music.assetId);
+  const ambienceId = useGame((s) => heardAudio(s)?.ambience.assetId);
   const adventureId = useGame((s) => s.adventure?.id);
   const tracks = useAssets('audio');
   const [loop, setLoop] = useState(true);
@@ -173,15 +236,23 @@ export function AudioPanel() {
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const pickedValid = picked.filter((id) => tracks.some((a) => a.id === id));
   const playPicked = (channel: AudioChannelName) => {
-    send({ type: 'audio.playlist', channel, assetIds: pickedValid, loop });
+    send({
+      type: 'audio.playlist',
+      channel,
+      assetIds: pickedValid,
+      loop,
+      ...audioTarget(useGame.getState()),
+    });
     setPicked([]);
   };
 
   return (
     <div className="panel">
+      <AudioTargets />
       {AUDIO_CHANNELS.map((name) => (
         <ChannelControls key={name} name={name} tracks={tracks} />
       ))}
+      <Soundboard tracks={tracks} />
       <MyVolume />
       <Section
         title={t('uploadAudio')}
@@ -225,7 +296,15 @@ export function AudioPanel() {
                     className={channel === 'music' ? '' : 'secondary'}
                     title={t('playOn', { channel: t(CHANNEL_LABEL[channel]) })}
                     aria-label={`${t('playOn', { channel: t(CHANNEL_LABEL[channel]) })}: ${a.name}`}
-                    onClick={() => send({ type: 'audio.play', channel, assetId: a.id, loop })}
+                    onClick={() =>
+                      send({
+                        type: 'audio.play',
+                        channel,
+                        assetId: a.id,
+                        loop,
+                        ...audioTarget(useGame.getState()),
+                      })
+                    }
                   >
                     {channel === 'music' ? '▶' : <Icon name="tree" />}
                   </button>
@@ -235,7 +314,14 @@ export function AudioPanel() {
                   className="secondary"
                   title={t('sfx')}
                   aria-label={`${t('sfx')}: ${a.name}`}
-                  onClick={() => send({ type: 'sfx.play', assetId: a.id, volume: sfxVolume })}
+                  onClick={() =>
+                    send({
+                      type: 'sfx.play',
+                      assetId: a.id,
+                      volume: sfxVolume,
+                      ...soundTarget(useGame.getState()),
+                    })
+                  }
                 >
                   <Icon name="bell" />
                 </button>

@@ -34,21 +34,11 @@ import {
   saveDamage,
   TOKEN_HP_MAX,
   isTemplateId,
-  nextTrack,
-  pauseChannel,
-  playPlaylist,
-  playTrack,
-  resumeChannel,
   parseDice,
   rollDice,
   EMPTY_FOG,
   FOG_MAX_SHAPES,
   fullRect,
-  setChannelLoop,
-  setChannelVolume,
-  stopChannel,
-  updateChannel,
-  type AudioState,
   type Fog,
   type ClientMessage,
   type Message,
@@ -86,10 +76,15 @@ import {
   REST_SECONDS,
   keepPrepared,
   withoutPrepKeys,
-  applyMood,
-  type SceneMood,
 } from '@vtt/shared';
-import { existingMood } from './sceneMood';
+import {
+  audioAssets,
+  handleAudio,
+  isAudioMessage,
+  playGroupMood,
+  playSceneMood,
+  refreshSceneAudio,
+} from './audio';
 import type { Db } from './db';
 import { newId, tx } from './db';
 import {
@@ -258,20 +253,6 @@ function sheetJson(value: unknown): string {
 }
 
 const bool = (v: boolean | undefined) => (v === undefined ? undefined : v ? 1 : 0);
-
-function saveAudio(ctx: Ctx, state: AudioState): void {
-  if (state === ctx.adv.audio) return;
-  ctx.db
-    .prepare('UPDATE adventures SET audio = ? WHERE id = ?')
-    .run(JSON.stringify(state), ctx.adv.id);
-  ctx.rooms.broadcastAudio(ctx.adv.id, state);
-}
-
-/** Ton einer Szene für alle abspielen; inzwischen gelöschte Titel werden übergangen. */
-function playMood(ctx: Ctx, mood: SceneMood): void {
-  const existing = existingMood(ctx.db, ctx.adv.id, mood);
-  saveAudio(ctx, applyMood(ctx.adv.audio, existing, Date.now()));
-}
 
 /**
  * Name, unter dem gesprochen bzw. gewürfelt wird: ein Charakter (Spieler nur eigene)
@@ -778,7 +759,6 @@ function runAction(
   const ctx: Ctx = { db, rooms, conn, adv };
   const playerId = conn.viewer.role === 'player' ? conn.viewer.playerId : null;
   const advId = adv.id;
-  const now = Date.now();
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
   /** Geänderte Tür speichern und verteilen. */
@@ -897,6 +877,7 @@ function runAction(
       .prepare('SELECT * FROM players WHERE adventure_id = ? AND scene_id IS NOT NULL')
       .all(advId) as Record<string, unknown>[];
     db.prepare('UPDATE players SET scene_id = NULL WHERE adventure_id = ?').run(advId);
+    refreshSceneAudio({ db, rooms, advId });
     for (const r of split)
       rooms.broadcastEntity(advId, 'player', { ...toPlayer(r), sceneId: null });
     const updated = getAdventure(db, advId)!;
@@ -918,6 +899,11 @@ function runAction(
     broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
   };
 
+  if (isAudioMessage(msg)) {
+    for (const a of audioAssets(msg)) requireAsset(ctx, a, 'audio');
+    handleAudio({ db, rooms, advId }, msg);
+    return;
+  }
   if (msg.type.startsWith('combat.')) {
     handleCombat({ ...ctx, post: (m, asGm) => addMessage(ctx, m, asGm) }, msg as CombatMessage);
     return;
@@ -1179,6 +1165,7 @@ function runAction(
       ).map(toPlayer);
       db.prepare('UPDATE notes SET scene_id = NULL WHERE scene_id = ?').run(msg.id);
       db.prepare('DELETE FROM scenes WHERE id = ?').run(msg.id);
+      refreshSceneAudio({ db, rooms, advId });
       for (const p of sent) {
         rooms.broadcastEntity(advId, 'player', { ...p, sceneId: null });
         rooms.resyncPlayer(advId, p.id);
@@ -1258,11 +1245,11 @@ function runAction(
     case 'scene.activate': {
       const { mood } = scene(msg.id);
       setActiveScene(msg.id);
-      playMood(ctx, mood);
+      playGroupMood({ db, rooms, advId }, mood);
       return;
     }
     case 'scene.mood': {
-      playMood(ctx, scene(msg.id).mood);
+      playSceneMood({ db, rooms, advId }, scene(msg.id));
       return;
     }
 
@@ -1919,6 +1906,7 @@ function runAction(
       >;
       if ((toPlayer(before).sceneId ?? null) === target) return;
       db.prepare('UPDATE players SET scene_id = ? WHERE id = ?').run(target, msg.id);
+      refreshSceneAudio({ db, rooms, advId });
       rooms.broadcastEntity(advId, 'player', { ...toPlayer(before), sceneId: target });
       rooms.resyncPlayer(advId, msg.id);
       return;
@@ -1955,6 +1943,7 @@ function runAction(
         db.prepare('DELETE FROM players WHERE id = ?').run(pid);
       });
       dropAnswer({ db, rooms, advId }, pid);
+      refreshSceneAudio({ db, rooms, advId });
       rooms.closeWhere(
         advId,
         (c) => c.viewer.role === 'player' && c.viewer.playerId === pid,
@@ -2252,70 +2241,6 @@ function runAction(
       };
       const updated = rollSaves(saveCtx, msg.messageId, msg.tokenIds, rng);
       if (updated) finishSaves(ctx, updated);
-      return;
-    }
-
-    case 'audio.play': {
-      requireAsset(ctx, msg.assetId, 'audio');
-      const { assetId, loop } = msg;
-      saveAudio(
-        ctx,
-        updateChannel(adv.audio, msg.channel, (c) => playTrack(c, assetId, loop, now)),
-      );
-      return;
-    }
-    case 'audio.playlist': {
-      for (const a of msg.assetIds) requireAsset(ctx, a, 'audio');
-      const { assetIds, loop } = msg;
-      saveAudio(
-        ctx,
-        updateChannel(adv.audio, msg.channel, (c) => playPlaylist(c, assetIds, loop, now)),
-      );
-      return;
-    }
-    case 'audio.next':
-      saveAudio(
-        ctx,
-        updateChannel(adv.audio, msg.channel, (c) => nextTrack(c, now, msg.from)),
-      );
-      return;
-    case 'audio.pause':
-      saveAudio(
-        ctx,
-        updateChannel(adv.audio, msg.channel, (c) => pauseChannel(c, now)),
-      );
-      return;
-    case 'audio.resume':
-      saveAudio(
-        ctx,
-        updateChannel(adv.audio, msg.channel, (c) => resumeChannel(c, now)),
-      );
-      return;
-    case 'audio.stop':
-      saveAudio(
-        ctx,
-        updateChannel(adv.audio, msg.channel, (c) => stopChannel(c, now)),
-      );
-      return;
-    case 'audio.loop': {
-      const { loop } = msg;
-      saveAudio(
-        ctx,
-        updateChannel(adv.audio, msg.channel, (c) => setChannelLoop(c, loop, now)),
-      );
-      return;
-    }
-    case 'audio.volume': {
-      const { volume } = msg;
-      saveAudio(
-        ctx,
-        updateChannel(adv.audio, msg.channel, (c) => setChannelVolume(c, volume, now)),
-      );
-      return;
-    }
-    case 'sfx.play': {
-      requireAsset(ctx, msg.assetId, 'audio');
-      rooms.broadcastSfx(advId, msg.assetId, msg.volume);
       return;
     }
   }

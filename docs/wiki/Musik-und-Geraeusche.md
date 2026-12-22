@@ -32,7 +32,27 @@ Im Reiter **Szene** unter **Stimmung** legst du fest, welcher Ton beginnt, sobal
 - **Laufenden Ton übernehmen** speichert, was gerade läuft, auch Playlists.
 - **Jetzt für alle abspielen** startet die Stimmung ohne Szenenwechsel.
 - Der alte Titel blendet in 2 Sekunden aus, der neue ein. Läuft der Titel schon, spielt er ohne Neustart weiter.
-- Spieler sehen die Stimmung nicht. Bei aufgeteilter Gruppe hören alle dasselbe.
+- Spieler sehen die Stimmung nicht.
+
+## Ton je Teilgruppe
+
+Ist die Gruppe aufgeteilt (Spieler in eine andere Szene geschickt oder auf ein anderes Stockwerk gegangen), hört jeder den Ton seiner Szene.
+
+- Betritt jemand eine Szene abseits der Gruppe, beginnt dort ihre **Stimmung**. Ohne Stimmung läuft der Ton der Gruppe weiter.
+- Oben im Reiter **Musik** erscheint **Ton für**: Gruppe und jede Teilgruppe mit Namen. Du hörst und steuerst immer den Ton der Szene, die du gerade ansiehst; ein Klick wechselt dorthin.
+- Jede Spur ist einzeln: **Wieder wie die Gruppe** hängt sie zurück an den Ton der Gruppe.
+- Geht eine Teilgruppe in eine weitere Szene, endet ihr eigener Ton; dort gilt wieder Stimmung oder Gruppe.
+- Sind alle wieder zusammen, gilt nur noch der Ton der Gruppe.
+
+## Klangbrett
+
+Kacheln für Geräusche, die sofort sitzen sollen (Donner, Türknarren, Wolfsgeheul). Nur die Spielleitung sieht sie.
+
+- **+ Kachel**: Geräusch, Name, Taste, Lautstärke und Farbe wählen. Höchstens 40 Kacheln.
+- Klick spielt das Geräusch einmal für alle, **Umschalt+Buchstabe** ebenso, egal welcher Reiter offen ist.
+- **Bearbeiten**: Klick auf eine Kachel öffnet sie zum Ändern oder Löschen.
+- Bei aufgeteilter Gruppe hört ein Geräusch nur, wer in der Szene ist, die du gerade ansiehst (sonst die Gruppe).
+- Das Klangbrett ist im Export und in der Kopie des Abenteuers dabei.
 
 ## Geräusche (einmal abspielen)
 

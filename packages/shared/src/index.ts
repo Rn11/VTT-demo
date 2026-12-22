@@ -8,6 +8,8 @@ export * from './darkness';
 export * from './explored';
 export * from './audio';
 export * from './sceneMood';
+export * from './sceneAudio';
+export * from './soundboard';
 export * from './combat';
 export * from './tables';
 export * from './measure';
