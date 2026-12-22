@@ -73,6 +73,7 @@ export function SdStepAbilities({ d, set }: SdStepProps) {
         <button type="button" onClick={roll} disabled={waiting || !mayRoll}>
           {waiting ? t('chargenRollWait') : t('chargenRoll')}
         </button>
+        {!mayRoll && <span className="muted">{t('diceOff')}</span>}
       </div>
       <table className="chargen-scores">
         <tbody>
