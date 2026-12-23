@@ -161,3 +161,12 @@ export function previewTravel(
     .filter((x) => x.days > 0);
   return { legs, plan, problem: marchProblem(travel, legs, plan), hungry };
 }
+
+/** Hungernde nach fehlenden Tagen, die längste Lücke zuerst. */
+export function hungryByDays(hungry: TravelPreview['hungry']): { days: number; names: string[] }[] {
+  const days = [...new Set(hungry.map((x) => x.days))].sort((a, b) => b - a);
+  return days.map((n) => ({
+    days: n,
+    names: hungry.filter((x) => x.days === n).map((x) => x.name),
+  }));
+}

@@ -1944,7 +1944,7 @@ export const de = {
   travelForced: 'Gewaltmarsch: {n} Std. über 8, Rettungswurf KO SG {from} bis {to}.',
   travelForcedFar: 'Ein Gewaltmarsch geht höchstens 24 Stunden am Stück.',
   travelHungry: 'Vorräte fehlen: {names}',
-  travelHungryOne: '{name} ({n} Tag(e))',
+  travelHungryDays: '{n} Tag(e): {names}',
   travelMarch: 'Tagesmarsch',
   travelMarchHint:
     'Nach 8 Stunden Weg: lagern bis zum nächsten Morgen oder weiterziehen. Beim Gewaltmarsch würfelt der Server je weitere Stunde eine KO-Rettung gegen Erschöpfung (D&D 5e).',

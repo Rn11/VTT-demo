@@ -11,7 +11,7 @@ import {
   type Scene,
   type SceneProp,
 } from '@vtt/shared';
-import { targetLabel, toggleTarget } from '../../lib/levers';
+import { targetLabel, toggleTarget, useSlimLinking } from '../../lib/levers';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { t } from '../../i18n';
@@ -46,6 +46,13 @@ export function PropTools({ scene, onAdd }: Props) {
     if (added) useGame.getState().selectProp(added.id);
   }, [props, scene.id]);
   const prop = props.find((p) => p.id === propId);
+  const slim = useSlimLinking();
+  if (slim && prop)
+    return (
+      <div className="prop-tools" data-testid="prop-tools">
+        <LeverFields scene={scene} prop={prop} slim />
+      </div>
+    );
   return (
     <div className="prop-tools" data-testid="prop-tools">
       {props.length > 0 && (
@@ -85,26 +92,37 @@ export function PropTools({ scene, onAdd }: Props) {
 }
 
 /** Bedienen: Freigabe für Spieler und was ein Klick umlegt. */
-function LeverFields({ scene, prop }: { scene: Scene; prop: SceneProp }) {
+function LeverFields({
+  scene,
+  prop,
+  slim = false,
+}: {
+  scene: Scene;
+  prop: SceneProp;
+  /** Nur die Ziele, damit die Karte am Handy frei bleibt. */
+  slim?: boolean;
+}) {
   const linking = useGame((s) => s.propLink);
   const { setPropLink } = useGame.getState();
   const targets = liveTargets(scene, prop.lever ?? []);
   return (
     <>
-      <label className="flyout-check" title={t('propUsableHint')}>
-        <input
-          type="checkbox"
-          checked={prop.usable ?? false}
-          onChange={(e) =>
-            send({
-              type: 'prop.update',
-              ...{ sceneId: scene.id, id: prop.id },
-              patch: { usable: e.target.checked },
-            })
-          }
-        />
-        {t('propUsable')}
-      </label>
+      {!slim && (
+        <label className="flyout-check" title={t('propUsableHint')}>
+          <input
+            type="checkbox"
+            checked={prop.usable ?? false}
+            onChange={(e) =>
+              send({
+                type: 'prop.update',
+                ...{ sceneId: scene.id, id: prop.id },
+                patch: { usable: e.target.checked },
+              })
+            }
+          />
+          {t('propUsable')}
+        </label>
+      )}
       {prop.usable && !hasUse({ ...prop, lever: targets }) && (
         <p className="flyout-note">{t('propUsableIdle')}</p>
       )}

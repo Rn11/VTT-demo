@@ -306,7 +306,9 @@ function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
       <div className="row">
         <span className="grow">
           <strong>{it.name}</strong>
-          {statsText(it) && <span className="muted small"> {statsText(it)}</span>}
+          {!it.stats?.secret && statsText(it) && (
+            <span className="muted small"> {statsText(it)}</span>
+          )}
           {it.note && <span className="muted small"> – {it.note}</span>}
         </span>
         {!spectator && (

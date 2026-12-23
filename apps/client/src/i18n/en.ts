@@ -1924,7 +1924,7 @@ export const en: Dict = {
   travelForced: 'Forced march: {n} h beyond 8, Con save DC {from} to {to}.',
   travelForcedFar: 'A forced march lasts 24 hours at most.',
   travelHungry: 'Rations missing: {names}',
-  travelHungryOne: '{name} ({n} day(s))',
+  travelHungryDays: '{n} day(s): {names}',
   travelMarch: 'Day’s march',
   travelMarchHint:
     'After 8 hours on the road: camp until the next morning or press on. On a forced march the server rolls a Con save against exhaustion for every further hour (D&D 5e).',
