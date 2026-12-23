@@ -104,12 +104,41 @@ function pickAuto(entries: readonly TableEntry[], rng: Rng): { index: number; to
   throw new Error('Zufallszahl außerhalb der Tabelle');
 }
 
-type TableSource = Pick<RollTable, 'name' | 'rows' | 'dice' | 'images'>;
+export type TableSource = Pick<RollTable, 'name' | 'rows' | 'dice' | 'images'> &
+  Partial<Pick<RollTable, 'once' | 'used'>>;
+
+/** Zeilen, die noch gezogen werden können (ohne „ohne Zurücklegen“ immer alle). */
+export const openRows = (t: Pick<TableSource, 'rows' | 'once' | 'used'>): number[] =>
+  t.rows.flatMap((_, i) => (t.once && t.used?.[i] ? [] : [i]));
+
+/** So oft wird der eigene Würfel wiederholt, wenn er auf Abgehaktes fällt. */
+const MAX_REROLLS = 100;
 
 function pickRow(table: TableSource, entries: readonly TableEntry[], rng: Rng) {
   if (!table.dice) return pickAuto(entries, rng);
   const { total } = rollDice(table.dice, rng);
   return { index: indexForTotal(entries, total), total };
+}
+
+/** Zieht nur aus den offenen Zeilen; `index` zählt in der ganzen Tabelle. */
+function pickOpenRow(
+  table: TableSource,
+  entries: readonly TableEntry[],
+  open: readonly number[],
+  rng: Rng,
+) {
+  if (open.length === entries.length) return pickRow(table, entries, rng);
+  if (table.dice)
+    for (let i = 0; i < MAX_REROLLS; i++) {
+      const hit = pickRow(table, entries, rng);
+      if (open.includes(hit.index)) return hit;
+    }
+  // Ohne eigenen Würfel, oder die offenen Zeilen sind mit ihm kaum erreichbar.
+  const { index, total } = pickAuto(
+    open.map((i) => entries[i]!),
+    rng,
+  );
+  return { index: open[index]!, total };
 }
 
 /** Untertabelle oder Ausdruck in Klammern, sonst Würfel mit Anzahl; ein bloßes „W20“ bleibt Text. */
@@ -153,28 +182,48 @@ export interface TableOutcome {
   steps: TableStep[];
 }
 
-/** Würfelt auf einer Tabelle und löst Würfel und Untertabellen im Text auf. */
-export function rollOnTable(
-  table: TableSource,
-  all: readonly TableSource[],
+/** Gezogene Zeile einer Tabelle ohne Zurücklegen. */
+export interface TableDraw<T> {
+  table: T;
+  index: number;
+}
+
+/**
+ * Würfelt auf einer Tabelle und löst Würfel und Untertabellen im Text auf. `drawn` nennt die Zeilen,
+ * die danach abzuhaken sind; innerhalb eines Wurfs kommt keine davon doppelt. Die Tabelle braucht
+ * mindestens eine offene Zeile (oder `fixedIndex`).
+ */
+export function rollOnTable<T extends TableSource>(
+  table: T,
+  all: readonly T[],
   rng: Rng,
   fixedIndex?: number,
-): TableOutcome {
+): TableOutcome & { drawn: TableDraw<T>[] } {
   const steps: TableStep[] = [];
+  const drawn: TableDraw<T>[] = [];
+  const openIn = (source: T) =>
+    openRows(source).filter(
+      (i) => !drawn.some((d) => sameName(d.table.name, source.name) && d.index === i),
+    );
   let image: string | null = null;
 
-  const resolve = (source: TableSource, depth: number, fixed?: number) => {
+  const resolve = (source: T, depth: number, fixed?: number) => {
     const { entries } = tableLayout(source.rows);
     const { index, total } =
-      fixed === undefined ? pickRow(source, entries, rng) : { index: fixed, total: null };
+      fixed === undefined
+        ? pickOpenRow(source, entries, openIn(source), rng)
+        : { index: fixed, total: null };
     if (total !== null) steps.push({ label: source.name, total, dice: false });
+    if (source.once) drawn.push({ table: source, index });
     // Das Bild der äußeren Zeile geht vor, sonst zählt das erste einer Untertabelle.
     image ??= source.images[index] ?? null;
     const text = entries[index]!.text.replace(TOKEN_RE, (raw: string, ref?: string) => {
       if (steps.length >= MAX_TABLE_STEPS) return raw;
       const sub = ref === undefined ? undefined : findTable(all, ref);
       if (sub)
-        return depth < MAX_TABLE_DEPTH && sub.rows.length > 0 ? resolve(sub, depth + 1).text : raw;
+        return depth < MAX_TABLE_DEPTH && openIn(sub).length > 0
+          ? resolve(sub, depth + 1).text
+          : raw;
       const expression = ref ?? raw;
       if (!isDiceText(expression)) return raw;
       const roll = rollDice(expression, rng);
@@ -185,19 +234,20 @@ export function rollOnTable(
   };
 
   const { index, text } = resolve(table, 1, fixedIndex);
-  return { index, text: text.slice(0, MAX_RESULT_LENGTH), image, steps };
+  return { index, text: text.slice(0, MAX_RESULT_LENGTH), image, steps, drawn };
 }
 
 /**
- * Bilder nach einer Textänderung wieder ihren Zeilen zuordnen: gleicher Text behält sein Bild.
+ * Werte je Zeile (Bilder, Haken) nach einer Textänderung wieder zuordnen: gleicher Text behält seinen.
  * Geänderte Zeilen erben der Reihe nach von den alten Zeilen an derselben Stelle (nach derselben
  * unveränderten Zeile), solange dort keine weggefallen ist.
  */
-export function alignImages(
+export function alignRowValues<T>(
   oldRows: readonly string[],
-  oldImages: readonly (string | null)[],
+  oldValues: readonly T[],
   newRows: readonly string[],
-): (string | null)[] {
+  empty: T,
+): T[] {
   const used = new Set<number>();
   const matches = newRows.map((row) => {
     const i = oldRows.findIndex((old, k) => !used.has(k) && old === row);
@@ -205,7 +255,7 @@ export function alignImages(
     return i;
   });
   return matches.map((match, i) => {
-    if (match >= 0) return oldImages[match] ?? null;
+    if (match >= 0) return oldValues[match] ?? empty;
     let start = i;
     while (start > 0 && matches[start - 1]! < 0) start--;
     let end = i + 1;
@@ -214,6 +264,12 @@ export function alignImages(
     let oldEnd = oldStart;
     while (oldEnd < oldRows.length && !used.has(oldEnd)) oldEnd++;
     const from = oldStart + i - start;
-    return from < oldEnd && oldEnd - oldStart <= end - start ? (oldImages[from] ?? null) : null;
+    return from < oldEnd && oldEnd - oldStart <= end - start ? (oldValues[from] ?? empty) : empty;
   });
 }
+
+export const alignImages = (
+  oldRows: readonly string[],
+  oldImages: readonly (string | null)[],
+  newRows: readonly string[],
+): (string | null)[] => alignRowValues(oldRows, oldImages, newRows, null);

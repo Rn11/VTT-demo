@@ -267,6 +267,10 @@ const TEXTS = {
     'This adventure already has {max} players.',
   ],
   tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
+  tableAllDrawn: [
+    'Alle Einträge sind abgehakt. Bitte erst zurücklegen.',
+    'All entries are ticked off. Please put them back first.',
+  ],
   tableResultGone: [
     'Dieser Wurf ist nicht mehr da. Bitte neu würfeln.',
     'This roll is gone. Please roll again.',

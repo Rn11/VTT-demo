@@ -265,6 +265,9 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'image', 'image TEXT');
   ensureColumn(db, 'roll_tables', 'dice', "dice TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'roll_tables', 'images', "images TEXT NOT NULL DEFAULT '[]'");
+  // Ziehen ohne Zurücklegen: Schalter und abgehakte Zeilen.
+  ensureColumn(db, 'roll_tables', 'once', 'once INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'roll_tables', 'used', "used TEXT NOT NULL DEFAULT '[]'");
   // Aufgeteilte Gruppe: Spieler, die den Eintrag lesen dürfen (NULL = alle).
   ensureColumn(db, 'messages', 'audience', 'audience TEXT');
   // Attributswurf für die Charaktererstellung schon verbraucht.
