@@ -45,6 +45,18 @@ describe('Protokoll-Export', () => {
     expect(md).toContain('Effekt „Gift“ auf Ork endet.');
   });
 
+  it('Chat: Meldungen übersetzt, Verweise als lesbarer Text', () => {
+    const i18n = { key: 'logEffectEnded', params: { effect: 'Gift', name: 'Ork' } };
+    const md = logToMarkdown(
+      'Gruft',
+      [msg({ text: 'Rohtext', i18n }), msg({ text: 'Zur [[Krypta|Gruft]], [[Tor]]' })],
+      {},
+    );
+    expect(md).toContain('Effekt „Gift“ auf Ork endet.');
+    expect(md).not.toContain('Rohtext');
+    expect(md).toContain('Zur Gruft, Tor');
+  });
+
   it('schreibt Erfolge und entschärft Malzeichen im Ausdruck', () => {
     const roll = rollDice('6d10>=8*2', () => 9);
     const md = logToMarkdown('Gruft', [msg({ kind: 'roll', roll })], {});
