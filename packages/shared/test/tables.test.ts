@@ -3,9 +3,11 @@ import {
   alignImages,
   autoSides,
   indexForTotal,
+  lootFromText,
   MAX_RESULT_LENGTH,
   MAX_TABLE_ROWS,
   missingTables,
+  openRows,
   parseRange,
   parseTableText,
   rollOnTable,
@@ -95,6 +97,7 @@ describe('Würfeln auf Tabellen', () => {
     const loot = table('Schätze', ['Ring', 'Krone'], { images: ['r', 'k'] });
     const t = table('T', ['Truhe: [schätze]']);
     expect(rollOnTable(t, [t, loot], seq(1, 2))).toEqual({
+      drawn: [],
       index: 0,
       text: 'Truhe: Krone',
       image: 'k',
@@ -172,5 +175,67 @@ describe('Text und CSV einfügen', () => {
     const many = Array.from({ length: MAX_TABLE_ROWS + 3 }, (_, i) => `x${i}`).join('\n');
     expect(parseTableText(many)).toMatchObject({ dropped: 3 });
     expect(parseTableText(' \n')).toEqual({ rows: [], dice: '', dropped: 0 });
+  });
+});
+
+describe('Ziehen ohne Zurücklegen', () => {
+  const once = (name: string, rows: string[], used: boolean[], more: Partial<Source> = {}) => ({
+    ...table(name, rows, more),
+    once: true,
+    used,
+  });
+
+  it('zieht nur offene Zeilen und nennt, was abzuhaken ist', () => {
+    const t = once('T', ['a', 'b', 'c'], [true, false, false]);
+    expect(openRows(t)).toEqual([1, 2]);
+    expect(rollOnTable(t, [t], seq(1))).toMatchObject({ index: 1, text: 'b' });
+    const last = rollOnTable(t, [t], seq(2));
+    expect(last).toMatchObject({ index: 2, text: 'c', drawn: [{ index: 2 }] });
+    expect(last.drawn[0]!.table).toBe(t);
+  });
+
+  it('beachtet die Haken nur mit Schalter', () => {
+    const t = { ...once('T', ['a', 'b'], [true, true]), once: false };
+    expect(openRows(t)).toEqual([0, 1]);
+    expect(rollOnTable(t, [t], seq(1))).toMatchObject({ text: 'a', drawn: [] });
+  });
+
+  it('wiederholt den eigenen Würfel, bis er eine offene Zeile trifft', () => {
+    const t = once('T', ['1–3: a', '4–6: b'], [true, false], { dice: 'd6' });
+    expect(rollOnTable(t, [t], seq(2, 1, 5))).toMatchObject({ index: 1, text: 'b' });
+    // Nie zu treffen: Die offene Zeile kommt trotzdem.
+    const far = once('T', ['1: a', '9: b'], [true, false], { dice: 'd6' });
+    expect(rollOnTable(far, [far], () => 1)).toMatchObject({ index: 1, text: 'b' });
+  });
+
+  it('zieht aus einer Untertabelle in einem Wurf nichts doppelt', () => {
+    const sub = once('Schatz', ['Ring', 'Krone'], [false, false]);
+    const main = table('Hort', ['[Schatz], [Schatz], [Schatz]']);
+    const r = rollOnTable<Source>(main, [main, sub], () => 1);
+    expect(r.text).toBe('Ring, Krone, [Schatz]');
+    expect(r.drawn.map((d) => d.index)).toEqual([0, 1]);
+  });
+});
+
+describe('Beute aus Text', () => {
+  it('trennt Münzen, Anzahl, Name und Notiz', () => {
+    expect(lootFromText('70 GM; 3× Fackel; Dolch (schartig); 5 gp\nSeil')).toEqual({
+      coins: 75,
+      items: [
+        { name: 'Fackel', qty: 3, note: '' },
+        { name: 'Dolch', qty: 1, note: 'schartig' },
+        { name: 'Seil', qty: 1, note: '' },
+      ],
+    });
+  });
+
+  it('hält Kleingeld und Mengen ohne Malzeichen für Gegenstände, „–“ für nichts', () => {
+    expect(lootFromText('12 SM; 2 Heiltränke; –')).toEqual({
+      coins: 0,
+      items: [
+        { name: '12 SM', qty: 1, note: '' },
+        { name: '2 Heiltränke', qty: 1, note: '' },
+      ],
+    });
   });
 });

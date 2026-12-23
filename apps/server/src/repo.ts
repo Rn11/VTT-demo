@@ -402,12 +402,15 @@ export const toDeckRow = (r: Row): DeckRow => ({
 export const toRollTable = (r: Row): RollTable => {
   const rows = parseJson<string[]>(r.rows, []);
   const images = parseJson<(string | null)[]>(r.images, []);
+  const used = parseJson<boolean[]>(r.used, []);
   return {
     id: str(r.id),
     name: str(r.name),
     rows,
     dice: str(r.dice),
     images: rows.map((_, i) => images[i] ?? null),
+    once: Number(r.once) === 1,
+    used: rows.map((_, i) => used[i] === true),
     updatedAt: Number(r.updated_at),
   };
 };

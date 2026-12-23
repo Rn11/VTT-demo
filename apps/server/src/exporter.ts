@@ -279,6 +279,8 @@ const exportSchema = z.object({
         rows: z.array(z.string().max(MAX_ROW_LENGTH)).max(MAX_TABLE_ROWS),
         dice: z.string().max(MAX_TABLE_DICE).refine(isTableDice).default(''),
         images: z.array(idS.nullable()).max(MAX_TABLE_ROWS).default([]),
+        once: z.boolean().default(false),
+        used: z.array(z.boolean()).max(MAX_TABLE_ROWS).default([]),
       }),
     )
     .max(1000)
@@ -811,7 +813,7 @@ export function insertAdventure(
     }
     for (const rt of parsed.rollTables) {
       db.prepare(
-        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, once, used, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(rt.id),
         advId,
@@ -819,6 +821,8 @@ export function insertAdventure(
         JSON.stringify(rt.rows),
         rt.dice,
         JSON.stringify(rt.images.map(remap)),
+        rt.once ? 1 : 0,
+        JSON.stringify(rt.used),
         now,
       );
     }

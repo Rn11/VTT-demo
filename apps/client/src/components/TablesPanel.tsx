@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   autoSides,
   isTableDice,
   MAX_TABLE_DICE,
   MAX_TABLE_NAME,
   MAX_TABLE_ROWS,
+  findTable,
   missingTables,
+  openRows,
   tableLayout,
   type RollTable,
   type TableIssue,
@@ -14,10 +16,14 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { macroDragProps } from '../lib/macroDrag';
 import { tableMacro } from '../lib/macros';
-import { diceExpr, t } from '../i18n';
+import { diceExpr, lang, t } from '../i18n';
+import { NPC_TABLE_ID, READY_TABLES, type ReadyTable } from '../i18n/tables';
+import { partsToAdd } from '../lib/readyTables';
 import { useReveal, scrollToItem } from '../lib/reveal';
 import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
+import { ReadyTables } from './ReadyTables';
+import { TableChecks } from './TableChecks';
 import { TableImages } from './TableImages';
 import { TableImport } from './TableImport';
 import { TableResult } from './TableResult';
@@ -86,6 +92,7 @@ function TableEditor({ table }: { table: RollTable }) {
     rows !== toText(table.rows) &&
     send({ type: 'table.update', id: table.id, rows: rows.split('\n').slice(0, MAX_TABLE_ROWS) });
   const count = table.rows.length;
+  const left = openRows(table).length;
   const roll = (hidden: boolean) => send({ type: 'table.roll', id: table.id, hidden });
 
   return (
@@ -110,12 +117,13 @@ function TableEditor({ table }: { table: RollTable }) {
         <TableHints table={table} />
         <DiceField table={table} />
         {count > 0 && <TableImages table={table} />}
+        <TableChecks table={table} />
         <div className="row">
           <span className="muted grow nowrap table-count">{t('tableCount', { n: count })}</span>
           <button
             type="button"
             className="small"
-            disabled={count === 0}
+            disabled={left === 0}
             onClick={() => roll(false)}
             {...macroDragProps(() => tableMacro(table.id, table.name, false))}
           >
@@ -124,7 +132,7 @@ function TableEditor({ table }: { table: RollTable }) {
           <button
             type="button"
             className="small secondary"
-            disabled={count === 0}
+            disabled={left === 0}
             onClick={() => roll(true)}
             {...macroDragProps(() => tableMacro(table.id, table.name, true))}
           >
@@ -149,14 +157,61 @@ function TableEditor({ table }: { table: RollTable }) {
 export function TablesPanel() {
   const tables = useGame((s) => s.rollTables);
   const [importing, setImporting] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  /** Name der fertigen Tabelle, auf der gewürfelt wird, sobald der Server sie angelegt hat. */
+  const [rollNext, setRollNext] = useState<string | null>(null);
   useReveal('tables', scrollToItem);
   const sorted = Object.values(tables).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+
+  /** Schon angefordert, aber noch nicht da: Ein Doppelklick legt nichts zweimal an. */
+  const requested = useRef<ReadyTable[]>([]);
+  useEffect(() => {
+    const present = Object.values(tables);
+    requested.current = requested.current.filter((x) => !findTable(present, x.name));
+  }, [tables]);
+
+  useEffect(() => {
+    const table = rollNext === null ? undefined : findTable(Object.values(tables), rollNext);
+    if (!table) return;
+    setRollNext(null);
+    send({ type: 'table.roll', id: table.id, hidden: true });
+    scrollToItem(table.id);
+  }, [rollNext, tables]);
+
+  const addReady = (table: ReadyTable, roll: boolean) => {
+    // Bausteine zuerst: Beim Würfeln sind dann alle da.
+    const missing = partsToAdd(table, READY_TABLES[lang], [
+      ...sorted,
+      ...requested.current,
+    ]).reverse();
+    const sent = missing.every(({ name, rows, dice, once }) =>
+      send({ type: 'table.create', name, rows: [...rows], dice, once }),
+    );
+    if (!sent) return;
+    requested.current = [...requested.current, ...missing];
+    if (!roll) return;
+    setRollNext(table.name);
+    setChoosing(false);
+  };
+  const npc = READY_TABLES[lang].find((x) => x.id === NPC_TABLE_ID)!;
+
   return (
     <div className="panel">
       <Section
         title={t('tabTables')}
         actions={
           <div className="row">
+            <button
+              type="button"
+              className="secondary"
+              title={t('readyNpcHint')}
+              onClick={() => addReady(npc, true)}
+            >
+              <Icon name="dice" /> {npc.name}
+            </button>
+            <button type="button" className="secondary" onClick={() => setChoosing(true)}>
+              {t('readyTables')}
+            </button>
             <button type="button" className="secondary" onClick={() => setImporting(true)}>
               {t('tableImport')}
             </button>
@@ -178,6 +233,11 @@ export function TablesPanel() {
           ))}
         </ul>
       </Section>
+      {choosing && (
+        <Modal title={t('readyTables')} onClose={() => setChoosing(false)}>
+          <ReadyTables tables={sorted} onAdd={addReady} />
+        </Modal>
+      )}
       {importing && (
         <Modal title={t('tableImport')} onClose={() => setImporting(false)}>
           <TableImport tables={sorted} onDone={() => setImporting(false)} />

@@ -45,6 +45,7 @@ export function TableResult({ table, onReroll }: Props) {
       >
         {table.rows.map((row, i) => (
           <option key={i} value={i}>
+            {table.once && table.used[i] ? '✓ ' : ''}
             {i + 1}. {row}
           </option>
         ))}
