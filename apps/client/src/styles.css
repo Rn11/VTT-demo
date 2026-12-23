@@ -6112,7 +6112,11 @@ button.cond-chip {
   min-width: min-content;
 }
 .sheet-item .item-spell-editor input.num {
-  width: 44px;
+  flex: 0 0 40px;
+  padding-inline: 4px;
+}
+.item-spell-editor .icon {
+  padding-inline: 6px;
 }
 /* Lange Namen („Magisches Geschoss (Stab der Macht)“) umbrechen statt den Bogen zu verbreitern. */
 .item-spell button {
