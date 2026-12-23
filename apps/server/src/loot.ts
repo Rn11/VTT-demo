@@ -9,6 +9,7 @@ import {
   type PartyItem,
   type Scene,
 } from '@vtt/shared';
+import type { SceneCtx } from './attempt';
 import { newId } from './db';
 import { getOne, toScene } from './repo';
 import { ActionError, checkQuickRolls, type NewMessage } from './actions';
@@ -33,16 +34,17 @@ export type LootMessage = Extract<ClientMessage, { type: `loot.${string}` }>;
 type TakeMessage = Extract<LootMessage, { type: 'loot.take' }>;
 type SaveMessage = Extract<LootMessage, { type: 'loot.save' }>;
 
-const writeLoot = (ctx: PartyCtx, s: Scene, loot: LootPile[]): void => {
+const writeLoot = (ctx: SceneCtx, s: Scene, loot: LootPile[]): void => {
   ctx.db.prepare('UPDATE scenes SET loot = ? WHERE id = ?').run(JSON.stringify(loot), s.id);
 };
 
-function saveLoot(ctx: PartyCtx, s: Scene, loot: LootPile[]): void {
+/** Beute speichern und verteilen. */
+export function saveLoot(ctx: SceneCtx, s: Scene, loot: LootPile[]): void {
   writeLoot(ctx, s, loot);
   ctx.rooms.broadcastEntity(ctx.advId, 'scene', { ...s, loot });
 }
 
-const swap = (loot: readonly LootPile[], pile: LootPile): LootPile[] =>
+export const swapPile = (loot: readonly LootPile[], pile: LootPile): LootPile[] =>
   loot.map((p) => (p.id === pile.id ? pile : p));
 
 /** Würfe an Gegenständen müssen gültig sein, sonst nimmt der Bogen sie später nicht. */
@@ -71,7 +73,7 @@ function savePile(ctx: PartyCtx, s: Scene, input: SaveMessage['pile']): void {
     y: Math.round(input.y),
     rev: (known?.rev ?? 0) + 1,
   };
-  saveLoot(ctx, s, known ? swap(s.loot, pile) : [...s.loot, pile]);
+  saveLoot(ctx, s, known ? swapPile(s.loot, pile) : [...s.loot, pile]);
 }
 
 /** Genommener Teil und Rest der Beute (nie mehr, als da ist). */
@@ -108,7 +110,7 @@ function take(ctx: PartyCtx, s: Scene | null, msg: TakeMessage): void {
   const { scene, pile } = openPile(ctx, s, msg.id);
   const { coins, items, rest } = split(pile, msg.what);
   if (lootIsEmpty({ coins, items })) throw new ActionError('lootGone');
-  const loot = swap(scene.loot, { ...rest, rev: pile.rev + 1 });
+  const loot = swapPile(scene.loot, { ...rest, rev: pile.rev + 1 });
   const toParty = msg.to === PARTY_TARGET;
   let name = '';
   if (toParty) {
@@ -165,7 +167,7 @@ export function handleLoot(ctx: PartyCtx, msg: LootMessage): void {
   saveLoot(
     ctx,
     s,
-    swap(s.loot, {
+    swapPile(s.loot, {
       ...pile,
       x: Math.round(msg.x ?? pile.x),
       y: Math.round(msg.y ?? pile.y),

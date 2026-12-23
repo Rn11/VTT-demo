@@ -532,6 +532,7 @@ export const de = {
   saveAuto: 'abgezogen',
   logArea: '{name}: {token}',
   logTrap: 'Falle ausgelöst: {name} ({token})',
+  logPit: 'Der Boden gibt nach: {name} ({token})',
   logFall: '{token} stürzt in die Tiefe ({height})',
   opportunityAttack: 'Gelegenheitsangriff',
   opportunityNoWeapon: 'Kein Nahkampfangriff im Bogen.',
@@ -1545,6 +1546,8 @@ export const de = {
   lootStale: 'Inhalt hat sich geändert.',
   lootReload: 'Neu laden',
   lootLocked: 'Noch verschlossen.',
+  lootDcHint:
+    'Gilt, solange die Beute verschlossen ist. Leer = nur du öffnest sie. Bei Prozentwürfen zählt der Wert im Bogen.',
   lootEmpty: 'Leer.',
   lootFor: 'Für',
   lootParty: 'Gruppe',
@@ -1667,6 +1670,14 @@ export const de = {
   regionFallHint:
     'Wer hier stehen bleibt und nicht fliegt, landet im Stockwerk darunter: 1W6 Schaden je 3 m, danach liegend. Nur solange die Öffnung für Spieler sichtbar ist.',
   regionFallHeight: 'Fallhöhe',
+  regionPit: 'Verborgene Fallgrube',
+  regionPitHint:
+    'Solange die Öffnung verborgen ist, bricht der Boden unter der ersten Figur ein, auch im Vorbeigehen. Rettungswurf geschafft: Sie bleibt am Rand stehen. Sonst stürzt sie, auch ohne Stockwerk darunter.',
+  regionPitOpen: 'Offen und für Spieler sichtbar. Verbergen spannt die Grube neu.',
+  regionFindHint: 'Spieler finden sie mit „Suchen“ an ihrer Figur. Leer = nur du deckst sie auf.',
+  regionDisarmDc: 'Entschärfen: SG',
+  regionDisarmHint:
+    'Ist die Falle gefunden, können Spieler daneben sie entschärfen. Ein Fehlschlag löst sie aus. Leer = geht nicht.',
   regionOpening: 'Öffnung im Boden',
   regionOpeningHint:
     'Gibt den Blick frei auf: {name}. Spieler sehen dort nur Aufgedecktes und Beleuchtetes.',
@@ -1699,7 +1710,9 @@ export const de = {
   deedSmash: 'Einschlagen',
   deedSearch: 'Suchen',
   deedSearchHint:
-    'Sucht im Umkreis von 3 Feldern nach Geheimtüren. Im Kampf kostet das die Aktion.',
+    'Sucht im Umkreis von 3 Feldern nach Geheimtüren und Fallen. Im Kampf kostet das die Aktion.',
+  deedDisarm: 'Entschärfen',
+  deedDisarmHint: 'Ein Fehlschlag löst die Falle aus. Im Kampf kostet der Versuch die Aktion.',
   deedFound: 'etwas gefunden',
   deedFoundNothing: 'nichts gefunden',
   doorSecretNote:

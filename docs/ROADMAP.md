@@ -687,8 +687,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      ist ein Schritt; von Hand eingetippte LP stehen im Protokoll und lassen sich zurücknehmen. (offen aus #133, #160, #161) `FI` `ZT`
 173. **[+] Kompendium vervollständigen:** SRD-5.1-Zauber der Grade 6–9 und die magischen Gegenstände des SRD mit Einstimmung, Boni,
      Ladungen; Beutetabellen legen sie mit Werten in den Bogen. (offen aus #134, #152) `KO`
-174. **[+] Truhen, Fallen und Fallgruben:** Truhe mit Schloss und SG knacken, gefundene Falle entschärfen (Fehlschlag löst aus),
+174. ✓ **[+] Truhen, Fallen und Fallgruben:** Truhe mit Schloss und SG knacken, gefundene Falle entschärfen (Fehlschlag löst aus),
      verborgene Fallgrube mit Rettungswurf am Rand. (offen aus #150, #151) `RE` `KA`
+     Umgesetzt: SG an verschlossener Beute (knacken, aufbrechen) und an Fallen (finden, entschärfen), „Suchen“ findet auch Fallen und
+     Fallgruben, Haken „Verborgene Fallgrube“ an der Öffnung, Sturz auch ohne Stockwerk darunter. Offen: Truhe mit eingebauter Falle,
+     Sturz in eine schon offene Grube ohne Stockwerk, Wegstoßen in Fallen und Gruben.
 175. **[+] Karte zum Anfassen:** Schalter und Hebel auf der Karte: Klick wechselt Objektbild, Tür, Licht oder Region; SL gibt je Ding
      frei, ob Spieler es bedienen. Spieler löschen und entzünden freigegebene Lichter selbst. Nach #174. (Foundry v15 Interactable
      Objects, offen aus #135, #139) `KA`

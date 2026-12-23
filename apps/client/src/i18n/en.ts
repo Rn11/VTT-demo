@@ -520,6 +520,7 @@ export const en: Dict = {
   saveAuto: 'applied',
   logArea: '{name}: {token}',
   logTrap: 'Trap triggered: {name} ({token})',
+  logPit: 'The floor gives way: {name} ({token})',
   logFall: '{token} falls into the depths ({height})',
   opportunityAttack: 'Opportunity attack',
   opportunityNoWeapon: 'No melee attack on the sheet.',
@@ -1529,6 +1530,8 @@ export const en: Dict = {
   lootStale: 'Contents have changed.',
   lootReload: 'Reload',
   lootLocked: 'Still locked.',
+  lootDcHint:
+    'Applies while the loot is locked. Empty = only you open it. Percentile rolls use the value on the sheet.',
   lootEmpty: 'Empty.',
   lootFor: 'For',
   lootParty: 'Party',
@@ -1651,6 +1654,14 @@ export const en: Dict = {
   regionFallHint:
     'Anyone who stops here without flying lands on the floor below: 1d6 damage per 3 m (10 ft), then prone. Only while the opening is visible to players.',
   regionFallHeight: 'Fall height',
+  regionPit: 'Hidden pit trap',
+  regionPitHint:
+    'While the opening is hidden, the floor gives way under the first token, even in passing. Save made: it stops at the edge. Otherwise it falls, even without a floor below.',
+  regionPitOpen: 'Open and visible to players. Hiding it resets the pit.',
+  regionFindHint: 'Players find it with “Search” on their token. Empty = only you reveal it.',
+  regionDisarmDc: 'Disarm: DC',
+  regionDisarmHint:
+    'Once the trap is found, players next to it can disarm it. A failure triggers it. Empty = not possible.',
   regionOpening: 'Opening in the floor',
   regionOpeningHint: 'Looks down on: {name}. Players only see what is revealed and lit there.',
   regionOpeningNone: 'There is no floor below yet (Scene › Floors).',
@@ -1679,7 +1690,10 @@ export const en: Dict = {
   deedForce: 'Break open',
   deedSmash: 'Smash',
   deedSearch: 'Search',
-  deedSearchHint: 'Searches for secret doors within 3 squares. In combat this costs the action.',
+  deedSearchHint:
+    'Searches for secret doors and traps within 3 squares. In combat this costs the action.',
+  deedDisarm: 'Disarm',
+  deedDisarmHint: 'A failure triggers the trap. In combat the attempt costs the action.',
   deedFound: 'found something',
   deedFoundNothing: 'found nothing',
   doorSecretNote: 'A wall to players until you reveal it (click the handle) or someone finds it.',

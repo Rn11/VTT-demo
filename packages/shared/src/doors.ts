@@ -93,16 +93,16 @@ export const playerDoors = (doors: readonly Door[]): Door[] =>
       };
     });
 
-/** Wofür an Türen gewürfelt wird. */
-export type DoorDeed = DoorWay | 'search';
+/** Wofür an Türen, Truhen und Fallen gewürfelt wird. */
+export type DoorDeed = DoorWay | 'search' | 'disarm';
 
 /** Feld des Bogens je Vorlage; ohne passendes Feld zählt der bloße W20. */
 const DEED_FIELDS: Record<string, Record<DoorDeed, string>> = {
-  dnd5e: { pick: 'dex', force: 'str', search: 'perception' },
-  shadowdark: { pick: 'dex', force: 'str', search: 'wis' },
-  coc7: { pick: 'dex', force: 'str', search: 'spot' },
-  deltagreen: { pick: 'dex', force: 'str', search: 'search' },
-  morkborg: { pick: 'agility', force: 'strength', search: 'presence' },
+  dnd5e: { pick: 'dex', force: 'str', search: 'perception', disarm: 'dex' },
+  shadowdark: { pick: 'dex', force: 'str', search: 'wis', disarm: 'dex' },
+  coc7: { pick: 'dex', force: 'str', search: 'spot', disarm: 'dex' },
+  deltagreen: { pick: 'dex', force: 'str', search: 'search', disarm: 'dex' },
+  morkborg: { pick: 'agility', force: 'strength', search: 'presence', disarm: 'agility' },
 };
 
 export const deedField = (templateId: string, deed: DoorDeed): string =>
@@ -111,7 +111,7 @@ export const deedField = (templateId: string, deed: DoorDeed): string =>
 /** Geübt mit Diebeswerkzeug (D&D 5e, Feld „Übungen“)? */
 const THIEVES_TOOLS = /diebeswerkzeug|thieves['’]? tools/i;
 
-/** Wurf für die Tat: Wert vom Bogen, beim Schlossknacken mit Übungsbonus für Diebeswerkzeug. */
+/** Wurf für die Tat: Wert vom Bogen, beim Knacken und Entschärfen mit Übungsbonus für Diebeswerkzeug. */
 export function deedRoll(
   c: Pick<Character, 'templateId' | 'values' | 'items'> | null,
   deed: DoorDeed,
@@ -123,7 +123,7 @@ export function deedRoll(
     return { expression: die, target: null };
   }
   const trained =
-    deed === 'pick' &&
+    (deed === 'pick' || deed === 'disarm') &&
     c.templateId === 'dnd5e' &&
     THIEVES_TOOLS.test(String(c.values['skills'] ?? ''));
   const prof = trained ? (fieldNumber(c.values['prof']) ?? 0) : 0;

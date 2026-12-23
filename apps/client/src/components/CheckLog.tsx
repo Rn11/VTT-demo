@@ -24,11 +24,12 @@ const OUTCOME: Record<CheckOutcome, { key: TextKey; cls: string }> = {
   rolled: { key: 'checkRolled', cls: '' },
 };
 
-/** Probe an einer Tür: Überschrift; beim Suchen heißt Erfolg „gefunden“. */
+/** Probe an Tür, Truhe oder Falle: Überschrift; beim Suchen heißt Erfolg „gefunden“. */
 const DEED: Record<DoorDeed, TextKey> = {
   pick: 'deedPick',
   force: 'deedForce',
   search: 'deedSearch',
+  disarm: 'deedDisarm',
 };
 const FOUND: Partial<Record<CheckOutcome, TextKey>> = {
   success: 'deedFound',

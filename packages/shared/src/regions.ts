@@ -9,6 +9,7 @@ import {
   type SaveAbility,
   type SaveEffect,
 } from './save';
+import { doorDcSchema } from './walls';
 
 /**
  * Regionen: Bereiche auf der Karte mit Wirkung (wie Foundry Regions). Die SL zeichnet sie;
@@ -41,6 +42,19 @@ export interface RegionTrap extends SaveEffect {
   auto?: boolean;
   /** Scharf: löst beim Betreten aus. */
   armed: boolean;
+  /** SG, um die verborgene Falle durch Suchen zu finden (fehlt = nur die SL deckt sie auf). */
+  findDc?: number;
+  /** SG, um die gefundene Falle zu entschärfen (fehlt = geht nicht). */
+  disarmDc?: number;
+}
+
+/** Verborgene Fallgrube: bricht unter der ersten Figur auf, die den Bereich betritt. */
+export interface RegionPit {
+  ability: SaveAbility;
+  /** Rettungswurf am Rand; Erfolg = die Figur bleibt davor stehen. */
+  dc: number;
+  /** SG, um sie durch Suchen zu finden. */
+  findDc?: number;
 }
 
 export interface Region {
@@ -59,6 +73,10 @@ export interface Region {
   group?: boolean;
   /** Öffnung: Fallhöhe in Feldern (fehlt = niemand fällt hinein); Spieler erfahren sie nicht. */
   fall?: number;
+  /** Öffnung: solange verborgen eine Fallgrube; Spieler erfahren es nicht. */
+  pit?: RegionPit;
+  /** Nur für Spieler: Diese gefundene Falle lässt sich entschärfen. */
+  disarm?: true;
   /** Ton-Zone: Audio-Datei und Lautstärke (0–1). */
   soundId: string | null;
   volume: number;
@@ -72,7 +90,11 @@ export const DEFAULT_TRAP: RegionTrap = {
   damageType: 'piercing',
   once: true,
   armed: true,
+  findDc: 13,
+  disarmDc: 13,
 };
+
+export const DEFAULT_PIT: RegionPit = { ability: 'dex', dc: 13, findDc: 13 };
 
 const COORD_MAX = 100_000;
 const coord = z.number().finite().min(-COORD_MAX).max(COORD_MAX);
@@ -91,6 +113,14 @@ export const regionTrapSchema = z.object({
   rounds: z.number().int().min(1).max(SAVE_MAX_ROUNDS).optional(),
   repeat: z.boolean().optional(),
   armed: z.boolean(),
+  findDc: doorDcSchema.optional(),
+  disarmDc: doorDcSchema.optional(),
+});
+
+const regionPitSchema = z.object({
+  ability: z.enum(SAVE_ABILITIES),
+  dc: doorDcSchema,
+  findDc: doorDcSchema.optional(),
 });
 
 export const regionSchema = z.object({
@@ -108,6 +138,7 @@ export const regionSchema = z.object({
   targetId: id.nullable(),
   group: z.boolean().optional(),
   fall: z.number().finite().min(0).max(HEIGHT_MAX).optional(),
+  pit: regionPitSchema.optional(),
   soundId: id.nullable(),
   volume: z.number().min(0).max(1),
 });
@@ -117,6 +148,14 @@ export const regionMessages = [
   /** Region anlegen oder ersetzen (nur SL). */
   z.object({ type: z.literal('region.save'), sceneId: id, region: regionSchema }),
   z.object({ type: z.literal('region.remove'), sceneId: id, id }),
+  /** Gefundene Falle mit einer eigenen Figur daneben entschärfen (nur Spieler). */
+  z.object({
+    type: z.literal('trap.disarm'),
+    sceneId: id,
+    id,
+    tokenId: id,
+    advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+  }),
 ] as const;
 
 /** Neue Region aus einer gezeichneten Form (Voreinstellung: schwieriges Gelände, sichtbar). */
@@ -133,9 +172,14 @@ export function newRegionInput(points: number[], name: string): RegionInput {
   };
 }
 
-/** Was Spieler von einer Region erfahren (ohne Fallenwerte, Teleportziel und Fallhöhe). */
-export function publicRegion({ group: _group, fall: _fall, ...r }: Region): Region {
-  return { ...r, trap: null, targetId: null };
+/** Gefundene, noch scharfe Falle, für die die SL das Entschärfen erlaubt. */
+export const canDisarm = (r: Region): boolean =>
+  r.effect === 'trap' && r.visible && !!r.trap?.armed && r.trap.disarmDc !== undefined;
+
+/** Was Spieler von einer Region erfahren (ohne Fallenwerte, Teleportziel, Fallhöhe und Fallgrube). */
+export function publicRegion(region: Region): Region {
+  const { group: _group, fall: _fall, pit: _pit, disarm: _disarm, ...r } = region;
+  return { ...r, trap: null, targetId: null, ...(canDisarm(region) ? { disarm: true } : {}) };
 }
 
 /** Regionen für Spieler: sichtbare und Ton-Zonen (die spielt ihr Gerät ab). */
@@ -218,7 +262,7 @@ export function arrivalSpot(
 const MAX_STEPS = 400;
 
 /** Liegt die Region (grob, Umriss-Rechteck) im Bereich des Weges? */
-function nearPath(r: Pick<Region, 'points'>, path: readonly Point[]): boolean {
+export function nearPath(r: Pick<Region, 'points'>, path: readonly Point[]): boolean {
   const xs = path.map((p) => p.x);
   const ys = path.map((p) => p.y);
   const [minX, maxX, minY, maxY] = [
@@ -243,7 +287,7 @@ function nearPath(r: Pick<Region, 'points'>, path: readonly Point[]): boolean {
 }
 
 /** Abtastpunkte auf dem Weg (Mitten kleiner Teilstücke, höchstens ein Viertelfeld lang). */
-function samples(path: readonly Point[], gridSize: number): { p: Point; len: number }[] {
+export function samples(path: readonly Point[], gridSize: number): { p: Point; len: number }[] {
   const out: { p: Point; len: number }[] = [];
   for (let i = 0; i + 1 < path.length; i++) {
     const a = path[i]!;

@@ -11,7 +11,7 @@ import { HeightControl } from '../HeightControl';
 import { TorchControl } from '../TorchControl';
 import { TokenFloor } from '../Floors';
 import { Icon } from '../Icon';
-import { SearchControl } from './DoorPanel';
+import { DisarmControl, SearchControl } from './DoorPanel';
 import { KnownFacts } from '../TokenKnowledge';
 
 /**
@@ -117,6 +117,7 @@ export function SelectedTokenChip() {
           {mayAct && (gm || !tok.locked) && <HeightControl key={tok.id} token={tok} />}
           {mayAct && <TorchControl token={tok} />}
           {mayAct && !gm && <SearchControl tokenId={tok.id} />}
+          {mayAct && !gm && <DisarmControl token={tok} />}
           {gm && <TokenFloor token={tok} />}
         </div>
       )}

@@ -1,18 +1,11 @@
-import {
-  DOOR_KINDS,
-  DOOR_MAX_DC,
-  type Door,
-  type DoorKind,
-  type DoorSettings,
-  type Scene,
-} from '@vtt/shared';
+import { DOOR_KINDS, type Door, type DoorKind, type DoorSettings, type Scene } from '@vtt/shared';
 import { useEffect } from 'react';
 import { t, type TextKey } from '../../i18n';
 import { clickDoor, useDoorTool } from '../../lib/doorTool';
 import { send } from '../../lib/socket';
 import { useWallTool } from '../../lib/wallTool';
 import { Icon } from '../Icon';
-import { NumField } from '../NumField';
+import { DcField } from './DcField';
 import { TopField } from './WallHeight';
 
 const KIND_LABELS: Record<DoorKind, TextKey> = {
@@ -20,31 +13,6 @@ const KIND_LABELS: Record<DoorKind, TextKey> = {
   secret: 'doorKindSecret',
   window: 'doorKindWindow',
 };
-
-/** SG für einen Versuch der Spieler; leer = geht nicht. */
-function DcField(props: {
-  label: string;
-  value: number | null;
-  onCommit(dc: number | null): void;
-}) {
-  const { label, value, onCommit } = props;
-  return (
-    <label className="flyout-check" title={t('doorDcHint')}>
-      {label}
-      <NumField
-        className="num-small"
-        aria-label={label}
-        placeholder="–"
-        value={value}
-        nullable
-        min={1}
-        max={DOOR_MAX_DC}
-        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        onCommit={(v) => v !== value && onCommit(v)}
-      />
-    </label>
-  );
-}
 
 function DoorFields(props: {
   kind: DoorKind;
@@ -58,6 +26,7 @@ function DoorFields(props: {
   const dc = (key: 'pickDc' | 'forceDc' | 'findDc', label: TextKey) => (
     <DcField
       label={t(label)}
+      hint={t('doorDcHint')}
       value={settings[key] ?? null}
       onCommit={(v) => onSettings({ [key]: v })}
     />

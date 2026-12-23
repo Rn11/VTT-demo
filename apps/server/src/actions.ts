@@ -150,7 +150,15 @@ import {
   resendRiders,
   ridersOn,
 } from './carry';
-import { fallThrough, takePassage, type PassageCtx } from './passages';
+import {
+  enterPit,
+  fallThrough,
+  pitStop,
+  takePassage,
+  touchDown,
+  type PassageCtx,
+  type PitStop,
+} from './passages';
 import { lastMove, popMove, recordMove, refundMove } from './moveHistory';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
@@ -202,8 +210,8 @@ import { moveMany, pasteTokens } from './tokenGroup';
 import { handleParty, type PartyMessage } from './party';
 import {
   handleRegion,
-  landOnRegions,
   moveOrigin,
+  springTraps,
   triggerRegions,
   turnOnRegions,
   type RegionMessage,
@@ -243,6 +251,8 @@ import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { woundAfterHp } from './wounds';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
+import { handleGadget } from './gadgets';
+import type { AttemptCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { markRecharge, spendResist } from './legendary';
@@ -699,8 +709,10 @@ function enterRegions(
   sc: Scene,
   t: Token,
   path: readonly { x: number; y: number }[],
+  pit: PitStop | null,
 ): void {
   const passage = passageCtx(ctx, sc);
+  if (pit) return enterPit(passage, sc, t, pit);
   const way = triggerRegions(passage, sc, t, path);
   if (way) takePassage(passage, sc, t, way);
   else fallThrough(passage, sc, t.id);
@@ -1417,6 +1429,27 @@ function runAction(
     ).run(id, advId, name, templateId, owner, data, items);
     rooms.broadcastEntity(advId, 'character', character(id));
   };
+  /** Versuch eines Spielers an Tür, Truhe oder Falle. */
+  const attemptCtx = (): AttemptCtx => ({
+    db,
+    rooms,
+    advId,
+    viewer: conn.viewer,
+    activeSceneId: adv.activeSceneId,
+    rng: serverRng,
+    post: (m) => addMessage(ctx, m),
+    planAction: (as) => {
+      const next = planSpend({ ...econ, combat: ctx.adv.combat }, as, 'action');
+      return () => next && commitCombat(next);
+    },
+    noteFailure: (m, characterId, door) => {
+      const roll = m.check?.targets[0]?.roll;
+      if (!roll || attackD20(roll) === null || !luckHolder({ db, advId }, characterId)) return;
+      const reroll = noteReroll(ctx, advId, m.id, characterId, { door });
+      rooms.broadcastMessage(advId, { ...m, reroll });
+    },
+    springTrap: (sc, region, t) => void springTraps(regionTriggers(ctx, sc), sc, t, [region]),
+  });
   switch (msg.type) {
     case 'scene.create': {
       const id = newId();
@@ -1553,29 +1586,11 @@ function runAction(
     case 'door.update':
     case 'door.try':
     case 'door.search':
-      handleDoor(
-        {
-          db,
-          rooms,
-          advId,
-          viewer: conn.viewer,
-          activeSceneId: adv.activeSceneId,
-          rng: serverRng,
-          post: (m) => addMessage(ctx, m),
-          planAction: (as) => {
-            const next = planSpend({ ...econ, combat: ctx.adv.combat }, as, 'action');
-            return () => next && commitCombat(next);
-          },
-          noteFailure: (m, characterId, door) => {
-            const roll = m.check?.targets[0]?.roll;
-            if (!roll || attackD20(roll) === null || !luckHolder({ db, advId }, characterId))
-              return;
-            const reroll = noteReroll(ctx, advId, m.id, characterId, { door });
-            rooms.broadcastMessage(advId, { ...m, reroll });
-          },
-        },
-        msg,
-      );
+      handleDoor(attemptCtx(), msg);
+      return;
+    case 'chest.try':
+    case 'trap.disarm':
+      handleGadget(attemptCtx(), msg);
       return;
     case 'scene.activate': {
       const { mood } = scene(msg.id);
@@ -1748,26 +1763,32 @@ function runAction(
       const t = token(msg.id);
       if (!isGm && (!mayMove(t) || t.sceneId !== adv.activeSceneId)) deny();
       const sc = scene(t.sceneId);
-      const to = { x: msg.x, y: msg.y };
-      const waypoints = msg.drag ? [] : (msg.path ?? []);
+      const goal = { x: msg.x, y: msg.y };
+      const wanted = msg.drag ? [] : (msg.path ?? []);
       // Spieler laufen nicht durch Wände und geschlossene Türen (sonst Sicht und Licht dahinter),
       // auch nicht zwischen zwei Wegpunkten.
-      // Weg für Regionen (Falle, Teleport): ab Beginn des Ziehens, ausgewertet beim Loslassen.
-      const origin = moveOrigin(advId, t, to, msg.drag ?? false);
       if (!isGm) {
         const blockers = movementWalls(sc.walls, sc.doors);
-        if (pathCrossesWall([{ x: t.x, y: t.y }, ...waypoints, to], blockers, heightOf(t))) {
+        if (pathCrossesWall([{ x: t.x, y: t.y }, ...wanted, goal], blockers, heightOf(t))) {
           // Unbekannte Wand (im Dunkeln nicht übertragen): Figur beim Spieler zurücksetzen.
           rooms.sendEntity(conn, 'token', t);
           resendRiders(carry, conn, t);
           throw new ActionError('blockedByWall');
         }
       }
+      // Weg für Regionen (Falle, Teleport): ab Beginn des Ziehens, ausgewertet beim Loslassen. Erst
+      // nach der Wandprüfung: Eine abgelehnte Bewegung darf den Beginn nicht vergessen.
+      const origin = moveOrigin(advId, t, goal, msg.drag ?? false);
+      const seat = carrierFor(carry, t);
+      const leaves = !!seat && !msg.drag && !onCarrier(seat, goal, sc.gridSize);
+      // Verborgene Fallgrube: Die Bewegung endet davor, auch für Strecke, Gepackte und Verlauf.
+      const lands = !msg.drag && (!seat || leaves);
+      const pit = lands ? pitStop({ db, rooms, advId }, sc, t, [origin, ...wanted, goal]) : null;
+      const to = pit?.rim ?? goal;
+      const waypoints = pit ? wanted.slice(0, pit.passed) : wanted;
       // Im Kampf: Strecke der Figur am Zug zählen; Spieler höchstens bis zur Bewegungsrate.
       const mctx = { db, rooms, advId, combat: adv.combat, isGm };
       // Von der tragenden Figur heruntergezogen: abgestiegen, im eigenen Zug mit Kosten.
-      const seat = carrierFor(carry, t);
-      const leaves = !!seat && !msg.drag && !onCarrier(seat, to, sc.gridSize);
       const walk = planMove(mctx, t, sc, to, msg.drag ?? false, waypoints);
       const cost = leaves ? (planMount(mctx, t)?.dist ?? 0) : 0;
       const plan = walk && { ...walk, dist: walk.dist + cost };
@@ -1806,7 +1827,7 @@ function runAction(
       const nextCombat = counted ?? dragged;
       if (nextCombat && nextCombat !== adv.combat) commitCombat(nextCombat);
       // Wer sitzen bleibt, berührt den Boden nicht.
-      if (!msg.drag && (!seat || leaves)) enterRegions(ctx, sc, moved, [origin, ...waypoints, to]);
+      if (lands) enterRegions(ctx, sc, moved, [origin, ...waypoints, to], pit);
       if (!plan || !counted) return;
       // Rückzug: keine Gelegenheitsangriffe bis Zugende.
       if (plan.combatant.disengage) return;
@@ -1833,8 +1854,7 @@ function runAction(
       const counted = plan && countMove(adv.combat, plan);
       if (counted) commitCombat(counted);
       if (isAirborne(t) && !isAirborne(after) && !carrierFor(carry, after)) {
-        landOnRegions(regionTriggers(ctx, sc), sc, after);
-        fallThrough(passageCtx(ctx, sc), sc, t.id);
+        touchDown(passageCtx(ctx, sc), sc, after);
       }
       if (!plan || !counted) return;
       if (plan.combatant.disengage) return;
@@ -1863,8 +1883,7 @@ function runAction(
           continue;
         }
         const t = dismount(carry, sc, r);
-        if (!isAirborne(t)) landOnRegions(regionTriggers(ctx, sc), sc, t);
-        fallThrough(passageCtx(ctx, sc), sc, t.id);
+        if (!isAirborne(t)) touchDown(passageCtx(ctx, sc), sc, t);
       }
       return;
     }

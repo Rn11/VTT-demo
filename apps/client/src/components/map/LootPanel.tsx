@@ -24,6 +24,9 @@ import { currentSpeaker } from '../../lib/speaker';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon } from '../Icon';
+import { RollButtons } from '../RollButtons';
+import { DcField } from './DcField';
+import { useOwnToken, usePercent, wayLabel } from './DoorPanel';
 import { LootFromTable } from './LootFromTable';
 
 const ICON_KEY: Record<LootIcon, TextKey> = {
@@ -64,7 +67,7 @@ export function LootPanel({ scene, isGm }: { scene: Scene; isGm: boolean }) {
   return (
     <Frame title={pile.title || t('lootDefaultName')}>
       {isGm && <LiveEditor key={pile.id} sceneId={scene.id} pile={pile} />}
-      {!isGm && pile.state === 'closed' && <p className="flyout-note">{t('lootLocked')}</p>}
+      {!isGm && pile.state === 'closed' && <LockedLoot sceneId={scene.id} pile={pile} />}
       {pile.state === 'open' && <LootTaker sceneId={scene.id} pile={pile} isGm={isGm} />}
     </Frame>
   );
@@ -88,6 +91,38 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
       </header>
       {children}
     </section>
+  );
+}
+
+/** Verschlossene Beute: Lässt die SL einen Versuch zu, würfeln Spieler, um sie zu öffnen. */
+function LockedLoot({ sceneId, pile }: { sceneId: string; pile: LootPile }) {
+  const spectator = useSpectator();
+  const tokenId = useOwnToken(sceneId);
+  const percent = usePercent(tokenId, 'force');
+  return (
+    <>
+      <p className="flyout-note">{t('lootLocked')}</p>
+      {!spectator &&
+        pile.ways?.map((way) => (
+          <RollButtons
+            key={way}
+            label={t(wayLabel({}, way))}
+            plain={percent}
+            testId={`loot-${way}`}
+            onRoll={(advantage) =>
+              send({
+                type: 'chest.try',
+                sceneId,
+                id: pile.id,
+                way,
+                ...(tokenId ? { tokenId } : {}),
+                ...(advantage ? { advantage } : {}),
+              })
+            }
+          />
+        ))}
+      {!spectator && !!pile.ways?.length && <p className="flyout-note">{t('doorTryNote')}</p>}
+    </>
   );
 }
 
@@ -362,6 +397,22 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
         </select>
       </label>
       <p className="flyout-note">{t(NOTE_KEY[draft.state])}</p>
+      {draft.state !== 'open' && (
+        <>
+          <DcField
+            label={t('doorPickDc')}
+            hint={t('lootDcHint')}
+            value={draft.pickDc ?? null}
+            onCommit={(v) => set({ pickDc: v ?? undefined })}
+          />
+          <DcField
+            label={t('doorForceDc')}
+            hint={t('lootDcHint')}
+            value={draft.forceDc ?? null}
+            onCommit={(v) => set({ forceDc: v ?? undefined })}
+          />
+        </>
+      )}
       <div className="row">
         <button type="button" className="primary" disabled={stale} onClick={save}>
           {t('save')}
