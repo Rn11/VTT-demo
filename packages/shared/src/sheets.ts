@@ -79,7 +79,14 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
     id: 'free',
     name: 'Frei (eigene Felder)',
     sections: [
-      { title: 'Allgemein', fields: [text('concept', 'Konzept'), area('notes', 'Notizen')] },
+      {
+        title: 'Allgemein',
+        fields: [
+          text('concept', 'Konzept'),
+          text('languages', 'Sprachen'),
+          area('notes', 'Notizen'),
+        ],
+      },
     ],
   },
   {
@@ -171,7 +178,8 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Fähigkeiten',
         fields: [
-          area('skills', 'Übungen & Sprachen'),
+          area('skills', 'Übungen'),
+          text('languages', 'Sprachen'),
           area('attacks', 'Angriffe & Zauber'),
           area('features', 'Merkmale'),
           area('equipment', 'Ausrüstung'),
@@ -230,6 +238,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           pct('brawl', 'Nahkampf (Handgemenge)'),
           pct('handgun', 'Schusswaffen (Faustfeuerwaffe)'),
           area('otherSkills', 'Weitere Fertigkeiten'),
+          text('languages', 'Sprachen'),
         ],
       },
       {
@@ -282,6 +291,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           pct('occult', 'Okkultismus'),
           pct('bureaucracy', 'Bürokratie'),
           area('otherSkills', 'Weitere Fertigkeiten'),
+          text('languages', 'Sprachen'),
         ],
       },
       {
@@ -309,6 +319,7 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           text('alignment', 'Gesinnung'),
           text('background', 'Hintergrund'),
           text('deity', 'Gottheit'),
+          text('languages', 'Sprachen'),
         ],
       },
       {
@@ -355,7 +366,11 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
     sections: [
       {
         title: 'Grunddaten',
-        fields: [text('class', 'Klasse'), area('traits', 'Eigenschaften & Gebrechen')],
+        fields: [
+          text('class', 'Klasse'),
+          area('traits', 'Eigenschaften & Gebrechen'),
+          text('languages', 'Sprachen'),
+        ],
       },
       {
         title: 'Fähigkeiten',

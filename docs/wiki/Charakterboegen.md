@@ -31,7 +31,7 @@ Im Dialog **+ Neuer Charakter** führt **✨ Geführt erstellen (D&D 5e)** Schri
 7. **Zauber** (nur Zauberwirker auf Stufe 1): Zaubertricks und Zauber Grad 1 nach Klasse; Kleriker/Druiden bereiten Modifikator + 1 vor, Magier füllen ihr Zauberbuch mit 6.
 8. **Übersicht**: Name (SL: Besitzer), Vorschau mit TP, RK und Inventar → **Charakter erstellen**.
 
-Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten als Gesamtbonus, TP (Trefferwürfel + KO, Zwerg +1), Bewegung, Dunkelsicht, Resistenz, Übungsbonus, Zauberplätze, Übungen & Sprachen, Merkmale, Gold und das Inventar: Waffen mit Angriff, Rüstung und Schild **angelegt** ([RK automatisch](#rüstung-und-rüstungsklasse-dd-5e)), Zauber mit Grad/Rettungswurf, Klassenfähigkeiten mit Nutzungen (z. B. Kampfrausch 2, Zweiter Wind). Der Server prüft die Wahl und baut den Bogen; danach ist alles frei änderbar.
+Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten als Gesamtbonus, TP (Trefferwürfel + KO, Zwerg +1), Bewegung, Dunkelsicht, Resistenz, Übungsbonus, Zauberplätze, Übungen, Sprachen, Merkmale, Gold und das Inventar: Waffen mit Angriff, Rüstung und Schild **angelegt** ([RK automatisch](#rüstung-und-rüstungsklasse-dd-5e)), Zauber mit Grad/Rettungswurf, Klassenfähigkeiten mit Nutzungen (z. B. Kampfrausch 2, Zweiter Wind). Der Server prüft die Wahl und baut den Bogen; danach ist alles frei änderbar.
 
 ### Geführt erstellen (Shadowdark)
 
@@ -107,7 +107,7 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 - **Rettungswürfe** 🎲: je Attribut ein Bonusfeld
 - **Fertigkeiten** 🎲: alle 18 Fertigkeiten (Akrobatik … Wahrnehmung) als Bonusfelder
 - **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Inspiration (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke)), Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf#schadensarten-und-resistenzen-dd-5e))
-- **Fähigkeiten**: Übungen & Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung, Gold
+- **Fähigkeiten**: Übungen, Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung, Gold
 
 **Begleiter** (Tiergefährte, Reittier …): unten im Bogen Gestalt wählen und **+ Begleiter** drücken. Der Begleiter bekommt einen eigenen Bogen (Werte aus dem Kompendium) und steht, falls der Charakter auf der aktiven Szene ist, gleich daneben. Im Kampf handelt er mit der Initiative seines Charakters direkt hinter ihm. Höchstens 4 je Bogen; ✕ entfernt Bogen und Figur. Die SL kann jedes Monster anhängen. Beschwörungszauber: siehe [Kampf](Kampf#beschwörungen-vertrauter-tiere-spirituelle-waffe).
 

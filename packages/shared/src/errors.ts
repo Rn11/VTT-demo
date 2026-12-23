@@ -163,6 +163,10 @@ const TEXTS = {
     '{name} hat nicht mehr genug legendäre Aktionen.',
     '{name} has too few legendary actions left.',
   ],
+  languageUnknown: [
+    '{name} kann diese Sprache nicht: {language}. Sprachen stehen auf dem Bogen im Feld „Sprachen“.',
+    '{name} doesn’t know this language: {language}. Languages are listed on the sheet under “Languages”.',
+  ],
   notReadied: ['Keine bereitgehaltene Aktion zum Auslösen.', 'No readied action to trigger.'],
   readyLost: [
     'Der bereitgehaltene Zauber ist verloren (Konzentration unterbrochen).',

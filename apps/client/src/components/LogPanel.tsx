@@ -22,11 +22,12 @@ import { sendRoll } from '../lib/rollMode';
 import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
 import { sendChatInput } from '../lib/chatSend';
+import { languageNote, speakableLanguages, withLanguage } from '../lib/languages';
 import { macroDragProps } from '../lib/macroDrag';
 import { commandMacro } from '../lib/macros';
 import { setSpeaker, speakerOptions, useSpeaker } from '../lib/speaker';
 import { shownSceneId, useGame } from '../lib/store';
-import { describeDice, diceExpr, messageText, t, type TextKey } from '../i18n';
+import { describeDice, diceExpr, messageText, spokenName, t, type TextKey } from '../i18n';
 import { DieIcon, RolledDie } from './DieIcon';
 import { DiceHelp } from './DiceHelp';
 import { Dice3DToggle } from './Dice3D';
@@ -253,7 +254,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
       ) : m.hp ? (
         <HpLog messageId={m.id} hp={m.hp} />
       ) : (
-        <div className="msg-text">
+        <div className={`msg-text${m.language?.unknown ? ' msg-foreign' : ''}`}>
           {messageText(m)}
           {m.i18n?.key === 'logOpportunity' && (
             <>
@@ -270,6 +271,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
       {!m.reactions?.countered?.ok && <LuckReroll m={m} />}
       <PercentActions m={m} />
       <ReactionOffers m={m} />
+      {m.language && !m.language.unknown && <LanguageNote m={m} />}
       {m.whisperTo && <WhisperNote to={m.whisperTo} />}
       {m.hidden && (
         <div className="hidden-note">
@@ -343,6 +345,44 @@ function WhisperSelect({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
+/** Sprache fürs Sprechen; erscheint nur, wenn der Sprecher laut Bogen eine kann. */
+function LanguageSelect({
+  value,
+  choices,
+  onChange,
+}: {
+  value: string;
+  choices: string[];
+  onChange: (v: string) => void;
+}) {
+  if (!choices.length) return null;
+  return (
+    <select
+      className="whisper-select"
+      aria-label={t('languageSpoken')}
+      title={t('languageHint')}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">{t('languageNone')}</option>
+      {choices.map((l) => (
+        <option key={l} value={l}>
+          {spokenName(l)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function LanguageNote({ m }: { m: Message }) {
+  const players = useGame((s) => s.players);
+  return (
+    <div className="hidden-note" data-testid="language-note">
+      🗣 {languageNote(m, players)}
+    </div>
+  );
+}
+
 function WhisperNote({ to }: { to: string[] }) {
   const players = useGame((s) => s.players);
   const names = to.map((id) => (id === WHISPER_GM ? t('asGm') : (players[id]?.name ?? '?')));
@@ -399,6 +439,11 @@ function LogTools({ windowed }: { windowed: boolean }) {
   );
 }
 
+const chatPlaceholder = (whisper: string, language: string): string => {
+  if (language) return t('languagePlaceholder', { language: spokenName(language) });
+  return whisper ? t('whisperPlaceholder') : t('chatPlaceholder');
+};
+
 /** `windowed`: steht schon in einem eigenen Fenster. */
 export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   const messages = useGame((s) => s.messages);
@@ -416,6 +461,10 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   const quickRolls = sheet ? characterQuickRolls(sheet) : undefined;
   const [chat, setChat] = useState('');
   const [whisper, setWhisper] = useState('');
+  const [chosenLanguage, setLanguage] = useState('');
+  const languages = useGame(useShallow((s) => speakableLanguages(s, speaker)));
+  // Anderer Sprecher oder geänderter Bogen: Was er nicht kann, gilt nicht weiter.
+  const language = languages.includes(chosenLanguage) ? chosenLanguage : '';
   const list = useRef<HTMLOListElement>(null);
   const spectator = useSpectator();
   const mayRoll = useAllowed('dice');
@@ -458,7 +507,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
     e.preventDefault();
     if (!chat.trim()) return;
     // Ohne Verbindung bleibt der Text stehen, damit nichts verloren geht.
-    if (sendChatInput(chat, speaker, whisper)) setChat('');
+    if (sendChatInput(chat, speaker, whisper, false, language)) setChat('');
   };
 
   return (
@@ -494,7 +543,10 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
                 🎯 {t('checkRequest')}
               </button>
             ))}
-          <SpeakerSelect />
+          <div className="row speaker-row">
+            <SpeakerSelect />
+            <LanguageSelect value={language} choices={languages} onChange={setLanguage} />
+          </div>
           {sheet && <DeathSaveButton sheet={sheet} />}
           {mayRoll ? (
             <>
@@ -576,7 +628,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
             <input
               id={CHAT_INPUT_ID}
               aria-label={t('chatLabel')}
-              placeholder={whisper ? t('whisperPlaceholder') : t('chatPlaceholder')}
+              placeholder={chatPlaceholder(whisper, language)}
               value={chat}
               onChange={(e) => setChat(e.target.value)}
               maxLength={2000}
@@ -585,7 +637,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
               type="submit"
               className="secondary"
               title={t('macroDragChat')}
-              {...macroDragProps(() => commandMacro(chat, whisper))}
+              {...macroDragProps(() => commandMacro(withLanguage(chat, language), whisper))}
             >
               {t('send')}
             </button>

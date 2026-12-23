@@ -491,8 +491,18 @@ export interface Message {
   reroll?: string[];
   /** Angewendeter Schaden bzw. Heilung, zurücknehmbar. */
   hp?: HpLog | null;
+  /** In einer Sprache gesprochen (nur Chat). */
+  language?: MessageLanguage | null;
   /** Stellen mit Namen, die Spieler beim Entstehen nicht kannten (nur Server und SL). */
   masked?: NameSlot[];
+}
+
+export interface MessageLanguage {
+  name: string;
+  /** Spieler, die sie beim Sprechen konnten (nur Server und SL). */
+  readers?: string[];
+  /** Der Betrachter versteht sie nicht: `text` ist leer. */
+  unknown?: true;
 }
 
 /** Schaden (`delta` < 0, nach Abwehr) oder Heilung an einer Figur. */

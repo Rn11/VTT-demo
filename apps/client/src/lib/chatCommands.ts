@@ -1,11 +1,17 @@
-import { WHISPER_GM } from '@vtt/shared';
+import { LANGUAGE_MAX, splitLanguageText, WHISPER_GM } from '@vtt/shared';
 
 type NoticeKey =
-  'cmdHelp' | 'cmdUnknown' | 'cmdNoPlayer' | 'cmdAmbiguous' | 'cmdNoText' | 'cmdNoExpr';
+  | 'cmdHelp'
+  | 'cmdUnknown'
+  | 'cmdNoPlayer'
+  | 'cmdAmbiguous'
+  | 'cmdNoText'
+  | 'cmdNoExpr'
+  | 'cmdNoLanguage';
 
 /** Ergebnis einer Chat-Eingabe: normale Nachricht, Wurf oder Hinweis (Textschlüssel). */
 export type ChatCommand =
-  | { kind: 'chat'; text: string; to?: string[] }
+  | { kind: 'chat'; text: string; to?: string[]; language?: string }
   | { kind: 'roll'; expression: string; label?: string; hidden: boolean }
   | { kind: 'pause' }
   | { kind: 'notice'; key: NoticeKey; params: Record<string, string> };
@@ -58,13 +64,26 @@ function rollCommand(rest: string, hidden: boolean): ChatCommand {
   return { kind: 'roll', expression, label: label || undefined, hidden };
 }
 
+/** `own`: Sprachen des Sprechers (Namen aus mehreren Wörtern). */
+function languageCommand(rest: string, own: readonly string[]): ChatCommand {
+  const spoken = splitLanguageText(rest, own);
+  if (!spoken?.language || spoken.language.length > LANGUAGE_MAX) return notice('cmdNoLanguage');
+  if (!spoken.text) return notice('cmdNoText');
+  return { kind: 'chat', text: spoken.text, language: spoken.language };
+}
+
 /**
- * Chat-Befehle: `/r 2W6+3 Angriff`, `/gr W20` (verdeckt), `/w Name Text`, `/gm Text`, `/pause` (SL), `/?`.
- * Langformen wie in anderen Tischen: `/roll`, `/gmroll`, `/whisper`, `/help` (auch `/hilfe`).
+ * Chat-Befehle: `/r 2W6+3 Angriff`, `/gr W20` (verdeckt), `/w Name Text`, `/gm Text`, `/pause` (SL),
+ * `/sprache Elfisch Text`, `/?`.
+ * Langformen wie in anderen Tischen: `/roll`, `/gmroll`, `/whisper`, `/help` (auch `/hilfe`), `/language`.
  * `//text` schickt „/text“ wörtlich. Alles andere ist normaler Chat.
  * `players`: mögliche Flüster-Empfänger (ohne den Schreibenden selbst).
  */
-export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCommand {
+export function parseChatCommand(
+  input: string,
+  players: NamedPlayer[],
+  own: readonly string[] = [],
+): ChatCommand {
   const text = input.trim();
   if (!text.startsWith('/')) return { kind: 'chat', text };
   if (text.startsWith('//')) return { kind: 'chat', text: text.slice(1) };
@@ -82,6 +101,10 @@ export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCom
     case '/help':
     case '/hilfe':
       return notice('cmdHelp');
+    case '/sprache':
+    case '/language':
+    case '/lang':
+      return languageCommand(rest, own);
     case '/pause':
       return { kind: 'pause' };
     case '/gm':
@@ -99,10 +122,12 @@ export function parseChatCommand(input: string, players: NamedPlayer[]): ChatCom
   }
 }
 
-/** Gewöhnlicher Text ohne Befehl? Nur dafür zählt der im Chatfeld gewählte Flüster-Empfänger. */
+/** Gewöhnlicher Text (auch in einer Sprache)? Nur dafür zählt der im Chatfeld gewählte Flüster-Empfänger. */
 export function isPlainChat(input: string): boolean {
   const text = input.trim();
-  return !text.startsWith('/') || text.startsWith('//');
+  return (
+    !text.startsWith('/') || text.startsWith('//') || /^\/(?:sprache|lang(?:uage)?)\s/i.test(text)
+  );
 }
 
 /** Würfelt diese Eingabe (`/r …`, `/gr …`)? Dafür braucht ein Spieler das Recht „Frei würfeln“. */

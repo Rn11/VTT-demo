@@ -133,7 +133,8 @@ export const SHEET_EN: Record<string, string> = {
   'Im Sterben': 'Dying',
   'Schriftrollen & Kräfte': 'Scrolls & powers',
 
-  'Übungen & Sprachen': 'Proficiencies & languages',
+  Übungen: 'Proficiencies',
+  Sprachen: 'Languages',
   Rettungswürfe: 'Saving throws',
   'Rettungswurf Stärke': 'Strength save',
   'Rettungswurf Geschicklichkeit': 'Dexterity save',
