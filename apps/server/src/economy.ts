@@ -51,6 +51,9 @@ export function speakerCombatant(ctx: EconomyCtx, speakerId: string): Combatant 
   );
 }
 
+/** Der Hinterhältige Angriff geht in jedem Zug wieder, auch in fremden. */
+export const unsneaked = ({ sneaked: _s, ...c }: Combatant): Combatant => c;
+
 const replace = (combat: Combat, next: Combatant): Combat => ({
   ...combat,
   combatants: combat.combatants.map((c) => (c.id === next.id ? next : c)),

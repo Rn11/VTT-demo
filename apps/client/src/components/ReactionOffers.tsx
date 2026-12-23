@@ -7,6 +7,7 @@ import { t, type TextKey } from '../i18n';
 const LABEL: Record<ReactionSpell, { icon: string; key: TextKey }> = {
   shield: { icon: '🛡', key: 'reactionShield' },
   counterspell: { icon: '✋', key: 'reactionCounter' },
+  protection: { icon: '🛡', key: 'reactionProtect' },
 };
 
 /**

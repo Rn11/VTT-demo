@@ -37,11 +37,12 @@ import { rollDying } from './wounds';
 import { tickDying } from './sdDying';
 import { mbTurnEnd } from './mbBroken';
 import { endBouts, tickBouts } from './madness';
+import { elapseRage, rageTurnEnd, rageTurnStart } from './classFeatures';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { expireInitiative, lapseOffers, offerReroll } from './reroll';
-import { combatantSheet, setEconomy, spendFor } from './economy';
+import { combatantSheet, setEconomy, spendFor, unsneaked } from './economy';
 import { standardAction } from './standard';
 import { maneuver, releaseAll } from './maneuver';
 import { sweepClouds } from './wind';
@@ -140,7 +141,7 @@ function passTurn(
   );
   const expired: Expired[] = [];
   const acting: Combatant[] = [];
-  const combatants = combat.combatants.map((c) => {
+  const combatants = combat.combatants.map(unsneaked).map((c) => {
     const ended = leaving.has(c.id) ? endTurn(c) : c;
     // Verschobene Züge gelten nur in ihrer Runde.
     const left = c.delayed && (wraps || leaving.has(c.id)) ? undelayed(ended) : ended;
@@ -313,6 +314,12 @@ const rng = (sides: number) => randomInt(1, sides + 1);
 function conditionCtx(ctx: CombatCtx): ConditionCtx {
   return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => ctx.post(m) };
 }
+
+/** Verdecktes meldet die SL: sonst läse es, wer den Zug beendet. */
+const quietCtx = (ctx: CombatCtx): ConditionCtx => ({
+  ...conditionCtx(ctx),
+  post: (m) => ctx.post(m, m.hidden),
+});
 
 /** Abgelaufene Effekte melden und ihre Zustände von den Figuren nehmen. */
 function announceExpired(ctx: CombatCtx, combat: Combat, expired: Expired[]): void {
@@ -497,6 +504,7 @@ function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: nu
   save(ctx, next);
   announceExpired(ctx, next, expired);
   for (const c of acting) tickCasterBuffs(ctx, c);
+  for (const c of acting) rageTurnStart(quietCtx(ctx), c.characterId ?? c.tokenId);
   // Verlorene Konzentration lässt sich nur bis zum nächsten eigenen Zug retten.
   for (const c of acting) {
     const as = c.characterId ?? c.tokenId;
@@ -541,6 +549,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
       endCombatSummons(conditionCtx(ctx));
       endBouts(conditionCtx(ctx));
+      elapseRage(conditionCtx(ctx));
       for (const castId of endCombatAreas(conditionCtx(ctx)))
         endConcentrationFor(conditionCtx(ctx), castId, 'expired');
       // Abgelaufene Runden zählen als Spielzeit (6 s je Runde).
@@ -610,8 +619,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       rollDying(conditionCtx(ctx), combat, rng);
       tickDying(conditionCtx(ctx), combat, rng);
       mbTurnEnd(conditionCtx(ctx), combat, rng);
+      for (const c of turnMembers(combat)) rageTurnEnd(quietCtx(ctx), c.characterId ?? c.tokenId);
       // Verdecktes meldet die SL: Wer den Zug beendet, läse eigene verdeckte Einträge mit.
-      tickBouts({ ...conditionCtx(ctx), post: (m) => ctx.post(m, m.hidden) }, combat);
+      tickBouts(quietCtx(ctx), combat);
       const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
       // Beginnt gleich eine Runde, trifft vorher fällige Verstärkung ein; sie handelt erst in ihr.
       const { round } = advanceFrom(combat, afterSaves, fallen).combat;

@@ -105,6 +105,9 @@ import {
   REST_SECONDS,
   keepPrepared,
   withoutPrepKeys,
+  ragedExpression,
+  rageTerm,
+  weaponByLabel,
 } from '@vtt/shared';
 import {
   audioAssets,
@@ -292,6 +295,7 @@ import type { AttemptCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { giveBardic } from './bardic';
+import { feedRage, rageAfterHp, strike, useFeature, type FeatureCtx } from './classFeatures';
 import { catchFall, mayCatch } from './featherfall';
 import { dropFallers, heightIsBorne, heldAloft, type Fallen } from './airfall';
 import { markRecharge, spendResist } from './legendary';
@@ -1230,6 +1234,37 @@ function runAction(
     broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
   };
 
+  /** Bogen des Sprechers (Bogen- oder Figur-ID). */
+  const sheetOfSpeaker = (as: string | null | undefined): Character | null => {
+    if (!as) return null;
+    const id = getOne(db, 'tokens', toToken, as, advId)?.characterId ?? as;
+    return getOne(db, 'characters', toCharacter, id, advId) ?? null;
+  };
+  const featureCtx = (): FeatureCtx => ({
+    ...conditionCtxOf(ctx),
+    viewer: conn.viewer,
+    combat: ctx.adv.combat,
+    commitCombat,
+    plan: (as, cost) => {
+      const spent = planSpend(econ, as, cost);
+      return () => spent && commitCombat(spent);
+    },
+    activeSceneId: adv.activeSceneId,
+    heal: (c, target, amount) => {
+      const t = target ?? linkedTokens(db, advId, c?.id ?? '').find((x) => x.hp !== null);
+      if (t) {
+        const gm = { ...conn, viewer: SERVER_GM };
+        runAction(db, rooms, gm, { type: 'token.hpDelta', ids: [t.id], delta: amount });
+        return;
+      }
+      if (!c) return;
+      const max = effectiveHpMax(c.values);
+      const hp = (sheetNumber(c.values['hp']) ?? 0) + amount;
+      writeHpToSheet(c.id, max ? Math.min(max, hp) : hp);
+    },
+    rng: serverRng,
+  });
+
   const compendiumCtx = {
     db,
     rooms,
@@ -2096,7 +2131,10 @@ function runAction(
       const mayStillDie = (c: Character) => mayCountDeath(c) || mbMayDie(c);
       const deltaOf = (t: Token) =>
         msg.delta < 0
-          ? -applyDefense(-msg.delta, tokenDefense(db, advId, t, msg.damageType))
+          ? -[{ amount: -msg.delta, damageType: msg.damageType }, ...(msg.extra ?? [])].reduce(
+              (sum, x) => sum + applyDefense(x.amount, tokenDefense(db, advId, t, x.damageType)),
+              0,
+            )
           : msg.delta;
       const stand = hpSnapshot(db, advId);
       const logged: HpLogTarget[] = [];
@@ -2172,6 +2210,7 @@ function runAction(
         woundAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
         sdAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         mbAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
+        rageAfterHp(conditionCtxOf(ctx), t.characterId, Math.max(0, -deltaOf(t)));
         struck.push({ id: t.characterId, before, damage });
         syncTokensFromSheet(t.characterId);
       }
@@ -2749,15 +2788,22 @@ function runAction(
       // Segnen/Verderben: ±1W4 auf Angriffs- und Rettungswürfe vom Bogen.
       // Heimlichkeit (Shadowdark auch Schwimmen) in Rüstung mit Nachteil (Bogenfeld).
       const plainExpression = (m: typeof msg): string => {
-        if (!m.rollKind || !m.as) return m.expression;
+        if (!m.as) return m.expression;
+        // Schadenswurf ohne Angriff: Der Kampfrausch zählt auch hier.
+        if (!m.rollKind) return m.expression + looseRage(m.as, m.label);
         const who = attacker({ db, advId }, null, m.as);
         const armorDis =
           m.rollKind === 'check' && m.field !== undefined && who.armorDis.includes(m.field);
+        const tired = exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis);
         return (
-          exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis) +
+          ragedExpression(tired, sheetOfSpeaker(m.as)?.values, m.field) +
           (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as))) +
           (m.rollKind === 'save' ? auraSaveTerm({ db, advId }, m.as) : '')
         );
+      };
+      const looseRage = (as: string, label = ''): string => {
+        const sheet = label.endsWith(' ⚔') ? sheetOfSpeaker(as) : null;
+        return rageTerm(sheet, weaponByLabel(sheet?.items ?? [], label), false);
       };
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
@@ -2777,8 +2823,14 @@ function runAction(
           planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
         // Prozentwurf vom Bogen: Wert und Ausdruck rechnet der Server.
         const percent = msg.attack ? null : planPercent({ db, advId }, msg);
-        const { roll, attack, used, autoCrit } = msg.attack
-          ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
+        const { roll, attack, used, autoCrit, damage } = msg.attack
+          ? resolveAttack(
+              attackCtx,
+              msg.expression,
+              msg.as,
+              { ...msg.attack, label: msg.label },
+              rng,
+            )
           : {
               roll: percent
                 ? { ...rollDice(percent.expression, rng), percent: percent.mark }
@@ -2786,6 +2838,7 @@ function runAction(
               attack: null,
               used: null,
               autoCrit: false,
+              damage: undefined,
             };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
         const slot = release?.readied.spell
@@ -2813,6 +2866,9 @@ function runAction(
           reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, slot),
         });
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
+        // Auch ohne gewähltes Ziel: ein Waffenwurf vom Bogen ist ein Angriff.
+        const armed = weaponByLabel(sheetOfSpeaker(msg.as)?.items ?? [], msg.label);
+        if (msg.attack || armed) feedRage(conditionCtxOf(ctx), msg.as);
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         if (release ? release.readied.concentration : msg.concentration)
           startConcentration(conditionCtxOf(ctx), msg.as, sent.text || '?', sent.id, sent.hidden);
@@ -2822,7 +2878,7 @@ function runAction(
         }
         const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
         if (holder && msg.as && attackD20(roll) !== null && ownerSees(holder, sent)) {
-          const { damage, onHit } = msg.attack ?? {};
+          const { onHit } = msg.attack ?? {};
           const reroll = noteReroll(ctx, advId, sent.id, holder.id, {
             as: msg.as,
             ...(damage ? { damage } : {}),
@@ -3251,6 +3307,12 @@ function runAction(
         },
         msg,
       );
+      return;
+    case 'feature.use':
+      useFeature(featureCtx(), msg);
+      return;
+    case 'feature.strike':
+      strike(featureCtx(), msg);
       return;
     case 'luck.spend': {
       spendLuck(

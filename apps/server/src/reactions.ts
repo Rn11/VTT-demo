@@ -22,6 +22,17 @@ import {
   type MessageReactions,
   type ReactionOffer,
   type ReactionSpell,
+  type Advantage,
+  adjacent,
+  attackD20,
+  attackOutcome,
+  bestView,
+  combineAdvantage,
+  computeAc,
+  hasStyle,
+  imposeDisadvantage,
+  uncritExpression,
+  type Scene,
   type RollResult,
   type Rng,
   type Token,
@@ -30,8 +41,9 @@ import {
 import type { Db } from './db';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
-import { attacker, playerSide } from './attack';
-import { spendFor, type EconomyCtx } from './economy';
+import { attacker, playerSide, rerolledExtras, rollDamage } from './attack';
+import { appliedDamage } from './reroll';
+import { spendFor, speakerCombatant, unsneaked, type EconomyCtx } from './economy';
 import type { UsesCtx } from './uses';
 import { endConcentrationFor } from './concentration';
 import { dropAreas } from './areas';
@@ -61,13 +73,21 @@ export interface ReactionCtx {
 /** Nur in derselben Kampfrunde und im D&D-Bogen. */
 const TEMPLATE = 'dnd5e';
 
+/** Zauber samt Platz, bzw. Kampfstil „Schutz“ mit angelegtem Schild. */
+function prepared(c: Character, spell: ReactionSpell): boolean {
+  if (spell === 'protection')
+    return !c.form && hasStyle(c, 'protection') && computeAc(c).shield !== null;
+  return (
+    !!reactionSpellItem(c.items, spell) && freeSlots(c.values, REACTION_LEVEL[spell]).length > 0
+  );
+}
+
 /** Darf die Figur jetzt mit diesem Zauber reagieren? Liefert ihren Bogen. */
 function reactor(ctx: ReactionCtx, t: Token, spell: ReactionSpell): Character | null {
   if (!t.characterId || t.hp === 0) return null;
   const sheet = getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId);
   if (!sheet || sheet.templateId !== TEMPLATE) return null;
-  if (!reactionSpellItem(sheet.items, spell)) return null;
-  if (!freeSlots(sheet.values, REACTION_LEVEL[spell]).length) return null;
+  if (!prepared(sheet, spell)) return null;
   const c = combatantOf(ctx.combat, t);
   if (!c || c.reaction || c.surprised) return null;
   const conditions = [...t.conditions, ...sheet.conditions];
@@ -100,6 +120,60 @@ export function shieldOffers(
     out.push(offer(ctx, 'shield', t, sheet));
   }
   return out;
+}
+
+/** Nachteil bringt nur etwas, wenn der Angriff noch keinen hat (auch keinen aufgehobenen). */
+const alreadyWorse = ({ advantage }: AttackResult): boolean =>
+  advantage?.mode === 'disadvantage' ||
+  !!advantage?.sources.some((s) => s.effect === 'disadvantage');
+
+/** Schutz: Verbündete mit Schild direkt neben dem getroffenen Ziel, die den Angreifer sehen. */
+export function protectionOffers(
+  ctx: ReactionCtx,
+  attack: AttackResult,
+  roll: RollResult,
+  as: string | null | undefined,
+  hidden: boolean,
+): ReactionOffer[] {
+  const [hit] = attack.targets;
+  if (!ctx.combat.active || !as || !hit || attack.targets.length > 1) return [];
+  const struck = hit.outcome === 'hit' || hit.outcome === 'crit';
+  if (!struck || alreadyWorse(attack) || attackD20(roll) === null) return [];
+  const target = getOne(ctx.db, 'tokens', toToken, hit.tokenId, ctx.advId);
+  const scene = target && getOne(ctx.db, 'scenes', toScene, target.sceneId, ctx.advId);
+  if (!target || !scene) return [];
+  const foe = attacker(ctx, scene, as);
+  const side = playerSide(ctx, target);
+  if (!foe.tokens.length || foe.players === side) return [];
+  const tokens = sceneTokens(ctx.db, ctx.advId, scene);
+  const foes = new Set(foe.tokens.map((t) => t.id));
+  const sheets = new Set<string>();
+  return tokens.flatMap((t) => {
+    const beside = t.id !== target.id && !foes.has(t.id) && adjacent(t, target, scene.gridSize);
+    if (!beside || playerSide(ctx, t) !== side) return [];
+    const sheet = reactor(ctx, t, 'protection');
+    if (!sheet || sheets.has(sheet.id) || sheet.id === target.characterId) return [];
+    if ((hidden && sheet.ownerPlayerId) || !sees(ctx, scene, tokens, t, sheet, foe.tokens))
+      return [];
+    sheets.add(sheet.id);
+    return [offer(ctx, 'protection', t, sheet)];
+  });
+}
+
+/** Sieht die Figur den Angreifer? Spieler zusätzlich nur, was ihnen die Karte zeigt. */
+function sees(
+  ctx: ReactionCtx,
+  scene: Scene,
+  tokens: Token[],
+  t: Token,
+  sheet: Character,
+  foes: readonly Token[],
+): boolean {
+  if (bestView(scene, tokens, [t], foes) === 'none') return false;
+  if (!sheet.ownerPlayerId) return true;
+  const viewer: Viewer = { role: 'player', playerId: sheet.ownerPlayerId, name: '' };
+  const vis = visibilityContext(scene.id, scene, () => tokens);
+  return foes.some((f) => visibleEntity(viewer, 'token', f, vis));
 }
 
 const metersBetween =
@@ -148,7 +222,8 @@ export function reactionsFor(
 ): MessageReactions | null {
   const shield = m.attack && m.roll ? shieldOffers(ctx, m.attack, m.roll.total, m.hidden) : [];
   const counter = level ? counterOffers(ctx, as, m.hidden) : [];
-  const offers = [...shield, ...counter];
+  const guard = m.attack && m.roll ? protectionOffers(ctx, m.attack, m.roll, as, m.hidden) : [];
+  const offers = [...shield, ...guard, ...counter];
   if (!offers.length) return null;
   return { offers, ...(level ? { level } : {}) };
 }
@@ -196,6 +271,17 @@ export function castReaction(ctx: CastCtx, req: CastRequest, rng: Rng): void {
   const tok = getOne(ctx.db, 'tokens', toToken, o.tokenId, ctx.advId) ?? expired();
   const sheet = reactor(ctx, tok, req.spell) ?? expired();
   const c = combatantOf(ctx.combat, tok)!;
+  if (req.spell === 'protection') {
+    const next = protect(ctx, msg, tok, r, rng);
+    const free = spendFor(ctx.econ, c, 'reaction', sheet) ?? ctx.combat;
+    // Zählt der Hinterhältige Angriff doch nicht, ist er in diesem Zug wieder frei.
+    const { features, extras } = msg.attack ?? {};
+    const lost = extras?.some((x) => x.feature === 'sneak') && next.sneakLost;
+    const rogue = lost && features ? speakerCombatant(ctx.econ, features.as) : undefined;
+    const combatants = free.combatants.map((x) => (x.id === rogue?.id ? unsneaked(x) : x));
+    ctx.commitCombat({ ...free, combatants });
+    return next.apply();
+  }
   const check = req.spell === 'shield' ? shieldTarget(msg, tok.id) : counterTarget(msg, r);
   // Reaktion erst prüfen, dann Platz abbuchen, dann Kampfstand speichern.
   const spent = spendFor(ctx.econ, c, 'reaction', sheet) ?? ctx.combat;
@@ -316,6 +402,86 @@ function applyShield(ctx: CastCtx, a: Applied, ac: number): void {
           a.tok.id,
         ),
   );
+}
+
+/**
+ * Schutz: Nachteil auf den schon gewürfelten Angriff, dann neu bewerten. Prüft zuerst; das
+ * Ergebnis speichert und meldet.
+ */
+function protect(
+  ctx: CastCtx,
+  msg: Message,
+  tok: Token,
+  reactions: MessageReactions,
+  rng: Rng,
+): { sneakLost: boolean; apply: () => void } {
+  const { attack } = msg;
+  const [hit] = attack?.targets ?? [];
+  if (!attack || !msg.roll || !hit || hit.outcome === 'miss' || alreadyWorse(attack))
+    return expired();
+  // Schon angewendeter Schaden: erst zurücknehmen, sonst passt er nicht mehr zum Treffer.
+  if (appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
+  const roll = imposeDisadvantage(msg.roll, rng) ?? expired();
+  const next = afterProtection(attack, msg.roll, roll, rng);
+  const missed = next.targets[0]!.outcome === 'miss';
+  const offers = reactions.offers.filter((o) => o.spell !== 'protection');
+  const name = reactorName(tok);
+  const apply = () => {
+    ctx.db.prepare('UPDATE messages SET roll = ? WHERE id = ?').run(JSON.stringify(roll), msg.id);
+    store(ctx, {
+      ...msg,
+      roll,
+      attack: next,
+      reactions: { ...reactions, offers: missed ? [] : offers },
+    });
+    const text = missed
+      ? `${name} schützt mit dem Schild: der Angriff verfehlt.`
+      : `${name} schützt mit dem Schild: trifft trotzdem.`;
+    const key = missed ? 'logProtectMiss' : 'logProtectHit';
+    ctx.post(notice(text, key, { name }, msg.hidden, tok.id));
+  };
+  return { sneakLost: missed || !next.features?.sneak, apply };
+}
+
+/** Ohne Vorteil braucht der Hinterhältige Angriff einen Gegner am Ziel, mit Nachteil geht er nie. */
+function withoutSneak(attack: AttackResult, mode: Advantage): AttackResult {
+  if (!attack.features?.sneak || (mode === 'normal' && attack.features.flanked)) return attack;
+  const { sneak: _s, flanked: _f, ...features } = attack.features;
+  const extras = attack.extras?.filter((x) => x.feature !== 'sneak');
+  return { ...attack, features, ...(extras ? { extras } : {}) };
+}
+
+/** Angriff nach dem aufgezwungenen Nachteil gegen die schon ermittelte RK neu bewerten. */
+function afterProtection(
+  attack: AttackResult,
+  before: RollResult,
+  roll: RollResult,
+  rng: Rng,
+): AttackResult {
+  const sources = [
+    ...(attack.advantage?.sources ?? []),
+    { reason: 'protection', effect: 'disadvantage' } as const,
+  ];
+  const mode = combineAdvantage(attack.advantage?.mode ?? 'normal', sources);
+  const natOf = (r: RollResult) => {
+    const die = attackD20(r);
+    return die === 20 ? 20 : die === 1 ? 1 : null;
+  };
+  // Kritisch ohne natürliche 20: Ziel ist gelähmt oder bewusstlos, das bleibt so.
+  const autoCrit = attack.crit && natOf(before) !== 20;
+  const targets = attack.targets.map((x) => {
+    const outcome = attackOutcome(roll.total, natOf(roll), x.ac);
+    return { ...x, outcome: outcome === 'hit' && autoCrit ? ('crit' as const) : outcome };
+  });
+  const crit = targets.some((x) => x.outcome === 'crit');
+  const base = { ...withoutSneak(attack, mode), targets, crit, advantage: { mode, sources } };
+  if (targets.every((x) => x.outcome === 'miss')) {
+    const { extras: _missed, ...rest } = base;
+    return { ...rest, damage: null };
+  }
+  if (!attack.damage || crit === attack.crit) return base;
+  const damage = rollDamage(uncritExpression(attack.damage.expression), false, rng);
+  return { ...base, damage, ...rerolledExtras(base, false, rng) };
 }
 
 /** Gegenzauber: Platz ≥ Grad gelingt sofort, sonst Probe gegen SG 10 + Grad. */

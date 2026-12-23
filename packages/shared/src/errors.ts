@@ -112,6 +112,37 @@ const TEXTS = {
     '{name} ist zu weit weg: {dist} m, Bardische Inspiration reicht {reach} m.',
     '{name} is too far away: {dist} m, Bardic Inspiration reaches {reach} m.',
   ],
+  featureMissing: [
+    'Der Bogen hat dieses Klassenmerkmal nicht.',
+    'This sheet does not have that class feature.',
+  ],
+  featureTurn: [
+    'Das geht nur im eigenen Zug im Kampf.',
+    'Only possible on your own turn in combat.',
+  ],
+  featureGone: [
+    'Dieser Angriff lässt sich nicht mehr verstärken (nur ein Treffer im laufenden Zug).',
+    'This attack can no longer be boosted (only a hit in the current turn).',
+  ],
+  featureDamage: [
+    'Der Schaden ist schon angewendet: erst im Protokoll zurücknehmen.',
+    'The damage has already been applied: undo it in the log first.',
+  ],
+  sneakUsed: [
+    'Hinterhältiger Angriff geht nur einmal je Zug.',
+    'Sneak Attack works only once per turn.',
+  ],
+  rageActive: ['{name} ist schon im Kampfrausch.', '{name} is already raging.'],
+  rageArmor: [
+    'In schwerer Rüstung wirkt der Kampfrausch nicht.',
+    'Rage has no effect in heavy armor.',
+  ],
+  layTarget: ['Handauflegen wirkt hier nicht.', 'Lay on Hands has no effect here.'],
+  layPool: ['Im Vorrat sind nur noch {left} TP.', 'Only {left} HP left in the pool.'],
+  layTooFar: [
+    'Zum Handauflegen direkt daneben stehen.',
+    'Stand right next to the target to lay on hands.',
+  ],
   rerollGone: [
     'Dieser Wurf lässt sich nicht mehr wiederholen (nur der letzte eigene W20-Wurf).',
     'This roll can no longer be rerolled (only your latest d20 roll).',
