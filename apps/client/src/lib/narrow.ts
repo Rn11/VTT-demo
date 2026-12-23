@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 /** Handybreite; gleiche Grenze wie die Handy-Regeln in styles.css. */
 const NARROW = '(max-width: 700px)';
 
-const query = (): MediaQueryList | undefined => window.matchMedia?.(NARROW);
+const query = (): MediaQueryList | undefined => globalThis.matchMedia?.(NARROW);
 
 function subscribe(onChange: () => void): () => void {
   const q = query();
@@ -11,7 +11,9 @@ function subscribe(onChange: () => void): () => void {
   return () => q?.removeEventListener('change', onChange);
 }
 
+export const isNarrow = (): boolean => query()?.matches ?? false;
+
 /** Ist das Fenster gerade so schmal wie ein Handy? Folgt Drehen und Größenänderung. */
 export function useNarrow(): boolean {
-  return useSyncExternalStore(subscribe, () => query()?.matches ?? false);
+  return useSyncExternalStore(subscribe, isNarrow);
 }

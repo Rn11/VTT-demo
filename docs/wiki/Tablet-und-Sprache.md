@@ -24,6 +24,12 @@ Unter **Mehr** (drei Punkte in der Kopfzeile), gilt nur für dieses Gerät:
 
 Die gewählte Figur steht in einer schmalen Zeile über der Karte. **▴** klappt LP, Höhe, Licht, Stockwerk und „Bewegung zurück“ auf, **▾** wieder zu. Das Feld bleibt beim Wechsel der Figur offen, nimmt höchstens die halbe Karte ein und lässt sich rollen.
 
+## Kampf am Handy
+
+- **Eigener Wurf:** Würfelst du im Reiter **Kampf** oder im Bogen, erscheint das Ergebnis ein paar Sekunden über der Karte (Summe, Ziel, Treffer, Schaden). Antippen zeigt den Eintrag im Protokoll.
+- **Zu meiner Figur** (Rahmen mit Punkt in den Kartenwerkzeugen, nur Spieler, auch am Rechner): schiebt die Karte auf deine Figur und holt sie heran. Bei mehreren Figuren zuerst die am Zug, nochmal drücken wechselt zur nächsten.
+- Betrittst du eine große Szene, steht deine Figur am Handy gleich in der Mitte.
+
 ## Als App auf dem Handy
 
 Alles unter **Mehr** (drei Punkte in der Kopfzeile), jeder Schalter gilt nur für dieses Gerät:
@@ -32,7 +38,7 @@ Alles unter **Mehr** (drei Punkte in der Kopfzeile), jeder Schalter gilt nur fü
 - Die App auf dem iPhone kennt deine Anmeldung aus Safari unter Umständen nicht. Bitte die SL um deinen persönlichen Link und füge ihn in der App unter „Einladungslink oder persönlicher Link“ ein.
 - **Vollbild**: blendet Adress- und Statuszeile aus (nicht auf dem iPhone).
 - **Bildschirm bleibt an**: auf Handy und Tablet von Anfang an eingeschaltet, solange der Tisch zu sehen ist.
-- **Ton und Vibration, wenn ich dran bin**: bei „Du bist am Zug!“, offener Probe und offenem Rettungswurf. Der Hinweis erscheint unten auf dem Bildschirm; antippen führt zum Würfelknopf. Der Ton folgt der Lautstärke der Soundeffekte.
+- **Ton und Vibration, wenn ich dran bin**: bei „Du bist am Zug!“, offener Probe und offenem Rettungswurf. Der Hinweis erscheint unten auf dem Bildschirm; antippen führt zu deiner Figur bzw. zum Würfelknopf. Der Ton folgt der Lautstärke der Soundeffekte.
 - **Browser-Meldung, wenn ich dran bin**: für den Fall, dass gerade eine andere App vorn ist. Kommt nur, solange der Tisch offen ist; legt das Handy ihn schlafen, meldet er sich erst beim Zurückkehren. Es gibt keinen Push-Dienst.
 
 „Bildschirm bleibt an“ und Browser-Meldungen brauchen eine Adresse mit https, siehe [Hosting](Hosting.md).

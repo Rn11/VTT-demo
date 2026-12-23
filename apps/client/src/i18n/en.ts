@@ -1282,6 +1282,8 @@ export const en: Dict = {
     'Drag a frame: select tokens · Drag a token: whole selection · Ctrl+C/V: copy · Esc: leave',
   ruler: 'Ruler',
   pointerTool: 'Pointer',
+  jumpToOwn: 'Go to my token',
+  rollNoteHint: 'Show in log',
   pointerHint: 'Hold and move: everyone sees your pointer · Esc: leave',
   rulerHint: 'Drag: measure · Dragging a token shows the distance · Esc: leave ruler',
   measureLabel: '{cells} squares · {distance} {unit}',
