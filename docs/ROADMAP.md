@@ -668,7 +668,7 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
 167. **[+] Kampf in Call of Cthulhu und Delta Green:** Angriff würfelt gegen die eigene Fertigkeit statt gegen eine RK; das Ziel wählt
      Ausweichen oder Zurückschlagen (vergleichende Probe auf dem Server), Schaden samt Schadensbonus, Rüstung und Extremerfolg; schwere
      Wunde, Bewusstlosigkeit, Tödlichkeitswürfe; Zugfolge nach Geschicklichkeit. (Foundry CoC7) `AN` `WÜ`
-168. **[+] Eigene Bogen-Vorlagen:** SL baut für jedes andere Regelwerk einen Bogen aus Abschnitten und Feldern (Text, Zahl, Haken, Wurf
+168. ✓ **[+] Eigene Bogen-Vorlagen:** SL baut für jedes andere Regelwerk einen Bogen aus Abschnitten und Feldern (Text, Zahl, Haken, Wurf
      mit `@`, Balken); LP-, RK- und Initiative-Feld lassen sich mit der Figur verknüpfen, Proben und Makros kennen die Felder, Export
      nimmt die Vorlage mit. Bisher hat „Frei“ nur Konzept und Notizen. (Owlbear Chronicle!, DummySheet) `BO` `EX`
 169. **[+] Shadowdark-Regeln:** Zauberprobe gegen SG 10 + Zauberstufe auf dem Server; Fehlschlag sperrt den Zauber bis zur Rast,
@@ -677,10 +677,10 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
 170. **[+] Mörk-Borg-Regeln:** Spieler würfeln Angriff und Verteidigung, Rüstung zieht einen Würfel vom Schaden ab, Omen am Wurf
      einsetzen, Zusammenbruch bei 0 TP, Kräfte je Tag, Rast, Moral der Gegner; nur selbst geschriebene Texte. Nach #167.
      (Foundry und Alchemy, Mörk Borg) `AN` `BO`
-171. **[+] Wände aus dem Kartenbild:** Knopf schlägt Wände und Rasterweite aus dem hochgeladenen Bild vor (Rechnung im Browser, kein
+171. ✓ **[+] Wände aus dem Kartenbild:** Knopf schlägt Wände und Rasterweite aus dem hochgeladenen Bild vor (Rechnung im Browser, kein
      fremder Dienst); SL sieht den Vorschlag, stellt die Empfindlichkeit ein, löscht Falsches und übernimmt. (Owlbear Forecast, Roll20
      Align to Grid, offen aus #103) `KA`
-172. **[+] Rückgängig vollständig:** Reise zurücknehmen stellt auch die Uhr zurück samt abgelaufener Zauber und Fackeln; Gruppe löschen
+172. ✓ **[+] Rückgängig vollständig:** Reise zurücknehmen stellt auch die Uhr zurück samt abgelaufener Zauber und Fackeln; Gruppe löschen
      ist ein Schritt; von Hand eingetippte LP stehen im Protokoll und lassen sich zurücknehmen. (offen aus #133, #160, #161) `FI` `ZT`
 173. **[+] Kompendium vervollständigen:** SRD-5.1-Zauber der Grade 6–9 und die magischen Gegenstände des SRD mit Einstimmung, Boni,
      Ladungen; Beutetabellen legen sie mit Werten in den Bogen. (offen aus #134, #152) `KO`
