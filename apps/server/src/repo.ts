@@ -202,6 +202,7 @@ export const toScene = (r: Row): Scene => ({
   gridDistance: Number(r.grid_distance ?? 1.5),
   gridUnit: str(r.grid_unit ?? 'm'),
   sort: Number(r.sort),
+  ...(r.folder ? { folder: str(r.folder) } : {}),
   fog: parseJson<Fog>(r.fog, EMPTY_FOG),
   darkness: Number(r.darkness ?? 0),
   ...(r.daylight ? { daylight: true as const } : {}),
@@ -321,6 +322,8 @@ export const toCharacter = (r: Row): Character => ({
   ownerPlayerId: strOrNull(r.owner_player_id),
   ...(r.companion_of ? { companionOf: str(r.companion_of) } : {}),
   ...(r.portrait ? { portrait: str(r.portrait) } : {}),
+  ...(r.folder ? { folder: str(r.folder) } : {}),
+  ...(typeof r.sort === 'number' ? { sort: r.sort } : {}),
   ...formField(r.form, str(r.id)),
 });
 

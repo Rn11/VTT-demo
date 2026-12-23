@@ -289,8 +289,10 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'grid_offset_x', 'grid_offset_x REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'grid_offset_y', 'grid_offset_y REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
-  for (const table of ['handouts', 'notes'])
+  for (const table of ['handouts', 'notes', 'scenes', 'characters'])
     ensureColumn(db, table, 'folder', "folder TEXT NOT NULL DEFAULT ''");
+  // NULL = nicht von Hand sortiert (nach Namen).
+  ensureColumn(db, 'characters', 'sort', 'sort INTEGER');
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'characters', 'items', "items TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'characters', 'conditions', "conditions TEXT NOT NULL DEFAULT '[]'");

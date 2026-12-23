@@ -11,6 +11,9 @@ import { TokenImagePicker } from './TokenImagePicker';
 import { tokenRing } from '../lib/tokenRing';
 import { TokenExtras } from './TokenExtras';
 import { FloorSettings } from './Floors';
+import { FolderField, FolderList } from './Folders';
+import { SortHandle } from './SortHandle';
+import { sortRow } from '../lib/sortDrag';
 import { floorLabel } from '../lib/floors';
 import { LibraryPicker } from './LibraryPicker';
 import { useAssetFilter } from './AssetFilter';
@@ -69,9 +72,14 @@ function Scenes() {
 
   return (
     <Section title={t('scenes')}>
-      <ul className="scene-list">
-        {scenes.map((s) => (
-          <li key={s.id} className={s.id === viewId ? 'selected' : ''}>
+      <FolderList kind="scene" items={scenes} listClass="scene-list">
+        {(s) => (
+          <li
+            key={s.id}
+            className={s.id === viewId ? 'selected' : undefined}
+            {...sortRow('scene', s)}
+          >
+            {scenes.length > 1 && <SortHandle kind="scene" item={s} />}
             <button
               type="button"
               className="link grow left"
@@ -130,8 +138,8 @@ function Scenes() {
               ✕
             </button>
           </li>
-        ))}
-      </ul>
+        )}
+      </FolderList>
       {copying && (
         <SceneCopyForm
           key={copying.id}
@@ -177,6 +185,13 @@ function SceneSettings() {
   return (
     <Section title={`${t('map')}: ${scene.name}`}>
       <div className="stack">
+        <FolderField
+          key={`folder-${scene.id}`}
+          kind="scene"
+          value={scene.folder ?? ''}
+          onChange={(folder) => send({ type: 'folder.place', kind: 'scene', id: scene.id, folder })}
+          commitOnBlur
+        />
         <ImagePicker
           label={t('map')}
           value={scene.mapAssetId}
