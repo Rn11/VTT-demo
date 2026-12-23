@@ -6,6 +6,16 @@ import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
 import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
 import { castingCost } from './economy';
+import {
+  ARCHERY_BONUS,
+  DUELING_BONUS,
+  greatWeaponDice,
+  hasStyle,
+  isLightMelee,
+  twoHanded,
+} from './fighting-styles';
+import { OFFHAND_SUFFIX } from './class-features';
+import { unarmedRolls } from './monk';
 import { isReady } from './prep-flags';
 import { magicValues, spellMagic, weaponMagicBonus } from './magic';
 import { isSdSpell, sdCastExpression, sdSpellDc } from './sd-magic';
@@ -62,6 +72,8 @@ export interface WeaponAttack {
 export function weaponAttack(
   c: Pick<Character, 'templateId' | 'values'> & { items?: readonly SheetItem[] },
   it: SheetItem,
+  /** Angriff mit der zweiten Waffe (Bonusaktion): Schaden ohne Attributsbonus. */
+  offhand = false,
 ): WeaponAttack | null {
   const tpl = WEAPON_TEMPLATES[c.templateId];
   if (!tpl || it.kind !== 'item' || !it.weapon || !it.roll) return null;
@@ -77,9 +89,15 @@ export function weaponAttack(
     it.weapon === 'finesse'
       ? Math.max(mod(values, 'str'), mod(values, 'dex'))
       : mod(values, it.weapon);
-  const m = ab + magic;
-  const bonus = m + (tpl.prof ? (num(values['prof']) ?? 0) : 0);
-  const damage = m === 0 ? it.roll : `${it.roll}${signed(m)}`;
+  const ranged = it.weapon === 'dex';
+  const archery = ranged && hasStyle(c, 'archery') ? ARCHERY_BONUS : 0;
+  const bonus = ab + magic + archery + (tpl.prof ? (num(values['prof']) ?? 0) : 0);
+  const both = twoHanded(it);
+  const dueling = !ranged && !both && !offhand && hasStyle(c, 'dueling') ? DUELING_BONUS : 0;
+  const abDamage = offhand && !hasStyle(c, 'twoWeapon') ? Math.min(ab, 0) : ab;
+  const m = abDamage + magic + dueling;
+  const dice = !ranged && both && hasStyle(c, 'greatWeapon') ? greatWeaponDice(it.roll) : it.roll;
+  const damage = m === 0 ? dice : `${dice}${signed(m)}`;
   return { attack: `d20${signed(bonus)}`, damage, bonus };
 }
 
@@ -87,9 +105,15 @@ export function weaponAttack(
 export function weaponQuickRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items'>,
 ): QuickRoll[] {
+  const light =
+    c.templateId === 'dnd5e'
+      ? c.items.reduce((n, it) => (isLightMelee(it) ? n + it.qty : n), 0)
+      : 0;
   return c.items.flatMap((it) => {
     const a = it.qty > 0 ? weaponAttack(c, it) : null;
-    return a
+    // Zwei leichte Nahkampfwaffen: Angriff mit der zweiten als Bonusaktion.
+    const second = a && light >= 2 && isLightMelee(it) ? weaponAttack(c, it, true) : null;
+    const main = a
       ? [
           {
             label: it.name,
@@ -102,6 +126,20 @@ export function weaponQuickRolls(
           { label: `${it.name} ⚔`, expression: a.damage, ...typeOf(it) },
         ]
       : [];
+    if (!second) return main;
+    const label = `${it.name}${OFFHAND_SUFFIX}`;
+    return [
+      ...main,
+      {
+        label,
+        expression: second.attack,
+        cost: 'bonus' as const,
+        ...(it.onHit ? { onHit: it.onHit } : {}),
+        ...rangeOf(weaponRange(it)),
+        ...useOf(c, it),
+      },
+      { label: `${label} ⚔`, expression: second.damage, ...typeOf(it) },
+    ];
   });
 }
 
@@ -260,6 +298,7 @@ export function characterQuickRolls(
   const quick = withMbAttacks(c, withPercentAttacks(c.templateId, c.quickRolls));
   const derived = [
     ...weaponQuickRolls(c),
+    ...unarmedRolls(c),
     ...percentWeaponRolls(c),
     ...mbWeaponRolls(c, (it) => useOf(c, it)),
     ...itemQuickRolls(c),

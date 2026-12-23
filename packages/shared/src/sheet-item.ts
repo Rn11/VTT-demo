@@ -13,8 +13,20 @@ import { SPELL_LEVEL_MAX, USES_COST_MAX } from './uses';
 /** Höchstzahl an Inventar-/Fähigkeitseinträgen je Bogen. */
 export const SHEET_ITEMS_MAX = 200;
 const usesValue = z.number().int().min(0).max(999).nullable();
-/** Inventar- oder Fähigkeitseintrag im Charakterbogen. */
-export const sheetItemSchema = z.object({
+/** Felder, die beim Weitergeben nicht zu den Werten zählen: benannt oder an den Träger gebunden. */
+const CARRIER_FIELDS = {
+  kind: true,
+  name: true,
+  qty: true,
+  note: true,
+  equipped: true,
+  attuned: true,
+  prepared: true,
+  alwaysPrepared: true,
+  lost: true,
+} as const;
+
+const openItemSchema = z.object({
   kind: z.enum(['item', 'ability']),
   name: z.string().trim().min(1).max(80),
   qty: z.number().int().min(0).max(99_999),
@@ -48,22 +60,31 @@ export const sheetItemSchema = z.object({
 });
 
 /**
+ * Unerkannter Gegenstand (unidentified.ts): Name, Notiz und Werte daneben sind der Deckname,
+ * `real` ist die Wahrheit und verlässt den Server nur Richtung SL. Spieler bekommen nur `id`.
+ */
+export const itemSecretSchema = z.object({
+  id: z.string().min(1).max(64),
+  real: z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      note: z.string().max(1000),
+      stats: openItemSchema.omit(CARRIER_FIELDS).partial().optional(),
+      /** Notiz beim Verdecken: Was darüber hinaus dasteht, haben Spieler ergänzt. */
+      shown: z.string().max(1000).optional(),
+    })
+    .optional(),
+});
+export type ItemSecret = z.infer<typeof itemSecretSchema>;
+
+/** Inventar- oder Fähigkeitseintrag im Charakterbogen. */
+export const sheetItemSchema = openItemSchema.extend({ secret: itemSecretSchema.optional() });
+
+/**
  * Werte eines Gegenstands, die beim Weitergeben mitwandern (Waffe, Rüstung, Magie, Zauber,
  * Ladungen). Angelegt, eingestimmt und vorbereitet gehören zum Träger und bleiben zurück.
  */
-export const itemStatsSchema = sheetItemSchema
-  .omit({
-    kind: true,
-    name: true,
-    qty: true,
-    note: true,
-    equipped: true,
-    attuned: true,
-    prepared: true,
-    alwaysPrepared: true,
-    lost: true,
-  })
-  .partial();
+export const itemStatsSchema = sheetItemSchema.omit(CARRIER_FIELDS).partial();
 export type ItemStats = z.infer<typeof itemStatsSchema>;
 
 /** Werte eines Bogeneintrags; leer = einfacher Gegenstand. */
@@ -96,13 +117,19 @@ function canonical(v: unknown): unknown {
   return Object.entries(v)
     .filter(([, x]) => x !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([k, x]) => [k, canonical(x)]);
+    .map(([k, x]) => [k, k === 'secret' ? (x as ItemSecret).id : canonical(x)]);
 }
 
-/** Gleiche Werte, unabhängig von der Reihenfolge der Felder. */
+/**
+ * Gleiche Werte, unabhängig von der Reihenfolge der Felder. Unerkannte vergleicht nur ihre Kennung:
+ * Spieler kennen nicht mehr.
+ */
 export const sameStats = (a: ItemStats = {}, b: ItemStats = {}): boolean =>
   JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
-/** Ladungen gehören zum einzelnen Stück: solche Gegenstände stapeln nie. */
+/**
+ * Ladungen gehören zum einzelnen Stück: solche Gegenstände stapeln nie. Unerkannte auch nicht,
+ * gleich ob geladen: Sonst teilten sie sich später die Ladungen, oder ihr Verhalten verriete sie.
+ */
 export const hasCharges = (s: ItemStats | undefined): boolean =>
-  (s?.uses ?? null) !== null || (s?.usesMax ?? null) !== null;
+  s?.secret !== undefined || (s?.uses ?? null) !== null || (s?.usesMax ?? null) !== null;

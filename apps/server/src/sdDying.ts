@@ -148,6 +148,17 @@ export function sdAfterHp(
   announce(ctx, c, 'logWoundDead', 'ist tot.');
 }
 
+/** Heilung von Hand (Bogen, Figur): Wer im Sterben oder bewusstlos bei 0 TP lag, wacht sofort auf. */
+export function sdAfterTyped(ctx: ConditionCtx, charId: string, before: number | null): void {
+  const c = load(ctx, charId);
+  const after = sheetNumber(c?.values['hp']);
+  if (c?.templateId !== SYSTEM || after === null || after <= Math.max(0, before ?? 0)) return;
+  if (c.conditions.includes('dead')) return;
+  // NSC liegen nur im Sterben, wenn die SL sie so markiert hat.
+  if (sdDying(c) || (c.ownerPlayerId && before !== null && before <= 0))
+    stopDying(ctx, charId, true);
+}
+
 /** Zurückgenommener Schaden: Zustände stimmen meist schon; die Uhr lief seither womöglich weiter. */
 export function sdAfterUndo(
   ctx: ConditionCtx,
@@ -257,10 +268,10 @@ export interface AidCtx extends Omit<ConditionCtx, 'post'> {
   noteFailure: (m: Message, characterId: string, targetSheetId: string) => void;
 }
 
-const UNABLE = ['unconscious', 'paralyzed', 'stunned', 'dead', 'dying'] as const;
+export const UNABLE = ['unconscious', 'paralyzed', 'stunned', 'dead', 'dying'] as const;
 
 /** Steht eine Figur des Helfers direkt neben dem Sterbenden? */
-function requireBeside(ctx: AidCtx, helper: Character, target: Token): void {
+export function requireBeside(ctx: AidCtx, helper: Character, target: Token): void {
   if (ctx.viewer.role === 'gm') return;
   const scene = getOne(ctx.db, 'scenes', toScene, target.sceneId, ctx.advId);
   const here = linkedTokens(ctx.db, ctx.advId, helper.id).filter(

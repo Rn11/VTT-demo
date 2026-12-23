@@ -10,6 +10,7 @@ import {
   doorWays,
   heightOf,
   normalizeDoor,
+  searchableLoot,
   searchableRegions,
   swingDoor,
   withDoorSettings,
@@ -29,6 +30,7 @@ import {
   playedScene,
   type AttemptCtx,
   type AttemptNote,
+  type ChestTrapCtx,
   type SceneCtx,
 } from './attempt';
 import { resettleChest } from './gadgets';
@@ -165,7 +167,7 @@ function searchable(s: Scene, t: Token, door: Door): boolean {
   });
 }
 
-/** Suchwurf auswerten: Gefundene Türen werden gewöhnlich, Fallen und Fallgruben sichtbar. Erfolg = etwas gefunden. */
+/** Suchwurf auswerten: Gefundene Türen werden gewöhnlich, Fallen (auch an Truhen) und Fallgruben sichtbar. Erfolg = etwas gefunden. */
 function reveal(
   ctx: SceneCtx,
   s: Scene,
@@ -180,13 +182,21 @@ function reveal(
   const traps = searchableRegions(s.regions, t, s.gridSize, walls)
     .filter((r) => checkOutcome(total, r.dc, target) === 'success')
     .map((r) => r.id);
-  if (!found.length && !traps.length) return 'fail';
+  const chests = searchableLoot(s.loot, t, s.gridSize, walls)
+    .filter((p) => checkOutcome(total, p.dc, target) === 'success')
+    .map((p) => p.id);
+  if (!found.length && !traps.length && !chests.length) return 'fail';
   const regions = s.regions.map((r) => (traps.includes(r.id) ? { ...r, visible: true } : r));
-  if (traps.length)
-    ctx.db.prepare('UPDATE scenes SET regions = ? WHERE id = ?').run(JSON.stringify(regions), s.id);
+  const loot = s.loot.map((p) =>
+    chests.includes(p.id) ? { ...p, found: true, rev: p.rev + 1 } : p,
+  );
+  if (traps.length || chests.length)
+    ctx.db
+      .prepare('UPDATE scenes SET regions = ?, loot = ? WHERE id = ?')
+      .run(JSON.stringify(regions), JSON.stringify(loot), s.id);
   saveDoors(
     ctx,
-    { ...s, regions },
+    { ...s, regions, loot },
     found.map((d) => normalizeDoor({ ...d, kind: 'door' })),
   );
   return 'success';
@@ -212,7 +222,7 @@ function search(ctx: AttemptCtx, msg: SearchMessage): void {
  * Figur noch dort steht und die Tür noch zu ist; sonst wirft es, bevor die Marke verbraucht ist.
  */
 export function resettleDoor(
-  ctx: SceneCtx,
+  ctx: ChestTrapCtx,
   note: AttemptNote,
   total: number,
   dc: number | undefined,

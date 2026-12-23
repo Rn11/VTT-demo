@@ -59,6 +59,16 @@ type Point = { x: number; y: number };
 export const pitAt = (scene: Pick<Scene, 'regions'>, p: Point): Region | undefined =>
   openingsOf(scene, false).find((r) => r.fall !== undefined && inRegion(r, p.x, p.y));
 
+/** Offene Grube an dieser Stelle, unter der kein Stockwerk liegt: Man schlägt auf ihrem Grund auf. */
+export const closedPitAt = (
+  scenes: readonly Scene[],
+  scene: Scene,
+  p: Point,
+): Region | undefined => {
+  const pit = pitAt(scene, p);
+  return pit && !floorBelow(scenes, scene) ? pit : undefined;
+};
+
 /** Landeplatz: nicht gleich in der nächsten Öffnung. */
 export const allowedLanding =
   (scene: Pick<Scene, 'regions'>, reachable: (p: Point) => boolean) =>

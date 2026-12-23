@@ -9,7 +9,8 @@ import type { Character } from './types';
 /**
  * Verirren: Wer führt, würfelt je Tagesmarsch einmal gegen den SG des schwersten Geländes.
  * D&D 5e Überlebenskunst, Shadowdark Weisheit, Mörk Borg Präsenz, Call of Cthulhu und
- * Delta Green die Fertigkeit „Orientierung“.
+ * Delta Green die Fertigkeit „Orientierung“. Jagen und Sammeln: ein Wurf je Reisetag, in
+ * Prozentsystemen auf „Überleben“.
  */
 const GUIDE_FIELD: Readonly<Record<string, string>> = {
   dnd5e: 'survival',
@@ -17,10 +18,14 @@ const GUIDE_FIELD: Readonly<Record<string, string>> = {
   morkborg: 'presence',
 };
 const PERCENT_TEMPLATES: ReadonlySet<string> = new Set(['coc7', 'deltagreen']);
+export type WildSkill = 'navigate' | 'forage';
 /** Frei benannte Fertigkeit im Bogen (deutsch oder englisch angelegt). */
-const NAVIGATE = /^(orientierung|navigat)/i;
+const OWN_SKILL: Readonly<Record<WildSkill, RegExp>> = {
+  navigate: /^(orientierung|navigat)/i,
+  forage: /^(überleben|survival)/i,
+};
 /** Grundwert der Fertigkeit ohne Eintrag. */
-const NAVIGATE_BASE = 10;
+const SKILL_BASE = 10;
 /** In offenem Gelände fällt der Weg leichter. */
 const OPEN_BONUS = 5;
 const D20 = 20;
@@ -32,11 +37,11 @@ type Sheet = Pick<Character, 'templateId' | 'values' | 'items' | 'custom'>;
 /** Ohne passenden Bogen: blanker W20. */
 export const PLAIN_GUIDE: CheckRoll = { expression: 'd20', target: null };
 
-/** Wurf zum Orientieren; null = Vorlage ohne passende Fertigkeit. */
-export function guideRoll(c: Sheet): CheckRoll | null {
+/** Wurf zum Orientieren bzw. Jagen; null = Vorlage ohne passende Fertigkeit. */
+export function guideRoll(c: Sheet, skill: WildSkill = 'navigate'): CheckRoll | null {
   if (PERCENT_TEMPLATES.has(c.templateId)) {
-    const own = c.custom.find((f) => NAVIGATE.test(f.label.trim()));
-    return { expression: 'd100', target: fieldNumber(own?.value) ?? NAVIGATE_BASE };
+    const own = c.custom.find((f) => OWN_SKILL[skill].test(f.label.trim()));
+    return { expression: 'd100', target: fieldNumber(own?.value) ?? SKILL_BASE };
   }
   const key = GUIDE_FIELD[c.templateId];
   return key ? checkRoll(c, key) : null;
@@ -55,9 +60,10 @@ function chance({ expression, target }: CheckRoll, dc: number): number {
 export function bestGuide<T extends Sheet>(
   sheets: readonly T[],
   dc: number,
+  skill: WildSkill = 'navigate',
 ): { sheet: T; roll: CheckRoll } | null {
   return sheets.reduce<{ sheet: T; roll: CheckRoll; odds: number } | null>((best, sheet) => {
-    const roll = guideRoll(sheet);
+    const roll = guideRoll(sheet, skill);
     if (!roll) return best;
     const odds = chance(roll, dc);
     return best && best.odds >= odds ? best : { sheet, roll, odds };
@@ -69,6 +75,18 @@ export function lostDcOn(terrain: Terrain, dc: number): number | null {
   if (terrain === 'road') return null;
   const n = terrainFactor(terrain) > 1 ? dc : dc - OPEN_BONUS;
   return n > 0 ? n : null;
+}
+
+/** Karges Land: Hier findet sich schwerer etwas. */
+const BARREN: ReadonlySet<Terrain> = new Set(['desert', 'mountains']);
+const BARREN_MALUS = 5;
+
+/** SG beim Jagen und Sammeln nach dem Gelände, durch das der Weg am längsten führt. */
+export function forageDcOn(legs: readonly TravelLeg[], dc: number): number {
+  const time = new Map<Terrain, number>();
+  for (const l of legs) time.set(l.terrain, (time.get(l.terrain) ?? 0) + l.seconds);
+  const [main] = [...time].sort((a, b) => b[1] - a[1]);
+  return main && BARREN.has(main[0]) ? dc + BARREN_MALUS : dc;
 }
 
 export interface LostRisk {

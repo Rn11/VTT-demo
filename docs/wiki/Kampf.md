@@ -258,12 +258,14 @@ Es würfeln nur die Spieler; der Server liest alle Werte aus den Bögen.
 1. **Spieler greift an:** ein Ziel wählen, Waffe im Bogen, Schnellwurf oder Makro auslösen. `W20` + Stärke (Nahkampf) bzw. Präsenz (Fernkampf) gegen DR 12 oder die eigene DR des Gegners.
 2. **Gegner greift an:** Die SL wählt das Ziel und löst den Angriff aus. Der Spieler klickt im Protokoll auf **🎲 Abwehr würfeln** (`W20` + Gewandtheit gegen DR 12, schwere Rüstung macht es schwerer). Misslingt es, trifft der Angriff. Wehrlose trifft er immer.
 3. **Schaden:** Rüstung zieht W2, W4 oder W6 ab, ein Schild 1. Die SL wendet den Rest mit den Knöpfen unter dem Wurf an. Die Rüstung ihrer Figuren sieht nur sie, die DR sehen alle.
-4. **Natürliche 20 im Angriff, natürliche 1 in der Abwehr:** doppelter Schaden, und die Rüstung des Getroffenen verliert eine Stufe, sobald der Schaden angewendet ist. Zerbrochene Waffe und freier Gegenangriff stehen als Hinweis im Protokoll.
+4. **Natürliche 20 im Angriff, natürliche 1 in der Abwehr:** doppelter Schaden, und die Rüstung des Getroffenen verliert eine Stufe, sobald der Schaden angewendet ist. Der freie Gegenangriff steht als Hinweis im Protokoll.
+5. **Natürliche 1 im Angriff eines Spielercharakters:** Die Waffe zerbricht. Hebt ein Omen den Patzer auf oder ist der neue Wurf besser, ist sie wieder ganz. Bei verdeckten Würfen der SL bleibt sie heil.
 
 Solange der Schaden nicht angewendet ist, stehen unter dem letzten Angriff:
 
 - **🛡 Schild opfern:** Der Schild ist weg, der Treffer richtet keinen Schaden an.
-- **✨ Omen:** höchster Schaden, neu würfeln, 1W6 Schaden weniger, Krit oder Patzer aufheben, DR −4. Es erscheinen nur die Möglichkeiten, die gerade etwas bringen. Omen gehen auch auf misslungene Proben und Kräfte (neu würfeln).
+- **✨ Omen:** höchster Schaden, neu würfeln, 1W6 Schaden weniger, Krit oder Patzer aufheben, DR −4. Es erscheinen nur die Möglichkeiten, die gerade etwas bringen. Omen gehen auch auf Proben und Kräfte (neu würfeln oder DR −4).
+- **🎁 Gaben:** mehr Schaden oder nur 1 Schaden, siehe [Charakterbögen](Charakterboegen.md#mörk-borg).
 
 **0 TP** (nur Spielercharaktere, automatisch; **↶ Zurücknehmen** macht es rückgängig):
 
@@ -294,6 +296,54 @@ Je Charakter höchstens eine Marke: **Inspiration** (D&D 5e) oder **Glücksmarke
 - **Einsetzen:** Am letzten eigenen W20-Wurf **🎵 Bardische Inspiration: +W6**. Der Server addiert den Würfel und bewertet den Wurf neu wie oben. Je Wurf geht entweder die Marke oder der Würfel.
 - **Verfällt** nach 10 Minuten Spielzeit oder mit der nächsten Rast; jeder hält höchstens einen. Die SL kann ihn in der Gruppe wieder nehmen.
 - **Nutzungen** kommen mit der langen Rast zurück, ab Bardenstufe 5 schon mit der kurzen.
+
+### Klassenmerkmale (D&D 5e)
+
+Wer was kann, steht in „Klasse & Stufe“ (auch mehrere Klassen: `Barbar 3 / Schurke 2`). Knöpfe stehen im Bogen unter **Klassenmerkmale** und, solange die Figur am Zug ist, im Reiter **Kampf**. Im Kampf gehen sie nur im eigenen Zug. Nutzungen zählt der gleichnamige Eintrag im Bogen; ohne solchen Eintrag zählt der Tisch selbst.
+
+- **🔥 Kampfrausch** (Bonusaktion, nicht in schwerer Rüstung): 10 Runden lang +2 Schaden (ab Stufe 9 +3, ab 16 +4) bei Nahkampfangriffen mit Stärke, Resistenz gegen Hieb, Stich und Wucht, Vorteil auf Proben und Rettungswürfe mit Stärke. Beendet Konzentration. Endet von selbst: am eigenen Zugende, wenn seit dem letzten weder angegriffen noch Schaden genommen wurde (ab Stufe 15 nicht mehr; der Zug, in dem er beginnt, zählt immer), bei 0 TP, mit dem Kampf oder der nächsten Rast. Dass im Kampfrausch niemand zaubert, achtet der Tisch.
+- **🗡 Hinterhältiger Angriff:** Knopf am eigenen Treffer mit Finesse- oder Fernkampfwaffe, einmal je Zug. Der Server prüft: Vorteil, oder ohne Nachteil ein handlungsfähiger Gegner des Ziels direkt daneben. Würfel nach Schurkenstufe, bei kritischem Treffer doppelt.
+- **✨ Göttliches Niederstrecken:** Knopf am eigenen Nahkampftreffer, je Treffer einmal. Verbraucht den gewählten Zauberplatz: 2W8 gleißend, +1W8 je Grad über 1 (höchstens 5W8), +1W8 gegen Untote und Unholde (Feld „Volk“ bzw. Art im Bogen des Ziels).
+- **Zusammen anwenden:** Beides steht mit eigenen Würfeln am Angriff. Der Schadensknopf der SL zeigt die Summe, Resistenzen zählen je Schadensart. Ist der Schaden schon angewendet, erst im Protokoll zurücknehmen. Spieler verstärken nur im Zug des Angriffs, die SL darf nachtragen.
+- **✋ Handauflegen** (Aktion): Betrag eintippen, **Heilen**; Ziel ist die ausgewählte Spielerfigur oder verbündete Figur direkt daneben, sonst man selbst. **Gift heilen** kostet 5 aus dem Vorrat (5 je Paladinstufe). Wirkt nicht an Untoten und Konstrukten.
+- **💨 Durchatmen** (Bonusaktion): heilt 1W10 + Kämpferstufe. **⚡ Tatendrang** (ab Stufe 2): im eigenen Zug noch eine volle Aktion.
+
+**Kampfstile** wählt man im selben Abschnitt des Bogens, sobald die Klasse einen hat:
+
+| Kampfstil               | Wirkung                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Bogenschießen           | +2 auf Angriffe mit Fernkampfwaffen                                                                         |
+| Verteidigung            | +1 RK in Rüstung (bei automatischer RK)                                                                     |
+| Duellieren              | +2 Schaden mit einer Einhandwaffe; ob die andere Hand frei ist, achtet der Tisch                            |
+| Kampf mit großen Waffen | 1 und 2 auf den Waffenwürfeln einmal neu, zweihändig (vielseitig: wenn der Bogen den großen Würfel würfelt) |
+| Schutz                  | mit Schild: Knopf am Treffer gegen Verbündete direkt daneben; Reaktion, der Angriff bekommt Nachteil        |
+| Kampf mit zwei Waffen   | Attributsbonus auch beim Schaden der zweiten Waffe                                                          |
+
+Wer zwei leichte Nahkampfwaffen trägt, hat dafür den Angriff **„… (BA)“** als Bonusaktion.
+
+### Merkmale der Zauberwirkenden (D&D 5e)
+
+Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vorrat zählt der gleichnamige Eintrag im Bogen (**Zauberpunkte**, **Ki**, **Göttliche Macht fokussieren**, **Arkane Erholung**); fehlt er, legt ihn der erste Einsatz oder der Stufenaufstieg an. Rasten füllen ihn auf.
+
+- **Mönch:** „Waffenloser Schlag“ mit Kampfkunstwürfel steht bei den Schnellwürfen, dazu „… (BA)“ als Bonusaktion. Für 1 Ki und die Bonusaktion: **Schlaghagel** (nach einem Angriff; zwei Schläge auf ein oder zwei ausgewählte Ziele), **Geduldige Verteidigung** (ausweichen), **Schritt des Windes** (Spurt oder Lösen). Ab Stufe 5 steht **✊ Betäubender Schlag** am eigenen Nahkampftreffer: 1 Ki, Rettungswurf auf Konstitution oder für den ganzen nächsten Zug des Ziels betäubt.
+- **☀ Untote vertreiben** (Kleriker ab 2) und **Unheilige vertreiben** (Paladin ab 3 mit Eid der Hingabe): Aktion. Alle sichtbaren Untoten (Paladin: auch Unholde) in 9 m würfeln auf Weisheit; wer scheitert, ist 1 Minute **vertrieben**, bis er Schaden nimmt. Ab Klerikerstufe 5 vergehen schwache Untote sofort (Herausforderungsgrad aus dem Monsterbogen). Vorteil gegen Vertreiben im Bogen des Untoten zählt mit.
+- **Zauberpunkte** (Zauberer ab 2): **Umwandeln** macht aus einem Zauberplatz Punkte oder aus Punkten einen verbrauchten Platz (Grad 1–5 für 2, 3, 5, 6, 7 Punkte), Bonusaktion.
+- **Metamagie** (ab 3): die Arten im Bogen wählen. Vor dem Zauber antippen, dann wirken; bezahlt wird erst, wenn der Zauber gewirkt ist.
+
+| Metamagie    | Punkte   | Wirkung                                                                                 |
+| ------------ | -------- | --------------------------------------------------------------------------------------- |
+| Behutsam     | 1        | Verbündete unter den Zielen bestehen den Rettungswurf (so viele wie der CH-Modifikator) |
+| Weitreichend | 1        | doppelte Reichweite, Berührung 9 m                                                      |
+| Verlängert   | 1        | doppelte Dauer ab 1 Minute                                                              |
+| Gesteigert   | 3        | das zuerst gewählte Ziel würfelt mit Nachteil                                           |
+| Beschleunigt | 2        | Bonusaktion statt Aktion                                                                |
+| Subtil       | 1        | kein Gegenzauber möglich                                                                |
+| Zwilling     | Grad (1) | zwei Ziele auswählen, der Zauber trifft beide                                           |
+| Verstärkt    | 1        | Knopf am Schaden im Protokoll: niedrige Würfel neu, solange er nicht angewendet ist     |
+
+- **Arkane Erholung** (Magier): im Bogen außerhalb des Kampfs verbrauchte Plätze antippen und **Zurückholen**, zusammen höchstens halb so viele Grade wie die Magierstufe (aufgerundet).
+
+Darauf achtet der Tisch: nur ein Zaubertrick neben einem beschleunigten Zauber, Kampfkunst mit Mönchswaffen, Plätze über das Höchste hinaus.
 
 ## Todesrettungswürfe (D&D 5e)
 
@@ -328,8 +378,17 @@ Gilt für **Spielercharaktere** mit Shadowdark-Bogen; setzt die SL den Zustand *
 - Bei **0 TP** ist die Figur **bewusstlos** und **im Sterben**. Am Ende ihres nächsten Zugs würfelt der Server die Uhr: `1W4` + KO-Modifikator, mindestens 1 Runde.
 - An jedem weiteren Zugende läuft eine Runde ab, dazu fällt ein `W20`: **natürliche 20** = wieder wach mit 1 TP. Bei 0 Runden ist sie **tot**.
 - **Außerhalb des Kampfs** treibt der Knopf **Sterbeuhr würfeln** bzw. **Eine Runde vergeht** (Protokoll, Sprecher = der Charakter) die Uhr weiter.
-- **Schaden im Liegen** kostet eine Runde; eine stabile Figur stirbt wieder. **Heilung** über 0 weckt sie.
+- **Schaden im Liegen** kostet eine Runde; eine stabile Figur stirbt wieder. **Heilung** über 0 weckt sie sofort, auch von Hand an Figur oder Bogen eingetragen.
 - **Stabilisieren:** Wer direkt daneben steht, sieht **„Name“ stabilisieren** im Protokoll und im Kampf-Reiter: Intelligenz gegen **SG 15**. Gelingt es, steht die Uhr still, die Figur bleibt bewusstlos. Eine Glücksmarke hilft beim misslungenen Versuch. Ohne Figur auf der Karte entfällt die Prüfung des Abstands.
+
+## Konzentration (Shadowdark)
+
+Zauber mit **◎** halten nur, solange die Zauberprobe gelingt (Attribut + Bonus gegen **SG 10 + Stufe**).
+
+- **Zu Beginn jedes eigenen Zugs** im Kampf würfelt der Server die Probe von selbst, ebenso **bei Schaden**.
+- **Misslungen:** Der Zauber endet samt seinen Wirkungen, ist aber nicht verloren und lässt sich neu wirken. Eine Glücksmarke hilft bis zum nächsten eigenen Zug.
+- **Freiwillig beenden:** Zustand **konzentriert** abnehmen. Außerhalb des Kampfs würfelt niemand je Runde.
+- Proben versteckter NSC und verdeckt gewirkter NSC-Zauber sieht nur die SL.
 
 ## Schadensarten und Resistenzen (D&D 5e)
 

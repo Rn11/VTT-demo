@@ -1,18 +1,25 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import type { Region, RegionEffect } from '@vtt/shared';
+import { plateTargets, type Region, type RegionEffect, type Scene } from '@vtt/shared';
+import { targetSpot } from '../../lib/levers';
 
-/** Farbe je Wirkung: Gelände erdig, Falle rot, Teleport violett, Öffnung grau, Ton blau. */
+/** Farbe je Wirkung: Gelände erdig, Falle rot, Platte golden, Teleport violett, Öffnung grau, Erhöhung grün, Ton blau. */
 export const REGION_COLORS: Record<RegionEffect, number> = {
   difficult: 0xb08a4e,
   trap: 0xc0392b,
+  plate: 0xd9a441,
   teleport: 0x8b6cd8,
   opening: 0x9fb4c0,
+  ledge: 0x6fa37a,
   sound: 0x4a90c2,
 };
 const FILL_ALPHA = 0.1;
 const SELECTED_FILL_ALPHA = 0.22;
 /** Schraffur-Abstand für schwieriges Gelände (Kartenpixel je Rasterfeld). */
 const HATCH_PER_CELL = 4;
+/** Kreis um ein verbundenes Ding (Anteil eines Felds). */
+const LINK_DOT = 0.15;
+
+type Point = { x: number; y: number };
 
 /**
  * Regionen auf der Karte: dezente Fläche mit Rand, schwieriges Gelände schraffiert.
@@ -26,20 +33,34 @@ export class RegionLayer {
     this.root.eventMode = 'none';
   }
 
-  sync(
-    regions: readonly Region[],
-    isGm: boolean,
-    selectedId: string | null,
-    gridSize: number,
-  ): void {
+  sync(scene: Scene, isGm: boolean, selectedId: string | null): void {
+    const { gridSize } = scene;
+    const regions = scene.regions ?? [];
+    const plate = isGm ? regions.find((r) => r.id === selectedId && r.effect === 'plate') : null;
+    const links = plate
+      ? plateTargets(scene, plate).flatMap((x) => targetSpot(scene, x) ?? [])
+      : [];
     const shown = isGm ? regions : regions.filter((r) => r.visible);
-    const key = `${isGm}|${selectedId}|${gridSize}|${shown
+    const key = `${isGm}|${selectedId}|${gridSize}|${JSON.stringify(links)}|${shown
       .map((r) => `${r.id}:${r.effect}:${r.visible}:${r.off}:${r.name}:${r.points.join(',')}`)
       .join(';')}`;
     if (key === this.key) return;
     this.key = key;
     for (const c of this.root.removeChildren()) c.destroy({ children: true });
     for (const r of shown) this.drawRegion(r, isGm, r.id === selectedId, gridSize);
+    const from = plate && targetSpot(scene, { kind: 'region', id: plate.id });
+    if (from) this.drawLinks(from, links, gridSize);
+  }
+
+  /** Linien von der gewählten Druckplatte zu allem, was sie schaltet (nur SL). */
+  private drawLinks(from: Point, links: readonly Point[], gridSize: number): void {
+    const g = new Graphics();
+    const line = { width: 2, color: REGION_COLORS.plate, alpha: 0.8 };
+    for (const to of links) {
+      g.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke(line);
+      g.circle(to.x, to.y, gridSize * LINK_DOT).stroke(line);
+    }
+    this.root.addChild(g);
   }
 
   private drawRegion(r: Region, isGm: boolean, selected: boolean, gridSize: number): void {

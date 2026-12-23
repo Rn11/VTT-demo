@@ -1,5 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { characterQuickRolls, type ActionCost, type ItemUse } from '@vtt/shared';
+import { withMeta } from '../lib/metamagic';
 import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
 import { useGame, type GameState } from '../lib/store';
@@ -7,6 +8,7 @@ import { attackTargets, targetNames } from '../lib/attack';
 import { t } from '../i18n';
 import { isOwn } from '../lib/ownTurn';
 import { AidButtons } from './AidButtons';
+import { ClassFeatures, hasClassFeatures } from './ClassFeatures';
 import { StabilizeButtons } from './DeathClock';
 import { DeathSaveButton, isDying } from './DeathSaveButton';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
@@ -36,7 +38,7 @@ export function TurnRolls() {
   // Ohne Recht „Frei würfeln“ bleibt nur der Todesrettungswurf.
   const rolls = mayRoll ? characterQuickRolls(turn.sheet) : [];
   const dying = isDying(turn.sheet);
-  if (!rolls.length && !dying) return null;
+  if (!rolls.length && !dying && !hasClassFeatures(turn.sheet)) return null;
   const roll = (
     expression: string,
     label: string,
@@ -46,17 +48,19 @@ export function TurnRolls() {
     cost?: ActionCost,
   ) => {
     if (!expression.trim()) return;
-    send({
-      type: 'dice.roll',
-      expression,
-      label,
-      hidden: turn.hidden,
-      as: speaker,
-      attack,
-      use,
-      concentration,
-      cost,
-    });
+    send(
+      withMeta({
+        type: 'dice.roll' as const,
+        expression,
+        label,
+        hidden: turn.hidden,
+        as: speaker,
+        attack,
+        use,
+        concentration,
+        cost,
+      }),
+    );
   };
   return (
     <div
@@ -68,6 +72,7 @@ export function TurnRolls() {
       {dying && <DeathSaveButton sheet={turn.sheet} />}
       <StabilizeButtons sheet={turn.sheet} />
       <AidButtons sheet={turn.sheet} />
+      <ClassFeatures c={turn.sheet} />
       <div className="quick-rolls">
         <QuickRollButtons
           rolls={rolls}

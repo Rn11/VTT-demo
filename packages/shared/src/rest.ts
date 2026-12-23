@@ -1,3 +1,4 @@
+import { mbGiftRule } from './mb-gifts';
 import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber } from './sheets';
 import { slotKey, spellSlots } from './uses';
@@ -9,6 +10,8 @@ import { openPreparation } from './prepare';
 import { MAGE_ARMOR_KEY, computeAc } from './armor';
 import { DEATH_TIMER_KEY } from './sd-dying';
 import { restSpell } from './sd-magic';
+import { RAGE_KEY, clearedRage } from './rage';
+import { hungerDays, restsHungry } from './hunger';
 import { BARDIC_KEY, bardicOnShortRest, clearedBardic } from './bardic';
 
 /**
@@ -165,19 +168,26 @@ function pactRefill(values: Values): Values {
  * Rast. Kurz: Kurzrast-Merkmale, Paktmagie. Lang: alle Nutzungen (außer Gegenständen, die bei
  * Morgendämmerung aufladen – recharge.ts) und Zauberplätze,
  * TP voll, temporäre TP weg, halbe Trefferwürfel zurück, Erschöpfung −1, Todesrettungen auf 0.
+ * Hungrig baut niemand Erschöpfung ab, in Shadowdark bringt die lange Rast dann gar nichts.
  */
 export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; values: Values } {
+  if (kind === 'long' && c.templateId === 'shadowdark' && restsHungry(c))
+    return { items: c.items, values: c.values };
   const items = c.items.map((it) =>
     it.usesMax !== null &&
     it.uses !== it.usesMax &&
     !dawnRecharge(it) &&
+    !mbGiftRule(c, it).consumable &&
     (kind === 'long' || refreshesOnShortRest(it) || bardicOnShortRest(c, it))
       ? { ...it, uses: it.usesMax }
       : it,
   );
   const dnd = HIT_DICE_TEMPLATES.has(c.templateId);
-  // Ein gehaltener Inspirationswürfel hält nur 10 Minuten.
-  const faded = c.values[BARDIC_KEY] ? clearedBardic : {};
+  // Ein gehaltener Inspirationswürfel hält nur 10 Minuten, der Kampfrausch eine.
+  const faded = {
+    ...(c.values[BARDIC_KEY] ? clearedBardic : {}),
+    ...(c.values[RAGE_KEY] ? clearedRage : {}),
+  };
   if (kind === 'short') {
     const pact = { ...(dnd ? pactRefill(c.values) : {}), ...faded };
     return { items, values: Object.keys(pact).length ? { ...c.values, ...pact } : c.values };
@@ -188,7 +198,8 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
   if (dnd) {
     Object.assign(values, regainHitDice(c));
     const ex = nonNeg(c.values['exhaustion']);
-    if (ex > 0) values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
+    if (ex > 0 && hungerDays(c.values) === 0)
+      values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
     if (nonNeg(c.values['deathSuccess'])) values['deathSuccess'] = 0;
     if (nonNeg(c.values['deathFail'])) values['deathFail'] = 0;
   }

@@ -11,8 +11,19 @@ import type { Character, SheetItem } from './types';
 export const PREP_ACTIVE_KEY = 'prepActive';
 /** Merker im Bogen: lange Rast (oder Aufstieg) erlaubt eine neue Vorbereitung. */
 export const PREP_OPEN_KEY = 'prepOpen';
+/** Merker im Bogen: kurze Rast gehalten, dabei darf ein Gegenstand untersucht werden (unidentified.ts). */
+export const STUDY_KEY = 'studyReady';
+/** Merker im Bogen: Tage ohne Essen und letzter Spieltag mit abgerechneter Mahlzeit (meals.ts). */
+export const HUNGER_KEY = 'hungerDays';
+export const MEAL_DAY_KEY = 'mealDay';
 /** Diese Werte setzt nur der Server bzw. die Spielleitung. */
-export const PREP_KEYS: readonly string[] = [PREP_ACTIVE_KEY, PREP_OPEN_KEY];
+export const PREP_KEYS: readonly string[] = [
+  PREP_ACTIVE_KEY,
+  PREP_OPEN_KEY,
+  STUDY_KEY,
+  HUNGER_KEY,
+  MEAL_DAY_KEY,
+];
 
 type Sheet = Pick<Character, 'values'>;
 

@@ -52,6 +52,7 @@ export interface PowerNote {
 
 const HOUR = 3600;
 const LOSS_DIE = 2;
+const BLOCKED = { armor: 'mbPowerArmor', hands: 'mbPowerHands', spent: 'mbPowerSpent' } as const;
 
 interface Settled {
   outcome: CheckOutcome;
@@ -111,7 +112,7 @@ export function castPower(
   const it = findMbPower(c, msg.item);
   if (!it) throw new ActionError('notFound', { what: 'spell' });
   const block = mbPowerBlock(c);
-  if (block) throw new ActionError(block === 'armor' ? 'mbPowerArmor' : 'mbPowerSpent');
+  if (block) throw new ActionError(BLOCKED[block]);
   const payAction = ctx.planAction(msg.as);
   const roll = rollDice(applyAdvantage(mbTest(c, 'presence'), msg.advantage ?? 'normal'), ctx.rng);
   const hidden = Boolean(msg.hidden);

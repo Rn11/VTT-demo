@@ -20,6 +20,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { Icon } from './Icon';
+import { Unidentified } from './Unidentified';
 import { NumField } from './NumField';
 import { confirmDelete } from './ui';
 
@@ -132,6 +133,7 @@ function WareRow({ shop, ware }: { shop: Shop; ware: ShopWare }) {
           ×
         </button>
       </span>
+      <Unidentified goods={ware} at={{ in: 'shop', shopId: shop.id, itemId: ware.id }} />
     </li>
   );
 }

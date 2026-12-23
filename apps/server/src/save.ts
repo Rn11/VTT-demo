@@ -1,4 +1,5 @@
 import {
+  type Advantage,
   type Combat,
   type DamageType,
   type Message,
@@ -49,6 +50,9 @@ export interface CastRequest extends SaveEffect {
   damage?: string;
   damageType?: DamageType;
   buff?: BuffKey;
+  /** Metamagie: Ziel mit Nachteil, Ziele ohne Wurf. */
+  hampered?: string;
+  spared?: readonly string[];
 }
 
 const notFound = (what: 'token' | 'message'): never => {
@@ -102,8 +106,10 @@ export function castSpell(
     return {
       tokenId: t.id,
       name: t.name,
-      outcome: 'pending',
+      outcome: req.spared?.includes(t.id) ? 'success' : 'pending',
       roll: null,
+      ...(req.spared?.includes(t.id) ? { spared: true } : {}),
+      ...(req.hampered === t.id ? { mode: 'disadvantage' as const } : {}),
       ...(secret ? { secret: true } : {}),
       ...(req.damage ? defenseField(ctx.db, ctx.advId, t, req.damageType) : {}),
     };
@@ -130,6 +136,10 @@ export function buffTargets(ctx: SaveCtx, ids: readonly string[]): string[] {
     return t.id;
   });
 }
+
+/** Vorteil der Lage mit dem des Ziels verrechnen (Vorteil und Nachteil heben sich auf). */
+const saveMode = (adv: boolean, own: SaveTarget['mode']): Advantage =>
+  !adv ? (own ?? 'normal') : own === 'disadvantage' ? 'normal' : 'advantage';
 
 /** Darf der Betrachter für diese Figur würfeln? SL immer, Spieler nur für eigene Figuren. */
 function mayRoll(ctx: SaveCtx, tokenId: string): boolean {
@@ -195,7 +205,7 @@ export function rollSaves(
     // Segnen/Verderben ±1W4, Verlangsamen −2 auf GE, Hast Vorteil auf GE.
     const adv = dodge || buffSaveAdvantage(tok?.buffs, save.ability);
     const roll = rollDice(
-      saveExpression(c ?? null, save.ability, adv ? 'advantage' : 'normal') +
+      saveExpression(c ?? null, save.ability, saveMode(adv, x.mode)) +
         buffSaveTerm(tok?.buffs, save.ability) +
         auraSaveTerm(ctx, x.tokenId),
       rng,

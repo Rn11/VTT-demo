@@ -4,10 +4,16 @@ import {
   bardicDie,
   checkOutcome,
   clearedBardic,
+  clearedRage,
   damagedTargets,
   fieldNumber,
   holdsLuck,
   luckOf,
+  mbEased,
+  mbGiftsWith,
+  mbMayEase,
+  mbRescues,
+  spendMbGift,
   rerollD20,
   type AttackRider,
   type Character,
@@ -27,7 +33,7 @@ import { announceRefocus, requireRefocus, type FocusNote } from './concentration
 import type { ConditionCtx } from './conditions';
 import type { Db } from './db';
 import { resettleDeath, type DeathNote } from './deathsave';
-import type { AttemptNote } from './attempt';
+import type { AttemptNote, ChestTrapCtx } from './attempt';
 import { resettleDoor } from './doors';
 import type { CastNote, recast } from './sdMagic';
 import type { PowerNote, retryPower } from './mbPower';
@@ -86,7 +92,8 @@ export function luckHolder(
   if (!id) return null;
   const sheetId = getOne(db, 'tokens', toToken, id, advId)?.characterId ?? id;
   const c = getOne(db, 'characters', toCharacter, sheetId, advId);
-  return c?.ownerPlayerId && (holdsLuck(c) || bardicDie(c)) ? c : null;
+  const holds = c && (holdsLuck(c) || bardicDie(c) || mbGiftsWith(c, 'succeed').length > 0);
+  return c?.ownerPlayerId && holds ? c : null;
 }
 
 /**
@@ -214,7 +221,12 @@ export function withReroll({ reroll: _old, ...m }: Message, reroll: string[]): M
 export function withoutNewLuck(c: Character, sent: Character['values']): Character['values'] {
   const kind = luckOf(c.templateId);
   // Omen führt der Spieler selbst (Rast würfelt sie neu).
-  const own = [kind === 'omens' ? null : kind, ...Object.keys(clearedBardic)];
+  const own = [
+    kind === 'omens' ? null : kind,
+    ...Object.keys(clearedBardic),
+    // Kampfrausch beginnt nur über `feature.use` (Bonusaktion, Nutzung).
+    ...Object.keys(clearedRage),
+  ];
   return Object.fromEntries(Object.entries(sent).filter(([k, v]) => !v || !own.includes(k)));
 }
 
@@ -260,6 +272,8 @@ export interface LuckCtx extends ConditionCtx {
   ) => ReturnType<typeof retryPower>;
   /** Stabilisieren neu bewerten. */
   aid: (targetSheetId: string, total: number) => CheckOutcome;
+  /** Eingebaute Falle der Truhe, die der neue Wurf öffnet. */
+  springChest: ChestTrapCtx['springChest'];
 }
 
 const gone = (): never => {
@@ -271,6 +285,10 @@ interface RollRequest {
   characterId: string;
   /** Bardische Inspiration addieren statt neu würfeln. */
   bardic?: boolean | undefined;
+  /** Omen: DR −4 statt eines neuen Wurfs. */
+  ease?: boolean | undefined;
+  /** Gabe (Mörk Borg), mit der die Probe von selbst gelingt. */
+  gift?: string | undefined;
 }
 
 /** Wurf mit Angebot für diesen Bogen laden: sichtbar, eigener Bogen, noch offen. */
@@ -300,15 +318,16 @@ export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
   const note = offer.note ?? gone();
   // Per Gegenzauber unterbrochen: da gibt es nichts mehr zu treffen.
   if (msg.reactions?.countered?.ok) gone();
-  const change = changeWith(sheet, !!req.bardic, rng);
+  const change = changeWith(sheet, msg, req, rng);
   if (!change) throw new ActionError('luckNone');
-  if (note.held && !note.held[req.bardic ? 'bardic' : 'luck']) throw new ActionError('rerollLate');
+  if (!req.gift && note.held && !note.held[req.bardic ? 'bardic' : 'luck'])
+    throw new ActionError('rerollLate');
   const again = (roll: RollResult | null | undefined): RollResult =>
     (roll && change.apply(roll)) ?? gone();
   const open = withReroll(msg, Object.keys(without(notes, sheet.id)));
   const done = () => {
     saveNotes(db, msg.id, without(notes, sheet.id));
-    payLuck(ctx, sheet.id, change.use);
+    payLuck(ctx, sheet.id, change.use, req.gift);
   };
   if (msg.check) rerollCheck(ctx, open, sheet.id, note, again, done);
   else if (note.focus) rerollFocus(ctx, open, sheet, note.focus, note.undo, again, done);
@@ -321,30 +340,47 @@ export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
 /** Womit der Bogen den Wurf ändert; null = hält nichts Passendes. */
 function changeWith(
   c: Character,
-  bardic: boolean,
+  m: Message,
+  { bardic, ease, gift }: RollRequest,
   rng: Rng,
 ): { use: LuckUse; apply: (roll: RollResult) => RollResult | null } | null {
+  if (gift !== undefined) {
+    if (!mbRescues(c, m).some((it) => it.name === gift)) throw new ActionError('mbGiftGone');
+    // Die Würfel bleiben liegen, das Ergebnis gilt als Erfolg (rerollCheck).
+    return { use: 'gift', apply: (roll) => ({ ...roll, luck: 'gift' }) };
+  }
   if (bardic) {
     const die = bardicDie(c);
     return die && { use: 'bardic', apply: (roll) => addBardic(roll, die, rng) };
   }
   const kind = holdsLuck(c) ? luckOf(c.templateId) : null;
+  if (kind === 'omens' && ease) {
+    if (!mbMayEase(c, m)) throw new ActionError('mbOmenGone');
+    return { use: kind, apply: mbEased };
+  }
   return kind && { use: kind, apply: (roll) => rerollD20(roll, kind, rng) };
 }
 
 /** Bogenwerte nach dem Einsatz: Omen zählen herunter, alles andere ist weg. */
-function paid(c: Character, use: LuckUse): Character['values'] {
+function paid(c: Character, use: Exclude<LuckUse, 'gift'>): Character['values'] {
   if (use === 'bardic') return clearedBardic;
   return { [use]: use === 'omens' ? (fieldNumber(c.values.omens) ?? 1) - 1 : false };
 }
 
 /** Marke abbuchen (Bogen frisch gelesen: Zurückgenommenes kann ihn geändert haben). */
-function payLuck({ db, rooms, advId }: LuckCtx, id: string, use: LuckUse): void {
+function payLuck({ db, rooms, advId }: LuckCtx, id: string, use: LuckUse, gift = ''): void {
   const c = getOne(db, 'characters', toCharacter, id, advId);
   if (!c) return;
-  const values = { ...c.values, ...paid(c, use) };
-  db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), id);
-  rooms.broadcastEntity(advId, 'character', { ...c, values });
+  const next =
+    use === 'gift'
+      ? { ...c, items: spendMbGift(c.items, gift) }
+      : { ...c, values: { ...c.values, ...paid(c, use) } };
+  db.prepare('UPDATE characters SET data = ?, items = ? WHERE id = ?').run(
+    JSON.stringify(next.values),
+    JSON.stringify(next.items),
+    id,
+  );
+  rooms.broadcastEntity(advId, 'character', next);
 }
 
 type Again = (roll: RollResult | null | undefined) => RollResult;
@@ -366,6 +402,7 @@ function rerollCheck(
   const outcome =
     spell?.outcome ??
     force?.outcome ??
+    (roll.luck === 'gift' ? 'success' : null) ??
     (door
       ? resettleDoor(ctx, door, roll.total, check.dc)
       : aid

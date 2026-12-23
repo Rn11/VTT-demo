@@ -118,6 +118,7 @@ export type MapTool =
   | 'door'
   | 'region-rect'
   | 'region-poly'
+  | 'plate-link'
   | 'pin'
   | 'loot'
   | 'prop'

@@ -59,7 +59,7 @@ Alle Texte und Tabellen sind **selbst geschrieben** (inoffiziell, keine Verlagst
   4. **Ausrüstung**: Behälter, Werkzeug, Kurioses, Waffe, Rüstung. Wie gut Waffe und Rüstung sein dürfen, hängt an der Klasse; mit einer Schriftrolle höchstens W6 und Stufe 1.
   5. **Übersicht** → **Charakter erstellen**. TP (Klassenwürfel + Zähigkeit, mindestens 1), Omen, Silber, Proviant und Kräfte würfelt der Server; das Ergebnis steht im Protokoll (bei NSC nur für die SL).
 
-Der Bogen ist sofort spielbereit: Omen, Omen-Würfel, Kräfte übrig, Rüstungsstufe und Schild sind gesetzt, Waffen und Kräfte haben ihre Knöpfe. Gaben mit Zahlenwirkung setzt ihr selbst um.
+Der Bogen ist sofort spielbereit: Omen, Omen-Würfel, Kräfte übrig, Rüstungsstufe und Schild sind gesetzt, Waffen und Kräfte haben ihre Knöpfe. Gaben, die sich rechnen lassen, haben Knöpfe ([Gaben](#mörk-borg)); den Rest spielt ihr aus.
 Klassen, Listen und Texte sind **selbst geschrieben** (inoffiziell); nicht mit Ockult Örtmästare Games oder Stockholm Kartell verbunden.
 
 ### Geführt erstellen (Call of Cthulhu und Delta Green)
@@ -216,17 +216,34 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 - **Ausrüstung**: Waffe, Rüstung, Rüstungsstufe (0–3), Schild, Ausrüstung, Schriftrollen & Kräfte
 - **Als Gegner** (nur für Figuren der SL nötig): Moral, DR, um zu treffen, DR der Abwehr (leer = 12)
 
-**Waffen:** Das Feld **Waffe** („Flegel W8“) ergibt Angriff und Schaden. Weitere Waffen kommen ins Inventar: Wurf eintragen und Nahkampf (Stärke) oder Fernkampf (Präsenz) wählen. Ablauf siehe [Kampf](Kampf.md#angriffe-in-mörk-borg).
+**Waffen:** Das Feld **Waffe** („Flegel W8“) ergibt Angriff und Schaden. Weitere Waffen kommen ins Inventar: Wurf eintragen und Nahkampf (Stärke) oder Fernkampf (Präsenz) wählen. Ablauf siehe [Kampf](Kampf.md#angriffe-in-mörk-borg). Zerbricht eine Waffe, sinkt ihre Anzahl um eins; im Feld **Waffe** steht dann ein `✗` davor. Wer sie repariert, erhöht die Anzahl bzw. löscht das Zeichen.
+
+**Zweihänder** erkennt der Bogen an Name oder Notiz („Zweihänder“, „beide Hände“, „two-handed“). Solange der Haken **in den Händen** sitzt, wirken keine Kräfte. Wer damit angreift, hat ihn danach wieder in den Händen. Ein Zweihänder nur im Feld **Waffe** gilt immer als gezogen; zum Wegstecken gehört er ins Inventar.
+
+**Last:** Über dem Inventar steht, wie viel die Figur trägt. Stärke + 8 Dinge gehen, darüber werden Stärke, Gewandtheit, Nahkampf und Abwehr um 2 schwerer; mehr als das Doppelte trägt niemand (nur Hinweis). Kleinkram stapelt sich: 20 Pfeile, 4 Fackeln oder 4 Rationen zählen als ein Ding. Sack, Rucksack, Kiepe sowie getragene Rüstung zählen nicht, Esel und Schubkarre nehmen zehn Dinge ab, der Treue Knappe acht.
 
 **Rüstung:** Stufe 1, 2, 3 zieht W2, W4, W6 vom Schaden ab. Ohne Stufe liest der Bogen sie aus dem Text („Kette −W4“). Ab Stufe 2 wird die Abwehr um 2 schwerer und Gewandtheitsproben um 2 bzw. 4.
 
-**Kräfte:** Eintrag unter den Fähigkeiten mit dem Haken **Kraft (Schriftrolle)**; der Knopf würfelt `W20` + Präsenz gegen DR 12 und verbraucht eine Kraft des Tages. In mittlerer und schwerer Rüstung geht es nicht.
+**Kräfte:** Eintrag unter den Fähigkeiten mit dem Haken **Kraft (Schriftrolle)**; der Knopf würfelt `W20` + Präsenz gegen DR 12 und verbraucht eine Kraft des Tages. In mittlerer und schwerer Rüstung oder mit einem Zweihänder in den Händen geht es nicht.
 
 - **Gelungen:** Der Wirkungswurf folgt von selbst, die natürliche 20 verdoppelt die Würfel.
 - **Misslungen:** 1W2 TP weg und eine Stunde Spielzeit benommen. Natürliche 1 oder ein weiterer Fehlschlag, solange man benommen ist: **Katastrophe** aus einer eigenen Tabelle (W10), was sie bedeutet, setzt die SL um.
-- **Omen** auf die misslungene Probe würfelt neu und nimmt die Folgen zurück.
+- **Omen** auf die misslungene Probe würfelt neu und nimmt die Folgen zurück. **DR −4** (zählt als +4 auf den Wurf) erscheint, wenn es den Fehlschlag rettet, bei verdeckter DR und bei Würfen ohne DR immer. Das gilt für jede Probe, nicht nur für Kräfte.
+
+**Gaben** der Klassen, erkannt am Namen des Eintrags:
+
+| Gabe                                                       | Wirkung                                                                                                                 |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Der gerissene Strick, Schweigegelübde, Haltung bewahren    | Knopf an der misslungenen Probe (Stärke/Gewandtheit, Präsenz, Präsenz/Zähigkeit): gelingt. Ob es passt, sagt der Tisch. |
+| Aus dem Rücken, Krötenschleim                              | Knopf am eigenen Treffer: 1W6 Schaden mehr, einmal je Angriff                                                           |
+| Dicke Haut                                                 | Knopf am erlittenen Treffer: nur 1 Schaden; mit dem nächsten Kampf wieder da (ebenso Blutrausch, sonst nur Text)        |
+| Glas mit Grabmaden, Namenlose Wurst, Bitterwurz, Wundsalbe | **Anwenden** im Bogen: heilt dich oder den ausgewählten Gefährten daneben. Eine Nacht füllt den Vorrat nicht auf.       |
+| Brandbibel                                                 | **Anwenden** im Kampf: nächster Moralwurf jedes Gegners mit 2 weniger                                                   |
+| Seuchenfest, Treuer Knappe                                 | wirken von selbst (keine Entzündung, mehr Last)                                                                         |
 
 **Rast:** kurz heilt 1W4, lang 1W6 TP. Nach der langen Rast gibt es neue Kräfte (Präsenz + 1W4) und, wenn alle Omen verbraucht sind, neue Omen. Ein von Hand angelegter Bogen hat erst danach Kräfte (die geführte Erstellung würfelt sie gleich), sonst **Kräfte übrig** von Hand eintragen. Mit entzündeter Wunde heilt nichts, die Nacht kostet 1W6 TP.
+
+**Verbessern** (nur die SL, nach dem Abenteuer): **📈 Verbessern** in der Charakterliste für alle lebenden Spielercharaktere oder im Bogen für einen. Der Server würfelt 6W10 gegen die höchsten TP (mindestens so viel: +1W6) und je Fähigkeit 1W6: Bis +1 misslingt nur die 1, darüber muss der Wurf den Wert erreichen; sonst sinkt sie um 1. Dazu ein Fund: nichts, 3W10 Silber oder eine Schriftrolle, die gleich im Bogen steht. Zurücknehmen geht nur von Hand.
 
 ### Eigene Vorlagen
 
@@ -285,6 +302,8 @@ Ist nichts mehr übrig, ist der Knopf gesperrt (Hinweis beim Überfahren); Anzah
 - Unter den Zauberplätzen je Würfelgröße ein Knopf **🎲 W10 ausgeben (2/3 übrig)**. Der **Server** würfelt W10 + KO-Modifikator (mindestens 0) und heilt bis zum TP-Maximum; das Protokoll zeigt Wurf und Heilung. Gesperrt bei vollen TP oder ohne übrige Würfel. Gedacht für die kurze Rast, aber nicht erzwungen.
 - **Lange Rast:** gibt die Hälfte aller Trefferwürfel zurück (mindestens 1, große zuerst), senkt **Erschöpfung (0–6)** um 1 und setzt die Todesrettungen auf 0.
 - Ausgegebene Würfel speichert der Bogen je Größe (`hdSpent10` …); alte Bögen starten voll, ohne Migration.
+
+- **Hunger:** Zählt die Spielleitung Vorräte, steht hier, seit wie vielen Tagen der Charakter nichts gegessen hat. **Essen** nimmt eine Ration aus dem Bogen oder dem Gruppeninventar. Solange er hungert, senkt die lange Rast keine Erschöpfung. [Folgen je System](Spielleitung.md#vorräte-und-hunger).
 
 ##### Erschöpfung wirkt automatisch
 
@@ -358,6 +377,16 @@ Gegenstände aus dem [Kompendium](Kompendium.md) bringen ihre Magie mit; eigene 
 - **Zauberangriff und Zauber-SG** (Zauberstab des Kriegsmagiers, Robe des Erzmagiers): zählen bei allen Zaubern des Bogens mit, auch wenn der SG von Hand eingetragen ist.
 - **Ladungen:** stehen neben der Anzahl (übrig / höchstens). **−** setzt den Gegenstand ein und zieht die Kosten ab (Stab des Feuers: 3 je Feuerball), **↺** füllt auf, 🌅 heißt: lädt bei Morgendämmerung der [Spielzeit](Spielleitung.md) von selbst. Würfeln und **Wirken** verbrauchen Ladungen ebenso.
 - **Rettungswurf mit eigenem SG** (Zauberstab der Feuerbälle: SG 15): Zeile mit **Wirken** wie bei Zaubern. Leeres SG-Feld = Zauber-SG des Trägers.
+
+### Unerkannte Gegenstände
+
+Die Spielleitung gibt Magisches mit Decknamen aus. Spieler sehen dann nur diesen und die Beschreibung dazu, markiert mit **❔ unerkannt**; Name, Text, Ladungen und Boni kennt nur der Server.
+
+- **Verdecken (SL):** **❔ Verdecken** unter dem Gegenstand, im Bogen, in Beute, Belohnung, Gruppeninventar und Laden. Der Deckname ist vorgeschlagen („Langschwert +1“ → „Langschwert“). Danach steht dort „Eigentlich: …“ mit **Erkannt** und **Deckname ändern**.
+- **Solange unerkannt:** Waffen und Rüstungen taugen wie gewöhnliche, der Bonus zählt noch nicht. Einstimmen, Ladungen und Zauber gehen nicht. Spieler dürfen notieren, anlegen, weitergeben und ablegen, aber nicht umbenennen. Unerkanntes stapelt nicht.
+- **Erkennen (D&D 5e):** Wer „Identifizieren“ im Bogen hat, bekommt am Gegenstand **Identifizieren** (kostet einen Zauberplatz) und **Als Ritual** (11 Minuten, kein Platz). Nach einer kurzen Rast bestimmt **Rast nutzen** einen Gegenstand, auch ohne Zauber. Das geht auch für Gegenstände anderer Spielercharaktere und der Gruppe.
+- **In allen Systemen:** Die SL klickt auf **Erkannt**. Das Protokoll nennt Decknamen und Gegenstand, bei NSC nur verdeckt, im Laden gar nicht.
+- Händler kaufen Unerkanntes nur, wenn sie genau dieses Stück führen. Sichert ein Spieler seinen Charakter als Datei, geht nur der Deckname mit.
 
 ## Zusatzfelder
 

@@ -35,18 +35,20 @@ import type { Db } from './db';
 import { newId } from './db';
 import { rollDying } from './wounds';
 import { tickDying } from './sdDying';
+import { mbFightStart } from './mbGifts';
 import { mbTurnEnd } from './mbBroken';
 import { endBouts, tickBouts } from './madness';
+import { elapseRage, rageTurnEnd, rageTurnStart } from './classFeatures';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { expireInitiative, lapseOffers, offerReroll } from './reroll';
-import { combatantSheet, setEconomy, spendFor } from './economy';
+import { combatantSheet, setEconomy, spendFor, unsneaked } from './economy';
 import { standardAction } from './standard';
-import { maneuver, releaseAll } from './maneuver';
+import { maneuver, releaseAll, type Push } from './maneuver';
 import { sweepClouds } from './wind';
 import { ageAreas, driftAreas, endCombatAreas } from './areas';
-import { endConcentration, endConcentrationFor, endReadied } from './concentration';
+import { endConcentration, endConcentrationFor, endReadied, focusTurn } from './concentration';
 import { casterKeyOf, combatBuffCasters, endFreeBuffs, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
 import { monsterTurnStart, useLair, useLegendary } from './legendary';
@@ -63,6 +65,8 @@ export interface CombatCtx {
   post: (m: NewMessage, asGm?: boolean) => Message | undefined;
   /** Zugende: Zauberflächen auslösen; liefert den Kampfstand danach. */
   endTurnAreas: (combat: Combat) => Combat;
+  /** Figur weggestoßen: Fallen, Gruben und Kanten am neuen Platz (liest den gespeicherten Kampf). */
+  pushed: (push: Push) => void;
   /** Fällige Verstärkung setzen; liefert den Kampfstand danach. */
   reinforce: (combat: Combat, round: number) => Combat;
 }
@@ -140,7 +144,7 @@ function passTurn(
   );
   const expired: Expired[] = [];
   const acting: Combatant[] = [];
-  const combatants = combat.combatants.map((c) => {
+  const combatants = combat.combatants.map(unsneaked).map((c) => {
     const ended = leaving.has(c.id) ? endTurn(c) : c;
     // Verschobene Züge gelten nur in ihrer Runde.
     const left = c.delayed && (wraps || leaving.has(c.id)) ? undelayed(ended) : ended;
@@ -311,7 +315,9 @@ const patch = (combat: Combat, id: string, fn: (c: Combatant) => Combatant): Com
 const rng = (sides: number) => randomInt(1, sides + 1);
 
 function conditionCtx(ctx: CombatCtx): ConditionCtx {
-  return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => ctx.post(m) };
+  // Verdecktes meldet die SL: Wer den Zug beendet, läse eigene verdeckte Einträge mit.
+  const post = (m: NewMessage) => ctx.post(m, m.hidden);
+  return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post };
 }
 
 /** Abgelaufene Effekte melden und ihre Zustände von den Figuren nehmen. */
@@ -489,6 +495,31 @@ function logDelay(ctx: CombatCtx, unit: readonly Combatant[]): void {
   });
 }
 
+/** Zugbeginn der Handelnden: Dauerwirkungen altern, dann Zauberproben zum Halten (Shadowdark). */
+function startActing(ctx: CombatCtx, acting: readonly Combatant[]): void {
+  const cc = conditionCtx(ctx);
+  for (const c of acting) tickCasterBuffs(ctx, c);
+  // Je Wirker einmal, auch wenn mehrere seiner Figuren am Zug sind.
+  const casters = new Map<string, Combatant[]>();
+  for (const c of acting) {
+    const as = c.characterId ?? c.tokenId;
+    const key = as && casterKeyOf(cc, as);
+    if (key) casters.set(key, [...(casters.get(key) ?? []), c]);
+  }
+  for (const [key, own] of casters) {
+    // Verlorene Konzentration lässt sich nur bis zum nächsten eigenen Zug retten.
+    lapseOffers(cc, ['focus'], key);
+    // Gelöschte Figuren bleiben im Kampfeintrag stehen: dann gilt der Bogen.
+    const figure = own.find(
+      (c) => c.tokenId && getOne(ctx.db, 'tokens', toToken, c.tokenId, cc.advId),
+    );
+    // Im Kampf verdeckt: Auch die Probe verriete, wer am Zug ist.
+    const secret = own.every((c) => ctx.rooms.combatantSecret(cc.advId, c));
+    const post = (m: NewMessage) => cc.post({ ...m, hidden: true });
+    focusTurn(secret ? { ...cc, post } : cc, figure?.tokenId ?? key, rng);
+  }
+}
+
 /** Zugwechsel speichern und alles auslösen, was am Zugbeginn hängt. */
 function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: number): void {
   const { acting, expired } = advanced;
@@ -496,12 +527,8 @@ function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: nu
   const next = monsterTurnStart(ctx, advanced.combat, acting, rng);
   save(ctx, next);
   announceExpired(ctx, next, expired);
-  for (const c of acting) tickCasterBuffs(ctx, c);
-  // Verlorene Konzentration lässt sich nur bis zum nächsten eigenen Zug retten.
-  for (const c of acting) {
-    const as = c.characterId ?? c.tokenId;
-    if (as) lapseOffers(conditionCtx(ctx), ['focus'], casterKeyOf(conditionCtx(ctx), as));
-  }
+  startActing(ctx, acting);
+  for (const c of acting) rageTurnStart(conditionCtx(ctx), c.characterId ?? c.tokenId);
   if (next.round > round) tickIdleAreas(ctx, next);
   // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
   const started = new Set(acting.map((c) => c.id));
@@ -515,13 +542,14 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
 
   switch (msg.type) {
     case 'combat.start': {
+      if (!combat.active) mbFightStart(conditionCtx(ctx), combat);
       const combatants = combat.combatants.map(undelayed);
       const started: Combat = { ...combat, combatants, active: true, round: 0, currentId: null };
       const { combat: next, expired, acting } = advance(started);
       save(ctx, { ...next, round: 1 });
       expireInitiative({ db: ctx.db, rooms: ctx.rooms }, ctx.adv.id);
       announceExpired(ctx, next, expired);
-      for (const c of acting) tickCasterBuffs(ctx, c);
+      startActing(ctx, acting);
       return;
     }
     case 'combat.end': {
@@ -541,6 +569,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
       endCombatSummons(conditionCtx(ctx));
       endBouts(conditionCtx(ctx));
+      elapseRage(conditionCtx(ctx));
       for (const castId of endCombatAreas(conditionCtx(ctx)))
         endConcentrationFor(conditionCtx(ctx), castId, 'expired');
       // Abgelaufene Runden zählen als Spielzeit (6 s je Runde).
@@ -569,6 +598,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const all = [...combat.combatants, ...added];
       const list = combat.groupNpcs ? groupAlike(ctx, all, new Set(added.map((c) => c.id))) : all;
       save(ctx, { ...combat, combatants: sortCombatants(list) });
+      if (combat.active) mbFightStart(conditionCtx(ctx), { combatants: added });
       return;
     }
     case 'combat.update': {
@@ -610,8 +640,9 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       rollDying(conditionCtx(ctx), combat, rng);
       tickDying(conditionCtx(ctx), combat, rng);
       mbTurnEnd(conditionCtx(ctx), combat, rng);
-      // Verdecktes meldet die SL: Wer den Zug beendet, läse eigene verdeckte Einträge mit.
-      tickBouts({ ...conditionCtx(ctx), post: (m) => ctx.post(m, m.hidden) }, combat);
+      for (const c of turnMembers(combat))
+        rageTurnEnd(conditionCtx(ctx), c.characterId ?? c.tokenId);
+      tickBouts(conditionCtx(ctx), combat);
       const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
       // Beginnt gleich eine Runde, trifft vorher fällige Verstärkung ein; sie handelt erst in ihr.
       const { round } = advanceFrom(combat, afterSaves, fallen).combat;
@@ -690,7 +721,12 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
           what: 'combatant',
         });
       if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
-      save(ctx, maneuver(ctx, combat, cur, msg));
+      const pushes: Push[] = [];
+      save(
+        ctx,
+        maneuver(ctx, combat, cur, msg, (p) => pushes.push(p)),
+      );
+      pushes.forEach(ctx.pushed);
       return;
     }
     case 'combat.economy': {

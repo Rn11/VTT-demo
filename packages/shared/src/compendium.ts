@@ -460,7 +460,7 @@ const QTY_MAX = 99_999;
 export function addEntryToItems(items: readonly SheetItem[], e: CompendiumEntry): SheetItem[] {
   const add = entryToSheetItem(e);
   const same = items.findIndex(
-    (i) => i.kind === 'item' && add.kind === 'item' && i.name === add.name,
+    (i) => i.kind === 'item' && add.kind === 'item' && i.name === add.name && !i.secret,
   );
   return same >= 0
     ? items.map((i, j) => (j === same ? { ...i, qty: Math.min(i.qty + 1, QTY_MAX) } : i))

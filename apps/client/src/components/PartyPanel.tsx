@@ -26,6 +26,7 @@ import { ItemOffers } from './ItemOffers';
 import { Shops } from './Shops';
 import { statsText } from '../lib/itemText';
 import { AidFor } from './AidButtons';
+import { Unidentified } from './Unidentified';
 import { ConditionChip } from './ConditionChip';
 
 /** Gruppenübersicht (#91): Spielerbögen auf einen Blick, Gruppenkasse, Gruppeninventar. */
@@ -168,11 +169,12 @@ function MemberCard({ r, c, isGm, bards, helpers }: MemberProps) {
           </span>
         </div>
       )}
-      {(r.conditions.length > 0 || r.exhaustion > 0) && (
+      {(r.conditions.length > 0 || r.exhaustion > 0 || r.hunger > 0) && (
         <div className="party-conds">
           {r.conditions.map((c) => (
             <ConditionChip key={c} condition={c} />
           ))}
+          {r.hunger > 0 && <span className="chip">{t('hunger', { n: r.hunger })}</span>}
           {r.exhaustion > 0 && (
             <span className="chip">{t('partyExhaustion', { n: r.exhaustion })}</span>
           )}
@@ -336,13 +338,14 @@ function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
             type="button"
             className="secondary small"
             aria-label={`${it.name}: ${t('partyMore')}`}
-            disabled={it.qty >= PARTY_QTY_MAX || hasCharges(it.stats)}
+            disabled={it.qty >= PARTY_QTY_MAX || !!it.stats?.secret || hasCharges(it.stats)}
             onClick={() => setQty(it.qty + 1)}
           >
             +
           </button>
         )}
       </div>
+      {!spectator && <Unidentified goods={it} at={{ in: 'party', itemId: it.id }} />}
       {!spectator && (
         <div className="row">
           {movers.length > 0 && (

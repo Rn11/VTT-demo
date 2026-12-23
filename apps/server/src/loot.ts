@@ -11,6 +11,7 @@ import {
 } from '@vtt/shared';
 import type { SceneCtx } from './attempt';
 import { newId } from './db';
+import { checkDice } from './regions';
 import { getOne, toScene } from './repo';
 import { ActionError, checkQuickRolls, type NewMessage } from './actions';
 import {
@@ -49,7 +50,8 @@ export const swapPile = (loot: readonly LootPile[], pile: LootPile): LootPile[] 
 
 /** Würfe an Gegenständen müssen gültig sein, sonst nimmt der Bogen sie später nicht. */
 export function checkStats(label: string, stats: PartyItem['stats']): void {
-  if (stats?.roll) checkQuickRolls([{ label, expression: stats.roll }]);
+  for (const roll of [stats?.roll, stats?.secret?.real?.stats?.roll])
+    if (roll) checkQuickRolls([{ label, expression: roll }]);
 }
 
 function savePile(ctx: PartyCtx, s: Scene, input: SaveMessage['pile']): void {
@@ -58,6 +60,7 @@ function savePile(ctx: PartyCtx, s: Scene, input: SaveMessage['pile']): void {
   // Zwischendurch genommen: veralteter Inhalt würde Beute verdoppeln.
   if (known && input.rev !== known.rev) throw new ActionError('lootChanged');
   if (!known && s.loot.length >= LOOT_MAX) throw new ActionError('tooManyLoot');
+  if (input.trap?.damage) checkDice(input.trap.damage);
   const seen = new Set<string>();
   const items = input.items.map((it): PartyItem => {
     const id = it.id && !seen.has(it.id) ? it.id : newId();

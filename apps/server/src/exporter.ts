@@ -78,7 +78,6 @@ import {
   calendarDataSchema,
   PLAYER_RIGHTS,
   normalizeRights,
-  lootSchema,
   pinSchema,
   type Region,
   type RegionInput,
@@ -115,6 +114,7 @@ import {
   exportCharacter,
   exportDoor,
   exportDrawing,
+  exportLoot,
   exportRegion,
   exportToken,
   exportWall,
@@ -152,7 +152,11 @@ export const exportSchema = z.object({
     activeSceneId: idS.nullable(),
     /** Spielzeit (ältere Exporte ohne). */
     time: z
-      .object({ seconds: z.number().int().min(0).max(MAX_GAME_SECONDS), shown: z.boolean() })
+      .object({
+        seconds: z.number().int().min(0).max(MAX_GAME_SECONDS),
+        shown: z.boolean(),
+        meals: z.literal(true).optional(),
+      })
       .optional(),
     /** Kalender samt Einträgen (ältere Exporte ohne). */
     calendar: calendarDataSchema.optional(),
@@ -238,7 +242,7 @@ export const exportSchema = z.object({
           .max(PINS_MAX)
           .optional(),
         areas: areasExport,
-        loot: z.array(lootSchema).max(LOOT_MAX).optional(),
+        loot: z.array(exportLoot).max(LOOT_MAX).optional(),
         props: z.array(propSchema).max(PROPS_MAX).optional(),
         lights: z.array(lightSchema).max(SCENE_LIGHTS_MAX).optional(),
         level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
@@ -429,11 +433,12 @@ function importRegions(
   regions: readonly ImportedRegion[],
   allIds: RegionIds,
   remap: (old: string | null) => string | null,
+  leverOf: (kind: LeverKind, old: string) => string | undefined,
 ): Region[] {
   const ids = allIds.get(sceneId)!;
   const target = (old: string): string | null =>
     ids.get(old) ?? [...allIds.values()].find((m) => m.has(old))?.get(old) ?? null;
-  return regions.map((r) => ({
+  return remapLevers(regions, leverOf).map((r) => ({
     ...r,
     id: ids.get(r.id)!,
     targetId: r.targetId ? target(r.targetId) : null,
@@ -859,7 +864,7 @@ export function insertAdventure(
             concentration: null,
           })),
         ),
-        JSON.stringify(importRegions(s.id, s.regions ?? [], regionIds, remap)),
+        JSON.stringify(importRegions(s.id, s.regions ?? [], regionIds, remap, idIn)),
         JSON.stringify(
           (s.pins ?? []).map((pin) => ({
             ...pin,

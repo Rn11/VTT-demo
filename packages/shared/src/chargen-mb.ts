@@ -279,10 +279,10 @@ export function rollMorkBorg(c: MbChoice, rng: Rng): MbRolled {
 /** Zufälliger Name (nur Server). */
 export const rollMbName = (rng: Rng): string => MB_NAMES[rng(MB_NAMES.length) - 1]!;
 
-const entryOf = (kind: 'i' | 's', key: string): CompendiumEntry =>
+export const mbEntryOf = (kind: 'i' | 's', key: string): CompendiumEntry =>
   SYSTEM_ENTRIES.find((e) => e.id === `mb-${kind}-${key}`)!;
 
-function entryItem(e: CompendiumEntry, qty: number, lang: Lang): SheetItem {
+export function mbEntryItem(e: CompendiumEntry, qty: number, lang: Lang): SheetItem {
   const local = localizeEntry(e, lang);
   const it = entryToSheetItem({ ...local, name: lang === 'en' ? e.nameEn : e.name });
   // Doppelter Fund: Die Zeile zählt die Anwendungen aller Stücke.
@@ -347,10 +347,10 @@ export function buildMorkBorg(r: MbRolled, lang: Lang = 'de'): MbBuilt {
   return {
     values,
     items: [
-      entryItem(entryOf('i', MB_WEAPONS[r.weapon]!.key), 1, lang),
-      ...[...gear].map(([key, n]) => entryItem(entryOf('i', key), n, lang)),
+      mbEntryItem(mbEntryOf('i', MB_WEAPONS[r.weapon]!.key), 1, lang),
+      ...[...gear].map(([key, n]) => mbEntryItem(mbEntryOf('i', key), n, lang)),
       ...(gift ? [giftItem(gift, lang)] : []),
-      ...r.powers.map((key) => entryItem(entryOf('s', key), 1, lang)),
+      ...r.powers.map((key) => mbEntryItem(mbEntryOf('s', key), 1, lang)),
     ],
   };
 }

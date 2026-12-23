@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { hpDelta, type DamageType, type HpChange, type Token } from '@vtt/shared';
+import { hpDelta, type DamagePart, type DamageType, type HpChange, type Token } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { actorId } from '../lib/rights';
 import { useGame, type GameState } from '../lib/store';
@@ -37,15 +37,26 @@ export function applyHp(
   damageType?: DamageType,
   /** Zauber im Protokoll, dessen Schaden das ist. */
   source?: string,
+  /** Weiterer Schaden anderer Art aus demselben Treffer. */
+  extra: readonly DamagePart[] = [],
 ): void {
-  const delta = hpDelta(amount, change);
-  if (!ids.length || delta === 0) return;
+  const [first, ...rest] = [{ amount, ...(damageType ? { damageType } : {}) }, ...extra]
+    .map((x) => ({ ...x, amount: hpDelta(x.amount, change) }))
+    .filter((x) => x.amount !== 0);
+  if (!ids.length || !first) return;
+  const from = source ? { source } : {};
+  if (first.amount > 0) {
+    const delta = rest.reduce((sum, x) => sum + x.amount, first.amount);
+    send({ type: 'token.hpDelta', ids, delta, ...from });
+    return;
+  }
   send({
     type: 'token.hpDelta',
     ids,
-    delta,
-    ...(damageType && delta < 0 ? { damageType } : {}),
-    ...(source ? { source } : {}),
+    delta: first.amount,
+    ...(first.damageType ? { damageType: first.damageType } : {}),
+    ...from,
+    ...(rest.length ? { extra: rest.map((x) => ({ ...x, amount: -x.amount })) } : {}),
   });
 }
 
@@ -56,6 +67,7 @@ export function HpButtons({
   compact = false,
   damageType,
   source,
+  extra = [],
 }: {
   ids: string[];
   amount: number | null;
@@ -64,8 +76,11 @@ export function HpButtons({
   damageType?: DamageType;
   /** Nachricht im Protokoll, aus der der Schaden stammt. */
   source?: string;
+  /** Weiterer Schaden anderer Art; der Knopf zeigt die Summe. */
+  extra?: readonly DamagePart[];
 }) {
   const ok = ids.length > 0 && amount !== null && amount > 0;
+  const shown = extra.reduce((sum, x) => sum + x.amount, amount ?? 0);
   return (
     <span className="hp-buttons" role="group" aria-label={t('hpApply')}>
       {CHANGES.map(({ change, label, hint, sign }) => (
@@ -77,9 +92,9 @@ export function HpButtons({
           aria-label={compact ? t(hint, { n: String(ids.length) }) : undefined}
           disabled={!ok}
           data-testid={`hp-${change}`}
-          onClick={() => ok && applyHp(ids, amount, change, damageType, source)}
+          onClick={() => ok && applyHp(ids, amount, change, damageType, source, extra)}
         >
-          {compact ? (change === 'half' ? `½ ${amount}` : `${sign}${amount}`) : t(label)}
+          {compact ? (change === 'half' ? `½ ${shown}` : `${sign}${shown}`) : t(label)}
         </button>
       ))}
     </span>

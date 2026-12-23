@@ -10,6 +10,7 @@ import {
   type CheckTarget,
   type Condition,
   type DoorDeed,
+  type LootPile,
   type Message,
   type Region,
   type Rng,
@@ -34,7 +35,12 @@ export interface SceneCtx {
   advId: string;
 }
 
-export interface AttemptCtx extends SceneCtx {
+export interface ChestTrapCtx extends SceneCtx {
+  /** Eingebaute Falle der Beute an dieser Figur auslösen. */
+  springChest(scene: Scene, pile: LootPile, t: Token): void;
+}
+
+export interface AttemptCtx extends ChestTrapCtx {
   viewer: Viewer;
   /** Szene, auf der der Spieler gerade ist. */
   activeSceneId: string | null;

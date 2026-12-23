@@ -11,6 +11,8 @@ export interface GameTime {
   seconds: number;
   /** Für Spieler sichtbar? */
   shown: boolean;
+  /** Jeder Tageswechsel kostet die Charaktere eine Ration (meals.ts); nur die SL sieht den Schalter. */
+  meals?: true;
 }
 
 export const MINUTE = 60;
@@ -48,6 +50,8 @@ export const timeMessages = [
   z.object({ type: z.literal('time.set'), seconds }),
   /** Für Spieler ein-/ausblenden, nur SL. */
   z.object({ type: z.literal('time.show'), shown: z.boolean() }),
+  /** Tageswechsel verbraucht Vorräte, nur SL. */
+  z.object({ type: z.literal('time.meals'), on: z.boolean() }),
 ] as const;
 
 /** Gespeicherten Wert lesen (fehlend/kaputt → Standard). */
@@ -57,6 +61,7 @@ export function normalizeGameTime(raw: unknown): GameTime {
   return {
     seconds: Number.isNaN(s) ? DEFAULT_GAME_TIME.seconds : clampGameSeconds(s),
     shown: r.shown === true,
+    ...(r.meals === true ? { meals: true as const } : {}),
   };
 }
 
@@ -96,7 +101,7 @@ export type DayPhase = 'night' | 'dawn' | 'day' | 'dusk';
 
 /** Spieler sehen die Uhr nur eingeblendet. */
 export function gameTimeForPlayer(t: GameTime): GameTime | null {
-  return t.shown ? t : null;
+  return t.shown ? { seconds: t.seconds, shown: true } : null;
 }
 
 /** Größte passende Einheit eines Schritts (für Protokoll und Anzeige). */

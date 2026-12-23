@@ -1,0 +1,352 @@
+import { z } from 'zod';
+import { expressionAdvantage, withAdvantage } from './advantage';
+import type { DamageType, Defense } from './damage';
+import type { RollResult } from './dice';
+import { creatureKind } from './creature-kind';
+import { parseClasses } from './levelup';
+import type { DndClassKey } from './levelup-data';
+import { RAGE_FED_KEY, rageMode, ragingValues } from './rage';
+import { fieldNumber } from './sheets';
+import type { Character, SheetItem } from './types';
+
+/**
+ * Klassenmerkmale im Kampf (D&D 5e, SRD 5.1): Kampfrausch, Hinterhältiger Angriff, Göttliches
+ * Niederstrecken, Handauflegen, Durchatmen, Tatendrang. Wer was kann, steht in „Klasse & Stufe“;
+ * Nutzungen zählt der passende Eintrag im Bogen (fehlt er, zählt der Tisch selbst).
+ * Ausführung: server/classFeatures.ts; Kampfstile: fighting-styles.ts.
+ */
+
+export const TURN_FEATURES = [
+  'rage',
+  'rageEnd',
+  'secondWind',
+  'actionSurge',
+  'layOnHands',
+  'cure',
+] as const;
+export type TurnFeature = (typeof TURN_FEATURES)[number];
+
+/** Merkmale, die einen Treffer verstärken. */
+export const STRIKE_FEATURES = ['sneak', 'smite'] as const;
+export type StrikeFeature = (typeof STRIKE_FEATURES)[number];
+
+type Sheet = Pick<Character, 'templateId' | 'values'>;
+
+/** Stufe in einer Klasse laut Bogen, 0 = keine. */
+export const classLevel = (c: Sheet, key: DndClassKey): number =>
+  c.templateId === 'dnd5e'
+    ? parseClasses(String(c.values['class'] ?? '')).reduce(
+        (n, p) => (p.key === key ? n + p.level : n),
+        0,
+      )
+    : 0;
+
+// ---- Nutzungen im Bogen ----
+
+type Counted = 'rage' | 'secondWind' | 'actionSurge' | 'layOnHands';
+
+const NAMES: Record<Counted | 'sneak', RegExp> = {
+  rage: /^(kampfrausch|rage)\b/i,
+  secondWind: /^(durchatmen|zweiter wind|second wind)\b/i,
+  actionSurge: /^(tatendrang|action surge)\b/i,
+  layOnHands: /^(handauflegen|lay on hands)\b/i,
+  sneak: /^(hinterhältiger angriff|sneak attack)\b/i,
+};
+
+const isCounted = (it: SheetItem, f: Counted): boolean =>
+  NAMES[f].test(it.name) && it.usesMax !== null;
+
+/** Übrige Nutzungen (Handauflegen: Vorrat); null = Bogen zählt keine. */
+export function featureUses(c: Pick<Character, 'items'>, f: Counted): number | null {
+  const it = c.items.find((x) => isCounted(x, f));
+  return it ? (it.uses ?? 0) : null;
+}
+
+export function spendFeature(items: readonly SheetItem[], f: Counted, n = 1): SheetItem[] {
+  const at = items.findIndex((x) => isCounted(x, f));
+  return items.map((it, i) => (i === at ? { ...it, uses: Math.max(0, (it.uses ?? 0) - n) } : it));
+}
+
+// ---- Kampfrausch ----
+
+/** Ab dieser Stufe endet der Kampfrausch nicht mehr von selbst vor der Zeit. */
+const PERSISTENT_RAGE_LEVEL = 15;
+
+export const raging = (c: Sheet | null | undefined): boolean =>
+  c?.templateId === 'dnd5e' && ragingValues(c.values);
+
+export const rageDamage = (level: number): number => (level >= 16 ? 4 : level >= 9 ? 3 : 2);
+
+const RAGE_USES: readonly (readonly [level: number, uses: number])[] = [
+  [17, 6],
+  [12, 5],
+  [6, 4],
+  [3, 3],
+  [1, 2],
+];
+
+/** Endet der Kampfrausch am Zugende, weil weder Angriff noch Schaden dazukam? */
+export const rageStarves = (c: Sheet): boolean =>
+  classLevel(c, 'barbarian') < PERSISTENT_RAGE_LEVEL && c.values[RAGE_FED_KEY] !== true;
+
+/** Vorteil des Kampfrauschs in einen fertigen Ausdruck einbauen. */
+export function ragedExpression(
+  expression: string,
+  values: Readonly<Record<string, unknown>> | undefined,
+  field: string | undefined,
+): string {
+  const mode = expressionAdvantage(expression);
+  const next = rageMode(mode, values, field);
+  return next === mode ? expression : withAdvantage(expression, next);
+}
+
+// ---- Waffen am Angriff ----
+
+/** Zusatz am Namen des Angriffs mit der zweiten Waffe (Bonusaktion, bonus action). */
+export const OFFHAND_SUFFIX = ' (BA)';
+
+/** Waffe im Inventar zum Namen eines Angriffs oder Schadenswurfs. */
+export function weaponByLabel(
+  items: readonly SheetItem[],
+  label: string | undefined,
+): SheetItem | null {
+  if (!label) return null;
+  const plain = label.trim().replace(/ ⚔$/, '');
+  const name = plain.endsWith(OFFHAND_SUFFIX) ? plain.slice(0, -OFFHAND_SUFFIX.length) : plain;
+  return (
+    items.find((it) => it.kind === 'item' && !!it.weapon && it.name === plain) ??
+    items.find((it) => it.kind === 'item' && !!it.weapon && it.name === name) ??
+    null
+  );
+}
+
+/** Zusatzschaden des Kampfrauschs für einen Nahkampfangriff mit Stärke („+2“), sonst leer. */
+export function rageTerm(c: Character | null, it: SheetItem | null, ranged: boolean): string {
+  if (!c || !it || ranged || it.weapon === 'dex' || !raging(c)) return '';
+  const score = (k: string) => fieldNumber(c.values[k]) ?? 10;
+  if (it.weapon === 'finesse' && score('dex') > score('str')) return '';
+  const level = classLevel(c, 'barbarian');
+  return level > 0 ? `+${rageDamage(level)}` : '';
+}
+
+// ---- Hinterhältiger Angriff, Göttliches Niederstrecken ----
+
+export const sneakDice = (level: number): number => Math.ceil(level / 2);
+export const canSneakWith = (it: SheetItem | null): boolean =>
+  it?.weapon === 'finesse' || it?.weapon === 'dex';
+
+export const SMITE_LEVEL = 2;
+const SMITE_DICE_MAX = 5;
+
+/** Würfel des Niederstreckens (W8): Grad + 1, höchstens 5; gegen Untote und Unholde einer mehr. */
+export const smiteDice = (slot: number, unholy: boolean): number =>
+  Math.min(SMITE_DICE_MAX, slot + 1) + (unholy ? 1 : 0);
+
+const kindOf = (c: Pick<Character, 'values'> | null | undefined) =>
+  creatureKind(String(c?.values['species'] ?? ''));
+export const isUnholy = (c: Pick<Character, 'values'> | null | undefined): boolean =>
+  ['undead', 'fiend'].includes(kindOf(c) ?? '');
+
+/** Was der Angreifer an diesem Angriff noch einsetzen kann (nur für ihn und die SL). */
+export interface AttackFeatures {
+  /** Bogen des Angreifers. */
+  as: string;
+  owner: string | null;
+  /** Würfel des Hinterhältigen Angriffs; fehlt = Bedingung nicht erfüllt. */
+  sneak?: number;
+  /** Hinterhältiger Angriff auch ohne Vorteil möglich: ein Gegner des Ziels steht daneben. */
+  flanked?: boolean;
+  smite?: boolean;
+  /** Betäubender Schlag (Mönch) noch möglich. */
+  stun?: boolean;
+  /** Verstärkter Zauber (Metamagie) noch möglich. */
+  empower?: boolean;
+  /** Kampfrunde und Zug des Angriffs (Zug nur für die SL); fehlt = außerhalb des Kampfs. */
+  round?: number;
+  turn?: string;
+  /** Im eigenen Zug angegriffen: Die Knöpfe verschwinden mit ihm. */
+  ownTurn?: boolean;
+}
+
+/** Eingesetztes Merkmal mit eigenem Schadenswurf. */
+export interface AttackExtra {
+  feature: StrikeFeature;
+  /** Würfel ohne Verdopplung (für den Wiederwurf). */
+  dice: string;
+  roll: RollResult;
+  damageType?: DamageType;
+  /** Verbrauchter Zauberplatz. */
+  slot?: number;
+  /** Abwehr des Ziels gegen diese Art (nur SL-Ansicht). */
+  defense?: Defense;
+}
+
+export interface DamagePart {
+  amount: number;
+  damageType?: DamageType;
+}
+
+/** Schaden eines Angriffs je Art, Gleiches zusammengefasst; der erste Teil ist nie 0. */
+export function damageParts(
+  base: DamagePart,
+  extras: readonly AttackExtra[] | undefined,
+): DamagePart[] {
+  const all = [
+    base,
+    ...(extras ?? []).map(({ roll, damageType }) => ({ amount: roll.total, damageType })),
+  ];
+  const parts = all.reduce<DamagePart[]>((out, { amount, damageType }) => {
+    const n = Math.max(0, amount);
+    const at = out.findIndex((x) => x.damageType === damageType);
+    if (at >= 0) return out.map((x, i) => (i === at ? { ...x, amount: x.amount + n } : x));
+    return [...out, { amount: n, ...(damageType ? { damageType } : {}) }];
+  }, []);
+  return parts.filter((x) => x.amount > 0);
+}
+
+// ---- Handauflegen, Durchatmen, Tatendrang ----
+
+export const LAY_PER_LEVEL = 5;
+/** Gift oder Krankheit heilen kostet so viel aus dem Vorrat. */
+export const CURE_COST = 5;
+export const SURGE_LEVEL = 2;
+const SECOND_SURGE_LEVEL = 17;
+
+/** Wirkt Handauflegen? Nicht an Untoten und Konstrukten. */
+export const canLayOn = (c: Pick<Character, 'values'> | null | undefined): boolean =>
+  !['undead', 'construct'].includes(kindOf(c) ?? '');
+
+/** Vorrat für Handauflegen: Eintrag im Bogen, sonst 5 je Stufe. */
+export const layPool = (c: Pick<Character, 'templateId' | 'values' | 'items'>): number =>
+  featureUses(c, 'layOnHands') ?? classLevel(c, 'paladin') * LAY_PER_LEVEL;
+
+/** Eintrag an die neue Stufe anpassen: Höchstzahl, Würfel und Zahlen im Namen. */
+function scaled(it: SheetItem, before: Sheet, after: Sheet): SheetItem {
+  const grow = (max: number, was: number): SheetItem => {
+    const gain = max - was;
+    // Von Hand geänderte Höchstzahlen bleiben.
+    if (gain <= 0 || it.usesMax !== was) return it;
+    return { ...it, usesMax: max, uses: (it.uses ?? 0) + gain };
+  };
+  const level = (key: DndClassKey): [number, number] => [
+    classLevel(after, key),
+    classLevel(before, key),
+  ];
+  if (NAMES.rage.test(it.name)) {
+    const [now, was] = level('barbarian');
+    const uses = (n: number) => RAGE_USES.find(([from]) => n >= from)?.[1] ?? 0;
+    const next = grow(uses(now), uses(was));
+    return now > was && was > 0
+      ? { ...next, name: next.name.replace(`+${rageDamage(was)}`, `+${rageDamage(now)}`) }
+      : next;
+  }
+  if (NAMES.layOnHands.test(it.name)) {
+    const [now, was] = level('paladin');
+    const next = grow(now * LAY_PER_LEVEL, was * LAY_PER_LEVEL);
+    return next === it
+      ? it
+      : { ...next, name: it.name.replace(/(vorrat|pool) \d+/i, `$1 ${now * LAY_PER_LEVEL}`) };
+  }
+  if (NAMES.actionSurge.test(it.name)) {
+    const [now, was] = level('fighter');
+    const uses = (n: number) => (n >= SECOND_SURGE_LEVEL ? 2 : n >= SURGE_LEVEL ? 1 : 0);
+    return grow(uses(now), uses(was));
+  }
+  if (NAMES.secondWind.test(it.name)) {
+    const [now, was] = level('fighter');
+    return it.roll === `1d10+${was}` ? { ...it, roll: `1d10+${now}` } : it;
+  }
+  if (NAMES.sneak.test(it.name)) {
+    const [now, was] = level('rogue');
+    if (it.roll !== `${sneakDice(was)}d6`) return it;
+    const name = it.name.replace(/\d+([wd])6/i, `${sneakDice(now)}$16`);
+    return { ...it, name, roll: `${sneakDice(now)}d6` };
+  }
+  return it;
+}
+
+/** Zählbare Merkmale, die mit einer Stufe neu dazukommen. */
+const NEW_FEATURES: readonly {
+  key: DndClassKey;
+  level: number;
+  feature: Counted;
+  name: readonly [string, string];
+  uses: (level: number) => number;
+}[] = [
+  {
+    key: 'barbarian',
+    level: 1,
+    feature: 'rage',
+    name: ['Kampfrausch (Bonusaktion, +2 Schaden, Resistenz)', 'Rage'],
+    uses: () => 2,
+  },
+  {
+    key: 'fighter',
+    level: 1,
+    feature: 'secondWind',
+    name: ['Durchatmen (Bonusaktion)', 'Second Wind'],
+    uses: () => 1,
+  },
+  {
+    key: 'fighter',
+    level: SURGE_LEVEL,
+    feature: 'actionSurge',
+    name: ['Tatendrang', 'Action Surge'],
+    uses: () => 1,
+  },
+  {
+    key: 'paladin',
+    level: 1,
+    feature: 'layOnHands',
+    name: ['Handauflegen (Heilungsvorrat 5)', 'Lay on Hands (pool 5)'],
+    uses: () => LAY_PER_LEVEL,
+  },
+];
+
+/** Bogeneinträge der Klassenmerkmale nach einem Stufenaufstieg. */
+export function levelFeatureItems(
+  items: readonly SheetItem[],
+  before: Sheet,
+  after: Sheet,
+  lang: 'de' | 'en',
+): SheetItem[] {
+  const kept = items.map((it) => (it.kind === 'ability' ? scaled(it, before, after) : it));
+  const added = NEW_FEATURES.filter(
+    (f) =>
+      classLevel(before, f.key) < f.level &&
+      classLevel(after, f.key) >= f.level &&
+      !items.some((it) => NAMES[f.feature].test(it.name)),
+  ).map((f): SheetItem => {
+    const uses = f.uses(classLevel(after, f.key));
+    return {
+      kind: 'ability',
+      name: f.name[lang === 'en' ? 1 : 0],
+      qty: 1,
+      note: '',
+      roll: f.feature === 'secondWind' ? '1d10+1' : '',
+      uses,
+      usesMax: uses,
+    };
+  });
+  return [...kept, ...added];
+}
+
+const id = z.string().min(1).max(64);
+
+export const classFeatureMessages = [
+  /** Klassenmerkmal einsetzen (Bogen `as`, Spieler nur eigene). `targetId`: Figur beim Handauflegen. */
+  z.object({
+    type: z.literal('feature.use'),
+    as: id,
+    feature: z.enum(TURN_FEATURES),
+    targetId: id.optional(),
+    amount: z.number().int().min(1).max(999).optional(),
+  }),
+  /** Treffer im Protokoll verstärken. `slot`: Zauberplatz fürs Niederstrecken. */
+  z.object({
+    type: z.literal('feature.strike'),
+    messageId: id,
+    feature: z.enum(STRIKE_FEATURES),
+    slot: z.number().int().min(1).max(9).optional(),
+  }),
+] as const;

@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Character, ClientMessage, Message, ServerMessage, Token } from '@vtt/shared';
+import {
+  turnMembers,
+  type Character,
+  type ClientMessage,
+  type Message,
+  type ServerMessage,
+  type Token,
+} from '@vtt/shared';
 import { getOne, toCharacter, toToken } from '../src/repo';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
@@ -234,6 +241,182 @@ describe('Shadowdark: Zauberprobe, Geheimes', () => {
       true,
     );
     expect(messages(again.bea).filter((m) => m.text.includes('Frostpfeil'))).toEqual([]);
+  });
+});
+
+describe('Shadowdark: Konzentration je Zug', () => {
+  type Setup = Awaited<ReturnType<typeof setup>>;
+  const FOCUS = 'Zwielichtmantel';
+  /** Kampf in der Reihenfolge der Einträge. */
+  const fight = (t: Setup, ...who: { id: string; token: string }[]) =>
+    t.run(t.g, {
+      type: 'combat.add',
+      entries: who.map((x, i) => ({
+        name: t.sheet(x.id).name,
+        tokenId: x.token,
+        characterId: x.id,
+        hidden: false,
+        initiative: 20 - i,
+      })),
+    });
+  const next = (t: Setup, c = t.g) => t.run(c, { type: 'combat.next' });
+  /** Kampfstand der SL. */
+  const combatOf = (t: Setup) => t.g.messages.findLast((m) => m.type === 'combat')!.state;
+  const focused = (t: Setup, id: string) => t.sheet(id).conditions.includes('concentrating');
+
+  it('Probe nur zu Beginn des eigenen Zugs; Fehlschlag beendet, sperrt aber nicht', async () => {
+    const t = await setup();
+    await fight(t, t.ada, t.bo);
+    await t.run(t.g, { type: 'combat.start' });
+    dice.push(15);
+    await t.cast(t.a, t.ada.id, FOCUS);
+    expect(keys((await next(t)).bea)).not.toContain('logFocusOk');
+    dice.push(9);
+    const ok = (await next(t)).bea;
+    expect(messages(ok).find((m) => m.i18n?.key === 'logFocusOk')).toMatchObject({
+      i18n: { params: { name: 'Ada', dc: 12 } },
+      roll: { total: 12 },
+    });
+    expect(focused(t, t.ada.id)).toBe(true);
+    await next(t);
+    dice.push(8);
+    expect(keys((await next(t)).bea)).toEqual(
+      expect.arrayContaining(['logFocusFail', 'logConcBroken']),
+    );
+    expect(focused(t, t.ada.id)).toBe(false);
+    expect(t.lost(t.ada.id, FOCUS)).toBeUndefined();
+    await next(t);
+    expect(keys((await next(t)).bea)).not.toContain('logFocusFail');
+  });
+
+  it('auch der erste Zug des Kampfs zählt', async () => {
+    const t = await setup();
+    dice.push(15);
+    await t.cast(t.a, t.ada.id, FOCUS);
+    await fight(t, t.ada, t.bo);
+    dice.push(9);
+    const started = await t.run(t.g, { type: 'combat.start' });
+    expect(keys(started.alex)).toContain('logFocusOk');
+  });
+
+  it('Gruppe aus zwei Figuren desselben Bogens: eine Probe', async () => {
+    const t = await setup();
+    dice.push(15);
+    await t.cast(t.g, t.npc.token, FOCUS);
+    await t.run(t.g, { type: 'combat.settings', groupNpcs: true });
+    await fight(t, t.npc, t.npc, t.bo);
+    dice.push(19, 19);
+    const started = await t.run(t.g, { type: 'combat.start' });
+    expect(turnMembers(combatOf(t)).length).toBe(2);
+    expect(keys(started.gm).filter((k) => k === 'logFocusOk')).toHaveLength(1);
+  });
+
+  it('Glücksmarke hält den Zauber doch', async () => {
+    const t = await setup();
+    await t.run(t.g, { type: 'character.update', id: t.ada.id, values: { luck: true } });
+    dice.push(15);
+    await t.cast(t.a, t.ada.id, FOCUS);
+    await fight(t, t.ada, t.bo);
+    dice.push(2);
+    const started = await t.run(t.g, { type: 'combat.start' });
+    expect(focused(t, t.ada.id)).toBe(false);
+    const failed = messages(started.alex).findLast((m) => m.reroll)!;
+    dice.push(18);
+    await t.run(t.a, { type: 'luck.spend', messageId: failed.id, characterId: t.ada.id });
+    expect(focused(t, t.ada.id)).toBe(true);
+  });
+
+  it('verdeckter Wirker: Wer den Zug davor beendet, liest nichts mit', async () => {
+    const t = await setup();
+    await t.run(t.g, { type: 'token.update', id: t.npc.token, hidden: true });
+    dice.push(15);
+    await t.cast(t.g, t.npc.token, FOCUS);
+    await fight(t, t.ada, t.npc);
+    await t.run(t.g, { type: 'combat.start' });
+    dice.push(2);
+    const r = await next(t, t.a);
+    expect(keys(r.gm)).toEqual(expect.arrayContaining(['logFocusFail', 'logConcBroken']));
+    expect(messages(r.alex)).toEqual([]);
+    expect(messages(r.bea)).toEqual([]);
+  });
+
+  it('nur im Kampf verdeckter NSC und gelöschte Figur', async () => {
+    const t = await setup();
+    for (const [c, x] of [
+      [t.g, t.npc],
+      [t.b, t.bo],
+    ] as const) {
+      dice.push(15);
+      await t.cast(c, x.id, FOCUS);
+    }
+    await fight(t, t.ada, t.npc, t.bo);
+    const npc = combatOf(t).combatants.find((c) => c.characterId === t.npc.id)!;
+    await t.run(t.g, { type: 'combat.update', id: npc.id, hidden: true });
+    await t.run(t.g, { type: 'combat.start' });
+    dice.push(2);
+    const hidden = await next(t, t.a);
+    expect(keys(hidden.gm)).toEqual(expect.arrayContaining(['logFocusFail', 'logConcBroken']));
+    expect(messages(hidden.alex)).toEqual([]);
+    await t.run(t.g, { type: 'token.delete', id: t.bo.token });
+    dice.push(18);
+    expect(keys((await next(t)).bea)).toContain('logFocusOk');
+  });
+
+  it('verdeckt gewirkter Zauber eines sichtbaren NSC verrät seinen SG nicht', async () => {
+    const t = await setup();
+    dice.push(15);
+    await t.cast(t.g, t.npc.token, FOCUS, { hidden: true });
+    await fight(t, t.ada, t.npc);
+    await t.run(t.g, { type: 'combat.start' });
+    dice.push(18);
+    const r = await next(t, t.a);
+    expect(keys(r.gm)).toContain('logFocusOk');
+    expect(messages(r.alex)).toEqual([]);
+  });
+});
+
+describe('Shadowdark: Heilung von Hand', () => {
+  it('am Bogen und an der Figur weckt sofort, auch wer stabil liegt', async () => {
+    const t = await setup();
+    await t.hit(t.ada.token, -5);
+    dice.push(2);
+    await t.run(t.a, { type: 'death.save', as: t.ada.id });
+    await t.run(t.a, { type: 'character.update', id: t.ada.id, values: { hp: 2 } });
+    expect(t.token(t.ada.token)).toMatchObject({ hp: 2, conditions: [] });
+    expect(t.sheet(t.ada.id).values['deathTimer']).toBe('');
+    await t.hit(t.ada.token, -2);
+    dice.push(12);
+    await t.run(t.b, { type: 'death.stabilize', as: t.bo.id, targetId: t.ada.token });
+    expect(t.token(t.ada.token).conditions).toEqual(['unconscious']);
+    await t.run(t.g, { type: 'token.update', id: t.ada.token, hp: 3 });
+    expect(t.sheet(t.ada.id)).toMatchObject({ conditions: [], values: { hp: 3 } });
+  });
+
+  it('zurückgenommen liegt die Figur wieder im Sterben', async () => {
+    const t = await setup();
+    await t.hit(t.ada.token, -5);
+    const healed = await t.run(t.g, { type: 'token.update', id: t.ada.token, hp: 3 });
+    await t.run(t.g, {
+      type: 'hp.undo',
+      messageId: messages(healed.gm).find((m) => m.hp)!.id,
+    });
+    expect(t.token(t.ada.token)).toMatchObject({ hp: 0 });
+    expect(t.sheet(t.ada.id).conditions).toEqual(expect.arrayContaining(['unconscious', 'dying']));
+  });
+
+  it('Tote bleiben tot, andere Änderungen wecken niemanden', async () => {
+    const t = await setup();
+    await t.run(t.g, { type: 'token.update', id: t.npc.token, conditions: ['dying'] });
+    await t.run(t.g, { type: 'token.update', id: t.npc.token, hp: 4 });
+    expect(t.token(t.npc.token).conditions).toEqual(['dying']);
+    await t.hit(t.ada.token, -5);
+    await t.run(t.g, {
+      type: 'token.update',
+      id: t.ada.token,
+      conditions: ['unconscious', 'dead'],
+    });
+    await t.run(t.g, { type: 'token.update', id: t.ada.token, hp: 3 });
+    expect(t.token(t.ada.token).conditions).toContain('dead');
   });
 });
 

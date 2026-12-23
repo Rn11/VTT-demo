@@ -769,4 +769,73 @@ Kürzel wie in Phase 7 und 8. Erst die Reste aus Phase 8, dann in Wellen (höchs
 
 Weiter bewusst nicht: wie in Phase 8, dazu Schrittgeräusche und animierte Bodenflächen (Effekte bleiben dezent).
 
+## Phase 10: Nach Version 1.0, Reste vom Spieltisch (2026-12-23)
+
+Grundlage sind die offenen Reste aus den Phasen 5 bis 9 und eine Durchsicht der Regel-Automatik im Code; der Abgleich mit anderen VTTs aus
+Phase 9 ist vom selben Tag und gilt weiter. Aufgenommen ist nur, was am Tisch fehlt oder Handarbeit macht. Größte Lücke: Klassenmerkmale
+in D&D 5e stehen bisher nur als Text oder einfacher Wurf im Bogen. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung, Effekte dezent.
+Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
+
+187. ✓ **[+] Klassenmerkmale im Kampf (D&D 5e):** Kampfrausch gibt Schaden, Resistenz und Vorteil und endet von selbst; Hinterhältiger Angriff
+     (einmal je Zug, Würfel nach Stufe, Server prüft die Bedingung) und Göttliches Niederstrecken (verbraucht den Zauberplatz) als Knopf am
+     Treffer; Handauflegen aus dem Vorrat; Durchatmen, Tatendrang und die Kampfstile wirken. (Foundry Midi-QOL) `AN` `BO`
+     Umgesetzt: Klasse und Stufe kommen aus dem Bogen, Kampfstil „Schutz“ als Reaktion, Stufenaufstieg passt Vorrat und Würfel an. Offen:
+     Zauberverbot im Kampfrausch, Rücksichtsloser Angriff, Brutaler kritischer Treffer, Verbessertes Niederstrecken.
+188. ✓ **[+] Kampf in Call of Cthulhu und Delta Green vervollständigen:** Manöver (Umwerfen, Entwaffnen, Festhalten) als vergleichende Probe,
+     Zielen für die nächste Runde, mehrere Schüsse und Feuerstöße mit Munition, in Deckung werfen. (offen aus #167) `AN` `KF`
+     Umgesetzt: dazu Losreißen und Nachladen; Entwaffnetes liegt als Beute auf der Karte, Magazin = Ladungen der Waffe. Offen: Sprühfeuer auf
+     mehrere Ziele, Zielstellen, Bereithalten von Prozentangriffen.
+189. ✓ **[+] Erste Hilfe und Behandlung:** Knopf am Verletzten: Erste Hilfe und Medizin stoppen in Call of Cthulhu das Sterben und heilen, in
+     Delta Green heilen sie, in D&D 5e stabilisieren Heilkunde-Probe oder Heilerausrüstung; dazu Behandlung und Realitätsprüfung bei Wahnsinn,
+     Gewöhnung in Delta Green. Nach #188. (offen aus #167, #183) `AN` `ZT`
+     Umgesetzt: Knöpfe in Gruppe, Protokoll und Kampf-Reiter; Forcieren, Glück und Inspiration gelten auch für die Hilfe. Offen: die Stunde bis
+     zur Medizin zählt nicht von selbst; Abwälzen auf eine Bindung ändert die Gewöhnung nicht nachträglich.
+190. ✓ **[+] Unerkannte Gegenstände:** SL gibt magische Beute mit Decknamen aus; Name, Text und Werte bleiben auf dem Server, bis sie erkannt ist
+     (SL, Zauber „Identifizieren“, kurze Rast); gilt auch in Bogen, Beute, Händler, Weitergabe und Protokoll.
+     (Foundry Unidentified Items) `SI` `GR`
+     Umgesetzt: „Identifizieren“ auch als Ritual, kurze Rast erkennt einen Gegenstand (D&D 5e), sonst die SL; Unerkanntes stapelt nicht und
+     wirkt wie gewöhnliche Ausrüstung. Zusatzwürfel einer verdeckten Waffe nimmt die SL selbst heraus.
+191. **[+] Stäbe mit mehreren Zaubern:** jeder Zauber eines Stabs bekommt eigenen Knopf und eigene Kosten in Ladungen; jeder Zauber aus dem
+     Kompendium lässt sich als Schriftrolle in den Bogen legen. Nach #187 und #190. (offen aus #173) `BO` `KO`
+192. ✓ **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
+     D&D 5e, Folgen je System); Jagen und Sammeln per Probe unterwegs; der Tagesmarsch zählt über mehrere Überlandkarten. Nach #190.
+     (offen aus #170, #177) `ZT` `GR`
+     Umgesetzt: Schalter 🍞 an der Spielzeit (Vorgabe aus), Hunger steht im Bogen und in der Gruppenübersicht, „Essen“ beendet ihn; ein
+     Jagdversuch je Reisetag. Zeitsprünge über 7 Tage zählen als Zwischenzeit. Offen: Mahlzeiten bei Uhr von Hand und Gruppenrast im Verlauf.
+193. ✓ **[+] Mörk Borg vervollständigen:** Verbessern nach dem Abenteuer, Zweihänder sperrt Kräfte, Waffenbruch, Tragkraft, leichtere freie Proben
+     durch Omen, Gaben der Klassen mit Wirkung, wo sie sich rechnen lässt. (offen aus #170, #181) `BO` `CH`
+194. ✓ **[+] Gruben, Mauern und Auslöser:** Wegstoßen in Gruben und Fallen, Sturz in offene Gruben ohne Stockwerk darunter und von Mauern und
+     Balkonen, Truhe mit eingebauter Falle, Druckplatte (Region löst Hebelziele aus). (offen aus #174, #175, #184) `RE` `KA` `FI`
+     Umgesetzt: Wegstoßen löst Fallen, Platten, Gruben und Kanten aus; Sturz auf den Grund offener Gruben; Region „Erhöhung“ mit Höhe,
+     von der stürzt, wer sie verlässt; eingebaute Falle an Beute (suchen, entschärfen, löst beim Öffnen aus); Region „Druckplatte“ mit
+     denselben Zielen wie ein Hebel. Offen: Ankunft per Treppe auf einer verborgenen Grube.
+195. ✓ **[+] Klassenmerkmale der Zauberwirkenden (D&D 5e):** Metamagie mit Zauberpunkten, Göttliche Macht (Untote vertreiben), Ki-Aktionen des
+     Mönchs, Arkane Erholung. Nach #187. (Foundry Midi-QOL) `AN` `KF`
+     Umgesetzt: Vorräte zählt der gleichnamige Bogeneintrag, neuer Zustand „vertrieben“, alle acht Metamagie-Arten. Offen: Leben bewahren,
+     Geheiligte Waffe, Erholung der Druiden, Merkmale der Stufe 20, Kampfkunst mit Mönchswaffen, Gegenzauber gegen den zweiten Wurf des Zwillings.
+196. **[+] Weitere Fertigkeiten der Ermittler:** Textzeilen „Name 40 %“ bekommen Haken, Steigerung, Forcieren und Glück wie die festen
+     Fertigkeiten; Altersfolgen in der Erstellung für Call of Cthulhu. (offen aus #146, #163) `WÜ` `BO` `CH`
+197. ✓ **[+] Shadowdark-Konzentration:** Probe zu Beginn jedes eigenen Zugs, Fehlschlag beendet den Zauber; von Hand eingetragene Heilung weckt
+     sofort. (offen aus #169) `KF`
+     Umgesetzt: Probe auch im ersten Zug des Kampfs, Glücksmarke hilft; ein misslungener Zauber bleibt wirkbar. Außerhalb des Kampfs und in
+     Erkundungsrunden würfelt niemand je Runde.
+198. **[+] Einstiegsabenteuer für Call of Cthulhu:** selbst geschriebener Kurzabend mit fertigen Ermittlern, Karten, Hinweisen als Handouts,
+     Stabilitätswürfen und Ablaufplan. Nach #188, #189 und #196. (offen aus #180) `EX`
+199. **[+] Version 1.1:** Durchgang aller fünf Systeme an Rechner und Handy, Funde beheben, Änderungsliste, Wiki. Als Letztes. `OB`
+
+### Parallel bauen (Phase 10)
+
+Kürzel wie in Phase 7 und 8. In Wellen (höchstens fünf Threads, kein Kürzel doppelt):
+
+1. #187, #190, #194, #197
+2. #188, #191, #192
+3. #189, #196
+4. #193, #195, #198
+5. #199
+
+Zurückgestellt, bis es am Tisch jemand vermisst: Bausteine spiegeln, Klang und Verzögerung am Hebel, Ziele in anderen Szenen, Kasse und
+Feilschen beim Händler, Handouts in einer Sprache, Verfolgungsjagden, Einstiegsabenteuer für die übrigen Systeme.
+
+Weiter bewusst nicht: wie in Phase 8 und 9.
+
 ## Später / offen

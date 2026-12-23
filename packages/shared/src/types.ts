@@ -49,6 +49,7 @@ import type { TokenBuff } from './buffs';
 import type { SpellArea } from './areas';
 import type { TokenSummon } from './summons';
 import type { CharacterForm } from './forms';
+import type { ItemSecret } from './sheet-item';
 import type { Explored } from './explored';
 import type { Below } from './openings';
 import type { SceneLevel } from './floors';
@@ -258,6 +259,7 @@ export const CONDITIONS = [
   'hidden',
   'flying',
   'dying',
+  'turned',
 ] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
@@ -386,6 +388,8 @@ export interface SheetItem {
   alwaysPrepared?: boolean;
   /** Shadowdark: Zauberprobe misslungen, Zauber weg bis zur langen Rast bzw. Buße. */
   lost?: LostSpell;
+  /** Unerkannt: Was hier steht, ist der Deckname (unidentified.ts). */
+  secret?: ItemSecret;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */

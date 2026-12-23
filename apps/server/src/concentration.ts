@@ -11,6 +11,7 @@ import {
   type Concentration,
   type Condition,
   type Rng,
+  type SheetItem,
   type Token,
   buffSaveTerm,
   nameUnknown,
@@ -333,8 +334,49 @@ export function concentrationDamage(
   // Shadowdark: Der Zauber hält nur mit einer neuen Zauberprobe.
   const spell = ch && findSdSpell(ch, load(ctx)[caster.key]?.spell ?? '');
   const dc = spell ? sdSpellDc(spell.level!) : concentrationDc(damage);
+  rollFocus(ctx, caster, ch, { spell, dc, figureId: targetId }, rng);
+}
+
+/**
+ * Shadowdark: Zu Beginn jedes eigenen Zugs hält ein Konzentrationszauber nur mit einer neuen
+ * Zauberprobe. Misslingt sie, endet er; wirken lässt er sich weiterhin.
+ */
+export function focusTurn(
+  ctx: ConditionCtx,
+  /** Bogen- oder Figuren-ID der Figur am Zug. */
+  figureId: string,
+  rng: Rng,
+): void {
+  const caster = casterOf(ctx, figureId);
+  const rec = caster && load(ctx)[caster.key];
+  if (!caster?.sheet || !rec || rec.held) return;
+  const ch = getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId);
+  const spell = ch && findSdSpell(ch, rec.spell);
+  if (!spell) return;
+  rollFocus(ctx, caster, ch, { spell, dc: sdSpellDc(spell.level!), figureId }, rng);
+}
+
+interface FocusCheck {
+  /** Shadowdark: gehaltener Zauber; null = KO-Rettung. */
+  spell: SheetItem | null;
+  dc: number;
+  /** Betroffene Figur (bzw. Bogen). */
+  figureId: string;
+}
+
+/** Wurf zum Halten; misslungen endet der Zauber (mit Angebot für den Wiederwurf). */
+function rollFocus(
+  ctx: ConditionCtx,
+  caster: Caster,
+  ch: Character | null,
+  { spell, dc, figureId }: FocusCheck,
+  rng: Rng,
+): void {
+  const rec = load(ctx)[caster.key];
   // Segnen/Verderben zählen auch beim Konzentrationswurf.
   const buffs = buffsOf(ctx, caster.key);
+  // Der SG verriete die Stufe eines verdeckt gewirkten Zaubers eines NSC.
+  const veiled = !!spell && !!rec?.hidden && !ch?.ownerPlayerId;
   const roll = rollDice(
     ch && spell
       ? sdCastExpression(ch)
@@ -352,19 +394,18 @@ export function concentrationDamage(
       params: { name: caster.name, dc },
     },
     roll,
-    hidden: caster.secret,
-    about: targetId,
+    hidden: caster.secret || veiled,
+    about: figureId,
     characterName: caster.name,
     who: { speaker: caster.unknown, name: caster.unknown },
     target: null,
   });
   if (ok) return;
-  const rec = load(ctx)[caster.key];
   const before = rec && luckHolder(ctx, caster.key) ? hpSnapshot(ctx.db, ctx.advId) : null;
-  endConcentration(ctx, caster.key, 'failed', targetId);
+  endConcentration(ctx, caster.key, 'failed', figureId);
   if (!rec || !before) return;
   offerReroll(ctx, sent, caster.key, roll, {
-    focus: { dc, spell: rec.hidden ? '?' : rec.spell, sd: !!spell, tokenId: targetId },
+    focus: { dc, spell: rec.hidden ? '?' : rec.spell, sd: !!spell, tokenId: figureId },
     undo: changesSince(ctx.db, ctx.advId, before),
   });
 }

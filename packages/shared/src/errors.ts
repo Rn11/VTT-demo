@@ -112,6 +112,97 @@ const TEXTS = {
     '{name} ist zu weit weg: {dist} m, Bardische Inspiration reicht {reach} m.',
     '{name} is too far away: {dist} m, Bardic Inspiration reaches {reach} m.',
   ],
+  featureMissing: [
+    'Der Bogen hat dieses Klassenmerkmal nicht.',
+    'This sheet does not have that class feature.',
+  ],
+  featureTurn: [
+    'Das geht nur im eigenen Zug im Kampf.',
+    'Only possible on your own turn in combat.',
+  ],
+  featureGone: [
+    'Dieser Angriff lässt sich nicht mehr verstärken (nur ein Treffer im laufenden Zug).',
+    'This attack can no longer be boosted (only a hit in the current turn).',
+  ],
+  featureDamage: [
+    'Der Schaden ist schon angewendet: erst im Protokoll zurücknehmen.',
+    'The damage has already been applied: undo it in the log first.',
+  ],
+  sneakUsed: [
+    'Hinterhältiger Angriff geht nur einmal je Zug.',
+    'Sneak Attack works only once per turn.',
+  ],
+  rageActive: ['{name} ist schon im Kampfrausch.', '{name} is already raging.'],
+  rageArmor: [
+    'In schwerer Rüstung wirkt der Kampfrausch nicht.',
+    'Rage has no effect in heavy armor.',
+  ],
+  layTarget: ['Handauflegen wirkt hier nicht.', 'Lay on Hands has no effect here.'],
+  layPool: ['Im Vorrat sind nur noch {left} TP.', 'Only {left} HP left in the pool.'],
+  layTooFar: [
+    'Zum Handauflegen direkt daneben stehen.',
+    'Stand right next to the target to lay on hands.',
+  ],
+  poolEmpty: [
+    'Nicht genug übrig: {name} {left}, nötig {need}.',
+    'Not enough left: {name} {left}, needed {need}.',
+  ],
+  poolFull: [
+    'Der Vorrat an Zauberpunkten ist schon voll.',
+    'Your sorcery points are already full.',
+  ],
+  slotFull: [
+    'Von diesem Grad ist kein Zauberplatz verbraucht.',
+    'No spell slot of that level has been spent.',
+  ],
+  recoverySlots: [
+    'Diese Auswahl geht nicht: nur verbrauchte Plätze, zusammen höchstens {n} Grade.',
+    'That selection is not possible: spent slots only, {n} levels in total at most.',
+  ],
+  recoveryCombat: [
+    'Arkane Erholung gehört zur kurzen Rast, nicht in den Kampf.',
+    'Arcane Recovery belongs to a short rest, not to combat.',
+  ],
+  flurryFirst: [
+    'Schlaghagel geht erst nach einem Angriff mit der Aktion.',
+    'Flurry of Blows only works after attacking with your action.',
+  ],
+  flurryTarget: [
+    'Für den Schlaghagel erst ein Ziel auswählen.',
+    'Select a target for Flurry of Blows first.',
+  ],
+  metaUnknown: [
+    'Diese Metamagie ist im Bogen nicht gewählt.',
+    'That metamagic is not chosen on the sheet.',
+  ],
+  metaSpell: [
+    'Metamagie wirkt nur auf Zauber aus dem Bogen.',
+    'Metamagic only works on spells from the sheet.',
+  ],
+  metaAction: [
+    'Beschleunigen geht nur bei Zaubern mit einer Aktion.',
+    'Only spells cast as an action can be quickened.',
+  ],
+  metaTwin: [
+    'Zwillingszauber: genau zwei Ziele und ein Zauber, der sonst nur eins trifft.',
+    'Twinned Spell: exactly two targets and a spell that normally affects only one.',
+  ],
+  metaDuration: [
+    'Verlängern geht nur bei einer Dauer ab 1 Minute.',
+    'Only a duration of 1 minute or longer can be extended.',
+  ],
+  metaSave: [
+    'Diese Metamagie braucht einen Zauber mit Rettungswurf und ausgewählte Ziele.',
+    'This metamagic needs a spell with a saving throw and selected targets.',
+  ],
+  metaDamage: [
+    'Kein Schadenswürfel liegt niedrig genug zum Neuwürfeln.',
+    'No damage die is low enough to reroll.',
+  ],
+  metaSpare: [
+    'Unter den Zielen ist niemand, den der Zauber verschonen kann.',
+    'There is nobody among the targets for the spell to spare.',
+  ],
   rerollGone: [
     'Dieser Wurf lässt sich nicht mehr wiederholen (nur der letzte eigene W20-Wurf).',
     'This roll can no longer be rerolled (only your latest d20 roll).',
@@ -369,6 +460,11 @@ const TEXTS = {
   noUses: ['Davon ist nichts mehr übrig.', 'None left.'],
   noAmmo: ['Keine Munition mehr.', 'Out of ammunition.'],
   noSpellSlot: ['Kein passender Zauberplatz frei.', 'No suitable spell slot left.'],
+  notHungry: ['{name} hat keinen Hunger.', '{name} is not hungry.'],
+  noRations: [
+    'Keine Rationen im Bogen und im Gruppeninventar.',
+    'No rations on the sheet or in the party inventory.',
+  ],
   noHitDice: ['Keine Trefferwürfel dieser Art mehr übrig.', 'No hit dice of that size left.'],
   hpFull: ['Die Trefferpunkte sind schon voll.', 'Hit points are already full.'],
   tooManyItems: ['Der Bogen hat zu viele Einträge.', 'The sheet has too many entries.'],
@@ -422,6 +518,15 @@ const TEXTS = {
   rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
   itemGone: ['Der Gegenstand ist nicht mehr da.', 'That item is no longer there.'],
+  notUnidentified: ['Der Gegenstand ist schon erkannt.', 'That item is already identified.'],
+  noIdentifySpell: [
+    'Dieser Charakter kann „Identifizieren“ nicht wirken.',
+    'This character cannot cast Identify.',
+  ],
+  noStudyRest: [
+    'Erst nach einer kurzen Rast lässt sich ein Gegenstand untersuchen, einer je Rast.',
+    'An item can only be studied after a short rest, one per rest.',
+  ],
   offerGone: ['Das Angebot gilt nicht mehr.', 'That offer is no longer valid.'],
   tooManyOffers: ['Zu viele offene Angebote.', 'Too many open offers.'],
   shopClosed: ['Der Laden ist geschlossen.', 'The shop is closed.'],
@@ -480,6 +585,13 @@ const TEXTS = {
     'In mittlerer oder schwerer Rüstung wirken keine Kräfte.',
     'Powers do not work in medium or heavy armor.',
   ],
+  mbPowerHands: [
+    'Mit einem Zweihänder in den Händen wirken keine Kräfte. Erst wegstecken.',
+    'Powers do not work with a two-handed weapon in hand. Put it away first.',
+  ],
+  mbGiftGone: ['Das lässt sich hier nicht einsetzen.', 'That can’t be used here.'],
+  mbNoFight: ['Das wirkt nur im Kampf.', 'That only works in combat.'],
+  mbNobody: ['Kein Spielercharakter für Mörk Borg.', 'No Mörk Borg player character.'],
   mbOmenGone: ['Hier lässt sich kein Omen mehr einsetzen.', 'An omen can no longer be used here.'],
   mbNoMorale: ['Kein Gegner mit Moralwert im Kampf.', 'No enemy with a morale value in combat.'],
   notDying: ['{name} liegt nicht im Sterben.', '{name} is not dying.'],

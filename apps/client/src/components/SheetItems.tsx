@@ -25,8 +25,10 @@ import {
   spellRoll,
   weaponAttack,
 } from '@vtt/shared';
+import { withMeta } from '../lib/metamagic';
 import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
+import { useGame } from '../lib/store';
 import { sheetUse, slotLabel } from '../lib/uses';
 import { t } from '../i18n';
 import { Icon } from './Icon';
@@ -46,6 +48,7 @@ import { SheetArmor } from './SheetArmor';
 import { SheetGearSlots } from './SheetGearSlots';
 import { SheetMagic } from './SheetMagic';
 import { SheetUses } from './SheetUses';
+import { Unidentified } from './Unidentified';
 import { CommitInput, parseCount } from './CommitInput';
 
 type Kind = SheetItem['kind'];
@@ -74,6 +77,9 @@ function newItem(kind: Kind): SheetItem {
 /** Inventar oder Zauber/Fähigkeiten: Liste mit Anzahl bzw. Nutzungen, Wurf und Notiz. */
 export function SheetItems({ c, kind, editable }: Props) {
   const mayRoll = useAllowed('dice');
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  /** Name und Werte von Unerkanntem vergibt nur die SL. */
+  const mayEdit = (it: SheetItem) => editable && (isGm || !it.secret);
   // Letzter gesendeter Stand: schnelle Folgeänderungen bauen darauf auf, nicht auf dem alten.
   const latest = useRef(c.items);
   useEffect(() => {
@@ -113,14 +119,16 @@ export function SheetItems({ c, kind, editable }: Props) {
   const roll = (it: SheetItem) => {
     const w = weaponAttack(c, it) ?? percentWeaponAttack(c, it);
     const use = w ? undefined : sheetUse(c, it);
-    send({
-      type: 'dice.roll',
-      expression: w ? w.damage : spellRoll(c, it, use?.slot),
-      label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
-      as: c.id,
-      use,
-      concentration: !w && it.concentration ? true : undefined,
-    });
+    send(
+      withMeta({
+        type: 'dice.roll' as const,
+        expression: w ? w.damage : spellRoll(c, it, use?.slot),
+        label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
+        as: c.id,
+        use,
+        concentration: !w && it.concentration ? true : undefined,
+      }),
+    );
   };
   const withSlots = kind === 'ability' && SLOT_TEMPLATES.has(c.templateId);
   // Shadowdark: Stufe und Konzentration gehören auch zum Zauber, Plätze gibt es nicht.
@@ -153,7 +161,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               className="grow"
               aria-label={t('itemName')}
               value={it.name}
-              disabled={!editable}
+              disabled={!mayEdit(it)}
               maxLength={80}
               onCommit={(v) => v.trim() && patch(index, { name: v.trim() })}
             />
@@ -241,7 +249,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               />
             )}
             {(kind === 'ability' || it.uses !== null || it.usesMax !== null) && (
-              <SheetUses it={it} editable={editable} onChange={(p) => patch(index, p)} />
+              <SheetUses it={it} editable={mayEdit(it)} onChange={(p) => patch(index, p)} />
             )}
             {editable && (
               <button
@@ -261,7 +269,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               title={t('itemRollHint')}
               placeholder={t('itemRoll')}
               value={it.roll}
-              disabled={!editable}
+              disabled={!mayEdit(it)}
               maxLength={200}
               onCommit={(v) => patch(index, { roll: v.trim() })}
             />
@@ -290,11 +298,11 @@ export function SheetItems({ c, kind, editable }: Props) {
                 🎁
               </button>
             )}
-            {it.roll && c.templateId === DAMAGE_TYPE_TEMPLATE && (editable || it.damageType) && (
+            {it.roll && c.templateId === DAMAGE_TYPE_TEMPLATE && (mayEdit(it) || it.damageType) && (
               <DamageTypeSelect
                 value={it.damageType}
                 label={it.name}
-                disabled={!editable}
+                disabled={!mayEdit(it)}
                 onChange={(damageType) => patch(index, { damageType })}
               />
             )}
@@ -311,11 +319,19 @@ export function SheetItems({ c, kind, editable }: Props) {
           {editable && it.qty > 0 && isGiving(it, index) && (
             <GiveItem c={c} it={it} index={index} onDone={() => closeGiving(index)} />
           )}
-          <MbItem c={c} it={it} editable={editable} onChange={(p) => patch(index, p)} />
+          {kind === 'item' && (editable || it.secret) && (
+            <Unidentified
+              // Verschiebt sich die Liste, gehört ein offenes Formular nicht mehr hierher.
+              key={`${it.secret?.id ?? ''} ${it.name}`}
+              goods={{ name: it.name, note: it.note, stats: itemStats(it) }}
+              at={{ in: 'sheet', characterId: c.id, index, name: it.name, secret: it.secret?.id }}
+            />
+          )}
+          <MbItem c={c} it={it} editable={mayEdit(it)} onChange={(p) => patch(index, p)} />
           <SheetWeapon
             c={c}
             it={it}
-            editable={editable}
+            editable={mayEdit(it)}
             onChange={(weapon) => patch(index, { weapon })}
           />
           {percent && kind === 'item' && (
@@ -323,7 +339,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               c={c}
               it={it}
               system={percent}
-              editable={editable}
+              editable={mayEdit(it)}
               onChange={(value) => patch(index, { percent: value })}
               onReload={(uses) => patch(index, { uses })}
             />
@@ -331,12 +347,12 @@ export function SheetItems({ c, kind, editable }: Props) {
           {weaponAttack(c, it) && (
             <SheetRider
               rider={it.onHit}
-              editable={editable}
+              editable={mayEdit(it)}
               name={it.name}
               onChange={(onHit) => patch(index, { onHit })}
             />
           )}
-          {withMagic && (
+          {withMagic && !it.secret && (
             <SheetMagic
               it={it}
               editable={editable}
