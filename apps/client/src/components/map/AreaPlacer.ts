@@ -96,7 +96,8 @@ export class AreaPlacer {
   /** Was gerade gesetzt würde, für die Vorschau. */
   preview(draft: AreaDraft, grid: Grid): AreaGeometry {
     const { at, angle } = this.spot(draft, grid);
-    return { shape: draft.shape, cells: draft.cells, width: draft.width, ...at, angle };
+    const { shape, cells, width, air } = draft;
+    return { shape, cells, width, air, ...at, angle };
   }
 
   private aimed(grid: Grid): boolean {
