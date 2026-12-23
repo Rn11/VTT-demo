@@ -2492,6 +2492,25 @@ select.slot-pick {
   border: none;
   background: none;
 }
+.travel-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.travel-field select,
+.travel-field input {
+  width: 9.5rem;
+  max-width: 55%;
+}
+.terrain-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  border-radius: 3px;
+}
 .grid-step {
   flex-wrap: nowrap;
 }

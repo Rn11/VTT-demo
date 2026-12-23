@@ -313,6 +313,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'mood', "mood TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'scenes', 'layout', 'layout TEXT');
   ensureColumn(db, 'scenes', 'darkness', 'darkness REAL NOT NULL DEFAULT 0');
+  // Überlandkarte (travel.ts): NULL = keine Reise-Einstellungen.
+  ensureColumn(db, 'scenes', 'travel', 'travel TEXT');
   ensureColumn(db, 'scenes', 'daylight', 'daylight INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'tokens', 'light', 'light REAL NOT NULL DEFAULT 0');
   // Abbrennende Lichtquelle (torches.ts).

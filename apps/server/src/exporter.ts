@@ -33,7 +33,11 @@ import {
   FOG_BRUSH_MAX,
   FOG_BRUSH_MIN,
   validFogShape,
+  FOG_MAX_CELLS,
   FOG_MAX_POINTS,
+  travelSchema,
+  TERRAINS,
+  type Travel,
   FOG_MAX_SHAPES,
   MAX_WALLS,
   wallTopSchema,
@@ -247,6 +251,7 @@ const exportSchema = z.object({
         sort: z.number().int(),
         folder: folderName.default(''),
         layout: mapLayoutSchema.nullable().optional(),
+        travel: travelSchema.optional(),
         fog: z
           .object({
             enabled: z.boolean(),
@@ -255,8 +260,18 @@ const exportSchema = z.object({
                 z
                   .object({
                     op: z.enum(['reveal', 'hide']),
-                    points: z.array(z.number().min(-FOG_ALL).max(FOG_ALL)).max(FOG_MAX_POINTS * 2),
+                    points: z
+                      .array(z.number().min(-FOG_ALL).max(FOG_ALL))
+                      .max(Math.max(FOG_MAX_POINTS, FOG_MAX_CELLS) * 2),
                     brush: z.number().min(FOG_BRUSH_MIN).max(FOG_BRUSH_MAX).optional(),
+                    cell: z
+                      .object({
+                        type: z.enum(['square', 'hex']),
+                        size: z.number().min(GRID_SIZE_MIN).max(GRID_SIZE_MAX),
+                        x: gridOffset,
+                        y: gridOffset,
+                      })
+                      .optional(),
                   })
                   .refine(validFogShape),
               )
@@ -442,6 +457,17 @@ export const assetRowsOf = (db: Db, adventureId: string): AssetRow[] =>
       unknown
     >[]
   ).map(toAssetRow);
+
+/** Reise-Einstellungen mit den neuen IDs der Tabellen; fehlende fallen weg. */
+function remapTravel(t: Travel, tableOf: (old: string) => string | null): Travel {
+  const tables: Travel['tables'] = {};
+  for (const terrain of TERRAINS) {
+    const old = t.tables[terrain];
+    const id = old ? tableOf(old) : null;
+    if (id) tables[terrain] = id;
+  }
+  return { ...t, tables };
+}
 
 export function exportAdventure(
   db: Db,
@@ -768,9 +794,27 @@ export function insertAdventure(
     }
     const handoutIds = new Set(parsed.handouts.map((h) => h.id));
     const handoutOf = (old: string | null) => (old && handoutIds.has(old) ? remap(old) : null);
+    // Ebenso Zufallstabellen: Überlandkarten würfeln darauf ihre Begegnungen.
+    for (const rt of parsed.rollTables) {
+      db.prepare(
+        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, once, used, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        fresh(rt.id),
+        advId,
+        rt.name,
+        JSON.stringify(rt.rows),
+        rt.dice,
+        JSON.stringify(rt.images.map(remap)),
+        rt.once ? 1 : 0,
+        JSON.stringify(rt.used),
+        now,
+      );
+    }
+    const tableIds = new Set(parsed.rollTables.map((rt) => rt.id));
+    const tableOf = (old: string) => (tableIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder, travel) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -827,6 +871,7 @@ export function insertAdventure(
         s.level ? buildingId(s.level.building) : null,
         s.level?.floor ?? 0,
         s.folder,
+        s.travel ? JSON.stringify(remapTravel(s.travel, tableOf)) : null,
       );
     }
     for (const t of parsed.tokens) {
@@ -864,21 +909,6 @@ export function insertAdventure(
       );
     }
     linkCarriers(db, new Map(parsed.tokens.map((t) => [remap(t.id), remap(t.carrier ?? null)])));
-    for (const rt of parsed.rollTables) {
-      db.prepare(
-        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, once, used, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      ).run(
-        fresh(rt.id),
-        advId,
-        rt.name,
-        JSON.stringify(rt.rows),
-        rt.dice,
-        JSON.stringify(rt.images.map(remap)),
-        rt.once ? 1 : 0,
-        JSON.stringify(rt.used),
-        now,
-      );
-    }
     for (const c of parsed.clocks) {
       db.prepare(
         'INSERT INTO clocks (id, adventure_id, name, segments, filled, visible, players_can_edit, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',

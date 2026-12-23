@@ -106,6 +106,8 @@ export * from './schedule';
 export * from './sessionPoll';
 export * from './macros';
 export * from './grid';
+export * from './cells';
+export * from './travel';
 export * from './creature-kind';
 export * from './knowledge';
 export * from './refs';

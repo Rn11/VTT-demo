@@ -612,8 +612,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      bekommt Bearbeiten, Verstecken, Löschen. (Roll20 Pointer Tool, offen aus #113) `KA`
      Umgesetzt: Z halten, Werkzeug „Zeigestock“ oder am Handy lange drücken und weiterziehen; Recht wie Signal. Menüeinträge
      gelten für die Auswahl. Offen: Gruppe löschen ist je Figur ein Rückgängig-Schritt, Menü für Objekte, Lichter und Türen.
-161. **[+] Reisen auf der Überlandkarte:** Hexfelder einzeln aufdecken, Reisetempo und Gelände stellen die Spielzeit vor, Tabelle für
+161. ✓ **[+] Reisen auf der Überlandkarte:** Hexfelder einzeln aufdecken, Reisetempo und Gelände stellen die Spielzeit vor, Tabelle für
      Begegnungen je Gelände. Nach #148. (Foundry-Hexcrawl-Module) `SZ` `ZT`
+     Umgesetzt: Kartenwerkzeug „Reisen“ (Hex und Quadrat): Gelände malen, Ziel anklicken, losziehen. Eine Begegnung hält die
+     Gruppe im betreffenden Feld an. Nebel kennt einzelne Felder auch ohne Reise. Offen: Weg mit Zwischenzielen, Verirren,
+     Tagesmarsch und Vorräte; Rückgängig stellt die Uhr nicht zurück.
 162. ✓ **[+] Zauberflächen fertigstellen:** Ringwand, gedrehte Würfel, Hitzeseite der Feuerwand, Nebelwolke als Sichtsperre; Wände
      halten Wolken auf. Nach #127. (offen aus #106, #111) `RE` `SI`
      Umgesetzt: dazu Sichtsperre für jede Fläche per Haken, neu voreingestellt Nebelwolke, Stinkende Wolke, Schneesturm. Offen:

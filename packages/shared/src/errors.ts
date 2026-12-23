@@ -233,6 +233,19 @@ const TEXTS = {
     'Zu viele Nebelbereiche. Bitte einmal alles auf- oder zudecken.',
     'Too many fog areas. Please reveal or cover everything once.',
   ],
+  travelInCombat: [
+    'Während eines Kampfes wird nicht gereist.',
+    'No travelling while a combat is running.',
+  ],
+  travelTooFar: [
+    'Zu weit für eine Reise am Stück. Bitte ein näheres Ziel wählen.',
+    'Too far for a single journey. Please pick a closer destination.',
+  ],
+  travelNowhere: ['Die Gruppe steht schon dort.', 'The party is already there.'],
+  tooManyTerrain: [
+    'Zu viele Felder mit eigenem Gelände. Bitte das häufigste als übliches Gelände wählen.',
+    'Too many fields with their own terrain. Please make the most common one the default.',
+  ],
   quickRollInvalid: ['Schnellwurf „{label}“: {detail}', 'Quick roll “{label}”: {detail}'],
   diceExpression: ['Würfelausdruck: {detail}', 'Dice expression: {detail}'],
   invalidDrawing: ['Ungültige Zeichnung.', 'Invalid drawing.'],

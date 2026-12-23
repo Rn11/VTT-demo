@@ -1,5 +1,5 @@
 import { Sprite } from 'pixi.js';
-import type { Scene } from '@vtt/shared';
+import { fogCellPolygons, type Scene } from '@vtt/shared';
 import { resizeCanvas, showCanvas } from './textures';
 
 /** Größte Kantenlänge der Nebel-Textur; größere Karten werden verkleinert gezeichnet. */
@@ -22,6 +22,21 @@ function drawStroke(ctx: CanvasRenderingContext2D, points: readonly number[], ra
   ctx.lineWidth = 2 * radius;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+/** Rasterfelder als ein Pfad; der feine Rand schließt die Nähte zwischen Nachbarn. */
+function drawCells(ctx: CanvasRenderingContext2D, cells: readonly number[][]) {
+  ctx.beginPath();
+  for (const c of cells) {
+    ctx.moveTo(c[0]!, c[1]!);
+    for (let i = 2; i < c.length; i += 2) ctx.lineTo(c[i]!, c[i + 1]!);
+    ctx.closePath();
+  }
+  ctx.fillStyle = FOG_COLOR;
+  ctx.fill();
+  ctx.strokeStyle = FOG_COLOR;
+  ctx.lineWidth = 1;
   ctx.stroke();
 }
 
@@ -55,6 +70,10 @@ export class FogLayer {
       ctx.globalCompositeOperation = shape.op === 'reveal' ? 'destination-out' : 'source-over';
       if (shape.brush) {
         drawStroke(ctx, shape.points, shape.brush);
+        continue;
+      }
+      if (shape.cell) {
+        drawCells(ctx, fogCellPolygons(shape));
         continue;
       }
       ctx.beginPath();

@@ -4,6 +4,7 @@ import {
   darkSight,
   darkView,
   floorBelow,
+  fogShapeReach,
   inDarkZone,
   inObscurer,
   obscurers,
@@ -152,7 +153,7 @@ function fogIn(fog: Fog, view: Rect): string {
   const shapes = fog.shapes.filter((s) => {
     const xs = s.points.filter((_, i) => i % 2 === 0);
     const ys = s.points.filter((_, i) => i % 2 === 1);
-    const pad = s.brush ?? 0;
+    const pad = fogShapeReach(s);
     return (
       Math.min(...xs) - pad <= view.x + view.w &&
       Math.max(...xs) + pad >= view.x &&

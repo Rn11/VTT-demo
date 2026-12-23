@@ -254,11 +254,13 @@ export function visibleEntity<K extends EntityKind>(
     case 'scene': {
       // Dass es weitere Stockwerke gibt (Keller!), bleibt SL-Wissen.
       // Ebenso, ob das Licht der (womöglich verdeckten) Spielzeit folgt.
+      // Gelände, Reisetempo und Begegnungstabellen der Überlandkarte ebenso.
       // Der Ordner ebenso (Name kann die Handlung verraten).
       const {
         level: _level,
         daylight: _daylight,
         folder: _folder,
+        travel: _travel,
         ...sc
       } = item as EntityMap['scene'];
       if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
