@@ -104,6 +104,10 @@ async function setup() {
   const create = (patch: Partial<Extract<ClientMessage, { type: 'prefab.create' }>> = {}) =>
     run({
       type: 'prefab.create',
+      walls: [],
+      doorIds: [],
+      pinIds: [],
+      lootIds: [],
       sceneId,
       name: 'Wache',
       tokenIds: [bandit.id],

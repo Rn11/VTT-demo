@@ -41,10 +41,7 @@ import {
   type Travel,
   FOG_MAX_SHAPES,
   MAX_WALLS,
-  wallTopSchema,
   MAX_DOORS,
-  DOOR_KINDS,
-  doorDcSchema,
   normalizeDoor,
   DARK_ZONES_MAX,
   REGIONS_MAX,
@@ -114,7 +111,14 @@ import {
 import { ownShapes } from './forms';
 import { importedKnowledge } from './knowledge';
 import { linkCarriers } from './carry';
-import { exportCharacter, exportDrawing, exportRegion, exportToken } from './exportShapes';
+import {
+  exportCharacter,
+  exportDoor,
+  exportDrawing,
+  exportRegion,
+  exportToken,
+  exportWall,
+} from './exportShapes';
 import { exportPrefabs, importPrefabs, prefabsExport } from './prefabData';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
 import { shuffledPile } from './decks';
@@ -216,33 +220,8 @@ const exportSchema = z.object({
         weather: z.enum(WEATHERS).optional(),
         particles: z.enum(SCENE_PARTICLES).optional(),
         mood: sceneMoodSchema.optional(),
-        walls: z
-          .array(z.tuple([wallCoord, wallCoord, wallCoord, wallCoord, wallTopSchema.optional()]))
-          .max(MAX_WALLS)
-          .optional(),
-        doors: z
-          .array(
-            z.object({
-              id: z.string().max(64).optional(),
-              x1: wallCoord,
-              y1: wallCoord,
-              x2: wallCoord,
-              y2: wallCoord,
-              open: z.boolean(),
-              kind: z.enum(DOOR_KINDS).optional(),
-              locked: z.boolean().optional(),
-              pickDc: doorDcSchema.optional(),
-              forceDc: doorDcSchema.optional(),
-              findDc: doorDcSchema.optional(),
-              known: z.boolean().optional(),
-              opens: z.boolean().optional(),
-              broken: z.boolean().optional(),
-              relock: z.boolean().optional(),
-              top: wallTopSchema.optional(),
-            }),
-          )
-          .max(MAX_DOORS)
-          .optional(),
+        walls: z.array(exportWall).max(MAX_WALLS).optional(),
+        doors: z.array(exportDoor).max(MAX_DOORS).optional(),
         darkZones: z
           .array(
             z.object({
@@ -1045,7 +1024,7 @@ export function insertAdventure(
         db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(characterId, tokenId);
     }
     importLive(db, advId, parsed, remap, templateOf);
-    importPrefabs(db, advId, parsed.prefabs, remap, templateOf);
+    importPrefabs(db, advId, parsed.prefabs, { remap, templateOf, handoutOf });
     // Ziele der Schritte haben erst jetzt alle ihre neuen IDs.
     db.prepare('UPDATE adventures SET active_scene_id = ?, plan = ? WHERE id = ?').run(
       remap(parsed.adventure.activeSceneId),

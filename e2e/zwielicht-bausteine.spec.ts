@@ -11,7 +11,11 @@ type Tok = { id: string; name: string; sceneId: string; x: number; y: number };
 type State = {
   tokens: Record<string, Tok>;
   prefabs: Record<string, { name: string }>;
-  scenes: Record<string, { regions: unknown[] }>;
+  scenes: Record<
+    string,
+    { regions: unknown[]; walls: number[][]; doors: unknown[]; loot: unknown[] }
+  >;
+  prefabTurn: number;
   mapTool: string;
 };
 type MapHelper = { worldToPage(x: number, y: number): { x: number; y: number } };
@@ -85,6 +89,20 @@ test('Baustein: Rahmen ziehen, speichern, in andere Szene setzen', async ({ brow
     },
     (m) => m.type === 'upsert' && m.kind === 'scene',
   );
+  // Wand über den Figuren (waagerecht), Tür an ihrem Ende, verborgene Truhe.
+  for (const msg of [
+    { type: 'walls.update', sceneId: camp.id, add: [4 * g, 4 * g, 7 * g, 4 * g] },
+    { type: 'walls.update', sceneId: camp.id, addDoor: [7 * g, 4 * g, 7 * g, 5 * g] },
+    {
+      type: 'loot.save',
+      sceneId: camp.id,
+      pile: { x: at(5, 4)[0], y: at(5, 4)[1], title: 'Truhe', icon: 'chest', state: 'hidden' },
+    },
+  ])
+    await act(
+      msg.type === 'loot.save' ? { ...msg, pile: { ...msg.pile, coins: 5, items: [] } } : msg,
+      (m) => m.type === 'upsert' && m.kind === 'scene',
+    );
 
   const gm = await ctx.newPage();
   await gm.goto(`/a/${adv.id}`);
@@ -101,10 +119,12 @@ test('Baustein: Rahmen ziehen, speichern, in andere Szene setzen', async ({ brow
   const form = gm.getByTestId('prefab-form');
   await expect(form.getByLabel('Figuren (2)')).toBeChecked();
   await expect(form.getByLabel('Regionen (1)')).toBeChecked();
+  for (const part of ['Wände (1)', 'Türen (1)', 'Beute (1)'])
+    await expect(form.getByLabel(part)).toBeChecked();
   await form.getByLabel('Name des Bausteins').fill('Orklager');
   await form.getByRole('button', { name: 'Speichern' }).click();
   const row = gm.getByTestId('prefab');
-  await expect(row).toContainText('Figuren (2) · Regionen (1)');
+  await expect(row).toContainText('Figuren (2) · Regionen (1) · Wände (1) · Türen (1) · Beute (1)');
   await expect(form).toHaveCount(0);
 
   // Andere Szene, Handybreite: Formular bricht um, Setzen per Tippen auf die Karte.
@@ -122,6 +142,18 @@ test('Baustein: Rahmen ziehen, speichern, in andere Szene setzen', async ({ brow
   await gm.getByTestId('map').scrollIntoViewIfNeeded();
   const map = (await gm.getByTestId('map').boundingBox())!;
   await gm.mouse.move(map.x + map.width * 0.6, map.y + map.height / 2);
+  // Drehen mit Knopf (Handy) und Taste.
+  const bar = gm.getByTestId('prefab-turn');
+  await bar.getByRole('button', { name: 'Drehen' }).click();
+  await expect(bar.getByRole('status')).toHaveText('90°');
+  await gm.keyboard.press('r');
+  await gm.keyboard.press('r');
+  await expect(bar.getByRole('status')).toHaveText('270°');
+  // Neben der Werkzeugleiste, nicht darunter.
+  const rail = (await gm.locator('.map-rail').boundingBox())!;
+  const turnBar = (await bar.boundingBox())!;
+  expect(turnBar.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+  await gm.mouse.move(map.x + map.width * 0.6, map.y + map.height / 2);
   await gm.screenshot({ path: 'test-results/bausteine-handy-karte.png' });
   await gm.mouse.click(map.x + map.width * 0.6, map.y + map.height / 2);
   const placed = async () => {
@@ -135,9 +167,27 @@ test('Baustein: Rahmen ziehen, speichern, in andere Szene setzen', async ({ brow
   const s = await state(gm);
   expect(s.scenes[tower.id]!.regions).toHaveLength(1);
   expect(s.mapTool).toBe('pan');
+  const { walls, doors, loot } = s.scenes[tower.id]!;
+  expect([walls.length, doors.length, loot.length]).toEqual([1, 1, 1]);
+  // Waagerechte Wand steht nach 270 Grad senkrecht.
+  expect(walls[0]![0]).toBe(walls[0]![2]);
   // Figuren stehen auf Feldmitten.
   for (const tok of Object.values(s.tokens).filter((x) => x.sceneId === tower.id))
     expect((tok.x - g / 2) % g).toBe(0);
+
+  // In ein anderes Abenteuer übernehmen.
+  const { adventure: next } = (await (
+    await ctx.request.post('/api/adventures', { data: { name: 'Zweites', samples: false } })
+  ).json()) as { adventure: { id: string } };
+  await gm.goto(`/a/${next.id}`);
+  await gm.getByRole('tab', { name: 'Szene' }).click();
+  await gm.getByLabel('Name der Szene').fill('Gruft');
+  await gm.getByRole('button', { name: '+ Neue Szene' }).click();
+  await gm.getByTestId('prefab-library-open').click();
+  await gm.getByRole('button', { name: 'Übernehmen: Orklager' }).click();
+  await expect(gm.getByTestId('prefab').getByLabel('Name des Bausteins')).toHaveValue('Orklager');
+  await gm.getByTestId('prefab-library').scrollIntoViewIfNeeded();
+  await gm.screenshot({ path: 'test-results/bausteine-uebernehmen.png' });
 
   ws.close();
   await ctx.close();

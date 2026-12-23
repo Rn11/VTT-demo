@@ -250,6 +250,10 @@ describe('Hebel', () => {
     const s = now();
     const made = await run({
       type: 'prefab.create',
+      walls: [],
+      doorIds: [],
+      pinIds: [],
+      lootIds: [],
       ...{ sceneId, name: 'Hebelraum', tokenIds: [], drawingIds: [] },
       regionIds: s.regions.map((r) => r.id),
       propIds: s.props.map((p) => p.id),

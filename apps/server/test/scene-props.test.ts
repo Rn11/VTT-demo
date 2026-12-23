@@ -181,6 +181,10 @@ describe('Objekte auf der Karte', () => {
 
     const saved = await run({
       type: 'prefab.create',
+      walls: [],
+      doorIds: [],
+      pinIds: [],
+      lootIds: [],
       sceneId,
       name: 'Möbel',
       tokenIds: [],
