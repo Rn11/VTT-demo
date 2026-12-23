@@ -17,7 +17,7 @@ export interface EntryEn {
   attacks?: [string, string][];
 }
 
-/** Alle eingebauten Einträge: SRD 5.1 plus eigene Inhalte für CoC, Delta Green, Shadowdark. */
+/** Alle eingebauten Einträge: SRD 5.1 plus eigene Inhalte für CoC, Delta Green, Shadowdark, Mörk Borg. */
 export const BUILTIN_ENTRIES: readonly CompendiumEntry[] = [...SRD_ENTRIES, ...SYSTEM_ENTRIES];
 
 const BY_ID = new Map(BUILTIN_ENTRIES.map((e) => [e.id, e]));

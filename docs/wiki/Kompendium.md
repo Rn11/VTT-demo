@@ -3,7 +3,8 @@
 Reiter **Kompendium** (📚): durchsuchbare Bibliothek aus **Monstern**, **Gegenständen** und **Zaubern**.
 Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 332 Gegenstände (alle 12 SRD-Rüstungen und Schild, **alle magischen Gegenstände des SRD** mit Einstimmung, Boni und Ladungen – siehe [Charakterbögen](Charakterboegen#magische-gegenstände-dd-5e)) und alle 319 Zauber der Grade 0–9 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
 plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark** (je 6 Kreaturen, 6–7 Gegenstände,
-3–5 Rituale/Zauber; Shadowdark dazu 23 eigene Zauber der Stufen 2–5). Dazu kommen eigene Einträge der Spielleitung.
+3–5 Rituale/Zauber; Shadowdark dazu 23 eigene Zauber der Stufen 2–5)
+und **Mörk Borg** (12 Gegner mit Moral und Rüstungsstufe, Waffen, Rüstungen, Ausrüstung, 12 Kräfte). Dazu kommen eigene Einträge der Spielleitung.
 
 Bei **englischer Oberfläche** erscheinen alle eingebauten Einträge auf Englisch (Texte, Werteblock, Bogen beim Setzen;
 Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.
@@ -103,6 +104,6 @@ Die Einträge für Call of Cthulhu, Delta Green und Shadowdark sind **selbst ges
 Verlagsbüchern, inoffiziell). Namen klassischer Kreaturen wie Ghul, Tiefes Wesen, Mi-Go und Shoggoth stammen aus
 gemeinfreien Erzählungen von H. P. Lovecraft. Die Systemnamen gehören ihren Verlagen.
 
-**Mörk Borg:** keine eingebauten Inhalte, nur eigene Einträge der Spielleitung (der Bogen nutzt allgemeine Felder,
-kein Text und kein Bild aus dem Regelwerk). Der Spieltisch ist ein unabhängiges Werkzeug und nicht mit Ockult
+**Mörk Borg:** Auch Gegner, Gegenstände und Kräfte sind selbst ausgedacht und geschrieben (kein Text und kein Bild aus
+dem Regelwerk, nur die Mechanik passt). Der Spieltisch ist ein unabhängiges Werkzeug und nicht mit Ockult
 Örtmästare Games oder Stockholm Kartell verbunden.

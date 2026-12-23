@@ -113,7 +113,7 @@ Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Sp
 ## Eigener Charakter
 
 1. Reiter **Charaktere** öffnen. Deine Charaktere stehen oben.
-2. **+ Neuer Charakter**: Name eintragen, **Bogen-Vorlage** wählen, **Anlegen**. Details in [Charakterbögen](Charakterboegen.md). Für D&D 5e, Shadowdark, Call of Cthulhu und Delta Green führt **✨ Geführt erstellen** Schritt für Schritt zum fertigen Bogen ([Anleitung](Charakterboegen.md#charakter-anlegen)).
+2. **+ Neuer Charakter**: Name eintragen, **Bogen-Vorlage** wählen, **Anlegen**. Details in [Charakterbögen](Charakterboegen.md). Für D&D 5e, Shadowdark, Mörk Borg, Call of Cthulhu und Delta Green führt **✨ Geführt erstellen** Schritt für Schritt zum fertigen Bogen ([Anleitung](Charakterboegen.md#charakter-anlegen)).
 3. Den Charakter anklicken, um den Bogen zu öffnen und auszufüllen. Eingaben werden gespeichert, sobald du ein Feld verlässt.
 4. **Porträt hochladen** oben im Bogen: Bild wählen und zuschneiden, es erscheint auch auf deiner Figur ([Anleitung](Charakterboegen.md#eigenes-porträt)).
 

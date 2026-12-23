@@ -24,7 +24,7 @@ Nichts passiert
 
 ## Fertige Tabellen
 
-**Fertige Tabellen** öffnet eine Liste selbst geschriebener Tabellen: NSC, Vornamen, Nachnamen, Namen um 1920, Tavernen, Ortsnamen, Wetter, Gerüchte, Fundstücke und sieben Beutetabellen (Taschen, Truhe, Hort, Magisches ungewöhnlich und selten, Magische Waffen, Schriftrollen).
+**Fertige Tabellen** öffnet eine Liste selbst geschriebener Tabellen: NSC, Vornamen, Nachnamen, Namen um 1920, Tavernen, Ortsnamen, Wetter, Gerüchte, Fundstücke und sieben Beutetabellen (Taschen, Truhe, Hort, Magisches ungewöhnlich und selten, Magische Waffen, Schriftrollen), dazu fünf Tabellen **Weltuntergang** für Mörk Borg (Auftrag, Ort, Wetter, Vorzeichen, Was die Leiche bei sich trägt).
 
 - **Hinzufügen** übernimmt die Tabelle samt ihren Bausteinen (z. B. „NSC: Beruf“) ins Abenteuer. Danach gehört sie dir: ändern, ergänzen, löschen. Tabellen, die es unter diesem Namen schon gibt, bleiben unberührt.
 - **Würfeln** übernimmt sie bei Bedarf und würfelt gleich verdeckt.

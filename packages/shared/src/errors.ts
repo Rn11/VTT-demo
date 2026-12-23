@@ -497,8 +497,8 @@ const TEXTS = {
     'The ability scores do not match the chosen method.',
   ],
   chargenChoice: [
-    'Volk, Hintergrund oder Abstammung sind unvollständig.',
-    'Species, background or ancestry are incomplete.',
+    'Die Auswahl ist unvollständig oder passt nicht zusammen.',
+    'The choices are incomplete or do not fit together.',
   ],
   chargenSkills: [
     'Die Fertigkeitswahl ist unvollständig oder doppelt.',

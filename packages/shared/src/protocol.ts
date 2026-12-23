@@ -55,6 +55,7 @@ import { prepareMessages } from './prepare';
 import { chargenMessages } from './chargen';
 import { sdChargenMessages } from './chargen-sd';
 import { invChargenMessages } from './chargen-inv';
+import { mbChargenMessages } from './chargen-mb';
 import { folderMessages, folderName } from './folders';
 import { journalMessages } from './journal';
 import { wallMessages } from './walls';
@@ -710,6 +711,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...chargenMessages,
   ...sdChargenMessages,
   ...invChargenMessages,
+  ...mbChargenMessages,
   // Gemeinsames Tagebuch (siehe journal.ts)
   ...journalMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
@@ -782,6 +784,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'character.build',
   'character.buildShadowdark',
   'character.buildInvestigator',
+  'character.buildMorkBorg',
   'chat.send',
   'dice.roll',
   'spell.cast',
