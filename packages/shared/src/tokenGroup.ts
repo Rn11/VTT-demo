@@ -1,11 +1,13 @@
 import { z } from 'zod';
 
 /**
- * Mehrere Figuren gemeinsam (Lasso): Formation verschieben, Figuren kopieren und einfügen.
+ * Mehrere Figuren gemeinsam (Lasso): Formation verschieben, Figuren löschen, kopieren und einfügen.
  */
 
 /** So viele Figuren lassen sich auf einmal bewegen bzw. einfügen. */
 export const TOKEN_GROUP_MAX = 50;
+/** So viele Figuren löscht eine Nachricht höchstens. */
+export const TOKEN_DELETE_MAX = 500;
 /** Höchstzahl Wegpunkte einer Bewegung (ohne Start und Ziel). */
 export const MOVE_WAYPOINTS_MAX = 40;
 
@@ -31,6 +33,11 @@ export const tokenGroupMessages = [
       .min(1)
       .max(TOKEN_GROUP_MAX)
       .refine((m) => new Set(m.map((x) => x.id)).size === m.length),
+  }),
+  /** Figuren einer Szene gemeinsam löschen (nur SL): ein Rückgängig-Schritt. */
+  z.object({
+    type: z.literal('token.deleteMany'),
+    ids: z.array(id).min(1).max(TOKEN_DELETE_MAX),
   }),
   /** Kopien vorhandener Figuren in eine Szene setzen (nur SL). */
   z.object({

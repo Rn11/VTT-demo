@@ -1009,6 +1009,7 @@ export const de = {
   hpUndoHint:
     'Stellt LP, Zustände, Konzentration und Todesrettung wie vorher her; spätere Änderungen bleiben',
   hpUndone: 'zurückgenommen',
+  hpTyped: 'von Hand',
   inspiration: 'Inspiration',
   inspirationHint: 'Würfelt den W20 neu, das bessere Ergebnis zählt',
   luck: 'Glücksmarke',

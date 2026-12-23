@@ -507,6 +507,8 @@ export interface HpLog {
   targets: HpLogTarget[];
   /** Nachricht (Zauber), aus der die Änderung stammt. */
   source?: string;
+  /** Von Hand eingetippt (Figur oder Bogen). */
+  typed?: boolean;
   /** Der Betrachter kann den Eintrag noch zurücknehmen. */
   undo?: boolean;
   undone?: boolean;

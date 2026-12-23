@@ -1001,6 +1001,7 @@ export const en: Dict = {
   hpUndo: 'Undo',
   hpUndoHint: 'Restores HP, conditions, concentration and death saves; later changes stay',
   hpUndone: 'undone',
+  hpTyped: 'by hand',
   inspiration: 'Inspiration',
   inspirationHint: 'Rerolls the d20, the better result counts',
   luck: 'Luck token',

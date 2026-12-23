@@ -7,10 +7,11 @@ import { cleanPinHandouts } from './pinHandouts';
 import { cleanProps } from './props';
 import { settleDaylight } from './daylight';
 import type { Conn, Rooms } from './rooms';
-import { ActionError } from './actions';
+import { ActionError, serverCtx } from './actions';
 import { ridersOn, setCarrier } from './carry';
 import { announceFloorChange } from './floors';
 import { matchForm } from './forms';
+import { passTime, rewindTime, type ClockStep } from './rewind';
 import { linkedTokens } from './hplink';
 import { carryTorch } from './torches';
 
@@ -19,6 +20,8 @@ import { carryTorch } from './torches';
  * merkt sich der Server die betroffene Szene samt Figuren und Zeichnungen; danach bleiben nur
  * die tatsächlich geänderten Zeilen als Schritt. Rückgängig schreibt diese Zeilen zurück und
  * merkt sich den Stand davor als Wiederholen-Schritt (und umgekehrt).
+ *
+ * Reisen stellen außerdem die Uhr vor: Der Schritt nimmt die Zeit samt ihren Folgen mit (rewind.ts).
  *
  * Bewusst nicht: Lebenspunkte und Zustände (hängen am Bogen, Kampf, Konzentration), Würfe,
  * Chat, Kampfablauf. Die Liste lebt im Speicher (Neustart = leer).
@@ -65,6 +68,8 @@ export interface HistoryEntry {
   tokenScenes: Map<string, string>;
   /** Figuren, deren Lichtquelle der Schritt selbst beendet hat (SL stellt Licht von Hand). */
   lights: ReadonlySet<string>;
+  /** Spielzeit, die der Schritt vorstellte; `seconds` allein = beim Wiederholen neu vergehen lassen. */
+  clock: ClockStep | { seconds: number } | null;
 }
 
 interface Snapshot {
@@ -78,14 +83,21 @@ interface Stacks {
   redo: HistoryEntry[];
   /** Figur wird gerade gezogen: Stand vor dem ersten Zwischenschritt. */
   drags: Map<string, Snapshot>;
+  /** Spielzeit, die die laufende Aktion vorgestellt hat. */
+  clock: ClockStep | null;
 }
 
 const stacks = new Map<string, Stacks>();
 
 function stacksOf(advId: string): Stacks {
   let s = stacks.get(advId);
-  if (!s) stacks.set(advId, (s = { undo: [], redo: [], drags: new Map() }));
+  if (!s) stacks.set(advId, (s = { undo: [], redo: [], drags: new Map(), clock: null }));
   return s;
+}
+
+/** Laufende Aktion hat die Uhr vorgestellt: gehört zu ihrem Schritt. */
+export function noteClock(advId: string, clock: ClockStep | null): void {
+  stacksOf(advId).clock = clock;
 }
 
 export function historyState(advId: string): HistoryState {
@@ -135,15 +147,23 @@ function tokenRow(db: Db, advId: string, id: string): Row | null {
 }
 
 /** Nur die Zeilen, die sich seit `before` geändert haben (alter Stand). */
-function diff(db: Db, advId: string, before: Snapshot): HistoryEntry | null {
+function diff(
+  db: Db,
+  advId: string,
+  before: Snapshot,
+  clock: ClockStep | null,
+): HistoryEntry | null {
   const scene = sceneRow(db, advId, before.sceneId);
   if (!scene) return null;
   const rows = { tokens: [], drawings: [] } as HistoryEntry['rows'];
   for (const table of TABLES) {
     const now = tableRows(db, table, before.sceneId);
     const old = before.rows[table];
+    // Verschwundene Beschwörung: Ihr Bogen ist mit weg, zurück kommt sie nur mit der Uhr.
+    const lost = (id: string) =>
+      !!old.get(id)?.summon && !now.has(id) && !clock?.changes.tables.tokens[id]?.gone;
     for (const id of new Set([...old.keys(), ...now.keys()]))
-      if (!same(old.get(id), now.get(id))) rows[table].push([id, old.get(id) ?? null]);
+      if (!same(old.get(id), now.get(id)) && !lost(id)) rows[table].push([id, old.get(id) ?? null]);
   }
   const sceneChanged = !same(before.scene, scene);
   if (!sceneChanged && !rows.tokens.length && !rows.drawings.length) return null;
@@ -152,11 +172,14 @@ function diff(db: Db, advId: string, before: Snapshot): HistoryEntry | null {
     const now = tokenRow(db, advId, id);
     if (now) tokenScenes.set(id, String(now.scene_id));
   }
+  // Mit der Uhr erloschen: kommt auch mit ihr zurück.
   const lights = new Set(
-    rows.tokens.flatMap(([id, old]) => (old?.burn && !tokenRow(db, advId, id)?.burn ? [id] : [])),
+    rows.tokens.flatMap(([id, old]) =>
+      !clock && old?.burn && !tokenRow(db, advId, id)?.burn ? [id] : [],
+    ),
   );
   const oldScene = sceneChanged ? before.scene : null;
-  return { sceneId: before.sceneId, scene: oldScene, rows, tokenScenes, lights };
+  return { sceneId: before.sceneId, scene: oldScene, rows, tokenScenes, lights, clock };
 }
 
 const HP_FIELDS = ['hp', 'hpMax', 'hpTemp', 'conditions', 'characterId'] as const;
@@ -197,6 +220,7 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'travel.paint':
     case 'travel.go':
       return msg.sceneId;
+    case 'token.deleteMany':
     case 'knowledge.set':
       return msg.ids.map(tokenScene).find((s) => s !== null) ?? null;
     case 'token.mount':
@@ -245,7 +269,7 @@ function push(list: HistoryEntry[], entry: HistoryEntry): void {
  * Laufender Stand einer Figur (Kampf, Zauber): beim Zurückschreiben unverändert lassen, sonst
  * kämen z. B. beendete Auren oder Schaden einer Zauberfläche mit der alten Stelle zurück.
  */
-const LIVE_COLUMNS: readonly string[] = ['hp', 'hp_temp', 'conditions', 'buffs', 'areas'];
+const LIVE_COLUMNS: readonly string[] = ['hp', 'hp_temp', 'conditions', 'buffs', 'areas', 'summon'];
 
 /** Licht läuft mit, solange vorher oder jetzt eine Lichtquelle abbrennt (torches.ts). */
 const liveColumns = (now: Row, old: Row): readonly string[] =>
@@ -320,7 +344,10 @@ function keepFloor(row: Row | null, now: Row | null, expected: string | undefine
 }
 
 /** Schritt anwenden; liefert den Gegenschritt (Stand davor). */
-function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): HistoryEntry {
+function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): HistoryEntry {
+  // Verschwundene Beschwörung: Bogen und Kampfeintrag fehlen, die Figur allein käme als Geist.
+  const tokens = step.rows.tokens.filter(([id, row]) => !row?.summon || tokenRow(db, advId, id));
+  const entry: HistoryEntry = { ...step, rows: { ...step.rows, tokens } };
   const now = snapshot(db, advId, entry.sceneId);
   if (!now) throw new ActionError('undoStale');
   const tokenRows = entry.rows.tokens.map(([id, row]): [string, Row | null] => [
@@ -336,6 +363,7 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
   const inverse: HistoryEntry = {
     sceneId: entry.sceneId,
     lights: entry.lights,
+    clock: null,
     tokenScenes: new Map(
       tokenRows.flatMap(([id, row]) => (row ? [[id, String(row.scene_id)] as const] : [])),
     ),
@@ -378,7 +406,9 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       if (!t) continue;
       matchForm(db, advId, t);
       // Spieler können seither andersherum aufgesessen sein: kein Kreis.
-      if (t.carrier && ridersOn({ db, advId }, t).some((r) => r.id === t.carrier))
+      // Träger nicht mit zurückgekommen (Beschwörung): steht allein.
+      const alone = t.carrier && !tokenRow(db, advId, t.carrier);
+      if (alone || (t.carrier && ridersOn({ db, advId }, t).some((r) => r.id === t.carrier)))
         setCarrier({ db }, id, null);
     }
     db.exec('COMMIT');
@@ -425,6 +455,20 @@ function broadcast(
   }
 }
 
+/** Schritt samt Spielzeit: Uhr erst zurück, dann die Karte; beim Wiederholen andersherum. */
+function applyStep(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): HistoryEntry {
+  const { clock } = entry;
+  if (!clock) return apply(db, rooms, advId, entry);
+  const ctx = serverCtx(db, rooms, advId);
+  if (!ctx || !sceneRow(db, advId, entry.sceneId)) throw new ActionError('undoStale');
+  if ('changes' in clock) {
+    rewindTime(ctx, clock);
+    return { ...apply(db, rooms, advId, entry), clock: { seconds: clock.seconds } };
+  }
+  const inverse = apply(db, rooms, advId, entry);
+  return { ...inverse, clock: passTime(ctx, clock.seconds) };
+}
+
 function step(db: Db, rooms: Rooms, advId: string, dir: 'undo' | 'redo'): void {
   const s = stacksOf(advId);
   const from = dir === 'undo' ? s.undo : s.redo;
@@ -433,7 +477,7 @@ function step(db: Db, rooms: Rooms, advId: string, dir: 'undo' | 'redo'): void {
   const entry = from.pop();
   if (!entry) throw new ActionError(dir === 'undo' ? 'nothingToUndo' : 'nothingToRedo');
   try {
-    push(to, apply(db, rooms, advId, entry));
+    push(to, applyStep(db, rooms, advId, entry));
   } finally {
     sendState(rooms, advId);
   }
@@ -465,13 +509,14 @@ export function withHistory(
   s.drags.clear();
   const before = (pending?.sceneId === sceneId && pending) || snapshot(db, advId, sceneId);
   if (!before) return run();
+  s.clock = null;
   run();
   // Zwischenstände beim Ziehen: erst das Loslassen wird ein Schritt.
   if (dragId && msg.type === 'token.move' && msg.drag) {
     s.drags.set(dragId, before);
     return;
   }
-  const entry = diff(db, advId, before);
+  const entry = diff(db, advId, before, s.clock);
   if (!entry) return;
   push(s.undo, entry);
   s.redo = [];

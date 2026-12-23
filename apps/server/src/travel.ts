@@ -26,8 +26,9 @@ import {
 } from '@vtt/shared';
 import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
-import { advanceTime } from './gametime';
+import { noteClock } from './history';
 import { getOne, toRollTable, toScene, toToken } from './repo';
+import { passTime } from './rewind';
 
 /**
  * Reisen auf der Überlandkarte (shared/travel.ts), nur SL. Gespeichert in `scenes.travel`; Gelände,
@@ -146,7 +147,7 @@ function go(ctx: TravelCtx, msg: GoMessage): void {
   const dx = stop.x - lead.x;
   const dy = stop.y - lead.y;
   ctx.move(group.map((t) => ({ id: t.id, x: Math.round(t.x + dx), y: Math.round(t.y + dy) })));
-  advanceTime(ctx, travelSeconds(legs));
+  noteClock(ctx.advId, passTime(ctx, travelSeconds(legs)));
   if (!met) return;
   ctx.post({
     kind: 'system',
