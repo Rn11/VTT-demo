@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { rageResists } from './rage';
 
 /** Schadensarten (D&D 5e). */
 export const DAMAGE_TYPES = [
@@ -146,7 +147,7 @@ export function damageDefense(
     return typeof raw === 'string' && parseDamageTypes(raw).includes(type);
   };
   if (has('immune')) return 'immune';
-  const resist = has('resist');
+  const resist = has('resist') || rageResists(values, type);
   const vulnerable = has('vulnerable');
   if (resist === vulnerable) return null;
   return resist ? 'resist' : 'vulnerable';

@@ -47,6 +47,7 @@ import { SheetForm } from './SheetForm';
 import { TemplateDialog } from './templates/TemplateDialog';
 import { SheetPrepare } from './SheetPrepare';
 import { MbStatus } from './MbSheet';
+import { SheetClassFeatures } from './ClassFeatures';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
 import { CharacterWizard } from './chargen/CharacterWizard';
@@ -389,6 +390,7 @@ export function Sheet({ c }: { c: Character }) {
       <MbStatus c={c} />
       <SheetConditions c={c} editable={editable} />
       <SheetMind c={c} editable={editable} isGm={isGm} />
+      <SheetClassFeatures c={c} editable={editable} />
       <SheetResources c={c} editable={editable} />
       {!c.form && <SheetPrepare c={c} editable={editable} isGm={isGm} />}
       <SheetItems c={c} kind="item" editable={editable} />

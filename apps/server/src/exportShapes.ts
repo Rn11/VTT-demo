@@ -14,6 +14,7 @@ import {
   HEIGHT_MAX,
   HEIGHT_MIN,
   LIGHT_MAX,
+  lootSchema,
   parseDice,
   regionSchema,
   SHEET_ITEMS_MAX,
@@ -106,6 +107,9 @@ export const exportCharacter = z.object({
 export const exportRegion = regionSchema
   .extend({ id: idS })
   .refine((r) => !r.trap?.damage || validDice(r.trap.damage));
+
+/** Beute samt eingebauter Falle; deren Schaden muss würfelbar sein. */
+export const exportLoot = lootSchema.refine((p) => !p.trap?.damage || validDice(p.trap.damage));
 
 const wallCoord = z.number().min(-FOG_ALL).max(FOG_ALL);
 export const exportWall = z.tuple([

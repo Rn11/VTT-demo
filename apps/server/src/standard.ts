@@ -24,6 +24,7 @@ import {
   type Combat,
   type Combatant,
   type Token,
+  ragedExpression,
 } from '@vtt/shared';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
@@ -147,7 +148,9 @@ export function skillExpression(sheet: Character | undefined, key: string): stri
   const field = getTemplate(sheet.templateId)
     .sections.flatMap((s) => s.fields)
     .find((f) => f.key === key);
-  return (field && fieldRollExpression(field, sheet.values[key], sheet.values)) ?? DEFAULT_STEALTH;
+  const expression =
+    (field && fieldRollExpression(field, sheet.values[key], sheet.values)) ?? DEFAULT_STEALTH;
+  return ragedExpression(expression, sheet.values, key);
 }
 
 const rng = (sides: number) => randomInt(1, sides + 1);

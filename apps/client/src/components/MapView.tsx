@@ -77,6 +77,7 @@ import { LootLayer } from './map/LootLayer';
 import { LootPanel } from './map/LootPanel';
 import { PropLayer } from './map/PropLayer';
 import { UseLayer } from './map/UseLayer';
+import { PlateLink } from './map/PlateLink';
 import { PropTool } from './map/PropTool';
 import { LightTool } from './map/LightTool';
 import { PinLayer } from './map/PinLayer';
@@ -251,6 +252,8 @@ class MapRenderer {
   private props = new PropLayer();
   private propTool = new PropTool(this.props);
   private uses = new UseLayer();
+  /** Druckplatte mit Türen, Lichtern und Regionen verbinden (SL). */
+  private plateLink = new PlateLink();
   /** Marken der festen Lichter und ihr Werkzeug (SL). */
   private lightTool = new LightTool();
   /** Objekt mit zweitem Bild, auf das die SL gerade drückt: Loslassen ohne Ziehen wechselt es. */
@@ -624,7 +627,7 @@ class MapRenderer {
       this.areas.hidePreview();
     }
     this.darkZones.sync(scene.darkZones ?? [], s.me?.role === 'gm');
-    this.regions.sync(scene.regions ?? [], s.me?.role === 'gm', s.selectedRegionId, scene.gridSize);
+    this.regions.sync(scene, s.me?.role === 'gm', s.selectedRegionId);
     const openPinId = s.pinOpen && 'id' in s.pinOpen ? s.pinOpen.id : null;
     this.pins.sync(scene.pins ?? [], s.me?.role === 'gm', openPinId, scene.gridSize);
     const openLootId = s.lootOpen && 'id' in s.lootOpen ? s.lootOpen.id : null;
@@ -657,6 +660,7 @@ class MapRenderer {
       s.mapTool === 'map-scan' ||
       s.mapTool === 'prop' ||
       s.mapTool === 'light' ||
+      s.mapTool === 'plate-link' ||
       isPrefabTool(s.mapTool) ||
       isDrawTool(s.mapTool);
     const passive = blocking || s.mapTool === 'pin' || s.mapTool === 'loot' ? 'none' : 'passive';
@@ -997,6 +1001,10 @@ class MapRenderer {
       this.lightTool.down(this.world.toLocal(e.global), this.world.scale.x, e.global)
     )
       return;
+    const shown = tool === 'plate-link' && e.button === 0 ? this.shownScene() : null;
+    // Ohne Rücksprung: Ziehen verschiebt dabei weiter die Karte.
+    if (shown)
+      this.plateLink.down(shown, this.world.toLocal(e.global), this.world.scale.x, e.global);
     if (e.button === 0 && tool === 'grid-align') {
       this.align.down(this.world.toLocal(e.global));
       return;
@@ -1149,6 +1157,7 @@ class MapRenderer {
     if (this.stick.pressed) return;
     const tap = this.propTap;
     if (tap && distance(tap, e.global) >= DRAG_MIN_PX) this.propTap = null;
+    this.plateLink.move(e.global);
     if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
     if (this.lightTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
     if (this.alignMove(this.world.toLocal(e.global))) return;
@@ -1453,6 +1462,7 @@ class MapRenderer {
     this.finishLasso();
     this.prefab.up(this.world.scale.x);
     this.propTool.up();
+    this.plateLink.up(this.shownScene() ?? null);
     this.lightTool.up();
     this.finishPropTap();
     this.finishAlign();
@@ -1711,6 +1721,7 @@ class MapRenderer {
     if (
       tool === 'pin' ||
       tool === 'loot' ||
+      tool === 'plate-link' ||
       tool === 'area-place' ||
       tool === 'grid-align' ||
       tool === 'map-scan' ||
@@ -1778,6 +1789,7 @@ class MapRenderer {
     this.lasso.cancel();
     this.prefab.cancel();
     this.propTool.cancel();
+    this.plateLink.cancel();
     this.lightTool.cancel();
     this.propTap = null;
     this.scan.cancel();
@@ -1803,6 +1815,7 @@ class MapRenderer {
   private onTouchEnd = (e: PointerEvent): void => {
     if (e.type === 'pointercancel') {
       this.longPress.cancel();
+      this.plateLink.cancel();
       this.menuHold = null;
       this.stick.hold('press', false);
     }

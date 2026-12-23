@@ -64,6 +64,7 @@ export function SheetArmor({ c, editable }: { c: Character; editable: boolean })
       : t(UNARMORED[ac.unarmored ?? 'base']),
     ...(ac.shield ? [`${ac.shield.name} +${ac.shield.bonus}`] : []),
     ...ac.magic.map((m) => `✨ ${m.name} +${m.bonus}`),
+    ...(ac.defenseStyle ? [`${t('style_defense')} +${ac.defenseStyle}`] : []),
     ...(ac.bonus ? [t('acTalentBonus', { n: signed(ac.bonus) })] : []),
   ];
   return (

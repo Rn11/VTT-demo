@@ -56,3 +56,21 @@ export function rerollD20(roll: RollResult, kind: LuckKind, rng: Rng): RollResul
   const terms = roll.terms.map((t) => (t === old ? next : t));
   return { ...roll, terms, total: sumTerms(terms), luck: kind };
 }
+
+/** Nachträglicher Nachteil (Kampfstil „Schutz“): mit Vorteil gilt der erste W20, sonst der niedrigere von zweien. */
+export function imposeDisadvantage(roll: RollResult, rng: Rng): RollResult | null {
+  if (attackD20(roll) === null) return null;
+  const old = roll.terms.find((t): t is RolledDiceTerm => t.type === 'dice' && t.sides === 20)!;
+  const advantage = old.keep?.mode === 'high' && old.rolls.length > 1;
+  const dice = advantage ? old.rolls : [...old.rolls, { value: rng(20), kept: false }];
+  const pool = dice.map((d, i) => ({ value: d.value, i }));
+  const valid = pool.filter(({ i }) => !dice[i]!.rerolled);
+  const chosen = advantage ? valid[0]! : valid.reduce((a, b) => (b.value < a.value ? b : a));
+  const next: RolledDiceTerm = {
+    ...old,
+    rolls: dice.map((d, i) => ({ ...d, kept: i === chosen.i })),
+    subtotal: chosen.value,
+  };
+  const terms = roll.terms.map((t) => (t === old ? next : t));
+  return { ...roll, terms, total: sumTerms(terms) };
+}

@@ -295,6 +295,30 @@ Je Charakter höchstens eine Marke: **Inspiration** (D&D 5e) oder **Glücksmarke
 - **Verfällt** nach 10 Minuten Spielzeit oder mit der nächsten Rast; jeder hält höchstens einen. Die SL kann ihn in der Gruppe wieder nehmen.
 - **Nutzungen** kommen mit der langen Rast zurück, ab Bardenstufe 5 schon mit der kurzen.
 
+### Klassenmerkmale (D&D 5e)
+
+Wer was kann, steht in „Klasse & Stufe“ (auch mehrere Klassen: `Barbar 3 / Schurke 2`). Knöpfe stehen im Bogen unter **Klassenmerkmale** und, solange die Figur am Zug ist, im Reiter **Kampf**. Im Kampf gehen sie nur im eigenen Zug. Nutzungen zählt der gleichnamige Eintrag im Bogen; ohne solchen Eintrag zählt der Tisch selbst.
+
+- **🔥 Kampfrausch** (Bonusaktion, nicht in schwerer Rüstung): 10 Runden lang +2 Schaden (ab Stufe 9 +3, ab 16 +4) bei Nahkampfangriffen mit Stärke, Resistenz gegen Hieb, Stich und Wucht, Vorteil auf Proben und Rettungswürfe mit Stärke. Beendet Konzentration. Endet von selbst: am eigenen Zugende, wenn seit dem letzten weder angegriffen noch Schaden genommen wurde (ab Stufe 15 nicht mehr; der Zug, in dem er beginnt, zählt immer), bei 0 TP, mit dem Kampf oder der nächsten Rast. Dass im Kampfrausch niemand zaubert, achtet der Tisch.
+- **🗡 Hinterhältiger Angriff:** Knopf am eigenen Treffer mit Finesse- oder Fernkampfwaffe, einmal je Zug. Der Server prüft: Vorteil, oder ohne Nachteil ein handlungsfähiger Gegner des Ziels direkt daneben. Würfel nach Schurkenstufe, bei kritischem Treffer doppelt.
+- **✨ Göttliches Niederstrecken:** Knopf am eigenen Nahkampftreffer, je Treffer einmal. Verbraucht den gewählten Zauberplatz: 2W8 gleißend, +1W8 je Grad über 1 (höchstens 5W8), +1W8 gegen Untote und Unholde (Feld „Volk“ bzw. Art im Bogen des Ziels).
+- **Zusammen anwenden:** Beides steht mit eigenen Würfeln am Angriff. Der Schadensknopf der SL zeigt die Summe, Resistenzen zählen je Schadensart. Ist der Schaden schon angewendet, erst im Protokoll zurücknehmen. Spieler verstärken nur im Zug des Angriffs, die SL darf nachtragen.
+- **✋ Handauflegen** (Aktion): Betrag eintippen, **Heilen**; Ziel ist die ausgewählte Spielerfigur oder verbündete Figur direkt daneben, sonst man selbst. **Gift heilen** kostet 5 aus dem Vorrat (5 je Paladinstufe). Wirkt nicht an Untoten und Konstrukten.
+- **💨 Durchatmen** (Bonusaktion): heilt 1W10 + Kämpferstufe. **⚡ Tatendrang** (ab Stufe 2): im eigenen Zug noch eine volle Aktion.
+
+**Kampfstile** wählt man im selben Abschnitt des Bogens, sobald die Klasse einen hat:
+
+| Kampfstil               | Wirkung                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Bogenschießen           | +2 auf Angriffe mit Fernkampfwaffen                                                                         |
+| Verteidigung            | +1 RK in Rüstung (bei automatischer RK)                                                                     |
+| Duellieren              | +2 Schaden mit einer Einhandwaffe; ob die andere Hand frei ist, achtet der Tisch                            |
+| Kampf mit großen Waffen | 1 und 2 auf den Waffenwürfeln einmal neu, zweihändig (vielseitig: wenn der Bogen den großen Würfel würfelt) |
+| Schutz                  | mit Schild: Knopf am Treffer gegen Verbündete direkt daneben; Reaktion, der Angriff bekommt Nachteil        |
+| Kampf mit zwei Waffen   | Attributsbonus auch beim Schaden der zweiten Waffe                                                          |
+
+Wer zwei leichte Nahkampfwaffen trägt, hat dafür den Angriff **„… (BA)“** als Bonusaktion.
+
 ## Todesrettungswürfe (D&D 5e)
 
 Gilt für **Spielercharaktere** mit D&D-Bogen (Felder „Todesrettung Erfolge/Misserfolge“ im Abschnitt Kampf).
@@ -313,8 +337,17 @@ Gilt für **Spielercharaktere** mit Shadowdark-Bogen; setzt die SL den Zustand *
 - Bei **0 TP** ist die Figur **bewusstlos** und **im Sterben**. Am Ende ihres nächsten Zugs würfelt der Server die Uhr: `1W4` + KO-Modifikator, mindestens 1 Runde.
 - An jedem weiteren Zugende läuft eine Runde ab, dazu fällt ein `W20`: **natürliche 20** = wieder wach mit 1 TP. Bei 0 Runden ist sie **tot**.
 - **Außerhalb des Kampfs** treibt der Knopf **Sterbeuhr würfeln** bzw. **Eine Runde vergeht** (Protokoll, Sprecher = der Charakter) die Uhr weiter.
-- **Schaden im Liegen** kostet eine Runde; eine stabile Figur stirbt wieder. **Heilung** über 0 weckt sie.
+- **Schaden im Liegen** kostet eine Runde; eine stabile Figur stirbt wieder. **Heilung** über 0 weckt sie sofort, auch von Hand an Figur oder Bogen eingetragen.
 - **Stabilisieren:** Wer direkt daneben steht, sieht **„Name“ stabilisieren** im Protokoll und im Kampf-Reiter: Intelligenz gegen **SG 15**. Gelingt es, steht die Uhr still, die Figur bleibt bewusstlos. Eine Glücksmarke hilft beim misslungenen Versuch. Ohne Figur auf der Karte entfällt die Prüfung des Abstands.
+
+## Konzentration (Shadowdark)
+
+Zauber mit **◎** halten nur, solange die Zauberprobe gelingt (Attribut + Bonus gegen **SG 10 + Stufe**).
+
+- **Zu Beginn jedes eigenen Zugs** im Kampf würfelt der Server die Probe von selbst, ebenso **bei Schaden**.
+- **Misslungen:** Der Zauber endet samt seinen Wirkungen, ist aber nicht verloren und lässt sich neu wirken. Eine Glücksmarke hilft bis zum nächsten eigenen Zug.
+- **Freiwillig beenden:** Zustand **konzentriert** abnehmen. Außerhalb des Kampfs würfelt niemand je Runde.
+- Proben versteckter NSC und verdeckt gewirkter NSC-Zauber sieht nur die SL.
 
 ## Schadensarten und Resistenzen (D&D 5e)
 

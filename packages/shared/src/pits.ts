@@ -1,5 +1,6 @@
 import { nearestOnEdge } from './openings';
 import { inRegion, isActive, nearPath, regionCenter, samples, type Region } from './regions';
+import { hasArmedTrap, type LootPile } from './loot';
 import type { Token } from './types';
 import { DOOR_REACH_CELLS, SEARCH_REACH_CELLS, crossesWall, type Wall } from './walls';
 import { heightOf } from './height';
@@ -103,6 +104,23 @@ export function searchableRegions(
     const dc = findDcOf(r);
     return dc !== null && within(r, t, gridSize, walls, SEARCH_REACH_CELLS)
       ? [{ id: r.id, dc }]
+      : [];
+  });
+}
+
+/** Verschlossene Beute mit unentdeckter Falle, die eine Suche dieser Figur finden kann, mit ihrem SG. */
+export function searchableLoot(
+  piles: readonly LootPile[],
+  t: Standing,
+  gridSize: number,
+  walls: readonly Wall[],
+): { id: string; dc: number }[] {
+  return piles.flatMap((p) => {
+    const dc = hasArmedTrap(p) && !p.found ? p.trap?.findDc : undefined;
+    // Eine Stelle als Fläche ohne Ausdehnung.
+    const spot = { points: [p.x, p.y, p.x, p.y, p.x, p.y] };
+    return dc !== undefined && within(spot, t, gridSize, walls, SEARCH_REACH_CELLS)
+      ? [{ id: p.id, dc }]
       : [];
   });
 }

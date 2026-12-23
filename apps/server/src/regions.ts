@@ -8,6 +8,7 @@ import {
   inRegion,
   isActive,
   isAirborne,
+  liveTargets,
   movementWalls,
   pathCrossesWall,
   saveEffectOf,
@@ -15,6 +16,7 @@ import {
   type Combat,
   type Message,
   type Region,
+  type RegionTrap,
   type Rng,
   type Scene,
   type Token,
@@ -88,11 +90,15 @@ export function handleRegion(ctx: RegionCtx & { viewer: Viewer }, msg: RegionMes
   const id = known?.id ?? newId();
   const targetOk =
     input.targetId && input.targetId !== id && findRegion(ctx, s, s.regions, input.targetId);
+  // Eine Platte schaltet nicht sich selbst.
+  const lever =
+    input.lever && liveTargets(s, input.lever).filter((x) => x.kind !== 'region' || x.id !== id);
   const region: Region = {
     ...input,
     id,
     points: input.points.map(Math.round),
     targetId: targetOk ? input.targetId : null,
+    ...(lever ? { lever } : {}),
   };
   const regions = known ? s.regions.map((r) => (r.id === id ? region : r)) : [...s.regions, region];
   saveRegions(ctx, s, regions);
@@ -151,8 +157,12 @@ export interface TriggerCtx extends RegionCtx {
   finishSaves(updated: NonNullable<ReturnType<typeof rollSaves>>): void;
 }
 
-/** Falle auslösen: Rettungswurf-Nachricht wie ein Zauber; NSC würfeln sofort. */
-function springTrap(ctx: TriggerCtx, r: Region, t: Token): void {
+/** Falle (Region oder Truhe) auslösen: Rettungswurf-Nachricht wie ein Zauber; NSC würfeln sofort. */
+export function springTrap(
+  ctx: TriggerCtx,
+  r: { name: string; trap?: RegionTrap | null },
+  t: Token,
+): void {
   const trap = r.trap;
   if (!trap) return;
   const saveCtx = {
