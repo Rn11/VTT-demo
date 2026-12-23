@@ -71,6 +71,10 @@ test('Bonuswürfel, Forcieren, Glück und Steigerungsphase', async ({ browser, b
   const gm = await gmCtx.newPage();
   await gm.goto(`/a/${adv.id}`);
   await gm.getByRole('tab', { name: 'Charaktere' }).click();
+  // Mit Rast und Steigerung daneben bleibt „Neuer Charakter“ im Bild.
+  await expect(gm.getByRole('button', { name: '+ Neuer Charakter' })).toBeInViewport({
+    ratio: 0.95,
+  });
   gm.once('dialog', (d) => void d.accept());
   await gm.getByTestId('improve-phase').click();
   await gm.getByRole('tab', { name: 'Protokoll' }).click();

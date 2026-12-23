@@ -1361,6 +1361,8 @@ button.clock-face {
 }
 .panel-section > header {
   display: flex;
+  /* Mehr Knöpfe als Platz (Rast, Steigerung, Neu): umbrechen statt aus dem Bild laufen. */
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
