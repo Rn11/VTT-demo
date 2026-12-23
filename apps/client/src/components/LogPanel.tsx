@@ -44,6 +44,7 @@ import { logEntryId } from '../lib/alerts';
 import { SaveLog } from './SaveLog';
 import { HpLog } from './HpLog';
 import { LuckReroll, LuckTag } from './LuckReroll';
+import { MbActions } from './MbLog';
 import { PercentActions, PercentTag, SUCCESS_LEVEL } from './PercentRoll';
 import { StatsDialog } from './StatsDialog';
 import { CheckLog } from './CheckLog';
@@ -228,7 +229,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           )}
         </span>
         <time>{time}</time>
-        {mine && mayRoll && m.kind === 'roll' && m.roll && !m.attack?.duel && (
+        {mine && mayRoll && m.kind === 'roll' && m.roll && !m.attack?.duel && !m.attack?.mb && (
           <button
             type="button"
             className="icon reroll"
@@ -249,7 +250,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
             <RollHp total={m.roll.total} />
           )}
         </>
-      ) : m.attack?.duel ? (
+      ) : m.attack?.duel || m.attack?.mb ? (
         <DuelOpen m={m} />
       ) : m.check ? (
         <CheckLog messageId={m.id} check={m.check} label={m.text} />
@@ -275,6 +276,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         <SaveLog messageId={m.id} save={m.save} damage={m.roll?.total ?? null} />
       )}
       {!m.reactions?.countered?.ok && <LuckReroll m={m} />}
+      {m.attack?.mb && <MbActions m={m} />}
       <PercentActions m={m} />
       <ReactionOffers m={m} />
       {m.language && !m.language.unknown && <LanguageNote m={m} />}

@@ -3,16 +3,18 @@ import {
   deathSavesFromValues,
   deathState,
   getTemplate,
+  mbDown,
   sdDying,
   type Character,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { t } from '../i18n';
 import { DeathClock } from './DeathClock';
+import { BrokenClock } from './MbSheet';
 
 /** Spielercharakter bei 0 TP mit offenen Todesrettungswürfen (Server prüft ebenso)? */
 export function isDying(sheet: Character): boolean {
-  if (sdDying(sheet)) return true;
+  if (sdDying(sheet) || mbDown(sheet)) return true;
   if (sheet.ownerPlayerId === null) return false;
   const tracked =
     DEATH_FAIL_KEY in sheet.values ||
@@ -28,6 +30,7 @@ export function isDying(sheet: Character): boolean {
 /** Knopf „Todesrettungswurf“ samt Zählern; nur sichtbar, solange die Figur stirbt. */
 export function DeathSaveButton({ sheet }: { sheet: Character }) {
   if (sdDying(sheet)) return <DeathClock sheet={sheet} />;
+  if (mbDown(sheet)) return <BrokenClock sheet={sheet} />;
   if (!isDying(sheet)) return null;
   const { success, fail } = deathSavesFromValues(sheet.values);
   return (

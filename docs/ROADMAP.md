@@ -679,9 +679,12 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      ab Stufe 2. (Foundry Shadowdark, Crawl Helper) `AN` `BO`
      Umgesetzt: Probe samt Wirkungswurf, Buße für Priester, Glücksmarke auf Probe und Stabilisieren, Uhr läuft am Zugende oder
      per Knopf, 23 eigene Zauber der Stufen 2–5. Offen: Konzentrationsprobe je Zug, Missgeschicke wirken nur als Text.
-170. **[+] Mörk-Borg-Regeln:** Spieler würfeln Angriff und Verteidigung, Rüstung zieht einen Würfel vom Schaden ab, Omen am Wurf
+170. ✓ **[+] Mörk-Borg-Regeln:** Spieler würfeln Angriff und Verteidigung, Rüstung zieht einen Würfel vom Schaden ab, Omen am Wurf
      einsetzen, Zusammenbruch bei 0 TP, Kräfte je Tag, Rast, Moral der Gegner; nur selbst geschriebene Texte. Nach #167.
      (Foundry und Alchemy, Mörk Borg) `AN` `BO`
+     Umgesetzt: Angriffe der SL werden angesagt, der Spieler wehrt ab; fünf Omen-Wirkungen und Schildopfer vor dem Schaden, den die
+     SL anwendet; Zerbrochen-Tabelle, Verbluten nach Spielzeit, Moral automatisch und per Knopf. Offen: Waffenbruch, Zweihänder
+     sperrt Kräfte nicht, Tragkraft, Hunger und Durst, Verbessern; Erstellung und Gegner folgen in #181.
 171. ✓ **[+] Wände aus dem Kartenbild:** Knopf schlägt Wände und Rasterweite aus dem hochgeladenen Bild vor (Rechnung im Browser, kein
      fremder Dienst); SL sieht den Vorschlag, stellt die Empfindlichkeit ein, löscht Falsches und übernimmt. (Owlbear Forecast, Roll20
      Align to Grid, offen aus #103) `KA`
