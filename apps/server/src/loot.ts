@@ -46,7 +46,7 @@ const swap = (loot: readonly LootPile[], pile: LootPile): LootPile[] =>
   loot.map((p) => (p.id === pile.id ? pile : p));
 
 /** Würfe an Gegenständen müssen gültig sein, sonst nimmt der Bogen sie später nicht. */
-function checkStats(label: string, stats: PartyItem['stats']): void {
+export function checkStats(label: string, stats: PartyItem['stats']): void {
   if (stats?.roll) checkQuickRolls([{ label, expression: stats.roll }]);
 }
 

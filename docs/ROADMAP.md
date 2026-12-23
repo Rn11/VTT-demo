@@ -555,8 +555,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Helligkeit und Wettervorschlag; je Szene abschaltbar. (offen aus #128, Foundry-Kalendermodule) `ZT` `SZ`
      Umgesetzt: Dunkelheit „Folgt der Spielzeit“ je Szene; Neumondnacht schwarz, Vollmond dämmrig, längere Sommertage,
      Wettervorschlag je Tag zum Übernehmen. Offen: Farbton des Lichts, Jahresbeginn außerhalb des Winters.
-149. **[+] Händler:** Laden mit Sortiment, Bestand und Preisen; SL öffnet ihn für die Gruppe, Kauf und Verkauf buchen Münzen und
+149. ✓ **[+] Händler:** Laden mit Sortiment, Bestand und Preisen; SL öffnet ihn für die Gruppe, Kauf und Verkauf buchen Münzen und
      Inventar auf dem Server, Aufschlag/Rabatt je Laden. Nach #143. (Foundry Item Piles) `GR`
+     Umgesetzt: Abschnitt „Händler“ im Reiter Gruppe, vier fertige D&D-Sortimente mit SRD-Preisen, Waren aus dem Kompendium,
+     Kauf und Verkauf für Charakter oder Gruppe. Offen: begrenzte Kasse des Händlers, Preislisten für andere Systeme, Feilschen
+     per Probe.
 150. ✓ **[+] Schlösser knacken:** verschlossene Tür mit SG für Diebeswerkzeug und Kraft, Spieler würfelt an der Tür, Erfolg öffnet;
      Geheimtür per Suchen-Probe finden; Fenster öffnen oder einschlagen. (offen aus #108) `KA`
      Umgesetzt: SG je Tür im Tür-Werkzeug (leer = nur die SL), Knöpfe an der Tür und „Suchen“ an der eigenen Figur; Aufgebrochenes

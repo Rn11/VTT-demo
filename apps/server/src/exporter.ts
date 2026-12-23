@@ -57,6 +57,8 @@ import {
   remapMood,
   sceneMoodSchema,
   partyItemSchema,
+  shopSchema,
+  SHOPS_MAX,
   sessionSchema,
   calendarDataSchema,
   PLAYER_RIGHTS,
@@ -141,6 +143,8 @@ const exportSchema = z.object({
           .max(PARTY_ITEMS_MAX),
       })
       .optional(),
+    /** Händler (ältere Exporte ohne); beim Import geschlossen. */
+    shops: z.array(shopSchema).max(SHOPS_MAX).optional(),
     /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
     schedule: sessionSchema.nullish(),
     /** Klangbrett der SL (ältere Exporte ohne). */
@@ -470,6 +474,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       time: data.adventure.time,
       calendar: data.adventure.calendar,
       party: data.adventure.party,
+      shops: data.adventure.shops,
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
       foeKnowledge: data.adventure.foeKnowledge,
@@ -674,7 +679,7 @@ export function insertAdventure(
   };
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -683,6 +688,7 @@ export function insertAdventure(
       JSON.stringify(parsed.adventure.time ?? {}),
       JSON.stringify(parsed.adventure.calendar ?? {}),
       JSON.stringify(normalizeParty(parsed.adventure.party ?? {})),
+      JSON.stringify((parsed.adventure.shops ?? []).map((s) => ({ ...s, open: false }))),
       JSON.stringify(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
       ),

@@ -92,6 +92,7 @@ export * from './domain-spells';
 export * from './party';
 export * from './sheet-item';
 export * from './offers';
+export * from './shops';
 export * from './height';
 export * from './floors';
 export * from './animation';
