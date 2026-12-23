@@ -573,8 +573,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
 156. **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
      Absteigen setzt sie daneben, im Kampf zählt die Bewegung des Trägers. (Owlbear Flip!, Foundry Rideable) `FI` `KA`
-157. **[+] Lesbarkeit:** Schriftgröße, hoher Kontrast, farbenblind-taugliche Ringe und Balken (zusätzlich Muster oder Zeichen), je
+157. ✓ **[+] Lesbarkeit:** Schriftgröße, hoher Kontrast, farbenblind-taugliche Ringe und Balken (zusätzlich Muster oder Zeichen), je
      Gerät. (Foundry v13 Barrierefreiheit) `OB`
+     Umgesetzt: Menü „Mehr“ → Lesbarkeit, drei Schriftgrößen (auch Namensschilder), Kontrast folgt dem Betriebssystem, Ringe mit
+     Punkten, Strichen, Zacken. Offen: Besitzerfarben der Spieler ohne Muster, Lineal- und Flächenbeschriftung wächst nicht mit.
 158. **[+] Eigenes Fenster:** Bogen, Protokoll oder Handout in ein zweites Browserfenster ziehen, z. B. auf den zweiten Bildschirm.
      (Foundry v14 Pop-out) `OB`
 159. **[+] Ordner für Szenen und Bögen:** wie bei Handouts (#110), dazu Sortieren per Ziehen; ganzes Gebäude mit allen Stockwerken

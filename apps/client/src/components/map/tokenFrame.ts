@@ -1,6 +1,6 @@
 import { FillGradient, type Graphics } from 'pixi.js';
 import type { Ring } from '../../lib/tokenRing';
-import { HP_ARC, hpColor } from './tokenArt';
+import { HP_ARC, hpColor, hpNotches, hpPatternColor } from './tokenArt';
 
 /*
  * Zeichnet die Figuren-Fassung: Metallring mit Verlauf, Schattierung über dem Bild,
@@ -97,6 +97,8 @@ export function drawFrame(
   rim: number,
   ring: Ring,
   selected: boolean,
+  /** Haltung zusätzlich als Muster zeigen (Lesbarkeit). */
+  patterns = false,
 ): void {
   const { bronze, gold } = gradients();
   const mid = r - rim / 2;
@@ -116,6 +118,7 @@ export function drawFrame(
     .stroke({ width: band, color: ring.color, alpha: ring.strong ? 1 : 0.9 })
     .circle(0, 0, inner - 0.25)
     .stroke({ width: 1, color: 0x000000, alpha: 0.5 });
+  if (patterns && ring.stance) drawStanceMarks(g, r, ring.color, ring.stance);
   if (selected)
     g.circle(0, 0, r + Math.max(1.5, rim * 0.45)).stroke({
       width: Math.max(1, rim * 0.3),
@@ -124,8 +127,43 @@ export function drawFrame(
     });
 }
 
+const MARK_COLOR = 0x0b0805;
+/** Breite des Musterbands zum Radius: deutlich breiter als das Farbband, sonst verschwimmt das Muster. */
+const MARK_BAND = 0.2;
+/** Zeichen rund um den Ring. */
+const MARK_COUNT = 16;
+
+/** Haltung als Form: Freund Punkte, neutral Striche, Feind Zacken nach innen. */
+function drawStanceMarks(
+  g: Graphics,
+  r: number,
+  color: string,
+  stance: NonNullable<Ring['stance']>,
+): void {
+  const band = Math.max(5, r * MARK_BAND);
+  const mid = r - band / 2;
+  g.circle(0, 0, mid).stroke({ width: band, color });
+  const half = Math.PI / MARK_COUNT;
+  const at = (a: number, rad: number) => [Math.cos(a) * rad, Math.sin(a) * rad] as const;
+  for (let i = 0; i < MARK_COUNT; i++) {
+    const a = (i + 0.5) * 2 * half;
+    if (stance === 'friend') g.circle(...at(a, mid), band * 0.3).fill(MARK_COLOR);
+    else if (stance === 'neutral')
+      g.moveTo(...at(a - half * 0.5, mid))
+        .arc(0, 0, mid, a - half * 0.5, a + half * 0.5)
+        .stroke({ width: band, color: MARK_COLOR, cap: 'butt' });
+    else
+      g.poly([...at(a - half * 0.8, r), ...at(a + half * 0.8, r), ...at(a, r - band)]).fill(
+        MARK_COLOR,
+      );
+  }
+  g.circle(0, 0, r - band).stroke({ width: 1, color: MARK_COLOR });
+}
+
 /** Farbe für temporäre LP (kühles Blau, hebt sich vom LP-Verlauf ab). */
 const TEMP_HP_COLOR = 0x7cc4ff;
+/** Im Muster-Modus ist Blau schon die LP-Farbe. */
+const TEMP_HP_PATTERN_COLOR = 0xffffff;
 
 /**
  * LP als Bogen auf der Fassung (oben): ersetzt dort das Metall, ragt also nicht über die
@@ -138,6 +176,8 @@ export function drawHpArc(
   share: number | null,
   /** Temporäre LP im Verhältnis zum Maximum (0 = keine). */
   tempShare = 0,
+  /** Farbenblind-taugliche Farben und Kerben (Lesbarkeit). */
+  patterns = false,
 ): void {
   g.clear();
   if (share === null) return;
@@ -153,14 +193,20 @@ export function drawHpArc(
   const s = Math.max(0, Math.min(1, share));
   if (s > 0) {
     const to = start + (end - start) * s;
-    arc(radius, start, to, width - 1.5, hpColor(s));
+    arc(radius, start, to, width - 1.5, patterns ? hpPatternColor(s) : hpColor(s));
     // Glanz an der Außenkante.
     arc(radius + width * 0.22, start, to, Math.max(0.6, width * 0.18), 0xffffff, 0.28);
+    if (patterns)
+      for (const a of hpNotches(s))
+        g.moveTo(Math.cos(a) * (radius - width / 2), Math.sin(a) * (radius - width / 2))
+          .lineTo(Math.cos(a) * (radius + width / 2), Math.sin(a) * (radius + width / 2))
+          .stroke({ width: Math.max(1, r * 0.03), color: MARK_COLOR });
   }
   const temp = Math.max(0, Math.min(1, tempShare));
   if (temp > 0) {
     // Schmale Außenspur: so viel Schaden fangen die temporären LP ab.
     const w = Math.max(1, width * 0.32);
-    arc(radius + (width - w) / 2, start, start + (end - start) * temp, w, TEMP_HP_COLOR);
+    const color = patterns ? TEMP_HP_PATTERN_COLOR : TEMP_HP_COLOR;
+    arc(radius + (width - w) / 2, start, start + (end - start) * temp, w, color);
   }
 }
