@@ -6,7 +6,8 @@ import { SENSES, senseMeters } from './lighting';
 import { flyMeters } from './movement';
 import { creaturePercentAttack, percentSystem } from './percentWeapons';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
-import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
+import { SAVE_TEMPLATES, parseItemSave, parseSave, saveEffectOf } from './save';
+import { parseUsesCost } from './uses';
 import { parseRider, type AttackRider } from './attack';
 import { attackRiderSchema } from './rider-schema';
 import { armorByName, armorFromMeta } from './armor';
@@ -387,10 +388,30 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
     ...(e.kind === 'spell' && SAVE_TEMPLATES.has(e.system) ? spellSaveOf(e.text) : {}),
     ...(e.kind === 'spell' && e.level !== null ? { level: e.level } : {}),
     ...(e.kind === 'spell' && e.level !== null && e.scale ? { scale: e.scale } : {}),
+    ...itemRules(e),
     ...(entryConcentration(e) ? { concentration: true } : {}),
     ...entryDamageType(e),
     ...entryArmor(e),
     ...entryMagic(e),
+  };
+}
+
+/** Gegenstand (D&D 5e): Rettungswurf der Ziele samt SG und Ladungen je Einsatz aus dem Text. */
+function itemRules(e: CompendiumEntry): Pick<SheetItem, 'save' | 'usesCost'> {
+  if (e.kind !== 'item' || !SAVE_TEMPLATES.has(e.system)) return {};
+  const s = parseItemSave(e.text);
+  const usesCost = e.uses !== null ? parseUsesCost(e.text) : undefined;
+  return {
+    ...(s
+      ? {
+          save: {
+            ...{ ability: s.ability, half: s.half },
+            ...(s.dc ? { dc: s.dc } : {}),
+            ...saveEffectOf(s),
+          },
+        }
+      : {}),
+    ...(usesCost ? { usesCost } : {}),
   };
 }
 

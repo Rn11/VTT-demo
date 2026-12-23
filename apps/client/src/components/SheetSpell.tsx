@@ -4,7 +4,8 @@ import {
   SAVE_MAX_ROUNDS,
   SAVE_TEMPLATES,
   germanExpression,
-  spellDc,
+  itemSaveDc,
+  magicOf,
   spellRoll,
   BUFFS,
   buffForSpell,
@@ -23,7 +24,11 @@ import { slotLabel } from '../lib/uses';
 import { targetNames } from '../lib/attack';
 import { castSpell, saveEffectText, saveTargets, SAVE_ABILITY_KEY } from '../lib/save';
 import { t, type TextKey } from '../i18n';
+import { CommitInput, parseCount } from './CommitInput';
 import { CONDITION_ICONS } from './map/conditions';
+
+/** Höchster eigener SG eines Gegenstands. */
+const SAVE_DC_MAX = 40;
 
 interface Props {
   c: Character;
@@ -38,15 +43,20 @@ interface Props {
 /** Hat der Würfelausdruck echte Würfel (sonst kein Schaden)? */
 const hasDice = (roll: string) => /\d*[dw]\d+/i.test(roll);
 
-/** Zauberzeile einer Fähigkeit: Rettungswurf-Attribut, halb bei Erfolg, SG vom Bogen, Wirken. */
+/**
+ * Zauberzeile einer Fähigkeit oder eines Gegenstands mit Rettungswurf (Zauberstab): Attribut, halb bei
+ * Erfolg, SG (eigener oder vom Bogen), Wirken.
+ */
 export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Props) {
   const targets = useGame(useShallow((s) => (editable ? saveTargets(s, c.id) : [])));
   const names = useGame((s) => targetNames(s, targets));
   const mayRoll = useAllowed('dice');
-  if (!SAVE_TEMPLATES.has(c.templateId) || it.kind !== 'ability') return null;
+  // Gegenstände nur mit Rettungswurf oder als magischer Gegenstand mit Ladungen (dann wählbar).
+  const fits = it.kind === 'ability' || !!it.save || (it.usesMax !== null && !!magicOf(it));
+  if (!SAVE_TEMPLATES.has(c.templateId) || !fits) return null;
   const save = it.save;
   if (!editable && !save) return null;
-  const dc = spellDc(c);
+  const dc = itemSaveDc(c, it);
   // Verderben/Verlangsamen: Wirkung an Ziele mit misslungener Rettung.
   const buffKey = buffForSpell(it.name);
   const saveBuff = buffKey && BUFFS[buffKey].save ? buffKey : null;
@@ -98,6 +108,17 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
           />
           {t('saveHalf')}
         </label>
+      )}
+      {save && editable && it.kind === 'item' && (
+        <CommitInput
+          className="num"
+          aria-label={`${t('itemSaveDc')}: ${it.name}`}
+          title={t('itemSaveDc')}
+          placeholder={String(dc)}
+          inputMode="numeric"
+          value={save.dc ? String(save.dc) : ''}
+          onCommit={(v) => set({ dc: parseCount(v, SAVE_DC_MAX) || undefined })}
+        />
       )}
       {save && editable && <SpellCondition save={save} set={set} name={it.name} />}
       {save && (

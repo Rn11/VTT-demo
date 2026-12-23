@@ -87,6 +87,11 @@ test('Beute: SL gibt Truhe frei, Spieler nimmt; NSC wird Beute', async ({ browse
   const tokenId = (tok.item as { id: string }).id;
   await act({ type: 'token.update', id: tokenId, characterId: bandit }, upsert('token'));
 
+  await act(
+    { type: 'table.create', name: 'Fund', rows: ['Zauberstab der Feuerbälle'] },
+    (m) => m.type === 'upsert',
+  );
+
   const gm = await gmCtx.newPage();
   await gm.goto(`/a/${adv.id}`);
   await gm.waitForFunction(() => !!(window as unknown as { __vttMap?: unknown }).__vttMap);
@@ -150,10 +155,34 @@ test('Beute: SL gibt Truhe frei, Spieler nimmt; NSC wird Beute', async ({ browse
   );
   await gm.getByRole('button', { name: 'Als Beute ablegen' }).click();
   await expect(panel.getByLabel('Münzen')).toHaveValue('9');
+  // Beutetabelle: Der magische Gegenstand bringt Ladungen, SG und Einstimmung mit.
+  await panel.getByLabel('Aus Tabelle würfeln').selectOption({ label: 'Fund' });
+  await panel.getByRole('button', { name: 'Würfeln' }).click();
+  await expect(panel.getByTestId('loot-row')).toHaveCount(1);
   await panel.getByRole('button', { name: 'Speichern' }).click();
   await expect.poll(async () => (await loot(gm)).length).toBe(2);
   expect((await loot(gm))[1]).toMatchObject({ title: 'Bandit', state: 'hidden', coins: 9 });
   expect(await loot(player)).toHaveLength(1);
+  const body = (await loot(gm))[1]! as Pile & { id: string };
+  await act({ type: 'loot.set', sceneId, id: body.id, state: 'open' }, (m) => m.type === 'upsert');
+  await expect.poll(async () => (await loot(player)).length).toBe(2);
+  await player.keyboard.press('Escape');
+  await clickPile(player, (await loot(player))[1]!);
+  await mine.getByRole('button', { name: 'Zauberstab der Feuerbälle: Nehmen' }).click();
+  await player.getByRole('tab', { name: 'Charaktere' }).click();
+  await player.getByTestId('character').filter({ hasText: 'Ada' }).click();
+  const wand = player
+    .locator('.sheet-item')
+    .filter({ has: player.getByTestId('spell-Zauberstab der Feuerbälle') });
+  await expect(wand.getByLabel('Nutzungen übrig')).toHaveValue('7');
+  await expect(wand.getByTestId('spell-stats')).toContainText('15');
+  await wand.getByRole('button', { name: 'Einmal benutzen: Zauberstab der Feuerbälle' }).click();
+  await expect(wand.getByLabel('Nutzungen übrig')).toHaveValue('6');
+  await wand
+    .getByRole('button', { name: 'Einstimmen (Boni wirken): Zauberstab der Feuerbälle' })
+    .click();
+  await expect(player.getByTestId('attune-count')).toContainText('1');
+  if (process.env.SHOT) await wand.screenshot({ path: process.env.SHOT });
 
   // Im Kampf mit offener Makroleiste verdeckt nichts die Knöpfe der anderen Fenster.
   await act({ type: 'combat.add', entries: [fighter('Bandit'), fighter('Ada')] }, isCombat);

@@ -1,13 +1,13 @@
 import { parseDice } from './dice';
 import { abilityModifier, signed } from './sheets';
-import { SAVE_TEMPLATES, spellDc } from './save';
+import { SAVE_TEMPLATES, itemSaveDc, spellDc } from './save';
 import type { Character, QuickRoll, SheetItem, WeaponAbility } from './types';
 import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
 import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
 import { castingCost } from './economy';
 import { isReady } from './prep-flags';
-import { magicValues, weaponMagicBonus } from './magic';
+import { magicValues, spellMagic, weaponMagicBonus } from './magic';
 import { percentWeaponAttack, percentWeaponRolls, withPercentAttacks } from './percentWeapons';
 
 /**
@@ -113,7 +113,7 @@ function hasDice(expr: string): boolean {
 
 /**
  * Weitere Würfe aus dem Inventar (Zauber, Fähigkeiten, Tränke, Waffen anderer Systeme):
- * Zauber mit Rettungswurf tragen den SG des Bogens, sonst zählt der Würfelausdruck.
+ * Zauber mit Rettungswurf tragen den SG des Bogens, Gegenstände ihren eigenen, sonst zählt der Würfelausdruck.
  * Ohne Vorrat (Anzahl/Nutzungen 0) oder mit Waffenangriff (siehe oben) nicht.
  */
 export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
@@ -123,12 +123,12 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
     const dice = hasDice(it.roll);
     const expression = spellRoll(c, it);
     if (isSpellAttack(c, it)) return spellAttackRolls(c, it, dice ? expression : '');
-    if (it.kind === 'ability' && it.save && SAVE_TEMPLATES.has(c.templateId))
+    if (it.save && SAVE_TEMPLATES.has(c.templateId))
       return [
         {
           label: it.name,
           expression: dice ? expression : '',
-          save: { ...it.save, dc: spellDc(c) },
+          save: { ...it.save, dc: itemSaveDc(c, it) },
           ...costOf(it),
           ...useOf(c, it),
           ...upcastOf(it),
@@ -176,9 +176,10 @@ export function isSpellAttack(
   );
 }
 
-/** Zauberangriff = Zauber-SG − 8 (Übung + Zaubermodifikator). */
-export function spellAttackBonus(c: Pick<Character, 'values'>): number {
-  return spellDc(c) - 8;
+/** Zauberangriff = Zauber-SG − 8 (Übung + Zaubermodifikator); magische Zuschläge zählen getrennt. */
+export function spellAttackBonus(c: Parameters<typeof spellDc>[0]): number {
+  const magic = spellMagic(c);
+  return spellDc(c) - magic.dc - 8 + magic.attack;
 }
 
 /** Zauberangriff als Paar („Feuerpfeil“ W20 + Bonus, „Feuerpfeil ⚔“ Schaden); ohne Würfel nur der Angriff. */
