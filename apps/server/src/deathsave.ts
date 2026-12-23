@@ -16,12 +16,14 @@ import {
   type DeathSaves,
   type DeathStep,
   type Rng,
+  type RollResult,
 } from '@vtt/shared';
 import { getOne, toCharacter } from './repo';
 import { sheetHasField } from './hplink';
 import { auraSaveTerm } from './areas';
 import { setSheetCondition, type ConditionCtx } from './conditions';
-import { ActionError } from './actions';
+import { ActionError, type NewMessage } from './actions';
+import { lapseOffers, offerReroll } from './reroll';
 
 /**
  * Todesrettungswürfe (D&D 5e) für Spielercharaktere: Bogen mit Feldern `deathSuccess`/`deathFail`
@@ -104,6 +106,12 @@ const hpOf = (c: Character): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+/** Stand rund um einen misslungenen Todesrettungswurf (für den Wiederwurf). */
+export interface DeathNote {
+  before: DeathSaves;
+  after: DeathSaves;
+}
+
 /** Ergebnis in Zuständen: tot, wach (1 TP) oder weiter bewusstlos. */
 function applyState(ctx: ConditionCtx, charId: string, state: DeathStep['state']): void {
   if (state === 'dead') setSheetCondition(ctx, charId, 'dead', true);
@@ -122,8 +130,7 @@ export function rollDeathSave(
 ): void {
   if (!tracksDeathSaves(c)) throw new ActionError('deathSaveNotDying');
   const hp = hpOf(c);
-  const before = deathSavesFromValues(c.values);
-  if (hp === null || hp > 0 || deathState(before) !== 'dying')
+  if (hp === null || hp > 0 || deathState(deathSavesFromValues(c.values)) !== 'dying')
     throw new ActionError('deathSaveNotDying');
   // Erschöpfung ab Stufe 3: Nachteil auch beim Todesrettungswurf.
   const roll = rollDice(
@@ -131,20 +138,11 @@ export function rollDeathSave(
       auraSaveTerm(ctx, c.id),
     rng,
   );
-  // Natürliche 1 und 20 zählen am Würfel, die Aura des Schutzes nur gegen den SG.
-  const die = roll.terms.find((t) => t.type === 'dice');
-  const natural = die?.type === 'dice' ? die.subtotal : roll.total;
-  const step = deathSaveStep(before, natural, roll.total - natural);
-  writeSaves(ctx, c, step.saves, step.state === 'revived' ? 1 : undefined, sync);
-  applyState(ctx, c.id, step.state);
-  const outcome = step.state === 'dying' ? step.roll : step.state;
-  ctx.post({
+  const before = deathSavesFromValues(c.values);
+  const { step, line } = settleRoll(ctx, c, before, roll, sync);
+  const sent = ctx.post({
     kind: 'roll',
-    text: `Todesrettungswurf – ${TEXT[outcome]} (${step.saves.success} ✓ / ${step.saves.fail} ✗)`,
-    i18n: {
-      key: `death_${outcome}`,
-      params: { success: step.saves.success, fail: step.saves.fail },
-    },
+    ...line,
     roll,
     hidden: false,
     about: c.id,
@@ -152,6 +150,51 @@ export function rollDeathSave(
     who: { speaker: c.id },
     target: null,
   });
+  if (step.roll === 'fail' || step.roll === 'critFail')
+    offerReroll(ctx, sent, c.id, roll, { death: { before, after: step.saves } });
+}
+
+/** Wurf auswerten: Zähler, TP und Zustände schreiben; liefert die Protokollzeile. */
+function settleRoll(
+  ctx: ConditionCtx,
+  c: Character,
+  before: DeathSaves,
+  roll: RollResult,
+  sync: (charId: string) => void,
+): { step: DeathStep; line: Pick<NewMessage, 'text' | 'i18n'> } {
+  // Natürliche 1 und 20 zählen am Würfel, die Aura des Schutzes nur gegen den SG.
+  const die = roll.terms.find((t) => t.type === 'dice');
+  const natural = die?.type === 'dice' ? die.subtotal : roll.total;
+  const step = deathSaveStep(before, natural, roll.total - natural);
+  writeSaves(ctx, c, step.saves, step.state === 'revived' ? 1 : undefined, sync);
+  applyState(ctx, c.id, step.state);
+  const outcome = step.state === 'dying' ? step.roll : step.state;
+  const line = {
+    text: `Todesrettungswurf – ${TEXT[outcome]} (${step.saves.success} ✓ / ${step.saves.fail} ✗)`,
+    i18n: {
+      key: `death_${outcome}`,
+      params: { success: step.saves.success, fail: step.saves.fail },
+    },
+  };
+  return { step, line };
+}
+
+/** Todesrettung mit neuem Ergebnis; nur, solange seither nichts an den Zählern geschah. */
+export function resettleDeath(
+  ctx: ConditionCtx,
+  charId: string,
+  { before, after }: DeathNote,
+  roll: RollResult,
+  sync: (charId: string) => void,
+): Pick<NewMessage, 'text' | 'i18n'> {
+  const c = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
+  const now = c && deathSavesFromValues(c.values);
+  if (!c || !now || (hpOf(c) ?? 1) > 0 || now.success !== after.success || now.fail !== after.fail)
+    throw new ActionError('rerollGone');
+  if (deathState(after) === 'dead' && !exhaustionDead(c))
+    setSheetCondition(ctx, charId, 'dead', false);
+  const fresh = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId) ?? c;
+  return settleRoll(ctx, fresh, before, roll, sync).line;
 }
 
 /**
@@ -169,6 +212,7 @@ export function deathAfterHp(
   if (!c || !tracksDeathSaves(c) || before === null) return;
   const after = hpOf(c);
   if (after === null) return;
+  if (after !== before || damage > 0) lapseOffers(ctx, ['death'], charId);
   const saves = deathSavesFromValues(c.values);
   // Tote bleiben tot (die SL nimmt den Zustand von Hand ab).
   if (deathState(saves) === 'dead') return;

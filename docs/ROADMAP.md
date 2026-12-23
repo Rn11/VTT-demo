@@ -717,8 +717,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Tabelle, Ablaufplan und vier fertigen Helden; zeigt neuen Runden, was der Tisch kann. Nach #174. (Roll20 Quick Start) `EX`
 181. **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene
      Tabellen und eigene Gegner im Kompendium. Nach #170. (Alchemy Mörk Borg) `CH` `KO`
-182. **[+] Marken auf alle Würfe:** Inspiration und Glücksmarke auch bei Todesrettung, Konzentration und Initiative; Bardische
+182. ✓ **[+] Marken auf alle Würfe:** Inspiration und Glücksmarke auch bei Todesrettung, Konzentration und Initiative; Bardische
      Inspiration als Würfel an andere geben und am Wurf einsetzen. (offen aus #136) `WÜ` `KF`
+     Umgesetzt: dazu Sterbeuhr und Zauberprobe zum Halten in Shadowdark; Initiative nur vor Kampfbeginn. Barden geben den Würfel
+     im Reiter „Gruppe“ (Bonusaktion, 18 m, 10 Minuten), je Wurf gilt Marke oder Würfel. Offen: Wiederholungen am Zugende,
+     beides am selben Wurf, Bardenwürfel für NSC-Figuren.
 183. **[+] Wahnsinn und Bindungen:** Call of Cthulhu: Anfall und Nachwirkung mit eigenen Tabellen, Dauer nach Spielzeit; Delta Green:
      Verlust auf eine Bindung abwälzen, Störungen, Zeit zwischen den Einsätzen. Nach #167. (Foundry CoC7) `BO`
 184. **[+] Absturz und Sattel:** Sturzschaden beim Absteigen in der Luft und beim Ende des Fliegens, Federfall, restliche Bewegung des

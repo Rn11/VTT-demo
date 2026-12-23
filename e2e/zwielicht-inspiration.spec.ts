@@ -75,3 +75,67 @@ test('Inspiration vergeben und Probe neu würfeln', async ({ browser, baseURL })
   await gmCtx.close();
   await pCtx.close();
 });
+
+test('Bardische Inspiration geben und zur Probe addieren', async ({ browser, baseURL }) => {
+  const gmCtx = await browser.newContext({ viewport: PHONE });
+  expect(await loginGm(gmCtx)).toBe(true);
+  const created = await gmCtx.request.post('/api/adventures', {
+    data: { name: 'Bardin', samples: false },
+  });
+  const adv = (await created.json()).adventure as { id: string; inviteToken: string };
+  const join = async (name: string) => {
+    const ctx = await browser.newContext({ viewport: PHONE });
+    const res = await ctx.request.post(`/api/join/${adv.inviteToken}`, { data: { name } });
+    expect(res.ok()).toBe(true);
+    return ctx;
+  };
+  const alexCtx = await join('Alex');
+  const beaCtx = await join('Bea');
+  const { ws, snapshot, act } = await gmSocket(gmCtx, baseURL!, adv.id);
+  const make = async (name: string, player: string, cls: string) => {
+    const ownerPlayerId = snapshot.players.find((p) => p.name === player)!.id;
+    const isSheet = (m: Msg) => m.type === 'upsert' && m.kind === 'character';
+    const made = await act(
+      { type: 'character.create', name, templateId: 'dnd5e', ownerPlayerId },
+      isSheet,
+    );
+    const { id } = made.item as { id: string };
+    await act({ type: 'character.update', id, values: { class: cls } }, isSheet);
+    return id;
+  };
+  const ada = await make('Ada', 'Alex', 'Kämpferin 1');
+  await make('Lia', 'Bea', 'Bardin 5');
+
+  const bea = await beaCtx.newPage();
+  await bea.goto(`/a/${adv.id}`);
+  await bea.getByRole('tab', { name: 'Gruppe' }).click();
+  const give = bea.getByTestId('bardic-give');
+  await expect(give).toHaveCount(1);
+  await expect(give).toContainText('Inspirieren (W8)');
+  await fits(give);
+  await shot(bea, 'barde-geben');
+  await give.click();
+  await expect(bea.getByTestId('party-bardic')).toContainText('+W8');
+
+  const alex = await alexCtx.newPage();
+  await alex.goto(`/a/${adv.id}`);
+  await alex.getByRole('tab', { name: 'Protokoll' }).click();
+  await act(
+    { type: 'check.request', field: 'perception', characterIds: [ada], dc: 15 },
+    (m: Msg) => m.type === 'message',
+  );
+  await alex.getByTestId('check-roll').click();
+  const add = alex.getByTestId('bardic-add');
+  await expect(add).toContainText('+W8');
+  await fits(add);
+  await shot(alex, 'barde-angebot');
+  await add.click();
+  await expect(alex.getByTestId('luck-used')).toContainText('Bardische Inspiration');
+  await expect(add).toHaveCount(0);
+  await expect(alex.getByTestId('check-target').locator('.rolled-die')).toHaveCount(2);
+  await expect(bea.getByTestId('party-bardic')).toHaveCount(0);
+  await shot(alex, 'barde-eingesetzt');
+
+  ws.close();
+  for (const ctx of [gmCtx, alexCtx, beaCtx]) await ctx.close();
+});

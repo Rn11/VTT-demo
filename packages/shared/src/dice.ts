@@ -1,5 +1,5 @@
 import { CodedError } from './errors';
-import type { LuckKind } from './luck';
+import type { LuckUse } from './luck';
 import type { PercentMark } from './percent';
 
 /**
@@ -81,8 +81,8 @@ export interface RollResult {
   expression: string;
   terms: RolledTerm[];
   total: number;
-  /** W20 mit Inspiration bzw. Glücksmarke neu gewürfelt. */
-  luck?: LuckKind;
+  /** W20 mit Inspiration bzw. Glücksmarke neu gewürfelt, oder Bardische Inspiration addiert. */
+  luck?: LuckUse;
   /** Prozentwurf vom Bogen (Call of Cthulhu, Delta Green). */
   percent?: PercentMark;
 }

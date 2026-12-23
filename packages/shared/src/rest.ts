@@ -9,6 +9,7 @@ import { openPreparation } from './prepare';
 import { MAGE_ARMOR_KEY, computeAc } from './armor';
 import { DEATH_TIMER_KEY } from './sd-dying';
 import { restSpell } from './sd-magic';
+import { BARDIC_KEY, bardicOnShortRest, clearedBardic } from './bardic';
 
 /**
  * Rast (kurz/lang) und Trefferwürfel (D&D 5e, SRD 5.1).
@@ -139,7 +140,7 @@ function regainHitDice(c: Pick<Character, 'templateId' | 'values'>): Values {
 /**
  * Klassenmerkmale, die schon eine kurze Rast auffrischt (SRD 5.1): Notiz nennt „kurze Rast“
  * oder der Name ist ein bekanntes Kurzrast-Merkmal (Durchatmen, Tatendrang, Ki, Göttliche
- * Macht fokussieren, Tiergestalt, Überlegenheitswürfel, Bardische Inspiration ab Stufe 5 nur per Notiz).
+ * Macht fokussieren, Tiergestalt, Überlegenheitswürfel); Bardische Inspiration ab Stufe 5: bardic.ts.
  */
 const SHORT_REST_NOTE = /kurze[nr]? rast|short rest/i;
 const SHORT_REST_NAME =
@@ -170,16 +171,18 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
     it.usesMax !== null &&
     it.uses !== it.usesMax &&
     !dawnRecharge(it) &&
-    (kind === 'long' || refreshesOnShortRest(it))
+    (kind === 'long' || refreshesOnShortRest(it) || bardicOnShortRest(c, it))
       ? { ...it, uses: it.usesMax }
       : it,
   );
   const dnd = HIT_DICE_TEMPLATES.has(c.templateId);
+  // Ein gehaltener Inspirationswürfel hält nur 10 Minuten.
+  const faded = c.values[BARDIC_KEY] ? clearedBardic : {};
   if (kind === 'short') {
-    const pact = dnd ? pactRefill(c.values) : {};
+    const pact = { ...(dnd ? pactRefill(c.values) : {}), ...faded };
     return { items, values: Object.keys(pact).length ? { ...c.values, ...pact } : c.values };
   }
-  const values: Values = { ...c.values };
+  const values: Values = { ...c.values, ...faded };
   const rested = items.map(restSpell);
   for (const s of spellSlots(c.values)) values[slotKey(s.level)] = s.max;
   if (dnd) {

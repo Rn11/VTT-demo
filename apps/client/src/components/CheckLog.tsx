@@ -84,12 +84,14 @@ interface Props {
 }
 
 function TargetRoll({ x }: { x: CheckTarget }) {
-  const die = x.roll?.terms.find((term) => term.type === 'dice');
   if (!x.roll) return null;
   return (
     <>
-      {die?.type === 'dice' &&
-        die.rolls.map((r, i) => <RolledDie key={i} sides={die.sides} die={r} />)}
+      {x.roll.terms.flatMap((term, n) =>
+        term.type === 'dice'
+          ? term.rolls.map((r, i) => <RolledDie key={`${n}-${i}`} sides={term.sides} die={r} />)
+          : [],
+      )}
       <strong className="roll-total" data-testid="check-total">
         {x.roll.total}
       </strong>
