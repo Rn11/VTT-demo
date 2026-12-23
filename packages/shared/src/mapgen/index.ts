@@ -6,3 +6,4 @@ export * from './edit';
 export * from './items';
 export * from './dungeon';
 export * from './dungeon-monsters';
+export { fromTemplate, type Legend } from './samples-kit';

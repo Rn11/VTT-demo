@@ -44,6 +44,10 @@ export const de = {
   newAdventure: 'Neues Abenteuer',
   adventureName: 'Name des Abenteuers',
   withSamples: 'Mit Beispielkarte und -figuren zum Ausprobieren',
+  starterTitle: 'Fertiges Einstiegsabenteuer',
+  starterHint:
+    '„Das stille Mühlrad“: ein Abend für vier Helden der Stufe 1 (D&D 5e), mit Karten, Handouts, Begegnungen, Ablaufplan und fertigen Bögen. Gut zum Kennenlernen.',
+  starterLoad: 'Einstiegsabenteuer laden',
   open: 'Öffnen',
   inviteLink: 'Einladungslink',
   invite: 'Einladen',

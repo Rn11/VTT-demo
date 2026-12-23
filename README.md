@@ -21,6 +21,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Uhren, Kartenstapel, Tagebuch:** Fortschrittsuhren, Kartenstapel (Spielkarten oder eigene), gemeinsames Tagebuch für alle am Tisch.
 - **Export/Import** eines Abenteuers als ZIP-Datei; einzelne Charaktere samt Porträt als Datei mitnehmen oder drucken.
 - **Beispielinhalte:** Auf Wunsch wird ein Abenteuer mit selbst erzeugter Beispielkarte und -figuren angelegt (keine fremden Bilder, keine Lizenzfragen).
+- **Fertiges Einstiegsabenteuer:** „Das stille Mühlrad“, ein Kurzabend für vier Helden der Stufe 1 (D&D 5e) mit Karten, Begegnungen, Handouts, Ablaufplan und fertigen Bögen, auf Deutsch oder Englisch.
 
 Bewusst (noch) nicht enthalten: Sprach-/Videochat (Discord & Co. bleiben).
 

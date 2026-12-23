@@ -45,7 +45,7 @@ export async function renderLayoutPng(layout: MapLayout): Promise<Buffer> {
     .toBuffer();
 }
 
-function layoutDoors(layout: MapLayout): Door[] {
+export function layoutDoors(layout: MapLayout): Door[] {
   return layoutDoorSegments(layout).map(([x1, y1, x2, y2], i) => {
     const { secret, locked, pickDc, forceDc, findDc } = layout.doors[i]!;
     return normalizeDoor({
@@ -59,7 +59,7 @@ function layoutDoors(layout: MapLayout): Door[] {
  * Lichter der Karte: von Hand gesetzte bleiben, die aus dem Baukasten entstehen neu. Steht im
  * Bauplan am selben Platz noch eine Fackel, behält sie Einstellungen und Ort (aus, verschoben).
  */
-function mergeLights(layout: MapLayout, before: readonly SceneLight[]): SceneLight[] {
+export function mergeLights(layout: MapLayout, before: readonly SceneLight[]): SceneLight[] {
   const manual = before.filter((l) => !l.built);
   const built = layoutLights(layout).map(({ kind, x, y }): SceneLight => {
     const known = before.find((l) => l.built?.x === x && l.built.y === y);

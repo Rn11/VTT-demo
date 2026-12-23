@@ -144,7 +144,7 @@ const FORMAT = 'vtt-adventure';
 const VERSION = 1;
 
 const idS = z.string().min(1).max(64);
-const exportSchema = z.object({
+export const exportSchema = z.object({
   format: z.literal(FORMAT),
   version: z.literal(VERSION),
   adventure: z.object({
