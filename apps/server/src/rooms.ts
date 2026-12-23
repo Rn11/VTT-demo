@@ -25,6 +25,8 @@ import {
   playerAudio,
   playerShops,
   playerQuests,
+  type Boundary,
+  type SafetyCard,
   calendarForPlayer,
   gameTimeForPlayer,
   hasRefs,
@@ -94,6 +96,8 @@ const REF_KINDS: ReadonlySet<EntityKind> = new Set([
 ]);
 
 const isPreview = (v: Viewer): boolean => v.role === 'player' && v.preview === true;
+/** Sitzt hier die Spielleitung (auch in der Spieleransicht)? */
+const isLead = (v: Viewer): boolean => v.role === 'gm' || isPreview(v);
 
 /** Liste im Gesamtzustand je Objektart (Record: neue Arten erzwingen hier einen Eintrag). */
 const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> = {
@@ -259,6 +263,8 @@ export class Rooms {
     }
     state.macros = loadMacros(this.db, conn.adventureId, conn.viewer);
     this.send(conn, { type: 'snapshot', state });
+    if (isLead(conn.viewer))
+      this.send(conn, { type: 'safety.card', card: data.adventure.safetyCard });
     // Bühne ist flüchtig (nicht im Zustand); Client leert sie beim Snapshot.
     const stage = stageFor(
       conn.viewer,
@@ -699,6 +705,18 @@ export class Rooms {
   sendPlan(adventureId: string, plan: PlanStep[]): void {
     for (const c of this.connections(adventureId))
       if (c.viewer.role === 'gm') this.send(c, { type: 'plan', state: plan });
+  }
+
+  /** Linien und Schleier: alle am Tisch sehen dasselbe. */
+  broadcastBoundaries(adventureId: string, list: Boundary[]): void {
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'boundaries', state: list });
+  }
+
+  /** Offene X-Karte: nur an die Spielleitung, auch wenn sie gerade durch die Augen eines Spielers sieht. */
+  sendSafetyCard(adventureId: string, card: SafetyCard | null): void {
+    for (const c of this.connections(adventureId))
+      if (isLead(c.viewer)) this.send(c, { type: 'safety.card', card });
   }
 
   /** Aufgaben: Spieler nur freigegebene, Verweise nach Sicht. */

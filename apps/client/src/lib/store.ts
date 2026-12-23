@@ -53,6 +53,8 @@ import {
   type Shop,
   type PlanStep,
   type Quest,
+  type Boundary,
+  type SafetyCard,
   type Session,
   type SessionPoll,
 } from '@vtt/shared';
@@ -191,6 +193,12 @@ export interface GameState {
   shops: Shop[];
   /** Aufgaben der Gruppe (Spieler: nur freigegebene). */
   quests: Quest[];
+  /** Linien und Schleier (alle). */
+  boundaries: Boundary[];
+  /** Offene X-Karte (nur SL). */
+  safetyCard: SafetyCard | null;
+  /** Der Server hat die eigene X-Karte angenommen. */
+  safetySent: boolean;
   /** Ablaufplan (nur SL, sonst leer). */
   plan: PlanStep[];
   /** Nächste Sitzung mit Zu-/Absagen. */
@@ -391,6 +399,9 @@ const empty = {
   offers: [],
   shops: [],
   quests: [],
+  boundaries: [],
+  safetyCard: null,
+  safetySent: false,
   plan: [],
   schedule: null,
   sessionPoll: null,
@@ -525,6 +536,7 @@ export const useGame = create<GameState>((set, get) => ({
           offers: s.offers ?? [],
           shops: s.shops ?? [],
           quests: s.quests ?? [],
+          boundaries: s.boundaries ?? [],
           plan: s.plan ?? [],
           schedule: s.schedule ?? null,
           sessionPoll: s.sessionPoll ?? null,
@@ -630,6 +642,15 @@ export const useGame = create<GameState>((set, get) => ({
         break;
       case 'quests':
         set({ quests: msg.state });
+        break;
+      case 'boundaries':
+        set({ boundaries: msg.state });
+        break;
+      case 'safety.card':
+        set({ safetyCard: msg.card });
+        break;
+      case 'safety.sent':
+        set({ safetySent: true });
         break;
       case 'plan':
         set({ plan: msg.state });

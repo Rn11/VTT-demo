@@ -51,6 +51,7 @@ import { CombatPanel } from '../components/CombatPanel';
 import { TablesPanel } from '../components/TablesPanel';
 import { ClocksBar } from '../components/ClocksBar';
 import { PauseButton } from '../components/Pause';
+import { SafetyBar, SafetyButton } from '../components/Safety';
 import { GameTimeBar } from '../components/GameTimeBar';
 import { Icon, type IconName } from '../components/Icon';
 import { JournalPanel } from '../components/JournalPanel';
@@ -305,6 +306,7 @@ function TopBar({
         </button>
       )}
       {extra}
+      {!isGm && <SafetyButton />}
       <button
         type="button"
         className="icon-btn"
@@ -560,6 +562,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   return (
     <div className={preview ? 'table previewing' : 'table'}>
       <PreviewBar />
+      <SafetyBar />
       <TopBar
         onHelp={openHelp}
         onSearch={openSearch}

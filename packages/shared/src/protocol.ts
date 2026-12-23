@@ -70,6 +70,7 @@ import { percentMessages, tensSchema } from './percent';
 import { offerMessages } from './offers';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
+import { safetyMessages } from './safety';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
@@ -682,6 +683,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...shopMessages,
   // Ablaufplan und Aufgaben (nur SL, siehe sessionPlan.ts)
   ...planMessages,
+  // X-Karte, Linien und Schleier (siehe safety.ts)
+  ...safetyMessages,
   // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)
   ...heightMessages,
   ...floorMessages,
@@ -758,6 +761,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'door.search',
   'darkzone.add',
   'darkzone.remove',
+  'safety.card',
+  'safety.add',
   'token.hpDelta',
   'hp.undo',
   'torch.light',

@@ -49,7 +49,7 @@ function InstallHint() {
   return <p className="small muted">{t(isIos() ? 'appInstallIos' : 'appInstallMenu')}</p>;
 }
 
-function NotifySwitch() {
+function NotifySwitch({ isGm }: { isGm: boolean }) {
   const { on, set } = useNotify();
   const [problem, setProblem] = useState(notifyProblem);
   const toggle = async (want: boolean) => {
@@ -64,7 +64,11 @@ function NotifySwitch() {
   return (
     <>
       {!problem && (
-        <Switch label={t('appNotify')} on={on && isGranted()} onChange={(v) => void toggle(v)} />
+        <Switch
+          label={t(isGm ? 'appNotifyGm' : 'appNotify')}
+          on={on && isGranted()}
+          onChange={(v) => void toggle(v)}
+        />
       )}
       <p className="small muted">{problem ?? t('appNotifyHint')}</p>
     </>
@@ -75,8 +79,9 @@ function NotifySwitch() {
 export function AppSettings() {
   const awake = useKeepAwake();
   const alert = useAlertSignal();
-  // Hinweise bekommt nur, wer eigene Figuren führt.
-  const plays = useGame((s) => s.me?.role === 'player' && !s.me.spectator);
+  // Hinweise bekommt, wer eigene Figuren führt, und die SL bei der X-Karte.
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  const plays = useGame((s) => !s.me?.spectator);
   return (
     <div className="app-settings" role="group" aria-label={t('appSettings')}>
       <InstallHint />
@@ -84,8 +89,8 @@ export function AppSettings() {
       {canKeepAwake() && <Switch label={t('appKeepAwake')} on={awake.on} onChange={awake.set} />}
       {plays && (
         <>
-          <Switch label={t('appAlert')} on={alert.on} onChange={alert.set} />
-          <NotifySwitch />
+          <Switch label={t(isGm ? 'appAlertGm' : 'appAlert')} on={alert.on} onChange={alert.set} />
+          <NotifySwitch isGm={isGm} />
         </>
       )}
     </div>

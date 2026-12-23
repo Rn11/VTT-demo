@@ -66,6 +66,7 @@ const PATHS = {
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   keyboard: 'M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
+  xcard: 'M6 3h12v18H6z M9 9l6 6 M15 9l-6 6',
   pause: 'M8 5v14 M16 5v14',
   play: 'M7 4l12 8-12 8z',
   back: 'M15 5l-7 7 7 7',

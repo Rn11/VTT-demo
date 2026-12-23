@@ -4964,6 +4964,38 @@ button {
   font-size: 0.85rem;
 }
 
+/* X-Karte, Linien und Schleier */
+.safety-bar {
+  position: relative;
+  z-index: 46;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 6px 14px;
+  background: var(--crimson);
+  color: #fff3e6;
+}
+.safety-sent {
+  min-height: 1.4em;
+  margin: 0;
+}
+.boundary-title {
+  margin: 0;
+}
+.boundary-list {
+  margin: 0;
+  padding-left: 1.2em;
+  overflow-wrap: anywhere;
+}
+.boundary-list.editing {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
 /* Gruppe aufteilen: Spieler je Szene */
 .scene-players {
   display: inline-flex;

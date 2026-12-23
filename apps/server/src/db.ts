@@ -358,6 +358,9 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'scene_audio', "scene_audio TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'soundboard', "soundboard TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'paused', 'paused INTEGER NOT NULL DEFAULT 0');
+  // Linien und Schleier, offene X-Karte (safety.ts).
+  ensureColumn(db, 'adventures', 'boundaries', "boundaries TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'adventures', 'safety_card', "safety_card TEXT NOT NULL DEFAULT 'null'");
   ensureColumn(db, 'players', 'spectator', 'spectator INTEGER NOT NULL DEFAULT 0');
   // Ausnahmen je Spieler (rights.ts); leer = wie Gruppe.
   ensureColumn(db, 'players', 'rights', "rights TEXT NOT NULL DEFAULT '{}'");

@@ -14,6 +14,7 @@ import type { PartyStash } from './party';
 import type { ItemOffer } from './offers';
 import type { Shop } from './shops';
 import type { PlanStep, Quest } from './sessionPlan';
+import type { Boundary, SafetyCard } from './safety';
 import type { Session } from './schedule';
 import type { SessionPoll } from './sessionPoll';
 import type { MacroBar } from './macros';
@@ -585,6 +586,8 @@ export interface Snapshot {
   quests: Quest[];
   /** Ablaufplan (nur SL). */
   plan?: PlanStep[];
+  /** Linien und Schleier (alle sehen dieselbe Liste, ohne Verfasser). */
+  boundaries: Boundary[];
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
   schedule: Session | null;
   /** Laufende Terminabstimmung. */
@@ -663,6 +666,11 @@ export type ServerMessage =
   | { type: 'quests'; state: Quest[] }
   /** Ablaufplan, nur an die SL. */
   | { type: 'plan'; state: PlanStep[] }
+  | { type: 'boundaries'; state: Boundary[] }
+  /** Offene X-Karte, nur an die SL (auch in ihrer Spieleransicht). */
+  | { type: 'safety.card'; card: SafetyCard | null }
+  /** Quittung an den Spieler, der die X-Karte gezeigt hat. */
+  | { type: 'safety.sent' }
   | { type: 'schedule'; state: Session | null }
   | { type: 'schedule.poll'; state: SessionPoll | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */

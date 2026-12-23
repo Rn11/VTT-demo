@@ -19,6 +19,7 @@ import {
   type ErrorCode,
   type ErrorParams,
   clientMessage,
+  isAnonymous,
   removeAudioAsset,
   type LibraryAsset,
   type Scene,
@@ -1239,10 +1240,13 @@ export async function buildApp(config: Config) {
       const started = performance.now();
       try {
         handleAction(db, rooms, conn, parsed.data);
-        app.log.debug({ ...who, type: parsed.data.type, ms: elapsed(started) }, 'ws aktion');
+        // X-Karte, Linien und Schleier: auch das Serverprotokoll nennt keinen Absender.
+        if (!isAnonymous(parsed.data))
+          app.log.debug({ ...who, type: parsed.data.type, ms: elapsed(started) }, 'ws aktion');
       } catch (err) {
         if (err instanceof ActionError) {
-          app.log.debug({ ...who, type: parsed.data.type, code: err.code }, 'ws abgelehnt');
+          if (!isAnonymous(parsed.data))
+            app.log.debug({ ...who, type: parsed.data.type, code: err.code }, 'ws abgelehnt');
           return rooms.send(conn, wsError(err));
         }
         app.log.error(err);

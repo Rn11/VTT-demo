@@ -657,6 +657,8 @@ export function buildSnapshot(
         ? data.adventure.quests
         : questRefs(playerQuests(data.adventure.quests), viewer, ctx.refs),
     ...(viewer.role === 'gm' ? { plan: data.adventure.plan } : {}),
+    // Ohne Verfasser gespeichert: alle sehen dieselbe Liste. Die X-Karte kommt nur an die SL (rooms.ts).
+    boundaries: data.adventure.boundaries,
     // Termin und Antworten: alle am Tisch sehen dasselbe.
     schedule: data.adventure.schedule,
     sessionPoll: data.adventure.sessionPoll,

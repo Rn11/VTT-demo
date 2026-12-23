@@ -23,6 +23,12 @@ Zeigt der Link „Dieser Einladungslink ist ungültig oder wurde erneuert“, fr
 
 Solange die SL keine Szene freigegeben hat, steht auf der Karte „Der Spielleiter hat noch keine Szene freigegeben.“
 
+## X-Karte und Grenzen
+
+Geht dir etwas zu weit? Öffne **X-Karte und Grenzen** (Karte mit X in der Kopfzeile) und klicke **X-Karte zeigen**. Die SL sieht sofort, dass jemand sie gezeigt hat, aber nicht wer. Mit Häkchen hält das Spiel dabei an; die Mitspieler sehen dann nur eine gewöhnliche Pause. Ist die SL gerade nicht am Tisch, wartet die Karte auf sie.
+
+Darunter stehen **Linien** (kommt nicht vor) und **Schleier** (passiert, wird aber nicht ausgespielt). Du kannst Einträge ergänzen: Alle sehen sie, niemand sieht, von wem sie kommen. Ändern und löschen kann nur die SL.
+
 ## Oberfläche
 
 ![Spieltisch aus Spielersicht](bilder/tisch-spieler.webp)
