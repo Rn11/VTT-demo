@@ -986,6 +986,7 @@ class MapRenderer {
       isGm: s.me?.role === 'gm',
       hasCopied: hasCopied(),
       mayPing: allowed(s, 'ping'),
+      hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
     });
     if (!actions.length) return;
     // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.

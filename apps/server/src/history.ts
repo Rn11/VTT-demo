@@ -1,9 +1,11 @@
 import { HISTORY_LIMIT, SENSES, type ClientMessage, type HistoryState } from '@vtt/shared';
+import { keepUnknown } from './knowledge';
 import type { Db } from './db';
 import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
 import { cleanSceneMood } from './sceneMood';
 import { cleanPinHandouts } from './pinHandouts';
 import { cleanProps } from './props';
+import { settleDaylight } from './daylight';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
 import { announceFloorChange } from './floors';
@@ -42,6 +44,7 @@ const SCENE_COLUMNS = [
   'walls',
   'doors',
   'darkness',
+  'daylight',
   'weather',
   'particles',
   'regions',
@@ -189,6 +192,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'token.paste':
     case 'prefab.place':
       return msg.sceneId;
+    case 'knowledge.set':
+      return msg.ids.map(tokenScene).find((s) => s !== null) ?? null;
     case 'token.moveMany':
       return msg.moves.map((m) => tokenScene(m.id)).find((s) => s !== null) ?? null;
     case 'token.move':
@@ -306,6 +311,11 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
     keepFloor(row, tokenRow(db, advId, id), entry.tokenScenes.get(id)),
   ]);
   const writes = { ...entry.rows, tokens: tokenRows };
+  keepUnknown(
+    db,
+    advId,
+    tokenRows.flatMap(([id, row]) => (row ? [] : [id])),
+  );
   const inverse: HistoryEntry = {
     sceneId: entry.sceneId,
     lights: entry.lights,
@@ -340,6 +350,8 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       cleanSceneMood(db, advId, entry.sceneId);
       cleanPinHandouts(db, advId, entry.sceneId);
       cleanProps(db, advId, entry.sceneId);
+      // Die Uhr lief weiter: Außenszenen bekommen das Licht von jetzt, nicht das von damals.
+      settleDaylight(db, advId);
     }
     for (const table of TABLES)
       for (const [id, row] of writes[table]) writeRow(db, table, id, row, entry.lights.has(id));

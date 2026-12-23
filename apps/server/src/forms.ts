@@ -187,6 +187,7 @@ function announce(ctx: FormCtx, c: Character, key: 'logFormTaken' | 'logFormEnde
     // NSC-Bögen kennen Spieler nicht.
     hidden: c.ownerPlayerId === null,
     about: c.id,
+    who: { name: c.id },
     characterName: null,
     target: null,
   });

@@ -145,6 +145,12 @@ function dayOfYear(c: YearShape, d: CalendarDate): number {
   return sum;
 }
 
+/** Vergangener Anteil des Jahres an einem Spieltag, 0 bis unter 1 (für Jahreszeiten). */
+export function yearShare(c: Calendar, gameDay: number): number {
+  const date = dateOfDay(c, gameDay);
+  return dayOfYear(c, date) / yearDays(c, date.year);
+}
+
 /** Datum eines Spieltags (ab 1). */
 export function dateOfDay(c: Calendar, gameDay: number): CalendarDate {
   let rest = dayOfYear(c, c.start) + Math.max(1, gameDay) - 1;

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import {
   TIME_STEPS,
   clockText,
-  dayPhase,
+  daylightAt,
   gameSecondsOf,
   stepUnit,
   timeParts,
@@ -157,7 +157,7 @@ export function GameTimeBar() {
   if (showCalendar && !available) setShowCalendar(false);
   if (!time) return null;
   const { day } = timeParts(time.seconds);
-  const phase = dayPhase(time.seconds);
+  const phase = daylightAt(time.seconds, calendar).phase;
   const clock = clockText(time.seconds);
   const label = calendar ? `${shortDate(calendar, day)} · ${clock}` : t('timeNow', { day, clock });
   const phaseText = t(`timePhase_${phase}`);

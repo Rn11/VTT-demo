@@ -169,6 +169,7 @@ function repeatSaves(ctx: ConditionCtx, combat: Combat, c: Combatant, rng: Rng):
       hidden: ctx.rooms.combatantSecret(ctx.advId, c),
       about: c.tokenId ?? c.characterId,
       characterName: c.name,
+      who: { speaker: c, name: c },
       target: null,
     });
   }

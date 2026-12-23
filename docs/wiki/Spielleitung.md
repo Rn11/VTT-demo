@@ -181,6 +181,18 @@ Bestehende Figur ändern: Auf der Karte anklicken, dann erscheint „Ausgewählt
 
 Hake **Für Spieler versteckt** an. Auf deiner Karte ist die Figur dann halbtransparent, Spieler sehen sie nicht. Der Server schickt versteckte Figuren gar nicht erst an Spieler. Zum Aufdecken den Haken wieder entfernen und speichern.
 
+### Was Spieler über Gegner wissen
+
+Unter **Spieler kennen** (Figur ohne Besitzer, Reiter **Szene**) gibst du einzeln frei:
+
+- **Name**: aus heißt sie bei Spielern „Unbekannt“, auch in Kampfleiste, Protokoll und Fehlermeldungen.
+- **Bild**: aus sehen Spieler nur eine Scheibe in der Farbe der Figur.
+- **Zustand (statt LP)**: unverletzt, angeschlagen, schwer verletzt (ab der Hälfte) oder am Boden, ohne Zahlen. „LP für Spieler sichtbar“ geht vor.
+- **Rüstungsklasse** und **Abwehr**: Werte aus dem verknüpften Bogen. Spieler lesen sie, wenn sie die Figur anklicken.
+
+**Für alle übernehmen** gilt für gleichnamige Figuren der Szene („Goblin“, „Goblin 2“). Im Reiter **Spieler** stellst du unter **Neue Gegner** ein, was bei neu gesetzten Figuren gilt; Verbündete (Haltung „Freund“) bleiben offen.
+Gibst du einen Namen frei, gilt das ab dann: Ältere Zeilen im Protokoll bleiben „Unbekannt“. Was du selbst in den Chat schreibst, ändert der Spieltisch nicht.
+
 ### Lebenspunkte, Zustände, Sperre
 
 ![Figur bearbeiten: Lebenspunkte, Licht, Dunkelsicht und Zustände](bilder/figur-bearbeiten.webp)
@@ -321,6 +333,23 @@ Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klic
 Musik und Ambiente je Szene: [Stimmung](Musik-und-Geraeusche). Änderungen an Dunkelheit und Wetter blenden weich über.
 
 Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. **Magische Dunkelheit** setzt du unter **Zeichnen → Magische Dunkelheit** (Klick = 4,5 m, Ziehen = eigener Radius); du siehst sie halbdurchsichtig, Spieler fast schwarz. Sie hängt an der Konzentration des gewählten Sprechers, sonst entfernst du sie mit dem Radierer. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
+
+### Tageslicht
+
+Für Außenszenen wählst du unter **Dunkelheit** den Eintrag **Folgt der Spielzeit**. Dann bestimmt die [Uhr](#spielzeit), wie hell es ist, egal ob du sie vorstellst, setzt oder die Gruppe rastet. Eine feste Stufe schaltet das für diese Szene wieder ab.
+
+| Uhrzeit (ohne Kalender) | Licht                  |
+| ----------------------- | ---------------------- |
+| 8–18 Uhr                | hell                   |
+| 5–8 und 18–21 Uhr       | Dämmerung, stufenweise |
+| 21–5 Uhr                | Nacht                  |
+
+Mit [Kalender](#kalender-der-spielwelt) zählen auch:
+
+- **Mond:** Bei Vollmond ist die Nacht nur dämmrig, um Neumond sehen Spieler ohne Licht oder Dunkelsicht nichts.
+- **Jahreszeit:** Im Sommer wird es bis zu 1½ Stunden früher hell und später dunkel, im Winter umgekehrt. Das Jahr beginnt dabei im Winter.
+
+Darunter steht ein **Wettervorschlag für heute**, passend zur Jahreszeit. **Übernehmen** setzt ihn, von selbst ändert sich das Wetter nie. Spieler sehen nur das Licht, nicht die Uhr dahinter.
 
 ### Fackeln brennen ab
 
@@ -549,6 +578,12 @@ bleiben dabei erhalten. Ein schon vorhandener Name legt beide Ordner zusammen. S
 **Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Szenen, Bögen, Handouts, Notizen, Kartennotizen, Tagebuch,
 Tabellen und Kompendium, auch im Text. Mit Pfeiltasten wählen, **Enter** springt zum Treffer: Reiter, Ordner und Eintrag
 gehen auf; bei Szenen und Kartennotizen wechselt nur deine Ansicht, nicht die der Spieler.
+
+## SL-Schirm
+
+**Mehr** (drei Punkte oben rechts) → **SL-Schirm** zeigt die [Regelhilfe](Spieler.md#regelhilfe) der Spieler und dazu Übersichten für
+dich (durchgestrichenes Auge): Schaden für Fallen, Gegenstände zerstören, Reisetempo, Moral, Schwierigkeit festlegen, je nach
+System. Suchfeld und Abschnitte grenzen ein; alles steht auch in **Strg+K**.
 
 ## Handouts
 

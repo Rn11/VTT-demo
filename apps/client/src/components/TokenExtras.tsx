@@ -3,6 +3,7 @@ import { CONDITIONS, SENSES, type Condition, type Sense, type Token } from '@vtt
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
+import { ConditionHelp } from './ConditionChip';
 import { CONDITION_ICONS } from './map/conditions';
 import { Icon } from './Icon';
 import { lootDraft } from '../lib/loot';
@@ -10,6 +11,7 @@ import { HpQuick } from './HpQuick';
 import { HeightControl } from './HeightControl';
 import { TorchControl } from './TorchControl';
 import { TokenFloor } from './Floors';
+import { TokenKnowledgeFields } from './TokenKnowledge';
 
 /** Grenzen wie im Protokoll (`hpValue`). */
 const HP_MIN = -9999;
@@ -205,6 +207,7 @@ export function TokenExtras({ token }: { token: Token }) {
           {t('tokenLocked')}
         </label>
       </div>
+      <TokenKnowledgeFields token={token} />
       {!token.ownerPlayerId && !token.summon && (
         <button
           type="button"
@@ -243,6 +246,7 @@ export function TokenExtras({ token }: { token: Token }) {
           </button>
         ))}
       </div>
+      <ConditionHelp conditions={token.conditions} />
       {token.conditions.includes('flying') && token.conditions.includes('prone') && (
         <p className="fall-hint" role="note" data-testid="fall-hint">
           {t('tokenFlyingProne')}

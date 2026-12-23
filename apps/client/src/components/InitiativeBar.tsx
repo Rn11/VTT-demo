@@ -12,6 +12,7 @@ import { ActionPips } from './ActionPips';
 import { SurpriseBadge, unitName } from './CombatGroup';
 import { TurnTimer } from './TurnTimer';
 import { DelayButton } from './DelayTurn';
+import { HealthMark } from './TokenKnowledge';
 
 /** Dauerwirkungen an der Figur des Teilnehmers mit verbleibenden Runden (Segnen ✨7). */
 function BuffChips({ c }: { c: Combatant }) {
@@ -46,6 +47,7 @@ function BuffChips({ c }: { c: Combatant }) {
 function BarMarks({ c }: { c: Combatant }) {
   return (
     <>
+      <HealthMark tokenId={c.tokenId} />
       <SurpriseBadge c={c} />
       <StandardBadges c={c} />
       <BuffChips c={c} />

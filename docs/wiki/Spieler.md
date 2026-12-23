@@ -150,7 +150,16 @@ Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, f�
 ## Suche
 
 **Strg+K** (Mac: Cmd+K) oder die Lupe oben rechts durchsucht Bögen, aufgedeckte Handouts und Kartennotizen, Tagebuch,
-Gegenstände und Zauber. **Enter** oder Antippen springt zum Treffer.
+Gegenstände, Zauber und die Regelhilfe. **Enter** oder Antippen springt zum Treffer.
+
+## Regelhilfe
+
+**Mehr** (drei Punkte oben rechts) → **Regelhilfe** erklärt Proben, Aktionen, Deckung, Sterben und alle Zustände in Kurzform,
+für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark und Mörk Borg. Das System ergibt sich aus den Bögen und lässt sich
+umstellen (merkt sich das Gerät).
+
+Zustand unklar? **Antippen erklärt ihn**: im Bogen unter „Was bewirkt das?“, im Reiter Gruppe, bei Effekten im Kampf oder auf
+der Karte per langem Druck bzw. Rechtsklick auf die Figur → **Zustände erklären**.
 
 ## Handouts
 

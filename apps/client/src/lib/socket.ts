@@ -1,6 +1,7 @@
 import type { ClientMessage, ServerMessage } from '@vtt/shared';
 import { t } from '../i18n';
 import { useGame } from './store';
+import { parseServer } from './unknownName';
 import { debugMessage } from './debug';
 
 /** Wer so lange im Hintergrund war (Handy gesperrt, Tab schlief), verbindet sich neu. */
@@ -65,7 +66,7 @@ class GameSocket {
     ws.onmessage = (ev) => {
       if (this.ws !== ws) return;
       this.retry = 0;
-      const msg = JSON.parse(String(ev.data)) as ServerMessage;
+      const msg = parseServer(String(ev.data)) as ServerMessage;
       debugMessage('in', msg);
       useGame.getState().apply(msg);
     };

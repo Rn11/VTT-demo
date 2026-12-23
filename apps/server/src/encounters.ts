@@ -161,6 +161,7 @@ function logArrival(ctx: EncounterCtx, entries: readonly JoinEntry[]): void {
     i18n: { key: 'logReinforce', params: { name } },
     roll: null,
     hidden: entries.some((e) => ctx.rooms.combatantSecret(ctx.advId, e)),
+    who: { name: entries[0]!.tokenId },
     characterName: null,
     target: null,
   });

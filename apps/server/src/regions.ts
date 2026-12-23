@@ -176,6 +176,7 @@ function springTrap(ctx: TriggerCtx, r: Region, t: Token): void {
     hidden: t.hidden,
     sceneId: t.sceneId,
     about: t.id,
+    who: { token: t.id },
     characterName: null,
     target: null,
   });

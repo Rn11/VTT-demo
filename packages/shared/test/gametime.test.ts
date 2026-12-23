@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { daylightAt } from '../src/daylight';
 import {
   DAY,
   HOUR,
   MAX_GAME_SECONDS,
   clockText,
-  dayPhase,
   elapseBuffList,
   gameSecondsOf,
   gameTimeForPlayer,
@@ -32,10 +32,10 @@ describe('Spielzeit', () => {
   });
 
   it('Tageszeit, Schritt-Einheit, Sichtbarkeit', () => {
-    expect(dayPhase(3 * HOUR)).toBe('night');
-    expect(dayPhase(6 * HOUR)).toBe('dawn');
-    expect(dayPhase(12 * HOUR)).toBe('day');
-    expect(dayPhase(19 * HOUR)).toBe('dusk');
+    expect(daylightAt(3 * HOUR, null).phase).toBe('night');
+    expect(daylightAt(6 * HOUR, null).phase).toBe('dawn');
+    expect(daylightAt(12 * HOUR, null).phase).toBe('day');
+    expect(daylightAt(19 * HOUR, null).phase).toBe('dusk');
     expect(stepUnit(2 * DAY)).toEqual({ unit: 'days', n: 2 });
     expect(stepUnit(8 * HOUR)).toEqual({ unit: 'hours', n: 8 });
     expect(stepUnit(-90 * 60)).toEqual({ unit: 'minutes', n: 90 });

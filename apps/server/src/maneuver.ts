@@ -24,7 +24,8 @@ import {
   type Token,
 } from '@vtt/shared';
 import { getOne, toCharacter, toScene, toToken } from './repo';
-import { ActionError } from './actions';
+import { ActionError, type NewMessage } from './actions';
+import type { FigureRef } from './audience';
 import { linkedTokens } from './hplink';
 import { combatantSheet, spendFor, type EconomyCtx } from './economy';
 import {
@@ -120,8 +121,18 @@ interface Contest {
 /** Vergleichende Probe würfeln und beide Würfe ins Protokoll. */
 function contest(
   ctx: CombatCtx,
-  a: { name: string; sheet: Character | undefined; skill: 'athletics' | 'acrobatics' },
-  d: { name: string; sheet: Character | undefined; skill: 'athletics' | 'acrobatics' },
+  a: {
+    name: string;
+    ref: FigureRef;
+    sheet: Character | undefined;
+    skill: 'athletics' | 'acrobatics';
+  },
+  d: {
+    name: string;
+    ref: FigureRef;
+    sheet: Character | undefined;
+    skill: 'athletics' | 'acrobatics';
+  },
   secret: boolean,
 ): Contest {
   const roll = (who: typeof a) => {
@@ -139,6 +150,7 @@ function contest(
       roll: r,
       hidden: secret,
       characterName: who.name,
+      who: { speaker: who.ref },
       target: null,
     });
     return r.total;
@@ -153,6 +165,7 @@ function log(
   key: LogKey,
   params: { name: string; target: string },
   secret: boolean,
+  who: NonNullable<NewMessage['who']>,
 ): void {
   const [text, i18n] = LOG[key];
   ctx.post(
@@ -162,6 +175,7 @@ function log(
       i18n: { key: i18n, params },
       roll: null,
       hidden: secret,
+      who,
       characterName: null,
       target: null,
     },
@@ -211,11 +225,12 @@ export function maneuver(
   if (msg.maneuver === 'escape') return escape(ctx, ectx, cur, sheet, mine);
   const target = maneuverTarget(ctx, scene, mine, msg.targetId);
   const params = { name: cur.name, target: target.name };
+  const who = { name: cur, target: target.id };
   const secret = secrecy(ctx, cur, target);
   if (msg.maneuver === 'release') {
     if (!cur.grapples?.includes(target.id)) throw new ActionError('notGrappling');
     setTokenCondition(conditionCtx(ctx), target.id, 'grappled', false);
-    log(ctx, 'release', params, secret);
+    log(ctx, 'release', params, secret, who);
     return releaseGrapple(combat, target.id);
   }
   if (!self) throw new ActionError('notFound', { what: 'token' });
@@ -227,37 +242,38 @@ export function maneuver(
   const spent = spendFor(ectx, cur, 'attack', sheet) ?? combat;
   const won = contest(
     ctx,
-    { name: cur.name, sheet, skill: ATHLETICS },
+    { name: cur.name, ref: cur, sheet, skill: ATHLETICS },
     {
       name: target.name,
+      ref: target.id,
       sheet: sheetOfToken(ctx, target),
       skill: defenseSkill(sheetOfToken(ctx, target)),
     },
     secret,
   ).won;
   if (msg.maneuver === 'grapple') {
-    log(ctx, won ? 'grappleOk' : 'grappleFail', params, secret);
+    log(ctx, won ? 'grappleOk' : 'grappleFail', params, secret, who);
     if (!won) return spent;
     setTokenCondition(conditionCtx(ctx), target.id, 'grappled', true);
     return addGrapple(releaseGrapple(spent, target.id), cur.id, target.id);
   }
   if (!won) {
-    log(ctx, 'shoveFail', params, secret);
+    log(ctx, 'shoveFail', params, secret, who);
     return spent;
   }
   if (msg.mode !== 'push') {
     setTokenCondition(conditionCtx(ctx), target.id, 'prone', true);
-    log(ctx, 'proneOk', params, secret);
+    log(ctx, 'proneOk', params, secret, who);
     return spent;
   }
   const to = pushTarget(self, target, scene.gridSize);
   const walls = movementWalls(scene.walls, scene.doors);
   if (crossesWall(target.x, target.y, to.x, to.y, walls, heightOf(target))) {
-    log(ctx, 'pushBlocked', params, secret);
+    log(ctx, 'pushBlocked', params, secret, who);
     return spent;
   }
   moveToken(ctx, target, to);
-  log(ctx, 'pushOk', params, secret);
+  log(ctx, 'pushOk', params, secret, who);
   // Wer nicht mehr daneben steht, ist frei.
   const holder = grapplerOf(spent, target.id);
   const holderTokens = holder ? ownTokens(ctx, holder) : [];
@@ -292,19 +308,21 @@ function escape(
       roll: r,
       hidden: secret,
       characterName: cur.name,
+      who: { speaker: cur },
       target: null,
     });
-    log(ctx, 'escapeUnknown', { name: cur.name, target: '' }, secret);
+    log(ctx, 'escapeUnknown', { name: cur.name, target: '' }, secret, { name: cur });
     return spent;
   }
   const params = { name: cur.name, target: holder.name };
+  const who = { name: cur, target: holder };
   const won = contest(
     ctx,
-    { name: cur.name, sheet, skill: defenseSkill(sheet) },
-    { name: holder.name, sheet: combatantSheet(ectx, holder), skill: ATHLETICS },
+    { name: cur.name, ref: cur, sheet, skill: defenseSkill(sheet) },
+    { name: holder.name, ref: holder, sheet: combatantSheet(ectx, holder), skill: ATHLETICS },
     secret,
   ).won;
-  log(ctx, won ? 'escapeOk' : 'escapeFail', params, secret);
+  log(ctx, won ? 'escapeOk' : 'escapeFail', params, secret, who);
   if (!won) return spent;
   setTokenCondition(conditionCtx(ctx), held.id, 'grappled', false);
   return releaseGrapple(spent, held.id);

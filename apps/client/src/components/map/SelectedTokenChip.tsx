@@ -8,6 +8,7 @@ import { TorchControl } from '../TorchControl';
 import { TokenFloor } from '../Floors';
 import { Icon } from '../Icon';
 import { SearchControl } from './DoorPanel';
+import { KnownFacts } from '../TokenKnowledge';
 
 /**
  * Zeigt die angeklickte Figur. SL: Knopf zum Bearbeiten (solange der Reiter „Szene“ nicht offen ist),
@@ -60,6 +61,7 @@ export function SelectedTokenChip() {
           </button>
         )}
       </div>
+      <KnownFacts token={tok} />
       <HpQuick />
       {(gm || (own && !tok.locked && !paused && !readOnly)) && (
         <HeightControl key={tok.id} token={tok} />

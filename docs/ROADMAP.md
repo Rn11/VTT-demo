@@ -523,9 +523,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      des Universal-VTT-Imports, Fackeln aus dem Baukasten leuchten. Nach #129. (Foundry, Roll20 Lighting) `KA` `SI`
      Umgesetzt: Werkzeug „Lichter“ der SL, auch in Bausteinen, Kopien und Export. Offen: Höhe je Licht, Lichtkegel, Spieler
      löschen oder entzünden selbst.
-140. **[+] Was Spieler über Gegner wissen:** statt LP-Zahlen auf Wunsch nur „unverletzt / angeschlagen / schwer verletzt“; SL gibt
+140. ✓ **[+] Was Spieler über Gegner wissen:** statt LP-Zahlen auf Wunsch nur „unverletzt / angeschlagen / schwer verletzt“; SL gibt
      Bild, Name, RK oder Abwehr eines Monsters einzeln frei, bis dahin „Unbekannt“. (D&D Beyond Monster Reveals, Owlbear Token
      Anonymizer, Foundry Health Estimate) `FI` `SI`
+     Umgesetzt: „Spieler kennen“ je Figur, auf Gleichnamige übertragbar, Voreinstellung für neue Gegner. Offen: eigener
+     Deckname je Figur, SL-Texte im Chat werden nicht geprüft.
 141. ✓ **[+] Zug verzögern, Hort und Verstärkung:** Zug nach hinten schieben (einfache Hausregel, SL schaltet frei), Hortaktion bei
      Initiative 20, Begegnung in Wellen (Verstärkung ab Runde X). (Fantasy Grounds, Foundry) `KF`
      Umgesetzt: Verzögern hinter den Nächsten (Schalter der SL), „Hort“ als eigener Platz bei 20 mit Aktionen aus dem Bogen,
@@ -538,16 +540,20 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Waffen-, Rüstungs- und Zauberwerte wandern mit, auch bei Beute. (offen aus #115, Foundry Item Piles) `GR` `BO`
      Umgesetzt: 🎁 am Gegenstand; an Gruppe und eigene Charaktere sofort, sonst als Angebot. Die SL gibt direkt. Offen: Tausch
      gegen Münzen, Kompendium-Einträge direkt in die Beute.
-144. **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
+144. ✓ **[+] Regelhilfe und SL-Schirm:** Zustände, Aktionen, Deckung, SG-Richtwerte je System zum Nachschlagen, in Strg+K auffindbar;
      Tipp auf einen Zustand erklärt ihn. Eigene Texte bzw. SRD. (Owlbear DM Screen) `LI`
+     Umgesetzt: „Mehr“ → Regelhilfe bzw. SL-Schirm für alle fünf Systeme, Treffer in Strg+K, Zustände an Bogen, Gruppe, Kampf
+     und im Kartenmenü antippbar. Offen: eigene Einträge der SL.
 145. **[+] Verweise in Texten:** `[[Name]]` springt zu Szene, Handout, Bogen, Tabelle oder Kompendium, `[[2W6+3]]` wird zum
      Würfelknopf. Server schickt Ziele nur, wenn der Leser sie sehen darf. (Foundry-Verknüpfungen, D&D Beyond) `LI`
 146. **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel, forcierter Wurf, Glück ausgeben, Steigerungsphase nach der Sitzung (Haken
      setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag. (Foundry CoC7) `WÜ` `BO`
 147. **[+] Zauber enden vollständig:** Verwandlung endet mit Dauer oder Konzentration des Wirkers, der Betroffene bekommt seine Werte
      zurück; Licht-Zauber leuchten und erlöschen nach Dauer. (offen aus #124, #116) `FI` `BO`
-148. **[+] Tageslicht:** Außenszenen folgen der Spielzeit (Morgen, Tag, Dämmerung, Nacht), Mondphase und Jahreszeit wirken auf
+148. ✓ **[+] Tageslicht:** Außenszenen folgen der Spielzeit (Morgen, Tag, Dämmerung, Nacht), Mondphase und Jahreszeit wirken auf
      Helligkeit und Wettervorschlag; je Szene abschaltbar. (offen aus #128, Foundry-Kalendermodule) `ZT` `SZ`
+     Umgesetzt: Dunkelheit „Folgt der Spielzeit“ je Szene; Neumondnacht schwarz, Vollmond dämmrig, längere Sommertage,
+     Wettervorschlag je Tag zum Übernehmen. Offen: Farbton des Lichts, Jahresbeginn außerhalb des Winters.
 149. **[+] Händler:** Laden mit Sortiment, Bestand und Preisen; SL öffnet ihn für die Gruppe, Kauf und Verkauf buchen Münzen und
      Inventar auf dem Server, Aufschlag/Rabatt je Laden. Nach #143. (Foundry Item Piles) `GR`
 150. ✓ **[+] Schlösser knacken:** verschlossene Tür mit SG für Diebeswerkzeug und Kraft, Spieler würfelt an der Tür, Erfolg öffnet;

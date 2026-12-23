@@ -31,6 +31,7 @@ import {
   polygonSvg,
   seenSvg,
 } from './fogmap';
+import { knownToken } from './knowledge';
 import { playerDarkView, withRevealedLights } from './sight';
 import { eyesOf, type Viewer } from './visibility';
 
@@ -96,7 +97,9 @@ type Look = NonNullable<ReturnType<typeof look>>;
 function visibleTokens({ scene, floor, openings, tokens, upper, lower, isGm }: Look) {
   const above = upper && darkSight({ ...upper, lights: [] }, sightReach(scene));
   const light = lower && isDarkBurned(floor) ? darkSight(lower, sightReach(floor)) : null;
-  return tokensBelow(openings, scene, floor, tokens, (t, at) => {
+  // Unbekannte Gegner bleiben auch von oben unbekannt.
+  const known = isGm ? tokens : tokens.map((t) => knownToken(t, t, () => null));
+  return tokensBelow(openings, scene, floor, known, (t, at) => {
     if (isGm) return true;
     if (!plain(t) || !isRevealed(scene.fog, at.x, at.y) || !isRevealed(floor.fog, t.x, t.y))
       return false;

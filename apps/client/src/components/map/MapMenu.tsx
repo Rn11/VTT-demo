@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t, type TextKey } from '../../i18n';
 import { useMapMenu, type MapMenu as Menu, type MapMenuAction } from '../../lib/mapMenu';
+import { conditionKey } from '../../lib/rules';
 import { useGame } from '../../lib/store';
 import { copyTokens } from '../../lib/tokenClipboard';
 import { Icon, type IconName } from '../Icon';
@@ -14,6 +15,7 @@ const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
   paste: { label: 'mapMenuPaste', icon: 'pin' },
   add: { label: 'mapMenuAdd', icon: 'select' },
   remove: { label: 'mapMenuRemove', icon: 'select' },
+  conditions: { label: 'mapMenuConditions', icon: 'book' },
   ping: { label: 'mapMenuPing', icon: 'bell' },
 };
 
@@ -24,7 +26,7 @@ export interface MapMenuHandlers {
 }
 
 function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
-  const { selectTokens, tokens } = useGame.getState();
+  const { selectTokens, tokens, openRules } = useGame.getState();
   // Inzwischen gelöschte Figuren nicht wieder auswählen.
   const select = (ids: readonly (string | null)[]) =>
     selectTokens(ids.filter((id): id is string => id !== null && !!tokens[id]));
@@ -32,7 +34,11 @@ function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
   else if (action === 'paste') map.paste(menu);
   else if (action === 'add') select([...menu.before, menu.tokenId]);
   else if (action === 'remove') select(menu.before.filter((id) => id !== menu.tokenId));
-  else map.ping(menu);
+  else if (action === 'conditions') {
+    const keys = (tokens[menu.tokenId ?? '']?.conditions ?? []).map(conditionKey);
+    // Erst schließt das Menü und gibt den Fokus zurück, dann merkt ihn sich die Regelhilfe.
+    requestAnimationFrame(() => openRules(keys));
+  } else map.ping(menu);
 }
 
 /** Kontextmenü der Karte: langes Drücken (Touch) oder Rechtsklick. */
