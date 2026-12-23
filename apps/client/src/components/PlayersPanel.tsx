@@ -8,6 +8,7 @@ import { t, type TextKey } from '../i18n';
 import { Section } from './ui';
 import { Icon } from './Icon';
 import { CoGmSection } from './CoGmSection';
+import { BoundariesSection } from './Safety';
 
 function useCopied(): [boolean, () => void] {
   const [copied, setCopied] = useState(false);
@@ -332,6 +333,7 @@ export function PlayersPanel() {
         </Section>
       )}
       {!coGm && <CoGmSection />}
+      <BoundariesSection />
       <RightsSection />
       <FoeKnowledgeSection />
       <Section title={t('playersTitle')}>

@@ -48,6 +48,12 @@ const save = (tokenId: string, countered = false) =>
 const keys = (s: GameState) => openAlerts(s).map((a) => a.key);
 
 describe('openAlerts', () => {
+  it('meldet der SL jede neue X-Karte, sonst nichts', () => {
+    const gm = { me: { role: 'gm', name: 'SL' }, combat: fight('a') };
+    expect(keys(state(gm))).toEqual([]);
+    expect(keys(state({ ...gm, safetyCard: { at: 5, pause: false } }))).toEqual(['safety:5']);
+  });
+
   it('meldet nur den eigenen Zug, jede Runde neu', () => {
     expect(keys(state({ combat: fight('a') }))).toEqual(['turn:1:a']);
     expect(keys(state({ combat: fight('a', { round: 2 }) }))).toEqual(['turn:2:a']);

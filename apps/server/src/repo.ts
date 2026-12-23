@@ -80,6 +80,10 @@ import {
   normalizeShops,
   normalizePlan,
   normalizeQuests,
+  normalizeBoundaries,
+  normalizeSafetyCard,
+  type Boundary,
+  type SafetyCard,
   normalizeParty,
   normalizeSession,
   normalizeSessionPoll,
@@ -133,6 +137,8 @@ export interface AdventureRow {
   rights: PlayerRights;
   foeKnowledge: TokenKnowledge;
   paused: boolean;
+  boundaries: Boundary[];
+  safetyCard: SafetyCard | null;
 }
 
 export function toAdventureRow(r: Row): AdventureRow {
@@ -158,6 +164,8 @@ export function toAdventureRow(r: Row): AdventureRow {
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
     foeKnowledge: normalizeKnowledge(parseJson<unknown>(r.foe_knowledge, {})),
     paused: Boolean(r.paused),
+    boundaries: normalizeBoundaries(parseJson<unknown>(r.boundaries, [])),
+    safetyCard: normalizeSafetyCard(parseJson<unknown>(r.safety_card, null)),
   };
 }
 
