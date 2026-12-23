@@ -576,7 +576,26 @@ darüber, **Vorschau** zeigt das Ergebnis. Du kannst die Zeichen auch selbst tip
 | `\| A \| B \|`, darunter `\| --- \| --- \|` | Tabelle                                      |
 
 Der **Vorlesekasten** hebt Text zum Vorlesen auf Pergament hervor. In einem Handout sehen ihn auch die Spieler: Er ist
-kein Versteck. HTML, Links und Bilder im Text bleiben normaler Text. Ein `\` davor zeigt ein Zeichen unverändert (`\*`).
+kein Versteck. HTML, Internet-Links und Bilder im Text bleiben normaler Text. Ein `\` davor zeigt ein Zeichen unverändert (`\*`).
+
+### Verweise und Würfel im Text
+
+| Eingabe             | Ergebnis                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle oder Kompendium-Eintrag „Krypta“ |
+| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                            |
+| `[[2W6+3]]`         | Würfelknopf                                                                                 |
+| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                |
+
+Nach `[[` und den ersten Buchstaben erscheinen Vorschläge. Tragen mehrere Einträge denselben Namen, gilt der erste in der
+Reihenfolge der Tabelle. Rot unterstrichen heißt: kein Eintrag mit diesem Namen. Nach dem Umbenennen eines Ziels den Verweis
+anpassen.
+
+- **Spieler** bekommen einen Verweis nur, wenn sie das Ziel sehen dürfen. Sonst steht dort bloß der angezeigte Text. Ist der
+  Name selbst geheim, schreibe deshalb `[[Name|harmloser Text]]`: Der Name verlässt den Server dann nicht. Szenen, Tabellen,
+  Notizen, Monster und NSC sind für Spieler nie verlinkt.
+- **Ausnahme Tagebuch:** Dort schreiben und lesen alle denselben Text, auch den Namen vor dem `|`.
+- Würfe aus Notizen und aus noch nicht für alle freigegebenen Texten sind bei dir **verdeckt**.
 
 ### Ordner
 

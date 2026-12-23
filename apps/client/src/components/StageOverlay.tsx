@@ -5,6 +5,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { FormattedText } from './FormattedText';
+import { TextRefContext } from './TextRef';
 import { AssetImage } from './MovingImage';
 
 /** Empfänger als Text für die SL. */
@@ -157,7 +158,11 @@ export function StageOverlay() {
         )}
         <figcaption>
           <strong>{stage.title}</strong>
-          {stage.body && <FormattedText text={stage.body} />}
+          {stage.body && (
+            <TextRefContext value={{ secret: stage.playerIds !== null, onFollow: dismiss }}>
+              <FormattedText text={stage.body} />
+            </TextRefContext>
+          )}
         </figcaption>
       </figure>
       <div className="stage-foot">

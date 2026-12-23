@@ -544,8 +544,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Tipp auf einen Zustand erklärt ihn. Eigene Texte bzw. SRD. (Owlbear DM Screen) `LI`
      Umgesetzt: „Mehr“ → Regelhilfe bzw. SL-Schirm für alle fünf Systeme, Treffer in Strg+K, Zustände an Bogen, Gruppe, Kampf
      und im Kartenmenü antippbar. Offen: eigene Einträge der SL.
-145. **[+] Verweise in Texten:** `[[Name]]` springt zu Szene, Handout, Bogen, Tabelle oder Kompendium, `[[2W6+3]]` wird zum
+145. ✓ **[+] Verweise in Texten:** `[[Name]]` springt zu Szene, Handout, Bogen, Tabelle oder Kompendium, `[[2W6+3]]` wird zum
      Würfelknopf. Server schickt Ziele nur, wenn der Leser sie sehen darf. (Foundry-Verknüpfungen, D&D Beyond) `LI`
+     Umgesetzt: auch Notizen und Tagebuch, `[[Name|Text]]`, Vorschläge beim Tippen; in Handout, Notiz, Kartennotiz, Kalender,
+     Tagebuch und Bühne. Offen: Umbenennen zieht Verweise nicht mit, Chat, Regelhilfe und Kartennotizen als Ziel.
 146. ✓ **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel (`W100b1`, `W100p1`, am Bogen und bei Proben), forcierter Wurf, Glück
      ausgeben, Steigerungsphase nach der Sitzung (Haken setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag.
      (Foundry CoC7) `WÜ` `BO`

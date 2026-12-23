@@ -48,6 +48,7 @@ import { hideUnknown, knownToken } from './knowledge';
 import type { AdventureData } from './repo';
 import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
+import { calendarRefs, NO_REFS, refFilter, refNames, type RefFilter } from './refs';
 import { playerSight, tokenUnderFogVisible, type PlayerSight } from './sight';
 
 /** Fremde Figuren: besondere Sinne bleiben SL-Wissen. */
@@ -97,6 +98,8 @@ export interface VisibilityContext {
   handout: (id: string) => Handout | null;
   /** Bogen einer Figur für freigegebene RK und Abwehr (null = nichts verraten). */
   sheet: (id: string) => Character | null;
+  /** Texte der SL ohne Verweise auf Verborgenes. */
+  refs: RefFilter;
 }
 
 type LoadHandout = VisibilityContext['handout'];
@@ -117,6 +120,7 @@ export function visibilityContext(
   loadTokens: () => readonly Token[],
   handout: LoadHandout = NO_HANDOUTS,
   sheet: LoadSheet = NO_SHEETS,
+  refs: RefFilter = NO_REFS,
 ): VisibilityContext {
   const sights = new Map<string, PlayerSight>();
   let tokens: readonly Token[] | null = null;
@@ -125,6 +129,7 @@ export function visibilityContext(
     fogOf: () => scene?.fog ?? null,
     handout,
     sheet,
+    refs,
     sight: (playerId, eyes = playerId) => {
       if (!scene) return null;
       let s = sights.get(eyes);
@@ -148,6 +153,7 @@ export function splitVisibilityContext(
   loadTokens: (scene: Scene) => readonly Token[],
   handout: LoadHandout = NO_HANDOUTS,
   sheet: LoadSheet = NO_SHEETS,
+  refs: RefFilter = NO_REFS,
 ): VisibilityContext {
   const perScene = new Map<string | null, VisibilityContext>();
   const forPlayer = (playerId: string): VisibilityContext => {
@@ -164,6 +170,7 @@ export function splitVisibilityContext(
     sceneOf,
     handout,
     sheet,
+    refs,
     fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
     sight: (playerId, eyes) => forPlayer(playerId).sight(playerId, eyes),
   };
@@ -189,7 +196,10 @@ export function sceneTokens(db: Db, adventureId: string, scene: Scene | null): T
 }
 
 /** Ist das Handout für diesen Betrachter freigegeben? */
-export const seesHandout = (viewer: Viewer, h: Handout): boolean =>
+export const seesHandout = (
+  viewer: Viewer,
+  h: Pick<Handout, 'visibility' | 'playerIds'>,
+): boolean =>
   viewer.role === 'gm' ||
   h.visibility === 'all' ||
   (h.visibility === 'some' && h.playerIds.includes(viewer.playerId));
@@ -232,7 +242,7 @@ export function visibleEntity<K extends EntityKind>(
       const pins = playerPins(sc.pins ?? [], (id) => {
         const h = ctx.handout(id);
         return h !== null && seesHandout(viewer, h);
-      });
+      }).map((p) => ({ ...p, text: ctx.refs(viewer, p.text) }));
       // Beute: verborgene fehlt, verschlossene kommt ohne Inhalt.
       const loot = playerLoot(sc.loot ?? []);
       // Szenen-Stimmung: kommende Titel bleiben SL-Wissen (wie Playlists).
@@ -306,7 +316,12 @@ export function visibleEntity<K extends EntityKind>(
     case 'handout': {
       const h = item as EntityMap['handout'];
       return seesHandout(viewer, h)
-        ? ({ ...h, playerIds: [], folder: '' } as unknown as EntityMap[K])
+        ? ({
+            ...h,
+            body: ctx.refs(viewer, h.body),
+            playerIds: [],
+            folder: '',
+          } as unknown as EntityMap[K])
         : null;
     }
     case 'note':
@@ -578,6 +593,7 @@ export function buildSnapshot(
     (scene) => data.tokens.filter((t) => t.sceneId === scene.id),
     (id) => data.handouts.find((h) => h.id === id) ?? null,
     (id) => data.characters.find((c) => c.id === id) ?? null,
+    refFilter(() => refNames(data)),
   );
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
@@ -624,7 +640,11 @@ export function buildSnapshot(
     calendar:
       viewer.role === 'gm'
         ? data.adventure.calendar
-        : calendarForPlayer(data.adventure.calendar, data.adventure.time.shown),
+        : calendarRefs(
+            calendarForPlayer(data.adventure.calendar, data.adventure.time.shown),
+            viewer,
+            ctx.refs,
+          ),
     // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.
     party: data.adventure.party,
     offers: visibleOffers(viewer, data.adventure.offers, data.characters),

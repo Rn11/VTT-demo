@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import type { Me } from '@vtt/shared';
+import { applyFormat, completeRef, openRef } from '../src/lib/formatEdit';
+import { findRef, playersSee, suggestRefs } from '../src/lib/refs';
+import type { SearchState } from '../src/lib/search';
+
+const gm = { role: 'gm', playerId: null } as unknown as Me;
+const player = { role: 'player', playerId: 'p1' } as unknown as Me;
+const watcher = { ...player, spectator: true } as Me;
+
+const state = (me: Me, patch: object = {}): SearchState =>
+  ({
+    me,
+    adventure: { activeSceneId: 's1' },
+    players: {},
+    scenes: { s1: { id: 's1', name: 'Krypta', pins: [{ id: 'n', title: 'Sarg', text: '' }] } },
+    characters: {
+      c1: { id: 'c1', name: 'Brunhild', templateId: 'dnd5e', ownerPlayerId: 'p1', items: [] },
+    },
+    handouts: { h1: { id: 'h1', title: 'Brief', body: '', folder: '', visibility: 'none' } },
+    notes: { n1: { id: 'n1', title: 'Brief', body: '', folder: '' } },
+    journal: {},
+    rollTables: { t1: { id: 't1', name: 'Gerüchte', rows: [] } },
+    compendium: {},
+    ...patch,
+  }) as unknown as SearchState;
+
+describe('Verweise auflösen', () => {
+  it('findet Eigenes und Kompendium, Eigenes zuerst', () => {
+    const s = state(gm);
+    expect(findRef(s, 'krypta')).toMatchObject({ kind: 'scene', id: 's1' });
+    expect(findRef(s, ' BRIEF ')?.kind).toBe('handout');
+    expect(findRef(s, 'Gerüchte')?.kind).toBe('table');
+    expect(findRef(s, 'Goblin')?.kind).toBe('compendium');
+    expect(findRef(s, 'Fireball')?.id).toBe(findRef(s, 'Feuerball')?.id);
+    expect(findRef(s, 'Sarg')).toBeNull();
+    expect(findRef(s, 'Gibt es nicht')).toBeNull();
+  });
+
+  it('Spieler springen nicht zu Szenen und Monstern, Zuschauer nicht ins Kompendium', () => {
+    expect(findRef(state(player), 'Krypta')).toBeNull();
+    expect(findRef(state(player), 'Goblin')).toBeNull();
+    expect(findRef(state(player), 'Feuerball')).not.toBeNull();
+    expect(findRef(state(watcher), 'Feuerball')).toBeNull();
+  });
+
+  it('folgt Änderungen am Zustand', () => {
+    const s = state(gm);
+    expect(findRef(s, 'Turm')).toBeNull();
+    const next = { ...s, scenes: { s2: { id: 's2', name: 'Turm', pins: [] } } } as never;
+    expect(findRef(next, 'Turm')?.id).toBe('s2');
+  });
+
+  it('schlägt vor, im Tagebuch nur für Spieler Sichtbares', () => {
+    const s = state(gm);
+    expect(suggestRefs(s, 'brie', false).map((h) => h.kind)).toEqual(['handout']);
+    expect(suggestRefs(s, 'brie', true)).toEqual([]);
+    expect(suggestRefs(s, 'brun', true).map((h) => h.title)).toEqual(['Brunhild']);
+    expect(playersSee(s, findRef(s, 'Goblin')!)).toBe(false);
+    expect(suggestRefs(s, ' ', false)).toEqual([]);
+  });
+});
+
+describe('Verweise schreiben', () => {
+  it('fasst die Auswahl ein oder öffnet leere Klammern', () => {
+    expect(applyFormat({ text: 'Zu Turm hin', start: 3, end: 8 }, 'ref', '')).toEqual({
+      text: 'Zu [[Turm]] hin',
+      start: 9,
+      end: 9,
+    });
+    expect(applyFormat({ text: 'ab', start: 1, end: 1 }, 'ref', '')).toEqual({
+      text: 'a[[]]b',
+      start: 3,
+      end: 3,
+    });
+  });
+
+  it('erkennt den angefangenen Verweis und setzt den Vorschlag ein', () => {
+    expect(openRef('Zu [[Kry', 8)).toEqual({ from: 5, query: 'Kry' });
+    expect(openRef('Zu [[Kry]] ', 11)).toBeNull();
+    expect(openRef('Zu [[', 5)).toBeNull();
+    expect(completeRef('Zu [[Kry', 8, 5, 'Krypta').text).toBe('Zu [[Krypta]]');
+    expect(completeRef('Zu [[Kry]] hin', 8, 5, 'Krypta')).toEqual({
+      text: 'Zu [[Krypta]] hin',
+      start: 13,
+      end: 13,
+    });
+    expect(completeRef('[[Kry|dort]]', 5, 2, 'Krypta')).toEqual({
+      text: '[[Krypta|dort]]',
+      start: 15,
+      end: 15,
+    });
+    // In einer Tabelle trennt der Strich Zellen.
+    expect(completeRef('| [[Kry | b |', 7, 4, 'Krypta').text).toBe('| [[Krypta]] | b |');
+  });
+});

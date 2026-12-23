@@ -426,6 +426,40 @@ label.check {
 .md-tools .small {
   min-width: 30px;
 }
+/* Verweise und Würfelknöpfe im Text (#145) */
+button.link.text-ref,
+.text-ref {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  color: var(--gold);
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+/* Auf Pergament ist Gold zu blass. */
+.read-aloud .text-ref,
+.read-aloud button.link.text-ref,
+.handout-view .text-ref,
+.handout-view button.link.text-ref {
+  color: inherit;
+  font-weight: 600;
+}
+.ref-missing {
+  opacity: 0.75;
+  text-decoration: underline wavy #e07a6c;
+  text-underline-offset: 3px;
+}
+.text-roll {
+  display: inline-flex;
+  vertical-align: baseline;
+  padding: 0 7px;
+}
+.ref-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 
 .badge {
   display: inline-block;

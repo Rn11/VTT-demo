@@ -106,6 +106,12 @@ export const en: Dict = {
   formatReadAloud: 'Read-aloud box',
   formatPreview: 'Preview',
   formatColumn: 'Column',
+  formatRef: 'Link or dice button',
+  refSuggest: 'Suggestions for the link',
+  refMissing: 'No entry called “{name}”',
+  refGmOnly: 'Players only see the text',
+  refRoll: 'Roll {dice}',
+  refRollHidden: 'Roll {dice} secretly',
 
   journalNew: 'New entry',
   journalHint:

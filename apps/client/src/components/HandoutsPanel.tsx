@@ -7,6 +7,7 @@ import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { FormattedField } from './FormattedField';
 import { FormattedText } from './FormattedText';
+import { TextRefContext } from './TextRef';
 import { FolderField, FolderList } from './Folders';
 import { useReveal } from '../lib/reveal';
 import { ImagePicker, Modal, Section, confirmDelete } from './ui';
@@ -15,6 +16,11 @@ import { StageDialog } from './StageDialog';
 
 /** Betrachter samt pdf.js erst laden, wenn jemand eine PDF öffnet. */
 const PdfViewer = lazy(() => import('./PdfViewer'));
+
+/** Verweise im Text: noch nicht für alle frei (Würfe der SL verdeckt), frei, ungespeichert. */
+const SECRET = { secret: true };
+const OPEN = {};
+const INERT = { inert: true };
 
 function HandoutView({ h }: { h: Handout }) {
   return (
@@ -25,7 +31,11 @@ function HandoutView({ h }: { h: Handout }) {
         </Suspense>
       )}
       {h.assetId && !isPdfAsset(h.assetId) && <AssetImage assetId={h.assetId} alt={h.title} link />}
-      {h.body && <FormattedText text={h.body} />}
+      {h.body && (
+        <TextRefContext value={h.visibility === 'all' ? OPEN : SECRET}>
+          <FormattedText text={h.body} />
+        </TextRefContext>
+      )}
     </div>
   );
 }
@@ -56,7 +66,9 @@ function HandoutEditor({ h, onDone }: { h: Handout | null; onDone: () => void })
       </label>
       <div>
         {t('text')}
-        <FormattedField rows={6} value={body} onChange={setBody} label={t('text')} startEditing />
+        <TextRefContext value={INERT}>
+          <FormattedField rows={6} value={body} onChange={setBody} label={t('text')} startEditing />
+        </TextRefContext>
       </div>
       <label>
         {t('imageOrPdf')}

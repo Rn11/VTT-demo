@@ -28,6 +28,18 @@ describe('Formatierung in der Zeile', () => {
     (s) => expect(parseInline(s)).toEqual([text(s)]),
   );
 
+  it('erkennt Verweise und Würfel, auch mit Sternen im Namen', () => {
+    expect(parseInline('**Zu [[Turm*|dem Turm]]**: [[2W6]]')).toEqual([
+      strong(text('Zu '), {
+        type: 'ref',
+        ref: { kind: 'link', name: 'Turm*', label: 'dem Turm', length: 18 },
+      } as never),
+      text(': '),
+      { type: 'ref', ref: { kind: 'roll', expression: '2W6', label: null, length: 7 } },
+    ]);
+    expect(parseInline('\\[[Turm]]')).toEqual([text('[[Turm]]')]);
+  });
+
   it('achtet auf Umgehungszeichen', () => {
     expect(parseInline('\\*kein\\* C:\\Tisch')).toEqual([text('*kein* C:\\Tisch')]);
     expect(parseInline('*a\\* b*')).toEqual([em(text('a* b'))]);
@@ -73,6 +85,11 @@ describe('Blöcke', () => {
     expect(parseMarkdown('a | b')[0]!.type).toBe('paragraph');
   });
 
+  it('trennt Tabellenzellen nicht am Strich eines Verweises', () => {
+    const [table] = parseMarkdown('| Wer | Wurf |\n|---|---|\n| [[Ork|er]] | [[1W6|Gift]] |');
+    expect(table).toMatchObject({ rows: [[[{ type: 'ref' }], [{ type: 'ref' }]]] });
+  });
+
   it('macht aus > einen Vorlesekasten mit eigenen Blöcken', () => {
     expect(parseMarkdown('> # Halle\n> Es ist *kalt*.\nNur SL')).toEqual([
       {
@@ -96,6 +113,7 @@ describe('Blöcke', () => {
     ['Sterne', '**a *b '.repeat(3000)],
     ['Unterstriche', '_a '.repeat(6600)],
     ['offene Zeichen', `${'*a '.repeat(6000)}**`],
+    ['Verweise', `${'[['.repeat(5000)}${'[[a|'.repeat(2000)}`],
     ['Listen', Array.from({ length: 190 }, (_, i) => `${' '.repeat(i)}- x`).join('\n')],
     ['Tabelle', `${'a|'.repeat(6000)}\n${'-|'.repeat(4000)}`],
     ['Leerzeilen', `- a${'\n'.repeat(19_990)}b`],
@@ -107,7 +125,7 @@ describe('Blöcke', () => {
 });
 
 it('plainText entfernt die Zeichen', () => {
-  expect(plainText('# Turm\n> **Kalt**\n- a\n  - b\n\n---\n|x|y|\n|-|-|\n|1|2|')).toBe(
-    'Turm\nKalt\na\nb\nx · y\n1 · 2',
-  );
+  expect(
+    plainText('# Turm\n> **Kalt**\n- a\n  - b\n\n---\n|x|y|\n|-|-|\n|1|2|\n\n[[A|b]] [[2d6]]'),
+  ).toBe('Turm\nKalt\na\nb\nx · y\n1 · 2\nb 2W6');
 });
