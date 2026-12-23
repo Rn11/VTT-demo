@@ -516,6 +516,11 @@ Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Na
 
 **📜 Sitzung zusammenfassen** legt einen Eintrag zur letzten Sitzung an: Kämpfe, EP, Münzen, Beute, Stufenaufstiege und [Würfelstatistik](Wuerfeln#würfelstatistik). Er enthält nur, was alle sehen durften, und lässt sich frei ergänzen.
 
+### Aufgaben
+
+Über dem Tagebuch stehen die **Aufgaben** der Gruppe. **+ Neue Aufgabe** legt eine verborgene an; mit **Für Spieler sichtbar** gibst du
+sie frei. Der Stand ist **offen**, **erledigt** oder **gescheitert**. Freigabe und Abschluss stehen im Protokoll. Spieler lesen nur.
+
 ## Lineal und Maßstab
 
 Das Lineal steht allen offen, auch Spielern.
@@ -560,6 +565,23 @@ Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
 2. Titel und Text eintragen. Gespeichert wird, sobald du das Feld verlässt.
 3. Mit „Gehört zu Szene“ bindest du eine Notiz an eine Szene, „Ganzes Abenteuer“ gilt für alle. Notizen der gerade bearbeiteten Szene stehen oben.
 4. **Löschen** entfernt die Notiz.
+
+### Ablaufplan
+
+Oben im Reiter **Notizen** bereitest du die Sitzung vor: Art und Ziel wählen, auf Wunsch ein **Stichwort** dazu, **Schritt anlegen**.
+Ein Klick startet den Schritt und hakt ihn ab:
+
+| Art        | Knopf         | Was passiert                                                        |
+| ---------- | ------------- | ------------------------------------------------------------------- |
+| Szene      | **Zeigen**    | wird für alle Spieler aktiv                                         |
+| Begegnung  | **Beginnen**  | setzt die Monster und beginnt den Kampf, auch auf verborgener Szene |
+| Handout    | **Freigeben** | für alle Spieler                                                    |
+| Tabelle    | **Würfeln**   | Ergebnis im Reiter **Tabellen**, nur für dich bis zur Übernahme     |
+| Notiz      | **Öffnen**    | springt zur Notiz                                                   |
+| Merkzettel | –             | nur abhaken                                                         |
+
+↑ und ↓ ordnen, der Haken lässt sich auch von Hand setzen. **Noch einmal** wiederholt einen erledigten Schritt; bei Begegnungen
+kommen die Monster dann ein zweites Mal. Spieler sehen vom Plan nichts.
 
 ### Texte formatieren
 

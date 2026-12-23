@@ -5428,3 +5428,45 @@ button.cond-chip {
   border-color: #fff;
   border-radius: 0;
 }
+
+/* Ablaufplan der SL und Aufgaben der Gruppe */
+.plan-steps {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plan-step {
+  background: var(--wood-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.plan-step .row,
+.plan-add .row {
+  flex-wrap: nowrap;
+}
+.plan-step input:not([type='checkbox']),
+.plan-add select,
+.plan-add input {
+  min-width: 0;
+}
+.plan-step.done strong,
+.quest-closed strong,
+.quest-closed .title-input {
+  color: var(--muted);
+}
+.plan-step.done strong {
+  text-decoration: line-through;
+}
+.plan-add {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

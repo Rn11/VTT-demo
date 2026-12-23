@@ -53,6 +53,8 @@ import type {
   PartyStash,
   ItemOffer,
   Shop,
+  PlanStep,
+  Quest,
   Session,
   SessionPoll,
   OwnRights,
@@ -76,6 +78,8 @@ import {
   normalizeMood,
   normalizeOffers,
   normalizeShops,
+  normalizePlan,
+  normalizeQuests,
   normalizeParty,
   normalizeSession,
   normalizeSessionPoll,
@@ -122,6 +126,8 @@ export interface AdventureRow {
   party: PartyStash;
   offers: ItemOffer[];
   shops: Shop[];
+  plan: PlanStep[];
+  quests: Quest[];
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
   rights: PlayerRights;
@@ -145,6 +151,8 @@ export function toAdventureRow(r: Row): AdventureRow {
     party: normalizeParty(parseJson<unknown>(r.party, {})),
     offers: normalizeOffers(parseJson<unknown>(r.item_offers, [])),
     shops: normalizeShops(parseJson<unknown>(r.shops, [])),
+    plan: normalizePlan(parseJson<unknown>(r.plan, [])),
+    quests: normalizeQuests(parseJson<unknown>(r.quests, [])),
     schedule: upcomingSession(normalizeSession(parseJson<unknown>(r.schedule, null)), Date.now()),
     sessionPoll: normalizeSessionPoll(parseJson<unknown>(r.session_poll, null)),
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),

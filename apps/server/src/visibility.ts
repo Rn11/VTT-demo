@@ -34,6 +34,7 @@ import {
   playerLoot,
   offersFor,
   playerShops,
+  playerQuests,
   type ItemOffer,
   playerProps,
   playerLights,
@@ -48,7 +49,7 @@ import { hideUnknown, knownToken } from './knowledge';
 import type { AdventureData } from './repo';
 import type { Db } from './db';
 import { toAdventure, toToken } from './repo';
-import { calendarRefs, NO_REFS, refFilter, refNames, type RefFilter } from './refs';
+import { calendarRefs, questRefs, NO_REFS, refFilter, refNames, type RefFilter } from './refs';
 import { playerSight, tokenUnderFogVisible, type PlayerSight } from './sight';
 
 /** Fremde Figuren: besondere Sinne bleiben SL-Wissen. */
@@ -650,6 +651,12 @@ export function buildSnapshot(
     offers: visibleOffers(viewer, data.adventure.offers, data.characters),
     // Geschlossene Läden bereitet die SL vor: Spieler erfahren nichts davon.
     shops: viewer.role === 'gm' ? data.adventure.shops : playerShops(data.adventure.shops),
+    // Verborgene Aufgaben und der Ablaufplan sind SL-Wissen.
+    quests:
+      viewer.role === 'gm'
+        ? data.adventure.quests
+        : questRefs(playerQuests(data.adventure.quests), viewer, ctx.refs),
+    ...(viewer.role === 'gm' ? { plan: data.adventure.plan } : {}),
     // Termin und Antworten: alle am Tisch sehen dasselbe.
     schedule: data.adventure.schedule,
     sessionPoll: data.adventure.sessionPoll,

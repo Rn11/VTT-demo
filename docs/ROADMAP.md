@@ -570,8 +570,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Stockwerk darunter samt Sturzschaden. Nach #127. (offen aus #120, #127) `RE` `FI`
 152. **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf
      einen Klick) und Beutetabellen; Einträge abhaken = Ziehen ohne Zurücklegen. (offen aus #115, #121, Owlbear Tables+) `TA`
-153. **[+] Sitzung vorbereiten:** Ablaufplan der SL aus Schritten (Szene, Begegnung, Handout, Tabelle, Notiz), jeder Schritt mit einem
+153. ✓ **[+] Sitzung vorbereiten:** Ablaufplan der SL aus Schritten (Szene, Begegnung, Handout, Tabelle, Notiz), jeder Schritt mit einem
      Klick startbar und abhakbar; Aufgabenliste (Quests) für die Spieler. Nach #145. (D&D Beyond DM Prep) `LI`
+     Umgesetzt: „Ablaufplan“ im Reiter Notizen (auch Merkzettel ohne Ziel), „Aufgaben“ im Reiter Tagebuch, je Aufgabe freigebbar;
+     beides in Export und Kopie. Offen: mehrere Pläne, Zwischenschritte je Aufgabe, Aufgaben in Strg+K und als Verweisziel.
 154. **[+] Speicherübersicht:** Größe je Abenteuer, unbenutzte Dateien finden und löschen, Bilder umbenennen, Schlagworte in der
      Bibliothek. (Owlbear Storage Saver) `BI`
 155. **[+] Zufallsverlies mit Inhalt:** Größe, Raumzahl und Stufe wählen; Baukasten legt Räume, Türen, Geheimtüren, Fallen, Beute und

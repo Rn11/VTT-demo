@@ -8,13 +8,14 @@ import {
   type CompendiumEntry,
   type Handout,
   type JournalEntry,
+  type Quest,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { toCompendium, toHandout } from './repo';
 import { seesHandout, type Viewer } from './visibility';
 
 /**
- * Verweise `[[Name]]` in Texten der SL (Handout, Kartennotiz, Kalender, Bühne): Ein Spieler bekommt
+ * Verweise `[[Name]]` in Texten der SL (Handout, Kartennotiz, Kalender, Aufgabe, Bühne): Ein Spieler bekommt
  * sie nur, wenn er das Ziel sieht. Sonst kommt nur der angezeigte Text an, gleich ob es das Ziel
  * nicht gibt oder ob es verborgen ist. Szenen, Tabellen, Notizen, Monster und NSC sind für Spieler
  * nie Ziele. Das Tagebuch bleibt wörtlich: Alle schreiben mit und lesen, was getippt wurde.
@@ -138,3 +139,10 @@ export const calendarRefs = (
   refs: RefFilter,
 ): CalendarData | null =>
   data && { ...data, events: data.events.map((e) => ({ ...e, text: refs(viewer, e.text) })) };
+
+/** Aufgaben (schon für Spieler gefiltert) ohne verborgene Verweise. */
+export const questRefs = (
+  quests: readonly Quest[],
+  viewer: PlayerViewer,
+  refs: RefFilter,
+): Quest[] => quests.map((q) => ({ ...q, text: refs(viewer, q.text) }));
