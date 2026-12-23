@@ -26,6 +26,7 @@ import {
   sameStats,
   spellRoll,
   weaponAttack,
+  withFixedHeal,
 } from '@vtt/shared';
 import { healField, healHint } from '../lib/heal';
 import { withMeta } from '../lib/metamagic';
@@ -140,7 +141,7 @@ export function SheetItems({ c, kind, editable }: Props) {
     send(
       withMeta({
         type: 'dice.roll' as const,
-        expression: w ? w.damage : spellRoll(c, it, use?.slot),
+        expression: w ? w.damage : spellRoll(c, withFixedHeal(it), use?.slot),
         label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
         as: c.id,
         use,
@@ -292,11 +293,11 @@ export function SheetItems({ c, kind, editable }: Props) {
               maxLength={200}
               onCommit={(v) => patch(index, { roll: v.trim() })}
             />
-            {it.roll && editable && mayRoll && (
+            {(it.roll || isHealing(it)) && editable && mayRoll && (
               <button
                 type="button"
                 className="die-btn small"
-                title={`${t('rollField')}: ${it.name} (${germanExpression(it.roll)})${isHealing(it) ? `. ${healText}` : ''}`}
+                title={`${t('rollField')}: ${it.name} (${germanExpression(withFixedHeal(it).roll)})${isHealing(it) ? `. ${healText}` : ''}`}
                 aria-label={`${t('rollField')}: ${it.name}`}
                 disabled={!weaponAttack(c, it) && !percentWeaponAttack(c, it) && !canUse(c, it)}
                 onClick={() => roll(it)}

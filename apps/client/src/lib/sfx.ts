@@ -130,7 +130,8 @@ export function startSfx(rollHandledBy3D: () => boolean): () => void {
     const roll = newRoll(prev, s);
     if (!roll || s.me !== prev.me) return;
     const in3D = rollHandledBy3D();
-    if (!in3D) sound('diceRattle');
+    // Fester Wert (Zauber „Heilung“): nichts klappert.
+    if (!in3D && roll.roll?.terms.some((x) => x.type === 'dice')) sound('diceRattle');
     const drama = rollDrama(roll);
     if (drama) sound(drama, 1, in3D ? AFTER_DICE_S : RATTLE_S);
   });

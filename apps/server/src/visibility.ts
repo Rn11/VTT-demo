@@ -477,8 +477,13 @@ function visibleHeal(viewer: PlayerViewer, heal: HealResult, mine: boolean): Hea
   const targets = heal.targets
     .filter((x) => mine || !x.secret || x.owner === viewer.playerId)
     .map((x) => {
-      const { ally: _a, owner: _o, secret: _s, ...open } = x;
-      return { ...open, ...(may(x) && !x.done ? { may: true as const } : {}) };
+      const { ally: _a, owner: _o, secret: _s, far, ...open } = x;
+      // Der Abstand verriete anderen, wo der Wirkende steht.
+      return {
+        ...open,
+        ...(far && mine ? { far } : {}),
+        ...(may(x) && !x.done ? { may: true as const } : {}),
+      };
     });
   return { targets };
 }

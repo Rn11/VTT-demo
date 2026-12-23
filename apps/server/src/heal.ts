@@ -1,20 +1,26 @@
 import {
   healLimit,
+  healRange,
   isSelfHealing,
+  itemSpellEntry,
+  MELEE_REACH,
+  metersPerCell,
   UNKNOWN_NAME,
   type Character,
   type ClientMessage,
   type HealResult,
   type HealTarget,
   type Message,
+  type SheetItem,
   type Token,
 } from '@vtt/shared';
 import { ActionError } from './actions';
-import { playerSide } from './attack';
+import { distance, playerSide } from './attack';
 import type { ConditionCtx } from './conditions';
 import { linkedTokens } from './hplink';
 import { nameFor } from './knowledge';
-import { getOne, toCharacter, toMessage, toToken } from './repo';
+import type { CastExtras } from './metamagic';
+import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
 import { buffTargets, seenByAll } from './save';
 import { visibleMessage, type Viewer } from './visibility';
 
@@ -38,6 +44,40 @@ function selfToken(ctx: HealCtx, as: string): Token | null {
   return linkedTokens(ctx.db, ctx.advId, as).find((t) => t.sceneId === ctx.activeSceneId) ?? null;
 }
 
+/** Eintrag des Bogens hinter dem Wurf, auch ein Zauber in einem Gegenstand. */
+function healSource(c: Character | null, name: string): SheetItem | undefined {
+  return (
+    c?.items.find((x) => x.name === name) ??
+    c?.items
+      .flatMap((x) => (x.spells ?? []).map((s) => itemSpellEntry(x, s)))
+      .find((x) => x.name === name)
+  );
+}
+
+/** Weitreichender Zauber: doppelte Reichweite, Berührung reicht 9 m weit. */
+const TOUCH_FAR = 9;
+const farther = (range: number): number => (range <= MELEE_REACH ? TOUCH_FAR : range * 2);
+
+/** Zu weit weg? Nur ein Hinweis; steht der Wirkende nicht auf der Szene, prüft niemand. */
+function tooFar(
+  ctx: Store,
+  as: string,
+  t: Token,
+  range: number | undefined,
+): HealTarget['far'] | undefined {
+  const scene =
+    range === undefined ? null : getOne(ctx.db, 'scenes', toScene, t.sceneId, ctx.advId);
+  if (!scene || range === undefined) return undefined;
+  const own = getOne(ctx.db, 'tokens', toToken, as, ctx.advId);
+  const from = (own ? [own] : linkedTokens(ctx.db, ctx.advId, as)).filter(
+    (x) => x.sceneId === t.sceneId,
+  );
+  if (!from.length || from.some((x) => x.id === t.id)) return undefined;
+  const dist = distance(scene, from, t);
+  // Direkt daneben zählt immer, auch bei größeren Feldern.
+  return dist > Math.max(range, metersPerCell(scene)) + 0.01 ? { dist, max: range } : undefined;
+}
+
 export const isAlly = (ctx: Store, t: Token): boolean =>
   t.stance === 'friend' || playerSide(ctx, t);
 
@@ -55,7 +95,7 @@ export function planHeal(
   as: string,
   label: string,
   req: { targetIds: string[] },
-  bonusTargets = 0,
+  extras: Pick<CastExtras, 'twinned' | 'distant'> = {},
 ): HealResult | null {
   // Spieler: nur sichtbare Figuren, alle anderen gelten als nicht vorhanden.
   const picked = isSelfHealing(label) ? [] : buffTargets(ctx, req.targetIds);
@@ -63,19 +103,23 @@ export function planHeal(
   const ids = self ? [self.id] : picked;
   if (!ids.length) return null;
   const name = label.trim().replace(/ \([^()]*\d\)$/, '');
-  const note = sheetOf(ctx, as)?.items.find((x) => x.name === name)?.note;
-  const max = healLimit(name, note) + bonusTargets;
+  const source = healSource(sheetOf(ctx, as), name);
+  const max = healLimit(name, source?.note) + (extras.twinned ? 1 : 0);
+  const reach = source && healRange(source);
+  const range = reach !== undefined && extras.distant ? farther(reach) : reach;
   if (ids.length > max) throw new ActionError('buffTargets', { max });
   const seen = seenByAll(ctx);
   const targets = ids.flatMap((id): HealTarget[] => {
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
     if (!t) return [];
     const owner = ownerOf(ctx, t);
+    const far = tooFar(ctx, as, t, range);
     return [
       {
         tokenId: t.id,
         name: t.name,
         ...(isAlly(ctx, t) ? { ally: true as const } : {}),
+        ...(far ? { far } : {}),
         ...(owner ? { owner } : {}),
         ...(seen(t) ? {} : { secret: true as const }),
       },

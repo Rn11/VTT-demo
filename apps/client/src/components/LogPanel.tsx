@@ -119,17 +119,19 @@ function RollBody({ m }: { m: Message }) {
     dice[0]?.rolls.length === 1 &&
     dice[0].factor === undefined &&
     !successes;
+  // Fester Wert ohne Würfel (Zauber „Heilung“): nur die Zahl.
+  const fixed = r.terms.length === 1 && !dice.length;
   const drama = rollDrama(m);
 
   return (
     <div className={drama ? `roll roll-${drama}` : 'roll'}>
       <div className="roll-what">
         {t('rolls')} <strong>{(m.i18n ? messageText(m) : m.text) || diceExpr(r.expression)}</strong>
-        {(m.text || m.i18n) && <span className="expr"> · {diceExpr(r.expression)}</span>}
+        {(m.text || m.i18n) && !fixed && <span className="expr"> · {diceExpr(r.expression)}</span>}
       </div>
       {ruleNote.length > 0 && <div className="roll-note">{ruleNote.join(' · ')}</div>}
       <div className="roll-line">
-        {!simple && (
+        {!simple && !fixed && (
           <span className="roll-terms">
             {r.terms.map((term, i) => (
               <Term key={i} term={term} first={i === 0} />

@@ -3,7 +3,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { openHeals } from '../lib/heal';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
-import { t } from '../i18n';
+import { lang, t } from '../i18n';
+
+const num = (n: number) => n.toLocaleString(lang);
 
 /** Heilender Wurf im Protokoll: Ziele und Knöpfe, die Punkte gutzuschreiben. */
 export function HealLog({ m }: { m: Message }) {
@@ -18,6 +20,11 @@ export function HealLog({ m }: { m: Message }) {
         {targets.map((x) => (
           <li key={x.tokenId}>
             💚 {x.name}{' '}
+            {x.far && (
+              <span className="muted" data-testid="heal-far" title={t('healFarHint')}>
+                ⚠ {t('healFar', { dist: num(x.far.dist), max: num(x.far.max) })}{' '}
+              </span>
+            )}
             {x.done && (
               <span className="outcome success" data-testid="heal-done">
                 ✓ {t('healApplied')}
