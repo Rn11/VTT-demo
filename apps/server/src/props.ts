@@ -1,5 +1,6 @@
 import {
   PROPS_MAX,
+  liveTargets,
   newPropSize,
   normalizeAngle,
   remapProps,
@@ -16,7 +17,10 @@ import { ActionError } from './actions';
 
 /** Objekte unter den Figuren bearbeiten (nur SL); was Spieler sehen, regelt visibility.ts. */
 
-export type PropMessage = Extract<ClientMessage, { type: `prop.${string}` }>;
+export type PropMessage = Exclude<
+  Extract<ClientMessage, { type: `prop.${string}` }>,
+  { type: 'prop.use' }
+>;
 
 interface PropCtx {
   db: Db;
@@ -44,10 +48,11 @@ function requireImage({ db, advId }: PropCtx, id: string): AssetRow {
   return row;
 }
 
-function patched(ctx: PropCtx, prop: SceneProp, patch: PropPatch): SceneProp {
+function patched(ctx: PropCtx, s: Scene, prop: SceneProp, patch: PropPatch): SceneProp {
   if (patch.assetId) requireImage(ctx, patch.assetId);
   if (patch.altId) requireImage(ctx, patch.altId);
-  const next = { ...prop, ...patch };
+  const lever = patch.lever && liveTargets(s, patch.lever);
+  const next = { ...prop, ...patch, ...(lever ? { lever } : {}) };
   return {
     ...next,
     x: Math.round(next.x),
@@ -100,7 +105,7 @@ export function handleProp(ctx: PropCtx, msg: PropMessage): void {
       return saveProps(ctx, s, [...s.props, copy]);
     }
     case 'prop.update': {
-      const next = patched(ctx, prop, msg.patch);
+      const next = patched(ctx, s, prop, msg.patch);
       return saveProps(
         ctx,
         s,

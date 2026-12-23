@@ -274,6 +274,8 @@ export interface GameState {
   /** Gewähltes Objekt (Werkzeug „Objekte“) und ob es am Raster einrastet. */
   propId: string | null;
   propSnap: boolean;
+  /** Hebel verbinden: Der nächste Klick wählt, was das Objekt schaltet. */
+  propLink: boolean;
   /** Gewähltes festes Licht (Werkzeug „Lichter“) und Einstellungen für das nächste neue. */
   lightId: string | null;
   lightLook: LightLook;
@@ -343,6 +345,7 @@ export interface GameState {
   setPrefabDraft(draft: PrefabDraft | null): void;
   selectProp(id: string | null): void;
   setPropSnap(on: boolean): void;
+  setPropLink(on: boolean): void;
   /** Wählt ein Licht; neue Lichter übernehmen seine Einstellungen. */
   selectLight(light: SceneLight | null): void;
   setLightLook(patch: Partial<LightLook>): void;
@@ -458,6 +461,7 @@ const empty = {
   prefabDraft: null as PrefabDraft | null,
   propId: null as string | null,
   propSnap: true,
+  propLink: false,
   lightId: null as string | null,
   lightLook: LIGHT_PRESETS.torch,
   prefabPlaceId: null as string | null,
@@ -489,6 +493,7 @@ const FORGET_ON_SWITCH = {
   areaMoveId: null,
   prefabDraft: null,
   propId: null,
+  propLink: false,
   lightId: null,
   prefabPlaceId: null,
   pinOpen: null,
@@ -823,13 +828,15 @@ export const useGame = create<GameState>((set, get) => ({
       areaMoveId: null,
       prefabPlaceId: null,
       propId: null,
+      propLink: false,
       lightId: null,
     }),
   placeArea: (areaDraft) =>
     set({ areaDraft, areaMoveId: null, prefabPlaceId: null, mapTool: 'area-place' }),
   setPrefabDraft: (prefabDraft) => set({ prefabDraft }),
-  selectProp: (propId) => set({ propId }),
+  selectProp: (propId) => set({ propId, propLink: false }),
   setPropSnap: (propSnap) => set({ propSnap }),
+  setPropLink: (propLink) => set({ propLink }),
   selectLight: (light) => {
     if (!light) return set({ lightId: null });
     const { kind, radius, color, flicker } = light;

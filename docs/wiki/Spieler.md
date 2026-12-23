@@ -98,6 +98,8 @@ In dunklen Szenen leuchten nur Figuren mit Licht (z. B. eine Fackel). Hast du ei
 
 Ist eine Tür verschlossen, erfährst du es beim ersten Klick. Lässt die SL einen Versuch zu, erscheinen beim nächsten Klick Knöpfe: **Schloss knacken** oder **Aufbrechen**, an festen Fenstern **Einschlagen** (▲ mit Vorteil, ▼ mit Nachteil). Ein Erfolg öffnet; Aufgebrochenes lässt sich nicht mehr schließen. **Suchen** (eigene Figur anklicken) findet Geheimtüren, Fallen und Fallgruben im Umkreis von 3 Feldern. Stehst du neben einer gefundenen Falle, erscheint an deiner Figur oft **Entschärfen**; misslingt es, löst sie aus. „Nichts gefunden“ heißt nicht, dass dort nichts ist. Im Kampf kostet jeder Versuch die Aktion.
 
+Ein **goldener Punkt** auf einem Objekt oder eine kleine **Flamme** an einem Licht heißt: Das kannst du bedienen. Stell deine Figur daneben und klick es an (Hebel ziehen, Truhe öffnen, Licht löschen oder anzünden).
+
 Fackeln, Kerzen und Laternen brennen ab: Eigene Figur anklicken, bei **Anzünden** die Quelle wählen. Verbraucht wird eine Fackel oder Kerze aus deinem Bogen, bei der Laterne eine Flasche Öl. Die Restzeit steht über der Figur; **Löschen** hebt sie auf, wieder anzünden kostet dann nichts. Kurz vor Ende meldet es der Chat.
 
 ### Erkundungsrunden

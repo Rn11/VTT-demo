@@ -1,6 +1,6 @@
 import { floorsOf } from './floors';
 import { gridTransfer } from './grid';
-import { inRegion, type Region } from './regions';
+import { inRegion, isActive, type Region } from './regions';
 import type { Scene, Token } from './types';
 
 /**
@@ -31,7 +31,7 @@ export interface Below {
 
 /** Öffnungen der Szene; Spieler blicken nur durch sichtbare. */
 export const openingsOf = (scene: Pick<Scene, 'regions'>, isGm: boolean): Region[] =>
-  (scene.regions ?? []).filter((r) => r.effect === 'opening' && (isGm || r.visible));
+  (scene.regions ?? []).filter((r) => r.effect === 'opening' && isActive(r) && (isGm || r.visible));
 
 /** Nächstes Stockwerk darunter (null = keins). */
 export function floorBelow(scenes: readonly Scene[], scene: Scene): Scene | null {

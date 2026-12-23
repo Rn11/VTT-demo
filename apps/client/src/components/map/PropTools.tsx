@@ -4,11 +4,14 @@ import {
   PROP_MAX_PX,
   PROP_MIN_PX,
   PROP_NAME_MAX,
+  hasUse,
+  liveTargets,
   normalizeAngle,
   type PropPatch,
   type Scene,
   type SceneProp,
 } from '@vtt/shared';
+import { targetLabel, toggleTarget } from '../../lib/levers';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { t } from '../../i18n';
@@ -78,6 +81,63 @@ export function PropTools({ scene, onAdd }: Props) {
         {t('propSnap')}
       </label>
     </div>
+  );
+}
+
+/** Bedienen: Freigabe für Spieler und was ein Klick umlegt. */
+function LeverFields({ scene, prop }: { scene: Scene; prop: SceneProp }) {
+  const linking = useGame((s) => s.propLink);
+  const { setPropLink } = useGame.getState();
+  const targets = liveTargets(scene, prop.lever ?? []);
+  return (
+    <>
+      <label className="flyout-check" title={t('propUsableHint')}>
+        <input
+          type="checkbox"
+          checked={prop.usable ?? false}
+          onChange={(e) =>
+            send({
+              type: 'prop.update',
+              ...{ sceneId: scene.id, id: prop.id },
+              patch: { usable: e.target.checked },
+            })
+          }
+        />
+        {t('propUsable')}
+      </label>
+      {prop.usable && !hasUse({ ...prop, lever: targets }) && (
+        <p className="flyout-note">{t('propUsableIdle')}</p>
+      )}
+      <div className="prop-field" data-testid="prop-lever">
+        <span>{t('leverTitle')}</span>
+        {targets.map((x) => {
+          const label = targetLabel(scene, x);
+          return (
+            <div key={`${x.kind}:${x.id}`} className="flyout-row">
+              <span className="grow">{label}</span>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t('leverRemove', { name: label })}
+                title={t('leverRemove', { name: label })}
+                onClick={() => toggleTarget(scene, prop, x)}
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          className="secondary"
+          aria-pressed={linking}
+          onClick={() => setPropLink(!linking)}
+        >
+          {t(linking ? 'leverDone' : 'leverLink')}
+        </button>
+      </div>
+      <p className="flyout-note">{t(linking ? 'leverLinking' : 'leverHint')}</p>
+    </>
   );
 }
 
@@ -195,6 +255,7 @@ function PropForm({ scene, prop, onCopy }: { scene: Scene; prop: SceneProp; onCo
       ) : (
         <p className="flyout-note">{t('propAltHint')}</p>
       )}
+      <LeverFields scene={scene} prop={prop} />
       <div className="flyout-row">
         <button
           type="button"

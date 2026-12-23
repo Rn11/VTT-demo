@@ -243,6 +243,17 @@ function breakPit(ctx: PassageCtx, before: Scene, t: Token, hit: PitHit): void {
   else hitBottom(ctx, scene, fallen, region.fall ?? 0);
 }
 
+/**
+ * Der Boden öffnet sich unter der stehenden Figur (Hebel): Sie stürzt ohne Rettungswurf, bei einer
+ * Fallgrube ohne Stockwerk darunter auf deren Grund.
+ */
+export function dropInto(ctx: PassageCtx, scene: Scene, tokenId: string, hatch: Region): void {
+  const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
+  if (!t || t.sceneId !== scene.id || isFlying(t)) return;
+  if (fallFrom(allScenes(ctx.db, ctx.advId), scene, t)) fallThrough(ctx, scene, t.id);
+  else if (hatch.pit) hitBottom(ctx, scene, t, hatch.fall ?? 0);
+}
+
 /** Szene und Figur neu gelesen; null = fort, fliegt oder versteckt (verriete die Grube). */
 function pitVictim(ctx: PassageCtx, scene: Scene, id: string): { scene: Scene; t: Token } | null {
   const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
