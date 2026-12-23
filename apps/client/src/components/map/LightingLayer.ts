@@ -12,6 +12,7 @@ import {
   type Scene,
   type Wall,
 } from '@vtt/shared';
+import { resizeCanvas, showCanvas } from './textures';
 
 /** Größte Kantenlänge der Dunkelheits-Textur (Licht ist weich, mehr braucht es nicht). */
 const MAX_TEXTURE = 1024;
@@ -212,11 +213,8 @@ export class LightingLayer {
     const scale = Math.min(1, MAX_TEXTURE / Math.max(scene.mapWidth, scene.mapHeight));
     const w = Math.max(1, Math.round(scene.mapWidth * scale));
     const h = Math.max(1, Math.round(scene.mapHeight * scale));
-    const resized = this.canvas.width !== w || this.canvas.height !== h;
-    if (resized) {
-      this.canvas.width = w;
-      this.canvas.height = h;
-    }
+    if (this.canvas.width !== w || this.canvas.height !== h)
+      resizeCanvas(this.dark, this.canvas, w, h);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, scene.mapWidth, scene.mapHeight);
@@ -250,15 +248,7 @@ export class LightingLayer {
     if (holes) this.cutHoles(holes);
     if (viewers.length && blockers.length) this.hideUnseen(scene, scale, viewers, blockers);
     if (explored) this.liftExplored(explored);
-    if (resized || this.dark.texture === Texture.EMPTY) {
-      const old = this.dark.texture;
-      this.dark.texture = Texture.from(this.canvas);
-      if (old !== Texture.EMPTY) old.destroy(true);
-    } else {
-      this.dark.texture.source.update();
-    }
-    this.dark.width = scene.mapWidth;
-    this.dark.height = scene.mapHeight;
+    showCanvas(this.dark, this.canvas, scene.mapWidth, scene.mapHeight);
   }
 
   /** Dunkelheit über den Öffnungen wegnehmen, soweit darunter Karte liegt. */
@@ -390,7 +380,8 @@ export class LightingLayer {
         this.glowTex ??= radialTexture();
         s = new Sprite(this.glowTex);
         s.anchor.set(0.5);
-        s.blendMode = 'add';
+        // Nicht `add`: Mehrere Lichter in einem Raum überstrahlten die Karte bis ins Weiße.
+        s.blendMode = 'screen';
         this.glow.addChild(s);
         this.glows.set(l.id, s);
       }
