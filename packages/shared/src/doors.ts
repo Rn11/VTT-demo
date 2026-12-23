@@ -25,6 +25,8 @@ export function normalizeDoor(door: Door): Door {
     ...(findDc !== undefined && !isWindow ? { findDc } : {}),
     ...(isWindow && door.opens ? { opens: true } : {}),
     ...(open && door.broken ? { broken: true } : {}),
+    // Neu verschlossen gilt der neue Stand.
+    ...(door.relock && !shut && !isWindow ? { relock: true } : {}),
   };
 }
 

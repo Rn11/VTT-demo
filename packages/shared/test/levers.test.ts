@@ -6,6 +6,8 @@ import {
   enteredRegions,
   liveTargets,
   newRegionInput,
+  normalizeDoor,
+  playerDoors,
   playerProps,
   playerRegions,
   pullLever,
@@ -46,8 +48,18 @@ describe('pullLever', () => {
     const once = pullLever(stage({ doors: [door({ locked: true })] }), lever);
     expect(once.doors[0]).toMatchObject({ open: true });
     expect(once.doors[0]!.locked).toBeUndefined();
-    const twice = pullLever(once, once.lever);
+    const twice = pullLever(once, [{ kind: 'door', id: 'd' }]);
     expect(twice.doors[0]).toMatchObject({ open: false, locked: true });
+  });
+
+  it('merkt sich das Schloss an der Tür, bis die SL es neu stellt', () => {
+    const lever: LeverTarget[] = [{ kind: 'door', id: 'd' }];
+    const [opened] = pullLever(stage({ doors: [door({ locked: true })] }), lever).doors;
+    expect(playerDoors([opened!])[0]).not.toHaveProperty('relock');
+    const locked = normalizeDoor({ ...opened!, open: false, locked: true });
+    const unlocked = normalizeDoor({ ...locked, locked: false });
+    const again = pullLever(pullLever(stage({ doors: [unlocked] }), lever), lever);
+    expect(again.doors[0]!.locked).toBeUndefined();
   });
 
   it('verriegelt keine Tür, die nie verschlossen war, und lässt Aufgebrochenes stehen', () => {

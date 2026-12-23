@@ -1,5 +1,12 @@
 import { Container, Graphics } from 'pixi.js';
-import { fromPropSpace, hasUse, type Scene, type SceneLight, type SceneProp } from '@vtt/shared';
+import {
+  fromPropSpace,
+  hasUse,
+  liveProps,
+  type Scene,
+  type SceneLight,
+  type SceneProp,
+} from '@vtt/shared';
 
 const GOLD = '#ebcf86';
 const DARK = '#1a140d';
@@ -43,8 +50,7 @@ export class UseLayer {
   }
 
   sync(scene: Scene | null, isGm: boolean, zoom: number): void {
-    const same = scene?.props === this.scene?.props && scene?.lights === this.scene?.lights;
-    const changed = !same || isGm !== this.isGm || zoom !== this.zoom;
+    const changed = scene !== this.scene || isGm !== this.isGm || zoom !== this.zoom;
     this.scene = scene;
     this.isGm = isGm;
     if (changed) this.redraw(zoom);
@@ -59,7 +65,7 @@ export class UseLayer {
     this.zoom = zoom;
     const g = this.marks.clear();
     if (!this.scene) return;
-    for (const p of this.scene.props)
+    for (const p of liveProps(this.scene, this.scene.props))
       if (this.isGm ? hasUse(p) : p.usable) dot(g, p, PROP_PX / zoom);
     for (const l of this.scene.lights) if (l.usable) flame(g, l, LIGHT_PX / zoom);
   }

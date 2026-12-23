@@ -15,8 +15,6 @@ export type LeverKind = (typeof LEVER_KINDS)[number];
 export interface LeverTarget {
   kind: LeverKind;
   id: string;
-  /** Der Hebel hat eine verschlossene Tür geöffnet: Beim Schließen verriegelt er sie wieder. */
-  relock?: boolean;
 }
 
 /** Höchstzahl Dinge an einem Hebel. */
@@ -27,7 +25,6 @@ export const leverSchema = z
     z.object({
       kind: z.enum(LEVER_KINDS),
       id: z.string().min(1).max(64),
-      relock: z.boolean().optional(),
     }),
   )
   .max(LEVER_MAX);
@@ -49,11 +46,21 @@ export const liveTargets = (s: LeverStage, lever: readonly LeverTarget[]): Lever
       lever.findIndex((y) => sameTarget(x, y)) === i,
   );
 
-/** Tür umlegen; Aufgebrochenes bewegt sich nicht mehr. */
-function pullDoor(door: Door, relock: boolean): Door {
+/** Objekte der Szene, deren Hebel nur noch an Vorhandenem hängen. */
+export const liveProps = <T extends { lever?: LeverTarget[] }>(
+  s: LeverStage,
+  props: readonly T[],
+): T[] => props.map((p) => (p.lever ? { ...p, lever: liveTargets(s, p.lever) } : p));
+
+/**
+ * Tür umlegen; Aufgebrochenes bewegt sich nicht mehr. Dass sie verschlossen war, merkt sich die Tür
+ * selbst: So verriegelt sie jeder Hebel beim Schließen wieder.
+ */
+function pullDoor(door: Door): Door {
   if (door.broken) return door;
-  if (!door.open) return swingDoor(door, true);
-  return normalizeDoor({ ...door, open: false, ...(relock ? { locked: true } : {}) });
+  if (door.open) return normalizeDoor({ ...door, open: false, locked: door.relock ?? door.locked });
+  const relock = door.locked || door.relock;
+  return normalizeDoor({ ...swingDoor(door, true), ...(relock ? { relock } : {}) });
 }
 
 /** Region umlegen: Falle scharf/entschärft, Fallgrube auf/zu, alles andere wirkt oder ruht. */
@@ -64,24 +71,13 @@ export function switchRegion(r: Region): Region {
   return off ? rest : { ...rest, off: true };
 }
 
-/** Hebel ziehen: neuer Stand der Szene und des Hebels selbst. */
-export function pullLever(
-  s: LeverStage,
-  lever: readonly LeverTarget[],
-): LeverStage & { lever: LeverTarget[] } {
-  const hit = (kind: LeverKind, id: string) => lever.find((x) => x.kind === kind && x.id === id);
+/** Hebel ziehen: neuer Stand der Szene. */
+export function pullLever(s: LeverStage, lever: readonly LeverTarget[]): LeverStage {
+  const hit = (kind: LeverKind, id: string) => lever.some((x) => x.kind === kind && x.id === id);
   return {
-    doors: s.doors.map((d) => {
-      const x = hit('door', d.id);
-      return x ? pullDoor(d, x.relock === true) : d;
-    }),
+    doors: s.doors.map((d) => (hit('door', d.id) ? pullDoor(d) : d)),
     lights: s.lights.map((l) => (hit('light', l.id) ? { ...l, on: !l.on } : l)),
     regions: s.regions.map((r) => (hit('region', r.id) ? switchRegion(r) : r)),
-    lever: lever.map((x) =>
-      x.kind === 'door' && s.doors.some((d) => d.id === x.id && !d.open && d.locked)
-        ? { ...x, relock: true }
-        : x,
-    ),
   };
 }
 

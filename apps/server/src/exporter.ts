@@ -236,6 +236,7 @@ const exportSchema = z.object({
               known: z.boolean().optional(),
               opens: z.boolean().optional(),
               broken: z.boolean().optional(),
+              relock: z.boolean().optional(),
               top: wallTopSchema.optional(),
             }),
           )

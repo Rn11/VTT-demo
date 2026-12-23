@@ -152,6 +152,7 @@ import {
 } from './carry';
 import {
   enterPit,
+  dropInto,
   fallThrough,
   pitStop,
   takePassage,
@@ -1596,7 +1597,7 @@ function runAction(
     case 'prop.use':
     case 'light.use':
       handleUse(
-        { ...attemptCtx(), drop: (sc, id) => fallThrough(passageCtx(ctx, sc), sc, id) },
+        { ...attemptCtx(), drop: (sc, id, hatch) => dropInto(passageCtx(ctx, sc), sc, id, hatch) },
         msg,
       );
       return;

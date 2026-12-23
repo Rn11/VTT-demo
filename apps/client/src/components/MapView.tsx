@@ -45,6 +45,7 @@ import {
   newLootInput,
   lightNear,
   usablePropAt,
+  liveProps,
   type ClientMessage,
   burnLabel,
   carrierOf,
@@ -1062,7 +1063,7 @@ class MapRenderer {
     const lights = scene.lights.filter((l) => l.usable);
     const light = lightNear(lights, p, USE_HIT_PX / this.world.scale.x);
     if (light) return { type: 'light.use', sceneId: scene.id, id: light.id, on: !light.on };
-    const prop = usablePropAt(scene.props, p, isGm);
+    const prop = usablePropAt(liveProps(scene, scene.props), p, isGm);
     return prop && { type: 'prop.use', sceneId: scene.id, id: prop.id };
   }
 

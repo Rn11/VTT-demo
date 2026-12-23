@@ -38,6 +38,7 @@ import {
   playerShops,
   playerQuests,
   type ItemOffer,
+  liveProps,
   playerProps,
   playerLights,
   playerPins,
@@ -294,7 +295,10 @@ export function visibleEntity<K extends EntityKind>(
       const doors = playerDoors(sc.doors);
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
       // Objekte: verborgene fehlen, ebenso solche ganz im Nebel oder im Dunkeln.
-      const props = playerProps(sc.props ?? [], sight?.seesProp);
+      const props = playerProps(
+        liveProps(item as EntityMap['scene'], sc.props ?? []),
+        sight?.seesProp,
+      );
       // Ohne Sicht (vorbereitete Szene) gibt es keine Lichter.
       const lights = sight ? playerLights(sc.lights ?? [], sight.seesLight) : [];
       if (!sight)

@@ -3,11 +3,13 @@ import {
   canTouch,
   hasUse,
   inRegion,
+  liveProps,
   nearestOnProp,
   openingsOf,
   pullLever,
   type ClientMessage,
   type LeverStage,
+  type Region,
   type Scene,
   type SceneProp,
   type Token,
@@ -28,7 +30,7 @@ export type UseMessage = Extract<ClientMessage, { type: 'prop.use' | 'light.use'
 
 export interface UseCtx extends AttemptCtx {
   /** Boden unter der Figur ist weg: Sturz auswerten. */
-  drop(scene: Scene, tokenId: string): void;
+  drop(scene: Scene, tokenId: string, hatch: Region): void;
 }
 
 type Point = { x: number; y: number };
@@ -64,8 +66,10 @@ function dropThrough(ctx: UseCtx, before: Scene, after: Scene): void {
   const old = new Set(openingsOf(before, false).map((r) => r.id));
   const fresh = openingsOf(after, false).filter((r) => r.fall !== undefined && !old.has(r.id));
   if (!fresh.length) return;
-  for (const t of sceneTokens(ctx.db, ctx.advId, after))
-    if (!t.carrier && fresh.some((r) => inRegion(r, t.x, t.y))) ctx.drop(after, t.id);
+  for (const t of sceneTokens(ctx.db, ctx.advId, after)) {
+    const hatch = t.carrier ? undefined : fresh.find((r) => inRegion(r, t.x, t.y));
+    if (hatch) ctx.drop(after, t.id, hatch);
+  }
 }
 
 function useProp(ctx: UseCtx, s: Scene, prop: SceneProp | undefined): void {
@@ -73,11 +77,10 @@ function useProp(ctx: UseCtx, s: Scene, prop: SceneProp | undefined): void {
   const known = prop && (!sight || (prop.visible && prop.usable && sight.seesProp(prop)));
   if (!known || !hasUse(prop)) throw new ActionError('notFound', { what: 'prop' });
   if (sight) requireHand(ctx, s, (t) => nearestOnProp(t, prop));
-  const { lever, ...stage } = pullLever(s, prop.lever ?? []);
+  const stage = pullLever(s, prop.lever ?? []);
   const used: SceneProp = {
     ...prop,
     swapped: prop.altId !== null && !prop.swapped,
-    ...(prop.lever ? { lever } : {}),
   };
   const props = s.props.map((p) => (p.id === prop.id ? used : p));
   dropThrough(ctx, s, save(ctx, s, { ...stage, props }));
@@ -101,6 +104,6 @@ export function handleUse(ctx: UseCtx, msg: UseMessage): void {
   return useProp(
     ctx,
     scene,
-    scene.props.find((p) => p.id === msg.id),
+    liveProps(scene, scene.props).find((p) => p.id === msg.id),
   );
 }

@@ -51,6 +51,8 @@ export interface Door {
   opens?: boolean;
   /** Aufgebrochen oder eingeschlagen: steht offen, bis die SL sie schließt. */
   broken?: boolean;
+  /** Ein Hebel hat die verschlossene Tür geöffnet und verriegelt sie beim Schließen wieder (nur SL). */
+  relock?: boolean;
   /** Nur in der Fassung für Spieler: was sie an der verschlossenen Tür versuchen können. */
   ways?: DoorWay[];
 }

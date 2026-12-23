@@ -192,6 +192,32 @@ describe('Hebel', () => {
     expect(at.at(-1)!.sceneId).toBe(cellar.id);
   });
 
+  it('Fallgrube ohne Stockwerk darunter: Sturz auf den Grund, wer fliegt, bleibt oben', async () => {
+    const { run, token, now, use, sceneId, wire } = await setup();
+    const { id } = await wire();
+    const points = [300, 300, 400, 300, 400, 400, 300, 400];
+    const pit = { ability: 'dex' as const, dc: 10 };
+    const hatch = { effect: 'opening' as const, visible: false, fall: 2, pit };
+    const region = { ...newRegionInput(points, 'Grube'), ...hatch };
+    await run({ type: 'region.save', sceneId, region });
+    const goblin = await token(350, 350, null);
+    const bat = await token(320, 320, null);
+    await run({ type: 'token.update', id: bat.id, conditions: ['flying'] });
+    const lever: LeverTarget[] = [{ kind: 'region', id: now().regions[1]!.id }];
+    await run({ type: 'prop.update', sceneId, id, patch: { lever } });
+    const { gm } = await run(use(id));
+    const falls = gm.filter((m) => JSON.stringify(m).includes('logFall'));
+    expect(falls).toHaveLength(1);
+    expect(itemsOf<Token>(gm, 'token').find((t) => t.id === goblin.id)!.conditions).toContain(
+      'prone',
+    );
+    // Gelöschtes Ziel: Hebel ohne Wirkung, Spieler sehen ihn nicht mehr als bedienbar.
+    const regionId = now().regions[1]!.id;
+    const gone = await run({ type: 'region.remove', sceneId, id: regionId });
+    expect(sceneIn(gone.player)!.props[0]).not.toHaveProperty('usable');
+    expect(codeOf((await run(use(id))).gm)).toBe('notFound');
+  });
+
   it('Hebel hängen nach Szenenkopie, Export und Abenteuerkopie an den neuen Dingen', async () => {
     const { wire, run, adv, sceneId, now } = await setup();
     await wire();

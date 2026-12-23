@@ -285,7 +285,7 @@ Möbel, Wagen oder eine eingestürzte Decke liegen als Bild unter den Figuren.
 
 - Jedes Ziel wechselt seinen Zustand: Tür auf / zu, Licht an / aus, Falle scharf / entschärft, Fallgrube offen / verborgen, andere Regionen wirken / ruhen (Schalter **Wirkt gerade** an der Region).
 - Verschlossene Türen und Geheimtüren gehen mit auf. War die Tür verschlossen, verriegelt der Hebel sie beim Schließen wieder. Aufgebrochene bleiben offen.
-- Wer beim Öffnen auf einer Falltür steht, stürzt ins Stockwerk darunter.
+- Wer beim Öffnen auf einer Falltür steht, stürzt ohne Rettungswurf ins Stockwerk darunter, bei einer Fallgrube ohne Stockwerk auf den Grund.
 - Spieler erfahren nicht, woran ein Hebel hängt. Rückgängig nimmt deinen Zug am Hebel in einem Schritt zurück (einen Sturzschaden nicht).
 
 ### Feste Lichter
