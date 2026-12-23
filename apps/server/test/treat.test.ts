@@ -144,7 +144,7 @@ describe('Call of Cthulhu', () => {
   });
 
   it('Medizin am Stabilen misslungen: ein neuer Versuch bleibt möglich', async () => {
-    const { treat, sheet } = await setup(
+    const { docId, treat, sheet } = await setup(
       'coc7',
       { firstAid: 50, otherSkills: 'Medizin 60 %' },
       DYING,
@@ -153,6 +153,8 @@ describe('Call of Cthulhu', () => {
     await treat('medicine', [90]);
     expect(errors(await treat('medicine', [30, 2]))).toEqual([]);
     expect(sheet().values).toMatchObject({ steady: false, hp: 2 });
+    // Medizin ist eine Textzeile: Der Haken steht dort.
+    expect(sheet(docId).values['otherSkills']).toBe('Medizin 60 % ✓');
   });
 
   it('neue Wunde: Der alte Wurf lässt sich nicht mehr forcieren', async () => {

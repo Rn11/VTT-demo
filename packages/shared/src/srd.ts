@@ -1,8 +1,10 @@
 import { mentionsConcentration } from './concentration';
 import { SRD_MONSTER_ROWS, monsterFromRow } from './srd-monsters';
-import { SRD_ITEM_ROWS, itemMeta } from './srd-items';
+import { SRD_ITEM_ROWS, itemMeta, type SrdItemRow } from './srd-items';
 import { SPELL_SCHOOLS, SRD_SPELL_ROWS, type SpellSchool } from './srd-spells';
 import type { CompendiumEntry, MonsterAction, MonsterStats, MonsterTrait } from './compendium';
+import { itemSpellOf } from './item-spell-of';
+import type { ItemSpell } from './types';
 
 /**
  * Eingebaute Kompendium-Einträge.
@@ -2343,9 +2345,20 @@ const MORE_SPELLS: CompendiumEntry[] = SRD_SPELL_ROWS.map((r) =>
   spell(r.key, r.name, r.nameEn, r.level, r.school, r.info[0], r.roll ?? '', r.text[0], r.scale),
 );
 
-const MORE_ITEMS: CompendiumEntry[] = SRD_ITEM_ROWS.map((r) =>
-  item(r.key, r.name, r.nameEn, itemMeta(r, 0), r.roll ?? '', r.text[0], r.uses ?? null),
-);
+const SPELL_BY_ID = new Map([...SPELLS, ...MORE_SPELLS].map((e) => [e.id, e]));
+
+/** Zauber eines Stabs mit Kosten und Grad aus seiner Zeile. */
+const rowSpells = (r: SrdItemRow): ItemSpell[] =>
+  (r.spells ?? []).map(([key, cost, at, upTo]) => {
+    const e = SPELL_BY_ID.get(`srd-s-${key}`);
+    if (!e) throw new Error(`Zauber fehlt: ${key}`);
+    return itemSpellOf(e, { cost, at, upTo, dc: r.spellDc });
+  });
+
+const MORE_ITEMS: CompendiumEntry[] = SRD_ITEM_ROWS.map((r) => ({
+  ...item(r.key, r.name, r.nameEn, itemMeta(r, 0), r.roll ?? '', r.text[0], r.uses ?? null),
+  ...(r.spells ? { spells: rowSpells(r) } : {}),
+}));
 
 /** Alle SRD-Einträge. */
 export const SRD_ENTRIES: readonly CompendiumEntry[] = [

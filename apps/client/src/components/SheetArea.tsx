@@ -17,7 +17,7 @@ import {
   areaPresetDamage,
   saveEffectOf,
   spellBaseName,
-  spellDc,
+  itemSaveDc,
   isDirected,
   isWallShape,
   spellRoll,
@@ -40,7 +40,7 @@ import { withMeta } from '../lib/metamagic';
 import { shownSceneId, useGame, type AreaDraft, type GameState } from '../lib/store';
 import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
-import { slotLabel } from '../lib/uses';
+import { emptyHint, slotLabel } from '../lib/uses';
 import { t, type TextKey } from '../i18n';
 
 interface Props {
@@ -145,7 +145,7 @@ function effectOf(
   return {
     ability: save.ability,
     half: save.half,
-    dc: spellDc(c),
+    dc: itemSaveDc(c, it),
     ...(damage ? { damage, ...(damageType ? { damageType } : {}) } : {}),
     ...saveEffectOf(save),
     ...(trigger === 'end' ? { trigger } : {}),
@@ -401,7 +401,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
           title={
             usable
               ? t(o.aura ? 'areaAuraHint' : isDirected(o.shape) ? 'areaAimHint' : 'areaZoneHint')
-              : t(use?.slot ? 'noSlotLeft' : 'useEmpty')
+              : emptyHint(use)
           }
           onClick={cast}
         >

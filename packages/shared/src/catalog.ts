@@ -1,5 +1,6 @@
 import { entryToSheetItem, fold, type CompendiumEntry, type CompendiumSystem } from './compendium';
 import { BUILTIN_ENTRIES, localizeEntry } from './compendium-i18n';
+import { itemSpellOf } from './item-spell-of';
 import { LOOT_NOTE_MAX, type LootInput } from './loot';
 import { PARTY_ITEM_NAME_MAX } from './party';
 import { itemStats, statsField } from './sheet-item';
@@ -101,25 +102,48 @@ function plusItem(name: string, o: CatalogOptions, lang: Lang): SheetItem | null
   };
 }
 
+/** Höchstlänge der Notiz im Bogen. */
+const SCROLL_NOTE_MAX = 1000;
 const SCROLL_NAME = /^(?:zauber)?schriftrolle:\s*(.+)$|^(?:spell )?scroll:\s*(.+)$/i;
 
-/** „Schriftrolle: Feuerball“: Zauber als Verbrauchsgut mit festem SG nach Grad (SRD). */
+/** Systeme, deren Zauber es als Schriftrolle gibt (Mörk-Borg-Kräfte sind schon welche). */
+export const canBeScroll = (e: Pick<CompendiumEntry, 'kind' | 'system' | 'level'>): boolean =>
+  e.kind === 'spell' && e.level !== null && (e.system === 'dnd5e' || e.system === 'shadowdark');
+
+/**
+ * Zauber als Schriftrolle: in D&D 5e mit festem SG und Zauberangriff nach Grad (SRD), in Shadowdark
+ * nur Text und Würfel. null = Eintrag, den es nicht als Rolle gibt.
+ */
+export function spellScroll(spell: CompendiumEntry, lang: Lang = 'de'): SheetItem | null {
+  if (!canBeScroll(spell)) return null;
+  const shown = localizeEntry(spell, lang);
+  const named = { ...shown, name: shownName(shown, lang) };
+  const it = entryToSheetItem(named);
+  const head = lang === 'en' ? 'Scroll' : 'Schriftrolle';
+  const scroll = (facts: string, extra: Partial<SheetItem>): SheetItem => ({
+    kind: 'item',
+    name: `${head}: ${it.name}`.slice(0, PARTY_ITEM_NAME_MAX),
+    qty: 1,
+    note: `${head}${facts} ${it.note}`.slice(0, SCROLL_NOTE_MAX),
+    roll: '',
+    uses: null,
+    usesMax: null,
+    ...extra,
+  });
+  if (spell.system !== 'dnd5e') return scroll(' –', { roll: it.roll });
+  const rank = SCROLL_RANKS[spell.level!];
+  if (!rank) return null;
+  const at = lang === 'en' ? 1 : 0;
+  return scroll(` · ${ITEM_RARITIES[rank.rarity][at]}. ${scrollFacts(rank)[at]}`, {
+    spells: [itemSpellOf(named, { cost: 1, dc: rank.dc, attack: rank.attack })],
+  });
+}
+
+/** „Schriftrolle: Feuerball“ am Namen. */
 function scrollItem(name: string, o: CatalogOptions, lang: Lang): SheetItem | null {
   const m = SCROLL_NAME.exec(name.trim());
   const spell = m ? findEntryByName('spell', (m[1] ?? m[2])!, o) : null;
-  if (!spell || spell.system !== 'dnd5e' || spell.level === null) return null;
-  const rank = SCROLL_RANKS[spell.level];
-  if (!rank) return null;
-  const { level: _level, scale: _scale, ...it } = shownItem(spell, lang);
-  const head = lang === 'en' ? 'Scroll' : 'Schriftrolle';
-  const rarity = ITEM_RARITIES[rank.rarity][lang === 'en' ? 1 : 0];
-  return {
-    ...it,
-    kind: 'item',
-    name: `${head}: ${it.name}`.slice(0, PARTY_ITEM_NAME_MAX),
-    note: `${head} · ${rarity}. ${scrollFacts(rank)[lang === 'en' ? 1 : 0]} ${it.note}`,
-    ...(it.save ? { save: { ...it.save, dc: rank.dc } } : {}),
-  };
+  return spell && spellScroll(spell, lang);
 }
 
 /** Bogenzeile zu einem Gegenstandsnamen; null = nicht im Kompendium. */

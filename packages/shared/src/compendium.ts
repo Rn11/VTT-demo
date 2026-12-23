@@ -1,6 +1,8 @@
 import { mentionsConcentration } from './concentration';
 import { z } from 'zod';
-import type { QuickRoll, SheetItem, WeaponAbility } from './types';
+import type { ItemSpell, QuickRoll, SheetItem, WeaponAbility } from './types';
+import { itemSpellsSchema } from './item-spell-schema';
+import { spellSaveOf } from './item-spell-of';
 import { parseAttackRange } from './range';
 import { SENSES, senseMeters } from './lighting';
 import { flyMeters } from './movement';
@@ -139,6 +141,8 @@ export interface CompendiumEntry {
   concentration?: boolean;
   /** Ladungen/Nutzungen (z. B. Zauberstab); null = unbegrenzt. */
   uses: number | null;
+  /** Gegenstand (D&D 5e): Zauber mit eigenen Kosten in Ladungen. */
+  spells?: ItemSpell[];
   monster: MonsterStats | null;
   /** Spielsystem; Monster mit `monster`-Werten sind immer D&D 5e. */
   system: CompendiumSystem;
@@ -222,6 +226,7 @@ export const compendiumDataSchema = z.object({
   scale: z.string().trim().max(SCALE_MAX_LENGTH).optional(),
   concentration: z.boolean().optional(),
   uses: z.number().int().min(0).max(999).nullable(),
+  spells: itemSpellsSchema.optional(),
   monster: monsterSchema.nullable(),
   system: z.enum(COMPENDIUM_SYSTEMS).default('dnd5e'),
   creature: creatureSchema.nullable().default(null),
@@ -253,6 +258,8 @@ export const compendiumMessages = [
   z.object({
     type: z.literal('compendium.give'),
     entryId: id,
+    /** Zauber als Schriftrolle statt als eigenen Zauber. */
+    scroll: z.boolean().optional(),
     target: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('character'), id }),
       z.object({ kind: z.literal('token'), id }),
@@ -393,12 +400,15 @@ export function entryToSheetItem(e: CompendiumEntry): SheetItem {
     ...entryDamageType(e),
     ...entryArmor(e),
     ...entryMagic(e),
+    ...(e.kind === 'item' && e.spells?.length ? { spells: e.spells } : {}),
   };
 }
 
 /** Gegenstand (D&D 5e): Rettungswurf der Ziele samt SG und Ladungen je Einsatz aus dem Text. */
 function itemRules(e: CompendiumEntry): Pick<SheetItem, 'save' | 'usesCost'> {
   if (e.kind !== 'item' || !SAVE_TEMPLATES.has(e.system)) return {};
+  // Stäbe: SG und Kosten stehen an jedem Zauber selbst.
+  if (e.spells?.length) return {};
   const s = parseItemSave(e.text);
   const usesCost = e.uses !== null ? parseUsesCost(e.text) : undefined;
   return {
@@ -457,20 +467,17 @@ export function entryConcentration(
 const QTY_MAX = 99_999;
 
 /** Eintrag zum Inventar hinzufügen: gleicher Gegenstand erhöht die Anzahl, sonst neue Zeile. */
-export function addEntryToItems(items: readonly SheetItem[], e: CompendiumEntry): SheetItem[] {
-  const add = entryToSheetItem(e);
+export const addEntryToItems = (items: readonly SheetItem[], e: CompendiumEntry): SheetItem[] =>
+  addToItems(items, entryToSheetItem(e));
+
+/** Wie `addEntryToItems` mit fertiger Bogenzeile (Schriftrolle). */
+export function addToItems(items: readonly SheetItem[], add: SheetItem): SheetItem[] {
   const same = items.findIndex(
     (i) => i.kind === 'item' && add.kind === 'item' && i.name === add.name && !i.secret,
   );
   return same >= 0
     ? items.map((i, j) => (j === same ? { ...i, qty: Math.min(i.qty + 1, QTY_MAX) } : i))
     : [...items, add];
-}
-
-/** Rettungswurf eines Zaubers (SG kommt vom Bogen). */
-function spellSaveOf(text: string): Pick<SheetItem, 'save'> {
-  const s = parseSave(text);
-  return s ? { save: { ability: s.ability, half: s.half, ...saveEffectOf(s) } } : {};
 }
 
 const optionalWeapon = (w: WeaponAbility | undefined): { weapon?: WeaponAbility } =>

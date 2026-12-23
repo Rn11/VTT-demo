@@ -9,7 +9,7 @@ import {
 } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame, type GameState } from '../lib/store';
-import { slotLabel } from '../lib/uses';
+import { emptyHint, slotLabel } from '../lib/uses';
 import { targetNames } from '../lib/attack';
 import { castBuff } from '../lib/save';
 import { t, type TextKey } from '../i18n';
@@ -45,7 +45,7 @@ export function SheetBuff({ c, it, editable, use, usable = true }: Props) {
       cost: def.reaction ? 'reaction' : def.bonus ? 'bonus' : 'action',
     });
   const hint = !usable
-    ? t(use?.slot ? 'noSlotLeft' : 'useEmpty')
+    ? emptyHint(use)
     : targets.length === 0
       ? t('buffNoTargets', { max })
       : tooMany

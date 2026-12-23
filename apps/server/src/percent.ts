@@ -85,8 +85,10 @@ function tick(
   c: Character,
   roll: RollResult,
   target: number,
-  field = roll.percent?.field,
 ) {
+  // Medizin, Gewehr usw. haben kein Bogenfeld, der Haken gehört an die Textzeile.
+  const skill = roll.percent?.field;
+  const field = (skill && percentSkillLine(c, skill)?.key) || skill;
   if (!field || !earnsTick(c.templateId, field, roll, target)) return;
   const values = withTick(c, field);
   if (!values) return;
@@ -129,9 +131,7 @@ export function rolledInDuel(
 ): void {
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
   if (!c || !ownerSees(c, message)) return;
-  // Gewehr, Werfen usw. haben kein Bogenfeld, der Haken gehört an die Textzeile.
-  const skill = roll.percent?.field;
-  tick(ctx, ctx.advId, c, roll, target, (skill && percentSkillLine(c, skill)?.key) || skill);
+  tick(ctx, ctx.advId, c, roll, target);
   expireOffers(ctx, ctx.advId, c.id, message.id);
 }
 

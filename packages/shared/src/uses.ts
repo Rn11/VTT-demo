@@ -1,3 +1,4 @@
+import { canCastItemSpell, findItemSpell, itemCasts, needsAttunement } from './item-spells';
 import type { Character, ItemUse, SheetItem } from './types';
 
 /**
@@ -130,7 +131,7 @@ export function canUse(c: Sheet, it: SheetItem): boolean {
 }
 
 export class UseError extends Error {
-  constructor(readonly code: 'noUses' | 'noAmmo' | 'noSpellSlot') {
+  constructor(readonly code: 'notAttuned' | 'noUses' | 'noAmmo' | 'noSpellSlot') {
     super(code);
   }
 }
@@ -138,7 +139,7 @@ export class UseError extends Error {
 export interface Spent {
   items: SheetItem[];
   values: Values;
-  /** Verbrauchter Zauberplatz (Grad). */
+  /** Grad des gewirkten Zaubers (Zauberplatz oder Zauber eines Gegenstands). */
   slot?: number;
 }
 
@@ -147,6 +148,7 @@ export interface Spent {
  * `slot` wählt den Grad (≥ Zaubergrad), sonst der niedrigste freie. Wirft `UseError`.
  */
 export function spendUse(c: Sheet, use: ItemUse): Spent {
+  if (use.spell !== undefined) return spendItemSpell(c, { ...use, spell: use.spell });
   const idx = findItem(c.items, use.item);
   if (idx < 0) throw new UseError('noUses');
   const it = c.items[idx]!;
@@ -179,6 +181,31 @@ export function spendUse(c: Sheet, use: ItemUse): Spent {
       };
     }
   }
+}
+
+/**
+ * Zauber eines Gegenstands bezahlen: Ladungen nach Grad, Verbrauchsgüter (Schriftrolle) ein Stück,
+ * sonst nichts. Gleichnamige Gegenstände: der erste, der es noch hergibt.
+ */
+function spendItemSpell(c: Sheet, use: ItemUse & { spell: string }): Spent {
+  const holders = c.items.flatMap((it, index) => {
+    const spell = it.name === use.item ? findItemSpell(it, use.spell) : undefined;
+    return spell ? [{ it, index, spell }] : [];
+  });
+  const found = holders.find((h) => canCastItemSpell(h.it, h.spell));
+  if (!found)
+    throw new UseError(holders.some((h) => needsAttunement(h.it)) ? 'notAttuned' : 'noUses');
+  const { it, index, spell } = found;
+  const casts = itemCasts(it, spell);
+  const cast = use.slot === undefined ? casts[0] : casts.find((x) => x.level === use.slot);
+  if (!cast) throw new UseError('noUses');
+  const paid: Partial<SheetItem> =
+    it.uses !== null ? { uses: it.uses - cast.cost } : isConsumable(it) ? { qty: it.qty - 1 } : {};
+  return {
+    items: c.items.map((x, i) => (i === index ? { ...x, ...paid } : x)),
+    values: c.values,
+    ...(cast.level >= 1 ? { slot: cast.level } : {}),
+  };
 }
 
 /** Eintrag mit diesem Namen, bevorzugt einer mit Vorrat. */

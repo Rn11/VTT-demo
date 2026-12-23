@@ -14,7 +14,9 @@ import {
   type SceneProp,
 } from '@vtt/shared';
 import { t, type TextKey } from '../i18n';
+import { useNarrow } from './narrow';
 import { send } from './socket';
+import { useGame } from './store';
 
 /** Anzeigename je Wirkung. */
 export const REGION_KEY: Record<RegionEffect, TextKey> = {
@@ -86,4 +88,11 @@ export function targetSpot(scene: Scene, { kind, id }: LeverTarget): Point | nul
     return (Math.min(...list) + Math.max(...list)) / 2;
   };
   return { x: at(0), y: at(1) };
+}
+
+/** Handy: Beim Verbinden bleibt nur das Nötigste stehen, sonst verdeckt das Feld die Karte. */
+export function useSlimLinking(): boolean {
+  const narrow = useNarrow();
+  const linking = useGame((s) => s.mapTool === 'plate-link' || s.propLink);
+  return narrow && linking;
 }

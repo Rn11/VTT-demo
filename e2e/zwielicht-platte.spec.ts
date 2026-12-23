@@ -98,6 +98,15 @@ test('Druckplatte, Erhöhung und Truhe mit Falle', async ({ browser, baseURL }) 
   await expect(gm.getByTestId('region-lever')).toContainText('Tür 1');
   await gm.screenshot({ path: 'test-results/platte-sl.png' });
   await gm.getByRole('button', { name: 'Fertig verbunden' }).click();
+  // Handy: Beim Verbinden bleiben nur die Ziele stehen, sonst wäre die Karte verdeckt.
+  const size = gm.viewportSize()!;
+  await gm.setViewportSize({ width: 390, height: 844 });
+  await gm.getByRole('button', { name: 'Auf der Karte verbinden' }).click();
+  await expect(gm.getByTestId('region-effect')).toHaveCount(0);
+  await expect(gm.getByTestId('region-lever')).toContainText('Tür 1');
+  await gm.getByRole('button', { name: 'Fertig verbunden' }).click();
+  await expect(gm.getByTestId('region-effect')).toBeVisible();
+  await gm.setViewportSize(size);
   // Erhöhung: 6 m hoch (4 Felder).
   await gm.getByTestId('region-pick').selectOption({ label: 'Mauer · Schwieriges Gelände' });
   await gm.getByTestId('region-effect').selectOption('ledge');

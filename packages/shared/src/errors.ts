@@ -458,6 +458,10 @@ const TEXTS = {
   ],
   noSheet: ['Diese Figur hat keinen Bogen.', 'This token has no sheet.'],
   noUses: ['Davon ist nichts mehr übrig.', 'None left.'],
+  notAttuned: [
+    'Der Gegenstand wirkt erst nach der Einstimmung.',
+    'The item only works once you are attuned to it.',
+  ],
   noAmmo: ['Keine Munition mehr.', 'Out of ammunition.'],
   noSpellSlot: ['Kein passender Zauberplatz frei.', 'No suitable spell slot left.'],
   notHungry: ['{name} hat keinen Hunger.', '{name} is not hungry.'],
