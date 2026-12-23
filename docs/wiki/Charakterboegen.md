@@ -309,13 +309,17 @@ Das erste Anlegen setzt den Haken **RK aus Ausrüstung** (Abschnitt Kampf). Dann
 
 ### Magische Gegenstände (D&D 5e)
 
-Gegenstände aus dem [Kompendium](Kompendium) bringen ihre Magie mit; eigene Einträge auch, wenn der Text so formuliert ist wie im SRD: „(Einstimmung)“ in der Kurzinfo, „+1 auf Angriffs- und Schadenswürfe“, „+1 auf RK und Rettungswürfe“, „+2 auf RK ohne Rüstung und Schild“, „Stärke wird 21“. Im Bogen klappt **✨** unter dem Gegenstand die Magie auf (Einstimmung nötig, Angriff/Schaden +, RK +, Rettungswürfe +, Attribut wird …) und lässt sie von Hand setzen.
+Gegenstände aus dem [Kompendium](Kompendium) bringen ihre Magie mit; eigene Einträge auch, wenn der Text so formuliert ist wie im SRD: „(Einstimmung)“ in der Kurzinfo, „+1 auf Angriffs- und Schadenswürfe“, „+1 auf RK und Rettungswürfe“, „+2 auf RK ohne Rüstung und Schild“, „+1 auf Zauberangriffe“, „+2 auf Zauber-SG“, „Stärke wird 21“, „Stärke steigt um 2“. Im Bogen klappt **✨** unter dem Gegenstand die Magie auf (Einstimmung nötig, Angriff/Schaden +, RK +, Rettungswürfe +, Zauberangriff +, Zauber-SG +, Attribut wird …, Attribut steigt um …, Ladungen) und lässt sie von Hand setzen.
 
 - **Einstimmung:** Knopf **✨** neben dem Gegenstand (blass = nicht eingestimmt). Höchstens **3** zugleich, der Server lehnt mehr ab; über dem Inventar steht „Eingestimmt 2/3“. Gegenstände mit Einstimmung wirken erst eingestimmt, solche ohne sofort (Anzahl > 0). Die kurze Rast zum Einstimmen bleibt Erzählung.
 - **+X-Waffen:** Bonus auf Angriff und Schaden. Reicht auch als Name: „Langschwert +1“ mit Waffenart.
 - **Magische Rüstung und Schilde:** über den Namen („Plattenpanzer +1“, „Schild +2“), siehe oben.
 - **Schutzring, Schutzumhang, Armschienen der Verteidigung:** RK in der Aufschlüsselung („✨ Ring des Schutzes +1“), Armschienen nur ohne Rüstung und Schild; Rettungswürfe +1 bei allen sechs.
 - **Attribut-Gegenstände** (Gürtel der Riesenstärke, Handschuhe der Ogerkraft, Stirnband der Intelligenz, Amulett der Gesundheit): setzen den Wert, wenn er höher ist. Der eingetragene Wert bleibt stehen; Modifikator, Rettungswürfe, Fertigkeiten, Waffen und Zauber-SG rechnen mit dem magischen Wert. Ein violettes **✨** neben dem Feld zeigt den wirksamen Bonus, der Tooltip die Quelle. Trefferpunkte durch höhere KO trägt man selbst nach.
+- **Attribut steigern** (Ionensteine, Zwergengürtel): erhöht den Wert, höchstens bis 20.
+- **Zauberangriff und Zauber-SG** (Zauberstab des Kriegsmagiers, Robe des Erzmagiers): zählen bei allen Zaubern des Bogens mit, auch wenn der SG von Hand eingetragen ist.
+- **Ladungen:** stehen neben der Anzahl (übrig / höchstens). **−** setzt den Gegenstand ein und zieht die Kosten ab (Stab des Feuers: 3 je Feuerball), **↺** füllt auf, 🌅 heißt: lädt bei Morgendämmerung der [Spielzeit](Spielleitung) von selbst. Würfeln und **Wirken** verbrauchen Ladungen ebenso.
+- **Rettungswurf mit eigenem SG** (Zauberstab der Feuerbälle: SG 15): Zeile mit **Wirken** wie bei Zaubern. Leeres SG-Feld = Zauber-SG des Trägers.
 
 ## Zusatzfelder
 

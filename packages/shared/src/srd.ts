@@ -1,5 +1,6 @@
 import { mentionsConcentration } from './concentration';
 import { SRD_MONSTER_ROWS, monsterFromRow } from './srd-monsters';
+import { SRD_ITEM_ROWS, itemMeta } from './srd-items';
 import { SPELL_SCHOOLS, SRD_SPELL_ROWS, type SpellSchool } from './srd-spells';
 import type { CompendiumEntry, MonsterAction, MonsterStats, MonsterTrait } from './compendium';
 
@@ -1563,7 +1564,7 @@ const ITEMS: CompendiumEntry[] = [
     'immovable-rod',
     'Unbewegliche Stange',
     'Immovable Rod',
-    'Stab · ungewöhnlich',
+    'Zepter · ungewöhnlich',
     '',
     'Knopfdruck: bleibt in der Luft stehen, trägt bis 4000 kg.',
   ),
@@ -2342,11 +2343,16 @@ const MORE_SPELLS: CompendiumEntry[] = SRD_SPELL_ROWS.map((r) =>
   spell(r.key, r.name, r.nameEn, r.level, r.school, r.info[0], r.roll ?? '', r.text[0], r.scale),
 );
 
+const MORE_ITEMS: CompendiumEntry[] = SRD_ITEM_ROWS.map((r) =>
+  item(r.key, r.name, r.nameEn, itemMeta(r, 0), r.roll ?? '', r.text[0], r.uses ?? null),
+);
+
 /** Alle SRD-Einträge. */
 export const SRD_ENTRIES: readonly CompendiumEntry[] = [
   ...MONSTERS,
   ...SRD_MONSTER_ROWS.map(monsterFromRow),
   ...ITEMS,
+  ...MORE_ITEMS,
   ...SPELLS,
   ...MORE_SPELLS,
 ];

@@ -1,0 +1,215 @@
+import type { SrdSpellRow } from './types';
+
+/** Zauber Grad 8 (SRD 5.1, CC BY 4.0; Nennung siehe srd.ts), nach englischem Namen. */
+export const SPELLS_GRADE_8: readonly SrdSpellRow[] = [
+  {
+    key: 'animal-shapes',
+    name: 'Tierform',
+    nameEn: 'Animal Shapes',
+    level: 8,
+    school: 'tra',
+    info: ['9 m, Konzentration, 24 Stunden', '30 ft, concentration, 24 hours'],
+    text: [
+      'Beliebig viele Willige werden zu Tieren bis HG 4, höchstens groß; als Aktion neue Gestalten. Eigene TP bleiben erhalten.',
+      'Any number of willing creatures become beasts of CR 4 or lower, Large at most; new forms as an action. Their own HP are kept.',
+    ],
+  },
+  {
+    key: 'antimagic-field',
+    name: 'Antimagisches Feld',
+    nameEn: 'Antimagic Field',
+    level: 8,
+    school: 'abj',
+    info: [
+      'Selbst, Radius 3 m, Konzentration, 1 Stunde',
+      'self, 10-ft radius, concentration, 1 hour',
+    ],
+    text: [
+      'In der Kugel um dich ist Magie aufgehoben: keine Zauber, Beschwörungen verschwinden, magische Gegenstände sind gewöhnlich.',
+      'Magic is suppressed in the sphere around you: no spells, summoned creatures vanish, magic items become mundane.',
+    ],
+  },
+  {
+    key: 'antipathy-sympathy',
+    name: 'Antipathie/Sympathie',
+    nameEn: 'Antipathy/Sympathy',
+    level: 8,
+    school: 'enc',
+    info: ['Zeitaufwand 1 Stunde, 18 m, 10 Tage', 'casting time 1 hour, 60 ft, 10 days'],
+    text: [
+      'Ziel oder Ort stößt eine Kreaturenart ab oder zieht sie an, Rettungswurf auf WE: verängstigt und flieht bzw. muss sich nähern und bleibt. Neuer Rettungswurf außer Sicht oder über 18 m entfernt.',
+      'A target or place repels or attracts one kind of creature, saving throw with Wis: frightened and flees, or must approach and stay. New saving throw when out of sight or more than 60 ft away.',
+    ],
+  },
+  {
+    key: 'clone',
+    name: 'Klon',
+    nameEn: 'Clone',
+    level: 8,
+    school: 'nec',
+    info: ['Zeitaufwand 1 Stunde, Berührung', 'casting time 1 hour, touch'],
+    text: [
+      'Körper als Sicherheit gegen den Tod, reift 120 Tage in einem Gefäß. Stirbt das Original, geht die Seele hinüber, falls frei und willig (Diamant 1.000 GM verbraucht, Gefäß 2.000 GM).',
+      'A duplicate body as a safeguard against death, matures for 120 days in a vessel. If the original dies, its soul transfers if free and willing (diamond worth 1,000 gp consumed, vessel worth 2,000 gp).',
+    ],
+  },
+  {
+    key: 'control-weather',
+    name: 'Wetterkontrolle',
+    nameEn: 'Control Weather',
+    level: 8,
+    school: 'tra',
+    info: [
+      'Zeitaufwand 10 Minuten, Selbst, Radius 8 km, Konzentration, 8 Stunden',
+      'casting time 10 minutes, self, 5-mile radius, concentration, 8 hours',
+    ],
+    text: [
+      'Nur im Freien: Niederschlag, Temperatur und Wind um je eine Stufe ändern, wirkt nach 1W4 × 10 Minuten; danach erneut möglich.',
+      'Outdoors only: change precipitation, temperature and wind by one stage each, takes effect after 1d4 × 10 minutes; can then be changed again.',
+    ],
+  },
+  {
+    key: 'demiplane',
+    name: 'Halbebene',
+    nameEn: 'Demiplane',
+    level: 8,
+    school: 'con',
+    info: ['18 m, 1 Stunde', '60 ft, 1 hour'],
+    text: [
+      'Schattentür zu einem leeren Raum (9-m-Würfel) aus Holz oder Stein auf einer eigenen Ebene. Spätere Türen führen in neue oder bekannte Halbebenen.',
+      'Shadowy door to an empty room (30-ft cube) of wood or stone on its own plane. Later doors lead to new or known demiplanes.',
+    ],
+  },
+  {
+    key: 'dominate-monster',
+    name: 'Monster beherrschen',
+    nameEn: 'Dominate Monster',
+    level: 8,
+    school: 'enc',
+    info: ['18 m, Konzentration, 1 Stunde', '60 ft, concentration, 1 hour'],
+    text: [
+      'WE-Rettungswurf (Vorteil im Kampf) oder bezaubert und deinem Befehl unterworfen. Bei Schaden neuer Rettungswurf. Grad 9: 8 Stunden.',
+      'Wis save (advantage in combat) or charmed and under your command. New saving throw on damage. 9th level: 8 hours.',
+    ],
+  },
+  {
+    key: 'earthquake',
+    name: 'Erdbeben',
+    nameEn: 'Earthquake',
+    level: 8,
+    school: 'evo',
+    info: [
+      '150 m, Radius 30 m, Konzentration, 1 Minute',
+      '500 ft, 100-ft radius, concentration, 1 minute',
+    ],
+    text: [
+      'Schwieriges Gelände, stört Konzentration. GE-Rettungswurf am Ende deiner Züge oder liegend. Risse bis 30 m tief, Gebäude erleiden 50 Wucht je Runde und stürzen ein.',
+      'Difficult terrain, disrupts concentration. Dex save at the end of your turns or knocked prone. Fissures up to 100 ft deep, structures take 50 bludgeoning each round and collapse.',
+    ],
+  },
+  {
+    key: 'feeblemind',
+    name: 'Schwachsinn',
+    nameEn: 'Feeblemind',
+    level: 8,
+    school: 'enc',
+    info: ['45 m', '150 ft'],
+    roll: '4d6',
+    text: [
+      '4W6 psychisch, dann Rettungswurf auf IN: Bei Misserfolg sinken IN und CH auf 1, keine Zauber, keine Sprache. Alle 30 Tage neuer Rettungswurf; Vollständige Genesung, Heilung oder Wunsch beenden es.',
+      '4d6 psychic, then a saving throw with Int: on a failure Int and Cha drop to 1, no spells, no language. New saving throw every 30 days; greater restoration, heal or wish ends it.',
+    ],
+  },
+  {
+    key: 'glibness',
+    name: 'Redegewandtheit',
+    nameEn: 'Glibness',
+    level: 8,
+    school: 'tra',
+    info: ['Selbst, 1 Stunde', 'self, 1 hour'],
+    text: [
+      'Bei CH-Proben darfst du den Würfel durch 15 ersetzen. Magie erkennt deine Worte stets als wahr.',
+      'On Charisma checks you may replace the die with a 15. Magic always reads your words as truthful.',
+    ],
+  },
+  {
+    key: 'holy-aura',
+    name: 'Heilige Aura',
+    nameEn: 'Holy Aura',
+    level: 8,
+    school: 'abj',
+    info: [
+      'Selbst, Radius 9 m, Konzentration, 1 Minute',
+      'self, 30-ft radius, concentration, 1 minute',
+    ],
+    text: [
+      'Gewählte Kreaturen: Vorteil auf Rettungswürfe, Angriffe gegen sie haben Nachteil. Unholde und Untote, die sie im Nahkampf treffen: Rettungswurf auf KO oder blind bis zum Ende des Zaubers (Reliquiar, 1.000 GM).',
+      'Chosen creatures: advantage on saving throws, attacks against them have disadvantage. Fiends and undead that hit them in melee: saving throw with Con or blinded until the spell ends (reliquary worth 1,000 gp).',
+    ],
+  },
+  {
+    key: 'incendiary-cloud',
+    name: 'Flammende Wolke',
+    nameEn: 'Incendiary Cloud',
+    level: 8,
+    school: 'con',
+    info: [
+      '45 m, Radius 6 m, Konzentration, 1 Minute',
+      '150 ft, 20-ft radius, concentration, 1 minute',
+    ],
+    roll: '10d8',
+    text: [
+      'Wolke aus Rauch und Glut, komplett verschleiert, zieht je Runde 3 m von dir weg. GE-Rettungswurf beim Entstehen, Betreten oder am Zugende, sonst 10W8 Feuer (halb bei Erfolg).',
+      'Cloud of smoke and embers, heavily obscured, drifts 10 ft away from you each round. Dex save when it appears, on entering or at the end of a turn, or 10d8 fire (half on success).',
+    ],
+  },
+  {
+    key: 'maze',
+    name: 'Irrgarten',
+    nameEn: 'Maze',
+    level: 8,
+    school: 'con',
+    info: ['18 m, Konzentration, 10 Minuten', '60 ft, concentration, 10 minutes'],
+    text: [
+      'Verbannt das Ziel ohne Rettungswurf in einen Irrgarten. Als Aktion IN-Probe SG 20, um zu entkommen (Minotauren schaffen es immer).',
+      'Banishes the target to a labyrinth without a saving throw. As an action an Intelligence check, DC 20, to escape (minotaurs always succeed).',
+    ],
+  },
+  {
+    key: 'mind-blank',
+    name: 'Gedankenleere',
+    nameEn: 'Mind Blank',
+    level: 8,
+    school: 'abj',
+    info: ['Berührung, 24 Stunden', 'touch, 24 hours'],
+    text: [
+      'Immun gegen psychischen Schaden, Gedankenlesen, Erkenntniszauber und den Zustand bezaubert; hält selbst Wunsch stand.',
+      'Immune to psychic damage, mind reading, divination spells and the charmed condition; foils even wish.',
+    ],
+  },
+  {
+    key: 'power-word-stun',
+    name: 'Wort der Macht: Betäubung',
+    nameEn: 'Power Word Stun',
+    level: 8,
+    school: 'enc',
+    info: ['18 m', '60 ft'],
+    text: [
+      'Ziel mit höchstens 150 TP ist betäubt, ohne Rettungswurf. Am Ende jedes Zuges Rettungswurf auf KO, um es zu beenden.',
+      'A target with 150 HP or fewer is stunned, no save at first. At the end of each of its turns a saving throw with Con ends it.',
+    ],
+  },
+  {
+    key: 'sunburst',
+    name: 'Sonnenfeuer',
+    nameEn: 'Sunburst',
+    level: 8,
+    school: 'evo',
+    info: ['45 m, Radius 18 m', '150 ft, 60-ft radius'],
+    roll: '12d6',
+    text: [
+      'KO-Rettungswurf oder 12W6 gleißend und 1 Minute blind; Wiederholung am Zugende (Schaden halb bei Erfolg). Untote und Schlicke haben Nachteil. Vertreibt magische Dunkelheit.',
+      'Con save or 12d6 radiant and blinded for 1 minute; repeat the save at the end of each turn (half damage on success). Undead and oozes have disadvantage. Dispels magical darkness.',
+    ],
+  },
+];

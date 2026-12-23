@@ -1,7 +1,7 @@
 # Kompendium
 
 Reiter **Kompendium** (📚): durchsuchbare Bibliothek aus **Monstern**, **Gegenständen** und **Zaubern**.
-Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 61 Gegenstände (alle 12 SRD-Rüstungen und Schild, magische Gegenstände mit Einstimmung und Boni – siehe [Charakterbögen](Charakterboegen#magische-gegenstände-dd-5e)) und alle 237 Zauber der Grade 0–5 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
+Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 332 Gegenstände (alle 12 SRD-Rüstungen und Schild, **alle magischen Gegenstände des SRD** mit Einstimmung, Boni und Ladungen – siehe [Charakterbögen](Charakterboegen#magische-gegenstände-dd-5e)) und alle 319 Zauber der Grade 0–9 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
 plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark** (je 6 Kreaturen, 6–7 Gegenstände,
 3–5 Rituale/Zauber). Dazu kommen eigene Einträge der Spielleitung.
 
@@ -46,7 +46,7 @@ Spieler sehen den Monster-Bereich nicht; eigene Monster schickt der Server nie a
 Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 
 - Gegenstände ins **Inventar** (gleicher Name erhöht die Anzahl), Zauber unter **Zauber & Fähigkeiten**.
-- Wurf (z. B. Heiltrank 2W4+2) und Ladungen (z. B. Zauberstab 7) werden übernommen.
+- Wurf (z. B. Heiltrank 2W4+2), Ladungen (z. B. Zauberstab 7) und Rettungswurf mit eigenem SG (Zauberstab der Feuerbälle: GE, SG 15) werden übernommen.
 - Zauber mit höherem Grad bzw. Zaubertricks zeigen die Skalierung neben dem Wurf („+1W6 je höherem Grad“, „+1W10 ab Stufe 5, 11, 17“); sie wird mit übernommen, siehe [Charakterbögen](Charakterboegen#verbrauch-und-rast).
 - **Waffen** (D&D 5e, Shadowdark) bringen ihre Art mit (Nahkampf, Fernkampf, Finesse): Der Bogen rechnet Angriff und Schaden aus Attribut und Übungsbonus, siehe [Charakterbögen](Charakterboegen#waffen-dd-5e-shadowdark). Eigene Einträge zählen als Waffe, wenn die Kurzinfo „Waffe“, „Fernkampf“ oder „Finesse“ enthält.
 - Spieler wählen unter ihren eigenen Bögen, die SL unter allen.

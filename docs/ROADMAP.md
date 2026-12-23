@@ -685,7 +685,7 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Align to Grid, offen aus #103) `KA`
 172. ✓ **[+] Rückgängig vollständig:** Reise zurücknehmen stellt auch die Uhr zurück samt abgelaufener Zauber und Fackeln; Gruppe löschen
      ist ein Schritt; von Hand eingetippte LP stehen im Protokoll und lassen sich zurücknehmen. (offen aus #133, #160, #161) `FI` `ZT`
-173. **[+] Kompendium vervollständigen:** SRD-5.1-Zauber der Grade 6–9 und die magischen Gegenstände des SRD mit Einstimmung, Boni,
+173. ✓ **[+] Kompendium vervollständigen:** SRD-5.1-Zauber der Grade 6–9 und die magischen Gegenstände des SRD mit Einstimmung, Boni,
      Ladungen; Beutetabellen legen sie mit Werten in den Bogen. (offen aus #134, #152) `KO`
 174. ✓ **[+] Truhen, Fallen und Fallgruben:** Truhe mit Schloss und SG knacken, gefundene Falle entschärfen (Fehlschlag löst aus),
      verborgene Fallgrube mit Rettungswurf am Rand. (offen aus #150, #151) `RE` `KA`

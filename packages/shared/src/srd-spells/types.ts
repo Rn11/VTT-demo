@@ -20,7 +20,7 @@ export interface SrdSpellRow {
   key: string;
   name: string;
   nameEn: string;
-  level: 0 | 1 | 2 | 3 | 4 | 5;
+  level: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   school: SpellSchool;
   /** Zeitaufwand, Reichweite, Fläche, Konzentration, Dauer: [deutsch, englisch]. */
   info: readonly [string, string];

@@ -1,5 +1,6 @@
 import {
   MAGIC_ABILITIES,
+  MAGIC_ADD_MAX,
   MAGIC_BONUS_MAX,
   MAGIC_SCORE_MAX,
   magicActive,
@@ -9,22 +10,29 @@ import {
   type SheetItem,
 } from '@vtt/shared';
 import { SAVE_ABILITY_KEY } from '../lib/save';
-import { t } from '../i18n';
+import { CommitInput, parseCount } from './CommitInput';
+import { USES_MAX } from './SheetUses';
+import { t, type TextKey } from '../i18n';
 
 interface Props {
   it: SheetItem;
   editable: boolean;
   onChange: (magic: MagicProps | undefined) => void;
+  /** Höchstzahl der Ladungen setzen (null = keine). */
+  onCharges: (max: number | null) => void;
 }
 
-type BonusKey = 'bonus' | 'ac' | 'saves';
-const BONUS_FIELDS: { key: BonusKey; label: 'magicBonus' | 'magicAc' | 'magicSaves' }[] = [
+type BonusKey = 'bonus' | 'ac' | 'saves' | 'spell' | 'spellDc';
+const BONUS_FIELDS: { key: BonusKey; label: TextKey }[] = [
   { key: 'bonus', label: 'magicBonus' },
   { key: 'ac', label: 'magicAc' },
   { key: 'saves', label: 'magicSaves' },
+  { key: 'spell', label: 'magicSpell' },
+  { key: 'spellDc', label: 'magicSpellDc' },
 ];
 const LEVELS = Array.from({ length: MAGIC_BONUS_MAX + 1 }, (_, i) => i);
 const DEFAULT_SET = 19;
+const DEFAULT_ADD = 2;
 
 /** Leere Angaben entfernen; ohne Angaben keine Magie. */
 function clean(m: MagicProps): MagicProps | undefined {
@@ -41,7 +49,10 @@ function summary(m: MagicProps): string {
     m.bonus ? `${t('magicBonus')}${m.bonus}` : '',
     m.ac ? `${t('magicAc')}${m.ac}${m.noArmor ? ` (${t('magicNoArmor')})` : ''}` : '',
     m.saves ? `${t('magicSaves')}${m.saves}` : '',
+    m.spell ? `${t('magicSpell')}${m.spell}` : '',
+    m.spellDc ? `${t('magicSpellDc')}${m.spellDc}` : '',
     m.set ? `${t(SAVE_ABILITY_KEY[m.set.ability])} ${m.set.value}` : '',
+    m.add ? `${t(SAVE_ABILITY_KEY[m.add.ability])} +${m.add.value}` : '',
     m.attune ? t('magicAttune') : '',
   ]
     .filter(Boolean)
@@ -49,7 +60,7 @@ function summary(m: MagicProps): string {
 }
 
 /** Magische Eigenschaften eines Gegenstands (D&D 5e): Kurzfassung, aufklappbar zum Bearbeiten. */
-export function SheetMagic({ it, editable, onChange }: Props) {
+export function SheetMagic({ it, editable, onChange, onCharges }: Props) {
   const m = magicOf(it);
   if (!m && !editable) return null;
   const cur = m ?? {};
@@ -96,47 +107,89 @@ export function SheetMagic({ it, editable, onChange }: Props) {
               {t('magicNoArmor')}
             </label>
           )}
-          <label>
-            {t('magicSet')}
-            <select
-              value={cur.set?.ability ?? ''}
-              onChange={(e) =>
-                set({
-                  set: e.target.value
-                    ? {
-                        ability: e.target.value as MagicAbility,
-                        value: cur.set?.value ?? DEFAULT_SET,
-                      }
-                    : undefined,
-                })
-              }
-            >
-              <option value="">–</option>
-              {MAGIC_ABILITIES.map((a) => (
-                <option key={a} value={a}>
-                  {t(SAVE_ABILITY_KEY[a])}
-                </option>
-              ))}
-            </select>
-            {cur.set && (
-              <input
+          <ScoreField
+            label={t('magicSet')}
+            value={cur.set}
+            fallback={DEFAULT_SET}
+            max={MAGIC_SCORE_MAX}
+            onChange={(v) => set({ set: v })}
+          />
+          <ScoreField
+            label={t('magicAdd')}
+            value={cur.add}
+            fallback={DEFAULT_ADD}
+            max={MAGIC_ADD_MAX}
+            onChange={(v) => set({ add: v })}
+          />
+          {it.usesMax === null && (
+            <label>
+              {t('magicCharges')}
+              <CommitInput
                 className="num"
-                type="number"
-                min={1}
-                max={MAGIC_SCORE_MAX}
-                aria-label={t('magicSet')}
-                key={cur.set.value}
-                defaultValue={cur.set.value}
-                onBlur={(e) => {
-                  const v = Math.trunc(Number(e.target.value));
-                  if (cur.set && v >= 1 && v <= MAGIC_SCORE_MAX && v !== cur.set.value)
-                    set({ set: { ...cur.set, value: v } });
-                }}
+                inputMode="numeric"
+                value=""
+                onCommit={(v) => onCharges(parseCount(v, USES_MAX) || null)}
               />
-            )}
-          </label>
+            </label>
+          )}
         </div>
       )}
     </details>
+  );
+}
+
+type Score = { ability: MagicAbility; value: number };
+
+/** Attribut samt Zahl („wird 21“ bzw. „steigt um 2“); „–“ = keine Angabe. */
+function ScoreField({
+  label,
+  value,
+  fallback,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: Score | undefined;
+  /** Zahl nach der ersten Wahl des Attributs. */
+  fallback: number;
+  max: number;
+  onChange: (v: Score | undefined) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <select
+        value={value?.ability ?? ''}
+        onChange={(e) =>
+          onChange(
+            e.target.value
+              ? { ability: e.target.value as MagicAbility, value: value?.value ?? fallback }
+              : undefined,
+          )
+        }
+      >
+        <option value="">–</option>
+        {MAGIC_ABILITIES.map((a) => (
+          <option key={a} value={a}>
+            {t(SAVE_ABILITY_KEY[a])}
+          </option>
+        ))}
+      </select>
+      {value && (
+        <input
+          className="num"
+          type="number"
+          min={1}
+          max={max}
+          aria-label={label}
+          key={value.value}
+          defaultValue={value.value}
+          onBlur={(e) => {
+            const v = Math.trunc(Number(e.target.value));
+            if (v >= 1 && v <= max && v !== value.value) onChange({ ...value, value: v });
+          }}
+        />
+      )}
+    </label>
   );
 }

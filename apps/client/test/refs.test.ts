@@ -55,7 +55,7 @@ describe('Verweise auflösen', () => {
     const s = state(gm);
     expect(suggestRefs(s, 'brie', false).map((h) => h.kind)).toEqual(['handout']);
     expect(suggestRefs(s, 'brie', true)).toEqual([]);
-    expect(suggestRefs(s, 'brun', true).map((h) => h.title)).toEqual(['Brunhild']);
+    expect(suggestRefs(s, 'brunh', true).map((h) => h.title)).toEqual(['Brunhild']);
     expect(playersSee(s, findRef(s, 'Goblin')!)).toBe(false);
     expect(suggestRefs(s, ' ', false)).toEqual([]);
   });

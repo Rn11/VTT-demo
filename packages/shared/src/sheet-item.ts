@@ -7,7 +7,7 @@ import { attackRiderSchema, saveEffectShape } from './rider-schema';
 import { percentWeaponSchema } from './percentWeapons';
 import { SAVE_ABILITIES } from './save';
 import { SCALE_MAX_LENGTH } from './upcast';
-import { SPELL_LEVEL_MAX } from './uses';
+import { SPELL_LEVEL_MAX, USES_COST_MAX } from './uses';
 
 /** Höchstzahl an Inventar-/Fähigkeitseinträgen je Bogen. */
 export const SHEET_ITEMS_MAX = 200;
@@ -21,10 +21,15 @@ export const sheetItemSchema = z.object({
   roll: z.string().trim().max(200),
   uses: usesValue,
   usesMax: usesValue,
+  usesCost: z.number().int().min(1).max(USES_COST_MAX).optional(),
   weapon: z.enum(['str', 'dex', 'finesse']).optional(),
   percent: percentWeaponSchema.optional(),
   save: z
-    .object({ ability: z.enum(SAVE_ABILITIES), half: z.boolean() })
+    .object({
+      ability: z.enum(SAVE_ABILITIES),
+      half: z.boolean(),
+      dc: z.number().int().min(1).max(40).optional(),
+    })
     .extend(saveEffectShape())
     .optional(),
   onHit: attackRiderSchema.optional(),
