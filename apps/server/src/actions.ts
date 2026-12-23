@@ -137,6 +137,7 @@ import {
   planMount,
 } from './movement';
 import { planSpend, type EconomyCtx } from './economy';
+import { spokenLanguage } from './languages';
 import { planRelease } from './standard';
 import { dragGrappled } from './maneuver';
 import {
@@ -394,7 +395,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
   const msg = noteUnknown(ctx.db, ctx.adv.id, draft, who);
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image, hp, masked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image, hp, masked, language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -418,6 +419,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
       msg.image ?? null,
       msg.hp ? JSON.stringify(msg.hp) : null,
       msg.masked ? JSON.stringify(msg.masked) : null,
+      msg.language ? JSON.stringify(msg.language) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -2451,6 +2453,9 @@ function runAction(
         who: { speaker: msg.as },
         target: null,
         whisperTo: whisperRecipients(ctx, msg.to),
+        ...(msg.language
+          ? { language: spokenLanguage(db, advId, conn.viewer, msg.language, msg.as) }
+          : {}),
         // Reden dürfen alle am Tisch miteinander; nur NSC der SL sprechen auf ihrer Szene.
         about: isGm ? msg.as : null,
       });

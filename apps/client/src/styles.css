@@ -1412,6 +1412,10 @@ button.clock-face {
   border-style: dotted;
   border-color: var(--crimson-ink);
 }
+.msg-foreign {
+  font-style: italic;
+  color: var(--parch-muted);
+}
 .whisper-select {
   max-width: 9.5rem;
   flex: 0 0 auto;
@@ -1723,7 +1727,12 @@ button.clock-face {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+.speaker-row .speaker-select {
+  flex: 1;
+  min-width: 0;
+}
 .speaker-select select {
+  min-width: 0;
   flex: 1;
   font-family: var(--font-body);
   text-transform: none;

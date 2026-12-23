@@ -19,6 +19,7 @@ import type {
   SheetItem,
   RollResult,
   MessageI18n,
+  MessageLanguage,
   AttackResult,
   SaveResult,
   CheckResult,
@@ -550,12 +551,18 @@ export const toMessage = (r: Row): Message => ({
   ...optionalHp(r),
   ...(r.image ? { image: str(r.image) } : {}),
   ...maskedField(r.masked),
+  ...optionalLanguage(r.language),
 });
 
 /** Stellen, deren Namen Spieler beim Entstehen der Nachricht nicht kannten (knowledge.ts). */
 function maskedField(raw: unknown): { masked?: NameSlot[] } {
   const masked = parseJson<NameSlot[]>(raw, []);
   return masked?.length ? { masked } : {};
+}
+
+function optionalLanguage(raw: unknown): { language?: MessageLanguage } {
+  const language = parseJson<MessageLanguage | null>(raw, null);
+  return language ? { language } : {};
 }
 
 /** Angeforderte Probe nur an Nachrichten, die eine haben. */

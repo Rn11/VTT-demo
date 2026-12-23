@@ -350,7 +350,8 @@ export function monsterSheetValues(
     hpMax: m.hp,
     hp: m.hp,
     hitDice: m.hitDice,
-    skills: [m.speedNote, m.senses, m.languages].filter(Boolean).join('\n'),
+    skills: [m.speedNote, m.senses].filter(Boolean).join('\n'),
+    ...(m.languages ? { languages: m.languages } : {}),
     features: m.traits.map((t) => `${t.name}: ${t.text}`).join('\n\n'),
     attacks: m.actions.map((a) => `${a.name}: ${a.text}`).join('\n\n'),
   };
