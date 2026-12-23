@@ -23,6 +23,7 @@ import { slotChoice, upcastAttack } from '../components/QuickRollButtons';
 import { sheetText, t, type TextKey } from '../i18n';
 import { attackTargets, quickAttack } from './attack';
 import { rollPercentAttack } from './percentAttack';
+import { rollMbAttack } from './mbAttack';
 import { castSpellCheck } from './spellCheck';
 import { isPlainChat, isRollCommand } from './chatCommands';
 import { sendChatInput } from './chatSend';
@@ -106,9 +107,12 @@ function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean)
     return false;
   }
   if (q.usable === false || (slot && slot.free.length === 0)) {
-    s.pushError(t(slot ? 'noSlotLeft' : q.spellDc ? 'sdLostHint' : 'useEmpty'));
+    s.pushError(
+      t(slot ? 'noSlotLeft' : q.power ? 'mbPowerBlocked' : q.spellDc ? 'sdLostHint' : 'useEmpty'),
+    );
     return false;
   }
+  if (q.mb) return rollMbAttack(q, c.id, hidden);
   if (q.percent) return rollPercentAttack(q, c.id, hidden);
   if (q.spellDc) return castSpellCheck(c.id, q.label, { hidden });
   const level = slot?.level || undefined;
