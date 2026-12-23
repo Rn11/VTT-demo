@@ -3,7 +3,9 @@ import {
   germanExpression,
   type CompareOp,
   type DiceTerm,
+  unpackImprovements,
   type Message,
+  type MessageI18n,
 } from '@vtt/shared';
 import { de, type Dict } from './de';
 import { en } from './en';
@@ -70,12 +72,16 @@ const SUCCESS_EN: Record<CompareOp, string> = {
 /** Beschreibung eines Würfelterms in der aktuellen Sprache. */
 export function describeDice(term: DiceTerm): string {
   if (lang === 'de') return describeTerm(term);
-  const { reroll, keep, success, factor } = term;
+  const { reroll, keep, success, factor, tens } = term;
   const parts = [`${term.count > 1 ? term.count : ''}d${term.sides}`];
   if (reroll !== undefined) parts.push(`reroll ${reroll > 1 ? `1 to ${reroll}` : '1'} once`);
   if (term.explode) parts.push(`${term.sides} explodes`);
   if (keep) parts.push(`keep ${keep.mode === 'high' ? 'highest' : 'lowest'} ${keep.count}`);
   if (success) parts.push(`success on ${SUCCESS_EN[success.op]} ${success.value}`);
+  if (tens) {
+    const dice = `${tens.count} ${tens.mode} ${tens.count > 1 ? 'dice' : 'die'}`;
+    parts.push(`${dice}, ${tens.mode === 'bonus' ? 'lowest' : 'highest'} tens counts`);
+  }
   if (factor !== undefined) parts.push(`times ${factor}`);
   return parts.join(', ');
 }
@@ -85,8 +91,20 @@ export function sheetText(german: string): string {
   return lang === 'de' ? german : Object.hasOwn(SHEET_EN, german) ? SHEET_EN[german]! : german;
 }
 
+/** Ergebnis der Steigerungsphase mit übersetzten Feldnamen. */
+function improvementText({ templateId, list }: MessageI18n['params']): string {
+  return unpackImprovements(String(templateId), String(list))
+    .map(({ label, from, to }) =>
+      t(from === to ? 'improveStays' : 'improveTo', { name: sheetText(label), from, to }),
+    )
+    .join(', ');
+}
+
 /** Protokolltext: Systemmeldungen mit Textschlüssel übersetzen, sonst gespeicherter Text. */
 export function messageText(m: Pick<Message, 'text' | 'i18n'>): string {
   const key = m.i18n?.key;
-  return key && Object.hasOwn(dict, key) ? t(key as TextKey, m.i18n!.params) : m.text;
+  if (!key || !Object.hasOwn(dict, key)) return m.text;
+  const { params } = m.i18n!;
+  if (key !== 'logImprove') return t(key as TextKey, params);
+  return t(key, { ...params, list: improvementText(params) });
 }

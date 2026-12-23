@@ -94,6 +94,7 @@ Wichtige Folgen:
 - Türen: SG nie; dass eine Tür verschlossen ist und was dagegen hilft (`ways`), erst nach dem ersten Versuch; Geheimtüren als Wandstück
 - Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
   (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
+  Auch Steigerungshaken und Angebote (Forcieren, Glück) bleiben dabei aus, sonst verrieten sie das Ergebnis.
 
 Bekannte Grenze (steht auch in der README): Das Kartenbild selbst wird vom Nebel nur überdeckt, nicht serverseitig
 beschnitten. Spieler können das Bild der aktiven Szene laden.

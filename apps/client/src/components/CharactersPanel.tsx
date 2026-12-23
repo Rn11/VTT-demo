@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   DAMAGE_TYPE_TEMPLATE,
   germanExpression,
@@ -7,7 +7,11 @@ import {
   magicEffects,
   magicValues,
   type Character,
+  allowsTens,
+  hasImprovement,
   holdsLuck,
+  isImprovable,
+  tickKey,
   luckOf,
 } from '@vtt/shared';
 import {
@@ -30,6 +34,7 @@ import { Modal, Section, confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { PortraitThumb, SheetPortrait } from './SheetPortrait';
 import { CharacterLoad, SheetTransfer } from './SheetTransfer';
+import { ImproveButton, TensSelect, TickBox } from './PercentRoll';
 import { SheetItems } from './SheetItems';
 import { SheetCompanions } from './SheetCompanions';
 import { SheetForm } from './SheetForm';
@@ -57,6 +62,7 @@ function Field({
   onRoll,
   boost = 0,
   boostFrom = '',
+  tick,
 }: {
   characterId: string;
   field: SheetField;
@@ -65,6 +71,8 @@ function Field({
   /** Magischer Zuschlag auf den Bonus (Schutzring, Gürtel …) und seine Quellen. */
   boost?: number;
   boostFrom?: string;
+  /** Steigerungshaken neben dem Wert. */
+  tick?: ReactNode;
   editable: boolean;
   onSave: (v: Value) => void;
   onRoll: (expr: string, target: number | null) => void;
@@ -145,6 +153,7 @@ function Field({
       <label htmlFor={id}>{sheetText(field.label)}</label>
       <div className="field-input">
         {input}
+        {tick}
         {hint && (
           <span
             className={`field-hint${magic ? ' magic' : ''}`}
@@ -195,19 +204,26 @@ function Sheet({ c }: { c: Character }) {
   const editable = isGm || (c.ownerPlayerId !== null && c.ownerPlayerId === actorId(me));
   const template = getTemplate(c.templateId);
   const [name, setName] = useState(c.name);
+  const [tens, setTens] = useState(0);
+  const mayRoll = useAllowed('dice');
   useEffect(() => setName(c.name), [c.name]);
 
   const save = (key: string, v: Value) =>
     send({ type: 'character.update', id: c.id, values: { [key]: v } });
-  const roll = (field: SheetField) => (expr: string, target: number | null) =>
+  const roll = (field: SheetField) => (expr: string, target: number | null) => {
+    const usesTens = tens !== 0 && allowsTens(c.templateId, field.key);
     send({
       type: 'dice.roll',
       expression: expr,
       label: sheetText(field.label),
       as: c.id,
       ...(target !== null ? { target } : {}),
-      ...(sheetRollKind(field) ? { rollKind: sheetRollKind(field), field: field.key } : {}),
+      ...(sheetRollKind(field) ? { rollKind: sheetRollKind(field) } : {}),
+      ...(sheetRollKind(field) || target !== null ? { field: field.key } : {}),
+      ...(usesTens ? { tens } : {}),
     });
+    if (usesTens) setTens(0);
+  };
 
   const place = () => {
     const st = useGame.getState();
@@ -282,6 +298,9 @@ function Sheet({ c }: { c: Character }) {
       <SheetTransfer c={c} editable={editable} />
       <SheetForm key={c.id} c={c} editable={editable} />
       {!c.form && <LevelUpPanel c={c} editable={editable} />}
+      {editable && mayRoll && allowsTens(c.templateId, '') && (
+        <TensSelect value={tens} onChange={setTens} />
+      )}
       {template.sections.map((sec) => (
         <fieldset key={sec.title}>
           <legend>{sheetText(sec.title)}</legend>
@@ -300,6 +319,16 @@ function Sheet({ c }: { c: Character }) {
                 onSave={(v) => save(f.key, v)}
                 onRoll={roll(f)}
                 {...magicBoost(c, f)}
+                tick={
+                  isImprovable(c.templateId, f.key) ? (
+                    <TickBox
+                      name={sheetText(f.label)}
+                      checked={c.values[tickKey(f.key)] === true}
+                      editable={editable}
+                      onChange={(v) => save(tickKey(f.key), v)}
+                    />
+                  ) : null
+                }
               />
             ))}
           </div>
@@ -581,6 +610,10 @@ export function CharactersPanel() {
                 </button>
               </span>
             )}
+            {isGm &&
+              characters.some((c) => c.ownerPlayerId !== null && hasImprovement(c.templateId)) && (
+                <ImproveButton />
+              )}
             {!watching(me) && (
               <button type="button" onClick={() => setCreating('simple')}>
                 + {t('newCharacter')}

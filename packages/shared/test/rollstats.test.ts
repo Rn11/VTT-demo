@@ -76,6 +76,11 @@ describe('Würfelstatistik', () => {
     expect(s!.d100).toEqual({ count: 1, sum: 80, crits: 0, fumbles: 0 });
   });
 
+  it('zählt Bonuswürfel am W100 nicht als weitere Würfe', () => {
+    const [s] = rollStats([msg({ roll: rolled('d100b1', 4, 7, 2) })], owners, names);
+    expect(s!.d100).toMatchObject({ count: 1, sum: 24 });
+  });
+
   it('wertet Prozentwürfe gegen den Zielwert', () => {
     const [s] = rollStats(
       [
