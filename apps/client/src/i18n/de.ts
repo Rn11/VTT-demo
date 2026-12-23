@@ -716,7 +716,7 @@ export const de = {
   folderName: 'Name des Ordners',
   folderRename: 'Ordner umbenennen',
   folderOut: 'Hierher ziehen: ohne Ordner',
-  sortHandle: '{name} verschieben',
+  sortHandle: 'Reihenfolge ändern',
   sortHandleHint: 'Ziehen oder mit ↑/↓ sortieren',
   folderDissolve: 'Ordner auflösen',
   folderDissolveHint: 'Einträge bleiben erhalten, nur ohne Ordner',

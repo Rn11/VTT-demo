@@ -43,7 +43,13 @@ test('Szenen und Bögen in Ordnern sortieren, Gebäude kopieren', async ({ brows
   await page.getByRole('tab', { name: 'Szene' }).click();
   const scenes = page.locator('.scene-list li');
   const scene = (name: string) => scenes.filter({ hasText: name });
-  const handle = (name: string) => page.getByRole('button', { name: `${name} verschieben` });
+  // Oberste Zeile dieses Namens (Szene oder Bogen).
+  const handle = (name: string) =>
+    page
+      .locator('[data-sort-id]')
+      .filter({ hasText: name })
+      .first()
+      .getByRole('button', { name: 'Reihenfolge ändern' });
   await expect(scenes).toContainText(['Turm', 'Markt', 'Hafen']);
 
   // Ziehen vor die erste Zeile, dann mit der Tastatur; der Griff behält den Fokus.
@@ -118,7 +124,10 @@ test('am Handy mit dem Finger sortieren', async ({ browser, baseURL }) => {
   const scenes = page.locator('.scene-list li');
   await expect(scenes).toContainText(['Eins', 'Zwei', 'Drei']);
   await scenes.last().evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const from = (await page.getByRole('button', { name: 'Eins verschieben' }).boundingBox())!;
+  const from = (await scenes
+    .first()
+    .getByRole('button', { name: 'Reihenfolge ändern' })
+    .boundingBox())!;
   const to = (await scenes.last().boundingBox())!;
   const cdp = await ctx.newCDPSession(page);
   const touch = (type: string, x?: number, y?: number) =>

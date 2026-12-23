@@ -27,7 +27,7 @@ interface Drag {
 
 interface SortHandleProps {
   kind: SortedKind;
-  item: { id: string; name: string; folder?: string };
+  item: { id: string; folder?: string };
 }
 
 /** Griff zum Sortieren: ziehen (auch in andere Ordner) oder mit ↑/↓ verschieben (nur SL). */
@@ -119,7 +119,7 @@ export function SortHandle({ kind, item }: SortHandleProps) {
       ref={handle}
       type="button"
       className="icon sort-handle"
-      aria-label={t('sortHandle', { name: item.name })}
+      aria-label={t('sortHandle')}
       title={t('sortHandleHint')}
       onPointerDown={start}
       onPointerMove={move}

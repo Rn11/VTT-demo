@@ -700,7 +700,7 @@ export const en: Dict = {
   folderName: 'Folder name',
   folderRename: 'Rename folder',
   folderOut: 'Drag here: no folder',
-  sortHandle: 'Move {name}',
+  sortHandle: 'Change order',
   sortHandleHint: 'Drag, or sort with ↑/↓',
   folderDissolve: 'Dissolve folder',
   folderDissolveHint: 'Keeps the entries, just without a folder',
