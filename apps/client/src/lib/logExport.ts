@@ -27,7 +27,7 @@ function body(m: Message): string {
     return `🎲 ${what}${escapeMd(diceExpr(m.roll.expression))} = **${m.roll.total}**${unit}`;
   }
   if (m.hp) return escapeMd(hpLogText(m.hp));
-  if (m.kind === 'chat' && !m.language?.unknown)
+  if (m.kind === 'chat' && !m.i18n && !m.language?.unknown)
     return escapeMd(
       splitRefs(m.text)
         .map((p) => (typeof p === 'string' ? p : refText(p)))
