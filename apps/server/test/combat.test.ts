@@ -219,7 +219,10 @@ describe('Wiederholung der Rettung am Zugende', () => {
     db: null as never,
     rooms: { combatantSecret: () => false } as never,
     advId: 'x',
-    post: (m) => posted.push(m),
+    post: (m) => {
+      posted.push(m);
+      return undefined;
+    },
   });
 
   it('beendet den Effekt bei Erfolg und meldet den Wurf', () => {

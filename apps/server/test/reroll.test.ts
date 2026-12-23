@@ -99,7 +99,7 @@ async function setup(templateId = 'dnd5e', key = 'inspiration') {
       .filter((m) => m.attack)
       .at(-1)!;
   };
-  return { g, a, b, adv, ada, orc, run, grant, token, sheet, combat, spend, attack };
+  return { g, a, b, adv, ada, orc, run, make, grant, token, sheet, combat, spend, attack };
 }
 
 describe('Marken vergeben', () => {
@@ -391,5 +391,292 @@ describe('Proben und Rettungen neu würfeln', () => {
     expect(errors(await spend(cast))).toEqual([]);
     expect(sheet().values).toMatchObject({ hp: 15, inspiration: false });
     expect(getOne(srv.db, 'tokens', toToken, ada.token, adv.id)!.hp).toBe(15);
+  });
+});
+
+const lastOffer = (list: ServerMessage[]): Message => messages(list).findLast((m) => m.reroll)!;
+const logKeys = (list: ServerMessage[]) => messages(list).map((m) => m.i18n?.key);
+
+describe('Todesrettung neu würfeln', () => {
+  async function dying() {
+    const t = await setup();
+    await t.run(t.g, { type: 'token.hpDelta', ids: [t.ada.token], delta: -20 });
+    const save = (...rolls: number[]) => {
+      dice.push(...rolls);
+      return t.run(t.a, { type: 'death.save', as: t.ada.sheet });
+    };
+    return { ...t, save };
+  }
+
+  it('Misserfolg wird Erfolg, die Marke ist weg', async () => {
+    const t = await dying();
+    const failed = lastOffer(await t.save(5));
+    expect(t.sheet().values).toMatchObject({ deathFail: 1 });
+    dice.push(12);
+    const [next] = messages(await t.spend(failed));
+    expect(next).toMatchObject({ id: failed.id, i18n: { key: 'death_success' } });
+    expect(next!.reroll).toBeUndefined();
+    expect(t.sheet().values).toMatchObject({ deathFail: 0, deathSuccess: 1, inspiration: false });
+  });
+
+  it('dritter Misserfolg: natürliche 20 holt vom Tod zurück', async () => {
+    const t = await dying();
+    await t.save(5);
+    await t.save(5);
+    const failed = lastOffer(await t.save(5));
+    expect(t.sheet().conditions).toContain('dead');
+    dice.push(20);
+    await t.spend(failed);
+    expect(t.token(t.ada.token)).toMatchObject({ hp: 1, conditions: [] });
+    expect(t.sheet().values).toMatchObject({ deathFail: 0, deathSuccess: 0 });
+  });
+
+  it('ein altes Angebot greift nicht in ein späteres Sterben ein', async () => {
+    const t = await dying();
+    const failed = lastOffer(await t.save(5));
+    const hp = (delta: number) => t.run(t.g, { type: 'token.hpDelta', ids: [t.ada.token], delta });
+    await hp(5);
+    await hp(-5);
+    await hp(-1);
+    expect(t.sheet().values).toMatchObject({ deathFail: 1 });
+    expect(errors(await t.spend(failed))).toEqual(['rerollGone']);
+  });
+
+  it('Erfolg ohne Angebot; nach neuem Schaden gilt das Angebot nicht mehr', async () => {
+    const t = await dying();
+    expect(lastOffer(await t.save(15))).toBeUndefined();
+    const failed = lastOffer(await t.save(5));
+    await t.run(t.g, { type: 'token.hpDelta', ids: [t.ada.token], delta: -1 });
+    expect(errors(await t.spend(failed))).toEqual(['rerollGone']);
+    expect(t.sheet().values).toMatchObject({ deathFail: 2, inspiration: true });
+  });
+});
+
+describe('Konzentration neu würfeln', () => {
+  /** Ada segnet sich selbst und wird dann getroffen. */
+  async function blessed() {
+    const t = await setup();
+    const bless = () =>
+      t.run(t.a, {
+        type: 'spell.buff',
+        label: 'Segnen',
+        as: t.ada.sheet,
+        buff: 'bless',
+        targetIds: [t.ada.token],
+      });
+    await bless();
+    expect(t.sheet().conditions).toContain('concentrating');
+    dice.push(2, 1);
+    await t.run(t.g, { type: 'token.hpDelta', ids: [t.ada.token], delta: -4 });
+    expect(t.sheet().conditions).not.toContain('concentrating');
+    expect(t.token(t.ada.token).buffs ?? []).toEqual([]);
+    return { ...t, bless, failed: lastOffer(t.a.messages) };
+  }
+
+  it('gelingt der neue Wurf, hält der Zauber samt Wirkung; der Schaden bleibt', async () => {
+    const t = await blessed();
+    expect(t.failed.i18n?.key).toBe('logConcSaveFail');
+    dice.push(18);
+    expect(logKeys(await t.spend(t.failed))).toEqual(['logConcSaveOk', 'logConcHeld']);
+    expect(t.sheet().conditions).toContain('concentrating');
+    expect(t.sheet().values).toMatchObject({ hp: 16, inspiration: false });
+    expect(t.token(t.ada.token).buffs).toMatchObject([{ key: 'bless' }]);
+    // Zurückgenommener Schaden lässt den gehaltenen Zauber stehen.
+    const hit = messages(t.g.messages).findLast((m) => m.hp)!;
+    await t.run(t.g, { type: 'hp.undo', messageId: hit.id });
+    expect(t.sheet().values['hp']).toBe(20);
+    expect(t.sheet().conditions).toContain('concentrating');
+    expect(t.token(t.ada.token).buffs).toMatchObject([{ key: 'bless' }]);
+  });
+
+  it('reicht es wieder nicht, bleibt der Zauber beendet', async () => {
+    const t = await blessed();
+    dice.push(3);
+    expect(logKeys(await t.spend(t.failed))).toEqual(['logConcSaveFail']);
+    expect(t.sheet().conditions).not.toContain('concentrating');
+    expect(t.sheet().values['inspiration']).toBe(false);
+  });
+
+  it('nach einer Rast oder vergangener Zeit kommt der Zauber nicht zurück', async () => {
+    const t = await blessed();
+    await t.run(t.g, { type: 'time.advance', seconds: 60 });
+    expect(errors(await t.spend(t.failed))).toEqual(['rerollGone']);
+    expect(t.sheet().conditions).not.toContain('concentrating');
+  });
+
+  it('seither neu konzentriert: zu spät, die Marke bleibt', async () => {
+    const t = await blessed();
+    await t.bless();
+    expect(errors(await t.spend(t.failed))).toEqual(['rerollGone']);
+    expect(t.sheet().values['inspiration']).toBe(true);
+  });
+});
+
+describe('Initiative neu würfeln', () => {
+  async function rolled() {
+    const t = await setup();
+    const entry = (name: string, tokenId: string, characterId: string | null) => ({
+      name,
+      tokenId,
+      characterId,
+      hidden: false,
+    });
+    await t.run(t.g, {
+      type: 'combat.add',
+      entries: [
+        entry('Ada', t.ada.token, t.ada.sheet),
+        { ...entry('Ork', t.orc.token, null), initiative: 12 },
+      ],
+    });
+    const id = t.combat().combatants.find((c) => c.name === 'Ada')!.id;
+    dice.push(5);
+    const offer = lastOffer(await t.run(t.a, { type: 'combat.roll', ids: [id] }));
+    const order = () => t.combat().combatants.map((c) => [c.name, c.initiative]);
+    return { ...t, id, offer, order };
+  }
+
+  it('vor dem Kampf: neuer Wert, neue Reihenfolge', async () => {
+    const t = await rolled();
+    expect(t.order()).toEqual([
+      ['Ork', 12],
+      ['Ada', 5],
+    ]);
+    dice.push(17);
+    await t.spend(t.offer);
+    expect(t.order()).toEqual([
+      ['Ada', 17],
+      ['Ork', 12],
+    ]);
+  });
+
+  it('mit Kampfbeginn verfällt das Angebot, von Hand geänderte Werte bleiben', async () => {
+    const t = await rolled();
+    await t.run(t.g, { type: 'combat.update', id: t.id, initiative: 9 });
+    expect(errors(await t.spend(t.offer))).toEqual(['rerollGone']);
+    const since = t.a.messages.length;
+    await t.run(t.g, { type: 'combat.start' });
+    const seen = messages(await t.a.settle(since, 0)).find((m) => m.id === t.offer.id)!;
+    expect(seen.reroll).toBeUndefined();
+    expect(errors(await t.spend(t.offer))).toEqual(['rerollGone']);
+    expect(t.sheet().values['inspiration']).toBe(true);
+  });
+});
+
+describe('Bardische Inspiration', () => {
+  /** Bea spielt eine Bardin der 5. Stufe mit zwei Nutzungen; Ada hat keine Inspiration. */
+  async function withBard() {
+    const t = await setup();
+    await t.grant(false);
+    const bard = await t.make('Lia', t.b.state.me.playerId!, 200);
+    const item = {
+      kind: 'ability' as const,
+      name: 'Bardische Inspiration (W8)',
+      qty: 1,
+      note: '',
+      roll: '1d8',
+      uses: 2,
+      usesMax: 2,
+    };
+    await t.run(t.g, {
+      type: 'character.update',
+      id: bard.sheet,
+      values: { class: 'Bardin 5' },
+      items: [item],
+    });
+    const give = (c = t.b, targetId = t.ada.sheet) =>
+      t.run(c, { type: 'bardic.give', as: bard.sheet, targetId });
+    const uses = () =>
+      getOne(srv.db, 'characters', toCharacter, bard.sheet, t.adv.id)!.items[0]!.uses;
+    const add = (m: Message) =>
+      t.run(t.a, { type: 'luck.spend', messageId: m.id, characterId: t.ada.sheet, bardic: true });
+    return { ...t, bard, give, uses, add };
+  }
+
+  it('geben kostet eine Nutzung; der Würfel macht aus dem Fehlschlag einen Treffer', async () => {
+    const t = await withBard();
+    expect(logKeys(await t.give())).toEqual(['logBardicGiven']);
+    expect(t.uses()).toBe(1);
+    expect(t.sheet().values).toMatchObject({ bardicDie: 8 });
+    expect(errors(await t.give())).toEqual(['bardicHeld']);
+    const miss = await t.attack([8]);
+    expect(miss.attack!.targets[0]!.outcome).toBe('miss');
+    expect(errors(await t.spend(miss))).toEqual(['luckNone']);
+    dice.push(3, 4);
+    const hit = messages(await t.add(miss)).at(-1)!;
+    expect(hit.roll).toMatchObject({ total: 16, luck: 'bardic' });
+    expect(hit.attack).toMatchObject({ damage: { total: 7 }, targets: [{ outcome: 'hit' }] });
+    expect(t.sheet().values).toMatchObject({ bardicDie: 0 });
+  });
+
+  it('gilt nicht für einen Wurf, der schon gefallen ist', async () => {
+    const t = await withBard();
+    await t.grant();
+    const miss = await t.attack([4]);
+    await t.give();
+    expect(errors(await t.add(miss))).toEqual(['rerollLate']);
+    expect(t.sheet().values).toMatchObject({ bardicDie: 8, inspiration: true });
+    dice.push(16, 6);
+    expect(messages(await t.spend(miss)).at(-1)!.attack!.targets[0]!.outcome).toBe('hit');
+  });
+
+  it('nur eigene Barden, nur an andere der Gruppe, nur in Reichweite, nur mit Nutzung', async () => {
+    const t = await withBard();
+    expect(errors(await t.give(t.a))).toEqual(['notFound']);
+    expect(errors(await t.give(t.b, t.bard.sheet))).toEqual(['bardicTarget']);
+    expect(errors(await t.give(t.b, t.orc.sheet))).toEqual(['bardicTarget']);
+    expect(
+      errors(await t.run(t.a, { type: 'bardic.give', as: t.ada.sheet, targetId: t.bard.sheet })),
+    ).toEqual(['bardicNoBard']);
+    await t.run(t.g, { type: 'token.move', id: t.ada.token, x: 100, y: 1900 });
+    expect(errors(await t.give())).toEqual(['bardicRange']);
+    await t.run(t.g, { type: 'token.move', id: t.ada.token, x: 100, y: 100 });
+    // Spieler geben sich den Würfel nicht selbst.
+    await t.run(t.a, { type: 'character.update', id: t.ada.sheet, values: { bardicDie: 12 } });
+    expect(t.sheet().values['bardicDie'] ?? 0).toBe(0);
+    await t.give();
+    await t.run(t.a, { type: 'character.update', id: t.ada.sheet, values: { bardicDie: 0 } });
+    await t.give();
+    await t.run(t.a, { type: 'character.update', id: t.ada.sheet, values: { bardicDie: 0 } });
+    expect(t.uses()).toBe(0);
+    expect(errors(await t.give())).toEqual(['noUses']);
+  });
+
+  it('kostet im Kampf die Bonusaktion und verfällt nach 10 Minuten', async () => {
+    const t = await withBard();
+    await t.run(t.g, {
+      type: 'combat.add',
+      entries: [
+        {
+          name: 'Lia',
+          tokenId: t.bard.token,
+          characterId: t.bard.sheet,
+          hidden: false,
+          initiative: 20,
+        },
+      ],
+    });
+    await t.run(t.g, { type: 'combat.start' });
+    await t.give();
+    expect(t.combat().combatants[0]!.bonus).toBeTruthy();
+    await t.run(t.a, { type: 'character.update', id: t.ada.sheet, values: { bardicDie: 0 } });
+    expect(errors(await t.give())).toEqual(['bonusSpent']);
+    expect(t.uses()).toBe(1);
+    await t.run(t.g, { type: 'combat.end' });
+    await t.give();
+    await t.run(t.g, { type: 'time.advance', seconds: 300 });
+    expect(t.sheet().values).toMatchObject({ bardicDie: 8, bardicLeft: 300 });
+    await t.run(t.g, { type: 'time.advance', seconds: 300 });
+    expect(t.sheet().values).toMatchObject({ bardicDie: 0 });
+  });
+
+  it('zählt auch bei der Todesrettung', async () => {
+    const t = await withBard();
+    await t.give();
+    await t.run(t.g, { type: 'token.hpDelta', ids: [t.ada.token], delta: -20 });
+    dice.push(7);
+    const failed = lastOffer(await t.run(t.a, { type: 'death.save', as: t.ada.sheet }));
+    dice.push(3);
+    await t.add(failed);
+    expect(t.sheet().values).toMatchObject({ deathFail: 0, deathSuccess: 1 });
   });
 });

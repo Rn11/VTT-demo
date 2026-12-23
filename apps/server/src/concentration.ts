@@ -6,6 +6,7 @@ import {
   sdSpellDc,
   rollDice,
   saveExpression,
+  type Character,
   type Combat,
   type Concentration,
   type Condition,
@@ -22,6 +23,9 @@ import { clearConcentrationSummons } from './summons';
 import { clearForms, holdsForm } from './forms';
 import { auraSaveTerm, dropAreas } from './areas';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
+import { ActionError } from './actions';
+import { changesSince, hpSnapshot } from './hpUndo';
+import { lapseOffers, luckHolder, offerReroll } from './reroll';
 
 /**
  * Konzentration (D&D 5e) auf dem Server: Wer einen Konzentrationszauber wirkt, bekommt den
@@ -135,6 +139,7 @@ export function startConcentration(
   const caster = casterOf(ctx, as);
   if (!caster) return;
   if (load(ctx)[caster.key]) endConcentration(ctx, caster.key, 'replaced');
+  lapseOffers(ctx, ['focus'], caster.key);
   const rec: Concentration = {
     spell: spell.slice(0, 120),
     messageId,
@@ -337,7 +342,7 @@ export function concentrationDamage(
     rng,
   );
   const ok = roll.total >= dc;
-  ctx.post({
+  const sent = ctx.post({
     kind: 'roll',
     text: spell
       ? `${caster.name}: Zauberprobe zum Halten (SG ${dc}).`
@@ -353,7 +358,46 @@ export function concentrationDamage(
     who: { speaker: caster.unknown, name: caster.unknown },
     target: null,
   });
-  if (!ok) endConcentration(ctx, caster.key, 'failed', targetId);
+  if (ok) return;
+  const rec = load(ctx)[caster.key];
+  const before = rec && luckHolder(ctx, caster.key) ? hpSnapshot(ctx.db, ctx.advId) : null;
+  endConcentration(ctx, caster.key, 'failed', targetId);
+  if (!rec || !before) return;
+  offerReroll(ctx, sent, caster.key, roll, {
+    focus: { dc, spell: rec.hidden ? '?' : rec.spell, sd: !!spell, tokenId: targetId },
+    undo: changesSince(ctx.db, ctx.advId, before),
+  });
+}
+
+/** Misslungener Konzentrationswurf (für den Wiederwurf). */
+export interface FocusNote {
+  dc: number;
+  spell: string;
+  /** Zauberprobe zum Halten (Shadowdark). */
+  sd: boolean;
+  /** Getroffene Figur (bzw. Bogen). */
+  tokenId: string;
+}
+
+/** Lässt sich der verlorene Zauber noch halten? Nicht, wenn neu konzentriert oder am Boden. */
+export function requireRefocus(ctx: ConditionCtx, charId: string): void {
+  const c = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
+  const down = c?.conditions.some((x) => x === 'unconscious' || x === 'dead');
+  if (!c || down || load(ctx)[charId]) throw new ActionError('rerollGone');
+}
+
+/** Konzentration hält nach dem neuen Wurf doch: melden. */
+export function announceRefocus(ctx: ConditionCtx, c: Character, { spell }: FocusNote): void {
+  ctx.post({
+    kind: 'system',
+    text: `${c.name}: Konzentration auf „${spell}“ hält doch.`,
+    i18n: { key: 'logConcHeld', params: { name: c.name, spell } },
+    roll: null,
+    hidden: false,
+    about: c.id,
+    characterName: null,
+    target: null,
+  });
 }
 
 /** Hält der Sprecher (noch) einen bereitgehaltenen Zauber per Konzentration? */

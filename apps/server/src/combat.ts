@@ -15,6 +15,7 @@ import {
   type Combat,
   type CombatEffect,
   type Combatant,
+  type Message,
   LAIR_INITIATIVE,
   leaderIn,
   placeFollowers,
@@ -35,6 +36,7 @@ import { tickDying } from './sdDying';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
+import { expireInitiative, lapseOffers, offerReroll } from './reroll';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
 import { maneuver, releaseAll } from './maneuver';
@@ -53,11 +55,17 @@ export interface CombatCtx {
   rooms: Rooms;
   conn: Conn;
   adv: AdventureRow;
-  post: (m: NewMessage, asGm?: boolean) => void;
+  post: (m: NewMessage, asGm?: boolean) => Message | undefined;
   /** Zugende: Zauberflächen auslösen; liefert den Kampfstand danach. */
   endTurnAreas: (combat: Combat) => Combat;
   /** Fällige Verstärkung setzen; liefert den Kampfstand danach. */
   reinforce: (combat: Combat, round: number) => Combat;
+}
+
+/** Gewürfelte Initiative am Protokolleintrag (für den Wiederwurf). */
+export interface InitiativeNote {
+  ids: string[];
+  total: number;
 }
 
 const INITIATIVE_FIELD = 'init';
@@ -385,7 +393,7 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
     const shown = unit.find((c) => !secret(c)) ?? first!;
     const roll = rollDice(initiativeExpression({ db: ctx.db, advId: ctx.adv.id }, first!), rng);
     for (const c of unit) next = patch(next, c.id, (x) => ({ ...x, initiative: roll.total }));
-    ctx.post({
+    const sent = ctx.post({
       kind: 'roll',
       text: 'Initiative',
       roll,
@@ -395,8 +403,31 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       who: { speaker: shown },
       target: null,
     });
+    // Läuft der Kampf schon, steht die Reihenfolge fest.
+    const sheetId = first!.characterId ?? first!.tokenId;
+    if (sheetId && !combat.active)
+      offerReroll({ db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id }, sent, sheetId, roll, {
+        initiative: { ids: unit.map((c) => c.id), total: roll.total },
+      });
   }
   return { ...next, combatants: sortCombatants(next.combatants) };
+}
+
+/** Initiative nachträglich geändert (Marke): nur vor dem Kampf und solange der alte Wert noch gilt. */
+export function resettleInitiative(
+  { db, rooms, advId }: Pick<ConditionCtx, 'db' | 'rooms' | 'advId'>,
+  combat: Combat,
+  note: InitiativeNote,
+  total: number,
+): void {
+  const ids = new Set(note.ids);
+  const unit = combat.combatants.filter((c) => ids.has(c.id));
+  if (combat.active || !unit.length || unit.some((c) => c.initiative !== note.total))
+    throw new ActionError('rerollGone');
+  const combatants = combat.combatants.map((c) =>
+    ids.has(c.id) ? { ...c, initiative: total } : c,
+  );
+  saveCombat(db, rooms, advId, { ...combat, combatants: sortCombatants(combatants) });
 }
 
 function requireRef(ctx: CombatCtx, table: 'tokens' | 'characters', id: string | null): void {
@@ -459,6 +490,11 @@ function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: nu
   save(ctx, next);
   announceExpired(ctx, next, expired);
   for (const c of acting) tickCasterBuffs(ctx, c);
+  // Verlorene Konzentration lässt sich nur bis zum nächsten eigenen Zug retten.
+  for (const c of acting) {
+    const as = c.characterId ?? c.tokenId;
+    if (as) lapseOffers(conditionCtx(ctx), ['focus'], casterKeyOf(conditionCtx(ctx), as));
+  }
   if (next.round > round) tickIdleAreas(ctx, next);
   // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
   const started = new Set(acting.map((c) => c.id));
@@ -476,6 +512,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const started: Combat = { ...combat, combatants, active: true, round: 0, currentId: null };
       const { combat: next, expired, acting } = advance(started);
       save(ctx, { ...next, round: 1 });
+      expireInitiative({ db: ctx.db, rooms: ctx.rooms }, ctx.adv.id);
       announceExpired(ctx, next, expired);
       for (const c of acting) tickCasterBuffs(ctx, c);
       return;

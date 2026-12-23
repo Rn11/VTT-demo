@@ -1,5 +1,9 @@
 import {
+  addBardic,
+  attackD20,
+  bardicDie,
   checkOutcome,
+  clearedBardic,
   damagedTargets,
   holdsLuck,
   luckOf,
@@ -8,15 +12,20 @@ import {
   type Character,
   type CheckOutcome,
   type CheckTarget,
+  type Combat,
   type Message,
+  type LuckUse,
   type RollResult,
   type Rng,
   type SaveTarget,
 } from '@vtt/shared';
-import { ActionError } from './actions';
+import { ActionError, type NewMessage } from './actions';
 import { reevaluateAttack, type AttackNote } from './attack';
+import { resettleInitiative, type InitiativeNote } from './combat';
+import { announceRefocus, requireRefocus, type FocusNote } from './concentration';
 import type { ConditionCtx } from './conditions';
 import type { Db } from './db';
+import { resettleDeath, type DeathNote } from './deathsave';
 import type { AttemptNote } from './attempt';
 import { resettleDoor } from './doors';
 import type { CastNote, recast } from './sdMagic';
@@ -25,17 +34,21 @@ import { shieldOffers, type ReactionCtx } from './reactions';
 import { getOne, parseJson, toCharacter, toMessage, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { RolledSaves } from './save';
+import { resettleClock } from './sdDying';
 import { visibleMessage, type Viewer } from './visibility';
 
 /**
  * Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll: Wer beim Würfeln eine
- * Marke hat, kann seinen letzten W20-Wurf (Angriff, Probe, Rettung, freier Wurf) neu würfeln
- * lassen. Was der Server dafür braucht, steht in `messages.reroll` je Bogen und verlässt ihn nie.
+ * Marke hat, kann seinen letzten W20-Wurf (Angriff, Probe, Rettung, Todesrettung, Konzentration,
+ * Initiative, freier Wurf) neu würfeln lassen. Wer Bardische Inspiration hält, addiert stattdessen
+ * deren Würfel; je Wurf geht nur eines von beiden. Was der Server dafür braucht, steht in `messages.reroll` je Bogen und verlässt ihn nie.
  */
 
 type Row = Record<string, unknown>;
 
 export interface RerollNote extends Partial<AttackNote> {
+  /** Was der Bogen beim Würfeln hielt; später Erhaltenes gilt nicht für diesen Wurf. */
+  held?: { luck: boolean; bardic: boolean };
   /** Zusatzwirkung des Angriffs, falls er erst jetzt trifft. */
   onHit?: AttackRider;
   /** Rettungswurf: Figur und Folgen des Ergebnisses. */
@@ -47,10 +60,18 @@ export interface RerollNote extends Partial<AttackNote> {
   cast?: CastNote;
   /** Stabilisieren (Shadowdark): Bogen des Sterbenden. */
   aid?: string;
+  /** Misslungener Todesrettungswurf (D&D 5e). */
+  death?: DeathNote;
+  /** Sterbeuhr (Shadowdark): Runden nach dem Wurf, 0 = tot. */
+  clock?: number;
+  /** Misslungener Konzentrationswurf; `undo` holt den Zauber zurück. */
+  focus?: FocusNote;
+  /** Initiative vor Kampfbeginn. */
+  initiative?: InitiativeNote;
 }
 export type RerollNotes = Record<string, RerollNote>;
 
-/** Spielerbogen mit Marke hinter Bogen- oder Figur-ID, sonst null. */
+/** Spielerbogen mit Marke oder Inspirationswürfel hinter Bogen- oder Figur-ID, sonst null. */
 export function luckHolder(
   { db, advId }: { db: Db; advId: string },
   id: string | null | undefined,
@@ -58,7 +79,7 @@ export function luckHolder(
   if (!id) return null;
   const sheetId = getOne(db, 'tokens', toToken, id, advId)?.characterId ?? id;
   const c = getOne(db, 'characters', toCharacter, sheetId, advId);
-  return c?.ownerPlayerId && holdsLuck(c) ? c : null;
+  return c?.ownerPlayerId && (holdsLuck(c) || bardicDie(c)) ? c : null;
 }
 
 /**
@@ -91,16 +112,48 @@ export function expireOffers(
   characterId: string,
   messageId: string,
 ): void {
+  dropNotes({ db, rooms }, advId, (id, sheetId) => id !== messageId && sheetId === characterId);
+}
+
+/** Gemerkte Würfe verfallen lassen, auf die `gone` zutrifft. */
+function dropNotes(
+  { db, rooms }: { db: Db; rooms: Rooms },
+  advId: string,
+  gone: (messageId: string, characterId: string, note: RerollNote) => boolean,
+): void {
   const rows = db
     .prepare('SELECT * FROM messages WHERE adventure_id = ? AND reroll IS NOT NULL')
     .all(advId) as Row[];
   for (const row of rows) {
-    const notes = notesOf(row['reroll']);
-    if (row['id'] === messageId || !Object.hasOwn(notes, characterId)) continue;
-    const reroll = saveNotes(db, String(row['id']), without(notes, characterId));
+    const id = String(row['id']);
+    const all = Object.entries(notesOf(row['reroll']));
+    const kept = all.filter(([sheetId, note]) => !gone(id, sheetId, note));
+    if (kept.length === all.length) continue;
+    const reroll = saveNotes(db, id, Object.fromEntries(kept));
     rooms.broadcastMessage(advId, withReroll(toMessage(row), reroll));
   }
 }
+
+/** Folgen, deren Lage sich ändern kann: Angebot verfällt dann. */
+type Lapsing = 'focus' | 'death' | 'clock';
+
+/** Angebote dieser Art verfallen lassen; ohne `characterId` die aller Bögen. */
+export const lapseOffers = (
+  ctx: { db: Db; rooms: Rooms; advId: string },
+  kinds: readonly Lapsing[],
+  characterId?: string,
+): void =>
+  dropNotes(
+    ctx,
+    ctx.advId,
+    (_id, sheetId, note) =>
+      (characterId === undefined || sheetId === characterId) &&
+      kinds.some((k) => note[k] !== undefined),
+  );
+
+/** Kampf beginnt: Die Reihenfolge steht, Initiative lässt sich nicht mehr ändern. */
+export const expireInitiative = (ctx: { db: Db; rooms: Rooms }, advId: string): void =>
+  dropNotes(ctx, advId, (_id, _sheetId, note) => !!note.initiative);
 
 /**
  * Wurf für den Wiederwurf merken; frühere Würfe des Bogens verfallen. Liefert alle Bögen, die an
@@ -116,18 +169,37 @@ export function noteReroll(
   expireOffers({ db, rooms }, advId, characterId, messageId);
   const own = db.prepare('SELECT reroll FROM messages WHERE id = ?').get(messageId) as
     Row | undefined;
-  return saveNotes(db, messageId, { ...notesOf(own?.['reroll']), [characterId]: note });
+  const c = getOne(db, 'characters', toCharacter, characterId, advId);
+  const held = { luck: !!c && holdsLuck(c), bardic: !!c && bardicDie(c) !== null };
+  return saveNotes(db, messageId, {
+    ...notesOf(own?.['reroll']),
+    [characterId]: { ...note, held },
+  });
+}
+
+/** Eigener W20-Wurf mit sofortiger Wirkung: merken und das Angebot verteilen. */
+export function offerReroll(
+  ctx: { db: Db; rooms: Rooms; advId: string },
+  m: Message | undefined,
+  /** Bogen- oder Figur-ID. */
+  as: string,
+  roll: RollResult | null | undefined,
+  note: RerollNote,
+): void {
+  const holder = luckHolder(ctx, as);
+  if (!m || !roll || attackD20(roll) === null || !holder || !ownerSees(holder, m)) return;
+  const reroll = noteReroll(ctx, ctx.advId, m.id, holder.id, note);
+  ctx.rooms.broadcastMessage(ctx.advId, { ...m, reroll });
 }
 
 export function withReroll({ reroll: _old, ...m }: Message, reroll: string[]): Message {
   return reroll.length ? { ...m, reroll } : m;
 }
 
-/** Werte eines Spielers ohne den Versuch, sich selbst eine Marke zu geben. */
+/** Werte eines Spielers ohne den Versuch, sich selbst Marke oder Inspirationswürfel zu geben. */
 export function withoutNewLuck(c: Character, sent: Character['values']): Character['values'] {
-  const kind = luckOf(c.templateId);
-  if (!kind || !sent[kind]) return sent;
-  return Object.fromEntries(Object.entries(sent).filter(([k]) => k !== kind));
+  const own = [luckOf(c.templateId), ...Object.keys(clearedBardic)];
+  return Object.fromEntries(Object.entries(sent).filter(([k, v]) => !v || !own.includes(k)));
 }
 
 /** Neue Marke im Protokoll melden. */
@@ -148,11 +220,11 @@ export function announceLuck(ctx: ConditionCtx, before: Character, after: Charac
   });
 }
 
-export interface LuckCtx {
-  db: Db;
-  rooms: Rooms;
-  advId: string;
+export interface LuckCtx extends ConditionCtx {
   viewer: Viewer;
+  combat: Combat;
+  /** TP des Bogens an seine Figuren weitergeben. */
+  sync: (charId: string) => void;
   reactions: () => ReactionCtx;
   /** Protokollierten Schaden zurücknehmen. */
   undoDamage: (messageId: string) => void;
@@ -174,6 +246,8 @@ const gone = (): never => {
 interface RollRequest {
   messageId: string;
   characterId: string;
+  /** Bardische Inspiration addieren statt neu würfeln. */
+  bardic?: boolean | undefined;
 }
 
 /** Wurf mit Angebot für diesen Bogen laden: sichtbar, eigener Bogen, noch offen. */
@@ -195,7 +269,7 @@ export function openOffer(
   return { msg, sheet, notes, note: Object.hasOwn(notes, sheet.id) ? notes[sheet.id]! : null };
 }
 
-/** Marke einsetzen: W20 neu würfeln und Angriff, Probe oder Rettung neu bewerten. */
+/** Marke bzw. Inspirationswürfel einsetzen und den Wurf neu bewerten. */
 export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
   const { db } = ctx;
   const offer = openOffer(ctx, req);
@@ -203,25 +277,43 @@ export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
   const note = offer.note ?? gone();
   // Per Gegenzauber unterbrochen: da gibt es nichts mehr zu treffen.
   if (msg.reactions?.countered?.ok) gone();
-  const kind = luckOf(sheet.templateId);
-  if (!kind || !holdsLuck(sheet)) throw new ActionError('luckNone');
+  const change = changeWith(sheet, !!req.bardic, rng);
+  if (!change) throw new ActionError('luckNone');
+  if (note.held && !note.held[req.bardic ? 'bardic' : 'luck']) throw new ActionError('rerollLate');
   const again = (roll: RollResult | null | undefined): RollResult =>
-    (roll && rerollD20(roll, kind, rng)) ?? gone();
+    (roll && change.apply(roll)) ?? gone();
   const open = withReroll(msg, Object.keys(without(notes, sheet.id)));
   const done = () => {
     saveNotes(db, msg.id, without(notes, sheet.id));
-    payLuck(ctx, sheet.id, kind);
+    payLuck(ctx, sheet.id, change.use);
   };
   if (msg.check) rerollCheck(ctx, open, sheet.id, note, again, done);
+  else if (note.focus) rerollFocus(ctx, open, sheet, note.focus, note.undo, again, done);
+  else if (note.death || note.clock !== undefined || note.initiative)
+    rerollLine(ctx, open, sheet.id, note, again, done);
   else if (note.tokenId) rerollSave(ctx, open, note.tokenId, note.undo, again, done);
   else rerollRoll(ctx, open, note, again, done, rng);
 }
 
+/** Womit der Bogen den Wurf ändert; null = hält nichts Passendes. */
+function changeWith(
+  c: Character,
+  bardic: boolean,
+  rng: Rng,
+): { use: LuckUse; apply: (roll: RollResult) => RollResult | null } | null {
+  if (bardic) {
+    const die = bardicDie(c);
+    return die && { use: 'bardic', apply: (roll) => addBardic(roll, die, rng) };
+  }
+  const kind = holdsLuck(c) ? luckOf(c.templateId) : null;
+  return kind && { use: kind, apply: (roll) => rerollD20(roll, kind, rng) };
+}
+
 /** Marke abbuchen (Bogen frisch gelesen: Zurückgenommenes kann ihn geändert haben). */
-function payLuck({ db, rooms, advId }: LuckCtx, id: string, kind: string): void {
+function payLuck({ db, rooms, advId }: LuckCtx, id: string, use: LuckUse): void {
   const c = getOne(db, 'characters', toCharacter, id, advId);
   if (!c) return;
-  const values = { ...c.values, [kind]: false };
+  const values = { ...c.values, ...(use === 'bardic' ? clearedBardic : { [use]: false }) };
   db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), id);
   rooms.broadcastEntity(advId, 'character', { ...c, values });
 }
@@ -254,6 +346,65 @@ function rerollCheck(
   done();
   rooms.broadcastMessage(advId, { ...msg, check: next });
   spell?.apply(msg.id);
+}
+
+type Line = Pick<NewMessage, 'text' | 'i18n'>;
+
+/** Neuen Wurf (und Text) am Eintrag speichern, Marke abbuchen, verteilen. */
+function finishLine(
+  { db, rooms, advId }: LuckCtx,
+  msg: Message,
+  roll: RollResult,
+  line: Line | null,
+  done: () => void,
+): void {
+  const next = { ...msg, roll, ...line };
+  db.prepare('UPDATE messages SET roll = ?, text = ?, i18n = ? WHERE id = ?').run(
+    JSON.stringify(roll),
+    next.text,
+    next.i18n ? JSON.stringify(next.i18n) : null,
+    msg.id,
+  );
+  done();
+  rooms.broadcastMessage(advId, next);
+}
+
+/** Todesrettung, Sterbeuhr oder Initiative: Wurf mit eigener Protokollzeile. */
+function rerollLine(
+  ctx: LuckCtx,
+  msg: Message,
+  characterId: string,
+  { death, clock, initiative }: RerollNote,
+  again: Again,
+  done: () => void,
+): void {
+  const roll = again(msg.roll);
+  let line: Line | null = null;
+  if (death) line = resettleDeath(ctx, characterId, death, roll, ctx.sync);
+  else if (clock !== undefined) line = resettleClock(ctx, characterId, clock, roll.total);
+  else if (initiative) resettleInitiative(ctx, ctx.combat, initiative, roll.total);
+  finishLine(ctx, msg, roll, line, done);
+}
+
+/** Konzentration: Gelingt der neue Wurf, kommt der Zauber samt Wirkungen zurück. */
+function rerollFocus(
+  ctx: LuckCtx,
+  msg: Message,
+  sheet: Character,
+  focus: FocusNote,
+  undo: HpUndo | undefined,
+  again: Again,
+  done: () => void,
+): void {
+  requireRefocus(ctx, sheet.id);
+  if (!undo || !ctx.canRevert(undo, focus.tokenId)) return gone();
+  const roll = again(msg.roll);
+  const held = roll.total >= focus.dc;
+  if (held) ctx.revert(undo, focus.tokenId);
+  const key = focus.sd ? 'logFocusOk' : 'logConcSaveOk';
+  const i18n = held && msg.i18n ? { ...msg.i18n, key } : msg.i18n;
+  finishLine(ctx, msg, roll, { text: msg.text, i18n }, done);
+  if (held) announceRefocus(ctx, sheet, focus);
 }
 
 /** Offene (nicht zurückgenommene) Schadenseinträge dieses Wurfs (an der Figur bzw. an allen). */
