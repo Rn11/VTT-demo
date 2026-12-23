@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './test';
 import { gmSocket } from './gm-socket';
 import { loginGm } from './gm-login';
-import { coveredTools } from './covered-tools';
+import { coveredTools, overlapping } from './covered-tools';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Handy: Das Feld der gewählten Figur
@@ -156,11 +156,26 @@ test('Feld der gewählten Figur lässt am Handy die Karte frei', async ({ browse
   };
   await act({ type: 'combat.add', entries: [boss] }, (m) => m.type === 'combat');
   await expect(gm.getByTestId('legendary')).toBeVisible();
+  // Mit Stockwerken: Gegnerzug, legendäre Aktionen, Stockwerke und Werkzeuge liegen nebeneinander.
+  const floor = { type: 'floor.add', sceneId, where: 'above', name: 'Galerie' };
+  await act(floor, (m) => m.type === 'upsert' && m.kind === 'scene');
+  await expect(gm.getByTestId('floor-bar')).toBeVisible();
+  await expect(gm.locator('.monster-turn')).toBeVisible();
   const macros = gm.getByRole('button', { name: 'Makroleiste', exact: true });
   for (const state of ['offen', 'zu']) {
     for (const phone of PHONES) {
       await gm.setViewportSize(phone);
       await gm.screenshot({ path: `test-results/handyfigur-${phone.width}-drache-${state}.png` });
+      expect(
+        await overlapping(gm, [
+          '.initiative-bar',
+          '.monster-turn',
+          '.legendary-bar',
+          '.floor-bar',
+          '.clocks-bar',
+          '.map-rail',
+        ]),
+      ).toEqual([]);
       expect(await coveredTools(gm)).toEqual([]);
       await toggle.click({ trial: true });
       const [bar, box] = await Promise.all([

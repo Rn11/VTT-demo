@@ -83,6 +83,7 @@ const fits = (size: number, count: number, space: number): boolean =>
 export class MonsterPicker {
   private readonly pool: Candidate[];
   private readonly theme: CreatureKind | null;
+  private readonly used = new Set<string>();
 
   constructor(
     entries: readonly CompendiumEntry[],
@@ -106,11 +107,23 @@ export class MonsterPicker {
     );
   }
 
-  /** Leicht bis mittel, im letzten Raum schwer; null, wenn es keine Monster gibt. */
+  /**
+   * Leicht bis mittel, im letzten Raum schwer; null, wenn es keine Monster gibt. Was schon in einem
+   * anderen Raum haust, kommt erst wieder, wenn nichts Neues passt.
+   */
   pick(need: RoomNeed): Groups | null {
     const themed = this.pool.filter((c) => c.kind === this.theme);
     const first = this.theme && this.dice.chance(need.boss ? 1 : THEME_CHANCE) ? themed : this.pool;
-    return this.search(first, need) ?? this.search(this.pool, need) ?? this.weakest(need);
+    const fresh = (from: readonly Candidate[]) => from.filter((c) => !this.used.has(c.entry.id));
+    const found =
+      this.search(fresh(first), need) ??
+      // Beim Endgegner geht die Art des Verlieses vor.
+      (need.boss ? null : this.search(fresh(this.pool), need)) ??
+      this.search(first, need) ??
+      this.search(this.pool, need) ??
+      this.weakest(need);
+    found?.forEach((g) => this.used.add(g.entryId));
+    return found;
   }
 
   private search(from: readonly Candidate[], need: RoomNeed): Groups | null {
