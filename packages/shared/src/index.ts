@@ -34,6 +34,8 @@ export * from './ledges';
 export * from './doors';
 export * from './regions';
 export * from './rights';
+export * from './hand-schema';
+export * from './hand';
 export * from './pause';
 export * from './pins';
 export * from './loot';

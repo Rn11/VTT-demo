@@ -1,6 +1,6 @@
 # Würfeln
 
-Gewürfelt wird im Reiter **Protokoll**. Alle Würfe werden **auf dem Server** ausgewürfelt, nie im Browser. Der Client schickt nur den Ausdruck.
+Gewürfelt wird im Reiter **Protokoll**. Alle Würfe werden **auf dem Server** ausgewürfelt, nie im Browser. Der Client schickt nur den Ausdruck. Ausnahme: [echte Würfel](#echte-würfel), wenn die Spielleitung sie freigibt.
 
 ## Würfel-Syntax
 
@@ -42,6 +42,18 @@ Grenzen:
 - höchstens 100 Zusatzwürfel durch Explodieren je Wurf
 
 Bei ungültigen Ausdrücken meldet der Server „Würfelausdruck: …“ mit dem Grund.
+
+## Echte Würfel
+
+Wer am Tisch selbst würfelt, trägt die Augen ein. Die Spielleitung schaltet das unter **Spieler → Rechte der Spieler → Echte Würfel** für die Gruppe ein oder unter **Eigene Rechte** nur für einzelne; Vorgabe ist aus.
+
+- Danach fragt jeder eigene Wurf nach den Augen: ein Feld je Würfel. **Eintragen** gilt, **Server würfelt** überlässt den Wurf dem Server, **Abbrechen** verwirft ihn, ohne Aktion, Zauberplatz oder Munition zu verbrauchen.
+- Der Server prüft Anzahl und Bereich und rechnet Bonus, Vorteil, Treffer und Folgen wie sonst. Das Protokoll zeigt **✋ von Hand**, für alle sichtbar.
+- **Angriff:** Schaden gleich mitwürfeln, er zählt nur bei einem Treffer. So verrät die Frage nicht, ob der Angriff trifft. Bei einer natürlichen 20 erscheinen die zusätzlichen Schadenswürfel.
+- Wiederwurf (`r1`) und Explodieren (`!`) decken das nächste Feld auf, sobald es nötig ist.
+- W100: `00` zählt als 100. Mit Bonus- oder Strafwürfel (Call of Cthulhu) gibt es ein Feld für die Einer und je eines für die Zehner.
+- Gilt für freie Würfe, Proben, Angriffe, Schaden, Zauberschaden, Heilung, Rettungswürfe, Initiative, Todesrettung, Sterbeuhr, Zauberproben, Erste Hilfe und in Mörk Borg für Angriff und Abwehr. Mehrere eigene Figuren fragen nacheinander.
+- Weiter vom Server: Würfe der Spielleitung, **verdeckte Proben** (sonst wüsstest du das Ergebnis), alles mit mehr als 40 Würfeln, Folgewürfe (Stabilitätsverlust, Mal des Jägers, kritisch gegen Gelähmte, Niederstrecken, Wiederwurf mit Inspiration), angesagte Angriffe in Call of Cthulhu und Delta Green, Packen, Verstecken, Schlösser und Fallen.
 
 ## Offen oder verdeckt
 

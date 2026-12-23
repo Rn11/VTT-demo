@@ -54,7 +54,10 @@ export function rerollD20(roll: RollResult, kind: LuckKind, rng: Rng): RollResul
     : [...old.rolls, ...fresh.rolls.map((d) => ({ value: d.value, kept: false }))];
   const next: RolledDiceTerm = { ...old, rolls, subtotal: (useFresh ? fresh : old).subtotal };
   const terms = roll.terms.map((t) => (t === old ? next : t));
-  return { ...roll, terms, total: sumTerms(terms), luck: kind };
+  // Den geltenden W20 warf jetzt der Server.
+  const { hand, ...rest } = roll;
+  const kept = hand && !useFresh ? { hand } : {};
+  return { ...rest, ...kept, terms, total: sumTerms(terms), luck: kind };
 }
 
 /** Nachträglicher Nachteil (Kampfstil „Schutz“): mit Vorteil gilt der erste W20, sonst der niedrigere von zweien. */

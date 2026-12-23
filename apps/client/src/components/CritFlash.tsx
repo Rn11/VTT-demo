@@ -3,7 +3,7 @@ import { useGame } from '../lib/store';
 import { useMotion } from '../lib/motion';
 import { AFTER_DICE_MS, rollDrama, type RollDrama } from '../lib/rollDrama';
 import { t } from '../i18n';
-import { useDice3D } from './Dice3D';
+import { rollsOnScreen, useDice3D } from './Dice3D';
 
 /** So lange ist der Effekt zu sehen (ms, passend zur CSS-Animation). */
 const SHOW_MS = 1800;
@@ -29,7 +29,10 @@ export function CritFlash() {
       const kind = rollDrama(m);
       if (!kind) return;
       const n = Date.now();
-      later(() => setFlash({ kind, n }), useDice3D.getState().on ? AFTER_DICE_MS : 0);
+      later(
+        () => setFlash({ kind, n }),
+        useDice3D.getState().on && rollsOnScreen(m) ? AFTER_DICE_MS : 0,
+      );
       later(() => setFlash((f) => (f?.n === n ? null : f)), SHOW_MS + AFTER_DICE_MS);
     });
     return () => {

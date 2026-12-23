@@ -1,3 +1,4 @@
+import { HandAsk, handSteps, throwDice, type Hand } from './handDice';
 import { withHistory } from './history';
 import { settleDaylight } from './daylight';
 import { handleCrawl, type CrawlMessage } from './crawl';
@@ -59,7 +60,6 @@ import {
   saveDamage,
   TOKEN_HP_MAX,
   parseDice,
-  rollDice,
   EMPTY_FOG,
   FOG_MAX_SHAPES,
   fullRect,
@@ -990,6 +990,17 @@ function turnResumed(db: Db, advId: string): boolean {
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   if (conn.viewer.role === 'player' && conn.viewer.preview)
     throw new ActionError('previewReadOnly');
+  for (const step of handSteps(db, conn, msg)) {
+    try {
+      performAction(db, rooms, conn, step.msg, step.hand);
+    } catch (err) {
+      if (!(err instanceof HandAsk)) throw err;
+      rooms.send(conn, err.ask);
+    }
+  }
+}
+
+function performAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage, hand?: Hand): void {
   if (msg.type === 'plan.run') {
     const ctx = { db, rooms, advId: conn.adventureId, viewer: conn.viewer };
     runStep(ctx, msg, (m) => handleAction(db, rooms, conn, m));
@@ -1010,7 +1021,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   };
   followRenames({ db, rooms, advId, viewer: conn.viewer }, msg, () =>
     withHistory(db, rooms, conn, msg, () => {
-      runAction(db, rooms, conn, msg);
+      runAction(db, rooms, conn, msg, undefined, hand ? { hand } : {});
       falls.push(...drop());
     }),
   );
@@ -1138,6 +1149,7 @@ function runAction(
         }
       : { ...stored, activeSceneId: gmSceneOf(db, rooms, stored, msg) };
   const isGm = conn.viewer.role === 'gm';
+  const { hand } = extras;
   if (conn.viewer.role === 'player') {
     checkPlayerRights(db, adv, conn.viewer, msg);
     checkPause(db, rooms, conn, adv, msg);
@@ -1230,6 +1242,7 @@ function runAction(
     activeSceneId: adv.activeSceneId,
     paused: adv.paused,
     rng: serverRng,
+    hand,
     post: (m) => addMessage(ctx, m),
     speaker: (as) => speakerName(ctx, as),
     planAction,
@@ -1385,7 +1398,9 @@ function runAction(
     if (plan.casts.length > 1)
       plan.casts.forEach((x) => x.msg.type === 'dice.roll' && tryAttack(x.msg));
     plan.casts.forEach((x, i) => {
-      runAction(db, rooms, conn, x.msg, groupScene, x.extras);
+      // Zwei Würfe auf einmal (Zwillingszauber) wirft der Server.
+      const own = plan.casts.length === 1 && extras.hand ? { hand: extras.hand } : {};
+      runAction(db, rooms, conn, x.msg, groupScene, { ...x.extras, ...own });
       if (i === 0) plan.pay();
     });
   };
@@ -1403,6 +1418,7 @@ function runAction(
     handleCombat(
       {
         ...ctx,
+        hand,
         post: (m, asGm) => addMessage(ctx, m, asGm),
         endTurnAreas: (combat) => endTurnAreas(ctx, combat),
         pushed: ({ sceneId, tokenId, from }) => {
@@ -3001,11 +3017,12 @@ function runAction(
               msg.as,
               { ...msg.attack, label: msg.label },
               rng,
+              hand,
             )
           : {
               roll: percent
-                ? { ...rollDice(percent.expression, rng), percent: percent.mark }
-                : rollDice(plainExpression(msg), rng),
+                ? { ...throwDice(hand, percent.expression, rng), percent: percent.mark }
+                : throwDice(hand, plainExpression(msg), rng),
               attack: null,
               used: null,
               autoCrit: false,
@@ -3082,6 +3099,7 @@ function runAction(
           saveCtx,
           { ...msg, ...(hampered ? { hampered } : {}), ...(spared ? { spared } : {}) },
           rng,
+          hand,
         );
         const { roll } = cast;
         const offer = roll && empowerOffer(cc, msg.as, msg.label, adv.combat);
@@ -3322,10 +3340,10 @@ function runAction(
         return;
       }
       if (c.templateId === SHADOWDARK_TEMPLATE) {
-        passDyingRound(conditionCtxOf(ctx), c, ctx.adv.combat, serverRng);
+        passDyingRound(conditionCtxOf(ctx), c, ctx.adv.combat, serverRng, hand);
         return;
       }
-      rollDeathSave(conditionCtxOf(ctx), c, serverRng, (id) => syncTokensFromSheet(id));
+      rollDeathSave(conditionCtxOf(ctx), c, serverRng, (id) => syncTokensFromSheet(id), hand);
       return;
     }
     case 'death.stabilize': {
@@ -3338,6 +3356,7 @@ function runAction(
           viewer: conn.viewer,
           activeSceneId: adv.activeSceneId,
           rng: serverRng,
+          hand,
           post: (m) => addMessage(ctx, m),
           planAction,
           noteFailure: (m, id, aid) => noteFailedCheck(m, id, { aid }),
@@ -3354,6 +3373,7 @@ function runAction(
           viewer: conn.viewer,
           combat: ctx.adv.combat,
           rng: serverRng,
+          hand,
           planAction,
           spendItem: (id, item) => spendForRoll(usesCtx, id, { item }),
           percentRolled: (m, id, roll, target, treatment) => {
@@ -3392,7 +3412,7 @@ function runAction(
       const rng = (sides: number) => randomInt(1, sides + 1);
       const checkCtx = { db, rooms, advId, viewer: conn.viewer };
       const mode = msg.advantage ?? 'normal';
-      const updated = rollChecks(checkCtx, msg.messageId, msg.characterIds, mode, rng);
+      const updated = rollChecks(checkCtx, msg.messageId, msg.characterIds, mode, rng, hand);
       if (!updated) return;
       const { message, rolled } = updated;
       // Verdeckte Probe: Wer nicht weiß, wie es ausging, würfelt auch nicht neu.
@@ -3458,7 +3478,7 @@ function runAction(
       for (const list of [...(rest.length ? [rest] : []), ...single.map((x) => [x])]) {
         const holder = list.length === 1 ? holderOf(list[0]!) : null;
         const before = holder && hpSnapshot(db, advId);
-        const updated = rollSaves(saveCtx(), msg.messageId, list, rng);
+        const updated = rollSaves(saveCtx(), msg.messageId, list, rng, hand);
         if (!updated) continue;
         const [target] = updated.rolled;
         if (!holder || !before || !target || target.secret || !ownerSees(holder, updated.message)) {
@@ -3517,6 +3537,7 @@ function runAction(
         },
         post: (m) => addMessage(ctx, m),
         rng: serverRng,
+        hand,
       };
       switch (msg.type) {
         case 'mb.attack':

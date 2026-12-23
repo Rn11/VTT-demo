@@ -7,6 +7,7 @@ import { useTableSession } from '../lib/tableSession';
 import { t } from '../i18n';
 import { Sheet } from '../components/CharactersPanel';
 import { Errors } from '../components/Errors';
+import { HandDiceDialog } from '../components/HandDice';
 import { HandoutView } from '../components/HandoutsPanel';
 import { LogPanel } from '../components/LogPanel';
 import { RulesDialog } from '../components/RulesDialog';
@@ -84,6 +85,7 @@ export function PopoutPage({ adventureId, target }: { adventureId: string; targe
       )}
       <RulesDialog />
       <TableNotes />
+      <HandDiceDialog />
       <Errors />
     </div>
   );

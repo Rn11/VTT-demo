@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, STANCES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
@@ -509,6 +510,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     meta: metaSchema.optional(),
     /** Bereitgehaltene Aktion auslösen (kostet die Reaktion; Platz schon verbraucht). */
     readied: z.boolean().optional(),
+    ...handShape,
   }),
 
   /** Zauber mit Rettungswurf: Schaden einmal würfeln, Ziele würfeln danach ihre Rettung. */
@@ -534,6 +536,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     meta: metaSchema.optional(),
     /** Dauerwirkung bei misslungener Rettung (Verderben, Verlangsamen). */
     buff: z.enum(BUFF_KEYS).optional(),
+    ...handShape,
   }),
   /** Zauber mit Dauerwirkung ohne Rettungswurf (Segnen, Hast …): wirkt sofort auf die Ziele. */
   z.object({
@@ -616,6 +619,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     type: z.literal('save.roll'),
     messageId: id,
     tokenIds: z.array(id).min(1).max(SAVE_MAX_TARGETS),
+    ...handShape,
   }),
 
   /** SL fordert eine Probe von Charakteren an (Feld des Bogens, optional SG). */
@@ -645,6 +649,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     messageId: id,
     characterIds: z.array(id).min(1).max(CHECK_MAX_TARGETS),
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+    ...handShape,
   }),
 
   /**
@@ -684,7 +689,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
 
   /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
-  z.object({ type: z.literal('death.save'), as: id }),
+  z.object({ type: z.literal('death.save'), as: id, ...handShape }),
   ...sdMessages,
   ...mbMessages,
 

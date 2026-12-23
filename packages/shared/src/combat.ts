@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { handShape } from './hand-schema';
 import type { Condition } from './types';
 import type { SaveAbility } from './save';
 import { ECONOMY_SLOTS, type ActionUse } from './economy';
@@ -151,7 +152,11 @@ export const combatMessages = [
   }),
   z.object({ type: z.literal('combat.remove'), id }),
   /** Initiative würfeln; Spieler nur für eigene Einträge. */
-  z.object({ type: z.literal('combat.roll'), ids: z.array(id).min(1).max(MAX_COMBATANTS) }),
+  z.object({
+    type: z.literal('combat.roll'),
+    ids: z.array(id).min(1).max(MAX_COMBATANTS),
+    ...handShape,
+  }),
   /** Zug weitergeben; Spieler nur, wenn ihr eigener Eintrag dran ist. */
   z.object({ type: z.literal('combat.next') }),
   z.object({ type: z.literal('combat.prev') }),

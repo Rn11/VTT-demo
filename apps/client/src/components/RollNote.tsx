@@ -8,7 +8,7 @@ import { defendedByMe, newOwnRoll, shotSeries, waitsForDefense } from '../lib/ow
 import { AFTER_DICE_MS, rollDrama } from '../lib/rollDrama';
 import { useGame } from '../lib/store';
 import { damageSum, OUTCOME } from './AttackLog';
-import { useDice3D } from './Dice3D';
+import { rollsOnScreen, useDice3D } from './Dice3D';
 import { DefenseLevel, DuelLevel } from './DuelLog';
 import { SUCCESS_LEVEL } from './PercentRoll';
 
@@ -166,7 +166,7 @@ export function RollNote() {
       if (!own) return;
       clearTimeout(timer);
       setId(null);
-      const dice = useDice3D.getState().on && own.roll?.terms.some((x) => x.type === 'dice');
+      const dice = useDice3D.getState().on && rollsOnScreen(own);
       timer = setTimeout(
         () => {
           if (inSight(own.id)) return;

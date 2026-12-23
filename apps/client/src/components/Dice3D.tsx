@@ -233,7 +233,12 @@ function afterPaint(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
 
+/** Echte Würfel lagen schon auf dem Tisch: keine Animation. */
+export const rollsOnScreen = (m: Message): boolean =>
+  !!m.roll && !m.roll.hand && m.roll.terms.some((x) => x.type === 'dice');
+
 function diceOf(m: Message) {
+  if (!rollsOnScreen(m)) return [];
   return (m.roll?.terms ?? []).flatMap((term) =>
     term.type === 'dice'
       ? term.rolls.filter((r) => r.kept).map((r) => ({ sides: term.sides, value: r.value }))

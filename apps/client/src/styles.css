@@ -1604,6 +1604,32 @@ button.clock-face {
   font-size: 0.8rem;
   white-space: nowrap;
 }
+.hand-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hand-die {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 84px;
+}
+.hand-sides {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.hand-die input {
+  width: 100%;
+  min-height: 44px;
+  font-size: 1.1rem;
+  text-align: center;
+}
+.hand-die input[aria-invalid='true'] {
+  outline: 2px solid var(--crimson);
+}
 .party-luck {
   align-self: flex-start;
 }

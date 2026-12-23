@@ -45,6 +45,7 @@ import {
   type Scene,
   type Token,
 } from '@vtt/shared';
+import type { Hand } from './handDice';
 import { ActionError, type NewMessage } from './actions';
 import { HELPLESS, attacker, distance, targetCovers } from './attack';
 import type { Db } from './db';
@@ -85,6 +86,7 @@ export interface DuelCtx {
   reveal: (as: string) => void;
   post: (m: NewMessage) => Message;
   rng: Rng;
+  hand?: Hand | undefined;
 }
 
 type Msg<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
