@@ -13,6 +13,8 @@ import { TokenExtras } from './TokenExtras';
 import { FloorSettings } from './Floors';
 import { floorLabel } from '../lib/floors';
 import { LibraryPicker } from './LibraryPicker';
+import { useAssetFilter } from './AssetFilter';
+import { StorageButton } from './StorageDialog';
 import {
   AnimatedBadge,
   HANDOUT_ACCEPT,
@@ -443,6 +445,7 @@ function TokenForm({ token }: { token?: Token }) {
 
 function Images() {
   const images = [...useAssets('image'), ...useAssets('pdf')];
+  const { shown, bar } = useAssetFilter(images);
   const adventureId = useGame((s) => s.adventure?.id);
   return (
     <Section
@@ -450,9 +453,11 @@ function Images() {
       actions={<UploadButton accept={HANDOUT_ACCEPT} label={t('upload')} />}
     >
       <LibraryPicker kinds={['image', 'pdf']} />
+      <StorageButton />
+      {bar}
       {images.length === 0 && <p className="empty">{t('noImages')}</p>}
       <ul className="image-grid">
-        {images.map((a) => (
+        {shown.map((a) => (
           <li key={a.id} title={a.name}>
             <img src={assetUrl(a.id, true)} alt={a.name} />
             <AnimatedBadge id={a.id} />

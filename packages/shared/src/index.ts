@@ -105,3 +105,4 @@ export * from './grid';
 export * from './creature-kind';
 export * from './knowledge';
 export * from './refs';
+export * from './library';

@@ -28,6 +28,9 @@ import {
   removeSceneAudioAsset,
   PDF_MIME,
   pdfPage,
+  assetUpdateSchema,
+  cleanupSchema,
+  type StorageTotals,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -97,6 +100,7 @@ import {
   uploadsDir,
 } from './assets';
 import { pdfAnswer, savePdfPage } from './pdf';
+import { adventureSize, cleanupAssets, storageReport } from './storage';
 import { copyAdventure } from './adventureCopy';
 import { CHARACTER_FILE_MAX_BYTES, characterFile, importCharacter } from './characterFile';
 import { exportAdventure, importAdventure } from './exporter';
@@ -215,6 +219,7 @@ export async function buildApp(config: Config) {
     fogMap: new RateLimiter(120, 60_000),
     log: new RateLimiter(10, 60_000),
     stats: new RateLimiter(30, 60_000),
+    storage: new RateLimiter(60, 60_000),
     /** Einziger Upload der Spieler, je Teilnehmer. */
     portrait: new RateLimiter(10, 60_000),
     characterFile: new RateLimiter(30, 60_000),
@@ -882,6 +887,54 @@ export async function buildApp(config: Config) {
     const { ctx, character } = sheetAccess(req, limits.portrait);
     removePortrait(ctx, character);
     return { ok: true };
+  });
+
+  /* ---------- Speicherübersicht, Namen und Schlagworte (storage.ts) ---------- */
+
+  app.get('/api/storage', async (req) => {
+    const gm = requireGm(req);
+    enforce(limits.storage, clientKey(req));
+    const rows = db.prepare('SELECT id FROM adventures WHERE gm_id = ?').all(gm.id) as {
+      id: string;
+    }[];
+    const sizes: StorageTotals['sizes'] = {};
+    for (const { id } of rows) sizes[id] = await adventureSize(config.dataDir, id);
+    return { sizes } satisfies StorageTotals;
+  });
+
+  app.get('/api/adventures/:id/storage', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    enforce(limits.storage, clientKey(req));
+    return storageReport({ db, rooms, advId: id });
+  });
+
+  app.post('/api/adventures/:id/storage/cleanup', async (req) => {
+    const { id } = parse(idParam, req.params);
+    ledAdventure(req, id);
+    enforce(limits.storage, clientKey(req));
+    const { ids } = parse(cleanupSchema, req.body);
+    return cleanupAssets({ db, rooms, advId: id }, ids);
+  });
+
+  app.patch('/api/adventures/:id/assets/:assetId', async (req) => {
+    const { id, assetId } = parse(
+      z.object({ id: z.string().max(64), assetId: z.string().max(64) }),
+      req.params,
+    );
+    ledAdventure(req, id);
+    const body = parse(assetUpdateSchema, req.body);
+    const row = getAssetRow(db, assetId);
+    if (!row || row.adventureId !== id) fail(404, 'notFound', { what: 'file' });
+    db.prepare('UPDATE assets SET name = ?, tags = ? WHERE id = ?').run(
+      body.name,
+      JSON.stringify(body.tags),
+      assetId,
+    );
+    const asset = publicAsset({ ...row, ...body });
+    // Nur an Empfänger, die Dateien sehen: Spieler erführen sonst die ID.
+    rooms.broadcastCreated(id, 'asset', asset);
+    return { asset };
   });
 
   app.delete('/api/adventures/:id/assets/:assetId', async (req) => {

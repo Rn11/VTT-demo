@@ -4,6 +4,7 @@ import { api, assetUrl } from '../lib/api';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { Icon } from './Icon';
+import { useAssetFilter } from './AssetFilter';
 import { AnimatedBadge } from './ui';
 
 type LoadState = 'idle' | 'loading' | 'error';
@@ -16,6 +17,7 @@ export function LibraryPicker({ kinds }: { kinds: readonly AssetKind[] }) {
   const [state, setState] = useState<LoadState>('idle');
   const [taken, setTaken] = useState<string[]>([]);
 
+  const { shown, bar } = useAssetFilter(items ?? []);
   const pictures = !kinds.includes('audio');
 
   const load = () => {
@@ -50,7 +52,7 @@ export function LibraryPicker({ kinds }: { kinds: readonly AssetKind[] }) {
   }
 
   const groups = new Map<string, LibraryAsset[]>();
-  for (const a of items) groups.set(a.adventureName, [...(groups.get(a.adventureName) ?? []), a]);
+  for (const a of shown) groups.set(a.adventureName, [...(groups.get(a.adventureName) ?? []), a]);
 
   return (
     <div className="library" data-testid="library">
@@ -69,6 +71,7 @@ export function LibraryPicker({ kinds }: { kinds: readonly AssetKind[] }) {
       </div>
       {state === 'error' && <p className="error-text">{t('error')}</p>}
       {items.length === 0 && <p className="empty">{t('libraryEmpty')}</p>}
+      {bar}
       {[...groups].map(([name, list]) => (
         <div key={name}>
           <div className="muted small">{name}</div>

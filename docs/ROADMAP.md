@@ -574,8 +574,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Beutefenster. Offen: NSC als Bogen anlegen, Waffen- und Zauberwerte in Beutetabellen.
 153. **[+] Sitzung vorbereiten:** Ablaufplan der SL aus Schritten (Szene, Begegnung, Handout, Tabelle, Notiz), jeder Schritt mit einem
      Klick startbar und abhakbar; Aufgabenliste (Quests) für die Spieler. Nach #145. (D&D Beyond DM Prep) `LI`
-154. **[+] Speicherübersicht:** Größe je Abenteuer, unbenutzte Dateien finden und löschen, Bilder umbenennen, Schlagworte in der
+154. ✓ **[+] Speicherübersicht:** Größe je Abenteuer, unbenutzte Dateien finden und löschen, Bilder umbenennen, Schlagworte in der
      Bibliothek. (Owlbear Storage Saver) `BI`
+     Umgesetzt: „Dateien und Speicher“ in den Reitern Szene und Musik, Größe je Abenteuer auf der Startseite, Suche nach Name und
+     Schlagwort auch in „Aus anderen Abenteuern“. Offen: Schlagworte für mehrere Dateien auf einmal, Suche in der Bildauswahl.
 155. **[+] Zufallsverlies mit Inhalt:** Größe, Raumzahl und Stufe wählen; Baukasten legt Räume, Türen, Geheimtüren, Fallen, Beute und
      Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
 156. **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
