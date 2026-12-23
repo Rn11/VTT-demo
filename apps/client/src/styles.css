@@ -2504,6 +2504,13 @@ select.slot-pick {
   width: 9.5rem;
   max-width: 55%;
 }
+/* Mit offenen Tabellen höher als die Karte: im Feld scrollen (Handy: siehe .map-flyout unten). */
+@media (min-width: 701px) {
+  .map-flyout:has(.travel-field) {
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+  }
+}
 .terrain-swatch {
   flex: none;
   width: 14px;
@@ -3203,7 +3210,7 @@ button {
   }
   /* Im Kampf breiter, damit die Leiste der SL unter der Kampfleiste endet. */
   .table-main:has(.initiative-bar.compact) {
-    --rail-cols: 3;
+    --rail-cols: 4;
   }
   .map-rail:has(> .rail-btn:nth-of-type(7)) ~ .map-flyout {
     max-width: calc(100vw - 36px - var(--rail-cols) * 44px);
