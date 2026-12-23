@@ -69,13 +69,13 @@ test('Zauber eines Stabs und eine Schriftrolle wirken', async ({ browser, baseUR
   await power.getByRole('button', { name: /^Einstimmen/ }).click();
   await power.getByTestId('item-spells').locator('summary').first().click();
   const body = dialog.locator('.modal-body');
-  expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   if (process.env['SHOT']) {
     await staff.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env['SHOT']}-stab.png` });
     await power.getByTestId('item-spells').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env['SHOT']}-macht.png` });
   }
+  expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'Protokoll' }).click();

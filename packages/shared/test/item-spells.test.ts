@@ -15,6 +15,7 @@ import {
   spellBaseName,
   spellScroll,
   spendUse,
+  withSpentScrolls,
   type Character,
   type SheetItem,
 } from '../src';
@@ -174,6 +175,12 @@ describe('Schriftrollen', () => {
     expect(attack!.expression).toBe('d20+5');
     expect(attack!.use).not.toHaveProperty('slot');
     expect(damage!.label).toBe('Feuerpfeil (Schriftrolle) ⚔');
+  });
+
+  it('bleiben beim Auslösen auswählbar, wenn die letzte schon verbraucht ist', () => {
+    const c = hero({ ...spellScroll(entry('Feuerball'))!, qty: 0 });
+    expect(characterQuickRolls(c)).toEqual([]);
+    expect(characterQuickRolls(withSpentScrolls(c))[0]!.label).toBe('Feuerball (Schriftrolle)');
   });
 
   it('finden auch Zauber ohne Würfel ihre Wirkung am Namen', () => {

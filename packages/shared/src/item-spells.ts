@@ -1,4 +1,5 @@
 import { magicOf } from './magic';
+import type { ItemStats } from './sheet-item';
 import type { ItemSpell, ItemUse, SheetItem } from './types';
 
 /**
@@ -74,3 +75,20 @@ export function itemSpellEntry(it: SheetItem, s: ItemSpell): SheetItem {
 /** Zauber dieses Namens an einem Gegenstand des Bogens. */
 export const findItemSpell = (it: SheetItem, name: string): ItemSpell | undefined =>
   it.spells?.find((s) => s.name === name);
+
+/** Alle Würfe eines Gegenstands samt seiner Zauber, auch der verdeckten Werte (zum Prüfen). */
+export function itemRollList(stats: ItemStats | undefined): string[] {
+  const real = stats?.secret?.real?.stats;
+  return [stats, real]
+    .flatMap((s) => [s?.roll, ...(s?.spells ?? []).map((x) => x.roll)])
+    .filter((r): r is string => !!r);
+}
+
+/**
+ * Bogen zum Auslösen eines bereitgehaltenen Zaubers: Die letzte Schriftrolle ist schon bezahlt und
+ * fehlte sonst in den Schnellwürfen.
+ */
+export const withSpentScrolls = <C extends { items: SheetItem[] }>(c: C): C => ({
+  ...c,
+  items: c.items.map((it) => (it.spells && it.qty <= 0 ? { ...it, qty: 1 } : it)),
+});

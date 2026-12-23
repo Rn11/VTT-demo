@@ -6084,8 +6084,16 @@ button.cond-chip {
 .item-spell-editor {
   margin-top: 4px;
 }
+.sheet-item .item-spell .row {
+  flex-wrap: wrap;
+}
+/* Lange Namen („Magisches Geschoss (Stab der Macht)“) umbrechen statt den Bogen zu verbreitern. */
+.item-spell button {
+  max-width: 100%;
+  white-space: normal;
+}
 .item-spell {
   padding: 4px 0 4px 8px;
-  border-left: 2px solid var(--line, currentColor);
+  border-left: 2px solid var(--line);
   margin-top: 4px;
 }

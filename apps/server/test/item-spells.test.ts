@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   catalogItem,
+  requiredRight,
   type Character,
   type ClientMessage,
   type Message,
@@ -111,6 +112,8 @@ describe('Zauber aus Stäben', () => {
     expect((await sheet()).items[0]!.uses).toBe(18);
     const idle = { item: 'Stab der Bezauberung', spell: 'Sprachen verstehen' };
     await a.act({ ...say, label: 'x', use: idle }, (m) => errCode(m) === 'notAttuned');
+    // Ohne Recht „Frei würfeln“ geht auch das Ansagen nicht.
+    expect(requiredRight(say)).toBe('dice');
     await a.act(
       { ...say, label: 'x', use: { item: 'Stab der Macht' } },
       (m) => errCode(m) === 'forbidden',

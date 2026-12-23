@@ -101,6 +101,7 @@ import {
   acAfterUpdate,
   ATTUNE_MAX,
   attunedCount,
+  itemRollList,
   BUFFS,
   buffMaxTargets,
   buffRollTerm,
@@ -858,12 +859,9 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
 export function checkItemRolls(list: SheetItem[]): SheetItem[] {
   if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
-  const rolls = list.flatMap((i) => {
-    const real = i.secret?.real?.stats;
-    const spells = [...(i.spells ?? []), ...(real?.spells ?? [])];
-    return [i.roll, real?.roll, ...spells.map((s) => s.roll)].map((r) => [i.name, r]);
-  });
-  checkQuickRolls(rolls.flatMap(([label, r]) => (r ? [{ label: label!, expression: r }] : [])));
+  checkQuickRolls(
+    list.flatMap((i) => itemRollList(i).map((expression) => ({ label: i.name, expression }))),
+  );
   return list;
 }
 

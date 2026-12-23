@@ -128,7 +128,9 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
         <>
           <span className="small weapon-stats" data-testid="spell-stats">
             🛡 {t('saveDc', { dc })}
-            {hasDice(it.roll) && ` · ${germanExpression(it.roll)}`}
+            {/* Feste Werte: Würfel des gewirkten Grads (Stab der Macht: Feuerball auf 5). */}
+            {hasDice(it.roll) &&
+              ` · ${germanExpression(config ? it.roll : spellRoll(c, it, use?.slot))}`}
             {save.condition && ` · ${saveEffectText(save, `${CONDITION_ICONS[save.condition]} `)}`}
           </span>
           {editable && mayRoll && (
