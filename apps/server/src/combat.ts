@@ -25,6 +25,7 @@ import {
   turnMembers,
   turnUnits,
   withoutCombatant,
+  sdDying,
 } from '@vtt/shared';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
@@ -224,11 +225,15 @@ function lapseReadied(ctx: CombatCtx, c: Combatant): void {
   endReadied(conditionCtx(ctx), c.characterId ?? c.tokenId, 'lapsed');
 }
 
-/** NSC mit Figur auf 0 LP: im Kampf überspringen (Spielerfiguren nicht – Todesrettungswürfe). */
+/** NSC mit Figur auf 0 LP: im Kampf überspringen (nicht: Spielerfiguren und laufende Sterbeuhr). */
 function fallenNpc(ctx: CombatCtx, c: Combatant): boolean {
   if (!c.tokenId) return false;
   const tok = getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.adv.id);
-  return !!tok && !tok.ownerPlayerId && tok.hp === 0;
+  if (!tok || tok.ownerPlayerId || tok.hp !== 0) return false;
+  const sheet = tok.characterId
+    ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.adv.id)
+    : null;
+  return !sheet || !sdDying(sheet);
 }
 
 function initiativeExpression(ctx: CombatCtx, c: Combatant): string {

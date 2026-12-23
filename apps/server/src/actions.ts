@@ -2844,6 +2844,7 @@ function runAction(
           rooms,
           advId,
           viewer: conn.viewer,
+          activeSceneId: adv.activeSceneId,
           rng: serverRng,
           post: (m) => addMessage(ctx, m),
           planAction,
