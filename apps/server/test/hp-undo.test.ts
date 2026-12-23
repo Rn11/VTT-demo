@@ -317,3 +317,90 @@ describe('Schaden zurücknehmen', () => {
     expect(token(orc)).toMatchObject({ hp: 15, x: 250 });
   });
 });
+
+describe('Von Hand eingetippte LP', () => {
+  it('stehen im Protokoll und lassen sich zurücknehmen, späterer Schaden bleibt', async () => {
+    const { g, b, orc, run, token, hit, undo } = await setup();
+    const since = b.messages.length;
+    const [m] = hpMsgs(await run(g, { type: 'token.update', id: orc, hp: 9, hpMax: 15 }));
+    expect(m!.hp).toEqual({
+      targets: [{ tokenId: orc, name: 'Ork', delta: -6 }],
+      typed: true,
+      undo: true,
+    });
+    expect(hpMsgs(await b.settle(since))).toEqual([]);
+    await hit(orc, -2);
+    await undo(m!);
+    expect(token(orc).hp).toBe(13);
+  });
+
+  it('mehrere Schritte hintereinander sind ein Eintrag', async () => {
+    const { g, a, ada, orc, run, token, sheet, undo } = await setup();
+    const first = hpMsgs(await run(g, { type: 'token.update', id: orc, hp: 14 }))[0]!;
+    const next = hpMsgs(await run(g, { type: 'token.update', id: orc, hp: 13 }))[0]!;
+    expect(next.id).toBe(first.id);
+    expect(next.hp!.targets[0]!.delta).toBe(-2);
+    // Bogen: andere Figur, andere Hand.
+    const own = hpMsgs(await run(a, { type: 'character.update', id: ada, values: { hp: 18 } }))[0]!;
+    expect(own.id).not.toBe(first.id);
+    const more = hpMsgs(
+      await run(a, { type: 'character.update', id: ada, values: { hp: '15' } }),
+    )[0]!;
+    expect(more).toMatchObject({ id: own.id, hp: { undo: true, targets: [{ delta: -5 }] } });
+    await undo(next);
+    expect(token(orc).hp).toBe(15);
+    expect(errors(await undo(more, a))).toEqual([]);
+    expect(sheet().values['hp']).toBe(20);
+  });
+
+  it('fasst nicht zusammen, wenn dazwischen etwas zurückging', async () => {
+    const { g, orc, run, token, hit, undo } = await setup();
+    const a = await hit(orc, -5);
+    const b = hpMsgs(await run(g, { type: 'token.update', id: orc, hp: 9 }))[0]!;
+    await undo(a);
+    expect(token(orc).hp).toBe(14);
+    const c = hpMsgs(await run(g, { type: 'token.update', id: orc, hp: 13 }))[0]!;
+    expect(c.id).not.toBe(b.id);
+    await undo(c);
+    await undo(b);
+    expect(token(orc).hp).toBe(15);
+  });
+
+  it('Verstecktes bleibt verborgen: neuer Eintrag nach dem Verstecken, Name der Figur nur für die SL', async () => {
+    const { g, a, b, orc, ada, adaTok, run } = await setup();
+    await run(g, { type: 'token.update', id: orc, hpVisible: true });
+    await run(g, { type: 'token.update', id: orc, hp: 12 });
+    await run(g, { type: 'token.update', id: orc, hidden: true });
+    const since = b.messages.length;
+    await run(g, { type: 'token.update', id: orc, hp: 7 });
+    expect(hpMsgs(await b.settle(since))).toEqual([]);
+    await run(g, { type: 'token.update', id: adaTok, hidden: true, name: 'Verräterin' });
+    const m = hpMsgs(await run(a, { type: 'character.update', id: ada, values: { hp: 9 } }))[0]!;
+    expect(m.hp!.targets).toEqual([{ tokenId: ada, name: 'Ada', delta: -11 }]);
+  });
+
+  it('Bogen ohne Figur; erste Werte und Umverknüpfen bleiben ohne Eintrag', async () => {
+    const { g, a, b, orc, ada, adaTok, run, sheet, undo, makeToken } = await setup();
+    await run(g, { type: 'token.delete', id: adaTok });
+    const m = hpMsgs(await run(a, { type: 'character.update', id: ada, values: { hp: 4 } }))[0]!;
+    expect(m.hp!.targets).toEqual([{ tokenId: ada, name: 'Ada', delta: -16 }]);
+    expect(hpMsgs(b.messages)).toEqual([]);
+    await undo(m, a);
+    expect(sheet().values['hp']).toBe(20);
+    const fresh = await makeToken('Neu', null);
+    expect(hpMsgs(await run(g, { type: 'token.update', id: fresh, hp: 7 }))).toEqual([]);
+    expect(
+      hpMsgs(await run(g, { type: 'token.update', id: orc, characterId: ada, hp: 3 })),
+    ).toEqual([]);
+  });
+
+  it('nimmt eine dabei beendete Konzentration mit zurück', async () => {
+    const { g, adaTok, ada, run, sheet, undo } = await setup();
+    await run(g, { type: 'token.update', id: adaTok, conditions: ['concentrating'] });
+    const m = hpMsgs(await run(g, { type: 'character.update', id: ada, values: { hp: 0 } }))[0]!;
+    expect(sheet().conditions).not.toContain('concentrating');
+    await undo(m);
+    expect(sheet().values['hp']).toBe(20);
+    expect(sheet().conditions).toContain('concentrating');
+  });
+});

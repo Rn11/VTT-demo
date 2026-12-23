@@ -78,6 +78,15 @@ test('Schaden im Protokoll zurücknehmen', async ({ browser, baseURL }) => {
   await expect(button).toHaveCount(0);
   if (process.env.SHOT) await gm.screenshot({ path: `${process.env.SHOT}-nachher.png` });
 
+  // Von Hand eingetippte LP stehen ebenso im Protokoll.
+  await act({ type: 'token.update', id: orc, hp: 12 }, upsert('token'));
+  const typed = gm.getByTestId('hp-log').filter({ hasText: 'von Hand' });
+  await expect(typed).toContainText('Ork: −3 LP');
+  if (process.env.SHOT) await gm.screenshot({ path: `${process.env.SHOT}-hand.png` });
+  await typed.getByTestId('hp-undo').click();
+  await expect.poll(() => hpOf(gm, orc)).toBe(15);
+  await expect(typed.getByTestId('hp-undone')).toBeVisible();
+
   ws.close();
   await gmCtx.close();
   await pCtx.close();
