@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { t } from '../../i18n';
+import { useNarrow } from '../../lib/narrow';
 import { useSpectator } from '../../lib/rights';
 import { useGame } from '../../lib/store';
 import { undoMove } from '../../lib/undoMove';
-import { HpQuick } from '../HpQuick';
+import { HpQuick, hpTargets } from '../HpQuick';
 import { HeightControl } from '../HeightControl';
 import { TorchControl } from '../TorchControl';
 import { TokenFloor } from '../Floors';
@@ -14,6 +16,7 @@ import { KnownFacts } from '../TokenKnowledge';
  * Zeigt die angeklickte Figur. SL: Knopf zum Bearbeiten (solange der Reiter „Szene“ nicht offen ist),
  * darunter Schaden/Heilung für alle ausgewählten Figuren (Umschalt+Klick wählt mehrere).
  * Spieler: eigene Figur → LP ändern; fremde Figuren → Angriffs-/Zauberziele (Umschalt+Klick: mehrere).
+ * Handy: nur eine Zeile, der Rest klappt auf und bleibt beim Wechsel der Figur offen.
  */
 export function SelectedTokenChip() {
   const gm = useGame((s) => s.me?.role === 'gm');
@@ -33,11 +36,28 @@ export function SelectedTokenChip() {
   const paused = useGame((s) => s.adventure?.paused === true);
   const tab = useGame((s) => s.sidebarTab);
   const setTab = useGame((s) => s.setSidebarTab);
+  const hasHpTargets = useGame((s) => hpTargets(s).length > 0);
+  const narrow = useNarrow();
+  const [open, setOpen] = useState(false);
   if (!tok || (gm && tab === 'scene')) return null;
   const name = tok.name || '?';
   const own = myId !== null && tok.ownerPlayerId === myId;
+  const mayAct = gm || (own && !paused && !readOnly);
+  const expandable = narrow && (mayAct || hasHpTargets);
+  const showTools = !expandable || open;
+  const undo = mayAct && moves > 0 && !tok.locked && (
+    <button
+      type="button"
+      className="small"
+      title={t('undoMoveHint')}
+      onClick={() => undoMove(tok.id)}
+    >
+      ↶ {t('undoMove')}
+    </button>
+  );
+  const shape = narrow ? ` compact${open ? ' open' : ''}` : '';
   return (
-    <div className="selected-token-chip" data-testid="selected-token-chip">
+    <div className={`selected-token-chip${shape}`} data-testid="selected-token-chip">
       <div className="row">
         <span className="grow" title={t('hpSelectHint')}>
           {gm || own ? name : <>🎯 {t('attackTarget', { names: targets })}</>}
@@ -45,30 +65,44 @@ export function SelectedTokenChip() {
             <span className="muted"> {t('selectedMore', { n: String(more) })}</span>
           )}
         </span>
-        {(gm || (own && !paused && !readOnly)) && moves > 0 && !tok.locked && (
+        {!narrow && undo}
+        {gm && (
           <button
             type="button"
             className="small"
-            title={t('undoMoveHint')}
-            onClick={() => undoMove(tok.id)}
+            aria-label={t('editToken')}
+            title={t('editToken')}
+            onClick={() => setTab('scene')}
           >
-            ↶ {t('undoMove')}
+            <Icon name="pencil" />
+            {!narrow && ` ${t('editToken')}`}
           </button>
         )}
-        {gm && (
-          <button type="button" className="small" onClick={() => setTab('scene')}>
-            <Icon name="pencil" /> {t('editToken')}
+        {expandable && (
+          <button
+            type="button"
+            className="small"
+            aria-expanded={open}
+            aria-label={t('tokenTools')}
+            title={t('tokenTools')}
+            data-testid="token-tools-toggle"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? '▾' : '▴'}
           </button>
         )}
       </div>
       <KnownFacts token={tok} />
-      <HpQuick />
-      {(gm || (own && !tok.locked && !paused && !readOnly)) && (
-        <HeightControl key={tok.id} token={tok} />
+      {showTools && (
+        <div className="token-tools">
+          {narrow && undo}
+          <HpQuick />
+          {mayAct && (gm || !tok.locked) && <HeightControl key={tok.id} token={tok} />}
+          {mayAct && <TorchControl token={tok} />}
+          {mayAct && !gm && <SearchControl tokenId={tok.id} />}
+          {gm && <TokenFloor token={tok} />}
+        </div>
       )}
-      {(gm || (own && !paused && !readOnly)) && <TorchControl token={tok} />}
-      {own && !gm && !paused && !readOnly && <SearchControl tokenId={tok.id} />}
-      {gm && <TokenFloor token={tok} />}
     </div>
   );
 }

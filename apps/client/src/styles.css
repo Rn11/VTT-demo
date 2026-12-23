@@ -938,6 +938,48 @@ kbd {
   flex: 1 0 auto;
   max-width: 100%;
 }
+.token-tools {
+  display: contents;
+}
+/* Handy: eine Zeile über der Karte; Aufgeklapptes rollt, damit die Karte frei bleibt. */
+.selected-token-chip.compact {
+  max-width: min(320px, calc(100% - 20px));
+  max-height: 45%;
+}
+/* Zugeklappt passt es neben die Werkzeugleiste der SL. */
+.map:has(.map-rail > .rail-btn:nth-of-type(7)) .selected-token-chip.compact:not(.open) {
+  max-width: min(320px, calc(100% - 34px - var(--rail-cols) * var(--rail-cell)));
+}
+.selected-token-chip.compact > .row {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.selected-token-chip.compact > .row > .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selected-token-chip.compact > .row > button {
+  flex: none;
+  min-width: 36px;
+  min-height: 36px;
+}
+.selected-token-chip.compact > .token-tools > button {
+  align-self: flex-start;
+}
+.selected-token-chip.compact > .token-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.selected-token-chip > .token-tools:empty {
+  display: none;
+}
 .hp-quick {
   display: flex;
   flex-wrap: wrap;
@@ -3081,6 +3123,10 @@ button {
 @media (max-width: 900px), (max-height: 760px) {
   .table-main {
     --rail-cols: 2;
+    --rail-cell: 38px; /* Knopf samt Abstand am Handy */
+  }
+  .table-main:has(.initiative-bar) {
+    --rail-cols: 3;
   }
   .map-rail:has(> .rail-btn:nth-of-type(7)) {
     flex: none;
@@ -3244,15 +3290,31 @@ button {
 
 /* Kurzes Handy: Die Karte ist nur gut 350 px hoch. */
 @media (min-width: 360px) and (max-width: 700px) and (max-height: 760px) {
+  .table-main,
   .table-main:has(.macro-slots) {
     --rail-cols: 3;
   }
   .table-main:has(.initiative-bar.compact) {
     --rail-cols: 4;
   }
+  /* Drei Reihen, sonst liegen die obersten Werkzeuge unter dem Feld des Gegnerzugs. */
+  .table-main:has(.initiative-bar.compact):has(.monster-turn) {
+    --rail-cols: 6;
+    --rail-cell: 34px;
+  }
   /* Zwei flache Reihen zwischen Gegnerzug und Makroleiste; ein offenes Feld braucht die Breite. */
   .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)) {
-    --rail-cols: 7;
+    --rail-cols: 8;
+    --rail-cell: 34px;
+  }
+  .table-main:has(.initiative-bar.compact):has(.macro-slots, .monster-turn)
+    .map-rail:has(> .rail-btn:nth-of-type(7)) {
+    gap: 4px 2px;
+  }
+  .table-main:has(.initiative-bar.compact):has(.macro-slots, .monster-turn)
+    .map-rail:has(> .rail-btn:nth-of-type(7))
+    > .rail-btn {
+    width: 32px;
   }
 }
 
@@ -4355,7 +4417,7 @@ button {
 }
 @media (max-width: 700px) {
   .legendary-bar {
-    --rail-width: calc(16px + var(--rail-cols) * 38px);
+    --rail-width: calc(16px + var(--rail-cols) * var(--rail-cell));
     max-height: 110px;
     overflow-y: auto;
   }
@@ -4381,6 +4443,43 @@ button {
   .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)) .legendary-bar {
     --rail-width: 0px;
     bottom: 168px;
+  }
+}
+/* Handy: Das zugeklappte Feld der gewählten Figur bleibt über Hort und legendären Aktionen. */
+@media (max-width: 700px) {
+  .map:has(.legendary-bar) .selected-token-chip.compact:not(.open) {
+    bottom: 194px;
+  }
+}
+@media (min-width: 360px) and (max-width: 700px) and (max-height: 760px) {
+  .map:has(.legendary-bar) .selected-token-chip.compact:not(.open) {
+    bottom: 146px;
+  }
+  /* Werkzeuge in zwei flachen Reihen: Daneben ist nur Platz für die beiden Knöpfe übereinander. */
+  .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)):has(
+      .rail-btn:nth-of-type(7)
+    )
+    .selected-token-chip.compact:not(.open) {
+    bottom: 70px;
+    padding: 4px;
+  }
+  .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)):has(
+      .rail-btn:nth-of-type(7)
+    )
+    .selected-token-chip.compact:not(.open)
+    > .row {
+    flex-direction: column;
+  }
+  .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)):has(
+      .rail-btn:nth-of-type(7)
+    )
+    .selected-token-chip.compact:not(.open)
+    > .row
+    > .grow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 }
 .legendary-pips {

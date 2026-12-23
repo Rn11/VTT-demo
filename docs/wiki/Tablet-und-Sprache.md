@@ -20,6 +20,10 @@ Unter **Mehr** (drei Punkte in der Kopfzeile), gilt nur für dieses Gerät:
 - **Hoher Kontrast**: schwarzer Grund, hellere Schrift, deutlicher Rahmen um das gewählte Feld. Ohne eigene Wahl folgt der Schalter dem Betriebssystem.
 - **Muster statt nur Farben**: Der Ring zeigt die Haltung als Form (Freund Punkte, neutral Striche, Feind Zacken). LP-Balken werden blau, gelb, orangerot und sind ab der Hälfte gestreift, ab einem Viertel dicht gestreift; temporäre LP sind weiß.
 
+## Figur antippen am Handy
+
+Die gewählte Figur steht in einer schmalen Zeile über der Karte. **▴** klappt LP, Höhe, Licht, Stockwerk und „Bewegung zurück“ auf, **▾** wieder zu. Das Feld bleibt beim Wechsel der Figur offen, nimmt höchstens die halbe Karte ein und lässt sich rollen.
+
 ## Als App auf dem Handy
 
 Alles unter **Mehr** (drei Punkte in der Kopfzeile), jeder Schalter gilt nur für dieses Gerät:
