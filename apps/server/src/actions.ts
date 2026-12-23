@@ -5,11 +5,9 @@ import { checkFogSize, handleTravel, type TravelMessage } from './travel';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
 import {
-  EXHAUSTION_DEAD,
   effectiveHpMax,
   exhaustedExpression,
   exhaustionHpClamp,
-  exhaustionLevel,
   ABILITY_ROLL_EXPRESSION,
   ASI_ABILITIES,
   ChargenError,
@@ -153,6 +151,7 @@ import {
   resendRiders,
   ridersOn,
 } from './carry';
+import { followRenames } from './refRename';
 import {
   enterPit,
   fallThrough,
@@ -229,7 +228,7 @@ import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { handleKnowledge, keepUnknown, newTokenKnowledge, noteUnknown } from './knowledge';
-import { deathAfterHp, mayCountDeath, rollDeathSave } from './deathsave';
+import { deathAfterHp, exhaustionDeath, mayCountDeath, rollDeathSave } from './deathsave';
 import {
   canRevert,
   changesSince,
@@ -912,7 +911,9 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   const climbers = climber ? [climber, ...ridersOn({ db, advId: conn.adventureId }, climber)] : [];
-  withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
+  followRenames({ db, rooms, advId: conn.adventureId, viewer: conn.viewer }, msg, () =>
+    withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg)),
+  );
   if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);
@@ -1059,24 +1060,6 @@ function runAction(
   const writeConditionsToSheet = (charId: string, conditions: readonly string[]) => {
     update(db, 'characters', charId, { conditions: JSON.stringify(conditions) });
     rooms.broadcastEntity(advId, 'character', character(charId));
-  };
-  /** Erschöpfung Stufe 6 erreicht: Charakter stirbt (Zustand „tot“ an Bogen und Figuren). */
-  const exhaustionDeath = (before: Character, after: Character) => {
-    const level = exhaustionLevel(after.values);
-    if (level < EXHAUSTION_DEAD || exhaustionLevel(before.values) >= EXHAUSTION_DEAD) return;
-    if (after.conditions.includes('dead')) return;
-    setSheetCondition(conditionCtxOf(ctx), after.id, 'dead', true);
-    addMessage(ctx, {
-      kind: 'system',
-      text: `${after.name} stirbt an Erschöpfung.`,
-      i18n: { key: 'logExhaustionDeath', params: { name: after.name } },
-      roll: null,
-      hidden: after.ownerPlayerId === null,
-      about: after.id,
-      who: { name: after.id },
-      characterName: null,
-      target: null,
-    });
   };
   const deleteToken = (doomed: Token) => {
     // Beschworene Figur: erzeugter Bogen und Kampfeintrag gehen mit.
@@ -2386,7 +2369,7 @@ function runAction(
       )
         syncTokensFromSheet(msg.id);
       typed.log();
-      exhaustionDeath(c, after);
+      exhaustionDeath(conditionCtxOf(ctx), c, after);
       const own = endFormAtZero(msg.id, msg.values?.['hp'])
         ? sheetNumber(character(msg.id).values['hp'])
         : undefined;

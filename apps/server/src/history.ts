@@ -1,7 +1,14 @@
-import { HISTORY_LIMIT, SENSES, type ClientMessage, type HistoryState } from '@vtt/shared';
+import {
+  HISTORY_LIMIT,
+  SENSES,
+  hasRefs,
+  type ClientMessage,
+  type HistoryState,
+  type Pin,
+} from '@vtt/shared';
 import { keepUnknown } from './knowledge';
 import type { Db } from './db';
-import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
+import { getAdventure, getOne, parseJson, toDrawing, toScene, toToken } from './repo';
 import { cleanSceneMood } from './sceneMood';
 import { cleanPinHandouts } from './pinHandouts';
 import { cleanProps } from './props';
@@ -70,7 +77,7 @@ export interface HistoryEntry {
   /** Figuren, deren Lichtquelle der Schritt selbst beendet hat (SL stellt Licht von Hand). */
   lights: ReadonlySet<string>;
   /** Spielzeit, die der Schritt vorstellte; `seconds` allein = beim Wiederholen neu vergehen lassen. */
-  clock: ClockStep | { seconds: number } | null;
+  clock: ClockStep | Pick<ClockStep, 'seconds' | 'toll'> | null;
 }
 
 interface Snapshot {
@@ -104,6 +111,20 @@ export function noteClock(advId: string, clock: ClockStep | null): void {
 export function historyState(advId: string): HistoryState {
   const s = stacks.get(advId);
   return { undo: s?.undo.length ?? 0, redo: s?.redo.length ?? 0 };
+}
+
+/** Kartennotizen in gemerkten Ständen anpassen (Verweise nach dem Umbenennen, refRename.ts). */
+export function rewriteHistoryPins(advId: string, change: (pins: Pin[]) => Pin[]): void {
+  const s = stacks.get(advId);
+  if (!s) return;
+  const rewrite = (entry: HistoryEntry): HistoryEntry => {
+    const pins = entry.scene?.pins;
+    if (typeof pins !== 'string' || !hasRefs(pins)) return entry;
+    const next = JSON.stringify(change(parseJson<Pin[]>(pins, [])));
+    return { ...entry, scene: { ...entry.scene, pins: next } };
+  };
+  s.undo = s.undo.map(rewrite);
+  s.redo = s.redo.map(rewrite);
 }
 
 /** Liste vergessen (Tests, gelöschtes Abenteuer). */
@@ -465,10 +486,11 @@ function applyStep(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Hi
   if (!ctx || !sceneRow(db, advId, entry.sceneId)) throw new ActionError('undoStale');
   if ('changes' in clock) {
     rewindTime(ctx, clock);
-    return { ...apply(db, rooms, advId, entry), clock: { seconds: clock.seconds } };
+    const { changes: _changes, ...again } = clock;
+    return { ...apply(db, rooms, advId, entry), clock: again };
   }
   const inverse = apply(db, rooms, advId, entry);
-  return { ...inverse, clock: passTime(ctx, clock.seconds) };
+  return { ...inverse, clock: passTime(ctx, clock.seconds, clock.toll) };
 }
 
 function step(db: Db, rooms: Rooms, advId: string, dir: 'undo' | 'redo'): void {

@@ -1,42 +1,40 @@
-import { nameRank, refKey } from '@vtt/shared';
-import { linkTargets, type LinkTarget, type SearchHit, type SearchState } from './search';
+import { RULE_TITLES, isRefName, nameRank, refKey } from '@vtt/shared';
+import { rulesVersion } from './rules';
+import {
+  SEARCH_SLICES,
+  linkTargets,
+  searchState,
+  type LinkTarget,
+  type SearchHit,
+  type SearchState,
+} from './search';
 
 /** Verweise in Texten auflösen: nur gegen das, was dieser Client kennt (vom Server gefiltert). */
 
 /** So viele Vorschläge beim Tippen. */
 const SUGGEST_MAX = 6;
 
+/** Übersichten vom SL-Schirm fehlen hier: Spieler schlagen sie nicht nach. */
+const RULE_KEYS: ReadonlySet<string> = new Set(RULE_TITLES.map(refKey));
+
 interface RefIndex {
   targets: LinkTarget[];
   byKey: Map<string, SearchHit>;
 }
 
-const SLICES = [
-  'me',
-  'adventure',
-  'players',
-  'scenes',
-  'characters',
-  'handouts',
-  'notes',
-  'journal',
-  'rollTables',
-  'compendium',
-] as const satisfies readonly (keyof SearchState)[];
-
-let cache: { from: SearchState; index: RefIndex } | null = null;
+let cache: { from: SearchState; rules: number; index: RefIndex } | null = null;
 
 /** Verzeichnis zum Zustand; bleibt dasselbe, solange sich keine der Listen ändert. */
 function refIndex(s: SearchState): RefIndex {
   const last = cache;
-  if (last && SLICES.every((k) => last.from[k] === s[k])) return last.index;
+  const rules = rulesVersion();
+  if (last?.rules === rules && SEARCH_SLICES.every((k) => last.from[k] === s[k])) return last.index;
   const targets = linkTargets(s);
   const byKey = new Map<string, SearchHit>();
   // Gleicher Name: das erste Ziel gilt (Szene vor Bogen vor Handout … vor Kompendium).
   for (const { hit, names } of targets)
     for (const key of names.map(refKey)) if (!byKey.has(key)) byKey.set(key, hit);
-  const from = Object.fromEntries(SLICES.map((k) => [k, s[k]])) as unknown as SearchState;
-  cache = { from, index: { targets, byKey } };
+  cache = { from: searchState(s), rules, index: { targets, byKey } };
   return cache.index;
 }
 
@@ -55,13 +53,20 @@ export function playersSee(s: SearchState, hit: SearchHit): boolean {
       return true;
     case 'compendium':
       return hit.label !== 'compMonsters';
+    case 'quest':
+      return s.quests.some((q) => q.id === hit.id && q.shown);
+    case 'pin':
+      // Nur auf ihrer Szene: Dort sind die Spieler, solange die Gruppe nicht aufgeteilt ist.
+      return (
+        hit.sceneId === s.adventure?.activeSceneId &&
+        !!s.scenes[hit.sceneId ?? '']?.pins.some((p) => p.id === hit.id && p.visible)
+      );
+    case 'rule':
+      return RULE_KEYS.has(refKey(hit.title));
     default:
       return false;
   }
 }
-
-/** Zeichen, die in einem Verweis nicht vorkommen können. */
-const UNLINKABLE = /[[\]|\n]/;
 
 /** Vorschläge zum angefangenen Namen; `shared` = nur, was auch die Spieler sehen. */
 export function suggestRefs(s: SearchState, query: string, shared: boolean): SearchHit[] {
@@ -72,7 +77,7 @@ export function suggestRefs(s: SearchState, query: string, shared: boolean): Sea
     .filter(
       ({ hit }) =>
         refKey(hit.title).includes(key) &&
-        !UNLINKABLE.test(hit.title) &&
+        isRefName(hit.title) &&
         // Von Gleichnamigen nur das, zu dem der Verweis springt.
         byKey.get(refKey(hit.title)) === hit &&
         (!shared || playersSee(s, hit)),

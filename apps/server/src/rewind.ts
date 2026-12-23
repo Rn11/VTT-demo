@@ -1,6 +1,7 @@
 import type { ConditionCtx } from './conditions';
 import { advanceTime, loadTime } from './gametime';
 import { syncTokensFromSheet } from './hplink';
+import { hasToll, payToll, type MarchToll } from './march';
 import { changesSince, hpSnapshot, revertElapsed, type HpUndo } from './hpUndo';
 
 /**
@@ -10,15 +11,22 @@ import { changesSince, hpSnapshot, revertElapsed, type HpUndo } from './hpUndo';
 export interface ClockStep {
   seconds: number;
   changes: HpUndo;
+  /** Rationen und Erschöpfung der Reise; Wiederholen verbucht sie erneut. */
+  toll?: MarchToll;
 }
 
 /** Zeit vorstellen und die Folgen merken; null = die Uhr stand schon am Anschlag. */
-export function passTime(ctx: ConditionCtx, seconds: number): ClockStep | null {
+export function passTime(ctx: ConditionCtx, seconds: number, toll?: MarchToll): ClockStep | null {
   const start = loadTime(ctx).seconds;
   const before = hpSnapshot(ctx.db, ctx.advId);
   advanceTime(ctx, seconds);
+  // Danach: Abgelaufene Gestalten geben erst jetzt den eigenen Bogen wieder frei.
+  const paid = hasToll(toll);
+  if (paid) payToll(ctx, toll);
   const passed = loadTime(ctx).seconds - start;
-  return passed > 0 ? { seconds: passed, changes: changesSince(ctx.db, ctx.advId, before) } : null;
+  if (passed <= 0 && !paid) return null;
+  const changes = changesSince(ctx.db, ctx.advId, before);
+  return { seconds: passed, changes, ...(paid ? { toll } : {}) };
 }
 
 /** Uhr um dieselbe Spanne zurück; was seither dazukam, bleibt. */

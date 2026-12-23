@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COMPENDIUM_SYSTEMS, CONDITIONS, type Character } from '@vtt/shared';
+import { COMPENDIUM_SYSTEMS, CONDITIONS, RULE_TITLES, type Character } from '@vtt/shared';
+import { de } from '../src/i18n/de';
+import { en } from '../src/i18n/en';
 import { RULE_BOOKS } from '../src/i18n/rules';
 import { parseMarkdown } from '../src/lib/markdown';
 import { chooseSystem, conditionKey, rulesFor, rulesSystem } from '../src/lib/rules';
@@ -29,6 +31,17 @@ describe('Regelhilfe', () => {
       expect(en).not.toMatch(/\d[Ww]\d|\bSG\b/);
       expect(de).not.toMatch(/\dd\d|\bDC\b/);
     }
+  });
+
+  it('der Server kennt genau die Titel, die Spieler nachschlagen können', () => {
+    const lower = (s: string) => s.toLowerCase();
+    const entries = Object.values(RULE_BOOKS)
+      .flatMap((b) => b.entries)
+      .filter((e) => !e.gm)
+      .flatMap((e) => e.title);
+    const conditions = CONDITIONS.flatMap((c) => [de[`cond_${c}`], en[`cond_${c}`]]);
+    const wanted = new Set([...entries, ...conditions].map(lower));
+    expect(new Set(RULE_TITLES.map(lower))).toEqual(wanted);
   });
 
   it('Übersichten vom SL-Schirm fehlen bei Spielern', () => {

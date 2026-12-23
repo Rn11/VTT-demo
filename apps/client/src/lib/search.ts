@@ -4,6 +4,7 @@ import { lang, sheetText, t, type TextKey } from '../i18n';
 import type { IconName } from '../components/Icon';
 import { plainText } from './markdown';
 import { RULE_GROUP_LABEL, rulesFor, rulesSystem } from './rules';
+import { QUEST_LABEL } from './sessionPlan';
 import type { GameState } from './store';
 
 /** Höchstens so viele Treffer zeigen, davon Kompendium und Regelhilfe. */
@@ -14,7 +15,16 @@ const SNIPPET_LENGTH = 90;
 const SNIPPET_LEAD = 25;
 
 export type HitKind =
-  'scene' | 'character' | 'handout' | 'note' | 'pin' | 'journal' | 'table' | 'rule' | 'compendium';
+  | 'scene'
+  | 'character'
+  | 'handout'
+  | 'note'
+  | 'pin'
+  | 'quest'
+  | 'journal'
+  | 'table'
+  | 'rule'
+  | 'compendium';
 
 export interface SearchHit {
   kind: HitKind;
@@ -44,6 +54,7 @@ const KIND_ORDER: HitKind[] = [
   'handout',
   'note',
   'pin',
+  'quest',
   'journal',
   'table',
   'rule',
@@ -51,7 +62,14 @@ const KIND_ORDER: HitKind[] = [
 ];
 
 /** Texte mit Formatierung: im Ausschnitt ohne deren Zeichen. */
-const FORMATTED: ReadonlySet<HitKind> = new Set(['handout', 'note', 'pin', 'journal', 'rule']);
+const FORMATTED: ReadonlySet<HitKind> = new Set([
+  'handout',
+  'note',
+  'pin',
+  'quest',
+  'journal',
+  'rule',
+]);
 
 const COMPENDIUM_LABEL: Record<CompendiumKind, TextKey> = {
   monster: 'compMonsters',
@@ -90,19 +108,25 @@ const builtinDocs = () =>
     prepared: prepare(compendiumDoc(localizeEntry(e, lang))),
   })));
 
-export type SearchState = Pick<
-  GameState,
-  | 'me'
-  | 'adventure'
-  | 'players'
-  | 'scenes'
-  | 'characters'
-  | 'handouts'
-  | 'notes'
-  | 'journal'
-  | 'rollTables'
-  | 'compendium'
->;
+export const SEARCH_SLICES = [
+  'me',
+  'adventure',
+  'players',
+  'scenes',
+  'characters',
+  'handouts',
+  'notes',
+  'quests',
+  'journal',
+  'rollTables',
+  'compendium',
+] as const satisfies readonly (keyof GameState)[];
+
+export type SearchState = Pick<GameState, (typeof SEARCH_SLICES)[number]>;
+
+/** Nur das Durchsuchte aus dem Zustand (mit `useShallow` abonnieren). */
+export const searchState = (s: SearchState): SearchState =>
+  Object.fromEntries(SEARCH_SLICES.map((k) => [k, s[k]])) as SearchState;
 
 /** Alles Durchsuchbare, das dieser Client kennt; der Server hat für Spieler schon gefiltert. */
 function ownDocs(s: SearchState): Doc[] {
@@ -165,6 +189,15 @@ function ownDocs(s: SearchState): Doc[] {
         body: p.text,
       })),
     ),
+    ...s.quests.map((q): Doc => ({
+      kind: 'quest',
+      id: q.id,
+      title: q.title,
+      label: 'searchQuest',
+      icon: 'book',
+      extra: t(QUEST_LABEL[q.status]),
+      body: q.text,
+    })),
     ...Object.values(s.journal).map((j): Doc => ({
       kind: 'journal',
       id: j.id,
@@ -238,11 +271,30 @@ const linkTarget = (doc: Doc): LinkTarget => ({
 
 let builtinLinks: { monster: boolean; target: LinkTarget }[] | null = null;
 
-/** Mögliche Ziele, Eigenes vor Kompendium. Kartennotizen und Regelhilfe zählen nicht dazu. */
+/** Rang gleichnamiger Ziele: später hinzugekommene Arten verdrängen keine älteren. */
+const LINK_ORDER: HitKind[] = [
+  'scene',
+  'character',
+  'handout',
+  'note',
+  'journal',
+  'table',
+  'quest',
+  'pin',
+  'compendium',
+];
+
+/** Mögliche Ziele: Eigenes vor Kompendium vor Regelhilfe. */
 export function linkTargets(s: SearchState): LinkTarget[] {
   const isGm = s.me?.role === 'gm';
-  const own = ownDocs(s).filter((d) => d.kind !== 'pin' && d.kind !== 'rule');
-  if (cannotOpenBooks(s)) return own.filter((d) => d.kind !== 'compendium').map(linkTarget);
+  const docs = ownDocs(s);
+  const rules = docs.filter((d) => d.kind === 'rule').map(linkTarget);
+  const own = docs
+    // Ohne eigenen Titel heißen alle Kartennotizen gleich.
+    .filter((d) => d.kind !== 'rule' && !(d.kind === 'pin' && d.title === t('pinDefaultName')))
+    .sort((a, b) => LINK_ORDER.indexOf(a.kind) - LINK_ORDER.indexOf(b.kind));
+  if (cannotOpenBooks(s))
+    return [...own.filter((d) => d.kind !== 'compendium').map(linkTarget), ...rules];
   builtinLinks ??= builtinDocs().map((b) => ({
     monster: b.monster,
     target: linkTarget(b.prepared.doc),
@@ -250,6 +302,7 @@ export function linkTargets(s: SearchState): LinkTarget[] {
   return [
     ...own.map(linkTarget),
     ...builtinLinks.flatMap((b) => (b.monster && !isGm ? [] : [b.target])),
+    ...rules,
   ];
 }
 

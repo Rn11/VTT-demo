@@ -73,6 +73,24 @@ function writeSaves(
 export const exhaustionDead = (c: Character): boolean =>
   exhaustionLevel(c.values) >= EXHAUSTION_DEAD;
 
+/** Erschöpfung Stufe 6 erreicht: Charakter stirbt (Zustand „tot“ an Bogen und Figuren). */
+export function exhaustionDeath(ctx: ConditionCtx, before: Character, after: Character): void {
+  if (!exhaustionDead(after) || exhaustionDead(before)) return;
+  if (after.conditions.includes('dead')) return;
+  setSheetCondition(ctx, after.id, 'dead', true);
+  ctx.post({
+    kind: 'system',
+    text: `${after.name} stirbt an Erschöpfung.`,
+    i18n: { key: 'logExhaustionDeath', params: { name: after.name } },
+    roll: null,
+    hidden: after.ownerPlayerId === null,
+    about: after.id,
+    who: { name: after.id },
+    characterName: null,
+    target: null,
+  });
+}
+
 /** Der Schaden, der die Figur zu Boden brachte, ist zurückgenommen: wach, Zähler leer. */
 export function reviveAfterUndo(ctx: ConditionCtx, c: Character): void {
   writeSaves(ctx, c, { success: 0, fail: 0 });

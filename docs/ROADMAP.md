@@ -706,8 +706,12 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Umgesetzt: Abschnitt im Reiter Kampf, Leiste über der Karte, Spieler beenden ihren Zug selbst; Minuten, Tabelle, Chance und
      Abstand der Proben je Szene; ruht im Kampf und läuft danach weiter; „Zug zurück“ stellt auch die Uhr zurück. Offen:
      Bewegungsweite je Runde, Zug-Anzeige mit Zeit, automatisch Rast nach mehreren Runden.
-177. **[+] Reise fertigstellen:** Weg mit Zwischenzielen, Tagesmarsch mit Erschöpfung bei Gewaltmarsch, Verbrauch von Vorräten,
+177. ✓ **[+] Reise fertigstellen:** Weg mit Zwischenzielen, Tagesmarsch mit Erschöpfung bei Gewaltmarsch, Verbrauch von Vorräten,
      Verirren per Probe. Nach #172. (offen aus #161) `ZT` `SZ`
+     Umgesetzt: jeder Klick hängt ein Ziel an; Tagesmarsch wahlweise mit Nachtlager oder als Gewaltmarsch (KO-Rettungen, Erschöpfung in
+     D&D 5e), Rationen aus dem Bogen je Reisetag, Probe je 8 Stunden Weg für alle Systeme außer „Frei“ und eigenen Vorlagen (dort
+     blanker W20); Rückgängig nimmt alles zurück. Offen: Folgen des Hungers, Vorräte aus dem Gruppeninventar, Jagen und Sammeln, Tagesmarsch über mehrere
+     Überlandkarten hinweg (zählt je Szene).
 178. **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
      Abenteuer übernehmen. Nach #175. (offen aus #129, #156, Owlbear Prefabs) `KA` `SZ`
 179. **[+] Zauberwolken fertigstellen:** Wolken ziehen um Ecken, Wind (Zauber oder Knopf der SL) löst Nebel auf, Reisen durch eine Fläche
@@ -722,8 +726,10 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Verlust auf eine Bindung abwälzen, Störungen, Zeit zwischen den Einsätzen. Nach #167. (Foundry CoC7) `BO`
 184. **[+] Absturz und Sattel:** Sturzschaden beim Absteigen in der Luft und beim Ende des Fliegens, Federfall, restliche Bewegung des
      Reittiers beim Spieler, Gepackte ziehen beim Reiten mit. (offen aus #151, #156) `FI`
-185. **[+] Verweise und Suche runden:** Umbenennen zieht `[[Name]]` nach; Verweise im Chat; Aufgaben, Kartennotizen und Regelhilfe als Ziel
+185. ✓ **[+] Verweise und Suche runden:** Umbenennen zieht `[[Name]]` nach; Verweise im Chat; Aufgaben, Kartennotizen und Regelhilfe als Ziel
      und in Strg+K. (offen aus #145, #153) `LI` `PR`
+     Umgesetzt: Umbenennen auch über Rückgängig, neue Namen verborgener Ziele bleiben geheim; Vorschläge im Chatfeld. Offen:
+     gezeigte Bühne und Bausteine folgen beim Umbenennen nicht, alte Chatzeilen verlinken frisch Aufgedecktes erst nach Neuladen.
 186. **[+] Version 1.0:** Versionsnummer in der Oberfläche, Änderungsliste, Sicherung der Datenbank vor jedem Umbau beim Aktualisieren,
      Wiki auf Stand, Durchgang aller fünf Systeme an Rechner und Handy. Als Letztes. `OB`
 

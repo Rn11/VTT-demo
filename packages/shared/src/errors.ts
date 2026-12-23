@@ -262,6 +262,10 @@ const TEXTS = {
     'Zu weit für eine Reise am Stück. Bitte ein näheres Ziel wählen.',
     'Too far for a single journey. Please pick a closer destination.',
   ],
+  travelForcedTooLong: [
+    'Ein Gewaltmarsch geht höchstens 24 Stunden am Stück. Danach braucht die Gruppe eine Rast.',
+    'A forced march lasts 24 hours at most. After that the party needs a rest.',
+  ],
   travelNowhere: ['Die Gruppe steht schon dort.', 'The party is already there.'],
   tooManyTerrain: [
     'Zu viele Felder mit eigenem Gelände. Bitte das häufigste als übliches Gelände wählen.',

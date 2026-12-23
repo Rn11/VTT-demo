@@ -44,6 +44,10 @@ function toRef(length: number, rawName: string, rawLabel: string | undefined): T
     : { kind: 'link', name, label, length };
 }
 
+/** Lässt sich dieser Name als Verweis schreiben (ohne Klammern und Strich, kein Würfelausdruck)? */
+export const isRefName = (name: string): boolean =>
+  !name.includes('|') && refAt(`[[${name}]]`, 0)?.kind === 'link';
+
 /** Verweis genau ab Stelle `at`, sonst `null`. */
 export function refAt(text: string, at: number): TextRef | null {
   if (!text.startsWith('[[', at)) return null;
@@ -62,8 +66,13 @@ const literal = (s: string): string =>
 /**
  * Verweise, deren Name nicht passt, durch ihren angezeigten Text ersetzen; Würfel bleiben.
  * `labelled`: Der Leser sieht den Namen nicht, weil ein anderer Text davor steht.
+ * `plain`: Text ohne Formatierung (Chat), nichts zu maskieren.
  */
-export function stripRefs(text: string, keep: (key: string, labelled: boolean) => boolean): string {
+export function stripRefs(
+  text: string,
+  keep: (key: string, labelled: boolean) => boolean,
+  plain = false,
+): string {
   if (!hasRefs(text)) return text;
   return text.replace(
     REF_OR_BROKEN,
@@ -71,7 +80,43 @@ export function stripRefs(text: string, keep: (key: string, labelled: boolean) =
       const ref = toRef(raw.length, name ?? broken ?? '', label);
       if (!ref || ref.kind === 'roll') return raw;
       if (keep(refKey(ref.name), ref.label !== null || broken !== undefined)) return raw;
-      return broken === undefined ? literal(ref.label ?? ref.name) : '';
+      if (broken !== undefined) return '';
+      const shown = ref.label ?? ref.name;
+      return plain ? shown : literal(shown);
     },
   );
+}
+
+/**
+ * Umbenanntes Ziel: Verweise auf `from` zeigen auf `to`. `keepShown`: Der bisher lesbare Name bleibt
+ * als Beschriftung stehen, der neue erscheint nicht im Text.
+ */
+export function renameRefs(text: string, from: string, to: string, keepShown: boolean): string {
+  if (!hasRefs(text)) return text;
+  const key = refKey(from);
+  return text.replace(new RegExp(REF, 'g'), (raw: string, name: string, label?: string) => {
+    const ref = toRef(raw.length, name, label);
+    if (ref?.kind !== 'link' || refKey(ref.name) !== key) return raw;
+    const shown = ref.label ?? (keepShown ? ref.name : to);
+    return shown === to ? `[[${to}]]` : `[[${to}|${shown}]]`;
+  });
+}
+
+/** Text ohne Formatierung (Chat) in Stücke zerlegen: Klartext und Verweise. */
+export function splitRefs(text: string): (string | TextRef)[] {
+  const out: (string | TextRef)[] = [];
+  let from = 0;
+  for (let at = text.indexOf('[['); at >= 0; at = text.indexOf('[[', at)) {
+    const ref = refAt(text, at);
+    if (!ref) {
+      at += 1;
+      continue;
+    }
+    if (at > from) out.push(text.slice(from, at));
+    out.push(ref);
+    at += ref.length;
+    from = at;
+  }
+  if (from < text.length) out.push(text.slice(from));
+  return out;
 }

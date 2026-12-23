@@ -1,22 +1,34 @@
 import {
-  DEFAULT_TRAVEL,
   EMPTY_FOG,
   FOG_MAX_SHAPES,
+  PLAIN_GUIDE,
   TRAVEL_MAX_CELLS,
+  bestGuide,
   cellAt,
   cellCenter,
+  cellKey,
   cellSpec,
   cellsAround,
   cellsOfPairs,
+  checkOutcome,
+  legInto,
+  logMarch,
+  lostRisks,
+  marchProblem,
+  marchedSince,
+  mealDays,
   paintTerrain,
+  planMarch,
   planTravel,
+  rollDice,
+  terrainAt,
   travelOf,
-  travelSeconds,
-  travelTooFar,
   withFogCells,
   type Cell,
+  type Character,
   type ClientMessage,
   type FogShape,
+  type MarchPlan,
   type Rng,
   type Scene,
   type Token,
@@ -24,11 +36,15 @@ import {
   type TravelLeg,
 } from '@vtt/shared';
 import { ActionError } from './actions';
+import { carrierFor, ridersOn } from './carry';
 import type { ConditionCtx } from './conditions';
+import { loadTime } from './gametime';
 import { noteClock } from './history';
+import { canTire, rollForcedMarch, type MarchToll } from './march';
 import { getOne, toRollTable, toScene, toToken } from './repo';
 import { passTime } from './rewind';
 import { drawableTable } from './tables';
+import { sheetOf } from './torches';
 
 /**
  * Reisen auf der Überlandkarte (shared/travel.ts), nur SL. Gespeichert in `scenes.travel`; Gelände,
@@ -81,19 +97,12 @@ function nextTables(
   return { ...rest, [change.terrain]: change.tableId };
 }
 
-/** Index des ersten Feldes mit Begegnung samt Tabelle; null = freie Fahrt. */
-function encounterOn(
-  ctx: TravelCtx,
-  travel: Travel,
-  legs: readonly TravelLeg[],
-): { at: number; tableId: string } | null {
-  for (const [at, leg] of legs.entries()) {
-    const id = travel.tables[leg.terrain];
-    // Gelöschte, leere oder ausgezogene Tabelle: keine Begegnung.
-    if (!id || !drawableTable(ctx.db, ctx.advId, id)) continue;
-    if (ctx.rng(PERCENT) <= travel.chance) return { at, tableId: id };
-  }
-  return null;
+/** Tabelle, aus der auf diesem Feld eine Begegnung kommt; null = freie Fahrt. */
+function encounterOn(ctx: TravelCtx, travel: Travel, leg: TravelLeg): string | null {
+  const id = travel.tables[leg.terrain];
+  // Gelöschte, leere oder ausgezogene Tabelle: keine Begegnung.
+  if (!id || !drawableTable(ctx.db, ctx.advId, id)) return null;
+  return ctx.rng(PERCENT) <= travel.chance ? id : null;
 }
 
 /** Felder am Weg aufdecken (nur mit eingeschaltetem Nebel). */
@@ -127,27 +136,208 @@ function travelers(ctx: TravelCtx, msg: GoMessage): [Token, ...Token[]] {
   return [lead, ...others];
 }
 
-/** Reise: Felder aufdecken, Figuren versetzen, Zeit vorstellen; eine Begegnung hält unterwegs an. */
+/** Reisende samt allen, die auf ihnen reiten oder mitfahren. */
+function withRiders(ctx: TravelCtx, group: readonly Token[]): Token[] {
+  const all = group.flatMap((t) => [t, ...ridersOn(ctx, t)]);
+  return [...new Map(all.map((t) => [t.id, t])).values()];
+}
+
+/** Bögen dieser Figuren, jeder einmal; verknüpfte Figuren gehen Begleitern ohne Bogen vor. */
+function sheetsOf(ctx: TravelCtx, tokens: readonly Token[]): Map<string, [Character, Token]> {
+  const found = new Map<string, [Character, Token]>();
+  for (const t of [
+    ...tokens.filter((x) => x.characterId),
+    ...tokens.filter((x) => !x.characterId),
+  ]) {
+    const c = sheetOf(ctx, t);
+    if (c && !found.has(c.id)) found.set(c.id, [c, t]);
+  }
+  return found;
+}
+
+interface Guided {
+  lost: boolean;
+  /** Kurs gehalten bzw. verfehlt, ohne dass es Folgen hat: ins Protokoll der SL. */
+  noted(): void;
+  /** Vom Weg abgekommen nach `n` von `of` Feldern. */
+  astray(n: number, of: number): void;
+}
+
+/** Orientieren: Der beste Kenner führt und würfelt gegen den SG der Etappe. */
+function findWay(ctx: TravelCtx, sheets: readonly Character[], lead: Token, dc: number): Guided {
+  const best = bestGuide(sheets, dc);
+  const { expression, target } = best?.roll ?? PLAIN_GUIDE;
+  const roll = rollDice(expression, ctx.rng);
+  const lost = checkOutcome(roll.total, dc, target) === 'fail';
+  const name = best?.sheet.name ?? lead.name;
+  const goal = target === null ? String(dc) : `${target} %`;
+  const post = (text: string, key: string, params: Record<string, string | number>) =>
+    ctx.post({
+      kind: 'roll',
+      text,
+      i18n: { key, params: { name, goal, ...params } },
+      roll,
+      hidden: true,
+      characterName: name,
+      target: null,
+    });
+  return {
+    lost,
+    noted: () =>
+      lost
+        ? post(`${name} verfehlt ${goal}, bleibt aber auf dem Weg.`, 'logTravelMissed', {})
+        : post(`${name} hält den Kurs (Orientierung gegen ${goal}).`, 'logTravelGuide', {}),
+    astray: (n, of) =>
+      post(
+        `Verirrt: ${name} verfehlt ${goal}. Nach ${n} von ${of} Feldern steht die Gruppe neben dem Weg.`,
+        'logTravelLost',
+        { n, of },
+      ),
+  };
+}
+
+/** Falsches Nachbarfeld statt des nächsten am Weg; null = es gibt keines. */
+function strayFrom(
+  ctx: TravelCtx,
+  scene: Scene,
+  from: Cell,
+  way: readonly TravelLeg[],
+): TravelLeg | null {
+  const spec = cellSpec(scene);
+  const taken = new Set([cellKey(from), ...way.map((l) => cellKey(l.cell))]);
+  const dry = terrainAt(travelOf(scene), from) !== 'water';
+  const wrong = cellsAround(from, 1, spec.type)
+    .filter((c) => !taken.has(cellKey(c)))
+    .filter((c) => {
+      const p = cellCenter(c, spec);
+      return p.x >= 0 && p.y >= 0 && p.x <= scene.mapWidth && p.y <= scene.mapHeight;
+    })
+    .map((c) => legInto(scene, c))
+    // Niemand läuft aus Versehen ins Meer.
+    .filter((l) => !dry || l.terrain !== 'water');
+  return wrong.length ? wrong[ctx.rng(wrong.length) - 1]! : null;
+}
+
+interface Journey {
+  legs: TravelLeg[];
+  /** Tabelle der Begegnung, die die Reise anhält. */
+  tableId: string | null;
+}
+
+/** Weg Feld für Feld gehen: Verirren und Begegnungen halten unterwegs an. */
+function walk(
+  ctx: TravelCtx,
+  scene: Scene,
+  start: Cell,
+  planned: readonly TravelLeg[],
+  guide: (dc: number) => Guided,
+): Journey {
+  const travel = travelOf(scene);
+  const risks = lostRisks(planned, travel.lostDc);
+  const legs: TravelLeg[] = [];
+  let missed: { at: number; guided: Guided } | null = null;
+  for (const [i, leg] of planned.entries()) {
+    const risk = risks.get(i);
+    if (risk) {
+      const guided = guide(risk.dc);
+      if (guided.lost) missed = { at: risk.at[ctx.rng(risk.at.length) - 1]!, guided };
+      else guided.noted();
+    }
+    const from = legs.at(-1)?.cell ?? start;
+    const stray = missed?.at === i ? strayFrom(ctx, scene, from, planned) : null;
+    legs.push(stray ?? leg);
+    const tableId = encounterOn(ctx, travel, stray ?? leg);
+    if (stray) missed!.guided.astray(i + 1, planned.length);
+    // Kein falsches Feld in Reichweite, oder die Begegnung kommt dem Abweg zuvor.
+    else if (missed && (missed.at === i || tableId)) {
+      missed.guided.noted();
+      missed = null;
+    }
+    if (tableId || stray) return { legs, tableId };
+  }
+  return { legs, tableId: null };
+}
+
+/** Was die Reise kostet: Essen für die Charaktere der Spieler, Erschöpfung für alle zu Fuß. */
+function tollOf(
+  ctx: TravelCtx,
+  travel: Travel,
+  sheets: ReadonlyMap<string, [Character, Token]>,
+  now: number,
+  plan: MarchPlan,
+): MarchToll {
+  const list = [...sheets.values()];
+  const alive = list.filter(([c]) => !c.conditions.includes('dead'));
+  const food = alive
+    .filter(([c]) => c.ownerPlayerId !== null && !c.companionOf)
+    .map(([c, t]) => ({
+      characterId: c.id,
+      days: mealDays(travel, t.id, now, plan.seconds),
+    }))
+    .filter((x) => x.days > 0);
+  if (plan.dcs.length === 0) return { food, tired: [] };
+  const walkers = alive.filter(([, t]) => !carrierFor(ctx, t));
+  const tired = walkers
+    .filter(([c]) => canTire(c))
+    .map(([c]) => ({
+      characterId: c.id,
+      levels: rollForcedMarch(ctx, c, plan.dcs, ctx.rng),
+    }))
+    .filter((x) => x.levels > 0);
+  const others = walkers.filter(([c]) => !canTire(c)).map(([c]) => c.name);
+  if (others.length) {
+    const params = { names: others.join(', '), n: plan.dcs.length };
+    ctx.post({
+      kind: 'system',
+      text: `Gewaltmarsch: ${params.n} Stunde(n) über 8. Erschöpfung hier von Hand: ${params.names}.`,
+      i18n: { key: 'logTravelForcedOther', params },
+      roll: null,
+      hidden: true,
+      characterName: null,
+      target: null,
+    });
+  }
+  return { food, tired };
+}
+
+/**
+ * Reise: Felder aufdecken, Figuren versetzen, Zeit vorstellen, Vorräte und Kräfte abziehen;
+ * Verirren oder eine Begegnung hält unterwegs an.
+ */
 function go(ctx: TravelCtx, msg: GoMessage): void {
   if (ctx.inCombat) throw new ActionError('travelInCombat');
   const scene = requireScene(ctx, msg.sceneId);
+  const travel = travelOf(scene);
   const group = travelers(ctx, msg);
   const [lead] = group;
-  const planned = planTravel(scene, lead, msg.to);
+  const planned = planTravel(scene, lead, msg.stops);
   if (planned.length === 0) throw new ActionError('travelNowhere');
-  if (travelTooFar(planned)) throw new ActionError('travelTooFar');
+  const now = loadTime(ctx).seconds;
+  const party = withRiders(ctx, group);
+  const ids = party.map((t) => t.id);
+  const before = marchedSince(travel, ids, now);
+  const problem = marchProblem(travel, planned, planMarch(travel, planned, before));
+  if (problem) throw new ActionError(problem);
 
-  const met = encounterOn(ctx, travelOf(scene), planned);
-  const legs = met ? planned.slice(0, met.at + 1) : planned;
   const spec = cellSpec(scene);
+  const start = cellAt(lead, spec);
+  const sheets = sheetsOf(ctx, party);
+  const guides = [...sheets.values()].map(([c]) => c).filter((c) => !c.conditions.includes('dead'));
+  const { legs, tableId } = walk(ctx, scene, start, planned, (dc) =>
+    findWay(ctx, guides, lead, dc),
+  );
+  const plan = planMarch(travel, legs, before);
   const stop = cellCenter(legs.at(-1)!.cell, spec);
 
-  revealWay(ctx, scene, [cellAt(lead, spec), ...legs.map((l) => l.cell)]);
+  revealWay(ctx, scene, [start, ...legs.map((l) => l.cell)]);
   const dx = stop.x - lead.x;
   const dy = stop.y - lead.y;
   ctx.move(group.map((t) => ({ id: t.id, x: Math.round(t.x + dx), y: Math.round(t.y + dy) })));
-  noteClock(ctx.advId, passTime(ctx, travelSeconds(legs)));
-  if (!met) return;
+  if (travel.march !== 'off' || travel.supplies)
+    saveTravel(ctx, requireScene(ctx, scene.id), logMarch(travel, ids, now, plan));
+  const toll = tollOf(ctx, travel, sheets, now, plan);
+  noteClock(ctx.advId, passTime(ctx, plan.seconds, toll));
+  if (!tableId) return;
   ctx.post({
     kind: 'system',
     text: `Begegnung unterwegs: Die Reise hält nach ${legs.length} von ${planned.length} Feldern an.`,
@@ -157,7 +347,7 @@ function go(ctx: TravelCtx, msg: GoMessage): void {
     characterName: null,
     target: null,
   });
-  ctx.rollTable(met.tableId);
+  ctx.rollTable(tableId);
 }
 
 /** Nachrichten `travel.*` (Rechte prüft actions.ts: nur SL). */
@@ -165,14 +355,17 @@ export function handleTravel(ctx: TravelCtx, msg: TravelMessage): void {
   switch (msg.type) {
     case 'travel.update': {
       const scene = requireScene(ctx, msg.sceneId);
-      const now = scene.travel ?? DEFAULT_TRAVEL;
+      const now = travelOf(scene);
       saveTravel(ctx, scene, {
+        ...now,
         pace: msg.pace ?? now.pace,
         base: msg.base ?? now.base,
-        cells: now.cells,
         tables: nextTables(ctx, now.tables, msg.table),
         chance: msg.chance ?? now.chance,
         sight: msg.sight ?? now.sight,
+        march: msg.march ?? now.march,
+        supplies: msg.supplies ?? now.supplies,
+        lostDc: msg.lostDc ?? now.lostDc,
       });
       return;
     }

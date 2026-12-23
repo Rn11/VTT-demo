@@ -441,6 +441,8 @@ button.link.text-ref,
 .read-aloud .text-ref,
 .read-aloud button.link.text-ref,
 .handout-view .text-ref,
+.msg-text .text-ref,
+.msg-text button.link.text-ref,
 .handout-view button.link.text-ref {
   color: inherit;
   font-weight: 600;
@@ -454,6 +456,20 @@ button.link.text-ref,
   display: inline-flex;
   vertical-align: baseline;
   padding: 0 7px;
+}
+/* Vorschläge bekommen eine eigene Zeile über dem schmalen Chatfeld. */
+.chat-row {
+  flex-wrap: wrap;
+}
+.chat-input {
+  display: contents;
+}
+.chat-input > input {
+  min-width: 0;
+}
+.chat-input > .ref-suggest {
+  order: -1;
+  flex-basis: 100%;
 }
 .ref-suggest {
   display: flex;
@@ -3245,6 +3261,10 @@ button {
   }
   .table-main:has(.initiative-bar) .map-rail:has(> .rail-btn:nth-of-type(7)) > .rail-sep {
     display: none;
+  }
+  /* Hort- und legendäre Aktionen stehen rechts neben beiden Spalten. */
+  .table-main:has(.initiative-bar) .legendary-bar {
+    --rail-width: 100px;
   }
 }
 

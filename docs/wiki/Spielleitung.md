@@ -572,8 +572,8 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 
 1. **Maßstab:** Misst die Szene noch in Metern, stellt ein Knopf sie auf 10 km je Feld. Andere Werte setzt du im Reiter **Szene**.
 2. **Gelände malen:** Gelände wählen, dann Felder anklicken oder überstreichen. Alles Unbemalte hat das **übliche Gelände**.
-3. **Ziel wählen:** Feld anklicken. Du siehst Strecke und Dauer. Es reisen die ausgewählten Figuren, sonst alle sichtbaren Figuren der Spieler.
-4. **Losziehen:** Die Figuren ziehen geradeaus ins Zielfeld, die [Uhr](#spielzeit) geht vor. Mit Nebel deckt die Reise die Felder am Weg auf, so weit wie unter **Sicht in Feldern** eingestellt.
+3. **Ziel wählen:** Feld anklicken. Jeder weitere Klick führt den Weg zum nächsten Ziel fort, **Letztes Ziel entfernen** nimmt einen Schritt zurück. Du siehst Strecke und Dauer. Es reisen die ausgewählten Figuren, sonst alle sichtbaren Figuren der Spieler.
+4. **Losziehen:** Die Figuren ziehen über alle Zwischenziele ins letzte Feld, die [Uhr](#spielzeit) geht vor. Mit Nebel deckt die Reise die Felder am Weg auf, so weit wie unter **Sicht in Feldern** eingestellt.
 
 | Tempo   | Straße, Ebene, Wasser | Wald, Hügel, Gebirge, Sumpf, Wüste |
 | ------- | --------------------- | ---------------------------------- |
@@ -583,7 +583,16 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 
 **Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
 
-Rasten zählt die Reise nicht mit. Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren, Nebel und Uhr zurück, dazu alles, was unterwegs ablief: Zauber, Fackeln, Beschwörungen, Gestalten und aufgeladene Gegenstände. Hat der Wirker seither neu gezaubert, bleiben die Zauber, wie sie jetzt sind. Protokolleinträge bleiben stehen.
+**Tagesmarsch** (Vorgabe: nicht zählen):
+
+- **Nachtlager:** Nach 8 Stunden Weg lagert die Gruppe 16 Stunden bis zum Aufbruch am nächsten Tag. Mehrere Reisen am selben Tag zählen zusammen, nach 8 Stunden Pause beginnt der Marsch neu. Die Bögen frischt das Lager nicht auf: Dafür gibst du der Gruppe selbst eine lange Rast.
+- **Gewaltmarsch:** Die Gruppe zieht durch, höchstens 24 Stunden am Stück. Für jede volle Stunde über 8 würfelt der Server bei D&D 5e eine KO-Rettung gegen SG 10 + Stunden über 8, Misserfolg bringt eine Stufe Erschöpfung. Wer reitet oder mitfährt, würfelt nicht. In anderen Systemen erinnert dich das Protokoll daran.
+
+**Vorräte verbrauchen:** Jeder Charakter der Spieler isst je Reisetag eine Ration aus seinem Bogen, auch an angebrochenen Tagen. Es zählen Gegenstände, deren Name mit „Rationen“, „Proviant“ oder „Verpflegung“ beginnt, „(3 Tage)“ im Namen reicht drei Tage. Schon vor dem Losziehen siehst du, wem etwas fehlt. Folgen des Hungers legst du fest, das Gruppeninventar zählt nicht mit.
+
+**Verirren:** Mit einem SG über 0 würfelt je 8 Stunden Weg verdeckt, wer sich am besten auskennt (D&D 5e Überlebenskunst, Shadowdark Weisheit, Mörk Borg Präsenz, Call of Cthulhu und Delta Green Orientierung). Der SG gilt für schwieriges Gelände, in Ebene und auf Wasser ist er um 5 niedriger, auf Straßen verirrt sich niemand. Bei Misserfolg endet die Reise in einem falschen Nachbarfeld. Nur du erfährst davon aus dem Protokoll.
+
+Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren, Nebel, Uhr, Rationen und Erschöpfung zurück, dazu alles, was unterwegs ablief: Zauber, Fackeln, Beschwörungen, Gestalten und aufgeladene Gegenstände. Hat der Wirker seither neu gezaubert, bleiben die Zauber, wie sie jetzt sind. Protokolleinträge bleiben stehen.
 
 ## Uhren und Kartenstapel
 
@@ -692,20 +701,25 @@ kein Versteck. HTML, Internet-Links und Bilder im Text bleiben normaler Text. Ei
 
 ### Verweise und Würfel im Text
 
-| Eingabe             | Ergebnis                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle oder Kompendium-Eintrag „Krypta“ |
-| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                            |
-| `[[2W6+3]]`         | Würfelknopf                                                                                 |
-| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                |
+| Eingabe             | Ergebnis                                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle, Aufgabe, Kartennotiz, Kompendium-Eintrag oder Regelhilfe „Krypta“ |
+| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                                                              |
+| `[[2W6+3]]`         | Würfelknopf                                                                                                                   |
+| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                                                  |
 
 Nach `[[` und den ersten Buchstaben erscheinen Vorschläge. Tragen mehrere Einträge denselben Namen, gilt der erste in der
-Reihenfolge der Tabelle. Rot unterstrichen heißt: kein Eintrag mit diesem Namen. Nach dem Umbenennen eines Ziels den Verweis
-anpassen.
+Reihenfolge der Tabelle. Rot unterstrichen heißt: kein Eintrag mit diesem Namen. Beides geht auch im **Chat**.
+
+**Umbenennen** zieht Verweise in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben und Tagebuch nach. Sehen nicht alle
+Spieler das Ziel, bleibt in ihren Texten der alte Name als Beschriftung stehen, und im Tagebuch ändert sich nichts. Heißt noch
+etwas anderes wie der alte oder der neue Name, bleibt der Verweis, wie er ist. Geschriebenes im Chat ändert sich nie.
+Benennt ein Spieler seinen Charakter um, folgt nur das Tagebuch, deine Texte bleiben.
 
 - **Spieler** bekommen einen Verweis nur, wenn sie das Ziel sehen dürfen. Sonst steht dort bloß der angezeigte Text. Ist der
   Name selbst geheim, schreibe deshalb `[[Name|harmloser Text]]`: Der Name verlässt den Server dann nicht. Szenen, Tabellen,
-  Notizen, Monster und NSC sind für Spieler nie verlinkt.
+  Notizen, Monster und NSC sind für Spieler nie verlinkt, Kartennotizen nur aufgedeckt und auf ihrer Szene, Aufgaben nach der
+  Freigabe.
 - **Ausnahme Tagebuch:** Dort schreiben und lesen alle denselben Text, auch den Namen vor dem `|`.
 - Würfe aus Notizen und aus noch nicht für alle freigegebenen Texten sind bei dir **verdeckt**.
 

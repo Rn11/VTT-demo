@@ -115,6 +115,7 @@ import { importUvttScene } from './uvtt';
 import { mapLayoutSchema } from '@vtt/shared/mapgen';
 import { adventureStats } from './stats';
 import { eyesOf, visibleMessage, type Viewer } from './visibility';
+import { loadRefNames, refFilter } from './refs';
 import { playerDarkView } from './sight';
 
 /** Höchstens so viele Einträge im Protokoll-Export. */
@@ -645,11 +646,12 @@ export async function buildApp(config: Config) {
       )
       .all(id, LOG_EXPORT_MAX + 1) as Record<string, unknown>[];
     const truncated = rows.length > LOG_EXPORT_MAX;
+    const refs = refFilter(() => loadRefNames(db, id));
     const messages = rows
       .slice(0, LOG_EXPORT_MAX)
       .reverse()
       .map(toMessage)
-      .map((m) => visibleMessage(v, m))
+      .map((m) => visibleMessage(v, m, refs))
       .filter((m): m is Message => m !== null);
     return { messages, truncated };
   });

@@ -1,4 +1,23 @@
-import type { Scene, Terrain, Token } from '@vtt/shared';
+import {
+  TRAVEL_MAX_STOPS,
+  cellAt,
+  cellKey,
+  cellSpec,
+  marchProblem,
+  marchedSince,
+  mealDays,
+  planMarch,
+  planTravel,
+  rationDays,
+  ridersOf,
+  travelOf,
+  type Character,
+  type MarchPlan,
+  type Scene,
+  type Terrain,
+  type Token,
+  type TravelLeg,
+} from '@vtt/shared';
 import { create } from 'zustand';
 import type { GameState } from './store';
 
@@ -9,18 +28,39 @@ interface TravelTool {
   open: boolean;
   /** Gelände, das der Pinsel malt; null = wieder das übliche der Karte. */
   paint: Terrain | null;
-  /** Angeklicktes Reiseziel. */
-  target: (Point & { sceneId: string }) | null;
-  set(patch: Partial<Pick<TravelTool, 'open' | 'paint' | 'target'>>): void;
+  /** Angeklickte Ziele in Reihenfolge; das letzte ist das Ende der Reise. */
+  route: { sceneId: string; stops: Point[] } | null;
+  set(patch: Partial<Pick<TravelTool, 'open' | 'paint' | 'route'>>): void;
 }
 
 /** Reise-Werkzeug der SL (nur im Browser). */
 export const useTravelTool = create<TravelTool>((set) => ({
   open: false,
   paint: 'forest',
-  target: null,
+  route: null,
   set: (patch) => set(patch),
 }));
+
+/** Ziele dieser Szene. */
+export const stopsOn = (route: TravelTool['route'], scene: Pick<Scene, 'id'>): Point[] =>
+  route?.sceneId === scene.id ? route.stops : [];
+
+/** Feld angeklickt: neues Ziel hinten anhängen; das letzte noch einmal angeklickt nimmt es weg. */
+export function pickStop(scene: Scene, p: Point): void {
+  const { route, set } = useTravelTool.getState();
+  const stops = stopsOn(route, scene);
+  const spec = cellSpec(scene);
+  const last = stops.at(-1);
+  if (last && cellKey(cellAt(last, spec)) === cellKey(cellAt(p, spec))) return dropStop(scene);
+  if (stops.length >= TRAVEL_MAX_STOPS) return;
+  set({ route: { sceneId: scene.id, stops: [...stops, { x: p.x, y: p.y }] } });
+}
+
+export function dropStop(scene: Pick<Scene, 'id'>): void {
+  const { route, set } = useTravelTool.getState();
+  const stops = stopsOn(route, scene).slice(0, -1);
+  set({ route: stops.length ? { sceneId: scene.id, stops } : null });
+}
 
 /** Farben der Gelände auf der Karte und in der Auswahl. */
 export const TERRAIN_COLORS: Record<Terrain, string> = {
@@ -45,4 +85,55 @@ export function travelGroup(s: View, scene: Pick<Scene, 'id'>): Token[] {
     t.ownerPlayerId !== null ||
     (t.characterId !== null && !!s.characters[t.characterId]?.ownerPlayerId);
   return here.filter((t) => !t.hidden && ofPlayer(t));
+}
+
+/** Bogen einer Figur: der verknüpfte, sonst der einzige ihres Spielers (wie auf dem Server). */
+function sheetFor(t: Token, characters: GameState['characters']): Character | null {
+  if (t.characterId) return characters[t.characterId] ?? null;
+  if (!t.ownerPlayerId) return null;
+  const own = Object.values(characters).filter(
+    (c) => c.ownerPlayerId === t.ownerPlayerId && !c.companionOf,
+  );
+  return own.length === 1 ? own[0]! : null;
+}
+
+export interface TravelPreview {
+  legs: TravelLeg[];
+  plan: MarchPlan;
+  problem: ReturnType<typeof marchProblem>;
+  /** Wer unterwegs hungert: Name und fehlende Tage. */
+  hungry: { name: string; days: number }[];
+}
+
+/** Vorschau der Reise ohne Zwischenfälle. */
+export function previewTravel(
+  s: Pick<GameState, 'tokens' | 'characters'>,
+  scene: Scene,
+  group: readonly Token[],
+  stops: readonly Point[],
+  now: number,
+): TravelPreview | null {
+  const [lead] = group;
+  if (!lead || stops.length === 0) return null;
+  const travel = travelOf(scene);
+  const legs = planTravel(scene, lead, stops);
+  if (legs.length === 0) return null;
+  const tokens = Object.values(s.tokens);
+  const party = [...new Set(group.flatMap((t) => [t, ...ridersOf(tokens, t)]))];
+  const ids = party.map((t) => t.id);
+  const plan = planMarch(travel, legs, marchedSince(travel, ids, now));
+  const eaters = new Map(
+    party.flatMap((t) => {
+      const c = sheetFor(t, s.characters);
+      const eats = c?.ownerPlayerId && !c.companionOf && !c.conditions.includes('dead');
+      return eats ? [[c.id, { c, t }] as const] : [];
+    }),
+  );
+  const hungry = [...eaters.values()]
+    .map(({ c, t }) => ({
+      name: c.name,
+      days: mealDays(travel, t.id, now, plan.seconds) - rationDays(c.items),
+    }))
+    .filter((x) => x.days > 0);
+  return { legs, plan, problem: marchProblem(travel, legs, plan), hungry };
 }
