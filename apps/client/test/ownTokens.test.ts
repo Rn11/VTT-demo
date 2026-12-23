@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message, Token } from '@vtt/shared';
+import { damageSum } from '../src/components/AttackLog';
 import { newOwnRoll } from '../src/lib/ownRoll';
 import { jumpScale, jumpTarget, ownTokens } from '../src/lib/ownTokens';
 
@@ -71,6 +72,17 @@ describe('Sprung zur Figur', () => {
   });
 });
 
+describe('damageSum', () => {
+  const attack = (over: object) =>
+    ({ targets: [{ outcome: 'hit', armor: 2 }], damage: { total: 7 }, ...over }) as never;
+
+  it('zieht Panzerung ab und zählt Zusatzwürfel mit', () => {
+    expect(damageSum(attack({}))).toBe(5);
+    expect(damageSum(attack({ extras: [{ roll: { total: 4 }, damageType: 'radiant' }] }))).toBe(9);
+    expect(damageSum(attack({ damage: null }))).toBeNull();
+  });
+});
+
 describe('newOwnRoll', () => {
   type RollView = Parameters<typeof newOwnRoll>[0];
   const roll = (authorId: string, kind = 'roll') =>
@@ -84,6 +96,12 @@ describe('newOwnRoll', () => {
     expect(added(player, roll('q'))).toBeNull();
     expect(added(player, roll('gm'))).toBeNull();
     expect(added({ role: 'gm', playerId: null }, roll('gm'))?.id).toBe('m');
+  });
+
+  it('zählt die eigene Abwehr gegen einen Angriff der SL (Mörk Borg) mit', () => {
+    const defense = { ...roll('gm'), attack: { targets: [], mb: { owner: 'p' } } };
+    expect(added(player, defense as unknown as Message)?.id).toBe('m');
+    expect(added({ ...player, playerId: 'q' }, defense as unknown as Message)).toBeNull();
   });
 
   it('meldet weder Chat noch Würfe in der Spieleransicht', () => {

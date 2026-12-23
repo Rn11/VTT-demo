@@ -49,7 +49,7 @@ function AlertToast({ alert }: { alert: Alert }) {
     }
     if (kind === 'turn') {
       document.querySelector('.map')?.scrollIntoView({ block: 'nearest' });
-      return jumpToOwnToken();
+      return jumpToOwnToken(false);
     }
     if (!messageId) return;
     // Gewürfelt wird im Protokoll; am Handy liegt es unter der Karte.

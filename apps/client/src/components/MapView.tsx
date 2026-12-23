@@ -996,6 +996,7 @@ class MapRenderer {
   }
 
   private onBackgroundDown(e: FederatedPointerEvent): void {
+    this.entering = false;
     if (this.drag && e.button === 2) {
       this.addWaypoint();
       return;
@@ -1452,11 +1453,12 @@ class MapRenderer {
   }
 
   /** Karte auf die eigene Figur schieben und sie kurz markieren (nur hier zu sehen). */
-  jumpToOwn(): void {
+  jumpToOwn(cycle: boolean): void {
     const s = this.state;
     const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
     if (!s || !scene) return;
-    const own = jumpTarget(ownTokens(s, scene.id), this.center(), scene.gridSize);
+    const all = ownTokens(s, scene.id);
+    const own = cycle ? jumpTarget(all, this.center(), scene.gridSize) : all[0];
     if (!own) return;
     this.world.scale.set(jumpScale(this.world.scale.x, scene.gridSize));
     this.centerOn(own.x, own.y);
@@ -2055,9 +2057,9 @@ function signalSender(
 
 let current: MapRenderer | null = null;
 
-/** Spieler: Karte auf die eigene Figur schieben. */
-export function jumpToOwnToken(): void {
-  current?.jumpToOwn();
+/** Spieler: Karte auf die eigene Figur schieben; `cycle`: bei mehreren reihum weiter. */
+export function jumpToOwnToken(cycle = true): void {
+  current?.jumpToOwn(cycle);
 }
 
 /** Figur unter einem Seitenpunkt (null = keine Karte oder keine Figur). */
@@ -2279,7 +2281,7 @@ export function MapView() {
           isGm={isGm}
           onShareView={shareMapView}
           onAddProp={addMapProp}
-          onOwnToken={jumpToOwnToken}
+          onOwnToken={() => jumpToOwnToken()}
         />
       )}
       {/* Oben mittig: Zugleiste, darunter (je nach Höhe der Leiste) der Monsterzug. */}

@@ -5,10 +5,14 @@ import type { GameState } from './store';
 
 type RollView = SfxView & Pick<GameState, 'me'>;
 
-/** Neuer Wurf, den dieser Browser gemacht hat (SL: jeder Wurf der Spielleitung), sonst null. */
+/**
+ * Neuer Wurf, den dieser Browser gemacht hat (SL: jeder Wurf der Spielleitung), sonst null.
+ * Mörk Borg: Der Abwehrwurf steht unter dem Namen des Angreifers, gehört aber dem Verteidiger.
+ */
 export function newOwnRoll(prev: RollView, next: RollView): Message | null {
   const m = newRoll(prev, next);
   if (!m?.roll || !next.me) return null;
   const author = next.me.role === 'gm' ? 'gm' : actorId(next.me);
-  return m.authorId === author ? m : null;
+  const defended = !!author && m.attack?.mb?.owner === author;
+  return m.authorId === author || defended ? m : null;
 }

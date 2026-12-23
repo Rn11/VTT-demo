@@ -6,7 +6,7 @@ import { useNarrow } from '../lib/narrow';
 import { newOwnRoll } from '../lib/ownRoll';
 import { AFTER_DICE_MS, rollDrama } from '../lib/rollDrama';
 import { useGame } from '../lib/store';
-import { OUTCOME } from './AttackLog';
+import { damageSum, OUTCOME } from './AttackLog';
 import { useDice3D } from './Dice3D';
 import { DuelLevel } from './DuelLog';
 import { SUCCESS_LEVEL } from './PercentRoll';
@@ -45,7 +45,7 @@ function Outcome({ m }: { m: Message }) {
 
 function Note({ m, onClose }: { m: Message; onClose: () => void }) {
   const roll = m.roll!;
-  const damage = m.attack?.damage;
+  const damage = m.attack ? damageSum(m.attack) : null;
   const drama = rollDrama(m);
   const open = () => {
     onClose();
@@ -67,9 +67,9 @@ function Note({ m, onClose }: { m: Message; onClose: () => void }) {
       <span className="roll-toast-text">
         <span>{(m.i18n ? messageText(m) : m.text) || diceExpr(roll.expression)}</span>
         <Outcome m={m} />
-        {damage && (
+        {damage !== null && (
           <span>
-            {t('attackDamage')} <strong>{damage.total}</strong>
+            {t('attackDamage')} <strong>{damage}</strong>
           </span>
         )}
       </span>

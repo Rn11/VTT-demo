@@ -78,6 +78,17 @@ function afterDefense(attack: AttackResult, total: number, defense?: Defense): n
   }, 0);
 }
 
+/** Panzerung kennt nur die SL; ein Prozentangriff trifft immer nur eine Figur. */
+const armorOf = (attack: AttackResult): number =>
+  attack.targets.find((x) => x.outcome !== 'miss')?.armor ?? 0;
+
+/** Schaden in einer Zahl: nach Panzerung, samt Zusatzwürfeln (Niederstrecken u. a.). */
+export function damageSum(attack: AttackResult): number | null {
+  if (!attack.damage) return null;
+  const amount = Math.max(0, attack.damage.total - armorOf(attack));
+  return damageParts({ amount }, attack.extras).reduce((sum, p) => sum + p.amount, 0);
+}
+
 /** Angriff im Protokoll: Ziele mit Treffer/Daneben, Schadenswurf und (SL) Knöpfe zum Anwenden. */
 export function AttackLog({ messageId, attack }: { messageId: string; attack: AttackResult }) {
   const hitIds = damagedTargets(attack).map((x) => x.tokenId);
@@ -93,8 +104,7 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
     ),
   );
   const dmg = attack.damage;
-  // Panzerung kennt nur die SL; ein Prozentangriff trifft immer nur eine Figur.
-  const armor = attack.targets.find((x) => x.outcome !== 'miss')?.armor ?? 0;
+  const armor = armorOf(attack);
   // Mörk Borg: Die Ansage hat noch kein Ergebnis, das steht am Abwehrwurf.
   const announced = attack.mb?.open !== undefined;
   const net = dmg ? Math.max(0, dmg.total - armor) : 0;
