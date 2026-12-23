@@ -114,12 +114,17 @@ function fogCheck(
   senses: SenseCheck,
 ): (t: SeenToken) => boolean {
   const list = obscurers(scene);
+  if (!list.length) return () => false;
   const grid = scene.gridSize;
-  return (t) =>
-    list.length > 0 &&
-    (inObscurer(list, t, grid) ||
-      (own.length > 0 && own.every((o) => obscuredBetween(list, o, t, grid)))) &&
-    !senses(t, SEE_IN_FOG);
+  const walls = blockingWalls(scene.walls, scene.doors);
+  return (t) => {
+    if (senses(t, SEE_IN_FOG)) return false;
+    if (inObscurer(list, t, grid)) return true;
+    // Wer hinter einer Mauer steht, sieht das Ziel nicht und hebt die Sperre der anderen nicht auf.
+    const facing = own.filter((o) => !crossesWall(o.x, o.y, t.x, t.y, walls, sightHeight(o, t)));
+    const eyes = facing.length ? facing : own;
+    return eyes.length > 0 && eyes.every((o) => obscuredBetween(list, o, t, grid));
+  };
 }
 
 /** Unsichtbare SL-Figur, die der Spieler mit keinem Sinn wahrnimmt (auch ihr Licht bleibt weg)? */
@@ -145,12 +150,12 @@ export function playerDarkView(
   const own = ownTokens(scene, tokens, playerId);
   const senses = senseCheck(scene, own);
   const fogged = fogCheck(scene, own, senses);
-  // Auch das Licht einer Figur, die eine Nebelwolke verbirgt, bleibt weg: Es verriete sie.
+  // Auch das Licht einer SL-Figur, die eine Nebelwolke verbirgt, bleibt weg: Es verriete sie.
   const seen = tokens.filter(
     (t) =>
       tokenUnderFogVisible(t, playerId, scene.id, scene.fog) &&
       !unperceived(t, senses) &&
-      (seesThrough(t.ownerPlayerId, playerId) || !fogged(t)),
+      (t.ownerPlayerId !== null || !fogged(t)),
   );
   return darkView(withRevealedLights(scene), seen, playerId, height);
 }
@@ -241,7 +246,7 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
     seesToken: (t) => {
       if (unperceived(t, senses)) return false;
       // In magischer Dunkelheit (Mitte der Figur) nur mit Blindsicht, Erschütterungssinn, Wahrer Sicht.
-      if (inDarkZone(scene, t.x, t.y)) return senses(t, SEE_IN_MAGIC_DARK);
+      if (inDarkZone(scene, t.x, t.y)) return senses(t, SEE_IN_MAGIC_DARK) && !fogged(t);
       if (fogged(t)) return false;
       if (!dark) return true;
       // Erschütterungssinn zeigt Figuren, aber keine Karte (Blindsicht/Wahre Sicht: Lichtkreise).

@@ -157,6 +157,21 @@ export function shapeCircle(a: AreaGeometry, gridSize: number): Circle {
   return { ...round, inner: Math.max(0, a.cells - (a.width ?? AREA_WIDTH_DEFAULT)) * gridSize };
 }
 
+/** Punkt in der Mitte einer Zauberwand (Linie oder Ring), der `p` am nächsten liegt. */
+export function nearestInWall(a: AreaGeometry, p: Point, gridSize: number): Point {
+  if (a.shape === 'ring') {
+    const d = Math.hypot(p.x - a.x, p.y - a.y);
+    const r = (a.cells - (a.width ?? AREA_WIDTH_DEFAULT) / 2) * gridSize;
+    const [ux, uy] = d ? [(p.x - a.x) / d, (p.y - a.y) / d] : [1, 0];
+    return { x: a.x + ux * r, y: a.y + uy * r };
+  }
+  const rad = ((a.angle ?? 0) * Math.PI) / 180;
+  const dir = { x: Math.cos(rad), y: Math.sin(rad) };
+  const along = (p.x - a.x) * dir.x + (p.y - a.y) * dir.y;
+  const k = Math.max(0, Math.min((a.cells - 1) * gridSize, along));
+  return { x: a.x + dir.x * k, y: a.y + dir.y * k };
+}
+
 function boundingCircle(poly: readonly number[]): Circle {
   const pts = vertices(poly);
   const xs = pts.map((p) => p.x);

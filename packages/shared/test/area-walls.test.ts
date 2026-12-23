@@ -137,6 +137,20 @@ describe('Hitzeseite', () => {
     expect([hot(outside, 225, 225), hot(outside, 375, 225)]).toEqual([false, true]);
   });
 
+  it('geht nicht durch Mauern', () => {
+    const fire = area({
+      shape: 'line',
+      x: 225,
+      y: 225,
+      cells: 4,
+      angle: 0,
+      heat: { side: 'right', cells: 2 },
+    });
+    const [p] = placedAreas(scene([fire], [[0, 300, 600, 300]]), []);
+    expect(inHeat(p!, at(275, 275), G)).toBe(true);
+    expect(inHeat(p!, at(275, 325), G)).toBe(false);
+  });
+
   it('nur Wände haben eine', () => {
     expect(heatCircle({ x: 0, y: 0, cells: 2 }, { side: 'left', cells: 2 }, G)).toBeNull();
   });
@@ -174,8 +188,10 @@ describe('Wände halten Wolken auf', () => {
     expect(covers(300, 200, [wall], [], line)).toBe(true);
   });
 
-  it('Mitte genau auf der Wand: unbegrenzt', () => {
-    expect(covers(275, 200, [[200, 0, 200, 400]])).toBe(true);
+  it('Mitte genau auf einer Wand: nur die übrigen Wände begrenzen', () => {
+    const through: Wall = [200, 0, 200, 400];
+    expect(covers(275, 200, [through])).toBe(true);
+    expect(covers(275, 200, [through, wall])).toBe(false);
   });
 
   it('Betreten durch die Wand entfernt zählt erst an der Wolke', () => {

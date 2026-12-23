@@ -10,6 +10,7 @@ import {
   heatCircle,
   inCircle,
   isWallShape,
+  nearestInWall,
   samplePoints,
   shapeCircle,
   shapeHeight,
@@ -38,6 +39,7 @@ import {
   movementWalls,
   visibilityPolygon,
   wallsAbove,
+  type Wall,
 } from './walls';
 
 /**
@@ -420,15 +422,29 @@ const CLIP_SLACK = 1.1;
  * sind als die Fläche, halten sie nicht auf; Zauberwände stehen, wo sie gesetzt wurden.
  */
 export function fixedCircle(a: AreaGeometry, scene: WalledScene): Circle {
+  if (isWallShape(a.shape)) return shapeCircle(a, scene.gridSize);
+  const { gridSize, walls, doors } = scene;
+  const known = circleCache.get(a);
+  if (known && known.gridSize === gridSize && known.walls === walls && known.doors === doors)
+    return known.circle;
+  const circle = clippedCircle(a, scene);
+  circleCache.set(a, { gridSize, walls, doors, circle });
+  return circle;
+}
+
+/** Die Karte fragt bei jeder Änderung nach: Neu gerechnet wird nur bei neuer Fläche oder neuen Wänden. */
+const circleCache = new WeakMap<AreaGeometry, WalledScene & { circle: Circle }>();
+
+function clippedCircle(a: AreaGeometry, scene: WalledScene): Circle {
   const c = shapeCircle(a, scene.gridSize);
-  if (isWallShape(a.shape)) return c;
   const all = movementWalls(scene.walls ?? [], scene.doors ?? []);
   const reach = (Math.hypot(c.x - a.x, c.y - a.y) + c.r) * CLIP_SLACK;
-  const walls = wallsAbove(all, shapeHeight(a)).filter(
-    (w) => distanceToSegment(a.x, a.y, w) <= reach,
-  );
-  // Genau auf einer Wand gesetzt: Es gibt keine Seite, auf der sie bleiben könnte.
-  if (!walls.length || walls.some((w) => distanceToSegment(a.x, a.y, w) < 1)) return c;
+  // Eine Wand genau durch den Ausgangspunkt zählt nicht: Es gibt keine Seite, auf der die Fläche bliebe.
+  const walls = wallsAbove(all, shapeHeight(a)).filter((w) => {
+    const d = distanceToSegment(a.x, a.y, w);
+    return d <= reach && d >= 1;
+  });
+  if (!walls.length) return c;
   return { ...c, clip: visibilityPolygon(a.x, a.y, reach, walls) };
 }
 
@@ -497,6 +513,7 @@ const RIM_POINTS = 8;
 
 /** Liegt die Mitte oder ein Teil des Randes im aufgedeckten Bereich? */
 export function circleRevealed(fog: Fog, c: Circle, gridSize: number): boolean {
+  if (!fog.enabled) return true;
   // Eckige, ringförmige und von Wänden begrenzte Flächen: Die Mitte des Umkreises zählt nicht.
   if (c.poly || c.inner !== undefined || c.clip)
     return samplePoints(c, gridSize / 2).some((p) => isRevealed(fog, p.x, p.y));
@@ -512,6 +529,8 @@ export interface PlacedArea {
   circle: Circle;
   /** Streifen auf der Hitzeseite einer Wand. */
   heat?: Circle;
+  /** Mauern und Türen, die diese Hitze aufhalten. */
+  heatWalls?: readonly Wall[];
   /** Höhe der Mitte in Feldern: Flächen liegen am Boden, Auren schweben mit ihrem Träger. */
   elevation: number;
   /** Träger der Aura; null = feste Fläche. */
@@ -528,7 +547,7 @@ export function placedAreas(
     return {
       area,
       circle: fixedCircle(area, scene),
-      ...(heat ? { heat } : {}),
+      ...(heat ? { heat, heatWalls: movementWalls(scene.walls ?? [], scene.doors ?? []) } : {}),
       elevation: 0,
       carrierId: null,
     };
@@ -594,12 +613,16 @@ export function reachesToken(
   return !!c && insideArea(c, t, t.size, gridSize);
 }
 
-/** Steht die Figur auf der Hitzeseite einer Wand? */
+/** Steht die Figur auf der Hitzeseite einer Wand, ohne Mauer dazwischen? */
 export const inHeat = (
   p: PlacedArea,
   t: Pick<Token, 'x' | 'y' | 'size' | 'elevation'>,
   gridSize: number,
-): boolean => !!p.heat && reachesToken({ ...p, circle: p.heat }, t, gridSize);
+): boolean => {
+  if (!p.heat || !reachesToken({ ...p, circle: p.heat }, t, gridSize)) return false;
+  const from = nearestInWall(p.area, t, gridSize);
+  return !crossesWall(from.x, from.y, t.x, t.y, p.heatWalls ?? [], heightOf(t));
+};
 
 /** Führt der Weg von außen in die Fläche (auch nur im Vorbeigehen)? */
 export function entersArea(

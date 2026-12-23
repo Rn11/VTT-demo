@@ -84,8 +84,12 @@ function look(viewer: Viewer, scene: Scene, src: BelowSource) {
       ? playerDarkView(scene, src.tokens(scene), eyesOf(viewer))
       : null;
   // Licht von Figuren im Nebel zählt nicht (wie auf der eigenen Karte): Es verriete sie.
+  // Ebenso das von Figuren in einer Nebelwolke.
+  const clouds = obscurers(floor);
   const shining = (t: Token): boolean =>
-    plain(t) && (t.ownerPlayerId !== null || isRevealed(floor.fog, t.x, t.y));
+    plain(t) &&
+    (t.ownerPlayerId !== null ||
+      (isRevealed(floor.fog, t.x, t.y) && !inObscurer(clouds, t, floor.gridSize)));
   const lower =
     isGm || floor.darkness <= 0
       ? null
