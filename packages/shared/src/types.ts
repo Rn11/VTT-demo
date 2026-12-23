@@ -40,6 +40,7 @@ import type { CheckResult } from './check';
 import type { MessageReactions } from './reactions';
 import type { DamageType } from './damage';
 import type { AttackRange } from './range';
+import type { PercentAttack, PercentWeapon } from './percentWeapons';
 import type { ActionCost } from './economy';
 import type { TokenBuff } from './buffs';
 import type { SpellArea } from './areas';
@@ -344,6 +345,8 @@ export interface SheetItem {
   usesMax: number | null;
   /** Waffe: Angriffsattribut (`finesse` = besseres von ST/GE); fehlt = keine Waffe. */
   weapon?: WeaponAbility;
+  /** Waffe in Call of Cthulhu/Delta Green; fehlt = aus der Kurzinfo gelesen. */
+  percent?: PercentWeapon;
   /** Zauber mit Rettungswurf (SG vom Bogen); fehlt = ohne Rettungswurf. */
   save?: SpellSave;
   /** Waffe: Zusatzwirkung bei Treffer (Gift, Lähmung …). */
@@ -398,6 +401,8 @@ export interface QuickRoll {
   damageType?: DamageType;
   /** Angriffswurf: Nah-/Fernkampf-Reichweite in Metern. */
   range?: AttackRange;
+  /** Prozentangriff (Call of Cthulhu, Delta Green): Wert, Nah-/Fernkampf. */
+  percent?: PercentAttack;
   /** Aktionsökonomie im Kampf (D&D 5e): Angriff, Aktion, Bonusaktion, Reaktion. */
   cost?: ActionCost;
 }

@@ -98,5 +98,6 @@ export function releaseReadied(s: GameState, c: Combatant, hidden: boolean): boo
     ...(q.use && !r.spell ? { use: q.use } : {}),
     cost: 'reaction',
     readied: true,
+    ...(q.percent ? { target: q.percent.value } : {}),
   });
 }

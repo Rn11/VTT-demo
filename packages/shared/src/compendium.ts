@@ -4,6 +4,7 @@ import type { QuickRoll, SheetItem, WeaponAbility } from './types';
 import { parseAttackRange } from './range';
 import { SENSES, senseMeters } from './lighting';
 import { flyMeters } from './movement';
+import { creaturePercentAttack, percentSystem } from './percentWeapons';
 import { WEAPON_TEMPLATES, weaponAbilityFromMeta } from './weapons';
 import { SAVE_TEMPLATES, parseSave, saveEffectOf } from './save';
 import { parseRider, type AttackRider } from './attack';
@@ -316,15 +317,18 @@ export function creatureAttackRoll(
 }
 
 /** Kreatur-Angriffe als Schnellwürfe. */
-export function creatureQuickRolls(
-  system: CompendiumSystem,
-  c: CreatureStats,
-): { label: string; expression: string }[] {
-  const out: { label: string; expression: string }[] = [];
+export function creatureQuickRolls(system: CompendiumSystem, c: CreatureStats): QuickRoll[] {
+  const out: QuickRoll[] = [];
   for (const a of c.attacks) {
     if (a.skill !== null) {
       const r = creatureAttackRoll(system, a.skill);
-      out.push({ label: `${a.name.slice(0, 30)} (${r.label})`, expression: r.expression });
+      out.push({
+        label: `${a.name.slice(0, 30)} (${r.label})`,
+        expression: r.expression,
+        ...(percentSystem(system)
+          ? { percent: creaturePercentAttack(a.name, a.text, a.skill) }
+          : {}),
+      });
     }
     if (a.damage) out.push({ label: `${a.name.slice(0, 30)} ⚔`, expression: a.damage });
   }

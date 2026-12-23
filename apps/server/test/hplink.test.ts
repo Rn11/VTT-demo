@@ -57,7 +57,7 @@ describe('hpFromSheet', () => {
 describe('sheetHasField', () => {
   it('kennt Felder aus Vorlage und Bogen', () => {
     expect(sheetHasField(sheet({}, 'dnd5e'), 'hpMax')).toBe(true);
-    expect(sheetHasField(sheet({}, 'coc7'), 'hpMax')).toBe(false);
-    expect(sheetHasField(sheet({ hpMax: 3 }, 'coc7'), 'hpMax')).toBe(true);
+    expect(sheetHasField(sheet({}, 'free'), 'hpMax')).toBe(false);
+    expect(sheetHasField(sheet({ hpMax: 3 }, 'free'), 'hpMax')).toBe(true);
   });
 });

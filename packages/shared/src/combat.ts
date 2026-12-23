@@ -55,6 +55,8 @@ export interface Combatant {
   readied?: Readied;
   /** Schild (Reaktionszauber): +5 RK bis zum eigenen Zugbeginn. */
   shield?: boolean;
+  /** Hat sich seit dem eigenen Zug gegen einen Nahkampfangriff gewehrt (Call of Cthulhu). */
+  defended?: boolean;
   /** Hast: Zusatzaktion in diesem Zug verbraucht. */
   hasteAction?: boolean;
   /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */

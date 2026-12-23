@@ -36,6 +36,7 @@ import { PopoutButton } from './PopoutButton';
 import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
+import { DuelLevel, DuelOpen } from './DuelLog';
 import { DeathSaveButton } from './DeathSaveButton';
 import { logEntryId } from '../lib/alerts';
 import { SaveLog } from './SaveLog';
@@ -101,7 +102,9 @@ function RollBody({ m }: { m: Message }) {
   const dice = r.terms.filter((x): x is RolledDiceTerm => x.type === 'dice');
   const ruleNote = dice.filter((d) => !isPlainDice(d)).map(describeDice);
   const nat = naturalD20(r);
-  const outcome = m.target !== null ? percentileOutcome(r.total, m.target) : null;
+  const duel = m.attack?.duel;
+  // Prozentangriff: Den Grad bestimmt das System (Delta Green zählt anders als Cthulhu).
+  const outcome = !duel && m.target !== null ? percentileOutcome(r.total, m.target) : null;
   const successes = countsSuccesses(r);
   // Ein einzelner Würfel ohne Rechnung: Symbol statt Aufzählung.
   const simple =
@@ -135,6 +138,12 @@ function RollBody({ m }: { m: Message }) {
         <LuckTag roll={r} />
         <PercentTag roll={r} />
       </div>
+      {duel && (
+        <div className="roll-outcome">
+          {m.target !== null && <span className="muted">{t('against', { target: m.target })}</span>}{' '}
+          <DuelLevel duel={duel} />
+        </div>
+      )}
       {(outcome || nat) && (
         <div className="roll-outcome">
           {outcome && (
@@ -216,7 +225,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           )}
         </span>
         <time>{time}</time>
-        {mine && mayRoll && m.kind === 'roll' && m.roll && (
+        {mine && mayRoll && m.kind === 'roll' && m.roll && !m.attack?.duel && (
           <button
             type="button"
             className="icon reroll"
@@ -237,6 +246,8 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
             <RollHp total={m.roll.total} />
           )}
         </>
+      ) : m.attack?.duel ? (
+        <DuelOpen m={m} />
       ) : m.check ? (
         <CheckLog messageId={m.id} check={m.check} label={m.text} />
       ) : m.hp ? (

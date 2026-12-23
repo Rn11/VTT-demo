@@ -50,6 +50,7 @@ Nur Spielleitung (bis zu 100 Einträge):
 - Die Liste ist immer **absteigend nach Initiative** sortiert. Einträge ohne Wert stehen am Ende (angezeigt als „–“). Bei Gleichstand bleibt die bisherige Reihenfolge.
 - **Initiative würfeln** (🎲 am Eintrag): würfelt auf dem Server.
   - Hängt ein Charakter dran, dessen Bogen-Vorlage ein Feld `init` hat, wird dessen Würfelausdruck genommen. Sonst `W20`.
+  - **Call of Cthulhu, Delta Green:** kein Wurf, die Initiative ist die **Geschicklichkeit** des Bogens.
   - Der Wurf steht im Protokoll als „Initiative“ mit dem Namen des Eintrags.
 - **Fehlende würfeln**: würfelt für alle Einträge ohne Wert (nur Spielleitung, nur sichtbar, wenn welche fehlen).
 - Spielleitung kann den Wert im Zahlenfeld per Hand setzen (leer = kein Wert) und jederzeit neu würfeln.
@@ -189,6 +190,33 @@ Angriffe kennen ihre **Reichweite** in Metern: Nahkampf (Standard 1,5 m, Stangen
   gilt für alle Ziele des Wurfs, bis man sie zurückstellt – z. B. für Deckung durch andere Figuren, Möbel, Bäume
   oder wenn die Wände nicht passen („keine“ hebt auch volle Deckung aus Wänden auf).
 - Das Protokoll zeigt „🧱 halbe Deckung (+2)“ am Ziel; die RK (nur SL) enthält den Bonus schon.
+
+## Angriffe in Call of Cthulhu und Delta Green
+
+Angegriffen wird mit W100 gegen die eigene **Fertigkeit**, nicht gegen eine Rüstungsklasse. Der Server liest alle Werte aus den Bögen.
+
+1. **Genau ein Ziel** auf der Karte wählen, dann den Angriff auslösen: Waffe im Bogen, Schnellwurf oder Makro. Ohne Ziel wird nur eine Probe auf die Fertigkeit gewürfelt.
+2. **Nahkampf:** Der Angriff steht als Ansage im Protokoll. Das Ziel (Besitzer der Figur oder die SL) wählt **💨 Ausweichen**, **⚔ Zurückschlagen** (mit einer Nahkampfwaffe des Bogens, sonst waffenlos) oder **Nicht wehren**. Erst dann würfelt der Server beide Seiten. Spieler bekommen dazu einen Hinweis. Bewusstlose, gelähmte und andere wehrlose Ziele werden nicht gefragt, ebenso Figuren ohne passenden Bogen.
+3. **Fernkampf** wird sofort ausgewürfelt.
+4. Die SL wendet den Schaden mit den Knöpfen unter dem Wurf an; **Panzerung** (Feld im Bogen) ist dort schon abgezogen.
+
+|                                            | Call of Cthulhu                                                                                             | Delta Green                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Vergleich                                  | besserer Erfolgsgrad; Gleichstand: Ausweichender bzw. Angreifer gewinnt                                     | kritisch schlägt normal, sonst gewinnt der höhere gelungene Wurf                                     |
+| Umstände (Auswahl neben den Schnellwürfen) | bis 2 Bonus- oder Strafwürfel                                                                               | ±20 % oder ±40 %                                                                                     |
+| Entfernung                                 | über der Grundreichweite schwieriger, über der doppelten extremer Erfolg nötig                              | −20 % bzw. −40 %                                                                                     |
+| Rechnet der Server ein                     | nächste Nähe +1, Deckung −1, Überzahl +1 (Ziel hat sich seit seinem letzten Zug schon gewehrt)              | –                                                                                                    |
+| Besonders guter Treffer                    | Extremerfolg: höchster Schaden, bei Stich- und Schusswaffen dazu ein Waffenwurf (nicht beim Zurückschlagen) | kritisch: doppelter Schaden                                                                          |
+| Tödlichkeit                                | –                                                                                                           | W100 höchstens so hoch wie der Wert: tödlich (SL: **Auf 0 TP**), sonst Summe der Ziffern als Schaden |
+
+Volle Deckung und mehr als die vierfache Grundreichweite verhindern den Schuss. Spieler treffen im Nahkampf nur benachbarte Figuren, die SL ist frei (Tentakel).
+
+**Wunden** (automatisch, sobald TP sinken; über **↶ Zurücknehmen** rückgängig):
+
+- **Call of Cthulhu:** Mindestens die Hälfte der maximalen TP auf einmal ist eine **schwere Wunde**: liegend, und eine misslungene Konstitutionsprobe macht bewusstlos. 0 TP: bewusstlos, mit schwerer Wunde **im Sterben**. Dann würfelt der Server am Ende jedes eigenen Zugs auf Konstitution; misslingt es, ist die Figur tot. Mehr Schaden als das TP-Maximum tötet sofort. Nach Erster Hilfe nimmt man den Haken „Im Sterben“ im Bogen heraus.
+- **Delta Green:** 1 oder 2 TP: bewusstlos. 0 TP: tot.
+
+Meldungen zu Figuren der SL liest nur die SL. Spieler sehen auch weder Fertigkeitswerte noch Panzerung ihrer Gegner, nur das Ergebnis. Forcieren und Glück gibt es bei Angriffen nicht.
 
 ## Inspiration und Glücksmarke
 

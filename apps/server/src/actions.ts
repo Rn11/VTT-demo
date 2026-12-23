@@ -237,6 +237,8 @@ import {
   withoutNewLuck,
 } from './reroll';
 import { changePercent, improveParty, percentRolled, planPercent } from './percent';
+import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
+import { woundAfterHp } from './wounds';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
@@ -381,7 +383,7 @@ function audienceOf(ctx: MessageCtx, scope: MessageScope): Message['audience'] {
 /** `asGm`: Nachricht gilt als vom Spielleiter (verdeckte Systemmeldungen sieht dann nur er). */
 function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
   const v = ctx.conn.viewer;
-  const { sceneId, about, who, ...content } = m;
+  const { sceneId, about, who, author, ...content } = m;
   const draft: Message = {
     ...content,
     // Geflüstertes ist schon gezielt adressiert.
@@ -390,6 +392,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
     createdAt: Date.now(),
     authorId: asGm || v.role === 'gm' ? 'gm' : v.playerId,
     authorName: v.role === 'gm' || !asGm ? v.name : 'Spielleitung',
+    ...author,
   };
   const msg = noteUnknown(ctx.db, ctx.adv.id, draft, who);
   ctx.db
@@ -897,7 +900,13 @@ function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage):
   const sceneOf = rooms.sceneResolver(adv.id);
   // Ein Bogen kann Figuren auf mehreren Szenen haben: dann entscheidet das erste Ziel.
   const targets =
-    'targetIds' in msg ? msg.targetIds : msg.type === 'dice.roll' ? msg.attack?.targetIds : [];
+    'targetIds' in msg
+      ? msg.targetIds
+      : msg.type === 'percent.attack'
+        ? [msg.targetId]
+        : msg.type === 'dice.roll'
+          ? msg.attack?.targetIds
+          : [];
   const near = targets?.[0] ? getOne(db, 'tokens', toToken, targets[0], adv.id)?.sceneId : null;
   return sceneOfFigure(db, adv.id, as, sceneOf, near ?? adv.activeSceneId) ?? adv.activeSceneId;
 }
@@ -1955,6 +1964,7 @@ function runAction(
         const damage = Math.max(0, -deltaOf(t) - (t.hpTemp ?? 0));
         const before = t.hp === null ? null : t.hp + (formHp.get(t.characterId) ?? 0);
         deathAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
+        woundAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
         syncTokensFromSheet(t.characterId);
       }
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
@@ -2826,6 +2836,33 @@ function runAction(
           noteReroll(ctx, advId, id, holder.id, { tokenId: target.tokenId, undo });
         if (noted.message.save?.auto) applySaveDamage(ctx, noted);
       }
+      return;
+    }
+    case 'percent.attack':
+    case 'percent.defend': {
+      const duelCtx: DuelCtx = {
+        db,
+        rooms,
+        advId,
+        activeSceneId: adv.activeSceneId,
+        viewer: conn.viewer,
+        combat: () => ctx.adv.combat,
+        commitCombat,
+        speaker: (as) => speakerName(ctx, as),
+        pay: (as, cost, use) => {
+          const spent = planSpend(econ, as, cost);
+          spendForRoll(usesCtx, as, use);
+          if (spent) commitCombat(spent);
+        },
+        reveal: (as) => {
+          if (attacker({ db, advId }, null, as).conditions.includes('hidden'))
+            revealAttacker(conditionCtxOf(ctx), as);
+        },
+        post: (m) => addMessage(ctx, m),
+        rng: serverRng,
+      };
+      if (msg.type === 'percent.attack') declareAttack(duelCtx, msg);
+      else defendAttack(duelCtx, msg);
       return;
     }
     case 'percent.push':

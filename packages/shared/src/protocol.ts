@@ -69,6 +69,8 @@ import { pauseMessages } from './pause';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
+import { percentDuelMessages } from './percentDuel';
+import { percentAttackSchema } from './percentWeapons';
 import { offerMessages } from './offers';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
@@ -383,6 +385,7 @@ export const clientMessage = z.discriminatedUnion('type', [
           onHit: attackRiderSchema.optional(),
           damageType: damageTypeSchema.optional(),
           range: attackRangeSchema.optional(),
+          percent: percentAttackSchema.optional(),
           cost: actionCostSchema.optional(),
         }),
       )
@@ -586,6 +589,7 @@ export const clientMessage = z.discriminatedUnion('type', [
 
   // Forcierter Wurf, Glück ausgeben, Steigerungsphase (siehe percent.ts)
   ...percentMessages,
+  ...percentDuelMessages,
 
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
@@ -767,6 +771,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'luck.spend',
   'percent.push',
   'percent.luck',
+  'percent.attack',
+  'percent.defend',
   'death.save',
   'reaction.cast',
   'combat.roll',

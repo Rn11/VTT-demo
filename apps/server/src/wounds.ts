@@ -1,0 +1,141 @@
+import {
+  DYING,
+  MAJOR_WOUND,
+  fieldNumber,
+  percentSystem,
+  rollDice,
+  turnMembers,
+  woundOf,
+  type Character,
+  type Combat,
+  type Combatant,
+  type Rng,
+} from '@vtt/shared';
+import { setSheetCondition, type ConditionCtx } from './conditions';
+import { sheetNumber } from './hplink';
+import { getOne, toCharacter, toToken } from './repo';
+
+/**
+ * Wunden in Call of Cthulhu und Delta Green nach einer TP-Änderung: schwere Wunde mit
+ * Konstitutionsprobe, Bewusstlosigkeit, Sterben und Tod. Meldungen zu NSC liest nur die SL.
+ */
+
+const load = (ctx: ConditionCtx, id: string): Character | null =>
+  getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
+
+function writeValues(ctx: ConditionCtx, id: string, values: Character['values']): void {
+  const c = load(ctx, id);
+  if (!c) return;
+  const next = { ...c.values, ...values };
+  ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(next), id);
+  ctx.rooms.broadcastEntity(ctx.advId, 'character', { ...c, values: next });
+}
+
+const base = (c: Character) => ({
+  hidden: c.ownerPlayerId === null,
+  about: c.id,
+  target: null,
+});
+
+function announce(ctx: ConditionCtx, c: Character, key: string, text: string): void {
+  ctx.post({
+    ...base(c),
+    kind: 'system',
+    text: `${c.name} ${text}`,
+    i18n: { key, params: { name: c.name } },
+    roll: null,
+    characterName: null,
+    who: { name: c.id },
+  });
+}
+
+/** W100 gegen Konstitution, offen im Protokoll. */
+function conCheck(
+  ctx: ConditionCtx,
+  c: Character,
+  rng: Rng,
+  text: { key: string; label: string },
+): boolean {
+  const target = fieldNumber(c.values['con']) ?? 0;
+  const roll = rollDice('d100', rng);
+  ctx.post({
+    ...base(c),
+    kind: 'roll',
+    text: text.label,
+    i18n: { key: text.key, params: {} },
+    roll,
+    characterName: c.name,
+    who: { speaker: c.id },
+    target,
+  });
+  return roll.total === 1 || roll.total <= target;
+}
+
+const DG_AWAKE_ABOVE = 2;
+
+/** Wieder über der Schwelle: wach, nicht mehr im Sterben. Tote bleiben tot (SL). */
+function recover(ctx: ConditionCtx, c: Character, before: number, after: number): void {
+  const limit = c.templateId === 'deltagreen' ? DG_AWAKE_ABOVE : 0;
+  if (before > limit || after <= limit) return;
+  if (c.values[DYING] === true) writeValues(ctx, c.id, { [DYING]: false });
+  setSheetCondition(ctx, c.id, 'unconscious', false);
+}
+
+export function woundAfterHp(
+  ctx: ConditionCtx,
+  charId: string,
+  before: number | null,
+  /** Schaden an den TP; 0 = Heilung. */
+  damage: number,
+  rng: Rng,
+): void {
+  const c = load(ctx, charId);
+  if (!c || !percentSystem(c.templateId) || before === null) return;
+  const after = sheetNumber(c.values['hp']);
+  if (after === null) return;
+  if (damage <= 0) return recover(ctx, c, before, after);
+  if (before <= 0) return;
+  const w = woundOf(c, before, after, damage);
+  if (w.state === 'dead') {
+    setSheetCondition(ctx, c.id, 'dead', true);
+    announce(ctx, c, 'logWoundDead', 'ist tot.');
+    return;
+  }
+  if (w.major) {
+    writeValues(ctx, c.id, { [MAJOR_WOUND]: true });
+    setSheetCondition(ctx, c.id, 'prone', true);
+    announce(ctx, c, 'logWoundMajor', 'erleidet eine schwere Wunde und geht zu Boden.');
+  }
+  if (w.state === 'awake') {
+    if (w.major && !conCheck(ctx, c, rng, { key: 'logConAwake', label: 'Bei Bewusstsein bleiben' }))
+      setSheetCondition(ctx, c.id, 'unconscious', true);
+    return;
+  }
+  // Schon bewusstlos: nichts Neues zu melden.
+  if (w.state === 'unconscious' && c.conditions.includes('unconscious')) return;
+  setSheetCondition(ctx, c.id, 'unconscious', true);
+  if (w.state === 'dying') {
+    writeValues(ctx, c.id, { [DYING]: true });
+    announce(ctx, c, 'logWoundDying', 'liegt im Sterben.');
+  } else announce(ctx, c, 'logWoundOut', 'wird bewusstlos.');
+}
+
+function sheetIdOf(ctx: ConditionCtx, c: Combatant): string | null {
+  if (c.characterId) return c.characterId;
+  return c.tokenId
+    ? (getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId)?.characterId ?? null)
+    : null;
+}
+
+/** Zugende: Wer im Sterben liegt, würfelt gegen Konstitution oder stirbt (Call of Cthulhu). */
+export function rollDying(ctx: ConditionCtx, combat: Combat, rng: Rng): void {
+  const ids = new Set(turnMembers(combat).flatMap((c) => sheetIdOf(ctx, c) ?? []));
+  for (const id of ids) {
+    const c = load(ctx, id);
+    if (c?.templateId !== 'coc7' || c.values[DYING] !== true) continue;
+    if (conCheck(ctx, c, rng, { key: 'logConDying', label: 'Im Sterben: durchhalten' })) continue;
+    writeValues(ctx, id, { [DYING]: false });
+    setSheetCondition(ctx, id, 'dead', true);
+    announce(ctx, c, 'logWoundDead', 'ist tot.');
+  }
+}

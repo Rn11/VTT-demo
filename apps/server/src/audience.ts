@@ -18,6 +18,8 @@ export interface MessageScope {
    * kann: Nur so bleibt sein Name bei Spielern „Unbekannt“ (knowledge.ts).
    */
   who?: Partial<Record<NameSlot, FigureRef>>;
+  /** Absender, wenn die Nachricht nicht vom Handelnden stammt (Ergebnis eines fremden Angriffs). */
+  author?: Pick<Message, 'authorId' | 'authorName'>;
 }
 
 /** Figur, Bogen (ID), Kampfteilnehmer oder schon entschieden, ob Spieler den Namen nicht kennen. */

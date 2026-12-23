@@ -155,6 +155,7 @@ export function freshTurn(c: Combatant): Combatant {
     ready: _y,
     readied: _z,
     shield: _s,
+    defended: _w,
     hasteAction: _x,
     ...rest
   } = c;

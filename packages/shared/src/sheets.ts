@@ -64,6 +64,7 @@ const stat5 = (key: string, label: string): SheetField => ({
   under: true,
   underMul: 5,
 });
+const check = (key: string, label: string): SheetField => ({ key, label, type: 'check' });
 const area = (key: string, label: string): SheetField => ({ key, label, type: 'textarea' });
 const pct = (key: string, label: string): SheetField => ({
   key,
@@ -203,7 +204,11 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Zustand',
         fields: [
+          num('hpMax', 'TP maximal'),
           num('hp', 'Trefferpunkte'),
+          num('armor', 'Panzerung'),
+          check('majorWound', 'Schwere Wunde'),
+          check('dying', 'Im Sterben'),
           num('mp', 'Magiepunkte'),
           pct('san', 'Stabilität'),
           pct('luck', 'Glück'),
@@ -255,7 +260,9 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
       {
         title: 'Abgeleitete Werte',
         fields: [
+          num('hpMax', 'TP maximal'),
           num('hp', 'Trefferpunkte'),
+          num('armor', 'Panzerung'),
           num('wp', 'Willenskraftpunkte'),
           pct('san', 'Geistige Gesundheit'),
           num('bp', 'Bruchpunkt'),

@@ -565,6 +565,10 @@ const TEXTS = {
     'Bonus-/Strafwürfel nur am einzelnen W100, höchstens {max} (W100b1, W100p2).',
     'Bonus/penalty dice only on a single d100, at most {max} (d100b1, d100p2).',
   ],
+  percentNoAttack: [
+    'Dieser Angriff steht nicht auf dem Bogen.',
+    'This attack is not on the sheet.',
+  ],
   percentGone: [
     'Dieser Wurf lässt sich so nicht mehr ändern.',
     'This roll can no longer be changed that way.',

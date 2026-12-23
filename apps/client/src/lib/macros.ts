@@ -22,6 +22,7 @@ import { fieldRollExpression, fieldRollTarget } from '@vtt/shared/sheets';
 import { slotChoice, upcastAttack } from '../components/QuickRollButtons';
 import { sheetText, t, type TextKey } from '../i18n';
 import { attackTargets, quickAttack } from './attack';
+import { rollPercentAttack } from './percentAttack';
 import { isPlainChat, isRollCommand } from './chatCommands';
 import { sendChatInput } from './chatSend';
 import { checkSheets, requestCheck } from './check';
@@ -107,6 +108,7 @@ function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean)
     s.pushError(t(slot ? 'noSlotLeft' : 'useEmpty'));
     return false;
   }
+  if (q.percent) return rollPercentAttack(q, c.id, hidden);
   const level = slot?.level || undefined;
   const use = q.use && { ...q.use, ...(level ? { slot: level } : {}) };
   const label = slotLabel(q.label, level);

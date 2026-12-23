@@ -4,6 +4,7 @@ import { armorStatsSchema } from './armor';
 import { damageTypeSchema } from './damage';
 import { magicSchema } from './magic';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
+import { percentWeaponSchema } from './percentWeapons';
 import { SAVE_ABILITIES } from './save';
 import { SCALE_MAX_LENGTH } from './upcast';
 import { SPELL_LEVEL_MAX } from './uses';
@@ -21,6 +22,7 @@ export const sheetItemSchema = z.object({
   uses: usesValue,
   usesMax: usesValue,
   weapon: z.enum(['str', 'dex', 'finesse']).optional(),
+  percent: percentWeaponSchema.optional(),
   save: z
     .object({ ability: z.enum(SAVE_ABILITIES), half: z.boolean() })
     .extend(saveEffectShape())

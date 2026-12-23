@@ -324,6 +324,7 @@ export function cocMove(s: Pick<CocScores, 'str' | 'dex' | 'siz'>, age: number):
 }
 
 export const cocDerived = (s: CocScores, age: number) => ({
+  hpMax: Math.floor((s.con + s.siz) / 10),
   hp: Math.floor((s.con + s.siz) / 10),
   mp: Math.floor(s.pow / 5),
   san: s.pow,
@@ -338,6 +339,7 @@ export function dgDamageBonus(str: number): string {
 }
 
 export const dgDerived = (s: DgScores) => ({
+  hpMax: Math.ceil((s.str + s.con) / 2),
   hp: Math.ceil((s.str + s.con) / 2),
   wp: s.pow,
   san: s.pow * 5,

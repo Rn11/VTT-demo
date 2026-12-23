@@ -67,6 +67,8 @@ export * from './cover';
 export * from './check';
 export * from './luck';
 export * from './percent';
+export * from './percentWeapons';
+export * from './percentDuel';
 export * from './sanity';
 export * from './movement';
 export * from './turnOrder';

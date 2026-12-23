@@ -128,6 +128,9 @@ export const SHEET_EN: Record<string, string> = {
   Silber: 'Silver',
   Waffe: 'Weapon',
   Rüstung: 'Armor',
+  Panzerung: 'Armor',
+  'Schwere Wunde': 'Major wound',
+  'Im Sterben': 'Dying',
   'Schriftrollen & Kräfte': 'Scrolls & powers',
 
   'Übungen & Sprachen': 'Proficiencies & languages',
