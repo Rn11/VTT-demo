@@ -56,6 +56,8 @@ import {
   type Quest,
   type Boundary,
   type SafetyCard,
+  type SheetTemplate,
+  registerTemplates,
   type Session,
   type SessionPoll,
 } from '@vtt/shared';
@@ -202,6 +204,8 @@ export interface GameState {
   quests: Quest[];
   /** Linien und Schleier (alle). */
   boundaries: Boundary[];
+  /** Eigene Bogen-Vorlagen; auch bei `getTemplate` angemeldet. */
+  sheetTemplates: SheetTemplate[];
   /** Offene X-Karte (nur SL). */
   safetyCard: SafetyCard | null;
   /** Der Server hat die eigene X-Karte angenommen. */
@@ -411,6 +415,7 @@ const empty = {
   shops: [],
   quests: [],
   boundaries: [],
+  sheetTemplates: [],
   safetyCard: null,
   safetySent: false,
   plan: [],
@@ -521,6 +526,7 @@ export const useGame = create<GameState>((set, get) => ({
           s.me.role === 'gm' && prev.viewSceneId && s.scenes.some((x) => x.id === prev.viewSceneId)
             ? prev.viewSceneId
             : s.adventure.activeSceneId;
+        registerTemplates(s.adventure.id, s.sheetTemplates ?? []);
         set({
           status: 'online',
           me: s.me,
@@ -550,6 +556,7 @@ export const useGame = create<GameState>((set, get) => ({
           shops: s.shops ?? [],
           quests: s.quests ?? [],
           boundaries: s.boundaries ?? [],
+          sheetTemplates: s.sheetTemplates ?? [],
           plan: s.plan ?? [],
           schedule: s.schedule ?? null,
           sessionPoll: s.sessionPoll ?? null,
@@ -660,6 +667,12 @@ export const useGame = create<GameState>((set, get) => ({
       case 'boundaries':
         set({ boundaries: msg.state });
         break;
+      case 'sheetTemplates': {
+        const adventureId = get().adventure?.id;
+        if (adventureId) registerTemplates(adventureId, msg.state);
+        set({ sheetTemplates: msg.state });
+        break;
+      }
       case 'safety.card':
         set({ safetyCard: msg.card });
         break;

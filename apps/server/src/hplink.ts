@@ -5,6 +5,7 @@ import {
   TOKEN_HP_MIN,
   exhaustionHpMax,
   exhaustionLevel,
+  fieldKeys,
   getTemplate,
   metersToCells,
   type Character,
@@ -27,7 +28,9 @@ export function sheetNumber(v: unknown, min = TOKEN_HP_MIN, max = TOKEN_HP_MAX):
 /** Hat die Bogenvorlage (oder der Bogen selbst) ein Feld `key`? */
 export function sheetHasField(c: Character, key: string): boolean {
   if (Object.hasOwn(c.values, key)) return true;
-  return getTemplate(c.templateId).sections.some((s) => s.fields.some((f) => f.key === key));
+  return getTemplate(c.templateId).sections.some((s) =>
+    s.fields.some((f) => fieldKeys(f).includes(key)),
+  );
 }
 
 /** Temporäre LP: 0 und leer heißen „keine“ (null). */

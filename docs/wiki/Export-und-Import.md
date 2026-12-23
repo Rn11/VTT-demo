@@ -26,7 +26,7 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
 2. Im anderen Abenteuer oder auf dem anderen Server lädt die Spielleitung die Datei: **+ Neuer Charakter** → **Aus Datei laden**.
 3. Der Bogen öffnet sich als NSC. Oben unter **Gehört zu** den Spieler wählen, erst dann sieht er ihn.
 
-- Enthalten: Name, Vorlage, alle Werte, eigene Felder, Schnellwürfe, Inventar, Zauber, Zustände, Porträt.
+- Enthalten: Name, Vorlage (auch eine [eigene](Charakterboegen.md#eigene-vorlagen)), alle Werte, eigene Felder, Schnellwürfe, Inventar, Zauber, Zustände, Porträt.
 - Nicht enthalten: Besitzer, Figuren auf der Karte, Begleiter, laufende Verwandlung (gesichert wird die eigene Gestalt).
 - Die Datei ist lesbarer Text und lässt sich verändern: Als Spielleitung den Bogen nach dem Laden kurz prüfen. Der Server lehnt Ungültiges ab und wandelt das Porträt neu um.
 - **Drucken** im Bogen öffnet den Druckdialog mit einer schlichten Fassung (nur Ausgefülltes); dort auch als PDF speicherbar.
@@ -35,6 +35,7 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
 
 - `adventure.json` (Format `vtt-adventure`, Version 1):
   - Name und aktive Szene
+  - Eigene Bogen-Vorlagen
   - Szenen: Karte, Größe, Raster, Maßstab und Einheit, Nebel, Reihenfolge, Ordner
   - Spielfiguren (inkl. verdeckter)
   - Bausteine

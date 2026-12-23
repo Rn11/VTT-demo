@@ -81,6 +81,7 @@ function TargetRoll({ x }: { x: CheckTarget }) {
 
 /** Angeforderte Probe im Protokoll: Feld, SG, Ergebnisse je Charakter, Würfelknöpfe. */
 export function CheckLog({ messageId, check, label }: Props) {
+  useGame((s) => s.sheetTemplates); // Feldnamen eigener Vorlagen können sich ändern
   const isGm = useGame((s) => s.me?.role === 'gm');
   const mayRoll = useGame(
     useShallow((s) => check.targets.filter((x) => canRollCheck(s, x)).map((x) => x.characterId)),
