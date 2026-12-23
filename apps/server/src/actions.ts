@@ -254,6 +254,7 @@ import { dissolveSingleFloor, handleFloor, type FloorMessage } from './floors';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage, turnStagePage } from './stage';
+import { handleScreen } from './tableScreen';
 import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
@@ -1090,6 +1091,8 @@ function checkPlayerRights(
   viewer: Extract<Viewer, { role: 'player' }>,
   msg: ClientMessage,
 ): void {
+  // Ein Tisch-Bildschirm meldet nur seine Größe, alles andere bleibt Zuschauern verwehrt.
+  if (viewer.spectator && msg.type === 'screen.frame') return;
   if (viewer.spectator) throw new ActionError('spectatorReadOnly');
   if (!PLAYER_ACTIONS.has(msg.type)) deny();
   const right = requiredRight(msg);
@@ -2449,6 +2452,12 @@ function runAction(
       return;
     case 'stage.close':
       rooms.setStage(advId, null);
+      return;
+
+    case 'screen.set':
+    case 'screen.spot':
+    case 'screen.frame':
+      handleScreen({ db, rooms, conn, view: stored.tableView }, msg);
       return;
 
     case 'note.create': {

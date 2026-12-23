@@ -71,6 +71,7 @@ import { sceneMoodMessages, sceneMoodSchema } from './sceneMood';
 import { rightsMessages } from './rights';
 import { knowledgeMessages } from './knowledge';
 import { pauseMessages } from './pause';
+import { tableScreenMessages } from './tableScreen';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
@@ -789,6 +790,9 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...knowledgeMessages,
   // Spiel anhalten (nur Spielleitung, siehe pause.ts)
   ...pauseMessages,
+
+  // Tisch-Bildschirm (Ausschnitt nur SL, siehe tableScreen.ts)
+  ...tableScreenMessages,
   // Gruppenkasse und Gruppeninventar (alle, siehe party.ts)
   ...partyMessages,
   // Gegenstände weitergeben (siehe offers.ts)

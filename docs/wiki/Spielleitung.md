@@ -887,6 +887,24 @@ Zuschauer kennen damit auch, was sonst nur ein einzelner Spieler sieht; machst d
 bis dahin erkundete Karte. Wer zuschaut, steht mit Augensymbol in der
 Kopfzeile. Die Rolle ändert nach dem Beitritt nur die SL.
 
+### Tisch-Bildschirm
+
+Ein Fernseher oder Beamer im selben Raum zeigt nur die Karte, auf Wunsch groß genug für echte Miniaturen.
+
+1. Am Gerät über den Einladungslink mit **Nur zuschauen** beitreten, oben **Tisch-Bildschirm** und **Einschalten**. Leisten
+   verschwinden, die Karte lässt sich dort nicht mehr verschieben. Der blasse Knopf unten rechts führt zurück zu den Einstellungen.
+   Nach dem Neuladen bleibt das Gerät Tisch-Bildschirm.
+2. Für Miniaturen **Felder in echter Größe** anhaken, den hellen Balken einmal mit dem Lineal messen und die Länge eintragen.
+   Ein Feld ist dann 2,5 cm groß (änderbar). Das Gerät merkt sich den Abgleich, auch bei anderem Browser-Zoom.
+3. Du steuerst von deinem Platz aus: Werkzeug **Tisch-Bildschirm** in der Kartenleiste (erscheint, sobald es einen Zuschauer
+   gibt). Den blauen Rahmen ziehen oder daneben klicken; **Mein Ausschnitt** zeigt am Tisch, was du gerade siehst, **−/+** zoomt,
+   **Drehen** dreht um 90°. Die dicke Kante des Rahmens ist unten am Bildschirm; Figuren bleiben aufrecht.
+4. **Weglassen** blendet am Tisch die Spielerfiguren oder alle Figuren aus. Licht und Sicht rechnen weiter mit ihnen, also
+   zieh sie auf der Karte mit.
+
+Der Ausschnitt gilt je Szene, Drehung und Weglassen fürs ganze Abenteuer. „Ansicht aller auf meinen Ausschnitt“ lässt den
+Tisch-Bildschirm in Ruhe. In echter Größe steht der Zoom fest.
+
 ### Weitere Spielleitung
 
 Zu zweit leiten, ohne zweites Konto. Reiter **Spieler**, Abschnitt **Weitere Spielleitung**:
