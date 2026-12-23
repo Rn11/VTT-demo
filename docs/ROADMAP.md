@@ -724,8 +724,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Umgesetzt: Reichweite zählt entlang des Wegs um Wandenden und durch offene Türen; Windstoß, Windwand oder Kontextmenü der SL beenden
      Wolken samt Konzentration; Reisende trifft jede Fläche am Weg einmal. Offen: Stoß und gebremste Bewegung beim Windstoß, Wind löscht
      Fackeln, Stinkende Wolke hält starkem Wind eine Runde stand.
-180. **[+] Fertiges Einstiegsabenteuer:** selbst geschriebener Kurzabend zum Laden mit Szenen, Wänden, Licht, Begegnung, Handouts,
+180. ✓ **[+] Fertiges Einstiegsabenteuer:** selbst geschriebener Kurzabend zum Laden mit Szenen, Wänden, Licht, Begegnung, Handouts,
      Tabelle, Ablaufplan und vier fertigen Helden; zeigt neuen Runden, was der Tisch kann. Nach #174. (Roll20 Quick Start) `EX`
+     Umgesetzt: „Das stille Mühlrad“ für D&D 5e, Stufe 1, deutsch und englisch, per Knopf in der Übersicht; drei Szenen, Karten und
+     Porträts zeichnet der Server; Figuren wechseln mit dem Bogen den Spieler. Offen: Einstiegsabenteuer für die anderen Systeme,
+     Musik und Klänge.
 181. **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene
      Tabellen und eigene Gegner im Kompendium. Nach #170. (Alchemy Mörk Borg) `CH` `KO`
 182. ✓ **[+] Marken auf alle Würfe:** Inspiration und Glücksmarke auch bei Todesrettung, Konzentration und Initiative; Bardische

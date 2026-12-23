@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { StorageTotals } from '@vtt/shared';
 import { api, copyText, inviteUrl, type AdventureSummary, type Gm } from '../lib/api';
 import { navigate } from '../lib/router';
-import { t } from '../i18n';
+import { lang, t } from '../i18n';
 import { LanguageToggle } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { MyTables, type MyTable } from '../components/MyTables';
@@ -179,6 +179,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
   const [samples, setSamples] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadingStarter, setLoadingStarter] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -202,6 +203,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
     e.preventDefault();
     if (!name.trim()) return;
     setBusy(true);
+    setError(null);
     try {
       await api.post('/api/adventures', { name: name.trim(), samples });
       setName('');
@@ -210,6 +212,21 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
       setError((err as Error).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const createStarter = async () => {
+    setBusy(true);
+    setLoadingStarter(true);
+    setError(null);
+    try {
+      await api.post('/api/adventures/starter', { lang });
+      load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+      setLoadingStarter(false);
     }
   };
 
@@ -278,6 +295,21 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
             {t('withSamples')}
           </label>
         </form>
+        <section className="card stack" aria-labelledby="starter-title">
+          <h2 id="starter-title">{t('starterTitle')}</h2>
+          <p className="muted small">{t('starterHint')}</p>
+          <div className="row">
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              aria-busy={loadingStarter}
+              onClick={() => void createStarter()}
+            >
+              {t(loadingStarter ? 'loading' : 'starterLoad')}
+            </button>
+          </div>
+        </section>
         {error && (
           <p className="error-text" role="alert">
             {error}
