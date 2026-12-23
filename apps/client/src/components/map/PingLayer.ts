@@ -13,6 +13,23 @@ interface ActivePing {
 /** Abstand Namensschild über der Mitte (Bildschirmpixel). */
 const LABEL_OFFSET = 18;
 
+/** Name des Absenders über Signal oder Zeigestock. */
+export function signalLabel(name: string, color: string): Text {
+  const label = new Text({
+    text: name,
+    style: {
+      fontFamily: 'Inter Variable, sans-serif',
+      fontSize: 13,
+      fontWeight: '600',
+      fill: color,
+      stroke: { color: 0x101014, width: 4, join: 'round' },
+    },
+    resolution: 2,
+  });
+  label.anchor.set(0.5, 1);
+  return label;
+}
+
 /** Kartensignal: Druckwelle, Wellenringe in Spielerfarbe und Name des Absenders. */
 export class PingLayer {
   readonly root = new Container();
@@ -39,18 +56,7 @@ export class PingLayer {
     this.root.addChild(g);
     let label: Text | null = null;
     if (name) {
-      label = new Text({
-        text: name,
-        style: {
-          fontFamily: 'Inter Variable, sans-serif',
-          fontSize: 13,
-          fontWeight: '600',
-          fill: color,
-          stroke: { color: 0x101014, width: 4, join: 'round' },
-        },
-        resolution: 2,
-      });
-      label.anchor.set(0.5, 1);
+      label = signalLabel(name, color);
       this.root.addChild(label);
     }
     this.active.push({ g, label, start: performance.now(), color, x, y });
