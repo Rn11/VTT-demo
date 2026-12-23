@@ -28,9 +28,15 @@ function writeCopy(db: Db, dir: string, name: string): string | null {
   const tmp = `${file}.tmp`;
   fs.rmSync(tmp, { force: true });
   // VACUUM INTO schreibt eine konsistente Kopie, auch während der Server läuft.
-  db.prepare('VACUUM INTO ?').run(tmp);
-  fs.chmodSync(tmp, 0o600);
-  fs.renameSync(tmp, file);
+  try {
+    db.prepare('VACUUM INTO ?').run(tmp);
+    fs.chmodSync(tmp, 0o600);
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    // Volle Platte: keine halbe Kopie liegen lassen, sonst wächst der Rest mit jedem Start.
+    fs.rmSync(tmp, { force: true });
+    throw err;
+  }
   return file;
 }
 

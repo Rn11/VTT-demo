@@ -49,9 +49,11 @@ export function VersionButton({ onOpen }: { onOpen: () => void }) {
 export function VersionLine() {
   const [open, setOpen] = useState(false);
   return (
-    <p className="muted small">
-      <VersionButton onOpen={() => setOpen(true)} />
+    <>
+      <p className="muted small">
+        <VersionButton onOpen={() => setOpen(true)} />
+      </p>
       {open && <ReleaseNotes onClose={() => setOpen(false)} />}
-    </p>
+    </>
   );
 }
