@@ -63,6 +63,9 @@ import {
   type MapTool,
 } from '../lib/store';
 import { t } from '../i18n';
+import { CellTool } from './map/CellTool';
+import { TravelLayer } from './map/TravelLayer';
+import { useTravelTool } from '../lib/travel';
 import { FogLayer } from './map/FogLayer';
 import { FogEditor, isFogTool } from './map/FogEditor';
 import { WallEditor } from './map/WallEditor';
@@ -241,6 +244,9 @@ class MapRenderer {
     const state = this.state;
     return state && this.sceneId ? { state, sceneId: this.sceneId } : null;
   });
+  /** Einzelne Felder (Nebel, Gelände) und Reiseziel. */
+  private cellTool = new CellTool(this.preview, () => this.shownScene());
+  private travel = new TravelLayer();
   private sceneKey = '';
   private sceneId: string | null = null;
   private mapAsset: string | null = null;
@@ -334,6 +340,7 @@ class MapRenderer {
       this.props.root,
       this.grid,
       this.regions.root,
+      this.travel.root,
       this.areas.root,
       this.draw.layer.root,
       this.lighting.glow,
@@ -617,6 +624,7 @@ class MapRenderer {
     const blocking =
       drawing ||
       walling ||
+      isTravelTool(s.mapTool) ||
       s.mapTool === 'ruler' ||
       s.mapTool === 'pointer' ||
       s.mapTool === 'area-place' ||
@@ -634,6 +642,8 @@ class MapRenderer {
     this.app.canvas.style.cursor =
       (blocking && s.mapTool !== 'prop') || s.mapTool === 'select' ? 'crosshair' : '';
     if (!drawing && this.fogEditor.active) this.fogEditor.cancel();
+    if (!drawing && !isTravelTool(s.mapTool)) this.cellTool.cancel();
+    this.travel.sync(s, scene);
   }
 
   private syncBelow(s: GameState, scene: Scene): void {
@@ -715,6 +725,8 @@ class MapRenderer {
     this.props.clear();
     this.propTool.sync(null, null, 1);
     this.lightTool.sync(null, null, 1);
+    this.travel.sync(null, null);
+    this.cellTool.cancel();
     this.propTap = null;
     this.fogEditor.cancel();
     this.walls.cancel();
@@ -927,6 +939,7 @@ class MapRenderer {
       return;
     }
     const tool = useGame.getState().mapTool;
+    if (e.button === 0 && this.cellTool.down(tool, this.world.toLocal(e.global))) return;
     if (e.button === 0 && this.fogEditor.down(tool, this.world.toLocal(e.global))) return;
     if (e.button === 0 && tool === 'wall') {
       this.walls.down(this.world.toLocal(e.global), this.world.scale.x);
@@ -1131,6 +1144,8 @@ class MapRenderer {
       this.showMeasure(this.ruler.x, this.ruler.y, p.x, p.y, true);
     } else if (this.walls.move(this.world.toLocal(e.global))) {
       // Wandzug folgt dem Zeiger
+    } else if (this.cellTool.move(this.world.toLocal(e.global), e.buttons)) {
+      // Felder gemalt
     } else if (this.fogEditor.move(this.world.toLocal(e.global), e.buttons)) {
       // Nebel bearbeitet
     } else if (this.pan) {
@@ -1388,6 +1403,7 @@ class MapRenderer {
     this.stopSharedRuler();
     this.draw.up();
     this.fogEditor.up();
+    this.cellTool.up();
     if (useGame.getState().mapTool === 'door') this.walls.doorUp();
     this.finishLasso();
     this.prefab.up(this.world.scale.x);
@@ -1671,6 +1687,7 @@ class MapRenderer {
     }
     if (e.key === 'Enter' && !this.fogEditor.brushing) this.fogEditor.finish();
     else if (e.key === 'Escape') {
+      this.cellTool.cancel();
       if (this.fogEditor.active) this.fogEditor.cancel();
       else useGame.getState().setMapTool('pan');
     }
@@ -1708,6 +1725,7 @@ class MapRenderer {
       anchor: { x: (mid.x - this.world.x) / scale, y: (mid.y - this.world.y) / scale },
     };
     this.fogEditor.dropBrush();
+    this.cellTool.cancel();
     this.lasso.cancel();
     this.prefab.cancel();
     this.propTool.cancel();
@@ -1865,6 +1883,7 @@ class MapRenderer {
     this.props.destroy();
     this.propTool.destroy();
     this.lightTool.destroy();
+    this.travel.destroy();
     this.weather.destroy();
     this.motes.destroy();
     const c = this.app.canvas;
@@ -1950,6 +1969,8 @@ function movingHint(s: GameState): string | null {
   return s.me?.role === 'gm' || !max ? t('areaMoving') : t('areaMovingMax', { n: max });
 }
 
+const isTravelTool = (tool: MapTool) => tool.startsWith('travel-');
+
 /** Bedienhinweis unten links, passend zum Werkzeug. */
 function hintFor(
   tool: MapTool,
@@ -1967,7 +1988,10 @@ function hintFor(
   if (isDrawTool(tool)) return t('drawHint');
   if (tool.endsWith('-rect') && isFogTool(tool)) return t('fogHintRect');
   if (isBrushTool(tool)) return t('fogHintBrush');
+  if (tool.endsWith('-cell')) return t('fogHintCell');
   if (isFogTool(tool)) return t('fogHintPoly');
+  if (tool === 'travel-go') return t('travelHintGo');
+  if (tool === 'travel-terrain') return t('travelHintPaint');
   if (tool === 'wall') return t('wallHint');
   if (tool === 'door') return t('doorHint');
   if (tool === 'pin') return t('pinHint');
@@ -2042,6 +2066,10 @@ export function MapView() {
           loop?.wake();
           renderer?.render(useGame.getState());
         });
+        const unsubTravel = useTravelTool.subscribe(() => {
+          loop?.wake();
+          renderer?.render(useGame.getState());
+        });
         const unsubReadability = onReadabilityChange(() => {
           loop?.wake();
           renderer?.render(useGame.getState());
@@ -2057,6 +2085,7 @@ export function MapView() {
           sized.disconnect();
           unsubGame();
           unsubDoors();
+          unsubTravel();
           unsubReadability();
           unsubQuality();
         };

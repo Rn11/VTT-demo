@@ -12,6 +12,7 @@ import { WallTopTools } from './WallHeight';
 import { GridAlign } from './GridAlign';
 import { PropTools } from './PropTools';
 import { LightTools } from './LightTools';
+import { TravelTools } from './TravelTools';
 
 interface ToolDef {
   tool: MapTool;
@@ -23,16 +24,23 @@ const FOG_REVEAL: ToolDef[] = [
   { tool: 'fog-reveal-rect', label: 'fogRevealRect', icon: 'rect' },
   { tool: 'fog-reveal-poly', label: 'fogRevealPoly', icon: 'poly' },
   { tool: 'fog-reveal-brush', label: 'fogRevealBrush', icon: 'brush' },
+  { tool: 'fog-reveal-cell', label: 'fogRevealCell', icon: 'hex' },
 ];
 const FOG_HIDE: ToolDef[] = [
   { tool: 'fog-hide-rect', label: 'fogHideRect', icon: 'rect' },
   { tool: 'fog-hide-poly', label: 'fogHidePoly', icon: 'poly' },
   { tool: 'fog-hide-brush', label: 'fogHideBrush', icon: 'brush' },
+  { tool: 'fog-hide-cell', label: 'fogHideCell', icon: 'hex' },
 ];
 
 const REGION_TOOLS: ToolDef[] = [
   { tool: 'region-rect', label: 'regionRect', icon: 'rect' },
   { tool: 'region-poly', label: 'regionPoly', icon: 'poly' },
+];
+
+const TRAVEL_TOOLS: ToolDef[] = [
+  { tool: 'travel-go', label: 'travelTarget', icon: 'map' },
+  { tool: 'travel-terrain', label: 'travelPaint', icon: 'brush' },
 ];
 
 const DRAW_TOOLS: ToolDef[] = [
@@ -52,7 +60,7 @@ const BRUSH_SIZES = [1, 2, 4, 8];
 const WIDTHS = [2, 4, 8, 14];
 
 /** Aufklappbare Gruppen der Leiste; Lineal/Wand/Tür zeigen ihre Optionen, solange sie aktiv sind. */
-type Group = 'draw' | 'fog' | 'region' | null;
+type Group = 'draw' | 'fog' | 'region' | 'travel' | null;
 
 interface ToolProps {
   scene: Scene;
@@ -266,6 +274,17 @@ export function MapToolbar({
               expanded={group === 'region'}
               onClick={() => flip('region')}
             />
+            <RailButton
+              icon="map"
+              label={t('travel')}
+              active={group === 'travel'}
+              expanded={group === 'travel'}
+              onClick={() => {
+                flip('travel');
+                // Gleich ein Ziel wählen können.
+                if (group !== 'travel') setTool('travel-go');
+              }}
+            />
             <span className="rail-sep" aria-hidden="true" />
             <button
               type="button"
@@ -304,6 +323,16 @@ export function MapToolbar({
         </Flyout>
       )}
       {isGm && group === 'region' && <RegionTools scene={scene} tool={tool} toggle={toggle} />}
+      {isGm && group === 'travel' && (
+        <Flyout label={t('travel')}>
+          <div className="flyout-grid">
+            {TRAVEL_TOOLS.map((x) => (
+              <ToolButton key={x.tool} def={x} current={tool} toggle={toggle} />
+            ))}
+          </div>
+          <TravelTools scene={scene} tool={tool} />
+        </Flyout>
+      )}
     </div>
   );
 }

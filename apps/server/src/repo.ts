@@ -63,6 +63,7 @@ import type {
   SoundTile,
 } from '@vtt/shared';
 import {
+  type Travel,
   fieldNumber,
   compendiumDataSchema,
   EMPTY_COMBAT,
@@ -232,6 +233,7 @@ export const toScene = (r: Row): Scene => ({
   ...(r.building ? { level: { building: str(r.building), floor: Number(r.floor ?? 0) } } : {}),
   mood: normalizeMood(parseJson<unknown>(r.mood, {})),
   ...areasField(r.areas),
+  ...travelField(r.travel),
 });
 
 const toStance = (raw: unknown): Stance => STANCES.find((s) => s === raw) ?? 'none';
@@ -274,6 +276,12 @@ export const toToken = (r: Row): Token => ({
 function knowledgeField(raw: unknown): { knowledge?: TokenKnowledge } {
   const knowledge = normalizeKnowledge(parseJson<unknown>(raw, {}));
   return isDefaultKnowledge(knowledge) ? {} : { knowledge };
+}
+
+/** Reise-Einstellungen der Überlandkarte nur mitschicken, wenn vorhanden. */
+function travelField(raw: unknown): { travel?: Travel } {
+  const travel = parseJson<Travel | null>(raw, null);
+  return travel ? { travel } : {};
 }
 
 /** Zauberflächen (Szene) bzw. Auren (Figur) nur mitschicken, wenn vorhanden. */

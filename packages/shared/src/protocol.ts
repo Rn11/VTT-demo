@@ -42,6 +42,7 @@ import { clockMessages } from './clocks';
 import { timeMessages } from './gametime';
 import { calendarMessages } from './calendar';
 import { SPELL_LIGHTS, torchMessages } from './torches';
+import { cellPairs, travelMessages } from './travel';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
@@ -174,6 +175,8 @@ export const clientMessage = z.discriminatedUnion('type', [
       })
       .refine(validFogShape)
       .optional(),
+    /** Einzelne Rasterfelder auf- oder zudecken. */
+    cells: z.object({ op: z.enum(['reveal', 'hide']), at: cellPairs }).optional(),
     /** Alles aufdecken bzw. zudecken (ersetzt alle Bereiche). */
     reset: z.enum(['reveal', 'hide']).optional(),
     /** Nimmt den zuletzt gezeichneten Bereich zurück. */
@@ -182,6 +185,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('scene.activate'), id }),
   // Szenen-Stimmung (siehe sceneMood.ts)
   ...sceneMoodMessages,
+  // Reisen auf der Überlandkarte (siehe travel.ts)
+  ...travelMessages,
 
   // Spielfiguren
   z.object({

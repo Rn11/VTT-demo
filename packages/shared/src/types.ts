@@ -1,3 +1,5 @@
+import type { CellSpec } from './cells';
+import type { Travel } from './travel';
 import type { OwnRights, PlayerRights } from './rights';
 import type { Health, NameSlot, TokenKnowledge } from './knowledge';
 import type { DamageDefenses } from './damage';
@@ -84,6 +86,8 @@ export interface FogShape {
   points: number[];
   /** Pinselstrich: Radius in Kartenpixeln (dann ist `points` eine Linie, kein Polygon). */
   brush?: number;
+  /** Einzelne Rasterfelder: `points` sind deren Mitten in diesem Raster (siehe cells.ts). */
+  cell?: CellSpec;
 }
 
 /** Nebel des Krieges: ohne Bereich ist alles verdeckt; spätere Bereiche überdecken frühere. */
@@ -143,6 +147,8 @@ export interface Scene {
   mood: SceneMood;
   /** Bleibende Zauberflächen (siehe areas.ts); Spieler sehen nur offene, ohne Werte. */
   areas?: SpellArea[];
+  /** Überlandkarte: Gelände, Tempo, Begegnungen (siehe travel.ts); Spieler sehen es nicht. */
+  travel?: Travel;
 }
 
 /** Kreis magischer Dunkelheit in Kartenpixeln. */

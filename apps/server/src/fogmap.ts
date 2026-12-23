@@ -2,6 +2,7 @@ import sharp from 'sharp';
 import {
   cellSet,
   exploredBytes,
+  fogCellPolygons,
   sightReach,
   visibilityPolygon,
   wallsFor,
@@ -40,6 +41,18 @@ function brushSvg(pts: string[], radius: number, fill: string): string {
   return `<polyline points="${pts.join(' ')}" fill="none" stroke="${fill}" stroke-width="${coord(2 * radius)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
+/** Rasterfelder als ein Pfad; der feine Rand schließt die Nähte zwischen Nachbarn. */
+function cellsSvg(cells: readonly number[][], fill: string): string {
+  const d = cells
+    .map((c) => {
+      const pts: string[] = [];
+      for (let i = 0; i + 1 < c.length; i += 2) pts.push(`${coord(c[i]!)} ${coord(c[i + 1]!)}`);
+      return `M${pts.join('L')}Z`;
+    })
+    .join('');
+  return `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="1"/>`;
+}
+
 /**
  * SVG-Maske in Bildpixeln: weiß = sichtbar, schwarz = verdeckt (spätere Form gewinnt).
  * Formen in Kartenkoordinaten, per `scale` aufs Bild gebracht (auch Pinsel bei sx ≠ sy exakt).
@@ -67,6 +80,7 @@ export function fogShapesSvg(fog: Fog): string {
       for (let i = 0; i + 1 < s.points.length; i += 2)
         pts.push(`${coord(s.points[i]!)},${coord(s.points[i + 1]!)}`);
       const fill = s.op === 'reveal' ? '#fff' : '#000';
+      if (s.cell) return cellsSvg(fogCellPolygons(s), fill);
       if (s.brush) return brushSvg(pts, s.brush, fill);
       return `<polygon points="${pts.join(' ')}" fill="${fill}" fill-rule="evenodd"/>`;
     })
