@@ -41,7 +41,9 @@ export function quickAttack(
     }
   | undefined {
   const q = rolls[i];
-  if (!q || !targetIds.length || !hasD20(q.expression) || q.label.endsWith('⚔')) return undefined;
+  // Eine Zauberprobe (Shadowdark) ist kein Angriff.
+  if (!q || q.spellDc || !targetIds.length) return undefined;
+  if (!hasD20(q.expression) || q.label.endsWith('⚔')) return undefined;
   const damage = pairedDamage(rolls, i);
   const damageType = pairedDamageType(rolls, i);
   return {

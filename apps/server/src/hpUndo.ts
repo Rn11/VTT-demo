@@ -16,6 +16,7 @@ import { saveCombat } from './combat';
 import { endConcentration } from './concentration';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
+import { sdAfterUndo } from './sdDying';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
 import { chainPatch, diffJson, revertJson, type Patch } from './jsonPatch';
@@ -386,8 +387,13 @@ function settleDeath(
 ): void {
   for (const [id, before] of hpBefore) {
     const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
-    if (!c || before === null || !tracksDeathSaves(c)) continue;
+    if (!c || before === null) continue;
     const after = num(c.values['hp']);
+    const data = undo.tables.characters[id]?.cols?.['data']?.patch;
+    const hp = data?.t === 'object' ? data.keys['hp'] : undefined;
+    const exact = hp?.t === 'value' && num(hp.b) === after;
+    sdAfterUndo(ctx, c, before, exact);
+    if (!tracksDeathSaves(c)) continue;
     if (before <= 0 && after > 0) {
       reviveAfterUndo(ctx, c);
       continue;
@@ -399,10 +405,8 @@ function settleDeath(
         setSheetCondition(ctx, id, 'dead', false);
       continue;
     }
-    const data = undo.tables.characters[id]?.cols?.['data']?.patch;
-    const hp = data?.t === 'object' ? data.keys['hp'] : undefined;
     // Genau der alte Stand (Heilung zurück): Zähler und Zustände sind schon wie vorher.
-    if (before > 0 && !(hp?.t === 'value' && num(hp.b) === after)) deathAfterHp(ctx, id, before, 0);
+    if (before > 0 && !exact) deathAfterHp(ctx, id, before, 0);
   }
 }
 

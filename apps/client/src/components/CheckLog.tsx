@@ -7,11 +7,13 @@ import {
   type CheckTarget,
   type DoorDeed,
   type SanityNote,
+  type SpellCheck,
+  mishapText,
   germanExpression,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { canRollCheck, rollChecks } from '../lib/check';
-import { sheetText, t, type TextKey } from '../i18n';
+import { lang, sheetText, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { LuckTag } from './LuckReroll';
 import { RollButtons } from './RollButtons';
@@ -58,6 +60,22 @@ function SanityLine({ x }: { x: CheckTarget }) {
   );
 }
 
+/** Folgen einer Zauberprobe: verdoppelt, bis zur Rast weg, Missgeschick. */
+function SpellResult({ spell }: { spell: SpellCheck }) {
+  return (
+    <div className="small" data-testid="spell-result">
+      {spell.crit && <div>✨ {t('sdCrit')}</div>}
+      {spell.lost && <div>🔒 {t(spell.lost === 'penance' ? 'sdLostPenance' : 'sdLostRest')}</div>}
+      {spell.mishap && (
+        <div data-testid="spell-mishap">
+          💥 <strong>{t('sdMishap', { n: spell.mishap.n })}</strong>{' '}
+          {mishapText(spell.mishap, lang)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   messageId: string;
   check: CheckResult;
@@ -97,7 +115,11 @@ export function CheckLog({ messageId, check, label }: Props) {
     <div className="attack-log check-log" data-testid="check-log">
       <div className="check-head">
         <strong>
-          {check.deed ? (
+          {check.spell ? (
+            <>🔮 {t('sdCastTitle', { name: check.spell.name, tier: check.spell.tier })}</>
+          ) : check.aid !== undefined ? (
+            <>🩹 {t('sdStabilize', { name: check.aid })}</>
+          ) : check.deed ? (
             <>
               {check.deed === 'search' ? '🔍' : '🔒'} {t(DEED[check.deed])}
               {field && ` (${name})`}
@@ -146,6 +168,7 @@ export function CheckLog({ messageId, check, label }: Props) {
           </li>
         ))}
       </ul>
+      {check.spell && <SpellResult spell={check.spell} />}
       {group && (
         <div className="small" data-testid="check-group">
           {t('checkGroupResult', { n: group.successes, total: group.total })}{' '}

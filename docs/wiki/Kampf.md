@@ -223,11 +223,11 @@ Meldungen zu Figuren der SL liest nur die SL. Spieler sehen auch weder Fertigkei
 Je Charakter höchstens eine Marke: **Inspiration** (D&D 5e) oder **Glücksmarke** (Shadowdark).
 
 - **Vergeben:** Die SL klickt im Reiter **Gruppe** am Charakter auf **✨ Inspiration** bzw. **✨ Glücksmarke** (oder kreuzt das Feld im Bogen an). Das Protokoll meldet es. Spieler können sich selbst keine Marke geben, nur eine ablegen.
-- **Einsetzen:** Wer beim Würfeln eine Marke hat, sieht am letzten eigenen W20-Wurf im Protokoll **✨ … neu würfeln** (Angriff, angeforderte Probe, Rettungswurf, freier Wurf). Die SL kann es für den Spieler tun. Der alte Würfel bleibt sichtbar.
+- **Einsetzen:** Wer beim Würfeln eine Marke hat, sieht am letzten eigenen W20-Wurf im Protokoll **✨ … neu würfeln** (Angriff, angeforderte Probe, Rettungswurf, freier Wurf, misslungene Zauberprobe oder Stabilisieren in Shadowdark). Die SL kann es für den Spieler tun. Der alte Würfel bleibt sichtbar.
 - **Inspiration:** Das **bessere** Ergebnis zählt. **Glücksmarke:** Das **neue** Ergebnis gilt, auch wenn es schlechter ist.
 - **Neu bewertet:** Treffer, kritischer Treffer und Schaden (samt Zusatzwirkung, wenn erst der neue Wurf trifft); Erfolg der Probe; beim Rettungswurf gehen Zustand, Dauerwirkung und von selbst abgezogener Schaden (Zauberfläche, Falle) zurück und werden passend neu angewendet.
 - **Schon angewendeter Schaden:** Hat die SL den Schaden dieses Wurfs per Knopf angewendet, muss sie ihn erst im Protokoll **↶ Zurücknehmen**.
-- **Nicht dabei:** Todesrettungswürfe, Initiative, Konzentrationswürfe, Wiederholungen am Zugende, verdeckte Proben und verdeckte Würfe der SL.
+- **Nicht dabei:** Todesrettungswürfe, Sterbeuhr, Initiative, Konzentrationswürfe, Wiederholungen am Zugende, verdeckte Proben und verdeckte Würfe der SL.
 
 ## Todesrettungswürfe (D&D 5e)
 
@@ -239,6 +239,16 @@ Gilt für **Spielercharaktere** mit D&D-Bogen (Felder „Todesrettung Erfolge/Mi
 - **Schaden bei 0 TP** = ein Misserfolg (eine stabile Figur ringt dann wieder mit dem Tod). **Heilung** über 0 weckt die Figur und setzt beide Zähler zurück.
 - **Massiver Schaden:** Bleibt nach 0 TP noch Schaden in Höhe des TP-Maximums übrig, ist die Figur sofort **tot**. Tote bleiben tot, auch nach Heilung (Zustand von Hand abnehmen).
 - NSC-Bögen haben keine Todesrettungswürfe: Wann Monster sterben, entscheidet die SL.
+
+## Sterbeuhr (Shadowdark)
+
+Gilt für **Spielercharaktere** mit Shadowdark-Bogen; setzt die SL den Zustand **im Sterben** von Hand, auch für NSC (Würfe dann nur für die SL sichtbar).
+
+- Bei **0 TP** ist die Figur **bewusstlos** und **im Sterben**. Am Ende ihres nächsten Zugs würfelt der Server die Uhr: `1W4` + KO-Modifikator, mindestens 1 Runde.
+- An jedem weiteren Zugende läuft eine Runde ab, dazu fällt ein `W20`: **natürliche 20** = wieder wach mit 1 TP. Bei 0 Runden ist sie **tot**.
+- **Außerhalb des Kampfs** treibt der Knopf **Sterbeuhr würfeln** bzw. **Eine Runde vergeht** (Protokoll, Sprecher = der Charakter) die Uhr weiter.
+- **Schaden im Liegen** kostet eine Runde; eine stabile Figur stirbt wieder. **Heilung** über 0 weckt sie.
+- **Stabilisieren:** Wer direkt daneben steht, sieht **„Name“ stabilisieren** im Protokoll und im Kampf-Reiter: Intelligenz gegen **SG 15**. Gelingt es, steht die Uhr still, die Figur bleibt bewusstlos. Eine Glücksmarke hilft beim misslungenen Versuch. Ohne Figur auf der Karte entfällt die Prüfung des Abstands.
 
 ## Schadensarten und Resistenzen (D&D 5e)
 
