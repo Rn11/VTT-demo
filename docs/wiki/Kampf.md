@@ -287,8 +287,17 @@ Gilt für **Spielercharaktere** mit Shadowdark-Bogen; setzt die SL den Zustand *
 - Bei **0 TP** ist die Figur **bewusstlos** und **im Sterben**. Am Ende ihres nächsten Zugs würfelt der Server die Uhr: `1W4` + KO-Modifikator, mindestens 1 Runde.
 - An jedem weiteren Zugende läuft eine Runde ab, dazu fällt ein `W20`: **natürliche 20** = wieder wach mit 1 TP. Bei 0 Runden ist sie **tot**.
 - **Außerhalb des Kampfs** treibt der Knopf **Sterbeuhr würfeln** bzw. **Eine Runde vergeht** (Protokoll, Sprecher = der Charakter) die Uhr weiter.
-- **Schaden im Liegen** kostet eine Runde; eine stabile Figur stirbt wieder. **Heilung** über 0 weckt sie.
+- **Schaden im Liegen** kostet eine Runde; eine stabile Figur stirbt wieder. **Heilung** über 0 weckt sie sofort, auch von Hand an Figur oder Bogen eingetragen.
 - **Stabilisieren:** Wer direkt daneben steht, sieht **„Name“ stabilisieren** im Protokoll und im Kampf-Reiter: Intelligenz gegen **SG 15**. Gelingt es, steht die Uhr still, die Figur bleibt bewusstlos. Eine Glücksmarke hilft beim misslungenen Versuch. Ohne Figur auf der Karte entfällt die Prüfung des Abstands.
+
+## Konzentration (Shadowdark)
+
+Zauber mit **◎** halten nur, solange die Zauberprobe gelingt (Attribut + Bonus gegen **SG 10 + Stufe**).
+
+- **Zu Beginn jedes eigenen Zugs** im Kampf würfelt der Server die Probe von selbst, ebenso **bei Schaden**.
+- **Misslungen:** Der Zauber endet samt seinen Wirkungen, ist aber nicht verloren und lässt sich neu wirken. Eine Glücksmarke hilft bis zum nächsten eigenen Zug.
+- **Freiwillig beenden:** Zustand **konzentriert** abnehmen. Außerhalb des Kampfs würfelt niemand je Runde.
+- Proben versteckter NSC und verdeckt gewirkter NSC-Zauber sieht nur die SL.
 
 ## Schadensarten und Resistenzen (D&D 5e)
 

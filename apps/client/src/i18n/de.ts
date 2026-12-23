@@ -711,7 +711,7 @@ export const de = {
   sdMishap: 'Missgeschick ({n}):',
   sdTierHint: 'Zauberstufe; ab Stufe 1 braucht Wirken eine Zauberprobe gegen SG 10 + Stufe.',
   sdFocusHint:
-    'Konzentration (◎): neuer Konzentrationszauber beendet den alten; bei Schaden würfelt der Server eine neue Zauberprobe.',
+    'Konzentration (◎): neuer Konzentrationszauber beendet den alten; bei Schaden und zu Beginn jedes eigenen Zugs im Kampf würfelt der Server eine neue Zauberprobe. Misslingt sie, endet der Zauber, geht aber nicht verloren.',
 
   // Mörk Borg
   omens: 'Omen',

@@ -46,7 +46,7 @@ import { standardAction } from './standard';
 import { maneuver, releaseAll } from './maneuver';
 import { sweepClouds } from './wind';
 import { ageAreas, driftAreas, endCombatAreas } from './areas';
-import { endConcentration, endConcentrationFor, endReadied } from './concentration';
+import { endConcentration, endConcentrationFor, endReadied, focusTurn } from './concentration';
 import { casterKeyOf, combatBuffCasters, endFreeBuffs, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
 import { monsterTurnStart, useLair, useLegendary } from './legendary';
@@ -311,7 +311,9 @@ const patch = (combat: Combat, id: string, fn: (c: Combatant) => Combatant): Com
 const rng = (sides: number) => randomInt(1, sides + 1);
 
 function conditionCtx(ctx: CombatCtx): ConditionCtx {
-  return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => ctx.post(m) };
+  // Verdecktes meldet die SL: Wer den Zug beendet, läse eigene verdeckte Einträge mit.
+  const post = (m: NewMessage) => ctx.post(m, m.hidden);
+  return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post };
 }
 
 /** Abgelaufene Effekte melden und ihre Zustände von den Figuren nehmen. */
@@ -489,6 +491,31 @@ function logDelay(ctx: CombatCtx, unit: readonly Combatant[]): void {
   });
 }
 
+/** Zugbeginn der Handelnden: Dauerwirkungen altern, dann Zauberproben zum Halten (Shadowdark). */
+function startActing(ctx: CombatCtx, acting: readonly Combatant[]): void {
+  const cc = conditionCtx(ctx);
+  for (const c of acting) tickCasterBuffs(ctx, c);
+  // Je Wirker einmal, auch wenn mehrere seiner Figuren am Zug sind.
+  const casters = new Map<string, Combatant[]>();
+  for (const c of acting) {
+    const as = c.characterId ?? c.tokenId;
+    const key = as && casterKeyOf(cc, as);
+    if (key) casters.set(key, [...(casters.get(key) ?? []), c]);
+  }
+  for (const [key, own] of casters) {
+    // Verlorene Konzentration lässt sich nur bis zum nächsten eigenen Zug retten.
+    lapseOffers(cc, ['focus'], key);
+    // Gelöschte Figuren bleiben im Kampfeintrag stehen: dann gilt der Bogen.
+    const figure = own.find(
+      (c) => c.tokenId && getOne(ctx.db, 'tokens', toToken, c.tokenId, cc.advId),
+    );
+    // Im Kampf verdeckt: Auch die Probe verriete, wer am Zug ist.
+    const secret = own.every((c) => ctx.rooms.combatantSecret(cc.advId, c));
+    const post = (m: NewMessage) => cc.post({ ...m, hidden: true });
+    focusTurn(secret ? { ...cc, post } : cc, figure?.tokenId ?? key, rng);
+  }
+}
+
 /** Zugwechsel speichern und alles auslösen, was am Zugbeginn hängt. */
 function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: number): void {
   const { acting, expired } = advanced;
@@ -496,12 +523,7 @@ function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: nu
   const next = monsterTurnStart(ctx, advanced.combat, acting, rng);
   save(ctx, next);
   announceExpired(ctx, next, expired);
-  for (const c of acting) tickCasterBuffs(ctx, c);
-  // Verlorene Konzentration lässt sich nur bis zum nächsten eigenen Zug retten.
-  for (const c of acting) {
-    const as = c.characterId ?? c.tokenId;
-    if (as) lapseOffers(conditionCtx(ctx), ['focus'], casterKeyOf(conditionCtx(ctx), as));
-  }
+  startActing(ctx, acting);
   if (next.round > round) tickIdleAreas(ctx, next);
   // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
   const started = new Set(acting.map((c) => c.id));
@@ -521,7 +543,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       save(ctx, { ...next, round: 1 });
       expireInitiative({ db: ctx.db, rooms: ctx.rooms }, ctx.adv.id);
       announceExpired(ctx, next, expired);
-      for (const c of acting) tickCasterBuffs(ctx, c);
+      startActing(ctx, acting);
       return;
     }
     case 'combat.end': {
@@ -610,8 +632,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       rollDying(conditionCtx(ctx), combat, rng);
       tickDying(conditionCtx(ctx), combat, rng);
       mbTurnEnd(conditionCtx(ctx), combat, rng);
-      // Verdecktes meldet die SL: Wer den Zug beendet, läse eigene verdeckte Einträge mit.
-      tickBouts({ ...conditionCtx(ctx), post: (m) => ctx.post(m, m.hidden) }, combat);
+      tickBouts(conditionCtx(ctx), combat);
       const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
       // Beginnt gleich eine Runde, trifft vorher fällige Verstärkung ein; sie handelt erst in ihr.
       const { round } = advanceFrom(combat, afterSaves, fallen).combat;

@@ -698,7 +698,7 @@ export const en: Dict = {
   sdMishap: 'Mishap ({n}):',
   sdTierHint: 'Spell tier; from tier 1 casting needs a spellcasting check against DC 10 + tier.',
   sdFocusHint:
-    'Focus (◎): a new focus spell ends the old one; on damage the server rolls a new spellcasting check.',
+    'Focus (◎): a new focus spell ends the old one; on damage and at the start of each of your turns in combat the server rolls a new spellcasting check. If it fails, the spell ends but is not lost.',
 
   // Mörk Borg
   omens: 'Omens',

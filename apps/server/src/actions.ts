@@ -270,7 +270,7 @@ import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { woundAfterHp } from './wounds';
 import { afterSanityLoss, handleMadness } from './madness';
 import { handleBond } from './bonds';
-import { passDyingRound, resettleAid, sdAfterHp, stabilize } from './sdDying';
+import { passDyingRound, resettleAid, sdAfterHp, sdAfterTyped, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
 import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
 import {
@@ -1885,6 +1885,8 @@ function runAction(
       if (msg.hidden !== undefined && msg.hidden !== before.hidden)
         for (const r of ridersOn({ db, advId }, after)) rooms.broadcastEntity(advId, 'token', r);
       typed.log();
+      if (after.characterId && !relinked && typeof msg.hp === 'number')
+        sdAfterTyped(conditionCtxOf(ctx), after.characterId, before.hp);
       const own = endFormAtZero(before.characterId, msg.hp) ? token(msg.id).hp : undefined;
       tokenConcentration(ctx, before, msg, own);
       dropFallenSummons(conditionCtxOf(ctx));
@@ -2500,6 +2502,8 @@ function runAction(
       )
         syncTokensFromSheet(msg.id);
       typed.log();
+      if (msg.values?.['hp'] !== undefined)
+        sdAfterTyped(conditionCtxOf(ctx), c.id, sheetNumber(c.values['hp']));
       exhaustionDeath(conditionCtxOf(ctx), c, after);
       const own = endFormAtZero(msg.id, msg.values?.['hp'])
         ? sheetNumber(character(msg.id).values['hp'])
