@@ -74,6 +74,24 @@ export function saveNotes(db: Db, messageId: string, notes: RerollNotes): string
 export const without = (notes: RerollNotes, characterId: string): RerollNotes =>
   Object.fromEntries(Object.entries(notes).filter(([id]) => id !== characterId));
 
+/** Offene Angebote dieses Bogens an anderen Nachrichten verfallen lassen. */
+export function expireOffers(
+  { db, rooms }: { db: Db; rooms: Rooms },
+  advId: string,
+  characterId: string,
+  messageId: string,
+): void {
+  const rows = db
+    .prepare('SELECT * FROM messages WHERE adventure_id = ? AND reroll IS NOT NULL')
+    .all(advId) as Row[];
+  for (const row of rows) {
+    const notes = notesOf(row['reroll']);
+    if (row['id'] === messageId || !Object.hasOwn(notes, characterId)) continue;
+    const reroll = saveNotes(db, String(row['id']), without(notes, characterId));
+    rooms.broadcastMessage(advId, withReroll(toMessage(row), reroll));
+  }
+}
+
 /**
  * Wurf für den Wiederwurf merken; frühere Würfe des Bogens verfallen. Liefert alle Bögen, die an
  * dieser Nachricht neu würfeln können (der Aufrufer verteilt sie).
@@ -85,16 +103,9 @@ export function noteReroll(
   characterId: string,
   note: RerollNote,
 ): string[] {
-  const rows = db
-    .prepare('SELECT * FROM messages WHERE adventure_id = ? AND reroll IS NOT NULL')
-    .all(advId) as Row[];
-  for (const row of rows) {
-    const notes = notesOf(row['reroll']);
-    if (row['id'] === messageId || !Object.hasOwn(notes, characterId)) continue;
-    const reroll = saveNotes(db, String(row['id']), without(notes, characterId));
-    rooms.broadcastMessage(advId, withReroll(toMessage(row), reroll));
-  }
-  const own = rows.find((r) => r['id'] === messageId);
+  expireOffers({ db, rooms }, advId, characterId, messageId);
+  const own = db.prepare('SELECT reroll FROM messages WHERE id = ?').get(messageId) as
+    Row | undefined;
   return saveNotes(db, messageId, { ...notesOf(own?.['reroll']), [characterId]: note });
 }
 

@@ -22,7 +22,15 @@ import { ActionError, type NewMessage } from './actions';
 import type { Db } from './db';
 import { commitParty, partyLog } from './party';
 import { getOne, toCharacter, toToken } from './repo';
-import { noteReroll, openOffer, ownerSees, saveNotes, without, withReroll } from './reroll';
+import {
+  expireOffers,
+  noteReroll,
+  openOffer,
+  ownerSees,
+  saveNotes,
+  without,
+  withReroll,
+} from './reroll';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 
@@ -98,9 +106,11 @@ export function percentRolled(
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, advId);
   if (!c || !ownerSees(c, message) || message.check?.blind) return null;
   tick(ctx, advId, c, roll, target);
-  return hasPercentOptions(percentOptions(c, roll, target))
-    ? noteReroll(ctx, advId, message.id, c.id, {})
-    : null;
+  if (hasPercentOptions(percentOptions(c, roll, target)))
+    return noteReroll(ctx, advId, message.id, c.id, {});
+  // Auch ohne eigenes Angebot ist das jetzt der letzte Wurf.
+  expireOffers(ctx, advId, c.id, message.id);
+  return null;
 }
 
 type ChangeMessage = Extract<ClientMessage, { type: 'percent.push' | 'percent.luck' }>;

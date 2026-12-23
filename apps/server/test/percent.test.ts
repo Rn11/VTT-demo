@@ -135,6 +135,13 @@ describe('Forcieren und Glück', () => {
     expect(errors(await push(m))).toEqual(['percentGone']);
   });
 
+  it('nur der letzte Wurf bleibt änderbar, auch wenn der neue nichts anbietet', async () => {
+    const { roll, push } = await setup({ spot: 50, san: 40 });
+    const m = await roll('spot', [70]);
+    await roll('san', [60]);
+    expect(errors(await push(m))).toEqual(['percentGone']);
+  });
+
   it('fremde Spieler dürfen nicht, die SL schon', async () => {
     const { b, g, roll, push } = await setup({ spot: 50, luck: 30 });
     const m = await roll('spot', [70]);
