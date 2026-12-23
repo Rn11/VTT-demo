@@ -14,6 +14,7 @@ describe('Figuren-Ring', () => {
       expect(tokenRing({ color: '#111111', stance }, null)).toEqual({
         color: STANCE_COLORS[stance],
         strong: true,
+        stance,
       });
   });
 

@@ -1162,6 +1162,17 @@ export const en: Dict = {
   fogHide: 'Cover',
   moreMenu: 'More',
 
+  // Readability
+  readability: 'Readability',
+  textSize: 'Text size',
+  textSize_normal: 'Normal',
+  textSize_large: 'Large ({percent}%)',
+  textSize_huge: 'Very large ({percent}%)',
+  highContrast: 'High contrast',
+  patterns: 'Patterns, not just colors',
+  patternsHint:
+    'Rings: friend dots, neutral dashes, foe teeth. HP bars: the lower, the denser the stripes.',
+
   // App on the phone
   appSettings: 'This device',
   appInstall: 'Add to home screen',

@@ -12,6 +12,14 @@
 - Kompendium: Einträge am Griff ⠿ mit dem Finger auf Figur oder Bogen ziehen, siehe [Kompendium](Kompendium#per-ziehen-verteilen).
 - Auf Touch-Geräten (`pointer: coarse`) sind Knöpfe größer (mind. 40 px, Reiter 44 px), Eingabefelder haben 16 px Schrift (kein automatischer iOS-Zoom). Unter 900 px Breite steht die Seitenleiste unter der Karte (`styles.css`).
 
+## Lesbarkeit
+
+Unter **Mehr** (drei Punkte in der Kopfzeile), gilt nur für dieses Gerät:
+
+- **Schriftgröße**: Normal, Groß (115 %), Sehr groß (130 %). Wirkt auf die ganze Oberfläche und die Namensschilder auf der Karte.
+- **Hoher Kontrast**: schwarzer Grund, hellere Schrift, deutlicher Rahmen um das gewählte Feld. Ohne eigene Wahl folgt der Schalter dem Betriebssystem.
+- **Muster statt nur Farben**: Der Ring zeigt die Haltung als Form (Freund Punkte, neutral Striche, Feind Zacken). LP-Balken werden blau, gelb, orangerot und sind ab der Hälfte gestreift, ab einem Viertel dicht gestreift; temporäre LP sind weiß.
+
 ## Als App auf dem Handy
 
 Alles unter **Mehr** (drei Punkte in der Kopfzeile), jeder Schalter gilt nur für dieses Gerät:

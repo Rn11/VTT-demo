@@ -1180,6 +1180,17 @@ export const de = {
   fogHide: 'Zudecken',
   moreMenu: 'Mehr',
 
+  // Lesbarkeit
+  readability: 'Lesbarkeit',
+  textSize: 'Schriftgröße',
+  textSize_normal: 'Normal',
+  textSize_large: 'Groß ({percent} %)',
+  textSize_huge: 'Sehr groß ({percent} %)',
+  highContrast: 'Hoher Kontrast',
+  patterns: 'Muster statt nur Farben',
+  patternsHint:
+    'Ringe: Freund Punkte, neutral Striche, Feind Zacken. LP-Balken: je weniger, desto dichter gestreift.',
+
   // Als App auf dem Handy
   appSettings: 'Dieses Gerät',
   appInstall: 'Auf den Startbildschirm legen',

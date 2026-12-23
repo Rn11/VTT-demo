@@ -114,6 +114,7 @@ import { CritFlash } from './CritFlash';
 import { SceneCurtain } from './SceneCurtain';
 import { useDoorTool } from '../lib/doorTool';
 import { useMotion } from '../lib/motion';
+import { onReadabilityChange } from '../lib/readability';
 import { AFTER_DICE_MS } from '../lib/rollDrama';
 import { newRoll } from '../lib/sfxEvents';
 import { spellFxFor, useSpellFx, type FxCue } from '../lib/spellFx';
@@ -1879,6 +1880,10 @@ export function MapView() {
           loop?.wake();
           renderer?.render(useGame.getState());
         });
+        const unsubReadability = onReadabilityChange(() => {
+          loop?.wake();
+          renderer?.render(useGame.getState());
+        });
         // Schwächere Grafikstufe: weniger Pixel (Handys haben oft 3× Pixeldichte).
         const unsubQuality = useQuality.subscribe(() => {
           const res = mapResolution();
@@ -1890,6 +1895,7 @@ export function MapView() {
           sized.disconnect();
           unsubGame();
           unsubDoors();
+          unsubReadability();
           unsubQuality();
         };
       });
