@@ -195,8 +195,21 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 
 - **Grunddaten**: Klasse, Eigenschaften & Gebrechen
 - **Fähigkeiten** 🎲: Stärke, Gewandtheit, Präsenz, Zähigkeit (je `W20` + Wert)
-- **Zustand**: TP maximal, TP aktuell, Omen, Silber
-- **Ausrüstung**: Waffe, Rüstung, Ausrüstung, Schriftrollen & Kräfte
+- **Zustand**: TP maximal, TP aktuell, Omen, Omen-Würfel (leer = W2), Kräfte übrig, Benommen, Entzündete Wunde, Zerbrochen (Runden, füllt der Server), Silber
+- **Ausrüstung**: Waffe, Rüstung, Rüstungsstufe (0–3), Schild, Ausrüstung, Schriftrollen & Kräfte
+- **Als Gegner** (nur für Figuren der SL nötig): Moral, DR, um zu treffen, DR der Abwehr (leer = 12)
+
+**Waffen:** Das Feld **Waffe** („Flegel W8“) ergibt Angriff und Schaden. Weitere Waffen kommen ins Inventar: Wurf eintragen und Nahkampf (Stärke) oder Fernkampf (Präsenz) wählen. Ablauf siehe [Kampf](Kampf#angriffe-in-mörk-borg).
+
+**Rüstung:** Stufe 1, 2, 3 zieht W2, W4, W6 vom Schaden ab. Ohne Stufe liest der Bogen sie aus dem Text („Kette −W4“). Ab Stufe 2 wird die Abwehr um 2 schwerer und Gewandtheitsproben um 2 bzw. 4.
+
+**Kräfte:** Eintrag unter den Fähigkeiten mit dem Haken **Kraft (Schriftrolle)**; der Knopf würfelt `W20` + Präsenz gegen DR 12 und verbraucht eine Kraft des Tages. In mittlerer und schwerer Rüstung geht es nicht.
+
+- **Gelungen:** Der Wirkungswurf folgt von selbst, die natürliche 20 verdoppelt die Würfel.
+- **Misslungen:** 1W2 TP weg und eine Stunde Spielzeit benommen. Natürliche 1 oder ein weiterer Fehlschlag, solange man benommen ist: **Katastrophe** aus einer eigenen Tabelle (W10), was sie bedeutet, setzt die SL um.
+- **Omen** auf die misslungene Probe würfelt neu und nimmt die Folgen zurück.
+
+**Rast:** kurz heilt 1W4, lang 1W6 TP. Nach der langen Rast gibt es neue Kräfte (Präsenz + 1W4) und, wenn alle Omen verbraucht sind, neue Omen. Ein frischer Bogen hat erst danach Kräfte, sonst **Kräfte übrig** von Hand eintragen. Mit entzündeter Wunde heilt nichts, die Nacht kostet 1W6 TP.
 
 ### Eigene Vorlagen
 
