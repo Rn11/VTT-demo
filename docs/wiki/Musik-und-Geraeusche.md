@@ -50,8 +50,11 @@ Kacheln für Geräusche, die sofort sitzen sollen (Donner, Türknarren, Wolfsgeh
 
 - **+ Kachel**: Geräusch, Name, Taste, Lautstärke und Farbe wählen. Höchstens 40 Kacheln.
 - Klick spielt das Geräusch einmal für alle, **Umschalt+Buchstabe** ebenso, egal welcher Reiter offen ist.
+- **In Schleife** (im Kachel-Fenster): Ein Klick oder die Taste startet das Geräusch, der nächste beendet es. Es blendet weich ein und aus. Wer später dazukommt, hört es auch; eine neue Lautstärke wirkt sofort.
+- Darüber steht, was gerade läuft: Klick auf ein Geräusch bricht es ab, **Alle stoppen** beendet alles samt Schleifen (Musik und Ambiente laufen weiter). Abgebrochenes verklingt in 1,5 Sekunden.
 - **Bearbeiten**: Klick auf eine Kachel öffnet sie zum Ändern oder Löschen.
-- Bei aufgeteilter Gruppe hört ein Geräusch nur, wer in der Szene ist, die du gerade ansiehst (sonst die Gruppe).
+- Bei aufgeteilter Gruppe hört ein Geräusch nur, wer in der Szene ist, die du gerade ansiehst (sonst die Gruppe). Schleifen gelten ebenso je Teilgruppe und enden, wenn sie sich auflöst.
+- Ein Neustart des Servers beendet laufende Schleifen.
 - Das Klangbrett ist im Export und in der Kopie des Abenteuers dabei.
 
 ## Geräusche (einmal abspielen)

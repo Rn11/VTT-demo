@@ -12,6 +12,7 @@ import {
   setChannelVolume,
   settleSceneAudio,
   stopChannel,
+  switchLoop,
   updateChannel,
   updateSceneChannel,
   type AudioChannel,
@@ -21,7 +22,7 @@ import {
   type SceneAudioMap,
   type SceneMood,
 } from '@vtt/shared';
-import type { Db } from './db';
+import { newId, type Db } from './db';
 import { getAdventure, getOne, toScene } from './repo';
 import type { Rooms } from './rooms';
 import { existingMood } from './sceneMood';
@@ -36,16 +37,16 @@ export interface AudioCtx {
 
 type AudioMessage = Extract<
   ClientMessage,
-  { type: `audio.${string}` | 'sfx.play' | 'soundboard.set' }
+  { type: `audio.${string}` | `sfx.${string}` | 'soundboard.set' }
 >;
 /** Nachrichten, die eine Spur ändern. */
 type ChannelMessage = Exclude<
   AudioMessage,
-  { type: 'audio.follow' | 'sfx.play' | 'soundboard.set' }
+  { type: 'audio.follow' | `sfx.${string}` | 'soundboard.set' }
 >;
 
 export const isAudioMessage = (msg: ClientMessage): msg is AudioMessage =>
-  msg.type.startsWith('audio.') || msg.type === 'sfx.play' || msg.type === 'soundboard.set';
+  msg.type.startsWith('audio.') || msg.type.startsWith('sfx.') || msg.type === 'soundboard.set';
 
 /** Audio-Dateien, die eine Nachricht nennt (der Aufrufer prüft, ob sie zum Abenteuer gehören). */
 export function audioAssets(msg: AudioMessage): string[] {
@@ -100,6 +101,11 @@ export function refreshSceneAudio(ctx: AudioCtx): void {
   };
   const next = settleSceneAudio(adv.audio, adv.sceneAudio, occupied, moodOf, Date.now());
   saveScenes(ctx, adv.sceneAudio, next);
+  // Schleifen verlassener Teilgruppen enden; wer die Szene wechselt, hört die der neuen.
+  const kept = ctx.rooms
+    .soundLoops(ctx.advId)
+    .filter((l) => l.sceneId === null || occupied.includes(l.sceneId));
+  ctx.rooms.setSoundLoops(ctx.advId, kept);
 }
 
 /** Stimmung für die Gruppe abspielen; inzwischen gelöschte Titel werden übergangen. */
@@ -149,12 +155,34 @@ export function handleAudio(ctx: AudioCtx, msg: AudioMessage): void {
     rooms.broadcastSfx(advId, msg.assetId, msg.volume, msg.sceneId);
     return;
   }
+  if (msg.type === 'sfx.stop') {
+    if (msg.id === null) rooms.setSoundLoops(advId, []);
+    rooms.stopSfx(advId, msg.id);
+    return;
+  }
+  if (msg.type === 'sfx.loop') {
+    const sceneId = msg.sceneId && msg.sceneId !== adv.activeSceneId ? msg.sceneId : null;
+    // Wie bei den Spuren: Teilgruppe hat sich gerade aufgelöst.
+    if (sceneId !== null && !Object.hasOwn(adv.sceneAudio, sceneId)) return;
+    if (msg.on && !adv.soundboard.some((x) => x.id === msg.tileId && x.loop)) return;
+    const before = rooms.soundLoops(advId);
+    const next = switchLoop(before, { id: newId(), tileId: msg.tileId, sceneId }, msg.on);
+    if (next !== before) rooms.setSoundLoops(advId, next);
+    return;
+  }
   if (msg.type === 'soundboard.set') {
     db.prepare('UPDATE adventures SET soundboard = ? WHERE id = ?').run(
       JSON.stringify(msg.tiles),
       advId,
     );
     rooms.sendSoundboard(advId, msg.tiles);
+    // Geänderte Lautstärke wirkt sofort; gelöschte Kacheln verstummen.
+    const loops = rooms.soundLoops(advId);
+    const looping = new Set(msg.tiles.flatMap((x) => (x.loop ? [x.id] : [])));
+    rooms.setSoundLoops(
+      advId,
+      loops.filter((l) => looping.has(l.tileId)),
+    );
     return;
   }
   const { sceneAudio } = adv;

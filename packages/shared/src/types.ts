@@ -21,7 +21,7 @@ import type { Session } from './schedule';
 import type { SessionPoll } from './sessionPoll';
 import type { MacroBar } from './macros';
 import type { SceneAudioMap } from './sceneAudio';
-import type { SoundTile } from './soundboard';
+import type { PlayingLoop, SoundTile } from './soundboard';
 import type { Combat } from './combat';
 import type { RollResult } from './dice';
 import type { RollTable, TableProposal } from './tables';
@@ -620,6 +620,8 @@ export interface Snapshot {
   sceneAudio?: SceneAudioMap;
   /** Klangbrett (nur Spielleitung). */
   soundboard?: SoundTile[];
+  /** Laufende Schleifen, die der Empfänger hört (SL: alle, mit Kachel und Szene). */
+  loops?: PlayingLoop[];
 }
 
 export interface EntityMap {
@@ -653,7 +655,11 @@ export type ServerMessage =
   | { type: 'message'; item: Message }
   /** Spieler: Ton ihrer Szene. SL: Ton der Gruppe, dazu `scenes` = eigene Spuren der Teilgruppen. */
   | { type: 'audio'; state: AudioState; scenes?: SceneAudioMap; serverTime: number }
-  | { type: 'sfx'; assetId: string; volume: number }
+  | { type: 'sfx'; id: string; assetId: string; volume: number }
+  /** Geräusch abbrechen (null = alle), nur an Empfänger, die es bekommen haben. */
+  | { type: 'sfx.stop'; id: string | null }
+  /** Laufende Schleifen, die der Empfänger hört (SL: alle, mit Kachel und Szene). */
+  | { type: 'loops'; state: PlayingLoop[] }
   | {
       type: 'ping';
       from: string;

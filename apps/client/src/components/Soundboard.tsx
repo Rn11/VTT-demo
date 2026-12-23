@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   putSoundTile,
   SOUND_LABEL_MAX,
@@ -7,7 +7,9 @@ import {
   type SoundTile,
 } from '@vtt/shared';
 import { PLAYER_COLORS } from '@vtt/shared/constants';
+import { audioScene } from '../lib/sceneAudio';
 import { playTile } from '../lib/soundboard';
+import { useRunningSounds } from '../lib/soundPlayer';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
@@ -28,6 +30,7 @@ const newTile = (track: Asset, count: number): SoundTile => ({
   color: PLAYER_COLORS[count % PLAYER_COLORS.length]!,
   volume: DEFAULT_VOLUME,
   key: null,
+  loop: false,
 });
 
 const save = (tiles: SoundTile[]) => send({ type: 'soundboard.set', tiles });
@@ -117,6 +120,14 @@ function TileDialog({
             onChange={(e) => change({ volume: Number(e.target.value) })}
           />
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={draft.loop}
+            onChange={(e) => change({ loop: e.target.checked })}
+          />
+          {t('tileLoop')}
+        </label>
         <div className="tile-colors" role="group" aria-label={t('tileColor')}>
           {PLAYER_COLORS.map((color, i) => (
             <button
@@ -151,9 +162,82 @@ function TileDialog({
   );
 }
 
-/** Klangbrett der SL: ein Klick (oder Umschalt+Buchstabe) spielt das Geräusch einmal ab. */
+/** Alles, was gerade läuft, einzeln oder zusammen abbrechen. */
+function RunningSounds({ tracks, onStop }: { tracks: Asset[]; onStop: () => void }) {
+  const loops = useGame((s) => s.loops);
+  const tiles = useGame((s) => s.soundboard);
+  const scenes = useGame((s) => s.scenes);
+  const plays = useRunningSounds((s) => s.plays);
+  if (loops.length === 0 && plays.length === 0) return null;
+  const nameOf = (assetId: string) =>
+    tiles.find((x) => x.assetId === assetId && !x.loop)?.label ??
+    tracks.find((a) => a.id === assetId)?.name ??
+    '?';
+  const running = [
+    ...loops.map(({ id, tileId, sceneId }) => {
+      const label = tiles.find((x) => x.id === tileId)?.label ?? '?';
+      const scene = sceneId ? scenes[sceneId]?.name : undefined;
+      const stop = () =>
+        tileId && send({ type: 'sfx.loop', tileId, on: false, ...(sceneId ? { sceneId } : {}) });
+      return { id, loop: true, name: scene ? `${label} (${scene})` : label, stop };
+    }),
+    ...plays.map(({ id, assetId }) => ({
+      id,
+      loop: false,
+      name: nameOf(assetId),
+      stop: () => send({ type: 'sfx.stop', id }),
+    })),
+  ];
+  return (
+    <div
+      className="running-sounds"
+      role="group"
+      aria-label={t('soundsRunning')}
+      data-testid="running-sounds"
+    >
+      {running.map((x) => (
+        <button
+          key={x.id}
+          type="button"
+          className="secondary small"
+          aria-label={t('soundStop', { name: x.name })}
+          title={t('soundStop', { name: x.name })}
+          onClick={() => {
+            x.stop();
+            onStop();
+          }}
+        >
+          {x.loop && <Icon name="redo" />}
+          <span className="sound-tile-label">{x.name}</span> ✕
+        </button>
+      ))}
+      {running.length > 1 && (
+        <button
+          type="button"
+          className="small"
+          onClick={() => {
+            send({ type: 'sfx.stop', id: null });
+            onStop();
+          }}
+        >
+          {t('soundStopAll')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Klangbrett der SL: ein Klick (oder Umschalt+Buchstabe) spielt das Geräusch einmal ab; Kacheln mit
+ * Schleife laufen bis zum nächsten Klick.
+ */
 export function Soundboard({ tracks }: { tracks: Asset[] }) {
   const tiles = useGame((s) => s.soundboard);
+  const loops = useGame((s) => s.loops);
+  const scene = useGame(audioScene);
+  const looping = (id: string) =>
+    loops.some((l) => l.tileId === id && (l.sceneId ?? null) === scene);
+  const board = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<SoundTile | null>(null);
   const first = tracks[0];
@@ -186,7 +270,16 @@ export function Soundboard({ tracks }: { tracks: Asset[] }) {
       }
     >
       {tiles.length === 0 && <p className="muted">{t('soundboardHint')}</p>}
-      <div className="soundboard" data-testid="soundboard">
+      {/* Der Stopp-Knopf verschwindet: Fokus bleibt so in der Nähe (Tastatur, Vorleser). */}
+      <RunningSounds tracks={tracks} onStop={() => board.current?.focus({ preventScroll: true })} />
+      <div
+        ref={board}
+        tabIndex={-1}
+        role="group"
+        aria-label={t('soundboard')}
+        className="soundboard"
+        data-testid="soundboard"
+      >
         {tiles.map((x) => (
           <button
             key={x.id}
@@ -194,10 +287,11 @@ export function Soundboard({ tracks }: { tracks: Asset[] }) {
             className="sound-tile"
             style={{ borderColor: x.color }}
             title={x.key ? t('macroKey', { key: x.key.toUpperCase() }) : x.label}
+            aria-pressed={x.loop && !editing ? looping(x.id) : undefined}
             aria-keyshortcuts={x.key ? `Shift+${x.key.toUpperCase()}` : undefined}
             onClick={() => (editing ? setOpen(x) : playTile(x))}
           >
-            <Icon name={editing ? 'pencil' : 'bell'} />
+            <Icon name={editing ? 'pencil' : x.loop ? 'redo' : 'bell'} />
             <span className="sound-tile-label">{x.label}</span>
             {x.key && <kbd aria-hidden="true">{x.key.toUpperCase()}</kbd>}
           </button>

@@ -1,12 +1,19 @@
 import type { SoundTile } from '@vtt/shared';
-import { soundTarget } from './sceneAudio';
+import { audibleLoops, audioTarget, soundTarget } from './sceneAudio';
 import { isTypingTarget, soundKeyFor } from './shortcuts';
 import { send } from './socket';
 import { useGame } from './store';
 
-/** Kachel für alle (bei aufgeteilter Gruppe: für die gerade gesteuerte Teilgruppe) abspielen. */
-export function playTile({ assetId, volume }: SoundTile): void {
-  send({ type: 'sfx.play', assetId, volume, ...soundTarget(useGame.getState()) });
+/**
+ * Kachel für alle (bei aufgeteilter Gruppe: für die gerade gesteuerte Teilgruppe) abspielen.
+ * Schleifen schaltet jeder weitere Druck aus und wieder ein.
+ */
+export function playTile({ id, assetId, volume, loop }: SoundTile): void {
+  const s = useGame.getState();
+  if (loop) {
+    const on = !audibleLoops(s).some((l) => l.tileId === id);
+    send({ type: 'sfx.loop', tileId: id, on, ...audioTarget(s) });
+  } else send({ type: 'sfx.play', assetId, volume, ...soundTarget(s) });
 }
 
 /** Umschalt+Buchstabe löst Kacheln aus, egal welcher Reiter offen ist. */

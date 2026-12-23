@@ -19,6 +19,7 @@ import type {
   ServerMessage,
   Snapshot,
   Token,
+  SoundLoop,
   SoundTile,
 } from '@vtt/shared';
 import {
@@ -27,6 +28,7 @@ import {
   playerQuests,
   type Boundary,
   type SafetyCard,
+  resolveLoops,
   calendarForPlayer,
   gameTimeForPlayer,
   hasRefs,
@@ -35,7 +37,7 @@ import {
   openingsOf,
 } from '@vtt/shared';
 import { belowFor, type BelowSource } from './below';
-import type { Db } from './db';
+import { newId, type Db } from './db';
 import { coGmKey } from './coGm';
 import { exploreScene, loadExplored } from './explored';
 import { linkedTokens } from './hplink';
@@ -62,6 +64,7 @@ import {
 import { stageFor } from './stage';
 import {
   buildSnapshot,
+  loopsFor,
   combatTokenCheck,
   tokenDownCheck,
   tokenUnknownCheck,
@@ -138,6 +141,9 @@ export interface Conn {
   adventureId: string;
 }
 
+/** So viele Geräusche merkt sich der Server je Abenteuer zum Abbrechen. */
+const SENT_SFX_MAX = 50;
+
 /** Verwaltet die offenen Verbindungen je Abenteuer und verteilt Änderungen gefiltert pro Empfänger. */
 export class Rooms {
   private rooms = new Map<string, Set<Conn>>();
@@ -211,6 +217,8 @@ export class Rooms {
   private sentCalendar = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Aufgaben je Verbindung. */
   private sentQuests = new WeakMap<Conn, string>();
+  /** Zuletzt gesendete (gefilterte) Schleifen je Verbindung. */
+  private sentLoops = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Kampfleiste je Verbindung. */
   private sentCombat = new WeakMap<Conn, string>();
 
@@ -220,12 +228,15 @@ export class Rooms {
     if (msg.type === 'snapshot') {
       this.sentViews.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, viewKey(sc)])));
       this.sentCombat.set(conn, JSON.stringify(msg.state.combat));
+      this.sentLoops.set(conn, JSON.stringify(msg.state.loops ?? []));
       this.sentBelow.set(conn, JSON.stringify(msg.state.below ?? null));
       this.sentHandouts.set(conn, new Map(msg.state.handouts.map((h) => [h.id, h.body])));
       this.sentCalendar.set(conn, JSON.stringify(msg.state.calendar));
       this.sentQuests.set(conn, JSON.stringify(msg.state.quests));
     } else if (msg.type === 'combat') {
       this.sentCombat.set(conn, JSON.stringify(msg.state));
+    } else if (msg.type === 'loops') {
+      this.sentLoops.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'below') {
       this.sentBelow.set(conn, JSON.stringify(msg.below));
     } else if (msg.type === 'calendar') {
@@ -262,6 +273,13 @@ export class Rooms {
         });
       }
     }
+    const { soundboard, activeSceneId } = data.adventure;
+    state.loops = loopsFor(
+      conn.viewer,
+      resolveLoops(this.soundLoops(conn.adventureId), soundboard),
+      activeSceneId,
+      playerSceneOf(data.players, activeSceneId),
+    );
     state.macros = loadMacros(this.db, conn.adventureId, conn.viewer);
     this.send(conn, { type: 'snapshot', state });
     if (isLead(conn.viewer))
@@ -681,6 +699,29 @@ export class Rooms {
       if (c.viewer.role === 'gm') this.send(c, { type: 'soundboard', state: tiles });
   }
 
+  /** Laufende Schleifen je Abenteuer (nur im Speicher, wie die Bühne). */
+  private loops = new Map<string, readonly SoundLoop[]>();
+
+  soundLoops(adventureId: string): readonly SoundLoop[] {
+    return this.loops.get(adventureId) ?? [];
+  }
+
+  /** Schleifen setzen und verteilen: SL alle, Spieler nur die ihrer Szene. */
+  setSoundLoops(adventureId: string, loops: readonly SoundLoop[]): void {
+    if (loops.length === 0 && this.soundLoops(adventureId).length === 0) return;
+    if (loops.length > 0) this.loops.set(adventureId, loops);
+    else this.loops.delete(adventureId);
+    const adv = getAdventure(this.db, adventureId);
+    if (!adv) return;
+    const playing = resolveLoops(loops, adv.soundboard);
+    const sceneOf = this.sceneResolver(adventureId);
+    for (const c of this.connections(adventureId)) {
+      const state = loopsFor(c.viewer, playing, adv.activeSceneId, sceneOf);
+      // Wer nichts davon hört, soll auch nicht merken, dass anderswo etwas läuft.
+      if (this.sentLoops.get(c) !== JSON.stringify(state)) this.send(c, { type: 'loops', state });
+    }
+  }
+
   broadcastTime(adventureId: string, time: GameTime): void {
     const forPlayers = gameTimeForPlayer(time);
     for (const c of this.connections(adventureId))
@@ -864,12 +905,37 @@ export class Rooms {
 
   /** Geräusch einmal abspielen; mit Szene nur für Spieler dort (die SL hört immer mit). */
   broadcastSfx(adventureId: string, assetId: string, volume: number, sceneId?: string): void {
+    const id = newId();
+    const reached = new Set<string>();
     const sceneOf = this.sceneResolver(adventureId);
     for (const c of this.connections(adventureId)) {
       const v = c.viewer;
       if (sceneId && v.role === 'player' && sceneOf(v.playerId) !== sceneId) continue;
-      this.send(c, { type: 'sfx', assetId, volume });
+      this.send(c, { type: 'sfx', id, assetId, volume });
+      reached.add(viewerKey(v));
     }
+    const sent = this.sentSfx.get(adventureId) ?? [];
+    this.sentSfx.set(adventureId, [...sent, { id, reached }].slice(-SENT_SFX_MAX));
+  }
+
+  /**
+   * Zuletzt gesendete Geräusche und wer sie bekam: Nur diese Personen erfahren vom Abbruch. Je
+   * Person statt je Verbindung, denn ein Geräusch läuft nach kurzem Netzausfall weiter.
+   */
+  private sentSfx = new Map<string, readonly { id: string; reached: ReadonlySet<string> }[]>();
+
+  /** Geräusch bei allen abbrechen, die es bekommen haben; null = alle Geräusche. */
+  stopSfx(adventureId: string, id: string | null): void {
+    const sent = this.sentSfx.get(adventureId) ?? [];
+    const stopped = id === null ? sent : sent.filter((x) => x.id === id);
+    for (const c of this.connections(adventureId)) {
+      const key = viewerKey(c.viewer);
+      if (stopped.some((x) => x.reached.has(key))) this.send(c, { type: 'sfx.stop', id });
+    }
+    this.sentSfx.set(
+      adventureId,
+      sent.filter((x) => !stopped.includes(x)),
+    );
   }
 
   broadcastPresence(adventureId: string): void {

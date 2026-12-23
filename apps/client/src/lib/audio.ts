@@ -8,6 +8,7 @@ import { fadeDone, fadeValue, type Fade } from './crossfade';
 import { send } from './socket';
 import { useGame } from './store';
 import { startRegionSound } from './regionSound';
+import { startSoundPlayer } from './soundPlayer';
 
 /*
  * Spielt die Musik synchron zum Server. Browser erlauben Ton erst nach einem Klick,
@@ -235,18 +236,6 @@ function sync(): void {
   for (const name of AUDIO_CHANNELS) players[name].sync(a?.[name], enabled, volume);
 }
 
-let lastSfx = 0;
-function playSfx(): void {
-  const s = useGame.getState().sfx;
-  if (!s || s.n === lastSfx) return;
-  lastSfx = s.n;
-  const { enabled, volume } = useSound.getState();
-  if (!enabled) return;
-  const fx = new Audio(assetUrl(s.assetId));
-  fx.volume = Math.min(1, s.volume * volume);
-  void fx.play().catch(() => undefined);
-}
-
 let started = false;
 /** Einmal beim Betreten des Spieltischs aufrufen. */
 export function startAudio(): () => void {
@@ -259,10 +248,10 @@ export function startAudio(): () => void {
       s.viewSceneId !== prev.viewSceneId
     )
       sync();
-    if (s.sfx !== prev.sfx) playSfx();
   });
   const unsubSound = useSound.subscribe(sync);
   const stopZones = startRegionSound();
+  const stopSounds = startSoundPlayer();
   const stopClock = startPlaylistClock();
   const stopKeys = startSoundboardKeys();
   sync();
@@ -270,6 +259,7 @@ export function startAudio(): () => void {
     unsubGame();
     unsubSound();
     stopZones();
+    stopSounds();
     stopClock();
     stopKeys();
     for (const p of Object.values(players)) p.stop();

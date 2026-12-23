@@ -4,6 +4,7 @@ import {
   type AudioChannel,
   type AudioChannelName,
   type AudioState,
+  type PlayingLoop,
 } from '@vtt/shared';
 import type { GameState } from './store';
 
@@ -34,6 +35,10 @@ export function soundTarget(s: View & Pick<GameState, 'adventure'>): { sceneId?:
   const sceneId = audioScene(s) ?? s.adventure?.activeSceneId;
   return sceneId ? { sceneId } : {};
 }
+
+/** Schleifen, die dieses Gerät hört: Spieler alle gemeldeten, die SL die der angesehenen Szene. */
+export const audibleLoops = (s: View & Pick<GameState, 'loops' | 'me'>): PlayingLoop[] =>
+  s.me?.role === 'gm' ? s.loops.filter((l) => (l.sceneId ?? null) === audioScene(s)) : s.loops;
 
 export interface SilentPlaylist {
   /** null = Gruppe. */
