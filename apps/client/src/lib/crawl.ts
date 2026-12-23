@@ -1,14 +1,15 @@
-import { crawlRulesOf, type Crawl, type CrawlRules, type Token } from '@vtt/shared';
-import { actorId } from './rights';
+import { crawlRulesOf, type Crawl, type CrawlRules, type RollTable, type Token } from '@vtt/shared';
+import { isOwn } from './ownTurn';
 import { travelGroup } from './travel';
 import { shownSceneId, type GameState } from './store';
 
 /** Ist gerade die eigene Figur in der Erkundungsrunde dran (und kein Kampf)? */
-export function ownCrawlTurn(s: Pick<GameState, 'me' | 'tokens' | 'crawl' | 'combat'>): boolean {
+export function ownCrawlTurn(
+  s: Pick<GameState, 'me' | 'tokens' | 'characters' | 'crawl' | 'combat'>,
+): boolean {
   const current = s.crawl?.currentId;
-  const me = actorId(s.me);
-  if (!current || !me || s.combat.active) return false;
-  return s.tokens[current]?.ownerPlayerId === me;
+  if (!current || s.combat.active) return false;
+  return isOwn(s, { tokenId: current, characterId: s.tokens[current]?.characterId ?? null });
 }
 
 /** Einstellungen der Szene, die die SL gerade ansieht. */
@@ -23,6 +24,16 @@ export function crawlCandidates(s: GameState): Token[] {
   if (!id) return [];
   const known = new Set(s.crawl?.members.map((m) => m.tokenId));
   return travelGroup(s, { id }).filter((t) => !known.has(t.id));
+}
+
+/** Tabelle des offenen Vorschlags, wenn er zu einer Szene der Runde gehört (sonst von anderswo gewürfelt). */
+export function crawlEncounterTable(s: GameState): RollTable | undefined {
+  const id = s.tableResult?.tableId;
+  const ours = s.crawl?.members.some((m) => {
+    const scene = s.scenes[s.tokens[m.tokenId]?.sceneId ?? ''];
+    return !!scene && crawlRulesOf(scene).tableId === id;
+  });
+  return id && ours ? s.rollTables[id] : undefined;
 }
 
 /** Zugfolge mit einer Figur um einen Platz verschoben (−1 = nach vorn). */

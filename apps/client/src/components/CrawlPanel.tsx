@@ -6,7 +6,7 @@ import {
   type Crawl,
   type CrawlMember,
 } from '@vtt/shared';
-import { crawlCandidates, movedOrder, shownCrawlRules } from '../lib/crawl';
+import { crawlCandidates, crawlEncounterTable, movedOrder, shownCrawlRules } from '../lib/crawl';
 import { addTokensToCombat } from '../lib/combatEntries';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
@@ -40,7 +40,8 @@ function MemberRow({ crawl, m, at }: { crawl: Crawl; m: CrawlMember; at: number 
           <button
             type="button"
             className="icon"
-            disabled={at === 0}
+            // Nicht `disabled`: Der Tastaturfokus bliebe sonst am Listenrand hängen.
+            aria-disabled={at === 0}
             aria-label={t('crawlUp', { name: m.name })}
             onClick={() => move(-1)}
           >
@@ -49,7 +50,7 @@ function MemberRow({ crawl, m, at }: { crawl: Crawl; m: CrawlMember; at: number 
           <button
             type="button"
             className="icon"
-            disabled={at === last}
+            aria-disabled={at === last}
             aria-label={t('crawlDown', { name: m.name })}
             onClick={() => move(1)}
           >
@@ -75,18 +76,25 @@ function MemberRow({ crawl, m, at }: { crawl: Crawl; m: CrawlMember; at: number 
 function Running({ crawl }: { crawl: Crawl }) {
   const fresh = useGame(useShallow((s) => crawlCandidates(s).map((x) => x.id)));
   const ids = crawl.members.map((m) => m.tokenId);
+  const missing = useGame((s) =>
+    ids.some((id) => !s.combat.combatants.some((c) => c.tokenId === id)),
+  );
   return (
     <>
       <div className="row">
         <button type="button" className="secondary" onClick={() => send({ type: 'crawl.back' })}>
           ◀ {t('combatPrev')}
         </button>
-        <button type="button" onClick={() => send({ type: 'crawl.next', from: crawl.currentId })}>
+        <button
+          type="button"
+          onClick={() => send({ type: 'crawl.next', round: crawl.round, from: crawl.currentId })}
+        >
           {t('combatNext')} ▶
         </button>
         <button
           type="button"
           className="secondary"
+          disabled={!missing}
           onClick={() => addTokensToCombat(useGame.getState(), ids)}
         >
           <Icon name="swords" /> {t('crawlFight')}
@@ -174,7 +182,7 @@ function Rules() {
 
 /** Gewürfelte Begegnung, gleich hier zum Übernehmen. */
 function Encounter() {
-  const table = useGame((s) => (s.tableResult ? s.rollTables[s.tableResult.tableId] : undefined));
+  const table = useGame(crawlEncounterTable);
   if (!table) return null;
   const reroll = (hidden: boolean) => send({ type: 'table.roll', id: table.id, hidden });
   return <TableResult table={table} onReroll={reroll} />;
