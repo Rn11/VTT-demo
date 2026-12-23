@@ -23,6 +23,7 @@ import { getOne, toCharacter, toScene, toToken } from './repo';
 import { isDragged } from './regions';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
+import { actingIds, owns } from './standIn';
 
 /**
  * Versuch eines Spielers an einem Ding auf der Karte (Tür, Truhe, Falle, Suche): Der Server würfelt
@@ -79,9 +80,12 @@ export const loadScene = (ctx: SceneCtx, id: string): Scene | null =>
 /** Eigene Figuren des Spielers auf der Szene, die `isNear` erfüllen. */
 export function ownTokensNear(ctx: AttemptCtx, s: Scene, isNear: (t: Token) => boolean): Token[] {
   if (ctx.viewer.role !== 'player') return [];
+  const ids = actingIds(ctx.viewer);
   const rows = ctx.db
-    .prepare('SELECT * FROM tokens WHERE scene_id = ? AND owner_player_id = ?')
-    .all(s.id, ctx.viewer.playerId) as Record<string, unknown>[];
+    .prepare(
+      `SELECT * FROM tokens WHERE scene_id = ? AND owner_player_id IN (${ids.map(() => '?').join(',')})`,
+    )
+    .all(s.id, ...ids) as Record<string, unknown>[];
   return rows.map(toToken).filter(isNear);
 }
 
@@ -98,7 +102,7 @@ function sheetOf(ctx: AttemptCtx, t: Token): Character | null {
   const c = t.characterId
     ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)
     : null;
-  return c && ctx.viewer.role === 'player' && c.ownerPlayerId === ctx.viewer.playerId ? c : null;
+  return c && ctx.viewer.role === 'player' && owns(ctx.viewer, c.ownerPlayerId) ? c : null;
 }
 
 /** Protokolltext als Rückfall (der Client übersetzt über `check.deed`). */

@@ -119,6 +119,12 @@ Blendet die SL die Spielzeit ein, steht in der Kopfleiste Tag und Uhrzeit der Sp
 
 Bögen, die der SL gehören oder anderen Spielern, siehst du nur, wenn sie einem Spieler zugewiesen sind, und dann nur lesend („Nur ansehen – gehört …“).
 
+### Vertretung
+
+Fehlt jemand, kann die SL dich seinen Charakter mitspielen lassen. Er steht dann bei deinen Charakteren (Zusatz „Vertretung“), seine Figur
+ziehst du wie deine eigene. **Vertretung abgeben** steht oben im Bogen. Warst du selbst weg, zeigt eine Leiste oben, wer für dich
+spielt; **Ich bin wieder da** beendet es.
+
 ## Gruppe
 
 Reiter **Gruppe**: alle Spielercharaktere auf einen Blick (TP-Balken, RK, passive Wahrnehmung, Zustände, Zauberplätze, Trefferwürfel, Münzen).

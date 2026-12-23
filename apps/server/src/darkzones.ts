@@ -10,6 +10,7 @@ import type { Viewer } from './visibility';
 import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
 import { concentrationKeyOf } from './concentration';
+import { owns } from './standIn';
 
 /**
  * Magische Dunkelheit setzen und entfernen. SL überall, Spieler nur in der laufenden Szene und
@@ -33,7 +34,7 @@ function boundTo(ctx: DarkZoneCtx, as: string | null | undefined): string | null
   if (!as) return null;
   if (ctx.viewer.role === 'player') {
     const ch = getOne(ctx.db, 'characters', toCharacter, as, ctx.advId);
-    if (!ch || ch.ownerPlayerId !== ctx.viewer.playerId) deny();
+    if (!ch || !owns(ctx.viewer, ch.ownerPlayerId)) deny();
   }
   return concentrationKeyOf(ctx, as);
 }

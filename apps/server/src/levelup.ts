@@ -19,6 +19,7 @@ import {
 import { getOne, toCharacter } from './repo';
 import { ActionError, SHEET_MAX_CHARS, type NewMessage } from './actions';
 import type { UsesCtx } from './uses';
+import { owns } from './standIn';
 
 /**
  * Stufenaufstieg eines Bogens (SL alle, Spieler eigene). Der TP-Wurf fällt hier auf dem Server;
@@ -49,7 +50,7 @@ function spellList(plan: Pick<LevelUpPlan, 'items' | 'swapOut' | 'swapIn'>): str
 
 export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const c = getOne(ctx.db, 'characters', toCharacter, msg.id, ctx.advId);
-  if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
+  if (!c || (ctx.viewer.role !== 'gm' && !owns(ctx.viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   if (c.form) throw new ActionError('formActive');
   let plan;

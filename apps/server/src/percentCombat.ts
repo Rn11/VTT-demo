@@ -61,6 +61,7 @@ import {
   visibleMessage,
   type Viewer,
 } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Kampf mit Prozentwürfen (Call of Cthulhu, Delta Green). Regeln: shared/percentDuel.ts.
@@ -450,8 +451,8 @@ export function defendAttack(ctx: DuelCtx, msg: Msg<'percent.defend'>): void {
   const { viewer } = ctx;
   if (
     viewer.role !== 'gm' &&
-    target.ownerPlayerId !== viewer.playerId &&
-    me?.sheet.ownerPlayerId !== viewer.playerId
+    !owns(viewer, target.ownerPlayerId) &&
+    !owns(viewer, me?.sheet.ownerPlayerId)
   )
     throw new ActionError('forbidden');
   // Schüssen weicht man nicht aus, und vor Fäusten hilft keine Deckung.

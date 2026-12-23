@@ -21,6 +21,7 @@ import { GmUnidentified } from './Unidentified';
 import { maskDraft } from '../lib/unidentified';
 import { Modal } from './ui';
 import { Icon } from './Icon';
+import { sheetSitsOut } from '../lib/standIn';
 
 interface Props {
   draft: RewardDraft;
@@ -37,12 +38,15 @@ const clampTotal = (raw: string) =>
 export function RewardDialog({ draft, onClose }: Props) {
   const characters = useGame((s) => s.characters);
   const all = useMemo(() => playerCharacters(characters), [characters]);
+  const players = useGame((s) => s.players);
+  const absent = all.filter((c) => sheetSitsOut({ players }, c));
+  // Wer heute fehlt, bekommt nur etwas, wenn die SL die Frage bejaht.
   const [picked, setPicked] = useState<string[]>(() =>
-    (draft.participants.length > 0 ? draft.participants : all.map((c) => c.id)).slice(
-      0,
-      MAX_REWARD_RECIPIENTS,
-    ),
+    (draft.participants.length > 0 ? draft.participants : all.map((c) => c.id))
+      .filter((id) => !absent.some((c) => c.id === id))
+      .slice(0, MAX_REWARD_RECIPIENTS),
   );
+  const left = absent.filter((c) => !picked.includes(c.id));
   const [xp, setXp] = useState(draft.xp);
   const [coins, setCoins] = useState(0);
   const [sanity, setSanity] = useState('');
@@ -111,8 +115,24 @@ export function RewardDialog({ draft, onClose }: Props) {
                 onChange={() => toggle(c.id)}
               />
               {c.name}
+              {absent.includes(c) && <span className="muted"> ({t('standInOut')})</span>}
             </label>
           ))}
+          {left.length > 0 && (
+            <p className="row small" data-testid="reward-absent">
+              <span className="grow">
+                {t('rewardAbsent', { names: left.map((c) => c.name).join(', ') })}
+              </span>
+              <button
+                type="button"
+                className="secondary small"
+                disabled={picked.length + left.length > MAX_REWARD_RECIPIENTS}
+                onClick={() => setPicked((p) => [...p, ...left.map((c) => c.id)])}
+              >
+                {t('rewardAbsentYes')}
+              </button>
+            </p>
+          )}
         </fieldset>
         <div className="row">
           {(xpCount > 0 || !withSanity) && (

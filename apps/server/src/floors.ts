@@ -17,6 +17,7 @@ import type { Viewer } from './visibility';
 import { ActionError } from './actions';
 import { forgetMoves } from './moveHistory';
 import { carriedTo, ridersOn } from './carry';
+import { standIns } from './standIn';
 
 /**
  * Stockwerke: Szenen eines Gebäudes verwalten (nur SL) und Figuren zwischen ihnen versetzen
@@ -163,6 +164,17 @@ function followsToken(ctx: FloorCtx, playerId: string, before: Token): boolean {
   return !left;
 }
 
+/** Ein Vertreter geht erst mit, wenn auf der alten Szene keine Figur mehr steht, die er führt. */
+function standInFollows(ctx: FloorCtx, by: string, before: Token): boolean {
+  if (before.hidden || ctx.rooms.sceneOfPlayer(ctx.advId, by) !== before.sceneId) return false;
+  return !ctx.db
+    .prepare(
+      `SELECT 1 FROM tokens JOIN players ON players.id = tokens.owner_player_id
+       WHERE tokens.scene_id = ? AND tokens.hidden = 0 AND (players.id = ? OR players.absence = ?)`,
+    )
+    .get(before.sceneId, by, by);
+}
+
 function storePlayerScene(ctx: FloorCtx, playerId: string, sceneId: string): void {
   // Aktive Szene = „mit der Gruppe“: kein eigener Eintrag.
   const active = getAdventure(ctx.db, ctx.advId)?.activeSceneId ?? null;
@@ -211,6 +223,8 @@ export function announceFloorChange(ctx: FloorCtx, before: Token, after: Token):
   // Erst alle Szenen speichern, dann verteilen: Mitgehende verlieren die Figur sonst kurz aus der
   // Sicht (und Auswahl), und der Ankunftsort gälte im Dunkeln nicht als erkundet.
   const owner = playerId !== null && followsToken(ctx, playerId, before) ? [playerId] : [];
+  const by = playerId === null ? undefined : standIns(ctx.db, ctx.advId).get(playerId);
+  if (by && standInFollows(ctx, by, before)) owner.push(by);
   for (const id of owner) storePlayerScene(ctx, id, after.sceneId);
   const spectators =
     playerId !== null && !before.hidden

@@ -45,6 +45,7 @@ import type { RolledSaves } from './save';
 import { resettleClock } from './sdDying';
 import type { TreatNote } from './treat';
 import { visibleMessage, type Viewer } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Inspiration (D&D 5e) und Glücksmarke (Shadowdark) am Wurf im Protokoll: Wer beim Würfeln eine
@@ -304,7 +305,7 @@ export function openOffer(
     throw new ActionError('notFound', { what: 'message' });
   const sheet = getOne(db, 'characters', toCharacter, req.characterId, advId);
   if (!sheet) throw new ActionError('notFound', { what: 'character' });
-  if (viewer.role !== 'gm' && sheet.ownerPlayerId !== viewer.playerId)
+  if (viewer.role !== 'gm' && !owns(viewer, sheet.ownerPlayerId))
     throw new ActionError('forbidden');
   const notes = notesOf(row['reroll']);
   return { msg, sheet, notes, note: Object.hasOwn(notes, sheet.id) ? notes[sheet.id]! : null };

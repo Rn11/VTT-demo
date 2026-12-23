@@ -87,6 +87,10 @@ const TEXTS = {
     'Für die Laterne fehlt Laterne oder Öl im Inventar.',
     'The inventory lacks a lantern or oil for it.',
   ],
+  standInUnfit: [
+    'Vertreten kann nur, wer selbst mitspielt und heute da ist.',
+    'Only a present player who is not a spectator can stand in.',
+  ],
   spectatorReadOnly: ['Zuschauer können nur zusehen.', 'Spectators can only watch.'],
   notFound: ['{what} nicht gefunden.', '{what} not found.'],
   blockedByWall: ['Da ist eine Wand im Weg.', 'A wall is in the way.'],

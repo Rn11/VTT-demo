@@ -850,6 +850,20 @@ Unter „Teilnehmer“ steht pro Spieler eine Karte. Der Punkt zeigt, ob der Spi
 - den Spieler **Entfernen**,
 - mit **Ansicht** den Tisch durch seine Augen sehen (siehe [Spieleransicht](#spieleransicht)).
 
+### Vertretung
+
+Fehlt jemand, wählst du auf seiner Karte unter **Heute**:
+
+- **Heute nicht dabei:** Proben an alle, das Hinzufügen aller Figuren und das Würfeln der ganzen Gruppe im Kampf, Erkundungsrunden, Gruppenrast und
+  Mahlzeiten übergehen seine Charaktere. Einzeln auswählen kannst du sie weiterhin. Die Belohnung fragt nach, ob sie trotzdem etwas bekommen.
+- **SL spielt mit:** Du führst die Charaktere, sie zählen überall mit.
+- **… vertritt:** Ein Mitspieler führt Bogen und Figuren zusätzlich zu seinen eigenen: ziehen, würfeln, bearbeiten, durch ihre Augen sehen.
+  Vertreten kann nur, wer selbst da ist und nicht bloß zuschaut.
+
+Der Platz bleibt beim Besitzer; kommt er dazu, können beide handeln. Geflüstertes, Handouts und verdeckte Würfe des Besitzers
+bekommt der Vertreter nicht. **Ist da** beendet es, ebenso **Ich bin wieder da** beim Besitzer; der Vertreter kann im Bogen
+**Vertretung abgeben**. Alle lesen im Protokoll, wer für wen spielt.
+
 ### Spieleransicht
 
 **Ansicht** auf der Karte eines Spielers zeigt dir Karte, Protokoll, Handouts und Kampf genau so, wie der Server sie für

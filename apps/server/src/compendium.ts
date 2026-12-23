@@ -24,6 +24,7 @@ import { getAssetRow, getOne, toCharacter, toCompendium, toScene, toToken } from
 import type { Viewer } from './visibility';
 import type { Rooms } from './rooms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
+import { owns } from './standIn';
 
 export type CompendiumMessage = Extract<ClientMessage, { type: `compendium.${string}` }>;
 
@@ -124,7 +125,7 @@ function giveEntry(ctx: CompendiumCtx, msg: GiveMessage): void {
     charId = tok.characterId;
   }
   const c = getOne(db, 'characters', toCharacter, charId, advId);
-  if (!c || (!isGm && c.ownerPlayerId !== viewer.playerId))
+  if (!c || (!isGm && !owns(viewer, c.ownerPlayerId)))
     throw new ActionError('notFound', { what: 'character' });
   const lang = msg.lang ?? 'de';
   const scroll = msg.scroll ? spellScroll(found, lang) : null;

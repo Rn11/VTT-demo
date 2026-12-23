@@ -31,6 +31,7 @@ import {
   visibleMessage,
   type Viewer,
 } from './visibility';
+import { owns } from './standIn';
 
 interface SaveCtx {
   db: Db;
@@ -154,11 +155,11 @@ function mayRoll(ctx: SaveCtx, tokenId: string): boolean {
   if (v.role === 'gm') return true;
   const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
   if (!t) return false;
-  if (t.ownerPlayerId === v.playerId) return true;
+  if (owns(v, t.ownerPlayerId)) return true;
   const c = t.characterId
     ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)
     : null;
-  return !!c && c.ownerPlayerId === v.playerId;
+  return !!c && owns(v, c.ownerPlayerId);
 }
 
 export interface RolledSaves {

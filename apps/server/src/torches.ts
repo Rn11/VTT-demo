@@ -24,6 +24,7 @@ import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
+import { owns } from './standIn';
 
 /**
  * Brennende Lichtquellen (shared/torches.ts) auf dem Server: anzünden (Verbrauch aus dem Bogen),
@@ -181,7 +182,8 @@ export function handleTorch(ctx: TorchCtx, msg: TorchMessage): void {
   // Fremde und verborgene Figuren gelten für Spieler als nicht vorhanden.
   const reachable =
     v.role === 'gm' ||
-    (t?.ownerPlayerId === v.playerId &&
+    (!!t &&
+      owns(v, t.ownerPlayerId) &&
       !t.hidden &&
       t.sceneId === ctx.rooms.sceneOfPlayer(ctx.advId, v.playerId));
   if (!t || !reachable) throw new ActionError('notFound', { what: 'token' });

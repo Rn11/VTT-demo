@@ -1,5 +1,6 @@
 import type { Combatant, Message, NameSlot } from '@vtt/shared';
 import type { Db } from './db';
+import { standIns } from './standIn';
 
 /**
  * Protokoll bei aufgeteilter Gruppe: Was Figuren auf einer Szene tun, lesen nur die Spieler dort.
@@ -102,6 +103,10 @@ export function messageAudience(
     [scope.sceneId, ...figures.map((f) => f.sceneId)].filter((s): s is string => !!s),
   );
   if (scenes.size === 0) return null;
-  const owners = new Set(figures.map((f) => f.owner));
+  // Wer jemanden vertritt, liest mit, was dessen Figuren erleben.
+  const by = standIns(db, advId);
+  const owners = new Set(
+    figures.flatMap(({ owner }) => (owner ? [owner, by.get(owner) ?? owner] : [])),
+  );
   return players.filter((p) => scenes.has(sceneOf(p) ?? '') || owners.has(p));
 }

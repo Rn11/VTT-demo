@@ -9,6 +9,7 @@ import { Section } from './ui';
 import { Icon } from './Icon';
 import { CoGmSection } from './CoGmSection';
 import { BoundariesSection } from './Safety';
+import { StandInField } from './StandIn';
 
 function useCopied(): [boolean, () => void] {
   const [copied, setCopied] = useState(false);
@@ -190,6 +191,8 @@ function PlayerCard({ p }: { p: Player }) {
         />{' '}
         {t('spectator')}
       </label>
+
+      <StandInField p={p} />
 
       <OwnRightsEditor p={p} />
 

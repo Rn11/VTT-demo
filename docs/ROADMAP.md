@@ -920,10 +920,12 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      legendäre Aktionen. D&D 5e deutsch und englisch, dazu die Kurzform von Shadowdark. Der vorhandene Editor zeigt das Ergebnis vor dem
      Speichern; nicht Erkanntes steht sichtbar als Text da. Rechnet ohne fremden Dienst, liefert keine geschützten Inhalte mit.
      (Foundry 5e Statblock Importer) `KO`
-209. **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
+209. ✓ **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
      für beide, der Platz bleibt beim Besitzer, ein Klick beendet es. Bisher muss die SL den Bogen umschreiben und später zurückgeben.
      Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes
      und Handouts des Besitzers bleiben ihm. Mit `security-reviewer`. (eigener Vorschlag) `SP` `SI`
+     Gilt je Spieler (alle seine Charaktere und Figuren), Auswahl „Heute“ auf seiner Karte. Kasse aufteilen und Steigerungsphase zählen ihn weiter mit.
+     Offen: Wechselt nur die Figur des Vertreters das Stockwerk, bleibt die vertretene zurück; endet nicht von selbst mit dem Abend.
 210. **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
      mit Porträt und Namen unten im Bild. Schnellwechsel zwischen den NSC der Szene. Der Knopf „NSC“ in den Tabellen legt auf Wunsch gleich
      Bogen und Figur an. Verborgene Figuren, Decknamen, Sprachen und Teilgruppen gelten wie im Protokoll; je Gerät abschaltbar.

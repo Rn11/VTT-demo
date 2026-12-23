@@ -22,6 +22,8 @@ import { getAdventure, getOne, toCharacter, toScene, toToken } from './repo';
 import { passTime, rewindTime, type ClockStep } from './rewind';
 import type { Conn } from './rooms';
 import { drawableTable } from './tables';
+import { owns } from './standIn';
+import type { Viewer } from './visibility';
 
 /**
  * Erkundungsrunden (shared/crawl.ts): Stand in `adventures.crawl`, Einstellungen je Szene in
@@ -95,14 +97,14 @@ function checkEncounters(ctx: CrawlCtx, scenes: readonly Scene[], round: number)
 }
 
 /** Eigene Figur (direkt oder über den Bogen), die der Spieler auch sehen darf? */
-function ownedBy(ctx: CrawlCtx, tokenId: string | null, playerId: string): boolean {
+function ownedBy(ctx: CrawlCtx, tokenId: string | null, viewer: Viewer): boolean {
   const tok = tokenId ? tokenOf(ctx, tokenId) : null;
   if (!tok || tok.hidden) return false;
-  if (tok.ownerPlayerId === playerId) return true;
+  if (owns(viewer, tok.ownerPlayerId)) return true;
   const sheet = tok.characterId
     ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId)
     : undefined;
-  return sheet?.ownerPlayerId === playerId;
+  return owns(viewer, sheet?.ownerPlayerId);
 }
 
 function next(ctx: CrawlCtx, msg: Extract<CrawlMessage, { type: 'crawl.next' }>): void {
@@ -110,7 +112,7 @@ function next(ctx: CrawlCtx, msg: Extract<CrawlMessage, { type: 'crawl.next' }>)
   const current = crawlCurrent(state);
   // Zwei klicken gleichzeitig: Der zweite Klick überspringt niemanden.
   if (msg.round !== state.round || msg.from !== current) return;
-  if (ctx.viewer.role === 'player' && !ownedBy(ctx, current, ctx.viewer.playerId))
+  if (ctx.viewer.role === 'player' && !ownedBy(ctx, current, ctx.viewer))
     throw new ActionError('forbidden');
   if (ctx.inCombat) throw new ActionError('crawlInCombat');
   const { state: after, wrapped } = advanceCrawl(state);

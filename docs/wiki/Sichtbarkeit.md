@@ -20,6 +20,13 @@ einem Spieler-Cookie. Die Spielleitung sieht alles, Spieler nur das Freigegebene
 Spielerfiguren ihrer Szene: `eyesOf(viewer)` liefert dann `GROUP_EYES` (`*`), verglichen wird mit `seesThrough`
 (`packages/shared/src/rights.ts`). Lebenspunkte bekommen sie nur bei `hpVisible`, Geflüstertes nur, wenn es an sie geht.
 
+**Vertretung** (`players.absence`, `viewer.standsFor`): `out` = heute nicht dabei, `gm` = SL spielt mit, sonst die ID des
+Vertreters. `ownerPlayerId` in der Datenbank bleibt immer der Besitzer. Ob ein Spieler etwas darf, entscheidet überall
+`owns(viewer, besitzer)` (`apps/server/src/standIn.ts`), nie ein direkter Vergleich mit `viewer.playerId`; Sicht und Bewegung
+nehmen `eyesOf` bzw. `actingEyes` (mehrere IDs, `jointEyes`). An den Vertreter gehen Bögen und Figuren mit ihm selbst als
+Besitzer und dem echten in `standInFor` (`asOwn`). Geflüstertes, Handouts, Bühne und verdeckte eigene Würfe hängen an
+der Spieler-ID und bleiben beim Besitzer.
+
 **Spieleransicht der SL** (`viewer.preview`): `/ws?adventure=<id>&as=<Spieler-ID>` ergibt für die SL dieses Abenteuers einen
 Spieler-Betrachter und damit denselben Filter; alle anderen bekommen keinen Zugang. `handleAction` lehnt jede Aktion ab
 (`previewReadOnly`). Anwesenheit, Verbindungsplätze und Makroleiste des Spielers bleiben unberührt (`viewerKey`). Dateien,

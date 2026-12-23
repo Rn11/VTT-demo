@@ -160,6 +160,7 @@ import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
 import { tokenRing } from '../lib/tokenRing';
 import { actorId, allowed, useAllowed, useSpectator, watching } from '../lib/rights';
+import { realOwner } from '../lib/standIn';
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
@@ -869,7 +870,7 @@ class MapRenderer {
         v.root.on('pointerdown', (e) => this.onTokenDown(e, tok.id));
       }
       const draggable = this.canDrag(tok.id);
-      const ownerColor = tok.ownerPlayerId ? (s.players[tok.ownerPlayerId]?.color ?? null) : null;
+      const ownerColor = s.players[realOwner(tok) ?? '']?.color ?? null;
       const highlighted = s.selectedTokenIds.includes(tok.id) || turnTokenIds.has(tok.id);
       const onTurn = s.combat.active && turnTokenIds.has(tok.id);
       view.update(tok, scene.gridSize, highlighted, draggable, tokenRing(tok, ownerColor), {

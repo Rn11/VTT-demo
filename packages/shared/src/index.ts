@@ -161,4 +161,5 @@ export * from './ruleTitles';
 export * from './languages';
 export * from './library';
 export * from './catalog';
+export * from './standIn';
 export * from './version';

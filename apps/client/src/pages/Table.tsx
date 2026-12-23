@@ -13,7 +13,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { AUDIO_CHANNELS } from '@vtt/shared';
+import { ABSENT, AUDIO_CHANNELS } from '@vtt/shared';
 import { copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
 import { startSfx } from '../lib/sfx';
@@ -61,6 +61,7 @@ import { ClocksBar } from '../components/ClocksBar';
 import { PauseButton } from '../components/Pause';
 import { SafetyBar, SafetyButton } from '../components/Safety';
 import { ReturnBar } from '../components/ReturnBar';
+import { StandInBar } from '../components/StandIn';
 import { GameTimeBar } from '../components/GameTimeBar';
 import { Icon, type IconName } from '../components/Icon';
 import { JournalPanel } from '../components/JournalPanel';
@@ -280,7 +281,7 @@ function TopBar({
             <li
               key={p.id}
               className={online.includes(p.id) ? 'on' : 'off'}
-              title={`${online.includes(p.id) ? t('online') : t('offlineShort')}${p.spectator ? ` · ${t('spectator')}` : ''}`}
+              title={`${online.includes(p.id) ? t('online') : t('offlineShort')}${p.spectator ? ` · ${t('spectator')}` : ''}${p.absence ? ` · ${t(p.absence === ABSENT ? 'standInOut' : 'standInCovered')}` : ''}`}
             >
               <span className="dot" style={{ background: p.color }} /> {p.name}
               {p.spectator && (
@@ -552,6 +553,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       <PreviewBar />
       <SafetyBar />
       <ReturnBar />
+      <StandInBar />
       {!asTable && (
         <TopBar
           onHelp={openHelp}

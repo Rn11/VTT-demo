@@ -25,7 +25,6 @@ import type {
   SoundTile,
 } from '@vtt/shared';
 import {
-  GROUP_EYES,
   playerAudio,
   playerShops,
   playerQuests,
@@ -77,6 +76,7 @@ import {
   tokenUnknownCheck,
   visibleCombat,
   visibleCrawl,
+  eyesOf,
   visibleEntity,
   visibleMessage,
   visibleOffers,
@@ -86,6 +86,7 @@ import {
   type Viewer,
   type VisibilityContext,
 } from './visibility';
+import { standsForField } from './standIn';
 
 /** Höchstzahl gleichzeitiger Verbindungen einer Person (Tabs, Geräte) je Abenteuer. */
 export const WS_MAX_PER_VIEWER = 10;
@@ -389,9 +390,9 @@ export class Rooms {
     const sceneOf = this.sceneResolver(adventureId);
     const watching = (
       this.db
-        .prepare('SELECT id, spectator FROM players WHERE adventure_id = ?')
-        .all(adventureId) as { id: string; spectator: number }[]
-    ).map((r) => ({ id: String(r.id), eyes: r.spectator ? GROUP_EYES : String(r.id) }));
+        .prepare('SELECT id, name, spectator FROM players WHERE adventure_id = ?')
+        .all(adventureId) as { id: string; name: string; spectator: number }[]
+    ).map((r) => ({ id: r.id, eyes: eyesOf(this.playerViewer(adventureId, r)) }));
     for (const scene of this.playerScenes(adventureId)) {
       if (scene.darkness <= 0) continue;
       const tokens = this.sceneTokens(adventureId, scene.id);
@@ -399,6 +400,35 @@ export class Rooms {
       const changed = exploreScene(this.db, scene, tokens, here);
       for (const [playerId, e] of changed) this.sendExplored(adventureId, playerId, scene.id, e);
     }
+  }
+
+  /** Betrachter für einen Spieler, auch wenn er gerade nicht verbunden ist. */
+  private playerViewer(
+    adventureId: string,
+    p: { id: string; name: string; spectator: number },
+  ): Extract<Viewer, { role: 'player' }> {
+    return {
+      role: 'player',
+      playerId: p.id,
+      name: p.name,
+      spectator: Boolean(p.spectator),
+      ...standsForField(this.db, adventureId, p.id),
+    };
+  }
+
+  /** Vertretung geändert: offene Verbindungen nachziehen; wen es betrifft, der bekommt alles neu. */
+  refreshStandIns(adventureId: string): void {
+    const changed = new Set<string>();
+    for (const c of this.connections(adventureId)) {
+      if (c.viewer.role !== 'player') continue;
+      const { standsFor: before = [], ...viewer } = c.viewer;
+      const field = standsForField(this.db, adventureId, viewer.playerId);
+      if (before.join() === (field.standsFor ?? []).join()) continue;
+      c.viewer = { ...viewer, ...field };
+      changed.add(viewer.playerId);
+    }
+    this.exploreActive(adventureId);
+    for (const id of changed) this.resyncPlayer(adventureId, id);
   }
 
   /** Rolle eines Spielers in offenen Verbindungen nachziehen (Zuschauer ↔ Spieler). */
@@ -993,15 +1023,7 @@ export class Rooms {
       .all(adventureId) as { id: string; name: string; spectator: number }[];
     const players = all.filter((p) => ctx.sceneOf(p.id) === t.sceneId);
     if (players.length === 0) return all.length > 0;
-    return players.some(
-      (p) =>
-        !visibleEntity(
-          { role: 'player', playerId: p.id, name: p.name, spectator: Boolean(p.spectator) },
-          'token',
-          t,
-          ctx,
-        ),
-    );
+    return players.some((p) => !visibleEntity(this.playerViewer(adventureId, p), 'token', t, ctx));
   }
 
   /**
