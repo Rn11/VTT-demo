@@ -754,8 +754,10 @@ function nextFog(
 function nextWalls(walls: Wall[], msg: Extract<ClientMessage, { type: 'walls.update' }>): Wall[] {
   let out = msg.clear ? [] : walls;
   if (msg.undo) out = out.slice(0, Math.max(0, out.length - msg.undo));
-  if (msg.add) {
-    const added = wallsFromPolyline(msg.add, msg.top);
+  if (msg.add || msg.addWalls) {
+    const added = [...(msg.add ? [msg.add] : []), ...(msg.addWalls ?? [])].flatMap((line) =>
+      wallsFromPolyline(line, msg.top),
+    );
     if (out.length + added.length > MAX_WALLS) throw new ActionError('tooManyWalls');
     out = [...out, ...added];
   }
@@ -1503,7 +1505,8 @@ function runAction(
     case 'walls.update': {
       const s = scene(msg.sceneId);
       const doorChange = msg.addDoor !== undefined || msg.removeDoor !== undefined;
-      if (!msg.add && !msg.undo && !msg.clear && !msg.setTop && !doorChange) return;
+      if (!msg.add && !msg.addWalls && !msg.undo && !msg.clear && !msg.setTop && !doorChange)
+        return;
       const walls = nextWalls(s.walls ?? [], msg);
       const doors = nextDoors(s.doors ?? [], msg);
       if (walls === s.walls && doors.length === (s.doors ?? []).length && !msg.addDoor) return;
