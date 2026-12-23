@@ -11,6 +11,7 @@ import { MAGE_ARMOR_KEY, computeAc } from './armor';
 import { DEATH_TIMER_KEY } from './sd-dying';
 import { restSpell } from './sd-magic';
 import { RAGE_KEY, clearedRage } from './rage';
+import { hungerDays, restsHungry } from './hunger';
 import { BARDIC_KEY, bardicOnShortRest, clearedBardic } from './bardic';
 
 /**
@@ -167,8 +168,11 @@ function pactRefill(values: Values): Values {
  * Rast. Kurz: Kurzrast-Merkmale, Paktmagie. Lang: alle Nutzungen (außer Gegenständen, die bei
  * Morgendämmerung aufladen – recharge.ts) und Zauberplätze,
  * TP voll, temporäre TP weg, halbe Trefferwürfel zurück, Erschöpfung −1, Todesrettungen auf 0.
+ * Hungrig baut niemand Erschöpfung ab, in Shadowdark bringt die lange Rast dann gar nichts.
  */
 export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; values: Values } {
+  if (kind === 'long' && c.templateId === 'shadowdark' && restsHungry(c))
+    return { items: c.items, values: c.values };
   const items = c.items.map((it) =>
     it.usesMax !== null &&
     it.uses !== it.usesMax &&
@@ -194,7 +198,8 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
   if (dnd) {
     Object.assign(values, regainHitDice(c));
     const ex = nonNeg(c.values['exhaustion']);
-    if (ex > 0) values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
+    if (ex > 0 && hungerDays(c.values) === 0)
+      values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
     if (nonNeg(c.values['deathSuccess'])) values['deathSuccess'] = 0;
     if (nonNeg(c.values['deathFail'])) values['deathFail'] = 0;
   }

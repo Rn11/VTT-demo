@@ -4,6 +4,7 @@ import {
   PLAIN_GUIDE,
   TRAVEL_MAX_CELLS,
   bestGuide,
+  canEat,
   cellAt,
   cellCenter,
   cellKey,
@@ -11,18 +12,20 @@ import {
   cellsAround,
   cellsOfPairs,
   checkOutcome,
+  forageDcOn,
   legInto,
   logMarch,
   lostRisks,
   marchProblem,
   marchedSince,
-  mealDays,
   paintTerrain,
   planMarch,
   planTravel,
   rollDice,
   terrainAt,
+  travelDays,
   travelOf,
+  unpaidDays,
   withFogCells,
   type Cell,
   type Character,
@@ -264,6 +267,77 @@ function walk(
   return { legs, tableId: null };
 }
 
+/** Alle Überlandkarten: Der Tagesmarsch zählt über ihre Grenzen hinweg. */
+const allMaps = (ctx: TravelCtx): Travel[] =>
+  (
+    ctx.db.prepare('SELECT * FROM scenes WHERE adventure_id = ?').all(ctx.advId) as Record<
+      string,
+      unknown
+    >[]
+  ).map((r) => travelOf(toScene(r)));
+
+/** Tagesrationen einer erfolgreichen Jagd. */
+const FORAGE_DIE = 6;
+/** So viele Versuche nennt das Protokoll einzeln. */
+const FORAGE_SHOWN = 10;
+
+/**
+ * Jagen und Sammeln: je Reisetag ohne Mahlzeit ein Versuch des besten Jägers. Wer den Weg sucht,
+ * jagt nicht, solange es jemand anderes kann; im schnellen Tempo bleibt keine Zeit. Liefert die
+ * gefundenen Tagesrationen; SG und Würfe liest nur die SL.
+ */
+function forage(
+  ctx: TravelCtx,
+  travel: Travel,
+  legs: readonly TravelLeg[],
+  sheets: readonly Character[],
+  days: number,
+): number {
+  if (travel.forageDc <= 0 || days <= 0 || travel.pace === 'fast') return 0;
+  const dc = forageDcOn(legs, travel.forageDc);
+  const guide = travel.lostDc > 0 ? bestGuide(sheets, travel.lostDc)?.sheet : undefined;
+  const best =
+    bestGuide(
+      sheets.filter((c) => c !== guide),
+      dc,
+      'forage',
+    ) ?? bestGuide(sheets, dc, 'forage');
+  if (!best) return 0;
+  const { expression, target } = best.roll;
+  const goal = target === null ? String(dc) : `${target} %`;
+  const tries = Array.from({ length: days }, () => {
+    const { total } = rollDice(expression, ctx.rng);
+    const ok = checkOutcome(total, dc, target) === 'success';
+    return { total, food: ok ? ctx.rng(FORAGE_DIE) : 0 };
+  });
+  const found = tries.reduce((n, x) => n + x.food, 0);
+  const shown = tries
+    .slice(0, FORAGE_SHOWN)
+    .map((x) => `${x.total}${x.food ? ` ✓ ${x.food}` : ' ✗'}`);
+  const rolls = [...shown, ...(tries.length > FORAGE_SHOWN ? ['…'] : [])].join(', ');
+  const { name } = best.sheet;
+  ctx.post({
+    kind: 'system',
+    text: `${name} jagt und sammelt gegen ${goal}: ${rolls}.`,
+    i18n: { key: 'logForage', params: { name, goal, rolls } },
+    roll: null,
+    hidden: true,
+    characterName: null,
+    target: null,
+  });
+  if (found > 0)
+    ctx.post({
+      kind: 'system',
+      text: `Unterwegs gejagt und gesammelt: ${found} Tagesration(en).`,
+      i18n: { key: 'logForageFound', params: { n: found } },
+      roll: null,
+      hidden: false,
+      characterName: null,
+      target: null,
+    });
+  return found;
+}
+
 /** Was die Reise kostet: Essen für die Charaktere der Spieler, Erschöpfung für alle zu Fuß. */
 function tollOf(
   ctx: TravelCtx,
@@ -271,17 +345,23 @@ function tollOf(
   sheets: ReadonlyMap<string, [Character, Token]>,
   now: number,
   plan: MarchPlan,
+  legs: readonly TravelLeg[],
 ): MarchToll {
   const list = [...sheets.values()];
   const alive = list.filter(([c]) => !c.conditions.includes('dead'));
-  const food = alive
-    .filter(([c]) => c.ownerPlayerId !== null && !c.companionOf)
-    .map(([c, t]) => ({
-      characterId: c.id,
-      days: mealDays(travel, t.id, now, plan.seconds),
-    }))
+  const { from, to } = travelDays(now, plan.seconds);
+  const hungry = travel.supplies || loadTime(ctx).meals ? alive.filter(([c]) => canEat(c)) : [];
+  const food = hungry
+    .map(([c]) => ({ characterId: c.id, days: unpaidDays(c.values, from, to), until: to }))
     .filter((x) => x.days > 0);
-  if (plan.dcs.length === 0) return { food, tired: [] };
+  const found = forage(
+    ctx,
+    travel,
+    legs,
+    alive.map(([c]) => c),
+    Math.max(0, ...food.map((x) => x.days)),
+  );
+  if (plan.dcs.length === 0) return { food, found, tired: [] };
   const walkers = alive.filter(([, t]) => !carrierFor(ctx, t));
   const tired = walkers
     .filter(([c]) => canTire(c))
@@ -303,7 +383,7 @@ function tollOf(
       target: null,
     });
   }
-  return { food, tired };
+  return { food, found, tired };
 }
 
 /** Zauberflächen am Weg treffen alle, die mitreisen; der Weg führt von Feldmitte zu Feldmitte. */
@@ -338,8 +418,9 @@ function go(ctx: TravelCtx, msg: GoMessage): void {
   if (planned.length === 0) throw new ActionError('travelNowhere');
   const now = loadTime(ctx).seconds;
   const party = withRiders(ctx, group);
-  const ids = party.map((t) => t.id);
-  const before = marchedSince(travel, ids, now);
+  // Figuren wechseln mit der Karte, der Bogen bleibt.
+  const ids = [...new Set(party.map((t) => sheetOf(ctx, t)?.id ?? t.id))];
+  const before = marchedSince(allMaps(ctx), ids, now);
   const problem = marchProblem(travel, planned, planMarch(travel, planned, before));
   if (problem) throw new ActionError(problem);
 
@@ -357,11 +438,11 @@ function go(ctx: TravelCtx, msg: GoMessage): void {
   const dx = stop.x - lead.x;
   const dy = stop.y - lead.y;
   ctx.move(group.map((t) => ({ id: t.id, x: Math.round(t.x + dx), y: Math.round(t.y + dy) })));
-  if (travel.march !== 'off' || travel.supplies)
+  if (travel.march !== 'off')
     saveTravel(ctx, requireScene(ctx, scene.id), logMarch(travel, ids, now, plan));
   crossAreas(ctx, scene.id, party, lead, legs);
   // Zauberflächen können Bögen verändert haben: frisch lesen.
-  const toll = tollOf(ctx, travel, sheetsOf(ctx, party), now, plan);
+  const toll = tollOf(ctx, travel, sheetsOf(ctx, party), now, plan, legs);
   noteClock(ctx.advId, passTime(ctx, plan.seconds, toll));
   if (!tableId) return;
   ctx.post({
@@ -392,6 +473,7 @@ export function handleTravel(ctx: TravelCtx, msg: TravelMessage): void {
         march: msg.march ?? now.march,
         supplies: msg.supplies ?? now.supplies,
         lostDc: msg.lostDc ?? now.lostDc,
+        forageDc: msg.forageDc ?? now.forageDc,
       });
       return;
     }

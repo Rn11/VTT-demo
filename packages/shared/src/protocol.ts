@@ -41,6 +41,7 @@ import { combatMessages } from './combat';
 import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
 import { timeMessages } from './gametime';
+import { mealMessages } from './meals';
 import { calendarMessages } from './calendar';
 import { SPELL_LIGHTS, torchMessages } from './torches';
 import { crawlMessages } from './crawl';
@@ -709,6 +710,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...clockMessages,
   // Spielzeit (siehe gametime.ts)
   ...timeMessages,
+  ...mealMessages,
   // Kalender der Spielwelt (siehe calendar.ts)
   ...calendarMessages,
   // Brennende Lichtquellen (siehe torches.ts)
@@ -839,6 +841,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'bond.project',
   'disorder.roll',
   'downtime.spend',
+  'food.eat',
   'death.save',
   'death.stabilize',
   'reaction.cast',

@@ -186,6 +186,7 @@ import { lastMove, popMove, recordMove, refundMove } from './moveHistory';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { advanceTime, handleTime, type TimeMessage } from './gametime';
+import { handleFood } from './meals';
 import { carryTorch, handleTorch, planLight, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
 import { arriveDue, handleEncounter, type EncounterCtx, type EncounterMessage } from './encounters';
@@ -3259,6 +3260,9 @@ function runAction(
     case 'madness.set':
     case 'madness.bout':
       handleMadness(conditionCtxOf(ctx), msg, ctx.adv.combat, serverRng);
+      return;
+    case 'food.eat':
+      handleFood({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg);
       return;
     case 'bond.project':
     case 'disorder.roll':

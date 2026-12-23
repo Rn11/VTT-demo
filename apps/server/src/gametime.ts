@@ -27,6 +27,7 @@ import { elapseRage } from './classFeatures';
 import { lapseOffers } from './reroll';
 import { mbElapse } from './mbBroken';
 import { passMadness } from './madness';
+import { mealsOverTime, type TripMeals } from './meals';
 
 /**
  * Spielzeit auf dem Server (shared/gametime.ts): gespeichert in `adventures.game_time`.
@@ -100,9 +101,15 @@ function elapse(ctx: ConditionCtx, seconds: number): void {
 
 /**
  * Zeit vorstellen (negativ = zurückstellen, ohne Ablauf). Wirkungen altern mit, außer beim
- * Kampfende (`combatRounds` gesetzt). Jede überschrittene Morgendämmerung lädt Gegenstände auf.
+ * Kampfende (`combatRounds` gesetzt). Jede überschrittene Morgendämmerung lädt Gegenstände auf,
+ * jeder Tageswechsel kostet Rationen (`trip` = Mahlzeiten der Reise).
  */
-export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: number): void {
+export function advanceTime(
+  ctx: ConditionCtx,
+  seconds: number,
+  combatRounds?: number,
+  trip?: TripMeals,
+): void {
   if (seconds === 0) return;
   const before = loadTime(ctx);
   const next = { ...before, seconds: clampGameSeconds(before.seconds + seconds) };
@@ -120,6 +127,8 @@ export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: n
   if (seconds > 0) mbElapse(ctx, next.seconds);
   passMadness(ctx, before.seconds, next.seconds, true);
   if (combatRounds === undefined && seconds > 0) elapse(ctx, next.seconds - before.seconds);
+  // Nach Gestalten: Wer gerade zurückverwandelt ist, isst wieder mit.
+  if (seconds > 0) mealsOverTime(ctx, before.seconds, next.seconds, next.meals === true, trip);
   // Erst jetzt: Eine inzwischen erloschene Fackel darf in der neuen Nacht nichts mehr zeigen.
   followDaylight(ctx);
 }
@@ -142,6 +151,11 @@ export function handleTime(ctx: ConditionCtx, msg: TimeMessage): void {
       passMadness(ctx, before.seconds, next.seconds, false);
       followDaylight(ctx);
       log(ctx, next, null);
+      return;
+    }
+    case 'time.meals': {
+      const { meals: _old, ...before } = loadTime(ctx);
+      save(ctx, msg.on ? { ...before, meals: true } : before);
       return;
     }
     case 'time.show': {

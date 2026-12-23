@@ -139,6 +139,8 @@ export * from './cells';
 export * from './travel';
 export * from './march';
 export * from './supplies';
+export * from './hunger';
+export * from './meals';
 export * from './guide';
 export * from './crawl';
 export * from './creature-kind';

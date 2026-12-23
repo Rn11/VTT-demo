@@ -7,6 +7,7 @@ import { COIN_FIELD, sheetCount } from './rewards';
 import { holdsLuck, luckOf, type LuckKind } from './luck';
 import { bardicDie, type BardicDie } from './bardic';
 import { exhaustionLevel } from './exhaustion';
+import { hungerDays } from './hunger';
 import { itemStatsSchema, statsField, type ItemStats } from './sheet-item';
 
 /**
@@ -117,6 +118,8 @@ export interface PartyRow {
   passive: number | null;
   conditions: Condition[];
   exhaustion: number;
+  /** Tage ohne Essen. */
+  hunger: number;
   slots: SpellSlot[];
   hitDice: HitDicePool[];
   coins: number | null;
@@ -155,6 +158,7 @@ export function partyRow(c: Character): PartyRow {
     passive: PASSIVE_TEMPLATES.has(c.templateId) ? passivePerception(c) : null,
     conditions: c.conditions,
     exhaustion: c.templateId === 'dnd5e' ? exhaustionLevel(v) : 0,
+    hunger: hungerDays(v),
     slots: spellSlots(v),
     hitDice: hitDicePools(c),
     coins: field ? sheetCount(v[field]) : null,

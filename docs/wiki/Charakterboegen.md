@@ -303,6 +303,8 @@ Ist nichts mehr übrig, ist der Knopf gesperrt (Hinweis beim Überfahren); Anzah
 - **Lange Rast:** gibt die Hälfte aller Trefferwürfel zurück (mindestens 1, große zuerst), senkt **Erschöpfung (0–6)** um 1 und setzt die Todesrettungen auf 0.
 - Ausgegebene Würfel speichert der Bogen je Größe (`hdSpent10` …); alte Bögen starten voll, ohne Migration.
 
+- **Hunger:** Zählt die Spielleitung Vorräte, steht hier, seit wie vielen Tagen der Charakter nichts gegessen hat. **Essen** nimmt eine Ration aus dem Bogen oder dem Gruppeninventar. Solange er hungert, senkt die lange Rast keine Erschöpfung. [Folgen je System](Spielleitung.md#vorräte-und-hunger).
+
 ##### Erschöpfung wirkt automatisch
 
 Das Feld **Erschöpfung (0–6)** wirkt nach SRD 5.1, die Stufen addieren sich. Der Server wendet sie an:

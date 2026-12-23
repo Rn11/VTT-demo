@@ -14,7 +14,6 @@ import {
   lostRisks,
   marchProblem,
   marchedSince,
-  mealDays,
   planMarch,
   planTravel,
   rationDays,
@@ -94,20 +93,24 @@ describe('Tagesmarsch', () => {
     const camp = travel({ march: 'camp' });
     const after = logMarch(camp, ['a'], START, planMarch(camp, legs(3), 0));
     const end = START + 6 * HOUR;
-    expect(marchedSince(after, ['a'], end)).toBe(6 * HOUR);
-    expect(marchedSince(after, ['b'], end)).toBe(0);
-    expect(marchedSince(after, ['a', 'b'], end + 7 * HOUR)).toBe(6 * HOUR);
-    expect(marchedSince(after, ['a'], end + 8 * HOUR)).toBe(0);
+    expect(marchedSince([after], ['a'], end)).toBe(6 * HOUR);
+    expect(marchedSince([after], ['b'], end)).toBe(0);
+    expect(marchedSince([after], ['a', 'b'], end + 7 * HOUR)).toBe(6 * HOUR);
+    expect(marchedSince([after], ['a'], end + 8 * HOUR)).toBe(0);
     // Uhr zurückgestellt: der Eintrag liegt in der Zukunft und zählt nicht.
-    expect(marchedSince(after, ['a'], START)).toBe(0);
+    expect(marchedSince([after], ['a'], START)).toBe(0);
+    // Zwei Überlandkarten: Die letzte Reise zählt, egal wo.
+    const next = logMarch(camp, ['a'], end, planMarch(camp, legs(1), 6 * HOUR));
+    expect(marchedSince([after, next], ['a'], end + 2 * HOUR)).toBe(8 * HOUR);
+    expect(marchedSince([next, after], ['a'], end + 2 * HOUR)).toBe(8 * HOUR);
     const later = logMarch(after, ['b'], end + 2 * DAY, planMarch(camp, legs(1), 0));
     expect(Object.keys(later.log!)).toEqual(['b']);
   });
 
   it('ältere Exporte ohne die neuen Felder bleiben lesbar, der Vermerk geht nicht mit', () => {
-    const { march: _m, supplies: _s, lostDc: _l, ...old } = DEFAULT_TRAVEL;
+    const { march: _m, supplies: _s, lostDc: _l, forageDc: _f, ...old } = DEFAULT_TRAVEL;
     expect(travelSchema.parse(old)).toEqual(DEFAULT_TRAVEL);
-    const log = { a: { at: 1, marched: 1, fed: 1 } };
+    const log = { a: { at: 1, marched: 1 } };
     expect(travelSchema.parse({ ...DEFAULT_TRAVEL, log })).toEqual(DEFAULT_TRAVEL);
   });
 });
@@ -123,18 +126,6 @@ const ration = (name: string, qty: number): SheetItem => ({
 });
 
 describe('Vorräte', () => {
-  it('jeder angebrochene Reisetag kostet eine Mahlzeit, derselbe Tag nur einmal', () => {
-    const t = travel({ supplies: true });
-    expect(mealDays(DEFAULT_TRAVEL, 'a', START, DAY)).toBe(0);
-    expect(mealDays(t, 'a', START, 4 * HOUR)).toBe(1);
-    expect(mealDays(t, 'a', START, 16 * HOUR)).toBe(1);
-    expect(mealDays(t, 'a', START, 17 * HOUR)).toBe(2);
-    const after = logMarch(t, ['a'], START, planMarch(t, legs(2), 0));
-    expect(mealDays(after, 'a', START + 4 * HOUR, 4 * HOUR)).toBe(0);
-    expect(mealDays(after, 'a', START + DAY, 4 * HOUR)).toBe(1);
-    expect(mealDays(after, 'b', START + 4 * HOUR, 4 * HOUR)).toBe(1);
-  });
-
   it('isst einzelne Tage vor Päckchen und lässt den Rest übrig', () => {
     const items = [
       ration('Rationen (3 Tage)', 2),
