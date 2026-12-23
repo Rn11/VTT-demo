@@ -77,5 +77,28 @@ test('Fackel anzünden, abbrennen, erloschen', async ({ browser, baseURL }) => {
   await expect(player.locator('.log')).toContainText('Die Fackel von Alrik ist erloschen.');
   // Vorrat verbraucht: nichts mehr anzuzünden.
   await expect(torchBox).toHaveCount(0);
+
+  // Licht-Zauber (#147): leuchtet eine Stunde, abdecken und wieder freigeben.
+  await act(
+    {
+      type: 'character.update',
+      id,
+      items: [{ ...torch, kind: 'ability', name: 'Licht', uses: null, usesMax: null }],
+    },
+    (m) => m.type === 'upsert' && m.kind === 'character',
+  );
+  await player.getByRole('tab', { name: 'Charaktere' }).click();
+  await player.getByTestId('character').filter({ hasText: 'Alrik' }).click();
+  const spell = player.getByTestId('light-Licht');
+  await expect(spell).toContainText('Licht 4 Felder · 60 min');
+  await spell.getByRole('button', { name: 'Leuchten lassen' }).click();
+  await expect(torchBox).toContainText('✨ Licht · 60 min');
+  await player.screenshot({ path: test.info().outputPath('licht-zauber.png') });
+  await player.keyboard.press('Escape');
+  await torchBox.getByRole('button', { name: 'Abdecken' }).click();
+  await torchBox.getByRole('button', { name: 'Licht (60 min)' }).click();
+  await act({ type: 'time.advance', seconds: 3600 }, (m) => m.type === 'time');
+  await player.getByRole('tab', { name: 'Protokoll' }).click();
+  await expect(player.locator('.log')).toContainText('„Licht“ an Alrik erlischt.');
   ws.close();
 });

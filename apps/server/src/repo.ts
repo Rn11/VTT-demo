@@ -313,13 +313,17 @@ export const toCharacter = (r: Row): Character => ({
   ownerPlayerId: strOrNull(r.owner_player_id),
   ...(r.companion_of ? { companionOf: str(r.companion_of) } : {}),
   ...(r.portrait ? { portrait: str(r.portrait) } : {}),
-  ...formField(r.form),
+  ...formField(r.form, str(r.id)),
 });
 
 /** Gestalt ohne den gemerkten eigenen Bogen (der bleibt auf dem Server). */
-function formField(raw: unknown): { form?: CharacterForm } {
+function formField(raw: unknown, sheetId: string): { form?: CharacterForm } {
   const f = parseJson<
-    (Omit<CharacterForm, 'hp' | 'hpMax'> & { saved: { values: Record<string, unknown> } }) | null
+    | (Omit<CharacterForm, 'hp' | 'hpMax'> & {
+        saved: { values: Record<string, unknown> };
+        caster?: string;
+      })
+    | null
   >(raw, null);
   if (!f) return {};
   const { hp, hpMax } = f.saved.values;
@@ -330,6 +334,8 @@ function formField(raw: unknown): { form?: CharacterForm } {
       name: f.name,
       hp: fieldNumber(hp),
       hpMax: fieldNumber(hpMax),
+      ...(f.left === undefined ? {} : { left: f.left }),
+      ...(f.caster && f.caster !== sheetId ? { foreign: true } : {}),
     },
   };
 }

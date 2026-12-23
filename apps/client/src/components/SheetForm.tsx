@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   FORM_MODES,
   FORM_TEMPLATE,
+  durationText,
   formModes,
   mayTakeForm,
   wildShapeItem,
@@ -19,6 +20,7 @@ const NO_ENTRIES: readonly CompendiumEntry[] = [];
 /** Laufende Gestalt mit eigenen TP und Knopf zurück. */
 function ActiveForm({ c, editable }: { c: Character; editable: boolean }) {
   const form = c.form!;
+  const isGm = useGame((s) => s.me?.role === 'gm');
   return (
     <fieldset className="sheet-form" data-testid="shape">
       <legend>{t('shapeTitle')}</legend>
@@ -31,7 +33,12 @@ function ActiveForm({ c, editable }: { c: Character; editable: boolean }) {
             {t('shapeOwnHp', { hp: form.hp, max: form.hpMax ?? form.hp })}
           </span>
         )}
-        {editable && (
+        {form.left !== undefined && (
+          <span className="muted" title={t('shapeLeftHint')}>
+            ⏳ {t('shapeLeft', { time: durationText(form.left) })}
+          </span>
+        )}
+        {editable && (isGm || !form.foreign) && (
           <button
             type="button"
             className="small"
@@ -54,6 +61,8 @@ export function SheetForm({ c, editable }: { c: Character; editable: boolean }) 
   const modes: readonly FormMode[] = isGm ? FORM_MODES : own;
   const [picked, setMode] = useState<FormMode | null>(null);
   const [form, setForm] = useState('');
+  const sheets = useGame((s) => s.characters);
+  const [caster, setCaster] = useState<string | null>(null);
   if (c.form) return <ActiveForm c={c} editable={editable} />;
   const mode = picked && modes.includes(picked) ? picked : (own[0] ?? modes.at(-1));
   if (!editable || !mode || c.templateId !== FORM_TEMPLATE) return null;
@@ -61,6 +70,10 @@ export function SheetForm({ c, editable }: { c: Character; editable: boolean }) 
     (e) => e.monster && (isGm || mayTakeForm(c, e, mode)),
   );
   const chosen = options.find((e) => e.id === form) ?? options[0];
+  // Wirker der Verwandlung: Spieler immer selbst, die SL wählt (leer = ohne Dauer).
+  const casters = Object.values(sheets).filter((x) => x.templateId === FORM_TEMPLATE);
+  const picksCaster = isGm && mode === 'polymorph';
+  const casterId = caster ?? (own.includes('polymorph') ? c.id : '');
   const uses = mode === 'wild' ? wildShapeItem(c.items) : undefined;
   return (
     <fieldset className="sheet-form" data-testid="shape">
@@ -92,13 +105,35 @@ export function SheetForm({ c, editable }: { c: Character; editable: boolean }) 
                 </option>
               ))}
             </select>
+            {picksCaster && (
+              <select
+                aria-label={t('shapeCaster')}
+                title={t('shapeCasterHint')}
+                value={casterId}
+                onChange={(e) => setCaster(e.target.value)}
+              >
+                <option value="">{t('shapeNoCaster')}</option>
+                {casters.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {t('shapeCasterOption', { name: x.name })}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               type="button"
               className="small"
               disabled={uses?.uses === 0}
               title={uses?.uses === 0 ? t('useEmpty') : undefined}
               onClick={() =>
-                send({ type: 'form.take', characterId: c.id, entryId: chosen.id, mode, lang })
+                send({
+                  type: 'form.take',
+                  characterId: c.id,
+                  entryId: chosen.id,
+                  mode,
+                  lang,
+                  ...(picksCaster && casterId ? { caster: casterId } : {}),
+                })
               }
             >
               🐾 {t('shapeTake')}

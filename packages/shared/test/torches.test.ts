@@ -7,6 +7,7 @@ import {
   burnText,
   elapseBurn,
   freshBurn,
+  lightForSpell,
   spendBurnItem,
   type SheetItem,
 } from '../src';
@@ -56,10 +57,27 @@ describe('Lichtquellen', () => {
   });
 
   it('zeigt die Restzeit', () => {
-    expect(burnText({ left: 2641 })).toBe('45 min');
-    expect(burnText({ left: 5.5 * HOUR })).toBe('5:30 h');
+    expect(burnText({ clock: 'game', left: 2641 })).toBe('45 min');
+    expect(burnText({ clock: 'game', left: 5.5 * HOUR })).toBe('5:30 h');
     expect(burnLabel({})).toBe('');
     expect(burnLabel({ burn: freshBurn('torch', null) })).toBe('🔥 60 min');
     expect(burnLabel({ burn: { ...freshBurn('torch', null), lit: false } })).toBe('');
+  });
+});
+
+describe('Licht-Zauber', () => {
+  it('erkennt den Zauber am Namen, je Regelsystem', () => {
+    expect(lightForSpell('Licht', 'dnd5e')).toBe('light');
+    expect(lightForSpell('Daylight (Level 3)', 'dnd5e')).toBe('daylight');
+    expect(lightForSpell('Lichtblick', 'dnd5e')).toBeNull();
+    expect(lightForSpell('Light', 'shadowdark')).toBe('light');
+    expect(lightForSpell('Tageslicht', 'shadowdark')).toBeNull();
+    expect(lightForSpell('Licht', 'coc7')).toBeNull();
+  });
+
+  it('Dauerhafte Flamme zeigt ∞ und altert nicht', () => {
+    const burn = freshBurn('continualFlame', 'dnd5e');
+    expect(burnLabel({ burn })).toBe('✨ ∞');
+    expect(elapseBurn(burn, 'game', 99 * HOUR).burn).toBe(burn);
   });
 });

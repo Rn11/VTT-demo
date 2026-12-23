@@ -3,10 +3,15 @@ import {
   burnSpec,
   elapseBurn,
   freshBurn,
+  isSpellLight,
   spendBurnItem,
+  SELF_LIGHTS,
+  SINGLE_LIGHTS,
   type BurnClock,
   type BurnSource,
   type Character,
+  type ItemLight,
+  type SpellLight,
   type ClientMessage,
   type Token,
   type TokenBurn,
@@ -14,6 +19,7 @@ import {
 import type { Db } from './db';
 import { getOne, toCharacter, toToken } from './repo';
 import { linkedTokens } from './hplink';
+import { casterKeyOf } from './buffs';
 import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
 import type { Rooms } from './rooms';
@@ -33,11 +39,29 @@ export interface TorchCtx extends ConditionCtx {
 /** Abstand der Prüfung brennender Lichter mit echter Zeit. */
 export const TORCH_SWEEP_MS = 5000;
 
-const SOURCE_TEXT: Readonly<Record<BurnSource, string>> = {
+const SOURCE_TEXT: Readonly<Record<ItemLight, string>> = {
   torch: 'Die Fackel',
   lantern: 'Die Laterne',
   candle: 'Die Kerze',
 };
+const SPELL_TEXT: Readonly<Record<SpellLight, string>> = {
+  light: 'Licht',
+  daylight: 'Tageslicht',
+  continualFlame: 'Dauerhafte Flamme',
+  produceFlame: 'Flamme erzeugen',
+  fireShield: 'Feuerschild',
+};
+
+/** Protokolltext: Rest `n` Minuten, null = zu Ende. */
+function burnLine(source: BurnSource, name: string, n: number | null): string {
+  if (isSpellLight(source))
+    return n === null
+      ? `„${SPELL_TEXT[source]}“ an ${name} erlischt.`
+      : `„${SPELL_TEXT[source]}“ an ${name} hält nur noch ${n} Min.`;
+  return n === null
+    ? `${SOURCE_TEXT[source]} von ${name} ist erloschen.`
+    : `${SOURCE_TEXT[source]} von ${name} brennt nur noch ${n} Min.`;
+}
 
 /** Speichern und Verteilen brauchen kein Protokoll. */
 type StoreCtx = Omit<ConditionCtx, 'post'>;
@@ -79,6 +103,13 @@ function systemOf(ctx: ConditionCtx, sheet: Character | null): string | null {
   return r?.template_id ?? null;
 }
 
+/** Abgedeckter Zauber darf nicht unbemerkt verloren gehen; nur die SL überschreibt ihn. */
+function keepCovered(ctx: TorchCtx, t: Token, source: BurnSource): void {
+  if (ctx.viewer.role === 'gm' || !t.burn || t.burn.lit) return;
+  if (isSpellLight(t.burn.source) && t.burn.source !== source)
+    throw new ActionError('lightCovered');
+}
+
 function light(ctx: TorchCtx, t: Token, source: BurnSource): void {
   if (t.burn?.lit) return;
   // Von der SL gestelltes Licht (Zauber, Fluch) überschreibt und löscht kein Spieler.
@@ -87,6 +118,9 @@ function light(ctx: TorchCtx, t: Token, source: BurnSource): void {
   const system = systemOf(ctx, sheet);
   const radius = burnSpec(source, system).light;
   if (t.burn?.source === source) return commitBurn(ctx, t, { ...t.burn, lit: true }, radius);
+  keepCovered(ctx, t, source);
+  // Zauber entstehen durch Wirken (planLight), hier wird nur Abgedecktes wieder frei.
+  if (isSpellLight(source)) throw new ActionError('noLightSource');
   const items = sheet && spendBurnItem(sheet.items, source);
   // Die SL darf auch ohne Vorrat Licht machen (NSC, Fackel vom Wegrand).
   if (!items && ctx.viewer.role !== 'gm')
@@ -98,6 +132,47 @@ function light(ctx: TorchCtx, t: Token, source: BurnSource): void {
     ctx.rooms.broadcastEntity(ctx.advId, 'character', { ...sheet, items });
   }
   commitBurn(ctx, t, freshBurn(source, system), radius);
+}
+
+/** Licht eines Zaubers dieses Wirkers an anderen Figuren endet (erneut gewirkt). */
+function endOldLight(ctx: ConditionCtx, source: SpellLight, caster: string, keepId: string): void {
+  const rows = ctx.db
+    .prepare('SELECT * FROM tokens WHERE adventure_id = ? AND burn IS NOT NULL')
+    .all(ctx.advId) as Record<string, unknown>[];
+  for (const t of rows.map(toToken))
+    if (t.id !== keepId && t.burn?.source === source && t.burn.caster === caster)
+      commitBurn(ctx, t, null, 0);
+}
+
+/** Licht-Zauber prüfen; das Ergebnis lässt die Figur leuchten (nach dem Verbuchen aufrufen). */
+export function planLight(
+  ctx: TorchCtx,
+  source: SpellLight,
+  as: string,
+  targetId: string,
+): () => void {
+  const t = getOne(ctx.db, 'tokens', toToken, targetId, ctx.advId);
+  if (!t) throw new ActionError('notFound', { what: 'token' });
+  const caster = casterKeyOf(ctx, as);
+  const sheet = getOne(ctx.db, 'characters', toCharacter, caster, ctx.advId);
+  // Eigene Figur: verknüpft, dieselbe oder (ohne Verknüpfung) vom selben Spieler.
+  const own =
+    t.id === as ||
+    t.characterId === caster ||
+    (!t.characterId && !!t.ownerPlayerId && t.ownerPlayerId === sheet?.ownerPlayerId);
+  if (SELF_LIGHTS.has(source) && !own) throw new ActionError('lightSelf');
+  const isGm = ctx.viewer.role === 'gm';
+  keepCovered(ctx, t, source);
+  if (!isGm && !t.burn && t.light > 0) throw new ActionError('lightFixed');
+  const system = systemOf(ctx, sheet);
+  const radius = burnSpec(source, system).light;
+  // Sonst ginge eine brennende Fackel ohne Gewinn verloren.
+  if (t.burn?.lit && t.burn.source !== source && t.light >= radius)
+    throw new ActionError('lightBrighter');
+  return () => {
+    if (SINGLE_LIGHTS.has(source)) endOldLight(ctx, source, caster, t.id);
+    commitBurn(ctx, t, { ...freshBurn(source, system), caster }, radius);
+  };
 }
 
 export function handleTorch(ctx: TorchCtx, msg: TorchMessage): void {
@@ -119,9 +194,7 @@ function announce(ctx: ConditionCtx, t: Token, burn: TokenBurn | null, source: B
   const n = burn ? burnMinutes(burn) : 0;
   ctx.post({
     kind: 'system',
-    text: burn
-      ? `${SOURCE_TEXT[source]} von ${name} brennt nur noch ${n} Min.`
-      : `${SOURCE_TEXT[source]} von ${name} ist erloschen.`,
+    text: burnLine(source, name, burn && n),
     i18n: burn
       ? { key: `logBurnWarn_${source}`, params: { name, n } }
       : { key: `logBurnOut_${source}`, params: { name } },
@@ -136,7 +209,11 @@ function announce(ctx: ConditionCtx, t: Token, burn: TokenBurn | null, source: B
 }
 
 /** Zeit vergeht: alle brennenden Lichter dieser Uhr brennen ab. */
-export function burnDown(ctx: ConditionCtx, clock: BurnClock, seconds: number): void {
+export function burnDown(
+  ctx: ConditionCtx,
+  clock: Exclude<BurnClock, 'never'>,
+  seconds: number,
+): void {
   const rows = ctx.db
     .prepare('SELECT * FROM tokens WHERE adventure_id = ? AND burn IS NOT NULL')
     .all(ctx.advId) as Record<string, unknown>[];

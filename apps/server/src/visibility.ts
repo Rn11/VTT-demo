@@ -656,11 +656,12 @@ export function publicSummon(t: Token): Token {
   return t.summon ? { ...t, summon: { ...t.summon, caster: null } } : t;
 }
 
-/** Restzeit einer Lichtquelle: bei Figuren der Gruppe offen, bei NSC SL-Wissen. */
+/** Restzeit einer Lichtquelle: bei Figuren der Gruppe offen, bei NSC SL-Wissen (Wirker immer). */
 function publicBurn(t: Token): Token {
-  if (t.ownerPlayerId !== null) return t;
-  const { burn: _burn, ...rest } = t;
-  return rest;
+  const { burn, ...rest } = t;
+  if (!burn || t.ownerPlayerId === null) return rest;
+  const { caster: _caster, ...open } = burn;
+  return { ...rest, burn: open };
 }
 
 /** Auren für Spieler: verdeckte fallen weg, Werte bleiben SL-Wissen. */

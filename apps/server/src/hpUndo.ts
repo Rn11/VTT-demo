@@ -425,12 +425,22 @@ function planRevert(
   const moved = Object.entries(stored.forms).some(
     ([id, form]) => now.rows.characters.has(id) && formOf(now.rows.characters.get(id)) !== form,
   );
+  // Verwandlung käme zurück, ihr Wirker hält inzwischen aber einen anderen Zauber.
+  const unheld =
+    replaced &&
+    Object.entries(undo.tables.characters).some(([id, p]) => {
+      const row = now.rows.characters.get(id);
+      if (!row || !p.cols?.['form']) return false;
+      const old = revertRow('characters', row, { form: p.cols['form'] });
+      const caster = parseJson<{ caster?: string } | null>(old['form'], null)?.caster;
+      return caster !== undefined && ended.includes(caster);
+    });
   // Nur Kampfstand oder Konzentration geändert: hängt an keiner Zeile.
   const bare = TABLES.every((t) => Object.keys(stored.tables[t]).length === 0);
   const left = TABLES.some((t) =>
     Object.entries(undo.tables[t]).some(([id, p]) => p.gone || now.rows[t].has(id)),
   );
-  return { undo, ended, replaced, stale: moved || (!bare && !left) };
+  return { undo, ended, replaced, stale: moved || unheld || (!bare && !left) };
 }
 
 /** Vorab prüfen, ob `revertChanges` durchgeht. */
