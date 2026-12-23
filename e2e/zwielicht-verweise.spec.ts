@@ -90,19 +90,21 @@ test('Verweise und Würfelknöpfe in Texten', async ({ browser, baseURL }) => {
   await expect(player.locator('.log')).toContainText('Heilung');
 
   // Chat: Vorschlag nur aus dem, was alle sehen; Regelhilfe öffnet sich beim Spieler.
+  await player.getByRole('button', { name: 'Verstanden' }).click();
   await gm.bringToFront();
   const chat = gm.locator('#chat-input');
   await chat.pressSequentially('[[kryp');
   await expect(gm.getByTestId('ref-suggest')).toHaveCount(0);
   await chat.fill('');
   await chat.pressSequentially('Holt den [[geheimer');
+  await gm.getByTestId('ref-suggest').scrollIntoViewIfNeeded();
+  await gm.screenshot({ path: test.info().outputPath('chat-sl.png') });
   await gm.getByTestId('ref-suggest').click();
   await expect(chat).toHaveValue('Holt den [[Geheimer Plan]]');
   await expect(chat).toBeFocused();
   await chat.pressSequentially(
     ' aus der [[Krypta der Asche|Gruft]], [[Vorteil und Nachteil]] [[1W4]]',
   );
-  await gm.screenshot({ path: test.info().outputPath('chat-sl.png') });
   await chat.press('Enter');
   const said = player.getByTestId('log-entry').last();
   await expect(said).toContainText('Holt den Geheimer Plan aus der Gruft');

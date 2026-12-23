@@ -621,7 +621,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
           ) : (
             <p className="muted small">{t('diceOff')}</p>
           )}
-          <form className="row" onSubmit={onChat}>
+          <form className="row chat-row" onSubmit={onChat}>
             <WhisperSelect value={whisper} onChange={setWhisper} />
             <ChatInput
               value={chat}
