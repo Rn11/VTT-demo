@@ -71,7 +71,8 @@ test('Ablaufplan starten, Aufgabe freigeben und abschließen', async ({ browser,
   await title.press('Tab');
   await expect(gm.getByLabel('Titel: Den Baron finden')).toBeVisible();
   await expect(alex.getByTestId('quest')).toHaveCount(0);
-  await gm.getByLabel('Für Spieler sichtbar').check();
+  // Der Haken folgt erst der Antwort des Servers: `check()` prüfte zu früh.
+  await gm.getByLabel('Für Spieler sichtbar').click();
   await expect(alex.getByTestId('quest')).toContainText('Den Baron finden');
   await gm.getByLabel('Stand: Den Baron finden').selectOption('erledigt');
   await expect(alex.getByTestId('quest')).toContainText('erledigt');
