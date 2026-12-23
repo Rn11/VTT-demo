@@ -137,7 +137,8 @@ test('Reisen: Gelände malen, Ziel wählen, Begegnung hält unterwegs an', async
   await box.getByLabel('Begegnung je Feld (%)').fill('0');
   await box.getByLabel('Begegnung je Feld (%)').blur();
   await box.getByLabel('Tagesmarsch').selectOption({ label: 'Nachtlager' });
-  await box.getByLabel('Vorräte verbrauchen').check();
+  // Haken folgt erst der Antwort des Servers: klicken statt check(), das prüft sofort.
+  await box.getByLabel('Vorräte verbrauchen').click();
   await expect
     .poll(async () => (await scene()).travel)
     .toMatchObject({
