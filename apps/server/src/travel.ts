@@ -36,6 +36,7 @@ import {
   type TravelLeg,
 } from '@vtt/shared';
 import { ActionError } from './actions';
+import type { travelHits } from './areas';
 import { carrierFor, ridersOn } from './carry';
 import type { ConditionCtx } from './conditions';
 import { loadTime } from './gametime';
@@ -54,11 +55,16 @@ import { sheetOf } from './torches';
 export type TravelMessage = Extract<ClientMessage, { type: `travel.${string}` }>;
 type GoMessage = Extract<TravelMessage, { type: 'travel.go' }>;
 
+/** Weg je Figur ab der Stelle des Aufbruchs. */
+type Paths = { tokenId: string; path: { x: number; y: number }[] }[];
+
 export interface TravelCtx extends ConditionCtx {
   inCombat: boolean;
   rng: Rng;
   /** Figuren wie von Hand gemeinsam ziehen (Regionen, Pfad). */
   move(moves: { id: string; x: number; y: number }[]): void;
+  /** Zauberflächen am Weg jeder Figur auslösen (areas.ts: `travelHits`). */
+  hitAreas(trip: Omit<Parameters<typeof travelHits>[1], 'tokenId' | 'path'>, paths: Paths): void;
   /** Tabelle würfeln: Der Vorschlag geht nur an die anfragende Spielleitung. */
   rollTable(id: string): void;
 }
@@ -300,6 +306,24 @@ function tollOf(
   return { food, tired };
 }
 
+/** Zauberflächen am Weg treffen alle, die mitreisen; der Weg führt von Feldmitte zu Feldmitte. */
+function crossAreas(
+  ctx: TravelCtx,
+  sceneId: string,
+  party: readonly Token[],
+  lead: Token,
+  legs: readonly TravelLeg[],
+): void {
+  const spec = cellSpec(requireScene(ctx, sceneId));
+  const centers = legs.map((l) => cellCenter(l.cell, spec));
+  const after = legs.map((_, i) => legs.slice(0, i).reduce((n, l) => n + l.seconds, 0));
+  const paths = party.map((t) => ({
+    tokenId: t.id,
+    path: [t, ...centers.map((c) => ({ x: c.x + t.x - lead.x, y: c.y + t.y - lead.y }))],
+  }));
+  ctx.hitAreas({ sceneId, after, group: new Set(party.map((t) => t.id)) }, paths);
+}
+
 /**
  * Reise: Felder aufdecken, Figuren versetzen, Zeit vorstellen, Vorräte und Kräfte abziehen;
  * Verirren oder eine Begegnung hält unterwegs an.
@@ -335,7 +359,9 @@ function go(ctx: TravelCtx, msg: GoMessage): void {
   ctx.move(group.map((t) => ({ id: t.id, x: Math.round(t.x + dx), y: Math.round(t.y + dy) })));
   if (travel.march !== 'off' || travel.supplies)
     saveTravel(ctx, requireScene(ctx, scene.id), logMarch(travel, ids, now, plan));
-  const toll = tollOf(ctx, travel, sheets, now, plan);
+  crossAreas(ctx, scene.id, party, lead, legs);
+  // Zauberflächen können Bögen verändert haben: frisch lesen.
+  const toll = tollOf(ctx, travel, sheetsOf(ctx, party), now, plan);
   noteClock(ctx.advId, passTime(ctx, plan.seconds, toll));
   if (!tableId) return;
   ctx.post({

@@ -1,6 +1,7 @@
 import { withHistory } from './history';
 import { settleDaylight } from './daylight';
 import { handleCrawl, type CrawlMessage } from './crawl';
+import { blowScene, sweepClouds } from './wind';
 import { checkFogSize, handleTravel, type TravelMessage } from './travel';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
@@ -188,6 +189,7 @@ import {
   auraSaveTerm,
   climbHits,
   moveHits,
+  travelHits,
   planArea,
   removeArea,
   stillHits,
@@ -896,6 +898,14 @@ function movesOf(
   });
 }
 
+/** Danach können Wind und Wolke zueinander finden. */
+const OPENS_WAYS: ReadonlySet<string> = new Set([
+  'door.toggle',
+  'door.try',
+  'door.update',
+  'walls.update',
+]);
+
 const TURN_CHANGES: ReadonlySet<string> = new Set(['combat.start', 'combat.next', 'combat.delay']);
 
 /** Läuft nur ein verschobener Zug weiter? Dann wirkt der Zugbeginn nicht noch einmal. */
@@ -923,6 +933,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);
   }
+  const air = OPENS_WAYS.has(msg.type) ? serverCtx(db, rooms, conn.adventureId) : null;
+  if (air) sweepClouds(air);
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   for (const t of climbers) triggerAreas(db, rooms, conn, (c) => climbHits(c, t.id, heightOf(t)));
@@ -1340,6 +1352,10 @@ function runAction(
         inCombat: adv.combat.active,
         rng: (sides) => randomInt(1, sides + 1),
         move: (moves) => runAction(db, rooms, conn, { type: 'token.moveMany', moves }),
+        hitAreas: (trip, paths) => {
+          for (const p of paths)
+            triggerAreas(db, rooms, conn, (c) => travelHits(c, { ...trip, ...p }));
+        },
         rollTable: (id) => runAction(db, rooms, conn, { type: 'table.roll', id, hidden: true }),
       },
       msg as TravelMessage,
@@ -2851,7 +2867,7 @@ function runAction(
           msg,
         );
         // Dauerhafte Merkmale (Aura des Schutzes) kosten keine Aktion.
-        const passive = !msg.effect && !msg.concentration;
+        const passive = !msg.effect && !msg.concentration && msg.air !== 'wind';
         const spent = passive ? null : planSpend(econ, msg.as, msg.cost ?? 'action');
         const slot = spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
@@ -2870,11 +2886,16 @@ function runAction(
         });
         if (msg.concentration) startConcentration(cc, msg.as, msg.label, sent.id, hidden);
         plan.place(sent.id);
+        sweepClouds(cc);
       } catch (err) {
         if (err instanceof DiceError)
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
+      return;
+    }
+    case 'area.wind': {
+      blowScene(conditionCtxOf(ctx), msg.sceneId);
       return;
     }
     case 'area.remove': {
@@ -2888,6 +2909,7 @@ function runAction(
       const { activeSceneId } = adv;
       const spent = moveArea({ db, rooms, advId, viewer: conn.viewer, activeSceneId, econ }, msg);
       if (spent) commitCombat(spent);
+      sweepClouds(conditionCtxOf(ctx));
       return;
     }
     case 'reaction.cast': {

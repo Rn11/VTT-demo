@@ -356,7 +356,9 @@ Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die 
 | Nebelwolke        | Fläche | 4 Felder  | alle       | nur Sichtsperre; je höherem Grad 4 Felder mehr                                         | 600 Rd.    |
 | Stinkende Wolke   | Fläche | 4 Felder  | alle       | KO-Rettung (bei Fehlschlag verliert man die Aktion, das regelt die Runde); Sichtsperre | 10 Rd.     |
 | Schneesturm       | Fläche | 8 Felder  | alle       | GE-Rettung oder liegend; schwieriges Gelände, Sichtsperre                              | 10 Rd.     |
-| Windwand          | Linie  | 10 Felder | alle       | nur Anzeige; Schaden beim Erscheinen über den normalen Rettungswurf                    | 10 Rd.     |
+| Flammende Wolke   | Fläche | 4 Felder  | alle       | GE-Rettung, 10W8 Feuer; Auslöser Zugende; wandert 2 Felder je Runde; Sichtsperre       | 10 Rd.     |
+| Windstoß          | Linie  | 12 Felder | alle       | ST-Rettung (den Stoß regelt die Runde); löst Wolken auf                                | 10 Rd.     |
+| Windwand          | Linie  | 10 Felder | alle       | löst Wolken auf; Schaden beim Erscheinen über den normalen Rettungswurf                | 10 Rd.     |
 | Klingenbarriere   | Linie  | 20 Felder | alle       | GE-Rettung, 6W10 Hieb; schwieriges Gelände                                             | 100 Rd.    |
 | Aura des Schutzes | Aura   | 2 Felder  | Verbündete | CH-Modifikator (mind. +1) auf Rettungswürfe                                            | unbegrenzt |
 
@@ -373,7 +375,9 @@ Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die 
 - **Ende:** mit der Konzentration, nach Ablauf der Runden (zählen zu Beginn des Wirker-Zugs), per **Beenden** im Bogen oder mit dem Radierer (Spieler nur eigene). Das Ende der Konzentration nimmt auch Zustände des Zaubers weg. Kampfende beendet Flächen mit höchstens 10 Restrunden.
 - **Höhe:** Flächen und Auren wirken als Kugel (Flächen ab dem Boden, Auren um ihren Träger), Linien und Ringe 4 Felder hoch, Würfel so hoch wie ihre Kante, Kegel halb so hoch wie lang. Wer hoch genug darüber fliegt, bleibt verschont; Steigen oder Sinken hinein löst sie aus.
 - **Sichtbarkeit:** Spieler sehen Ring und Namen, keine Werte. **Verdeckt** (nur SL) zeigt sie nur der SL. Auren verdeckter Figuren und fremde Flächen ganz im Nebel sehen Spieler nicht. Spieler wirken nur Fähigkeiten, die in ihrem Bogen stehen; den SG liest der Server dort ab. Export/Import nimmt laufende Flächen nicht mit.
-- Vereinfachungen: Wolken ziehen nicht um Ecken; liegt die Mitte genau auf einer Wand, wirkt die Fläche auf beiden Seiten; Wind löst Nebel nicht auf.
+- **Wolken ziehen um Ecken:** Nebelwolke, Wolke des Todes, Stinkende und Flammende Wolke strömen durch offene Türen und um Wandenden, so weit der Weg um die Ecke nicht länger ist als ihr Radius. Für andere Flächen im Bogen **Wolke** wählen.
+- **Wind löst Wolken auf:** Berührt ein Windstoß, eine Windwand oder eine eigene Fläche mit **Wind** eine Wolke, endet sie sofort samt Konzentration. Mauern halten den Wind auf (außer Ringen). Spieler wirken Wind nur mit Windstoß oder Windwand in deren Form und Größe. Die SL löst alle Wolken der Szene mit Rechtsklick bzw. langem Druck auf eine freie Stelle der Karte → **Wind: Wolken auflösen** auf. Trifft Wind eine Wolke der SL, steht das nur in ihrem Protokoll.
+- Vereinfachungen: Liegt die Mitte genau auf einer Wand, wirkt die Fläche auf beiden Seiten. Wind löst Wolken sofort und ganz auf; Stoß und gebremste Bewegung beim Windstoß regelt die Runde.
 
 ### Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe)
 

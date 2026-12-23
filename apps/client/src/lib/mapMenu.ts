@@ -15,6 +15,7 @@ export type MapMenuAction =
   | 'remove'
   | 'conditions'
   | 'ping'
+  | 'wind'
   | 'delete';
 
 export interface MapMenu {
@@ -58,6 +59,8 @@ export function menuActions(c: {
   /** Sind alle Figuren, für die das Menü gilt, schon versteckt? */
   allHidden: boolean;
   ride?: RideOptions;
+  /** Liegen Wolken auf der Szene, die Wind auflösen kann? */
+  hasClouds?: boolean;
 }): MapMenuAction[] {
   const { tokenId, before, ride } = c;
   const actions: MapMenuAction[] = [];
@@ -75,6 +78,7 @@ export function menuActions(c: {
   }
   if (c.hasConditions) actions.push('conditions');
   if (c.mayPing) actions.push('ping');
+  if (c.isGm && c.hasClouds && !tokenId) actions.push('wind');
   if (mayEdit) actions.push('delete');
   return actions;
 }
