@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { backupsToDelete } from '../src/backup';
+import { backupBeforeUpgrade, backupsToDelete } from '../src/backup';
 import { openDb } from '../src/db';
 
 let dir: string;
@@ -67,6 +67,19 @@ it('ohne Sicherung kein Umbau', () => {
   const db = new DatabaseSync(join(dir, 'vtt.sqlite'));
   expect(columns(db)).not.toContain('crawl');
   db.close();
+});
+
+it('volle Platte: abgebrochene Sicherung hinterlässt keine halbe Datei', () => {
+  const full = {
+    prepare: () => ({
+      run: (file: string) => {
+        writeFileSync(file, 'halb');
+        throw new Error('disk I/O error');
+      },
+    }),
+  } as unknown as DatabaseSync;
+  expect(() => backupBeforeUpgrade(full, join(dir, 'voll'))).toThrow('disk I/O error');
+  expect(readdirSync(join(dir, 'voll'))).toEqual([]);
 });
 
 it('gescheiterter Umbau lässt die Datenbank unverändert und hinterlässt keine Kopie', () => {

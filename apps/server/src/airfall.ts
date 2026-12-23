@@ -152,7 +152,7 @@ export function dropFallers(
     // Wer noch aufsitzt, ist nach seinem Träger dran: Dessen Sturz löst ihn aus dem Sattel.
     if (isHeld(ctx, combat, t) || carrierFor(ctx, t)) return false;
     // Das Flugtier bleibt oben, wenn nur seine letzte Reiterin abgestiegen ist.
-    if (!before.conditions.includes('flying') && onWings(ctx, t)) return false;
+    if (aloft.some((r) => r.carrier === t.id) && onWings(ctx, t)) return false;
     const scene = getOne(ctx.db, 'scenes', toScene, t.sceneId, ctx.advId);
     if (!scene) return false;
     if (isAirborne(t)) {
