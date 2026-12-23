@@ -152,6 +152,10 @@ test('Zauberflächen: Netz per Klick setzen, Aura wirkt beim Betreten', async ({
   // Dieselbe Wand als Ring, Hitze innen: ein Klick auf die Mitte.
   await openSheet();
   const fire = player.getByTestId('area-Feuerwand');
+  // Viele Angaben: Die Zeile bricht um, der Knopf ragt nicht über den Bogen hinaus.
+  const button = (await fire.getByRole('button', { name: 'Auf Karte setzen' }).boundingBox())!;
+  const area = (await fire.boundingBox())!;
+  expect(button.x + button.width).toBeLessThanOrEqual(area.x + area.width);
   await fire.getByRole('combobox', { name: /^Art/ }).selectOption('ring');
   await fire.getByRole('combobox', { name: /^Hitzeseite/ }).selectOption('right');
   await fire.getByRole('button', { name: 'Auf Karte setzen' }).click();
