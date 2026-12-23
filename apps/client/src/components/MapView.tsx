@@ -1815,6 +1815,7 @@ class MapRenderer {
   private onTouchEnd = (e: PointerEvent): void => {
     if (e.type === 'pointercancel') {
       this.longPress.cancel();
+      this.plateLink.cancel();
       this.menuHold = null;
       this.stick.hold('press', false);
     }

@@ -1713,6 +1713,7 @@ export const en: Dict = {
   lootTrap: 'Built-in trap',
   lootTrapHint:
     'Hits whoever picks the lock, breaks it open or fails to disarm it. Nothing happens when you open it.',
+  lootTrapDamageBad: 'The trap damage is not a dice expression, e.g. 2d10.',
   lootTrapFound: 'Players know about the trap',
   lootDcHint:
     'Applies while the loot is locked. Empty = only you open it. Percentile rolls use the value on the sheet.',

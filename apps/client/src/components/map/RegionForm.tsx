@@ -41,6 +41,8 @@ export function RegionForm({ scene }: { scene: Scene }) {
     if (regions.length > count.current) select(regions.at(-1)!.id);
     count.current = regions.length;
   }, [regions, select]);
+  // Feld zu: Auswahl und Verbindungslinien der Druckplatte verschwinden von der Karte.
+  useEffect(() => () => select(null), [select]);
   const region = regions.find((r) => r.id === selectedId);
   if (regions.length === 0) return <p className="flyout-note">{t('regionNone')}</p>;
   return (

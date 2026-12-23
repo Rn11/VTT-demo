@@ -147,7 +147,8 @@ function fallDown(ctx: PassageCtx, scene: Scene, t: Token): void {
   const landed = tokenOf(ctx, t.id);
   if (!landed || ground > 0) return;
   // Der Grund der Grube ist schon mitgezählt.
-  if (pit) landOnRegions(ctx, scene, landed);
+  if (pit)
+    landOnRegions(ctx, getOne(ctx.db, 'scenes', toScene, scene.id, ctx.advId) ?? scene, landed);
   else touchDown(ctx, scene, landed);
 }
 
@@ -171,7 +172,10 @@ export function stepOff(
   if (!t || t.sceneId !== scene.id || !isAirborne(t) || standsOnLedge(scene, t, t)) return false;
   if (from && !standsOnLedge(scene, from, t)) return false;
   if (isBorne(ctx, t)) return false;
+  const riders = ridersOn(ctx, t);
   fallDown(ctx, scene, t);
+  // Aus dem Sattel gefallen: stürzt für sich, wenn ihn sonst nichts hält.
+  for (const r of riders) stepOff(ctx, scene, r.id);
   return true;
 }
 
@@ -186,6 +190,8 @@ export function dropFallers(
   only?: ReadonlySet<string>,
 ): Fallen[] {
   const fallen = new Map<string, Fallen>();
+  /** Dicht über dem Boden zu Ende geflogen: ein weiterer Durchlauf wertet das nicht noch einmal aus. */
+  const grounded = new Set<string>();
   const drop = (before: Token): boolean => {
     if (only && !only.has(before.id)) return false;
     const t = tokenOf(ctx, before.id);
@@ -203,8 +209,10 @@ export function dropFallers(
       return true;
     }
     // Dicht über dem Boden zu Ende geflogen: Nur eine offene Öffnung darunter zählt.
-    if (before.conditions.includes('flying') && !t.conditions.includes('flying'))
-      fallThrough(passage(scene), scene, t.id);
+    if (before.conditions.includes('flying') && !t.conditions.includes('flying')) {
+      if (!grounded.has(t.id)) fallThrough(passage(scene), scene, t.id);
+      grounded.add(t.id);
+    }
     return false;
   };
   // Jeder Sturz kann den nächsten Halt kosten (Reiter, Gepackte): bis niemand mehr fällt.

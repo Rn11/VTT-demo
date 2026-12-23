@@ -1733,6 +1733,7 @@ export const de = {
   lootTrap: 'Eingebaute Falle',
   lootTrapHint:
     'Trifft, wer die verschlossene Beute knackt, aufbricht oder beim Entschärfen scheitert. Öffnest du sie, passiert nichts.',
+  lootTrapDamageBad: 'Der Schaden der Falle ist kein Würfelausdruck, z. B. 2W10.',
   lootTrapFound: 'Spieler kennen die Falle',
   lootDcHint:
     'Gilt, solange die Beute verschlossen ist. Leer = nur du öffnest sie. Bei Prozentwürfen zählt der Wert im Bogen.',

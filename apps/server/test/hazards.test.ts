@@ -160,13 +160,15 @@ describe('Offene Grube ohne Stockwerk darunter', () => {
   });
 
   it('wer im Loch vom Pferd steigt, stürzt nicht noch einmal', async () => {
-    const { region, move, run, g, token, figure, hp } = await setup();
+    const { region, move, run, g, token, figure, hp, tokenNow } = await setup();
     const horse = await figure('Pferd', 3, 10, null);
     await run(g, { type: 'token.update', id: horse.token, rideable: true, size: 2 });
     await region(OPEN, cells(3, 6));
     await move(2);
-    await run(g, { type: 'token.mount', ids: [token], carrierId: horse.token } as ClientMessage);
-    await run(g, { type: 'token.mount', ids: [token], carrierId: null } as ClientMessage);
+    await run(g, { type: 'token.mount', ids: [token], carrierId: horse.token });
+    expect(tokenNow().carrier).toBe(horse.token);
+    await run(g, { type: 'token.mount', ids: [token], carrierId: null });
+    expect(tokenNow().carrier).toBeUndefined();
     expect(hp()).toBe(60);
   });
 });
@@ -215,6 +217,39 @@ describe('Erhöhung', () => {
     expect(tokenNow(guard.token)).toMatchObject({ conditions: ['prone'] });
     expect(tokenNow(guard.token).elevation ?? 0).toBe(0);
     await run(g, { type: 'history.undo' });
+  });
+});
+
+describe('Sturz mit Anhang', () => {
+  const LEDGE = { effect: 'ledge', top: 4 } as const;
+
+  it('stürzt das Pferd vom Balkon, stürzt auch die Reiterin', async () => {
+    const { region, move, raise, run, g, token, figure, tokenNow } = await setup();
+    const horse = await figure('Pferd', 1, 10, null);
+    await run(g, { type: 'token.update', id: horse.token, rideable: true, size: 2 });
+    await region(LEDGE, cells(0, 3));
+    await raise(4);
+    await raise(4, horse.token);
+    await run(g, { type: 'token.mount', ids: [token], carrierId: horse.token });
+    expect(tokenNow().carrier).toBe(horse.token);
+    const seen = await move(6, horse.token, g);
+    expect(keys(seen).filter((k) => k === 'logFall')).toHaveLength(2);
+    expect(tokenNow().elevation ?? 0).toBe(0);
+    expect(tokenNow(horse.token).elevation ?? 0).toBe(0);
+  });
+
+  it('wer gepackt vom Balkon gezerrt wird, stürzt mit', async () => {
+    const { region, fight, move, raise, run, a, tokenNow } = await setup();
+    const { orc } = await fight();
+    await region(LEDGE, cells(0, 2));
+    await raise(4);
+    await raise(4, orc.token);
+    dice.push(20, 1);
+    await run(a, { type: 'combat.maneuver', maneuver: 'grapple', targetId: orc.token });
+    expect(tokenNow(orc.token).conditions).toContain('grappled');
+    await move(5);
+    expect(tokenNow().elevation ?? 0).toBe(0);
+    expect(tokenNow(orc.token).elevation ?? 0).toBe(0);
   });
 });
 

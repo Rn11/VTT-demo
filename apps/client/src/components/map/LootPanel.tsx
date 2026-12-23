@@ -11,6 +11,7 @@ import {
   PARTY_QTY_MAX,
   PARTY_TARGET,
   lootIsEmpty,
+  parseDice,
   partyMembers,
   type LootIcon,
   type LootInput,
@@ -49,6 +50,16 @@ const NOTE_KEY: Record<LootState, TextKey> = {
 };
 
 const close = () => useGame.getState().openLoot(null);
+/** Lässt sich der Ausdruck würfeln? Der Server lehnte die Beute sonst nach dem Schließen ab. */
+function isDice(expression: string): boolean {
+  try {
+    parseDice(expression);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const clamp = (raw: string, min: number, max: number) =>
   Math.min(max, Math.max(min, Math.trunc(Number(raw) || 0)));
 
@@ -342,6 +353,7 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
   };
   const patchRow = (key: number, patch: Partial<Row>) =>
     setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const badDamage = !!draft.trap?.damage && !isDice(draft.trap.damage);
   const save = () => {
     // Stelle vom aktuellen Stand (SL kann die Beute bei offenem Feld verschoben haben).
     const now = pile.id
@@ -480,8 +492,13 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
           <LootTrap draft={draft} set={set} />
         </>
       )}
+      {badDamage && (
+        <p className="flyout-note" role="alert">
+          {t('lootTrapDamageBad')}
+        </p>
+      )}
       <div className="row">
-        <button type="button" className="primary" disabled={stale} onClick={save}>
+        <button type="button" className="primary" disabled={stale || badDamage} onClick={save}>
           {t('save')}
         </button>
         {pile.id && (

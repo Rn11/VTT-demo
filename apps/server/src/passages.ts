@@ -353,7 +353,9 @@ export function thrust(ctx: PassageCtx, scene: Scene, id: string, from: Point): 
  * Figur setzt auf (Landung, Absteigen, Sturz): Fallen, Druckplatten und offene wie verborgene Gruben
  * dort. `from`: Wer schon am Boden getragen wurde, drückt keine Platte neu und stürzt nicht erneut.
  */
-export function touchDown(ctx: PassageCtx, scene: Scene, t: Token, from?: Point): void {
+export function touchDown(ctx: PassageCtx, known: Scene, t: Token, from?: Point): void {
+  // Wer kurz vorher aufsetzte, kann die Szene verändert haben (Druckplatte).
+  const scene = getOne(ctx.db, 'scenes', toScene, known.id, ctx.advId) ?? known;
   landOnRegions(ctx, scene, t);
   const here = { x: t.x, y: t.y };
   const under = scene.regions.filter((r) => isActive(r) && inRegion(r, t.x, t.y));

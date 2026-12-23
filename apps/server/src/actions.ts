@@ -151,7 +151,7 @@ import {
 import { planSpend, type EconomyCtx } from './economy';
 import { spokenLanguage } from './languages';
 import { planRelease } from './standard';
-import { dragAlong, liftGrappled } from './maneuver';
+import { heldBy, dragAlong, liftGrappled } from './maneuver';
 import {
   carrierFor,
   announceCarriers,
@@ -296,7 +296,7 @@ import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSa
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { giveBardic } from './bardic';
 import { catchFall, mayCatch } from './featherfall';
-import { dropFallers, heightIsBorne, heldAloft, type Fallen } from './airfall';
+import { dropFallers, heightIsBorne, heldAloft, stepOff, type Fallen } from './airfall';
 import { markRecharge, spendResist } from './legendary';
 import { castReaction, reactionsFor } from './reactions';
 import {
@@ -1966,6 +1966,7 @@ function runAction(
       if (!msg.drag && points.length > 1) rooms.broadcastTokenPath(advId, moved, points, false);
       rooms.broadcastEntity(advId, 'token', moved);
       const crew = [t, ...ridersOn(carry, t)];
+      const held = adv.combat.active ? heldBy(carry, adv.combat, crew).map((x) => x.id) : [];
       carryAlong(carry, t, to, sc);
       // Gepackte Figuren ziehen mit (im Kampf), auch wenn der Packende nur mitreitet.
       const dragged = adv.combat.active ? dragAlong(ctx, adv.combat, crew, sc) : adv.combat;
@@ -1984,6 +1985,11 @@ function runAction(
       if (nextCombat && nextCombat !== adv.combat) commitCombat(nextCombat);
       // Wer sitzen bleibt, berührt den Boden nicht.
       if (lands) enterRegions(ctx, sc, moved, [origin, ...waypoints, to], pit);
+      // Vom Balkon gezerrt: Gepackte standen neben dem Packenden, also auf derselben Erhöhung.
+      for (const id of msg.drag ? [] : held) {
+        const now = scene(sc.id);
+        stepOff(passageCtx(ctx, now), now, id, origin);
+      }
       if (!plan || !counted) return;
       // Rückzug: keine Gelegenheitsangriffe bis Zugende.
       if (plan.combatant.disengage) return;
@@ -2051,6 +2057,8 @@ function runAction(
         // Sein Träger stand schon hier am Boden: derselbe Grund, kein neuer Sturz.
         const from = isAirborne(r) ? undefined : { x: r.x, y: r.y };
         if (!isAirborne(t)) touchDown(passageCtx(ctx, sc), sc, t, from);
+        // Neben dem Balkon abgestiegen.
+        else stepOff(passageCtx(ctx, sc), scene(sc.id), t.id, r);
       }
       return;
     }
