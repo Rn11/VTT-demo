@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import type { Wall } from '../walls';
+import { doorDcSchema, type Wall } from '../walls';
 import type { LightKind } from '../lights';
+import { LAYOUT_MAX_ITEMS, layoutItemSchema, type LayoutItem } from './items';
 
 /**
  * Bauplan einer Karte aus Kacheln (Map-Builder und Beispielkarten). Daraus entstehen Kartenbild
@@ -93,6 +94,13 @@ export interface LayoutDoor {
   x: number;
   y: number;
   d: 'h' | 'v';
+  /** Geheimtür: im Kartenbild Fels statt Durchgang. */
+  secret?: boolean;
+  locked?: boolean;
+  /** SG fürs Knacken, Aufbrechen und Finden (wie `Door`). */
+  pickDc?: number;
+  forceDc?: number;
+  findDc?: number;
 }
 
 export interface MapLayout {
@@ -103,6 +111,11 @@ export interface MapLayout {
   tiles: string;
   doors: LayoutDoor[];
   props: Prop[];
+  /**
+   * Fallen, Beute und Begegnungen, die beim Speichern in die Szene wandern. Danach gehören sie der
+   * Szene; der gespeicherte Bauplan enthält sie nicht mehr.
+   */
+  items?: LayoutItem[];
   /** Zufallssamen für Texturen (gleicher Samen = gleiches Bild). */
   seed: number;
 }
@@ -124,6 +137,11 @@ export const mapLayoutSchema = z
           x: z.number().int().min(0).max(LAYOUT_MAX),
           y: z.number().int().min(0).max(LAYOUT_MAX),
           d: z.enum(['h', 'v']),
+          secret: z.boolean().optional(),
+          locked: z.boolean().optional(),
+          pickDc: doorDcSchema.optional(),
+          forceDc: doorDcSchema.optional(),
+          findDc: doorDcSchema.optional(),
         }),
       )
       .max(LAYOUT_MAX_DOORS),
@@ -137,6 +155,7 @@ export const mapLayoutSchema = z
         }),
       )
       .max(LAYOUT_MAX_PROPS),
+    items: z.array(layoutItemSchema).max(LAYOUT_MAX_ITEMS).optional(),
     seed: z
       .number()
       .int()
@@ -144,7 +163,8 @@ export const mapLayoutSchema = z
       .max(2 ** 31),
   })
   .refine((l) => l.tiles.length === l.w * l.h, { message: 'tiles length' })
-  .refine((l) => l.doors.every((d) => d.x < l.w && d.y < l.h), { message: 'door outside' });
+  .refine((l) => l.doors.every((d) => d.x < l.w && d.y < l.h), { message: 'door outside' })
+  .refine((l) => (l.items ?? []).every((i) => i.x < l.w && i.y < l.h), { message: 'item outside' });
 
 /** Leerer Bauplan, ganz mit einer Bodenart gefüllt. */
 export function emptyLayout(w: number, h: number, fill: TileKind = 'rock', seed = 1): MapLayout {
@@ -191,6 +211,7 @@ export function resizeLayout(l: MapLayout, w: number, h: number, fill: TileKind)
     tiles: rows.join(''),
     doors: l.doors.filter((d) => d.x < w && d.y < h),
     props: l.props.filter((p) => p.x < w && p.y < h),
+    ...(l.items ? { items: l.items.filter((i) => i.x < w && i.y < h) } : {}),
   };
 }
 
@@ -230,14 +251,56 @@ export function layoutWalls(l: MapLayout): Wall[] {
   return out;
 }
 
-/** Türen als Strecken [x1, y1, x2, y2] in Kartenpixeln (mitten durchs Feld). */
+/** So tief und (zu jeder Seite) so breit wird vor einer Geheimtür nach dem Raum gesucht. */
+const ROOM_PROBE = 3;
+
+/** Begehbare Felder vor der Tür in Richtung `dir` (-1 = oben/links, 1 = unten/rechts). */
+function openBeyond(l: MapLayout, d: LayoutDoor, dir: -1 | 1): number {
+  let n = 0;
+  for (let deep = 1; deep <= ROOM_PROBE; deep++)
+    for (let side = -ROOM_PROBE; side <= ROOM_PROBE; side++) {
+      const [x, y] = d.d === 'h' ? [d.x + side, d.y + dir * deep] : [d.x + dir * deep, d.y + side];
+      const k = tileAt(l, x, y);
+      if (k && !isSolid(k)) n++;
+    }
+  return n;
+}
+
+/**
+ * Lage der Tür im Feld (0–1): gewöhnlich in der Mitte. Geheimtüren schließen bündig mit dem Raum
+ * ab (der offeneren Seite), sonst verriete sie eine Nische in der Wand.
+ */
+export function doorDepth(l: MapLayout, d: LayoutDoor): number {
+  if (!d.secret) return 0.5;
+  return openBeyond(l, d, -1) >= openBeyond(l, d, 1) ? 0 : 1;
+}
+
+/** Türen als Strecken [x1, y1, x2, y2] in Kartenpixeln (quer durchs Feld). */
 export function layoutDoorSegments(l: MapLayout): [number, number, number, number][] {
   const S = LAYOUT_CELL;
-  return l.doors.map((d) =>
-    d.d === 'h'
-      ? [d.x * S, (d.y + 0.5) * S, (d.x + 1) * S, (d.y + 0.5) * S]
-      : [(d.x + 0.5) * S, d.y * S, (d.x + 0.5) * S, (d.y + 1) * S],
-  );
+  return l.doors.map((d) => {
+    const at = doorDepth(l, d);
+    return d.d === 'h'
+      ? [d.x * S, (d.y + at) * S, (d.x + 1) * S, (d.y + at) * S]
+      : [(d.x + at) * S, d.y * S, (d.x + at) * S, (d.y + 1) * S];
+  });
+}
+
+/** Bauplan, wie ihn das Kartenbild zeigt: Geheimtüren als Fels bzw. Mauer wie nebenan. */
+export function disguiseSecrets(l: MapLayout): MapLayout {
+  const secrets = l.doors.filter((d) => d.secret);
+  if (secrets.length === 0) return l;
+  const beside = (d: LayoutDoor): TileKind => {
+    const k = d.d === 'h' ? tileAt(l, d.x - 1, d.y) : tileAt(l, d.x, d.y - 1);
+    return k && isSolid(k) ? k : 'rock';
+  };
+  return {
+    ...withTiles(
+      l,
+      secrets.map((d) => [d.x, d.y, beside(d)] as const),
+    ),
+    doors: l.doors.filter((d) => !d.secret),
+  };
 }
 
 /** Einrichtung, die leuchtet. */

@@ -43,3 +43,47 @@ test('SL baut eine Karte aus einer Vorlage und speichert sie als Szene', async (
     page.getByRole('button', { name: /„Meine Taverne“ weiter bearbeiten/ }),
   ).toBeVisible();
 });
+
+test('SL würfelt ein Verlies, überarbeitet den Inhalt und findet ihn in der Szene', async ({
+  page,
+}) => {
+  const api = page.request;
+  expect(await loginGm(page.context())).toBe(true);
+  const adv = (await (await api.post('/api/adventures', { data: { name: 'Verlies' } })).json())
+    .adventure as { id: string };
+
+  await page.goto(`/a/${adv.id}`);
+  await page.getByRole('tab', { name: /Szene/ }).click();
+  await page.getByRole('button', { name: /Karten-Baukasten/ }).click();
+  const builder = page.getByRole('dialog', { name: 'Karten-Baukasten' });
+  const options = builder.getByRole('region', { name: 'Zufallsverlies mit Inhalt' });
+  await options.getByLabel('Größe').selectOption('small');
+  await options.getByLabel('Räume').fill('4');
+  await options.getByLabel('Stufe').fill('3');
+  await options.getByRole('button', { name: /Verlies würfeln/ }).click();
+
+  const markers = builder.getByTestId('builder-marker');
+  await expect(markers.first()).toBeVisible();
+  await builder.getByRole('button', { name: /Neu würfeln/ }).click();
+  const count = await markers.count();
+
+  // Endgegner umbenennen, eine Falle entfernen.
+  await builder.getByRole('button', { name: /Endgegner/ }).click();
+  await builder.getByLabel('Name des Inhalts').fill('Der Wächter');
+  await expect(builder.getByLabel('Name des Inhalts')).toHaveValue('Der Wächter');
+  await builder
+    .getByRole('button', { name: /Fallgrube|Pfeilfalle|Pendelklinge|Feuerstoß|Giftgas|Blitzrune/ })
+    .first()
+    .click();
+  await builder.getByTestId('builder-item').getByRole('button', { name: 'Löschen' }).click();
+  await expect(markers).toHaveCount(count - 1);
+
+  await builder.getByRole('button', { name: 'Als neue Szene speichern' }).click();
+  await expect(builder).toBeHidden({ timeout: 20_000 });
+  await page.getByRole('tab', { name: /Kampf/ }).click();
+  await expect(page.getByLabel('Name der Begegnung').first()).toBeVisible();
+  const names = await page
+    .getByLabel('Name der Begegnung')
+    .evaluateAll((list) => list.map((el) => (el as HTMLInputElement).value));
+  expect(names).toContain('Der Wächter');
+});

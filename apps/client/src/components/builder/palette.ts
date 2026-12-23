@@ -1,4 +1,4 @@
-import type { PropKind, TileKind } from '@vtt/shared/mapgen';
+import type { DoorStyle, LayoutItem, PropKind, TileKind } from '@vtt/shared/mapgen';
 import type { TextKey } from '../../i18n';
 
 /** Grundfarbe je Bodenart (Farbfelder in der Palette, Vorschaubilder der Vorlagen). */
@@ -68,7 +68,27 @@ export const PROP_LABEL: Record<PropKind, TextKey> = {
   crystals: 'propCrystals',
 };
 
-export type BuilderTool = 'paint' | 'rect' | 'room' | 'fill' | 'door' | 'prop' | 'erase';
+export type BuilderTool =
+  'paint' | 'rect' | 'room' | 'fill' | 'door' | 'prop' | 'content' | 'erase';
+
+export const DOOR_LABEL: Record<DoorStyle, TextKey> = {
+  plain: 'builderDoorPlain',
+  locked: 'builderDoorLocked',
+  secret: 'builderDoorSecret',
+};
+export const DOOR_COLOR: Record<DoorStyle, string> = {
+  plain: '#a8692c',
+  locked: '#c0392b',
+  secret: '#7d5fb2',
+};
+
+type ItemKind = LayoutItem['kind'];
+export const ITEM_ICON: Record<ItemKind, string> = { trap: '⚠️', loot: '💰', encounter: '⚔️' };
+export const ITEM_LABEL: Record<ItemKind, TextKey> = {
+  trap: 'regionTrap',
+  loot: 'lootDefaultName',
+  encounter: 'builderEncounter',
+};
 
 export const TOOLS: readonly { id: BuilderTool; label: TextKey; icon: string; key: string }[] = [
   { id: 'paint', label: 'toolPaint', icon: '🖌', key: 'b' },
@@ -77,5 +97,6 @@ export const TOOLS: readonly { id: BuilderTool; label: TextKey; icon: string; ke
   { id: 'fill', label: 'toolFill', icon: '🪣', key: 'f' },
   { id: 'door', label: 'toolDoor', icon: '🚪', key: 'd' },
   { id: 'prop', label: 'toolProp', icon: '🪑', key: 'o' },
+  { id: 'content', label: 'toolContent', icon: '💰', key: 'i' },
   { id: 'erase', label: 'toolErase', icon: '⌫', key: 'e' },
 ];

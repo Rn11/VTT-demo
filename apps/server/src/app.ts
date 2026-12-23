@@ -65,6 +65,7 @@ import {
   toAdventureRow,
   toAssetRow,
   toCharacter,
+  toEncounter,
   toScene,
   toToken,
   toMessage,
@@ -738,7 +739,7 @@ export async function buildApp(config: Config) {
     sceneId: z.string().max(64).optional(),
   });
 
-  /** Bauplan → Kartenbild + Wände + Türen; neue Szene oder bestehende ersetzen. */
+  /** Bauplan → Kartenbild, Wände, Türen und Inhalt; neue Szene oder bestehende ersetzen. */
   app.post('/api/adventures/:id/maps', async (req) => {
     const { id } = parse(idParam, req.params);
     const adv = ledAdventure(req, id);
@@ -747,9 +748,12 @@ export async function buildApp(config: Config) {
     if (body.sceneId && !getOne(db, 'scenes', toScene, body.sceneId, id))
       fail(404, 'notFound', { what: 'scene' });
     const built = await buildScene(db, config.dataDir, id, body);
-    rooms.broadcastCreated(id, 'asset', publicAsset(built.asset));
+    for (const row of [...built.portraits, built.asset])
+      rooms.broadcastCreated(id, 'asset', publicAsset(row));
     const scene = getOne(db, 'scenes', toScene, built.sceneId, id)!;
     rooms.broadcastEntity(id, 'scene', scene);
+    for (const e of built.encounterIds)
+      rooms.broadcastCreated(id, 'encounter', getOne(db, 'encounters', toEncounter, e, id)!);
     if (!adv.activeSceneId) {
       db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(scene.id, id);
       for (const c of rooms.connections(id)) rooms.sendSnapshot(c);
