@@ -73,6 +73,8 @@ export interface AttackDuel {
   system: PercentSystem;
   /** Wartet auf die Verteidigung. */
   open?: true;
+  /** Bogen des Angegriffenen, solange offen (Spieler kennen die Verknüpfung der Figur nicht). */
+  defender?: string;
   /** Verteidigung ohne eigenen Nahkampfangriff: nur Ausweichen. */
   melee: boolean;
   /** Nötiger Erfolgsgrad (Entfernung). */
@@ -85,6 +87,8 @@ export interface AttackDuel {
   /** Call of Cthulhu: Extremerfolg mit höchstem Schaden. */
   extreme?: true;
   lethality?: LethalityResult;
+  /** Spieler, dem das Ziel gehört (nur Server): Er sieht den Angriff auch im Dunkeln. */
+  owner?: string;
   /** Angaben zum Auflösen (nur Server). */
   pending?: { as: string; label: string; tens: number };
   /** Angreifer bzw. Verteidiger führt die SL: Spieler sehen Ergebnis statt Werten. */

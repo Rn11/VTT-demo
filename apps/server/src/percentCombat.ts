@@ -40,7 +40,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
-import { HELPLESS, attacker, distance, playerSide, targetCovers } from './attack';
+import { HELPLESS, attacker, distance, targetCovers } from './attack';
 import type { Db } from './db';
 import { nameFor } from './knowledge';
 import { rolledInDuel, sheetOf } from './percent';
@@ -213,18 +213,18 @@ const targetEntry = (a: Attack, t: Token, outcome: AttackTarget['outcome']): Att
   ...(a.secret(t) ? { secret: true } : {}),
 });
 
-const owned = (ctx: DuelCtx, t: Token | undefined, sheet?: Character): boolean =>
-  t ? playerSide(ctx, t) : !!sheet?.ownerPlayerId;
-
 function duelBase(ctx: DuelCtx, a: Attack): AttackDuel {
   const { need, reasons } = a.situation;
+  const sheet = fighter(ctx, a.target.id)?.sheet;
+  const owner = a.target.ownerPlayerId ?? sheet?.ownerPlayerId;
   return {
     system: a.system,
     melee: a.weapon.attack.melee,
     ...(need ? { need } : {}),
     ...(reasons.length ? { reasons } : {}),
     ...(a.sheet.ownerPlayerId ? {} : { gmAttacker: true as const }),
-    ...(owned(ctx, a.target) ? {} : { gmDefender: true as const }),
+    ...(sheet?.ownerPlayerId ? {} : { gmDefender: true as const }),
+    ...(owner ? { owner } : {}),
   };
 }
 
@@ -296,15 +296,20 @@ export function declareAttack(ctx: DuelCtx, msg: Msg<'percent.attack'>): void {
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;
   const a: Attack = { ...planAttack(ctx, msg, scene), name, hidden: Boolean(msg.hidden) };
-  ctx.pay(a.as, 'attack', a.weapon.use);
-  ctx.reveal(a.as);
-  if (!a.weapon.attack.melee || helpless(a.target) || !fighter(ctx, a.target.id)) {
-    resolve(ctx, a, 'none');
+  const spend = () => {
+    ctx.pay(a.as, 'attack', a.weapon.use);
+    ctx.reveal(a.as);
+  };
+  const defender = fighter(ctx, a.target.id)?.sheet.id;
+  if (!a.weapon.attack.melee || helpless(a.target) || !defender) {
+    resolve(ctx, a, 'none', spend);
     return;
   }
+  spend();
   const duel: AttackDuel = {
     ...duelBase(ctx, a),
     open: true,
+    defender,
     pending: { as: a.as, label: a.label, tens: a.situation.steps },
   };
   postAttack(
@@ -359,12 +364,14 @@ export function defendAttack(ctx: DuelCtx, msg: Msg<'percent.defend'>): void {
   const defender = me && !helpless(target) ? me : null;
   const fightWith =
     defender && msg.choice === 'fight' ? counterWeapon(defender, msg.label) : undefined;
-  // Ansage schließen, bevor gewürfelt wird: Ein zweiter Klick findet nichts Offenes mehr.
-  const { open: _open, pending: _pending, ...closed } = duel;
+  // Ansage schließen: Ein zweiter Klick findet nichts Offenes mehr.
+  const { open: _open, pending: _pending, defender: _defender, ...closed } = duel;
   const attack = { ...m.attack, duel: closed };
-  ctx.db.prepare('UPDATE messages SET attack = ? WHERE id = ?').run(JSON.stringify(attack), m.id);
-  ctx.rooms.broadcastMessage(ctx.advId, { ...m, attack });
-  resolve(ctx, a, defender ? msg.choice : 'none', fightWith);
+  const close = () => {
+    ctx.db.prepare('UPDATE messages SET attack = ? WHERE id = ?').run(JSON.stringify(attack), m.id);
+    ctx.rooms.broadcastMessage(ctx.advId, { ...m, attack });
+  };
+  resolve(ctx, a, defender ? msg.choice : 'none', close, fightWith);
 }
 
 function counterWeapon(
@@ -400,8 +407,17 @@ function rollDefense(
   };
 }
 
-/** Beide Seiten würfeln, vergleichen, Schaden bestimmen und ins Protokoll schreiben. */
-function resolve(ctx: DuelCtx, a: Attack, choice: DefenseChoice, counterWith?: Weapon): void {
+/**
+ * Beide Seiten würfeln, vergleichen, Schaden bestimmen und ins Protokoll schreiben. `commit` bezahlt
+ * bzw. schließt die Ansage erst, wenn alles gewürfelt ist: Ein Fehler lässt nichts Halbes zurück.
+ */
+function resolve(
+  ctx: DuelCtx,
+  a: Attack,
+  choice: DefenseChoice,
+  commit: () => void,
+  counterWith?: Weapon,
+): void {
   const combat = ctx.combat();
   const place = combat.active ? combatantOf(combat, a.target) : undefined;
   const { melee, value, skill } = a.weapon.attack;
@@ -452,6 +468,7 @@ function resolve(ctx: DuelCtx, a: Attack, choice: DefenseChoice, counterWith?: W
     ...(hit?.extreme ? { extreme: true } : {}),
     ...(hit?.lethality ? { lethality: hit.lethality } : {}),
   };
+  commit();
   const sent = postAttack(
     ctx,
     a,
@@ -473,5 +490,5 @@ function resolve(ctx: DuelCtx, a: Attack, choice: DefenseChoice, counterWith?: W
 function counterEntry(a: Attack, armor: { armor?: number }): AttackTarget {
   const [figure] = a.from;
   if (figure) return { ...targetEntry(a, figure, 'hit'), ...armor };
-  return { tokenId: a.sheet.id, name: a.sheet.name, ac: null, outcome: 'hit', ...armor };
+  return { tokenId: '', name: a.sheet.name, ac: null, outcome: 'hit', ...armor };
 }

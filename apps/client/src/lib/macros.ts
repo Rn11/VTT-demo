@@ -44,7 +44,7 @@ function ownSheet(s: GameState, id: string): Character | undefined {
 }
 
 /** Bogen eines verborgenen Monsters (SL)? Dann würfelt ein Makro verdeckt, wie im Monsterzug. */
-function isSecretSheet(s: GameState, c: Character): boolean {
+export function isSecretSheet(s: GameState, c: Character): boolean {
   if (s.me?.role !== 'gm' || c.ownerPlayerId) return false;
   return (
     s.combat.combatants.some((x) => x.characterId === c.id && x.hidden) ||

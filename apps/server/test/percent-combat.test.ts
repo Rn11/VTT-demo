@@ -224,12 +224,14 @@ describe('Sichtbarkeit', () => {
     const { a, g, ivy, npc, attack, defend } = await setup();
     const said = await attack(a, ivy.id, npc.token);
     expect(JSON.stringify(said.alex)).not.toContain('pending');
+    expect(last(said.alex).attack?.duel).not.toHaveProperty('defender');
     const done = await defend(g, last(said.gm), 'dodge', [20, 30, 3]);
     const seen = last(done.alex);
     expect(seen.attack?.duel?.defense).toMatchObject({ level: 1, roll: null, target: null });
     expect(seen.attack?.targets[0]).not.toHaveProperty('armor');
 
     const back = await attack(g, npc.id, ivy.token);
+    expect(last(back.alex).attack?.duel?.defender).toBe(ivy.id);
     const hit = last((await defend(a, last(back.gm), 'none', [20, 3])).alex);
     expect(hit.target).toBeNull();
     expect(last(done.gm).attack?.duel?.defense?.target).toBe(33);
@@ -247,6 +249,20 @@ describe('Sichtbarkeit', () => {
     expect(seen.attack?.duel).not.toHaveProperty('extreme');
     expect(JSON.stringify(shot.bea)).not.toContain('Kultist');
   });
+});
+
+it('verdeckt stehende Spielerfigur: Besitzer kann sich wehren, andere erfahren nichts', async () => {
+  const { a, b, g, ivy, npc, attack, defend, run } = await setup();
+  await run(g, { type: 'token.update', id: ivy.token, hidden: true });
+  const said = await attack(g, npc.id, ivy.token);
+  expect(last(said.alex).attack).toMatchObject({
+    targets: [{ tokenId: ivy.token }],
+    duel: { open: true, defender: ivy.id },
+  });
+  expect(last(said.alex).attack?.duel).not.toHaveProperty('owner');
+  expect(last(said.bea).attack).toMatchObject({ targets: [] });
+  expect(errors((await defend(b, last(said.gm), 'dodge')).bea)).toEqual(['forbidden']);
+  expect(errors((await defend(a, last(said.gm), 'dodge')).alex)).toEqual([]);
 });
 
 describe('Wunden', () => {
@@ -277,6 +293,17 @@ describe('Wunden', () => {
     dice.push(95);
     await run(g, { type: 'combat.next' });
     expect(sheet(ivy.id).conditions).toContain('dead');
+  });
+
+  it('im Sterben, aber von Hand geheilt: kein Todeswurf', async () => {
+    const { g, ivy, run, sheet } = await setup();
+    await run(g, { type: 'combat.add', entries: [{ ...entry(ivy), initiative: 60 }] });
+    await run(g, { type: 'combat.start' });
+    await run(g, hurt(ivy.token, -10));
+    await run(g, { type: 'character.update', id: ivy.id, values: { hp: 3 } });
+    const seen = await run(g, { type: 'combat.next' });
+    expect(messages(seen.gm).some((m) => m.i18n?.key === 'logConDying')).toBe(false);
+    expect(sheet(ivy.id).values['dying']).toBe(false);
   });
 
   it('NSC: Meldungen liest nur die SL', async () => {

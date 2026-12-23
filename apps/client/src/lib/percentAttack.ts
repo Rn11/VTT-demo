@@ -13,6 +13,16 @@ import { useGame, type GameState } from './store';
 
 /** Prozentangriffe (Call of Cthulhu, Delta Green): ansagen und verteidigen. */
 
+/** Umstände gelten für einen Angriff; lehnt der Server ihn ab, bleiben sie für den nächsten Versuch. */
+function resetWhenAccepted(before: GameState): void {
+  const off = useGame.subscribe((s) => {
+    const accepted = s.messages !== before.messages && !!s.messages.at(-1)?.attack?.duel;
+    if (!accepted && s.errors === before.errors) return;
+    off();
+    if (accepted) useGame.setState({ attackSteps: 0 });
+  });
+}
+
 /**
  * Angriff `q` des Bogens `sheetId`: mit genau einem Ziel als Kampfhandlung, ohne Ziel als
  * einfache Probe gegen die Fertigkeit.
@@ -45,8 +55,7 @@ export function rollPercentAttack(q: QuickRoll, sheetId: string, hidden: boolean
     ...(attackSteps ? { tens: attackSteps } : {}),
     ...(attackCover !== 'auto' ? { cover: attackCover } : {}),
   });
-  // Umstände gelten für einen Angriff.
-  if (sent) useGame.setState({ attackSteps: 0 });
+  if (sent && attackSteps) resetWhenAccepted(s);
   return sent;
 }
 
@@ -54,7 +63,7 @@ export function rollPercentAttack(q: QuickRoll, sheetId: string, hidden: boolean
 export function defending(s: GameState, m: Message): { sheet: Character | null } | null {
   const target = m.attack?.duel?.open ? s.tokens[m.attack.targets[0]?.tokenId ?? ''] : undefined;
   if (!target || !s.me || watching(s.me)) return null;
-  const sheet = (target.characterId && s.characters[target.characterId]) || null;
+  const sheet = s.characters[m.attack?.duel?.defender ?? ''] ?? null;
   if (s.me.role === 'gm') return { sheet };
   const me = actorId(s.me);
   return me && (target.ownerPlayerId === me || sheet?.ownerPlayerId === me) ? { sheet } : null;

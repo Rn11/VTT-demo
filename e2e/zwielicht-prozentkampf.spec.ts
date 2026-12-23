@@ -115,7 +115,8 @@ test('Angriff, Ausweichen und Zurückschlagen', async ({ browser, baseURL }) => 
     { type: 'percent.attack', as: thug.id, label: 'Messer', targetId: ivy.token },
     (m) => m.type === 'message',
   );
-  await expect(player.getByTestId('alerts')).toContainText('Ausweichen oder zurückschlagen?');
+  await expect(player.getByTestId('alerts')).toContainText('verteidigen!');
+  await expect(player.getByTestId('duel-fight')).toContainText('Zurückschlagen: Messer');
   await player.getByTestId('duel-fight').scrollIntoViewIfNeeded();
   await shot(player, 'zurueck');
   await player.getByTestId('duel-fight').click();

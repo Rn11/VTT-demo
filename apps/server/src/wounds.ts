@@ -133,6 +133,11 @@ export function rollDying(ctx: ConditionCtx, combat: Combat, rng: Rng): void {
   for (const id of ids) {
     const c = load(ctx, id);
     if (c?.templateId !== 'coc7' || c.values[DYING] !== true) continue;
+    // Von Hand geheilt (Bogen, Figur): kein Todeswurf mehr.
+    if ((sheetNumber(c.values['hp']) ?? 0) > 0) {
+      writeValues(ctx, id, { [DYING]: false });
+      continue;
+    }
     if (conCheck(ctx, c, rng, { key: 'logConDying', label: 'Im Sterben: durchhalten' })) continue;
     writeValues(ctx, id, { [DYING]: false });
     setSheetCondition(ctx, id, 'dead', true);

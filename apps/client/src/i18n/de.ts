@@ -1049,7 +1049,7 @@ export const de = {
   tensNone: 'ohne',
   tensBonus: '{n} Bonus',
   tensPenalty: '{n} Strafe',
-  alertDefend: 'Angriff: {name}. Ausweichen oder zurückschlagen?',
+  alertDefend: 'Angriff ({name}): verteidigen!',
   outcomeCritical: 'Kritischer Erfolg',
   percentOneTarget: 'Bitte genau ein Ziel auswählen.',
   percentAttackHint:

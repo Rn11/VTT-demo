@@ -58,7 +58,11 @@ export const percentAttackSchema = z.object({
   /** Reichweiten in Metern (normal, schwierig, extrem) bzw. nur die Grundreichweite. */
   range: z.array(z.number().min(0).max(10_000)).min(1).max(3).optional(),
   /** Waffenwürfel ohne Schadensbonus. */
-  dice: z.string().max(200).optional(),
+  dice: z
+    .string()
+    .max(200)
+    .refine((x) => termsOf(x).length > 0)
+    .optional(),
 });
 export type PercentAttack = z.infer<typeof percentAttackSchema>;
 
@@ -157,6 +161,7 @@ export function percentWeaponAttack(
 ): { attack: PercentAttack; damage: string } | null {
   const w = percentWeaponOf(c.templateId, it);
   if (!w || (!w.lethality && !termsOf(it.roll).length)) return null;
+  const dice = termsOf(it.roll).length ? it.roll : '';
   const melee = isMeleeSkill(w.skill);
   const range = melee ? undefined : percentRange(it.note);
   return {
@@ -164,12 +169,12 @@ export function percentWeaponAttack(
       value: percentSkill(c, w.skill),
       melee,
       skill: w.skill,
-      ...(it.roll ? { dice: it.roll } : {}),
+      ...(dice ? { dice } : {}),
       ...(w.impale ? { impale: true } : {}),
       ...(w.lethality ? { lethality: w.lethality } : {}),
       ...(range ? { range } : {}),
     },
-    damage: it.roll ? `${it.roll}${w.bonus ? damageBonus(c) : ''}` : '',
+    damage: dice ? `${dice}${w.bonus ? damageBonus(c) : ''}` : '',
   };
 }
 

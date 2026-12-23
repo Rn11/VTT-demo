@@ -15,11 +15,13 @@ import {
   type SheetItem,
 } from '@vtt/shared';
 import { attackTargets, targetNames } from '../lib/attack';
+import { isSecretSheet } from '../lib/macros';
 import { rollPercentAttack } from '../lib/percentAttack';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { lang, t } from '../i18n';
 import { NumField } from './NumField';
+import { PercentSituation } from './PercentSituation';
 
 const LETHALITY_MAX = 99;
 
@@ -39,6 +41,7 @@ function WeaponOptions({
     <label className="check small" title={t(key === 'bonus' ? 'pwBonusHint' : 'pwImpaleHint')}>
       <input
         type="checkbox"
+        aria-label={`${t(key === 'bonus' ? 'pwBonus' : 'pwImpale')}: ${name}`}
         checked={weapon[key] ?? false}
         onChange={(e) => onChange({ ...weapon, [key]: e.target.checked || undefined })}
       />{' '}
@@ -92,7 +95,7 @@ export function PercentWeapon({
     onChange({
       ...(weapon ?? {}),
       skill: found.data,
-      bonus: isMeleeSkill(found.data) ? (weapon?.bonus ?? true) : undefined,
+      bonus: isMeleeSkill(found.data) ? (weapon?.bonus ?? !/[+-]/.test(it.roll)) : undefined,
     });
   };
   const usable = canUse(c, it);
@@ -101,7 +104,7 @@ export function PercentWeapon({
     rollPercentAttack(
       { label: it.name, expression: 'd100', percent: a.attack, use: itemUse(c, it) ?? undefined },
       c.id,
-      false,
+      isSecretSheet(useGame.getState(), c),
     );
   };
   return (
@@ -150,6 +153,7 @@ export function PercentWeapon({
               {targets > 0 && ' 🎯'}
             </button>
           )}
+          {editable && mayRoll && targets > 0 && <PercentSituation system={system} />}
         </>
       )}
     </div>

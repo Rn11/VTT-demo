@@ -1041,7 +1041,7 @@ export const en: Dict = {
   tensNone: 'none',
   tensBonus: '{n} bonus',
   tensPenalty: '{n} penalty',
-  alertDefend: 'Attack: {name}. Dodge or fight back?',
+  alertDefend: 'Attack ({name}): defend!',
   outcomeCritical: 'Critical success',
   percentOneTarget: 'Please select exactly one target.',
   percentAttackHint: 'Attack with d100 on {names}. In melee the target picks a defense first.',

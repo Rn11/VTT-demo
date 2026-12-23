@@ -27,6 +27,7 @@ const item = (x: Partial<SheetItem>): SheetItem => ({
   note: '',
   roll: '',
   uses: null,
+  usesMax: null,
   ...x,
 });
 const sheet = (templateId: string, values: Character['values'], items: SheetItem[] = []) => ({
