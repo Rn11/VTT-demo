@@ -27,6 +27,7 @@ import { startConcentration } from './concentration';
 import type { ConditionCtx } from './conditions';
 import { linkedTokens } from './hplink';
 import { getOne, toCharacter, toToken } from './repo';
+import { buffTargets } from './save';
 import { planLight } from './torches';
 import type { Viewer } from './visibility';
 
@@ -54,6 +55,8 @@ export interface CastNote {
   item: string;
   as: string;
   targetId?: string;
+  /** Verdeckt gezaubert: auch die Wirkung nach dem Wiederwurf bleibt verdeckt. */
+  hidden?: true;
 }
 
 type CheckMessage = Extract<ClientMessage, { type: 'spell.check' }>;
@@ -72,6 +75,8 @@ function planShine(ctx: CastCtx, c: Character, it: SheetItem, note: CastNote): (
   const own = linkedTokens(ctx.db, ctx.advId, c.id).find((t) => t.sceneId === ctx.activeSceneId);
   const target = note.targetId ?? own?.id;
   if (!target) return () => undefined;
+  // Gewähltes Ziel: Spieler nur, was sie sehen (sonst gilt es als nicht vorhanden).
+  if (note.targetId) buffTargets(ctx, [target]);
   // Neues Licht öffnet neue Sicht, das ruht wie beim Anzünden einer Fackel.
   if (ctx.paused && ctx.viewer.role !== 'gm') throw new ActionError('gamePaused');
   return planLight(ctx, light, note.as, target);
@@ -141,6 +146,7 @@ export function castSpellCheck(ctx: CastCtx, msg: CheckMessage): void {
     item: it.name,
     as: msg.as,
     ...(msg.targetId ? { targetId: msg.targetId } : {}),
+    ...(msg.hidden ? { hidden: true } : {}),
   };
   const mode: Advantage = msg.advantage ?? 'normal';
   const roll = rollDice(sdCastExpression(c, mode), ctx.rng);
@@ -189,5 +195,5 @@ export function recast(
   const it = c?.items.find((x) => x.name === note.item && x.lost && (x.level ?? 0) >= 1);
   // Seither gerastet, von Hand freigegeben oder gelöscht: nichts mehr zu retten.
   if (!c || !it) throw new ActionError('rerollGone');
-  return settle(ctx, c, it, note, roll, false);
+  return settle(ctx, c, it, note, roll, note.hidden === true);
 }

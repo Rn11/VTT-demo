@@ -205,6 +205,38 @@ describe('Shadowdark: Zauberprobe', () => {
   });
 });
 
+describe('Shadowdark: Zauberprobe, Geheimes', () => {
+  it('Licht trifft nur sichtbare Figuren', async () => {
+    const t = await setup();
+    await t.run(t.g, { type: 'token.update', id: t.npc.token, hidden: true });
+    dice.push(15);
+    const r = await t.cast(t.a, t.ada.id, 'Licht', { targetId: t.npc.token });
+    expect(errors(r.alex)).toEqual(['notFound']);
+    expect(t.lost(t.ada.id, 'Licht')).toBeUndefined();
+  });
+
+  it('verdeckt gezaubert bleibt auch nach der Glücksmarke verdeckt', async () => {
+    const t = await setup();
+    await t.run(t.g, {
+      type: 'character.update',
+      id: t.ada.id,
+      values: { ...t.sheet(t.ada.id).values, luck: true },
+    });
+    dice.push(3);
+    const failed = messages((await t.cast(t.a, t.ada.id, 'Frostpfeil', { hidden: true })).alex)[0]!;
+    dice.push(15, 4);
+    const again = await t.run(t.a, {
+      type: 'luck.spend',
+      messageId: failed.id,
+      characterId: t.ada.id,
+    });
+    expect(messages(again.gm).some((m) => m.roll?.total === 4 && m.text === 'Frostpfeil')).toBe(
+      true,
+    );
+    expect(messages(again.bea).filter((m) => m.text.includes('Frostpfeil'))).toEqual([]);
+  });
+});
+
 describe('Shadowdark: Sterbeuhr', () => {
   it('fällt, würfelt die Uhr, läuft ab und stirbt', async () => {
     const t = await setup();
@@ -249,6 +281,59 @@ describe('Shadowdark: Sterbeuhr', () => {
     await t.run(t.g, { type: 'hp.undo', messageId: hit.id });
     expect(t.token(t.ada.token)).toMatchObject({ hp: 5, conditions: [] });
     expect(t.sheet(t.ada.id).values['deathTimer'] ?? '').toBe('');
+  });
+
+  it('Rücknahme: stabil bleibt stabil, nach dem Tod wieder lebendig', async () => {
+    const t = await setup();
+    const undo = (list: ServerMessage[]) =>
+      t.run(t.g, { type: 'hp.undo', messageId: messages(list).find((m) => m.hp)!.id });
+    const fall = await t.hit(t.ada.token, -5);
+    dice.push(12);
+    await t.run(t.b, { type: 'death.stabilize', as: t.bo.id, targetId: t.ada.token });
+    await undo((await t.hit(t.ada.token, 3)).gm);
+    expect(t.token(t.ada.token)).toMatchObject({ hp: 0, conditions: ['unconscious'] });
+    await undo(fall.gm);
+
+    const deadly = await t.hit(t.ada.token, -5);
+    dice.push(1, 5, 5, 5);
+    for (let i = 0; i < 4; i++) await t.run(t.a, { type: 'death.save', as: t.ada.id });
+    expect(t.sheet(t.ada.id).conditions).toContain('dead');
+    await undo(deadly.gm);
+    expect(t.token(t.ada.token)).toMatchObject({ hp: 5, conditions: [] });
+  });
+
+  it('Verborgene Sterbende verraten sich nicht', async () => {
+    const t = await setup();
+    await t.hit(t.ada.token, -5);
+    const scene = t.token(t.ada.token).sceneId;
+    await t.run(t.g, { type: 'fog.update', sceneId: scene, enabled: true });
+    const aid = await t.run(t.b, {
+      type: 'death.stabilize',
+      as: t.bo.id,
+      targetId: t.npc.token,
+    });
+    expect(errors(aid.bea)).toEqual(['notFound']);
+  });
+
+  it('NSC mit laufender Uhr werden im Kampf nicht übersprungen', async () => {
+    const t = await setup();
+    await t.run(t.g, {
+      type: 'combat.add',
+      entries: [t.bo, t.npc].map((x) => ({
+        name: 'X',
+        tokenId: x.token,
+        characterId: x.id,
+        hidden: false,
+      })),
+    });
+    await t.run(t.g, { type: 'combat.start' });
+    await t.hit(t.npc.token, -5);
+    await t.run(t.g, { type: 'token.update', id: t.npc.token, conditions: ['dying'] });
+    dice.push(3);
+    const first = await t.run(t.g, { type: 'combat.next' });
+    const second = await t.run(t.g, { type: 'combat.next' });
+    expect([...keys(first.gm), ...keys(second.gm)]).toContain('sdDeathTimer');
+    expect([...keys(first.bea), ...keys(second.bea)]).not.toContain('sdDeathTimer');
   });
 
   it('im Kampf läuft sie am Zugende', async () => {

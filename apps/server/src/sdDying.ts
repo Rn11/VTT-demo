@@ -28,6 +28,7 @@ import { setSheetCondition, type ConditionCtx } from './conditions';
 import { linkedTokens, sheetNumber, syncTokensFromSheet } from './hplink';
 import { nameFor } from './knowledge';
 import { getOne, toCharacter, toScene, toToken } from './repo';
+import { buffTargets } from './save';
 import type { Viewer } from './visibility';
 
 /**
@@ -132,10 +133,21 @@ export function sdAfterHp(
 }
 
 /** Zurückgenommener Schaden: Zustände stimmen meist schon; die Uhr lief seither womöglich weiter. */
-export function sdAfterUndo(ctx: ConditionCtx, c: Character, before: number): void {
+export function sdAfterUndo(
+  ctx: ConditionCtx,
+  c: Character,
+  before: number,
+  /** Genau der alte Stand: Zustände sind schon wie vorher (auch stabil bei 0 TP). */
+  exact: boolean,
+): void {
   if (c.templateId !== SYSTEM) return;
   const up = (sheetNumber(c.values['hp']) ?? 0) > 0;
-  if (up === sdDying(c)) sdAfterHp(ctx, c.id, before, 0);
+  if (!up && exact) return;
+  // Seit dem zurückgenommenen Treffer gestorben.
+  if (up && before <= 0 && c.conditions.includes('dead')) {
+    setSheetCondition(ctx, c.id, 'dead', false);
+    stopDying(ctx, c.id, true);
+  } else if (up === sdDying(c)) sdAfterHp(ctx, c.id, before, 0);
   else if (up && deathTimer(c) !== null) writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: '' });
 }
 
@@ -199,6 +211,7 @@ export function passDyingRound(ctx: ConditionCtx, c: Character, combat: Combat, 
 
 export interface AidCtx extends Omit<ConditionCtx, 'post'> {
   viewer: Viewer;
+  activeSceneId: string | null;
   rng: Rng;
   post: (m: NewMessage) => Message;
   planAction: (as: string) => () => void;
@@ -238,10 +251,10 @@ export function stabilize(
     getOne(ctx.db, 'tokens', toToken, msg.as, ctx.advId)?.characterId ?? msg.as,
   );
   if (!helper) throw new ActionError('notFound', { what: 'character' });
+  // Verborgenes, Nebel, andere Szene: gilt für Spieler als nicht vorhanden.
+  buffTargets(ctx, [msg.targetId]);
   const target = getOne(ctx.db, 'tokens', toToken, msg.targetId, ctx.advId);
-  // Verborgene Figuren gelten für Spieler als nicht vorhanden.
-  if (!target || (ctx.viewer.role !== 'gm' && target.hidden))
-    throw new ActionError('notFound', { what: 'token' });
+  if (!target) throw new ActionError('notFound', { what: 'token' });
   const dying = target.characterId ? load(ctx, target.characterId) : null;
   if (!dying || !sdDying(dying))
     throw new ActionError('notDying', { name: nameFor(ctx.viewer, target) });
