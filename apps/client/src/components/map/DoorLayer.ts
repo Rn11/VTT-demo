@@ -54,6 +54,8 @@ function drawGlyph(g: Graphics, d: Door, x: number, y: number, r: number, color:
 }
 
 interface DoorView {
+  /** Tür, die hier gezeichnet ist (Inhalt als Text). */
+  drawn: string;
   root: Container;
   leaf: Graphics;
   /** 0 = zu, 1 = offen (gezeigt). */
@@ -89,9 +91,21 @@ export class DoorLayer {
     this.shownDoors = scene.doors;
     const prev = this.views;
     this.views = new Map();
-    for (const c of this.root.removeChildren()) c.destroy({ children: true });
+    // Unveränderte Türen bleiben stehen: Pixi trifft neue Griffe erst nach dem nächsten Bild, ein
+    // schneller Klick auf die Nachbartür ginge sonst verloren.
+    const kept = (d: Door): DoorView | null => {
+      const old = sameLayout ? prev.get(d.id) : undefined;
+      return old?.drawn === JSON.stringify(d) ? old : null;
+    };
+    const keep = new Set(scene.doors.flatMap((d) => kept(d)?.root ?? []));
+    for (const c of [...this.root.children]) if (!keep.has(c)) c.destroy({ children: true });
     const now = performance.now();
     for (const d of scene.doors) {
+      const same = kept(d);
+      if (same) {
+        this.views.set(d.id, same);
+        continue;
+      }
       const old = sameLayout ? prev.get(d.id) : undefined;
       const view = this.door(scene.id, d, r, old?.shown ?? (d.open ? 1 : 0), {
         editing,
@@ -156,7 +170,16 @@ export class DoorLayer {
     leaf.eventMode = 'none';
     root.addChild(frame, leaf);
     const target = d.open ? 1 : 0;
-    const view = { root, leaf, shown, from: shown, to: target, start: 0, base };
+    const view = {
+      drawn: JSON.stringify(d),
+      root,
+      leaf,
+      shown,
+      from: shown,
+      to: target,
+      start: 0,
+      base,
+    };
     // Feste Fenster lassen sich nicht bedienen: Griff nur zum Bearbeiten.
     if (isWindow && !editing && !d.opens && !d.open && !d.ways) return view;
     const mx = (d.x1 + d.x2) / 2;

@@ -111,6 +111,9 @@ Wichtige Folgen:
   Spielern, die DR ist offen. Bei verdecktem Ziel fehlt `mb` ganz. Moralwürfe sieht nur die SL.
 - Regionen: verborgene Fallen und Fallgruben gar nicht (`trap.disarm` antwortet wie bei einer unbekannten ID, Suchen ohne Fund wie ohne Falle); gefundene ohne Werte, nur mit `disarm`, solange sie scharf und entschärfbar sind
 - Hebel: Spieler erfahren nur, dass ein Objekt bedienbar ist (`usable`), nie woran es hängt (`lever`); ausgeschaltete Regionen (`off`) fehlen ganz. `prop.use` und `light.use` antworten bei Verborgenem, Ungesehenem und nicht Freigegebenem wie bei einer unbekannten ID
+- Tiefe Dunkelheit ohne eigene (unversteckte) Figur auf der Szene: Es gilt die Sicht der ganzen Gruppe wie beim Zuschauer (`sightEyes` in
+  `darkness.ts`, Server und Client gleich), auch beim erkundeten Nebel; ohne Figur der Gruppe ist nichts zu sehen. LP und Bogen-IDs bleiben
+  davon unberührt. Besondere Sinne von Spielerfiguren kennen alle am Tisch, die von SL-Figuren nur die SL
 - Gelöschte feste Lichter: nur freigegebene, und im Dunkeln nur in Griffweite einer eigenen Figur
 - Druckplatten: Ziele (`lever`) und `once` nie; verborgene fehlen ganz, bis sie jemand auslöst
 - Beute: SG und eingebaute Falle (`trap`, `found`) nie; an verschlossener steht nur, was man versuchen kann (`ways`), und bei entdeckter, scharfer Falle `trapped` bzw. `disarm`

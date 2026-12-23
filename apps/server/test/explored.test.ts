@@ -87,12 +87,13 @@ describe('Erkundeter Nebel', () => {
       [0, 0, 0],
     );
 
-    // Nur der eigene Stand, Bea (ohne Figur) bekommt nichts.
-    expect(b.messages.some(isExploredMsg)).toBe(false);
+    // Bea hat keine Figur: Sie erkundet mit den Augen der Gruppe. Die SL bekommt nichts.
+    expect(b.messages.some(isExploredMsg)).toBe(true);
     const again = await connect(srv.base, adv.id, alex);
     expect(isExplored(again.state.explored!, start.x, start.y)).toBe(true);
     const bAgain = await connect(srv.base, adv.id, bea);
-    expect(bAgain.state.explored ?? null).toBeNull();
+    expect(isExplored(bAgain.state.explored!, start.x, start.y)).toBe(true);
+    expect(isExplored(bAgain.state.explored!, nowhere.x, nowhere.y)).toBe(false);
     expect(g.state.explored ?? null).toBeNull();
 
     // Spieler dürfen nicht zurücksetzen.

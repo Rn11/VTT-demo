@@ -138,11 +138,12 @@ export const litSvg = (dark: DarkView): string =>
     )
     .join('');
 
-/** Sichtbereiche der Augen; null = keine Einschränkung. */
+/** Sichtbereiche der Augen; null = keine Einschränkung, leer = nichts zu sehen. */
 export function seenSvg(
-  dark: Pick<DarkView, 'eyes' | 'walls'>,
+  dark: Pick<DarkView, 'eyes' | 'walls' | 'blind'>,
   scene: Pick<Scene, 'mapWidth' | 'mapHeight'>,
 ): string | null {
+  if (dark.blind) return '';
   if (!dark.eyes.length || !dark.walls.length) return null;
   const reach = sightReach(scene);
   return dark.eyes

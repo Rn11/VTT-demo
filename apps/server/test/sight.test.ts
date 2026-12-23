@@ -51,6 +51,29 @@ describe('Spielersicht', () => {
     expect(walled.seesToken(torch)).toBe(false);
   });
 
+  it('ohne eigene Figur gilt die Sicht der Gruppe, nicht alles Beleuchtete', () => {
+    const walled = { ...scene, walls: [[300, 0, 300, 2000]] } as Scene;
+    const ally = token({ id: 'a', ownerPlayerId: 'p2', darkvision: 2 });
+    const near = token({ id: 'n', ownerPlayerId: null, x: 250, light: 1 });
+    const secret = token({ id: 's', ownerPlayerId: null, x: 900, light: 2 });
+    const all = [ally, near, secret];
+    const sight = playerSight(walled, all, 'p1');
+    expect(all.map((t) => sight.seesToken(t))).toEqual([true, true, false]);
+    expect(sight.walls([[850, 50, 950, 50]])).toEqual([]);
+    expect(playerDarkView(walled, all, 'p1')).toEqual(playerDarkView(walled, all, 'p2'));
+
+    // Ohne Figur der Gruppe (versteckte zählen nicht) bleibt alles dunkel.
+    for (const rest of [
+      [near, secret],
+      [{ ...ally, hidden: true }, near, secret],
+    ]) {
+      const none = playerSight(walled, rest, 'p1');
+      expect(rest.some((t) => none.seesToken(t))).toBe(false);
+      expect(none.walls(walled.walls)).toEqual([]);
+      expect(playerDarkView(walled, rest, 'p1').lights).toEqual([]);
+    }
+  });
+
   it('lässt ohne Dunkelheit und Nebel alles durch', () => {
     const lit = playerSight({ ...scene, darkness: 0.2 }, [], 'p1');
     expect(lit.walls([[1500, 1500, 1800, 1500]])).toHaveLength(1);

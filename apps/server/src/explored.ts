@@ -1,9 +1,11 @@
 import {
-  GROUP_EYES,
   darkSight,
   exploredFits,
   exploreSight,
+  seesThrough,
+  sightEyes,
   sightReach,
+  type DarkSight,
   type Explored,
   type Scene,
   type Token,
@@ -47,37 +49,38 @@ export function resetExplored(db: Db, sceneId: string): void {
   db.prepare('DELETE FROM explored WHERE scene_id = ?').run(sceneId);
 }
 
+/** Wer auf der Szene ist und wessen Figuren dabei für ihn zählen (Zuschauer: `GROUP_EYES`). */
+export interface Explorer {
+  id: string;
+  eyes: string;
+}
+
 /**
- * Trägt für jeden Spieler mit Figuren auf der Szene ein, was er jetzt sieht.
+ * Trägt für jeden auf der Szene ein, was er jetzt sieht: durch eigene Figuren, als Zuschauer oder
+ * im Dunkeln ohne eigene Figur durch die der Gruppe (`sightEyes`, wie sein Kartenbild).
  * Rückgabe: geänderte Stände je Spieler-ID.
  */
 export function exploreScene(
   db: Db,
   scene: Scene,
   tokens: readonly Token[],
-  /** Nur Spieler, die diese Szene gerade sehen (Gruppe aufgeteilt). */
-  include: (playerId: string) => boolean = () => true,
-  /** Zuschauer auf der Szene: erkunden mit den Augen der ganzen Gruppe. */
-  spectators: readonly string[] = [],
+  explorers: readonly Explorer[],
 ): Map<string, Explored> {
   const changed = new Map<string, Explored>();
   if (scene.darkness <= 0) return changed;
-  const players = new Set(
-    tokens
-      .filter((t) => t.sceneId === scene.id && t.ownerPlayerId && !t.hidden)
-      .map((t) => t.ownerPlayerId!)
-      .filter(include),
-  );
   const reach = sightReach(scene);
-  if (players.size === 0) return changed;
-  const eyes = new Map([...players].map((id) => [id, id]));
-  for (const id of spectators) eyes.set(id, GROUP_EYES);
-  for (const [playerId, eye] of eyes) {
-    const sight = darkSight(playerDarkView(scene, tokens, eye), reach);
-    const next = exploreSight(loadExplored(db, scene, playerId), scene, sight);
+  const sights = new Map<string, DarkSight>();
+  const present = (eyes: string) =>
+    tokens.some((t) => t.sceneId === scene.id && !t.hidden && seesThrough(t.ownerPlayerId, eyes));
+  for (const { id, eyes: own } of explorers) {
+    const eyes = sightEyes(scene, tokens, own);
+    if (!present(eyes)) continue;
+    const sight = sights.get(eyes) ?? darkSight(playerDarkView(scene, tokens, eyes), reach);
+    sights.set(eyes, sight);
+    const next = exploreSight(loadExplored(db, scene, id), scene, sight);
     if (!next) continue;
-    saveExplored(db, playerId, next);
-    changed.set(playerId, next);
+    saveExplored(db, id, next);
+    changed.set(id, next);
   }
   return changed;
 }

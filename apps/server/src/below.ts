@@ -63,7 +63,7 @@ interface Cutout {
   /** Nebel und magische Dunkelheit gelten (nur Spieler). */
   fogs: boolean;
   /** Blickfeld auf der oberen Szene (null = nicht eingeschränkt). */
-  upper: Pick<DarkView, 'eyes' | 'walls'> | null;
+  upper: Pick<DarkView, 'eyes' | 'walls' | 'blind'> | null;
   /** Licht unten (null = SL oder heller Tag). */
   lower: DarkView | null;
 }
@@ -125,7 +125,7 @@ function visibleTokens({ scene, floor, openings, tokens, upper, lower, isGm }: L
 function cutoutOf(l: Look): Cutout | null {
   if (!l.rect) return null;
   const { scene, floor, openings, rect, upper, lower } = l;
-  const sight = upper && { eyes: upper.eyes, walls: upper.walls };
+  const sight = upper && { eyes: upper.eyes, walls: upper.walls, blind: upper.blind };
   return { scene, floor, openings, rect, fogs: !l.isGm, upper: sight, lower };
 }
 
@@ -190,7 +190,7 @@ function maskBodies(c: Cutout): { shape: MaskBody[]; shade: MaskBody[] } {
   const zonesAbove = fogs ? scene.darkZones.filter((z) => touches(rect, z)) : [];
   if (zonesAbove.length) shape.push(mask(fromAbove(black(zonesAbove)), '#fff'));
   const seen = upper && seenSvg(upper, scene);
-  if (seen) shape.push(mask(fromAbove(white(seen))));
+  if (seen !== null) shape.push(mask(fromAbove(white(seen))));
   const shade: MaskBody[] = [];
   if (fogs && floor.fog.enabled) shade.push(mask(fogIn(floor.fog, view)));
   if (lower) {

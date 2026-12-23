@@ -3,7 +3,7 @@ import { pointInPolygon } from './fog';
 import { heightGap, radiusAtHeight, sightHeight } from './height';
 import { lightBodies } from './lights';
 import { inDarkZone } from './magicDarkness';
-import { seesThrough } from './rights';
+import { GROUP_EYES, seesThrough } from './rights';
 import {
   blockingWalls,
   distanceToSegment,
@@ -91,6 +91,26 @@ export interface DarkView {
   walls: Wall[];
   /** Eigene Figuren; nur bei Wänden, sonst sieht der Spieler alles Beleuchtete. */
   eyes: { x: number; y: number; up?: number }[];
+  /** Augen der Gruppe, aber keine ihrer Figuren ist da: Niemand sieht etwas. */
+  blind?: true;
+}
+
+/**
+ * Wessen Augen in eingebrannter Dunkelheit zählen: Wer keine (unversteckte) Figur auf der Szene
+ * hat, sieht mit den Augen der Gruppe, sonst sähe er alles Beleuchtete auf der ganzen Karte.
+ * Server und Client rechnen damit gleich; der Spieler bekommt eigene Figuren immer geschickt.
+ */
+export function sightEyes(
+  scene: Pick<Scene, 'id' | 'darkness'>,
+  tokens: readonly Pick<Token, 'sceneId' | 'ownerPlayerId' | 'hidden'>[],
+  playerId: string,
+): string {
+  // Leere ID = „irgendein Spieler“ (Geheimhaltung im Protokoll): niemandes Augen, auch nicht die der Gruppe.
+  if (!playerId || !isDarkBurned(scene)) return playerId;
+  const present = tokens.some(
+    (t) => t.sceneId === scene.id && !t.hidden && seesThrough(t.ownerPlayerId, playerId),
+  );
+  return present ? playerId : GROUP_EYES;
 }
 
 /** Figur mit Sinnen, die ins Dunkel reichen (neue Sinne optional für ältere Aufrufer). */
@@ -139,9 +159,12 @@ export function darkView(
 ): DarkView {
   const walls = blockingWalls(scene.walls, scene.doors);
   const low = walls.some((w) => w[4] !== undefined);
+  const seers = tokens.filter(
+    (t) => t.sceneId === scene.id && seesThrough(t.ownerPlayerId, playerId),
+  );
+  if (playerId === GROUP_EYES && !seers.length) return { lights: [], walls, eyes: [], blind: true };
   const eyes = walls.length
-    ? tokens
-        .filter((t) => t.sceneId === scene.id && seesThrough(t.ownerPlayerId, playerId))
+    ? seers
         .map((t) => ({ x: Math.round(t.x), y: Math.round(t.y), ...upOf(t, height, low) }))
         .sort((a, b) => a.x - b.x || a.y - b.y)
     : [];
@@ -181,11 +204,12 @@ interface SightArea {
 /** Was ein Spieler in eingebrannter Dunkelheit sieht – dieselbe Geometrie wie sein Kartenbild. */
 export interface DarkSight {
   lit: SightArea[];
-  /** Sichtlinien der eigenen Figuren; null = ohne Wände, alles Beleuchtete ist sichtbar. */
+  /** Sichtlinien der eigenen Figuren; null = ohne Wände, alles Beleuchtete ist sichtbar; leer = nichts. */
   seen: SightArea[] | null;
 }
 
 export function darkSight(view: DarkView, reach: number): DarkSight {
+  if (view.blind) return { lit: [], seen: [] };
   const walled = view.walls.length > 0;
   const lit = view.lights.map((c) => ({
     ...c,
