@@ -160,11 +160,15 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
     if (tool === 'content') {
       const held = layout.items?.[item];
       if (ev === 'down') {
-        strokeStart.current = layout;
+        // Offenes Feld jetzt übernehmen: Der Wechsel der Auswahl baut es ab, bevor es den Fokus verliert.
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         setItem(itemAt(layout, x, y));
-      } else if (ev === 'move' && strokeStart.current && held) {
+      } else if (ev === 'move' && held) {
         const free = !isSolid(tileAt(layout, x, y)) && itemAt(layout, x, y) < 0;
-        if (free) setLayout(withItem(layout, item, { ...held, x, y }));
+        if (!free) return;
+        // Erst hier: Beim Aufsetzen kann `layout` noch der Stand vor dem übernommenen Feld sein.
+        strokeStart.current ??= layout;
+        setLayout(withItem(layout, item, { ...held, x, y }));
       } else if (ev === 'up') {
         if (strokeStart.current) commit(layout, strokeStart.current);
         strokeStart.current = null;
@@ -222,7 +226,8 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
     commit(next, layout);
   };
   const changeItem = (index: number, next: LayoutItem | null) => {
-    if (!layout) return;
+    // Verlassen ohne Änderung ist kein Schritt für Rückgängig.
+    if (!layout || JSON.stringify(layout.items?.[index]) === JSON.stringify(next)) return;
     const changed = withItem(layout, index, next);
     if (!next) setItem(-1);
     setLayout(changed);

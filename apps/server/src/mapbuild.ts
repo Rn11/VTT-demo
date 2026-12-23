@@ -35,7 +35,7 @@ export interface BuiltScene {
   encounterIds: string[];
 }
 
-/** Neue Szenen mit Inhalt starten stockfinster, sonst läge das ganze Verlies offen. */
+/** Neue Szenen mit Inhalt oder Geheimtüren starten stockfinster, sonst läge das ganze Verlies offen. */
 const CONTENT_DARKNESS = 1;
 
 /** SVG → PNG (für storeAsset, das daraus WebP + Vorschaubild macht). */
@@ -148,7 +148,7 @@ export async function buildScene(
       cols.doors,
       cols.layout,
       cols.lights,
-      items.length > 0 ? CONTENT_DARKNESS : 0,
+      items.length > 0 || layout.doors.some((d) => d.secret) ? CONTENT_DARKNESS : 0,
     );
     return done(true);
   });

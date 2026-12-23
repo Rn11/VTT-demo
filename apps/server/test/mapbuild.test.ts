@@ -131,6 +131,22 @@ describe('Karten-Baukasten', () => {
       expect(raw).not.toContain(secret);
   });
 
+  it('dunkelt neue Karten mit Geheimtür auch ohne Inhalt ab', async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    for (const [name, layout] of [
+      ['geheim', toggleDoor(sampleLayout(), 5, 5, 'stone', 'secret')],
+      ['offen', sampleLayout()],
+    ] as const)
+      await gm.post(`/api/adventures/${adv.id}/maps`, { name, layout });
+    const c = await Client.connect(srv.base, adv.id, gm);
+    expect(c.state.scenes.map((s) => [s.name, s.darkness])).toEqual([
+      ['geheim', 1],
+      ['offen', 0],
+    ]);
+    c.close();
+  });
+
   it('meldet Spielern beim Speichern keinen verborgenen Inhalt', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm);

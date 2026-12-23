@@ -148,6 +148,8 @@ export async function prepareItems(
 export function insertItems(db: Db, advId: string, sceneId: string, content: Content): string[] {
   const scene = getOne(db, 'scenes', toScene, sceneId, advId);
   if (!scene) return [];
+  // Noch einmal: Während des Zeichnens kann eine zweite Spielleitung etwas angelegt haben.
+  checkLimits(db, advId, sceneId, content, content.encounters.length);
   if (content.regions.length > 0 || content.loot.length > 0)
     db.prepare('UPDATE scenes SET regions = ?, loot = ? WHERE id = ?').run(
       JSON.stringify([...scene.regions, ...content.regions]),

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import {
   LOOT_NOTE_MAX,
   LOOT_TITLE_MAX,
@@ -13,6 +14,25 @@ import { NumField } from '../NumField';
 import { ITEM_ICON, ITEM_LABEL } from './palette';
 
 type Edit<T> = { item: T; onChange: (item: T) => void };
+
+type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  value: string;
+  onCommit: (v: string) => void;
+};
+
+/** Textfeld, das beim Verlassen speichert: ein Rückgängig-Schritt je Feld statt je Buchstabe. */
+function TextField({ value, onCommit, ...rest }: TextFieldProps) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  return (
+    <input
+      {...rest}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => onCommit(text)}
+    />
+  );
+}
 
 const itemName = (item: LayoutItem): string => item.name || t(ITEM_LABEL[item.kind]);
 
@@ -31,10 +51,10 @@ function TrapFields({ item, onChange }: Edit<LayoutTrap>) {
       </label>
       <label className="builder-field">
         {t('regionTrapDamage')}
-        <input
+        <TextField
           value={item.damage}
           maxLength={60}
-          onChange={(e) => onChange({ ...item, damage: e.target.value })}
+          onCommit={(damage) => onChange({ ...item, damage })}
         />
       </label>
     </>
@@ -65,11 +85,11 @@ function LootFields({ item, onChange }: Edit<LayoutLoot>) {
       {item.items.map((r, i) => (
         // Zeilen haben keine eigene Kennung; der Name darf doppelt vorkommen.
         <div key={i} className="builder-loot">
-          <input
+          <TextField
             aria-label={t('partyItemName')}
             value={r.name}
             maxLength={PARTY_ITEM_NAME_MAX}
-            onChange={(e) => patch(i, { name: e.target.value })}
+            onCommit={(name) => patch(i, { name })}
           />
           <NumField
             aria-label={t('partyQty')}
@@ -88,12 +108,12 @@ function LootFields({ item, onChange }: Edit<LayoutLoot>) {
             ×
           </button>
           {r.note && (
-            <input
+            <TextField
               className="note"
               aria-label={t('partyItemNote')}
               value={r.note}
               maxLength={LOOT_NOTE_MAX}
-              onChange={(e) => patch(i, { note: e.target.value })}
+              onCommit={(note) => patch(i, { note })}
             />
           )}
         </div>
@@ -145,17 +165,18 @@ type Props = {
 /** Werkzeug „Inhalt“: Fallen, Beute und Begegnungen durchsehen, ändern, entfernen. */
 export function ContentTool({ items, selected, onSelect, onChange }: Props) {
   const item = items[selected];
+  const list = useRef<HTMLUListElement>(null);
   if (items.length === 0) return <p className="builder-hint">{t('builderNoContent')}</p>;
   const change = (next: LayoutItem) => onChange(selected, next);
   return (
     <>
       {item && (
         <div key={selected} className="builder-item" data-testid="builder-item">
-          <input
+          <TextField
             aria-label={t('builderItemName')}
             value={item.name}
             maxLength={LOOT_TITLE_MAX}
-            onChange={(e) => change({ ...item, name: e.target.value })}
+            onCommit={(name) => change({ ...item, name })}
           />
           {item.kind === 'trap' && <TrapFields item={item} onChange={change} />}
           {item.kind === 'loot' && <LootFields item={item} onChange={change} />}
@@ -163,14 +184,18 @@ export function ContentTool({ items, selected, onSelect, onChange }: Props) {
           <button
             type="button"
             className="small secondary"
-            onClick={() => onChange(selected, null)}
+            onClick={() => {
+              onChange(selected, null);
+              // Der Knopf verschwindet; die Tastatur soll in der Liste weitermachen.
+              list.current?.focus();
+            }}
           >
             {t('delete')}
           </button>
         </div>
       )}
       <h3>{t('builderContent')}</h3>
-      <ul className="builder-items">
+      <ul className="builder-items" ref={list} tabIndex={-1}>
         {items.map((it, i) => (
           <li key={i}>
             <button

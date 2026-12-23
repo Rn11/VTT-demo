@@ -59,6 +59,7 @@ weichen höchstens ein Viertelfeld davon ab.
 ## Speichern
 
 - **Als neue Szene speichern:** Der Server zeichnet das Kartenbild (70 px je Feld) und legt eine Szene an.
+  Mit Geheimtüren oder Inhalt startet sie stockfinster, damit nichts offen daliegt.
 - **Szene aktualisieren:** ersetzt Karte, Wände und Türen der Szene; Figuren, Nebel, Licht und Wetter bleiben.
 - **Wände und Türen entstehen automatisch:** an jeder Kante zwischen Fels/Mauer/dichtem Wald und begehbarem Boden.
   Damit funktionieren Licht, Sichtlinien und Türen sofort.

@@ -70,6 +70,7 @@ test('SL würfelt ein Verlies, überarbeitet den Inhalt und findet ihn in der Sz
   // Endgegner umbenennen, eine Falle entfernen.
   await builder.getByRole('button', { name: /Endgegner/ }).click();
   await builder.getByLabel('Name des Inhalts').fill('Der Wächter');
+  await expect(builder.getByLabel('Name des Inhalts')).toHaveValue('Der Wächter');
   await builder
     .getByRole('button', { name: /Fallgrube|Pfeilfalle|Pendelklinge|Feuerstoß|Giftgas|Blitzrune/ })
     .first()
