@@ -3,6 +3,7 @@ import {
   MB_DR,
   MB_FIELDS,
   attackD20,
+  fieldNumber,
   findMbPower,
   isMb,
   mbNumber,
@@ -14,7 +15,6 @@ import {
   type CheckOutcome,
   type CheckResult,
   type ClientMessage,
-  type Combat,
   type MbPowerResult,
   type Message,
   type RollResult,
@@ -34,7 +34,6 @@ import { postEffect, type CastCtx } from './sdMagic';
  */
 
 export interface PowerCtx extends Omit<CastCtx, 'noteFailure'> {
-  combat: () => Combat;
   noteFailure: (m: Message, characterId: string, note: PowerNote) => void;
 }
 
@@ -47,6 +46,8 @@ export interface PowerNote {
   loss: number;
   dizzy: boolean;
   dizzyUntil: number;
+  /** Ende der Benommenheit aus diesem Fehlschlag. */
+  until: number;
 }
 
 const HOUR = 3600;
@@ -65,7 +66,8 @@ function settle(
   it: SheetItem,
   note: Pick<PowerNote, 'as' | 'hidden'>,
   roll: RollResult,
-  hp: number,
+  /** null = keine TP eingetragen: nichts zu verlieren. */
+  hp: number | null,
 ): Settled {
   const natural = attackD20(roll);
   const ok = natural === 20 || (natural !== 1 && roll.total >= MB_DR);
@@ -90,11 +92,11 @@ function settle(
     },
     apply: () => {
       writeValues(ctx, c.id, {
-        hp: Math.max(0, hp - loss),
+        ...(hp === null ? {} : { hp: Math.max(0, hp - loss) }),
         [MB_FIELDS.dizzy]: true,
         [MB_FIELDS.dizzyUntil]: loadTime(ctx).seconds + HOUR,
       });
-      mbAfterHp(ctx, c.id, hp, loss, ctx.rng, ctx.combat());
+      mbAfterHp(ctx, c.id, hp, loss, ctx.rng);
       syncTokensFromSheet(ctx, c.id);
     },
   };
@@ -113,7 +115,7 @@ export function castPower(
   const payAction = ctx.planAction(msg.as);
   const roll = rollDice(applyAdvantage(mbTest(c, 'presence'), msg.advantage ?? 'normal'), ctx.rng);
   const hidden = Boolean(msg.hidden);
-  const hp = sheetNumber(c.values['hp']) ?? 0;
+  const hp = sheetNumber(c.values['hp']);
   const note = { item: it.name, as: msg.as, ...(hidden ? { hidden: true as const } : {}) };
   const { outcome, power, apply } = settle(ctx, c, it, note, roll, hp);
   const check: CheckResult = {
@@ -149,9 +151,10 @@ export function castPower(
   if (outcome === 'fail')
     ctx.noteFailure(sent, c.id, {
       ...note,
-      loss: Math.min(hp, power.loss ?? 0),
+      loss: Math.min(hp ?? 0, power.loss ?? 0),
       dizzy: c.values[MB_FIELDS.dizzy] === true,
       dizzyUntil: mbNumber(c, MB_FIELDS.dizzyUntil),
+      until: loadTime(ctx).seconds + HOUR,
     });
 }
 
@@ -164,16 +167,26 @@ export function retryPower(
 ): Settled {
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
   const it = c && isMb(c) ? findMbPower(c, note.item) : null;
-  const hp = c ? (sheetNumber(c.values['hp']) ?? 0) : 0;
+  const hp = c ? sheetNumber(c.values['hp']) : null;
   // Seither zusammengebrochen oder der Eintrag ist weg: nichts mehr zu retten.
-  if (!c || !it || hp <= 0) throw new ActionError('rerollGone');
+  if (!c || !it || (hp !== null && hp <= 0)) throw new ActionError('rerollGone');
+  // Seither geheilt: nicht über das Maximum.
+  const max = fieldNumber(c.values['hpMax']) ?? Infinity;
+  const back = hp === null ? null : Math.max(hp, Math.min(max, hp + note.loss));
+  // Benommen aus einem anderen Fehlschlag oder schon wieder klar: bleibt so.
+  const mine = mbNumber(c, MB_FIELDS.dizzyUntil) === note.until;
+  const still = note.dizzy && (!note.dizzyUntil || note.dizzyUntil > loadTime(ctx).seconds);
   const values = {
-    hp: hp + note.loss,
-    [MB_FIELDS.dizzy]: note.dizzy,
-    [MB_FIELDS.dizzyUntil]: note.dizzyUntil || '',
+    ...(back === null ? {} : { hp: back }),
+    ...(mine
+      ? {
+          [MB_FIELDS.dizzy]: still,
+          [MB_FIELDS.dizzyUntil]: (still && note.dizzyUntil) || '',
+        }
+      : {}),
   };
   const before = { ...c, values: { ...c.values, ...values } };
-  const settled = settle(ctx, before, it, note, roll, hp + note.loss);
+  const settled = settle(ctx, before, it, note, roll, back);
   return {
     ...settled,
     apply: () => {

@@ -2,6 +2,7 @@ import {
   MB_DR,
   MB_FIELDS,
   canUse,
+  fieldNumber,
   germanExpression,
   isMb,
   isMbPower,
@@ -20,7 +21,7 @@ import {
 import { attackTargets } from '../lib/attack';
 import { inCombat } from '../lib/inCombat';
 import { isSecretSheet } from '../lib/macros';
-import { rollMbAttack } from '../lib/mbAttack';
+import { mbAttackHint, rollMbAttack } from '../lib/mbAttack';
 import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
 import { castSpellCheck } from '../lib/spellCheck';
@@ -49,13 +50,21 @@ export function BrokenClock({ sheet }: { sheet: Character }) {
   );
 }
 
+/** Stehender Gegner mit Moralwert. */
+const mayFlee = (c: Character): boolean =>
+  isMb(c) &&
+  !c.ownerPlayerId &&
+  mbNumber(c, MB_FIELDS.morale) > 0 &&
+  !c.conditions.includes('dead') &&
+  (fieldNumber(c.values['hp']) ?? 1) > 0;
+
 /** Rüstung im Klartext und (SL) Moralwurf eines Gegners. */
 export function MbStatus({ c }: { c: Character }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   if (!isMb(c)) return null;
   const tier = mbArmorTier(c);
   const agility = mbAgilityPenalty(tier);
-  const morale = isGm && !c.ownerPlayerId && mbNumber(c, MB_FIELDS.morale) > 0;
+  const morale = isGm && mayFlee(c);
   if (!tier && !morale) return null;
   return (
     <div className="row wrap" data-testid="mb-status">
@@ -86,9 +95,7 @@ export function MbMoraleAll() {
     (s) =>
       s.me?.role === 'gm' &&
       s.combat.active &&
-      Object.values(s.characters).some(
-        (c) => isMb(c) && !c.ownerPlayerId && mbNumber(c, MB_FIELDS.morale) > 0 && inCombat(s, c),
-      ),
+      Object.values(s.characters).some((c) => mayFlee(c) && inCombat(s, c)),
   );
   if (!show) return null;
   return (
@@ -117,8 +124,10 @@ interface ItemProps {
 function MbWeapon({ c, it, editable, onChange }: ItemProps) {
   const mayRoll = useAllowed('dice');
   const targets = useGame((s) => (editable ? attackTargets(s, c.id).length : 0));
+  const hint = useGame((s) => mbAttackHint(s, c.id));
   const weapon = mbWeaponOf(c, it);
   if (!it.roll || (!editable && !weapon)) return null;
+  const usable = it.qty > 0 && canUse(c, it);
   const expression = weapon && mbTest(c, weapon.melee ? 'strength' : 'presence');
   return (
     <div className="row wrap sheet-weapon" data-testid={`weapon-${it.name}`}>
@@ -147,8 +156,8 @@ function MbWeapon({ c, it, editable, onChange }: ItemProps) {
         <button
           type="button"
           className={`small ${targets ? '' : 'secondary'}`}
-          disabled={!canUse(c, it)}
-          title={canUse(c, it) ? t(targets ? 'mbAttackHint' : 'mbAttackPlain') : t('useEmpty')}
+          disabled={!usable}
+          title={t(usable ? hint : 'useEmpty')}
           onClick={() =>
             rollMbAttack(
               { label: it.name, expression, mb: weapon, use: itemUse(c, it) ?? undefined },

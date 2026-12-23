@@ -256,7 +256,16 @@ import { woundAfterHp } from './wounds';
 import { passDyingRound, resettleAid, sdAfterHp, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
 import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
-import { checkMorale, mbAfterHp, mbPassRound, mbTakeRest } from './mbBroken';
+import {
+  checkMorale,
+  mbAfterHp,
+  mbMayDie,
+  mbMoraleAfter,
+  mbPassRound,
+  mbTakeRest,
+  type MbHit,
+} from './mbBroken';
+import { mbNoteApplied, mbWearArmor } from './mbDamage';
 import { castPower, retryPower, type PowerCtx } from './mbPower';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
@@ -455,6 +464,11 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
  */
 function conditionCtxOf(ctx: Ctx): ConditionCtx {
   return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => addMessage(ctx, m) };
+}
+
+/** Meldungen über Gegner kommen von der SL, auch wenn ein Spieler sie auslöst (Absender liest mit). */
+function asGmCtx(ctx: Ctx): ConditionCtx {
+  return { ...conditionCtxOf(ctx), post: (m) => addMessage(ctx, m, true) };
 }
 
 /** Bereitgehaltene Aktion auslösen; ein Zauber ist verloren, wenn die Konzentration brach. */
@@ -1106,7 +1120,6 @@ function runAction(
 
   const powerCtx = (): PowerCtx => ({
     ...castCtx(),
-    combat: () => ctx.adv.combat,
     noteFailure: (m, id, power) => noteFailedCheck(m, id, { power }),
   });
 
@@ -2016,6 +2029,7 @@ function runAction(
         }
       }
       // Schadensart: Resistenz/Immunität/Verwundbarkeit je Ziel (vor temporären LP).
+      const mayStillDie = (c: Character) => mayCountDeath(c) || mbMayDie(c);
       const deltaOf = (t: Token) =>
         msg.delta < 0
           ? -applyDefense(-msg.delta, tokenDefense(db, advId, t, msg.damageType))
@@ -2033,9 +2047,9 @@ function runAction(
         if (hp === null) continue;
         const shown = msg.delta < 0 ? deltaOf(t) : hp - (t.hp ?? t.hpMax ?? 0);
         if (hp === t.hp && hpTemp === t.hpTemp) {
-          // Schaden bei 0 TP ändert nur die Todesrettung.
+          // Schaden bei 0 TP ändert nur die Todesrettung bzw. tötet (Mörk Borg).
           const sheet = t.characterId ? character(t.characterId) : null;
-          if (shown < 0 && sheet && !sheetsDone.has(sheet.id) && mayCountDeath(sheet)) {
+          if (shown < 0 && sheet && !sheetsDone.has(sheet.id) && mayStillDie(sheet)) {
             sheetsDone.add(sheet.id);
             log(t, shown);
           }
@@ -2063,6 +2077,8 @@ function runAction(
         writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
       }
+      const source = isGm ? msg.source : undefined;
+      if (source && msg.delta < 0) mbWearArmor(conditionCtxOf(ctx), source, msg.ids);
       // Vor den Folgen (Konzentrationswurf) ins Protokoll; gemerkt wird am Ende alles zusammen.
       const entry =
         logged.length > 0 &&
@@ -2077,11 +2093,12 @@ function runAction(
           hp: {
             targets: logged,
             undo: true,
-            ...(isGm && msg.source ? { source: msg.source } : {}),
+            ...(source ? { source } : {}),
           },
         });
       // Spielercharaktere: 0 TP = bewusstlos, Schaden bei 0 TP = Misserfolg beim Todesrettungswurf.
       const deathSeen = new Set<string>();
+      const struck: MbHit[] = [];
       for (const t of targets) {
         if (!t.characterId || deathSeen.has(t.characterId)) continue;
         deathSeen.add(t.characterId);
@@ -2090,9 +2107,11 @@ function runAction(
         deathAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         woundAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
         sdAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
-        mbAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng, ctx.adv.combat);
+        mbAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
+        struck.push({ id: t.characterId, before, damage });
         syncTokensFromSheet(t.characterId);
       }
+      mbMoraleAfter(asGmCtx(ctx), struck, serverRng, ctx.adv.combat);
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
       if (msg.delta < 0) {
         const seen = new Set<string>();
@@ -2106,6 +2125,7 @@ function runAction(
         dropFallenSummons(conditionCtxOf(ctx));
       }
       if (entry) rememberHpUndo(db, advId, entry.id, stand);
+      mbNoteApplied({ db, rooms, advId }, source);
       return;
     }
     case 'hp.undo':
@@ -2397,7 +2417,7 @@ function runAction(
         characterName: null,
         target: null,
       });
-      mbTakeRest(conditionCtxOf(ctx), c.id, msg.kind, serverRng, ctx.adv.combat);
+      mbTakeRest(conditionCtxOf(ctx), c.id, msg.kind, serverRng);
       return;
     }
     case 'character.hitDie': {
@@ -2447,8 +2467,7 @@ function runAction(
       });
       // Rast kostet Spielzeit (1 bzw. 8 Stunden), Wirkungen laufen dabei ab.
       advanceTime(conditionCtxOf(ctx), REST_SECONDS[msg.kind]);
-      for (const id of ids)
-        mbTakeRest(conditionCtxOf(ctx), id, msg.kind, serverRng, ctx.adv.combat);
+      for (const id of ids) mbTakeRest(conditionCtxOf(ctx), id, msg.kind, serverRng);
       return;
     }
     case 'character.prepare': {

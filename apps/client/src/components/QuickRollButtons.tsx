@@ -15,7 +15,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { rollPercentAttack } from '../lib/percentAttack';
-import { rollMbAttack } from '../lib/mbAttack';
+import { mbAttackHint, rollMbAttack } from '../lib/mbAttack';
 import { castSpellCheck } from '../lib/spellCheck';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { slotLabel } from '../lib/uses';
@@ -69,6 +69,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
   const spellIds = useGame(
     useShallow((s) => (rolls.some((q) => quickSave(q)) ? saveTargets(s, speaker) : NONE)),
   );
+  const mbHint = useGame((s) => (speaker ? mbAttackHint(s, speaker) : 'mbAttackPlain'));
   const isSheet = useGame((s) => speaker !== null && speaker in s.characters);
   const spellNames = useGame((s) => targetNames(s, spellIds));
   const percent = useGame((s) => {
@@ -198,7 +199,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
               data-testid="quick-roll"
               {...drag}
               disabled={empty}
-              title={empty ? emptyHint : t(targets.length ? 'mbAttackHint' : 'mbAttackPlain')}
+              title={empty ? emptyHint : t(mbHint)}
               onClick={() => rollMbAttack(q, speaker, hidden)}
             >
               <Icon name="dice" /> {q.label}

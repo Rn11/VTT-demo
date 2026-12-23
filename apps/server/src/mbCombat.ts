@@ -35,7 +35,7 @@ import { nameFor } from './knowledge';
 import { sheetOf } from './percent';
 import type { DuelCtx } from './percentCombat';
 import { getOne, toMessage, toScene, toToken } from './repo';
-import { appliedDamage } from './reroll';
+import { appliedDamage, expireOffers } from './reroll';
 import { writeValues } from './sdDying';
 import {
   sceneTokens,
@@ -104,14 +104,10 @@ function requireReach(
 
 type Source = NonNullable<MbAttack['source']>;
 
-/** Rüstungsstufe des Getroffenen ändern (Krit bzw. zurückgenommener Krit). */
-function wearArmor(ctx: DuelCtx, sheet: Character, by: number): void {
-  writeValues(ctx, sheet.id, { [MB_FIELDS.tier]: mbArmorTier(sheet) + by });
-}
-
 /**
  * Ergebnis aus Wurf und eingesetzten Omen. `prev` = bisheriger Stand: Schaden und Rüstungswurf
- * bleiben liegen, solange der Angriff weiter trifft.
+ * bleiben liegen, solange der Angriff weiter trifft. `worn`: Die Rüstung leidet erst, wenn die SL
+ * den Schaden anwendet (mbDamage.ts).
  */
 function settle(
   ctx: DuelCtx,
@@ -121,12 +117,11 @@ function settle(
   target: AttackTarget,
   prev?: AttackResult,
 ): Pick<AttackResult, 'targets' | 'damage' | 'crit' | 'mb'> {
-  const { doubled: _d, armor: _a, shield: _s, crit: _c, fumble: _f, worn, ...kept } = mb;
+  const { doubled: _d, armor: _a, shield: _s, crit: _c, fumble: _f, worn: _w, ...kept } = mb;
   const v = mbVerdict(mb, roll);
   const sheet = mbSheet(ctx, mb.defender);
   const tier = sheet ? mbArmorTier(sheet) : 0;
-  const wears = v.hit && v.doubled && (worn === true || tier > 0);
-  if (sheet && wears !== (worn === true)) wearArmor(ctx, sheet, wears ? -1 : 1);
+  const wears = v.hit && v.doubled && tier > 0;
   const flags = {
     ...(v.crit ? { crit: true as const } : {}),
     ...(v.fumble ? { fumble: true as const } : {}),
@@ -179,7 +174,7 @@ function post(
   attack: AttackResult,
   roll: RollResult | null,
   attackerId: string,
-): void {
+): Message {
   const m: NewMessage = {
     kind: roll ? 'roll' : 'chat',
     text: label,
@@ -192,7 +187,7 @@ function post(
     about: [at.target.id, attackerId],
     attack,
   };
-  ctx.post(m);
+  return ctx.post(m);
 }
 
 const entry = ({ target, secret }: Scenery): AttackTarget => ({
@@ -260,7 +255,9 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
   }
   const roll = rollDice(weapon.expression, ctx.rng);
   const attack: AttackResult = { ...settle(ctx, mb, source, roll, entry(at)), kind };
-  post(ctx, who, msg.label, at, attack, roll, msg.as);
+  const sent = post(ctx, who, msg.label, at, attack, roll, msg.as);
+  // Ein neuer Wurf: Ältere Angebote (Probe, Kraft) verfallen.
+  expireOffers(ctx, ctx.advId, sheet.id, sent.id);
 }
 
 interface Loaded {
@@ -315,8 +312,8 @@ export function mbDefend(ctx: DuelCtx, msg: Msg<'mb.defend'>): void {
   const roll = rollDice(mbTest(me, 'agility'), ctx.rng);
   const result = settle(ctx, now, source, roll, target);
   // Ansage schließen: Ein zweiter Klick findet nichts Offenes mehr.
-  save(ctx, m, { ...attack, mb: closed }, null);
-  post(
+  save(ctx, m, { ...attack, mb: { ...closed, open: false } }, null);
+  const sent = post(
     ctx,
     { id: me.id, name: me.name, hidden: m.hidden },
     m.text,
@@ -325,6 +322,7 @@ export function mbDefend(ctx: DuelCtx, msg: Msg<'mb.defend'>): void {
     roll,
     source.as,
   );
+  expireOffers(ctx, ctx.advId, me.id, sent.id);
 }
 
 /** Schon angewendeter Schaden: erst zurücknehmen. */
@@ -335,8 +333,8 @@ function requirePending(ctx: DuelCtx, m: Message): void {
 export function mbSacrifice(ctx: DuelCtx, msg: Msg<'mb.shield'>): void {
   const { m, attack, mb } = load(ctx, msg.messageId);
   const me = requireOwn(ctx, mbSheet(ctx, mb.defender));
-  if (!mbCanSacrifice(m) || !mbShield(me)) throw new ActionError('reactionExpired');
   requirePending(ctx, m);
+  if (!mbCanSacrifice(m) || !mbShield(me)) throw new ActionError('reactionExpired');
   writeValues(ctx, me.id, { [MB_FIELDS.shield]: false });
   const targets = attack.targets.map(({ armor: _a, ...x }): AttackTarget => x);
   save(
@@ -345,6 +343,26 @@ export function mbSacrifice(ctx: DuelCtx, msg: Msg<'mb.shield'>): void {
     { ...attack, targets, damage: null, mb: { ...mb, sacrificed: true } },
     m.roll ?? null,
   );
+  dropShield(ctx, me.id, m.id);
+}
+
+/** Der Schild ist hin: Er mindert auch andere Treffer nicht mehr, deren Schaden noch aussteht. */
+function dropShield(ctx: DuelCtx, defender: string, except: string): void {
+  const rows = ctx.db
+    .prepare(
+      `SELECT * FROM messages WHERE adventure_id = ? AND id <> ? AND attack LIKE '%"shield":true%'`,
+    )
+    .all(ctx.advId, except) as Row[];
+  for (const m of rows.map(toMessage)) {
+    const { attack } = m;
+    if (attack?.mb?.defender !== defender || attack.mb.applied || attack.mb.sacrificed) continue;
+    const { shield: _s, ...mb } = attack.mb;
+    const targets = attack.targets.map(({ armor = 0, ...x }): AttackTarget => ({
+      ...x,
+      ...(armor > 1 ? { armor: armor - 1 } : {}),
+    }));
+    save(ctx, m, { ...attack, targets, mb }, m.roll ?? null);
+  }
 }
 
 /** Nur der letzte Angriff, an dem der Bogen beteiligt war, lässt sich noch ändern. */
@@ -366,10 +384,10 @@ const LESS_DIE = 6;
 export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
   const { m, attack, mb, source, target } = load(ctx, msg.messageId);
   const me = requireOwn(ctx, mbSheet(ctx, msg.characterId));
+  requirePending(ctx, m);
   if (mbNumber(me, MB_FIELDS.omens) <= 0) throw new ActionError('luckNone');
   if (!m.roll || !mbOmenUses(me, m).includes(msg.use) || !isLatest(ctx, m.id, me.id))
     throw new ActionError('mbOmenGone');
-  requirePending(ctx, m);
   const roll = msg.use === 'reroll' ? rerollD20(m.roll, 'omens', ctx.rng) : m.roll;
   if (!roll) throw new ActionError('mbOmenGone');
   const { calmed: _c, ...fresh } = mb;
@@ -382,8 +400,6 @@ export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
     reroll: () => fresh,
   };
   const result = settle(ctx, next[msg.use](), source, roll, target, attack);
-  // Bogen frisch lesen: Die Rüstung kann sich gerade geändert haben.
-  const left = mbNumber(sheetOf(ctx.db, ctx.advId, me.id) ?? me, MB_FIELDS.omens) - 1;
-  writeValues(ctx, me.id, { [MB_FIELDS.omens]: left });
+  writeValues(ctx, me.id, { [MB_FIELDS.omens]: mbNumber(me, MB_FIELDS.omens) - 1 });
   save(ctx, m, { ...attack, ...result }, roll);
 }

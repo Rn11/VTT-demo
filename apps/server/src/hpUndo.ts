@@ -18,6 +18,7 @@ import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
 import { sdAfterUndo } from './sdDying';
 import { mbAfterUndo } from './mbBroken';
+import { mbNoteApplied } from './mbDamage';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
 import { chainPatch, diffJson, revertJson, type Patch } from './jsonPatch';
@@ -466,6 +467,7 @@ export function undoHp(ctx: RevertCtx & { viewer: Viewer }, messageId: string): 
       announce: () => ctx.rooms.broadcastMessage(advId, { ...msg, hp: done }),
     },
   );
+  mbNoteApplied(ctx, log.source);
 }
 
 /** Was sich vom Gemerkten noch zurücknehmen lässt; `stale` = Gestalt gewechselt oder Figur weg. */

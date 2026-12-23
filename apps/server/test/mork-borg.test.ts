@@ -122,7 +122,7 @@ async function setup(hero: Character['values'] = {}, foe: Character['values'] = 
     run(g, { type: 'mb.attack', as: ghoul.id, label: 'Biss', targetId: grim.token });
   const omen = (messageId: string, use: 'max' | 'reroll' | 'less' | 'calm' | 'ease') =>
     run(a, { type: 'mb.omen', messageId, characterId: grim.id, use });
-  return { g, a, b, adv, run, grim, ghoul, sheet, token, hit, swing, bite, omen };
+  return { g, a, b, adv, run, make, grim, ghoul, sheet, token, hit, swing, bite, omen };
 }
 
 describe('Mörk Borg: Angriff der Spieler', () => {
@@ -148,12 +148,12 @@ describe('Mörk Borg: Angriff der Spieler', () => {
     }
   });
 
-  it('Krit verdoppelt und zerbeult die Rüstung, Aufheben stellt beides zurück', async () => {
+  it('Krit verdoppelt, Aufheben nimmt es zurück', async () => {
     const t = await setup();
     dice.push(20, 5, 1);
     const m = last((await t.swing()).gm);
     expect(m.attack).toMatchObject({ crit: true, damage: { total: 10 }, mb: { worn: true } });
-    expect(t.sheet(t.ghoul.id).values['armorTier']).toBe(0);
+    expect(t.sheet(t.ghoul.id).values['armorTier']).toBe(1);
     const calm = last((await t.omen(m.id, 'calm')).gm);
     expect(calm.attack).toMatchObject({
       crit: false,
@@ -161,8 +161,23 @@ describe('Mörk Borg: Angriff der Spieler', () => {
       targets: [{ outcome: 'hit', armor: 1 }],
     });
     expect(calm.attack!.mb).not.toHaveProperty('worn');
-    expect(t.sheet(t.ghoul.id).values['armorTier']).toBe(1);
     expect(t.sheet(t.grim.id).values['omens']).toBe(1);
+  });
+
+  it('Rüstung leidet erst mit dem Schaden der SL; Zurücknehmen heilt beides', async () => {
+    const t = await setup();
+    dice.push(20, 2, 1);
+    const m = last((await t.swing()).gm);
+    const hit = await t.hit(t.ghoul.token, -3, m.id);
+    expect(t.sheet(t.ghoul.id).values).toMatchObject({ armorTier: 0, hp: 6 });
+    // Der Spieler sieht die Quelle des Schadens nicht, wohl aber, dass es zu spät ist.
+    expect(last(hit.alex).attack!.mb).toMatchObject({ applied: true });
+    await t.hit(t.ghoul.token, -1, m.id);
+    expect(t.sheet(t.ghoul.id).values['armorTier']).toBe(0);
+    const undo = async (list: ServerMessage[]) =>
+      t.run(t.g, { type: 'hp.undo', messageId: messages(list).find((x) => x.hp)!.id });
+    await undo(hit.gm);
+    expect(t.sheet(t.ghoul.id).values).toMatchObject({ armorTier: 1, hp: 8 });
   });
 
   it('Omen: DR senken macht aus knapp daneben einen Treffer, dann höchster Schaden', async () => {
@@ -231,7 +246,7 @@ describe('Mörk Borg: Angriff der Spieler', () => {
 });
 
 describe('Mörk Borg: Abwehr', () => {
-  it('SL sagt an, der Spieler wehrt ab; Patzer verdoppelt und zerbeult die Rüstung', async () => {
+  it('SL sagt an, der Spieler wehrt ab; Patzer verdoppelt', async () => {
     const t = await setup({ armorTier: 2 });
     const declared = await t.bite();
     const ask = last(declared.alex);
@@ -255,7 +270,6 @@ describe('Mörk Borg: Abwehr', () => {
         mb: { fumble: true, worn: true, armor: { die: 4, value: 3 } },
       },
     });
-    expect(t.sheet(t.grim.id).values['armorTier']).toBe(1);
     expect(errors((await t.run(t.a, { type: 'mb.defend', messageId: ask.id })).alex)).toEqual([
       'reactionExpired',
     ]);
@@ -272,6 +286,21 @@ describe('Mörk Borg: Abwehr', () => {
     const broke = last((await t.run(t.a, { type: 'mb.shield', messageId: m.id })).alex);
     expect(broke.attack).toMatchObject({ damage: null, mb: { sacrificed: true } });
     expect(t.sheet(t.grim.id).values['shield']).toBe(false);
+  });
+
+  it('geopferter Schild mindert auch andere offene Treffer nicht mehr', async () => {
+    const t = await setup({ shield: true });
+    const hitBy = async () => {
+      const ask = last((await t.bite()).alex);
+      dice.push(5, 6);
+      return last((await t.run(t.a, { type: 'mb.defend', messageId: ask.id })).alex);
+    };
+    const first = await hitBy();
+    const second = await hitBy();
+    const r = await t.run(t.a, { type: 'mb.shield', messageId: second.id });
+    const other = messages(r.alex).find((x) => x.id === first.id)!;
+    expect(other.attack!.mb).not.toHaveProperty('shield');
+    expect(other.attack!.targets[0]).not.toHaveProperty('armor');
   });
 
   it('Wehrlose werden ohne Abwehr getroffen', async () => {
@@ -308,6 +337,17 @@ describe('Mörk Borg: zerbrochen', () => {
     const entry = messages(r.gm).find((m) => m.hp)!;
     await t.run(t.g, { type: 'hp.undo', messageId: entry.id });
     expect(t.sheet(t.grim.id)).toMatchObject({ conditions: [], values: { hp: 6 } });
+  });
+
+  it('im Liegen getroffen: tot, mit Eintrag zum Zurücknehmen', async () => {
+    const t = await setup();
+    dice.push(1, 3);
+    await t.hit(t.grim.token, -6);
+    const r = await t.hit(t.grim.token, -2);
+    expect(t.sheet(t.grim.id).conditions).toContain('dead');
+    const entry = messages(r.gm).find((m) => m.hp)!;
+    await t.run(t.g, { type: 'hp.undo', messageId: entry.id });
+    expect(t.sheet(t.grim.id).conditions).not.toContain('dead');
   });
 
   it('Verbluten: Heilung stoppt es, sonst tötet die Spielzeit', async () => {
@@ -359,6 +399,29 @@ describe('Mörk Borg: Kräfte und Rast', () => {
     });
     expect(checkOf(again.alex).check).toMatchObject({ targets: [{ outcome: 'success' }] });
     expect(t.sheet(t.grim.id).values).toMatchObject({ hp: 6, dizzy: false, omens: 1 });
+  });
+
+  it('Omen auf eine alte Kraft: nicht über das Maximum, nach einem Angriff zu spät', async () => {
+    const t = await setup({ powersLeft: 3 });
+    const spend = (messageId: string) =>
+      t.run(t.a, { type: 'luck.spend', messageId, characterId: t.grim.id });
+    dice.push(5, 2);
+    const m = checkOf((await cast(t)).alex);
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, values: { hp: 6 } });
+    dice.push(19, 6);
+    await spend(m.id);
+    expect(t.sheet(t.grim.id).values).toMatchObject({ hp: 6, dizzy: false });
+    dice.push(5, 1);
+    const later = checkOf((await cast(t)).alex);
+    await t.swing();
+    expect(errors((await spend(later.id)).alex)).toHaveLength(1);
+  });
+
+  it('ohne eingetragene TP kostet ein Fehlschlag nichts', async () => {
+    const t = await setup({ powersLeft: 1, hp: '' });
+    dice.push(5, 2);
+    await cast(t);
+    expect(t.sheet(t.grim.id)).toMatchObject({ conditions: [], values: { hp: '', dizzy: true } });
   });
 
   it('benommen misslungen: Katastrophe; nach einer Stunde ist der Kopf wieder klar', async () => {
@@ -457,5 +520,29 @@ describe('Mörk Borg: Moral', () => {
     const r = await t.hit(t.ghoul.token, -9);
     const rolls = messages(r.gm).filter((m) => m.i18n?.key === 'mbMoraleYields');
     expect(rolls.map((m) => m.characterName)).toEqual(['Zweiter']);
+  });
+
+  it('Flächenschaden: einmal würfeln, auch wenn mehrere zugleich fallen', async () => {
+    const t = await setup();
+    const foe = (name: string, col: number) =>
+      t.make(name, null, col, { hp: 5, hpMax: 5, morale: 6 }, {});
+    const foes = [await foe('Zwei', 6), await foe('Drei', 7), await foe('Vier', 8)];
+    await t.run(t.g, {
+      type: 'combat.add',
+      entries: [t.ghoul, ...foes].map((f, i) => ({
+        tokenId: f.token,
+        characterId: f.id,
+        name: `Gegner ${i}`,
+        hidden: false,
+      })),
+    });
+    await t.run(t.g, { type: 'combat.start' });
+    const r = await t.run(t.g, {
+      type: 'token.hpDelta',
+      ids: foes.map((f) => f.token),
+      delta: -5,
+    });
+    const rolls = messages(r.gm).filter((m) => m.i18n?.key?.startsWith('mbMorale'));
+    expect(rolls.map((m) => m.characterName)).toEqual(['Ghul']);
   });
 });

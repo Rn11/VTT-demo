@@ -46,8 +46,8 @@ export const mbMessages = [
 export interface MbAttack {
   /** Wer würfelt: der Angreifer oder der Verteidiger. */
   side: 'attack' | 'defense';
-  /** Wartet auf den Abwehrwurf. */
-  open?: true;
+  /** Ansage: wartet auf den Abwehrwurf (true) bzw. ist abgewehrt (false); fehlt = ausgewürfelt. */
+  open?: boolean;
   dr: number;
   /** Bögen der Beteiligten; Spieler sehen nur die von Spielercharakteren. */
   attacker?: string;
@@ -68,8 +68,10 @@ export interface MbAttack {
   /** Schild zählt mit (1 Schaden weniger) bzw. wurde geopfert. */
   shield?: true;
   sacrificed?: true;
-  /** Die Rüstung des Getroffenen hat eine Stufe verloren. */
+  /** Die Rüstung des Getroffenen verliert mit dem Schaden eine Stufe. */
   worn?: true;
+  /** Schaden ist angewendet: Schild und Omen kommen zu spät. */
+  applied?: true;
   /** Eingesetzte Omen. */
   calmed?: true;
   eased?: true;
@@ -121,7 +123,7 @@ export function mbOmenUses(
   { roll, attack }: Attacked,
 ): MbOmenUse[] {
   const mb = attack?.mb;
-  if (!mb || !attack || !roll || mb.open || mb.sacrificed) return [];
+  if (!mb || !attack || !roll || mb.open || mb.sacrificed || mb.applied) return [];
   if (mbNumber(c, MB_FIELDS.omens) <= 0) return [];
   const isAttacker = mb.attacker === c.id;
   const isDefender = mb.defender === c.id;
@@ -156,5 +158,6 @@ export function mbOmenUses(
 export const mbCanSacrifice = ({ attack }: Attacked): boolean =>
   !!attack?.mb?.shield &&
   !attack.mb.sacrificed &&
+  !attack.mb.applied &&
   !!attack.damage &&
   attack.targets.some((x) => x.outcome !== 'miss');

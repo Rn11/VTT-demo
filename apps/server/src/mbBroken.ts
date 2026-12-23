@@ -81,7 +81,7 @@ function breakDown(ctx: ConditionCtx, c: Character, rng: Rng): void {
   else say(ctx, c, 'mbBrokenLimb', `bricht sich etwas und liegt ${n} Runden am Boden.`, { n });
 }
 
-/** Nach einer TP-Änderung: zerbricht, stirbt, steht wieder auf; Gegner prüfen ihre Moral. */
+/** Nach einer TP-Änderung: zerbricht, stirbt, steht wieder auf (nur Spielercharaktere). */
 export function mbAfterHp(
   ctx: ConditionCtx,
   charId: string,
@@ -89,12 +89,10 @@ export function mbAfterHp(
   /** Schaden an den TP; 0 = Heilung. */
   damage: number,
   rng: Rng,
-  combat: Combat,
 ): void {
   const c = load(ctx, charId);
   const after = c && sheetNumber(c.values['hp']);
-  if (!c || before === null || after === null) return;
-  if (!c.ownerPlayerId) return shakeMorale(ctx, c, before, after, damage, rng, combat);
+  if (!c?.ownerPlayerId || before === null || after === null) return;
   if (c.conditions.includes('dead')) return;
   if (after > 0) {
     if (before <= 0 || mbDown(c)) recover(ctx, c.id);
@@ -106,6 +104,10 @@ export function mbAfterHp(
   else breakDown(ctx, c, rng);
 }
 
+/** Schaden bei 0 TP zählt noch: Er tötet. */
+export const mbMayDie = (c: Character): boolean =>
+  isMb(c) && !!c.ownerPlayerId && !c.conditions.includes('dead');
+
 /** Zurückgenommener Schaden: seither Gestorbene und Zerbrochene stehen wieder. */
 export function mbAfterUndo(ctx: ConditionCtx, c: Character, before: number): void {
   if (!isMb(c) || before > 0 || (sheetNumber(c.values['hp']) ?? 0) <= 0) return;
@@ -115,6 +117,8 @@ export function mbAfterUndo(ctx: ConditionCtx, c: Character, before: number): vo
 
 /** Eine Runde am Boden; danach mit 1W4 TP wieder auf den Beinen. */
 function downRound(ctx: ConditionCtx, c: Character, rng: Rng): void {
+  // Von Hand für tot erklärt: niemand steht mehr auf.
+  if (c.conditions.includes('dead')) return clearBroken(ctx, c.id);
   // Von Hand geheilt (Bogen, Figur): steht schon wieder.
   if ((sheetNumber(c.values['hp']) ?? 0) > 0) return recover(ctx, c.id);
   const left = mbNumber(c, MB_FIELDS.brokenRounds);
@@ -161,19 +165,14 @@ export function mbElapse(ctx: ConditionCtx, now: number): void {
       writeValues(ctx, c.id, { [MB_FIELDS.dizzy]: false, [MB_FIELDS.dizzyUntil]: '' });
     const bleed = mbNumber(c, MB_FIELDS.bleedUntil);
     if (bleed <= 0 || bleed > now) continue;
-    if ((sheetNumber(c.values['hp']) ?? 0) > 0) recover(ctx, c.id);
+    if (c.conditions.includes('dead')) clearBroken(ctx, c.id);
+    else if ((sheetNumber(c.values['hp']) ?? 0) > 0) recover(ctx, c.id);
     else die(ctx, c);
   }
 }
 
 /** Rast: heilt, gibt nach der Nacht neue Kräfte und Omen; Liegende und Tote ruhen vergeblich. */
-export function mbTakeRest(
-  ctx: ConditionCtx,
-  id: string,
-  kind: RestKind,
-  rng: Rng,
-  combat: Combat,
-): void {
+export function mbTakeRest(ctx: ConditionCtx, id: string, kind: RestKind, rng: Rng): void {
   const c = load(ctx, id);
   const before = c && sheetNumber(c.values['hp']);
   if (!c || before === null || before <= 0 || c.conditions.includes('dead')) return;
@@ -192,7 +191,7 @@ export function mbTakeRest(
     );
   else say(ctx, c, 'mbRestShort', `: ${hp} TP.`, params);
   if (r.hp < 0) {
-    mbAfterHp(ctx, id, before, -r.hp, rng, combat);
+    mbAfterHp(ctx, id, before, -r.hp, rng);
     syncTokensFromSheet(ctx, id);
   }
 }
@@ -238,28 +237,42 @@ function brave(ctx: ConditionCtx, combat: Combat): { all: Character[]; standing:
   return { all, standing };
 }
 
-/** Auf ein Drittel der TP gefallen bzw. gerade die halbe Gruppe verloren. */
-function shakeMorale(
+export interface MbHit {
+  id: string;
+  before: number | null;
+  /** Schaden an den TP; 0 = Heilung. */
+  damage: number;
+}
+
+/**
+ * Nach einer Aktion mit allen Getroffenen: Ist damit die halbe Gruppe gefallen, prüfen die
+ * Übrigen; ein einzelner Gegner prüft, sobald er auf ein Drittel seiner TP fällt.
+ */
+export function mbMoraleAfter(
   ctx: ConditionCtx,
-  c: Character,
-  before: number,
-  after: number,
-  damage: number,
+  hits: readonly MbHit[],
   rng: Rng,
   combat: Combat,
 ): void {
-  if (damage <= 0 || before <= 0 || mbNumber(c, MB_FIELDS.morale) <= 0) return;
-  const max = fieldNumber(c.values['hpMax']) ?? before;
+  const struck = hits.flatMap(({ id, before, damage }) => {
+    const c = before !== null && before > 0 && damage > 0 ? load(ctx, id) : null;
+    const after = c && sheetNumber(c.values['hp']);
+    if (!c || c.ownerPlayerId || before === null || after === null) return [];
+    return mbNumber(c, MB_FIELDS.morale) > 0 ? [{ c, before, after }] : [];
+  });
+  if (!struck.length) return;
   const { all, standing } = brave(ctx, combat);
-  if (after > 0) {
-    // Die Drittelregel gilt für einzelne Gegner.
-    if (standing.length <= 1 && mbMoraleShaken(before, after, max)) rollMorale(ctx, c, rng);
+  const down = all.length - standing.length;
+  const fallen = struck.filter((x) => x.after <= 0 && all.some(({ id }) => id === x.c.id)).length;
+  if (fallen > 0 && down * 2 >= all.length && (down - fallen) * 2 < all.length) {
+    for (const x of standing) rollMorale(ctx, x, rng);
     return;
   }
-  if (!all.some((x) => x.id === c.id)) return;
-  const down = all.length - standing.length;
-  if (down * 2 >= all.length && (down - 1) * 2 < all.length)
-    for (const x of standing) rollMorale(ctx, x, rng);
+  if (standing.length > 1) return;
+  for (const { c, before, after } of struck) {
+    const max = fieldNumber(c.values['hpMax']) ?? before;
+    if (after > 0 && mbMoraleShaken(before, after, max)) rollMorale(ctx, c, rng);
+  }
 }
 
 /** Knopf der SL: ein Gegner oder alle stehenden im Kampf. */

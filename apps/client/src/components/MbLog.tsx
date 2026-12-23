@@ -1,13 +1,16 @@
 import {
+  MB_FIELDS,
   mbCanSacrifice,
+  mbNumber,
   mbOmenUses,
   mbShield,
+  type Character,
   type MbAttack,
   type MbOmenUse,
   type Message,
 } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
-import { damageApplied, isLatestAttack, mbOwnSheets } from '../lib/mbAttack';
+import { isLatestAttack, mbOwnSheets } from '../lib/mbAttack';
 import { defending } from '../lib/percentAttack';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
@@ -35,7 +38,7 @@ export function MbDefend({ m }: { m: Message }) {
         data-testid="mb-defend"
         onClick={() => send({ type: 'mb.defend', messageId: m.id })}
       >
-        🎲 {t('mbDefend')}
+        🎲 {t('mbDefend')} ({t('mbDr', { dr })})
       </button>
     </div>
   );
@@ -81,13 +84,14 @@ export function MbNotes({ mb }: { mb: MbAttack }) {
 export function MbActions({ m }: { m: Message }) {
   const sheets = useGame(useShallow((s) => mbOwnSheets(s, m)));
   const messages = useGame((s) => (sheets.length ? s.messages : null));
-  if (!messages || damageApplied(messages, m.id)) return null;
+  if (!messages) return null;
   const defender = sheets.find((c) => c.id === m.attack?.mb?.defender);
   const omens = sheets
     .filter((c) => isLatestAttack(messages, m, c.id))
     .flatMap((c) => mbOmenUses(c, m).map((use) => ({ c, use })));
   const shield = defender && mbShield(defender) && mbCanSacrifice(m);
   if (!shield && !omens.length) return null;
+  const left = (c: Character) => mbNumber(c, MB_FIELDS.omens);
   return (
     <div className="luck-actions" data-testid="mb-actions">
       {shield && (
@@ -106,13 +110,19 @@ export function MbActions({ m }: { m: Message }) {
           key={`${c.id}-${use}`}
           type="button"
           className="small secondary"
-          title={t('mbOmenHint', { name: c.name, n: Number(c.values['omens']) || 0 })}
+          title={t('mbOmenHint', { name: c.name, n: left(c) })}
           data-testid={`mb-omen-${use}`}
           onClick={() => send({ type: 'mb.omen', messageId: m.id, characterId: c.id, use })}
         >
           ✨ {sheets.length > 1 && `${c.name}: `}
           {t(OMEN[use])}
         </button>
+      ))}
+      {[...new Set(omens.map(({ c }) => c))].map((c) => (
+        <span key={c.id} className="small muted" data-testid="mb-omens-left">
+          {sheets.length > 1 && `${c.name}: `}
+          {t('mbOmensLeft', { n: left(c) })}
+        </span>
       ))}
     </div>
   );

@@ -80,6 +80,8 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
   const dmg = attack.damage;
   // Panzerung kennt nur die SL; ein Prozentangriff trifft immer nur eine Figur.
   const armor = attack.targets.find((x) => x.outcome !== 'miss')?.armor ?? 0;
+  // Mörk Borg: Die Ansage hat noch kein Ergebnis, das steht am Abwehrwurf.
+  const announced = attack.mb?.open !== undefined;
   const net = dmg ? Math.max(0, dmg.total - armor) : 0;
   return (
     <div className="attack-log" data-testid="attack-log">
@@ -108,9 +110,11 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
                 🛡 {t('attackShield')}
               </span>
             )}{' '}
-            <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
-              {t(OUTCOME[x.outcome].key)}
-            </span>
+            {!announced && (
+              <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
+                {t(OUTCOME[x.outcome].key)}
+              </span>
+            )}
             {!!x.armor && (
               <span className="muted" data-testid="attack-armor">
                 {' '}

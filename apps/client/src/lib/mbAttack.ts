@@ -1,5 +1,5 @@
 import { type Character, type Message, type QuickRoll } from '@vtt/shared';
-import { t } from '../i18n';
+import { t, type TextKey } from '../i18n';
 import { attackTargets } from './attack';
 import { actorId, watching } from './rights';
 import { send } from './socket';
@@ -7,12 +7,26 @@ import { useGame, type GameState } from './store';
 
 /** Angriffe in Mörk Borg (der Server rechnet Werte, DR und Rüstung selbst). */
 
+const needsTarget = (s: GameState, sheetId: string): boolean =>
+  !s.characters[sheetId]?.ownerPlayerId;
+
+/** Gegner brauchen genau ein Ziel, Spielercharaktere höchstens eines. */
+function mbAttackReady(s: GameState, sheetId: string): boolean {
+  const n = attackTargets(s, sheetId).length;
+  return n === 1 || (n === 0 && !needsTarget(s, sheetId));
+}
+
+/** Was der Angriffsknopf gerade tut. */
+export function mbAttackHint(s: GameState, sheetId: string): TextKey {
+  if (!mbAttackReady(s, sheetId)) return 'percentOneTarget';
+  return attackTargets(s, sheetId).length ? 'mbAttackHint' : 'mbAttackPlain';
+}
+
 /** Angriff auf genau ein Ziel; ohne Ziel würfeln Spieler einfach, Gegner brauchen eines. */
 export function rollMbAttack(q: QuickRoll, sheetId: string, hidden: boolean): boolean {
   const s = useGame.getState();
-  const targets = attackTargets(s, sheetId);
-  const [targetId] = targets;
-  if (targets.length > 1 || (!targetId && !s.characters[sheetId]?.ownerPlayerId)) {
+  const [targetId] = attackTargets(s, sheetId);
+  if (!mbAttackReady(s, sheetId)) {
     s.pushError(t('percentOneTarget'));
     return false;
   }
@@ -56,7 +70,3 @@ export function isLatestAttack(messages: readonly Message[], m: Message, sheetId
   });
   return last?.id === m.id;
 }
-
-/** Wurde der Schaden dieses Angriffs schon angewendet (und nicht zurückgenommen)? */
-export const damageApplied = (messages: readonly Message[], id: string): boolean =>
-  messages.some(({ hp }) => hp?.source === id && !hp.undone);
