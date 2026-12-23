@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
 import { gmSocket } from './gm-socket';
 import { loginGm } from './gm-login';
+import { overlapping } from './covered-tools';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. SL speichert zwei Figuren und eine
@@ -153,6 +154,23 @@ test('Baustein: Rahmen ziehen, speichern, in andere Szene setzen', async ({ brow
   const rail = (await gm.locator('.map-rail').boundingBox())!;
   const turnBar = (await bar.boundingBox())!;
   expect(turnBar.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+  // Auch im Kampf, wenn die Werkzeugleiste breiter ist.
+  const wolf = Object.values((await state(gm)).tokens).find((tok) => tok.name === 'Wolf')!;
+  const isCombat = (m: { type: string }) => m.type === 'combat';
+  await act(
+    {
+      type: 'combat.add',
+      entries: [
+        { name: 'Wolf', tokenId: wolf.id, characterId: null, hidden: false, initiative: 9 },
+      ],
+    },
+    isCombat,
+  );
+  await act({ type: 'combat.start' }, isCombat);
+  await expect(gm.locator('.initiative-bar')).toBeVisible();
+  expect(await overlapping(gm, ['.map-rail', '.prefab-turn'])).toEqual([]);
+  await act({ type: 'combat.end' }, isCombat);
+  await expect(gm.locator('.initiative-bar')).toHaveCount(0);
   await gm.mouse.move(map.x + map.width * 0.6, map.y + map.height / 2);
   await gm.screenshot({ path: 'test-results/bausteine-handy-karte.png' });
   await gm.mouse.click(map.x + map.width * 0.6, map.y + map.height / 2);

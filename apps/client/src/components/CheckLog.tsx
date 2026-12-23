@@ -151,7 +151,9 @@ export function CheckLog({ messageId, check, label }: Props) {
           )}
         </strong>
         <span className="small muted">
-          {check.dc !== undefined && <> · {t('checkDc', { dc: check.dc })}</>}
+          {check.dc !== undefined && (
+            <> · {check.power ? t('mbDr', { dr: check.dc }) : t('checkDc', { dc: check.dc })}</>
+          )}
           {check.dcHidden && !isGm && <> · {t('checkDcHidden')}</>}
           {check.dcHidden && isGm && <> · {t('checkDcSecret')}</>}
           {percent && <> · {t('checkPercent')}</>}

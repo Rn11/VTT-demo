@@ -18,6 +18,9 @@ export const PIN_STYLE: Record<PinIcon, { color: number; glyph: string }> = {
  * Verborgene (nur SL) blasser. Liegt über dem Nebel, damit Spieler aufgedeckte immer sehen.
  */
 export class PinLayer extends MarkerLayer<Pin> {
+  // Spitze am Ursprung, Kopf darüber.
+  protected override readonly iconY = -1.35;
+
   protected look(p: Pin): string {
     return `${p.icon}:${p.visible}:${p.title}`;
   }

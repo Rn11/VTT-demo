@@ -342,10 +342,17 @@ export function visibleEntity<K extends EntityKind>(
       if (!seesToken(viewer, t, ctx)) return null;
       const own = seesThrough(t.ownerPlayerId, eyesOf(viewer));
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
-      // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
+      // Bogen-Verknüpfung nur zum eigenen Bogen (sonst NSC-IDs), fremde Sinne nie (Monsterwerte).
+      const sheetId =
+        own &&
+        !viewer.spectator &&
+        t.characterId &&
+        ctx.sheet(t.characterId)?.ownerPlayerId === viewer.playerId
+          ? t.characterId
+          : null;
       const shown = {
         ...publicCarrier(viewer, publicBurn(publicAuras(publicSummon(publicBuffs(t)))), ctx),
-        characterId: null,
+        characterId: sheetId,
         ...(own ? {} : NO_SENSES),
       };
       const open =
