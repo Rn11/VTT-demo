@@ -771,6 +771,7 @@ export const de = {
   mbGiftRescue: '{item}: gelingt',
   mbEaseHint: 'Ein Omen einsetzen: DR −4 (zählt als +4 auf den Wurf)',
   mbUse: 'Anwenden',
+  mbUseSelf: 'Bei mir anwenden',
   mbUseOn: 'Bei {name} anwenden',
   mbUseHint: 'Heilt dich oder den ausgewählten Gefährten direkt neben dir',
   mbHealed: '{name} versorgt {target} mit „{item}“: +{hp} TP.',

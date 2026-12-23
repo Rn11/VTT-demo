@@ -8,6 +8,7 @@ import {
   mbGiftReady,
   mbGiftRule,
   mbImprove,
+  mbNumber,
   MB_POWERS,
   partyMembers,
   refreshFightGifts,
@@ -86,6 +87,10 @@ export function mbUse(ctx: GiftCtx, msg: Msg<'mb.use'>): void {
   const before = sheetNumber(patient.values['hp']);
   if (heal && (before === null || patient.conditions.includes('dead')))
     throw new ActionError('mbGiftGone');
+  if (sermon && !ctx.combat.active) throw new ActionError('mbNoFight');
+  const max = fieldNumber(patient.values['hpMax']);
+  const ill = cures && patient.values[MB_FIELDS.infected] === true;
+  if (heal && !ill && max !== null && max > 0 && before! >= max) throw new ActionError('hpFull');
   const pay = ctx.planAction(msg.as);
   const spend = () => {
     pay();
@@ -99,7 +104,6 @@ export function mbUse(ctx: GiftCtx, msg: Msg<'mb.use'>): void {
     announce(ctx, me, 'mbSermon', `liest vor: ${it.name}.`, { item: it.name });
     return;
   }
-  const max = fieldNumber(patient.values['hpMax']);
   const rolled = Math.max(0, rollDice(it.roll, ctx.rng).total);
   const hp =
     max !== null && max > 0 ? Math.min(Math.max(before!, max), before! + rolled) : before! + rolled;
@@ -118,12 +122,13 @@ export function mbUse(ctx: GiftCtx, msg: Msg<'mb.use'>): void {
   );
 }
 
-/** Kampfbeginn: Gaben „einmal je Kampf“ sind wieder da. */
-export function mbFightStart(ctx: ConditionCtx, combat: Combat): void {
+/** Kampfbeginn (auch für Nachzügler): Gaben „einmal je Kampf“ sind wieder da, alte Predigten vergessen. */
+export function mbFightStart(ctx: ConditionCtx, combat: Pick<Combat, 'combatants'>): void {
   for (const id of new Set(combat.combatants.flatMap((x) => sheetIdOf(ctx, x) ?? []))) {
     const c = load(ctx, id);
     const items = c && refreshFightGifts(c);
     if (items) writeSheet(ctx, c, { items });
+    if (c && mbNumber(c, MB_FIELDS.cowed)) writeValues(ctx, id, { [MB_FIELDS.cowed]: '' });
   }
 }
 

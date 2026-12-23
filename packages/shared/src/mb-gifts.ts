@@ -83,9 +83,11 @@ export function mbGiftReady(c: Pick<Character, 'templateId'>, it: SheetItem): bo
   return it.qty > 0 && it.uses !== 0 && (!(rule.heal || rule.boost) || rollable(it));
 }
 
-/** Einsetzbare Gaben mit dieser Wirkung. */
+/** Einsetzbare Gaben mit dieser Wirkung, jeder Name einmal. */
 export const mbGiftsWith = (c: Sheet, effect: keyof MbGiftRule): SheetItem[] =>
-  c.items.filter((it) => mbGiftRule(c, it)[effect] !== undefined && mbGiftReady(c, it));
+  c.items
+    .filter((it) => mbGiftRule(c, it)[effect] !== undefined && mbGiftReady(c, it))
+    .filter((it, i, all) => all.findIndex((x) => x.name === it.name) === i);
 
 /** Gaben, mit denen eine Probe auf dieses Feld von selbst gelingt. */
 export const mbSureGifts = (c: Sheet, field: string): SheetItem[] =>

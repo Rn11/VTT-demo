@@ -116,7 +116,9 @@ const plus = (roll: RollResult, n: number): RollResult =>
   n ? { ...roll, total: roll.total + n } : roll;
 
 /** Patzer eines Spielercharakters: Die Waffe zerbricht; hebt ein Omen ihn auf, ist sie wieder ganz. */
-function wearWeapon(ctx: DuelCtx, mb: MbAttack, source: Source): MbAttack {
+function wearWeapon(ctx: DuelCtx, mb: MbAttack, source: Source, hidden: boolean): MbAttack {
+  // Der Bogen verriete dem Spieler den verdeckten Wurf der SL.
+  if (hidden) return mb;
   const breaks = mb.side === 'attack' && !!mb.fumble && !mb.gmAttacker;
   const c = breaks === !!source.broke ? null : mbSheet(ctx, mb.attacker);
   if (!c) return mb;
@@ -169,7 +171,8 @@ function settle(
   };
   const { armor: _old, ...plain } = target;
   if (!v.hit) {
-    const { less: _l, maxed: _m, extra: _e, thick: _t, ...missed } = kept;
+    // Eingesetzte Gaben bleiben: Trifft ein neuer Wurf doch, wirken sie wieder.
+    const { less: _l, maxed: _m, ...missed } = kept;
     return {
       targets: [{ ...plain, outcome: 'miss' }],
       damage: null,
@@ -288,7 +291,7 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
   const who = { id: msg.as, name, hidden: Boolean(msg.hidden) };
   ctx.pay(msg.as, 'attack', weapon.use);
   ctx.reveal(msg.as);
-  drawWeapon(ctx, sheet.id, msg.label);
+  if (!who.hidden) drawWeapon(ctx, sheet.id, msg.label);
   if (defends && !mb.helpless) {
     const attack: AttackResult = {
       targets: [entry(at)],
@@ -302,7 +305,11 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
   }
   const roll = rollDice(weapon.expression, ctx.rng);
   const result = settle(ctx, mb, source, roll, entry(at));
-  const attack: AttackResult = { ...result, kind, mb: wearWeapon(ctx, result.mb!, source) };
+  const attack: AttackResult = {
+    ...result,
+    kind,
+    mb: wearWeapon(ctx, result.mb!, source, who.hidden),
+  };
   const sent = post(ctx, who, msg.label, at, attack, roll, msg.as);
   // Ein neuer Wurf: Ältere Angebote (Probe, Kraft) verfallen.
   expireOffers(ctx, ctx.advId, sheet.id, sent.id);
@@ -451,7 +458,7 @@ export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
   };
   const result = settle(ctx, next[msg.use](), source, roll, target, attack);
   writeValues(ctx, me.id, { [MB_FIELDS.omens]: mbNumber(me, MB_FIELDS.omens) - 1 });
-  save(ctx, m, { ...attack, ...result, mb: wearWeapon(ctx, result.mb!, source) }, roll);
+  save(ctx, m, { ...attack, ...result, mb: wearWeapon(ctx, result.mb!, source, m.hidden) }, roll);
 }
 
 /** Gabe am Treffer: Zusatzschaden des Angreifers oder „nur 1 Schaden“ des Getroffenen. */

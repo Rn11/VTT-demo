@@ -216,7 +216,7 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 
 **Waffen:** Das Feld **Waffe** („Flegel W8“) ergibt Angriff und Schaden. Weitere Waffen kommen ins Inventar: Wurf eintragen und Nahkampf (Stärke) oder Fernkampf (Präsenz) wählen. Ablauf siehe [Kampf](Kampf.md#angriffe-in-mörk-borg). Zerbricht eine Waffe, sinkt ihre Anzahl um eins; im Feld **Waffe** steht dann ein `✗` davor. Wer sie repariert, erhöht die Anzahl bzw. löscht das Zeichen.
 
-**Zweihänder** erkennt der Bogen an Name oder Notiz („Zweihänder“, „beide Hände“, „two-handed“). Solange der Haken **in den Händen** sitzt, wirken keine Kräfte. Wer damit angreift, hat ihn danach wieder in den Händen.
+**Zweihänder** erkennt der Bogen an Name oder Notiz („Zweihänder“, „beide Hände“, „two-handed“). Solange der Haken **in den Händen** sitzt, wirken keine Kräfte. Wer damit angreift, hat ihn danach wieder in den Händen. Ein Zweihänder nur im Feld **Waffe** gilt immer als gezogen; zum Wegstecken gehört er ins Inventar.
 
 **Last:** Über dem Inventar steht, wie viel die Figur trägt. Stärke + 8 Dinge gehen, darüber werden Stärke, Gewandtheit, Nahkampf und Abwehr um 2 schwerer; mehr als das Doppelte trägt niemand (nur Hinweis). Kleinkram stapelt sich: 20 Pfeile, 4 Fackeln oder 4 Rationen zählen als ein Ding. Sack, Rucksack, Kiepe sowie getragene Rüstung zählen nicht, Esel und Schubkarre nehmen zehn Dinge ab, der Treue Knappe acht.
 

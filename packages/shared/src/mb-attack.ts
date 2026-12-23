@@ -155,11 +155,12 @@ export function mbOmenUses(
     hit &&
     attack.damage &&
     !mb.maxed &&
+    !mb.thick &&
     attack.damage.total - (mb.extra ?? 0) < max
       ? (['max'] as const)
       : []),
     ...(rolled && free ? (['reroll'] as const) : []),
-    ...(isDefender && hit && attack.damage ? (['less'] as const) : []),
+    ...(isDefender && hit && attack.damage && !mb.thick ? (['less'] as const) : []),
     ...(free && (mb.crit || mb.fumble) ? (['calm'] as const) : []),
     ...(rolled &&
     free &&
@@ -190,7 +191,9 @@ export function mbStrikeGifts(
   if (!mb || !attack?.damage || mb.open || mb.sacrificed || mb.applied) return [];
   if (attack.targets.every((x) => x.outcome === 'miss')) return [];
   if (mb.attacker === c.id && !mb.extra) return mbGiftsWith(c, 'boost');
-  return mb.defender === c.id && !mb.thick ? mbGiftsWith(c, 'thick') : [];
+  // Dämpfen Rüstung und Schild schon auf 1, brächte die Gabe nichts.
+  const taken = attack.damage.total - (attack.targets[0]?.armor ?? 0);
+  return mb.defender === c.id && !mb.thick && taken > 1 ? mbGiftsWith(c, 'thick') : [];
 }
 
 // ---------------------------------------------------------------------------------------------

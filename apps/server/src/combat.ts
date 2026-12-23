@@ -593,6 +593,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const all = [...combat.combatants, ...added];
       const list = combat.groupNpcs ? groupAlike(ctx, all, new Set(added.map((c) => c.id))) : all;
       save(ctx, { ...combat, combatants: sortCombatants(list) });
+      if (combat.active) mbFightStart(conditionCtx(ctx), { combatants: added });
       return;
     }
     case 'combat.update': {

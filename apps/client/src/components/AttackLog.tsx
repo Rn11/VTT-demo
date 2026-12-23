@@ -92,7 +92,7 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
       )}
       {attack.advantage && <AdvantageNote adv={attack.advantage} />}
       {attack.duel && <DuelNotes duel={attack.duel} />}
-      {attack.mb && <MbNotes mb={attack.mb} />}
+      {attack.mb && <MbNotes mb={attack.mb} hit={!!attack.damage} />}
       <ul className="attack-targets">
         {attack.targets.map((x) => (
           <li key={x.tokenId}>

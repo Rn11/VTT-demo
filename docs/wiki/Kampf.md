@@ -233,7 +233,7 @@ Es würfeln nur die Spieler; der Server liest alle Werte aus den Bögen.
 2. **Gegner greift an:** Die SL wählt das Ziel und löst den Angriff aus. Der Spieler klickt im Protokoll auf **🎲 Abwehr würfeln** (`W20` + Gewandtheit gegen DR 12, schwere Rüstung macht es schwerer). Misslingt es, trifft der Angriff. Wehrlose trifft er immer.
 3. **Schaden:** Rüstung zieht W2, W4 oder W6 ab, ein Schild 1. Die SL wendet den Rest mit den Knöpfen unter dem Wurf an. Die Rüstung ihrer Figuren sieht nur sie, die DR sehen alle.
 4. **Natürliche 20 im Angriff, natürliche 1 in der Abwehr:** doppelter Schaden, und die Rüstung des Getroffenen verliert eine Stufe, sobald der Schaden angewendet ist. Der freie Gegenangriff steht als Hinweis im Protokoll.
-5. **Natürliche 1 im Angriff eines Spielercharakters:** Die Waffe zerbricht. Hebt ein Omen den Patzer auf oder ist der neue Wurf besser, ist sie wieder ganz.
+5. **Natürliche 1 im Angriff eines Spielercharakters:** Die Waffe zerbricht. Hebt ein Omen den Patzer auf oder ist der neue Wurf besser, ist sie wieder ganz. Bei verdeckten Würfen der SL bleibt sie heil.
 
 Solange der Schaden nicht angewendet ist, stehen unter dem letzten Angriff:
 

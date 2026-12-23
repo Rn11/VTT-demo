@@ -245,7 +245,7 @@ function MbGiftUse({ c, it, editable }: ItemProps) {
           })
         }
       >
-        {heal ? '🩹' : '📖'} {name ? t('mbUseOn', { name }) : t('mbUse')}
+        {heal ? '🩹' : '📖'} {name ? t('mbUseOn', { name }) : t(heal ? 'mbUseSelf' : 'mbUse')}
       </button>
     </div>
   );

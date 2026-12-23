@@ -758,6 +758,7 @@ export const en: Dict = {
   mbGiftRescue: '{item}: succeed',
   mbEaseHint: 'Spend an omen: DR −4 (counts as +4 on the roll)',
   mbUse: 'Use',
+  mbUseSelf: 'Use on myself',
   mbUseOn: 'Use on {name}',
   mbUseHint: 'Heals you or the selected companion right next to you',
   mbHealed: '{name} tends to {target} with “{item}”: +{hp} HP.',

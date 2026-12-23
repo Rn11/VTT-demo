@@ -593,6 +593,21 @@ describe('Mörk Borg: Waffenbruch, Zweihänder, Last', () => {
     expect(qty()).toBe(2);
   });
 
+  it('verdeckter Patzer der SL mit dem Bogen eines Spielers bleibt geheim', async () => {
+    const t = await setup();
+    dice.push(1);
+    const r = await t.run(t.g, {
+      type: 'mb.attack',
+      as: t.grim.id,
+      label: 'Flegel',
+      targetId: t.ghoul.token,
+      hidden: true,
+    });
+    expect(last(r.gm).attack!.mb).toMatchObject({ fumble: true });
+    expect(messages(r.alex)).toEqual([]);
+    expect(t.sheet(t.grim.id).values['weapon']).toBe('Flegel W8');
+  });
+
   it('Patzer eines Gegners der SL zerbricht nichts', async () => {
     const t = await setup({}, { weapon: 'Keule W6' });
     await t.run(t.g, { type: 'character.update', id: t.grim.id, conditions: [] });
@@ -723,6 +738,14 @@ describe('Mörk Borg: Gaben im Kampf', () => {
       damage: { total: 12 },
     });
     expect(t.sheet(t.grim.id).items[0]!.uses).toBe(2);
+    // Daneben und wieder getroffen: Die Gabe ist nicht verloren.
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, values: { omens: 2 } });
+    dice.push(2);
+    expect(last((await t.omen(messageId, 'reroll')).gm).attack!.damage).toBeNull();
+    dice.push(15, 3);
+    expect(last((await t.omen(messageId, 'reroll')).gm).attack).toMatchObject({
+      damage: { total: 7 },
+    });
   });
 
   it('Dicke Haut: nur 1 Schaden, mit dem nächsten Kampf wieder da', async () => {
@@ -770,6 +793,8 @@ describe('Mörk Borg: Gaben im Kampf', () => {
     const at = t.token(pal.token);
     await t.run(t.g, { type: 'token.move', id: at.id, x: at.x - 500, y: at.y });
     expect(errors((await use(pal.token)).alex)).toHaveLength(1);
+    const self = await t.run(t.a, { type: 'mb.use', as: t.grim.id, item: 'Wundsalbe' });
+    expect(errors(self.alex)).toEqual(['hpFull']);
     expect(t.sheet(t.grim.id).items[0]!.uses).toBe(1);
   });
 
@@ -777,6 +802,8 @@ describe('Mörk Borg: Gaben im Kampf', () => {
     const t = await setup();
     const book = entry('Brandbibel', { uses: 1, usesMax: 1 });
     await t.run(t.g, { type: 'character.update', id: t.grim.id, items: [book] });
+    const early = await t.run(t.a, { type: 'mb.use', as: t.grim.id, item: 'Brandbibel' });
+    expect(errors(early.alex)).toEqual(['mbNoFight']);
     await t.run(t.g, {
       type: 'combat.add',
       entries: [{ name: 'Ghul', tokenId: t.ghoul.token, characterId: t.ghoul.id, hidden: false }],

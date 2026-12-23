@@ -64,7 +64,7 @@ test('Mörk Borg: Last, Zweihänder, Heilmittel, DR −4 und Verbessern', async 
   await expect(player.getByTestId('mb-load')).toContainText('Überladen');
   const cast = player.getByTestId('cast-Schwarze Flamme');
   await expect(cast.getByTestId('mb-power-block')).toContainText('Zweihänder');
-  await player.getByLabel('in den Händen: Henkersklinge').uncheck();
+  await player.getByLabel('in den Händen: Henkersklinge').click();
   await expect(cast.getByTestId('spell-check')).toBeVisible();
   await player.getByTestId('mb-use-Bitterwurz').click();
   await expect(player.getByLabel('TP aktuell', { exact: true })).toHaveValue('3');

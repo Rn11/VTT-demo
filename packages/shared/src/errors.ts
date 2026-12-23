@@ -485,6 +485,7 @@ const TEXTS = {
     'Powers do not work with a two-handed weapon in hand. Put it away first.',
   ],
   mbGiftGone: ['Das lässt sich hier nicht einsetzen.', 'That can’t be used here.'],
+  mbNoFight: ['Das wirkt nur im Kampf.', 'That only works in combat.'],
   mbNobody: ['Kein Spielercharakter für Mörk Borg.', 'No Mörk Borg player character.'],
   mbOmenGone: ['Hier lässt sich kein Omen mehr einsetzen.', 'An omen can no longer be used here.'],
   mbNoMorale: ['Kein Gegner mit Moralwert im Kampf.', 'No enemy with a morale value in combat.'],

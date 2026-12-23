@@ -174,11 +174,20 @@ export const mbTwoHanded = (
   it: Pick<SheetItem, 'kind' | 'roll' | 'weapon' | 'note' | 'name'>,
 ): boolean => TWO_HANDS.test(`${it.name} ${it.note}`) && mbWeaponOf(c, it) !== null;
 
-/** Hält die Figur einen Zweihänder? Im Inventar gilt er als gezogen, bis man ihn wegsteckt. */
-export const mbHandsFull = (c: Pick<Character, 'templateId' | 'values' | 'items'>): boolean =>
-  isMb(c) &&
-  (c.items.some((it) => it.qty > 0 && it.equipped !== false && mbTwoHanded(c, it)) ||
-    (fieldWeapon(c) !== null && TWO_HANDS.test(String(c.values[MB_FIELDS.weapon]))));
+/**
+ * Hält die Figur einen Zweihänder? Im Inventar gilt er als gezogen, bis man ihn wegsteckt; das
+ * Waffenfeld nennt immer die gezogene Waffe, außer sie steht auch im Inventar.
+ */
+export function mbHandsFull(c: Pick<Character, 'templateId' | 'values' | 'items'>): boolean {
+  if (!isMb(c)) return false;
+  if (c.items.some((it) => it.qty > 0 && it.equipped !== false && mbTwoHanded(c, it))) return true;
+  const field = fieldWeapon(c);
+  return (
+    field !== null &&
+    TWO_HANDS.test(String(c.values[MB_FIELDS.weapon])) &&
+    !c.items.some((it) => it.name === field.name && mbTwoHanded(c, it))
+  );
+}
 
 /** Was beim Patzer zerbrach: verbliebene Stücke im Inventar bzw. das Waffenfeld. */
 export type MbBreak = { qty: number } | { field: true };

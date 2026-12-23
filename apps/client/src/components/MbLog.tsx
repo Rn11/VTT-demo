@@ -49,7 +49,7 @@ const flag = (on: unknown, key: TextKey, params?: Record<string, string | number
   on ? [t(key, params)] : [];
 
 /** Wer gegen welche DR gewürfelt hat und was daraus folgt. */
-export function MbNotes({ mb }: { mb: MbAttack }) {
+export function MbNotes({ mb, hit }: { mb: MbAttack; hit: boolean }) {
   const { side, crit, fumble } = mb;
   const attacking = side === 'attack';
   const notes = [
@@ -60,8 +60,8 @@ export function MbNotes({ mb }: { mb: MbAttack }) {
     ...flag(fumble, attacking ? 'mbFumbleAttack' : 'mbFumbleDefense'),
     ...flag(mb.worn, 'mbWorn'),
     ...flag(mb.sacrificed, 'mbSacrificed'),
-    ...flag(mb.extra, 'mbExtra', { n: mb.extra ?? 0 }),
-    ...flag(mb.thick, 'mbThick'),
+    ...flag(hit && mb.extra, 'mbExtra', { n: mb.extra ?? 0 }),
+    ...flag(hit && mb.thick, 'mbThick'),
   ];
   const omens = [
     ...flag(mb.maxed, 'mbOmenMax'),
