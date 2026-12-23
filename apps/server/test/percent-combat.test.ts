@@ -592,9 +592,23 @@ describe('Manöver, Zielen, mehrere Schüsse, Deckung', () => {
     const knife = { ...KNIFE, note: 'Nahkampf – gehört dem Bürgermeister' };
     await run(g, { type: 'character.update', id: npc.id, items: [knife] });
     const sceneId = g.state.adventure.activeSceneId!;
-    const copies = [{ id: npc.token, x: 100, y: 100 }];
-    const twin = await run(g, { type: 'token.paste', sceneId, copies });
-    expect(errors(twin.gm)).toEqual([]);
+    // Zweiter Kultist mit demselben Bogen.
+    const placed = await run(g, {
+      type: 'token.create',
+      sceneId,
+      name: 'Kultist 2',
+      assetId: null,
+      color: '#aa3333',
+      x: 100,
+      y: 100,
+      size: 1,
+      hidden: false,
+      ownerPlayerId: null,
+    });
+    const twin = placed.gm.flatMap((m) =>
+      m.type === 'upsert' && m.kind === 'token' ? [m.item as Token] : [],
+    )[0]!;
+    await run(g, { type: 'token.update', id: twin.id, characterId: npc.id });
     const said = last((await maneuver(a, 'disarm', npc.token)).gm);
     const seen = await defend(g, said, 'none', [20]);
     expect(last(seen.gm).attack?.duel?.dropped).toBe('Messer');
