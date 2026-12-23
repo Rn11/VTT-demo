@@ -32,7 +32,7 @@ test('Figur antippen löst keinen Knopf im aufgehenden Feld aus', async ({ brows
   const upsert = (m: { type: string }) => m.type === 'upsert';
   await act({ type: 'scene.activate', id: sceneId }, upsert);
   const spot = { x: 11.5 * CELL, y: 11.5 * CELL };
-  await act(
+  const created = await act(
     {
       type: 'token.create',
       sceneId,
@@ -46,6 +46,7 @@ test('Figur antippen löst keinen Knopf im aufgehenden Feld aus', async ({ brows
     },
     upsert,
   );
+  const token = created.item as { id: string };
 
   const gm = await ctx.newPage();
   await gm.goto(`/a/${adv.id}`);
@@ -60,6 +61,25 @@ test('Figur antippen löst keinen Knopf im aufgehenden Feld aus', async ({ brows
     ({ x, y }) => (window as unknown as { __vttMap: MapHelper }).__vttMap.worldToPage(x, y),
     spot,
   );
+  // Feld aufklappen und Figur abwählen: Beim nächsten Antippen geht es gleich groß auf.
+  const select = (ids: string[]) =>
+    gm.evaluate(
+      (x) =>
+        (
+          window as unknown as {
+            __vtt: { getState(): { selectTokens(ids: string[]): void } };
+          }
+        ).__vtt
+          .getState()
+          .selectTokens(x),
+      ids,
+    );
+  await select([token.id]);
+  await gm.getByTestId('token-tools-toggle').tap();
+  await select([]);
+  await expect(gm.getByTestId('selected-token-chip')).toHaveCount(0);
+  await gm.evaluate(() => (window as unknown as { hits: string[] }).hits.splice(0));
+
   // Wie ein echter Finger: Zwischen Aufsetzen und Loslassen ist das Feld schon da.
   const cdp = await ctx.newCDPSession(gm);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });

@@ -124,6 +124,7 @@ test('Türen: Schloss mit SG setzen, rütteln, knacken, Geheimtür suchen', asyn
 
   await player.screenshot({ path: 'test-results/tueren-gefunden.png' });
   await player.setViewportSize({ width: 390, height: 844 });
+  await player.getByTestId('token-tools-toggle').click();
   await expect(player.getByTestId('door-search')).toBeInViewport({ ratio: 1 });
   // Der Knopf der Makroleiste liegt nicht darüber.
   await player.getByTestId('door-search').click({ trial: true, position: { x: 25, y: 10 } });

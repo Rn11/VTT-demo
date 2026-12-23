@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
 import { gmSocket } from './gm-socket';
 import { loginGm } from './gm-login';
+import { coveredTools } from './covered-tools';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Handy (390 px): Die Kopfzeile bleibt
@@ -16,18 +17,6 @@ const MAX_HEADER_HEIGHT = 100;
 const PLAYERS = ['Mira', 'Tarek', 'Jonna'];
 
 const headerHeight = async (page: Page) => (await page.locator('.topbar').boundingBox())!.height;
-
-/** Werkzeugknöpfe, deren Mitte von etwas anderem verdeckt ist. */
-const coveredTools = (page: Page) =>
-  page.locator('.map-rail .rail-btn').evaluateAll((buttons) =>
-    buttons
-      .filter((b) => {
-        const r = b.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        return !b.contains(hit);
-      })
-      .map((b) => b.getAttribute('aria-label')),
-  );
 
 test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   browser,

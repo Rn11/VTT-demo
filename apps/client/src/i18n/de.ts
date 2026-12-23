@@ -900,6 +900,7 @@ export const de = {
   hiddenToken: 'Für Spieler versteckt',
   addToken: 'Figur auf die Karte setzen',
   selectedToken: 'Ausgewählte Figur',
+  tokenTools: 'Werte und Licht der Figur',
   editToken: 'Bearbeiten',
   noSelection: 'Klicke eine Figur auf der Karte an, um sie zu bearbeiten.',
   images: 'Bilder',

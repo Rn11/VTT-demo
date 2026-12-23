@@ -879,6 +879,7 @@ export const en: Dict = {
   hiddenToken: 'Hidden from players',
   addToken: 'Place token on map',
   selectedToken: 'Selected token',
+  tokenTools: 'Token stats and light',
   editToken: 'Edit',
   noSelection: 'Click a token on the map to edit it.',
   images: 'Images',
