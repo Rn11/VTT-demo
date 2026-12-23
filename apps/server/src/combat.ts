@@ -30,6 +30,7 @@ import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './condit
 import type { Db } from './db';
 import { newId } from './db';
 import { rollDying } from './wounds';
+import { tickDying } from './sdDying';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
@@ -553,6 +554,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // Zugende: Rettungswürfe gegen Zustände wiederholen, dann Zauberflächen (neue Zustände
       // würfeln erst am nächsten Zugende erneut), dann weiter.
       rollDying(conditionCtx(ctx), combat, rng);
+      tickDying(conditionCtx(ctx), combat, rng);
       const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
       // Beginnt gleich eine Runde, trifft vorher fällige Verstärkung ein; sie handelt erst in ihr.
       const { round } = advanceFrom(combat, afterSaves, fallen).combat;

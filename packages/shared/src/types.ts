@@ -39,6 +39,7 @@ import type { AttackResult, AttackRider } from './attack';
 import type { SaveResult, SpellSave } from './save';
 import type { CheckResult } from './check';
 import type { MessageReactions } from './reactions';
+import type { LostSpell } from './sd-magic';
 import type { DamageType } from './damage';
 import type { AttackRange } from './range';
 import type { PercentAttack, PercentWeapon } from './percentWeapons';
@@ -248,6 +249,7 @@ export const CONDITIONS = [
   'grappled',
   'hidden',
   'flying',
+  'dying',
 ] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
@@ -372,6 +374,8 @@ export interface SheetItem {
   prepared?: boolean;
   /** Immer vorbereitet (Domänen-/Eidzauber); zählt nicht zur Grenze, setzt nur Server/SL. */
   alwaysPrepared?: boolean;
+  /** Shadowdark: Zauberprobe misslungen, Zauber weg bis zur langen Rast bzw. Buße. */
+  lost?: LostSpell;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */
@@ -404,6 +408,8 @@ export interface QuickRoll {
   range?: AttackRange;
   /** Prozentangriff (Call of Cthulhu, Delta Green): Wert, Nah-/Fernkampf. */
   percent?: PercentAttack;
+  /** Shadowdark: Der Knopf wirkt den Zauber per Zauberprobe gegen diesen SG. */
+  spellDc?: number;
   /** Aktionsökonomie im Kampf (D&D 5e): Angriff, Aktion, Bonusaktion, Reaktion. */
   cost?: ActionCost;
 }

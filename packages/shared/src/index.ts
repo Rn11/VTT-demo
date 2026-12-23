@@ -66,6 +66,8 @@ export * from './range';
 export * from './cover';
 export * from './check';
 export * from './luck';
+export * from './sd-magic';
+export * from './sd-dying';
 export * from './percent';
 export * from './percentWeapons';
 export * from './percentDuel';

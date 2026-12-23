@@ -83,6 +83,8 @@ export interface SdTalent {
   stat?: AsiAbility;
   ac?: number;
   hp?: number;
+  /** Bonus auf Zauberproben. */
+  cast?: number;
 }
 
 /** Talenttabelle 2W6: [2], [3–6], [7–9], [10–11], [12]. */
@@ -180,7 +182,7 @@ export const SD_CLASSES: Readonly<Record<SdClassKey, SdClass>> = {
           'Miracle: once per day, a spellcasting check succeeds automatically.',
         ],
       },
-      { text: ['+1 auf Zauberproben.', '+1 to spellcasting checks.'] },
+      { text: ['+1 auf Zauberproben.', '+1 to spellcasting checks.'], cast: 1 },
       { text: ['+2 Weisheit.', '+2 Wisdom.'], stat: 'wis' },
       { text: ['+1 auf Nahkampfangriffe.', '+1 to melee attacks.'] },
       { text: ['Göttlicher Schutz: +1 RK.', 'Divine shield: +1 AC.'], ac: 1 },
@@ -253,7 +255,7 @@ export const SD_CLASSES: Readonly<Record<SdClassKey, SdClass>> = {
           'Lucky find: a minor magic item (decide with the GM).',
         ],
       },
-      { text: ['+1 auf Zauberproben.', '+1 to spellcasting checks.'] },
+      { text: ['+1 auf Zauberproben.', '+1 to spellcasting checks.'], cast: 1 },
       { text: ['+2 Intelligenz.', '+2 Intelligence.'], stat: 'int' },
       {
         text: [

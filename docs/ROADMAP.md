@@ -674,9 +674,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
 168. ✓ **[+] Eigene Bogen-Vorlagen:** SL baut für jedes andere Regelwerk einen Bogen aus Abschnitten und Feldern (Text, Zahl, Haken, Wurf
      mit `@`, Balken); LP-, RK- und Initiative-Feld lassen sich mit der Figur verknüpfen, Proben und Makros kennen die Felder, Export
      nimmt die Vorlage mit. Bisher hat „Frei“ nur Konzept und Notizen. (Owlbear Chronicle!, DummySheet) `BO` `EX`
-169. **[+] Shadowdark-Regeln:** Zauberprobe gegen SG 10 + Zauberstufe auf dem Server; Fehlschlag sperrt den Zauber bis zur Rast,
+169. ✓ **[+] Shadowdark-Regeln:** Zauberprobe gegen SG 10 + Zauberstufe auf dem Server; Fehlschlag sperrt den Zauber bis zur Rast,
      natürliche 1 zieht aus einer eigenen Tabelle für Missgeschicke; Sterbeuhr bei 0 TP mit Stabilisieren; selbst geschriebene Zauber
      ab Stufe 2. (Foundry Shadowdark, Crawl Helper) `AN` `BO`
+     Umgesetzt: Probe samt Wirkungswurf, Buße für Priester, Glücksmarke auf Probe und Stabilisieren, Uhr läuft am Zugende oder
+     per Knopf, 23 eigene Zauber der Stufen 2–5. Offen: Konzentrationsprobe je Zug, Missgeschicke wirken nur als Text.
 170. **[+] Mörk-Borg-Regeln:** Spieler würfeln Angriff und Verteidigung, Rüstung zieht einen Würfel vom Schaden ab, Omen am Wurf
      einsetzen, Zusammenbruch bei 0 TP, Kräfte je Tag, Rast, Moral der Gegner; nur selbst geschriebene Texte. Nach #167.
      (Foundry und Alchemy, Mörk Borg) `AN` `BO`

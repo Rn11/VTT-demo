@@ -8,6 +8,7 @@ import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
 import { castingCost } from './economy';
 import { isReady } from './prep-flags';
 import { magicValues, weaponMagicBonus } from './magic';
+import { isSdSpell, sdCastExpression, sdSpellDc } from './sd-magic';
 import { percentWeaponAttack, percentWeaponRolls, withPercentAttacks } from './percentWeapons';
 
 /**
@@ -120,6 +121,16 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
   return c.items.flatMap((it): QuickRoll[] => {
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it) || !isReady(c, it)) return [];
     if (percentWeaponAttack(c, it)) return [];
+    if (isSdSpell(c, it))
+      return [
+        {
+          label: it.name,
+          expression: sdCastExpression(c),
+          spellDc: sdSpellDc(it.level!),
+          usable: !it.lost,
+          ...concOf(it),
+        },
+      ];
     const dice = hasDice(it.roll);
     const expression = spellRoll(c, it);
     if (isSpellAttack(c, it)) return spellAttackRolls(c, it, dice ? expression : '');

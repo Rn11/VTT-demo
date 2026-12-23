@@ -347,6 +347,8 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
           { key: 'mageArmor', label: 'Arkane Haut wirkt', type: 'check' },
           num('hpMax', 'TP maximal'),
           num('hp', 'TP aktuell'),
+          num('castBonus', 'Bonus auf Zauberproben'),
+          num('deathTimer', 'Sterbeuhr (Runden)'),
           { key: 'luck', label: 'Glücksmarke', type: 'check' },
         ],
       },

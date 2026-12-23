@@ -180,8 +180,16 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 
 - **Grunddaten**: Abstammung, Klasse, Stufe, Erfahrungspunkte, Titel, Gesinnung, Hintergrund, Gottheit
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator)
-- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke))
+- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke)), Bonus auf Zauberproben, Sterbeuhr (füllt der Server, siehe [Kampf](Kampf#sterbeuhr-shadowdark))
 - **Ausrüstung**: Ausrüstung (Plätze), Gold, Talente, Zauber
+
+**Zauberprobe:** Zauber mit Stufe zeigen im Bogen 🔮 Probe und Schwierigkeit, der Knopf würfelt auf dem Server `W20` + Attribut + Bonus gegen **SG 10 + Zauberstufe** (Magier Intelligenz, Priester Weisheit, sonst das bessere von beiden). Vorteil und Nachteil wie bei jedem Wurf.
+
+- **Gelungen:** Der Wirkungswurf (Schaden, Heilung) folgt von selbst. **Natürliche 20** gelingt immer und verdoppelt die Würfel. Licht, Arkane Haut und Konzentration trägt der Server gleich ein.
+- **Misslungen:** Der Zauber ist **weg bis zur langen Rast** (🌙). Der Bogen zeigt es statt des Knopfs.
+- **Natürliche 1:** Bei Magiern (und allen außer Priestern) kommt ein **Missgeschick** aus einer eigenen Tabelle (W8, Stufe 1–2 harmloser, ab Stufe 3 heftiger) ins Protokoll; was es am Tisch bedeutet, setzt die SL um. Priester müssen stattdessen **Buße** leisten: Der Zauber kommt nicht durch Rast zurück, sondern über **Freigeben** im Bogen.
+- **Glücksmarke:** lässt sich auf die misslungene Probe einsetzen; gelingt der neue Wurf, ist der Zauber wieder da und wirkt.
+- **Konzentration:** Schaden verlangt eine neue Zauberprobe, sonst endet der Zauber.
 
 ### Mörk Borg
 

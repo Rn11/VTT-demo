@@ -5,6 +5,7 @@ import { damageTypeSchema } from './damage';
 import { magicSchema } from './magic';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
 import { percentWeaponSchema } from './percentWeapons';
+import { lostSpellSchema } from './sd-magic';
 import { SAVE_ABILITIES } from './save';
 import { SCALE_MAX_LENGTH } from './upcast';
 import { SPELL_LEVEL_MAX } from './uses';
@@ -38,6 +39,7 @@ export const sheetItemSchema = z.object({
   attuned: z.boolean().optional(),
   prepared: z.boolean().optional(),
   alwaysPrepared: z.boolean().optional(),
+  lost: lostSpellSchema.optional(),
 });
 
 /**
@@ -54,6 +56,7 @@ export const itemStatsSchema = sheetItemSchema
     attuned: true,
     prepared: true,
     alwaysPrepared: true,
+    lost: true,
   })
   .partial();
 export type ItemStats = z.infer<typeof itemStatsSchema>;
@@ -69,6 +72,7 @@ export function itemStats(it: SheetItem): ItemStats {
     attuned: _attuned,
     prepared: _prepared,
     alwaysPrepared: _always,
+    lost: _lost,
     ...stats
   } = it;
   return Object.fromEntries(

@@ -3,7 +3,7 @@
 Reiter **Kompendium** (📚): durchsuchbare Bibliothek aus **Monstern**, **Gegenständen** und **Zaubern**.
 Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 61 Gegenstände (alle 12 SRD-Rüstungen und Schild, magische Gegenstände mit Einstimmung und Boni – siehe [Charakterbögen](Charakterboegen#magische-gegenstände-dd-5e)) und alle 237 Zauber der Grade 0–5 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
 plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark** (je 6 Kreaturen, 6–7 Gegenstände,
-3–5 Rituale/Zauber). Dazu kommen eigene Einträge der Spielleitung.
+3–5 Rituale/Zauber; Shadowdark dazu 23 eigene Zauber der Stufen 2–5). Dazu kommen eigene Einträge der Spielleitung.
 
 Bei **englischer Oberfläche** erscheinen alle eingebauten Einträge auf Englisch (Texte, Werteblock, Bogen beim Setzen;
 Entfernungen dann in Fuß). Eigene Einträge bleiben, wie die SL sie schrieb.

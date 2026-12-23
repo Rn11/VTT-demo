@@ -173,6 +173,8 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `percent.defend`  | C→S      | SL+S   | Verteidigung gegen die Ansage `messageId`: `choice` = `dodge`, `fight` (mit `label`) oder `none`; nur Besitzer des Ziels und SL                                                                                                    |
 | `percent.improve` | C→S      | SL     | Steigerungsphase für alle Spielercharaktere (CoC, Delta Green)                                                                                                                                                                     |
 | `luck.spend`      | C→S      | SL+S   | Inspiration bzw. Glücksmarke von `characterId` (Spieler nur eigene) am Wurf `messageId` einsetzen; Angebot steht in `Message.reroll` (Logik `apps/server/src/reroll.ts`)                                                           |
+| `spell.check`     | C→S      | SL+S   | Zauberprobe (Shadowdark): Zauber `item` des Bogens `as` (Spieler nur eigene); Ergebnis in `Message.check.spell` (Logik `apps/server/src/sdMagic.ts`)                                                                               |
+| `death.stabilize` | C→S      | SL+S   | Sterbende Figur `targetId` stabilisieren (Shadowdark), Spieler nur mit eigenem Bogen und direkt daneben (Logik `apps/server/src/sdDying.ts`)                                                                                       |
 
 ### Musik und Geräusche (nur SL)
 

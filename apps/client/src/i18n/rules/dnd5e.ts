@@ -75,6 +75,10 @@ const conditions: ConditionTexts = {
     'In der Luft. Stürzt ab, wenn die Figur umgeworfen wird oder ihre Bewegungsrate auf 0 fällt, außer sie schwebt oder Magie hält sie. Sturz: 1W6 je 3 m, höchstens 20W6.',
     'Airborne. Falls when knocked prone or when its speed drops to 0, unless it hovers or is held up by magic. Falling: 1d6 per 10 ft, at most 20d6.',
   ],
+  dying: [
+    'Kein Zustand aus dem SRD: Bei 0 TP würfelt die Figur Todesrettungswürfe, drei Erfolge oder drei Misserfolge entscheiden.',
+    'Not an SRD condition: at 0 HP the character rolls death saves; three successes or three failures decide.',
+  ],
 };
 
 const entries: readonly RuleSource[] = [
