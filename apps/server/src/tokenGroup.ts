@@ -78,7 +78,13 @@ export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]
   const onTurn = group.filter(({ t }) => moverOf(adv.combat, t));
   const others = group.filter((g) => !onTurn.includes(g));
   try {
-    for (const { move } of [...onTurn, ...others]) moveOne(move);
+    for (const { move, t } of [...onTurn, ...others]) {
+      // Schon mit der Gruppe über die Treppe gegangen (Region mit `group`, nur ohne Kampf).
+      const now = getOne(db, 'tokens', toToken, t.id, adv.id);
+      const carried = now && (now.sceneId !== t.sceneId || now.x !== t.x || now.y !== t.y);
+      if (carried && !adv.combat.active) continue;
+      moveOne(move);
+    }
   } catch (err) {
     reset();
     throw err;

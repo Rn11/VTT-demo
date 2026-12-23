@@ -18,7 +18,7 @@ const toPage = (page: Page, x: number, y: number) =>
 type View = {
   below: { map: object | null; tokens: { name: string }[] } | null;
   tokens: Record<string, { name: string; x: number; elevation?: number }>;
-  scenes: Record<string, { walls: number[][]; regions: { effect: string }[] }>;
+  scenes: Record<string, { walls: number[][]; regions: { effect: string; fall?: number }[] }>;
 };
 const view = (page: Page) =>
   page.evaluate(() =>
@@ -181,6 +181,22 @@ test('niedrige Wand überfliegen und durch eine Öffnung hinabsehen', async ({
     await player.screenshot({ path: `${process.env.SHOT_DIR}/spieler.png` });
     await gm.screenshot({ path: `${process.env.SHOT_DIR}/sl-oeffnung.png` });
   }
+
+  // Neue Öffnungen lassen Figuren stürzen; Höhe in Metern einstellbar.
+  await expect(gm.getByTestId('region-fall')).toBeChecked();
+  await expect(gm.getByTestId('region-fall-height')).toHaveValue('3');
+  await gm.getByTestId('region-fall-height').fill('6');
+  await gm.getByTestId('region-fall-height').press('Tab');
+  const region = async () => (await view(gm)).scenes[up]?.regions.at(-1);
+  await expect.poll(region).toMatchObject({ fall: 4 });
+  if (process.env.SHOT_DIR) await gm.screenshot({ path: `${process.env.SHOT_DIR}/sturz-sl.png` });
+  // Bob fällt hinein: Protokoll beim Spieler oben, Figur ist weg.
+  const bob = await token({ name: 'Bob', x: 595, y: 595 });
+  await expect.poll(async () => bob.id in (await view(player)).tokens).toBe(true);
+  await act({ type: 'token.move', id: bob.id, x: 805, y: 315 }, (m) => m.type === 'message');
+  await expect(player.getByText('Bob stürzt in die Tiefe (6 m)').first()).toBeVisible();
+  await expect.poll(async () => bob.id in (await view(player)).tokens).toBe(false);
+  if (process.env.SHOT_DIR) await player.screenshot({ path: `${process.env.SHOT_DIR}/sturz.png` });
 
   await gm.getByLabel('Für Spieler sichtbar').click();
   await expect.poll(async () => (await view(player)).below).toBeNull();
