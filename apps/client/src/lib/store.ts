@@ -59,6 +59,7 @@ import {
   type Quest,
   type Boundary,
   type SafetyCard,
+  type SeatReturn,
   type SheetTemplate,
   prefabTurnStep,
   registerTemplates,
@@ -221,6 +222,8 @@ export interface GameState {
   sheetTemplates: SheetTemplate[];
   /** Offene X-Karte (nur SL). */
   safetyCard: SafetyCard | null;
+  /** Anfragen „Zurück an den Tisch“ (nur Besitzer). */
+  seatReturns: SeatReturn[];
   /** Der Server hat die eigene X-Karte angenommen. */
   safetySent: boolean;
   /** Ablaufplan (nur SL, sonst leer). */
@@ -444,6 +447,7 @@ const empty = {
   boundaries: [],
   sheetTemplates: [],
   safetyCard: null,
+  seatReturns: [],
   safetySent: false,
   plan: [],
   schedule: null,
@@ -590,6 +594,8 @@ export const useGame = create<GameState>((set, get) => ({
           shops: s.shops ?? [],
           quests: s.quests ?? [],
           boundaries: s.boundaries ?? [],
+          // Kommt bei offenen Anfragen gleich nach dem Gesamtzustand.
+          seatReturns: [],
           sheetTemplates: s.sheetTemplates ?? [],
           plan: s.plan ?? [],
           schedule: s.schedule ?? null,
@@ -713,6 +719,9 @@ export const useGame = create<GameState>((set, get) => ({
       }
       case 'safety.card':
         set({ safetyCard: msg.card });
+        break;
+      case 'returns':
+        set({ seatReturns: msg.state });
         break;
       case 'safety.sent':
         set({ safetySent: true });

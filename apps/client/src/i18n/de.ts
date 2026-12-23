@@ -78,6 +78,24 @@ export const de = {
   yourName: 'Dein Name',
   join: 'Beitreten',
   rejoin: 'Weiter als {name}',
+  joinReturn: 'Ich war schon dabei',
+  joinReturnHint:
+    'Neues Gerät oder Browserdaten gelöscht? „Ich war schon dabei“ bittet die Spielleitung um deinen alten Platz.',
+  returnWaiting:
+    'Anfrage gestellt. Sobald die Spielleitung bestätigt, geht es hier von selbst weiter.',
+  returnCode: 'Deine Nummer: {code}. Die Spielleitung sieht dieselbe.',
+  returnNone:
+    'Die Anfrage wurde nicht bestätigt. Frag deine Spielleitung und versuch es noch einmal, oder tritt neu bei.',
+
+  // Rückkehrer bei der Spielleitung
+  returnAsks: '„{name}“ möchte zurück an den Tisch',
+  returnNumber: 'Nr. {code}',
+  returnSeat: 'Platz',
+  returnSeatChoose: 'Platz wählen …',
+  returnConfirm: 'Bestätigen',
+  returnDecline: 'Ablehnen',
+  returnOnline: 'Dieser Platz ist gerade verbunden. Frag lieber nach.',
+  returnMore: 'und {n} weitere',
   inviteInvalid:
     'Dieser Einladungslink ist ungültig oder wurde erneuert. Frag die Spielleitung nach dem aktuellen Link.',
 

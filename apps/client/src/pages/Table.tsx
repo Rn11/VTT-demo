@@ -57,6 +57,7 @@ import { TablesPanel } from '../components/TablesPanel';
 import { ClocksBar } from '../components/ClocksBar';
 import { PauseButton } from '../components/Pause';
 import { SafetyBar, SafetyButton } from '../components/Safety';
+import { ReturnBar } from '../components/ReturnBar';
 import { GameTimeBar } from '../components/GameTimeBar';
 import { Icon, type IconName } from '../components/Icon';
 import { JournalPanel } from '../components/JournalPanel';
@@ -533,6 +534,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
     <div className={preview ? 'table previewing' : 'table'}>
       <PreviewBar />
       <SafetyBar />
+      <ReturnBar />
       <TopBar
         onHelp={openHelp}
         onNews={() => setNews(true)}

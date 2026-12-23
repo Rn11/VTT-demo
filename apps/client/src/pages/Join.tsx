@@ -3,11 +3,14 @@ import { api } from '../lib/api';
 import { navigate } from '../lib/router';
 import { t } from '../i18n';
 import { Icon } from '../components/Icon';
+import { ReturnWait } from './ReturnWait';
 
 interface Invite {
   adventureId: string;
   adventureName: string;
   playerName: string | null;
+  /** Nummer der eigenen offenen Anfrage „Ich war schon dabei“. */
+  returnCode: string | null;
 }
 
 export function JoinPage({ token }: { token: string }) {
@@ -16,21 +19,30 @@ export function JoinPage({ token }: { token: string }) {
   const [name, setName] = useState('');
   const [spectator, setSpectator] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [returnCode, setReturnCode] = useState<string | null>(null);
+  const url = `/api/join/${encodeURIComponent(token)}`;
 
   useEffect(() => {
     api
-      .get<Invite>(`/api/join/${encodeURIComponent(token)}`)
+      .get<Invite>(url)
       .then((r) => {
         setInvite(r);
         setName(r.playerName ?? '');
+        setReturnCode(r.returnCode);
       })
       .catch(() => setInvalid(true));
-  }, [token]);
+  }, [url]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
+    const { submitter } = e.nativeEvent as SubmitEvent;
     try {
-      const r = await api.post<{ adventureId: string }>(`/api/join/${encodeURIComponent(token)}`, {
+      if (submitter?.getAttribute('name') === 'return') {
+        const asked = await api.post<{ code: string }>(`${url}/return`, { name: name.trim() });
+        return setReturnCode(asked.code);
+      }
+      const r = await api.post<{ adventureId: string }>(url, {
         name: name.trim(),
         spectator,
       });
@@ -42,6 +54,25 @@ export function JoinPage({ token }: { token: string }) {
 
   if (invalid) return <div className="center-msg">{t('inviteInvalid')}</div>;
   if (!invite) return <div className="center-msg">{t('loading')}</div>;
+
+  if (returnCode)
+    return (
+      <div className="auth">
+        <div className="card stack">
+          <h1>
+            <Icon name="dice" /> {t('joinTitle', { name: invite.adventureName })}
+          </h1>
+          <ReturnWait
+            url={`${url}/return`}
+            code={returnCode}
+            onEnd={(answered) => {
+              setReturnCode(null);
+              setError(answered ? t('returnNone') : null);
+            }}
+          />
+        </div>
+      </div>
+    );
 
   return (
     <div className="auth">
@@ -70,9 +101,17 @@ export function JoinPage({ token }: { token: string }) {
             {t('joinSpectator')}
           </label>
         )}
-        {error && <p className="error-text">{error}</p>}
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
         <button type="submit">
           {invite.playerName && name === invite.playerName ? t('rejoin', { name }) : t('join')}
+        </button>
+        <p className="muted small">{t('joinReturnHint')}</p>
+        <button type="submit" name="return" className="secondary">
+          {t('joinReturn')}
         </button>
       </form>
     </div>

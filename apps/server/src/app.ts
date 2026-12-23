@@ -5,6 +5,7 @@ import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { RETURN_MS, returnCookie } from './seatReturns';
 import { z } from 'zod';
 import {
   ANIMATION_MIMES,
@@ -174,6 +175,8 @@ export const maskSecrets = (url: string): string =>
 /** Dauer seit `start` in ms, auf 0,1 gerundet. */
 const elapsed = (start: number) => Math.round((performance.now() - start) * 10) / 10;
 
+const RETURN_SWEEP_MS = 30_000;
+
 const COOKIE_OPTS = {
   httpOnly: true,
   sameSite: 'lax' as const,
@@ -216,12 +219,20 @@ export async function buildApp(config: Config) {
   }, TORCH_SWEEP_MS);
   torchSweep.unref();
 
+  // Abgelaufene Anfragen „Zurück an den Tisch“ auch bei der SL ausblenden.
+  const returnSweep = setInterval(() => {
+    for (const id of rooms.returns.sweep()) rooms.sendReturns(id);
+  }, RETURN_SWEEP_MS);
+  returnSweep.unref();
+
   // Schutz gegen Durchprobieren von Passwörtern und Links.
   const limits = {
     login: new RateLimiter(10, 15 * 60_000),
     loginIp: new RateLimiter(30, 15 * 60_000),
     loginName: new RateLimiter(100, 60 * 60_000),
     join: new RateLimiter(30, 60_000),
+    /** Nachfragen „schon bestätigt?“ alle paar Sekunden, je Haushalt auch mehrere Geräte. */
+    returnCheck: new RateLimiter(240, 60_000),
     upload: new RateLimiter(60, 60_000),
     /** Vernebelte Kartenbilder sind teuer (sharp). */
     fogMap: new RateLimiter(120, 60_000),
@@ -438,6 +449,7 @@ export async function buildApp(config: Config) {
     db.prepare('DELETE FROM adventures WHERE id = ?').run(id);
     removeAdventureFiles(config.dataDir, id);
     clearHistory(id);
+    rooms.returns.clear(id);
     registerTemplates(id, []);
     return { ok: true };
   });
@@ -448,6 +460,9 @@ export async function buildApp(config: Config) {
     db.prepare('UPDATE adventures SET invite_token = ? WHERE id = ?').run(newId(18), id);
     const adv = getAdventure(db, id)!;
     rooms.broadcastEntity(id, 'adventure', toAdventure(adv));
+    // Wer über den alten Link anfragte, könnte die Bestätigung nicht mehr abholen.
+    rooms.returns.clear(id);
+    rooms.sendReturns(id);
     return { adventure: summary(adv) };
   });
 
@@ -455,6 +470,9 @@ export async function buildApp(config: Config) {
 
   const byInvite = (req: FastifyRequest, token: string): AdventureRow => {
     enforce(limits.join, clientKey(req));
+    return invited(token);
+  };
+  const invited = (token: string): AdventureRow => {
     const r = db.prepare('SELECT * FROM adventures WHERE invite_token = ?').get(token) as
       Record<string, unknown> | undefined;
     if (!r) fail(404, 'inviteInvalid');
@@ -465,7 +483,13 @@ export async function buildApp(config: Config) {
     const { token } = parse(z.object({ token: z.string().min(1).max(64) }), req.params);
     const adv = byInvite(req, token);
     const existing = playerFromToken(db, adv.id, req.cookies[playerCookie(adv.id)]);
-    return { adventureId: adv.id, adventureName: adv.name, playerName: existing?.name ?? null };
+    const request = rooms.returns.check(adv.id, req.cookies[returnCookie(adv.id)]);
+    return {
+      adventureId: adv.id,
+      adventureName: adv.name,
+      playerName: existing?.name ?? null,
+      returnCode: request?.code ?? null,
+    };
   });
 
   app.post('/api/join/:token', async (req, reply) => {
@@ -507,6 +531,69 @@ export async function buildApp(config: Config) {
       ...(spectator ? { spectator: true as const } : {}),
     });
     return { adventureId: adv.id };
+  });
+
+  /* ---------- Zurück an den Tisch (seatReturns.ts): anfragen, SL bestätigt, abholen ---------- */
+
+  const inviteParam = z.object({ token: z.string().min(1).max(64) });
+
+  // Antwortet immer gleich, ob es den Namen am Tisch gibt oder nicht.
+  app.post('/api/join/:token/return', async (req, reply) => {
+    const adv = byInvite(req, parse(inviteParam, req.params).token);
+    const { name } = parse(z.object({ name: nameSchema }), req.body);
+    const cookieName = returnCookie(adv.id);
+    const asked = rooms.returns.ask(adv.id, name, clientKey(req), req.cookies[cookieName]);
+    rooms.sendReturns(adv.id);
+    if (!asked) fail(409, 'tooManyReturns');
+    reply.setCookie(cookieName, asked.secret, { ...COOKIE_OPTS, maxAge: RETURN_MS / 1000 });
+    return { code: asked.code };
+  });
+
+  app.post('/api/join/:token/return/check', async (req, reply) => {
+    enforce(limits.returnCheck, clientKey(req));
+    const adv = invited(parse(inviteParam, req.params).token);
+    const cookieName = returnCookie(adv.id);
+    const request = rooms.returns.check(adv.id, req.cookies[cookieName]);
+    if (!request) return { status: 'none' };
+    if (request.playerId === null) return { status: 'waiting' };
+    // Der Platz kann inzwischen entfernt sein.
+    const seat = db
+      .prepare('SELECT token FROM players WHERE id = ? AND adventure_id = ?')
+      .get(request.playerId, adv.id) as { token: string } | undefined;
+    reply.clearCookie(cookieName, COOKIE_OPTS);
+    if (!seat) return { status: 'none' };
+    reply.setCookie(playerCookie(adv.id), String(seat.token), {
+      ...COOKIE_OPTS,
+      maxAge: 365 * 86400,
+    });
+    return { status: 'confirmed', adventureId: adv.id };
+  });
+
+  app.delete('/api/join/:token/return', async (req, reply) => {
+    const adv = byInvite(req, parse(inviteParam, req.params).token);
+    const cookieName = returnCookie(adv.id);
+    rooms.returns.withdraw(adv.id, req.cookies[cookieName]);
+    reply.clearCookie(cookieName, COOKIE_OPTS);
+    rooms.sendReturns(adv.id);
+    return { ok: true };
+  });
+
+  /** Bestätigen (`playerId`) oder ablehnen (`null`): nur der Besitzer, wie beim persönlichen Link. */
+  app.post('/api/adventures/:id/returns/:returnId', async (req) => {
+    const { id, returnId } = parse(
+      z.object({ id: z.string().max(64), returnId: z.string().max(64) }),
+      req.params,
+    );
+    ownAdventure(req, id);
+    const { playerId } = parse(z.object({ playerId: z.string().max(64).nullable() }), req.body);
+    if (
+      playerId !== null &&
+      !db.prepare('SELECT 1 FROM players WHERE id = ? AND adventure_id = ?').get(playerId, id)
+    )
+      fail(404, 'notFound', { what: 'player' });
+    if (!rooms.returns.decide(id, returnId, playerId)) fail(404, 'returnGone');
+    rooms.sendReturns(id);
+    return { ok: true };
   });
 
   /** Persönlicher, einmal nutzbarer Link, mit dem ein Spieler (z. B. auf einem anderen Gerät) zurückkommt. */
@@ -1317,6 +1404,7 @@ export async function buildApp(config: Config) {
   app.addHook('onClose', async () => {
     clearInterval(sessionSweep);
     clearInterval(torchSweep);
+    clearInterval(returnSweep);
     stopBackups();
     db.close();
   });

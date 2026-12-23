@@ -10,6 +10,7 @@ Der Server begrenzt Versuche pro Client-IP (im Speicher, feste Zeitfenster). Bei
 | Anmeldung, pro IP (alle Namen)         | 30 Versuche pro 15 Minuten                      |
 | Einrichtung des ersten Kontos (pro IP) | zählt auf das Anmelde-Limit (10 pro 15 Minuten) |
 | Einladungs-, Rückkehr- und SL-Links    | 30 Versuche pro Minute                          |
+| Anfragen „Ich war schon dabei“         | 5 offene je Adresse, 20 je Abenteuer            |
 | Uploads und Import                     | 60 pro Minute                                   |
 | Eigenes Porträt, pro Teilnehmer        | 10 pro Minute                                   |
 

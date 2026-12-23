@@ -5340,6 +5340,16 @@ button {
   background: var(--crimson);
   color: #fff3e6;
 }
+.return-bar {
+  background: var(--wood-2);
+  color: inherit;
+  border-bottom: 1px solid var(--gold-lo);
+}
+.return-bar p {
+  margin: 0;
+  flex-basis: 100%;
+  text-align: center;
+}
 .safety-sent {
   min-height: 1.4em;
   margin: 0 0 12px;
