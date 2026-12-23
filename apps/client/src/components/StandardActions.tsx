@@ -159,11 +159,16 @@ export function StandardActions({ c }: Props) {
   );
 }
 
-const BADGES: { key: 'disengage' | 'dodge' | 'help' | 'ready'; icon: string; label: TextKey }[] = [
+const BADGES: {
+  key: 'disengage' | 'dodge' | 'help' | 'ready' | 'reckless';
+  icon: string;
+  label: TextKey;
+}[] = [
   { key: 'disengage', icon: '↩', label: 'stdDisengageOn' },
   { key: 'dodge', icon: '🛡', label: 'stdDodgeOn' },
   { key: 'help', icon: '🤝', label: 'stdHelpOn' },
   { key: 'ready', icon: '⏳', label: 'stdReadyOn' },
+  { key: 'reckless', icon: '💢', label: 'recklessOn' },
 ];
 
 /** Laufende Wirkungen der Standardaktionen als kleine Symbole (plus Auslösen-Knopf). */

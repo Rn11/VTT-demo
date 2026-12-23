@@ -569,7 +569,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     type: z.literal('spell.light'),
     label: z.string().trim().min(1).max(120),
     as: id,
-    light: z.enum(SPELL_LIGHTS),
+    light: z.enum(SPELL_LIGHTS).exclude(['sacredWeapon']),
     targetId: id,
     hidden: z.boolean().optional(),
     use: itemUseSchema.optional(),

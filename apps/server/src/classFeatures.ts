@@ -3,6 +3,7 @@ import {
   RAGE_FED_KEY,
   RAGE_KEY,
   RAGE_ROUNDS,
+  RECKLESS_LEVEL,
   SMITE_LEVEL,
   SURGE_LEVEL,
   adjacent,
@@ -25,6 +26,7 @@ import {
   rollDice,
   slotKey,
   smiteDice,
+  spellByLabel,
   spendFeature,
   type ActionCost,
   type AttackExtra,
@@ -32,6 +34,7 @@ import {
   type Character,
   type ClientMessage,
   type Combat,
+  type ItemUse,
   type Message,
   type Rng,
   type Token,
@@ -45,7 +48,7 @@ import { speakerCombatant } from './economy';
 import { linkedTokens } from './hplink';
 import { writeSheet as write } from './bardic';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
-import { appliedDamage } from './reroll';
+import { appliedDamage, lapseOffers } from './reroll';
 import {
   sceneTokens,
   visibilityContext,
@@ -55,7 +58,8 @@ import {
 } from './visibility';
 
 /**
- * Klassenmerkmale im Kampf (Regeln: shared/class-features.ts): Kampfrausch samt Ende, Durchatmen,
+ * Klassenmerkmale im Kampf (Regeln: shared/class-features.ts): Kampfrausch samt Ende, Tollkühner
+ * Angriff, Durchatmen,
  * Tatendrang, Handauflegen sowie Hinterhältiger Angriff und Niederstrecken am Treffer.
  */
 
@@ -124,6 +128,46 @@ function startRage(ctx: FeatureCtx, c: Character): void {
   say(ctx, c, `${c.name} verfällt in Kampfrausch.`, 'logRage', { name: c.name });
   // Im Kampfrausch hält niemand einen Zauber.
   if (c.conditions.includes('concentrating')) endConcentration(ctx, c.id, 'replaced');
+  // Auch keine eben verlorene Konzentration mehr retten.
+  lapseOffers(ctx, ['focus'], c.id);
+}
+
+/** Aktionen, die immer ein Zauber sind; die übrigen erkennt der Name im Bogen oder der Platz. */
+const SPELL_ACTIONS: ReadonlySet<ClientMessage['type']> = new Set([
+  'spell.buff',
+  'spell.light',
+  'spell.use',
+]);
+
+/** Wirkt diese Aktion einen Zauber? Schaden (⚔) eines schon gewirkten Zaubers zählt nicht. */
+function castsSpell(c: Character, msg: ClientMessage): boolean {
+  if (SPELL_ACTIONS.has(msg.type)) return true;
+  const { use, label } = msg as { use?: ItemUse; label?: string };
+  if (use?.slot || use?.spell) return true;
+  const damage = msg.type === 'dice.roll' && !!label?.endsWith(' ⚔');
+  return !damage && spellByLabel(c, label) !== null;
+}
+
+/** Im Kampfrausch zaubert niemand, auch nicht aus Gegenständen. */
+export function requireCalm(c: Character | null, msg: ClientMessage): void {
+  if (c && raging(c) && castsSpell(c, msg)) throw new ActionError('rageSpell', { name: c.name });
+}
+
+// ---- Tollkühner Angriff ----
+
+/** Vorteil auf Nahkampfangriffe mit Stärke in diesem Zug, dafür Vorteil gegen einen selbst. */
+function goReckless(ctx: FeatureCtx, c: Character): void {
+  if (classLevel(c, 'barbarian') < RECKLESS_LEVEL) throw new ActionError('featureMissing');
+  const { combat } = ctx;
+  const isGm = ctx.viewer.role === 'gm';
+  const self = combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
+  if (!self || self.surprised || !onTurn(ctx, combat, c.id)) throw new ActionError('featureTurn');
+  if (self.reckless || (self.action === 'attack' && !isGm)) throw new ActionError('recklessLate');
+  ctx.commitCombat({
+    ...combat,
+    combatants: combat.combatants.map((x) => (x.id === self.id ? { ...x, reckless: true } : x)),
+  });
+  say(ctx, c, `${c.name} greift tollkühn an.`, 'logReckless', { name: c.name });
 }
 
 export function endRage(ctx: ConditionCtx, c: Character): void {
@@ -317,6 +361,8 @@ export function useFeature(
   switch (msg.feature) {
     case 'rage':
       return startRage(ctx, c);
+    case 'reckless':
+      return goReckless(ctx, c);
     case 'secondWind':
       return secondWind(ctx, c);
     case 'actionSurge':

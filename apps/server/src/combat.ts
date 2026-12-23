@@ -40,6 +40,7 @@ import { mbFightStart } from './mbGifts';
 import { mbTurnEnd } from './mbBroken';
 import { endBouts, tickBouts } from './madness';
 import { elapseRage, rageTurnEnd, rageTurnStart } from './classFeatures';
+import { elapseSacred, sacredTurnStart } from './sacredWeapon';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
@@ -532,7 +533,10 @@ function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: nu
   save(ctx, next);
   announceExpired(ctx, next, expired);
   startActing(ctx, acting);
-  for (const c of acting) rageTurnStart(conditionCtx(ctx), c.characterId ?? c.tokenId);
+  for (const c of acting) {
+    rageTurnStart(conditionCtx(ctx), c.characterId ?? c.tokenId);
+    sacredTurnStart(conditionCtx(ctx), c.characterId ?? c.tokenId);
+  }
   if (next.round > round) tickIdleAreas(ctx, next);
   // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
   const started = new Set(acting.map((c) => c.id));
@@ -574,6 +578,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       endCombatSummons(conditionCtx(ctx));
       endBouts(conditionCtx(ctx));
       elapseRage(conditionCtx(ctx));
+      elapseSacred(conditionCtx(ctx));
       for (const castId of endCombatAreas(conditionCtx(ctx)))
         endConcentrationFor(conditionCtx(ctx), castId, 'expired');
       // Abgelaufene Runden zählen als Spielzeit (6 s je Runde).

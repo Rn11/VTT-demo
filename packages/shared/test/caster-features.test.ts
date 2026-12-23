@@ -164,6 +164,12 @@ describe('Arkane Erholung', () => {
     expect(canRecover(c, [3])).toBe(false);
     expect(canRecover(c, [])).toBe(false);
   });
+
+  it('Natürliche Erholung zählt die Druidenstufe', () => {
+    const c = sheet({ class: 'Druide (Zirkel des Landes) 3 / Magier 1', slotMax1: 4, slot1: 1 });
+    expect(canRecover(c, [1, 1], 'natural')).toBe(true);
+    expect(canRecover(c, [1, 1])).toBe(false);
+  });
 });
 
 describe('Göttliche Macht', () => {

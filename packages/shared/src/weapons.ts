@@ -24,7 +24,7 @@ import {
   twoHanded,
 } from './fighting-styles';
 import { OFFHAND_SUFFIX } from './class-features';
-import { unarmedRolls } from './monk';
+import { martialDice, unarmedRolls, usesMartialArts } from './monk';
 import { isReady } from './prep-flags';
 import { magicValues, spellMagic, weaponMagicBonus } from './magic';
 import { isSdSpell, sdCastExpression, sdSpellDc } from './sd-magic';
@@ -94,8 +94,9 @@ export function weaponAttack(
   // Gürtel der Riesenstärke & Co. zählen; +X-Waffen addieren auf Angriff und Schaden.
   const values = magicValues(c);
   const magic = weaponMagicBonus(it);
+  const martial = usesMartialArts(c, it);
   const ab =
-    it.weapon === 'finesse'
+    it.weapon === 'finesse' || martial
       ? Math.max(mod(values, 'str'), mod(values, 'dex'))
       : mod(values, it.weapon);
   const ranged = it.weapon === 'dex';
@@ -105,7 +106,8 @@ export function weaponAttack(
   const dueling = !ranged && !both && !offhand && hasStyle(c, 'dueling') ? DUELING_BONUS : 0;
   const abDamage = offhand && !hasStyle(c, 'twoWeapon') ? Math.min(ab, 0) : ab;
   const m = abDamage + magic + dueling;
-  const dice = !ranged && both && hasStyle(c, 'greatWeapon') ? greatWeaponDice(it.roll) : it.roll;
+  const own = martial ? martialDice(c, it.roll) : it.roll;
+  const dice = !ranged && both && hasStyle(c, 'greatWeapon') ? greatWeaponDice(own) : own;
   const damage = m === 0 ? dice : `${dice}${signed(m)}`;
   return { attack: `d20${signed(bonus)}`, damage, bonus };
 }

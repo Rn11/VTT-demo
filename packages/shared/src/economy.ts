@@ -173,6 +173,7 @@ export function freshTurn(c: Combatant): Combatant {
     defended: _w,
     hasteAction: _x,
     surge: _u,
+    reckless: _k,
     ...rest
   } = c;
   return percentTurn(rest);

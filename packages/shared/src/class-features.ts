@@ -6,7 +6,6 @@ import { creatureKind } from './creature-kind';
 import { parseClasses } from './levelup';
 import type { DndClassKey } from './levelup-data';
 import { RAGE_FED_KEY, rageMode, ragingValues } from './rage';
-import { fieldNumber } from './sheets';
 import type { Character, SheetItem } from './types';
 
 /**
@@ -19,6 +18,7 @@ import type { Character, SheetItem } from './types';
 export const TURN_FEATURES = [
   'rage',
   'rageEnd',
+  'reckless',
   'secondWind',
   'actionSurge',
   'layOnHands',
@@ -29,6 +29,8 @@ export type TurnFeature = (typeof TURN_FEATURES)[number];
 /** Merkmale, die einen Treffer verstärken. */
 export const STRIKE_FEATURES = ['sneak', 'smite'] as const;
 export type StrikeFeature = (typeof STRIKE_FEATURES)[number];
+/** Merkmale, die der Server von selbst an den Treffer hängt. */
+export type AutoStrike = 'brutal' | 'radiant';
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
 
@@ -120,15 +122,6 @@ export function weaponByLabel(
   );
 }
 
-/** Zusatzschaden des Kampfrauschs für einen Nahkampfangriff mit Stärke („+2“), sonst leer. */
-export function rageTerm(c: Character | null, it: SheetItem | null, ranged: boolean): string {
-  if (!c || !it || ranged || it.weapon === 'dex' || !raging(c)) return '';
-  const score = (k: string) => fieldNumber(c.values[k]) ?? 10;
-  if (it.weapon === 'finesse' && score('dex') > score('str')) return '';
-  const level = classLevel(c, 'barbarian');
-  return level > 0 ? `+${rageDamage(level)}` : '';
-}
-
 // ---- Hinterhältiger Angriff, Göttliches Niederstrecken ----
 
 export const sneakDice = (level: number): number => Math.ceil(level / 2);
@@ -157,6 +150,10 @@ export interface AttackFeatures {
   /** Hinterhältiger Angriff auch ohne Vorteil möglich: ein Gegner des Ziels steht daneben. */
   flanked?: boolean;
   smite?: boolean;
+  /** Brutaler kritischer Treffer: Zusatzwürfel, falls der Angriff kritisch trifft. */
+  brutal?: string;
+  /** Verbessertes göttliches Niederstrecken: jeder Treffer. */
+  radiant?: boolean;
   /** Betäubender Schlag (Mönch) noch möglich. */
   stun?: boolean;
   /** Verstärkter Zauber (Metamagie) noch möglich. */
@@ -170,7 +167,7 @@ export interface AttackFeatures {
 
 /** Eingesetztes Merkmal mit eigenem Schadenswurf. */
 export interface AttackExtra {
-  feature: StrikeFeature;
+  feature: StrikeFeature | AutoStrike;
   /** Würfel ohne Verdopplung (für den Wiederwurf). */
   dice: string;
   roll: RollResult;

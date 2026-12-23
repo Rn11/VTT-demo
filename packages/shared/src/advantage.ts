@@ -17,7 +17,8 @@ export interface ConditionSource {
 
 /**
  * Lage statt Zustand: lange Reichweite, Feind daneben, Ziel weicht aus, Hilfe eines Verbündeten,
- * Ziel bzw. Angreifer nicht zu sehen (Dunkelheit, Wand), Erschöpfung ab Stufe 3.
+ * Ziel bzw. Angreifer nicht zu sehen (Dunkelheit, Wand), Erschöpfung ab Stufe 3, Tollkühner Angriff
+ * des Angreifers bzw. des Ziels.
  */
 export interface SituationSource {
   reason:
@@ -28,7 +29,9 @@ export interface SituationSource {
     | 'unseenTarget'
     | 'unseenAttacker'
     | 'exhaustion'
-    | 'protection';
+    | 'protection'
+    | 'reckless'
+    | 'recklessTarget';
   effect: 'advantage' | 'disadvantage';
 }
 

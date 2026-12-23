@@ -316,7 +316,9 @@ Je Charakter höchstens eine Marke: **Inspiration** (D&D 5e) oder **Glücksmarke
 
 Wer was kann, steht in „Klasse & Stufe“ (auch mehrere Klassen: `Barbar 3 / Schurke 2`). Knöpfe stehen im Bogen unter **Klassenmerkmale** und, solange die Figur am Zug ist, im Reiter **Kampf**. Im Kampf gehen sie nur im eigenen Zug. Nutzungen zählt der gleichnamige Eintrag im Bogen; ohne solchen Eintrag zählt der Tisch selbst.
 
-- **🔥 Kampfrausch** (Bonusaktion, nicht in schwerer Rüstung): 10 Runden lang +2 Schaden (ab Stufe 9 +3, ab 16 +4) bei Nahkampfangriffen mit Stärke, Resistenz gegen Hieb, Stich und Wucht, Vorteil auf Proben und Rettungswürfe mit Stärke. Beendet Konzentration. Endet von selbst: am eigenen Zugende, wenn seit dem letzten weder angegriffen noch Schaden genommen wurde (ab Stufe 15 nicht mehr; der Zug, in dem er beginnt, zählt immer), bei 0 TP, mit dem Kampf oder der nächsten Rast. Dass im Kampfrausch niemand zaubert, achtet der Tisch.
+- **🔥 Kampfrausch** (Bonusaktion, nicht in schwerer Rüstung): 10 Runden lang +2 Schaden (ab Stufe 9 +3, ab 16 +4) bei Nahkampfangriffen mit Stärke, Resistenz gegen Hieb, Stich und Wucht, Vorteil auf Proben und Rettungswürfe mit Stärke. Beendet Konzentration. Endet von selbst: am eigenen Zugende, wenn seit dem letzten weder angegriffen noch Schaden genommen wurde (ab Stufe 15 nicht mehr; der Zug, in dem er beginnt, zählt immer), bei 0 TP, mit dem Kampf oder der nächsten Rast. Im Kampfrausch gehen keine Zauber und keine Konzentration, auch nicht aus Gegenständen oder als Reaktion; Schaden schon gewirkter Zauber lässt sich weiter würfeln.
+- **💢 Tollkühn** (Barbar ab 2): im eigenen Zug vor dem ersten Angriff antippen. Nahkampfangriffe mit Stärke haben in diesem Zug Vorteil, dafür haben alle Angriffe gegen die Figur Vorteil, bis sie wieder am Zug ist (Symbol 💢 in der Kampfliste).
+- **Von selbst am Treffer:** **Brutaler kritischer Treffer** (Barbar ab 9, 13, 17) legt bei kritischen Nahkampftreffern 1 bis 3 Waffenwürfel dazu, die sich nicht verdoppeln. **Verbessertes Niederstrecken** (Paladin ab 11) legt an jeden Nahkampftreffer mit einer Waffe 1W8 gleißend. Beides nur bei Angriffen auf eine ausgewählte Figur; die Würfel wirft immer der Server, auch bei echten Würfeln.
 - **🗡 Hinterhältiger Angriff:** Knopf am eigenen Treffer mit Finesse- oder Fernkampfwaffe, einmal je Zug. Der Server prüft: Vorteil, oder ohne Nachteil ein handlungsfähiger Gegner des Ziels direkt daneben. Würfel nach Schurkenstufe, bei kritischem Treffer doppelt.
 - **✨ Göttliches Niederstrecken:** Knopf am eigenen Nahkampftreffer, je Treffer einmal. Verbraucht den gewählten Zauberplatz: 2W8 gleißend, +1W8 je Grad über 1 (höchstens 5W8), +1W8 gegen Untote und Unholde (Feld „Volk“ bzw. Art im Bogen des Ziels).
 - **Zusammen anwenden:** Beides steht mit eigenen Würfeln am Angriff. Der Schadensknopf der SL zeigt die Summe, Resistenzen zählen je Schadensart. Ist der Schaden schon angewendet, erst im Protokoll zurücknehmen. Spieler verstärken nur im Zug des Angriffs, die SL darf nachtragen.
@@ -338,10 +340,11 @@ Wer zwei leichte Nahkampfwaffen trägt, hat dafür den Angriff **„… (BA)“*
 
 ### Merkmale der Zauberwirkenden (D&D 5e)
 
-Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vorrat zählt der gleichnamige Eintrag im Bogen (**Zauberpunkte**, **Ki**, **Göttliche Macht fokussieren**, **Arkane Erholung**); fehlt er, legt ihn der erste Einsatz oder der Stufenaufstieg an. Rasten füllen ihn auf.
+Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vorrat zählt der gleichnamige Eintrag im Bogen (**Zauberpunkte**, **Ki**, **Göttliche Macht fokussieren**, **Arkane Erholung**, **Natürliche Erholung**); fehlt er, legt ihn der erste Einsatz oder der Stufenaufstieg an. Rasten füllen ihn auf.
 
-- **Mönch:** „Waffenloser Schlag“ mit Kampfkunstwürfel steht bei den Schnellwürfen, dazu „… (BA)“ als Bonusaktion. Für 1 Ki und die Bonusaktion: **Schlaghagel** (nach einem Angriff; zwei Schläge auf ein oder zwei ausgewählte Ziele), **Geduldige Verteidigung** (ausweichen), **Schritt des Windes** (Spurt oder Lösen). Ab Stufe 5 steht **✊ Betäubender Schlag** am eigenen Nahkampftreffer: 1 Ki, Rettungswurf auf Konstitution oder für den ganzen nächsten Zug des Ziels betäubt.
+- **Mönch:** „Waffenloser Schlag“ mit Kampfkunstwürfel steht bei den Schnellwürfen, dazu „… (BA)“ als Bonusaktion. Einfache Nahkampfwaffen (nicht zweihändig) und das Kurzschwert führt er ohne Rüstung und Schild mit Geschick, falls das besser ist, und mit dem Kampfkunstwürfel, falls der größer ist. Für 1 Ki und die Bonusaktion: **Schlaghagel** (nach einem Angriff; zwei Schläge auf ein oder zwei ausgewählte Ziele), **Geduldige Verteidigung** (ausweichen), **Schritt des Windes** (Spurt oder Lösen). Ab Stufe 5 steht **✊ Betäubender Schlag** am eigenen Nahkampftreffer: 1 Ki, Rettungswurf auf Konstitution oder für den ganzen nächsten Zug des Ziels betäubt.
 - **☀ Untote vertreiben** (Kleriker ab 2) und **Unheilige vertreiben** (Paladin ab 3 mit Eid der Hingabe): Aktion. Alle sichtbaren Untoten (Paladin: auch Unholde) in 9 m würfeln auf Weisheit; wer scheitert, ist 1 Minute **vertrieben**, bis er Schaden nimmt. Ab Klerikerstufe 5 vergehen schwache Untote sofort (Herausforderungsgrad aus dem Monsterbogen). Vorteil gegen Vertreiben im Bogen des Untoten zählt mit.
+- **⚔ Geheiligte Waffe** (Paladin ab 3 mit Eid der Hingabe): Aktion, Göttliche Macht. Bei mehreren Waffen vorher eine auswählen. 1 Minute lang zählt der Charisma-Modifikator (mindestens +1) zu Angriffen mit ihr, und die Figur leuchtet 4 Felder weit, wenn sie nicht schon Licht trägt. Endet nach 10 Runden, bei 0 TP, mit dem Kampf oder der nächsten Rast.
 - **Zauberpunkte** (Zauberer ab 2): **Umwandeln** macht aus einem Zauberplatz Punkte oder aus Punkten einen verbrauchten Platz (Grad 1–5 für 2, 3, 5, 6, 7 Punkte), Bonusaktion.
 - **Metamagie** (ab 3): die Arten im Bogen wählen. Vor dem Zauber antippen, dann wirken; bezahlt wird erst, wenn der Zauber gewirkt ist.
 
@@ -356,9 +359,9 @@ Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vor
 | Zwilling     | Grad (1) | zwei Ziele auswählen, der Zauber trifft beide                                           |
 | Verstärkt    | 1        | Knopf am Schaden im Protokoll: niedrige Würfel neu, solange er nicht angewendet ist     |
 
-- **Arkane Erholung** (Magier): im Bogen außerhalb des Kampfs verbrauchte Plätze antippen und **Zurückholen**, zusammen höchstens halb so viele Grade wie die Magierstufe (aufgerundet).
+- **Arkane Erholung** (Magier) und **Natürliche Erholung** (Druide ab 2 mit Zirkel des Landes): im Bogen außerhalb des Kampfs verbrauchte Plätze antippen und **Zurückholen**, zusammen höchstens halb so viele Grade wie die Magier- bzw. Druidenstufe (aufgerundet).
 
-Darauf achtet der Tisch: nur ein Zaubertrick neben einem beschleunigten Zauber, Kampfkunst mit Mönchswaffen, Plätze über das Höchste hinaus.
+Darauf achtet der Tisch: nur ein Zaubertrick neben einem beschleunigten Zauber, Plätze über das Höchste hinaus, ob der Paladin die geheiligte Waffe noch in der Hand hält.
 
 ## Todesrettungswürfe (D&D 5e)
 

@@ -116,6 +116,11 @@ import {
   withoutPrepKeys,
   ragedExpression,
   rageTerm,
+  sacredTerm,
+  strengthMelee,
+  combineAdvantage,
+  expressionAdvantage,
+  withAdvantage,
   weaponByLabel,
   type SaveResult,
 } from '@vtt/shared';
@@ -256,7 +261,7 @@ import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage, turnStagePage } from './stage';
 import { handleScreen } from './tableScreen';
 import { handleCompendium, type CompendiumMessage } from './compendium';
-import { attacker, resolveAttack } from './attack';
+import { attacker, recklessNow, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { handleKnowledge, keepUnknown, newTokenKnowledge, noteUnknown } from './knowledge';
 import { deathAfterHp, exhaustionDeath, mayCountDeath, rollDeathSave } from './deathsave';
@@ -313,7 +318,15 @@ import type { AttemptCtx, ChestTrapCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { giveBardic } from './bardic';
-import { feedRage, rageAfterHp, strike, useFeature, type FeatureCtx } from './classFeatures';
+import {
+  feedRage,
+  rageAfterHp,
+  requireCalm,
+  strike,
+  useFeature,
+  type FeatureCtx,
+} from './classFeatures';
+import { dimSacred, sacredAfterHp } from './sacredWeapon';
 import { boost, breakTurning, destroyedTargets, useCaster, type CasterCtx } from './casterFeatures';
 import { empowerOffer, planMeta, type CastExtras, type MetaMessage } from './metamagic';
 import { catchFall, mayCatch } from './featherfall';
@@ -1408,6 +1421,9 @@ function runAction(
       if (i === 0) plan.pay();
     });
   };
+  const speaking = 'as' in msg ? sheetOfSpeaker(msg.as) : null;
+  // Fremde Bögen lehnt erst `speakerName` ab, ohne etwas über sie zu verraten.
+  if (isGm || (speaking && speaking.ownerPlayerId === playerId)) requireCalm(speaking, msg);
   if ('meta' in msg && msg.meta) {
     castMeta({ ...msg, meta: msg.meta });
     return;
@@ -2362,6 +2378,7 @@ function runAction(
         sdAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         mbAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
         rageAfterHp(conditionCtxOf(ctx), t.characterId, Math.max(0, -deltaOf(t)));
+        sacredAfterHp(conditionCtxOf(ctx), t.characterId);
         struck.push({ id: t.characterId, before, damage });
         syncTokensFromSheet(t.characterId);
       }
@@ -2746,6 +2763,7 @@ function runAction(
     case 'character.rest': {
       if (msg.kind === 'long' && ownsSheet(msg.id)) revertForm(formCtx(), msg.id);
       const c = restCharacter(usesCtx, msg.id, msg.kind);
+      dimSacred(conditionCtxOf(ctx), c.id);
       lapseOffers({ db, rooms, advId }, ['focus', 'death', 'clock'], msg.id);
       if (msg.kind === 'long') {
         sdAfterHp(conditionCtxOf(ctx), c.id, sheetNumber(c.values['hp']), 0);
@@ -2796,6 +2814,7 @@ function runAction(
         // Keine Gestalt hält eine lange Rast durch.
         if (msg.kind === 'long') revertForm(formCtx(), id);
         const rested = restCharacter(usesCtx, id, msg.kind);
+        dimSacred(conditionCtxOf(ctx), id);
         lapseOffers({ db, rooms, advId }, ['focus', 'death', 'clock'], id);
         if (msg.kind === 'long') {
           sdAfterHp(conditionCtxOf(ctx), id, sheetNumber(rested.values['hp']), 0);
@@ -2989,10 +3008,27 @@ function runAction(
         const armorDis =
           m.rollKind === 'check' && m.field !== undefined && who.armorDis.includes(m.field);
         const tired = exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis);
+        const sheet = sheetOfSpeaker(m.as);
+        const raged = ragedExpression(tired, sheet?.values, m.field);
         return (
-          ragedExpression(tired, sheetOfSpeaker(m.as)?.values, m.field) +
+          (m.rollKind === 'attack' ? looseAttack(raged, sheet, m.label) : raged) +
           (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as))) +
           (m.rollKind === 'save' ? auraSaveTerm({ db, advId }, m.as) : '')
+        );
+      };
+      /** Angriff ohne Ziel: Tollkühner Angriff und Geheiligte Waffe zählen auch hier. */
+      const looseAttack = (expression: string, sheet: Character | null, label?: string) => {
+        const weapon = weaponByLabel(sheet?.items ?? [], label);
+        const reckless =
+          !!sheet &&
+          strengthMelee(sheet, weapon, false) &&
+          recklessNow({ db, advId }, ctx.adv.combat, sheet.id);
+        const mode = combineAdvantage(
+          expressionAdvantage(expression),
+          reckless ? [{ reason: 'reckless', effect: 'advantage' }] : [],
+        );
+        return (
+          (reckless ? withAdvantage(expression, mode) : expression) + sacredTerm(sheet, weapon)
         );
       };
       const looseRage = (as: string, label = ''): string => {

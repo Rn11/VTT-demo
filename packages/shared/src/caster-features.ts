@@ -4,22 +4,24 @@ import { crValue } from './compendium';
 import { KI_ACTIONS, KI_LEVEL, monkLevel } from './monk';
 import { creatureKind, type CreatureKind } from './creature-kind';
 import { parseClasses, subclassOf } from './levelup';
+import type { DndClassKey } from './levelup-data';
 import type { Character, SheetItem } from './types';
 import { SPELL_LEVEL_MAX, spellSlots } from './uses';
 
 /**
  * Klassenmerkmale der Zauberwirkenden (D&D 5e, SRD 5.1): Zauberpunkte, Göttliche Macht, Ki,
- * Arkane Erholung. Nutzungen zählt ein Eintrag im Bogen; fehlt er, legt ihn der erste Einsatz an.
+ * Arkane und Natürliche Erholung, Geheiligte Waffe. Nutzungen zählt ein Eintrag im Bogen; fehlt er, legt ihn der erste Einsatz an.
  * Ausführung: server/casterFeatures.ts; Metamagie: metamagic.ts; Mönch: monk.ts.
  */
 
-export const CASTER_POOLS = ['sorcery', 'ki', 'channel', 'recovery'] as const;
+export const CASTER_POOLS = ['sorcery', 'ki', 'channel', 'recovery', 'natural'] as const;
 export type CasterPool = (typeof CASTER_POOLS)[number];
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
 type Counted = Sheet & Pick<Character, 'items'>;
 
 export const SORCERY_LEVEL = 2;
+const NATURAL_LEVEL = 2;
 const CHANNEL_CLERIC = 2;
 const CHANNEL_PALADIN = 3;
 
@@ -29,6 +31,16 @@ function channelUses(c: Sheet): number {
   const uses = cleric >= 18 ? 3 : cleric >= 6 ? 2 : cleric >= CHANNEL_CLERIC ? 1 : 0;
   return Math.max(uses, classLevel(c, 'paladin') >= CHANNEL_PALADIN ? 1 : 0);
 }
+
+/** Hat der Bogen die SRD-Unterklasse dieser Klasse ab `min`? */
+const hasSubclass = (c: Sheet, key: DndClassKey, min: number): boolean =>
+  c.templateId === 'dnd5e' &&
+  parseClasses(String(c.values['class'] ?? '')).some(
+    (p) => p.key === key && p.level >= min && subclassOf(p).kind === 'srd',
+  );
+
+/** Eid der Hingabe: Geheiligte Waffe, Unheilige vertreiben. */
+export const isDevoted = (c: Sheet): boolean => hasSubclass(c, 'paladin', CHANNEL_PALADIN);
 
 const from = (level: number, min: number): number => (level >= min ? level : 0);
 
@@ -55,6 +67,11 @@ const POOLS: Readonly<
     match: /^(arkane erholung|arcane recovery)\b/i,
     name: ['Arkane Erholung', 'Arcane Recovery'],
     max: (c) => (classLevel(c, 'wizard') > 0 ? 1 : 0),
+  },
+  natural: {
+    match: /^(natürliche erholung|natural recovery)\b/i,
+    name: ['Natürliche Erholung', 'Natural Recovery'],
+    max: (c) => (hasSubclass(c, 'druid', NATURAL_LEVEL) ? 1 : 0),
   },
 };
 
@@ -131,23 +148,41 @@ export function levelCasterItems(
 export const SLOT_COST: readonly number[] = [2, 3, 5, 6, 7];
 export const CREATED_SLOT_MAX = SLOT_COST.length;
 
-// ---- Arkane Erholung ----
+// ---- Arkane und Natürliche Erholung ----
+
+/** Arkane Erholung (Magier), Natürliche Erholung (Druide, Zirkel des Landes). */
+export const RECOVERY_CLASS = {
+  recovery: 'wizard',
+  natural: 'druid',
+} as const satisfies Partial<Record<CasterPool, DndClassKey>>;
+export type RecoveryPool = keyof typeof RECOVERY_CLASS;
+export const RECOVERY_POOLS = ['recovery', 'natural'] as const satisfies readonly RecoveryPool[];
 
 const RECOVERY_SLOT_MAX = 5;
 
-/** Summe der Grade, die die Arkane Erholung zurückbringt: halbe Magierstufe, aufgerundet. */
-export const recoveryBudget = (c: Sheet): number => Math.ceil(classLevel(c, 'wizard') / 2);
+/** Summe der Grade, die die Erholung zurückbringt: halbe Klassenstufe, aufgerundet. */
+export const recoveryBudget = (c: Sheet, pool: RecoveryPool = 'recovery'): number =>
+  Math.ceil(classLevel(c, RECOVERY_CLASS[pool]) / 2);
 
 /** Grade, die sich zurückholen lassen, mit der Zahl verbrauchter Plätze. */
-export const recoverable = (c: Sheet): { level: number; spent: number }[] =>
+export const recoverable = (
+  c: Sheet,
+  pool: RecoveryPool = 'recovery',
+): { level: number; spent: number }[] =>
   spellSlots(c.values)
-    .filter((s) => s.level <= Math.min(RECOVERY_SLOT_MAX, recoveryBudget(c)) && s.left < s.max)
+    .filter(
+      (s) => s.level <= Math.min(RECOVERY_SLOT_MAX, recoveryBudget(c, pool)) && s.left < s.max,
+    )
     .map((s) => ({ level: s.level, spent: s.max - s.left }));
 
 /** Passt die Auswahl (Liste der Grade) zu Vorrat und verbrauchten Plätzen? */
-export function canRecover(c: Sheet, levels: readonly number[]): boolean {
-  if (!levels.length || levels.reduce((a, b) => a + b, 0) > recoveryBudget(c)) return false;
-  const open = new Map(recoverable(c).map((x) => [x.level, x.spent]));
+export function canRecover(
+  c: Sheet,
+  levels: readonly number[],
+  pool: RecoveryPool = 'recovery',
+): boolean {
+  if (!levels.length || levels.reduce((a, b) => a + b, 0) > recoveryBudget(c, pool)) return false;
+  const open = new Map(recoverable(c, pool).map((x) => [x.level, x.spent]));
   return levels.every((l) => levels.filter((x) => x === l).length <= (open.get(l) ?? 0));
 }
 
@@ -161,12 +196,7 @@ export type Turning = 'turnUndead' | 'turnUnholy';
 /** Welche Arten das Merkmal vertreibt; leer = der Bogen hat es nicht. */
 export function turnedKinds(c: Sheet, turning: Turning): readonly CreatureKind[] {
   if (turning === 'turnUndead') return classLevel(c, 'cleric') >= CHANNEL_CLERIC ? ['undead'] : [];
-  const devoted =
-    c.templateId === 'dnd5e' &&
-    parseClasses(String(c.values['class'] ?? '')).some(
-      (p) => p.key === 'paladin' && p.level >= CHANNEL_PALADIN && subclassOf(p).kind === 'srd',
-    );
-  return devoted ? ['undead', 'fiend'] : [];
+  return isDevoted(c) ? ['undead', 'fiend'] : [];
 }
 
 /** Untote zerstören: höchster HG, der bei misslungener Rettung vergeht; null = noch nicht. */
@@ -201,6 +231,8 @@ export const CASTER_ACTIONS = [
   'slotToPoints',
   'pointsToSlot',
   'recovery',
+  'natural',
+  'sacredWeapon',
 ] as const;
 export type CasterAction = (typeof CASTER_ACTIONS)[number];
 
@@ -216,7 +248,9 @@ export const casterMessages = [
     action: z.enum(CASTER_ACTIONS),
     /** Schlaghagel: ein oder zwei Ziele. */
     targetIds: z.array(id).max(2).optional(),
-    /** Umwandeln: ein Grad; Arkane Erholung: alle Grade, die zurückkommen. */
+    /** Geheiligte Waffe: Name im Inventar (fehlt = die geführte). */
+    weapon: z.string().trim().min(1).max(80).optional(),
+    /** Umwandeln: ein Grad; Arkane oder Natürliche Erholung: alle Grade, die zurückkommen. */
     slots: z.array(z.number().int().min(1).max(SPELL_LEVEL_MAX)).max(10).optional(),
     lang,
   }),
