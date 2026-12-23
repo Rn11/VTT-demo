@@ -91,16 +91,8 @@ export function gameSecondsOf(p: TimeParts): number {
   return clampGameSeconds((p.day - 1) * DAY + p.hour * HOUR + p.minute * MINUTE);
 }
 
+/** Tageszeit, siehe `daylightAt` (daylight.ts). */
 export type DayPhase = 'night' | 'dawn' | 'day' | 'dusk';
-
-/** Tageszeit für das Symbol: Nacht 21–5, Morgen 5–8, Tag 8–18, Abend 18–21. */
-export function dayPhase(s: number): DayPhase {
-  const h = timeParts(s).hour;
-  if (h < 5 || h >= 21) return 'night';
-  if (h < 8) return 'dawn';
-  if (h < 18) return 'day';
-  return 'dusk';
-}
 
 /** Spieler sehen die Uhr nur eingeblendet. */
 export function gameTimeForPlayer(t: GameTime): GameTime | null {

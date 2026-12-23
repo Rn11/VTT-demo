@@ -809,7 +809,7 @@ const MONSTERS: CompendiumEntry[] = [
     ],
     actions: [
       a('Scheinfuß', 5, '1d8+3', 'Nahkampf, 1,5 m. 7 (1W8+3) Wucht; Ziel klebt fest.'),
-      a('Biss', 5, '1d8+3', 'Nahkampf, 1,5 m. 7 (1W8+3) Stich plus 4 (1W8) Säure.'),
+      a('Biss', 5, '1d8+3+1d8', 'Nahkampf, 1,5 m. 7 (1W8+3) Stich plus 4 (1W8) Säure.'),
     ],
   }),
   monster(
@@ -1028,7 +1028,7 @@ const MONSTERS: CompendiumEntry[] = [
         tr('Mehrfachangriff', 'Ein Biss und zwei Klauenangriffe.'),
       ],
       actions: [
-        a('Biss', 10, '2d10+6', 'Nahkampf, 3 m. 17 (2W10+6) Stich plus 3 (1W6) Feuer.'),
+        a('Biss', 10, '2d10+6+1d6', 'Nahkampf, 3 m. 17 (2W10+6) Stich plus 3 (1W6) Feuer.'),
         a('Klaue', 10, '2d6+6', 'Nahkampf, 1,5 m. 13 (2W6+6) Hieb.'),
         a(
           'Feuerodem (Aufladung 5–6)',
@@ -1079,7 +1079,7 @@ const MONSTERS: CompendiumEntry[] = [
         ),
       ],
       actions: [
-        a('Biss', 14, '2d10+8', 'Nahkampf, 3 m. 19 (2W10+8) Stich plus 7 (2W6) Feuer.'),
+        a('Biss', 14, '2d10+8+2d6', 'Nahkampf, 3 m. 19 (2W10+8) Stich plus 7 (2W6) Feuer.'),
         a('Klaue', 14, '2d6+8', 'Nahkampf, 1,5 m. 15 (2W6+8) Hieb.'),
         a('Schwanz', 14, '2d8+8', 'Nahkampf, 4,5 m. 17 (2W8+8) Wucht.'),
         a(

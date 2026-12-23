@@ -172,6 +172,7 @@ const exportSchema = z.object({
         gridDistance: z.number().min(0.01).max(10_000).optional(),
         gridUnit: z.string().trim().min(1).max(8).optional(),
         darkness: z.number().min(0).max(1).optional(),
+        daylight: z.literal(true).optional(),
         weather: z.enum(WEATHERS).optional(),
         particles: z.enum(SCENE_PARTICLES).optional(),
         mood: sceneMoodSchema.optional(),
@@ -704,7 +705,7 @@ export function insertAdventure(
     const handoutOf = (old: string | null) => (old && handoutIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -722,6 +723,7 @@ export function insertAdventure(
         s.sort,
         JSON.stringify(s.fog ?? EMPTY_FOG),
         s.darkness ?? 0,
+        s.daylight ? 1 : 0,
         s.weather ?? 'none',
         s.particles ?? 'none',
         JSON.stringify(s.walls ?? []),

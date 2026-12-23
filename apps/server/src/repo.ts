@@ -185,6 +185,7 @@ export const toScene = (r: Row): Scene => ({
   sort: Number(r.sort),
   fog: parseJson<Fog>(r.fog, EMPTY_FOG),
   darkness: Number(r.darkness ?? 0),
+  ...(r.daylight ? { daylight: true as const } : {}),
   weather: (WEATHERS as readonly string[]).includes(str(r.weather ?? 'none'))
     ? (str(r.weather) as Weather)
     : 'none',

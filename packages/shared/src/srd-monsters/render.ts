@@ -215,7 +215,8 @@ function actionOf(a: AttackRow | ActionTextRow, lang: Lang): MonsterAction {
       name: lang === 'de' ? ATTACK_NAMES[a.attack] : a.attack,
       text: attackText(a, lang),
       hit: a.hit,
-      damage: a.damage?.[0] ?? '',
+      // Zusatzschaden („plus 7 (2W6) Feuer“) gehört in denselben Wurf; es zählt die Schadensart davor.
+      damage: [a.damage, a.plus].flatMap((d) => (d ? [d[0]] : [])).join('+'),
     };
   return {
     name: pick(a.name, lang),

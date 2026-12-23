@@ -15,12 +15,12 @@ import {
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { actorId, useSpectator } from '../lib/rights';
-import { t, type TextKey } from '../i18n';
+import { t } from '../i18n';
 import { Section, confirmDelete } from './ui';
 import { LUCK_NAME } from './LuckReroll';
 import { SessionPlanner } from './SessionPlanner';
 import { ItemOffers } from './ItemOffers';
-import { CONDITION_ICONS } from './map/conditions';
+import { ConditionChip } from './ConditionChip';
 
 /** Gruppenübersicht (#91): Spielerbögen auf einen Blick, Gruppenkasse, Gruppeninventar. */
 
@@ -104,9 +104,7 @@ function MemberCard({ r, isGm }: { r: PartyRow; isGm: boolean }) {
       {(r.conditions.length > 0 || r.exhaustion > 0) && (
         <div className="party-conds">
           {r.conditions.map((c) => (
-            <span key={c} className="chip" title={t(`cond_${c}` as TextKey)}>
-              {CONDITION_ICONS[c]} {t(`cond_${c}` as TextKey)}
-            </span>
+            <ConditionChip key={c} condition={c} />
           ))}
           {r.exhaustion > 0 && (
             <span className="chip">{t('partyExhaustion', { n: r.exhaustion })}</span>

@@ -20,6 +20,7 @@ export * from './errors';
 export * from './clocks';
 export * from './gametime';
 export * from './calendar';
+export * from './daylight';
 export * from './torches';
 export * from './decks';
 export * from './journal';

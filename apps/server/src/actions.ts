@@ -1,4 +1,5 @@
 import { withHistory } from './history';
+import { settleDaylight } from './daylight';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
 import {
@@ -1310,6 +1311,8 @@ function runAction(
         grid_distance: msg.gridDistance,
         grid_unit: msg.gridUnit,
         darkness: msg.darkness,
+        // Von Hand gestellte Dunkelheit löst die Szene von der Spielzeit.
+        daylight: bool(msg.daylight ?? (msg.darkness === undefined ? undefined : false)),
         weather: msg.weather,
         particles: msg.particles,
       };
@@ -1327,6 +1330,7 @@ function runAction(
         }
       }
       update(db, 'scenes', msg.id, fields);
+      if (msg.daylight) settleDaylight(db, advId);
       rooms.broadcastEntity(advId, 'scene', scene(msg.id));
       return;
     }
