@@ -12,3 +12,11 @@ export function sheetUse(c: Character, it: SheetItem): ItemUse | undefined {
 /** Wurfname mit gewähltem Zauberplatz-Grad. */
 export const slotLabel = (name: string, slot?: number): string =>
   slot ? `${name} (${t('slotLevel', { level: slot })})` : name;
+
+/** Kosten in Ladungen, z. B. „3 Ladungen“. */
+export const chargeText = (n: number): string =>
+  n === 0 ? t('chargesFree') : t(n === 1 ? 'chargesOne' : 'chargesMany', { n });
+
+/** Warum ein Zauber nicht geht: kein Platz frei bzw. (Gegenstand) keine Ladung mehr. */
+export const emptyHint = (use: ItemUse | undefined): string =>
+  t(use?.slot && !use.spell ? 'noSlotLeft' : 'useEmpty');

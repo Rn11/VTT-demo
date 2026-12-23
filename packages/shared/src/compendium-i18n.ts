@@ -1,4 +1,6 @@
 import type { CompendiumEntry, MonsterStats } from './compendium';
+import type { ItemSpell } from './types';
+import { itemSpellNote } from './item-spell-schema';
 import { SRD_ENTRIES } from './srd';
 import { SRD_EN } from './srd-en';
 import { SYSTEM_ENTRIES, SYSTEM_EN } from './compendium-systems';
@@ -26,6 +28,13 @@ export const builtinEntry = (id: string): CompendiumEntry | undefined => BY_ID.g
 
 const EN = new Map<string, EntryEn>([...SRD_EN, ...SYSTEM_EN]);
 
+/** Zauber eines Gegenstands mit englischem Namen und Kurzinfo. */
+function englishSpell(s: ItemSpell): ItemSpell {
+  const e = s.id ? BY_ID.get(s.id) : undefined;
+  if (!e) return s;
+  return { ...s, name: e.nameEn || s.name, note: itemSpellNote(EN.get(e.id)?.meta ?? s.note) };
+}
+
 /** Eintrag in der Sprache der Oberfläche; eigene Einträge bleiben, wie die SL sie schrieb. */
 export function localizeEntry(e: CompendiumEntry, lang: 'de' | 'en'): CompendiumEntry {
   const en = lang === 'en' ? EN.get(e.id) : undefined;
@@ -36,6 +45,7 @@ export function localizeEntry(e: CompendiumEntry, lang: 'de' | 'en'): Compendium
     ...e,
     meta: en.meta ?? (m && en.monster ? `${en.monster.type} · CR ${m.cr}` : e.meta),
     text: en.text ?? e.text,
+    ...(e.spells ? { spells: e.spells.map(englishSpell) } : {}),
     monster:
       m && en.monster
         ? {

@@ -791,8 +791,11 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      (Foundry Unidentified Items) `SI` `GR`
      Umgesetzt: „Identifizieren“ auch als Ritual, kurze Rast erkennt einen Gegenstand (D&D 5e), sonst die SL; Unerkanntes stapelt nicht und
      wirkt wie gewöhnliche Ausrüstung. Zusatzwürfel einer verdeckten Waffe nimmt die SL selbst heraus.
-191. **[+] Stäbe mit mehreren Zaubern:** jeder Zauber eines Stabs bekommt eigenen Knopf und eigene Kosten in Ladungen; jeder Zauber aus dem
+191. ✓ **[+] Stäbe mit mehreren Zaubern:** jeder Zauber eines Stabs bekommt eigenen Knopf und eigene Kosten in Ladungen; jeder Zauber aus dem
      Kompendium lässt sich als Schriftrolle in den Bogen legen. Nach #187 und #190. (offen aus #173) `BO` `KO`
+     Umgesetzt: elf Stäbe, Zepter und Zauberstäbe des SRD mit Zaubern, wählbarer Grad beim Stab der Heilung, Zauber auch an eigenen
+     Gegenständen; Schriftrollen für D&D 5e (fester SG, verbraucht sich) und Shadowdark (Text und Wurf). Offen: Probe beim Lesen zu hoher
+     Grade, Zauberprobe für Rollen in Shadowdark, mehr Ladungen für mehr Schaden beim Zauberstab der Feuerbälle.
 192. **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
      D&D 5e, Folgen je System); Jagen und Sammeln per Probe unterwegs; der Tagesmarsch zählt über mehrere Überlandkarten. Nach #190.
      (offen aus #170, #177) `ZT` `GR`

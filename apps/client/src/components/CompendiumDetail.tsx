@@ -3,10 +3,12 @@ import {
   DEFENSES,
   SHEET_TEMPLATES,
   abilityMod,
+  canBeScroll,
   creatureAttackRoll,
   entryPortrait,
   parseRider,
   signed,
+  spellScroll,
   type CompendiumEntry,
   type CompendiumSystem,
   type CreatureStats,
@@ -22,9 +24,10 @@ import {
   portraitUrl,
   spawnMonster,
 } from '../lib/compendium';
+import { chargeText } from '../lib/uses';
 import { assetUrl } from '../lib/api';
 import { riderText } from './SheetRider';
-import { diceExpr, sheetText, t } from '../i18n';
+import { diceExpr, lang, sheetText, t } from '../i18n';
 import { confirmDelete } from './ui';
 import { Icon } from './Icon';
 import { DEFENSE_LABEL, damageTypeName } from './DamageType';
@@ -274,6 +277,12 @@ function GiveTo({ entry }: { entry: CompendiumEntry }) {
   const [done, setDone] = useState<string | null>(null);
   if (own.length === 0) return null;
   const chosen = characters[target] ?? (own.length === 1 ? own[0] : undefined);
+  const give = (scroll: boolean) => {
+    if (!chosen) return;
+    giveToCharacter(entry, chosen, scroll);
+    const item = scroll ? (spellScroll(entry, lang)?.name ?? '') : entryName(entry);
+    setDone(t('compGiven', { item, name: chosen.name }));
+  };
   return (
     <div className="row wrap">
       {own.length > 1 && (
@@ -290,19 +299,21 @@ function GiveTo({ entry }: { entry: CompendiumEntry }) {
           ))}
         </select>
       )}
-      <button
-        type="button"
-        className="small"
-        disabled={!chosen}
-        onClick={() => {
-          if (!chosen) return;
-          giveToCharacter(entry, chosen);
-          setDone(t('compGiven', { item: entryName(entry), name: chosen.name }));
-        }}
-      >
+      <button type="button" className="small" disabled={!chosen} onClick={() => give(false)}>
         {t('compGive')}
         {own.length === 1 && chosen ? `: ${chosen.name}` : ''}
       </button>
+      {canBeScroll(entry) && (
+        <button
+          type="button"
+          className="small secondary"
+          disabled={!chosen}
+          title={t('compScrollHint')}
+          onClick={() => give(true)}
+        >
+          📜 {t('compScroll')}
+        </button>
+      )}
       {done && (
         <span className="muted small" role="status">
           {done}
@@ -328,6 +339,12 @@ export function CompendiumDetail({ entry, onEdit }: Props) {
           name={name}
           hidden={isGm && hidden}
         />
+      )}
+      {entry.kind === 'item' && !!entry.spells?.length && (
+        <p className="small" data-testid="comp-spells">
+          <b>{t('compSpells')}:</b>{' '}
+          {entry.spells.map((s) => `${s.name} (${chargeText(s.cost)})`).join(', ')}
+        </p>
       )}
       {entry.kind !== 'monster' && entry.roll && (
         <div className="row">

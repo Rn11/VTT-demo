@@ -1,7 +1,15 @@
 import { parseDice } from './dice';
 import { abilityModifier, signed } from './sheets';
 import { SAVE_TEMPLATES, itemSaveDc, spellDc } from './save';
-import type { Character, QuickRoll, SheetItem, WeaponAbility } from './types';
+import type { Character, ItemSpell, QuickRoll, SheetItem, WeaponAbility } from './types';
+import {
+  canCastItemSpell,
+  itemCasts,
+  itemSpellEntry,
+  itemSpellLevel,
+  itemSpellUse,
+  needsAttunement,
+} from './item-spells';
 import { canUse, itemUse } from './uses';
 import { spellRoll } from './upcast';
 import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
@@ -271,6 +279,62 @@ function spellAttackRolls(
   ];
 }
 
+/**
+ * Würfe eines Zaubers aus einem Gegenstand (Angriff mit Schaden, Rettungswurf oder nur Würfel);
+ * leer = nichts zu würfeln. `level` legt den Grad fest, sonst sind alle bezahlbaren wählbar.
+ */
+export function itemSpellRolls(
+  c: Pick<Character, 'templateId' | 'values' | 'items'>,
+  it: SheetItem,
+  s: ItemSpell,
+  level?: number,
+): QuickRoll[] {
+  const entry = itemSpellEntry(it, s);
+  const at = level ?? itemSpellLevel(s);
+  const casts = itemCasts(it, s).filter((x) => level === undefined || x.level === level);
+  const dice = hasDice(s.roll) ? spellRoll(c, entry, at) : '';
+  const cast = {
+    cost: castingCost(s.note),
+    use: itemSpellUse(it, s, at),
+    usable: canCastItemSpell(it, s) && casts.length > 0,
+    ...(at >= 1 ? { casts } : {}),
+    ...concOf(entry),
+  };
+  const damage = { expression: dice, ...upcastOf(entry), ...typeOf(entry) };
+  if (s.attack !== undefined) {
+    const bonus = s.attack === 'own' ? spellAttackBonus(c) : s.attack;
+    return [
+      {
+        label: entry.name,
+        expression: `d20${signed(bonus)}`,
+        ...rangeOf(parseAttackRange(s.note)),
+        ...cast,
+      },
+      ...(dice ? [{ label: `${entry.name} ⚔`, ...damage }] : []),
+    ];
+  }
+  if (entry.save)
+    return [
+      {
+        label: entry.name,
+        ...damage,
+        save: { ...entry.save, dc: itemSaveDc(c, entry) },
+        ...cast,
+      },
+    ];
+  return dice ? [{ label: entry.name, ...damage, ...cast }] : [];
+}
+
+/** Schnellwürfe aller Zauber in vorhandenen, eingestimmten Gegenständen (D&D 5e). */
+function itemSpellQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
+  if (!SAVE_TEMPLATES.has(c.templateId)) return [];
+  return c.items.flatMap((it) =>
+    it.qty > 0 && !needsAttunement(it)
+      ? (it.spells ?? []).flatMap((s) => itemSpellRolls(c, it, s))
+      : [],
+  );
+}
+
 /** Zauber ab Grad 1 mit Skalierung: Würfel je höherem Platz (Knopf wählt den Grad). */
 const upcastOf = (it: SheetItem): Pick<QuickRoll, 'scale'> =>
   it.scale && (it.level ?? 0) >= 1 && hasDice(it.roll) ? { scale: it.scale } : {};
@@ -300,6 +364,7 @@ export function characterQuickRolls(
     ...percentWeaponRolls(c),
     ...mbWeaponRolls(c, (it) => useOf(c, it)),
     ...itemQuickRolls(c),
+    ...itemSpellQuickRolls(c),
   ];
   if (!derived.length) return quick;
   const own = new Set(quick.map((q) => q.label));

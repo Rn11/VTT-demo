@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DAMAGE_TYPE_TEMPLATE, type Character, type SheetItem } from '@vtt/shared';
+import { DAMAGE_TYPE_TEMPLATE, type Character, type ItemSpell, type SheetItem } from '@vtt/shared';
 import {
   ARMOR_TEMPLATES,
   ATTUNE_MAX,
@@ -15,6 +15,7 @@ import {
   SCALE_MAX_LENGTH,
   SPELL_LEVEL_MAX,
   canUse,
+  catalogItem,
   isSdSpell,
   markSpell,
   germanExpression,
@@ -29,13 +30,15 @@ import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { sheetUse, slotLabel } from '../lib/uses';
-import { t } from '../i18n';
+import { lang, t } from '../i18n';
 import { Icon } from './Icon';
 import { GiveItem, ItemOffers } from './ItemOffers';
 import { MbItem } from './MbSheet';
 import { SheetWeapon } from './SheetWeapon';
 import { PercentWeapon } from './PercentWeapon';
 import { SheetSpell } from './SheetSpell';
+import { ItemSpells } from './ItemSpells';
+import { ItemSpellEditor } from './ItemSpellEditor';
 import { SheetCast } from './SheetCast';
 import { SheetBuff } from './SheetBuff';
 import { SheetLight } from './SheetLight';
@@ -112,6 +115,18 @@ export function SheetItems({ c, kind, editable }: Props) {
         const { magic: _m, attuned: _a, ...rest } = x;
         if (!magic) return rest;
         return { ...rest, magic, ...(magic.attune && x.attuned ? { attuned: true } : {}) };
+      }),
+    );
+  /** Zauber eines Gegenstands: Der erste löst den alten gemeinsamen Zauberknopf ab. */
+  const patchSpells = (index: number, spells: ItemSpell[]) =>
+    save(
+      latest.current.map((x, j) => {
+        if (j !== index) return x;
+        const { spells: old, usesCost, save: itemSave, ...rest } = x;
+        if (!spells.length) return rest;
+        if (old) return { ...x, spells };
+        const single = !!itemSave || usesCost !== undefined;
+        return { ...rest, ...(single && !x.weapon ? { roll: '' } : {}), spells };
       }),
     );
   /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
@@ -354,6 +369,14 @@ export function SheetItems({ c, kind, editable }: Props) {
               editable={editable}
               onChange={(magic) => patchMagic(index, magic)}
               onCharges={(max) => patch(index, { uses: max, usesMax: max })}
+            />
+          )}
+          <ItemSpells c={c} it={it} editable={editable} />
+          {withMagic && mayEdit(it) && !it.secret && (it.usesMax !== null || it.spells) && (
+            <ItemSpellEditor
+              spells={it.spells ?? []}
+              suggested={it.spells ? undefined : catalogItem(it.name, { lang })?.spells}
+              onChange={(spells) => patchSpells(index, spells)}
             />
           )}
           {isSdSpell(c, it) ? (

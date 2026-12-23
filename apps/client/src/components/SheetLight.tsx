@@ -10,7 +10,7 @@ import {
   type SpellLight,
 } from '@vtt/shared';
 import { useGame, type GameState } from '../lib/store';
-import { slotLabel } from '../lib/uses';
+import { emptyHint, slotLabel } from '../lib/uses';
 import { targetNames } from '../lib/attack';
 import { castLight } from '../lib/save';
 import { t } from '../i18n';
@@ -38,7 +38,7 @@ export function SheetLight({ c, it, editable, use, usable = true }: Props) {
   const names = useGame((s) => (target ? targetNames(s, [target]) : ''));
   if (!light) return null;
   const hint = !usable
-    ? t(use?.slot ? 'noSlotLeft' : 'useEmpty')
+    ? emptyHint(use)
     : target
       ? t('buffCastHint', { names })
       : t('lightNoTarget');

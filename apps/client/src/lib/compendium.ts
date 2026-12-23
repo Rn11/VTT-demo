@@ -126,11 +126,12 @@ export async function spawnMonster(
 }
 
 /** Gegenstand/Zauber in einen Bogen legen (Server prüft Rechte); gleicher Gegenstand erhöht die Anzahl. */
-export function giveToCharacter(entry: CompendiumEntry, c: Character): void {
+export function giveToCharacter(entry: CompendiumEntry, c: Character, scroll = false): void {
   send({
     type: 'compendium.give',
     entryId: entry.id,
     target: { kind: 'character', id: c.id },
+    ...(scroll ? { scroll } : {}),
     lang,
   });
 }

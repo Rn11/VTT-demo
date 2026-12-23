@@ -20,7 +20,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
-import { slotLabel } from '../lib/uses';
+import { emptyHint, slotLabel } from '../lib/uses';
 import { targetNames } from '../lib/attack';
 import { castSpell, saveEffectText, saveTargets, SAVE_ABILITY_KEY } from '../lib/save';
 import { t, type TextKey } from '../i18n';
@@ -34,7 +34,8 @@ interface Props {
   c: Character;
   it: SheetItem;
   editable: boolean;
-  onChange: (save: SheetItem['save']) => void;
+  /** Fehlt = Werte stehen fest (Zauber eines Gegenstands). */
+  onChange?: (save: SheetItem['save']) => void;
   /** Verbrauch beim Wirken (Zauberplatz, Ladung); `usable` false = nichts frei. */
   use?: ItemUse;
   usable?: boolean;
@@ -52,16 +53,18 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
   const names = useGame((s) => targetNames(s, targets));
   const mayRoll = useAllowed('dice');
   // Gegenstände nur mit Rettungswurf oder als magischer Gegenstand mit Ladungen (dann wählbar).
-  const fits = it.kind === 'ability' || !!it.save || (it.usesMax !== null && !!magicOf(it));
+  const fits =
+    it.kind === 'ability' || !!it.save || (it.usesMax !== null && !!magicOf(it) && !it.spells);
   if (!SAVE_TEMPLATES.has(c.templateId) || !fits) return null;
   const save = it.save;
   if (!editable && !save) return null;
+  const config = editable && !!onChange;
   const dc = itemSaveDc(c, it);
   // Verderben/Verlangsamen: Wirkung an Ziele mit misslungener Rettung.
   const buffKey = buffForSpell(it.name);
   const saveBuff = buffKey && BUFFS[buffKey].save ? buffKey : null;
   const set = (p: Partial<SpellSave>) =>
-    onChange({ ...save, ability: save?.ability ?? 'dex', half: save?.half ?? true, ...p });
+    onChange?.({ ...save, ability: save?.ability ?? 'dex', half: save?.half ?? true, ...p });
   const cast = () =>
     save &&
     castSpell({
@@ -83,12 +86,12 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
 
   return (
     <div className="row sheet-weapon sheet-spell" data-testid={`spell-${it.name}`}>
-      {editable && (
+      {config && (
         <select
           aria-label={`${t('saveRoll')}: ${it.name}`}
           value={save?.ability ?? ''}
           onChange={(e) =>
-            e.target.value ? set({ ability: e.target.value as SaveAbility }) : onChange(undefined)
+            e.target.value ? set({ ability: e.target.value as SaveAbility }) : onChange?.(undefined)
           }
         >
           <option value="">{t('saveNone')}</option>
@@ -99,7 +102,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
           ))}
         </select>
       )}
-      {save && editable && (
+      {save && config && (
         <label className="inline small">
           <input
             type="checkbox"
@@ -109,7 +112,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
           {t('saveHalf')}
         </label>
       )}
-      {save && editable && it.kind === 'item' && (
+      {save && config && it.kind === 'item' && (
         <CommitInput
           className="num"
           aria-label={`${t('itemSaveDc')}: ${it.name}`}
@@ -120,7 +123,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
           onCommit={(v) => set({ dc: parseCount(v, SAVE_DC_MAX) || undefined })}
         />
       )}
-      {save && editable && <SpellCondition save={save} set={set} name={it.name} />}
+      {save && config && <SpellCondition save={save} set={set} name={it.name} />}
       {save && (
         <>
           <span className="small weapon-stats" data-testid="spell-stats">
@@ -136,7 +139,7 @@ export function SheetSpell({ c, it, editable, onChange, use, usable = true }: Pr
               title={
                 usable
                   ? t(targets.length ? 'spellCastHint' : 'spellCastNoTargets', { names, dc })
-                  : t(use?.slot ? 'noSlotLeft' : 'useEmpty')
+                  : emptyHint(use)
               }
               onClick={cast}
             >

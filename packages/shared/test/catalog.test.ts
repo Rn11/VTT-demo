@@ -46,13 +46,14 @@ describe('catalogItem', () => {
 
   it('macht aus einem Zauber eine Schriftrolle mit festem SG', () => {
     const de = catalogItem('Schriftrolle: Feuerball')!;
-    expect(de).toMatchObject({ kind: 'item', name: 'Schriftrolle: Feuerball', roll: '8d6' });
-    expect(de.save).toMatchObject({ ability: 'dex', half: true, dc: 15 });
+    expect(de).toMatchObject({ kind: 'item', name: 'Schriftrolle: Feuerball', roll: '' });
+    expect(de.spells).toHaveLength(1);
+    expect(de.spells![0]).toMatchObject({ name: 'Feuerball', roll: '8d6', level: 3, dc: 15 });
+    expect(de.spells![0]!.save).toEqual({ ability: 'dex', half: true });
     expect(de.level).toBeUndefined();
-    expect(de.scale).toBeUndefined();
     const en = catalogItem('Scroll: Fireball', { lang: 'en' })!;
     expect(en.name).toBe('Scroll: Fireball');
-    expect(en.save).toEqual(de.save);
+    expect(en.spells![0]).toMatchObject({ name: 'Fireball', dc: 15 });
     expect(catalogItem('Schriftrolle: Unfug')).toBeNull();
   });
 });

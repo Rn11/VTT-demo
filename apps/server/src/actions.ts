@@ -858,7 +858,11 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
 export function checkItemRolls(list: SheetItem[]): SheetItem[] {
   if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
-  const rolls = list.flatMap((i) => [i.roll, i.secret?.real?.stats?.roll].map((r) => [i.name, r]));
+  const rolls = list.flatMap((i) => {
+    const real = i.secret?.real?.stats;
+    const spells = [...(i.spells ?? []), ...(real?.spells ?? [])];
+    return [i.roll, real?.roll, ...spells.map((s) => s.roll)].map((r) => [i.name, r]);
+  });
   checkQuickRolls(rolls.flatMap(([label, r]) => (r ? [{ label: label!, expression: r }] : [])));
   return list;
 }
@@ -3058,6 +3062,29 @@ function runAction(
             )
           : targets;
       applyBuff(cc, casterKeyOf({ db, advId }, msg.as), msg.buff, open, hidden);
+      return;
+    }
+    case 'spell.use': {
+      // Nur für Zauber aus Gegenständen: Alles andere hat seinen eigenen Weg.
+      if (msg.use.spell === undefined) throw new ActionError('forbidden');
+      const characterName = speakerName(ctx, msg.as);
+      const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
+      const slot = spendForRoll(usesCtx, msg.as, msg.use);
+      if (spent) commitCombat(spent);
+      const hidden = Boolean(msg.hidden);
+      const sent = addMessage(ctx, {
+        kind: 'chat',
+        text: msg.label,
+        roll: null,
+        hidden,
+        characterName,
+        who: { speaker: msg.as },
+        target: null,
+        sceneId: adv.activeSceneId,
+        reactions: reactionsFor(reactionCtx(), { roll: null, hidden }, msg.as, slot),
+      });
+      if (msg.concentration)
+        startConcentration(conditionCtxOf(ctx), msg.as, msg.label, sent.id, hidden);
       return;
     }
     case 'spell.light': {

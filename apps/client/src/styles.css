@@ -6078,3 +6078,14 @@ button.cond-chip {
 .popout .handout-view :is(img, video) {
   max-height: 85vh;
 }
+
+/* Zauber in Stäben und Schriftrollen */
+.item-spells,
+.item-spell-editor {
+  margin-top: 4px;
+}
+.item-spell {
+  padding: 4px 0 4px 8px;
+  border-left: 2px solid var(--line, currentColor);
+  margin-top: 4px;
+}
