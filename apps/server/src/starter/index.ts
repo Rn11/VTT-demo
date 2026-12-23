@@ -1,30 +1,34 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import type { z } from 'zod';
 import { tokenSvg } from '@vtt/shared';
 import type { MapLayout } from '@vtt/shared/mapgen';
 import { writeImageFiles } from '../assets';
 import { newId, type Db } from '../db';
-import { exportSchema, idMap, insertAdventure } from '../exporter';
+import { exportSchema, idMap, insertAdventure, type ExportData } from '../exporter';
 import { renderLayoutPng } from '../mapbuild';
 import type { AssetRow } from '../repo';
-import { starterContent, type StarterLang } from './content';
 import { PORTRAIT_NAMES } from '../samples';
+import { bellContent } from './bell/content';
+import { bellMaps } from './bell/maps';
+import { BELL_PORTRAITS, bellPortraitSvg, bellSketchSvg } from './bell/pictures';
+import { BELL_DE } from './bell/text-de';
+import { BELL_EN } from './bell/text-en';
+import type { StarterLang } from './build';
+import { starterContent } from './content';
 import { innMap, millMap, shrineMap } from './maps';
 import { STARTER_PORTRAITS, sketchSvg, starterPortraitSvg } from './pictures';
 import { STARTER_DE } from './text-de';
 import { STARTER_EN } from './text-en';
 
 /**
- * Fertiges Einstiegsabenteuer (#180): ein selbst geschriebener Kurzabend für neue Runden. Der Inhalt
+ * Fertige Einstiegsabenteuer (#180, #198): selbst geschriebene Kurzabende für neue Runden. Der Inhalt
  * liegt in derselben Form vor wie ein Export und geht denselben Weg in die Datenbank.
  */
 
-const TEXTS = { de: STARTER_DE, en: STARTER_EN } as const;
-
-/** Porträts der Gegner in den Begegnungen. */
-const MONSTERS = ['npc', 'skeleton', 'zombie'] as const;
+/** `mill` = „Das stille Mühlrad“ (D&D 5e), `bell` = „Die Glocke unter dem Watt“ (Call of Cthulhu). */
+export const STARTER_KEYS = ['mill', 'bell'] as const;
+export type StarterKey = (typeof STARTER_KEYS)[number];
 
 interface Picture {
   /** Kennung im Inhalt (`content.ts`). */
@@ -33,51 +37,92 @@ interface Picture {
   png: () => Promise<Buffer>;
 }
 
-const svgPng = (svg: string) => (): Promise<Buffer> => sharp(Buffer.from(svg)).png().toBuffer();
-
-/** Geprüfter Inhalt in einer Sprache, noch ohne Bilder. */
-export function starterData(lang: StarterLang) {
-  const maps = { inn: innMap(), mill: millMap(), shrine: shrineMap() };
-  const raw: z.input<typeof exportSchema> = starterContent(TEXTS[lang], lang, maps);
-  return { maps, data: exportSchema.parse(raw) };
+export interface Starter {
+  /** Baupläne nach Kennung der Szene. */
+  maps: Readonly<Record<string, MapLayout>>;
+  /** Geprüfter Inhalt, noch ohne Bilder. */
+  data: ExportData;
+  pictures: Picture[];
 }
 
-function pictures(lang: StarterLang, maps: Record<'inn' | 'mill' | 'shrine', MapLayout>) {
-  const text = TEXTS[lang];
+/** Porträts der Gegner in den Begegnungen des Mühlrads. */
+const MONSTERS = ['npc', 'skeleton', 'zombie'] as const;
+
+const svgPng = (svg: string) => (): Promise<Buffer> => sharp(Buffer.from(svg)).png().toBuffer();
+
+const mapPictures = <K extends string>(
+  maps: Record<K, MapLayout>,
+  names: Record<K, string>,
+): Picture[] =>
+  (Object.keys(maps) as K[]).map((key) => ({
+    ...{ key: `map-${key}`, name: names[key], png: () => renderLayoutPng(maps[key]) },
+  }));
+
+function mill(lang: StarterLang): Starter {
+  const text = { de: STARTER_DE, en: STARTER_EN }[lang];
+  const maps = { inn: innMap(), mill: millMap(), shrine: shrineMap() };
   const names = {
     ...{ host: text.npcs.host, merchant: text.npcs.merchant, miller: text.npcs.miller },
     ...{ fighter: text.heroes.fighter.name, cleric: text.heroes.cleric.name },
     ...{ rogue: text.heroes.rogue.name, wizard: text.heroes.wizard.name },
   };
-  return [
-    ...(['inn', 'mill', 'shrine'] as const).map((key): Picture => ({
-      ...{ key: `map-${key}`, name: text.scenes[key], png: () => renderLayoutPng(maps[key]) },
-    })),
-    ...STARTER_PORTRAITS.map((key): Picture => ({
-      ...{ key: `portrait-${key}`, name: names[key], png: svgPng(starterPortraitSvg(key)) },
-    })),
-    // Namen wie beim Setzen aus dem Kompendium: Das nimmt vorhandene Porträts wieder.
-    ...MONSTERS.map((kind): Picture => ({
-      ...{ key: `monster-${kind}`, name: PORTRAIT_NAMES[kind], png: svgPng(tokenSvg(kind)) },
-    })),
-    { key: 'picture-sketch', name: text.images.sketch, png: svgPng(sketchSvg()) },
-  ];
+  return {
+    maps,
+    data: exportSchema.parse(starterContent(text, lang, maps)),
+    pictures: [
+      ...mapPictures(maps, text.scenes),
+      ...STARTER_PORTRAITS.map((key) => ({
+        ...{ key: `portrait-${key}`, name: names[key], png: svgPng(starterPortraitSvg(key)) },
+      })),
+      // Namen wie beim Setzen aus dem Kompendium: Das nimmt vorhandene Porträts wieder.
+      ...MONSTERS.map((kind) => ({
+        ...{ key: `monster-${kind}`, name: PORTRAIT_NAMES[kind], png: svgPng(tokenSvg(kind)) },
+      })),
+      { key: 'picture-sketch', name: text.images.sketch, png: svgPng(sketchSvg()) },
+    ],
+  };
 }
 
-/** Legt das Einstiegsabenteuer für diese Spielleitung an und liefert seine ID. */
+function bell(lang: StarterLang): Starter {
+  const text = { de: BELL_DE, en: BELL_EN }[lang];
+  const maps = bellMaps();
+  const people = text.investigators;
+  const names = {
+    ...{ ...text.npcs, drowned: text.creatures.drowned.name },
+    ...{ doctor: people.doctor.name, journalist: people.journalist.name },
+    ...{ mechanic: people.mechanic.name, scholar: people.scholar.name },
+  };
+  return {
+    maps,
+    data: exportSchema.parse(bellContent(text, lang, maps)),
+    pictures: [
+      ...mapPictures(maps, text.scenes),
+      ...BELL_PORTRAITS.map((key) => ({
+        ...{ key: `portrait-${key}`, name: names[key], png: svgPng(bellPortraitSvg(key)) },
+      })),
+      { key: 'picture-sketch', name: text.images.sketch, png: svgPng(bellSketchSvg()) },
+    ],
+  };
+}
+
+const STARTERS: Readonly<Record<StarterKey, (lang: StarterLang) => Starter>> = { mill, bell };
+
+export const starterData = (key: StarterKey, lang: StarterLang): Starter => STARTERS[key](lang);
+
+/** Legt ein Einstiegsabenteuer für diese Spielleitung an und liefert seine ID. */
 export async function createStarterAdventure(
   db: Db,
   dataDir: string,
-  input: { gmId: string; inviteToken: string; lang: StarterLang },
+  input: { gmId: string; inviteToken: string; key: StarterKey; lang: StarterLang },
 ): Promise<string> {
-  const { maps, data } = starterData(input.lang);
+  const { data, pictures } = starterData(input.key, input.lang);
   const advId = newId();
   const ids = idMap();
   const dir = path.join(dataDir, 'uploads', advId);
   try {
     // Gleichzeitig: Die drei Karten brauchen zusammen sonst mehrere Sekunden.
     const drawn = await Promise.allSettled(
-      pictures(input.lang, maps).map(async ({ key, name, png }): Promise<AssetRow> => {
+      pictures.map(async ({ key, name, png }): Promise<AssetRow> => {
         const still = await png();
         const row = await writeImageFiles(dataDir, {
           ...{ adventureId: advId, id: newId(), name, still, animation: null },

@@ -86,6 +86,6 @@ Der Ordner wird beim ersten Start automatisch angelegt. Wer den Ordner `data/` k
 
 Beim Anlegen eines Abenteuers den Haken **„Mit Beispielkarte und -figuren“** setzen. Dann „Einladungslink kopieren“ und den Link in einem privaten Browserfenster öffnen, um als Spieler mitzuspielen.
 
-Einen ganzen vorbereiteten Abend gibt es über **Einstiegsabenteuer laden** auf der Übersicht, siehe [Spielleitung](Spielleitung.md#einstiegsabenteuer).
+Ganze vorbereitete Abende (D&D 5e, Call of Cthulhu) gibt es über **Einstiegsabenteuer laden** auf der Übersicht, siehe [Spielleitung](Spielleitung.md#einstiegsabenteuer).
 
 ← [Startseite](Home.md)

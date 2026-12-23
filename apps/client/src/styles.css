@@ -3005,6 +3005,12 @@ input.init-badge:focus {
   right: 12px;
   z-index: 50;
 }
+.starter > .grow {
+  flex-basis: 260px;
+}
+.starter p {
+  margin: 2px 0 0;
+}
 .dashboard label.check {
   white-space: normal;
 }

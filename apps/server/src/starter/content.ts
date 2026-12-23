@@ -1,94 +1,38 @@
 import {
-  EMPTY_FOG,
   HOUR,
-  builtinEntry,
   daylightAt,
   entryPortrait,
-  entryToSheetItem,
-  itemStats,
-  localizeEntry,
   metersToCells,
   presetEntryIds,
-  statsField,
   wareOfEntry,
-  type CompendiumEntry,
-  type PartyItemInput,
   type PlanTarget,
-  type RegionInput,
 } from '@vtt/shared';
-import { LAYOUT_CELL, layoutWalls, type MapLayout } from '@vtt/shared/mapgen';
-import type { z } from 'zod';
-import type { exportSchema } from '../exporter';
-import { layoutDoors, mergeLights } from '../mapbuild';
+import { LAYOUT_CELL, type MapLayout } from '@vtt/shared/mapgen';
+import {
+  GRID,
+  PLAIN,
+  area,
+  at,
+  baseScene,
+  entryOf,
+  passage,
+  pin,
+  treasure,
+  water,
+  type Cell,
+  type Data,
+  type SceneData,
+  type StarterLang,
+} from './build';
 import { HERO_KEYS, buildHero, type HeroKey } from './heroes';
-import type { StarterTexts, Titled } from './texts';
+import type { StarterTexts } from './texts';
 
 /** Einstiegsabenteuer in der Form eines Exports: Kennungen sind sprechend, beim Einfügen entstehen neue. */
 
-export type StarterLang = 'de' | 'en';
-type Data = z.input<typeof exportSchema>;
-type SceneData = Data['scenes'][number];
 type SceneKey = 'inn' | 'mill' | 'shrine';
-type Cell = readonly [x: number, y: number];
 
 /** Später Nachmittag: Bis zur Mühle wird es dämmrig. */
 const START_TIME = 16 * HOUR;
-/** Feld und Einheit der Karten (Vorgabe neuer Szenen). */
-const GRID = { gridDistance: 1.5, gridUnit: 'm' } as const;
-
-/** Mitte eines Felds in Kartenpixeln. */
-const mid = (cell: number): number => Math.round((cell + 0.5) * LAYOUT_CELL);
-const at = ([x, y]: Cell) => ({ x: mid(x), y: mid(y) });
-
-/** Rechteck in Feldern als Vieleck. */
-function area(x: number, y: number, w: number, h: number): number[] {
-  const [x0, y0, x1, y1] = [x, y, x + w, y + h].map((n) => n * LAYOUT_CELL) as [
-    ...[number, number, number, number],
-  ];
-  return [x0, y0, x1, y0, x1, y1, x0, y1];
-}
-
-function entryOf(id: string, lang: StarterLang): CompendiumEntry {
-  const entry = builtinEntry(id);
-  if (!entry) throw new Error(`Kompendium-Eintrag ${id} fehlt`);
-  const local = localizeEntry(entry, lang);
-  return lang === 'en' ? { ...local, name: entry.nameEn || entry.name } : local;
-}
-
-/** Gegenstand aus dem Kompendium als Beute, mit seinen Werten. */
-function treasure(id: string, qty: number, lang: StarterLang): PartyItemInput {
-  const it = entryToSheetItem(entryOf(id, lang));
-  return { name: it.name, qty, note: it.note, ...statsField(itemStats(it)) };
-}
-
-const pin = (
-  key: string,
-  cell: Cell,
-  { title, body }: Titled,
-  icon: 'info' | 'door' | 'star' | 'alert' | 'secret',
-  handoutId: string | null = null,
-) => ({
-  ...at(cell),
-  ...{ id: `pin-${key}`, title, text: body, icon, visible: false, handoutId },
-});
-
-const PLAIN = { trap: null, targetId: null, soundId: null, volume: 0.8 } as const;
-
-/** Ausgang, der die ganze Gruppe in eine andere Szene mitnimmt. */
-const passage = (id: string, name: string, points: number[], targetId: string) =>
-  ({
-    ...PLAIN,
-    id,
-    name,
-    points,
-    effect: 'teleport',
-    visible: true,
-    targetId,
-    group: true,
-  }) satisfies RegionInput;
-
-const water = (id: string, name: string, points: number[]) =>
-  ({ ...PLAIN, id, name, points, effect: 'difficult', visible: true }) satisfies RegionInput;
 
 /** Kennung des gemalten Porträts zu einem Monster (`index.ts` legt die Bilder an). */
 export function monsterPicture(entryId: string): string {
@@ -107,20 +51,6 @@ const encounterGroup = (entryId: string, count: number, cell: Cell) => ({
     assetId: monsterPicture(entryId),
   },
 });
-
-function baseScene(id: SceneKey, name: string, sort: number, layout: MapLayout) {
-  return {
-    ...{ id, name, sort, layout, mapAssetId: `map-${id}`, ...GRID },
-    mapWidth: layout.w * LAYOUT_CELL,
-    mapHeight: layout.h * LAYOUT_CELL,
-    gridSize: LAYOUT_CELL,
-    gridVisible: true,
-    walls: layoutWalls(layout),
-    doors: layoutDoors(layout),
-    lights: mergeLights(layout, []),
-    fog: EMPTY_FOG,
-  } satisfies SceneData;
-}
 
 function scenes(
   t: StarterTexts,

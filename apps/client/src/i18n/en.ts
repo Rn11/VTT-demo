@@ -43,9 +43,14 @@ export const en: Dict = {
   newAdventure: 'New adventure',
   adventureName: 'Adventure name',
   withSamples: 'With sample map and tokens to try things out',
-  starterTitle: 'Ready-made starter adventure',
+  starterTitle: 'Ready-made starter adventures',
   starterHint:
-    '“The Silent Millwheel”: one evening for four level 1 heroes (D&D 5e), with maps, handouts, encounters, a session plan and finished sheets. A good way to get to know the table.',
+    'A full evening each to get to know the tabletop, with maps, handouts, encounters, a session plan and four finished sheets.',
+  starterMill: 'The Silent Millwheel (D&D 5e)',
+  starterMillHint: 'Four level 1 heroes look for a missing miller. About three hours.',
+  starterBell: 'The Bell Beneath the Flats (Call of Cthulhu)',
+  starterBellHint:
+    'Four investigators on a North Sea island, November 1926. With Sanity rolls at the press of a button. Three to four hours.',
   starterLoad: 'Load starter adventure',
   open: 'Open',
   inviteLink: 'Invite link',
