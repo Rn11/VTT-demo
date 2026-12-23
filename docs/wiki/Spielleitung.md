@@ -904,7 +904,21 @@ braucht sie einen neuen Link.
 
 ### Wiederbeitritt
 
-Der Browser merkt sich den Zugang. Wechselt ein Spieler das Gerät oder hat Browserdaten gelöscht:
+Der Browser merkt sich den Zugang. Wechselt ein Spieler das Gerät oder hat Browserdaten gelöscht, öffnet er den
+normalen Einladungslink, gibt seinen Namen ein und klickt **Ich war schon dabei**:
+
+1. Über deinem Tisch erscheint „… möchte zurück an den Tisch“ mit einer Nummer. Gibt es einen Platz mit diesem Namen, ist
+   er schon gewählt; sonst wähle ihn aus.
+2. Lass dir die Nummer nennen; der Spieler sieht dieselbe. So bekommt niemand sonst seinen Platz. Ist der Platz gerade verbunden,
+   steht eine Warnung dabei.
+3. **Bestätigen**: Der Spieler sitzt mit Charakteren, Figuren und Rechten wieder am Tisch. Das alte Gerät behält seinen
+   Zugang. **Ablehnen** verrät ihm nichts über den Platz.
+
+Eine Anfrage gilt zehn Minuten. Sie erscheint nur beim Besitzer des Abenteuers, nicht bei weiteren Spielleitungen. Ist
+jemand schon versehentlich als „Cem 2“ beigetreten, kann er den Einladungslink noch einmal öffnen und so zurückkehren;
+„Cem 2“ entfernst du danach von Hand.
+
+Ohne Anfrage, zum Beispiel wenn du nicht am Tisch bist, geht der persönliche Link:
 
 1. Auf seiner Karte **Persönlichen Link kopieren** klicken.
 2. Link an den Spieler schicken. Er ist **nur einmal nutzbar** („Einmal nutzbar – z. B. für ein anderes Gerät.“).

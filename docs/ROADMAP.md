@@ -857,9 +857,12 @@ mehr als eine Korrektur braucht. Reihenfolge = Nutzen am Tisch. Je Punkt ein kur
      alle beleuchteten Räume samt Geheimraum. Stattdessen gilt die gemeinsame Sicht der Gruppe wie beim Zuschauer; ohne Figuren der Gruppe
      bleibt die Karte dunkel. Server, Client und erkundeter Nebel müssen gleich rechnen. `SI` `KA`
      Umgesetzt: gilt ab tiefer Dunkelheit, auch für versteckte eigene Figuren. Wer so mitgesehen hat, behält die erkundete Karte.
-201. **[+] Zurück an den Tisch:** Wer mit neuem Gerät oder gelöschten Cookies den Einladungslink öffnet und seinen Namen eingibt, wird zu
+201. ✓ **[+] Zurück an den Tisch:** Wer mit neuem Gerät oder gelöschten Cookies den Einladungslink öffnet und seinen Namen eingibt, wird zu
      „Cem 2“ ohne Charakter. Stattdessen „Bist du Cem?“ wählen, die SL bestätigt mit einem Klick, dann sind Charakter und Rechte wieder da.
      Ohne Bestätigung verrät der Beitritt nichts über den Platz. `SP`
+     Umgesetzt: Knopf „Ich war schon dabei“ steht immer da, der Server vergleicht den Namen mit nichts; die SL sieht den passenden Platz
+     vorgewählt und eine Nummer, die auch beim Spieler steht. Bestätigen darf nur der Besitzer. Offen: Ein versehentlich angelegter
+     „Cem 2“ bleibt, bis die SL ihn entfernt.
 202. **[+] Heilung mit Ziel:** Heilendes Wort oder Wunden heilen auf eine ausgewählte Figur würfelt nur; das Ziel fehlt im Protokoll, und die
      SL trägt die Punkte von Hand ein. Stattdessen merkt sich der Wurf das Ziel und bietet „Anwenden“ an wie beim Schaden, auch für
      Heiltränke; eigene und verbündete Figuren heilt der Spieler selbst. `AN` `PR`

@@ -64,6 +64,7 @@ import {
   refSignature,
   type RefFilter,
 } from './refs';
+import { SeatReturns } from './seatReturns';
 import { stageFor } from './stage';
 import {
   buildSnapshot,
@@ -107,6 +108,9 @@ const REF_KINDS: ReadonlySet<EntityKind> = new Set([
 const isPreview = (v: Viewer): boolean => v.role === 'player' && v.preview === true;
 /** Sitzt hier die Spielleitung (auch in der Spieleransicht)? */
 const isLead = (v: Viewer): boolean => v.role === 'gm' || isPreview(v);
+
+/** Nur der Besitzer des Abenteuers (auch in seiner Spieleransicht), nicht die zweite Spielleitung. */
+const isOwner = (v: Viewer): boolean => isLead(v) && !v.coGmId;
 
 /** Liste im Gesamtzustand je Objektart (Record: neue Arten erzwingen hier einen Eintrag). */
 const SNAPSHOT_LISTS: Record<Exclude<EntityKind, 'adventure'>, keyof Snapshot> = {
@@ -152,6 +156,8 @@ const SENT_SFX_MAX = 50;
 /** Verwaltet die offenen Verbindungen je Abenteuer und verteilt Änderungen gefiltert pro Empfänger. */
 export class Rooms {
   private rooms = new Map<string, Set<Conn>>();
+  /** Offene Anfragen „Zurück an den Tisch“. */
+  readonly returns = new SeatReturns();
 
   constructor(private db: Db) {}
 
@@ -294,6 +300,8 @@ export class Rooms {
     this.send(conn, { type: 'snapshot', state });
     if (isLead(conn.viewer))
       this.send(conn, { type: 'safety.card', card: data.adventure.safetyCard });
+    if (isOwner(conn.viewer))
+      this.send(conn, { type: 'returns', state: this.returns.list(conn.adventureId) });
     // Bühne ist flüchtig (nicht im Zustand); Client leert sie beim Snapshot.
     const stage = stageFor(
       conn.viewer,
@@ -810,6 +818,13 @@ export class Rooms {
   sendSafetyCard(adventureId: string, card: SafetyCard | null): void {
     for (const c of this.connections(adventureId))
       if (isLead(c.viewer)) this.send(c, { type: 'safety.card', card });
+  }
+
+  /** Anfragen „Zurück an den Tisch“: Plätze vergibt nur der Besitzer, wie Einladungen und persönliche Links. */
+  sendReturns(adventureId: string): void {
+    const state = this.returns.list(adventureId);
+    for (const c of this.connections(adventureId))
+      if (isOwner(c.viewer)) this.send(c, { type: 'returns', state });
   }
 
   /** Nur an die Spielleitung (Spieler zieht `refreshTexts` nach). */
