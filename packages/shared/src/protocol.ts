@@ -690,11 +690,11 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...journalMessages,
   // Wände für Licht (nur Spielleitung, siehe walls.ts)
   ...wallMessages,
-  // Regionen mit Wirkung (nur Spielleitung, siehe regions.ts)
+  // Regionen mit Wirkung (Spieler nur Entschärfen, siehe regions.ts)
   ...regionMessages,
   // Kartennotizen (nur Spielleitung, siehe pins.ts)
   ...pinMessages,
-  // Beute auf der Karte (SL füllt, alle nehmen, siehe loot.ts)
+  // Beute auf der Karte (SL füllt, alle nehmen, Spieler knacken, siehe loot.ts)
   ...lootMessages,
   // Objekte unter den Figuren (nur Spielleitung, siehe props.ts)
   ...propMessages,
@@ -796,6 +796,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'door.toggle',
   'door.try',
   'door.search',
+  'chest.try',
+  'trap.disarm',
   'darkzone.add',
   'darkzone.remove',
   'safety.card',

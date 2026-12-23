@@ -5,39 +5,37 @@ import {
   breakDoor,
   checkOutcome,
   crossesWall,
-  deedField,
-  deedLabel,
-  deedRoll,
   distanceToSegment,
   doorWall,
   doorWays,
   heightOf,
   normalizeDoor,
-  rollDice,
+  searchableRegions,
   swingDoor,
   withDoorSettings,
-  type Advantage,
   type CheckOutcome,
-  type CheckResult,
-  type CheckTarget,
-  type Character,
   type ClientMessage,
-  type Condition,
   type Door,
   type DoorDeed,
-  type Message,
-  type Rng,
   type Scene,
   type Token,
 } from '@vtt/shared';
-import { ActionError, type NewMessage } from './actions';
-import type { Db } from './db';
-import { getAdventure, getOne, toCharacter, toScene, toToken } from './repo';
-import type { Rooms } from './rooms';
-import type { Viewer } from './visibility';
+import { ActionError } from './actions';
+import {
+  attempt,
+  isUnable,
+  loadScene,
+  ownTokensNear,
+  playedScene,
+  type AttemptCtx,
+  type AttemptNote,
+  type SceneCtx,
+} from './attempt';
+import { resettleChest } from './gadgets';
+import { getAdventure, getOne, toToken } from './repo';
 
 /**
- * Türen: öffnen, bearbeiten (SL), Schlösser knacken, aufbrechen und Geheimtüren suchen (Spieler).
+ * Türen: öffnen, bearbeiten (SL), Schlösser knacken, aufbrechen und Geheimtüren oder Fallen suchen (Spieler).
  * Gewürfelt wird auf dem Server; SG und ob es etwas zu finden gab, verlassen ihn nicht.
  */
 
@@ -45,47 +43,9 @@ export type DoorMessage = Extract<ClientMessage, { type: `door.${string}` }>;
 type TryMessage = Extract<DoorMessage, { type: 'door.try' }>;
 type SearchMessage = Extract<DoorMessage, { type: 'door.search' }>;
 
-interface SceneCtx {
-  db: Db;
-  rooms: Rooms;
-  advId: string;
-}
-
-export interface DoorCtx extends SceneCtx {
-  viewer: Viewer;
-  /** Szene, auf der der Spieler gerade ist. */
-  activeSceneId: string | null;
-  rng: Rng;
-  post(m: NewMessage): Message;
-  /** Aktion im Kampf prüfen (wirft, wenn verbraucht); liefert das Abbuchen nach dem Wurf. */
-  planAction(speakerId: string): () => void;
-  /** Misslungenen Wurf für Inspiration bzw. Glücksmarke merken. */
-  noteFailure(m: Message, characterId: string, note: DoorNote): void;
-}
-
-/** Was ein Wiederwurf braucht (nur auf dem Server, siehe reroll.ts). */
-export interface DoorNote {
-  deed: DoorDeed;
-  sceneId: string;
-  /** Tür, an der es versucht wurde (beim Suchen keine). */
-  doorId?: string;
-  /** Figur, ihr Besitzer und wo sie stand: Der Wiederwurf gilt nur dort. */
-  tokenId: string;
-  playerId: string;
-  x: number;
-  y: number;
-}
-
-const UNABLE: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
-
-const isUnable = (t: Token): boolean => t.conditions.some((c) => UNABLE.includes(c));
-
 const noDoor = (): never => {
   throw new ActionError('notFound', { what: 'door' });
 };
-
-const loadScene = (ctx: SceneCtx, id: string): Scene | null =>
-  getOne(ctx.db, 'scenes', toScene, id, ctx.advId) ?? null;
 
 function saveDoors(ctx: SceneCtx, s: Scene, changed: readonly Door[]): void {
   const doors = s.doors.map((d) => changed.find((x) => x.id === d.id) ?? d);
@@ -94,28 +54,22 @@ function saveDoors(ctx: SceneCtx, s: Scene, changed: readonly Door[]): void {
 }
 
 /** Eigene Figuren des Spielers, die an der Tür stehen. */
-function tokensAt(ctx: DoorCtx, s: Scene, door: Door): Token[] {
-  if (ctx.viewer.role !== 'player') return [];
-  const rows = ctx.db
-    .prepare('SELECT * FROM tokens WHERE scene_id = ? AND owner_player_id = ?')
-    .all(s.id, ctx.viewer.playerId) as Record<string, unknown>[];
+function tokensAt(ctx: AttemptCtx, s: Scene, door: Door): Token[] {
   const wall = doorWall(door);
-  return rows
-    .map(toToken)
-    .filter(
-      (t) => distanceToSegment(t.x, t.y, wall) <= (DOOR_REACH_CELLS + t.size / 2) * s.gridSize,
-    );
+  return ownTokensNear(
+    ctx,
+    s,
+    (t) => distanceToSegment(t.x, t.y, wall) <= (DOOR_REACH_CELLS + t.size / 2) * s.gridSize,
+  );
 }
 
 /** Tür, die ein Spieler bedienen will: laufende Szene, nicht geheim, eigene Figur daneben. */
 function reachableDoor(
-  ctx: DoorCtx,
+  ctx: AttemptCtx,
   sceneId: string,
   id: string,
 ): { scene: Scene; door: Door; near: Token[] } {
-  const scene = loadScene(ctx, sceneId);
-  if (!scene) throw new ActionError('notFound', { what: 'scene' });
-  if (scene.id !== ctx.activeSceneId) throw new ActionError('forbidden');
+  const scene = playedScene(ctx, sceneId);
   const door = scene.doors.find((d) => d.id === id);
   // Geheimtür: für Spieler gibt es sie nicht (auch nicht, wenn sie die ID von früher kennen).
   if (!door || door.kind === 'secret') return noDoor();
@@ -125,7 +79,7 @@ function reachableDoor(
 }
 
 /** Spieler öffnet oder schließt; an einer verschlossenen Tür merken es alle. */
-function playerToggle(ctx: DoorCtx, sceneId: string, id: string, open: boolean): void {
+function playerToggle(ctx: AttemptCtx, sceneId: string, id: string, open: boolean): void {
   const { scene, door } = reachableDoor(ctx, sceneId, id);
   if (door.open === open) return;
   if (door.broken) throw new ActionError('doorBroken');
@@ -138,7 +92,7 @@ function playerToggle(ctx: DoorCtx, sceneId: string, id: string, open: boolean):
 }
 
 function gmDoor(
-  ctx: DoorCtx,
+  ctx: AttemptCtx,
   msg: Extract<DoorMessage, { type: 'door.toggle' | 'door.update' }>,
 ): void {
   const scene = loadScene(ctx, msg.sceneId);
@@ -157,81 +111,6 @@ function gmDoor(
   saveDoors(ctx, scene, [withDoorSettings(next, msg)]);
 }
 
-/** Bogen der Figur, sofern er dem Spieler gehört; sonst zählt der bloße W20. */
-function sheetOf(ctx: DoorCtx, t: Token): Character | null {
-  const c = t.characterId
-    ? getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)
-    : null;
-  return c && ctx.viewer.role === 'player' && c.ownerPlayerId === ctx.viewer.playerId ? c : null;
-}
-
-/** Protokolltext als Rückfall (der Client übersetzt über `check.deed`). */
-const DEED_TEXT: Record<DoorDeed, string> = {
-  pick: 'Schloss knacken',
-  force: 'Aufbrechen',
-  search: 'Suchen',
-};
-
-interface Attempt {
-  scene: Scene;
-  token: Token;
-  deed: DoorDeed;
-  mode: Advantage;
-  dc?: number;
-  doorId?: string;
-  /** Ergebnis auswerten und anwenden. */
-  settle(total: number, target: number | null): CheckOutcome;
-}
-
-/** Würfeln, Ergebnis anwenden, ins Protokoll schreiben, Aktion abbuchen. */
-function attempt(ctx: DoorCtx, a: Attempt): void {
-  const { token, scene, deed } = a;
-  if (isUnable(token)) throw new ActionError('forbidden');
-  const payAction = ctx.planAction(token.id);
-  const sheet = sheetOf(ctx, token);
-  const plan = deedRoll(sheet, deed, a.mode);
-  const roll = rollDice(plan.expression, ctx.rng);
-  const outcome = a.settle(roll.total, plan.target);
-  const templateId = sheet?.templateId ?? 'free';
-  const target: CheckTarget = {
-    characterId: sheet?.id ?? token.id,
-    name: sheet?.name ?? token.name,
-    outcome,
-    roll,
-    ...(plan.target === null ? {} : { target: plan.target }),
-  };
-  const check: CheckResult = {
-    templateId,
-    field: deedField(templateId, deed),
-    deed,
-    ...(a.dc !== undefined && plan.target === null ? { dc: a.dc, dcHidden: true } : {}),
-    targets: [target],
-  };
-  const field = deedLabel(templateId, deed);
-  const message = ctx.post({
-    kind: 'chat',
-    text: field ? `${DEED_TEXT[deed]} (${field})` : DEED_TEXT[deed],
-    roll: null,
-    hidden: false,
-    characterName: null,
-    target: null,
-    check,
-    sceneId: scene.id,
-    about: sheet?.id ?? token.id,
-  });
-  payAction();
-  if (outcome !== 'fail' || !sheet || ctx.viewer.role !== 'player') return;
-  ctx.noteFailure(message, sheet.id, {
-    deed,
-    sceneId: scene.id,
-    ...(a.doorId ? { doorId: a.doorId } : {}),
-    tokenId: token.id,
-    playerId: ctx.viewer.playerId,
-    x: token.x,
-    y: token.y,
-  });
-}
-
 const dcOf = (door: Door, deed: DoorDeed): number | undefined =>
   deed === 'pick' ? door.pickDc : door.forceDc;
 
@@ -239,7 +118,7 @@ const dcOf = (door: Door, deed: DoorDeed): number | undefined =>
 const openedBy = (door: Door, deed: DoorDeed): Door =>
   deed === 'force' ? breakDoor(door) : swingDoor(door, true);
 
-function tryDoor(ctx: DoorCtx, msg: TryMessage): void {
+function tryDoor(ctx: AttemptCtx, msg: TryMessage): void {
   const { scene, door, near } = reachableDoor(ctx, msg.sceneId, msg.id);
   if (door.open) return;
   // Erst rütteln, dann knacken: sonst verriete der Versuch, was die Tür noch nicht gezeigt hat.
@@ -253,7 +132,7 @@ function tryDoor(ctx: DoorCtx, msg: TryMessage): void {
     deed: msg.way,
     mode: msg.advantage ?? 'normal',
     dc,
-    doorId: door.id,
+    at: { doorId: door.id },
     settle: (total, target) => {
       const outcome = checkOutcome(total, dc, target);
       if (outcome === 'success') saveDoors(ctx, scene, [openedBy(door, msg.way)]);
@@ -286,7 +165,7 @@ function searchable(s: Scene, t: Token, door: Door): boolean {
   });
 }
 
-/** Suchwurf auswerten; Gefundenes wird zur gewöhnlichen Tür. Erfolg = etwas gefunden. */
+/** Suchwurf auswerten: Gefundene Türen werden gewöhnlich, Fallen und Fallgruben sichtbar. Erfolg = etwas gefunden. */
 function reveal(
   ctx: SceneCtx,
   s: Scene,
@@ -297,16 +176,23 @@ function reveal(
   const found = s.doors.filter(
     (d) => searchable(s, t, d) && checkOutcome(total, d.findDc, target) === 'success',
   );
-  if (!found.length) return 'fail';
+  const walls = blockingWalls(s.walls, s.doors);
+  const traps = searchableRegions(s.regions, t, s.gridSize, walls)
+    .filter((r) => checkOutcome(total, r.dc, target) === 'success')
+    .map((r) => r.id);
+  if (!found.length && !traps.length) return 'fail';
+  const regions = s.regions.map((r) => (traps.includes(r.id) ? { ...r, visible: true } : r));
+  if (traps.length)
+    ctx.db.prepare('UPDATE scenes SET regions = ? WHERE id = ?').run(JSON.stringify(regions), s.id);
   saveDoors(
     ctx,
-    s,
+    { ...s, regions },
     found.map((d) => normalizeDoor({ ...d, kind: 'door' })),
   );
   return 'success';
 }
 
-function search(ctx: DoorCtx, msg: SearchMessage): void {
+function search(ctx: AttemptCtx, msg: SearchMessage): void {
   const token = getOne(ctx.db, 'tokens', toToken, msg.tokenId, ctx.advId);
   const mine = ctx.viewer.role === 'player' && token?.ownerPlayerId === ctx.viewer.playerId;
   if (!token || !mine) throw new ActionError('notFound', { what: 'token' });
@@ -327,7 +213,7 @@ function search(ctx: DoorCtx, msg: SearchMessage): void {
  */
 export function resettleDoor(
   ctx: SceneCtx,
-  note: DoorNote,
+  note: AttemptNote,
   total: number,
   dc: number | undefined,
 ): CheckOutcome {
@@ -342,14 +228,17 @@ export function resettleDoor(
   const here = ctx.rooms.sceneOfPlayer(ctx.advId, note.playerId) === scene.id;
   if (!stayed || !mine || !here || isUnable(token)) return gone();
   if (note.deed === 'search') return reveal(ctx, scene, token, total, null);
+  if (note.lootId)
+    return resettleChest(ctx, scene, token, note.lootId, note.deed, total, dc) ?? gone();
   const door = scene.doors.find((d) => d.id === note.doorId) ?? gone();
-  if (door.kind === 'secret' || !doorWays(door).includes(note.deed)) return gone();
+  if (note.deed === 'disarm' || door.kind === 'secret' || !doorWays(door).includes(note.deed))
+    return gone();
   const outcome = checkOutcome(total, dc, null);
   if (outcome === 'success') saveDoors(ctx, scene, [openedBy(door, note.deed)]);
   return outcome;
 }
 
-export function handleDoor(ctx: DoorCtx, msg: DoorMessage): void {
+export function handleDoor(ctx: AttemptCtx, msg: DoorMessage): void {
   const isGm = ctx.viewer.role === 'gm';
   switch (msg.type) {
     case 'door.toggle':

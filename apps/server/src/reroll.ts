@@ -16,7 +16,8 @@ import { ActionError } from './actions';
 import { reevaluateAttack, type AttackNote } from './attack';
 import type { ConditionCtx } from './conditions';
 import type { Db } from './db';
-import { resettleDoor, type DoorNote } from './doors';
+import type { AttemptNote } from './attempt';
+import { resettleDoor } from './doors';
 import type { HpUndo } from './hpUndo';
 import { shieldOffers, type ReactionCtx } from './reactions';
 import { getOne, parseJson, toCharacter, toMessage, toToken } from './repo';
@@ -38,8 +39,8 @@ export interface RerollNote extends Partial<AttackNote> {
   /** Rettungswurf: Figur und Folgen des Ergebnisses. */
   tokenId?: string;
   undo?: HpUndo;
-  /** Versuch an einer Tür bzw. Suche: Erfolg öffnet oder deckt auf. */
-  door?: DoorNote;
+  /** Versuch an Tür oder Truhe bzw. Suche: Erfolg öffnet oder deckt auf. */
+  door?: AttemptNote;
 }
 export type RerollNotes = Record<string, RerollNote>;
 

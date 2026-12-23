@@ -215,6 +215,14 @@ const TEXTS = {
     'Zu weit weg: Stell deine Figur neben die Tür.',
     'Too far away: move your token next to the door.',
   ],
+  tokenMoving: [
+    'Die Figur ist noch in Bewegung: erst loslassen.',
+    'The token is still moving: release it first.',
+  ],
+  thingTooFar: [
+    'Zu weit weg: Stell deine Figur daneben.',
+    'Too far away: move your token next to it.',
+  ],
   doorLocked: ['Die Tür ist verschlossen.', 'The door is locked.'],
   doorNoWay: ['So lässt sich das nicht öffnen.', 'It cannot be opened that way.'],
   doorBroken: [
