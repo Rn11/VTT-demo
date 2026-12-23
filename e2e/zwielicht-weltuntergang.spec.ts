@@ -110,10 +110,12 @@ test('Mörk Borg: angreifen, abwehren, Omen, Schild und Kraft', async ({ browser
   const defend = player.getByTestId('mb-defend');
   const shield = player.getByTestId('mb-shield');
   await expect(async () => {
-    await act(
-      { type: 'mb.attack', as: ghoul.id, label: 'Biss', targetId: grim.token },
-      (m) => m.type === 'message',
-    );
+    // Kam nur der Klick zu spät, steht der letzte Biss noch offen: kein zweiter dazu.
+    if ((await defend.count()) === 0)
+      await act(
+        { type: 'mb.attack', as: ghoul.id, label: 'Biss', targetId: grim.token },
+        (m) => m.type === 'message',
+      );
     await defend.last().click({ timeout: 2000 });
     await expect(shield).toBeVisible({ timeout: 2000 });
   }).toPass();
