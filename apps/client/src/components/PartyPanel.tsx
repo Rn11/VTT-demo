@@ -4,6 +4,10 @@ import {
   PARTY_ITEM_NOTE_MAX,
   PARTY_QTY_MAX,
   PARTY_COINS_MAX,
+  bardLevel,
+  bardicDieAt,
+  bardicUses,
+  clearedBardic,
   hasCharges,
   partyMembers,
   partyRow,
@@ -64,7 +68,57 @@ function LuckChip({ r, isGm }: { r: PartyRow; isGm: boolean }) {
   );
 }
 
-function MemberCard({ r, isGm }: { r: PartyRow; isGm: boolean }) {
+/** Bardische Inspiration: gehaltener Würfel, sonst Knopf je eigenem Barden zum Geben. */
+function BardicChip({ r, isGm, bards }: { r: PartyRow; isGm: boolean; bards: Character[] }) {
+  if (r.templateId !== 'dnd5e') return null;
+  if (r.bardic) {
+    const held = `🎵 ${t('bardicHeldChip', { die: r.bardic })}`;
+    return isGm ? (
+      <button
+        type="button"
+        className="small party-luck"
+        aria-label={`${r.name}: ${t('bardicHeldChip', { die: r.bardic })}`}
+        title={t('luckTake')}
+        data-testid="party-bardic"
+        onClick={() => send({ type: 'character.update', id: r.id, values: { ...clearedBardic } })}
+      >
+        {held}
+      </button>
+    ) : (
+      <div className="party-conds">
+        <span className="chip" title={t('bardicHint')} data-testid="party-bardic">
+          {held}
+        </span>
+      </div>
+    );
+  }
+  const givers = bards.filter((c) => c.id !== r.id);
+  if (!givers.length) return null;
+  return (
+    <div className="party-conds">
+      {givers.map((c) => {
+        const left = bardicUses(c);
+        return (
+          <button
+            key={c.id}
+            type="button"
+            className="small secondary party-luck"
+            disabled={left === 0}
+            title={t('bardicGiveHint')}
+            data-testid="bardic-give"
+            onClick={() => send({ type: 'bardic.give', as: c.id, targetId: r.id })}
+          >
+            🎵 {(isGm || givers.length > 1) && `${c.name}: `}
+            {t('bardicGive', { die: bardicDieAt(bardLevel(c)) })}
+            {left !== null && ` · ${left}×`}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function MemberCard({ r, isGm, bards }: { r: PartyRow; isGm: boolean; bards: Character[] }) {
   const pct = r.hp !== null && r.hpMax ? Math.max(0, Math.min(100, (r.hp / r.hpMax) * 100)) : null;
   return (
     <li className="party-card" data-testid="party-member">
@@ -116,6 +170,7 @@ function MemberCard({ r, isGm }: { r: PartyRow; isGm: boolean }) {
         </div>
       )}
       <LuckChip r={r} isGm={isGm} />
+      <BardicChip r={r} isGm={isGm} bards={bards} />
       {r.slots.length > 0 && (
         <div className="party-line small">
           <span className="muted">{t('partySlots')}</span>{' '}
@@ -378,6 +433,8 @@ export function PartyPanel() {
   const members = useMemo(() => partyMembers(Object.values(characters)), [characters]);
   const rows = useMemo(() => members.map(partyRow), [members]);
   const movers = useMovers(members);
+  const spectator = useSpectator();
+  const bards = spectator ? [] : movers.filter((c) => bardLevel(c) > 0);
   return (
     <div className="panel party-panel">
       <ItemOffers />
@@ -388,7 +445,7 @@ export function PartyPanel() {
         ) : (
           <ul className="party-cards">
             {rows.map((r) => (
-              <MemberCard key={r.id} r={r} isGm={isGm} />
+              <MemberCard key={r.id} r={r} isGm={isGm} bards={bards} />
             ))}
           </ul>
         )}

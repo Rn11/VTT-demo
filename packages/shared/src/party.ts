@@ -5,6 +5,7 @@ import { spellSlots, type SpellSlot } from './uses';
 import { hitDicePools, type HitDicePool } from './rest';
 import { COIN_FIELD, sheetCount } from './rewards';
 import { holdsLuck, luckOf, type LuckKind } from './luck';
+import { bardicDie, type BardicDie } from './bardic';
 import { exhaustionLevel } from './exhaustion';
 import { itemStatsSchema, statsField, type ItemStats } from './sheet-item';
 
@@ -121,6 +122,8 @@ export interface PartyRow {
   coins: number | null;
   /** Inspiration bzw. Glücksmarke; null = System ohne Marke. */
   luck: { kind: LuckKind; held: boolean } | null;
+  /** Gehaltener Würfel der Bardischen Inspiration. */
+  bardic: BardicDie | null;
 }
 
 function num(v: unknown): number | null {
@@ -142,6 +145,7 @@ export function partyRow(c: Character): PartyRow {
     name: c.name,
     templateId: c.templateId,
     luck: luck && { kind: luck, held: holdsLuck(c) },
+    bardic: bardicDie(c),
     hp: num(v['hp']),
     hpMax: num(v['hpMax']),
     hpTemp: Math.max(0, num(v['hpTemp']) ?? 0),

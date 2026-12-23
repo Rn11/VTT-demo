@@ -243,6 +243,8 @@ import {
   announceLuck,
   luckHolder,
   noteReroll,
+  lapseOffers,
+  offerReroll,
   ownerSees,
   type RerollNote,
   spendLuck,
@@ -259,6 +261,7 @@ import { handleGadget } from './gadgets';
 import type { AttemptCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
+import { giveBardic } from './bardic';
 import { markRecharge, spendResist } from './legendary';
 import { castReaction, reactionsFor } from './reactions';
 import {
@@ -1019,6 +1022,10 @@ function runAction(
   const character = (id: string) =>
     getOne(db, 'characters', toCharacter, id, advId) ?? notFound('character');
 
+  /** TP geändert: Wiederwürfe der Todesrettung und Sterbeuhr gelten nicht mehr. */
+  const lapseDying = (charId: string) =>
+    lapseOffers({ db, rooms, advId }, ['death', 'clock'], charId);
+
   /** Lebenspunkte einer Figur in den verknüpften Bogen schreiben. */
   const writeHpToSheet = (
     charId: string,
@@ -1036,6 +1043,7 @@ function runAction(
       values['hpMax'] = hpMax ?? '';
     if (hpTemp !== undefined && sheetHasField(c, 'hpTemp')) values['hpTemp'] = hpTemp ?? '';
     update(db, 'characters', charId, { data: JSON.stringify(values) });
+    if (hp !== undefined && values['hp'] !== c.values['hp']) lapseDying(charId);
     rooms.broadcastEntity(advId, 'character', character(charId));
   };
   /** Zustände einer Figur in den verknüpften Bogen schreiben. */
@@ -1063,11 +1071,7 @@ function runAction(
   };
   /** Misslungene Probe mit sofortiger Wirkung für Inspiration bzw. Glücksmarke merken. */
   const noteFailedCheck = (m: Message, characterId: string, note: RerollNote) => {
-    const roll = m.check?.targets[0]?.roll;
-    const holder = luckHolder({ db, advId }, characterId);
-    if (!roll || attackD20(roll) === null || !holder || !ownerSees(holder, m)) return;
-    const reroll = noteReroll(ctx, advId, m.id, characterId, note);
-    rooms.broadcastMessage(advId, { ...m, reroll });
+    offerReroll({ db, rooms, advId }, m, characterId, m.check?.targets[0]?.roll, note);
   };
   const castCtx = (): CastCtx => ({
     db,
@@ -2323,6 +2327,7 @@ function runAction(
       rooms.broadcastEntity(advId, 'character', after);
       if (c.ownerPlayerId !== after.ownerPlayerId) refreshOffers({ db, rooms, advId });
       announceLuck(conditionCtxOf(ctx), c, after);
+      if (after.values['hp'] !== c.values['hp']) lapseDying(c.id);
       if (
         msg.conditions ||
         (msg.values &&
@@ -2343,6 +2348,7 @@ function runAction(
     case 'character.rest': {
       if (msg.kind === 'long' && ownsSheet(msg.id)) revertForm(formCtx(), msg.id);
       const c = restCharacter(usesCtx, msg.id, msg.kind);
+      lapseOffers({ db, rooms, advId }, ['focus', 'death', 'clock'], msg.id);
       if (msg.kind === 'long') {
         sdAfterHp(conditionCtxOf(ctx), c.id, sheetNumber(c.values['hp']), 0);
         syncTokensFromSheet(c.id);
@@ -2391,6 +2397,7 @@ function runAction(
         // Keine Gestalt hält eine lange Rast durch.
         if (msg.kind === 'long') revertForm(formCtx(), id);
         const rested = restCharacter(usesCtx, id, msg.kind);
+        lapseOffers({ db, rooms, advId }, ['focus', 'death', 'clock'], id);
         if (msg.kind === 'long') {
           sdAfterHp(conditionCtxOf(ctx), id, sheetNumber(rested.values['hp']), 0);
           syncTokensFromSheet(id);
@@ -3003,13 +3010,25 @@ function runAction(
       improveParty({ db, rooms, advId, post: (m) => addMessage(ctx, m) }, serverRng);
       return;
     }
+    case 'bardic.give':
+      giveBardic(
+        {
+          ...conditionCtxOf(ctx),
+          viewer: conn.viewer,
+          planBonus: (as) => {
+            const spent = planSpend(econ, as, 'bonus');
+            return () => spent && commitCombat(spent);
+          },
+        },
+        msg,
+      );
+      return;
     case 'luck.spend': {
       spendLuck(
         {
-          db,
-          rooms,
-          advId,
+          ...undoCtx(),
           viewer: conn.viewer,
+          combat: ctx.adv.combat,
           reactions: reactionCtx,
           undoDamage: (id) => undoHp({ ...undoCtx(), viewer: SERVER_GM }, id),
           canRevert: (undo, tokenId) => canRevert(conditionCtxOf(ctx), undo, [tokenId]),

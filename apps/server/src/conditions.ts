@@ -6,6 +6,7 @@ import {
   type CombatEffect,
   type Combatant,
   type Condition,
+  type Message,
   type Rng,
   type SaveResult,
 } from '@vtt/shared';
@@ -26,7 +27,8 @@ export interface ConditionCtx {
   db: Db;
   rooms: Rooms;
   advId: string;
-  post: (m: NewMessage) => void;
+  /** undefined = stumm (nichts gemeldet). */
+  post: (m: NewMessage) => Message | undefined;
 }
 
 const toggled = (list: readonly Condition[], condition: Condition, on: boolean): Condition[] =>

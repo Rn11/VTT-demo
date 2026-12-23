@@ -72,6 +72,7 @@ import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
 import { sdMessages } from './sd-magic';
+import { bardicMessages } from './bardic';
 import { percentDuelMessages } from './percentDuel';
 import { percentAttackSchema } from './percentWeapons';
 import { offerMessages } from './offers';
@@ -592,8 +593,17 @@ export const clientMessage = z.discriminatedUnion('type', [
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
   }),
 
-  /** Inspiration bzw. Glücksmarke einsetzen: letzten W20-Wurf dieses Bogens neu würfeln. */
-  z.object({ type: z.literal('luck.spend'), messageId: id, characterId: id }),
+  /**
+   * Inspiration bzw. Glücksmarke einsetzen: letzten W20-Wurf dieses Bogens neu würfeln;
+   * `bardic`: stattdessen den Würfel der Bardischen Inspiration addieren.
+   */
+  z.object({
+    type: z.literal('luck.spend'),
+    messageId: id,
+    characterId: id,
+    bardic: z.boolean().optional(),
+  }),
+  ...bardicMessages,
 
   // Forcierter Wurf, Glück ausgeben, Steigerungsphase (siehe percent.ts)
   ...percentMessages,
@@ -781,6 +791,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'save.roll',
   'check.roll',
   'luck.spend',
+  'bardic.give',
   'percent.push',
   'percent.luck',
   'percent.attack',
