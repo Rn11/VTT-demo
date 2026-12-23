@@ -30,7 +30,11 @@ export function SceneCopyForm({ scene, onClose }: { scene: Scene; onClose: () =>
     if (sent) onClose();
   };
   return (
-    <form className="stack" aria-label={`${t('sceneCopy')}: ${scene.name}`} onSubmit={submit}>
+    <form
+      className="stack scene-copy"
+      aria-label={`${t('sceneCopy')}: ${scene.name}`}
+      onSubmit={submit}
+    >
       <strong>
         {t('sceneCopy')}: {scene.name}
       </strong>

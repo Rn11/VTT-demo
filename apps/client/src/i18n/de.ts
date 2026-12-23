@@ -1608,6 +1608,7 @@ export const de = {
   travelSight: 'Sicht in Feldern',
   travelSightHint: 'So viele Felder um den Weg deckt die Reise auf (nur mit Nebel).',
   travelChance: 'Begegnung je Feld (%)',
+  travelSettings: 'Tempo und Begegnungen',
   travelTables: 'Tabellen für Begegnungen',
   travelNoTables: 'Lege zuerst im Reiter „Tabellen“ eine Zufallstabelle an.',
   travelScaleHint: 'Ein Feld misst hier {distance} {unit}. Für Reisen braucht die Karte Kilometer.',

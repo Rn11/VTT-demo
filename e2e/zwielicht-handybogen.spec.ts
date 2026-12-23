@@ -42,6 +42,9 @@ test('Handy: Charakterbogen mit Gegenstand und Zauber passt in die Breite', asyn
     (m) => m.type === 'upsert' && m.kind === 'character',
   );
   ws.close();
+  const gm = await gmSocket(gmCtx, baseURL!, adv.id);
+  await gm.act({ type: 'scene.create', name: 'Hof' }, (m) => m.type === 'upsert');
+  gm.ws.close();
 
   const player = await pCtx.newPage();
   await player.goto(`/a/${adv.id}`);
@@ -56,4 +59,12 @@ test('Handy: Charakterbogen mit Gegenstand und Zauber passt in die Breite', asyn
     .locator('.modal-body')
     .evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+
+  // Fläche setzen: Bogen zu, die Karte über dem Reiter rollt ins Bild.
+  await sheet
+    .getByTestId('area-Feuerwand')
+    .getByRole('button', { name: 'Auf Karte setzen' })
+    .click();
+  await expect(sheet).toBeHidden();
+  await expect(player.getByTestId('map')).toBeInViewport({ ratio: 0.95 });
 });

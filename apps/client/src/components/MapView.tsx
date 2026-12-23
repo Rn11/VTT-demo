@@ -2139,6 +2139,16 @@ export function MapView() {
   });
   const moving = useGame((s) => movingHint(s));
   const hint = hintFor(tool, isGm, mayPing, spectator, aiming, moving);
+  // Am Handy liegt die Karte über dem Reiter: Fläche aus dem Bogen setzen heißt erst hinscrollen.
+  const placingArea = tool === 'area-place';
+  useEffect(() => {
+    if (!placingArea) return;
+    // Erst wenn der Bogen zu ist.
+    const frame = requestAnimationFrame(() =>
+      hostRef.current?.scrollIntoView({ block: 'nearest' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [placingArea]);
 
   return (
     <div className="map">
