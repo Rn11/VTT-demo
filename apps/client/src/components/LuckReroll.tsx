@@ -17,15 +17,22 @@ import { t, type TextKey } from '../i18n';
 export const LUCK_NAME: Record<LuckUse, TextKey> = {
   inspiration: 'inspiration',
   luck: 'luck',
+  omens: 'omens',
   bardic: 'bardic',
 };
 const LUCK_HINT: Record<LuckUse, TextKey> = {
   inspiration: 'inspirationHint',
   luck: 'luckHint',
+  omens: 'luckHint',
   bardic: 'bardicHint',
 };
 
-const ICON: Record<LuckUse, string> = { inspiration: '✨', luck: '✨', bardic: '🎵' };
+const ICON: Record<LuckUse, string> = {
+  inspiration: '✨',
+  luck: '✨',
+  omens: '✨',
+  bardic: '🎵',
+};
 
 /** Hinweis am Wurf: Inspiration, Glücksmarke oder Bardische Inspiration wurde eingesetzt. */
 export function LuckTag({ roll }: { roll: RollResult | null | undefined }) {

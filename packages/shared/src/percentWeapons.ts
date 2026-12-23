@@ -199,7 +199,7 @@ export function percentWeaponRolls(
   });
 }
 
-const RANGED_WORDS =
+export const RANGED_WORDS =
   /fernkampf|ranged|pistole?\b|revolver|gewehr|flinte|rifle|shotgun|\bgun\b|schusswaffe|firearm|\bwurf/i;
 
 /** Prozentangriff einer Kreatur aus Name und Beschreibung. */

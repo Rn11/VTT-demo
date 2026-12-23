@@ -51,7 +51,7 @@ export const CREATURE_LAYOUT: Record<CreatureSystem, CreatureLayout> = {
   morkborg: {
     type: 'class',
     notes: 'traits',
-    core: ['hpMax', 'hp', 'strength', 'agility', 'presence', 'toughness'],
+    core: ['hpMax', 'hp', 'morale', 'armorTier', 'strength', 'agility', 'presence', 'toughness'],
     attack: 'none',
   },
 };

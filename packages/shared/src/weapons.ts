@@ -9,6 +9,15 @@ import { castingCost } from './economy';
 import { isReady } from './prep-flags';
 import { magicValues, spellMagic, weaponMagicBonus } from './magic';
 import { isSdSpell, sdCastExpression, sdSpellDc } from './sd-magic';
+import {
+  isMbPower,
+  MB_DR,
+  mbPowerBlock,
+  mbTest,
+  mbWeaponOf,
+  mbWeaponRolls,
+  withMbAttacks,
+} from './mb-rules';
 import { percentWeaponAttack, percentWeaponRolls, withPercentAttacks } from './percentWeapons';
 
 /**
@@ -120,7 +129,17 @@ function hasDice(expr: string): boolean {
 export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
   return c.items.flatMap((it): QuickRoll[] => {
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it) || !isReady(c, it)) return [];
-    if (percentWeaponAttack(c, it)) return [];
+    if (percentWeaponAttack(c, it) || mbWeaponOf(c, it)) return [];
+    if (isMbPower(c, it))
+      return [
+        {
+          label: it.name,
+          expression: mbTest(c, 'presence'),
+          spellDc: MB_DR,
+          power: true,
+          usable: mbPowerBlock(c) === null,
+        },
+      ];
     if (isSdSpell(c, it))
       return [
         {
@@ -238,8 +257,13 @@ const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>
 export function characterQuickRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items' | 'quickRolls'>,
 ): QuickRoll[] {
-  const quick = withPercentAttacks(c.templateId, c.quickRolls);
-  const derived = [...weaponQuickRolls(c), ...percentWeaponRolls(c), ...itemQuickRolls(c)];
+  const quick = withMbAttacks(c, withPercentAttacks(c.templateId, c.quickRolls));
+  const derived = [
+    ...weaponQuickRolls(c),
+    ...percentWeaponRolls(c),
+    ...mbWeaponRolls(c, (it) => useOf(c, it)),
+    ...itemQuickRolls(c),
+  ];
   if (!derived.length) return quick;
   const own = new Set(quick.map((q) => q.label));
   return [...derived.filter((q) => !own.has(q.label.replace(/ ⚔$/, ''))), ...quick];

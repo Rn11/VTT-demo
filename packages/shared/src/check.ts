@@ -1,3 +1,4 @@
+import { isMb, mbAgilityPenalty, mbArmorTier, type MbPowerResult } from './mb-rules';
 import { applyAdvantage, type Advantage, type RollResult } from './dice';
 import { armorCheckDisadvantage } from './armor';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
@@ -57,6 +58,8 @@ export interface CheckResult {
   deed?: DoorDeed;
   /** Zauberprobe (Shadowdark): Zauber und Folgen. */
   spell?: SpellCheck;
+  /** Kraft aus einer Schriftrolle (Mörk Borg). */
+  power?: MbPowerResult;
   /** Stabilisieren (Shadowdark): Name der sterbenden Figur. */
   aid?: string;
   targets: CheckTarget[];
@@ -98,7 +101,10 @@ export function checkRoll(
   const field = checkField(c.templateId, key);
   if (!field) return null;
   const values = magicValues(c);
-  const base = fieldRollExpression(field, values[key], values) ?? field.roll!;
+  // Mörk Borg: Schwere Rüstung erhöht die DR auf Gewandtheit; hier als Abzug vom Wurf.
+  const stiff = isMb(c) && key === 'agility' ? mbAgilityPenalty(mbArmorTier(c)) : 0;
+  const plain = fieldRollExpression(field, values[key], values) ?? field.roll!;
+  const base = stiff ? `${plain}-${stiff}` : plain;
   const target = fieldRollTarget(field, values[key]);
   if (target !== null)
     return { expression: withTens(base, allowsTens(c.templateId, key) ? tens : 0), target };
