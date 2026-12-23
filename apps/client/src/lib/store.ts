@@ -91,6 +91,7 @@ export type MapTool =
   | 'pan'
   | 'select'
   | 'ruler'
+  | 'pointer'
   | 'fog-reveal-rect'
   | 'fog-hide-rect'
   | 'fog-reveal-poly'
@@ -111,6 +112,13 @@ export type MapTool =
   | 'prefab-place'
   | DrawTool
   | 'draw-erase';
+
+/** Stelle, auf die jemand gerade zeigt. */
+export interface PointerSpot {
+  sceneId: string;
+  at: { x: number; y: number };
+  seen: number;
+}
 
 /** Offene Kartennotiz: vorhandene (ID) oder neue an einer Kartenstelle. */
 export type PinOpen = { id: string } | { x: number; y: number } | null;
@@ -266,6 +274,8 @@ export interface GameState {
   stageDismissed: number;
   /** Geteilte Lineale anderer Teilnehmer, nach Absender. */
   rulers: Rec<{ sceneId: string; line: RulerLine }>;
+  /** Zeigestöcke (auch der eigene) nach Absender; `seen` = zuletzt gehört (`Date.now()`). */
+  pointers: Rec<PointerSpot>;
   /** Eigenes Lineal für alle sichtbar machen. */
   shareRuler: boolean;
   /** Zuletzt empfangener Bewegungspfad je Figur (zum Abgleiten); `n` zählt hoch. */
@@ -419,6 +429,7 @@ const empty = {
   stage: null as Stage | null,
   stageDismissed: 0,
   rulers: {} as Rec<{ sceneId: string; line: RulerLine }>,
+  pointers: {} as Rec<PointerSpot>,
   shareRuler: false,
   tokenPaths: {} as GameState['tokenPaths'],
   moveCounts: {} as Rec<number>,
@@ -650,6 +661,15 @@ export const useGame = create<GameState>((set, get) => ({
         set({
           rulers: msg.line
             ? { ...rest, [msg.from]: { sceneId: msg.sceneId, line: msg.line } }
+            : rest,
+        });
+        return;
+      }
+      case 'pointer': {
+        const { [msg.from]: _old, ...rest } = get().pointers;
+        set({
+          pointers: msg.at
+            ? { ...rest, [msg.from]: { sceneId: msg.sceneId, at: msg.at, seen: Date.now() } }
             : rest,
         });
         return;

@@ -127,7 +127,7 @@ function Flyout({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * Kartenwerkzeuge als senkrechte Symbolleiste unten links (Lineal und Zeichnen für alle,
+ * Kartenwerkzeuge als senkrechte Symbolleiste unten links (Lineal, Zeigestock und Zeichnen für alle,
  * Nebel, Wände und Türen nur Spielleitung). Optionen öffnen sich als Feld rechts daneben.
  */
 export function MapToolbar({
@@ -159,17 +159,19 @@ export function MapToolbar({
   };
   const mayRuler = useAllowed('ruler');
   const mayDraw = useAllowed('draw');
+  const mayPoint = useAllowed('ping');
   const spectator = useSpectator();
   // Recht entzogen, während das Werkzeug aktiv ist: zurück zum Verschieben.
   useEffect(() => {
     if (!mayDraw) setGroup((g) => (g === 'draw' ? null : g));
     if (
       (!mayRuler && tool === 'ruler') ||
+      (!mayPoint && tool === 'pointer') ||
       (!mayDraw && (tool.startsWith('draw-') || tool === 'area-place')) ||
       (spectator && tool === 'select')
     )
       setTool('pan');
-  }, [mayRuler, mayDraw, spectator, tool, setTool]);
+  }, [mayRuler, mayDraw, mayPoint, spectator, tool, setTool]);
   if (spectator) return null;
 
   return (
@@ -192,6 +194,14 @@ export function MapToolbar({
             label={t('ruler')}
             active={tool === 'ruler'}
             onClick={() => pick('ruler')}
+          />
+        )}
+        {mayPoint && (
+          <RailButton
+            icon="pointer"
+            label={t('pointerTool')}
+            active={tool === 'pointer'}
+            onClick={() => pick('pointer')}
           />
         )}
         {mayDraw && (

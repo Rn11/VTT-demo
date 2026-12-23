@@ -90,6 +90,7 @@ describe('Rechte der Spieler', () => {
       drawing(sceneId),
       { type: 'map.ruler', sceneId, line: { ax: 0, ay: 0, bx: 5, by: 5 } },
       { type: 'map.ping', sceneId, x: 1, y: 1 },
+      { type: 'map.pointer', sceneId, at: { x: 1, y: 1 } },
       { type: 'journal.create', title: 'X', body: '' },
       { type: 'dice.roll', expression: 'd20' },
     ];

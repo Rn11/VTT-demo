@@ -23,6 +23,7 @@ Fehler gehen als `{ type: 'error', message }` nur an den Absender zurück.
 | `sfx { assetId, volume }`                                              | löst ein einmaliges Geräusch aus                                                               | `sfx.play`                                              |
 | `ping { from, sceneId, x, y, focus }`                                  | pulsierendes Signal; `focus` zentriert die Ansicht                                             | `map.ping`                                              |
 | `ruler { from, sceneId, line }`                                        | geteiltes Lineal setzen/entfernen (`line: null`)                                               | `map.ruler`                                             |
+| `pointer { from, sceneId, at }`                                        | Zeigestock setzen/wegnehmen (`at: null`); ohne neue Meldung nach 3 s weg                       | `map.pointer`                                           |
 | `combat { state }`                                                     | ersetzt den Kampfzustand (für Spieler ohne verdeckte Einträge)                                 | jede Kampf-Änderung                                     |
 | `macros { state }`                                                     | ersetzt die eigene Makroleiste                                                                 | nur an die Person selbst nach `macro.*`                 |
 | `soundboard { state }`                                                 | ersetzt das Klangbrett                                                                         | nur an die SL nach `soundboard.set`                     |
@@ -72,6 +73,7 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `drawing.clear`  | C→S      | SL     | alle Zeichnungen einer Szene                                                                                                                                                             |
 | `map.ping`       | C→S      | SL+S   | flüchtig; Spieler nur aktive Szene; `focus` nur SL; max. alle 400 ms                                                                                                                     |
 | `map.ruler`      | C→S      | SL+S   | flüchtig; `line` oder `null`; max. alle 50 ms; kein Echo an Absender                                                                                                                     |
+| `map.pointer`    | C→S      | SL+S   | flüchtig; `at` oder `null`; Recht wie `map.ping`; max. alle 40 ms; kein Echo; fremde Szene still verworfen                                                                               |
 
 ### Handouts, Notizen
 

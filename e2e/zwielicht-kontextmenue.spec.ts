@@ -4,11 +4,17 @@ import { loginGm } from './gm-login';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. SL am Tablet: langes Drücken öffnet
- * das Kartenmenü; Auswahl erweitern, kopieren, einfügen. Spieler: Rechtsklick, nur Signal.
+ * das Kartenmenü; Auswahl erweitern, kopieren, einfügen,
+ * verstecken, löschen; weiterziehen zeigt. Spieler: Rechtsklick, nur Signal; Z halten zeigt.
  */
 
 type Tok = { id: string; name: string; x: number; y: number };
-type State = { tokens: Record<string, Tok>; selectedTokenIds: string[]; ping: unknown };
+type State = {
+  tokens: Record<string, Tok>;
+  selectedTokenIds: string[];
+  ping: unknown;
+  pointers: Record<string, { at: { x: number; y: number } }>;
+};
 type MapHelper = { worldToPage(x: number, y: number): { x: number; y: number } };
 const toPage = (page: Page, [x, y]: [number, number]) =>
   page.evaluate(
@@ -129,6 +135,57 @@ test('Kartenmenü: lange drücken, Auswahl erweitern, kopieren, hier einfügen, 
   await player.mouse.up({ button: 'right' });
   await expect.poll(async () => (await toPage(player, at(4, 4))).x).toBeCloseTo(spot.x + 60, 0);
   await expect(pMenu).toBeHidden();
+
+  // Zeigestock: Spieler hält Z, die SL sieht den Zeiger, bis er loslässt.
+  const near = (page: Page, from: string, [x, y]: [number, number]) =>
+    expect
+      .poll(async () => {
+        const p = (await state(page)).pointers[from]?.at;
+        return p ? Math.hypot(p.x - x, p.y - y) : Infinity;
+      })
+      .toBeLessThan(3);
+  const pointing = async (page: Page) => Object.keys((await state(page)).pointers);
+  const target = await toPage(player, at(8, 6));
+  await player.mouse.move(target.x, target.y);
+  await player.keyboard.down('z');
+  await expect.poll(() => pointing(gm)).toHaveLength(1);
+  const [from = ''] = await pointing(gm);
+  await near(gm, from, at(8, 6));
+  const next = await toPage(player, at(9, 7));
+  await player.mouse.move(next.x, next.y, { steps: 5 });
+  await near(gm, from, at(9, 7));
+  await player.keyboard.up('z');
+  await expect.poll(() => pointing(gm)).toEqual([]);
+
+  // Finger halten und weiterziehen: Menü geht zu, die Spieler sehen den Zeiger der SL.
+  const start = await toPage(gm, at(12, 5));
+  const end = await toPage(gm, at(10, 5));
+  const touch = (type: 'touchStart' | 'touchMove', p: { x: number; y: number }) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [p] });
+  await touch('touchStart', start);
+  await expect(menu).toBeVisible();
+  await touch('touchMove', { x: (start.x + end.x) / 2, y: end.y });
+  await touch('touchMove', end);
+  await expect(menu).toBeHidden();
+  await near(player, 'gm', at(10, 5));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => pointing(player)).toEqual([]);
+
+  // Ork und Troll sind noch gemeinsam gewählt: verstecken, zeigen und löschen gilt für beide.
+  const names = async (page: Page) => Object.keys(await places(page)).sort();
+  await hold(at(4, 4));
+  await item('Vor Spielern verstecken (2)').tap();
+  await expect.poll(() => names(player)).toEqual(['Ork 2', 'Troll 2']);
+  await hold(at(4, 4));
+  await item('Den Spielern zeigen (2)').tap();
+  await expect.poll(() => names(player)).toEqual(['Ork', 'Ork 2', 'Troll', 'Troll 2']);
+  gm.once('dialog', (d) => void d.accept());
+  await hold(at(4, 4));
+  await item('Löschen (2)').tap();
+  await expect.poll(() => names(gm)).toEqual(['Ork 2', 'Troll 2']);
+  await hold(at(12, 8));
+  await item('Bearbeiten').tap();
+  await expect(gm.getByRole('tab', { name: 'Szene' })).toHaveAttribute('aria-selected', 'true');
 
   ws.close();
   await gmCtx.close();

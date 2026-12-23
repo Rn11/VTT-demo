@@ -9,9 +9,11 @@ export type PointerMessage = Extract<ClientMessage, { type: `map.${string}` }>;
 /** Mindestabstand zwischen zwei Pings bzw. Lineal-Updates einer Verbindung (ms). */
 const PING_INTERVAL = 400;
 const RULER_INTERVAL = 50;
+const POINTER_INTERVAL = 40;
 
 const lastPing = new WeakMap<Conn, number>();
 const lastRuler = new WeakMap<Conn, number>();
+const lastPointer = new WeakMap<Conn, number>();
 
 function tooSoon(map: WeakMap<Conn, number>, conn: Conn, interval: number): boolean {
   const now = Date.now();
@@ -30,10 +32,15 @@ export function handlePointer(
 ): void {
   const { conn, rooms, advId } = ctx;
   const isGm = conn.viewer.role === 'gm';
-  if (!isGm && msg.sceneId !== ctx.activeSceneId) throw new ActionError('forbidden');
-  // Drosseln vor dem Datenbankzugriff; das Ende des Messens (null) nie verwerfen.
+  if (!isGm && msg.sceneId !== ctx.activeSceneId) {
+    // Szene gewechselt, während der Zeigestock lief: kein Fehler, den der Spieler lesen müsste.
+    if (msg.type === 'map.pointer') return;
+    throw new ActionError('forbidden');
+  }
+  // Drosseln vor dem Datenbankzugriff; das Ende von Messen und Zeigen (null) nie verwerfen.
   if (msg.type === 'map.ping' && tooSoon(lastPing, conn, PING_INTERVAL)) return;
   if (msg.type === 'map.ruler' && msg.line && tooSoon(lastRuler, conn, RULER_INTERVAL)) return;
+  if (msg.type === 'map.pointer' && msg.at && tooSoon(lastPointer, conn, POINTER_INTERVAL)) return;
   if (!getOne(ctx.db, 'scenes', toScene, msg.sceneId, advId))
     throw new ActionError('notFound', { what: 'scene' });
   const from = conn.viewer.role === 'gm' ? 'gm' : conn.viewer.playerId;
@@ -48,12 +55,14 @@ export function handlePointer(
       focus: isGm && !!msg.focus,
       zoom: isGm && msg.focus ? (msg.zoom ?? null) : null,
     };
+  } else if (msg.type === 'map.pointer') {
+    out = { type: 'pointer', from, sceneId: msg.sceneId, at: msg.at };
   } else {
     out = { type: 'ruler', from, sceneId: msg.sceneId, line: msg.line };
   }
   const sceneOf = rooms.sceneResolver(advId);
   for (const c of rooms.connections(advId)) {
-    if (msg.type === 'map.ruler' && c === conn) continue;
+    if (msg.type !== 'map.ping' && c === conn) continue;
     // Gruppe aufgeteilt: nur Spieler auf derselben Szene sehen das Signal.
     if (c.viewer.role === 'gm' || sceneOf(c.viewer.playerId) === msg.sceneId) rooms.send(c, out);
   }

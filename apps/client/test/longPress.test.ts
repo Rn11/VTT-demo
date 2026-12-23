@@ -63,20 +63,36 @@ describe('Einträge des Kartenmenüs', () => {
     isGm: true,
     hasCopied: false,
     hasConditions: false,
+    allHidden: false,
     mayPing: true,
   };
 
   it('SL: Kopieren braucht eine Figur, Einfügen etwas Kopiertes', () => {
     expect(menuActions(base)).toEqual(['ping']);
     expect(menuActions({ ...base, hasCopied: true })).toEqual(['paste', 'ping']);
-    expect(menuActions({ ...base, tokenId: 'a' })).toEqual(['copy', 'ping']);
+    expect(menuActions({ ...base, tokenId: 'a' })).toEqual([
+      'edit',
+      'hide',
+      'copy',
+      'ping',
+      'delete',
+    ]);
+    // Freie Fläche gedrückt: Auswahl anderswo wird nur kopiert, nie gelöscht.
     expect(menuActions({ ...base, before: ['a'] })).toEqual(['copy', 'ping']);
   });
 
   it('erweitert oder verkleinert eine bestehende Auswahl', () => {
-    expect(menuActions({ ...base, tokenId: 'b', before: ['a'] })).toEqual(['copy', 'add', 'ping']);
+    expect(menuActions({ ...base, tokenId: 'b', before: ['a'] })).toContain('add');
     expect(menuActions({ ...base, tokenId: 'a', before: ['a', 'b'] })).toContain('remove');
-    expect(menuActions({ ...base, tokenId: 'a', before: ['a'] })).toEqual(['copy', 'ping']);
+    const alone = menuActions({ ...base, tokenId: 'a', before: ['a'] });
+    expect(alone).not.toContain('add');
+    expect(alone).not.toContain('remove');
+  });
+
+  it('schon Verstecktes lässt sich zeigen', () => {
+    const actions = menuActions({ ...base, tokenId: 'a', allHidden: true });
+    expect(actions).toContain('show');
+    expect(actions).not.toContain('hide');
   });
 
   it('Spieler kopieren nie; ohne Signal-Recht bleibt das Menü leer', () => {
