@@ -5,6 +5,7 @@ import { useNarrow } from '../lib/narrow';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Icon } from './Icon';
+import { centerCurrent } from '../lib/centerCurrent';
 import { isOwn } from '../lib/ownTurn';
 import { MoveBudget } from './MoveBudget';
 import { StandardActions, StandardBadges } from './StandardActions';
@@ -127,13 +128,7 @@ function OrderStrip() {
   const ref = useRef<HTMLOListElement>(null);
   const order = combat.combatants.map((c) => c.id).join();
   useEffect(() => {
-    const list = ref.current;
-    const current = list?.querySelector<HTMLElement>(':scope > li.current');
-    if (!list || !current) return;
-    // Nur die Zeile verschieben: scrollIntoView würde auch die Seite bewegen.
-    const a = list.getBoundingClientRect();
-    const b = current.getBoundingClientRect();
-    list.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
+    centerCurrent(ref.current);
   }, [combat.currentId, order]);
   return (
     <li className="order">

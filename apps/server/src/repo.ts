@@ -68,6 +68,10 @@ import {
   fieldNumber,
   compendiumDataSchema,
   EMPTY_COMBAT,
+  crawlRulesSchema,
+  normalizeCrawl,
+  type CrawlRules,
+  type CrawlState,
   EMPTY_FOG,
   SCENE_PARTICLES,
   STANCES,
@@ -127,6 +131,7 @@ export interface AdventureRow {
   sceneAudio: SceneAudioMap;
   soundboard: SoundTile[];
   combat: Combat;
+  crawl: CrawlState | null;
   time: GameTime;
   calendar: CalendarData;
   party: PartyStash;
@@ -154,6 +159,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     sceneAudio: normalizeSceneAudio(parseJson<unknown>(r.scene_audio, {})),
     soundboard: normalizeSoundboard(parseJson<unknown>(r.soundboard, [])),
     combat: { ...EMPTY_COMBAT, ...parseJson<Partial<Combat>>(r.combat, {}) },
+    crawl: normalizeCrawl(parseJson<unknown>(r.crawl, null)),
     time: normalizeGameTime(parseJson<unknown>(r.game_time, {})),
     calendar: normalizeCalendar(parseJson<unknown>(r.calendar, null)),
     party: normalizeParty(parseJson<unknown>(r.party, {})),
@@ -235,6 +241,7 @@ export const toScene = (r: Row): Scene => ({
   mood: normalizeMood(parseJson<unknown>(r.mood, {})),
   ...areasField(r.areas),
   ...travelField(r.travel),
+  ...crawlField(r.crawl),
 });
 
 const toStance = (raw: unknown): Stance => STANCES.find((s) => s === raw) ?? 'none';
@@ -283,6 +290,12 @@ function knowledgeField(raw: unknown): { knowledge?: TokenKnowledge } {
 function travelField(raw: unknown): { travel?: Travel } {
   const travel = parseJson<Travel | null>(raw, null);
   return travel ? { travel } : {};
+}
+
+/** Einstellungen der Erkundungsrunden nur mitschicken, wenn vorhanden. */
+function crawlField(raw: unknown): { crawl?: CrawlRules } {
+  const crawl = crawlRulesSchema.safeParse(parseJson<unknown>(raw, null));
+  return crawl.success ? { crawl: crawl.data } : {};
 }
 
 /** Zauberflächen (Szene) bzw. Auren (Figur) nur mitschicken, wenn vorhanden. */

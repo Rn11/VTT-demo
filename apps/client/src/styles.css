@@ -2858,6 +2858,9 @@ input.init-badge:focus {
   font-style: italic;
   opacity: 0.6;
 }
+.crawl-bar li.done {
+  opacity: 0.65;
+}
 .initiative-bar li.next {
   padding: 0 0 0 4px;
 }

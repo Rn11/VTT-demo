@@ -58,6 +58,12 @@ const allTables = (db: Db, advId: string): RollTable[] =>
     .all(advId)
     .map(toRollTable);
 
+/** Lässt sich auf dieser Tabelle noch würfeln (vorhanden, nicht leer, nicht ausgezogen)? */
+export function drawableTable(db: Db, advId: string, id: string): boolean {
+  const table = getOne(db, 'roll_tables', toRollTable, id, advId);
+  return !!table && openRows(table).length > 0;
+}
+
 const isImageOf = (db: Db, advId: string, assetId: string): boolean => {
   const a = getAssetRow(db, assetId);
   return a !== null && a.adventureId === advId && a.kind === 'image';
