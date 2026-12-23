@@ -109,7 +109,8 @@ Wichtige Folgen:
 - Regionen: verborgene Fallen und Fallgruben gar nicht (`trap.disarm` antwortet wie bei einer unbekannten ID, Suchen ohne Fund wie ohne Falle); gefundene ohne Werte, nur mit `disarm`, solange sie scharf und entschärfbar sind
 - Hebel: Spieler erfahren nur, dass ein Objekt bedienbar ist (`usable`), nie woran es hängt (`lever`); ausgeschaltete Regionen (`off`) fehlen ganz. `prop.use` und `light.use` antworten bei Verborgenem, Ungesehenem und nicht Freigegebenem wie bei einer unbekannten ID
 - Gelöschte feste Lichter: nur freigegebene, und im Dunkeln nur in Griffweite einer eigenen Figur
-- Beute: SG nie; an verschlossener steht nur, was man versuchen kann (`ways`)
+- Druckplatten: Ziele (`lever`) und `once` nie; verborgene fehlen ganz, bis sie jemand auslöst
+- Beute: SG und eingebaute Falle (`trap`, `found`) nie; an verschlossener steht nur, was man versuchen kann (`ways`), und bei entdeckter, scharfer Falle `trapped` bzw. `disarm`
 - Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
   (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
   Auch Steigerungshaken und Angebote (Forcieren, Glück) bleiben dabei aus, sonst verrieten sie das Ergebnis.

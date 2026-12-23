@@ -794,8 +794,11 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      (offen aus #170, #177) `ZT` `GR`
 193. **[+] Mörk Borg vervollständigen:** Verbessern nach dem Abenteuer, Zweihänder sperrt Kräfte, Waffenbruch, Tragkraft, leichtere freie Proben
      durch Omen, Gaben der Klassen mit Wirkung, wo sie sich rechnen lässt. (offen aus #170, #181) `BO` `CH`
-194. **[+] Gruben, Mauern und Auslöser:** Wegstoßen in Gruben und Fallen, Sturz in offene Gruben ohne Stockwerk darunter und von Mauern und
+194. ✓ **[+] Gruben, Mauern und Auslöser:** Wegstoßen in Gruben und Fallen, Sturz in offene Gruben ohne Stockwerk darunter und von Mauern und
      Balkonen, Truhe mit eingebauter Falle, Druckplatte (Region löst Hebelziele aus). (offen aus #174, #175, #184) `RE` `KA` `FI`
+     Umgesetzt: Wegstoßen löst Fallen, Platten, Gruben und Kanten aus; Sturz auf den Grund offener Gruben; Region „Erhöhung“ mit Höhe,
+     von der stürzt, wer sie verlässt; eingebaute Falle an Beute (suchen, entschärfen, löst beim Öffnen aus); Region „Druckplatte“ mit
+     denselben Zielen wie ein Hebel. Offen: Gepackte über die Kante ziehen, Ankunft per Treppe auf einer verborgenen Grube.
 195. **[+] Klassenmerkmale der Zauberwirkenden (D&D 5e):** Metamagie mit Zauberpunkten, Göttliche Macht (Untote vertreiben), Ki-Aktionen des
      Mönchs, Arkane Erholung. Nach #187. (Foundry Midi-QOL) `AN` `KF`
 196. **[+] Weitere Fertigkeiten der Ermittler:** Textzeilen „Name 40 %“ bekommen Haken, Steigerung, Forcieren und Glück wie die festen

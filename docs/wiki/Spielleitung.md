@@ -164,6 +164,7 @@ Loch, Galerie oder Schacht: auf dem oberen Stockwerk eine [Region](#regionen) ze
 - Liegen Öffnungen übereinander, geht es weiter hinab, die Höhen zählen zusammen.
 - Ist die Öffnung für Spieler verborgen, gilt sie als geschlossen: niemand fällt. Nach dem Öffnen fällt, wer sich das nächste Mal darin bewegt.
 - Eine Falle am Grund (Speergrube) löst beim Aufprall aus.
+- Liegt darunter kein Stockwerk, schlägt die Figur auf dem Grund der Grube auf und bleibt dort. Wer sich nur darin bewegt, stürzt nicht noch einmal. Soll eine Öffnung bloß Ausblick sein, **Figuren stürzen hinein** ausschalten.
 - **Verborgene Fallgrube** (Haken unter **Figuren stürzen hinein**): Der Boden bricht unter der ersten Figur ein, auch wenn sie nur darüber hinwegzieht. Der Server würfelt sofort die Rettung am Rand: Geschafft, bleibt sie davor stehen, sonst stürzt sie. Ohne Stockwerk darunter liegt sie danach auf dem Grund der Grube. Danach ist die Grube offen und sichtbar; wieder verbergen spannt sie neu. Fliegende und versteckte Figuren lösen sie nicht aus. Spieler finden sie mit **Suchen**, wenn ein SG eingetragen ist.
 - Für Galerien und Fenster im Boden den Schalter ausschalten.
 
@@ -497,11 +498,15 @@ Wirkungen:
 
 - **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
 - **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Zustand bei Misserfolg** setzt z. B. vergiftet oder festgesetzt, im Kampf mit Dauer in Runden und auf Wunsch neuer Rettung am Zugende; außerhalb des Kampfs bleibt der Zustand, bis du ihn entfernst. **Auslösen:** einmalig (danach entschärft), bei jedem Betreten, oder wiederkehrend: dann trifft sie im Kampf auch jeden, der zu Beginn seines Zugs darin steht (höchstens einmal je Zug, z. B. Giftgas, Flammen). **Schaden automatisch abziehen:** Der Server zieht den Schaden nach dem Rettungswurf selbst ab (im Protokoll zurücknehmbar). Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen. **Finden durch Suchen: SG** und **Entschärfen: SG** lassen Spieler die Falle entdecken und mit einer Figur daneben unschädlich machen; ein misslungenes Entschärfen löst sie aus. Leer = geht nur durch dich.
+- **Druckplatte:** Tritt eine Figur darauf (auch im Vorbeigehen), schaltet die Platte um, was mit ihr verbunden ist, genau wie ein [Hebel](#objekte): Türen, feste Lichter, Fallen, Falltüren und andere Regionen derselben Szene. **Auf der Karte verbinden**, dann die Ziele antippen. **Nur einmal, danach ruht sie** für Auslöser ohne Rückweg. Neue Platten sind verborgen und werden beim ersten Auslösen sichtbar; Fliegende lösen sie nicht aus.
+- **Erhöhung (Mauer, Balkon, Dach):** Fläche mit **Höhe**. Wer mit dieser Höhe darauf steht (Höhe an der Figur einstellen), stürzt, sobald er die Fläche verlässt, ohne zu fliegen: 1W6 Schaden je volle 3 m, danach liegend, unter 3 m nur hinab. Liegt daneben eine niedrigere Erhöhung, endet der Sturz dort. Zum Hinabklettern erst die Höhe der Figur senken. Figuren am Boden gehen darunter hindurch. Schaltet ein Hebel oder eine Druckplatte die Erhöhung ab, stürzt, wer darauf steht.
 - **Teleport/Treppe/Übergang:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region oder auf das nächste freie Feld daneben. Das Ziel liegt auf derselben Karte, einem anderen [Stockwerk](#stockwerke) oder in einer anderen Szene (Stadttor → Wald). Der Spieler folgt seiner Figur, die übrigen bleiben, wo sie sind. Mit **Nimmt die ganze Gruppe mit** gehen alle Spielerfiguren dieser Szene mit, sobald eine von ihnen den Bereich betritt; verborgene und gesperrte bleiben zurück, im Kampf geht jede für sich. Für den Rückweg die Ziel-Region ebenso verknüpfen.
 - **Öffnung im Boden:** zeigt das Stockwerk darunter, auf Wunsch stürzen Figuren hinein, siehe [Blick hinab](#blick-hinab).
 - **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
 
-Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie. Die Fallhöhe steht erst beim Sturz im Protokoll.
+**Wegstoßen** (D&D 5e, im Kampf) wirkt wie eine Bewegung: Wer in eine Falle, auf eine Druckplatte, in eine Grube oder über eine Kante gestoßen wird, löst sie aus bzw. stürzt; an einer verborgenen Fallgrube gibt es den Rettungswurf am Rand. Treppen und Teleporte nehmen Gestoßene nicht mit.
+
+Verborgene Regionen, Fallenwerte, Ziele von Druckplatten und Teleportziele bleiben auf dem Server und erreichen Spieler nie. Die Fallhöhe steht erst beim Sturz im Protokoll.
 
 ### Kartennotizen (Pins)
 
@@ -532,6 +537,8 @@ Truhen, Säcke und Besiegte mit Münzen und Gegenständen, aus denen die Spieler
 3. **Für Spieler** bestimmt, was sie sehen: **verborgen** (nichts), **verschlossen** (nur den Behälter), **freigegeben** (Inhalt, sie dürfen nehmen).
 4. Auf Wunsch **Schloss knacken: SG** und **Aufbrechen: SG** eintragen: Dann öffnen Spieler Verschlossenes selbst, mit einer
    Figur daneben. Den SG sehen sie nicht. Im Kampf kostet jeder Versuch die Aktion.
+
+**Eingebaute Falle** (Haken an verborgener oder verschlossener Beute): trifft, wer sie knackt oder aufbricht, und wer beim Entschärfen scheitert. Mit **Finden durch Suchen: SG** entdecken Spieler sie vorher, mit **Entschärfen: SG** machen sie sie unschädlich. Öffnest du die Beute selbst, passiert nichts.
 
 Werte aus dem Bogen (Waffe, Rüstung, Magie, Zauber) bleiben an der Beute und landen beim Finder.
 
