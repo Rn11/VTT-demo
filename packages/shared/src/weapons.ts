@@ -15,6 +15,7 @@ import {
   twoHanded,
 } from './fighting-styles';
 import { OFFHAND_SUFFIX } from './class-features';
+import { unarmedRolls } from './monk';
 import { isReady } from './prep-flags';
 import { magicValues, spellMagic, weaponMagicBonus } from './magic';
 import { isSdSpell, sdCastExpression, sdSpellDc } from './sd-magic';
@@ -297,6 +298,7 @@ export function characterQuickRolls(
   const quick = withMbAttacks(c, withPercentAttacks(c.templateId, c.quickRolls));
   const derived = [
     ...weaponQuickRolls(c),
+    ...unarmedRolls(c),
     ...percentWeaponRolls(c),
     ...mbWeaponRolls(c, (it) => useOf(c, it)),
     ...itemQuickRolls(c),

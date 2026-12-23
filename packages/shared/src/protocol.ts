@@ -77,6 +77,8 @@ import { bondMessages } from './bonds';
 import { sdMessages } from './sd-magic';
 import { bardicMessages } from './bardic';
 import { classFeatureMessages } from './class-features';
+import { casterMessages } from './caster-features';
+import { metaSchema } from './metamagic';
 import { mbMessages } from './mb-attack';
 import { percentDuelMessages } from './percentDuel';
 import { percentAttackSchema } from './percentWeapons';
@@ -488,6 +490,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     concentration: z.boolean().optional(),
     /** Aktionsökonomie im Kampf; fehlt = Angriff bei `attack`, sonst nichts. */
     cost: actionCostSchema.optional(),
+    /** Metamagie, bezahlt mit Zauberpunkten. */
+    meta: metaSchema.optional(),
     /** Bereitgehaltene Aktion auslösen (kostet die Reaktion; Platz schon verbraucht). */
     readied: z.boolean().optional(),
   }),
@@ -511,6 +515,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     cost: actionCostSchema.optional(),
     /** Bereitgehaltenen Zauber auslösen (kostet die Reaktion; Platz schon verbraucht). */
     readied: z.boolean().optional(),
+    /** Metamagie, bezahlt mit Zauberpunkten. */
+    meta: metaSchema.optional(),
     /** Dauerwirkung bei misslungener Rettung (Verderben, Verlangsamen). */
     buff: z.enum(BUFF_KEYS).optional(),
   }),
@@ -525,6 +531,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     use: itemUseSchema.optional(),
     /** Aktionsökonomie; fehlt = Aktion. */
     cost: actionCostSchema.optional(),
+    /** Metamagie, bezahlt mit Zauberpunkten. */
+    meta: metaSchema.optional(),
   }),
   /** Licht-Zauber (Licht, Tageslicht …): eine Figur leuchtet, bis die Dauer abläuft. */
   z.object({
@@ -544,6 +552,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     use: itemUseSchema.optional(),
     /** Aktionsökonomie; fehlt = Aktion. */
     cost: actionCostSchema.optional(),
+    /** Metamagie, bezahlt mit Zauberpunkten. */
+    meta: metaSchema.optional(),
   }),
   /** Fläche oder Aura beenden (Wirker oder SL); eine Konzentration darauf endet mit. */
   areaRemoveMessage,
@@ -621,6 +631,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   ...bardicMessages,
   ...classFeatureMessages,
+  ...casterMessages,
 
   // Forcierter Wurf, Glück ausgeben, Steigerungsphase (siehe percent.ts)
   ...percentMessages,
@@ -818,6 +829,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'bardic.give',
   'feature.use',
   'feature.strike',
+  'caster.use',
+  'caster.boost',
   'percent.push',
   'percent.luck',
   'percent.attack',

@@ -21,4 +21,5 @@ export const CONDITION_ICONS: Record<Condition, string> = {
   hidden: '◍',
   flying: '⇡',
   dying: '☠',
+  turned: '☀',
 };

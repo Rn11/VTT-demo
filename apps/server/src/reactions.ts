@@ -176,7 +176,7 @@ function sees(
   return foes.some((f) => visibleEntity(viewer, 'token', f, vis));
 }
 
-const metersBetween =
+export const metersBetween =
   (scene: { gridSize: number } & Parameters<typeof metersPerCell>[0]) =>
   (a: Token, b: Token): number =>
     Math.round(cellsBetween(a, b, scene.gridSize) * metersPerCell(scene) * 10) / 10;
@@ -318,7 +318,11 @@ function shieldTarget(msg: Message, tokenId: string): { kind: 'shield'; ac: numb
 
 function counterTarget(msg: Message, r: MessageReactions): { kind: 'counter'; level: number } {
   // Zu spät, wenn schon jemand gegen den Zauber gerettet hat.
-  if (r.countered || !r.level || msg.save?.targets.some((x) => x.outcome !== 'pending'))
+  if (
+    r.countered ||
+    !r.level ||
+    msg.save?.targets.some((x) => x.outcome !== 'pending' && !x.spared)
+  )
     return expired();
   return { kind: 'counter', level: r.level };
 }

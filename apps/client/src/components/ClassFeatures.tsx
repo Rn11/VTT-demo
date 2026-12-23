@@ -6,6 +6,7 @@ import {
   classLevel,
   featureUses,
   layPool,
+  metaSlots,
   rageRounds,
   raging,
   styleSlots,
@@ -17,6 +18,13 @@ import { targetNames } from '../lib/attack';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
+import {
+  ArcaneRecovery,
+  CasterFeatures,
+  MetamagicSelects,
+  canRecoverNow,
+  hasCasterFeatures,
+} from './CasterFeatures';
 
 const LAY_MAX = 999;
 
@@ -110,6 +118,7 @@ function LayOnHands({ c, onUse }: { c: Character; onUse: Use }) {
 /** Hat der Bogen Klassenmerkmale mit eigenem Knopf? */
 export const hasClassFeatures = (c: Character): boolean =>
   raging(c) ||
+  hasCasterFeatures(c) ||
   (!c.form && (['barbarian', 'fighter', 'paladin'] as const).some((key) => classLevel(c, key) > 0));
 
 /**
@@ -162,6 +171,7 @@ export function ClassFeatures({ c }: { c: Character }) {
         />
       )}
       {!c.form && classLevel(c, 'paladin') > 0 && <LayOnHands c={c} onUse={onUse} />}
+      <CasterFeatures c={c} />
     </div>
   );
 }
@@ -204,14 +214,17 @@ function StyleSelect(props: {
 export function SheetClassFeatures({ c, editable }: { c: Character; editable: boolean }) {
   const slots = styleSlots(c);
   const buttons = editable && hasClassFeatures(c);
-  if (!buttons && !slots.length) return null;
+  const recovery = editable && canRecoverNow(c);
+  if (!buttons && !slots.length && !recovery && !metaSlots(c)) return null;
   return (
     <fieldset data-testid="sheet-class-features">
       <legend>{t('classFeatures')}</legend>
       {buttons && <ClassFeatures c={c} />}
+      {recovery && <ArcaneRecovery key={c.id} c={c} />}
       {slots.map((styles, i) => (
         <StyleSelect key={STYLE_KEYS[i]} c={c} slot={i} styles={styles} editable={editable} />
       ))}
+      <MetamagicSelects c={c} editable={editable} />
     </fieldset>
   );
 }

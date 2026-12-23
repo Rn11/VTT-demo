@@ -36,6 +36,7 @@ import {
 } from '@vtt/shared';
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { withMeta } from '../lib/metamagic';
 import { shownSceneId, useGame, type AreaDraft, type GameState } from '../lib/store';
 import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
@@ -186,8 +187,8 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
   };
   const label = slotLabel(it.name, use?.slot);
   const cast = () => {
-    const draft: AreaDraft = {
-      type: 'area.cast',
+    const draft: AreaDraft = withMeta({
+      type: 'area.cast' as const,
       label,
       as: c.id,
       cells: o.cells,
@@ -210,7 +211,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
       concentration: it.concentration || preset?.concentration || undefined,
       hidden: (isGm && o.hidden) || undefined,
       use,
-    };
+    });
     if (o.aura) send(draft);
     else useGame.getState().placeArea(draft);
   };

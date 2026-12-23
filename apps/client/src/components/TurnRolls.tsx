@@ -1,5 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { characterQuickRolls, type ActionCost, type ItemUse } from '@vtt/shared';
+import { withMeta } from '../lib/metamagic';
 import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
 import { useGame, type GameState } from '../lib/store';
@@ -46,17 +47,19 @@ export function TurnRolls() {
     cost?: ActionCost,
   ) => {
     if (!expression.trim()) return;
-    send({
-      type: 'dice.roll',
-      expression,
-      label,
-      hidden: turn.hidden,
-      as: speaker,
-      attack,
-      use,
-      concentration,
-      cost,
-    });
+    send(
+      withMeta({
+        type: 'dice.roll' as const,
+        expression,
+        label,
+        hidden: turn.hidden,
+        as: speaker,
+        attack,
+        use,
+        concentration,
+        cost,
+      }),
+    );
   };
   return (
     <div
