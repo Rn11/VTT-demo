@@ -109,6 +109,7 @@ import { registerStoredTemplates } from './sheetTemplates';
 import { CHARACTER_FILE_MAX_BYTES, characterFile, importCharacter } from './characterFile';
 import { exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
+import { createStarterAdventure } from './starter';
 import { removePortrait, storePortrait } from './portrait';
 import { buildScene, sceneLayout } from './mapbuild';
 import { importUvttScene } from './uvtt';
@@ -386,6 +387,19 @@ export async function buildApp(config: Config) {
       'INSERT INTO adventures (id, gm_id, name, invite_token, created_at) VALUES (?, ?, ?, ?, ?)',
     ).run(id, gm.id, body.name, newId(18), Date.now());
     if (body.samples) await createSampleContent(db, config.dataDir, id);
+    return { adventure: summary(getAdventure(db, id)!) };
+  });
+
+  /** Fertiges Einstiegsabenteuer anlegen (Bilder entstehen dabei neu). */
+  app.post('/api/adventures/starter', async (req) => {
+    const gm = requireGm(req);
+    enforce(limits.upload, clientKey(req));
+    const { lang } = parse(z.object({ lang: z.enum(['de', 'en']) }), req.body);
+    const id = await createStarterAdventure(db, config.dataDir, {
+      gmId: gm.id,
+      inviteToken: newId(18),
+      lang,
+    });
     return { adventure: summary(getAdventure(db, id)!) };
   });
 

@@ -43,6 +43,10 @@ export const en: Dict = {
   newAdventure: 'New adventure',
   adventureName: 'Adventure name',
   withSamples: 'With sample map and tokens to try things out',
+  starterTitle: 'Ready-made starter adventure',
+  starterHint:
+    '“The Silent Millwheel”: one evening for four level 1 heroes (D&D 5e), with maps, handouts, encounters, a session plan and finished sheets. A good way to get to know the table.',
+  starterLoad: 'Load starter adventure',
   open: 'Open',
   inviteLink: 'Invite link',
   invite: 'Invite',

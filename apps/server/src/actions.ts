@@ -171,6 +171,7 @@ import { handlePrefab, type PrefabMessage } from './prefabs';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
+import { handOverTokens } from './tokenOwner';
 import { placeEntry, renameFolder } from './folders';
 import { handleJournal, type JournalMessage } from './journal';
 import {
@@ -2321,7 +2322,10 @@ function runAction(
       });
       const after = character(msg.id);
       rooms.broadcastEntity(advId, 'character', after);
-      if (c.ownerPlayerId !== after.ownerPlayerId) refreshOffers({ db, rooms, advId });
+      if (c.ownerPlayerId !== after.ownerPlayerId) {
+        handOverTokens({ db, rooms, advId }, c, after.ownerPlayerId);
+        refreshOffers({ db, rooms, advId });
+      }
       announceLuck(conditionCtxOf(ctx), c, after);
       if (
         msg.conditions ||

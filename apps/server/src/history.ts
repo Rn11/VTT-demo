@@ -127,6 +127,32 @@ export function rewriteHistoryPins(advId: string, change: (pins: Pin[]) => Pin[]
   s.redo = s.redo.map(rewrite);
 }
 
+/**
+ * Figuren (`ids`) haben mit ihrem Bogen den Besitzer gewechselt: Ein älterer Schritt nimmt das nicht
+ * zurück. Gilt auch für Figuren, die es gerade nur noch in der Liste gibt (gelöscht, zurückgenommen).
+ */
+export function handOverInHistory(
+  advId: string,
+  ids: ReadonlySet<string>,
+  before: { id: string; ownerPlayerId: string | null },
+  owner: string | null,
+): void {
+  const s = stacks.get(advId);
+  if (!s) return;
+  const follows = (id: string, row: Row) =>
+    ids.has(id) ||
+    (row.character_id === before.id && (row.owner_player_id ?? null) === before.ownerPlayerId);
+  const change = (entry: HistoryEntry): HistoryEntry => {
+    const tokens = entry.rows.tokens.map(([id, row]): [string, Row | null] => [
+      id,
+      row && follows(id, row) ? { ...row, owner_player_id: owner } : row,
+    ]);
+    return { ...entry, rows: { ...entry.rows, tokens } };
+  };
+  s.undo = s.undo.map(change);
+  s.redo = s.redo.map(change);
+}
+
 /** Liste vergessen (Tests, gelöschtes Abenteuer). */
 export function clearHistory(advId: string): void {
   stacks.delete(advId);
