@@ -36,6 +36,8 @@ const PATHS = {
   shuffle: 'M3 7h4l10 10h4 M3 17h4l3-3 M14 10l3-3h4 M18 4l3 3-3 3 M18 14l3 3-3 3',
   card: 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M12 8l1.5 4L12 16l-1.5-4z',
   books: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5.5l3.5-1 3 14.5-3.5 1z M4 8h4 M10 8h4',
+  horseshoe:
+    'M8 20H5v-3C3 9 6 3 12 3s9 6 7 14v3h-3 M8 20v-3c-2-6 0-10 4-10s6 4 4 10v3 M6 10h.01 M18 10h.01 M12 5h.01',
   pencil: 'M4 20l1-5L16 4l4 4L9 19z M13.5 6.5l4 4',
   copy: 'M9 9h11v11H9z M15 9V4H4v11h5',
   ruler: 'M3 16L16 3l5 5L8 21z M7 12l2 2 M10 9l2 2 M13 6l2 2 M5 14l1.5 1.5 M11 8l1.5 1.5',
@@ -71,6 +73,7 @@ const PATHS = {
   play: 'M7 4l12 8-12 8z',
   back: 'M15 5l-7 7 7 7',
   search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M15.5 15.5L21 21',
+  window: 'M10 5H4v15h15v-6 M14 4h6v6 M20 4l-9 9',
   folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
 } as const;
 

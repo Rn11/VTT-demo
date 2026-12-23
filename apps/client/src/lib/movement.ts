@@ -1,5 +1,6 @@
 import {
   armorSpeedPenalty,
+  loadFactor,
   buffSpeedFactor,
   speedFromValues,
   turnSpeed,
@@ -7,6 +8,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import type { GameState } from './store';
+import { topCarrier } from './carry';
 import { lang } from '../i18n';
 
 export interface MoveBudget {
@@ -14,6 +16,10 @@ export interface MoveBudget {
   /** Erlaubte Bewegung im Zug; null = Bewegungsrate unbekannt (oder Bogen nicht sichtbar). */
   limit: number | null;
   dash: boolean;
+  /** Reitet oder fährt die Figur gerade? Dann zählt getrennt gegen die Rate des Trägers. */
+  riding: boolean;
+  rode: number;
+  rideLimit: number | null;
 }
 
 /** Figur eines Kampfteilnehmers (direkt oder über den Bogen). */
@@ -24,18 +30,39 @@ function combatantToken(s: GameState, c: Combatant): Token | undefined {
     : undefined;
 }
 
+/** Bewegungsrate einer Figur in diesem Zug (gleiche Regeln wie der Server). */
+function limitOf(
+  s: GameState,
+  tok: Token | undefined,
+  charId: string | null | undefined,
+  c: Combatant,
+): number | null {
+  if (c.surprised) return 0;
+  const sheet = charId ? s.characters[charId] : undefined;
+  const conditions = tok?.conditions ?? [];
+  const raw = speedFromValues(sheet?.values, conditions, armorSpeedPenalty(sheet));
+  if (raw === null) return null;
+  const carried = Object.values(s.tokens).filter(
+    (r) => !!tok && r.carrier === tok.id && r.sceneId === tok.sceneId,
+  );
+  const load = loadFactor(
+    tok?.size ?? 1,
+    carried.map((r) => r.size),
+  );
+  return turnSpeed(raw * buffSpeedFactor(tok?.buffs), conditions, c.dash ?? false) * load;
+}
+
 /** Bewegung des Teilnehmers in diesem Zug (gleiche Regeln wie der Server). */
 export function moveBudget(s: GameState, c: Combatant): MoveBudget {
   const tok = combatantToken(s, c);
-  const charId = tok?.characterId ?? c.characterId;
-  const sheet = charId ? s.characters[charId] : undefined;
-  const raw = speedFromValues(sheet?.values, tok?.conditions ?? [], armorSpeedPenalty(sheet));
-  const base = raw === null ? null : raw * buffSpeedFactor(tok?.buffs);
-  const dash = c.dash ?? false;
+  const mount = tok && topCarrier(s.tokens, tok);
   return {
     moved: c.moved ?? 0,
-    limit: c.surprised ? 0 : base === null ? null : turnSpeed(base, tok?.conditions ?? [], dash),
-    dash,
+    limit: limitOf(s, tok, tok?.characterId ?? c.characterId, c),
+    dash: c.dash ?? false,
+    riding: !!mount,
+    rode: c.rode ?? 0,
+    rideLimit: mount ? limitOf(s, mount, mount.characterId, c) : null,
   };
 }
 

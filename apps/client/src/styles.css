@@ -1361,6 +1361,8 @@ button.clock-face {
 }
 .panel-section > header {
   display: flex;
+  /* Mehr Knöpfe als Platz (Rast, Steigerung, Neu): umbrechen statt aus dem Bild laufen. */
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -2202,11 +2204,26 @@ select.slot-pick {
 }
 .scene-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 3px 4px;
   border-radius: 4px;
   border: 1px solid transparent;
+}
+/* Bleiben zusammen; reicht der Platz neben dem Namen nicht, stehen sie darunter. */
+.scene-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+/* Lange Namen umbrechen statt unter den Knöpfen zu verschwinden. */
+.scene-list li > .link {
+  flex: 1 1 88px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .scene-list li.selected {
   background: rgba(201, 162, 74, 0.08);
@@ -3265,6 +3282,24 @@ button {
   }
   .monster-turn {
     padding: 4px 10px;
+  }
+  /* Eingeklappt nur ein Knopf rechts: Wer am Zug ist, steht schon in der Leiste darüber. */
+  .monster-turn.collapsed {
+    width: auto;
+    max-width: 60%;
+    align-self: flex-end;
+    padding: 0 4px 0 10px;
+  }
+  .monster-turn.collapsed strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+  .monster-turn.collapsed button {
+    flex: none;
+    min-height: 34px;
   }
   /* Notiz und Beute rutschen unter die zweizeilige Leiste, sonst verdecken sie „Nächster Zug“. */
   .table-main:has(.initiative-bar.compact) .pin-panel {
@@ -4431,8 +4466,16 @@ button {
     max-height: 66px;
     padding: 3px 8px;
   }
-  .legendary-row .row.wrap {
+  .legendary-row .row {
     flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .legendary-row .row > strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .legendary-row .row.wrap {
     overflow-x: auto;
     margin-top: 0;
   }
@@ -4443,6 +4486,16 @@ button {
   .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)) .legendary-bar {
     --rail-width: 0px;
     bottom: 168px;
+  }
+  /* Daneben liegt der eingeklappte Gegnerzug. */
+  .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)):has(
+      .monster-turn
+    )
+    .legendary-bar {
+    max-width: calc(100% - 118px);
+  }
+  .map:has(.legendary-bar) .monster-turn.collapsed {
+    max-width: 90px;
   }
 }
 /* Handy: Das zugeklappte Feld der gewählten Figur bleibt über Hort und legendären Aktionen. */
@@ -5046,6 +5099,33 @@ button {
   gap: 5px;
   min-width: 52px;
 }
+/* Handy im Kampf: Stockwerke neben Uhr und Stapel, darunter liegen Kampfleiste und Gegnerzug. */
+@media (max-width: 700px) {
+  .table-main:has(.initiative-bar.compact) .floor-bar {
+    top: 8px;
+    transform: none;
+    flex-direction: row;
+    max-width: calc(100% - 268px);
+    overflow: auto hidden;
+    padding: 3px;
+  }
+  .table-main:has(.initiative-bar.compact) .floor-bar button {
+    flex: none;
+    min-width: 32px;
+    min-height: 28px;
+    padding: 0 6px;
+  }
+  /* Das gezeigte Stockwerk bleibt beim Wischen sichtbar. */
+  .table-main:has(.initiative-bar.compact) .floor-bar button[aria-current] {
+    position: sticky;
+    left: 0;
+    right: 0;
+    z-index: 1;
+  }
+  .table-main:has(.initiative-bar.compact) .floor-bar .scene-players {
+    display: none;
+  }
+}
 .floor-settings {
   display: flex;
   flex-direction: column;
@@ -5297,6 +5377,31 @@ button {
 }
 .folder[open] > summary::after {
   content: '▾';
+}
+.folder-out {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+}
+.sort-handle {
+  /* Finger zieht den Griff, statt die Liste zu rollen. */
+  touch-action: none;
+  cursor: grab;
+  color: var(--muted);
+}
+.sorting {
+  opacity: 0.5;
+}
+.drop-before {
+  box-shadow: 0 -2px 0 0 var(--gold);
+}
+.drop-after {
+  box-shadow: 0 2px 0 0 var(--gold);
+}
+.drop-into {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
 }
 .folder-tools {
   margin-bottom: 6px;
@@ -5599,6 +5704,10 @@ button.cond-chip {
   object-fit: cover;
   border-radius: 4px;
 }
+/* Beschriftung nicht unter die Knöpfe quetschen: Die rücken am Handy in die nächste Zeile. */
+.storage-tools > .grow {
+  flex: 1 1 12em;
+}
 .storage-name {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -5648,4 +5757,54 @@ button.cond-chip {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* Fertige Tabellen am Handy: Knöpfe unter den Namen, sonst verdecken sie ihn. */
+@media (max-width: 700px) {
+  .ready-table {
+    flex-wrap: wrap;
+  }
+  .ready-table > .grow {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- Eigenes Fenster (Bogen, Protokoll, Handout) ---------- */
+
+.modal > header h2 {
+  margin-right: auto;
+}
+.popout {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.popout-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.popout-head h1 {
+  margin: 0 auto 0 0;
+  font-size: 1.2rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popout-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.popout:not(.popout-log) .popout-body {
+  display: block;
+  padding: 14px;
+}
+.popout .handout-view :is(img, video) {
+  max-height: 85vh;
 }

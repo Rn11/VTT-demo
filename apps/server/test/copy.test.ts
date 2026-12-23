@@ -152,6 +152,55 @@ describe('Szene kopieren', () => {
     expect(copy.regions.map((r) => r.targetId)).toEqual(['tor', null]);
   });
 
+  it('kopiert ein ganzes Gebäude: Treppen führen in die Kopie, geteilter Bogen bleibt geteilt', async () => {
+    const { run, g, sceneId, token, sheet } = await setup();
+    const add = async (name: string) =>
+      itemsOf<Scene>([await g.act({ type: 'scene.create', name }, isScene)], 'scene')[0]!.id;
+    const [upstairs, cellar] = [await add('Oben'), await add('Keller')];
+    const set = (id: string, regions: Region[], floor: number) =>
+      srv.db
+        .prepare("UPDATE scenes SET regions = ?, building = 'haus', floor = ? WHERE id = ?")
+        .run(JSON.stringify(regions), floor, id);
+    set(sceneId, [region('auf', 0, 'ab'), region('tief', 200, 'luke')], 0);
+    set(upstairs, [region('ab', 0, 'auf')], 1);
+    set(cellar, [region('luke', 0, 'tief')], -1);
+    const guard = await sheet('Wache', null);
+    const [t1, t2] = [await token('Wache'), await token('Wache oben')];
+    srv.db.prepare('UPDATE tokens SET character_id = ?').run(guard.id);
+    srv.db.prepare('UPDATE tokens SET scene_id = ? WHERE id = ?').run(upstairs, t2.id);
+    const res = await run({
+      type: 'scene.copy',
+      id: sceneId,
+      name: 'Haus 2',
+      npcs: true,
+      floors: [{ id: upstairs, name: 'Oben 2' }],
+    });
+    const [ground, top] = itemsOf<Scene>(res.gm, 'scene');
+    expect([ground!.name, top!.name]).toEqual(['Haus 2', 'Oben 2']);
+    expect([ground!.level!.floor, top!.level!.floor]).toEqual([0, 1]);
+    expect(ground!.level!.building).toBe(top!.level!.building);
+    expect(ground!.level!.building).not.toBe('haus');
+    // Der Keller kam nicht mit: Seine Luke verliert ihr Ziel.
+    expect(ground!.regions.map((r) => r.targetId)).toEqual([top!.regions[0]!.id, null]);
+    expect(top!.regions[0]!.targetId).toBe(ground!.regions[0]!.id);
+    const copies = itemsOf<Token>(res.gm, 'token');
+    expect(copies.map((t) => t.sceneId)).toEqual([ground!.id, top!.id]);
+    expect(copies.map((t) => t.id)).not.toContain(t1.id);
+    expect(copies[0]!.characterId).toBe(copies[1]!.characterId);
+    expect(copies[0]!.characterId).not.toBe(guard.id);
+    expect(res.player.filter(isScene)).toEqual([]);
+  });
+
+  it('lehnt Stockwerke aus fremden Gebäuden ab', async () => {
+    const { run, g, sceneId } = await setup();
+    const made = await g.act({ type: 'scene.create', name: 'Stadt' }, isScene);
+    const town = itemsOf<Scene>([made], 'scene')[0]!.id;
+    const floors = [{ id: town, name: 'Stadt 2' }];
+    const res = await run({ type: 'scene.copy', id: sceneId, name: 'X', npcs: false, floors });
+    expect(res.gm.find(isError)).toMatchObject({ code: 'notSameBuilding' });
+    expect(res.gm.some(isScene)).toBe(false);
+  });
+
   it('kopiert NSC mit eigenem Bogen, aber keine Figuren der Spieler', async () => {
     const { run, token, sheet, sceneId, alexId, g } = await setup();
     const marga = await token('Marga');

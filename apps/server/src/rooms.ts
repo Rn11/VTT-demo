@@ -30,6 +30,7 @@ import {
   calendarForPlayer,
   gameTimeForPlayer,
   hasRefs,
+  hasObscurers,
   isDarkBurned,
   openingsOf,
 } from '@vtt/shared';
@@ -406,10 +407,17 @@ export class Rooms {
       const d = id ? sceneData(id) : null;
       if (!d) continue;
       const known = this.known.get(c)?.get('token');
+      const appeared = new Set(
+        d.tokens
+          .filter((t) => !known?.has(t.id) && visibleEntity(c.viewer, 'token', t, ctx))
+          .map((t) => t.id),
+      );
       for (const t of d.tokens) {
         const v = visibleEntity(c.viewer, 'token', t, ctx);
         const knows = known?.has(t.id) ?? false;
-        if (v && !knows) this.send(c, { type: 'upsert', kind: 'token', item: v });
+        // Auch wer auf einer gerade aufgetauchten Figur sitzt: Bisher kam er ohne Träger an.
+        const seated = !!t.carrier && appeared.has(t.carrier);
+        if (v && (!knows || seated)) this.send(c, { type: 'upsert', kind: 'token', item: v });
         else if (!v && knows) this.send(c, { type: 'remove', kind: 'token', id: t.id });
       }
       const sc = visibleEntity(c.viewer, 'scene', d.scene, ctx);
@@ -459,6 +467,7 @@ export class Rooms {
       (sc) =>
         isDarkBurned(sc) ||
         sc.darkZones.length > 0 ||
+        hasObscurers(sc) ||
         openingsOf(sc, false).length > 0 ||
         this.hasInvisibleNpc(adventureId, sc.id),
     );

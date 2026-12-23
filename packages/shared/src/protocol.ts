@@ -71,8 +71,9 @@ import { offerMessages } from './offers';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
 import { safetyMessages } from './safety';
+import { carryMessages } from './carry';
 import { heightMessages } from './height';
-import { floorMessages } from './floors';
+import { FLOOR_MAX, FLOOR_MIN, floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
 import { sessionPollMessages } from './sessionPoll';
 import { macroMessages } from './macros';
@@ -141,8 +142,20 @@ export const clientMessage = z.discriminatedUnion('type', [
     particles: z.enum(SCENE_PARTICLES).optional(),
     mood: sceneMoodSchema.optional(),
   }),
-  /** Szene kopieren; `npcs`: auch NSC mit eigenem Bogen und Begegnungen (SL). */
-  z.object({ type: z.literal('scene.copy'), id, name: shortText.min(1), npcs: z.boolean() }),
+  /**
+   * Szene kopieren (SL); `npcs`: auch NSC mit eigenem Bogen und Begegnungen. `floors`: weitere
+   * Stockwerke desselben Gebäudes, die mit ihren Treppen als neues Gebäude mitkommen.
+   */
+  z.object({
+    type: z.literal('scene.copy'),
+    id,
+    name: shortText.min(1),
+    npcs: z.boolean(),
+    floors: z
+      .array(z.object({ id, name: shortText.min(1) }))
+      .max(FLOOR_MAX - FLOOR_MIN)
+      .optional(),
+  }),
   z.object({ type: z.literal('scene.delete'), id }),
   /** Erkundeten Nebel aller Spieler auf der Szene vergessen (SL). */
   z.object({ type: z.literal('explored.reset'), sceneId: id }),
@@ -199,6 +212,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     hpVisible: z.boolean().optional(),
     conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
     locked: z.boolean().optional(),
+    rideable: z.boolean().optional(),
     characterId: id.nullable().optional(),
     light: z.number().min(0).max(LIGHT_MAX).optional(),
     darkvision: z.number().min(0).max(LIGHT_MAX).optional(),
@@ -223,6 +237,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('token.undoMove'), id }),
   z.object({ type: z.literal('token.delete'), id }),
   ...tokenGroupMessages,
+  // Reiten, Tragen, Fahrzeuge (siehe carry.ts)
+  ...carryMessages,
   /** Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren (Spieler: nur eigene); siehe `applyHpDelta`. */
   z.object({
     type: z.literal('token.hpDelta'),
@@ -709,6 +725,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'token.moveMany',
   'token.undoMove',
   'token.elevate',
+  'token.mount',
   'map.ping',
   'map.ruler',
   'map.pointer',

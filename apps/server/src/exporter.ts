@@ -101,6 +101,7 @@ import {
 } from './assets';
 import { ownShapes } from './forms';
 import { importedKnowledge } from './knowledge';
+import { linkCarriers } from './carry';
 import { exportCharacter, exportDrawing, exportRegion, exportToken } from './exportShapes';
 import { exportPrefabs, importPrefabs, prefabsExport } from './prefabData';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
@@ -248,6 +249,7 @@ const exportSchema = z.object({
         lights: z.array(lightSchema).max(SCENE_LIGHTS_MAX).optional(),
         level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
         sort: z.number().int(),
+        folder: folderName.default(''),
         layout: mapLayoutSchema.nullable().optional(),
         fog: z
           .object({
@@ -276,6 +278,7 @@ const exportSchema = z.object({
         characterId: idS.nullable().optional(),
         /** Auren der Figur. */
         areas: areasExport,
+        carrier: idS.optional(),
       }),
     )
     .max(20000),
@@ -387,7 +390,15 @@ const exportSchema = z.object({
       }),
     )
     .max(5000),
-  characters: z.array(exportCharacter.extend({ id: idS })).max(5000),
+  characters: z
+    .array(
+      exportCharacter.extend({
+        id: idS,
+        folder: folderName.default(''),
+        sort: z.number().int().optional(),
+      }),
+    )
+    .max(5000),
   /** Makroleiste der SL (ältere Exporte ohne). */
   macros: macrosExport,
   /** Konzentration auf laufende Flächen (ältere Exporte ohne). */
@@ -505,7 +516,11 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       soundboard: data.adventure.soundboard,
     },
     assets: [],
-    scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
+    scenes: data.scenes.map((sc) => ({
+      ...sc,
+      folder: sc.folder ?? '',
+      layout: sceneLayout(db, adventureId, sc.id),
+    })),
     tokens: data.tokens.map(({ ownerPlayerId: _o, ...t }) => t),
     handouts: data.handouts.map((h) => ({
       id: h.id,
@@ -542,7 +557,10 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
         playersCanDraw: deck.playersCanDraw,
       })),
     drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
-    characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
+    characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => ({
+      ...c,
+      folder: c.folder ?? '',
+    })),
     macros: exportMacros(db, adventureId),
     concentration: exportConcentration(db, adventureId, data),
   };
@@ -758,7 +776,7 @@ export function insertAdventure(
     const handoutOf = (old: string | null) => (old && handoutIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -814,13 +832,14 @@ export function insertAdventure(
         s.layout ? JSON.stringify(s.layout) : null,
         s.level ? buildingId(s.level.building) : null,
         s.level?.floor ?? 0,
+        s.folder,
       );
     }
     for (const t of parsed.tokens) {
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge, rideable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -847,8 +866,10 @@ export function insertAdventure(
         t.elevation ?? 0,
         t.stance ?? 'none',
         importedKnowledge(t.knowledge),
+        t.rideable ? 1 : 0,
       );
     }
+    linkCarriers(db, new Map(parsed.tokens.map((t) => [remap(t.id), remap(t.carrier ?? null)])));
     for (const rt of parsed.rollTables) {
       db.prepare(
         'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, once, used, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -941,7 +962,7 @@ export function insertAdventure(
     }
     for (const c of parsed.characters) {
       db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait, folder, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(c.id),
         advId,
@@ -953,6 +974,8 @@ export function insertAdventure(
         JSON.stringify(c.items),
         JSON.stringify(c.conditions),
         remap(c.portrait ?? null),
+        c.folder,
+        c.sort ?? null,
       );
     }
     // Verknüpfungen erst jetzt: Charaktere haben neue IDs.

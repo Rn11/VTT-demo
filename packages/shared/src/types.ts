@@ -110,6 +110,8 @@ export interface Scene {
   gridDistance: number;
   gridUnit: string;
   sort: number;
+  /** Ordner in der Szenenliste (fehlt = keiner); Spieler sehen ihn nicht. */
+  folder?: string;
   fog: Fog;
   /** Dunkelheit 0 (hell) bis 1 (stockfinster); Lichtquellen der Figuren hellen auf. */
   darkness: number;
@@ -199,6 +201,10 @@ export interface Token {
   areas?: SpellArea[];
   /** Beschworene Figur (Vertrauter, Tiere, Spirituelle Waffe); fehlt = keine. */
   summon?: TokenSummon;
+  /** Figur, die diese trägt (Reittier, Boot, Helfer; siehe carry.ts); fehlt = steht selbst. */
+  carrier?: string;
+  /** Reittier oder Fahrzeug: Spieler dürfen aufsteigen und es dann lenken. */
+  rideable?: boolean;
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */
@@ -408,6 +414,10 @@ export interface Character {
   form?: CharacterForm;
   /** Eigenes Porträt (Bild-ID); fehlt = keins. */
   portrait?: string;
+  /** Ordner in der Bogenliste (fehlt = keiner); Spieler sehen ihn nicht. */
+  folder?: string;
+  /** Platz im Ordner, von Hand sortiert (fehlt = nach Namen); Spieler sehen ihn nicht. */
+  sort?: number;
 }
 
 /** Eigenes Porträt: Kantenlänge nach dem Umwandeln, Grenzen der hochgeladenen Datei. */

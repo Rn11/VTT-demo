@@ -10,10 +10,11 @@ const STALE_AFTER_HIDDEN_MS = 20_000;
 const CONNECT_TIMEOUT_MS = 10_000;
 const MAX_RETRY_DELAY_MS = 10_000;
 /** Schließcodes des Servers, nach denen kein neuer Versuch hilft. */
-const FINAL_CLOSE: Record<number, 'denied' | 'gone' | 'kicked'> = {
+const FINAL_CLOSE: Record<number, 'denied' | 'gone' | 'kicked' | 'full'> = {
   4401: 'denied',
   4404: 'gone',
   4403: 'kicked',
+  4429: 'full',
 };
 
 /** Nur die Spieleransicht ist zu Ende (Spieler entfernt, zu viele offen), nicht der Tisch. */

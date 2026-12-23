@@ -590,24 +590,34 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
      Umgesetzt: „Zufallsverlies mit Inhalt“ im Karten-Baukasten, neues Werkzeug „Inhalt“, Türarten (verschlossen, geheim) beim
      Malen, Endgegner im entferntesten Raum. Offen: Inhalt von Hand im Baukasten ergänzen, Höhlen statt Räume.
-156. **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
+156. ✓ **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
      Absteigen setzt sie daneben, im Kampf zählt die Bewegung des Trägers. (Owlbear Flip!, Foundry Rideable) `FI` `KA`
+     Umgesetzt: Kartenmenü „Aufsteigen“, „Auswahl aufsitzen lassen“, „Aufheben und tragen“, „Absteigen“; Schalter „Reittier/Fahrzeug“
+     gibt NSC-Figuren zum Lenken frei. Offen: Sturz beim Absteigen in der Luft, Rate des SL-Reittiers beim Spieler anzeigen,
+     Reiter in Bausteinen.
 157. ✓ **[+] Lesbarkeit:** Schriftgröße, hoher Kontrast, farbenblind-taugliche Ringe und Balken (zusätzlich Muster oder Zeichen), je
      Gerät. (Foundry v13 Barrierefreiheit) `OB`
      Umgesetzt: Menü „Mehr“ → Lesbarkeit, drei Schriftgrößen (auch Namensschilder), Kontrast folgt dem Betriebssystem, Ringe mit
      Punkten, Strichen, Zacken. Offen: Besitzerfarben der Spieler ohne Muster, Lineal- und Flächenbeschriftung wächst nicht mit.
-158. **[+] Eigenes Fenster:** Bogen, Protokoll oder Handout in ein zweites Browserfenster ziehen, z. B. auf den zweiten Bildschirm.
+158. ✓ **[+] Eigenes Fenster:** Bogen, Protokoll oder Handout in ein zweites Browserfenster ziehen, z. B. auf den zweiten Bildschirm.
      (Foundry v14 Pop-out) `OB`
-159. **[+] Ordner für Szenen und Bögen:** wie bei Handouts (#110), dazu Sortieren per Ziehen; ganzes Gebäude mit allen Stockwerken
+     Umgesetzt: Knopf im Protokoll, Bogen und Handout; eigene Adresse und Verbindung je Fenster, Auswahl und gezeigte Szene
+     folgen dem Spieltisch, Kartenwerkzeuge und Verweise gehen dorthin zurück. Offen: Herausziehen mit der Maus, Fensterplatz merken,
+     „Auf die Karte“ aus dem Fenster setzt in die Szenenmitte statt in den Kartenausschnitt.
+159. ✓ **[+] Ordner für Szenen und Bögen:** wie bei Handouts (#110), dazu Sortieren per Ziehen; ganzes Gebäude mit allen Stockwerken
      kopieren. (offen aus #107, #110) `SZ` `BO`
+     Umgesetzt: Feld „Ordner“ an Szene und Bogen, Griff ⠿ zum Ziehen (auch am Handy) oder Pfeiltasten; „Ganzes Gebäude kopieren“
+     mit Treppen zwischen den Kopien. Offen: Handouts und Notizen von Hand sortieren, Unterordner, mehrere Einträge auf einmal.
 160. ✓ **[+] Zeigestock und volles Kartenmenü:** Taste oder Finger halten zeigt den eigenen Zeiger live in Spielerfarbe; Kontextmenü
      bekommt Bearbeiten, Verstecken, Löschen. (Roll20 Pointer Tool, offen aus #113) `KA`
      Umgesetzt: Z halten, Werkzeug „Zeigestock“ oder am Handy lange drücken und weiterziehen; Recht wie Signal. Menüeinträge
      gelten für die Auswahl. Offen: Gruppe löschen ist je Figur ein Rückgängig-Schritt, Menü für Objekte, Lichter und Türen.
 161. **[+] Reisen auf der Überlandkarte:** Hexfelder einzeln aufdecken, Reisetempo und Gelände stellen die Spielzeit vor, Tabelle für
      Begegnungen je Gelände. Nach #148. (Foundry-Hexcrawl-Module) `SZ` `ZT`
-162. **[+] Zauberflächen fertigstellen:** Ringwand, gedrehte Würfel, Hitzeseite der Feuerwand, Nebelwolke als Sichtsperre; Wände
+162. ✓ **[+] Zauberflächen fertigstellen:** Ringwand, gedrehte Würfel, Hitzeseite der Feuerwand, Nebelwolke als Sichtsperre; Wände
      halten Wolken auf. Nach #127. (offen aus #106, #111) `RE` `SI`
+     Umgesetzt: dazu Sichtsperre für jede Fläche per Haken, neu voreingestellt Nebelwolke, Stinkende Wolke, Schneesturm. Offen:
+     Wolken ziehen nicht um Ecken, Wind löst Nebel nicht auf.
 163. **[+] Geführte Erstellung für Call of Cthulhu und Delta Green:** Attribute würfeln oder verteilen, Beruf, Fertigkeitspunkte,
      Ausrüstung; nur selbst geschriebene Texte und Berufe. Nach #146. (Foundry CoC7) `CH`
 164. ✓ **[+] Sicherheitswerkzeuge:** X-Karte für alle Spieler (anonym an die SL, hält auf Wunsch das Spiel an), Liste „Linien und

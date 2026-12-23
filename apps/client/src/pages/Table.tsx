@@ -10,17 +10,20 @@ import {
   type ReactNode,
 } from 'react';
 import { AUDIO_CHANNELS } from '@vtt/shared';
-import { api, copyText, inviteUrl } from '../lib/api';
+import { copyText, inviteUrl } from '../lib/api';
 import { startAudio, useSound } from '../lib/audio';
 import { startSfx } from '../lib/sfx';
 import { startAlerts } from '../lib/alertCenter';
 import { startKeepAwake } from '../lib/wakeLock';
+import { Errors } from '../components/Errors';
 import { AlertToasts } from '../components/AlertToasts';
 import { AppSettings } from '../components/AppSettings';
 import { ReadabilitySettings } from '../components/ReadabilitySettings';
 import { useDice3D } from '../components/Dice3D';
 import { navigate } from '../lib/router';
-import { socket, send } from '../lib/socket';
+import { send } from '../lib/socket';
+import { startPopoutHost } from '../lib/popoutLink';
+import { useTableSession } from '../lib/tableSession';
 import { incomingOffers } from '../lib/offers';
 import { useSpectator } from '../lib/rights';
 import { PreviewBar } from '../components/PreviewBar';
@@ -74,26 +77,6 @@ const TABS: { id: Tab; label: TextKey; icon: IconName; gmOnly?: boolean; acting?
   { id: 'tables', label: 'tabTables', icon: 'dice', gmOnly: true },
   { id: 'players', label: 'tabPlayers', icon: 'people', gmOnly: true },
 ];
-
-function Errors() {
-  const errors = useGame((s) => s.errors);
-  const dismiss = useGame((s) => s.dismissError);
-  useEffect(() => {
-    if (errors.length === 0) return;
-    const id = errors[0]!.id;
-    const timer = setTimeout(() => dismiss(id), 5000);
-    return () => clearTimeout(timer);
-  }, [errors, dismiss]);
-  return (
-    <div className="toasts">
-      {errors.map((e) => (
-        <div key={e.id} className="toast error" role="alert" onClick={() => dismiss(e.id)}>
-          {e.text}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function SoundButton() {
   const { enabled, blocked, enable } = useSound();
@@ -486,10 +469,21 @@ function Sidebar({
   );
 }
 
+/** Was am Spieltisch neben der Verbindung läuft. */
+function startServices(adventureId: string): () => void {
+  const stops = [
+    startAudio(),
+    startSfx(() => useDice3D.getState().on),
+    startAlerts(),
+    startKeepAwake(),
+    startPopoutHost(adventureId),
+  ];
+  return () => stops.forEach((stop) => stop());
+}
+
 export function TablePage({ adventureId }: { adventureId: string }) {
-  const status = useGame((s) => s.status);
+  const waiting = useTableSession(adventureId, startServices);
   const name = useGame((s) => s.adventure?.name);
-  const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>('checking');
   const [help, setHelp] = useState(false);
   const openHelp = useCallback(() => setHelp(true), []);
   const [tour, setTour] = useState(false);
@@ -504,37 +498,8 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   useEffect(() => {
     if (revealing) setWide(false);
   }, [revealing]);
-  const online = access === 'ok' && (status === 'online' || status === 'offline');
+  const online = waiting === null;
   const endTour = useCallback(() => setTour(false), []);
-
-  useEffect(() => {
-    let alive = true;
-    void api
-      .get<{ role: string | null }>(`/api/adventures/${adventureId}/access`)
-      .then((r) => alive && setAccess(r.role ? 'ok' : 'denied'))
-      .catch(() => alive && setAccess('denied'));
-    return () => {
-      alive = false;
-    };
-  }, [adventureId]);
-
-  useEffect(() => {
-    if (access !== 'ok') return;
-    useGame.getState().reset();
-    socket.connect(adventureId);
-    const stopAudio = startAudio();
-    const stopSfx = startSfx(() => useDice3D.getState().on);
-    const stopAlerts = startAlerts();
-    const stopKeepAwake = startKeepAwake();
-    return () => {
-      socket.disconnect();
-      stopAudio();
-      stopSfx();
-      stopAlerts();
-      stopKeepAwake();
-      useGame.getState().reset();
-    };
-  }, [access, adventureId]);
 
   useEffect(() => {
     if (!online) return;
@@ -552,12 +517,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
     document.title = name ? `${name} – ${t('appName')}` : t('appName');
   }, [name]);
 
-  if (access === 'denied' || status === 'denied')
-    return <div className="center-msg">{t('noAccess')}</div>;
-  if (status === 'gone') return <div className="center-msg">{t('adventureGone')}</div>;
-  if (status === 'kicked') return <div className="center-msg">{t('kicked')}</div>;
-  if (access === 'checking' || status === 'idle' || status === 'connecting')
-    return <div className="center-msg">{t('connecting')}</div>;
+  if (waiting) return <div className="center-msg">{waiting}</div>;
 
   return (
     <div className={preview ? 'table previewing' : 'table'}>

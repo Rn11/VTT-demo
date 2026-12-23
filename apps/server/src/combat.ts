@@ -83,7 +83,7 @@ function startTurn(c: Combatant): { combatant: Combatant; expired: Expired[] } {
     .filter((e) => e.rounds <= 0)
     .map((e) => ({ combatant: c, effect: e.name, ended: e }));
   const effects = aged.filter((e) => e.rounds > 0);
-  return { combatant: { ...freshTurn(c), effects, moved: 0, dash: false }, expired };
+  return { combatant: { ...freshTurn(c), effects, moved: 0, rode: 0, dash: false }, expired };
 }
 
 /** Wer keinen Zug bekommt; `wraps`: Der Zug läge schon in der nächsten Runde. */

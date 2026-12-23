@@ -62,6 +62,8 @@ Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
 
 Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **Höhe** ein. Im Kampf kostet das Bewegung. Läufst du auf eine Treppe, wechselt deine Ansicht mit auf das andere Stockwerk; manche Treppen nehmen die ganze Gruppe mit. Bleibst du über einem offenen Loch stehen, ohne zu fliegen, stürzt deine Figur hinab. Über niedrige Mauern kommst und siehst du nur, wenn du hoch genug bist. Durch Öffnungen im Boden siehst du, was darunter beleuchtet ist.
 
+**Reiten und Tragen:** Steht deine Figur neben einem freigegebenen Reittier, Boot oder Mitspieler, rechts anklicken (Touch: lange drücken) und **Aufsteigen**. Danach ziehst du das Reittier, deine Figur kommt mit. **Absteigen** steht im selben Menü und unten rechts bei der gewählten Figur. Bewusstlose Mitspieler kannst du **aufheben und tragen**.
+
 Mehrere eigene Figuren (z. B. mit Begleiter): **Umschalt+Ziehen** auf freier Fläche zieht einen Rahmen, dann eine davon ziehen; alle bewegen sich gemeinsam.
 
 ### Lineal

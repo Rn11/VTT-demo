@@ -72,6 +72,9 @@ import {
   consumeHelp,
   heightOf,
   isAirborne,
+  mountable,
+  onCarrier,
+  playerMoves,
   acAfterUpdate,
   ATTUNE_MAX,
   attunedCount,
@@ -119,10 +122,22 @@ import {
   overLimit,
   planMove,
   planClimb,
+  planMount,
 } from './movement';
 import { planSpend, type EconomyCtx } from './economy';
 import { planRelease } from './standard';
 import { dragGrappled } from './maneuver';
+import {
+  carrierFor,
+  carryAlong,
+  dismount,
+  leaveCarrier,
+  liftAlong,
+  mount,
+  planRide,
+  resendRiders,
+  ridersOn,
+} from './carry';
 import { fallThrough, takePassage, type PassageCtx } from './passages';
 import { lastMove, popMove, recordMove, refundMove } from './moveHistory';
 import { handleTable, type TableMessage } from './tables';
@@ -135,7 +150,7 @@ import { handlePrefab, type PrefabMessage } from './prefabs';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
-import { renameFolder } from './folders';
+import { placeEntry, renameFolder } from './folders';
 import { handleJournal, type JournalMessage } from './journal';
 import {
   linkedTokens,
@@ -774,13 +789,42 @@ function movesOf(
   advId: string,
   msg: ClientMessage,
 ): { id: string; sceneId: string; path: { x: number; y: number }[] }[] {
-  const moves =
+  // Auf- und Absteigen versetzt die Figur wie ein Sprung: Es zählt, wo sie danach steht.
+  if (msg.type === 'token.mount')
+    return msg.ids.flatMap((id) => {
+      const from = getOne(db, 'tokens', toToken, id, advId);
+      if (!from) return [];
+      return [from, ...ridersOn({ db, advId }, from)].map((t) => ({
+        id: t.id,
+        sceneId: t.sceneId,
+        path: [{ x: t.x, y: t.y }],
+      }));
+    });
+  const all =
     msg.type === 'token.moveMany' ? msg.moves : msg.type === 'token.move' && !msg.drag ? [msg] : [];
+  // Getragene ziehen mit ihrem Träger, auch wenn sie selbst genannt sind (moveMany übergeht sie).
+  const aboard = new Set(
+    all.flatMap(({ id }) => {
+      const t = getOne(db, 'tokens', toToken, id, advId);
+      return t ? ridersOn({ db, advId }, t).map((r) => r.id) : [];
+    }),
+  );
+  const moves = all.filter((m) => !aboard.has(m.id));
   return moves.flatMap(({ id, x, y, path }) => {
     const from = getOne(db, 'tokens', toToken, id, advId);
     if (!from) return [];
     const { sceneId } = from;
-    return [{ id, sceneId, path: [{ x: from.x, y: from.y }, ...(path ?? []), { x, y }] }];
+    const way = [{ x: from.x, y: from.y }, ...(path ?? []), { x, y }];
+    // Zauberflächen treffen auch, wer auf der Figur sitzt.
+    const riders = ridersOn({ db, advId }, from);
+    return [
+      { id, sceneId, path: way },
+      ...riders.map((r) => ({
+        id: r.id,
+        sceneId,
+        path: way.map((p) => ({ x: p.x + r.x - from.x, y: p.y + r.y - from.y })),
+      })),
+    ];
   });
 }
 
@@ -803,6 +847,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const moves = movesOf(db, conn.adventureId, msg);
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
+  const climbers = climber ? [climber, ...ridersOn({ db, advId: conn.adventureId }, climber)] : [];
   withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
   if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
@@ -810,7 +855,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   }
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
-  if (climber) triggerAreas(db, rooms, conn, (c) => climbHits(c, climber.id, heightOf(climber)));
+  for (const t of climbers) triggerAreas(db, rooms, conn, (c) => climbHits(c, t.id, heightOf(t)));
 }
 
 /** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */
@@ -862,7 +907,9 @@ function checkPause(db: Db, rooms: Rooms, conn: Conn, adv: AdventureRow, msg: Cl
         : [];
   for (const id of ids) {
     const t = getOne(db, 'tokens', toToken, id, adv.id);
-    if (t) rooms.sendEntity(conn, 'token', t);
+    if (!t) continue;
+    rooms.sendEntity(conn, 'token', t);
+    resendRiders({ db, rooms, advId: adv.id }, conn, t);
   }
   throw new ActionError('gamePaused');
 }
@@ -897,6 +944,11 @@ function runAction(
 
   const scene = (id: string) => getOne(db, 'scenes', toScene, id, advId) ?? notFound('scene');
   const econ = { db, advId, combat: adv.combat, isGm };
+  const carry = { db, rooms, advId };
+  /** Darf dieser Spieler die Figur ziehen (eigene oder das Reittier unter ihm)? */
+  const mayMove = (t: Token) =>
+    playerId !== null &&
+    playerMoves(t, playerId, scene(t.sceneId).gridSize, () => ridersOn(carry, t));
   /** Kampfstand speichern; spätere Schritte (Rettungen, Konzentration) bauen darauf auf. */
   const commitCombat = (next: Combat) => {
     saveCombat(db, rooms, advId, next);
@@ -1567,6 +1619,7 @@ function runAction(
         hp_visible: bool(msg.hpVisible),
         conditions: msg.conditions && JSON.stringify([...new Set(msg.conditions)]),
         locked: bool(msg.locked),
+        rideable: bool(msg.rideable),
         character_id: autoLink ?? msg.characterId,
         light: msg.light,
         // Licht von Hand gestellt: brennt nicht mehr ab.
@@ -1598,6 +1651,9 @@ function runAction(
           writeConditionsToSheet(after.characterId, after.conditions);
         syncTokensFromSheet(after.characterId, after.id);
       } else rooms.broadcastEntity(advId, 'token', after);
+      // Träger versteckt oder gezeigt: Ob Spieler erfahren, worauf jemand sitzt, ändert sich mit.
+      if (msg.hidden !== undefined && msg.hidden !== before.hidden)
+        for (const r of ridersOn({ db, advId }, after)) rooms.broadcastEntity(advId, 'token', r);
       const own = endFormAtZero(before.characterId, msg.hp) ? token(msg.id).hp : undefined;
       tokenConcentration(ctx, before, msg, own);
       dropFallenSummons(conditionCtxOf(ctx));
@@ -1605,8 +1661,7 @@ function runAction(
     }
     case 'token.move': {
       const t = token(msg.id);
-      const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
-      if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
+      if (!isGm && (!mayMove(t) || t.sceneId !== adv.activeSceneId)) deny();
       const sc = scene(t.sceneId);
       const to = { x: msg.x, y: msg.y };
       const waypoints = msg.drag ? [] : (msg.path ?? []);
@@ -1619,27 +1674,37 @@ function runAction(
         if (pathCrossesWall([{ x: t.x, y: t.y }, ...waypoints, to], blockers, heightOf(t))) {
           // Unbekannte Wand (im Dunkeln nicht übertragen): Figur beim Spieler zurücksetzen.
           rooms.sendEntity(conn, 'token', t);
+          resendRiders(carry, conn, t);
           throw new ActionError('blockedByWall');
         }
       }
       // Im Kampf: Strecke der Figur am Zug zählen; Spieler höchstens bis zur Bewegungsrate.
       const mctx = { db, rooms, advId, combat: adv.combat, isGm };
-      const plan = planMove(mctx, t, sc, to, msg.drag ?? false, waypoints);
+      // Von der tragenden Figur heruntergezogen: abgestiegen, im eigenen Zug mit Kosten.
+      const seat = carrierFor(carry, t);
+      const leaves = !!seat && !msg.drag && !onCarrier(seat, to, sc.gridSize);
+      const walk = planMove(mctx, t, sc, to, msg.drag ?? false, waypoints);
+      const cost = leaves ? (planMount(mctx, t)?.dist ?? 0) : 0;
+      const plan = walk && { ...walk, dist: walk.dist + cost };
       const left = plan ? overLimit(mctx, plan) : null;
       if (plan && left !== null) {
         // Zurück an den Start dieser Bewegung (Zwischenstände wurden schon verteilt).
         cancelDrag(advId, t.id);
         update(db, 'tokens', msg.id, plan.start);
         rooms.broadcastEntity(advId, 'token', { ...t, ...plan.start });
+        carryAlong(carry, t, plan.start, sc);
+        resendRiders(carry, conn, t);
         if (plan.combatant.surprised)
           throw new ActionError('surprised', { name: plan.combatant.name });
         throw new ActionError('movementExceeded', { left });
       }
       update(db, 'tokens', msg.id, to);
-      const moved = { ...t, ...to };
+      if (leaves) leaveCarrier(carry, t);
+      const moved = { ...token(t.id) };
       const points = dedupePath([plan?.start ?? { x: t.x, y: t.y }, ...waypoints, to]);
       if (!msg.drag && points.length > 1) rooms.broadcastTokenPath(advId, moved, points, false);
       rooms.broadcastEntity(advId, 'token', moved);
+      carryAlong(carry, t, to, sc);
       // Gepackte Figuren ziehen mit (im Kampf).
       const dragged = adv.combat.active ? dragGrappled(ctx, adv.combat, t, to, sc) : adv.combat;
       const counted = plan && countMove(dragged, plan);
@@ -1649,24 +1714,26 @@ function runAction(
           dist: counted ? plan.dist : 0,
           turn: adv.combat.active ? combatTurnKey(adv.combat) : null,
           combatantId: counted ? plan.combatant.id : null,
+          ...(plan?.ride ? { ride: true } : {}),
+          ...(leaves ? { carrier: seat.id } : {}),
         });
       // Erst die Strecke speichern: Fallen ändern den Kampfstand (Zustand mit Dauer).
       const nextCombat = counted ?? dragged;
       if (nextCombat && nextCombat !== adv.combat) commitCombat(nextCombat);
-      if (!msg.drag) enterRegions(ctx, sc, moved, [origin, ...waypoints, to]);
+      // Wer sitzen bleibt, berührt den Boden nicht.
+      if (!msg.drag && (!seat || leaves)) enterRegions(ctx, sc, moved, [origin, ...waypoints, to]);
       if (!plan || !counted) return;
       // Rückzug: keine Gelegenheitsangriffe bis Zugende.
       if (plan.combatant.disengage) return;
       // Jede Teilstrecke für sich: wer die Reichweite verlässt, provoziert (auch bei Rückkehr).
       for (let i = 1; i < points.length; i++)
         for (const foe of opportunityThreats(mctx, sc, t, points[i - 1]!, points[i]!))
-          addMessage(ctx, opportunityMessage(mctx, foe, moved), true);
+          if (foe.id !== seat?.id) addMessage(ctx, opportunityMessage(mctx, foe, moved), true);
       return;
     }
     case 'token.elevate': {
       const t = token(msg.id);
-      const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
-      if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
+      if (!isGm && (!mayMove(t) || t.sceneId !== adv.activeSceneId)) deny();
       if (msg.elevation === heightOf(t)) return;
       const sc = scene(t.sceneId);
       // Im Kampf kosten Steigen und Sinken Bewegung wie eine waagerechte Strecke.
@@ -1677,9 +1744,10 @@ function runAction(
       update(db, 'tokens', t.id, { elevation: msg.elevation });
       const after = token(t.id);
       rooms.broadcastEntity(advId, 'token', after);
+      liftAlong(carry, after, heightOf(after) - heightOf(t));
       const counted = plan && countMove(adv.combat, plan);
       if (counted) commitCombat(counted);
-      if (isAirborne(t) && !isAirborne(after)) {
+      if (isAirborne(t) && !isAirborne(after) && !carrierFor(carry, after)) {
         landOnRegions(regionTriggers(ctx, sc), sc, after);
         fallThrough(passageCtx(ctx, sc), sc, t.id);
       }
@@ -1689,6 +1757,30 @@ function runAction(
       const to = { x: t.x, y: t.y, elevation: msg.elevation };
       for (const foe of opportunityThreats(mctx, sc, t, t, to))
         addMessage(ctx, opportunityMessage(mctx, foe, after), true);
+      return;
+    }
+    case 'token.mount': {
+      const ride = planRide(carry, msg, playerId, scene, adv.activeSceneId);
+      const { scene: sc } = ride;
+      const mctx = { db, rooms, advId, combat: adv.combat, isGm };
+      // Auf- und Absteigen kostet im eigenen Zug die halbe Bewegungsrate.
+      let combat = adv.combat;
+      for (const r of ride.riders) {
+        const plan = planMount({ ...mctx, combat }, r);
+        const left = plan ? overLimit(mctx, plan) : null;
+        if (left !== null) throw new ActionError('movementExceeded', { left });
+        combat = (plan && countMove(combat, plan)) ?? combat;
+      }
+      if (combat !== adv.combat) commitCombat(combat);
+      for (const r of ride.riders) {
+        if (ride.carrier) {
+          mount(carry, sc, ride.carrier, r);
+          continue;
+        }
+        const t = dismount(carry, sc, r);
+        if (!isAirborne(t)) landOnRegions(regionTriggers(ctx, sc), sc, t);
+        fallThrough(passageCtx(ctx, sc), sc, t.id);
+      }
       return;
     }
     case 'token.moveMany':
@@ -1710,8 +1802,7 @@ function runAction(
     }
     case 'token.undoMove': {
       const t = token(msg.id);
-      const mayMove = t.ownerPlayerId === playerId && !t.hidden && !t.locked;
-      if (!isGm && (!mayMove || t.sceneId !== adv.activeSceneId)) deny();
+      if (!isGm && (!mayMove(t) || t.sceneId !== adv.activeSceneId)) deny();
       const rec = lastMove(advId, t);
       const turn = adv.combat.active ? combatTurnKey(adv.combat) : null;
       // Spieler: nur im selben Zug (bzw. außerhalb des Kampfs); SL immer.
@@ -1723,12 +1814,20 @@ function runAction(
       popMove(advId, t.id);
       cancelDrag(advId, t.id);
       const home = { ...t, ...back.at(-1)! };
-      update(db, 'tokens', t.id, { x: home.x, y: home.y });
+      // Mit der Bewegung abgestiegen: wieder aufsitzen, wenn der Träger noch darunter steht.
+      // Sonst bleibt nur sitzen, wer auch an der alten Stelle auf seinem Träger steht.
+      const seatId = rec.carrier ?? t.carrier;
+      delete home.carrier;
+      const seat = seatId ? getOne(db, 'tokens', toToken, seatId, advId) : null;
+      const fits = seat && mountable(home, seat, ridersOn(carry, home));
+      if (fits && onCarrier(seat, home, sc.gridSize)) home.carrier = seat.id;
+      update(db, 'tokens', t.id, { x: home.x, y: home.y, carrier: home.carrier ?? null });
       rooms.broadcastTokenPath(advId, home, back, true);
       rooms.broadcastEntity(advId, 'token', home);
+      carryAlong(carry, t, home, sc);
       // Im selben Zug gezählte Strecke zurückgeben.
       if (rec.dist > 0 && rec.combatantId && rec.turn === turn)
-        saveCombat(db, rooms, advId, refundMove(adv.combat, rec.combatantId, rec.dist));
+        saveCombat(db, rooms, advId, refundMove(adv.combat, rec.combatantId, rec.dist, rec.ride));
       return;
     }
     case 'token.hpDelta': {
@@ -1925,6 +2024,9 @@ function runAction(
     }
     case 'folder.rename':
       renameFolder({ db, rooms, advId }, msg);
+      return;
+    case 'folder.place':
+      placeEntry({ db, rooms, advId }, msg);
       return;
 
     case 'character.create': {

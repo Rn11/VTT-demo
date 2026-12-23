@@ -197,7 +197,8 @@ export function freeSpot(
 /**
  * Ankunft in einer Region: Mitte oder, wenn dort schon jemand steht, das nächste freie Feld
  * innerhalb der Region (sonst stünde eine ganze Gruppe aufeinander). `reachable` schließt Plätze
- * hinter Wänden oder außerhalb der Karte aus. Alles voll = Mitte.
+ * hinter Wänden oder außerhalb der Karte aus. Ist die Region voll (schmale Treppe), geht es auf
+ * das nächste freie Feld daneben, das `beside` erlaubt; ohne ein solches in die Mitte.
  */
 export function arrivalSpot(
   r: Pick<Region, 'points'>,
@@ -205,10 +206,12 @@ export function arrivalSpot(
   size: number,
   others: readonly (Point & { size: number })[],
   reachable: (from: Point, to: Point) => boolean = () => true,
+  beside: (p: Point) => boolean = () => false,
 ): Point {
   const center = regionCenter(r);
-  const allowed = (p: Point) => inRegion(r, p.x, p.y) && reachable(center, p);
-  return freeSpot(center, gridSize, size, others, allowed) ?? center;
+  const spot = (allowed: (p: Point) => boolean) =>
+    freeSpot(center, gridSize, size, others, (p) => allowed(p) && reachable(center, p));
+  return spot((p) => inRegion(r, p.x, p.y)) ?? spot(beside) ?? center;
 }
 
 /** Höchstzahl Abtastschritte je Teilstrecke (begrenzt die Arbeit bei riesigen Wegen). */

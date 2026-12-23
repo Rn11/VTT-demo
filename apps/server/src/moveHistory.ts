@@ -15,6 +15,10 @@ export interface MoveRecord {
   /** Zug (Runde:Teilnehmer) beim Bewegen; null = außerhalb des Kampfs. */
   turn: string | null;
   combatantId: string | null;
+  /** Gezählt als Strecke auf dem Reittier (`rode`). */
+  ride?: boolean;
+  /** Dabei abgestiegen von dieser Figur. */
+  carrier?: string;
 }
 
 /** So viele Schritte lassen sich je Figur zurücknehmen. */
@@ -56,12 +60,18 @@ export function forgetMoves(advId: string, tokenId: string): void {
 }
 
 /** Zurückgenommene Strecke wieder gutschreiben. */
-export function refundMove(combat: Combat, combatantId: string, dist: number): Combat {
+export function refundMove(
+  combat: Combat,
+  combatantId: string,
+  dist: number,
+  ride = false,
+): Combat {
+  const key = ride ? 'rode' : 'moved';
   return {
     ...combat,
     combatants: combat.combatants.map((c) =>
       c.id === combatantId
-        ? { ...c, moved: Math.max(0, Math.round(((c.moved ?? 0) - dist) * 10) / 10) }
+        ? { ...c, [key]: Math.max(0, Math.round(((c[key] ?? 0) - dist) * 10) / 10) }
         : c,
     ),
   };

@@ -22,12 +22,31 @@ const draft = (p: Partial<AreaDraft>): AreaDraft => ({
 });
 
 describe('Zauberfläche setzen', () => {
-  it('Kreis und Würfel: ein Klick, Würfel rastet auf ganze Felder ein', () => {
+  it('Kreis und Ring: ein Klick, der Ring rastet ein; Würfel wirkt beim Loslassen', () => {
     const placer = new AreaPlacer();
     expect(placer.down({ x: 113, y: 88 }, draft({}), grid)).toEqual({ at: { x: 113, y: 88 } });
-    expect(placer.down({ x: 113, y: 88 }, draft({ shape: 'cube' }), grid)).toEqual({
+    expect(placer.down({ x: 113, y: 88 }, draft({ shape: 'ring', cells: 2 }), grid)).toEqual({
       at: { x: 100, y: 100 },
     });
+    const cube = draft({ shape: 'cube' });
+    expect(placer.down({ x: 113, y: 88 }, cube, grid)).toBeNull();
+    expect(placer.up(cube, grid)).toEqual({ at: { x: 100, y: 100 } });
+    // Der nächste folgt wieder dem Zeiger.
+    placer.move({ x: 208, y: 190 });
+    expect(placer.preview(cube, grid)).toMatchObject({ x: 200, y: 200 });
+  });
+
+  it('Würfel: Ziehen dreht ihn in 15°-Schritten um seine Mitte', () => {
+    const placer = new AreaPlacer();
+    const cube = draft({ shape: 'cube' });
+    const turned = (x: number, y: number) => {
+      placer.down({ x: 113, y: 88 }, cube, grid);
+      placer.move({ x, y });
+      return placer.up(cube, grid);
+    };
+    expect(turned(213, 192)).toEqual({ at: { x: 100, y: 100 }, angle: 45 });
+    expect(turned(13, 30)).toEqual({ at: { x: 100, y: 100 }, angle: 30 });
+    expect(turned(113, 188)).toEqual({ at: { x: 100, y: 100 } });
   });
 
   it('Linie: vom Anfang in die Richtung ziehen', () => {

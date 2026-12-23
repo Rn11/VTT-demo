@@ -1,7 +1,21 @@
 import { create } from 'zustand';
+import type { RideOptions } from './carry';
 
 export type MapMenuAction =
-  'edit' | 'hide' | 'show' | 'copy' | 'paste' | 'add' | 'remove' | 'conditions' | 'ping' | 'delete';
+  | 'edit'
+  | 'hide'
+  | 'show'
+  | 'mount'
+  | 'putOn'
+  | 'carry'
+  | 'dismount'
+  | 'copy'
+  | 'paste'
+  | 'add'
+  | 'remove'
+  | 'conditions'
+  | 'ping'
+  | 'delete';
 
 export interface MapMenu {
   /** Stelle im Kartenfeld (Bildschirmpixel). */
@@ -15,6 +29,8 @@ export interface MapMenu {
   /** Auswahl vor dem Drücken. */
   before: readonly string[];
   actions: MapMenuAction[];
+  /** Wer auf- oder absteigen kann (carry.ts). */
+  ride: RideOptions;
 }
 
 interface MapMenuState {
@@ -41,12 +57,16 @@ export function menuActions(c: {
   hasConditions: boolean;
   /** Sind alle Figuren, für die das Menü gilt, schon versteckt? */
   allHidden: boolean;
+  ride?: RideOptions;
 }): MapMenuAction[] {
-  const { tokenId, before } = c;
+  const { tokenId, before, ride } = c;
   const actions: MapMenuAction[] = [];
   // Ändern und Löschen nur an der gedrückten Figur, nie an einer Auswahl anderswo.
   const mayEdit = c.isGm && tokenId !== null;
   if (mayEdit) actions.push('edit', c.allHidden ? 'show' : 'hide');
+  if (ride?.mount.length) actions.push(c.isGm ? 'putOn' : 'mount');
+  if (ride?.carryOn) actions.push('carry');
+  if (ride?.dismount.length) actions.push('dismount');
   if (c.isGm && (tokenId || before.length)) actions.push('copy');
   if (c.isGm && c.hasCopied) actions.push('paste');
   if (tokenId && before.length) {

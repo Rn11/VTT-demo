@@ -206,6 +206,14 @@ export function TokenExtras({ token }: { token: Token }) {
           />
           {t('tokenLocked')}
         </label>
+        <label className="check" title={t('tokenRideableHint')}>
+          <input
+            type="checkbox"
+            checked={token.rideable ?? false}
+            onChange={(e) => update({ rideable: e.target.checked })}
+          />
+          {t('tokenRideable')}
+        </label>
       </div>
       <TokenKnowledgeFields token={token} />
       {!token.ownerPlayerId && !token.summon && (

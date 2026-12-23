@@ -1,6 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import {
   AREA_DEFAULT_COLOR,
+  circleOutline,
   placedAreas,
   type Circle,
   type PlacedArea,
@@ -10,6 +11,11 @@ import {
 
 const FILL_ALPHA = 0.13;
 const RIM_ALPHA = 0.7;
+/** Undurchsichtige Flächen (Nebelwolke): Die SL schaut besser hindurch. */
+const OBSCURED_ALPHA = 0.6;
+const OBSCURED_ALPHA_GM = 0.32;
+/** Hitzeseite einer Wand: nur ein Hauch. */
+const HEAT_ALPHA = 0.1;
 /** Verdeckte Flächen (nur SL) blasser. */
 const HIDDEN_ALPHA = 0.5;
 const LABEL_SIZE = 13;
@@ -19,15 +25,35 @@ const LABEL_SHARE = 0.12;
 const POLY_LABEL_SHARE = 0.06;
 
 /** Umriss um den Nullpunkt (Auren folgen ihrer Figur, darum die Lage am Container). */
-function drawArea(g: Graphics, c: Circle, color: string): void {
-  if (c.poly)
-    g.poly(
-      c.poly.map((v, i) => v - (i % 2 ? c.y : c.x)),
-      true,
-    );
+function drawArea(g: Graphics, c: Circle, color: string, alpha = FILL_ALPHA): void {
+  const rim = { color, width: 2, alpha: RIM_ALPHA };
+  if (c.inner) {
+    drawBand(g, c, color, alpha);
+    g.circle(0, 0, c.r).stroke(rim).circle(0, 0, c.inner).stroke(rim);
+    return;
+  }
+  if (c.poly || c.clip) g.poly(aroundCentre(c, c), true);
   else g.circle(0, 0, c.r);
-  g.fill({ color, alpha: FILL_ALPHA }).stroke({ color, width: 2, alpha: RIM_ALPHA });
+  g.fill({ color, alpha }).stroke(rim);
 }
+
+const aroundCentre = (c: Circle, at: { x: number; y: number }): number[] =>
+  circleOutline(c).map((v, i) => v - (i % 2 ? at.y : at.x));
+
+/** Ringfläche ohne Rand: Kreislinie so breit wie der Ring. */
+function drawBand(g: Graphics, c: Circle, color: string, alpha: number): void {
+  const inner = c.inner ?? 0;
+  g.circle(0, 0, (c.r + inner) / 2).stroke({ color, width: c.r - inner, alpha });
+}
+
+/** Hitzeseite blass und ohne Rand neben der Wand (`at` = Mitte der Zeichnung). */
+function drawHeat(g: Graphics, heat: Circle, at: Circle, color: string): void {
+  if (heat.inner !== undefined) drawBand(g, heat, color, HEAT_ALPHA);
+  else g.poly(aroundCentre(heat, at), true).fill({ color, alpha: HEAT_ALPHA });
+}
+
+const shapeKey = (c: Circle): string =>
+  `${c.r}/${c.inner ?? ''}/${c.poly?.join() ?? ''}/${c.clip?.join() ?? ''}`;
 
 /** Bleibende Zauberflächen und Auren unter den Figuren; Auren folgen der gezeichneten Figur. */
 export class AreaLayer {
@@ -42,24 +68,27 @@ export class AreaLayer {
     this.root.addChild(this.shapes, this.preview);
   }
 
-  sync(scene: Scene, tokens: readonly Token[]): void {
+  sync(scene: Scene, tokens: readonly Token[], isGm: boolean): void {
     const placed = placedAreas(scene, tokens);
-    const key = placed
-      .map(({ area: a, circle: c, carrierId }) => {
+    const parts = placed
+      .map(({ area: a, circle: c, heat, carrierId }) => {
         const at = carrierId ?? `${c.x}:${c.y}`;
-        return `${a.id}:${at}:${c.r}:${c.poly?.join() ?? ''}:${a.color}:${a.hidden}:${a.name}`;
+        return `${a.id}:${at}:${c.r}:${shapeKey(c)}:${heat ? shapeKey(heat) : ''}:${a.color}:${a.hidden}:${a.obscures ?? false}:${a.name}`;
       })
       .join('|');
+    const key = parts && `${isGm}|${parts}`;
     if (key === this.key) return;
     this.reset();
     this.key = key;
-    for (const p of placed) this.draw(p);
+    for (const p of placed) this.draw(p, isGm);
   }
 
-  private draw({ area, circle, carrierId }: PlacedArea): void {
+  private draw({ area, circle, heat, carrierId }: PlacedArea, isGm: boolean): void {
     const view = new Container();
     const g = new Graphics();
-    drawArea(g, circle, area.color);
+    if (heat) drawHeat(g, heat, circle, area.color);
+    const dense = isGm ? OBSCURED_ALPHA_GM : OBSCURED_ALPHA;
+    drawArea(g, circle, area.color, area.obscures ? dense : FILL_ALPHA);
     const share = circle.poly ? POLY_LABEL_SHARE : LABEL_SHARE;
     const label = new Text({
       text: area.name,
@@ -88,8 +117,9 @@ export class AreaLayer {
     }
   }
 
-  showPreview(c: Circle, color = AREA_DEFAULT_COLOR): void {
+  showPreview(c: Circle, color = AREA_DEFAULT_COLOR, heat?: Circle | null): void {
     this.preview.clear().position.set(c.x, c.y);
+    if (heat) drawHeat(this.preview, heat, c, color);
     drawArea(this.preview, c, color);
   }
 

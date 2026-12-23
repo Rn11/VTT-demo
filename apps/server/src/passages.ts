@@ -4,12 +4,14 @@ import {
   fallFrom,
   freeSpot,
   rollDice,
+  type Fall,
   type Region,
   type Scene,
   type Token,
 } from '@vtt/shared';
 import { playerSide } from './attack';
 import { setTokenCondition } from './conditions';
+import { carryAlong, ridersOn, setCarrier } from './carry';
 import { moveToFloor } from './floors';
 import { arrivalAt, landOnRegions, obstaclesOn, type TriggerCtx } from './regions';
 import { allScenes, getOne, toToken } from './repo';
@@ -45,17 +47,27 @@ export function takePassage(
 ): void {
   const { target } = way;
   const company = way.group ? companyOf(ctx, scene, mover) : [];
-  for (const id of [mover.id, ...company]) {
+  // Wer auf jemandem sitzt, der selbst geht, kommt mit ihm an.
+  const aboard = new Set(
+    [mover.id, ...company].flatMap((id) => {
+      const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
+      return t ? ridersOn(ctx, t).map((r) => r.id) : [];
+    }),
+  );
+  for (const id of [mover.id, ...company.filter((x) => !aboard.has(x))]) {
     // Eine Falle kann TP, Zustände oder die Figur selbst (Beschwörung) genommen haben.
     const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
     if (!t) continue;
     const at = arrivalAt(ctx, target, t);
+    // Kommt der eigene Träger nicht mit, ist die Figur abgestiegen.
+    setCarrier(ctx, id, null);
     if (target.scene.id !== scene.id) {
       moveToFloor(ctx, t, target.scene, at);
       continue;
     }
     ctx.db.prepare('UPDATE tokens SET x = ?, y = ? WHERE id = ?').run(at.x, at.y, id);
-    ctx.rooms.broadcastEntity(ctx.advId, 'token', { ...t, ...at });
+    ctx.rooms.broadcastEntity(ctx.advId, 'token', { ...t, ...at, carrier: undefined });
+    carryAlong(ctx, t, at, scene);
   }
 }
 
@@ -68,6 +80,19 @@ export function fallThrough(ctx: PassageCtx, scene: Scene, tokenId: string): voi
   if (!t || t.sceneId !== scene.id) return;
   const fall = fallFrom(allScenes(ctx.db, ctx.advId), scene, t);
   if (!fall) return;
+  // Wer auf der Figur sitzt, verliert den Halt und stürzt für sich.
+  const aboard = ridersOn(ctx, t);
+  for (const r of aboard) setCarrier(ctx, r.id, null);
+  plunge(ctx, scene, t, fall);
+  for (const r of aboard) {
+    const now = getOne(ctx.db, 'tokens', toToken, r.id, ctx.advId);
+    if (now) ctx.rooms.broadcastEntity(ctx.advId, 'token', now);
+    fallThrough(ctx, scene, r.id);
+  }
+}
+
+/** Eine Figur stürzt: Protokoll, Schaden, liegend, Landung. */
+function plunge(ctx: PassageCtx, scene: Scene, t: Token, fall: Fall): void {
   const dice = fallDamage(fall.meters);
   const roll = dice ? rollDice(dice, ctx.rng) : null;
   const height = `${fall.height} ${scene.gridUnit}`;

@@ -289,8 +289,10 @@ function migrate(db: Db): void {
   ensureColumn(db, 'scenes', 'grid_offset_x', 'grid_offset_x REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'grid_offset_y', 'grid_offset_y REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'scenes', 'fog', `fog TEXT NOT NULL DEFAULT '{"enabled":false,"shapes":[]}'`);
-  for (const table of ['handouts', 'notes'])
+  for (const table of ['handouts', 'notes', 'scenes', 'characters'])
     ensureColumn(db, table, 'folder', "folder TEXT NOT NULL DEFAULT ''");
+  // NULL = nicht von Hand sortiert (nach Namen).
+  ensureColumn(db, 'characters', 'sort', 'sort INTEGER');
   ensureColumn(db, 'characters', 'quick_rolls', "quick_rolls TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'characters', 'items', "items TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'characters', 'conditions', "conditions TEXT NOT NULL DEFAULT '[]'");
@@ -327,6 +329,13 @@ function migrate(db: Db): void {
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
+  // Reiten, Tragen, Fahrzeuge (carry.ts): Verweis ohne Fremdschlüssel, sonst scheitert das
+  // Wiederherstellen gelöschter Träger; der Auslöser setzt Getragene ab.
+  ensureColumn(db, 'tokens', 'carrier', 'carrier TEXT');
+  ensureColumn(db, 'tokens', 'rideable', 'rideable INTEGER NOT NULL DEFAULT 0');
+  db.exec(`CREATE TRIGGER IF NOT EXISTS tokens_carrier_gone AFTER DELETE ON tokens BEGIN
+    UPDATE tokens SET carrier = NULL WHERE carrier = OLD.id;
+  END`);
   // Schlagworte der Bibliothek (storage.ts).
   ensureColumn(db, 'assets', 'tags', "tags TEXT NOT NULL DEFAULT '[]'");
   // Eigenes Porträt (portrait.ts).

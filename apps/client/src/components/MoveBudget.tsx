@@ -13,14 +13,22 @@ export function MoveBudget({ c }: Props) {
   const budget = useGame(useShallow((s) => moveBudget(s, c)));
   const mayDash = useGame((s) => s.me?.role === 'gm' || isOwn(s, c));
   const { moved, limit, dash } = budget;
-  const over = limit !== null && moved > limit;
-  const label =
-    limit === null
-      ? t('moveUsed', { moved: meters(moved) })
-      : t('moveLeft', { left: meters(Math.max(0, limit - moved)), limit: meters(limit) });
+  const { riding, rode, rideLimit } = budget;
+  const over =
+    (limit !== null && moved > limit) || (riding && rideLimit !== null && rode > rideLimit);
+  const label = (used: number, max: number | null) =>
+    max === null
+      ? t('moveUsed', { moved: meters(used) })
+      : t('moveLeft', { left: meters(Math.max(0, max - used)), limit: meters(max) });
   return (
     <span className={`move-budget${over ? ' over' : ''}`} data-testid="move-budget">
-      <span title={t('moveHint')}>👣 {label}</span>
+      <span title={t('moveHint')}>👣 {label(moved, limit)}</span>
+      {riding && (
+        <span title={t('rideHint')} data-testid="ride-budget">
+          <span aria-hidden>🐎</span> <span className="sr-only">{t('rideHint')}: </span>
+          {label(rode, rideLimit)}
+        </span>
+      )}
       {mayDash && (
         <button
           type="button"

@@ -26,7 +26,7 @@ import {
   calendarForPlayer,
   clearReady,
   combineAdvantage,
-  areaCircle,
+  fixedCircle,
   circleRevealed,
   publicAreas,
   publicDarkZone,
@@ -95,6 +95,8 @@ export interface VisibilityContext {
    * `eyes`: wessen Figuren zählen (`eyesOf`; ohne Angabe die eigenen).
    */
   sight: (playerId: string, eyes?: string) => PlayerSight | null;
+  /** Figur auf der Szene dieses Spielers (wer trägt wen); null = nicht dort. */
+  token: (playerId: string, id: string) => Token | null;
   /** Handout zur Prüfung verknüpfter Kartennotizen (null = unbekannt, Verknüpfung entfällt). */
   handout: (id: string) => Handout | null;
   /** Bogen einer Figur für freigegebene RK und Abwehr (null = nichts verraten). */
@@ -131,6 +133,7 @@ export function visibilityContext(
     handout,
     sheet,
     refs,
+    token: (_playerId, id) => (tokens ??= loadTokens()).find((t) => t.id === id) ?? null,
     sight: (playerId, eyes = playerId) => {
       if (!scene) return null;
       let s = sights.get(eyes);
@@ -173,6 +176,7 @@ export function splitVisibilityContext(
     sheet,
     refs,
     fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
+    token: (playerId, id) => forPlayer(playerId).token(playerId, id),
     sight: (playerId, eyes) => forPlayer(playerId).sight(playerId, eyes),
   };
 }
@@ -205,6 +209,24 @@ export const seesHandout = (
   h.visibility === 'all' ||
   (h.visibility === 'some' && h.playerIds.includes(viewer.playerId));
 
+/** Sieht dieser Spieler die Figur (Nebel, Dunkelheit, verborgen)? Eigene bleiben sichtbar. */
+function seesToken(viewer: PlayerViewer, t: Token, ctx: VisibilityContext): boolean {
+  const eyes = eyesOf(viewer);
+  const sceneId = ctx.sceneOf(viewer.playerId);
+  if (!tokenUnderFogVisible(t, eyes, sceneId, ctx.fogOf(viewer.playerId))) return false;
+  if (seesThrough(t.ownerPlayerId, eyes)) return true;
+  return ctx.sight(viewer.playerId, eyes)?.seesToken(t) !== false;
+}
+
+/** Ungesehene Träger verraten sich nicht über den, den sie tragen. */
+function publicCarrier(viewer: PlayerViewer, t: Token, ctx: VisibilityContext): Token {
+  if (!t.carrier) return t;
+  const carrier = ctx.token(viewer.playerId, t.carrier);
+  if (carrier && seesToken(viewer, carrier, ctx)) return t;
+  const { carrier: _hidden, ...rest } = t;
+  return rest;
+}
+
 export function visibleEntity<K extends EntityKind>(
   viewer: Viewer,
   kind: K,
@@ -232,7 +254,13 @@ export function visibleEntity<K extends EntityKind>(
     case 'scene': {
       // Dass es weitere Stockwerke gibt (Keller!), bleibt SL-Wissen.
       // Ebenso, ob das Licht der (womöglich verdeckten) Spielzeit folgt.
-      const { level: _level, daylight: _daylight, ...sc } = item as EntityMap['scene'];
+      // Der Ordner ebenso (Name kann die Handlung verraten).
+      const {
+        level: _level,
+        daylight: _daylight,
+        folder: _folder,
+        ...sc
+      } = item as EntityMap['scene'];
       if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
       // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.
@@ -254,7 +282,7 @@ export function visibleEntity<K extends EntityKind>(
         (a) =>
           (a.authorId !== 'gm' && seesThrough(a.authorId, eyesOf(viewer))) ||
           !fog ||
-          circleRevealed(fog, areaCircle(a, sc.gridSize), sc.gridSize),
+          circleRevealed(fog, fixedCircle(a, sc), sc.gridSize),
       );
       // Geheimtüren kommen als Wand an, Schlösser gar nicht.
       const walls = playerWalls(sc.walls, sc.doors);
@@ -295,15 +323,12 @@ export function visibleEntity<K extends EntityKind>(
     case 'token': {
       const t = item as EntityMap['token'];
       // Eigene Figuren bleiben sichtbar, fremde nur außerhalb des Nebels und nicht im Dunkeln.
-      const sceneId = ctx.sceneOf(viewer.playerId);
-      if (!tokenUnderFogVisible(t, eyesOf(viewer), sceneId, ctx.fogOf(viewer.playerId)))
-        return null;
+      if (!seesToken(viewer, t, ctx)) return null;
       const own = seesThrough(t.ownerPlayerId, eyesOf(viewer));
-      if (!own && ctx.sight(viewer.playerId, eyesOf(viewer))?.seesToken(t) === false) return null;
       // Lebenspunkte nur für eigene oder freigegebene Figuren.
       // Bogen-Verknüpfung ist SL-Sache (verrät sonst NSC-IDs), fremde Sinne ebenso (Monsterwerte).
       const shown = {
-        ...publicBurn(publicAuras(publicSummon(publicBuffs(t)))),
+        ...publicCarrier(viewer, publicBurn(publicAuras(publicSummon(publicBuffs(t)))), ctx),
         characterId: null,
         ...(own ? {} : NO_SENSES),
       };
@@ -327,8 +352,10 @@ export function visibleEntity<K extends EntityKind>(
     }
     case 'note':
       return null;
-    case 'character':
-      return (item as EntityMap['character']).ownerPlayerId ? item : null;
+    case 'character': {
+      const { folder: _folder, sort: _sort, ...sheet } = item as EntityMap['character'];
+      return sheet.ownerPlayerId ? (sheet as EntityMap[K]) : null;
+    }
     case 'asset':
       return null;
     case 'rollTable':

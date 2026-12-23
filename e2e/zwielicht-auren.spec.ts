@@ -70,6 +70,7 @@ test('Zauberflächen: Netz per Klick setzen, Aura wirkt beim Betreten', async ({
         ability('Mondstrahl'),
         ability('Feuerwand'),
         ability('Geistige Wächter'),
+        ability('Nebelwolke'),
       ],
     },
     upsert('character'),
@@ -148,7 +149,35 @@ test('Zauberflächen: Netz per Klick setzen, Aura wirkt beim Betreten', async ({
   if (process.env['AREA_SHOT'])
     await player.screenshot({ path: `${process.env['AREA_SHOT']}.wand.png` });
 
-  // Aura löst die Feuerwand ab (Konzentration). Beim Setzen hat sich der Bogen geschlossen.
+  // Dieselbe Wand als Ring, Hitze innen: ein Klick auf die Mitte.
+  await openSheet();
+  const fire = player.getByTestId('area-Feuerwand');
+  await fire.getByRole('combobox', { name: /^Art/ }).selectOption('ring');
+  await fire.getByRole('combobox', { name: /^Hitzeseite/ }).selectOption('right');
+  await fire.getByRole('button', { name: 'Auf Karte setzen' }).click();
+  await player.mouse.move(at.x, at.y);
+  await player.mouse.click(at.x, at.y);
+  await expect
+    .poll(async () => (await view(player)).scenes[sceneId!]!.areas![0])
+    .toMatchObject({ shape: 'ring', cells: 2, heat: { side: 'right', cells: 2 }, obscures: true });
+  if (process.env['AREA_SHOT'])
+    await player.screenshot({ path: `${process.env['AREA_SHOT']}.ring.png` });
+
+  // Nebelwolke zwischen Ada und dem Ork: Er verschwindet, bis sie endet.
+  const sees = async () => !!(await view(player)).tokens[orc.id];
+  expect(await sees()).toBe(true);
+  await openSheet();
+  const cloud = player.getByTestId('area-Nebelwolke');
+  await cloud.getByRole('button', { name: 'Auf Karte setzen' }).click();
+  const mid = await toPage(player, 500, 200);
+  await player.mouse.move(mid.x, mid.y);
+  await player.mouse.click(mid.x, mid.y);
+  await expect.poll(() => names('scenes', sceneId!)).toEqual(['Nebelwolke']);
+  await expect.poll(sees).toBe(false);
+  if (process.env['AREA_SHOT'])
+    await player.screenshot({ path: `${process.env['AREA_SHOT']}.nebel.png` });
+
+  // Aura löst die Nebelwolke ab (Konzentration). Beim Setzen hat sich der Bogen geschlossen.
   await player.getByTestId('character').filter({ hasText: 'Ada' }).click();
   await player
     .getByTestId('area-Geistige Wächter')
