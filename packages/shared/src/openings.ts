@@ -49,7 +49,7 @@ export function transferDown(scene: Scene, below: Scene): { scale: number; x: nu
 type Point = { x: number; y: number };
 
 /** Nächster Punkt auf dem Rand des Polygons. */
-function nearestOnEdge(points: readonly number[], p: Point): Point {
+export function nearestOnEdge(points: readonly number[], p: Point): Point {
   const n = points.length / 2;
   let best: Point = { x: points[0]!, y: points[1]! };
   for (let i = 0, j = n - 1; i < n; j = i++) {

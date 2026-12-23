@@ -52,7 +52,7 @@ export interface CheckResult {
   tens?: number;
   /** Stabilitätswurf (CoC, Delta Green): Verlust bei Erfolg/Misserfolg. */
   sanity?: SanityLoss;
-  /** Probe an einer Tür (doors.ts); beim Suchen heißt Erfolg „etwas gefunden“. */
+  /** Probe an Tür, Truhe oder Falle (doors.ts); beim Suchen heißt Erfolg „etwas gefunden“. */
   deed?: DoorDeed;
   targets: CheckTarget[];
 }

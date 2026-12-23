@@ -37,6 +37,8 @@ interface SaveCtx {
   viewer: Viewer;
   /** Kampfstand: Ausweichen gibt Vorteil auf GE-Rettungswürfe. */
   combat?: Combat;
+  /** Die SL löst aus, der Wurf bleibt für Spieler sichtbar (eigene Figur stürzt sofort). */
+  openRoll?: boolean;
 }
 
 export interface CastRequest extends SaveEffect {
@@ -209,7 +211,7 @@ export function rollSaves(
       roll,
       outcome,
       ...(resist ? { legendary: true } : {}),
-      ...(ctx.viewer.role === 'gm' ? { byGm: true } : {}),
+      ...(ctx.viewer.role === 'gm' && !ctx.openRoll ? { byGm: true } : {}),
     };
     rolled.push(done);
     return done;

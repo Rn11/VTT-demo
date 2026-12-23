@@ -50,6 +50,8 @@ function trapRegion(t: LayoutTrap): Region {
     visible: false,
     trap: {
       ...{ ability, dc, damage, damageType, half: true, once: true, armed: true },
+      // Suchen und Entschärfen so schwer wie das Ausweichen.
+      ...{ findDc: dc, disarmDc: dc },
       ...(condition ? { condition } : {}),
       ...(condition && rounds ? { rounds } : {}),
     },

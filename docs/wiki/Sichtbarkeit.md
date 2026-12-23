@@ -103,6 +103,8 @@ Wichtige Folgen:
 - Türen: SG nie; dass eine Tür verschlossen ist und was dagegen hilft (`ways`), erst nach dem ersten Versuch; Geheimtüren als Wandstück
 - Prozentangriffe (`attack.duel`): Angaben zum Auflösen (`pending`), Panzerung sowie Fertigkeitswerte und Verteidigungswurf von
   SL-Figuren fehlen bei Spielern. Bei verdecktem Ziel bleibt nur der Erfolgsgrad des Angreifers.
+- Regionen: verborgene Fallen und Fallgruben gar nicht (`trap.disarm` antwortet wie bei einer unbekannten ID, Suchen ohne Fund wie ohne Falle); gefundene ohne Werte, nur mit `disarm`, solange sie scharf und entschärfbar sind
+- Beute: SG nie; an verschlossener steht nur, was man versuchen kann (`ways`)
 - Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
   (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
   Auch Steigerungshaken und Angebote (Forcieren, Glück) bleiben dabei aus, sonst verrieten sie das Ergebnis.

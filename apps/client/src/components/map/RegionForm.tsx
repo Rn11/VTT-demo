@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
+  DEFAULT_PIT,
   DEFAULT_TRAP,
   HEIGHT_MAX,
   REGION_EFFECTS,
@@ -11,6 +12,7 @@ import {
   heightInUnits,
   type Region,
   type RegionEffect,
+  type RegionPit,
   type RegionTrap,
   type SaveAbility,
   type Scene,
@@ -25,6 +27,7 @@ import { SpellCondition } from '../SheetSpell';
 import { NumField } from '../NumField';
 import { confirmDelete, useAssets } from '../ui';
 import { Icon } from '../Icon';
+import { DcField } from './DcField';
 
 const EFFECT_KEY: Record<RegionEffect, TextKey> = {
   difficult: 'regionDifficult',
@@ -180,10 +183,15 @@ function FallFields({
           type="checkbox"
           data-testid="region-fall"
           checked={fall !== undefined}
-          onChange={(e) => save({ fall: e.target.checked ? defaultFall(scene) : undefined })}
+          onChange={(e) =>
+            save(
+              e.target.checked ? { fall: defaultFall(scene) } : { fall: undefined, pit: undefined },
+            )
+          }
         />
         {t('regionFall')}
       </label>
+      {fall !== undefined && <PitFields region={region} save={save} />}
       {fall !== undefined && (
         <label className="flyout-check">
           {t('regionFallHeight')} ({scene.gridUnit})
@@ -204,6 +212,75 @@ function FallFields({
         </label>
       )}
     </>
+  );
+}
+
+/** Verborgene Fallgrube: Rettungswurf am Rand und SG zum Finden. */
+function PitFields({ region, save }: { region: Region; save: (p: Partial<Region>) => void }) {
+  const { pit } = region;
+  const set = (patch: Partial<RegionPit>) => pit && save({ pit: { ...pit, ...patch } });
+  return (
+    <>
+      <label className="flyout-check" title={t('regionPitHint')}>
+        <input
+          type="checkbox"
+          data-testid="region-pit"
+          checked={pit !== undefined}
+          // Eine Fallgrube beginnt verborgen; sichtbar ist sie offen.
+          onChange={(e) =>
+            save(e.target.checked ? { pit: DEFAULT_PIT, visible: false } : { pit: undefined })
+          }
+        />
+        {t('regionPit')}
+      </label>
+      {pit && (
+        <>
+          <SaveRow ability={pit.ability} dc={pit.dc} onChange={set} />
+          <DcField
+            label={t('doorFindDc')}
+            hint={t('regionFindHint')}
+            value={pit.findDc ?? null}
+            onCommit={(v) => set({ findDc: v ?? undefined })}
+          />
+          {region.visible && <p className="flyout-note">{t('regionPitOpen')}</p>}
+        </>
+      )}
+    </>
+  );
+}
+
+/** Attribut und SG eines Rettungswurfs. */
+function SaveRow(props: {
+  ability: SaveAbility;
+  dc: number;
+  onChange(patch: { ability?: SaveAbility; dc?: number }): void;
+}) {
+  const { ability, dc, onChange } = props;
+  return (
+    <div className="flyout-row">
+      <select
+        aria-label={t('regionTrapSave')}
+        value={ability}
+        onChange={(e) => onChange({ ability: e.target.value as SaveAbility })}
+      >
+        {SAVE_ABILITIES.map((a) => (
+          <option key={a} value={a}>
+            {t(SAVE_ABILITY_KEY[a])}
+          </option>
+        ))}
+      </select>
+      <label className="flyout-check">
+        {t('regionTrapDc')}
+        <NumField
+          className="num-small"
+          aria-label={t('regionTrapDc')}
+          value={dc}
+          min={1}
+          max={40}
+          onCommit={(v) => v !== null && onChange({ dc: v })}
+        />
+      </label>
+    </div>
   );
 }
 
@@ -267,30 +344,7 @@ function TrapFields({ trap, onChange }: { trap: RegionTrap; onChange: (t: Region
   const set = (patch: Partial<RegionTrap>) => onChange({ ...trap, ...patch });
   return (
     <>
-      <div className="flyout-row">
-        <select
-          aria-label={t('regionTrapSave')}
-          value={trap.ability}
-          onChange={(e) => set({ ability: e.target.value as SaveAbility })}
-        >
-          {SAVE_ABILITIES.map((a) => (
-            <option key={a} value={a}>
-              {t(SAVE_ABILITY_KEY[a])}
-            </option>
-          ))}
-        </select>
-        <label className="flyout-check">
-          {t('regionTrapDc')}
-          <NumField
-            className="num-small"
-            aria-label={t('regionTrapDc')}
-            value={trap.dc}
-            min={1}
-            max={40}
-            onCommit={(v) => v !== null && set({ dc: v })}
-          />
-        </label>
-      </div>
+      <SaveRow ability={trap.ability} dc={trap.dc} onChange={set} />
       <div className="flyout-row">
         <input
           key={`dmg:${trap.damage}`}
@@ -350,6 +404,18 @@ function TrapFields({ trap, onChange }: { trap: RegionTrap; onChange: (t: Region
         />
         {t('regionTrapArmed')}
       </label>
+      <DcField
+        label={t('doorFindDc')}
+        hint={t('regionFindHint')}
+        value={trap.findDc ?? null}
+        onCommit={(v) => set({ findDc: v ?? undefined })}
+      />
+      <DcField
+        label={t('regionDisarmDc')}
+        hint={t('regionDisarmHint')}
+        value={trap.disarmDc ?? null}
+        onCommit={(v) => set({ disarmDc: v ?? undefined })}
+      />
     </>
   );
 }

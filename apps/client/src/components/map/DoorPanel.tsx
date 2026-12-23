@@ -1,5 +1,14 @@
-import { deedField, isPercentCheck, type Door, type DoorDeed, type Scene } from '@vtt/shared';
-import { useEffect } from 'react';
+import {
+  blockingWalls,
+  deedField,
+  isPercentCheck,
+  standsAt,
+  type Door,
+  type DoorDeed,
+  type Scene,
+  type Token,
+} from '@vtt/shared';
+import { useEffect, useMemo } from 'react';
 import { t, type TextKey } from '../../i18n';
 import { useDoorTool } from '../../lib/doorTool';
 import { useSpectator } from '../../lib/rights';
@@ -10,13 +19,13 @@ import { RollButtons } from '../RollButtons';
 
 const close = () => useDoorTool.getState().set({ tryId: null });
 
-const wayLabel = (door: Door, way: DoorDeed): TextKey => {
+export const wayLabel = (door: Pick<Door, 'kind'>, way: DoorDeed): TextKey => {
   if (way === 'pick') return 'deedPick';
   return door.kind === 'window' ? 'deedSmash' : 'deedForce';
 };
 
 /** Würfelt der Bogen dieser Figur dafür Prozent (ohne Vorteil/Nachteil)? */
-function usePercent(tokenId: string | null, deed: DoorDeed): boolean {
+export function usePercent(tokenId: string | null, deed: DoorDeed): boolean {
   return useGame((s) => {
     const sheetId = tokenId ? s.tokens[tokenId]?.characterId : null;
     const templateId = sheetId ? s.characters[sheetId]?.templateId : undefined;
@@ -25,7 +34,7 @@ function usePercent(tokenId: string | null, deed: DoorDeed): boolean {
 }
 
 /** Ausgewählte eigene Figur, sonst die erste auf der Szene. */
-function useOwnToken(sceneId: string): string | null {
+export function useOwnToken(sceneId: string): string | null {
   return useGame((s) => {
     const own = (id: string | null) =>
       !!id && s.tokens[id]?.sceneId === sceneId && s.tokens[id].ownerPlayerId === s.me?.playerId;
@@ -87,7 +96,7 @@ export function DoorPanel({ scene }: { scene: Scene }) {
   );
 }
 
-/** Mit der eigenen Figur nach Geheimtüren suchen. */
+/** Mit der eigenen Figur nach Geheimtüren, Fallen und Fallgruben suchen. */
 export function SearchControl({ tokenId }: { tokenId: string }) {
   const percent = usePercent(tokenId, 'search');
   return (
@@ -98,6 +107,36 @@ export function SearchControl({ tokenId }: { tokenId: string }) {
         testId="door-search"
         onRoll={(advantage) =>
           send({ type: 'door.search', tokenId, ...(advantage ? { advantage } : {}) })
+        }
+      />
+    </div>
+  );
+}
+
+/** Gefundene Falle neben der eigenen Figur entschärfen (die nächstbeste in Reichweite). */
+export function DisarmControl({ token }: { token: Token }) {
+  const percent = usePercent(token.id, 'disarm');
+  const scene = useGame((s) => s.scenes[token.sceneId]);
+  const trap = useMemo(() => {
+    if (!scene) return undefined;
+    const walls = blockingWalls(scene.walls, scene.doors);
+    return scene.regions.find((r) => r.disarm && standsAt(r, token, scene.gridSize, walls));
+  }, [scene, token]);
+  if (!scene || !trap) return null;
+  return (
+    <div className="height-control" title={t('deedDisarmHint')}>
+      <RollButtons
+        label={t('deedDisarm')}
+        plain={percent}
+        testId="trap-disarm"
+        onRoll={(advantage) =>
+          send({
+            type: 'trap.disarm',
+            sceneId: scene.id,
+            id: trap.id,
+            tokenId: token.id,
+            ...(advantage ? { advantage } : {}),
+          })
         }
       />
     </div>

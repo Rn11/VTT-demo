@@ -35,13 +35,13 @@ import { castSpell, GM_SERVER, npcTargets, rollSaves } from './save';
 
 export type RegionMessage = Extract<ClientMessage, { type: `region.${string}` }>;
 
-interface RegionCtx {
+export interface RegionCtx {
   db: Db;
   rooms: Rooms;
   advId: string;
 }
 
-function saveRegions(ctx: RegionCtx, s: Scene, regions: Region[]): void {
+export function saveRegions(ctx: RegionCtx, s: Scene, regions: Region[]): void {
   ctx.db.prepare('UPDATE scenes SET regions = ? WHERE id = ?').run(JSON.stringify(regions), s.id);
   ctx.rooms.broadcastEntity(ctx.advId, 'scene', { ...s, regions });
 }
@@ -133,6 +133,13 @@ export function moveOrigin(advId: string, t: Token, to: Point, drag: boolean): P
   return origin;
 }
 
+/** Wird die Figur gerade gezogen und steht noch nicht fest? Bis zum Loslassen wirkt keine Region. */
+export function isDragged(advId: string, t: Token): boolean {
+  const known = origins.get(`${advId}:${t.id}`);
+  if (!known || known.last.x !== t.x || known.last.y !== t.y) return false;
+  return known.origin.x !== t.x || known.origin.y !== t.y;
+}
+
 export interface TriggerCtx extends RegionCtx {
   activeSceneId: string | null;
   combat: Combat;
@@ -191,7 +198,7 @@ const isRecurring = (r: Region): boolean =>
   r.effect === 'trap' && !!r.trap?.everyTurn && !r.trap.once;
 
 /** Scharfe Fallen unter `hit` auslösen; liefert den neuen Stand der Regionen. */
-function springTraps(
+export function springTraps(
   ctx: TriggerCtx,
   scene: Scene,
   start: Token,

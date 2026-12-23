@@ -54,7 +54,7 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `walls.update`   | C→S      | SL     | Wandzug `add` (`top`: Höhe in Feldern), `setTop`, `undo`, `clear`; Tür `addDoor` (`doorKind`: door\|secret\|window, `doorLocked`, `doorSettings`: SG und Fenster), `removeDoor` |
 | `door.toggle`    | C→S      | SL+S   | Tür öffnen/schließen; Spieler nur mit eigener Figur daneben (`doorTooFar`) und unverschlossen (`doorLocked`)                                                                    |
 | `door.try`       | C→S      | S      | verschlossene Tür knacken (`way`: pick) oder aufbrechen (force); eigene Figur daneben, Ergebnis als `check` mit `deed`                                                          |
-| `door.search`    | C→S      | S      | mit eigener Figur Geheimtüren suchen; „nichts gefunden“ sagt nicht, ob es etwas gab                                                                                             |
+| `door.search`    | C→S      | S      | mit eigener Figur Geheimtüren, Fallen und Fallgruben suchen; „nichts gefunden“ sagt nicht, ob es etwas gab                                                                      |
 | `door.update`    | C→S      | SL     | Art (`kind`), Schloss (`locked`), Höhe (`top`), SG (`pickDc`, `forceDc`, `findDc`) oder Fenster (`opens`) ändern; Geheimtüren bekommen Spieler nur als Wandstück                |
 
 ### Spielfiguren
@@ -116,6 +116,8 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `loot.set`                                 | C→S      | SL      | Beute verschieben oder freigeben (`state`: `hidden`/`closed`/`open`)                                                                                     |
 | `loot.remove`                              | C→S      | SL      | Beute löschen                                                                                                                                            |
 | `loot.take`                                | C→S      | SL+S    | aus offener Beute nehmen (`all`/`coins`/`item`), Ziel: eigener Charakter oder `party`; Spieler nur auf ihrer Szene                                       |
+| `chest.try`                                | C→S      | S       | verschlossene Beute knacken (`way`: pick) oder aufbrechen (force); eigene Figur daneben (`thingTooFar`), Ergebnis als `check` mit `deed`                 |
+| `trap.disarm`                              | C→S      | S       | gefundene Falle mit eigener Figur daneben entschärfen; Fehlschlag löst sie aus                                                                           |
 | `item.give`                                | C→S      | SL+S    | Gegenstand (`index`+`name`, `qty`) an `party` oder Charakter; fremder Spieler: Angebot, sonst sofort; Fehler `itemGone`                                  |
 | `item.accept` / `item.decline`             | C→S      | S       | Angebot annehmen (Empfänger) bzw. ablehnen/zurückziehen (Geber); Fehler `offerGone`                                                                      |
 | `offers`                                   | S→C      | –       | offene Angebote, je Spieler nur eigene                                                                                                                   |

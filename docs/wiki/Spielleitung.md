@@ -160,6 +160,7 @@ Loch, Galerie oder Schacht: auf dem oberen Stockwerk eine [Region](#regionen) ze
 - Liegen Öffnungen übereinander, geht es weiter hinab, die Höhen zählen zusammen.
 - Ist die Öffnung für Spieler verborgen, gilt sie als geschlossen: niemand fällt. Nach dem Öffnen fällt, wer sich das nächste Mal darin bewegt.
 - Eine Falle am Grund (Speergrube) löst beim Aufprall aus.
+- **Verborgene Fallgrube** (Haken unter **Figuren stürzen hinein**): Der Boden bricht unter der ersten Figur ein, auch wenn sie nur darüber hinwegzieht. Der Server würfelt sofort die Rettung am Rand: Geschafft, bleibt sie davor stehen, sonst stürzt sie. Ohne Stockwerk darunter liegt sie danach auf dem Grund der Grube. Danach ist die Grube offen und sichtbar; wieder verbergen spannt sie neu. Fliegende und versteckte Figuren lösen sie nicht aus. Spieler finden sie mit **Suchen**, wenn ein SG eingetragen ist.
 - Für Galerien und Fenster im Boden den Schalter ausschalten.
 
 ## Figuren (Tokens)
@@ -475,7 +476,7 @@ Regionen sind Bereiche auf der Karte mit Wirkung.
 Wirkungen:
 
 - **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
-- **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Zustand bei Misserfolg** setzt z. B. vergiftet oder festgesetzt, im Kampf mit Dauer in Runden und auf Wunsch neuer Rettung am Zugende; außerhalb des Kampfs bleibt der Zustand, bis du ihn entfernst. **Auslösen:** einmalig (danach entschärft), bei jedem Betreten, oder wiederkehrend: dann trifft sie im Kampf auch jeden, der zu Beginn seines Zugs darin steht (höchstens einmal je Zug, z. B. Giftgas, Flammen). **Schaden automatisch abziehen:** Der Server zieht den Schaden nach dem Rettungswurf selbst ab (im Protokoll zurücknehmbar). Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
+- **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Zustand bei Misserfolg** setzt z. B. vergiftet oder festgesetzt, im Kampf mit Dauer in Runden und auf Wunsch neuer Rettung am Zugende; außerhalb des Kampfs bleibt der Zustand, bis du ihn entfernst. **Auslösen:** einmalig (danach entschärft), bei jedem Betreten, oder wiederkehrend: dann trifft sie im Kampf auch jeden, der zu Beginn seines Zugs darin steht (höchstens einmal je Zug, z. B. Giftgas, Flammen). **Schaden automatisch abziehen:** Der Server zieht den Schaden nach dem Rettungswurf selbst ab (im Protokoll zurücknehmbar). Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen. **Finden durch Suchen: SG** und **Entschärfen: SG** lassen Spieler die Falle entdecken und mit einer Figur daneben unschädlich machen; ein misslungenes Entschärfen löst sie aus. Leer = geht nur durch dich.
 - **Teleport/Treppe/Übergang:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region oder auf das nächste freie Feld daneben. Das Ziel liegt auf derselben Karte, einem anderen [Stockwerk](#stockwerke) oder in einer anderen Szene (Stadttor → Wald). Der Spieler folgt seiner Figur, die übrigen bleiben, wo sie sind. Mit **Nimmt die ganze Gruppe mit** gehen alle Spielerfiguren dieser Szene mit, sobald eine von ihnen den Bereich betritt; verborgene und gesperrte bleiben zurück, im Kampf geht jede für sich. Für den Rückweg die Ziel-Region ebenso verknüpfen.
 - **Öffnung im Boden:** zeigt das Stockwerk darunter, auf Wunsch stürzen Figuren hinein, siehe [Blick hinab](#blick-hinab).
 - **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
@@ -509,6 +510,8 @@ Truhen, Säcke und Besiegte mit Münzen und Gegenständen, aus denen die Spieler
    **Szene** auf **Als Beute ablegen** klicken; Münzen und Gegenstände kommen aus dem Bogen (Bogen und Figur bleiben).
 2. Name, Symbol, Münzen und Gegenstände eintragen, **Speichern**.
 3. **Für Spieler** bestimmt, was sie sehen: **verborgen** (nichts), **verschlossen** (nur den Behälter), **freigegeben** (Inhalt, sie dürfen nehmen).
+4. Auf Wunsch **Schloss knacken: SG** und **Aufbrechen: SG** eintragen: Dann öffnen Spieler Verschlossenes selbst, mit einer
+   Figur daneben. Den SG sehen sie nicht. Im Kampf kostet jeder Versuch die Aktion.
 
 Werte aus dem Bogen (Waffe, Rüstung, Magie, Zauber) bleiben an der Beute und landen beim Finder.
 

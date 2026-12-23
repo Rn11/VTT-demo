@@ -10,6 +10,7 @@ import {
 } from './party';
 import { sheetCount } from './rewards';
 import { itemStats, statsField } from './sheet-item';
+import { DOOR_WAYS, doorDcSchema, type DoorWay } from './walls';
 
 /**
  * Beute auf der Karte (Owlbear „Loot!“): Truhe, Sack oder besiegter NSC mit Münzen und
@@ -41,6 +42,11 @@ export interface LootPile {
   items: PartyItem[];
   /** Zählt bei jeder Inhaltsänderung hoch: veraltete Bearbeitung der SL fällt auf. */
   rev: number;
+  /** SG, um Verschlossenes zu knacken bzw. aufzubrechen (nur SL; fehlt = geht nicht). */
+  pickDc?: number;
+  forceDc?: number;
+  /** Nur für Spieler: was sie an der verschlossenen Beute versuchen können. */
+  ways?: DoorWay[];
 }
 
 const COORD_MAX = 100_000;
@@ -59,6 +65,8 @@ export const lootSchema = z.object({
   items: z.array(partyItemSchema).max(LOOT_ITEMS_MAX),
   /** Stand, auf dem die Bearbeitung beruht (nur bei vorhandener Beute). */
   rev: z.number().int().min(0).optional(),
+  pickDc: doorDcSchema.optional(),
+  forceDc: doorDcSchema.optional(),
 });
 export type LootInput = z.infer<typeof lootSchema>;
 
@@ -75,6 +83,15 @@ export const lootMessages = [
     state: z.enum(LOOT_STATES).optional(),
   }),
   z.object({ type: z.literal('loot.remove'), sceneId: id, id }),
+  /** Verschlossenes mit einer eigenen Figur daneben knacken oder aufbrechen (nur Spieler). */
+  z.object({
+    type: z.literal('chest.try'),
+    sceneId: id,
+    id,
+    way: z.enum(DOOR_WAYS),
+    tokenId: id.optional(),
+    advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
+  }),
   /** Aus offener Beute nehmen: in einen Bogen (Spieler nur eigene) oder zur Gruppe (`party`). */
   z.object({
     type: z.literal('loot.take'),
@@ -128,9 +145,23 @@ export function lootFromSheet(
 export const lootIsEmpty = (p: Pick<LootPile, 'coins' | 'items'>): boolean =>
   p.coins === 0 && p.items.length === 0;
 
-/** Beute für Spieler: verborgene fehlt, verschlossene kommt ohne Inhalt. */
+/** Was sich an verschlossener Beute per Wurf versuchen lässt. */
+export function lootWays(p: LootPile): DoorWay[] {
+  if (p.state !== 'closed') return [];
+  return [
+    ...(p.pickDc === undefined ? [] : (['pick'] as const)),
+    ...(p.forceDc === undefined ? [] : (['force'] as const)),
+  ];
+}
+
+/** Beute für Spieler: verborgene fehlt, verschlossene kommt ohne Inhalt, der SG nie. */
 export function playerLoot(piles: readonly LootPile[]): LootPile[] {
   return piles
     .filter((p) => p.state !== 'hidden')
-    .map((p) => (p.state === 'closed' ? { ...p, coins: 0, items: [], rev: 0 } : p));
+    .map((pile) => {
+      const { pickDc: _pick, forceDc: _force, ways: _ways, ...p } = pile;
+      if (p.state !== 'closed') return p;
+      const ways = lootWays(pile);
+      return { ...p, coins: 0, items: [], rev: 0, ...(ways.length ? { ways } : {}) };
+    });
 }
