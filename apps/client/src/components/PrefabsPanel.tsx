@@ -4,6 +4,8 @@ import { send } from '../lib/socket';
 import { useGame, type PrefabDraft } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Icon } from './Icon';
+import { PrefabLibrary } from './PrefabLibrary';
+import { prefabSummary } from './prefabSummary';
 import { Section, confirmDelete } from './ui';
 
 const PARTS = [
@@ -12,6 +14,10 @@ const PARTS = [
   { key: 'regionIds', label: 'prefabRegions' },
   { key: 'propIds', label: 'prefabProps' },
   { key: 'lightIds', label: 'prefabLights' },
+  { key: 'walls', label: 'prefabWalls' },
+  { key: 'doorIds', label: 'prefabDoors' },
+  { key: 'pinIds', label: 'prefabPins' },
+  { key: 'lootIds', label: 'prefabLoot' },
 ] as const satisfies readonly { key: keyof PrefabDraft; label: TextKey }[];
 type PartKey = (typeof PARTS)[number]['key'];
 
@@ -30,7 +36,8 @@ function DraftForm({ draft }: { draft: PrefabDraft }) {
     input.current?.scrollIntoView({ block: 'nearest' });
     input.current?.select();
   }, []);
-  const ids = (key: PartKey): string[] => (off.includes(key) ? [] : draft[key]);
+  const ids = <K extends PartKey>(key: K): PrefabDraft[K] | [] =>
+    off.includes(key) ? [] : draft[key];
   const present = PARTS.filter(({ key }) => draft[key].length > 0);
   if (present.length === 0)
     return (
@@ -53,6 +60,10 @@ function DraftForm({ draft }: { draft: PrefabDraft }) {
       regionIds: ids('regionIds'),
       propIds: ids('propIds'),
       lightIds: ids('lightIds'),
+      walls: ids('walls'),
+      doorIds: ids('doorIds'),
+      pinIds: ids('pinIds'),
+      lootIds: ids('lootIds'),
     });
     if (sent) setDraft(null);
   };
@@ -99,13 +110,6 @@ function DraftForm({ draft }: { draft: PrefabDraft }) {
 function PrefabRow({ prefab }: { prefab: Prefab }) {
   const placing = useGame((s) => s.prefabPlaceId === prefab.id);
   const { placePrefab, setMapTool } = useGame.getState();
-  const parts = [
-    prefab.tokens && t('prefabTokens', { n: prefab.tokens }),
-    prefab.drawings && t('prefabDrawings', { n: prefab.drawings }),
-    prefab.regions && t('prefabRegions', { n: prefab.regions }),
-    prefab.props && t('prefabProps', { n: prefab.props }),
-    prefab.lights && t('prefabLights', { n: prefab.lights }),
-  ].filter(Boolean);
   return (
     <li className="encounter" data-testid="prefab">
       <div className="row">
@@ -145,7 +149,7 @@ function PrefabRow({ prefab }: { prefab: Prefab }) {
           <Icon name="trash" />
         </button>
       </div>
-      <span className="muted small">{parts.join(' · ')}</span>
+      <span className="muted small">{prefabSummary(prefab)}</span>
     </li>
   );
 }
@@ -181,6 +185,7 @@ export function PrefabsPanel() {
           <PrefabRow key={p.id} prefab={p} />
         ))}
       </ul>
+      <PrefabLibrary />
     </Section>
   );
 }

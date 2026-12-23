@@ -5,7 +5,9 @@ import {
   drawingBounds,
   prefabAnchor,
   prefabToken,
+  snapTurn,
   tokenBounds,
+  turnPoint,
   unionBounds,
 } from '../src';
 
@@ -53,6 +55,14 @@ describe('Bausteine', () => {
     expect(prefabToken({ ownerPlayerId: 'p1' }, null)).toBe(false);
     expect(prefabToken(npc, { ownerPlayerId: 'p1' })).toBe(false);
     expect(prefabToken(npc, { ownerPlayerId: null, companionOf: 'c1' })).toBe(false);
+  });
+
+  it('dreht in Schritten, die zum Raster passen', () => {
+    expect(snapTurn(100, 'square')).toBe(90);
+    expect(snapTurn(100, 'hex')).toBe(120);
+    expect(snapTurn(350, 'square')).toBe(0);
+    expect(turnPoint({ x: 2, y: 1 }, 90)).toEqual({ x: -1, y: 2 });
+    expect(turnPoint({ x: 2, y: 1 }, 180)).toEqual({ x: -2, y: -1 });
   });
 
   it('begrenzt Namen und Anzahl im Protokoll', () => {

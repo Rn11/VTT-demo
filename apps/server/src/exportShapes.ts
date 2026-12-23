@@ -6,8 +6,11 @@ import {
   percentAttackSchema,
   CONDITIONS,
   damageTypeSchema,
+  DOOR_KINDS,
+  doorDcSchema,
   DRAWING_KINDS,
   DRAWING_MAX_POINTS,
+  FOG_ALL,
   HEIGHT_MAX,
   HEIGHT_MIN,
   LIGHT_MAX,
@@ -19,10 +22,11 @@ import {
   STANCES,
   tokenBurnSchema,
   knowledgePatch,
+  wallTopSchema,
 } from '@vtt/shared';
 
 /*
- * Figur, Bogen, Zeichnung und Region, wie sie im Export (exporter.ts) und in Bausteinen
+ * Figur, Bogen, Zeichnung, Region, Wand und Tür, wie sie im Export (exporter.ts) und in Bausteinen
  * (prefabData.ts) stehen: ohne Spieler, Szene und laufende Zauber.
  */
 
@@ -102,3 +106,31 @@ export const exportCharacter = z.object({
 export const exportRegion = regionSchema
   .extend({ id: idS })
   .refine((r) => !r.trap?.damage || validDice(r.trap.damage));
+
+const wallCoord = z.number().min(-FOG_ALL).max(FOG_ALL);
+export const exportWall = z.tuple([
+  wallCoord,
+  wallCoord,
+  wallCoord,
+  wallCoord,
+  wallTopSchema.optional(),
+]);
+
+export const exportDoor = z.object({
+  id: z.string().max(64).optional(),
+  x1: wallCoord,
+  y1: wallCoord,
+  x2: wallCoord,
+  y2: wallCoord,
+  open: z.boolean(),
+  kind: z.enum(DOOR_KINDS).optional(),
+  locked: z.boolean().optional(),
+  pickDc: doorDcSchema.optional(),
+  forceDc: doorDcSchema.optional(),
+  findDc: doorDcSchema.optional(),
+  known: z.boolean().optional(),
+  opens: z.boolean().optional(),
+  broken: z.boolean().optional(),
+  relock: z.boolean().optional(),
+  top: wallTopSchema.optional(),
+});
