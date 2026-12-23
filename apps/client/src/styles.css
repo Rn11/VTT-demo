@@ -5034,7 +5034,7 @@ button {
   min-height: 1.4em;
   margin: 0;
 }
-.safety-pause {
+label.check.safety-pause {
   white-space: normal;
 }
 .boundary-title,
