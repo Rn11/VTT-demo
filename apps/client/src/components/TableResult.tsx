@@ -20,8 +20,9 @@ export function TableResult({ table, onReroll }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const shownId = result?.resultId;
   // Lange Tabellen (vor allem am Handy): Das Ergebnis läge sonst unter dem Bildrand.
+  const showBox = () => box.current?.scrollIntoView({ block: 'nearest' });
   useEffect(() => {
-    if (shownId) box.current?.scrollIntoView({ block: 'nearest' });
+    if (shownId) showBox();
   }, [shownId]);
   if (!result) return null;
   const { hidden, resultId } = result;
@@ -39,7 +40,12 @@ export function TableResult({ table, onReroll }: Props) {
       <span className="muted">{t('tableResultTitle')}</span>
       <strong className="table-result-text">{result.text}</strong>
       {result.image && (
-        <img className="table-result-image" src={assetUrl(result.image)} alt={result.text} />
+        <img
+          className="table-result-image"
+          src={assetUrl(result.image)}
+          alt={result.text}
+          onLoad={showBox}
+        />
       )}
       {result.steps.length > 0 && (
         <span className="muted small">{result.steps.map(stepText).join(' · ')}</span>

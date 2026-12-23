@@ -117,7 +117,8 @@ export class MonsterPicker {
     const fresh = (from: readonly Candidate[]) => from.filter((c) => !this.used.has(c.entry.id));
     const found =
       this.search(fresh(first), need) ??
-      this.search(fresh(this.pool), need) ??
+      // Beim Endgegner geht die Art des Verlieses vor.
+      (need.boss ? null : this.search(fresh(this.pool), need)) ??
       this.search(first, need) ??
       this.search(this.pool, need) ??
       this.weakest(need);

@@ -140,7 +140,7 @@ describe('Zufallsverlies', () => {
     for (const size of [3, 4])
       for (const seed of SEEDS) {
         const ids = dungeon({ seed, size }).spots.flatMap((s) =>
-          s.kind === 'encounter' ? s.groups.map((g) => g.entryId) : [],
+          s.kind === 'encounter' && !s.boss ? s.groups.map((g) => g.entryId) : [],
         );
         expect(new Set(ids).size, `Samen ${seed}`).toBe(ids.length);
       }

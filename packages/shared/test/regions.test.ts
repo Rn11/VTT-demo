@@ -151,6 +151,13 @@ describe('arrivalSpot', () => {
     expect(p).toEqual({ x: 50, y: 150 });
   });
 
+  it('volle Region: nächstes erlaubtes Feld daneben', () => {
+    const stair = { points: [100, 100, 200, 100, 200, 200, 100, 200] };
+    const taken = [{ x: 150, y: 150, size: 1 }];
+    const p = arrivalSpot(stair, 100, 1, taken, undefined, (q) => q.x > 200);
+    expect(p).toEqual({ x: 250, y: 150 });
+  });
+
   it('beachtet die Größe und bleibt bei voller Region in der Mitte', () => {
     expect(arrivalSpot(room, 100, 1, [{ x: 150, y: 150, size: 3 }])).toEqual({ x: 150, y: 150 });
   });

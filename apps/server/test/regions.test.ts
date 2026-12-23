@@ -142,12 +142,12 @@ describe('Regionen', () => {
 
   it('Teleport setzt die Figur in die Ziel-Region', async () => {
     const { a, ada, save, move } = await setup();
-    const exit = await save({ name: 'Ausgang' }, rect(1000, 1000, 1100, 1100));
+    const exit = await save({ name: 'Ausgang' }, rect(700, 800, 800, 900));
     await save({ name: 'Treppe', effect: 'teleport', targetId: exit.id }, rect(300, 0, 400, 200));
     const since = a.messages.length;
     await move(a, ada, 350);
     const toks = (await a.settle(since, 300)).map(tokOf).filter(Boolean);
-    expect(toks.at(-1)).toMatchObject({ x: 1050, y: 1050 });
+    expect(toks.at(-1)).toMatchObject({ x: 750, y: 850 });
   });
 
   it('Übergang führt in eine andere Szene: Spieler folgt, Platz daneben, Ziel bleibt geheim', async () => {
