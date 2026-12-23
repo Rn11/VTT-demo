@@ -480,6 +480,7 @@ export const toAssetRow = (r: Row): AssetRow => ({
   thumb: strOrNull(r.thumb),
   width: numOrNull(r.width),
   height: numOrNull(r.height),
+  tags: parseJson<string[]>(r.tags, []),
 });
 
 export const toAsset = (a: AssetRow): Asset => ({
@@ -489,6 +490,7 @@ export const toAsset = (a: AssetRow): Asset => ({
   mime: a.mime,
   width: a.width,
   height: a.height,
+  tags: a.tags,
 });
 
 export const toMessage = (r: Row): Message => ({

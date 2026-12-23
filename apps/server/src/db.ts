@@ -325,6 +325,8 @@ function migrate(db: Db): void {
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
+  // Schlagworte der Bibliothek (storage.ts).
+  ensureColumn(db, 'assets', 'tags', "tags TEXT NOT NULL DEFAULT '[]'");
   // Eigenes Porträt (portrait.ts).
   ensureColumn(db, 'characters', 'portrait', 'portrait TEXT');
   // Angenommene Gestalt samt eigenem Bogen, eigenes Aussehen der Figur (forms.ts).

@@ -422,6 +422,8 @@ export interface Asset {
   mime: string;
   width: number | null;
   height: number | null;
+  /** Schlagworte der SL. */
+  tags: string[];
 }
 
 /** Eintrag der Bild-/Ton-Bibliothek: Datei aus einem anderen Abenteuer derselben Spielleitung. */

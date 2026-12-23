@@ -271,6 +271,16 @@ function liveImage(db: Db, row: Row, now: Row | undefined): Row {
   return worn ? { ...row, asset_id: portrait } : row;
 }
 
+/** Ein inzwischen gelöschtes Kartenbild kommt nicht zurück; dann bleibt die jetzige Karte. */
+function liveMap(db: Db, sceneId: string, old: Row): Row {
+  const id = old.map_asset_id;
+  if (!id || db.prepare('SELECT 1 FROM assets WHERE id = ?').get(String(id))) return old;
+  const now = db
+    .prepare('SELECT map_asset_id, map_width, map_height FROM scenes WHERE id = ?')
+    .get(sceneId) as Row;
+  return { ...old, ...now };
+}
+
 /** Zeile zurückschreiben (Spaltennamen stammen aus der Datenbank selbst). */
 function writeRow(db: Db, table: Table, id: string, old: Row | null, ownsLight = false): void {
   if (!old) {
@@ -344,7 +354,8 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
   try {
     if (entry.scene) {
       const set = SCENE_COLUMNS.map((c) => `"${c}" = ?`).join(', ');
-      const values = SCENE_COLUMNS.map((c) => entry.scene![c] as string | number | null);
+      const scene = liveMap(db, entry.sceneId, entry.scene);
+      const values = SCENE_COLUMNS.map((c) => scene[c] as string | number | null);
       db.prepare(`UPDATE scenes SET ${set} WHERE id = ?`).run(...values, entry.sceneId);
       // Inzwischen gelöschte Titel, Handouts und Bilder nicht zurückholen.
       cleanSceneMood(db, advId, entry.sceneId);

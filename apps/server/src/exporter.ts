@@ -76,6 +76,8 @@ import {
   remapSoundboard,
   soundboardSchema,
   knowledgePatch,
+  cleanTags,
+  TAGS_MAX,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -162,6 +164,8 @@ const exportSchema = z.object({
         animation: z.string().max(200).optional(),
         /** Seite 1 einer PDF als Bild. */
         cover: z.string().max(200).optional(),
+        /** Schlagworte (ältere Exporte ohne). */
+        tags: z.array(z.string()).max(TAGS_MAX).transform(cleanTags).optional(),
       }),
     )
     .max(5000),
@@ -455,6 +459,7 @@ export function exportAdventure(
       file: name,
       animation,
       ...(cover && { cover: `files/${path.basename(cover)}` }),
+      ...(a.tags.length > 0 && { tags: a.tags }),
     });
   }
 
@@ -618,6 +623,7 @@ async function writeImport(
         name: a.name,
         still: Buffer.from(buf),
         animation: data && format ? { format, data } : null,
+        ...(a.tags && { tags: a.tags }),
       });
       remember(a.id, row.id);
       assetRows.push(row);
@@ -632,6 +638,7 @@ async function writeImport(
         name: a.name,
         data,
         cover: Buffer.from(cover),
+        ...(a.tags && { tags: a.tags }),
       });
       remember(a.id, row.id);
       assetRows.push(row);
@@ -653,6 +660,7 @@ async function writeImport(
         thumb: null,
         width: null,
         height: null,
+        tags: a.tags ?? [],
       });
     }
   }
