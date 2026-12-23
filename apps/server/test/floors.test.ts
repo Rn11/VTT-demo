@@ -173,7 +173,8 @@ describe('Figuren zwischen Stockwerken', () => {
     const moved = await a.act({ type: 'token.move', id: ada.id, x: 350, y: 100 }, (m) => !!snap(m));
     const s = snap(moved)!;
     expect(s.adventure.activeSceneId).toBe(og.id);
-    expect(s.tokens.find((t) => t.id === ada.id)).toMatchObject({ x: 650, y: 650 });
+    // Mitte 650/650, auf das Feld gerückt (Raster 70).
+    expect(s.tokens.find((t) => t.id === ada.id)).toMatchObject({ x: 665, y: 665 });
     expect(s.tokens.map((t) => t.id)).toContain(ghost.id);
     expect(s.scenes[0]!.level).toBeUndefined();
     // Die eigene Figur verschwindet dabei nie (sonst ginge die Auswahl verloren).
@@ -254,7 +255,7 @@ describe('Figuren zwischen Stockwerken', () => {
     await a.act({ type: 'token.move', id: ada.id, x: 350, y: 100 }, (m) => !!snap(m));
     await g.settle(g.messages.length);
     const back = await g.act({ type: 'history.undo' }, (m) => tokOf(m)?.id === ada.id);
-    expect(tokOf(back)).toMatchObject({ light: 0, sceneId: og.id, x: 650, y: 650 });
+    expect(tokOf(back)).toMatchObject({ light: 0, sceneId: og.id, x: 665, y: 665 });
   });
 
   it('lehnt Szenen außerhalb des Gebäudes ab', async () => {
