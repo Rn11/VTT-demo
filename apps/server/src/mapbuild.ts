@@ -89,16 +89,23 @@ export async function buildScene(
     buffer: await renderLayoutPng(layout),
   });
   const before = input.sceneId
-    ? getOne(db, 'scenes', toScene, input.sceneId, adventureId)?.lights
+    ? getOne(db, 'scenes', toScene, input.sceneId, adventureId)
     : undefined;
+  // Tür am selben Platz behält ihre ID, sonst hinge ihr Hebel ins Leere.
+  const doors = layoutDoors(layout).map((d) => {
+    const known = before?.doors.find(
+      (o) => o.x1 === d.x1 && o.y1 === d.y1 && o.x2 === d.x2 && o.y2 === d.y2,
+    );
+    return known ? { ...d, id: known.id } : d;
+  });
   const cols = {
-    lights: JSON.stringify(mergeLights(layout, before ?? [])),
+    lights: JSON.stringify(mergeLights(layout, before?.lights ?? [])),
     map_asset_id: asset.id,
     map_width: layout.w * LAYOUT_CELL,
     map_height: layout.h * LAYOUT_CELL,
     grid_size: LAYOUT_CELL,
     walls: JSON.stringify(layoutWalls(layout)),
-    doors: JSON.stringify(layoutDoors(layout)),
+    doors: JSON.stringify(doors),
     layout: JSON.stringify(layout),
   };
   // Szene und Inhalt zusammen oder gar nicht.

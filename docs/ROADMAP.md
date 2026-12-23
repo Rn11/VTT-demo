@@ -679,9 +679,12 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      ab Stufe 2. (Foundry Shadowdark, Crawl Helper) `AN` `BO`
      Umgesetzt: Probe samt Wirkungswurf, Buße für Priester, Glücksmarke auf Probe und Stabilisieren, Uhr läuft am Zugende oder
      per Knopf, 23 eigene Zauber der Stufen 2–5. Offen: Konzentrationsprobe je Zug, Missgeschicke wirken nur als Text.
-170. **[+] Mörk-Borg-Regeln:** Spieler würfeln Angriff und Verteidigung, Rüstung zieht einen Würfel vom Schaden ab, Omen am Wurf
+170. ✓ **[+] Mörk-Borg-Regeln:** Spieler würfeln Angriff und Verteidigung, Rüstung zieht einen Würfel vom Schaden ab, Omen am Wurf
      einsetzen, Zusammenbruch bei 0 TP, Kräfte je Tag, Rast, Moral der Gegner; nur selbst geschriebene Texte. Nach #167.
      (Foundry und Alchemy, Mörk Borg) `AN` `BO`
+     Umgesetzt: Angriffe der SL werden angesagt, der Spieler wehrt ab; fünf Omen-Wirkungen und Schildopfer vor dem Schaden, den die
+     SL anwendet; Zerbrochen-Tabelle, Verbluten nach Spielzeit, Moral automatisch und per Knopf. Offen: Waffenbruch, Zweihänder
+     sperrt Kräfte nicht, Tragkraft, Hunger und Durst, Verbessern; Erstellung und Gegner folgen in #181.
 171. ✓ **[+] Wände aus dem Kartenbild:** Knopf schlägt Wände und Rasterweite aus dem hochgeladenen Bild vor (Rechnung im Browser, kein
      fremder Dienst); SL sieht den Vorschlag, stellt die Empfindlichkeit ein, löscht Falsches und übernimmt. (Owlbear Forecast, Roll20
      Align to Grid, offen aus #103) `KA`
@@ -694,9 +697,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Umgesetzt: SG an verschlossener Beute (knacken, aufbrechen) und an Fallen (finden, entschärfen), „Suchen“ findet auch Fallen und
      Fallgruben, Haken „Verborgene Fallgrube“ an der Öffnung, Sturz auch ohne Stockwerk darunter. Offen: Truhe mit eingebauter Falle,
      Sturz in eine schon offene Grube ohne Stockwerk, Wegstoßen in Fallen und Gruben.
-175. **[+] Karte zum Anfassen:** Schalter und Hebel auf der Karte: Klick wechselt Objektbild, Tür, Licht oder Region; SL gibt je Ding
+175. ✓ **[+] Karte zum Anfassen:** Schalter und Hebel auf der Karte: Klick wechselt Objektbild, Tür, Licht oder Region; SL gibt je Ding
      frei, ob Spieler es bedienen. Spieler löschen und entzünden freigegebene Lichter selbst. Nach #174. (Foundry v15 Interactable
      Objects, offen aus #135, #139) `KA`
+     Umgesetzt: Objekte als Hebel („Auf der Karte verbinden“) für Türen, Lichter und Regionen, Freigabe je Objekt und Licht, Regionen
+     abschaltbar, Falltür lässt fallen. Offen: Verzögerung und Klang am Hebel, Druckplatte (Region als Auslöser), Ziele in anderen Szenen.
 176. ✓ **[+] Erkundungsrunden:** Zugfolge ohne Kampf: jeder kommt einmal dran, danach rückt die Spielzeit vor (z. B. 10 Minuten), der
      Server prüft auf Zufallsbegegnung aus der Tabelle der Szene; Übergang in den Kampf und zurück. (Shadowdark Crawl Helper,
      Owlbear Shadow Crawler) `KF` `ZT`
@@ -709,10 +714,16 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      D&D 5e), Rationen aus dem Bogen je Reisetag, Probe je 8 Stunden Weg für alle Systeme außer „Frei“ und eigenen Vorlagen (dort
      blanker W20); Rückgängig nimmt alles zurück. Offen: Folgen des Hungers, Vorräte aus dem Gruppeninventar, Jagen und Sammeln, Tagesmarsch über mehrere
      Überlandkarten hinweg (zählt je Szene).
-178. **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
+178. ✓ **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
      Abenteuer übernehmen. Nach #175. (offen aus #129, #156, Owlbear Prefabs) `KA` `SZ`
-179. **[+] Zauberwolken fertigstellen:** Wolken ziehen um Ecken, Wind (Zauber oder Knopf der SL) löst Nebel auf, Reisen durch eine Fläche
+     Umgesetzt: alle genannten Teile, Hebel bleiben mit Türen verbunden, Drehen mit R oder Knopf (Quadrat 90, Hex 60 Grad),
+     „Aus anderen Abenteuern“ samt Bildern und Bogen-Vorlagen, Rückgängig nimmt auch die Beute mit. Offen: spiegeln, lange
+     Wände am Rahmen abschneiden, Nebel im Baustein.
+179. ✓ **[+] Zauberwolken fertigstellen:** Wolken ziehen um Ecken, Wind (Zauber oder Knopf der SL) löst Nebel auf, Reisen durch eine Fläche
      löst sie aus. (offen aus #161, #162) `RE` `SI`
+     Umgesetzt: Reichweite zählt entlang des Wegs um Wandenden und durch offene Türen; Windstoß, Windwand oder Kontextmenü der SL beenden
+     Wolken samt Konzentration; Reisende trifft jede Fläche am Weg einmal. Offen: Stoß und gebremste Bewegung beim Windstoß, Wind löscht
+     Fackeln, Stinkende Wolke hält starkem Wind eine Runde stand.
 180. ✓ **[+] Fertiges Einstiegsabenteuer:** selbst geschriebener Kurzabend zum Laden mit Szenen, Wänden, Licht, Begegnung, Handouts,
      Tabelle, Ablaufplan und vier fertigen Helden; zeigt neuen Runden, was der Tisch kann. Nach #174. (Roll20 Quick Start) `EX`
      Umgesetzt: „Das stille Mühlrad“ für D&D 5e, Stufe 1, deutsch und englisch, per Knopf in der Übersicht; drei Szenen, Karten und
@@ -720,8 +731,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Musik und Klänge.
 181. **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene
      Tabellen und eigene Gegner im Kompendium. Nach #170. (Alchemy Mörk Borg) `CH` `KO`
-182. **[+] Marken auf alle Würfe:** Inspiration und Glücksmarke auch bei Todesrettung, Konzentration und Initiative; Bardische
+182. ✓ **[+] Marken auf alle Würfe:** Inspiration und Glücksmarke auch bei Todesrettung, Konzentration und Initiative; Bardische
      Inspiration als Würfel an andere geben und am Wurf einsetzen. (offen aus #136) `WÜ` `KF`
+     Umgesetzt: dazu Sterbeuhr und Zauberprobe zum Halten in Shadowdark; Initiative nur vor Kampfbeginn. Barden geben den Würfel
+     im Reiter „Gruppe“ (Bonusaktion, 18 m, 10 Minuten), je Wurf gilt Marke oder Würfel. Offen: Wiederholungen am Zugende,
+     beides am selben Wurf, Bardenwürfel für NSC-Figuren.
 183. **[+] Wahnsinn und Bindungen:** Call of Cthulhu: Anfall und Nachwirkung mit eigenen Tabellen, Dauer nach Spielzeit; Delta Green:
      Verlust auf eine Bindung abwälzen, Störungen, Zeit zwischen den Einsätzen. Nach #167. (Foundry CoC7) `BO`
 184. **[+] Absturz und Sattel:** Sturzschaden beim Absteigen in der Luft und beim Ende des Fliegens, Federfall, restliche Bewegung des

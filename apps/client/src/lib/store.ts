@@ -23,6 +23,7 @@ import type {
   Clock,
   Deck,
   Encounter,
+  GridType,
   Prefab,
   JournalEntry,
   CompendiumEntry,
@@ -58,7 +59,9 @@ import {
   type Boundary,
   type SafetyCard,
   type SheetTemplate,
+  prefabTurnStep,
   registerTemplates,
+  snapTurn,
   type Session,
   type SessionPoll,
 } from '@vtt/shared';
@@ -146,6 +149,10 @@ export interface PrefabDraft {
   regionIds: string[];
   propIds: string[];
   lightIds: string[];
+  walls: [number, number, number, number][];
+  doorIds: string[];
+  pinIds: string[];
+  lootIds: string[];
 }
 
 /** Nebel-Pinsel (Aufdecken oder Zudecken)? */
@@ -274,10 +281,14 @@ export interface GameState {
   /** Gewähltes Objekt (Werkzeug „Objekte“) und ob es am Raster einrastet. */
   propId: string | null;
   propSnap: boolean;
+  /** Hebel verbinden: Der nächste Klick wählt, was das Objekt schaltet. */
+  propLink: boolean;
   /** Gewähltes festes Licht (Werkzeug „Lichter“) und Einstellungen für das nächste neue. */
   lightId: string | null;
   lightLook: LightLook;
   prefabPlaceId: string | null;
+  /** Drehung des Bausteins, der gerade gesetzt wird (Grad im Uhrzeigersinn). */
+  prefabTurn: number;
   /** Lokal (SL): Region im Bearbeitungsfeld. */
   selectedRegionId: string | null;
   /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
@@ -343,6 +354,7 @@ export interface GameState {
   setPrefabDraft(draft: PrefabDraft | null): void;
   selectProp(id: string | null): void;
   setPropSnap(on: boolean): void;
+  setPropLink(on: boolean): void;
   /** Wählt ein Licht; neue Lichter übernehmen seine Einstellungen. */
   selectLight(light: SceneLight | null): void;
   setLightLook(patch: Partial<LightLook>): void;
@@ -351,6 +363,8 @@ export interface GameState {
   /** Lage sofort zeigen, bis der Server sie bestätigt. */
   placePropLocal(sceneId: string, id: string, box: PropBox): void;
   placePrefab(id: string): void;
+  /** Baustein vor dem Setzen um einen Schritt weiterdrehen. */
+  turnPrefab(grid: GridType): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   openRules(keys?: readonly string[]): void;
@@ -458,9 +472,11 @@ const empty = {
   prefabDraft: null as PrefabDraft | null,
   propId: null as string | null,
   propSnap: true,
+  propLink: false,
   lightId: null as string | null,
   lightLook: LIGHT_PRESETS.torch,
   prefabPlaceId: null as string | null,
+  prefabTurn: 0,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
   rulesOpen: null as { keys: readonly string[] } | null,
@@ -489,6 +505,7 @@ const FORGET_ON_SWITCH = {
   areaMoveId: null,
   prefabDraft: null,
   propId: null,
+  propLink: false,
   lightId: null,
   prefabPlaceId: null,
   pinOpen: null,
@@ -823,13 +840,15 @@ export const useGame = create<GameState>((set, get) => ({
       areaMoveId: null,
       prefabPlaceId: null,
       propId: null,
+      propLink: false,
       lightId: null,
     }),
   placeArea: (areaDraft) =>
     set({ areaDraft, areaMoveId: null, prefabPlaceId: null, mapTool: 'area-place' }),
   setPrefabDraft: (prefabDraft) => set({ prefabDraft }),
-  selectProp: (propId) => set({ propId }),
+  selectProp: (propId) => set({ propId, propLink: false }),
   setPropSnap: (propSnap) => set({ propSnap }),
+  setPropLink: (propLink) => set({ propLink }),
   selectLight: (light) => {
     if (!light) return set({ lightId: null });
     const { kind, radius, color, flicker } = light;
@@ -851,7 +870,17 @@ export const useGame = create<GameState>((set, get) => ({
       return { scenes: { ...s.scenes, [sceneId]: { ...scene, props } } };
     }),
   placePrefab: (prefabPlaceId) =>
-    set({ prefabPlaceId, areaDraft: null, areaMoveId: null, mapTool: 'prefab-place' }),
+    set({
+      prefabPlaceId,
+      prefabTurn: 0,
+      areaDraft: null,
+      areaMoveId: null,
+      mapTool: 'prefab-place',
+    }),
+  turnPrefab: (grid) =>
+    set((s) => ({
+      prefabTurn: snapTurn(snapTurn(s.prefabTurn, grid) + prefabTurnStep(grid), grid),
+    })),
   startAreaMove: (areaMoveId) =>
     set({ areaMoveId, areaDraft: null, prefabPlaceId: null, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),

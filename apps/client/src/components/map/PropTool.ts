@@ -5,10 +5,12 @@ import {
   resizeProp,
   snapProp,
   turnProp,
+  type LeverTarget,
   type PropBox,
   type Scene,
   type SceneProp,
 } from '@vtt/shared';
+import { leverTargetAt, targetSpot, toggleTarget } from '../../lib/levers';
 import { send } from '../../lib/socket';
 import { useGame, type GameState } from '../../lib/store';
 import type { Point } from '../../lib/tokenGroup';
@@ -51,6 +53,8 @@ export class PropTool {
   private drag: Drag | null = null;
   /** Druck auf leere Karte: hebt erst beim Loslassen ohne Ziehen die Auswahl auf. */
   private miss: Point | null = null;
+  /** Beim Verbinden angetippt: gilt erst beim Loslassen ohne Ziehen. */
+  private link: { target: LeverTarget; at: Point } | null = null;
   private scene: Scene | null = null;
   private zoom = 1;
 
@@ -64,6 +68,7 @@ export class PropTool {
     if (!on || scene?.id !== this.scene?.id) {
       this.drag = null;
       this.miss = null;
+      this.link = null;
     }
     this.scene = on ? scene : null;
     // Fremde Änderung während des Ziehens: gezogene Lage weiter zeigen.
@@ -94,6 +99,7 @@ export class PropTool {
       [-1, 1],
     ].map(([x, y]) => fromPropSpace({ x: (x! * box.w) / 2, y: (y! * box.h) / 2 }, box));
     const line = { width: 2 / zoom, color: COLOR };
+    this.drawLinks(prop, box, zoom);
     this.frame.poly(corners).stroke(line);
     if (prop.locked) return;
     const top = fromPropSpace({ x: 0, y: -box.h / 2 }, box);
@@ -109,17 +115,36 @@ export class PropTool {
       .stroke(edge);
   }
 
-  /** true = Klick verbraucht; auf leerer Karte bleibt Verschieben möglich. */
-  down(p: Point, zoom: number): boolean {
+  /** Linien vom Hebel zu allem, was er schaltet. */
+  private drawLinks(prop: SceneProp, from: Point, zoom: number): void {
+    for (const target of prop.lever ?? []) {
+      const to = this.scene && targetSpot(this.scene, target);
+      if (!to) continue;
+      this.frame
+        .moveTo(from.x, from.y)
+        .lineTo(to.x, to.y)
+        .stroke({ width: 1.5 / zoom, color: COLOR, alpha: 0.7 })
+        .circle(to.x, to.y, HANDLE_PX / zoom)
+        .stroke({ width: 2 / zoom, color: COLOR });
+    }
+  }
+
+  /** true = Klick verbraucht; auf leerer Karte bleibt Verschieben möglich. `screen`: Stelle am Bildschirm. */
+  down(p: Point, zoom: number, screen: Point): boolean {
     if (!this.scene) return false;
     // Zweiter Finger während des Ziehens: nur abbrechen, nichts Neues greifen.
-    if (this.drag || this.miss) {
+    if (this.drag || this.miss || this.link) {
       this.cancel();
       return true;
     }
     const before = useGame.getState().propId;
     const chosen = this.selected();
     const reach = HANDLE_HIT_PX / zoom;
+    if (chosen && useGame.getState().propLink) {
+      const target = leverTargetAt(this.scene, p, reach);
+      this.link = target && { target, at: { x: screen.x, y: screen.y } };
+      return false;
+    }
     const start = (mode: Mode, prop: SceneProp) => {
       this.drag = { mode, prop, from: p, box: boxOf(prop), moved: false, before };
       return true;
@@ -130,7 +155,7 @@ export class PropTool {
     }
     const hit = propAt(this.scene.props, p);
     if (!hit) {
-      this.miss = p;
+      this.miss = { x: screen.x, y: screen.y };
       return false;
     }
     useGame.getState().selectProp(hit.id);
@@ -139,9 +164,11 @@ export class PropTool {
   }
 
   /** true = Bewegung verbraucht. */
-  move(p: Point, zoom: number): boolean {
+  move(p: Point, zoom: number, screen: Point): boolean {
     const { drag: d, scene } = this;
-    if (this.miss && !near(p, this.miss, DRAG_MIN_PX / zoom)) this.miss = null;
+    // Am Bildschirm messen: Beim Verschieben der Karte wandert der Kartenpunkt mit dem Zeiger.
+    if (this.miss && !near(screen, this.miss, DRAG_MIN_PX)) this.miss = null;
+    if (this.link && !near(screen, this.link.at, DRAG_MIN_PX)) this.link = null;
     if (!d || !scene) return false;
     if (!d.moved && near(p, d.from, DRAG_MIN_PX / zoom)) return true;
     const box = this.boxAt(d, p, scene);
@@ -165,8 +192,11 @@ export class PropTool {
   }
 
   up(): void {
-    const { drag: d, scene } = this;
+    const { drag: d, scene, link } = this;
     this.drag = null;
+    this.link = null;
+    const chosen = this.selected();
+    if (link && scene && chosen) toggleTarget(scene, chosen, link.target);
     if (this.miss) useGame.getState().selectProp(null);
     this.miss = null;
     if (!d?.moved || !scene || sameBox(d.box, d.prop)) return;
@@ -180,6 +210,7 @@ export class PropTool {
     const d = this.drag;
     this.drag = null;
     this.miss = null;
+    this.link = null;
     if (!d) return;
     this.layer.preview(d.prop.id, d.prop);
     useGame.getState().selectProp(d.before);
@@ -189,6 +220,10 @@ export class PropTool {
   key(key: string): boolean {
     const prop = this.selected();
     if (!prop || !this.scene) return false;
+    if (key === 'Escape' && useGame.getState().propLink) {
+      useGame.getState().setPropLink(false);
+      return true;
+    }
     if (key === 'Escape') this.cancel();
     else if (key === 'Delete' || key === 'Backspace')
       send({ type: 'prop.remove', sceneId: this.scene.id, id: prop.id });

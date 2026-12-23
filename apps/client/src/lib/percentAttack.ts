@@ -61,9 +61,10 @@ export function rollPercentAttack(q: QuickRoll, sheetId: string, hidden: boolean
 
 /** Offener Angriff, gegen den dieser Browser die Verteidigung wählen darf: die Zielfigur. */
 export function defending(s: GameState, m: Message): { sheet: Character | null } | null {
-  const target = m.attack?.duel?.open ? s.tokens[m.attack.targets[0]?.tokenId ?? ''] : undefined;
+  const open = [m.attack?.duel, m.attack?.mb].find((x) => x?.open);
+  const target = open && s.tokens[m.attack?.targets[0]?.tokenId ?? ''];
   if (!target || !s.me || watching(s.me)) return null;
-  const sheet = s.characters[m.attack?.duel?.defender ?? ''] ?? null;
+  const sheet = s.characters[open?.defender ?? ''] ?? null;
   if (s.me.role === 'gm') return { sheet };
   const me = actorId(s.me);
   return me && (target.ownerPlayerId === me || sheet?.ownerPlayerId === me) ? { sheet } : null;

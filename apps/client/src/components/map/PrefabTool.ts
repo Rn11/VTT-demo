@@ -5,6 +5,10 @@ import {
   pointBounds,
   prefabAnchor,
   prefabToken,
+  snapTurn,
+  turnPoint,
+  turnedCorners,
+  wallLine,
   type Scene,
 } from '@vtt/shared';
 import { send } from '../../lib/socket';
@@ -13,6 +17,8 @@ import type { Point } from '../../lib/tokenGroup';
 import { LassoLayer } from './LassoLayer';
 
 const COLOR = '#ebcf86';
+/** Pfeil an der Oberkante des Umrisses (Felder): zeigt, wie herum der Baustein liegt. */
+const ARROW = 0.4;
 
 export const isPrefabTool = (tool: MapTool): boolean =>
   tool === 'prefab-frame' || tool === 'prefab-place';
@@ -25,6 +31,9 @@ export class PrefabTool {
   private ghost = new Graphics();
   /** Gedrückt, um zu setzen: gilt erst beim Loslassen (zweiter Finger = Zoomen, nicht Setzen). */
   private aim: Point | null = null;
+  /** Zuletzt gezeigter Umriss; ohne Maus (Handy) steht er zuerst in der Bildmitte. */
+  private hover: Point | null = null;
+  private drawn = '';
   private state: GameState | null = null;
   private scene: Scene | null = null;
 
@@ -33,14 +42,18 @@ export class PrefabTool {
     this.root.eventMode = 'none';
   }
 
-  sync(s: GameState | null, scene: Scene | null): void {
+  /** `center`: Mitte des sichtbaren Kartenteils. */
+  sync(s: GameState | null, scene: Scene | null, center: Point, zoom: number): void {
     if (scene?.id !== this.scene?.id || s?.mapTool !== 'prefab-frame') this.frame.cancel();
     if (scene?.id !== this.scene?.id || s?.mapTool !== 'prefab-place') {
       this.aim = null;
-      this.ghost.clear();
+      this.hideGhost();
     }
     this.state = s;
     this.scene = scene;
+    const ghost = s?.mapTool === 'prefab-place' ? `${s.prefabPlaceId}/${s.prefabTurn}` : '';
+    if (ghost && ghost !== this.drawn) this.showGhost(this.hover ?? center, zoom);
+    this.drawn = ghost;
   }
 
   /** true = Klick verbraucht. */
@@ -65,17 +78,40 @@ export class PrefabTool {
     return true;
   }
 
+  /** Taste R bzw. Knopf: einen Schritt weiterdrehen. */
+  turn(): void {
+    const { mapTool, turnPrefab } = useGame.getState();
+    if (mapTool === 'prefab-place' && this.scene) turnPrefab(this.scene.gridType);
+  }
+
+  private hideGhost(): void {
+    this.hover = null;
+    this.drawn = '';
+    this.ghost.clear();
+  }
+
   private showGhost(p: Point, zoom: number): void {
-    const { prefabPlaceId, prefabs } = useGame.getState();
+    this.hover = { x: p.x, y: p.y };
+    const { prefabPlaceId, prefabs, prefabTurn } = useGame.getState();
     const box = prefabs[prefabPlaceId ?? '']?.box;
     if (!box || !this.scene) return;
     const g = this.scene.gridSize;
+    const turn = snapTurn(prefabTurn, this.scene.gridType);
     const at = prefabAnchor(p, this.scene);
+    const px = (q: Point): Point => ({ x: at.x + q.x * g, y: at.y + q.y * g });
+    const top = { x: box.x + box.w / 2, y: box.y };
+    const arrow = [
+      { x: top.x - ARROW, y: top.y },
+      { x: top.x, y: top.y - ARROW },
+      { x: top.x + ARROW, y: top.y },
+    ].map((q) => px(turnPoint(q, turn)));
     this.ghost
       .clear()
-      .rect(at.x + box.x * g, at.y + box.y * g, box.w * g, box.h * g)
+      .poly(turnedCorners(box, turn).map(px))
       .fill({ color: COLOR, alpha: 0.12 })
-      .stroke({ width: 1.5 / zoom, color: COLOR });
+      .stroke({ width: 1.5 / zoom, color: COLOR })
+      .poly(arrow)
+      .fill({ color: COLOR, alpha: 0.8 });
   }
 
   up(zoom: number): void {
@@ -86,7 +122,7 @@ export class PrefabTool {
   }
 
   private place(p: Point): void {
-    const { prefabPlaceId, setMapTool } = useGame.getState();
+    const { prefabPlaceId, prefabTurn, setMapTool } = useGame.getState();
     if (prefabPlaceId && this.scene)
       send({
         type: 'prefab.place',
@@ -94,6 +130,7 @@ export class PrefabTool {
         sceneId: this.scene.id,
         x: Math.round(p.x),
         y: Math.round(p.y),
+        turn: prefabTurn,
       });
     setMapTool('pan');
   }
@@ -109,6 +146,12 @@ export class PrefabTool {
         prefabToken(tok, tok.characterId ? s.characters[tok.characterId] : null),
     );
     const drawings = Object.values(s.drawings).filter((d) => d.sceneId === scene.id);
+    // Wände haben keine ID: über ihre Nummer in der Szene wiederfinden.
+    const middle = (id: string, line: readonly number[]) => ({
+      id,
+      ...boundsCenter(pointBounds(line)),
+    });
+    const lines = scene.walls.map(wallLine);
     s.setPrefabDraft({
       sceneId: scene.id,
       tokenIds: closed.hits(tokens),
@@ -117,6 +160,10 @@ export class PrefabTool {
       ),
       propIds: closed.hits(scene.props),
       lightIds: closed.hits(scene.lights),
+      walls: closed.hits(lines.map((w, i) => middle(String(i), w))).map((i) => lines[Number(i)]!),
+      doorIds: closed.hits(scene.doors.map((d) => middle(d.id, [d.x1, d.y1, d.x2, d.y2]))),
+      pinIds: closed.hits(scene.pins),
+      lootIds: closed.hits(scene.loot),
       regionIds: closed.hits(
         scene.regions.map((r) => ({ id: r.id, ...boundsCenter(pointBounds(r.points)) })),
       ),
@@ -126,7 +173,7 @@ export class PrefabTool {
 
   cancel(): void {
     this.aim = null;
-    this.ghost.clear();
+    this.hideGhost();
     this.frame.cancel();
   }
 

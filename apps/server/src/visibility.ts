@@ -18,6 +18,7 @@ import type {
   Snapshot,
   Token,
   AttackDuel,
+  MbAttack,
 } from '@vtt/shared';
 import {
   EMPTY_MOOD,
@@ -38,6 +39,7 @@ import {
   playerShops,
   playerQuests,
   type ItemOffer,
+  liveProps,
   playerProps,
   playerLights,
   playerPins,
@@ -300,7 +302,10 @@ export function visibleEntity<K extends EntityKind>(
       const doors = playerDoors(sc.doors);
       const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
       // Objekte: verborgene fehlen, ebenso solche ganz im Nebel oder im Dunkeln.
-      const props = playerProps(sc.props ?? [], sight?.seesProp);
+      const props = playerProps(
+        liveProps(item as EntityMap['scene'], sc.props ?? []),
+        sight?.seesProp,
+      );
       // Ohne Sicht (vorbereitete Szene) gibt es keine Lichter.
       const lights = sight ? playerLights(sc.lights ?? [], sight.seesLight) : [];
       if (!sight)
@@ -473,6 +478,23 @@ function visibleDuel(stored: AttackDuel, hideTarget: boolean): AttackDuel {
   };
 }
 
+/** Angriff in Mörk Borg für Spieler: Bögen und Rüstung der SL-Figuren fehlen. */
+function visibleMb(stored: MbAttack): MbAttack {
+  const { source: _s, owner: _o, attacker, defender, armor, shield, worn, ...mb } = stored;
+  return {
+    ...mb,
+    ...(attacker && !mb.gmAttacker ? { attacker } : {}),
+    ...(mb.gmDefender
+      ? {}
+      : {
+          ...(defender ? { defender } : {}),
+          ...(armor ? { armor } : {}),
+          ...(shield ? { shield } : {}),
+          ...(worn ? { worn } : {}),
+        }),
+  };
+}
+
 /** Nachricht für Spieler, noch mit den echten Namen. */
 function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   // Wer mitliest, verrät, wohin die SL andere geschickt hat: Feld bleibt beim SL.
@@ -490,10 +512,18 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   const mine = m.authorId === viewer.playerId;
   if (m.attack) {
     // Wer angegriffen wird, muss sich auch im Dunkeln wehren können.
-    const attacked = !!viewer.playerId && m.attack.duel?.owner === viewer.playerId;
+    const attacked =
+      !!viewer.playerId &&
+      (m.attack.duel?.owner === viewer.playerId || m.attack.mb?.owner === viewer.playerId);
+    // Die Rüstung eines Spielercharakters ist kein Geheimnis.
+    const openArmor = !!m.attack.mb && !m.attack.mb.gmDefender;
     const targets = m.attack.targets
       .filter((x, i) => mine || !x.secret || (attacked && i === 0))
-      .map(({ defense: _d, armor: _a, ...x }) => ({ ...x, ac: null }));
+      .map(({ defense: _d, armor, ...x }) => ({
+        ...x,
+        ac: null,
+        ...(armor && openArmor ? { armor } : {}),
+      }));
     // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
@@ -514,7 +544,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     // Krit nur nach sichtbaren Zielen (Auto-Krit gegen ein verdecktes, gelähmtes Ziel bleibt geheim).
     const crit = hideTarget ? targets.some((x) => x.outcome === 'crit') : m.attack.crit;
     // Nah-/Fernkampf verrät den Abstand zu einem verdeckten Ziel.
-    const { advantage: _hidden, kind, duel, ...attack } = m.attack;
+    const { advantage: _hidden, kind, duel, mb, ...attack } = m.attack;
     return {
       ...m,
       // Fertigkeitswerte der SL bleiben geheim, das Ergebnis steht am Vergleich.
@@ -527,6 +557,8 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
         ...(advantage ? { advantage } : {}),
         ...(kind && !hideTarget ? { kind } : {}),
         ...(duel ? { duel: visibleDuel(duel, hideTarget) } : {}),
+        // Schon DR und Ausgang verrieten das verdeckte Ziel.
+        ...(mb && !hideTarget ? { mb: visibleMb(mb) } : {}),
       },
     };
   }

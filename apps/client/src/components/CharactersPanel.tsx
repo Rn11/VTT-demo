@@ -46,6 +46,7 @@ import { SheetBar } from './SheetBar';
 import { SheetForm } from './SheetForm';
 import { TemplateDialog } from './templates/TemplateDialog';
 import { SheetPrepare } from './SheetPrepare';
+import { MbStatus } from './MbSheet';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
 import { CharacterWizard } from './chargen/CharacterWizard';
@@ -356,7 +357,10 @@ export function Sheet({ c }: { c: Character }) {
                   value={c.values[f.key]}
                   values={c.values}
                   // Marken vergibt nur die SL; ablegen darf der Spieler.
-                  editable={editable && (isGm || f.key !== luckOf(c.templateId) || holdsLuck(c))}
+                  editable={
+                    editable &&
+                    (isGm || f.key !== luckOf(c.templateId) || f.key === 'omens' || holdsLuck(c))
+                  }
                   onSave={(v) => save(f.key, v)}
                   onRoll={roll(f)}
                   {...magicBoost(c, f)}
@@ -379,6 +383,7 @@ export function Sheet({ c }: { c: Character }) {
           )}
         </fieldset>
       ))}
+      <MbStatus c={c} />
       <SheetConditions c={c} editable={editable} />
       <SheetResources c={c} editable={editable} />
       {!c.form && <SheetPrepare c={c} editable={editable} isGm={isGm} />}

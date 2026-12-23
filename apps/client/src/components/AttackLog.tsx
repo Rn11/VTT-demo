@@ -14,6 +14,7 @@ import { diceExpr, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { HpButtons } from './HpQuick';
 import { DuelDamageNotes, DuelNotes } from './DuelLog';
+import { MbNotes } from './MbLog';
 import { DefenseTag, damageTypeName } from './DamageType';
 
 const MODE: Record<AttackAdvantage['mode'], TextKey> = {
@@ -79,6 +80,8 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
   const dmg = attack.damage;
   // Panzerung kennt nur die SL; ein Prozentangriff trifft immer nur eine Figur.
   const armor = attack.targets.find((x) => x.outcome !== 'miss')?.armor ?? 0;
+  // Mörk Borg: Die Ansage hat noch kein Ergebnis, das steht am Abwehrwurf.
+  const announced = attack.mb?.open !== undefined;
   const net = dmg ? Math.max(0, dmg.total - armor) : 0;
   return (
     <div className="attack-log" data-testid="attack-log">
@@ -89,6 +92,7 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
       )}
       {attack.advantage && <AdvantageNote adv={attack.advantage} />}
       {attack.duel && <DuelNotes duel={attack.duel} />}
+      {attack.mb && <MbNotes mb={attack.mb} />}
       <ul className="attack-targets">
         {attack.targets.map((x) => (
           <li key={x.tokenId}>
@@ -106,9 +110,11 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
                 🛡 {t('attackShield')}
               </span>
             )}{' '}
-            <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
-              {t(OUTCOME[x.outcome].key)}
-            </span>
+            {!announced && (
+              <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
+                {t(OUTCOME[x.outcome].key)}
+              </span>
+            )}
             {!!x.armor && (
               <span className="muted" data-testid="attack-armor">
                 {' '}
@@ -130,8 +136,9 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
       {dmg && (
         <div className="attack-damage">
           <span className="muted">
-            {t(attack.crit && !attack.duel ? 'attackDamageCrit' : 'attackDamage')}{' '}
+            {t(attack.crit && !attack.duel && !attack.mb ? 'attackDamageCrit' : 'attackDamage')}{' '}
             {diceExpr(dmg.expression)}
+            {attack.mb?.doubled && ' × 2'}
             {attack.damageType && (
               <span data-testid="damage-type"> ({damageTypeName(attack.damageType)})</span>
             )}

@@ -278,6 +278,17 @@ Möbel, Wagen oder eine eingestürzte Decke liegen als Bild unter den Figuren.
 - **Für Spieler sichtbar** aus: nur du siehst es (blass). Im Nebel oder Dunkeln sehen Spieler ein Objekt erst, wenn sie einen Teil davon sehen. Name und zweites Bild erfahren sie nie.
 - **Gesperrt** schützt vor versehentlichem Ziehen. Entf löscht, Esc hebt die Auswahl auf, Rückgängig gilt auch hier.
 - Objekte sind nur Bild: Sie halten weder Licht noch Figuren auf. Höchstens 200 je Szene.
+- **Spieler dürfen es bedienen:** Spieler wechseln das Bild selbst mit einem Klick, wenn ihre Figur daneben steht (1,5 Felder, keine Wand dazwischen). Ein goldener Punkt zeigt, was sich anklicken lässt.
+
+**Hebel und Schalter:** Ein Objekt kann Türen, feste Lichter und Regionen derselben Szene umschalten.
+
+1. Objekt wählen, **Auf der Karte verbinden** drücken, dann Tür, Licht oder Region antippen. Linien zeigen, was dranhängt; nochmal antippen löst. Höchstens 12 Ziele.
+2. **Fertig verbunden**, bei Bedarf **Spieler dürfen es bedienen** einschalten. Du selbst ziehst den Hebel jederzeit mit einem Klick bei freier Hand.
+
+- Jedes Ziel wechselt seinen Zustand: Tür auf / zu, Licht an / aus, Falle scharf / entschärft, Fallgrube offen / verborgen, andere Regionen wirken / ruhen (Schalter **Wirkt gerade** an der Region).
+- Verschlossene Türen und Geheimtüren gehen mit auf. War die Tür verschlossen, verriegelt der Hebel sie beim Schließen wieder. Aufgebrochene bleiben offen.
+- Wer beim Öffnen auf einer Falltür steht, stürzt ohne Rettungswurf ins Stockwerk darunter, bei einer Fallgrube ohne Stockwerk auf den Grund.
+- Spieler erfahren nicht, woran ein Hebel hängt. Rückgängig nimmt deinen Zug am Hebel in einem Schritt zurück (einen Sturzschaden nicht).
 
 ### Feste Lichter
 
@@ -288,21 +299,24 @@ Kerze, Wandfackel, Laterne, Kamin, Mondstrahl oder magisches Licht leuchten ohne
 3. Ein Licht anklicken wählt es: ziehen, ändern, mit **Brennt** löschen oder anzünden, Entf entfernt es.
 
 - Es gelten dieselben Regeln wie für Licht von Figuren: hell bis zum Radius, dämmrig doppelt so weit; Wände, geschlossene Türen und magische Dunkelheit halten es auf. Angriffe, Verstecken und Wahrnehmung rechnen damit.
-- Spieler sehen nur den Schein, nie die Marke. Lichter unter Nebel oder hinter Wänden kennen sie nicht.
+- **Spieler dürfen es löschen und anzünden:** Klick auf die Flamme, wenn die eigene Figur daneben steht. Freigegebene Lichter zeigen allen eine kleine Flamme; gelöschte finden Spieler im Dunkeln nur in Griffweite.
+- Sonst sehen Spieler nur den Schein, nie die Marke. Lichter unter Nebel oder hinter Wänden kennen sie nicht.
 - Höchstens 200 je Szene. Fackeln aus dem Karten-Baukasten und Lichter aus Dungeondraft-Karten kommen von selbst dazu.
 
 ### Bausteine
 
-Wiederkehrende Kartenteile (Wachposten, Lager mit Fackeln, Fallengang) einmal speichern und in jede Szene des Abenteuers setzen. Nur die Spielleitung sieht sie.
+Wiederkehrende Kartenteile (Wachposten, Lager mit Fackeln, Fallengang, ganze Räume) einmal speichern und in jede Szene setzen. Nur die Spielleitung sieht sie.
 
-1. Reiter **Szene**, Abschnitt **Bausteine**: **+ Neuer Baustein**, dann einen Rahmen um die Teile ziehen. Gewählt wird, was mit der Mitte im Rahmen liegt.
-2. Figuren, Zeichnungen, Regionen, Objekte oder Lichter bei Bedarf abwählen, benennen, **Speichern**.
-3. In einer beliebigen Szene **Setzen** drücken und auf die Karte tippen. Der Umriss zeigt vorher, wie viel Platz der Baustein braucht; er rastet am Raster ein und passt sich der Feldgröße an.
+1. Reiter **Szene**, Abschnitt **Bausteine**: **+ Neuer Baustein**, dann einen Rahmen um die Teile ziehen. Gewählt wird, was mit der Mitte im Rahmen liegt, auch Wände, Türen, Beute und Kartennotizen.
+2. Einzelne Arten (Figuren, Wände, Beute …) bei Bedarf abwählen, benennen, **Speichern**.
+3. In einer beliebigen Szene **Setzen** drücken und auf die Karte tippen. Der Umriss zeigt vorher, wie viel Platz der Baustein braucht; er rastet am Raster ein und passt sich der Feldgröße an. **R** oder der Knopf **Drehen** auf der Karte dreht ihn vorher (Quadratraster 90°, Hex 60°); der Pfeil am Umriss zeigt, wo oben war.
 
-- Der Baustein ist eine eigene Kopie: Er bleibt, auch wenn du das Original änderst oder löschst. NSC bekommen beim Setzen eigene Bögen (eigene LP) und freie Namen („Goblin 2“); Licht, Verstecktheit und Zustände gehen mit.
-- Nicht dabei: Figuren der Spieler, Begleiter, Beschworenes, laufende Zauber, Wände und Türen. Übergänge bleiben nur, wenn ihr Ziel im selben Baustein liegt.
+- Der Baustein ist eine eigene Kopie: Er bleibt, auch wenn du das Original änderst oder löschst. NSC bekommen beim Setzen eigene Bögen (eigene LP) und freie Namen („Goblin 2“); Licht, Verstecktheit und Zustände gehen mit, Reiter sitzen auf ihrem Reittier.
+- Beute kommt mit dem Inhalt vom Zeitpunkt des Speicherns, Türen samt Schloss. Hebel bleiben mit Türen, Lichtern und Regionen im selben Baustein verbunden.
+- **Aus anderen Abenteuern** übernimmt Bausteine aus deinen übrigen Abenteuern, mit Bildern, Tönen und eigenen Bogen-Vorlagen. Verknüpfungen von Notizen zu Handouts fallen dabei weg.
+- Nicht dabei: Figuren der Spieler, Begleiter, Beschworenes, laufende Zauber und Nebel. Übergänge bleiben nur, wenn ihr Ziel im selben Baustein liegt.
 - Höchstens 50 Figuren und 300 Zeichnungen je Baustein, 100 Bausteine je Abenteuer.
-- **Strg+Z** nimmt das Setzen zurück; neue Bögen bleiben in der Charakterliste.
+- **Strg+Z** nimmt das Setzen zurück, auch die Beute (schon Genommenes behalten die Spieler); neue Bögen bleiben in der Charakterliste.
 
 ## Nebel des Krieges
 
@@ -587,6 +601,7 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 
 **Tagesmarsch** (Vorgabe: nicht zählen):
 
+- **Zauberflächen am Weg:** Führt der Weg durch eine Fläche oder fremde Aura, trifft sie jeden Reisenden einmal. Flächen, deren Dauer bis dahin abgelaufen ist, und Auren von Mitreisenden zählen nicht. Die Reise geht danach weiter.
 - **Nachtlager:** Nach 8 Stunden Weg lagert die Gruppe 16 Stunden bis zum Aufbruch am nächsten Tag. Mehrere Reisen am selben Tag zählen zusammen, nach 8 Stunden Pause beginnt der Marsch neu. Die Bögen frischt das Lager nicht auf: Dafür gibst du der Gruppe selbst eine lange Rast.
 - **Gewaltmarsch:** Die Gruppe zieht durch, höchstens 24 Stunden am Stück. Für jede volle Stunde über 8 würfelt der Server bei D&D 5e eine KO-Rettung gegen SG 10 + Stunden über 8, Misserfolg bringt eine Stufe Erschöpfung. Wer reitet oder mitfährt, würfelt nicht. In anderen Systemen erinnert dich das Protokoll daran.
 

@@ -121,7 +121,13 @@ function settle(
 }
 
 /** Schaden bzw. Heilung des Zaubers; natürliche 20 verdoppelt die Würfel. */
-function postEffect(ctx: CastCtx, it: SheetItem, as: string, crit: boolean, hidden: boolean): void {
+export function postEffect(
+  ctx: Pick<CastCtx, 'post' | 'rng' | 'speaker' | 'activeSceneId'>,
+  it: SheetItem,
+  as: string,
+  crit: boolean,
+  hidden: boolean,
+): void {
   ctx.post({
     kind: 'roll',
     text: it.name,

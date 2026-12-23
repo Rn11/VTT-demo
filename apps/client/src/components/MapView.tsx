@@ -43,7 +43,10 @@ import {
   fixedCircle,
   heatCircle,
   newLootInput,
-  propAt,
+  lightNear,
+  usablePropAt,
+  liveProps,
+  type ClientMessage,
   burnLabel,
   carrierOf,
   playerMoves,
@@ -73,6 +76,7 @@ import { RegionLayer } from './map/RegionLayer';
 import { LootLayer } from './map/LootLayer';
 import { LootPanel } from './map/LootPanel';
 import { PropLayer } from './map/PropLayer';
+import { UseLayer } from './map/UseLayer';
 import { PropTool } from './map/PropTool';
 import { LightTool } from './map/LightTool';
 import { PinLayer } from './map/PinLayer';
@@ -110,6 +114,7 @@ import { belowView } from '../lib/below';
 import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
 import { PrefabTool, isPrefabTool } from './map/PrefabTool';
+import { PrefabTurnBar } from './map/PrefabTurnBar';
 import { LongPress, type MapPress } from './map/LongPress';
 import { MapMenu, type MapMenuHandlers } from './map/MapMenu';
 import { menuActions, menuSelection, useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
@@ -146,10 +151,15 @@ const HOLD_POINT_PX = 24;
 const DROP_SETTLE_MS = 400;
 /** Diese Taste gehalten = Zeigestock. */
 const POINT_KEY = 'z';
+/** Baustein vor dem Setzen drehen. */
+const TURN_KEY = 'r';
 /** Kürzere Zeigerwege (Bildschirmpixel) beim Greifen einer Figur zählen als Klick. */
 const DRAG_MIN_PX = 4;
 /** So lange wartet ein Klick auf ein Objekt, ob daraus ein Doppelklick (Signal) wird (ms). */
 const DOUBLE_CLICK_MS = 280;
+/** So nah (Bildschirmpixel) muss ein Klick an einem freigegebenen Licht sein. */
+const USE_HIT_PX = 20;
+type UseMessage = Extract<ClientMessage, { type: 'prop.use' | 'light.use' }>;
 /** Vorschau einer Fläche, die sich dorthin nicht versetzen lässt. */
 const AREA_BLOCKED_COLOR = '#d64545';
 /** Neues Nebel-/Dunkelbild derselben Karte höchstens so oft (Server-Limit: 120 je Minute). */
@@ -238,10 +248,11 @@ class MapRenderer {
   /** Objekte unter den Figuren und ihr Werkzeug (SL). */
   private props = new PropLayer();
   private propTool = new PropTool(this.props);
+  private uses = new UseLayer();
   /** Marken der festen Lichter und ihr Werkzeug (SL). */
   private lightTool = new LightTool();
   /** Objekt mit zweitem Bild, auf das die SL gerade drückt: Loslassen ohne Ziehen wechselt es. */
-  private propTap: { id: string; x: number; y: number } | null = null;
+  private propTap: { msg: UseMessage; x: number; y: number } | null = null;
   private propTimer: ReturnType<typeof setTimeout> | undefined;
   private fogEditor = new FogEditor(this.preview, () => {
     const state = this.state;
@@ -357,6 +368,7 @@ class MapRenderer {
       this.preview,
       this.walls.root,
       this.doors.root,
+      this.uses.root,
       this.measureLayer.root,
       this.propTool.root,
       this.lightTool.root,
@@ -405,6 +417,7 @@ class MapRenderer {
     let busy = false;
     const zoom = this.world.scale.x;
     this.propTool.rescale(zoom);
+    this.uses.rescale(zoom);
     this.lightTool.rescale(zoom);
     for (const v of this.tokens.values()) {
       v.setZoom(zoom);
@@ -594,9 +607,12 @@ class MapRenderer {
     this.props.sync(scene.props ?? []);
     this.propTool.sync(s, scene, this.world.scale.x);
     this.lightTool.sync(s, scene, this.world.scale.x);
+    // Die Werkzeuge „Objekte“ und „Lichter“ zeichnen eigene Griffe.
+    const editsThings = s.mapTool === 'prop' || s.mapTool === 'light';
+    this.uses.sync(editsThings ? null : scene, s.me?.role === 'gm', this.world.scale.x);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
-    this.prefab.sync(s, scene);
+    this.prefab.sync(s, scene, this.center(), this.world.scale.x);
     this.areas.sync(scene, Object.values(s.tokens), s.me?.role === 'gm');
     const { areaDraft: draft, areaMoveId: moveId } = s;
     const { placing } = this;
@@ -732,6 +748,7 @@ class MapRenderer {
     this.loot.clear();
     this.props.clear();
     this.propTool.sync(null, null, 1);
+    this.uses.sync(null, false, 1);
     this.lightTool.sync(null, null, 1);
     this.travel.sync(null, null);
     this.cellTool.cancel();
@@ -739,7 +756,7 @@ class MapRenderer {
     this.fogEditor.cancel();
     this.walls.cancel();
     this.lasso.cancel();
-    this.prefab.sync(null, null);
+    this.prefab.sync(null, null, { x: 0, y: 0 }, 1);
     this.align.cancel();
     this.scan.sync(null, 1);
   }
@@ -968,7 +985,10 @@ class MapRenderer {
       useGame.getState().openLoot({ draft: newLootInput(p.x, p.y) });
       return;
     }
-    if (e.button === 0 && this.propTool.down(this.world.toLocal(e.global), this.world.scale.x))
+    if (
+      e.button === 0 &&
+      this.propTool.down(this.world.toLocal(e.global), this.world.scale.x, e.global)
+    )
       return;
     if (
       e.button === 0 &&
@@ -1027,29 +1047,37 @@ class MapRenderer {
     this.startPan(e);
   }
 
-  /** Klick auf ein Objekt mit zwei Bildern (nur SL, freie Hand, keine Figur gewählt). */
+  /** Klick auf etwas Bedienbares mit freier Hand; die SL nur, wenn keine Figur gewählt ist. */
   private pressProp(e: FederatedPointerEvent, tool: MapTool): void {
     const { me, selectedTokenIds } = useGame.getState();
     this.propTap = null;
     const second = this.propTimer !== undefined;
     this.dropPropSwap();
-    if (second) return;
-    if (me?.role !== 'gm' || tool !== 'pan' || e.button !== 0 || e.shiftKey) return;
-    const hit = propAt(this.shownScene()?.props ?? [], this.world.toLocal(e.global));
-    if (hit?.altId && !selectedTokenIds.length)
-      this.propTap = { id: hit.id, x: e.global.x, y: e.global.y };
+    if (second || !me || watching(me)) return;
+    if (tool !== 'pan' || e.button !== 0 || e.shiftKey) return;
+    if (me.role === 'gm' && selectedTokenIds.length) return;
+    const msg = this.useAt(this.world.toLocal(e.global), me.role === 'gm');
+    if (msg) this.propTap = { msg, x: e.global.x, y: e.global.y };
+  }
+
+  /** Freigegebenes Licht oder oberstes bedienbares Objekt an dieser Kartenstelle. */
+  private useAt(p: { x: number; y: number }, isGm: boolean): UseMessage | null {
+    const scene = this.shownScene();
+    if (!scene) return null;
+    const lights = scene.lights.filter((l) => l.usable);
+    const light = lightNear(lights, p, USE_HIT_PX / this.world.scale.x);
+    if (light) return { type: 'light.use', sceneId: scene.id, id: light.id, on: !light.on };
+    const prop = usablePropAt(liveProps(scene, scene.props), p, isGm);
+    return prop && { type: 'prop.use', sceneId: scene.id, id: prop.id };
   }
 
   private finishPropTap(): void {
     const tap = this.propTap;
     this.propTap = null;
-    const scene = this.shownScene();
-    const prop = tap && scene?.props.find((p) => p.id === tap.id);
-    if (!scene || !prop?.altId) return;
-    const patch = { swapped: !prop.swapped };
+    if (!tap) return;
     this.propTimer = setTimeout(() => {
       this.propTimer = undefined;
-      send({ type: 'prop.update', sceneId: scene.id, id: prop.id, patch });
+      send(tap.msg);
     }, DOUBLE_CLICK_MS);
   }
 
@@ -1088,6 +1116,7 @@ class MapRenderer {
       hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
       allHidden: selection.every((id) => s.tokens[id]!.hidden),
       ride,
+      hasClouds: !!s.scenes[sceneId]?.areas?.some((a) => a.air === 'cloud'),
     });
     if (!actions.length) return;
     // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.
@@ -1118,7 +1147,7 @@ class MapRenderer {
     if (this.stick.pressed) return;
     const tap = this.propTap;
     if (tap && distance(tap, e.global) >= DRAG_MIN_PX) this.propTap = null;
-    if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x)) return;
+    if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
     if (this.lightTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
     if (this.alignMove(this.world.toLocal(e.global))) return;
     if (this.scan.move(this.world.toLocal(e.global), this.world.scale.x)) return;
@@ -1685,6 +1714,8 @@ class MapRenderer {
       tool === 'map-scan' ||
       isPrefabTool(tool)
     ) {
+      const plain = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+      if (plain && e.key.toLowerCase() === TURN_KEY) this.prefab.turn();
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -1899,6 +1930,7 @@ class MapRenderer {
     this.loot.destroy();
     this.props.destroy();
     this.propTool.destroy();
+    this.uses.destroy();
     this.lightTool.destroy();
     this.travel.destroy();
     this.weather.destroy();
@@ -2169,6 +2201,7 @@ export function MapView() {
       <LegendaryBar />
       <SelectedTokenChip />
       {scene && isGm && <PinBulkBar scene={scene} />}
+      {scene && isGm && <PrefabTurnBar scene={scene} />}
       {scene && <PinPanel scene={scene} isGm={isGm} />}
       {scene && <LootPanel scene={scene} isGm={isGm} />}
       {scene && <DoorPanel scene={scene} />}

@@ -23,6 +23,8 @@ export function haltedByPause(msg: { type: string; maneuver?: unknown; mode?: un
     case 'crawl.next':
     case 'chest.try':
     case 'trap.disarm':
+    case 'prop.use':
+    case 'light.use':
     case 'area.move':
     case 'torch.light':
     case 'spell.light':

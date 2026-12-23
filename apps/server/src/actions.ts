@@ -1,6 +1,7 @@
 import { withHistory } from './history';
 import { settleDaylight } from './daylight';
 import { handleCrawl, type CrawlMessage } from './crawl';
+import { blowScene, sweepClouds } from './wind';
 import { checkFogSize, handleTravel, type TravelMessage } from './travel';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
@@ -41,6 +42,7 @@ import {
   applyDefense,
   attackD20,
   SHADOWDARK_TEMPLATE,
+  isMb,
   saveDamage,
   TOKEN_HP_MAX,
   parseDice,
@@ -153,6 +155,7 @@ import {
 import { followRenames } from './refRename';
 import {
   enterPit,
+  dropInto,
   fallThrough,
   pitStop,
   takePassage,
@@ -187,6 +190,7 @@ import {
   auraSaveTerm,
   climbHits,
   moveHits,
+  travelHits,
   planArea,
   removeArea,
   stillHits,
@@ -244,6 +248,8 @@ import {
   announceLuck,
   luckHolder,
   noteReroll,
+  lapseOffers,
+  offerReroll,
   ownerSees,
   type RerollNote,
   spendLuck,
@@ -254,12 +260,26 @@ import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { woundAfterHp } from './wounds';
 import { passDyingRound, resettleAid, sdAfterHp, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
+import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
+import {
+  checkMorale,
+  mbAfterHp,
+  mbMayDie,
+  mbMoraleAfter,
+  mbPassRound,
+  mbTakeRest,
+  type MbHit,
+} from './mbBroken';
+import { mbNoteApplied, mbWearArmor } from './mbDamage';
+import { castPower, retryPower, type PowerCtx } from './mbPower';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
 import { handleGadget } from './gadgets';
+import { handleUse } from './levers';
 import type { AttemptCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
+import { giveBardic } from './bardic';
 import { markRecharge, spendResist } from './legendary';
 import { castReaction, reactionsFor } from './reactions';
 import {
@@ -451,6 +471,11 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
  */
 function conditionCtxOf(ctx: Ctx): ConditionCtx {
   return { db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id, post: (m) => addMessage(ctx, m) };
+}
+
+/** Meldungen über Gegner kommen von der SL, auch wenn ein Spieler sie auslöst (Absender liest mit). */
+function asGmCtx(ctx: Ctx): ConditionCtx {
+  return { ...conditionCtxOf(ctx), post: (m) => addMessage(ctx, m, true) };
 }
 
 /** Bereitgehaltene Aktion auslösen; ein Zauber ist verloren, wenn die Konzentration brach. */
@@ -874,6 +899,14 @@ function movesOf(
   });
 }
 
+/** Danach können Wind und Wolke zueinander finden. */
+const OPENS_WAYS: ReadonlySet<string> = new Set([
+  'door.toggle',
+  'door.try',
+  'door.update',
+  'walls.update',
+]);
+
 const TURN_CHANGES: ReadonlySet<string> = new Set(['combat.start', 'combat.next', 'combat.delay']);
 
 /** Läuft nur ein verschobener Zug weiter? Dann wirkt der Zugbeginn nicht noch einmal. */
@@ -901,6 +934,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);
   }
+  const air = OPENS_WAYS.has(msg.type) ? serverCtx(db, rooms, conn.adventureId) : null;
+  if (air) sweepClouds(air);
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   for (const t of climbers) triggerAreas(db, rooms, conn, (c) => climbHits(c, t.id, heightOf(t)));
@@ -926,7 +961,7 @@ function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage):
   const targets =
     'targetIds' in msg
       ? msg.targetIds
-      : msg.type === 'percent.attack'
+      : msg.type === 'percent.attack' || msg.type === 'mb.attack'
         ? [msg.targetId]
         : msg.type === 'dice.roll'
           ? msg.attack?.targetIds
@@ -1020,6 +1055,10 @@ function runAction(
   const character = (id: string) =>
     getOne(db, 'characters', toCharacter, id, advId) ?? notFound('character');
 
+  /** TP geändert: Wiederwürfe der Todesrettung und Sterbeuhr gelten nicht mehr. */
+  const lapseDying = (charId: string) =>
+    lapseOffers({ db, rooms, advId }, ['death', 'clock'], charId);
+
   /** Lebenspunkte einer Figur in den verknüpften Bogen schreiben. */
   const writeHpToSheet = (
     charId: string,
@@ -1037,6 +1076,7 @@ function runAction(
       values['hpMax'] = hpMax ?? '';
     if (hpTemp !== undefined && sheetHasField(c, 'hpTemp')) values['hpTemp'] = hpTemp ?? '';
     update(db, 'characters', charId, { data: JSON.stringify(values) });
+    if (hp !== undefined && values['hp'] !== c.values['hp']) lapseDying(charId);
     rooms.broadcastEntity(advId, 'character', character(charId));
   };
   /** Zustände einer Figur in den verknüpften Bogen schreiben. */
@@ -1064,11 +1104,7 @@ function runAction(
   };
   /** Misslungene Probe mit sofortiger Wirkung für Inspiration bzw. Glücksmarke merken. */
   const noteFailedCheck = (m: Message, characterId: string, note: RerollNote) => {
-    const roll = m.check?.targets[0]?.roll;
-    const holder = luckHolder({ db, advId }, characterId);
-    if (!roll || attackD20(roll) === null || !holder || !ownerSees(holder, m)) return;
-    const reroll = noteReroll(ctx, advId, m.id, characterId, note);
-    rooms.broadcastMessage(advId, { ...m, reroll });
+    offerReroll({ db, rooms, advId }, m, characterId, m.check?.targets[0]?.roll, note);
   };
   const castCtx = (): CastCtx => ({
     db,
@@ -1082,6 +1118,11 @@ function runAction(
     speaker: (as) => speakerName(ctx, as),
     planAction,
     noteFailure: (m, id, cast) => noteFailedCheck(m, id, { cast }),
+  });
+
+  const powerCtx = (): PowerCtx => ({
+    ...castCtx(),
+    noteFailure: (m, id, power) => noteFailedCheck(m, id, { power }),
   });
 
   const ownsSheet = (id: string) => isGm || character(id).ownerPlayerId === playerId;
@@ -1219,12 +1260,12 @@ function runAction(
     return;
   }
 
-  if (msg.type.startsWith('prop.')) {
+  if (msg.type.startsWith('prop.') && msg.type !== 'prop.use') {
     handleProp({ db, rooms, advId, viewer: conn.viewer }, msg as PropMessage);
     return;
   }
 
-  if (msg.type.startsWith('light.')) {
+  if (msg.type.startsWith('light.') && msg.type !== 'light.use') {
     handleLight({ db, rooms, advId, viewer: conn.viewer }, msg as LightMessage);
     return;
   }
@@ -1312,6 +1353,10 @@ function runAction(
         inCombat: adv.combat.active,
         rng: (sides) => randomInt(1, sides + 1),
         move: (moves) => runAction(db, rooms, conn, { type: 'token.moveMany', moves }),
+        hitAreas: (trip, paths) => {
+          for (const p of paths)
+            triggerAreas(db, rooms, conn, (c) => travelHits(c, { ...trip, ...p }));
+        },
         rollTable: (id) => runAction(db, rooms, conn, { type: 'table.roll', id, hidden: true }),
       },
       msg as TravelMessage,
@@ -1628,6 +1673,13 @@ function runAction(
     case 'chest.try':
     case 'trap.disarm':
       handleGadget(attemptCtx(), msg);
+      return;
+    case 'prop.use':
+    case 'light.use':
+      handleUse(
+        { ...attemptCtx(), drop: (sc, id, hatch) => dropInto(passageCtx(ctx, sc), sc, id, hatch) },
+        msg,
+      );
       return;
     case 'scene.activate': {
       const { mood } = scene(msg.id);
@@ -1982,6 +2034,7 @@ function runAction(
         }
       }
       // Schadensart: Resistenz/Immunität/Verwundbarkeit je Ziel (vor temporären LP).
+      const mayStillDie = (c: Character) => mayCountDeath(c) || mbMayDie(c);
       const deltaOf = (t: Token) =>
         msg.delta < 0
           ? -applyDefense(-msg.delta, tokenDefense(db, advId, t, msg.damageType))
@@ -1999,9 +2052,9 @@ function runAction(
         if (hp === null) continue;
         const shown = msg.delta < 0 ? deltaOf(t) : hp - (t.hp ?? t.hpMax ?? 0);
         if (hp === t.hp && hpTemp === t.hpTemp) {
-          // Schaden bei 0 TP ändert nur die Todesrettung.
+          // Schaden bei 0 TP ändert nur die Todesrettung bzw. tötet (Mörk Borg).
           const sheet = t.characterId ? character(t.characterId) : null;
-          if (shown < 0 && sheet && !sheetsDone.has(sheet.id) && mayCountDeath(sheet)) {
+          if (shown < 0 && sheet && !sheetsDone.has(sheet.id) && mayStillDie(sheet)) {
             sheetsDone.add(sheet.id);
             log(t, shown);
           }
@@ -2029,6 +2082,8 @@ function runAction(
         writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
       }
+      const source = isGm ? msg.source : undefined;
+      if (source && msg.delta < 0) mbWearArmor(conditionCtxOf(ctx), source, msg.ids);
       // Vor den Folgen (Konzentrationswurf) ins Protokoll; gemerkt wird am Ende alles zusammen.
       const entry =
         logged.length > 0 &&
@@ -2043,11 +2098,12 @@ function runAction(
           hp: {
             targets: logged,
             undo: true,
-            ...(isGm && msg.source ? { source: msg.source } : {}),
+            ...(source ? { source } : {}),
           },
         });
       // Spielercharaktere: 0 TP = bewusstlos, Schaden bei 0 TP = Misserfolg beim Todesrettungswurf.
       const deathSeen = new Set<string>();
+      const struck: MbHit[] = [];
       for (const t of targets) {
         if (!t.characterId || deathSeen.has(t.characterId)) continue;
         deathSeen.add(t.characterId);
@@ -2056,8 +2112,11 @@ function runAction(
         deathAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         woundAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
         sdAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
+        mbAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
+        struck.push({ id: t.characterId, before, damage });
         syncTokensFromSheet(t.characterId);
       }
+      mbMoraleAfter(asGmCtx(ctx), struck, serverRng, ctx.adv.combat);
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
       if (msg.delta < 0) {
         const seen = new Set<string>();
@@ -2071,6 +2130,7 @@ function runAction(
         dropFallenSummons(conditionCtxOf(ctx));
       }
       if (entry) rememberHpUndo(db, advId, entry.id, stand);
+      mbNoteApplied({ db, rooms, advId }, source);
       return;
     }
     case 'hp.undo':
@@ -2327,6 +2387,7 @@ function runAction(
         refreshOffers({ db, rooms, advId });
       }
       announceLuck(conditionCtxOf(ctx), c, after);
+      if (after.values['hp'] !== c.values['hp']) lapseDying(c.id);
       if (
         msg.conditions ||
         (msg.values &&
@@ -2347,6 +2408,7 @@ function runAction(
     case 'character.rest': {
       if (msg.kind === 'long' && ownsSheet(msg.id)) revertForm(formCtx(), msg.id);
       const c = restCharacter(usesCtx, msg.id, msg.kind);
+      lapseOffers({ db, rooms, advId }, ['focus', 'death', 'clock'], msg.id);
       if (msg.kind === 'long') {
         sdAfterHp(conditionCtxOf(ctx), c.id, sheetNumber(c.values['hp']), 0);
         syncTokensFromSheet(c.id);
@@ -2365,6 +2427,7 @@ function runAction(
         characterName: null,
         target: null,
       });
+      mbTakeRest(conditionCtxOf(ctx), c.id, msg.kind, serverRng);
       return;
     }
     case 'character.hitDie': {
@@ -2395,6 +2458,7 @@ function runAction(
         // Keine Gestalt hält eine lange Rast durch.
         if (msg.kind === 'long') revertForm(formCtx(), id);
         const rested = restCharacter(usesCtx, id, msg.kind);
+        lapseOffers({ db, rooms, advId }, ['focus', 'death', 'clock'], id);
         if (msg.kind === 'long') {
           sdAfterHp(conditionCtxOf(ctx), id, sheetNumber(rested.values['hp']), 0);
           syncTokensFromSheet(id);
@@ -2414,6 +2478,7 @@ function runAction(
       });
       // Rast kostet Spielzeit (1 bzw. 8 Stunden), Wirkungen laufen dabei ab.
       advanceTime(conditionCtxOf(ctx), REST_SECONDS[msg.kind]);
+      for (const id of ids) mbTakeRest(conditionCtxOf(ctx), id, msg.kind, serverRng);
       return;
     }
     case 'character.prepare': {
@@ -2806,7 +2871,7 @@ function runAction(
           msg,
         );
         // Dauerhafte Merkmale (Aura des Schutzes) kosten keine Aktion.
-        const passive = !msg.effect && !msg.concentration;
+        const passive = !msg.effect && !msg.concentration && msg.air !== 'wind';
         const spent = passive ? null : planSpend(econ, msg.as, msg.cost ?? 'action');
         const slot = spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
@@ -2825,11 +2890,16 @@ function runAction(
         });
         if (msg.concentration) startConcentration(cc, msg.as, msg.label, sent.id, hidden);
         plan.place(sent.id);
+        sweepClouds(cc);
       } catch (err) {
         if (err instanceof DiceError)
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
+      return;
+    }
+    case 'area.wind': {
+      blowScene(conditionCtxOf(ctx), msg.sceneId);
       return;
     }
     case 'area.remove': {
@@ -2843,6 +2913,7 @@ function runAction(
       const { activeSceneId } = adv;
       const spent = moveArea({ db, rooms, advId, viewer: conn.viewer, activeSceneId, econ }, msg);
       if (spent) commitCombat(spent);
+      sweepClouds(conditionCtxOf(ctx));
       return;
     }
     case 'reaction.cast': {
@@ -2866,6 +2937,10 @@ function runAction(
       speakerName(ctx, msg.as);
       const tok = getOne(db, 'tokens', toToken, msg.as, advId);
       const c = character(tok?.characterId ?? msg.as);
+      if (isMb(c)) {
+        mbPassRound(conditionCtxOf(ctx), c, ctx.adv.combat, serverRng);
+        return;
+      }
       if (c.templateId === SHADOWDARK_TEMPLATE) {
         passDyingRound(conditionCtxOf(ctx), c, ctx.adv.combat, serverRng);
         return;
@@ -2892,7 +2967,10 @@ function runAction(
       return;
     }
     case 'spell.check': {
-      castSpellCheck(castCtx(), msg);
+      const tok = getOne(db, 'tokens', toToken, msg.as, advId);
+      const c = getOne(db, 'characters', toCharacter, tok?.characterId ?? msg.as, advId);
+      if (c && isMb(c)) castPower(powerCtx(), msg, c);
+      else castSpellCheck(castCtx(), msg);
       return;
     }
     case 'check.request': {
@@ -2971,6 +3049,15 @@ function runAction(
       }
       return;
     }
+    case 'mb.morale': {
+      if (!isGm) deny();
+      checkMorale(conditionCtxOf(ctx), msg.characterId, ctx.adv.combat, serverRng);
+      return;
+    }
+    case 'mb.attack':
+    case 'mb.defend':
+    case 'mb.shield':
+    case 'mb.omen':
     case 'percent.attack':
     case 'percent.defend': {
       const duelCtx: DuelCtx = {
@@ -2994,8 +3081,25 @@ function runAction(
         post: (m) => addMessage(ctx, m),
         rng: serverRng,
       };
-      if (msg.type === 'percent.attack') declareAttack(duelCtx, msg);
-      else defendAttack(duelCtx, msg);
+      switch (msg.type) {
+        case 'mb.attack':
+          mbAttack(duelCtx, msg);
+          return;
+        case 'mb.defend':
+          mbDefend(duelCtx, msg);
+          return;
+        case 'mb.shield':
+          mbSacrifice(duelCtx, msg);
+          return;
+        case 'mb.omen':
+          mbOmen(duelCtx, msg);
+          return;
+        case 'percent.attack':
+          declareAttack(duelCtx, msg);
+          return;
+        case 'percent.defend':
+          defendAttack(duelCtx, msg);
+      }
       return;
     }
     case 'percent.push':
@@ -3007,13 +3111,25 @@ function runAction(
       improveParty({ db, rooms, advId, post: (m) => addMessage(ctx, m) }, serverRng);
       return;
     }
+    case 'bardic.give':
+      giveBardic(
+        {
+          ...conditionCtxOf(ctx),
+          viewer: conn.viewer,
+          planBonus: (as) => {
+            const spent = planSpend(econ, as, 'bonus');
+            return () => spent && commitCombat(spent);
+          },
+        },
+        msg,
+      );
+      return;
     case 'luck.spend': {
       spendLuck(
         {
-          db,
-          rooms,
-          advId,
+          ...undoCtx(),
           viewer: conn.viewer,
+          combat: ctx.adv.combat,
           reactions: reactionCtx,
           undoDamage: (id) => undoHp({ ...undoCtx(), viewer: SERVER_GM }, id),
           canRevert: (undo, tokenId) => canRevert(conditionCtxOf(ctx), undo, [tokenId]),
@@ -3026,6 +3142,7 @@ function runAction(
           },
           rider: (message, onHit) => applyRider(ctx, message, onHit, serverRng),
           recast: (id, note, roll) => recast(castCtx(), id, note, roll),
+          retryPower: (id, note, roll) => retryPower(powerCtx(), id, note, roll),
           aid: (id, total) => resettleAid(conditionCtxOf(ctx), id, total),
         },
         msg,

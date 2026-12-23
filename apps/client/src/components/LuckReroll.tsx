@@ -1,27 +1,53 @@
+import { Fragment } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { holdsLuck, luckOf, type LuckKind, type Message, type RollResult } from '@vtt/shared';
+import {
+  bardicDie,
+  holdsLuck,
+  luckOf,
+  type LuckKind,
+  type LuckUse,
+  type Message,
+  type RollResult,
+} from '@vtt/shared';
 import { send } from '../lib/socket';
 import { actorId } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 
-export const LUCK_NAME: Record<LuckKind, TextKey> = { inspiration: 'inspiration', luck: 'luck' };
-const LUCK_HINT: Record<LuckKind, TextKey> = {
+export const LUCK_NAME: Record<LuckUse, TextKey> = {
+  inspiration: 'inspiration',
+  luck: 'luck',
+  omens: 'omens',
+  bardic: 'bardic',
+};
+const LUCK_HINT: Record<LuckUse, TextKey> = {
   inspiration: 'inspirationHint',
   luck: 'luckHint',
+  omens: 'luckHint',
+  bardic: 'bardicHint',
 };
 
-/** Hinweis am Wurf: Inspiration bzw. Glücksmarke wurde eingesetzt. */
+const ICON: Record<LuckUse, string> = {
+  inspiration: '✨',
+  luck: '✨',
+  omens: '✨',
+  bardic: '🎵',
+};
+
+/** Hinweis am Wurf: Inspiration, Glücksmarke oder Bardische Inspiration wurde eingesetzt. */
 export function LuckTag({ roll }: { roll: RollResult | null | undefined }) {
   if (!roll?.luck) return null;
   return (
     <span className="luck-tag" title={t(LUCK_HINT[roll.luck])} data-testid="luck-used">
-      ✨ {t(LUCK_NAME[roll.luck])}
+      {ICON[roll.luck]} {t(LUCK_NAME[roll.luck])}
     </span>
   );
 }
 
-/** Knöpfe am letzten Wurf: Marke einsetzen und den W20 neu würfeln (Besitzer und SL). */
+/**
+ * Knöpfe am letzten Wurf (Besitzer und SL): Marke einsetzen und den W20 neu würfeln oder den
+ * Würfel der Bardischen Inspiration addieren.
+ */
 export function LuckReroll({ m }: { m: Message }) {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const sheets = useGame(
@@ -30,27 +56,45 @@ export function LuckReroll({ m }: { m: Message }) {
       return (m.reroll ?? []).flatMap((id) => {
         const c = s.characters[id];
         const mine = isGm || (!!me && c?.ownerPlayerId === me);
-        return c && mine && holdsLuck(c) ? [c] : [];
+        return c && mine && (holdsLuck(c) || bardicDie(c)) ? [c] : [];
       });
     }),
   );
   if (!sheets.length) return null;
+  const who = (name: string) => (isGm || sheets.length > 1 ? `${name}: ` : '');
   return (
     <div className="luck-actions">
       {sheets.map((c) => {
-        const kind = luckOf(c.templateId)!;
+        const kind: LuckKind | null = holdsLuck(c) ? luckOf(c.templateId) : null;
+        const die = bardicDie(c);
+        const spend = { type: 'luck.spend', messageId: m.id, characterId: c.id } as const;
         return (
-          <button
-            key={c.id}
-            type="button"
-            className="small secondary"
-            data-testid="luck-reroll"
-            title={t(LUCK_HINT[kind])}
-            onClick={() => send({ type: 'luck.spend', messageId: m.id, characterId: c.id })}
-          >
-            ✨ {(isGm || sheets.length > 1) && `${c.name}: `}
-            {t('luckReroll', { luck: t(LUCK_NAME[kind]) })}
-          </button>
+          <Fragment key={c.id}>
+            {kind && (
+              <button
+                type="button"
+                className="small secondary"
+                data-testid="luck-reroll"
+                title={t(LUCK_HINT[kind])}
+                onClick={() => send(spend)}
+              >
+                {ICON[kind]} {who(c.name)}
+                {t('luckReroll', { luck: t(LUCK_NAME[kind]) })}
+              </button>
+            )}
+            {die && (
+              <button
+                type="button"
+                className="small secondary"
+                data-testid="bardic-add"
+                title={t('bardicHint')}
+                onClick={() => send({ ...spend, bardic: true })}
+              >
+                {ICON.bardic} {who(c.name)}
+                {t('bardicAdd', { die })}
+              </button>
+            )}
+          </Fragment>
         );
       })}
     </div>

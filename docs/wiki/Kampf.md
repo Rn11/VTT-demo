@@ -218,16 +218,49 @@ Volle Deckung und mehr als die vierfache Grundreichweite verhindern den Schuss. 
 
 Meldungen zu Figuren der SL liest nur die SL. Spieler sehen auch weder Fertigkeitswerte noch Panzerung ihrer Gegner, nur das Ergebnis. Forcieren und Glück gibt es bei Angriffen nicht.
 
+## Angriffe in Mörk Borg
+
+Es würfeln nur die Spieler; der Server liest alle Werte aus den Bögen.
+
+1. **Spieler greift an:** ein Ziel wählen, Waffe im Bogen, Schnellwurf oder Makro auslösen. `W20` + Stärke (Nahkampf) bzw. Präsenz (Fernkampf) gegen DR 12 oder die eigene DR des Gegners.
+2. **Gegner greift an:** Die SL wählt das Ziel und löst den Angriff aus. Der Spieler klickt im Protokoll auf **🎲 Abwehr würfeln** (`W20` + Gewandtheit gegen DR 12, schwere Rüstung macht es schwerer). Misslingt es, trifft der Angriff. Wehrlose trifft er immer.
+3. **Schaden:** Rüstung zieht W2, W4 oder W6 ab, ein Schild 1. Die SL wendet den Rest mit den Knöpfen unter dem Wurf an. Die Rüstung ihrer Figuren sieht nur sie, die DR sehen alle.
+4. **Natürliche 20 im Angriff, natürliche 1 in der Abwehr:** doppelter Schaden, und die Rüstung des Getroffenen verliert eine Stufe, sobald der Schaden angewendet ist. Zerbrochene Waffe und freier Gegenangriff stehen als Hinweis im Protokoll.
+
+Solange der Schaden nicht angewendet ist, stehen unter dem letzten Angriff:
+
+- **🛡 Schild opfern:** Der Schild ist weg, der Treffer richtet keinen Schaden an.
+- **✨ Omen:** höchster Schaden, neu würfeln, 1W6 Schaden weniger, Krit oder Patzer aufheben, DR −4. Es erscheinen nur die Möglichkeiten, die gerade etwas bringen. Omen gehen auch auf misslungene Proben und Kräfte (neu würfeln).
+
+**0 TP** (nur Spielercharaktere, automatisch; **↶ Zurücknehmen** macht es rückgängig):
+
+- **Genau 0:** Der Server würfelt 1W4. Die Figur ist ohnmächtig, bricht sich etwas oder verliert ein Auge und liegt einige Runden am Boden, verblutet in wenigen Stunden oder ist tot. Runden zählen am Ende des eigenen Zugs, außerhalb des Kampfs per Knopf im Bogen; danach steht sie mit 1W4 TP wieder auf. Verbluten läuft über die Spielzeit, Heilung stoppt es.
+- **Unter 0** oder am Boden getroffen: tot.
+
+**Moral** (nur die SL sieht den Wurf): Gegner mit Moralwert würfeln 2W6; mehr als der Wert heißt Flucht oder Aufgabe. Von selbst geschieht es, wenn ein einzelner Gegner auf ein Drittel seiner TP fällt oder die halbe Gruppe gefallen ist. Fällt der Anführer, würfelt die SL mit **🏳 Moral aller Gegner prüfen** (Kampf) oder **🏳 Moral prüfen** (Bogen).
+
+**Initiative:** W6 + Gewandtheit.
+
 ## Inspiration und Glücksmarke
 
 Je Charakter höchstens eine Marke: **Inspiration** (D&D 5e) oder **Glücksmarke** (Shadowdark).
 
 - **Vergeben:** Die SL klickt im Reiter **Gruppe** am Charakter auf **✨ Inspiration** bzw. **✨ Glücksmarke** (oder kreuzt das Feld im Bogen an). Das Protokoll meldet es. Spieler können sich selbst keine Marke geben, nur eine ablegen.
-- **Einsetzen:** Wer beim Würfeln eine Marke hat, sieht am letzten eigenen W20-Wurf im Protokoll **✨ … neu würfeln** (Angriff, angeforderte Probe, Rettungswurf, freier Wurf, misslungene Zauberprobe oder Stabilisieren in Shadowdark). Die SL kann es für den Spieler tun. Der alte Würfel bleibt sichtbar.
+- **Einsetzen:** Wer beim Würfeln eine Marke hat, sieht am letzten eigenen W20-Wurf im Protokoll **✨ … neu würfeln** (Angriff, angeforderte Probe, Rettungswurf, freier Wurf, Initiative, misslungener Todesrettungs- oder Konzentrationswurf; in Shadowdark auch Zauberprobe, Stabilisieren und Sterbeuhr). Die SL kann es für den Spieler tun. Der alte Würfel bleibt sichtbar.
 - **Inspiration:** Das **bessere** Ergebnis zählt. **Glücksmarke:** Das **neue** Ergebnis gilt, auch wenn es schlechter ist.
 - **Neu bewertet:** Treffer, kritischer Treffer und Schaden (samt Zusatzwirkung, wenn erst der neue Wurf trifft); Erfolg der Probe; beim Rettungswurf gehen Zustand, Dauerwirkung und von selbst abgezogener Schaden (Zauberfläche, Falle) zurück und werden passend neu angewendet.
 - **Schon angewendeter Schaden:** Hat die SL den Schaden dieses Wurfs per Knopf angewendet, muss sie ihn erst im Protokoll **↶ Zurücknehmen**.
-- **Nicht dabei:** Todesrettungswürfe, Sterbeuhr, Initiative, Konzentrationswürfe, Wiederholungen am Zugende, verdeckte Proben und verdeckte Würfe der SL.
+- **Todesrettung und Sterbeuhr:** Der alte Wurf gilt als nie gefallen, auch wenn er tödlich war. Bei der Sterbeuhr hilft nur eine natürliche 20. Nach neuem Schaden oder Heilung ist es zu spät.
+- **Konzentration:** Reicht der neue Wurf, kommt der Zauber samt Wirkungen zurück. Wer schon neu konzentriert oder am Boden liegt, kann nicht mehr.
+- **Initiative:** Nur vor **Kampf starten**; danach steht die Reihenfolge.
+- **Nicht dabei:** Wiederholungen am Zugende, verdeckte Proben und verdeckte Würfe der SL.
+
+### Bardische Inspiration (D&D 5e)
+
+- **Geben:** Im Reiter **Gruppe** klickt der Spieler eines Barden (erkannt aus „Klasse & Stufe“) am anderen Charakter auf **🎵 Inspirieren (W6)** (ab Stufe 5 W8, ab 10 W10, ab 15 W12). Kostet im Kampf die Bonusaktion und eine Nutzung des Eintrags „Bardische Inspiration“ im Bogen; ohne solchen Eintrag zählt der Tisch selbst. Stehen beide auf derselben Karte, dürfen es höchstens 18 m sein.
+- **Einsetzen:** Am letzten eigenen W20-Wurf **🎵 Bardische Inspiration: +W6**. Der Server addiert den Würfel und bewertet den Wurf neu wie oben. Je Wurf geht entweder die Marke oder der Würfel.
+- **Verfällt** nach 10 Minuten Spielzeit oder mit der nächsten Rast; jeder hält höchstens einen. Die SL kann ihn in der Gruppe wieder nehmen.
+- **Nutzungen** kommen mit der langen Rast zurück, ab Bardenstufe 5 schon mit der kurzen.
 
 ## Todesrettungswürfe (D&D 5e)
 
@@ -323,7 +356,9 @@ Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die 
 | Nebelwolke        | Fläche | 4 Felder  | alle       | nur Sichtsperre; je höherem Grad 4 Felder mehr                                         | 600 Rd.    |
 | Stinkende Wolke   | Fläche | 4 Felder  | alle       | KO-Rettung (bei Fehlschlag verliert man die Aktion, das regelt die Runde); Sichtsperre | 10 Rd.     |
 | Schneesturm       | Fläche | 8 Felder  | alle       | GE-Rettung oder liegend; schwieriges Gelände, Sichtsperre                              | 10 Rd.     |
-| Windwand          | Linie  | 10 Felder | alle       | nur Anzeige; Schaden beim Erscheinen über den normalen Rettungswurf                    | 10 Rd.     |
+| Flammende Wolke   | Fläche | 4 Felder  | alle       | GE-Rettung, 10W8 Feuer; Auslöser Zugende; wandert 2 Felder je Runde; Sichtsperre       | 10 Rd.     |
+| Windstoß          | Linie  | 12 Felder | alle       | ST-Rettung (den Stoß regelt die Runde); löst Wolken auf                                | 10 Rd.     |
+| Windwand          | Linie  | 10 Felder | alle       | löst Wolken auf; Schaden beim Erscheinen über den normalen Rettungswurf                | 10 Rd.     |
 | Klingenbarriere   | Linie  | 20 Felder | alle       | GE-Rettung, 6W10 Hieb; schwieriges Gelände                                             | 100 Rd.    |
 | Aura des Schutzes | Aura   | 2 Felder  | Verbündete | CH-Modifikator (mind. +1) auf Rettungswürfe                                            | unbegrenzt |
 
@@ -340,7 +375,9 @@ Eine **Fläche** bleibt auf der Karte liegen, eine **Aura** ist ein Ring um die 
 - **Ende:** mit der Konzentration, nach Ablauf der Runden (zählen zu Beginn des Wirker-Zugs), per **Beenden** im Bogen oder mit dem Radierer (Spieler nur eigene). Das Ende der Konzentration nimmt auch Zustände des Zaubers weg. Kampfende beendet Flächen mit höchstens 10 Restrunden.
 - **Höhe:** Flächen und Auren wirken als Kugel (Flächen ab dem Boden, Auren um ihren Träger), Linien und Ringe 4 Felder hoch, Würfel so hoch wie ihre Kante, Kegel halb so hoch wie lang. Wer hoch genug darüber fliegt, bleibt verschont; Steigen oder Sinken hinein löst sie aus.
 - **Sichtbarkeit:** Spieler sehen Ring und Namen, keine Werte. **Verdeckt** (nur SL) zeigt sie nur der SL. Auren verdeckter Figuren und fremde Flächen ganz im Nebel sehen Spieler nicht. Spieler wirken nur Fähigkeiten, die in ihrem Bogen stehen; den SG liest der Server dort ab. Export/Import nimmt laufende Flächen nicht mit.
-- Vereinfachungen: Wolken ziehen nicht um Ecken; liegt die Mitte genau auf einer Wand, wirkt die Fläche auf beiden Seiten; Wind löst Nebel nicht auf.
+- **Wolken ziehen um Ecken:** Nebelwolke, Wolke des Todes, Stinkende und Flammende Wolke strömen durch offene Türen und um Wandenden, so weit der Weg um die Ecke nicht länger ist als ihr Radius. Für andere Flächen im Bogen **Wolke** wählen.
+- **Wind löst Wolken auf:** Berührt ein Windstoß, eine Windwand oder eine eigene Fläche mit **Wind** eine Wolke, endet sie sofort samt Konzentration. Mauern halten den Wind auf (außer Ringen). Spieler wirken Wind nur mit Windstoß oder Windwand in deren Form und Größe. Die SL löst alle Wolken der Szene mit Rechtsklick bzw. langem Druck auf eine freie Stelle der Karte → **Wind: Wolken auflösen** auf. Trifft Wind eine Wolke der SL, steht das nur in ihrem Protokoll.
+- Vereinfachungen: Liegt die Mitte genau auf einer Wand, wirkt die Fläche auf beiden Seiten. Wind löst Wolken sofort und ganz auf; Stoß und gebremste Bewegung beim Windstoß regelt die Runde.
 
 ### Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe)
 

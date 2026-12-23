@@ -12,7 +12,7 @@ import { actionCostSchema } from './economy';
 import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
 import { LANGUAGE_MAX } from './languages';
-import { areaCastShape, areaMoveMessage, areaRemoveMessage } from './areas';
+import { areaCastShape, areaMoveMessage, areaRemoveMessage, areaWindMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
 import { formMessages } from './forms';
 import { PDF_MAX_PAGES } from './pdf';
@@ -72,6 +72,8 @@ import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
 import { sdMessages } from './sd-magic';
+import { bardicMessages } from './bardic';
+import { mbMessages } from './mb-attack';
 import { percentDuelMessages } from './percentDuel';
 import { percentAttackSchema } from './percentWeapons';
 import { offerMessages } from './offers';
@@ -532,6 +534,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** Fläche oder Aura beenden (Wirker oder SL); eine Konzentration darauf endet mit. */
   areaRemoveMessage,
   areaMoveMessage,
+  areaWindMessage,
   /** Beschwörung (Vertrauter, Tiere, Spirituelle Waffe): Figuren neben den Wirker setzen. */
   z.object({
     type: z.literal('summon.cast'),
@@ -592,8 +595,17 @@ export const clientMessage = z.discriminatedUnion('type', [
     advantage: z.enum(['normal', 'advantage', 'disadvantage']).optional(),
   }),
 
-  /** Inspiration bzw. Glücksmarke einsetzen: letzten W20-Wurf dieses Bogens neu würfeln. */
-  z.object({ type: z.literal('luck.spend'), messageId: id, characterId: id }),
+  /**
+   * Inspiration bzw. Glücksmarke einsetzen: letzten W20-Wurf dieses Bogens neu würfeln;
+   * `bardic`: stattdessen den Würfel der Bardischen Inspiration addieren.
+   */
+  z.object({
+    type: z.literal('luck.spend'),
+    messageId: id,
+    characterId: id,
+    bardic: z.boolean().optional(),
+  }),
+  ...bardicMessages,
 
   // Forcierter Wurf, Glück ausgeben, Steigerungsphase (siehe percent.ts)
   ...percentMessages,
@@ -611,6 +623,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
   z.object({ type: z.literal('death.save'), as: id }),
   ...sdMessages,
+  ...mbMessages,
 
   // Musik und Geräusche (nur Spielleiter). `sceneId`: nur die abgetrennte Teilgruppe dort
   // (siehe sceneAudio.ts); ohne Angabe gilt der Ton der Gruppe.
@@ -701,7 +714,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...pinMessages,
   // Beute auf der Karte (SL füllt, alle nehmen, Spieler knacken, siehe loot.ts)
   ...lootMessages,
-  // Objekte unter den Figuren (nur Spielleitung, siehe props.ts)
+  // Objekte unter den Figuren (Spieler nur Bedienen, siehe props.ts)
   ...propMessages,
   // Feste Lichtquellen (nur Spielleitung, siehe lights.ts)
   ...lightMessages,
@@ -781,10 +794,15 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'save.roll',
   'check.roll',
   'luck.spend',
+  'bardic.give',
   'percent.push',
   'percent.luck',
   'percent.attack',
   'percent.defend',
+  'mb.attack',
+  'mb.defend',
+  'mb.shield',
+  'mb.omen',
   'death.save',
   'death.stabilize',
   'reaction.cast',
@@ -806,6 +824,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'door.search',
   'chest.try',
   'trap.disarm',
+  'prop.use',
+  'light.use',
   'darkzone.add',
   'darkzone.remove',
   'safety.card',

@@ -90,6 +90,7 @@ import { belowImage } from './below';
 import { foggedMap, resizedImage } from './fogmap';
 import { Rooms, viewerKey, type Conn } from './rooms';
 import { ActionError, handleAction, serverCtx } from './actions';
+import { listLibraryPrefabs, takePrefab } from './prefabLibrary';
 import { clearHistory, sendHistory } from './history';
 import {
   animationFile,
@@ -857,6 +858,30 @@ export async function buildApp(config: Config) {
     const asset = publicAsset(await copyAsset(db, config.dataDir, src, id));
     rooms.broadcastCreated(id, 'asset', asset);
     return { asset };
+  });
+
+  /** Bausteine aus eigenen anderen Abenteuern (wie die Bibliothek nur für den Besitzer). */
+  app.get('/api/adventures/:id/library-prefabs', async (req) => {
+    const { id } = parse(idParam, req.params);
+    const adv = ownAdventure(req, id);
+    return { prefabs: listLibraryPrefabs(db, adv.gmId, id) };
+  });
+
+  app.post('/api/adventures/:id/library-prefabs/:prefabId', async (req) => {
+    const { id, prefabId } = parse(
+      z.object({ id: z.string().max(64), prefabId: z.string().max(64) }),
+      req.params,
+    );
+    const adv = ownAdventure(req, id);
+    enforce(limits.upload, clientKey(req));
+    const src = db.prepare('SELECT adventure_id FROM prefabs WHERE id = ?').get(prefabId) as
+      { adventure_id: string } | undefined;
+    const owner = src ? getAdventure(db, src.adventure_id) : null;
+    if (!owner || owner.gmId !== adv.gmId) return fail(404, 'notFound', { what: 'prefab' });
+    const source = { id: prefabId, adventureId: owner.id };
+    return {
+      id: await takePrefab({ db, rooms, advId: id }, source, () => void ownAdventure(req, id)),
+    };
   });
 
   /* ---------- Kompendium: Porträts für Monster ---------- */

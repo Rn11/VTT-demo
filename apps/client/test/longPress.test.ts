@@ -70,6 +70,8 @@ describe('Einträge des Kartenmenüs', () => {
   it('SL: Kopieren braucht eine Figur, Einfügen etwas Kopiertes', () => {
     expect(menuActions(base)).toEqual(['ping']);
     expect(menuActions({ ...base, hasCopied: true })).toEqual(['paste', 'ping']);
+    expect(menuActions({ ...base, hasClouds: true })).toEqual(['ping', 'wind']);
+    expect(menuActions({ ...base, hasClouds: true, isGm: false })).toEqual(['ping']);
     expect(menuActions({ ...base, tokenId: 'a' })).toEqual([
       'edit',
       'hide',
