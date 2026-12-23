@@ -20,7 +20,8 @@ import {
 } from '@vtt/shared';
 import { playerSide } from './attack';
 import { setTokenCondition } from './conditions';
-import { carryAlong, ridersOn, setCarrier } from './carry';
+import { carryAlong, leaveCarrier, ridersOn, setCarrier } from './carry';
+import { landsSoftly } from './featherfall';
 import { moveToFloor } from './floors';
 import {
   arrivalAt,
@@ -78,7 +79,7 @@ export function takePassage(
     if (!t) continue;
     const at = arrivalAt(ctx, target, t);
     // Kommt der eigene Träger nicht mit, ist die Figur abgestiegen.
-    setCarrier(ctx, id, null);
+    leaveCarrier(ctx, t);
     if (target.scene.id !== scene.id) {
       moveToFloor(ctx, t, target.scene, at);
       continue;
@@ -109,21 +110,43 @@ export function fallThrough(ctx: PassageCtx, scene: Scene, tokenId: string): voi
   }
 }
 
-/** Aufprall: Protokoll, Schaden, liegend. Höhe in Metern und in der Einheit der Szene. */
-function crash(
+/**
+ * Aufprall: Protokoll, Schaden, liegend. Höhe in Metern und in der Einheit der Szene. Federfall
+ * lässt die Figur sanft landen.
+ */
+export function crash(
   ctx: PassageCtx,
   scene: Scene,
   t: Token,
   fall: Pick<Fall, 'meters' | 'height'>,
 ): void {
-  const dice = fallDamage(fall.meters);
-  const roll = dice ? rollDice(dice, ctx.rng) : null;
   const height = `${fall.height} ${scene.gridUnit}`;
+  const dice = fallDamage(fall.meters);
+  if (dice && landsSoftly(ctx, t)) {
+    ctx.post({
+      kind: 'system',
+      text: `${t.name} schwebt sanft zu Boden (${height}, Federfall)`,
+      i18n: { key: 'logFeatherFall', params: { token: t.name, height } },
+      roll: null,
+      hidden: t.hidden,
+      sceneId: scene.id,
+      about: t.id,
+      who: { token: t.id },
+      characterName: null,
+      target: null,
+    });
+    return;
+  }
+  const roll = dice ? rollDice(dice, ctx.rng) : null;
   // Noch oben gemeldet: Wer dort steht, sieht den Sturz.
   const msg = ctx.post({
     kind: roll ? 'roll' : 'chat',
     text: `${t.name} stürzt in die Tiefe (${height})`,
-    i18n: { key: 'logFall', params: { token: t.name, height } },
+    // `prone`: lag schon vorher, Federfall stellt die Figur dann nicht auf.
+    i18n: {
+      key: 'logFall',
+      params: { token: t.name, height, ...(t.conditions.includes('prone') ? { prone: '1' } : {}) },
+    },
     roll,
     hidden: t.hidden,
     sceneId: scene.id,
@@ -139,7 +162,7 @@ function crash(
 }
 
 /** Eine Figur stürzt ins Stockwerk darunter: Aufprall und Landung. */
-function plunge(ctx: PassageCtx, scene: Scene, t: Token, fall: Fall): void {
+export function plunge(ctx: PassageCtx, scene: Scene, t: Token, fall: Fall): void {
   crash(ctx, scene, t, fall);
   // Bei 0 TP verschwindet Beschworenes.
   const now = getOne(ctx.db, 'tokens', toToken, t.id, ctx.advId);

@@ -114,7 +114,9 @@ export function SelectedTokenChip() {
         <div className="token-tools">
           {narrow && undo}
           <HpQuick />
-          {mayAct && (gm || !tok.locked) && <HeightControl key={tok.id} token={tok} />}
+          {mayAct && (gm || (!tok.locked && !tok.carrier)) && (
+            <HeightControl key={tok.id} token={tok} />
+          )}
           {mayAct && <TorchControl token={tok} />}
           {mayAct && !gm && <SearchControl tokenId={tok.id} />}
           {mayAct && !gm && <DisarmControl token={tok} />}

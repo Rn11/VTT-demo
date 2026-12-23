@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { TokenBuff } from './buffs';
+import { BUFFS, type TokenBuff } from './buffs';
 
 /**
  * Spielzeit: Uhr der Spielwelt je Abenteuer („Tag 3, 14:30“). Die SL stellt sie vor (Knöpfe,
@@ -119,7 +119,7 @@ export function elapseBuffList(
   const buffs = list.flatMap((b) => {
     const left = b.rounds - rounds;
     if (left > 0) return [{ ...b, rounds: left }];
-    if (b.caster) expired.push(b.caster);
+    if (b.caster && !BUFFS[b.key].free) expired.push(b.caster);
     return [];
   });
   return { buffs, expired };

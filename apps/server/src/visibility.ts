@@ -53,6 +53,11 @@ import {
   type CrawlState,
   UNKNOWN_NAME,
   templatesOf,
+  armorSpeedPenalty,
+  buffSpeedFactor,
+  ridersOf,
+  speedFromValues,
+  turnSpeed,
 } from '@vtt/shared';
 import { hideUnknown, knownToken } from './knowledge';
 import type { AdventureData } from './repo';
@@ -106,6 +111,8 @@ export interface VisibilityContext {
   sight: (playerId: string, eyes?: string) => PlayerSight | null;
   /** Figur auf der Szene dieses Spielers (wer trägt wen); null = nicht dort. */
   token: (playerId: string, id: string) => Token | null;
+  /** Wer auf der Szene dieses Spielers auf der Figur sitzt, auch mittelbar. */
+  riders: (playerId: string, t: Token) => Token[];
   /** Handout zur Prüfung verknüpfter Kartennotizen (null = unbekannt, Verknüpfung entfällt). */
   handout: (id: string) => Handout | null;
   /** Bogen einer Figur für freigegebene RK und Abwehr (null = nichts verraten). */
@@ -143,6 +150,7 @@ export function visibilityContext(
     sheet,
     refs,
     token: (_playerId, id) => (tokens ??= loadTokens()).find((t) => t.id === id) ?? null,
+    riders: (_playerId, t) => ridersOf((tokens ??= loadTokens()), t),
     sight: (playerId, eyes = playerId) => {
       if (!scene) return null;
       let s = sights.get(eyes);
@@ -186,6 +194,7 @@ export function splitVisibilityContext(
     refs,
     fogOf: (playerId) => forPlayer(playerId).fogOf(playerId),
     token: (playerId, id) => forPlayer(playerId).token(playerId, id),
+    riders: (playerId, t) => forPlayer(playerId).riders(playerId, t),
     sight: (playerId, eyes) => forPlayer(playerId).sight(playerId, eyes),
   };
 }
@@ -234,6 +243,21 @@ function publicCarrier(viewer: PlayerViewer, t: Token, ctx: VisibilityContext): 
   if (carrier && seesToken(viewer, carrier, ctx)) return t;
   const { carrier: _hidden, ...rest } = t;
   return rest;
+}
+
+/** Bewegungsrate eines Reittiers nur für den, dessen Figur darauf sitzt. */
+function rideSpeed(
+  viewer: PlayerViewer,
+  t: Token,
+  ctx: VisibilityContext,
+): Pick<Token, 'rideSpeed'> {
+  if (!t.characterId) return {};
+  const mine = (r: Token) => r.ownerPlayerId === viewer.playerId && !r.hidden;
+  if (!ctx.riders(viewer.playerId, t).some(mine)) return {};
+  const sheet = ctx.sheet(t.characterId);
+  const base = speedFromValues(sheet?.values, t.conditions, armorSpeedPenalty(sheet));
+  if (base === null) return {};
+  return { rideSpeed: turnSpeed(base * buffSpeedFactor(t.buffs), t.conditions, false) };
 }
 
 export function visibleEntity<K extends EntityKind>(
@@ -346,6 +370,7 @@ export function visibleEntity<K extends EntityKind>(
       const shown = {
         ...publicCarrier(viewer, publicBurn(publicAuras(publicSummon(publicBuffs(t)))), ctx),
         characterId: null,
+        ...rideSpeed(viewer, t, ctx),
         ...(own ? {} : NO_SENSES),
       };
       const open =

@@ -735,8 +735,10 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      beides am selben Wurf, Bardenwürfel für NSC-Figuren.
 183. **[+] Wahnsinn und Bindungen:** Call of Cthulhu: Anfall und Nachwirkung mit eigenen Tabellen, Dauer nach Spielzeit; Delta Green:
      Verlust auf eine Bindung abwälzen, Störungen, Zeit zwischen den Einsätzen. Nach #167. (Foundry CoC7) `BO`
-184. **[+] Absturz und Sattel:** Sturzschaden beim Absteigen in der Luft und beim Ende des Fliegens, Federfall, restliche Bewegung des
+184. ✓ **[+] Absturz und Sattel:** Sturzschaden beim Absteigen in der Luft und beim Ende des Fliegens, Federfall, restliche Bewegung des
      Reittiers beim Spieler, Gepackte ziehen beim Reiten mit. (offen aus #151, #156) `FI`
+     Umgesetzt: Wer in der Luft den Halt verliert (Absteigen, Fliegen endet, K. o., Reittier fort, Griff gelöst), stürzt mit
+     Schaden; Federfall wirkt vorher oder als Reaktion bis 2 Minuten nach dem Sturz. Offen: Sturz von Mauern und Balkonen.
 185. ✓ **[+] Verweise und Suche runden:** Umbenennen zieht `[[Name]]` nach; Verweise im Chat; Aufgaben, Kartennotizen und Regelhilfe als Ziel
      und in Strg+K. (offen aus #145, #153) `LI` `PR`
      Umgesetzt: Umbenennen auch über Rückgängig, neue Namen verborgener Ziele bleiben geheim; Vorschläge im Chatfeld. Offen:

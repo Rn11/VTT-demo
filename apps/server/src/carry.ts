@@ -4,7 +4,6 @@ import {
   crossesWall,
   freeSpot,
   heightOf,
-  isAirborne,
   mountable,
   movementWalls,
   playerMounts,
@@ -87,17 +86,30 @@ export function resendRiders(ctx: CarryCtx, conn: Conn, carrier: Token): void {
   for (const r of ridersOn(ctx, carrier)) ctx.rooms.sendEntity(conn, 'token', r);
 }
 
-/** Höhe nach dem Absteigen: Wer nicht selbst fliegt, bleibt nicht in der Luft stehen. */
-const groundLevel = (t: Token): number =>
-  isAirborne(t) && !t.conditions.includes('flying') ? 0 : heightOf(t);
+/** Träger der Figur, der nächste zuerst. */
+function carriersOf(ctx: Pick<CarryCtx, 'db' | 'advId'>, t: Token): Token[] {
+  const out: Token[] = [];
+  for (let c = carrierFor(ctx, t); c && c.id !== t.id && !out.some((o) => o.id === c!.id);) {
+    out.push(c);
+    c = carrierFor(ctx, c);
+  }
+  return out;
+}
 
-/** Vom Träger lösen, ohne die Stelle zu ändern. */
+/** Wer jetzt aufsitzt oder absteigt, sieht die Bewegungsrate der Träger bzw. nicht mehr. */
+function announce(ctx: CarryCtx, carriers: readonly Token[]): void {
+  for (const c of carriers) ctx.rooms.broadcastEntity(ctx.advId, 'token', c);
+}
+
+/** Figur sitzt wieder auf (zurückgenommener Zug): Träger mit ihrer Bewegungsrate neu schicken. */
+export const announceCarriers = (ctx: CarryCtx, t: Token): void =>
+  announce(ctx, carriersOf(ctx, t));
+
+/** Vom Träger lösen, ohne Stelle und Höhe zu ändern; in der Luft folgt der Sturz (airfall.ts). */
 export function leaveCarrier(ctx: CarryCtx, t: Token): void {
-  const by = groundLevel(t) - heightOf(t);
-  ctx.db
-    .prepare('UPDATE tokens SET carrier = NULL, elevation = ? WHERE id = ?')
-    .run(groundLevel(t), t.id);
-  if (by) liftAlong(ctx, t, by);
+  const carriers = carriersOf(ctx, t);
+  setCarrier(ctx, t.id, null);
+  announce(ctx, carriers);
 }
 
 /** Träger steigt oder sinkt um `by` Felder: alle auf ihm ebenso. */
@@ -169,7 +181,8 @@ export function planRide(
 
 /** Figur setzen, Träger eintragen und wer auf ihr sitzt, mitnehmen. */
 function put(ctx: CarryCtx, scene: Scene, t: Token, at: Point, carrier: Token | null): Token {
-  const by = (carrier ? heightOf(carrier) : groundLevel(t)) - heightOf(t);
+  const by = carrier ? heightOf(carrier) - heightOf(t) : 0;
+  const left = carriersOf(ctx, t);
   ctx.db
     .prepare('UPDATE tokens SET x = ?, y = ?, elevation = ?, carrier = ? WHERE id = ?')
     .run(at.x, at.y, heightOf(t) + by, carrier?.id ?? null, t.id);
@@ -177,6 +190,7 @@ function put(ctx: CarryCtx, scene: Scene, t: Token, at: Point, carrier: Token | 
   ctx.rooms.broadcastEntity(ctx.advId, 'token', now);
   carryAlong(ctx, t, at, scene);
   if (by) liftAlong(ctx, now, by);
+  announce(ctx, [...left, ...carriersOf(ctx, now)]);
   return now;
 }
 

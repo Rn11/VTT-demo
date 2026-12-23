@@ -105,7 +105,7 @@ describe('SRD-Zauber Grad 0–9', () => {
 
   it('Namen lösen nur gewollte Sonderregeln aus', () => {
     const special = SRD_SPELL_ROWS.filter((r) => buffForSpell(r.name) || summonForSpell(r.name));
-    expect(special.map((r) => r.key)).toEqual(['hunters-mark']);
+    expect(special.map((r) => r.key)).toEqual(['feather-fall', 'hunters-mark']);
     expect(buffForSpell("Hunter's Mark")).toBe('huntersMark');
   });
 
