@@ -50,7 +50,7 @@ function deleteSelected(): void {
   const { selectedTokenIds, tokens } = useGame.getState();
   const doomed = selectedTokenIds.flatMap((id) => tokens[id] ?? []);
   if (!doomed.length || !confirmDelete(doomed.map((tok) => tok.name || '?').join(', '))) return;
-  for (const { id } of doomed) send({ type: 'token.delete', id });
+  send({ type: 'token.deleteMany', ids: doomed.map((tok) => tok.id) });
 }
 
 function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {

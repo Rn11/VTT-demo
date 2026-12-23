@@ -10,6 +10,7 @@ import {
   type Message,
   type Token,
 } from '@vtt/shared';
+import { isDeepStrictEqual } from 'node:util';
 import { ActionError } from './actions';
 import { saveCombat } from './combat';
 import { endConcentration } from './concentration';
@@ -17,7 +18,7 @@ import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
-import { diffJson, revertJson, type Patch } from './jsonPatch';
+import { chainPatch, diffJson, revertJson, type Patch } from './jsonPatch';
 import { getOne, parseJson, toCharacter, toMessage, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
@@ -144,13 +145,60 @@ export const hasChanges = (c: HpUndo): boolean =>
 
 /** Änderung seit `before` am Protokolleintrag merken; ältere Einträge verfallen. */
 export function rememberHpUndo(db: Db, advId: string, messageId: string, before: Snapshot): void {
-  const undo = changesSince(db, advId, before);
+  saveHpUndo(db, advId, messageId, changesSince(db, advId, before));
+}
+
+export function saveHpUndo(db: Db, advId: string, messageId: string, undo: HpUndo): void {
   db.prepare('UPDATE messages SET hp_undo = ? WHERE id = ?').run(JSON.stringify(undo), messageId);
   db.prepare(
     `UPDATE messages SET hp_undo = NULL WHERE adventure_id = ? AND hp_undo IS NOT NULL AND rowid NOT IN (
        SELECT rowid FROM messages WHERE adventure_id = ? AND hp_undo IS NOT NULL
        ORDER BY created_at DESC, rowid DESC LIMIT ?)`,
   ).run(advId, advId, HP_UNDO_KEEP);
+}
+
+/** Zwei Änderungen derselben Felder ohne weitere Folgen als eine; null = nicht zusammenfassbar. */
+export function chainUndo(first: HpUndo, then: HpUndo): HpUndo | null {
+  const plain = (u: HpUndo) =>
+    !u.concentration && !u.combat && Object.keys(u.tables.scenes).length === 0;
+  if (!plain(first) || !plain(then) || !isDeepStrictEqual(first.forms, then.forms)) return null;
+  // Zeilen und Spalten als verschachtelte Änderung: gleiche Regeln wie für die Felder darin.
+  const nested = (rows: Record<string, RowPatch>): Patch | null => {
+    const list = Object.entries(rows).map(([id, { cols }]): [string, Patch] | null =>
+      cols
+        ? [
+            id,
+            {
+              t: 'object',
+              keys: Object.fromEntries(Object.entries(cols).map(([c, x]) => [c, x.patch])),
+            },
+          ]
+        : null,
+    );
+    const known = list.filter((x) => x !== null);
+    return known.length === list.length ? { t: 'object', keys: Object.fromEntries(known) } : null;
+  };
+  const chain = (table: Table): Record<string, RowPatch> | null => {
+    const [a, b] = [nested(first.tables[table]), nested(then.tables[table])];
+    const both = a && b && chainPatch(a, b);
+    if (both?.t !== 'object') return null;
+    return Object.fromEntries(
+      Object.entries(both.keys).map(([id, row]): [string, RowPatch] => {
+        const { cols = {} } = first.tables[table][id]!;
+        const patches = row.t === 'object' ? row.keys : {};
+        return [
+          id,
+          {
+            cols: Object.fromEntries(
+              Object.entries(cols).map(([c, x]) => [c, { ...x, patch: patches[c]! }]),
+            ),
+          },
+        ];
+      }),
+    );
+  };
+  const [tokens, characters] = [chain('tokens'), chain('characters')];
+  return tokens && characters ? { ...then, tables: { tokens, characters, scenes: {} } } : null;
 }
 
 const num = (v: unknown): number => sheetNumber(v) ?? 0;
@@ -375,8 +423,11 @@ function mayUndo(ctx: ConditionCtx, viewer: Viewer, m: Message, log: HpLog): boo
   if (m.authorId !== viewer.playerId) return false;
   return log.targets.every(({ tokenId }) => {
     const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
-    if (!t || t.ownerPlayerId === viewer.playerId) return true;
-    const c = t.characterId && getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId);
+    if (t?.ownerPlayerId === viewer.playerId) return true;
+    // Bogen ohne Figur steht mit seiner eigenen ID im Protokoll.
+    const sheet = t ? t.characterId : tokenId;
+    const c = sheet ? getOne(ctx.db, 'characters', toCharacter, sheet, ctx.advId) : null;
+    if (!t && !c) return true;
     return !!c && c.ownerPlayerId === viewer.playerId;
   });
 }
@@ -478,6 +529,39 @@ export function revertChanges(
   // Seither dazugekommene Figuren desselben Bogens ziehen mit.
   for (const id of written.changed.characters) ctx.sync(id);
   if (!replaced) dropLostConcentration(ctx, ended);
+}
+
+/** Nur Lichter und Gegenstände: hängt an keinem Zauber und keiner Gestalt. */
+function lightsAndItems({ tables }: HpUndo): HpUndo {
+  const only = (rows: Record<string, RowPatch>, names: readonly string[]) =>
+    Object.fromEntries(
+      Object.entries(rows).flatMap(([id, { cols = {} }]): [string, RowPatch][] => {
+        const kept = Object.entries(cols).filter(([c]) => names.includes(c));
+        return kept.length ? [[id, { cols: Object.fromEntries(kept) }]] : [];
+      }),
+    );
+  return {
+    tables: {
+      tokens: only(tables.tokens, ['burn', 'light']),
+      characters: only(tables.characters, ['items']),
+      scenes: {},
+    },
+    concentration: null,
+    combat: null,
+    inCombat: false,
+    forms: {},
+  };
+}
+
+/**
+ * Folgen vergangener Spielzeit zurücknehmen. Wurde seither neu gezaubert oder die Gestalt
+ * gewechselt, bleiben Zauber und Gestalten, wie sie jetzt sind.
+ */
+export function revertElapsed(ctx: RevertCtx, stored: HpUndo): void {
+  const ids = Object.keys(stored.tables.tokens);
+  const { stale, replaced } = planRevert(ctx, stored, ids, hpSnapshot(ctx.db, ctx.advId));
+  const changes = stale || replaced ? lightsAndItems(stored) : stored;
+  if (hasChanges(changes) && canRevert(ctx, changes, ids)) revertChanges(ctx, changes, ids);
 }
 
 /** Ziel im Protokoll: Wer die TP der Figur sieht, liest auch die Änderung. */
