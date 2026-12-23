@@ -23,6 +23,7 @@ import type {
   Clock,
   Deck,
   Encounter,
+  GridType,
   Prefab,
   JournalEntry,
   CompendiumEntry,
@@ -58,7 +59,9 @@ import {
   type Boundary,
   type SafetyCard,
   type SheetTemplate,
+  prefabTurnStep,
   registerTemplates,
+  snapTurn,
   type Session,
   type SessionPoll,
 } from '@vtt/shared';
@@ -146,6 +149,10 @@ export interface PrefabDraft {
   regionIds: string[];
   propIds: string[];
   lightIds: string[];
+  walls: [number, number, number, number][];
+  doorIds: string[];
+  pinIds: string[];
+  lootIds: string[];
 }
 
 /** Nebel-Pinsel (Aufdecken oder Zudecken)? */
@@ -280,6 +287,8 @@ export interface GameState {
   lightId: string | null;
   lightLook: LightLook;
   prefabPlaceId: string | null;
+  /** Drehung des Bausteins, der gerade gesetzt wird (Grad im Uhrzeigersinn). */
+  prefabTurn: number;
   /** Lokal (SL): Region im Bearbeitungsfeld. */
   selectedRegionId: string | null;
   /** Lokal: offene Kartennotiz (ID) oder neue an einer Kartenstelle (SL). */
@@ -354,6 +363,8 @@ export interface GameState {
   /** Lage sofort zeigen, bis der Server sie bestätigt. */
   placePropLocal(sceneId: string, id: string, box: PropBox): void;
   placePrefab(id: string): void;
+  /** Baustein vor dem Setzen um einen Schritt weiterdrehen. */
+  turnPrefab(grid: GridType): void;
   selectRegion(id: string | null): void;
   openPin(pin: PinOpen): void;
   openRules(keys?: readonly string[]): void;
@@ -465,6 +476,7 @@ const empty = {
   lightId: null as string | null,
   lightLook: LIGHT_PRESETS.torch,
   prefabPlaceId: null as string | null,
+  prefabTurn: 0,
   selectedRegionId: null as string | null,
   pinOpen: null as PinOpen,
   rulesOpen: null as { keys: readonly string[] } | null,
@@ -858,7 +870,17 @@ export const useGame = create<GameState>((set, get) => ({
       return { scenes: { ...s.scenes, [sceneId]: { ...scene, props } } };
     }),
   placePrefab: (prefabPlaceId) =>
-    set({ prefabPlaceId, areaDraft: null, areaMoveId: null, mapTool: 'prefab-place' }),
+    set({
+      prefabPlaceId,
+      prefabTurn: 0,
+      areaDraft: null,
+      areaMoveId: null,
+      mapTool: 'prefab-place',
+    }),
+  turnPrefab: (grid) =>
+    set((s) => ({
+      prefabTurn: snapTurn(snapTurn(s.prefabTurn, grid) + prefabTurnStep(grid), grid),
+    })),
   startAreaMove: (areaMoveId) =>
     set({ areaMoveId, areaDraft: null, prefabPlaceId: null, mapTool: 'area-place' }),
   selectRegion: (selectedRegionId) => set({ selectedRegionId }),

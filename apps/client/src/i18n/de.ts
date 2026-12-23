@@ -2745,9 +2745,10 @@ export const de = {
   prefabs: 'Bausteine',
   prefabNew: 'Neuer Baustein',
   prefabEmptyList:
-    'Noch keine Bausteine. Zieh einen Rahmen um Figuren, Lichter, Zeichnungen oder Regionen und setz sie als Vorlage in jede Szene.',
+    'Noch keine Bausteine. Zieh einen Rahmen um Figuren, Wände, Türen, Lichter, Beute oder Regionen und setz sie als Vorlage in jede Szene.',
   prefabFrameHint: 'Rahmen um die Teile des Bausteins ziehen · Esc bricht ab',
-  prefabPlaceHint: 'Auf die Karte tippen: dort steht die Mitte des Bausteins · Esc bricht ab',
+  prefabPlaceHint:
+    'Auf die Karte tippen: dort steht die Mitte des Bausteins · R dreht · Esc bricht ab',
   prefabNothing:
     'Im Rahmen liegt nichts Passendes. Figuren der Spieler, Begleiter und Beschworenes bleiben draußen.',
   prefabName: 'Name des Bausteins',
@@ -2757,6 +2758,12 @@ export const de = {
   prefabRegions: 'Regionen ({n})',
   prefabProps: 'Objekte ({n})',
   prefabLights: 'Lichter ({n})',
+  prefabWalls: 'Wände ({n})',
+  prefabDoors: 'Türen ({n})',
+  prefabPins: 'Notizen ({n})',
+  prefabLoot: 'Beute ({n})',
+  prefabTurn: 'Drehen',
+  prefabLibraryEmpty: 'In deinen anderen Abenteuern gibt es noch keine Bausteine.',
   prefabTooMany: 'Höchstens {tokens} Figuren und {drawings} Zeichnungen je Baustein.',
   prefabPlace: 'Setzen',
   encounters: 'Begegnungen',
