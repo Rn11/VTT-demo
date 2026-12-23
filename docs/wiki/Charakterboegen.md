@@ -1,6 +1,6 @@
 # Charakterbögen
 
-Bögen sind Formulare zum Ausfüllen. Es gibt **keine Regelautomatik**: Werte werden nicht berechnet, nur gespeichert. Würfel-Knöpfe an passenden Feldern würfeln auf dem Server und tragen das Ergebnis ins Protokoll ein.
+Bögen sind Formulare zum Ausfüllen. Würfel-Knöpfe an passenden Feldern würfeln auf dem Server und tragen das Ergebnis ins Protokoll ein. Für die fünf Regelwerke rechnet der Spieltisch vieles selbst (Angriffe, Zauber, Zustände, Rast); eingetragene Werte lassen sich immer von Hand ändern. „Frei“ und eigene Vorlagen kommen ohne Regeln.
 
 Siehe auch: [Spielleitung](Spielleitung.md) · [Spieler](Spieler.md)
 
@@ -117,14 +117,14 @@ Abschnitt „Allgemein“ mit „Konzept“ und „Notizen“. Eigene Felder kom
 
 ### Dungeons & Dragons 5e
 
-- **Grunddaten**: Klasse & Stufe, Volk, Hintergrund, Gesinnung, Erfahrungspunkte (füllt auch [Belohnung verteilen](Kampf#belohnung-verteilen-ep-und-beute))
+- **Grunddaten**: Klasse & Stufe, Volk, Hintergrund, Gesinnung, Erfahrungspunkte (füllt auch [Belohnung verteilen](Kampf.md#belohnung-verteilen-ep-und-beute))
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator, Modifikator steht neben dem Wert)
 - **Rettungswürfe** 🎲: je Attribut ein Bonusfeld
 - **Fertigkeiten** 🎲: alle 18 Fertigkeiten (Akrobatik … Wahrnehmung) als Bonusfelder
-- **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Inspiration (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke)), Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf#schadensarten-und-resistenzen-dd-5e))
+- **Kampf**: Rüstungsklasse, Initiative 🎲, Bewegungsrate, TP maximal, TP aktuell, Temporäre TP, Trefferwürfel, Inspiration (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf.md#inspiration-und-glücksmarke)), Übungsbonus, Zauber-SG, Todesrettung, Resistenzen/Immunitäten/Verwundbarkeiten (Schadensarten mit Komma, siehe [Kampf](Kampf.md#schadensarten-und-resistenzen-dd-5e))
 - **Fähigkeiten**: Übungen, Sprachen, Angriffe & Zauber, Merkmale, Ausrüstung, Gold
 
-**Begleiter** (Tiergefährte, Reittier …): unten im Bogen Gestalt wählen und **+ Begleiter** drücken. Der Begleiter bekommt einen eigenen Bogen (Werte aus dem Kompendium) und steht, falls der Charakter auf der aktiven Szene ist, gleich daneben. Im Kampf handelt er mit der Initiative seines Charakters direkt hinter ihm. Höchstens 4 je Bogen; ✕ entfernt Bogen und Figur. Die SL kann jedes Monster anhängen. Beschwörungszauber: siehe [Kampf](Kampf#beschwörungen-vertrauter-tiere-spirituelle-waffe).
+**Begleiter** (Tiergefährte, Reittier …): unten im Bogen Gestalt wählen und **+ Begleiter** drücken. Der Begleiter bekommt einen eigenen Bogen (Werte aus dem Kompendium) und steht, falls der Charakter auf der aktiven Szene ist, gleich daneben. Im Kampf handelt er mit der Initiative seines Charakters direkt hinter ihm. Höchstens 4 je Bogen; ✕ entfernt Bogen und Figur. Die SL kann jedes Monster anhängen. Beschwörungszauber: siehe [Kampf](Kampf.md#beschwörungen-vertrauter-tiere-spirituelle-waffe).
 
 Rettungswürfe, Fertigkeiten und Initiative: Trag den **Gesamtbonus** ein (Attributsmodifikator + ggf. Übungsbonus). Bleibt das Feld leer, wird mit dem Modifikator des passenden Attributs gewürfelt; der Platzhalter im Feld zeigt ihn (z. B. Heimlichkeit leer, Geschicklichkeit 14 → `W20+2`).
 
@@ -189,13 +189,13 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 - **Durchbohrt** (Cthulhu): Stich- oder Schusswaffe, siehe Extremerfolg.
 - **Tödlichkeit %** (Delta Green): Wert über 0 ersetzt den Schadenswurf.
 
-**Angriff 🎯** greift das gewählte Ziel an, siehe [Kampf](Kampf#angriffe-in-call-of-cthulhu-und-delta-green).
+**Angriff 🎯** greift das gewählte Ziel an, siehe [Kampf](Kampf.md#angriffe-in-call-of-cthulhu-und-delta-green).
 
 ### Shadowdark
 
 - **Grunddaten**: Abstammung, Klasse, Stufe, Erfahrungspunkte, Titel, Gesinnung, Hintergrund, Gottheit
 - **Attribute** 🎲: Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit, Charisma (`W20` + Modifikator)
-- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf#inspiration-und-glücksmarke)), Bonus auf Zauberproben, Sterbeuhr (füllt der Server, siehe [Kampf](Kampf#sterbeuhr-shadowdark))
+- **Kampf**: Rüstungsklasse, TP maximal, TP aktuell, Glücksmarke (Ankreuzfeld, vergibt die SL, siehe [Kampf](Kampf.md#inspiration-und-glücksmarke)), Bonus auf Zauberproben, Sterbeuhr (füllt der Server, siehe [Kampf](Kampf.md#sterbeuhr-shadowdark))
 - **Ausrüstung**: Ausrüstung (Plätze), Gold, Talente, Zauber
 
 **Zauberprobe:** Zauber mit Stufe zeigen im Bogen 🔮 Probe und Schwierigkeit, der Knopf würfelt auf dem Server `W20` + Attribut + Bonus gegen **SG 10 + Zauberstufe** (Magier Intelligenz, Priester Weisheit, sonst das bessere von beiden). Vorteil und Nachteil wie bei jedem Wurf.
@@ -214,7 +214,7 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 - **Ausrüstung**: Waffe, Rüstung, Rüstungsstufe (0–3), Schild, Ausrüstung, Schriftrollen & Kräfte
 - **Als Gegner** (nur für Figuren der SL nötig): Moral, DR, um zu treffen, DR der Abwehr (leer = 12)
 
-**Waffen:** Das Feld **Waffe** („Flegel W8“) ergibt Angriff und Schaden. Weitere Waffen kommen ins Inventar: Wurf eintragen und Nahkampf (Stärke) oder Fernkampf (Präsenz) wählen. Ablauf siehe [Kampf](Kampf#angriffe-in-mörk-borg).
+**Waffen:** Das Feld **Waffe** („Flegel W8“) ergibt Angriff und Schaden. Weitere Waffen kommen ins Inventar: Wurf eintragen und Nahkampf (Stärke) oder Fernkampf (Präsenz) wählen. Ablauf siehe [Kampf](Kampf.md#angriffe-in-mörk-borg).
 
 **Rüstung:** Stufe 1, 2, 3 zieht W2, W4, W6 vom Schaden ab. Ohne Stufe liest der Bogen sie aus dem Text („Kette −W4“). Ab Stufe 2 wird die Abwehr um 2 schwerer und Gewandtheitsproben um 2 bzw. 4.
 
@@ -269,13 +269,13 @@ Würfeln oder Wirken zieht automatisch ab (Bogen-🎲, Schnellwürfe, Kampf-Reit
 - **Fernkampfwaffen** (Waffe „Fernkampf (GE)“): Angriff kostet 1 Munition, wenn passende Munition im Inventar liegt (Bogen → Pfeile, Armbrust → Bolzen, Schleuder → Kugeln, Blasrohr → Nadeln). Ohne Munitionszeile zählt nichts.
 - **Zauberplätze** (D&D 5e): Im Abschnitt **Zauberplätze** je Grad _übrig / maximal_ eintragen. Zauber haben ein Feld **Grad** (0 = Zaubertrick; Kompendium-Zauber bringen ihn mit). Wirken ab Grad 1 nimmt den niedrigsten freien Platz; sind mehrere frei, wählt die Auswahl neben dem Knopf einen höheren Grad. Das Protokoll nennt ihn („Feuerball (Grad 4)“). Ohne eingetragene Plätze kostet Wirken nichts.
 - **Höhere Grade und Zaubertricks** (D&D 5e): Das Feld **+/Grad** neben dem Grad nennt die Zusatzwürfel (Kompendium-Zauber bringen sie mit, z. B. Feuerball `1W6`, Magisches Geschoss `1W4+1`). Wirken mit höherem Platz addiert sie je Grad über dem Zaubergrad: Feuerball mit Grad-5-Platz würfelt `10W6`. Bei Zaubertricks (Grad 0) zählt die Charakterstufe: ab 5, 11 und 17 je einmal mehr (Feuerpfeil auf Stufe 11: `3W10`). Die Stufe kommt aus „Klasse & Stufe“ („Magier 5“; „Kämpfer 3 / Magier 2“ = 5), ohne Zahl Stufe 1. Leeres Feld = skaliert nicht.
-- **Konzentration** (D&D 5e): Das **◎** neben **+/Grad** markiert Konzentrationszauber (aus dem Kompendium schon gesetzt). Wirken macht den Charakter **konzentriert**, ein neuer Konzentrationszauber beendet den alten, Schaden verlangt eine KO-Rettung. Ablauf siehe [Kampf](Kampf#konzentration).
+- **Konzentration** (D&D 5e): Das **◎** neben **+/Grad** markiert Konzentrationszauber (aus dem Kompendium schon gesetzt). Wirken macht den Charakter **konzentriert**, ein neuer Konzentrationszauber beendet den alten, Schaden verlangt eine KO-Rettung. Ablauf siehe [Kampf](Kampf.md#konzentration).
 
 Ist nichts mehr übrig, ist der Knopf gesperrt (Hinweis beim Überfahren); Anzahl/Nutzungen 0 blenden Schnellwürfe wie bisher aus. Der Server prüft und lehnt leere Würfe ab.
 
 **☕ Kurze Rast** füllt Kurzrast-Merkmale auf: Notiz nennt „kurze Rast“ / „short rest“ oder der Name ist bekannt (Durchatmen/Second Wind, Tatendrang/Action Surge, Ki, Göttliche Macht fokussieren/Channel Divinity, Tiergestalt/Wild Shape, Überlegenheit/Superiority). Beim Hexenmeister füllt sie zusätzlich die **Paktmagie** (Grad und Anzahl aus der Stufe in „Klasse & Stufe“). Kampfrausch & Co. brauchen die lange Rast. **🌙 Lange Rast** füllt alle Nutzungen mit Maximum (außer Gegenständen, die bei Morgendämmerung aufladen, siehe unten) und alle Zauberplätze, in D&D 5e und Shadowdark auch die TP (temporäre TP verfallen). Verbrauchte Tränke und Munition bleiben weg. Das Protokoll meldet die Rast (bei NSC nur für die Spielleitung).
 
-**🌅 Morgendämmerung:** Gegenstände (nicht Fähigkeiten) mit Ladungen, deren Notiz „täglich“, „Morgendämmerung“, „1×/Tag“ bzw. „daily“, „at dawn“, „1/day“ nennt, zeigen 🌅 neben den Ladungen (Hinweis nennt die Würfel). Sie laden auf, wenn die [Spielzeit](Spielleitung) 06:00 überschreitet (Vorstellen, Gruppenrast, Kampfende; Setzen nicht): Würfel im Satz mit „Ladungen“ (Zauberstab der Magischen Geschosse: `1W6+1`, der **Server** würfelt), sonst wieder voll (Blitzspeer). Mehrere Tage = je Morgen ein Wurf. Das Protokoll meldet es dem Besitzer und der Spielleitung (NSC nur der Spielleitung). Ohne Spielzeit: Ladungen per ↺ von Hand.
+**🌅 Morgendämmerung:** Gegenstände (nicht Fähigkeiten) mit Ladungen, deren Notiz „täglich“, „Morgendämmerung“, „1×/Tag“ bzw. „daily“, „at dawn“, „1/day“ nennt, zeigen 🌅 neben den Ladungen (Hinweis nennt die Würfel). Sie laden auf, wenn die [Spielzeit](Spielleitung.md) 06:00 überschreitet (Vorstellen, Gruppenrast, Kampfende; Setzen nicht): Würfel im Satz mit „Ladungen“ (Zauberstab der Magischen Geschosse: `1W6+1`, der **Server** würfelt), sonst wieder voll (Blitzspeer). Mehrere Tage = je Morgen ein Wurf. Das Protokoll meldet es dem Besitzer und der Spielleitung (NSC nur der Spielleitung). Ohne Spielzeit: Ladungen per ↺ von Hand.
 
 #### Trefferwürfel und Erschöpfung (D&D 5e)
 
@@ -307,24 +307,24 @@ Im Reiter **Charaktere** stehen für die Spielleitung **☕ Kurze Rast** und **�
 
 ### Zauber mit Rettungswurf (D&D 5e)
 
-Unter jedem Eintrag bei **Zauber & Fähigkeiten** wählt **Rettungswurf** das Attribut (z. B. GE-Rettungswurf) und ob bei Erfolg **halber Schaden** bleibt. Zauber aus dem [Kompendium](Kompendium) bringen das mit (Feuerball, Kältekegel, Brennende Hände …). Der **SG** kommt aus dem Feld „Zauber-SG“, leer = 8 + Übungsbonus + bester Modifikator aus IN/WE/CH. Der Wurf des Eintrags (z. B. `8W6`) ist der Schaden. **Wirken** startet den Ablauf in [Kampf](Kampf#zauber-mit-rettungswurf).
+Unter jedem Eintrag bei **Zauber & Fähigkeiten** wählt **Rettungswurf** das Attribut (z. B. GE-Rettungswurf) und ob bei Erfolg **halber Schaden** bleibt. Zauber aus dem [Kompendium](Kompendium.md) bringen das mit (Feuerball, Kältekegel, Brennende Hände …). Der **SG** kommt aus dem Feld „Zauber-SG“, leer = 8 + Übungsbonus + bester Modifikator aus IN/WE/CH. Der Wurf des Eintrags (z. B. `8W6`) ist der Schaden. **Wirken** startet den Ablauf in [Kampf](Kampf.md#zauber-mit-rettungswurf).
 
 ### Waffen (D&D 5e, Shadowdark)
 
-Unter jedem Inventar-Eintrag wählt **Waffe**, womit angegriffen wird: **Nahkampf (ST)**, **Fernkampf (GE)** oder **Finesse** (besserer Wert aus ST und GE). Waffen aus dem [Kompendium](Kompendium) bringen das schon mit. Der Bogen rechnet daraus:
+Unter jedem Inventar-Eintrag wählt **Waffe**, womit angegriffen wird: **Nahkampf (ST)**, **Fernkampf (GE)** oder **Finesse** (besserer Wert aus ST und GE). Waffen aus dem [Kompendium](Kompendium.md) bringen das schon mit. Der Bogen rechnet daraus:
 
 - **Angriff** = W20 + Attributsmodifikator + **Übungsbonus** (nur D&D 5e, Feld „Übungsbonus“).
 - **Schaden** = Waffenwurf + Attributsmodifikator, z. B. Langschwert bei ST 16: `⚔ +5 · 1W8+3`.
 
-Der Knopf **Angriff** würfelt gegen die ausgewählten Ziele (siehe [Kampf](Kampf#angriffe-mit-ziel)), 🎲 würfelt nur den Schaden. Jede Waffe erscheint außerdem als Paar „Langschwert“ / „Langschwert ⚔“ vorn bei den Schnellwürfen im Protokoll. Anzahl 0 blendet sie dort aus.
+Der Knopf **Angriff** würfelt gegen die ausgewählten Ziele (siehe [Kampf](Kampf.md#angriffe-mit-ziel)), 🎲 würfelt nur den Schaden. Jede Waffe erscheint außerdem als Paar „Langschwert“ / „Langschwert ⚔“ vorn bei den Schnellwürfen im Protokoll. Anzahl 0 blendet sie dort aus.
 
-**Reichweite:** Steht in der Notiz der Waffe (aus dem Kompendium z. B. „Fernkampfwaffe · 24/96 m“ oder „Wurf 6/18 m“), ohne Angabe gilt Nahkampf 1,5 m. Zauber mit „Zauberangriff“ in der Notiz werden zu einem Angriffspaar (W20 + Zauber-SG − 8). Was der Server damit prüft: [Kampf](Kampf#nah--und-fernkampf-reichweite-dd-5e).
+**Reichweite:** Steht in der Notiz der Waffe (aus dem Kompendium z. B. „Fernkampfwaffe · 24/96 m“ oder „Wurf 6/18 m“), ohne Angabe gilt Nahkampf 1,5 m. Zauber mit „Zauberangriff“ in der Notiz werden zu einem Angriffspaar (W20 + Zauber-SG − 8). Was der Server damit prüft: [Kampf](Kampf.md#nah--und-fernkampf-reichweite-dd-5e).
 
-**✦ Zusatzwirkung bei Treffer:** Unter jeder Waffe (und bei jedem Schnellwurf mit W20) lässt sich einstellen, was ein Treffer zusätzlich auslöst: Rettungswurf-Attribut, **SG**, optional **Zusatzschaden** (halb bei Erfolg) und **Zustand** mit Runden und Wiederholung am Zugende, z. B. vergifteter Dolch: KO-Rettungswurf SG 13, vergiftet, 10 Runden. Ablauf siehe [Kampf](Kampf#angriffe-mit-zusatzwirkung).
+**✦ Zusatzwirkung bei Treffer:** Unter jeder Waffe (und bei jedem Schnellwurf mit W20) lässt sich einstellen, was ein Treffer zusätzlich auslöst: Rettungswurf-Attribut, **SG**, optional **Zusatzschaden** (halb bei Erfolg) und **Zustand** mit Runden und Wiederholung am Zugende, z. B. vergifteter Dolch: KO-Rettungswurf SG 13, vergiftet, 10 Runden. Ablauf siehe [Kampf](Kampf.md#angriffe-mit-zusatzwirkung).
 
 ### Rüstung und Rüstungsklasse (D&D 5e)
 
-Rüstungen und Schilde im Inventar haben den Knopf **🛡 Anlegen** (blass = abgelegt). Erkannt werden alle SRD-Rüstungen am Namen (deutsch oder englisch, auch mit Bonus wie „Plattenpanzer +1“) und Rüstungen aus dem [Kompendium](Kompendium), auch eigene mit Kurzinfo wie „Mittelschwere Rüstung · RK 14 + GE (max. 2)“ oder „Schild · +2 RK“. Es trägt immer nur eine Rüstung und ein Schild: Anlegen legt die vorige ab.
+Rüstungen und Schilde im Inventar haben den Knopf **🛡 Anlegen** (blass = abgelegt). Erkannt werden alle SRD-Rüstungen am Namen (deutsch oder englisch, auch mit Bonus wie „Plattenpanzer +1“) und Rüstungen aus dem [Kompendium](Kompendium.md), auch eigene mit Kurzinfo wie „Mittelschwere Rüstung · RK 14 + GE (max. 2)“ oder „Schild · +2 RK“. Es trägt immer nur eine Rüstung und ein Schild: Anlegen legt die vorige ab.
 
 Das erste Anlegen setzt den Haken **RK aus Ausrüstung** (Abschnitt Kampf). Dann rechnet der Server die **Rüstungsklasse** selbst und zieht sie bei jeder Änderung nach (Attribute, Klasse, Ausrüstung, Attributswerterhöhung):
 
@@ -345,7 +345,7 @@ Das erste Anlegen setzt den Haken **RK aus Ausrüstung** (Abschnitt Kampf). Dann
 
 ### Magische Gegenstände (D&D 5e)
 
-Gegenstände aus dem [Kompendium](Kompendium) bringen ihre Magie mit; eigene Einträge auch, wenn der Text so formuliert ist wie im SRD: „(Einstimmung)“ in der Kurzinfo, „+1 auf Angriffs- und Schadenswürfe“, „+1 auf RK und Rettungswürfe“, „+2 auf RK ohne Rüstung und Schild“, „+1 auf Zauberangriffe“, „+2 auf Zauber-SG“, „Stärke wird 21“, „Stärke steigt um 2“. Im Bogen klappt **✨** unter dem Gegenstand die Magie auf (Einstimmung nötig, Angriff/Schaden +, RK +, Rettungswürfe +, Zauberangriff +, Zauber-SG +, Attribut wird …, Attribut steigt um …, Ladungen) und lässt sie von Hand setzen.
+Gegenstände aus dem [Kompendium](Kompendium.md) bringen ihre Magie mit; eigene Einträge auch, wenn der Text so formuliert ist wie im SRD: „(Einstimmung)“ in der Kurzinfo, „+1 auf Angriffs- und Schadenswürfe“, „+1 auf RK und Rettungswürfe“, „+2 auf RK ohne Rüstung und Schild“, „+1 auf Zauberangriffe“, „+2 auf Zauber-SG“, „Stärke wird 21“, „Stärke steigt um 2“. Im Bogen klappt **✨** unter dem Gegenstand die Magie auf (Einstimmung nötig, Angriff/Schaden +, RK +, Rettungswürfe +, Zauberangriff +, Zauber-SG +, Attribut wird …, Attribut steigt um …, Ladungen) und lässt sie von Hand setzen.
 
 - **Einstimmung:** Knopf **✨** neben dem Gegenstand (blass = nicht eingestimmt). Höchstens **3** zugleich, der Server lehnt mehr ab; über dem Inventar steht „Eingestimmt 2/3“. Gegenstände mit Einstimmung wirken erst eingestimmt, solche ohne sofort (Anzahl > 0). Die kurze Rast zum Einstimmen bleibt Erzählung.
 - **+X-Waffen:** Bonus auf Angriff und Schaden. Reicht auch als Name: „Langschwert +1“ mit Waffenart.
@@ -354,7 +354,7 @@ Gegenstände aus dem [Kompendium](Kompendium) bringen ihre Magie mit; eigene Ein
 - **Attribut-Gegenstände** (Gürtel der Riesenstärke, Handschuhe der Ogerkraft, Stirnband der Intelligenz, Amulett der Gesundheit): setzen den Wert, wenn er höher ist. Der eingetragene Wert bleibt stehen; Modifikator, Rettungswürfe, Fertigkeiten, Waffen und Zauber-SG rechnen mit dem magischen Wert. Ein violettes **✨** neben dem Feld zeigt den wirksamen Bonus, der Tooltip die Quelle. Trefferpunkte durch höhere KO trägt man selbst nach.
 - **Attribut steigern** (Ionensteine, Zwergengürtel): erhöht den Wert, höchstens bis 20.
 - **Zauberangriff und Zauber-SG** (Zauberstab des Kriegsmagiers, Robe des Erzmagiers): zählen bei allen Zaubern des Bogens mit, auch wenn der SG von Hand eingetragen ist.
-- **Ladungen:** stehen neben der Anzahl (übrig / höchstens). **−** setzt den Gegenstand ein und zieht die Kosten ab (Stab des Feuers: 3 je Feuerball), **↺** füllt auf, 🌅 heißt: lädt bei Morgendämmerung der [Spielzeit](Spielleitung) von selbst. Würfeln und **Wirken** verbrauchen Ladungen ebenso.
+- **Ladungen:** stehen neben der Anzahl (übrig / höchstens). **−** setzt den Gegenstand ein und zieht die Kosten ab (Stab des Feuers: 3 je Feuerball), **↺** füllt auf, 🌅 heißt: lädt bei Morgendämmerung der [Spielzeit](Spielleitung.md) von selbst. Würfeln und **Wirken** verbrauchen Ladungen ebenso.
 - **Rettungswurf mit eigenem SG** (Zauberstab der Feuerbälle: SG 15): Zeile mit **Wirken** wie bei Zaubern. Leeres SG-Feld = Zauber-SG des Trägers.
 
 ## Zusatzfelder

@@ -62,11 +62,22 @@ In `docker ps` steht in der Spalte STATUS „healthy“ oder „unhealthy“.
 - **Nicht** enthalten: der Ordner `uploads/` (Bilder, Audio). Für eine Vollsicherung samt Uploads und Kopie
   außerhalb des Servers: `deploy/sichern.sh`, siehe [Hosting → Sicherungen](Hosting.md#sicherungen).
 
+### Sicherung vor dem Umbau
+
+Ändert eine neue Version den Aufbau der Datenbank, kopiert der Server den alten Stand **vorher** nach
+`vtt-vor-umbau-<Zeit>.sqlite` in denselben Ordner. Das gilt immer, auch mit `BACKUP=off` und im Entwicklungsmodus
+(dann in `<DATA_DIR>/backups`).
+
+- Gelingt die Sicherung nicht (Platte voll, Ordner gesperrt), startet der Server nicht und ändert nichts. Der Grund steht im Log.
+- Bricht der Umbau ab, bleibt die Datenbank, wie sie war.
+- Die neuesten fünf dieser Dateien bleiben, die Regeln unten gelten für sie nicht.
+- Zurück zur alten Version: alten Code einspielen und die Datei wie unten beschrieben wiederherstellen.
+
 ### Aufbewahrung
 
 - `BACKUP_KEEP_DAYS` (Standard 7, mindestens 1): so viele neueste Tages-Sicherungen bleiben.
 - `BACKUP_KEEP_WEEKS` (Standard 4, 0 erlaubt): zusätzlich so viele neueste **Sonntags**-Sicherungen.
-- Alles andere wird automatisch gelöscht. Die neueste Sicherung bleibt immer.
+- Ältere Tages-Sicherungen werden automatisch gelöscht. Die neueste Sicherung bleibt immer.
 
 ## Wiederherstellen Schritt für Schritt
 
@@ -104,13 +115,13 @@ Exakt aus `apps/server/src/config.ts`:
 | `HOST`              | `127.0.0.1` (bei `NODE_ENV=production`: `0.0.0.0`)   | Adresse, auf der der Server lauscht                                                  |
 | `DATA_DIR`          | `data/` im Projektordner                             | Ablage für Datenbank und Dateien                                                     |
 | `CLIENT_DIR`        | `apps/client/dist` im Projektordner (nur Produktion) | Ordner mit dem gebauten Client                                                       |
-| `TRUST_PROXY`       | `loopback`, `linklocal`, `uniquelocal`               | `all`, `off` oder kommagetrennte Adressen/CIDRs                                      |
+| `TRUST_PROXY`       | `loopback` (Vorlagen in `deploy/`: `uniquelocal`)    | `all`, `off`, `uniquelocal` oder kommagetrennte Adressen/CIDRs                       |
 | `BACKUP`            | `on` in Produktion, sonst `off`                      | Tägliche Sicherung (nur der Wert `off` schaltet aus)                                 |
 | `BACKUP_DIR`        | `<DATA_DIR>/backups`                                 | Ablage der Sicherungen                                                               |
 | `BACKUP_KEEP_DAYS`  | `7` (mindestens 1)                                   | Anzahl täglicher Sicherungen                                                         |
 | `BACKUP_KEEP_WEEKS` | `4` (mindestens 0)                                   | Zusätzlich behaltene Sonntags-Sicherungen                                            |
 
-Fest eingebaute Grenzen (nicht per Variable änderbar): Bilder bis 30 MB, Audio bis 60 MB, PDF bis 60 MB, Abenteuer-Import bis 500 MB.
+Fest eingebaute Grenzen (nicht per Variable änderbar): Bilder bis 30 MB, Audio und Video bis 60 MB, PDF bis 60 MB, Abenteuer-Import bis 500 MB.
 
 Im Docker-Abbild sind vorgesetzt: `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=3000`, `DATA_DIR=/data`.
 

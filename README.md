@@ -5,7 +5,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 ## Was er kann
 
 - **Karten und Spielfiguren:** mehrere Szenen pro Abenteuer, Karte hochladen, Figuren ziehen, Raster mit Einrasten, Zoom und Verschieben. Die Spielleitung entscheidet, welche Szene die Spieler sehen, und kann währenddessen andere Szenen vorbereiten.
-- **Nebel des Krieges:** Spielleitung deckt Bereiche per Rechteck, Polygon oder Pinsel auf und zu (oder alles auf einmal) und sieht den Nebel halbtransparent. Fremde Figuren unter dem Nebel schickt der Server gar nicht erst an Spieler. Hinweis: Das Kartenbild selbst wird nur überdeckt, nicht serverseitig beschnitten.
+- **Nebel des Krieges:** Spielleitung deckt Bereiche per Rechteck, Polygon oder Pinsel auf und zu (oder alles auf einmal) und sieht den Nebel halbtransparent. Fremde Figuren unter dem Nebel schickt der Server gar nicht erst an Spieler. Auch das Kartenbild schwärzt der Server vor dem Verschicken.
 - **Licht, Wände und Sicht:** Dunkelheit pro Szene, Figuren mit Fackel oder Laterne, Dunkelsicht für Spielerfiguren, Wände und Türen halten Licht auf; Spieler sehen im Dunkeln nur, was ihre Figuren sehen. Dazu Wetter (Regen, Schnee, Nebelschwaden).
 - **Lineal:** alle messen in Feldern und Metern/Fuß (Maßstab pro Szene); beim Ziehen einer Figur erscheint die Strecke.
 - **Zeichnen:** Freihand, Linie, Rechteck, Kreis, Text mit Farbe und Stärke; Spieler radieren eigene Zeichnungen, die Spielleitung alle. Zeichnungen „nur für mich“ sieht nur die Spielleitung.
@@ -14,7 +14,9 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Geheimnisse der Spielleitung:** versteckte Figuren, private Notizen und noch nicht aufgedeckte Handouts verlassen den Server nie in Richtung der Spieler.
 - **Würfeln:** `2W6+3`, `W20`, `W100`/`d%`, `4W6kh3`, `2W20kl1`, `3W6!`, `2W6r1`, `6W10>=8`, `(W8+3)*2`, mehrere Terme; offen oder verdeckt. Gewürfelt wird auf dem Server.
 - **Handouts:** Text und/oder Bild, für alle oder ausgewählte Spieler aufdecken; neue Handouts werden markiert.
-- **Charakterbögen:** Vorlagen für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg und „Frei“, eigene Vorlagen für andere Regelwerke, eigene Zusatzfelder, Würfel-Knöpfe an passenden Feldern. Ohne Regelautomatik.
+- **Charakterbögen:** Vorlagen für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg und „Frei“, eigene Vorlagen für andere Regelwerke, eigene Zusatzfelder, Würfel-Knöpfe an passenden Feldern und geführte Erstellung für alle fünf Regelwerke.
+- **Regeln, die mitrechnen:** Angriffe, Schaden, Zauber, Zustände, Rast und Aufstieg (D&D 5e), vergleichende Proben, Wunden und Wahnsinn (Call of Cthulhu, Delta Green), Zauberproben und Sterbeuhr (Shadowdark), Abwehr und Omen (Mörk Borg). Alles bleibt von Hand änderbar.
+- **Kompendium:** Monster, Zauber und Gegenstände aus dem SRD 5.1 sowie eigene Inhalte für die anderen vier Systeme.
 - **Musik und Geräusche:** Die Spielleitung spielt Musik synchron für alle ab (Pause, Wiederholen, Lautstärke) oder löst einmalige Geräusche aus. Jeder Spieler hat einen eigenen Lautstärkeregler.
 - **Protokoll und Chat** für Würfe und Nachrichten, Flüstern und Chat-Befehle (`/r`, `/gr`, `/w`, `/gm`, `/pause`).
 - **Erkundungsrunden:** Zugfolge ohne Kampf; nach jeder Runde rückt die Spielzeit vor und der Server prüft auf eine Zufallsbegegnung.
@@ -121,7 +123,8 @@ Alles liegt im Ordner `data/` (in Docker unter `/data`):
 
 Im Produktivbetrieb legt der Server **jeden Tag automatisch** eine Sicherung der Datenbank in `data/backups/` an
 (`vtt-JJJJ-MM-TT.sqlite`, behalten werden 7 Tage und 4 Sonntage). Zum Wiederherstellen den Server stoppen und die
-gewünschte Datei als `vtt.sqlite` zurückkopieren. Hochgeladene Dateien (`uploads/`) sind darin nicht enthalten.
+gewünschte Datei als `vtt.sqlite` zurückkopieren. Braucht eine neue Version einen Umbau der Datenbank, sichert der
+Server den alten Stand vorher von selbst (`vtt-vor-umbau-….sqlite`). Hochgeladene Dateien (`uploads/`) sind darin nicht enthalten.
 
 Zum vollständigen Sichern den Ordner kopieren, während der Server gestoppt ist. Einzelne Abenteuer lassen sich auch über „Exportieren“ als ZIP-Datei sichern. Spieler und Protokoll werden dabei nicht exportiert, und Spieler-Charaktere werden beim Import zu Nichtspielercharakteren.
 
@@ -163,12 +166,11 @@ npm run e2e        # End-to-End-Test im Browser (baut vorher den Client)
 npm run format     # Code formatieren
 ```
 
-Alle Oberflächentexte stehen in `apps/client/src/i18n/de.ts`. Für eine weitere Sprache diese Datei kopieren und übersetzen.
+Alle Oberflächentexte stehen in `apps/client/src/i18n/` (`de.ts` und `en.ts`).
 
-## Ideen für später
+## Version und Ausblick
 
-- Zeichnen und Markieren auf der Karte
-- Englische Oberfläche
+Aktuelle Version: 1.0.0, siehe [Änderungsliste](CHANGELOG.md). Was gebaut ist und was offen bleibt: [Fahrplan](docs/ROADMAP.md).
 
 ## Lizenz
 

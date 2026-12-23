@@ -6,6 +6,7 @@ import { lang, t } from '../i18n';
 import { LanguageToggle } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { MyTables, type MyTable } from '../components/MyTables';
+import { VersionLine } from '../components/ReleaseNotes';
 import { copyName } from '../lib/copyName';
 import { fileSize } from '../lib/fileSize';
 
@@ -359,6 +360,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
           <p className="muted small">{t('importHint')}</p>
           <AddGm />
         </div>
+        <VersionLine />
       </div>
     </div>
   );

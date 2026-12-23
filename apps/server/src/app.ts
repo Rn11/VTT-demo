@@ -182,7 +182,7 @@ const COOKIE_OPTS = {
 };
 
 export async function buildApp(config: Config) {
-  const db: Db = openDb(config.dataDir);
+  const db: Db = openDb(config.dataDir, config.backup?.dir);
   const rooms = new Rooms(db);
   registerStoredTemplates(db);
   const app = Fastify({
