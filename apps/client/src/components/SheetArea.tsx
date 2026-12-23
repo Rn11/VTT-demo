@@ -10,12 +10,15 @@ import {
   AREA_WIDTH_MAX,
   AREA_WIDTH_MIN,
   SAVE_TEMPLATES,
+  HEAT_SIDES,
   areaForSpell,
+  areaPresetCells,
   areaPresetDamage,
   saveEffectOf,
   spellBaseName,
   spellDc,
   isDirected,
+  isWallShape,
   spellRoll,
   type AreaAffects,
   type AreaEffect,
@@ -24,6 +27,7 @@ import {
   type AreaShape,
   type AreaTrigger,
   type Character,
+  type HeatSide,
   type ItemUse,
   type SheetItem,
   type SpellArea,
@@ -47,7 +51,7 @@ interface Props {
 interface Options {
   aura: boolean;
   shape: AreaShape;
-  /** Breite der Linie. */
+  /** Breite der Linie bzw. Dicke des Rings. */
   width: number;
   cells: number;
   affects: AreaAffects;
@@ -58,7 +62,14 @@ interface Options {
   /** 'none' = Fläche bleibt liegen. */
   motion: AreaMotionKind | 'none';
   motionCells: number;
+  /** Sichtsperre (Nebelwolke, Feuerwand). */
+  obscures: boolean;
+  /** Hitzeseite einer Wand. */
+  heat: HeatSide | 'none';
 }
+
+/** Tiefe der Hitzeseite, wenn kein Zauber sie vorgibt (3 m). */
+const DEFAULT_HEAT_CELLS = 2;
 
 /** Weite beim Versetzen und Wandern, wenn kein Zauber sie vorgibt. */
 const DEFAULT_MOTION_CELLS = { action: 12, drift: 2 } as const;
@@ -74,20 +85,24 @@ const DEFAULTS: Options = {
   trigger: 'start',
   motion: 'none',
   motionCells: 1,
+  obscures: false,
+  heat: 'none',
 };
 
-const optionsOf = (p: AreaPreset | null): Options =>
+const optionsOf = (p: AreaPreset | null, slot?: number): Options =>
   p
     ? {
         ...DEFAULTS,
         aura: p.aura,
         shape: p.shape ?? 'circle',
-        cells: p.cells,
+        cells: areaPresetCells(p, slot),
         affects: p.affects,
         rounds: p.rounds ?? 0,
         trigger: p.trigger ?? 'start',
         motion: p.motion?.kind ?? 'none',
         motionCells: p.motion?.cells ?? DEFAULTS.motionCells,
+        obscures: p.obscures ?? false,
+        heat: p.heat ? 'left' : 'none',
       }
     : DEFAULTS;
 
@@ -96,6 +111,7 @@ const SIZE_LABEL = {
   circle: 'areaRadius',
   cone: 'areaLength',
   line: 'areaLength',
+  ring: 'areaRadius',
   cube: 'areaEdge',
 } as const satisfies Record<AreaShape, TextKey>;
 
@@ -146,8 +162,17 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
   if (!preset && !it.save) return null;
   // Ohne Recht „Zauberflächen“ nur noch laufende beenden.
   if (!mayDraw && active.length === 0) return null;
-  const o = { ...optionsOf(preset), ...own };
+  const o = { ...optionsOf(preset, use?.slot), ...own };
   const set = (p: Partial<Options>) => setOwn({ ...own, ...p });
+  const wall = !o.aura && isWallShape(o.shape);
+  const triggers = !preset?.onceOnly && !!(it.save ?? preset?.save);
+  /** Form wechseln: Zauberwände haben als Ring ein eigenes Maß. */
+  const setShape = (shape: AreaShape) => {
+    const { cells: _size, ...rest } = own;
+    const ring = shape === 'ring' ? preset?.ring : undefined;
+    const switched = (shape === 'ring') !== (o.shape === 'ring') && preset?.ring;
+    setOwn({ ...(switched ? rest : own), aura: false, shape, ...(ring ? { cells: ring } : {}) });
+  };
   const label = slotLabel(it.name, use?.slot);
   const cast = () => {
     const draft: AreaDraft = {
@@ -156,7 +181,11 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
       as: c.id,
       cells: o.cells,
       ...(o.aura || o.shape === 'circle' ? {} : { shape: o.shape }),
-      ...(!o.aura && o.shape === 'line' ? { width: o.width } : {}),
+      ...(wall ? { width: o.width } : {}),
+      ...(wall && triggers && o.heat !== 'none'
+        ? { heat: { side: o.heat, cells: preset?.heat ?? DEFAULT_HEAT_CELLS } }
+        : {}),
+      ...(!o.aura && o.obscures ? { obscures: true } : {}),
       affects: o.affects,
       effect: effectOf(c, it, preset, o.trigger, use?.slot),
       ...(!o.aura && o.motion !== 'none'
@@ -186,7 +215,6 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
             ? preset.motion.cells
             : DEFAULT_MOTION_CELLS[motion],
     });
-  const triggers = !preset?.onceOnly && !!(it.save ?? preset?.save);
   const numberIn = (v: string, min: number, max: number) =>
     Math.min(max, Math.max(min, Number(v) || min));
 
@@ -198,11 +226,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
           aria-label={`${t('areaKind')}: ${it.name}`}
           value={o.aura ? 'aura' : o.shape}
           onChange={(e) =>
-            set(
-              e.target.value === 'aura'
-                ? { aura: true }
-                : { aura: false, shape: e.target.value as AreaShape },
-            )
+            e.target.value === 'aura' ? set({ aura: true }) : setShape(e.target.value as AreaShape)
           }
         >
           {AREA_SHAPES.map((s) => (
@@ -226,7 +250,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
             }
           />
         </label>
-        {!o.aura && o.shape === 'line' && (
+        {wall && (
           <label className="inline small">
             {t('areaWidth')}
             <input
@@ -279,6 +303,30 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
               </option>
             ))}
           </select>
+        )}
+        {wall && triggers && (
+          <select
+            aria-label={`${t('areaHeat')}: ${it.name}`}
+            title={t('areaHeatHint')}
+            value={o.heat}
+            onChange={(e) => set({ heat: e.target.value as Options['heat'] })}
+          >
+            {(['none', ...HEAT_SIDES] as const).map((k) => (
+              <option key={k} value={k}>
+                {t(k === 'none' ? 'areaHeat_none' : `areaHeat_${o.shape as 'line' | 'ring'}_${k}`)}
+              </option>
+            ))}
+          </select>
+        )}
+        {!o.aura && (
+          <label className="inline small" title={t('areaObscuresHint')}>
+            <input
+              type="checkbox"
+              checked={o.obscures}
+              onChange={(e) => set({ obscures: e.target.checked })}
+            />
+            {t('areaObscures')}
+          </label>
         )}
         {!o.aura && (
           <select

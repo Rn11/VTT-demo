@@ -13,6 +13,9 @@ import {
   combatTurnKey,
   turnMembers,
   entersArea,
+  inHeat,
+  isWallShape,
+  stopAtWall,
   heightOf,
   insideArea,
   isDirected,
@@ -128,7 +131,8 @@ export function driftAreas(
     const tokens = casterTokensOn(ctx, caster, scene.id);
     const from = tokens.find(fights) ?? tokens[0];
     if (!from || (from.id !== acting && tokens.some((t) => t.id === acting))) return a;
-    return { ...a, ...driftFrom(a, from, a.motion.cells, scene.gridSize) };
+    const to = driftFrom(a, from, a.motion.cells, scene.gridSize);
+    return { ...a, ...stopAtWall(a, to, scene) };
   });
 }
 
@@ -166,12 +170,14 @@ function sheetEffect(sheet: Character | null | undefined, msg: AreaCast): AreaEf
 }
 
 /** Form nur, wenn sie vom Kreis abweicht; Richtung und Breite nur, wo sie zählen. */
-function shapeFields({ shape, angle, width }: AreaCast): Partial<SpellArea> {
+function shapeFields({ shape, angle, width, heat }: AreaCast): Partial<SpellArea> {
   if (!shape || shape === 'circle') return {};
   return {
     shape,
-    ...(isDirected(shape) ? { angle: angle ?? 0 } : {}),
-    ...(shape === 'line' ? { width: width ?? AREA_WIDTH_DEFAULT } : {}),
+    ...(isDirected(shape) || (shape === 'cube' && angle) ? { angle: angle ?? 0 } : {}),
+    ...(isWallShape(shape)
+      ? { width: width ?? AREA_WIDTH_DEFAULT, ...(heat ? { heat } : {}) }
+      : {}),
   };
 }
 
@@ -209,6 +215,7 @@ export function planArea(
     cells: msg.cells,
     ...(carrier ? {} : shapeFields(msg)),
     ...(!carrier && msg.motion ? { motion: msg.motion } : {}),
+    ...(!carrier && msg.obscures ? { obscures: true } : {}),
     color: msg.color ?? AREA_DEFAULT_COLOR,
     affects: msg.affects,
     side: party ? 'party' : 'gm',
@@ -400,13 +407,15 @@ export function turnTokens(ctx: DbCtx & { combat: Combat }): Token[] {
   });
 }
 
-/** Zugbeginn bzw. Zugende: Flächen mit diesem Auslöser, in denen die Figuren am Zug stehen. */
+/** Zugbeginn bzw. Zugende: Flächen mit diesem Auslöser, in denen oder auf deren Hitzeseite die Figuren am Zug stehen. */
 export function turnHitsAt(ctx: DbCtx & { combat: Combat }, trigger: AreaTrigger): AreaHit[] {
   return turnTokens(ctx).flatMap((t) =>
     hits(
       ctx,
       t,
-      (p, g) => (p.area.effect?.trigger ?? 'start') === trigger && reachesToken(p, t, g),
+      (p, g) =>
+        (p.area.effect?.trigger ?? 'start') === trigger &&
+        (reachesToken(p, t, g) || inHeat(p, t, g)),
     ),
   );
 }

@@ -611,8 +611,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      gelten für die Auswahl. Offen: Gruppe löschen ist je Figur ein Rückgängig-Schritt, Menü für Objekte, Lichter und Türen.
 161. **[+] Reisen auf der Überlandkarte:** Hexfelder einzeln aufdecken, Reisetempo und Gelände stellen die Spielzeit vor, Tabelle für
      Begegnungen je Gelände. Nach #148. (Foundry-Hexcrawl-Module) `SZ` `ZT`
-162. **[+] Zauberflächen fertigstellen:** Ringwand, gedrehte Würfel, Hitzeseite der Feuerwand, Nebelwolke als Sichtsperre; Wände
+162. ✓ **[+] Zauberflächen fertigstellen:** Ringwand, gedrehte Würfel, Hitzeseite der Feuerwand, Nebelwolke als Sichtsperre; Wände
      halten Wolken auf. Nach #127. (offen aus #106, #111) `RE` `SI`
+     Umgesetzt: dazu Sichtsperre für jede Fläche per Haken, neu voreingestellt Nebelwolke, Stinkende Wolke, Schneesturm. Offen:
+     Wolken ziehen nicht um Ecken, Wind löst Nebel nicht auf.
 163. **[+] Geführte Erstellung für Call of Cthulhu und Delta Green:** Attribute würfeln oder verteilen, Beruf, Fertigkeitspunkte,
      Ausrüstung; nur selbst geschriebene Texte und Berufe. Nach #146. (Foundry CoC7) `CH`
 164. **[+] Sicherheitswerkzeuge:** X-Karte für alle Spieler (anonym an die SL, hält auf Wunsch das Spiel an), Liste „Linien und
