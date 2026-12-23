@@ -99,15 +99,18 @@ export function SaveLog({ messageId, save, damage }: Props) {
       <ul className="attack-targets">
         {save.targets.map((x) => {
           const n = amountOf(x);
-          const die = x.roll?.terms.find((term) => term.type === 'dice');
           return (
             <li key={x.tokenId} data-testid="save-target">
               🎯 {x.name}{' '}
-              {x.roll && die?.type === 'dice' && (
+              {x.roll && (
                 <>
-                  {die.rolls.map((d, i) => (
-                    <RolledDie key={i} sides={die.sides} die={d} />
-                  ))}
+                  {x.roll.terms.flatMap((term, n) =>
+                    term.type === 'dice'
+                      ? term.rolls.map((d, i) => (
+                          <RolledDie key={`${n}-${i}`} sides={term.sides} die={d} />
+                        ))
+                      : [],
+                  )}
                   <strong className="roll-total">{x.roll.total}</strong>{' '}
                 </>
               )}

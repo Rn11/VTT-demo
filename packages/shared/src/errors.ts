@@ -95,6 +95,23 @@ const TEXTS = {
     'Can no longer be undone (shape changed or token deleted).',
   ],
   luckNone: ['Keine Inspiration bzw. Glücksmarke übrig.', 'No inspiration or luck token left.'],
+  rerollLate: [
+    'Das kam erst nach diesem Wurf dazu, es gilt für den nächsten.',
+    'You only got that after this roll; it counts for the next one.',
+  ],
+  bardicNoBard: ['Nur Barden geben Bardische Inspiration.', 'Only bards grant Bardic Inspiration.'],
+  bardicTarget: [
+    'Bardische Inspiration geht nur an einen anderen D&D-Charakter der Gruppe.',
+    'Bardic Inspiration only goes to another D&D character of the party.',
+  ],
+  bardicHeld: [
+    '{name} hat schon einen Inspirationswürfel.',
+    '{name} already holds an inspiration die.',
+  ],
+  bardicRange: [
+    '{name} ist zu weit weg: {dist} m, Bardische Inspiration reicht {reach} m.',
+    '{name} is too far away: {dist} m, Bardic Inspiration reaches {reach} m.',
+  ],
   rerollGone: [
     'Dieser Wurf lässt sich nicht mehr wiederholen (nur der letzte eigene W20-Wurf).',
     'This roll can no longer be rerolled (only your latest d20 roll).',

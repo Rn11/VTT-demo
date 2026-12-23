@@ -223,11 +223,21 @@ Meldungen zu Figuren der SL liest nur die SL. Spieler sehen auch weder Fertigkei
 Je Charakter höchstens eine Marke: **Inspiration** (D&D 5e) oder **Glücksmarke** (Shadowdark).
 
 - **Vergeben:** Die SL klickt im Reiter **Gruppe** am Charakter auf **✨ Inspiration** bzw. **✨ Glücksmarke** (oder kreuzt das Feld im Bogen an). Das Protokoll meldet es. Spieler können sich selbst keine Marke geben, nur eine ablegen.
-- **Einsetzen:** Wer beim Würfeln eine Marke hat, sieht am letzten eigenen W20-Wurf im Protokoll **✨ … neu würfeln** (Angriff, angeforderte Probe, Rettungswurf, freier Wurf, misslungene Zauberprobe oder Stabilisieren in Shadowdark). Die SL kann es für den Spieler tun. Der alte Würfel bleibt sichtbar.
+- **Einsetzen:** Wer beim Würfeln eine Marke hat, sieht am letzten eigenen W20-Wurf im Protokoll **✨ … neu würfeln** (Angriff, angeforderte Probe, Rettungswurf, freier Wurf, Initiative, misslungener Todesrettungs- oder Konzentrationswurf; in Shadowdark auch Zauberprobe, Stabilisieren und Sterbeuhr). Die SL kann es für den Spieler tun. Der alte Würfel bleibt sichtbar.
 - **Inspiration:** Das **bessere** Ergebnis zählt. **Glücksmarke:** Das **neue** Ergebnis gilt, auch wenn es schlechter ist.
 - **Neu bewertet:** Treffer, kritischer Treffer und Schaden (samt Zusatzwirkung, wenn erst der neue Wurf trifft); Erfolg der Probe; beim Rettungswurf gehen Zustand, Dauerwirkung und von selbst abgezogener Schaden (Zauberfläche, Falle) zurück und werden passend neu angewendet.
 - **Schon angewendeter Schaden:** Hat die SL den Schaden dieses Wurfs per Knopf angewendet, muss sie ihn erst im Protokoll **↶ Zurücknehmen**.
-- **Nicht dabei:** Todesrettungswürfe, Sterbeuhr, Initiative, Konzentrationswürfe, Wiederholungen am Zugende, verdeckte Proben und verdeckte Würfe der SL.
+- **Todesrettung und Sterbeuhr:** Der alte Wurf gilt als nie gefallen, auch wenn er tödlich war. Bei der Sterbeuhr hilft nur eine natürliche 20. Nach neuem Schaden oder Heilung ist es zu spät.
+- **Konzentration:** Reicht der neue Wurf, kommt der Zauber samt Wirkungen zurück. Wer schon neu konzentriert oder am Boden liegt, kann nicht mehr.
+- **Initiative:** Nur vor **Kampf starten**; danach steht die Reihenfolge.
+- **Nicht dabei:** Wiederholungen am Zugende, verdeckte Proben und verdeckte Würfe der SL.
+
+### Bardische Inspiration (D&D 5e)
+
+- **Geben:** Im Reiter **Gruppe** klickt der Spieler eines Barden (erkannt aus „Klasse & Stufe“) am anderen Charakter auf **🎵 Inspirieren (W6)** (ab Stufe 5 W8, ab 10 W10, ab 15 W12). Kostet im Kampf die Bonusaktion und eine Nutzung des Eintrags „Bardische Inspiration“ im Bogen; ohne solchen Eintrag zählt der Tisch selbst. Stehen beide auf derselben Karte, dürfen es höchstens 18 m sein.
+- **Einsetzen:** Am letzten eigenen W20-Wurf **🎵 Bardische Inspiration: +W6**. Der Server addiert den Würfel und bewertet den Wurf neu wie oben. Je Wurf geht entweder die Marke oder der Würfel.
+- **Verfällt** nach 10 Minuten Spielzeit oder mit der nächsten Rast; jeder hält höchstens einen. Die SL kann ihn in der Gruppe wieder nehmen.
+- **Nutzungen** kommen mit der langen Rast zurück, ab Bardenstufe 5 schon mit der kurzen.
 
 ## Todesrettungswürfe (D&D 5e)
 
