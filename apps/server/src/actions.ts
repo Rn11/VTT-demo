@@ -161,6 +161,7 @@ import {
 import { handleLoot, type LootMessage } from './loot';
 import { handleOffer, refreshOffers, type OfferMessage } from './offers';
 import { handleShop, type ShopMessage } from './shops';
+import { handlePlan, handleQuest, runStep, type PlanMessage, type QuestMessage } from './plan';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
 import { handleCalendar, type CalendarMessage } from './calendar';
@@ -780,6 +781,11 @@ function turnResumed(db: Db, advId: string): boolean {
 export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessage): void {
   if (conn.viewer.role === 'player' && conn.viewer.preview)
     throw new ActionError('previewReadOnly');
+  if (msg.type === 'plan.run') {
+    const ctx = { db, rooms, advId: conn.adventureId, viewer: conn.viewer };
+    runStep(ctx, msg, (m) => handleAction(db, rooms, conn, m));
+    return;
+  }
   const moves = movesOf(db, conn.adventureId, msg);
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
@@ -1093,6 +1099,17 @@ function runAction(
   if (msg.type.startsWith('shop.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleShop({ db, rooms, advId, viewer: conn.viewer, post }, msg as ShopMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('plan.')) {
+    handlePlan({ db, rooms, advId, viewer: conn.viewer }, msg as PlanMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('quest.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleQuest({ db, rooms, advId, viewer: conn.viewer, post }, msg as QuestMessage);
     return;
   }
 

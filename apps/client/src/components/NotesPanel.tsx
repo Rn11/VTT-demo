@@ -7,6 +7,7 @@ import { FormattedField } from './FormattedField';
 import { TextRefContext } from './TextRef';
 import { FolderField, FolderList } from './Folders';
 import { useReveal, scrollToItem } from '../lib/reveal';
+import { SessionPlan } from './SessionPlan';
 import { Section, confirmDelete } from './ui';
 
 /** Notizen kennt nur die SL: Würfe daraus sind verdeckt. */
@@ -99,6 +100,7 @@ export function NotesPanel() {
   );
   return (
     <div className="panel">
+      <SessionPlan />
       <Section
         title={t('tabNotes')}
         actions={

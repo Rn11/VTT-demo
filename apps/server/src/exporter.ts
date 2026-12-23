@@ -59,6 +59,11 @@ import {
   partyItemSchema,
   shopSchema,
   SHOPS_MAX,
+  planStepSchema,
+  PLAN_STEPS_MAX,
+  questSchema,
+  QUESTS_MAX,
+  remapPlan,
   sessionSchema,
   calendarDataSchema,
   PLAYER_RIGHTS,
@@ -147,6 +152,9 @@ const exportSchema = z.object({
       .optional(),
     /** Händler (ältere Exporte ohne); beim Import geschlossen. */
     shops: z.array(shopSchema).max(SHOPS_MAX).optional(),
+    /** Ablaufplan und Aufgaben (ältere Exporte ohne). */
+    plan: z.array(planStepSchema).max(PLAN_STEPS_MAX).optional(),
+    quests: z.array(questSchema).max(QUESTS_MAX).optional(),
     /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
     schedule: sessionSchema.nullish(),
     /** Klangbrett der SL (ältere Exporte ohne). */
@@ -326,6 +334,8 @@ const exportSchema = z.object({
   encounters: z
     .array(
       z.object({
+        /** Ziel für Schritte im Ablaufplan (ältere Exporte ohne). */
+        id: idS.optional(),
         sceneId: idS,
         name: z.string().trim().min(1).max(80),
         groups: encounterGroupsSchema,
@@ -482,6 +492,8 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       calendar: data.adventure.calendar,
       party: data.adventure.party,
       shops: data.adventure.shops,
+      plan: data.adventure.plan,
+      quests: data.adventure.quests,
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
       foeKnowledge: data.adventure.foeKnowledge,
@@ -504,7 +516,12 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
     journal: data.journal.map(({ updatedAt: _u, ...j }) => j),
     compendium: data.compendium.map(({ source: _s, ...e }) => e),
     prefabs: exportPrefabs(db, adventureId),
-    encounters: data.encounters.map(({ sceneId, name, groups }) => ({ sceneId, name, groups })),
+    encounters: data.encounters.map(({ id, sceneId, name, groups }) => ({
+      id,
+      sceneId,
+      name,
+      groups,
+    })),
     decks: (
       db
         .prepare('SELECT * FROM decks WHERE adventure_id = ? ORDER BY created_at, rowid')
@@ -689,7 +706,7 @@ export function insertAdventure(
   };
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -699,6 +716,7 @@ export function insertAdventure(
       JSON.stringify(parsed.adventure.calendar ?? {}),
       JSON.stringify(normalizeParty(parsed.adventure.party ?? {})),
       JSON.stringify((parsed.adventure.shops ?? []).map((s) => ({ ...s, open: false }))),
+      JSON.stringify(parsed.adventure.quests ?? []),
       JSON.stringify(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
       ),
@@ -876,7 +894,7 @@ export function insertAdventure(
       }));
       db.prepare(
         'INSERT INTO encounters (id, adventure_id, scene_id, name, groups, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      ).run(newId(), advId, sceneId, e.name, JSON.stringify(groups), now);
+      ).run(e.id ? fresh(e.id) : newId(), advId, sceneId, e.name, JSON.stringify(groups), now);
     }
     for (const d of parsed.decks) {
       db.prepare(
@@ -940,8 +958,10 @@ export function insertAdventure(
     }
     importLive(db, advId, parsed, remap);
     importPrefabs(db, advId, parsed.prefabs, remap);
-    db.prepare('UPDATE adventures SET active_scene_id = ? WHERE id = ?').run(
+    // Ziele der Schritte haben erst jetzt alle ihre neuen IDs.
+    db.prepare('UPDATE adventures SET active_scene_id = ?, plan = ? WHERE id = ?').run(
       remap(parsed.adventure.activeSceneId),
+      JSON.stringify(remapPlan(parsed.adventure.plan ?? [], remap)),
       advId,
     );
   });

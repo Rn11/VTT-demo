@@ -51,6 +51,8 @@ import {
   type PartyStash,
   type ItemOffer,
   type Shop,
+  type PlanStep,
+  type Quest,
   type Session,
   type SessionPoll,
 } from '@vtt/shared';
@@ -179,6 +181,10 @@ export interface GameState {
   offers: ItemOffer[];
   /** Händler (Spieler: nur offene). */
   shops: Shop[];
+  /** Aufgaben der Gruppe (Spieler: nur freigegebene). */
+  quests: Quest[];
+  /** Ablaufplan (nur SL, sonst leer). */
+  plan: PlanStep[];
   /** Nächste Sitzung mit Zu-/Absagen. */
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
@@ -374,6 +380,8 @@ const empty = {
   party: EMPTY_PARTY,
   offers: [],
   shops: [],
+  quests: [],
+  plan: [],
   schedule: null,
   sessionPoll: null,
   macros: EMPTY_MACROS,
@@ -505,6 +513,8 @@ export const useGame = create<GameState>((set, get) => ({
           party: s.party ?? EMPTY_PARTY,
           offers: s.offers ?? [],
           shops: s.shops ?? [],
+          quests: s.quests ?? [],
+          plan: s.plan ?? [],
           schedule: s.schedule ?? null,
           sessionPoll: s.sessionPoll ?? null,
           macros: s.macros ?? EMPTY_MACROS,
@@ -606,6 +616,12 @@ export const useGame = create<GameState>((set, get) => ({
         break;
       case 'shops':
         set({ shops: msg.state });
+        break;
+      case 'quests':
+        set({ quests: msg.state });
+        break;
+      case 'plan':
+        set({ plan: msg.state });
         break;
       case 'schedule':
         set({ schedule: msg.state });

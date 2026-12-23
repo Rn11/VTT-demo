@@ -69,6 +69,7 @@ import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
 import { offerMessages } from './offers';
 import { shopMessages } from './shops';
+import { planMessages } from './sessionPlan';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
@@ -673,6 +674,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...offerMessages,
   // Händler: anlegen und bestücken nur SL, handeln alle (siehe shops.ts)
   ...shopMessages,
+  // Ablaufplan und Aufgaben (nur SL, siehe sessionPlan.ts)
+  ...planMessages,
   // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)
   ...heightMessages,
   ...floorMessages,

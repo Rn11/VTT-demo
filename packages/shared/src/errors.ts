@@ -36,6 +36,8 @@ const ENTITIES = {
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
   shop: ['Laden', 'Shop'],
   ware: ['Ware', 'Ware'],
+  planStep: ['Schritt', 'Step'],
+  quest: ['Aufgabe', 'Quest'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
   reinforcement: ['Verstärkung', 'Reinforcements'],
@@ -361,6 +363,9 @@ const TEXTS = {
   shopPriceChanged: ['Der Preis hat sich geändert.', 'The price has changed.'],
   shopFull: ['Das Sortiment ist voll.', 'The stock list is full.'],
   tooManyShops: ['Zu viele Läden in diesem Abenteuer.', 'Too many shops in this adventure.'],
+  planFull: ['Der Ablaufplan ist voll.', 'The session plan is full.'],
+  planStepEmpty: ['Der Schritt braucht einen Text.', 'The step needs some text.'],
+  tooManyQuests: ['Zu viele Aufgaben in diesem Abenteuer.', 'Too many quests in this adventure.'],
   partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
   partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
   partyNoMembers: [

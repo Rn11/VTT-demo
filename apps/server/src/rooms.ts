@@ -10,6 +10,8 @@ import type {
   MacroBar,
   PartyStash,
   Shop,
+  PlanStep,
+  Quest,
   Session,
   SessionPoll,
   Message,
@@ -22,6 +24,7 @@ import type {
 import {
   playerAudio,
   playerShops,
+  playerQuests,
   calendarForPlayer,
   gameTimeForPlayer,
   hasRefs,
@@ -45,7 +48,14 @@ import {
   toScene,
   toToken,
 } from './repo';
-import { calendarRefs, loadRefNames, refFilter, refSignature, type RefFilter } from './refs';
+import {
+  calendarRefs,
+  loadRefNames,
+  questRefs,
+  refFilter,
+  refSignature,
+  type RefFilter,
+} from './refs';
 import { stageFor } from './stage';
 import {
   buildSnapshot,
@@ -194,6 +204,8 @@ export class Rooms {
   private sentHandouts = new WeakMap<Conn, Map<string, string>>();
   /** Zuletzt gesendeter (gefilterter) Kalender je Verbindung. */
   private sentCalendar = new WeakMap<Conn, string>();
+  /** Zuletzt gesendete (gefilterte) Aufgaben je Verbindung. */
+  private sentQuests = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Kampfleiste je Verbindung. */
   private sentCombat = new WeakMap<Conn, string>();
 
@@ -206,12 +218,15 @@ export class Rooms {
       this.sentBelow.set(conn, JSON.stringify(msg.state.below ?? null));
       this.sentHandouts.set(conn, new Map(msg.state.handouts.map((h) => [h.id, h.body])));
       this.sentCalendar.set(conn, JSON.stringify(msg.state.calendar));
+      this.sentQuests.set(conn, JSON.stringify(msg.state.quests));
     } else if (msg.type === 'combat') {
       this.sentCombat.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'below') {
       this.sentBelow.set(conn, JSON.stringify(msg.below));
     } else if (msg.type === 'calendar') {
       this.sentCalendar.set(conn, JSON.stringify(msg.state));
+    } else if (msg.type === 'quests') {
+      this.sentQuests.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'upsert' && msg.kind === 'handout') {
       const h = msg.item as EntityMap['handout'];
       this.sentHandouts.get(conn)?.set(h.id, h.body);
@@ -503,6 +518,7 @@ export class Rooms {
           this.send(c, { type: 'calendar', state });
       }
     }
+    if (adv) this.sendPlayerQuests(adventureId, adv.quests, ctx.refs);
     this.refreshPlayerViews(adventureId);
   }
 
@@ -675,6 +691,29 @@ export class Rooms {
     const forPlayers = playerShops(shops);
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'shops', state: c.viewer.role === 'gm' ? shops : forPlayers });
+  }
+
+  /** Ablaufplan: nur an die Spielleitung. */
+  sendPlan(adventureId: string, plan: PlanStep[]): void {
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'gm') this.send(c, { type: 'plan', state: plan });
+  }
+
+  /** Aufgaben: Spieler nur freigegebene, Verweise nach Sicht. */
+  broadcastQuests(adventureId: string, quests: Quest[]): void {
+    for (const c of this.connections(adventureId))
+      if (c.viewer.role === 'gm') this.send(c, { type: 'quests', state: quests });
+    this.sendPlayerQuests(adventureId, quests, this.refs(adventureId));
+  }
+
+  /** Nur wer etwas Neues liest, bekommt etwas: verrät keine Arbeit an verborgenen Aufgaben. */
+  private sendPlayerQuests(adventureId: string, quests: readonly Quest[], refs: RefFilter): void {
+    const shown = playerQuests(quests);
+    for (const c of this.connections(adventureId)) {
+      if (c.viewer.role !== 'player') continue;
+      const state = questRefs(shown, c.viewer, refs);
+      if (this.sentQuests.get(c) !== JSON.stringify(state)) this.send(c, { type: 'quests', state });
+    }
   }
 
   /** Offene Angebote: jeder Spieler nur seine (als Geber oder Empfänger). */

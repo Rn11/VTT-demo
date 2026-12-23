@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { FormattedField } from './FormattedField';
 import { FormattedText } from './FormattedText';
 import { useReveal, scrollToItem } from '../lib/reveal';
+import { Quests } from './Quests';
 import { Section, confirmDelete } from './ui';
 
 /** Wartezeit bis zum automatischen Speichern beim Tippen. */
@@ -169,6 +170,7 @@ export function JournalPanel() {
   const entries = Object.values(useGame((s) => s.journal)).sort(byTitle);
   return (
     <div className="panel">
+      <Quests />
       <Section
         title={t('tabJournal')}
         actions={
