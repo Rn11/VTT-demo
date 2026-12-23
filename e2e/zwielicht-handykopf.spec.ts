@@ -11,6 +11,8 @@ import { coveredTools } from './covered-tools';
 const PHONE = { width: 390, height: 844 };
 const TABLET = { width: 768, height: 1024 };
 const SHORT_WINDOW = { width: 1366, height: 650 };
+/** Im Kampf reichte die einspaltige Leiste hier bis unter die Kampfleiste. */
+const LAPTOP = { width: 1400, height: 850 };
 const SMALL_PHONE = { width: 375, height: 667 };
 /** Zwei Zeilen samt Rand; vorher waren es bei der SL vier (rund 200 px). */
 const MAX_HEADER_HEIGHT = 100;
@@ -108,6 +110,22 @@ test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   // Oberster Knopf des Felds liegt über der Kampfleiste, nicht darunter.
   await gm.locator('.map-flyout input[type="checkbox"]').first().click({ trial: true });
   await gm.locator('.map-rail').getByRole('button', { name: 'Nebel-Werkzeuge' }).click();
+  // Reisen: beide Werkzeuge ganz im Feld, die obere Hälfte der Karte bleibt zum Antippen frei.
+  await gm.locator('.map-rail').getByRole('button', { name: 'Reisen' }).click();
+  const travel = gm.locator('.map-flyout');
+  await expect(travel.getByText('Tempo und Begegnungen')).toBeVisible();
+  // Maßstab einmal umstellen, dann verschwindet der Hinweis.
+  const scale = travel.getByRole('button', { name: /10 km/ });
+  await scale.click();
+  await expect(scale).toHaveCount(0);
+  await travel.getByRole('button', { name: 'Gelände malen' }).click();
+  await gm.screenshot({ path: 'test-results/handykopf-reisen.png' });
+  const field = (await travel.boundingBox())!;
+  const paint = (await travel.getByRole('button', { name: 'Gelände malen' }).boundingBox())!;
+  expect(paint.x + paint.width).toBeLessThanOrEqual(field.x + field.width);
+  const map = (await gm.locator('.map').boundingBox())!;
+  expect(field.y).toBeGreaterThan(map.y + map.height * 0.4);
+  await gm.locator('.map-rail').getByRole('button', { name: 'Reisen' }).click();
 
   // Kurzes Handy.
   await gm.setViewportSize(SMALL_PHONE);
@@ -127,8 +145,8 @@ test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   expect(await headerHeight(player)).toBeLessThanOrEqual(MAX_HEADER_HEIGHT);
   expect(await coveredTools(player)).toEqual([]);
 
-  // Tablet und kurzes Fenster: alle Werkzeuge frei.
-  for (const size of [TABLET, SHORT_WINDOW]) {
+  // Tablet, kurzes Fenster und Laptop: alle Werkzeuge frei.
+  for (const size of [TABLET, SHORT_WINDOW, LAPTOP]) {
     await gm.setViewportSize(size);
     await expect.poll(() => coveredTools(gm)).toEqual([]);
   }

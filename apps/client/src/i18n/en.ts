@@ -1591,6 +1591,7 @@ export const en: Dict = {
   travelSight: 'Sight in fields',
   travelSightHint: 'How many fields around the route are revealed (only with fog).',
   travelChance: 'Encounter per field (%)',
+  travelSettings: 'Pace and encounters',
   travelTables: 'Encounter tables',
   travelNoTables: 'Create a random table in the “Tables” tab first.',
   travelScaleHint: 'One field is {distance} {unit} here. Travelling needs a map in kilometres.',

@@ -16,6 +16,7 @@ import {
   type Terrain,
 } from '@vtt/shared';
 import { t } from '../../i18n';
+import { useNarrow } from '../../lib/narrow';
 import { send } from '../../lib/socket';
 import { useGame, type MapTool } from '../../lib/store';
 import { TERRAIN_COLORS, travelGroup, useTravelTool } from '../../lib/travel';
@@ -51,7 +52,7 @@ function TerrainPalette() {
   const paint = useTravelTool((s) => s.paint);
   const set = useTravelTool((s) => s.set);
   return (
-    <div className="flyout-grid" role="group" aria-label={t('travelPaint')}>
+    <div className="flyout-grid terrain-row" role="group" aria-label={t('travelPaint')}>
       {[...TERRAINS, null].map((x) => (
         <button
           key={x ?? 'reset'}
@@ -175,20 +176,13 @@ function MapScale({ scene }: { scene: Scene }) {
   );
 }
 
-/** Reisen auf der Überlandkarte: Gelände malen, Ziel wählen, losziehen (nur SL). */
-export function TravelTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
-  const set = useTravelTool((s) => s.set);
-  useEffect(() => {
-    set({ open: true });
-    return () => set({ open: false, target: null });
-  }, [set]);
+/** Tempo, Gelände, Sicht und Begegnungen; am Handy zugeklappt, sonst bliebe von der Karte nichts frei. */
+function TravelSettings({ scene }: { scene: Scene }) {
+  const narrow = useNarrow();
   const travel = travelOf(scene);
   const save = (patch: Patch) => send({ type: 'travel.update', sceneId: scene.id, ...patch });
-  return (
+  const fields = (
     <>
-      <MapScale scene={scene} />
-      {tool === 'travel-terrain' ? <TerrainPalette /> : <JourneyPlan scene={scene} />}
-      <EncounterResult />
       <label className="travel-field">
         {t('travelPace')}
         <select value={travel.pace} onChange={(e) => save({ pace: e.target.value as Pace })}>
@@ -225,6 +219,30 @@ export function TravelTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
         />
       </label>
       <EncounterTables scene={scene} save={save} />
+    </>
+  );
+  if (!narrow) return fields;
+  return (
+    <details className="travel-settings">
+      <summary>{t('travelSettings')}</summary>
+      {fields}
+    </details>
+  );
+}
+
+/** Reisen auf der Überlandkarte: Gelände malen, Ziel wählen, losziehen (nur SL). */
+export function TravelTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
+  const set = useTravelTool((s) => s.set);
+  useEffect(() => {
+    set({ open: true });
+    return () => set({ open: false, target: null });
+  }, [set]);
+  return (
+    <>
+      <MapScale scene={scene} />
+      {tool === 'travel-terrain' ? <TerrainPalette /> : <JourneyPlan scene={scene} />}
+      <EncounterResult />
+      <TravelSettings scene={scene} />
     </>
   );
 }
