@@ -12,6 +12,11 @@ describe('Namensschild-Größe', () => {
     expect(10 * 0.6 * boost).toBeCloseTo(LABEL_MIN_PX);
   });
 
+  it('wächst mit der gewählten Schriftgröße', () => {
+    expect(labelBoost(12, 1, 1.3)).toBeCloseTo(1.3);
+    expect(10 * 0.6 * labelBoost(10, 0.6, 1.3)).toBeCloseTo(LABEL_MIN_PX * 1.3);
+  });
+
   it('ist nach oben begrenzt und robust gegen Unsinn', () => {
     expect(labelBoost(10, 0.01)).toBe(LABEL_MAX_BOOST);
     expect(labelBoost(0, 1)).toBe(1);

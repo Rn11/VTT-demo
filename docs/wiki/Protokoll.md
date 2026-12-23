@@ -113,6 +113,12 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `item.give`                                | C→S      | SL+S    | Gegenstand (`index`+`name`, `qty`) an `party` oder Charakter; fremder Spieler: Angebot, sonst sofort; Fehler `itemGone`                                  |
 | `item.accept` / `item.decline`             | C→S      | S       | Angebot annehmen (Empfänger) bzw. ablehnen/zurückziehen (Geber); Fehler `offerGone`                                                                      |
 | `offers`                                   | S→C      | –       | offene Angebote, je Spieler nur eigene                                                                                                                   |
+| `shop.create`                              | C→S      | SL      | Laden anlegen (`name`, bis 25 `wares`), geschlossen                                                                                                      |
+| `shop.set` / `shop.remove`                 | C→S      | SL      | Name, `open`, `buyPct`, `sellPct` ändern bzw. Laden löschen                                                                                              |
+| `shop.ware.add` / `.set` / `.remove`       | C→S      | SL      | Waren hinzufügen, `price`/`stock` ändern (nur genannte Felder), entfernen                                                                                |
+| `shop.buy`                                 | C→S      | SL+S    | `qty` Stück für Charakter oder `party`; `total` = gesehener Preis; Fehler `shopClosed`, `shopSoldOut`, `shopNoPrice`, `shopPriceChanged`                 |
+| `shop.sell`                                | C→S      | SL+S    | aus Bogen (`characterId`+`index`, `name`/`note`/`stats` wie gesehen) oder Gruppeninventar (`partyItemId`); füllt den Bestand                             |
+| `shops`                                    | S→C      | –       | alle Läden (SL) bzw. nur offene (Spieler)                                                                                                                |
 | `schedule.set`                             | C→S      | SL      | Nächste Sitzung setzen/ändern; neuer Beginn setzt Antworten zurück; `repeat` = Serie, `once` = nur diesen Termin verschieben                             |
 | `schedule.clear`                           | C→S      | SL      | Termin streichen                                                                                                                                         |
 | `schedule.answer`                          | C→S      | Spieler | Eigene Antwort (`yes`/`maybe`/`no`), `at` = gesehener Termin                                                                                             |
@@ -140,11 +146,14 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 
 ### Protokoll und Würfel
 
-| Nachricht    | Richtung | Rechte | Wirkung                                                                                                                                                                  |
-| ------------ | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `chat.send`  | C→S      | SL+S   | Chatnachricht; `as` = Charakter als Sprecher, Spieler nur eigene (`speakerName`)                                                                                         |
-| `dice.roll`  | C→S      | SL+S   | Server würfelt `expression`; `hidden` (nur Werfer + SL sehen es), `as`, `label`, `target` (Prozentwurf ≤ Ziel)                                                           |
-| `luck.spend` | C→S      | SL+S   | Inspiration bzw. Glücksmarke von `characterId` (Spieler nur eigene) am Wurf `messageId` einsetzen; Angebot steht in `Message.reroll` (Logik `apps/server/src/reroll.ts`) |
+| Nachricht         | Richtung | Rechte | Wirkung                                                                                                                                                                                                                 |
+| ----------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chat.send`       | C→S      | SL+S   | Chatnachricht; `as` = Charakter als Sprecher, Spieler nur eigene (`speakerName`)                                                                                                                                        |
+| `dice.roll`       | C→S      | SL+S   | Server würfelt `expression`; `hidden` (nur Werfer + SL sehen es), `as`, `label`, `target` (Prozentwurf ≤ Ziel); mit `as` + `field` eines Prozentfelds rechnet der Server Ausdruck und Ziel, `tens` = Bonus-/Strafwürfel |
+| `percent.push`    | C→S      | SL+S   | Misslungenen Prozentwurf `messageId` von `characterId` (Spieler nur eigene) einmal neu würfeln (CoC, Logik `apps/server/src/percent.ts`)                                                                                |
+| `percent.luck`    | C→S      | SL+S   | Glück ausgeben, bis der Wurf `level` erreicht (`regular`, `hard`, `extreme`)                                                                                                                                            |
+| `percent.improve` | C→S      | SL     | Steigerungsphase für alle Spielercharaktere (CoC, Delta Green)                                                                                                                                                          |
+| `luck.spend`      | C→S      | SL+S   | Inspiration bzw. Glücksmarke von `characterId` (Spieler nur eigene) am Wurf `messageId` einsetzen; Angebot steht in `Message.reroll` (Logik `apps/server/src/reroll.ts`)                                                |
 
 ### Musik und Geräusche (nur SL)
 

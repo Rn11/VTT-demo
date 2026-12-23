@@ -9,6 +9,7 @@ import type {
   GameTime,
   MacroBar,
   PartyStash,
+  Shop,
   Session,
   SessionPoll,
   Message,
@@ -20,6 +21,7 @@ import type {
 } from '@vtt/shared';
 import {
   playerAudio,
+  playerShops,
   calendarForPlayer,
   gameTimeForPlayer,
   hasRefs,
@@ -666,6 +668,13 @@ export class Rooms {
   /** Gruppenkasse/-inventar: alle am Tisch sehen dasselbe. */
   broadcastParty(adventureId: string, party: PartyStash): void {
     for (const c of this.connections(adventureId)) this.send(c, { type: 'party', state: party });
+  }
+
+  /** Händler: Spieler nur offene Läden. */
+  broadcastShops(adventureId: string, shops: Shop[]): void {
+    const forPlayers = playerShops(shops);
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'shops', state: c.viewer.role === 'gm' ? shops : forPlayers });
   }
 
   /** Offene Angebote: jeder Spieler nur seine (als Geber oder Empfänger). */

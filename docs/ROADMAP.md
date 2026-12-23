@@ -548,16 +548,20 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Würfelknopf. Server schickt Ziele nur, wenn der Leser sie sehen darf. (Foundry-Verknüpfungen, D&D Beyond) `LI`
      Umgesetzt: auch Notizen und Tagebuch, `[[Name|Text]]`, Vorschläge beim Tippen; in Handout, Notiz, Kartennotiz, Kalender,
      Tagebuch und Bühne. Offen: Umbenennen zieht Verweise nicht mit, Chat, Regelhilfe und Kartennotizen als Ziel.
-146. **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel, forcierter Wurf, Glück ausgeben, Steigerungsphase nach der Sitzung (Haken
-     setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag. (Foundry CoC7) `WÜ` `BO`
+146. ✓ **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel (`W100b1`, `W100p1`, am Bogen und bei Proben), forcierter Wurf, Glück
+     ausgeben, Steigerungsphase nach der Sitzung (Haken setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag.
+     (Foundry CoC7) `WÜ` `BO`
 147. **[+] Zauber enden vollständig:** Verwandlung endet mit Dauer oder Konzentration des Wirkers, der Betroffene bekommt seine Werte
      zurück; Licht-Zauber leuchten und erlöschen nach Dauer. (offen aus #124, #116) `FI` `BO`
 148. ✓ **[+] Tageslicht:** Außenszenen folgen der Spielzeit (Morgen, Tag, Dämmerung, Nacht), Mondphase und Jahreszeit wirken auf
      Helligkeit und Wettervorschlag; je Szene abschaltbar. (offen aus #128, Foundry-Kalendermodule) `ZT` `SZ`
      Umgesetzt: Dunkelheit „Folgt der Spielzeit“ je Szene; Neumondnacht schwarz, Vollmond dämmrig, längere Sommertage,
      Wettervorschlag je Tag zum Übernehmen. Offen: Farbton des Lichts, Jahresbeginn außerhalb des Winters.
-149. **[+] Händler:** Laden mit Sortiment, Bestand und Preisen; SL öffnet ihn für die Gruppe, Kauf und Verkauf buchen Münzen und
+149. ✓ **[+] Händler:** Laden mit Sortiment, Bestand und Preisen; SL öffnet ihn für die Gruppe, Kauf und Verkauf buchen Münzen und
      Inventar auf dem Server, Aufschlag/Rabatt je Laden. Nach #143. (Foundry Item Piles) `GR`
+     Umgesetzt: Abschnitt „Händler“ im Reiter Gruppe, vier fertige D&D-Sortimente mit SRD-Preisen, Waren aus dem Kompendium,
+     Kauf und Verkauf für Charakter oder Gruppe. Offen: begrenzte Kasse des Händlers, Preislisten für andere Systeme, Feilschen
+     per Probe.
 150. ✓ **[+] Schlösser knacken:** verschlossene Tür mit SG für Diebeswerkzeug und Kraft, Spieler würfelt an der Tür, Erfolg öffnet;
      Geheimtür per Suchen-Probe finden; Fenster öffnen oder einschlagen. (offen aus #108) `KA`
      Umgesetzt: SG je Tür im Tür-Werkzeug (leer = nur die SL), Knöpfe an der Tür und „Suchen“ an der eigenen Figur; Aufgebrochenes
@@ -574,8 +578,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
 156. **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
      Absteigen setzt sie daneben, im Kampf zählt die Bewegung des Trägers. (Owlbear Flip!, Foundry Rideable) `FI` `KA`
-157. **[+] Lesbarkeit:** Schriftgröße, hoher Kontrast, farbenblind-taugliche Ringe und Balken (zusätzlich Muster oder Zeichen), je
+157. ✓ **[+] Lesbarkeit:** Schriftgröße, hoher Kontrast, farbenblind-taugliche Ringe und Balken (zusätzlich Muster oder Zeichen), je
      Gerät. (Foundry v13 Barrierefreiheit) `OB`
+     Umgesetzt: Menü „Mehr“ → Lesbarkeit, drei Schriftgrößen (auch Namensschilder), Kontrast folgt dem Betriebssystem, Ringe mit
+     Punkten, Strichen, Zacken. Offen: Besitzerfarben der Spieler ohne Muster, Lineal- und Flächenbeschriftung wächst nicht mit.
 158. **[+] Eigenes Fenster:** Bogen, Protokoll oder Handout in ein zweites Browserfenster ziehen, z. B. auf den zweiten Bildschirm.
      (Foundry v14 Pop-out) `OB`
 159. **[+] Ordner für Szenen und Bögen:** wie bei Handouts (#110), dazu Sortieren per Ziehen; ganzes Gebäude mit allen Stockwerken

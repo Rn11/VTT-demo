@@ -6,6 +6,7 @@ const EXAMPLES: readonly { expression: string; text: TextKey }[] = [
   { expression: '3d6!', text: 'diceHelpExplode' },
   { expression: '2d6r1', text: 'diceHelpReroll' },
   { expression: '6d10>=8', text: 'diceHelpSuccess' },
+  { expression: 'd100b1', text: 'diceHelpTens' },
   { expression: '(1d8+3)*2', text: 'diceHelpBrackets' },
 ];
 

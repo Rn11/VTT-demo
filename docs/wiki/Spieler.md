@@ -113,6 +113,7 @@ Reiter **Gruppe**: alle Spielercharaktere auf einen Blick (TP-Balken, RK, passiv
 - **Gruppenkasse:** Anzahl eintragen, eigenen Charakter wählen, **Einzahlen** (Münzen aus dem Bogen) oder **Entnehmen** (Münzen in den Bogen).
 - **Gruppeninventar:** Gegenstand mit Anzahl und Notiz **Hinzufügen**; **1 nehmen** legt ein Stück in den Bogen des gewählten eigenen Charakters.
 - **Weitergeben:** 🎁 am Gegenstand im eigenen Bogen, dann **Gruppe** oder einen Charakter und die Anzahl wählen. An die Gruppe und eigene Charaktere geht es sofort, an andere als Angebot: Der Gegenstand bleibt bei dir, bis der andere im Reiter **Gruppe** **Annehmen** wählt; bis dahin kannst du **Zurückziehen**. Waffen-, Rüstungs-, Magie- und Zauberwerte samt Ladungen wandern mit. Angelegt oder eingestimmt ist der Gegenstand beim neuen Besitzer nicht.
+- **Händler:** Hat die SL einen Laden geöffnet, steht er im Reiter **Gruppe**: **Betreten**, unter **Für** den eigenen Charakter oder **Gruppe** wählen, Anzahl eintragen, **Kaufen für …**. Unter **Verkaufen** steht, was der Händler für deine Sachen zahlt; Angebrochenes und Unbekanntes nimmt er nicht. Kauf wird auf ganze Münzen aufgerundet, Verkauf abgerundet: Billiges lohnt sich im Bündel.
 - **Beute auf der Karte:** Truhe, Sack oder Besiegten anklicken, unter **Für** den eigenen Charakter oder **Gruppe** wählen, dann **Nehmen** oder **Alles nehmen**. Verschlossenes gibt erst die SL frei.
 - Ein- und Auszahlungen und Entnahmen stehen im Protokoll.
 

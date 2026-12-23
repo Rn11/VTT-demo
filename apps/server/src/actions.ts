@@ -161,6 +161,7 @@ import {
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
 import { handleOffer, refreshOffers, type OfferMessage } from './offers';
+import { handleShop, type ShopMessage } from './shops';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
 import { handleCalendar, type CalendarMessage } from './calendar';
@@ -206,6 +207,7 @@ import {
   spendLuck,
   withoutNewLuck,
 } from './reroll';
+import { changePercent, improveParty, percentRolled, planPercent } from './percent';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
@@ -1111,6 +1113,12 @@ function runAction(
   if (msg.type.startsWith('item.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleOffer({ db, rooms, advId, viewer: conn.viewer, post }, msg as OfferMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('shop.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleShop({ db, rooms, advId, viewer: conn.viewer, post }, msg as ShopMessage);
     return;
   }
 
@@ -2282,10 +2290,14 @@ function runAction(
         const spent =
           release?.combat ??
           planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
+        // Prozentwurf vom Bogen: Wert und Ausdruck rechnet der Server.
+        const percent = msg.attack ? null : planPercent({ db, advId }, msg);
         const { roll, attack, used, autoCrit } = msg.attack
           ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
           : {
-              roll: rollDice(plainExpression(msg), rng),
+              roll: percent
+                ? { ...rollDice(percent.expression, rng), percent: percent.mark }
+                : rollDice(plainExpression(msg), rng),
               attack: null,
               used: null,
               autoCrit: false,
@@ -2308,7 +2320,7 @@ function runAction(
           hidden,
           characterName,
           who: { speaker: msg.as },
-          target: msg.target ?? null,
+          target: percent?.target ?? msg.target ?? null,
           // Besitzer der Ziele lesen immer mit (Reaktion, Rettungswurf), auch von anderswo.
           ...(msg.attack
             ? { sceneId: adv.activeSceneId, about: msg.attack.targetIds }
@@ -2319,6 +2331,10 @@ function runAction(
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         if (release ? release.readied.concentration : msg.concentration)
           startConcentration(conditionCtxOf(ctx), msg.as, sent.text || '?', sent.id, sent.hidden);
+        if (percent) {
+          const reroll = percentRolled(ctx, advId, sent, percent.sheetId, roll, percent.target);
+          if (reroll) rooms.broadcastMessage(advId, { ...sent, reroll });
+        }
         const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
         if (holder && msg.as && attackD20(roll) !== null && ownerSees(holder, sent)) {
           const { damage, onHit } = msg.attack ?? {};
@@ -2543,9 +2559,16 @@ function runAction(
         : rolled.filter(
             (x) => x.roll && attackD20(x.roll) !== null && luckHolder({ db, advId }, x.characterId),
           );
-      const reroll = holders.reduce(
+      const luck = holders.reduce(
         (list, x) => noteReroll(ctx, advId, message.id, x.characterId, {}),
         message.reroll ?? [],
+      );
+      const reroll = rolled.reduce(
+        (list, x) =>
+          x.roll && x.target !== undefined
+            ? (percentRolled(ctx, advId, message, x.characterId, x.roll, x.target) ?? list)
+            : list,
+        luck,
       );
       rooms.broadcastMessage(adv.id, reroll.length ? { ...message, reroll } : message);
       return;
@@ -2583,6 +2606,15 @@ function runAction(
           noteReroll(ctx, advId, id, holder.id, { tokenId: target.tokenId, undo });
         if (noted.message.save?.auto) applySaveDamage(ctx, noted);
       }
+      return;
+    }
+    case 'percent.push':
+    case 'percent.luck':
+      changePercent({ db, rooms, advId, viewer: conn.viewer }, msg, serverRng);
+      return;
+    case 'percent.improve': {
+      if (!isGm) deny();
+      improveParty({ db, rooms, advId, post: (m) => addMessage(ctx, m) }, serverRng);
       return;
     }
     case 'luck.spend': {

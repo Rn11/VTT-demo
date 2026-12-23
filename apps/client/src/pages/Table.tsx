@@ -17,6 +17,7 @@ import { startAlerts } from '../lib/alertCenter';
 import { startKeepAwake } from '../lib/wakeLock';
 import { AlertToasts } from '../components/AlertToasts';
 import { AppSettings } from '../components/AppSettings';
+import { ReadabilitySettings } from '../components/ReadabilitySettings';
 import { useDice3D } from '../components/Dice3D';
 import { navigate } from '../lib/router';
 import { socket, send } from '../lib/socket';
@@ -168,6 +169,7 @@ function MoreMenu({ onHelp }: { onHelp: () => void }) {
             <Icon name="keyboard" /> {t('keysButton')}
           </button>
           <LanguageToggle />
+          <ReadabilitySettings />
           <AppSettings />
         </div>
       )}

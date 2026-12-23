@@ -21,6 +21,7 @@ export interface MarkerHandlers {
 export abstract class MarkerLayer<T extends Marker> {
   readonly root = new Container();
   private key = '';
+  private readonly views = new Map<string, Container>();
   private drag: { item: T; view: Container; dx: number; dy: number; moved: boolean } | null = null;
 
   constructor(private handlers: MarkerHandlers) {
@@ -44,17 +45,33 @@ export abstract class MarkerLayer<T extends Marker> {
       .join(';')}`;
     if (key === this.key) return;
     this.key = key;
-    for (const c of this.root.removeChildren()) c.destroy({ children: true });
-    const r = Math.max(9, gridSize * 0.22);
-    for (const p of items) {
-      const view = new Container();
-      view.position.set(p.x, p.y);
-      view.eventMode = 'static';
-      view.cursor = 'pointer';
-      this.paint(view, p, isGm, p.id === openId, r);
-      view.on('pointerdown', (e) => this.down(e, p, view, isGm));
-      this.root.addChild(view);
+    const keep = new Set(items.map((p) => p.id));
+    for (const [id, view] of this.views) {
+      if (keep.has(id)) continue;
+      view.destroy({ children: true });
+      this.views.delete(id);
     }
+    const r = Math.max(9, gridSize * 0.22);
+    for (const p of items) this.draw(p, isGm, p.id === openId, r);
+  }
+
+  /**
+   * Vorhandene Marke neu bemalen statt ersetzen: Pixi kennt die Lage neuer Objekte erst nach dem
+   * nächsten Bild, ein Klick bis dahin ginge daneben. Darum auch `hitArea` statt der neuen Teile.
+   */
+  private draw(p: T, isGm: boolean, open: boolean, r: number): void {
+    const view = this.views.get(p.id) ?? new Container();
+    this.views.set(p.id, view);
+    for (const c of view.removeChildren()) c.destroy({ children: true });
+    view.removeAllListeners();
+    view.position.set(p.x, p.y);
+    view.eventMode = 'static';
+    view.cursor = 'pointer';
+    this.paint(view, p, isGm, open, r);
+    view.hitArea = view.getLocalBounds().rectangle.clone();
+    view.on('pointerdown', (e) => this.down(e, p, view, isGm));
+    // Reihenfolge der Daten = Reihenfolge der Ebenen.
+    this.root.addChild(view);
   }
 
   private down(e: FederatedPointerEvent, p: T, view: Container, isGm: boolean): void {
@@ -113,7 +130,8 @@ export abstract class MarkerLayer<T extends Marker> {
   clear(): void {
     this.drag = null;
     this.key = '';
-    for (const c of this.root.removeChildren()) c.destroy({ children: true });
+    for (const view of this.views.values()) view.destroy({ children: true });
+    this.views.clear();
   }
 
   destroy(): void {

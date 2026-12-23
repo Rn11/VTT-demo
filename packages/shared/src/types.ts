@@ -12,6 +12,7 @@ import type { SceneLight } from './lights';
 import type { SceneMood } from './sceneMood';
 import type { PartyStash } from './party';
 import type { ItemOffer } from './offers';
+import type { Shop } from './shops';
 import type { Session } from './schedule';
 import type { SessionPoll } from './sessionPoll';
 import type { MacroBar } from './macros';
@@ -575,6 +576,8 @@ export interface Snapshot {
   party: PartyStash;
   /** Offene Angebote (nur eigene, als Geber oder Empfänger). */
   offers: ItemOffer[];
+  /** Händler (Spieler: nur offene). */
+  shops: Shop[];
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
   schedule: Session | null;
   /** Laufende Terminabstimmung. */
@@ -646,6 +649,8 @@ export type ServerMessage =
   | { type: 'party'; state: PartyStash }
   /** Offene Angebote des Empfängers. */
   | { type: 'offers'; state: ItemOffer[] }
+  /** Händler; Spieler bekommen nur offene. */
+  | { type: 'shops'; state: Shop[] }
   | { type: 'schedule'; state: Session | null }
   | { type: 'schedule.poll'; state: SessionPoll | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */

@@ -8,6 +8,7 @@ import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { easeInOut, pointAlong, routeDuration, routeLength, type Point } from '../../lib/route';
 import { LABEL_MAX_CELLS, fitName, labelBoost } from './nameTag';
+import { textScale, useContrast, usePatterns } from '../../lib/readability';
 import type { Ring } from '../../lib/tokenRing';
 import { badgeSpots, visibleBadges } from './tokenArt';
 import { drawFrame, drawHpArc, drawShade, drawShadow, rimWidth } from './tokenFrame';
@@ -98,7 +99,7 @@ export class TokenView {
   private zoom = 1;
   /** Voller Name und zuletzt angewandte Vergrößerung (Kürzung hängt von beiden ab). */
   private fullName = '';
-  private tagFit = { boost: 0, name: '', r: 0, grid: 0, full: false };
+  private tagFit = { boost: 0, name: '', r: 0, grid: 0, full: false, contrast: false };
   /** Voller Name statt gekürzt: Figur ausgewählt, am Zug oder unter dem Mauszeiger. */
   private highlighted = false;
   private hovered = false;
@@ -197,7 +198,7 @@ export class TokenView {
     this.drawBody(tok.color, inner);
     this.mask.clear().circle(0, 0, inner).fill('#ffffff');
     drawShade(this.shade, inner);
-    drawFrame(this.frame, r, rim, ring, selected);
+    drawFrame(this.frame, r, rim, ring, selected, usePatterns.getState().on);
     this.highlighted = selected;
 
     this.letters.text = initials(tok.name);
@@ -450,21 +451,25 @@ export class TokenView {
     const grid = this.grid;
     const fit = this.tagFit;
     const full = this.highlighted || this.hovered;
+    const contrast = useContrast.getState().on;
     this.root.zIndex = full ? 1 : 0;
     if (
       fit.boost === boost &&
       fit.name === name &&
       fit.r === r &&
       fit.grid === grid &&
-      fit.full === full
+      fit.full === full &&
+      fit.contrast === contrast
     )
       return;
-    this.tagFit = { boost, name, r, grid, full };
+    this.tagFit = { boost, name, r, grid, full, contrast };
     this.plate.clear();
+    this.label.style.fill = contrast ? '#ffffff' : '#f5e6c4';
     this.label.text = name;
     const h = this.label.height + 2;
     // Band sitzt zur Hälfte auf dem unteren Rand: bleibt fast im eigenen Feld, ragt nicht zum Nachbarn.
-    this.nameTag.position.set(0, r - h * boost * 0.5);
+    // Größere Schrift wächst nach unten, damit das Schild nicht mehr vom Bild verdeckt.
+    this.nameTag.position.set(0, r - (h * boost * 0.5) / textScale());
     if (!name) return;
     const tip = h * 0.32;
     const pad = 18 + 2 * tip;
@@ -483,7 +488,7 @@ export class TokenView {
       .lineTo(-w / 2, h)
       .lineTo(-w / 2 - tip, h / 2)
       .closePath()
-      .fill({ color: 0x120d08, alpha: 0.86 })
+      .fill(contrast ? { color: 0x000000 } : { color: 0x120d08, alpha: 0.86 })
       .stroke({ width: 1, color: GOLD, alpha: 0.6 })
       .moveTo(-w / 2 + 3, 2)
       .lineTo(w / 2 - 3, 2)
@@ -504,7 +509,7 @@ export class TokenView {
   }
 
   private applyZoom(): void {
-    const boost = labelBoost(Number(this.label.style.fontSize), this.zoom);
+    const boost = labelBoost(Number(this.label.style.fontSize), this.zoom, textScale());
     this.nameTag.scale.set(boost);
     this.heightText.scale.set(boost);
     this.drawPlate(boost);
@@ -556,7 +561,7 @@ export class TokenView {
     const known = tok.health ? HEALTH_SHARE[tok.health] : null;
     const share = tok.hp !== null && tok.hpMax ? tok.hp / tok.hpMax : known;
     const temp = share !== null && tok.hpTemp && tok.hpMax ? tok.hpTemp / tok.hpMax : 0;
-    drawHpArc(this.hpBar, r, rim, share, temp);
+    drawHpArc(this.hpBar, r, rim, share, temp, usePatterns.getState().on);
     // Erschöpfung zuerst, damit sie bei vielen Zuständen nicht im „+N“ verschwindet.
     const icons = [
       ...(exhaustion > 0 ? [`${EXHAUSTION_BADGE}${exhaustion}`] : []),

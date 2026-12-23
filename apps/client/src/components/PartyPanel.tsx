@@ -4,7 +4,6 @@ import {
   PARTY_ITEM_NOTE_MAX,
   PARTY_QTY_MAX,
   PARTY_COINS_MAX,
-  germanExpression,
   hasCharges,
   partyMembers,
   partyRow,
@@ -20,6 +19,8 @@ import { Section, confirmDelete } from './ui';
 import { LUCK_NAME } from './LuckReroll';
 import { SessionPlanner } from './SessionPlanner';
 import { ItemOffers } from './ItemOffers';
+import { Shops } from './Shops';
+import { statsText } from '../lib/itemText';
 import { ConditionChip } from './ConditionChip';
 
 /** Gruppenübersicht (#91): Spielerbögen auf einen Blick, Gruppenkasse, Gruppeninventar. */
@@ -29,7 +30,10 @@ const dash = '–';
 function hpClass(r: PartyRow): string {
   if (r.hp === null || !r.hpMax) return '';
   if (r.hp <= 0) return 'down';
-  return r.hp / r.hpMax <= 0.5 ? 'low' : '';
+  const share = r.hp / r.hpMax;
+  // „critical“ färbt nur im Muster-Modus anders, gleiche Grenze wie der LP-Bogen der Figur.
+  if (share <= 0.25) return 'low critical';
+  return share <= 0.5 ? 'low' : '';
 }
 
 /** Inspiration bzw. Glücksmarke: SL vergibt und nimmt sie hier, Spieler sehen sie nur. */
@@ -234,19 +238,6 @@ function Coins({ movers, isGm }: { movers: Character[]; isGm: boolean }) {
   );
 }
 
-/** Werte in Kurzform, damit gleichnamige Gegenstände unterscheidbar sind: „+1 · 1W8 · 3/7“. */
-function statsText({ stats }: PartyItem): string {
-  if (!stats) return '';
-  const { magic, roll, uses, usesMax } = stats;
-  return [
-    magic && (magic.bonus ? `✨ +${magic.bonus}` : '✨'),
-    roll && germanExpression(roll),
-    hasCharges(stats) && `${uses ?? dash}/${usesMax ?? dash}`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
   const [to, setTo] = useState(movers[0]?.id ?? '');
   const spectator = useSpectator();
@@ -402,6 +393,7 @@ export function PartyPanel() {
           </ul>
         )}
       </Section>
+      <Shops movers={movers} isGm={isGm} />
       <Coins movers={movers} isGm={isGm} />
       <Inventory movers={movers} />
     </div>

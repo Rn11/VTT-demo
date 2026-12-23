@@ -34,6 +34,8 @@ const ENTITIES = {
   session: ['Termin', 'Session'],
   calendarEvent: ['Kalendereintrag', 'Calendar entry'],
   partyItem: ['Gegenstand der Gruppe', 'Party item'],
+  shop: ['Laden', 'Shop'],
+  ware: ['Ware', 'Ware'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
   reinforcement: ['Verstärkung', 'Reinforcements'],
@@ -336,6 +338,12 @@ const TEXTS = {
   itemGone: ['Der Gegenstand ist nicht mehr da.', 'That item is no longer there.'],
   offerGone: ['Das Angebot gilt nicht mehr.', 'That offer is no longer valid.'],
   tooManyOffers: ['Zu viele offene Angebote.', 'Too many open offers.'],
+  shopClosed: ['Der Laden ist geschlossen.', 'The shop is closed.'],
+  shopSoldOut: ['So viel ist nicht mehr auf Lager.', 'There is not enough left in stock.'],
+  shopNoPrice: ['Dafür kennt der Händler keinen Preis.', 'The merchant has no price for that.'],
+  shopPriceChanged: ['Der Preis hat sich geändert.', 'The price has changed.'],
+  shopFull: ['Das Sortiment ist voll.', 'The stock list is full.'],
+  tooManyShops: ['Zu viele Läden in diesem Abenteuer.', 'Too many shops in this adventure.'],
   partyFull: ['Das Gruppeninventar ist voll.', 'The party inventory is full.'],
   partyEmpty: ['Die Gruppenkasse ist leer.', 'The party fund is empty.'],
   partyNoMembers: [
@@ -508,6 +516,18 @@ const TEXTS = {
   diceSuccess: ['Erfolgswert: 1 bis {max}', 'Success value: 1 to {max}'],
   diceBrackets: ['Klammern passen nicht zusammen', 'Unbalanced brackets'],
   diceMultiply: ['Malnehmen geht nur mit einer festen Zahl', 'Can only multiply by a fixed number'],
+  diceTens: [
+    'Bonus-/Strafwürfel nur am einzelnen W100, höchstens {max} (W100b1, W100p2).',
+    'Bonus/penalty dice only on a single d100, at most {max} (d100b1, d100p2).',
+  ],
+  percentGone: [
+    'Dieser Wurf lässt sich so nicht mehr ändern.',
+    'This roll can no longer be changed that way.',
+  ],
+  improveNone: [
+    'Kein Spielercharakter hat etwas zu steigern.',
+    'No player character has anything to improve.',
+  ],
   diceKeep: [
     'Behalten-Anzahl muss zwischen 1 und der Würfelanzahl liegen',
     'Keep count must be between 1 and the number of dice',

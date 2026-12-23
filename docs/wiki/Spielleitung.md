@@ -471,6 +471,17 @@ Freigegebene Beute verteilst du auch selbst: Ziel wählen (Charakter oder **Grup
 Jede Entnahme steht im Protokoll. Ziehen verschiebt die Beute, sie liegt über dem Nebel. Strg+Z ändert sie nicht, damit
 Genommenes nicht doppelt zurückkommt. Nimmt jemand etwas, während du bearbeitest, weist das Fenster darauf hin; **Neu laden** holt den aktuellen Inhalt.
 
+### Händler
+
+1. Reiter **Gruppe** → **Händler**: Namen eintragen, unter **Sortiment** leer oder fertig (Krämer, Waffen, Rüstungen, Alchemist für D&D 5e) wählen, **Laden anlegen**.
+2. **Verwalten**: Waren aus dem Kompendium suchen oder eigene hinzufügen, **Preis** und **Bestand** eintragen. Ohne Preis ist eine Ware nicht verkäuflich, ohne Bestand unbegrenzt. Preise dürfen Bruchteile sein (Fackel 0,01); beim Kauf zählt die aufgerundete Summe.
+3. **Für Spieler geöffnet** anhaken. Vorher sehen Spieler den Laden nicht.
+
+**Verkaufspreis in %** ist Aufschlag oder Rabatt, **Ankauf in %** bestimmt, was der Händler zahlt (0 = kauft nichts an, nie mehr als sein Verkaufspreis).
+Er kauft, was in seinem Sortiment steht, auch bei Bestand 0, und bei D&D-Bögen alles aus der SRD-Preisliste. Magisches nur, wenn es mit denselben Werten im Sortiment steht.
+Angekauftes landet im Sortiment. Du kannst unter **Kaufen** und **Verkaufen** auch selbst für einen Charakter oder die Gruppe handeln.
+Jeder Handel steht im Protokoll; Strg+Z nimmt ihn nicht zurück. Beim Export kommen Läden mit, nach dem Import sind sie geschlossen.
+
 ## Spielzeit
 
 In der Kopfleiste steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Abenteuern, Symbol je Tageszeit). Ein Klick darauf öffnet die Knöpfe: Mit **+10 Min.**, **+1 Std.**, **+8 Std.** und **+1 Tag** stellst du sie vor, ✎ setzt Tag und Uhrzeit direkt. Das Auge blendet sie für Spieler ein; vorher sehen nur du sie und die Protokolleinträge.
