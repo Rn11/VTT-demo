@@ -3,11 +3,14 @@ import {
   PARTY_TARGET,
   XP_FIELD,
   addLoot,
+  gainSanity,
   levelUpTo,
   sheetCount,
   splitEvenly,
+  validSanityLoss,
   type Character,
   type ClientMessage,
+  type Rng,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { commitParty, loadParty, partyLog as log, stashInParty } from './party';
@@ -18,7 +21,8 @@ import type { Viewer } from './visibility';
 import { ActionError, type NewMessage } from './actions';
 
 /**
- * Belohnung nach dem Kampf (nur SL): EP und Münzen gleichmäßig teilen, Beute einzeln vergeben;
+ * Belohnung nach dem Kampf (nur SL): EP und Münzen gleichmäßig teilen, Beute einzeln vergeben,
+ * Stabilität je Kopf würfeln (Cthulhu, Delta Green);
  * Münzen und Beute wahlweise in die Gruppenkasse.
  * Nur Spielercharaktere: Ihre Bögen und das Protokoll sehen alle, NSC-Namen bleiben geheim.
  */
@@ -31,6 +35,7 @@ export interface RewardCtx {
   advId: string;
   viewer: Viewer;
   post: (m: NewMessage) => void;
+  rng: Rng;
 }
 
 const COIN_ITEM = { de: 'Münzen', en: 'Coins' } as const;
@@ -59,8 +64,9 @@ function grantXp(c: Character, s: Sheet, xp: number): Sheet {
 
 export function handleReward(ctx: RewardCtx, msg: RewardMessage): void {
   if (ctx.viewer.role !== 'gm') throw new ActionError('forbidden');
-  if (msg.xp === 0 && msg.coins === 0 && msg.items.length === 0)
+  if (msg.xp === 0 && msg.coins === 0 && msg.items.length === 0 && !msg.sanity)
     throw new ActionError('rewardEmpty');
+  if (msg.sanity && !validSanityLoss(msg.sanity)) throw new ActionError('rewardSanity');
   for (const it of msg.items) checkStats(it.name, it.stats);
   const lang = msg.lang ?? 'de';
   const recipients = [...new Set(msg.recipients)].map((id) => playerSheet(ctx, id));
@@ -79,6 +85,16 @@ export function handleReward(ctx: RewardCtx, msg: RewardMessage): void {
   recipients.forEach((c, i) =>
     sheets.set(c.id, grantCoins(c, sheets.get(c.id)!, coinShares[i]!, lang)),
   );
+  const sane = msg.sanity
+    ? recipients.flatMap((c) => {
+        const got = gainSanity({ ...c, ...sheets.get(c.id)! }, msg.sanity!, ctx.rng);
+        return got ? [{ c, ...got }] : [];
+      })
+    : [];
+  // Nur Stabilität, aber keiner der Bögen kennt sie: Das wäre still verpufft.
+  if (!sane.length && msg.xp === 0 && msg.coins === 0 && msg.items.length === 0)
+    throw new ActionError('rewardEmpty');
+  for (const { c, values } of sane) sheets.set(c.id, { ...sheets.get(c.id)!, values });
   for (const it of single) {
     const s = sheets.get(it.to)!;
     sheets.set(it.to, { ...s, items: addLoot(s.items, it) });
@@ -91,6 +107,10 @@ export function handleReward(ctx: RewardCtx, msg: RewardMessage): void {
       : null;
   commitParty(ctx, party, sheets);
   postLog(ctx, msg, recipients, withXp, xpShares, sheets, byId);
+  for (const { c, gain, sanAfter } of sane) {
+    const p = { name: c.name, n: String(gain), san: String(sanAfter) };
+    ctx.post(log(`Stabilität: +${p.n} für ${p.name}, jetzt ${p.san}.`, 'logRewardSanity', p));
+  }
 }
 
 function postLog(

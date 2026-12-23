@@ -98,8 +98,10 @@ Mit Docker: Vollsicherungen von `deploy/sichern.sh` spielt `deploy/wiederherstel
 2. Mit einem Hilfs-Container die Datei zurückkopieren. Bei den Vorlagen in `deploy/` heißt das Volume `spieltisch_vtt-data` (bei `docker-compose.yml` im Hauptordner
    zeigt `docker volume ls` den Namen, er endet auf `vtt-data`). Beispiel:
    ```bash
-   docker run --rm -v spieltisch_vtt-data:/data alpine sh -c "rm -f /data/vtt.sqlite-wal /data/vtt.sqlite-shm && cp /data/backups/vtt-2026-12-01.sqlite /data/vtt.sqlite && chown 1000:1000 /data/vtt.sqlite"
+   docker run --rm -v spieltisch_vtt-data:/data alpine sh -c 'cd /data && cp backups/vtt-2026-12-01.sqlite neu.sqlite && d=vorher-$(date +%s) && mkdir $d && mv vtt.sqlite* $d/ && mv neu.sqlite vtt.sqlite && chown 1000:1000 vtt.sqlite'
    ```
+   Der bisherige Stand liegt danach in `/data/vorher-<Zeit>/`. Fehlt die Sicherungsdatei (Tippfehler im Datum), bricht der Befehl ab und
+   ändert nichts. Welche es gibt, zeigt `docker run --rm -v spieltisch_vtt-data:/data alpine ls /data/backups`.
    (Der Container-Benutzer `node` hat im Abbild `node:22-bookworm-slim` die ID 1000.)
 3. Wieder starten: `docker compose -f docker-compose.caddy.yml --env-file .env start vtt`
 

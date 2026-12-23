@@ -3597,6 +3597,10 @@ button {
   .map-top {
     bottom: calc(var(--chip-height, 0px) + 44px);
   }
+  /* Offene Makroleiste: Die Karte der gewählten Figur sitzt höher. */
+  .map:has(.macro-slots) .map-top {
+    bottom: calc(var(--chip-height, 0px) + 104px);
+  }
   .map-top > * {
     flex: none;
   }

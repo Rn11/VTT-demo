@@ -273,8 +273,10 @@ it('verdeckt stehende Spielerfigur: Besitzer kann sich wehren, andere erfahren n
     targets: [{ tokenId: ivy.token }],
     duel: { open: true, defender: ivy.id },
   });
-  expect(last(said.alex).attack?.duel).not.toHaveProperty('owner');
+  // Dass es seine Figur ist, erfährt nur er selbst.
+  expect(last(said.alex).attack?.duel?.owner).toBeTruthy();
   expect(last(said.bea).attack).toMatchObject({ targets: [] });
+  expect(last(said.bea).attack?.duel).not.toHaveProperty('owner');
   expect(errors((await defend(b, last(said.gm), 'dodge')).bea)).toEqual(['forbidden']);
   expect(errors((await defend(a, last(said.gm), 'dodge')).alex)).toEqual([]);
 });

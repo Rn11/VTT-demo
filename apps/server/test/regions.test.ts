@@ -147,7 +147,8 @@ describe('Regionen', () => {
     const since = a.messages.length;
     await move(a, ada, 350);
     const toks = (await a.settle(since, 300)).map(tokOf).filter(Boolean);
-    expect(toks.at(-1)).toMatchObject({ x: 750, y: 850 });
+    // Mitte 750/850, auf das Feld gerückt (Raster 70).
+    expect(toks.at(-1)).toMatchObject({ x: 735, y: 875 });
   });
 
   it('Übergang führt in eine andere Szene: Spieler folgt, Platz daneben, Ziel bleibt geheim', async () => {
@@ -184,9 +185,9 @@ describe('Regionen', () => {
     const [there, other] = [ada.id, orc.id].map((id) =>
       snap.state.tokens.find((t) => t.id === id)!,
     );
-    expect(other).toMatchObject({ x: 1250, y: 1250 });
+    expect(other).toMatchObject({ x: 1225, y: 1225 });
     // Nicht aufeinander, sondern ein Feld daneben.
-    expect(Math.hypot(there!.x - 1250, there!.y - 1250)).toBeCloseTo(forest.gridSize, 0);
+    expect(Math.hypot(there!.x - 1225, there!.y - 1225)).toBeCloseTo(forest.gridSize, 0);
     // Rest der Gruppe bleibt.
     expect(
       [...g.messages].some(

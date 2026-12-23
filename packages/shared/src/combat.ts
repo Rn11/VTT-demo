@@ -121,6 +121,9 @@ const id = z.string().min(1).max(64);
 const name = z.string().trim().min(1).max(60);
 const initiative = z.number().int().min(-99).max(999);
 
+/** Bezeichnung des Initiativewurfs im Protokoll (in beiden Sprachen gleich). */
+export const INITIATIVE_LABEL = 'Initiative';
+
 export const combatMessages = [
   z.object({ type: z.literal('combat.start') }),
   z.object({ type: z.literal('combat.end') }),

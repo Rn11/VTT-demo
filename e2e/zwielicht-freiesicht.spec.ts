@@ -114,6 +114,17 @@ test('Freie Sicht: Zugleiste und Gegnerzug weichen aus und klappen ein', async (
   await gm.screenshot({ path: 'test-results/freiesicht-offen.png' });
   await expect.poll(() => overlapping(gm, free)).toEqual([]);
 
+  // Offene Makroleiste: Die Karte der gewählten Figur rückt hoch, der Gegnerzug mit ihr.
+  const macros = gm.locator('.macro-toggle[aria-expanded]');
+  await macros.click();
+  await expect(gm.locator('.macro-slots')).toBeVisible();
+  await expect
+    .poll(() => overlapping(gm, ['.monster-turn', '.selected-token-chip', '.macro-slots']))
+    .toEqual([]);
+  await gm.screenshot({ path: 'test-results/freiesicht-makros.png' });
+  await macros.click();
+  await expect(gm.locator('.macro-slots')).toHaveCount(0);
+
   // Eine offene Kartennotiz steht rechts: Der Gegnerzug rückt nach links neben die Werkzeuge.
   type PinState = { openPin(pin: { x: number; y: number } | null): void };
   const openPin = (pin: { x: number; y: number } | null) =>

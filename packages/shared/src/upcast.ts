@@ -1,4 +1,5 @@
 import { formatTerm, isPlainDice, parseDice, type Term } from './dice';
+import { spellcastingModifier } from './reactions';
 import type { Character, SheetItem } from './types';
 
 /**
@@ -76,16 +77,39 @@ export function characterLevel(values: Character['values']): number {
 export const cantripSteps = (level: number): number =>
   CANTRIP_TIERS.filter((tier) => level >= tier).length;
 
+/** „1W8 + Zaubermodifikator“ in der Notiz. */
+const OWN_MODIFIER = /\d[wd]\d+ ?\+ ?(dein |your )?(zaubermodifikator|spellcasting modifier)/i;
+
+/** Zaubermodifikator dazu, wenn die Notiz ihn nennt und im Wurf noch keine feste Zahl steht. */
+function withOwnModifier(
+  c: Pick<Character, 'values'>,
+  it: Pick<SheetItem, 'roll'> & { note?: string },
+): string {
+  if (!OWN_MODIFIER.test(it.note ?? '')) return it.roll;
+  const mod = spellcastingModifier(c.values);
+  try {
+    const terms = parseDice(it.roll);
+    if (mod === 0 || terms.some((x) => x.type === 'number')) return it.roll;
+    const add: Term = { type: 'number', sign: mod < 0 ? -1 : 1, value: Math.abs(mod) };
+    return [...terms, add].map((x, i) => formatTerm(x, i === 0)).join('');
+  } catch {
+    return it.roll;
+  }
+}
+
 /**
  * Schadens-/Heilwurf eines Zaubers: Zaubertricks nach Charakterstufe, sonst nach gewähltem
- * Zauberplatz `slot` (Grad über dem Zaubergrad). Ohne `scale` der Grundwurf.
+ * Zauberplatz `slot` (Grad über dem Zaubergrad). Ohne `scale` der Grundwurf. Nennt die Notiz den
+ * Zaubermodifikator, kommt er vom Bogen dazu.
  */
 export function spellRoll(
   c: Pick<Character, 'values'>,
-  it: Pick<SheetItem, 'roll' | 'level' | 'scale'>,
+  it: Pick<SheetItem, 'roll' | 'level' | 'scale'> & { note?: string },
   slot?: number,
 ): string {
-  if (!it.roll || !it.scale || it.level === undefined) return it.roll;
-  if (it.level === 0) return addDice(it.roll, it.scale, cantripSteps(characterLevel(c.values)));
-  return addDice(it.roll, it.scale, (slot ?? it.level) - it.level);
+  if (!it.roll) return it.roll;
+  const roll = withOwnModifier(c, it);
+  if (!it.scale || it.level === undefined) return roll;
+  if (it.level === 0) return addDice(roll, it.scale, cantripSteps(characterLevel(c.values)));
+  return addDice(roll, it.scale, (slot ?? it.level) - it.level);
 }

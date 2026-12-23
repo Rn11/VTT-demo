@@ -9,6 +9,8 @@ import {
   type RolledTerm,
   type ItemUse,
   type ActionCost,
+  INITIATIVE_LABEL,
+  percentSystem,
 } from '@vtt/shared';
 import {
   countsSuccesses,
@@ -183,9 +185,10 @@ function RollHp({ total }: { total: number }) {
   );
 }
 
-/** W20- und Prozentproben (auch Initiative) sind nie Schaden: keine LP-Knöpfe. */
-const isCheckRoll = ({ terms }: NonNullable<Message['roll']>): boolean =>
-  terms.some((x) => x.type === 'dice' && (x.sides === 20 || x.sides === 100));
+/** W20- und Prozentproben sind nie Schaden, ebenso feste Initiative (Cthulhu): keine LP-Knöpfe. */
+const isCheckRoll = ({ text, roll }: Message): boolean =>
+  text === INITIATIVE_LABEL ||
+  roll!.terms.some((x) => x.type === 'dice' && (x.sides === 20 || x.sides === 100));
 
 /** Übernommenes Tabellenergebnis: Ereigniskarte ohne Werfenden und ohne Würfel. */
 function EventItem({ m }: { m: Message }) {
@@ -258,7 +261,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
             <AttackLog messageId={m.id} attack={m.attack} />
           ) : m.heal ? (
             <HealLog m={m} />
-          ) : m.save || countsSuccesses(m.roll) || isCheckRoll(m.roll) ? null : (
+          ) : m.save || countsSuccesses(m.roll) || isCheckRoll(m) ? null : (
             <RollHp total={m.roll.total} />
           )}
         </>
@@ -475,6 +478,8 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   const setAdvantage = useGame((s) => s.setRollMode);
   // Schnellwürfe samt Waffenangriffen aus dem Inventar.
   const sheet = useGame((s) => (speaker ? s.characters[speaker] : undefined));
+  // Prozentsysteme kennen Bonus- und Strafwürfel am Wurf selbst, keinen Vorteil auf den W20.
+  const percent = sheet !== undefined && percentSystem(sheet.templateId) !== null;
   const quickRolls = sheet ? characterQuickRolls(sheet) : undefined;
   const [chat, setChat] = useState('');
   const [whisper, setWhisper] = useState('');
@@ -584,17 +589,18 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
                 </div>
               )}
               <div className="advantage" role="group" title={t('advHint')}>
-                {ADVANTAGE.map((a) => (
-                  <button
-                    key={a.mode}
-                    type="button"
-                    className={`small ${advantage === a.mode ? '' : 'secondary'}`}
-                    aria-pressed={advantage === a.mode}
-                    onClick={() => setAdvantage(a.mode)}
-                  >
-                    {t(a.key)}
-                  </button>
-                ))}
+                {(!percent || advantage !== 'normal') &&
+                  ADVANTAGE.map((a) => (
+                    <button
+                      key={a.mode}
+                      type="button"
+                      className={`small ${advantage === a.mode ? '' : 'secondary'}`}
+                      aria-pressed={advantage === a.mode}
+                      onClick={() => setAdvantage(a.mode)}
+                    >
+                      {t(a.key)}
+                    </button>
+                  ))}
                 <button
                   type="button"
                   className="small secondary roll-more"

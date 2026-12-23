@@ -5,15 +5,18 @@ import {
   MAX_REWARD_RECIPIENTS,
   MAX_REWARD_TOTAL,
   PARTY_TARGET,
+  SANITY_FIELD,
+  SANITY_GAIN_MAX_LENGTH,
   XP_FIELD,
   revealGoods,
   statsField,
+  validSanityLoss,
   type RewardItem,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { playerCharacters, type RewardDraft } from '../lib/rewards';
-import { lang, t } from '../i18n';
+import { diceExpr, lang, t } from '../i18n';
 import { GmUnidentified } from './Unidentified';
 import { maskDraft } from '../lib/unidentified';
 import { Modal } from './ui';
@@ -42,18 +45,23 @@ export function RewardDialog({ draft, onClose }: Props) {
   );
   const [xp, setXp] = useState(draft.xp);
   const [coins, setCoins] = useState(0);
+  const [sanity, setSanity] = useState('');
   const [toParty, setToParty] = useState(false);
   const [loot, setLoot] = useState<LootRow[]>([]);
   const chosen = all.filter((c) => picked.includes(c.id));
   const xpCount = chosen.filter((c) => XP_FIELD[c.templateId]).length;
   const each = xpCount > 0 ? Math.floor(xp / xpCount) : 0;
   const effectiveXp = xpCount > 0 ? xp : 0;
+  // Cthulhu und Delta Green: Stabilität statt EP.
+  const withSanity = chosen.some((c) => SANITY_FIELD[c.templateId]);
+  const gain = withSanity ? sanity.trim() : '';
+  const badSanity = gain !== '' && !validSanityLoss(gain);
   const full = picked.length >= MAX_REWARD_RECIPIENTS;
   const lootSeq = useRef(0);
   const validLoot = loot.filter(
     (l) => l.name.trim() && (l.to === PARTY_TARGET || all.some((c) => c.id === l.to)),
   );
-  const empty = effectiveXp === 0 && coins === 0 && validLoot.length === 0;
+  const empty = effectiveXp === 0 && coins === 0 && validLoot.length === 0 && !gain;
 
   const toggle = (id: string) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -62,13 +70,14 @@ export function RewardDialog({ draft, onClose }: Props) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (chosen.length === 0 || empty) return;
+    if (chosen.length === 0 || empty || badSanity) return;
     send({
       type: 'reward.grant',
       recipients: chosen.map((c) => c.id),
       xp: effectiveXp,
       coins,
       coinsToParty: toParty,
+      ...(gain ? { sanity: gain } : {}),
       items: validLoot.map((l) => ({
         to: l.to,
         qty: l.qty,
@@ -106,17 +115,33 @@ export function RewardDialog({ draft, onClose }: Props) {
           ))}
         </fieldset>
         <div className="row">
-          <label className="field">
-            <span>{t('rewardXp')}</span>
-            <input
-              type="number"
-              className="num"
-              min={0}
-              max={MAX_REWARD_TOTAL}
-              value={xp}
-              onChange={(e) => setXp(clampTotal(e.target.value))}
-            />
-          </label>
+          {(xpCount > 0 || !withSanity) && (
+            <label className="field">
+              <span>{t('rewardXp')}</span>
+              <input
+                type="number"
+                className="num"
+                min={0}
+                max={MAX_REWARD_TOTAL}
+                value={xp}
+                onChange={(e) => setXp(clampTotal(e.target.value))}
+              />
+            </label>
+          )}
+          {withSanity && (
+            <label className="field" title={t('rewardSanityHint')}>
+              <span>{t('rewardSanity')}</span>
+              <input
+                className="num"
+                placeholder={diceExpr('1d6')}
+                maxLength={SANITY_GAIN_MAX_LENGTH}
+                value={sanity}
+                aria-invalid={badSanity}
+                data-testid="reward-sanity"
+                onChange={(e) => setSanity(e.target.value)}
+              />
+            </label>
+          )}
           <label className="field">
             <span>{t('rewardCoins')}</span>
             <input
@@ -135,7 +160,9 @@ export function RewardDialog({ draft, onClose }: Props) {
         </label>
         <p className="hint">
           {draft.monsters > 0 && t('rewardFromCombat', { xp: fmt(draft.xp), n: draft.monsters })}{' '}
-          {xpCount > 0 ? t('rewardEach', { xp: fmt(each) }) : t('rewardNoXpField')}
+          {xpCount > 0
+            ? t('rewardEach', { xp: fmt(each) })
+            : t(withSanity ? 'rewardSanityHint' : 'rewardNoXpField')}
         </p>
         <fieldset>
           <legend>{t('rewardLoot')}</legend>
@@ -219,7 +246,7 @@ export function RewardDialog({ draft, onClose }: Props) {
           )}
         </fieldset>
         <div className="row">
-          <button type="submit" disabled={chosen.length === 0 || empty}>
+          <button type="submit" disabled={chosen.length === 0 || empty || badSanity}>
             <Icon name="chest" /> {t('rewardGrant')}
           </button>
           <button type="button" className="secondary" onClick={onClose}>

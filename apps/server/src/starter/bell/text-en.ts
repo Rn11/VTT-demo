@@ -199,6 +199,8 @@ Continue with [[By the dyke]].`,
       title: 'By the dyke',
       body: `> The moon is round behind the fog. At high tide the water ought to roar. It is quiet, as if someone were holding their breath. Then gravel crunches.
 
+It is night: set the game time (top bar) to about 10 pm and the map turns dark as well.
+
 - **Churchyard:** One grave is open, the earth thrown up *from within*. Sanity roll 0/1d3. *Spot hidden*: wet tracks lead to the chapel. After that a drowned one rises between the stones: **One comes across the mud**. Running is wise, it is slow.
 - **Sexton’s cottage:** unlocked, the stove cold. Two plates on the table. Under the pillow the [[Letter to Jan]]. The spare key to the chapel is in the sea chest.
 - **Chapel:** locked, Petersen shut it behind him. Spare key, pick (DEX) or force (STR). Petersen hears it being forced. On a pew lies [[Wiebke’s drawing]].
@@ -239,7 +241,7 @@ Once the bell is silent the drowned fall over and the water drains away.
 
 **Afterwards**
 
-- Wiebke lives: 1d6 Sanity for everyone. The bell is silent: another 1d6. Petersen lives: 1d3.
+- Wiebke lives: 1d6 Sanity for everyone. The bell is silent: another 1d6. Petersen lives: 1d3. Enter it all at once under *Combat → Hand out rewards*, for example 2d6+1d3.
 - Tick off the quests in the *Journal* tab. Ticks next to skills may improve them: [[Improvement phase]].
 - What to do with the clapper? It is warm, and it hums when held to the ear. A good start for the next evening.`,
     },

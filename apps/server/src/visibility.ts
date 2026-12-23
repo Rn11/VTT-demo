@@ -519,9 +519,13 @@ function hideForeign(viewer: PlayerViewer, m: Message): Message {
   return { ...m, text: '', language: { name, unknown: true } };
 }
 
+/** Wem das Ziel gehört, erfährt nur dieser Spieler selbst (sein Handy zeigt dann die eigene Abwehr). */
+const ownTarget = (viewer: PlayerViewer, owner: string | undefined): { owner?: string } =>
+  owner && owner === viewer.playerId ? { owner } : {};
+
 /** Prozentangriff für Spieler: Werte von SL-Figuren fehlen, ein verdecktes Ziel bleibt ganz geheim. */
-function visibleDuel(stored: AttackDuel, hideTarget: boolean): AttackDuel {
-  const { pending: _p, owner: _o, defender, defense, reasons, need, ...duel } = stored;
+function visibleDuel(viewer: PlayerViewer, stored: AttackDuel, hideTarget: boolean): AttackDuel {
+  const { pending: _p, owner, defender, defense, reasons, need, ...duel } = stored;
   // Treffer, Gegenschlag und Entfernung verrieten das verdeckte Ziel.
   if (hideTarget) {
     const { system, level, gmAttacker } = duel;
@@ -542,6 +546,7 @@ function visibleDuel(stored: AttackDuel, hideTarget: boolean): AttackDuel {
     ...(reasons ? { reasons } : {}),
     ...(shown ? { defense: shown } : {}),
     ...(defender && !duel.gmDefender ? { defender } : {}),
+    ...ownTarget(viewer, owner),
   };
 }
 
@@ -560,8 +565,8 @@ function visibleFeatures(
 }
 
 /** Angriff in Mörk Borg für Spieler: Bögen und Rüstung der SL-Figuren fehlen. */
-function visibleMb(stored: MbAttack): MbAttack {
-  const { source: _s, owner: _o, attacker, defender, armor, shield, worn, ...mb } = stored;
+function visibleMb(viewer: PlayerViewer, stored: MbAttack): MbAttack {
+  const { source: _s, owner, attacker, defender, armor, shield, worn, ...mb } = stored;
   return {
     ...mb,
     ...(attacker && !mb.gmAttacker ? { attacker } : {}),
@@ -573,6 +578,7 @@ function visibleMb(stored: MbAttack): MbAttack {
           ...(shield ? { shield } : {}),
           ...(worn ? { worn } : {}),
         }),
+    ...ownTarget(viewer, owner),
   };
 }
 
@@ -640,9 +646,9 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
         ...(advantage ? { advantage } : {}),
         ...(kind && !hideTarget ? { kind } : {}),
         ...visibleFeatures(viewer, { features, extras: damage ? extras : undefined }),
-        ...(duel ? { duel: visibleDuel(duel, hideTarget) } : {}),
+        ...(duel ? { duel: visibleDuel(viewer, duel, hideTarget) } : {}),
         // Schon DR und Ausgang verrieten das verdeckte Ziel.
-        ...(mb && !hideTarget ? { mb: visibleMb(mb) } : {}),
+        ...(mb && !hideTarget ? { mb: visibleMb(viewer, mb) } : {}),
       },
     };
   }

@@ -201,6 +201,8 @@ Weiter mit [[Am Deich]].`,
       title: 'Am Deich',
       body: `> Der Mond steht rund hinter dem Nebel. Bei Flut müsste das Wasser rauschen. Es ist still, als hielte jemand den Atem an. Dann knirscht Kies.
 
+Es ist Nacht: Stelle die Spielzeit (oben) auf etwa 22 Uhr, dann wird auch die Karte dunkel.
+
 - **Friedhof:** Ein Grab ist offen, die Erde *von innen* aufgeworfen. Stabilitätswurf 0/1W3. *Verborgenes erkennen*: nasse Spuren führen zur Kapelle. Danach steigt ein Ertrunkener zwischen den Steinen auf: **Einer kommt über den Schlick**. Wegrennen ist klug, er ist langsam.
 - **Küsterhaus:** unverschlossen, der Ofen kalt. Zwei Teller auf dem Tisch. Unter dem Kopfkissen der [[Brief an Jan]]. In der Seekiste liegt der Zweitschlüssel zur Kapelle.
 - **Kapelle:** verschlossen, Petersen hat hinter sich abgesperrt. Zweitschlüssel, knacken (GE) oder aufbrechen (ST). Aufbrechen hört Petersen. Auf einer Bank liegt [[Wiebkes Zeichnung]].
@@ -241,7 +243,7 @@ Schweigt die Glocke, fallen die Ertrunkenen um, und das Wasser läuft ab.
 
 **Danach**
 
-- Wiebke lebt: 1W6 Stabilität für alle. Die Glocke ist stumm: noch einmal 1W6. Petersen lebt: 1W3.
+- Wiebke lebt: 1W6 Stabilität für alle. Die Glocke ist stumm: noch einmal 1W6. Petersen lebt: 1W3. Zusammen eintragen unter *Kampf → Belohnung verteilen*, zum Beispiel 2W6+1W3.
 - Aufgaben im Reiter *Tagebuch* abhaken. Haken an Fertigkeiten steigern: [[Steigerungsphase]].
 - Wohin mit dem Klöppel? Er ist warm und summt, wenn man ihn ans Ohr hält. Ein guter Anfang für den nächsten Abend.`,
     },

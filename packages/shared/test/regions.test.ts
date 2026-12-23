@@ -145,6 +145,19 @@ describe('arrivalSpot', () => {
     expect(Math.hypot(p.x - 150, p.y - 150)).toBe(100);
   });
 
+  it('rückt die Mitte auf ein Feld, solange das in der Region liegt', () => {
+    const stair = { points: [100, 100, 200, 100, 200, 300, 100, 300] };
+    const cell = (p: { x: number; y: number }) => ({
+      x: Math.floor(p.x / 100) * 100 + 50,
+      y: Math.floor(p.y / 100) * 100 + 50,
+    });
+    const free = [undefined, undefined] as const;
+    expect(arrivalSpot(stair, 100, 1, [], ...free)).toEqual({ x: 150, y: 200 });
+    expect(arrivalSpot(stair, 100, 1, [], ...free, cell)).toEqual({ x: 150, y: 250 });
+    const outside = () => ({ x: 900, y: 900 });
+    expect(arrivalSpot(stair, 100, 1, [], ...free, outside)).toEqual({ x: 150, y: 200 });
+  });
+
   it('überspringt unerreichbare Plätze', () => {
     const left = (_: unknown, p: { x: number }) => p.x < 150;
     const p = arrivalSpot(room, 100, 1, [{ x: 150, y: 150, size: 1 }], left);

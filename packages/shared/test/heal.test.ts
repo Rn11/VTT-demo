@@ -161,3 +161,41 @@ describe('healRange', () => {
     expect(at('Heilt 5 TP')).toBeUndefined();
   });
 });
+
+describe('Zaubermodifikator', () => {
+  const entry = (name: string) => {
+    const e = BUILTIN_ENTRIES.find((x) => x.name === name)!;
+    return {
+      kind: 'ability',
+      name,
+      qty: 1,
+      note: e.text,
+      roll: e.roll,
+      level: e.level,
+      scale: e.scale,
+    };
+  };
+  const rolls = (item: object, values: object) =>
+    characterQuickRolls({
+      templateId: 'dnd5e',
+      values,
+      items: [{ uses: null, usesMax: null, ...item }],
+      quickRolls: [],
+    } as unknown as Parameters<typeof characterQuickRolls>[0]).map((q) => q.expression);
+  const WIS_16 = { wis: 16, prof: 2, spellDc: 13 };
+
+  it('kommt bei Heilzaubern vom Bogen dazu', () => {
+    expect(rolls(entry('Wunden heilen'), WIS_16)).toEqual(['1d8+3']);
+    expect(rolls(entry('Gebet der Heilung'), WIS_16)).toEqual(['2d8+3']);
+    expect(rolls(entry('Wunden heilen'), { wis: 8, prof: 2, spellDc: 9 })).toEqual(['1d8-1']);
+  });
+
+  it('zählt auch beim Schaden der Spirituellen Waffe', () => {
+    expect(rolls(entry('Spirituelle Waffe'), WIS_16)).toContain('1d8+3');
+  });
+
+  it('lässt von Hand eingetragene Zahlen und Notizen ohne Hinweis stehen', () => {
+    expect(rolls({ ...entry('Wunden heilen'), roll: '1d8+4' }, WIS_16)).toEqual(['1d8+4']);
+    expect(rolls({ ...entry('Wunden heilen'), note: 'Heilt 1W8 TP.' }, WIS_16)).toEqual(['1d8']);
+  });
+});

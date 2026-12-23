@@ -1,5 +1,6 @@
 import { parseDice, percentileOutcome, type RollResult, type Rng, rollDice } from './dice';
 import { sheetCount } from './rewards';
+import { OTHER_SKILLS, parseSkillLines } from './skill-lines';
 import type { Character } from './types';
 
 /**
@@ -13,7 +14,10 @@ import type { Character } from './types';
  */
 
 /** Vorlagen mit Stabilität und deren Feld. */
-const SANITY_FIELD: Record<string, string> = { coc7: 'san', deltagreen: 'san' };
+export const SANITY_FIELD: Readonly<Record<string, string>> = { coc7: 'san', deltagreen: 'san' };
+const SANITY_CAP = 99;
+const SAN_PER_POW = 5;
+const MYTHOS = /^(cthulhu[- ])?mythos$/i;
 
 /** Höchstlänge eines Verlust-Ausdrucks. */
 export const SANITY_LOSS_MAX_LENGTH = 20;
@@ -90,6 +94,32 @@ export function validSanityLoss(expr: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Höchste Stabilität: Cthulhu 99 − Mythos-Wissen, Delta Green EN × 5. */
+export function sanityMax(c: Pick<Character, 'templateId' | 'values'>): number {
+  if (c.templateId === 'deltagreen') {
+    const pow = sheetCount(c.values['pow']);
+    return pow ? pow * SAN_PER_POW : SANITY_CAP;
+  }
+  const lines = parseSkillLines(c.values[OTHER_SKILLS]);
+  return SANITY_CAP - (lines.find((x) => MYTHOS.test(x.name))?.value ?? 0);
+}
+
+/**
+ * Gewonnene Stabilität (Belohnung) würfeln und auf den Bogen rechnen, höchstens bis `sanityMax`.
+ * Bögen ohne Stabilität: null.
+ */
+export function gainSanity(
+  c: Pick<Character, 'templateId' | 'values'>,
+  expr: string,
+  rng: Rng,
+): { values: Character['values']; gain: number; sanAfter: number } | null {
+  const field = SANITY_FIELD[c.templateId];
+  if (!field) return null;
+  const before = sheetCount(c.values[field]);
+  const sanAfter = Math.max(before, Math.min(sanityMax(c), before + rollDice(expr, rng).total));
+  return { values: { ...c.values, [field]: sanAfter }, gain: sanAfter - before, sanAfter };
 }
 
 /** Höchster Wert eines Ausdrucks (für Patzer). */

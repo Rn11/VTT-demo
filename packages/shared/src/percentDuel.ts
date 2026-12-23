@@ -119,7 +119,7 @@ export interface AttackDuel {
   /** Call of Cthulhu: Extremerfolg mit höchstem Schaden. */
   extreme?: true;
   lethality?: LethalityResult;
-  /** Spieler, dem das Ziel gehört (nur Server): Er sieht den Angriff auch im Dunkeln. */
+  /** Spieler, dem das Ziel gehört (nur Server, SL und er selbst): Er sieht den Angriff auch im Dunkeln. */
   owner?: string;
   /** Angaben zum Auflösen (nur Server). */
   pending?: { as: string; label: string; tens: number; fire?: FireMode };
