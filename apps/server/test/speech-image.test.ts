@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Token } from '@vtt/shared';
-import { speechFor } from '../src/speech';
+import { speechFor, type Speaker } from '../src/speech';
 import type { Viewer, VisibilityContext } from '../src/visibility';
 
 const token = (extra: Partial<Token>): Token =>
@@ -27,8 +27,14 @@ const ctx = {
   riders: () => [],
 } as unknown as VisibilityContext;
 const player = { role: 'player', playerId: 'p1', name: 'Alex' } as Viewer;
-const image = (tokens: Token[], portrait: string | null = 'portrait.webp') =>
-  speechFor(player, { tokens, portrait }, ctx, 'm1', true)?.image;
+const image = (tokens: Token[], extra: Partial<Speaker> = {}) =>
+  speechFor(
+    player,
+    { tokens, portrait: 'portrait.webp', owned: false, open: true, ...extra },
+    ctx,
+    'm1',
+    true,
+  )?.image;
 
 describe('Bild im Gespräch', () => {
   it('nimmt das Bild der sichtbaren Figur, sonst das Porträt des Bogens', () => {
@@ -41,11 +47,20 @@ describe('Bild im Gespräch', () => {
     const secret = { name: true, image: false, health: false, ac: false, defense: false };
     expect(image([token({ knowledge: secret })])).toBeNull();
     expect(image([token({ hidden: true })])).toBeNull();
+    expect(image([token({ hidden: true, sceneId: 'vorbereitet' })])).toBeNull();
+    expect(image([], { open: false })).toBeNull();
+  });
+
+  it('Spielercharaktere kennt jeder, auch ohne sichtbare Figur', () => {
+    expect(image([token({ sceneId: 'fern' })], { owned: true, open: false })).toBe('portrait.webp');
   });
 
   it('eine Figur je Szene spricht', () => {
     const tokens = [token({}), token({ id: 't2' })];
     const gm = { role: 'gm', name: 'SL' } as Viewer;
-    expect(speechFor(gm, { tokens, portrait: null }, ctx, 'm1', false)?.tokenIds).toEqual(['t1']);
+    expect(
+      speechFor(gm, { tokens, portrait: null, owned: false, open: true }, ctx, 'm1', false)
+        ?.tokenIds,
+    ).toEqual(['t1']);
   });
 });

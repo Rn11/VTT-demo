@@ -110,11 +110,11 @@ export class SpeechLayer {
 
   destroy(): void {
     this.views.clear();
-    this.root.destroy({ children: true });
+    this.root.destroy({ children: true, context: true });
   }
 
   private drop(id: string): void {
-    this.views.get(id)?.root.destroy({ children: true });
+    this.views.get(id)?.root.destroy({ children: true, context: true });
     this.views.delete(id);
   }
 

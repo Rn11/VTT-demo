@@ -28,6 +28,7 @@ export function NpcSwitch({ speaker, big, onBig }: Props) {
             type="button"
             className={`npc-chip${token.hidden ? ' npc-hidden' : ''}`}
             aria-pressed={speaker === id}
+            aria-label={token.hidden ? t('npcHidden', { name: token.name }) : undefined}
             title={token.hidden ? t('npcHidden', { name: token.name }) : token.name}
             onClick={() => setSpeaker(adventureId, speaker === id ? null : id)}
           >

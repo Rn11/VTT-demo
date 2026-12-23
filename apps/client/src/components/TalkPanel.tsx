@@ -1,8 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { useSpeechShown } from '../lib/speech';
 import { useGame } from '../lib/store';
 import { AssetImage } from './MovingImage';
+
+/** So lange bleibt es mindestens noch stehen, nachdem der Zeiger es verlassen hat. */
+const AFTER_READING_MS = 1500;
 
 /** NSC im Gespräch: groß mit Porträt und Namen unten im Bild, verschwindet nach der Lesezeit. */
 export function TalkPanel() {
@@ -10,17 +13,30 @@ export function TalkPanel() {
   const end = useGame((s) => s.endTalk);
   const shown = useSpeechShown((s) => s.on);
 
+  /** Zeiger darauf oder Fokus darin: Wer noch liest, dem verschwindet nichts. */
+  const [held, setHeld] = useState<string | null>(null);
+
   useEffect(() => {
-    if (!talk) return;
-    const timer = setTimeout(() => end(talk.messageId), Math.max(0, talk.until - Date.now()));
+    if (!talk || held === talk.messageId) return;
+    const left = Math.max(AFTER_READING_MS, talk.until - Date.now());
+    const timer = setTimeout(() => end(talk.messageId), left);
     return () => clearTimeout(timer);
-  }, [talk, end]);
+  }, [talk, held, end]);
 
   return (
     // Der Bereich bleibt stehen, damit Vorleseprogramme den neuen Inhalt melden.
     <div className="talk-area" role="status">
       {talk && shown && (
-        <section key={talk.messageId} className="talk" data-testid="talk" aria-label={talk.name}>
+        <section
+          key={talk.messageId}
+          className="talk"
+          data-testid="talk"
+          aria-label={talk.name}
+          onPointerEnter={() => setHeld(talk.messageId)}
+          onPointerLeave={() => setHeld(null)}
+          onFocus={() => setHeld(talk.messageId)}
+          onBlur={() => setHeld(null)}
+        >
           <div className="talk-portrait">
             {talk.image ? (
               <AssetImage assetId={talk.image} alt="" />

@@ -27,7 +27,10 @@ export function NpcFromTable({ result, onDone }: { result: TableProposal; onDone
       note: { label: t('npcNote'), value: result.text },
       place: withFigure ? spot() : null,
     });
-    if (sent) onDone();
+    if (!sent) return;
+    // Zeile abhaken; die Karte bleibt bei der SL, der Text kann ein Geheimnis nennen.
+    send({ type: 'table.accept', id: result.tableId, resultId: result.resultId, hidden: true });
+    onDone();
   };
   return (
     <div className="npc-from-table" role="group" aria-label={t('npcCreate')}>
