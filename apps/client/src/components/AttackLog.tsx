@@ -60,7 +60,7 @@ function AdvantageNote({ adv }: { adv: AttackAdvantage }) {
   );
 }
 
-const OUTCOME: Record<AttackOutcome, { key: TextKey; cls: string }> = {
+export const OUTCOME: Record<AttackOutcome, { key: TextKey; cls: string }> = {
   crit: { key: 'attackCrit', cls: 'success' },
   hit: { key: 'attackHit', cls: 'success' },
   miss: { key: 'attackMiss', cls: 'failure' },

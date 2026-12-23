@@ -2423,6 +2423,42 @@ select.slot-pick {
   width: max-content;
   max-width: calc(100vw - 24px);
 }
+/* Eigener Wurf am Handy: über der Karte unter der Kampfleiste, sonst am oberen Rand. */
+.toasts.roll-note-toast {
+  top: max(12px, env(safe-area-inset-top));
+  bottom: auto;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+.toasts.roll-note-toast.over-map {
+  top: max(30vh, 216px);
+}
+.toast.roll-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  border-color: var(--gold);
+  text-align: left;
+}
+.roll-toast-total {
+  font-family: var(--font-title);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.roll-toast-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roll-toast-crit .roll-toast-total {
+  color: var(--gold);
+}
+.roll-toast-fumble {
+  border-color: var(--crimson);
+}
 .toast.alert {
   color: var(--ink);
   border-color: var(--gold);

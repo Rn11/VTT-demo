@@ -141,6 +141,8 @@ import { useMotion } from '../lib/motion';
 import { onReadabilityChange } from '../lib/readability';
 import { AFTER_DICE_MS } from '../lib/rollDrama';
 import { newRoll } from '../lib/sfxEvents';
+import { isNarrow } from '../lib/narrow';
+import { jumpScale, jumpTarget, ownTokens } from '../lib/ownTokens';
 import { spellFxFor, useSpellFx, type FxCue } from '../lib/spellFx';
 import { qualityParams, reportFrame, useQuality } from '../lib/quality';
 import { stepDarkness, stepLight } from '../lib/lightFade';
@@ -346,6 +348,8 @@ class MapRenderer {
   private pinch: PinchStart | null = null;
   /** Szene, deren Figuren schon einmal gezeichnet wurden (danach wird animiert). */
   private tokensShown: string | null = null;
+  /** Szene am Handy frisch betreten: Karte rückt auf die eigene Figur, sobald sie da ist. */
+  private entering = false;
   /** Laufen gerade Figuren-Animationen? */
   private tokenFx = false;
   /** Gezeigter Lichtradius je Figur (blendet beim Entzünden/Löschen weich). */
@@ -612,8 +616,12 @@ class MapRenderer {
         useMapMenu.getState().close();
       }
       this.drawScene(scene, url, aligning);
-      if (first) this.fit(scene);
+      if (first) {
+        this.fit(scene);
+        this.entering = s.me?.role === 'player' && isNarrow();
+      }
     }
+    if (this.entering) this.enterScene(s, scene);
     // Spiel angehalten: laufendes Ziehen eines Spielers abbrechen.
     if (this.drag && s.adventure?.paused && s.me?.role !== 'gm') this.cancelDrag();
     this.floorGhost.sync(this.ghostScene(s, scene), scene);
@@ -1432,7 +1440,32 @@ class MapRenderer {
       }
   }
 
+  /** Ganze Karte zu klein für den Finger? Dann heran an die eigene Figur. */
+  private enterScene(s: GameState, scene: Scene): void {
+    const [own] = ownTokens(s, scene.id);
+    if (!own) return;
+    this.entering = false;
+    const scale = jumpScale(this.world.scale.x, scene.gridSize);
+    if (scale === this.world.scale.x) return;
+    this.world.scale.set(scale);
+    this.centerOn(own.x, own.y);
+  }
+
+  /** Karte auf die eigene Figur schieben und sie kurz markieren (nur hier zu sehen). */
+  jumpToOwn(): void {
+    const s = this.state;
+    const scene = s && this.sceneId ? s.scenes[this.sceneId] : undefined;
+    if (!s || !scene) return;
+    const own = jumpTarget(ownTokens(s, scene.id), this.center(), scene.gridSize);
+    if (!own) return;
+    this.world.scale.set(jumpScale(this.world.scale.x, scene.gridSize));
+    this.centerOn(own.x, own.y);
+    this.pings.setReduced(useMotion.getState().reduced);
+    this.pings.add(own.x, own.y, signalSender(s, s.me?.playerId ?? '').color);
+  }
+
   private centerOn(x: number, y: number): void {
+    this.entering = false;
     const { width, height } = this.app.screen;
     const sc = this.world.scale.x;
     this.world.position.set(width / 2 - x * sc, height / 2 - y * sc);
@@ -1792,6 +1825,7 @@ class MapRenderer {
 
   private onTouchDown = (e: PointerEvent): void => {
     if (e.pointerType !== 'touch') return;
+    this.entering = false;
     this.touches.set(e.pointerId, this.localPoint(e));
     if (this.touches.size > 1) this.longPress.cancel();
     if (this.touches.size !== 2) return;
@@ -1862,6 +1896,7 @@ class MapRenderer {
     const rect = this.app.canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
+    this.entering = false;
     const old = this.world.scale.x;
     const next = clampScale(old * Math.exp(-e.deltaY * 0.0015));
     const wx = (mx - this.world.x) / old;
@@ -2019,6 +2054,11 @@ function signalSender(
 }
 
 let current: MapRenderer | null = null;
+
+/** Spieler: Karte auf die eigene Figur schieben. */
+export function jumpToOwnToken(): void {
+  current?.jumpToOwn();
+}
 
 /** Figur unter einem Seitenpunkt (null = keine Karte oder keine Figur). */
 export function tokenAtPage(px: number, py: number): string | null {
@@ -2234,7 +2274,13 @@ export function MapView() {
       <div ref={hostRef} className="map-canvas" data-testid="map" />
       {!scene && <div className="map-empty">{isGm ? t('noScene') : t('waitingForScene')}</div>}
       {scene && (
-        <MapToolbar scene={scene} isGm={isGm} onShareView={shareMapView} onAddProp={addMapProp} />
+        <MapToolbar
+          scene={scene}
+          isGm={isGm}
+          onShareView={shareMapView}
+          onAddProp={addMapProp}
+          onOwnToken={jumpToOwnToken}
+        />
       )}
       {/* Oben mittig: Zugleiste, darunter (je nach Höhe der Leiste) der Monsterzug. */}
       <div className="map-top">

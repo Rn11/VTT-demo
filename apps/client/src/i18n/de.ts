@@ -1291,6 +1291,8 @@ export const de = {
     'Rahmen ziehen: Figuren wählen · Figur ziehen: ganze Auswahl · Strg+C/V: kopieren · Esc: beenden',
   ruler: 'Lineal',
   pointerTool: 'Zeigestock',
+  jumpToOwn: 'Zu meiner Figur',
+  rollNoteHint: 'Im Protokoll zeigen',
   pointerHint: 'Gedrückt halten und bewegen: alle sehen deinen Zeiger · Esc: beenden',
   rulerHint: 'Ziehen: messen · Figur ziehen zeigt die Strecke · Esc: Lineal beenden',
   measureLabel: '{cells} Felder · {distance} {unit}',

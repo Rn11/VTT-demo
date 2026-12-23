@@ -22,6 +22,7 @@ import { AlertToasts } from '../components/AlertToasts';
 import { AppSettings } from '../components/AppSettings';
 import { ReadabilitySettings } from '../components/ReadabilitySettings';
 import { useDice3D } from '../components/Dice3D';
+import { RollNote } from '../components/RollNote';
 import { navigate } from '../lib/router';
 import { send } from '../lib/socket';
 import { startPopoutHost } from '../lib/popoutLink';
@@ -573,6 +574,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       )}
       <TableNotes />
       <AlertToasts />
+      <RollNote />
       <Errors />
     </div>
   );

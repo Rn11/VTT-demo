@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { send } from '../../lib/socket';
 import { isBrushTool, useGame, type MapTool } from '../../lib/store';
 import { useAllowed, useSpectator } from '../../lib/rights';
+import { ownTokens } from '../../lib/ownTokens';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
@@ -145,6 +146,7 @@ export function MapToolbar({
   isGm,
   onShareView,
   onAddProp,
+  onOwnToken,
 }: {
   scene: Scene;
   isGm: boolean;
@@ -152,6 +154,8 @@ export function MapToolbar({
   onShareView: () => void;
   /** SL: Bild als Objekt in die Mitte des Ausschnitts legen. */
   onAddProp: (assetId: string) => void;
+  /** Spieler: Karte auf die eigene Figur schieben. */
+  onOwnToken: () => void;
 }) {
   const tool = useGame((s) => s.mapTool);
   const setTool = useGame((s) => s.setMapTool);
@@ -171,6 +175,7 @@ export function MapToolbar({
   const mayDraw = useAllowed('draw');
   const mayPoint = useAllowed('ping');
   const spectator = useSpectator();
+  const hasOwn = useGame((s) => !isGm && ownTokens(s, scene.id).length > 0);
   // Recht entzogen, während das Werkzeug aktiv ist: zurück zum Verschieben.
   useEffect(() => {
     if (!mayDraw) setGroup((g) => (g === 'draw' ? null : g));
@@ -222,6 +227,17 @@ export function MapToolbar({
             expanded={group === 'draw'}
             onClick={() => flip('draw')}
           />
+        )}
+        {hasOwn && (
+          <button
+            type="button"
+            className="rail-btn"
+            aria-label={t('jumpToOwn')}
+            title={t('jumpToOwn')}
+            onClick={onOwnToken}
+          >
+            <Icon name="focus" size={20} />
+          </button>
         )}
         {isGm && (
           <>

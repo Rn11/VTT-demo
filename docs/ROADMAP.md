@@ -870,8 +870,11 @@ mehr als eine Korrektur braucht. Reihenfolge = Nutzen am Tisch. Je Punkt ein kur
      sechs. „Zurücknehmen“ öffnet den Wurf wieder. Feste
      Heilung ohne Würfel (Heilung, Gute Beeren) läuft über denselben Knopf; zu weit entfernte Ziele meldet ein Hinweis ohne Sperre.
      Offen: Massen-Heilung (700 TP frei verteilen).
-203. **[+] Kampf am Handy:** Der eigene Wurf aus dem Reiter Kampf erscheint kurz über der Karte statt nur im Protokoll; ein Knopf springt zur
+203. ✓ **[+] Kampf am Handy:** Der eigene Wurf aus dem Reiter Kampf erscheint kurz über der Karte statt nur im Protokoll; ein Knopf springt zur
      eigenen Figur, beim Betreten einer Szene geschieht das von selbst. `KA` `OB`
+     Umgesetzt: Hinweis mit Summe, Ziel, Treffer und Schaden, auch wenn die Karte weggerollt ist; Antippen führt zum Protokoll, und steht der
+     Eintrag schon sichtbar da, bleibt er aus. Knopf „Zu meiner Figur“ für Spieler auf jedem Gerät, bei mehreren Figuren reihum (zuerst wer am
+     Zug ist); auch „Du bist am Zug!“ führt dorthin. Von selbst nur am Handy und nur, wenn die Karte sonst zu klein wäre.
 204. ✓ **[+] Freie Sicht für die SL im Kampf:** Am Laptop verdeckt das Fenster des Gegnerzugs die Gegner und die Zugleiste die Fortschrittsuhr;
      beide lassen sich einklappen oder weichen aus. „⚔“ (nur Schaden) und „🎯“ (Angriff auf das Ziel) sind klar beschriftet. `KF` `OB`
      Umgesetzt: Zugleiste rückt unter die Uhren, Gegnerzug steht rechts am Rand und weicht Notiz und Beute aus; beide klappen ein, je Gerät

@@ -1,7 +1,5 @@
 import { deviceSwitch } from './deviceSetting';
-
-const isNarrow = (): boolean =>
-  typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
+import { isNarrow } from './narrow';
 
 /** Feld „… ist am Zug“ eingeklappt? Am Handy von Anfang an, sonst verdeckt es fast die ganze Karte. */
 export const useTurnBoxFolded = deviceSwitch('vtt.turnBoxFolded', isNarrow);

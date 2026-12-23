@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useAlertToasts } from '../lib/alertCenter';
 import { logEntryId, type Alert } from '../lib/alerts';
 import { useGame } from '../lib/store';
+import { jumpToOwnToken } from './MapView';
 
 const ICON = {
   turn: '⚔',
@@ -46,6 +47,10 @@ function AlertToast({ alert }: { alert: Alert }) {
       );
       return;
     }
+    if (kind === 'turn') {
+      document.querySelector('.map')?.scrollIntoView({ block: 'nearest' });
+      return jumpToOwnToken();
+    }
     if (!messageId) return;
     // Gewürfelt wird im Protokoll; am Handy liegt es unter der Karte.
     setTab('log');
@@ -60,7 +65,7 @@ function AlertToast({ alert }: { alert: Alert }) {
   );
 }
 
-/** „Du bist am Zug“, „Probe offen“: kurz eingeblendet, „Angebot“; Tippen führt zum Würfelknopf bzw. zur Gruppe. */
+/** „Du bist am Zug“, „Probe offen“: kurz eingeblendet, „Angebot“; Tippen führt zur eigenen Figur, zum Würfelknopf bzw. zur Gruppe. */
 export function AlertToasts() {
   const items = useAlertToasts((s) => s.items);
   return (
