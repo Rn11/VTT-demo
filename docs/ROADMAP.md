@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 2026-12-23, Version 1.0 (Phasen 1–9 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
+Stand: 2026-12-23, Version 1.1 (Phasen 1–10 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
 und weitere Features nach Ermessen. three.js erlaubt für Effekte/Animationen, aber sparsam. Reihenfolge = Umsetzung, je Block ein PR.
 
 Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
@@ -828,7 +828,8 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      Stabilitätswürfen und Ablaufplan. Nach #188, #189 und #196. (offen aus #180) `EX`
      Umgesetzt: „Die Glocke unter dem Watt“, deutsch und englisch, eigener Knopf in der Übersicht; drei Szenen, sechs Handouts, zwei eigene
      Gegner, Kalender von 1926, Stabilitätswürfe fertig in der Makroleiste. Offen: Klänge, Einstiegsabenteuer für die übrigen Systeme.
-199. **[+] Version 1.1:** Durchgang aller fünf Systeme an Rechner und Handy, Funde beheben, Änderungsliste, Wiki. Als Letztes. `OB`
+199. ✓ **[+] Version 1.1:** Durchgang aller fünf Systeme an Rechner und Handy, Funde beheben, Änderungsliste, Wiki. Als Letztes. `OB`
+     Umgesetzt: Funde in `docs/QA.md` (70–73), Vorschau neu veröffentlicht.
 
 ### Parallel bauen (Phase 10)
 

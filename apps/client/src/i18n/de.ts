@@ -1458,6 +1458,7 @@ export const de = {
   checkTemplate: 'Bogenvorlage',
   checkSend: 'Anfordern ({n})',
   checkNoSheets: 'Noch keine Bögen mit Würfelfeldern.',
+  checkNoPlayers: 'Noch kein passender Charakter ist einem Spieler zugewiesen.',
   sanityLoss: 'Stabilitätsverlust',
   sanityLossHint:
     'Verlust bei Erfolg / Misserfolg, z. B. 0 / 1W6. Der Server zieht ihn vom Bogen ab.',

@@ -1446,6 +1446,7 @@ export const en: Dict = {
   checkTemplate: 'Sheet template',
   checkSend: 'Request ({n})',
   checkNoSheets: 'No sheets with roll fields yet.',
+  checkNoPlayers: 'No matching character is assigned to a player yet.',
   sanityLoss: 'Sanity loss',
   sanityLossHint:
     'Loss on success / failure, e.g. 0 / 1d6. The server subtracts it from the sheet.',

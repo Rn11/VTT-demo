@@ -68,6 +68,10 @@ test('Einstiegsabenteuer für Call of Cthulhu: Stabilitätswurf aus der Makrolei
   const alex = await phone.newPage();
   await alex.goto(new URL(gm.url()).pathname);
 
+  // Vor dem Zuweisen sagt das Makro, was fehlt.
+  const macro = gm.getByTestId('macro-slot').first();
+  await expect(macro).toHaveAccessibleName(/kein passender Charakter ist einem Spieler zugewiesen/);
+
   await gm.getByRole('tab', { name: 'Charaktere' }).click();
   await gm.getByTestId('character').filter({ hasText: 'Dr. Alma Reinke' }).click();
   await gm.getByLabel('Gehört zu').selectOption({ label: 'Alex' });
@@ -76,7 +80,6 @@ test('Einstiegsabenteuer für Call of Cthulhu: Stabilitätswurf aus der Makrolei
   await expect(alex.getByText('Dr. Alma Reinke').first()).toBeVisible();
 
   // Ein Klick in der Makroleiste fragt die ganze Gruppe; Alex würfelt am Handy.
-  const macro = gm.getByTestId('macro-slot').first();
   await expect(macro).toContainText('Grab');
   await macro.click();
   await alex.getByRole('tab', { name: 'Protokoll' }).click();
@@ -84,4 +87,10 @@ test('Einstiegsabenteuer für Call of Cthulhu: Stabilitätswurf aus der Makrolei
   await expect(card).toContainText('Verlust 0/1');
   await card.getByTestId('check-roll').click();
   await expect(card.getByTestId('sanity-result')).toBeVisible();
+
+  // Am Handy der SL liegt kein Werkzeug unter der Fortschrittsuhr des Abenteuers.
+  await gm.setViewportSize({ width: 390, height: 844 });
+  const tools = gm.locator('.map-rail .rail-btn:enabled');
+  await expect(gm.getByTestId('clock')).toBeVisible();
+  for (const tool of await tools.all()) await tool.click({ trial: true });
 });
