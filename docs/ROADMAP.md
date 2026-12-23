@@ -784,9 +784,11 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
 189. **[+] Erste Hilfe und Behandlung:** Knopf am Verletzten: Erste Hilfe und Medizin stoppen in Call of Cthulhu das Sterben und heilen, in
      Delta Green heilen sie, in D&D 5e stabilisieren Heilkunde-Probe oder Heilerausrüstung; dazu Behandlung und Realitätsprüfung bei Wahnsinn,
      Gewöhnung in Delta Green. Nach #188. (offen aus #167, #183) `AN` `ZT`
-190. **[+] Unerkannte Gegenstände:** SL gibt magische Beute mit Decknamen aus; Name, Text und Werte bleiben auf dem Server, bis sie erkannt ist
+190. ✓ **[+] Unerkannte Gegenstände:** SL gibt magische Beute mit Decknamen aus; Name, Text und Werte bleiben auf dem Server, bis sie erkannt ist
      (SL, Zauber „Identifizieren“, kurze Rast); gilt auch in Bogen, Beute, Händler, Weitergabe und Protokoll.
      (Foundry Unidentified Items) `SI` `GR`
+     Umgesetzt: „Identifizieren“ auch als Ritual, kurze Rast erkennt einen Gegenstand (D&D 5e), sonst die SL; Unerkanntes stapelt nicht und
+     wirkt wie gewöhnliche Ausrüstung. Zusatzwürfel einer verdeckten Waffe nimmt die SL selbst heraus.
 191. **[+] Stäbe mit mehreren Zaubern:** jeder Zauber eines Stabs bekommt eigenen Knopf und eigene Kosten in Ladungen; jeder Zauber aus dem
      Kompendium lässt sich als Schriftrolle in den Bogen legen. Nach #187 und #190. (offen aus #173) `BO` `KO`
 192. **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
