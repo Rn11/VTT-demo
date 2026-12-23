@@ -309,7 +309,8 @@ export const parseMarkdown = (source: string): Block[] => parseLines(source.spli
 
 // ---------- Nur Text (Vorschau in Listen, Suchtreffer) ----------
 
-const refText = (ref: TextRef): string =>
+/** Lesbarer Text eines Verweises, wo es nichts zu klicken gibt. */
+export const refText = (ref: TextRef): string =>
   ref.label ?? (ref.kind === 'link' ? ref.name : germanExpression(ref.expression));
 
 const inlineText = (nodes: Inline[]): string =>

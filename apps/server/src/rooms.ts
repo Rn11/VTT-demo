@@ -477,7 +477,8 @@ export class Rooms {
 
   /** Nach Änderungen an Figuren/Szenen: Sicht der Spieler nachziehen, wo sie davon abhängt. */
   private afterChange(adventureId: string, kind: EntityKind): void {
-    if (REF_KINDS.has(kind)) this.refreshRefs(adventureId);
+    if (REF_KINDS.has(kind) || (kind === 'scene' && this.pinsChanged(adventureId)))
+      this.refreshRefs(adventureId);
     if (kind === 'scene' || kind === 'token' || kind === 'adventure')
       this.exploreActive(adventureId);
     if (kind === 'scene' || kind === 'token' || kind === 'adventure') {
@@ -534,10 +535,28 @@ export class Rooms {
    * dadurch nichts Neues liest, bekommt nichts (verrät keine Freigabe an andere).
    */
   private refreshRefs(adventureId: string): void {
-    const names = loadRefNames(this.db, adventureId);
-    const state = refSignature(names);
+    const state = refSignature(loadRefNames(this.db, adventureId));
     if (this.refState.get(adventureId) === state) return;
     this.refState.set(adventureId, state);
+    this.refreshTexts(adventureId);
+  }
+
+  /** Namen und Kartennotizen der Szenen bei der letzten Prüfung (Nebel & Co. ändern sie nicht). */
+  private pinState = new Map<string, string>();
+
+  private pinsChanged(adventureId: string): boolean {
+    const state = JSON.stringify(
+      this.db
+        .prepare('SELECT id, name, pins FROM scenes WHERE adventure_id = ? ORDER BY id')
+        .all(adventureId),
+    );
+    if (this.pinState.get(adventureId) === state) return false;
+    this.pinState.set(adventureId, state);
+    return true;
+  }
+
+  /** Texte mit Verweisen an Spieler, soweit sich für sie etwas ändert. */
+  refreshTexts(adventureId: string): void {
     const players = this.connections(adventureId).filter((c) => c.viewer.role === 'player');
     if (players.length === 0) return;
     const ctx = this.visibilityContext(adventureId);
@@ -678,8 +697,9 @@ export class Rooms {
   }
 
   broadcastMessage(adventureId: string, message: Message): void {
+    const refs = this.refs(adventureId);
     for (const c of this.connections(adventureId)) {
-      const v = visibleMessage(c.viewer, message);
+      const v = visibleMessage(c.viewer, message, refs);
       if (v) this.send(c, { type: 'message', item: v });
     }
   }
@@ -784,11 +804,18 @@ export class Rooms {
       if (isLead(c.viewer)) this.send(c, { type: 'safety.card', card });
   }
 
+  /** Nur an die Spielleitung (Spieler zieht `refreshTexts` nach). */
+  sendGm(adventureId: string, msg: ServerMessage): void {
+    for (const c of this.connections(adventureId)) if (c.viewer.role === 'gm') this.send(c, msg);
+  }
+
   /** Aufgaben: Spieler nur freigegebene, Verweise nach Sicht. */
   broadcastQuests(adventureId: string, quests: Quest[]): void {
     for (const c of this.connections(adventureId))
       if (c.viewer.role === 'gm') this.send(c, { type: 'quests', state: quests });
     this.sendPlayerQuests(adventureId, quests, this.refs(adventureId));
+    // Aufgaben sind selbst Ziele.
+    this.refreshRefs(adventureId);
   }
 
   /** Nur wer etwas Neues liest, bekommt etwas: verrät keine Arbeit an verborgenen Aufgaben. */

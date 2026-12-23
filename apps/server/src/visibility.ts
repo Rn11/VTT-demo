@@ -423,11 +423,22 @@ function visibleHp(
   return { ...log, targets: shown, ...(undo && mine ? { undo } : {}) };
 }
 
-export function visibleMessage(viewer: Viewer, stored: Message): Message | null {
+/** `refs`: Verweise im Chat; ohne Angabe gelten alle Ziele als verborgen (Rechte prüfen, Statistik). */
+export function visibleMessage(
+  viewer: Viewer,
+  stored: Message,
+  refs: RefFilter = NO_REFS,
+): Message | null {
   if (viewer.role === 'gm') return stored;
   const m = playerMessage(viewer, stored);
-  return m && hideForeign(viewer, hideUnknown(m));
+  return m && chatRefs(viewer, hideForeign(viewer, hideUnknown(m)), refs);
 }
+
+/** Gesprochenes nennt anderen nur Ziele, die sie sehen; das eigene steht da wie getippt. */
+const chatRefs = (viewer: PlayerViewer, m: Message, refs: RefFilter): Message =>
+  m.kind !== 'chat' || m.authorId === viewer.playerId
+    ? m
+    : { ...m, text: refs.chat(viewer, m.text, m.authorId === 'gm') };
 
 /** Fremde Sprache: Wer sie nicht versteht, erfährt nur, welche gesprochen wurde. */
 function hideForeign(viewer: PlayerViewer, m: Message): Message {
@@ -711,7 +722,13 @@ export function buildSnapshot(
     (scene) => data.tokens.filter((t) => t.sceneId === scene.id),
     (id) => data.handouts.find((h) => h.id === id) ?? null,
     (id) => data.characters.find((c) => c.id === id) ?? null,
-    refFilter(() => refNames(data)),
+    refFilter(() =>
+      refNames({
+        ...data,
+        quests: data.adventure.quests,
+        activeSceneId: data.adventure.activeSceneId,
+      }),
+    ),
   );
   const adventure = visibleEntity(viewer, 'adventure', toAdventure(data.adventure), ctx)!;
   return {
@@ -733,7 +750,7 @@ export function buildSnapshot(
     encounters: filterList(viewer, 'encounter', data.encounters, ctx),
     prefabs: filterList(viewer, 'prefab', data.prefabs, ctx),
     messages: data.messages
-      .map((m) => visibleMessage(viewer, m))
+      .map((m) => visibleMessage(viewer, m, ctx.refs))
       .filter((m): m is Message => m !== null),
     audio:
       viewer.role === 'gm'
