@@ -3266,6 +3266,24 @@ button {
   .monster-turn {
     padding: 4px 10px;
   }
+  /* Eingeklappt nur ein Knopf rechts: Wer am Zug ist, steht schon in der Leiste darüber. */
+  .monster-turn.collapsed {
+    width: auto;
+    max-width: 60%;
+    align-self: flex-end;
+    padding: 0 4px 0 10px;
+  }
+  .monster-turn.collapsed strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+  .monster-turn.collapsed button {
+    flex: none;
+    min-height: 34px;
+  }
   /* Notiz und Beute rutschen unter die zweizeilige Leiste, sonst verdecken sie „Nächster Zug“. */
   .table-main:has(.initiative-bar.compact) .pin-panel {
     top: 96px;
@@ -4431,8 +4449,16 @@ button {
     max-height: 66px;
     padding: 3px 8px;
   }
-  .legendary-row .row.wrap {
+  .legendary-row .row {
     flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .legendary-row .row > strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .legendary-row .row.wrap {
     overflow-x: auto;
     margin-top: 0;
   }
@@ -4443,6 +4469,16 @@ button {
   .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)) .legendary-bar {
     --rail-width: 0px;
     bottom: 168px;
+  }
+  /* Daneben liegt der eingeklappte Gegnerzug. */
+  .table-main:has(.initiative-bar.compact):has(.macro-slots):not(:has(.map-flyout)):has(
+      .monster-turn
+    )
+    .legendary-bar {
+    max-width: calc(100% - 118px);
+  }
+  .map:has(.legendary-bar) .monster-turn.collapsed {
+    max-width: 90px;
   }
 }
 /* Handy: Das zugeklappte Feld der gewählten Figur bleibt über Hort und legendären Aktionen. */
@@ -5010,6 +5046,33 @@ button {
   gap: 5px;
   min-width: 52px;
 }
+/* Handy im Kampf: Stockwerke neben Uhr und Stapel, darunter liegen Kampfleiste und Gegnerzug. */
+@media (max-width: 700px) {
+  .table-main:has(.initiative-bar.compact) .floor-bar {
+    top: 8px;
+    transform: none;
+    flex-direction: row;
+    max-width: calc(100% - 268px);
+    overflow: auto hidden;
+    padding: 3px;
+  }
+  .table-main:has(.initiative-bar.compact) .floor-bar button {
+    flex: none;
+    min-width: 32px;
+    min-height: 28px;
+    padding: 0 6px;
+  }
+  /* Das gezeigte Stockwerk bleibt beim Wischen sichtbar. */
+  .table-main:has(.initiative-bar.compact) .floor-bar button[aria-current] {
+    position: sticky;
+    left: 0;
+    right: 0;
+    z-index: 1;
+  }
+  .table-main:has(.initiative-bar.compact) .floor-bar .scene-players {
+    display: none;
+  }
+}
 .floor-settings {
   display: flex;
   flex-direction: column;
@@ -5563,6 +5626,10 @@ button.cond-chip {
   object-fit: cover;
   border-radius: 4px;
 }
+/* Beschriftung nicht unter die Knöpfe quetschen: Die rücken am Handy in die nächste Zeile. */
+.storage-tools > .grow {
+  flex: 1 1 12em;
+}
 .storage-name {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -5612,4 +5679,14 @@ button.cond-chip {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* Fertige Tabellen am Handy: Knöpfe unter den Namen, sonst verdecken sie ihn. */
+@media (max-width: 700px) {
+  .ready-table {
+    flex-wrap: wrap;
+  }
+  .ready-table > .grow {
+    flex-basis: 100%;
+  }
 }

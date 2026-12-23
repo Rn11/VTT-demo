@@ -58,6 +58,8 @@ test('Fertige Tabellen: NSC, Gerüchte ohne Zurücklegen, Beute', async ({ brows
   const rumours = cards.filter({ has: gm.getByTestId('table-result') });
   await expect(rumours.getByLabel('Name der Tabelle')).toHaveValue('Gerüchte');
   await expect(rumours.getByText('Abgehakt: 0 von 20')).toBeVisible();
+  // Das Ergebnis der langen Liste ist ohne Rollen zu sehen.
+  await expect(gm.getByTestId('table-result')).toBeInViewport({ ratio: 1 });
   await rumours.getByRole('button', { name: 'Übernehmen' }).click();
   const list = cards.filter({ hasText: 'Abgehakt: 1 von 20' });
   await list.getByText('Abgehakt: 1 von 20').click();

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { RollTable, TableStep } from '@vtt/shared';
 import { assetUrl } from '../lib/api';
 import { send } from '../lib/socket';
@@ -16,6 +17,12 @@ const stepText = (s: TableStep) => `${s.dice ? diceExpr(s.label) : s.label}: ${s
 export function TableResult({ table, onReroll }: Props) {
   const result = useGame((s) => (s.tableResult?.tableId === table.id ? s.tableResult : null));
   const setResult = useGame((s) => s.setTableResult);
+  const box = useRef<HTMLDivElement>(null);
+  const shownId = result?.resultId;
+  // Lange Tabellen (vor allem am Handy): Das Ergebnis läge sonst unter dem Bildrand.
+  useEffect(() => {
+    if (shownId) box.current?.scrollIntoView({ block: 'nearest' });
+  }, [shownId]);
   if (!result) return null;
   const { hidden, resultId } = result;
   const accept = () => {
@@ -23,6 +30,7 @@ export function TableResult({ table, onReroll }: Props) {
   };
   return (
     <div
+      ref={box}
       className="table-result"
       role="group"
       aria-label={t('tableResultTitle')}

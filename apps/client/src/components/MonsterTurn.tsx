@@ -111,7 +111,10 @@ export function MonsterTurn() {
   };
 
   return (
-    <section className="monster-turn" aria-label={t('monsterTurn', { name: c.name })}>
+    <section
+      className={`monster-turn${collapsed ? ' collapsed' : ''}`}
+      aria-label={t('monsterTurn', { name: c.name })}
+    >
       <header>
         <strong>{t('monsterTurn', { name: c.name })}</strong>
         <button
