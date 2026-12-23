@@ -4,6 +4,7 @@ import {
   bardicDie,
   checkOutcome,
   clearedBardic,
+  clearedRage,
   damagedTargets,
   fieldNumber,
   holdsLuck,
@@ -204,7 +205,12 @@ export function withReroll({ reroll: _old, ...m }: Message, reroll: string[]): M
 export function withoutNewLuck(c: Character, sent: Character['values']): Character['values'] {
   const kind = luckOf(c.templateId);
   // Omen führt der Spieler selbst (Rast würfelt sie neu).
-  const own = [kind === 'omens' ? null : kind, ...Object.keys(clearedBardic)];
+  const own = [
+    kind === 'omens' ? null : kind,
+    ...Object.keys(clearedBardic),
+    // Kampfrausch beginnt nur über `feature.use` (Bonusaktion, Nutzung).
+    ...Object.keys(clearedRage),
+  ];
   return Object.fromEntries(Object.entries(sent).filter(([k, v]) => !v || !own.includes(k)));
 }
 

@@ -59,6 +59,10 @@ export interface Combatant {
   defended?: boolean;
   /** Hast: Zusatzaktion in diesem Zug verbraucht. */
   hasteAction?: boolean;
+  /** Tatendrang (D&D 5e) in diesem Zug: Zusatzaktion offen bzw. verbraucht. */
+  surge?: 'ready' | 'used';
+  /** Hinterhältiger Angriff in diesem Zug (egal wessen) schon eingesetzt. */
+  sneaked?: boolean;
   /** Verbrauchte Fähigkeiten mit Aufladung (Name); W6 zu Beginn des eigenen Zugs. Nur SL. */
   recharge?: string[];
   /** Diese Runde genutzte legendäre Aktionen (Kosten). Nur SL. */

@@ -4353,6 +4353,41 @@ button {
   margin-top: 0.3rem;
 }
 
+/* Klassenmerkmale (D&D 5e) im Bogen und in der Kampfleiste. */
+.class-features,
+.lay-on-hands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+.class-features {
+  margin: 0.3rem 0;
+}
+.class-features .raging {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn);
+}
+.fighting-style {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  margin-top: 0.3rem;
+}
+.fighting-style select,
+.reaction-offers select {
+  width: auto;
+}
+/* Auf dem Pergament des Protokolls erbt die Auswahl sonst dunkle Schrift auf dunklem Grund. */
+.reaction-offers select {
+  color: var(--ink);
+}
+.class-features button .muted {
+  color: inherit;
+}
+
 /* Liegend im Flug: Hinweis auf Sturz (Fliegen). */
 .fall-hint {
   margin: 0.4rem 0 0;

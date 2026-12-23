@@ -776,9 +776,11 @@ Phase 9 ist vom selben Tag und gilt weiter. Aufgenommen ist nur, was am Tisch fe
 in D&D 5e stehen bisher nur als Text oder einfacher Wurf im Bogen. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung, Effekte dezent.
 Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
 
-187. **[+] Klassenmerkmale im Kampf (D&D 5e):** Kampfrausch gibt Schaden, Resistenz und Vorteil und endet von selbst; Hinterhältiger Angriff
+187. ✓ **[+] Klassenmerkmale im Kampf (D&D 5e):** Kampfrausch gibt Schaden, Resistenz und Vorteil und endet von selbst; Hinterhältiger Angriff
      (einmal je Zug, Würfel nach Stufe, Server prüft die Bedingung) und Göttliches Niederstrecken (verbraucht den Zauberplatz) als Knopf am
      Treffer; Handauflegen aus dem Vorrat; Durchatmen, Tatendrang und die Kampfstile wirken. (Foundry Midi-QOL) `AN` `BO`
+     Umgesetzt: Klasse und Stufe kommen aus dem Bogen, Kampfstil „Schutz“ als Reaktion, Stufenaufstieg passt Vorrat und Würfel an. Offen:
+     Zauberverbot im Kampfrausch, Rücksichtsloser Angriff, Brutaler kritischer Treffer, Verbessertes Niederstrecken.
 188. **[+] Kampf in Call of Cthulhu und Delta Green vervollständigen:** Manöver (Umwerfen, Entwaffnen, Festhalten) als vergleichende Probe,
      Zielen für die nächste Runde, mehrere Schüsse und Feuerstöße mit Munition, in Deckung werfen. (offen aus #167) `AN` `KF`
 189. **[+] Erste Hilfe und Behandlung:** Knopf am Verletzten: Erste Hilfe und Medizin stoppen in Call of Cthulhu das Sterben und heilen, in
