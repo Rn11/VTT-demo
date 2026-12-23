@@ -5345,6 +5345,13 @@ button {
   color: inherit;
   border-bottom: 1px solid var(--gold-lo);
 }
+.return-bar select {
+  width: auto;
+  max-width: 100%;
+}
+.return-waiting:focus {
+  outline: none;
+}
 .return-bar p {
   margin: 0;
   flex-basis: 100%;

@@ -54,7 +54,7 @@ export function ReturnWait({
   };
 
   return (
-    <div ref={box} tabIndex={-1} className="stack" data-testid="return-waiting">
+    <div ref={box} tabIndex={-1} className="stack return-waiting" data-testid="return-waiting">
       <p>{t('returnWaiting')}</p>
       <p>
         <strong>{t('returnCode', { code })}</strong>
