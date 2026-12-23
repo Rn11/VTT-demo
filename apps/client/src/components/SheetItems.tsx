@@ -29,6 +29,7 @@ import { GiveItem, ItemOffers } from './ItemOffers';
 import { SheetWeapon } from './SheetWeapon';
 import { SheetSpell } from './SheetSpell';
 import { SheetBuff } from './SheetBuff';
+import { SheetLight } from './SheetLight';
 import { SheetArea } from './SheetArea';
 import { SheetSummon } from './SheetSummon';
 import { DamageTypeSelect } from './DamageType';
@@ -421,6 +422,13 @@ export function SheetItems({ c, kind, editable }: Props) {
             usable={canUse(c, it)}
           />
           <SheetBuff
+            c={c}
+            it={it}
+            editable={editable}
+            use={sheetUse(c, it)}
+            usable={canUse(c, it)}
+          />
+          <SheetLight
             c={c}
             it={it}
             editable={editable}

@@ -50,6 +50,7 @@ test('Tiergestalt annehmen, bei 0 TP mit Restschaden zurück', async ({ browser,
   await shape.getByRole('button', { name: 'Verwandeln' }).click();
   await expect(shape).toContainText('Tiergestalt: Wolf');
   await expect(shape).toContainText('Eigene TP: 27/30');
+  await expect(shape).toContainText('noch 2:00 h');
   await expect(player.getByLabel('TP aktuell')).toHaveValue(String(WOLF_HP));
   await player.screenshot({ path: test.info().outputPath('gestalt-wolf.png') });
 
@@ -62,6 +63,26 @@ test('Tiergestalt annehmen, bei 0 TP mit Restschaden zurück', async ({ browser,
     { type: 'token.hpDelta', ids: [token.id], delta: -(WOLF_HP + 5) },
     (m) => m.type === 'upsert' && m.kind === 'character',
   );
+  await expect(shape.getByRole('button', { name: 'Verwandeln' })).toBeVisible();
+  await expect(player.getByLabel('TP aktuell')).toHaveValue('22');
+
+  // SL verwandelt sie; die Konzentration der Magierin hält den Zauber.
+  await act(
+    { type: 'character.create', name: 'Mia', templateId: 'dnd5e', ownerPlayerId: null },
+    upsert('character', 'Mia'),
+  );
+  const gm = await gmCtx.newPage();
+  await gm.goto(`/a/${adv.id}`);
+  await gm.getByRole('tab', { name: 'Charaktere' }).click();
+  await gm.getByTestId('character').filter({ hasText: 'Ada' }).click();
+  const gmShape = gm.getByTestId('shape');
+  await gmShape.getByLabel('Art', { exact: true }).selectOption('polymorph');
+  await gmShape.getByLabel('Wirker').selectOption({ label: 'Wirker: Mia' });
+  await gmShape.screenshot({ path: test.info().outputPath('verwandlung-wirker.png') });
+  await gmShape.getByRole('button', { name: 'Verwandeln' }).click();
+  await expect(shape).toContainText('noch 60 min');
+  await shape.screenshot({ path: test.info().outputPath('verwandlung-rest.png') });
+  await act({ type: 'time.advance', seconds: 3600 }, (m) => m.type === 'time');
   await expect(shape.getByRole('button', { name: 'Verwandeln' })).toBeVisible();
   await expect(player.getByLabel('TP aktuell')).toHaveValue('22');
   ws.close();

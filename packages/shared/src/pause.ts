@@ -20,6 +20,7 @@ export function haltedByPause(msg: { type: string; maneuver?: unknown; mode?: un
     case 'door.search':
     case 'area.move':
     case 'torch.light':
+    case 'spell.light':
       return true;
     case 'combat.maneuver':
       return msg.maneuver === 'shove' && msg.mode === 'push';

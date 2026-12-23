@@ -127,7 +127,7 @@ import { lastMove, popMove, recordMove, refundMove } from './moveHistory';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { advanceTime, handleTime, type TimeMessage } from './gametime';
-import { carryTorch, handleTorch, type TorchMessage } from './torches';
+import { carryTorch, handleTorch, planLight, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
 import { arriveDue, handleEncounter, type EncounterCtx, type EncounterMessage } from './encounters';
 import { handlePrefab, type PrefabMessage } from './prefabs';
@@ -137,12 +137,11 @@ import { handleReward, type RewardMessage } from './rewards';
 import { renameFolder } from './folders';
 import { handleJournal, type JournalMessage } from './journal';
 import {
-  sensesFromSheet,
-  hpFromSheet,
   linkedTokens,
   sheetHasField,
   sheetNumber,
   tempOrNull,
+  syncTokensFromSheet as syncSheetTokens,
 } from './hplink';
 import { handleDrawing, type DrawingMessage } from './drawings';
 import { handleDarkZone, type DarkZoneMessage } from './darkzones';
@@ -937,38 +936,13 @@ function runAction(
       target: null,
     });
   };
-  /** Verknüpfte Figuren auf den Stand des Bogens bringen; `touchedId` wird immer verteilt. */
-  const syncTokensFromSheet = (charId: string, touchedId?: string) => {
-    const c = character(charId);
-    for (const t of linkedTokens(db, advId, charId)) {
-      const { hp, hpMax, hpTemp } = hpFromSheet(c, t);
-      const conds = JSON.stringify(c.conditions);
-      const scene = getOne(db, 'scenes', toScene, t.sceneId, advId);
-      const senses = sensesFromSheet(c, scene ?? undefined, t);
-      const same =
-        hp === t.hp &&
-        hpMax === t.hpMax &&
-        hpTemp === t.hpTemp &&
-        SENSES.every((k) => senses[k] === t[k]) &&
-        conds === JSON.stringify(t.conditions);
-      if (same && t.id !== touchedId) continue;
-      if (!same)
-        update(db, 'tokens', t.id, {
-          hp,
-          hp_max: hpMax,
-          hp_temp: hpTemp,
-          conditions: conds,
-          ...senses,
-        });
-      rooms.broadcastEntity(advId, 'token', token(t.id));
-    }
-  };
+  const syncTokensFromSheet = (charId: string, touchedId?: string) =>
+    syncSheetTokens({ db, rooms, advId }, charId, touchedId);
 
   const ownsSheet = (id: string) => isGm || character(id).ownerPlayerId === playerId;
   const formCtx = (): FormCtx => ({
     ...conditionCtxOf(ctx),
     viewer: conn.viewer,
-    syncTokens: syncTokensFromSheet,
     spend: (id, item) => {
       const spent = planSpend(econ, id, 'action');
       if (item) spendForRoll(usesCtx, id, { item });
@@ -2458,6 +2432,28 @@ function runAction(
       const cc = conditionCtxOf(ctx);
       startConcentration(cc, msg.as, msg.label, sent.id, hidden);
       applyBuff(cc, casterKeyOf({ db, advId }, msg.as), msg.buff, targets, hidden);
+      return;
+    }
+    case 'spell.light': {
+      const characterName = speakerName(ctx, msg.as);
+      const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
+      const [targetId] = buffTargets(saveCtx, [msg.targetId]);
+      const cc = conditionCtxOf(ctx);
+      const shine = planLight({ ...cc, viewer: conn.viewer }, msg.light, msg.as, targetId!);
+      const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
+      spendForRoll(usesCtx, msg.as, msg.use);
+      if (spent) commitCombat(spent);
+      addMessage(ctx, {
+        kind: 'chat',
+        text: msg.label,
+        roll: null,
+        hidden: Boolean(msg.hidden),
+        characterName,
+        who: { speaker: msg.as },
+        target: null,
+        sceneId: adv.activeSceneId,
+      });
+      shine();
       return;
     }
     case 'area.cast': {

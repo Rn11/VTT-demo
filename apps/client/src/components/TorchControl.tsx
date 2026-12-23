@@ -1,7 +1,9 @@
 import {
-  BURN_SOURCES,
+  ITEM_LIGHTS,
+  burnIcon,
   burnItemIndex,
   burnText,
+  isSpellLight,
   type BurnSource,
   type Character,
   type Token,
@@ -10,14 +12,24 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 
+const CLOCK_HINT = {
+  game: 'torchGameHint',
+  real: 'torchRealHint',
+  never: 'torchNeverHint',
+} as const;
+
 /** Quellen, die sich anzünden lassen: SL alle, Spieler mit Vorrat im Bogen oder gelöschtem Rest. */
 function sourcesFor(token: Token, gm: boolean, sheets: readonly Character[]): BurnSource[] {
-  if (gm) return [...BURN_SOURCES];
+  // Abgedeckter Zauber lässt sich wieder freigeben.
+  const covered = token.burn && isSpellLight(token.burn.source) ? [token.burn.source] : [];
+  if (gm) return [...covered, ...ITEM_LIGHTS];
   // Von der SL gestelltes Licht bleibt.
   if (!token.burn && token.light > 0) return [];
-  return BURN_SOURCES.filter(
+  if (covered.length > 0) return covered;
+  const items = ITEM_LIGHTS.filter(
     (s) => token.burn?.source === s || sheets.some((c) => burnItemIndex(c.items, s) >= 0),
   );
+  return items;
 }
 
 /** Fackel, Laterne oder Kerze der Figur anzünden und löschen, mit Restzeit. */
@@ -28,15 +40,15 @@ export function TorchControl({ token }: { token: Token }) {
   if (burn?.lit)
     return (
       <div className="height-control" role="group" aria-label={t('torch')} data-testid="torch">
-        <span title={t(burn.clock === 'real' ? 'torchRealHint' : 'torchGameHint')}>
-          🔥 {t(`torch_${burn.source}`)} · {burnText(burn)}
+        <span title={t(CLOCK_HINT[burn.clock])}>
+          {burnIcon(burn)} {t(`torch_${burn.source}`)} · {burnText(burn)}
         </span>
         <button
           type="button"
           className="secondary small"
           onClick={() => send({ type: 'torch.out', id: token.id })}
         >
-          {t('torchOut')}
+          {t(isSpellLight(burn.source) ? 'torchCover' : 'torchOut')}
         </button>
       </div>
     );
