@@ -38,6 +38,7 @@ import { ActionError, type NewMessage } from './actions';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
 import { maneuver, releaseAll } from './maneuver';
+import { sweepClouds } from './wind';
 import { ageAreas, driftAreas, endCombatAreas } from './areas';
 import { endConcentration, endConcentrationFor, endReadied } from './concentration';
 import { casterKeyOf, combatBuffCasters, tickBuffs } from './buffs';
@@ -350,6 +351,7 @@ function tickCasterBuffs(ctx: CombatCtx, cur: Combatant): void {
   for (const castId of ageAreas(cc, 1, (a) => a.caster === key))
     endConcentrationFor(cc, castId, 'expired');
   driftAreas(cc, key, cur.tokenId, ctx.adv.combat);
+  sweepClouds(cc);
 }
 
 /** Neue Runde: Flächen von Wirkern, die nie am Zug sind (nicht im Kampf, gefallen), altern hier. */

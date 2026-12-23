@@ -711,8 +711,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Überlandkarten hinweg (zählt je Szene).
 178. **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
      Abenteuer übernehmen. Nach #175. (offen aus #129, #156, Owlbear Prefabs) `KA` `SZ`
-179. **[+] Zauberwolken fertigstellen:** Wolken ziehen um Ecken, Wind (Zauber oder Knopf der SL) löst Nebel auf, Reisen durch eine Fläche
+179. ✓ **[+] Zauberwolken fertigstellen:** Wolken ziehen um Ecken, Wind (Zauber oder Knopf der SL) löst Nebel auf, Reisen durch eine Fläche
      löst sie aus. (offen aus #161, #162) `RE` `SI`
+     Umgesetzt: Reichweite zählt entlang des Wegs um Wandenden und durch offene Türen; Windstoß, Windwand oder Kontextmenü der SL beenden
+     Wolken samt Konzentration; Reisende trifft jede Fläche am Weg einmal. Offen: Stoß und gebremste Bewegung beim Windstoß, Wind löscht
+     Fackeln, Stinkende Wolke hält starkem Wind eine Runde stand.
 180. **[+] Fertiges Einstiegsabenteuer:** selbst geschriebener Kurzabend zum Laden mit Szenen, Wänden, Licht, Begegnung, Handouts,
      Tabelle, Ablaufplan und vier fertigen Helden; zeigt neuen Runden, was der Tisch kann. Nach #174. (Roll20 Quick Start) `EX`
 181. **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene

@@ -585,6 +585,7 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 
 **Tagesmarsch** (Vorgabe: nicht zählen):
 
+- **Zauberflächen am Weg:** Führt der Weg durch eine Fläche oder fremde Aura, trifft sie jeden Reisenden einmal. Flächen, deren Dauer bis dahin abgelaufen ist, und Auren von Mitreisenden zählen nicht. Die Reise geht danach weiter.
 - **Nachtlager:** Nach 8 Stunden Weg lagert die Gruppe 16 Stunden bis zum Aufbruch am nächsten Tag. Mehrere Reisen am selben Tag zählen zusammen, nach 8 Stunden Pause beginnt der Marsch neu. Die Bögen frischt das Lager nicht auf: Dafür gibst du der Gruppe selbst eine lange Rast.
 - **Gewaltmarsch:** Die Gruppe zieht durch, höchstens 24 Stunden am Stück. Für jede volle Stunde über 8 würfelt der Server bei D&D 5e eine KO-Rettung gegen SG 10 + Stunden über 8, Misserfolg bringt eine Stufe Erschöpfung. Wer reitet oder mitfährt, würfelt nicht. In anderen Systemen erinnert dich das Protokoll daran.
 

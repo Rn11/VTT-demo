@@ -181,7 +181,26 @@ test('Zauberflächen: Netz per Klick setzen, Aura wirkt beim Betreten', async ({
   if (process.env['AREA_SHOT'])
     await player.screenshot({ path: `${process.env['AREA_SHOT']}.nebel.png` });
 
-  // Aura löst die Nebelwolke ab (Konzentration). Beim Setzen hat sich der Bogen geschlossen.
+  // Wand daneben: Die Wolke zieht um ihr Ende; Rechtsklick der SL auf leere Karte: Wind.
+  await act({ type: 'walls.update', sceneId, add: [560, 0, 560, 210] }, upsert('scene'));
+  expect((await view(player)).scenes[sceneId!]!.areas![0]).toMatchObject({ air: 'cloud' });
+  if (process.env['AREA_SHOT'])
+    await player.screenshot({ path: `${process.env['AREA_SHOT']}.ecke.png` });
+  const gm = await gmCtx.newPage();
+  await gm.goto(`/a/${adv.id}`);
+  await gm.waitForFunction(() => !!(window as unknown as { __vttMap?: unknown }).__vttMap);
+  await expect.poll(async () => (await view(gm)).scenes[sceneId!]?.areas?.length).toBe(1);
+  const empty = await toPage(gm, 500, 420);
+  await gm.mouse.click(empty.x, empty.y, { button: 'right' });
+  if (process.env['AREA_SHOT'])
+    await gm.screenshot({ path: `${process.env['AREA_SHOT']}.menue.png` });
+  await gm.getByRole('menuitem', { name: 'Wind: Wolken auflösen' }).click();
+  await expect.poll(() => names('scenes', sceneId!)).toEqual([]);
+  await expect.poll(sees).toBe(true);
+  await gm.close();
+  await act({ type: 'walls.update', sceneId, clear: true }, upsert('scene'));
+
+  // Aura um Ada. Beim Setzen hat sich der Bogen geschlossen.
   await player.getByTestId('character').filter({ hasText: 'Ada' }).click();
   await player
     .getByTestId('area-Geistige Wächter')

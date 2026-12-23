@@ -677,6 +677,101 @@ describe('Zauberflächen: Sichtsperre, Hitzeseite, Wände', () => {
   });
 });
 
+describe('Zauberwolken: um Ecken und Wind', () => {
+  const cloud = {
+    label: 'Netz',
+    at: { x: 500, y: 100 },
+    cells: 4,
+    affects: 'all',
+    air: 'cloud',
+  } as const;
+  const gust = {
+    label: 'Mondstrahl',
+    at: { x: 325, y: 100 },
+    shape: 'line',
+    cells: 12,
+    width: 2,
+    angle: 0,
+    affects: 'all',
+    effect: null,
+    air: 'wind',
+    concentration: undefined,
+  } as const;
+  const windLog = (c: Client) =>
+    c.messages.map(msgOf).filter((m) => m?.i18n?.key === 'logWind').length;
+  const names = (list: SpellArea[]) => list.map((x) => x.name);
+
+  it('zieht um das Wandende und trifft dahinter', async () => {
+    const { a, g, sceneId, orc, cast, latest } = await setup();
+    await g.act(
+      { type: 'walls.update', sceneId, add: [550, 0, 550, 175] },
+      (m) => (sceneOf(m)?.walls.length ?? 0) > 0,
+    );
+    await a.act(cast(cloud), zoneAt(500));
+    // Von rechts hinter die Wand: Luftlinie zur Mitte frei wäre 90 px, der Weg herum rund 190 px.
+    await g.act({ type: 'token.move', id: orc.id, x: 575, y: 150 }, areaMsg);
+    expect((await latest(orc.id)).hp).toBe(25);
+  });
+
+  it('Windstoß löst sie auf und beendet die Konzentration; alle lesen es', async () => {
+    const { a, g, ada, adaTok, cast, sceneAreas, latest } = await setup();
+    await a.act(cast(cloud), zoneAt(500));
+    expect((await latest(adaTok.id)).conditions).toContain('concentrating');
+    await g.act(cast({ ...gust, as: ada.id }), (m) => msgOf(m)?.i18n?.key === 'logWind');
+    await g.settle(g.messages.length);
+    await a.settle(a.messages.length);
+    expect(names(sceneAreas())).toEqual(['Mondstrahl']);
+    expect((await latest(adaTok.id)).conditions).not.toContain('concentrating');
+    expect(windLog(a)).toBe(1);
+    // Eine neue Wolke im stehenden Wind hält nicht.
+    await a.act(cast(cloud), (m) => msgOf(m)?.i18n?.key === 'logWind');
+    await g.settle(g.messages.length);
+    expect(names(sceneAreas())).toEqual(['Mondstrahl']);
+  });
+
+  it('Wolken der SL: Spieler erfahren nichts davon', async () => {
+    const { a, g, orc, cast, sceneAreas } = await setup();
+    const own = { as: orc.id, effect: null, concentration: undefined } as const;
+    await g.act(cast({ ...cloud, ...own, label: 'Geheim', hidden: true }), zoneAt(500));
+    await a.act(cast(gust), (m) => !!sceneOf(m)?.areas?.length);
+    await g.settle(g.messages.length);
+    await a.settle(a.messages.length);
+    expect(names(sceneAreas())).toEqual(['Mondstrahl']);
+    expect(windLog(g)).toBe(1);
+    expect(windLog(a)).toBe(0);
+    expect(JSON.stringify(a.messages)).not.toContain('Geheim');
+  });
+
+  it('Knopf der SL räumt nur Wolken der Szene; Spieler dürfen ihn nicht', async () => {
+    const { a, g, sceneId, orc, cast, sceneAreas } = await setup();
+    await a.act(cast(cloud), zoneAt(500));
+    const net = { as: orc.id, label: 'Falle', at: { x: 900, y: 100 }, cells: 2 } as const;
+    await g.act(cast({ ...net, concentration: undefined }), (m) => !!sceneOf(m)?.areas?.[1]);
+    expect(errorOf(await a.act({ type: 'area.wind', sceneId }, isError))).toBe('forbidden');
+    await g.act({ type: 'area.wind', sceneId }, (m) => msgOf(m)?.i18n?.key === 'logWind');
+    await g.settle(g.messages.length);
+    expect(names(sceneAreas())).toEqual(['Falle']);
+    expect(errorOf(await g.act({ type: 'area.wind', sceneId: 'fremd' }, isError))).toBe('notFound');
+  });
+
+  it('wandernde Wolke treibt in den Wind', async () => {
+    const { a, g, orc, fight, cast, sceneAreas } = await setup();
+    await fight();
+    const wind = { ...gust, as: orc.id, at: { x: 825, y: 100 }, cells: 4 } as const;
+    await g.act(cast(wind), zoneAt(825));
+    const drift = {
+      ...cloud,
+      label: 'Wolke des Todes',
+      motion: { kind: 'drift', cells: 4 },
+    } as const;
+    await a.act(cast(drift), (m) => sceneOf(m)?.areas?.length === 2);
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    await g.act({ type: 'combat.next' }, (m) => msgOf(m)?.i18n?.key === 'logWind');
+    await g.settle(g.messages.length);
+    expect(names(sceneAreas())).toEqual(['Mondstrahl']);
+  });
+});
+
 describe('advanceFrom: Figur am Zug verschwindet am Zugende', () => {
   const state = (ids: string[], currentId: string): Combat =>
     ({

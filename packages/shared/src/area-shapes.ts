@@ -8,6 +8,10 @@ import { pointInPolygon } from './fog';
 export const AREA_SHAPES = ['circle', 'cone', 'line', 'ring', 'cube'] as const;
 export type AreaShape = (typeof AREA_SHAPES)[number];
 
+/** `cloud` = Dampf: zieht um Ecken, Wind löst ihn auf. `wind` = löst Wolken auf, die er berührt. */
+export const AREA_AIRS = ['cloud', 'wind'] as const;
+export type AreaAir = (typeof AREA_AIRS)[number];
+
 /** Breite einer Linie bzw. Dicke einer Ringwand in Feldern. */
 export const AREA_WIDTH_MIN = 0.5;
 export const AREA_WIDTH_MAX = 10;
@@ -35,9 +39,17 @@ export interface AreaGeometry {
   angle?: number;
   /** Breite der Linie bzw. Dicke des Rings in Feldern. */
   width?: number;
+  /** Wolke oder Wind: bestimmt, wie Wände die Fläche begrenzen. */
+  air?: AreaAir;
 }
 
 type Point = { x: number; y: number };
+
+/** Teil einer von Wänden begrenzten Fläche: Umriss samt Umkreis. */
+export interface ClipPiece extends Point {
+  r: number;
+  poly: readonly number[];
+}
 
 /** Kreis in Kartenpixeln; mit `poly` nur Umkreis, maßgeblich ist dann der Umriss. */
 export interface Circle extends Point {
@@ -45,8 +57,8 @@ export interface Circle extends Point {
   poly?: readonly number[];
   /** Ringwand: innerer Radius; das Innere gehört nicht zur Fläche. */
   inner?: number;
-  /** Von Wänden begrenzt: nur, was auch in diesem Polygon liegt. */
-  clip?: readonly number[];
+  /** Von Wänden begrenzt: nur, was auch in einem dieser Teile liegt (mehrere = zieht um Ecken). */
+  clip?: readonly ClipPiece[];
 }
 
 /** Halber Öffnungswinkel eines Kegels: Breite am Ende = Länge (wie D&D 5e, ~53°). */
@@ -212,7 +224,9 @@ export function crossesConvex(poly: readonly number[], a: Point, b: Point): bool
 
 /** Liegt der Punkt in der Fläche (Kreis, Ring oder Umriss, soweit Wände sie nicht aufhalten)? */
 export function inCircle(c: Circle, at: Point): boolean {
-  if (c.clip && !pointInPolygon(c.clip, at.x, at.y)) return false;
+  const covers = (p: ClipPiece) =>
+    Math.hypot(at.x - p.x, at.y - p.y) <= p.r + EPS && pointInPolygon(p.poly, at.x, at.y);
+  if (c.clip && !c.clip.some(covers)) return false;
   if (c.poly) return crossesConvex(c.poly, at, at);
   const d = Math.hypot(at.x - c.x, at.y - c.y);
   return d <= c.r + EPS && d >= (c.inner ?? 0) - EPS;
@@ -288,10 +302,15 @@ function clipConvex(subject: readonly number[], convex: readonly number[]): numb
     .flatMap((p) => [p.x, p.y]);
 }
 
-/** Umriss als ein Polygon [x, y, …]; der Ring ist an einer Naht aufgeschnitten. */
+/** Umrisse der Teilflächen; bei Wolken um die Ecke überlappen sie sich. */
+export function circlePieces(c: Circle): number[][] {
+  return c.clip ? c.clip.map((p) => circleOutline({ ...c, clip: [p] })) : [circleOutline(c)];
+}
+
+/** Umriss als ein Polygon [x, y, …], bei mehreren Teilen der erste; der Ring ist an einer Naht aufgeschnitten. */
 export function circleOutline(c: Circle): number[] {
   const base = c.poly ?? roundPoints(c, c.r);
-  if (c.clip) return clipConvex(c.clip, base);
+  if (c.clip?.[0]) return clipConvex(c.clip[0].poly, base);
   if (!c.inner) return [...base];
   const hole = vertices(roundPoints(c, c.inner));
   const back = [hole[0]!, ...hole.slice(1).reverse(), hole[0]!];

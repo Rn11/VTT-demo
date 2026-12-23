@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import {
+  AREA_AIRS,
   AREA_SHAPES,
   AREA_WIDTH_MAX,
   AREA_WIDTH_MIN,
   HEAT_SIDES,
   cellOffsets,
-  circleOutline,
+  circlePieces,
   crossesCircle,
   heatCircle,
   inCircle,
@@ -14,11 +15,14 @@ import {
   samplePoints,
   shapeCircle,
   shapeHeight,
+  type AreaAir,
   type AreaGeometry,
   type AreaHeat,
   type AreaShape,
   type Circle,
+  type ClipPiece,
 } from './area-shapes';
+import { spreadPieces } from './area-spread';
 import { spellBaseName } from './buffs';
 import { damageTypeSchema, type DamageType } from './damage';
 import { isRevealed } from './fog';
@@ -171,6 +175,7 @@ export const spellAreaSchema: z.ZodType<SpellArea> = z.object({
   effect: areaEffectSchema.nullable(),
   obscures: z.boolean().optional(),
   heat: heatSchema.optional(),
+  air: z.enum(AREA_AIRS).optional(),
   motion: motionSchema.optional(),
   rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
   authorId: id,
@@ -197,9 +202,10 @@ export const areaCastShape = {
   difficult: z.boolean().optional(),
   protect: z.boolean().optional(),
   effect: areaEffectSchema.nullable(),
-  /** Nur für Flächen: Sichtsperre, Hitzeseite einer Wand und Bewegung (Auren wandern mit ihrer Figur). */
+  /** Nur für Flächen: Sichtsperre, Wolke/Wind, Hitzeseite einer Wand und Bewegung (Auren wandern mit ihrer Figur). */
   obscures: z.boolean().optional(),
   heat: heatSchema.optional(),
+  air: z.enum(AREA_AIRS).optional(),
   motion: motionSchema.optional(),
   rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
   concentration: z.boolean().optional(),
@@ -213,6 +219,9 @@ export const areaMoveMessage = z.object({
   id,
   at: z.object({ x: coord, y: coord }),
 });
+
+/** Wind der SL (offenes Tor, Wetter): löst alle Wolken der Szene auf. */
+export const areaWindMessage = z.object({ type: z.literal('area.wind'), sceneId: id });
 
 /** Voreinstellung zu einem bekannten Zauber bzw. Merkmal. */
 export interface AreaPreset {
@@ -233,6 +242,9 @@ export interface AreaPreset {
   trigger?: AreaTrigger;
   motion?: AreaMotion;
   obscures?: boolean;
+  air?: AreaAir;
+  /** Breite einer Linie in Feldern (fehlt = 1). */
+  width?: number;
   /** Tiefe der Hitzeseite in Feldern. */
   heat?: number;
   /** Radius als Ringwand. */
@@ -270,6 +282,7 @@ export const AREA_PRESETS = {
     damage: { count: 5, sides: 8, type: 'poison' },
     motion: { kind: 'drift', cells: 2 },
     obscures: true,
+    air: 'cloud',
     name: /^(wolke des todes|todeswolke|cloudkill)$/,
   },
   web: {
@@ -325,7 +338,22 @@ export const AREA_PRESETS = {
     color: '#bfe3ea',
     level: 3,
     onceOnly: true,
+    air: 'wind',
     name: /^(windwand|wind wall)$/,
+  },
+  gustOfWind: {
+    aura: false,
+    shape: 'line',
+    cells: 12,
+    width: 2,
+    affects: 'all',
+    rounds: 10,
+    concentration: true,
+    color: '#bfe3ea',
+    level: 2,
+    air: 'wind',
+    save: { ability: 'str', half: false },
+    name: /^(windstoß|gust of wind)$/,
   },
   bladeBarrier: {
     aura: false,
@@ -352,6 +380,7 @@ export const AREA_PRESETS = {
     level: 1,
     obscures: true,
     cellsPerSlot: 4,
+    air: 'cloud',
     name: /^(nebelwolke|fog cloud)$/,
   },
   stinkingCloud: {
@@ -363,8 +392,25 @@ export const AREA_PRESETS = {
     color: '#b5b04a',
     level: 3,
     obscures: true,
+    air: 'cloud',
     save: { ability: 'con', half: false },
     name: /^(stinkende wolke|stinking cloud)$/,
+  },
+  incendiaryCloud: {
+    aura: false,
+    cells: 4,
+    affects: 'all',
+    rounds: 10,
+    concentration: true,
+    color: '#d9632f',
+    level: 8,
+    save: { ability: 'dex', half: true },
+    damage: { count: 10, sides: 8, type: 'fire' },
+    trigger: 'end',
+    motion: { kind: 'drift', cells: 2 },
+    obscures: true,
+    air: 'cloud',
+    name: /^(flammende wolke|incendiary cloud)$/,
   },
   sleetStorm: {
     aura: false,
@@ -419,10 +465,11 @@ const CLIP_SLACK = 1.1;
 /**
  * Lage einer festen Fläche samt Wänden: Wolken, Würfel und Kegel breiten sich von ihrem Ausgangspunkt
  * nur so weit aus, wie keine Wand, geschlossene Tür oder kein Fenster im Weg ist. Wände, die niedriger
- * sind als die Fläche, halten sie nicht auf; Zauberwände stehen, wo sie gesetzt wurden.
+ * sind als die Fläche, halten sie nicht auf; Zauberwände stehen, wo sie gesetzt wurden. Wolken
+ * (`air`) ziehen dabei um Ecken, Wind in Linien endet an der ersten Wand.
  */
 export function fixedCircle(a: AreaGeometry, scene: WalledScene): Circle {
-  if (isWallShape(a.shape)) return shapeCircle(a, scene.gridSize);
+  if (isWallShape(a.shape) && !a.air) return shapeCircle(a, scene.gridSize);
   const { gridSize, walls, doors } = scene;
   const known = circleCache.get(a);
   if (known && known.gridSize === gridSize && known.walls === walls && known.doors === doors)
@@ -445,7 +492,48 @@ function clippedCircle(a: AreaGeometry, scene: WalledScene): Circle {
     return d <= reach && d >= 1;
   });
   if (!walls.length) return c;
-  return { ...c, clip: visibilityPolygon(a.x, a.y, reach, walls) };
+  if (a.air === 'cloud') return { ...c, clip: cloudPieces(a, reach, walls, scene.gridSize) };
+  return {
+    ...c,
+    clip: [{ x: a.x, y: a.y, r: reach, poly: visibilityPolygon(a.x, a.y, reach, walls) }],
+  };
+}
+
+/** Der Server liest Szenen immer neu ein: gleiche Wolke und gleiche Wände nur einmal rechnen. */
+const cloudCache = new Map<string, ClipPiece[]>();
+const CLOUD_CACHE_MAX = 32;
+
+function cloudPieces(
+  a: AreaGeometry,
+  slackReach: number,
+  walls: readonly Wall[],
+  gridSize: number,
+): ClipPiece[] {
+  const key = JSON.stringify([a.x, a.y, slackReach, gridSize, walls]);
+  const known = cloudCache.get(key);
+  if (known) return known;
+  const pieces = spreadPieces(a, slackReach / CLIP_SLACK, CLIP_SLACK, walls, gridSize);
+  if (cloudCache.size >= CLOUD_CACHE_MAX) cloudCache.delete(cloudCache.keys().next().value!);
+  cloudCache.set(key, pieces);
+  return pieces;
+}
+
+/** Höchster Abstand der Prüfpunkte (Anteil eines Felds), ob Wind eine Wolke berührt. */
+const WIND_STEP = 0.25;
+
+/** Wolken, die ein Wind der Szene berührt. */
+export function blownClouds(scene: Pick<Scene, 'areas'> & WalledScene): SpellArea[] {
+  const areas = scene.areas ?? [];
+  const winds = areas.filter((a) => a.air === 'wind');
+  if (!winds.length) return [];
+  const spots = winds.flatMap((w) =>
+    samplePoints(fixedCircle(w, scene), scene.gridSize * WIND_STEP),
+  );
+  return areas.filter((a) => {
+    if (a.air !== 'cloud') return false;
+    const c = fixedCircle(a, scene);
+    return spots.some((p) => inCircle(c, p));
+  });
 }
 
 /** Kreis bzw. Umriss einer Fläche ohne Wände; mit Träger (Aura) ein Kreis ab dem Rand der Figur. */
@@ -649,17 +737,19 @@ export function entersArea(
 export function areaTerrain(placed: readonly PlacedArea[], tokenId: string, side: Side): Region[] {
   return placed
     .filter((p) => p.area.difficult && areaAffects(p, tokenId, side))
-    .map(({ area, circle }) => ({
-      id: area.id,
-      name: area.name,
-      points: circleOutline(circle),
-      effect: 'difficult',
-      visible: true,
-      trap: null,
-      targetId: null,
-      soundId: null,
-      volume: 0,
-    }));
+    .flatMap(({ area, circle }) =>
+      circlePieces(circle).map((points) => ({
+        id: area.id,
+        name: area.name,
+        points,
+        effect: 'difficult' as const,
+        visible: true,
+        trap: null,
+        targetId: null,
+        soundId: null,
+        volume: 0,
+      })),
+    );
 }
 
 /** Flächen für Spieler: verdeckte fallen weg, Wirkungswerte und NSC-Wirker bleiben SL-Wissen. */

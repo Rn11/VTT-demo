@@ -222,16 +222,6 @@ function rayHit(ox: number, oy: number, dx: number, dy: number, w: Wall): number
   return t >= MIN_HIT && u >= -1e-9 && u <= 1 + 1e-9 ? t : Infinity;
 }
 
-/** Liegt die Strecke (grob) im Kreis um den Ursprung? */
-function near(ox: number, oy: number, r: number, w: Wall): boolean {
-  const [x1, y1, x2, y2] = w;
-  const sx = x2 - x1;
-  const sy = y2 - y1;
-  const len2 = sx * sx + sy * sy;
-  const t = len2 ? Math.max(0, Math.min(1, ((ox - x1) * sx + (oy - y1) * sy) / len2)) : 0;
-  return Math.hypot(x1 + t * sx - ox, y1 + t * sy - oy) <= r;
-}
-
 /**
  * Sichtbereich ab einem Punkt bis zum Radius, begrenzt durch Wände (Strahlen zu allen Wandecken).
  * Ergebnis: Polygon [x, y, x, y, …] im Uhrzeigersinn nach Winkel sortiert.
@@ -243,10 +233,14 @@ export function visibilityPolygon(
   walls: readonly Wall[],
   circleSteps = 48,
 ): number[] {
-  const relevant = walls.filter((w) => near(ox, oy, radius, w));
+  // Nächste Wände zuerst: Der Strahl ist fertig, sobald die übrigen weiter weg sind als sein Treffer.
+  const relevant = walls
+    .map((w) => ({ w, far: distanceToSegment(ox, oy, w) }))
+    .filter((x) => x.far <= radius)
+    .sort((a, b) => a.far - b.far);
   const angles: number[] = [];
   for (let i = 0; i < circleSteps; i++) angles.push((i / circleSteps) * Math.PI * 2 - Math.PI);
-  for (const w of relevant) {
+  for (const { w } of relevant) {
     for (const [x, y] of [
       [w[0], w[1]],
       [w[2], w[3]],
@@ -261,7 +255,10 @@ export function visibilityPolygon(
     const dx = Math.cos(a);
     const dy = Math.sin(a);
     let t = radius;
-    for (const w of relevant) t = Math.min(t, rayHit(ox, oy, dx, dy, w));
+    for (const { w, far } of relevant) {
+      if (far > t) break;
+      t = Math.min(t, rayHit(ox, oy, dx, dy, w));
+    }
     out.push(ox + dx * t, oy + dy * t);
   }
   return out;

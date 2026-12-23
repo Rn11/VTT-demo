@@ -1,5 +1,6 @@
 import {
   AREA_AFFECTS,
+  AREA_AIRS,
   AREA_CELLS_MAX,
   AREA_CELLS_MIN,
   AREA_MAX_ROUNDS,
@@ -21,6 +22,7 @@ import {
   isWallShape,
   spellRoll,
   type AreaAffects,
+  type AreaAir,
   type AreaEffect,
   type AreaMotionKind,
   type AreaPreset,
@@ -64,6 +66,8 @@ interface Options {
   motionCells: number;
   /** Sichtsperre (Nebelwolke, Feuerwand). */
   obscures: boolean;
+  /** Wolke (zieht um Ecken) oder Wind (löst Wolken auf). */
+  air: AreaAir | 'none';
   /** Hitzeseite einer Wand. */
   heat: HeatSide | 'none';
 }
@@ -86,6 +90,7 @@ const DEFAULTS: Options = {
   motion: 'none',
   motionCells: 1,
   obscures: false,
+  air: 'none',
   heat: 'none',
 };
 
@@ -102,6 +107,8 @@ const optionsOf = (p: AreaPreset | null, slot?: number): Options =>
         motion: p.motion?.kind ?? 'none',
         motionCells: p.motion?.cells ?? DEFAULTS.motionCells,
         obscures: p.obscures ?? false,
+        air: p.air ?? 'none',
+        width: p.width ?? AREA_WIDTH_DEFAULT,
         heat: p.heat ? 'left' : 'none',
       }
     : DEFAULTS;
@@ -186,6 +193,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
         ? { heat: { side: o.heat, cells: preset?.heat ?? DEFAULT_HEAT_CELLS } }
         : {}),
       ...(!o.aura && o.obscures ? { obscures: true } : {}),
+      ...(!o.aura && o.air !== 'none' ? { air: o.air } : {}),
       affects: o.affects,
       effect: effectOf(c, it, preset, o.trigger, use?.slot),
       ...(!o.aura && o.motion !== 'none'
@@ -327,6 +335,20 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
             />
             {t('areaObscures')}
           </label>
+        )}
+        {!o.aura && (
+          <select
+            aria-label={`${t('areaAir')}: ${it.name}`}
+            title={t('areaAirHint')}
+            value={o.air}
+            onChange={(e) => set({ air: e.target.value as Options['air'] })}
+          >
+            {(['none', ...AREA_AIRS] as const).map((k) => (
+              <option key={k} value={k}>
+                {t(`areaAir_${k}` as TextKey)}
+              </option>
+            ))}
+          </select>
         )}
         {!o.aura && (
           <select

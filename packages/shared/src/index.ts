@@ -60,6 +60,7 @@ export * from './buffs';
 export * from './area-shapes';
 export * from './areas';
 export * from './obscure';
+export * from './area-spread';
 export * from './advantage';
 export * from './deathsave';
 export * from './damage';

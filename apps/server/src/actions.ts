@@ -1,6 +1,7 @@
 import { withHistory } from './history';
 import { settleDaylight } from './daylight';
 import { handleCrawl, type CrawlMessage } from './crawl';
+import { blowScene, sweepClouds } from './wind';
 import { checkFogSize, handleTravel, type TravelMessage } from './travel';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
@@ -186,6 +187,7 @@ import {
   auraSaveTerm,
   climbHits,
   moveHits,
+  travelHits,
   planArea,
   removeArea,
   stillHits,
@@ -1311,6 +1313,10 @@ function runAction(
         inCombat: adv.combat.active,
         rng: (sides) => randomInt(1, sides + 1),
         move: (moves) => runAction(db, rooms, conn, { type: 'token.moveMany', moves }),
+        hitAreas: (trip, paths) => {
+          for (const p of paths)
+            triggerAreas(db, rooms, conn, (c) => travelHits(c, { ...trip, ...p }));
+        },
         rollTable: (id) => runAction(db, rooms, conn, { type: 'table.roll', id, hidden: true }),
       },
       msg as TravelMessage,
@@ -2821,11 +2827,16 @@ function runAction(
         });
         if (msg.concentration) startConcentration(cc, msg.as, msg.label, sent.id, hidden);
         plan.place(sent.id);
+        sweepClouds(cc);
       } catch (err) {
         if (err instanceof DiceError)
           throw new ActionError('diceExpression', { ...err.params, reason: err.code });
         throw err;
       }
+      return;
+    }
+    case 'area.wind': {
+      blowScene(conditionCtxOf(ctx), msg.sceneId);
       return;
     }
     case 'area.remove': {
@@ -2839,6 +2850,7 @@ function runAction(
       const { activeSceneId } = adv;
       const spent = moveArea({ db, rooms, advId, viewer: conn.viewer, activeSceneId, econ }, msg);
       if (spent) commitCombat(spent);
+      sweepClouds(conditionCtxOf(ctx));
       return;
     }
     case 'reaction.cast': {
