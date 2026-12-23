@@ -909,7 +909,7 @@ normalen Einladungslink, gibt seinen Namen ein und klickt **Ich war schon dabei*
 
 1. Über deinem Tisch erscheint „… möchte zurück an den Tisch“ mit einer Nummer. Gibt es einen Platz mit diesem Namen, ist
    er schon gewählt; sonst wähle ihn aus.
-2. Bist du unsicher, wer fragt, lass dir die Nummer nennen; der Spieler sieht dieselbe. Ist der Platz gerade verbunden,
+2. Lass dir die Nummer nennen; der Spieler sieht dieselbe. So bekommt niemand sonst seinen Platz. Ist der Platz gerade verbunden,
    steht eine Warnung dabei.
 3. **Bestätigen**: Der Spieler sitzt mit Charakteren, Figuren und Rechten wieder am Tisch. Das alte Gerät behält seinen
    Zugang. **Ablehnen** verrät ihm nichts über den Platz.

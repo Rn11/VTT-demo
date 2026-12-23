@@ -90,6 +90,7 @@ export const de = {
   // Rückkehrer bei der Spielleitung
   returnAsks: '„{name}“ möchte zurück an den Tisch',
   returnNumber: 'Nr. {code}',
+  returnAskNumber: 'Lass dir vor dem Bestätigen die Nummer nennen.',
   returnSeat: 'Platz',
   returnSeatChoose: 'Platz wählen …',
   returnConfirm: 'Bestätigen',

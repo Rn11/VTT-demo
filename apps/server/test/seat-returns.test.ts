@@ -143,6 +143,13 @@ describe('Zurück an den Tisch', () => {
     expect(device.cookies.has(`vtt_p_${adv.id}`)).toBe(false);
   });
 
+  it('bremst, wer die SL immer wieder anklingelt', async () => {
+    const { url } = await setup();
+    const device = new Agent(srv.base);
+    for (let i = 0; i < 10; i++) expect((await device.post(url, { name: 'x' })).status).toBe(200);
+    expect((await device.post(url, { name: 'x' })).status).toBe(429);
+  });
+
   it('lässt sich zurückziehen und verfällt mit einem neuen Einladungslink', async () => {
     const { gm, g, adv, ask, url } = await setup();
     const first = await ask();

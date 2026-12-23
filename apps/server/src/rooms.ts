@@ -299,8 +299,8 @@ export class Rooms {
     this.send(conn, { type: 'snapshot', state });
     if (isLead(conn.viewer))
       this.send(conn, { type: 'safety.card', card: data.adventure.safetyCard });
-    const returns = isOwner(conn.viewer) ? this.returns.list(conn.adventureId) : [];
-    if (returns.length > 0) this.send(conn, { type: 'returns', state: returns });
+    if (isOwner(conn.viewer))
+      this.send(conn, { type: 'returns', state: this.returns.list(conn.adventureId) });
     // Bühne ist flüchtig (nicht im Zustand); Client leert sie beim Snapshot.
     const stage = stageFor(
       conn.viewer,

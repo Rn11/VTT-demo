@@ -19,6 +19,7 @@ export function JoinPage({ token }: { token: string }) {
   const [name, setName] = useState('');
   const [spectator, setSpectator] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [returnCode, setReturnCode] = useState<string | null>(null);
   const url = `/api/join/${encodeURIComponent(token)}`;
 
@@ -35,6 +36,8 @@ export function JoinPage({ token }: { token: string }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     setError(null);
     const { submitter } = e.nativeEvent as SubmitEvent;
     try {
@@ -49,6 +52,8 @@ export function JoinPage({ token }: { token: string }) {
       navigate(`/a/${r.adventureId}`, true);
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -106,11 +111,11 @@ export function JoinPage({ token }: { token: string }) {
             {error}
           </p>
         )}
-        <button type="submit">
+        <button type="submit" disabled={busy}>
           {invite.playerName && name === invite.playerName ? t('rejoin', { name }) : t('join')}
         </button>
         <p className="muted small">{t('joinReturnHint')}</p>
-        <button type="submit" name="return" className="secondary">
+        <button type="submit" name="return" className="secondary" disabled={busy}>
           {t('joinReturn')}
         </button>
       </form>

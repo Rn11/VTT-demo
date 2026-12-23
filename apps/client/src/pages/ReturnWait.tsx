@@ -20,6 +20,9 @@ export function ReturnWait({
 }) {
   const end = useRef(onEnd);
   end.current = onEnd;
+  // Der gedrückte Knopf ist weg: Fokus auf den Text, damit Vorleseprogramme ihn melden.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.focus(), []);
 
   useEffect(() => {
     let gone = false;
@@ -51,7 +54,7 @@ export function ReturnWait({
   };
 
   return (
-    <div className="stack" role="status" data-testid="return-waiting">
+    <div ref={box} tabIndex={-1} className="stack" data-testid="return-waiting">
       <p>{t('returnWaiting')}</p>
       <p>
         <strong>{t('returnCode', { code })}</strong>

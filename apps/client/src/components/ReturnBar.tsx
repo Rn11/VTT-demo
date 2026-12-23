@@ -32,11 +32,13 @@ function ReturnRow({ request }: { request: SeatReturn }) {
   };
 
   return (
-    <div className="safety-bar return-bar" role="alert" data-testid="return-request">
-      <strong>
-        <bdi>{t('returnAsks', { name: request.name })}</bdi>
-      </strong>
-      <span className="badge">{t('returnNumber', { code: request.code })}</span>
+    <div className="safety-bar return-bar" data-testid="return-request">
+      <span role="alert">
+        <strong>
+          <bdi>{t('returnAsks', { name: request.name })}</bdi>
+        </strong>{' '}
+        <span className="badge">{t('returnNumber', { code: request.code })}</span>
+      </span>
       <select
         aria-label={`${t('returnSeat')}: ${request.name}`}
         value={seat}
@@ -65,8 +67,13 @@ function ReturnRow({ request }: { request: SeatReturn }) {
       >
         {t('returnDecline')}
       </button>
+      <p className="small">{t('returnAskNumber')}</p>
       {seat && online.includes(seat) && <p className="small">⚠ {t('returnOnline')}</p>}
-      {error && <p className="error-text">{error}</p>}
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -594,8 +594,6 @@ export const useGame = create<GameState>((set, get) => ({
           shops: s.shops ?? [],
           quests: s.quests ?? [],
           boundaries: s.boundaries ?? [],
-          // Kommt bei offenen Anfragen gleich nach dem Gesamtzustand.
-          seatReturns: [],
           sheetTemplates: s.sheetTemplates ?? [],
           plan: s.plan ?? [],
           schedule: s.schedule ?? null,

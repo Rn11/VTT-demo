@@ -85,6 +85,7 @@ export const en: Dict = {
 
   returnAsks: '“{name}” wants to return to the table',
   returnNumber: 'No. {code}',
+  returnAskNumber: 'Ask for the number before you confirm.',
   returnSeat: 'Seat',
   returnSeatChoose: 'Choose a seat …',
   returnConfirm: 'Confirm',

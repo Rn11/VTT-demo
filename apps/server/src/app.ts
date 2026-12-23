@@ -231,6 +231,8 @@ export async function buildApp(config: Config) {
     loginIp: new RateLimiter(30, 15 * 60_000),
     loginName: new RateLimiter(100, 60 * 60_000),
     join: new RateLimiter(30, 60_000),
+    /** Jede Anfrage klingelt bei der SL. */
+    returnAsk: new RateLimiter(10, 10 * 60_000),
     /** Nachfragen „schon bestätigt?“ alle paar Sekunden, je Haushalt auch mehrere Geräte. */
     returnCheck: new RateLimiter(240, 60_000),
     upload: new RateLimiter(60, 60_000),
@@ -541,6 +543,7 @@ export async function buildApp(config: Config) {
   app.post('/api/join/:token/return', async (req, reply) => {
     const adv = byInvite(req, parse(inviteParam, req.params).token);
     const { name } = parse(z.object({ name: nameSchema }), req.body);
+    enforce(limits.returnAsk, clientKey(req));
     const cookieName = returnCookie(adv.id);
     const asked = rooms.returns.ask(adv.id, name, clientKey(req), req.cookies[cookieName]);
     rooms.sendReturns(adv.id);
