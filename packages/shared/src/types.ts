@@ -634,6 +634,15 @@ export interface CoGm {
   expiresAt: number | null;
 }
 
+/** Anfrage „Zurück an den Tisch“ (nur für den Besitzer des Abenteuers). */
+export interface SeatReturn {
+  id: string;
+  /** Eingegebener Name, ungeprüft. */
+  name: string;
+  /** Kurze Nummer, die auch beim Anfragenden steht: So lassen sich Anfragen am Tisch abgleichen. */
+  code: string;
+}
+
 export interface Me {
   role: Role;
   /** Eigene Spieler-ID; bei Zuschauern `GROUP_EYES` (sehen durch alle Spielerfiguren, besitzen nichts). */
@@ -783,6 +792,8 @@ export type ServerMessage =
   | { type: 'safety.card'; card: SafetyCard | null }
   /** Quittung an den Spieler, der die X-Karte gezeigt hat. */
   | { type: 'safety.sent' }
+  /** Anfragen „Zurück an den Tisch“, nur an den Besitzer (auch in seiner Spieleransicht). */
+  | { type: 'returns'; state: SeatReturn[] }
   | { type: 'schedule'; state: Session | null }
   | { type: 'schedule.poll'; state: SessionPoll | null }
   /** Eigene Makroleiste, nur an die Person selbst (alle ihre Fenster). */

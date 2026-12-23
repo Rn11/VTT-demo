@@ -75,6 +75,23 @@ export const en: Dict = {
   yourName: 'Your name',
   join: 'Join',
   rejoin: 'Continue as {name}',
+  joinReturn: 'I was here before',
+  joinReturnHint:
+    'New device or cleared browser data? “I was here before” asks the game master for your old seat.',
+  returnWaiting: 'Request sent. As soon as the game master confirms, you continue automatically.',
+  returnCode: 'Your number: {code}. The game master sees the same one.',
+  returnNone:
+    'The request was not confirmed. Ask your game master and try again, or join as a new player.',
+
+  returnAsks: '“{name}” wants to return to the table',
+  returnNumber: 'No. {code}',
+  returnAskNumber: 'Ask for the number before you confirm.',
+  returnSeat: 'Seat',
+  returnSeatChoose: 'Choose a seat …',
+  returnConfirm: 'Confirm',
+  returnDecline: 'Decline',
+  returnOnline: 'This seat is connected right now. Better check first.',
+  returnMore: 'and {n} more',
   inviteInvalid:
     'This invite link is invalid or has been renewed. Ask the game master for the current link.',
 

@@ -208,7 +208,8 @@ Musik und Geräusche startet allein die SL. Du siehst dort, ob gerade Musik oder
 ## Wiederbeitritt
 
 - **Gleicher Browser**: Der Browser merkt sich dich. Öffnest du den Einladungslink erneut, steht dort **Weiter als „Name“**. Du kannst den Namen vorher ändern.
-- **Anderes Gerät oder Browserdaten gelöscht**: Bitte die SL um einen **persönlichen Link**. Er funktioniert nur einmal. Nach dem Öffnen bist du direkt wieder drin, mit deinen Charakteren und Figuren.
+- **Anderes Gerät oder Browserdaten gelöscht**: Öffne den Einladungslink, gib deinen Namen ein und klicke **Ich war schon dabei**. Sobald die SL bestätigt, geht es von selbst weiter, mit deinen Charakteren und Figuren. Fragt die SL nach, nenne ihr die angezeigte Nummer.
+- **SL gerade nicht am Tisch**: Bitte sie um einen **persönlichen Link**. Er funktioniert nur einmal. Nach dem Öffnen bist du direkt wieder drin, mit deinen Charakteren und Figuren.
 - **Verbindung weg**: Es erscheint „Verbindung unterbrochen – versuche es erneut …“. Der Spieltisch verbindet sich selbst wieder.
 - Hat die SL den Einladungslink erneuert, bleibst du als bereits beigetretener Spieler dabei.
 

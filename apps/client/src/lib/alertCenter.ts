@@ -30,8 +30,8 @@ const ignoreRefusal = (e: unknown) => console.warn('Browser-Meldung nicht mögli
 
 function announce(fresh: readonly Alert[], path: string): void {
   if (fresh.length === 0) return;
-  // Die X-Karte hat ihre eigene Leiste (SafetyBar).
-  const toasts = fresh.filter((a) => a.kind !== 'safety');
+  // X-Karte und Rückkehrer haben eigene Leisten (SafetyBar, ReturnBar).
+  const toasts = fresh.filter((a) => a.kind !== 'safety' && a.kind !== 'return');
   useAlertToasts.setState((s) => ({ items: [...s.items, ...toasts].slice(-MAX_TOASTS) }));
   signal(fresh);
   if (!document.hidden) return;

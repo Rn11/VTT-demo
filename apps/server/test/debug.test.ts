@@ -56,6 +56,7 @@ describe('maskSecrets', () => {
     expect(maskSecrets('/api/join/abc123')).toBe('/api/join/***');
     expect(maskSecrets('/join/abc?x=1')).toBe('/join/***?x=1');
     expect(maskSecrets('/api/rejoin/abc')).toBe('/api/rejoin/***');
+    expect(maskSecrets('/api/join/abc/return/check')).toBe('/api/join/***/return/check');
     expect(maskSecrets('/cogm/abc')).toBe('/cogm/***');
     expect(maskSecrets('/api/me')).toBe('/api/me');
   });

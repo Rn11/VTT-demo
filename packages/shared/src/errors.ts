@@ -695,6 +695,14 @@ const TEXTS = {
     'Dieser persönliche Link ist ungültig oder wurde schon benutzt.',
     'This personal link is invalid or has already been used.',
   ],
+  tooManyReturns: [
+    'Gerade warten zu viele Anfragen. Bitte versuch es in ein paar Minuten noch einmal.',
+    'Too many requests are waiting right now. Please try again in a few minutes.',
+  ],
+  returnGone: [
+    'Diese Anfrage gibt es nicht mehr (zurückgezogen oder abgelaufen).',
+    'This request no longer exists (withdrawn or expired).',
+  ],
   noFile: ['Keine Datei empfangen.', 'No file received.'],
   fileTooLarge: ['Die Datei ist zu groß.', 'The file is too large.'],
   fileTooLargeMax: [
