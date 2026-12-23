@@ -1,5 +1,6 @@
 import { withHistory } from './history';
 import { settleDaylight } from './daylight';
+import { checkFogSize, handleTravel, type TravelMessage } from './travel';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
 import {
@@ -48,6 +49,12 @@ import {
   EMPTY_FOG,
   FOG_MAX_SHAPES,
   fullRect,
+  regridTerrain,
+  withFogCells,
+  cellSpec,
+  cellCenter,
+  cellsOfPairs,
+  type CellGrid,
   type Fog,
   type ClientMessage,
   type Message,
@@ -721,10 +728,19 @@ export function trimMessages(db: Db, adventureId: string, keep = MESSAGES_KEEP):
   return Number(r.changes);
 }
 
-function nextFog(fog: Fog, msg: Extract<ClientMessage, { type: 'fog.update' }>): Fog {
+function nextFog(
+  fog: Fog,
+  msg: Extract<ClientMessage, { type: 'fog.update' }>,
+  grid: CellGrid,
+): Fog {
   let shapes = fog.shapes;
   if (msg.reset) shapes = msg.reset === 'reveal' ? [fullRect('reveal')] : [];
   if (msg.undo) shapes = shapes.slice(0, -1);
+  if (msg.cells) {
+    const spec = cellSpec(grid);
+    const centers = cellsOfPairs(msg.cells.at).map((c) => cellCenter(c, spec));
+    shapes = checkFogSize(withFogCells(shapes, msg.cells.op, spec, centers));
+  }
   if (msg.add) {
     if (shapes.length >= FOG_MAX_SHAPES) throw new ActionError('tooManyFogShapes');
     const { op, points, brush } = msg.add;
@@ -1226,6 +1242,20 @@ function runAction(
     return;
   }
 
+  if (msg.type.startsWith('travel.')) {
+    handleTravel(
+      {
+        ...conditionCtxOf(ctx),
+        inCombat: adv.combat.active,
+        rng: (sides) => randomInt(1, sides + 1),
+        move: (moves) => runAction(db, rooms, conn, { type: 'token.moveMany', moves }),
+        rollTable: (id) => runAction(db, rooms, conn, { type: 'table.roll', id, hidden: true }),
+      },
+      msg as TravelMessage,
+    );
+    return;
+  }
+
   if (msg.type.startsWith('calendar.')) {
     handleCalendar(conditionCtxOf(ctx), msg as CalendarMessage);
     return;
@@ -1401,7 +1431,12 @@ function runAction(
           fields.map_height = a.height ?? 1400;
         }
       }
+      const old = scene(msg.id);
       update(db, 'scenes', msg.id, fields);
+      if (old.travel) {
+        const travel = regridTerrain(old.travel, cellSpec(old), cellSpec(scene(msg.id)));
+        if (travel !== old.travel) update(db, 'scenes', msg.id, { travel: JSON.stringify(travel) });
+      }
       if (msg.daylight) settleDaylight(db, advId);
       rooms.broadcastEntity(advId, 'scene', scene(msg.id));
       return;
@@ -1446,7 +1481,7 @@ function runAction(
     }
     case 'fog.update': {
       const s = scene(msg.sceneId);
-      const fog = nextFog(s.fog ?? EMPTY_FOG, msg);
+      const fog = nextFog(s.fog ?? EMPTY_FOG, msg, s);
       db.prepare('UPDATE scenes SET fog = ? WHERE id = ?').run(JSON.stringify(fog), s.id);
       // Figuren können unter dem Nebel verschwinden oder auftauchen (broadcastEntity zieht nach).
       rooms.broadcastEntity(advId, 'scene', { ...s, fog });

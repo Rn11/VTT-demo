@@ -1,9 +1,12 @@
+import { cellCorners, pointInCell, sameSpec, type CellSpec } from './cells';
 import type { Fog, FogShape } from './types';
 
 /** Größte Anzahl gespeicherter Nebelbereiche je Szene. */
 export const FOG_MAX_SHAPES = 500;
 /** Größte Eckenzahl eines Nebelbereichs. */
 export const FOG_MAX_POINTS = 200;
+/** Größte Anzahl einzelner Felder in einem Nebelbereich. */
+export const FOG_MAX_CELLS = 5000;
 /** Deckt jede Karte vollständig ab. */
 export const FOG_ALL = 100_000;
 /** Grenzen für den Pinselradius (Kartenpixel). */
@@ -66,13 +69,76 @@ export function pointInStroke(points: readonly number[], radius: number, x: numb
   return false;
 }
 
-/** Gerade Koordinatenzahl; Polygon ab drei Ecken, Pinsel ab einem Punkt. */
-export function validFogShape(s: Pick<FogShape, 'points' | 'brush'>): boolean {
-  return s.points.length % 2 === 0 && s.points.length >= (s.brush ? 2 : 6);
+/** Gerade Koordinatenzahl; Polygon ab drei Ecken, Pinsel und Felder ab einem Punkt. */
+export function validFogShape(s: Pick<FogShape, 'points' | 'brush' | 'cell'>): boolean {
+  const n = s.points.length;
+  const max = (s.cell ? FOG_MAX_CELLS : FOG_MAX_POINTS) * 2;
+  return n % 2 === 0 && n >= (s.brush || s.cell ? 2 : 6) && n <= max;
+}
+
+type Point = { x: number; y: number };
+
+const centersOf = (s: Pick<FogShape, 'points'>): Point[] =>
+  Array.from({ length: s.points.length / 2 }, (_, i) => ({
+    x: s.points[2 * i]!,
+    y: s.points[2 * i + 1]!,
+  }));
+
+/** Umrisse der einzelnen Felder eines Nebelbereichs. */
+export const fogCellPolygons = (s: FogShape): number[][] =>
+  s.cell ? centersOf(s).map((c) => cellCorners(c, s.cell!)) : [];
+
+/** Umkreis eines Punkts, den die Form dort höchstens abdeckt (Pinselradius, Feldgröße). */
+export const fogShapeReach = (s: FogShape): number => s.brush ?? s.cell?.size ?? 0;
+
+/** So viele Feld-Bereiche am Ende der Liste bleiben einzeln (je ein Schritt zurück). */
+const CELL_STEPS_KEPT = 25;
+
+/** Feld-Bereiche desselben Rasters zusammenfassen: je Feld gilt nur noch der letzte Stand. */
+function mergeCells(run: readonly FogShape[], cell: CellSpec): FogShape[] {
+  const state = new Map<string, { p: Point; op: FogShape['op'] }>();
+  for (const s of run) for (const p of centersOf(s)) state.set(`${p.x},${p.y}`, { p, op: s.op });
+  return (['reveal', 'hide'] as const).flatMap((op) => {
+    const points = [...state.values()].flatMap((x) => (x.op === op ? [x.p.x, x.p.y] : []));
+    const size = FOG_MAX_CELLS * 2;
+    return Array.from({ length: Math.ceil(points.length / size) }, (_, i) => ({
+      op,
+      points: points.slice(i * size, (i + 1) * size),
+      cell,
+    }));
+  });
+}
+
+/**
+ * Felder auf- oder zudecken: ein neuer Bereich je Strich oder Reise, damit sich jeder einzeln
+ * zurücknehmen lässt. Ältere am Ende der Liste werden zusammengefasst, sonst liefe sie voll.
+ */
+export function withFogCells(
+  shapes: readonly FogShape[],
+  op: FogShape['op'],
+  cell: CellSpec,
+  centers: readonly Point[],
+): FogShape[] {
+  const fresh = mergeCells([{ op, points: centers.flatMap((p) => [p.x, p.y]), cell }], cell);
+  let split = shapes.length;
+  while (split > 0 && shapes[split - 1]!.cell && sameSpec(shapes[split - 1]!.cell!, cell)) split--;
+  const run = shapes.slice(split);
+  if (run.length < 2 * CELL_STEPS_KEPT) return [...shapes, ...fresh];
+  return [
+    ...shapes.slice(0, split),
+    ...mergeCells(run.slice(0, -CELL_STEPS_KEPT), cell),
+    ...run.slice(-CELL_STEPS_KEPT),
+    ...fresh,
+  ];
 }
 
 /** Liegt der Punkt in einem Nebelbereich (Polygon oder Pinselstrich)? */
 export function pointInFogShape(s: FogShape, x: number, y: number): boolean {
+  if (s.cell) {
+    for (let i = 0; i + 1 < s.points.length; i += 2)
+      if (pointInCell({ x: s.points[i]!, y: s.points[i + 1]! }, s.cell, x, y)) return true;
+    return false;
+  }
   return s.brush ? pointInStroke(s.points, s.brush, x, y) : pointInPolygon(s.points, x, y);
 }
 
