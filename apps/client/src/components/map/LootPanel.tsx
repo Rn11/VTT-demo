@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  DEFAULT_TRAP,
   LOOT_ICONS,
   LOOT_ITEMS_MAX,
   LOOT_NOTE_MAX,
@@ -10,6 +11,7 @@ import {
   PARTY_QTY_MAX,
   PARTY_TARGET,
   lootIsEmpty,
+  parseDice,
   partyMembers,
   revealGoods,
   type LootIcon,
@@ -28,6 +30,7 @@ import { confirmDelete } from '../ui';
 import { Icon } from '../Icon';
 import { RollButtons } from '../RollButtons';
 import { DcField } from './DcField';
+import { TrapFields } from './TrapFields';
 import { useOwnToken, usePercent, wayLabel } from './DoorPanel';
 import { GmUnidentified } from '../Unidentified';
 import { maskDraft } from '../../lib/unidentified';
@@ -51,6 +54,16 @@ const NOTE_KEY: Record<LootState, TextKey> = {
 };
 
 const close = () => useGame.getState().openLoot(null);
+/** Lässt sich der Ausdruck würfeln? Der Server lehnte die Beute sonst nach dem Schließen ab. */
+function isDice(expression: string): boolean {
+  try {
+    parseDice(expression);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const clamp = (raw: string, min: number, max: number) =>
   Math.min(max, Math.max(min, Math.trunc(Number(raw) || 0)));
 
@@ -106,9 +119,29 @@ function LockedLoot({ sceneId, pile }: { sceneId: string; pile: LootPile }) {
   const spectator = useSpectator();
   const tokenId = useOwnToken(sceneId);
   const percent = usePercent(tokenId, 'force');
+  const disarmPercent = usePercent(tokenId, 'disarm');
   return (
     <>
       <p className="flyout-note">{t('lootLocked')}</p>
+      {pile.trapped && (
+        <p className="flyout-note" role="status" data-testid="loot-trapped">
+          {t('lootTrapped')}
+        </p>
+      )}
+      {!spectator && pile.disarm && tokenId && (
+        <RollButtons
+          label={t('deedDisarm')}
+          plain={disarmPercent}
+          testId="loot-disarm"
+          onRoll={(advantage) =>
+            send({
+              type: 'trap.disarm',
+              ...{ sceneId, id: pile.id, tokenId },
+              ...(advantage ? { advantage } : {}),
+            })
+          }
+        />
+      )}
       {!spectator &&
         pile.ways?.map((way) => (
           <RollButtons
@@ -128,7 +161,9 @@ function LockedLoot({ sceneId, pile }: { sceneId: string; pile: LootPile }) {
             }
           />
         ))}
-      {!spectator && !!pile.ways?.length && <p className="flyout-note">{t('doorTryNote')}</p>}
+      {!spectator && (!!pile.ways?.length || pile.disarm) && (
+        <p className="flyout-note">{t('doorTryNote')}</p>
+      )}
     </>
   );
 }
@@ -256,6 +291,40 @@ function LiveEditor({ sceneId, pile }: { sceneId: string; pile: LootPile }) {
   );
 }
 
+/** Eingebaute Falle der verschlossenen Beute. */
+function LootTrap({ draft, set }: { draft: LootInput; set: (patch: Partial<LootInput>) => void }) {
+  const { trap } = draft;
+  return (
+    <>
+      <label className="flyout-check" title={t('lootTrapHint')}>
+        <input
+          type="checkbox"
+          data-testid="loot-trap"
+          checked={!!trap}
+          onChange={(e) =>
+            set({ trap: e.target.checked ? DEFAULT_TRAP : undefined, found: undefined })
+          }
+        />
+        {t('lootTrap')}
+      </label>
+      {trap && (
+        <>
+          <p className="flyout-note">{t('lootTrapHint')}</p>
+          <TrapFields chest trap={trap} onChange={(next) => set({ trap: next })} />
+          <label className="flyout-check">
+            <input
+              type="checkbox"
+              checked={draft.found ?? false}
+              onChange={(e) => set({ found: e.target.checked })}
+            />
+            {t('lootTrapFound')}
+          </label>
+        </>
+      )}
+    </>
+  );
+}
+
 type Row = LootInput['items'][number] & { key: number };
 
 interface EditorProps {
@@ -289,6 +358,7 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
   };
   const patchRow = (key: number, patch: Partial<Row>) =>
     setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const badDamage = !!draft.trap?.damage && !isDice(draft.trap.damage);
   const save = () => {
     // Stelle vom aktuellen Stand (SL kann die Beute bei offenem Feld verschoben haben).
     const now = pile.id
@@ -429,10 +499,16 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
             value={draft.forceDc ?? null}
             onCommit={(v) => set({ forceDc: v ?? undefined })}
           />
+          <LootTrap draft={draft} set={set} />
         </>
       )}
+      {badDamage && (
+        <p className="flyout-note" role="alert">
+          {t('lootTrapDamageBad')}
+        </p>
+      )}
       <div className="row">
-        <button type="button" className="primary" disabled={stale} onClick={save}>
+        <button type="button" className="primary" disabled={stale || badDamage} onClick={save}>
           {t('save')}
         </button>
         {pile.id && (

@@ -43,7 +43,7 @@ import { ActionError, type NewMessage } from './actions';
 import { expireInitiative, lapseOffers, offerReroll } from './reroll';
 import { combatantSheet, setEconomy, spendFor } from './economy';
 import { standardAction } from './standard';
-import { maneuver, releaseAll } from './maneuver';
+import { maneuver, releaseAll, type Push } from './maneuver';
 import { sweepClouds } from './wind';
 import { ageAreas, driftAreas, endCombatAreas } from './areas';
 import { endConcentration, endConcentrationFor, endReadied, focusTurn } from './concentration';
@@ -63,6 +63,8 @@ export interface CombatCtx {
   post: (m: NewMessage, asGm?: boolean) => Message | undefined;
   /** Zugende: Zauberflächen auslösen; liefert den Kampfstand danach. */
   endTurnAreas: (combat: Combat) => Combat;
+  /** Figur weggestoßen: Fallen, Gruben und Kanten am neuen Platz (liest den gespeicherten Kampf). */
+  pushed: (push: Push) => void;
   /** Fällige Verstärkung setzen; liefert den Kampfstand danach. */
   reinforce: (combat: Combat, round: number) => Combat;
 }
@@ -711,7 +713,12 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
           what: 'combatant',
         });
       if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
-      save(ctx, maneuver(ctx, combat, cur, msg));
+      const pushes: Push[] = [];
+      save(
+        ctx,
+        maneuver(ctx, combat, cur, msg, (p) => pushes.push(p)),
+      );
+      pushes.forEach(ctx.pushed);
       return;
     }
     case 'combat.economy': {

@@ -557,6 +557,7 @@ export const en: Dict = {
   logArea: '{name}: {token}',
   logWind: 'Wind disperses {name}.',
   logTrap: 'Trap triggered: {name} ({token})',
+  logPlate: 'Pressure plate triggered: {name} ({token})',
   logPit: 'The floor gives way: {name} ({token})',
   logFall: '{token} falls into the depths ({height})',
   logFeatherFall: '{token} floats gently to the ground ({height}, Feather Fall)',
@@ -1735,6 +1736,12 @@ export const en: Dict = {
   lootStale: 'Contents have changed.',
   lootReload: 'Reload',
   lootLocked: 'Still locked.',
+  lootTrapped: 'There is a trap built in.',
+  lootTrap: 'Built-in trap',
+  lootTrapHint:
+    'Hits whoever picks the lock, breaks it open or fails to disarm it. Nothing happens when you open it.',
+  lootTrapDamageBad: 'The trap damage is not a dice expression, e.g. 2d10.',
+  lootTrapFound: 'Players know about the trap',
   lootDcHint:
     'Applies while the loot is locked. Empty = only you open it. Percentile rolls use the value on the sheet.',
   lootEmpty: 'Empty.',
@@ -1873,6 +1880,14 @@ export const en: Dict = {
   regionDifficult: 'Difficult terrain',
   regionTrap: 'Trap',
   regionTeleport: 'Teleport/stairs/exit',
+  regionPlate: 'Pressure plate',
+  regionPlateOnce: 'Only once, then it rests',
+  regionPlateHint:
+    'Switches like a lever as soon as a token enters or crosses it. Flying tokens trigger nothing.',
+  regionLedge: 'Raised area (wall, balcony, roof)',
+  regionLedgeTop: 'Height',
+  regionLedgeHint:
+    'Anyone standing on it at this height falls when leaving the area, even when shoved. To get down safely, lower the token’s height first. Tokens on the ground pass underneath.',
   regionSound: 'Sound zone',
   regionName: 'Name',
   regionEffect: 'Effect',
@@ -1909,7 +1924,7 @@ export const en: Dict = {
     'When a party token enters the area, all player tokens in this scene come along. In combat each one goes on its own.',
   regionFall: 'Tokens fall in',
   regionFallHint:
-    'Anyone who stops here without flying lands on the floor below: 1d6 damage per 3 m (10 ft), then prone. Only while the opening is visible to players.',
+    'Anyone who stops here without flying lands on the floor below or, if there is none, at the bottom: 1d6 damage per 3 m (10 ft), then prone. Only while the opening is visible to players.',
   regionFallHeight: 'Fall height',
   regionPit: 'Hidden pit trap',
   regionPitHint:
@@ -1921,7 +1936,8 @@ export const en: Dict = {
     'Once the trap is found, players next to it can disarm it. A failure triggers it. Empty = not possible.',
   regionOpening: 'Opening in the floor',
   regionOpeningHint: 'Looks down on: {name}. Players only see what is revealed and lit there.',
-  regionOpeningNone: 'There is no floor below yet (Scene › Floors).',
+  regionOpeningNone:
+    'There is no floor below yet (Scene › Floors): anyone falling in lands at the bottom of the pit.',
   wallUndo: 'Remove last wall',
   wallClear: 'Clear all walls and doors',
   wallClearTarget: 'all walls and doors in this scene',

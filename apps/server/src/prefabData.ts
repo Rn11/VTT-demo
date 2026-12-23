@@ -11,7 +11,6 @@ import {
   SCENE_LIGHTS_MAX,
   REGIONS_MAX,
   TOKEN_GROUP_MAX,
-  lootSchema,
   pinSchema,
   prefabPropSchema,
   prefabLightSchema,
@@ -22,6 +21,7 @@ import {
   exportCharacter,
   exportDoor,
   exportDrawing,
+  exportLoot,
   exportRegion,
   exportToken,
   exportWall,
@@ -63,7 +63,7 @@ export const prefabDataSchema = z.object({
     .default([]),
   /** `handoutId` gilt nur im eigenen Abenteuer. */
   pins: z.array(pinSchema).max(PINS_MAX).default([]),
-  loot: z.array(lootSchema).max(LOOT_MAX).default([]),
+  loot: z.array(exportLoot).max(LOOT_MAX).default([]),
 });
 export type PrefabData = z.infer<typeof prefabDataSchema>;
 

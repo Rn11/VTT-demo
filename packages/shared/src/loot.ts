@@ -8,6 +8,7 @@ import {
   partyItemSchema,
   type PartyItem,
 } from './party';
+import { regionTrapSchema, type RegionTrap } from './regions';
 import { sheetCount } from './rewards';
 import { itemStats, statsField } from './sheet-item';
 import { publicGoods } from './unidentified';
@@ -46,8 +47,15 @@ export interface LootPile {
   /** SG, um Verschlossenes zu knacken bzw. aufzubrechen (nur SL; fehlt = geht nicht). */
   pickDc?: number;
   forceDc?: number;
+  /** Eingebaute Falle (nur SL): trifft, wer die verschlossene Beute knackt oder aufbricht. */
+  trap?: RegionTrap;
+  /** Die Falle ist entdeckt; Spieler bekommen stattdessen `trapped`. */
+  found?: boolean;
   /** Nur für Spieler: was sie an der verschlossenen Beute versuchen können. */
   ways?: DoorWay[];
+  /** Nur für Spieler: entdeckte, noch scharfe Falle; `disarm` = sie lässt sich entschärfen. */
+  trapped?: true;
+  disarm?: true;
 }
 
 const COORD_MAX = 100_000;
@@ -68,6 +76,8 @@ export const lootSchema = z.object({
   rev: z.number().int().min(0).optional(),
   pickDc: doorDcSchema.optional(),
   forceDc: doorDcSchema.optional(),
+  trap: regionTrapSchema.optional(),
+  found: z.boolean().optional(),
 });
 export type LootInput = z.infer<typeof lootSchema>;
 
@@ -155,14 +165,27 @@ export function lootWays(p: LootPile): DoorWay[] {
   ];
 }
 
-/** Beute für Spieler: verborgene fehlt, verschlossene kommt ohne Inhalt, der SG nie. */
+/** Verschlossen mit scharfer Falle darin? */
+export const hasArmedTrap = (p: LootPile): boolean => p.state === 'closed' && !!p.trap?.armed;
+
+/** Entdeckte, noch scharfe Falle, für die die SL das Entschärfen erlaubt. */
+export const canDisarmLoot = (p: LootPile): boolean =>
+  hasArmedTrap(p) && !!p.found && p.trap?.disarmDc !== undefined;
+
+/** Beute für Spieler: verborgene fehlt, verschlossene kommt ohne Inhalt, SG und Falle nie. */
 export function playerLoot(piles: readonly LootPile[]): LootPile[] {
   return piles
     .filter((p) => p.state !== 'hidden')
     .map((pile) => {
-      const { pickDc: _pick, forceDc: _force, ways: _ways, ...p } = pile;
+      const { pickDc: _pick, forceDc: _force, ways: _ways, trap: _trap, ...open } = pile;
+      const { found: _found, trapped: _trapped, disarm: _disarm, ...p } = open;
       if (p.state !== 'closed') return { ...p, items: p.items.map(publicGoods) };
       const ways = lootWays(pile);
-      return { ...p, coins: 0, items: [], rev: 0, ...(ways.length ? { ways } : {}) };
+      return {
+        ...{ ...p, coins: 0, items: [], rev: 0 },
+        ...(ways.length ? { ways } : {}),
+        ...(hasArmedTrap(pile) && pile.found ? { trapped: true as const } : {}),
+        ...(canDisarmLoot(pile) ? { disarm: true as const } : {}),
+      };
     });
 }
