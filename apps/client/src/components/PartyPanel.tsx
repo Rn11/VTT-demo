@@ -311,12 +311,16 @@ function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
   const target = movers.some((c) => c.id === to) ? to : (movers[0]?.id ?? '');
   const setQty = (qty: number) =>
     qty >= 1 && send({ type: 'party.item.save', item: { ...it, qty } });
+  // „unerkannt“ steht schon an den Knöpfen darunter; Zuschauer haben keine.
+  const stats = statsText(
+    spectator || !it.stats ? it : { stats: { ...it.stats, secret: undefined } },
+  );
   return (
     <li className="party-item" data-testid="party-item">
       <div className="row">
         <span className="grow">
           <strong>{it.name}</strong>
-          {statsText(it) && <span className="muted small"> {statsText(it)}</span>}
+          {stats && <span className="muted small"> {stats}</span>}
           {it.note && <span className="muted small"> – {it.note}</span>}
         </span>
         {!spectator && (

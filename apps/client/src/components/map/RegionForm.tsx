@@ -16,7 +16,7 @@ import {
   type RegionPit,
   type Scene,
 } from '@vtt/shared';
-import { REGION_KEY, targetLabel, togglePlateTarget } from '../../lib/levers';
+import { REGION_KEY, targetLabel, togglePlateTarget, useSlimLinking } from '../../lib/levers';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { floorLabel } from '../../lib/floors';
@@ -35,6 +35,7 @@ export function RegionForm({ scene }: { scene: Scene }) {
   const regions = scene.regions;
   const selectedId = useGame((s) => s.selectedRegionId);
   const select = useGame((s) => s.selectRegion);
+  const slim = useSlimLinking();
   const count = useRef(regions.length);
   // Neu gezeichnete Region gleich zum Bearbeiten auswählen.
   useEffect(() => {
@@ -47,25 +48,28 @@ export function RegionForm({ scene }: { scene: Scene }) {
   if (regions.length === 0) return <p className="flyout-note">{t('regionNone')}</p>;
   return (
     <div className="region-form">
-      <select
-        aria-label={t('regionPick')}
-        data-testid="region-pick"
-        value={region?.id ?? ''}
-        onChange={(e) => select(e.target.value || null)}
-      >
-        <option value="">{t('regionPick')}</option>
-        {regions.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name || '–'} · {t(REGION_KEY[r.effect])}
-          </option>
-        ))}
-      </select>
+      {!slim && (
+        <select
+          aria-label={t('regionPick')}
+          data-testid="region-pick"
+          value={region?.id ?? ''}
+          onChange={(e) => select(e.target.value || null)}
+        >
+          <option value="">{t('regionPick')}</option>
+          {regions.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name || '–'} · {t(REGION_KEY[r.effect])}
+            </option>
+          ))}
+        </select>
+      )}
       {region && <RegionFields key={region.id} scene={scene} region={region} />}
     </div>
   );
 }
 
 function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
+  const slim = useSlimLinking();
   const save = (patch: Partial<Region>) =>
     send({ type: 'region.save', sceneId: scene.id, region: { ...region, ...patch } });
   const setEffect = (effect: RegionEffect) =>
@@ -85,48 +89,53 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
     send({ type: 'region.remove', sceneId: scene.id, id: region.id });
     useGame.getState().selectRegion(null);
   };
+  // Ein einziger Zweig: PlateFields muss eingehängt bleiben, sonst endet das Verbinden sofort.
   return (
     <>
-      <input
-        key={`name:${region.name}`}
-        aria-label={t('regionName')}
-        placeholder={t('regionName')}
-        maxLength={REGION_NAME_MAX}
-        defaultValue={region.name}
-        onBlur={(e) =>
-          e.target.value.trim() !== region.name && save({ name: e.target.value.trim() })
-        }
-      />
-      <select
-        aria-label={t('regionEffect')}
-        data-testid="region-effect"
-        value={region.effect}
-        onChange={(e) => setEffect(e.target.value as RegionEffect)}
-      >
-        {REGION_EFFECTS.map((x) => (
-          <option key={x} value={x}>
-            {t(REGION_KEY[x])}
-          </option>
-        ))}
-      </select>
-      <label className="flyout-check">
-        <input
-          type="checkbox"
-          checked={region.visible}
-          onChange={(e) => save({ visible: e.target.checked })}
-        />
-        {t('regionVisible')}
-      </label>
-      {(region.off || (region.effect !== 'trap' && !region.pit)) && (
-        <label className="flyout-check" title={t('regionActiveHint')}>
+      {!slim && (
+        <>
           <input
-            type="checkbox"
-            data-testid="region-active"
-            checked={!region.off}
-            onChange={(e) => save({ off: e.target.checked ? undefined : true })}
+            key={`name:${region.name}`}
+            aria-label={t('regionName')}
+            placeholder={t('regionName')}
+            maxLength={REGION_NAME_MAX}
+            defaultValue={region.name}
+            onBlur={(e) =>
+              e.target.value.trim() !== region.name && save({ name: e.target.value.trim() })
+            }
           />
-          {t('regionActive')}
-        </label>
+          <select
+            aria-label={t('regionEffect')}
+            data-testid="region-effect"
+            value={region.effect}
+            onChange={(e) => setEffect(e.target.value as RegionEffect)}
+          >
+            {REGION_EFFECTS.map((x) => (
+              <option key={x} value={x}>
+                {t(REGION_KEY[x])}
+              </option>
+            ))}
+          </select>
+          <label className="flyout-check">
+            <input
+              type="checkbox"
+              checked={region.visible}
+              onChange={(e) => save({ visible: e.target.checked })}
+            />
+            {t('regionVisible')}
+          </label>
+          {(region.off || (region.effect !== 'trap' && !region.pit)) && (
+            <label className="flyout-check" title={t('regionActiveHint')}>
+              <input
+                type="checkbox"
+                data-testid="region-active"
+                checked={!region.off}
+                onChange={(e) => save({ off: e.target.checked ? undefined : true })}
+              />
+              {t('regionActive')}
+            </label>
+          )}
+        </>
       )}
       {region.effect === 'trap' && (
         <TrapFields trap={region.trap ?? DEFAULT_TRAP} onChange={(trap) => save({ trap })} />
@@ -155,9 +164,11 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
       )}
       {region.effect === 'ledge' && <LedgeFields scene={scene} region={region} save={save} />}
       {region.effect === 'plate' && <PlateFields scene={scene} region={region} save={save} />}
-      <button type="button" className="secondary danger-soft" onClick={remove}>
-        <Icon name="trash" /> {t('regionDelete')}
-      </button>
+      {!slim && (
+        <button type="button" className="secondary danger-soft" onClick={remove}>
+          <Icon name="trash" /> {t('regionDelete')}
+        </button>
+      )}
     </>
   );
 }
@@ -209,6 +220,7 @@ function LedgeFields({ scene, region, save }: FieldsProps) {
 /** Druckplatte: was sie umschaltet und ob sie danach ruht. */
 function PlateFields({ scene, region, save }: FieldsProps) {
   const linking = useGame((s) => s.mapTool === 'plate-link');
+  const slim = useSlimLinking();
   const { setMapTool } = useGame.getState();
   // Andere Region gewählt oder Feld zu: Antippen soll nichts mehr verbinden.
   useEffect(
@@ -247,15 +259,17 @@ function PlateFields({ scene, region, save }: FieldsProps) {
           {t(linking ? 'leverDone' : 'leverLink')}
         </button>
       </div>
-      <label className="flyout-check">
-        <input
-          type="checkbox"
-          data-testid="region-plate-once"
-          checked={region.once ?? false}
-          onChange={(e) => save({ once: e.target.checked })}
-        />
-        {t('regionPlateOnce')}
-      </label>
+      {!slim && (
+        <label className="flyout-check">
+          <input
+            type="checkbox"
+            data-testid="region-plate-once"
+            checked={region.once ?? false}
+            onChange={(e) => save({ once: e.target.checked })}
+          />
+          {t('regionPlateOnce')}
+        </label>
+      )}
       <p className="flyout-note">{t(linking ? 'leverLinking' : 'regionPlateHint')}</p>
     </>
   );

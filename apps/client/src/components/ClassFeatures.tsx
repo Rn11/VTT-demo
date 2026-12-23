@@ -36,16 +36,18 @@ function FeatureButton(props: {
   label: string;
   hint: TextKey;
   left: number | null;
+  /** In diesem Zug schon eingesetzt. */
+  used?: boolean;
   onUse: Use;
 }) {
-  const { feature, label, hint, left, onUse } = props;
+  const { feature, label, hint, left, used = false, onUse } = props;
   return (
     <button
       type="button"
       className="small"
       data-testid={`feature-${feature}`}
       title={t(hint)}
-      disabled={left === 0}
+      disabled={left === 0 || used}
       onClick={() => onUse(feature)}
     >
       {label}
@@ -126,6 +128,9 @@ export const hasClassFeatures = (c: Character): boolean =>
  * Hinterhältiger Angriff und Niederstrecken stehen am Treffer im Protokoll (AttackLog).
  */
 export function ClassFeatures({ c }: { c: Character }) {
+  const surged = useGame((s) =>
+    s.combat.combatants.some((x) => x.characterId === c.id && !!x.surge),
+  );
   if (!hasClassFeatures(c)) return null;
   const onUse: Use = (feature, extra) => send({ type: 'feature.use', as: c.id, feature, ...extra });
   const fighter = c.form ? 0 : classLevel(c, 'fighter');
@@ -167,6 +172,7 @@ export function ClassFeatures({ c }: { c: Character }) {
           label={`⚡ ${t('featureSurge')}`}
           hint="featureSurgeHint"
           left={featureUses(c, 'actionSurge')}
+          used={surged}
           onUse={onUse}
         />
       )}
