@@ -2397,6 +2397,27 @@ select.slot-pick {
 }
 
 /* Hinweise „Du bist am Zug“, „Probe offen“: über den Fehlern, damit beide lesbar bleiben. */
+/* Verbindung weg, neue Version: über allem und ohne die Kopfzeile zu verschieben. */
+.table-notes {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  z-index: 60;
+}
+.table-notes .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+  text-align: center;
+}
+.table-notes .badge:not(.warn) {
+  background: var(--leather);
+}
 .toasts.alerts {
   bottom: 64px;
   width: max-content;
@@ -6034,6 +6055,17 @@ button.cond-chip {
 .plan-add select,
 .plan-add input {
   min-width: 0;
+}
+.invite-local {
+  border-left: 3px solid var(--warn);
+  padding-left: 8px;
+}
+/* Wächst mit dem Text (SessionPlan) und sieht aus wie ein einzeiliges Feld. */
+.plan-text {
+  resize: none;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
 }
 .plan-step.done strong,
 .quest-closed strong,

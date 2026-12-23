@@ -1,5 +1,5 @@
 import { useAllowed, useSpectator } from '../lib/rights';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   WHISPER_GM,
   characterQuickRolls,
@@ -53,6 +53,7 @@ import { CheckRequest } from './CheckRequest';
 import { OpportunityButton } from './OpportunityButton';
 import { CounteredNote, ReactionOffers } from './ReactionOffers';
 import { ChatInput, ChatText } from './ChatText';
+import { useStickToEnd } from '../lib/stickToEnd';
 import { QuickRollButtons, type QuickAttack } from './QuickRollButtons';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
@@ -178,6 +179,10 @@ function RollHp({ total }: { total: number }) {
   );
 }
 
+/** W20- und Prozentproben (auch Initiative) sind nie Schaden: keine LP-Knöpfe. */
+const isCheckRoll = ({ terms }: NonNullable<Message['roll']>): boolean =>
+  terms.some((x) => x.type === 'dice' && (x.sides === 20 || x.sides === 100));
+
 /** Übernommenes Tabellenergebnis: Ereigniskarte ohne Werfenden und ohne Würfel. */
 function EventItem({ m }: { m: Message }) {
   const table = String(m.i18n?.params.table ?? '');
@@ -247,7 +252,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
           <RollBody m={m} />
           {m.attack ? (
             <AttackLog messageId={m.id} attack={m.attack} />
-          ) : m.save || countsSuccesses(m.roll) ? null : (
+          ) : m.save || countsSuccesses(m.roll) || isCheckRoll(m.roll) ? null : (
             <RollHp total={m.roll.total} />
           )}
         </>
@@ -450,6 +455,10 @@ const chatPlaceholder = (whisper: string, language: string): string => {
   return whisper ? t('whisperPlaceholder') : t('chatPlaceholder');
 };
 
+/** Auf flachen Bildschirmen (Laptop) braucht das Protokoll den Platz der freien Eingabe. */
+const LOW_SCREEN = '(min-width: 901px) and (max-height: 820px)';
+const hasRoomForRollForm = (): boolean => !window.matchMedia(LOW_SCREEN).matches;
+
 /** `windowed`: steht schon in einem eigenen Fenster. */
 export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   const messages = useGame((s) => s.messages);
@@ -474,11 +483,14 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   const list = useRef<HTMLOListElement>(null);
   const spectator = useSpectator();
   const mayRoll = useAllowed('dice');
+  const [more, setMore] = useState(hasRoomForRollForm);
+  // Was den nächsten Wurf verändert, bleibt sichtbar.
+  const mustShowMore = hidden || label !== '' || expr !== '';
+  const showMore = more || mustShowMore;
 
-  useEffect(() => {
-    const el = list.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length]);
+  const last = messages.at(-1);
+  const author = useGame((s) => (s.me?.role === 'gm' ? 'gm' : s.me?.playerId));
+  useStickToEnd(list, messages, last?.authorId === author);
 
   const roll = (
     expression: string,
@@ -581,6 +593,16 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
                     {t(a.key)}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className="small secondary roll-more"
+                  aria-expanded={showMore}
+                  disabled={mustShowMore}
+                  title={t('rollMoreHint')}
+                  onClick={() => setMore(!showMore)}
+                >
+                  {t('rollMore')} {showMore ? '▴' : '▾'}
+                </button>
               </div>
               <div className="quick-dice">
                 {QUICK.map((s) => (
@@ -600,33 +622,37 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
                   </button>
                 ))}
               </div>
-              <form className="row" onSubmit={onRoll}>
-                <input
-                  aria-label={t('roll')}
-                  placeholder={t('rollPlaceholder')}
-                  value={expr}
-                  onChange={(e) => setExpr(e.target.value)}
-                />
-                <button type="submit">{t('roll')}</button>
-              </form>
-              <DiceHelp onPick={setExpr} />
-              <div className="row">
-                <input
-                  aria-label={t('rollLabel')}
-                  placeholder={t('rollLabel')}
-                  value={label}
-                  onChange={(e) => setLabel(e.target.value)}
-                />
-                <label className="check" title={t('hiddenRollHint')}>
-                  <input
-                    type="checkbox"
-                    checked={hidden}
-                    onChange={(e) => setHidden(e.target.checked)}
-                  />{' '}
-                  {t('hiddenRoll')}
-                </label>
-                <Dice3DToggle />
-              </div>
+              {showMore && (
+                <>
+                  <form className="row" onSubmit={onRoll}>
+                    <input
+                      aria-label={t('roll')}
+                      placeholder={t('rollPlaceholder')}
+                      value={expr}
+                      onChange={(e) => setExpr(e.target.value)}
+                    />
+                    <button type="submit">{t('roll')}</button>
+                  </form>
+                  <DiceHelp onPick={setExpr} />
+                  <div className="row">
+                    <input
+                      aria-label={t('rollLabel')}
+                      placeholder={t('rollLabel')}
+                      value={label}
+                      onChange={(e) => setLabel(e.target.value)}
+                    />
+                    <label className="check" title={t('hiddenRollHint')}>
+                      <input
+                        type="checkbox"
+                        checked={hidden}
+                        onChange={(e) => setHidden(e.target.checked)}
+                      />{' '}
+                      {t('hiddenRoll')}
+                    </label>
+                    <Dice3DToggle />
+                  </div>
+                </>
+              )}
             </>
           ) : (
             <p className="muted small">{t('diceOff')}</p>

@@ -84,6 +84,12 @@ export const en: Dict = {
   rejoinInvalid:
     'This personal link is invalid or was already used. Ask the game master for a new one.',
   connecting: 'Connecting …',
+  alertScene: 'The party is now in “{name}”. Go there',
+  alertSceneSome: '{who}: now in “{name}”. Go there',
+  outdated: 'The table has been updated.',
+  outdatedReload: 'Reload',
+  inviteLocal:
+    'This link only works on this computer. For players on the same Wi-Fi, open the table via its network address; the terminal shows it at startup.',
   offline: 'Connection lost – retrying …',
   back: 'Back to overview',
   gm: 'Game master',
@@ -349,6 +355,8 @@ export const en: Dict = {
 
   roll: 'Roll',
   rollPlaceholder: 'e.g. 2d6+3, d20, 4d6kh3, 6d10>=8',
+  rollMore: 'Formula',
+  rollMoreHint: 'Free input, hidden roll and 3D dice',
   diceHelp: 'Dice notation',
   diceHelpPick: 'Copy to the dice field',
   diceHelpSum: 'add dice and numbers',

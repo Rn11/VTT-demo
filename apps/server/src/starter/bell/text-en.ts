@@ -187,7 +187,7 @@ Anyone losing 5 or more at once risks a bout of madness; the tabletop asks for i
 
 - **Gesche Ohlsen**, landlady, is afraid and ashamed of it. Wiebke went to the chapel with a lantern last night and did not come back. *Psychology* reveals: she wanted to go after her and did not dare.
 - Anyone who stays kind or manages *Persuade* gets the key to the room. Otherwise: pick the lock (DEX) or force the door (STR).
-- Anyone talking to the guests hears a rumour: [[Rumours at the Gull]].
+- Anyone talking to the guests hears a rumour: [[Rumours at the Gull]]. Only two are false: Wiebke’s trunk is still in her room, and the buoy has been in the harbour since October. The bell hangs beneath the chapel.
 - **Wiebke’s room**, at the back: on the table lie [[From the island chronicle]] and [[Wiebke’s diary]]. *Library use* shows: in the margin of the chronicle, next to the thirteenth night, someone drew a full moon. Tonight is a full moon.
 - If the group tells Gesche the truth, she takes her husband’s shotgun off its hook: reveal the loot *Shotgun above the bar*.
 
@@ -248,12 +248,12 @@ Once the bell is silent the drowned fall over and the water drains away.
     rumours: {
       name: 'Rumours at the Gull',
       rows: [
-        '“The sexton buys lamp oil for three. And he’s lived alone since Jan’s been gone.” (true)',
-        '“My grandmother put wax in our ears at night. Only at spring tide.” (true)',
-        '“The young lady ran off with some fellow from the mainland.” (false, her trunk is still in the room)',
-        '“There never was a bell in the chapel. It hasn’t even got a tower.” (true, it hangs beneath)',
-        '“That’s the buoy off the sandbank, it rings like that.” (false, the buoy has been in the harbour since October)',
-        '“Yesterday someone stood on the dyke. Dripping wet. I recognised him, and I ran.” (true)',
+        '“The sexton buys lamp oil for three. And he’s lived alone since Jan’s been gone.”',
+        '“My grandmother put wax in our ears at night. Only at spring tide.”',
+        '“The young lady ran off with some fellow from the mainland.”',
+        '“There never was a bell in the chapel. It hasn’t even got a tower.”',
+        '“That’s the buoy off the sandbank, it rings like that.”',
+        '“Yesterday someone stood on the dyke. Dripping wet. I recognised him, and I ran.”',
       ],
     },
     unrest: {

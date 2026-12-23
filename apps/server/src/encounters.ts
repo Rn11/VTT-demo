@@ -13,7 +13,7 @@ import {
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
-import { getOne, toEncounter, toScene } from './repo';
+import { getOne, toEncounter, toScene, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ActionError, type NewMessage } from './actions';
@@ -58,17 +58,21 @@ export function groupPositions(
 type JoinEntry = Extract<ClientMessage, { type: 'combat.add' }>['entries'][number];
 type Lang = 'de' | 'en' | undefined;
 
-/** Figuren der Gruppen setzen. Erst alles prüfen, dann setzen: keine halbe Begegnung. */
+/**
+ * Figuren der Gruppen setzen. Erst alles prüfen, dann setzen: keine halbe Begegnung.
+ * `others` = wie viele außerdem gleich dazustoßen.
+ */
 function placeGroups(
   ctx: EncounterCtx,
   sceneId: string,
   groups: readonly EncounterGroup[],
   lang: Lang,
+  others = 0,
 ): JoinEntry[] {
   const { db, advId } = ctx;
   const scene = getOne(db, 'scenes', toScene, sceneId, advId);
   if (!scene) throw new ActionError('notFound', { what: 'scene' });
-  if (ctx.combat().combatants.length + encounterMonsterCount(groups) > MAX_COMBATANTS)
+  if (ctx.combat().combatants.length + others + encounterMonsterCount(groups) > MAX_COMBATANTS)
     throw new ActionError('tooManyCombatants');
   const sizes = groups.map((g) => groupSize(ctx, g));
   return groups.flatMap((g, i) =>
@@ -116,6 +120,28 @@ function joinCombat(ctx: EncounterCtx, entries: JoinEntry[]): void {
   if (ids.length > 0) ctx.combatAction({ type: 'combat.roll', ids });
 }
 
+/** Sichtbare Figuren der Spieler auf der Szene (direkt oder über den Bogen), die noch nicht kämpfen. */
+function partyEntries(ctx: EncounterCtx, sceneId: string): JoinEntry[] {
+  const { combatants } = ctx.combat();
+  const present = new Set(combatants.flatMap((c) => [c.tokenId, c.characterId]));
+  return ctx.db
+    .prepare(
+      `SELECT t.* FROM tokens t LEFT JOIN characters c ON c.id = t.character_id
+       WHERE t.scene_id = ? AND t.adventure_id = ? AND t.hidden = 0
+         AND COALESCE(t.owner_player_id, c.owner_player_id) IS NOT NULL
+       ORDER BY t.rowid`,
+    )
+    .all(sceneId, ctx.advId)
+    .map(toToken)
+    .filter((t) => !present.has(t.id) && !(t.characterId && present.has(t.characterId)))
+    .map((t) => ({
+      name: t.name.slice(0, 60),
+      tokenId: t.id,
+      characterId: t.characterId,
+      hidden: false,
+    }));
+}
+
 function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: Lang): void {
   if (encounterMonsterCount(enc.groups) === 0) throw new ActionError('encounterEmpty');
   const now = enc.groups.filter((g) => !isWave(g));
@@ -127,7 +153,9 @@ function startEncounter(ctx: EncounterCtx, enc: Encounter, lang: Lang): void {
   const pending = before.reinforcements ?? [];
   if (pending.length + waves.length > MAX_REINFORCEMENTS)
     throw new ActionError('tooManyCombatants');
-  joinCombat(ctx, placeGroups(ctx, enc.sceneId, now, lang));
+  // Neuer Kampf: Die Gruppe ist gleich dabei, sonst verliert sie die erste Runde.
+  const party = before.active ? [] : partyEntries(ctx, enc.sceneId);
+  joinCombat(ctx, [...party, ...placeGroups(ctx, enc.sceneId, now, lang, party.length)]);
   // Läuft schon ein Kampf, stoßen die Monster nur dazu.
   if (!ctx.combat().active) ctx.combatAction({ type: 'combat.start' });
   if (waves.length === 0) return;

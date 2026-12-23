@@ -189,7 +189,7 @@ Wer 5 oder mehr auf einmal verliert, dem droht ein Anfall; der Spieltisch fragt 
 
 - **Gesche Ohlsen**, Wirtin, hat Angst und schämt sich dafür. Wiebke ging gestern Abend mit einer Laterne zur Kapelle und kam nicht zurück. Mit *Psychologie* merkt man: Sie wollte ihr nachgehen und hat sich nicht getraut.
 - Wer nett bleibt oder *Überreden* schafft, bekommt den Zimmerschlüssel. Sonst: Tür knacken (GE) oder aufbrechen (ST).
-- Wer mit den Gästen redet, hört ein Gerücht: [[Gerüchte in der Möwe]].
+- Wer mit den Gästen redet, hört ein Gerücht: [[Gerüchte in der Möwe]]. Falsch sind nur zwei: Wiebkes Truhe steht noch im Zimmer, und die Boje liegt seit Oktober im Hafen. Die Glocke hängt unter der Kapelle.
 - **Wiebkes Zimmer**, hinten: Auf dem Tisch liegen [[Aus der Inselchronik]] und [[Wiebkes Tagebuch]]. Mit *Bibliotheksnutzung* fällt auf: Am Rand der Chronik ist neben der dreizehnten Nacht ein voller Mond gezeichnet. Heute ist Vollmond.
 - Erzählt die Gruppe Gesche die Wahrheit, holt sie die Flinte ihres Mannes vom Haken: Beute *Flinte über dem Tresen* aufdecken.
 
@@ -250,12 +250,12 @@ Schweigt die Glocke, fallen die Ertrunkenen um, und das Wasser läuft ab.
     rumours: {
       name: 'Gerüchte in der Möwe',
       rows: [
-        '„Der Küster kauft Lampenöl für drei. Dabei wohnt er allein, seit Jan fort ist.“ (wahr)',
-        '„Meine Großmutter hat uns nachts Wachs in die Ohren getan. Nur bei Springflut.“ (wahr)',
-        '„Das Fräulein ist mit einem vom Festland durchgebrannt.“ (falsch, ihre Truhe steht noch im Zimmer)',
-        '„In der Kapelle war nie eine Glocke. Da ist ja nicht mal ein Turm.“ (wahr, sie hängt darunter)',
-        '„Das ist die Boje vor der Sandbank, die läutet so.“ (falsch, die Boje liegt seit Oktober im Hafen)',
-        '„Gestern stand einer am Deich. Triefnass. Ich habe ihn erkannt und bin gelaufen.“ (wahr)',
+        '„Der Küster kauft Lampenöl für drei. Dabei wohnt er allein, seit Jan fort ist.“',
+        '„Meine Großmutter hat uns nachts Wachs in die Ohren getan. Nur bei Springflut.“',
+        '„Das Fräulein ist mit einem vom Festland durchgebrannt.“',
+        '„In der Kapelle war nie eine Glocke. Da ist ja nicht mal ein Turm.“',
+        '„Das ist die Boje vor der Sandbank, die läutet so.“',
+        '„Gestern stand einer am Deich. Triefnass. Ich habe ihn erkannt und bin gelaufen.“',
       ],
     },
     unrest: {

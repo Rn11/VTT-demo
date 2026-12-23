@@ -717,14 +717,14 @@ Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
 Oben im Reiter **Notizen** bereitest du die Sitzung vor: Art und Ziel wählen, auf Wunsch ein **Stichwort** dazu, **Schritt anlegen**.
 Ein Klick startet den Schritt und hakt ihn ab:
 
-| Art        | Knopf         | Was passiert                                                        |
-| ---------- | ------------- | ------------------------------------------------------------------- |
-| Szene      | **Zeigen**    | wird für alle Spieler aktiv                                         |
-| Begegnung  | **Beginnen**  | setzt die Monster und beginnt den Kampf, auch auf verborgener Szene |
-| Handout    | **Freigeben** | für alle Spieler                                                    |
-| Tabelle    | **Würfeln**   | Ergebnis im Reiter **Tabellen**, nur für dich bis zur Übernahme     |
-| Notiz      | **Öffnen**    | springt zur Notiz                                                   |
-| Merkzettel | –             | nur abhaken                                                         |
+| Art        | Knopf         | Was passiert                                                                                                               |
+| ---------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Szene      | **Zeigen**    | wird für alle Spieler aktiv                                                                                                |
+| Begegnung  | **Beginnen**  | setzt die Monster und beginnt den Kampf mit allen sichtbaren Figuren der Spieler auf der Szene, auch auf verborgener Szene |
+| Handout    | **Freigeben** | für alle Spieler                                                                                                           |
+| Tabelle    | **Würfeln**   | Ergebnis im Reiter **Tabellen**, nur für dich bis zur Übernahme                                                            |
+| Notiz      | **Öffnen**    | springt zur Notiz                                                                                                          |
+| Merkzettel | –             | nur abhaken                                                                                                                |
 
 ↑ und ↓ ordnen, der Haken lässt sich auch von Hand setzen. **Noch einmal** wiederholt einen erledigten Schritt; bei Begegnungen
 kommen die Monster dann ein zweites Mal. Spieler sehen vom Plan nichts.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_RIGHTS, PLAYER_RIGHTS, type Player, type PlayerRight } from '@vtt/shared';
-import { api, copyText, inviteUrl } from '../lib/api';
+import { api, copyText, inviteUrl, isLocalHost } from '../lib/api';
 import { send, socket } from '../lib/socket';
 import { shownSceneId, useGame } from '../lib/store';
 import { FoeKnowledgeSection } from './TokenKnowledge';
@@ -317,6 +317,9 @@ export function PlayersPanel() {
       {invite && (
         <Section title={t('invitePlayers')}>
           <p className="muted small">{t('inviteHint')}</p>
+          {isLocalHost(location.hostname) && (
+            <p className="small invite-local">{t('inviteLocal')}</p>
+          )}
           <div className="row">
             <code className="invite-url grow">{inviteUrl(invite)}</code>
             <button

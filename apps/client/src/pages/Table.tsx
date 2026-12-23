@@ -1,3 +1,4 @@
+import { TableNotes } from '../components/TableNotes';
 import { ReleaseNotes, VersionButton } from '../components/ReleaseNotes';
 import { RulesDialog } from '../components/RulesDialog';
 import { StageOverlay } from '../components/StageOverlay';
@@ -205,7 +206,6 @@ function TopBar({
   const online = useGame((s) => s.online);
   const scenes = useGame((s) => s.scenes);
   const viewSceneId = useGame((s) => s.viewSceneId);
-  const status = useGame((s) => s.status);
   const [copied, setCopied] = useState(false);
   const isGm = me?.role === 'gm';
   const preview = me?.preview;
@@ -254,7 +254,6 @@ function TopBar({
         <GameTimeBar />
         {isGm && <PauseButton />}
         <span className="grow" />
-        {status === 'offline' && <span className="badge warn">{t('offline')}</span>}
         <ul className="presence" aria-label={t('tabPlayers')}>
           <li
             className={online.includes('gm') ? 'on' : 'off'}
@@ -570,6 +569,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
         // Treffer liegen in der Seitenleiste: „Nur Karte“ dafür beenden.
         <SearchDialog onClose={() => setSearching(false)} onOpen={() => setWide(false)} />
       )}
+      <TableNotes />
       <AlertToasts />
       <Errors />
     </div>

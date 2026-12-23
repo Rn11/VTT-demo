@@ -7,7 +7,7 @@ import { FALLEN_TINT, FallenMark, isFallen } from './FallenMark';
 import { loadTexture } from './textures';
 import { approach, easeOut, easeOutBack } from '../../lib/easing';
 import { easeInOut, pointAlong, routeDuration, routeLength, type Point } from '../../lib/route';
-import { LABEL_MAX_CELLS, fitName, labelBoost } from './nameTag';
+import { LABEL_MAX_CELLS, MIN_NAME_LETTERS, fitName, labelBoost } from './nameTag';
 import { textScale, useContrast, usePatterns } from '../../lib/readability';
 import type { Ring } from '../../lib/tokenRing';
 import { badgeSpots, visibleBadges } from './tokenArt';
@@ -470,6 +470,7 @@ export class TokenView {
     // Band sitzt zur Hälfte auf dem unteren Rand: bleibt fast im eigenen Feld, ragt nicht zum Nachbarn.
     // Größere Schrift wächst nach unten, damit das Schild nicht mehr vom Bild verdeckt.
     this.nameTag.position.set(0, r - (h * boost * 0.5) / textScale());
+    this.nameTag.visible = name !== '';
     if (!name) return;
     const tip = h * 0.32;
     const pad = 18 + 2 * tip;
@@ -478,6 +479,9 @@ export class TokenView {
       this.label.text = s;
       return this.label.width;
     });
+    // „H…“ sagt nichts und verdeckt weit herausgezoomt die Figur: dann lieber das Bild.
+    this.nameTag.visible = this.label.text === name || this.label.text.length > MIN_NAME_LETTERS;
+    if (!this.nameTag.visible) return;
     const w = this.label.width + 18;
     const d = h * 0.16;
     this.plate

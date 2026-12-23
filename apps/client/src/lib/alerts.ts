@@ -12,10 +12,12 @@ import type { GameState } from './store';
 export interface Alert {
   /** Eindeutig je Anlass: gleicher Schlüssel = schon gemeldet. */
   key: string;
-  kind: 'turn' | 'roll' | 'offer' | 'safety';
+  kind: 'turn' | 'roll' | 'offer' | 'safety' | 'scene';
   text: string;
   /** Protokolleintrag mit dem Würfelknopf (nur `roll`). */
   messageId?: string;
+  /** Szene, zu der der Hinweis führt (nur `scene`). */
+  sceneId?: string;
 }
 
 /** DOM-ID eines Protokolleintrags, damit ein Hinweis dorthin springen kann. */
@@ -72,6 +74,29 @@ export function openAlerts(s: GameState): Alert[] {
   if (s.safetyCard) return safetyAlerts(s);
   if (s.me?.role !== 'player' || s.me.spectator || s.me.preview) return [];
   return [...turnAlert(s), ...rollAlerts(s), ...offerAlerts(s)];
+}
+
+/** Szene, in der ein Spieler gerade ist (aufgeteilt: seine eigene, sonst die aktive). */
+const sceneOf = (s: GameState, playerId: string): string | null =>
+  s.players[playerId]?.sceneId ?? s.adventure?.activeSceneId ?? null;
+
+/** SL: Spieler haben die Szene gewechselt (Übergang, Reise), die eigene Ansicht blieb zurück. */
+export function groupMoved(prev: GameState, next: GameState): Alert | null {
+  if (next.me?.role !== 'gm' || prev.adventure?.id !== next.adventure?.id) return null;
+  const party = Object.values(next.players).filter((p) => !p.spectator);
+  const moved = party.find((p) => {
+    const now = sceneOf(next, p.id);
+    return prev.players[p.id] && now !== next.viewSceneId && now !== sceneOf(prev, p.id);
+  });
+  const sceneId = moved && sceneOf(next, moved.id);
+  const name = sceneId && next.scenes[sceneId]?.name;
+  if (!name) return null;
+  const there = party.filter((p) => sceneOf(next, p.id) === sceneId);
+  const text =
+    there.length === party.length
+      ? t('alertScene', { name })
+      : t('alertSceneSome', { name, who: there.map((p) => p.name).join(', ') });
+  return { key: `scene:${sceneId}`, kind: 'scene', text, sceneId };
 }
 
 /** Kann sich an den offenen Anlässen etwas geändert haben? Spart das Durchsuchen des Protokolls. */

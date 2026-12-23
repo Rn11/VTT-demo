@@ -24,6 +24,8 @@ Regeln, die am Tisch noch Handarbeit waren, und ein zweites fertiges Abenteuer.
 
 - Einstiegsabenteuer für Call of Cthulhu: „Die Glocke unter dem Watt“ mit vier fertigen Ermittlern.
 - Am Handy bleiben alle Werkzeuge der Spielleitung erreichbar, auch wenn eine Fortschrittsuhr läuft.
+- Eine vorbereitete Begegnung nimmt die Helden gleich mit in den Kampf; wer am Boden liegt, ist für alle zu sehen.
+- Mehr Platz für das Protokoll auf Laptops, die Karte passt neben die Werkzeuge, und Hinweise zeigen Szenenwechsel der Gruppe, Verbindung und neue Version.
 
 ## 1.0.0 (2026-12-23)
 

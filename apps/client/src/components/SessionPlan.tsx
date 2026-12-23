@@ -126,17 +126,32 @@ function StepRow({ step, index, last }: { step: PlanStep; index: number; last: b
   );
 }
 
+/** Feld so hoch wie sein Text: Schritte sind Sätze, abgeschnitten nützen sie nichts. */
+function growToText(el: HTMLTextAreaElement | null): void {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+}
+
 function StepText({ step, label }: { step: PlanStep; label: string }) {
   return (
-    <input
+    <textarea
       key={step.text}
-      className="grow"
+      ref={growToText}
+      className="grow plan-text"
+      rows={1}
+      onInput={(e) => growToText(e.currentTarget)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        e.currentTarget.blur();
+      }}
       defaultValue={step.text}
       maxLength={PLAN_TEXT_MAX}
       aria-label={`${t('planText')}: ${label}`}
       placeholder={t('planText')}
       onBlur={(e) => {
-        const text = e.target.value.trim();
+        const text = e.target.value.replace(/\s+/g, ' ').trim();
         // Ein Merkzettel ohne Text wäre leer: alten Stand zeigen.
         if (!text && !step.target) e.target.value = step.text;
         else if (text !== step.text) send({ type: 'plan.set', id: step.id, text });

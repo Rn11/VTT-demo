@@ -97,7 +97,7 @@ Weiter mit [[Im Gasthaus]].`,
 
 - **Marta Krug**, Wirtin, zahlt jedem 10 GM, wenn Jorun heimkommt. Bei ihr gibt es Fackeln und Heiltränke: Händler *Martas Vorrat* im Reiter *Gruppe* öffnen.
 - **Vester Krahl**, Kornhändler, sitzt allein in der Ecke und hört zu. Er behauptet, Jorun sei vor seinen Schulden geflohen. [[1W20+2|Krahl lügt (Täuschen)]] gegen Motiv erkennen.
-- Wer sich umhört, bekommt ein Gerücht: [[Gerüchte im Gasthaus]].
+- Wer sich umhört, bekommt ein Gerücht: [[Gerüchte im Gasthaus]]. Falsch sind nur zwei: Einen Brand gab es nie, und die Schmiedin sitzt am Nebentisch. Das Klopfen ist Jorun.
 
 Krahl hat drei Schläger in die Mühle geschickt. Drängt die Gruppe ihn, wird er blass und geht.
 
@@ -149,12 +149,12 @@ Vorher stehen **Die Ertrunkenen** im Weg. Zwei Zombies sofort, ab Runde 3 kommt 
     rumours: {
       name: 'Gerüchte im Gasthaus',
       rows: [
-        '„Jorun hatte plötzlich Silber. Der, der sonst mit Mehl bezahlt.“ (wahr)',
-        '„Meine Großmutter goss jeden Neumond Milch in den Bach. Für die Mutter, sagte sie.“ (wahr)',
-        '„Krahl hat Fremde angeheuert. Drei Kerle, keiner grüßt.“ (wahr)',
-        '„In der Mühle spukt es seit dem Brand.“ (falsch, es gab nie einen Brand)',
-        '„Nachts hört man es unter der Mühle klopfen.“ (wahr: Das ist Jorun)',
-        '„Der Müller ist mit der Schmiedin durchgebrannt.“ (falsch, sie sitzt am Nebentisch)',
+        '„Jorun hatte plötzlich Silber. Der, der sonst mit Mehl bezahlt.“',
+        '„Meine Großmutter goss jeden Neumond Milch in den Bach. Für die Mutter, sagte sie.“',
+        '„Krahl hat Fremde angeheuert. Drei Kerle, keiner grüßt.“',
+        '„In der Mühle spukt es seit dem Brand.“',
+        '„Nachts hört man es unter der Mühle klopfen.“',
+        '„Der Müller ist mit der Schmiedin durchgebrannt.“',
       ],
     },
     unrest: {

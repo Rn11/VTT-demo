@@ -79,6 +79,10 @@ export const animationUrl = (id: string) =>
 export const pdfPageUrl = (id: string, page: number) =>
   withQuery(assetUrl(id), new URLSearchParams({ page: String(page) }));
 
+/** Unter dieser Adresse erreicht nur der eigene Rechner den Tisch. */
+export const isLocalHost = (hostname: string): boolean =>
+  /^(localhost|127(\.\d+){3}|\[::1\])$/.test(hostname);
+
 export const inviteUrl = (token: string) => `${location.origin}/join/${token}`;
 
 export async function uploadAsset(adventureId: string, file: File): Promise<Asset> {

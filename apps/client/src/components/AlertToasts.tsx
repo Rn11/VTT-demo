@@ -3,8 +3,8 @@ import { useAlertToasts } from '../lib/alertCenter';
 import { logEntryId, type Alert } from '../lib/alerts';
 import { useGame } from '../lib/store';
 
-const ICON = { turn: '⚔', roll: '🎲', offer: '🎁', safety: '✕' } as const;
-const SHOW_MS = { turn: 6000, roll: 15_000, offer: 15_000, safety: 15_000 } as const;
+const ICON = { turn: '⚔', roll: '🎲', offer: '🎁', safety: '✕', scene: '🚪' } as const;
+const SHOW_MS = { turn: 6000, roll: 15_000, offer: 15_000, safety: 15_000, scene: 15_000 } as const;
 
 const onVisibility = (cb: () => void) => {
   document.addEventListener('visibilitychange', cb);
@@ -14,7 +14,7 @@ const onVisibility = (cb: () => void) => {
 function AlertToast({ alert }: { alert: Alert }) {
   const dismiss = useAlertToasts((s) => s.dismiss);
   const setTab = useGame((s) => s.setSidebarTab);
-  const { key, kind, text, messageId } = alert;
+  const { key, kind, text, messageId, sceneId } = alert;
   // Im Hintergrund läuft die Zeit nicht: Wer über die Meldung zurückkommt, findet den Hinweis noch.
   const hidden = useSyncExternalStore(onVisibility, () => document.hidden);
   useEffect(() => {
@@ -24,6 +24,7 @@ function AlertToast({ alert }: { alert: Alert }) {
   }, [key, kind, dismiss, hidden]);
   const open = () => {
     dismiss(key);
+    if (sceneId) return useGame.getState().setViewScene(sceneId);
     if (kind === 'offer') {
       setTab('party');
       requestAnimationFrame(() =>

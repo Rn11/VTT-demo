@@ -89,6 +89,12 @@ export const de = {
   rejoinInvalid:
     'Dieser persönliche Link ist ungültig oder wurde schon benutzt. Bitte die Spielleitung um einen neuen.',
   connecting: 'Verbinde …',
+  alertScene: 'Die Gruppe ist jetzt in „{name}“. Hingehen',
+  alertSceneSome: '{who}: jetzt in „{name}“. Hingehen',
+  outdated: 'Der Spieltisch wurde aktualisiert.',
+  outdatedReload: 'Neu laden',
+  inviteLocal:
+    'Dieser Link geht nur auf diesem Rechner. Für Mitspieler im selben WLAN den Tisch über die WLAN-Adresse öffnen; sie steht beim Start im Terminal.',
   offline: 'Verbindung unterbrochen – versuche es erneut …',
   back: 'Zur Übersicht',
   gm: 'Spielleitung',
@@ -358,6 +364,8 @@ export const de = {
   // Protokoll / Würfel
   roll: 'Würfeln',
   rollPlaceholder: 'z. B. 2W6+3, W20, 4W6kh3, 6W10>=8',
+  rollMore: 'Formel',
+  rollMoreHint: 'Freie Eingabe, verdeckter Wurf und 3D-Würfel',
   diceHelp: 'Würfel-Schreibweise',
   diceHelpPick: 'Ins Würfelfeld übernehmen',
   diceHelpSum: 'Würfel und Zahlen addieren',

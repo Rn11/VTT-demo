@@ -846,4 +846,37 @@ Feilschen beim Händler, Handouts in einer Sprache, Verfolgungsjagden, Einstiegs
 
 Weiter bewusst nicht: wie in Phase 8 und 9.
 
+## Phase 11: Nach dem Probeabend (2026-12-23)
+
+Grundlage ist ein durchgespielter Abend mit Version 1.1 am echten Server: SL am Rechner, Spieler an zwei Laptops und am Handy, „Das stille
+Mühlrad“ von der Einladung bis zur langen Rast, mit Serverabsturz, Neuladen und Rückkehr am nächsten Tag; dazu Installation, Update und
+Sicherung nach Anleitung. Klare Fehler sind behoben (`docs/QA.md` 74–90). Aufgenommen ist nur, was an diesem Abend wirklich gestört hat und
+mehr als eine Korrektur braucht. Reihenfolge = Nutzen am Tisch. Je Punkt ein kurzer Thread und eine PR, am Ende die Bereiche (Kürzel).
+
+200. **[+] Mit den Augen der Gruppe:** Wer keine Figur auf der Szene hat (zu spät gekommen, Figur noch nicht gesetzt), sieht in dunklen Szenen
+     alle beleuchteten Räume samt Geheimraum. Stattdessen gilt die gemeinsame Sicht der Gruppe wie beim Zuschauer; ohne Figuren der Gruppe
+     bleibt die Karte dunkel. Server, Client und erkundeter Nebel müssen gleich rechnen. `SI` `KA`
+201. **[+] Zurück an den Tisch:** Wer mit neuem Gerät oder gelöschten Cookies den Einladungslink öffnet und seinen Namen eingibt, wird zu
+     „Cem 2“ ohne Charakter. Stattdessen „Bist du Cem?“ wählen, die SL bestätigt mit einem Klick, dann sind Charakter und Rechte wieder da.
+     Ohne Bestätigung verrät der Beitritt nichts über den Platz. `SP`
+202. **[+] Heilung mit Ziel:** Heilendes Wort oder Wunden heilen auf eine ausgewählte Figur würfelt nur; das Ziel fehlt im Protokoll, und die
+     SL trägt die Punkte von Hand ein. Stattdessen merkt sich der Wurf das Ziel und bietet „Anwenden“ an wie beim Schaden, auch für
+     Heiltränke; eigene und verbündete Figuren heilt der Spieler selbst. `AN` `PR`
+203. **[+] Kampf am Handy:** Der eigene Wurf aus dem Reiter Kampf erscheint kurz über der Karte statt nur im Protokoll; ein Knopf springt zur
+     eigenen Figur, beim Betreten einer Szene geschieht das von selbst. `KA` `OB`
+204. **[+] Freie Sicht für die SL im Kampf:** Am Laptop verdeckt das Fenster des Gegnerzugs die Gegner und die Zugleiste die Fortschrittsuhr;
+     beide lassen sich einklappen oder weichen aus. „⚔“ (nur Schaden) und „🎯“ (Angriff auf das Ziel) sind klar beschriftet. `KF` `OB`
+205. **[+] Version 1.2:** zweiter Probeabend mit „Die Glocke unter dem Watt“ bis zum Ende, dazu der Schluss im Mühlrad und der Weg über
+     Caddy mit HTTPS (beides am ersten Abend nicht erreicht); Funde beheben, Änderungsliste, Wiki. Als Letztes. `OB`
+
+### Parallel bauen (Phase 11)
+
+Kürzel wie in Phase 7 und 8. In Wellen (höchstens fünf Threads, kein Kürzel doppelt):
+
+1. #200, #201, #202, #204
+2. #203
+3. #205
+
+Weiter zurückgestellt und bewusst nicht: wie in Phase 10.
+
 ## Später / offen
