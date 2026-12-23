@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react';
 import {
   DEFAULT_TRAP,
+  HEIGHT_MAX,
   REGION_EFFECTS,
   REGION_NAME_MAX,
   SAVE_ABILITIES,
+  defaultFall,
   floorBelow,
   floorsOf,
+  heightInUnits,
   type Region,
   type RegionEffect,
   type RegionTrap,
@@ -75,6 +78,8 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
       effect,
       // Fallen beginnen verborgen und mit Standardwerten.
       ...(effect === 'trap' ? { trap: region.trap ?? DEFAULT_TRAP, visible: false } : {}),
+      // In neue Öffnungen stürzt man; reine Ausblicke (Galerie) schaltet die SL um.
+      ...(effect === 'opening' ? { fall: defaultFall(scene) } : {}),
     });
   const remove = () => {
     if (!confirmDelete(region.name || t('regionDefaultName'))) return;
@@ -117,11 +122,27 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
         <TrapFields trap={region.trap ?? DEFAULT_TRAP} onChange={(trap) => save({ trap })} />
       )}
       {region.effect === 'teleport' && (
-        <TargetSelect scene={scene} region={region} onChange={(targetId) => save({ targetId })} />
+        <>
+          <TargetSelect scene={scene} region={region} onChange={(targetId) => save({ targetId })} />
+          <label className="flyout-check" title={t('regionGroupHint')}>
+            <input
+              type="checkbox"
+              data-testid="region-group"
+              checked={region.group ?? false}
+              onChange={(e) => save({ group: e.target.checked })}
+            />
+            {t('regionGroup')}
+          </label>
+        </>
       )}
       {region.effect === 'sound' && <SoundFields region={region} save={save} />}
       {region.effect === 'difficult' && <p className="flyout-note">{t('regionDifficultHint')}</p>}
-      {region.effect === 'opening' && <OpeningNote scene={scene} />}
+      {region.effect === 'opening' && (
+        <>
+          <OpeningNote scene={scene} />
+          <FallFields scene={scene} region={region} save={save} />
+        </>
+      )}
       <button type="button" className="secondary danger-soft" onClick={remove}>
         <Icon name="trash" /> {t('regionDelete')}
       </button>
@@ -137,6 +158,52 @@ function OpeningNote({ scene }: { scene: Scene }) {
     <p className="flyout-note" data-testid="region-opening-note">
       {below ? t('regionOpeningHint', { name: below.name }) : t('regionOpeningNone')}
     </p>
+  );
+}
+
+/** Öffnung: stürzen Figuren hinein, und wie tief (Eingabe in Szeneneinheiten)? */
+function FallFields({
+  scene,
+  region,
+  save,
+}: {
+  scene: Scene;
+  region: Region;
+  save: (p: Partial<Region>) => void;
+}) {
+  const { fall } = region;
+  const shown = heightInUnits(fall ?? 0, scene);
+  return (
+    <>
+      <label className="flyout-check" title={t('regionFallHint')}>
+        <input
+          type="checkbox"
+          data-testid="region-fall"
+          checked={fall !== undefined}
+          onChange={(e) => save({ fall: e.target.checked ? defaultFall(scene) : undefined })}
+        />
+        {t('regionFall')}
+      </label>
+      {fall !== undefined && (
+        <label className="flyout-check">
+          {t('regionFallHeight')} ({scene.gridUnit})
+          <NumField
+            className="num-small"
+            data-testid="region-fall-height"
+            aria-label={`${t('regionFallHeight')} (${scene.gridUnit})`}
+            value={shown}
+            decimal
+            min={0}
+            max={heightInUnits(HEIGHT_MAX, scene)}
+            onCommit={(v) =>
+              v !== null &&
+              v !== shown &&
+              save({ fall: Math.min(HEIGHT_MAX, v / scene.gridDistance) })
+            }
+          />
+        </label>
+      )}
+    </>
   );
 }
 

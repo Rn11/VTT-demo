@@ -499,6 +499,7 @@ export const en: Dict = {
   saveAuto: 'applied',
   logArea: '{name}: {token}',
   logTrap: 'Trap triggered: {name} ({token})',
+  logFall: '{token} falls into the depths ({height})',
   opportunityAttack: 'Opportunity attack',
   opportunityNoWeapon: 'No melee attack on the sheet.',
   opportunityReactionUsed: 'Reaction already used.',
@@ -1436,6 +1437,13 @@ export const en: Dict = {
   wallTopEdit: 'Change existing walls',
   wallTopEditNote: 'Click a wall to give it the height above. Blue = low.',
   wallTopNote: 'Applies to new walls and doors. Flyers see and move over low ones (blue).',
+  regionGroup: 'Takes the whole party along',
+  regionGroupHint:
+    'When a party token enters the area, all player tokens in this scene come along. In combat each one goes on its own.',
+  regionFall: 'Tokens fall in',
+  regionFallHint:
+    'Anyone who stops here without flying lands on the floor below: 1d6 damage per 3 m (10 ft), then prone. Only while the opening is visible to players.',
+  regionFallHeight: 'Fall height',
   regionOpening: 'Opening in the floor',
   regionOpeningHint: 'Looks down on: {name}. Players only see what is revealed and lit there.',
   regionOpeningNone: 'There is no floor below yet (Scene › Floors).',

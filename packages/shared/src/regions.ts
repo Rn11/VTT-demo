@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { damageTypeSchema, type DamageType } from './damage';
 import { pointInPolygon } from './fog';
+import { HEIGHT_MAX } from './height';
 import {
   SAVE_ABILITIES,
   SAVE_CONDITIONS,
@@ -54,6 +55,10 @@ export interface Region {
   trap: RegionTrap | null;
   /** Teleport/Treppe/Übergang: Ziel-Region dieser oder einer anderen Szene; Spieler sehen null. */
   targetId: string | null;
+  /** Teleport: nimmt außerhalb des Kampfes alle Figuren der Gruppe mit; Spieler erfahren es nicht. */
+  group?: boolean;
+  /** Öffnung: Fallhöhe in Feldern (fehlt = niemand fällt hinein); Spieler erfahren sie nicht. */
+  fall?: number;
   /** Ton-Zone: Audio-Datei und Lautstärke (0–1). */
   soundId: string | null;
   volume: number;
@@ -101,6 +106,8 @@ export const regionSchema = z.object({
   visible: z.boolean(),
   trap: regionTrapSchema.nullable(),
   targetId: id.nullable(),
+  group: z.boolean().optional(),
+  fall: z.number().finite().min(0).max(HEIGHT_MAX).optional(),
   soundId: id.nullable(),
   volume: z.number().min(0).max(1),
 });
@@ -126,8 +133,8 @@ export function newRegionInput(points: number[], name: string): RegionInput {
   };
 }
 
-/** Was Spieler von einer Region erfahren (ohne Fallenwerte und Teleportziel). */
-export function publicRegion(r: Region): Region {
+/** Was Spieler von einer Region erfahren (ohne Fallenwerte, Teleportziel und Fallhöhe). */
+export function publicRegion({ group: _group, fall: _fall, ...r }: Region): Region {
   return { ...r, trap: null, targetId: null };
 }
 
@@ -162,19 +169,14 @@ const SPOT_RADIUS = 5;
 /** Anteil, ab dem sich zwei Figuren nicht mehr als überlappend zählen (Rundung, krumme Raster). */
 const SPOT_TOLERANCE = 0.95;
 
-/**
- * Ankunft in einer Region: Mitte oder, wenn dort schon jemand steht, das nächste freie Feld
- * innerhalb der Region (sonst stünde eine ganze Gruppe aufeinander). `reachable` schließt Plätze
- * hinter Wänden oder außerhalb der Karte aus. Alles voll = Mitte.
- */
-export function arrivalSpot(
-  r: Pick<Region, 'points'>,
+/** Nächstes freies Feld um `center`, das `allowed` erfüllt (zuerst die Stelle selbst); sonst null. */
+export function freeSpot(
+  center: Point,
   gridSize: number,
   size: number,
   others: readonly (Point & { size: number })[],
-  reachable: (from: Point, to: Point) => boolean = () => true,
-): Point {
-  const center = regionCenter(r);
+  allowed: (p: Point) => boolean,
+): Point | null {
   const steps = Array.from({ length: 2 * SPOT_RADIUS + 1 }, (_, i) => i - SPOT_RADIUS);
   const spots = steps
     .flatMap((i) => steps.map((j) => ({ i, j, dist: Math.hypot(i, j) })))
@@ -189,7 +191,24 @@ export function arrivalSpot(
         Math.max(Math.abs(o.x - p.x), Math.abs(o.y - p.y)) >=
         ((o.size + size) / 2) * gridSize * SPOT_TOLERANCE,
     );
-  return spots.find((p) => inRegion(r, p.x, p.y) && free(p) && reachable(center, p)) ?? center;
+  return spots.find((p) => free(p) && allowed(p)) ?? null;
+}
+
+/**
+ * Ankunft in einer Region: Mitte oder, wenn dort schon jemand steht, das nächste freie Feld
+ * innerhalb der Region (sonst stünde eine ganze Gruppe aufeinander). `reachable` schließt Plätze
+ * hinter Wänden oder außerhalb der Karte aus. Alles voll = Mitte.
+ */
+export function arrivalSpot(
+  r: Pick<Region, 'points'>,
+  gridSize: number,
+  size: number,
+  others: readonly (Point & { size: number })[],
+  reachable: (from: Point, to: Point) => boolean = () => true,
+): Point {
+  const center = regionCenter(r);
+  const allowed = (p: Point) => inRegion(r, p.x, p.y) && reachable(center, p);
+  return freeSpot(center, gridSize, size, others, allowed) ?? center;
 }
 
 /** Höchstzahl Abtastschritte je Teilstrecke (begrenzt die Arbeit bei riesigen Wegen). */

@@ -127,6 +127,11 @@ test('Regionen: SL zeichnet verborgene Falle, Betreten löst sie aus', async ({
   await expect
     .poll(async () => (await view(gm)).scenes[sceneId!]?.regions?.[0])
     .toMatchObject({ effect: 'teleport', targetId: expect.any(String) });
+  // click statt check: Der Haken folgt erst der Antwort des Servers.
+  await gm.getByTestId('region-group').click();
+  await expect
+    .poll(async () => (await view(gm)).scenes[sceneId!]?.regions?.[0])
+    .toMatchObject({ group: true });
   await gm.screenshot({ path: '/tmp/ziel.png' });
   await gm.getByTestId('region-effect').selectOption('trap');
   await gm.screenshot({ path: '/tmp/falle.png' });
