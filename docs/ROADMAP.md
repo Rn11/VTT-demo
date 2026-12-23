@@ -896,4 +896,63 @@ Kürzel wie in Phase 7 und 8. In Wellen (höchstens fünf Threads, kein Kürzel 
 
 Weiter zurückgestellt und bewusst nicht: wie in Phase 10.
 
+## Phase 12: Am echten Tisch und mit eigenem Material (Recherche 2026-12-23)
+
+Abgeglichen mit Roll20 (Änderungen bis Dezember 2026), Foundry VTT (Jahresrückblick 2026, Abstimmung zu v15, Module für das Spielen am
+gemeinsamen Tisch und zum Einlesen von Werteblöcken), den Owlbear-Rodeo-Erweiterungen und D&D Beyond Maps (Fahrplan 2026), dazu die
+offenen Reste aus Phase 8 bis 11. Das meiste davon kann der Tisch schon. Es fehlen vor allem zwei Dinge: das Spielen im selben Raum
+mit echten Würfeln und Bildschirm, und eigenes Material ohne Abtippen. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung, Effekte dezent. Je Punkt
+ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
+
+206. **[+] Echte Würfel:** Wer am Tisch selbst würfelt, trägt die Augen ein, statt auf die Automatik zu verzichten (bisher kann die SL das
+     Würfeln nur sperren). Schalter der SL für die Gruppe, je Spieler abweichend, Vorgabe aus; dann fragt jeder eigene Wurf nach den Augen
+     der einzelnen Würfel, „Server würfelt“ bleibt daneben. Der Server prüft Schalter, Anzahl und Bereich, rechnet Bonus, Treffer und
+     Folgen wie sonst; das Protokoll zeigt „von Hand“. Gilt für Probe, Angriff, Schaden, Rettung, Initiative und Todesrettung. Ändert
+     die Regel „Würfeln nur auf dem Server“ in `CLAUDE.md`. Mit `security-reviewer`. (Foundry: Eingabe von Hand, Real Dice) `WÜ` `AN`
+207. **[+] Tisch-Bildschirm:** Fernseher oder Beamer im selben Raum. Baut auf „Zuschauer“ und „Nur Karte“ auf: Ein Feld lässt sich auf echte
+     Größe stellen (einmal am Lineal abgleichen, je Gerät gemerkt, z. B. 2,5 cm für Miniaturen), die Ansicht ist gegen Verschieben gesperrt,
+     die SL steuert Ausschnitt und Drehung von ihrem Platz aus. Auf Wunsch ohne Spielerfiguren, wenn Miniaturen darauf stehen.
+     (Foundry Monk's Common Display, Lock View) `KA` `SP`
+208. **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
+     Eintrag: RK, TP, Bewegung, Attribute, Rettungen, Sinne, Abwehr, Angriffe mit Zusatzwirkung, Aufladung, Mehrfachangriff,
+     legendäre Aktionen. D&D 5e deutsch und englisch, dazu die Kurzform von Shadowdark. Der vorhandene Editor zeigt das Ergebnis vor dem
+     Speichern; nicht Erkanntes steht sichtbar als Text da. Rechnet ohne fremden Dienst, liefert keine geschützten Inhalte mit.
+     (Foundry 5e Statblock Importer) `KO`
+209. **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
+     für beide, der Platz bleibt beim Besitzer, ein Klick beendet es. Bisher muss die SL den Bogen umschreiben und später zurückgeben.
+     Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes
+     und Handouts des Besitzers bleiben ihm. Mit `security-reviewer`. (eigener Vorschlag) `SP` `SI`
+210. **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
+     mit Porträt und Namen unten im Bild. Schnellwechsel zwischen den NSC der Szene. Der Knopf „NSC“ in den Tabellen legt auf Wunsch gleich
+     Bogen und Figur an. Verborgene Figuren, Decknamen, Sprachen und Teilgruppen gelten wie im Protokoll; je Gerät abschaltbar.
+     (Owlbear Theatre!, offen aus #152) `PR` `TA` `KA`
+211. **[+] Massen-Heilung:** 700 TP frei auf beliebig viele Figuren verteilen: Punkte je Figur mit Restanzeige, „gleichmäßig“ und „bis voll“,
+     ein Schritt im Protokoll, der sich zurücknehmen lässt. Dieselbe Verteilung für „Göttliche Macht: Leben bewahren“ (5 × Klerikerstufe,
+     höchstens bis zur Hälfte der TP, 9 m); Untote und Konstrukte sind ausgenommen. (offen aus #195, #202) `AN` `PR`
+212. **[+] Klassenmerkmale vervollständigen (D&D 5e):** Tollkühner Angriff (Vorteil, dafür Vorteil gegen einen bis zum nächsten Zug), Brutaler
+     kritischer Treffer, Verbessertes Göttliches Niederstrecken, keine Zauber und keine Konzentration im Kampfrausch, Geheiligte Waffe,
+     Natürliche Erholung der Druiden, Kampfkunst mit Mönchswaffen. Bisher stehen sie nur als Text im Bogen. (offen aus #187, #195) `AN` `BO`
+213. **[+] Proben und Schriftrollen, letzte Lücken:** Proben auf Zeilen aus „Weitere Fertigkeiten“ (z. B. Latein 40 %) anfordern und in die
+     Makroleiste legen; Schriftrolle zu hohen Grades braucht in D&D 5e eine Probe, in Shadowdark jede Rolle die Zauberprobe. Nach #206 und
+     #212. (offen aus #191, #196) `WÜ` `BO` `MA`
+214. **[+] Mehreres auf einmal bearbeiten:** Rahmen wählt auch Objekte und Lichter; gemeinsam ziehen, kopieren, sperren, zeigen, löschen, ein
+     Schritt im Rückgängig. Kontextmenü auch für Objekte, Lichter und Türen. In der Dateiübersicht Schlagworte für mehrere Dateien zugleich.
+     Nach #207 und #210. (Foundry v14 Palette, Roll20 Mehrfachauswahl, offen aus #135, #154, #160) `KA` `BI`
+215. **[+] Version 1.3:** Probeabend im selben Raum: Tisch-Bildschirm, echte Würfel, ein fehlender Spieler, eingefügtes Monster; dazu
+     kurzer Durchgang der übrigen Systeme. Funde beheben, Änderungsliste, Wiki, Vorschau neu veröffentlichen. Als Letztes. `OB`
+
+### Parallel bauen (Phase 12)
+
+Kürzel wie in Phase 7 und 8. In Wellen (höchstens fünf Threads, kein Kürzel doppelt):
+
+1. #206, #207, #208
+2. #209, #210, #212
+3. #211, #213, #214
+4. #215
+
+Geprüft und nicht aufgenommen: Bluetooth-Würfel (nur in manchen Browsern, #206 deckt den Bedarf), bessere Malwerkzeuge und
+Effektflächen aus der Foundry-Abstimmung (Effekte bleiben dezent), Einlesen aus D&D Beyond (keine offene Schnittstelle).
+
+Weiter zurückgestellt und bewusst nicht: wie in Phase 10.
+
 ## Später / offen
