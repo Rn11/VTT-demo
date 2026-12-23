@@ -104,6 +104,8 @@ export const SHEET_EN: Record<string, string> = {
   Proben: 'Checks',
   'RK-Bonus (Talente)': 'AC bonus (talents)',
   'Arkane Haut wirkt': 'Arcane skin active',
+  'Bonus auf Zauberproben': 'Spellcasting check bonus',
+  'Sterbeuhr (Runden)': 'Death timer (rounds)',
   Überzeugen: 'Persuade',
   Schusswaffen: 'Firearms',
   Nahkampfwaffen: 'Melee weapons',

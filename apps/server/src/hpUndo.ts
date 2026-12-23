@@ -16,6 +16,7 @@ import { saveCombat } from './combat';
 import { endConcentration } from './concentration';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
+import { sdAfterUndo } from './sdDying';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
 import { chainPatch, diffJson, revertJson, type Patch } from './jsonPatch';
@@ -386,8 +387,10 @@ function settleDeath(
 ): void {
   for (const [id, before] of hpBefore) {
     const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
-    if (!c || before === null || !tracksDeathSaves(c)) continue;
+    if (!c || before === null) continue;
     const after = num(c.values['hp']);
+    sdAfterUndo(ctx, c, before);
+    if (!tracksDeathSaves(c)) continue;
     if (before <= 0 && after > 0) {
       reviveAfterUndo(ctx, c);
       continue;

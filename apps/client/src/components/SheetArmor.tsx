@@ -5,6 +5,7 @@ import {
   armorOf,
   armorSpeedPenalty,
   computeAc,
+  isSdSpell,
   mageArmorCast,
   mageArmorSpell,
   type Character,
@@ -51,6 +52,8 @@ export function SheetArmor({ c, editable }: { c: Character; editable: boolean })
   if (!auto && !mage && !spell && !c.items.some((it) => armorOf(it, c.templateId))) return null;
   const ac = computeAc(c);
   const penalty = armorSpeedPenalty(c);
+  // Mit Stufe wirkt der Zauber per Zauberprobe (SheetCast), sonst gleich per Knopf.
+  const checked = !!spell && isSdSpell(c, spell);
   const cast = spell && !mage && !ac.armor ? mageArmorCast(c) : null;
   const txt = c.templateId === 'shadowdark' ? MAGE_TEXT.shadowdark : MAGE_TEXT.dnd5e;
   const update = (values: Character['values']) =>
@@ -78,7 +81,7 @@ export function SheetArmor({ c, editable }: { c: Character; editable: boolean })
           ⚠ {t(ac.swim === 'no' ? 'acNoSwim' : 'acSwim')}
         </div>
       )}
-      {editable && spell && !mage && !ac.armor && (
+      {editable && spell && !checked && !mage && !ac.armor && (
         <div>
           <button
             type="button"

@@ -39,6 +39,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { DuelLevel, DuelOpen } from './DuelLog';
 import { DeathSaveButton } from './DeathSaveButton';
+import { StabilizeButtons } from './DeathClock';
 import { logEntryId } from '../lib/alerts';
 import { SaveLog } from './SaveLog';
 import { HpLog } from './HpLog';
@@ -548,6 +549,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
             <LanguageSelect value={language} choices={languages} onChange={setLanguage} />
           </div>
           {sheet && <DeathSaveButton sheet={sheet} />}
+          {sheet && <StabilizeButtons sheet={sheet} />}
           {mayRoll ? (
             <>
               {quickRolls && quickRolls.length > 0 && (

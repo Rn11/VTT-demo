@@ -15,6 +15,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { rollPercentAttack } from '../lib/percentAttack';
+import { castSpellCheck } from '../lib/spellCheck';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { slotLabel } from '../lib/uses';
 import { macroDragProps } from '../lib/macroDrag';
@@ -166,6 +167,21 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
               </button>
               {select}
             </Fragment>
+          );
+        if (q.spellDc && speaker)
+          return (
+            <button
+              key={key}
+              type="button"
+              className="small secondary"
+              data-testid="quick-cast"
+              {...drag}
+              disabled={empty}
+              title={q.usable === false ? t('sdLostHint') : t('sdCastHint', { dc: q.spellDc })}
+              onClick={() => castSpellCheck(speaker, q.label, { hidden })}
+            >
+              <Icon name="dice" /> {q.label} 🔮{q.concentration && ' ◎'}
+            </button>
           );
         if (q.percent && speaker)
           return (

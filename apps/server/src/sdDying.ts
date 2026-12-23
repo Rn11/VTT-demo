@@ -1,0 +1,295 @@
+import {
+  DEATH_TIMER_KEY,
+  STABILIZE_DC,
+  adjacent,
+  checkOutcome,
+  checkRoll,
+  deathTimer,
+  deathTimerExpression,
+  metersPerCell,
+  nameUnknown,
+  rollDice,
+  sdDying,
+  turnMembers,
+  applyAdvantage,
+  type Character,
+  type CheckOutcome,
+  type CheckResult,
+  type ClientMessage,
+  type Combat,
+  type Combatant,
+  type Message,
+  type Rng,
+  type RollResult,
+  type Token,
+} from '@vtt/shared';
+import { ActionError, type NewMessage } from './actions';
+import { setSheetCondition, type ConditionCtx } from './conditions';
+import { linkedTokens, sheetNumber, syncTokensFromSheet } from './hplink';
+import { nameFor } from './knowledge';
+import { getOne, toCharacter, toScene, toToken } from './repo';
+import type { Viewer } from './visibility';
+
+/**
+ * Sterben in Shadowdark (Regeln: shared/sd-dying.ts). Automatisch nur für Spielercharaktere; setzt
+ * die SL den Zustand „im Sterben“ von Hand, läuft die Uhr auch für NSC (Meldungen nur an die SL).
+ */
+
+const SYSTEM = 'shadowdark';
+
+const load = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, id: string): Character | null =>
+  getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
+
+function writeValues(ctx: ConditionCtx, id: string, values: Character['values']): void {
+  const c = load(ctx, id);
+  if (!c) return;
+  const next = { ...c.values, ...values };
+  ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(next), id);
+  ctx.rooms.broadcastEntity(ctx.advId, 'character', { ...c, values: next });
+}
+
+const base = (c: Character) => ({
+  hidden: c.ownerPlayerId === null,
+  about: c.id,
+  target: null,
+});
+
+function announce(ctx: ConditionCtx, c: Character, key: string, text: string): void {
+  ctx.post({
+    ...base(c),
+    kind: 'system',
+    text: `${c.name} ${text}`,
+    i18n: { key, params: { name: c.name } },
+    roll: null,
+    characterName: null,
+    who: { name: c.id },
+  });
+}
+
+function postRoll(
+  ctx: ConditionCtx,
+  c: Character,
+  roll: RollResult,
+  key: string,
+  text: string,
+  n?: number,
+): void {
+  ctx.post({
+    ...base(c),
+    kind: 'roll',
+    text,
+    i18n: { key, params: n === undefined ? {} : { n } },
+    roll,
+    characterName: c.name,
+    who: { speaker: c.id },
+  });
+}
+
+function startDying(ctx: ConditionCtx, c: Character): void {
+  writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: '' });
+  setSheetCondition(ctx, c.id, 'unconscious', true);
+  setSheetCondition(ctx, c.id, 'dying', true);
+  announce(ctx, c, 'sdDying', 'bricht zusammen und liegt im Sterben.');
+}
+
+/** Nicht mehr im Sterben; `awake` = auch wieder bei Bewusstsein. */
+function stopDying(ctx: ConditionCtx, id: string, awake: boolean): void {
+  writeValues(ctx, id, { [DEATH_TIMER_KEY]: '' });
+  setSheetCondition(ctx, id, 'dying', false);
+  if (awake) setSheetCondition(ctx, id, 'unconscious', false);
+}
+
+function die(ctx: ConditionCtx, id: string): void {
+  stopDying(ctx, id, false);
+  setSheetCondition(ctx, id, 'dead', true);
+}
+
+/** Nach einer TP-Änderung: fällt, wird im Liegen getroffen oder kommt wieder zu sich. */
+export function sdAfterHp(
+  ctx: ConditionCtx,
+  charId: string,
+  before: number | null,
+  /** Schaden an den TP; 0 = Heilung. */
+  damage: number,
+): void {
+  const c = load(ctx, charId);
+  if (c?.templateId !== SYSTEM || !c.ownerPlayerId || before === null) return;
+  const after = sheetNumber(c.values['hp']);
+  if (after === null || c.conditions.includes('dead')) return;
+  if (after > 0) {
+    if (before <= 0 || sdDying(c)) stopDying(ctx, c.id, true);
+    return;
+  }
+  if (before > 0) return startDying(ctx, c);
+  if (damage <= 0) return;
+  // Wer stabil lag, stirbt wieder; wer schon stirbt, verliert eine Runde.
+  if (!sdDying(c)) return startDying(ctx, c);
+  const left = deathTimer(c);
+  if (left === null) return;
+  if (left > 1) return writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: left - 1 });
+  die(ctx, c.id);
+  announce(ctx, c, 'logWoundDead', 'ist tot.');
+}
+
+/** Zurückgenommener Schaden: Zustände stimmen meist schon; die Uhr lief seither womöglich weiter. */
+export function sdAfterUndo(ctx: ConditionCtx, c: Character, before: number): void {
+  if (c.templateId !== SYSTEM) return;
+  const up = (sheetNumber(c.values['hp']) ?? 0) > 0;
+  if (up === sdDying(c)) sdAfterHp(ctx, c.id, before, 0);
+  else if (up && deathTimer(c) !== null) writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: '' });
+}
+
+/** Eine Runde im Sterben: erst die Uhr würfeln, danach W20 und eine Runde weniger. */
+function dyingRound(ctx: ConditionCtx, c: Character, rng: Rng): void {
+  // Von Hand geheilt (Bogen, Figur): wieder wach.
+  if ((sheetNumber(c.values['hp']) ?? 0) > 0) return stopDying(ctx, c.id, true);
+  const left = deathTimer(c);
+  if (left === null) {
+    const roll = rollDice(deathTimerExpression(c), rng);
+    const n = Math.max(1, roll.total);
+    writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: n });
+    postRoll(ctx, c, roll, 'sdDeathTimer', `Sterbeuhr – noch ${n} Runden`, n);
+    return;
+  }
+  const roll = rollDice('1d20', rng);
+  if (roll.total === 20) {
+    writeValues(ctx, c.id, { hp: 1 });
+    stopDying(ctx, c.id, true);
+    syncTokensFromSheet(ctx, c.id);
+    postRoll(
+      ctx,
+      c,
+      roll,
+      'sdDeathRise',
+      'Sterbeuhr – natürliche 20, wieder auf den Beinen mit 1 TP!',
+    );
+    return;
+  }
+  if (left > 1) {
+    writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: left - 1 });
+    postRoll(ctx, c, roll, 'sdDeathTick', `Sterbeuhr – noch ${left - 1} Runden`, left - 1);
+    return;
+  }
+  die(ctx, c.id);
+  postRoll(ctx, c, roll, 'sdDeathDead', 'Sterbeuhr – abgelaufen, tot.');
+}
+
+const sheetIdOf = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, c: Combatant): string | null =>
+  c.characterId ??
+  (c.tokenId
+    ? (getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId)?.characterId ?? null)
+    : null);
+
+/** Zugende: Sterbeuhr der Figuren am Zug. */
+export function tickDying(ctx: ConditionCtx, combat: Combat, rng: Rng): void {
+  const ids = new Set(turnMembers(combat).flatMap((c) => sheetIdOf(ctx, c) ?? []));
+  for (const id of ids) {
+    const c = load(ctx, id);
+    if (c && sdDying(c)) dyingRound(ctx, c, rng);
+  }
+}
+
+/** Knopf außerhalb des Kampfs: eine Runde vergeht. */
+export function passDyingRound(ctx: ConditionCtx, c: Character, combat: Combat, rng: Rng): void {
+  if (!sdDying(c)) throw new ActionError('notDying', { name: c.name });
+  if (combat.active && combat.combatants.some((x) => sheetIdOf(ctx, x) === c.id))
+    throw new ActionError('deathTimerAuto');
+  dyingRound(ctx, c, rng);
+}
+
+export interface AidCtx extends Omit<ConditionCtx, 'post'> {
+  viewer: Viewer;
+  rng: Rng;
+  post: (m: NewMessage) => Message;
+  planAction: (as: string) => () => void;
+  /** Misslungenen Versuch für die Glücksmarke merken. */
+  noteFailure: (m: Message, characterId: string, targetSheetId: string) => void;
+}
+
+const UNABLE = ['unconscious', 'paralyzed', 'stunned', 'dead', 'dying'] as const;
+
+/** Steht eine Figur des Helfers direkt neben dem Sterbenden? */
+function requireBeside(ctx: AidCtx, helper: Character, target: Token): void {
+  if (ctx.viewer.role === 'gm') return;
+  const scene = getOne(ctx.db, 'scenes', toScene, target.sceneId, ctx.advId);
+  const here = linkedTokens(ctx.db, ctx.advId, helper.id).filter(
+    (t) => t.sceneId === target.sceneId,
+  );
+  // Ohne Figur auf der Karte (Theater im Kopf) entscheidet der Tisch.
+  if (!scene || !here.length || here.some((t) => adjacent(t, target, scene.gridSize))) return;
+  const cell = metersPerCell(scene);
+  const dist = Math.min(
+    ...here.map((t) => Math.hypot(t.x - target.x, t.y - target.y) / scene.gridSize),
+  );
+  throw new ActionError('outOfReach', {
+    name: nameFor(ctx.viewer, target),
+    dist: Math.round(dist * cell * 10) / 10,
+    reach: cell,
+  });
+}
+
+/** Sterbende Figur stabilisieren: Intelligenz gegen SG 15. */
+export function stabilize(
+  ctx: AidCtx,
+  msg: Extract<ClientMessage, { type: 'death.stabilize' }>,
+): void {
+  const helper = load(
+    ctx,
+    getOne(ctx.db, 'tokens', toToken, msg.as, ctx.advId)?.characterId ?? msg.as,
+  );
+  if (!helper) throw new ActionError('notFound', { what: 'character' });
+  const target = getOne(ctx.db, 'tokens', toToken, msg.targetId, ctx.advId);
+  // Verborgene Figuren gelten für Spieler als nicht vorhanden.
+  if (!target || (ctx.viewer.role !== 'gm' && target.hidden))
+    throw new ActionError('notFound', { what: 'token' });
+  const dying = target.characterId ? load(ctx, target.characterId) : null;
+  if (!dying || !sdDying(dying))
+    throw new ActionError('notDying', { name: nameFor(ctx.viewer, target) });
+  if (UNABLE.some((x) => helper.conditions.includes(x))) throw new ActionError('forbidden');
+  requireBeside(ctx, helper, target);
+  const payAction = ctx.planAction(msg.as);
+  const mode = msg.advantage ?? 'normal';
+  const plan = helper.templateId === SYSTEM ? checkRoll(helper, 'int', mode) : null;
+  const roll = rollDice(plan?.expression ?? applyAdvantage('1d20', mode), ctx.rng);
+  const outcome = checkOutcome(roll.total, STABILIZE_DC, null);
+  // Unbekannte NSC bleiben unbekannt.
+  const name = nameUnknown(target) ? '?' : target.name;
+  const check: CheckResult = {
+    templateId: SYSTEM,
+    field: 'int',
+    aid: name,
+    dc: STABILIZE_DC,
+    targets: [
+      {
+        characterId: helper.id,
+        name: helper.name,
+        outcome,
+        roll,
+        ...(helper.ownerPlayerId ? {} : { secret: true as const }),
+      },
+    ],
+  };
+  const sent = ctx.post({
+    kind: 'chat',
+    text: `Stabilisieren: ${name}`,
+    roll: null,
+    hidden: helper.ownerPlayerId === null,
+    characterName: null,
+    target: null,
+    check,
+    sceneId: target.sceneId,
+    about: [target.id, helper.id],
+  });
+  payAction();
+  if (outcome === 'success') stopDying(ctx, dying.id, false);
+  else ctx.noteFailure(sent, helper.id, dying.id);
+}
+
+/** Glücksmarke auf einen misslungenen Versuch; nur, solange die Figur noch stirbt. */
+export function resettleAid(ctx: ConditionCtx, targetSheetId: string, total: number): CheckOutcome {
+  const dying = load(ctx, targetSheetId);
+  if (!dying || !sdDying(dying)) throw new ActionError('rerollGone');
+  const outcome = checkOutcome(total, STABILIZE_DC, null);
+  if (outcome === 'success') stopDying(ctx, dying.id, false);
+  return outcome;
+}

@@ -6,6 +6,7 @@ import {
   rerollD20,
   type AttackRider,
   type Character,
+  type CheckOutcome,
   type CheckTarget,
   type Message,
   type RollResult,
@@ -18,6 +19,7 @@ import type { ConditionCtx } from './conditions';
 import type { Db } from './db';
 import type { AttemptNote } from './attempt';
 import { resettleDoor } from './doors';
+import type { CastNote, recast } from './sdMagic';
 import type { HpUndo } from './hpUndo';
 import { shieldOffers, type ReactionCtx } from './reactions';
 import { getOne, parseJson, toCharacter, toMessage, toToken } from './repo';
@@ -41,6 +43,10 @@ export interface RerollNote extends Partial<AttackNote> {
   undo?: HpUndo;
   /** Versuch an Tür oder Truhe bzw. Suche: Erfolg öffnet oder deckt auf. */
   door?: AttemptNote;
+  /** Zauberprobe (Shadowdark). */
+  cast?: CastNote;
+  /** Stabilisieren (Shadowdark): Bogen des Sterbenden. */
+  aid?: string;
 }
 export type RerollNotes = Record<string, RerollNote>;
 
@@ -155,6 +161,10 @@ export interface LuckCtx {
   /** Rettung abrechnen: verteilen, Zustand, Schaden der Zauberfläche. */
   settleSave: (updated: RolledSaves) => void;
   rider: (message: Message, onHit: AttackRider) => void;
+  /** Zauberprobe neu bewerten. */
+  recast: (characterId: string, note: CastNote, roll: RollResult) => ReturnType<typeof recast>;
+  /** Stabilisieren neu bewerten. */
+  aid: (targetSheetId: string, total: number) => CheckOutcome;
 }
 
 const gone = (): never => {
@@ -222,7 +232,7 @@ function rerollCheck(
   ctx: LuckCtx,
   msg: Message,
   characterId: string,
-  { door }: RerollNote,
+  { door, cast, aid }: RerollNote,
   again: Again,
   done: () => void,
 ): void {
@@ -230,14 +240,20 @@ function rerollCheck(
   const check = msg.check!;
   const old = check.targets.find((x) => x.characterId === characterId);
   const roll = again(old?.roll);
-  const outcome = door
-    ? resettleDoor(ctx, door, roll.total, check.dc)
-    : checkOutcome(roll.total, check.dc, null);
+  const spell = cast && ctx.recast(characterId, cast, roll);
+  const outcome =
+    spell?.outcome ??
+    (door
+      ? resettleDoor(ctx, door, roll.total, check.dc)
+      : aid
+        ? ctx.aid(aid, roll.total)
+        : checkOutcome(roll.total, check.dc, null));
   const targets = check.targets.map((x): CheckTarget => (x === old ? { ...x, roll, outcome } : x));
-  const next = { ...check, targets };
+  const next = { ...check, targets, ...(spell ? { spell: spell.spell } : {}) };
   db.prepare('UPDATE messages SET check_req = ? WHERE id = ?').run(JSON.stringify(next), msg.id);
   done();
   rooms.broadcastMessage(advId, { ...msg, check: next });
+  spell?.apply(msg.id);
 }
 
 /** Offene (nicht zurückgenommene) Schadenseinträge dieses Wurfs (an der Figur bzw. an allen). */
