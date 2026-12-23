@@ -25,7 +25,7 @@ const onFullscreen = (cb: () => void) => {
 };
 
 /** iPhones kennen kein Vollbild für Seiten; dort hilft nur der Startbildschirm. */
-function FullscreenSwitch() {
+export function FullscreenSwitch() {
   const on = useSyncExternalStore(onFullscreen, () => document.fullscreenElement !== null);
   if (!document.fullscreenEnabled) return null;
   const toggle = (want: boolean) => {
