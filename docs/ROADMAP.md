@@ -658,4 +658,74 @@ Erst die Reste aus Phase 7 (#125, #127, #129, #132), dann in Wellen (höchstens 
 Weiter bewusst nicht: Marktplatz, Sprach-/Videochat, 3D-Tisch, Fremd-Erweiterungen, Push-Dienste, Regelwechsel auf SRD 5.2 (die
 Automatik rechnet nach 5.1).
 
+## Phase 9: Vierte Runde, Lücken schließen bis 1.0 (Recherche 2026-12-23)
+
+Abgeglichen mit Owlbear Rodeo 2.4 samt Erweiterungen, Roll20 (Änderungen bis Dezember 2026), der Foundry-Abstimmung zu v15 und dem
+Shadowdark-Modul Crawl Helper, dazu die offenen Reste aus Phase 7 und 8. Schwerpunkt: Die Automatik deckt D&D 5e weit ab, die anderen vier
+Systeme kaum; das wiegt am Tisch schwerer als weitere Kartenfunktionen. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung,
+Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
+
+167. ✓ **[+] Kampf in Call of Cthulhu und Delta Green:** Angriff würfelt gegen die eigene Fertigkeit statt gegen eine RK; das Ziel wählt
+     Ausweichen oder Zurückschlagen (vergleichende Probe auf dem Server), Schaden samt Schadensbonus, Rüstung und Extremerfolg; schwere
+     Wunde, Bewusstlosigkeit, Tödlichkeitswürfe; Zugfolge nach Geschicklichkeit. (Foundry CoC7) `AN` `WÜ`
+     Umgesetzt: Nahkampf wird angesagt, das Ziel wählt vor dem Wurf; Entfernung, Deckung, nächste Nähe und Überzahl rechnet der
+     Server; Wunden und Sterben laufen automatisch, Schaden wendet die SL an. Offen: Manöver, Zielen, mehrere Schüsse, in
+     Deckung werfen, Erste Hilfe für Sterbende per Knopf.
+168. **[+] Eigene Bogen-Vorlagen:** SL baut für jedes andere Regelwerk einen Bogen aus Abschnitten und Feldern (Text, Zahl, Haken, Wurf
+     mit `@`, Balken); LP-, RK- und Initiative-Feld lassen sich mit der Figur verknüpfen, Proben und Makros kennen die Felder, Export
+     nimmt die Vorlage mit. Bisher hat „Frei“ nur Konzept und Notizen. (Owlbear Chronicle!, DummySheet) `BO` `EX`
+169. **[+] Shadowdark-Regeln:** Zauberprobe gegen SG 10 + Zauberstufe auf dem Server; Fehlschlag sperrt den Zauber bis zur Rast,
+     natürliche 1 zieht aus einer eigenen Tabelle für Missgeschicke; Sterbeuhr bei 0 TP mit Stabilisieren; selbst geschriebene Zauber
+     ab Stufe 2. (Foundry Shadowdark, Crawl Helper) `AN` `BO`
+170. **[+] Mörk-Borg-Regeln:** Spieler würfeln Angriff und Verteidigung, Rüstung zieht einen Würfel vom Schaden ab, Omen am Wurf
+     einsetzen, Zusammenbruch bei 0 TP, Kräfte je Tag, Rast, Moral der Gegner; nur selbst geschriebene Texte. Nach #167.
+     (Foundry und Alchemy, Mörk Borg) `AN` `BO`
+171. **[+] Wände aus dem Kartenbild:** Knopf schlägt Wände und Rasterweite aus dem hochgeladenen Bild vor (Rechnung im Browser, kein
+     fremder Dienst); SL sieht den Vorschlag, stellt die Empfindlichkeit ein, löscht Falsches und übernimmt. (Owlbear Forecast, Roll20
+     Align to Grid, offen aus #103) `KA`
+172. **[+] Rückgängig vollständig:** Reise zurücknehmen stellt auch die Uhr zurück samt abgelaufener Zauber und Fackeln; Gruppe löschen
+     ist ein Schritt; von Hand eingetippte LP stehen im Protokoll und lassen sich zurücknehmen. (offen aus #133, #160, #161) `FI` `ZT`
+173. **[+] Kompendium vervollständigen:** SRD-5.1-Zauber der Grade 6–9 und die magischen Gegenstände des SRD mit Einstimmung, Boni,
+     Ladungen; Beutetabellen legen sie mit Werten in den Bogen. (offen aus #134, #152) `KO`
+174. **[+] Truhen, Fallen und Fallgruben:** Truhe mit Schloss und SG knacken, gefundene Falle entschärfen (Fehlschlag löst aus),
+     verborgene Fallgrube mit Rettungswurf am Rand. (offen aus #150, #151) `RE` `KA`
+175. **[+] Karte zum Anfassen:** Schalter und Hebel auf der Karte: Klick wechselt Objektbild, Tür, Licht oder Region; SL gibt je Ding
+     frei, ob Spieler es bedienen. Spieler löschen und entzünden freigegebene Lichter selbst. Nach #174. (Foundry v15 Interactable
+     Objects, offen aus #135, #139) `KA`
+176. **[+] Erkundungsrunden:** Zugfolge ohne Kampf: jeder kommt einmal dran, danach rückt die Spielzeit vor (z. B. 10 Minuten), der
+     Server prüft auf Zufallsbegegnung aus der Tabelle der Szene; Übergang in den Kampf und zurück. (Shadowdark Crawl Helper,
+     Owlbear Shadow Crawler) `KF` `ZT`
+177. **[+] Reise fertigstellen:** Weg mit Zwischenzielen, Tagesmarsch mit Erschöpfung bei Gewaltmarsch, Verbrauch von Vorräten,
+     Verirren per Probe. Nach #172. (offen aus #161) `ZT` `SZ`
+178. **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
+     Abenteuer übernehmen. Nach #175. (offen aus #129, #156, Owlbear Prefabs) `KA` `SZ`
+179. **[+] Zauberwolken fertigstellen:** Wolken ziehen um Ecken, Wind (Zauber oder Knopf der SL) löst Nebel auf, Reisen durch eine Fläche
+     löst sie aus. (offen aus #161, #162) `RE` `SI`
+180. **[+] Fertiges Einstiegsabenteuer:** selbst geschriebener Kurzabend zum Laden mit Szenen, Wänden, Licht, Begegnung, Handouts,
+     Tabelle, Ablaufplan und vier fertigen Helden; zeigt neuen Runden, was der Tisch kann. Nach #174. (Roll20 Quick Start) `EX`
+181. **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene
+     Tabellen und eigene Gegner im Kompendium. Nach #170. (Alchemy Mörk Borg) `CH` `KO`
+182. **[+] Marken auf alle Würfe:** Inspiration und Glücksmarke auch bei Todesrettung, Konzentration und Initiative; Bardische
+     Inspiration als Würfel an andere geben und am Wurf einsetzen. (offen aus #136) `WÜ` `KF`
+183. **[+] Wahnsinn und Bindungen:** Call of Cthulhu: Anfall und Nachwirkung mit eigenen Tabellen, Dauer nach Spielzeit; Delta Green:
+     Verlust auf eine Bindung abwälzen, Störungen, Zeit zwischen den Einsätzen. Nach #167. (Foundry CoC7) `BO`
+184. **[+] Absturz und Sattel:** Sturzschaden beim Absteigen in der Luft und beim Ende des Fliegens, Federfall, restliche Bewegung des
+     Reittiers beim Spieler, Gepackte ziehen beim Reiten mit. (offen aus #151, #156) `FI`
+185. **[+] Verweise und Suche runden:** Umbenennen zieht `[[Name]]` nach; Verweise im Chat; Aufgaben, Kartennotizen und Regelhilfe als Ziel
+     und in Strg+K. (offen aus #145, #153) `LI` `PR`
+186. **[+] Version 1.0:** Versionsnummer in der Oberfläche, Änderungsliste, Sicherung der Datenbank vor jedem Umbau beim Aktualisieren,
+     Wiki auf Stand, Durchgang aller fünf Systeme an Rechner und Handy. Als Letztes. `OB`
+
+### Parallel bauen (Phase 9)
+
+Kürzel wie in Phase 7 und 8. Erst die Reste aus Phase 8, dann in Wellen (höchstens fünf Threads, kein Kürzel doppelt):
+
+1. #167, #168, #171, #172, #173
+2. #169, #174, #176, #185
+3. #170, #175, #177, #179, #182
+4. #178, #180, #181, #183, #184
+5. #186
+
+Weiter bewusst nicht: wie in Phase 8, dazu Schrittgeräusche und animierte Bodenflächen (Effekte bleiben dezent).
+
 ## Später / offen
