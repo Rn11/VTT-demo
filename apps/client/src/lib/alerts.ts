@@ -12,7 +12,7 @@ import type { GameState } from './store';
 export interface Alert {
   /** Eindeutig je Anlass: gleicher Schlüssel = schon gemeldet. */
   key: string;
-  kind: 'turn' | 'roll' | 'offer' | 'safety' | 'scene';
+  kind: 'turn' | 'roll' | 'offer' | 'safety' | 'scene' | 'return';
   text: string;
   /** Protokolleintrag mit dem Würfelknopf (nur `roll`). */
   messageId?: string;
@@ -69,9 +69,17 @@ const offerAlerts = (s: GameState): Alert[] =>
 const safetyAlerts = ({ safetyCard }: GameState): Alert[] =>
   safetyCard ? [{ key: `safety:${safetyCard.at}`, kind: 'safety', text: t('safetyBarTitle') }] : [];
 
-/** Offene Anlässe: beim Spieler, was auf ihn wartet; bei der SL nur die X-Karte. Zuschauer bekommen keine. */
+const returnAlerts = ({ seatReturns = [] }: GameState): Alert[] =>
+  seatReturns.map((r) => ({
+    key: `return:${r.id}`,
+    kind: 'return',
+    text: t('returnAsks', { name: r.name }),
+  }));
+
+/** Offene Anlässe: beim Spieler, was auf ihn wartet; bei der SL X-Karte und Rückkehrer. Zuschauer bekommen keine. */
 export function openAlerts(s: GameState): Alert[] {
-  if (s.safetyCard) return safetyAlerts(s);
+  const lead = [...safetyAlerts(s), ...returnAlerts(s)];
+  if (lead.length > 0) return lead;
   if (s.me?.role !== 'player' || s.me.spectator || s.me.preview) return [];
   return [...turnAlert(s), ...rollAlerts(s), ...offerAlerts(s)];
 }
@@ -103,6 +111,7 @@ export function groupMoved(prev: GameState, next: GameState): Alert | null {
 export const alertsTouched = (prev: GameState, next: GameState): boolean =>
   prev.me !== next.me ||
   prev.safetyCard !== next.safetyCard ||
+  prev.seatReturns !== next.seatReturns ||
   prev.combat !== next.combat ||
   prev.crawl !== next.crawl ||
   prev.messages !== next.messages ||

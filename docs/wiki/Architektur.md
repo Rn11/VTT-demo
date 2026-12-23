@@ -91,7 +91,8 @@ Der Client wertet die Schließcodes in `lib/socket.ts` aus (`4401` denied, `4403
 - `backup.ts`: Sicherung per `VACUUM INTO`, täglich und vor jedem Umbau der Datenbank (nur Datenbank, nicht `uploads/`).
 
 HTTP-Routen (`app.ts`) decken alles ab, was kein Echtzeit-Zustand ist: Konten (`/api/setup`, `/api/login`, `/api/logout`,
-`/api/gms`), Abenteuer (`/api/adventures…`), Beitritt (`/api/join/:token`, `/api/rejoin/:code`), Dateien, Bibliothek,
+`/api/gms`), Abenteuer (`/api/adventures…`), Beitritt (`/api/join/:token`, `/api/rejoin/:code`),
+Rückkehr mit neuem Gerät (`/api/join/:token/return`, `seatReturns.ts`, nur im Speicher), Dateien, Bibliothek,
 Export/Import, `/api/health`. Login und Beitritt sind über `RateLimiter` (`security.ts`) begrenzt.
 
 ## Dateien und Uploads
