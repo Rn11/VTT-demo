@@ -23,6 +23,7 @@ import {
   type Scene,
   type Token,
 } from '@vtt/shared';
+import { carryAlong } from './carry';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
 import type { FigureRef } from './audience';
@@ -193,8 +194,14 @@ function secrecy(ctx: CombatCtx, cur: Combatant, target: Token | undefined): boo
 }
 
 function moveToken(ctx: CombatCtx, t: Token, to: { x: number; y: number }): void {
-  ctx.db.prepare('UPDATE tokens SET x = ?, y = ? WHERE id = ?').run(to.x, to.y, t.id);
-  ctx.rooms.broadcastEntity(ctx.adv.id, 'token', { ...t, ...to });
+  const scene = getOne(ctx.db, 'scenes', toScene, t.sceneId, ctx.adv.id);
+  const { carrier: _off, ...free } = t;
+  // Vom Reittier gestoßen: sitzt danach nicht mehr darauf.
+  ctx.db
+    .prepare('UPDATE tokens SET x = ?, y = ?, carrier = NULL WHERE id = ?')
+    .run(to.x, to.y, t.id);
+  ctx.rooms.broadcastEntity(ctx.adv.id, 'token', { ...free, ...to });
+  if (scene) carryAlong({ ...ctx, advId: ctx.adv.id }, t, to, scene);
 }
 
 /** Gepackte Figur des Teilnehmers, auf welcher Szene auch immer (Befreien ohne Ziel). */
@@ -366,6 +373,8 @@ export function dragGrappled(
       next = releaseGrapple(next, id);
       continue;
     }
+    // Sitzt der Gepackte auf dem Packenden (Schulter), zieht er schon als Getragener mit.
+    if (t.carrier === mover.id) continue;
     const dest = { x: t.x + dx, y: t.y + dy };
     if (crossesWall(t.x, t.y, dest.x, dest.y, walls, heightOf(t))) {
       if (!adjacent({ ...mover, ...to }, t, scene.gridSize)) {
@@ -379,8 +388,13 @@ export function dragGrappled(
       }
       continue;
     }
-    ctx.db.prepare('UPDATE tokens SET x = ?, y = ? WHERE id = ?').run(dest.x, dest.y, t.id);
-    ctx.rooms.broadcastEntity(ctx.adv.id, 'token', { ...t, ...dest });
+    // Vom Reittier gezerrt: sitzt danach nicht mehr darauf.
+    const { carrier: _off, ...free } = t;
+    ctx.db
+      .prepare('UPDATE tokens SET x = ?, y = ?, carrier = NULL WHERE id = ?')
+      .run(dest.x, dest.y, t.id);
+    ctx.rooms.broadcastEntity(ctx.adv.id, 'token', { ...free, ...dest });
+    carryAlong({ db: ctx.db, rooms: ctx.rooms, advId: ctx.adv.id }, t, dest, scene);
   }
   return next;
 }

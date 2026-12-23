@@ -16,6 +16,7 @@ import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ActionError } from './actions';
 import { forgetMoves } from './moveHistory';
+import { carriedTo, ridersOn } from './carry';
 
 /**
  * Stockwerke: Szenen eines Gebäudes verwalten (nur SL) und Figuren zwischen ihnen versetzen
@@ -219,14 +220,23 @@ export function announceFloorChange(ctx: FloorCtx, before: Token, after: Token):
   for (const id of new Set([...owner, ...spectators])) announcePlayerScene(ctx, id);
 }
 
-/** Figur auf ein anderes Stockwerk setzen; sie landet dort am Boden. */
+/** Figur auf ein anderes Stockwerk setzen; sie landet dort am Boden, wer auf ihr sitzt, kommt mit. */
 export function moveToFloor(ctx: FloorCtx, t: Token, target: Scene, at: Point): void {
   const x = Math.min(Math.max(Math.round(at.x), 0), target.mapWidth);
   const y = Math.min(Math.max(Math.round(at.y), 0), target.mapHeight);
-  ctx.db
-    .prepare('UPDATE tokens SET scene_id = ?, x = ?, y = ?, elevation = 0 WHERE id = ?')
-    .run(target.id, x, y, t.id);
-  announceFloorChange(ctx, t, getOne(ctx.db, 'tokens', toToken, t.id, ctx.advId)!);
+  const from = getOne(ctx.db, 'scenes', toScene, t.sceneId, ctx.advId);
+  const scale = from ? target.gridSize / from.gridSize : 1;
+  const riders = ridersOn(ctx, t);
+  const landed = [
+    { ...t, x, y, carrier: null },
+    ...carriedTo(riders, t, { x, y }, target, scale).map((r) => ({ ...r, carrier: r.carrier! })),
+  ];
+  const put = ctx.db.prepare(
+    'UPDATE tokens SET scene_id = ?, x = ?, y = ?, elevation = 0, carrier = ? WHERE id = ?',
+  );
+  for (const r of landed) put.run(target.id, r.x, r.y, r.carrier, r.id);
+  for (const before of [t, ...riders])
+    announceFloorChange(ctx, before, getOne(ctx.db, 'tokens', toToken, before.id, ctx.advId)!);
 }
 
 export function handleFloor(ctx: FloorCtx & { viewer: Viewer }, msg: FloorMessage): void {

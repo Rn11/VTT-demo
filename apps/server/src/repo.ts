@@ -258,6 +258,8 @@ export const toToken = (r: Row): Token => ({
   ...buffsField(r.buffs),
   ...areasField(r.areas),
   ...summonField(r.summon),
+  ...(r.carrier ? { carrier: str(r.carrier) } : {}),
+  ...(r.rideable ? { rideable: true } : {}),
 });
 
 /** Abweichendes Wissen der Spieler nur mitschicken, wenn vorhanden. */

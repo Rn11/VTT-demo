@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t, type TextKey } from '../../i18n';
 import { useMapMenu, type MapMenu as Menu, type MapMenuAction } from '../../lib/mapMenu';
+import { sendMount } from '../../lib/carry';
 import { conditionKey } from '../../lib/rules';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
@@ -20,6 +21,10 @@ const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
   hide: { label: 'mapMenuHide', icon: 'eyeOff' },
   show: { label: 'mapMenuShow', icon: 'eye' },
   delete: { label: 'delete', icon: 'trash' },
+  mount: { label: 'mapMenuMount', icon: 'horseshoe' },
+  putOn: { label: 'mapMenuPutOn', icon: 'horseshoe' },
+  carry: { label: 'mapMenuCarry', icon: 'people' },
+  dismount: { label: 'mapMenuDismount', icon: 'horseshoe' },
   copy: { label: 'copy', icon: 'copy' },
   paste: { label: 'mapMenuPaste', icon: 'pin' },
   add: { label: 'mapMenuAdd', icon: 'select' },
@@ -57,6 +62,9 @@ function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
   else if (action === 'edit') setSidebarTab('scene');
   else if (action === 'hide' || action === 'show') setHidden(action === 'hide');
   else if (action === 'delete') deleteSelected();
+  else if (action === 'mount' || action === 'putOn') sendMount(menu.ride.mount, menu.tokenId);
+  else if (action === 'carry') sendMount([menu.tokenId!], menu.ride.carryOn);
+  else if (action === 'dismount') sendMount(menu.ride.dismount, null);
   else if (action === 'paste') map.paste(menu);
   else if (action === 'add') select([...menu.before, menu.tokenId]);
   else if (action === 'remove') select(menu.before.filter((id) => id !== menu.tokenId));
@@ -76,7 +84,12 @@ export function MapMenu({ handlers }: { handlers: MapMenuHandlers }) {
 function OpenMenu({ menu, handlers }: { menu: Menu; handlers: MapMenuHandlers }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useMapMenu((s) => s.close);
-  const count = useGame((s) => s.selectedTokenIds.length);
+  const selected = useGame((s) => s.selectedTokenIds.length);
+  const countOf = (action: MapMenuAction): number => {
+    if (action === 'putOn') return menu.ride.mount.length;
+    if (action === 'dismount') return menu.ride.dismount.length;
+    return GROUP_ACTIONS.has(action) ? selected : 1;
+  };
   const gap = menu.touch ? FINGER_PX : 0;
   const [pos, setPos] = useState({ left: menu.x + gap, top: menu.y + gap });
 
@@ -154,7 +167,7 @@ function OpenMenu({ menu, handlers }: { menu: Menu; handlers: MapMenuHandlers })
           }}
         >
           <Icon name={ENTRIES[action].icon} /> {t(ENTRIES[action].label)}
-          {GROUP_ACTIONS.has(action) && count > 1 && ` (${count})`}
+          {countOf(action) > 1 && ` (${countOf(action)})`}
         </button>
       ))}
     </div>

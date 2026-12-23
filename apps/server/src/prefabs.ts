@@ -244,6 +244,7 @@ function placeTokens(ctx: PrefabCtx, spot: Spot, data: PrefabData) {
       knowledge: importedKnowledge(t.knowledge),
       conditions: JSON.stringify(t.conditions ?? []),
       locked: bool(t.locked),
+      rideable: bool(!!t.rideable),
       light: t.light ?? 0,
       burn: t.burn ? JSON.stringify(t.burn) : null,
       darkvision: t.darkvision ?? 0,

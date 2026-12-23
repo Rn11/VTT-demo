@@ -219,9 +219,9 @@ function springTraps(
   return regions;
 }
 
-/** Zugbeginn: wiederkehrende Fallen treffen, wer am Boden darin steht. */
+/** Zugbeginn: wiederkehrende Fallen treffen, wer am Boden darin steht (Getragene nicht). */
 export function turnOnRegions(ctx: TriggerCtx, scene: Scene, t: Token): void {
-  if (isAirborne(t) || t.conditions.includes('dead')) return;
+  if (isAirborne(t) || t.conditions.includes('dead') || t.carrier) return;
   const under = (scene.regions ?? []).filter((r) => isRecurring(r) && inRegion(r, t.x, t.y));
   springTraps(ctx, scene, t, under);
 }

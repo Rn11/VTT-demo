@@ -4,6 +4,8 @@ import {
   exceedsSpeed,
   metersPerCell,
   heightOf,
+  loadFactor,
+  ridersOf,
   isAirborne,
   pathMeters,
   difficultExtra,
@@ -25,6 +27,7 @@ import { getOne, toCharacter, toToken } from './repo';
 import type { Rooms } from './rooms';
 import { sceneTokens } from './visibility';
 import { areaRegions } from './areas';
+import { ridersOn } from './carry';
 import type { NewMessage } from './actions';
 
 /**
@@ -54,6 +57,8 @@ export interface MovePlan {
   dist: number;
   /** Erlaubte Bewegung im Zug; null = Bewegungsrate unbekannt. */
   limit: number | null;
+  /** Reittier oder Fahrzeug im Zug des Reiters: zählt gegen dessen eigene Bewegungsrate. */
+  ride?: boolean;
 }
 
 /** Startpunkt laufender Zieh-Vorgänge (je Figur und Zug). */
@@ -69,9 +74,24 @@ export function moverOf(combat: Combat, t: Token): Combatant | undefined {
   );
 }
 
-/** Bewegungsrate der Figur (verknüpfter Bogen, sonst Bogen des Teilnehmers). */
-function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant): number | null {
-  const charId = t.characterId ?? c.characterId;
+/** Wessen Zug die Bewegung zählt: der der Figur, sonst der eines Reiters auf ihr. */
+export function turnOf(
+  ctx: Pick<MoveCtx, 'db' | 'advId' | 'combat'>,
+  t: Token,
+): { combatant: Combatant; ride: boolean } | undefined {
+  if (!ctx.combat.active) return undefined;
+  const own = moverOf(ctx.combat, t);
+  if (own) return { combatant: own, ride: false };
+  for (const r of ridersOn(ctx, t)) {
+    const rider = moverOf(ctx.combat, r);
+    if (rider) return { combatant: rider, ride: true };
+  }
+  return undefined;
+}
+
+/** Bewegungsrate der Figur (verknüpfter Bogen, sonst Bogen des Teilnehmers; Reittier: nur eigener). */
+function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant, ride = false): number | null {
+  const charId = t.characterId ?? (ride ? null : c.characterId);
   if (!charId) return null;
   const ch = getOne(ctx.db, 'characters', toCharacter, charId, ctx.advId);
   // Schwere Rüstung ohne genug Stärke: −3 m (Zwerge ausgenommen).
@@ -81,16 +101,21 @@ function baseSpeed(ctx: MoveCtx, t: Token, c: Combatant): number | null {
 }
 
 /** Erlaubte Bewegung für diesen Zug; null = unbekannt. */
-export function moveLimit(ctx: MoveCtx, t: Token, c: Combatant): number | null {
+export function moveLimit(ctx: MoveCtx, t: Token, c: Combatant, ride = false): number | null {
   if (c.surprised) return 0;
-  const base = baseSpeed(ctx, t, c);
+  const base = baseSpeed(ctx, t, c, ride);
   if (base === null) return null;
   // Wer jemanden gepackt hält, bewegt sich halb so schnell (außer bei viel kleineren Zielen).
-  const held = (c.grapples ?? [])
+  const held = (ride ? [] : (c.grapples ?? []))
     .map((id) => getOne(ctx.db, 'tokens', toToken, id, ctx.advId))
     .filter((x): x is Token => !!x && x.conditions.includes('grappled'))
     .map((x) => x.size);
-  return turnSpeed(base, t.conditions, c.dash ?? false) * dragFactor(t.size, held);
+  const carried = ridersOn(ctx, t).filter((r) => r.carrier === t.id);
+  const load = loadFactor(
+    t.size,
+    carried.map((r) => r.size),
+  );
+  return turnSpeed(base, t.conditions, c.dash ?? false) * Math.min(dragFactor(t.size, held), load);
 }
 
 /** Bewegung planen und prüfen; undefined = keine Figur am Zug (nicht zählen). */
@@ -102,8 +127,9 @@ export function planMove(
   drag: boolean,
   waypoints: readonly Point[] = [],
 ): MovePlan | undefined {
-  const combatant = moverOf(ctx.combat, t);
-  if (!combatant) return undefined;
+  const turnTaker = turnOf(ctx, t);
+  if (!turnTaker) return undefined;
+  const { combatant, ride } = turnTaker;
   const key = `${ctx.advId}:${t.id}`;
   const turn = turnKey(ctx.combat);
   const known = dragStarts.get(key);
@@ -117,24 +143,40 @@ export function planMove(
   // Wer über dem Boden ist, bleibt von Bodenregionen unberührt.
   const rough = [...(isAirborne(t) ? [] : (scene.regions ?? [])), ...areaRegions(ctx, scene, t)];
   const dist = round1(base + difficultExtra(rough, path, scene.gridSize, base));
-  return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant) };
+  return { combatant, start, drag, dist, limit: moveLimit(ctx, t, combatant, ride), ride };
 }
 
 /** Höhenwechsel im Kampf: kostet Bewegung wie eine waagerechte Strecke; undefined = nicht am Zug. */
 export function planClimb(ctx: MoveCtx, t: Token, scene: Scene, to: number): MovePlan | undefined {
-  const combatant = moverOf(ctx.combat, t);
-  if (!combatant) return undefined;
+  const turnTaker = turnOf(ctx, t);
+  if (!turnTaker) return undefined;
+  const { combatant, ride } = turnTaker;
   // Aufgerundet (ohne Rechenrauschen): viele winzige Schritte sind nicht umsonst.
   const exact = Math.abs(to - heightOf(t)) * metersPerCell(scene);
   const dist = Math.ceil(exact * 10 - 1e-6) / 10;
   const start = { x: t.x, y: t.y };
-  return { combatant, start, drag: false, dist, limit: moveLimit(ctx, t, combatant) };
+  return { combatant, start, drag: false, dist, limit: moveLimit(ctx, t, combatant, ride), ride };
 }
+
+/**
+ * Auf- und Absteigen kostet im eigenen Zug die halbe Bewegungsrate; undefined = nicht am Zug oder
+ * Bewegungsrate unbekannt.
+ */
+export function planMount(ctx: MoveCtx, t: Token): MovePlan | undefined {
+  const combatant = moverOf(ctx.combat, t);
+  const base = combatant && baseSpeed(ctx, t, combatant);
+  if (!combatant || !base) return undefined;
+  const limit = moveLimit(ctx, t, combatant);
+  return { combatant, start: { x: t.x, y: t.y }, drag: false, dist: round1(base / 2), limit };
+}
+
+const movedOf = (plan: MovePlan): number =>
+  (plan.ride ? plan.combatant.rode : plan.combatant.moved) ?? 0;
 
 /** Spieler über dem Limit? Liefert die übrige Bewegung, sonst null. */
 export function overLimit(ctx: MoveCtx, plan: MovePlan): number | null {
   if (ctx.isGm || plan.limit === null) return null;
-  const moved = plan.combatant.moved ?? 0;
+  const moved = movedOf(plan);
   return exceedsSpeed(plan.limit, moved + plan.dist) ? movementLeft(plan.limit, moved) : null;
 }
 
@@ -146,10 +188,11 @@ export function cancelDrag(advId: string, tokenId: string): void {
 /** Abgeschlossene Bewegung im Kampfstand zählen; neuer Stand oder undefined bei Zwischenstand. */
 export function countMove(combat: Combat, plan: MovePlan): Combat | undefined {
   if (plan.drag || plan.dist === 0) return undefined;
-  const moved = Math.round(((plan.combatant.moved ?? 0) + plan.dist) * 10) / 10;
+  const total = round1(movedOf(plan) + plan.dist);
+  const spent = plan.ride ? { rode: total } : { moved: total };
   return {
     ...combat,
-    combatants: combat.combatants.map((c) => (c.id === plan.combatant.id ? { ...c, moved } : c)),
+    combatants: combat.combatants.map((c) => (c.id === plan.combatant.id ? { ...c, ...spent } : c)),
   };
 }
 
@@ -210,17 +253,22 @@ export function opportunityThreats(
   from: Point,
   to: Point,
 ): Token[] {
-  const side = playerSide(ctx, mover);
+  const here = sceneTokens(ctx.db, ctx.advId, scene);
+  // Ein Reittier der SL steht auf der Seite seines Reiters.
+  const sideOf = (t: Token) => [t, ...ridersOf(here, t)].some((x) => playerSide(ctx, x));
+  const side = sideOf(mover);
   const path = pathPoints(from, to, scene.gridSize).map((p) => ({ ...mover, ...p }));
   const after = { ...mover, ...to };
-  return sceneTokens(ctx.db, ctx.advId, scene).filter(
+  const aboard = new Set(ridersOf(here, mover).map((r) => r.id));
+  return here.filter(
     (e) =>
       e.id !== mover.id &&
+      !aboard.has(e.id) &&
       e.hp !== 0 &&
       !e.conditions.some((c) => HELPLESS.includes(c)) &&
       !adjacent(after, e, scene.gridSize) &&
       path.some((p) => adjacent(p, e, scene.gridSize)) &&
-      playerSide(ctx, e) !== side &&
+      sideOf(e) !== side &&
       !cannotReact(combatantOf(ctx.combat, e)) &&
       !alreadyWarned(ctx, e.id, mover.id),
   );

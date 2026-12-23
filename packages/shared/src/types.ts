@@ -200,6 +200,10 @@ export interface Token {
   areas?: SpellArea[];
   /** Beschworene Figur (Vertrauter, Tiere, Spirituelle Waffe); fehlt = keine. */
   summon?: TokenSummon;
+  /** Figur, die diese trägt (Reittier, Boot, Helfer; siehe carry.ts); fehlt = steht selbst. */
+  carrier?: string;
+  /** Reittier oder Fahrzeug: Spieler dürfen aufsteigen und es dann lenken. */
+  rideable?: boolean;
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */

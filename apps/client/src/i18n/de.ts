@@ -1549,6 +1549,14 @@ export const de = {
   mapMenuHint: 'Lange drücken: Menü',
   mapMenuHintPoint: 'Lange drücken: Menü, dann ziehen: zeigen',
   mapMenuHide: 'Vor Spielern verstecken',
+  mapMenuMount: 'Aufsteigen',
+  mapMenuPutOn: 'Auswahl aufsitzen lassen',
+  mapMenuCarry: 'Aufheben und tragen',
+  mapMenuDismount: 'Absteigen',
+  tokenRideable: 'Reittier/Fahrzeug',
+  tokenRideableHint: 'Spieler dürfen aufsteigen und die Figur dann lenken.',
+  tokenCarriedBy: 'getragen von {name}',
+  rideHint: 'Auf dem Reittier in diesem Zug (übrig/gesamt)',
   mapMenuShow: 'Den Spielern zeigen',
 
   // Zweite Spielleitung

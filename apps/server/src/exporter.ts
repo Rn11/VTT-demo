@@ -99,6 +99,7 @@ import {
 } from './assets';
 import { ownShapes } from './forms';
 import { importedKnowledge } from './knowledge';
+import { linkCarriers } from './carry';
 import { exportCharacter, exportDrawing, exportRegion, exportToken } from './exportShapes';
 import { exportPrefabs, importPrefabs, prefabsExport } from './prefabData';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
@@ -273,6 +274,7 @@ const exportSchema = z.object({
         characterId: idS.nullable().optional(),
         /** Auren der Figur. */
         areas: areasExport,
+        carrier: idS.optional(),
       }),
     )
     .max(20000),
@@ -831,7 +833,7 @@ export function insertAdventure(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge, rideable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -858,8 +860,10 @@ export function insertAdventure(
         t.elevation ?? 0,
         t.stance ?? 'none',
         importedKnowledge(t.knowledge),
+        t.rideable ? 1 : 0,
       );
     }
+    linkCarriers(db, new Map(parsed.tokens.map((t) => [remap(t.id), remap(t.carrier ?? null)])));
     for (const rt of parsed.rollTables) {
       db.prepare(
         'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, images, once, used, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',

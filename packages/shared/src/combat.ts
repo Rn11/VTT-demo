@@ -31,6 +31,8 @@ export interface Combatant {
   effects: CombatEffect[];
   /** Bewegung in diesem Zug (Meter); setzt sich bei Zugbeginn zurück. */
   moved?: number;
+  /** Strecke auf Reittier oder Fahrzeug in diesem Zug (Meter); zählt gegen dessen Bewegungsrate. */
+  rode?: number;
   /** Spurt in diesem Zug: doppelte Bewegungsrate. */
   dash?: boolean;
   /** Aktion in diesem Zug verbraucht (wofür); fehlt = frei. */

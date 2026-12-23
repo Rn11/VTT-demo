@@ -228,6 +228,19 @@ Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 
 - Du (SL) kannst alle nicht gesperrten Figuren ziehen.
 - Spieler nur ihre eigenen, nur in der aktiven Szene und nur, wenn die Figur weder versteckt noch gesperrt ist.
+- Reittiere und Fahrzeuge lenkt auch, wer darauf sitzt, siehe [Reiten, Tragen, Fahrzeuge](#reiten-tragen-fahrzeuge).
+
+### Reiten, Tragen, Fahrzeuge
+
+Eine Figur kann auf einer anderen sitzen und zieht dann mit: Reiter, Bootsfahrt, getragener Verletzter.
+
+1. Figuren auswählen, dann die tragende Figur rechts anklicken (Touch: lange drücken) und **Auswahl aufsitzen lassen** wählen.
+2. **Absteigen** im selben Menü setzt sie daneben ab; an der tragenden Figur steigen alle ab. Herunterziehen geht auch, Verschieben auf dem Boot bleibt an Bord.
+
+- Spieler steigen auf Figuren der Gruppe und auf deine, wenn du bei der Figur **Reittier/Fahrzeug** anhakst. Wer darauf sitzt, darf sie ziehen. Bewusstlose Mitspieler können sie **aufheben und tragen**.
+- Im Kampf zählt die Bewegungsrate der tragenden Figur, getrennt von der eigenen (🐎 neben 👣). Auf- und Absteigen kostet im eigenen Zug die halbe eigene Rate. Wer jemanden trägt, der nicht kleiner ist, kommt halb so schnell voran.
+- Treppen, Höhe und Stürze gelten für alle an Bord. Fallen am Boden treffen nur die tragende Figur, Zauberflächen alle.
+- Wer in der Luft absteigt und nicht selbst fliegt, landet ohne Schaden am Boden.
 
 ### Spiel anhalten
 
