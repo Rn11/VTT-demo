@@ -568,8 +568,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      bleibt offen, im Kampf kostet der Versuch die Aktion. Offen: Truhen knacken, Fallen entschärfen, Diebeswerkzeug wird nicht verlangt.
 151. **[+] Gemeinsam über die Treppe:** Übergang nimmt auf Wunsch die ganze Gruppe mit; Sturz durch eine Öffnung im Boden landet im
      Stockwerk darunter samt Sturzschaden. Nach #127. (offen aus #120, #127) `RE` `FI`
-152. **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf
+152. ✓ **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf
      einen Klick) und Beutetabellen; Einträge abhaken = Ziehen ohne Zurücklegen. (offen aus #115, #121, Owlbear Tables+) `TA`
+     Umgesetzt: „Fertige Tabellen“ und Knopf „NSC“ im Reiter Tabellen, Schalter „ohne Zurücklegen“, „Aus Tabelle würfeln“ im
+     Beutefenster. Offen: NSC als Bogen anlegen, Waffen- und Zauberwerte in Beutetabellen.
 153. **[+] Sitzung vorbereiten:** Ablaufplan der SL aus Schritten (Szene, Begegnung, Handout, Tabelle, Notiz), jeder Schritt mit einem
      Klick startbar und abhakbar; Aufgabenliste (Quests) für die Spieler. Nach #145. (D&D Beyond DM Prep) `LI`
 154. **[+] Speicherübersicht:** Größe je Abenteuer, unbenutzte Dateien finden und löschen, Bilder umbenennen, Schlagworte in der

@@ -1,8 +1,10 @@
 import { randomInt } from 'node:crypto';
 import {
   alignImages,
+  alignRowValues,
   DiceError,
   isTableDice,
+  openRows,
   parseDice,
   rollOnTable,
   TABLE_EVENT_KEY,
@@ -33,12 +35,19 @@ const clean = (rows: string[]) => rows.map((r) => r.trim()).filter(Boolean);
 
 /** Offene Vorschläge, bis sie übernommen werden; die ältesten verfallen. */
 const MAX_PENDING = 500;
-const pending = new Map<string, { advId: string; proposal: TableProposal }>();
+const pending = new Map<string, { advId: string; proposal: TableProposal; drawn: DrawnRow[] }>();
 
-function remember(advId: string, proposal: TableProposal): void {
+/** Gezogene Zeile samt Text: Bis zur Übernahme kann die Tabelle bearbeitet worden sein. */
+interface DrawnRow {
+  tableId: string;
+  index: number;
+  row: string;
+}
+
+function remember(advId: string, proposal: TableProposal, drawn: DrawnRow[]): void {
   const oldest = pending.keys().next();
   if (pending.size >= MAX_PENDING && !oldest.done) pending.delete(oldest.value);
-  pending.set(proposal.resultId, { advId, proposal });
+  pending.set(proposal.resultId, { advId, proposal, drawn });
 }
 
 const rng: Rng = (sides) => randomInt(1, sides + 1);
@@ -74,17 +83,43 @@ export function handleTable(ctx: TableCtx, msg: TableMessage): void {
       throw new ActionError('notFound', { what: 'table' });
     })();
 
+  const setUsed = (id: string, used: boolean[]) => {
+    db.prepare('UPDATE roll_tables SET used = ?, updated_at = ? WHERE id = ?').run(
+      JSON.stringify(used),
+      Date.now(),
+      id,
+    );
+    rooms.broadcastEntity(advId, 'rollTable', table(id));
+  };
+  /** Gezogene Zeilen abhaken; verschobene über ihren Text finden, gelöschte auslassen. */
+  const tickOff = (drawn: readonly DrawnRow[]) => {
+    for (const d of drawn) {
+      const t = getOne(db, 'roll_tables', toRollTable, d.tableId, advId);
+      if (!t?.once) continue;
+      const at =
+        t.rows[d.index] === d.row
+          ? d.index
+          : t.rows.findIndex((row, i) => row === d.row && !t.used[i]);
+      if (at >= 0 && !t.used[at])
+        setUsed(
+          t.id,
+          t.used.map((u, i) => u || i === at),
+        );
+    }
+  };
+
   switch (msg.type) {
     case 'table.create': {
       const id = newId();
       db.prepare(
-        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO roll_tables (id, adventure_id, name, rows, dice, once, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       ).run(
         id,
         advId,
         msg.name,
         JSON.stringify(clean(msg.rows)),
         checkDice(msg.dice ?? ''),
+        msg.once ? 1 : 0,
         Date.now(),
       );
       rooms.broadcastEntity(advId, 'rollTable', table(id));
@@ -94,12 +129,14 @@ export function handleTable(ctx: TableCtx, msg: TableMessage): void {
       const t = table(msg.id);
       const rows = msg.rows ? clean(msg.rows) : t.rows;
       db.prepare(
-        'UPDATE roll_tables SET name = ?, rows = ?, dice = ?, images = ?, updated_at = ? WHERE id = ?',
+        'UPDATE roll_tables SET name = ?, rows = ?, dice = ?, images = ?, once = ?, used = ?, updated_at = ? WHERE id = ?',
       ).run(
         msg.name ?? t.name,
         JSON.stringify(rows),
         msg.dice === undefined ? t.dice : checkDice(msg.dice),
         JSON.stringify(alignImages(t.rows, t.images, rows)),
+        (msg.once ?? t.once) ? 1 : 0,
+        JSON.stringify(alignRowValues(t.rows, t.used, rows, false)),
         Date.now(),
         msg.id,
       );
@@ -125,15 +162,42 @@ export function handleTable(ctx: TableCtx, msg: TableMessage): void {
       rooms.broadcastEntity(advId, 'rollTable', table(msg.id));
       return;
     }
+    case 'table.mark': {
+      const t = table(msg.id);
+      if (msg.index >= t.rows.length) throw new ActionError('notFound', { what: 'table' });
+      setUsed(
+        msg.id,
+        t.used.map((old, i) => (i === msg.index ? msg.used : old)),
+      );
+      return;
+    }
+    case 'table.reset':
+      setUsed(
+        msg.id,
+        table(msg.id).used.map(() => false),
+      );
+      return;
     case 'table.roll': {
       const t = table(msg.id);
       if (t.rows.length === 0) throw new ActionError('tableEmpty');
       if (msg.index !== undefined && msg.index >= t.rows.length)
         throw new ActionError('notFound', { what: 'table' });
-      const outcome = rollOnTable(t, allTables(db, advId), rng, msg.index);
+      if (msg.index === undefined && openRows(t).length === 0)
+        throw new ActionError('tableAllDrawn');
+      const { drawn, ...outcome } = rollOnTable(t, allTables(db, advId), rng, msg.index);
       const proposal = { ...outcome, tableId: t.id, resultId: newId(), hidden: msg.hidden };
+      const drawnRows = drawn.map((d) => ({
+        tableId: d.table.id,
+        index: d.index,
+        row: d.table.rows[d.index]!,
+      }));
+      if (msg.loot) {
+        tickOff(drawnRows);
+        ctx.reply({ type: 'tableResult', ...proposal, loot: true });
+        return;
+      }
       // Nur ein Vorschlag an die würfelnde SL; ins Protokoll kommt erst die Übernahme.
-      remember(advId, proposal);
+      remember(advId, proposal, drawnRows);
       ctx.reply({ type: 'tableResult', ...proposal });
       return;
     }
@@ -143,6 +207,7 @@ export function handleTable(ctx: TableCtx, msg: TableMessage): void {
       if (!found || found.advId !== advId || found.proposal.tableId !== t.id)
         throw new ActionError('tableResultGone');
       pending.delete(msg.resultId);
+      tickOff(found.drawn);
       const { text, image } = found.proposal;
       ctx.post({
         kind: 'event',

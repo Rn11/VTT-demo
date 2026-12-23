@@ -24,6 +24,7 @@ import { currentSpeaker } from '../../lib/speaker';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon } from '../Icon';
+import { LootFromTable } from './LootFromTable';
 
 const ICON_KEY: Record<LootIcon, TextKey> = {
   chest: 'lootIconChest',
@@ -229,6 +230,15 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
     onEdit?.();
     storeRows(change);
   };
+  const addRolled = ({ coins, items }: Pick<LootInput, 'coins' | 'items'>) => {
+    set({ coins: Math.min(PARTY_COINS_MAX, draft.coins + coins) });
+    setRows((list) => [
+      ...list,
+      ...items
+        .slice(0, LOOT_ITEMS_MAX - list.length)
+        .map((it) => ({ ...it, key: nextKey.current++ })),
+    ]);
+  };
   const patchRow = (key: number, patch: Partial<Row>) =>
     setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const save = () => {
@@ -280,6 +290,7 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
           ))}
         </select>
       </div>
+      <LootFromTable onRolled={addRolled} />
       <label className="row">
         <span className="grow">{t('partyCoinsUnit')}</span>
         <input
