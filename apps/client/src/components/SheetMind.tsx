@@ -272,7 +272,7 @@ export function SheetMind({
   const quiet = !adapting && !mindTraits(c).length && !madnessOf(c) && !boutOf(c) && !inDowntime(c);
   if (quiet && !isGm) return null;
   return (
-    <fieldset data-testid="sheet-mind">
+    <fieldset className="sheet-mind" data-testid="sheet-mind">
       <legend>{t('mindTitle')}</legend>
       {coc && <Madness c={c} isGm={isGm} editable={editable} />}
       {coc && isGm && <Care c={c} />}

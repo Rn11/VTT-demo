@@ -3005,6 +3005,12 @@ input.init-badge:focus {
   right: 12px;
   z-index: 50;
 }
+.starter > .grow {
+  flex-basis: 260px;
+}
+.starter p {
+  margin: 2px 0 0;
+}
 .dashboard label.check {
   white-space: normal;
 }
@@ -3244,7 +3250,7 @@ button {
     --rail-cols: 2;
     --rail-cell: 38px; /* Knopf samt Abstand am Handy */
   }
-  .table-main:has(.initiative-bar) {
+  .table-main:has(.initiative-bar, .clocks-bar li) {
     --rail-cols: 3;
   }
   .map-rail:has(> .rail-btn:nth-of-type(7)) {
@@ -6101,6 +6107,17 @@ button.cond-chip {
 .sheet-item .item-spell .row {
   flex-wrap: wrap;
 }
+/* Schmales Ladungsfeld: Sonst liefen lange Namen („Schwächestrahl“) am Handy in „Ladungen“. */
+.item-spell-editor .grow {
+  min-width: min-content;
+}
+.sheet-item .item-spell-editor input.num {
+  flex: 0 0 40px;
+  padding-inline: 4px;
+}
+.item-spell-editor .icon {
+  padding-inline: 6px;
+}
 /* Lange Namen („Magisches Geschoss (Stab der Macht)“) umbrechen statt den Bogen zu verbreitern. */
 .item-spell button {
   max-width: 100%;
@@ -6110,4 +6127,10 @@ button.cond-chip {
   padding: 4px 0 4px 8px;
   border-left: 2px solid var(--line);
   margin-top: 4px;
+}
+
+/* Geisteszustand: Knopfzeilen kleben sonst aneinander. */
+.sheet-mind > .row,
+.sheet-mind > button {
+  margin-bottom: 8px;
 }

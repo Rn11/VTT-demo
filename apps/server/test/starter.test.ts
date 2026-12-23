@@ -13,18 +13,22 @@ import {
   type Token,
 } from '@vtt/shared';
 import { isSolid, tileAt } from '@vtt/shared/mapgen';
-import { starterData } from '../src/starter';
+import { starterData, type StarterKey } from '../src/starter';
 import { Client, joinPlayer, setupGm, startServer, type Agent, type Server } from './helpers';
 
 const LANGS = ['de', 'en'] as const;
 const CELL = 70;
 
-describe.each(LANGS)('Inhalt des Einstiegsabenteuers (%s)', (lang) => {
-  const { data, maps } = starterData(lang);
+const STARTERS = (['mill', 'bell'] as const).flatMap((key) =>
+  LANGS.map((lang) => [key, lang] as const),
+);
+
+describe.each(STARTERS)('Inhalt des Einstiegsabenteuers %s (%s)', (key, lang) => {
+  const { data, maps, pictures } = starterData(key, lang);
   const cellOf = (p: { x: number; y: number }) =>
     [Math.floor(p.x / CELL), Math.floor(p.y / CELL)] as const;
   const onFloor = (scene: string, p: { x: number; y: number }) => {
-    const k = tileAt(maps[scene as keyof typeof maps], ...cellOf(p));
+    const k = tileAt(maps[scene]!, ...cellOf(p));
     return k !== null && !isSolid(k);
   };
 
@@ -37,6 +41,7 @@ describe.each(LANGS)('Inhalt des Einstiegsabenteuers (%s)', (lang) => {
         ...data.rollTables.map((r) => r.name),
         ...(data.adventure.quests ?? []).map((q) => q.title),
         ...data.characters.map((c) => c.name),
+        ...data.compendium.map((e) => e.name),
         ...BUILTIN_ENTRIES.flatMap((e) => [e.name, e.nameEn]),
         ...RULE_TITLES,
       ].map(refKey),
@@ -88,6 +93,23 @@ describe.each(LANGS)('Inhalt des Einstiegsabenteuers (%s)', (lang) => {
     expect(ways.filter((r) => !regions.some((o) => o.id === r.targetId))).toEqual([]);
   });
 
+  it('jedes verwendete Bild wird gemalt', () => {
+    const drawn = new Set(pictures.map((p) => p.key));
+    const used = [
+      ...data.scenes.map((s) => s.mapAssetId),
+      ...data.tokens.map((t) => t.assetId),
+      ...data.characters.map((c) => c.portrait),
+      ...data.handouts.map((h) => h.assetId),
+      ...data.compendium.map((e) => e.assetId),
+      ...data.encounters.flatMap((e) => e.groups.map((g) => g.assetId)),
+    ];
+    expect(used.filter((id) => id && !drawn.has(id))).toEqual([]);
+  });
+});
+
+describe.each(LANGS)('Helden des Mühlrads (%s)', (lang) => {
+  const { data } = starterData('mill', lang);
+
   it('vier spielbare Helden: Rüstung angelegt, Zauber vorbereitet', () => {
     expect(data.characters).toHaveLength(4);
     for (const c of data.characters) {
@@ -102,9 +124,9 @@ describe.each(LANGS)('Inhalt des Einstiegsabenteuers (%s)', (lang) => {
   });
 });
 
-it('beide Sprachen haben denselben Aufbau', () => {
+it.each<StarterKey>(['mill', 'bell'])('%s: beide Sprachen haben denselben Aufbau', (key) => {
   const [de, en] = LANGS.map((lang) => {
-    const { data } = starterData(lang);
+    const { data } = starterData(key, lang);
     return {
       ids: [data.scenes, data.handouts, data.notes, data.rollTables, data.characters].map((list) =>
         list.map((x) => x.id),

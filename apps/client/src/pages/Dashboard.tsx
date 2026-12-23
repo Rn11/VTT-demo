@@ -173,6 +173,13 @@ interface DashboardProps {
   onLogout: () => void;
 }
 
+/** Fertige Einstiegsabenteuer (Kennungen wie im Server, `starter/index.ts`). */
+const STARTERS = [
+  { key: 'mill', name: 'starterMill', hint: 'starterMillHint' },
+  { key: 'bell', name: 'starterBell', hint: 'starterBellHint' },
+] as const;
+type StarterKey = (typeof STARTERS)[number]['key'];
+
 export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
   const [list, setList] = useState<AdventureSummary[] | null>(null);
   const [sizes, setSizes] = useState<StorageTotals['sizes']>({});
@@ -180,7 +187,7 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
   const [samples, setSamples] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [loadingStarter, setLoadingStarter] = useState(false);
+  const [loadingStarter, setLoadingStarter] = useState<StarterKey | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -216,18 +223,18 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
     }
   };
 
-  const createStarter = async () => {
+  const createStarter = async (key: StarterKey) => {
     setBusy(true);
-    setLoadingStarter(true);
+    setLoadingStarter(key);
     setError(null);
     try {
-      await api.post('/api/adventures/starter', { lang });
+      await api.post('/api/adventures/starter', { key, lang });
       load();
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setBusy(false);
-      setLoadingStarter(false);
+      setLoadingStarter(null);
     }
   };
 
@@ -299,17 +306,24 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
         <section className="card stack" aria-labelledby="starter-title">
           <h2 id="starter-title">{t('starterTitle')}</h2>
           <p className="muted small">{t('starterHint')}</p>
-          <div className="row">
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              aria-busy={loadingStarter}
-              onClick={() => void createStarter()}
-            >
-              {t(loadingStarter ? 'loading' : 'starterLoad')}
-            </button>
-          </div>
+          {STARTERS.map(({ key, name, hint }) => (
+            <div key={key} className="row starter">
+              <div className="grow">
+                <h3 id={`starter-${key}`}>{t(name)}</h3>
+                <p className="muted small">{t(hint)}</p>
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                aria-busy={loadingStarter === key}
+                aria-describedby={`starter-${key}`}
+                onClick={() => void createStarter(key)}
+              >
+                {t(loadingStarter === key ? 'loading' : 'starterLoad')}
+              </button>
+            </div>
+          ))}
         </section>
         {error && (
           <p className="error-text" role="alert">

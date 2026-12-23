@@ -39,9 +39,9 @@ test('Erste Hilfe am Sterbenden, Realitätsprüfung und Behandlung', async ({ br
     await act({ type: 'character.update', id, values }, isSheet);
     return id;
   };
-  // Wert 99 misslingt nur bei 100; Ivy hat den Wahnsinn schon.
+  // Wert 99 misslingt nur bei 100, Stabilität 100 nie; Ivy hat den Wahnsinn schon.
   await sheet('Doc', { hp: 10, hpMax: 10, firstAid: 99, otherSkills: 'Medizin 99 %' });
-  const ivy = await sheet('Ivy', { hp: 0, hpMax: 11, majorWound: true, dying: true, san: 98 });
+  const ivy = await sheet('Ivy', { hp: 0, hpMax: 11, majorWound: true, dying: true, san: 100 });
   await act({ type: 'madness.set', characterId: ivy, state: 'indefinite' }, isSheet);
 
   const player = await pCtx.newPage();

@@ -44,9 +44,14 @@ export const de = {
   newAdventure: 'Neues Abenteuer',
   adventureName: 'Name des Abenteuers',
   withSamples: 'Mit Beispielkarte und -figuren zum Ausprobieren',
-  starterTitle: 'Fertiges Einstiegsabenteuer',
+  starterTitle: 'Fertige Einstiegsabenteuer',
   starterHint:
-    '„Das stille Mühlrad“: ein Abend für vier Helden der Stufe 1 (D&D 5e), mit Karten, Handouts, Begegnungen, Ablaufplan und fertigen Bögen. Gut zum Kennenlernen.',
+    'Je ein ganzer Abend zum Kennenlernen, mit Karten, Handouts, Begegnungen, Ablaufplan und vier fertigen Bögen.',
+  starterMill: 'Das stille Mühlrad (D&D 5e)',
+  starterMillHint: 'Vier Helden der Stufe 1 suchen einen verschwundenen Müller. Etwa drei Stunden.',
+  starterBell: 'Die Glocke unter dem Watt (Call of Cthulhu)',
+  starterBellHint:
+    'Vier Ermittler auf einer Nordseeinsel, November 1926. Mit Stabilitätswürfen auf Knopfdruck. Drei bis vier Stunden.',
   starterLoad: 'Einstiegsabenteuer laden',
   open: 'Öffnen',
   inviteLink: 'Einladungslink',
@@ -1453,6 +1458,7 @@ export const de = {
   checkTemplate: 'Bogenvorlage',
   checkSend: 'Anfordern ({n})',
   checkNoSheets: 'Noch keine Bögen mit Würfelfeldern.',
+  checkNoPlayers: 'Noch kein passender Charakter ist einem Spieler zugewiesen.',
   sanityLoss: 'Stabilitätsverlust',
   sanityLossHint:
     'Verlust bei Erfolg / Misserfolg, z. B. 0 / 1W6. Der Server zieht ihn vom Bogen ab.',

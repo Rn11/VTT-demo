@@ -83,7 +83,11 @@ export function macroProblem(s: GameState, m: Macro): TextKey | null {
     case 'table':
       return s.rollTables[m.tableId]?.rows.length ? null : 'macroGone';
     case 'request':
-      return requestTargets(s, m).length ? null : 'checkNoSheets';
+      if (requestTargets(s, m).length) return null;
+      return !m.characterIds &&
+        Object.values(s.characters).some((c) => c.templateId === m.templateId)
+        ? 'checkNoPlayers'
+        : 'checkNoSheets';
     case 'check': {
       const c = ownSheet(s, m.characterId);
       return c && checkField(c.templateId, m.field) ? null : 'macroGone';

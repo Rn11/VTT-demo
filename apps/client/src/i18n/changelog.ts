@@ -12,6 +12,71 @@ export interface Release {
 /** Änderungsliste, neueste Ausgabe zuerst. Die deutsche Fassung steht auch in `CHANGELOG.md` (Test). */
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-23',
+    intro: [
+      'Regeln, die am Tisch noch Handarbeit waren, und ein zweites fertiges Abenteuer.',
+      'Rules that still took manual work at the table, and a second ready-made adventure.',
+    ],
+    sections: [
+      {
+        title: ['Regeln', 'Rules'],
+        items: [
+          [
+            'D&D 5e: Klassenmerkmale im Kampf (Kampfrausch, Hinterhältiger Angriff, Niederstrecken), Kampfstile, Metamagie, Ki, Untote vertreiben und Arkane Erholung.',
+            'D&D 5e: class features in combat (rage, sneak attack, smite), fighting styles, metamagic, ki, turn undead and arcane recovery.',
+          ],
+          [
+            'Magische Gegenstände bleiben unerkannt, bis jemand sie bestimmt; Stäbe mit mehreren Zaubern, jeder Zauber auch als Schriftrolle.',
+            'Magic items stay unidentified until someone identifies them; staves with several spells, and any spell as a scroll.',
+          ],
+          [
+            'Call of Cthulhu und Delta Green: Manöver, Zielen, Feuerstöße, in Deckung werfen, Erste Hilfe, Medizin, Behandlung und Realitätsprüfung.',
+            'Call of Cthulhu and Delta Green: maneuvers, aiming, bursts, diving for cover, first aid, medicine, treatment and reality checks.',
+          ],
+          [
+            'Call of Cthulhu: weitere Fertigkeiten mit Steigerungshaken, Alter mit Folgen in der Erstellung.',
+            'Call of Cthulhu: additional skills with improvement ticks, age and its effects in character creation.',
+          ],
+          [
+            'Shadowdark: Konzentrationsprobe zu Beginn jedes eigenen Zugs.',
+            'Shadowdark: focus check at the start of each of your turns.',
+          ],
+          [
+            'Mörk Borg: Verbessern nach dem Abenteuer, Waffenbruch, Traglast und wirksame Gaben der Klassen.',
+            'Mörk Borg: improving after the adventure, broken weapons, encumbrance and class gifts that take effect.',
+          ],
+        ],
+      },
+      {
+        title: ['Karte und Reisen', 'Map and travel'],
+        items: [
+          [
+            'Offene Gruben, Mauern und Balkone zum Hinunterstoßen, Druckplatten und Truhen mit eingebauter Falle.',
+            'Open pits, walls and balconies to push foes off, pressure plates and chests with a built-in trap.',
+          ],
+          [
+            'Hunger und Rationen auf Reisen, Jagen unterwegs, Tagesmarsch über mehrere Überlandkarten.',
+            'Hunger and rations on journeys, hunting along the way, a day’s march across several overland maps.',
+          ],
+        ],
+      },
+      {
+        title: ['Am Tisch', 'At the table'],
+        items: [
+          [
+            'Einstiegsabenteuer für Call of Cthulhu: „Die Glocke unter dem Watt“ mit vier fertigen Ermittlern.',
+            'Starter adventure for Call of Cthulhu: “The Bell Beneath the Flats” with four ready-made investigators.',
+          ],
+          [
+            'Am Handy bleiben alle Werkzeuge der Spielleitung erreichbar, auch wenn eine Fortschrittsuhr läuft.',
+            'On the phone, every game master tool stays within reach even while a progress clock is running.',
+          ],
+        ],
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-23',
     intro: [

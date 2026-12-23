@@ -969,13 +969,18 @@ Probe zu zweit: Einladungslink in einem privaten Fenster öffnen und prüfen, da
 
 ## Einstiegsabenteuer
 
-**Einstiegsabenteuer laden** auf der Übersicht legt „Das stille Mühlrad“ an: ein selbst geschriebener Kurzabend für vier Helden der Stufe 1 (D&D 5e). Text und Bögen kommen in der Sprache, die gerade in der Oberfläche eingestellt ist (Deutsch oder Englisch). Das Laden dauert ein paar Sekunden, weil der Server die Karten zeichnet.
+Auf der Übersicht stehen zwei selbst geschriebene Abende für je vier Spieler. **Einstiegsabenteuer laden** darunter legt das Abenteuer an:
 
-Enthalten sind drei Szenen (Gasthaus, Mühle, Schrein) mit Wänden, Türen, Licht und Übergängen, Begegnungen, Truhen und eine Falle, Handouts, Notizen, eine Gerüchtetabelle, eine Fortschrittsuhr, ein Ablaufplan und vier fertige Helden mit Bogen und Figur.
+- **Das stille Mühlrad** (D&D 5e, Stufe 1): Gasthaus, Mühle und ein Schrein darunter, mit Truhen, einer Falle, Händler und drei Kämpfen.
+- **Die Glocke unter dem Watt** (Call of Cthulhu, November 1926): Gasthof, Kapelle am Deich und die Gruft darunter. Mehr Spurensuche als Kampf, mit Hinweisen als Handouts und einem Kalender mit echtem Datum und Mond.
+
+Text und Bögen kommen in der Sprache, die gerade in der Oberfläche eingestellt ist (Deutsch oder Englisch). Das Laden dauert ein paar Sekunden, weil der Server die Karten zeichnet. Beide enthalten Wände, Türen, Licht und Übergänge, Begegnungen, Notizen, eine Gerüchtetabelle, eine Fortschrittsuhr, einen Ablaufplan und vier fertige Charaktere mit Bogen und Figur.
 
 1. Einladungslink an die Runde schicken.
-2. Im Reiter **Charaktere** jeden Helden öffnen und unter **Gehört zu** den Spieler wählen. Seine Figuren auf den Karten gehören ihm damit auch.
+2. Im Reiter **Charaktere** jeden Bogen öffnen und unter **Gehört zu** den Spieler wählen. Seine Figuren auf den Karten gehören ihm damit auch.
 3. Im Reiter **Notizen** den **Ablaufplan** von oben nach unten abarbeiten: Er zeigt Szenen, gibt Handouts frei und beginnt Kämpfe.
+
+In der **Glocke unter dem Watt** liegen Stabilitätswürfe (leeres Grab, Ertrunkener, Glockenschlag, Horcher) und häufige Proben schon in deiner Makroleiste. Ein Klick fragt alle Spieler auf einmal; Voraussetzung ist, dass die Bögen zugewiesen sind. Die Taschenlampen der Ermittler leuchten bereits.
 
 Jedes Laden legt ein neues Abenteuer an, das du frei ändern kannst.
 

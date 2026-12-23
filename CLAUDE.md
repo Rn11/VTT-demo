@@ -55,7 +55,7 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
 
 ## Stand (2026-12-23)
 
-- Version 1.0. Fortschritt und Nummern: `docs/ROADMAP.md` (Phasen 1–9, #1–#186 umgesetzt, Reste je Punkt unter „Offen“).
+- Version 1.1. Fortschritt und Nummern: `docs/ROADMAP.md` (Phasen 1–10, #1–#199 umgesetzt, Reste je Punkt unter „Offen“).
 - Neue Version: Schritte in `docs/wiki/Entwicklung.md` (Nummer, `CHANGELOG.md` und `i18n/changelog.ts` gehören zusammen, Test prüft).
 - Umbau der Datenbank: `apps/server/src/db.ts` vergleicht mit frischem Schema und sichert vorher (`backup.ts`).
 - Licht/Wände/Sichtlinien zeichnet der Client; Server filtert trotzdem pro Spieler (Kartenbild eingebrannt, Figuren/Wände nach Sicht: `apps/server/src/sight.ts`).

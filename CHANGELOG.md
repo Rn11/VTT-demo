@@ -2,6 +2,29 @@
 
 Dieselbe Liste steht im Spieltisch unter „Was ist neu?“ (`apps/client/src/i18n/changelog.ts`). Was im Einzelnen gebaut wurde: [Fahrplan](docs/ROADMAP.md).
 
+## 1.1.0 (2026-12-23)
+
+Regeln, die am Tisch noch Handarbeit waren, und ein zweites fertiges Abenteuer.
+
+### Regeln
+
+- D&D 5e: Klassenmerkmale im Kampf (Kampfrausch, Hinterhältiger Angriff, Niederstrecken), Kampfstile, Metamagie, Ki, Untote vertreiben und Arkane Erholung.
+- Magische Gegenstände bleiben unerkannt, bis jemand sie bestimmt; Stäbe mit mehreren Zaubern, jeder Zauber auch als Schriftrolle.
+- Call of Cthulhu und Delta Green: Manöver, Zielen, Feuerstöße, in Deckung werfen, Erste Hilfe, Medizin, Behandlung und Realitätsprüfung.
+- Call of Cthulhu: weitere Fertigkeiten mit Steigerungshaken, Alter mit Folgen in der Erstellung.
+- Shadowdark: Konzentrationsprobe zu Beginn jedes eigenen Zugs.
+- Mörk Borg: Verbessern nach dem Abenteuer, Waffenbruch, Traglast und wirksame Gaben der Klassen.
+
+### Karte und Reisen
+
+- Offene Gruben, Mauern und Balkone zum Hinunterstoßen, Druckplatten und Truhen mit eingebauter Falle.
+- Hunger und Rationen auf Reisen, Jagen unterwegs, Tagesmarsch über mehrere Überlandkarten.
+
+### Am Tisch
+
+- Einstiegsabenteuer für Call of Cthulhu: „Die Glocke unter dem Watt“ mit vier fertigen Ermittlern.
+- Am Handy bleiben alle Werkzeuge der Spielleitung erreichbar, auch wenn eine Fortschrittsuhr läuft.
+
 ## 1.0.0 (2026-12-23)
 
 Die erste fertige Ausgabe: ein ganzer Spielabend mit fünf Regelwerken, am Rechner und am Handy.

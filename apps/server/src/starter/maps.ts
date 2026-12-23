@@ -82,7 +82,7 @@ const SHRINE_LEGEND: Legend = {
 type DoorTraits = Omit<MapLayout['doors'][number], 'x' | 'y' | 'd'>;
 
 /** Schloss und Verborgenes an der Tür in Feld (x, y). */
-function withDoor(l: MapLayout, x: number, y: number, traits: DoorTraits): MapLayout {
+export function withDoor(l: MapLayout, x: number, y: number, traits: DoorTraits): MapLayout {
   if (!l.doors.some((d) => d.x === x && d.y === y)) throw new Error(`Keine Tür bei ${x},${y}`);
   return { ...l, doors: l.doors.map((d) => (d.x === x && d.y === y ? { ...d, ...traits } : d)) };
 }
