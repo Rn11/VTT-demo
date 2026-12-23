@@ -1,7 +1,7 @@
 # Kompendium
 
 Reiter **Kompendium** (📚): durchsuchbare Bibliothek aus **Monstern**, **Gegenständen** und **Zaubern**.
-Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 332 Gegenstände (alle 12 SRD-Rüstungen und Schild, **alle magischen Gegenstände des SRD** mit Einstimmung, Boni und Ladungen – siehe [Charakterbögen](Charakterboegen#magische-gegenstände-dd-5e)) und alle 319 Zauber der Grade 0–9 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
+Eingebaut sind 303 D&D-Monster (alle aus dem SRD 5.1 bis HG 10, dazu die häufigsten darüber wie ausgewachsene Drachen, Lich und Vampir), 332 Gegenstände (alle 12 SRD-Rüstungen und Schild, **alle magischen Gegenstände des SRD** mit Einstimmung, Boni und Ladungen – siehe [Charakterbögen](Charakterboegen.md#magische-gegenstände-dd-5e)) und alle 319 Zauber der Grade 0–9 aus dem SRD 5.1 (D&D 5e), ins Deutsche übertragen und gekürzt,
 plus eigene Inhalte für **Call of Cthulhu**, **Delta Green** und **Shadowdark** (je 6 Kreaturen, 6–7 Gegenstände,
 3–5 Rituale/Zauber; Shadowdark dazu 23 eigene Zauber der Stufen 2–5)
 und **Mörk Borg** (12 Gegner mit Moral und Rüstungsstufe, Waffen, Rüstungen, Ausrüstung, 12 Kräfte). Dazu kommen eigene Einträge der Spielleitung.
@@ -29,15 +29,15 @@ Spieler sehen den Monster-Bereich nicht; eigene Monster schickt der Server nie a
 - **Würfelknöpfe** je Aktion: Angriff (W20 + Bonus) und Schaden.
 - **verdeckt (Figur & Würfe):** an = Würfe nur für die SL, neue Figur verdeckt. Standard: an.
 - **Auf Karte setzen** oder Eintrag am Griff ⠿ **auf die Karte ziehen** (auch per Finger): Es entstehen
-  - ein **NSC-Bogen** (D&D 5e) mit Werten, Fertigkeiten, Merkmalen und den Aktionen als Schnellwürfe (Angriffe mit Zusatzwirkung wie Ghul-Klauen tragen ✦ und lösen bei Treffer Rettungswurf und Zustand aus; Mehrfachangriff, Aufladung und legendäre Aktionen siehe [Kampf](Kampf#monster-spezialfähigkeiten-dd-5e)),
+  - ein **NSC-Bogen** (D&D 5e) mit Werten, Fertigkeiten, Merkmalen und den Aktionen als Schnellwürfe (Angriffe mit Zusatzwirkung wie Ghul-Klauen tragen ✦ und lösen bei Treffer Rettungswurf und Zustand aus; Mehrfachangriff, Aufladung und legendäre Aktionen siehe [Kampf](Kampf.md#monster-spezialfähigkeiten-dd-5e)),
   - eine **verknüpfte Figur** mit Porträt, Größe passend zum Monster (groß = 2 × 2 Felder), Lebenspunkte laufen mit dem Bogen.
   - Mehrere gleiche Monster werden durchnummeriert („Goblin“, „Goblin 2“ …).
   - Gezogene Monster landen immer verdeckt; aufdecken wie jede Figur.
 
-### Kreaturen für Call of Cthulhu, Delta Green, Shadowdark
+### Kreaturen für Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg
 
 - Werte im Format des Systems: CoC/Delta Green mit Eigenschaften, TP, Prozentwerten und Stabilitäts-/SAN-Verlust,
-  Shadowdark mit Stufe, RK, Attributen und Angriffsbonus.
+  Shadowdark mit Stufe, RK, Attributen und Angriffsbonus, Mörk Borg mit Moral und Rüstungsstufe.
 - **Würfelknöpfe:** Angriff als W100 (Prozentwert steht dabei) bzw. W20 + Bonus, dazu Schaden.
 - **Auf Karte setzen** legt einen Bogen mit der Vorlage des Systems an (z. B. „Call of Cthulhu“), Angriffe im Feld
   Ausrüstung und als Schnellwürfe.
@@ -48,8 +48,8 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 
 - Gegenstände ins **Inventar** (gleicher Name erhöht die Anzahl), Zauber unter **Zauber & Fähigkeiten**.
 - Wurf (z. B. Heiltrank 2W4+2), Ladungen (z. B. Zauberstab 7) und Rettungswurf mit eigenem SG (Zauberstab der Feuerbälle: GE, SG 15) werden übernommen.
-- Zauber mit höherem Grad bzw. Zaubertricks zeigen die Skalierung neben dem Wurf („+1W6 je höherem Grad“, „+1W10 ab Stufe 5, 11, 17“); sie wird mit übernommen, siehe [Charakterbögen](Charakterboegen#verbrauch-und-rast).
-- **Waffen** (D&D 5e, Shadowdark) bringen ihre Art mit (Nahkampf, Fernkampf, Finesse): Der Bogen rechnet Angriff und Schaden aus Attribut und Übungsbonus, siehe [Charakterbögen](Charakterboegen#waffen-dd-5e-shadowdark). Eigene Einträge zählen als Waffe, wenn die Kurzinfo „Waffe“, „Fernkampf“ oder „Finesse“ enthält.
+- Zauber mit höherem Grad bzw. Zaubertricks zeigen die Skalierung neben dem Wurf („+1W6 je höherem Grad“, „+1W10 ab Stufe 5, 11, 17“); sie wird mit übernommen, siehe [Charakterbögen](Charakterboegen.md#verbrauch-und-rast).
+- **Waffen** (D&D 5e, Shadowdark) bringen ihre Art mit (Nahkampf, Fernkampf, Finesse): Der Bogen rechnet Angriff und Schaden aus Attribut und Übungsbonus, siehe [Charakterbögen](Charakterboegen.md#waffen-dd-5e-shadowdark). Eigene Einträge zählen als Waffe, wenn die Kurzinfo „Waffe“, „Fernkampf“ oder „Finesse“ enthält.
 - Spieler wählen unter ihren eigenen Bögen, die SL unter allen.
 
 ### Per Ziehen verteilen

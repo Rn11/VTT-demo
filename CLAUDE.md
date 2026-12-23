@@ -53,10 +53,11 @@ CI (`.github/workflows/ci.yml`): lint, typecheck, test, e2e, Docker-Build mit St
 - Sounds: per Web Audio erzeugt (`lib/sfxSynth.ts`) oder nur CC0/eigene Aufnahmen, jede Datei in `assets/sounds/CREDITS.md`.
 - Kein externer Server zur Laufzeit (keine CDNs, kein Tracking).
 
-## Stand (2026-12-02)
+## Stand (2026-12-23)
 
-- Fortschritt und Nummern: `docs/ROADMAP.md` (Phasen 1–5, bis #54 umgesetzt: Nebel inkl. Pinsel, Licht, Wände, Türen,
-  Sichtlinien, Kampf/Initiative, Uhren, Kartenstapel, Tagebuch, Chat-Befehle, englische UI).
+- Version 1.0. Fortschritt und Nummern: `docs/ROADMAP.md` (Phasen 1–9, #1–#186 umgesetzt, Reste je Punkt unter „Offen“).
+- Neue Version: Schritte in `docs/wiki/Entwicklung.md` (Nummer, `CHANGELOG.md` und `i18n/changelog.ts` gehören zusammen, Test prüft).
+- Umbau der Datenbank: `apps/server/src/db.ts` vergleicht mit frischem Schema und sichert vorher (`backup.ts`).
 - Licht/Wände/Sichtlinien zeichnet der Client; Server filtert trotzdem pro Spieler (Kartenbild eingebrannt, Figuren/Wände nach Sicht: `apps/server/src/sight.ts`).
 - Bewusst nicht: Sprach-/Videochat.
-- Lizenz: noch offen (evtl. MIT).
+- Lizenz: MIT.

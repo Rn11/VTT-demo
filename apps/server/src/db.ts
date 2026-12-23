@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { backupBeforeUpgrade, pruneUpgradeBackups } from './backup';
 
 export type Db = DatabaseSync;
 
@@ -233,12 +234,67 @@ export function dataDirOf(db: Db): string {
   return dir;
 }
 
-export function openDb(dataDir: string): Db {
+/** Tabellen mit Spalten, dazu Indizes und Trigger. */
+function structure(db: Db): Set<string> {
+  const objects = db
+    .prepare("SELECT type, name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")
+    .all() as { type: string; name: string }[];
+  const columnsOf = (table: string) =>
+    (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  return new Set(
+    objects.flatMap(({ type, name }) => [
+      `${type} ${name}`,
+      ...(type === 'table' ? columnsOf(name).map((c) => `${name}.${c}`) : []),
+    ]),
+  );
+}
+
+/** Vergleicht mit einer frisch angelegten Datenbank: So fällt jeder Umbau auf, auch ein künftiger. */
+function needsUpgrade(db: Db): boolean {
+  const has = structure(db);
+  if (has.size === 0) return false;
+  const fresh = new DatabaseSync(':memory:');
+  try {
+    buildSchema(fresh);
+    return [...structure(fresh)].some((part) => !has.has(part));
+  } finally {
+    fresh.close();
+  }
+}
+
+function buildSchema(db: Db): void {
+  db.exec(SCHEMA);
+  migrate(db);
+}
+
+/** Ganz oder gar nicht: Bricht der Umbau ab, bleibt die Datenbank, wie sie war. */
+function upgrade(db: Db, backupDir: string): void {
+  let copy: string | null;
+  try {
+    copy = backupBeforeUpgrade(db, backupDir);
+  } catch (cause) {
+    throw new Error(
+      `Sicherung vor dem Umbau der Datenbank fehlgeschlagen (${backupDir}). Nichts geändert.`,
+      { cause },
+    );
+  }
+  try {
+    tx(db, () => buildSchema(db));
+  } catch (err) {
+    // Datenbank unverändert, Kopie überflüssig: sonst füllt ein Neustart in Schleife die Platte.
+    if (copy) fs.rmSync(copy, { force: true });
+    throw err;
+  }
+  console.log(`Datenbank umgebaut. Sicherung des alten Stands: ${copy}`);
+  pruneUpgradeBackups(backupDir);
+}
+
+export function openDb(dataDir: string, backupDir = path.join(dataDir, 'backups')): Db {
   fs.mkdirSync(path.join(dataDir, 'uploads'), { recursive: true });
   const db = new DatabaseSync(path.join(dataDir, 'vtt.sqlite'));
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
-  db.exec(SCHEMA);
-  migrate(db);
+  if (needsUpgrade(db)) upgrade(db, backupDir);
+  else buildSchema(db);
   dataDirs.set(db, dataDir);
   return db;
 }

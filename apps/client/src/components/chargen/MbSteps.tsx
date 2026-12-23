@@ -92,8 +92,8 @@ export function MbStepAbilities({ d, set, onRandom }: MbStepProps & { onRandom: 
         <button type="button" onClick={onRandom} data-testid="mb-random">
           {t('chargenMbRandom')}
         </button>
-        <span className="muted small grow">{t('chargenMbRandomHint')}</span>
       </div>
+      <p className="muted small">{t('chargenMbRandomHint')}</p>
       <p className="muted small">{t('chargenMbRollHint')}</p>
       <div className="row">
         <button type="button" className="secondary" onClick={roll} disabled={waiting || !mayRoll}>

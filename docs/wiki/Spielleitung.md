@@ -18,6 +18,8 @@ Hinweis: Auf einem frisch ins Netz gestellten Server wird die erste Person, die 
 
 ## Abenteuer
 
+Unten auf der Übersicht steht die Versionsnummer; ein Klick darauf (oder am Tisch **Mehr → Was ist neu?**) zeigt die Änderungsliste.
+
 ![Abenteuer-Übersicht mit Einladungslink](bilder/abenteuer.webp)
 
 Die Übersicht „Deine Abenteuer“ listet alle Abenteuer.
@@ -212,7 +214,7 @@ Gibst du einen Namen frei, gilt das ab dann: Ältere Zeilen im Protokoll bleiben
 Unter „Ausgewählte Figur“ (Änderungen gelten sofort, ohne Speichern):
 
 - **LP** und **max.**: setzen einen Balken über der Figur (grün → gelb → rot). **−**/**+** ändern um 1, leeres Feld entfernt den Balken.
-- **LP ändern**: Betrag + **Schaden**/**Halb**/**Heilen**, auch für mehrere Figuren (Umschalt+Klick), siehe [Kampf](Kampf#schaden-und-heilung).
+- **LP ändern**: Betrag + **Schaden**/**Halb**/**Heilen**, auch für mehrere Figuren (Umschalt+Klick), siehe [Kampf](Kampf.md#schaden-und-heilung).
 - **LP für Spieler sichtbar**: ohne Haken sehen Spieler den Balken nur bei eigenen Figuren; der Server schickt die Werte sonst nicht.
 - **Zustände** (vergiftet, bewusstlos, liegend, brennend, gesegnet, …): Symbol über der Figur, für alle sichtbar. Viele haben zusätzlich eine animierte Aura (z. B. grüne Blasen bei Gift, Funken bei Feuer, Sterne bei Betäubung); bei „Weniger Bewegung“ bleibt nur der farbige Schein. Unsichtbare Figuren erscheinen durchscheinend.
 - **Gesperrt**: Figur lässt sich nicht ziehen, auch nicht von dir (Schloss-Symbol). Zum Bewegen Haken entfernen.
@@ -243,7 +245,7 @@ Eine Figur kann auf einer anderen sitzen und zieht dann mit: Reiter, Bootsfahrt,
 - Spieler steigen auf Figuren der Gruppe und auf deine, wenn du bei der Figur **Reittier/Fahrzeug** anhakst. Wer darauf sitzt, darf sie ziehen. Bewusstlose Mitspieler können sie **aufheben und tragen**.
 - Im Kampf zählt die Bewegungsrate der tragenden Figur, getrennt von der eigenen (🐎 neben 👣). Auf- und Absteigen kostet im eigenen Zug die halbe eigene Rate. Wer jemanden trägt, der nicht kleiner ist, kommt halb so schnell voran. Spieler sehen die Restbewegung ihres Reittiers, auch wenn es dir gehört.
 - Hält ein Reiter jemanden gepackt, zieht und steigt der Gepackte mit; das Reittier ist dabei so gebremst wie jeder Packende.
-- Absteigen in der Luft heißt Sturz, siehe [Absturz](Kampf#absturz).
+- Absteigen in der Luft heißt Sturz, siehe [Absturz](Kampf.md#absturz).
 - Treppen, Höhe und Stürze gelten für alle an Bord. Fallen am Boden treffen nur die tragende Figur, Zauberflächen alle.
 - Wer in der Luft absteigt und nicht selbst fliegt, landet ohne Schaden am Boden.
 
@@ -373,15 +375,15 @@ Die Formen wirken in der Reihenfolge, in der du sie anwendest. Ein erneutes Klic
 - Die Karte unter dem Nebel ist für Spieler vollständig verdeckt (undurchsichtig).
 - Du siehst den Nebel nur halbtransparent und kannst darunter weiterarbeiten.
 - Figuren der Spielleitung und anderer Spieler unter dem Nebel schickt der Server nicht an Spieler. Eigene Figuren bleiben für den jeweiligen Spieler sichtbar.
-- Einschränkung: Das Kartenbild selbst wird nur überdeckt, nicht serverseitig beschnitten. Wer den Browser technisch genau untersucht, kann das Bild laden.
+- Auch das Kartenbild ist dicht: Der Server schwärzt verdeckte Bereiche, bevor er es an Spieler schickt.
 
 ## Licht, Dunkelheit und Wetter
 
 ![Szene „Stockfinster“ aus Sicht der Spielleitung: Die Heldin trägt eine Fackel](bilder/licht-sl.webp)
 
-Musik und Ambiente je Szene: [Stimmung](Musik-und-Geraeusche). Änderungen an Dunkelheit und Wetter blenden weich über.
+Musik und Ambiente je Szene: [Stimmung](Musik-und-Geraeusche.md). Änderungen an Dunkelheit und Wetter blenden weich über.
 
-Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. **Magische Dunkelheit** setzt du unter **Zeichnen → Magische Dunkelheit** (Klick = 4,5 m, Ziehen = eigener Radius); du siehst sie halbdurchsichtig, Spieler fast schwarz. Sie hängt an der Konzentration des gewählten Sprechers, sonst entfernst du sie mit dem Radierer. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
+Im Reiter **Szene** stellst du **Dunkelheit** (hell bis stockfinster) und **Wetter** (Regen, Schnee, Nebelschwaden) ein. Im Menü einer Figur legst du unter **Licht** fest, wie weit sie leuchtet (Kerze, Fackel, Laterne, großes Licht). Unter **Dunkelsicht** bekommt eine Spielerfigur eigene Sicht im Dunkeln (z. B. 12 Felder = 18 m): Nur ihr Besitzer sieht diesen Bereich, ohne Lichtschein. Ebenso gibt es **Blindsicht**, **Erschütterungssinn** und **Wahre Sicht** (Regeln: [Kampf](Kampf.md)). Unsichtbare SL-Figuren sehen Spieler nur mit einem dieser Sinne. **Magische Dunkelheit** setzt du unter **Zeichnen → Magische Dunkelheit** (Klick = 4,5 m, Ziehen = eigener Radius); du siehst sie halbdurchsichtig, Spieler fast schwarz. Sie hängt an der Konzentration des gewählten Sprechers, sonst entfernst du sie mit dem Radierer. Du siehst die Dunkelheit nur halb so stark wie die Spieler.
 
 ### Tageslicht
 
@@ -580,7 +582,7 @@ Zugfolge ohne Kampf, z. B. im Verlies: Jede Figur kommt einmal dran, danach rüc
 3. **Zugfolge auswürfeln** sortiert nach Initiative, mit ▲ ▼ ✕ änderst du sie von Hand. **Figuren dazunehmen** ergänzt Ausgewählte.
 4. **Zug zurück** geht auch über den letzten Rundenwechsel und stellt dann die Uhr zurück. Nach einem Neustart des Servers endet das am Rundenanfang.
 
-**Dauer und Begegnungen dieser Szene:** Minuten je Runde (Vorgabe 10), dazu eine [Zufallstabelle](Zufallstabellen), die Chance je Probe (17 % entspricht 1 auf W6) und wie oft geprüft wird. Der Server würfelt am Rundenende. Bei einer Begegnung siehst du das Ergebnis zum Übernehmen. Spieler erfahren von Tabelle und Probe nichts. Steht die Gruppe auf mehreren Szenen, gilt die längste Dauer, geprüft wird je Szene bis zur ersten Begegnung.
+**Dauer und Begegnungen dieser Szene:** Minuten je Runde (Vorgabe 10), dazu eine [Zufallstabelle](Zufallstabellen.md), die Chance je Probe (17 % entspricht 1 auf W6) und wie oft geprüft wird. Der Server würfelt am Rundenende. Bei einer Begegnung siehst du das Ergebnis zum Übernehmen. Spieler erfahren von Tabelle und Probe nichts. Steht die Gruppe auf mehreren Szenen, gilt die längste Dauer, geprüft wird je Szene bis zur ersten Begegnung.
 
 **In den Kampf** trägt alle Figuren der Runde als Teilnehmer ein, Gegner ergänzt du wie gewohnt. Während des Kampfes ruht die Erkundung und läuft danach an derselben Stelle weiter. Hältst du das Spiel an, können Spieler ihren Zug nicht beenden.
 
@@ -599,7 +601,7 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 | normal  | 4,5 km/h              | 2,25 km/h                          |
 | schnell | 6 km/h                | 3 km/h                             |
 
-**Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
+**Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen.md). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
 
 **Tagesmarsch** (Vorgabe: nicht zählen):
 
@@ -624,7 +626,7 @@ Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren, Nebel,
 
 Im Reiter **Tagebuch** schreiben alle am Tisch gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen, ändern und löschen. Unter jedem Eintrag steht, wer zuletzt geändert hat. Für Geheimes nimm die **Notizen**, die nur du siehst.
 
-**📜 Sitzung zusammenfassen** legt einen Eintrag zur letzten Sitzung an: Kämpfe, EP, Münzen, Beute, Stufenaufstiege und [Würfelstatistik](Wuerfeln#würfelstatistik). Er enthält nur, was alle sehen durften, und lässt sich frei ergänzen.
+**📜 Sitzung zusammenfassen** legt einen Eintrag zur letzten Sitzung an: Kämpfe, EP, Münzen, Beute, Stufenaufstiege und [Würfelstatistik](Wuerfeln.md#würfelstatistik). Er enthält nur, was alle sehen durften, und lässt sich frei ergänzen.
 
 ### Aufgaben
 
@@ -661,7 +663,7 @@ Grenzen: 200 Zeichnungen pro Spieler und 2000 pro Szene.
 beiden Pfeil-Knöpfe unten in der Werkzeugleiste tun dasselbe. Zurücknehmen lassen sich: Figuren anlegen, ziehen,
 ändern und löschen, Zeichnungen, Nebel, Wände, Türen, Regionen, Kartennotizen, Reisen samt Uhr und Szenen-Einstellungen (Karte, Raster, Dunkelheit, Wetter).
 Eine zurückgenommene Bewegung gibt im Kampf die gezählte Strecke zurück. Der Tisch merkt sich die letzten 50 Schritte, bis der Server neu startet. Lebenspunkte und Zustände gehören zum
-Bogen und Kampf und bleiben außen vor; Lebenspunkte nimmst du im [Protokoll](Kampf) zurück, auch von Hand eingetippte.
+Bogen und Kampf und bleiben außen vor; Lebenspunkte nimmst du im [Protokoll](Kampf.md) zurück, auch von Hand eingetippte.
 
 ## Signal (Ping)
 

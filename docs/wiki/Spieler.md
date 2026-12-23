@@ -82,7 +82,7 @@ Mit **Für alle zeigen** sehen die anderen dein Lineal mit.
 
 Über Figuren zeigen Balken die Lebenspunkte (bei eigenen Figuren immer, bei anderen nur, wenn die SL sie freigibt) und Symbole die Zustände. Ein Schloss heißt: Die Figur ist gesperrt und lässt sich gerade nicht ziehen.
 
-Eigene Figur anklicken: unten rechts **Betrag** eintippen, dann **Schaden**, **Halb** oder **Heilen**. Fremde Figur anklicken macht sie zum **Angriffsziel**: Angriffs-Schnellwürfe (🎯) prüfen dann, ob du triffst, und würfeln den Schaden mit, siehe [Kampf](Kampf#angriffe-mit-ziel).
+Eigene Figur anklicken: unten rechts **Betrag** eintippen, dann **Schaden**, **Halb** oder **Heilen**. Fremde Figur anklicken macht sie zum **Angriffsziel**: Angriffs-Schnellwürfe (🎯) prüfen dann, ob du triffst, und würfeln den Schaden mit, siehe [Kampf](Kampf.md#angriffe-mit-ziel).
 
 ### Nebel
 
@@ -170,7 +170,7 @@ Langformen gehen auch: `/roll`, `/gmroll`, `/whisper`, `/language`, `/help` (ode
 
 Obenan stehen die **Aufgaben**, die euch die SL freigegeben hat: offene zuerst, darunter erledigte und gescheiterte.
 
-Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen und ändern. Gespeichert wird automatisch beim Tippen. **Bearbeiten** öffnet einen Eintrag, die Knöpfe über dem Text machen Überschriften, Listen, Tabellen und Fettes, siehe [Texte formatieren](Spielleitung#texte-formatieren). `[[Name]]` verweist auf Handouts, Bögen, Einträge, Aufgaben, Kartennotizen, Zauber, Gegenstände und die Regelhilfe, `[[2W6+3]]` wird zum Würfelknopf. Beides geht auch im Chat; wer das Ziel nicht sehen darf, liest dort nur den Text.
+Im Reiter **Tagebuch** schreibt ihr gemeinsam: Questlog, Hinweise, Namen. Jeder darf Einträge anlegen und ändern. Gespeichert wird automatisch beim Tippen. **Bearbeiten** öffnet einen Eintrag, die Knöpfe über dem Text machen Überschriften, Listen, Tabellen und Fettes, siehe [Texte formatieren](Spielleitung.md#texte-formatieren). `[[Name]]` verweist auf Handouts, Bögen, Einträge, Aufgaben, Kartennotizen, Zauber, Gegenstände und die Regelhilfe, `[[2W6+3]]` wird zum Würfelknopf. Beides geht auch im Chat; wer das Ziel nicht sehen darf, liest dort nur den Text.
 
 Gewürfelt wird immer auf dem Server. Mit „Ich spiele als“ legst du fest, für welchen Charakter du sprichst, siehe [Sprecher-Auswahl](Charakterboegen.md#sprecher-auswahl).
 

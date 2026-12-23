@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 2026-12-02. Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
+Stand: 2026-12-23, Version 1.0 (Phasen 1–9 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
 und weitere Features nach Ermessen. three.js erlaubt für Effekte/Animationen, aber sparsam. Reihenfolge = Umsetzung, je Block ein PR.
 
 Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
@@ -752,8 +752,10 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      und in Strg+K. (offen aus #145, #153) `LI` `PR`
      Umgesetzt: Umbenennen auch über Rückgängig, neue Namen verborgener Ziele bleiben geheim; Vorschläge im Chatfeld. Offen:
      gezeigte Bühne und Bausteine folgen beim Umbenennen nicht, alte Chatzeilen verlinken frisch Aufgedecktes erst nach Neuladen.
-186. **[+] Version 1.0:** Versionsnummer in der Oberfläche, Änderungsliste, Sicherung der Datenbank vor jedem Umbau beim Aktualisieren,
+186. ✓ **[+] Version 1.0:** Versionsnummer in der Oberfläche, Änderungsliste, Sicherung der Datenbank vor jedem Umbau beim Aktualisieren,
      Wiki auf Stand, Durchgang aller fünf Systeme an Rechner und Handy. Als Letztes. `OB`
+     Umgesetzt: „Was ist neu?“ in der Übersicht und unter „⋯“; vor jedem Umbau entsteht eine Kopie der Datenbank, ohne Kopie kein
+     Umbau; Durchgang behob sechs Funde (`docs/QA.md`, 60–65). Offen: Abstieg auf eine ältere Version geht nur über die Kopie.
 
 ### Parallel bauen (Phase 9)
 
