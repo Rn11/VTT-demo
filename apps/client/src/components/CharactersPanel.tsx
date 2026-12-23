@@ -36,6 +36,7 @@ import { FolderField, FolderList } from './Folders';
 import { SortHandle } from './SortHandle';
 import { sortRow } from '../lib/sortDrag';
 import { Icon } from './Icon';
+import { PopoutButton } from './PopoutButton';
 import { PortraitThumb, SheetPortrait } from './SheetPortrait';
 import { CharacterLoad, SheetTransfer } from './SheetTransfer';
 import { ImproveButton, TensSelect, TickBox } from './PercentRoll';
@@ -199,7 +200,7 @@ function magicBoost(c: Character, f: SheetField): { boost?: number; boostFrom?: 
   return { boost, boostFrom: [...new Set([...sets, ...saves])].join(', ') };
 }
 
-function Sheet({ c }: { c: Character }) {
+export function Sheet({ c }: { c: Character }) {
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
   const tokens = useGame((s) => s.tokens);
@@ -694,7 +695,16 @@ export function CharactersPanel() {
         </Modal>
       )}
       {open && (
-        <Modal title={open.name} onClose={() => setOpenId(null)}>
+        <Modal
+          title={open.name}
+          onClose={() => setOpenId(null)}
+          actions={
+            <PopoutButton
+              target={{ kind: 'character', id: open.id }}
+              onOpened={() => setOpenId(null)}
+            />
+          }
+        >
           <Sheet c={open} />
         </Modal>
       )}

@@ -70,6 +70,7 @@ const PATHS = {
   play: 'M7 4l12 8-12 8z',
   back: 'M15 5l-7 7 7 7',
   search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M15.5 15.5L21 21',
+  window: 'M10 5H4v15h15v-6 M14 4h6v6 M20 4l-9 9',
   folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
 } as const;
 
