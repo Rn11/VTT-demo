@@ -152,10 +152,13 @@ export function Modal({
   onClose,
   children,
   title,
+  actions,
 }: {
   onClose: () => void;
   children: ReactNode;
   title: string;
+  /** Knöpfe in der Kopfzeile vor „Schließen“. */
+  actions?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const initial = useRef<HTMLElement | null>(null);
@@ -199,6 +202,7 @@ export function Modal({
       >
         <header>
           <h2 id={titleId}>{title}</h2>
+          {actions}
           <button type="button" className="icon" aria-label={t('close')} onClick={onClose}>
             ✕
           </button>

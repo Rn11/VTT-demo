@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { api, type Gm } from './lib/api';
+import { parsePopout } from './lib/popout';
 import { usePath } from './lib/router';
 import { t } from './i18n';
 import { LanguageToggle } from './components/ui';
@@ -14,6 +15,7 @@ import { RejoinPage } from './pages/Rejoin';
 /** Spieltisch samt PixiJS erst laden, wenn er gebraucht wird: Anmelde- und Beitrittsseite starten schneller. */
 const loadTable = () => import('./pages/Table');
 const TablePage = lazy(() => loadTable().then((m) => ({ default: m.TablePage })));
+const PopoutPage = lazy(() => import('./pages/Popout').then((m) => ({ default: m.PopoutPage })));
 /** Nach dem ersten Bild im Leerlauf vorladen, damit der Wechsel an den Tisch sofort geht. */
 const prefetchTable = () => {
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
@@ -76,6 +78,13 @@ function Page({ path }: { path: string }) {
   if (rejoin) return <RejoinPage code={decodeURIComponent(rejoin[1]!)} />;
   const coGm = /^\/cogm\/([^/]+)$/.exec(path);
   if (coGm) return <CoGmJoinPage code={decodeURIComponent(coGm[1]!)} />;
+  const popout = parsePopout(path);
+  if (popout)
+    return (
+      <Suspense fallback={<div className="center-msg">{t('loading')}</div>}>
+        <PopoutPage {...popout} />
+      </Suspense>
+    );
   const table = /^\/a\/([^/]+)$/.exec(path);
   if (table)
     return (

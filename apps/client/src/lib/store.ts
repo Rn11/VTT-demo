@@ -150,7 +150,8 @@ export interface DrawStyle {
   gmOnly: boolean;
 }
 
-export type Status = 'idle' | 'connecting' | 'online' | 'offline' | 'denied' | 'gone' | 'kicked';
+export type Status =
+  'idle' | 'connecting' | 'online' | 'offline' | 'denied' | 'gone' | 'kicked' | 'full';
 
 type Rec<T> = Record<string, T>;
 
