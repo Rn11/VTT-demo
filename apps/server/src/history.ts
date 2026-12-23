@@ -57,6 +57,7 @@ const SCENE_COLUMNS = [
   'lights',
   'mood',
   'travel',
+  'crawl',
 ] as const;
 
 /** Ein Schritt: Stand vor der Änderung (null = Zeile gab es noch nicht). */
@@ -219,6 +220,7 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'travel.update':
     case 'travel.paint':
     case 'travel.go':
+    case 'crawl.update':
       return msg.sceneId;
     case 'token.deleteMany':
     case 'knowledge.set':

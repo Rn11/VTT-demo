@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { isOnTurn, turnUnits, type Combatant, type Token } from '@vtt/shared';
 import { ConditionChip } from './ConditionChip';
+import { addTokensToCombat } from '../lib/combatEntries';
 import { send } from '../lib/socket';
 import { setSpeaker, useSpeaker } from '../lib/speaker';
 import { isOwn } from '../lib/ownTurn';
@@ -24,6 +25,7 @@ import {
 import { TurnTimer } from './TurnTimer';
 import { DelayButton } from './DelayTurn';
 import { Reinforcements } from './Reinforcements';
+import { CrawlPanel } from './CrawlPanel';
 import { EncountersPanel } from './EncountersPanel';
 import { RewardDialog } from './RewardDialog';
 import { rewardDraft, type RewardDraft } from '../lib/rewards';
@@ -313,21 +315,11 @@ function newCombatTokens(s: GameState): Token[] {
   );
 }
 
-function addSceneTokens(s: GameState): void {
-  const chars = Object.values(s.characters);
-  const entries = newCombatTokens(s)
-    .map((tok) => ({
-      name: (tok.name || '?').slice(0, 60),
-      tokenId: tok.id,
-      characterId:
-        tok.characterId ??
-        chars.find((c) => c.name === tok.name && c.ownerPlayerId === tok.ownerPlayerId)?.id ??
-        null,
-      hidden: tok.hidden,
-    }))
-    .slice(0, 50);
-  if (entries.length > 0) send({ type: 'combat.add', entries });
-}
+const addSceneTokens = (s: GameState): void =>
+  addTokensToCombat(
+    s,
+    newCombatTokens(s).map((tok) => tok.id),
+  );
 
 export function CombatPanel() {
   const combat = useGame((s) => s.combat);
@@ -449,6 +441,7 @@ export function CombatPanel() {
           })}
         </ol>
       </Section>
+      {isGm && <CrawlPanel />}
       {isGm && <EncountersPanel />}
     </div>
   );

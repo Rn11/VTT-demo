@@ -553,6 +553,19 @@ Uhr anklicken, dann **📅 Kalender**. Statt Tage zu zählen, zeigt die Spielzei
 - Einträge hängen am Spieltag. Änderst du Monate oder Startdatum, bleiben sie dort und bekommen ein neues Datum.
 - Export, Import und Kopie nehmen Kalender und Einträge mit.
 
+### Erkundungsrunden
+
+Zugfolge ohne Kampf, z. B. im Verlies: Jede Figur kommt einmal dran, danach rückt die [Uhr](#spielzeit) vor (Fackeln und Zauber laufen mit). Du findest sie im Reiter **Kampf**.
+
+1. **Beginnen:** Es machen die auf der Karte ausgewählten Figuren mit, sonst alle sichtbaren Figuren der Spieler. Über der Karte erscheint die Leiste mit der Zugfolge.
+2. **Nächster Zug** gibt weiter. Spieler beenden ihren eigenen Zug selbst. Waren alle dran, beginnt die nächste Runde.
+3. **Zugfolge auswürfeln** sortiert nach Initiative, mit ▲ ▼ ✕ änderst du sie von Hand. **Figuren dazunehmen** ergänzt Ausgewählte.
+4. **Zug zurück** geht auch über den letzten Rundenwechsel und stellt dann die Uhr zurück. Nach einem Neustart des Servers endet das am Rundenanfang.
+
+**Dauer und Begegnungen dieser Szene:** Minuten je Runde (Vorgabe 10), dazu eine [Zufallstabelle](Zufallstabellen), die Chance je Probe (17 % entspricht 1 auf W6) und wie oft geprüft wird. Der Server würfelt am Rundenende. Bei einer Begegnung siehst du das Ergebnis zum Übernehmen. Spieler erfahren von Tabelle und Probe nichts. Steht die Gruppe auf mehreren Szenen, gilt die Dauer der Szene der ersten Figur, geprüft wird je Szene bis zur ersten Begegnung.
+
+**In den Kampf** trägt alle Figuren der Runde als Teilnehmer ein, Gegner ergänzt du wie gewohnt. Während des Kampfes ruht die Erkundung und läuft danach an derselben Stelle weiter. Hältst du das Spiel an, können Spieler ihren Zug nicht beenden.
+
 ### Reisen auf der Überlandkarte
 
 Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur für dich) zeigt Gelände und Weg.

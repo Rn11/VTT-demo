@@ -247,6 +247,12 @@ const TEXTS = {
     'Zu viele Nebelbereiche. Bitte einmal alles auf- oder zudecken.',
     'Too many fog areas. Please reveal or cover everything once.',
   ],
+  crawlOff: ['Es laufen keine Erkundungsrunden.', 'No exploration rounds are running.'],
+  crawlInCombat: [
+    'Während eines Kampfes ruhen die Erkundungsrunden.',
+    'Exploration rounds rest while a combat is running.',
+  ],
+  crawlNoBack: ['Weiter zurück geht es nicht.', 'You cannot go back any further.'],
   travelInCombat: [
     'Während eines Kampfes wird nicht gereist.',
     'No travelling while a combat is running.',

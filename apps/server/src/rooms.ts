@@ -70,6 +70,7 @@ import {
   tokenDownCheck,
   tokenUnknownCheck,
   visibleCombat,
+  visibleCrawl,
   visibleEntity,
   visibleMessage,
   visibleOffers,
@@ -222,6 +223,8 @@ export class Rooms {
   private sentLoops = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Kampfleiste je Verbindung. */
   private sentCombat = new WeakMap<Conn, string>();
+  /** Zuletzt gesendete (gefilterte) Erkundungsrunden je Verbindung. */
+  private sentCrawl = new WeakMap<Conn, string>();
 
   send(conn: Conn, msg: ServerMessage): void {
     if (conn.ws.readyState !== conn.ws.OPEN) return;
@@ -229,6 +232,7 @@ export class Rooms {
     if (msg.type === 'snapshot') {
       this.sentViews.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, viewKey(sc)])));
       this.sentCombat.set(conn, JSON.stringify(msg.state.combat));
+      this.sentCrawl.set(conn, JSON.stringify(msg.state.crawl));
       this.sentLoops.set(conn, JSON.stringify(msg.state.loops ?? []));
       this.sentBelow.set(conn, JSON.stringify(msg.state.below ?? null));
       this.sentHandouts.set(conn, new Map(msg.state.handouts.map((h) => [h.id, h.body])));
@@ -236,6 +240,8 @@ export class Rooms {
       this.sentQuests.set(conn, JSON.stringify(msg.state.quests));
     } else if (msg.type === 'combat') {
       this.sentCombat.set(conn, JSON.stringify(msg.state));
+    } else if (msg.type === 'crawl') {
+      this.sentCrawl.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'loops') {
       this.sentLoops.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'below') {
@@ -474,8 +480,10 @@ export class Rooms {
     if (REF_KINDS.has(kind)) this.refreshRefs(adventureId);
     if (kind === 'scene' || kind === 'token' || kind === 'adventure')
       this.exploreActive(adventureId);
-    if (kind === 'scene' || kind === 'token' || kind === 'adventure')
+    if (kind === 'scene' || kind === 'token' || kind === 'adventure') {
       this.refreshCombat(adventureId);
+      if (getAdventure(this.db, adventureId)?.crawl) this.broadcastCrawl(adventureId);
+    }
     // Freigabe eines Handouts entscheidet, ob Pins darauf verweisen dürfen.
     if (kind === 'scene' || kind === 'handout') return this.refreshPlayerViews(adventureId);
     if (kind !== 'token') return;
@@ -828,7 +836,7 @@ export class Rooms {
 
   broadcastCombat(adventureId: string, combat: Combat): void {
     const ctx = this.visibilityContext(adventureId);
-    const tokens = this.allTokens(adventureId, combat);
+    const tokens = this.combatTokens(adventureId, combat);
     const down = tokenDownCheck(tokens);
     const unknown = tokenUnknownCheck(tokens);
     for (const c of this.connections(adventureId))
@@ -845,8 +853,26 @@ export class Rooms {
   }
 
   /** Figuren der Kampfteilnehmer (für die Sichtprüfung der Initiative-Leiste). */
-  private allTokens(adventureId: string, combat: Combat): Token[] {
-    const ids = combat.combatants.flatMap((c) => (c.tokenId ? [c.tokenId] : []));
+  private combatTokens(adventureId: string, combat: Combat): Token[] {
+    return this.tokensOf(
+      adventureId,
+      combat.combatants.flatMap((c) => (c.tokenId ? [c.tokenId] : [])),
+    );
+  }
+
+  /** Erkundungsrunden verteilen, je Verbindung nur bei Änderung (auch wenn sich Sicht oder Name ändern). */
+  broadcastCrawl(adventureId: string): void {
+    const state = getAdventure(this.db, adventureId)?.crawl ?? null;
+    const ctx = this.visibilityContext(adventureId);
+    const tokens = this.tokensOf(adventureId, state?.order ?? []);
+    for (const c of this.connections(adventureId)) {
+      const view = visibleCrawl(c.viewer, state, tokens, combatTokenCheck(c.viewer, tokens, ctx));
+      if (this.sentCrawl.get(c) !== JSON.stringify(view))
+        this.send(c, { type: 'crawl', state: view });
+    }
+  }
+
+  private tokensOf(adventureId: string, ids: readonly string[]): Token[] {
     if (ids.length === 0) return [];
     return (
       this.db
@@ -894,7 +920,7 @@ export class Rooms {
     const combat = getAdventure(this.db, adventureId)?.combat;
     if (!combat?.active) return;
     const ctx = this.visibilityContext(adventureId);
-    const tokens = this.allTokens(adventureId, combat);
+    const tokens = this.combatTokens(adventureId, combat);
     const down = tokenDownCheck(tokens);
     const unknown = tokenUnknownCheck(tokens);
     for (const c of this.connections(adventureId)) {

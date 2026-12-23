@@ -114,6 +114,7 @@ export * from './macros';
 export * from './grid';
 export * from './cells';
 export * from './travel';
+export * from './crawl';
 export * from './creature-kind';
 export * from './knowledge';
 export * from './refs';
