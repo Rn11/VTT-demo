@@ -22,6 +22,7 @@ import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
 import { sdAfterUndo } from './sdDying';
 import { mbAfterUndo } from './mbBroken';
+import { reopenHeal } from './heal';
 import { mbNoteApplied } from './mbDamage';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
@@ -449,6 +450,8 @@ function dropLostConcentration(ctx: ConditionCtx, keys: readonly string[]): void
 function mayUndo(ctx: ConditionCtx, viewer: Viewer, m: Message, log: HpLog): boolean {
   if (viewer.role === 'gm') return true;
   if (m.authorId !== viewer.playerId) return false;
+  // Heilung aus dem eigenen Wurf: auch an Verbündeten.
+  if (log.source) return true;
   return log.targets.every(({ tokenId }) => {
     const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
     if (t?.ownerPlayerId === viewer.playerId) return true;
@@ -489,6 +492,11 @@ export function undoHp(ctx: RevertCtx & { viewer: Viewer }, messageId: string): 
     },
   );
   mbNoteApplied(ctx, log.source);
+  reopenHeal(
+    ctx,
+    log.source,
+    log.targets.map((x) => x.tokenId),
+  );
 }
 
 /** Was sich vom Gemerkten noch zurücknehmen lässt; `stale` = Gestalt gewechselt oder Figur weg. */

@@ -302,6 +302,7 @@ import {
   type MbHit,
 } from './mbBroken';
 import { mbNoteApplied, mbWearArmor } from './mbDamage';
+import { applyHeal, planHeal } from './heal';
 import { castPower, retryPower, type PowerCtx } from './mbPower';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
@@ -470,7 +471,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
   const msg = noteUnknown(ctx.db, ctx.adv.id, draft, who);
   ctx.db
     .prepare(
-      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image, hp, masked, language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages (id, adventure_id, kind, author_id, author_name, character_name, text, roll, target, hidden, created_at, i18n, whisper_to, attack, save, reactions, check_req, audience, image, hp, masked, language, heal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .run(
       msg.id,
@@ -495,6 +496,7 @@ function addMessage(ctx: MessageCtx, m: NewMessage, asGm = false): Message {
       msg.hp ? JSON.stringify(msg.hp) : null,
       msg.masked ? JSON.stringify(msg.masked) : null,
       msg.language ? JSON.stringify(msg.language) : null,
+      msg.heal ? JSON.stringify(msg.heal) : null,
     );
   ctx.rooms.broadcastMessage(ctx.adv.id, msg);
   trimMessagesSometimes(ctx.db, ctx.adv.id);
@@ -1075,7 +1077,7 @@ function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage):
       : msg.type === 'percent.attack' || msg.type === 'mb.attack'
         ? [msg.targetId]
         : msg.type === 'dice.roll'
-          ? msg.attack?.targetIds
+          ? (msg.attack ?? msg.heal)?.targetIds
           : [];
   const near = targets?.[0] ? getOne(db, 'tokens', toToken, targets[0], adv.id)?.sceneId : null;
   return sceneOfFigure(db, adv.id, as, sceneOf, near ?? adv.activeSceneId) ?? adv.activeSceneId;
@@ -2249,7 +2251,7 @@ function runAction(
       // Erst alle prüfen (fremde ID → nichts ändern), dann anwenden; verknüpfte Bögen ziehen mit.
       const targets = [...new Set(msg.ids)].map(token);
       // Spieler: nur eigene Figuren (direkt oder über den eigenen Bogen).
-      if (playerId) {
+      if (playerId && !extras.healing) {
         for (const t of targets) {
           const ownSheet = t.characterId && character(t.characterId).ownerPlayerId === playerId;
           if (t.ownerPlayerId !== playerId && !ownSheet) deny();
@@ -2307,7 +2309,7 @@ function runAction(
         writeHpToSheet(t.characterId, hp, undefined, hpTemp);
         syncTokensFromSheet(t.characterId, t.id);
       }
-      const source = isGm ? msg.source : undefined;
+      const source = isGm || extras.healing ? msg.source : undefined;
       if (source && msg.delta < 0) mbWearArmor(conditionCtxOf(ctx), source, msg.ids);
       // Vor den Folgen (Konzentrationswurf) ins Protokoll; gemerkt wird am Ende alles zusammen.
       const entry =
@@ -2375,6 +2377,13 @@ function runAction(
     }
     case 'hp.undo':
       undoHp({ ...undoCtx(), viewer: conn.viewer }, msg.messageId);
+      return;
+    case 'heal.apply':
+      applyHeal({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg, (ids, delta, source) =>
+        runAction(db, rooms, conn, { type: 'token.hpDelta', ids, delta, source }, groupScene, {
+          healing: true,
+        }),
+      );
       return;
     case 'token.delete':
       deleteToken(token(msg.id));
@@ -2973,6 +2982,10 @@ function runAction(
         // Aktionsökonomie: Angriffe zählen auch ohne Angabe (Mehrfachangriff beachtet).
         // Bereitgehaltene Aktion: kostet die Reaktion, Zauberplatz ist schon verbraucht.
         const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
+        const heal =
+          msg.heal && msg.as && !msg.attack
+            ? planHeal(attackCtx, msg.as, msg.label ?? '', msg.heal, extras.twinned ? 1 : 0)
+            : null;
         const cost = extras.free ? undefined : (msg.cost ?? (msg.attack ? 'attack' : undefined));
         const spent = release?.combat ?? planSpend(econ, msg.as, cost);
         // Prozentwurf vom Bogen: Wert und Ausdruck rechnet der Server.
@@ -3006,6 +3019,7 @@ function runAction(
         const hidden = Boolean(msg.hidden);
         const sent = addMessage(ctx, {
           attack,
+          ...(heal ? { heal } : {}),
           kind: 'roll',
           text: msg.label?.trim() ?? '',
           roll,
@@ -3016,7 +3030,9 @@ function runAction(
           // Besitzer der Ziele lesen immer mit (Reaktion, Rettungswurf), auch von anderswo.
           ...(msg.attack
             ? { sceneId: adv.activeSceneId, about: msg.attack.targetIds }
-            : { about: msg.as }),
+            : heal
+              ? { sceneId: adv.activeSceneId, about: heal.targets.map((x) => x.tokenId) }
+              : { about: msg.as }),
           reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, open(slot)),
         });
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);

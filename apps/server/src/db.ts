@@ -317,6 +317,8 @@ function migrate(db: Db): void {
   // Angewendeter Schaden und was zum Zurücknehmen nötig ist (hpUndo.ts).
   ensureColumn(db, 'messages', 'hp', 'hp TEXT');
   ensureColumn(db, 'messages', 'hp_undo', 'hp_undo TEXT');
+  // Heilender Wurf: Ziele und wer die Punkte schon hat (heal.ts).
+  ensureColumn(db, 'messages', 'heal', 'heal TEXT');
   // Womit Inspiration bzw. Glücksmarke den Wurf neu bewerten (reroll.ts).
   ensureColumn(db, 'messages', 'reroll', 'reroll TEXT');
   // Bild an Ereigniskarten; Würfel und Bilder der Zufallstabellen (tables.ts).

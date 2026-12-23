@@ -4,6 +4,7 @@ import {
   computeAc,
   critExpression,
   findSdSpell,
+  isHealing,
   lightForSpell,
   mageArmorSpell,
   markSpell,
@@ -16,6 +17,7 @@ import {
   type CheckOutcome,
   type CheckResult,
   type ClientMessage,
+  type HealResult,
   type Message,
   type Rng,
   type RollResult,
@@ -24,6 +26,7 @@ import {
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
 import { startConcentration } from './concentration';
+import { planHeal } from './heal';
 import type { ConditionCtx } from './conditions';
 import { linkedTokens } from './hplink';
 import { getOne, toCharacter, toToken } from './repo';
@@ -55,6 +58,8 @@ export interface CastNote {
   item: string;
   as: string;
   targetId?: string;
+  /** Heilender Zauber: wen er bei Erfolg heilt. */
+  heal?: HealResult;
   /** Verdeckt gezaubert: auch die Wirkung nach dem Wiederwurf bleibt verdeckt. */
   hidden?: true;
 }
@@ -115,7 +120,7 @@ function settle(
     if (!ok) return;
     if (it.concentration) startConcentration(ctx, note.as, it.name, messageId, hidden);
     shine();
-    if (it.roll) postEffect(ctx, it, note.as, !!result.crit, hidden);
+    if (it.roll) postEffect(ctx, it, note, !!result.crit, hidden);
   };
   return { outcome: ok ? 'success' : 'fail', spell: result, apply };
 }
@@ -124,7 +129,7 @@ function settle(
 export function postEffect(
   ctx: Pick<CastCtx, 'post' | 'rng' | 'speaker' | 'activeSceneId'>,
   it: SheetItem,
-  as: string,
+  { as, heal }: { as: string; heal?: HealResult },
   crit: boolean,
   hidden: boolean,
 ): void {
@@ -136,9 +141,20 @@ export function postEffect(
     characterName: ctx.speaker(as),
     who: { speaker: as },
     target: null,
+    ...(heal ? { heal } : {}),
     sceneId: ctx.activeSceneId,
-    about: as,
+    about: heal ? heal.targets.map((x) => x.tokenId) : as,
   });
+}
+
+/** Ziele eines heilenden Zaubers prüfen, bevor gewürfelt wird. */
+export function healNote(
+  ctx: Omit<CastCtx, 'noteFailure'>,
+  msg: CheckMessage,
+  it: SheetItem,
+): { heal?: HealResult } {
+  const heal = msg.heal && isHealing(it) ? planHeal(ctx, msg.as, it.name, msg.heal) : null;
+  return heal ? { heal } : {};
 }
 
 export function castSpellCheck(ctx: CastCtx, msg: CheckMessage): void {
@@ -152,6 +168,7 @@ export function castSpellCheck(ctx: CastCtx, msg: CheckMessage): void {
     item: it.name,
     as: msg.as,
     ...(msg.targetId ? { targetId: msg.targetId } : {}),
+    ...healNote(ctx, msg, it),
     ...(msg.hidden ? { hidden: true } : {}),
   };
   const mode: Advantage = msg.advantage ?? 'normal';

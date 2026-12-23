@@ -107,6 +107,18 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
 - Schaden endet bei 0, Heilung beim Maximum. Verknüpfte Charakterbögen ziehen mit. Der Server rechnet.
 - **Temporäre LP** (Feld „temp.“ im Figuren-Formular bzw. „Temporäre TP“ im D&D-Bogen, beide synchron) fangen Schaden **zuerst** ab; erst der Rest geht von den LP. Heilung lässt sie stehen. Auf der Karte zeigt ein schmaler blauer Bogen außen am LP-Balken, wie viel sie noch abfangen.
 
+### Heilung mit Ziel
+
+Heilendes Wort, Wunden heilen, Heiltrank und andere heilende Würfe tragen im Protokoll und in „Würfe von …“ ein 💚.
+
+1. **Figur anklicken**, die geheilt werden soll (**Umschalt+Klick**: mehrere). Ohne Auswahl heilt man **sich selbst**. Beim Spieler zählen ausgewählte Feinde nicht mit.
+2. **Würfeln**: Unter dem Wurf stehen die Ziele, je mit **Anwenden +Summe**; bei mehreren auch **Alle**. Jedes Ziel bekommt die Punkte einmal, danach steht dort „✓ geheilt“.
+3. Spieler heilen damit **eigene Figuren, Mitspieler und verbündete Figuren** (Haltung „verbündet“) selbst; auch wem das Ziel gehört, darf anwenden. Alle anderen Figuren heilt die SL. Die LP fremder Figuren verrät das nicht.
+
+- Einzelzauber und Tränke wirken auf **eine** Figur, Massenzauber und Gebet der Heilung auf bis zu **sechs**. Tote heilt der Wurf nicht. Die Reichweite prüft der Server nicht.
+- **↶ Zurücknehmen** am Eintrag der Heilung macht sie rückgängig; am Wurf lässt sie sich dann neu anwenden.
+- **Eigene Zauber und Tränke** zählen, wenn ihre Notiz es sagt, z. B. „heilt 1W6 TP“. Einträge mit Schadensart, Rettungswurf oder W20 sind nie Heilung.
+
 ## Angriffe mit Ziel
 
 1. **Ziel anklicken**, **Umschalt+Klick** nimmt weitere Ziele dazu (SL und Spieler). Spieler sehen unten rechts „🎯 Ziel: …“ mit allen Zielen. Der Server prüft jedes Ziel: Figuren, die der Spieler nicht sieht (Nebel, Dunkelheit, verborgen), lehnt er ab.

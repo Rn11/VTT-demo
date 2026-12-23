@@ -49,6 +49,8 @@ export interface CastExtras {
   durationFactor?: number;
   /** Erlaubt ein Ziel mehr als der Zauber sonst. */
   twinned?: boolean;
+  /** Heilung eines Wurfs, schon geprüft (heal.ts): gilt auch für verbündete Figuren. */
+  healing?: boolean;
 }
 
 export interface MetaPlan {
@@ -116,7 +118,7 @@ const TOUCH_FAR = 9;
 
 const targetsOf = (msg: MetaMessage): string[] =>
   msg.type === 'dice.roll'
-    ? [...new Set(msg.attack?.targetIds)]
+    ? [...new Set((msg.attack ?? msg.heal)?.targetIds)]
     : msg.type === 'area.cast'
       ? []
       : [...new Set(msg.targetIds)];
