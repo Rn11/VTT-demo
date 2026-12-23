@@ -17,7 +17,7 @@ import {
 import { ActionError } from './actions';
 import { initiativeExpression } from './combat';
 import type { ConditionCtx } from './conditions';
-import { getAdventure, getOne, toScene, toToken } from './repo';
+import { getAdventure, getOne, toCharacter, toScene, toToken } from './repo';
 import { passTime, rewindTime, type ClockStep } from './rewind';
 import type { Conn } from './rooms';
 import { drawableTable } from './tables';
@@ -93,22 +93,31 @@ function checkEncounters(ctx: CrawlCtx, scenes: readonly Scene[], round: number)
   }
 }
 
-function next(ctx: CrawlCtx, from: string | null): void {
+/** Eigene Figur (direkt oder über den Bogen), die der Spieler auch sehen darf? */
+function ownedBy(ctx: CrawlCtx, tokenId: string | null, playerId: string): boolean {
+  const tok = tokenId ? tokenOf(ctx, tokenId) : null;
+  if (!tok || tok.hidden) return false;
+  if (tok.ownerPlayerId === playerId) return true;
+  const sheet = tok.characterId
+    ? getOne(ctx.db, 'characters', toCharacter, tok.characterId, ctx.advId)
+    : undefined;
+  return sheet?.ownerPlayerId === playerId;
+}
+
+function next(ctx: CrawlCtx, msg: Extract<CrawlMessage, { type: 'crawl.next' }>): void {
   const state = running(ctx);
   const current = crawlCurrent(state);
-  if (ctx.viewer.role === 'player') {
-    const tok = current ? tokenOf(ctx, current) : null;
-    if (!tok || tok.hidden || tok.ownerPlayerId !== ctx.viewer.playerId)
-      throw new ActionError('forbidden');
-  }
-  if (ctx.inCombat) throw new ActionError('crawlInCombat');
   // Zwei klicken gleichzeitig: Der zweite Klick überspringt niemanden.
-  if (from !== current) return;
+  if (msg.round !== state.round || msg.from !== current) return;
+  if (ctx.viewer.role === 'player' && !ownedBy(ctx, current, ctx.viewer.playerId))
+    throw new ActionError('forbidden');
+  if (ctx.inCombat) throw new ActionError('crawlInCombat');
   const { state: after, wrapped } = advanceCrawl(state);
   save(ctx, after);
   if (!wrapped) return;
   const scenes = scenesOf(ctx, state.order);
-  const minutes = scenes[0] ? crawlRulesOf(scenes[0]).minutes : 0;
+  // Aufgeteilte Gruppe: Es gilt die längste Dauer, unabhängig von der Zugfolge.
+  const minutes = Math.max(0, ...scenes.map((s) => crawlRulesOf(s).minutes));
   const clock = minutes ? passTime(ctx, minutes * MINUTE) : null;
   lastWrap.set(ctx.advId, { before: state, clock });
   checkEncounters(ctx, scenes, state.round);
@@ -176,7 +185,7 @@ export function handleCrawl(ctx: CrawlCtx, msg: CrawlMessage): void {
       rollOrder(ctx);
       return;
     case 'crawl.next':
-      next(ctx, msg.from);
+      next(ctx, msg);
       return;
     case 'crawl.back':
       back(ctx);

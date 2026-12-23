@@ -67,8 +67,12 @@ export const crawlMessages = [
   z.object({ type: z.literal('crawl.set'), ids: z.array(id).min(1).max(CRAWL_MAX_MEMBERS) }),
   /** Zugfolge über Initiative auswürfeln (SL). */
   z.object({ type: z.literal('crawl.roll') }),
-  /** Zug beenden: Spieler nur den eigenen. `from` = Figur am Zug, gegen doppelte Klicks. */
-  z.object({ type: z.literal('crawl.next'), from: id.nullable() }),
+  /** Zug beenden: Spieler nur den eigenen. Runde und Figur (`from`) gegen doppelte Klicks. */
+  z.object({
+    type: z.literal('crawl.next'),
+    round: z.number().int().min(1),
+    from: id.nullable(),
+  }),
   /** Einen Zug zurück (SL), über den Rundenwechsel hinweg samt Uhr. */
   z.object({ type: z.literal('crawl.back') }),
   z.object({ type: z.literal('crawl.stop') }),

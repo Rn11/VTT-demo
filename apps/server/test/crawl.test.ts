@@ -82,6 +82,7 @@ async function setup() {
   };
   return {
     gm,
+    alexId,
     connect,
     g,
     a,
@@ -104,19 +105,41 @@ describe('Erkundungsrunden', () => {
     expect((await crawl({ type: 'crawl.set', ids: [alrik, bela] })).currentId).toBe(alrik);
     expect(crawlOf(await seen)?.members.map((m) => m.name)).toEqual(['Alrik', 'Bela']);
 
-    await a.act({ type: 'crawl.next', from: alrik }, (m) => crawlOf(m)?.currentId === bela);
-    expect(await refused(a, { type: 'crawl.next', from: bela })).toBe('forbidden');
+    await a.act(
+      { type: 'crawl.next', round: 1, from: alrik },
+      (m) => crawlOf(m)?.currentId === bela,
+    );
+    expect(await refused(a, { type: 'crawl.next', round: 1, from: bela })).toBe('forbidden');
     expect(await refused(a, { type: 'crawl.stop' })).toBe('forbidden');
     expect(seconds()).toBe(START);
 
     // Veralteter Klick überspringt niemanden.
     const since = g.messages.length;
-    g.send({ type: 'crawl.next', from: alrik });
+    g.send({ type: 'crawl.next', round: 1, from: alrik });
     expect((await g.settle(since)).some((m) => m.type === 'crawl')).toBe(false);
 
-    const next = await crawl({ type: 'crawl.next', from: bela }, (c) => c.round === 2);
+    const next = await crawl({ type: 'crawl.next', round: 1, from: bela }, (c) => c.round === 2);
     expect(next.currentId).toBe(alrik);
     await g.settle(g.messages.length);
+    expect(seconds()).toBe(START + 10 * MINUTE);
+  });
+
+  it('Doppelklick mit nur einer Figur beendet nur eine Runde; Bogenbesitz reicht zum Beenden', async () => {
+    const { g, a, alexId, bela, crawl, seconds } = await setup();
+    const made = await g.act(
+      { type: 'character.create', templateId: 'free', name: 'Bela', ownerPlayerId: alexId },
+      (m) => m.type === 'upsert' && m.kind === 'character',
+    );
+    const characterId = (made as unknown as { item: { id: string } }).item.id;
+    await g.act({ type: 'token.update', id: bela, characterId }, (m) => tokenOf(m)?.id === bela);
+    const begun = a.next((m) => m.type === 'crawl');
+    await crawl({ type: 'crawl.set', ids: [bela] });
+    await begun;
+    const since = a.messages.length;
+    a.send({ type: 'crawl.next', round: 1, from: bela });
+    a.send({ type: 'crawl.next', round: 1, from: bela });
+    const got = await a.settle(since);
+    expect(got.flatMap((m) => crawlOf(m)?.round ?? [])).toEqual([2]);
     expect(seconds()).toBe(START + 10 * MINUTE);
   });
 
@@ -130,7 +153,7 @@ describe('Erkundungsrunden', () => {
     await crawl({ type: 'crawl.set', ids: [alrik] });
     const since = a.messages.length;
     const result = g.next((m) => m.type === 'tableResult');
-    a.send({ type: 'crawl.next', from: alrik });
+    a.send({ type: 'crawl.next', round: 1, from: alrik });
     expect(await result).toMatchObject({ text: 'Ghule', hidden: true });
     const got = JSON.stringify(await a.settle(since));
     expect(got).toContain('"round":2');
@@ -142,8 +165,8 @@ describe('Erkundungsrunden', () => {
     const { g, alrik, bela, seconds, crawl, refused } = await setup();
     await crawl({ type: 'crawl.set', ids: [alrik, bela] });
     expect(await refused(g, { type: 'crawl.back' })).toBe('crawlNoBack');
-    await crawl({ type: 'crawl.next', from: alrik });
-    await crawl({ type: 'crawl.next', from: bela });
+    await crawl({ type: 'crawl.next', round: 1, from: alrik });
+    await crawl({ type: 'crawl.next', round: 1, from: bela });
     await g.settle(g.messages.length);
     const back = await crawl({ type: 'crawl.back' }, (c) => c.round === 1);
     expect(back.currentId).toBe(bela);
@@ -167,13 +190,13 @@ describe('Erkundungsrunden', () => {
   it('ruht im Kampf und läuft danach an derselben Stelle weiter', async () => {
     const { g, alrik, bela, crawl, refused } = await setup();
     await crawl({ type: 'crawl.set', ids: [alrik, bela] });
-    await crawl({ type: 'crawl.next', from: alrik });
+    await crawl({ type: 'crawl.next', round: 1, from: alrik });
     const entries = [{ name: 'Alrik', tokenId: alrik, characterId: null, hidden: false }];
     await g.act({ type: 'combat.add', entries }, (m) => m.type === 'combat');
     await g.act({ type: 'combat.start' }, (m) => m.type === 'combat');
-    expect(await refused(g, { type: 'crawl.next', from: bela })).toBe('crawlInCombat');
+    expect(await refused(g, { type: 'crawl.next', round: 1, from: bela })).toBe('crawlInCombat');
     await g.act({ type: 'combat.end' }, (m) => m.type === 'combat');
-    expect((await crawl({ type: 'crawl.next', from: bela })).round).toBe(2);
+    expect((await crawl({ type: 'crawl.next', round: 1, from: bela })).round).toBe(2);
   });
 
   it('würfelt die Zugfolge aus', async () => {
