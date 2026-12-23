@@ -137,13 +137,13 @@ describe('Reisen', () => {
 
   it('Tempo und Gelände bestimmen die Dauer', () => {
     // 9 km je Feld bei 4,5 km/h: 2 Std., im Wald doppelt.
-    expect(travelSeconds(planTravel(scene, from, to))).toBe(6 * HOUR);
+    expect(travelSeconds(planTravel(scene, from, [to]))).toBe(6 * HOUR);
     const wood = paintTerrain(DEFAULT_TRAVEL, [{ a: 2, b: 0 }], 'forest');
-    const legs = planTravel({ ...scene, travel: wood }, from, to);
+    const legs = planTravel({ ...scene, travel: wood }, from, [to]);
     expect(legs.map((l) => l.terrain)).toEqual(['plain', 'forest', 'plain']);
     expect(travelSeconds(legs)).toBe(8 * HOUR);
     const fast = { ...scene, travel: { ...wood, pace: 'fast' as const } };
-    expect(travelSeconds(planTravel(fast, from, to))).toBe(6 * HOUR);
+    expect(travelSeconds(planTravel(fast, from, [to]))).toBe(6 * HOUR);
   });
 
   it('übliches Gelände braucht keinen Eintrag', () => {
@@ -169,8 +169,8 @@ describe('Reisen', () => {
 
   it('begrenzt Felder und Dauer', () => {
     const far = cellCenter({ a: 101, b: 0 }, spec);
-    expect(travelTooFar(planTravel(scene, from, far))).toBe(true);
-    expect(travelTooFar(planTravel({ ...scene, gridDistance: 10_000 }, from, to))).toBe(false);
-    expect(travelTooFar(planTravel(scene, from, to))).toBe(false);
+    expect(travelTooFar(planTravel(scene, from, [far]))).toBe(true);
+    expect(travelTooFar(planTravel({ ...scene, gridDistance: 10_000 }, from, [to]))).toBe(false);
+    expect(travelTooFar(planTravel(scene, from, [to]))).toBe(false);
   });
 });

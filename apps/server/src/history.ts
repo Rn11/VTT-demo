@@ -70,7 +70,7 @@ export interface HistoryEntry {
   /** Figuren, deren Lichtquelle der Schritt selbst beendet hat (SL stellt Licht von Hand). */
   lights: ReadonlySet<string>;
   /** Spielzeit, die der Schritt vorstellte; `seconds` allein = beim Wiederholen neu vergehen lassen. */
-  clock: ClockStep | { seconds: number } | null;
+  clock: ClockStep | Pick<ClockStep, 'seconds' | 'toll'> | null;
 }
 
 interface Snapshot {
@@ -465,10 +465,11 @@ function applyStep(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Hi
   if (!ctx || !sceneRow(db, advId, entry.sceneId)) throw new ActionError('undoStale');
   if ('changes' in clock) {
     rewindTime(ctx, clock);
-    return { ...apply(db, rooms, advId, entry), clock: { seconds: clock.seconds } };
+    const { changes: _changes, ...again } = clock;
+    return { ...apply(db, rooms, advId, entry), clock: again };
   }
   const inverse = apply(db, rooms, advId, entry);
-  return { ...inverse, clock: passTime(ctx, clock.seconds) };
+  return { ...inverse, clock: passTime(ctx, clock.seconds, clock.toll) };
 }
 
 function step(db: Db, rooms: Rooms, advId: string, dir: 'undo' | 'redo'): void {

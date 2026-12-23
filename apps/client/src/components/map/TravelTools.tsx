@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
 import {
+  LOST_MAX_DC,
+  MARCHES,
   PACES,
   SIGHT_MAX,
   TERRAINS,
   TRAVEL_CELL_KM,
   isOverland,
-  planTravel,
   terrainFactor,
   travelOf,
-  travelSeconds,
-  travelTooFar,
   type ClientMessage,
+  type March,
   type Pace,
   type Scene,
   type Terrain,
@@ -19,7 +19,15 @@ import { t } from '../../i18n';
 import { useNarrow } from '../../lib/narrow';
 import { send } from '../../lib/socket';
 import { useGame, type MapTool } from '../../lib/store';
-import { TERRAIN_COLORS, travelGroup, useTravelTool } from '../../lib/travel';
+import {
+  TERRAIN_COLORS,
+  dropStop,
+  previewTravel,
+  stopsOn,
+  travelGroup,
+  useTravelTool,
+  type TravelPreview,
+} from '../../lib/travel';
 import { NumField } from '../NumField';
 import { TableResult } from '../TableResult';
 import { Icon } from '../Icon';
@@ -73,48 +81,118 @@ function TerrainPalette() {
   );
 }
 
-/** Weg zum angeklickten Ziel: Strecke, Dauer und der Knopf, der die Gruppe losschickt. */
+/** Was der Tagesmarsch und die Vorräte für diese Reise bedeuten. */
+function MarchNotes({ preview: { plan, problem, hungry } }: { preview: TravelPreview }) {
+  return (
+    <>
+      {plan.camps > 0 && (
+        <span className="small">
+          {t('travelCamps', { n: plan.camps, time: durationText(plan.seconds) })}
+        </span>
+      )}
+      {plan.dcs.length > 0 && !problem && (
+        <span className="flyout-note">
+          {t('travelForced', { n: plan.dcs.length, from: plan.dcs[0]!, to: plan.dcs.at(-1)! })}
+        </span>
+      )}
+      {hungry.length > 0 && (
+        <span className="flyout-note">
+          {t('travelHungry', {
+            names: hungry.map((x) => t('travelHungryOne', { name: x.name, n: x.days })).join(', '),
+          })}
+        </span>
+      )}
+      {problem && (
+        <span className="flyout-note">
+          {t(problem === 'travelTooFar' ? 'travelFar' : 'travelForcedFar')}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Weg über die angeklickten Ziele: Strecke, Dauer und der Knopf, der die Gruppe losschickt. */
 function JourneyPlan({ scene }: { scene: Scene }) {
-  const target = useTravelTool((s) => s.target);
+  const route = useTravelTool((s) => s.route);
   const set = useTravelTool((s) => s.set);
   const tokens = useGame((s) => s.tokens);
   const characters = useGame((s) => s.characters);
   const selectedTokenIds = useGame((s) => s.selectedTokenIds);
   const fighting = useGame((s) => !!s.combat?.active);
+  const now = useGame((s) => s.time?.seconds ?? 0);
   const group = travelGroup({ tokens, characters, selectedTokenIds }, scene);
-  const [lead] = group;
-  if (!lead) return <p className="flyout-note">{t('travelNoGroup')}</p>;
+  if (group.length === 0) return <p className="flyout-note">{t('travelNoGroup')}</p>;
   const names = group.map((x) => x.name).join(', ');
-  const legs = target?.sceneId === scene.id ? planTravel(scene, lead, target) : [];
+  const stops = stopsOn(route, scene);
+  const preview = previewTravel({ tokens, characters }, scene, group, stops, now);
   const go = () => {
-    if (!target) return;
-    const to = { x: target.x, y: target.y };
-    if (send({ type: 'travel.go', sceneId: scene.id, ids: group.map((x) => x.id), to }))
-      set({ target: null });
+    if (send({ type: 'travel.go', sceneId: scene.id, ids: group.map((x) => x.id), stops }))
+      set({ route: null });
   };
   return (
     <div className="stack" data-testid="travel-plan">
       <span className="small">{t('travelWho', { names })}</span>
-      {legs.length === 0 ? (
+      {!preview ? (
         <span className="flyout-note">{t('travelPick')}</span>
       ) : (
         <>
           <strong>
             {t('travelPlan', {
-              n: legs.length,
-              distance: Math.round(legs.length * scene.gridDistance * 10) / 10,
+              n: preview.legs.length,
+              distance: Math.round(preview.legs.length * scene.gridDistance * 10) / 10,
               unit: scene.gridUnit,
-              time: durationText(travelSeconds(legs)),
+              time: durationText(preview.plan.walking),
             })}
           </strong>
-          {travelTooFar(legs) && <span className="flyout-note">{t('travelFar')}</span>}
+          <MarchNotes preview={preview} />
           {fighting && <span className="flyout-note">{t('travelFight')}</span>}
-          <button type="button" disabled={fighting || travelTooFar(legs)} onClick={go}>
+          <button type="button" disabled={fighting || !!preview.problem} onClick={go}>
             <Icon name="play" /> {t('travelGo')}
           </button>
         </>
       )}
+      {stops.length > 0 && (
+        <button type="button" className="secondary" onClick={() => dropStop(scene)}>
+          <Icon name="undo" size={16} /> {t('travelDropStop', { n: stops.length })}
+        </button>
+      )}
     </div>
+  );
+}
+
+/** Tagesmarsch, Vorräte und Verirren. */
+function MarchSettings({ scene, save }: { scene: Scene; save: (patch: Patch) => void }) {
+  const travel = travelOf(scene);
+  return (
+    <>
+      <label className="travel-field" title={t('travelMarchHint')}>
+        {t('travelMarch')}
+        <select value={travel.march} onChange={(e) => save({ march: e.target.value as March })}>
+          {MARCHES.map((x) => (
+            <option key={x} value={x}>
+              {t(`march_${x}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="travel-field" title={t('travelLostHint')}>
+        {t('travelLost')}
+        <NumField
+          value={travel.lostDc}
+          min={0}
+          max={LOST_MAX_DC}
+          onCommit={(v) => v !== null && v !== travel.lostDc && save({ lostDc: v })}
+        />
+      </label>
+      <label className="check" title={t('travelSuppliesHint')}>
+        <input
+          type="checkbox"
+          checked={travel.supplies}
+          onChange={(e) => save({ supplies: e.target.checked })}
+        />
+        {t('travelSupplies')}
+      </label>
+    </>
   );
 }
 
@@ -218,6 +296,7 @@ function TravelSettings({ scene }: { scene: Scene }) {
           onCommit={(v) => v !== null && v !== travel.chance && save({ chance: v })}
         />
       </label>
+      <MarchSettings scene={scene} save={save} />
       <EncounterTables scene={scene} save={save} />
     </>
   );
@@ -235,7 +314,7 @@ export function TravelTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
   const set = useTravelTool((s) => s.set);
   useEffect(() => {
     set({ open: true });
-    return () => set({ open: false, target: null });
+    return () => set({ open: false, route: null });
   }, [set]);
   return (
     <>
