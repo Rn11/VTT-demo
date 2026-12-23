@@ -80,7 +80,7 @@ function commitBurn(ctx: StoreCtx, t: Token, burn: TokenBurn | null, light: numb
 }
 
 /** Bogen, aus dem die Figur ihr Licht nimmt: der verknüpfte, sonst der einzige ihres Spielers. */
-function sheetOf(ctx: ConditionCtx, t: Token): Character | null {
+export function sheetOf(ctx: ConditionCtx, t: Token): Character | null {
   if (t.characterId) return getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId);
   if (!t.ownerPlayerId) return null;
   const rows = ctx.db
