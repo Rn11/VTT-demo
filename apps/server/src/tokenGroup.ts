@@ -1,5 +1,6 @@
 import {
   heightOf,
+  playerMoves,
   movementWalls,
   nextFreeName,
   pathCrossesWall,
@@ -11,7 +12,8 @@ import { newId, tx, type Db } from './db';
 import { getOne, toCharacter, toScene, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { linkedTokens } from './hplink';
-import { moverOf } from './movement';
+import { linkCarriers, resendRiders, ridersOn } from './carry';
+import { turnOf } from './movement';
 import { ActionError } from './actions';
 
 /** Mehrere Figuren gemeinsam: Formation verschieben, Kopien einfügen. */
@@ -31,14 +33,18 @@ interface GroupCtx {
 
 /**
  * Formation verschieben: erst alle prüfen (Rechte, Wände), dann jede Figur wie einzeln ziehen
- * (`moveOne`: Kampfstrecke, Regionen, Pfad). Inzwischen gelöschte Figuren fallen weg.
+ * (`moveOne`: Kampfstrecke, Regionen, Pfad). Inzwischen gelöschte Figuren fallen weg, ebenso wer
+ * auf einer anderen Figur der Gruppe sitzt: Die nimmt ihn mit.
  */
 export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]) => void): void {
   const { db, rooms, conn, adv } = ctx;
-  const group = moves.flatMap((move) => {
+  const named = moves.flatMap((move) => {
     const t = getOne(db, 'tokens', toToken, move.id, adv.id);
     return t ? [{ move, t }] : [];
   });
+  const lookup = { db, advId: adv.id };
+  const aboard = new Set(named.flatMap(({ t }) => ridersOn(lookup, t).map((r) => r.id)));
+  const group = named.filter(({ t }) => !aboard.has(t.id));
   const first = group[0];
   if (!first) throw new ActionError('notFound', { what: 'token' });
   const sc = getOne(db, 'scenes', toScene, first.t.sceneId, adv.id);
@@ -47,16 +53,18 @@ export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]
 
   if (conn.viewer.role === 'player') {
     const { playerId } = conn.viewer;
-    const mayMove = (t: Token) => t.ownerPlayerId === playerId && !t.hidden && !t.locked;
+    const mayMove = (t: Token) => playerMoves(t, playerId, sc.gridSize, () => ridersOn(lookup, t));
     if (sc.id !== adv.activeSceneId || !group.every(({ t }) => mayMove(t)))
       throw new ActionError('forbidden');
   }
 
   /** Abgelehnt: Figuren beim Absender auf den gespeicherten Stand zurücksetzen. */
   const reset = () => {
-    for (const { t } of group) {
+    for (const { t } of named) {
       const now = getOne(db, 'tokens', toToken, t.id, adv.id);
-      if (now) rooms.sendEntity(conn, 'token', now);
+      if (!now) continue;
+      rooms.sendEntity(conn, 'token', now);
+      resendRiders({ ...lookup, rooms }, conn, now);
     }
   };
   if (conn.viewer.role === 'player') {
@@ -75,7 +83,7 @@ export function moveMany(ctx: GroupCtx, moves: Moves, moveOne: (m: Moves[number]
   }
 
   // Figur am Zug zuerst: reicht ihre Bewegung nicht, bleibt die ganze Gruppe stehen.
-  const onTurn = group.filter(({ t }) => moverOf(adv.combat, t));
+  const onTurn = group.filter(({ t }) => turnOf({ ...lookup, combat: adv.combat }, t));
   const others = group.filter((g) => !onTurn.includes(g));
   try {
     for (const { move, t } of [...onTurn, ...others]) {
@@ -134,6 +142,7 @@ export function pasteTokens(
       taken.add(next);
       return next;
     };
+    const seats: { from: string; carrier: string | null; to: string }[] = [];
     const pasted = copies.flatMap(({ id, x, y }) => {
       const row = db
         .prepare('SELECT * FROM tokens WHERE id = ? AND adventure_id = ?')
@@ -142,14 +151,14 @@ export function pasteTokens(
       const sheetId = row.character_id === null ? null : String(row.character_id);
       const sheet = sheetId ? getOne(db, 'characters', toCharacter, sheetId, advId) : null;
       // Dauerwirkungen, Auren und Beschwörung hängen an Konzentration bzw. Zauber des Originals.
-      const own: Row = { locked: 0, buffs: '[]', areas: '[]', summon: null };
+      const own: Row = { locked: 0, buffs: '[]', areas: '[]', summon: null, carrier: null };
       const base: Row = { ...row, ...own, scene_id: scene.id, x, y };
-      const paste = (change: Row, characterId: string | null) => [
-        {
-          tokenId: insertCopy(db, 'tokens', { ...base, ...change, character_id: characterId }),
-          characterId,
-        },
-      ];
+      const paste = (change: Row, characterId: string | null) => {
+        const tokenId = insertCopy(db, 'tokens', { ...base, ...change, character_id: characterId });
+        const carrier = row.carrier ? String(row.carrier) : null;
+        seats.push({ from: id, carrier, to: tokenId });
+        return [{ tokenId, characterId }];
+      };
       if (!sheet) return paste({ name: freshName(String(row.name)) }, null);
       const sheetRow = db.prepare('SELECT * FROM characters WHERE id = ?').get(sheet.id) as Row;
       const personal = sheetRow.owner_player_id !== null || sheetRow.companion_of !== null;
@@ -167,6 +176,9 @@ export function pasteTokens(
       );
     });
     if (!pasted.length) throw new ActionError('notFound', { what: 'token' });
+    // Mit ihrem Träger kopierte Figuren sitzen auch in der Kopie auf.
+    const copyOf = new Map(seats.map((s) => [s.from, s.to]));
+    linkCarriers(db, new Map(seats.map((s) => [s.to, copyOf.get(s.carrier ?? '') ?? null])));
     return pasted;
   });
 }

@@ -329,6 +329,13 @@ function migrate(db: Db): void {
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
+  // Reiten, Tragen, Fahrzeuge (carry.ts): Verweis ohne Fremdschlüssel, sonst scheitert das
+  // Wiederherstellen gelöschter Träger; der Auslöser setzt Getragene ab.
+  ensureColumn(db, 'tokens', 'carrier', 'carrier TEXT');
+  ensureColumn(db, 'tokens', 'rideable', 'rideable INTEGER NOT NULL DEFAULT 0');
+  db.exec(`CREATE TRIGGER IF NOT EXISTS tokens_carrier_gone AFTER DELETE ON tokens BEGIN
+    UPDATE tokens SET carrier = NULL WHERE carrier = OLD.id;
+  END`);
   // Schlagworte der Bibliothek (storage.ts).
   ensureColumn(db, 'assets', 'tags', "tags TEXT NOT NULL DEFAULT '[]'");
   // Eigenes Porträt (portrait.ts).

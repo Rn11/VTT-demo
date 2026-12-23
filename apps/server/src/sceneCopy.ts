@@ -26,6 +26,7 @@ import {
   type AdventureRow,
 } from './repo';
 import type { Rooms } from './rooms';
+import { linkCarriers } from './carry';
 import { insertCopy, type CopyRow as Row } from './tokenGroup';
 import { ActionError } from './actions';
 
@@ -159,7 +160,7 @@ function copyNpcs(
     sheets.set(id, copy);
     return copy;
   };
-  return rows.map((row) =>
+  const tokenIds = rows.map((row) =>
     insertCopy(db, 'tokens', {
       ...row,
       scene_id: to,
@@ -167,8 +168,16 @@ function copyNpcs(
       conditions: calmConditions(row.conditions),
       buffs: '[]',
       areas: '[]',
+      carrier: null,
     }),
   );
+  // Reiter sitzen auch in der Kopie auf ihrem Reittier.
+  const copies = new Map(rows.map((row, i) => [String(row.id), tokenIds[i]!]));
+  linkCarriers(
+    db,
+    new Map(rows.map((row, i) => [tokenIds[i]!, copies.get(String(row.carrier)) ?? null])),
+  );
+  return tokenIds;
 }
 
 function copyEncounters(db: Db, advId: string, from: string, to: string): string[] {

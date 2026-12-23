@@ -8,6 +8,7 @@ import { cleanProps } from './props';
 import { settleDaylight } from './daylight';
 import type { Conn, Rooms } from './rooms';
 import { ActionError } from './actions';
+import { ridersOn, setCarrier } from './carry';
 import { announceFloorChange } from './floors';
 import { matchForm } from './forms';
 import { linkedTokens } from './hplink';
@@ -194,6 +195,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
       return msg.sceneId;
     case 'knowledge.set':
       return msg.ids.map(tokenScene).find((s) => s !== null) ?? null;
+    case 'token.mount':
+      return msg.ids.map(tokenScene).find((s) => s !== null) ?? null;
     case 'token.moveMany':
       return msg.moves.map((m) => tokenScene(m.id)).find((s) => s !== null) ?? null;
     case 'token.move':
@@ -308,8 +311,8 @@ function writeRow(db: Db, table: Table, id: string, old: Row | null, ownsLight =
 /** Alte Zeile, aber ohne die Figur von einem Stockwerk zurückzuholen, auf das sie später ging. */
 function keepFloor(row: Row | null, now: Row | null, expected: string | undefined): Row | null {
   if (!row || !now || expected === undefined || String(now.scene_id) === expected) return row;
-  const { scene_id, x, y, elevation } = now;
-  return { ...row, scene_id, x, y, elevation };
+  const { scene_id, x, y, elevation, carrier } = now;
+  return { ...row, scene_id, x, y, elevation, carrier };
 }
 
 /** Schritt anwenden; liefert den Gegenschritt (Stand davor). */
@@ -368,7 +371,11 @@ function apply(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Histor
       for (const [id, row] of writes[table]) writeRow(db, table, id, row, entry.lights.has(id));
     for (const [id] of tokenRows) {
       const t = getOne(db, 'tokens', toToken, id, advId);
-      if (t) matchForm(db, advId, t);
+      if (!t) continue;
+      matchForm(db, advId, t);
+      // Spieler können seither andersherum aufgesessen sein: kein Kreis.
+      if (t.carrier && ridersOn({ db, advId }, t).some((r) => r.id === t.carrier))
+        setCarrier({ db }, id, null);
     }
     db.exec('COMMIT');
   } catch {

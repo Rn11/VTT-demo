@@ -101,6 +101,10 @@ const TEXTS = {
     'The damage has already been applied: undo it in the log first, then reroll.',
   ],
   nothingToUndo: ['Nichts zum Rückgängigmachen.', 'Nothing to undo.'],
+  mountTooFar: [
+    'Zu weit weg: Die Figuren müssen direkt nebeneinander stehen.',
+    'Too far away: the tokens must be next to each other.',
+  ],
   movementExceeded: [
     'Zu weit: in diesem Zug bleiben noch {left} m Bewegung.',
     'Too far: {left} m of movement left this turn.',

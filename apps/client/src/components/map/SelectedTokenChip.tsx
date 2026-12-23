@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { t } from '../../i18n';
+import { carrierOf } from '@vtt/shared';
+import { sendMount } from '../../lib/carry';
 import { useNarrow } from '../../lib/narrow';
 import { useSpectator } from '../../lib/rights';
 import { useGame } from '../../lib/store';
@@ -31,6 +33,10 @@ export function SelectedTokenChip() {
       .map((x) => x!.name || '?')
       .join(', '),
   );
+  const carrier = useGame((s) => {
+    const sel = s.selectedTokenId ? s.tokens[s.selectedTokenId] : undefined;
+    return sel && carrierOf(sel, (id) => s.tokens[id]);
+  });
   const readOnly = useSpectator();
   const moves = useGame((s) => (s.selectedTokenId ? (s.moveCounts[s.selectedTokenId] ?? 0) : 0));
   const paused = useGame((s) => s.adventure?.paused === true);
@@ -54,6 +60,16 @@ export function SelectedTokenChip() {
     >
       ↶ {t('undoMove')}
     </button>
+  );
+  const mounted = carrier && (
+    <div className="row" data-testid="token-carrier">
+      <span className="grow muted">{t('tokenCarriedBy', { name: carrier.name || '?' })}</span>
+      {mayAct && (gm || !tok.locked) && (
+        <button type="button" className="small" onClick={() => sendMount([tok.id], null)}>
+          <Icon name="horseshoe" size={14} /> {t('mapMenuDismount')}
+        </button>
+      )}
+    </div>
   );
   const shape = narrow ? ` compact${open ? ' open' : ''}` : '';
   return (
@@ -93,6 +109,7 @@ export function SelectedTokenChip() {
         )}
       </div>
       <KnownFacts token={tok} />
+      {(!narrow || showTools) && mounted}
       {showTools && (
         <div className="token-tools">
           {narrow && undo}

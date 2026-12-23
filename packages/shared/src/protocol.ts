@@ -70,6 +70,7 @@ import { percentMessages, tensSchema } from './percent';
 import { offerMessages } from './offers';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
+import { carryMessages } from './carry';
 import { heightMessages } from './height';
 import { FLOOR_MAX, FLOOR_MIN, floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
@@ -210,6 +211,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     hpVisible: z.boolean().optional(),
     conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
     locked: z.boolean().optional(),
+    rideable: z.boolean().optional(),
     characterId: id.nullable().optional(),
     light: z.number().min(0).max(LIGHT_MAX).optional(),
     darkvision: z.number().min(0).max(LIGHT_MAX).optional(),
@@ -234,6 +236,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('token.undoMove'), id }),
   z.object({ type: z.literal('token.delete'), id }),
   ...tokenGroupMessages,
+  // Reiten, Tragen, Fahrzeuge (siehe carry.ts)
+  ...carryMessages,
   /** Schaden (< 0) oder Heilung (> 0) auf mehrere Figuren (Spieler: nur eigene); siehe `applyHpDelta`. */
   z.object({
     type: z.literal('token.hpDelta'),
@@ -718,6 +722,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'token.moveMany',
   'token.undoMove',
   'token.elevate',
+  'token.mount',
   'map.ping',
   'map.ruler',
   'map.pointer',

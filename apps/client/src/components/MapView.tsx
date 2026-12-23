@@ -45,6 +45,10 @@ import {
   newLootInput,
   propAt,
   burnLabel,
+  carrierOf,
+  playerMoves,
+  ridersOf,
+  type Token,
 } from '@vtt/shared';
 import { assetUrl, withQuery } from '../lib/api';
 import { heightLabel } from '../lib/floors';
@@ -105,6 +109,7 @@ import { LongPress, type MapPress } from './map/LongPress';
 import { MapMenu, type MapMenuHandlers } from './map/MapMenu';
 import { menuActions, menuSelection, useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
 import { copyTokens, hasCopied, pasteTokens } from '../lib/tokenClipboard';
+import { carriedPath, carriedWith, rideOptions, topCarrier } from '../lib/carry';
 import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup';
 import { PauseBanner } from './Pause';
 import { rememberMove, undoMove } from '../lib/undoMove';
@@ -263,6 +268,8 @@ class MapRenderer {
     additive: boolean;
     /** Alle mitgezogenen Figuren (auch die gegriffene) mit Abstand zu ihr. */
     group: GroupMember[];
+    /** Wer auf ihnen sitzt: zieht hier nur im Bild mit, der Server setzt sie selbst um. */
+    carried: GroupMember[];
   } | null = null;
   private lasso = new LassoLayer();
   private prefab = new PrefabTool();
@@ -788,10 +795,22 @@ class MapRenderer {
       const fresh =
         path && this.pathsSeen.get(tok.id) !== path.n && end?.x === tok.x && end.y === tok.y;
       if (fresh) this.pathsSeen.set(tok.id, path.n);
+      const carrier = topCarrier(s.tokens, tok);
+      // Jeder Weg des Trägers gilt einmal; frühere Wege zählen beim Aufsitzen nicht mehr.
+      const ride = carrier && s.tokenPaths[carrier.id];
+      const rideKey = `${tok.id}<${carrier?.id}`;
+      const ridePath =
+        ride && this.pathsSeen.has(rideKey) && this.pathsSeen.get(rideKey) !== ride.n
+          ? carriedPath(tok, view.root, ride.points, carrier)
+          : null;
+      if (carrier && (ridePath || settling || !this.pathsSeen.has(rideKey)))
+        this.pathsSeen.set(rideKey, ride?.n ?? 0);
       if (this.dragging(tok.id)) {
         // eigener Zieh-Vorgang: Figur folgt dem Zeiger
       } else if (fresh && !settling && !added) {
         view.moveAlong(path.points, animate, scene.gridSize);
+      } else if (!settling && ridePath) {
+        view.moveAlong(ridePath, animate, scene.gridSize);
       } else if (!settling) view.moveTo(tok.x, tok.y, animate && !added);
       if (added && animate) view.appear();
     }
@@ -801,6 +820,20 @@ class MapRenderer {
         this.tokens.delete(id);
       }
     }
+    this.raiseCarried(s);
+  }
+
+  /** Getragene liegen über ihrem Träger, sonst wären sie unter Pferd und Boot verschwunden. */
+  private raiseCarried(s: GameState): void {
+    const here = [...this.tokens.keys()].flatMap((id) => s.tokens[id] ?? []);
+    const layer = this.tokenLayer;
+    for (const base of here.filter((t) => !carrierOf(t, (id) => s.tokens[id])))
+      for (const r of ridersOf(here, base)) {
+        const [rider, below] = [this.tokens.get(r.id), this.tokens.get(r.carrier!)];
+        if (!rider || !below) continue;
+        if (layer.getChildIndex(rider.root) < layer.getChildIndex(below.root))
+          layer.addChild(rider.root);
+      }
   }
 
   fit(scene: Scene): void {
@@ -818,14 +851,17 @@ class MapRenderer {
     const tok = s?.tokens[id];
     if (!s || !tok || tok.locked) return false;
     if (s.me?.role === 'gm') return true;
+    const me = actorId(s.me);
+    const grid = s.scenes[tok.sceneId]?.gridSize ?? 0;
     return (
-      !s.adventure?.paused && tok.ownerPlayerId !== null && tok.ownerPlayerId === actorId(s.me)
+      !s.adventure?.paused && !!me && playerMoves(tok, me, grid, () => Object.values(s.tokens))
     );
   }
 
   /** Wird die Figur gerade gezogen (allein oder in der Gruppe)? */
   private dragging(id: string): boolean {
-    return !!this.drag?.group.some((m) => m.id === id);
+    const d = this.drag;
+    return !!d && [...d.group, ...d.carried].some((m) => m.id === id);
   }
 
   private onTokenDown(e: FederatedPointerEvent, id: string): void {
@@ -855,6 +891,13 @@ class MapRenderer {
     // Wie der Server: ab der gespeicherten Stelle prüfen (nicht ab der gezeichneten).
     const tok = this.state?.tokens[id];
     const start = tok ? { x: tok.x, y: tok.y } : { x: view.root.x, y: view.root.y };
+    const group = dragGroup(
+      id,
+      useGame.getState().selectedTokenIds,
+      this.state?.tokens ?? {},
+      (x) => this.canDrag(x) && this.tokens.has(x),
+    ).slice(0, TOKEN_GROUP_MAX);
+    const ids = group.map((m) => m.id);
     this.drag = {
       id,
       dx: view.root.x - p.x,
@@ -866,14 +909,10 @@ class MapRenderer {
       ok: start,
       waypoints: [],
       additive: e.shiftKey,
-      group: dragGroup(
-        id,
-        useGame.getState().selectedTokenIds,
-        this.state?.tokens ?? {},
-        (x) => this.canDrag(x) && this.tokens.has(x),
-      ).slice(0, TOKEN_GROUP_MAX),
+      group,
+      carried: tok ? carriedWith(this.state?.tokens ?? {}, tok, ids) : [],
     };
-    for (const m of this.drag.group) {
+    for (const m of [...this.drag.group, ...this.drag.carried]) {
       const v = this.tokens.get(m.id);
       if (!v) continue;
       v.stopGlide();
@@ -1013,6 +1052,7 @@ class MapRenderer {
     const tokenId = press.tokenId && s.tokens[press.tokenId] ? press.tokenId : null;
     const before = press.selected.filter((id) => s.tokens[id]);
     const selection = menuSelection(tokenId, before);
+    const ride = rideOptions(s, tokenId, before);
     const actions = menuActions({
       tokenId,
       before,
@@ -1021,6 +1061,7 @@ class MapRenderer {
       mayPing: allowed(s, 'ping'),
       hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
       allHidden: selection.every((id) => s.tokens[id]!.hidden),
+      ride,
     });
     if (!actions.length) return;
     // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.
@@ -1033,7 +1074,7 @@ class MapRenderer {
     const { x, y, touch } = press;
     this.menuHold = touch && allowed(s, 'ping') ? { x, y } : null;
     const at = this.world.toLocal({ x, y });
-    useMapMenu.getState().open({ x, y, touch, at, sceneId, tokenId, before, actions });
+    useMapMenu.getState().open({ x, y, touch, at, sceneId, tokenId, before, actions, ride });
   }
 
   /** Kopierte Figuren an einer Kartenstelle einfügen. */
@@ -1072,7 +1113,7 @@ class MapRenderer {
       const anchor = d.waypoints.at(-1) ?? d.from;
       if (groupCrossesWall(d.group, anchor, { x, y }, blockers)) d.waypoints.push(d.ok);
       d.ok = { x, y };
-      this.placeGroup(d.group, d.ok);
+      this.placeGroup([...d.group, ...d.carried], d.ok);
       d.moved = true;
       this.showDragPath();
     } else if (useGame.getState().mapTool === 'area-place') {
@@ -1415,11 +1456,11 @@ class MapRenderer {
     const anchor = d.waypoints.at(-1) ?? d.from;
     if (groupCrossesWall(group, anchor, end, blockers)) d.waypoints.push(d.ok);
     const path = dedupePath([d.from, ...d.waypoints, end]).slice(1, -1);
-    this.placeGroup(group, end);
+    this.placeGroup([...group, ...d.carried], end);
     const view = this.tokens.get(d.id);
     if (view) view.root.cursor = 'grab';
     this.dropped = {
-      ids: new Set(group.map((m) => m.id)),
+      ids: new Set([...group, ...d.carried].map((m) => m.id)),
       until: performance.now() + DROP_SETTLE_MS,
     };
     const shift = (p: { x: number; y: number }, m: GroupMember) => ({
@@ -1433,6 +1474,7 @@ class MapRenderer {
       ...(path.length ? { path: path.map((p) => shift(p, m)) } : {}),
     }));
     for (const m of moves) useGame.getState().moveTokenLocal(m.id, m.x, m.y);
+    for (const m of d.carried) useGame.getState().moveTokenLocal(m.id, end.x + m.ox, end.y + m.oy);
     if (moves.length === 1) send({ type: 'token.move', ...moves[0]! });
     else send({ type: 'token.moveMany', moves });
   }
@@ -1474,7 +1516,7 @@ class MapRenderer {
     this.longPress.cancel();
     this.drag = null;
     this.measureLayer.hide();
-    this.placeGroup(d.group, d.from);
+    this.placeGroup([...d.group, ...d.carried], d.from);
     const view = this.tokens.get(d.id);
     if (view) view.root.cursor = 'grab';
   }
@@ -1511,15 +1553,21 @@ class MapRenderer {
     const scene = this.sceneId ? s?.scenes[this.sceneId] : undefined;
     if (!s || !scene || !s.combat.active) return null;
     const tok = s.tokens[id];
-    const c = turnMembers(s.combat).find((x) =>
-      x.tokenId ? x.tokenId === id : !!x.characterId && x.characterId === tok?.characterId,
-    );
-    if (!c || !tok) return null;
+    if (!tok) return null;
+    const turnOf = (y: Token) =>
+      turnMembers(s.combat).find((x) =>
+        x.tokenId ? x.tokenId === y.id : !!x.characterId && x.characterId === y.characterId,
+      );
+    const own = turnOf(tok);
+    const riders = own ? [] : ridersOf(Object.values(s.tokens), tok);
+    const c = own ?? riders.map(turnOf).find((x) => !!x);
+    if (!c) return null;
     const b = moveBudget(s, c);
-    if (b.limit === null) return null;
+    const [limit, used] = own ? [b.limit, b.moved] : [b.rideLimit, b.rode];
+    if (limit === null) return null;
     return {
       cost: pathMeters(points, scene.gridSize, metersPerCell(scene)),
-      left: Math.max(0, b.limit - b.moved),
+      left: Math.max(0, limit - used),
       format: meters,
     };
   }

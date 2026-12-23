@@ -590,8 +590,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
      Umgesetzt: „Zufallsverlies mit Inhalt“ im Karten-Baukasten, neues Werkzeug „Inhalt“, Türarten (verschlossen, geheim) beim
      Malen, Endgegner im entferntesten Raum. Offen: Inhalt von Hand im Baukasten ergänzen, Höhlen statt Räume.
-156. **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
+156. ✓ **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
      Absteigen setzt sie daneben, im Kampf zählt die Bewegung des Trägers. (Owlbear Flip!, Foundry Rideable) `FI` `KA`
+     Umgesetzt: Kartenmenü „Aufsteigen“, „Auswahl aufsitzen lassen“, „Aufheben und tragen“, „Absteigen“; Schalter „Reittier/Fahrzeug“
+     gibt NSC-Figuren zum Lenken frei. Offen: Sturz beim Absteigen in der Luft, Rate des SL-Reittiers beim Spieler anzeigen,
+     Reiter in Bausteinen.
 157. ✓ **[+] Lesbarkeit:** Schriftgröße, hoher Kontrast, farbenblind-taugliche Ringe und Balken (zusätzlich Muster oder Zeichen), je
      Gerät. (Foundry v13 Barrierefreiheit) `OB`
      Umgesetzt: Menü „Mehr“ → Lesbarkeit, drei Schriftgrößen (auch Namensschilder), Kontrast folgt dem Betriebssystem, Ringe mit
