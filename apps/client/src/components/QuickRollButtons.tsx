@@ -20,6 +20,7 @@ import { healHint, rollHeal } from '../lib/heal';
 import { castSpellCheck } from '../lib/spellCheck';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { chargeText, slotLabel } from '../lib/uses';
+import { damageOf, followsAttack } from '../lib/quickPairs';
 import { macroDragProps } from '../lib/macroDrag';
 import { t } from '../i18n';
 import { Icon } from './Icon';
@@ -79,211 +80,230 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
     return sheet ? percentSystem(sheet.templateId) : null;
   });
 
+  const button = (q: QuickRoll, i: number) => {
+    const key = `${i}-${q.label}`;
+    // Schnellwurf eines Bogens lässt sich auf die Makroleiste ziehen.
+    const drag = macroDragProps(() =>
+      isSheet
+        ? {
+            kind: 'quick',
+            label: macroLabel(q.label),
+            characterId: speaker!,
+            roll: q.label,
+            ...(hidden ? { hidden: true } : {}),
+          }
+        : null,
+    );
+    const slot = slotChoice(q, values, picked[q.label]);
+    const recharging = !!spent?.(q.label);
+    const empty = recharging || q.usable === false || (slot !== null && slot.free.length === 0);
+    const emptyHint = t(recharging ? 'rechargeWait' : slot && !q.casts ? 'noSlotLeft' : 'useEmpty');
+    const use = q.use && { ...q.use, ...(slot?.level ? { slot: slot.level } : {}) };
+    const label = slotLabel(q.label, slot?.level || undefined);
+    // Höherer Zauberplatz: Zusatzwürfel je Grad über dem Zaubergrad.
+    const expression =
+      slot?.level && q.use?.slot
+        ? addDice(q.expression, q.scale, slot.level - q.use.slot)
+        : q.expression;
+    const select = slot && slot.free.length > 1 && (
+      <select
+        className="slot-pick small"
+        data-testid="slot-pick"
+        aria-label={`${t(q.casts ? 'spellLevel' : 'spellSlots')}: ${q.label}`}
+        title={t(q.casts ? 'spellLevel' : 'spellSlots')}
+        value={slot.level}
+        onChange={(e) => setPicked({ ...picked, [q.label]: Number(e.target.value) })}
+      >
+        {slot.free.map((f) => (
+          <option key={f.level} value={f.level}>
+            {f.cost === undefined
+              ? t('slotOption', { level: f.level, left: f.left })
+              : t('chargeOption', { level: f.level, charges: chargeText(f.cost) })}
+          </option>
+        ))}
+      </select>
+    );
+    const save = quickSave(q);
+    // Flächenangriff ohne Ziele: erst Schablone aufziehen (wählt die Figuren darin).
+    const area = save?.dc && !spellIds.length ? actionArea(values, q.label) : null;
+    if (save?.dc)
+      return (
+        <Fragment key={key}>
+          <button
+            type="button"
+            className={`small ${spellIds.length && !empty ? '' : 'secondary'}`}
+            data-testid="quick-spell"
+            {...drag}
+            disabled={empty}
+            title={
+              empty
+                ? emptyHint
+                : area
+                  ? t('areaPick')
+                  : t(spellIds.length ? 'spellCastHint' : 'spellCastNoTargets', {
+                      names: spellNames,
+                      dc: save.dc,
+                    })
+            }
+            onClick={() => {
+              if (area) {
+                useGame.getState().setMapTool(area === 'cone' ? 'draw-cone' : 'draw-burst');
+                return;
+              }
+              castSpell({
+                label,
+                as: speaker,
+                ability: save.ability,
+                dc: save.dc!,
+                half: save.half,
+                ...saveEffectOf(save),
+                damage: expression,
+                damageType: q.damageType,
+                targetIds: spellIds,
+                hidden,
+                use,
+                concentration: q.concentration,
+                cost: q.cost,
+              });
+            }}
+          >
+            <Icon name="dice" /> {q.label} 🛡{q.concentration && ' ◎'}
+            {recharging && ' ⏳'}
+            {spellIds.length > 0 && ` 🎯 ${t('quickOnTarget')}`}
+          </button>
+          {select}
+        </Fragment>
+      );
+    if (q.spellDc && speaker)
+      return (
+        <button
+          key={key}
+          type="button"
+          className="small secondary"
+          data-testid="quick-cast"
+          {...drag}
+          disabled={empty}
+          title={
+            q.usable === false
+              ? t(q.power ? 'mbPowerBlocked' : 'sdLostHint')
+              : t(q.power ? 'mbPowerCast' : 'sdCastHint', { dc: q.spellDc })
+          }
+          onClick={() => castSpellCheck(speaker, q.label, { hidden })}
+        >
+          <Icon name="dice" /> {q.label} 🔮{q.concentration && ' ◎'}
+        </button>
+      );
+    if (q.mb && speaker)
+      return (
+        <button
+          key={key}
+          type="button"
+          className={`small ${targets.length && !empty ? '' : 'secondary'}`}
+          data-testid="quick-roll"
+          {...drag}
+          disabled={empty}
+          title={empty ? emptyHint : t(mbHint)}
+          onClick={() => rollMbAttack(q, speaker, hidden)}
+        >
+          <Icon name="dice" /> {q.label}
+          {targets.length > 0 && ` 🎯 ${t('quickAttack')}`}
+        </button>
+      );
+    if (q.percent && speaker)
+      return (
+        <button
+          key={key}
+          type="button"
+          className={`small ${targets.length && !empty ? '' : 'secondary'}`}
+          data-testid="quick-roll"
+          {...drag}
+          disabled={empty}
+          title={
+            empty
+              ? emptyHint
+              : t(targets.length ? 'percentAttackHint' : 'percentAttackPlain', { names })
+          }
+          onClick={() => rollPercentAttack(q, speaker, hidden)}
+        >
+          <Icon name="dice" /> {q.label}
+          {targets.length > 0 && ` 🎯 ${t('quickAttack')}`}
+        </button>
+      );
+    if (q.heal && speaker)
+      return (
+        <Fragment key={key}>
+          <button
+            type="button"
+            className="small secondary"
+            data-testid="quick-heal"
+            {...drag}
+            disabled={empty}
+            title={empty ? emptyHint : healText}
+            onClick={() =>
+              rollHeal(useGame.getState(), {
+                expression,
+                label,
+                as: speaker,
+                hidden,
+                use,
+                concentration: q.concentration,
+                cost: q.cost,
+              })
+            }
+          >
+            <Icon name="dice" /> {q.label} 💚{q.concentration && ' ◎'}
+            {recharging && ' ⏳'}
+          </button>
+          {select}
+        </Fragment>
+      );
+    const damage = damageOf(q.label);
+    const attack = upcastAttack(quickAttack(rolls, i, targets, cover), rolls[i + 1], slot, q);
+    return (
+      <Fragment key={key}>
+        <button
+          type="button"
+          className={`small ${attack && !empty ? '' : 'secondary'}`}
+          data-testid="quick-roll"
+          {...drag}
+          disabled={empty}
+          title={empty ? emptyHint : withRider(attack ? t('attackHint', { names }) : expression, q)}
+          onClick={() =>
+            onRoll(expression, label, attack, use, q.concentration, rollCost(q, attack))
+          }
+        >
+          {damage === null ? (
+            <>
+              <Icon name="dice" /> {q.label}
+            </>
+          ) : (
+            <>
+              {/* Neben dem Angriff steht der Name schon; für Screenreader bleibt er hier. */}
+              <span className={followsAttack(rolls, i) ? 'sr-only' : undefined}>
+                {damage}
+              </span> ⚔ {t('quickDamageOnly')}
+            </>
+          )}
+          {q.onHit && ' ✦'}
+          {q.concentration && ' ◎'}
+          {attack && ` 🎯 ${t('quickAttack')}`}
+          {recharging && ' ⏳'}
+        </button>
+        {select}
+      </Fragment>
+    );
+  };
+
   return (
     <>
       {rolls.map((q, i) => {
-        const key = `${i}-${q.label}`;
-        // Schnellwurf eines Bogens lässt sich auf die Makroleiste ziehen.
-        const drag = macroDragProps(() =>
-          isSheet
-            ? {
-                kind: 'quick',
-                label: macroLabel(q.label),
-                characterId: speaker!,
-                roll: q.label,
-                ...(hidden ? { hidden: true } : {}),
-              }
-            : null,
-        );
-        const slot = slotChoice(q, values, picked[q.label]);
-        const recharging = !!spent?.(q.label);
-        const empty = recharging || q.usable === false || (slot !== null && slot.free.length === 0);
-        const emptyHint = t(
-          recharging ? 'rechargeWait' : slot && !q.casts ? 'noSlotLeft' : 'useEmpty',
-        );
-        const use = q.use && { ...q.use, ...(slot?.level ? { slot: slot.level } : {}) };
-        const label = slotLabel(q.label, slot?.level || undefined);
-        // Höherer Zauberplatz: Zusatzwürfel je Grad über dem Zaubergrad.
-        const expression =
-          slot?.level && q.use?.slot
-            ? addDice(q.expression, q.scale, slot.level - q.use.slot)
-            : q.expression;
-        const select = slot && slot.free.length > 1 && (
-          <select
-            className="slot-pick small"
-            data-testid="slot-pick"
-            aria-label={`${t(q.casts ? 'spellLevel' : 'spellSlots')}: ${q.label}`}
-            title={t(q.casts ? 'spellLevel' : 'spellSlots')}
-            value={slot.level}
-            onChange={(e) => setPicked({ ...picked, [q.label]: Number(e.target.value) })}
-          >
-            {slot.free.map((f) => (
-              <option key={f.level} value={f.level}>
-                {f.cost === undefined
-                  ? t('slotOption', { level: f.level, left: f.left })
-                  : t('chargeOption', { level: f.level, charges: chargeText(f.cost) })}
-              </option>
-            ))}
-          </select>
-        );
-        const save = quickSave(q);
-        // Flächenangriff ohne Ziele: erst Schablone aufziehen (wählt die Figuren darin).
-        const area = save?.dc && !spellIds.length ? actionArea(values, q.label) : null;
-        if (save?.dc)
-          return (
-            <Fragment key={key}>
-              <button
-                type="button"
-                className={`small ${spellIds.length && !empty ? '' : 'secondary'}`}
-                data-testid="quick-spell"
-                {...drag}
-                disabled={empty}
-                title={
-                  empty
-                    ? emptyHint
-                    : area
-                      ? t('areaPick')
-                      : t(spellIds.length ? 'spellCastHint' : 'spellCastNoTargets', {
-                          names: spellNames,
-                          dc: save.dc,
-                        })
-                }
-                onClick={() => {
-                  if (area) {
-                    useGame.getState().setMapTool(area === 'cone' ? 'draw-cone' : 'draw-burst');
-                    return;
-                  }
-                  castSpell({
-                    label,
-                    as: speaker,
-                    ability: save.ability,
-                    dc: save.dc!,
-                    half: save.half,
-                    ...saveEffectOf(save),
-                    damage: expression,
-                    damageType: q.damageType,
-                    targetIds: spellIds,
-                    hidden,
-                    use,
-                    concentration: q.concentration,
-                    cost: q.cost,
-                  });
-                }}
-              >
-                <Icon name="dice" /> {q.label} 🛡{q.concentration && ' ◎'}
-                {recharging && ' ⏳'}
-                {spellIds.length > 0 && ' 🎯'}
-              </button>
-              {select}
-            </Fragment>
-          );
-        if (q.spellDc && speaker)
-          return (
-            <button
-              key={key}
-              type="button"
-              className="small secondary"
-              data-testid="quick-cast"
-              {...drag}
-              disabled={empty}
-              title={
-                q.usable === false
-                  ? t(q.power ? 'mbPowerBlocked' : 'sdLostHint')
-                  : t(q.power ? 'mbPowerCast' : 'sdCastHint', { dc: q.spellDc })
-              }
-              onClick={() => castSpellCheck(speaker, q.label, { hidden })}
-            >
-              <Icon name="dice" /> {q.label} 🔮{q.concentration && ' ◎'}
-            </button>
-          );
-        if (q.mb && speaker)
-          return (
-            <button
-              key={key}
-              type="button"
-              className={`small ${targets.length && !empty ? '' : 'secondary'}`}
-              data-testid="quick-roll"
-              {...drag}
-              disabled={empty}
-              title={empty ? emptyHint : t(mbHint)}
-              onClick={() => rollMbAttack(q, speaker, hidden)}
-            >
-              <Icon name="dice" /> {q.label}
-              {targets.length > 0 && ' 🎯'}
-            </button>
-          );
-        if (q.percent && speaker)
-          return (
-            <button
-              key={key}
-              type="button"
-              className={`small ${targets.length && !empty ? '' : 'secondary'}`}
-              data-testid="quick-roll"
-              {...drag}
-              disabled={empty}
-              title={
-                empty
-                  ? emptyHint
-                  : t(targets.length ? 'percentAttackHint' : 'percentAttackPlain', { names })
-              }
-              onClick={() => rollPercentAttack(q, speaker, hidden)}
-            >
-              <Icon name="dice" /> {q.label}
-              {targets.length > 0 && ' 🎯'}
-            </button>
-          );
-        if (q.heal && speaker)
-          return (
-            <Fragment key={key}>
-              <button
-                type="button"
-                className="small secondary"
-                data-testid="quick-heal"
-                {...drag}
-                disabled={empty}
-                title={empty ? emptyHint : healText}
-                onClick={() =>
-                  rollHeal(useGame.getState(), {
-                    expression,
-                    label,
-                    as: speaker,
-                    hidden,
-                    use,
-                    concentration: q.concentration,
-                    cost: q.cost,
-                  })
-                }
-              >
-                <Icon name="dice" /> {q.label} 💚{q.concentration && ' ◎'}
-                {recharging && ' ⏳'}
-              </button>
-              {select}
-            </Fragment>
-          );
-        const attack = upcastAttack(quickAttack(rolls, i, targets, cover), rolls[i + 1], slot, q);
+        if (followsAttack(rolls, i)) return null;
+        if (!followsAttack(rolls, i + 1)) return button(q, i);
         return (
-          <Fragment key={key}>
-            <button
-              type="button"
-              className={`small ${attack && !empty ? '' : 'secondary'}`}
-              data-testid="quick-roll"
-              {...drag}
-              disabled={empty}
-              title={
-                empty ? emptyHint : withRider(attack ? t('attackHint', { names }) : expression, q)
-              }
-              onClick={() =>
-                onRoll(expression, label, attack, use, q.concentration, rollCost(q, attack))
-              }
-            >
-              <Icon name="dice" /> {q.label}
-              {q.onHit && ' ✦'}
-              {q.concentration && ' ◎'}
-              {attack && ' 🎯'}
-              {recharging && ' ⏳'}
-            </button>
-            {select}
-          </Fragment>
+          <span key={`${i}-${q.label}`} className="quick-pair">
+            {button(q, i)}
+            {button(rolls[i + 1]!, i + 1)}
+          </span>
         );
       })}
       {targets.length > 0 && rolls.some((_, i) => quickAttack(rolls, i, targets)) && (

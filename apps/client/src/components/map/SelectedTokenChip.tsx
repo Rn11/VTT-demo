@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { carrierOf } from '@vtt/shared';
 import { sendMount } from '../../lib/carry';
+import { usePanelHeight } from '../../lib/panelHeight';
 import { useNarrow } from '../../lib/narrow';
 import { useSpectator } from '../../lib/rights';
 import { useGame } from '../../lib/store';
@@ -45,7 +46,10 @@ export function SelectedTokenChip() {
   const hasHpTargets = useGame((s) => hpTargets(s).length > 0);
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
-  if (!tok || (gm && tab === 'scene')) return null;
+  const shown = !!tok && !(gm && tab === 'scene');
+  const ref = useRef<HTMLDivElement>(null);
+  usePanelHeight(ref, '--chip-height', '.map', shown);
+  if (!shown) return null;
   const name = tok.name || '?';
   const own = myId !== null && tok.ownerPlayerId === myId;
   const mayAct = gm || (own && !paused && !readOnly);
@@ -73,7 +77,7 @@ export function SelectedTokenChip() {
   );
   const shape = narrow ? ` compact${open ? ' open' : ''}` : '';
   return (
-    <div className={`selected-token-chip${shape}`} data-testid="selected-token-chip">
+    <div ref={ref} className={`selected-token-chip${shape}`} data-testid="selected-token-chip">
       <div className="row">
         <span className="grow" title={t('hpSelectHint')}>
           {gm || own ? name : <>🎯 {t('attackTarget', { names: targets })}</>}

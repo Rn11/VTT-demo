@@ -871,8 +871,10 @@ mehr als eine Korrektur braucht. Reihenfolge = Nutzen am Tisch. Je Punkt ein kur
      Offen: Massen-Heilung (700 TP frei verteilen).
 203. **[+] Kampf am Handy:** Der eigene Wurf aus dem Reiter Kampf erscheint kurz über der Karte statt nur im Protokoll; ein Knopf springt zur
      eigenen Figur, beim Betreten einer Szene geschieht das von selbst. `KA` `OB`
-204. **[+] Freie Sicht für die SL im Kampf:** Am Laptop verdeckt das Fenster des Gegnerzugs die Gegner und die Zugleiste die Fortschrittsuhr;
+204. ✓ **[+] Freie Sicht für die SL im Kampf:** Am Laptop verdeckt das Fenster des Gegnerzugs die Gegner und die Zugleiste die Fortschrittsuhr;
      beide lassen sich einklappen oder weichen aus. „⚔“ (nur Schaden) und „🎯“ (Angriff auf das Ziel) sind klar beschriftet. `KF` `OB`
+     Umgesetzt: Zugleiste rückt unter die Uhren, Gegnerzug steht rechts am Rand und weicht Notiz und Beute aus; beide klappen ein, je Gerät
+     gemerkt. Würfel und freie Eingabe am Laptop hinter „Formel“. Am Handy bleibt die Anordnung für #203.
 205. **[+] Version 1.2:** zweiter Probeabend mit „Die Glocke unter dem Watt“ bis zum Ende, dazu der Schluss im Mühlrad und der Weg über
      Caddy mit HTTPS (beides am ersten Abend nicht erreicht); Funde beheben, Änderungsliste, Wiki. Als Letztes. `OB`
 

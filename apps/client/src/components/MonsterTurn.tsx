@@ -11,10 +11,12 @@ import {
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
+import { hasRoomForRollForm, useTurnBoxFolded } from '../lib/combatView';
 import { t } from '../i18n';
 import { isOwn } from '../lib/ownTurn';
 import { GroupFocus } from './CombatGroup';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
+import { Icon } from './Icon';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
 
 const QUICK_DICE = [20, 12, 10, 8, 6, 4] as const;
@@ -53,10 +55,11 @@ export function MonsterTurn() {
   const [expr, setExpr] = useState('');
   const [label, setLabel] = useState('');
   const [hiddenOverride, setHidden] = useState<boolean | null>(null);
-  // Auf schmalen Bildschirmen eingeklappt starten, sonst verdeckt die Box fast die ganze Karte.
-  const [collapsed, setCollapsed] = useState(
-    () => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches,
-  );
+  const { on: collapsed, set: setCollapsed } = useTurnBoxFolded();
+  const [more, setMore] = useState(hasRoomForRollForm);
+  // Angefangene Eingabe bleibt sichtbar.
+  const mustShowMore = expr !== '' || label !== '';
+  const showMore = more || mustShowMore;
   if (!turn) return null;
   const { c, speaker, sheet } = turn;
   // Schnellwürfe samt Waffenangriffen aus dem Inventar.
@@ -122,6 +125,7 @@ export function MonsterTurn() {
           className="icon"
           aria-expanded={!collapsed}
           title={collapsed ? t('expand') : t('collapse')}
+          aria-label={collapsed ? t('expand') : t('collapse')}
           onClick={() => setCollapsed(!collapsed)}
         >
           {collapsed ? '▾' : '▴'}
@@ -131,16 +135,6 @@ export function MonsterTurn() {
         <>
           <GroupFocus />
           <div className="monster-dice">
-            {QUICK_DICE.map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="small secondary"
-                onClick={() => roll(`d${n}`)}
-              >
-                W{n}
-              </button>
-            ))}
             {plan.length > 1 && (
               <button
                 type="button"
@@ -149,7 +143,8 @@ export function MonsterTurn() {
                 title={t('multiattackHint', { list: plan.join(', ') })}
                 onClick={multiattack}
               >
-                ⚔ {t('multiattack')} ×{plan.length}
+                <Icon name="dice" /> {t('multiattack')} ×{plan.length}
+                {targets.length > 0 && ' 🎯'}
               </button>
             )}
             <QuickRollButtons
@@ -166,25 +161,41 @@ export function MonsterTurn() {
               {targets.length ? <>🎯 {t('attackTarget', { names })}</> : t('attackPick')}
             </div>
           )}
-          <form className="monster-form" onSubmit={submit}>
-            <input
-              value={expr}
-              maxLength={200}
-              placeholder={t('monsterExpr')}
-              aria-label={t('rollField')}
-              onChange={(e) => setExpr(e.target.value)}
-            />
-            <input
-              value={label}
-              maxLength={120}
-              placeholder={t('monsterLabel')}
-              aria-label={t('rollLabel')}
-              onChange={(e) => setLabel(e.target.value)}
-            />
-            <button type="submit" disabled={!expr.trim()}>
-              {t('roll')}
-            </button>
-          </form>
+          {showMore && (
+            <>
+              <div className="monster-dice">
+                {QUICK_DICE.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="small secondary"
+                    onClick={() => roll(`d${n}`)}
+                  >
+                    W{n}
+                  </button>
+                ))}
+              </div>
+              <form className="monster-form" onSubmit={submit}>
+                <input
+                  value={expr}
+                  maxLength={200}
+                  placeholder={t('monsterExpr')}
+                  aria-label={t('rollField')}
+                  onChange={(e) => setExpr(e.target.value)}
+                />
+                <input
+                  value={label}
+                  maxLength={120}
+                  placeholder={t('monsterLabel')}
+                  aria-label={t('rollLabel')}
+                  onChange={(e) => setLabel(e.target.value)}
+                />
+                <button type="submit" disabled={!expr.trim()}>
+                  {t('roll')}
+                </button>
+              </form>
+            </>
+          )}
           <footer>
             <label className="check" title={t('hiddenRollHint')}>
               <input
@@ -194,6 +205,16 @@ export function MonsterTurn() {
               />{' '}
               {t('hiddenRoll')}
             </label>
+            <button
+              type="button"
+              className="small secondary"
+              aria-expanded={showMore}
+              disabled={mustShowMore}
+              title={t('monsterFormula')}
+              onClick={() => setMore(!showMore)}
+            >
+              {t('rollMore')} {showMore ? '▴' : '▾'}
+            </button>
             <button type="button" onClick={next}>
               {t('combatNext')} ▶
             </button>

@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { CLOCK_MAX_SEGMENTS, CLOCK_MIN_SEGMENTS, type Clock } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { usePanelHeight } from '../lib/panelHeight';
 import { useSpectator } from '../lib/rights';
 import { t } from '../i18n';
 import { confirmDelete } from './ui';
@@ -183,9 +184,12 @@ export function ClocksBar() {
   };
   const list = Object.values(clocks).sort((a, b) => a.createdAt - b.createdAt);
   const decks = Object.values(deckMap).sort((a, b) => a.createdAt - b.createdAt);
-  if (list.length === 0 && decks.length === 0 && !isGm) return null;
+  const shown = list.length > 0 || decks.length > 0 || isGm;
+  const barRef = useRef<HTMLElement>(null);
+  usePanelHeight(barRef, '--clocks-height', '.table-main', shown);
+  if (!shown) return null;
   return (
-    <section className="clocks-bar" aria-label={t('clocksAndDecks')}>
+    <section ref={barRef} className="clocks-bar" aria-label={t('clocksAndDecks')}>
       {list.length + decks.length > 0 && (
         <ul>
           {list.map((c) => (
