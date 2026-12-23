@@ -257,7 +257,11 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         <HpLog messageId={m.id} hp={m.hp} />
       ) : (
         <div className={`msg-text${m.language?.unknown ? ' msg-foreign' : ''}`}>
-          {m.kind === 'chat' && !m.language?.unknown ? <ChatText text={m.text} /> : messageText(m)}
+          {m.kind === 'chat' && !m.i18n && !m.language?.unknown ? (
+            <ChatText text={m.text} />
+          ) : (
+            messageText(m)
+          )}
           {m.i18n?.key === 'logOpportunity' && (
             <>
               {' '}
