@@ -177,6 +177,7 @@ import {
 import { handleLoot, type LootMessage } from './loot';
 import { handleOffer, refreshOffers, type OfferMessage } from './offers';
 import { handleShop, type ShopMessage } from './shops';
+import { handleSafety, type SafetyMessage } from './safety';
 import { handlePlan, handleQuest, runStep, type PlanMessage, type QuestMessage } from './plan';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
@@ -1169,6 +1170,11 @@ function runAction(
 
   if (msg.type.startsWith('plan.')) {
     handlePlan({ db, rooms, advId, viewer: conn.viewer }, msg as PlanMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('safety.')) {
+    handleSafety({ db, rooms, conn, adv }, msg as SafetyMessage);
     return;
   }
 

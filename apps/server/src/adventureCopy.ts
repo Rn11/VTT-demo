@@ -8,7 +8,7 @@ import type { AssetRow } from './repo';
 /**
  * Ganzes Abenteuer als Vorlage kopieren: gleicher Umfang wie Export und Import (ohne Spieler,
  * Protokoll und Einladungslink; Spieler-Charaktere werden NSC), aber ohne ZIP, Bilder unverändert.
- * Der nächste Termin gehört zur alten Runde und bleibt weg.
+ * Der nächste Termin und die Linien und Schleier gehören zur alten Runde und bleiben weg.
  */
 export async function copyAdventure(
   db: Db,
@@ -20,7 +20,7 @@ export async function copyAdventure(
   const files = assetRowsOf(db, input.sourceId);
   const data = {
     ...source,
-    adventure: { ...source.adventure, name: input.name, schedule: null },
+    adventure: { ...source.adventure, name: input.name, schedule: null, boundaries: [] },
   };
 
   const advId = newId();

@@ -10,7 +10,7 @@ import type { GameState } from './store';
 export interface Alert {
   /** Eindeutig je Anlass: gleicher Schlüssel = schon gemeldet. */
   key: string;
-  kind: 'turn' | 'roll' | 'offer';
+  kind: 'turn' | 'roll' | 'offer' | 'safety';
   text: string;
   /** Protokolleintrag mit dem Würfelknopf (nur `roll`). */
   messageId?: string;
@@ -52,8 +52,13 @@ const offerAlerts = (s: GameState): Alert[] =>
     text: t('alertOffer', { from: s.characters[o.fromId]?.name ?? '?', item: offerLabel(o) }),
   }));
 
-/** Offene Anlässe für diesen Spieler. SL, Zuschauer und Spieleransicht bekommen keine. */
+/** X-Karte bei der SL; jede neue Meldung zählt neu. */
+const safetyAlerts = ({ safetyCard }: GameState): Alert[] =>
+  safetyCard ? [{ key: `safety:${safetyCard.at}`, kind: 'safety', text: t('safetyBarTitle') }] : [];
+
+/** Offene Anlässe: beim Spieler, was auf ihn wartet; bei der SL nur die X-Karte. Zuschauer bekommen keine. */
 export function openAlerts(s: GameState): Alert[] {
+  if (s.safetyCard) return safetyAlerts(s);
   if (s.me?.role !== 'player' || s.me.spectator || s.me.preview) return [];
   return [...turnAlert(s), ...rollAlerts(s), ...offerAlerts(s)];
 }
@@ -61,6 +66,7 @@ export function openAlerts(s: GameState): Alert[] {
 /** Kann sich an den offenen Anlässen etwas geändert haben? Spart das Durchsuchen des Protokolls. */
 export const alertsTouched = (prev: GameState, next: GameState): boolean =>
   prev.me !== next.me ||
+  prev.safetyCard !== next.safetyCard ||
   prev.combat !== next.combat ||
   prev.messages !== next.messages ||
   prev.offers !== next.offers ||

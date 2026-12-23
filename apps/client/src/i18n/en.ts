@@ -1356,6 +1356,8 @@ export const en: Dict = {
   appKeepAwake: 'Keep screen on',
   appAlert: 'Sound and vibration when I am up',
   appNotify: 'Browser notification when I am up',
+  appAlertGm: 'Sound and vibration for an X-card',
+  appNotifyGm: 'Browser notification for an X-card',
   appNotifyHint: 'Notifications only arrive while the table is open in the background.',
   appNotifyDenied: 'Browser notifications are blocked. Allow them in the site settings.',
   appNotifyMissing: 'This browser shows no notifications. On iPhone they only work in the app.',
@@ -1568,6 +1570,34 @@ export const en: Dict = {
   resumeGame: 'Resume game',
   pausedTitle: 'Paused',
   pausedHint: 'Tokens stand still, rolling and chat go on.',
+  safetyTitle: 'X-card and boundaries',
+  safetyCardHint:
+    'Is something going too far for you? Show the X-card. The GM sees that someone showed it, but not who. You do not have to explain anything.',
+  safetyCardPause: 'Pause the game as well (everyone sees “Paused”)',
+  safetyCardShow: 'Show the X-card',
+  safetyCardSent: 'The GM has received your X-card, without your name.',
+  safetyCardWaiting:
+    'Your X-card is waiting. The GM is not at the table right now and will see it on returning. The game is not paused until then: that would reveal that someone showed the card.',
+  safetyBarTitle: 'X-card',
+  safetyBarHint:
+    'This is going too far for someone. Skip ahead or change course without asking why.',
+  safetyBarPaused:
+    'This is going too far for someone, and the game is paused. Skip ahead or change course without asking why.',
+  safetyBarDone: 'Done',
+  safetyBoundaries: 'Lines and veils',
+  safetyLine: 'Line',
+  safetyVeil: 'Veil',
+  safetyLines: 'Lines',
+  safetyVeils: 'Veils',
+  safetyLinesHint: 'Does not come up in this game.',
+  safetyVeilsHint: 'May happen, but is not played out.',
+  safetyNone: 'Nothing listed yet.',
+  safetyKind: 'Line or veil',
+  safetyNew: 'New entry',
+  safetyPlaceholder: 'e.g. cruelty to animals',
+  safetyAdd: 'Add',
+  safetyAddHint:
+    'Everyone at the table sees the entry, nobody sees who added it. Only the GM can change or delete it.',
   rightsTitle: 'Player permissions',
   rightsHint:
     'Applies to all players; set exceptions per player below. Requested checks, saving throws, initiative and death saves always work.',
