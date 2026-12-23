@@ -66,6 +66,19 @@ const TEXTS = {
     'Das Licht dieser Figur hat die Spielleitung festgelegt.',
     "The game master has set this token's light.",
   ],
+  lightBrighter: [
+    'Diese Figur trägt schon ein mindestens so helles Licht.',
+    'This token already carries a light at least as bright.',
+  ],
+  lightCovered: [
+    'Hier liegt noch ein abgedeckter Licht-Zauber: erst freigeben.',
+    'A covered light spell is still here: uncover it first.',
+  ],
+  formForeign: [
+    'Diese Verwandlung hält ein anderer Wirker. Sie endet mit dessen Konzentration, bei 0 TP oder durch die SL.',
+    'Another caster holds this polymorph. It ends with their concentration, at 0 HP or through the GM.',
+  ],
+  lightSelf: ['Dieser Zauber leuchtet nur am Wirker selbst.', 'This spell only lights its caster.'],
   noLightSource: ['Nichts zum Anzünden im Inventar.', 'Nothing to light in the inventory.'],
   noLanternOil: [
     'Für die Laterne fehlt Laterne oder Öl im Inventar.',
@@ -269,6 +282,10 @@ const TEXTS = {
     'This adventure already has {max} players.',
   ],
   tableEmpty: ['Die Tabelle ist leer.', 'The table is empty.'],
+  tableAllDrawn: [
+    'Alle Einträge sind abgehakt. Bitte erst zurücklegen.',
+    'All entries are ticked off. Please put them back first.',
+  ],
   tableResultGone: [
     'Dieser Wurf ist nicht mehr da. Bitte neu würfeln.',
     'This roll is gone. Please roll again.',

@@ -267,6 +267,9 @@ function migrate(db: Db): void {
   ensureColumn(db, 'messages', 'image', 'image TEXT');
   ensureColumn(db, 'roll_tables', 'dice', "dice TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'roll_tables', 'images', "images TEXT NOT NULL DEFAULT '[]'");
+  // Ziehen ohne Zurücklegen: Schalter und abgehakte Zeilen.
+  ensureColumn(db, 'roll_tables', 'once', 'once INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'roll_tables', 'used', "used TEXT NOT NULL DEFAULT '[]'");
   // Aufgeteilte Gruppe: Spieler, die den Eintrag lesen dürfen (NULL = alle).
   ensureColumn(db, 'messages', 'audience', 'audience TEXT');
   // Attributswurf für die Charaktererstellung schon verbraucht.
@@ -324,6 +327,8 @@ function migrate(db: Db): void {
   // Beschwörungen (Vertrauter, Tiere, Spirituelle Waffe) und Begleiter am Bogen.
   ensureColumn(db, 'tokens', 'summon', 'summon TEXT');
   ensureColumn(db, 'characters', 'companion_of', 'companion_of TEXT');
+  // Schlagworte der Bibliothek (storage.ts).
+  ensureColumn(db, 'assets', 'tags', "tags TEXT NOT NULL DEFAULT '[]'");
   // Eigenes Porträt (portrait.ts).
   ensureColumn(db, 'characters', 'portrait', 'portrait TEXT');
   // Angenommene Gestalt samt eigenem Bogen, eigenes Aussehen der Figur (forms.ts).

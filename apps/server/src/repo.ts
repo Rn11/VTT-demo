@@ -321,13 +321,17 @@ export const toCharacter = (r: Row): Character => ({
   ownerPlayerId: strOrNull(r.owner_player_id),
   ...(r.companion_of ? { companionOf: str(r.companion_of) } : {}),
   ...(r.portrait ? { portrait: str(r.portrait) } : {}),
-  ...formField(r.form),
+  ...formField(r.form, str(r.id)),
 });
 
 /** Gestalt ohne den gemerkten eigenen Bogen (der bleibt auf dem Server). */
-function formField(raw: unknown): { form?: CharacterForm } {
+function formField(raw: unknown, sheetId: string): { form?: CharacterForm } {
   const f = parseJson<
-    (Omit<CharacterForm, 'hp' | 'hpMax'> & { saved: { values: Record<string, unknown> } }) | null
+    | (Omit<CharacterForm, 'hp' | 'hpMax'> & {
+        saved: { values: Record<string, unknown> };
+        caster?: string;
+      })
+    | null
   >(raw, null);
   if (!f) return {};
   const { hp, hpMax } = f.saved.values;
@@ -338,6 +342,8 @@ function formField(raw: unknown): { form?: CharacterForm } {
       name: f.name,
       hp: fieldNumber(hp),
       hpMax: fieldNumber(hpMax),
+      ...(f.left === undefined ? {} : { left: f.left }),
+      ...(f.caster && f.caster !== sheetId ? { foreign: true } : {}),
     },
   };
 }
@@ -414,12 +420,15 @@ export const toDeckRow = (r: Row): DeckRow => ({
 export const toRollTable = (r: Row): RollTable => {
   const rows = parseJson<string[]>(r.rows, []);
   const images = parseJson<(string | null)[]>(r.images, []);
+  const used = parseJson<boolean[]>(r.used, []);
   return {
     id: str(r.id),
     name: str(r.name),
     rows,
     dice: str(r.dice),
     images: rows.map((_, i) => images[i] ?? null),
+    once: Number(r.once) === 1,
+    used: rows.map((_, i) => used[i] === true),
     updatedAt: Number(r.updated_at),
   };
 };
@@ -485,6 +494,7 @@ export const toAssetRow = (r: Row): AssetRow => ({
   thumb: strOrNull(r.thumb),
   width: numOrNull(r.width),
   height: numOrNull(r.height),
+  tags: parseJson<string[]>(r.tags, []),
 });
 
 export const toAsset = (a: AssetRow): Asset => ({
@@ -494,6 +504,7 @@ export const toAsset = (a: AssetRow): Asset => ({
   mime: a.mime,
   width: a.width,
   height: a.height,
+  tags: a.tags,
 });
 
 export const toMessage = (r: Row): Message => ({

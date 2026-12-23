@@ -208,6 +208,8 @@ export interface GameState {
   unseenHandouts: string[];
   /** SL: offener Vorschlag aus einer Zufallstabelle (noch nicht übernommen). */
   tableResult: TableProposal | null;
+  /** Letzter Beutewurf fürs Beutefenster (getrennt: Ein offener Vorschlag bleibt stehen). */
+  lootRoll: TableProposal | null;
   /** Lokal: Szene, Reiter und weggeklickte Bühne der SL, solange sie die Spieleransicht zeigt. */
   gmPlace: Pick<GameState, 'viewSceneId' | 'sidebarTab' | 'stageDismissed'> | null;
   /** Lokal: welche Szene der Spielleiter gerade bearbeitet. */
@@ -393,6 +395,7 @@ const empty = {
   errors: [],
   unseenHandouts: [],
   tableResult: null,
+  lootRoll: null,
   gmPlace: null as GameState['gmPlace'],
   viewSceneId: null,
   floorGhost: false,
@@ -446,6 +449,7 @@ const FORGET_ON_SWITCH = {
   lootOpen: null,
   reveal: null,
   tableResult: null,
+  lootRoll: null,
   unseenHandouts: [],
   ping: null,
   tokenPaths: {},
@@ -688,7 +692,7 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'tableResult': {
         const { type: _t, ...r } = msg;
-        set({ tableResult: r });
+        set(r.loot ? { lootRoll: r } : { tableResult: r });
         return;
       }
       case 'error':

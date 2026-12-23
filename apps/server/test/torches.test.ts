@@ -5,6 +5,7 @@ import {
   type ClientMessage,
   type Message,
   type ServerMessage,
+  type SpellLight,
   type Token,
 } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
@@ -268,5 +269,88 @@ describe('Fackeln brennen ab', () => {
       .prepare("SELECT id FROM tokens WHERE name = 'Alrik' AND id != ?")
       .get(tok.id) as { id: string };
     expect(rowOf(copy.id)).toMatchObject({ light: 4, burn: { left: 3000, lit: true } });
+  });
+});
+
+describe('Licht-Zauber', () => {
+  const cast = (
+    c: Client,
+    as: string,
+    targetId: string,
+    light: SpellLight = 'light',
+  ): Promise<ServerMessage[]> => {
+    const since = c.messages.length;
+    c.send({ type: 'spell.light', label: 'Licht', as, light, targetId });
+    return c.settle(since);
+  };
+  const run = (c: Client, msg: ClientMessage) => {
+    const since = c.messages.length;
+    c.send(msg);
+    return c.settle(since);
+  };
+
+  it('leuchtet, läuft auch abgedeckt weiter und erlischt nach einer Stunde', async () => {
+    const { g, a, b, tok, sheet } = await setup('dnd5e', []);
+    await cast(a, sheet.id, tok.id);
+    expect(rowOf(tok.id)).toMatchObject({
+      light: 4,
+      burn: { source: 'light', clock: 'game', left: HOUR, lit: true, caster: sheet.id },
+    });
+    // Den Wirker erfährt nur die SL.
+    const seen = b.messages.map(tokOf).filter((t) => t?.burn);
+    expect(seen.at(-1)!.burn).not.toHaveProperty('caster');
+
+    await run(a, { type: 'torch.out', id: tok.id });
+    expect(rowOf(tok.id).light).toBe(0);
+    await run(g, { type: 'time.advance', seconds: HOUR / 2 });
+    await run(a, { type: 'torch.light', id: tok.id, source: 'light' });
+    expect(rowOf(tok.id)).toMatchObject({ light: 4, burn: { left: HOUR / 2, lit: true } });
+
+    const out = b.next((m) => msgOf(m)?.i18n?.key === 'logBurnOut_light');
+    await run(g, { type: 'time.advance', seconds: HOUR / 2 });
+    await out;
+    expect(rowOf(tok.id)).toEqual({ light: 0, burn: null });
+  });
+
+  it('erneut gewirkt endet das alte Licht, Dauerhafte Flamme brennt ewig', async () => {
+    const { g, a, tok, npc, sheet } = await setup('dnd5e', []);
+    await cast(a, sheet.id, tok.id);
+    await cast(a, sheet.id, npc.id);
+    expect(rowOf(tok.id)).toEqual({ light: 0, burn: null });
+    expect(rowOf(npc.id).light).toBe(4);
+
+    await cast(a, sheet.id, tok.id, 'continualFlame');
+    await run(g, { type: 'time.advance', seconds: 100 * HOUR });
+    expect(rowOf(tok.id)).toMatchObject({ light: 4, burn: { clock: 'never', lit: true } });
+    expect(rowOf(npc.id).light).toBe(0);
+  });
+
+  it('lehnt Unerlaubtes ab: fremder Wirker, SL-Licht, helleres Licht, nur am Wirker', async () => {
+    const { g, a, b, tok, npc, sheet, light } = await setup('dnd5e', [{ name: 'Fackel', qty: 1 }]);
+    await cast(b, sheet.id, tok.id);
+    expect(rowOf(tok.id).burn).toBeNull();
+    // Ohne gewirkten Zauber gibt es nichts freizugeben.
+    const none = await run(a, { type: 'torch.light', id: tok.id, source: 'daylight' });
+    expect(none.some(failed('noLightSource'))).toBe(true);
+    expect((await cast(a, sheet.id, npc.id, 'fireShield')).some(failed('lightSelf'))).toBe(true);
+    await light(a);
+    expect((await cast(a, sheet.id, tok.id)).some(failed('lightBrighter'))).toBe(true);
+    await cast(a, sheet.id, tok.id, 'daylight');
+    expect(rowOf(tok.id)).toMatchObject({ light: 12, burn: { source: 'daylight' } });
+    await run(a, { type: 'torch.out', id: tok.id });
+    expect((await cast(a, sheet.id, tok.id)).some(failed('lightCovered'))).toBe(true);
+    expect(rowOf(tok.id).burn).toMatchObject({ source: 'daylight', lit: false });
+    await run(g, { type: 'token.update', id: npc.id, light: 3 });
+    expect((await cast(a, sheet.id, npc.id)).some(failed('lightFixed'))).toBe(true);
+    await run(g, { type: 'game.pause', paused: true });
+    expect((await cast(a, sheet.id, tok.id)).some(failed('gamePaused'))).toBe(true);
+  });
+
+  it('Shadowdark: eine Stunde echte Zeit', async () => {
+    const { a, tok, sheet } = await setup('shadowdark', []);
+    await cast(a, sheet.id, tok.id);
+    expect(rowOf(tok.id)).toMatchObject({ light: 6, burn: { clock: 'real', left: HOUR } });
+    sweep(HOUR);
+    expect(rowOf(tok.id)).toEqual({ light: 0, burn: null });
   });
 });

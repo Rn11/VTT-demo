@@ -7,6 +7,8 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { LibraryPicker } from './LibraryPicker';
+import { useAssetFilter } from './AssetFilter';
+import { StorageButton } from './StorageDialog';
 import { Soundboard } from './Soundboard';
 import { Section, UploadButton, useAssets } from './ui';
 import { Icon } from './Icon';
@@ -230,6 +232,8 @@ export function AudioPanel() {
   /** Für die Playlist angekreuzte Titel, in Klickreihenfolge. */
   const [picked, setPicked] = useState<string[]>([]);
 
+  const { shown, bar } = useAssetFilter(tracks);
+
   if (!isGm) return <PlayerAudioView />;
 
   const toggle = (id: string) =>
@@ -259,6 +263,8 @@ export function AudioPanel() {
         actions={<UploadButton accept="audio/*" label={t('upload')} />}
       >
         <LibraryPicker kinds={['audio']} />
+        <StorageButton />
+        {bar}
         {tracks.length === 0 && <p className="empty">{t('noTracks')}</p>}
         {tracks.length > 0 && (
           <>
@@ -271,7 +277,7 @@ export function AudioPanel() {
           {t('loop')}
         </label>
         <ul className="tracks">
-          {tracks.map((a) => {
+          {shown.map((a) => {
             const order = picked.indexOf(a.id);
             return (
               <li

@@ -216,3 +216,76 @@ describe('Zufallstabellen', () => {
     expect(itemOf(cleared)).toMatchObject({ dice: '', images: [image, null, null] });
   });
 });
+
+describe('Ziehen ohne Zurücklegen', () => {
+  const setup = async () => {
+    const gm = await setupGm(srv.base);
+    const adv = await createAdventure(gm);
+    const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
+    const g = await Client.connect(srv.base, adv.id, gm);
+    const a = await Client.connect(srv.base, adv.id, alex);
+    open.push(g, a);
+    const create = async (name: string, rows: string[], once: boolean) =>
+      itemOf(await g.act({ type: 'table.create', name, rows, once }, isTable));
+    return { g, a, create };
+  };
+
+  it('hakt erst bei der Übernahme ab, auch in der Untertabelle, und legt wieder zurück', async () => {
+    const { g, create } = await setup();
+    const sub = await create('Funde', ['Ring', 'Krone'], true);
+    const main = await create('Raum', ['Hier liegt: [Funde]'], false);
+    expect(sub).toMatchObject({ once: true, used: [false, false] });
+
+    const first = await roll(g, main.id, false);
+    const ticked = g.next(isTable);
+    g.send({ type: 'table.accept', id: main.id, resultId: first.resultId, hidden: true });
+    const afterFirst = itemOf(await ticked);
+    expect(afterFirst.id).toBe(sub.id);
+    expect(afterFirst.used.filter(Boolean)).toHaveLength(1);
+
+    const second = await roll(g, main.id, false);
+    expect(new Set([first.text, second.text]).size).toBe(2);
+    expect(second).not.toHaveProperty('drawn');
+
+    const all = await g.act({ type: 'table.mark', id: sub.id, index: 0, used: true }, isTable);
+    const both = await g.act({ type: 'table.mark', id: sub.id, index: 1, used: true }, isTable);
+    expect([itemOf(all).used[0], itemOf(both).used]).toEqual([true, [true, true]]);
+    expect(await g.act({ type: 'table.roll', id: sub.id, hidden: true }, isError)).toMatchObject({
+      code: 'tableAllDrawn',
+    });
+    // Ausdrücklich gewählt geht weiterhin.
+    expect((await roll(g, sub.id, true, 1)).text).toBe('Krone');
+
+    const reset = itemOf(await g.act({ type: 'table.reset', id: sub.id }, isTable));
+    expect(reset.used).toEqual([false, false]);
+  });
+
+  it('behält Haken beim Umsortieren und findet die gezogene Zeile wieder', async () => {
+    const { g, create } = await setup();
+    const t = await create('Gerüchte', ['a', 'b', 'c'], true);
+    await g.act({ type: 'table.mark', id: t.id, index: 0, used: true }, isTable);
+    const { resultId } = await roll(g, t.id, true, 2);
+    const moved = await g.act({ type: 'table.update', id: t.id, rows: ['c', 'b', 'a'] }, isTable);
+    expect(itemOf(moved).used).toEqual([false, false, true]);
+    const ticked = await g.act({ type: 'table.accept', id: t.id, resultId, hidden: true }, isTable);
+    expect(itemOf(ticked).used).toEqual([true, false, true]);
+  });
+
+  it('hakt Beute sofort ab, ohne Karte; Spieler dürfen und sehen nichts', async () => {
+    const { g, a, create } = await setup();
+    const t = await create('Beute', ['5 GM'], true);
+    const since = g.messages.length;
+    const ticked = g.next(isTable);
+    const r = await g.act({ type: 'table.roll', id: t.id, hidden: true, loot: true }, isResult);
+    expect(r).toMatchObject({ text: '5 GM', loot: true });
+    expect(itemOf(await ticked).used).toEqual([true]);
+    expect((await g.settle(since)).some(isMsg)).toBe(false);
+
+    for (const msg of [
+      { type: 'table.mark', id: t.id, index: 0, used: false },
+      { type: 'table.reset', id: t.id },
+    ] as const)
+      expect((await a.act(msg, isError)).type).toBe('error');
+    expect(JSON.stringify(a.messages)).not.toContain('5 GM');
+  });
+});

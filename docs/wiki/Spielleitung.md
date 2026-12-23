@@ -365,6 +365,8 @@ Unter **Anzünden** (Figur anklicken oder Reiter **Szene**) brennen Fackel, Late
 - Warnung im Chat 10 Minuten (echte Zeit: 5 Minuten) vor dem Ende.
 - Beim Platzieren auf einer neuen Szene geht das Licht des Charakters mit.
 - Stellst du **Licht** von Hand, brennt es unbegrenzt, und der Spieler kann es nicht löschen.
+- **Licht-Zauber** aus dem Bogen (**Leuchten lassen**) zeigen ✨ und die Restzeit: Licht 4 Felder und Tageslicht 12 Felder je 1 Stunde, Flamme erzeugen und Feuerschild 2 Felder für 10 Minuten (nur am Wirker), Dauerhafte Flamme 4 Felder ohne Ende. In Shadowdark leuchtet **Licht** 6 Felder für 1 Stunde echte Zeit.
+- **Abdecken** macht einen Licht-Zauber dunkel, seine Dauer läuft weiter. Wer Licht, Flamme erzeugen oder Feuerschild erneut wirkt, beendet das alte. Dauerhafte Flamme entfernst du, indem du **Licht** von Hand auf 0 stellst.
 
 ### Wände
 

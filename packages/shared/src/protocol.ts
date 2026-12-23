@@ -41,7 +41,7 @@ import { tableMessages } from './tables';
 import { clockMessages } from './clocks';
 import { timeMessages } from './gametime';
 import { calendarMessages } from './calendar';
-import { torchMessages } from './torches';
+import { SPELL_LIGHTS, torchMessages } from './torches';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
 import { encounterMessages } from './encounters';
@@ -470,6 +470,18 @@ export const clientMessage = z.discriminatedUnion('type', [
     /** Aktionsökonomie; fehlt = Aktion. */
     cost: actionCostSchema.optional(),
   }),
+  /** Licht-Zauber (Licht, Tageslicht …): eine Figur leuchtet, bis die Dauer abläuft. */
+  z.object({
+    type: z.literal('spell.light'),
+    label: z.string().trim().min(1).max(120),
+    as: id,
+    light: z.enum(SPELL_LIGHTS),
+    targetId: id,
+    hidden: z.boolean().optional(),
+    use: itemUseSchema.optional(),
+    /** Aktionsökonomie; fehlt = Aktion. */
+    cost: actionCostSchema.optional(),
+  }),
   /** Bleibende Zauberfläche setzen bzw. Aura um die Figur des Wirkers legen. */
   z.object({
     ...areaCastShape,
@@ -705,6 +717,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'dice.roll',
   'spell.cast',
   'spell.buff',
+  'spell.light',
   'area.cast',
   'area.remove',
   'area.move',

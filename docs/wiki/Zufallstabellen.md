@@ -22,6 +22,32 @@ Nichts passiert
 - Gespeichert wird, sobald das Feld den Fokus verliert. Darunter steht „{n} Einträge“.
 - Tabellen sind nach Name sortiert. **Löschen** fragt nach.
 
+## Fertige Tabellen
+
+**Fertige Tabellen** öffnet eine Liste selbst geschriebener Tabellen: NSC, Vornamen, Nachnamen, Namen um 1920, Tavernen, Ortsnamen, Wetter, Gerüchte, Fundstücke und drei Beutetabellen (Taschen, Truhe, Hort).
+
+- **Hinzufügen** übernimmt die Tabelle samt ihren Bausteinen (z. B. „NSC: Beruf“) ins Abenteuer. Danach gehört sie dir: ändern, ergänzen, löschen. Tabellen, die es unter diesem Namen schon gibt, bleiben unberührt.
+- **Würfeln** übernimmt sie bei Bedarf und würfelt gleich verdeckt.
+- Der Knopf **🎲 NSC** oben im Reiter würfelt mit einem Klick eine ganze Person aus.
+- Die Texte kommen in der Sprache der Oberfläche.
+
+## Ohne Zurücklegen
+
+Mit dem Haken **ohne Zurücklegen** kommt jeder Eintrag nur einmal: **Übernehmen** hakt die gezogene Zeile ab, auch in Untertabellen. Verworfene Vorschläge haken nichts ab.
+
+- Unter **Abgehakt: n von m** einzelne Einträge von Hand abhaken oder zurückholen, **Alle zurücklegen** beginnt von vorn.
+- Sind alle abgehakt, meldet die Tabelle das. Eine leere Untertabelle bleibt als `[Name]` im Text stehen.
+- Fällt der eigene Würfel auf einen abgehakten Eintrag, würfelt der Server neu.
+
+## Beute auswürfeln
+
+Im Fenster der [Beute auf der Karte](Spielleitung.md) **Aus Tabelle würfeln** wählen und 🎲 klicken: Münzen und Gegenstände kommen in den Entwurf. Gespeichert wird erst mit **Speichern**; bei Tabellen ohne Zurücklegen ist der Eintrag sofort abgehakt.
+
+So liest das Fenster eine Zeile: `2W6×10 GM; 1W4× Fackel; Dolch (schartig)`
+
+- Strichpunkt trennt. `GM`, `Gold`, `Silber` oder `Münzen` nach einer Zahl zählen als Münzen des Bogens.
+- `3× Fackel` ist eine Anzahl, Klammern am Ende werden zur Notiz, `–` heißt: nichts.
+
 ## Bereiche und eigener Würfel
 
 ```

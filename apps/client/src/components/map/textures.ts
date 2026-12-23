@@ -1,4 +1,4 @@
-import { Texture } from 'pixi.js';
+import { Texture, type Sprite } from 'pixi.js';
 
 /** Bilder je URL nur einmal laden (Karten und Figuren teilen sich den Speicher). */
 const textures = new Map<string, Promise<Texture>>();
@@ -46,4 +46,37 @@ export function mapTextureLimit(): number {
   const capped = touch ? Math.min(gpu, TOUCH_TEXTURE_LIMIT) : gpu;
   textureLimit = 2 ** Math.floor(Math.log2(Math.max(512, capped)));
   return textureLimit;
+}
+
+/**
+ * Zeichenfläche eines Sprites auf neue Maße bringen (leert sie). Die Textur bleibt dieselbe: Eine
+ * gerade noch gezeichnete zu zerstören lässt Pixi beim nächsten Bild abstürzen, die Karte bleibt
+ * dann schwarz.
+ */
+export function resizeCanvas(
+  sprite: Sprite,
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+): void {
+  if (sprite.texture !== Texture.EMPTY) sprite.texture.source.resize(width, height);
+  canvas.width = width;
+  canvas.height = height;
+}
+
+/** Fertig gemalte Zeichenfläche anzeigen, auf `width` × `height` Kartenpixel gestreckt. */
+export function showCanvas(
+  sprite: Sprite,
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+): void {
+  if (sprite.texture === Texture.EMPTY) {
+    const texture = Texture.from(canvas);
+    // Nur dann zieht der Sprite neue Maße nach; sonst deckt er nach dem Wechsel die Karte nicht ganz.
+    texture.dynamic = true;
+    sprite.texture = texture;
+  } else sprite.texture.source.update();
+  sprite.width = width;
+  sprite.height = height;
 }

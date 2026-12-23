@@ -551,8 +551,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 146. ✓ **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel (`W100b1`, `W100p1`, am Bogen und bei Proben), forcierter Wurf, Glück
      ausgeben, Steigerungsphase nach der Sitzung (Haken setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag.
      (Foundry CoC7) `WÜ` `BO`
-147. **[+] Zauber enden vollständig:** Verwandlung endet mit Dauer oder Konzentration des Wirkers, der Betroffene bekommt seine Werte
+147. ✓ **[+] Zauber enden vollständig:** Verwandlung endet mit Dauer oder Konzentration des Wirkers, der Betroffene bekommt seine Werte
      zurück; Licht-Zauber leuchten und erlöschen nach Dauer. (offen aus #124, #116) `FI` `BO`
+     Umgesetzt: Restdauer im Bogen, Wirker wählt die SL; „Leuchten lassen“ für Licht, Tageslicht, Dauerhafte Flamme, Flamme
+     erzeugen, Feuerschild. Offen: Spieler verwandeln andere selbst, Tanzende Lichter, Flammenklinge, Tageslicht hebt magische
+     Dunkelheit nicht auf.
 148. ✓ **[+] Tageslicht:** Außenszenen folgen der Spielzeit (Morgen, Tag, Dämmerung, Nacht), Mondphase und Jahreszeit wirken auf
      Helligkeit und Wettervorschlag; je Szene abschaltbar. (offen aus #128, Foundry-Kalendermodule) `ZT` `SZ`
      Umgesetzt: Dunkelheit „Folgt der Spielzeit“ je Szene; Neumondnacht schwarz, Vollmond dämmrig, längere Sommertage,
@@ -568,14 +571,18 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      bleibt offen, im Kampf kostet der Versuch die Aktion. Offen: Truhen knacken, Fallen entschärfen, Diebeswerkzeug wird nicht verlangt.
 151. **[+] Gemeinsam über die Treppe:** Übergang nimmt auf Wunsch die ganze Gruppe mit; Sturz durch eine Öffnung im Boden landet im
      Stockwerk darunter samt Sturzschaden. Nach #127. (offen aus #120, #127) `RE` `FI`
-152. **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf
+152. ✓ **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf
      einen Klick) und Beutetabellen; Einträge abhaken = Ziehen ohne Zurücklegen. (offen aus #115, #121, Owlbear Tables+) `TA`
+     Umgesetzt: „Fertige Tabellen“ und Knopf „NSC“ im Reiter Tabellen, Schalter „ohne Zurücklegen“, „Aus Tabelle würfeln“ im
+     Beutefenster. Offen: NSC als Bogen anlegen, Waffen- und Zauberwerte in Beutetabellen.
 153. ✓ **[+] Sitzung vorbereiten:** Ablaufplan der SL aus Schritten (Szene, Begegnung, Handout, Tabelle, Notiz), jeder Schritt mit einem
      Klick startbar und abhakbar; Aufgabenliste (Quests) für die Spieler. Nach #145. (D&D Beyond DM Prep) `LI`
      Umgesetzt: „Ablaufplan“ im Reiter Notizen (auch Merkzettel ohne Ziel), „Aufgaben“ im Reiter Tagebuch, je Aufgabe freigebbar;
      beides in Export und Kopie. Offen: mehrere Pläne, Zwischenschritte je Aufgabe, Aufgaben in Strg+K und als Verweisziel.
-154. **[+] Speicherübersicht:** Größe je Abenteuer, unbenutzte Dateien finden und löschen, Bilder umbenennen, Schlagworte in der
+154. ✓ **[+] Speicherübersicht:** Größe je Abenteuer, unbenutzte Dateien finden und löschen, Bilder umbenennen, Schlagworte in der
      Bibliothek. (Owlbear Storage Saver) `BI`
+     Umgesetzt: „Dateien und Speicher“ in den Reitern Szene und Musik, Größe je Abenteuer auf der Startseite, Suche nach Name und
+     Schlagwort auch in „Aus anderen Abenteuern“. Offen: Schlagworte für mehrere Dateien auf einmal, Suche in der Bildauswahl.
 155. **[+] Zufallsverlies mit Inhalt:** Größe, Raumzahl und Stufe wählen; Baukasten legt Räume, Türen, Geheimtüren, Fallen, Beute und
      Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
 156. **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);

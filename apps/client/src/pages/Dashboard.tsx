@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import type { StorageTotals } from '@vtt/shared';
 import { api, copyText, inviteUrl, type AdventureSummary, type Gm } from '../lib/api';
 import { navigate } from '../lib/router';
 import { t } from '../i18n';
@@ -6,13 +7,17 @@ import { LanguageToggle } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { MyTables, type MyTable } from '../components/MyTables';
 import { copyName } from '../lib/copyName';
+import { fileSize } from '../lib/fileSize';
 
 function AdventureRow({
   a,
+  size,
   onChange,
   onError,
 }: {
   a: AdventureSummary;
+  /** Speicherbedarf in Byte; fehlt, solange der Server misst. */
+  size: number | undefined;
   onChange: () => void;
   onError: (message: string | null) => void;
 }) {
@@ -61,6 +66,16 @@ function AdventureRow({
         >
           {a.name}
         </a>
+        {size !== undefined && (
+          <span
+            className="muted small nowrap"
+            data-testid="adventure-size"
+            title={t('storageSize')}
+          >
+            {' '}
+            {fileSize(size)}
+          </span>
+        )}
         <div className="row invite">
           <code className="invite-url" data-testid="invite-url">
             {inviteUrl(a.inviteToken)}
@@ -159,6 +174,7 @@ interface DashboardProps {
 
 export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
   const [list, setList] = useState<AdventureSummary[] | null>(null);
+  const [sizes, setSizes] = useState<StorageTotals['sizes']>({});
   const [name, setName] = useState('');
   const [samples, setSamples] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -170,6 +186,11 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
       .get<{ adventures: AdventureSummary[] }>('/api/adventures')
       .then((r) => setList(r.adventures))
       .catch((e: Error) => setError(e.message));
+    api
+      .get<StorageTotals>('/api/storage')
+      .then((r) => setSizes(r.sizes))
+      // Nur eine Zusatzangabe: Ohne sie bleibt die Liste voll nutzbar.
+      .catch(() => setSizes({}));
   }, []);
 
   useEffect(() => {
@@ -214,6 +235,8 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
     await api.post('/api/logout');
     onLogout();
   };
+
+  const total = Object.values(sizes).reduce((a, b) => a + b, 0);
 
   return (
     <div className="dashboard">
@@ -267,9 +290,20 @@ export function Dashboard({ gm, led = [], onLogout }: DashboardProps) {
         ) : (
           <ul className="cards">
             {list.map((a) => (
-              <AdventureRow key={a.id} a={a} onChange={load} onError={setError} />
+              <AdventureRow
+                key={a.id}
+                a={a}
+                size={sizes[a.id]}
+                onChange={load}
+                onError={setError}
+              />
             ))}
           </ul>
+        )}
+        {total > 0 && (
+          <p className="muted small" data-testid="storage-all">
+            {t('storageAll', { size: fileSize(total) })}
+          </p>
         )}
         <MyTables tables={led} />
         <div className="card stack">

@@ -1467,6 +1467,16 @@ button.clock-face {
   margin: 6px auto 0;
   border-radius: 4px;
 }
+.table-checks {
+  max-height: 240px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.table-checks label {
+  align-items: flex-start;
+}
 .table-row-images {
   display: flex;
   flex-wrap: wrap;
@@ -4594,7 +4604,11 @@ button {
   border-color: var(--gold);
   overflow-wrap: anywhere;
 }
+.give-item .row {
+  flex-wrap: wrap;
+}
 .give-item select {
+  flex: 1 1 10rem;
   min-width: 0;
 }
 .party-head {
@@ -4866,6 +4880,7 @@ button {
 
 .height-control {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   font-weight: 400;
@@ -5427,6 +5442,35 @@ button.cond-chip {
   background: #000;
   border-color: #fff;
   border-radius: 0;
+}
+
+/* Bibliothek: Suche nach Name und Schlagwort, Speicherübersicht */
+.asset-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.storage-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.storage-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.storage-edit {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Ablaufplan der SL und Aufgaben der Gruppe */

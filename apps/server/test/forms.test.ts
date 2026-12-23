@@ -109,6 +109,7 @@ describe('Gestalt annehmen', () => {
       name: 'Wolf',
       hp: 30,
       hpMax: 30,
+      left: 7200,
     });
     expect(sheet().values).toMatchObject({ ac: wolf.ac, hp: wolf.hp, wis: 18, slotMax1: 4 });
     expect(token()).toMatchObject({ hp: wolf.hp, hpMax: wolf.hp });
@@ -291,5 +292,139 @@ describe('Gestalt und übrige Funktionen', () => {
     expect(token(copy.id)).toMatchObject({ size: 1, hp: 8 });
     expect(sheet(npc).form).toBeDefined();
     expect(token(tok.id).size).toBe(2);
+  });
+});
+
+describe('Verwandlung endet mit dem Zauber', () => {
+  const HOUR = 3600;
+  const concentrating = (c: Character) => c.conditions.includes('concentrating');
+
+  /** Magierin Mia (NSC-Bogen ohne Figur) hält Adas Verwandlung in einen Braunbären. */
+  async function polymorphed() {
+    const s = await setup();
+    const mia = await s.create('Mia', null);
+    await s.run(s.g, {
+      type: 'form.take',
+      characterId: s.ada,
+      entryId: 'srd-m-brown-bear',
+      mode: 'polymorph',
+      caster: mia,
+    });
+    return { ...s, mia };
+  }
+
+  it('mit der Konzentration des Wirkers', async () => {
+    const { g, a, ada, mia, sheet, token, run } = await polymorphed();
+    expect(sheet().form).toMatchObject({ left: HOUR });
+    expect(concentrating(sheet(mia))).toBe(true);
+    expect(JSON.stringify(a.messages)).not.toContain(mia);
+
+    await run(g, { type: 'character.update', id: mia, conditions: [] });
+    expect(sheet().form).toBeUndefined();
+    expect(sheet(ada).values).toMatchObject({ hp: 30, hpMax: 30, wis: 18 });
+    expect(token()).toMatchObject({ hp: 30, size: 1 });
+  });
+
+  it('nach einer Stunde Spielzeit, auch die Konzentration endet', async () => {
+    const { g, mia, sheet, run } = await polymorphed();
+    await run(g, { type: 'time.advance', seconds: HOUR - 60 });
+    expect(sheet().form?.left).toBe(60);
+    const seen = await run(g, { type: 'time.advance', seconds: 60 });
+    expect(sheet().form).toBeUndefined();
+    expect(concentrating(sheet(mia))).toBe(false);
+    const keys = seen.flatMap((m) => (m.type === 'message' ? [m.item.i18n?.key] : []));
+    expect(keys.filter((k) => k === 'logFormEnded')).toHaveLength(1);
+    expect(keys).toContain('logBuffExpired');
+  });
+
+  it('fremde Verwandlung beendet nur die SL, nicht der Betroffene', async () => {
+    const { g, a, ada, mia, sheet, run } = await polymorphed();
+    const seen = await run(a, { type: 'form.end', characterId: ada });
+    expect(seen.some(isError('formForeign'))).toBe(true);
+    expect(sheet().form).toMatchObject({ foreign: true });
+    await run(g, { type: 'form.end', characterId: ada });
+    expect(sheet().form).toBeUndefined();
+    expect(concentrating(sheet(mia))).toBe(false);
+  });
+
+  it('Schaden zurücknehmen holt keine Gestalt zurück, deren Wirker anderes hält', async () => {
+    const { g, mia, tokenId, sheet, hit, run } = await polymorphed();
+    const seen = await hit(g, -bear.hp);
+    const entry = seen.flatMap((m) => (m.type === 'message' && m.item.hp ? [m.item.id] : []))[0]!;
+    await run(g, {
+      type: 'spell.buff',
+      label: 'Segnen',
+      as: mia,
+      buff: 'bless',
+      targetIds: [tokenId],
+    });
+    const undone = await run(g, { type: 'hp.undo', messageId: entry });
+    expect(undone.some(isError('hpUndoStale'))).toBe(true);
+    expect(sheet().form).toBeUndefined();
+    expect(concentrating(sheet(mia))).toBe(true);
+  });
+
+  it('Gestalt fällt auf 0 TP: Wirker ist wieder frei', async () => {
+    const { g, mia, sheet, hit } = await polymorphed();
+    await hit(g, -bear.hp);
+    expect(sheet().form).toBeUndefined();
+    expect(sheet().values['hp']).toBe(30);
+    expect(concentrating(sheet(mia))).toBe(false);
+  });
+
+  it('neues Ziel desselben Wirkers löst das alte ab', async () => {
+    const { g, create, mia, sheet, run } = await polymorphed();
+    const bob = await create('Bob', null);
+    await run(g, {
+      type: 'form.take',
+      characterId: bob,
+      entryId: 'srd-m-wolf',
+      mode: 'polymorph',
+      caster: mia,
+    });
+    expect(sheet().form).toBeUndefined();
+    expect(sheet(bob).form?.name).toBe('Wolf');
+    expect(concentrating(sheet(mia))).toBe(true);
+  });
+
+  it('Spieler hält die eigene Verwandlung selbst; schon gewirkter Zauber läuft weiter', async () => {
+    const { g, a, ada, tokenId, sheet, take, run } = await setup();
+    const spell = { kind: 'ability', qty: 1, note: '', roll: '', uses: null, usesMax: null };
+    await run(g, {
+      type: 'character.update',
+      id: ada,
+      items: [{ ...spell, kind: 'ability', name: 'Verwandlung' }],
+    });
+    await run(a, {
+      type: 'spell.cast',
+      label: 'Verwandlung',
+      as: ada,
+      targetIds: [tokenId],
+      ability: 'wis',
+      dc: 15,
+      half: false,
+      concentration: true,
+    });
+    const seen = await take(a, 'srd-m-wolf', 'polymorph');
+    const keys = seen.flatMap((m) => (m.type === 'message' ? [m.item.i18n?.key] : []));
+    expect(keys).not.toContain('logConcReplaced');
+    expect(sheet().form).toMatchObject({ mode: 'polymorph', left: HOUR });
+    expect(concentrating(sheet())).toBe(true);
+
+    await run(a, { type: 'form.end', characterId: ada });
+    expect(concentrating(sheet())).toBe(false);
+  });
+
+  it('ohne Wirker bleibt die Verwandlung; Tiergestalt hält halbe Druidenstufe', async () => {
+    const { g, a, ada, sheet, take, run } = await setup();
+    await take(g, 'srd-m-wolf', 'polymorph');
+    await run(g, { type: 'time.advance', seconds: 10 * HOUR });
+    expect(sheet().form?.name).toBe('Wolf');
+    await run(g, { type: 'form.end', characterId: ada });
+
+    await take(a);
+    expect(sheet().form?.left).toBe(2 * HOUR);
+    await run(g, { type: 'time.advance', seconds: 2 * HOUR });
+    expect(sheet().form).toBeUndefined();
   });
 });

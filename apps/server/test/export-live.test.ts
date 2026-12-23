@@ -85,7 +85,7 @@ async function setup() {
     (m) => upsert('token')(m) && itemOf<Token>(m).characterId === ada.id,
   );
   const table = await make<RollTable>(
-    { type: 'table.create', name: 'Wetter', rows: ['Regen'] },
+    { type: 'table.create', name: 'Wetter', rows: ['Regen'], once: true },
     'rollTable',
   );
   const hasAreas = (kind: string) => (m: ServerMessage) =>
@@ -163,6 +163,11 @@ describe('Export: Makroleiste der SL', () => {
     await put(g, 5, { kind: 'check', label: 'Weg', characterId: 'weg', field: 'perception' });
     await put(a, 9, { ...text, text: 'Spielersache' });
 
+    await g.act(
+      { type: 'table.mark', id: table.id, index: 0, used: true },
+      (m) => m.type === 'upsert' && m.kind === 'rollTable',
+    );
+
     const zip = await exportZip();
     expect(strFromU8(unzipSync(zip)['adventure.json']!)).not.toContain('Spielersache');
     const n = await load(zip);
@@ -170,6 +175,7 @@ describe('Export: Makroleiste der SL', () => {
     const newAda = n.state.characters.find((c) => c.name === 'Ada')!;
     const newTable = n.state.rollTables!.find((x) => x.name === 'Wetter')!;
     expect(newAda.id).not.toBe(ada.id);
+    expect(newTable).toMatchObject({ once: true, used: [true] });
     expect(n.state.macros).toEqual([
       { ...quick, characterId: newAda.id },
       { kind: 'table', label: 'Wetter', tableId: newTable.id, hidden: true },

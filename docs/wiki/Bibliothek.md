@@ -18,6 +18,20 @@ Die Bibliothek („Aus anderen Abenteuern“, Schlüssel `library`) holt Dateien
 - Zeigt nur eigene Abenteuer der Spielleitung.
 - Übernehmen erstellt eine **Kopie** (Datei und Vorschau). Löschen in einem Abenteuer betrifft das andere nicht.
 
+## Dateien und Speicher
+
+Knopf **Dateien und Speicher** in den Reitern **Szene** (Bilder) und **Musik**, nur für die Spielleitung:
+
+- Alle Dateien des Abenteuers, größte zuerst, mit Größe (samt Vorschau und bewegter Fassung).
+- Stift: **Name** und **Schlagworte** ändern (bis zu 10 je Datei, mit Komma getrennt).
+- **unbenutzt** heißt: nirgends eingesetzt, weder auf Karte, Figur, Bogen, Handout, Baustein, Tabelle, Begegnung oder
+  Klangbrett noch im Protokoll. Im Zweifel gilt eine Datei als benutzt.
+- **Unbenutzte auswählen**, dann **Löschen**. Der Server prüft vorher noch einmal; inzwischen Benutztes bleibt. Das Löschen
+  lässt sich nicht rückgängig machen.
+
+Schlagworte und Namen durchsuchst du bei den Bildern, der Musik und in „Aus anderen Abenteuern“. Sie gehen beim Übernehmen,
+Kopieren und im Export mit; Spieler sehen sie nie. Die Startseite zeigt den Speicherbedarf je Abenteuer und insgesamt.
+
 ## Upload-Grenzen
 
 Bilder (Karten, Figuren, Handouts):

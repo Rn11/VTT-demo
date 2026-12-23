@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { crValue, monsterQuickRolls, monsterSheetValues, monsterSize } from './compendium';
 import type { CompendiumEntry, MonsterStats } from './compendium';
 import { exhaustionHpClamp } from './exhaustion';
+import { HOUR } from './gametime';
 import { parseClasses } from './levelup';
 import { flyMeters } from './movement';
 import { SENSES } from './lighting';
@@ -31,6 +32,10 @@ export interface CharacterForm {
   /** Eigene Trefferpunkte, die unter der Gestalt warten; null = Bogen ohne TP. */
   hp: number | null;
   hpMax: number | null;
+  /** Restdauer in Sekunden Spielzeit; fehlt = ohne Ablauf (von der SL ohne Wirker gesetzt). */
+  left?: number;
+  /** Ein anderer Wirker hält die Verwandlung: Der Besitzer kann sie nicht selbst beenden. */
+  foreign?: boolean;
 }
 
 /** Gemerkter Teil des eigenen Bogens; null = Feld war nicht gesetzt. */
@@ -52,9 +57,14 @@ export const formMessages = [
     characterId: id,
     entryId: id,
     mode: z.enum(FORM_MODES),
+    /**
+     * Verwandlung: Bogen oder Figur, deren Konzentration sie hält (nur SL; Spieler wirken selbst).
+     * Fehlt = hält ohne Wirker und Dauer.
+     */
+    caster: id.optional(),
     lang: z.enum(['de', 'en']).optional(),
   }),
-  /** Zurückverwandeln (Besitzer oder SL). */
+  /** Zurückverwandeln (SL; Besitzer, wenn kein fremder Wirker sie hält). */
   z.object({ type: z.literal('form.end'), characterId: id }),
 ] as const;
 
@@ -64,6 +74,13 @@ const POLYMORPH = /^(verwandlung|wahre verwandlung|gestaltwandel|(true )?polymor
 /** Eintrag „Tiergestalt“ mit Nutzungen im Bogen (wird beim Verwandeln verbraucht). */
 export const wildShapeItem = (items: readonly SheetItem[]): SheetItem | undefined =>
   items.find((it) => WILD_SHAPE.test(it.name.trim()) && it.usesMax !== null);
+
+/** Name des Verwandlungszaubers, wie er im Bogen steht. */
+export const polymorphSpell = (items: readonly SheetItem[]): string | undefined =>
+  items.find((it) => it.kind === 'ability' && POLYMORPH.test(it.name.trim()))?.name;
+
+/** Ist das ein Verwandlungszauber (Name laut Bogen oder Protokoll)? */
+export const isPolymorph = (spell: string): boolean => POLYMORPH.test(spell.trim());
 
 const druidOf = (values: Values) =>
   typeof values['class'] === 'string'
@@ -83,10 +100,17 @@ export function wildShapeCr(values: Values): number {
 export function formModes(c: Pick<Character, 'templateId' | 'values' | 'items'>): FormMode[] {
   if (c.templateId !== FORM_TEMPLATE) return [];
   return FORM_MODES.filter((mode) =>
-    mode === 'wild'
-      ? wildShapeCr(c.values) > 0
-      : c.items.some((it) => it.kind === 'ability' && POLYMORPH.test(it.name.trim())),
+    mode === 'wild' ? wildShapeCr(c.values) > 0 : polymorphSpell(c.items) !== undefined,
   );
+}
+
+/** Dauer einer Verwandlung (Konzentration, bis 1 Stunde). */
+export const POLYMORPH_SECONDS = HOUR;
+
+/** Dauer der Tiergestalt: halbe Druidenstufe in Stunden; undefined = kein Druide, ohne Ablauf. */
+export function wildShapeSeconds(values: Values): number | undefined {
+  const level = druidOf(values)?.level ?? 0;
+  return level >= 2 ? Math.floor(level / 2) * HOUR : undefined;
 }
 
 const isBeast = (m: MonsterStats): boolean => /\btier\b|\bbeast\b/i.test(m.type);

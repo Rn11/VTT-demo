@@ -12,6 +12,10 @@ export interface RollTable {
   dice: string;
   /** Bild je Zeile, gleich lang wie `rows`. */
   images: (string | null)[];
+  /** Ziehen ohne Zurücklegen: Gezogene Zeilen werden abgehakt und kommen nicht wieder. */
+  once: boolean;
+  /** Abgehakte Zeilen, gleich lang wie `rows`; zählt nur mit `once`. */
+  used: boolean[];
   updatedAt: number;
 }
 
@@ -39,6 +43,8 @@ export interface TableProposal {
   image: string | null;
   steps: TableStep[];
   hidden: boolean;
+  /** Für das Beutefenster gewürfelt: schon abgehakt, nichts zu übernehmen. */
+  loot?: boolean;
 }
 
 /** Textschlüssel der Ereigniskarte (Parameter `table`, `result`). */
@@ -55,22 +61,40 @@ const index = z
   .max(MAX_TABLE_ROWS - 1);
 
 export const tableMessages = [
-  z.object({ type: z.literal('table.create'), name, rows, dice: dice.optional() }),
+  z.object({
+    type: z.literal('table.create'),
+    name,
+    rows,
+    dice: dice.optional(),
+    once: z.boolean().optional(),
+  }),
   z.object({
     type: z.literal('table.update'),
     id,
     name: name.optional(),
     rows: rows.optional(),
     dice: dice.optional(),
+    once: z.boolean().optional(),
   }),
   z.object({ type: z.literal('table.delete'), id }),
+  /** Zeile abhaken oder zurücklegen. */
+  z.object({ type: z.literal('table.mark'), id, index, used: z.boolean() }),
+  /** Alle Zeilen zurücklegen. */
+  z.object({ type: z.literal('table.reset'), id }),
   /** Bild einer Zeile setzen oder entfernen. */
   z.object({ type: z.literal('table.image'), id, index, assetId: id.nullable() }),
   /**
    * Würfelt eine Zeile (mit `index`: nimmt genau diese); das Ergebnis geht nur an die anfragende
    * Spielleitung (`tableResult`).
    */
-  z.object({ type: z.literal('table.roll'), id, hidden: z.boolean(), index: index.optional() }),
+  z.object({
+    type: z.literal('table.roll'),
+    id,
+    hidden: z.boolean(),
+    index: index.optional(),
+    /** Beute fürs Beutefenster: hakt sofort ab, statt auf die Übernahme zu warten. */
+    loot: z.boolean().optional(),
+  }),
   /** Übernimmt einen Vorschlag als Ereigniskarte ins Protokoll (`hidden` = nur Spielleitung). */
   z.object({ type: z.literal('table.accept'), id, resultId: id, hidden: z.boolean() }),
 ] as const;
