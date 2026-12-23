@@ -40,6 +40,7 @@ const ENTITIES = {
   quest: ['Aufgabe', 'Quest'],
   boundary: ['Eintrag', 'Entry'],
   sheetTemplate: ['Bogenvorlage', 'Sheet template'],
+  spell: ['Zauber', 'Spell'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
   reinforcement: ['Verstärkung', 'Reinforcements'],
@@ -261,6 +262,10 @@ const TEXTS = {
     'Zu weit für eine Reise am Stück. Bitte ein näheres Ziel wählen.',
     'Too far for a single journey. Please pick a closer destination.',
   ],
+  travelForcedTooLong: [
+    'Ein Gewaltmarsch geht höchstens 24 Stunden am Stück. Danach braucht die Gruppe eine Rast.',
+    'A forced march lasts 24 hours at most. After that the party needs a rest.',
+  ],
   travelNowhere: ['Die Gruppe steht schon dort.', 'The party is already there.'],
   tooManyTerrain: [
     'Zu viele Felder mit eigenem Gelände. Bitte das häufigste als übliches Gelände wählen.',
@@ -448,6 +453,15 @@ const TEXTS = {
   prepareLocked: [
     'Zauber neu vorbereiten geht erst nach einer langen Rast.',
     'Spells can only be prepared again after a long rest.',
+  ],
+  spellLost: [
+    '„{name}“ ist nach einer misslungenen Zauberprobe weg.',
+    '“{name}” is gone after a failed spellcasting check.',
+  ],
+  notDying: ['{name} liegt nicht im Sterben.', '{name} is not dying.'],
+  deathTimerAuto: [
+    'Im Kampf läuft die Sterbeuhr am Zugende von selbst.',
+    'In combat the death timer runs by itself at the end of the turn.',
   ],
   spellNotPrepared: ['Dieser Zauber ist nicht vorbereitet.', 'This spell is not prepared.'],
   levelUpUnsupported: [

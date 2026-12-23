@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  DAY,
   HOUR,
+  cellAt,
   cellCenter,
   cellSpec,
   isRevealed,
+  type Character,
   type ClientMessage,
   type Scene,
   type ServerMessage,
+  type SheetItem,
   type Token,
 } from '@vtt/shared';
 import { adventureJson, importAdventure, exportAdventure } from '../src/exporter';
@@ -92,7 +96,32 @@ async function setup() {
     );
     return (m as unknown as { item: { id: string } }).item.id;
   };
-  return { g, a, gm, alex, adv, connect, sceneId, at, token, now, table };
+  /** Bogen des Spielers samt verknüpfter Figur auf Feld 1. */
+  const hero = async (
+    name: string,
+    values: Record<string, string | number>,
+    items: SheetItem[] = [],
+    templateId: Character['templateId'] = 'dnd5e',
+  ) => {
+    const made = await g.act(
+      { type: 'character.create', name, templateId, ownerPlayerId: a.state.me.playerId! },
+      (m) => m.type === 'upsert' && m.kind === 'character',
+    );
+    const { id } = (made as unknown as { item: Character }).item;
+    srv.db
+      .prepare('UPDATE characters SET data = ?, items = ? WHERE id = ?')
+      .run(JSON.stringify(values), JSON.stringify(items), id);
+    const t = await token(name, at(1));
+    srv.db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(id, t.id);
+    return { sheetId: id, tokenId: t.id };
+  };
+  const sheet = (id: string) => stored().characters.find((c) => c.id === id)!;
+  const act = async (msg: ClientMessage) => {
+    const since = g.messages.length;
+    g.send(msg);
+    return g.settle(since);
+  };
+  return { g, a, gm, alex, adv, connect, sceneId, at, token, now, table, hero, sheet, act };
 }
 
 describe('Reisen auf der Überlandkarte', () => {
@@ -113,7 +142,7 @@ describe('Reisen auf der Überlandkarte', () => {
     const lead = await token('Alrik', at(1));
     const mate = await token('Bela', { x: at(1).x + 20, y: at(1).y });
     await g.act(
-      { type: 'travel.go', sceneId, ids: [lead.id, mate.id], to: at(3) },
+      { type: 'travel.go', sceneId, ids: [lead.id, mate.id], stops: [at(3)] },
       (m) => m.type === 'time',
     );
     const { scene, seconds, token: tok } = now();
@@ -146,7 +175,7 @@ describe('Reisen auf der Überlandkarte', () => {
     const lead = await token('Alrik', at(1));
     const since = a.messages.length;
     const result = await g.act(
-      { type: 'travel.go', sceneId, ids: [lead.id], to: at(5) },
+      { type: 'travel.go', sceneId, ids: [lead.id], stops: [at(5)] },
       (m) => m.type === 'tableResult',
     );
     expect(result).toMatchObject({ text: 'Wölfe', hidden: true });
@@ -168,7 +197,7 @@ describe('Reisen auf der Überlandkarte', () => {
     expect(JSON.stringify(a.messages)).not.toContain('swamp');
     const lead = await token('Alrik', at(1));
     const tries: ClientMessage[] = [
-      { type: 'travel.go', sceneId, ids: [lead.id], to: at(2) },
+      { type: 'travel.go', sceneId, ids: [lead.id], stops: [at(2)] },
       { type: 'travel.paint', sceneId, terrain: 'road', at: [1, 1] },
       { type: 'travel.update', sceneId, chance: 0 },
     ];
@@ -180,7 +209,10 @@ describe('Reisen auf der Überlandkarte', () => {
     const { g, sceneId, at, token, now } = await setup();
     const lead = await token('Alrik', at(1));
     const go = (x: number) =>
-      g.act({ type: 'travel.go', sceneId, ids: [lead.id], to: at(x) }, (m) => m.type === 'error');
+      g.act(
+        { type: 'travel.go', sceneId, ids: [lead.id], stops: [at(x)] },
+        (m) => m.type === 'error',
+      );
     expect(await go(1)).toMatchObject({ code: 'travelNowhere' });
     expect(await go(150)).toMatchObject({ code: 'travelTooFar' });
     const bad = { terrain: 'road', tableId: 'gibtsnicht' } as const;
@@ -199,7 +231,7 @@ describe('Reisen auf der Überlandkarte', () => {
     await g.act({ type: 'fog.update', sceneId, enabled: true }, (m) => !!sceneOf(m));
     const lead = await token('Alrik', at(1));
     await g.act(
-      { type: 'travel.go', sceneId, ids: [lead.id], to: at(2) },
+      { type: 'travel.go', sceneId, ids: [lead.id], stops: [at(2)] },
       (m) => m.type === 'time',
     );
     await g.act({ type: 'history.undo' }, (m) => tokenOf(m)?.x === lead.x);
@@ -292,7 +324,7 @@ describe('Reisen auf der Überlandkarte', () => {
       expect(sheets()).toBe(1);
     };
     const since = g.messages.length;
-    g.send({ type: 'travel.go', sceneId, ids: [lead.id, wolf.id], to: at(2) });
+    g.send({ type: 'travel.go', sceneId, ids: [lead.id, wolf.id], stops: [at(2)] });
     await g.settle(since);
     gone();
     for (let i = 0; i < 2; i++) {
@@ -323,7 +355,7 @@ describe('Reisen auf der Überlandkarte', () => {
       g.send(msg);
       await g.settle(since);
     };
-    await act({ type: 'travel.go', sceneId, ids: [lead.id, wolf.id], to: at(2) });
+    await act({ type: 'travel.go', sceneId, ids: [lead.id, wolf.id], stops: [at(2)] });
     expect(now().token(wolf.id)).toBeUndefined();
     hold('Segnen');
     await act({ type: 'history.undo' });
@@ -347,7 +379,7 @@ describe('Reisen auf der Überlandkarte', () => {
       g.send(msg);
       await g.settle(since);
     };
-    await act({ type: 'travel.go', sceneId, ids: [lead.id], to: at(2) });
+    await act({ type: 'travel.go', sceneId, ids: [lead.id], stops: [at(2)] });
     expect(now().token(mate.id).burn).toBeUndefined();
     write(mate.id, lit(5 * HOUR));
     await act({ type: 'time.advance', seconds: HOUR });
@@ -355,5 +387,175 @@ describe('Reisen auf der Überlandkarte', () => {
     expect(now().seconds).toBe(START + HOUR);
     expect(now().token(lead.id).burn!.left).toBe(5 * HOUR);
     expect(now().token(mate.id).burn!.left).toBe(4 * HOUR);
+  });
+});
+
+const ration = (qty: number): SheetItem => ({
+  kind: 'item',
+  name: 'Rationen (1 Tag)',
+  qty,
+  note: '',
+  roll: '',
+  uses: null,
+  usesMax: null,
+});
+const keysOf = (list: ServerMessage[]) =>
+  list.flatMap((m) => (m.type === 'message' && m.item.i18n ? [m.item.i18n.key] : []));
+
+describe('Reise über mehrere Tage', () => {
+  it('führt über Zwischenziele und deckt auch sie auf', async () => {
+    const { sceneId, at, token, now, act } = await setup();
+    await act({ type: 'fog.update', sceneId, enabled: true });
+    const lead = await token('Alrik', at(1));
+    await act({ type: 'travel.go', sceneId, ids: [lead.id], stops: [at(3), at(3, 3)] });
+    expect(now().seconds).toBe(START + 8 * HOUR);
+    expect(now().token(lead.id)).toMatchObject({
+      x: Math.round(at(3, 3).x),
+      y: Math.round(at(3, 3).y),
+    });
+    expect(isRevealed(now().scene.fog, at(3).x, at(3).y)).toBe(true);
+  });
+
+  it('lagert nach 8 Stunden, isst je Tag eine Ration und nimmt beides zurück', async () => {
+    const { a, sceneId, at, now, hero, sheet, act } = await setup();
+    const ada = await hero('Ada', { hp: 10, hpMax: 10 }, [ration(1)]);
+    await act({ type: 'travel.update', sceneId, march: 'camp', supplies: true });
+    const since = a.messages.length;
+    // 5 Felder = 10 Std.: Tag 1 bis 16 Uhr, Nachtlager, Tag 2 von 8 bis 10 Uhr.
+    const seen = await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(6)] });
+    const done = () => {
+      expect(now().seconds).toBe(START + DAY + 2 * HOUR);
+      expect(sheet(ada.sheetId).items[0]!.qty).toBe(0);
+      expect(now().scene.travel!.log![ada.tokenId]).toEqual({
+        at: START + DAY + 2 * HOUR,
+        marched: 2 * HOUR,
+        fed: 2,
+      });
+    };
+    done();
+    expect(keysOf(seen)).toContain('logTravelHungry');
+    const got = JSON.stringify(await a.settle(since));
+    expect(got).toContain('logTravelHungry');
+    expect(got).not.toContain('"marched"');
+    await act({ type: 'history.undo' });
+    expect(now().seconds).toBe(START);
+    expect(sheet(ada.sheetId).items[0]!.qty).toBe(1);
+    expect(now().scene.travel!.log).toBeUndefined();
+    await act({ type: 'history.redo' });
+    done();
+    // Am selben Tag weiter: keine zweite Mahlzeit.
+    expect(
+      keysOf(await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(7)] })),
+    ).not.toContain('logTravelHungry');
+  });
+
+  it('Gewaltmarsch erschöpft, wer die Rettung verfehlt; Rückgängig und Wiederholen stimmen', async () => {
+    const { sceneId, at, now, hero, sheet, act } = await setup();
+    const weak = await hero('Ada', { hp: 10, hpMax: 10, saveCon: -30 });
+    const tough = await hero('Bela', { hp: 10, hpMax: 10, saveCon: 40 });
+    const ids = [weak.tokenId, tough.tokenId];
+    await act({ type: 'travel.update', sceneId, march: 'forced' });
+    await act({ type: 'travel.go', sceneId, ids, stops: [at(7)] });
+    const levels = () => [weak, tough].map((x) => Number(sheet(x.sheetId).values.exhaustion ?? 0));
+    // 12 Std.: vier Rettungswürfe, ab Stufe 4 halbe TP.
+    expect(now().seconds).toBe(START + 12 * HOUR);
+    expect(levels()).toEqual([4, 0]);
+    expect(sheet(weak.sheetId).values.hp).toBe(5);
+    await act({ type: 'history.undo' });
+    expect(levels()).toEqual([0, 0]);
+    expect(sheet(weak.sheetId).values.hp).toBe(10);
+    await act({ type: 'history.redo' });
+    expect(levels()).toEqual([4, 0]);
+    // Weitere zwei Stunden: Stufe 6 ist der Tod.
+    await act({ type: 'travel.go', sceneId, ids, stops: [at(8)] });
+    expect(levels()).toEqual([6, 0]);
+    expect(sheet(weak.sheetId).conditions).toContain('dead');
+    // Mehr als 24 Stunden am Stück geht nicht.
+    const far = await act({ type: 'travel.go', sceneId, ids, stops: [at(20)] });
+    expect(far.find((m) => m.type === 'error')).toMatchObject({ code: 'travelForcedTooLong' });
+  });
+
+  it('Inventar und Erschöpfung seither geändert: nur der Anteil der Reise kommt zurück', async () => {
+    const { sceneId, at, hero, sheet, act } = await setup();
+    const rope: SheetItem = { ...ration(1), name: 'Seil' };
+    const ada = await hero('Ada', { hp: 10, hpMax: 10, saveCon: -30 }, [ration(5), rope]);
+    await act({ type: 'travel.update', sceneId, march: 'forced', supplies: true });
+    await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(6)] });
+    const state = () => {
+      const { items, values } = sheet(ada.sheetId);
+      return [...items.map((x) => x.qty), Number(values.exhaustion ?? 0)];
+    };
+    expect(state()).toEqual([4, 1, 2]);
+    await act({
+      type: 'character.update',
+      id: ada.sheetId,
+      values: { exhaustion: 3 },
+      items: [ration(3), { ...rope, qty: 2 }],
+    });
+    await act({ type: 'history.undo' });
+    expect(state()).toEqual([4, 2, 1]);
+    await act({ type: 'history.redo' });
+    expect(state()).toEqual([3, 2, 3]);
+  });
+
+  it('neu gezaubert seit dem Gewaltmarsch: wer daran starb, lebt nach dem Zurücknehmen', async () => {
+    const { adv, sceneId, at, hero, sheet, act } = await setup();
+    const ada = await hero('Ada', { hp: 10, hpMax: 10, saveCon: -30, exhaustion: 3 });
+    const hold = (spell: string) =>
+      srv.db.prepare('UPDATE adventures SET concentration = ? WHERE id = ?').run(
+        JSON.stringify({
+          [ada.sheetId]: { spell, messageId: null, hidden: false, effectName: spell, effects: [] },
+        }),
+        adv.id,
+      );
+    hold('Segnen');
+    const buffs = JSON.stringify([{ key: 'bless', rounds: 10, caster: ada.sheetId }]);
+    srv.db.prepare('UPDATE tokens SET buffs = ? WHERE id = ?').run(buffs, ada.tokenId);
+    await act({ type: 'travel.update', sceneId, march: 'forced' });
+    await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(7)] });
+    expect(sheet(ada.sheetId).conditions).toContain('dead');
+    hold('Hast');
+    await act({ type: 'history.undo' });
+    expect(sheet(ada.sheetId).values).toMatchObject({ exhaustion: 3, hp: 10 });
+    expect(sheet(ada.sheetId).conditions).not.toContain('dead');
+  });
+
+  it('wer reitet, isst mit, muss aber nicht marschieren', async () => {
+    const { sceneId, at, token, hero, sheet, act } = await setup();
+    const horse = await token('Pferd', at(1));
+    const ada = await hero('Ada', { hp: 10, hpMax: 10, saveCon: -30 }, [ration(3)]);
+    srv.db.prepare('UPDATE tokens SET carrier = ? WHERE id = ?').run(horse.id, ada.tokenId);
+    await act({ type: 'travel.update', sceneId, march: 'forced', supplies: true });
+    await act({ type: 'travel.go', sceneId, ids: [horse.id], stops: [at(6)] });
+    expect(sheet(ada.sheetId).items[0]!.qty).toBe(2);
+    expect(sheet(ada.sheetId).values.exhaustion ?? 0).toBe(0);
+  });
+
+  it('verirrt: hält ein Feld neben dem Weg an, nur die SL erfährt warum', async () => {
+    const { a, sceneId, at, now, hero, act } = await setup();
+    const ada = await hero('Ada', { survival: -30 });
+    await act({ type: 'travel.update', sceneId, base: 'forest', lostDc: 15 });
+    const since = a.messages.length;
+    const seen = await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(3)] });
+    expect(keysOf(seen)).toContain('logTravelLost');
+    const cell = cellAt(now().token(ada.tokenId), cellSpec(now().scene));
+    expect(cell).not.toEqual({ a: 2, b: 1 });
+    expect(cell).not.toEqual({ a: 3, b: 1 });
+    expect([4, 8]).toContain((now().seconds - START) / HOUR);
+    const got = JSON.stringify(await a.settle(since));
+    expect(got).not.toContain('logTravelLost');
+    expect(got).not.toContain('Verirrt');
+  });
+
+  it('kundige Führung und Straßen halten den Kurs', async () => {
+    const { sceneId, at, now, hero, act } = await setup();
+    const ada = await hero('Ada', { survival: 40 });
+    await act({ type: 'travel.update', sceneId, base: 'forest', lostDc: 15 });
+    const go = (x: number) =>
+      act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(x)] });
+    expect(keysOf(await go(3))).toContain('logTravelGuide');
+    expect(now().token(ada.tokenId).x).toBe(Math.round(at(3).x));
+    await act({ type: 'travel.update', sceneId, base: 'road' });
+    expect(keysOf(await go(4))).not.toContain('logTravelGuide');
   });
 });

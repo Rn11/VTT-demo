@@ -674,9 +674,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
 168. ✓ **[+] Eigene Bogen-Vorlagen:** SL baut für jedes andere Regelwerk einen Bogen aus Abschnitten und Feldern (Text, Zahl, Haken, Wurf
      mit `@`, Balken); LP-, RK- und Initiative-Feld lassen sich mit der Figur verknüpfen, Proben und Makros kennen die Felder, Export
      nimmt die Vorlage mit. Bisher hat „Frei“ nur Konzept und Notizen. (Owlbear Chronicle!, DummySheet) `BO` `EX`
-169. **[+] Shadowdark-Regeln:** Zauberprobe gegen SG 10 + Zauberstufe auf dem Server; Fehlschlag sperrt den Zauber bis zur Rast,
+169. ✓ **[+] Shadowdark-Regeln:** Zauberprobe gegen SG 10 + Zauberstufe auf dem Server; Fehlschlag sperrt den Zauber bis zur Rast,
      natürliche 1 zieht aus einer eigenen Tabelle für Missgeschicke; Sterbeuhr bei 0 TP mit Stabilisieren; selbst geschriebene Zauber
      ab Stufe 2. (Foundry Shadowdark, Crawl Helper) `AN` `BO`
+     Umgesetzt: Probe samt Wirkungswurf, Buße für Priester, Glücksmarke auf Probe und Stabilisieren, Uhr läuft am Zugende oder
+     per Knopf, 23 eigene Zauber der Stufen 2–5. Offen: Konzentrationsprobe je Zug, Missgeschicke wirken nur als Text.
 170. **[+] Mörk-Borg-Regeln:** Spieler würfeln Angriff und Verteidigung, Rüstung zieht einen Würfel vom Schaden ab, Omen am Wurf
      einsetzen, Zusammenbruch bei 0 TP, Kräfte je Tag, Rast, Moral der Gegner; nur selbst geschriebene Texte. Nach #167.
      (Foundry und Alchemy, Mörk Borg) `AN` `BO`
@@ -701,8 +703,12 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Umgesetzt: Abschnitt im Reiter Kampf, Leiste über der Karte, Spieler beenden ihren Zug selbst; Minuten, Tabelle, Chance und
      Abstand der Proben je Szene; ruht im Kampf und läuft danach weiter; „Zug zurück“ stellt auch die Uhr zurück. Offen:
      Bewegungsweite je Runde, Zug-Anzeige mit Zeit, automatisch Rast nach mehreren Runden.
-177. **[+] Reise fertigstellen:** Weg mit Zwischenzielen, Tagesmarsch mit Erschöpfung bei Gewaltmarsch, Verbrauch von Vorräten,
+177. ✓ **[+] Reise fertigstellen:** Weg mit Zwischenzielen, Tagesmarsch mit Erschöpfung bei Gewaltmarsch, Verbrauch von Vorräten,
      Verirren per Probe. Nach #172. (offen aus #161) `ZT` `SZ`
+     Umgesetzt: jeder Klick hängt ein Ziel an; Tagesmarsch wahlweise mit Nachtlager oder als Gewaltmarsch (KO-Rettungen, Erschöpfung in
+     D&D 5e), Rationen aus dem Bogen je Reisetag, Probe je 8 Stunden Weg für alle Systeme außer „Frei“ und eigenen Vorlagen (dort
+     blanker W20); Rückgängig nimmt alles zurück. Offen: Folgen des Hungers, Vorräte aus dem Gruppeninventar, Jagen und Sammeln, Tagesmarsch über mehrere
+     Überlandkarten hinweg (zählt je Szene).
 178. **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
      Abenteuer übernehmen. Nach #175. (offen aus #129, #156, Owlbear Prefabs) `KA` `SZ`
 179. **[+] Zauberwolken fertigstellen:** Wolken ziehen um Ecken, Wind (Zauber oder Knopf der SL) löst Nebel auf, Reisen durch eine Fläche

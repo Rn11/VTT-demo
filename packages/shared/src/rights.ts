@@ -100,6 +100,7 @@ export function requiredRight(msg: {
     case 'dice.roll':
     case 'percent.attack':
     case 'spell.cast':
+    case 'spell.check':
       return 'dice';
     default:
       return null;

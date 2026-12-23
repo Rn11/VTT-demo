@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Character, SheetItem } from './types';
 import { abilityModifier, signed } from './sheets';
 import { rollDice, type Rng } from './dice';
+import { CAST_BONUS_KEY } from './sd-magic';
 import { SYSTEM_ENTRIES } from './compendium-systems';
 import { entryToSheetItem, type CompendiumEntry } from './compendium';
 import { localizeEntry } from './compendium-i18n';
@@ -243,6 +244,7 @@ export function buildShadowdark(c: SdChoice, rolls: SdRolls, lang: Lang = 'de'):
   const talentHp = talents.reduce((s, t) => s + (t.hp ?? 0), 0);
   const talentAc = talents.reduce((s, t) => s + (t.ac ?? 0), 0);
   const hp = Math.max(1, rolls.hp + mod('con')) + (anc.hpBonus ?? 0) + talentHp;
+  const castBonus = talents.reduce((s, t) => s + (t.cast ?? 0), 0);
   const lines = talentLines(talents, rolls.talents, lang);
   const bg = backgroundLabel(c, lang);
 
@@ -258,6 +260,7 @@ export function buildShadowdark(c: SdChoice, rolls: SdRolls, lang: Lang = 'de'):
     ac: sdArmorClass(c.cls, mod('dex'), talentAc),
     acAuto: true,
     ...(talentAc ? { acBonus: talentAc } : {}),
+    ...(castBonus ? { [CAST_BONUS_KEY]: castBonus } : {}),
     hpMax: hp,
     hp,
     languages: tr(anc.languages, lang),

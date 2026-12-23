@@ -5,11 +5,9 @@ import { checkFogSize, handleTravel, type TravelMessage } from './travel';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
 import {
-  EXHAUSTION_DEAD,
   effectiveHpMax,
   exhaustedExpression,
   exhaustionHpClamp,
-  exhaustionLevel,
   ABILITY_ROLL_EXPRESSION,
   ASI_ABILITIES,
   ChargenError,
@@ -42,6 +40,7 @@ import {
   applyHpChange,
   applyDefense,
   attackD20,
+  SHADOWDARK_TEMPLATE,
   saveDamage,
   TOKEN_HP_MAX,
   parseDice,
@@ -228,7 +227,7 @@ import { handleCompendium, type CompendiumMessage } from './compendium';
 import { attacker, resolveAttack } from './attack';
 import { tokenDefense } from './damage';
 import { handleKnowledge, keepUnknown, newTokenKnowledge, noteUnknown } from './knowledge';
-import { deathAfterHp, mayCountDeath, rollDeathSave } from './deathsave';
+import { deathAfterHp, exhaustionDeath, mayCountDeath, rollDeathSave } from './deathsave';
 import {
   canRevert,
   changesSince,
@@ -245,12 +244,15 @@ import {
   luckHolder,
   noteReroll,
   ownerSees,
+  type RerollNote,
   spendLuck,
   withoutNewLuck,
 } from './reroll';
 import { changePercent, improveParty, percentRolled, planPercent } from './percent';
 import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { woundAfterHp } from './wounds';
+import { passDyingRound, resettleAid, sdAfterHp, stabilize } from './sdDying';
+import { castSpellCheck, recast, type CastCtx } from './sdMagic';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
 import { handleGadget } from './gadgets';
@@ -1041,23 +1043,15 @@ function runAction(
     update(db, 'characters', charId, { conditions: JSON.stringify(conditions) });
     rooms.broadcastEntity(advId, 'character', character(charId));
   };
-  /** Erschöpfung Stufe 6 erreicht: Charakter stirbt (Zustand „tot“ an Bogen und Figuren). */
-  const exhaustionDeath = (before: Character, after: Character) => {
-    const level = exhaustionLevel(after.values);
-    if (level < EXHAUSTION_DEAD || exhaustionLevel(before.values) >= EXHAUSTION_DEAD) return;
-    if (after.conditions.includes('dead')) return;
-    setSheetCondition(conditionCtxOf(ctx), after.id, 'dead', true);
-    addMessage(ctx, {
-      kind: 'system',
-      text: `${after.name} stirbt an Erschöpfung.`,
-      i18n: { key: 'logExhaustionDeath', params: { name: after.name } },
-      roll: null,
-      hidden: after.ownerPlayerId === null,
-      about: after.id,
-      who: { name: after.id },
-      characterName: null,
-      target: null,
-    });
+  const deleteToken = (doomed: Token) => {
+    // Beschworene Figur: erzeugter Bogen und Kampfeintrag gehen mit.
+    if (doomed.summon) {
+      removeSummon(conditionCtxOf(ctx), doomed);
+      return;
+    }
+    keepUnknown(db, advId, [doomed.id]);
+    db.prepare('DELETE FROM tokens WHERE id = ?').run(doomed.id);
+    rooms.broadcastRemove(advId, 'token', doomed.id);
   };
   const deleteToken = (doomed: Token) => {
     // Beschworene Figur: erzeugter Bogen und Kampfeintrag gehen mit.
@@ -1071,6 +1065,33 @@ function runAction(
   };
   const syncTokensFromSheet = (charId: string, touchedId?: string) =>
     syncSheetTokens({ db, rooms, advId }, charId, touchedId);
+
+  /** Aktion im Kampf prüfen; das Ergebnis bucht sie nach dem Wurf ab. */
+  const planAction = (as: string) => {
+    const next = planSpend({ ...econ, combat: ctx.adv.combat }, as, 'action');
+    return () => next && commitCombat(next);
+  };
+  /** Misslungene Probe mit sofortiger Wirkung für Inspiration bzw. Glücksmarke merken. */
+  const noteFailedCheck = (m: Message, characterId: string, note: RerollNote) => {
+    const roll = m.check?.targets[0]?.roll;
+    const holder = luckHolder({ db, advId }, characterId);
+    if (!roll || attackD20(roll) === null || !holder || !ownerSees(holder, m)) return;
+    const reroll = noteReroll(ctx, advId, m.id, characterId, note);
+    rooms.broadcastMessage(advId, { ...m, reroll });
+  };
+  const castCtx = (): CastCtx => ({
+    db,
+    rooms,
+    advId,
+    viewer: conn.viewer,
+    activeSceneId: adv.activeSceneId,
+    paused: adv.paused,
+    rng: serverRng,
+    post: (m) => addMessage(ctx, m),
+    speaker: (as) => speakerName(ctx, as),
+    planAction,
+    noteFailure: (m, id, cast) => noteFailedCheck(m, id, { cast }),
+  });
 
   const ownsSheet = (id: string) => isGm || character(id).ownerPlayerId === playerId;
   const formCtx = (): FormCtx => ({
@@ -1471,16 +1492,8 @@ function runAction(
     activeSceneId: adv.activeSceneId,
     rng: serverRng,
     post: (m) => addMessage(ctx, m),
-    planAction: (as) => {
-      const next = planSpend({ ...econ, combat: ctx.adv.combat }, as, 'action');
-      return () => next && commitCombat(next);
-    },
-    noteFailure: (m, characterId, door) => {
-      const roll = m.check?.targets[0]?.roll;
-      if (!roll || attackD20(roll) === null || !luckHolder({ db, advId }, characterId)) return;
-      const reroll = noteReroll(ctx, advId, m.id, characterId, { door });
-      rooms.broadcastMessage(advId, { ...m, reroll });
-    },
+    planAction,
+    noteFailure: (m, characterId, door) => noteFailedCheck(m, characterId, { door }),
     springTrap: (sc, region, t) => void springTraps(regionTriggers(ctx, sc), sc, t, [region]),
   });
   switch (msg.type) {
@@ -2051,6 +2064,7 @@ function runAction(
         const before = t.hp === null ? null : t.hp + (formHp.get(t.characterId) ?? 0);
         deathAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         woundAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
+        sdAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         syncTokensFromSheet(t.characterId);
       }
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
@@ -2326,7 +2340,7 @@ function runAction(
       )
         syncTokensFromSheet(msg.id);
       typed.log();
-      exhaustionDeath(c, after);
+      exhaustionDeath(conditionCtxOf(ctx), c, after);
       const own = endFormAtZero(msg.id, msg.values?.['hp'])
         ? sheetNumber(character(msg.id).values['hp'])
         : undefined;
@@ -2339,7 +2353,10 @@ function runAction(
     case 'character.rest': {
       if (msg.kind === 'long' && ownsSheet(msg.id)) revertForm(formCtx(), msg.id);
       const c = restCharacter(usesCtx, msg.id, msg.kind);
-      if (msg.kind === 'long') syncTokensFromSheet(c.id);
+      if (msg.kind === 'long') {
+        sdAfterHp(conditionCtxOf(ctx), c.id, sheetNumber(c.values['hp']), 0);
+        syncTokensFromSheet(c.id);
+      }
       addMessage(ctx, {
         kind: 'system',
         text: `${c.name} ${msg.kind === 'long' ? 'hält eine lange Rast' : 'hält eine kurze Rast'}.`,
@@ -2383,8 +2400,11 @@ function runAction(
       for (const id of ids) {
         // Keine Gestalt hält eine lange Rast durch.
         if (msg.kind === 'long') revertForm(formCtx(), id);
-        restCharacter(usesCtx, id, msg.kind);
-        if (msg.kind === 'long') syncTokensFromSheet(id);
+        const rested = restCharacter(usesCtx, id, msg.kind);
+        if (msg.kind === 'long') {
+          sdAfterHp(conditionCtxOf(ctx), id, sheetNumber(rested.values['hp']), 0);
+          syncTokensFromSheet(id);
+        }
       }
       addMessage(ctx, {
         kind: 'system',
@@ -2852,7 +2872,33 @@ function runAction(
       speakerName(ctx, msg.as);
       const tok = getOne(db, 'tokens', toToken, msg.as, advId);
       const c = character(tok?.characterId ?? msg.as);
+      if (c.templateId === SHADOWDARK_TEMPLATE) {
+        passDyingRound(conditionCtxOf(ctx), c, ctx.adv.combat, serverRng);
+        return;
+      }
       rollDeathSave(conditionCtxOf(ctx), c, serverRng, (id) => syncTokensFromSheet(id));
+      return;
+    }
+    case 'death.stabilize': {
+      speakerName(ctx, msg.as);
+      stabilize(
+        {
+          db,
+          rooms,
+          advId,
+          viewer: conn.viewer,
+          activeSceneId: adv.activeSceneId,
+          rng: serverRng,
+          post: (m) => addMessage(ctx, m),
+          planAction,
+          noteFailure: (m, id, aid) => noteFailedCheck(m, id, { aid }),
+        },
+        msg,
+      );
+      return;
+    }
+    case 'spell.check': {
+      castSpellCheck(castCtx(), msg);
       return;
     }
     case 'check.request': {
@@ -2985,6 +3031,8 @@ function runAction(
             finishSaves(ctx, updated);
           },
           rider: (message, onHit) => applyRider(ctx, message, onHit, serverRng),
+          recast: (id, note, roll) => recast(castCtx(), id, note, roll),
+          aid: (id, total) => resettleAid(conditionCtxOf(ctx), id, total),
         },
         msg,
         serverRng,

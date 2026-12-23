@@ -6,6 +6,7 @@ import { allowsTens, withTens } from './percent';
 import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
 import type { DoorDeed } from './doors';
 import type { SanityApplied, SanityLoss } from './sanity';
+import type { SpellCheck } from './sd-magic';
 import type { Character } from './types';
 
 /**
@@ -54,6 +55,10 @@ export interface CheckResult {
   sanity?: SanityLoss;
   /** Probe an Tür, Truhe oder Falle (doors.ts); beim Suchen heißt Erfolg „etwas gefunden“. */
   deed?: DoorDeed;
+  /** Zauberprobe (Shadowdark): Zauber und Folgen. */
+  spell?: SpellCheck;
+  /** Stabilisieren (Shadowdark): Name der sterbenden Figur. */
+  aid?: string;
   targets: CheckTarget[];
 }
 

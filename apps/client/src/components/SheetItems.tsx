@@ -10,10 +10,13 @@ import {
   equipItem,
   magicActive,
   magicOf,
+  SHADOWDARK_TEMPLATE,
   SLOT_TEMPLATES,
   SCALE_MAX_LENGTH,
   SPELL_LEVEL_MAX,
   canUse,
+  isSdSpell,
+  markSpell,
   germanExpression,
   itemStats,
   percentSystem,
@@ -31,6 +34,7 @@ import { GiveItem, ItemOffers } from './ItemOffers';
 import { SheetWeapon } from './SheetWeapon';
 import { PercentWeapon } from './PercentWeapon';
 import { SheetSpell } from './SheetSpell';
+import { SheetCast } from './SheetCast';
 import { SheetBuff } from './SheetBuff';
 import { SheetLight } from './SheetLight';
 import { SheetArea } from './SheetArea';
@@ -118,6 +122,8 @@ export function SheetItems({ c, kind, editable }: Props) {
     });
   };
   const withSlots = kind === 'ability' && SLOT_TEMPLATES.has(c.templateId);
+  // Shadowdark: Stufe und Konzentration gehören auch zum Zauber, Plätze gibt es nicht.
+  const withTier = kind === 'ability' && c.templateId === SHADOWDARK_TEMPLATE;
   const withArmor = kind === 'item' && ARMOR_TEMPLATES.has(c.templateId);
   const withMagic = kind === 'item' && MAGIC_TEMPLATES.has(c.templateId);
   const percent = percentSystem(c.templateId);
@@ -150,11 +156,11 @@ export function SheetItems({ c, kind, editable }: Props) {
               maxLength={80}
               onCommit={(v) => v.trim() && patch(index, { name: v.trim() })}
             />
-            {withSlots && (
+            {(withSlots || withTier) && (
               <CommitInput
                 className="num"
                 aria-label={`${t('spellLevel')}: ${it.name}`}
-                title={t('spellLevelHint')}
+                title={t(withTier ? 'sdTierHint' : 'spellLevelHint')}
                 placeholder={t('spellLevel')}
                 inputMode="numeric"
                 value={it.level === undefined ? '' : String(it.level)}
@@ -177,13 +183,13 @@ export function SheetItems({ c, kind, editable }: Props) {
                 onCommit={(v) => patch(index, { scale: v.trim() || undefined })}
               />
             )}
-            {withSlots && (
+            {(withSlots || withTier) && (
               <button
                 type="button"
                 className="icon conc-toggle"
                 aria-pressed={!!it.concentration}
                 aria-label={`${t('spellConcentration')}: ${it.name}`}
-                title={t('spellConcentrationHint')}
+                title={t(withTier ? 'sdFocusHint' : 'spellConcentrationHint')}
                 disabled={!editable}
                 onClick={() => patch(index, { concentration: !it.concentration || undefined })}
               >
@@ -335,42 +341,55 @@ export function SheetItems({ c, kind, editable }: Props) {
               onCharges={(max) => patch(index, { uses: max, usesMax: max })}
             />
           )}
-          <SheetSpell
-            c={c}
-            it={it}
-            editable={editable}
-            onChange={(save) => patch(index, { save })}
-            use={sheetUse(c, it)}
-            usable={canUse(c, it)}
-          />
-          <SheetBuff
-            c={c}
-            it={it}
-            editable={editable}
-            use={sheetUse(c, it)}
-            usable={canUse(c, it)}
-          />
-          <SheetLight
-            c={c}
-            it={it}
-            editable={editable}
-            use={sheetUse(c, it)}
-            usable={canUse(c, it)}
-          />
-          <SheetArea
-            c={c}
-            it={it}
-            editable={editable}
-            use={sheetUse(c, it)}
-            usable={canUse(c, it)}
-          />
-          <SheetSummon
-            c={c}
-            it={it}
-            editable={editable}
-            use={sheetUse(c, it)}
-            usable={canUse(c, it)}
-          />
+          {isSdSpell(c, it) ? (
+            <SheetCast
+              c={c}
+              it={it}
+              editable={editable}
+              onRestore={() =>
+                save(latest.current.map((x, j) => (j === index ? markSpell(x, undefined) : x)))
+              }
+            />
+          ) : (
+            <>
+              <SheetSpell
+                c={c}
+                it={it}
+                editable={editable}
+                onChange={(save) => patch(index, { save })}
+                use={sheetUse(c, it)}
+                usable={canUse(c, it)}
+              />
+              <SheetBuff
+                c={c}
+                it={it}
+                editable={editable}
+                use={sheetUse(c, it)}
+                usable={canUse(c, it)}
+              />
+              <SheetLight
+                c={c}
+                it={it}
+                editable={editable}
+                use={sheetUse(c, it)}
+                usable={canUse(c, it)}
+              />
+              <SheetArea
+                c={c}
+                it={it}
+                editable={editable}
+                use={sheetUse(c, it)}
+                usable={canUse(c, it)}
+              />
+              <SheetSummon
+                c={c}
+                it={it}
+                editable={editable}
+                use={sheetUse(c, it)}
+                usable={canUse(c, it)}
+              />
+            </>
+          )}
         </div>
       ))}
       {editable && c.items.length < MAX_ITEMS && (

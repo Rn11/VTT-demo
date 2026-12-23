@@ -3,6 +3,8 @@ import {
   DEATH_SAVES_NEEDED,
   DEATH_SUCCESS_KEY,
   EMPTY_COMBAT,
+  EXHAUSTION_DEAD,
+  EXHAUSTION_MAX,
   effectiveHpMax,
   type Combat,
   type HpLog,
@@ -16,6 +18,7 @@ import { saveCombat } from './combat';
 import { endConcentration } from './concentration';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
+import { sdAfterUndo } from './sdDying';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
 import { chainPatch, diffJson, revertJson, type Patch } from './jsonPatch';
@@ -227,10 +230,27 @@ function revertCount(p: Patch, now: unknown): unknown {
   return Math.max(0, Math.min(DEATH_SAVES_NEEDED, num(now) + num(p.b) - num(p.a)));
 }
 
+/** Erschöpfung: nur die eigenen Stufen zurück, spätere bleiben. */
+function revertExhaustion(p: Patch, now: unknown): unknown {
+  if (p.t !== 'value' || num(now) === num(p.a)) return p.t === 'value' ? p.b : now;
+  return Math.max(0, Math.min(EXHAUSTION_MAX, num(now) + num(p.b) - num(p.a)));
+}
+
 function revertValues(p: Patch, now: unknown): unknown {
   if (p.t !== 'object') return revertJson(p, now);
-  const { hp, hpTemp, [DEATH_FAIL_KEY]: fail, [DEATH_SUCCESS_KEY]: success, ...rest } = p.keys;
-  const values = revertJson({ t: 'object', keys: rest }, now) as Row;
+  const {
+    hp,
+    hpTemp,
+    exhaustion,
+    [DEATH_FAIL_KEY]: fail,
+    [DEATH_SUCCESS_KEY]: success,
+    ...rest
+  } = p.keys;
+  const plain = revertJson({ t: 'object', keys: rest }, now) as Row;
+  // Vor den TP: Ab Stufe 4 ist ihr Maximum halbiert.
+  const values = exhaustion
+    ? { ...plain, exhaustion: revertExhaustion(exhaustion, plain['exhaustion']) }
+    : plain;
   const max = effectiveHpMax(values as Parameters<typeof effectiveHpMax>[0]);
   // Felder, die es vorher nicht gab, verschwinden wieder (JSON lässt undefined weg).
   return {
@@ -386,8 +406,13 @@ function settleDeath(
 ): void {
   for (const [id, before] of hpBefore) {
     const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
-    if (!c || before === null || !tracksDeathSaves(c)) continue;
+    if (!c || before === null) continue;
     const after = num(c.values['hp']);
+    const data = undo.tables.characters[id]?.cols?.['data']?.patch;
+    const hp = data?.t === 'object' ? data.keys['hp'] : undefined;
+    const exact = hp?.t === 'value' && num(hp.b) === after;
+    sdAfterUndo(ctx, c, before, exact);
+    if (!tracksDeathSaves(c)) continue;
     if (before <= 0 && after > 0) {
       reviveAfterUndo(ctx, c);
       continue;
@@ -399,10 +424,8 @@ function settleDeath(
         setSheetCondition(ctx, id, 'dead', false);
       continue;
     }
-    const data = undo.tables.characters[id]?.cols?.['data']?.patch;
-    const hp = data?.t === 'object' ? data.keys['hp'] : undefined;
     // Genau der alte Stand (Heilung zurück): Zähler und Zustände sind schon wie vorher.
-    if (before > 0 && !(hp?.t === 'value' && num(hp.b) === after)) deathAfterHp(ctx, id, before, 0);
+    if (before > 0 && !exact) deathAfterHp(ctx, id, before, 0);
   }
 }
 
@@ -531,19 +554,31 @@ export function revertChanges(
   if (!replaced) dropLostConcentration(ctx, ended);
 }
 
-/** Nur Lichter und Gegenstände: hängt an keinem Zauber und keiner Gestalt. */
+/** Von den Bogenwerten nur die Erschöpfung samt gekappter TP (nicht die einer Gestalt). */
+function exhaustionOnly(col: ColumnPatch, reshaped: boolean): ColumnPatch | null {
+  if (col.patch.t !== 'object') return null;
+  const { exhaustion, hp } = col.patch.keys;
+  if (!exhaustion) return null;
+  const keys = { exhaustion, ...(hp && !reshaped ? { hp } : {}) };
+  return { ...col, patch: { t: 'object', keys } };
+}
+
+/** Nur Lichter, Gegenstände und Erschöpfung: hängt an keinem Zauber und keiner Gestalt. */
 function lightsAndItems({ tables }: HpUndo): HpUndo {
   const only = (rows: Record<string, RowPatch>, names: readonly string[]) =>
     Object.fromEntries(
       Object.entries(rows).flatMap(([id, { cols = {} }]): [string, RowPatch][] => {
-        const kept = Object.entries(cols).filter(([c]) => names.includes(c));
+        const kept = Object.entries(cols).flatMap(([c, p]): [string, ColumnPatch][] => {
+          const part = c === 'data' ? exhaustionOnly(p, 'form' in cols) : p;
+          return names.includes(c) && part ? [[c, part]] : [];
+        });
         return kept.length ? [[id, { cols: Object.fromEntries(kept) }]] : [];
       }),
     );
   return {
     tables: {
       tokens: only(tables.tokens, ['burn', 'light']),
-      characters: only(tables.characters, ['items']),
+      characters: only(tables.characters, ['items', 'data']),
       scenes: {},
     },
     concentration: null,
@@ -561,7 +596,17 @@ export function revertElapsed(ctx: RevertCtx, stored: HpUndo): void {
   const ids = Object.keys(stored.tables.tokens);
   const { stale, replaced } = planRevert(ctx, stored, ids, hpSnapshot(ctx.db, ctx.advId));
   const changes = stale || replaced ? lightsAndItems(stored) : stored;
-  if (hasChanges(changes) && canRevert(ctx, changes, ids)) revertChanges(ctx, changes, ids);
+  if (!hasChanges(changes) || !canRevert(ctx, changes, ids)) return;
+  revertChanges(ctx, changes, ids);
+  for (const [id, { cols }] of Object.entries(changes.tables.characters)) {
+    const data = cols?.['data']?.patch;
+    const tired = data?.t === 'object' ? data.keys['exhaustion'] : undefined;
+    // An dieser Erschöpfung gestorben: lebt wieder.
+    if (tired?.t !== 'value' || num(tired.a) < EXHAUSTION_DEAD) continue;
+    const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
+    if (c?.conditions.includes('dead') && !exhaustionDead(c))
+      setSheetCondition(ctx, id, 'dead', false);
+  }
 }
 
 /** Ziel im Protokoll: Wer die TP der Figur sieht, liest auch die Änderung. */

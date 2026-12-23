@@ -113,7 +113,7 @@ test('Kopfzeile bleibt auf dem Handy flach, Werkzeuge bleiben frei', async ({
   // Reisen: beide Werkzeuge ganz im Feld, die obere Hälfte der Karte bleibt zum Antippen frei.
   await gm.locator('.map-rail').getByRole('button', { name: 'Reisen' }).click();
   const travel = gm.locator('.map-flyout');
-  await expect(travel.getByText('Tempo und Begegnungen')).toBeVisible();
+  await expect(travel.getByText('Tempo, Marsch, Begegnungen')).toBeVisible();
   // Maßstab einmal umstellen, dann verschwindet der Hinweis.
   const scale = travel.getByRole('button', { name: /10 km/ });
   await scale.click();

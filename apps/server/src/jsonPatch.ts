@@ -16,10 +16,12 @@ export type Patch =
 type Obj = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-/** Kennung eines Eintrags: `id`, bei Dauerwirkungen (`buffs`) Zauber und Wirker. */
+/** Kennung eines Eintrags: `id`, im Bogen Art und Name, bei Dauerwirkungen (`buffs`) Zauber und Wirker. */
 function idOf(x: unknown): string | null {
   if (!isObj(x)) return null;
   if (typeof x['id'] === 'string') return x['id'];
+  if (typeof x['name'] === 'string' && typeof x['qty'] === 'number')
+    return `${String(x['kind'])}:${x['name']}`;
   return typeof x['key'] === 'string' ? `${x['key']}:${String(x['caster'] ?? '')}` : null;
 }
 const isItems = (v: unknown): v is unknown[] =>
@@ -95,6 +97,18 @@ function revertCountdown(p: Patch, now: unknown): unknown {
   return now <= a ? now + b - a : now;
 }
 
+/** Anzahl eines Gegenstands: seither Verbrauchtes oder Dazugekommenes bleibt berücksichtigt. */
+function revertAmount(p: Patch, now: unknown): unknown {
+  if (p.t !== 'value') return revertJson(p, now);
+  const { b, a } = p;
+  if (typeof b !== 'number' || typeof a !== 'number' || typeof now !== 'number')
+    return revertJson(p, now);
+  return Math.max(0, now + b - a);
+}
+
+const revertField = (k: string) =>
+  COUNTDOWNS.has(k) ? revertCountdown : k === 'qty' ? revertAmount : revertJson;
+
 /** Änderung aus dem jetzigen Wert herausrechnen. */
 export function revertJson(p: Patch, now: unknown): unknown {
   switch (p.t) {
@@ -106,8 +120,7 @@ export function revertJson(p: Patch, now: unknown): unknown {
       return Object.fromEntries(
         names.flatMap((k) => {
           const cur = Object.hasOwn(now, k) ? now[k] : undefined;
-          const revert = COUNTDOWNS.has(k) ? revertCountdown : revertJson;
-          const v = Object.hasOwn(p.keys, k) ? revert(p.keys[k]!, cur) : cur;
+          const v = Object.hasOwn(p.keys, k) ? revertField(k)(p.keys[k]!, cur) : cur;
           return v === undefined ? [] : [[k, v]];
         }),
       );
