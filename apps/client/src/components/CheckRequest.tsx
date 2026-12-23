@@ -23,6 +23,7 @@ const DEFAULT_FIELD: Record<string, string> = { dnd5e: 'perception' };
 
 /** SL fordert eine Probe von Charakteren an (Feld, SG, verdeckt, Gruppenprobe). */
 export function CheckRequest({ onDone }: { onDone: () => void }) {
+  useGame((s) => s.sheetTemplates); // eigene Vorlagen können sich ändern
   const sheets = useGame(useShallow((s) => checkSheets(s)));
   const templates = [...new Set(sheets.map((c) => c.templateId))];
   const [templateId, setTemplateId] = useState(templates[0] ?? '');
@@ -31,7 +32,9 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
     .map((s) => ({ title: s.title, fields: s.fields.filter((f) => f.roll) }))
     .filter((s) => s.fields.length > 0);
   const firstField = DEFAULT_FIELD[templateId] ?? sections[0]?.fields[0]?.key ?? '';
-  const [field, setField] = useState(firstField);
+  const [chosenField, setField] = useState(firstField);
+  // Feld einer eigenen Vorlage inzwischen gelöscht oder ohne Wurf: erstes nehmen.
+  const field = checkField(templateId, chosenField) ? chosenField : firstField;
   const candidates = sheets.filter((c) => c.templateId === templateId);
   // Standard: alle Spielercharaktere (Begleiter nicht).
   const [picked, setPicked] = useState<string[]>(() =>
@@ -126,8 +129,8 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
           value={field}
           onChange={(e) => setField(e.target.value)}
         >
-          {sections.map((s) => (
-            <optgroup key={s.title} label={sheetText(s.title)}>
+          {sections.map((s, i) => (
+            <optgroup key={`${i}|${s.title}`} label={sheetText(s.title)}>
               {s.fields.map((f) => (
                 <option key={f.key} value={f.key}>
                   {sheetText(f.label)}

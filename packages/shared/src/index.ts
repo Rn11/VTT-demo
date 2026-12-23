@@ -99,6 +99,7 @@ export * from './offers';
 export * from './shops';
 export * from './sessionPlan';
 export * from './safety';
+export * from './sheet-templates';
 export * from './height';
 export * from './carry';
 export * from './floors';

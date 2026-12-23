@@ -69,6 +69,10 @@ import {
   QUESTS_MAX,
   BOUNDARIES_MAX,
   boundarySchema,
+  registerTemplates,
+  SHEET_TEMPLATES_MAX,
+  sheetTemplateSchema,
+  templatesOf,
   remapPlan,
   sessionSchema,
   calendarDataSchema,
@@ -92,6 +96,7 @@ import {
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
+import { importTemplates } from './sheetTemplates';
 import {
   animationFile,
   assetPath,
@@ -164,6 +169,8 @@ const exportSchema = z.object({
     quests: z.array(questSchema).max(QUESTS_MAX).optional(),
     /** Linien und Schleier (ältere Exporte ohne). */
     boundaries: z.array(boundarySchema).max(BOUNDARIES_MAX).optional(),
+    /** Eigene Bogen-Vorlagen (ältere Exporte ohne). */
+    sheetTemplates: z.array(sheetTemplateSchema).max(SHEET_TEMPLATES_MAX).optional(),
     /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
     schedule: sessionSchema.nullish(),
     /** Klangbrett der SL (ältere Exporte ohne). */
@@ -536,6 +543,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       plan: data.adventure.plan,
       quests: data.adventure.quests,
       boundaries: data.adventure.boundaries,
+      sheetTemplates: [...templatesOf(adventureId)],
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
       foeKnowledge: data.adventure.foeKnowledge,
@@ -753,9 +761,10 @@ export function insertAdventure(
     const id = remap(old);
     return id && audioIds.has(id) ? id : null;
   };
+  const { templates, templateOf } = importTemplates(parsed.adventure.sheetTemplates ?? []);
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, boundaries, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, boundaries, sheet_templates, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -767,6 +776,7 @@ export function insertAdventure(
       JSON.stringify((parsed.adventure.shops ?? []).map((s) => ({ ...s, open: false }))),
       JSON.stringify(parsed.adventure.quests ?? []),
       JSON.stringify(parsed.adventure.boundaries ?? []),
+      JSON.stringify(templates),
       JSON.stringify(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
       ),
@@ -997,7 +1007,7 @@ export function insertAdventure(
         fresh(c.id),
         advId,
         c.name,
-        c.templateId,
+        templateOf(c.templateId),
         JSON.stringify(c.values),
         JSON.stringify(c.custom),
         JSON.stringify(c.quickRolls),
@@ -1015,8 +1025,8 @@ export function insertAdventure(
       if (tokenId && characterId)
         db.prepare('UPDATE tokens SET character_id = ? WHERE id = ?').run(characterId, tokenId);
     }
-    importLive(db, advId, parsed, remap);
-    importPrefabs(db, advId, parsed.prefabs, remap);
+    importLive(db, advId, parsed, remap, templateOf);
+    importPrefabs(db, advId, parsed.prefabs, remap, templateOf);
     // Ziele der Schritte haben erst jetzt alle ihre neuen IDs.
     db.prepare('UPDATE adventures SET active_scene_id = ?, plan = ? WHERE id = ?').run(
       remap(parsed.adventure.activeSceneId),
@@ -1024,4 +1034,5 @@ export function insertAdventure(
       advId,
     );
   });
+  registerTemplates(advId, templates);
 }

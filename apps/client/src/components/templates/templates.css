@@ -1,0 +1,63 @@
+.template-fields {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.template-fields > li {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.template-field {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px 8px;
+}
+.template-field label {
+  font-size: 0.85rem;
+}
+.template-head {
+  align-items: flex-end;
+}
+.template-buttons {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.template-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: var(--wood);
+}
+.sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.sheet-bar input {
+  flex: 1;
+  width: 3.5em;
+  min-width: 0;
+  text-align: center;
+}
+.sheet-bar progress {
+  flex-basis: 100%;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--gold);
+}
+@media (max-width: 640px) {
+  .template-fields > li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .template-fields .template-buttons {
+    justify-content: flex-end;
+  }
+}

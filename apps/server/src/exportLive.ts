@@ -103,7 +103,7 @@ export function exportConcentration(
 type Remap = (old: string | null) => string | null;
 
 /** Makro mit neuen IDs; null, wenn seine Quelle nicht mitkam (z. B. Flüstern an einen Spieler). */
-function importMacro(m: Macro, remap: Remap): Macro | null {
+function importMacro(m: Macro, remap: Remap, templateOf: (old: string) => string): Macro | null {
   switch (m.kind) {
     case 'quick':
     case 'check': {
@@ -117,9 +117,10 @@ function importMacro(m: Macro, remap: Remap): Macro | null {
     case 'command':
       return !m.to || m.to === WHISPER_GM ? m : null;
     case 'request': {
-      if (!m.characterIds) return m;
+      const templateId = templateOf(m.templateId);
+      if (!m.characterIds) return { ...m, templateId };
       const characterIds = m.characterIds.flatMap((c) => remap(c) ?? []);
-      return characterIds.length ? { ...m, characterIds } : null;
+      return characterIds.length ? { ...m, templateId, characterIds } : null;
     }
   }
 }
@@ -130,8 +131,14 @@ interface LiveData extends Placed {
 }
 
 /** Trägt alles Laufende ein; Szenen, Figuren, Charaktere und Tabellen liegen schon in der DB. */
-export function importLive(db: Db, advId: string, data: LiveData, remap: Remap): void {
-  const bar = data.macros.map((m) => m && importMacro(m, remap));
+export function importLive(
+  db: Db,
+  advId: string,
+  data: LiveData,
+  remap: Remap,
+  templateOf: (old: string) => string,
+): void {
+  const bar = data.macros.map((m) => m && importMacro(m, remap, templateOf));
   if (bar.some(Boolean))
     db.prepare('INSERT INTO macro_bars (adventure_id, viewer, slots) VALUES (?, ?, ?)').run(
       advId,

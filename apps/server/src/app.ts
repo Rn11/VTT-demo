@@ -32,6 +32,7 @@ import {
   assetUpdateSchema,
   cleanupSchema,
   type StorageTotals,
+  registerTemplates,
 } from '@vtt/shared';
 
 /** Höchstzahl der Einträge, die die Bibliothek auf einmal liefert. */
@@ -104,6 +105,7 @@ import {
 import { pdfAnswer, savePdfPage } from './pdf';
 import { adventureSize, cleanupAssets, storageReport } from './storage';
 import { copyAdventure } from './adventureCopy';
+import { registerStoredTemplates } from './sheetTemplates';
 import { CHARACTER_FILE_MAX_BYTES, characterFile, importCharacter } from './characterFile';
 import { exportAdventure, importAdventure } from './exporter';
 import { createSampleContent, ensurePortrait } from './samples';
@@ -179,6 +181,7 @@ const COOKIE_OPTS = {
 export async function buildApp(config: Config) {
   const db: Db = openDb(config.dataDir);
   const rooms = new Rooms(db);
+  registerStoredTemplates(db);
   const app = Fastify({
     logger: {
       level: config.logLevel,
@@ -418,6 +421,7 @@ export async function buildApp(config: Config) {
     db.prepare('DELETE FROM adventures WHERE id = ?').run(id);
     removeAdventureFiles(config.dataDir, id);
     clearHistory(id);
+    registerTemplates(id, []);
     return { ok: true };
   });
 

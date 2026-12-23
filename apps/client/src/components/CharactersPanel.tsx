@@ -42,7 +42,9 @@ import { CharacterLoad, SheetTransfer } from './SheetTransfer';
 import { ImproveButton, TensSelect, TickBox } from './PercentRoll';
 import { SheetItems } from './SheetItems';
 import { SheetCompanions } from './SheetCompanions';
+import { SheetBar } from './SheetBar';
 import { SheetForm } from './SheetForm';
+import { TemplateDialog } from './templates/TemplateDialog';
 import { SheetPrepare } from './SheetPrepare';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
@@ -210,6 +212,9 @@ export function Sheet({ c }: { c: Character }) {
   const activeSceneId = useGame((s) => s.adventure?.activeSceneId ?? null);
   const isGm = me?.role === 'gm';
   const editable = isGm || (c.ownerPlayerId !== null && c.ownerPlayerId === actorId(me));
+  // Die Vorlage selbst, nicht nur „gibt es“: Änderungen zeichnen auch das eigene Fenster neu.
+  const custom = useGame((s) => s.sheetTemplates.find((x) => x.id === c.templateId));
+  const [editingTemplate, setEditingTemplate] = useState(false);
   const template = getTemplate(c.templateId);
   const [name, setName] = useState(c.name);
   const [tens, setTens] = useState(0);
@@ -307,48 +312,66 @@ export function Sheet({ c }: { c: Character }) {
           />
         )}
         <span className="muted">{sheetText(template.name)}</span>
+        {isGm && custom && (
+          <button type="button" className="secondary" onClick={() => setEditingTemplate(true)}>
+            {t('templateEdit')}
+          </button>
+        )}
         {editable && activeSceneId && !placed && (
           <button type="button" className="secondary" onClick={place}>
             {t('placeOnMap')}
           </button>
         )}
       </div>
+      {editingTemplate && (
+        <TemplateDialog templateId={c.templateId} onClose={() => setEditingTemplate(false)} />
+      )}
       <SheetTransfer c={c} editable={editable} />
       <SheetForm key={c.id} c={c} editable={editable} />
       {!c.form && <LevelUpPanel c={c} editable={editable} />}
       {editable && mayRoll && allowsTens(c.templateId, '') && (
         <TensSelect value={tens} onChange={setTens} />
       )}
-      {template.sections.map((sec) => (
-        <fieldset key={sec.title}>
+      {template.sections.map((sec, i) => (
+        <fieldset key={`${i}|${sec.title}`}>
           <legend>{sheetText(sec.title)}</legend>
           <div
             className={`fields${sec.fields.every((f) => f.type !== 'textarea') ? ' compact' : ''}`}
           >
-            {sec.fields.map((f) => (
-              <Field
-                key={f.key}
-                characterId={c.id}
-                field={f}
-                value={c.values[f.key]}
-                values={c.values}
-                // Marken vergibt nur die SL; ablegen darf der Spieler.
-                editable={editable && (isGm || f.key !== luckOf(c.templateId) || holdsLuck(c))}
-                onSave={(v) => save(f.key, v)}
-                onRoll={roll(f)}
-                {...magicBoost(c, f)}
-                tick={
-                  isImprovable(c.templateId, f.key) ? (
-                    <TickBox
-                      name={sheetText(f.label)}
-                      checked={c.values[tickKey(f.key)] === true}
-                      editable={editable}
-                      onChange={(v) => save(tickKey(f.key), v)}
-                    />
-                  ) : null
-                }
-              />
-            ))}
+            {sec.fields.map((f) =>
+              f.type === 'bar' ? (
+                <SheetBar
+                  key={f.key}
+                  field={f}
+                  values={c.values}
+                  editable={editable}
+                  onSave={save}
+                />
+              ) : (
+                <Field
+                  key={f.key}
+                  characterId={c.id}
+                  field={f}
+                  value={c.values[f.key]}
+                  values={c.values}
+                  // Marken vergibt nur die SL; ablegen darf der Spieler.
+                  editable={editable && (isGm || f.key !== luckOf(c.templateId) || holdsLuck(c))}
+                  onSave={(v) => save(f.key, v)}
+                  onRoll={roll(f)}
+                  {...magicBoost(c, f)}
+                  tick={
+                    isImprovable(c.templateId, f.key) ? (
+                      <TickBox
+                        name={sheetText(f.label)}
+                        checked={c.values[tickKey(f.key)] === true}
+                        editable={editable}
+                        onChange={(v) => save(tickKey(f.key), v)}
+                      />
+                    ) : null
+                  }
+                />
+              ),
+            )}
           </div>
           {editable && mayRoll && sec.fields.some((f) => f.key === OTHER_SKILLS) && (
             <SkillLines c={c} tens={tens} onRolled={() => setTens(0)} />
@@ -505,11 +528,14 @@ function NewCharacter({
   onDone,
   onLoaded,
   onGuided,
+  onTemplates,
 }: {
   onDone: () => void;
   onLoaded: (id: string) => void;
   onGuided: (kind: Guided) => void;
+  onTemplates: () => void;
 }) {
+  const own = useGame((s) => s.sheetTemplates);
   const me = useGame((s) => s.me);
   const players = useGame((s) => s.players);
   const [name, setName] = useState(me?.role === 'player' ? me.name : '');
@@ -541,8 +567,24 @@ function NewCharacter({
               {sheetText(tpl.name)}
             </option>
           ))}
+          {own.length > 0 && (
+            <optgroup label={t('templatesOwn')}>
+              {own.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
+      {me?.role === 'gm' && (
+        <div className="row">
+          <button type="button" className="secondary" onClick={onTemplates}>
+            {t('templatesOwn')} …
+          </button>
+        </div>
+      )}
       {me?.role === 'gm' && (
         <label>
           {t('owner')}
@@ -603,10 +645,12 @@ function NewCharacter({
 
 export function CharactersPanel() {
   const characters = Object.values(useGame((s) => s.characters));
+  // Namen eigener Vorlagen in der Liste: neu zeichnen, wenn sie sich ändern.
+  useGame((s) => s.sheetTemplates);
   const players = useGame((s) => s.players);
   const me = useGame((s) => s.me);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [creating, setCreating] = useState<false | 'simple' | Guided>(false);
+  const [creating, setCreating] = useState<false | 'simple' | 'templates' | Guided>(false);
   // Zauberfläche setzen: Bogen schließen, damit die Karte frei ist.
   const placingArea = useGame((s) => s.areaDraft !== null || s.areaMoveId !== null);
   useEffect(() => {
@@ -705,9 +749,11 @@ export function CharactersPanel() {
               setOpenId(id);
             }}
             onGuided={setCreating}
+            onTemplates={() => setCreating('templates')}
           />
         </Modal>
       )}
+      {creating === 'templates' && <TemplateDialog onClose={() => setCreating('simple')} />}
       {creating === 'guided' && (
         <Modal title={t('chargenTitle')} onClose={() => setCreating(false)}>
           <CharacterWizard onDone={() => setCreating(false)} />
