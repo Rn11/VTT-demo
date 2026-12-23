@@ -5,6 +5,7 @@ import {
   checkOutcome,
   clearedBardic,
   damagedTargets,
+  fieldNumber,
   holdsLuck,
   luckOf,
   rerollD20,
@@ -29,6 +30,7 @@ import { resettleDeath, type DeathNote } from './deathsave';
 import type { AttemptNote } from './attempt';
 import { resettleDoor } from './doors';
 import type { CastNote, recast } from './sdMagic';
+import type { PowerNote, retryPower } from './mbPower';
 import type { HpUndo } from './hpUndo';
 import { shieldOffers, type ReactionCtx } from './reactions';
 import { getOne, parseJson, toCharacter, toMessage, toToken } from './repo';
@@ -58,6 +60,8 @@ export interface RerollNote extends Partial<AttackNote> {
   door?: AttemptNote;
   /** Zauberprobe (Shadowdark). */
   cast?: CastNote;
+  /** Kraft aus einer Schriftrolle (Mörk Borg). */
+  power?: PowerNote;
   /** Stabilisieren (Shadowdark): Bogen des Sterbenden. */
   aid?: string;
   /** Misslungener Todesrettungswurf (D&D 5e). */
@@ -198,14 +202,17 @@ export function withReroll({ reroll: _old, ...m }: Message, reroll: string[]): M
 
 /** Werte eines Spielers ohne den Versuch, sich selbst Marke oder Inspirationswürfel zu geben. */
 export function withoutNewLuck(c: Character, sent: Character['values']): Character['values'] {
-  const own = [luckOf(c.templateId), ...Object.keys(clearedBardic)];
+  const kind = luckOf(c.templateId);
+  // Omen führt der Spieler selbst (Rast würfelt sie neu).
+  const own = [kind === 'omens' ? null : kind, ...Object.keys(clearedBardic)];
   return Object.fromEntries(Object.entries(sent).filter(([k, v]) => !v || !own.includes(k)));
 }
 
 /** Neue Marke im Protokoll melden. */
 export function announceLuck(ctx: ConditionCtx, before: Character, after: Character): void {
   const kind = luckOf(after.templateId);
-  if (!kind || !after.ownerPlayerId || holdsLuck(before) || !holdsLuck(after)) return;
+  if (!kind || kind === 'omens' || !after.ownerPlayerId || holdsLuck(before) || !holdsLuck(after))
+    return;
   const { name } = after;
   const inspired = kind === 'inspiration';
   ctx.post({
@@ -235,6 +242,12 @@ export interface LuckCtx extends ConditionCtx {
   rider: (message: Message, onHit: AttackRider) => void;
   /** Zauberprobe neu bewerten. */
   recast: (characterId: string, note: CastNote, roll: RollResult) => ReturnType<typeof recast>;
+  /** Misslungene Kraft neu bewerten. */
+  retryPower: (
+    characterId: string,
+    note: PowerNote,
+    roll: RollResult,
+  ) => ReturnType<typeof retryPower>;
   /** Stabilisieren neu bewerten. */
   aid: (targetSheetId: string, total: number) => CheckOutcome;
 }
@@ -309,11 +322,17 @@ function changeWith(
   return kind && { use: kind, apply: (roll) => rerollD20(roll, kind, rng) };
 }
 
+/** Bogenwerte nach dem Einsatz: Omen zählen herunter, alles andere ist weg. */
+function paid(c: Character, use: LuckUse): Character['values'] {
+  if (use === 'bardic') return clearedBardic;
+  return { [use]: use === 'omens' ? (fieldNumber(c.values.omens) ?? 1) - 1 : false };
+}
+
 /** Marke abbuchen (Bogen frisch gelesen: Zurückgenommenes kann ihn geändert haben). */
 function payLuck({ db, rooms, advId }: LuckCtx, id: string, use: LuckUse): void {
   const c = getOne(db, 'characters', toCharacter, id, advId);
   if (!c) return;
-  const values = { ...c.values, ...(use === 'bardic' ? clearedBardic : { [use]: false }) };
+  const values = { ...c.values, ...paid(c, use) };
   db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), id);
   rooms.broadcastEntity(advId, 'character', { ...c, values });
 }
@@ -324,7 +343,7 @@ function rerollCheck(
   ctx: LuckCtx,
   msg: Message,
   characterId: string,
-  { door, cast, aid }: RerollNote,
+  { door, cast, aid, power }: RerollNote,
   again: Again,
   done: () => void,
 ): void {
@@ -333,19 +352,27 @@ function rerollCheck(
   const old = check.targets.find((x) => x.characterId === characterId);
   const roll = again(old?.roll);
   const spell = cast && ctx.recast(characterId, cast, roll);
+  const force = power && ctx.retryPower(characterId, power, roll);
   const outcome =
     spell?.outcome ??
+    force?.outcome ??
     (door
       ? resettleDoor(ctx, door, roll.total, check.dc)
       : aid
         ? ctx.aid(aid, roll.total)
         : checkOutcome(roll.total, check.dc, null));
   const targets = check.targets.map((x): CheckTarget => (x === old ? { ...x, roll, outcome } : x));
-  const next = { ...check, targets, ...(spell ? { spell: spell.spell } : {}) };
+  const next = {
+    ...check,
+    targets,
+    ...(spell ? { spell: spell.spell } : {}),
+    ...(force ? { power: force.power } : {}),
+  };
   db.prepare('UPDATE messages SET check_req = ? WHERE id = ?').run(JSON.stringify(next), msg.id);
   done();
   rooms.broadcastMessage(advId, { ...msg, check: next });
   spell?.apply(msg.id);
+  force?.apply();
 }
 
 type Line = Pick<NewMessage, 'text' | 'i18n'>;
@@ -408,7 +435,11 @@ function rerollFocus(
 }
 
 /** Offene (nicht zurückgenommene) Schadenseinträge dieses Wurfs (an der Figur bzw. an allen). */
-function appliedDamage({ db, advId }: LuckCtx, messageId: string, tokenId?: string): string[] {
+export function appliedDamage(
+  { db, advId }: { db: Db; advId: string },
+  messageId: string,
+  tokenId?: string,
+): string[] {
   return (
     db
       .prepare('SELECT * FROM messages WHERE adventure_id = ? AND hp IS NOT NULL')

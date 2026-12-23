@@ -1,16 +1,10 @@
 import { STABILIZE_DC, deathTimer, sdDying, type Character } from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
+import { inCombat } from '../lib/inCombat';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { RollButtons } from './RollButtons';
-
-const inCombat = (s: GameState, sheet: Character): boolean =>
-  s.combat.active &&
-  s.combat.combatants.some(
-    (c) =>
-      c.characterId === sheet.id || (!!c.tokenId && s.tokens[c.tokenId]?.characterId === sheet.id),
-  );
 
 /** Shadowdark: Sterbeuhr der eigenen Figur; außerhalb des Kampfs per Knopf eine Runde weiter. */
 export function DeathClock({ sheet }: { sheet: Character }) {

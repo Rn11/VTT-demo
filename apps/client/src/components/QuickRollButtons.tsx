@@ -15,6 +15,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { rollPercentAttack } from '../lib/percentAttack';
+import { mbAttackHint, rollMbAttack } from '../lib/mbAttack';
 import { castSpellCheck } from '../lib/spellCheck';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { slotLabel } from '../lib/uses';
@@ -49,7 +50,8 @@ interface Props {
 /** Zeigt die Ziel-Zeile (🎯 …) nur, wenn es Angriffe oder Zauber gibt. */
 export function hasTargetedRolls(rolls: readonly QuickRoll[]): boolean {
   return rolls.some(
-    (q, i) => q.percent || quickAttack(rolls, i, ['x']) !== undefined || quickSave(q) !== null,
+    (q, i) =>
+      q.percent || q.mb || quickAttack(rolls, i, ['x']) !== undefined || quickSave(q) !== null,
   );
 }
 
@@ -67,6 +69,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
   const spellIds = useGame(
     useShallow((s) => (rolls.some((q) => quickSave(q)) ? saveTargets(s, speaker) : NONE)),
   );
+  const mbHint = useGame((s) => (speaker ? mbAttackHint(s, speaker) : 'mbAttackPlain'));
   const isSheet = useGame((s) => speaker !== null && speaker in s.characters);
   const spellNames = useGame((s) => targetNames(s, spellIds));
   const percent = useGame((s) => {
@@ -177,10 +180,30 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
               data-testid="quick-cast"
               {...drag}
               disabled={empty}
-              title={q.usable === false ? t('sdLostHint') : t('sdCastHint', { dc: q.spellDc })}
+              title={
+                q.usable === false
+                  ? t(q.power ? 'mbPowerBlocked' : 'sdLostHint')
+                  : t(q.power ? 'mbPowerCast' : 'sdCastHint', { dc: q.spellDc })
+              }
               onClick={() => castSpellCheck(speaker, q.label, { hidden })}
             >
               <Icon name="dice" /> {q.label} 🔮{q.concentration && ' ◎'}
+            </button>
+          );
+        if (q.mb && speaker)
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`small ${targets.length && !empty ? '' : 'secondary'}`}
+              data-testid="quick-roll"
+              {...drag}
+              disabled={empty}
+              title={empty ? emptyHint : t(mbHint)}
+              onClick={() => rollMbAttack(q, speaker, hidden)}
+            >
+              <Icon name="dice" /> {q.label}
+              {targets.length > 0 && ' 🎯'}
             </button>
           );
         if (q.percent && speaker)

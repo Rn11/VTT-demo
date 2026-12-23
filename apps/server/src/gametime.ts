@@ -24,6 +24,7 @@ import { burnDown } from './torches';
 import { elapseForms } from './forms';
 import { elapseBardic } from './bardic';
 import { lapseOffers } from './reroll';
+import { mbElapse } from './mbBroken';
 
 /**
  * Spielzeit auf dem Server (shared/gametime.ts): gespeichert in `adventures.game_time`.
@@ -113,6 +114,7 @@ export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: n
   elapseForms(ctx, next.seconds - before.seconds);
   elapseBardic(ctx, next.seconds - before.seconds);
   lapseOffers(ctx, ['focus', 'death', 'clock']);
+  if (seconds > 0) mbElapse(ctx, next.seconds);
   if (combatRounds === undefined && seconds > 0) elapse(ctx, next.seconds - before.seconds);
   // Erst jetzt: Eine inzwischen erloschene Fackel darf in der neuen Nacht nichts mehr zeigen.
   followDaylight(ctx);
