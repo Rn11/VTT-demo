@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { LAYOUT_CELL, renderLayoutSvg, type MapLayout } from '@vtt/shared/mapgen';
+import {
+  LAYOUT_CELL,
+  doorDepth,
+  doorStyle,
+  renderLayoutSvg,
+  type MapLayout,
+} from '@vtt/shared/mapgen';
+import { DOOR_COLOR, ITEM_ICON } from './palette';
 
 /** Wartezeit nach der letzten Änderung, bis das Kartenbild neu gezeichnet wird (ms). */
 const RENDER_DELAY = 120;
@@ -11,6 +18,8 @@ type Props = {
   zoom: number;
   /** Markiertes Rechteck in Feldern (Raum-/Rechteck-Werkzeug). */
   selection: readonly [number, number, number, number] | null;
+  /** Ausgewählter Inhalt (Index in `layout.items`) oder -1. */
+  item: number;
   onCell: (ev: CellEvent, x: number, y: number, button: number) => void;
 };
 
@@ -38,7 +47,7 @@ function usePreviewUrl(layout: MapLayout): string | null {
 }
 
 /** Zeichenfläche des Map-Builders: Kartenbild, Raster, Türen, Auswahl, Zeiger. */
-export function BuilderCanvas({ layout, zoom, selection, onCell }: Props) {
+export function BuilderCanvas({ layout, zoom, selection, item, onCell }: Props) {
   const url = usePreviewUrl(layout);
   const ref = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<[number, number] | null>(null);
@@ -95,18 +104,44 @@ export function BuilderCanvas({ layout, zoom, selection, onCell }: Props) {
           </pattern>
         </defs>
         <rect width={W} height={H} fill="url(#bld-grid)" />
-        {layout.doors.map((d) => (
-          <rect
-            key={`${d.x},${d.y}`}
-            x={d.d === 'h' ? d.x * S + 6 : (d.x + 0.5) * S - 5}
-            y={d.d === 'h' ? (d.y + 0.5) * S - 5 : d.y * S + 6}
-            width={d.d === 'h' ? S - 12 : 10}
-            height={d.d === 'h' ? 10 : S - 12}
-            rx="2"
-            fill="#a8692c"
-            stroke="#2a1608"
-            strokeWidth="2"
-          />
+        {layout.doors.map((d) => {
+          const at = doorDepth(layout, d);
+          return (
+            <rect
+              key={`${d.x},${d.y}`}
+              x={d.d === 'h' ? d.x * S + 6 : (d.x + at) * S - 5}
+              y={d.d === 'h' ? (d.y + at) * S - 5 : d.y * S + 6}
+              width={d.d === 'h' ? S - 12 : 10}
+              height={d.d === 'h' ? 10 : S - 12}
+              rx="2"
+              fill={DOOR_COLOR[doorStyle(d)]}
+              stroke="#2a1608"
+              strokeWidth="2"
+              strokeDasharray={d.secret ? '6 4' : undefined}
+            />
+          );
+        })}
+        {layout.items?.map((it, i) => (
+          <g key={i} data-testid="builder-marker">
+            <circle
+              cx={(it.x + 0.5) * S}
+              cy={(it.y + 0.5) * S}
+              r={S * 0.42}
+              fill="#0b0907"
+              fillOpacity="0.72"
+              stroke={i === item ? '#ebcf86' : '#c9a24a'}
+              strokeWidth={i === item ? 6 : 2.5}
+            />
+            <text
+              x={(it.x + 0.5) * S}
+              y={(it.y + 0.5) * S}
+              fontSize={S * 0.45}
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              {ITEM_ICON[it.kind]}
+            </text>
+          </g>
         ))}
         {sel && (
           <rect
