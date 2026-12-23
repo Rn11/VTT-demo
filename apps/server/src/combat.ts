@@ -36,6 +36,7 @@ import { newId } from './db';
 import { rollDying } from './wounds';
 import { tickDying } from './sdDying';
 import { mbTurnEnd } from './mbBroken';
+import { endBouts, tickBouts } from './madness';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
@@ -538,6 +539,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
         endConcentration(conditionCtx(ctx), key, 'expired');
       // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
       endCombatSummons(conditionCtx(ctx));
+      endBouts(conditionCtx(ctx));
       for (const castId of endCombatAreas(conditionCtx(ctx)))
         endConcentrationFor(conditionCtx(ctx), castId, 'expired');
       // Abgelaufene Runden zählen als Spielzeit (6 s je Runde).
@@ -607,6 +609,8 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       rollDying(conditionCtx(ctx), combat, rng);
       tickDying(conditionCtx(ctx), combat, rng);
       mbTurnEnd(conditionCtx(ctx), combat, rng);
+      // Verdecktes meldet die SL: Wer den Zug beendet, läse eigene verdeckte Einträge mit.
+      tickBouts({ ...conditionCtx(ctx), post: (m) => ctx.post(m, m.hidden) }, combat);
       const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
       // Beginnt gleich eine Runde, trifft vorher fällige Verstärkung ein; sie handelt erst in ihr.
       const { round } = advanceFrom(combat, afterSaves, fallen).combat;

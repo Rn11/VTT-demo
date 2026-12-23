@@ -733,8 +733,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Umgesetzt: dazu Sterbeuhr und Zauberprobe zum Halten in Shadowdark; Initiative nur vor Kampfbeginn. Barden geben den Würfel
      im Reiter „Gruppe“ (Bonusaktion, 18 m, 10 Minuten), je Wurf gilt Marke oder Würfel. Offen: Wiederholungen am Zugende,
      beides am selben Wurf, Bardenwürfel für NSC-Figuren.
-183. **[+] Wahnsinn und Bindungen:** Call of Cthulhu: Anfall und Nachwirkung mit eigenen Tabellen, Dauer nach Spielzeit; Delta Green:
+183. ✓ **[+] Wahnsinn und Bindungen:** Call of Cthulhu: Anfall und Nachwirkung mit eigenen Tabellen, Dauer nach Spielzeit; Delta Green:
      Verlust auf eine Bindung abwälzen, Störungen, Zeit zwischen den Einsätzen. Nach #167. (Foundry CoC7) `BO`
+     Umgesetzt: Intelligenzprobe, Anfall und Tagesverlust laufen nach dem Stabilitätswurf von selbst, Abwälzen und Störung per Knopf
+     im Protokoll, „Zwischen den Einsätzen“ mit sieben Beschäftigungen. Offen: Realitätsprüfung, Behandlung in Call of Cthulhu,
+     Gewöhnung an Gewalt und Hilflosigkeit, Folgen im Ausdruck des Bogens.
 184. **[+] Absturz und Sattel:** Sturzschaden beim Absteigen in der Luft und beim Ende des Fliegens, Federfall, restliche Bewegung des
      Reittiers beim Spieler, Gepackte ziehen beim Reiten mit. (offen aus #151, #156) `FI`
 185. ✓ **[+] Verweise und Suche runden:** Umbenennen zieht `[[Name]]` nach; Verweise im Chat; Aufgaben, Kartennotizen und Regelhilfe als Ziel

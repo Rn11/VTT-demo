@@ -71,6 +71,8 @@ import { pauseMessages } from './pause';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
+import { madnessMessages } from './madness';
+import { bondMessages } from './bonds';
 import { sdMessages } from './sd-magic';
 import { bardicMessages } from './bardic';
 import { mbMessages } from './mb-attack';
@@ -611,6 +613,10 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...percentMessages,
   ...percentDuelMessages,
 
+  // Wahnsinn (Call of Cthulhu), Bindungen und Zwischenzeit (Delta Green)
+  ...madnessMessages,
+  ...bondMessages,
+
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
     type: z.literal('reaction.cast'),
@@ -803,6 +809,9 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'mb.defend',
   'mb.shield',
   'mb.omen',
+  'bond.project',
+  'disorder.roll',
+  'downtime.spend',
   'death.save',
   'death.stabilize',
   'reaction.cast',

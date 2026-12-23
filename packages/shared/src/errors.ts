@@ -638,6 +638,24 @@ const TEXTS = {
     'Dieser Wurf lässt sich so nicht mehr ändern.',
     'This roll can no longer be changed that way.',
   ],
+  bondGone: [
+    'Dieser Verlust lässt sich nicht mehr auf diese Bindung abwälzen.',
+    'This loss can no longer be projected onto that bond.',
+  ],
+  disorderGone: ['Hier ist keine Störung offen.', 'There is no disorder to roll here.'],
+  downtimeNone: [
+    'Für diesen Charakter ist gerade keine Zwischenzeit offen.',
+    'This character has no downtime right now.',
+  ],
+  downtimeAgents: [
+    'Kein Spielercharakter nutzt einen Bogen für Delta Green.',
+    'No player character uses a Delta Green sheet.',
+  ],
+  downtimeChoice: ['Bitte erst alles auswählen.', 'Please choose everything first.'],
+  madnessCoc: [
+    'Das geht nur mit einem Bogen für Call of Cthulhu.',
+    'This needs a Call of Cthulhu sheet.',
+  ],
   improveNone: [
     'Kein Spielercharakter hat etwas zu steigern.',
     'No player character has anything to improve.',

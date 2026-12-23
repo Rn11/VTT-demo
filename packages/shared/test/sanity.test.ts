@@ -44,9 +44,13 @@ describe('Stabilitätswürfe', () => {
   it('Delta Green: Bruchpunkt, neuer Bruchpunkt = STA − WIL', () => {
     const c = { templateId: 'deltagreen', values: { san: 50, bp: 40, pow: 12 } };
     const { values, result } = applySanity(c, { success: '0', fail: '10' }, 90, 50, ones);
-    expect(result).toMatchObject({ sanAfter: 40, notes: ['breakingPoint'], breakingPoint: 28 });
+    expect(result).toMatchObject({
+      sanAfter: 40,
+      notes: ['acute', 'breakingPoint'],
+      breakingPoint: 28,
+    });
     expect(values).toMatchObject({ san: 40, bp: 28 });
-    const ok = applySanity(c, { success: '0', fail: '5' }, 90, 50, ones);
+    const ok = applySanity(c, { success: '0', fail: '4' }, 90, 50, ones);
     expect(ok.result.notes).toEqual([]);
     expect(ok.values['bp']).toBe(40);
   });

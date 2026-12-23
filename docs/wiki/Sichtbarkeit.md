@@ -113,6 +113,9 @@ Wichtige Folgen:
 - Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
   (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
   Auch Steigerungshaken und Angebote (Forcieren, Glück) bleiben dabei aus, sonst verrieten sie das Ergebnis.
+- Wahnsinn: Folgen einer verdeckten Probe und alles zu NSC-Bögen meldet das Protokoll nur der SL. Der Bogen eines
+  Spielercharakters zeigt Zustand und bleibende Folgen trotzdem (wie die neue STA), denn der Spieler muss sie spielen.
+  Namen von Bindungen stehen nie im Protokoll.
 
 Bekannte Grenze (steht auch in der README): Das Kartenbild selbst wird vom Nebel nur überdeckt, nicht serverseitig
 beschnitten. Spieler können das Bild der aktiven Szene laden.

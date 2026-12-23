@@ -54,6 +54,8 @@ import { SdWizard } from './chargen/SdWizard';
 import { CocWizard } from './chargen/CocWizard';
 import { DgWizard } from './chargen/DgWizard';
 import { OTHER_SKILLS, SkillLines } from './SkillLines';
+import { SheetMind } from './SheetMind';
+import { DowntimeButton } from './Downtime';
 import { QuickRange } from './QuickRange';
 import { SheetRider } from './SheetRider';
 import { DamageTypeSelect } from './DamageType';
@@ -385,6 +387,7 @@ export function Sheet({ c }: { c: Character }) {
       ))}
       <MbStatus c={c} />
       <SheetConditions c={c} editable={editable} />
+      <SheetMind c={c} editable={editable} isGm={isGm} />
       <SheetResources c={c} editable={editable} />
       {!c.form && <SheetPrepare c={c} editable={editable} isGm={isGm} />}
       <SheetItems c={c} kind="item" editable={editable} />
@@ -702,6 +705,10 @@ export function CharactersPanel() {
             {isGm &&
               characters.some((c) => c.ownerPlayerId !== null && hasImprovement(c.templateId)) && (
                 <ImproveButton />
+              )}
+            {isGm &&
+              characters.some((c) => c.ownerPlayerId !== null && c.templateId === 'deltagreen') && (
+                <DowntimeButton />
               )}
             {!watching(me) && (
               <button type="button" onClick={() => setCreating('simple')}>

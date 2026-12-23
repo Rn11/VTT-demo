@@ -257,6 +257,8 @@ import {
 import { changePercent, improveParty, percentRolled, planPercent } from './percent';
 import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { woundAfterHp } from './wounds';
+import { afterSanityLoss, handleMadness } from './madness';
+import { handleBond } from './bonds';
 import { passDyingRound, resettleAid, sdAfterHp, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
 import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
@@ -1101,6 +1103,7 @@ function runAction(
     const next = planSpend({ ...econ, combat: ctx.adv.combat }, as, 'action');
     return () => next && commitCombat(next);
   };
+  const postSecretAsGm = (m: NewMessage) => void addMessage(ctx, m, m.hidden);
   /** Misslungene Probe mit sofortiger Wirkung für Inspiration bzw. Glücksmarke merken. */
   const noteFailedCheck = (m: Message, characterId: string, note: RerollNote) => {
     offerReroll({ db, rooms, advId }, m, characterId, m.check?.targets[0]?.roll, note);
@@ -3008,8 +3011,24 @@ function runAction(
         luck,
       );
       rooms.broadcastMessage(adv.id, reroll.length ? { ...message, reroll } : message);
+      // Verdecktes meldet die Spielleitung: Eigene verdeckte Einträge läse der Werfende mit.
+      const mind = { ...conditionCtxOf(ctx), post: postSecretAsGm };
+      const blind = !!message.check?.blind;
+      for (const { characterId, sanity } of rolled)
+        if (sanity) afterSanityLoss(mind, characterId, sanity, blind, ctx.adv.combat, serverRng);
       return;
     }
+    case 'madness.set':
+    case 'madness.bout':
+      handleMadness(conditionCtxOf(ctx), msg, ctx.adv.combat, serverRng);
+      return;
+    case 'bond.project':
+    case 'disorder.roll':
+    case 'downtime.open':
+    case 'downtime.close':
+    case 'downtime.spend':
+      handleBond({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg, serverRng);
+      return;
     case 'save.roll': {
       const rng = (sides: number) => randomInt(1, sides + 1);
       const saveCtx = () => ({
