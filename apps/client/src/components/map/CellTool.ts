@@ -13,7 +13,7 @@ import {
 } from '@vtt/shared';
 import { send } from '../../lib/socket';
 import type { MapTool } from '../../lib/store';
-import { TERRAIN_COLORS, useTravelTool } from '../../lib/travel';
+import { TERRAIN_COLORS, pickStop, useTravelTool } from '../../lib/travel';
 
 const REVEAL_COLOR = '#ebcf86';
 const HIDE_COLOR = '#9b2c2c';
@@ -63,7 +63,7 @@ export class CellTool {
     const scene = this.scene();
     if (!scene) return true;
     if (!paints) {
-      useTravelTool.getState().set({ target: { sceneId: scene.id, x: p.x, y: p.y } });
+      pickStop(scene, p);
       return true;
     }
     const cell = cellAt(p, cellSpec(scene));

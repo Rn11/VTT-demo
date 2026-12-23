@@ -53,6 +53,25 @@ export const SIGHT_MAX = 3;
 /** Vorschlag, wenn die Szene noch in Metern misst: Kilometer je Feld. */
 export const TRAVEL_CELL_KM = 10;
 
+/** Höchstzahl Ziele einer Reise (Zwischenziele samt Ende). */
+export const TRAVEL_MAX_STOPS = 20;
+/** Höchster SG beim Orientieren. */
+export const LOST_MAX_DC = 30;
+
+/**
+ * Tagesmarsch: `off` = Zeit läuft durch, `camp` = Nachtlager nach 8 Stunden,
+ * `forced` = Gewaltmarsch, jede weitere Stunde verlangt einen Rettungswurf (march.ts).
+ */
+export const MARCHES = ['off', 'camp', 'forced'] as const;
+export type March = (typeof MARCHES)[number];
+
+/** Letzte Reise einer Figur: Ende (Spielzeit), Marsch seit der letzten Rast, letzter Tag mit Essen. */
+export interface MarchLog {
+  at: number;
+  marched: number;
+  fed: number;
+}
+
 export interface Travel {
   pace: Pace;
   /** Gelände aller Felder ohne eigenen Eintrag. */
@@ -65,6 +84,13 @@ export interface Travel {
   chance: number;
   /** So viele Felder um den Weg deckt die Reise auf. */
   sight: number;
+  march: March;
+  /** Reisende essen je Tag eine Ration aus ihrem Bogen. */
+  supplies: boolean;
+  /** SG gegen Verirren in schwierigem Gelände; 0 = niemand verirrt sich. */
+  lostDc: number;
+  /** Je Figur, nur für die laufende Reise (geht beim Export nicht mit). */
+  log?: Record<string, MarchLog>;
 }
 
 export const DEFAULT_TRAVEL: Travel = {
@@ -74,12 +100,16 @@ export const DEFAULT_TRAVEL: Travel = {
   tables: {},
   chance: 15,
   sight: 1,
+  march: 'off',
+  supplies: false,
+  lostDc: 0,
 };
 
 const terrain = z.enum(TERRAINS);
 const id = z.string().min(1).max(64);
 const chance = z.number().int().min(0).max(100);
 const sight = z.number().int().min(0).max(SIGHT_MAX);
+const lostDc = z.number().int().min(0).max(LOST_MAX_DC);
 /** Felder als Paare [a0, b0, a1, b1, …]. */
 export const cellPairs = z
   .array(z.number().int().min(-CELL_MAX).max(CELL_MAX))
@@ -100,9 +130,14 @@ export const travelSchema = z.object({
   tables: z.partialRecord(terrain, id),
   chance,
   sight,
+  // Ältere Exporte kennen Tagesmarsch, Vorräte und Verirren nicht.
+  march: z.enum(MARCHES).default(DEFAULT_TRAVEL.march),
+  supplies: z.boolean().default(DEFAULT_TRAVEL.supplies),
+  lostDc: lostDc.default(DEFAULT_TRAVEL.lostDc),
 });
 
 const mapCoord = z.number().min(-100_000).max(100_000);
+const mapPoint = z.object({ x: mapCoord, y: mapCoord });
 
 export const travelMessages = [
   /** Reise-Einstellungen der Szene (SL); `tables`: null entfernt die Tabelle des Geländes. */
@@ -113,6 +148,9 @@ export const travelMessages = [
     base: terrain.optional(),
     chance: chance.optional(),
     sight: sight.optional(),
+    march: z.enum(MARCHES).optional(),
+    supplies: z.boolean().optional(),
+    lostDc: lostDc.optional(),
     table: z.object({ terrain, tableId: id.nullable() }).optional(),
   }),
   /** Gelände auf Felder malen (SL); null = wieder das übliche Gelände der Karte. */
@@ -122,16 +160,20 @@ export const travelMessages = [
     terrain: terrain.nullable(),
     at: cellPairs,
   }),
-  /** Figuren reisen lassen (SL); die erste geht ins Zielfeld, die übrigen halten Abstand. */
+  /** Figuren reisen lassen (SL) über alle Ziele; die erste geht ins letzte Feld, die übrigen halten Abstand. */
   z.object({
     type: z.literal('travel.go'),
     sceneId: id,
     ids: z.array(id).min(1).max(50),
-    to: z.object({ x: mapCoord, y: mapCoord }),
+    stops: z.array(mapPoint).min(1).max(TRAVEL_MAX_STOPS),
   }),
 ] as const;
 
-export const travelOf = (scene: Pick<Scene, 'travel'>): Travel => scene.travel ?? DEFAULT_TRAVEL;
+/** Einstellungen der Szene; ältere Stände bekommen fehlende Felder dazu. */
+export const travelOf = (scene: Pick<Scene, 'travel'>): Travel => ({
+  ...DEFAULT_TRAVEL,
+  ...scene.travel,
+});
 
 export const terrainAt = (t: Travel, c: Cell): Terrain => t.cells[cellKey(c)] ?? t.base;
 
@@ -182,19 +224,26 @@ export interface TravelLeg {
 
 type TravelScene = CellGrid & Pick<Scene, 'gridDistance' | 'gridUnit' | 'travel'>;
 
-/** Gerader Weg über die Felder: Gelände und Dauer jedes betretenen Feldes. */
+/** Ein Feld betreten: Gelände und Dauer. */
+export function legInto(scene: TravelScene, cell: Cell): TravelLeg {
+  const travel = travelOf(scene);
+  const terrain = terrainAt(travel, cell);
+  const hours = kmPerCell(scene) / PACE_KMH[travel.pace];
+  return { cell, terrain, seconds: hours * terrainFactor(terrain) * HOUR };
+}
+
+/** Weg über alle Ziele, dazwischen gerade: jedes betretene Feld mit Gelände und Dauer. */
 export function planTravel(
   scene: TravelScene,
   from: { x: number; y: number },
-  to: { x: number; y: number },
+  stops: readonly { x: number; y: number }[],
 ): TravelLeg[] {
   const spec = cellSpec(scene);
-  const travel = travelOf(scene);
-  const hours = kmPerCell(scene) / PACE_KMH[travel.pace];
-  return cellLine(cellAt(from, spec), cellAt(to, spec), spec).map((cell) => {
-    const terrain = terrainAt(travel, cell);
-    return { cell, terrain, seconds: hours * terrainFactor(terrain) * HOUR };
-  });
+  const points = [from, ...stops].map((p) => cellAt(p, spec));
+  return points
+    .slice(1)
+    .flatMap((to, i) => cellLine(points[i]!, to, spec))
+    .map((cell) => legInto(scene, cell));
 }
 
 /** Dauer auf ganze Minuten, mindestens eine. */

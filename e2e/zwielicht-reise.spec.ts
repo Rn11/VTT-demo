@@ -133,6 +133,33 @@ test('Reisen: Gelände malen, Ziel wählen, Begegnung hält unterwegs an', async
   await expect.poll(cellOfToken).toBe('6,4');
   if (process.env.SHOT) await gm.screenshot({ path: `${process.env.SHOT}-2.png` });
 
+  // Zwischenziel und Tagesmarsch: über 8,4 zurück nach 5,4, 16 Std. mit einem Nachtlager.
+  await box.getByLabel('Begegnung je Feld (%)').fill('0');
+  await box.getByLabel('Begegnung je Feld (%)').blur();
+  await box.getByLabel('Tagesmarsch').selectOption({ label: 'Nachtlager' });
+  await box.getByLabel('Vorräte verbrauchen').check();
+  await expect
+    .poll(async () => (await scene()).travel)
+    .toMatchObject({
+      chance: 0,
+      march: 'camp',
+      supplies: true,
+    });
+  await click(at(8));
+  await click(at(4));
+  await expect(box.getByTestId('travel-plan')).toContainText('6 Feld(er)');
+  await box.getByRole('button', { name: 'Letztes Ziel entfernen (2)' }).click();
+  await expect(box.getByTestId('travel-plan')).toContainText('2 Feld(er)');
+  await click(at(5));
+  await expect(box.getByTestId('travel-plan')).toContainText(
+    '1 Nachtlager · mit Rast 32 Std. 0 Min.',
+  );
+  if (process.env.SHOT) await gm.screenshot({ path: `${process.env.SHOT}-3.png` });
+  const noon = await clock();
+  await box.getByRole('button', { name: 'Losziehen' }).click();
+  await expect.poll(cellOfToken).toBe('5,4');
+  await expect.poll(async () => (await clock()) - noon).toBe(32 * HOUR);
+
   // Einzelnes Feld wieder zudecken.
   await gm.getByRole('button', { name: 'Nebel-Werkzeuge' }).click();
   await gm.getByRole('button', { name: 'Zudecken: einzelne Felder' }).click();
