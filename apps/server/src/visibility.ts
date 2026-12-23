@@ -17,6 +17,7 @@ import type {
   Scene,
   Snapshot,
   Token,
+  AttackDuel,
 } from '@vtt/shared';
 import {
   EMPTY_MOOD,
@@ -432,6 +433,29 @@ function hideForeign(viewer: PlayerViewer, m: Message): Message {
   return { ...m, text: '', language: { name, unknown: true } };
 }
 
+/** Prozentangriff für Spieler: Werte von SL-Figuren fehlen, ein verdecktes Ziel bleibt ganz geheim. */
+function visibleDuel(stored: AttackDuel, hideTarget: boolean): AttackDuel {
+  const { pending: _p, owner: _o, defender, defense, reasons, need, ...duel } = stored;
+  // Treffer, Gegenschlag und Entfernung verrieten das verdeckte Ziel.
+  if (hideTarget) {
+    const { system, level, gmAttacker } = duel;
+    return {
+      system,
+      melee: false,
+      ...(level !== undefined ? { level } : {}),
+      ...(gmAttacker ? { gmAttacker } : {}),
+    };
+  }
+  const shown = defense && duel.gmDefender ? { ...defense, roll: null, target: null } : defense;
+  return {
+    ...duel,
+    ...(need ? { need } : {}),
+    ...(reasons ? { reasons } : {}),
+    ...(shown ? { defense: shown } : {}),
+    ...(defender && !duel.gmDefender ? { defender } : {}),
+  };
+}
+
 /** Nachricht für Spieler, noch mit den echten Namen. */
 function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   // Wer mitliest, verrät, wohin die SL andere geschickt hat: Feld bleibt beim SL.
@@ -448,14 +472,16 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   // Eigene Würfe: Ziele, die nur der Werfer sieht (z. B. per Dunkelsicht), bleiben bei ihm.
   const mine = m.authorId === viewer.playerId;
   if (m.attack) {
+    // Wer angegriffen wird, muss sich auch im Dunkeln wehren können.
+    const attacked = !!viewer.playerId && m.attack.duel?.owner === viewer.playerId;
     const targets = m.attack.targets
-      .filter((x) => mine || !x.secret)
-      .map(({ defense: _d, ...x }) => ({ ...x, ac: null }));
+      .filter((x, i) => mine || !x.secret || (attacked && i === 0))
+      .map(({ defense: _d, armor: _a, ...x }) => ({ ...x, ac: null }));
     // Schaden nur zeigen, wenn ein sichtbares Ziel getroffen wurde (verrät sonst verdeckte Treffer).
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
     const adv = m.attack.advantage;
-    const hideTarget = !mine && m.attack.targets.some((x) => x.secret);
+    const hideTarget = !mine && !attacked && m.attack.targets.some((x) => x.secret);
     const shown =
       adv && hideTarget
         ? adv.sources.filter((x) =>
@@ -471,9 +497,11 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     // Krit nur nach sichtbaren Zielen (Auto-Krit gegen ein verdecktes, gelähmtes Ziel bleibt geheim).
     const crit = hideTarget ? targets.some((x) => x.outcome === 'crit') : m.attack.crit;
     // Nah-/Fernkampf verrät den Abstand zu einem verdeckten Ziel.
-    const { advantage: _hidden, kind, ...attack } = m.attack;
+    const { advantage: _hidden, kind, duel, ...attack } = m.attack;
     return {
       ...m,
+      // Fertigkeitswerte der SL bleiben geheim, das Ergebnis steht am Vergleich.
+      ...(duel?.gmAttacker ? { target: null } : {}),
       attack: {
         ...attack,
         targets,
@@ -481,6 +509,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
         crit,
         ...(advantage ? { advantage } : {}),
         ...(kind && !hideTarget ? { kind } : {}),
+        ...(duel ? { duel: visibleDuel(duel, hideTarget) } : {}),
       },
     };
   }

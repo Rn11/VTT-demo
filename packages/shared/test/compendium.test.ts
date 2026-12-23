@@ -66,7 +66,11 @@ describe('SRD-Kompendium', () => {
       expect(keys.has('gear'), e.id).toBe(true);
     }
     const ghoul = creatureQuickRolls('coc7', srdEntry('coc-m-ghoul')!.creature!);
-    expect(ghoul[0]).toEqual({ label: 'Klauen (40 %)', expression: 'd100' });
+    expect(ghoul[0]).toEqual({
+      label: 'Klauen (40 %)',
+      expression: 'd100',
+      percent: { value: 40, melee: true },
+    });
     const rat = creatureQuickRolls('shadowdark', srdEntry('sd-m-giant-rat')!.creature!);
     expect(rat[0]).toEqual({ label: 'Biss (+1)', expression: 'd20+1' });
   });

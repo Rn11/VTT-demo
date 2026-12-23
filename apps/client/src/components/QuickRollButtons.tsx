@@ -4,6 +4,7 @@ import {
   macroLabel,
   actionArea,
   freeSlots,
+  percentSystem,
   saveEffectOf,
   type ActionCost,
   type Character,
@@ -13,6 +14,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
+import { rollPercentAttack } from '../lib/percentAttack';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { slotLabel } from '../lib/uses';
 import { macroDragProps } from '../lib/macroDrag';
@@ -20,6 +22,7 @@ import { t } from '../i18n';
 import { Icon } from './Icon';
 import { withRider } from './SheetRider';
 import { CoverSelect } from './CoverSelect';
+import { PercentSituation } from './PercentSituation';
 
 export type QuickAttack = ReturnType<typeof quickAttack>;
 
@@ -44,7 +47,9 @@ interface Props {
 
 /** Zeigt die Ziel-Zeile (🎯 …) nur, wenn es Angriffe oder Zauber gibt. */
 export function hasTargetedRolls(rolls: readonly QuickRoll[]): boolean {
-  return rolls.some((q, i) => quickAttack(rolls, i, ['x']) !== undefined || quickSave(q) !== null);
+  return rolls.some(
+    (q, i) => q.percent || quickAttack(rolls, i, ['x']) !== undefined || quickSave(q) !== null,
+  );
 }
 
 /**
@@ -63,6 +68,10 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
   );
   const isSheet = useGame((s) => speaker !== null && speaker in s.characters);
   const spellNames = useGame((s) => targetNames(s, spellIds));
+  const percent = useGame((s) => {
+    const sheet = speaker ? s.characters[speaker] : undefined;
+    return sheet ? percentSystem(sheet.templateId) : null;
+  });
 
   return (
     <>
@@ -158,6 +167,26 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
               {select}
             </Fragment>
           );
+        if (q.percent && speaker)
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`small ${targets.length && !empty ? '' : 'secondary'}`}
+              data-testid="quick-roll"
+              {...drag}
+              disabled={empty}
+              title={
+                empty
+                  ? emptyHint
+                  : t(targets.length ? 'percentAttackHint' : 'percentAttackPlain', { names })
+              }
+              onClick={() => rollPercentAttack(q, speaker, hidden)}
+            >
+              <Icon name="dice" /> {q.label}
+              {targets.length > 0 && ' 🎯'}
+            </button>
+          );
         const attack = upcastAttack(quickAttack(rolls, i, targets, cover), rolls[i + 1], slot, q);
         return (
           <Fragment key={key}>
@@ -186,6 +215,9 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
       })}
       {targets.length > 0 && rolls.some((_, i) => quickAttack(rolls, i, targets)) && (
         <CoverSelect />
+      )}
+      {percent && targets.length > 0 && rolls.some((q) => q.percent) && (
+        <PercentSituation system={percent} />
       )}
     </>
   );

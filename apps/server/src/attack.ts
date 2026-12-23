@@ -278,7 +278,7 @@ export function playerSide(ctx: DbCtx, t: Token): boolean {
 }
 
 /** Wer nicht handeln kann, bedroht niemanden. */
-const HELPLESS: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
+export const HELPLESS: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
 
 /** Steht ein handlungsfähiger, sichtbarer Feind direkt neben einer Figur des Angreifers? */
 function enemyClose(
@@ -301,13 +301,13 @@ function enemyClose(
 }
 
 /** Kürzester Abstand (Meter) einer Figur des Angreifers zum Ziel. */
-function distance(scene: Scene, from: readonly Token[], target: Token): number {
+export function distance(scene: Scene, from: readonly Token[], target: Token): number {
   const cells = Math.min(...from.map((a) => cellsBetween(a, target, scene.gridSize)));
   return Math.round(cells * metersPerCell(scene) * 10) / 10;
 }
 
 /** Deckung je Ziel: manuell gewählt oder aus Wänden (günstigste Figur des Angreifers). */
-function targetCovers(
+export function targetCovers(
   scene: Scene | null,
   from: readonly Token[],
   targets: readonly Token[],

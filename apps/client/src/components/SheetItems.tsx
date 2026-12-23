@@ -16,6 +16,8 @@ import {
   canUse,
   germanExpression,
   itemStats,
+  percentSystem,
+  percentWeaponAttack,
   sameStats,
   spellRoll,
   weaponAttack,
@@ -27,6 +29,7 @@ import { t } from '../i18n';
 import { Icon } from './Icon';
 import { GiveItem, ItemOffers } from './ItemOffers';
 import { SheetWeapon } from './SheetWeapon';
+import { PercentWeapon } from './PercentWeapon';
 import { SheetSpell } from './SheetSpell';
 import { SheetBuff } from './SheetBuff';
 import { SheetLight } from './SheetLight';
@@ -135,7 +138,7 @@ export function SheetItems({ c, kind, editable }: Props) {
     );
   /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
   const roll = (it: SheetItem) => {
-    const w = weaponAttack(c, it);
+    const w = weaponAttack(c, it) ?? percentWeaponAttack(c, it);
     const use = w ? undefined : sheetUse(c, it);
     send({
       type: 'dice.roll',
@@ -149,6 +152,7 @@ export function SheetItems({ c, kind, editable }: Props) {
   const withSlots = kind === 'ability' && SLOT_TEMPLATES.has(c.templateId);
   const withArmor = kind === 'item' && ARMOR_TEMPLATES.has(c.templateId);
   const withMagic = kind === 'item' && MAGIC_TEMPLATES.has(c.templateId);
+  const percent = percentSystem(c.templateId);
   const attuned = attunedCount(c.items);
   const attuneFull = attuned >= ATTUNE_MAX;
 
@@ -352,7 +356,7 @@ export function SheetItems({ c, kind, editable }: Props) {
                 className="die-btn small"
                 title={`${t('rollField')}: ${it.name} (${germanExpression(it.roll)})`}
                 aria-label={`${t('rollField')}: ${it.name}`}
-                disabled={!weaponAttack(c, it) && !canUse(c, it)}
+                disabled={!weaponAttack(c, it) && !percentWeaponAttack(c, it) && !canUse(c, it)}
                 onClick={() => roll(it)}
               >
                 <Icon name="dice" />
@@ -398,6 +402,15 @@ export function SheetItems({ c, kind, editable }: Props) {
             editable={editable}
             onChange={(weapon) => patch(index, { weapon })}
           />
+          {percent && kind === 'item' && (
+            <PercentWeapon
+              c={c}
+              it={it}
+              system={percent}
+              editable={editable}
+              onChange={(value) => patch(index, { percent: value })}
+            />
+          )}
           {weaponAttack(c, it) && (
             <SheetRider
               rider={it.onHit}

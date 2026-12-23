@@ -6,6 +6,7 @@ import {
   builtinEntry,
   creatureQuickRolls,
   creatureSheetValues,
+  percentSystem,
   localizeEntry,
   addEntryToItems,
   SHEET_ITEMS_MAX,
@@ -75,6 +76,10 @@ function numberedName(db: Db, advId: string, base: string): string {
   for (let n = 2; ; n++) if (!names.has(`${base} ${n}`)) return `${base} ${n}`;
 }
 
+/** Prozentsysteme: Die TP der Kreatur sind auch ihr Maximum (für schwere Wunden). */
+const withHpMax = (system: string, values: Record<string, string | number>) =>
+  percentSystem(system) && values['hp'] !== undefined ? { hpMax: values['hp'], ...values } : values;
+
 /** Bogen (Vorlage, Werte, Schnellwürfe, Größe) für ein Monster oder eine Kreatur. */
 function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en') {
   if (e.monster)
@@ -87,7 +92,7 @@ function spawnSheet(e: CompendiumEntry, lang: 'de' | 'en') {
   if (e.creature)
     return {
       template: e.system,
-      values: creatureSheetValues(e.creature),
+      values: withHpMax(e.system, creatureSheetValues(e.creature)),
       rolls: creatureQuickRolls(e.system, e.creature),
       size: e.creature.size,
     };

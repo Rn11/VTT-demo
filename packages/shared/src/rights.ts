@@ -98,6 +98,7 @@ export function requiredRight(msg: {
     case 'journal.delete':
       return 'journal';
     case 'dice.roll':
+    case 'percent.attack':
     case 'spell.cast':
       return 'dice';
     default:
