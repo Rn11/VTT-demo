@@ -61,7 +61,9 @@ function percentProblem(target: Sheet, kind: AidKind): AidProblem | null {
   const coc = target.templateId === 'coc7';
   if (kind !== 'firstAid' && kind !== 'medicine') return 'aidNone';
   if (coc && target.values[DYING] === true) return kind === 'firstAid' ? null : 'aidFirst';
-  if (hp === null || max === null || hp >= max || (!coc && hp <= 0)) return 'aidNone';
+  if (hp === null || max === null || hp >= max) return 'aidNone';
+  // Delta Green: Bei 0 TP rettet höchstens Erste Hilfe, und nur, wenn die SL „tot“ abnimmt.
+  if (!coc && hp <= 0 && kind === 'medicine') return 'aidNone';
   // Medizin in Delta Green zählt nach Tagen (Server).
   if (!coc && kind === 'medicine') return null;
   const at = fieldNumber(target.values[kind === 'firstAid' ? AID_AT : CARE_AT]);
