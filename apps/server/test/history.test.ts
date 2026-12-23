@@ -189,4 +189,80 @@ describe('Rückgängig/Wiederholen der SL', () => {
     expect(seen.some((m) => m.type === 'upsert' && m.kind === 'token')).toBe(false);
     expect(tokenOf(g, 0, tokenId)).toMatchObject({ hidden: true });
   });
+
+  it('Gruppe löschen ist ein Schritt; Beschworene bleiben weg, Reiter sitzen wieder auf', async () => {
+    const { g, sceneId, tokenId } = await setup();
+    const make = async (name: string) => {
+      const m = await g.act(
+        {
+          type: 'token.create',
+          sceneId,
+          name,
+          assetId: null,
+          color: '#00ff00',
+          x: 100,
+          y: 100,
+          size: 1,
+          hidden: false,
+          ownerPlayerId: null,
+        },
+        (x) => x.type === 'upsert' && x.kind === 'token' && x.item.name === name,
+      );
+      return (m as { item: Token }).item.id;
+    };
+    const horse = await make('Pferd');
+    const spirit = await make('Geist');
+    const other = await make('Rest');
+    const db = srv.db;
+    db.prepare('UPDATE tokens SET carrier = ? WHERE id = ?').run(horse, tokenId);
+    db.prepare('UPDATE tokens SET carrier = ? WHERE id = ?').run(spirit, horse);
+    db.prepare('UPDATE tokens SET summon = ? WHERE id = ?').run(
+      JSON.stringify({ key: 'spiritualWeapon', caster: tokenId, rounds: 5 }),
+      spirit,
+    );
+    const left = () =>
+      (
+        db.prepare('SELECT id, carrier FROM tokens').all() as {
+          id: string;
+          carrier: string | null;
+        }[]
+      ).map((r) => ({ ...r }));
+    const before = lastHistory(g)!.undo;
+    g.send({ type: 'token.deleteMany', ids: [tokenId, horse, spirit, 'gibtsnicht'] });
+    await g.settle(0);
+    expect(left()).toEqual([{ id: other, carrier: null }]);
+    expect(lastHistory(g)!.undo).toBe(before + 1);
+    g.send({ type: 'history.undo' });
+    await g.settle(0);
+    const byId = new Map(left().map((r) => [r.id, r.carrier]));
+    expect(byId).toEqual(
+      new Map([
+        [other, null],
+        [tokenId, horse],
+        [horse, null],
+      ]),
+    );
+    g.send({ type: 'history.redo' });
+    await g.settle(0);
+    expect(left().map((r) => r.id)).toEqual([other]);
+  });
+
+  it('älterer Schritt holt eine gelöschte Beschwörung nicht als leere Figur zurück', async () => {
+    const { g, tokenId } = await setup();
+    srv.db
+      .prepare('UPDATE tokens SET summon = ? WHERE id = ?')
+      .run(JSON.stringify({ key: 'spiritualWeapon', caster: 'x', rounds: 5 }), tokenId);
+    g.send({ type: 'token.move', id: tokenId, x: 300, y: 100 });
+    g.send({ type: 'token.deleteMany', ids: [tokenId] });
+    g.send({ type: 'history.undo' });
+    await g.settle(0);
+    expect(srv.db.prepare('SELECT id FROM tokens').all()).toEqual([]);
+  });
+
+  it('Spieler dürfen keine Gruppe löschen', async () => {
+    const { adv, tokenId } = await setup();
+    const p = await connect(srv.base, adv.id, await joinPlayer(srv.base, adv.inviteToken, 'Alex'));
+    p.send({ type: 'token.deleteMany', ids: [tokenId] });
+    expect(await p.next((m) => m.type === 'error')).toMatchObject({ code: 'forbidden' });
+  });
 });
