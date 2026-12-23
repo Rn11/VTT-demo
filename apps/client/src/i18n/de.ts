@@ -753,6 +753,7 @@ export const de = {
   searchHandout: 'Handout',
   searchNote: 'Notiz',
   searchTable: 'Tabelle',
+  searchQuest: 'Aufgabe',
   rulesTitle: 'Regelhilfe',
   rulesScreen: 'SL-Schirm',
   rulesSystem: 'Spielsystem',

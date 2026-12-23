@@ -89,5 +89,43 @@ test('Verweise und Würfelknöpfe in Texten', async ({ browser, baseURL }) => {
   await player.getByRole('tab', { name: 'Protokoll' }).click();
   await expect(player.locator('.log')).toContainText('Heilung');
 
+  // Chat: Vorschlag nur aus dem, was alle sehen; Regelhilfe öffnet sich beim Spieler.
+  await gm.bringToFront();
+  const chat = gm.locator('#chat-input');
+  await chat.pressSequentially('[[kryp');
+  await expect(gm.getByTestId('ref-suggest')).toHaveCount(0);
+  await chat.fill('');
+  await chat.pressSequentially('Holt den [[geheimer');
+  await gm.getByTestId('ref-suggest').click();
+  await expect(chat).toHaveValue('Holt den [[Geheimer Plan]]');
+  await expect(chat).toBeFocused();
+  await chat.pressSequentially(
+    ' aus der [[Krypta der Asche|Gruft]], [[Vorteil und Nachteil]] [[1W4]]',
+  );
+  await gm.screenshot({ path: test.info().outputPath('chat-sl.png') });
+  await chat.press('Enter');
+  const said = player.getByTestId('log-entry').last();
+  await expect(said).toContainText('Holt den Geheimer Plan aus der Gruft');
+  await expect(said.getByTestId('text-ref')).toHaveText(['Geheimer Plan', 'Vorteil und Nachteil']);
+  await expect(said.getByTestId('text-roll')).toBeVisible();
+  expect(frames.join('\n')).not.toContain('[[Krypta der Asche');
+  await player.screenshot({ path: test.info().outputPath('chat-spieler.png') });
+  await said.getByRole('button', { name: 'Vorteil und Nachteil' }).click();
+  await expect(player.getByRole('dialog')).toContainText('Vorteil und Nachteil');
+  await player.keyboard.press('Escape');
+
+  // Aufgabe: über die Suche ins Tagebuch.
+  await gm.getByRole('tab', { name: 'Tagebuch' }).click();
+  await gm.getByRole('button', { name: '+ Neue Aufgabe' }).click();
+  const quest = gm.getByTestId('quest').getByRole('textbox').first();
+  await quest.fill('Rettet Mia');
+  await quest.press('Tab');
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  await gm.keyboard.press('Control+k');
+  await gm.getByRole('combobox', { name: /Suche/ }).fill('rettet');
+  await gm.keyboard.press('Enter');
+  await expect(gm.locator('.revealed')).toHaveAttribute('data-testid', 'quest');
+  await gm.screenshot({ path: test.info().outputPath('aufgabe.png') });
+
   await Promise.all([gmCtx, pCtx].map((c) => c.close()));
 });

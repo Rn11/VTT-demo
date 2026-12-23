@@ -1,7 +1,8 @@
-import { countsSuccesses, WHISPER_GM, type Message, type Player } from '@vtt/shared';
+import { countsSuccesses, splitRefs, WHISPER_GM, type Message, type Player } from '@vtt/shared';
 import { diceExpr, messageText, t } from '../i18n';
 import { hpLogText } from './hpLog';
 import { languageNote } from './languages';
+import { refText } from './markdown';
 
 /** Zeilenumbrüche einrücken, damit Mehrzeiliges in der Markdown-Liste bleibt. */
 const indent = (s: string) => s.replace(/\r?\n/g, '\n  ');
@@ -26,6 +27,12 @@ function body(m: Message): string {
     return `🎲 ${what}${escapeMd(diceExpr(m.roll.expression))} = **${m.roll.total}**${unit}`;
   }
   if (m.hp) return escapeMd(hpLogText(m.hp));
+  if (m.kind === 'chat' && !m.language?.unknown)
+    return escapeMd(
+      splitRefs(m.text)
+        .map((p) => (typeof p === 'string' ? p : refText(p)))
+        .join(''),
+    );
   return escapeMd(messageText(m));
 }
 

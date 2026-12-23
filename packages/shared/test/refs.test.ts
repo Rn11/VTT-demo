@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { refAt, refKey, stripRefs } from '../src/index';
+import { isRefName, refAt, refKey, renameRefs, splitRefs, stripRefs } from '../src/index';
 
 const none = () => false;
 
@@ -55,5 +55,46 @@ describe('Verweise entfernen', () => {
     const start = Date.now();
     stripRefs('[['.repeat(10_000) + '[[a'.repeat(5000), none);
     expect(Date.now() - start).toBeLessThan(500);
+  });
+});
+
+describe('Verweise umschreiben und zerlegen', () => {
+  it('zieht einen neuen Namen nach, Beschriftung und Würfel bleiben', () => {
+    const text = '[[Tor]] [[ tor |dort]] [[Turm]] [[2W6|Tor]] Tor';
+    expect(renameRefs(text, 'Tor', 'Pforte', false)).toBe(
+      '[[Pforte]] [[Pforte|dort]] [[Turm]] [[2W6|Tor]] Tor',
+    );
+    expect(renameRefs(text, 'Tor', 'Pforte', true)).toBe(
+      '[[Pforte|Tor]] [[Pforte|dort]] [[Turm]] [[2W6|Tor]] Tor',
+    );
+    // Zurückbenannt fällt die überflüssige Beschriftung weg.
+    expect(renameRefs('[[Pforte|Tor]]', 'Pforte', 'Tor', true)).toBe('[[Tor]]');
+    expect(renameRefs('[[A]]', 'A', '$& $1', false)).toBe('[[$& $1]]');
+  });
+
+  it('kennt Namen, die sich nicht verlinken lassen', () => {
+    expect(['Tor', 'Tor [alt]', 'A|B', '2W6', ' ', 'x'.repeat(121)].map(isRefName)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('zerlegt Chattext und lässt Kaputtes stehen', () => {
+    expect(splitRefs('Zu [[Tor]]! [[[2W6]] [[')).toMatchObject([
+      'Zu ',
+      { kind: 'link', name: 'Tor' },
+      '! [',
+      { kind: 'roll', expression: '2W6' },
+      ' [[',
+    ]);
+    expect(splitRefs('ohne')).toEqual(['ohne']);
+  });
+
+  it('maskiert im Chat nichts', () => {
+    expect(stripRefs('[[*A*|#b]] [[*A*]]', none, true)).toBe('#b *A*');
   });
 });

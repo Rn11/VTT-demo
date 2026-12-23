@@ -49,6 +49,7 @@ import { CheckLog } from './CheckLog';
 import { CheckRequest } from './CheckRequest';
 import { OpportunityButton } from './OpportunityButton';
 import { CounteredNote, ReactionOffers } from './ReactionOffers';
+import { ChatInput, ChatText } from './ChatText';
 import { QuickRollButtons, type QuickAttack } from './QuickRollButtons';
 
 const QUICK = [4, 6, 8, 10, 12, 20, 100];
@@ -255,7 +256,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         <HpLog messageId={m.id} hp={m.hp} />
       ) : (
         <div className={`msg-text${m.language?.unknown ? ' msg-foreign' : ''}`}>
-          {messageText(m)}
+          {m.kind === 'chat' && !m.language?.unknown ? <ChatText text={m.text} /> : messageText(m)}
           {m.i18n?.key === 'logOpportunity' && (
             <>
               {' '}
@@ -392,9 +393,6 @@ function WhisperNote({ to }: { to: string[] }) {
     </div>
   );
 }
-
-/** Für das Kürzel „/“ (Chat fokussieren). */
-export const CHAT_INPUT_ID = 'chat-input';
 
 /** Würfelstatistik öffnen; Protokoll vom Server holen und als Markdown speichern. */
 function LogTools({ windowed }: { windowed: boolean }) {
@@ -625,13 +623,10 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
           )}
           <form className="row" onSubmit={onChat}>
             <WhisperSelect value={whisper} onChange={setWhisper} />
-            <input
-              id={CHAT_INPUT_ID}
-              aria-label={t('chatLabel')}
-              placeholder={chatPlaceholder(whisper, language)}
+            <ChatInput
               value={chat}
-              onChange={(e) => setChat(e.target.value)}
-              maxLength={2000}
+              onChange={setChat}
+              placeholder={chatPlaceholder(whisper, language)}
             />
             <button
               type="submit"

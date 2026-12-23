@@ -31,6 +31,7 @@ const state = (patch: object = {}): SearchState =>
     },
     handouts: { h1: { id: 'h1', title: 'Brief', body: 'Komm zur Krypta', folder: '' } as Handout },
     notes: {},
+    quests: [],
     journal: {},
     rollTables: {},
     compendium: {},
@@ -48,6 +49,23 @@ describe('Suche', () => {
     const hits = search(state(), 'krypta');
     expect(hits.map((h) => h.id)).toEqual(['s2', 'h1', 'pin2']);
     expect(hits[1]!.detail).toBe('Komm zur Krypta');
+  });
+
+  it('findet Aufgaben in Titel und Text', () => {
+    const quests = [
+      {
+        id: 'q1',
+        title: 'Rettet Mia',
+        text: 'Sie ist in der **Mühle**',
+        status: 'open',
+        shown: true,
+      },
+    ];
+    expect(search(state({ quests }), 'mühle')[0]).toMatchObject({
+      kind: 'quest',
+      id: 'q1',
+      detail: 'Sie ist in der Mühle',
+    });
   });
 
   it('alle Wörter müssen vorkommen, Akzente und Groß/klein egal', () => {

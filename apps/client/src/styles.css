@@ -455,6 +455,12 @@ button.link.text-ref,
   vertical-align: baseline;
   padding: 0 7px;
 }
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
 .ref-suggest {
   display: flex;
   flex-wrap: wrap;

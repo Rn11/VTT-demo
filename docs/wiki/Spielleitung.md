@@ -679,20 +679,25 @@ kein Versteck. HTML, Internet-Links und Bilder im Text bleiben normaler Text. Ei
 
 ### Verweise und Würfel im Text
 
-| Eingabe             | Ergebnis                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle oder Kompendium-Eintrag „Krypta“ |
-| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                            |
-| `[[2W6+3]]`         | Würfelknopf                                                                                 |
-| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                |
+| Eingabe             | Ergebnis                                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `[[Krypta]]`        | springt zu Szene, Bogen, Handout, Notiz, Tagebuch, Tabelle, Aufgabe, Kartennotiz, Kompendium-Eintrag oder Regelhilfe „Krypta“ |
+| `[[Krypta\|Gruft]]` | dasselbe, angezeigt wird „Gruft“                                                                                              |
+| `[[2W6+3]]`         | Würfelknopf                                                                                                                   |
+| `[[2W6+3\|Feuer]]`  | Würfelknopf mit Beschriftung                                                                                                  |
 
 Nach `[[` und den ersten Buchstaben erscheinen Vorschläge. Tragen mehrere Einträge denselben Namen, gilt der erste in der
-Reihenfolge der Tabelle. Rot unterstrichen heißt: kein Eintrag mit diesem Namen. Nach dem Umbenennen eines Ziels den Verweis
-anpassen.
+Reihenfolge der Tabelle. Rot unterstrichen heißt: kein Eintrag mit diesem Namen. Beides geht auch im **Chat**.
+
+**Umbenennen** zieht Verweise in Handouts, Notizen, Kartennotizen, Kalender, Aufgaben und Tagebuch nach. Sehen nicht alle
+Spieler das Ziel, bleibt in ihren Texten der alte Name als Beschriftung stehen, und im Tagebuch ändert sich nichts. Heißt noch
+etwas anderes wie der alte oder der neue Name, bleibt der Verweis, wie er ist. Geschriebenes im Chat ändert sich nie.
+Benennt ein Spieler seinen Charakter um, folgt nur das Tagebuch, deine Texte bleiben.
 
 - **Spieler** bekommen einen Verweis nur, wenn sie das Ziel sehen dürfen. Sonst steht dort bloß der angezeigte Text. Ist der
   Name selbst geheim, schreibe deshalb `[[Name|harmloser Text]]`: Der Name verlässt den Server dann nicht. Szenen, Tabellen,
-  Notizen, Monster und NSC sind für Spieler nie verlinkt.
+  Notizen, Monster und NSC sind für Spieler nie verlinkt, Kartennotizen nur aufgedeckt und auf ihrer Szene, Aufgaben nach der
+  Freigabe.
 - **Ausnahme Tagebuch:** Dort schreiben und lesen alle denselben Text, auch den Namen vor dem `|`.
 - Würfe aus Notizen und aus noch nicht für alle freigegebenen Texten sind bei dir **verdeckt**.
 

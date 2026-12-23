@@ -33,6 +33,7 @@ function QuestEditor({ quest }: { quest: Quest }) {
     <li
       className={quest.status === 'open' ? 'card note' : 'card note quest-closed'}
       data-testid="quest"
+      data-item-id={quest.id}
     >
       <div className="grow stack">
         <input
@@ -95,7 +96,11 @@ function QuestEditor({ quest }: { quest: Quest }) {
 function QuestView({ quest }: { quest: Quest }) {
   const open = quest.status === 'open';
   return (
-    <li className={open ? 'card note' : 'card note quest-closed'} data-testid="quest">
+    <li
+      className={open ? 'card note' : 'card note quest-closed'}
+      data-testid="quest"
+      data-item-id={quest.id}
+    >
       <div className="grow stack">
         <div className="row">
           <strong className="grow">{quest.title}</strong>

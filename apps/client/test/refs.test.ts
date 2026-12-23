@@ -13,12 +13,15 @@ const state = (me: Me, patch: object = {}): SearchState =>
     me,
     adventure: { activeSceneId: 's1' },
     players: {},
-    scenes: { s1: { id: 's1', name: 'Krypta', pins: [{ id: 'n', title: 'Sarg', text: '' }] } },
+    scenes: {
+      s1: { id: 's1', name: 'Krypta', pins: [{ id: 'n', title: 'Sarg', text: '', visible: true }] },
+    },
     characters: {
       c1: { id: 'c1', name: 'Brunhild', templateId: 'dnd5e', ownerPlayerId: 'p1', items: [] },
     },
     handouts: { h1: { id: 'h1', title: 'Brief', body: '', folder: '', visibility: 'none' } },
     notes: { n1: { id: 'n1', title: 'Brief', body: '', folder: '' } },
+    quests: [],
     journal: {},
     rollTables: { t1: { id: 't1', name: 'Gerüchte', rows: [] } },
     compendium: {},
@@ -33,7 +36,7 @@ describe('Verweise auflösen', () => {
     expect(findRef(s, 'Gerüchte')?.kind).toBe('table');
     expect(findRef(s, 'Goblin')?.kind).toBe('compendium');
     expect(findRef(s, 'Fireball')?.id).toBe(findRef(s, 'Feuerball')?.id);
-    expect(findRef(s, 'Sarg')).toBeNull();
+    expect(findRef(s, 'Sarg')).toMatchObject({ kind: 'pin', id: 'n', sceneId: 's1' });
     expect(findRef(s, 'Gibt es nicht')).toBeNull();
   });
 
@@ -42,6 +45,39 @@ describe('Verweise auflösen', () => {
     expect(findRef(state(player), 'Goblin')).toBeNull();
     expect(findRef(state(player), 'Feuerball')).not.toBeNull();
     expect(findRef(state(watcher), 'Feuerball')).toBeNull();
+  });
+
+  it('Aufgaben und Regelhilfe sind Ziele, Älteres geht bei gleichem Namen vor', () => {
+    const quest = (id: string, title: string, shown: boolean) => ({
+      id,
+      title,
+      shown,
+      text: '',
+      status: 'open',
+    });
+    const quests = [quest('q1', 'Rettet Mia', true), quest('q2', 'Brief', false)];
+    const s = state(gm, { quests });
+    expect(findRef(s, 'rettet mia')).toMatchObject({ kind: 'quest', id: 'q1' });
+    expect(findRef(s, 'Brief')?.kind).toBe('handout');
+    expect(findRef(s, 'Deckung')?.kind).toBe('rule');
+    expect(findRef(state(watcher), 'Deckung')?.kind).toBe('rule');
+    expect(playersSee(s, findRef(s, 'Deckung')!)).toBe(true);
+    expect(playersSee(s, findRef(s, 'Rettet Mia')!)).toBe(true);
+    const hidden = state(gm, { quests: [quest('q1', 'Rettet Mia', false)] });
+    expect(playersSee(hidden, findRef(hidden, 'Rettet Mia')!)).toBe(false);
+  });
+
+  it('Kartennotizen: ohne Titel kein Ziel, für alle nur aufgedeckt auf der aktiven Szene', () => {
+    const pin = (id: string, title: string, visible: boolean) => ({ id, title, visible, text: '' });
+    const s = state(gm, {
+      scenes: {
+        s1: { id: 's1', name: 'A', pins: [pin('a', 'Offen', true), pin('b', 'Falle', false)] },
+        s2: { id: 's2', name: 'B', pins: [pin('c', 'Woanders', true), pin('d', '', true)] },
+      },
+    });
+    const seen = (name: string) => playersSee(s, findRef(s, name)!);
+    expect([seen('Offen'), seen('Falle'), seen('Woanders')]).toEqual([true, false, false]);
+    expect(findRef(s, 'Kartennotiz')).toBeNull();
   });
 
   it('folgt Änderungen am Zustand', () => {
