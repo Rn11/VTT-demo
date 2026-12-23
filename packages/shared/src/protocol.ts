@@ -72,6 +72,7 @@ import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
 import { sdMessages } from './sd-magic';
+import { mbMessages } from './mb-attack';
 import { percentDuelMessages } from './percentDuel';
 import { percentAttackSchema } from './percentWeapons';
 import { offerMessages } from './offers';
@@ -611,6 +612,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** Todesrettungswurf eines Charakters bei 0 TP (Spieler: nur eigener Bogen). */
   z.object({ type: z.literal('death.save'), as: id }),
   ...sdMessages,
+  ...mbMessages,
 
   // Musik und Geräusche (nur Spielleiter). `sceneId`: nur die abgetrennte Teilgruppe dort
   // (siehe sceneAudio.ts); ohne Angabe gilt der Ton der Gruppe.
@@ -785,6 +787,10 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'percent.luck',
   'percent.attack',
   'percent.defend',
+  'mb.attack',
+  'mb.defend',
+  'mb.shield',
+  'mb.omen',
   'death.save',
   'death.stabilize',
   'reaction.cast',

@@ -7,20 +7,23 @@ import {
   type RolledDiceTerm,
   type Rng,
 } from './dice';
+import { fieldNumber } from './sheets';
 import type { Character } from './types';
 
 /**
- * Inspiration (D&D 5e) und Glücksmarke (Shadowdark): eine Marke je Charakter, die SL vergibt sie,
+ * Inspiration (D&D 5e) und Glücksmarke (Shadowdark): eine Marke je Charakter, die SL vergibt sie
+ * (Omen in Mörk Borg sind eine Zahl und kommen durch Rast zurück),
  * der Spieler setzt sie nach einem eigenen W20-Wurf ein. Der Server würfelt den W20 neu.
- * Inspiration: das bessere Ergebnis zählt (wie Vorteil). Glücksmarke: das neue Ergebnis gilt.
+ * Inspiration: das bessere Ergebnis zählt (wie Vorteil). Glücksmarke, Omen: das neue Ergebnis gilt.
  */
 
 /** Art der Marke, zugleich Schlüssel des Bogenfelds. */
-export type LuckKind = 'inspiration' | 'luck';
+export type LuckKind = 'inspiration' | 'luck' | 'omens';
 
 const LUCK_BY_TEMPLATE: Readonly<Record<string, LuckKind>> = {
   dnd5e: 'inspiration',
   shadowdark: 'luck',
+  morkborg: 'omens',
 };
 
 /** Marke dieses Systems, null = kennt keine (z. B. ist „Glück“ in Call of Cthulhu ein Prozentwert). */
@@ -29,6 +32,7 @@ export const luckOf = (templateId: string): LuckKind | null => LUCK_BY_TEMPLATE[
 /** Hat der Charakter gerade eine Marke? */
 export function holdsLuck(c: Pick<Character, 'templateId' | 'values'>): boolean {
   const kind = luckOf(c.templateId);
+  if (kind === 'omens') return (fieldNumber(c.values[kind]) ?? 0) > 0;
   return kind !== null && c.values[kind] === true;
 }
 
@@ -39,7 +43,7 @@ export function rerollD20(roll: RollResult, kind: LuckKind, rng: Rng): RollResul
     t.type === 'dice' && t.sides === 20;
   const old = roll.terms.find(isD20)!;
   const fresh = rollDice(formatTerm({ ...old, sign: 1 }, true), rng).terms.find(isD20)!;
-  const useFresh = kind === 'luck' || old.sign * fresh.subtotal > old.sign * old.subtotal;
+  const useFresh = kind !== 'inspiration' || old.sign * fresh.subtotal > old.sign * old.subtotal;
   const rolls = useFresh
     ? [
         ...old.rolls.map((d) => ({ value: d.value, kept: false, rerolled: true as const })),

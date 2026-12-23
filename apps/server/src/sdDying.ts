@@ -41,7 +41,7 @@ const SYSTEM = 'shadowdark';
 const load = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, id: string): Character | null =>
   getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
 
-function writeValues(ctx: ConditionCtx, id: string, values: Character['values']): void {
+export function writeValues(ctx: ConditionCtx, id: string, values: Character['values']): void {
   const c = load(ctx, id);
   if (!c) return;
   const next = { ...c.values, ...values };
@@ -49,18 +49,24 @@ function writeValues(ctx: ConditionCtx, id: string, values: Character['values'])
   ctx.rooms.broadcastEntity(ctx.advId, 'character', { ...c, values: next });
 }
 
-const base = (c: Character) => ({
+export const base = (c: Character) => ({
   hidden: c.ownerPlayerId === null,
   about: c.id,
   target: null,
 });
 
-function announce(ctx: ConditionCtx, c: Character, key: string, text: string): void {
+export function announce(
+  ctx: ConditionCtx,
+  c: Character,
+  key: string,
+  text: string,
+  params: Record<string, string | number> = {},
+): void {
   ctx.post({
     ...base(c),
     kind: 'system',
     text: `${c.name} ${text}`,
-    i18n: { key, params: { name: c.name } },
+    i18n: { key, params: { ...params, name: c.name } },
     roll: null,
     characterName: null,
     who: { name: c.id },
@@ -186,7 +192,7 @@ function dyingRound(ctx: ConditionCtx, c: Character, rng: Rng): void {
   postRoll(ctx, c, roll, 'sdDeathDead', 'Sterbeuhr – abgelaufen, tot.');
 }
 
-const sheetIdOf = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, c: Combatant): string | null =>
+export const sheetIdOf = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, c: Combatant): string | null =>
   c.characterId ??
   (c.tokenId
     ? (getOne(ctx.db, 'tokens', toToken, c.tokenId, ctx.advId)?.characterId ?? null)

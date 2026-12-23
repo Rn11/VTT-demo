@@ -99,6 +99,7 @@ export function requiredRight(msg: {
       return 'journal';
     case 'dice.roll':
     case 'percent.attack':
+    case 'mb.attack':
     case 'spell.cast':
     case 'spell.check':
       return 'dice';

@@ -136,7 +136,9 @@ const PASSIVE_TEMPLATES = new Set(['dnd5e']);
 export function partyRow(c: Character): PartyRow {
   const v = c.values;
   const field = coinField(c.templateId);
-  const luck = luckOf(c.templateId);
+  const kind = luckOf(c.templateId);
+  // Omen vergibt nicht die SL, sie stehen als Zahl im Bogen.
+  const luck = kind === 'omens' ? null : kind;
   return {
     id: c.id,
     name: c.name,

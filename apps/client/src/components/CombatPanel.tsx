@@ -9,6 +9,7 @@ import { shownSceneId, useGame, type GameState } from '../lib/store';
 import { t } from '../i18n';
 import { Section } from './ui';
 import { Icon } from './Icon';
+import { MbMoraleAll } from './MbSheet';
 import { TurnRolls } from './TurnRolls';
 import { MoveBudget } from './MoveBudget';
 import { StandardActions, StandardBadges } from './StandardActions';
@@ -413,6 +414,7 @@ export function CombatPanel() {
             )}
           </div>
         )}
+        <MbMoraleAll />
         {isGm && <Reinforcements />}
         {isGm && <AddForm />}
         {isGm && <CombatSettings />}

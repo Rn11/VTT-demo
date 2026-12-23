@@ -68,6 +68,8 @@ export * from './cover';
 export * from './check';
 export * from './luck';
 export * from './sd-magic';
+export * from './mb-rules';
+export * from './mb-attack';
 export * from './sd-dying';
 export * from './percent';
 export * from './percentWeapons';

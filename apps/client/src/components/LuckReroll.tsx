@@ -5,10 +5,15 @@ import { actorId } from '../lib/rights';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 
-export const LUCK_NAME: Record<LuckKind, TextKey> = { inspiration: 'inspiration', luck: 'luck' };
+export const LUCK_NAME: Record<LuckKind, TextKey> = {
+  inspiration: 'inspiration',
+  luck: 'luck',
+  omens: 'omens',
+};
 const LUCK_HINT: Record<LuckKind, TextKey> = {
   inspiration: 'inspirationHint',
   luck: 'luckHint',
+  omens: 'luckHint',
 };
 
 /** Hinweis am Wurf: Inspiration bzw. Glücksmarke wurde eingesetzt. */

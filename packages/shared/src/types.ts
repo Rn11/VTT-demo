@@ -413,6 +413,10 @@ export interface QuickRoll {
   range?: AttackRange;
   /** Prozentangriff (Call of Cthulhu, Delta Green): Wert, Nah-/Fernkampf. */
   percent?: PercentAttack;
+  /** Angriff in Mörk Borg (mb-attack.ts). */
+  mb?: { melee: boolean };
+  /** Mörk Borg: Kraft aus einer Schriftrolle (Knopf wie bei `spellDc`). */
+  power?: true;
   /** Shadowdark: Der Knopf wirkt den Zauber per Zauberprobe gegen diesen SG. */
   spellDc?: number;
   /** Aktionsökonomie im Kampf (D&D 5e): Angriff, Aktion, Bonusaktion, Reaktion. */

@@ -1,0 +1,214 @@
+import {
+  MB_DR,
+  MB_FIELDS,
+  canUse,
+  germanExpression,
+  isMb,
+  isMbPower,
+  itemUse,
+  mbAgilityPenalty,
+  mbArmorDie,
+  mbArmorTier,
+  mbDefensePenalty,
+  mbNumber,
+  mbPowerBlock,
+  mbTest,
+  mbWeaponOf,
+  type Character,
+  type SheetItem,
+} from '@vtt/shared';
+import { attackTargets } from '../lib/attack';
+import { inCombat } from '../lib/inCombat';
+import { isSecretSheet } from '../lib/macros';
+import { rollMbAttack } from '../lib/mbAttack';
+import { useAllowed } from '../lib/rights';
+import { send } from '../lib/socket';
+import { castSpellCheck } from '../lib/spellCheck';
+import { useGame } from '../lib/store';
+import { t } from '../i18n';
+import { RollButtons } from './RollButtons';
+
+/** Zerbrochene Figur: Runden am Boden bzw. Verbluten; außerhalb des Kampfs per Knopf weiter. */
+export function BrokenClock({ sheet }: { sheet: Character }) {
+  const auto = useGame((s) => inCombat(s, sheet));
+  const rounds = mbNumber(sheet, MB_FIELDS.brokenRounds);
+  return (
+    <div className="death-save" data-testid="mb-broken">
+      <strong>☠ {rounds > 0 ? t('mbDownRounds', { n: rounds }) : t('mbBleeding')}</strong>{' '}
+      {rounds > 0 && auto && <span className="muted small">{t('sdTimerAuto')}</span>}
+      {rounds > 0 && !auto && (
+        <button
+          type="button"
+          className="small danger"
+          onClick={() => send({ type: 'death.save', as: sheet.id })}
+        >
+          {t('sdTimerPass')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Rüstung im Klartext und (SL) Moralwurf eines Gegners. */
+export function MbStatus({ c }: { c: Character }) {
+  const isGm = useGame((s) => s.me?.role === 'gm');
+  if (!isMb(c)) return null;
+  const tier = mbArmorTier(c);
+  const agility = mbAgilityPenalty(tier);
+  const morale = isGm && !c.ownerPlayerId && mbNumber(c, MB_FIELDS.morale) > 0;
+  if (!tier && !morale) return null;
+  return (
+    <div className="row wrap" data-testid="mb-status">
+      {tier > 0 && (
+        <span className="small muted">
+          🛡 {t('mbArmor', { die: mbArmorDie(tier) })}
+          {agility > 0 && ` · ${t('mbStiff', { agility, defense: mbDefensePenalty(tier) })}`}
+        </span>
+      )}
+      {morale && (
+        <button
+          type="button"
+          className="small secondary"
+          title={t('mbMoraleHint')}
+          data-testid="mb-morale"
+          onClick={() => send({ type: 'mb.morale', characterId: c.id })}
+        >
+          🏳 {t('mbMorale')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Moral aller Gegner im Kampf (SL). */
+export function MbMoraleAll() {
+  const show = useGame(
+    (s) =>
+      s.me?.role === 'gm' &&
+      s.combat.active &&
+      Object.values(s.characters).some(
+        (c) => isMb(c) && !c.ownerPlayerId && mbNumber(c, MB_FIELDS.morale) > 0 && inCombat(s, c),
+      ),
+  );
+  if (!show) return null;
+  return (
+    <div className="row">
+      <button
+        type="button"
+        className="secondary small"
+        title={t('mbMoraleHint')}
+        data-testid="mb-morale-all"
+        onClick={() => send({ type: 'mb.morale' })}
+      >
+        🏳 {t('mbMoraleAll')}
+      </button>
+    </div>
+  );
+}
+
+interface ItemProps {
+  c: Character;
+  it: SheetItem;
+  editable: boolean;
+  onChange: (patch: Partial<SheetItem>) => void;
+}
+
+/** Waffenzeile: Nah- oder Fernkampf, Angriffsknopf. */
+function MbWeapon({ c, it, editable, onChange }: ItemProps) {
+  const mayRoll = useAllowed('dice');
+  const targets = useGame((s) => (editable ? attackTargets(s, c.id).length : 0));
+  const weapon = mbWeaponOf(c, it);
+  if (!it.roll || (!editable && !weapon)) return null;
+  const expression = weapon && mbTest(c, weapon.melee ? 'strength' : 'presence');
+  return (
+    <div className="row wrap sheet-weapon" data-testid={`weapon-${it.name}`}>
+      {editable && (
+        <select
+          aria-label={`${t('itemWeapon')}: ${it.name}`}
+          value={weapon ? (weapon.melee ? 'str' : 'dex') : ''}
+          onChange={(e) =>
+            onChange({
+              weapon:
+                e.target.value === 'str' || e.target.value === 'dex' ? e.target.value : undefined,
+            })
+          }
+        >
+          <option value="">{t('weaponNone')}</option>
+          <option value="str">{t('mbMelee')}</option>
+          <option value="dex">{t('mbRanged')}</option>
+        </select>
+      )}
+      {expression && (
+        <span className="small weapon-stats">
+          ⚔ {germanExpression(expression)} · {germanExpression(it.roll)}
+        </span>
+      )}
+      {expression && weapon && editable && mayRoll && (
+        <button
+          type="button"
+          className={`small ${targets ? '' : 'secondary'}`}
+          disabled={!canUse(c, it)}
+          title={canUse(c, it) ? t(targets ? 'mbAttackHint' : 'mbAttackPlain') : t('useEmpty')}
+          onClick={() =>
+            rollMbAttack(
+              { label: it.name, expression, mb: weapon, use: itemUse(c, it) ?? undefined },
+              c.id,
+              isSecretSheet(useGame.getState(), c),
+            )
+          }
+        >
+          {t('weaponAttack')}
+          {targets > 0 && ' 🎯'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Kraft aus einer Schriftrolle: Haken und Probe gegen DR 12. */
+function MbPower({ c, it, editable, onChange }: ItemProps) {
+  const mayRoll = useAllowed('dice');
+  const power = isMbPower(c, it);
+  if (!editable && !power) return null;
+  const block = mbPowerBlock(c);
+  return (
+    <div className="row wrap sheet-weapon sheet-spell" data-testid={`cast-${it.name}`}>
+      {editable && (
+        <label className="check small" title={t('mbPowerHint')}>
+          <input
+            type="checkbox"
+            aria-label={`${t('mbPower')}: ${it.name}`}
+            checked={power}
+            // Steht es schon in Name oder Notiz, gibt es nichts abzuwählen.
+            disabled={power && it.level === undefined}
+            onChange={(e) => onChange({ level: e.target.checked ? 1 : undefined })}
+          />{' '}
+          {t('mbPower')}
+        </label>
+      )}
+      {power && (
+        <span className="small weapon-stats">
+          🔮 {germanExpression(mbTest(c, 'presence'))} · {t('mbDr', { dr: MB_DR })}
+        </span>
+      )}
+      {power && block && (
+        <span className="small muted" data-testid="mb-power-block">
+          {t(block === 'armor' ? 'mbPowerArmor' : 'mbPowerSpent')}
+        </span>
+      )}
+      {power && !block && editable && mayRoll && (
+        <RollButtons
+          label={t('mbPowerUse')}
+          testId="spell-check"
+          onRoll={(advantage) => castSpellCheck(c.id, it.name, { advantage })}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Mörk-Borg-Zeile unter einem Eintrag des Bogens. */
+export function MbItem(p: ItemProps) {
+  if (!isMb(p.c)) return null;
+  return p.it.kind === 'item' ? <MbWeapon {...p} /> : <MbPower {...p} />;
+}

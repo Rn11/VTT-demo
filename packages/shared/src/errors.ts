@@ -454,6 +454,13 @@ const TEXTS = {
     '„{name}“ ist nach einer misslungenen Zauberprobe weg.',
     '“{name}” is gone after a failed spellcasting check.',
   ],
+  mbPowerSpent: ['Für heute sind keine Kräfte mehr übrig.', 'No powers left for today.'],
+  mbPowerArmor: [
+    'In mittlerer oder schwerer Rüstung wirken keine Kräfte.',
+    'Powers do not work in medium or heavy armor.',
+  ],
+  mbOmenGone: ['Hier lässt sich kein Omen mehr einsetzen.', 'An omen can no longer be used here.'],
+  mbNoMorale: ['Kein Gegner mit Moralwert im Kampf.', 'No enemy with a morale value in combat.'],
   notDying: ['{name} liegt nicht im Sterben.', '{name} is not dying.'],
   deathTimerAuto: [
     'Im Kampf läuft die Sterbeuhr am Zugende von selbst.',

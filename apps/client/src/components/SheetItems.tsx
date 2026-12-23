@@ -31,6 +31,7 @@ import { sheetUse, slotLabel } from '../lib/uses';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { GiveItem, ItemOffers } from './ItemOffers';
+import { MbItem } from './MbSheet';
 import { SheetWeapon } from './SheetWeapon';
 import { PercentWeapon } from './PercentWeapon';
 import { SheetSpell } from './SheetSpell';
@@ -310,6 +311,7 @@ export function SheetItems({ c, kind, editable }: Props) {
           {editable && it.qty > 0 && isGiving(it, index) && (
             <GiveItem c={c} it={it} index={index} onDone={() => closeGiving(index)} />
           )}
+          <MbItem c={c} it={it} editable={editable} onChange={(p) => patch(index, p)} />
           <SheetWeapon
             c={c}
             it={it}

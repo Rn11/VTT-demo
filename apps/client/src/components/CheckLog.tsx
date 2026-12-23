@@ -9,6 +9,8 @@ import {
   type SanityNote,
   type SpellCheck,
   mishapText,
+  mbCatastropheText,
+  type MbPowerResult,
   germanExpression,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
@@ -76,6 +78,22 @@ function SpellResult({ spell }: { spell: SpellCheck }) {
   );
 }
 
+/** Folgen einer Kraft (Mörk Borg): verdoppelt, TP-Verlust, Katastrophe. */
+function PowerResult({ power }: { power: MbPowerResult }) {
+  return (
+    <div className="small" data-testid="power-result">
+      {power.crit && <div>✨ {t('sdCrit')}</div>}
+      {power.loss !== undefined && <div>🩸 {t('mbPowerLoss', { n: power.loss })}</div>}
+      {power.catastrophe !== undefined && (
+        <div data-testid="power-catastrophe">
+          💥 <strong>{t('mbCatastrophe', { n: power.catastrophe })}</strong>{' '}
+          {mbCatastropheText(power.catastrophe, lang)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   messageId: string;
   check: CheckResult;
@@ -117,6 +135,8 @@ export function CheckLog({ messageId, check, label }: Props) {
         <strong>
           {check.spell ? (
             <>🔮 {t('sdCastTitle', { name: check.spell.name, tier: check.spell.tier })}</>
+          ) : check.power ? (
+            <>🔮 {t('mbPowerTitle', { name: check.power.name })}</>
           ) : check.aid !== undefined ? (
             <>🩹 {t('sdStabilize', { name: check.aid })}</>
           ) : check.deed ? (
@@ -169,6 +189,7 @@ export function CheckLog({ messageId, check, label }: Props) {
         ))}
       </ul>
       {check.spell && <SpellResult spell={check.spell} />}
+      {check.power && <PowerResult power={check.power} />}
       {group && (
         <div className="small" data-testid="check-group">
           {t('checkGroupResult', { n: group.successes, total: group.total })}{' '}

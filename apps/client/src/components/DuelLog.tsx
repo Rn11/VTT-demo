@@ -6,6 +6,7 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { applyHp } from './HpQuick';
+import { MbDefend } from './MbLog';
 
 const REASON: Record<DuelReason, TextKey> = {
   outnumbered: 'duelOutnumbered',
@@ -85,10 +86,10 @@ export function DuelOpen({ m }: { m: Message }) {
         ⚔ <strong>{m.text}</strong>
         {name && <> 🎯 {name}</>}
       </div>
-      {m.attack?.duel?.open && (
+      {(m.attack?.duel?.open || m.attack?.mb?.open) && (
         <>
           <div className="roll-note">{t('duelWaiting')}</div>
-          <DefenseButtons m={m} />
+          {m.attack.mb ? <MbDefend m={m} /> : <DefenseButtons m={m} />}
         </>
       )}
     </div>

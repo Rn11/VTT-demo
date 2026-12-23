@@ -43,6 +43,7 @@ import {
   applyDefense,
   attackD20,
   SHADOWDARK_TEMPLATE,
+  isMb,
   saveDamage,
   TOKEN_HP_MAX,
   parseDice,
@@ -254,6 +255,9 @@ import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { woundAfterHp } from './wounds';
 import { passDyingRound, resettleAid, sdAfterHp, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
+import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
+import { checkMorale, mbAfterHp, mbPassRound, mbTakeRest } from './mbBroken';
+import { castPower, retryPower, type PowerCtx } from './mbPower';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
 import { handleGadget } from './gadgets';
@@ -924,7 +928,7 @@ function gmSceneOf(db: Db, rooms: Rooms, adv: AdventureRow, msg: ClientMessage):
   const targets =
     'targetIds' in msg
       ? msg.targetIds
-      : msg.type === 'percent.attack'
+      : msg.type === 'percent.attack' || msg.type === 'mb.attack'
         ? [msg.targetId]
         : msg.type === 'dice.roll'
           ? msg.attack?.targetIds
@@ -1098,6 +1102,12 @@ function runAction(
     speaker: (as) => speakerName(ctx, as),
     planAction,
     noteFailure: (m, id, cast) => noteFailedCheck(m, id, { cast }),
+  });
+
+  const powerCtx = (): PowerCtx => ({
+    ...castCtx(),
+    combat: () => ctx.adv.combat,
+    noteFailure: (m, id, power) => noteFailedCheck(m, id, { power }),
   });
 
   const ownsSheet = (id: string) => isGm || character(id).ownerPlayerId === playerId;
@@ -2080,6 +2090,7 @@ function runAction(
         deathAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         woundAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
         sdAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
+        mbAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng, ctx.adv.combat);
         syncTokensFromSheet(t.characterId);
       }
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
@@ -2386,6 +2397,7 @@ function runAction(
         characterName: null,
         target: null,
       });
+      mbTakeRest(conditionCtxOf(ctx), c.id, msg.kind, serverRng, ctx.adv.combat);
       return;
     }
     case 'character.hitDie': {
@@ -2435,6 +2447,8 @@ function runAction(
       });
       // Rast kostet Spielzeit (1 bzw. 8 Stunden), Wirkungen laufen dabei ab.
       advanceTime(conditionCtxOf(ctx), REST_SECONDS[msg.kind]);
+      for (const id of ids)
+        mbTakeRest(conditionCtxOf(ctx), id, msg.kind, serverRng, ctx.adv.combat);
       return;
     }
     case 'character.prepare': {
@@ -2887,6 +2901,10 @@ function runAction(
       speakerName(ctx, msg.as);
       const tok = getOne(db, 'tokens', toToken, msg.as, advId);
       const c = character(tok?.characterId ?? msg.as);
+      if (isMb(c)) {
+        mbPassRound(conditionCtxOf(ctx), c, ctx.adv.combat, serverRng);
+        return;
+      }
       if (c.templateId === SHADOWDARK_TEMPLATE) {
         passDyingRound(conditionCtxOf(ctx), c, ctx.adv.combat, serverRng);
         return;
@@ -2913,7 +2931,10 @@ function runAction(
       return;
     }
     case 'spell.check': {
-      castSpellCheck(castCtx(), msg);
+      const tok = getOne(db, 'tokens', toToken, msg.as, advId);
+      const c = getOne(db, 'characters', toCharacter, tok?.characterId ?? msg.as, advId);
+      if (c && isMb(c)) castPower(powerCtx(), msg, c);
+      else castSpellCheck(castCtx(), msg);
       return;
     }
     case 'check.request': {
@@ -2992,6 +3013,15 @@ function runAction(
       }
       return;
     }
+    case 'mb.morale': {
+      if (!isGm) deny();
+      checkMorale(conditionCtxOf(ctx), msg.characterId, ctx.adv.combat, serverRng);
+      return;
+    }
+    case 'mb.attack':
+    case 'mb.defend':
+    case 'mb.shield':
+    case 'mb.omen':
     case 'percent.attack':
     case 'percent.defend': {
       const duelCtx: DuelCtx = {
@@ -3015,8 +3045,25 @@ function runAction(
         post: (m) => addMessage(ctx, m),
         rng: serverRng,
       };
-      if (msg.type === 'percent.attack') declareAttack(duelCtx, msg);
-      else defendAttack(duelCtx, msg);
+      switch (msg.type) {
+        case 'mb.attack':
+          mbAttack(duelCtx, msg);
+          return;
+        case 'mb.defend':
+          mbDefend(duelCtx, msg);
+          return;
+        case 'mb.shield':
+          mbSacrifice(duelCtx, msg);
+          return;
+        case 'mb.omen':
+          mbOmen(duelCtx, msg);
+          return;
+        case 'percent.attack':
+          declareAttack(duelCtx, msg);
+          return;
+        case 'percent.defend':
+          defendAttack(duelCtx, msg);
+      }
       return;
     }
     case 'percent.push':
@@ -3047,6 +3094,7 @@ function runAction(
           },
           rider: (message, onHit) => applyRider(ctx, message, onHit, serverRng),
           recast: (id, note, roll) => recast(castCtx(), id, note, roll),
+          retryPower: (id, note, roll) => retryPower(powerCtx(), id, note, roll),
           aid: (id, total) => resettleAid(conditionCtxOf(ctx), id, total),
         },
         msg,

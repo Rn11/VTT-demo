@@ -9,6 +9,8 @@ import {
   endTurn,
   freshTurn,
   getTemplate,
+  isMb,
+  mbTest,
   percentInitiative,
   rollDice,
   type ClientMessage,
@@ -32,6 +34,7 @@ import type { Db } from './db';
 import { newId } from './db';
 import { rollDying } from './wounds';
 import { tickDying } from './sdDying';
+import { mbTurnEnd } from './mbBroken';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
@@ -246,6 +249,7 @@ export function initiativeExpression(
   // Call of Cthulhu, Delta Green: Zugfolge nach Geschicklichkeit, ohne Wurf.
   const fixed = percentInitiative(ch);
   if (fixed !== null) return String(Math.max(0, fixed));
+  if (isMb(ch)) return mbTest(ch, 'agility').replace('d20', 'd6');
   const field = getTemplate(ch.templateId)
     .sections.flatMap((s) => s.fields)
     .find((f) => f.key === INITIATIVE_FIELD);
@@ -563,6 +567,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // würfeln erst am nächsten Zugende erneut), dann weiter.
       rollDying(conditionCtx(ctx), combat, rng);
       tickDying(conditionCtx(ctx), combat, rng);
+      mbTurnEnd(conditionCtx(ctx), combat, rng);
       const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
       // Beginnt gleich eine Runde, trifft vorher fällige Verstärkung ein; sie handelt erst in ihr.
       const { round } = advanceFrom(combat, afterSaves, fallen).combat;
