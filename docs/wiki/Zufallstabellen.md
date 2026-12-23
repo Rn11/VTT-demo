@@ -24,7 +24,7 @@ Nichts passiert
 
 ## Fertige Tabellen
 
-**Fertige Tabellen** öffnet eine Liste selbst geschriebener Tabellen: NSC, Vornamen, Nachnamen, Namen um 1920, Tavernen, Ortsnamen, Wetter, Gerüchte, Fundstücke und drei Beutetabellen (Taschen, Truhe, Hort).
+**Fertige Tabellen** öffnet eine Liste selbst geschriebener Tabellen: NSC, Vornamen, Nachnamen, Namen um 1920, Tavernen, Ortsnamen, Wetter, Gerüchte, Fundstücke und sieben Beutetabellen (Taschen, Truhe, Hort, Magisches ungewöhnlich und selten, Magische Waffen, Schriftrollen).
 
 - **Hinzufügen** übernimmt die Tabelle samt ihren Bausteinen (z. B. „NSC: Beruf“) ins Abenteuer. Danach gehört sie dir: ändern, ergänzen, löschen. Tabellen, die es unter diesem Namen schon gibt, bleiben unberührt.
 - **Würfeln** übernimmt sie bei Bedarf und würfelt gleich verdeckt.
@@ -47,6 +47,8 @@ So liest das Fenster eine Zeile: `2W6×10 GM; 1W4× Fackel; Dolch (schartig)`
 
 - Strichpunkt trennt. `GM`, `Gold`, `Silber` oder `Münzen` nach einer Zahl zählen als Münzen des Bogens.
 - `3× Fackel` ist eine Anzahl, Klammern am Ende werden zur Notiz, `–` heißt: nichts.
+- Steht der Gegenstand im [Kompendium](Kompendium.md) (System des Abenteuers, eigene Einträge zuerst), bringt er Text und Werte mit: Waffe, Rüstung, Ladungen, Einstimmung, Boni. Sie landen beim Nehmen im Bogen.
+- Bei D&D 5e gehen auch `Langschwert +1` (jede Waffe und Rüstung, +1 bis +3) und `Schriftrolle: Feuerball` (jeder Zauber; SG nach Grad).
 
 ## Bereiche und eigener Würfel
 

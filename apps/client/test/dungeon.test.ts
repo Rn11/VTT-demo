@@ -23,7 +23,8 @@ describe('Zufallsverlies im Baukasten', () => {
       expect(l.items!.every((i) => i.name)).toBe(true);
       const loot = l.items!.filter((i) => i.kind === 'loot');
       expect(loot.some((i) => i.coins > 0 || i.items.length > 0)).toBe(true);
-      expect(JSON.stringify(loot)).not.toMatch(/\[Beute|\dW\d/);
+      const names = loot.flatMap((i) => i.items.map((it) => it.name));
+      expect(names.join()).not.toMatch(/\[Beute|\dW\d/);
       expect(buildDungeonLayout(form, seed, [])).toEqual(l);
     }
   });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  catalogItem,
   isTableDice,
   lootFromText,
   LOOT_NOTE_MAX,
@@ -54,9 +55,13 @@ describe.each(['de', 'en'] as const)('Fertige Tabellen (%s)', (lang) => {
         const { coins, items } = lootFromText(text);
         for (const it of items) {
           expect(partyItemSchema.safeParse(it).success).toBe(true);
-          expect(it.name).not.toMatch(/\d|\(/);
+          expect(it.name.replace(/ \+[1-3]$/, '')).not.toMatch(/\d|\(/);
           expect(it.note.length).toBeLessThanOrEqual(LOOT_NOTE_MAX);
         }
+        // Magisches steht im Kompendium und bringt Werte mit.
+        if (/magic|scrolls/.test(x.id))
+          for (const it of items)
+            expect(catalogItem(it.name, { lang })?.name, it.name).toBe(it.name);
         expect(coins + items.length > 0 || text === '–', text).toBe(true);
       }
   });
