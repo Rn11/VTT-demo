@@ -1,5 +1,6 @@
 import type { BuffKey } from './buffs';
 import { applyAdvantage, type Advantage, type RollResult } from './dice';
+import { rageMode } from './rage';
 import { exhaustionLevel, exhaustionMode } from './exhaustion';
 import { abilityModifier, fieldBonus, getTemplate } from './sheets';
 import type { Character, Condition } from './types';
@@ -224,7 +225,14 @@ export function saveExpression(
 ): string {
   const mod = saveModifier(c, ability);
   const base = mod === 0 ? 'd20' : `d20${mod < 0 ? mod : `+${mod}`}`;
-  return applyAdvantage(base, exhaustionMode(mode, exhaustionLevel(c?.values), 'save'));
+  return applyAdvantage(
+    base,
+    exhaustionMode(
+      rageMode(mode, c?.values, SAVE_FIELD[ability]),
+      exhaustionLevel(c?.values),
+      'save',
+    ),
+  );
 }
 
 /** Zauber-SG eines Bogens: Feld `spellDc`, sonst 8 + Übung + bester Modifikator aus IN/WE/CH. */

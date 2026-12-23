@@ -11,6 +11,7 @@ import {
 } from '@vtt/shared';
 import type { Db } from './db';
 import { commitParty, loadParty, partyLog as log, stashInParty } from './party';
+import { checkStats } from './loot';
 import type { Rooms } from './rooms';
 import { getOne, toCharacter } from './repo';
 import type { Viewer } from './visibility';
@@ -60,6 +61,7 @@ export function handleReward(ctx: RewardCtx, msg: RewardMessage): void {
   if (ctx.viewer.role !== 'gm') throw new ActionError('forbidden');
   if (msg.xp === 0 && msg.coins === 0 && msg.items.length === 0)
     throw new ActionError('rewardEmpty');
+  for (const it of msg.items) checkStats(it.name, it.stats);
   const lang = msg.lang ?? 'de';
   const recipients = [...new Set(msg.recipients)].map((id) => playerSheet(ctx, id));
   const byId = new Map(recipients.map((c) => [c.id, c]));

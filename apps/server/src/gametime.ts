@@ -23,6 +23,7 @@ import { followDaylight } from './daylight';
 import { burnDown } from './torches';
 import { elapseForms } from './forms';
 import { elapseBardic } from './bardic';
+import { elapseRage } from './classFeatures';
 import { lapseOffers } from './reroll';
 import { mbElapse } from './mbBroken';
 import { passMadness } from './madness';
@@ -93,6 +94,7 @@ function elapse(ctx: ConditionCtx, seconds: number): void {
   if (rounds <= 0) return;
   const casters = new Set([...elapseBuffs(ctx, rounds), ...elapseSummons(ctx, rounds)]);
   for (const key of casters) endConcentration(ctx, key, 'expired');
+  elapseRage(ctx, rounds);
   for (const castId of ageAreas(ctx, rounds)) endConcentrationFor(ctx, castId, 'expired');
 }
 

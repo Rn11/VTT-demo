@@ -1,9 +1,11 @@
 import { useShallow } from 'zustand/react/shallow';
 import {
   applyDefense,
+  damageParts,
   damagedTargets,
   type AdvantageSource,
   type AttackAdvantage,
+  type Defense,
   type AttackOutcome,
   type AttackTarget,
   type SituationSource,
@@ -16,6 +18,7 @@ import { HpButtons } from './HpQuick';
 import { DuelDamageNotes, DuelNotes } from './DuelLog';
 import { MbNotes } from './MbLog';
 import { DefenseTag, damageTypeName } from './DamageType';
+import { ExtraDamage, StrikeButtons } from './StrikeFeatures';
 
 const MODE: Record<AttackAdvantage['mode'], TextKey> = {
   advantage: 'advAdvantage',
@@ -31,6 +34,7 @@ const SITUATION: Record<SituationSource['reason'], TextKey> = {
   unseenTarget: 'advUnseenTarget',
   unseenAttacker: 'advUnseenAttacker',
   exhaustion: 'advExhaustion',
+  protection: 'advProtection',
 };
 
 function sourceText(x: AdvantageSource): string {
@@ -63,6 +67,17 @@ const OUTCOME: Record<AttackOutcome, { key: TextKey; cls: string }> = {
   unknown: { key: 'attackUnknown', cls: '' },
 };
 
+/** Schaden nach der Abwehr des Ziels, jede Art für sich. */
+function afterDefense(attack: AttackResult, total: number, defense?: Defense): number {
+  const { damageType, extras } = attack;
+  const parts = damageParts({ amount: total, ...(damageType ? { damageType } : {}) }, extras);
+  return parts.reduce((sum, p) => {
+    const own = p.damageType === damageType;
+    const d = own ? defense : extras?.find((x) => x.damageType === p.damageType)?.defense;
+    return sum + applyDefense(p.amount, d);
+  }, 0);
+}
+
 /** Angriff im Protokoll: Ziele mit Treffer/Daneben, Schadenswurf und (SL) Knöpfe zum Anwenden. */
 export function AttackLog({ messageId, attack }: { messageId: string; attack: AttackResult }) {
   const hitIds = damagedTargets(attack).map((x) => x.tokenId);
@@ -83,6 +98,12 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
   // Mörk Borg: Die Ansage hat noch kein Ergebnis, das steht am Abwehrwurf.
   const announced = attack.mb?.open !== undefined;
   const net = dmg ? Math.max(0, dmg.total - armor) : 0;
+  // Niederstrecken u. a.: eigene Würfel, jede Schadensart zählt für sich.
+  const extras = dmg ? (attack.extras ?? []) : [];
+  const [first, ...rest] = damageParts(
+    { amount: net, ...(attack.damageType ? { damageType: attack.damageType } : {}) },
+    extras,
+  );
   return (
     <div className="attack-log" data-testid="attack-log">
       {attack.kind && (
@@ -121,12 +142,12 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
                 🛡 {t('duelArmor', { n: x.armor })}
               </span>
             )}
-            {dmg && x.outcome !== 'miss' && x.defense && (
+            {dmg && x.outcome !== 'miss' && (x.defense || extras.some((e) => e.defense)) && (
               <>
-                <DefenseTag defense={x.defense} />
+                {x.defense && <DefenseTag defense={x.defense} />}
                 <span className="muted" data-testid="defense-damage">
                   {' '}
-                  → {applyDefense(dmg.total, x.defense)}
+                  → {afterDefense(attack, dmg.total, x.defense)}
                 </span>
               </>
             )}
@@ -162,17 +183,22 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
               → {net}
             </span>
           )}
-          {applyIds.length > 0 && net > 0 && (
-            <div className="msg-hp">
-              <HpButtons
-                ids={applyIds}
-                amount={net}
-                compact
-                damageType={attack.damageType}
-                source={messageId}
-              />
-            </div>
-          )}
+        </div>
+      )}
+      {extras.map((x) => (
+        <ExtraDamage key={x.feature} x={x} />
+      ))}
+      <StrikeButtons messageId={messageId} attack={attack} />
+      {applyIds.length > 0 && first && (
+        <div className="msg-hp">
+          <HpButtons
+            ids={applyIds}
+            amount={first.amount}
+            compact
+            damageType={first.damageType}
+            source={messageId}
+            extra={rest}
+          />
         </div>
       )}
       {attack.duel && (

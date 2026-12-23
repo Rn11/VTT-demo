@@ -22,6 +22,7 @@ import {
   COC_STATS,
   DG_STATS,
   buildInvestigator,
+  enteredRegions,
   buildMorkBorg,
   rollInvLuck,
   rollMbName,
@@ -93,6 +94,7 @@ import {
   consumeHelp,
   heightOf,
   isAirborne,
+  isFlying,
   mountable,
   onCarrier,
   playerMoves,
@@ -104,7 +106,12 @@ import {
   buffRollTerm,
   REST_SECONDS,
   keepPrepared,
+  hasStaleSecret,
+  keepSecrets,
   withoutPrepKeys,
+  ragedExpression,
+  rageTerm,
+  weaponByLabel,
 } from '@vtt/shared';
 import {
   audioAssets,
@@ -149,7 +156,7 @@ import {
 import { planSpend, type EconomyCtx } from './economy';
 import { spokenLanguage } from './languages';
 import { planRelease } from './standard';
-import { dragAlong, liftGrappled } from './maneuver';
+import { heldBy, dragAlong, liftGrappled } from './maneuver';
 import {
   carrierFor,
   announceCarriers,
@@ -164,11 +171,11 @@ import {
 } from './carry';
 import { followRenames } from './refRename';
 import {
+  arrive,
   enterPit,
-  dropInto,
-  fallThrough,
   pitStop,
   takePassage,
+  thrust,
   touchDown,
   type PassageCtx,
   type PitStop,
@@ -223,10 +230,12 @@ import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
+import { handleUnidentified } from './unidentified';
 import { handleParty, type PartyMessage } from './party';
 import {
   handleRegion,
   moveOrigin,
+  springTrap,
   springTraps,
   triggerRegions,
   turnOnRegions,
@@ -270,7 +279,7 @@ import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { woundAfterHp } from './wounds';
 import { afterSanityLoss, handleMadness } from './madness';
 import { handleBond } from './bonds';
-import { passDyingRound, resettleAid, sdAfterHp, stabilize } from './sdDying';
+import { passDyingRound, resettleAid, sdAfterHp, sdAfterTyped, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
 import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
 import {
@@ -287,13 +296,14 @@ import { castPower, retryPower, type PowerCtx } from './mbPower';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
 import { handleGadget } from './gadgets';
-import { handleUse } from './levers';
-import type { AttemptCtx } from './attempt';
+import { handleUse, pressPlates } from './levers';
+import type { AttemptCtx, ChestTrapCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { giveBardic } from './bardic';
+import { feedRage, rageAfterHp, strike, useFeature, type FeatureCtx } from './classFeatures';
 import { catchFall, mayCatch } from './featherfall';
-import { dropFallers, heightIsBorne, heldAloft, type Fallen } from './airfall';
+import { dropFallers, heightIsBorne, heldAloft, stepOff, type Fallen } from './airfall';
 import { markRecharge, spendResist } from './legendary';
 import { castReaction, reactionsFor } from './reactions';
 import {
@@ -758,8 +768,9 @@ function enterRegions(
   const passage = passageCtx(ctx, sc);
   if (pit) return enterPit(passage, sc, t, pit);
   const way = triggerRegions(passage, sc, t, path);
-  if (way) takePassage(passage, sc, t, way);
-  else fallThrough(passage, sc, t.id);
+  const entered = enteredRegions(sc.regions, path, sc.gridSize);
+  if (!way) return arrive(passage, sc.id, t, { entered, from: path[0]! });
+  if (!pressPlates(passage, sc.id, t, entered)) takePassage(passage, sc, t, way);
 }
 
 /** So viele Protokolleinträge pro Abenteuer bleiben gespeichert (älteste fallen weg). */
@@ -847,7 +858,8 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
 export function checkItemRolls(list: SheetItem[]): SheetItem[] {
   if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
-  checkQuickRolls(list.filter((i) => i.roll).map((i) => ({ label: i.name, expression: i.roll })));
+  const rolls = list.flatMap((i) => [i.roll, i.secret?.real?.stats?.roll].map((r) => [i.name, r]));
+  checkQuickRolls(rolls.flatMap(([label, r]) => (r ? [{ label: label!, expression: r }] : [])));
   return list;
 }
 
@@ -943,14 +955,20 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const climbers = climber ? [climber, ...ridersOn({ db, advId: conn.adventureId }, climber)] : [];
   const advId = conn.adventureId;
   const aloft = NO_FALLS.has(msg.type) ? [] : heldAloft({ db, advId });
-  const drop = () => dropUnheld(db, rooms, conn, aloft);
   const falls: Fallen[] = [];
+  const drop = (only?: ReadonlySet<string>) => dropUnheld(db, rooms, conn, aloft, only);
+  /** Wer gerade gestürzt oder gelandet ist, fällt nicht noch einmal. */
+  const isStillUp = ({ id }: Token): boolean => {
+    const now = getOne(db, 'tokens', toToken, id, advId);
+    return !!now && isFlying(now) && !falls.some((f) => f.id === id);
+  };
   followRenames({ db, rooms, advId, viewer: conn.viewer }, msg, () =>
     withHistory(db, rooms, conn, msg, () => {
       runAction(db, rooms, conn, msg);
       falls.push(...drop());
     }),
   );
+  const stillUp = new Set(aloft.filter(isStillUp).map((t) => t.id));
   if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);
@@ -961,7 +979,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   for (const t of climbers) triggerAreas(db, rooms, conn, (c) => climbHits(c, t.id, heightOf(t)));
   // Fallen und Zauberflächen können Fliegende vom Himmel holen.
-  falls.push(...drop());
+  falls.push(...drop(stillUp));
   for (const f of falls)
     if (!moves.some((m) => m.id === f.id))
       triggerAreas(db, rooms, conn, (c) => climbHits(c, f.id, f.from));
@@ -976,11 +994,18 @@ const NO_FALLS: ReadonlySet<string> = new Set([
 ]);
 
 /** Wen seit `aloft` nichts mehr in der Luft hält, der stürzt (Meldungen und Schaden als SL). */
-function dropUnheld(db: Db, rooms: Rooms, conn: Conn, aloft: readonly Token[]): Fallen[] {
-  return dropFallers({ db, advId: conn.adventureId }, aloft, (sc) => {
+function dropUnheld(
+  db: Db,
+  rooms: Rooms,
+  conn: Conn,
+  aloft: readonly Token[],
+  only?: ReadonlySet<string>,
+): Fallen[] {
+  const passage = (sc: Scene) => {
     const adv = getAdventure(db, conn.adventureId) ?? notFound('adventure');
     return passageCtx({ db, rooms, conn, adv }, sc);
-  });
+  };
+  return dropFallers({ db, advId: conn.adventureId }, aloft, passage, only);
 }
 
 /** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */
@@ -1230,6 +1255,37 @@ function runAction(
     broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
   };
 
+  /** Bogen des Sprechers (Bogen- oder Figur-ID). */
+  const sheetOfSpeaker = (as: string | null | undefined): Character | null => {
+    if (!as) return null;
+    const id = getOne(db, 'tokens', toToken, as, advId)?.characterId ?? as;
+    return getOne(db, 'characters', toCharacter, id, advId) ?? null;
+  };
+  const featureCtx = (): FeatureCtx => ({
+    ...conditionCtxOf(ctx),
+    viewer: conn.viewer,
+    combat: ctx.adv.combat,
+    commitCombat,
+    plan: (as, cost) => {
+      const spent = planSpend(econ, as, cost);
+      return () => spent && commitCombat(spent);
+    },
+    activeSceneId: adv.activeSceneId,
+    heal: (c, target, amount) => {
+      const t = target ?? linkedTokens(db, advId, c?.id ?? '').find((x) => x.hp !== null);
+      if (t) {
+        const gm = { ...conn, viewer: SERVER_GM };
+        runAction(db, rooms, gm, { type: 'token.hpDelta', ids: [t.id], delta: amount });
+        return;
+      }
+      if (!c) return;
+      const max = effectiveHpMax(c.values);
+      const hp = (sheetNumber(c.values['hp']) ?? 0) + amount;
+      writeHpToSheet(c.id, max ? Math.min(max, hp) : hp);
+    },
+    rng: serverRng,
+  });
+
   const compendiumCtx = {
     db,
     rooms,
@@ -1263,6 +1319,11 @@ function runAction(
         ...ctx,
         post: (m, asGm) => addMessage(ctx, m, asGm),
         endTurnAreas: (combat) => endTurnAreas(ctx, combat),
+        pushed: ({ sceneId, tokenId, from }) => {
+          ctx.adv = getAdventure(db, advId) ?? ctx.adv;
+          const sc = scene(sceneId);
+          thrust(passageCtx(ctx, sc), sc, tokenId, from);
+        },
         reinforce: (combat, round) => {
           if (!combat.reinforcements?.length) return combat;
           // Die Schritte lesen den gespeicherten Stand.
@@ -1316,6 +1377,12 @@ function runAction(
   if (msg.type.startsWith('loot.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleLoot({ db, rooms, advId, viewer: conn.viewer, post }, msg as LootMessage);
+    return;
+  }
+
+  if (msg.type === 'item.mask' || msg.type === 'item.identify') {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleUnidentified({ db, rooms, advId, viewer: conn.viewer, post }, msg);
     return;
   }
 
@@ -1562,6 +1629,9 @@ function runAction(
     ).run(id, advId, name, templateId, owner, data, items);
     rooms.broadcastEntity(advId, 'character', character(id));
   };
+  /** Eingebaute Falle einer Truhe trifft die Figur, die sich daran zu schaffen macht. */
+  const springChest: ChestTrapCtx['springChest'] = (sc, pile, t) =>
+    springTrap(regionTriggers(ctx, sc), { name: pile.title, trap: pile.trap ?? null }, t);
   /** Versuch eines Spielers an Tür, Truhe oder Falle. */
   const attemptCtx = (): AttemptCtx => ({
     db,
@@ -1574,6 +1644,7 @@ function runAction(
     planAction,
     noteFailure: (m, characterId, door) => noteFailedCheck(m, characterId, { door }),
     springTrap: (sc, region, t) => void springTraps(regionTriggers(ctx, sc), sc, t, [region]),
+    springChest,
   });
   switch (msg.type) {
     case 'scene.create': {
@@ -1719,10 +1790,7 @@ function runAction(
       return;
     case 'prop.use':
     case 'light.use':
-      handleUse(
-        { ...attemptCtx(), drop: (sc, id, hatch) => dropInto(passageCtx(ctx, sc), sc, id, hatch) },
-        msg,
-      );
+      handleUse({ ...attemptCtx(), passage: (sc) => passageCtx(ctx, sc) }, msg);
       return;
     case 'scene.activate': {
       const { mood } = scene(msg.id);
@@ -1885,6 +1953,8 @@ function runAction(
       if (msg.hidden !== undefined && msg.hidden !== before.hidden)
         for (const r of ridersOn({ db, advId }, after)) rooms.broadcastEntity(advId, 'token', r);
       typed.log();
+      if (after.characterId && !relinked && typeof msg.hp === 'number')
+        sdAfterTyped(conditionCtxOf(ctx), after.characterId, before.hp);
       const own = endFormAtZero(before.characterId, msg.hp) ? token(msg.id).hp : undefined;
       tokenConcentration(ctx, before, msg, own);
       dropFallenSummons(conditionCtxOf(ctx));
@@ -1943,6 +2013,7 @@ function runAction(
       if (!msg.drag && points.length > 1) rooms.broadcastTokenPath(advId, moved, points, false);
       rooms.broadcastEntity(advId, 'token', moved);
       const crew = [t, ...ridersOn(carry, t)];
+      const held = adv.combat.active ? heldBy(carry, adv.combat, crew).map((x) => x.id) : [];
       carryAlong(carry, t, to, sc);
       // Gepackte Figuren ziehen mit (im Kampf), auch wenn der Packende nur mitreitet.
       const dragged = adv.combat.active ? dragAlong(ctx, adv.combat, crew, sc) : adv.combat;
@@ -1961,6 +2032,11 @@ function runAction(
       if (nextCombat && nextCombat !== adv.combat) commitCombat(nextCombat);
       // Wer sitzen bleibt, berührt den Boden nicht.
       if (lands) enterRegions(ctx, sc, moved, [origin, ...waypoints, to], pit);
+      // Vom Balkon gezerrt: Gepackte standen neben dem Packenden, also auf derselben Erhöhung.
+      for (const id of msg.drag ? [] : held) {
+        const now = scene(sc.id);
+        stepOff(passageCtx(ctx, now), now, id, origin);
+      }
       if (!plan || !counted) return;
       // Rückzug: keine Gelegenheitsangriffe bis Zugende.
       if (plan.combatant.disengage) return;
@@ -2025,7 +2101,11 @@ function runAction(
           continue;
         }
         const t = dismount(carry, sc, r);
-        if (!isAirborne(t)) touchDown(passageCtx(ctx, sc), sc, t);
+        // Sein Träger stand schon hier am Boden: derselbe Grund, kein neuer Sturz.
+        const from = isAirborne(r) ? undefined : { x: r.x, y: r.y };
+        if (!isAirborne(t)) touchDown(passageCtx(ctx, sc), sc, t, from);
+        // Neben dem Balkon abgestiegen.
+        else stepOff(passageCtx(ctx, sc), scene(sc.id), t.id, r);
       }
       return;
     }
@@ -2096,7 +2176,10 @@ function runAction(
       const mayStillDie = (c: Character) => mayCountDeath(c) || mbMayDie(c);
       const deltaOf = (t: Token) =>
         msg.delta < 0
-          ? -applyDefense(-msg.delta, tokenDefense(db, advId, t, msg.damageType))
+          ? -[{ amount: -msg.delta, damageType: msg.damageType }, ...(msg.extra ?? [])].reduce(
+              (sum, x) => sum + applyDefense(x.amount, tokenDefense(db, advId, t, x.damageType)),
+              0,
+            )
           : msg.delta;
       const stand = hpSnapshot(db, advId);
       const logged: HpLogTarget[] = [];
@@ -2172,6 +2255,7 @@ function runAction(
         woundAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
         sdAfterHp(conditionCtxOf(ctx), t.characterId, before, damage);
         mbAfterHp(conditionCtxOf(ctx), t.characterId, before, damage, serverRng);
+        rageAfterHp(conditionCtxOf(ctx), t.characterId, Math.max(0, -deltaOf(t)));
         struck.push({ id: t.characterId, before, damage });
         syncTokensFromSheet(t.characterId);
       }
@@ -2447,7 +2531,12 @@ function runAction(
       let data: string | undefined;
       const sentItems = msg.items ? checkItemRolls(msg.items) : undefined;
       // Vorbereitete Zauber setzt nur `character.prepare` (Spieler); die SL darf direkt.
-      const items = sentItems && !isGm ? keepPrepared(c.items, sentItems) : sentItems;
+      // Inzwischen erkannt: Der alte Stand überschriebe die Wahrheit mit dem Decknamen.
+      if (sentItems && !isGm && hasStaleSecret(c.items, sentItems))
+        throw new ActionError('itemGone');
+      // Ebenso kennen Spieler von Unerkanntem nur den Decknamen: Die Wahrheit kommt aus dem Bogen.
+      const items =
+        sentItems && !isGm ? keepSecrets(c.items, keepPrepared(c.items, sentItems)) : sentItems;
       // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
       const allowed = msg.values
         ? isGm
@@ -2500,6 +2589,8 @@ function runAction(
       )
         syncTokensFromSheet(msg.id);
       typed.log();
+      if (msg.values?.['hp'] !== undefined)
+        sdAfterTyped(conditionCtxOf(ctx), c.id, sheetNumber(c.values['hp']));
       exhaustionDeath(conditionCtxOf(ctx), c, after);
       const own = endFormAtZero(msg.id, msg.values?.['hp'])
         ? sheetNumber(character(msg.id).values['hp'])
@@ -2749,15 +2840,22 @@ function runAction(
       // Segnen/Verderben: ±1W4 auf Angriffs- und Rettungswürfe vom Bogen.
       // Heimlichkeit (Shadowdark auch Schwimmen) in Rüstung mit Nachteil (Bogenfeld).
       const plainExpression = (m: typeof msg): string => {
-        if (!m.rollKind || !m.as) return m.expression;
+        if (!m.as) return m.expression;
+        // Schadenswurf ohne Angriff: Der Kampfrausch zählt auch hier.
+        if (!m.rollKind) return m.expression + looseRage(m.as, m.label);
         const who = attacker({ db, advId }, null, m.as);
         const armorDis =
           m.rollKind === 'check' && m.field !== undefined && who.armorDis.includes(m.field);
+        const tired = exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis);
         return (
-          exhaustedExpression(m.expression, who.exhaustion, m.rollKind, armorDis) +
+          ragedExpression(tired, sheetOfSpeaker(m.as)?.values, m.field) +
           (m.rollKind === 'check' ? '' : buffRollTerm(buffsOf({ db, advId }, m.as))) +
           (m.rollKind === 'save' ? auraSaveTerm({ db, advId }, m.as) : '')
         );
+      };
+      const looseRage = (as: string, label = ''): string => {
+        const sheet = label.endsWith(' ⚔') ? sheetOfSpeaker(as) : null;
+        return rageTerm(sheet, weaponByLabel(sheet?.items ?? [], label), false);
       };
       try {
         const rng = (sides: number) => randomInt(1, sides + 1);
@@ -2777,8 +2875,14 @@ function runAction(
           planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
         // Prozentwurf vom Bogen: Wert und Ausdruck rechnet der Server.
         const percent = msg.attack ? null : planPercent({ db, advId }, msg);
-        const { roll, attack, used, autoCrit } = msg.attack
-          ? resolveAttack(attackCtx, msg.expression, msg.as, msg.attack, rng)
+        const { roll, attack, used, autoCrit, damage } = msg.attack
+          ? resolveAttack(
+              attackCtx,
+              msg.expression,
+              msg.as,
+              { ...msg.attack, label: msg.label },
+              rng,
+            )
           : {
               roll: percent
                 ? { ...rollDice(percent.expression, rng), percent: percent.mark }
@@ -2786,6 +2890,7 @@ function runAction(
               attack: null,
               used: null,
               autoCrit: false,
+              damage: undefined,
             };
         // Erst nach allen Prüfungen abbuchen: scheitert der Wurf, bleibt der Vorrat.
         const slot = release?.readied.spell
@@ -2813,6 +2918,9 @@ function runAction(
           reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, slot),
         });
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
+        // Auch ohne gewähltes Ziel: ein Waffenwurf vom Bogen ist ein Angriff.
+        const armed = weaponByLabel(sheetOfSpeaker(msg.as)?.items ?? [], msg.label);
+        if (msg.attack || armed) feedRage(conditionCtxOf(ctx), msg.as);
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         if (release ? release.readied.concentration : msg.concentration)
           startConcentration(conditionCtxOf(ctx), msg.as, sent.text || '?', sent.id, sent.hidden);
@@ -2822,7 +2930,7 @@ function runAction(
         }
         const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
         if (holder && msg.as && attackD20(roll) !== null && ownerSees(holder, sent)) {
-          const { damage, onHit } = msg.attack ?? {};
+          const { onHit } = msg.attack ?? {};
           const reroll = noteReroll(ctx, advId, sent.id, holder.id, {
             as: msg.as,
             ...(damage ? { damage } : {}),
@@ -3252,6 +3360,12 @@ function runAction(
         msg,
       );
       return;
+    case 'feature.use':
+      useFeature(featureCtx(), msg);
+      return;
+    case 'feature.strike':
+      strike(featureCtx(), msg);
+      return;
     case 'luck.spend': {
       spendLuck(
         {
@@ -3272,6 +3386,7 @@ function runAction(
           recast: (id, note, roll) => recast(castCtx(), id, note, roll),
           retryPower: (id, note, roll) => retryPower(powerCtx(), id, note, roll),
           aid: (id, total) => resettleAid(conditionCtxOf(ctx), id, total),
+          springChest,
         },
         msg,
         serverRng,

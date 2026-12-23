@@ -76,10 +76,12 @@ import { madnessMessages } from './madness';
 import { bondMessages } from './bonds';
 import { sdMessages } from './sd-magic';
 import { bardicMessages } from './bardic';
+import { classFeatureMessages } from './class-features';
 import { mbMessages } from './mb-attack';
 import { percentDuelMessages } from './percentDuel';
 import { percentAttackSchema } from './percentWeapons';
 import { offerMessages } from './offers';
+import { unidentifiedMessages } from './unidentified';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
 import { safetyMessages } from './safety';
@@ -270,6 +272,16 @@ export const clientMessage = z.discriminatedUnion('type', [
       .refine((n) => n !== 0),
     /** Schadensart: Server rechnet Resistenz/Immunität/Verwundbarkeit je Ziel ein. */
     damageType: damageTypeSchema.optional(),
+    /** Weiterer Schaden anderer Art aus demselben Treffer (Niederstrecken), nur bei `delta` < 0. */
+    extra: z
+      .array(
+        z.object({
+          amount: z.number().int().min(1).max(TOKEN_HP_MAX),
+          damageType: damageTypeSchema.optional(),
+        }),
+      )
+      .max(4)
+      .optional(),
     /** Zauber im Protokoll, dessen Schaden angewendet wird (nur SL). */
     source: id.optional(),
   }),
@@ -609,6 +621,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     bardic: z.boolean().optional(),
   }),
   ...bardicMessages,
+  ...classFeatureMessages,
 
   // Forcierter Wurf, Glück ausgeben, Steigerungsphase (siehe percent.ts)
   ...percentMessages,
@@ -736,6 +749,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...partyMessages,
   // Gegenstände weitergeben (siehe offers.ts)
   ...offerMessages,
+  // Unerkannte Gegenstände: verdecken nur SL, erkennen alle (siehe unidentified.ts)
+  ...unidentifiedMessages,
   // Händler: anlegen und bestücken nur SL, handeln alle (siehe shops.ts)
   ...shopMessages,
   // Ablaufplan und Aufgaben (nur SL, siehe sessionPlan.ts)
@@ -804,6 +819,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'check.roll',
   'luck.spend',
   'bardic.give',
+  'feature.use',
+  'feature.strike',
   'percent.push',
   'percent.luck',
   'percent.attack',
@@ -855,6 +872,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'item.give',
   'item.accept',
   'item.decline',
+  'item.identify',
   'shop.buy',
   'shop.sell',
   'schedule.answer',

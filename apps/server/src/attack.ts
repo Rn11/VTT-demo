@@ -1,6 +1,8 @@
 import {
   armorDisadvantageFields,
   type AttackAdvantage,
+  type AttackExtra,
+  type AttackFeatures,
   type AttackKind,
   type AttackRange,
   type AttackResult,
@@ -24,6 +26,7 @@ import {
   exhaustionLevel,
   helpersFor,
   type DamageType,
+  type Advantage,
   type Scene,
   type Token,
   adjacent,
@@ -46,11 +49,22 @@ import {
   buffAc,
   buffMarkTerm,
   buffRollTerm,
+  SMITE_LEVEL,
+  canSneakWith,
+  classLevel,
+  combatTurnKey,
+  isOnTurn,
+  rageTerm,
+  sneakDice,
+  weaponByLabel,
+  type Character,
+  type SheetItem,
 } from '@vtt/shared';
 import { nameFor } from './knowledge';
 import { buffsOf, casterKeyOf } from './buffs';
 import type { Db } from './db';
 import { defenseField } from './damage';
+import { speakerCombatant } from './economy';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError } from './actions';
 import { sceneTokens, visibilityContext, visibleEntity, type Viewer } from './visibility';
@@ -62,6 +76,8 @@ export interface AttackRequest {
   onHit?: { damage?: string };
   range?: AttackRange;
   cover?: CoverChoice;
+  /** Name des Wurfs: führt zur Waffe im Bogen (Klassenmerkmale). */
+  label?: string | undefined;
 }
 
 interface AttackCtx {
@@ -96,7 +112,14 @@ export function resolveAttack(
   as: string | null | undefined,
   req: AttackRequest,
   rng: Rng,
-): { roll: RollResult; attack: AttackResult; used: AttackUsed; autoCrit: boolean } {
+): {
+  roll: RollResult;
+  attack: AttackResult;
+  used: AttackUsed;
+  autoCrit: boolean;
+  /** Schadensausdruck samt Kampfrausch (für den Wiederwurf). */
+  damage?: string;
+} {
   // Schadensausdruck vorab prüfen, damit ein Tippfehler nicht erst nach dem Wurf auffällt.
   if (req.damage) parseDice(req.damage);
   if (req.onHit?.damage) parseDice(req.onHit.damage);
@@ -155,9 +178,17 @@ export function resolveAttack(
   });
   const crit = targets.some((x) => x.outcome === 'crit');
   const anyHit = targets.some((x) => x.outcome !== 'miss');
+  const sheet = sheetOf(ctx, as);
+  const weapon = weaponByLabel(sheet?.items ?? [], req.label);
+  const base = req.damage && req.damage + rageTerm(sheet, weapon, situation.kind === 'ranged');
   const damage =
-    req.damage && anyHit
-      ? rollDamage(req.damage + markTerm(ctx, as, tokens, targets), crit, rng)
+    base && anyHit ? rollDamage(base + markTerm(ctx, as, tokens, targets), crit, rng) : null;
+  const mode = advantage?.mode ?? expressionAdvantage(expression);
+  const features =
+    base && sheet && weapon && die !== null && tokens.length === 1
+      ? attackFeatures(ctx, sheet, weapon, situation.kind, mode, () =>
+          isFlanked(ctx, scene, as, tokens[0]!, seen),
+        )
       : null;
   // Ohne echten W20 greift kein Vorteil/Nachteil.
   const shown = die === null ? undefined : advantage;
@@ -166,6 +197,7 @@ export function resolveAttack(
     roll,
     used: situation.used,
     autoCrit: situation.autoCrit,
+    ...(base ? { damage: base } : {}),
     attack: {
       targets,
       damage,
@@ -173,8 +205,73 @@ export function resolveAttack(
       ...(damageType ? { damageType } : {}),
       ...(shown ? { advantage: shown } : {}),
       ...(situation.kind ? { kind: situation.kind } : {}),
+      ...(features ? { features } : {}),
     },
   };
+}
+
+function sheetOf(ctx: DbCtx, as: string | null | undefined): Character | null {
+  if (!as) return null;
+  const id = getOne(ctx.db, 'tokens', toToken, as, ctx.advId)?.characterId ?? as;
+  return getOne(ctx.db, 'characters', toCharacter, id, ctx.advId) ?? null;
+}
+
+/** Klassenmerkmale, die diesen Angriff verstärken können (auch wenn erst ein Wiederwurf trifft). */
+function attackFeatures(
+  ctx: AttackCtx,
+  sheet: Character,
+  weapon: SheetItem,
+  kind: AttackKind | null,
+  mode: Advantage,
+  flanks: () => boolean,
+): AttackFeatures | null {
+  const { combat } = ctx;
+  const rogue = canSneakWith(weapon) ? classLevel(sheet, 'rogue') : 0;
+  // Vorteil, oder ein anderer Feind des Ziels steht daneben; mit Nachteil nie.
+  const flanked = rogue > 0 && mode !== 'disadvantage' && flanks();
+  const sneak = flanked || mode === 'advantage' ? sneakDice(rogue) : 0;
+  const melee = kind !== 'ranged' && weapon.weapon !== 'dex';
+  const smite = melee && classLevel(sheet, 'paladin') >= SMITE_LEVEL;
+  if (!sneak && !smite) return null;
+  return {
+    as: sheet.id,
+    owner: sheet.ownerPlayerId,
+    ...(sneak ? { sneak } : {}),
+    ...(flanked ? { flanked } : {}),
+    ...(smite ? { smite } : {}),
+    ...(combat?.active ? { round: combat.round, turn: combatTurnKey(combat) } : {}),
+    ...(combat && onTurn(ctx, combat, sheet.id) ? { ownTurn: true } : {}),
+  };
+}
+
+/** Ist der Bogen im laufenden Kampf gerade am Zug? */
+export function onTurn(ctx: DbCtx, combat: Combat, sheetId: string): boolean {
+  const c = combat.active
+    ? speakerCombatant({ db: ctx.db, advId: ctx.advId, combat, isGm: false }, sheetId)
+    : undefined;
+  return !!c && isOnTurn(combat, c);
+}
+
+/** Steht ein anderer handlungsfähiger Feind des Ziels direkt daneben? */
+function isFlanked(
+  ctx: AttackCtx,
+  scene: Scene | null,
+  as: string | null | undefined,
+  target: Token,
+  seen: (t: Token) => boolean,
+): boolean {
+  if (!scene) return false;
+  const own = new Set(attacker(ctx, scene, as).tokens.map((t) => t.id));
+  const side = playerSide(ctx, target);
+  return sceneTokens(ctx.db, ctx.advId, scene).some(
+    (t) =>
+      t.id !== target.id &&
+      !own.has(t.id) &&
+      canAct(t) &&
+      seen(t) &&
+      adjacent(t, target, scene.gridSize) &&
+      playerSide(ctx, t) !== side,
+  );
 }
 
 /** Womit ein Angriff nach einem Wiederwurf neu bewertet wird (Rest steht in der Nachricht). */
@@ -199,8 +296,10 @@ export function reevaluateAttack(
     return { ...x, outcome: outcome === 'hit' && note.autoCrit ? ('crit' as const) : outcome };
   });
   const crit = targets.some((x) => x.outcome === 'crit');
-  if (!note.damage || targets.every((x) => x.outcome === 'miss'))
-    return { ...attack, targets, crit, damage: null };
+  if (!note.damage || targets.every((x) => x.outcome === 'miss')) {
+    const { extras: _missed, ...rest } = attack;
+    return { ...rest, targets, crit, damage: null };
+  }
   const tokens = targets.flatMap((x) => {
     const t = getOne(ctx.db, 'tokens', toToken, x.tokenId, ctx.advId);
     return t ? [t] : [];
@@ -210,7 +309,23 @@ export function reevaluateAttack(
   const sameMark = mark === markTerm(ctx, note.as, tokens, attack.targets);
   if (attack.damage && attack.crit === crit && sameMark) return { ...attack, targets };
   const expression = note.damage + mark;
-  return { ...attack, targets, crit, damage: rollDamage(expression, crit, rng) };
+  return {
+    ...attack,
+    targets,
+    crit,
+    damage: rollDamage(expression, crit, rng),
+    ...(attack.crit === crit ? {} : rerolledExtras(attack, crit, rng)),
+  };
+}
+
+/** Kritisch geworden oder nicht mehr: Würfel der Klassenmerkmale neu werfen. */
+export function rerolledExtras(
+  { extras }: AttackResult,
+  crit: boolean,
+  rng: Rng,
+): { extras?: AttackExtra[] } {
+  if (!extras) return {};
+  return { extras: extras.map((x) => ({ ...x, roll: rollDamage(x.dice, crit, rng) })) };
 }
 
 type DbCtx = Pick<AttackCtx, 'db' | 'advId'>;
@@ -280,6 +395,9 @@ export function playerSide(ctx: DbCtx, t: Token): boolean {
 /** Wer nicht handeln kann, bedroht niemanden. */
 export const HELPLESS: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
 
+const canAct = (t: Token): boolean =>
+  !t.hidden && t.hp !== 0 && !t.conditions.some((c) => HELPLESS.includes(c));
+
 /** Steht ein handlungsfähiger, sichtbarer Feind direkt neben einer Figur des Angreifers? */
 function enemyClose(
   ctx: AttackCtx,
@@ -291,10 +409,8 @@ function enemyClose(
   return sceneTokens(ctx.db, ctx.advId, scene).some(
     (t) =>
       !own.has(t.id) &&
-      !t.hidden &&
-      t.hp !== 0 &&
+      canAct(t) &&
       seen(t) &&
-      !t.conditions.some((c) => HELPLESS.includes(c)) &&
       self.tokens.some((a) => adjacent(a, t, scene.gridSize)) &&
       playerSide(ctx, t) !== self.players,
   );
@@ -442,7 +558,7 @@ function attackSituation(
 }
 
 /** Schaden würfeln; Krit mit doppelten Würfeln (zu viele Würfel → normaler Schaden). */
-function rollDamage(expression: string, crit: boolean, rng: Rng): RollResult {
+export function rollDamage(expression: string, crit: boolean, rng: Rng): RollResult {
   if (crit) {
     try {
       return rollDice(critExpression(expression), rng);

@@ -6,6 +6,7 @@ import {
   isTemplateId,
   PORTRAIT_MAX_BYTES,
   templateLayoutSchema,
+  withoutSecret,
   type Asset,
   type Character,
 } from '@vtt/shared';
@@ -69,8 +70,8 @@ function portraitData(db: Db, assetId: string | undefined): string | undefined {
   return fs.readFileSync(file).toString('base64');
 }
 
-/** Bogen in eigener Gestalt als Datei-Inhalt. */
-export function characterFile(db: Db, character: Character): string {
+/** Bogen in eigener Gestalt als Datei-Inhalt. Spieler nehmen Unerkanntes nur als Deckname mit. */
+export function characterFile(db: Db, character: Character, isGm: boolean): string {
   const own = ownShapes(db, { characters: [character], tokens: [] }).characters[0]!;
   const portrait = portraitData(db, own.portrait);
   const template = isTemplateId(own.templateId) ? null : getTemplate(own.templateId);
@@ -83,7 +84,7 @@ export function characterFile(db: Db, character: Character): string {
       values: own.values,
       custom: own.custom,
       quickRolls: own.quickRolls,
-      items: own.items,
+      items: isGm ? own.items : own.items.map(withoutSecret),
       conditions: own.conditions,
     },
     ...(portrait && { portrait }),
@@ -107,7 +108,7 @@ function sheetColumns({ character: c }: CharacterFile): string[] {
     sheetJson(c.values),
     sheetJson(c.custom),
     sheetJson(checkQuickRolls(c.quickRolls)),
-    sheetJson(checkItemRolls(c.items)),
+    sheetJson(checkItemRolls(c.items.map((it) => (it.secret?.real ? it : withoutSecret(it))))),
     JSON.stringify([...new Set(c.conditions)]),
   ];
 }

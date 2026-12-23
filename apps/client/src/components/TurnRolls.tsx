@@ -6,6 +6,7 @@ import { useGame, type GameState } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
 import { t } from '../i18n';
 import { isOwn } from '../lib/ownTurn';
+import { ClassFeatures, hasClassFeatures } from './ClassFeatures';
 import { StabilizeButtons } from './DeathClock';
 import { DeathSaveButton, isDying } from './DeathSaveButton';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
@@ -35,7 +36,7 @@ export function TurnRolls() {
   // Ohne Recht „Frei würfeln“ bleibt nur der Todesrettungswurf.
   const rolls = mayRoll ? characterQuickRolls(turn.sheet) : [];
   const dying = isDying(turn.sheet);
-  if (!rolls.length && !dying) return null;
+  if (!rolls.length && !dying && !hasClassFeatures(turn.sheet)) return null;
   const roll = (
     expression: string,
     label: string,
@@ -66,6 +67,7 @@ export function TurnRolls() {
       <div className="muted small">{t('turnRolls', { name: turn.name })}</div>
       {dying && <DeathSaveButton sheet={turn.sheet} />}
       <StabilizeButtons sheet={turn.sheet} />
+      <ClassFeatures c={turn.sheet} />
       <div className="quick-rolls">
         <QuickRollButtons
           rolls={rolls}

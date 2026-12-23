@@ -9,17 +9,19 @@ import { abilityModifier, fieldNumber } from './sheets';
  * bietet sie passenden Figuren an; Annehmen kostet Reaktion und Zauberplatz.
  */
 
-export const REACTION_SPELLS = ['shield', 'counterspell'] as const;
+export const REACTION_SPELLS = ['shield', 'counterspell', 'protection'] as const;
+/** `protection`: Kampfstil „Schutz“, kein Zauber (kostet nur die Reaktion). */
 export type ReactionSpell = (typeof REACTION_SPELLS)[number];
+type RealSpell = Exclude<ReactionSpell, 'protection'>;
 export const reactionSpellSchema = z.enum(REACTION_SPELLS);
 
 export const SHIELD_AC = 5;
 /** Mindestgrad je Reaktionszauber. */
-export const REACTION_LEVEL: Record<ReactionSpell, number> = { shield: 1, counterspell: 3 };
+export const REACTION_LEVEL: Record<RealSpell, number> = { shield: 1, counterspell: 3 };
 /** Reichweite des Gegenzaubers (18 m = 60 ft). */
 export const COUNTER_RANGE_M = 18;
 
-const NAMES: Record<ReactionSpell, RegExp> = {
+const NAMES: Record<RealSpell, RegExp> = {
   shield: /^\s*(schild|shield)\s*$/i,
   counterspell: /^\s*(gegenzauber|counterspell)\s*$/i,
 };
@@ -27,7 +29,7 @@ const NAMES: Record<ReactionSpell, RegExp> = {
 /** Zauber im Bogen (Fähigkeit, nicht der Gegenstand „Schild“). */
 export function reactionSpellItem(
   items: readonly SheetItem[],
-  spell: ReactionSpell,
+  spell: RealSpell,
 ): SheetItem | undefined {
   return items.find((it) => it.kind === 'ability' && NAMES[spell].test(it.name));
 }

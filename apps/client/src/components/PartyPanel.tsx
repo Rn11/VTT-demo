@@ -25,6 +25,7 @@ import { SessionPlanner } from './SessionPlanner';
 import { ItemOffers } from './ItemOffers';
 import { Shops } from './Shops';
 import { statsText } from '../lib/itemText';
+import { Unidentified } from './Unidentified';
 import { ConditionChip } from './ConditionChip';
 
 /** Gruppenübersicht (#91): Spielerbögen auf einen Blick, Gruppenkasse, Gruppeninventar. */
@@ -326,13 +327,14 @@ function ItemRow({ it, movers }: { it: PartyItem; movers: Character[] }) {
             type="button"
             className="secondary small"
             aria-label={`${it.name}: ${t('partyMore')}`}
-            disabled={it.qty >= PARTY_QTY_MAX || hasCharges(it.stats)}
+            disabled={it.qty >= PARTY_QTY_MAX || !!it.stats?.secret || hasCharges(it.stats)}
             onClick={() => setQty(it.qty + 1)}
           >
             +
           </button>
         )}
       </div>
+      {!spectator && <Unidentified goods={it} at={{ in: 'party', itemId: it.id }} />}
       {!spectator && (
         <div className="row">
           {movers.length > 0 && (
