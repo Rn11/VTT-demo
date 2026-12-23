@@ -80,6 +80,7 @@ export function requiredRight(msg: {
   type: string;
   line?: unknown;
   at?: unknown;
+  action?: unknown;
 }): PlayerRight | null {
   switch (msg.type) {
     case 'drawing.create':
@@ -104,7 +105,11 @@ export function requiredRight(msg: {
     case 'mb.use':
     case 'spell.cast':
     case 'spell.check':
+    case 'caster.boost':
       return 'dice';
+    case 'caster.use':
+      // Schlagen und Vertreiben würfeln, der Rest bucht nur um.
+      return ['flurry', 'turnUndead', 'turnUnholy'].includes(String(msg.action)) ? 'dice' : null;
     default:
       return null;
   }

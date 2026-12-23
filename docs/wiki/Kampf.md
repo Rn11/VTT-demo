@@ -321,6 +321,30 @@ Wer was kann, steht in „Klasse & Stufe“ (auch mehrere Klassen: `Barbar 3 / S
 
 Wer zwei leichte Nahkampfwaffen trägt, hat dafür den Angriff **„… (BA)“** als Bonusaktion.
 
+### Merkmale der Zauberwirkenden (D&D 5e)
+
+Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vorrat zählt der gleichnamige Eintrag im Bogen (**Zauberpunkte**, **Ki**, **Göttliche Macht fokussieren**, **Arkane Erholung**); fehlt er, legt ihn der erste Einsatz oder der Stufenaufstieg an. Rasten füllen ihn auf.
+
+- **Mönch:** „Waffenloser Schlag“ mit Kampfkunstwürfel steht bei den Schnellwürfen, dazu „… (BA)“ als Bonusaktion. Für 1 Ki und die Bonusaktion: **Schlaghagel** (nach einem Angriff; zwei Schläge auf ein oder zwei ausgewählte Ziele), **Geduldige Verteidigung** (ausweichen), **Schritt des Windes** (Spurt oder Lösen). Ab Stufe 5 steht **✊ Betäubender Schlag** am eigenen Nahkampftreffer: 1 Ki, Rettungswurf auf Konstitution oder für den ganzen nächsten Zug des Ziels betäubt.
+- **☀ Untote vertreiben** (Kleriker ab 2) und **Unheilige vertreiben** (Paladin ab 3 mit Eid der Hingabe): Aktion. Alle sichtbaren Untoten (Paladin: auch Unholde) in 9 m würfeln auf Weisheit; wer scheitert, ist 1 Minute **vertrieben**, bis er Schaden nimmt. Ab Klerikerstufe 5 vergehen schwache Untote sofort (Herausforderungsgrad aus dem Monsterbogen). Vorteil gegen Vertreiben im Bogen des Untoten zählt mit.
+- **Zauberpunkte** (Zauberer ab 2): **Umwandeln** macht aus einem Zauberplatz Punkte oder aus Punkten einen verbrauchten Platz (Grad 1–5 für 2, 3, 5, 6, 7 Punkte), Bonusaktion.
+- **Metamagie** (ab 3): die Arten im Bogen wählen. Vor dem Zauber antippen, dann wirken; bezahlt wird erst, wenn der Zauber gewirkt ist.
+
+| Metamagie    | Punkte   | Wirkung                                                                                 |
+| ------------ | -------- | --------------------------------------------------------------------------------------- |
+| Behutsam     | 1        | Verbündete unter den Zielen bestehen den Rettungswurf (so viele wie der CH-Modifikator) |
+| Weitreichend | 1        | doppelte Reichweite, Berührung 9 m                                                      |
+| Verlängert   | 1        | doppelte Dauer ab 1 Minute                                                              |
+| Gesteigert   | 3        | das zuerst gewählte Ziel würfelt mit Nachteil                                           |
+| Beschleunigt | 2        | Bonusaktion statt Aktion                                                                |
+| Subtil       | 1        | kein Gegenzauber möglich                                                                |
+| Zwilling     | Grad (1) | zwei Ziele auswählen, der Zauber trifft beide                                           |
+| Verstärkt    | 1        | Knopf am Schaden im Protokoll: niedrige Würfel neu, solange er nicht angewendet ist     |
+
+- **Arkane Erholung** (Magier): im Bogen außerhalb des Kampfs verbrauchte Plätze antippen und **Zurückholen**, zusammen höchstens halb so viele Grade wie die Magierstufe (aufgerundet).
+
+Darauf achtet der Tisch: nur ein Zaubertrick neben einem beschleunigten Zauber, Kampfkunst mit Mönchswaffen, Plätze über das Höchste hinaus.
+
 ## Todesrettungswürfe (D&D 5e)
 
 Gilt für **Spielercharaktere** mit D&D-Bogen (Felder „Todesrettung Erfolge/Misserfolge“ im Abschnitt Kampf).

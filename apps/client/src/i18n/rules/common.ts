@@ -71,6 +71,10 @@ export const COMMON_CONDITIONS: ConditionTexts = {
     'In der Luft und im Nahkampf nur schwer zu erreichen. Wer die Kontrolle verliert, stürzt ab.',
     'Airborne and hard to reach in melee. Losing control means falling.',
   ],
+  turned: [
+    'Flieht vor einer heiligen Macht: hält so viel Abstand wie möglich, bis die Wirkung endet oder Schaden sie bricht.',
+    'Flees from a holy power: keeps as far away as possible until the effect ends or damage breaks it.',
+  ],
   dying: [
     'Bei 0 TP und ohne Hilfe bald tot. Andere können die Figur stabilisieren oder heilen.',
     'At 0 HP and soon dead without help. Others can stabilize or heal this character.',

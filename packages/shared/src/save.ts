@@ -7,6 +7,7 @@ import type { Character, Condition } from './types';
 import type { DamageType, Defense } from './damage';
 import { magicValues, spellMagic } from './magic';
 import type { SheetItem } from './types';
+import type { EmpowerOffer } from './metamagic';
 
 /**
  * Zauber mit Rettungswurf (D&D 5e): Ziele würfeln W20 + Rettungswurfbonus gegen den SG.
@@ -31,6 +32,7 @@ export const SAVE_CONDITIONS = [
   'poisoned',
   'blinded',
   'prone',
+  'turned',
 ] as const satisfies readonly Condition[];
 export type SaveCondition = (typeof SAVE_CONDITIONS)[number];
 
@@ -74,6 +76,10 @@ export interface SaveTarget {
   legendary?: boolean;
   /** Spieler kennen den Namen nicht (nur Server und SL). */
   unknown?: boolean;
+  /** Vorteil bzw. Nachteil aus dem Zauber (Gesteigert) oder einem Merkmal (nur Server und SL). */
+  mode?: Exclude<Advantage, 'normal'>;
+  /** Behutsamer Zauber: ohne Wurf bestanden. */
+  spared?: boolean;
 }
 
 export interface SaveResult extends SaveEffect {
@@ -89,6 +95,12 @@ export interface SaveResult extends SaveEffect {
   auto?: boolean;
   /** Nachricht des Zaubers, an dessen Konzentration Zustände hängen (fehlt = diese). */
   source?: string;
+  /** Verlängerter Zauber: Faktor für die Dauer von `buff`. */
+  buffFactor?: number;
+  /** Untote zerstören: Wer scheitert und höchstens diesen HG hat, vergeht. */
+  destroy?: number;
+  /** „Verstärkter Zauber“ noch offen (nur Wirker und SL). */
+  empower?: EmpowerOffer;
 }
 
 /** Vorlagen, deren Bögen Zauber-SG und Rettungswürfe kennen. */

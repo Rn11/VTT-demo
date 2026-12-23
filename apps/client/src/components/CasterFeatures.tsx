@@ -1,0 +1,275 @@
+import { useState } from 'react';
+import {
+  CREATED_SLOT_MAX,
+  KI_ACTIONS,
+  METAMAGICS,
+  METAMAGIC_KEYS,
+  SLOT_COST,
+  metaCost,
+  metaSlots,
+  poolLeft,
+  poolMax,
+  recoverable,
+  recoveryBudget,
+  spellSlots,
+  turnedKinds,
+  type CasterAction,
+  type Character,
+  type Turning,
+} from '@vtt/shared';
+import { attackTargets } from '../lib/attack';
+import { castMetamagics, toggleMeta, useArmedMeta } from '../lib/metamagic';
+import { send } from '../lib/socket';
+import { useGame } from '../lib/store';
+import { lang, t } from '../i18n';
+
+/** Merkmale der Zauberwirkenden (D&D 5e): Ki, Göttliche Macht, Zauberpunkte, Metamagie. */
+
+const FLURRY_TARGETS = 2;
+const TURNINGS = ['turnUndead', 'turnUnholy'] as const satisfies readonly Turning[];
+const turningsOf = (c: Character) => TURNINGS.filter((x) => turnedKinds(c, x).length > 0);
+
+const activate = (c: Character, action: CasterAction, extra: { slots?: number[] } = {}) =>
+  send({
+    type: 'caster.use',
+    as: c.id,
+    action,
+    lang,
+    ...extra,
+    ...(action === 'flurry'
+      ? { targetIds: attackTargets(useGame.getState(), c.id).slice(0, FLURRY_TARGETS) }
+      : {}),
+  });
+
+export const hasCasterFeatures = (c: Character): boolean =>
+  !c.form && (poolMax(c, 'ki') > 0 || poolMax(c, 'sorcery') > 0 || turningsOf(c).length > 0);
+
+function KiButtons({ c }: { c: Character }) {
+  const left = poolLeft(c, 'ki');
+  return (
+    <div className="caster-row" data-testid="caster-ki">
+      <span className="muted small">{t('casterKi', { left, max: poolMax(c, 'ki') })}</span>
+      {KI_ACTIONS.map((action) => (
+        <button
+          key={action}
+          type="button"
+          className="small"
+          data-testid={`caster-${action}`}
+          title={t(`caster_${action}Hint`)}
+          disabled={left < 1}
+          onClick={() => activate(c, action)}
+        >
+          {t(`caster_${action}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TurnButtons({ c }: { c: Character }) {
+  const left = poolLeft(c, 'channel');
+  return turningsOf(c).map((turning) => (
+    <button
+      key={turning}
+      type="button"
+      className="small"
+      data-testid={`caster-${turning}`}
+      title={t(`caster_${turning}Hint`)}
+      disabled={left < 1}
+      onClick={() => activate(c, turning)}
+    >
+      ☀ {t(`caster_${turning}`)}
+      <span className="muted"> ({left})</span>
+    </button>
+  ));
+}
+
+/** Zauberpunkte und Zauberplätze ineinander umwandeln. */
+function Conversion({ c, left }: { c: Character; left: number }) {
+  const [picked, setPicked] = useState('');
+  const slots = spellSlots(c.values);
+  const full = left >= poolMax(c, 'sorcery');
+  const options = [
+    ...slots
+      .filter((s) => !full && s.left > 0)
+      .map((s) => ({
+        value: `slotToPoints:${s.level}`,
+        text: t('casterToPoints', {
+          level: s.level,
+          n: Math.min(s.level, poolMax(c, 'sorcery') - left),
+        }),
+      })),
+    ...slots
+      .filter(
+        (s) => s.level <= CREATED_SLOT_MAX && s.left < s.max && SLOT_COST[s.level - 1]! <= left,
+      )
+      .map((s) => ({
+        value: `pointsToSlot:${s.level}`,
+        text: t('casterToSlot', { level: s.level, n: SLOT_COST[s.level - 1]! }),
+      })),
+  ];
+  if (!options.length) return null;
+  const value = options.find((o) => o.value === picked)?.value ?? options[0]!.value;
+  const convert = () => {
+    const [action, level] = value.split(':');
+    activate(c, action === 'slotToPoints' ? 'slotToPoints' : 'pointsToSlot', {
+      slots: [Number(level)],
+    });
+  };
+  return (
+    <span className="caster-row">
+      <select
+        value={value}
+        aria-label={t('casterConvert')}
+        data-testid="caster-convert-pick"
+        onChange={(e) => setPicked(e.target.value)}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.text}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className="small secondary"
+        title={t('casterConvertHint')}
+        data-testid="caster-convert"
+        onClick={convert}
+      >
+        {t('casterConvert')}
+      </button>
+    </span>
+  );
+}
+
+function Sorcery({ c }: { c: Character }) {
+  const left = poolLeft(c, 'sorcery');
+  const armed = useArmedMeta(c);
+  const metas = castMetamagics(c);
+  return (
+    <div className="caster-row" data-testid="caster-sorcery">
+      <span className="muted small" data-testid="caster-points">
+        {t('casterPoints', { left, max: poolMax(c, 'sorcery') })}
+      </span>
+      {metas.map((meta) => {
+        const cost = metaCost(meta, 0);
+        return (
+          <button
+            key={meta}
+            type="button"
+            className={`small ${armed === meta ? 'armed' : 'secondary'}`}
+            aria-pressed={armed === meta}
+            title={`${t(`metaHint_${meta}`)} ${t('metaArmHint')}`}
+            data-testid={`meta-${meta}`}
+            disabled={left < cost}
+            onClick={() => toggleMeta(c, meta)}
+          >
+            {t(`meta_${meta}`)}
+            <span className="muted"> ({meta === 'twinned' ? `${cost}+` : cost})</span>
+          </button>
+        );
+      })}
+      {armed && (
+        <span className="muted small" role="status">
+          {t(`metaHint_${armed}`)} {t('metaArmHint')}
+        </span>
+      )}
+      <Conversion c={c} left={left} />
+    </div>
+  );
+}
+
+/** Knöpfe im Zug und im Bogen. */
+export function CasterFeatures({ c }: { c: Character }) {
+  if (!hasCasterFeatures(c)) return null;
+  return (
+    <>
+      <TurnButtons c={c} />
+      {poolMax(c, 'ki') > 0 && <KiButtons c={c} />}
+      {poolMax(c, 'sorcery') > 0 && <Sorcery c={c} />}
+    </>
+  );
+}
+
+export const canRecoverNow = (c: Character): boolean =>
+  !c.form && poolLeft(c, 'recovery') > 0 && recoverable(c).length > 0;
+
+/** Arkane Erholung: verbrauchte Plätze antippen, bis die Grade aufgebraucht sind. */
+export function ArcaneRecovery({ c }: { c: Character }) {
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  if (!canRecoverNow(c)) return null;
+  const slots = recoverable(c).flatMap(({ level, spent }) =>
+    Array.from({ length: spent }, (_, i) => ({ level, key: `${level}-${i}` })),
+  );
+  const chosen = slots.filter((s) => picked.includes(s.key));
+  const sum = chosen.reduce((n, s) => n + s.level, 0);
+  const budget = recoveryBudget(c);
+  return (
+    <div className="caster-row" data-testid="caster-recovery">
+      <span className="muted small" title={t('casterRecoveryHint')}>
+        {t('casterRecovery', { sum, n: budget })}
+      </span>
+      {slots.map((s) => {
+        const on = chosen.includes(s);
+        return (
+          <button
+            key={s.key}
+            type="button"
+            className={`small ${on ? 'armed' : 'secondary'}`}
+            aria-pressed={on}
+            data-testid={`recover-${s.key}`}
+            disabled={!on && sum + s.level > budget}
+            onClick={() => setPicked(on ? picked.filter((k) => k !== s.key) : [...picked, s.key])}
+          >
+            {t('casterSlotLevel', { level: s.level })}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        className="small"
+        title={t('casterRecoveryHint')}
+        data-testid="caster-recover"
+        disabled={!chosen.length}
+        onClick={() => {
+          activate(c, 'recovery', { slots: chosen.map((s) => s.level) });
+          setPicked([]);
+        }}
+      >
+        {t('casterRecover')}
+      </button>
+    </div>
+  );
+}
+
+/** Metamagie des Zauberers im Bogen wählen (keine Art doppelt). */
+export function MetamagicSelects({ c, editable }: { c: Character; editable: boolean }) {
+  return METAMAGIC_KEYS.slice(0, metaSlots(c)).map((key, i) => {
+    const free = METAMAGICS.filter(
+      (m) => !METAMAGIC_KEYS.some((k) => k !== key && c.values[k] === m),
+    );
+    const value = free.find((m) => m === c.values[key]) ?? '';
+    return (
+      <label key={key} className="fighting-style">
+        {t('metamagic')}
+        <select
+          value={value}
+          disabled={!editable}
+          data-testid={`metamagic-${i + 1}`}
+          onChange={(e) =>
+            send({ type: 'character.update', id: c.id, values: { [key]: e.target.value } })
+          }
+        >
+          <option value="">{t('styleNone')}</option>
+          {free.map((m) => (
+            <option key={m} value={m}>
+              {t(`meta_${m}`)}
+            </option>
+          ))}
+        </select>
+        {value && <span className="muted small">{t(`metaHint_${value}`)}</span>}
+      </label>
+    );
+  });
+}

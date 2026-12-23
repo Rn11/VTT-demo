@@ -157,6 +157,10 @@ export interface AttackFeatures {
   /** Hinterhältiger Angriff auch ohne Vorteil möglich: ein Gegner des Ziels steht daneben. */
   flanked?: boolean;
   smite?: boolean;
+  /** Betäubender Schlag (Mönch) noch möglich. */
+  stun?: boolean;
+  /** Verstärkter Zauber (Metamagie) noch möglich. */
+  empower?: boolean;
   /** Kampfrunde und Zug des Angriffs (Zug nur für die SL); fehlt = außerhalb des Kampfs. */
   round?: number;
   turn?: string;

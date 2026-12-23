@@ -259,6 +259,7 @@ export const CONDITIONS = [
   'hidden',
   'flying',
   'dying',
+  'turned',
 ] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
