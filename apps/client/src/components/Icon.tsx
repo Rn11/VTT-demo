@@ -44,6 +44,7 @@ const PATHS = {
   region:
     'M4 4h4 M10 4h4 M16 4h4v4 M20 10v4 M20 16v4h-4 M14 20h-4 M8 20H4v-4 M4 14v-4 M4 8V4 M12 8l4 4-4 4-4-4z',
   select: 'M3 8V3h5 M12 3h4v5 M3 12v4h5 M11 11l10 4-4.5 1.5L15 21z',
+  pointer: 'M4 20L14 10 M18 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0z M15 2v1.5 M20.5 9H22 M19.5 4.5l1-1',
   door: 'M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17 M3 21h18 M9 3v18 M15 12h.01',
   freehand: 'M3 17c3-6 5-6 6-2s3 4 5-1 4-6 7-3',
   line: 'M5 19L19 5 M5 19h.01 M19 5h.01',

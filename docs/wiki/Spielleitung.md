@@ -567,6 +567,14 @@ Bogen und Kampf und bleiben außen vor.
 
 **Doppelklick** oder **Alt+Klick** auf die Karte setzt ein kurzes, pulsierendes Signal für alle (in deiner bzw. der Spielerfarbe). Mit **Umschalt** dazu ziehst du als SL alle Ansichten an diese Stelle. Signale auf einer Szene, die du nur vorbereitest, sehen Spieler nicht.
 
+## Zeigestock
+
+**Z** halten und die Maus bewegen: alle auf derselben Szene sehen deinen Zeiger live, mit Namen und in deiner Farbe. Loslassen nimmt ihn weg. Am Handy lange drücken und den Finger weiterziehen, oder das Werkzeug **Zeigestock** in der Leiste wählen und ziehen. Spieler können das auch, solange sie das Recht **Signal (Ping) und Zeigestock** haben.
+
+## Menü der Karte
+
+Rechtsklick oder langes Drücken auf eine Figur: **Bearbeiten** (Reiter Szene), **Vor Spielern verstecken** bzw. **Den Spielern zeigen**, **Kopieren**, **Löschen** (mit Nachfrage). Gehört die Figur zu einer Auswahl, gelten Verstecken, Kopieren und Löschen für alle ausgewählten; die Zahl steht am Eintrag. **Strg+Z** holt Gelöschtes zurück, Figur für Figur.
+
 ## Notizen
 
 Der Reiter **Notizen** ist nur für dich sichtbar. Spieler bekommen Notizen nie.
@@ -719,7 +727,7 @@ für alle Spieler des Abenteuers ohne eigene Ausnahme, die SL darf immer alles.
 
 - **Zeichnen und Zauberflächen** samt Radierer (auch magische Dunkelheit)
 - **Lineal**
-- **Signal (Ping)**
+- **Signal (Ping) und Zeigestock**
 - **Im Tagebuch schreiben** (lesen geht weiter)
 - **Frei würfeln**: Würfelfeld, Schnellwürfe, Angriffe und Zauber mit Rettungswurf. Angeforderte Proben, Rettungswürfe,
   Initiative und Todesrettung gehen immer. Praktisch, wenn ihr mit echten Würfeln spielt.

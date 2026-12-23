@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
-export type MapMenuAction = 'copy' | 'paste' | 'add' | 'remove' | 'conditions' | 'ping';
+export type MapMenuAction =
+  'edit' | 'hide' | 'show' | 'copy' | 'paste' | 'add' | 'remove' | 'conditions' | 'ping' | 'delete';
 
 export interface MapMenu {
   /** Stelle im Kartenfeld (Bildschirmpixel). */
@@ -38,9 +39,14 @@ export function menuActions(c: {
   mayPing: boolean;
   /** Hat die gedrückte Figur Zustände zum Erklären? */
   hasConditions: boolean;
+  /** Sind alle Figuren, für die das Menü gilt, schon versteckt? */
+  allHidden: boolean;
 }): MapMenuAction[] {
   const { tokenId, before } = c;
   const actions: MapMenuAction[] = [];
+  // Ändern und Löschen nur an der gedrückten Figur, nie an einer Auswahl anderswo.
+  const mayEdit = c.isGm && tokenId !== null;
+  if (mayEdit) actions.push('edit', c.allHidden ? 'show' : 'hide');
   if (c.isGm && (tokenId || before.length)) actions.push('copy');
   if (c.isGm && c.hasCopied) actions.push('paste');
   if (tokenId && before.length) {
@@ -49,6 +55,7 @@ export function menuActions(c: {
   }
   if (c.hasConditions) actions.push('conditions');
   if (c.mayPing) actions.push('ping');
+  if (mayEdit) actions.push('delete');
   return actions;
 }
 

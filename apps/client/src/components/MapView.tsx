@@ -84,6 +84,8 @@ import { renderOnDemand } from './map/renderLoop';
 import { DrawController, isDrawTool } from './map/DrawController';
 import { AnimationPool } from './map/AnimationPool';
 import { PingLayer } from './map/PingLayer';
+import { PointerLayer } from './map/PointerLayer';
+import { PointerStick, type StickSpot } from './map/PointerStick';
 import { SpellFxLayer, type FxSpot } from './map/SpellFxLayer';
 import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
@@ -125,8 +127,12 @@ import { actorId, allowed, useAllowed, useSpectator, watching } from '../lib/rig
 
 /** Mindestabstand zwischen zwei gesendeten Lineal-Updates (ms). */
 const RULER_SEND_MS = 80;
+/** So weit (Bildschirmpixel) zieht der Finger bei offenem Menü, bis daraus Zeigen wird. */
+const HOLD_POINT_PX = 24;
 /** So lange nach dem Loslassen werden Positions-Echos der gezogenen Figur ignoriert (ms). */
 const DROP_SETTLE_MS = 400;
+/** Diese Taste gehalten = Zeigestock. */
+const POINT_KEY = 'z';
 /** Kürzere Zeigerwege (Bildschirmpixel) beim Greifen einer Figur zählen als Klick. */
 const DRAG_MIN_PX = 4;
 /** So lange wartet ein Klick auf ein Objekt, ob daraus ein Doppelklick (Signal) wird (ms). */
@@ -278,6 +284,18 @@ class MapRenderer {
   /** Schon gezeigte Flächen: Wieder in Sicht gekommene leuchten nicht erneut auf. */
   private areasPlayed = new Set<string>();
   private lastPing = 0;
+  private pointers = new PointerLayer();
+  private stick = new PointerStick(
+    () => this.stickSpot(),
+    (sceneId, at) => {
+      send({ type: 'map.pointer', sceneId, at });
+      const { me, apply } = useGame.getState();
+      const from = me?.role === 'gm' ? 'gm' : me?.playerId;
+      if (from) apply({ type: 'pointer', from, sceneId, at });
+    },
+  );
+  /** Finger liegt noch, der das Kartenmenü geöffnet hat (Bildschirmpixel). */
+  private menuHold: { x: number; y: number } | null = null;
   private remoteRulers = new Map<string, MeasureLayer>();
   /** Zeitpunkt des letzten gesendeten Lineal-Updates; 0 = nichts geteilt. */
   private rulerSent = 0;
@@ -345,9 +363,11 @@ class MapRenderer {
     app.canvas.addEventListener('wheel', this.onWheel, { passive: false });
     app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.pings = new PingLayer(app.ticker);
-    this.world.addChild(this.pings.root);
+    this.world.addChild(this.pings.root, this.pointers.root);
     app.canvas.addEventListener('dblclick', this.onDoubleClick);
     window.addEventListener('keydown', this.onKey);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
     app.canvas.addEventListener('pointerdown', this.onTouchDown);
     app.canvas.addEventListener('pointermove', this.onTouchMove);
     app.canvas.addEventListener('pointerup', this.onTouchEnd);
@@ -376,6 +396,7 @@ class MapRenderer {
     const casting = this.draw.layer.tickCasts(now);
     this.areas.follow((id) => this.tokens.get(id)?.root);
     busy = this.spells.tick(now) || busy;
+    busy = this.pointers.tick(now, ticker.deltaMS, zoom, useMotion.getState().reduced) || busy;
     this.tokenFx = this.doors.tick(now) || fading || casting || busy;
     const scene = this.sceneId ? this.state?.scenes[this.sceneId] : undefined;
     this.weather.set(scene?.weather ?? 'none', !useMotion.getState().reduced, now);
@@ -588,6 +609,7 @@ class MapRenderer {
       drawing ||
       walling ||
       s.mapTool === 'ruler' ||
+      s.mapTool === 'pointer' ||
       s.mapTool === 'area-place' ||
       s.mapTool === 'grid-align' ||
       s.mapTool === 'prop' ||
@@ -664,6 +686,7 @@ class MapRenderer {
     this.tokensShown = null;
     this.sceneId = null;
     this.spells.clear();
+    this.pointers.sync([]);
     this.trail.clear();
     this.mapLayer.removeChildren().forEach((c) => c.destroy());
     this.floorGhost.sync(null, null);
@@ -915,6 +938,11 @@ class MapRenderer {
       const p = this.world.toLocal(e.global);
       if (this.draw.down(tool, p.x, p.y, this.world.scale.x)) return;
     }
+    if (tool === 'pointer' && e.button === 0) {
+      this.pointer = { x: e.global.x, y: e.global.y };
+      this.stick.hold('press', true);
+      return;
+    }
     if (tool === 'ruler' && e.button === 0) {
       const p = this.world.toLocal(e.global);
       this.ruler = { x: p.x, y: p.y };
@@ -982,6 +1010,7 @@ class MapRenderer {
     // Während des Drückens gelöschte Figuren fallen weg.
     const tokenId = press.tokenId && s.tokens[press.tokenId] ? press.tokenId : null;
     const before = press.selected.filter((id) => s.tokens[id]);
+    const selection = menuSelection(tokenId, before);
     const actions = menuActions({
       tokenId,
       before,
@@ -989,6 +1018,7 @@ class MapRenderer {
       hasCopied: hasCopied(),
       mayPing: allowed(s, 'ping'),
       hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
+      allHidden: selection.every((id) => s.tokens[id]!.hidden),
     });
     if (!actions.length) return;
     // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.
@@ -997,8 +1027,9 @@ class MapRenderer {
     this.propTap = null;
     this.lasso.cancel();
     this.cancelDrag();
-    s.selectTokens(menuSelection(tokenId, before));
+    s.selectTokens(selection);
     const { x, y, touch } = press;
+    this.menuHold = touch && allowed(s, 'ping') ? { x, y } : null;
     const at = this.world.toLocal({ x, y });
     useMapMenu.getState().open({ x, y, touch, at, sceneId, tokenId, before, actions });
   }
@@ -1013,6 +1044,9 @@ class MapRenderer {
     this.pointer = { x: e.global.x, y: e.global.y };
     this.longPress.move(e.global);
     if (this.pinch) return;
+    this.dragFromMenu(e.global);
+    this.stick.moved();
+    if (this.stick.pressed) return;
     const tap = this.propTap;
     if (tap && distance(tap, e.global) >= DRAG_MIN_PX) this.propTap = null;
     if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x)) return;
@@ -1062,6 +1096,24 @@ class MapRenderer {
         this.pan.wy + e.global.y - this.pan.y,
       );
     }
+  }
+
+  /** Finger nach dem Öffnen des Menüs weitergezogen: Menü zu, der Finger zeigt. */
+  private dragFromMenu(p: { x: number; y: number }): void {
+    if (!this.menuHold || distance(this.menuHold, p) < HOLD_POINT_PX) return;
+    this.menuHold = null;
+    useMapMenu.getState().close();
+    this.stick.hold('press', true);
+  }
+
+  /** Kartenstelle unter dem Zeiger; null außerhalb der Karte oder ohne Recht. */
+  private stickSpot(): StickSpot | null {
+    const p = this.pointer;
+    const { width, height } = this.app.screen;
+    if (!p || p.x < 0 || p.y < 0 || p.x > width || p.y > height) return null;
+    if (!this.sceneId || !allowed(useGame.getState(), 'ping')) return null;
+    const { x, y } = this.world.toLocal(p);
+    return { sceneId: this.sceneId, at: { x: Math.round(x), y: Math.round(y) } };
   }
 
   private shownScene(): Scene | undefined {
@@ -1206,18 +1258,20 @@ class MapRenderer {
     if (p && p.n !== this.lastPing) {
       this.lastPing = p.n;
       if (p.sceneId === scene.id) {
-        const isGm = p.from === 'gm';
-        const color = isGm ? '#ebcf86' : (s.players[p.from]?.color ?? '#ffffff');
-        const mine = isGm ? s.me?.role === 'gm' : s.me?.playerId === p.from;
-        const name = isGm ? t('gm') : s.players[p.from]?.name;
+        const { color, mine, name } = signalSender(s, p.from);
         this.pings.setReduced(useMotion.getState().reduced);
-        this.pings.add(p.x, p.y, color, mine ? undefined : name);
+        this.pings.add(p.x, p.y, color, name);
         if (p.focus) {
           if (p.zoom !== null && !mine) this.world.scale.set(clampScale(p.zoom));
           this.centerOn(p.x, p.y);
         }
       }
     }
+    this.pointers.sync(
+      Object.entries(s.pointers)
+        .filter(([, p]) => p.sceneId === scene.id)
+        .map(([from, p]) => ({ from, at: p.at, seen: p.seen, ...signalSender(s, from) })),
+    );
     const seen = new Set<string>();
     for (const [from, r] of Object.entries(s.rulers)) {
       if (r.sceneId !== scene.id) continue;
@@ -1277,6 +1331,8 @@ class MapRenderer {
   };
 
   private onUp(): void {
+    this.menuHold = null;
+    this.stick.hold('press', false);
     this.pan = null;
     this.ruler = null;
     this.measureLayer.hide();
@@ -1504,6 +1560,10 @@ class MapRenderer {
       e.preventDefault();
       return;
     }
+    if (e.key.toLowerCase() === POINT_KEY && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (!e.repeat && !document.querySelector('[aria-modal="true"]')) this.stick.hold('key', true);
+      return;
+    }
     if (this.lasso.active && e.key === 'Escape') {
       this.lasso.cancel();
       e.preventDefault();
@@ -1526,7 +1586,7 @@ class MapRenderer {
       if (e.key === 'Escape' && !dialog && (lootOpen || pinOpen)) openLoot(null);
       return;
     }
-    if (tool === 'select' || tool === 'ruler' || isDrawTool(tool)) {
+    if (tool === 'select' || tool === 'ruler' || tool === 'pointer' || isDrawTool(tool)) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -1559,6 +1619,14 @@ class MapRenderer {
       else useGame.getState().setMapTool('pan');
     }
   };
+
+  private onKeyUp = (e: KeyboardEvent): void => {
+    // macOS verschluckt das Loslassen anderer Tasten, solange Cmd gedrückt ist.
+    if (e.key.toLowerCase() === POINT_KEY || e.key === 'Meta') this.stick.hold('key', false);
+  };
+
+  /** Fenster verlassen: Loslassen käme hier nicht mehr an. */
+  private onBlur = (): void => this.stick.stop();
 
   /* --- Touch: zwei Finger = zoomen + verschieben --- */
 
@@ -1609,7 +1677,11 @@ class MapRenderer {
   };
 
   private onTouchEnd = (e: PointerEvent): void => {
-    if (e.type === 'pointercancel') this.longPress.cancel();
+    if (e.type === 'pointercancel') {
+      this.longPress.cancel();
+      this.menuHold = null;
+      this.stick.hold('press', false);
+    }
     this.touches.delete(e.pointerId);
     if (this.touches.size < 2) this.pinch = null;
   };
@@ -1637,6 +1709,7 @@ class MapRenderer {
     const wy = (my - this.world.y) / old;
     this.world.scale.set(next);
     this.world.position.set(mx - wx * next, my - wy * next);
+    this.stick.moved();
   };
 
   /** Seitenkoordinaten eines Kartenpunkts (für Tests). */
@@ -1718,6 +1791,10 @@ class MapRenderer {
     this.app.ticker.remove(this.tickTokens);
     this.app.canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur);
+    this.stick.stop();
+    this.pointers.destroy();
     this.fog.destroy();
     this.lighting.destroy();
     this.floorGhost.destroy();
@@ -1756,6 +1833,18 @@ class MapRenderer {
     this.tokens.clear();
     this.animations.destroy();
   }
+}
+
+/** Farbe und Name hinter einem Signal oder Zeigestock (eigene ohne Namen). */
+function signalSender(
+  s: GameState,
+  from: string,
+): { color: string; mine: boolean; name: string | undefined } {
+  const isGm = from === 'gm';
+  const mine = isGm ? s.me?.role === 'gm' : s.me?.playerId === from;
+  const name = isGm ? t('gm') : s.players[from]?.name;
+  const color = isGm ? '#ebcf86' : (s.players[from]?.color ?? '#ffffff');
+  return { color, mine, name: mine ? undefined : name };
 }
 
 let current: MapRenderer | null = null;
@@ -1815,6 +1904,7 @@ function hintFor(
   moving: string | null,
 ): string {
   if (tool === 'ruler') return t('rulerHint');
+  if (tool === 'pointer') return t('pointerHint');
   if (tool === 'select') return t(isGm ? 'selectHintGm' : 'selectHint');
   if (tool === 'draw-erase') return t('eraseHint');
   if (tool === 'draw-text') return t('drawTextHint');
@@ -1834,7 +1924,9 @@ function hintFor(
   if (moving) return moving;
   if (tool === 'area-place') return t(aiming ? 'areaAiming' : 'areaPlacing');
   if (isCoarsePointer())
-    return readOnly ? t('mapHintTouch') : `${t('mapHintTouch')} · ${t('mapMenuHint')}`;
+    return readOnly
+      ? t('mapHintTouch')
+      : `${t('mapHintTouch')} · ${t(mayPing ? 'mapMenuHintPoint' : 'mapMenuHint')}`;
   if (!mayPing) return t('mapHint');
   return `${t('mapHint')} · ${t(isGm ? 'pingHint' : 'pingHintPlayer')}`;
 }

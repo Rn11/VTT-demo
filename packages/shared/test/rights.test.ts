@@ -46,6 +46,8 @@ describe('Rechte der Spieler', () => {
     expect(requiredRight({ type: 'map.ruler', line: { ax: 0 } })).toBe('ruler');
     // Beenden geht immer, ebenso von der SL verlangte Würfe.
     expect(requiredRight({ type: 'map.ruler', line: null })).toBeNull();
+    expect(requiredRight({ type: 'map.pointer', at: { x: 1, y: 1 } })).toBe('ping');
+    expect(requiredRight({ type: 'map.pointer', at: null })).toBeNull();
     expect(requiredRight({ type: 'check.roll' })).toBeNull();
     expect(requiredRight({ type: 'save.roll' })).toBeNull();
   });
