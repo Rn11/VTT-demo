@@ -87,56 +87,58 @@ function Scenes() {
             >
               {s.name}
             </button>
-            {s.level && <span className="badge muted">{floorLabel(s.level.floor)}</span>}
-            <ScenePlayers
-              players={players.filter((p) =>
-                p.sceneId ? p.sceneId === s.id : split && s.id === activeId,
+            <span className="scene-actions">
+              {s.level && <span className="badge muted">{floorLabel(s.level.floor)}</span>}
+              <ScenePlayers
+                players={players.filter((p) =>
+                  p.sceneId ? p.sceneId === s.id : split && s.id === activeId,
+                )}
+              />
+              {s.id === activeId ? (
+                <span className="badge">{t('active')}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="small"
+                  onClick={() => send({ type: 'scene.activate', id: s.id })}
+                  title={split ? t('activateGathers') : undefined}
+                >
+                  {t('showToPlayers')}
+                </button>
               )}
-            />
-            {s.id === activeId ? (
-              <span className="badge">{t('active')}</span>
-            ) : (
               <button
                 type="button"
-                className="small"
-                onClick={() => send({ type: 'scene.activate', id: s.id })}
-                title={split ? t('activateGathers') : undefined}
+                className="icon"
+                aria-label={t('rename')}
+                onClick={() => {
+                  const n = window.prompt(t('sceneName'), s.name);
+                  if (n?.trim()) send({ type: 'scene.update', id: s.id, name: n.trim() });
+                }}
               >
-                {t('showToPlayers')}
+                <Icon name="pencil" />
               </button>
-            )}
-            <button
-              type="button"
-              className="icon"
-              aria-label={t('rename')}
-              onClick={() => {
-                const n = window.prompt(t('sceneName'), s.name);
-                if (n?.trim()) send({ type: 'scene.update', id: s.id, name: n.trim() });
-              }}
-            >
-              <Icon name="pencil" />
-            </button>
-            <button
-              type="button"
-              className="icon"
-              aria-label={t('sceneCopy')}
-              title={t('sceneCopy')}
-              aria-expanded={s.id === copyId}
-              onClick={(e) => {
-                copyButton.current = e.currentTarget;
-                setCopyId(s.id === copyId ? null : s.id);
-              }}
-            >
-              <Icon name="copy" />
-            </button>
-            <button
-              type="button"
-              className="icon"
-              aria-label={t('delete')}
-              onClick={() => confirmDelete(s.name) && send({ type: 'scene.delete', id: s.id })}
-            >
-              ✕
-            </button>
+              <button
+                type="button"
+                className="icon"
+                aria-label={t('sceneCopy')}
+                title={t('sceneCopy')}
+                aria-expanded={s.id === copyId}
+                onClick={(e) => {
+                  copyButton.current = e.currentTarget;
+                  setCopyId(s.id === copyId ? null : s.id);
+                }}
+              >
+                <Icon name="copy" />
+              </button>
+              <button
+                type="button"
+                className="icon"
+                aria-label={t('delete')}
+                onClick={() => confirmDelete(s.name) && send({ type: 'scene.delete', id: s.id })}
+              >
+                ✕
+              </button>
+            </span>
           </li>
         )}
       </FolderList>

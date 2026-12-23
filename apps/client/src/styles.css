@@ -2161,12 +2161,18 @@ select.slot-pick {
 .scene-list li {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
   gap: 4px;
   padding: 3px 4px;
   border-radius: 4px;
   border: 1px solid transparent;
+}
+/* Bleiben zusammen; reicht der Platz neben dem Namen nicht, stehen sie darunter. */
+.scene-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 /* Lange Namen umbrechen statt unter den Knöpfen zu verschwinden. */
 .scene-list li > .link {
