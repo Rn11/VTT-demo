@@ -4247,6 +4247,20 @@ button {
   min-width: 0;
 }
 
+/* Eingefügter Werteblock: Hinweis über dem Editor. */
+.statblock-note {
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold-hi);
+  border-radius: 6px;
+}
+.statblock-note :is(p, ul) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Kreaturen-Editor: Formular links, Live-Vorschau rechts (schmal: untereinander). */
 .modal:has(.comp-editor-grid) {
   width: min(1120px, 100%);

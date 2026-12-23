@@ -913,11 +913,15 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      Größe stellen (einmal am Lineal abgleichen, je Gerät gemerkt, z. B. 2,5 cm für Miniaturen), die Ansicht ist gegen Verschieben gesperrt,
      die SL steuert Ausschnitt und Drehung von ihrem Platz aus. Auf Wunsch ohne Spielerfiguren, wenn Miniaturen darauf stehen.
      (Foundry Monk's Common Display, Lock View) `KA` `SP`
-208. **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
+208. ✓ **[+] Monster aus Text einfügen:** Werteblock aus dem eigenen Buch oder PDF ins Textfeld kopieren, daraus wird ein ausgefüllter eigener
      Eintrag: RK, TP, Bewegung, Attribute, Rettungen, Sinne, Abwehr, Angriffe mit Zusatzwirkung, Aufladung, Mehrfachangriff,
      legendäre Aktionen. D&D 5e deutsch und englisch, dazu die Kurzform von Shadowdark. Der vorhandene Editor zeigt das Ergebnis vor dem
      Speichern; nicht Erkanntes steht sichtbar als Text da. Rechnet ohne fremden Dienst, liefert keine geschützten Inhalte mit.
      (Foundry 5e Statblock Importer) `KO`
+     Umgesetzt: Knopf „Aus Text einfügen“ bei den Monstern. Liest den Aufbau von 2014 und 2024, umgebrochene PDF-Zeilen mit Trennstrichen und
+     Text von Webseiten. Der Mehrfachangriff steht als kurze Folge vor dem Wortlaut, Hortaktionen und Zauber-SG kommen mit. Ein Hinweis nennt fehlende
+     Werte und übrig gebliebene Zeilen. Neu im Editor: Rettungswürfe und Fertigkeiten als Text.
+     Offen: zwei Spalten, die beim Kopieren ineinander laufen; einzelne Zauber eines Zauberwirkers werden nicht mit dem Kompendium verknüpft.
 209. **[+] Vertretung:** Fehlt jemand, übernimmt ein Mitspieler oder die SL den Charakter für den Abend: Bogen, Figur, Würfe und Sicht gelten
      für beide, der Platz bleibt beim Besitzer, ein Klick beendet es. Bisher muss die SL den Bogen umschreiben und später zurückgeben.
      Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes

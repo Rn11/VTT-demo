@@ -50,6 +50,7 @@ export * from './srd';
 export * from './compendium-i18n';
 export { creatureSheetValues } from './compendium-systems';
 export * from './creature-edit';
+export * from './statblock';
 export * from './portraits';
 export * from './heal';
 export * from './hp';
