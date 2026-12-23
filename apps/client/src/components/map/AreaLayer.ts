@@ -2,7 +2,11 @@ import { Container, Graphics, Text } from 'pixi.js';
 import {
   AREA_DEFAULT_COLOR,
   circleOutline,
+  inCircle,
   placedAreas,
+  pointInPolygon,
+  signedArea,
+  traceOutlines,
   type Circle,
   type PlacedArea,
   type Scene,
@@ -32,6 +36,10 @@ function drawArea(g: Graphics, c: Circle, color: string, alpha = FILL_ALPHA): vo
     g.circle(0, 0, c.r).stroke(rim).circle(0, 0, c.inner).stroke(rim);
     return;
   }
+  if (c.clip && c.clip.length > 1) {
+    drawCloud(g, c, color, alpha);
+    return;
+  }
   if (c.poly || c.clip) g.poly(aroundCentre(c, c), true);
   else g.circle(0, 0, c.r);
   g.fill({ color, alpha }).stroke(rim);
@@ -39,6 +47,26 @@ function drawArea(g: Graphics, c: Circle, color: string, alpha = FILL_ALPHA): vo
 
 const aroundCentre = (c: Circle, at: { x: number; y: number }): number[] =>
   circleOutline(c).map((v, i) => v - (i % 2 ? at.y : at.x));
+
+/** Feinster Abstand der Prüfpunkte einer Wolke in Pixeln. */
+const CLOUD_STEP = 6;
+
+/** Wolke um die Ecke: Umrisse mit Löchern, wo sie einen Pfeiler umströmt. */
+function drawCloud(g: Graphics, c: Circle, color: string, alpha: number): void {
+  const loops = traceOutlines(c, CLOUD_STEP, (p) => inCircle(c, p)).map((poly) => ({
+    area: signedArea(poly),
+    points: poly.map((v, i) => v - (i % 2 ? c.y : c.x)),
+  }));
+  const holes = loops.filter((l) => l.area < 0);
+  for (const outer of loops.filter((l) => l.area > 0)) {
+    g.poly(outer.points, true).fill({ color, alpha });
+    for (const hole of holes)
+      if (pointInPolygon(outer.points, hole.points[0]!, hole.points[1]!))
+        g.poly(hole.points, true).cut();
+  }
+  for (const { points } of loops)
+    g.poly(points, true).stroke({ color, width: 2, alpha: RIM_ALPHA });
+}
 
 /** Ringfläche ohne Rand: Kreislinie so breit wie der Ring. */
 function drawBand(g: Graphics, c: Circle, color: string, alpha: number): void {
@@ -53,7 +81,7 @@ function drawHeat(g: Graphics, heat: Circle, at: Circle, color: string): void {
 }
 
 const shapeKey = (c: Circle): string =>
-  `${c.r}/${c.inner ?? ''}/${c.poly?.join() ?? ''}/${c.clip?.join() ?? ''}`;
+  `${c.r}/${c.inner ?? ''}/${c.poly?.join() ?? ''}/${c.clip?.map((p) => p.poly.join()).join(';') ?? ''}`;
 
 /** Bleibende Zauberflächen und Auren unter den Figuren; Auren folgen der gezeichneten Figur. */
 export class AreaLayer {
