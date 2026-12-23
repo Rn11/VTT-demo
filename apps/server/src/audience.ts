@@ -1,4 +1,4 @@
-import type { Message } from '@vtt/shared';
+import type { Combatant, Message, NameSlot } from '@vtt/shared';
 import type { Db } from './db';
 
 /**
@@ -13,7 +13,16 @@ export interface MessageScope {
   sceneId?: string | null;
   /** Beteiligte Figuren oder Bögen (IDs): ihre Szene zählt, ihre Besitzer lesen immer mit. */
   about?: string | null | readonly (string | null)[];
+  /**
+   * Welche Figur hinter einem Namen der Nachricht steht. Pflicht, wo ein Gegner oder NSC gemeint sein
+   * kann: Nur so bleibt sein Name bei Spielern „Unbekannt“ (knowledge.ts).
+   */
+  who?: Partial<Record<NameSlot, FigureRef>>;
 }
+
+/** Figur, Bogen (ID), Kampfteilnehmer oder schon entschieden, ob Spieler den Namen nicht kennen. */
+export type FigureRef =
+  string | boolean | null | undefined | Pick<Combatant, 'tokenId' | 'characterId' | 'unknown'>;
 
 interface Figure {
   sceneId: string | null;

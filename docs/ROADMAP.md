@@ -523,9 +523,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      des Universal-VTT-Imports, Fackeln aus dem Baukasten leuchten. Nach #129. (Foundry, Roll20 Lighting) `KA` `SI`
      Umgesetzt: Werkzeug „Lichter“ der SL, auch in Bausteinen, Kopien und Export. Offen: Höhe je Licht, Lichtkegel, Spieler
      löschen oder entzünden selbst.
-140. **[+] Was Spieler über Gegner wissen:** statt LP-Zahlen auf Wunsch nur „unverletzt / angeschlagen / schwer verletzt“; SL gibt
+140. ✓ **[+] Was Spieler über Gegner wissen:** statt LP-Zahlen auf Wunsch nur „unverletzt / angeschlagen / schwer verletzt“; SL gibt
      Bild, Name, RK oder Abwehr eines Monsters einzeln frei, bis dahin „Unbekannt“. (D&D Beyond Monster Reveals, Owlbear Token
      Anonymizer, Foundry Health Estimate) `FI` `SI`
+     Umgesetzt: „Spieler kennen“ je Figur, auf Gleichnamige übertragbar, Voreinstellung für neue Gegner. Offen: eigener
+     Deckname je Figur, SL-Texte im Chat werden nicht geprüft.
 141. ✓ **[+] Zug verzögern, Hort und Verstärkung:** Zug nach hinten schieben (einfache Hausregel, SL schaltet frei), Hortaktion bei
      Initiative 20, Begegnung in Wellen (Verstärkung ab Runde X). (Fantasy Grounds, Foundry) `KF`
      Umgesetzt: Verzögern hinter den Nächsten (Schalter der SL), „Hort“ als eigener Platz bei 20 mit Aktionen aus dem Bogen,

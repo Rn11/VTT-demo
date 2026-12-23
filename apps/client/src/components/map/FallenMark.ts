@@ -10,8 +10,8 @@ const PUFFS = 4;
 export const FALLEN_TINT = 0x6f6a64;
 
 /** Figur ist gefallen: Zustand „tot“ oder Lebenspunkte auf 0 (nur mit Höchstwert). */
-export function isFallen(tok: Pick<Token, 'hp' | 'hpMax' | 'conditions'>): boolean {
-  if (tok.conditions.includes('dead')) return true;
+export function isFallen(tok: Pick<Token, 'hp' | 'hpMax' | 'conditions' | 'health'>): boolean {
+  if (tok.conditions.includes('dead') || tok.health === 'down') return true;
   return tok.hp !== null && Boolean(tok.hpMax) && tok.hp <= 0;
 }
 

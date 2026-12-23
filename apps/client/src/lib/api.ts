@@ -1,6 +1,7 @@
 import { localizeError, PDF_MIME, type Asset } from '@vtt/shared';
 import { lang, t } from '../i18n';
 import { useGame } from './store';
+import { parseServer } from './unknownName';
 import { videoPoster } from './videoPoster';
 
 export class ApiError extends Error {
@@ -20,7 +21,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     (init.headers as Record<string, string>)['content-type'] = 'application/json';
   }
   const res = await fetch(url, init);
-  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
+  const data = res.headers.get('content-type')?.includes('json')
+    ? parseServer(await res.text())
+    : null;
   if (!res.ok)
     throw new ApiError(
       res.status,

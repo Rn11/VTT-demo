@@ -17,6 +17,7 @@ import {
   spellSaveSchema,
   STANCES,
   tokenBurnSchema,
+  knowledgePatch,
 } from '@vtt/shared';
 
 /*
@@ -50,6 +51,7 @@ export const exportToken = z.object({
   hpMax: z.number().int().nullable().optional(),
   hpTemp: z.number().int().min(0).nullable().optional(),
   hpVisible: z.boolean().optional(),
+  knowledge: knowledgePatch.optional(),
   conditions: z.array(z.enum(CONDITIONS)).max(CONDITIONS.length).optional(),
   locked: z.boolean().optional(),
   light: z.number().min(0).max(LIGHT_MAX).optional(),

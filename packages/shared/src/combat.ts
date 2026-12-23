@@ -69,6 +69,8 @@ export interface Combatant {
   group?: string;
   /** Überrascht (D&D 5e): bis zum Ende des ersten Zugs keine Bewegung, Aktion oder Reaktion. */
   surprised?: boolean;
+  /** Figur gelöscht, deren Namen Spieler nicht kannten (nur Server und SL, siehe knowledge.ts). */
+  unknown?: boolean;
   /** Zug nach hinten geschoben: läuft beim nächsten Mal weiter, statt neu zu beginnen. */
   delayed?: boolean;
   /** Hort (D&D 5e): eigener Platz bei Initiative 20 ohne Figur, verliert Gleichstände. Inhalt nur SL. */

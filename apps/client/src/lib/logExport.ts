@@ -19,7 +19,8 @@ function author(m: Message): string {
 function body(m: Message): string {
   if (m.kind === 'event') return `📜 ${escapeMd(messageText(m))}`;
   if (m.kind === 'roll' && m.roll) {
-    const what = m.text ? `${escapeMd(m.text)}: ` : '';
+    const label = m.text || messageText(m);
+    const what = label ? `${escapeMd(label)}: ` : '';
     const unit = countsSuccesses(m.roll) ? ` ${t('rollSuccesses')}` : '';
     return `🎲 ${what}${escapeMd(diceExpr(m.roll.expression))} = **${m.roll.total}**${unit}`;
   }

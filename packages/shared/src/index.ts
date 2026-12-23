@@ -100,3 +100,4 @@ export * from './sessionPoll';
 export * from './macros';
 export * from './grid';
 export * from './creature-kind';
+export * from './knowledge';

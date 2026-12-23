@@ -32,6 +32,7 @@ import { getOne, toCharacter, toDrawing, toPrefab, toScene, toToken } from './re
 import type { Rooms } from './rooms';
 import type { Viewer } from './visibility';
 import { ownShapes } from './forms';
+import { importedKnowledge } from './knowledge';
 import { insertPrefab, loadPrefabData, prefabDataSchema, type PrefabData } from './prefabData';
 import { releasePortrait } from './portrait';
 import { insertCopy, takenNames } from './tokenGroup';
@@ -240,6 +241,7 @@ function placeTokens(ctx: PrefabCtx, spot: Spot, data: PrefabData) {
       hp_max: t.hpMax ?? null,
       hp_temp: t.hpTemp || null,
       hp_visible: bool(t.hpVisible),
+      knowledge: importedKnowledge(t.knowledge),
       conditions: JSON.stringify(t.conditions ?? []),
       locked: bool(t.locked),
       light: t.light ?? 0,

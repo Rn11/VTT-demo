@@ -122,7 +122,7 @@ function RollBody({ m }: { m: Message }) {
     <div className={drama ? `roll roll-${drama}` : 'roll'}>
       <div className="roll-what">
         {t('rolls')} <strong>{(m.i18n ? messageText(m) : m.text) || diceExpr(r.expression)}</strong>
-        {m.text && <span className="expr"> · {diceExpr(r.expression)}</span>}
+        {(m.text || m.i18n) && <span className="expr"> · {diceExpr(r.expression)}</span>}
       </div>
       {ruleNote.length > 0 && <div className="roll-note">{ruleNote.join(' · ')}</div>}
       <div className="roll-line">

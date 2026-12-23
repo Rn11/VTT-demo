@@ -80,6 +80,10 @@ import {
   upcomingSession,
   normalizeOwnRights,
   normalizeRights,
+  normalizeKnowledge,
+  isDefaultKnowledge,
+  type NameSlot,
+  type TokenKnowledge,
   upgradeAudio,
   normalizeSceneAudio,
   normalizeSoundboard,
@@ -118,6 +122,7 @@ export interface AdventureRow {
   schedule: Session | null;
   sessionPoll: SessionPoll | null;
   rights: PlayerRights;
+  foeKnowledge: TokenKnowledge;
   paused: boolean;
 }
 
@@ -139,6 +144,7 @@ export function toAdventureRow(r: Row): AdventureRow {
     schedule: upcomingSession(normalizeSession(parseJson<unknown>(r.schedule, null)), Date.now()),
     sessionPoll: normalizeSessionPoll(parseJson<unknown>(r.session_poll, null)),
     rights: normalizeRights(parseJson<unknown>(r.player_rights, {})),
+    foeKnowledge: normalizeKnowledge(parseJson<unknown>(r.foe_knowledge, {})),
     paused: Boolean(r.paused),
   };
 }
@@ -150,6 +156,7 @@ export function toAdventure(a: AdventureRow): Adventure {
     activeSceneId: a.activeSceneId,
     inviteToken: a.inviteToken,
     rights: a.rights,
+    foeKnowledge: a.foeKnowledge,
     paused: a.paused,
   };
 }
@@ -225,6 +232,7 @@ export const toToken = (r: Row): Token => ({
   hpMax: numOrNull(r.hp_max),
   hpTemp: numOrNull(r.hp_temp),
   hpVisible: Boolean(r.hp_visible),
+  ...knowledgeField(r.knowledge),
   conditions: parseJson<Condition[]>(r.conditions, []),
   locked: Boolean(r.locked),
   characterId: strOrNull(r.character_id),
@@ -238,6 +246,12 @@ export const toToken = (r: Row): Token => ({
   ...areasField(r.areas),
   ...summonField(r.summon),
 });
+
+/** Abweichendes Wissen der Spieler nur mitschicken, wenn vorhanden. */
+function knowledgeField(raw: unknown): { knowledge?: TokenKnowledge } {
+  const knowledge = normalizeKnowledge(parseJson<unknown>(raw, {}));
+  return isDefaultKnowledge(knowledge) ? {} : { knowledge };
+}
 
 /** Zauberflächen (Szene) bzw. Auren (Figur) nur mitschicken, wenn vorhanden. */
 function areasField(raw: unknown): { areas?: SpellArea[] } {
@@ -491,7 +505,14 @@ export const toMessage = (r: Row): Message => ({
   ...optionalReroll(r.reroll),
   ...optionalHp(r),
   ...(r.image ? { image: str(r.image) } : {}),
+  ...maskedField(r.masked),
 });
+
+/** Stellen, deren Namen Spieler beim Entstehen der Nachricht nicht kannten (knowledge.ts). */
+function maskedField(raw: unknown): { masked?: NameSlot[] } {
+  const masked = parseJson<NameSlot[]>(raw, []);
+  return masked?.length ? { masked } : {};
+}
 
 /** Angeforderte Probe nur an Nachrichten, die eine haben. */
 function optionalCheck(raw: unknown): { check?: CheckResult } {

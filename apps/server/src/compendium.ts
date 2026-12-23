@@ -16,6 +16,7 @@ import {
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId } from './db';
+import { newTokenKnowledge } from './knowledge';
 import { getAssetRow, getOne, toCharacter, toCompendium, toScene, toToken } from './repo';
 import type { Viewer } from './visibility';
 import type { Rooms } from './rooms';
@@ -196,7 +197,7 @@ export function spawnMonster(
   const y = Math.min(Math.max(req.y, 0), scene.mapHeight);
   const tokenId = newId();
   db.prepare(
-    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, owner_player_id, character_id, stance, knowledge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     tokenId,
     advId,
@@ -211,6 +212,7 @@ export function spawnMonster(
     req.ownerPlayerId ?? null,
     charId,
     req.stance ?? 'none',
+    newTokenKnowledge(db, advId, req),
   );
   ctx.syncTokens(charId, tokenId);
   return { tokenId, characterId: charId, name };

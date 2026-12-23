@@ -11,6 +11,7 @@ import { HpQuick } from './HpQuick';
 import { HeightControl } from './HeightControl';
 import { TorchControl } from './TorchControl';
 import { TokenFloor } from './Floors';
+import { TokenKnowledgeFields } from './TokenKnowledge';
 
 /** Grenzen wie im Protokoll (`hpValue`). */
 const HP_MIN = -9999;
@@ -206,6 +207,7 @@ export function TokenExtras({ token }: { token: Token }) {
           {t('tokenLocked')}
         </label>
       </div>
+      <TokenKnowledgeFields token={token} />
       {!token.ownerPlayerId && !token.summon && (
         <button
           type="button"

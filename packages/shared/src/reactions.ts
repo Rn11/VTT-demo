@@ -51,7 +51,12 @@ export interface MessageReactions {
   /** Grad des gewirkten Zaubers (nur SL und Wirker sehen ihn). */
   level?: number;
   /** Gegenzauber: wer, und ob er gelang. */
-  countered?: { by: string; ok: boolean };
+  countered?: {
+    by: string;
+    ok: boolean;
+    /** Spieler kennen den Namen nicht (nur Server und SL). */
+    unknown?: boolean;
+  };
 }
 
 /** Macht Schild aus dem Treffer einen Fehlschlag? */

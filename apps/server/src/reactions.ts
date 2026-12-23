@@ -25,6 +25,7 @@ import {
   type RollResult,
   type Rng,
   type Token,
+  nameUnknown,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
@@ -269,6 +270,7 @@ const notice = (
   roll: null,
   hidden,
   about,
+  who: { name: about },
   characterName: null,
   target: null,
 });
@@ -332,6 +334,7 @@ function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng
       hidden: a.msg.hidden,
       about: a.tok.id,
       characterName: a.sheet.name,
+      who: { speaker: a.tok.id },
       target: null,
     });
   const attack = a.msg.attack;
@@ -346,7 +349,11 @@ function applyCounter(ctx: CastCtx, a: Applied, slot: number, level: number, rng
             crit: false,
           }
         : (attack ?? null),
-    reactions: { ...a.reactions, offers: [], countered: { by: name, ok } },
+    reactions: {
+      ...a.reactions,
+      offers: [],
+      countered: { by: name, ok, ...(nameUnknown(a.tok) ? { unknown: true } : {}) },
+    },
   });
   if (ok) {
     endConcentrationFor(ctx.cond, a.msg.id);

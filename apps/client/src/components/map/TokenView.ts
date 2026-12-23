@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
-import { BUFFS, type Token } from '@vtt/shared';
+import { BUFFS, type Health, type Token } from '@vtt/shared';
 import { assetUrl } from '../../lib/api';
 import { CONDITION_ICONS } from './conditions';
 import { ConditionAura } from './ConditionAura';
@@ -65,6 +65,9 @@ function tint(hex: string, amount: number): number {
   };
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
+
+/** Füllstand des LP-Bogens, wenn Spieler nur den Zustand kennen. */
+const HEALTH_SHARE: Record<Health, number> = { unhurt: 1, hurt: 0.7, bad: 0.25, down: 0 };
 
 /** Spielfigur auf der Karte: Schatten, Rahmen, Bild oder Initialen, Namensschild, LP und Zustände. */
 export class TokenView {
@@ -549,7 +552,9 @@ export class TokenView {
   }
 
   private drawExtras(tok: Token, r: number, rim: number, grid: number, exhaustion: number): void {
-    const share = tok.hp !== null && tok.hpMax ? tok.hp / tok.hpMax : null;
+    // Nur der Zustand bekannt: fester Füllstand je Stufe, keine genauen LP.
+    const known = tok.health ? HEALTH_SHARE[tok.health] : null;
+    const share = tok.hp !== null && tok.hpMax ? tok.hp / tok.hpMax : known;
     const temp = share !== null && tok.hpTemp && tok.hpMax ? tok.hpTemp / tok.hpMax : 0;
     drawHpArc(this.hpBar, r, rim, share, temp);
     // Erschöpfung zuerst, damit sie bei vielen Zuständen nicht im „+N“ verschwindet.

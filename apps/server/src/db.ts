@@ -337,6 +337,10 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'session_poll', "session_poll TEXT NOT NULL DEFAULT 'null'");
   // Rechte der Spieler und Zuschauer (rights.ts).
   ensureColumn(db, 'adventures', 'player_rights', "player_rights TEXT NOT NULL DEFAULT '{}'");
+  // Was Spieler über Gegner wissen (knowledge.ts): je Figur, für neue Gegner, verborgene Namen im Protokoll.
+  ensureColumn(db, 'tokens', 'knowledge', "knowledge TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'adventures', 'foe_knowledge', "foe_knowledge TEXT NOT NULL DEFAULT '{}'");
+  ensureColumn(db, 'messages', 'masked', 'masked TEXT');
   // Spiel angehalten (pause.ts).
   ensureColumn(db, 'adventures', 'scene_audio', "scene_audio TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'soundboard', "soundboard TEXT NOT NULL DEFAULT '[]'");

@@ -131,6 +131,7 @@ export function rollDeathSave(
     hidden: false,
     about: c.id,
     characterName: c.name,
+    who: { speaker: c.id },
     target: null,
   });
 }

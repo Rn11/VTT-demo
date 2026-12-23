@@ -72,6 +72,7 @@ import {
   gridOffset,
   remapSoundboard,
   soundboardSchema,
+  knowledgePatch,
 } from '@vtt/shared';
 import type { Db } from './db';
 import { newId, tx } from './db';
@@ -87,6 +88,7 @@ import {
   writePdfFiles,
 } from './assets';
 import { ownShapes } from './forms';
+import { importedKnowledge } from './knowledge';
 import { exportCharacter, exportDrawing, exportRegion, exportToken } from './exportShapes';
 import { exportPrefabs, importPrefabs, prefabsExport } from './prefabData';
 import { loadAdventureData, toAssetRow, toDeckRow, type AssetRow } from './repo';
@@ -127,6 +129,8 @@ const exportSchema = z.object({
     calendar: calendarDataSchema.optional(),
     /** Rechte der Spieler (ältere Exporte ohne = alles erlaubt). */
     rights: z.partialRecord(z.enum(PLAYER_RIGHTS), z.boolean()).optional(),
+    /** Was Spieler über neue Gegner wissen (ältere Exporte ohne). */
+    foeKnowledge: knowledgePatch.optional(),
     /** Gruppenkasse/-inventar (ältere Exporte ohne; beim Import normalisiert). */
     party: z
       .object({
@@ -461,6 +465,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       party: data.adventure.party,
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
+      foeKnowledge: data.adventure.foeKnowledge,
       soundboard: data.adventure.soundboard,
     },
     assets: [],
@@ -662,7 +667,7 @@ export function insertAdventure(
   };
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, schedule, player_rights, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -675,6 +680,7 @@ export function insertAdventure(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
       ),
       JSON.stringify(normalizeRights(parsed.adventure.rights ?? {})),
+      importedKnowledge(parsed.adventure.foeKnowledge),
       JSON.stringify(remapSoundboard(parsed.adventure.soundboard ?? [], audioFile)),
       now,
     );
@@ -767,7 +773,7 @@ export function insertAdventure(
       const sceneId = remap(t.sceneId);
       if (!sceneId) continue;
       db.prepare(
-        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO tokens (id, adventure_id, scene_id, name, asset_id, color, x, y, size, hidden, hp, hp_max, hp_temp, hp_visible, conditions, locked, light, burn, darkvision, blindsight, tremorsense, truesight, elevation, stance, knowledge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(t.id),
         advId,
@@ -793,6 +799,7 @@ export function insertAdventure(
         t.truesight ?? 0,
         t.elevation ?? 0,
         t.stance ?? 'none',
+        importedKnowledge(t.knowledge),
       );
     }
     for (const rt of parsed.rollTables) {

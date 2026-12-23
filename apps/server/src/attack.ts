@@ -47,6 +47,7 @@ import {
   buffMarkTerm,
   buffRollTerm,
 } from '@vtt/shared';
+import { nameFor } from './knowledge';
 import { buffsOf, casterKeyOf } from './buffs';
 import type { Db } from './db';
 import { defenseField } from './damage';
@@ -332,6 +333,7 @@ function rangeSituation(
   from: readonly Token[],
   targets: readonly Token[],
   range: AttackRange | undefined,
+  viewer: Viewer,
 ): { kind: AttackKind | null; long: boolean } {
   if (!range || !scene || !from.length || !targets.length) return { kind: null, long: false };
   let kind: AttackKind = 'melee';
@@ -341,12 +343,12 @@ function rangeSituation(
     if ('blocked' in v) {
       if (v.blocked === 'reach')
         throw new ActionError('outOfReach', {
-          name: t.name,
+          name: nameFor(viewer, t),
           dist: v.dist,
           reach: range.melee ?? 0,
         });
       throw new ActionError('outOfRange', {
-        name: t.name,
+        name: nameFor(viewer, t),
         dist: v.dist,
         range: range.long ?? range.normal ?? 0,
       });
@@ -378,8 +380,8 @@ function attackSituation(
   const self = attacker(ctx, scene, as);
   const covers = targetCovers(scene, self.tokens, targets, req.cover ?? 'auto');
   const hidden = targets.find((t) => covers.get(t.id) === 'total');
-  if (hidden) throw new ActionError('totalCover', { name: hidden.name });
-  const { kind, long } = rangeSituation(scene, self.tokens, targets, req.range);
+  if (hidden) throw new ActionError('totalCover', { name: nameFor(ctx.viewer, hidden) });
+  const { kind, long } = rangeSituation(scene, self.tokens, targets, req.range, ctx.viewer);
   const target = targets.length === 1 ? targets[0]! : null;
   // Mehrere Figuren desselben Bogens: daneben, wenn irgendeine direkt am Ziel steht.
   const close =

@@ -294,6 +294,7 @@ function announce(
       roll: null,
       hidden: secret,
       about: actorId(ctx, cur),
+      who: { name: cur, target: target?.id },
       characterName: null,
       target: null,
     },
@@ -407,6 +408,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     hidden: secret,
     about: actorId(ctx, cur),
     characterName: cur.name,
+    who: { speaker: cur },
     target: null,
   });
   const seen = watchers(ctx, combat, cur, side);
@@ -424,6 +426,7 @@ function hide(ctx: CombatCtx, combat: Combat, cur: Combatant, sheet: Character |
     roll: null,
     hidden: secret,
     about: actorId(ctx, cur),
+    who: { name: cur },
     characterName: null,
     target: null,
   });
