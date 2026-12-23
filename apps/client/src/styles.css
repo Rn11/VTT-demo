@@ -4355,6 +4355,7 @@ button {
 
 /* Klassenmerkmale (D&D 5e) im Bogen und in der Kampfleiste. */
 .class-features,
+.caster-row,
 .lay-on-hands {
   display: flex;
   flex-wrap: wrap;
@@ -4364,6 +4365,7 @@ button {
 .class-features {
   margin: 0.3rem 0;
 }
+.caster-row .armed,
 .class-features .raging {
   border-color: var(--warn);
   box-shadow: 0 0 0 1px var(--warn);
@@ -4377,6 +4379,7 @@ button {
   margin-top: 0.3rem;
 }
 .fighting-style select,
+.caster-row select,
 .reaction-offers select {
   width: auto;
 }

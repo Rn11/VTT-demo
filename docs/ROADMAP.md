@@ -795,9 +795,11 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      wirkt wie gewöhnliche Ausrüstung. Zusatzwürfel einer verdeckten Waffe nimmt die SL selbst heraus.
 191. **[+] Stäbe mit mehreren Zaubern:** jeder Zauber eines Stabs bekommt eigenen Knopf und eigene Kosten in Ladungen; jeder Zauber aus dem
      Kompendium lässt sich als Schriftrolle in den Bogen legen. Nach #187 und #190. (offen aus #173) `BO` `KO`
-192. **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
+192. ✓ **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
      D&D 5e, Folgen je System); Jagen und Sammeln per Probe unterwegs; der Tagesmarsch zählt über mehrere Überlandkarten. Nach #190.
      (offen aus #170, #177) `ZT` `GR`
+     Umgesetzt: Schalter 🍞 an der Spielzeit (Vorgabe aus), Hunger steht im Bogen und in der Gruppenübersicht, „Essen“ beendet ihn; ein
+     Jagdversuch je Reisetag. Zeitsprünge über 7 Tage zählen als Zwischenzeit. Offen: Mahlzeiten bei Uhr von Hand und Gruppenrast im Verlauf.
 193. ✓ **[+] Mörk Borg vervollständigen:** Verbessern nach dem Abenteuer, Zweihänder sperrt Kräfte, Waffenbruch, Tragkraft, leichtere freie Proben
      durch Omen, Gaben der Klassen mit Wirkung, wo sie sich rechnen lässt. (offen aus #170, #181) `BO` `CH`
 194. ✓ **[+] Gruben, Mauern und Auslöser:** Wegstoßen in Gruben und Fallen, Sturz in offene Gruben ohne Stockwerk darunter und von Mauern und
@@ -805,8 +807,10 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      Umgesetzt: Wegstoßen löst Fallen, Platten, Gruben und Kanten aus; Sturz auf den Grund offener Gruben; Region „Erhöhung“ mit Höhe,
      von der stürzt, wer sie verlässt; eingebaute Falle an Beute (suchen, entschärfen, löst beim Öffnen aus); Region „Druckplatte“ mit
      denselben Zielen wie ein Hebel. Offen: Ankunft per Treppe auf einer verborgenen Grube.
-195. **[+] Klassenmerkmale der Zauberwirkenden (D&D 5e):** Metamagie mit Zauberpunkten, Göttliche Macht (Untote vertreiben), Ki-Aktionen des
+195. ✓ **[+] Klassenmerkmale der Zauberwirkenden (D&D 5e):** Metamagie mit Zauberpunkten, Göttliche Macht (Untote vertreiben), Ki-Aktionen des
      Mönchs, Arkane Erholung. Nach #187. (Foundry Midi-QOL) `AN` `KF`
+     Umgesetzt: Vorräte zählt der gleichnamige Bogeneintrag, neuer Zustand „vertrieben“, alle acht Metamagie-Arten. Offen: Leben bewahren,
+     Geheiligte Waffe, Erholung der Druiden, Merkmale der Stufe 20, Kampfkunst mit Mönchswaffen, Gegenzauber gegen den zweiten Wurf des Zwillings.
 196. ✓ **[+] Weitere Fertigkeiten der Ermittler:** Textzeilen „Name 40 %“ bekommen Haken, Steigerung, Forcieren und Glück wie die festen
      Fertigkeiten; Altersfolgen in der Erstellung für Call of Cthulhu. (offen aus #146, #163) `WÜ` `BO` `CH`
      Umgesetzt: Haken steht als „✓“ in der Zeile, auch nach Angriffen mit Gewehr und Wurfwaffen; Alter kostet Werte und gibt Bildungswürfe,

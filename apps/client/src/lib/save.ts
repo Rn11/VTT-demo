@@ -13,6 +13,7 @@ import {
   type SpellLight,
   type Token,
 } from '@vtt/shared';
+import { withMeta } from './metamagic';
 import { send } from './socket';
 import { actorId } from './rights';
 import type { GameState } from './store';
@@ -62,8 +63,8 @@ export interface CastOptions extends SaveEffect {
 
 /** Zauber wirken: Server würfelt Schaden, Ziele würfeln danach ihre Rettung. */
 export function castSpell(o: CastOptions): boolean {
-  return send({
-    type: 'spell.cast',
+  const msg = withMeta({
+    type: 'spell.cast' as const,
     label: o.label,
     as: o.as,
     ability: o.ability,
@@ -80,6 +81,7 @@ export function castSpell(o: CastOptions): boolean {
     ...(o.buff ? { buff: o.buff } : {}),
     ...saveEffectOf(o),
   });
+  return send(msg);
 }
 
 export interface BuffOptions {
@@ -93,7 +95,7 @@ export interface BuffOptions {
 
 /** Zauber mit Dauerwirkung ohne Rettungswurf (Segnen, Hast …): Server hängt ihn an die Ziele. */
 export function castBuff(o: BuffOptions): boolean {
-  return send({ type: 'spell.buff', ...o });
+  return send(withMeta({ type: 'spell.buff' as const, ...o }));
 }
 
 /** Licht-Zauber: Die Figur leuchtet, bis die Dauer abläuft. */

@@ -5,6 +5,8 @@ import {
   EMPTY_COMBAT,
   EXHAUSTION_DEAD,
   EXHAUSTION_MAX,
+  HUNGER_KEY,
+  MEAL_DAY_KEY,
   effectiveHpMax,
   type Combat,
   type HpLog,
@@ -558,12 +560,17 @@ export function revertChanges(
   if (!replaced) dropLostConcentration(ctx, ended);
 }
 
-/** Von den Bogenwerten nur die Erschöpfung samt gekappter TP (nicht die einer Gestalt). */
+/** Von den Bogenwerten nur Mahlzeiten und Erschöpfung samt gekappter TP (nicht die einer Gestalt). */
 function exhaustionOnly(col: ColumnPatch, reshaped: boolean): ColumnPatch | null {
   if (col.patch.t !== 'object') return null;
-  const { exhaustion, hp } = col.patch.keys;
-  if (!exhaustion) return null;
-  const keys = { exhaustion, ...(hp && !reshaped ? { hp } : {}) };
+  const { exhaustion, hp, [HUNGER_KEY]: hunger, [MEAL_DAY_KEY]: mealDay } = col.patch.keys;
+  if (!exhaustion && !mealDay) return null;
+  const keys = {
+    ...(exhaustion ? { exhaustion } : {}),
+    ...(hunger ? { [HUNGER_KEY]: hunger } : {}),
+    ...(mealDay ? { [MEAL_DAY_KEY]: mealDay } : {}),
+    ...(hp && !reshaped ? { hp } : {}),
+  };
   return { ...col, patch: { t: 'object', keys } };
 }
 

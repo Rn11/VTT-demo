@@ -1,4 +1,5 @@
 import { applyAdvantage, type ClientMessage } from '@vtt/shared';
+import { withMeta } from './metamagic';
 import { send } from './socket';
 import { useGame } from './store';
 
@@ -10,7 +11,7 @@ import { useGame } from './store';
 export function sendRoll(msg: Extract<ClientMessage, { type: 'dice.roll' }>): boolean {
   const { rollMode, setRollMode } = useGame.getState();
   const expression = applyAdvantage(msg.expression, rollMode);
-  if (!send({ ...msg, expression })) return false;
+  if (!send(withMeta({ ...msg, expression }))) return false;
   if (expression !== msg.expression) setRollMode('normal');
   return true;
 }

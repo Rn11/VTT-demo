@@ -143,6 +143,66 @@ const TEXTS = {
     'Zum Handauflegen direkt daneben stehen.',
     'Stand right next to the target to lay on hands.',
   ],
+  poolEmpty: [
+    'Nicht genug übrig: {name} {left}, nötig {need}.',
+    'Not enough left: {name} {left}, needed {need}.',
+  ],
+  poolFull: [
+    'Der Vorrat an Zauberpunkten ist schon voll.',
+    'Your sorcery points are already full.',
+  ],
+  slotFull: [
+    'Von diesem Grad ist kein Zauberplatz verbraucht.',
+    'No spell slot of that level has been spent.',
+  ],
+  recoverySlots: [
+    'Diese Auswahl geht nicht: nur verbrauchte Plätze, zusammen höchstens {n} Grade.',
+    'That selection is not possible: spent slots only, {n} levels in total at most.',
+  ],
+  recoveryCombat: [
+    'Arkane Erholung gehört zur kurzen Rast, nicht in den Kampf.',
+    'Arcane Recovery belongs to a short rest, not to combat.',
+  ],
+  flurryFirst: [
+    'Schlaghagel geht erst nach einem Angriff mit der Aktion.',
+    'Flurry of Blows only works after attacking with your action.',
+  ],
+  flurryTarget: [
+    'Für den Schlaghagel erst ein Ziel auswählen.',
+    'Select a target for Flurry of Blows first.',
+  ],
+  metaUnknown: [
+    'Diese Metamagie ist im Bogen nicht gewählt.',
+    'That metamagic is not chosen on the sheet.',
+  ],
+  metaSpell: [
+    'Metamagie wirkt nur auf Zauber aus dem Bogen.',
+    'Metamagic only works on spells from the sheet.',
+  ],
+  metaAction: [
+    'Beschleunigen geht nur bei Zaubern mit einer Aktion.',
+    'Only spells cast as an action can be quickened.',
+  ],
+  metaTwin: [
+    'Zwillingszauber: genau zwei Ziele und ein Zauber, der sonst nur eins trifft.',
+    'Twinned Spell: exactly two targets and a spell that normally affects only one.',
+  ],
+  metaDuration: [
+    'Verlängern geht nur bei einer Dauer ab 1 Minute.',
+    'Only a duration of 1 minute or longer can be extended.',
+  ],
+  metaSave: [
+    'Diese Metamagie braucht einen Zauber mit Rettungswurf und ausgewählte Ziele.',
+    'This metamagic needs a spell with a saving throw and selected targets.',
+  ],
+  metaDamage: [
+    'Kein Schadenswürfel liegt niedrig genug zum Neuwürfeln.',
+    'No damage die is low enough to reroll.',
+  ],
+  metaSpare: [
+    'Unter den Zielen ist niemand, den der Zauber verschonen kann.',
+    'There is nobody among the targets for the spell to spare.',
+  ],
   rerollGone: [
     'Dieser Wurf lässt sich nicht mehr wiederholen (nur der letzte eigene W20-Wurf).',
     'This roll can no longer be rerolled (only your latest d20 roll).',
@@ -400,6 +460,11 @@ const TEXTS = {
   noUses: ['Davon ist nichts mehr übrig.', 'None left.'],
   noAmmo: ['Keine Munition mehr.', 'Out of ammunition.'],
   noSpellSlot: ['Kein passender Zauberplatz frei.', 'No suitable spell slot left.'],
+  notHungry: ['{name} hat keinen Hunger.', '{name} is not hungry.'],
+  noRations: [
+    'Keine Rationen im Bogen und im Gruppeninventar.',
+    'No rations on the sheet or in the party inventory.',
+  ],
   noHitDice: ['Keine Trefferwürfel dieser Art mehr übrig.', 'No hit dice of that size left.'],
   hpFull: ['Die Trefferpunkte sind schon voll.', 'Hit points are already full.'],
   tooManyItems: ['Der Bogen hat zu viele Einträge.', 'The sheet has too many entries.'],

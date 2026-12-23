@@ -132,6 +132,8 @@ export const RULE_TITLES: readonly string[] = [
   'paralyzed',
   'gepackt',
   'grappled',
+  'vertrieben',
+  'turned',
   'im Sterben',
   'dying',
 ];

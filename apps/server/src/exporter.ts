@@ -152,7 +152,11 @@ export const exportSchema = z.object({
     activeSceneId: idS.nullable(),
     /** Spielzeit (ältere Exporte ohne). */
     time: z
-      .object({ seconds: z.number().int().min(0).max(MAX_GAME_SECONDS), shown: z.boolean() })
+      .object({
+        seconds: z.number().int().min(0).max(MAX_GAME_SECONDS),
+        shown: z.boolean(),
+        meals: z.literal(true).optional(),
+      })
       .optional(),
     /** Kalender samt Einträgen (ältere Exporte ohne). */
     calendar: calendarDataSchema.optional(),

@@ -1,4 +1,4 @@
-import { HOUR, timeParts } from './gametime';
+import { HOUR } from './gametime';
 import {
   TRAVEL_MAX_SECONDS,
   travelSeconds,
@@ -22,18 +22,24 @@ const REST_AFTER = 8 * HOUR;
 export const FORCED_MAX_SECONDS = 24 * HOUR;
 const FORCED_BASE_DC = 10;
 
-/** Eintrag der Figur; null = keiner oder die Uhr wurde seither zurückgestellt. */
-function logOf(travel: Travel, tokenId: string, now: number): MarchLog | null {
-  const entry = travel.log?.[tokenId];
-  return entry && entry.at <= now ? entry : null;
-}
-
-/** Sekunden, die diese Figuren seit ihrer letzten Rast schon marschiert sind (die müdeste zählt). */
-export function marchedSince(travel: Travel, tokenIds: readonly string[], now: number): number {
+/**
+ * Sekunden, die diese Reisenden (Bogen- bzw. Figuren-IDs) seit ihrer letzten Rast schon marschiert
+ * sind; der müdeste zählt. `maps` = alle Überlandkarten: Es gilt die jeweils letzte Reise.
+ */
+export function marchedSince(
+  maps: readonly Pick<Travel, 'log'>[],
+  ids: readonly string[],
+  now: number,
+): number {
+  const last = (id: string): MarchLog | null =>
+    maps
+      // Spätere Einträge: Die Uhr wurde seither zurückgestellt.
+      .flatMap((m) => (m.log?.[id] && m.log[id].at <= now ? [m.log[id]] : []))
+      .reduce<MarchLog | null>((a, b) => (a && a.at >= b.at ? a : b), null);
   return Math.max(
     0,
-    ...tokenIds.map((id) => {
-      const entry = logOf(travel, id, now);
+    ...ids.map((id) => {
+      const entry = last(id);
       return entry && now - entry.at < REST_AFTER ? entry.marched : 0;
     }),
   );
@@ -89,32 +95,20 @@ export function marchProblem(
   return null;
 }
 
-/** Tage der Reise, für die diese Figur noch nichts gegessen hat (auch angebrochene). */
-export function mealDays(travel: Travel, tokenId: string, now: number, seconds: number): number {
-  if (!travel.supplies || seconds <= 0) return 0;
-  const fed = logOf(travel, tokenId, now)?.fed ?? 0;
-  const first = Math.max(timeParts(now).day, fed + 1);
-  return Math.max(0, timeParts(now + seconds - 1).day - first + 1);
-}
-
 /** Reise vermerken; Einträge, die nichts mehr bewirken, fallen weg. */
 export function logMarch(
   travel: Travel,
-  tokenIds: readonly string[],
+  ids: readonly string[],
   now: number,
   plan: MarchPlan,
 ): Travel {
   const { log: old = {}, ...rest } = travel;
   const at = now + plan.seconds;
-  const today = timeParts(at).day;
-  const kept = Object.entries(old).filter(
-    ([, e]) => e.at <= at && (at - e.at < REST_AFTER || e.fed >= today),
-  );
-  if (travel.march === 'off' && !travel.supplies) return rest;
-  const fed = travel.supplies ? timeParts(at - 1).day : 0;
-  const entry = { at, marched: plan.marched, fed };
+  const kept = Object.entries(old).filter(([, e]) => e.at <= at && at - e.at < REST_AFTER);
+  if (travel.march === 'off') return rest;
+  const entry = { at, marched: plan.marched };
   return {
     ...rest,
-    log: { ...Object.fromEntries(kept), ...Object.fromEntries(tokenIds.map((id) => [id, entry])) },
+    log: { ...Object.fromEntries(kept), ...Object.fromEntries(ids.map((id) => [id, entry])) },
   };
 }

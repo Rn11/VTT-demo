@@ -624,8 +624,12 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   if (m.save) {
     const targets = m.save.targets
       .filter((x) => mine || !x.secret)
-      .map(({ defense: _d, ...x }) => (x.byGm ? { ...x, roll: null } : x));
-    return { ...m, save: { ...m.save, targets } };
+      .map(({ defense: _d, mode: _m, ...x }) => (x.byGm ? { ...x, roll: null } : x));
+    const { empower, ...save } = m.save;
+    // Angebot nur für den Wirker; der Zug verriete, welche verdeckte Figur gerade handelt.
+    const { turn: _t, ...offer } = empower ?? { as: '', owner: null };
+    const own = !!offer.owner && offer.owner === viewer.playerId;
+    return { ...m, save: { ...save, ...(own ? { empower: offer } : {}), targets } };
   }
   if (m.check) return { ...m, check: visibleCheck(m.check) };
   if (m.hp) {

@@ -57,6 +57,11 @@ import {
   rageTerm,
   sneakDice,
   weaponByLabel,
+  STUN_LEVEL,
+  isUnarmed,
+  knownMetamagic,
+  monkLevel,
+  spellByLabel,
   type Character,
   type SheetItem,
 } from '@vtt/shared';
@@ -185,8 +190,8 @@ export function resolveAttack(
     base && anyHit ? rollDamage(base + markTerm(ctx, as, tokens, targets), crit, rng) : null;
   const mode = advantage?.mode ?? expressionAdvantage(expression);
   const features =
-    base && sheet && weapon && die !== null && tokens.length === 1
-      ? attackFeatures(ctx, sheet, weapon, situation.kind, mode, () =>
+    base && sheet && die !== null && tokens.length === 1
+      ? attackFeatures(ctx, sheet, { weapon, label: req.label }, situation.kind, mode, () =>
           isFlanked(ctx, scene, as, tokens[0]!, seen),
         )
       : null;
@@ -220,25 +225,30 @@ function sheetOf(ctx: DbCtx, as: string | null | undefined): Character | null {
 function attackFeatures(
   ctx: AttackCtx,
   sheet: Character,
-  weapon: SheetItem,
+  { weapon, label }: { weapon: SheetItem | null; label: string | undefined },
   kind: AttackKind | null,
   mode: Advantage,
   flanks: () => boolean,
 ): AttackFeatures | null {
   const { combat } = ctx;
-  const rogue = canSneakWith(weapon) ? classLevel(sheet, 'rogue') : 0;
+  const unarmed = isUnarmed(sheet, label);
+  const rogue = canSneakWith(weapon) && !unarmed ? classLevel(sheet, 'rogue') : 0;
   // Vorteil, oder ein anderer Feind des Ziels steht daneben; mit Nachteil nie.
   const flanked = rogue > 0 && mode !== 'disadvantage' && flanks();
   const sneak = flanked || mode === 'advantage' ? sneakDice(rogue) : 0;
-  const melee = kind !== 'ranged' && weapon.weapon !== 'dex';
+  const melee = kind !== 'ranged' && !!weapon && weapon.weapon !== 'dex';
   const smite = melee && classLevel(sheet, 'paladin') >= SMITE_LEVEL;
-  if (!sneak && !smite) return null;
+  const stun = (melee || unarmed) && monkLevel(sheet) >= STUN_LEVEL;
+  const empower = !!spellByLabel(sheet, label) && knownMetamagic(sheet).includes('empowered');
+  if (!sneak && !smite && !stun && !empower) return null;
   return {
     as: sheet.id,
     owner: sheet.ownerPlayerId,
     ...(sneak ? { sneak } : {}),
     ...(flanked ? { flanked } : {}),
     ...(smite ? { smite } : {}),
+    ...(stun ? { stun } : {}),
+    ...(empower ? { empower } : {}),
     ...(combat?.active ? { round: combat.round, turn: combatTurnKey(combat) } : {}),
     ...(combat && onTurn(ctx, combat, sheet.id) ? { ownTurn: true } : {}),
   };
