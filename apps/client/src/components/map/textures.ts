@@ -71,8 +71,12 @@ export function showCanvas(
   width: number,
   height: number,
 ): void {
-  if (sprite.texture === Texture.EMPTY) sprite.texture = Texture.from(canvas);
-  else sprite.texture.source.update();
+  if (sprite.texture === Texture.EMPTY) {
+    const texture = Texture.from(canvas);
+    // Nur dann zieht der Sprite neue Maße nach; sonst deckt er nach dem Wechsel die Karte nicht ganz.
+    texture.dynamic = true;
+    sprite.texture = texture;
+  } else sprite.texture.source.update();
   sprite.width = width;
   sprite.height = height;
 }

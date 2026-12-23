@@ -167,13 +167,21 @@ test('Wechsel zwischen dunklen Szenen verschiedener Größe zeigt die Karte', as
   gm.on('pageerror', (e) => errors.push(e.message));
   await gm.goto(`/a/${adv.id}`);
   await gm.getByRole('tab', { name: 'Szene' }).click();
-  for (const name of ['Halle', 'Keller', 'Halle']) {
+  const sizes = { Halle: [24, 14], Keller: [12, 10] } as const;
+  for (const name of ['Halle', 'Keller', 'Halle'] as const) {
     await gm.locator('.scene-list').getByText(name).click();
     await expect(gm.locator('.scene-curtain')).toHaveCount(0);
     // Die SL sieht durch die Dunkelheit: Der Boden ist zu erkennen, nicht nur der Hintergrund.
     await expect
       .poll(() => brightness(gm, 4.5 * CELL, 4.5 * CELL), { message: name })
       .toBeGreaterThan(40);
+    // Die Dunkelheit deckt die ganze Karte: Ecke unten rechts so dunkel wie weiter oben.
+    const [w, h] = sizes[name];
+    const corner = () => brightness(gm, (w - 0.5) * CELL, (h - 0.5) * CELL);
+    const inside = () => brightness(gm, 4.5 * CELL, 4.5 * CELL);
+    await expect
+      .poll(async () => (await corner()) / (await inside()), { message: `${name}: Ecke` })
+      .toBeLessThan(1.4);
   }
   expect(errors).toEqual([]);
   ws.close();
