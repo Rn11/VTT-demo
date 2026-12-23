@@ -1,5 +1,5 @@
 import { nearestOnEdge } from './openings';
-import { inRegion, nearPath, regionCenter, samples, type Region } from './regions';
+import { inRegion, isActive, nearPath, regionCenter, samples, type Region } from './regions';
 import type { Token } from './types';
 import { DOOR_REACH_CELLS, SEARCH_REACH_CELLS, crossesWall, type Wall } from './walls';
 import { heightOf } from './height';
@@ -13,7 +13,7 @@ type Point = { x: number; y: number };
 
 /** Verborgene, noch geschlossene Fallgrube? */
 export const isHiddenPit = (r: Region): boolean =>
-  r.effect === 'opening' && !r.visible && r.pit !== undefined;
+  r.effect === 'opening' && isActive(r) && !r.visible && r.pit !== undefined;
 
 export interface PitHit {
   region: Region;

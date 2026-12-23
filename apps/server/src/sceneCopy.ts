@@ -9,6 +9,8 @@ import {
   type LootPile,
   type Pin,
   type Region,
+  remapLevers,
+  type LeverKind,
   type SceneProp,
   type SceneLight,
   type Scene,
@@ -102,20 +104,30 @@ function copySceneRow(db: Db, advId: string, copy: RowCopy): string {
   const zones = json<DarkZone[]>(row.dark_zones, []).filter(
     (z) => z.authorId === 'gm' && !z.concentration,
   );
+  const doors = json<Door[]>(row.doors, []);
+  const lights = json<SceneLight[]>(row.lights, []);
+  const newDoors = withNewIds(doors);
+  const newLights = withNewIds(lights);
+  const ids: Record<LeverKind, ReadonlyMap<string, string>> = {
+    door: new Map(doors.map((d, i) => [d.id, newDoors[i]!.id])),
+    light: new Map(lights.map((l, i) => [l.id, newLights[i]!.id])),
+    region: regionIds,
+  };
+  const props = remapLevers(json<SceneProp[]>(row.props, []), (kind, id) => ids[kind].get(id));
   return insertCopy(db, 'scenes', {
     ...row,
     name,
     sort: Number(max.m) + 1,
     building,
     floor: building ? row.floor! : 0,
-    doors: JSON.stringify(withNewIds(json<Door[]>(row.doors, []))),
+    doors: JSON.stringify(newDoors),
     regions: JSON.stringify(
       copyRegions(json<Region[]>(row.regions, []), regionIds, outsideRegions(db, advId, row)),
     ),
     pins: JSON.stringify(withNewIds(json<Pin[]>(row.pins, []))),
     loot: JSON.stringify(withNewIds(json<LootPile[]>(row.loot, []))),
-    props: JSON.stringify(withNewIds(json<SceneProp[]>(row.props, []))),
-    lights: JSON.stringify(withNewIds(json<SceneLight[]>(row.lights, []))),
+    props: JSON.stringify(withNewIds(props)),
+    lights: JSON.stringify(newLights),
     dark_zones: JSON.stringify(withNewIds(zones)),
     areas: '[]',
   });

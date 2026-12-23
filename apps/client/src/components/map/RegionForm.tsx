@@ -17,25 +17,18 @@ import {
   type SaveAbility,
   type Scene,
 } from '@vtt/shared';
+import { REGION_KEY } from '../../lib/levers';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { floorLabel } from '../../lib/floors';
 import { SAVE_ABILITY_KEY } from '../../lib/save';
-import { t, type TextKey } from '../../i18n';
+import { t } from '../../i18n';
 import { DamageTypeSelect } from '../DamageType';
 import { SpellCondition } from '../SheetSpell';
 import { NumField } from '../NumField';
 import { confirmDelete, useAssets } from '../ui';
 import { Icon } from '../Icon';
 import { DcField } from './DcField';
-
-const EFFECT_KEY: Record<RegionEffect, TextKey> = {
-  difficult: 'regionDifficult',
-  trap: 'regionTrap',
-  teleport: 'regionTeleport',
-  opening: 'regionOpening',
-  sound: 'regionSound',
-};
 
 /**
  * Regionen der Szene auswählen und bearbeiten (nur SL): Name, Wirkung, Sichtbarkeit und die
@@ -64,7 +57,7 @@ export function RegionForm({ scene }: { scene: Scene }) {
         <option value="">{t('regionPick')}</option>
         {regions.map((r) => (
           <option key={r.id} value={r.id}>
-            {r.name || '–'} · {t(EFFECT_KEY[r.effect])}
+            {r.name || '–'} · {t(REGION_KEY[r.effect])}
           </option>
         ))}
       </select>
@@ -79,6 +72,7 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
   const setEffect = (effect: RegionEffect) =>
     save({
       effect,
+      off: undefined,
       // Fallen beginnen verborgen und mit Standardwerten.
       ...(effect === 'trap' ? { trap: region.trap ?? DEFAULT_TRAP, visible: false } : {}),
       // In neue Öffnungen stürzt man; reine Ausblicke (Galerie) schaltet die SL um.
@@ -109,7 +103,7 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
       >
         {REGION_EFFECTS.map((x) => (
           <option key={x} value={x}>
-            {t(EFFECT_KEY[x])}
+            {t(REGION_KEY[x])}
           </option>
         ))}
       </select>
@@ -121,6 +115,17 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
         />
         {t('regionVisible')}
       </label>
+      {(region.off || (region.effect !== 'trap' && !region.pit)) && (
+        <label className="flyout-check" title={t('regionActiveHint')}>
+          <input
+            type="checkbox"
+            data-testid="region-active"
+            checked={!region.off}
+            onChange={(e) => save({ off: e.target.checked ? undefined : true })}
+          />
+          {t('regionActive')}
+        </label>
+      )}
       {region.effect === 'trap' && (
         <TrapFields trap={region.trap ?? DEFAULT_TRAP} onChange={(trap) => save({ trap })} />
       )}

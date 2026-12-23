@@ -233,6 +233,8 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'prop.update':
     case 'prop.order':
     case 'prop.remove':
+    case 'prop.use':
+    case 'light.use':
     case 'light.add':
     case 'light.update':
     case 'light.remove':
