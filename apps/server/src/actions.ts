@@ -22,6 +22,8 @@ import {
   COC_STATS,
   DG_STATS,
   buildInvestigator,
+  eduRollExpression,
+  foldLineTicks,
   enteredRegions,
   buildMorkBorg,
   rollInvLuck,
@@ -2471,7 +2473,11 @@ function runAction(
             )
           : requireAbilityRoll(author, Object.values(choice.scores), DG_STATS.rollExpression);
       const rollId = choice.method === 'roll' ? rolledStats() : null;
-      const luck = rollInvLuck(choice.system, serverRng);
+      const eduRollId =
+        choice.system === 'coc7' && choice.eduRoll?.length
+          ? requireAbilityRoll(author, choice.eduRoll, eduRollExpression(choice.age), true)
+          : null;
+      const luck = rollInvLuck(choice.system, choice.age, serverRng);
       let built;
       try {
         built = buildInvestigator(choice, luck, msg.lang ?? 'de');
@@ -2483,6 +2489,7 @@ function runAction(
       if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       insertCharacter(msg.name, choice.system, msg.ownerPlayerId, data, sheetJson(built.items));
       useAbilityRoll(rollId);
+      useAbilityRoll(eduRollId);
       if (luck === null) return;
       const params = { name: msg.name.trim(), luck: String(luck) };
       addMessage(ctx, {
@@ -2567,7 +2574,8 @@ function runAction(
             )
         : undefined;
       // Marken (Inspiration, Glücksmarke) vergibt nur die SL; ablegen darf der Spieler.
-      const sent = allowed && !isGm ? withoutNewLuck(c, allowed) : allowed;
+      const granted = allowed && !isGm ? withoutNewLuck(c, allowed) : allowed;
+      const sent = granted && foldLineTicks(c.values, granted);
       const next = { ...c.values, ...sent };
       // RK folgt Ausrüstung und Attributen (wenn automatisch).
       const ac = acAfterUpdate(c, { ...c, values: next, items: items ?? c.items }, sent);

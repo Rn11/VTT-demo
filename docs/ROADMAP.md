@@ -807,8 +807,10 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      denselben Zielen wie ein Hebel. Offen: Ankunft per Treppe auf einer verborgenen Grube.
 195. **[+] Klassenmerkmale der Zauberwirkenden (D&D 5e):** Metamagie mit Zauberpunkten, Göttliche Macht (Untote vertreiben), Ki-Aktionen des
      Mönchs, Arkane Erholung. Nach #187. (Foundry Midi-QOL) `AN` `KF`
-196. **[+] Weitere Fertigkeiten der Ermittler:** Textzeilen „Name 40 %“ bekommen Haken, Steigerung, Forcieren und Glück wie die festen
+196. ✓ **[+] Weitere Fertigkeiten der Ermittler:** Textzeilen „Name 40 %“ bekommen Haken, Steigerung, Forcieren und Glück wie die festen
      Fertigkeiten; Altersfolgen in der Erstellung für Call of Cthulhu. (offen aus #146, #163) `WÜ` `BO` `CH`
+     Umgesetzt: Haken steht als „✓“ in der Zeile, auch nach Angriffen mit Gewehr und Wurfwaffen; Alter kostet Werte und gibt Bildungswürfe,
+     Jugendliche haben mehr Glück. Offen: Proben auf Textzeilen anfordern und als Makro ablegen.
 197. ✓ **[+] Shadowdark-Konzentration:** Probe zu Beginn jedes eigenen Zugs, Fehlschlag beendet den Zauber; von Hand eingetragene Heilung weckt
      sofort. (offen aus #169) `KF`
      Umgesetzt: Probe auch im ersten Zug des Kampfs, Glücksmarke hilft; ein misslungener Zauber bleibt wirkbar. Außerhalb des Kampfs und in

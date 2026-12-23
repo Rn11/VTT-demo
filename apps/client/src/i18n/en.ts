@@ -3106,11 +3106,19 @@ export const en: Dict = {
   chargenInvBonus: 'Bonus: +{plus} per click, {cap} at most ({picked}/{n})',
   chargenInvAge: 'Age',
   chargenInvAgeHint:
-    'From age 40 the movement rate drops. Enter other effects of age yourself if you use them.',
+    'From age 40 movement rate and appearance drop. Skill points use the values after ageing.',
+  chargenAgeLossHint: 'Age costs {n} points. Spread them as it suits the character.',
+  chargenAgeLossFor: 'Reduction: {name}',
+  chargenEduLabel: 'Education from life experience',
+  chargenEduRoll: '🎲 Roll education',
+  chargenEduResult: 'Rolled: {dice}. Education is now {edu}.',
+  chargenEduHint: 'Life experience: {n}× d100. A roll above Education raises it by 1d10.',
   chargenInvResidence: 'Residence',
   chargenInvEmployer: 'Employer',
   chargenInvBond: 'Bond {n}',
   chargenInvBondHint: 'People who matter to you. Each bond starts at your Charisma ({n}).',
+  chargenInvLuckYoung:
+    'On creation the server rolls Luck in the open: 3d6 × 5 twice, the better roll counts.',
   chargenInvLuck: 'On creation the server rolls Luck in the open: 3d6 × 5.',
   chargenInvDamage: 'Damage bonus {n}',
   chargenCocUnofficial:

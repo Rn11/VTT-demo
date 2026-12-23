@@ -69,11 +69,16 @@ Die **Werte** entstehen auf drei Wegen: **Würfeln** (Server würfelt öffentlic
 **✨ Geführt erstellen (Call of Cthulhu)**:
 
 1. **Werte**: gewürfelt der Reihe nach, ST, KO, GE, ER, MA je 3W6 × 5, dann GR, IN, BI je (2W6 + 6) × 5. Verteilen: 460 Punkte in Fünferschritten.
-2. **Beruf**: elf Berufe oder ein eigener. Jeder hat acht Berufsfertigkeiten (sechs feste, zwei freie; eigener Beruf: alle frei), eine Spanne für die Finanzkraft und Ausrüstung.
-3. **Berufsfertigkeiten**: Punkte aus Bildung und Beruf verteilen, die Finanzkraft zahlst du davon. **Gleichmäßig verteilen** füllt die Liste von selbst.
-4. **Eigene Interessen**: Intelligenz × 2 Punkte für beliebige Fertigkeiten. Kein Wert über 75, übrige Punkte verfallen.
-5. **Person**: Alter und Wohnort. Ab 40 sinkt die Bewegungsweite; andere Altersfolgen trägst du selbst ein.
-6. **Übersicht** → **Charakter erstellen**. Der Server würfelt das **Glück** (3W6 × 5), das Protokoll zeigt es (bei NSC nur der SL).
+2. **Alter** (15–89) mit seinen Folgen:
+   - Bis 19: 5 Punkte weniger auf ST/GR, Bildung −5, dafür zählt der bessere von zwei Glückswürfen.
+   - Ab 20: **🎲 Bildung würfeln**, je Wurf W100; über der Bildung steigt sie um 1W10 (20–39 ein Wurf, ab 40 zwei, ab 50 drei, ab 60 vier).
+   - Ab 40 / 50 / 60 / 70 / 80: 5 / 10 / 20 / 40 / 80 Punkte weniger auf ST, KO und GE (Vorschlag, frei verteilbar, kein Wert unter 5) und 5 / 10 / 15 / 20 / 25 weniger Erscheinung. Die Bewegungsweite sinkt je Jahrzehnt um 1.
+   - Fertigkeitspunkte und abgeleitete Werte rechnen mit den Werten danach.
+3. **Beruf**: elf Berufe oder ein eigener. Jeder hat acht Berufsfertigkeiten (sechs feste, zwei freie; eigener Beruf: alle frei), eine Spanne für die Finanzkraft und Ausrüstung.
+4. **Berufsfertigkeiten**: Punkte aus Bildung und Beruf verteilen, die Finanzkraft zahlst du davon. **Gleichmäßig verteilen** füllt die Liste von selbst.
+5. **Eigene Interessen**: Intelligenz × 2 Punkte für beliebige Fertigkeiten. Kein Wert über 75, übrige Punkte verfallen.
+6. **Person**: Wohnort.
+7. **Übersicht** → **Charakter erstellen**. Der Server würfelt das **Glück** (3W6 × 5), das Protokoll zeigt es (bei NSC nur der SL).
 
 **✨ Geführt erstellen (Delta Green)**:
 
@@ -85,7 +90,7 @@ Die **Werte** entstehen auf drei Wegen: **Würfeln** (Server würfelt öffentlic
 
 Trefferpunkte, Magie- bzw. Willenskraftpunkte, Stabilität, Bewegungsweite und Bruchpunkt rechnet der Server aus, der Schadensbonus steckt schon im Wurf der Nahkampfwaffen. Berufe, Pakete und Texte sind **selbst geschrieben** (inoffiziell); nicht mit Chaosium Inc., Arc Dream Publishing oder der Delta Green Partnership verbunden.
 
-**Weitere Fertigkeiten würfeln:** Jede Zeile der Form `Name 40 %` im Feld **Weitere Fertigkeiten** bekommt darunter einen Würfelknopf, auch von Hand eingetragene. Bonus- und Strafwürfel gelten mit, Steigerungshaken, Forcieren und Glück ausgeben gibt es dafür nicht.
+**Weitere Fertigkeiten würfeln:** Jede Zeile der Form `Name 40 %` im Feld **Weitere Fertigkeiten** bekommt darunter einen Würfelknopf, auch von Hand eingetragene. Bonus- und Strafwürfel, Forcieren, Glück und [Steigerungshaken](Wuerfeln.md#steigerung-call-of-cthulhu-delta-green) gelten wie bei den festen Fertigkeiten. Der Haken neben dem Knopf steht im Text als `✓` am Zeilenende. Finanzkraft, Cthulhu-Mythos und Unnatürliches bekommen keinen.
 
 ## Wer darf was
 

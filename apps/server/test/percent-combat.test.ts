@@ -150,6 +150,20 @@ describe('Nahkampf mit Verteidigung', () => {
     expect(sheet(ivy.id).values['tick_brawl']).toBe(true);
   });
 
+  it('Gewehr ohne Bogenfeld: Haken an der Textzeile', async () => {
+    const { a, g, ivy, npc, attack, run, sheet } = await setup('coc7', { distance: 4 });
+    await run(g, {
+      type: 'character.update',
+      id: ivy.id,
+      values: { otherSkills: 'Schusswaffen (Gewehr) 60 %' },
+      items: [weapon('Flinte', '2d6', 'Gewehr, 50 m')],
+    });
+    // Weiter weg als nächste Nähe: Bonuswürfel gäben keinen Haken.
+    dice.push(30);
+    await attack(a, ivy.id, npc.token, 'Flinte');
+    expect(sheet(ivy.id).values['otherSkills']).toBe('Schusswaffen (Gewehr) 60 % ✓');
+  });
+
   it('Zurückschlagen trifft den Angreifer', async () => {
     const { a, g, ivy, npc, attack, defend } = await setup();
     const said = last((await attack(g, npc.id, ivy.token)).gm);

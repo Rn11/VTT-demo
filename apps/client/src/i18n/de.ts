@@ -3159,12 +3159,21 @@ export const de = {
   chargenInvBonus: 'Bonus: je Klick +{plus}, höchstens {cap} ({picked}/{n})',
   chargenInvAge: 'Alter',
   chargenInvAgeHint:
-    'Ab 40 Jahren sinkt die Bewegungsweite. Weitere Altersfolgen trägst du bei Bedarf selbst ein.',
+    'Ab 40 Jahren sinken Bewegungsweite und Erscheinung. Fertigkeitspunkte rechnen mit den Werten nach dem Alter.',
+  chargenAgeLossHint: 'Das Alter kostet {n} Punkte. Verteile sie, wie es zur Figur passt.',
+  chargenAgeLossFor: 'Abzug: {name}',
+  chargenEduLabel: 'Bildung durch Lebenserfahrung',
+  chargenEduRoll: '🎲 Bildung würfeln',
+  chargenEduResult: 'Gewürfelt: {dice}. Bildung jetzt {edu}.',
+  chargenEduHint:
+    'Lebenserfahrung: {n}× W100. Liegt der Wurf über der Bildung, steigt sie um 1W10.',
   chargenInvResidence: 'Wohnort',
   chargenInvEmployer: 'Arbeitgeber',
   chargenInvBond: 'Bindung {n}',
   chargenInvBondHint:
     'Menschen, die dir wichtig sind. Jede Bindung startet mit deinem Charisma ({n}).',
+  chargenInvLuckYoung:
+    'Beim Erstellen würfelt der Server das Glück öffentlich: zweimal 3W6 × 5, der bessere Wurf zählt.',
   chargenInvLuck: 'Beim Erstellen würfelt der Server das Glück öffentlich: 3W6 × 5.',
   chargenInvDamage: 'Schadensbonus {n}',
   chargenCocUnofficial:

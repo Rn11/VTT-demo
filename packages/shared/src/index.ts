@@ -86,6 +86,7 @@ export * from './percent';
 export * from './percentFire';
 export * from './percentManeuver';
 export * from './percentWeapons';
+export * from './skill-lines';
 export * from './percentDuel';
 export * from './sanity';
 export * from './madness-data';

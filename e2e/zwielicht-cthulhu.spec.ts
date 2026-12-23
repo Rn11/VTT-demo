@@ -31,7 +31,15 @@ test('Bonuswürfel, Forcieren, Glück und Steigerungsphase', async ({ browser, b
   );
   const ivy = (made.item as { id: string }).id;
   // Verborgenes 99 gelingt fast immer, Horchen 0 misslingt immer.
-  const values = { spot: 99, listen: 0, dodge: 60, luck: 99, tick_library: true, library: 20 };
+  const values = {
+    spot: 99,
+    listen: 0,
+    dodge: 60,
+    luck: 99,
+    tick_library: true,
+    library: 20,
+    otherSkills: 'Reiten 99 %\nTanzen 20 %',
+  };
   await act({ type: 'character.update', id: ivy, values }, isSheet);
 
   const player = await pCtx.newPage();
@@ -44,6 +52,19 @@ test('Bonuswürfel, Forcieren, Glück und Steigerungsphase', async ({ browser, b
   // Der Bonuswürfel gilt nur einmal.
   await expect(sheet.getByTestId('tens-select')).toHaveValue('0');
   await expect(sheet.getByLabel('Steigerungshaken: Bibliotheksnutzung')).toBeChecked();
+  // „Weitere Fertigkeiten“: Haken setzt der Server nach dem Wurf bzw. die Hand.
+  const riding = sheet.getByLabel('Steigerungshaken: Reiten');
+  for (let i = 0; i < 6 && !(await riding.isChecked()); i++) {
+    await sheet.getByRole('button', { name: 'Würfeln: Reiten' }).click();
+    await player.waitForTimeout(500);
+  }
+  await expect(riding).toBeChecked();
+  await sheet.getByLabel('Steigerungshaken: Tanzen').click();
+  await expect(sheet.getByLabel('Weitere Fertigkeiten', { exact: true })).toHaveValue(
+    'Reiten 99 % ✓\nTanzen 20 % ✓',
+  );
+  await riding.scrollIntoViewIfNeeded();
+  await shot(player, 'zeilen');
   await sheet.getByTestId('tens-select').scrollIntoViewIfNeeded();
   await shot(player, 'bogen');
   await player.keyboard.press('Escape');
@@ -78,7 +99,7 @@ test('Bonuswürfel, Forcieren, Glück und Steigerungsphase', async ({ browser, b
   gm.once('dialog', (d) => void d.accept());
   await gm.getByTestId('improve-phase').click();
   await gm.getByRole('tab', { name: 'Protokoll' }).click();
-  await expect(gm.getByText(/Steigerung Ivy: .*Bibliotheksnutzung .*Glück/)).toBeVisible();
+  await expect(gm.getByText(/Steigerung Ivy: .*Bibliotheksnutzung .*Tanzen .*Glück/)).toBeVisible();
   await shot(gm, 'steigerung');
 
   ws.close();

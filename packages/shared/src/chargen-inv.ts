@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ABILITY_ROLL_EXPRESSION } from './chargen';
 import { rollDice, type Rng } from './dice';
 import type { Name } from './levelup-data';
+import { skillLine } from './skill-lines';
 import type { Character, SheetItem } from './types';
 import {
   COC_KIT,
@@ -26,8 +27,16 @@ import {
   type InvGear,
   type InvSkill,
 } from './chargen-inv-data';
+import {
+  cocAgeSchema,
+  cocAgeValid,
+  cocAgedScores,
+  cocBestLuck,
+  type CocScores,
+} from './chargen-inv-age';
 
 export * from './chargen-inv-data';
+export * from './chargen-inv-age';
 
 /**
  * Geführte Erstellung für Call of Cthulhu und Delta Green: Werte würfeln oder verteilen, Beruf,
@@ -37,7 +46,6 @@ export * from './chargen-inv-data';
 type Lang = 'de' | 'en';
 export type InvSystem = 'coc7' | 'deltagreen';
 export type InvMethod = 'roll' | 'standard' | 'points';
-export type CocScores = Record<CocStat, number>;
 export type DgScores = Record<DgStat, number>;
 /** Punkte je Fertigkeit. */
 export type SkillPoints<K extends string> = Partial<Record<K, number>>;
@@ -122,7 +130,6 @@ export const COC_SKILL_CAP = 75;
 export const DG_SKILL_CAP = 80;
 export const DG_BONUS_PICKS = 8;
 export const DG_BONUS_PLUS = 20;
-export const COC_AGE = { min: 15, max: 89, start: 30 } as const;
 export const DG_AGE = { min: 18, max: 89, start: 35 } as const;
 
 const oneLine = z
@@ -148,7 +155,7 @@ const cocChoiceSchema = z.object({
     int: percent,
     edu: percent,
   }),
-  age: z.number().int().min(COC_AGE.min).max(COC_AGE.max),
+  ...cocAgeSchema,
   occupation: z.enum(COC_OCCUPATION_KEYS),
   occupationName: oneLine.optional(),
   residence: oneLine.optional(),
@@ -189,7 +196,7 @@ export const invChargenMessages = [
 ] as const;
 
 export class InvChargenError extends Error {
-  constructor(public readonly code: 'chargenScores' | 'chargenPoints') {
+  constructor(public readonly code: 'chargenScores' | 'chargenPoints' | 'chargenAge') {
     super(code);
   }
 }
@@ -287,6 +294,9 @@ export function dgPicksValid(c: Pick<DgChoice, 'profession' | 'picks'>): boolean
   return c.picks.length === n && new Set(c.picks).size === n;
 }
 
+/** Punkte und Bogen rechnen mit den Werten nach den Altersfolgen. */
+const aged = (c: CocChoice): CocChoice => ({ ...c, scores: cocAgedScores(c) });
+
 /** Wirft InvChargenError, wenn Werte oder Punkte nicht passen. */
 export function validateInvestigator(c: InvChoice): void {
   const scoresOk =
@@ -294,9 +304,10 @@ export function validateInvestigator(c: InvChoice): void {
       ? statsValid(COC_STATS, c.method, c.scores)
       : statsValid(DG_STATS, c.method, c.scores);
   if (!scoresOk) throw new InvChargenError('chargenScores');
+  if (c.system === 'coc7' && !cocAgeValid(c)) throw new InvChargenError('chargenAge');
   const pointsOk =
     c.system === 'coc7'
-      ? cocWorkValid(c) && cocHobbyValid(c)
+      ? cocWorkValid(aged(c)) && cocHobbyValid(aged(c))
       : dgPicksValid(c) &&
         c.bonus.length === DG_BONUS_PICKS &&
         c.bonds.length <= DG_PROFESSIONS[c.profession].bonds;
@@ -351,9 +362,12 @@ export const dgDerived = (s: DgScores) => ({
 
 const COC_LUCK_EXPRESSION = '3d6';
 
-/** Glück (3W6 × 5) würfelt der Server beim Anlegen; Delta Green kennt keins. */
-export const rollInvLuck = (system: InvSystem, rng: Rng): number | null =>
-  system === 'coc7' ? rollDice(COC_LUCK_EXPRESSION, rng).total * PERCENT_STEP : null;
+/** Glück (3W6 × 5) würfelt der Server beim Anlegen, bis 19 Jahre zweimal; Delta Green kennt keins. */
+export function rollInvLuck(system: InvSystem, age: number, rng: Rng): number | null {
+  if (system !== 'coc7') return null;
+  const roll = () => rollDice(COC_LUCK_EXPRESSION, rng).total * PERCENT_STEP;
+  return cocBestLuck(age) ? Math.max(roll(), roll()) : roll();
+}
 
 /** „6 Schuss“ in der Notiz = Magazin. */
 const MAGAZINE = /(\d+) Schuss/;
@@ -439,24 +453,5 @@ function buildDg(c: DgChoice, lang: Lang): InvBuilt {
 /** Fertiger Bogen aus Wahl und (Call of Cthulhu) gewürfeltem Glück; prüft vorher. */
 export function buildInvestigator(c: InvChoice, luck: number | null, lang: Lang = 'de'): InvBuilt {
   validateInvestigator(c);
-  return c.system === 'coc7' ? buildCoc(c, luck ?? 0, lang) : buildDg(c, lang);
-}
-
-// ---------------------------------------------------------------------------------------------
-// „Weitere Fertigkeiten“ als Text
-
-const skillLine = (name: string, value: number) => `${name} ${value} %`;
-const SKILL_LINE = /^(\S.{0,58}?)[\s:]+(\d{1,3})\s?%$/;
-const SKILL_LINES_MAX = 60;
-
-/** Zeilen „Name 40 %“ aus dem Freitext, zum Würfeln am Bogen; andere Zeilen zählen nicht. */
-export function parseSkillLines(text: unknown): { name: string; value: number }[] {
-  if (typeof text !== 'string') return [];
-  return text
-    .split('\n')
-    .flatMap((line) => {
-      const m = SKILL_LINE.exec(line.trim());
-      return m ? [{ name: m[1]!, value: Number(m[2]) }] : [];
-    })
-    .slice(0, SKILL_LINES_MAX);
+  return c.system === 'coc7' ? buildCoc(aged(c), luck ?? 0, lang) : buildDg(c, lang);
 }

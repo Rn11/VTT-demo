@@ -72,6 +72,7 @@ import { pauseMessages } from './pause';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
+import { ROLL_FIELD_MAX } from './skill-lines';
 import { madnessMessages } from './madness';
 import { bondMessages } from './bonds';
 import { sdMessages } from './sd-magic';
@@ -394,7 +395,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     type: z.literal('character.update'),
     id,
     name: shortText.min(1).optional(),
-    values: z.record(z.string().max(60), fieldValue).optional(),
+    /** Auch `tick_line:<Name>`: Steigerungshaken einer Zeile aus „Weitere Fertigkeiten“. */
+    values: z.record(z.string().max(ROLL_FIELD_MAX), fieldValue).optional(),
     custom: z
       .array(z.object({ label: shortText, value: z.string().max(5000) }))
       .max(100)
@@ -465,8 +467,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     target: z.number().int().min(0).max(1000).optional(),
     /** Art des W20-Wurfs (Attribut, Angriff, Rettung): Server baut Nachteil aus Erschöpfung ein. */
     rollKind: z.enum(['check', 'attack', 'save']).optional(),
-    /** Bogenfeld des Wurfs (z. B. `stealth`: Server baut Rüstungs-Nachteil ein). */
-    field: z.string().max(60).optional(),
+    /** Bogenfeld (z. B. `stealth`: Server baut Rüstungs-Nachteil ein) oder Zeile (`line:Reiten`). */
+    field: z.string().max(ROLL_FIELD_MAX).optional(),
     /** Prozentwurf vom Bogen (mit `field`): Bonus- bzw. Strafwürfel (Call of Cthulhu). */
     tens: tensSchema.optional(),
     /** Angriff: Wurf gegen die RK der Ziele prüfen, bei Treffer `damage` würfeln (Krit doppelt). */

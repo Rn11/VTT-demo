@@ -4827,6 +4827,12 @@ button {
 .tens-select select {
   width: auto;
 }
+.skill-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.skill-line .tick-box,
 .field-input .tick-box {
   flex: 0 0 auto;
   width: 1.1rem;

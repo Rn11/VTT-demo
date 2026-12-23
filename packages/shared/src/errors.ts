@@ -555,6 +555,10 @@ const TEXTS = {
     'Die Fertigkeitspunkte passen nicht zu Beruf und Werten.',
     'The skill points do not fit the occupation and scores.',
   ],
+  chargenAge: [
+    'Die Altersfolgen passen nicht zu Alter und Werten.',
+    'The effects of age do not fit the age and characteristics.',
+  ],
   chargenSpells: [
     'Die Zauberwahl passt nicht zur Klasse.',
     'The spell choices do not fit the class.',

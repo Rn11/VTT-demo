@@ -14,6 +14,7 @@ import {
   isMb,
   isImprovable,
   tickKey,
+  OTHER_SKILLS,
   luckOf,
 } from '@vtt/shared';
 import {
@@ -56,7 +57,7 @@ import { MbWizard } from './chargen/MbWizard';
 import { SdWizard } from './chargen/SdWizard';
 import { CocWizard } from './chargen/CocWizard';
 import { DgWizard } from './chargen/DgWizard';
-import { OTHER_SKILLS, SkillLines } from './SkillLines';
+import { SkillLines } from './SkillLines';
 import { SheetMind } from './SheetMind';
 import { DowntimeButton } from './Downtime';
 import { QuickRange } from './QuickRange';
@@ -383,8 +384,14 @@ export function Sheet({ c }: { c: Character }) {
               ),
             )}
           </div>
-          {editable && mayRoll && sec.fields.some((f) => f.key === OTHER_SKILLS) && (
-            <SkillLines c={c} tens={tens} onRolled={() => setTens(0)} />
+          {editable && sec.fields.some((f) => f.key === OTHER_SKILLS) && (
+            <SkillLines
+              c={c}
+              tens={tens}
+              onRolled={() => setTens(0)}
+              mayRoll={mayRoll}
+              onTick={(key, ticked) => save(tickKey(key), ticked)}
+            />
           )}
         </fieldset>
       ))}

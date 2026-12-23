@@ -8,9 +8,10 @@ import {
   packImprovements,
   partyMembers,
   percentOptions,
+  percentSkillLine,
   pushRoll,
-  tickKey,
   unpackImprovements,
+  withTick,
   type Character,
   type ClientMessage,
   type Message,
@@ -82,11 +83,11 @@ function tick(
   c: Character,
   roll: RollResult,
   target: number,
+  field = roll.percent?.field,
 ) {
-  const field = roll.percent?.field;
   if (!field || !earnsTick(c.templateId, field, roll, target)) return;
-  if (c.values[tickKey(field)] === true) return;
-  const values = { ...c.values, [tickKey(field)]: true };
+  const values = withTick(c, field);
+  if (!values) return;
   db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), c.id);
   rooms.broadcastEntity(advId, 'character', { ...c, values });
 }
@@ -124,7 +125,9 @@ export function rolledInDuel(
 ): void {
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
   if (!c || !ownerSees(c, message)) return;
-  tick(ctx, ctx.advId, c, roll, target);
+  // Gewehr, Werfen usw. haben kein Bogenfeld, der Haken gehört an die Textzeile.
+  const skill = roll.percent?.field;
+  tick(ctx, ctx.advId, c, roll, target, (skill && percentSkillLine(c, skill)?.key) || skill);
   expireOffers(ctx, ctx.advId, c.id, message.id);
 }
 

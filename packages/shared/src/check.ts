@@ -5,7 +5,8 @@ import { armorCheckDisadvantage } from './armor';
 import { rageMode } from './rage';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
 import { magicValues } from './magic';
-import { allowsTens, withTens } from './percent';
+import { allowsTens, hasImprovement, withTens } from './percent';
+import { findSkillLine, isSkillLineKey } from './skill-lines';
 import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
 import type { DoorDeed } from './doors';
 import type { SanityApplied, SanityLoss } from './sanity';
@@ -91,7 +92,7 @@ export interface CheckRoll {
 }
 
 /**
- * Würfelausdruck einer Probe aus dem Bogen (mit magischen Werten und Erschöpfung).
+ * Würfelausdruck einer Probe aus dem Bogen, auch für Zeilen der „Weiteren Fertigkeiten“ (mit magischen Werten und Erschöpfung).
  * Vorteil/Nachteil wirkt nur auf W20-Würfe, `tens` nur auf Prozentwürfe (Call of Cthulhu). null = Feld gibt es in dieser Vorlage nicht.
  */
 export function checkRoll(
@@ -100,6 +101,12 @@ export function checkRoll(
   mode: Advantage = 'normal',
   tens = 0,
 ): CheckRoll | null {
+  if (isSkillLineKey(key)) {
+    const line = hasImprovement(c.templateId) ? findSkillLine(c, key) : undefined;
+    if (!line) return null;
+    const extra = allowsTens(c.templateId, key) ? tens : 0;
+    return { expression: withTens('d100', extra), target: line.value };
+  }
   const field = checkField(c.templateId, key);
   if (!field) return null;
   const values = magicValues(c);

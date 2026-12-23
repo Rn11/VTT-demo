@@ -146,7 +146,8 @@ Nach der Sitzung klickt die SL im Reiter **Charaktere** auf **📈 Steigerungsph
   Stabilität zurück. Glück: W100 über dem Glückswert gibt 1W10.
 - **Delta Green:** 1W4 je Haken.
 
-Werte enden bei 99, die Haken werden gelöscht, das Protokoll zeigt alles. „Weitere Fertigkeiten“ (Freitext) steigert man von Hand.
+Werte enden bei 99, die Haken werden gelöscht, das Protokoll zeigt alles. Zeilen `Name 40 %` unter „Weitere Fertigkeiten“
+zählen mit; ihr Haken ist das `✓` am Zeilenende.
 
 ### Stabilitätswürfe (Call of Cthulhu, Delta Green)
 
