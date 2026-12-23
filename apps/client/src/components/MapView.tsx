@@ -230,6 +230,7 @@ class MapRenderer {
   private regions = new RegionLayer();
   private pins = new PinLayer({
     open: (id) => this.sceneId && openPin(this.sceneId, id),
+    covered: (x, y) => this.tokenTakes(x, y),
     move: (id, x, y) => {
       // Aktuellen Stand nehmen (Text kann sich seit dem Zeichnen geändert haben).
       const sceneId = this.sceneId;
@@ -241,6 +242,7 @@ class MapRenderer {
   });
   private loot = new LootLayer({
     open: (id) => useGame.getState().openLoot({ id }),
+    covered: (x, y) => this.tokenTakes(x, y),
     move: (id, x, y) => {
       if (this.sceneId) send({ type: 'loot.set', sceneId: this.sceneId, id, x, y });
     },
@@ -1851,7 +1853,16 @@ class MapRenderer {
   tokenAtPage(px: number, py: number): string | null {
     const rect = this.app.canvas.getBoundingClientRect();
     if (px < rect.left || px > rect.right || py < rect.top || py > rect.bottom) return null;
-    const p = this.pageToWorld(px, py);
+    return this.tokenAt(this.pageToWorld(px, py));
+  }
+
+  /** Nähme hier eine Figur den Klick an? Mit Notiz- oder Beute-Werkzeug sind Figuren gesperrt. */
+  private tokenTakes(x: number, y: number): boolean {
+    return this.tokenLayer.eventMode !== 'none' && this.tokenAt({ x, y }) !== null;
+  }
+
+  /** Oberste sichtbare Figur an einer Kartenstelle. */
+  private tokenAt(p: { x: number; y: number }): string | null {
     const sceneId = this.state ? shownSceneId(this.state) : null;
     const grid = (sceneId && this.state?.scenes[sceneId]?.gridSize) || 0;
     let hit: string | null = null;

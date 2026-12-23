@@ -20,6 +20,7 @@ import {
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { actorId, useSpectator } from '../../lib/rights';
+import { nearestTaker } from '../../lib/lootTaker';
 import { currentSpeaker } from '../../lib/speaker';
 import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
@@ -68,7 +69,9 @@ export function LootPanel({ scene, isGm }: { scene: Scene; isGm: boolean }) {
     <Frame title={pile.title || t('lootDefaultName')}>
       {isGm && <LiveEditor key={pile.id} sceneId={scene.id} pile={pile} />}
       {!isGm && pile.state === 'closed' && <LockedLoot sceneId={scene.id} pile={pile} />}
-      {pile.state === 'open' && <LootTaker sceneId={scene.id} pile={pile} isGm={isGm} />}
+      {pile.state === 'open' && (
+        <LootTaker key={`take-${pile.id}`} sceneId={scene.id} pile={pile} isGm={isGm} />
+      )}
     </Frame>
   );
 }
@@ -135,7 +138,12 @@ function LootTaker({ sceneId, pile, isGm }: { sceneId: string; pile: LootPile; i
     const members = partyMembers(Object.values(characters));
     return isGm ? members : members.filter((c) => c.ownerPlayerId === actorId(me));
   }, [characters, me, isGm]);
-  const [chosen, setChosen] = useState(() => currentSpeaker() ?? '');
+  const [chosen, setChosen] = useState(() => {
+    const speaker = currentSpeaker();
+    if (speaker && movers.some((c) => c.id === speaker)) return speaker;
+    const tokens = Object.values(useGame.getState().tokens);
+    return nearestTaker(movers, tokens, { ...pile, sceneId }) ?? '';
+  });
   const valid = chosen === PARTY_TARGET || movers.some((c) => c.id === chosen);
   const to = valid ? chosen : (movers[0]?.id ?? PARTY_TARGET);
   if (lootIsEmpty(pile)) return <p className="flyout-note">{t('lootEmpty')}</p>;

@@ -2,6 +2,8 @@ import { Container, type FederatedPointerEvent } from 'pixi.js';
 
 /** Ab dieser Strecke (Kartenpixel) ist ein Klick ein Verschieben (SL). */
 const DRAG_MIN = 4;
+/** So weit um die Bildmitte (Vielfaches des Grundmaßes) gehört ein Klick dem Bild der Marke. */
+const ICON_REACH = 1.6;
 
 export interface Marker {
   id: string;
@@ -12,6 +14,8 @@ export interface Marker {
 export interface MarkerHandlers {
   open(id: string): void;
   move(id: string, x: number, y: number): void;
+  /** Steht an dieser Kartenstelle eine Figur? Sie geht der Beschriftung einer Marke vor. */
+  covered?(x: number, y: number): boolean;
 }
 
 /**
@@ -21,6 +25,8 @@ export interface MarkerHandlers {
 export abstract class MarkerLayer<T extends Marker> {
   readonly root = new Container();
   private key = '';
+  /** Höhe der Bildmitte über dem Ursprung (Vielfaches des Grundmaßes, nach oben negativ). */
+  protected readonly iconY: number = 0;
   private readonly views = new Map<string, Container>();
   private drag: { item: T; view: Container; dx: number; dy: number; moved: boolean } | null = null;
 
@@ -68,7 +74,13 @@ export abstract class MarkerLayer<T extends Marker> {
     view.eventMode = 'static';
     view.cursor = 'pointer';
     this.paint(view, p, isGm, open, r);
-    view.hitArea = view.getLocalBounds().rectangle.clone();
+    const bounds = view.getLocalBounds().rectangle.clone();
+    view.hitArea = {
+      contains: (x, y) =>
+        bounds.contains(x, y) &&
+        (Math.hypot(x, y - r * this.iconY) <= r * ICON_REACH ||
+          !this.handlers.covered?.(view.x + x, view.y + y)),
+    };
     view.on('pointerdown', (e) => this.down(e, p, view, isGm));
     // Reihenfolge der Daten = Reihenfolge der Ebenen.
     this.root.addChild(view);

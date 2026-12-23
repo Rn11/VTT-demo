@@ -1396,6 +1396,8 @@ button.clock-face {
 }
 .log {
   flex: 1;
+  /* Auch unter der Willkommenskarte bleibt etwas vom Protokoll zu sehen; dann rollt der Reiter. */
+  min-height: 9rem;
   overflow-y: auto;
   list-style: none;
   margin: 0;
@@ -3318,6 +3320,11 @@ button {
     --rail-cols: 4;
   }
   .map-rail:has(> .rail-btn:nth-of-type(7)) ~ .map-flyout {
+    max-width: calc(100vw - 36px - var(--rail-cols) * 44px);
+  }
+  /* Baustein drehen: neben der breiten Leiste umbrechen statt darunter zu geraten. */
+  .table-main:has(.initiative-bar.compact) .prefab-turn {
+    flex-wrap: wrap;
     max-width: calc(100vw - 36px - var(--rail-cols) * 44px);
   }
   .map-top {

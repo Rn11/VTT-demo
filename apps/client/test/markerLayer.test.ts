@@ -11,14 +11,14 @@ class TestLayer extends MarkerLayer<Item> {
     return p.title;
   }
   protected paint(view: Container): void {
-    view.addChild(new Graphics().circle(0, 0, 10).fill(0xffffff));
+    view.addChild(new Graphics().circle(0, 0, 30).fill(0xffffff));
   }
 }
 
-function setup() {
+function setup(covered?: (x: number, y: number) => boolean, Layer = TestLayer) {
   const stage = new Container();
   stage.enableRenderGroup();
-  const layer = new TestLayer({ open: vi.fn(), move: vi.fn() });
+  const layer = new Layer({ open: vi.fn(), move: vi.fn(), covered });
   stage.addChild(layer.root);
   const sync = (title: string, x = 100) =>
     layer.sync([{ id: 'a', x, y: 100, title }], true, null, 50);
@@ -29,6 +29,26 @@ function setup() {
 }
 
 describe('Marken auf der Karte', () => {
+  it('lassen eine Figur neben dem Bild den Klick bekommen, das Bild selbst nicht', () => {
+    const { layer, sync, frame, hit } = setup((x) => x > 100);
+    sync('Beschlagene Kiste');
+    frame();
+    // Grundmaß 11: Bild bis gut 16 Pixel, dahinter nur noch Beschriftung.
+    expect([hit(110, 100), hit(125, 100), hit(75, 100)]).toEqual([true, false, true]);
+    layer.destroy();
+  });
+
+  it('behalten den Klick auf ein Bild, das über dem Ursprung sitzt (Stecknadel)', () => {
+    class HighLayer extends TestLayer {
+      protected override readonly iconY = -1.35;
+    }
+    const { layer, sync, frame, hit } = setup(() => true, HighLayer);
+    sync('Notiz');
+    frame();
+    expect([hit(100, 75), hit(100, 100), hit(100, 120)]).toEqual([true, true, false]);
+    layer.destroy();
+  });
+
   it('bleiben anklickbar, wenn sie sich ändern und noch kein neues Bild gezeichnet ist', () => {
     const { sync, frame, hit } = setup();
     sync('Thronsaal');
