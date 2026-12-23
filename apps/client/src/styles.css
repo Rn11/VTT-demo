@@ -4604,7 +4604,11 @@ button {
   border-color: var(--gold);
   overflow-wrap: anywhere;
 }
+.give-item .row {
+  flex-wrap: wrap;
+}
 .give-item select {
+  flex: 1 1 10rem;
   min-width: 0;
 }
 .party-head {
@@ -4876,6 +4880,7 @@ button {
 
 .height-control {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   font-weight: 400;

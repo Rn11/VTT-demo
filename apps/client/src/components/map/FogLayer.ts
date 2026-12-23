@@ -1,5 +1,6 @@
-import { Sprite, Texture } from 'pixi.js';
+import { Sprite } from 'pixi.js';
 import type { Scene } from '@vtt/shared';
+import { resizeCanvas, showCanvas } from './textures';
 
 /** Größte Kantenlänge der Nebel-Textur; größere Karten werden verkleinert gezeichnet. */
 const MAX_TEXTURE = 2048;
@@ -27,6 +28,7 @@ function drawStroke(ctx: CanvasRenderingContext2D, points: readonly number[], ra
 /** Zeichnet den Nebel des Krieges per Canvas 2D (Aufdecken = Radieren) als eine Textur. */
 export class FogLayer {
   readonly root = new Sprite();
+  private canvas = document.createElement('canvas');
   private last: { scene: Scene; isGm: boolean } | null = null;
 
   /** Neu zeichnen nur, wenn sich die Szene (neues Objekt vom Server) oder die Rolle ändert. */
@@ -37,9 +39,13 @@ export class FogLayer {
     if (!scene.fog.enabled) return;
 
     const scale = Math.min(1, MAX_TEXTURE / Math.max(scene.mapWidth, scene.mapHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(scene.mapWidth * scale));
-    canvas.height = Math.max(1, Math.round(scene.mapHeight * scale));
+    const { canvas } = this;
+    resizeCanvas(
+      this.root,
+      canvas,
+      Math.max(1, Math.round(scene.mapWidth * scale)),
+      Math.max(1, Math.round(scene.mapHeight * scale)),
+    );
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.scale(scale, scale);
@@ -58,11 +64,7 @@ export class FogLayer {
       ctx.fill();
     }
 
-    const old = this.root.texture;
-    this.root.texture = Texture.from(canvas);
-    if (old !== Texture.EMPTY) old.destroy(true);
-    this.root.width = scene.mapWidth;
-    this.root.height = scene.mapHeight;
+    showCanvas(this.root, canvas, scene.mapWidth, scene.mapHeight);
     this.root.alpha = isGm ? GM_ALPHA : 1;
   }
 

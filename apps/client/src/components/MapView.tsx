@@ -352,6 +352,7 @@ class MapRenderer {
     app.canvas.addEventListener('pointermove', this.onTouchMove);
     app.canvas.addEventListener('pointerup', this.onTouchEnd);
     app.canvas.addEventListener('pointercancel', this.onTouchEnd);
+    app.canvas.addEventListener('touchend', this.onTapEnd, { passive: false });
     app.ticker.add(this.tickTokens);
   }
 
@@ -1613,6 +1614,18 @@ class MapRenderer {
     if (this.touches.size < 2) this.pinch = null;
   };
 
+  /**
+   * Antippen wählt schon beim Aufsetzen; liegt danach das Feld der Figur unter dem Finger, träfe
+   * der nachgereichte Klick einen seiner Knöpfe (z. B. „Laterne“ anzünden). Auf der Karte selbst
+   * bleibt er: Doppeltippen setzt ein Signal.
+   */
+  private onTapEnd = (e: TouchEvent): void => {
+    const touch = e.changedTouches[0];
+    if (!touch || !e.cancelable) return;
+    if (document.elementFromPoint(touch.clientX, touch.clientY) !== this.app.canvas)
+      e.preventDefault();
+  };
+
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
     const rect = this.app.canvas.getBoundingClientRect();
@@ -1727,6 +1740,7 @@ class MapRenderer {
     c.removeEventListener('pointermove', this.onTouchMove);
     c.removeEventListener('pointerup', this.onTouchEnd);
     c.removeEventListener('pointercancel', this.onTouchEnd);
+    c.removeEventListener('touchend', this.onTapEnd);
     this.longPress.cancel();
     useMapMenu.getState().close();
     this.lasso.destroy();
