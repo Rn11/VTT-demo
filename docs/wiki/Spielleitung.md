@@ -303,16 +303,18 @@ Kerze, Wandfackel, Laterne, Kamin, Mondstrahl oder magisches Licht leuchten ohne
 
 ### Bausteine
 
-Wiederkehrende Kartenteile (Wachposten, Lager mit Fackeln, Fallengang) einmal speichern und in jede Szene des Abenteuers setzen. Nur die Spielleitung sieht sie.
+Wiederkehrende Kartenteile (Wachposten, Lager mit Fackeln, Fallengang, ganze Räume) einmal speichern und in jede Szene setzen. Nur die Spielleitung sieht sie.
 
-1. Reiter **Szene**, Abschnitt **Bausteine**: **+ Neuer Baustein**, dann einen Rahmen um die Teile ziehen. Gewählt wird, was mit der Mitte im Rahmen liegt.
-2. Figuren, Zeichnungen, Regionen, Objekte oder Lichter bei Bedarf abwählen, benennen, **Speichern**.
-3. In einer beliebigen Szene **Setzen** drücken und auf die Karte tippen. Der Umriss zeigt vorher, wie viel Platz der Baustein braucht; er rastet am Raster ein und passt sich der Feldgröße an.
+1. Reiter **Szene**, Abschnitt **Bausteine**: **+ Neuer Baustein**, dann einen Rahmen um die Teile ziehen. Gewählt wird, was mit der Mitte im Rahmen liegt, auch Wände, Türen, Beute und Kartennotizen.
+2. Einzelne Arten (Figuren, Wände, Beute …) bei Bedarf abwählen, benennen, **Speichern**.
+3. In einer beliebigen Szene **Setzen** drücken und auf die Karte tippen. Der Umriss zeigt vorher, wie viel Platz der Baustein braucht; er rastet am Raster ein und passt sich der Feldgröße an. **R** oder der Knopf **Drehen** auf der Karte dreht ihn vorher (Quadratraster 90°, Hex 60°); der Pfeil am Umriss zeigt, wo oben war.
 
-- Der Baustein ist eine eigene Kopie: Er bleibt, auch wenn du das Original änderst oder löschst. NSC bekommen beim Setzen eigene Bögen (eigene LP) und freie Namen („Goblin 2“); Licht, Verstecktheit und Zustände gehen mit.
-- Nicht dabei: Figuren der Spieler, Begleiter, Beschworenes, laufende Zauber, Wände und Türen. Übergänge bleiben nur, wenn ihr Ziel im selben Baustein liegt.
+- Der Baustein ist eine eigene Kopie: Er bleibt, auch wenn du das Original änderst oder löschst. NSC bekommen beim Setzen eigene Bögen (eigene LP) und freie Namen („Goblin 2“); Licht, Verstecktheit und Zustände gehen mit, Reiter sitzen auf ihrem Reittier.
+- Beute kommt mit dem Inhalt vom Zeitpunkt des Speicherns, Türen samt Schloss. Hebel bleiben mit Türen, Lichtern und Regionen im selben Baustein verbunden.
+- **Aus anderen Abenteuern** übernimmt Bausteine aus deinen übrigen Abenteuern, mit Bildern, Tönen und eigenen Bogen-Vorlagen. Verknüpfungen von Notizen zu Handouts fallen dabei weg.
+- Nicht dabei: Figuren der Spieler, Begleiter, Beschworenes, laufende Zauber und Nebel. Übergänge bleiben nur, wenn ihr Ziel im selben Baustein liegt.
 - Höchstens 50 Figuren und 300 Zeichnungen je Baustein, 100 Bausteine je Abenteuer.
-- **Strg+Z** nimmt das Setzen zurück; neue Bögen bleiben in der Charakterliste.
+- **Strg+Z** nimmt das Setzen zurück, auch die Beute (schon Genommenes behalten die Spieler); neue Bögen bleiben in der Charakterliste.
 
 ## Nebel des Krieges
 

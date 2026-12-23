@@ -411,9 +411,10 @@ export const toEncounter = (r: Row): Encounter => ({
 
 /** Baustein für Clients: nur Anzahlen und Umriss, nie der Inhalt. */
 export const toPrefab = (r: Row): Prefab => {
-  const data = parseJson<
-    Partial<Record<'tokens' | 'drawings' | 'regions' | 'props' | 'lights', unknown[]>>
-  >(r.data, {});
+  const data = parseJson<Partial<Record<Exclude<keyof Prefab, 'id' | 'name' | 'box'>, unknown[]>>>(
+    r.data,
+    {},
+  );
   const { box } = parseJson<Partial<Pick<Prefab, 'box'>>>(r.data, {});
   return {
     id: str(r.id),
@@ -423,6 +424,10 @@ export const toPrefab = (r: Row): Prefab => {
     regions: data.regions?.length ?? 0,
     props: data.props?.length ?? 0,
     lights: data.lights?.length ?? 0,
+    walls: data.walls?.length ?? 0,
+    doors: data.doors?.length ?? 0,
+    pins: data.pins?.length ?? 0,
+    loot: data.loot?.length ?? 0,
     box: box ?? { x: 0, y: 0, w: 0, h: 0 },
   };
 };

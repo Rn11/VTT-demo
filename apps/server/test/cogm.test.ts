@@ -134,6 +134,8 @@ describe('Rechte', () => {
       ['DELETE', `${base}/cogms/${coId}`],
       ['GET', `${base}/library`],
       ['POST', `${base}/library/x`, {}],
+      ['GET', `${base}/library-prefabs`],
+      ['POST', `${base}/library-prefabs/x`, {}],
       ['GET', '/api/adventures'],
     ];
     for (const [method, url, body] of denied)
