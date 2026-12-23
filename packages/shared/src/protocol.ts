@@ -43,6 +43,7 @@ import { clockMessages } from './clocks';
 import { timeMessages } from './gametime';
 import { calendarMessages } from './calendar';
 import { SPELL_LIGHTS, torchMessages } from './torches';
+import { crawlMessages } from './crawl';
 import { cellPairs, travelMessages } from './travel';
 import { FOG_BRUSH_MAX, FOG_BRUSH_MIN, validFogShape } from './fog';
 import { deckMessages } from './decks';
@@ -191,6 +192,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...sceneMoodMessages,
   // Reisen auf der Überlandkarte (siehe travel.ts)
   ...travelMessages,
+  // Erkundungsrunden (siehe crawl.ts)
+  ...crawlMessages,
 
   // Spielfiguren
   z.object({
@@ -788,6 +791,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'combat.economy',
   'combat.standard',
   'combat.maneuver',
+  'crawl.next',
   'clock.tick',
   'deck.draw',
   'journal.create',

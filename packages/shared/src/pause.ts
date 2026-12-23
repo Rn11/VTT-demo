@@ -7,7 +7,8 @@ export const pauseMessages = [
 
 /**
  * Ruht diese Aktion eines Spielers, solange das Spiel angehalten ist? Alles, was Figuren auf der
- * Karte bewegt, dazu Türen und neues Licht (öffnen neue Sicht) und liegende Zauberflächen. Die SL darf weiter alles.
+ * Karte bewegt, dazu Türen und neues Licht (öffnen neue Sicht), liegende
+ * Zauberflächen und Erkundungsrunden (stellen die Uhr vor). Die SL darf weiter alles.
  */
 export function haltedByPause(msg: { type: string; maneuver?: unknown; mode?: unknown }): boolean {
   switch (msg.type) {
@@ -19,6 +20,7 @@ export function haltedByPause(msg: { type: string; maneuver?: unknown; mode?: un
     case 'door.toggle':
     case 'door.try':
     case 'door.search':
+    case 'crawl.next':
     case 'chest.try':
     case 'trap.disarm':
     case 'prop.use':

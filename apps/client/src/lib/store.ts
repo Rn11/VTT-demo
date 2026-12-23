@@ -7,6 +7,7 @@ import type {
   Character,
   ClientMessage,
   Combat,
+  Crawl,
   Below,
   Explored,
   CalendarData,
@@ -190,6 +191,8 @@ export interface GameState {
   messages: Message[];
   audio: AudioState | null;
   combat: Combat;
+  /** Erkundungsrunden; null = keine. */
+  crawl: Crawl | null;
   /** Spielzeit (Spieler: null, solange verdeckt). */
   time: GameTime | null;
   /** Kalender der Spielwelt (Spieler: null, solange verdeckt). */
@@ -413,6 +416,7 @@ const empty = {
   messages: [],
   audio: null,
   combat: EMPTY_COMBAT,
+  crawl: null,
   time: null,
   calendar: null,
   party: EMPTY_PARTY,
@@ -557,6 +561,7 @@ export const useGame = create<GameState>((set, get) => ({
           messages: s.messages,
           audio: s.audio,
           combat: s.combat,
+          crawl: s.crawl ?? null,
           time: s.time,
           calendar: s.calendar ?? null,
           party: s.party ?? EMPTY_PARTY,
@@ -659,6 +664,9 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'combat':
         set({ combat: msg.state });
+        return;
+      case 'crawl':
+        set({ crawl: msg.state });
         return;
       case 'party':
         set({ party: msg.state });

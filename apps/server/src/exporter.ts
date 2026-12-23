@@ -36,6 +36,7 @@ import {
   FOG_MAX_CELLS,
   FOG_MAX_POINTS,
   travelSchema,
+  crawlRulesSchema,
   TERRAINS,
   type Travel,
   FOG_MAX_SHAPES,
@@ -266,6 +267,7 @@ const exportSchema = z.object({
         folder: folderName.default(''),
         layout: mapLayoutSchema.nullable().optional(),
         travel: travelSchema.optional(),
+        crawl: crawlRulesSchema.optional(),
         fog: z
           .object({
             enabled: z.boolean(),
@@ -840,7 +842,7 @@ export function insertAdventure(
       };
       const idIn = (kind: LeverKind, old: string) => ids[kind]?.get(old);
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder, travel) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder, travel, crawl) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -902,6 +904,9 @@ export function insertAdventure(
         s.level?.floor ?? 0,
         s.folder,
         s.travel ? JSON.stringify(remapTravel(s.travel, tableOf)) : null,
+        s.crawl
+          ? JSON.stringify({ ...s.crawl, tableId: s.crawl.tableId && tableOf(s.crawl.tableId) })
+          : null,
       );
     }
     for (const t of parsed.tokens) {

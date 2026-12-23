@@ -186,7 +186,8 @@ export function Modal({
     return () => {
       window.removeEventListener('keydown', onKey);
       openModals.splice(openModals.indexOf(self), 1);
-      if (opener?.isConnected) opener.focus();
+      // Die Seite bleibt, wo sie ist (am Handy rollt ein Kartenwerkzeug gerade zur Karte).
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [opener]);
   return (

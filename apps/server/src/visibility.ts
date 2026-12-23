@@ -46,6 +46,10 @@ import {
   playerWalls,
   stripMonsterState,
   nameUnknown,
+  crawlCurrent,
+  pruneCrawl,
+  type Crawl,
+  type CrawlState,
   UNKNOWN_NAME,
   templatesOf,
 } from '@vtt/shared';
@@ -259,12 +263,14 @@ export function visibleEntity<K extends EntityKind>(
       // Dass es weitere Stockwerke gibt (Keller!), bleibt SL-Wissen.
       // Ebenso, ob das Licht der (womöglich verdeckten) Spielzeit folgt.
       // Gelände, Reisetempo und Begegnungstabellen der Überlandkarte ebenso.
+      // Dauer und Begegnungen der Erkundungsrunden ebenso.
       // Der Ordner ebenso (Name kann die Handlung verraten).
       const {
         level: _level,
         daylight: _daylight,
         folder: _folder,
         travel: _travel,
+        crawl: _crawl,
         ...sc
       } = item as EntityMap['scene'];
       if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
@@ -624,6 +630,33 @@ export function combatTokenCheck(
   };
 }
 
+/**
+ * Erkundungsrunden: Spieler sehen nur Figuren, die sie auch auf der Karte sehen dürfen; ist eine
+ * verborgene dran, bleibt offen, wer es ist. Gelöschte Figuren fallen für alle weg.
+ */
+export function visibleCrawl(
+  viewer: Viewer,
+  state: CrawlState | null,
+  tokens: readonly Token[],
+  seesToken: (tokenId: string) => boolean,
+): Crawl | null {
+  if (!state) return null;
+  const byId = new Map(tokens.map((t) => [t.id, t]));
+  const live = pruneCrawl(state, (id) => byId.has(id));
+  const isGm = viewer.role === 'gm';
+  const members = live.order
+    .map((id) => byId.get(id)!)
+    .filter((t) => isGm || (!t.hidden && seesToken(t.id)))
+    .map((t) => ({
+      tokenId: t.id,
+      name: !isGm && nameUnknown(t) ? UNKNOWN_NAME : t.name,
+      done: live.done.includes(t.id),
+    }));
+  const current = crawlCurrent(live);
+  const currentId = members.some((m) => m.tokenId === current) ? current : null;
+  return { round: live.round, members, currentId };
+}
+
 function filterList<K extends EntityKind>(
   viewer: Viewer,
   kind: K,
@@ -724,6 +757,12 @@ export function buildSnapshot(
       combatTokenCheck(viewer, data.tokens, ctx),
       tokenDownCheck(data.tokens),
       tokenUnknownCheck(data.tokens),
+    ),
+    crawl: visibleCrawl(
+      viewer,
+      data.adventure.crawl,
+      data.tokens,
+      combatTokenCheck(viewer, data.tokens, ctx),
     ),
     time: viewer.role === 'gm' ? data.adventure.time : gameTimeForPlayer(data.adventure.time),
     calendar:

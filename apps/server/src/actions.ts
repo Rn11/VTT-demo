@@ -1,5 +1,6 @@
 import { withHistory } from './history';
 import { settleDaylight } from './daylight';
+import { handleCrawl, type CrawlMessage } from './crawl';
 import { checkFogSize, handleTravel, type TravelMessage } from './travel';
 import { resetExplored } from './explored';
 import { randomInt } from 'node:crypto';
@@ -1301,6 +1302,35 @@ function runAction(
         rollTable: (id) => runAction(db, rooms, conn, { type: 'table.roll', id, hidden: true }),
       },
       msg as TravelMessage,
+    );
+    return;
+  }
+
+  if (msg.type.startsWith('crawl.')) {
+    // Rundenwechsel im Namen der SL, auch wenn ein Spieler seinen Zug beendet.
+    const asLead: Ctx = { ...ctx, conn: { ...conn, viewer: SERVER_GM } };
+    handleCrawl(
+      {
+        ...conditionCtxOf(asLead),
+        viewer: conn.viewer,
+        inCombat: adv.combat.active,
+        rng: (sides) => randomInt(1, sides + 1),
+        rollTable: (id) =>
+          handleTable(
+            {
+              db,
+              rooms,
+              advId,
+              post: (m) => addMessage(asLead, m),
+              reply: (m) => {
+                for (const c of rooms.connections(advId))
+                  if (c.viewer.role === 'gm') rooms.send(c, m);
+              },
+            },
+            { type: 'table.roll', id, hidden: true },
+          ),
+      },
+      msg as CrawlMessage,
     );
     return;
   }

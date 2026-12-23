@@ -697,9 +697,12 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Objects, offen aus #135, #139) `KA`
      Umgesetzt: Objekte als Hebel („Auf der Karte verbinden“) für Türen, Lichter und Regionen, Freigabe je Objekt und Licht, Regionen
      abschaltbar, Falltür lässt fallen. Offen: Verzögerung und Klang am Hebel, Druckplatte (Region als Auslöser), Ziele in anderen Szenen.
-176. **[+] Erkundungsrunden:** Zugfolge ohne Kampf: jeder kommt einmal dran, danach rückt die Spielzeit vor (z. B. 10 Minuten), der
+176. ✓ **[+] Erkundungsrunden:** Zugfolge ohne Kampf: jeder kommt einmal dran, danach rückt die Spielzeit vor (z. B. 10 Minuten), der
      Server prüft auf Zufallsbegegnung aus der Tabelle der Szene; Übergang in den Kampf und zurück. (Shadowdark Crawl Helper,
      Owlbear Shadow Crawler) `KF` `ZT`
+     Umgesetzt: Abschnitt im Reiter Kampf, Leiste über der Karte, Spieler beenden ihren Zug selbst; Minuten, Tabelle, Chance und
+     Abstand der Proben je Szene; ruht im Kampf und läuft danach weiter; „Zug zurück“ stellt auch die Uhr zurück. Offen:
+     Bewegungsweite je Runde, Zug-Anzeige mit Zeit, automatisch Rast nach mehreren Runden.
 177. **[+] Reise fertigstellen:** Weg mit Zwischenzielen, Tagesmarsch mit Erschöpfung bei Gewaltmarsch, Verbrauch von Vorräten,
      Verirren per Probe. Nach #172. (offen aus #161) `ZT` `SZ`
 178. **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
