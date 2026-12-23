@@ -24,7 +24,9 @@ function body(m: Message): string {
     const label = m.text || messageText(m);
     const what = label ? `${escapeMd(label)}: ` : '';
     const unit = countsSuccesses(m.roll) ? ` ${t('rollSuccesses')}` : '';
-    return `🎲 ${what}${escapeMd(diceExpr(m.roll.expression))} = **${m.roll.total}**${unit}`;
+    const healed = m.heal?.targets.map((x) => escapeMd(oneLine(x.name))).join(', ');
+    const whom = healed ? ` 💚 ${healed}` : '';
+    return `🎲 ${what}${escapeMd(diceExpr(m.roll.expression))} = **${m.roll.total}**${unit}${whom}`;
   }
   if (m.hp) return escapeMd(hpLogText(m.hp));
   if (m.kind === 'chat' && !m.i18n && !m.language?.unknown)

@@ -862,9 +862,11 @@ mehr als eine Korrektur braucht. Reihenfolge = Nutzen am Tisch. Je Punkt ein kur
      Umgesetzt: Knopf „Ich war schon dabei“ steht immer da, der Server vergleicht den Namen mit nichts; die SL sieht den passenden Platz
      vorgewählt und eine Nummer, die auch beim Spieler steht. Bestätigen darf nur der Besitzer. Offen: Ein versehentlich angelegter
      „Cem 2“ bleibt, bis die SL ihn entfernt.
-202. **[+] Heilung mit Ziel:** Heilendes Wort oder Wunden heilen auf eine ausgewählte Figur würfelt nur; das Ziel fehlt im Protokoll, und die
+202. ✓ **[+] Heilung mit Ziel:** Heilendes Wort oder Wunden heilen auf eine ausgewählte Figur würfelt nur; das Ziel fehlt im Protokoll, und die
      SL trägt die Punkte von Hand ein. Stattdessen merkt sich der Wurf das Ziel und bietet „Anwenden“ an wie beim Schaden, auch für
      Heiltränke; eigene und verbündete Figuren heilt der Spieler selbst. `AN` `PR`
+     Umgesetzt: gilt in allen Systemen, erkannt am Namen oder am Text („heilt 1W6“); ohne Auswahl heilt man sich selbst, Massenzauber bis zu
+     sechs. „Zurücknehmen“ öffnet den Wurf wieder. Offen: feste Heilung ohne Würfel (Heilung, Gute Beeren), Reichweite prüft niemand.
 203. **[+] Kampf am Handy:** Der eigene Wurf aus dem Reiter Kampf erscheint kurz über der Karte statt nur im Protokoll; ein Knopf springt zur
      eigenen Figur, beim Betreten einer Szene geschieht das von selbst. `KA` `OB`
 204. **[+] Freie Sicht für die SL im Kampf:** Am Laptop verdeckt das Fenster des Gegnerzugs die Gegner und die Zugleiste die Fortschrittsuhr;

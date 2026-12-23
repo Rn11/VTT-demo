@@ -1,3 +1,4 @@
+import type { HealResult } from './heal';
 import type { ItemCast } from './item-spells';
 import type { CellSpec } from './cells';
 import type { Travel } from './travel';
@@ -449,6 +450,8 @@ export interface QuickRoll {
   scale?: string;
   /** Zauber aus einem Gegenstand: bezahlbare Grade statt Zauberplätzen. */
   casts?: ItemCast[];
+  /** Heilt: Der Wurf merkt sich seine Ziele (heal.ts). */
+  heal?: true;
   /** Zauber mit Konzentration. */
   concentration?: boolean;
   /** Schadensart (am Schadenswurf bzw. Zauber). */
@@ -543,6 +546,8 @@ export interface Message {
   attack?: AttackResult | null;
   /** Zauber mit Rettungswurf: SG, Ziele und ihre Rettungswürfe. */
   save?: SaveResult | null;
+  /** Heilender Wurf: Ziele und wer die Punkte schon hat. */
+  heal?: HealResult;
   /** Angeforderte Probe: Feld, SG und Würfe der Charaktere. */
   check?: CheckResult | null;
   /** Reaktionszauber: Angebote (Schild, Gegenzauber) und Ergebnis. */

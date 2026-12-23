@@ -19,6 +19,7 @@ import {
   isSdSpell,
   markSpell,
   germanExpression,
+  isHealing,
   itemStats,
   percentSystem,
   percentWeaponAttack,
@@ -26,6 +27,7 @@ import {
   spellRoll,
   weaponAttack,
 } from '@vtt/shared';
+import { healField, healHint } from '../lib/heal';
 import { withMeta } from '../lib/metamagic';
 import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
@@ -130,6 +132,7 @@ export function SheetItems({ c, kind, editable }: Props) {
         return { ...rest, ...(single && !x.weapon ? { roll: '' } : {}), spells };
       }),
     );
+  const healText = useGame((s) => (c.items.some(isHealing) ? healHint(s) : ''));
   /** Würfelknopf: bei Waffen Schaden mit Attributsmodifikator, sonst mit Verbrauch. */
   const roll = (it: SheetItem) => {
     const w = weaponAttack(c, it) ?? percentWeaponAttack(c, it);
@@ -142,6 +145,7 @@ export function SheetItems({ c, kind, editable }: Props) {
         as: c.id,
         use,
         concentration: !w && it.concentration ? true : undefined,
+        ...(w ? {} : healField(useGame.getState(), it)),
       }),
     );
   };
@@ -292,7 +296,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               <button
                 type="button"
                 className="die-btn small"
-                title={`${t('rollField')}: ${it.name} (${germanExpression(it.roll)})`}
+                title={`${t('rollField')}: ${it.name} (${germanExpression(it.roll)})${isHealing(it) ? `. ${healText}` : ''}`}
                 aria-label={`${t('rollField')}: ${it.name}`}
                 disabled={!weaponAttack(c, it) && !percentWeaponAttack(c, it) && !canUse(c, it)}
                 onClick={() => roll(it)}

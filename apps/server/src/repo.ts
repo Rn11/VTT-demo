@@ -23,6 +23,7 @@ import type {
   AttackResult,
   SaveResult,
   CheckResult,
+  HealResult,
   HpLog,
   MessageReactions,
   RollTable,
@@ -567,6 +568,7 @@ export const toMessage = (r: Row): Message => ({
   ...optionalCheck(r.check_req),
   ...optionalReroll(r.reroll),
   ...optionalHp(r),
+  ...optionalHeal(r.heal),
   ...(r.image ? { image: str(r.image) } : {}),
   ...maskedField(r.masked),
   ...optionalLanguage(r.language),
@@ -593,6 +595,11 @@ function optionalCheck(raw: unknown): { check?: CheckResult } {
 function optionalReroll(raw: unknown): { reroll?: string[] } {
   const sheets = Object.keys(parseJson<Record<string, unknown> | null>(raw, null) ?? {});
   return sheets.length ? { reroll: sheets } : {};
+}
+
+function optionalHeal(raw: unknown): { heal?: HealResult } {
+  const heal = parseJson<HealResult | null>(raw, null);
+  return heal ? { heal } : {};
 }
 
 /** TP-Änderung; `undo` nur, solange der Server sie zurücknehmen kann. */

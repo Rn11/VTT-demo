@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CONDITIONS, DRAWING_KINDS, SCENE_PARTICLES, STANCES, WEATHERS } from './types';
 import { ATTACK_MAX_TARGETS } from './attack';
 import { SPELL_LEVEL_MAX } from './uses';
+import { HEAL_MAX_TARGETS, healSchema } from './heal';
 import { SAVE_ABILITIES, SAVE_MAX_TARGETS } from './save';
 import { CHECK_MAX_DC, CHECK_MAX_TARGETS } from './check';
 import { SANITY_LOSS_MAX_LENGTH } from './sanity';
@@ -293,6 +294,12 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
   /** Protokollierten Schaden bzw. Heilung zurücknehmen (Spieler: nur eigene Einträge). */
   z.object({ type: z.literal('hp.undo'), messageId: id }),
+  /** Gewürfelte Heilung auf Ziele des Wurfs anwenden (Spieler: eigene und verbündete). */
+  z.object({
+    type: z.literal('heal.apply'),
+    messageId: id,
+    tokenIds: z.array(id).min(1).max(HEAL_MAX_TARGETS),
+  }),
 
   // Kartensignal und geteiltes Lineal (flüchtig, nicht gespeichert)
   z.object({
@@ -490,6 +497,8 @@ export const clientMessage = z.discriminatedUnion('type', [
         cover: coverChoiceSchema.optional(),
       })
       .optional(),
+    /** Heilender Wurf (mit `as`): wen er heilt; leer = sich selbst. */
+    heal: healSchema.optional(),
     /** Verbraucht Munition, Ladung, Anzahl oder Zauberplatz im Bogen des Sprechers. */
     use: itemUseSchema.optional(),
     /** Konzentrationszauber: Sprecher konzentriert sich (alter Zauber endet). */
@@ -905,6 +914,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'safety.add',
   'token.hpDelta',
   'hp.undo',
+  'heal.apply',
   'torch.light',
   'torch.out',
   'compendium.give',

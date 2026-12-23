@@ -1,3 +1,4 @@
+import { isHealing } from './heal';
 import { parseDice } from './dice';
 import { abilityModifier, signed } from './sheets';
 import { SAVE_TEMPLATES, itemSaveDc, spellDc } from './save';
@@ -221,6 +222,7 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
             ...useOf(c, it),
             ...upcastOf(it),
             ...concOf(it),
+            ...healOf(it),
             ...typeOf(it),
           },
         ]
@@ -323,7 +325,7 @@ export function itemSpellRolls(
         ...cast,
       },
     ];
-  return dice ? [{ label: entry.name, ...damage, ...cast }] : [];
+  return dice ? [{ label: entry.name, ...damage, ...cast, ...healOf(entry) }] : [];
 }
 
 /** Schnellwürfe aller Zauber in vorhandenen, eingestimmten Gegenständen (D&D 5e). */
@@ -348,6 +350,10 @@ const typeOf = (it: SheetItem): Pick<QuickRoll, 'damageType'> =>
 const costOf = (it: SheetItem): Pick<QuickRoll, 'cost'> =>
   it.kind === 'ability' && it.level !== undefined ? { cost: castingCost(it.note) } : {};
 
+/** Heilender Zauber oder Trank: Der Wurf merkt sich seine Ziele. */
+const healOf = (it: Parameters<typeof isHealing>[0]): Pick<QuickRoll, 'heal'> =>
+  isHealing(it) ? { heal: true } : {};
+
 /** Konzentrationszauber (nur Fähigkeiten). */
 const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>
   it.kind === 'ability' && it.concentration ? { concentration: true } : {};
@@ -359,7 +365,17 @@ const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>
 export function characterQuickRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items' | 'quickRolls'>,
 ): QuickRoll[] {
-  const quick = withMbAttacks(c, withPercentAttacks(c.templateId, c.quickRolls));
+  const own = c.quickRolls.map((q) => ({
+    ...q,
+    // Monster („Heilende Berührung“) haben nur den Namen des Wurfs.
+    ...healOf({
+      name: q.label,
+      roll: q.expression,
+      ...(q.save ? { save: q.save } : {}),
+      ...(q.damageType ? { damageType: q.damageType } : {}),
+    }),
+  }));
+  const quick = withMbAttacks(c, withPercentAttacks(c.templateId, own));
   const derived = [
     ...weaponQuickRolls(c),
     ...unarmedRolls(c),
@@ -369,6 +385,6 @@ export function characterQuickRolls(
     ...itemSpellQuickRolls(c),
   ];
   if (!derived.length) return quick;
-  const own = new Set(quick.map((q) => q.label));
-  return [...derived.filter((q) => !own.has(q.label.replace(/ ⚔$/, ''))), ...quick];
+  const taken = new Set(quick.map((q) => q.label));
+  return [...derived.filter((q) => !taken.has(q.label.replace(/ ⚔$/, ''))), ...quick];
 }

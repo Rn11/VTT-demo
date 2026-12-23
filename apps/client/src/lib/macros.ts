@@ -24,6 +24,7 @@ import { sheetText, t, type TextKey } from '../i18n';
 import { attackTargets, quickAttack } from './attack';
 import { rollPercentAttack } from './percentAttack';
 import { rollMbAttack } from './mbAttack';
+import { rollHeal } from './heal';
 import { castSpellCheck } from './spellCheck';
 import { isPlainChat, isRollCommand } from './chatCommands';
 import { sendChatInput } from './chatSend';
@@ -157,6 +158,16 @@ function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean)
       cost: q.cost,
     });
   }
+  if (q.heal)
+    return rollHeal(s, {
+      expression,
+      label,
+      as: c.id,
+      hidden,
+      use,
+      concentration: q.concentration,
+      cost: q.cost,
+    });
   const targets = attackTargets(s, c.id);
   const attack = upcastAttack(quickAttack(rolls, i, targets, s.attackCover), rolls[i + 1], slot, q);
   return sendRoll({
