@@ -1,5 +1,5 @@
 import { magicValues, type Character, type SheetItem } from '@vtt/shared';
-import { fieldBonus, getTemplate, signed, type SheetField } from '@vtt/shared/sheets';
+import { fieldBonus, fieldKeys, getTemplate, signed, type SheetField } from '@vtt/shared/sheets';
 import { diceExpr, t } from '../i18n';
 
 /** Inhalt der Druckansicht eines Bogens: nur Ausgefülltes, Boni schon ausgerechnet. */
@@ -20,6 +20,10 @@ export interface PrintItem {
 function fieldText(field: SheetField, c: Character, values: Character['values']): string {
   const raw = c.values[field.key];
   if (field.type === 'check') return raw ? '✓' : '';
+  if (field.type === 'bar') {
+    const [now, max] = fieldKeys(field).map((k) => String(c.values[k] ?? '').trim());
+    return now || max ? `${now || '–'} / ${max || '–'}` : '';
+  }
   const text = raw === undefined ? '' : String(raw).trim();
   // Weder das Feld noch sein Attribut ausgefüllt: „+0“ wäre nur Rauschen.
   if (!text && !String(values[field.key] ?? '') && !(field.base && values[field.base])) return '';

@@ -43,7 +43,6 @@ import {
   attackD20,
   saveDamage,
   TOKEN_HP_MAX,
-  isTemplateId,
   parseDice,
   rollDice,
   EMPTY_FOG,
@@ -191,6 +190,7 @@ import { handleLoot, type LootMessage } from './loot';
 import { handleOffer, refreshOffers, type OfferMessage } from './offers';
 import { handleShop, type ShopMessage } from './shops';
 import { handleSafety, type SafetyMessage } from './safety';
+import { handleSheetTemplate, knownTemplate, type SheetTemplateMessage } from './sheetTemplates';
 import { handlePlan, handleQuest, runStep, type PlanMessage, type QuestMessage } from './plan';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
@@ -1220,6 +1220,11 @@ function runAction(
     return;
   }
 
+  if (msg.type.startsWith('sheetTemplate.')) {
+    handleSheetTemplate({ db, rooms, advId, viewer: conn.viewer }, msg as SheetTemplateMessage);
+    return;
+  }
+
   if (msg.type.startsWith('quest.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleQuest({ db, rooms, advId, viewer: conn.viewer, post }, msg as QuestMessage);
@@ -2102,7 +2107,7 @@ function runAction(
       return;
 
     case 'character.create': {
-      if (!isTemplateId(msg.templateId)) throw new ActionError('unknownTemplate');
+      if (!knownTemplate(advId, msg.templateId)) throw new ActionError('unknownTemplate');
       insertCharacter(msg.name, msg.templateId, msg.ownerPlayerId);
       return;
     }
