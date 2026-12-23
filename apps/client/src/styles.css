@@ -36,6 +36,11 @@
   box-sizing: border-box;
 }
 
+/* Schriftgröße je Gerät (lib/readability.ts): alle Größen in rem wachsen mit. */
+html {
+  font-size: calc(100% * var(--text-scale, 1));
+}
+
 html,
 body,
 #root,
@@ -46,7 +51,7 @@ body,
 
 body {
   color: var(--ink);
-  font: 15px/1.45 var(--font-body);
+  font: 0.9375rem/1.45 var(--font-body);
   background-color: var(--bg);
   background-image:
     radial-gradient(ellipse at 20% 0%, rgba(201, 162, 74, 0.07), transparent 55%),
@@ -593,6 +598,10 @@ label.check {
   position: relative;
   z-index: 2;
 }
+/* Offenes Menü „Mehr“ liegt über den Leisten der Karte. */
+.topbar:has(.more-panel) {
+  z-index: 21;
+}
 /* Breite Fenster: eine Zeile; viele Teilnehmer brechen in ihrer eigenen Liste um. */
 @media (min-width: 1101px) {
   .topbar {
@@ -820,6 +829,7 @@ label.check {
 }
 .app-settings p {
   margin: 0;
+  white-space: normal;
 }
 
 .keys-list {
@@ -1206,7 +1216,7 @@ button.clock-face {
 .tabs {
   /* Raster statt einer Zeile: bei 9 SL-Reitern bleiben die Beschriftungen lesbar (5 + 4). */
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(76px * var(--text-scale, 1)), 1fr));
   border-bottom: 1px solid var(--line);
   background: #15100c;
 }
@@ -2238,7 +2248,7 @@ select.slot-pick {
 .toast.alert {
   color: var(--ink);
   border-color: var(--gold);
-  font-size: 16px;
+  font-size: 1rem;
   text-align: left;
 }
 
@@ -2735,7 +2745,7 @@ input.init-badge:focus {
   input,
   select,
   textarea {
-    font-size: 16px; /* verhindert Auto-Zoom auf iOS */
+    font-size: max(16px, 1rem); /* verhindert Auto-Zoom auf iOS */
   }
   .tabs button {
     min-height: 44px;
@@ -2880,7 +2890,7 @@ input.init-badge:focus {
 }
 .dice-style-label {
   font-family: var(--font-title);
-  font-size: 13px;
+  font-size: 0.8125rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -3565,7 +3575,7 @@ button {
   border: 1px solid var(--gold-lo);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .comp-ghost.ok {
   border-color: var(--gold);
@@ -4533,7 +4543,7 @@ button {
 }
 .party-hp {
   position: relative;
-  height: 18px;
+  height: 1.40625em;
   border-radius: 999px;
   background: var(--leather);
   border: 1px solid var(--line-soft);
@@ -4555,7 +4565,7 @@ button {
 .party-hp .txt {
   position: relative;
   padding: 0 8px;
-  line-height: 16px;
+  line-height: calc(1.40625em - 2px);
 }
 .party-conds {
   display: flex;
@@ -5186,4 +5196,70 @@ button.cond-chip {
   font-size: 0.8rem;
   color: inherit;
   cursor: help;
+}
+
+/* ---------- Lesbarkeit (Menü „Mehr“, je Gerät) ---------- */
+
+/* Größere Schrift: Seitenleiste wächst mit, lässt der Karte aber über die Hälfte. */
+@media (min-width: 901px) {
+  .text-scaled .sidebar {
+    width: min(calc(420px * var(--text-scale)), 45vw);
+  }
+}
+
+.high-contrast {
+  --bg: #000;
+  --wood: #0a0806;
+  --wood-2: #14100c;
+  --leather: #1c1712;
+  --line: #a58f63;
+  --line-soft: #85724e;
+  --gold: #ffd76a;
+  --gold-hi: #ffe9a8;
+  --ink: #fff;
+  --muted: #e0d4bb;
+  --parch: #fff;
+  --parch-2: #f4ecd8;
+  --parch-ink: #000;
+  --parch-muted: #3d2f1b;
+  --crimson-ink: #6b0f08;
+  --gm: #dcc4ff;
+  --gm-ink: #3d1f6b;
+}
+.high-contrast :is(input, textarea)::placeholder {
+  color: #c4b595;
+}
+.high-contrast :is(button.danger:is(.secondary, .link, .icon), .error-text) {
+  color: #ffa498;
+}
+/* Auf Pergament und Weiß bleibt Nebentext dunkel. */
+.high-contrast :is(.msg, .handout-view, .pdf-frame) {
+  --muted: var(--parch-muted);
+}
+.high-contrast :is(.msg, .handout-view, .pdf-frame) .error-text {
+  color: var(--crimson-ink);
+}
+.high-contrast .msg button.icon {
+  opacity: 1;
+}
+.high-contrast .badge.diff-trivial {
+  color: #000;
+}
+.high-contrast .presence li.off {
+  opacity: 0.75;
+}
+.high-contrast :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+}
+
+/* Muster zusätzlich zur Farbe: LP-Balken wie der Bogen an der Figur. */
+.patterns .party-hp .bar {
+  background: #1f6da8;
+}
+.patterns .party-hp.low .bar {
+  background: repeating-linear-gradient(115deg, #8a6a00 0 8px, #4d3b00 8px 12px);
+}
+.patterns .party-hp.critical .bar {
+  background: repeating-linear-gradient(115deg, #b04a12 0 3px, #5c2408 3px 6px);
 }

@@ -29,7 +29,10 @@ const dash = '–';
 function hpClass(r: PartyRow): string {
   if (r.hp === null || !r.hpMax) return '';
   if (r.hp <= 0) return 'down';
-  return r.hp / r.hpMax <= 0.5 ? 'low' : '';
+  const share = r.hp / r.hpMax;
+  // „critical“ färbt nur im Muster-Modus anders, gleiche Grenze wie der LP-Bogen der Figur.
+  if (share <= 0.25) return 'low critical';
+  return share <= 0.5 ? 'low' : '';
 }
 
 /** Inspiration bzw. Glücksmarke: SL vergibt und nimmt sie hier, Spieler sehen sie nur. */

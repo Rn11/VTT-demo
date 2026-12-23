@@ -12,6 +12,27 @@ export function hpColor(share: number): number {
   return 0xd8443a;
 }
 
+/**
+ * LP-Farbe im Muster-Modus: Blau, Gelb, Orangerot (Okabe-Ito), auch bei Farbfehlsichtigkeit
+ * zu unterscheiden. Dieselben Stufen wie `hpColor`.
+ */
+export function hpPatternColor(share: number): number {
+  if (share > 0.5) return 0x4aa3e0;
+  if (share > 0.25) return 0xf0e442;
+  return 0xe0601a;
+}
+
+/** Abstand der Kerben im gefüllten LP-Bogen: voll glatt, dann gestreift, zuletzt dicht gestreift. */
+export function hpNotches(share: number): number[] {
+  if (share > 0.5 || share <= 0) return [];
+  const step = (share > 0.25 ? 12 : 6) * DEG;
+  const filled = (HP_ARC.end - HP_ARC.start) * share;
+  return Array.from(
+    { length: Math.ceil(filled / step) - 1 },
+    (_, i) => HP_ARC.start + (i + 1) * step,
+  );
+}
+
 /** Startwinkel: rechts knapp unter dem LP-Bogen (−12°), dann im Uhrzeigersinn am Rand entlang. */
 const START_ANGLE = -12 * DEG;
 /** Höchstens so viele Plaketten; weitere fasst eine „+N“-Plakette zusammen. */
