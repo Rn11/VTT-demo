@@ -634,6 +634,23 @@ const TEXTS = {
     'Dieser Angriff steht nicht auf dem Bogen.',
     'This attack is not on the sheet.',
   ],
+  percentNoFire: ['Diese Waffe kann so nicht schießen.', 'This weapon cannot fire that way.'],
+  percentHeld: [
+    '{name} wird festgehalten und kann sich nur losreißen.',
+    '{name} is being held and can only break free.',
+  ],
+  percentDove: [
+    '{name} hat sich in Deckung geworfen und kann in diesem Zug nicht angreifen.',
+    '{name} dived for cover and cannot attack this turn.',
+  ],
+  percentTooStrong: [
+    'Das Ziel ist für dieses Manöver viel zu kräftig.',
+    'The target is far too strong for this maneuver.',
+  ],
+  percentTarget: [
+    'Manöver: erst ein fremdes Ziel auf der Karte auswählen.',
+    'Maneuver: select another creature on the map first.',
+  ],
   percentGone: [
     'Dieser Wurf lässt sich so nicht mehr ändern.',
     'This roll can no longer be changed that way.',

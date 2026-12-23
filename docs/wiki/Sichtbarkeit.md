@@ -104,6 +104,8 @@ Wichtige Folgen:
 - Türen: SG nie; dass eine Tür verschlossen ist und was dagegen hilft (`ways`), erst nach dem ersten Versuch; Geheimtüren als Wandstück
 - Prozentangriffe (`attack.duel`): Angaben zum Auflösen (`pending`), Panzerung sowie Fertigkeitswerte und Verteidigungswurf von
   SL-Figuren fehlen bei Spielern. Bei verdecktem Ziel bleibt nur der Erfolgsgrad des Angreifers.
+- Kampfeintrag: Womit eine Figur zuletzt kämpfte (`wields`), kennt nur die SL. Fällt die Waffe einer für Spieler unsichtbaren Figur,
+  liegt sie als verborgene Beute.
 - Mörk Borg (`attack.mb`): Angaben zum Auflösen (`source`, `owner`) sowie Bogen, Rüstung und Schild von SL-Figuren fehlen bei
   Spielern, die DR ist offen. Bei verdecktem Ziel fehlt `mb` ganz. Moralwürfe sieht nur die SL.
 - Regionen: verborgene Fallen und Fallgruben gar nicht (`trap.disarm` antwortet wie bei einer unbekannten ID, Suchen ohne Fund wie ohne Falle); gefundene ohne Werte, nur mit `disarm`, solange sie scharf und entschärfbar sind

@@ -325,6 +325,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               system={percent}
               editable={editable}
               onChange={(value) => patch(index, { percent: value })}
+              onReload={(uses) => patch(index, { uses })}
             />
           )}
           {weaponAttack(c, it) && (

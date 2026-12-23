@@ -808,6 +808,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'percent.luck',
   'percent.attack',
   'percent.defend',
+  'percent.maneuver',
   'mb.attack',
   'mb.defend',
   'mb.shield',

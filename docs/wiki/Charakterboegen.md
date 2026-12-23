@@ -188,6 +188,8 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 - **Schadensbonus:** aus Stärke (und Größe) zum Wurf addieren.
 - **Durchbohrt** (Cthulhu): Stich- oder Schusswaffe, siehe Extremerfolg.
 - **Tödlichkeit %** (Delta Green): Wert über 0 ersetzt den Schadenswurf.
+- **Feuerrate** (Schusswaffen): Einzelschuss, bis 2 oder 3 Schüsse, Feuerstoß, Dauerfeuer. Ohne Angabe liest der Tisch die Notiz („Schüsse pro Runde 1 (3)“, „Feuerstoß“, „Vollautomatisch“); Faustfeuerwaffen in Call of Cthulhu schießen sonst bis zu dreimal.
+- **Magazin:** Ladungen der Waffe; jede Kugel kostet eine, **Nachladen** füllt auf. Ohne Ladungen zählt niemand mit.
 
 **Angriff 🎯** greift das gewählte Ziel an, siehe [Kampf](Kampf.md#angriffe-in-call-of-cthulhu-und-delta-green).
 

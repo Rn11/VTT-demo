@@ -37,7 +37,9 @@ import {
   type AssetKind,
   WHISPER_GM,
   type ErrorEntity,
+  loseAim,
   type Combat,
+  type Combatant,
   DiceError,
   PLAYER_ACTIONS,
   requiredRight,
@@ -267,6 +269,7 @@ import {
 } from './reroll';
 import { changePercent, improveParty, percentRolled, planPercent } from './percent';
 import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
+import { declareManeuver } from './percentManeuver';
 import { woundAfterHp } from './wounds';
 import { afterSanityLoss, handleMadness } from './madness';
 import { handleBond } from './bonds';
@@ -2175,6 +2178,19 @@ function runAction(
         struck.push({ id: t.characterId, before, damage });
         syncTokensFromSheet(t.characterId);
       }
+      // Verletzt: Wer gezielt hat, verliert das Ziel aus den Augen.
+      const hurt = new Set(struck.filter((x) => x.damage > 0).map((x) => x.id));
+      const aiming = (c: Combatant) => {
+        const sheetId =
+          c.characterId ??
+          (c.tokenId && getOne(db, 'tokens', toToken, c.tokenId, advId)?.characterId);
+        return !!c.aim && !!sheetId && hurt.has(sheetId);
+      };
+      if (ctx.adv.combat.combatants.some(aiming))
+        commitCombat({
+          ...ctx.adv.combat,
+          combatants: ctx.adv.combat.combatants.map((c) => (aiming(c) ? loseAim(c) : c)),
+        });
       mbMoraleAfter(asGmCtx(ctx), struck, serverRng, ctx.adv.combat);
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
       if (msg.delta < 0) {
@@ -3187,6 +3203,7 @@ function runAction(
     case 'mb.shield':
     case 'mb.omen':
     case 'percent.attack':
+    case 'percent.maneuver':
     case 'percent.defend': {
       const duelCtx: DuelCtx = {
         db,
@@ -3224,6 +3241,9 @@ function runAction(
           return;
         case 'percent.attack':
           declareAttack(duelCtx, msg);
+          return;
+        case 'percent.maneuver':
+          declareManeuver(duelCtx, msg);
           return;
         case 'percent.defend':
           defendAttack(duelCtx, msg);

@@ -75,6 +75,8 @@ export * from './mb-rules';
 export * from './mb-attack';
 export * from './sd-dying';
 export * from './percent';
+export * from './percentFire';
+export * from './percentManeuver';
 export * from './percentWeapons';
 export * from './percentDuel';
 export * from './sanity';

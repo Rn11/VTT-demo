@@ -1,6 +1,7 @@
 import type { BuffEconomy } from './buffs';
 import { z } from 'zod';
 import type { Combatant } from './combat';
+import { percentTurn } from './percentManeuver';
 import type { StandardAction } from './standard';
 
 /**
@@ -159,5 +160,5 @@ export function freshTurn(c: Combatant): Combatant {
     hasteAction: _x,
     ...rest
   } = c;
-  return rest;
+  return percentTurn(rest);
 }

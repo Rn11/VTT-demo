@@ -33,6 +33,7 @@ import type {
   ServerMessage,
   Token,
   CoverChoice,
+  FireMode,
   Stage,
   Advantage,
 } from '@vtt/shared';
@@ -260,6 +261,8 @@ export interface GameState {
   attackCover: CoverChoice;
   /** Lokal: Bonus-/Strafwürfel bzw. Schritte zu 20 % für den nächsten Prozentangriff. */
   attackSteps: number;
+  /** Lokal: Feuerart für den nächsten Prozentangriff (null = ein Schuss). */
+  attackFire: FireMode | null;
   /** Lokal: Vorteil/Nachteil für den nächsten Wurf (Würfelfeld und Makros). */
   rollMode: Advantage;
   /** Lokal: offener Reiter der Seitenleiste. */
@@ -460,6 +463,7 @@ const empty = {
   selectedTokenIds: [],
   attackCover: 'auto' as CoverChoice,
   attackSteps: 0,
+  attackFire: null as FireMode | null,
   rollMode: 'normal' as Advantage,
   sidebarTab: 'log' as SidebarTab,
   reveal: null as Reveal | null,

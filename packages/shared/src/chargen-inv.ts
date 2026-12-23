@@ -355,15 +355,19 @@ const COC_LUCK_EXPRESSION = '3d6';
 export const rollInvLuck = (system: InvSystem, rng: Rng): number | null =>
   system === 'coc7' ? rollDice(COC_LUCK_EXPRESSION, rng).total * PERCENT_STEP : null;
 
+/** „6 Schuss“ in der Notiz = Magazin. */
+const MAGAZINE = /(\d+) Schuss/;
+
 function gearItem(g: InvGear, damageBonus: string, lang: Lang): SheetItem {
+  const rounds = Number(MAGAZINE.exec(g.note?.[0] ?? '')?.[1] ?? 0) || null;
   return {
     kind: 'item',
     name: tr(g.name, lang),
     qty: 1,
     note: g.note ? tr(g.note, lang) : '',
     roll: g.roll ? `${g.roll}${g.melee ? damageBonus : ''}` : '',
-    uses: null,
-    usesMax: null,
+    uses: rounds,
+    usesMax: rounds,
   };
 }
 

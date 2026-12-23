@@ -9,6 +9,7 @@ import {
   isAirborne,
   pathMeters,
   difficultExtra,
+  loseAim,
   movementLeft,
   speedFromValues,
   buffSpeedFactor,
@@ -192,7 +193,10 @@ export function countMove(combat: Combat, plan: MovePlan): Combat | undefined {
   const spent = plan.ride ? { rode: total } : { moved: total };
   return {
     ...combat,
-    combatants: combat.combatants.map((c) => (c.id === plan.combatant.id ? { ...c, ...spent } : c)),
+    combatants: combat.combatants.map((c) =>
+      // Wer sich bewegt, zielt nicht mehr.
+      c.id === plan.combatant.id ? { ...loseAim(c), ...spent } : c,
+    ),
   };
 }
 

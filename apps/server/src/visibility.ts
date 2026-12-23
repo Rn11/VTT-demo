@@ -632,6 +632,8 @@ export function visibleCombat(
     .map(stripMonsterState)
     // Wem ein Eintrag folgt, verrät NSC-IDs: Reihenfolge reicht.
     .map(({ follows: _f, ...c }) => c)
+    // Womit jemand kämpft, steht höchstens im Protokoll.
+    .map(({ wields: _w, ...c }) => c)
     // Bereithalten eines NSC bleibt SL-Wissen (ob und was).
     .map((c) => (c.readied?.secret ? clearReady(c) : c))
     // Gepackte Figuren, die der Spieler nicht sieht, bleiben beim SL.

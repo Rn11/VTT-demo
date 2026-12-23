@@ -25,6 +25,14 @@ const KNIFE = {
   uses: null,
   usesMax: null,
 };
+const GUN = {
+  ...KNIFE,
+  name: 'Revolver',
+  note: 'Faustfeuerwaffe · 15 m',
+  roll: '1d10',
+  uses: 6,
+  usesMax: 6,
+};
 const isSheet = (m: Msg) => m.type === 'upsert' && m.kind === 'character';
 const isToken = (m: Msg) => m.type === 'upsert' && m.kind === 'token';
 
@@ -54,7 +62,7 @@ test('Angriff, Ausweichen und Zurückschlagen', async ({ browser, baseURL }) => 
       )
     ).item as { id: string };
     const values = { brawl, dodge: 0, hp: 11, hpMax: 11, con: 50, siz: 60, dex: 60, armor: 1 };
-    await act({ type: 'character.update', id, values, items: [KNIFE] }, isSheet);
+    await act({ type: 'character.update', id, values, items: [KNIFE, GUN] }, isSheet);
     const token = (
       await act(
         {
@@ -124,6 +132,53 @@ test('Angriff, Ausweichen und Zurückschlagen', async ({ browser, baseURL }) => 
   await expect(player.getByTestId('attack-outcome').last()).toBeVisible();
   await player.getByTestId('attack-log').last().scrollIntoViewIfNeeded();
   await shot(player, 'gegenschlag');
+
+  // Kampf (#188): zwei Schüsse aus dem Magazin, das Ziel wirft sich in Deckung.
+  const entry = (f: { id: string; token: string }, name: string, initiative: number) => ({
+    name,
+    tokenId: f.token,
+    characterId: f.id,
+    hidden: false,
+    initiative,
+  });
+  await act(
+    { type: 'combat.add', entries: [entry(ivy, 'Ivy', 60), entry(thug, 'Schläger', 50)] },
+    (m) => m.type === 'combat',
+  );
+  await act({ type: 'combat.start' }, (m) => m.type === 'combat');
+  await player.getByRole('tab', { name: 'Charaktere' }).click();
+  await player.getByTestId('character').click();
+  const gun = player.getByTestId('weapon-Revolver');
+  await gun.getByTestId('fire-pick').selectOption('double');
+  await gun.scrollIntoViewIfNeeded();
+  await shot(player, 'feuerart');
+  await gun.getByRole('button', { name: /Angriff/ }).click();
+  await expect(gun.getByRole('button', { name: /Nachladen/ })).toContainText('4/6');
+  await player.keyboard.press('Escape');
+  await gm.getByTestId('duel-dive').scrollIntoViewIfNeeded();
+  await shot(gm, 'deckung');
+  await gm.getByTestId('duel-dive').click();
+  await expect(gm.getByTestId('duel-fire').last()).toContainText('Schuss 2 von 2');
+  await expect(gm.getByTestId('duel-defense').last()).toContainText('In Deckung werfen');
+
+  // Umwerfen und Zielen über die Kampfleiste der SL.
+  await gm.evaluate(
+    (id) =>
+      (window as unknown as Store).__vtt.setState({ selectedTokenId: id, selectedTokenIds: [id] }),
+    thug.token,
+  );
+  await gm.getByRole('tab', { name: 'Kampf' }).click();
+  await gm.getByRole('button', { name: 'Zielen', exact: true }).first().click();
+  await expect(gm.getByTestId('badge-aim').first()).toBeVisible();
+  await shot(gm, 'kampfleiste');
+  await gm.getByTestId('pm-prone').first().click();
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  await expect(gm.getByTestId('duel-open').last()).toContainText('Umwerfen');
+  await gm.getByTestId('duel-none').click();
+  await expect(gm.getByTestId('attack-outcome').last()).toContainText('Gelungen');
+  await expect(gm.getByTestId('duel-maneuver').last()).toContainText('Liegt am Boden');
+  await gm.getByTestId('attack-log').last().scrollIntoViewIfNeeded();
+  await shot(gm, 'umwerfen');
 
   ws.close();
   await gmCtx.close();

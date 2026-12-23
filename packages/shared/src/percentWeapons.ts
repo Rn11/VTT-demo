@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { cocDamageBonus, dgDamageBonus, parseSkillLines } from './chargen-inv';
 import { COC_SKILLS, DG_SKILLS, type InvSkill } from './chargen-inv-data';
 import { parseDice } from './dice';
+import { FIRE_MODES, FIRE_RATES, fireModeSchema, fireModes, fireRateOf } from './percentFire';
 import { fieldNumber } from './sheets';
 import type { Character, QuickRoll, SheetItem } from './types';
 import { canUse, itemUse } from './uses';
@@ -43,6 +44,8 @@ export const percentWeaponSchema = z.object({
   impale: z.boolean().optional(),
   /** Tödlichkeitswert in Prozent (Delta Green). */
   lethality: lethality.optional(),
+  /** Schüsse je Runde bzw. Feuerstöße; fehlt = aus der Notiz gelesen. */
+  fire: z.enum(FIRE_RATES).optional(),
 });
 export type PercentWeapon = z.infer<typeof percentWeaponSchema>;
 
@@ -55,6 +58,8 @@ export const percentAttackSchema = z.object({
   skill: z.string().max(40).optional(),
   impale: z.boolean().optional(),
   lethality: lethality.optional(),
+  /** Wählbare Feuerarten außer dem Einzelschuss. */
+  fire: z.array(fireModeSchema).max(FIRE_MODES.length).optional(),
   /** Reichweiten in Metern (normal, schwierig, extrem) bzw. nur die Grundreichweite. */
   range: z.array(z.number().min(0).max(10_000)).min(1).max(3).optional(),
   /** Waffenwürfel ohne Schadensbonus. */
@@ -115,6 +120,7 @@ const AREA = /radius/i;
 const SHARP =
   /messer|dolch|klinge|schwert|säbel|speer|harpune|knife|dagger|blade|sword|spear|harpoon/i;
 const FIREARM_SKILLS: ReadonlySet<string> = new Set(['handgun', 'rifle', 'firearms']);
+export const isFirearmSkill = (skill: string): boolean => FIREARM_SKILLS.has(skill);
 
 /** Kurzinfo vor dem „ – “ (danach folgt Regeltext). */
 const metaOf = (note: string): string => note.split(' – ')[0] ?? '';
@@ -164,6 +170,11 @@ export function percentWeaponAttack(
   const dice = termsOf(it.roll).length ? it.roll : '';
   const melee = isMeleeSkill(w.skill);
   const range = melee ? undefined : percentRange(it.note);
+  const system = percentSystem(c.templateId);
+  const fire =
+    system && isFirearmSkill(w.skill)
+      ? [...fireModes(system, w.fire ?? fireRateOf(w.skill, it.note))]
+      : [];
   return {
     attack: {
       value: percentSkill(c, w.skill),
@@ -173,6 +184,7 @@ export function percentWeaponAttack(
       ...(w.impale ? { impale: true } : {}),
       ...(w.lethality ? { lethality: w.lethality } : {}),
       ...(range ? { range } : {}),
+      ...(fire.length ? { fire } : {}),
     },
     damage: dice ? `${dice}${w.bonus ? damageBonus(c) : ''}` : '',
   };

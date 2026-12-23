@@ -393,6 +393,8 @@ export interface ItemUse {
   item: string;
   /** Zauber: gewählter Grad bzw. (im Schnellwurf) Mindestgrad. */
   slot?: number;
+  /** So oft auf einmal (Schüsse); setzt nur der Server. */
+  times?: number;
 }
 
 /** Attribut eines Waffenangriffs. */

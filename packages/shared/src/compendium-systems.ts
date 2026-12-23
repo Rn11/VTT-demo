@@ -345,6 +345,7 @@ item(
   ['Faustfeuerwaffe · 15 m · 6 Schuss', 'Handgun · 15 yd · 6 shots'],
   '1d10',
   ['1W10, Schüsse pro Runde 1 (3).', '1d10, shots per round 1 (3).'],
+  6,
 );
 item(
   'coc7',
@@ -353,6 +354,7 @@ item(
   ['Flinte · 10/20/50 m · 2 Schuss', 'Shotgun · 10/20/50 yd · 2 shots'],
   '4d6',
   ['4W6 / 2W6 / 1W6 je nach Entfernung.', '4d6 / 2d6 / 1d6 by range.'],
+  2,
 );
 item('coc7', 'knife', ['Klappmesser', 'Pocket knife'], ['Nahkampf', 'Melee'], '1d4', [
   '1W4 + Schadensbonus.',
@@ -655,6 +657,7 @@ item(
   ['Schusswaffe · 15 m · 15 Schuss', 'Firearm · 15 m · 15 rounds'],
   '1d10',
   ['1W10.', '1d10.'],
+  15,
 );
 item(
   'deltagreen',
@@ -662,7 +665,11 @@ item(
   ['Sturmgewehr', 'Assault rifle'],
   ['Schusswaffe · 100 m · Feuerstoß', 'Firearm · 100 m · burst fire'],
   '1d12',
-  ['1W12; Feuerstoß: +20 % oder Fläche.', '1d12; burst: +20% or area.'],
+  [
+    '1W12; ein Feuerstoß würfelt Tödlichkeit 10 % statt Schaden.',
+    '1d12; a burst rolls lethality 10% instead of damage.',
+  ],
+  30,
 );
 item('deltagreen', 'vest', ['Schutzweste', 'Body armor'], ['Panzerung 3', 'Armor 3'], '', [
   'Zieht 3 Punkte von jedem Schaden durch Kugeln und Klingen ab.',

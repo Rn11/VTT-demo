@@ -256,7 +256,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
         <CoverSelect />
       )}
       {percent && targets.length > 0 && rolls.some((q) => q.percent) && (
-        <PercentSituation system={percent} />
+        <PercentSituation system={percent} fire={rolls.flatMap((q) => q.percent?.fire ?? [])} />
       )}
     </>
   );

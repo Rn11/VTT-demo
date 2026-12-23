@@ -2,7 +2,10 @@ import {
   NO_WEAPON,
   WEAPON_SKILLS,
   canUse,
+  fireRateOf,
+  fireRates,
   germanExpression,
+  isFirearmSkill,
   isMeleeSkill,
   itemUse,
   percentSkillName,
@@ -10,6 +13,7 @@ import {
   percentWeaponOf,
   percentWeaponSchema,
   type Character,
+  type FireRate,
   type PercentSystem,
   type PercentWeapon as Weapon,
   type SheetItem,
@@ -19,24 +23,34 @@ import { isSecretSheet } from '../lib/macros';
 import { rollPercentAttack } from '../lib/percentAttack';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
-import { lang, t } from '../i18n';
+import { lang, t, type TextKey } from '../i18n';
 import { NumField } from './NumField';
 import { PercentSituation } from './PercentSituation';
 
 const LETHALITY_MAX = 99;
 
+const RATE: Record<FireRate, TextKey> = {
+  single: 'rateSingle',
+  double: 'rateDouble',
+  triple: 'rateTriple',
+  burst: 'rateBurst',
+  auto: 'rateAuto',
+};
+
 /** Angaben zur Waffe: Schadensbonus, Stichwaffe (Cthulhu), Tödlichkeit (Delta Green). */
 function WeaponOptions({
   system,
-  name,
+  it,
   weapon,
   onChange,
 }: {
   system: PercentSystem;
-  name: string;
+  it: SheetItem;
   weapon: Weapon;
   onChange: (weapon: Weapon) => void;
 }) {
+  const { name } = it;
+  const rate = weapon.fire ?? fireRateOf(weapon.skill, it.note);
   const flag = (key: 'bonus' | 'impale') => (
     <label className="check small" title={t(key === 'bonus' ? 'pwBonusHint' : 'pwImpaleHint')}>
       <input
@@ -52,6 +66,23 @@ function WeaponOptions({
     <>
       {isMeleeSkill(weapon.skill) && flag('bonus')}
       {system === 'coc7' && flag('impale')}
+      {isFirearmSkill(weapon.skill) && (
+        <select
+          className="small"
+          aria-label={`${t('rateLabel')}: ${name}`}
+          title={t('rateHint')}
+          value={fireRates(system).includes(rate) ? rate : rate === 'auto' ? 'burst' : 'single'}
+          onChange={(e) =>
+            onChange({ ...weapon, fire: fireRates(system).find((r) => r === e.target.value) })
+          }
+        >
+          {fireRates(system).map((r) => (
+            <option key={r} value={r}>
+              {t(RATE[r])}
+            </option>
+          ))}
+        </select>
+      )}
       {system === 'deltagreen' && (
         <label className="inline small" title={t('pwLethalityHint')}>
           {t('pwLethality')}
@@ -76,12 +107,15 @@ export function PercentWeapon({
   system,
   editable,
   onChange,
+  onReload,
 }: {
   c: Character;
   it: SheetItem;
   system: PercentSystem;
   editable: boolean;
   onChange: (percent: Weapon | undefined) => void;
+  /** Magazin füllen. */
+  onReload: (rounds: number) => void;
 }) {
   const targets = useGame((s) => (editable ? attackTargets(s, c.id).length : 0));
   const names = useGame((s) => (targets ? targetNames(s, attackTargets(s, c.id)) : ''));
@@ -95,6 +129,7 @@ export function PercentWeapon({
     onChange({
       ...(weapon ?? {}),
       skill: found.data,
+      fire: undefined,
       bonus: isMeleeSkill(found.data) ? (weapon?.bonus ?? !/[+-]/.test(it.roll)) : undefined,
     });
   };
@@ -125,7 +160,7 @@ export function PercentWeapon({
         </select>
       )}
       {editable && weapon && (
-        <WeaponOptions system={system} name={it.name} weapon={weapon} onChange={onChange} />
+        <WeaponOptions system={system} it={it} weapon={weapon} onChange={onChange} />
       )}
       {a && (
         <>
@@ -153,7 +188,19 @@ export function PercentWeapon({
               {targets > 0 && ' 🎯'}
             </button>
           )}
-          {editable && mayRoll && targets > 0 && <PercentSituation system={system} />}
+          {editable && it.usesMax !== null && !a.attack.melee && (it.uses ?? 0) < it.usesMax && (
+            <button
+              type="button"
+              className="small secondary"
+              title={t('reloadHint', { n: it.usesMax })}
+              onClick={() => onReload(it.usesMax!)}
+            >
+              {t('reloadWeapon')} ({it.uses ?? 0}/{it.usesMax})
+            </button>
+          )}
+          {editable && mayRoll && targets > 0 && (
+            <PercentSituation system={system} fire={a.attack.fire} />
+          )}
         </>
       )}
     </div>

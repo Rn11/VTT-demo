@@ -204,7 +204,7 @@ Angegriffen wird mit W100 gegen die eigene **Fertigkeit**, nicht gegen eine Rüs
 
 1. **Genau ein Ziel** auf der Karte wählen, dann den Angriff auslösen: Waffe im Bogen, Schnellwurf oder Makro. Ohne Ziel wird nur eine Probe auf die Fertigkeit gewürfelt.
 2. **Nahkampf:** Der Angriff steht als Ansage im Protokoll. Das Ziel (Besitzer der Figur oder die SL) wählt **💨 Ausweichen**, **⚔ Zurückschlagen** (mit einer Nahkampfwaffe des Bogens, sonst waffenlos) oder **Nicht wehren**. Erst dann würfelt der Server beide Seiten. Spieler bekommen dazu einen Hinweis. Bewusstlose, gelähmte und andere wehrlose Ziele werden nicht gefragt, ebenso Figuren ohne passenden Bogen.
-3. **Fernkampf** wird sofort ausgewürfelt.
+3. **Fernkampf** wird außerhalb eines Kampfes sofort ausgewürfelt. Im Kampf darf sich das Ziel vorher **🧱 In Deckung werfen**, siehe unten.
 4. Die SL wendet den Schaden mit den Knöpfen unter dem Wurf an; **Panzerung** (Feld im Bogen) ist dort schon abgezogen.
 
 |                                            | Call of Cthulhu                                                                                             | Delta Green                                                                                          |
@@ -216,7 +216,33 @@ Angegriffen wird mit W100 gegen die eigene **Fertigkeit**, nicht gegen eine Rüs
 | Besonders guter Treffer                    | Extremerfolg: höchster Schaden, bei Stich- und Schusswaffen dazu ein Waffenwurf (nicht beim Zurückschlagen) | kritisch: doppelter Schaden                                                                          |
 | Tödlichkeit                                | –                                                                                                           | W100 höchstens so hoch wie der Wert: tödlich (SL: **Auf 0 TP**), sonst Summe der Ziffern als Schaden |
 
+**Liegende Ziele** trifft man aus der Ferne schwerer (1 Strafwürfel bzw. −20 %, in Cthulhu nicht aus nächster Nähe) und in Call of Cthulhu im Nahkampf leichter (1 Bonuswürfel).
+
 Volle Deckung und mehr als die vierfache Grundreichweite verhindern den Schuss. Spieler treffen im Nahkampf nur benachbarte Figuren, die SL ist frei (Tentakel).
+
+**Zielen 🎯** (Knopf der Figur am Zug): Der nächste Schuss im folgenden Zug bekommt 1 Bonuswürfel, in Delta Green jeder Angriff +20 %. Wer sich bewegt, Schaden nimmt oder sich wehrt, verliert den Vorteil; ungenutzt verfällt er nach diesem Zug.
+
+**Mehrere Schüsse und Feuerstöße:** Kann die Waffe mehr als einen Schuss, steht neben den Umständen die **Feuerart**. Sie gilt für den nächsten Angriff.
+
+| Feuerart                    | Call of Cthulhu                                                                                    | Delta Green                                                            |
+| --------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 2 oder 3 Schüsse            | je ein eigener Wurf mit 1 Strafwürfel                                                              | –                                                                      |
+| Feuerstoß (3 Kugeln)        | ein Wurf; die Hälfte der Kugeln trifft (abgerundet, mindestens eine), bei einem Extremerfolg alle  | Tödlichkeit 10 % statt Schaden, außer die Waffe hat einen höheren Wert |
+| Langer Feuerstoß (5 Kugeln) | –                                                                                                  | wie Feuerstoß                                                          |
+| Dauerfeuer, 1 bis 3 Salven  | je Salve ein Zehntel der Fertigkeit an Kugeln (mindestens 3), ab der zweiten je 1 Strafwürfel mehr | –                                                                      |
+
+Hat die Waffe Ladungen, kostet jede Kugel eine; reicht das Magazin nicht, fällt kein Schuss. **Nachladen** füllt es im Bogen wieder auf. Panzerung zählt gegen jede treffende Kugel. Alle Kugeln gelten demselben Ziel.
+
+**In Deckung werfen 🧱:** Wird im Kampf auf eine Figur geschossen, wählt ihr Besitzer oder die SL **In Deckung werfen** oder **Nicht wehren**. Gelingt die Ausweichen-Probe, hat der Schütze 1 Strafwürfel bzw. −20 %. Die Deckung gilt gegen alle Schützen bis zum eigenen Zug. In diesem Zug kann die Figur nicht angreifen, auch wenn die Probe misslang. Nicht gefragt werden Überraschte, Wehrlose, wer schon gesprungen ist, und wer den Schützen nicht sieht.
+
+**Manöver** (Knöpfe der Figur am Zug, Ziel vorher auswählen): eine Nahkampfprobe statt eines Angriffs. Das Ziel weicht aus oder schlägt zurück; ein Gegenschlag richtet Schaden an.
+
+- **⤵ Umwerfen:** Das Ziel liegt.
+- **🫳 Entwaffnen:** Die zuletzt benutzte Waffe des Ziels (sonst die erste im Inventar) liegt als offene Beute neben ihm. Waffen, die nur als Angriff im Bogen einer Kreatur stehen, regelt die SL.
+- **🤼 Festhalten:** Das Ziel kommt nicht weg. In Call of Cthulhu hat es 1 Strafwürfel auf Angriffe und Abwehr, in Delta Green kann es weder angreifen noch sich wehren. Loslassen mit ✋.
+- **🔓 Losreißen:** Nahkampfprobe gegen den, der festhält, ohne Schaden.
+
+In Call of Cthulhu zählt die **Statur** (aus Stärke und Größe): je Stufe, die das Ziel kräftiger ist, 1 Strafwürfel, ab drei Stufen geht es nicht.
 
 **Wunden** (automatisch, sobald TP sinken; über **↶ Zurücknehmen** rückgängig):
 

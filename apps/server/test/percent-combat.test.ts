@@ -111,7 +111,7 @@ async function setup(templateId = 'coc7', o: { distance?: number; hiddenNpc?: bo
   const defend = (
     c: Client,
     m: Message,
-    choice: 'dodge' | 'fight' | 'none',
+    choice: 'dodge' | 'fight' | 'dive' | 'none',
     thrown: number[] = [],
     label?: string,
   ) => {
@@ -324,4 +324,223 @@ it('Initiative ist die Geschicklichkeit, ohne Wurf', async () => {
   const rolled = await run(a, { type: 'combat.roll', ids: [id] });
   const after = rolled.gm.flatMap((m) => (m.type === 'combat' ? [m.state] : [])).at(-1);
   expect(after?.combatants[0]?.initiative).toBe(60);
+});
+
+describe('Manöver, Zielen, mehrere Schüsse, Deckung', () => {
+  /** Kampf läuft, `first` ist am Zug. */
+  async function fight(templateId = 'coc7', o: { distance?: number; npcFirst?: boolean } = {}) {
+    const t = await setup(templateId, o);
+    const { g, ivy, npc, run } = t;
+    await run(g, {
+      type: 'combat.add',
+      entries: [
+        { ...entry(ivy), initiative: o.npcFirst ? 10 : 60 },
+        { ...entry(npc), initiative: 45 },
+      ],
+    });
+    await run(g, { type: 'combat.start' });
+    const combat = () => g.messages.flatMap((m) => (m.type === 'combat' ? [m.state] : [])).at(-1)!;
+    const place = (f: { id: string }) => combat().combatants.find((c) => c.characterId === f.id)!;
+    const next = async (n = 1) => {
+      for (let i = 0; i < n; i++) await run(g, { type: 'combat.next' });
+    };
+    const maneuver = (c: Client, kind: 'prone' | 'disarm' | 'hold' | 'escape', targetId?: string) =>
+      run(c, { type: 'percent.maneuver', maneuver: kind, ...(targetId ? { targetId } : {}) });
+    return { ...t, combat, place, next, maneuver };
+  }
+
+  it('Umwerfen: wartet auf das Ziel, wirft es um und richtet keinen Schaden an', async () => {
+    const { a, g, npc, maneuver, defend, sheet } = await fight();
+    const said = last((await maneuver(a, 'prone', npc.token)).gm);
+    expect(said).toMatchObject({
+      i18n: { key: 'logPmProne' },
+      attack: { duel: { open: true, maneuver: 'prone' } },
+    });
+    const done = last((await defend(g, said, 'dodge', [20, 90])).gm);
+    expect(done.attack).toMatchObject({ damage: null, targets: [{ outcome: 'hit' }] });
+    expect(done.attack?.targets[0]).not.toHaveProperty('armor');
+    expect(sheet(npc.id).conditions).toContain('prone');
+  });
+
+  it('Umwerfen misslingt und der Gegenschlag trifft den Angreifer', async () => {
+    const { a, g, npc, maneuver, defend, sheet } = await fight();
+    const said = last((await maneuver(a, 'prone', npc.token)).gm);
+    const done = last((await defend(g, said, 'fight', [90, 20, 2])).gm);
+    expect(done.attack).toMatchObject({ damage: { total: 2 }, duel: { counter: true } });
+    expect(sheet(npc.id).conditions).not.toContain('prone');
+  });
+
+  it('nur die Figur am Zug, nur gegen erreichbare und nicht zu kräftige Ziele', async () => {
+    const { a, g, npc, ivy, maneuver, run, next } = await fight();
+    expect(errors((await maneuver(a, 'prone')).alex)).toEqual(['percentTarget']);
+    expect(errors((await maneuver(a, 'prone', ivy.token)).alex)).toEqual(['percentTarget']);
+    await run(g, { type: 'character.update', id: npc.id, values: { str: 110, siz: 100 } });
+    expect(errors((await maneuver(a, 'hold', npc.token)).alex)).toEqual(['percentTooStrong']);
+    await next();
+    expect(errors((await maneuver(a, 'prone', npc.token)).alex)).toHaveLength(1);
+  });
+
+  it('Manöver nur in Reichweite', async () => {
+    const { a, npc, maneuver } = await fight('coc7', { distance: 3 });
+    expect(errors((await maneuver(a, 'prone', npc.token)).alex)).toEqual(['outOfReach']);
+  });
+
+  it('Entwaffnen legt die benutzte Waffe als offene Beute auf die Karte', async () => {
+    const { a, g, ivy, npc, attack, defend, maneuver, sheet, next } = await fight();
+    // Der Kultist hat zuletzt geschossen: Der Revolver fällt, nicht das Messer.
+    await next();
+    const shot = last((await attack(g, npc.id, ivy.token, 'Revolver')).gm);
+    await defend(a, shot, 'none', [90, 90]);
+    await next();
+    const said = last((await maneuver(a, 'disarm', npc.token)).gm);
+    const seen = await defend(g, said, 'none', [20]);
+    expect(last(seen.gm).attack?.duel?.dropped).toBe('Revolver');
+    expect(sheet(npc.id).items.map((it) => it.name)).toEqual(['Messer']);
+    const scene = seen.alex.flatMap((m) =>
+      m.type === 'upsert' && m.kind === 'scene' ? [m.item as { loot: unknown[] }] : [],
+    );
+    expect(scene.at(-1)?.loot).toMatchObject([
+      { state: 'open', title: 'Revolver', items: [{ name: 'Revolver', qty: 1 }] },
+    ]);
+    expect(JSON.stringify(seen.alex)).not.toContain('wields');
+  });
+
+  it('Festhalten: Strafwürfel für den Gehaltenen, Losreißen löst den Griff', async () => {
+    const { a, g, ivy, npc, attack, defend, maneuver, sheet, place, next } = await fight();
+    const said = last((await maneuver(a, 'hold', npc.token)).gm);
+    await defend(g, said, 'none', [20]);
+    expect(place(ivy).grapples).toEqual([npc.token]);
+    expect(sheet(npc.id).conditions).toContain('grappled');
+    await next();
+    const back = last((await attack(g, npc.id, ivy.token)).gm);
+    const hit = last((await defend(a, back, 'none')).gm);
+    expect(hit.roll?.expression).toBe('d100p1');
+    expect(hit.attack?.duel?.reasons).toEqual(['held']);
+    dice.push(90, 20);
+    const failed = last((await maneuver(g, 'escape')).gm);
+    expect(failed.attack).toMatchObject({ damage: null, targets: [{ outcome: 'miss' }] });
+    expect(failed.attack?.duel).not.toHaveProperty('counter');
+    expect(sheet(npc.id).conditions).toContain('grappled');
+    dice.push(20, 90);
+    await maneuver(g, 'escape');
+    expect(sheet(npc.id).conditions).not.toContain('grappled');
+    expect(place(ivy).grapples).toBeUndefined();
+  });
+
+  it('Delta Green: Festgehaltene greifen nicht an und werden nicht gefragt', async () => {
+    const { a, g, ivy, npc, run, attack, maneuver } = await fight('deltagreen');
+    await run(g, { type: 'character.update', id: ivy.id, conditions: ['grappled'] });
+    expect(errors((await attack(a, ivy.id, npc.token)).alex)).toEqual(['percentHeld']);
+    const hit = last((await attack(g, npc.id, ivy.token)).gm);
+    expect(hit.attack?.duel).not.toHaveProperty('open');
+    expect(errors((await maneuver(a, 'escape')).alex)).toEqual([]);
+  });
+
+  it('Zielen: Bonuswürfel im nächsten Zug, einmal; Schaden hebt es auf', async () => {
+    const { a, g, ivy, npc, attack, defend, place, run, next } = await fight('coc7', {
+      distance: 2,
+    });
+    const aim: ClientMessage = { type: 'combat.standard', action: 'aim' };
+    await run(a, aim);
+    expect(place(ivy).aim).toBe('set');
+    await next(2);
+    expect(place(ivy).aim).toBe('ready');
+    const said = last((await attack(a, ivy.id, npc.token, 'Revolver')).gm);
+    const shot = last((await defend(g, said, 'none')).gm);
+    expect(shot.attack?.duel?.reasons).toContain('aimed');
+    expect(place(ivy).aim).toBeUndefined();
+    await run(a, aim);
+    await run(g, { type: 'token.hpDelta', ids: [ivy.token], delta: -1 });
+    expect(place(ivy).aim).toBeUndefined();
+  });
+
+  it('mehrere Schüsse: je ein Wurf mit Strafwürfel, Munition für alle', async () => {
+    const { a, g, ivy, npc, run, attack, sheet } = await setup('coc7', { distance: 3 });
+    const items = [{ ...GUN, uses: 4, usesMax: 6 }];
+    await run(g, { type: 'character.update', id: ivy.id, items });
+    const shots = messages(
+      (await attack(a, ivy.id, npc.token, 'Revolver', { fire: 'triple' })).gm,
+    ).filter((m) => m.attack);
+    expect(shots.map((m) => m.attack?.duel?.fire)).toEqual([
+      { mode: 'triple', rounds: 1, shot: 1, of: 3 },
+      { mode: 'triple', rounds: 1, shot: 2, of: 3 },
+      { mode: 'triple', rounds: 1, shot: 3, of: 3 },
+    ]);
+    expect(shots.every((m) => m.roll?.expression === 'd100p1')).toBe(true);
+    expect(sheet(ivy.id).items[0]?.uses).toBe(1);
+    const empty = await attack(a, ivy.id, npc.token, 'Revolver', { fire: 'double' });
+    expect(errors(empty.alex)).toEqual(['noUses']);
+    expect(messages(empty.gm)).toEqual([]);
+    const wrong = await attack(a, ivy.id, npc.token, 'Revolver', { fire: 'burst' });
+    expect(errors(wrong.alex)).toEqual(['percentNoFire']);
+  });
+
+  it('Dauerfeuer (Cthulhu): Die Hälfte der Kugeln trifft, Panzerung zählt je Kugel', async () => {
+    const burst = {
+      ...GUN,
+      percent: { skill: 'handgun' as const, impale: true, fire: 'auto' as const },
+    };
+    const coc = await setup('coc7', { distance: 2 });
+    await coc.run(coc.g, {
+      type: 'character.update',
+      id: coc.ivy.id,
+      items: [burst],
+      values: { handgun: 80 },
+    });
+    // Nächste Nähe: Einer 5, Zehner 5 und 6 = 55 (normal); vier von acht Kugeln treffen.
+    dice.push(5, 5, 6, 1, 2, 3, 4);
+    const m = last(
+      (await coc.attack(coc.a, coc.ivy.id, coc.npc.token, 'Revolver', { fire: 'auto' })).gm,
+    );
+    expect(m.attack).toMatchObject({
+      damage: { total: 10 },
+      targets: [{ outcome: 'hit', armor: 8 }],
+      duel: { fire: { mode: 'auto', rounds: 8, hits: 4 } },
+    });
+  });
+
+  it('Feuerstoß (Delta Green) würfelt Tödlichkeit und kostet Munition', async () => {
+    const dg = await setup('deltagreen', { distance: 2 });
+    const rifle = {
+      ...weapon('Gewehr', '1d12', 'Schusswaffe · 100 m · Feuerstoß'),
+      uses: 30,
+      usesMax: 30,
+    };
+    await dg.run(dg.g, {
+      type: 'character.update',
+      id: dg.ivy.id,
+      items: [rifle],
+      values: { firearms: 60 },
+    });
+    dice.push(41, 8);
+    const hit = last(
+      (await dg.attack(dg.a, dg.ivy.id, dg.npc.token, 'Gewehr', { fire: 'longBurst' })).gm,
+    );
+    expect(hit.attack?.duel?.lethality).toEqual({ rating: 10, roll: 8, kill: true });
+    expect(dg.sheet(dg.ivy.id).items[0]?.uses).toBe(25);
+  });
+
+  it('In Deckung werfen: Strafwürfel für jeden Schützen, kein Angriff im nächsten Zug', async () => {
+    const { a, g, ivy, npc, attack, defend, place, next } = await fight('coc7', {
+      distance: 2,
+      npcFirst: true,
+    });
+    const said = last((await attack(g, npc.id, ivy.token, 'Revolver')).gm);
+    expect(said.attack?.duel).toMatchObject({ open: true, melee: false });
+    expect(errors((await defend(a, said, 'dodge')).alex)).toEqual(['forbidden']);
+    const shot = last((await defend(a, said, 'dive', [20])).gm);
+    expect(shot.attack?.duel).toMatchObject({
+      reasons: ['dive'],
+      defense: { choice: 'dive', level: 2 },
+    });
+    expect(place(ivy).dive).toBe('ok');
+    // Zweiter Schuss: Die Deckung gilt weiter, gefragt wird nicht noch einmal.
+    const second = last((await attack(g, npc.id, ivy.token, 'Revolver')).gm);
+    expect(second.attack?.duel).toMatchObject({ reasons: ['dive'] });
+    expect(second.attack?.duel).not.toHaveProperty('open');
+    await next();
+    expect(errors((await attack(a, ivy.id, npc.token, 'Revolver')).alex)).toEqual(['percentDove']);
+    await next(2);
+    expect(errors((await attack(a, ivy.id, npc.token, 'Revolver')).alex)).toEqual([]);
+  });
 });
