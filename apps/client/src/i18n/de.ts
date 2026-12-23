@@ -1657,6 +1657,9 @@ export const de = {
     'Zu viele Fenster, Tabs oder Geräte offen. Bitte eines schließen und diese Seite neu laden.',
   popoutGone: 'Nicht mehr verfügbar. Du kannst dieses Fenster schließen.',
   moreMenu: 'Mehr',
+  version: 'Version {version}',
+  versionNews: 'Version {version} · Was ist neu?',
+  releaseTitle: 'Was ist neu?',
 
   // Lesbarkeit
   readability: 'Lesbarkeit',

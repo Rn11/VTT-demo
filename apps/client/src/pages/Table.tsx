@@ -1,3 +1,4 @@
+import { ReleaseNotes, VersionButton } from '../components/ReleaseNotes';
 import { RulesDialog } from '../components/RulesDialog';
 import { StageOverlay } from '../components/StageOverlay';
 import {
@@ -97,7 +98,7 @@ function SoundButton() {
 }
 
 /** Selten genutztes (Tastenhilfe, Sprache) hinter einem Knopf, damit die Kopfzeile ruhig bleibt. */
-function MoreMenu({ onHelp }: { onHelp: () => void }) {
+function MoreMenu({ onHelp, onNews }: { onHelp: () => void; onNews: () => void }) {
   const [open, setOpen] = useState(false);
   const isGm = useGame((s) => s.me?.role === 'gm');
   const ref = useRef<HTMLDivElement>(null);
@@ -155,6 +156,13 @@ function MoreMenu({ onHelp }: { onHelp: () => void }) {
           <LanguageToggle />
           <ReadabilitySettings />
           <AppSettings />
+          <VersionButton
+            onOpen={() => {
+              ref.current?.querySelector('button')?.focus();
+              setOpen(false);
+              onNews();
+            }}
+          />
         </div>
       )}
     </div>
@@ -182,10 +190,12 @@ function SpectatorControls({ wide, onWide }: { wide: boolean; onWide: (on: boole
 
 function TopBar({
   onHelp,
+  onNews,
   onSearch,
   extra,
 }: {
   onHelp: () => void;
+  onNews: () => void;
   onSearch: () => void;
   extra?: ReactNode;
 }) {
@@ -299,7 +309,7 @@ function TopBar({
       >
         <Icon name="search" size={20} />
       </button>
-      <MoreMenu onHelp={onHelp} />
+      <MoreMenu onHelp={onHelp} onNews={onNews} />
     </header>
   );
 }
@@ -485,6 +495,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const waiting = useTableSession(adventureId, startServices);
   const name = useGame((s) => s.adventure?.name);
   const [help, setHelp] = useState(false);
+  const [news, setNews] = useState(false);
   const openHelp = useCallback(() => setHelp(true), []);
   const [tour, setTour] = useState(false);
   // „Nur Karte“ gehört zur Zuschauerrolle; die Spieleransicht hat ihre eigene Leiste.
@@ -525,6 +536,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       <SafetyBar />
       <TopBar
         onHelp={openHelp}
+        onNews={() => setNews(true)}
         onSearch={openSearch}
         extra={spectator && <SpectatorControls wide={wide} onWide={setWide} />}
       />
@@ -544,6 +556,7 @@ export function TablePage({ adventureId }: { adventureId: string }) {
       <CompendiumDrop />
       <StageOverlay />
       <RulesDialog />
+      {news && <ReleaseNotes onClose={() => setNews(false)} />}
       {help && (
         <ShortcutsHelp
           onClose={() => setHelp(false)}

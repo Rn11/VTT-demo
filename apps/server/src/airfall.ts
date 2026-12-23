@@ -50,11 +50,21 @@ const sheetValues = (ctx: DbCtx, t: Token) =>
 const flies = (ctx: DbCtx, t: Token): boolean =>
   t.conditions.includes('flying') && staysAloft(t, canHover(sheetValues(ctx, t)));
 
-/** Ist der Träger in der Luft? Ein Flugtier auf Höhe zählt auch ohne Zustand „fliegend“. */
-function bears(ctx: DbCtx, combat: Combat, c: Token, seen: ReadonlySet<string>): boolean {
-  const winged = isAirborne(c) && Number(sheetValues(ctx, c)?.['flySpeed']) > 0;
-  return winged || isHeld(ctx, combat, c, seen);
+/** Flugtier auf Höhe, das noch fliegen kann: zählt auch ohne den Zustand „fliegend“. */
+function onWings(ctx: DbCtx, t: Token): boolean {
+  if (!isAirborne(t)) return false;
+  const values = sheetValues(ctx, t);
+  if (!(Number(values?.['flySpeed']) > 0)) return false;
+  return staysAloft({ hp: t.hp, conditions: [...t.conditions, 'flying'] }, canHover(values));
 }
+
+/** Trägt das Flugtier jemanden durch die Luft? Dann fliegt es und steht nicht auf einem Balkon. */
+const fliesRiders = (ctx: DbCtx, t: Token): boolean =>
+  onWings(ctx, t) && ridersOn(ctx, t).some((r) => r.carrier === t.id);
+
+/** Ist der Träger in der Luft? */
+const bears = (ctx: DbCtx, combat: Combat, c: Token, seen: ReadonlySet<string>): boolean =>
+  onWings(ctx, c) || isHeld(ctx, combat, c, seen);
 
 /** Hält ein Fliegender (oder sein Reiter) die Figur gepackt? */
 function dangles(ctx: DbCtx, combat: Combat, t: Token, seen: ReadonlySet<string>): boolean {
@@ -78,7 +88,7 @@ function isHeld(
   t: Token,
   seen: ReadonlySet<string> = new Set(),
 ): boolean {
-  if (flies(ctx, t)) return true;
+  if (flies(ctx, t) || fliesRiders(ctx, t)) return true;
   const carrier = carrierFor(ctx, t);
   if (carrier && !seen.has(carrier.id) && bears(ctx, combat, carrier, new Set([...seen, t.id])))
     return true;
@@ -141,6 +151,8 @@ export function dropFallers(
     if (!t || !combat || t.sceneId !== before.sceneId || fallen.has(t.id)) return false;
     // Wer noch aufsitzt, ist nach seinem Träger dran: Dessen Sturz löst ihn aus dem Sattel.
     if (isHeld(ctx, combat, t) || carrierFor(ctx, t)) return false;
+    // Das Flugtier bleibt oben, wenn nur seine letzte Reiterin abgestiegen ist.
+    if (aloft.some((r) => r.carrier === t.id) && onWings(ctx, t)) return false;
     const scene = getOne(ctx.db, 'scenes', toScene, t.sceneId, ctx.advId);
     if (!scene) return false;
     if (isAirborne(t)) {

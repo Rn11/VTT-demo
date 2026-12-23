@@ -35,7 +35,7 @@ Nur Spielleitung. Nach **Kampf beenden** öffnet sich **Belohnung verteilen** (m
 - **Münzen gesamt:** gleichmäßig verteilt, Rest an die ersten. Ziel: Feld **Gold** (D&D 5e, Shadowdark) bzw. **Silber** (Mörk Borg); andere Bögen bekommen die Zeile „Münzen“ im Inventar.
 - **Münzen in die Gruppenkasse:** legt sie ungeteilt in die Kasse (Reiter **Gruppe**).
 - **Beute:** je Zeile Gegenstand, Anzahl, Empfänger (Charakter oder **Gruppe**), Notiz. Landet im Inventar; gleichnamige Gegenstände (keine Waffen) werden aufgestockt.
-- **Verteilen** speichert alles auf einmal. Im Protokoll (für alle): „EP: 200 für Ada, Bo (100 je Kopf).“, „Münzen: 12 für …“, „Ada erhält 1× Heiltrank.“ Reichen die EP eines D&D-Charakters für eine höhere Stufe, meldet das Protokoll „Ada hat genug EP für Stufe 4.“ Der Knopf **⬆ Stufenaufstieg** im Bogen leuchtet dann dezent (siehe [Stufenaufstieg](Charakterboegen#stufenaufstieg)).
+- **Verteilen** speichert alles auf einmal. Im Protokoll (für alle): „EP: 200 für Ada, Bo (100 je Kopf).“, „Münzen: 12 für …“, „Ada erhält 1× Heiltrank.“ Reichen die EP eines D&D-Charakters für eine höhere Stufe, meldet das Protokoll „Ada hat genug EP für Stufe 4.“ Der Knopf **⬆ Stufenaufstieg** im Bogen leuchtet dann dezent (siehe [Stufenaufstieg](Charakterboegen.md#stufenaufstieg)).
 
 ## Teilnehmer
 
@@ -87,7 +87,7 @@ Nur Spielleitung, unter **Gruppen, Timer, Hort, Überraschung**: **Hortaktion be
 - Nach dem letzten Eintrag beginnt die nächste **Runde** (Anzeige „Runde {n}“ als Titel des Abschnitts und in der Leiste). Die Runde zählt hoch, wenn die Reihenfolge von vorn beginnt.
 - **Zug zurück** wechselt zum Vorgänger, bei Beginn einer Runde in die vorige Runde (nicht unter Runde 1). Effekte werden dabei **nicht** zurückgezählt.
 - Ohne laufenden Kampf lehnt der Server Zugwechsel ab („Es läuft kein Kampf.“).
-- **Würfe von {Name}:** Unter der Zugzeile zeigt der Reiter die Angriffe, Zauber und Würfe der Figur am Zug (Spielleitung: jede Figur mit Bogen, Spieler: nur die eigene). Dieselben Knöpfe stehen in der **Monster-Zug-Box** auf der Karte. Sie kommen direkt aus dem Bogen: Waffen als ⚔-Paar, Zauber mit Rettungswurf als 🛡 (SG vom Bogen), übrige Inventarzeilen mit Würfeln (Heiltrank, Messer in CoC) als einfacher Wurf. Was aus dem Kompendium in den Bogen gelegt oder gezogen wird, steht sofort dort, ohne Bogen öffnen oder Nachtragen. Würfe verbrauchen Munition, Ladungen, Tränke und Zauberplätze; leer = gesperrt, siehe [Charakterbögen](Charakterboegen#verbrauch-und-rast).
+- **Würfe von {Name}:** Unter der Zugzeile zeigt der Reiter die Angriffe, Zauber und Würfe der Figur am Zug (Spielleitung: jede Figur mit Bogen, Spieler: nur die eigene). Dieselben Knöpfe stehen in der **Monster-Zug-Box** auf der Karte. Sie kommen direkt aus dem Bogen: Waffen als ⚔-Paar, Zauber mit Rettungswurf als 🛡 (SG vom Bogen), übrige Inventarzeilen mit Würfeln (Heiltrank, Messer in CoC) als einfacher Wurf. Was aus dem Kompendium in den Bogen gelegt oder gezogen wird, steht sofort dort, ohne Bogen öffnen oder Nachtragen. Würfe verbrauchen Munition, Ladungen, Tränke und Zauberplätze; leer = gesperrt, siehe [Charakterbögen](Charakterboegen.md#verbrauch-und-rast).
 
 ## Verdeckte Gegner
 
@@ -110,7 +110,7 @@ Wirkt auf alle **ausgewählten Figuren** mit Lebenspunkten. Spieler dürfen das 
 ## Angriffe mit Ziel
 
 1. **Ziel anklicken**, **Umschalt+Klick** nimmt weitere Ziele dazu (SL und Spieler). Spieler sehen unten rechts „🎯 Ziel: …“ mit allen Zielen. Der Server prüft jedes Ziel: Figuren, die der Spieler nicht sieht (Nebel, Dunkelheit, verborgen), lehnt er ab.
-2. **Angriffs-Schnellwurf** würfeln: im Protokoll (Schnellwürfe des Bogens, mit 🎯 markiert) oder in der **Monster-Zug-Box**. Als Angriff zählt ein Schnellwurf mit W20; folgt ihm einer mit „⚔“ im Namen (z. B. „Krummsäbel“ und „Krummsäbel ⚔“), ist das sein Schaden. Monster aus dem Kompendium haben diese Paare schon, **Waffen im Inventar** (D&D 5e, Shadowdark) erzeugen sie automatisch, siehe [Charakterbögen](Charakterboegen#waffen-dd-5e-shadowdark).
+2. **Angriffs-Schnellwurf** würfeln: im Protokoll (Schnellwürfe des Bogens, mit 🎯 markiert) oder in der **Monster-Zug-Box**. Als Angriff zählt ein Schnellwurf mit W20; folgt ihm einer mit „⚔“ im Namen (z. B. „Krummsäbel“ und „Krummsäbel ⚔“), ist das sein Schaden. Monster aus dem Kompendium haben diese Paare schon, **Waffen im Inventar** (D&D 5e, Shadowdark) erzeugen sie automatisch, siehe [Charakterbögen](Charakterboegen.md#waffen-dd-5e-shadowdark).
 3. Der Server vergleicht mit der **Rüstungsklasse** (Feld „Rüstungsklasse“ im verknüpften Bogen): **Treffer**, **Daneben**, natürliche 20 = **Kritisch**, natürliche 1 = immer daneben. Ohne Bogen/RK steht „RK unbekannt“.
 4. Bei Treffer würfelt er gleich den **Schaden** (Krit: doppelte Würfel). Die SL wendet ihn mit **−Summe**/**½**/**+** direkt unter dem Wurf auf die getroffenen Ziele an.
 
@@ -447,7 +447,7 @@ Der Server zählt die Strecke der Figur am Zug mit (Felder, Diagonale wie gerade
 - Ziehen zählt einmal vom Startpunkt bis zum Loslassen, Hin-und-her-Wackeln zählt nicht.
 - **Wegpunkte**: beim Ziehen **Leertaste** oder **Rechtsklick** setzt einen Wegpunkt, **Rücktaste** nimmt ihn weg, **Esc** bricht ab. Die Linie zeigt Felder, Strecke und im Kampf „danach übrig“ (rot = zu weit). Kosten = Summe der Teilstrecken. Spieler ziehen um Wandecken: der letzte freie Punkt wird automatisch Wegpunkt; jede Teilstrecke darf keine Wand kreuzen.
 - Nach dem Loslassen **gleitet die Figur die Strecke ab** (bei allen, die sie auf dem ganzen Weg sehen; „Weniger Bewegung“ springt direkt).
-- **↶ Bewegung zurück** (Figur anklicken, Knopf unter dem Namen, oder **Strg+Z**): letzte Bewegung rückgängig, gezählte Strecke kommt zurück. Bis zu 10 Schritte je Figur. Spieler: eigene Figur, im Kampf nur im selben Zug; SL immer. Wurde die Figur anders versetzt, verfällt der Verlauf. Für die SL ist Strg+Z der allgemeine Rückgängig-Schritt (siehe [Spielleitung](Spielleitung)); eine Bewegung ist darin ein Eintrag, die Strecke kommt genauso zurück.
+- **↶ Bewegung zurück** (Figur anklicken, Knopf unter dem Namen, oder **Strg+Z**): letzte Bewegung rückgängig, gezählte Strecke kommt zurück. Bis zu 10 Schritte je Figur. Spieler: eigene Figur, im Kampf nur im selben Zug; SL immer. Wurde die Figur anders versetzt, verfällt der Verlauf. Für die SL ist Strg+Z der allgemeine Rückgängig-Schritt (siehe [Spielleitung](Spielleitung.md)); eine Bewegung ist darin ein Eintrag, die Strecke kommt genauso zurück.
 - Nur die Figur am Zug zählt; SL-Verschieben anderer Figuren (z. B. Stoßen) bleibt frei.
 
 ### Gelegenheitsangriff

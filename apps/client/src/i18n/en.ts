@@ -1639,6 +1639,9 @@ export const en: Dict = {
   tooManyWindows: 'Too many windows, tabs or devices open. Please close one and reload this page.',
   popoutGone: 'No longer available. You can close this window.',
   moreMenu: 'More',
+  version: 'Version {version}',
+  versionNews: 'Version {version} · What’s new?',
+  releaseTitle: 'What’s new?',
 
   // Readability
   readability: 'Readability',

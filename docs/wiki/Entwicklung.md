@@ -34,7 +34,7 @@ Konfiguration `vitest.config.ts`: `packages/*/test/**/*.test.ts` und `apps/*/tes
 
 | Ort                     | Inhalt                                                                                                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/shared/test/` | reine Logik: `dice`, `fog`, `measure`, `audio`                                                                                                                                                    |
+| `packages/shared/test/` | reine Logik: Würfel, Nebel, Messen, Regeln der Systeme, Kompendium                                                                                                                                |
 | `apps/server/test/`     | `server.test.ts` (Konten, Sichtbarkeit, Figuren, Nebel, Dateien, Audio, Bibliothek, Export, Sprecher, Teilnehmer), `combat.test.ts`, `tables.test.ts`, `dice-comfort.test.ts`, `security.test.ts` |
 | `apps/client/test/`     | `i18n.test.ts` (Schlüssel und Platzhalter de/en identisch), `pinch.test.ts`                                                                                                                       |
 
@@ -47,8 +47,8 @@ sprechende deutsche Testnamen (`'verbirgt fremde Figuren unter dem Nebel und zei
 
 ### Playwright (e2e)
 
-- Dateien: `e2e/table.spec.ts` (ein ganzer Spielabend mit Spielleitung und Spieler in zwei Browser-Kontexten; „ohne
-  Einladung kein Zugang“; Bibliothek) und `e2e/lang.spec.ts` (Sprache umschalten).
+- Dateien: `e2e/table.spec.ts` (ein ganzer Spielabend mit Spielleitung und Spieler in zwei Browser-Kontexten) läuft zuerst
+  und richtet das Konto ein, danach je Bereich eine Datei (`zwielicht-….spec.ts` usw.).
 - `playwright.config.ts`: ein Worker, Chromium, Locale `de-DE`, Port `4319`. Der `webServer` baut den Client und startet den
   Server mit `NODE_ENV=production`, `DATA_DIR=.e2e-data`. Mit `PW_CHROMIUM_PATH` lässt sich ein vorhandenes Chromium nutzen.
 - Zugriff auf Interna im Browser: `window.__vtt` (Zustand-Store, `getState()`) und `window.__vttMap`
@@ -160,12 +160,21 @@ Jede Schemaänderung muss für bestehende Datenbanken funktionieren (`apps/serve
 4. `exporter.ts` anpassen, wenn das Feld zum Abenteuer gehört (Exportformat ist versioniert: `FORMAT`, `VERSION`).
 5. Test mit einer alten Datenbank bzw. Verhalten ohne den neuen Wert.
 
-Es gibt kein Down-Migrationsskript; Sicherung ist `VACUUM INTO` täglich (`backup.ts`).
+Vor jedem Umbau sichert `openDb` die Datenbank von selbst (`vtt-vor-umbau-….sqlite`). Ob einer ansteht, erkennt es am
+Vergleich mit einer frisch angelegten Datenbank: Fehlende Tabellen, Spalten, Indizes und Trigger zählen. Ändert eine
+Migration nur Inhalte, fällt das nicht auf; dann `needsUpgrade` erweitern. Der Umbau läuft in einer Transaktion.
+Es gibt kein Down-Migrationsskript; zurück geht es über die Sicherung.
+
+### Neue Version
+
+1. `APP_VERSION` in `packages/shared/src/version.ts` und `version` in allen vier `package.json` erhöhen (`npm install` zieht `package-lock.json` nach).
+2. Oben in `apps/client/src/i18n/changelog.ts` eine Ausgabe ergänzen (deutsch und englisch), die deutsche Fassung wortgleich in `CHANGELOG.md`.
+3. Tests prüfen, dass Nummern und Listen zusammenpassen.
 
 ### Neue Bogen-Vorlage
 
 Vorlagen liegen in `packages/shared/src/sheets.ts` im Array `SHEET_TEMPLATES` (derzeit `free`, `dnd5e`, `coc7`,
-`deltagreen`, `shadowdark`, `morkborg`). Keine Regelautomatik, nur Felder.
+`deltagreen`, `shadowdark`, `morkborg`). Eine Vorlage bringt nur Felder mit; Regeln stehen in eigenen Modulen in `packages/shared/src/`.
 
 ```ts
 {
@@ -198,7 +207,7 @@ nicht umbenannt werden (sonst verlieren bestehende Bögen den Wert). Ein Feld mi
 ## PR-Ablauf
 
 1. Branch vom aktuellen `main`.
-2. Test zuerst, dann Umsetzung ([Protokoll](Protokoll.md#neue-nachricht-ergänzen) bzw. [Sichtbarkeit](Sichtbarkeit.md#checkliste-neue-nachricht-oder-entitaet)).
+2. Test zuerst, dann Umsetzung ([Protokoll](Protokoll.md#neue-nachricht-ergänzen) bzw. [Sichtbarkeit](Sichtbarkeit.md#checkliste-neue-nachricht-oder-entität)).
 3. UI-Texte in `de.ts` **und** `en.ts`; DB-Änderung mit Migration; README/Wiki aktualisieren, wenn sich Verhalten ändert.
 4. `npm run check` (und `npm run e2e` bei Änderungen am Nutzerfluss) lokal grün.
 5. Review durch den passenden Agenten: `typescript-reviewer` bzw. `react-reviewer`; bei Auth-, Upload- oder

@@ -78,7 +78,7 @@ Alles liegt im Ordner `data/` im Projekt (Docker: `/data`). Ändern mit `DATA_DI
 
 - `vtt.sqlite`: Datenbank (Abenteuer, Szenen, Figuren, Handouts, Notizen, Charaktere, Protokoll, Konten)
 - `uploads/`: hochgeladene Bilder und Audiodateien
-- `backups/`: tägliche Sicherungen (nur im Produktivbetrieb, siehe [Sicherheit und Backups](Sicherheit-und-Backups.md))
+- `backups/`: tägliche Sicherungen (nur im Produktivbetrieb) und Sicherungen vor einem Umbau der Datenbank (siehe [Sicherheit und Backups](Sicherheit-und-Backups.md))
 
 Der Ordner wird beim ersten Start automatisch angelegt. Wer den Ordner `data/` kopiert (bei gestopptem Server), hat den kompletten Stand gesichert.
 

@@ -4,6 +4,10 @@ import type { Db } from './db';
 
 const FILE_RE = /^vtt-(\d{4}-\d{2}-\d{2})\.sqlite$/;
 
+const UPGRADE_RE = /^vtt-vor-umbau-.*\.sqlite$/;
+/** So viele Sicherungen von früheren Umbauten bleiben. */
+const KEEP_UPGRADES = 5;
+
 export interface BackupOptions {
   dir: string;
   /** Wie viele tägliche Sicherungen bleiben. */
@@ -16,19 +20,42 @@ function day(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Legt die Sicherung für heute an, falls sie fehlt. Liefert den Pfad oder null. */
-export function backupNow(db: Db, opts: BackupOptions, now = new Date()): string | null {
+function writeCopy(db: Db, dir: string, name: string): string | null {
   // Enthält Passwort-Hashes und Zugangs-Tokens: nur für den Server-Benutzer lesbar.
-  fs.mkdirSync(opts.dir, { recursive: true, mode: 0o700 });
-  const file = path.join(opts.dir, `vtt-${day(now)}.sqlite`);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const file = path.join(dir, name);
   if (fs.existsSync(file)) return null;
   const tmp = `${file}.tmp`;
   fs.rmSync(tmp, { force: true });
   // VACUUM INTO schreibt eine konsistente Kopie, auch während der Server läuft.
-  db.prepare('VACUUM INTO ?').run(tmp);
-  fs.chmodSync(tmp, 0o600);
-  fs.renameSync(tmp, file);
+  try {
+    db.prepare('VACUUM INTO ?').run(tmp);
+    fs.chmodSync(tmp, 0o600);
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    // Volle Platte: keine halbe Kopie liegen lassen, sonst wächst der Rest mit jedem Start.
+    fs.rmSync(tmp, { force: true });
+    throw err;
+  }
   return file;
+}
+
+/** Legt die Sicherung für heute an, falls sie fehlt. Liefert den Pfad oder null. */
+export function backupNow(db: Db, opts: BackupOptions, now = new Date()): string | null {
+  return writeCopy(db, opts.dir, `vtt-${day(now)}.sqlite`);
+}
+
+/** Sichert den Stand vor einem Umbau; tägliches Aufräumen rührt diese Dateien nicht an. */
+export function backupBeforeUpgrade(db: Db, dir: string, now = new Date()): string | null {
+  const stamp = now.toISOString().replace(/[:.]/g, '');
+  return writeCopy(db, dir, `vtt-vor-umbau-${stamp}.sqlite`);
+}
+
+/** Nach geglücktem Umbau: nur die neuesten Umbau-Sicherungen behalten. */
+export function pruneUpgradeBackups(dir: string): void {
+  const names = fs.readdirSync(dir).filter((n) => UPGRADE_RE.test(n));
+  for (const name of names.sort().reverse().slice(KEEP_UPGRADES))
+    fs.rmSync(path.join(dir, name), { force: true });
 }
 
 /** Welche Sicherungen gelöscht werden: alles außer den neuesten täglichen und wöchentlichen. */

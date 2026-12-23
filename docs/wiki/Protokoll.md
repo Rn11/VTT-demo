@@ -276,7 +276,7 @@ Beispiel: `scene.rename` (hypothetisch). Reihenfolge, die sich bewährt hat (ers
    - Bei einer Präfix-Gruppe (`combat.`, `table.`) steht oben in `handleAction` eine Weiterleitung an das Modul.
 5. **Neue Entitätsart?** Dann zusätzlich: `EntityMap`/`Snapshot` in `types.ts`, Tabelle + `migrate()` in `db.ts`,
    Mapper und `loadAdventureData` in `repo.ts`, Regel in `visibleEntity`, `buildSnapshot`, `keyOf` und `empty` im
-   Client-Store, Export/Import in `exporter.ts`. Details in der Checkliste unter [Sichtbarkeit](Sichtbarkeit.md#checkliste-neue-nachricht-oder-entitaet).
+   Client-Store, Export/Import in `exporter.ts`. Details in der Checkliste unter [Sichtbarkeit](Sichtbarkeit.md#checkliste-neue-nachricht-oder-entität).
 6. **Client:** Aufruf per `send({ type: 'scene.rename', … })` (`apps/client/src/lib/socket.ts`); Texte in `de.ts` **und** `en.ts`.
 7. `npm run check`, bei Nutzerfluss-Änderung zusätzlich `npm run e2e`.
 

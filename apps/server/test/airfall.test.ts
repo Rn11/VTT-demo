@@ -203,6 +203,30 @@ describe('Absturz', () => {
     expect(falls((await mount(g, null)).gm)).toHaveLength(1);
   });
 
+  it('Flugtier ohne den Zustand: K. o. holt es samt Reiterin herunter', async () => {
+    const { g, eagle, run, sheet, lift, conditions, state } = await setup();
+    await lift(eagle.id, 0);
+    await conditions(eagle.id, []);
+    await sheet(eagle.id, 'Adler', { speed: 6, flySpeed: 24 }, null);
+    await lift(eagle.id, 4);
+    const seen = await run(g, { type: 'token.hpDelta', ids: [eagle.id], delta: -100 });
+    expect(falls(seen.gm).map((m) => m.i18n!.params!['token'])).toEqual(['Adler', 'Ada']);
+    const { Ada, Adler } = await state();
+    expect([Ada!.elevation ?? 0, Adler!.elevation ?? 0]).toEqual([0, 0]);
+    expect(Ada!.hp).toBeLessThan(100);
+  });
+
+  it('Flugtier ohne den Zustand bleibt oben, wenn die Reiterin absteigt', async () => {
+    const { g, eagle, sheet, lift, conditions, mount, state } = await setup();
+    await lift(eagle.id, 0);
+    await conditions(eagle.id, []);
+    await sheet(eagle.id, 'Adler', { speed: 6, flySpeed: 24 }, null);
+    await lift(eagle.id, 4);
+    const seen = await mount(g, null);
+    expect(falls(seen.gm).map((m) => m.i18n!.params!['token'])).toEqual(['Ada']);
+    expect((await state()).Adler).toMatchObject({ elevation: 4, hp: 100 });
+  });
+
   it('verschwindet das Reittier, stürzt die Reiterin', async () => {
     const { g, eagle, run, state } = await setup();
     const seen = await run(g, { type: 'token.delete', id: eagle.id });

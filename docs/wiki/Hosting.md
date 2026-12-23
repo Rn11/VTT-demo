@@ -96,14 +96,15 @@ Was die Vorlage tut:
 
 ## TRUST_PROXY
 
-Der Spieltisch glaubt dem Header `X-Forwarded-For` nur von Proxys aus privaten Netzen (localhost, Docker). Das ist der Standard und passt zu beiden Varianten. Mit der Variable `TRUST_PROXY` änderst du das:
+Der Spieltisch glaubt dem Header `X-Forwarded-For` ohne Einstellung nur einem Proxy auf demselben Rechner (localhost). Beide Vorlagen setzen `TRUST_PROXY=uniquelocal`, damit auch der Proxy im Docker-Netz zählt. Mögliche Werte:
 
-| Wert                      | Bedeutung                                                          |
-| ------------------------- | ------------------------------------------------------------------ |
-| (nicht gesetzt)           | nur `loopback`, `linklocal`, `uniquelocal` (private Netze, Docker) |
-| `all`                     | jedem Proxy vertrauen                                              |
-| `off`                     | keinem vertrauen                                                   |
-| `10.0.0.5,192.168.0.0/16` | kommagetrennte Adressen oder CIDR-Bereiche                         |
+| Wert                      | Bedeutung                                                     |
+| ------------------------- | ------------------------------------------------------------- |
+| (nicht gesetzt)           | nur `loopback` (Proxy auf demselben Rechner)                  |
+| `uniquelocal`             | Proxys aus privaten Netzen, z. B. Docker (so in den Vorlagen) |
+| `all`                     | jedem Proxy vertrauen                                         |
+| `off`                     | keinem vertrauen                                              |
+| `10.0.0.5,192.168.0.0/16` | kommagetrennte Adressen oder CIDR-Bereiche                    |
 
 Die Client-IP bestimmt das Rate-Limit (siehe [Sicherheit und Backups](Sicherheit-und-Backups.md)). Falsche Einstellung heißt: alle teilen sich ein Limit oder die IP lässt sich fälschen.
 
@@ -158,7 +159,8 @@ Aus dem Ordner `deploy/` (je nach Variante):
    docker compose -f docker-compose.caddy.yml --env-file .env up -d --build
    ```
    (bzw. `docker-compose.nginx.yml`)
-4. Deine Daten liegen im Volume `spieltisch_vtt-data` und bleiben erhalten. Beim Start werden Datenbank-Änderungen für bestehende Datenbanken automatisch nachgezogen (kleine Migration).
+4. Deine Daten liegen im Volume `spieltisch_vtt-data` und bleiben erhalten. Braucht die neue Version einen Umbau der Datenbank, macht der Server ihn beim Start selbst und legt vorher eine Sicherung an ([Sicherung vor dem Umbau](Sicherheit-und-Backups.md#sicherung-vor-dem-umbau)).
+5. Prüfen: Auf der Übersicht steht unten die neue Versionsnummer, ein Klick darauf zeigt die Änderungsliste.
 
 Altes Abbild aufräumen (optional): `docker image prune`.
 
