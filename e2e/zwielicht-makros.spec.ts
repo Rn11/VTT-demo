@@ -95,6 +95,8 @@ test('Makroleiste: ziehen, Tasten, Dialog, je Person gespeichert', async ({ brow
   await slot(player, 2).click();
   await player.getByLabel('Was', { exact: true }).selectOption({ label: 'Wahrnehmung' });
   await player.getByRole('button', { name: 'Speichern', exact: true }).click();
+  // Erst wenn die Probe liegt: Ein noch leerer Platz lässt sich nicht ziehen.
+  await expect(slot(player, 2)).toContainText('Wahrnehmung');
   await dragToSlot(player, slot(player, 2), 3);
   await expect(slot(player, 3)).toContainText('Wahrnehmung');
   await expect(slot(player, 2)).toHaveClass(/empty/);
