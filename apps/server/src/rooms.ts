@@ -136,7 +136,7 @@ export interface Conn {
   adventureId: string;
 }
 
-/** So viele Geräusche merkt sich der Server je Verbindung zum Abbrechen. */
+/** So viele Geräusche merkt sich der Server je Abenteuer zum Abbrechen. */
 const SENT_SFX_MAX = 50;
 
 /** Verwaltet die offenen Verbindungen je Abenteuer und verteilt Änderungen gefiltert pro Empfänger. */
@@ -212,6 +212,8 @@ export class Rooms {
   private sentCalendar = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Aufgaben je Verbindung. */
   private sentQuests = new WeakMap<Conn, string>();
+  /** Zuletzt gesendete (gefilterte) Schleifen je Verbindung. */
+  private sentLoops = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Kampfleiste je Verbindung. */
   private sentCombat = new WeakMap<Conn, string>();
 
@@ -221,12 +223,15 @@ export class Rooms {
     if (msg.type === 'snapshot') {
       this.sentViews.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, viewKey(sc)])));
       this.sentCombat.set(conn, JSON.stringify(msg.state.combat));
+      this.sentLoops.set(conn, JSON.stringify(msg.state.loops ?? []));
       this.sentBelow.set(conn, JSON.stringify(msg.state.below ?? null));
       this.sentHandouts.set(conn, new Map(msg.state.handouts.map((h) => [h.id, h.body])));
       this.sentCalendar.set(conn, JSON.stringify(msg.state.calendar));
       this.sentQuests.set(conn, JSON.stringify(msg.state.quests));
     } else if (msg.type === 'combat') {
       this.sentCombat.set(conn, JSON.stringify(msg.state));
+    } else if (msg.type === 'loops') {
+      this.sentLoops.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'below') {
       this.sentBelow.set(conn, JSON.stringify(msg.below));
     } else if (msg.type === 'calendar') {
@@ -697,7 +702,8 @@ export class Rooms {
     const sceneOf = this.sceneResolver(adventureId);
     for (const c of this.connections(adventureId)) {
       const state = loopsFor(c.viewer, playing, adv.activeSceneId, sceneOf);
-      this.send(c, { type: 'loops', state });
+      // Wer nichts davon hört, soll auch nicht merken, dass anderswo etwas läuft.
+      if (this.sentLoops.get(c) !== JSON.stringify(state)) this.send(c, { type: 'loops', state });
     }
   }
 
@@ -873,26 +879,36 @@ export class Rooms {
   /** Geräusch einmal abspielen; mit Szene nur für Spieler dort (die SL hört immer mit). */
   broadcastSfx(adventureId: string, assetId: string, volume: number, sceneId?: string): void {
     const id = newId();
+    const reached = new Set<string>();
     const sceneOf = this.sceneResolver(adventureId);
     for (const c of this.connections(adventureId)) {
       const v = c.viewer;
       if (sceneId && v.role === 'player' && sceneOf(v.playerId) !== sceneId) continue;
       this.send(c, { type: 'sfx', id, assetId, volume });
-      this.sentSfx.set(c, [...(this.sentSfx.get(c) ?? []), id].slice(-SENT_SFX_MAX));
+      reached.add(viewerKey(v));
     }
+    const sent = this.sentSfx.get(adventureId) ?? [];
+    this.sentSfx.set(adventureId, [...sent, { id, reached }].slice(-SENT_SFX_MAX));
   }
 
-  /** Zuletzt gesendete Geräusche je Verbindung: Nur wer eines bekam, erfährt vom Abbruch. */
-  private sentSfx = new WeakMap<Conn, readonly string[]>();
+  /**
+   * Zuletzt gesendete Geräusche und wer sie bekam: Nur diese Personen erfahren vom Abbruch. Je
+   * Person statt je Verbindung, denn ein Geräusch läuft nach kurzem Netzausfall weiter.
+   */
+  private sentSfx = new Map<string, readonly { id: string; reached: ReadonlySet<string> }[]>();
 
   /** Geräusch bei allen abbrechen, die es bekommen haben; null = alle Geräusche. */
   stopSfx(adventureId: string, id: string | null): void {
+    const sent = this.sentSfx.get(adventureId) ?? [];
+    const stopped = id === null ? sent : sent.filter((x) => x.id === id);
     for (const c of this.connections(adventureId)) {
-      const sent = this.sentSfx.get(c) ?? [];
-      if (id === null ? sent.length === 0 : !sent.includes(id)) continue;
-      this.send(c, { type: 'sfx.stop', id });
-      this.sentSfx.set(c, id === null ? [] : sent.filter((x) => x !== id));
+      const key = viewerKey(c.viewer);
+      if (stopped.some((x) => x.reached.has(key))) this.send(c, { type: 'sfx.stop', id });
     }
+    this.sentSfx.set(
+      adventureId,
+      sent.filter((x) => !stopped.includes(x)),
+    );
   }
 
   broadcastPresence(adventureId: string): void {

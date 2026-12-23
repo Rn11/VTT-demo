@@ -111,6 +111,18 @@ function stopOnce(): void {
   }
 }
 
+function startLoop(id: string, assetId: string, volume: number): Voice {
+  const voice = new Voice(assetId, volume, true);
+  loops.set(id, voice);
+  // Ladefehler (z. B. Netz weg): vergessen, der nächste Abgleich versucht es neu.
+  voice.el.addEventListener('error', () => {
+    if (loops.get(id) !== voice) return;
+    loops.delete(id);
+    voice.dispose();
+  });
+  return voice;
+}
+
 function syncLoops(): void {
   const wanted: PlayingLoop[] = useSound.getState().enabled ? audibleLoops(useGame.getState()) : [];
   for (const [id, voice] of loops) {
@@ -119,13 +131,12 @@ function syncLoops(): void {
     voice.fadeOut();
   }
   for (const { id, assetId, volume } of wanted) {
-    const voice = loops.get(id) ?? new Voice(assetId, volume, true);
-    loops.set(id, voice);
+    const voice = loops.get(id) ?? startLoop(id, assetId, volume);
     voice.setVolume(volume);
     if (!voice.el.paused) continue;
     voice.el.play().catch((e: unknown) => {
-      // Abbruch durch schnelles Aus- und Einschalten ist keine Sperre des Browsers.
-      if (e instanceof DOMException && e.name === 'AbortError') return;
+      // Nur die Sperre des Browsers melden, nicht Abbruch oder Ladefehler.
+      if (!(e instanceof DOMException) || e.name !== 'NotAllowedError') return;
       if (!useSound.getState().blocked) useSound.setState({ blocked: true });
     });
   }

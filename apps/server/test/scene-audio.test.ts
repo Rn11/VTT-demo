@@ -235,7 +235,8 @@ describe('Klangbrett', () => {
     expect(looping(a)).toEqual([[next, 0.5]]);
     expect(looping(b)).toEqual([[dirge, 0.5]]);
     expect(looping(g)).toHaveLength(2);
-    expect(b.messages.some((m) => isLoops(m) && JSON.stringify(m).includes(next))).toBe(false);
+    // Bea bekam nur den Start der eigenen Schleife, nichts von der Gruft.
+    expect(b.messages.filter(isLoops)).toHaveLength(1);
 
     await sendAlex(null);
     expect([g, a, b].map(looping)).toEqual(Array(3).fill([[dirge, 0.5]]));
@@ -246,7 +247,7 @@ describe('Klangbrett', () => {
   });
 
   it('Abbrechen erreicht nur, wer das Geräusch bekam; „alle“ beendet auch Schleifen', async () => {
-    const { g, a, b, dirge, crypt, sendAlex } = await setup();
+    const { adv, alex, g, a, b, dirge, crypt, sendAlex } = await setup();
     await g.act({ type: 'soundboard.set', tiles: [{ ...tile(dirge), loop: true }] }, isBoard);
     await g.act({ type: 'sfx.loop', tileId: 'k1', on: true }, isLoops);
     await sendAlex(crypt);
@@ -258,9 +259,12 @@ describe('Klangbrett', () => {
     const { id } = played as { id: string };
     // Alex nimmt das Geräusch in eine andere Szene mit: Der Abbruch erreicht ihn trotzdem.
     await sendAlex(null);
+    // Auch nach kurzem Netzausfall (neue Verbindung) kommt der Abbruch an.
+    const again = await Client.connect(srv.base, adv.id, alex);
+    open.push(again);
     g.send({ type: 'sfx.stop', id });
     await g.settle(g.messages.length);
-    expect([g, a, b].map(stops)).toEqual([[id], [id], []]);
+    expect([g, a, b, again].map(stops)).toEqual([[id], [id], [], [id]]);
 
     g.send({ type: 'sfx.play', assetId: dirge, volume: 1 });
     g.send({ type: 'sfx.stop', id: null });

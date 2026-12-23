@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   putSoundTile,
   SOUND_LABEL_MAX,
@@ -163,7 +163,7 @@ function TileDialog({
 }
 
 /** Alles, was gerade läuft, einzeln oder zusammen abbrechen. */
-function RunningSounds({ tracks }: { tracks: Asset[] }) {
+function RunningSounds({ tracks, onStop }: { tracks: Asset[]; onStop: () => void }) {
   const loops = useGame((s) => s.loops);
   const tiles = useGame((s) => s.soundboard);
   const scenes = useGame((s) => s.scenes);
@@ -202,7 +202,10 @@ function RunningSounds({ tracks }: { tracks: Asset[] }) {
           className="secondary small"
           aria-label={t('soundStop', { name: x.name })}
           title={t('soundStop', { name: x.name })}
-          onClick={x.stop}
+          onClick={() => {
+            x.stop();
+            onStop();
+          }}
         >
           {x.loop && <Icon name="redo" />}
           <span className="sound-tile-label">{x.name}</span> ✕
@@ -212,7 +215,10 @@ function RunningSounds({ tracks }: { tracks: Asset[] }) {
         <button
           type="button"
           className="small"
-          onClick={() => send({ type: 'sfx.stop', id: null })}
+          onClick={() => {
+            send({ type: 'sfx.stop', id: null });
+            onStop();
+          }}
         >
           {t('soundStopAll')}
         </button>
@@ -231,6 +237,7 @@ export function Soundboard({ tracks }: { tracks: Asset[] }) {
   const scene = useGame(audioScene);
   const looping = (id: string) =>
     loops.some((l) => l.tileId === id && (l.sceneId ?? null) === scene);
+  const board = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<SoundTile | null>(null);
   const first = tracks[0];
@@ -263,8 +270,16 @@ export function Soundboard({ tracks }: { tracks: Asset[] }) {
       }
     >
       {tiles.length === 0 && <p className="muted">{t('soundboardHint')}</p>}
-      <RunningSounds tracks={tracks} />
-      <div className="soundboard" data-testid="soundboard">
+      {/* Der Stopp-Knopf verschwindet: Fokus bleibt so in der Nähe (Tastatur, Vorleser). */}
+      <RunningSounds tracks={tracks} onStop={() => board.current?.focus({ preventScroll: true })} />
+      <div
+        ref={board}
+        tabIndex={-1}
+        role="group"
+        aria-label={t('soundboard')}
+        className="soundboard"
+        data-testid="soundboard"
+      >
         {tiles.map((x) => (
           <button
             key={x.id}

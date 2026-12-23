@@ -93,13 +93,14 @@ test('Klangbrett und Ton je Teilgruppe', async ({ browser, baseURL }) => {
   await expect.poll(() => count(thunder)).toBe(0);
   await expect(running).toHaveCount(0);
 
-  // Kachel in Schleife: Klick an, Taste aus; nach dem Neuladen läuft sie bei Alex weiter.
+  // Kachel in Schleife für die Gruft: Klick an, Taste aus; nach dem Neuladen läuft sie bei Alex weiter.
   await gm.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
   await tile.click();
   await dialog.getByLabel(/In Schleife/).check();
   await dialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(dialog).toBeHidden();
   await gm.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await targets.getByRole('button', { name: 'Gruft (Alex)' }).click();
   await tile.click();
   await expect(tile).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => count(thunder)).toBe(1);
