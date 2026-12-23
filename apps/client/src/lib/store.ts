@@ -117,6 +117,7 @@ export type MapTool =
   | 'light'
   | 'area-place'
   | 'grid-align'
+  | 'map-scan'
   | 'prefab-frame'
   | 'prefab-place'
   | DrawTool

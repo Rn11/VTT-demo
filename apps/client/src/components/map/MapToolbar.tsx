@@ -10,6 +10,7 @@ import { RegionForm } from './RegionForm';
 import { DoorTools } from './DoorTools';
 import { WallTopTools } from './WallHeight';
 import { GridAlign } from './GridAlign';
+import { MapScan } from './MapScan';
 import { PropTools } from './PropTools';
 import { LightTools } from './LightTools';
 import { TravelTools } from './TravelTools';
@@ -234,8 +235,8 @@ export function MapToolbar({
             <RailButton
               icon="wall"
               label={t('wallDraw')}
-              active={tool === 'wall'}
-              onClick={() => pick('wall')}
+              active={tool === 'wall' || tool === 'map-scan'}
+              onClick={() => pick(tool === 'map-scan' ? 'map-scan' : 'wall')}
             />
             <RailButton
               icon="door"
@@ -322,6 +323,11 @@ export function MapToolbar({
           <GridAlign scene={scene} />
         </Flyout>
       )}
+      {isGm && tool === 'map-scan' && (
+        <Flyout label={t('mapScan')}>
+          <MapScan scene={scene} />
+        </Flyout>
+      )}
       {isGm && group === 'region' && <RegionTools scene={scene} tool={tool} toggle={toggle} />}
       {isGm && group === 'travel' && (
         <Flyout label={t('travel')}>
@@ -381,6 +387,7 @@ function HistoryButtons() {
 }
 
 function WallTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
+  const setTool = useGame((s) => s.setMapTool);
   const clear = () => {
     if (confirmDelete(t('wallClearTarget')))
       send({ type: 'walls.update', sceneId: scene.id, clear: true });
@@ -393,6 +400,11 @@ function WallTools({ scene, tool }: { scene: Scene; tool: MapTool }) {
         <>
           <p className="flyout-note">{t('wallsTitle')}</p>
           <WallTopTools scene={scene} />
+          {scene.mapAssetId && (
+            <button type="button" className="secondary" onClick={() => setTool('map-scan')}>
+              <Icon name="search" /> {t('mapScan')}
+            </button>
+          )}
         </>
       )}
       {tool === 'wall' && scene.walls.length > 0 && (
