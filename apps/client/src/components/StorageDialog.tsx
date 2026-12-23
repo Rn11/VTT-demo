@@ -191,7 +191,7 @@ export function StorageDialog({
               {t('storageUnusedTotal', { n: unused.length, size: bytes(unused) })}
             </p>
             {bar}
-            <div className="row">
+            <div className="row storage-tools">
               <label className="check grow">
                 <input
                   type="checkbox"

@@ -124,6 +124,18 @@ describe('Gemeinsam über die Treppe', () => {
     expect(og).not.toBe(eg);
   });
 
+  it('schmale Treppe: wer keinen Platz mehr hat, steht daneben, nicht aufeinander', async () => {
+    const s = await setup();
+    const down = await s.region(s.eg, {}, rect(560, 560, 630, 630));
+    const way = { effect: 'teleport', targetId: down.id, group: true } as const;
+    await s.region(s.og, way, rect(300, 50, 440, 300));
+    const seen = await s.run(s.a, { type: 'token.move', id: s.ada.id, x: 350, y: 105 });
+    const [first, second] = [s.ada, s.bo].map((t) => lastOf(seen, t.id)!);
+    expect(first).toMatchObject({ sceneId: s.eg, x: 595, y: 595 });
+    expect(second!.sceneId).toBe(s.eg);
+    expect(Math.hypot(second!.x - 595, second!.y - 595)).toBe(70);
+  });
+
   it('ohne den Schalter geht nur die Figur selbst', async () => {
     const { a, eg, ada, bo, run } = await stairs(false);
     const seen = await run(a, { type: 'token.move', id: ada.id, x: 350, y: 105 });

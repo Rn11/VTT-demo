@@ -136,6 +136,16 @@ describe('Zufallsverlies', () => {
         }
   });
 
+  it('Bewohner wiederholen sich nicht, solange es andere gibt', () => {
+    for (const size of [3, 4])
+      for (const seed of SEEDS) {
+        const ids = dungeon({ seed, size }).spots.flatMap((s) =>
+          s.kind === 'encounter' && !s.boss ? s.groups.map((g) => g.entryId) : [],
+        );
+        expect(new Set(ids).size, `Samen ${seed}`).toBe(ids.length);
+      }
+  });
+
   it('legt immer mindestens eine Falle, nie auf anderen Inhalt', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const { spots } = dungeon({ seed, extent: 'small', rooms: 3 + (seed % 3) });

@@ -2,6 +2,7 @@ import {
   DiceError,
   REGIONS_MAX,
   parseDice,
+  allowedLanding,
   arrivalSpot,
   enteredRegions,
   inRegion,
@@ -261,7 +262,8 @@ export function arrivalAt(
   t: Token,
 ): Point {
   const { others, reachable } = obstaclesOn(ctx, target.scene, t);
-  return arrivalSpot(target.region, target.scene.gridSize, t.size, others, reachable);
+  const beside = allowedLanding(target.scene, () => true);
+  return arrivalSpot(target.region, target.scene.gridSize, t.size, others, reachable, beside);
 }
 
 /**
