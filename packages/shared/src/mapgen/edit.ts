@@ -3,11 +3,13 @@ import {
   isSolid,
   tileAt,
   withTiles,
+  type LayoutDoor,
   type MapLayout,
   type Prop,
   type PropKind,
   type TileKind,
 } from './layout';
+import type { LayoutItem } from './items';
 
 /* Werkzeuge des Map-Builders; alle liefern einen neuen Bauplan (unveränderlich). */
 
@@ -84,20 +86,44 @@ export function floodFill(l: MapLayout, x: number, y: number, k: TileKind): MapL
   return cleanup(withTiles(l, ch));
 }
 
-/** Tür auf Feld setzen oder entfernen. Auf festen Feldern: Feld wird zuerst Boden. */
+export const DOOR_STYLES = ['plain', 'locked', 'secret'] as const;
+export type DoorStyle = (typeof DOOR_STYLES)[number];
+type DoorLook = Omit<LayoutDoor, 'x' | 'y' | 'd'>;
+
+/** SG für von Hand gesetzte Türen; an der fertigen Szene lassen sie sich ändern. */
+const DOOR_LOOKS: Record<DoorStyle, DoorLook> = {
+  plain: {},
+  locked: { locked: true, pickDc: 13, forceDc: 15 },
+  secret: { secret: true, findDc: 13 },
+};
+export const doorStyle = (d: DoorLook): DoorStyle =>
+  d.secret ? 'secret' : d.locked ? 'locked' : 'plain';
+
+/**
+ * Tür auf Feld setzen; dieselbe Art noch einmal entfernt sie, eine andere ersetzt sie. Auf festen
+ * Feldern: Feld wird zuerst Boden.
+ */
 export function toggleDoor(
   l: MapLayout,
   x: number,
   y: number,
   floor: TileKind = 'stone',
+  style: DoorStyle = 'plain',
 ): MapLayout {
   if (tileAt(l, x, y) === null) return l;
-  if (l.doors.some((d) => d.x === x && d.y === y))
-    return { ...l, doors: l.doors.filter((d) => d.x !== x || d.y !== y) };
+  const known = l.doors.find((d) => d.x === x && d.y === y);
+  if (known) {
+    if (doorStyle(known) === style) return { ...l, doors: l.doors.filter((d) => d !== known) };
+    const next = { x, y, d: known.d, ...DOOR_LOOKS[style] };
+    return { ...l, doors: l.doors.map((d) => (d === known ? next : d)) };
+  }
   const base = isSolid(tileAt(l, x, y))
     ? withTiles(l, [[x, y, isSolid(floor) ? 'stone' : floor]])
     : l;
-  return { ...base, doors: [...base.doors, { x, y, d: doorDirection(base, x, y) }] };
+  return {
+    ...base,
+    doors: [...base.doors, { x, y, d: doorDirection(base, x, y), ...DOOR_LOOKS[style] }],
+  };
 }
 
 /** Nächstes Objekt in Reichweite (Felder) oder -1. */
@@ -123,8 +149,22 @@ export function removeProp(l: MapLayout, index: number): MapLayout {
   return index < 0 ? l : { ...l, props: l.props.filter((_, i) => i !== index) };
 }
 
-/** Türen auf festen Feldern fallen weg (z. B. übermalt). */
+/** Inhalt auf diesem Feld (der zuletzt gesetzte) oder -1. */
+export const itemAt = (l: MapLayout, x: number, y: number): number =>
+  (l.items ?? []).findLastIndex((i) => i.x === x && i.y === y);
+
+/** Inhalt ändern oder verschieben; `null` entfernt ihn. */
+export function withItem(l: MapLayout, index: number, item: LayoutItem | null): MapLayout {
+  const items = l.items ?? [];
+  if (!items[index]) return l;
+  return { ...l, items: items.flatMap((it, i) => (i !== index ? [it] : item ? [item] : [])) };
+}
+
+/** Türen und Inhalt auf festen Feldern fallen weg (z. B. übermalt). */
 function cleanup(l: MapLayout): MapLayout {
-  const doors = l.doors.filter((d) => !isSolid(tileAt(l, d.x, d.y)));
-  return doors.length === l.doors.length ? l : { ...l, doors };
+  const open = (at: { x: number; y: number }) => !isSolid(tileAt(l, at.x, at.y));
+  const doors = l.doors.filter(open);
+  const items = l.items?.filter(open);
+  if (doors.length === l.doors.length && items?.length === l.items?.length) return l;
+  return { ...l, doors, ...(items ? { items } : {}) };
 }

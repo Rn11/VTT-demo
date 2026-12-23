@@ -46,7 +46,7 @@ function saveRegions(ctx: RegionCtx, s: Scene, regions: Region[]): void {
 }
 
 /** Fallenschaden schon beim Speichern prüfen (nicht erst beim Auslösen). */
-function checkDice(expr: string): void {
+export function checkDice(expr: string): void {
   try {
     parseDice(expr);
   } catch (err) {

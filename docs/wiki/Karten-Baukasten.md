@@ -6,6 +6,7 @@ Karten selbst bauen oder eine der Beispielkarten nehmen – ohne Grafikprogramm,
 ## Start
 
 - **Leere Karte:** Breite/Höhe (4–60 Felder) und Grund (Fels, Gras, Stein, Sand, Wasser).
+- **[Zufallsverlies mit Inhalt](#zufallsverlies-mit-inhalt):** Räume, Türen, Fallen, Truhen und Begegnungen.
 - **Vorlagen:** Gewölbe, Höhle, Taverne, Waldlichtung, Dorf, Krypta, Lager, Küste, Turm.
   Mit 🎲 entsteht eine neue zufällige Variante (Gewölbe, Höhle, Wald, Dorf, Lager, Küste).
 - **„… weiter bearbeiten“:** erscheint, wenn die gerade gewählte Szene im Baukasten entstanden ist.
@@ -18,8 +19,9 @@ Karten selbst bauen oder eine der Beispielkarten nehmen – ohne Grafikprogramm,
 | Fläche   | R     | Rechteck mit Boden füllen.                                                                       |
 | Raum     | M     | Rechteck mit Mauern; angrenzende Räume verbinden sich.                                           |
 | Füllen   | F     | Zusammenhängende Fläche umfärben.                                                                |
-| Tür      | D     | Klick in eine Maueröffnung setzt/entfernt eine Tür.                                              |
+| Tür      | D     | Klick in eine Maueröffnung setzt/entfernt eine Tür; wahlweise verschlossen oder geheim.          |
 | Objekt   | O     | Tische, Fässer, Bäume, Fackeln … setzen (halbe Felder), Klick aufs Objekt entfernt, **Q** dreht. |
+| Inhalt   | I     | Fallen, Beute und Begegnungen auswählen, ändern, verschieben, löschen.                           |
 | Radierer | E     | Macht Fels und entfernt Objekte.                                                                 |
 
 Strg+Z / Strg+Y: rückgängig / wiederholen.
@@ -28,6 +30,24 @@ Strg+Z / Strg+Y: rückgängig / wiederholen.
 Statue, Brunnen, Treppe, Altar, Knochen, Teppich, Springbrunnen, Brücke, Boot, Zelt, Baumstamm, Baumstumpf, Pilze,
 Schilf, Geröll, Sarg, Thron, Kessel, Spinnennetz, Kristalle. Brücke, Boot und Schilf dürfen aufs Wasser.
 Spinnennetz mit **Q** in die passende Ecke drehen.
+
+## Zufallsverlies mit Inhalt
+
+Größe (klein, mittel, groß), Zahl der Räume, Stufe und Größe der Gruppe wählen, dann **🎲 Verlies würfeln**. Stufe, Größe
+und System stehen schon auf der Gruppe am Tisch. Was du nicht brauchst, hakst du ab.
+
+- **Eingang** (Treppe) liegt links, der **Endgegner** im entferntesten Raum: eine schwere Begegnung, oft hinter
+  verschlossener Tür. Alle anderen Begegnungen sind leicht bis mittel. Die Monster kommen aus dem Kompendium des Systems
+  (auch eigene); für Mörk Borg gibt es nur eigene.
+- **Geheimtüren** verstecken Sackgassen mit Schatz, nie den Weg zum Endgegner. Im Kartenbild sieht die Stelle aus wie Fels.
+- **Fallen** liegen in den Gängen; SG und Schaden wachsen mit der Stufe.
+- **Truhen** sind schon gefüllt (aus den fertigen Beutetabellen).
+- **Überarbeiten:** Werkzeug **Inhalt** (I) zeigt alles als Liste und auf der Karte. Antippen wählt aus, Ziehen verschiebt,
+  links änderst du Name, SG, Schaden, Münzen, Gegenstände und Anzahl. **🎲 Neu würfeln** baut mit denselben Vorgaben ein
+  anderes Verlies (Strg+Z holt das alte zurück).
+- **Nach dem Speichern** ist die neue Szene stockfinster, Fallen sind unsichtbare Regionen, Truhen verborgene Beute und
+  Begegnungen stehen unten im Reiter **Kampf**. Spieler sehen nichts davon. Der Inhalt gehört ab dann der Szene: Er steht
+  nicht mehr im Baukasten, und „Szene aktualisieren“ verdoppelt oder löscht ihn nicht.
 
 ## Natürliche Übergänge
 

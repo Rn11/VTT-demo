@@ -1,25 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  DOOR_STYLES,
   PROP_KINDS,
   TILE_LIST,
   addProp,
   fillRect,
   floodFill,
+  isSolid,
+  itemAt,
   paint,
   propAt,
   removeProp,
   room,
+  tileAt,
   toggleDoor,
+  withItem,
+  type DoorStyle,
+  type LayoutItem,
   type MapLayout,
   type PropKind,
   type TileKind,
 } from '@vtt/shared/mapgen';
 import { api } from '../../lib/api';
 import { useGame } from '../../lib/store';
+import { buildDungeonLayout, type DungeonForm } from '../../lib/dungeon';
 import { t } from '../../i18n';
 import { BuilderCanvas, type CellEvent } from './BuilderCanvas';
 import { BuilderStart } from './BuilderStart';
-import { PROP_LABEL, TILE_COLOR, TILE_LABEL, TOOLS, type BuilderTool } from './palette';
+import { ContentTool } from './ContentTool';
+import { newSeed } from './seed';
+import { DOOR_LABEL, PROP_LABEL, TILE_COLOR, TILE_LABEL, TOOLS, type BuilderTool } from './palette';
 import './builder.css';
 
 /** Schritte, die Rückgängig zurückgehen kann. */
@@ -32,7 +42,20 @@ interface Editing {
   name: string;
   /** Bearbeitete Szene (Aktualisieren möglich) oder null (nur neu anlegen). */
   sceneId: string | null;
+  /** Gewürfeltes Verlies: lässt sich mit denselben Vorgaben neu würfeln. */
+  dungeon?: DungeonForm;
 }
+
+/** Beutezeilen ohne Namen fallen beim Speichern weg (der Server lehnt sie ab). */
+const withoutBlankLoot = (l: MapLayout): MapLayout =>
+  l.items
+    ? {
+        ...l,
+        items: l.items.map((it) =>
+          it.kind === 'loot' ? { ...it, items: it.items.filter((r) => r.name.trim()) } : it,
+        ),
+      }
+    : l;
 
 /** Der Baukasten: Karte aus Kacheln malen, Räume/Türen/Objekte setzen, als Szene speichern. */
 export function MapBuilder({ onClose }: { onClose: () => void }) {
@@ -47,6 +70,9 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
   const [tile, setTile] = useState<TileKind>('stone');
   const [prop, setProp] = useState<PropKind>('table');
   const [rot, setRot] = useState(0);
+  const [doorLook, setDoorLook] = useState<DoorStyle>('plain');
+  /** Ausgewählter Inhalt (Index in `layout.items`) oder -1. */
+  const [item, setItem] = useState(-1);
   const [brush, setBrush] = useState(1);
   const [zoom, setZoom] = useState<number>(0.5);
   const [sel, setSel] = useState<Rect | null>(null);
@@ -74,12 +100,14 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
   };
   const undo = () => {
     if (!layout || !past.length) return;
+    setItem(-1);
     setFuture((f) => [layout, ...f]);
     setLayout(past[past.length - 1]!);
     setPast((p) => p.slice(0, -1));
   };
   const redo = () => {
     if (!layout || !future.length) return;
+    setItem(-1);
     setPast((p) => [...p, layout]);
     setLayout(future[0]!);
     setFuture((f) => f.slice(1));
@@ -99,7 +127,10 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
       } else if (!mod && e.key === 'q') setRot((r) => (r + 1) % 4);
       else if (!mod) {
         const tl = TOOLS.find((x) => x.key === e.key);
-        if (tl) setTool(tl.id);
+        if (tl) {
+          setTool(tl.id);
+          setItem(-1);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -126,6 +157,20 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
       }
       return;
     }
+    if (tool === 'content') {
+      const held = layout.items?.[item];
+      if (ev === 'down') {
+        strokeStart.current = layout;
+        setItem(itemAt(layout, x, y));
+      } else if (ev === 'move' && strokeStart.current && held) {
+        const free = !isSolid(tileAt(layout, x, y)) && itemAt(layout, x, y) < 0;
+        if (free) setLayout(withItem(layout, item, { ...held, x, y }));
+      } else if (ev === 'up') {
+        if (strokeStart.current) commit(layout, strokeStart.current);
+        strokeStart.current = null;
+      }
+      return;
+    }
     if (tool === 'paint' || tool === 'erase') {
       if (ev === 'down') strokeStart.current = layout;
       if (ev === 'up') {
@@ -142,7 +187,7 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
     if (ev !== 'down') return;
     let next = layout;
     if (tool === 'fill') next = floodFill(layout, x, y, erase ? 'rock' : tile);
-    else if (tool === 'door') next = toggleDoor(layout, x, y, tile);
+    else if (tool === 'door') next = toggleDoor(layout, x, y, tile, doorLook);
     else if (tool === 'prop') {
       const hit = propAt(layout, fx, fy, 0.45);
       const snap = (v: number) => Math.round(v * 2) / 2;
@@ -159,7 +204,29 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
     setLayout(l);
     setPast([]);
     setFuture([]);
+    setItem(-1);
     setEditing({ name, sceneId: editCurrent && viewScene ? viewScene.id : null });
+  };
+
+  const pickDungeon = (l: MapLayout, dungeon: DungeonForm) => {
+    pick(l, t('dungeonName'), false);
+    setEditing({ name: t('dungeonName'), sceneId: null, dungeon });
+    setTool('content');
+  };
+  const reroll = (form: DungeonForm) => {
+    if (!layout) return;
+    const custom = Object.values(useGame.getState().compendium);
+    const next = buildDungeonLayout(form, newSeed(), custom);
+    setItem(-1);
+    setLayout(next);
+    commit(next, layout);
+  };
+  const changeItem = (index: number, next: LayoutItem | null) => {
+    if (!layout) return;
+    const changed = withItem(layout, index, next);
+    if (!next) setItem(-1);
+    setLayout(changed);
+    commit(changed, layout);
   };
 
   const save = async (asNew: boolean) => {
@@ -169,7 +236,7 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
     try {
       const r = await api.post<{ sceneId: string }>(`/api/adventures/${advId}/maps`, {
         name: editing.name.trim() || t('builderNewMap'),
-        layout,
+        layout: withoutBlankLoot(layout),
         ...(asNew || !editing.sceneId ? {} : { sceneId: editing.sceneId }),
       });
       useGame.getState().setViewScene(r.sceneId);
@@ -211,6 +278,15 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
             >
               ↷
             </button>
+            {editing.dungeon && (
+              <button
+                type="button"
+                className="secondary small"
+                onClick={() => reroll(editing.dungeon!)}
+              >
+                🎲 {t('dungeonReroll')}
+              </button>
+            )}
             <label className="builder-zoom">
               🔍
               <select
@@ -248,7 +324,7 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
       </header>
       {error && <p className="error builder-error">{error}</p>}
       {!layout || !editing ? (
-        <BuilderStart current={current} onPick={pick} />
+        <BuilderStart current={current} onPick={pick} onDungeon={pickDungeon} />
       ) : (
         <div className="builder-body">
           <aside className="builder-tools">
@@ -260,7 +336,10 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
                   className={tool === tl.id ? 'active' : ''}
                   aria-pressed={tool === tl.id}
                   title={`${t(tl.label)} (${tl.key.toUpperCase()})`}
-                  onClick={() => setTool(tl.id)}
+                  onClick={() => {
+                    setTool(tl.id);
+                    setItem(-1);
+                  }}
                 >
                   <span aria-hidden="true">{tl.icon}</span> {t(tl.label)}
                 </button>
@@ -280,7 +359,30 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
                 {brush}
               </label>
             )}
-            {tool !== 'prop' && tool !== 'erase' && (
+            {tool === 'content' && (
+              <ContentTool
+                items={layout.items ?? []}
+                selected={item}
+                onSelect={setItem}
+                onChange={changeItem}
+              />
+            )}
+            {tool === 'door' && (
+              <div className="builder-swatches" role="group" aria-label={t('builderDoorKind')}>
+                {DOOR_STYLES.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={doorLook === k ? 'active' : ''}
+                    aria-pressed={doorLook === k}
+                    onClick={() => setDoorLook(k)}
+                  >
+                    {t(DOOR_LABEL[k])}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tool !== 'prop' && tool !== 'erase' && tool !== 'content' && (
               <>
                 <h3>{t('builderGround')}</h3>
                 <div className="builder-swatches">
@@ -337,7 +439,13 @@ export function MapBuilder({ onClose }: { onClose: () => void }) {
             </p>
           </aside>
           <div className="builder-stage">
-            <BuilderCanvas layout={layout} zoom={zoom} selection={sel} onCell={onCell} />
+            <BuilderCanvas
+              layout={layout}
+              zoom={zoom}
+              selection={sel}
+              item={item}
+              onCell={onCell}
+            />
           </div>
         </div>
       )}

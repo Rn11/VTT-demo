@@ -1,6 +1,7 @@
 import {
   LAYOUT_CELL,
   TILE_LIST,
+  disguiseSecrets,
   isSolid,
   seededRandom,
   tileAt,
@@ -222,7 +223,8 @@ function doorFrames(l: MapLayout): string {
 }
 
 /** Ganzes Kartenbild als SVG-Text (Größe w·70 × h·70 Pixel). */
-export function renderLayoutSvg(l: MapLayout): string {
+export function renderLayoutSvg(layout: MapLayout): string {
+  const l = disguiseSecrets(layout);
   const rnd = seededRandom(l.seed);
   const W = l.w * S;
   const H = l.h * S;

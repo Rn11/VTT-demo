@@ -1,5 +1,11 @@
 import sharp from 'sharp';
-import { LIGHT_PRESETS, SCENE_LIGHTS_MAX, type Door, type SceneLight } from '@vtt/shared';
+import {
+  LIGHT_PRESETS,
+  SCENE_LIGHTS_MAX,
+  normalizeDoor,
+  type Door,
+  type SceneLight,
+} from '@vtt/shared';
 import {
   LAYOUT_CELL,
   layoutDoorSegments,
@@ -10,9 +16,10 @@ import {
   type MapLayout,
 } from '@vtt/shared/mapgen';
 import type { Db } from './db';
-import { newId } from './db';
+import { newId, tx } from './db';
 import { storeAsset } from './assets';
 import { getOne, toScene, type AssetRow } from './repo';
+import { insertItems, prepareItems } from './mapItems';
 
 /*
  * Map-Builder: Bauplan → Kartenbild (sharp), Wände, Türen und Lichter → neue oder bestehende Szene.
@@ -23,7 +30,13 @@ export interface BuiltScene {
   sceneId: string;
   asset: AssetRow;
   created: boolean;
+  /** Neu angelegte Porträts der Monster und Begegnungen. */
+  portraits: AssetRow[];
+  encounterIds: string[];
 }
+
+/** Neue Szenen mit Inhalt starten stockfinster, sonst läge das ganze Verlies offen. */
+const CONTENT_DARKNESS = 1;
 
 /** SVG → PNG (für storeAsset, das daraus WebP + Vorschaubild macht). */
 export async function renderLayoutPng(layout: MapLayout): Promise<Buffer> {
@@ -33,14 +46,13 @@ export async function renderLayoutPng(layout: MapLayout): Promise<Buffer> {
 }
 
 function layoutDoors(layout: MapLayout): Door[] {
-  return layoutDoorSegments(layout).map(([x1, y1, x2, y2]) => ({
-    id: newId(),
-    x1,
-    y1,
-    x2,
-    y2,
-    open: false,
-  }));
+  return layoutDoorSegments(layout).map(([x1, y1, x2, y2], i) => {
+    const { secret, locked, pickDc, forceDc, findDc } = layout.doors[i]!;
+    return normalizeDoor({
+      ...{ id: newId(), x1, y1, x2, y2, open: false, locked, pickDc, forceDc, findDc },
+      ...(secret ? { kind: 'secret' } : {}),
+    });
+  });
 }
 
 /**
@@ -58,7 +70,8 @@ function mergeLights(layout: MapLayout, before: readonly SceneLight[]): SceneLig
 
 /**
  * Szene aus Bauplan anlegen (`sceneId` fehlt) oder deren Karte, Wände, Türen und gebaute Lichter
- * ersetzen. Nebel, Figuren, Lichtstufe und Wetter einer bestehenden Szene bleiben.
+ * ersetzen. Nebel, Figuren, Lichtstufe und Wetter einer bestehenden Szene bleiben. Fallen, Beute
+ * und Begegnungen aus dem Bauplan kommen dazu und gehören danach der Szene, nicht mehr dem Bauplan.
  */
 export async function buildScene(
   db: Db,
@@ -66,7 +79,9 @@ export async function buildScene(
   adventureId: string,
   input: { name: string; layout: MapLayout; sceneId?: string },
 ): Promise<BuiltScene> {
-  const layout = mapLayoutSchema.parse(input.layout);
+  const { items = [], ...layout } = mapLayoutSchema.parse(input.layout);
+  // Vor dem Zeichnen prüfen: Ein Fehler soll kein verwaistes Kartenbild hinterlassen.
+  const { portraits, content } = await prepareItems(db, dataDir, adventureId, items, input.sceneId);
   const asset = await storeAsset(db, dataDir, {
     adventureId,
     name: input.name,
@@ -86,48 +101,57 @@ export async function buildScene(
     doors: JSON.stringify(layoutDoors(layout)),
     layout: JSON.stringify(layout),
   };
-  if (input.sceneId) {
-    db.prepare(
-      `UPDATE scenes SET name = ?, map_asset_id = ?, map_width = ?, map_height = ?, grid_size = ?,
+  // Szene und Inhalt zusammen oder gar nicht.
+  return tx(db, () => {
+    const sceneId = input.sceneId ?? newId();
+    const done = (created: boolean): BuiltScene => ({
+      ...{ sceneId, asset, created, portraits },
+      encounterIds: insertItems(db, adventureId, sceneId, content),
+    });
+    if (input.sceneId) {
+      db.prepare(
+        `UPDATE scenes SET name = ?, map_asset_id = ?, map_width = ?, map_height = ?, grid_size = ?,
        grid_offset_x = 0, grid_offset_y = 0, grid_type = 'square', walls = ?, doors = ?, layout = ?,
        lights = ? WHERE id = ? AND adventure_id = ?`,
+      ).run(
+        input.name,
+        cols.map_asset_id,
+        cols.map_width,
+        cols.map_height,
+        cols.grid_size,
+        cols.walls,
+        cols.doors,
+        cols.layout,
+        cols.lights,
+        input.sceneId,
+        adventureId,
+      );
+      return done(false);
+    }
+    const max = db
+      .prepare('SELECT COALESCE(MAX(sort), -1) AS m FROM scenes WHERE adventure_id = ?')
+      .get(adventureId) as { m: number };
+    db.prepare(
+      `INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size,
+     grid_visible, sort, walls, doors, layout, lights, darkness)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
     ).run(
+      sceneId,
+      adventureId,
       input.name,
       cols.map_asset_id,
       cols.map_width,
       cols.map_height,
       cols.grid_size,
+      Number(max.m) + 1,
       cols.walls,
       cols.doors,
       cols.layout,
       cols.lights,
-      input.sceneId,
-      adventureId,
+      items.length > 0 ? CONTENT_DARKNESS : 0,
     );
-    return { sceneId: input.sceneId, asset, created: false };
-  }
-  const sceneId = newId();
-  const max = db
-    .prepare('SELECT COALESCE(MAX(sort), -1) AS m FROM scenes WHERE adventure_id = ?')
-    .get(adventureId) as { m: number };
-  db.prepare(
-    `INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size,
-     grid_visible, sort, walls, doors, layout, lights) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
-  ).run(
-    sceneId,
-    adventureId,
-    input.name,
-    cols.map_asset_id,
-    cols.map_width,
-    cols.map_height,
-    cols.grid_size,
-    Number(max.m) + 1,
-    cols.walls,
-    cols.doors,
-    cols.layout,
-    cols.lights,
-  );
-  return { sceneId, asset, created: true };
+    return done(true);
+  });
 }
 
 /** Gespeicherter Bauplan einer Szene (nur für die SL), oder null. */

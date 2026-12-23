@@ -5,7 +5,7 @@ import { Grid, type Legend, type Rect, fromTemplate } from './samples-kit';
 
 // ---------- Gewölbe ----------
 
-const inRect = (r: Rect, x: number, y: number) =>
+export const inRect = (r: Rect, x: number, y: number) =>
   x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 
 function placeRooms(g: Grid): Rect[] {
@@ -66,7 +66,16 @@ function wallSpots(g: Grid, r: Rect, corr: Set<number>): [number, number][] {
   return g.shuffle(out);
 }
 
-function decorateRoom(g: Grid, r: Rect, corr: Set<number>, i: number, n: number): void {
+export type RoomKind = 'shrine' | 'store' | 'treasure' | 'guard' | 'lair';
+
+/** Raum einrichten; ohne `use` entscheidet der Zufall, wozu er dient. */
+export function decorateRoom(
+  g: Grid,
+  r: Rect,
+  corr: Set<number>,
+  entrance: boolean,
+  use?: RoomKind,
+): void {
   if (r.w >= 6 && r.h >= 5) {
     g.prop('pillar', r.x + 1, r.y + 1);
     g.prop('pillar', r.x + r.w - 2, r.y + 1);
@@ -81,10 +90,10 @@ function decorateRoom(g: Grid, r: Rect, corr: Set<number>, i: number, n: number)
     }
   };
   put('torch', 2);
-  if (i === 0) put('stairs', 1);
+  if (entrance) put('stairs', 1);
   const cx = r.x + Math.floor(r.w / 2);
   const cy = r.y + Math.floor(r.h / 2);
-  const kind = i === n - 1 ? 'shrine' : g.pick(['store', 'treasure', 'guard', 'lair'] as const);
+  const kind = use ?? g.pick(['store', 'treasure', 'guard', 'lair'] as const);
   if (kind === 'shrine') {
     g.prop('altar', cx, r.y + 1 < cy ? r.y + 1 : cy);
     g.prop('statue', cx - 1, r.y);
@@ -128,7 +137,9 @@ export function buildDungeon(seed: number): MapLayout {
     );
     if (atRoom && g.chance(0.75)) g.door(x, y);
   }
-  rooms.forEach((r, i) => decorateRoom(g, r, corr, i, rooms.length));
+  rooms.forEach((r, i) =>
+    decorateRoom(g, r, corr, i === 0, i === rooms.length - 1 ? 'shrine' : undefined),
+  );
   // Gänge: etwas Schutt.
   g.scatter('bones', 3, (x, y) => corr.has(y * g.w + x) && !g.nearDoor(x, y));
   g.scatter('rubble', 2, (x, y) => corr.has(y * g.w + x) && !g.nearDoor(x, y));
