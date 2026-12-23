@@ -230,9 +230,12 @@ function fallenNpc(ctx: CombatCtx, c: Combatant): boolean {
   return !!tok && !tok.ownerPlayerId && tok.hp === 0;
 }
 
-function initiativeExpression(ctx: CombatCtx, c: Combatant): string {
+export function initiativeExpression(
+  ctx: { db: Db; advId: string },
+  c: Pick<Combatant, 'characterId'>,
+): string {
   if (!c.characterId) return DEFAULT_INITIATIVE;
-  const ch = getOne(ctx.db, 'characters', toCharacter, c.characterId, ctx.adv.id);
+  const ch = getOne(ctx.db, 'characters', toCharacter, c.characterId, ctx.advId);
   if (!ch) return DEFAULT_INITIATIVE;
   // Call of Cthulhu, Delta Green: Zugfolge nach Geschicklichkeit, ohne Wurf.
   const fixed = percentInitiative(ch);
@@ -374,7 +377,7 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
       : [first!];
     // Protokoll nennt ein sichtbares Mitglied, nie die Anzahl (verriete verdeckte).
     const shown = unit.find((c) => !secret(c)) ?? first!;
-    const roll = rollDice(initiativeExpression(ctx, first!), rng);
+    const roll = rollDice(initiativeExpression({ db: ctx.db, advId: ctx.adv.id }, first!), rng);
     for (const c of unit) next = patch(next, c.id, (x) => ({ ...x, initiative: roll.total }));
     ctx.post({
       kind: 'roll',

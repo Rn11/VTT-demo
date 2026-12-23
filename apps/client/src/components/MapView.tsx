@@ -119,6 +119,7 @@ import { dragGroup, groupCrossesWall, type GroupMember } from '../lib/tokenGroup
 import { PauseBanner } from './Pause';
 import { rememberMove, undoMove } from '../lib/undoMove';
 import { InitiativeBar } from './InitiativeBar';
+import { CrawlBar } from './CrawlBar';
 import { SelectedTokenChip } from './map/SelectedTokenChip';
 import { MonsterTurn } from './MonsterTurn';
 import { LegendaryBar } from './LegendaryBar';
@@ -2161,6 +2162,7 @@ export function MapView() {
       <div className="map-top">
         <PauseBanner />
         <InitiativeBar />
+        <CrawlBar />
         <MonsterTurn />
       </div>
       {scene && isGm && <FloorBar scene={scene} />}

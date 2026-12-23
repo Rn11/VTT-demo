@@ -2,6 +2,7 @@ import { checkField, combatTurnKey } from '@vtt/shared';
 import { sheetText, t } from '../i18n';
 import { canRollCheck } from './check';
 import { defending } from './percentAttack';
+import { ownCrawlTurn } from './crawl';
 import { incomingOffers, offerLabel } from './offers';
 import { isOwn } from './ownTurn';
 import { canRollSave } from './save';
@@ -21,6 +22,14 @@ export interface Alert {
 export const logEntryId = (messageId: string): string => `log-${messageId}`;
 
 function turnAlert(s: GameState): Alert[] {
+  if (ownCrawlTurn(s))
+    return [
+      {
+        key: `crawl:${s.crawl!.round}:${s.crawl!.currentId}`,
+        kind: 'turn',
+        text: t('combatYourTurn'),
+      },
+    ];
   const { combat } = s;
   const current = combat.active ? combat.combatants.find((c) => c.id === combat.currentId) : null;
   if (!current || !isOwn(s, current)) return [];
@@ -70,6 +79,7 @@ export const alertsTouched = (prev: GameState, next: GameState): boolean =>
   prev.me !== next.me ||
   prev.safetyCard !== next.safetyCard ||
   prev.combat !== next.combat ||
+  prev.crawl !== next.crawl ||
   prev.messages !== next.messages ||
   prev.offers !== next.offers ||
   prev.characters !== next.characters ||

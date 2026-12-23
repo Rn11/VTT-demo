@@ -1,0 +1,35 @@
+import { crawlRulesOf, type Crawl, type CrawlRules, type Token } from '@vtt/shared';
+import { actorId } from './rights';
+import { travelGroup } from './travel';
+import { shownSceneId, type GameState } from './store';
+
+/** Ist gerade die eigene Figur in der Erkundungsrunde dran (und kein Kampf)? */
+export function ownCrawlTurn(s: Pick<GameState, 'me' | 'tokens' | 'crawl' | 'combat'>): boolean {
+  const current = s.crawl?.currentId;
+  const me = actorId(s.me);
+  if (!current || !me || s.combat.active) return false;
+  return s.tokens[current]?.ownerPlayerId === me;
+}
+
+/** Einstellungen der Szene, die die SL gerade ansieht. */
+export function shownCrawlRules(s: GameState): { sceneId: string; rules: CrawlRules } | null {
+  const scene = s.scenes[shownSceneId(s) ?? ''];
+  return scene ? { sceneId: scene.id, rules: crawlRulesOf(scene) } : null;
+}
+
+/** Figuren für die Zugfolge: Auswahl auf der Karte, sonst alle sichtbaren Figuren der Spieler; ohne schon Eingetragene. */
+export function crawlCandidates(s: GameState): Token[] {
+  const id = shownSceneId(s);
+  if (!id) return [];
+  const known = new Set(s.crawl?.members.map((m) => m.tokenId));
+  return travelGroup(s, { id }).filter((t) => !known.has(t.id));
+}
+
+/** Zugfolge mit einer Figur um einen Platz verschoben (−1 = nach vorn). */
+export function movedOrder(crawl: Pick<Crawl, 'members'>, tokenId: string, by: -1 | 1): string[] {
+  const ids = crawl.members.map((m) => m.tokenId);
+  const from = ids.indexOf(tokenId);
+  const to = from + by;
+  if (from < 0 || to < 0 || to >= ids.length) return ids;
+  return ids.with(from, ids[to]!).with(to, tokenId);
+}
