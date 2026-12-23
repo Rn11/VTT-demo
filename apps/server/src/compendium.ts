@@ -9,6 +9,8 @@ import {
   percentSystem,
   localizeEntry,
   addEntryToItems,
+  addToItems,
+  spellScroll,
   SHEET_ITEMS_MAX,
   type ClientMessage,
   type CompendiumData,
@@ -124,7 +126,12 @@ function giveEntry(ctx: CompendiumCtx, msg: GiveMessage): void {
   const c = getOne(db, 'characters', toCharacter, charId, advId);
   if (!c || (!isGm && c.ownerPlayerId !== viewer.playerId))
     throw new ActionError('notFound', { what: 'character' });
-  const items = addEntryToItems(c.items, localizeEntry(found, msg.lang ?? 'de'));
+  const lang = msg.lang ?? 'de';
+  const scroll = msg.scroll ? spellScroll(found, lang) : null;
+  if (msg.scroll && !scroll) throw new ActionError('notAnItem');
+  const items = scroll
+    ? addToItems(c.items, scroll)
+    : addEntryToItems(c.items, localizeEntry(found, lang));
   if (items.length > SHEET_ITEMS_MAX) throw new ActionError('tooManyItems');
   const json = JSON.stringify(items);
   if (json.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');

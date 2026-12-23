@@ -18,7 +18,7 @@ import { rollPercentAttack } from '../lib/percentAttack';
 import { mbAttackHint, rollMbAttack } from '../lib/mbAttack';
 import { castSpellCheck } from '../lib/spellCheck';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
-import { slotLabel } from '../lib/uses';
+import { chargeText, slotLabel } from '../lib/uses';
 import { macroDragProps } from '../lib/macroDrag';
 import { t } from '../i18n';
 import { Icon } from './Icon';
@@ -96,7 +96,9 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
         const slot = slotChoice(q, values, picked[q.label]);
         const recharging = !!spent?.(q.label);
         const empty = recharging || q.usable === false || (slot !== null && slot.free.length === 0);
-        const emptyHint = t(recharging ? 'rechargeWait' : slot ? 'noSlotLeft' : 'useEmpty');
+        const emptyHint = t(
+          recharging ? 'rechargeWait' : slot && !q.casts ? 'noSlotLeft' : 'useEmpty',
+        );
         const use = q.use && { ...q.use, ...(slot?.level ? { slot: slot.level } : {}) };
         const label = slotLabel(q.label, slot?.level || undefined);
         // Höherer Zauberplatz: Zusatzwürfel je Grad über dem Zaubergrad.
@@ -108,14 +110,16 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
           <select
             className="slot-pick small"
             data-testid="slot-pick"
-            aria-label={`${t('spellSlots')}: ${q.label}`}
-            title={t('spellSlots')}
+            aria-label={`${t(q.casts ? 'spellLevel' : 'spellSlots')}: ${q.label}`}
+            title={t(q.casts ? 'spellLevel' : 'spellSlots')}
             value={slot.level}
             onChange={(e) => setPicked({ ...picked, [q.label]: Number(e.target.value) })}
           >
             {slot.free.map((f) => (
               <option key={f.level} value={f.level}>
-                {t('slotOption', { level: f.level, left: f.left })}
+                {f.cost === undefined
+                  ? t('slotOption', { level: f.level, left: f.left })
+                  : t('chargeOption', { level: f.level, charges: chargeText(f.cost) })}
               </option>
             ))}
           </select>
@@ -279,11 +283,22 @@ const NONE: string[] = [];
 const rollCost = (q: QuickRoll, attack: QuickAttack): ActionCost | undefined =>
   q.cost ?? (attack ? 'attack' : undefined);
 
+/** Wählbarer Grad: freie Zauberplätze oder (Gegenstand) Kosten in Ladungen. */
+interface SlotOption {
+  level: number;
+  left: number;
+  cost?: number;
+}
+
 /** Zauberplatz eines Zaubers: freie Grade ab Mindestgrad und gewählter (sonst niedrigster). */
 export function slotChoice(q: QuickRoll, values: Character['values'] | undefined, wanted?: number) {
   const min = q.use?.slot;
   if (!min) return null;
-  const free = values ? freeSlots(values, min) : [];
+  const free: SlotOption[] = q.casts
+    ? q.casts.map((x) => ({ ...x, left: 1 }))
+    : values
+      ? freeSlots(values, min)
+      : [];
   const level = free.find((f) => f.level === wanted)?.level ?? free[0]?.level ?? 0;
   return { free, level };
 }

@@ -540,6 +540,17 @@ export const clientMessage = z.discriminatedUnion('type', [
     /** Metamagie, bezahlt mit Zauberpunkten. */
     meta: metaSchema.optional(),
   }),
+  /** Zauber eines Gegenstands ohne Wurf und eigene Regel: ansagen, bezahlen, konzentrieren. */
+  z.object({
+    type: z.literal('spell.use'),
+    label: z.string().trim().min(1).max(120),
+    as: id,
+    hidden: z.boolean().optional(),
+    use: itemUseSchema,
+    concentration: z.boolean().optional(),
+    /** Aktionsökonomie; fehlt = Aktion. */
+    cost: actionCostSchema.optional(),
+  }),
   /** Licht-Zauber (Licht, Tageslicht …): eine Figur leuchtet, bis die Dauer abläuft. */
   z.object({
     type: z.literal('spell.light'),
@@ -829,6 +840,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'spell.cast',
   'spell.buff',
   'spell.light',
+  'spell.use',
   'spell.check',
   'area.cast',
   'area.remove',

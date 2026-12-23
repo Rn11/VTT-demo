@@ -24,6 +24,7 @@ import {
   parseDice,
   placedAreas,
   reachesToken,
+  findItemSpell,
   spellBaseName,
   spellDc,
   type AreaEffect,
@@ -170,9 +171,19 @@ function casterToken(ctx: DbCtx, as: string, sceneId: string): Token {
  */
 function sheetEffect(sheet: Character | null | undefined, msg: AreaCast): AreaEffect | null {
   const name = spellBaseName(msg.label);
-  const known = sheet?.items.some((i) => i.kind === 'ability' && spellBaseName(i.name) === name);
+  const { use } = msg;
+  // Zauber eines Stabs oder einer Schriftrolle: bezahlt wird er gleich danach am selben Gegenstand.
+  const carried =
+    use?.spell !== undefined && spellBaseName(use.spell) === name
+      ? sheet?.items.flatMap((i) =>
+          i.name === use.item ? (findItemSpell(i, use.spell!) ?? []) : [],
+        )[0]
+      : undefined;
+  const known =
+    !!carried || sheet?.items.some((i) => i.kind === 'ability' && spellBaseName(i.name) === name);
   if (!sheet || !known) throw new ActionError('forbidden');
-  return msg.effect && { ...msg.effect, dc: Math.min(40, Math.max(1, spellDc(sheet))) };
+  const dc = carried?.dc ?? spellDc(sheet);
+  return msg.effect && { ...msg.effect, dc: Math.min(40, Math.max(1, dc)) };
 }
 
 /**

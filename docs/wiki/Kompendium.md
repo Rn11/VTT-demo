@@ -50,6 +50,8 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 - Wurf (z. B. Heiltrank 2W4+2), Ladungen (z. B. Zauberstab 7) und Rettungswurf mit eigenem SG (Zauberstab der Feuerbälle: GE, SG 15) werden übernommen.
 - Zauber mit höherem Grad bzw. Zaubertricks zeigen die Skalierung neben dem Wurf („+1W6 je höherem Grad“, „+1W10 ab Stufe 5, 11, 17“); sie wird mit übernommen, siehe [Charakterbögen](Charakterboegen.md#verbrauch-und-rast).
 - **Waffen** (D&D 5e, Shadowdark) bringen ihre Art mit (Nahkampf, Fernkampf, Finesse): Der Bogen rechnet Angriff und Schaden aus Attribut und Übungsbonus, siehe [Charakterbögen](Charakterboegen.md#waffen-dd-5e-shadowdark). Eigene Einträge zählen als Waffe, wenn die Kurzinfo „Waffe“, „Fernkampf“ oder „Finesse“ enthält.
+- **📜 Als Schriftrolle** (Zauber aus D&D 5e und Shadowdark): legt den Zauber als „Schriftrolle: …“ ins Inventar, in D&D 5e mit festem SG und Zauberangriff nach Grad, siehe [Charakterbögen](Charakterboegen.md#magische-gegenstände-dd-5e). Nochmal legen erhöht die Anzahl.
+- **Stäbe** nennen ihre Zauber samt Ladungen und bringen sie mit in den Bogen.
 - Spieler wählen unter ihren eigenen Bögen, die SL unter allen.
 
 ### Per Ziehen verteilen
@@ -66,6 +68,7 @@ Für alle sichtbar. **In Bogen legen** legt den Eintrag in einen Bogen:
 
 - **+ Neuer Eintrag**: Art, System, Name, englischer Name, Kurzinfo, Beschreibung; bei Gegenständen/Zaubern Wurf und
   Ladungen, bei Zaubern Grad und **+/Grad** (Zusatzwürfel). Das System ist vorgewählt (Filter, sonst System des Abenteuers).
+- **Zauber bearbeiten** (Gegenstände, D&D 5e): Zauber aus dem Kompendium mit eigenen Kosten in Ladungen, z. B. für einen selbst erfundenen Stab.
 - **Vorschau** rechts (schmal: darunter) zeigt den Eintrag live wie im Kompendium, samt Würfelknöpfen.
 - **Kurzinfo** leer lassen = Vorschlag aus den Werten (z. B. „Untoter · HG 1“, „Stufe 2 · RK 13“, „TP 12“).
 - **Eigenes Bild:** beliebiges Bild aus dem Abenteuer als Porträt; sonst eines der eingebauten Porträts

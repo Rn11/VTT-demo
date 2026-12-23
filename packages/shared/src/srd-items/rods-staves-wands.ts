@@ -22,6 +22,12 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     rarity: 'veryRare',
     attune: true,
     uses: 1,
+    spells: [
+      ['detect-evil-and-good', 0],
+      ['detect-magic', 0],
+      ['detect-poison-and-disease', 0],
+      ['see-invisibility', 0],
+    ],
     text: [
       'Vorteil auf Wahrnehmung und Initiative. Beliebig oft Gutes und Böses entdecken, Magie entdecken, Gift und Krankheit entdecken, Unsichtbares sehen. 1×/Tag in den Boden gesteckt (10 Minuten): helles Licht 18 m, Verbündete darin je 1 höher auf RK und Rettungswürfe.',
       'Advantage on Perception and initiative. At will detect evil and good, detect magic, detect poison and disease, see invisibility. 1/day planted in the ground (10 minutes): bright light 60 ft, allies in it have 1 more on AC and saving throws.',
@@ -73,6 +79,11 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     rarity: 'rare',
     attune: ['Zauberwirker', 'by a bard, cleric, druid, sorcerer, warlock, or wizard'],
     uses: 10,
+    spells: [
+      ['charm-person', 1],
+      ['command', 1],
+      ['comprehend-languages', 1],
+    ],
     text: [
       '1 Ladung, dein Zauber-SG: Befehl, Person bezaubern (WE-Rettungswurf oder bezaubert) oder Sprachen verstehen. 1×/Tag misslungenen Rettungswurf gegen Verzauberung bestehen. Erhält täglich 1W8+2 Ladungen zurück.',
       '1 charge, your spell save DC: command, charm person (Wis save or charmed) or comprehend languages. 1/day turn a failed saving throw against enchantment into a success. Regains 1d8+2 charges daily.',
@@ -88,8 +99,12 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
       'Druide, Hexenmeister, Magier oder Zauberer',
       'by a druid, sorcerer, warlock, or wizard',
     ],
-    roll: '8d6',
     uses: 10,
+    spells: [
+      ['burning-hands', 1],
+      ['fireball', 3],
+      ['wall-of-fire', 4],
+    ],
     text: [
       'Resistenz gegen Feuer. Feuerball kostet 3 Ladungen (dein Zauber-SG): GE-Rettungswurf oder 8W6 Feuer (halb bei Erfolg). Brennende Hände 1, Feuerwand 4 Ladungen. Erhält täglich 1W6+4 Ladungen zurück.',
       'Resistance to fire. Fireball costs 3 charges (your spell save DC): Dex save or 8d6 fire (half on success). Burning hands 1, wall of fire 4 charges. Regains 1d6+4 charges daily.',
@@ -105,8 +120,13 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
       'Druide, Hexenmeister, Magier oder Zauberer',
       'by a druid, sorcerer, warlock, or wizard',
     ],
-    roll: '8d8',
     uses: 10,
+    spells: [
+      ['fog-cloud', 1],
+      ['ice-storm', 4],
+      ['wall-of-ice', 4],
+      ['cone-of-cold', 5],
+    ],
     text: [
       'Resistenz gegen Kälte. Kältekegel kostet 5 Ladungen (dein Zauber-SG): KO-Rettungswurf oder 8W8 Kälte (halb bei Erfolg). Nebelwolke 1, Eissturm 4, Eiswand 4 Ladungen. Erhält täglich 1W6+4 Ladungen zurück.',
       'Resistance to cold. Cone of cold costs 5 charges (your spell save DC): Con save or 8d8 cold (half on success). Fog cloud 1, ice storm 4, wall of ice 4 charges. Regains 1d6+4 charges daily.',
@@ -119,8 +139,12 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     type: 'staff',
     rarity: 'rare',
     attune: ['Barde, Druide oder Kleriker', 'by a bard, cleric, or druid'],
-    roll: '1d8',
     uses: 10,
+    spells: [
+      ['cure-wounds', 1, 1, 4],
+      ['lesser-restoration', 2],
+      ['mass-cure-wounds', 5],
+    ],
     text: [
       'Wunden heilen: 1 Ladung je Grad (bis 4), 1W8 + Zaubermodifikator TP je Grad 1W8 mehr. Schwache Genesung 2, Massen-Wunden heilen 5 Ladungen. Erhält täglich 1W6+4 Ladungen zurück.',
       'Cure wounds: 1 charge per level (up to 4th), 1d8 + spellcasting modifier HP, 1d8 more per level. Lesser restoration 2, mass cure wounds 5 charges. Regains 1d6+4 charges daily.',
@@ -136,6 +160,18 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     base: ['Stab (Waffe, 1W6 Wucht)', 'Staff (weapon, 1d6 bludgeoning)'],
     roll: '1d6',
     uses: 20,
+    spells: [
+      ['magic-missile', 1],
+      ['ray-of-enfeeblement', 1],
+      ['levitate', 2],
+      ['fireball', 5, 5],
+      ['lightning-bolt', 5, 5],
+      ['cone-of-cold', 5],
+      ['hold-monster', 5],
+      ['wall-of-fire', 5],
+      ['wall-of-force', 5],
+      ['globe-of-invulnerability', 6],
+    ],
     text: [
       '1W6 Wucht. +2 auf Angriffs- und Schadenswürfe. +2 auf RK, Rettungswürfe und Zauberangriffe. 1 Ladung: Treffer mit 1W6 Energie mehr. Zauber mit deinem SG: Feuerball oder Blitz (Grad 5) 5, Kältekegel 5, Monster festhalten 5, Feuerwand 5, Energiewand 5, Kugel der Unverwundbarkeit 6, Schweben 2, Magisches Geschoss 1, Schwächestrahl 1 Ladung. Erhält täglich 2W8+4 Ladungen zurück. Zerbrechen: Explosion, 16 × Ladungen Energie.',
       '1d6 bludgeoning. +2 to attack and damage rolls. +2 to AC, saving throws and spell attack rolls. 1 charge: a hit deals 1d6 more force. Spells with your DC: fireball or lightning bolt (5th level) 5, cone of cold 5, hold monster 5, wall of fire 5, wall of force 5, globe of invulnerability 6, levitate 2, magic missile 1, ray of enfeeblement 1 charge. Regains 2d8+4 charges daily. Breaking it: explosion, 16 × charges force.',
@@ -163,8 +199,11 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     type: 'staff',
     rarity: 'rare',
     attune: ['Zauberwirker', 'by a bard, cleric, druid, sorcerer, warlock, or wizard'],
-    roll: '4d10',
     uses: 10,
+    spells: [
+      ['giant-insect', 4],
+      ['insect-plague', 5],
+    ],
     text: [
       'Insektenplage kostet 5 Ladungen (dein Zauber-SG): KO-Rettungswurf oder 4W10 Stich (halb bei Erfolg). Rieseninsekt 4 Ladungen. 1 Ladung: Insektenwolke 9 m um dich, 10 Minuten, komplett verschleiert für andere. Erhält täglich 1W6+4 Ladungen zurück.',
       'Insect plague costs 5 charges (your spell save DC): Con save or 4d10 piercing (half on success). Giant insect 4 charges. 1 charge: cloud of insects 30 ft around you for 10 minutes, heavily obscured for others. Regains 1d6+4 charges daily.',
@@ -180,6 +219,27 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     base: ['Stab (Waffe, 1W6 Wucht)', 'Staff (weapon, 1d6 bludgeoning)'],
     roll: '1d6',
     uses: 50,
+    spells: [
+      ['arcane-lock', 0],
+      ['detect-magic', 0],
+      ['enlarge-reduce', 0],
+      ['light', 0],
+      ['mage-hand', 0],
+      ['protection-from-evil-and-good', 0],
+      ['flaming-sphere', 2],
+      ['invisibility', 2],
+      ['knock', 2],
+      ['web', 2],
+      ['dispel-magic', 3],
+      ['ice-storm', 4],
+      ['wall-of-fire', 4],
+      ['passwall', 5],
+      ['telekinesis', 5],
+      ['conjure-elemental', 7],
+      ['fireball', 7, 7],
+      ['lightning-bolt', 7, 7],
+      ['plane-shift', 7],
+    ],
     text: [
       '1W6 Wucht. +2 auf Angriffs- und Schadenswürfe. +2 auf Zauberangriffe. Vorteil auf Rettungswürfe gegen Zauber; Reaktion: Zauber, der nur dich trifft, wird zu Ladungen. Zauber mit deinem SG, z. B. Feuerball oder Blitz (Grad 7) 7, Eissturm 4, Feuerwand 4, Ebenenwechsel 7, Elementar beschwören 7, Unsichtbarkeit 2 Ladungen. Erhält täglich 4W6+2 Ladungen zurück. Zerbrechen: Explosion, 16 × Ladungen Energie.',
       '1d6 bludgeoning. +2 to attack and damage rolls. +2 to spell attack rolls. Advantage on saving throws against spells; reaction: a spell that targets only you becomes charges. Spells with your DC, e.g. fireball or lightning bolt (7th level) 7, ice storm 4, wall of fire 4, plane shift 7, conjure elemental 7, invisibility 2 charges. Regains 4d6+2 charges daily. Breaking it: explosion, 16 × charges force.',
@@ -207,6 +267,16 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     base: ['Stab (Waffe, 1W6 Wucht)', 'Staff (weapon, 1d6 bludgeoning)'],
     roll: '1d6',
     uses: 10,
+    spells: [
+      ['pass-without-trace', 0],
+      ['animal-friendship', 1],
+      ['speak-with-animals', 1],
+      ['barkskin', 2],
+      ['locate-animals-or-plants', 2],
+      ['speak-with-plants', 3],
+      ['awaken', 5],
+      ['wall-of-thorns', 6],
+    ],
     text: [
       '1W6 Wucht. +2 auf Angriffs- und Schadenswürfe. +2 auf Zauberangriffe. Ladungen: Tierfreundschaft 1, Mit Tieren sprechen 1, Rindenhaut 2, Tiere oder Pflanzen aufspüren 2, Mit Pflanzen sprechen 3, Erwecken 5, Dornenwand 6; Spurloses Gehen kostenlos. 1 Ladung: wird zum Baum (18 m). Erhält täglich 1W6+4 Ladungen zurück.',
       '1d6 bludgeoning. +2 to attack and damage rolls. +2 to spell attack rolls. Charges: animal friendship 1, speak with animals 1, barkskin 2, locate animals or plants 2, speak with plants 3, awaken 5, wall of thorns 6; pass without trace for free. 1 charge: becomes a tree (60 ft). Regains 1d6+4 charges daily.',
@@ -249,6 +319,11 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     rarity: 'rare',
     attune: ['Zauberwirker', 'by a spellcaster'],
     uses: 7,
+    spells: [
+      ['hold-person', 2],
+      ['hold-monster', 5],
+    ],
+    spellDc: 17,
     text: [
       'Person festhalten kostet 2 Ladungen: WE-Rettungswurf SG 17 oder 1 Minute gelähmt; Wiederholung am Zugende. Monster festhalten 5 Ladungen. Reaktion, 1 Ladung: Vorteil gegen Lähmung und Festhalten. Erhält täglich 1W6+1 Ladungen zurück.',
       'Hold person costs 2 charges: DC 17 Wis save or paralyzed for 1 minute; repeat the save at the end of each turn. Hold monster 5 charges. Reaction, 1 charge: advantage against paralysis and restraints. Regains 1d6+1 charges daily.',
@@ -275,6 +350,11 @@ export const ITEMS_RODS_STAVES_WANDS: readonly SrdItemRow[] = [
     rarity: 'rare',
     attune: true,
     uses: 7,
+    spells: [
+      ['command', 1],
+      ['fear', 1],
+    ],
+    spellDc: 15,
     text: [
       '1 Ladung, Kegel 18 m: WE-Rettungswurf SG 15 oder 1 Minute verängstigt; Wiederholung am Zugende. Oder Befehl (Fliehen, Kriechen, SG 15). Erhält täglich 1W6+1 Ladungen zurück.',
       '1 charge, 60-ft cone: DC 15 Wis save or frightened for 1 minute; repeat the save at the end of each turn. Or command (flee, grovel, DC 15). Regains 1d6+1 charges daily.',

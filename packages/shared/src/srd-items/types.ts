@@ -1,5 +1,11 @@
 type Pair = readonly [string, string];
 
+/**
+ * Zauber eines Stabs: Schlüssel des Zaubers, Ladungen, Grad beim Wirken (fehlt = Zaubergrad) und
+ * höchster Grad (je Grad eine Ladung mehr).
+ */
+export type SpellRow = readonly [key: string, cost: number, at?: number, upTo?: number];
+
 /** Arten magischer Gegenstände: [deutsch, englisch]. */
 export const ITEM_TYPES = {
   armor: ['Magische Rüstung', 'Magic armor'],
@@ -43,5 +49,8 @@ export interface SrdItemRow {
   roll?: string;
   /** Ladungen bzw. Anwendungen. */
   uses?: number;
+  /** Zauber mit eigenem Knopf; ohne `spellDc` gilt der Zauber-SG des Trägers. */
+  spells?: readonly SpellRow[];
+  spellDc?: number;
   text: Pair;
 }

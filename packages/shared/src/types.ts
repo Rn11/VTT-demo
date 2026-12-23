@@ -1,3 +1,4 @@
+import type { ItemCast } from './item-spells';
 import type { CellSpec } from './cells';
 import type { Travel } from './travel';
 import type { Crawl, CrawlRules } from './crawl';
@@ -390,6 +391,34 @@ export interface SheetItem {
   lost?: LostSpell;
   /** Unerkannt: Was hier steht, ist der Deckname (unidentified.ts). */
   secret?: ItemSecret;
+  /** Zauber im Gegenstand (Stab, Schriftrolle), jeder mit eigenem Knopf (item-spells.ts). */
+  spells?: ItemSpell[];
+}
+
+/** Zauber, den ein Gegenstand wirkt. */
+export interface ItemSpell {
+  /** Kompendium-Eintrag (für Text und Übersetzung); fehlt = nur die Werte hier. */
+  id?: string;
+  name: string;
+  /** Kurzinfo des Zaubers (Wirkzeit, Reichweite). */
+  note: string;
+  /** Grad des Zaubers; 0 = Zaubertrick. */
+  level: number;
+  /** Ladungen je Einsatz; ohne Ladungen am Gegenstand bedeutungslos. */
+  cost: number;
+  /** Grad, auf dem der Gegenstand ihn wirkt (Stab der Macht: Feuerball auf 5); fehlt = `level`. */
+  at?: number;
+  /** Höchster wählbarer Grad, je Grad eine Ladung mehr (Stab der Heilung: Wunden heilen bis 4). */
+  upTo?: number;
+  /** Fester SG (Schriftrolle, Zauberstab); fehlt = Zauber-SG des Trägers. */
+  dc?: number;
+  /** Zauberangriff: mit dem Bonus des Trägers oder fest; fehlt = kein Angriffswurf. */
+  attack?: 'own' | number;
+  roll: string;
+  scale?: string;
+  save?: Omit<SpellSave, 'dc'>;
+  damageType?: DamageType;
+  concentration?: boolean;
 }
 
 /** Verbrauch eines Wurfs: Eintrag im Bogen des Sprechers, optional Zauberplatz-Grad. */
@@ -399,6 +428,8 @@ export interface ItemUse {
   slot?: number;
   /** So oft auf einmal (Schüsse); setzt nur der Server. */
   times?: number;
+  /** Zauber aus dem Gegenstand (`SheetItem.spells`): kostet Ladungen statt Zauberplätze. */
+  spell?: string;
 }
 
 /** Attribut eines Waffenangriffs. */
@@ -416,6 +447,8 @@ export interface QuickRoll {
   usable?: boolean;
   /** Zauber: Würfel je Grad über `use.slot` (höherer Zauberplatz). */
   scale?: string;
+  /** Zauber aus einem Gegenstand: bezahlbare Grade statt Zauberplätzen. */
+  casts?: ItemCast[];
   /** Zauber mit Konzentration. */
   concentration?: boolean;
   /** Schadensart (am Schadenswurf bzw. Zauber). */

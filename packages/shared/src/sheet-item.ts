@@ -5,6 +5,7 @@ import { damageTypeSchema } from './damage';
 import { magicSchema } from './magic';
 import { attackRiderSchema, saveEffectShape } from './rider-schema';
 import { percentWeaponSchema } from './percentWeapons';
+import { itemSpellsSchema } from './item-spell-schema';
 import { lostSpellSchema } from './sd-magic';
 import { SAVE_ABILITIES } from './save';
 import { SCALE_MAX_LENGTH } from './upcast';
@@ -57,6 +58,7 @@ const openItemSchema = z.object({
   prepared: z.boolean().optional(),
   alwaysPrepared: z.boolean().optional(),
   lost: lostSpellSchema.optional(),
+  spells: itemSpellsSchema.optional(),
 });
 
 /**
