@@ -714,8 +714,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      löst sie aus. (offen aus #161, #162) `RE` `SI`
 180. **[+] Fertiges Einstiegsabenteuer:** selbst geschriebener Kurzabend zum Laden mit Szenen, Wänden, Licht, Begegnung, Handouts,
      Tabelle, Ablaufplan und vier fertigen Helden; zeigt neuen Runden, was der Tisch kann. Nach #174. (Roll20 Quick Start) `EX`
-181. **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene
+181. ✓ **[+] Geführte Erstellung für Mörk Borg:** Werte, Klasse, Gebrechen, Ausrüstung, auch alles auf einen Klick zufällig; eigene
      Tabellen und eigene Gegner im Kompendium. Nach #170. (Alchemy Mörk Borg) `CH` `KO`
+     Umgesetzt: Assistent mit sieben eigenen Klassen, was offen bleibt, würfelt der Server, „Alles auswürfeln“ samt Name; im
+     Kompendium 12 Gegner, Waffen, Rüstungen, Ausrüstung und 12 Kräfte, dazu fünf fertige Tabellen. Offen: Gaben wirken nur als
+     Text, Verbessern, 4W6 ohne Klasse (hier fester Aufschlag).
 182. **[+] Marken auf alle Würfe:** Inspiration und Glücksmarke auch bei Todesrettung, Konzentration und Initiative; Bardische
      Inspiration als Würfel an andere geben und am Wurf einsetzen. (offen aus #136) `WÜ` `KF`
 183. **[+] Wahnsinn und Bindungen:** Call of Cthulhu: Anfall und Nachwirkung mit eigenen Tabellen, Dauer nach Spielzeit; Delta Green:

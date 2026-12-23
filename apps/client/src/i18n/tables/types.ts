@@ -1,4 +1,4 @@
-export const READY_GROUPS = ['people', 'places', 'story', 'loot'] as const;
+export const READY_GROUPS = ['people', 'places', 'story', 'loot', 'doom'] as const;
 export type ReadyGroup = (typeof READY_GROUPS)[number];
 
 /** Fertige Tabelle zum Übernehmen; Verweise `[Name]` zeigen auf andere fertige Tabellen. */

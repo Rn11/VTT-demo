@@ -3,9 +3,11 @@ import type { EntryEn } from './compendium-i18n';
 import { SD_HIGHER_SPELLS } from './sd-spells';
 import { sdSpellDc } from './sd-magic';
 import { CREATURE_ATTACK_FIELD, CREATURE_LAYOUT, type CreatureSystem } from './creature-edit';
+import { MB_ARMORS, MB_CREATURES, MB_GEAR, MB_POWERS, MB_WEAPONS } from './mb-compendium-data';
+import type { MbItemIn } from './mb-compendium-data';
 
 /**
- * Eingebaute Kompendium-Einträge für Call of Cthulhu, Delta Green und Shadowdark.
+ * Eingebaute Kompendium-Einträge für Call of Cthulhu, Delta Green, Shadowdark und Mörk Borg.
  * Alles selbst geschrieben und generisch (keine Texte oder Werte aus Verlagsbüchern);
  * Namen klassischer Kreaturen stammen aus gemeinfreien Erzählungen (H. P. Lovecraft, † 1937).
  * Jeder Text liegt deutsch und englisch vor ([de, en]).
@@ -13,12 +15,16 @@ import { CREATURE_ATTACK_FIELD, CREATURE_LAYOUT, type CreatureSystem } from './c
 
 type Bi = [string, string];
 
-/** Eingebaute Inhalte gibt es für alle Kreatur-Systeme außer Mörk Borg (nur eigene Einträge). */
-type System = Exclude<CreatureSystem, 'morkborg'>;
+type System = CreatureSystem;
 const TYPE_FIELD = (s: System) => CREATURE_LAYOUT[s].type;
 const NOTES_FIELD = (s: System) => CREATURE_LAYOUT[s].notes;
 
-const PREFIX: Record<System, string> = { coc7: 'coc', deltagreen: 'dg', shadowdark: 'sd' };
+const PREFIX: Record<System, string> = {
+  coc7: 'coc',
+  deltagreen: 'dg',
+  shadowdark: 'sd',
+  morkborg: 'mb',
+};
 
 const entries: CompendiumEntry[] = [];
 const en: [string, EntryEn][] = [];
@@ -1138,7 +1144,48 @@ for (const s of SD_HIGHER_SPELLS) {
   ]);
 }
 
-/** Eingebaute Einträge für CoC, Delta Green und Shadowdark. */
+/* ---------------- Mörk Borg ---------------- */
+
+for (const m of MB_CREATURES) {
+  const morale: Bi = m.morale
+    ? [`Moral ${m.morale}`, `Morale ${m.morale}`]
+    : ['kennt keine Furcht', 'knows no fear'];
+  creature('morkborg', m.key, {
+    name: [...m.name],
+    type: [...m.type],
+    meta: [`${m.type[0]} · TP ${m.hp} · ${morale[0]}`, `${m.type[1]} · HP ${m.hp} · ${morale[1]}`],
+    text: [...m.text],
+    notes: [...m.notes],
+    portrait: m.portrait,
+    ...(m.size ? { size: m.size } : {}),
+    values: {
+      hpMax: m.hp,
+      hp: m.hp,
+      ...(m.morale ? { morale: m.morale } : {}),
+      ...(m.tier ? { armorTier: m.tier } : {}),
+      ...(m.attackDr ? { attackDr: m.attackDr } : {}),
+      ...(m.defenseDr ? { defenseDr: m.defenseDr } : {}),
+    },
+    attacks: m.attacks.map((a) => atk([...a.name], null, a.damage, [...a.text])),
+  });
+}
+const mbItems: readonly MbItemIn[] = [...MB_WEAPONS, ...MB_ARMORS, ...MB_GEAR];
+for (const i of mbItems)
+  item('morkborg', i.key, [...i.name], [...i.meta], i.roll ?? '', [...i.text], i.uses ?? null);
+for (const p of MB_POWERS)
+  spell(
+    'morkborg',
+    p.key,
+    [...p.name],
+    1,
+    p.side === 'black'
+      ? ['Schriftrolle · schwarz', 'Scroll · black']
+      : ['Schriftrolle · weiß', 'Scroll · white'],
+    p.roll ?? '',
+    [...p.text],
+  );
+
+/** Eingebaute Einträge für CoC, Delta Green, Shadowdark und Mörk Borg. */
 export const SYSTEM_ENTRIES: readonly CompendiumEntry[] = entries;
 /** Englische Texte dazu (Eintrags-ID → Texte). */
 export const SYSTEM_EN: ReadonlyMap<string, EntryEn> = new Map(en);

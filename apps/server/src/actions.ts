@@ -15,10 +15,18 @@ import {
   ChargenError,
   SdChargenError,
   InvChargenError,
+  MB_ABILITY_KEYS,
+  MB_ABILITY_ROLL_EXPRESSION,
+  MB_CLASSES,
+  MB_TEMPLATE,
+  MbChargenError,
   COC_STATS,
   DG_STATS,
   buildInvestigator,
+  buildMorkBorg,
   rollInvLuck,
+  rollMbName,
+  rollMorkBorg,
   SD_ABILITY_ROLL_EXPRESSION,
   buildShadowdark,
   rollShadowdark,
@@ -2324,6 +2332,50 @@ function runAction(
         kind: 'system',
         text: `${params.name}: Glück 3W6 × 5 = ${params.luck}`,
         i18n: { key: 'logInvLuck', params },
+        roll: null,
+        // NSC-Bögen kennen Spieler nicht.
+        hidden: isGm && msg.ownerPlayerId === null,
+        characterName: null,
+        target: null,
+      });
+      return;
+    }
+    case 'character.buildMorkBorg': {
+      // Mörk Borg: Was offen bleibt, würfelt der Server; vorab gewürfelte Werte müssen stimmen.
+      const { scores } = msg.choice;
+      const rollId = scores
+        ? requireAbilityRoll(
+            isGm ? 'gm' : playerId,
+            MB_ABILITY_KEYS.map((k) => scores[k]),
+            MB_ABILITY_ROLL_EXPRESSION,
+            true,
+          )
+        : null;
+      let rolled;
+      try {
+        rolled = rollMorkBorg(msg.choice, serverRng);
+      } catch (err) {
+        if (err instanceof MbChargenError) throw new ActionError(err.code);
+        throw err;
+      }
+      const lang = msg.lang ?? 'de';
+      const built = buildMorkBorg(rolled, lang);
+      const data = JSON.stringify(built.values);
+      if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
+      const name = msg.name ?? rollMbName(serverRng);
+      insertCharacter(name, MB_TEMPLATE, msg.ownerPlayerId, data, sheetJson(built.items));
+      useAbilityRoll(rollId);
+      const params = {
+        name,
+        cls: MB_CLASSES[rolled.cls].name[lang === 'en' ? 1 : 0],
+        hp: String(built.values['hpMax']),
+        omens: String(rolled.omens),
+        silver: String(rolled.silver),
+      };
+      addMessage(ctx, {
+        kind: 'system',
+        text: `${name} (Mörk Borg, ${params.cls}): ${params.hp} TP, ${params.omens} Omen, ${params.silver} Silber.`,
+        i18n: { key: 'logMbBuilt', params },
         roll: null,
         // NSC-Bögen kennen Spieler nicht.
         hidden: isGm && msg.ownerPlayerId === null,

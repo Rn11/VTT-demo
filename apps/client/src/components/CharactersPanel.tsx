@@ -50,6 +50,7 @@ import { MbStatus } from './MbSheet';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
 import { CharacterWizard } from './chargen/CharacterWizard';
+import { MbWizard } from './chargen/MbWizard';
 import { SdWizard } from './chargen/SdWizard';
 import { CocWizard } from './chargen/CocWizard';
 import { DgWizard } from './chargen/DgWizard';
@@ -528,7 +529,7 @@ export function Sheet({ c }: { c: Character }) {
   );
 }
 
-type Guided = 'guided' | 'guidedSd' | 'guidedCoc' | 'guidedDg';
+type Guided = 'guided' | 'guidedSd' | 'guidedCoc' | 'guidedDg' | 'guidedMb';
 
 function NewCharacter({
   onDone,
@@ -637,6 +638,14 @@ function NewCharacter({
           data-testid="chargen-open-dg"
         >
           {t('chargenDgOpen')}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => onGuided('guidedMb')}
+          data-testid="chargen-open-mb"
+        >
+          {t('chargenMbOpen')}
         </button>
       </div>
       <div className="row end">
@@ -778,6 +787,11 @@ export function CharactersPanel() {
       {creating === 'guidedDg' && (
         <Modal title={t('chargenDgTitle')} onClose={() => setCreating(false)}>
           <DgWizard onDone={() => setCreating(false)} />
+        </Modal>
+      )}
+      {creating === 'guidedMb' && (
+        <Modal title={t('chargenMbTitle')} onClose={() => setCreating(false)}>
+          <MbWizard onDone={() => setCreating(false)} />
         </Modal>
       )}
       {open && (

@@ -14,7 +14,7 @@ Siehe auch: [Spielleitung](Spielleitung.md) · [Spieler](Spieler.md)
 4. Nur Spielleitung: bei **Gehört** einen Spieler wählen oder „NSC (nur Spielleitung)“.
 5. **Anlegen** klicken, dann den Charakter anklicken, um den Bogen zu öffnen.
 
-Geführte Assistenten gibt es für [D&D 5e](#geführt-erstellen-dd-5e), [Shadowdark](#geführt-erstellen-shadowdark) sowie [Call of Cthulhu und Delta Green](#geführt-erstellen-call-of-cthulhu-und-delta-green).
+Geführte Assistenten gibt es für [D&D 5e](#geführt-erstellen-dd-5e), [Shadowdark](#geführt-erstellen-shadowdark), [Mörk Borg](#geführt-erstellen-mörk-borg) sowie [Call of Cthulhu und Delta Green](#geführt-erstellen-call-of-cthulhu-und-delta-green).
 
 Spieler legen Charaktere automatisch für sich selbst an. Die Vorlage lässt sich nach dem Anlegen nicht wechseln.
 
@@ -46,6 +46,21 @@ Der fertige Bogen enthält Attribute, geübte Rettungswürfe und Fertigkeiten al
 
 Der Bogen enthält Attribute (Talent „+2“ schon eingerechnet), RK aus Rüstung + GE + Schild, TP, Gold, Merkmale/Talente/Sprachen im Feld **Talente**, Startausrüstung (Klassenwaffen und -rüstung plus Rucksack, 2 Fackeln, Rationen, Seil, Feuerstein) und bei Zauberwirkern eine **Zauberprobe** (W20 + Attribut) und die Zauber.
 Alle Texte und Tabellen sind **selbst geschrieben** (inoffiziell, keine Verlagstexte); nicht mit The Arcane Library, LLC verbunden.
+
+### Geführt erstellen (Mörk Borg)
+
+**✨ Geführt erstellen (Mörk Borg)** kennt zwei Wege:
+
+- **🎲 Alles auswürfeln**: ein Klick, und der Server würfelt Werte, Klasse, Gebrechen, Ausrüstung und Namen. Bei der SL entsteht so ein NSC.
+- **Schritt für Schritt**; jede Liste steht zuerst auf **🎲 Würfelt der Server**:
+  1. **Attribute**: 3W6 der Reihe nach für Stärke, Gewandtheit, Präsenz, Zähigkeit. Die Summe wird zu einem Wert von −3 bis +3.
+  2. **Klasse**: Pestgräber, Galgenvogel, Aschenmönch (mit Schriftrolle), Schlachtknecht, Moorkundige, Schuldenritter oder **Niemand** (+2 auf den Wurf von zwei Fähigkeiten, keine Gabe). Die Klasse ändert die Würfe und bringt eine von vier **Gaben**.
+  3. **Gebrechen**: Makel, Körper, Laster (je W20).
+  4. **Ausrüstung**: Behälter, Werkzeug, Kurioses, Waffe, Rüstung. Wie gut Waffe und Rüstung sein dürfen, hängt an der Klasse; mit einer Schriftrolle höchstens W6 und Stufe 1.
+  5. **Übersicht** → **Charakter erstellen**. TP (Klassenwürfel + Zähigkeit, mindestens 1), Omen, Silber, Proviant und Kräfte würfelt der Server; das Ergebnis steht im Protokoll (bei NSC nur für die SL).
+
+Der Bogen ist sofort spielbereit: Omen, Omen-Würfel, Kräfte übrig, Rüstungsstufe und Schild sind gesetzt, Waffen und Kräfte haben ihre Knöpfe. Gaben mit Zahlenwirkung setzt ihr selbst um.
+Klassen, Listen und Texte sind **selbst geschrieben** (inoffiziell); nicht mit Ockult Örtmästare Games oder Stockholm Kartell verbunden.
 
 ### Geführt erstellen (Call of Cthulhu und Delta Green)
 
@@ -209,7 +224,7 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 - **Misslungen:** 1W2 TP weg und eine Stunde Spielzeit benommen. Natürliche 1 oder ein weiterer Fehlschlag, solange man benommen ist: **Katastrophe** aus einer eigenen Tabelle (W10), was sie bedeutet, setzt die SL um.
 - **Omen** auf die misslungene Probe würfelt neu und nimmt die Folgen zurück.
 
-**Rast:** kurz heilt 1W4, lang 1W6 TP. Nach der langen Rast gibt es neue Kräfte (Präsenz + 1W4) und, wenn alle Omen verbraucht sind, neue Omen. Ein frischer Bogen hat erst danach Kräfte, sonst **Kräfte übrig** von Hand eintragen. Mit entzündeter Wunde heilt nichts, die Nacht kostet 1W6 TP.
+**Rast:** kurz heilt 1W4, lang 1W6 TP. Nach der langen Rast gibt es neue Kräfte (Präsenz + 1W4) und, wenn alle Omen verbraucht sind, neue Omen. Ein von Hand angelegter Bogen hat erst danach Kräfte (die geführte Erstellung würfelt sie gleich), sonst **Kräfte übrig** von Hand eintragen. Mit entzündeter Wunde heilt nichts, die Nacht kostet 1W6 TP.
 
 ### Eigene Vorlagen
 

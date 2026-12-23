@@ -177,4 +177,4 @@ Alle Oberflächentexte stehen in `apps/client/src/i18n/de.ts`. Für eine weitere
 Ausnahme Kompendium (`packages/shared/src/srd.ts`) und Regelhilfe (`apps/client/src/i18n/rules/dnd5e.ts`): enthält Material aus dem System Reference Document 5.1
 („SRD 5.1“) von Wizards of the Coast LLC, lizenziert unter
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode); übersetzt und gekürzt (englische Fassung in
-`srd-en.ts`). Für dieses Material gilt CC BY 4.0, nicht MIT; die Nennung muss bei Weitergabe bleiben. Einträge für Call of Cthulhu, Delta Green und Shadowdark (`compendium-systems.ts`) sind eigene Inhalte.
+`srd-en.ts`). Für dieses Material gilt CC BY 4.0, nicht MIT; die Nennung muss bei Weitergabe bleiben. Einträge für Call of Cthulhu, Delta Green, Shadowdark und Mörk Borg (`compendium-systems.ts`, `mb-compendium-data.ts`) sind eigene Inhalte.

@@ -169,7 +169,8 @@ describe('Zufallsverlies', () => {
     const plain = dungeon({ secrets: false, traps: false, loot: false, encounters: false });
     expect(plain.spots).toEqual([]);
     expect(plain.layout.doors.some((d) => d.secret)).toBe(false);
-    const kinds = dungeon({ system: 'morkborg' }).spots.map((s) => s.kind);
+    const others = BUILTIN_ENTRIES.filter((e) => e.system !== 'morkborg');
+    const kinds = generateDungeon({ ...base, system: 'morkborg' }, others).spots.map((s) => s.kind);
     expect(kinds).not.toContain('encounter');
     expect(kinds).toContain('loot');
   });

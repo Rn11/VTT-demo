@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   ABILITY_ROLL_EXPRESSION,
   COC_STATS,
+  MB_ABILITY_ROLL_EXPRESSION,
+  MB_RANDOM_CHOICE,
   SD_ABILITY_ROLL_EXPRESSION,
+  mbScoresFromValues,
   sdScoresFromValues,
   scoresFromRoll,
   suggestScores,
@@ -11,6 +14,7 @@ import {
   type CocChoice,
   type CocScores,
   type DgChoice,
+  type MbChoice,
   type SdChoice,
   type ServerMessage,
 } from '@vtt/shared';
@@ -251,6 +255,63 @@ describe('Geführte Erstellung Shadowdark', () => {
     const seen = await a.settle(since);
     expect(seen.some((m) => charOf(m)?.id === c.id)).toBe(false);
     expect(seen.some((m) => m.type === 'message' && m.item.i18n?.key === 'logSdBuilt')).toBe(false);
+  });
+});
+
+describe('Geführte Erstellung Mörk Borg', () => {
+  const build = (c: Client, choice: MbChoice, name: string | null = null) =>
+    c.act(
+      { type: 'character.buildMorkBorg', name, ownerPlayerId: null, choice },
+      (m) => errCode(m) !== null || charOf(m)?.templateId === 'morkborg',
+    );
+  const isLog = (m: ServerMessage) => m.type === 'message' && m.item.i18n?.key === 'logMbBuilt';
+
+  it('Spieler: ein Klick ergibt einen fertigen eigenen Bogen mit Namen', async () => {
+    const { a, alexId } = await setup();
+    const since = a.messages.length;
+    const c = charOf(await build(a, MB_RANDOM_CHOICE))!;
+    expect(c.ownerPlayerId).toBe(alexId);
+    expect(c.name).not.toBe('');
+    expect(Number(c.values['hpMax'])).toBeGreaterThanOrEqual(1);
+    expect(Number(c.values['omens'])).toBeGreaterThanOrEqual(1);
+    expect(c.items.length).toBeGreaterThan(2);
+    expect((await a.settle(since)).some((m) => isLog(m))).toBe(true);
+  });
+
+  it('vorab gewürfelte Werte müssen stimmen und gelten nur einmal', async () => {
+    const { a } = await setup();
+    const top = { strength: 18, agility: 18, presence: 18, toughness: 18 };
+    const pick = (scores: MbChoice['scores']): MbChoice => ({
+      ...MB_RANDOM_CHOICE,
+      scores,
+      cls: 'butcher',
+      gift: 1,
+    });
+    expect(errCode(await build(a, pick(top), 'Grim'))).toBe('chargenScores');
+    const rolled = await a.act(
+      { type: 'dice.roll', expression: MB_ABILITY_ROLL_EXPRESSION },
+      (m) => m.type === 'message' && m.item.roll?.expression === MB_ABILITY_ROLL_EXPRESSION,
+    );
+    const roll = (rolled as Extract<ServerMessage, { type: 'message' }>).item.roll!;
+    const scores = mbScoresFromValues(scoresFromRoll(roll))!;
+    // Unpassende Wahl verbraucht den Wurf nicht.
+    expect(errCode(await build(a, { ...pick(scores), cls: 'nobody' }, 'Grim'))).toBe(
+      'chargenChoice',
+    );
+    const c = charOf(await build(a, pick(scores), 'Grim'))!;
+    expect(c.name).toBe('Grim');
+    expect(c.values).toMatchObject({ class: 'Schlachtknecht', omenDie: 2 });
+    expect(c.items.map((i) => i.name)).toContain('Dicke Haut');
+    expect(errCode(await build(a, pick(scores), 'Grim'))).toBe('chargenScores');
+  });
+
+  it('NSC der SL bleibt samt Protokoll beim Spieler unsichtbar', async () => {
+    const { g, a } = await setup();
+    const since = a.messages.length;
+    const c = charOf(await build(g, MB_RANDOM_CHOICE))!;
+    expect(c.ownerPlayerId).toBeNull();
+    const seen = await a.settle(since);
+    expect(seen.some((m) => charOf(m)?.id === c.id || isLog(m))).toBe(false);
   });
 });
 
