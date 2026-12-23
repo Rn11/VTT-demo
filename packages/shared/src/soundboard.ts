@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 /**
- * Klangbrett (Owlbear DJinni): Kacheln der Spielleitung, die ein Geräusch sofort einmal abspielen.
+ * Klangbrett (Owlbear DJinni): Kacheln der Spielleitung, die ein Geräusch sofort einmal oder in
+ * Schleife abspielen.
  * Nur die Spielleitung sieht es; Spieler bekommen beim Auslösen nur das Geräusch selbst.
  */
 
@@ -21,6 +22,8 @@ export const soundTileSchema = z.object({
     .string()
     .regex(/^[a-z]$/)
     .nullable(),
+  /** Läuft in Schleife, bis die SL sie beendet (fehlt in älteren Klangbrettern). */
+  loop: z.boolean().default(false),
 });
 export type SoundTile = z.infer<typeof soundTileSchema>;
 
@@ -35,7 +38,53 @@ export const soundboardSchema = z
 export const soundboardMessages = [
   /** Ganzes Klangbrett speichern (nur SL). */
   z.object({ type: z.literal('soundboard.set'), tiles: soundboardSchema }),
+  /** Schleife einer Kachel starten oder beenden; mit `sceneId` für diese Teilgruppe (nur SL). */
+  z.object({
+    type: z.literal('sfx.loop'),
+    tileId: id,
+    on: z.boolean(),
+    sceneId: id.optional(),
+  }),
+  /** Laufendes Geräusch abbrechen; null = alle samt Schleifen (nur SL). */
+  z.object({ type: z.literal('sfx.stop'), id: id.nullable() }),
 ] as const;
+
+/** Laufende Schleife (nur im Speicher des Servers); `sceneId` null = Gruppe. */
+export interface SoundLoop {
+  id: string;
+  tileId: string;
+  sceneId: string | null;
+}
+
+/** Schleife, wie sie die Geräte bekommen; Kachel und Szene erfährt nur die SL. */
+export interface PlayingLoop {
+  id: string;
+  assetId: string;
+  volume: number;
+  tileId?: string;
+  sceneId?: string | null;
+}
+
+/** Schleifen mit ihren Kacheln verbinden; ohne (Schleifen-)Kachel endet die Schleife. */
+export const resolveLoops = (
+  loops: readonly SoundLoop[],
+  tiles: readonly SoundTile[],
+): Required<PlayingLoop>[] =>
+  loops.flatMap((l) => {
+    const tile = tiles.find((x) => x.id === l.tileId);
+    return tile?.loop ? [{ ...l, assetId: tile.assetId, volume: tile.volume }] : [];
+  });
+
+/** Schleife ein- oder ausschalten; unverändert = dasselbe Objekt. */
+export function switchLoop(
+  loops: readonly SoundLoop[],
+  loop: SoundLoop,
+  on: boolean,
+): readonly SoundLoop[] {
+  const same = (x: SoundLoop) => x.tileId === loop.tileId && x.sceneId === loop.sceneId;
+  if (loops.some(same) === on) return loops;
+  return on ? [...loops, loop] : loops.filter((x) => !same(x));
+}
 
 /** Gespeichertes Klangbrett lesen; unbrauchbare Kacheln entfallen. */
 export function normalizeSoundboard(raw: unknown): SoundTile[] {

@@ -156,6 +156,7 @@ describe('Klangbrett', () => {
     color: '#4363d8',
     volume: 0.5,
     key: 'd',
+    loop: false,
   });
   const isBoard = (m: ServerMessage) => m.type === 'soundboard';
 
@@ -176,6 +177,111 @@ describe('Klangbrett', () => {
     const missing = g.next(isError);
     g.send({ type: 'soundboard.set', tiles: [tile('fremd')] });
     expect(await missing).toMatchObject({ code: 'notFound' });
+  });
+
+  const isLoops = (m: ServerMessage) => m.type === 'loops';
+  /** Dateien der Schleifen, die ein Empfänger zuletzt gemeldet bekam. */
+  const looping = (c: Client) => {
+    const last = c.messages.findLast((m) => isLoops(m) || isSnap(m))!;
+    const list = last.type === 'snapshot' ? last.state.loops : (last as { state: unknown }).state;
+    return (list as { assetId: string; volume: number }[]).map((l) => [l.assetId, l.volume]);
+  };
+
+  it('Schleife läuft bei allen, auch für Nachzügler, bis die SL sie beendet', async () => {
+    const { adv, g, a, b, alex, dirge, next } = await setup();
+    const loop = { ...tile(dirge), loop: true };
+    await g.act({ type: 'soundboard.set', tiles: [loop] }, isBoard);
+    await g.act({ type: 'sfx.loop', tileId: 'k1', on: true }, isLoops);
+    await g.settle(g.messages.length);
+    expect([g, a, b].map(looping)).toEqual(Array(3).fill([[dirge, 0.5]]));
+    // Spieler erfahren weder Kachel noch Szene.
+    const own = a.messages.findLast(isLoops) as { state: object[] };
+    expect(Object.keys(own.state[0]!).sort()).toEqual(['assetId', 'id', 'volume']);
+
+    const late = await Client.connect(srv.base, adv.id, alex);
+    open.push(late);
+    expect(late.state.loops).toEqual(own.state);
+
+    // Zweites Einschalten ändert nichts; Lautstärke der Kachel wirkt sofort auf dieselbe Schleife.
+    const count = a.messages.filter(isLoops).length;
+    g.send({ type: 'sfx.loop', tileId: 'k1', on: true });
+    await g.settle(g.messages.length);
+    expect(a.messages.filter(isLoops)).toHaveLength(count);
+    await g.act({ type: 'soundboard.set', tiles: [{ ...loop, volume: 0.9 }] }, isLoops);
+    await g.settle(g.messages.length);
+    expect(looping(a)).toEqual([[dirge, 0.9]]);
+
+    // Kachel ohne Schleife oder gelöscht: verstummt, lässt sich auch nicht mehr starten.
+    await g.act({ type: 'soundboard.set', tiles: [tile(next)] }, isLoops);
+    g.send({ type: 'sfx.loop', tileId: 'k1', on: true });
+    await g.settle(g.messages.length);
+    expect([g, a, b].map(looping)).toEqual([[], [], []]);
+  });
+
+  it('Schleife einer Teilgruppe hört nur sie und endet mit ihr', async () => {
+    const { g, a, b, dirge, next, crypt, sendAlex } = await setup();
+    const loop = (id: string, assetId: string): SoundTile => ({
+      ...tile(assetId),
+      id,
+      key: null,
+      loop: true,
+    });
+    await g.act({ type: 'soundboard.set', tiles: [loop('k1', dirge), loop('k2', next)] }, isBoard);
+    await g.act({ type: 'sfx.loop', tileId: 'k1', on: true }, isLoops);
+    await sendAlex(crypt);
+    expect(looping(a)).toEqual([]);
+    await g.act({ type: 'sfx.loop', tileId: 'k2', on: true, sceneId: crypt }, isLoops);
+    await g.settle(g.messages.length);
+    expect(looping(a)).toEqual([[next, 0.5]]);
+    expect(looping(b)).toEqual([[dirge, 0.5]]);
+    expect(looping(g)).toHaveLength(2);
+    // Bea bekam nur den Start der eigenen Schleife, nichts von der Gruft.
+    expect(b.messages.filter(isLoops)).toHaveLength(1);
+
+    await sendAlex(null);
+    expect([g, a, b].map(looping)).toEqual(Array(3).fill([[dirge, 0.5]]));
+    // Aufgelöste Teilgruppe: verspäteter Start landet nicht bei allen.
+    g.send({ type: 'sfx.loop', tileId: 'k2', on: true, sceneId: crypt });
+    await g.settle(g.messages.length);
+    expect(looping(g)).toHaveLength(1);
+  });
+
+  it('Abbrechen erreicht nur, wer das Geräusch bekam; „alle“ beendet auch Schleifen', async () => {
+    const { adv, alex, g, a, b, dirge, crypt, sendAlex } = await setup();
+    await g.act({ type: 'soundboard.set', tiles: [{ ...tile(dirge), loop: true }] }, isBoard);
+    await g.act({ type: 'sfx.loop', tileId: 'k1', on: true }, isLoops);
+    await sendAlex(crypt);
+    const stops = (c: Client) => c.messages.flatMap((m) => (m.type === 'sfx.stop' ? [m.id] : []));
+    const played = await g.act(
+      { type: 'sfx.play', assetId: dirge, volume: 1, sceneId: crypt },
+      (m) => m.type === 'sfx',
+    );
+    const { id } = played as { id: string };
+    // Alex nimmt das Geräusch in eine andere Szene mit: Der Abbruch erreicht ihn trotzdem.
+    await sendAlex(null);
+    // Auch nach kurzem Netzausfall (neue Verbindung) kommt der Abbruch an.
+    const again = await Client.connect(srv.base, adv.id, alex);
+    open.push(again);
+    g.send({ type: 'sfx.stop', id });
+    await g.settle(g.messages.length);
+    expect([g, a, b, again].map(stops)).toEqual([[id], [id], [], [id]]);
+
+    g.send({ type: 'sfx.play', assetId: dirge, volume: 1 });
+    g.send({ type: 'sfx.stop', id: null });
+    await g.settle(g.messages.length);
+    expect([g, a, b].map(stops)).toEqual([[id, null], [id, null], [null]]);
+    expect([g, a, b].map(looping)).toEqual([[], [], []]);
+  });
+
+  it('Spieler dürfen weder Schleifen schalten noch Geräusche abbrechen', async () => {
+    const { a } = await setup();
+    const denied = async (msg: Parameters<Client['send']>[0]) => {
+      const err = a.next(isError);
+      a.send(msg);
+      expect(await err).toMatchObject({ code: 'forbidden' });
+    };
+    await denied({ type: 'sfx.loop', tileId: 'k1', on: true });
+    await denied({ type: 'sfx.stop', id: null });
   });
 
   it('gelöschte Datei nimmt ihre Kachel mit; Kopie des Abenteuers behält das Brett', async () => {

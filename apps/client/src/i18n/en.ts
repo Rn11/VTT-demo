@@ -819,7 +819,10 @@ export const en: Dict = {
 
   // Klangbrett und Ton je Teilgruppe
   soundboard: 'Soundboard',
-  soundboardHint: 'Tiles for sounds: a click or a key plays them right away.',
+  soundboardHint: 'Tiles for sounds: a click or a key plays them right away, once or in a loop.',
+  soundsRunning: 'Running sounds',
+  soundStop: 'Stop {name}',
+  soundStopAll: 'Stop all',
   tileAdd: '+ Tile',
   tileNew: 'New tile',
   tileEdit: 'Edit tile',
@@ -830,6 +833,7 @@ export const en: Dict = {
   tileNoKey: 'None',
   tileVolume: 'Volume',
   tileColor: 'Color',
+  tileLoop: 'Loop until the next click',
   audioFor: 'Sound for',
   audioGroup: 'Group',
   audioForHint: 'You hear and control the sound of the scene you are viewing.',
