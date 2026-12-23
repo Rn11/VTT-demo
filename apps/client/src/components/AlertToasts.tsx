@@ -3,8 +3,22 @@ import { useAlertToasts } from '../lib/alertCenter';
 import { logEntryId, type Alert } from '../lib/alerts';
 import { useGame } from '../lib/store';
 
-const ICON = { turn: '⚔', roll: '🎲', offer: '🎁', safety: '✕', scene: '🚪' } as const;
-const SHOW_MS = { turn: 6000, roll: 15_000, offer: 15_000, safety: 15_000, scene: 15_000 } as const;
+const ICON = {
+  turn: '⚔',
+  roll: '🎲',
+  offer: '🎁',
+  safety: '✕',
+  scene: '🚪',
+  return: '👋',
+} as const;
+const SHOW_MS = {
+  turn: 6000,
+  roll: 15_000,
+  offer: 15_000,
+  safety: 15_000,
+  scene: 15_000,
+  return: 15_000,
+} as const;
 
 const onVisibility = (cb: () => void) => {
   document.addEventListener('visibilitychange', cb);

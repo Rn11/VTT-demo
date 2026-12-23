@@ -35,6 +35,9 @@ async function newPage(browser: Browser, opts: Parameters<Browser['newContext']>
 /** Wartet, bis Bilder geladen und Übergänge vorbei sind. */
 const settle = (page: Page, ms = 800) => page.waitForTimeout(ms);
 
+/** Freie Würfeleingabe aufklappen: Auf flachen Bildschirmen wie hier ist sie anfangs zu. */
+const openRollForm = (page: Page) => page.getByRole('button', { name: 'Formel ▾' }).click();
+
 test('Wiki-Bilder', async ({ browser }) => {
   test.slow();
   // Anmeldung und Abenteuer
@@ -99,6 +102,7 @@ test('Wiki-Bilder', async ({ browser }) => {
 
   // Ein paar Würfe fürs Protokoll
   await player.getByRole('tab', { name: 'Protokoll' }).click();
+  await openRollForm(player);
   for (const expr of ['1W20+5', '2W6+3']) {
     await player.getByLabel('Würfeln', { exact: true }).fill(expr);
     await player.getByRole('button', { name: 'Würfeln', exact: true }).click();
@@ -239,6 +243,7 @@ test('Wiki-Bilder', async ({ browser }) => {
   await roller.getByRole('button', { name: 'Beitreten' }).click();
   await expect(roller.locator('canvas').first()).toBeVisible();
   await settle(roller, 1000);
+  await openRollForm(roller);
   await roller.getByLabel('Würfeln', { exact: true }).fill('1W20+2W6');
   await roller.getByRole('button', { name: 'Würfeln', exact: true }).click();
   await settle(roller, 2500);
