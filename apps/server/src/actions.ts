@@ -1499,16 +1499,8 @@ function runAction(
     activeSceneId: adv.activeSceneId,
     rng: serverRng,
     post: (m) => addMessage(ctx, m),
-    planAction: (as) => {
-      const next = planSpend({ ...econ, combat: ctx.adv.combat }, as, 'action');
-      return () => next && commitCombat(next);
-    },
-    noteFailure: (m, characterId, door) => {
-      const roll = m.check?.targets[0]?.roll;
-      if (!roll || attackD20(roll) === null || !luckHolder({ db, advId }, characterId)) return;
-      const reroll = noteReroll(ctx, advId, m.id, characterId, { door });
-      rooms.broadcastMessage(advId, { ...m, reroll });
-    },
+    planAction,
+    noteFailure: (m, characterId, door) => noteFailedCheck(m, characterId, { door }),
     springTrap: (sc, region, t) => void springTraps(regionTriggers(ctx, sc), sc, t, [region]),
   });
   switch (msg.type) {
@@ -2902,6 +2894,7 @@ function runAction(
           rooms,
           advId,
           viewer: conn.viewer,
+          activeSceneId: adv.activeSceneId,
           rng: serverRng,
           post: (m) => addMessage(ctx, m),
           planAction,
