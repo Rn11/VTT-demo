@@ -28,7 +28,7 @@ const messages = (list: ServerMessage[]): Message[] =>
 const errors = (list: ServerMessage[]) => list.flatMap((m) => (m.type === 'error' ? [m.code] : []));
 
 /** Ivy (Spieler Alex) und ein NSC; Bea schaut zu. */
-async function setup(values: Record<string, number | boolean>, templateId = 'coc7') {
+async function setup(values: Character['values'], templateId = 'coc7') {
   const gm = await setupGm(srv.base);
   const adv = await createAdventure(gm);
   const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
@@ -201,5 +201,67 @@ describe('Steigerungsphase', () => {
     const log = messages(await b.settle(since, 0));
     expect(log.map((m) => m.text)).toEqual(['Steigerung Ivy: Verborgenes erkennen 50 → 56']);
     expect(errors(await run(g, { type: 'percent.improve' }))).toEqual(['improveNone']);
+  });
+});
+
+describe('Weitere Fertigkeiten (Textzeilen)', () => {
+  const text = 'Notiz\nReiten 40 %\nTanzen: 30%';
+
+  it('Server liest den Wert aus der Zeile; Forcieren setzt den Haken in den Text', async () => {
+    const { roll, push, sheet } = await setup({ otherSkills: text, luck: 60 });
+    const m = await roll('line:Reiten', [70], { label: 'Reiten' });
+    expect(m).toMatchObject({ target: 40, roll: { total: 70, percent: { field: 'line:Reiten' } } });
+    expect(sheet()['otherSkills']).toBe(text);
+    dice.push(20);
+    expect(messages(await push(m)).at(-1)!.roll).toMatchObject({ total: 20 });
+    expect(sheet()['otherSkills']).toBe('Notiz\nReiten 40 % ✓\nTanzen: 30%');
+  });
+
+  it('Glück hilft, ohne Haken; Finanzkraft bekommt nie einen', async () => {
+    const { roll, luck, sheet } = await setup({
+      otherSkills: `${text}\nFinanzkraft 50 %`,
+      luck: 60,
+    });
+    await luck(await roll('line:Tanzen', [40]), 'regular');
+    expect(sheet()['luck']).toBe(50);
+    await roll('line:Finanzkraft', [10]);
+    expect(sheet()['otherSkills']).not.toContain('✓');
+  });
+
+  it('verdeckter Wurf und NSC bleiben ohne Haken', async () => {
+    const { g, npc, roll, sheet } = await setup({ otherSkills: text });
+    await roll('line:Reiten', [10], { hidden: true }, g);
+    await roll('line:Reiten', [10], {}, g, npc);
+    expect(sheet()['otherSkills']).toBe(text);
+    expect(sheet(npc)['otherSkills']).toBe(text);
+  });
+
+  it('Haken von Hand trifft nur die Zeile im aktuellen Text; Fremde dürfen nicht', async () => {
+    const { a, b, ivy, run, sheet } = await setup({ otherSkills: text });
+    const tick = (name: string, on: boolean, c = a) =>
+      run(c, { type: 'character.update', id: ivy, values: { [`tick_line:${name}`]: on } });
+    await run(a, {
+      type: 'character.update',
+      id: ivy,
+      values: { otherSkills: `${text}\nNeu 5 %` },
+    });
+    await tick('Reiten', true);
+    await tick('Tanzen', true);
+    await tick('Reiten', false);
+    await tick('Weg', true);
+    expect(sheet()).toEqual({ otherSkills: 'Notiz\nReiten 40 %\nTanzen: 30% ✓\nNeu 5 %' });
+    expect((await tick('Neu', true, b)).some((m) => m.type === 'error')).toBe(true);
+    expect(sheet()['otherSkills']).not.toContain('Neu 5 % ✓');
+  });
+
+  it('Steigerungsphase hebt die Zeile und meldet sie', async () => {
+    const { g, b, run, sheet } = await setup({ otherSkills: 'Taktik 20 % ✓' }, 'deltagreen');
+    dice.push(3);
+    const since = b.messages.length;
+    await run(g, { type: 'percent.improve' });
+    expect(sheet()['otherSkills']).toBe('Taktik 23 %');
+    expect(messages(await b.settle(since, 0)).map((m) => m.text)).toEqual([
+      'Steigerung Ivy: Taktik 20 → 23',
+    ]);
   });
 });

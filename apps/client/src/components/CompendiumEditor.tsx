@@ -17,6 +17,7 @@ import { send } from '../lib/socket';
 import { t, type TextKey } from '../i18n';
 import { ImagePicker, Modal } from './ui';
 import { SYSTEM_LABEL, suggestMeta } from '../lib/compendium';
+import { ItemSpellEditor } from './ItemSpellEditor';
 import { NumField } from './NumField';
 import { MonsterFields } from './MonsterFields';
 import { CreatureFields } from './CreatureFields';
@@ -221,6 +222,12 @@ export function CompendiumEditor({
                 />
               </label>
             </div>
+          )}
+          {data.kind === 'item' && data.system === 'dnd5e' && (
+            <ItemSpellEditor
+              spells={data.spells ?? []}
+              onChange={(spells) => set({ spells: spells.length ? spells : undefined })}
+            />
           )}
           {data.monster && <MonsterFields m={data.monster} set={(monster) => set({ monster })} />}
           {data.creature && isCreatureSystem(data.system) && (

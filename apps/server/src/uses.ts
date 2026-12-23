@@ -56,7 +56,7 @@ function save(ctx: UsesCtx, c: Character, items: Character['items'], values: Cha
 /**
  * Verbrauch eines Wurfs abbuchen (Munition, Ladung, Anzahl, Zauberplatz). Ohne Bogen oder
  * ohne `use` passiert nichts. Fehlt der Vorrat, scheitert die Aktion (kein Wurf).
- * Gibt den verbrauchten Zauberplatz (Grad) zurück, sonst null.
+ * Gibt den Grad des gewirkten Zaubers (Platz oder Gegenstand) zurück, sonst null.
  */
 export function spendForRoll(
   ctx: UsesCtx,
@@ -66,14 +66,14 @@ export function spendForRoll(
   if (!as || !use) return null;
   const c = speakerSheet(ctx, as);
   if (!c) return null;
-  // Nicht vorbereitete Zauber lassen sich nicht wirken.
+  // Nicht vorbereitete Zauber lassen sich nicht wirken (aus dem Gegenstand schon).
   const named = c.items.filter((it) => it.name === use.item);
   if (named.length > 0 && !named.some((it) => isReady(c, it)))
     throw new ActionError('spellNotPrepared');
   try {
     const spent = spendUse(c, use);
-    if (spent.items === c.items && spent.values === c.values) return null;
-    save(ctx, c, spent.items, spent.values);
+    if (spent.items !== c.items || spent.values !== c.values)
+      save(ctx, c, spent.items, spent.values);
     return spent.slot ?? null;
   } catch (err) {
     if (err instanceof UseError) throw new ActionError(err.code);

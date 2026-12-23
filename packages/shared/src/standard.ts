@@ -28,6 +28,7 @@ export const MAX_TRIGGER = 120;
 export const itemUseSchema = z.object({
   item: z.string().trim().min(1).max(80),
   slot: z.number().int().min(1).max(SPELL_LEVEL_MAX).optional(),
+  spell: z.string().trim().min(1).max(80).optional(),
 });
 
 /** Bereitgehaltener Angriff/Zauber (Schnellwurf des Bogens, per Name). */

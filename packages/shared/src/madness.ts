@@ -31,6 +31,18 @@ export const MIND_TRAITS = 'mindTraits';
 export const MADNESS_STATES = ['temporary', 'indefinite', 'permanent'] as const;
 export type MadnessState = (typeof MADNESS_STATES)[number];
 
+/** Realitätsprüfung bestanden: sieht klar, bis wieder Stabilität verloren geht. */
+export const LUCID = 'lucid';
+
+/** Behandlung je Monat: Psychoanalyse, private Pflege, Anstalt. */
+export const CARE_PLACES = ['analysis', 'private', 'asylum'] as const;
+export type CarePlace = (typeof CARE_PLACES)[number];
+const CARE_CHANCE = { private: 95, asylum: 50 } as const;
+const CARE_RELAPSE_FROM = 96;
+const CARE_GAIN_DIE = 3;
+const CARE_LOSS_DIE = 6;
+const SAN_MAX = 99;
+
 const DAY_LOSS_SHARE = 5;
 const BOUT_DIE = 10;
 const HOURS_DIE = 10;
@@ -45,6 +57,16 @@ export const madnessMessages = [
   }),
   /** SL: neuer Anfall. */
   z.object({ type: z.literal('madness.bout'), characterId: id }),
+  /** Realitätsprüfung während des Wahnsinns (Spieler selbst oder SL). */
+  z.object({ type: z.literal('madness.reality'), characterId: id }),
+  /** SL: ein Monat Behandlung. */
+  z.object({
+    type: z.literal('madness.care'),
+    characterId: id,
+    place: z.enum(CARE_PLACES),
+    /** Psychoanalyse: Wert der behandelnden Person. */
+    skill: z.number().int().min(1).max(99).optional(),
+  }),
 ] as const;
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
@@ -139,4 +161,44 @@ export function rollBout(c: Sheet, rng: Rng): Bout {
 }
 
 /** Zustand beenden (Zeit abgelaufen, SL). Bleibende Folgen bleiben. */
-export const CALM: Values = { [MADNESS]: '', [MADNESS_LEFT]: 0, [BOUT]: '', [BOUT_ROUNDS]: 0 };
+export const CALM: Values = {
+  [MADNESS]: '',
+  [MADNESS_LEFT]: 0,
+  [BOUT]: '',
+  [BOUT_ROUNDS]: 0,
+  [LUCID]: false,
+};
+
+/** Kann der Charakter gerade prüfen, was wirklich ist? Nicht im Anfall und nicht doppelt. */
+export function mayCheckReality(c: Sheet): boolean {
+  const state = madnessOf(c);
+  return (
+    (state === 'temporary' || state === 'indefinite') &&
+    !boutOf(c) &&
+    c.values[LUCID] !== true &&
+    (fieldNumber(c.values['san']) ?? 0) > 0
+  );
+}
+
+/** Welche Behandlung passt? Pflege nur bei Wahnsinn auf unbestimmte Zeit. */
+export function carePlaces(c: Sheet): CarePlace[] {
+  const state = madnessOf(c);
+  if (c.templateId !== COC || state === 'permanent') return [];
+  return state === 'indefinite' ? [...CARE_PLACES] : ['analysis'];
+}
+
+export const careChance = (place: CarePlace, skill = 0): number =>
+  place === 'analysis' ? skill : CARE_CHANCE[place];
+
+/** Stabilität nach einem Monat; `progress` = angeschlagen. */
+export function careResult(
+  san: number,
+  total: number,
+  chance: number,
+  rng: Rng,
+): { san: number; progress: boolean } {
+  if (total >= CARE_RELAPSE_FROM)
+    return { san: Math.max(0, san - rng(CARE_LOSS_DIE)), progress: false };
+  if (total > chance) return { san, progress: false };
+  return { san: Math.max(san, Math.min(SAN_MAX, san + rng(CARE_GAIN_DIE))), progress: true };
+}

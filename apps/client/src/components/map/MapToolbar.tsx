@@ -7,6 +7,7 @@ import { t, type TextKey } from '../../i18n';
 import { confirmDelete } from '../ui';
 import { Icon, type IconName } from '../Icon';
 import { RegionForm } from './RegionForm';
+import { useSlimLinking } from '../../lib/levers';
 import { DoorTools } from './DoorTools';
 import { WallTopTools } from './WallHeight';
 import { GridAlign } from './GridAlign';
@@ -344,13 +345,16 @@ export function MapToolbar({
 }
 
 function RegionTools({ scene, tool, toggle }: ToolProps) {
+  const slim = useSlimLinking();
   return (
     <Flyout label={t('regions')}>
-      <div className="flyout-grid">
-        {REGION_TOOLS.map((x) => (
-          <ToolButton key={x.tool} def={x} current={tool} toggle={toggle} />
-        ))}
-      </div>
+      {!slim && (
+        <div className="flyout-grid">
+          {REGION_TOOLS.map((x) => (
+            <ToolButton key={x.tool} def={x} current={tool} toggle={toggle} />
+          ))}
+        </div>
+      )}
       <RegionForm scene={scene} />
     </Flyout>
   );

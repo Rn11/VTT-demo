@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import { cocDamageBonus, dgDamageBonus, parseSkillLines } from './chargen-inv';
+import { cocDamageBonus, dgDamageBonus } from './chargen-inv';
 import { COC_SKILLS, DG_SKILLS, type InvSkill } from './chargen-inv-data';
 import { parseDice } from './dice';
 import { FIRE_MODES, FIRE_RATES, fireModeSchema, fireModes, fireRateOf } from './percentFire';
 import { fieldNumber } from './sheets';
+import { OTHER_SKILLS, parseSkillLines, type SkillLine } from './skill-lines';
 import type { Character, QuickRoll, SheetItem } from './types';
 import { canUse, itemUse } from './uses';
 
@@ -73,16 +74,21 @@ export type PercentAttack = z.infer<typeof percentAttackSchema>;
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
 
+/** Zeile unter „Weitere Fertigkeiten“ zu einer Fertigkeit ohne eigenes Bogenfeld. */
+export function percentSkillLine(c: Sheet, key: string): SkillLine | undefined {
+  const system = percentSystem(c.templateId);
+  const skill = system && SKILLS[system][key];
+  if (!skill || skill.field) return undefined;
+  const names = skill.name.map((n) => n.toLowerCase());
+  return parseSkillLines(c.values[OTHER_SKILLS]).find((x) => names.includes(x.name.toLowerCase()));
+}
+
 /** Wert einer Fertigkeit: Bogenfeld bzw. Zeile unter „Weitere Fertigkeiten“, sonst Grundwert. */
 export function percentSkill(c: Sheet, key: string): number {
   const system = percentSystem(c.templateId);
   const skill = system && SKILLS[system][key];
   if (!skill) return 0;
-  const names = skill.name.map((n) => n.toLowerCase());
-  const own = skill.field
-    ? fieldNumber(c.values[key])
-    : (parseSkillLines(c.values['otherSkills']).find((x) => names.includes(x.name.toLowerCase()))
-        ?.value ?? null);
+  const own = skill.field ? fieldNumber(c.values[key]) : (percentSkillLine(c, key)?.value ?? null);
   if (own !== null) return Math.max(0, own);
   if (typeof skill.base === 'number') return skill.base;
   return Math.floor((fieldNumber(c.values['dex']) ?? 0) / 2);

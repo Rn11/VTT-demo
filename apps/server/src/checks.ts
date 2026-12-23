@@ -7,6 +7,8 @@ import {
   type Character,
   type SanityApplied,
   type SanityLoss,
+  type StressKind,
+  isAdapted,
   allowsTens,
   applySanity,
   checkField,
@@ -39,6 +41,7 @@ export interface CheckRequest {
   group?: boolean;
   tens?: number;
   sanity?: SanityLoss;
+  stress?: StressKind;
 }
 
 /** Zum Würfeln: Räume (Bogen nach Stabilitätsverlust verteilen). */
@@ -93,6 +96,7 @@ export function requestCheck(
     ...(req.group ? { group: true } : {}),
     ...(req.tens && allowsTens(templateId, field.key) ? { tens: req.tens } : {}),
     ...(sanity ? { sanity: { success: sanity.success, fail: sanity.fail } } : {}),
+    ...(sanity && req.stress && templateId === 'deltagreen' ? { stress: req.stress } : {}),
     targets,
   };
   return { check, label: field.label };
@@ -141,12 +145,12 @@ export function rollChecks(
     const roll = plan.target === null ? thrown : { ...thrown, percent: { field: check.field } };
     const sanity =
       check.sanity && plan.target !== null
-        ? loseSanity(ctx, c!, check.sanity, roll.total, plan.target, rng)
+        ? loseSanity(ctx, c!, check, roll.total, plan.target, rng)
         : undefined;
     const done: CheckTarget = {
       ...x,
       roll,
-      outcome: checkOutcome(roll.total, check.dc, plan.target),
+      outcome: sanity?.adapted ? 'success' : checkOutcome(roll.total, check.dc, plan.target),
       ...(plan.target !== null ? { target: plan.target } : {}),
       ...(sanity ? { sanity } : {}),
     };
@@ -165,12 +169,19 @@ export function rollChecks(
 function loseSanity(
   ctx: CheckRollCtx,
   c: Character,
-  loss: SanityLoss,
+  check: Pick<CheckResult, 'sanity' | 'stress'>,
   total: number,
   target: number,
   rng: Rng,
 ): SanityApplied {
-  const { values, result } = applySanity(c, loss, total, target, rng);
+  const { values, result } = applySanity(
+    c,
+    check.sanity!,
+    total,
+    target,
+    rng,
+    isAdapted(c, check.stress),
+  );
   ctx.db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), c.id);
   ctx.rooms.broadcastChanged(ctx.advId, 'character', c, { ...c, values });
   return result;

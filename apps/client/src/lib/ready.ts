@@ -6,6 +6,7 @@ import {
   type Character,
   type Combatant,
   type QuickRoll,
+  withSpentScrolls,
 } from '@vtt/shared';
 import { send } from './socket';
 import { allowed } from './rights';
@@ -60,7 +61,7 @@ export function releaseReadied(s: GameState, c: Combatant, hidden: boolean): boo
   const sheet = combatantSheet(s, c);
   const r = c.readied;
   if (!sheet || !r?.label) return false;
-  const rolls = characterQuickRolls(sheet);
+  const rolls = characterQuickRolls(r.spell ? withSpentScrolls(sheet) : sheet);
   const i = rolls.findIndex((q) => q.label === r.label);
   const q = rolls[i];
   if (!q) return false;
@@ -78,6 +79,8 @@ export function releaseReadied(s: GameState, c: Combatant, hidden: boolean): boo
       damageType: q.damageType,
       targetIds: saveTargets(s, sheet.id),
       hidden,
+      // Ohne Grad (Zaubertrick aus einem Gegenstand) kostet erst das Auslösen.
+      ...(q.use && !r.spell ? { use: q.use } : {}),
       cost: 'reaction',
       readied: true,
     });

@@ -246,7 +246,7 @@ In Call of Cthulhu zählt die **Statur** (aus Stärke und Größe): je Stufe, di
 
 **Wunden** (automatisch, sobald TP sinken; über **↶ Zurücknehmen** rückgängig):
 
-- **Call of Cthulhu:** Mindestens die Hälfte der maximalen TP auf einmal ist eine **schwere Wunde**: liegend, und eine misslungene Konstitutionsprobe macht bewusstlos. 0 TP: bewusstlos, mit schwerer Wunde **im Sterben**. Dann würfelt der Server am Ende jedes eigenen Zugs auf Konstitution; misslingt es, ist die Figur tot. Mehr Schaden als das TP-Maximum tötet sofort. Nach Erster Hilfe nimmt man den Haken „Im Sterben“ im Bogen heraus.
+- **Call of Cthulhu:** Mindestens die Hälfte der maximalen TP auf einmal ist eine **schwere Wunde**: liegend, und eine misslungene Konstitutionsprobe macht bewusstlos. 0 TP: bewusstlos, mit schwerer Wunde **im Sterben**. Dann würfelt der Server am Ende jedes eigenen Zugs auf Konstitution; misslingt es, ist die Figur tot. Mehr Schaden als das TP-Maximum tötet sofort. Dagegen hilft [Erste Hilfe](#erste-hilfe).
 - **Delta Green:** 1 oder 2 TP: bewusstlos. 0 TP: tot.
 
 Meldungen zu Figuren der SL liest nur die SL. Spieler sehen auch weder Fertigkeitswerte noch Panzerung ihrer Gegner, nur das Ergebnis. Forcieren und Glück gibt es bei Angriffen nicht.
@@ -355,6 +355,21 @@ Gilt für **Spielercharaktere** mit D&D-Bogen (Felder „Todesrettung Erfolge/Mi
 - **Schaden bei 0 TP** = ein Misserfolg (eine stabile Figur ringt dann wieder mit dem Tod). **Heilung** über 0 weckt die Figur und setzt beide Zähler zurück.
 - **Massiver Schaden:** Bleibt nach 0 TP noch Schaden in Höhe des TP-Maximums übrig, ist die Figur sofort **tot**. Tote bleiben tot, auch nach Heilung (Zustand von Hand abnehmen).
 - NSC-Bögen haben keine Todesrettungswürfe: Wann Monster sterben, entscheidet die SL.
+
+## Erste Hilfe
+
+Am Verletzten im Reiter **Gruppe** (🩹) wählt man, wer hilft und womit. Für Sterbende steht derselbe Knopf auch im Protokoll und im Kampf-Reiter. Spieler helfen mit eigenen Charakteren, nur Spielercharakteren und nur direkt daneben (sofern beide eine Figur auf der Karte haben). Die SL behandelt jeden: Figur auswählen, dann im Protokoll. Was Figuren der SL betrifft, liest nur sie.
+
+| System          | Hilfe            | Wirkung                                                                                                                                                         |
+| --------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D&D 5e          | Stabilisieren    | Heilkunde gegen SG 10: stabil, bleibt bewusstlos                                                                                                                |
+| D&D 5e          | Heilerausrüstung | Stabil ohne Probe, kostet eine Anwendung des Gegenstands                                                                                                        |
+| Call of Cthulhu | Erste Hilfe      | Sterbende: überlebt vorerst, bleibt bei 0 TP bewusstlos und braucht binnen einer Stunde Medizin (die Zeit behält die SL im Blick). Sonst +1 TP, einmal je Wunde |
+| Call of Cthulhu | Medizin          | +1W3 TP, einmal je Wunde, nicht im Kampf; Sterbende brauchen vorher Erste Hilfe                                                                                 |
+| Delta Green     | Erste Hilfe      | +1W4 TP, einmal je Wunde                                                                                                                                        |
+| Delta Green     | Medizin          | +1W4 TP, einmal je sieben Tage Spielzeit, nicht im Kampf                                                                                                        |
+
+In Delta Green heilt ein kritischer Erfolg doppelt, ein Patzer kostet 1W4 TP. Bei 0 TP entscheidet die SL: Nimmt sie den Zustand **tot** ab, kann Erste Hilfe noch retten. Neuer Schaden zählt als neue Wunde und bringt Versorgte bei 0 TP wieder ins Sterben. Forcieren, Glück und Inspiration gelten auch hier.
 
 ## Sterbeuhr (Shadowdark)
 

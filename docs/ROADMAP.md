@@ -785,16 +785,21 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      Zielen für die nächste Runde, mehrere Schüsse und Feuerstöße mit Munition, in Deckung werfen. (offen aus #167) `AN` `KF`
      Umgesetzt: dazu Losreißen und Nachladen; Entwaffnetes liegt als Beute auf der Karte, Magazin = Ladungen der Waffe. Offen: Sprühfeuer auf
      mehrere Ziele, Zielstellen, Bereithalten von Prozentangriffen.
-189. **[+] Erste Hilfe und Behandlung:** Knopf am Verletzten: Erste Hilfe und Medizin stoppen in Call of Cthulhu das Sterben und heilen, in
+189. ✓ **[+] Erste Hilfe und Behandlung:** Knopf am Verletzten: Erste Hilfe und Medizin stoppen in Call of Cthulhu das Sterben und heilen, in
      Delta Green heilen sie, in D&D 5e stabilisieren Heilkunde-Probe oder Heilerausrüstung; dazu Behandlung und Realitätsprüfung bei Wahnsinn,
      Gewöhnung in Delta Green. Nach #188. (offen aus #167, #183) `AN` `ZT`
+     Umgesetzt: Knöpfe in Gruppe, Protokoll und Kampf-Reiter; Forcieren, Glück und Inspiration gelten auch für die Hilfe. Offen: die Stunde bis
+     zur Medizin zählt nicht von selbst; Abwälzen auf eine Bindung ändert die Gewöhnung nicht nachträglich.
 190. ✓ **[+] Unerkannte Gegenstände:** SL gibt magische Beute mit Decknamen aus; Name, Text und Werte bleiben auf dem Server, bis sie erkannt ist
      (SL, Zauber „Identifizieren“, kurze Rast); gilt auch in Bogen, Beute, Händler, Weitergabe und Protokoll.
      (Foundry Unidentified Items) `SI` `GR`
      Umgesetzt: „Identifizieren“ auch als Ritual, kurze Rast erkennt einen Gegenstand (D&D 5e), sonst die SL; Unerkanntes stapelt nicht und
      wirkt wie gewöhnliche Ausrüstung. Zusatzwürfel einer verdeckten Waffe nimmt die SL selbst heraus.
-191. **[+] Stäbe mit mehreren Zaubern:** jeder Zauber eines Stabs bekommt eigenen Knopf und eigene Kosten in Ladungen; jeder Zauber aus dem
+191. ✓ **[+] Stäbe mit mehreren Zaubern:** jeder Zauber eines Stabs bekommt eigenen Knopf und eigene Kosten in Ladungen; jeder Zauber aus dem
      Kompendium lässt sich als Schriftrolle in den Bogen legen. Nach #187 und #190. (offen aus #173) `BO` `KO`
+     Umgesetzt: elf Stäbe, Zepter und Zauberstäbe des SRD mit Zaubern, wählbarer Grad beim Stab der Heilung, Zauber auch an eigenen
+     Gegenständen; Schriftrollen für D&D 5e (fester SG, verbraucht sich) und Shadowdark (Text und Wurf). Offen: Probe beim Lesen zu hoher
+     Grade, Zauberprobe für Rollen in Shadowdark, mehr Ladungen für mehr Schaden beim Zauberstab der Feuerbälle.
 192. ✓ **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
      D&D 5e, Folgen je System); Jagen und Sammeln per Probe unterwegs; der Tagesmarsch zählt über mehrere Überlandkarten. Nach #190.
      (offen aus #170, #177) `ZT` `GR`
@@ -811,8 +816,10 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      Mönchs, Arkane Erholung. Nach #187. (Foundry Midi-QOL) `AN` `KF`
      Umgesetzt: Vorräte zählt der gleichnamige Bogeneintrag, neuer Zustand „vertrieben“, alle acht Metamagie-Arten. Offen: Leben bewahren,
      Geheiligte Waffe, Erholung der Druiden, Merkmale der Stufe 20, Kampfkunst mit Mönchswaffen, Gegenzauber gegen den zweiten Wurf des Zwillings.
-196. **[+] Weitere Fertigkeiten der Ermittler:** Textzeilen „Name 40 %“ bekommen Haken, Steigerung, Forcieren und Glück wie die festen
+196. ✓ **[+] Weitere Fertigkeiten der Ermittler:** Textzeilen „Name 40 %“ bekommen Haken, Steigerung, Forcieren und Glück wie die festen
      Fertigkeiten; Altersfolgen in der Erstellung für Call of Cthulhu. (offen aus #146, #163) `WÜ` `BO` `CH`
+     Umgesetzt: Haken steht als „✓“ in der Zeile, auch nach Angriffen mit Gewehr und Wurfwaffen; Alter kostet Werte und gibt Bildungswürfe,
+     Jugendliche haben mehr Glück. Offen: Proben auf Textzeilen anfordern und als Makro ablegen.
 197. ✓ **[+] Shadowdark-Konzentration:** Probe zu Beginn jedes eigenen Zugs, Fehlschlag beendet den Zauber; von Hand eingetragene Heilung weckt
      sofort. (offen aus #169) `KF`
      Umgesetzt: Probe auch im ersten Zug des Kampfs, Glücksmarke hilft; ein misslungener Zauber bleibt wirkbar. Außerhalb des Kampfs und in

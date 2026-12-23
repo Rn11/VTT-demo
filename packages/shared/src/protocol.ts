@@ -73,8 +73,11 @@ import { pauseMessages } from './pause';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
+import { ROLL_FIELD_MAX } from './skill-lines';
 import { madnessMessages } from './madness';
 import { bondMessages } from './bonds';
+import { aidMessages } from './aid';
+import { STRESS_KINDS } from './adapt';
 import { sdMessages } from './sd-magic';
 import { bardicMessages } from './bardic';
 import { classFeatureMessages } from './class-features';
@@ -397,7 +400,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     type: z.literal('character.update'),
     id,
     name: shortText.min(1).optional(),
-    values: z.record(z.string().max(60), fieldValue).optional(),
+    /** Auch `tick_line:<Name>`: Steigerungshaken einer Zeile aus „Weitere Fertigkeiten“. */
+    values: z.record(z.string().max(ROLL_FIELD_MAX), fieldValue).optional(),
     custom: z
       .array(z.object({ label: shortText, value: z.string().max(5000) }))
       .max(100)
@@ -468,8 +472,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     target: z.number().int().min(0).max(1000).optional(),
     /** Art des W20-Wurfs (Attribut, Angriff, Rettung): Server baut Nachteil aus Erschöpfung ein. */
     rollKind: z.enum(['check', 'attack', 'save']).optional(),
-    /** Bogenfeld des Wurfs (z. B. `stealth`: Server baut Rüstungs-Nachteil ein). */
-    field: z.string().max(60).optional(),
+    /** Bogenfeld (z. B. `stealth`: Server baut Rüstungs-Nachteil ein) oder Zeile (`line:Reiten`). */
+    field: z.string().max(ROLL_FIELD_MAX).optional(),
     /** Prozentwurf vom Bogen (mit `field`): Bonus- bzw. Strafwürfel (Call of Cthulhu). */
     tens: tensSchema.optional(),
     /** Angriff: Wurf gegen die RK der Ziele prüfen, bei Treffer `damage` würfeln (Krit doppelt). */
@@ -535,6 +539,17 @@ export const clientMessage = z.discriminatedUnion('type', [
     cost: actionCostSchema.optional(),
     /** Metamagie, bezahlt mit Zauberpunkten. */
     meta: metaSchema.optional(),
+  }),
+  /** Zauber eines Gegenstands ohne Wurf und eigene Regel: ansagen, bezahlen, konzentrieren. */
+  z.object({
+    type: z.literal('spell.use'),
+    label: z.string().trim().min(1).max(120),
+    as: id,
+    hidden: z.boolean().optional(),
+    use: itemUseSchema,
+    concentration: z.boolean().optional(),
+    /** Aktionsökonomie; fehlt = Aktion. */
+    cost: actionCostSchema.optional(),
   }),
   /** Licht-Zauber (Licht, Tageslicht …): eine Figur leuchtet, bis die Dauer abläuft. */
   z.object({
@@ -612,6 +627,8 @@ export const clientMessage = z.discriminatedUnion('type', [
         fail: z.string().trim().min(1).max(SANITY_LOSS_MAX_LENGTH),
       })
       .optional(),
+    /** Gewalt oder Hilflosigkeit (Delta Green): zählt zur Gewöhnung. */
+    stress: z.enum(STRESS_KINDS).optional(),
   }),
   /** Angeforderte Probe würfeln (SL: alle, Spieler: eigene Charaktere). */
   z.object({
@@ -646,6 +663,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   // Wahnsinn (Call of Cthulhu), Bindungen und Zwischenzeit (Delta Green)
   ...madnessMessages,
   ...bondMessages,
+  ...aidMessages,
 
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
@@ -822,6 +840,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'spell.cast',
   'spell.buff',
   'spell.light',
+  'spell.use',
   'spell.check',
   'area.cast',
   'area.remove',
@@ -853,6 +872,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'mb.use',
   'bond.project',
   'disorder.roll',
+  'aid.treat',
+  'madness.reality',
   'downtime.spend',
   'food.eat',
   'death.save',

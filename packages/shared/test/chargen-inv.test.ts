@@ -9,7 +9,9 @@ import {
   DG_PROFESSION_KEYS,
   DG_SKILLS,
   DG_STATS,
+  ageLossTotal,
   buildInvestigator,
+  cocAgeValid,
   cocDamageBonus,
   cocMove,
   cocSkillBase,
@@ -20,8 +22,10 @@ import {
   invChoiceSchema,
   parseDice,
   parseSkillLines,
+  rollInvLuck,
   spreadPoints,
   statsValid,
+  suggestAgeLoss,
   sumPoints,
   type CocChoice,
   type CocSkill,
@@ -138,7 +142,7 @@ describe('Call of Cthulhu', () => {
       persuade: 50,
       listen: 20,
     });
-    expect(parseSkillLines(values['otherSkills'])).toEqual([
+    expect(parseSkillLines(values['otherSkills'])).toMatchObject([
       { name: 'Finanzkraft', value: 10 },
       { name: 'Muttersprache', value: 40 },
       { name: 'Kunst und Handwerk', value: 45 },
@@ -176,6 +180,52 @@ describe('Call of Cthulhu', () => {
         if (work[k])
           expect(cocSkillBase(k, edu) + (work[k] ?? 0)).toBeLessThanOrEqual(COC_SKILL_CAP);
     }
+  });
+});
+
+describe('Altersfolgen (Call of Cthulhu)', () => {
+  const aged = (patch: Partial<CocChoice>) => ({ ...coc, ...patch });
+
+  it('Abzug muss genau verteilt sein und nur auf erlaubte Werte', () => {
+    expect(code(aged({ age: 45 }))).toBe('chargenAge');
+    expect(code(aged({ age: 45, ageLoss: { str: 5 } }))).toBeNull();
+    expect(code(aged({ age: 45, ageLoss: { siz: 5 } }))).toBe('chargenAge');
+    expect(code(aged({ age: 30, ageLoss: { str: 5 } }))).toBe('chargenAge');
+    expect(code(aged({ age: 55, ageLoss: { str: 10 }, eduRoll: [50, 5] }))).toBe('chargenAge');
+  });
+
+  it('senkt Körper und Erscheinung, Bildungswürfe zählen nacheinander', () => {
+    const { values } = buildInvestigator(
+      aged({ age: 45, ageLoss: { dex: 5 }, eduRoll: [41, 10, 50, 9] }),
+      50,
+    );
+    // 41 > 40 gibt 10; 50 liegt dann nicht mehr über 50.
+    expect(values).toMatchObject({ dex: 65, app: 45, edu: 50, siz: 50, dodge: 52 });
+    expect(values['otherSkills']).toContain('Muttersprache 50 %');
+  });
+
+  it('Punkte rechnen mit der Bildung nach dem Alter', () => {
+    const work = { ...coc.work, stealth: 55 };
+    expect(code(aged({ work }))).toBeNull();
+    expect(code(aged({ work, age: 18, ageLoss: { str: 5 } }))).toBe('chargenPoints');
+  });
+
+  it('reichen die Werte nicht, sinkt keiner unter 5; der Vorschlag passt immer', () => {
+    const weak = { ...coc.scores, str: 15, con: 15, dex: 15 };
+    expect(ageLossTotal(weak, 85)).toBe(30);
+    for (const scores of [weak, coc.scores])
+      for (const age of [15, 19, 20, 40, 59, 65, 79, 89])
+        expect(cocAgeValid({ scores, age, ageLoss: suggestAgeLoss(scores, age) })).toBe(true);
+  });
+
+  it('bis 19 Jahre zählt der bessere Glückswurf', () => {
+    const dice =
+      (...n: number[]) =>
+      () =>
+        n.shift()!;
+    expect(rollInvLuck('coc7', 18, dice(1, 1, 1, 6, 6, 6))).toBe(90);
+    expect(rollInvLuck('coc7', 30, dice(1, 1, 1, 6, 6, 6))).toBe(15);
+    expect(rollInvLuck('deltagreen', 18, dice())).toBeNull();
   });
 });
 
@@ -223,8 +273,8 @@ it('Zeilen aus „Weitere Fertigkeiten“', () => {
   expect(
     parseSkillLines('Reiten: 40%\nGeige  5 %\nnur Text\nBiss 50 %, 1W6\nZu viel 1000 %'),
   ).toEqual([
-    { name: 'Reiten', value: 40 },
-    { name: 'Geige', value: 5 },
+    { key: 'line:Reiten', name: 'Reiten', value: 40, ticked: false },
+    { key: 'line:Geige', name: 'Geige', value: 5, ticked: false },
   ]);
   expect(parseSkillLines(undefined)).toEqual([]);
 });

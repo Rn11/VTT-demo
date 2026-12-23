@@ -4830,6 +4830,12 @@ button {
 .tens-select select {
   width: auto;
 }
+.skill-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.skill-line .tick-box,
 .field-input .tick-box {
   flex: 0 0 auto;
   width: 1.1rem;
@@ -5078,6 +5084,11 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+/* Helferwahl neben dem Pflaster statt in eigener Zeile. */
+.party-conds select {
+  width: auto;
 }
 .party-conds .chip {
   padding: 1px 8px;
@@ -6080,4 +6091,23 @@ button.cond-chip {
 }
 .popout .handout-view :is(img, video) {
   max-height: 85vh;
+}
+
+/* Zauber in Stäben und Schriftrollen */
+.item-spells,
+.item-spell-editor {
+  margin-top: 4px;
+}
+.sheet-item .item-spell .row {
+  flex-wrap: wrap;
+}
+/* Lange Namen („Magisches Geschoss (Stab der Macht)“) umbrechen statt den Bogen zu verbreitern. */
+.item-spell button {
+  max-width: 100%;
+  white-space: normal;
+}
+.item-spell {
+  padding: 4px 0 4px 8px;
+  border-left: 2px solid var(--line);
+  margin-top: 4px;
 }

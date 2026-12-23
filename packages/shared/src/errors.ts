@@ -458,6 +458,10 @@ const TEXTS = {
   ],
   noSheet: ['Diese Figur hat keinen Bogen.', 'This token has no sheet.'],
   noUses: ['Davon ist nichts mehr übrig.', 'None left.'],
+  notAttuned: [
+    'Der Gegenstand wirkt erst nach der Einstimmung.',
+    'The item only works once you are attuned to it.',
+  ],
   noAmmo: ['Keine Munition mehr.', 'Out of ammunition.'],
   noSpellSlot: ['Kein passender Zauberplatz frei.', 'No suitable spell slot left.'],
   notHungry: ['{name} hat keinen Hunger.', '{name} is not hungry.'],
@@ -620,6 +624,10 @@ const TEXTS = {
     'Die Fertigkeitspunkte passen nicht zu Beruf und Werten.',
     'The skill points do not fit the occupation and scores.',
   ],
+  chargenAge: [
+    'Die Altersfolgen passen nicht zu Alter und Werten.',
+    'The effects of age do not fit the age and characteristics.',
+  ],
   chargenSpells: [
     'Die Zauberwahl passt nicht zur Klasse.',
     'The spell choices do not fit the class.',
@@ -763,6 +771,37 @@ const TEXTS = {
     'Manöver: erst ein fremdes Ziel auf der Karte auswählen.',
     'Maneuver: select another creature on the map first.',
   ],
+  aidNone: [
+    'Hier gibt es gerade nichts zu versorgen.',
+    'There is nothing to treat here right now.',
+  ],
+  aidDone: [
+    'Diese Wunde ist schon versorgt; erst eine neue Verletzung lässt sich wieder behandeln.',
+    'This wound has been treated already; only a new injury can be treated again.',
+  ],
+  aidFirst: [
+    'Erst muss Erste Hilfe das Sterben aufhalten.',
+    'First aid has to stop the dying first.',
+  ],
+  aidNoKit: ['Keine Heilerausrüstung mit Anwendungen übrig.', "No healer's kit with uses left."],
+  aidUnable: ['Wer selbst am Boden liegt, kann nicht helfen.', 'Someone out cold cannot help.'],
+  aidTooFar: [
+    '{name} ist zu weit weg: direkt daneben stellen.',
+    '{name} is too far away: stand right next to them.',
+  ],
+  aidCombat: [
+    'Medizin braucht mindestens eine Stunde Ruhe, das geht nicht im Kampf.',
+    'Medicine takes at least an hour of quiet, not possible in combat.',
+  ],
+  aidWeek: [
+    'Eine Behandlung mit Medizin hilft höchstens einmal je Woche Spielzeit.',
+    'Medicine helps at most once per week of game time.',
+  ],
+  realityNone: [
+    'Eine Realitätsprüfung ist gerade nicht möglich.',
+    'A reality check is not possible right now.',
+  ],
+  careNone: ['Diese Behandlung passt hier nicht.', 'This treatment does not fit here.'],
   percentGone: [
     'Dieser Wurf lässt sich so nicht mehr ändern.',
     'This roll can no longer be changed that way.',

@@ -12,6 +12,9 @@ import {
   effectiveHpMax,
   exhaustionLevel,
   exhaustionMode,
+  DEATH_STABILIZE_DC,
+  checkOutcome,
+  type CheckOutcome,
   type Character,
   type DeathSaves,
   type DeathStep,
@@ -105,6 +108,25 @@ const hpOf = (c: Character): number | null => {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? parseInt(v, 10) : NaN;
   return Number.isFinite(n) ? n : null;
 };
+
+/** Heilkunde oder Heilerausrüstung: stabil, bleibt bewusstlos. */
+export function stabilizeDeath(ctx: ConditionCtx, c: Character): void {
+  writeSaves(ctx, c, { success: DEATH_SAVES_NEEDED, fail: 0 });
+  lapseOffers(ctx, ['death'], c.id);
+}
+
+/** Inspiration auf eine misslungene Heilkunde-Probe; nur, solange die Figur noch stirbt. */
+export function resettleStabilize(ctx: ConditionCtx, c: Character, total: number): CheckOutcome {
+  if (
+    !tracksDeathSaves(c) ||
+    (hpOf(c) ?? 1) > 0 ||
+    deathState(deathSavesFromValues(c.values)) !== 'dying'
+  )
+    throw new ActionError('rerollGone');
+  const outcome = checkOutcome(total, DEATH_STABILIZE_DC, null);
+  if (outcome === 'success') stabilizeDeath(ctx, c);
+  return outcome;
+}
 
 /** Stand rund um einen misslungenen Todesrettungswurf (für den Wiederwurf). */
 export interface DeathNote {

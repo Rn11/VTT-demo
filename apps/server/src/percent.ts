@@ -8,9 +8,10 @@ import {
   packImprovements,
   partyMembers,
   percentOptions,
+  percentSkillLine,
   pushRoll,
-  tickKey,
   unpackImprovements,
+  withTick,
   type Character,
   type ClientMessage,
   type Message,
@@ -29,9 +30,11 @@ import {
   ownerSees,
   saveNotes,
   without,
+  type RerollNote,
   withReroll,
 } from './reroll';
 import type { Rooms } from './rooms';
+import type { TreatNote } from './treat';
 import type { Viewer } from './visibility';
 
 /**
@@ -83,10 +86,12 @@ function tick(
   roll: RollResult,
   target: number,
 ) {
-  const field = roll.percent?.field;
+  // Medizin, Gewehr usw. haben kein Bogenfeld, der Haken gehört an die Textzeile.
+  const skill = roll.percent?.field;
+  const field = (skill && percentSkillLine(c, skill)?.key) || skill;
   if (!field || !earnsTick(c.templateId, field, roll, target)) return;
-  if (c.values[tickKey(field)] === true) return;
-  const values = { ...c.values, [tickKey(field)]: true };
+  const values = withTick(c, field);
+  if (!values) return;
   db.prepare('UPDATE characters SET data = ? WHERE id = ?').run(JSON.stringify(values), c.id);
   rooms.broadcastEntity(advId, 'character', { ...c, values });
 }
@@ -103,12 +108,14 @@ export function percentRolled(
   characterId: string,
   roll: RollResult,
   target: number,
+  /** Was ein geänderter Wurf nachträglich bewirkt. */
+  note: RerollNote = {},
 ): string[] | null {
   const c = getOne(ctx.db, 'characters', toCharacter, characterId, advId);
   if (!c || !ownerSees(c, message) || message.check?.blind) return null;
   tick(ctx, advId, c, roll, target);
   if (hasPercentOptions(percentOptions(c, roll, target)))
-    return noteReroll(ctx, advId, message.id, c.id, {});
+    return noteReroll(ctx, advId, message.id, c.id, note);
   // Auch ohne eigenes Angebot ist das jetzt der letzte Wurf.
   expireOffers(ctx, advId, c.id, message.id);
   return null;
@@ -136,7 +143,15 @@ const gone = (): never => {
 
 /** Misslungenen Wurf forcieren oder mit Glück verbessern. */
 export function changePercent(
-  ctx: PercentCtx & { viewer: Viewer },
+  ctx: PercentCtx & {
+    viewer: Viewer;
+    /** Hilfe am Verletzten: prüft vorab, das Ergebnis wendet sie an. */
+    planRetreat: (
+      helperId: string,
+      note: TreatNote,
+      old: number,
+    ) => (total: number, target: number) => void;
+  },
   msg: ChangeMessage,
   rng: Rng,
 ): void {
@@ -151,6 +166,7 @@ export function changePercent(
   const cost =
     msg.type === 'percent.luck' ? options.luck.find((x) => x.level === msg.level)?.cost : undefined;
   if (msg.type === 'percent.push' ? !options.push : cost === undefined) return gone();
+  const treated = note.treat && ctx.planRetreat(sheet.id, note.treat, old.total);
   const roll = cost === undefined ? pushRoll(old, mark, rng) : lowerRoll(old, mark, cost);
 
   const left = without(notes, sheet.id);
@@ -173,6 +189,7 @@ export function changePercent(
     rooms.broadcastEntity(advId, 'character', { ...sheet, values });
   } else tick(ctx, advId, sheet, roll, target);
   rooms.broadcastMessage(advId, next);
+  treated?.(roll.total, target);
 }
 
 /** Protokolltext auf Deutsch (Rückfall; der Client übersetzt). */

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import {
-  COC_AGE,
   COC_OCCUPATIONS,
   COC_OCCUPATION_KEYS,
   COC_SKILLS,
   COC_SKILL_CAP,
   COC_SKILL_KEYS,
   COC_STATS,
+  cocAgedScores,
+  cocBestLuck,
   cocDamageBonus,
   cocDerived,
   cocHobbyPoints,
@@ -25,16 +26,17 @@ import {
 } from '@vtt/shared';
 import { diceExpr, lang, t } from '../../i18n';
 import { send } from '../../lib/socket';
-import { AgeInput, DerivedStats, TextInput, ageOk, statLabel } from './InvFields';
+import { useAllowed } from '../../lib/rights';
+import { AgeStep, ageChoice, ageDone, initialAge, type AgeDraft } from './CocAge';
+import { DerivedStats, TextInput, statLabel } from './InvFields';
 import { StatPicker, initialStats, statScores, type StatDraft } from './StatPicker';
 import { Cards, tr } from './StepsBasics';
 import { WizardShell } from './WizardShell';
 
-interface CocDraft {
+interface CocDraft extends AgeDraft {
   stats: StatDraft<keyof CocScores>;
   occupation: CocOccupationKey;
   occupationName: string;
-  age: number;
   residence: string;
   work: SkillPoints<CocSkill>;
   /** Zusätzlich angezeigte Berufsfertigkeiten. */
@@ -50,7 +52,7 @@ const initial: CocDraft = {
   stats: initialStats(COC_STATS),
   occupation: 'antiquarian',
   occupationName: '',
-  age: COC_AGE.start,
+  ...initialAge,
   residence: '',
   work: startWork('antiquarian'),
   extra: [],
@@ -241,7 +243,8 @@ function CocSummary({ d, scores }: { d: CocDraft; scores: CocScores }) {
       <p>{d.occupationName.trim() || tr(COC_OCCUPATIONS[d.occupation].name)}</p>
       <DerivedStats templateId="coc7" values={cocDerived(scores, d.age)} />
       <p className="small">
-        {t('chargenInvDamage', { n: bonus ? diceExpr(bonus) : '0' })} · {t('chargenInvLuck')}
+        {t('chargenInvDamage', { n: bonus ? diceExpr(bonus) : '0' })} ·{' '}
+        {t(cocBestLuck(d.age) ? 'chargenInvLuckYoung' : 'chargenInvLuck')}
       </p>
       <p className="muted small">{t('chargenSummaryHint')}</p>
     </div>
@@ -252,7 +255,11 @@ function CocSummary({ d, scores }: { d: CocDraft; scores: CocScores }) {
 export function CocWizard({ onDone }: { onDone: () => void }) {
   const [d, setD] = useState<CocDraft>(initial);
   const set: Set = (patch) => setD((prev) => ({ ...prev, ...patch }));
-  const scores = statScores(COC_STATS, d.stats);
+  const mayRoll = useAllowed('dice');
+  const start = statScores(COC_STATS, d.stats);
+  const age = start && ageChoice(d, start);
+  // Punkte und abgeleitete Werte zählen erst nach den Altersfolgen.
+  const scores = age && cocAgedScores(age);
   const c: Allocation | null = scores && {
     occupation: d.occupation,
     scores,
@@ -264,16 +271,24 @@ export function CocWizard({ onDone }: { onDone: () => void }) {
     {
       key: 'stats',
       title: t('chargenInvStepStats'),
-      done: scores !== null,
+      done: start !== null,
       view: (
         <StatPicker
           rules={COC_STATS}
           d={d.stats}
-          set={(patch) => setD((prev) => ({ ...prev, stats: { ...prev.stats, ...patch } }))}
+          set={(patch) =>
+            setD((prev) => ({ ...prev, ageLoss: null, stats: { ...prev.stats, ...patch } }))
+          }
           label={(k) => statLabel('coc7', k)}
           rollHint={t('chargenCocRollHint')}
         />
       ),
+    },
+    {
+      key: 'age',
+      title: t('chargenInvAge'),
+      done: ageDone(age, mayRoll),
+      view: start && <AgeStep d={d} set={set} scores={start} />,
     },
     {
       key: 'job',
@@ -296,17 +311,13 @@ export function CocWizard({ onDone }: { onDone: () => void }) {
     {
       key: 'person',
       title: t('chargenInvStepPerson'),
-      done: ageOk(d.age, COC_AGE),
+      done: true,
       view: (
-        <div className="stack">
-          <AgeInput value={d.age} range={COC_AGE} onChange={(age) => set({ age })} />
-          <p className="muted small">{t('chargenInvAgeHint')}</p>
-          <TextInput
-            label={t('chargenInvResidence')}
-            value={d.residence}
-            onChange={(residence) => set({ residence })}
-          />
-        </div>
+        <TextInput
+          label={t('chargenInvResidence')}
+          value={d.residence}
+          onChange={(residence) => set({ residence })}
+        />
       ),
     },
     {
@@ -318,12 +329,16 @@ export function CocWizard({ onDone }: { onDone: () => void }) {
   ];
 
   const create = (name: string, ownerPlayerId: string | null) => {
-    if (!c) return;
+    if (!c || !age) return;
     const choice: CocChoice = {
       system: 'coc7',
       method: d.stats.method,
       ...c,
-      age: d.age,
+      // Ausgangswerte: Die Altersfolgen rechnet der Server selbst.
+      scores: age.scores,
+      age: age.age,
+      ...(age.ageLoss ? { ageLoss: age.ageLoss } : {}),
+      ...(age.eduRoll ? { eduRoll: [...age.eduRoll] } : {}),
       ...(d.occupation === 'custom' ? { occupationName: d.occupationName.trim() } : {}),
       ...(d.residence.trim() ? { residence: d.residence.trim() } : {}),
     };

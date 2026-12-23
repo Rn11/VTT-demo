@@ -10,7 +10,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../lib/store';
 import { send } from '../lib/socket';
-import { slotLabel } from '../lib/uses';
+import { emptyHint, slotLabel } from '../lib/uses';
 import { formCr, formName, summonsOf } from '../lib/summons';
 import { lang, t, type TextKey } from '../i18n';
 
@@ -61,7 +61,7 @@ export function SheetSummon({ c, it, editable, use, usable = true }: Props) {
         type="button"
         className="small"
         disabled={!usable}
-        title={usable ? t('summonHint') : t(use?.slot ? 'noSlotLeft' : 'useEmpty')}
+        title={usable ? t('summonHint') : emptyHint(use)}
         onClick={cast}
       >
         {t('summonCast')}

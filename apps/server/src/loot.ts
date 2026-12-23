@@ -8,6 +8,7 @@ import {
   type LootPile,
   type PartyItem,
   type Scene,
+  itemRollList,
 } from '@vtt/shared';
 import type { SceneCtx } from './attempt';
 import { newId } from './db';
@@ -50,8 +51,7 @@ export const swapPile = (loot: readonly LootPile[], pile: LootPile): LootPile[] 
 
 /** Würfe an Gegenständen müssen gültig sein, sonst nimmt der Bogen sie später nicht. */
 export function checkStats(label: string, stats: PartyItem['stats']): void {
-  for (const roll of [stats?.roll, stats?.secret?.real?.stats?.roll])
-    if (roll) checkQuickRolls([{ label, expression: roll }]);
+  checkQuickRolls(itemRollList(stats).map((expression) => ({ label, expression })));
 }
 
 function savePile(ctx: PartyCtx, s: Scene, input: SaveMessage['pile']): void {

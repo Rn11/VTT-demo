@@ -48,7 +48,12 @@ describe('Magische Gegenstände des SRD 5.1', () => {
   });
 
   it('haben auf Deutsch und Englisch dieselben Werte', () => {
-    const facts = (it: SheetItem) => ({ stats: itemStats(it), dawn: dawnRecharge(it) });
+    // Name und Kurzinfo der Zauber eines Stabs sind übersetzt, der Rest muss gleich sein.
+    const spells = (it: SheetItem) => it.spells?.map((s) => ({ ...s, name: '', note: '' }));
+    const facts = (it: SheetItem) => ({
+      stats: { ...itemStats(it), spells: spells(it) },
+      dawn: dawnRecharge(it),
+    });
     const table = (of: (e: CompendiumEntry) => SheetItem) =>
       Object.fromEntries(items.map((e) => [e.name, facts(of(e))]));
     expect(table(english)).toEqual(table(entryToSheetItem));

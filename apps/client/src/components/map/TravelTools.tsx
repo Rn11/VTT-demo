@@ -22,6 +22,7 @@ import { useGame, type MapTool } from '../../lib/store';
 import {
   TERRAIN_COLORS,
   dropStop,
+  hungryByDays,
   previewTravel,
   stopsOn,
   travelGroup,
@@ -98,7 +99,9 @@ function MarchNotes({ preview: { plan, problem, hungry } }: { preview: TravelPre
       {hungry.length > 0 && (
         <span className="flyout-note">
           {t('travelHungry', {
-            names: hungry.map((x) => t('travelHungryOne', { name: x.name, n: x.days })).join(', '),
+            names: hungryByDays(hungry)
+              .map(({ days, names }) => t('travelHungryDays', { n: days, names: names.join(', ') }))
+              .join(' · '),
           })}
         </span>
       )}

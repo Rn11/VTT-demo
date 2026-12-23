@@ -5,6 +5,8 @@ import {
   MB_ABILITY_ROLL_EXPRESSION,
   MB_RANDOM_CHOICE,
   SD_ABILITY_ROLL_EXPRESSION,
+  cocAgedScores,
+  eduRollExpression,
   mbScoresFromValues,
   sdScoresFromValues,
   scoresFromRoll,
@@ -355,6 +357,29 @@ describe('Geführte Erstellung Call of Cthulhu und Delta Green', () => {
     expect(luck).toBeLessThanOrEqual(90);
     expect(luckLog(await a.settle(since))).toHaveLength(1);
     expect(errCode(await build(a, 'Ivy', coc(scores, 'roll')))).toBe('chargenScores');
+  });
+
+  it('Bildungswurf zählt nur aus eigenem Wurf und nur einmal', async () => {
+    const { a } = await setup();
+    const older = { ...coc(standard, 'standard'), age: 45, ageLoss: { str: 5 } };
+    expect(errCode(await build(a, 'Alt', { ...older, eduRoll: [100, 10, 100, 10] }))).toBe(
+      'chargenScores',
+    );
+    const expression = eduRollExpression(45);
+    const rolled = await a.act(
+      { type: 'dice.roll', expression },
+      (m) => m.type === 'message' && m.item.roll?.expression === expression,
+    );
+    const eduRoll = scoresFromRoll(
+      (rolled as Extract<ServerMessage, { type: 'message' }>).item.roll!,
+    );
+    expect(eduRoll).toHaveLength(4);
+    const choice = { ...older, eduRoll };
+    // Falsch verteilter Abzug verbraucht den Wurf nicht.
+    expect(errCode(await build(a, 'Alt', { ...choice, ageLoss: {} }))).toBe('chargenAge');
+    const c = charOf(await build(a, 'Alt', choice))!;
+    expect(c.values).toMatchObject({ str: 45, app: 45, edu: cocAgedScores(choice).edu });
+    expect(errCode(await build(a, 'Alt', choice))).toBe('chargenScores');
   });
 
   it('NSC der SL bleibt samt Glückswurf verborgen; zu viele Punkte abgelehnt', async () => {

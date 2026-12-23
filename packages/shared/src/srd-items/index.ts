@@ -6,7 +6,7 @@ import { ITEM_RARITIES, ITEM_TYPES, type SrdItemRow } from './types';
 import { ITEMS_WONDROUS_A_H } from './wondrous-a-h';
 import { ITEMS_WONDROUS_I_Z } from './wondrous-i-z';
 
-export { ITEM_RARITIES, type SrdItemRow } from './types';
+export { ITEM_RARITIES, type SpellRow, type SrdItemRow } from './types';
 export { SCROLL_RANKS, scrollFacts } from './scrolls';
 
 /** Magische Gegenstände zusätzlich zu den in srd.ts/srd-en.ts gepflegten; zusammen alle des SRD 5.1. */

@@ -146,7 +146,8 @@ Nach der Sitzung klickt die SL im Reiter **Charaktere** auf **📈 Steigerungsph
   Stabilität zurück. Glück: W100 über dem Glückswert gibt 1W10.
 - **Delta Green:** 1W4 je Haken.
 
-Werte enden bei 99, die Haken werden gelöscht, das Protokoll zeigt alles. „Weitere Fertigkeiten“ (Freitext) steigert man von Hand.
+Werte enden bei 99, die Haken werden gelöscht, das Protokoll zeigt alles. Zeilen `Name 40 %` unter „Weitere Fertigkeiten“
+zählen mit; ihr Haken ist das `✓` am Zeilenende.
 
 ### Stabilitätswürfe (Call of Cthulhu, Delta Green)
 
@@ -168,6 +169,13 @@ Nach dem Verlust geht es ohne Zutun weiter:
 - **Anfall:** Jeder neue Wahnsinn und jeder weitere Verlust währenddessen löst einen aus. Im Kampf dauert er 1W10 eigene Züge, sonst sind 1W10 Stunden verloren (die Uhr stellt die SL).
 
 Der Bogen zeigt alles unter **Geisteszustand**. Dort kann die SL Wahnsinn auslösen und beenden, einen neuen Anfall würfeln und Folgen ergänzen oder streichen. Der Tagesverlust zählt nur Stabilitätswürfe, keine von Hand geänderten Werte.
+
+- **Realitätsprüfung:** Wahnsinnige würfeln am Bogen gegen Stabilität. Gelingt es, sehen sie klar, bis sie wieder Stabilität verlieren. Sonst −1 Stabilität und ein neuer Anfall.
+- **Behandlung** (SL, je Klick ein Monat, die Uhr stellt sie selbst): Psychoanalyse (Wert der behandelnden Person), private Pflege (95 %) oder Anstalt (50 %). Erfolg: Stabilität +1W3. Bei Pflege und Anstalt beendet danach ein gelungener Stabilitätswurf den unbestimmten Wahnsinn. Ab 96: −1W6.
+
+### Gewöhnung (Delta Green)
+
+Fordert die SL einen Stabilitätswurf mit dem Auslöser **Gewalt** oder **Hilflosigkeit** an, zählt jeder Verlust ohne Kurzschluss und Bruchpunkt als Haken; beides löscht die Haken. Beim dritten ist der Agent daran gewöhnt: Solche Würfe gelingen immer. Einmalig sinken dafür Charisma und jede Bindung um 1W6 (Gewalt) oder die Willenskraft um 1W6 (Hilflosigkeit). Die SL kann die Haken im Bogen unter **Geisteszustand** ändern.
 
 ### Bindungen und Störungen (Delta Green)
 

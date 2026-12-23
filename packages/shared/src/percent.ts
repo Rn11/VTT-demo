@@ -1,12 +1,23 @@
 import { z } from 'zod';
 import { percentileOutcome, rollDice, TENS_MAX, type RollResult, type Rng } from './dice';
 import { fieldNumber, getTemplate, type SheetField } from './sheets';
+import {
+  OTHER_SKILLS,
+  findSkillLine,
+  isCombatLine,
+  isSkillLineKey,
+  lineCanTick,
+  parseSkillLines,
+  skillLineName,
+  updateSkillLine,
+} from './skill-lines';
 import type { Character } from './types';
 
 /**
  * Prozentwürfe vom Bogen: Bonus-/Strafwürfel, forcierter Wurf und Glück ausgeben (Call of Cthulhu)
  * sowie Steigerungshaken und Steigerungsphase (Call of Cthulhu nach Erfolg, Delta Green nach
- * Fehlschlag). Haken stehen als `tick_<Feld>` in den Bogenwerten.
+ * Fehlschlag). Haken stehen als `tick_<Feld>` in den Bogenwerten, bei „Weiteren Fertigkeiten“ in
+ * der Textzeile (skill-lines.ts); deren Feldschlüssel ist `line:<Name>`.
  */
 
 const COC = 'coc7';
@@ -80,7 +91,19 @@ export function improvableFields(templateId: string): SheetField[] {
 }
 
 export const isImprovable = (templateId: string, field: string): boolean =>
-  improvableFields(templateId).some((f) => f.key === field);
+  isSkillLineKey(field)
+    ? hasImprovement(templateId) && lineCanTick(field)
+    : improvableFields(templateId).some((f) => f.key === field);
+
+/** Bogenwerte mit gesetztem Haken; null = steht schon bzw. Zeile gibt es nicht mehr. */
+export function withTick(c: Sheet, field: string): Character['values'] | null {
+  if (!isSkillLineKey(field))
+    return c.values[tickKey(field)] === true ? null : { ...c.values, [tickKey(field)]: true };
+  const line = findSkillLine(c, field);
+  if (!line || line.ticked) return null;
+  const text = updateSkillLine(String(c.values[OTHER_SKILLS]), field, { ticked: true });
+  return { ...c.values, [OTHER_SKILLS]: text };
+}
 
 const usedBonusDie = (roll: RollResult): boolean =>
   roll.terms.some((x) => x.type === 'dice' && x.tens?.mode === 'bonus');
@@ -107,6 +130,30 @@ export interface PercentOptions {
 
 const NO_OPTIONS: PercentOptions = { push: false, luck: [] };
 
+const mayPush = (field: string): boolean =>
+  !NO_PUSH.has(field) && !(isSkillLineKey(field) && isCombatLine(field));
+
+const LINE_TICK = tickKey('line:');
+
+/**
+ * Haken einzelner Textzeilen (`tick_line:<Name>`) in den gespeicherten Text eintragen. So
+ * überschreibt ein Klick nicht, was inzwischen im Feld steht.
+ */
+export function foldLineTicks(
+  values: Character['values'],
+  patch: Character['values'],
+): Character['values'] {
+  const ticks = Object.entries(patch).filter(([k]) => k.startsWith(LINE_TICK));
+  if (!ticks.length) return patch;
+  const rest = Object.fromEntries(Object.entries(patch).filter(([k]) => !k.startsWith(LINE_TICK)));
+  const start = String(patch[OTHER_SKILLS] ?? values[OTHER_SKILLS] ?? '');
+  const text = ticks.reduce(
+    (now, [k, v]) => updateSkillLine(now, k.slice(tickKey('').length), { ticked: v === true }),
+    start,
+  );
+  return { ...rest, [OTHER_SKILLS]: text };
+}
+
 /** Was der Charakter an diesem Wurf noch ändern kann (nur Call of Cthulhu). */
 export function percentOptions(c: Sheet, roll: RollResult, target: number): PercentOptions {
   const mark = roll.percent;
@@ -119,7 +166,7 @@ export function percentOptions(c: Sheet, roll: RollResult, target: number): Perc
     extreme: Math.floor(target / 5),
   };
   return {
-    push: roll.total > target && !NO_PUSH.has(mark.field),
+    push: roll.total > target && mayPush(mark.field),
     luck: LUCK_LEVELS.flatMap((level) => {
       const cost = roll.total - goals[level];
       return goals[level] >= 1 && cost > 0 && cost <= luck ? [{ level, cost }] : [];
@@ -175,13 +222,19 @@ function cocGain(value: number, always: boolean, rng: Rng): number {
 /** Steigerungsphase eines Bogens; null = nichts zu würfeln. */
 export function improve(c: Sheet, rng: Rng): ImproveResult | null {
   const coc = c.templateId === COC;
-  const skills = improvableFields(c.templateId)
+  const grow = (field: string, from: number): Improvement => {
+    const gain = coc ? cocGain(from, true, rng) : rollDice(DELTA_GREEN_GAIN, rng).total;
+    return { field, from, to: raise(from, gain) };
+  };
+  const fixed = improvableFields(c.templateId)
     .filter((f) => c.values[tickKey(f.key)] === true)
-    .map(({ key }): Improvement => {
-      const from = fieldNumber(c.values[key]) ?? 0;
-      const gain = coc ? cocGain(from, true, rng) : rollDice(DELTA_GREEN_GAIN, rng).total;
-      return { field: key, from, to: raise(from, gain) };
-    });
+    .map(({ key }) => grow(key, fieldNumber(c.values[key]) ?? 0));
+  const lines = hasImprovement(c.templateId)
+    ? parseSkillLines(c.values[OTHER_SKILLS])
+        .filter((x) => x.ticked && lineCanTick(x.key))
+        .map((x) => grow(x.key, x.value))
+    : [];
+  const skills = [...fixed, ...lines];
   const luck = coc ? fieldNumber(c.values['luck']) : null;
   const san = coc ? fieldNumber(c.values['san']) : null;
   const mastered = skills.filter((s) => s.from < MASTERY && s.to >= MASTERY);
@@ -194,19 +247,32 @@ export function improve(c: Sheet, rng: Rng): ImproveResult | null {
     ...(san === null || relief === 0 ? [] : [{ field: 'san', from: san, to: raise(san, relief) }]),
   ];
   if (!changes.length) return null;
+  const text = lines.reduce(
+    (now, x) => updateSkillLine(now, x.field, { value: x.to, ticked: false }),
+    String(c.values[OTHER_SKILLS] ?? ''),
+  );
   return {
     values: {
       ...c.values,
-      ...Object.fromEntries(changes.map((x) => [x.field, x.to])),
-      ...Object.fromEntries(skills.map((x) => [tickKey(x.field), false])),
+      ...Object.fromEntries(
+        changes.filter((x) => !isSkillLineKey(x.field)).map((x) => [x.field, x.to]),
+      ),
+      ...Object.fromEntries(fixed.map((x) => [tickKey(x.field), false])),
+      ...(lines.length ? { [OTHER_SKILLS]: text } : {}),
     },
     changes,
   };
 }
 
+/** Trennzeichen in frei benannten Fertigkeiten maskieren. */
+const escapeField = (field: string): string =>
+  field.replace(/[%:;]/g, (ch) => `%${ch.charCodeAt(0).toString(16)}`);
+const unescapeField = (field: string): string =>
+  field.replace(/%(25|3a|3b)/g, (_all, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
 /** Änderungen als kurzer Text für die Systemmeldung (`spot:40:47;…`), der Client übersetzt. */
 export const packImprovements = (list: readonly Improvement[]): string =>
-  list.map((x) => `${x.field}:${x.from}:${x.to}`).join(';');
+  list.map((x) => `${escapeField(x.field)}:${x.from}:${x.to}`).join(';');
 
 /** Gegenstück zu `packImprovements`, mit deutschem Feldnamen. */
 export function unpackImprovements(
@@ -215,8 +281,11 @@ export function unpackImprovements(
 ): (Improvement & { label: string })[] {
   const fields = getTemplate(templateId).sections.flatMap((s) => s.fields);
   return packed.split(';').flatMap((part) => {
-    const [field = '', from, to] = part.split(':');
-    const label = fields.find((f) => f.key === field)?.label;
+    const [packedField = '', from, to] = part.split(':');
+    const field = unescapeField(packedField);
+    const label = isSkillLineKey(field)
+      ? skillLineName(field)
+      : fields.find((f) => f.key === field)?.label;
     return label ? [{ field, from: Number(from), to: Number(to), label }] : [];
   });
 }

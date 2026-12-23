@@ -22,6 +22,8 @@ import {
   COC_STATS,
   DG_STATS,
   buildInvestigator,
+  eduRollExpression,
+  foldLineTicks,
   enteredRegions,
   buildMorkBorg,
   rollInvLuck,
@@ -103,6 +105,7 @@ import {
   acAfterUpdate,
   ATTUNE_MAX,
   attunedCount,
+  itemRollList,
   BUFFS,
   buffMaxTargets,
   buffRollTerm,
@@ -282,8 +285,9 @@ import { changePercent, improveParty, percentRolled, planPercent } from './perce
 import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { declareManeuver } from './percentManeuver';
 import { woundAfterHp } from './wounds';
+import { planRetreat, treat } from './treat';
 import { afterSanityLoss, handleMadness } from './madness';
-import { handleBond } from './bonds';
+import { afterStress, handleBond } from './bonds';
 import { passDyingRound, resettleAid, sdAfterHp, sdAfterTyped, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
 import { mbAttack, mbDefend, mbOmen, mbSacrifice, mbStrike } from './mbCombat';
@@ -897,8 +901,9 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
 export function checkItemRolls(list: SheetItem[]): SheetItem[] {
   if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
-  const rolls = list.flatMap((i) => [i.roll, i.secret?.real?.stats?.roll].map((r) => [i.name, r]));
-  checkQuickRolls(rolls.flatMap(([label, r]) => (r ? [{ label: label!, expression: r }] : [])));
+  checkQuickRolls(
+    list.flatMap((i) => itemRollList(i).map((expression) => ({ label: i.name, expression }))),
+  );
   return list;
 }
 
@@ -2546,7 +2551,11 @@ function runAction(
             )
           : requireAbilityRoll(author, Object.values(choice.scores), DG_STATS.rollExpression);
       const rollId = choice.method === 'roll' ? rolledStats() : null;
-      const luck = rollInvLuck(choice.system, serverRng);
+      const eduRollId =
+        choice.system === 'coc7' && choice.eduRoll?.length
+          ? requireAbilityRoll(author, choice.eduRoll, eduRollExpression(choice.age), true)
+          : null;
+      const luck = rollInvLuck(choice.system, choice.age, serverRng);
       let built;
       try {
         built = buildInvestigator(choice, luck, msg.lang ?? 'de');
@@ -2558,6 +2567,7 @@ function runAction(
       if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       insertCharacter(msg.name, choice.system, msg.ownerPlayerId, data, sheetJson(built.items));
       useAbilityRoll(rollId);
+      useAbilityRoll(eduRollId);
       if (luck === null) return;
       const params = { name: msg.name.trim(), luck: String(luck) };
       addMessage(ctx, {
@@ -2642,7 +2652,8 @@ function runAction(
             )
         : undefined;
       // Marken (Inspiration, Glücksmarke) vergibt nur die SL; ablegen darf der Spieler.
-      const sent = allowed && !isGm ? withoutNewLuck(c, allowed) : allowed;
+      const granted = allowed && !isGm ? withoutNewLuck(c, allowed) : allowed;
+      const sent = granted && foldLineTicks(c.values, granted);
       const next = { ...c.values, ...sent };
       // RK folgt Ausrüstung und Attributen (wenn automatisch).
       const ac = acAfterUpdate(c, { ...c, values: next, items: items ?? c.items }, sent);
@@ -3166,6 +3177,29 @@ function runAction(
       applyBuff(cc, caster, msg.buff, caught, hidden, extras.durationFactor);
       return;
     }
+    case 'spell.use': {
+      // Nur für Zauber aus Gegenständen: Alles andere hat seinen eigenen Weg.
+      if (msg.use.spell === undefined) throw new ActionError('forbidden');
+      const characterName = speakerName(ctx, msg.as);
+      const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
+      const slot = spendForRoll(usesCtx, msg.as, msg.use);
+      if (spent) commitCombat(spent);
+      const hidden = Boolean(msg.hidden);
+      const sent = addMessage(ctx, {
+        kind: 'chat',
+        text: msg.label,
+        roll: null,
+        hidden,
+        characterName,
+        who: { speaker: msg.as },
+        target: null,
+        sceneId: adv.activeSceneId,
+        reactions: reactionsFor(reactionCtx(), { roll: null, hidden }, msg.as, slot),
+      });
+      if (msg.concentration)
+        startConcentration(conditionCtxOf(ctx), msg.as, msg.label, sent.id, hidden);
+      return;
+    }
     case 'spell.light': {
       const characterName = speakerName(ctx, msg.as);
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
@@ -3292,6 +3326,27 @@ function runAction(
       );
       return;
     }
+    case 'aid.treat': {
+      speakerName(ctx, msg.as);
+      treat(
+        {
+          ...typedHpCtx(),
+          viewer: conn.viewer,
+          combat: ctx.adv.combat,
+          rng: serverRng,
+          planAction,
+          spendItem: (id, item) => spendForRoll(usesCtx, id, { item }),
+          percentRolled: (m, id, roll, target, treatment) => {
+            const note = { treat: treatment };
+            const reroll = percentRolled(ctx, advId, m, id, roll, target, note);
+            if (reroll) rooms.broadcastMessage(advId, { ...m, reroll });
+          },
+          noteFailure: (m, id, aid) => noteFailedCheck(m, id, { aid }),
+        },
+        msg,
+      );
+      return;
+    }
     case 'spell.check': {
       const tok = getOne(db, 'tokens', toToken, msg.as, advId);
       const c = getOne(db, 'characters', toCharacter, tok?.characterId ?? msg.as, advId);
@@ -3342,11 +3397,18 @@ function runAction(
       const mind = { ...conditionCtxOf(ctx), post: postSecretAsGm };
       const blind = !!message.check?.blind;
       for (const { characterId, sanity } of rolled)
-        if (sanity) afterSanityLoss(mind, characterId, sanity, blind, ctx.adv.combat, serverRng);
+        if (sanity) {
+          afterSanityLoss(mind, characterId, sanity, blind, ctx.adv.combat, serverRng);
+          const stress = message.check?.stress;
+          if (stress) afterStress(mind, characterId, stress, sanity, blind, serverRng);
+        }
       return;
     }
     case 'madness.set':
     case 'madness.bout':
+    case 'madness.care':
+    case 'madness.reality':
+      if (!ownsSheet(msg.characterId)) notFound('character');
       handleMadness(conditionCtxOf(ctx), msg, ctx.adv.combat, serverRng);
       return;
     case 'food.eat':
@@ -3465,7 +3527,23 @@ function runAction(
     }
     case 'percent.push':
     case 'percent.luck':
-      changePercent({ db, rooms, advId, viewer: conn.viewer }, msg, serverRng);
+      changePercent(
+        {
+          db,
+          rooms,
+          advId,
+          viewer: conn.viewer,
+          planRetreat: (helperId, note, old) =>
+            planRetreat(
+              { ...typedHpCtx(), combat: ctx.adv.combat, rng: serverRng },
+              helperId,
+              note,
+              old,
+            ),
+        },
+        msg,
+        serverRng,
+      );
       return;
     case 'percent.improve': {
       if (!isGm) deny();

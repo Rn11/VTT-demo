@@ -108,7 +108,15 @@ function runQuick(s: GameState, c: Character, roll: string, wantHidden: boolean)
   }
   if (q.usable === false || (slot && slot.free.length === 0)) {
     s.pushError(
-      t(slot ? 'noSlotLeft' : q.power ? 'mbPowerBlocked' : q.spellDc ? 'sdLostHint' : 'useEmpty'),
+      t(
+        slot && !q.casts
+          ? 'noSlotLeft'
+          : q.power
+            ? 'mbPowerBlocked'
+            : q.spellDc
+              ? 'sdLostHint'
+              : 'useEmpty',
+      ),
     );
     return false;
   }

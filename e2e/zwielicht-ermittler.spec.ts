@@ -32,6 +32,19 @@ test('Ermittler und Agent geführt erstellen', async ({ browser }) => {
     await wiz.getByRole('button', { name: '🎲 Würfeln' }).click();
     await expect(wiz.getByTestId('stat-edu')).toContainText(/\d/);
     await next.click();
+
+    await wiz.getByLabel('Alter', { exact: true }).fill('45');
+    await expect(next).toBeDisabled();
+    await wiz.getByRole('button', { name: '🎲 Bildung würfeln' }).click();
+    await expect(next).toBeEnabled();
+    await expect(wiz.getByTestId('aged-app')).toContainText('→');
+    const shift = wiz.getByLabel('Abzug: Stärke (ST)');
+    const before = Number(await shift.inputValue());
+    await shift.fill(String(before + 5));
+    await expect(next).toBeDisabled();
+    await shift.fill(String(before));
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-alter.png` });
+    await next.click();
     await wiz.getByText('Gauner', { exact: true }).click();
     await next.click();
 
@@ -57,6 +70,7 @@ test('Ermittler und Agent geführt erstellen', async ({ browser }) => {
     await page.getByTestId('character').filter({ hasText: 'Ivy' }).click();
     await expect(page.getByLabel('Beruf', { exact: true })).toHaveValue('Gauner');
     await expect(page.getByLabel('Wohnort', { exact: true })).toHaveValue('Arkham');
+    await expect(page.getByLabel('Alter', { exact: true })).toHaveValue('45');
     await expect(page.getByLabel('Glück', { exact: true })).toHaveValue(/^\d+$/);
     await page.getByRole('button', { name: 'Würfeln: Schwimmen' }).click();
     await page.keyboard.press('Escape');
