@@ -65,7 +65,7 @@ test('Mörk Borg: Held Schritt für Schritt und auf einen Klick', async ({ brows
     await expect(page.getByLabel('Klasse', { exact: true })).toHaveValue('Aschenmönch');
     await expect(page.getByLabel('Eigenschaften & Gebrechen')).toHaveValue(/linke Schuhe/);
     await expect(page.getByLabel('Omen', { exact: true })).toHaveValue(/^[1-4]$/);
-    await expect(page.getByText('Jagdbogen').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Würfeln: Jagdbogen' })).toBeVisible();
     await shot(page, 'bogen');
   });
 
