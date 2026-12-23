@@ -1367,6 +1367,8 @@ export const de = {
   appKeepAwake: 'Bildschirm bleibt an',
   appAlert: 'Ton und Vibration, wenn ich dran bin',
   appNotify: 'Browser-Meldung, wenn ich dran bin',
+  appAlertGm: 'Ton und Vibration bei einer X-Karte',
+  appNotifyGm: 'Browser-Meldung bei einer X-Karte',
   appNotifyHint: 'Meldungen kommen nur, solange der Tisch im Hintergrund offen ist.',
   appNotifyDenied: 'Browser-Meldungen sind blockiert. Erlaube sie in den Einstellungen der Seite.',
   appNotifyMissing:
@@ -1607,6 +1609,33 @@ export const de = {
   resumeGame: 'Weiterspielen',
   pausedTitle: 'Pause',
   pausedHint: 'Figuren stehen still, Würfeln und Chat gehen weiter.',
+  safetyTitle: 'X-Karte und Grenzen',
+  safetyCardHint:
+    'Geht dir gerade etwas zu weit? Zeig die X-Karte. Die Spielleitung sieht, dass jemand sie gezeigt hat, aber nicht wer. Erklären musst du nichts.',
+  safetyCardPause: 'Spiel dabei anhalten (alle sehen „Pause“)',
+  safetyCardShow: 'X-Karte zeigen',
+  safetyCardSent: 'Die Spielleitung hat deine X-Karte bekommen, ohne deinen Namen.',
+  safetyCardWaiting:
+    'Die X-Karte liegt bereit. Die Spielleitung ist gerade nicht am Tisch und sieht sie, sobald sie zurück ist. Eine Pause gibt es bis dahin nicht: Sie würde verraten, dass jemand die Karte gezeigt hat.',
+  safetyBarTitle: 'X-Karte',
+  safetyBarHint: 'Jemandem geht das gerade zu weit. Überspringen oder umlenken, ohne nachzufragen.',
+  safetyBarPaused:
+    'Jemandem geht das gerade zu weit, das Spiel ist angehalten. Überspringen oder umlenken, ohne nachzufragen.',
+  safetyBarDone: 'Erledigt',
+  safetyBoundaries: 'Linien und Schleier',
+  safetyLine: 'Linie',
+  safetyVeil: 'Schleier',
+  safetyLines: 'Linien',
+  safetyVeils: 'Schleier',
+  safetyLinesHint: 'Kommt in dieser Runde nicht vor.',
+  safetyVeilsHint: 'Darf passieren, wird aber nicht ausgespielt.',
+  safetyNone: 'Noch nichts eingetragen.',
+  safetyKind: 'Linie oder Schleier',
+  safetyNew: 'Neuer Eintrag',
+  safetyPlaceholder: 'z. B. Gewalt gegen Tiere',
+  safetyAdd: 'Eintragen',
+  safetyAddHint:
+    'Alle am Tisch sehen den Eintrag, niemand sieht, von wem er kommt. Ändern und löschen kann nur die Spielleitung.',
   rightsTitle: 'Rechte der Spieler',
   rightsHint:
     'Gilt für alle Spieler; Ausnahmen stellst du unten je Spieler ein. Angeforderte Proben, Rettungswürfe, Initiative und Todesrettung gehen immer.',

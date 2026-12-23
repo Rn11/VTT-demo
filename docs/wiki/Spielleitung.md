@@ -249,6 +249,12 @@ mehr bewegen, keine Flughöhe ändern, keine Türen öffnen und niemanden wegsto
 und Kampfreihenfolge gehen weiter, du selbst darfst alles. **Weiterspielen** oder noch einmal `/pause` hebt es auf. Die
 Pause bleibt auch nach Neuladen oder Serverneustart bestehen.
 
+### X-Karte, Linien und Schleier
+
+Zeigt jemand die **X-Karte**, erscheint oben eine rote Leiste, auch in der Spieleransicht, mit Ton. Wer es war, erfährst du nicht, auch nicht aus dem Serverprotokoll. Überspring die Stelle oder lenke um, ohne nachzufragen, dann **Erledigt**. Hat die Person das Spiel anhalten lassen, setzt du es mit **Weiterspielen** fort. Warst du nicht am Tisch, siehst du die Leiste beim Zurückkommen.
+
+Im Reiter **Spieler** steht die Liste **Linien und Schleier**. Alle dürfen ohne Namen ergänzen, nur du änderst und löschst. Sie kommt mit in den Export (vor dem Weitergeben prüfen); eine Kopie des Abenteuers beginnt leer.
+
 ### Mehrere Figuren wählen, ziehen, kopieren
 
 - **Rahmen ziehen:** Werkzeug **Figuren auswählen (Rahmen)** in der Kartenleiste oder ohne Werkzeug **Umschalt+Ziehen** auf freier Fläche. Gewählt wird, wessen Mitte im Rahmen liegt; gesperrte Figuren nicht. Mit Umschalt kommen Figuren zur Auswahl dazu.

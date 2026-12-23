@@ -63,6 +63,8 @@ import {
   PLAN_STEPS_MAX,
   questSchema,
   QUESTS_MAX,
+  BOUNDARIES_MAX,
+  boundarySchema,
   remapPlan,
   sessionSchema,
   calendarDataSchema,
@@ -156,6 +158,8 @@ const exportSchema = z.object({
     /** Ablaufplan und Aufgaben (ältere Exporte ohne). */
     plan: z.array(planStepSchema).max(PLAN_STEPS_MAX).optional(),
     quests: z.array(questSchema).max(QUESTS_MAX).optional(),
+    /** Linien und Schleier (ältere Exporte ohne). */
+    boundaries: z.array(boundarySchema).max(BOUNDARIES_MAX).optional(),
     /** Nächste Sitzung ohne Antworten (Spieler werden nicht exportiert). */
     schedule: sessionSchema.nullish(),
     /** Klangbrett der SL (ältere Exporte ohne). */
@@ -505,6 +509,7 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       shops: data.adventure.shops,
       plan: data.adventure.plan,
       quests: data.adventure.quests,
+      boundaries: data.adventure.boundaries,
       schedule: data.adventure.schedule && { ...data.adventure.schedule, answers: {} },
       rights: data.adventure.rights,
       foeKnowledge: data.adventure.foeKnowledge,
@@ -724,7 +729,7 @@ export function insertAdventure(
   };
   tx(db, () => {
     db.prepare(
-      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO adventures (id, gm_id, name, invite_token, game_time, calendar, party, shops, quests, boundaries, schedule, player_rights, foe_knowledge, soundboard, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run(
       advId,
       gmId,
@@ -735,6 +740,7 @@ export function insertAdventure(
       JSON.stringify(normalizeParty(parsed.adventure.party ?? {})),
       JSON.stringify((parsed.adventure.shops ?? []).map((s) => ({ ...s, open: false }))),
       JSON.stringify(parsed.adventure.quests ?? []),
+      JSON.stringify(parsed.adventure.boundaries ?? []),
       JSON.stringify(
         parsed.adventure.schedule ? { ...parsed.adventure.schedule, answers: {} } : null,
       ),

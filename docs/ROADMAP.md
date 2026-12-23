@@ -620,8 +620,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Wolken ziehen nicht um Ecken, Wind löst Nebel nicht auf.
 163. **[+] Geführte Erstellung für Call of Cthulhu und Delta Green:** Attribute würfeln oder verteilen, Beruf, Fertigkeitspunkte,
      Ausrüstung; nur selbst geschriebene Texte und Berufe. Nach #146. (Foundry CoC7) `CH`
-164. **[+] Sicherheitswerkzeuge:** X-Karte für alle Spieler (anonym an die SL, hält auf Wunsch das Spiel an), Liste „Linien und
+164. ✓ **[+] Sicherheitswerkzeuge:** X-Karte für alle Spieler (anonym an die SL, hält auf Wunsch das Spiel an), Liste „Linien und
      Schleier“ je Abenteuer. (Owlbear Rumble!) `SP`
+     Umgesetzt: X-Knopf in der Kopfzeile der Spieler, Leiste bei der SL; Absender steht nirgends, auch nicht im Serverprotokoll.
+     Liste ergänzen alle ohne Namen, ändern nur die SL. Offen: fertige Vorschläge zum Ankreuzen.
 165. **[+] Sprachen:** in einer Sprache sprechen (`/sprache Elfisch …`); Text erreicht nur, wer sie laut Bogen kann, andere bekommen
      vom Server nur „spricht Elfisch“. (Foundry Polyglot) `PR`
 166. **[+] Klangbrett abrunden:** Kacheln in Schleife, einzelne Geräusche abbrechen, Ausblenden. (offen aus #122, Owlbear
