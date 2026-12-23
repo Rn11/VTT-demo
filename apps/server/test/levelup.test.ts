@@ -212,6 +212,8 @@ describe('Stufenaufstieg', () => {
       'Magisches Geschoss',
       'Hast',
       'Feuerball',
+      // Zähler des Klassenmerkmals (#195).
+      'Zauberpunkte',
     ]);
     expect(msgOf(await log)!.i18n?.params).toMatchObject({
       spells: 'Hast, Schild → Feuerball',
