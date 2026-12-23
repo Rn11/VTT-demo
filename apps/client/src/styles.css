@@ -3246,6 +3246,10 @@ button {
   .table-main:has(.initiative-bar) .map-rail:has(> .rail-btn:nth-of-type(7)) > .rail-sep {
     display: none;
   }
+  /* Hort- und legendäre Aktionen stehen rechts neben beiden Spalten. */
+  .table-main:has(.initiative-bar) .legendary-bar {
+    --rail-width: 100px;
+  }
 }
 
 /* Handy: Werkzeuge kompakt, Initiative-Leiste unter dem Uhr-Knopf statt darüber */
