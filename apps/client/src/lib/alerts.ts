@@ -1,6 +1,7 @@
 import { checkField, combatTurnKey } from '@vtt/shared';
 import { sheetText, t } from '../i18n';
 import { canRollCheck } from './check';
+import { defending } from './percentAttack';
 import { incomingOffers, offerLabel } from './offers';
 import { isOwn } from './ownTurn';
 import { canRollSave } from './save';
@@ -39,6 +40,7 @@ function rollAlerts(s: GameState): Alert[] {
       const label = checkField(m.check.templateId, m.check.field)?.label ?? m.text;
       return [rollAlert(m.id, t('alertCheck', { name: sheetText(label) }))];
     }
+    if (defending(s, m)) return [rollAlert(m.id, t('alertDefend', { name: m.text }))];
     if (!m.reactions?.countered?.ok && m.save?.targets.some((x) => canRollSave(s, x)))
       return [rollAlert(m.id, t('alertSave'))];
     return [];

@@ -154,7 +154,7 @@ Kleriker, Druiden, Paladine (ab Stufe 2) und Magier haben im Bogen den Kasten **
 
 - **Ermittler**: Beruf, Alter, Wohnort
 - **Eigenschaften** 🎲: Stärke (ST), Konstitution (KO), Größe (GR), Geschicklichkeit (GE), Erscheinung (ER), Intelligenz (IN), Mana (MA), Bildung (BI)
-- **Zustand**: Trefferpunkte, Magiepunkte, Stabilität 🎲, Glück 🎲, Bewegungsweite
+- **Zustand**: Trefferpunkte (mit Maximum), Panzerung, Schwere Wunde, Im Sterben, Magiepunkte, Stabilität 🎲, Glück 🎲, Bewegungsweite
 - **Fertigkeiten** 🎲: Verborgenes erkennen, Horchen, Bibliotheksnutzung, Psychologie, Überreden, Verbergen, Erste Hilfe, Okkultismus, Ausweichen, Nahkampf (Handgemenge), Schusswaffen (Faustfeuerwaffe), dazu „Weitere Fertigkeiten“ als Freitext
 - **Hintergrund**: Hintergrundgeschichte, Ausrüstung & Besitz
 
@@ -162,9 +162,19 @@ Kleriker, Druiden, Paladine (ab Stufe 2) und Magier haben im Bogen den Kasten **
 
 - **Agent**: Beruf, Arbeitgeber, Alter
 - **Werte** 🎲: Stärke, Konstitution, Geschicklichkeit, Intelligenz, Willenskraft, Charisma (`W100` gegen Wert × 5, Zielwert steht neben dem Feld)
-- **Abgeleitete Werte**: Trefferpunkte, Willenskraftpunkte, Geistige Gesundheit 🎲, Bruchpunkt
+- **Abgeleitete Werte**: Trefferpunkte (mit Maximum), Panzerung, Willenskraftpunkte, Geistige Gesundheit 🎲, Bruchpunkt
 - **Fertigkeiten** 🎲: Wachsamkeit, Durchsuchen, Heimlichkeit, Überzeugen, Erste Hilfe, Schusswaffen, Nahkampfwaffen, Ausweichen, Okkultismus, Bürokratie, dazu „Weitere Fertigkeiten“
 - **Bindungen**: Bindungen, Motivationen & Störungen, Ausrüstung
+
+### Waffen (Call of Cthulhu, Delta Green)
+
+Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er angreift, oder „Keine Waffe“. Steht sie schon in der Notiz („Faustfeuerwaffe, 15 m“), erkennt der Tisch sie selbst, samt Reichweite (`15 m` oder `10/20/50 m`). Dazu:
+
+- **Schadensbonus:** aus Stärke (und Größe) zum Wurf addieren.
+- **Durchbohrt** (Cthulhu): Stich- oder Schusswaffe, siehe Extremerfolg.
+- **Tödlichkeit %** (Delta Green): Wert über 0 ersetzt den Schadenswurf.
+
+**Angriff 🎯** greift das gewählte Ziel an, siehe [Kampf](Kampf#angriffe-in-call-of-cthulhu-und-delta-green).
 
 ### Shadowdark
 

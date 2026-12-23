@@ -3,6 +3,7 @@ import {
   actionCostSchema,
   attackRangeSchema,
   attackRiderSchema,
+  percentAttackSchema,
   CONDITIONS,
   damageTypeSchema,
   DRAWING_KINDS,
@@ -86,6 +87,7 @@ export const exportCharacter = z.object({
         onHit: attackRiderSchema.optional(),
         damageType: damageTypeSchema.optional(),
         range: attackRangeSchema.optional(),
+        percent: percentAttackSchema.optional(),
         cost: actionCostSchema.optional(),
       }),
     )

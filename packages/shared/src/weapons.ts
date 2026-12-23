@@ -8,6 +8,7 @@ import { MELEE_REACH, parseAttackRange, type AttackRange } from './range';
 import { castingCost } from './economy';
 import { isReady } from './prep-flags';
 import { magicValues, weaponMagicBonus } from './magic';
+import { percentWeaponAttack, percentWeaponRolls, withPercentAttacks } from './percentWeapons';
 
 /**
  * Waffenangriffe aus dem Inventar: Angriffswurf W20 + Attributsmodifikator (+ Übungsbonus
@@ -118,6 +119,7 @@ function hasDice(expr: string): boolean {
 export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items'>): QuickRoll[] {
   return c.items.flatMap((it): QuickRoll[] => {
     if (it.qty <= 0 || it.uses === 0 || weaponAttack(c, it) || !isReady(c, it)) return [];
+    if (percentWeaponAttack(c, it)) return [];
     const dice = hasDice(it.roll);
     const expression = spellRoll(c, it);
     if (isSpellAttack(c, it)) return spellAttackRolls(c, it, dice ? expression : '');
@@ -224,8 +226,9 @@ const concOf = (it: SheetItem): Pick<QuickRoll, 'concentration'> =>
 export function characterQuickRolls(
   c: Pick<Character, 'templateId' | 'values' | 'items' | 'quickRolls'>,
 ): QuickRoll[] {
-  const derived = [...weaponQuickRolls(c), ...itemQuickRolls(c)];
-  if (!derived.length) return c.quickRolls;
-  const own = new Set(c.quickRolls.map((q) => q.label));
-  return [...derived.filter((q) => !own.has(q.label.replace(/ ⚔$/, ''))), ...c.quickRolls];
+  const quick = withPercentAttacks(c.templateId, c.quickRolls);
+  const derived = [...weaponQuickRolls(c), ...percentWeaponRolls(c), ...itemQuickRolls(c)];
+  if (!derived.length) return quick;
+  const own = new Set(quick.map((q) => q.label));
+  return [...derived.filter((q) => !own.has(q.label.replace(/ ⚔$/, ''))), ...quick];
 }

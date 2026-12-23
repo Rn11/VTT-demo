@@ -195,7 +195,11 @@ describe('Kompendium', () => {
     const c = ch.type === 'upsert' && ch.kind === 'character' ? ch.item : null;
     expect(c).toMatchObject({ name: 'Ghoul', templateId: 'coc7' });
     expect(c?.values).toMatchObject({ hp: 13, str: 80, occupation: 'Corpse eater' });
-    expect(c?.quickRolls).toContainEqual({ label: 'Claws (40 %)', expression: 'd100' });
+    expect(c?.quickRolls).toContainEqual({
+      label: 'Claws (40 %)',
+      expression: 'd100',
+      percent: { value: 40, melee: true },
+    });
     expect(tok.type === 'upsert' && tok.kind === 'token' && tok.item.hidden).toBe(true);
     expect(JSON.stringify(await a.settle(since))).not.toContain('Ghoul');
   });
