@@ -136,6 +136,7 @@ export interface ImageFiles {
   animation: { format: AnimationFormat; data: Buffer } | null;
   /** Größte Kantenlänge; fehlt = wie Karten. */
   maxEdge?: number;
+  tags?: string[];
 }
 
 /** Schreibt Standbild, Vorschau und ggf. die bewegte Fassung; liefert die Zeile für die Datenbank. */
@@ -153,6 +154,7 @@ export async function writeImageFiles(dataDir: string, input: ImageFiles): Promi
     thumb: `${adventureId}/${id}.thumb.webp`,
     width: img.width,
     height: img.height,
+    tags: input.tags ?? [],
   };
   fs.mkdirSync(advDir(dataDir, adventureId), { recursive: true });
   fs.writeFileSync(assetPath(dataDir, row.file), img.data);
@@ -179,6 +181,7 @@ export interface PdfFiles {
   data: Buffer;
   /** Seite 1 als Bild. */
   cover: Buffer;
+  tags?: string[];
 }
 
 /** Schreibt PDF, Seite 1 und Vorschau; liefert die Zeile für die Datenbank. */
@@ -197,6 +200,7 @@ export async function writePdfFiles(dataDir: string, input: PdfFiles): Promise<A
     thumb: `${adventureId}/${id}.thumb.webp`,
     width: img.width,
     height: img.height,
+    tags: input.tags ?? [],
   };
   fs.writeFileSync(assetPath(dataDir, row.file), input.data);
   fs.writeFileSync(assetPath(dataDir, row.thumb!), img.thumb);
@@ -263,6 +267,7 @@ export async function storeAsset(db: Db, dataDir: string, input: StoreInput): Pr
       thumb: null,
       width: null,
       height: null,
+      tags: [],
     };
   }
   insertAssetRow(db, row);
@@ -271,7 +276,7 @@ export async function storeAsset(db: Db, dataDir: string, input: StoreInput): Pr
 
 export function insertAssetRow(db: Db, row: AssetRow): void {
   db.prepare(
-    'INSERT INTO assets (id, adventure_id, kind, name, mime, file, thumb, width, height, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO assets (id, adventure_id, kind, name, mime, file, thumb, width, height, tags, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
     row.id,
     row.adventureId,
@@ -282,6 +287,7 @@ export function insertAssetRow(db: Db, row: AssetRow): void {
     row.thumb,
     row.width,
     row.height,
+    JSON.stringify(row.tags),
     Date.now(),
   );
 }

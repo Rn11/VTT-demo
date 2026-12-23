@@ -5394,3 +5394,32 @@ button.cond-chip {
   border-color: #fff;
   border-radius: 0;
 }
+
+/* Bibliothek: Suche nach Name und Schlagwort, Speicherübersicht */
+.asset-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.storage-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.storage-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.storage-edit {
+  flex: 1;
+  min-width: 0;
+}
