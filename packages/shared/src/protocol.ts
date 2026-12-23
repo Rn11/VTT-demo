@@ -12,7 +12,7 @@ import { actionCostSchema } from './economy';
 import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
 import { LANGUAGE_MAX } from './languages';
-import { areaCastShape, areaMoveMessage, areaRemoveMessage } from './areas';
+import { areaCastShape, areaMoveMessage, areaRemoveMessage, areaWindMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
 import { formMessages } from './forms';
 import { PDF_MAX_PAGES } from './pdf';
@@ -534,6 +534,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   /** Fläche oder Aura beenden (Wirker oder SL); eine Konzentration darauf endet mit. */
   areaRemoveMessage,
   areaMoveMessage,
+  areaWindMessage,
   /** Beschwörung (Vertrauter, Tiere, Spirituelle Waffe): Figuren neben den Wirker setzen. */
   z.object({
     type: z.literal('summon.cast'),

@@ -1113,6 +1113,7 @@ class MapRenderer {
       hasConditions: !!tokenId && s.tokens[tokenId]!.conditions.length > 0,
       allHidden: selection.every((id) => s.tokens[id]!.hidden),
       ride,
+      hasClouds: !!s.scenes[sceneId]?.areas?.some((a) => a.air === 'cloud'),
     });
     if (!actions.length) return;
     // Was das Aufsetzen des Fingers begonnen hat, zurücknehmen.

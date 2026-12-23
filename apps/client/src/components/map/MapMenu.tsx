@@ -31,6 +31,7 @@ const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
   remove: { label: 'mapMenuRemove', icon: 'select' },
   conditions: { label: 'mapMenuConditions', icon: 'book' },
   ping: { label: 'mapMenuPing', icon: 'bell' },
+  wind: { label: 'mapMenuWind', icon: 'wind' },
 };
 
 /** Aktionen, die der Karte gehören (Einrasten, Senden). */
@@ -65,6 +66,7 @@ function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
   else if (action === 'mount' || action === 'putOn') sendMount(menu.ride.mount, menu.tokenId);
   else if (action === 'carry') sendMount([menu.tokenId!], menu.ride.carryOn);
   else if (action === 'dismount') sendMount(menu.ride.dismount, null);
+  else if (action === 'wind') send({ type: 'area.wind', sceneId: menu.sceneId });
   else if (action === 'paste') map.paste(menu);
   else if (action === 'add') select([...menu.before, menu.tokenId]);
   else if (action === 'remove') select(menu.before.filter((id) => id !== menu.tokenId));

@@ -4,6 +4,7 @@ import {
   AREA_DEFAULT_COLOR,
   AREA_WIDTH_DEFAULT,
   abilityModifier,
+  areaForSpell,
   areaAffects,
   areaTerrain,
   circleAtHeight,
@@ -99,6 +100,11 @@ export function dropAreas(ctx: Store, castId: string): void {
   mapAreas(ctx, (a) => (a.castId === castId ? null : a));
 }
 
+/** Genau diese Flächen entfernen. */
+export function dropAreaIds(ctx: Store, ids: ReadonlySet<string>): void {
+  mapAreas(ctx, (a) => (ids.has(a.id) ? null : a));
+}
+
 /** Passende Flächen um `rounds` altern; liefert die Zauber (castId) abgelaufener Flächen. */
 export function ageAreas(
   ctx: Store,
@@ -169,6 +175,21 @@ function sheetEffect(sheet: Character | null | undefined, msg: AreaCast): AreaEf
   return msg.effect && { ...msg.effect, dc: Math.min(40, Math.max(1, spellDc(sheet))) };
 }
 
+/**
+ * Wind löst fremde Wolken samt Konzentration auf: Spieler wirken ihn nur mit einem Windzauber in
+ * dessen Form und Größe. Wolken dürfen sie frei wählen.
+ */
+function checkWind(msg: AreaCast): void {
+  if (msg.air !== 'wind') return;
+  const preset = areaForSpell(msg.label);
+  const fits =
+    preset?.air === 'wind' &&
+    msg.shape === preset.shape &&
+    msg.cells <= preset.cells &&
+    (msg.width ?? AREA_WIDTH_DEFAULT) <= (preset.width ?? AREA_WIDTH_DEFAULT);
+  if (!fits) throw new ActionError('forbidden');
+}
+
 /** Form nur, wenn sie vom Kreis abweicht; Richtung und Breite nur, wo sie zählen. */
 function shapeFields({ shape, angle, width, heat }: AreaCast): Partial<SpellArea> {
   if (!shape || shape === 'circle') return {};
@@ -193,6 +214,7 @@ export function planArea(
   const { viewer } = ctx;
   const isGm = viewer.role === 'gm';
   if (msg.effect?.damage) parseDice(msg.effect.damage);
+  if (!isGm) checkWind(msg);
   const scene = ctx.activeSceneId
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;
@@ -216,6 +238,7 @@ export function planArea(
     ...(carrier ? {} : shapeFields(msg)),
     ...(!carrier && msg.motion ? { motion: msg.motion } : {}),
     ...(!carrier && msg.obscures ? { obscures: true } : {}),
+    ...(!carrier && msg.air ? { air: msg.air } : {}),
     color: msg.color ?? AREA_DEFAULT_COLOR,
     affects: msg.affects,
     side: party ? 'party' : 'gm',
@@ -442,6 +465,38 @@ export function moveHits(
     if (t.sceneId !== fromSceneId) return insideArea(circle, t, t.size, g);
     if (entersArea(circle, path, t.size, g)) return true;
     return jumped && !insideArea(circle, start, t.size, g) && insideArea(circle, t, t.size, g);
+  });
+}
+
+/** Spielzeit einer Runde in Sekunden. */
+const ROUND_SECONDS = 6;
+
+/**
+ * Reise ab `path[0]`: Flächen, die die Figur unterwegs betritt, jede höchstens einmal. `after` sind
+ * die Sekunden bis zum Aufbruch zu jedem Wegpunkt: Bis dahin abgelaufene Flächen zählen nicht, Auren
+ * der Mitreisenden (`group`) auch nicht.
+ */
+export function travelHits(
+  ctx: DbCtx & { combat: Combat },
+  trip: {
+    tokenId: string;
+    sceneId: string;
+    path: readonly { x: number; y: number }[];
+    after: readonly number[];
+    group: ReadonlySet<string>;
+  },
+): AreaHit[] {
+  const t = getOne(ctx.db, 'tokens', toToken, trip.tokenId, ctx.advId);
+  if (!t || t.sceneId !== trip.sceneId) return [];
+  return hits(ctx, t, (p, g) => {
+    if (p.carrierId && trip.group.has(p.carrierId)) return false;
+    const circle = circleAtHeight(p, t, g);
+    if (!circle) return false;
+    const { rounds } = p.area;
+    return trip.path.slice(1).some((to, i) => {
+      if (rounds !== null && rounds * ROUND_SECONDS <= trip.after[i]!) return false;
+      return entersArea(circle, [trip.path[i]!, to], t.size, g);
+    });
   });
 }
 

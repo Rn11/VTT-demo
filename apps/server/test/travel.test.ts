@@ -205,6 +205,48 @@ describe('Reisen auf der Überlandkarte', () => {
       expect(await a.act(msg, (m) => m.type === 'error')).toMatchObject({ code: 'forbidden' });
   });
 
+  it('Zauberflächen am Weg treffen jeden Reisenden einmal, abgelaufene und danebenliegende nicht', async () => {
+    const { g, a, sceneId, at, token, now } = await setup();
+    const lead = await token('Alrik', at(1));
+    const mate = await token('Bela', { x: at(1).x + 20, y: at(1).y });
+    for (const t of [lead, mate])
+      await g.act(
+        { type: 'token.update', id: t.id, hp: 30, hpMax: 30 },
+        (m) => tokenOf(m)?.id === t.id && tokenOf(m)?.hp === 30,
+      );
+    const caster = await token('Hexe', { x: at(1).x, y: at(1).y + 900 });
+    const cast = (label: string, p: { x: number; y: number }, rounds: number | null) =>
+      g.act(
+        {
+          type: 'area.cast',
+          label,
+          as: caster.id,
+          at: p,
+          cells: 0.5,
+          affects: 'all',
+          // SG 40: Rettung misslingt immer.
+          effect: { ability: 'con', dc: 40, half: false, damage: '5' },
+          rounds,
+          hidden: true,
+        },
+        (m) => !!sceneOf(m)?.areas?.some((x) => x.name === label),
+      );
+    await cast('Giftsumpf', at(3), null);
+    await cast('Kurz', at(4), 10);
+    await cast('Abseits', at(3, 4), null);
+    await g.act(
+      { type: 'travel.go', sceneId, ids: [lead.id, mate.id], stops: [at(5)] },
+      (m) => m.type === 'time',
+    );
+    await g.settle(g.messages.length);
+    await a.settle(a.messages.length);
+    const { token: tok } = now();
+    expect(tok(lead.id).x).toBe(Math.round(at(5).x));
+    expect([tok(lead.id).hp, tok(mate.id).hp]).toEqual([25, 25]);
+    // Verdeckte Flächen verraten sich Spielern nicht.
+    expect(JSON.stringify(a.messages)).not.toMatch(/Giftsumpf|Kurz|Abseits/);
+  });
+
   it('lehnt ab: im Kampf, aufs eigene Feld, zu weit, fremde Tabelle', async () => {
     const { g, sceneId, at, token, now } = await setup();
     const lead = await token('Alrik', at(1));
