@@ -118,6 +118,8 @@ Wichtige Folgen:
 - Wahnsinn: Folgen einer verdeckten Probe und alles zu NSC-Bögen meldet das Protokoll nur der SL. Der Bogen eines
   Spielercharakters zeigt Zustand und bleibende Folgen trotzdem (wie die neue STA), denn der Spieler muss sie spielen.
   Namen von Bindungen stehen nie im Protokoll.
+- Erste Hilfe (`aid.treat`): Ist ein NSC-Bogen beteiligt, liest das Protokoll nur die SL. Spieler bekommen bei Bögen der SL
+  denselben Fehler wie bei einer unbekannten ID.
 
 Bekannte Grenze (steht auch in der README): Das Kartenbild selbst wird vom Nebel nur überdeckt, nicht serverseitig
 beschnitten. Spieler können das Bild der aktiven Szene laden.

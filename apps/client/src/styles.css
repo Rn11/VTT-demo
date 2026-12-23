@@ -5005,6 +5005,11 @@ button {
   flex-wrap: wrap;
   gap: 4px;
 }
+
+/* Helferwahl neben dem Pflaster statt in eigener Zeile. */
+.party-conds select {
+  width: auto;
+}
 .party-conds .chip {
   padding: 1px 8px;
   font-size: 0.8rem;

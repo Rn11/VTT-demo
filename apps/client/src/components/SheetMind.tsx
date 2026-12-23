@@ -1,5 +1,14 @@
+import { useState } from 'react';
 import {
+  ADAPT_KEY,
+  ADAPT_MAX,
   BOUTS,
+  LUCID,
+  STRESS_KINDS,
+  adaptMarks,
+  carePlaces,
+  mayCheckReality,
+  type CarePlace,
   MIND_TRAITS,
   boutOf,
   durationText,
@@ -24,7 +33,7 @@ const STATE: Record<MadnessState, TextKey> = {
 };
 
 /** Call of Cthulhu: Wahnsinn, laufender Anfall; die SL löst aus und beendet. */
-function Madness({ c, isGm }: { c: Character; isGm: boolean }) {
+function Madness({ c, isGm, editable }: { c: Character; isGm: boolean; editable: boolean }) {
   const state = madnessOf(c);
   const bout = boutOf(c);
   const left = fieldNumber(c.values[MADNESS_LEFT]) ?? 0;
@@ -42,6 +51,22 @@ function Madness({ c, isGm }: { c: Character; isGm: boolean }) {
           <span className="muted"> · {t('madLeft', { time: durationText(left) })}</span>
         )}
       </p>
+      {state && c.values[LUCID] === true && (
+        <p className="small" data-testid="madness-lucid">
+          👁 {t('realityLucid')}
+        </p>
+      )}
+      {editable && mayCheckReality(c) && (
+        <button
+          type="button"
+          className="small"
+          title={t('realityHint')}
+          data-testid="madness-reality"
+          onClick={() => send({ type: 'madness.reality', characterId: c.id })}
+        >
+          🎲 {t('reality')}
+        </button>
+      )}
       {bout && (
         <p className="death-save" data-testid="madness-bout">
           <strong>
@@ -80,6 +105,109 @@ function Madness({ c, isGm }: { c: Character; isGm: boolean }) {
       )}
     </>
   );
+}
+
+const PLACE: Record<CarePlace, TextKey> = {
+  analysis: 'care_analysis',
+  private: 'care_private',
+  asylum: 'care_asylum',
+};
+const PLACE_HINT: Record<CarePlace, TextKey> = {
+  analysis: 'careHint_analysis',
+  private: 'careHint_private',
+  asylum: 'careHint_asylum',
+};
+const SKILL_DEFAULT = '50';
+const SKILL_MAX = 99;
+
+/** SL: einen Monat behandeln (Call of Cthulhu); die Uhr stellt sie selbst. */
+function Care({ c }: { c: Character }) {
+  const places = carePlaces(c);
+  const [chosen, setChosen] = useState<CarePlace>('private');
+  const [skill, setSkill] = useState(SKILL_DEFAULT);
+  const place = places.includes(chosen) ? chosen : places[0];
+  if (!place) return null;
+  const n = Number(skill);
+  const analysis = place === 'analysis';
+  const valid = !analysis || (Number.isInteger(n) && n >= 1 && n <= SKILL_MAX);
+  return (
+    <div className="row wrap" title={t(PLACE_HINT[place])}>
+      <select
+        aria-label={t('care')}
+        value={place}
+        onChange={(e) => setChosen(places.find((p) => p === e.target.value) ?? place)}
+      >
+        {places.map((p) => (
+          <option key={p} value={p}>
+            {t(PLACE[p])}
+          </option>
+        ))}
+      </select>
+      {analysis && (
+        <label className="row small">
+          {t('careSkill')}
+          <input
+            type="number"
+            className="check-dc"
+            min={1}
+            max={SKILL_MAX}
+            value={skill}
+            onChange={(e) => setSkill(e.target.value)}
+          />
+        </label>
+      )}
+      <button
+        type="button"
+        className="secondary small"
+        disabled={!valid}
+        data-testid="madness-care"
+        onClick={() =>
+          send({
+            type: 'madness.care',
+            characterId: c.id,
+            place,
+            ...(analysis ? { skill: n } : {}),
+          })
+        }
+      >
+        🎲 {t('careMonth')}
+      </button>
+    </div>
+  );
+}
+
+/** Delta Green: Gewöhnung an Gewalt und Hilflosigkeit; die SL kann die Haken ändern. */
+function Adaptation({ c, isGm }: { c: Character; isGm: boolean }) {
+  const shown = STRESS_KINDS.filter((k) => isGm || adaptMarks(c, k) > 0);
+  return shown.map((k) => {
+    const marks = adaptMarks(c, k);
+    return (
+      <p key={k} className="row small" title={t('adaptHint')} data-testid={`adapt-${k}`}>
+        {t(`stress_${k}`)}:{' '}
+        {isGm ? (
+          <select
+            aria-label={`${t('adaptTitle')}: ${t(`stress_${k}`)}`}
+            value={marks}
+            onChange={(e) =>
+              send({
+                type: 'character.update',
+                id: c.id,
+                values: { [ADAPT_KEY[k]]: Number(e.target.value) },
+              })
+            }
+          >
+            {Array.from({ length: ADAPT_MAX + 1 }, (_, n) => (
+              <option key={n} value={n}>
+                {n === ADAPT_MAX ? t('adaptDone') : `${n}/${ADAPT_MAX}`}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <strong>{marks >= ADAPT_MAX ? t('adaptDone') : `${marks}/${ADAPT_MAX}`}</strong>
+        )}
+      </p>
+    );
+  });
 }
 
 /** Bleibende Ängste, Zwänge und Störungen; nur die SL ändert sie. */
@@ -140,12 +268,15 @@ export function SheetMind({
 }) {
   if (!mindTable(c.templateId)) return null;
   const coc = c.templateId === 'coc7';
-  const quiet = !mindTraits(c).length && !madnessOf(c) && !boutOf(c) && !inDowntime(c);
+  const adapting = STRESS_KINDS.some((k) => adaptMarks(c, k) > 0);
+  const quiet = !adapting && !mindTraits(c).length && !madnessOf(c) && !boutOf(c) && !inDowntime(c);
   if (quiet && !isGm) return null;
   return (
     <fieldset data-testid="sheet-mind">
       <legend>{t('mindTitle')}</legend>
-      {coc && <Madness c={c} isGm={isGm} />}
+      {coc && <Madness c={c} isGm={isGm} editable={editable} />}
+      {coc && isGm && <Care c={c} />}
+      {!coc && <Adaptation c={c} isGm={isGm} />}
       <Traits c={c} isGm={isGm} />
       {editable && inDowntime(c) && <DowntimeForm key={c.id} c={c} />}
     </fieldset>

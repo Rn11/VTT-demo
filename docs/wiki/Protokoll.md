@@ -186,6 +186,9 @@ Spieler, die eine SL-Nachricht senden, bekommen „Dafür fehlt dir die Berechti
 | `mb.morale`        | C→S      | SL     | Moral prüfen: `characterId` oder alle stehenden Gegner im Kampf; Ergebnis nur für die SL (Logik `apps/server/src/mbBroken.ts`)                                                                                                                    |
 | `spell.check`      | C→S      | SL+S   | Zauberprobe (Shadowdark) bzw. Kraft (Mörk Borg, `apps/server/src/mbPower.ts`): Eintrag `item` des Bogens `as` (Spieler nur eigene); Ergebnis in `Message.check.spell` bzw. `check.power` (Logik `apps/server/src/sdMagic.ts`)                     |
 | `death.stabilize`  | C→S      | SL+S   | Sterbende Figur `targetId` stabilisieren (Shadowdark), Spieler nur mit eigenem Bogen und direkt daneben (Logik `apps/server/src/sdDying.ts`)                                                                                                      |
+| `aid.treat`        | C→S      | SL+S   | Bogen `as` (Spieler nur eigene) hilft Bogen `targetId`: `kind` = `firstAid`, `medicine`, `stabilize`, `kit`; Spieler nur Spielercharakteren und direkt daneben (Logik `apps/server/src/treat.ts`)                                                 |
+| `madness.reality`  | C→S      | SL+S   | Realitätsprüfung für `characterId` (Spieler nur eigene, CoC; Logik `apps/server/src/madness.ts`)                                                                                                                                                  |
+| `madness.care`     | C→S      | SL     | Einen Monat behandeln: `place` = `analysis` (mit `skill`), `private`, `asylum` (CoC)                                                                                                                                                              |
 
 ### Musik und Geräusche (nur SL)
 

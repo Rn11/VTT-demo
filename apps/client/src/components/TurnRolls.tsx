@@ -6,6 +6,7 @@ import { useGame, type GameState } from '../lib/store';
 import { attackTargets, targetNames } from '../lib/attack';
 import { t } from '../i18n';
 import { isOwn } from '../lib/ownTurn';
+import { AidButtons } from './AidButtons';
 import { StabilizeButtons } from './DeathClock';
 import { DeathSaveButton, isDying } from './DeathSaveButton';
 import { QuickRollButtons, hasTargetedRolls, type QuickAttack } from './QuickRollButtons';
@@ -66,6 +67,7 @@ export function TurnRolls() {
       <div className="muted small">{t('turnRolls', { name: turn.name })}</div>
       {dying && <DeathSaveButton sheet={turn.sheet} />}
       <StabilizeButtons sheet={turn.sheet} />
+      <AidButtons sheet={turn.sheet} />
       <div className="quick-rolls">
         <QuickRollButtons
           rolls={rolls}

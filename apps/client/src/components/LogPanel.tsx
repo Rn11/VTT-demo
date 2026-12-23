@@ -38,6 +38,7 @@ import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
 import { DuelLevel, DuelOpen } from './DuelLog';
+import { AidButtons } from './AidButtons';
 import { DeathSaveButton } from './DeathSaveButton';
 import { StabilizeButtons } from './DeathClock';
 import { logEntryId } from '../lib/alerts';
@@ -554,6 +555,7 @@ export function LogPanel({ windowed = false }: { windowed?: boolean }) {
           </div>
           {sheet && <DeathSaveButton sheet={sheet} />}
           {sheet && <StabilizeButtons sheet={sheet} />}
+          {sheet && <AidButtons sheet={sheet} />}
           {mayRoll ? (
             <>
               {quickRolls && quickRolls.length > 0 && (

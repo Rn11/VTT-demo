@@ -10,7 +10,9 @@ import {
   isSanityCheck,
   macroLabel,
   validSanityLoss,
+  STRESS_KINDS,
   type Macro,
+  type StressKind,
 } from '@vtt/shared';
 import { useGame } from '../lib/store';
 import { checkSheets, requestCheck } from '../lib/check';
@@ -47,6 +49,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const [tens, setTens] = useState(0);
   const [lossOk, setLossOk] = useState('0');
   const [lossFail, setLossFail] = useState('1W6');
+  const [stress, setStress] = useState<StressKind | ''>('');
 
   if (templates.length === 0) return <p className="small muted">{t('checkNoSheets')}</p>;
 
@@ -86,6 +89,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
     group: group && !hasNpc,
     ...(tens && allowsTens(templateId, field) ? { tens } : {}),
     ...(sanity ? { sanity: { success: lossOk.trim(), fail: lossFail.trim() } } : {}),
+    ...(sanity && stress && templateId === 'deltagreen' ? { stress } : {}),
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -177,6 +181,23 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
             onChange={(e) => setLossFail(e.target.value)}
           />
         </div>
+      )}
+      {sanity && templateId === 'deltagreen' && (
+        <label className="row small" title={t('stressHint')}>
+          {t('stressLabel')}
+          <select
+            data-testid="check-stress"
+            value={stress}
+            onChange={(e) => setStress(STRESS_KINDS.find((k) => k === e.target.value) ?? '')}
+          >
+            <option value="">{t('stress_unnatural')}</option>
+            {STRESS_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {t(`stress_${k}`)}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       <fieldset className="check-targets">
         <legend className="small muted">{t('checkWho')}</legend>

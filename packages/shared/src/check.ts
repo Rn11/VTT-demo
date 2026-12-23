@@ -6,6 +6,8 @@ import { magicValues } from './magic';
 import { allowsTens, withTens } from './percent';
 import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
 import type { DoorDeed } from './doors';
+import type { AidKind } from './aid';
+import type { StressKind } from './adapt';
 import type { SanityApplied, SanityLoss } from './sanity';
 import type { SpellCheck } from './sd-magic';
 import type { Character } from './types';
@@ -54,14 +56,18 @@ export interface CheckResult {
   tens?: number;
   /** Stabilitätswurf (CoC, Delta Green): Verlust bei Erfolg/Misserfolg. */
   sanity?: SanityLoss;
+  /** Was die Stabilität erschüttert (Delta Green, adapt.ts); fehlt = Unnatürliches. */
+  stress?: StressKind;
   /** Probe an Tür, Truhe oder Falle (doors.ts); beim Suchen heißt Erfolg „etwas gefunden“. */
   deed?: DoorDeed;
   /** Zauberprobe (Shadowdark): Zauber und Folgen. */
   spell?: SpellCheck;
   /** Kraft aus einer Schriftrolle (Mörk Borg). */
   power?: MbPowerResult;
-  /** Stabilisieren (Shadowdark): Name der sterbenden Figur. */
+  /** Stabilisieren, Erste Hilfe, Medizin: Name des Verletzten. */
   aid?: string;
+  /** Art der Hilfe (aid.ts); fehlt beim Stabilisieren in Shadowdark. */
+  treat?: AidKind;
   targets: CheckTarget[];
 }
 

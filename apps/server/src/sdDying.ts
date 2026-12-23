@@ -25,6 +25,7 @@ import {
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
 import { lapseOffers, offerReroll } from './reroll';
+import { resettleStabilize } from './deathsave';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { linkedTokens, sheetNumber, syncTokensFromSheet } from './hplink';
 import { nameFor } from './knowledge';
@@ -335,9 +336,10 @@ export function stabilize(
   else ctx.noteFailure(sent, helper.id, dying.id);
 }
 
-/** Glücksmarke auf einen misslungenen Versuch; nur, solange die Figur noch stirbt. */
+/** Marke auf einen misslungenen Versuch (D&D 5e: Heilkunde); nur, solange die Figur noch stirbt. */
 export function resettleAid(ctx: ConditionCtx, targetSheetId: string, total: number): CheckOutcome {
   const dying = load(ctx, targetSheetId);
+  if (dying?.templateId === 'dnd5e') return resettleStabilize(ctx, dying, total);
   if (!dying || !sdDying(dying)) throw new ActionError('rerollGone');
   const outcome = checkOutcome(total, STABILIZE_DC, null);
   if (outcome === 'success') steady(ctx, dying.id);

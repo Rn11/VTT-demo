@@ -74,6 +74,8 @@ import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
 import { madnessMessages } from './madness';
 import { bondMessages } from './bonds';
+import { aidMessages } from './aid';
+import { STRESS_KINDS } from './adapt';
 import { sdMessages } from './sd-magic';
 import { bardicMessages } from './bardic';
 import { mbMessages } from './mb-attack';
@@ -589,6 +591,8 @@ export const clientMessage = z.discriminatedUnion('type', [
         fail: z.string().trim().min(1).max(SANITY_LOSS_MAX_LENGTH),
       })
       .optional(),
+    /** Gewalt oder Hilflosigkeit (Delta Green): zählt zur Gewöhnung. */
+    stress: z.enum(STRESS_KINDS).optional(),
   }),
   /** Angeforderte Probe würfeln (SL: alle, Spieler: eigene Charaktere). */
   z.object({
@@ -617,6 +621,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   // Wahnsinn (Call of Cthulhu), Bindungen und Zwischenzeit (Delta Green)
   ...madnessMessages,
   ...bondMessages,
+  ...aidMessages,
 
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
@@ -815,6 +820,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'mb.omen',
   'bond.project',
   'disorder.roll',
+  'aid.treat',
+  'madness.reality',
   'downtime.spend',
   'death.save',
   'death.stabilize',

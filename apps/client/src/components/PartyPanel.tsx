@@ -25,6 +25,7 @@ import { SessionPlanner } from './SessionPlanner';
 import { ItemOffers } from './ItemOffers';
 import { Shops } from './Shops';
 import { statsText } from '../lib/itemText';
+import { AidFor } from './AidButtons';
 import { ConditionChip } from './ConditionChip';
 
 /** Gruppenübersicht (#91): Spielerbögen auf einen Blick, Gruppenkasse, Gruppeninventar. */
@@ -118,7 +119,15 @@ function BardicChip({ r, isGm, bards }: { r: PartyRow; isGm: boolean; bards: Cha
   );
 }
 
-function MemberCard({ r, isGm, bards }: { r: PartyRow; isGm: boolean; bards: Character[] }) {
+interface MemberProps {
+  r: PartyRow;
+  c: Character;
+  isGm: boolean;
+  bards: Character[];
+  helpers: Character[];
+}
+
+function MemberCard({ r, c, isGm, bards, helpers }: MemberProps) {
   const pct = r.hp !== null && r.hpMax ? Math.max(0, Math.min(100, (r.hp / r.hpMax) * 100)) : null;
   return (
     <li className="party-card" data-testid="party-member">
@@ -169,6 +178,7 @@ function MemberCard({ r, isGm, bards }: { r: PartyRow; isGm: boolean; bards: Cha
           )}
         </div>
       )}
+      <AidFor target={c} helpers={helpers} />
       <LuckChip r={r} isGm={isGm} />
       <BardicChip r={r} isGm={isGm} bards={bards} />
       {r.slots.length > 0 && (
@@ -444,8 +454,15 @@ export function PartyPanel() {
           <p className="muted small">{t('partyNone')}</p>
         ) : (
           <ul className="party-cards">
-            {rows.map((r) => (
-              <MemberCard key={r.id} r={r} isGm={isGm} bards={bards} />
+            {rows.map((r, i) => (
+              <MemberCard
+                key={r.id}
+                r={r}
+                c={members[i]!}
+                isGm={isGm}
+                bards={bards}
+                helpers={spectator ? [] : movers}
+              />
             ))}
           </ul>
         )}

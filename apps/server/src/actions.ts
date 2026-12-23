@@ -271,8 +271,9 @@ import { changePercent, improveParty, percentRolled, planPercent } from './perce
 import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
 import { declareManeuver } from './percentManeuver';
 import { woundAfterHp } from './wounds';
+import { planRetreat, treat } from './treat';
 import { afterSanityLoss, handleMadness } from './madness';
-import { handleBond } from './bonds';
+import { afterStress, handleBond } from './bonds';
 import { passDyingRound, resettleAid, sdAfterHp, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
 import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
@@ -3094,6 +3095,27 @@ function runAction(
       );
       return;
     }
+    case 'aid.treat': {
+      speakerName(ctx, msg.as);
+      treat(
+        {
+          ...typedHpCtx(),
+          viewer: conn.viewer,
+          combat: ctx.adv.combat,
+          rng: serverRng,
+          planAction,
+          spendItem: (id, item) => spendForRoll(usesCtx, id, { item }),
+          percentRolled: (m, id, roll, target, treatment) => {
+            const note = { treat: treatment };
+            const reroll = percentRolled(ctx, advId, m, id, roll, target, note);
+            if (reroll) rooms.broadcastMessage(advId, { ...m, reroll });
+          },
+          noteFailure: (m, id, aid) => noteFailedCheck(m, id, { aid }),
+        },
+        msg,
+      );
+      return;
+    }
     case 'spell.check': {
       const tok = getOne(db, 'tokens', toToken, msg.as, advId);
       const c = getOne(db, 'characters', toCharacter, tok?.characterId ?? msg.as, advId);
@@ -3144,11 +3166,18 @@ function runAction(
       const mind = { ...conditionCtxOf(ctx), post: postSecretAsGm };
       const blind = !!message.check?.blind;
       for (const { characterId, sanity } of rolled)
-        if (sanity) afterSanityLoss(mind, characterId, sanity, blind, ctx.adv.combat, serverRng);
+        if (sanity) {
+          afterSanityLoss(mind, characterId, sanity, blind, ctx.adv.combat, serverRng);
+          const stress = message.check?.stress;
+          if (stress) afterStress(mind, characterId, stress, sanity, blind, serverRng);
+        }
       return;
     }
     case 'madness.set':
     case 'madness.bout':
+    case 'madness.care':
+    case 'madness.reality':
+      if (!ownsSheet(msg.characterId)) notFound('character');
       handleMadness(conditionCtxOf(ctx), msg, ctx.adv.combat, serverRng);
       return;
     case 'bond.project':
@@ -3252,7 +3281,23 @@ function runAction(
     }
     case 'percent.push':
     case 'percent.luck':
-      changePercent({ db, rooms, advId, viewer: conn.viewer }, msg, serverRng);
+      changePercent(
+        {
+          db,
+          rooms,
+          advId,
+          viewer: conn.viewer,
+          planRetreat: (helperId, note, old) =>
+            planRetreat(
+              { ...typedHpCtx(), combat: ctx.adv.combat, rng: serverRng },
+              helperId,
+              note,
+              old,
+            ),
+        },
+        msg,
+        serverRng,
+      );
       return;
     case 'percent.improve': {
       if (!isGm) deny();

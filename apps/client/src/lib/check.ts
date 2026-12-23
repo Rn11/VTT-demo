@@ -5,6 +5,7 @@ import {
   type Character,
   type CheckTarget,
   type SanityLoss,
+  type StressKind,
 } from '@vtt/shared';
 import { send } from './socket';
 import { actorId } from './rights';
@@ -36,6 +37,7 @@ export interface CheckRequestOptions {
   group?: boolean;
   tens?: number;
   sanity?: SanityLoss;
+  stress?: StressKind;
 }
 
 /** Probe bei der Spielleitung anfordern lassen. */
@@ -50,6 +52,7 @@ export function requestCheck(o: CheckRequestOptions): boolean {
     ...(o.group ? { group: true } : {}),
     ...(o.tens ? { tens: o.tens } : {}),
     ...(o.sanity ? { sanity: o.sanity } : {}),
+    ...(o.stress ? { stress: o.stress } : {}),
   });
 }
 

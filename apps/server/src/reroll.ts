@@ -37,6 +37,7 @@ import { getOne, parseJson, toCharacter, toMessage, toToken } from './repo';
 import type { Rooms } from './rooms';
 import type { RolledSaves } from './save';
 import { resettleClock } from './sdDying';
+import type { TreatNote } from './treat';
 import { visibleMessage, type Viewer } from './visibility';
 
 /**
@@ -62,8 +63,10 @@ export interface RerollNote extends Partial<AttackNote> {
   cast?: CastNote;
   /** Kraft aus einer Schriftrolle (Mörk Borg). */
   power?: PowerNote;
-  /** Stabilisieren (Shadowdark): Bogen des Sterbenden. */
+  /** Stabilisieren (Shadowdark, D&D 5e): Bogen des Sterbenden. */
   aid?: string;
+  /** Erste Hilfe oder Medizin nach Prozentwurf. */
+  treat?: TreatNote;
   /** Misslungener Todesrettungswurf (D&D 5e). */
   death?: DeathNote;
   /** Sterbeuhr (Shadowdark): Runden nach dem Wurf, 0 = tot. */
@@ -154,6 +157,13 @@ export const lapseOffers = (
       (characterId === undefined || sheetId === characterId) &&
       kinds.some((k) => note[k] !== undefined),
   );
+
+/** Neue Wunde oder neuer Versuch: Alte Würfe der Hilfe an diesem Bogen zählen nicht mehr. */
+export const lapseTreatment = (
+  ctx: { db: Db; rooms: Rooms; advId: string },
+  targetSheetId: string,
+): void =>
+  dropNotes(ctx, ctx.advId, (_id, _sheetId, note) => note.treat?.targetId === targetSheetId);
 
 /** Kampf beginnt: Die Reihenfolge steht, Initiative lässt sich nicht mehr ändern. */
 export const expireInitiative = (ctx: { db: Db; rooms: Rooms }, advId: string): void =>
