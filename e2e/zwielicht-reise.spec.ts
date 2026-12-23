@@ -139,12 +139,15 @@ test('Reisen: Gelände malen, Ziel wählen, Begegnung hält unterwegs an', async
   await box.getByLabel('Tagesmarsch').selectOption({ label: 'Nachtlager' });
   // Haken folgt erst der Antwort des Servers: klicken statt check(), das prüft sofort.
   await box.getByLabel('Vorräte verbrauchen').click();
+  await box.getByLabel('Jagen: SG (0 = nie)').fill('12');
+  await box.getByLabel('Jagen: SG (0 = nie)').blur();
   await expect
     .poll(async () => (await scene()).travel)
     .toMatchObject({
       chance: 0,
       march: 'camp',
       supplies: true,
+      forageDc: 12,
     });
   await click(at(8));
   await click(at(4));
@@ -166,6 +169,30 @@ test('Reisen: Gelände malen, Ziel wählen, Begegnung hält unterwegs an', async
   await gm.getByRole('button', { name: 'Zudecken: einzelne Felder' }).click();
   await click(at(4));
   await expect.poll(async () => isRevealed((await scene()).fog, at(4).x, at(4).y)).toBe(false);
+
+  // Hunger: Tageswechsel ohne Vorrat steht im Bogen, die SL macht satt.
+  const hero = await act(
+    { type: 'character.create', name: 'Ada', templateId: 'dnd5e', ownerPlayerId: null },
+    (m) => m.type === 'upsert' && m.kind === 'character',
+  );
+  const heroId = (hero.item as { id: string }).id;
+  await act(
+    { type: 'character.update', id: heroId, values: { hungerDays: 2, con: 10 } },
+    (m) => m.type === 'upsert' && m.kind === 'character',
+  );
+  await gm.getByTestId('game-time').getByRole('button').first().click();
+  const daily = gm.getByRole('button', { name: 'Jeder Tag kostet Rationen' });
+  await daily.click();
+  await expect(daily).toHaveAttribute('aria-pressed', 'true');
+  await gm.getByTestId('game-time').getByRole('button').first().click();
+  await gm.getByRole('tab', { name: /Charaktere/ }).click();
+  await gm.getByTestId('character').filter({ hasText: 'Ada' }).click();
+  const hunger = gm.getByTestId('hunger-note');
+  await expect(hunger).toContainText('Hunger: 2 Tag(e)');
+  await hunger.scrollIntoViewIfNeeded();
+  if (process.env.SHOT) await gm.screenshot({ path: `${process.env.SHOT}-4.png` });
+  await hunger.getByRole('button', { name: 'Essen' }).click();
+  await expect(hunger).toHaveCount(0);
 
   ws.close();
   await gmCtx.close();

@@ -1,4 +1,5 @@
 import { parseDice } from './dice';
+import { restsHungry } from './hunger';
 import { RANGED_WORDS } from './percentWeapons';
 import { fieldNumber, signed } from './sheets';
 import type { Character, QuickRoll, SheetItem } from './types';
@@ -307,7 +308,9 @@ export function mbRest(c: Sheet, kind: 'short' | 'long', rng: Roll): MbRest {
   const roll = rng(REST_DIE[kind]);
   const infected = c.values[MB_FIELDS.infected] === true;
   const healed = max !== null && max > 0 ? Math.max(0, Math.min(max - hp, roll)) : roll;
-  const gain = infected ? (kind === 'long' ? -Math.min(roll, hp) : 0) : healed;
+  // Hungrig bringt die Rast keine TP.
+  const rested = restsHungry(c) ? 0 : healed;
+  const gain = infected ? (kind === 'long' ? -Math.min(roll, hp) : 0) : rested;
   const values: Values = { ...c.values, hp: hp + gain };
   if (kind === 'short') return { values, hp: gain };
   const powers = Math.max(0, mbNumber(c, 'presence') + rng(POWER_DIE));

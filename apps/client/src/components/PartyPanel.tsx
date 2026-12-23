@@ -160,11 +160,12 @@ function MemberCard({ r, isGm, bards }: { r: PartyRow; isGm: boolean; bards: Cha
           </span>
         </div>
       )}
-      {(r.conditions.length > 0 || r.exhaustion > 0) && (
+      {(r.conditions.length > 0 || r.exhaustion > 0 || r.hunger > 0) && (
         <div className="party-conds">
           {r.conditions.map((c) => (
             <ConditionChip key={c} condition={c} />
           ))}
+          {r.hunger > 0 && <span className="chip">{t('hunger', { n: r.hunger })}</span>}
           {r.exhaustion > 0 && (
             <span className="chip">{t('partyExhaustion', { n: r.exhaustion })}</span>
           )}

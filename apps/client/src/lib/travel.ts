@@ -3,16 +3,22 @@ import {
   cellAt,
   cellKey,
   cellSpec,
+  MEALS_MAX_DAYS,
+  canEat,
   marchProblem,
   marchedSince,
-  mealDays,
   planMarch,
+  partyMembers,
   planTravel,
-  rationDays,
   ridersOf,
+  serveMeals,
+  timeParts,
+  travelDays,
   travelOf,
+  unpaidDays,
   type Character,
   type MarchPlan,
+  type PartyStash,
   type Scene,
   type Terrain,
   type Token,
@@ -107,7 +113,11 @@ export interface TravelPreview {
 
 /** Vorschau der Reise ohne Zwischenfälle. */
 export function previewTravel(
-  s: Pick<GameState, 'tokens' | 'characters'>,
+  s: Pick<GameState, 'tokens' | 'characters' | 'scenes'> & {
+    stash: PartyStash['items'];
+    /** Tageswechsel verbraucht Vorräte. */
+    meals: boolean;
+  },
   scene: Scene,
   group: readonly Token[],
   stops: readonly Point[],
@@ -120,20 +130,34 @@ export function previewTravel(
   if (legs.length === 0) return null;
   const tokens = Object.values(s.tokens);
   const party = [...new Set(group.flatMap((t) => [t, ...ridersOf(tokens, t)]))];
-  const ids = party.map((t) => t.id);
-  const plan = planMarch(travel, legs, marchedSince(travel, ids, now));
+  const ids = party.map((t) => sheetFor(t, s.characters)?.id ?? t.id);
+  const maps = Object.values(s.scenes).map(travelOf);
+  const plan = planMarch(travel, legs, marchedSince(maps, ids, now));
+  const { from, to } = travelDays(now, plan.seconds);
   const eaters = new Map(
     party.flatMap((t) => {
-      const c = sheetFor(t, s.characters);
-      const eats = c?.ownerPlayerId && !c.companionOf && !c.conditions.includes('dead');
-      return eats ? [[c.id, { c, t }] as const] : [];
+      const c = travel.supplies || s.meals ? sheetFor(t, s.characters) : null;
+      return c && canEat(c) ? [[c.id, c] as const] : [];
     }),
   );
-  const hungry = [...eaters.values()]
-    .map(({ c, t }) => ({
-      name: c.name,
-      days: mealDays(travel, t.id, now, plan.seconds) - rationDays(c.items),
-    }))
+  // Wer daheim bleibt, isst beim Tageswechsel aus demselben Gruppeninventar mit.
+  const night = timeParts(now + plan.seconds).day - 1;
+  const home =
+    s.meals && night - from + 1 <= MEALS_MAX_DAYS
+      ? partyMembers(Object.values(s.characters)).filter((c) => !eaters.has(c.id) && canEat(c))
+      : [];
+  const diner = (c: Character, until: number) => ({
+    id: c.id,
+    items: c.items,
+    days: unpaidDays(c.values, from, until),
+  });
+  const diners = [
+    ...[...eaters.values()].map((c) => diner(c, to)),
+    ...home.map((c) => diner(c, night)),
+  ];
+  // Jagdglück zählt hier nicht mit.
+  const hungry = serveMeals(diners, s.stash, 0, () => '')
+    .diners.map((d) => ({ name: s.characters[d.id]?.name ?? '', days: d.missing }))
     .filter((x) => x.days > 0);
   return { legs, plan, problem: marchProblem(travel, legs, plan), hungry };
 }

@@ -369,6 +369,11 @@ const TEXTS = {
   noUses: ['Davon ist nichts mehr übrig.', 'None left.'],
   noAmmo: ['Keine Munition mehr.', 'Out of ammunition.'],
   noSpellSlot: ['Kein passender Zauberplatz frei.', 'No suitable spell slot left.'],
+  notHungry: ['{name} hat keinen Hunger.', '{name} is not hungry.'],
+  noRations: [
+    'Keine Rationen im Bogen und im Gruppeninventar.',
+    'No rations on the sheet or in the party inventory.',
+  ],
   noHitDice: ['Keine Trefferwürfel dieser Art mehr übrig.', 'No hit dice of that size left.'],
   hpFull: ['Die Trefferpunkte sind schon voll.', 'Hit points are already full.'],
   tooManyItems: ['Der Bogen hat zu viele Einträge.', 'The sheet has too many entries.'],

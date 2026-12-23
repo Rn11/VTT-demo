@@ -65,11 +65,10 @@ export const LOST_MAX_DC = 30;
 export const MARCHES = ['off', 'camp', 'forced'] as const;
 export type March = (typeof MARCHES)[number];
 
-/** Letzte Reise einer Figur: Ende (Spielzeit), Marsch seit der letzten Rast, letzter Tag mit Essen. */
+/** Letzte Reise: Ende (Spielzeit) und Marsch seit der letzten Rast. */
 export interface MarchLog {
   at: number;
   marched: number;
-  fed: number;
 }
 
 export interface Travel {
@@ -85,11 +84,13 @@ export interface Travel {
   /** So viele Felder um den Weg deckt die Reise auf. */
   sight: number;
   march: March;
-  /** Reisende essen je Tag eine Ration aus ihrem Bogen. */
+  /** Reisende essen je Tag eine Ration (meals.ts). */
   supplies: boolean;
   /** SG gegen Verirren in schwierigem Gelände; 0 = niemand verirrt sich. */
   lostDc: number;
-  /** Je Figur, nur für die laufende Reise (geht beim Export nicht mit). */
+  /** SG beim Jagen und Sammeln, ein Versuch je Reisetag; 0 = niemand jagt. */
+  forageDc: number;
+  /** Je Bogen (ohne Bogen: je Figur), nur für die laufende Reise (geht beim Export nicht mit). */
   log?: Record<string, MarchLog>;
 }
 
@@ -103,6 +104,7 @@ export const DEFAULT_TRAVEL: Travel = {
   march: 'off',
   supplies: false,
   lostDc: 0,
+  forageDc: 0,
 };
 
 const terrain = z.enum(TERRAINS);
@@ -134,6 +136,7 @@ export const travelSchema = z.object({
   march: z.enum(MARCHES).default(DEFAULT_TRAVEL.march),
   supplies: z.boolean().default(DEFAULT_TRAVEL.supplies),
   lostDc: lostDc.default(DEFAULT_TRAVEL.lostDc),
+  forageDc: lostDc.default(DEFAULT_TRAVEL.forageDc),
 });
 
 const mapCoord = z.number().min(-100_000).max(100_000);
@@ -151,6 +154,7 @@ export const travelMessages = [
     march: z.enum(MARCHES).optional(),
     supplies: z.boolean().optional(),
     lostDc: lostDc.optional(),
+    forageDc: lostDc.optional(),
     table: z.object({ terrain, tableId: id.nullable() }).optional(),
   }),
   /** Gelände auf Felder malen (SL); null = wieder das übliche Gelände der Karte. */

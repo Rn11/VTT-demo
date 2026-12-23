@@ -551,7 +551,7 @@ function applyStep(db: Db, rooms: Rooms, advId: string, entry: HistoryEntry): Hi
   if (!ctx || !sceneRow(db, advId, entry.sceneId)) throw new ActionError('undoStale');
   if ('changes' in clock) {
     rewindTime(ctx, clock);
-    const { changes: _changes, ...again } = clock;
+    const { changes: _changes, stash: _stash, ...again } = clock;
     return { ...apply(db, rooms, advId, entry), clock: again };
   }
   const inverse = apply(db, rooms, advId, entry);
