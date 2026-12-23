@@ -180,7 +180,9 @@ describe('Zauber vorbereiten', () => {
         (m) => charOf(m)?.id === id && charOf(m)!.items[0]!.prepared === true,
       ),
     )!;
-    expect(flags(after)).toEqual([true, true, true]);
+    // Stufe 2 bringt den Zähler der Göttlichen Macht mit; er ist kein Zauber.
+    expect(after.items.at(-1)!.name).toBe('Göttliche Macht fokussieren');
+    expect(flags(after)).toEqual([true, true, true, undefined]);
   });
 
   it('fremder Bogen: nicht gefunden', async () => {

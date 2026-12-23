@@ -212,7 +212,7 @@ describe('Stufenaufstieg', () => {
       'Magisches Geschoss',
       'Hast',
       'Feuerball',
-      // Vorrat der Metamagie: fehlt er, legt ihn der Aufstieg an (#195).
+      // Zähler des Klassenmerkmals (#195).
       'Zauberpunkte',
     ]);
     expect(msgOf(await log)!.i18n?.params).toMatchObject({
