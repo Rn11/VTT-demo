@@ -705,8 +705,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Bewegungsweite je Runde, Zug-Anzeige mit Zeit, automatisch Rast nach mehreren Runden.
 177. **[+] Reise fertigstellen:** Weg mit Zwischenzielen, Tagesmarsch mit Erschöpfung bei Gewaltmarsch, Verbrauch von Vorräten,
      Verirren per Probe. Nach #172. (offen aus #161) `ZT` `SZ`
-178. **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
+178. ✓ **[+] Bausteine fertigstellen:** Wände, Türen, Beute, Kartennotizen und Reiter im Baustein, drehen vor dem Ablegen, in andere
      Abenteuer übernehmen. Nach #175. (offen aus #129, #156, Owlbear Prefabs) `KA` `SZ`
+     Umgesetzt: alle genannten Teile, Hebel bleiben mit Türen verbunden, Drehen mit R oder Knopf (Quadrat 90, Hex 60 Grad),
+     „Aus anderen Abenteuern“ samt Bildern und Bogen-Vorlagen, Rückgängig nimmt auch die Beute mit. Offen: spiegeln, lange
+     Wände am Rahmen abschneiden, Nebel im Baustein.
 179. **[+] Zauberwolken fertigstellen:** Wolken ziehen um Ecken, Wind (Zauber oder Knopf der SL) löst Nebel auf, Reisen durch eine Fläche
      löst sie aus. (offen aus #161, #162) `RE` `SI`
 180. **[+] Fertiges Einstiegsabenteuer:** selbst geschriebener Kurzabend zum Laden mit Szenen, Wänden, Licht, Begegnung, Handouts,

@@ -1,18 +1,31 @@
 import { z } from 'zod';
 import {
+  LOOT_MAX,
+  MAX_DOORS,
   MAX_PREFABS,
+  MAX_WALLS,
+  PINS_MAX,
   PREFAB_MAX_DRAWINGS,
   PREFAB_NAME_MAX,
   PROPS_MAX,
   SCENE_LIGHTS_MAX,
   REGIONS_MAX,
   TOKEN_GROUP_MAX,
+  lootSchema,
+  pinSchema,
   prefabPropSchema,
   prefabLightSchema,
   remapProps,
 } from '@vtt/shared';
 import { newId, type Db } from './db';
-import { exportCharacter, exportDrawing, exportRegion, exportToken } from './exportShapes';
+import {
+  exportCharacter,
+  exportDoor,
+  exportDrawing,
+  exportRegion,
+  exportToken,
+  exportWall,
+} from './exportShapes';
 import { parseJson } from './repo';
 
 /*
@@ -32,6 +45,8 @@ export const prefabDataSchema = z.object({
         y: cells,
         /** Nummer des Bogens in `sheets`; Figuren können sich einen teilen. */
         sheet: z.number().int().min(0).nullable(),
+        /** Nummer der Figur in `tokens`, die diese trägt. */
+        carrier: z.number().int().min(0).optional(),
       }),
     )
     .max(TOKEN_GROUP_MAX),
@@ -41,6 +56,14 @@ export const prefabDataSchema = z.object({
   /** Fehlt in Bausteinen aus älteren Fassungen. */
   props: z.array(prefabPropSchema).max(PROPS_MAX).default([]),
   lights: z.array(prefabLightSchema).max(SCENE_LIGHTS_MAX).default([]),
+  walls: z.array(exportWall).max(MAX_WALLS).default([]),
+  doors: z
+    .array(exportDoor.extend({ id: z.string().min(1).max(64) }))
+    .max(MAX_DOORS)
+    .default([]),
+  /** `handoutId` gilt nur im eigenen Abenteuer. */
+  pins: z.array(pinSchema).max(PINS_MAX).default([]),
+  loot: z.array(lootSchema).max(LOOT_MAX).default([]),
 });
 export type PrefabData = z.infer<typeof prefabDataSchema>;
 
@@ -61,40 +84,68 @@ export function insertPrefab(db: Db, advId: string, name: string, data: PrefabDa
   return id;
 }
 
+/** Bausteine aus älteren Fassungen kennen nicht alle Teile. */
+const complete = (data: PrefabData): PrefabData => ({
+  ...{ props: [], lights: [], walls: [], doors: [], pins: [], loot: [] },
+  ...data,
+});
+
 /** Gespeicherter Inhalt (beim Speichern geprüft); null = gibt es nicht. */
 export function loadPrefabData(db: Db, advId: string, id: string): PrefabData | null {
   const row = db
     .prepare('SELECT data FROM prefabs WHERE id = ? AND adventure_id = ?')
     .get(id, advId) as { data: string } | undefined;
   const data = row ? parseJson<PrefabData | null>(row.data, null) : null;
-  return data && { ...data, props: data.props ?? [], lights: data.lights ?? [] };
+  return data && complete(data);
 }
 
 export function exportPrefabs(db: Db, advId: string): z.infer<typeof prefabsExport> {
   const rows = db
     .prepare('SELECT name, data FROM prefabs WHERE adventure_id = ? ORDER BY rowid')
     .all(advId) as { name: string; data: string }[];
-  return rows.map((r) => ({ name: r.name, data: JSON.parse(r.data) as PrefabData }));
+  return rows.map((r) => ({ name: r.name, data: complete(JSON.parse(r.data) as PrefabData) }));
 }
 
-/** Bausteine mit den neuen IDs der Bilder und Töne übernehmen. */
+/** Übersetzt, worauf ein Baustein verweist, in das Abenteuer, in das er kommt. */
+export interface PrefabLinks {
+  /** Bilder und Töne. */
+  remap(old: string | null): string | null;
+  templateOf(old: string): string;
+  handoutOf(old: string | null): string | null;
+}
+
+export function relinkPrefab(data: PrefabData, links: PrefabLinks): PrefabData {
+  const { remap, templateOf, handoutOf } = links;
+  return {
+    ...data,
+    sheets: data.sheets.map(({ portrait, ...sheet }) => {
+      const c = { ...sheet, templateId: templateOf(sheet.templateId) };
+      const own = remap(portrait ?? null);
+      return own ? { ...c, portrait: own } : c;
+    }),
+    tokens: data.tokens.map((t) => ({ ...t, assetId: remap(t.assetId) })),
+    regions: data.regions.map((r) => ({ ...r, soundId: remap(r.soundId) })),
+    props: remapProps(data.props, remap),
+    pins: data.pins.map((p) => ({ ...p, handoutId: handoutOf(p.handoutId) })),
+  };
+}
+
+/** Bilder und Töne, die der Baustein braucht. */
+export function prefabAssets(data: PrefabData): string[] {
+  const ids = [
+    ...data.sheets.map((c) => c.portrait),
+    ...data.tokens.map((t) => t.assetId),
+    ...data.regions.map((r) => r.soundId),
+    ...data.props.flatMap((p) => [p.assetId, p.altId]),
+  ];
+  return [...new Set(ids.filter((id) => typeof id === 'string'))];
+}
+
 export function importPrefabs(
   db: Db,
   advId: string,
   list: z.infer<typeof prefabsExport>,
-  remap: (old: string | null) => string | null,
-  templateOf: (old: string) => string,
+  links: PrefabLinks,
 ): void {
-  for (const { name, data } of list)
-    insertPrefab(db, advId, name, {
-      ...data,
-      sheets: data.sheets.map(({ portrait, ...sheet }) => {
-        const c = { ...sheet, templateId: templateOf(sheet.templateId) };
-        const own = remap(portrait ?? null);
-        return own ? { ...c, portrait: own } : c;
-      }),
-      tokens: data.tokens.map((t) => ({ ...t, assetId: remap(t.assetId) })),
-      regions: data.regions.map((r) => ({ ...r, soundId: remap(r.soundId) })),
-      props: remapProps(data.props, remap),
-    });
+  for (const { name, data } of list) insertPrefab(db, advId, name, relinkPrefab(data, links));
 }

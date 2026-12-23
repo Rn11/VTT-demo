@@ -1,4 +1,11 @@
-import { HISTORY_LIMIT, SENSES, type ClientMessage, type HistoryState } from '@vtt/shared';
+import {
+  HISTORY_LIMIT,
+  LOOT_MAX,
+  SENSES,
+  type ClientMessage,
+  type HistoryState,
+  type LootPile,
+} from '@vtt/shared';
 import { keepUnknown } from './knowledge';
 import type { Db } from './db';
 import { getAdventure, getOne, toDrawing, toScene, toToken } from './repo';
@@ -22,6 +29,9 @@ import { carryTorch } from './torches';
  * merkt sich den Stand davor als Wiederholen-Schritt (und umgekehrt).
  *
  * Reisen stellen außerdem die Uhr vor: Der Schritt nimmt die Zeit samt ihren Folgen mit (rewind.ts).
+ *
+ * Beute steht nicht im Schritt, sonst käme Genommenes doppelt zurück. Nur was ein Baustein mitgebracht
+ * hat, geht mit ihm weg, und zwar so, wie es dann noch daliegt.
  *
  * Bewusst nicht: Lebenspunkte und Zustände (hängen am Bogen, Kampf, Konzentration), Würfe,
  * Chat, Kampfablauf. Die Liste lebt im Speicher (Neustart = leer).
@@ -71,6 +81,8 @@ export interface HistoryEntry {
   lights: ReadonlySet<string>;
   /** Spielzeit, die der Schritt vorstellte; `seconds` allein = beim Wiederholen neu vergehen lassen. */
   clock: ClockStep | { seconds: number } | null;
+  /** Beute eines Bausteins: diese IDs entfernen bzw. diese Behälter wieder hinlegen. */
+  loot: { remove: readonly string[]; add: readonly LootPile[] };
 }
 
 interface Snapshot {
@@ -86,19 +98,26 @@ interface Stacks {
   drags: Map<string, Snapshot>;
   /** Spielzeit, die die laufende Aktion vorgestellt hat. */
   clock: ClockStep | null;
+  /** Beute, die die laufende Aktion mit einem Baustein hingelegt hat (IDs). */
+  loot: readonly string[];
 }
 
 const stacks = new Map<string, Stacks>();
 
 function stacksOf(advId: string): Stacks {
   let s = stacks.get(advId);
-  if (!s) stacks.set(advId, (s = { undo: [], redo: [], drags: new Map(), clock: null }));
+  if (!s) stacks.set(advId, (s = { undo: [], redo: [], drags: new Map(), clock: null, loot: [] }));
   return s;
 }
 
 /** Laufende Aktion hat die Uhr vorgestellt: gehört zu ihrem Schritt. */
 export function noteClock(advId: string, clock: ClockStep | null): void {
   stacksOf(advId).clock = clock;
+}
+
+/** Laufende Aktion hat Beute mit einem Baustein hingelegt: gehört zu ihrem Schritt. */
+export function noteLoot(advId: string, ids: readonly string[]): void {
+  stacksOf(advId).loot = ids;
 }
 
 export function historyState(advId: string): HistoryState {
@@ -153,6 +172,7 @@ function diff(
   advId: string,
   before: Snapshot,
   clock: ClockStep | null,
+  lootIds: readonly string[],
 ): HistoryEntry | null {
   const scene = sceneRow(db, advId, before.sceneId);
   if (!scene) return null;
@@ -167,7 +187,7 @@ function diff(
       if (!same(old.get(id), now.get(id)) && !lost(id)) rows[table].push([id, old.get(id) ?? null]);
   }
   const sceneChanged = !same(before.scene, scene);
-  if (!sceneChanged && !rows.tokens.length && !rows.drawings.length) return null;
+  if (!sceneChanged && !rows.tokens.length && !rows.drawings.length && !lootIds.length) return null;
   const tokenScenes = new Map<string, string>();
   for (const [id] of rows.tokens) {
     const now = tokenRow(db, advId, id);
@@ -180,7 +200,8 @@ function diff(
     ),
   );
   const oldScene = sceneChanged ? before.scene : null;
-  return { sceneId: before.sceneId, scene: oldScene, rows, tokenScenes, lights, clock };
+  const loot = { remove: lootIds, add: [] };
+  return { sceneId: before.sceneId, scene: oldScene, rows, tokenScenes, lights, clock, loot };
 }
 
 const HP_FIELDS = ['hp', 'hpMax', 'hpTemp', 'conditions', 'characterId'] as const;
@@ -347,6 +368,20 @@ function keepFloor(row: Row | null, now: Row | null, expected: string | undefine
   return { ...row, scene_id, x, y, elevation, carrier };
 }
 
+/** Beute eines Bausteins wegnehmen oder wieder hinlegen; liefert den Gegenschritt. */
+function planLoot(db: Db, advId: string, entry: HistoryEntry) {
+  const now = getOne(db, 'scenes', toScene, entry.sceneId, advId)?.loot ?? [];
+  const gone = new Set(entry.loot.remove);
+  const add = entry.loot.add.filter((p) => !now.some((x) => x.id === p.id));
+  if (now.length + add.length > LOOT_MAX) throw new ActionError('tooManyLoot');
+  return {
+    next: [...now.filter((p) => !gone.has(p.id)), ...add],
+    inverse: { remove: add.map((p) => p.id), add: now.filter((p) => gone.has(p.id)) },
+  };
+}
+
+const movesLoot = ({ loot }: HistoryEntry): boolean => loot.remove.length + loot.add.length > 0;
+
 /** Schritt anwenden; liefert den Gegenschritt (Stand davor). */
 function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): HistoryEntry {
   // Verschwundene Beschwörung: Bogen und Kampfeintrag fehlen, die Figur allein käme als Geist.
@@ -364,7 +399,9 @@ function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): History
     advId,
     tokenRows.flatMap(([id, row]) => (row ? [] : [id])),
   );
+  const loot = planLoot(db, advId, entry);
   const inverse: HistoryEntry = {
+    loot: loot.inverse,
     sceneId: entry.sceneId,
     lights: entry.lights,
     clock: null,
@@ -403,6 +440,11 @@ function apply(db: Db, rooms: Rooms, advId: string, step: HistoryEntry): History
       // Die Uhr lief weiter: Außenszenen bekommen das Licht von jetzt, nicht das von damals.
       settleDaylight(db, advId);
     }
+    if (movesLoot(entry))
+      db.prepare('UPDATE scenes SET loot = ? WHERE id = ?').run(
+        JSON.stringify(loot.next),
+        entry.sceneId,
+      );
     for (const table of TABLES)
       for (const [id, row] of writes[table]) writeRow(db, table, id, row, entry.lights.has(id));
     for (const [id] of tokenRows) {
@@ -437,7 +479,7 @@ function broadcast(
   inverse: HistoryEntry,
   was: Snapshot,
 ): void {
-  if (entry.scene) {
+  if (entry.scene || movesLoot(entry)) {
     const sc = getOne(db, 'scenes', toScene, entry.sceneId, advId);
     if (sc) rooms.broadcastEntity(advId, 'scene', sc);
   }
@@ -514,13 +556,14 @@ export function withHistory(
   const before = (pending?.sceneId === sceneId && pending) || snapshot(db, advId, sceneId);
   if (!before) return run();
   s.clock = null;
+  s.loot = [];
   run();
   // Zwischenstände beim Ziehen: erst das Loslassen wird ein Schritt.
   if (dragId && msg.type === 'token.move' && msg.drag) {
     s.drags.set(dragId, before);
     return;
   }
-  const entry = diff(db, advId, before, s.clock);
+  const entry = diff(db, advId, before, s.clock, s.loot);
   if (!entry) return;
   push(s.undo, entry);
   s.redo = [];

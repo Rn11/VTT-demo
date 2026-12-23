@@ -114,6 +114,7 @@ import { belowView } from '../lib/below';
 import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
 import { PrefabTool, isPrefabTool } from './map/PrefabTool';
+import { PrefabTurnBar } from './map/PrefabTurnBar';
 import { LongPress, type MapPress } from './map/LongPress';
 import { MapMenu, type MapMenuHandlers } from './map/MapMenu';
 import { menuActions, menuSelection, useMapMenu, type MapMenu as Menu } from '../lib/mapMenu';
@@ -150,6 +151,8 @@ const HOLD_POINT_PX = 24;
 const DROP_SETTLE_MS = 400;
 /** Diese Taste gehalten = Zeigestock. */
 const POINT_KEY = 'z';
+/** Baustein vor dem Setzen drehen. */
+const TURN_KEY = 'r';
 /** Kürzere Zeigerwege (Bildschirmpixel) beim Greifen einer Figur zählen als Klick. */
 const DRAG_MIN_PX = 4;
 /** So lange wartet ein Klick auf ein Objekt, ob daraus ein Doppelklick (Signal) wird (ms). */
@@ -609,7 +612,7 @@ class MapRenderer {
     this.uses.sync(editsThings ? null : scene, s.me?.role === 'gm', this.world.scale.x);
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
-    this.prefab.sync(s, scene);
+    this.prefab.sync(s, scene, this.center(), this.world.scale.x);
     this.areas.sync(scene, Object.values(s.tokens), s.me?.role === 'gm');
     const { areaDraft: draft, areaMoveId: moveId } = s;
     const { placing } = this;
@@ -753,7 +756,7 @@ class MapRenderer {
     this.fogEditor.cancel();
     this.walls.cancel();
     this.lasso.cancel();
-    this.prefab.sync(null, null);
+    this.prefab.sync(null, null, { x: 0, y: 0 }, 1);
     this.align.cancel();
     this.scan.sync(null, 1);
   }
@@ -1710,6 +1713,8 @@ class MapRenderer {
       tool === 'map-scan' ||
       isPrefabTool(tool)
     ) {
+      const plain = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+      if (plain && e.key.toLowerCase() === TURN_KEY) this.prefab.turn();
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
       return;
     }
@@ -2195,6 +2200,7 @@ export function MapView() {
       <LegendaryBar />
       <SelectedTokenChip />
       {scene && isGm && <PinBulkBar scene={scene} />}
+      {scene && isGm && <PrefabTurnBar scene={scene} />}
       {scene && <PinPanel scene={scene} isGm={isGm} />}
       {scene && <LootPanel scene={scene} isGm={isGm} />}
       {scene && <DoorPanel scene={scene} />}

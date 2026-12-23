@@ -153,6 +153,10 @@ describe('Feste Lichtquellen', () => {
     expect(copied!.id).not.toBe(light.id);
     const saved = await run({
       type: 'prefab.create',
+      walls: [],
+      doorIds: [],
+      pinIds: [],
+      lootIds: [],
       sceneId,
       name: 'Leuchter',
       tokenIds: [],

@@ -4338,6 +4338,38 @@ button {
   flex-direction: column;
   gap: 6px;
 }
+.prefab-turn {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 10px;
+  background: rgba(10, 8, 6, 0.88);
+}
+@media (max-width: 700px) {
+  /* Rechts neben der Werkzeugleiste. */
+  .prefab-turn {
+    left: auto;
+    right: 10px;
+    transform: none;
+    gap: 6px;
+    padding: 5px;
+  }
+  .prefab-turn button {
+    padding-inline: 10px;
+  }
+}
+.prefab-turn [role='status'] {
+  min-width: 2.6em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .prefab-form .row.wrap {
   flex-wrap: wrap;
 }
