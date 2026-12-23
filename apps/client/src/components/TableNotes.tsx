@@ -5,6 +5,7 @@ import { useGame } from '../lib/store';
 export function TableNotes() {
   const offline = useGame((s) => s.status === 'offline');
   const outdated = useGame((s) => s.outdated);
+  if (!offline && !outdated) return null;
   return (
     <div className="table-notes" role="status">
       {offline && <span className="badge warn">{t('offline')}</span>}

@@ -1,4 +1,4 @@
-import { expect, test } from './test';
+import { expect, test, type Page } from './test';
 import { gmSocket } from './gm-socket';
 import { loginGm } from './gm-login';
 
@@ -58,10 +58,25 @@ test('Spieler sehen Gegner nur, soweit die SL es freigibt', async ({ browser, ba
   const bar = player.locator('.initiative-bar');
   await expect(bar).toContainText('Vampir');
 
+  // Die Karte liegt neben der Werkzeugleiste, ihre Mitte also nicht in der Mitte der Fläche.
+  const clickMiddle = async (page: Page) => {
+    await page.waitForFunction(() => !!(window as unknown as { __vttMap?: unknown }).__vttMap);
+    const at = await page.evaluate(
+      ([x, y]) =>
+        (
+          window as unknown as {
+            __vttMap: { worldToPage(x: number, y: number): { x: number; y: number } };
+          }
+        ).__vttMap.worldToPage(x!, y!),
+      [scene.mapWidth / 2, scene.mapHeight / 2],
+    );
+    await page.mouse.click(at.x, at.y);
+  };
+
   const gm = await gmCtx.newPage();
   await gm.goto(`/a/${adv.id}`);
   await gm.getByRole('tab', { name: 'Szene' }).click();
-  await gm.locator('.map-canvas canvas').first().click();
+  await clickMiddle(gm);
   const known = gm.getByTestId('token-knowledge');
   await known.getByRole('checkbox', { name: 'Name', exact: true }).click();
   await known.getByRole('checkbox', { name: 'Zustand (statt LP)' }).click();
@@ -71,7 +86,7 @@ test('Spieler sehen Gegner nur, soweit die SL es freigibt', async ({ browser, ba
 
   await act({ type: 'token.update', id: tok.id, hp: 4 }, updated(4));
   await expect(bar.getByRole('img', { name: 'schwer verletzt' })).toBeVisible();
-  await player.locator('.map-canvas canvas').first().click();
+  await clickMiddle(player);
   await expect(player.getByTestId('known-facts')).toHaveText('schwer verletzt');
   await expect(player.getByTestId('selected-token-chip')).toContainText('Unbekannt');
   await player.screenshot({ path: test.info().outputPath('spieler.png') });
