@@ -47,6 +47,7 @@ import {
   type SceneLight,
   type MacroBar,
   type SceneAudioMap,
+  type PlayingLoop,
   type SoundTile,
   type PartyStash,
   type ItemOffer,
@@ -235,7 +236,11 @@ export interface GameState {
   sidebarTab: SidebarTab;
   /** Lokal: Suchtreffer, den der Reiter noch aufschlagen muss (null = erledigt). */
   reveal: Reveal | null;
-  sfx: { assetId: string; volume: number; n: number } | null;
+  sfx: { id: string; assetId: string; volume: number; n: number } | null;
+  /** Zuletzt abgebrochenes Geräusch (`id` null = alle). */
+  sfxStop: { id: string | null; n: number } | null;
+  /** Laufende Schleifen des Klangbretts. */
+  loops: PlayingLoop[];
   mapTool: MapTool;
   /** Zauberfläche, die der nächste Klick auf die Karte setzt. */
   areaDraft: AreaDraft | null;
@@ -416,6 +421,8 @@ const empty = {
   sidebarTab: 'log' as SidebarTab,
   reveal: null as Reveal | null,
   sfx: null,
+  sfxStop: null,
+  loops: [],
   mapTool: 'pan' as MapTool,
   areaDraft: null as AreaDraft | null,
   areaMoveId: null as string | null,
@@ -531,6 +538,7 @@ export const useGame = create<GameState>((set, get) => ({
           macros: s.macros ?? EMPTY_MACROS,
           sceneAudio: s.sceneAudio ?? {},
           soundboard: s.soundboard ?? [],
+          loops: s.loops ?? [],
           explored: s.explored ?? null,
           below: s.below ?? null,
           online: s.online,
@@ -691,7 +699,20 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       }
       case 'sfx':
-        set({ sfx: { assetId: msg.assetId, volume: msg.volume, n: (get().sfx?.n ?? 0) + 1 } });
+        set({
+          sfx: {
+            id: msg.id,
+            assetId: msg.assetId,
+            volume: msg.volume,
+            n: (get().sfx?.n ?? 0) + 1,
+          },
+        });
+        return;
+      case 'sfx.stop':
+        set({ sfxStop: { id: msg.id, n: (get().sfxStop?.n ?? 0) + 1 } });
+        return;
+      case 'loops':
+        set({ loops: msg.state });
         return;
       case 'explored':
         set({ explored: msg.explored });

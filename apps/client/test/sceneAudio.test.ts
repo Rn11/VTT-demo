@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_AUDIO, FOLLOW_GROUP, playPlaylist, type AudioState } from '@vtt/shared';
-import { audioTarget, heardAudio, silentPlaylists, soundTarget } from '../src/lib/sceneAudio';
+import {
+  audibleLoops,
+  audioTarget,
+  heardAudio,
+  silentPlaylists,
+  soundTarget,
+} from '../src/lib/sceneAudio';
 import { soundKeyFor } from '../src/lib/shortcuts';
 
 const list = playPlaylist(DEFAULT_AUDIO.music, ['a', 'b'], true, 0);
@@ -19,6 +25,21 @@ describe('Ton je Teilgruppe (SL)', () => {
     expect(audioTarget(at('wald'))).toEqual({});
     expect(soundTarget(at('wald'))).toEqual({ sceneId: 'taverne' });
     expect(soundTarget({ ...at('wald'), sceneAudio: {} })).toEqual({});
+  });
+
+  it('SL hört nur Schleifen der angesehenen Szene, Spieler alle gemeldeten', () => {
+    const loop = (id: string, sceneId?: string | null) => ({
+      id,
+      assetId: 'x',
+      volume: 1,
+      sceneId,
+    });
+    const loops = [loop('gruppe', null), loop('unten', 'gruft')];
+    const ids = (role: string, viewSceneId: string) =>
+      audibleLoops({ sceneAudio, viewSceneId, loops, me: { role } as never }).map((l) => l.id);
+    expect(ids('gm', 'gruft')).toEqual(['unten']);
+    expect(ids('gm', 'wald')).toEqual(['gruppe']);
+    expect(ids('player', 'wald')).toEqual(['gruppe', 'unten']);
   });
 
   it('nennt nur laufende Playlists, die gerade niemand am Gerät der SL hört', () => {

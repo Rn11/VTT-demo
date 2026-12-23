@@ -9,6 +9,8 @@ import {
   normalizeSoundboard,
   playTrack,
   putSoundTile,
+  resolveLoops,
+  switchLoop,
   removeSceneAudioAsset,
   settleSceneAudio,
   updateSceneChannel,
@@ -79,6 +81,7 @@ describe('Klangbrett', () => {
     color: '#e6194b',
     volume: 0.5,
     key,
+    loop: false,
   });
   const valid = (tiles: unknown) =>
     clientMessage.safeParse({ type: 'soundboard.set', tiles }).success;
@@ -100,5 +103,23 @@ describe('Klangbrett', () => {
   it('liest Gespeichertes und lässt unbrauchbare Kacheln weg', () => {
     expect(normalizeSoundboard([tile('a'), { id: 'b' }])).toEqual([tile('a')]);
     expect(normalizeSoundboard(null)).toEqual([]);
+  });
+
+  it('ältere Klangbretter ohne Schleife bleiben lesbar', () => {
+    const { loop: _loop, ...old } = tile('a');
+    expect(normalizeSoundboard([old])).toEqual([tile('a')]);
+  });
+
+  it('schaltet Schleifen je Teilgruppe und verbindet sie mit ihrer Kachel', () => {
+    const own = { id: '1', tileId: 'a', sceneId: null };
+    const crypt = { id: '2', tileId: 'a', sceneId: 'gruft' };
+    const both = switchLoop([own], crypt, true);
+    expect(both).toEqual([own, crypt]);
+    expect(switchLoop(both, { ...own, id: '3' }, true)).toBe(both);
+    expect(switchLoop(both, { ...own, id: '3' }, false)).toEqual([crypt]);
+    const board = [{ ...tile('a'), loop: true }];
+    expect(resolveLoops([own], board)).toEqual([{ ...own, assetId: 'donner', volume: 0.5 }]);
+    expect(resolveLoops([own], [tile('a')])).toEqual([]);
+    expect(resolveLoops([own], [])).toEqual([]);
   });
 });

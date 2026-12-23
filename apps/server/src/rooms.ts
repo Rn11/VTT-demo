@@ -19,12 +19,14 @@ import type {
   ServerMessage,
   Snapshot,
   Token,
+  SoundLoop,
   SoundTile,
 } from '@vtt/shared';
 import {
   playerAudio,
   playerShops,
   playerQuests,
+  resolveLoops,
   calendarForPlayer,
   gameTimeForPlayer,
   hasRefs,
@@ -32,7 +34,7 @@ import {
   openingsOf,
 } from '@vtt/shared';
 import { belowFor, type BelowSource } from './below';
-import type { Db } from './db';
+import { newId, type Db } from './db';
 import { coGmKey } from './coGm';
 import { exploreScene, loadExplored } from './explored';
 import { linkedTokens } from './hplink';
@@ -59,6 +61,7 @@ import {
 import { stageFor } from './stage';
 import {
   buildSnapshot,
+  loopsFor,
   combatTokenCheck,
   tokenDownCheck,
   tokenUnknownCheck,
@@ -132,6 +135,9 @@ export interface Conn {
   viewer: Viewer;
   adventureId: string;
 }
+
+/** So viele Geräusche merkt sich der Server je Verbindung zum Abbrechen. */
+const SENT_SFX_MAX = 50;
 
 /** Verwaltet die offenen Verbindungen je Abenteuer und verteilt Änderungen gefiltert pro Empfänger. */
 export class Rooms {
@@ -257,6 +263,13 @@ export class Rooms {
         });
       }
     }
+    const { soundboard, activeSceneId } = data.adventure;
+    state.loops = loopsFor(
+      conn.viewer,
+      resolveLoops(this.soundLoops(conn.adventureId), soundboard),
+      activeSceneId,
+      playerSceneOf(data.players, activeSceneId),
+    );
     state.macros = loadMacros(this.db, conn.adventureId, conn.viewer);
     this.send(conn, { type: 'snapshot', state });
     // Bühne ist flüchtig (nicht im Zustand); Client leert sie beim Snapshot.
@@ -666,6 +679,28 @@ export class Rooms {
       if (c.viewer.role === 'gm') this.send(c, { type: 'soundboard', state: tiles });
   }
 
+  /** Laufende Schleifen je Abenteuer (nur im Speicher, wie die Bühne). */
+  private loops = new Map<string, readonly SoundLoop[]>();
+
+  soundLoops(adventureId: string): readonly SoundLoop[] {
+    return this.loops.get(adventureId) ?? [];
+  }
+
+  /** Schleifen setzen und verteilen: SL alle, Spieler nur die ihrer Szene. */
+  setSoundLoops(adventureId: string, loops: readonly SoundLoop[]): void {
+    if (loops.length === 0 && this.soundLoops(adventureId).length === 0) return;
+    if (loops.length > 0) this.loops.set(adventureId, loops);
+    else this.loops.delete(adventureId);
+    const adv = getAdventure(this.db, adventureId);
+    if (!adv) return;
+    const playing = resolveLoops(loops, adv.soundboard);
+    const sceneOf = this.sceneResolver(adventureId);
+    for (const c of this.connections(adventureId)) {
+      const state = loopsFor(c.viewer, playing, adv.activeSceneId, sceneOf);
+      this.send(c, { type: 'loops', state });
+    }
+  }
+
   broadcastTime(adventureId: string, time: GameTime): void {
     const forPlayers = gameTimeForPlayer(time);
     for (const c of this.connections(adventureId))
@@ -837,11 +872,26 @@ export class Rooms {
 
   /** Geräusch einmal abspielen; mit Szene nur für Spieler dort (die SL hört immer mit). */
   broadcastSfx(adventureId: string, assetId: string, volume: number, sceneId?: string): void {
+    const id = newId();
     const sceneOf = this.sceneResolver(adventureId);
     for (const c of this.connections(adventureId)) {
       const v = c.viewer;
       if (sceneId && v.role === 'player' && sceneOf(v.playerId) !== sceneId) continue;
-      this.send(c, { type: 'sfx', assetId, volume });
+      this.send(c, { type: 'sfx', id, assetId, volume });
+      this.sentSfx.set(c, [...(this.sentSfx.get(c) ?? []), id].slice(-SENT_SFX_MAX));
+    }
+  }
+
+  /** Zuletzt gesendete Geräusche je Verbindung: Nur wer eines bekam, erfährt vom Abbruch. */
+  private sentSfx = new WeakMap<Conn, readonly string[]>();
+
+  /** Geräusch bei allen abbrechen, die es bekommen haben; null = alle Geräusche. */
+  stopSfx(adventureId: string, id: string | null): void {
+    for (const c of this.connections(adventureId)) {
+      const sent = this.sentSfx.get(c) ?? [];
+      if (id === null ? sent.length === 0 : !sent.includes(id)) continue;
+      this.send(c, { type: 'sfx.stop', id });
+      this.sentSfx.set(c, id === null ? [] : sent.filter((x) => x !== id));
     }
   }
 

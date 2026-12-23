@@ -616,8 +616,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Schleier“ je Abenteuer. (Owlbear Rumble!) `SP`
 165. **[+] Sprachen:** in einer Sprache sprechen (`/sprache Elfisch …`); Text erreicht nur, wer sie laut Bogen kann, andere bekommen
      vom Server nur „spricht Elfisch“. (Foundry Polyglot) `PR`
-166. **[+] Klangbrett abrunden:** Kacheln in Schleife, einzelne Geräusche abbrechen, Ausblenden. (offen aus #122, Owlbear
+166. ✓ **[+] Klangbrett abrunden:** Kacheln in Schleife, einzelne Geräusche abbrechen, Ausblenden. (offen aus #122, Owlbear
      DJinni) `AU`
+     Umgesetzt: Häkchen „In Schleife“ je Kachel, Leiste der laufenden Geräusche mit „Alle stoppen“, weiches Ein- und Ausblenden,
+     Schleifen je Teilgruppe. Offen: Dauer der Blende einstellen, Schleifen überstehen keinen Neustart des Servers.
 
 ### Parallel bauen (Phase 8)
 

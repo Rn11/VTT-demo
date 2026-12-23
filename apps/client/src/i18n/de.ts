@@ -827,7 +827,11 @@ export const de = {
 
   // Klangbrett und Ton je Teilgruppe
   soundboard: 'Klangbrett',
-  soundboardHint: 'Kacheln für Geräusche: ein Klick oder eine Taste spielt sie sofort ab.',
+  soundboardHint:
+    'Kacheln für Geräusche: ein Klick oder eine Taste spielt sie sofort ab, einmal oder in Schleife.',
+  soundsRunning: 'Laufende Geräusche',
+  soundStop: '{name} stoppen',
+  soundStopAll: 'Alle stoppen',
   tileAdd: '+ Kachel',
   tileNew: 'Neue Kachel',
   tileEdit: 'Kachel bearbeiten',
@@ -838,6 +842,7 @@ export const de = {
   tileNoKey: 'Keine',
   tileVolume: 'Lautstärke',
   tileColor: 'Farbe',
+  tileLoop: 'In Schleife, bis zum nächsten Klick',
   audioFor: 'Ton für',
   audioGroup: 'Gruppe',
   audioForHint: 'Du hörst und steuerst den Ton der Szene, die du gerade ansiehst.',
