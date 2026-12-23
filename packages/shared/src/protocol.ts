@@ -11,6 +11,7 @@ import { coverChoiceSchema } from './cover';
 import { actionCostSchema } from './economy';
 import { reactionSpellSchema } from './reactions';
 import { BUFF_KEYS } from './buffs';
+import { LANGUAGE_MAX } from './languages';
 import { areaCastShape, areaMoveMessage, areaRemoveMessage } from './areas';
 import { SUMMON_KEYS } from './summons';
 import { formMessages } from './forms';
@@ -426,6 +427,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     as: id.nullable().optional(),
     /** Flüstern: Spieler-IDs bzw. `gm`; leer/fehlend = an alle. */
     to: z.array(z.string().min(1).max(64)).max(20).optional(),
+    /** Gesprochene Sprache: Nur wer sie laut Bogen kann, bekommt den Text. */
+    language: z.string().trim().min(1).max(LANGUAGE_MAX).optional(),
   }),
   z.object({
     type: z.literal('dice.roll'),

@@ -113,4 +113,5 @@ export * from './travel';
 export * from './creature-kind';
 export * from './knowledge';
 export * from './refs';
+export * from './languages';
 export * from './library';

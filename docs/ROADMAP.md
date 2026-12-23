@@ -629,8 +629,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Schleier“ je Abenteuer. (Owlbear Rumble!) `SP`
      Umgesetzt: X-Knopf in der Kopfzeile der Spieler, Leiste bei der SL; Absender steht nirgends, auch nicht im Serverprotokoll.
      Liste ergänzen alle ohne Namen, ändern nur die SL. Offen: fertige Vorschläge zum Ankreuzen.
-165. **[+] Sprachen:** in einer Sprache sprechen (`/sprache Elfisch …`); Text erreicht nur, wer sie laut Bogen kann, andere bekommen
+165. ✓ **[+] Sprachen:** in einer Sprache sprechen (`/sprache Elfisch …`); Text erreicht nur, wer sie laut Bogen kann, andere bekommen
      vom Server nur „spricht Elfisch“. (Foundry Polyglot) `PR`
+     Umgesetzt: Feld „Sprachen“ in allen Bögen (ältere mit „Sprachen: …“ gelten weiter), Auswahl im Protokoll und `/sprache`;
+     deutsche und englische Namen gelten gleich, wer die Sprache später lernt, liest Altes nicht nach. Offen: Handouts und Notizen
+     in einer Sprache, Zauber „Sprachen verstehen“.
 166. ✓ **[+] Klangbrett abrunden:** Kacheln in Schleife, einzelne Geräusche abbrechen, Ausblenden. (offen aus #122, Owlbear
      DJinni) `AU`
      Umgesetzt: Häkchen „In Schleife“ je Kachel, Leiste der laufenden Geräusche mit „Alle stoppen“, weiches Ein- und Ausblenden,
