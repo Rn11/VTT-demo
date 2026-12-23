@@ -45,7 +45,8 @@ interface PercentCtx {
   advId: string;
 }
 
-const sheetOf = (db: Db, advId: string, id: string): Character | null =>
+/** Bogen zu Figur- oder Bogen-ID. */
+export const sheetOf = (db: Db, advId: string, id: string): Character | null =>
   getOne(
     db,
     'characters',
@@ -111,6 +112,20 @@ export function percentRolled(
   // Auch ohne eigenes Angebot ist das jetzt der letzte Wurf.
   expireOffers(ctx, advId, c.id, message.id);
   return null;
+}
+
+/** Wurf in einem Kampfvergleich: Haken setzen, ältere Angebote verfallen (kein neues). */
+export function rolledInDuel(
+  ctx: PercentCtx,
+  message: Message,
+  characterId: string,
+  roll: RollResult,
+  target: number,
+): void {
+  const c = getOne(ctx.db, 'characters', toCharacter, characterId, ctx.advId);
+  if (!c || !ownerSees(c, message)) return;
+  tick(ctx, ctx.advId, c, roll, target);
+  expireOffers(ctx, ctx.advId, c.id, message.id);
 }
 
 type ChangeMessage = Extract<ClientMessage, { type: 'percent.push' | 'percent.luck' }>;

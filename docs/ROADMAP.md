@@ -665,9 +665,12 @@ Shadowdark-Modul Crawl Helper, dazu die offenen Reste aus Phase 7 und 8. Schwerp
 Systeme kaum; das wiegt am Tisch schwerer als weitere Kartenfunktionen. Reihenfolge = Nutzen am Tisch. Funktion vor Leistung,
 Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die Bereiche (Kürzel).
 
-167. **[+] Kampf in Call of Cthulhu und Delta Green:** Angriff würfelt gegen die eigene Fertigkeit statt gegen eine RK; das Ziel wählt
+167. ✓ **[+] Kampf in Call of Cthulhu und Delta Green:** Angriff würfelt gegen die eigene Fertigkeit statt gegen eine RK; das Ziel wählt
      Ausweichen oder Zurückschlagen (vergleichende Probe auf dem Server), Schaden samt Schadensbonus, Rüstung und Extremerfolg; schwere
      Wunde, Bewusstlosigkeit, Tödlichkeitswürfe; Zugfolge nach Geschicklichkeit. (Foundry CoC7) `AN` `WÜ`
+     Umgesetzt: Nahkampf wird angesagt, das Ziel wählt vor dem Wurf; Entfernung, Deckung, nächste Nähe und Überzahl rechnet der
+     Server; Wunden und Sterben laufen automatisch, Schaden wendet die SL an. Offen: Manöver, Zielen, mehrere Schüsse, in
+     Deckung werfen, Erste Hilfe für Sterbende per Knopf.
 168. ✓ **[+] Eigene Bogen-Vorlagen:** SL baut für jedes andere Regelwerk einen Bogen aus Abschnitten und Feldern (Text, Zahl, Haken, Wurf
      mit `@`, Balken); LP-, RK- und Initiative-Feld lassen sich mit der Figur verknüpfen, Proben und Makros kennen die Felder, Export
      nimmt die Vorlage mit. Bisher hat „Frei“ nur Konzept und Notizen. (Owlbear Chronicle!, DummySheet) `BO` `EX`

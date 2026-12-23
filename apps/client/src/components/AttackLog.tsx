@@ -13,6 +13,7 @@ import { useGame } from '../lib/store';
 import { diceExpr, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { HpButtons } from './HpQuick';
+import { DuelDamageNotes, DuelNotes } from './DuelLog';
 import { DefenseTag, damageTypeName } from './DamageType';
 
 const MODE: Record<AttackAdvantage['mode'], TextKey> = {
@@ -76,6 +77,9 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
     ),
   );
   const dmg = attack.damage;
+  // Panzerung kennt nur die SL; ein Prozentangriff trifft immer nur eine Figur.
+  const armor = attack.targets.find((x) => x.outcome !== 'miss')?.armor ?? 0;
+  const net = dmg ? Math.max(0, dmg.total - armor) : 0;
   return (
     <div className="attack-log" data-testid="attack-log">
       {attack.kind && (
@@ -84,6 +88,7 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
         </div>
       )}
       {attack.advantage && <AdvantageNote adv={attack.advantage} />}
+      {attack.duel && <DuelNotes duel={attack.duel} />}
       <ul className="attack-targets">
         {attack.targets.map((x) => (
           <li key={x.tokenId}>
@@ -104,6 +109,12 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
             <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
               {t(OUTCOME[x.outcome].key)}
             </span>
+            {!!x.armor && (
+              <span className="muted" data-testid="attack-armor">
+                {' '}
+                🛡 {t('duelArmor', { n: x.armor })}
+              </span>
+            )}
             {dmg && x.outcome !== 'miss' && x.defense && (
               <>
                 <DefenseTag defense={x.defense} />
@@ -119,7 +130,8 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
       {dmg && (
         <div className="attack-damage">
           <span className="muted">
-            {t(attack.crit ? 'attackDamageCrit' : 'attackDamage')} {diceExpr(dmg.expression)}
+            {t(attack.crit && !attack.duel ? 'attackDamageCrit' : 'attackDamage')}{' '}
+            {diceExpr(dmg.expression)}
             {attack.damageType && (
               <span data-testid="damage-type"> ({damageTypeName(attack.damageType)})</span>
             )}
@@ -138,11 +150,16 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
           <strong className="roll-total" data-testid="attack-damage">
             {dmg.total}
           </strong>
-          {applyIds.length > 0 && dmg.total > 0 && (
+          {armor > 0 && (
+            <span className="muted" data-testid="attack-net">
+              → {net}
+            </span>
+          )}
+          {applyIds.length > 0 && net > 0 && (
             <div className="msg-hp">
               <HpButtons
                 ids={applyIds}
-                amount={dmg.total}
+                amount={net}
                 compact
                 damageType={attack.damageType}
                 source={messageId}
@@ -150,6 +167,9 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
             </div>
           )}
         </div>
+      )}
+      {attack.duel && (
+        <DuelDamageNotes messageId={messageId} attack={attack} targetIds={applyIds} />
       )}
     </div>
   );

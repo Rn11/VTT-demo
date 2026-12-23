@@ -101,6 +101,8 @@ Wichtige Folgen:
 - Wird eine Datei gelöscht, werden Verweise entfernt und alle bekommen einen frischen Snapshot (`app.ts`).
 - Verdeckte Würfe zeigt `visibleMessage` auch dem werfenden Spieler selbst.
 - Türen: SG nie; dass eine Tür verschlossen ist und was dagegen hilft (`ways`), erst nach dem ersten Versuch; Geheimtüren als Wandstück
+- Prozentangriffe (`attack.duel`): Angaben zum Auflösen (`pending`), Panzerung sowie Fertigkeitswerte und Verteidigungswurf von
+  SL-Figuren fehlen bei Spielern. Bei verdecktem Ziel bleibt nur der Erfolgsgrad des Angreifers.
 - Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
   (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
   Auch Steigerungshaken und Angebote (Forcieren, Glück) bleiben dabei aus, sonst verrieten sie das Ergebnis.
