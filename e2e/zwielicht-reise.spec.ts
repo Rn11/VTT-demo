@@ -120,7 +120,9 @@ test('Reisen: Gelände malen, Ziel wählen, Begegnung hält unterwegs an', async
   await box.getByLabel('Begegnung je Feld (%)').fill('100');
   await box.getByLabel('Begegnung je Feld (%)').blur();
   await box.getByText('Tabellen für Begegnungen').click();
-  await box.getByLabel('Wald', { exact: true }).selectOption({ label: 'Waldwege' });
+  await box
+    .getByRole('combobox', { name: 'Wald', exact: true })
+    .selectOption({ label: 'Waldwege' });
   await expect.poll(async () => Object.keys((await scene()).travel!.tables)).toEqual(['forest']);
   await expect.poll(async () => (await scene()).travel!.chance).toBe(100);
   await click(at(8));
