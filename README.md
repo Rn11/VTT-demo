@@ -14,7 +14,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Geheimnisse der Spielleitung:** versteckte Figuren, private Notizen und noch nicht aufgedeckte Handouts verlassen den Server nie in Richtung der Spieler.
 - **Würfeln:** `2W6+3`, `W20`, `W100`/`d%`, `4W6kh3`, `2W20kl1`, `3W6!`, `2W6r1`, `6W10>=8`, `(W8+3)*2`, mehrere Terme; offen oder verdeckt. Gewürfelt wird auf dem Server.
 - **Handouts:** Text und/oder Bild, für alle oder ausgewählte Spieler aufdecken; neue Handouts werden markiert.
-- **Charakterbögen:** Vorlagen für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg und „Frei“, eigene Zusatzfelder, Würfel-Knöpfe an passenden Feldern. Ohne Regelautomatik.
+- **Charakterbögen:** Vorlagen für D&D 5e, Call of Cthulhu, Delta Green, Shadowdark, Mörk Borg und „Frei“, eigene Vorlagen für andere Regelwerke, eigene Zusatzfelder, Würfel-Knöpfe an passenden Feldern. Ohne Regelautomatik.
 - **Musik und Geräusche:** Die Spielleitung spielt Musik synchron für alle ab (Pause, Wiederholen, Lautstärke) oder löst einmalige Geräusche aus. Jeder Spieler hat einen eigenen Lautstärkeregler.
 - **Protokoll und Chat** für Würfe und Nachrichten, Flüstern und Chat-Befehle (`/r`, `/gr`, `/w`, `/gm`, `/pause`).
 - **Uhren, Kartenstapel, Tagebuch:** Fortschrittsuhren, Kartenstapel (Spielkarten oder eigene), gemeinsames Tagebuch für alle am Tisch.

@@ -2,8 +2,10 @@ import fs from 'node:fs';
 import { z } from 'zod';
 import {
   CodedError,
+  getTemplate,
   isTemplateId,
   PORTRAIT_MAX_BYTES,
+  templateLayoutSchema,
   type Asset,
   type Character,
 } from '@vtt/shared';
@@ -14,6 +16,7 @@ import { exportCharacter } from './exportShapes';
 import { ownShapes } from './forms';
 import { writePortrait, type PortraitCtx } from './portrait';
 import { getAssetRow, getOne, toCharacter, type AssetRow } from './repo';
+import { adoptTemplate, publishTemplates } from './sheetTemplates';
 
 /*
  * Einzelner Charakter als Datei (#137): JSON mit Bogen und Porträt (Base64), ohne IDs, Besitzer,
@@ -23,6 +26,8 @@ import { getAssetRow, getOne, toCharacter, type AssetRow } from './repo';
 
 const FORMAT = 'vtt-character';
 const VERSION = 1;
+/** Platzhalter statt der ID, die nur im alten Abenteuer gilt. */
+const CUSTOM_TEMPLATE = 'custom';
 /** Base64 braucht je 3 Byte 4 Zeichen. */
 const PORTRAIT_MAX_BASE64 = 4 * Math.ceil(PORTRAIT_MAX_BYTES / 3);
 /** Obergrenze der ganzen Datei: Porträt plus reichlich Platz für den Bogen. */
@@ -31,24 +36,28 @@ export const CHARACTER_FILE_MAX_BYTES = PORTRAIT_MAX_BASE64 + 1024 * 1024;
 /** Das Porträt steckt als Bild in der Datei, nicht als ID im Bogen. */
 const sheetSchema = exportCharacter.omit({ portrait: true });
 
-const fileSchema = z.object({
-  format: z.literal(FORMAT),
-  version: z.literal(VERSION),
-  character: sheetSchema.extend({
-    name: z.string().trim().min(1).max(120),
-    templateId: z.string().refine(isTemplateId),
-    // Wie beim Bearbeiten: Ein leerer Eintrag machte die ganze Liste später unspeicherbar.
-    quickRolls: sheetSchema.shape.quickRolls.refine((list) =>
-      list.every((q) => q.label.trim() && q.expression.trim()),
-    ),
-  }),
-  portrait: z
-    .string()
-    .min(1)
-    .max(PORTRAIT_MAX_BASE64)
-    .regex(/^[A-Za-z0-9+/]+={0,2}$/)
-    .optional(),
-});
+const fileSchema = z
+  .object({
+    format: z.literal(FORMAT),
+    version: z.literal(VERSION),
+    /** Eigene Vorlage des Bogens (`templateId` = CUSTOM_TEMPLATE). */
+    template: templateLayoutSchema.optional(),
+    character: sheetSchema.extend({
+      name: z.string().trim().min(1).max(120),
+      templateId: z.string().refine((id) => id === CUSTOM_TEMPLATE || isTemplateId(id)),
+      // Wie beim Bearbeiten: Ein leerer Eintrag machte die ganze Liste später unspeicherbar.
+      quickRolls: sheetSchema.shape.quickRolls.refine((list) =>
+        list.every((q) => q.label.trim() && q.expression.trim()),
+      ),
+    }),
+    portrait: z
+      .string()
+      .min(1)
+      .max(PORTRAIT_MAX_BASE64)
+      .regex(/^[A-Za-z0-9+/]+={0,2}$/)
+      .optional(),
+  })
+  .refine((f) => (f.character.templateId === CUSTOM_TEMPLATE) === (f.template !== undefined));
 type CharacterFile = z.infer<typeof fileSchema>;
 
 /** Porträt als Base64; fehlt die Datei oder ist sie zu groß zum Einlesen, geht der Bogen ohne mit. */
@@ -64,12 +73,13 @@ function portraitData(db: Db, assetId: string | undefined): string | undefined {
 export function characterFile(db: Db, character: Character): string {
   const own = ownShapes(db, { characters: [character], tokens: [] }).characters[0]!;
   const portrait = portraitData(db, own.portrait);
+  const template = isTemplateId(own.templateId) ? null : getTemplate(own.templateId);
   const content: CharacterFile = {
     format: FORMAT,
     version: VERSION,
     character: {
       name: own.name,
-      templateId: own.templateId,
+      templateId: template ? CUSTOM_TEMPLATE : own.templateId,
       values: own.values,
       custom: own.custom,
       quickRolls: own.quickRolls,
@@ -77,6 +87,7 @@ export function characterFile(db: Db, character: Character): string {
       conditions: own.conditions,
     },
     ...(portrait && { portrait }),
+    ...(template && { template: { name: template.name, sections: template.sections } }),
   };
   return JSON.stringify(content);
 }
@@ -118,13 +129,16 @@ export async function importCharacter(
     ? await writePortrait(ctx, name, Buffer.from(parsed.portrait, 'base64'))
     : null;
   const id = newId();
+  let adopted: ReturnType<typeof adoptTemplate> | null;
   try {
     recheck();
-    tx(db, () => {
+    adopted = tx(db, () => {
       if (image) insertAssetRow(db, image);
+      const own = parsed.template ? adoptTemplate(db, advId, parsed.template) : null;
       db.prepare(
         'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      ).run(id, advId, name, templateId, ...columns, image?.id ?? null);
+      ).run(id, advId, name, own?.id ?? templateId, ...columns, image?.id ?? null);
+      return own;
     });
   } catch (err) {
     if (image) deleteAsset(db, dataDirOf(db), image);
@@ -134,6 +148,7 @@ export async function importCharacter(
     const asset: Asset = publicAsset(image);
     rooms.broadcastCreated(advId, 'asset', asset);
   }
+  if (adopted?.added) publishTemplates(rooms, advId, adopted.list);
   // Nur an die SL: Spieler sollen von neuen NSC nichts erfahren.
   rooms.broadcastCreated(advId, 'character', getOne(db, 'characters', toCharacter, id, advId)!);
   return id;

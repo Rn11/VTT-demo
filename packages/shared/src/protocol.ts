@@ -73,6 +73,7 @@ import { offerMessages } from './offers';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
 import { safetyMessages } from './safety';
+import { sheetTemplateMessages } from './sheet-templates';
 import { carryMessages } from './carry';
 import { heightMessages } from './height';
 import { FLOOR_MAX, FLOOR_MIN, floorMessages } from './floors';
@@ -708,6 +709,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...planMessages,
   // X-Karte, Linien und Schleier (siehe safety.ts)
   ...safetyMessages,
+  // Eigene Bogen-Vorlagen (nur Spielleitung, siehe sheet-templates.ts)
+  ...sheetTemplateMessages,
   // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)
   ...heightMessages,
   ...floorMessages,

@@ -17,6 +17,7 @@ import type { ItemOffer } from './offers';
 import type { Shop } from './shops';
 import type { PlanStep, Quest } from './sessionPlan';
 import type { Boundary, SafetyCard } from './safety';
+import type { SheetTemplate } from './sheets';
 import type { Session } from './schedule';
 import type { SessionPoll } from './sessionPoll';
 import type { MacroBar } from './macros';
@@ -604,6 +605,8 @@ export interface Snapshot {
   plan?: PlanStep[];
   /** Linien und Schleier (alle sehen dieselbe Liste, ohne Verfasser). */
   boundaries: Boundary[];
+  /** Eigene Bogen-Vorlagen: nur der Aufbau, keine Werte (alle sehen sie). */
+  sheetTemplates: SheetTemplate[];
   /** Nächste Sitzung samt Zu-/Absagen (null = kein Termin; alle sehen sie). */
   schedule: Session | null;
   /** Laufende Terminabstimmung. */
@@ -689,6 +692,7 @@ export type ServerMessage =
   /** Ablaufplan, nur an die SL. */
   | { type: 'plan'; state: PlanStep[] }
   | { type: 'boundaries'; state: Boundary[] }
+  | { type: 'sheetTemplates'; state: SheetTemplate[] }
   /** Offene X-Karte, nur an die SL (auch in ihrer Spieleransicht). */
   | { type: 'safety.card'; card: SafetyCard | null }
   /** Quittung an den Spieler, der die X-Karte gezeigt hat. */

@@ -28,6 +28,7 @@ import {
   playerQuests,
   type Boundary,
   type SafetyCard,
+  type SheetTemplate,
   resolveLoops,
   calendarForPlayer,
   gameTimeForPlayer,
@@ -761,6 +762,12 @@ export class Rooms {
   broadcastBoundaries(adventureId: string, list: Boundary[]): void {
     for (const c of this.connections(adventureId))
       this.send(c, { type: 'boundaries', state: list });
+  }
+
+  /** Eigene Bogen-Vorlagen: alle sehen den Aufbau (Werte stehen nur in den Bögen). */
+  broadcastSheetTemplates(adventureId: string, list: readonly SheetTemplate[]): void {
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'sheetTemplates', state: [...list] });
   }
 
   /** Offene X-Karte: nur an die Spielleitung, auch wenn sie gerade durch die Augen eines Spielers sieht. */

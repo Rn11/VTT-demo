@@ -6,9 +6,10 @@
  * mit `underMul` gegen ein Vielfaches (Delta Green: Wert × 5).
  * `mod: true`: `@` ist der Attributsmodifikator (⌊(Wert − 10) / 2⌋, D&D/Shadowdark).
  * `base`: leeres Feld würfelt mit dem Modifikator dieses Attributs (z. B. Fertigkeit → GE).
+ * `bar`: aktueller Wert unter `key`, Höchstwert unter `barMaxKey(key)` (nur eigene Vorlagen).
  */
 
-export type FieldType = 'text' | 'number' | 'textarea' | 'check';
+export type FieldType = 'text' | 'number' | 'textarea' | 'check' | 'bar';
 
 export interface SheetField {
   key: string;
@@ -381,10 +382,42 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
   },
 ];
 
-export function getTemplate(id: string): SheetTemplate {
-  return SHEET_TEMPLATES.find((t) => t.id === id) ?? SHEET_TEMPLATES[0]!;
+/**
+ * Eigene Vorlagen je Abenteuer (sheet-templates.ts). Server und Client melden sie hier an, damit
+ * `getTemplate` überall ohne Abenteuer auskommt; IDs vergibt der Server, sie sind überall eindeutig.
+ */
+const customTemplates = new Map<string, readonly SheetTemplate[]>();
+
+/** Vorlagen eines Abenteuers anmelden (ersetzt seine bisherigen; leere Liste = abmelden). */
+export function registerTemplates(adventureId: string, list: readonly SheetTemplate[]): void {
+  if (list.length > 0) customTemplates.set(adventureId, list);
+  else customTemplates.delete(adventureId);
 }
 
+/** Eigene Vorlagen eines Abenteuers. */
+export const templatesOf = (adventureId: string): readonly SheetTemplate[] =>
+  customTemplates.get(adventureId) ?? [];
+
+function findCustom(id: string): SheetTemplate | undefined {
+  for (const list of customTemplates.values()) {
+    const found = list.find((t) => t.id === id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export function getTemplate(id: string): SheetTemplate {
+  return SHEET_TEMPLATES.find((t) => t.id === id) ?? findCustom(id) ?? SHEET_TEMPLATES[0]!;
+}
+
+/** Schlüssel des Höchstwerts eines Balkens; bei `hp` also `hpMax`. */
+export const barMaxKey = (key: string): string => `${key}Max`;
+
+/** Bogenwerte, die ein Feld belegt. */
+export const fieldKeys = (f: Pick<SheetField, 'key' | 'type'>): string[] =>
+  f.type === 'bar' ? [f.key, barMaxKey(f.key)] : [f.key];
+
+/** Mitgelieferte Vorlage? Eigene Vorlagen gelten nur in ihrem Abenteuer (`templatesOf`). */
 export function isTemplateId(id: string): boolean {
   return SHEET_TEMPLATES.some((t) => t.id === id);
 }
@@ -432,7 +465,7 @@ export function fieldRollExpression(
   if (!field.roll) return null;
   const b = fieldBonus(field, value, values);
   if (b === null) return field.roll;
-  return field.roll.replace('@', String(b)).replace('+-', '-');
+  return field.roll.replace('@', String(b)).replace('+-', '-').replace('--', '+');
 }
 
 /** Zielwert für Unterwürfe (Prozent), sonst null. */

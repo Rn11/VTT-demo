@@ -83,11 +83,13 @@ export function importPrefabs(
   advId: string,
   list: z.infer<typeof prefabsExport>,
   remap: (old: string | null) => string | null,
+  templateOf: (old: string) => string,
 ): void {
   for (const { name, data } of list)
     insertPrefab(db, advId, name, {
       ...data,
-      sheets: data.sheets.map(({ portrait, ...c }) => {
+      sheets: data.sheets.map(({ portrait, ...sheet }) => {
+        const c = { ...sheet, templateId: templateOf(sheet.templateId) };
         const own = remap(portrait ?? null);
         return own ? { ...c, portrait: own } : c;
       }),

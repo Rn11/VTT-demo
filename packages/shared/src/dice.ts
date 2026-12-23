@@ -436,6 +436,13 @@ export function percentileOutcome(total: number, target: number): SuccessLevel {
   return 'failure';
 }
 
+/** Wurf gegen einen Zielwert: Erfolgsstufen nur beim W100, sonst (eigene Vorlagen) nur ja/nein. */
+export function targetOutcome(r: RollResult, target: number): SuccessLevel {
+  if (r.terms.some((t) => t.type === 'dice' && t.sides === 100))
+    return percentileOutcome(r.total, target);
+  return r.total <= target ? 'regular' : 'failure';
+}
+
 /** Natürliche 20 bzw. 1 bei einem einzelnen W20 (z. B. "W20+3"). */
 export function naturalD20(r: RollResult): 20 | 1 | null {
   const [term, ...others] = r.terms.filter(isDice);

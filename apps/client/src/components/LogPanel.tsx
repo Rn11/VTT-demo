@@ -13,7 +13,7 @@ import {
   countsSuccesses,
   isPlainDice,
   naturalD20,
-  percentileOutcome,
+  targetOutcome,
   type RolledDiceTerm,
 } from '@vtt/shared/dice';
 import { api, asViewer } from '../lib/api';
@@ -101,7 +101,7 @@ function RollBody({ m }: { m: Message }) {
   const dice = r.terms.filter((x): x is RolledDiceTerm => x.type === 'dice');
   const ruleNote = dice.filter((d) => !isPlainDice(d)).map(describeDice);
   const nat = naturalD20(r);
-  const outcome = m.target !== null ? percentileOutcome(r.total, m.target) : null;
+  const outcome = m.target !== null ? targetOutcome(r, m.target) : null;
   const successes = countsSuccesses(r);
   // Ein einzelner Würfel ohne Rechnung: Symbol statt Aufzählung.
   const simple =

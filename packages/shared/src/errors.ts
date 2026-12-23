@@ -39,6 +39,7 @@ const ENTITIES = {
   planStep: ['Schritt', 'Step'],
   quest: ['Aufgabe', 'Quest'],
   boundary: ['Eintrag', 'Entry'],
+  sheetTemplate: ['Bogenvorlage', 'Sheet template'],
   compendium: ['Kompendium-Eintrag', 'Compendium entry'],
   encounter: ['Begegnung', 'Encounter'],
   reinforcement: ['Verstärkung', 'Reinforcements'],
@@ -288,6 +289,14 @@ const TEXTS = {
     'You already have a lot of drawings here. Please erase old ones.',
   ],
   unknownTemplate: ['Unbekannte Bogenvorlage.', 'Unknown sheet template.'],
+  tooManyTemplates: [
+    'Zu viele eigene Bogenvorlagen in diesem Abenteuer.',
+    'Too many custom sheet templates in this adventure.',
+  ],
+  templateInUse: [
+    'Die Vorlage wird noch benutzt (Bögen oder Bausteine).',
+    'This template is still in use (sheets or prefabs).',
+  ],
   tooManyFields: ['Zu viele Felder.', 'Too many fields.'],
   sheetTooLarge: ['Der Bogen ist zu groß.', 'The sheet is too large.'],
   attuneLimit: ['Höchstens {max} eingestimmte Gegenstände.', 'At most {max} attuned items.'],
