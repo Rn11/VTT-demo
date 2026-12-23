@@ -47,7 +47,7 @@ const CHAPEL: readonly string[] = [
   'sssssggggssssssssssggggssss~',
   'sggggggggggggggggggggggggss~',
   'sgggggg###########gggggggss~',
-  'sgOgOgg#qfrAfq#fP#gggggggss~',
+  'sgOgOgg#qfrAfq#KP#gggggggss~',
   'sgggggg#ffrffY#ff#gguggggss~',
   'sgOgZgg#HHrHHf#Cf#gg######s~',
   'sgggggg#ffrfffEff#gg#bwwS#s~',
@@ -72,6 +72,7 @@ const CHAPEL_LEGEND: Legend = {
   Z: ['dirt', 'rubble'],
   E: ['stone', 'door'],
   C: ['stone', 'crate'],
+  K: ['stone', 'shelf'],
   P: ['stone', 'stairs'],
   G: ['grass', 'bush'],
 };

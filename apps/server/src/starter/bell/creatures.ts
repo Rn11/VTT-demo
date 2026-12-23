@@ -52,7 +52,7 @@ export function bellCreature(key: CreatureKey, t: BellTexts, lang: StarterLang):
     assetId: `portrait-${key}`,
     creature: {
       ...{ portrait, size: 1 },
-      values: { ...values, occupation: text.type, backstory: text.notes },
+      values: { ...values, occupation: text.occupation, backstory: text.notes },
       attacks: attacks.map((a, i) => ({ ...a, ...text.attacks[i]! })),
     },
   };

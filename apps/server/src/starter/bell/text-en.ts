@@ -38,7 +38,7 @@ export const BELL_EN: BellTexts = {
       name: 'Prof Emil Sander',
       occupation: 'Historian',
       residence: 'Kiel',
-      why: 'Wiebke sent you a page copied from an old chronicle. Three words in it belong to no language you know.',
+      why: 'Wiebke sent you a page copied from an old chronicle. It breaks off mid-sentence. The rest, she writes, you must see for yourself.',
     },
   },
   whyLabel: 'Why you are here',
@@ -54,7 +54,7 @@ export const BELL_EN: BellTexts = {
   creatures: {
     drowned: {
       name: 'Drowned one',
-      type: 'Waterlogged corpse',
+      occupation: 'Waterlogged corpse',
       meta: 'Creature · HP 13 · Sanity loss 0/1d6',
       body: 'Risen from the mudflats, hair full of kelp. It is not looking for prey, it is following a sound.',
       notes:
@@ -66,7 +66,7 @@ export const BELL_EN: BellTexts = {
     },
     sexton: {
       name: 'Sexton',
-      type: 'Human',
+      occupation: 'Sexton',
       meta: 'Creature · HP 12 · Sanity loss 0',
       body: 'An old man who has not slept for twelve nights.',
       notes:
@@ -200,9 +200,9 @@ Continue with [[By the dyke]].`,
       body: `> The moon is round behind the fog. At high tide the water ought to roar. It is quiet, as if someone were holding their breath. Then gravel crunches.
 
 - **Churchyard:** One grave is open, the earth thrown up *from within*. Sanity roll 0/1d3. *Spot hidden*: wet tracks lead to the chapel. After that a drowned one rises between the stones: **One comes across the mud**. Running is wise, it is slow.
-- **Sexton’s cottage:** unlocked, the stove cold. Two plates on the table. Under the pillow the [[Letter to Jan]]. The key to the chapel is in the sea chest.
-- **Chapel:** locked. Key, pick (DEX) or force (STR). Petersen hears it being forced. On a pew lies [[Wiebke’s drawing]].
-- **Vestry:** Behind a cupboard the stairs lead down. A player drags their token onto them and the group stands in the crypt.
+- **Sexton’s cottage:** unlocked, the stove cold. Two plates on the table. Under the pillow the [[Letter to Jan]]. The spare key to the chapel is in the sea chest.
+- **Chapel:** locked, Petersen shut it behind him. Spare key, pick (DEX) or force (STR). Petersen hears it being forced. On a pew lies [[Wiebke’s drawing]].
+- **Vestry:** Next to a cupboard pushed aside, stairs that are on no plan lead down. A player drags their token onto them and the group stands in the crypt.
 
 Continue with [[Beneath the chapel]].`,
     },
@@ -214,7 +214,7 @@ Petersen has put torches in the walls of the first rooms, beyond them it is dark
 
 - **Ossuary:** Coffins from the old church. *Occult* or *History*: all the dead lie face down so that they hear nothing.
 - **Passage:** knee-deep water, difficult terrain. It is rising.
-- **Shed:** locked. Inside is [[Wiebke Thomsen]], chilled to the bone, in her right mind. Make her token visible. She knows: *The clapper hangs from a bolt. Without it the bell is mute.*
+- **Lock-up:** locked. Inside is [[Wiebke Thomsen]], chilled to the bone, in her right mind. Make her token visible. She knows: *The clapper hangs from a bolt. Without it the bell is mute.*
 - **Bell cave:** The bell hangs above black water. In front of it [[Harm Petersen]], the rope in his hand.
 
 Use exploration rounds: the scene then rolls on [[Unrest in the crypt]]. When the bell strikes, it shows everyone something different: [[What the bell shows]], plus a Sanity roll 1/1d4+1.
@@ -317,7 +317,7 @@ Once the bell is silent the drowned fall over and the water drains away.
     },
     cell: {
       title: 'Wiebke Thomsen',
-      body: 'Sits in the locked shed: make her token visible. She needs a blanket and something warm, then she wants to come along.',
+      body: 'Sits behind the locked door: make her token visible. She needs a blanket and something warm, then she wants to come along.',
     },
     bell: {
       title: 'Bell',
@@ -325,7 +325,7 @@ Once the bell is silent the drowned fall over and the water drains away.
     },
     sexton: {
       title: 'Harm Petersen',
-      body: 'He does not want to hurt anyone. He wants his son. The key to the shed is on his belt. If he fights after all: click his token and add it to combat.',
+      body: 'He does not want to hurt anyone. He wants his son. The key to the lock-up is on his belt. If he fights after all: click his token and add it to combat.',
     },
   },
   regions: {
@@ -352,7 +352,7 @@ Once the bell is silent the drowned fall over and the water drains away.
     seaChest: {
       title: 'Sea chest',
       items: [
-        { name: 'Key to the chapel', note: 'Large, black, well oiled.' },
+        { name: 'Spare key to the chapel', note: 'Large, black, well oiled.' },
         {
           name: 'Photograph of Jan',
           note: 'A young man laughs at the camera. On the back: “For the old man”.',

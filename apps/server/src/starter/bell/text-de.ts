@@ -38,7 +38,7 @@ export const BELL_DE: BellTexts = {
       name: 'Prof. Emil Sander',
       occupation: 'Historiker',
       residence: 'Kiel',
-      why: 'Wiebke hat dir eine Abschrift aus einer alten Chronik geschickt. Drei Wörter darin gehören in keine Sprache, die du kennst.',
+      why: 'Wiebke hat dir eine Abschrift aus einer alten Chronik geschickt. Sie bricht mitten im Satz ab. Den Rest, schreibt sie, müsstest du selbst sehen.',
     },
   },
   whyLabel: 'Warum du hier bist',
@@ -56,7 +56,7 @@ export const BELL_DE: BellTexts = {
   creatures: {
     drowned: {
       name: 'Ertrunkener',
-      type: 'Wasserleiche',
+      occupation: 'Wasserleiche',
       meta: 'Kreatur · TP 13 · Stabilitätsverlust 0/1W6',
       body: 'Aus dem Watt gestiegen, das Haar voller Tang. Er sucht nicht nach Beute, er folgt einem Ton.',
       notes:
@@ -68,7 +68,7 @@ export const BELL_DE: BellTexts = {
     },
     sexton: {
       name: 'Küster',
-      type: 'Mensch',
+      occupation: 'Küster',
       meta: 'Kreatur · TP 12 · Stabilitätsverlust 0',
       body: 'Ein alter Mann, der seit zwölf Nächten nicht geschlafen hat.',
       notes:
@@ -202,9 +202,9 @@ Weiter mit [[Am Deich]].`,
       body: `> Der Mond steht rund hinter dem Nebel. Bei Flut müsste das Wasser rauschen. Es ist still, als hielte jemand den Atem an. Dann knirscht Kies.
 
 - **Friedhof:** Ein Grab ist offen, die Erde *von innen* aufgeworfen. Stabilitätswurf 0/1W3. *Verborgenes erkennen*: nasse Spuren führen zur Kapelle. Danach steigt ein Ertrunkener zwischen den Steinen auf: **Einer kommt über den Schlick**. Wegrennen ist klug, er ist langsam.
-- **Küsterhaus:** unverschlossen, der Ofen kalt. Zwei Teller auf dem Tisch. Unter dem Kopfkissen der [[Brief an Jan]]. In der Seekiste liegt der Schlüssel zur Kapelle.
-- **Kapelle:** verschlossen. Schlüssel, knacken (GE) oder aufbrechen (ST). Aufbrechen hört Petersen. Auf einer Bank liegt [[Wiebkes Zeichnung]].
-- **Sakristei:** Hinter einem Schrank führt die Treppe hinab. Ein Spieler zieht seine Figur darauf, dann steht die Gruppe in der Gruft.
+- **Küsterhaus:** unverschlossen, der Ofen kalt. Zwei Teller auf dem Tisch. Unter dem Kopfkissen der [[Brief an Jan]]. In der Seekiste liegt der Zweitschlüssel zur Kapelle.
+- **Kapelle:** verschlossen, Petersen hat hinter sich abgesperrt. Zweitschlüssel, knacken (GE) oder aufbrechen (ST). Aufbrechen hört Petersen. Auf einer Bank liegt [[Wiebkes Zeichnung]].
+- **Sakristei:** Neben einem abgerückten Schrank führt eine Treppe hinab, die auf keinem Plan steht. Ein Spieler zieht seine Figur darauf, dann steht die Gruppe in der Gruft.
 
 Weiter mit [[Unter der Kapelle]].`,
     },
@@ -354,7 +354,7 @@ Schweigt die Glocke, fallen die Ertrunkenen um, und das Wasser läuft ab.
     seaChest: {
       title: 'Seekiste',
       items: [
-        { name: 'Schlüssel zur Kapelle', note: 'Groß, schwarz, gut geölt.' },
+        { name: 'Zweitschlüssel zur Kapelle', note: 'Groß, schwarz, gut geölt.' },
         {
           name: 'Foto von Jan',
           note: 'Ein junger Mann lacht in die Kamera. Hinten steht: „Für den Ollen“.',

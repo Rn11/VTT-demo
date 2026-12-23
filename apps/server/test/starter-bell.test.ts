@@ -92,6 +92,37 @@ describe('„Die Glocke unter dem Watt“ am Tisch', () => {
     expect(JSON.stringify(a.state)).not.toMatch(secret);
   });
 
+  it('die Treppe zur Gruft bleibt Spielern verborgen und führt trotzdem hinab', async () => {
+    const { g, a } = await table();
+    const [chapel, crypt] = ['Die Kapelle am Deich', 'Die Gruft unter der Kapelle'].map((name) =>
+      g.state.scenes.find((s) => s.name === name)!,
+    );
+    const steps = chapel!.regions.find((r) => r.name === 'Treppe hinab')!;
+    const shown = a.next((m) => m.type === 'snapshot' || JSON.stringify(m).includes(chapel!.id));
+    g.send({ type: 'scene.activate', id: chapel!.id });
+    expect(JSON.stringify(await shown)).not.toContain(steps.id);
+
+    const [x, y] = [16.5 * chapel!.gridSize, 5.5 * chapel!.gridSize];
+    const made = await g.act(
+      {
+        type: 'token.create',
+        ...{ sceneId: chapel!.id, name: 'Alma', assetId: null, color: '#ffffff', size: 1 },
+        ...{ x, y: y + chapel!.gridSize, hidden: false, ownerPlayerId: null },
+      },
+      (m) => m.type === 'upsert' && m.kind === 'token' && m.item.name === 'Alma',
+    );
+    if (made.type !== 'upsert' || made.kind !== 'token') throw new Error('keine Figur');
+    const { id } = made.item;
+    await g.act(
+      { type: 'token.move', id, x, y },
+      (m) =>
+        m.type === 'upsert' &&
+        m.kind === 'token' &&
+        m.item.id === id &&
+        m.item.sceneId === crypt!.id,
+    );
+  });
+
   it('Stabilitätswurf aus der Makroleiste geht an den zugewiesenen Ermittler', async () => {
     const { g, a } = await table();
     const hero = g.state.characters.find((c) => c.name === 'Dr. Alma Reinke')!;

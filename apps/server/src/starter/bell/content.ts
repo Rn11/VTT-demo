@@ -89,7 +89,11 @@ function scenes(
       ],
       regions: [
         passage('chapel-road', regions.toInn, area(0, 15, 1, 1), 'inn-out'),
-        passage('chapel-steps', regions.toCrypt, area(16, 5, 1, 1), 'crypt-steps'),
+        // Verborgen, sonst sähen Spieler den Ausgang schon vor der verschlossenen Tür; wirkt trotzdem.
+        {
+          ...passage('chapel-steps', regions.toCrypt, area(16, 5, 1, 1), 'crypt-steps'),
+          visible: false,
+        },
         water('chapel-surf', regions.surf, area(0, 0, 28, 1)),
       ],
       loot: [
@@ -267,7 +271,8 @@ export function bellContent(
       ...party.tokens,
       extra('landlady', t.npcs.landlady, 'inn', [5, 3], { hidden: false }),
       extra('teacher', t.npcs.teacher, 'crypt', [9, 10], { hidden: true }),
-      extra('bell', t.npcs.bell, 'crypt', [19, 4], { hidden: false, size: 2, locked: true }),
+      // Zwei Felder groß: Mitte liegt auf einem Gitterkreuz.
+      extra('bell', t.npcs.bell, 'crypt', [19.5, 3.5], { hidden: false, size: 2, locked: true }),
       keeper.token,
     ],
     characters: [...party.characters, keeper.character],

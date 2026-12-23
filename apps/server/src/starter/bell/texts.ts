@@ -23,7 +23,7 @@ export interface BellTexts {
     CreatureKey,
     {
       name: string;
-      type: string;
+      occupation: string;
       meta: string;
       body: string;
       notes: string;
