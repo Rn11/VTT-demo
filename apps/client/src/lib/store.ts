@@ -36,6 +36,8 @@ import type {
   FireMode,
   Stage,
   Advantage,
+  TableFrame,
+  TableView,
 } from '@vtt/shared';
 
 import {
@@ -67,6 +69,7 @@ import {
   APP_VERSION,
   type Session,
   type SessionPoll,
+  DEFAULT_TABLE_VIEW,
 } from '@vtt/shared';
 import { lang } from '../i18n';
 
@@ -130,6 +133,7 @@ export type MapTool =
   | 'map-scan'
   | 'prefab-frame'
   | 'prefab-place'
+  | 'table-screen'
   | DrawTool
   | 'draw-erase';
 
@@ -325,6 +329,10 @@ export interface GameState {
   } | null;
   /** Bühne: von der SL gezeigtes Bild (null = keins). */
   stage: Stage | null;
+  /** Tisch-Bildschirm: Ausschnitt und Drehung (SL und Zuschauer). */
+  tableView: TableView;
+  /** Verbundene Tisch-Bildschirme (nur SL). */
+  tableFrames: TableFrame[];
   /** Lokal weggeklickte Bühne (deren `n`). */
   stageDismissed: number;
   /** Geteilte Lineale anderer Teilnehmer, nach Absender. */
@@ -501,6 +509,8 @@ const empty = {
   ping: null as GameState['ping'],
   stage: null as Stage | null,
   stageDismissed: 0,
+  tableView: DEFAULT_TABLE_VIEW,
+  tableFrames: [] as TableFrame[],
   rulers: {} as Rec<{ sceneId: string; line: RulerLine }>,
   pointers: {} as Rec<PointerSpot>,
   shareRuler: false,
@@ -747,6 +757,12 @@ export const useGame = create<GameState>((set, get) => ({
         return;
       case 'stage':
         set({ stage: msg.stage });
+        return;
+      case 'tableView':
+        set({ tableView: msg.state });
+        return;
+      case 'tableFrames':
+        set({ tableFrames: msg.state });
         return;
       case 'ping': {
         const { type: _t, ...p } = msg;

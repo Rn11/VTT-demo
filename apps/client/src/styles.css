@@ -6291,3 +6291,35 @@ button.cond-chip {
 .sheet-mind > button {
   margin-bottom: 8px;
 }
+
+/* ---------- Tisch-Bildschirm ---------- */
+
+/* Gesperrt: weder Finger noch abgelegte Miniaturen verschieben oder zoomen die Karte. */
+.table-screen .map {
+  touch-action: none;
+}
+.table-screen .map-canvas {
+  pointer-events: none;
+}
+.table-screen .map-hint {
+  display: none;
+}
+.table-screen-corner {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.table-screen-corner button {
+  opacity: 0.35;
+}
+.table-screen-corner button:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.table-ruler {
+  height: 26px;
+  background: var(--gold-hi);
+}

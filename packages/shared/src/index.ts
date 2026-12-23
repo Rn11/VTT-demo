@@ -35,6 +35,7 @@ export * from './doors';
 export * from './regions';
 export * from './rights';
 export * from './pause';
+export * from './tableScreen';
 export * from './pins';
 export * from './loot';
 export * from './tokenGroup';

@@ -54,6 +54,8 @@ import {
   playerMoves,
   ridersOf,
   type Token,
+  type Me,
+  type TableFrame,
 } from '@vtt/shared';
 import { assetUrl, withQuery } from '../lib/api';
 import { heightLabel } from '../lib/floors';
@@ -118,6 +120,15 @@ import { BelowLayer } from './map/BelowLayer';
 import { belowView } from '../lib/below';
 import { FloorBar } from './Floors';
 import { LassoLayer } from './map/LassoLayer';
+import { TableFrameLayer } from './map/TableFrameLayer';
+import type { MapArea } from './map/TableScreenTools';
+import {
+  isTableScreen,
+  placeTable,
+  realFieldPx,
+  standsAsMini,
+  useTableDevice,
+} from '../lib/tableScreen';
 import { PrefabTool, isPrefabTool } from './map/PrefabTool';
 import { PrefabTurnBar } from './map/PrefabTurnBar';
 import { LongPress, type MapPress } from './map/LongPress';
@@ -306,6 +317,10 @@ class MapRenderer {
     carried: GroupMember[];
   } | null = null;
   private lasso = new LassoLayer();
+  /** Rahmen des Tisch-Bildschirms (SL). */
+  private tableFrame = new TableFrameLayer();
+  /** Dieses Gerät ist Tisch-Bildschirm: zuletzt gemeldeter Ausschnitt und die Sitzung dazu. */
+  private tabled: { frame: string; me: Me | null } | null = null;
   private prefab = new PrefabTool();
   private align = new GridAlignLayer();
   private scan = new ScanLayer();
@@ -391,6 +406,7 @@ class MapRenderer {
       this.loot.root,
       this.pins.root,
       this.lasso.root,
+      this.tableFrame.root,
       this.prefab.root,
       this.scan.root,
       this.align.root,
@@ -435,6 +451,7 @@ class MapRenderer {
     this.propTool.rescale(zoom);
     this.uses.rescale(zoom);
     this.lightTool.rescale(zoom);
+    this.tableFrame.rescale(zoom);
     for (const v of this.tokens.values()) {
       v.setZoom(zoom);
       busy = v.tick(now, ticker.deltaMS) || busy;
@@ -501,6 +518,7 @@ class MapRenderer {
     for (const [id, view] of this.tokens) {
       const tok = s.tokens[id];
       if (!tok) continue;
+      if (!view.root.visible) continue;
       const moving = view.gliding || (!!this.drag?.moved && this.dragging(id));
       const size = printSize(scene.gridSize, tok.size);
       this.trail.follow(id, view.root.x, view.root.y, moving, size, now);
@@ -624,6 +642,7 @@ class MapRenderer {
         this.entering = s.me?.role === 'player' && isNarrow();
       }
     }
+    this.syncTableScreen(s, scene);
     if (this.entering) this.enterScene(s, scene);
     // Spiel angehalten: laufendes Ziehen eines Spielers abbrechen.
     if (this.drag && s.adventure?.paused && s.me?.role !== 'gm') this.cancelDrag();
@@ -638,6 +657,7 @@ class MapRenderer {
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.prefab.sync(s, scene, this.center(), this.world.scale.x);
+    this.tableFrame.sync(s, s.mapTool === 'table-screen' ? scene : null, this.world.scale.x);
     this.areas.sync(scene, Object.values(s.tokens), s.me?.role === 'gm');
     const { areaDraft: draft, areaMoveId: moveId } = s;
     const { placing } = this;
@@ -682,6 +702,7 @@ class MapRenderer {
       s.mapTool === 'prop' ||
       s.mapTool === 'light' ||
       s.mapTool === 'plate-link' ||
+      s.mapTool === 'table-screen' ||
       isPrefabTool(s.mapTool) ||
       isDrawTool(s.mapTool);
     const passive = blocking || s.mapTool === 'pin' || s.mapTool === 'loot' ? 'none' : 'passive';
@@ -783,6 +804,9 @@ class MapRenderer {
     this.fogEditor.cancel();
     this.walls.cancel();
     this.lasso.cancel();
+    this.reportTable(null);
+    this.world.rotation = 0;
+    if (this.state) this.tableFrame.sync(this.state, null, 1);
     this.prefab.sync(null, null, { x: 0, y: 0 }, 1);
     this.align.cancel();
     this.scan.sync(null, 1);
@@ -856,6 +880,9 @@ class MapRenderer {
         height: [heightLabel(tok, scene), burnLabel(tok)].filter(Boolean).join('  '),
         exhaustion: tok.characterId ? exhaustionLevel(s.characters[tok.characterId]?.values) : 0,
       });
+      // Figuren stehen auf dem gedrehten Tisch-Bildschirm aufrecht; Miniaturen ersetzen ihr Bild.
+      view.root.rotation = -this.world.rotation;
+      view.root.visible = !this.tabled || !standsAsMini(s.tableView.hide, tok);
       // Kurz nach dem Loslassen eintreffende ältere Zwischenstände nicht zurückgleiten lassen.
       const settling = !!this.dropped?.ids.has(tok.id) && now < this.dropped.until;
       const path = s.tokenPaths[tok.id];
@@ -905,6 +932,46 @@ class MapRenderer {
         if (layer.getChildIndex(rider.root) < layer.getChildIndex(below.root))
           layer.addChild(rider.root);
       }
+  }
+
+  /** Tisch-Bildschirm: Ausschnitt und Drehung der SL übernehmen und die eigene Größe melden. */
+  syncTableScreen(s: GameState, scene: Scene): void {
+    const { device } = useTableDevice.getState();
+    if (!isTableScreen(s.me, device)) {
+      if (!this.tabled) return;
+      // Kein Zuschauer mehr: Der Server hat den Rahmen schon gestrichen und lehnte die Meldung ab.
+      if (s.me?.spectator) this.reportTable(null);
+      this.tabled = null;
+      this.world.rotation = 0;
+      this.fit(scene);
+      return;
+    }
+    this.entering = false;
+    const { turn, spots } = s.tableView;
+    const place = placeTable(this.app.screen, scene, {
+      turn,
+      spot: spots[scene.id],
+      fieldPx: realFieldPx(device, window.devicePixelRatio || 1),
+    });
+    this.world.scale.set(place.scale);
+    this.world.rotation = place.rotation;
+    this.world.position.set(place.x, place.y);
+    const { w, h } = place;
+    if (w > 0 && h > 0) this.reportTable({ sceneId: scene.id, w, h, real: device.real });
+  }
+
+  /** Ausschnitt an die SL melden, wenn er sich ändert oder die Verbindung neu ist. */
+  private reportTable(frame: TableFrame | null): void {
+    if (!frame) {
+      if (this.tabled) send({ type: 'screen.frame', frame: null });
+      this.tabled = null;
+      return;
+    }
+    const me = this.state?.me ?? null;
+    const key = JSON.stringify(frame);
+    if (this.tabled?.frame === key && this.tabled.me === me) return;
+    this.tabled = { frame: key, me };
+    send({ type: 'screen.frame', frame });
   }
 
   fit(scene: Scene): void {
@@ -1042,6 +1109,10 @@ class MapRenderer {
     // Ohne Rücksprung: Ziehen verschiebt dabei weiter die Karte.
     if (shown)
       this.plateLink.down(shown, this.world.toLocal(e.global), this.world.scale.x, e.global);
+    if (e.button === 0 && tool === 'table-screen') {
+      this.tableFrame.down(this.world.toLocal(e.global), this.world.scale.x);
+      return;
+    }
     if (e.button === 0 && tool === 'grid-align') {
       this.align.down(this.world.toLocal(e.global));
       return;
@@ -1200,6 +1271,7 @@ class MapRenderer {
     if (this.alignMove(this.world.toLocal(e.global))) return;
     if (this.scan.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
+    if (this.tableFrame.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.prefab.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.drag) {
       const view = this.tokens.get(this.drag.id);
@@ -1416,7 +1488,8 @@ class MapRenderer {
         const { color, mine, name } = signalSender(s, p.from);
         this.pings.setReduced(useMotion.getState().reduced);
         this.pings.add(p.x, p.y, color, name);
-        if (p.focus) {
+        // Der Tisch-Bildschirm folgt nur seinem eigenen Ausschnitt.
+        if (p.focus && !this.tabled) {
           if (p.zoom !== null && !mine) this.world.scale.set(clampScale(p.zoom));
           this.centerOn(p.x, p.y);
         }
@@ -1523,6 +1596,7 @@ class MapRenderer {
     this.cellTool.up();
     if (useGame.getState().mapTool === 'door') this.walls.doorUp();
     this.finishLasso();
+    this.tableFrame.up();
     this.prefab.up(this.world.scale.x);
     this.propTool.up();
     this.plateLink.up(this.shownScene() ?? null);
@@ -1788,6 +1862,7 @@ class MapRenderer {
       tool === 'area-place' ||
       tool === 'grid-align' ||
       tool === 'map-scan' ||
+      tool === 'table-screen' ||
       isPrefabTool(tool)
     ) {
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
@@ -1851,6 +1926,7 @@ class MapRenderer {
     this.fogEditor.dropBrush();
     this.cellTool.cancel();
     this.lasso.cancel();
+    this.tableFrame.cancel();
     this.prefab.cancel();
     this.propTool.cancel();
     this.plateLink.cancel();
@@ -1973,6 +2049,13 @@ class MapRenderer {
     if (this.sceneId) send({ type: 'prop.add', sceneId: this.sceneId, assetId, x, y });
   }
 
+  /** Sichtbarer Ausschnitt: Mitte und Größe in Kartenpixeln. */
+  area(): MapArea {
+    const { width, height } = this.app.screen;
+    const zoom = this.world.scale.x;
+    return { ...this.center(), width: width / zoom, height: height / zoom };
+  }
+
   center(): { x: number; y: number } {
     const { width, height } = this.app.screen;
     return this.world.toLocal({ x: width / 2, y: height / 2 });
@@ -2034,6 +2117,7 @@ class MapRenderer {
     this.longPress.cancel();
     useMapMenu.getState().close();
     this.lasso.destroy();
+    this.tableFrame.destroy();
     this.prefab.destroy();
     this.align.destroy();
     this.scan.destroy();
@@ -2084,6 +2168,8 @@ export function shareMapView(): void {
 }
 
 const addMapProp = (assetId: string): void => current?.addProp(assetId);
+
+const mapArea = (): MapArea | null => current?.area() ?? null;
 
 /** Einträge des Kontextmenüs, die auf die Karte wirken. */
 const MENU_HANDLERS: MapMenuHandlers = {
@@ -2144,6 +2230,7 @@ function hintFor(
   if (tool === 'light') return t('lightHint');
   if (tool === 'grid-align') return t('gridAlignHint');
   if (tool === 'map-scan') return t('mapScanHint');
+  if (tool === 'table-screen') return t('tableToolHint');
   if (tool === 'prefab-frame') return t('prefabFrameHint');
   if (tool === 'prefab-place') return t('prefabPlaceHint');
   if (moving) return moving;
@@ -2198,7 +2285,10 @@ export function MapView() {
           // Bildschirm am Tisch: Karte wieder ganz ins Bild rücken.
           const st = useGame.getState();
           const shown = st.scenes[shownSceneId(st) ?? ''];
-          if (st.me?.spectator && shown) r.fit(shown);
+          if (st.me?.spectator && shown) {
+            r.fit(shown);
+            r.syncTableScreen(st, shown);
+          }
           loop?.wake();
         });
         sized.observe(host);
@@ -2212,6 +2302,10 @@ export function MapView() {
           renderer?.render(useGame.getState());
         });
         const unsubScan = useMapScan.subscribe(() => {
+          loop?.wake();
+          renderer?.render(useGame.getState());
+        });
+        const unsubTable = useTableDevice.subscribe(() => {
           loop?.wake();
           renderer?.render(useGame.getState());
         });
@@ -2235,6 +2329,7 @@ export function MapView() {
           unsubGame();
           unsubDoors();
           unsubScan();
+          unsubTable();
           unsubTravel();
           unsubReadability();
           unsubQuality();
@@ -2288,6 +2383,7 @@ export function MapView() {
           onShareView={shareMapView}
           onAddProp={addMapProp}
           onOwnToken={() => jumpToOwnToken()}
+          viewArea={mapArea}
         />
       )}
       {/* Oben mittig: Zugleiste, darunter (je nach Höhe der Leiste) der Monsterzug. */}
