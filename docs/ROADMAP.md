@@ -785,9 +785,11 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      Zielen für die nächste Runde, mehrere Schüsse und Feuerstöße mit Munition, in Deckung werfen. (offen aus #167) `AN` `KF`
      Umgesetzt: dazu Losreißen und Nachladen; Entwaffnetes liegt als Beute auf der Karte, Magazin = Ladungen der Waffe. Offen: Sprühfeuer auf
      mehrere Ziele, Zielstellen, Bereithalten von Prozentangriffen.
-189. **[+] Erste Hilfe und Behandlung:** Knopf am Verletzten: Erste Hilfe und Medizin stoppen in Call of Cthulhu das Sterben und heilen, in
+189. ✓ **[+] Erste Hilfe und Behandlung:** Knopf am Verletzten: Erste Hilfe und Medizin stoppen in Call of Cthulhu das Sterben und heilen, in
      Delta Green heilen sie, in D&D 5e stabilisieren Heilkunde-Probe oder Heilerausrüstung; dazu Behandlung und Realitätsprüfung bei Wahnsinn,
      Gewöhnung in Delta Green. Nach #188. (offen aus #167, #183) `AN` `ZT`
+     Umgesetzt: Knöpfe in Gruppe, Protokoll und Kampf-Reiter; Forcieren, Glück und Inspiration gelten auch für die Hilfe. Offen: die Stunde bis
+     zur Medizin zählt nicht von selbst; Abwälzen auf eine Bindung ändert die Gewöhnung nicht nachträglich.
 190. ✓ **[+] Unerkannte Gegenstände:** SL gibt magische Beute mit Decknamen aus; Name, Text und Werte bleiben auf dem Server, bis sie erkannt ist
      (SL, Zauber „Identifizieren“, kurze Rast); gilt auch in Bogen, Beute, Händler, Weitergabe und Protokoll.
      (Foundry Unidentified Items) `SI` `GR`

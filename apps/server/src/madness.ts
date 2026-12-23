@@ -4,6 +4,11 @@ import {
   CALM,
   DAY_LOSS,
   DAY_START,
+  LUCID,
+  careChance,
+  carePlaces,
+  careResult,
+  mayCheckReality,
   MADNESS,
   MADNESS_LEFT,
   MIND_TRAITS,
@@ -146,6 +151,7 @@ function goMad(a: Affected, c: Character, state: MadnessState, combat: Combat, r
     ...(state === 'permanent' ? CALM : {}),
     [MADNESS]: state,
     [MADNESS_LEFT]: left,
+    [LUCID]: false,
   });
   const { key, text } = STATE_TEXT[state];
   announce(a, c, key, text);
@@ -158,7 +164,7 @@ function goMad(a: Affected, c: Character, state: MadnessState, combat: Combat, r
 export function afterSanityLoss(
   ctx: ConditionCtx,
   characterId: string,
-  { loss, sanAfter }: SanityApplied,
+  { loss, sanAfter }: Pick<SanityApplied, 'loss' | 'sanAfter'>,
   blind: boolean,
   combat: Combat,
   rng: Rng,
@@ -166,7 +172,7 @@ export function afterSanityLoss(
   const sheet = loadSheet(ctx, characterId);
   if (sheet?.templateId !== 'coc7' || loss <= 0) return;
   const { shock, values } = shockOf(sheet, loss, sanAfter);
-  const c = writeSheet(ctx, sheet, values);
+  const c = writeSheet(ctx, sheet, { ...values, [LUCID]: false });
   const a: Affected = { ctx, hidden: blind || c.ownerPlayerId === null };
   switch (shock) {
     case 'none':
@@ -240,7 +246,74 @@ export function endBouts(ctx: ConditionCtx): void {
   for (const c of allSheets(ctx)) if (boutOf(c)) writeSheet(ctx, c, { [BOUT_ROUNDS]: 0 });
 }
 
-/** SL: Wahnsinn auslösen, beenden, neuer Anfall. */
+function rollFor(
+  { ctx, hidden }: Affected,
+  c: Character,
+  target: number,
+  rng: Rng,
+  line: { key: string; text: string; params?: Record<string, string> },
+): number {
+  const roll = rollDice('d100', rng);
+  ctx.post({
+    kind: 'roll',
+    text: line.text,
+    i18n: { key: line.key, params: line.params ?? {} },
+    roll,
+    hidden,
+    about: c.id,
+    characterName: c.name,
+    who: { speaker: c.id },
+    target,
+  });
+  return roll.total;
+}
+
+/** Realitätsprüfung: klar sehen, sonst 1 Stabilität weniger und ein Anfall. */
+function checkReality(ctx: ConditionCtx, c: Character, combat: Combat, rng: Rng): void {
+  if (!mayCheckReality(c)) throw new ActionError('realityNone');
+  const a: Affected = { ctx, hidden: c.ownerPlayerId === null };
+  const san = fieldNumber(c.values['san']) ?? 0;
+  const total = rollFor(a, c, san, rng, { key: 'logReality', text: 'Realitätsprüfung' });
+  if (total <= san) {
+    writeSheet(ctx, c, { [LUCID]: true });
+    announce(a, c, 'logRealityClear', 'erkennt, was wirklich ist');
+    return;
+  }
+  const next = writeSheet(ctx, c, { san: san - 1 });
+  announce(a, next, 'logRealityLost', 'verliert sich im Wahn (−1 Stabilität)');
+  afterSanityLoss(ctx, c.id, { loss: 1, sanAfter: san - 1 }, false, combat, rng);
+}
+
+/** SL: ein Monat Behandlung; in Pflege entscheidet danach ein Stabilitätswurf über die Heilung. */
+function care(
+  a: Affected,
+  c: Character,
+  { place, skill }: Extract<MadnessMessage, { type: 'madness.care' }>,
+  combat: Combat,
+  rng: Rng,
+): void {
+  const san = fieldNumber(c.values['san']);
+  if (san === null || !carePlaces(c).includes(place) || (place === 'analysis' && !skill))
+    throw new ActionError('careNone');
+  const chance = careChance(place, skill);
+  const line = { key: 'logCare', text: 'Behandlung', params: { place } };
+  const total = rollFor(a, c, chance, rng, line);
+  const after = careResult(san, total, chance, rng);
+  const next = after.san === san ? c : writeSheet(a.ctx, c, { san: after.san });
+  const delta = after.san - san;
+  if (delta)
+    announce(a, next, 'logCareSan', `Stabilität ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`, {
+      n: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
+    });
+  if (after.san <= 0) return goMad(a, next, 'permanent', combat, rng);
+  if (!after.progress || place === 'analysis' || madnessOf(next) !== 'indefinite') return;
+  const cured = rollFor(a, next, after.san, rng, { key: 'logCareCure', text: 'Zurück ins Leben' });
+  if (cured > after.san) return;
+  writeSheet(a.ctx, next, { ...CALM, [DAY_LOSS]: 0, [DAY_START]: 0 });
+  sane(a, next);
+}
+
+/** SL: Wahnsinn auslösen, beenden, neuer Anfall, Behandlung; Realitätsprüfung auch der Spieler. */
 export function handleMadness(
   ctx: ConditionCtx,
   msg: MadnessMessage,
@@ -251,6 +324,8 @@ export function handleMadness(
   if (!c) throw new ActionError('notFound', { what: 'character' });
   if (c.templateId !== 'coc7') throw new ActionError('madnessCoc');
   const a: Affected = { ctx, hidden: c.ownerPlayerId === null };
+  if (msg.type === 'madness.reality') return checkReality(ctx, c, combat, rng);
+  if (msg.type === 'madness.care') return care(a, c, msg, combat, rng);
   if (msg.type === 'madness.bout') return startBout(a, c, combat, rng);
   if (msg.state !== 'none') return goMad(a, c, msg.state, combat, rng);
   if (!madnessOf(c) && !boutOf(c)) return;

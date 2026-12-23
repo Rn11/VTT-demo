@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { STRESS_KINDS } from './adapt';
 import { CHECK_MAX_DC, CHECK_MAX_TARGETS } from './check';
 import { tensSchema } from './percent';
 import { SANITY_LOSS_MAX_LENGTH } from './sanity';
@@ -58,6 +59,7 @@ export const macroSchema = z.discriminatedUnion('kind', [
     group: z.boolean().optional(),
     tens: tensSchema.optional(),
     sanity: z.object({ success: loss, fail: loss }).optional(),
+    stress: z.enum(STRESS_KINDS).optional(),
   }),
 ]);
 export type Macro = z.infer<typeof macroSchema>;

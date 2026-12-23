@@ -76,6 +76,7 @@ export function SanityLine({
     <>
       <span className="sanity-line" data-testid="sanity-result">
         <span title={s.roll.expression}>{t('sanityLost', { n: s.loss, san: s.sanAfter })}</span>
+        {s.adapted && <span className="muted">{t('sanityAdapted')}</span>}
         {!!s.bonded && <span className="muted">{t('sanityBonded', { n: s.bonded })}</span>}
         {s.notes.map((n) => (
           <span key={n} className="outcome failure">
