@@ -1,4 +1,4 @@
-import { pointInPolygon } from './fog';
+import { inSightPiece, type SightPiece } from './walls';
 
 /**
  * Formen bleibender Zauberflächen: Kreis, Kegel, Linie (Wand), Ringwand und Würfel. Kegel, Linie und
@@ -45,12 +45,6 @@ export interface AreaGeometry {
 
 type Point = { x: number; y: number };
 
-/** Teil einer von Wänden begrenzten Fläche: Umriss samt Umkreis. */
-export interface ClipPiece extends Point {
-  r: number;
-  poly: readonly number[];
-}
-
 /** Kreis in Kartenpixeln; mit `poly` nur Umkreis, maßgeblich ist dann der Umriss. */
 export interface Circle extends Point {
   r: number;
@@ -58,7 +52,7 @@ export interface Circle extends Point {
   /** Ringwand: innerer Radius; das Innere gehört nicht zur Fläche. */
   inner?: number;
   /** Von Wänden begrenzt: nur, was auch in einem dieser Teile liegt (mehrere = zieht um Ecken). */
-  clip?: readonly ClipPiece[];
+  clip?: readonly SightPiece[];
 }
 
 /** Halber Öffnungswinkel eines Kegels: Breite am Ende = Länge (wie D&D 5e, ~53°). */
@@ -224,9 +218,7 @@ export function crossesConvex(poly: readonly number[], a: Point, b: Point): bool
 
 /** Liegt der Punkt in der Fläche (Kreis, Ring oder Umriss, soweit Wände sie nicht aufhalten)? */
 export function inCircle(c: Circle, at: Point): boolean {
-  const covers = (p: ClipPiece) =>
-    Math.hypot(at.x - p.x, at.y - p.y) <= p.r + EPS && pointInPolygon(p.poly, at.x, at.y);
-  if (c.clip && !c.clip.some(covers)) return false;
+  if (c.clip && !c.clip.some((p) => inSightPiece(p, at.x, at.y))) return false;
   if (c.poly) return crossesConvex(c.poly, at, at);
   const d = Math.hypot(at.x - c.x, at.y - c.y);
   return d <= c.r + EPS && d >= (c.inner ?? 0) - EPS;

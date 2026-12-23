@@ -99,6 +99,7 @@ async function setup() {
         'Mondstrahl',
         'Feuerwand',
         'Wolke des Todes',
+        'Windstoß',
       ].map(ability),
     },
     (m) => charOf(m)?.values['cha'] === 16,
@@ -686,7 +687,7 @@ describe('Zauberwolken: um Ecken und Wind', () => {
     air: 'cloud',
   } as const;
   const gust = {
-    label: 'Mondstrahl',
+    label: 'Windstoß',
     at: { x: 325, y: 100 },
     shape: 'line',
     cells: 12,
@@ -720,13 +721,13 @@ describe('Zauberwolken: um Ecken und Wind', () => {
     await g.act(cast({ ...gust, as: ada.id }), (m) => msgOf(m)?.i18n?.key === 'logWind');
     await g.settle(g.messages.length);
     await a.settle(a.messages.length);
-    expect(names(sceneAreas())).toEqual(['Mondstrahl']);
+    expect(names(sceneAreas())).toEqual(['Windstoß']);
     expect((await latest(adaTok.id)).conditions).not.toContain('concentrating');
     expect(windLog(a)).toBe(1);
     // Eine neue Wolke im stehenden Wind hält nicht.
     await a.act(cast(cloud), (m) => msgOf(m)?.i18n?.key === 'logWind');
     await g.settle(g.messages.length);
-    expect(names(sceneAreas())).toEqual(['Mondstrahl']);
+    expect(names(sceneAreas())).toEqual(['Windstoß']);
   });
 
   it('Wolken der SL: Spieler erfahren nichts davon', async () => {
@@ -736,7 +737,7 @@ describe('Zauberwolken: um Ecken und Wind', () => {
     await a.act(cast(gust), (m) => !!sceneOf(m)?.areas?.length);
     await g.settle(g.messages.length);
     await a.settle(a.messages.length);
-    expect(names(sceneAreas())).toEqual(['Mondstrahl']);
+    expect(names(sceneAreas())).toEqual(['Windstoß']);
     expect(windLog(g)).toBe(1);
     expect(windLog(a)).toBe(0);
     expect(JSON.stringify(a.messages)).not.toContain('Geheim');
@@ -754,6 +755,36 @@ describe('Zauberwolken: um Ecken und Wind', () => {
     expect(errorOf(await g.act({ type: 'area.wind', sceneId: 'fremd' }, isError))).toBe('notFound');
   });
 
+  it('Spieler: Wind nur mit einem Windzauber in dessen Form und Größe', async () => {
+    const { a, cast } = await setup();
+    const refused = async (p: Partial<Cast>) =>
+      errorOf(await a.act(cast({ ...gust, ...p }), isError));
+    expect(await refused({ label: 'Netz' })).toBe('forbidden');
+    expect(await refused({ cells: 40 })).toBe('forbidden');
+    expect(await refused({ width: 10 })).toBe('forbidden');
+    expect(await refused({ shape: 'circle' })).toBe('forbidden');
+  });
+
+  it('Tür geht auf: der Wind erreicht die Wolke; verdeckten Wind nennt nur das SL-Protokoll', async () => {
+    const { a, g, sceneId, orc, cast, sceneAreas } = await setup();
+    const line = [250, 0, 250, 2000] as [number, number, number, number];
+    const made = await g.act(
+      { type: 'walls.update', sceneId, addDoor: line },
+      (m) => !!sceneOf(m)?.doors.length,
+    );
+    await a.act(cast({ ...cloud, cells: 3 }), zoneAt(500));
+    const wind = { ...gust, as: orc.id, at: { x: 25, y: 100 }, hidden: true } as const;
+    await g.act(cast(wind), (m) => sceneOf(m)?.areas?.length === 2);
+    const door = sceneOf(made)!.doors[0]!;
+    await g.act(
+      { type: 'door.toggle', sceneId, id: door.id, open: true },
+      (m) => msgOf(m)?.i18n?.key === 'logWind',
+    );
+    await a.settle(a.messages.length);
+    expect(names(sceneAreas())).toEqual(['Windstoß']);
+    expect(windLog(a)).toBe(0);
+  });
+
   it('wandernde Wolke treibt in den Wind', async () => {
     const { a, g, orc, fight, cast, sceneAreas } = await setup();
     await fight();
@@ -768,7 +799,7 @@ describe('Zauberwolken: um Ecken und Wind', () => {
     await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
     await g.act({ type: 'combat.next' }, (m) => msgOf(m)?.i18n?.key === 'logWind');
     await g.settle(g.messages.length);
-    expect(names(sceneAreas())).toEqual(['Mondstrahl']);
+    expect(names(sceneAreas())).toEqual(['Windstoß']);
   });
 });
 

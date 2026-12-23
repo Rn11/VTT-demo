@@ -172,6 +172,32 @@ describe('Wind', () => {
     expect(blown([cloud(), far])).toEqual([]);
   });
 
+  it('Ring: Wände begrenzen ihn nie, das Innere bleibt frei', () => {
+    const ring = cloud({ shape: 'ring', width: 1, difficult: true });
+    const c = fixedCircle(ring, scene([], [[250, 0, 250, 600]]));
+    expect(c.clip).toBeUndefined();
+    expect(inCircle(c, { x: 375, y: 200 })).toBe(true);
+    expect(inCircle(c, { x: 200, y: 200 })).toBe(false);
+  });
+
+  it('große Flächen in großen Verliesen blockieren nicht', () => {
+    const walls = Array.from({ length: 900 }, (_, i): Wall => {
+      const [x, y] = [(i % 30) * 130, Math.floor(i / 30) * 130];
+      return i % 2 ? [x, y, x + 60, y] : [x, y, x, y + 60];
+    });
+    const clouds = Array.from({ length: 5 }, (_, i) =>
+      cloud({ id: `c${i}`, x: 1000 + 200 * i, y: 1900, cells: 40 }),
+    );
+    const winds = Array.from({ length: 5 }, (_, i) =>
+      cloud({ id: `w${i}`, x: 1000 + 200 * i, y: 9000, cells: 40, air: 'wind' }),
+    );
+    const start = Date.now();
+    expect(blown([...clouds, ...winds], walls)).toEqual([]);
+    const c = fixedCircle(clouds[0]!, scene([], walls));
+    traceOutlines(c, 6, (p) => inCircle(c, p));
+    expect(Date.now() - start).toBeLessThan(10_000);
+  });
+
   it('kommt nicht durch Mauern', () => {
     const wall: Wall = [60, -500, 60, 900];
     expect(blown([cloud({ cells: 2 }), gust])).toEqual(['a']);

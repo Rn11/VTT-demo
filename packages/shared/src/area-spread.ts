@@ -1,5 +1,4 @@
-import type { ClipPiece } from './area-shapes';
-import { crossesWall, distanceToSegment, visibilityPolygon, type Wall } from './walls';
+import { distanceToSegment, inSightPiece, sightPiece, type SightPiece, type Wall } from './walls';
 
 /**
  * Wolken ziehen um Ecken: Jeder Punkt gehört dazu, dessen kürzester Weg um die Wände herum nicht
@@ -110,24 +109,19 @@ export function spreadPieces(
   slack: number,
   open: readonly Wall[],
   gridSize: number,
-): ClipPiece[] {
+): SightPiece[] {
   const walls = sealed(open, JOINT * gridSize);
-  const piece = (p: Point, r: number): ClipPiece => ({
-    x: p.x,
-    y: p.y,
-    r,
-    poly: visibilityPolygon(p.x, p.y, r, walls),
-  });
-  const pieces = [piece(from, reach * slack)];
+  const pieces = [sightPiece(from, reach * slack, walls)];
   /** Rest der Reichweite je erreichter Ecke; die mit dem größten Rest ist endgültig. */
   let corners = cornersOf(open, gridSize).map((c) => ({ ...c, rest: 0 }));
   let source = { at: from, rest: reach };
   while (pieces.length <= MAX_CORNERS) {
     const { at, rest } = source;
+    const seen = pieces.at(-1)!;
     corners = corners.map((c) => {
       const left = rest - dist(at, c.at);
       if (left <= c.rest || !bendsAt(at, c)) return c;
-      if (crossesWall(at.x, at.y, c.at.x, c.at.y, walls)) return c;
+      if (!inSightPiece(seen, c.at.x, c.at.y)) return c;
       return { ...c, rest: left };
     });
     const best = corners.reduce<(typeof corners)[number] | null>(
@@ -136,7 +130,7 @@ export function spreadPieces(
     );
     if (!best) break;
     corners = corners.filter((c) => c !== best);
-    pieces.push(piece(best.at, best.rest));
+    pieces.push(sightPiece(best.at, best.rest, walls));
     source = best;
   }
   return pieces;

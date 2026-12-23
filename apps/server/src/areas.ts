@@ -4,6 +4,7 @@ import {
   AREA_DEFAULT_COLOR,
   AREA_WIDTH_DEFAULT,
   abilityModifier,
+  areaForSpell,
   areaAffects,
   areaTerrain,
   circleAtHeight,
@@ -174,6 +175,21 @@ function sheetEffect(sheet: Character | null | undefined, msg: AreaCast): AreaEf
   return msg.effect && { ...msg.effect, dc: Math.min(40, Math.max(1, spellDc(sheet))) };
 }
 
+/**
+ * Wind löst fremde Wolken samt Konzentration auf: Spieler wirken ihn nur mit einem Windzauber in
+ * dessen Form und Größe. Wolken dürfen sie frei wählen.
+ */
+function checkWind(msg: AreaCast): void {
+  if (msg.air !== 'wind') return;
+  const preset = areaForSpell(msg.label);
+  const fits =
+    preset?.air === 'wind' &&
+    msg.shape === preset.shape &&
+    msg.cells <= preset.cells &&
+    (msg.width ?? AREA_WIDTH_DEFAULT) <= (preset.width ?? AREA_WIDTH_DEFAULT);
+  if (!fits) throw new ActionError('forbidden');
+}
+
 /** Form nur, wenn sie vom Kreis abweicht; Richtung und Breite nur, wo sie zählen. */
 function shapeFields({ shape, angle, width, heat }: AreaCast): Partial<SpellArea> {
   if (!shape || shape === 'circle') return {};
@@ -198,6 +214,7 @@ export function planArea(
   const { viewer } = ctx;
   const isGm = viewer.role === 'gm';
   if (msg.effect?.damage) parseDice(msg.effect.damage);
+  if (!isGm) checkWind(msg);
   const scene = ctx.activeSceneId
     ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
     : null;

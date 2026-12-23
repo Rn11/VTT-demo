@@ -172,6 +172,10 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
   const o = { ...optionsOf(preset, use?.slot), ...own };
   const set = (p: Partial<Options>) => setOwn({ ...own, ...p });
   const wall = !o.aura && isWallShape(o.shape);
+  /** Wind wirken Spieler nur mit einem Windzauber (der Server prüft Form und Größe). */
+  const airs = (['none', ...AREA_AIRS] as const).filter(
+    (k) => k !== 'wind' || isGm || preset?.air === 'wind',
+  );
   const triggers = !preset?.onceOnly && !!(it.save ?? preset?.save);
   /** Form wechseln: Zauberwände haben als Ring ein eigenes Maß. */
   const setShape = (shape: AreaShape) => {
@@ -343,7 +347,7 @@ export function SheetArea({ c, it, editable, use, usable = true }: Props) {
             value={o.air}
             onChange={(e) => set({ air: e.target.value as Options['air'] })}
           >
-            {(['none', ...AREA_AIRS] as const).map((k) => (
+            {airs.map((k) => (
               <option key={k} value={k}>
                 {t(`areaAir_${k}` as TextKey)}
               </option>

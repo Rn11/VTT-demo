@@ -206,6 +206,10 @@ export function wallsFromPolyline(points: number[], top?: number): Wall[] {
 }
 
 const EPS = 1e-4;
+/** Strahlen ringsum, auch ohne Wände. */
+const CIRCLE_STEPS = 48;
+/** Punkte so nah (Kartenpixel) am Rand liegen noch darin. */
+const EDGE_EPS = 1e-6;
 /** Treffer näher als das (Kartenpixel) zählen nicht. */
 const MIN_HIT = 0.01;
 
@@ -222,17 +226,23 @@ function rayHit(ox: number, oy: number, dx: number, dy: number, w: Wall): number
   return t >= MIN_HIT && u >= -1e-9 && u <= 1 + 1e-9 ? t : Infinity;
 }
 
-/**
- * Sichtbereich ab einem Punkt bis zum Radius, begrenzt durch Wände (Strahlen zu allen Wandecken).
- * Ergebnis: Polygon [x, y, x, y, …] im Uhrzeigersinn nach Winkel sortiert.
- */
-export function visibilityPolygon(
+/** Sichtbereich samt Winkel je Ecke: So lässt sich ein Punkt ohne Gang über alle Kanten prüfen. */
+export interface SightPiece {
+  x: number;
+  y: number;
+  r: number;
+  /** Winkel der Ecken, aufsteigend. */
+  angles: readonly number[];
+  poly: readonly number[];
+}
+
+function castRays(
   ox: number,
   oy: number,
   radius: number,
   walls: readonly Wall[],
-  circleSteps = 48,
-): number[] {
+  circleSteps = CIRCLE_STEPS,
+): SightPiece {
   // Nächste Wände zuerst: Der Strahl ist fertig, sobald die übrigen weiter weg sind als sein Treffer.
   const relevant = walls
     .map((w) => ({ w, far: distanceToSegment(ox, oy, w) }))
@@ -261,7 +271,43 @@ export function visibilityPolygon(
     }
     out.push(ox + dx * t, oy + dy * t);
   }
-  return out;
+  return { x: ox, y: oy, r: radius, angles, poly: out };
+}
+
+/**
+ * Sichtbereich ab einem Punkt bis zum Radius, begrenzt durch Wände (Strahlen zu allen Wandecken).
+ * Ergebnis: Polygon [x, y, x, y, …] im Uhrzeigersinn nach Winkel sortiert.
+ */
+export const visibilityPolygon = (
+  ox: number,
+  oy: number,
+  radius: number,
+  walls: readonly Wall[],
+  circleSteps = CIRCLE_STEPS,
+): number[] => [...castRays(ox, oy, radius, walls, circleSteps).poly];
+
+/** Wie `visibilityPolygon`, für viele Punktprüfungen (`inSightPiece`). */
+export const sightPiece = (p: { x: number; y: number }, r: number, walls: readonly Wall[]) =>
+  castRays(p.x, p.y, r, walls);
+
+/** Liegt der Punkt im Sichtbereich? Sucht das Dreieck zwischen den zwei Strahlen links und rechts. */
+export function inSightPiece(s: SightPiece, x: number, y: number): boolean {
+  if (Math.hypot(x - s.x, y - s.y) > s.r + EDGE_EPS) return false;
+  const angle = Math.atan2(y - s.y, x - s.x);
+  const n = s.angles.length;
+  let low = 0;
+  let high = n;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (s.angles[mid]! <= angle) low = mid + 1;
+    else high = mid;
+  }
+  const a = (low + n - 1) % n;
+  const b = low % n;
+  const [ax, ay] = [s.poly[2 * a]!, s.poly[2 * a + 1]!];
+  const [bx, by] = [s.poly[2 * b]!, s.poly[2 * b + 1]!];
+  const side = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+  return side >= -EDGE_EPS * Math.hypot(bx - ax, by - ay);
 }
 
 /**

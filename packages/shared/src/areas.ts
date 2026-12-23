@@ -20,7 +20,6 @@ import {
   type AreaHeat,
   type AreaShape,
   type Circle,
-  type ClipPiece,
 } from './area-shapes';
 import { spreadPieces } from './area-spread';
 import { spellBaseName } from './buffs';
@@ -41,8 +40,9 @@ import {
   crossesWall,
   distanceToSegment,
   movementWalls,
-  visibilityPolygon,
+  sightPiece,
   wallsAbove,
+  type SightPiece,
   type Wall,
 } from './walls';
 
@@ -466,10 +466,10 @@ const CLIP_SLACK = 1.1;
  * Lage einer festen Fläche samt Wänden: Wolken, Würfel und Kegel breiten sich von ihrem Ausgangspunkt
  * nur so weit aus, wie keine Wand, geschlossene Tür oder kein Fenster im Weg ist. Wände, die niedriger
  * sind als die Fläche, halten sie nicht auf; Zauberwände stehen, wo sie gesetzt wurden. Wolken
- * (`air`) ziehen dabei um Ecken, Wind in Linien endet an der ersten Wand.
+ * (`air`) ziehen dabei um Ecken, Wind in Linien endet an der ersten Wand; Ringe begrenzt nichts.
  */
 export function fixedCircle(a: AreaGeometry, scene: WalledScene): Circle {
-  if (isWallShape(a.shape) && !a.air) return shapeCircle(a, scene.gridSize);
+  if (a.shape === 'ring' || (a.shape === 'line' && !a.air)) return shapeCircle(a, scene.gridSize);
   const { gridSize, walls, doors } = scene;
   const known = circleCache.get(a);
   if (known && known.gridSize === gridSize && known.walls === walls && known.doors === doors)
@@ -495,44 +495,56 @@ function clippedCircle(a: AreaGeometry, scene: WalledScene): Circle {
   if (a.air === 'cloud') return { ...c, clip: cloudPieces(a, reach, walls, scene.gridSize) };
   return {
     ...c,
-    clip: [{ x: a.x, y: a.y, r: reach, poly: visibilityPolygon(a.x, a.y, reach, walls) }],
+    clip: [sightPiece(a, reach, walls)],
   };
 }
 
 /** Der Server liest Szenen immer neu ein: gleiche Wolke und gleiche Wände nur einmal rechnen. */
-const cloudCache = new Map<string, ClipPiece[]>();
-const CLOUD_CACHE_MAX = 32;
+const cloudCache = new Map<string, SightPiece[]>();
+const CLOUD_CACHE_MAX = 128;
 
 function cloudPieces(
   a: AreaGeometry,
   slackReach: number,
   walls: readonly Wall[],
   gridSize: number,
-): ClipPiece[] {
-  const key = JSON.stringify([a.x, a.y, slackReach, gridSize, walls]);
+): SightPiece[] {
+  // Form und Maße gehören dazu: An den Teilflächen hängen Prüfpunkte dieser Fläche (`rimAndCore`).
+  const key = JSON.stringify([a.x, a.y, a.shape, a.cells, a.angle, a.width, gridSize, walls]);
   const known = cloudCache.get(key);
-  if (known) return known;
+  if (known) {
+    // Zuletzt Gebrauchtes nach hinten: Die Vorschau beim Setzen verdrängt liegende Wolken nicht.
+    cloudCache.delete(key);
+    cloudCache.set(key, known);
+    return known;
+  }
   const pieces = spreadPieces(a, slackReach / CLIP_SLACK, CLIP_SLACK, walls, gridSize);
   if (cloudCache.size >= CLOUD_CACHE_MAX) cloudCache.delete(cloudCache.keys().next().value!);
   cloudCache.set(key, pieces);
   return pieces;
 }
 
-/** Höchster Abstand der Prüfpunkte (Anteil eines Felds), ob Wind eine Wolke berührt. */
+/** Abstand der Prüfpunkte (Anteil eines Felds), ob Wind eine Wolke berührt; große Winde gröber. */
 const WIND_STEP = 0.25;
+const WIND_STEPS_MAX = 40;
 
 /** Wolken, die ein Wind der Szene berührt. */
 export function blownClouds(scene: Pick<Scene, 'areas'> & WalledScene): SpellArea[] {
   const areas = scene.areas ?? [];
   const winds = areas.filter((a) => a.air === 'wind');
   if (!winds.length) return [];
-  const spots = winds.flatMap((w) =>
-    samplePoints(fixedCircle(w, scene), scene.gridSize * WIND_STEP),
-  );
+  const gusts = winds.map((w) => {
+    const c = fixedCircle(w, scene);
+    const step = Math.max(scene.gridSize * WIND_STEP, c.r / WIND_STEPS_MAX);
+    return { c, spots: samplePoints(c, step) };
+  });
   return areas.filter((a) => {
     if (a.air !== 'cloud') return false;
     const c = fixedCircle(a, scene);
-    return spots.some((p) => inCircle(c, p));
+    return gusts.some(
+      (g) =>
+        Math.hypot(g.c.x - c.x, g.c.y - c.y) <= g.c.r + c.r && g.spots.some((p) => inCircle(c, p)),
+    );
   });
 }
 
@@ -599,12 +611,23 @@ export function stopAtWall(a: AreaGeometry, to: Point, scene: WalledScene): Poin
 /** Randpunkte, an denen geprüft wird, ob ein Kreis aus dem Nebel ragt. */
 const RIM_POINTS = 8;
 
+/** Prüfpunkte je Wolke: Der Nebel wird für jeden Empfänger und jede Änderung neu befragt. */
+const coreCache = new WeakMap<object, Point[]>();
+
+function rimAndCore(c: Circle, step: number): Point[] {
+  const known = c.clip && coreCache.get(c.clip);
+  if (known) return known;
+  const points = samplePoints(c, step);
+  if (c.clip) coreCache.set(c.clip, points);
+  return points;
+}
+
 /** Liegt die Mitte oder ein Teil des Randes im aufgedeckten Bereich? */
 export function circleRevealed(fog: Fog, c: Circle, gridSize: number): boolean {
   if (!fog.enabled) return true;
   // Eckige, ringförmige und von Wänden begrenzte Flächen: Die Mitte des Umkreises zählt nicht.
   if (c.poly || c.inner !== undefined || c.clip)
-    return samplePoints(c, gridSize / 2).some((p) => isRevealed(fog, p.x, p.y));
+    return rimAndCore(c, gridSize / 2).some((p) => isRevealed(fog, p.x, p.y));
   if (isRevealed(fog, c.x, c.y)) return true;
   return Array.from({ length: RIM_POINTS }, (_, i) => (2 * Math.PI * i) / RIM_POINTS).some((a) =>
     isRevealed(fog, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r),

@@ -875,6 +875,14 @@ function movesOf(
   });
 }
 
+/** Danach können Wind und Wolke zueinander finden. */
+const OPENS_WAYS: ReadonlySet<string> = new Set([
+  'door.toggle',
+  'door.try',
+  'door.update',
+  'walls.update',
+]);
+
 const TURN_CHANGES: ReadonlySet<string> = new Set(['combat.start', 'combat.next', 'combat.delay']);
 
 /** Läuft nur ein verschobener Zug weiter? Dann wirkt der Zugbeginn nicht noch einmal. */
@@ -902,6 +910,8 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);
   }
+  const air = OPENS_WAYS.has(msg.type) ? serverCtx(db, rooms, conn.adventureId) : null;
+  if (air) sweepClouds(air);
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   for (const t of climbers) triggerAreas(db, rooms, conn, (c) => climbHits(c, t.id, heightOf(t)));
@@ -2808,7 +2818,7 @@ function runAction(
           msg,
         );
         // Dauerhafte Merkmale (Aura des Schutzes) kosten keine Aktion.
-        const passive = !msg.effect && !msg.concentration;
+        const passive = !msg.effect && !msg.concentration && msg.air !== 'wind';
         const spent = passive ? null : planSpend(econ, msg.as, msg.cost ?? 'action');
         const slot = spendForRoll(usesCtx, msg.as, msg.use);
         if (spent) commitCombat(spent);
