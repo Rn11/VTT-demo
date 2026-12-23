@@ -500,9 +500,12 @@ function visibleDuel(stored: AttackDuel, hideTarget: boolean): AttackDuel {
       ...(gmAttacker ? { gmAttacker } : {}),
     };
   }
+  // Die Größe einer Salve ist ein Zehntel der Fertigkeit.
+  const secretVolley = duel.gmAttacker && !!duel.fire?.mode.startsWith('auto');
   const shown = defense && duel.gmDefender ? { ...defense, roll: null, target: null } : defense;
   return {
     ...duel,
+    ...(duel.fire && secretVolley ? { fire: { ...duel.fire, rounds: undefined } } : {}),
     ...(need ? { need } : {}),
     ...(reasons ? { reasons } : {}),
     ...(shown ? { defense: shown } : {}),
@@ -549,8 +552,10 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
       (m.attack.duel?.owner === viewer.playerId || m.attack.mb?.owner === viewer.playerId);
     // Die Rüstung eines Spielercharakters ist kein Geheimnis.
     const openArmor = !!m.attack.mb && !m.attack.mb.gmDefender;
+    // Sein Ziel kennt der Werfer selbst; wer ihn aus dem Dunkeln festhält, bleibt geheim.
+    const chosen = mine && m.attack.duel?.maneuver !== 'escape';
     const targets = m.attack.targets
-      .filter((x, i) => mine || !x.secret || (attacked && i === 0))
+      .filter((x, i) => chosen || !x.secret || (attacked && i === 0))
       .map(({ defense: _d, armor, ...x }) => ({
         ...x,
         ac: null,
@@ -560,7 +565,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
     const adv = m.attack.advantage;
-    const hideTarget = !mine && !attacked && m.attack.targets.some((x) => x.secret);
+    const hideTarget = !chosen && !attacked && m.attack.targets.some((x) => x.secret);
     const shown =
       adv && hideTarget
         ? adv.sources.filter((x) =>

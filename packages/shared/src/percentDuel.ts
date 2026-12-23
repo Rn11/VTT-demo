@@ -89,7 +89,8 @@ export interface LethalityResult {
 /** Feuerart eines Angriffs: Kugeln je Wurf, welcher Wurf von wie vielen, treffende Kugeln. */
 export interface DuelFire {
   mode: FireMode;
-  rounds: number;
+  /** Fehlt Spielern bei Salven der SL: verriete die Fertigkeit. */
+  rounds?: number;
   shot?: number;
   of?: number;
   hits?: number;

@@ -119,6 +119,9 @@ export function declareManeuver(ctx: DuelCtx, msg: ManeuverMessage): void {
   mayAct(ctx, a);
   if (msg.maneuver === 'hold' && (cur.grapples?.length ?? 0) >= MAX_GRAPPLES)
     throw new ActionError('forbidden');
+  // Ohne eigene Figur auf der Szene ist niemand in Reichweite; die SL darf.
+  if (!a.from.length && ctx.viewer.role !== 'gm')
+    throw new ActionError('maneuverTooFar', { name: cur.name });
   const near = situationOf(
     ctx,
     scene,

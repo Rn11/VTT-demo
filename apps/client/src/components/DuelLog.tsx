@@ -48,9 +48,14 @@ const DONE: Record<PercentManeuver, TextKey> = {
 function fireText(fire: DuelFire): string {
   const parts = [
     ...(fire.of
-      ? [t(fire.rounds > 1 ? 'fireVolley' : 'fireShot', { n: fire.shot!, of: fire.of })]
+      ? [
+          t(fire.mode.startsWith('auto') ? 'fireVolley' : 'fireShot', {
+            n: fire.shot!,
+            of: fire.of,
+          }),
+        ]
       : []),
-    ...(fire.rounds > 1 ? [t('fireRounds', { n: fire.rounds })] : []),
+    ...((fire.rounds ?? 1) > 1 ? [t('fireRounds', { n: fire.rounds! })] : []),
     ...(fire.hits ? [t('fireHits', { n: fire.hits })] : []),
   ];
   return parts.join(' · ');

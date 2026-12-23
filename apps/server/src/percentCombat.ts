@@ -430,6 +430,12 @@ export function announce(ctx: DuelCtx, a: Attack): void {
   );
 }
 
+/** Die letzte Wurfwaffe ist beim Ansagen schon bezahlt und zählt trotzdem noch. */
+const withThrown = (c: Character): Character => ({
+  ...c,
+  items: c.items.map((it) => (it.qty > 0 ? it : { ...it, qty: 1 })),
+});
+
 /** Verteidigung wählen und den angesagten Angriff auswürfeln. */
 export function defendAttack(ctx: DuelCtx, msg: Msg<'percent.defend'>): void {
   const row = ctx.db
@@ -458,7 +464,7 @@ export function defendAttack(ctx: DuelCtx, msg: Msg<'percent.defend'>): void {
     who &&
     (maneuver
       ? maneuverWeapon(who.sheet, who.system)
-      : weaponsOf(who.sheet).find((w) => w.label === label));
+      : weaponsOf(withThrown(who.sheet)).find((w) => w.label === label));
   // Angreifer oder Waffe inzwischen gelöscht.
   if (!who || !weapon) return expired();
   const scene = getOne(ctx.db, 'scenes', toScene, target.sceneId, ctx.advId);
@@ -488,7 +494,9 @@ export function defendAttack(ctx: DuelCtx, msg: Msg<'percent.defend'>): void {
     ctx.db.prepare('UPDATE messages SET attack = ? WHERE id = ?').run(JSON.stringify(attack), m.id);
     ctx.rooms.broadcastMessage(ctx.advId, { ...m, attack });
   };
-  resolve(ctx, a, defender ? msg.choice : 'none', close, fightWith);
+  // Zwei Schützen auf einmal: Der erste Sprung gilt auch für den zweiten Schuss.
+  const dived = msg.choice === 'dive' && !!placeOf(ctx.combat(), [target])?.dive;
+  resolve(ctx, a, defender && !dived ? msg.choice : 'none', close, fightWith);
 }
 
 function counterWeapon(
@@ -650,7 +658,8 @@ function resolveShot(
     ...(rising ? ['shots' as const] : []),
   ];
   const done = winner === 'attacker' ? a.maneuver : undefined;
-  const weapon = done === 'disarm' ? heldWeapon(targetSheet, place?.wields) : undefined;
+  const weapon =
+    done === 'disarm' ? heldWeapon(ctx, a.target, targetSheet, place?.wields) : undefined;
   const duel: AttackDuel = {
     ...duelBase(ctx, a),
     ...(all.length ? { reasons: all } : {}),

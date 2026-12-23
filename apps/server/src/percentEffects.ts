@@ -15,6 +15,7 @@ import {
 } from '@vtt/shared';
 import { setTokenCondition } from './conditions';
 import { newId } from './db';
+import { linkedTokens } from './hplink';
 import { saveLoot } from './loot';
 import type { DuelCtx } from './percentCombat';
 import { getOne, toScene } from './repo';
@@ -51,8 +52,18 @@ export function patchPlace(
   });
 }
 
-/** Was beim Entwaffnen fällt: die zuletzt benutzte Waffe, sonst die erste im Inventar. */
-export function heldWeapon(c: Character | undefined, wields?: string): SheetItem | undefined {
+/**
+ * Was beim Entwaffnen fällt: die zuletzt benutzte Waffe, sonst die erste im Inventar. Ist die Karte
+ * voll Beute, fällt nichts und die SL regelt den Rest.
+ */
+export function heldWeapon(
+  ctx: DuelCtx,
+  target: Token,
+  c: Character | undefined,
+  wields?: string,
+): SheetItem | undefined {
+  const scene = getOne(ctx.db, 'scenes', toScene, target.sceneId, ctx.advId);
+  if (!scene || scene.loot.length >= LOOT_MAX) return undefined;
   const armed = c?.items.filter((it) => it.qty > 0 && percentWeaponAttack(c, it)) ?? [];
   return armed.find((it) => it.name === wields) ?? armed[0];
 }
@@ -66,16 +77,25 @@ function dropWeapon(
   secret: boolean,
 ): void {
   const scene = getOne(ctx.db, 'scenes', toScene, target.sceneId, ctx.advId);
-  const [dropped] = lootFromSheet({ ...sheet, values: {}, items: [{ ...item, qty: 1 }] }).items;
-  // Kein Platz auf der Karte: Die Waffe bleibt am Bogen, die SL regelt den Rest.
-  if (!scene || !dropped || scene.loot.length >= LOOT_MAX) return;
+  // Hinter „ – “ steht Regeltext oder Notiz der SL: Davon liegt nichts offen herum.
+  const note = sheet.ownerPlayerId ? item.note : (item.note.split(' – ')[0] ?? '');
+  const [dropped] = lootFromSheet({
+    ...sheet,
+    values: {},
+    items: [{ ...item, qty: 1, note }],
+  }).items;
+  if (!scene || !dropped) return;
   const items = sheet.items.flatMap((it) =>
     it !== item ? [it] : it.qty > 1 ? [{ ...it, qty: it.qty - 1 }] : [],
   );
-  ctx.db
-    .prepare('UPDATE characters SET items = ? WHERE id = ?')
-    .run(JSON.stringify(items), sheet.id);
-  ctx.rooms.broadcastEntity(ctx.advId, 'character', { ...sheet, items });
+  // Gleichartige NSC teilen sich den Bogen: Die anderen behalten ihre Waffe.
+  const shared = !sheet.ownerPlayerId && linkedTokens(ctx.db, ctx.advId, sheet.id).length > 1;
+  if (!shared) {
+    ctx.db
+      .prepare('UPDATE characters SET items = ? WHERE id = ?')
+      .run(JSON.stringify(items), sheet.id);
+    ctx.rooms.broadcastEntity(ctx.advId, 'character', { ...sheet, items });
+  }
   saveLoot(ctx, scene, [
     ...scene.loot,
     {
@@ -120,8 +140,9 @@ export function applyManeuver(
       return;
     case 'hold': {
       const me = placeOf(ctx.combat(), a.from, a.sheetId);
-      if (!me) return;
       setTokenCondition(conditions, a.target.id, 'grappled', true);
+      // Kampf inzwischen vorbei: Der Zustand bleibt, einen Griff führt niemand mehr.
+      if (!me) return;
       ctx.commitCombat(addGrapple(releaseGrapple(ctx.combat(), a.target.id), me.id, a.target.id));
       return;
     }

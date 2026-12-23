@@ -238,9 +238,9 @@ Hat die Waffe Ladungen, kostet jede Kugel eine; reicht das Magazin nicht, fällt
 **Manöver** (Knöpfe der Figur am Zug, Ziel vorher auswählen): eine Nahkampfprobe statt eines Angriffs. Das Ziel weicht aus oder schlägt zurück; ein Gegenschlag richtet Schaden an.
 
 - **⤵ Umwerfen:** Das Ziel liegt.
-- **🫳 Entwaffnen:** Die zuletzt benutzte Waffe des Ziels (sonst die erste im Inventar) liegt als offene Beute neben ihm. Waffen, die nur als Angriff im Bogen einer Kreatur stehen, regelt die SL.
+- **🫳 Entwaffnen:** Die zuletzt benutzte Waffe des Ziels (sonst die erste im Inventar) liegt als offene Beute neben ihm. Teilen sich mehrere NSC einen Bogen, behalten die anderen ihre. Waffen, die nur als Angriff im Bogen einer Kreatur stehen, regelt die SL.
 - **🤼 Festhalten:** Das Ziel kommt nicht weg. In Call of Cthulhu hat es 1 Strafwürfel auf Angriffe und Abwehr, in Delta Green kann es weder angreifen noch sich wehren. Loslassen mit ✋.
-- **🔓 Losreißen:** Nahkampfprobe gegen den, der festhält, ohne Schaden.
+- **🔓 Losreißen:** Nahkampfprobe gegen den, der festhält, ohne Schaden und ohne Strafwürfel.
 
 In Call of Cthulhu zählt die **Statur** (aus Stärke und Größe): je Stufe, die das Ziel kräftiger ist, 1 Strafwürfel, ab drei Stufen geht es nicht.
 

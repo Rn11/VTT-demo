@@ -543,4 +543,62 @@ describe('Manöver, Zielen, mehrere Schüsse, Deckung', () => {
     await next(2);
     expect(errors((await attack(a, ivy.id, npc.token, 'Revolver')).alex)).toEqual([]);
   });
+
+  it('wer aus dem Verborgenen festhält, bleibt beim Losreißen geheim', async () => {
+    const { a, g, ivy, npc, run, maneuver, defend, next, sheet } = await fight('coc7', {
+      npcFirst: true,
+    });
+    const said = last((await maneuver(g, 'hold', ivy.token)).gm);
+    await defend(a, said, 'none', [20]);
+    await run(g, { type: 'token.update', id: npc.token, hidden: true });
+    await next();
+    dice.push(20, 90);
+    const seen = await maneuver(a, 'escape');
+    expect(last(seen.alex).attack).toMatchObject({ targets: [], duel: { melee: false } });
+    expect(JSON.stringify(seen.alex)).not.toContain(npc.token);
+    expect(sheet(ivy.id).conditions).not.toContain('grappled');
+  });
+
+  it('die letzte Wurfwaffe fliegt noch, zwei Schüsse fragen nur einmal nach Deckung', async () => {
+    const { a, g, ivy, npc, run, attack, defend, sheet, place } = await fight('coc7', {
+      distance: 2,
+      npcFirst: true,
+    });
+    const flask = weapon('Phiole', '1d6', 'Wurf · 10 m');
+    await run(g, { type: 'character.update', id: npc.id, items: [flask, GUN] });
+    const thrown = last((await attack(g, npc.id, ivy.token, 'Phiole')).gm);
+    const second = last((await attack(g, npc.id, ivy.token, 'Revolver')).gm);
+    expect(sheet(npc.id).items[0]?.qty).toBe(0);
+    const first = await defend(a, thrown, 'dive', [20]);
+    expect(errors(first.alex)).toEqual([]);
+    expect(last(first.gm).roll).not.toBeNull();
+    const shot = last((await defend(a, second, 'dive')).gm);
+    expect(shot.attack?.duel).toMatchObject({ reasons: ['dive'] });
+    expect(shot.attack?.duel).not.toHaveProperty('defense');
+    expect(place(ivy).dive).toBe('ok');
+  });
+
+  it('Spieler erfahren die Salvengröße der SL nicht', async () => {
+    const { g, ivy, npc, run, attack } = await setup('coc7', { distance: 2 });
+    const smg = { ...GUN, percent: { skill: 'handgun' as const, fire: 'auto' as const } };
+    await run(g, { type: 'character.update', id: npc.id, items: [smg], values: { handgun: 70 } });
+    const seen = await attack(g, npc.id, ivy.token, 'Revolver', { fire: 'auto' });
+    expect(last(seen.gm).attack?.duel?.fire?.rounds).toBe(7);
+    expect(last(seen.alex).attack?.duel?.fire).not.toHaveProperty('rounds');
+  });
+
+  it('geteilter Bogen: Die anderen behalten ihre Waffe, Notizen der SL bleiben geheim', async () => {
+    const { a, g, npc, run, maneuver, defend, sheet } = await fight();
+    const knife = { ...KNIFE, note: 'Nahkampf – gehört dem Bürgermeister' };
+    await run(g, { type: 'character.update', id: npc.id, items: [knife] });
+    const sceneId = g.state.adventure.activeSceneId!;
+    const copies = [{ id: npc.token, x: 100, y: 100 }];
+    const twin = await run(g, { type: 'token.paste', sceneId, copies });
+    expect(errors(twin.gm)).toEqual([]);
+    const said = last((await maneuver(a, 'disarm', npc.token)).gm);
+    const seen = await defend(g, said, 'none', [20]);
+    expect(last(seen.gm).attack?.duel?.dropped).toBe('Messer');
+    expect(sheet(npc.id).items).toHaveLength(1);
+    expect(JSON.stringify(seen.alex)).not.toContain('Bürgermeister');
+  });
 });
