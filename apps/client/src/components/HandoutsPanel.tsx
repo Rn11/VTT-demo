@@ -13,6 +13,7 @@ import { useReveal } from '../lib/reveal';
 import { ImagePicker, Modal, Section, confirmDelete } from './ui';
 import { AssetImage } from './MovingImage';
 import { StageDialog } from './StageDialog';
+import { PopoutButton } from './PopoutButton';
 
 /** Betrachter samt pdf.js erst laden, wenn jemand eine PDF öffnet. */
 const PdfViewer = lazy(() => import('./PdfViewer'));
@@ -22,7 +23,7 @@ const SECRET = { secret: true };
 const OPEN = {};
 const INERT = { inert: true };
 
-function HandoutView({ h }: { h: Handout }) {
+export function HandoutView({ h }: { h: Handout }) {
   return (
     <div className="handout-view">
       {h.assetId && isPdfAsset(h.assetId) && (
@@ -37,6 +38,18 @@ function HandoutView({ h }: { h: Handout }) {
         </TextRefContext>
       )}
     </div>
+  );
+}
+
+function HandoutDialog({ h, onClose }: { h: Handout; onClose: () => void }) {
+  return (
+    <Modal
+      title={h.title}
+      onClose={onClose}
+      actions={<PopoutButton target={{ kind: 'handout', id: h.id }} onOpened={onClose} />}
+    >
+      <HandoutView h={h} />
+    </Modal>
   );
 }
 
@@ -166,9 +179,10 @@ export function HandoutsPanel() {
           ))}
         </ul>
         {viewing && (
-          <Modal title={viewing.title} onClose={() => setViewing(null)}>
-            <HandoutView h={handouts.find((x) => x.id === viewing.id) ?? viewing} />
-          </Modal>
+          <HandoutDialog
+            h={handouts.find((x) => x.id === viewing.id) ?? viewing}
+            onClose={() => setViewing(null)}
+          />
         )}
       </div>
     );
@@ -241,9 +255,10 @@ export function HandoutsPanel() {
         </Modal>
       )}
       {viewing && (
-        <Modal title={viewing.title} onClose={() => setViewing(null)}>
-          <HandoutView h={handouts.find((x) => x.id === viewing.id) ?? viewing} />
-        </Modal>
+        <HandoutDialog
+          h={handouts.find((x) => x.id === viewing.id) ?? viewing}
+          onClose={() => setViewing(null)}
+        />
       )}
       {staging && (
         <StageDialog

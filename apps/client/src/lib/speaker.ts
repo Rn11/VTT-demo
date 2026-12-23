@@ -10,6 +10,12 @@ import { shownSceneId, useGame, type GameState } from './store';
 const key = (adventureId: string) => `vtt.as.${adventureId}`;
 const listeners = new Set<() => void>();
 
+// In einem anderen Fenster gewählt (z. B. Protokoll im eigenen Fenster).
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key.startsWith('vtt.as.')) listeners.forEach((l) => l());
+  });
+
 function read(adventureId: string | undefined): string | null | undefined {
   if (!adventureId) return undefined;
   try {

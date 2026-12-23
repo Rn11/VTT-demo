@@ -596,8 +596,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Gerät. (Foundry v13 Barrierefreiheit) `OB`
      Umgesetzt: Menü „Mehr“ → Lesbarkeit, drei Schriftgrößen (auch Namensschilder), Kontrast folgt dem Betriebssystem, Ringe mit
      Punkten, Strichen, Zacken. Offen: Besitzerfarben der Spieler ohne Muster, Lineal- und Flächenbeschriftung wächst nicht mit.
-158. **[+] Eigenes Fenster:** Bogen, Protokoll oder Handout in ein zweites Browserfenster ziehen, z. B. auf den zweiten Bildschirm.
+158. ✓ **[+] Eigenes Fenster:** Bogen, Protokoll oder Handout in ein zweites Browserfenster ziehen, z. B. auf den zweiten Bildschirm.
      (Foundry v14 Pop-out) `OB`
+     Umgesetzt: Knopf im Protokoll, Bogen und Handout; eigene Adresse und Verbindung je Fenster, Auswahl und gezeigte Szene
+     folgen dem Spieltisch, Kartenwerkzeuge und Verweise gehen dorthin zurück. Offen: Herausziehen mit der Maus, Fensterplatz merken,
+     „Auf die Karte“ aus dem Fenster setzt in die Szenenmitte statt in den Kartenausschnitt.
 159. **[+] Ordner für Szenen und Bögen:** wie bei Handouts (#110), dazu Sortieren per Ziehen; ganzes Gebäude mit allen Stockwerken
      kopieren. (offen aus #107, #110) `SZ` `BO`
 160. ✓ **[+] Zeigestock und volles Kartenmenü:** Taste oder Finger halten zeigt den eigenen Zeiger live in Spielerfarbe; Kontextmenü

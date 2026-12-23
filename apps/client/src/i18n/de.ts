@@ -1321,6 +1321,14 @@ export const de = {
   fogTools: 'Nebel-Werkzeuge',
   fogReveal: 'Aufdecken',
   fogHide: 'Zudecken',
+  popoutOpen: 'In eigenem Fenster öffnen',
+  popoutHint: 'In eigenem Fenster öffnen, z. B. für den zweiten Bildschirm',
+  popoutBlocked: 'Der Browser hat das Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.',
+  popoutNoTable: 'Dafür muss der Spieltisch in einem anderen Fenster offen sein.',
+  popoutTaken: 'Weiter am Spieltisch',
+  tooManyWindows:
+    'Zu viele Fenster, Tabs oder Geräte offen. Bitte eines schließen und diese Seite neu laden.',
+  popoutGone: 'Nicht mehr verfügbar. Du kannst dieses Fenster schließen.',
   moreMenu: 'Mehr',
 
   // Lesbarkeit

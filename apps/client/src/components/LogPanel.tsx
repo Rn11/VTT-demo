@@ -32,6 +32,7 @@ import { DiceHelp } from './DiceHelp';
 import { Dice3DToggle } from './Dice3D';
 import { rollDrama } from '../lib/rollDrama';
 import { Icon } from './Icon';
+import { PopoutButton } from './PopoutButton';
 import { HpButtons, hpTargets } from './HpQuick';
 import { useShallow } from 'zustand/react/shallow';
 import { AttackLog } from './AttackLog';
@@ -345,7 +346,7 @@ function WhisperNote({ to }: { to: string[] }) {
 export const CHAT_INPUT_ID = 'chat-input';
 
 /** Würfelstatistik öffnen; Protokoll vom Server holen und als Markdown speichern. */
-function LogTools() {
+function LogTools({ windowed }: { windowed: boolean }) {
   const adventure = useGame((s) => s.adventure);
   const players = useGame((s) => s.players);
   const [busy, setBusy] = useState(false);
@@ -382,11 +383,13 @@ function LogTools() {
       >
         ⬇ {t('logDownload')}
       </button>
+      {!windowed && <PopoutButton target={{ kind: 'log' }} />}
     </div>
   );
 }
 
-export function LogPanel() {
+/** `windowed`: steht schon in einem eigenen Fenster. */
+export function LogPanel({ windowed = false }: { windowed?: boolean }) {
   const messages = useGame((s) => s.messages);
   const players = useGame((s) => s.players);
   const speaker = useSpeaker();
@@ -449,7 +452,7 @@ export function LogPanel() {
 
   return (
     <div className="log-panel">
-      <LogTools />
+      <LogTools windowed={windowed} />
       {/* Scrollbereich per Tastatur erreichbar (WCAG scrollable-region-focusable). */}
       <ol className="log" ref={list} tabIndex={0} aria-label={t('tabLog')}>
         {messages.length === 0 && <li className="empty">{t('emptyLog')}</li>}

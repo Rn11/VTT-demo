@@ -25,8 +25,17 @@ function openPin(sceneId: string, id: string): void {
   });
 }
 
+let relay: ((hit: SearchHit) => void) | null = null;
+
+/** Eigenes Fenster ohne Karte und Seitenleiste: Sprünge an den Spieltisch weiterreichen. */
+export function setHitRelay(fn: ((hit: SearchHit) => void) | null): void {
+  relay = fn;
+}
+
 /** Zum Treffer springen. */
 export function openHit(hit: SearchHit): void {
+  // Regeln zeigt jedes Fenster selbst.
+  if (relay && hit.kind !== 'rule') return relay(hit);
   const st = useGame.getState();
   if (hit.kind === 'pin') return openPin(hit.sceneId ?? '', hit.id);
   if (hit.kind === 'rule') {

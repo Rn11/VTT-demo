@@ -1304,6 +1304,13 @@ export const en: Dict = {
   fogTools: 'Fog tools',
   fogReveal: 'Reveal',
   fogHide: 'Cover',
+  popoutOpen: 'Open in its own window',
+  popoutHint: 'Open in its own window, e.g. for a second screen',
+  popoutBlocked: 'The browser blocked the window. Please allow pop-ups for this site.',
+  popoutNoTable: 'This needs the game table open in another window.',
+  popoutTaken: 'Continue at the table',
+  tooManyWindows: 'Too many windows, tabs or devices open. Please close one and reload this page.',
+  popoutGone: 'No longer available. You can close this window.',
   moreMenu: 'More',
 
   // Readability

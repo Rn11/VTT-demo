@@ -50,3 +50,15 @@ Alles unter **Mehr** (drei Punkte in der Kopfzeile), jeder Schalter gilt nur fü
 - Würfel: `W` statt `d`, z. B. `2W6+3`, `W20`. `W100` und `d%` sind als Eingabe erlaubt.
 
 ← [Startseite](Home.md)
+
+## Eigenes Fenster (zweiter Bildschirm)
+
+Der Knopf mit dem Pfeil aus dem Kasten öffnet am PC das **Protokoll**, einen offenen **Bogen** oder ein offenes **Handout** in
+einem eigenen Browserfenster, das du auf den zweiten Bildschirm ziehen kannst. Am Handy fehlt der Knopf.
+
+- Das Fenster aktualisiert sich live, zeigt nur, was du auch am Spieltisch siehst, und übersteht das Neuladen.
+- Angriffe und Zauber von dort treffen die Figuren, die du am Spieltisch ausgewählt hast.
+- Zauberflächen setzt du auf der Karte: Nach **Auf Karte setzen** geht es am Spieltisch weiter. Verweise springen ebenfalls dort.
+- Töne, Würfelanimation und Hinweise laufen nur am Spieltisch.
+- Meldet der Tisch „Der Browser hat das Fenster blockiert“, erlaube Pop-ups für die Seite.
+- Höchstens zehn Fenster, Tabs und Geräte je Person und Abenteuer.
