@@ -7,6 +7,7 @@ import { distance3d, isAirborne, sightHeight } from './height';
 import { FT_TO_M, metersPerCell } from './range';
 import { lightBodies } from './lights';
 import { darkZoneBetween, inDarkZone } from './magicDarkness';
+import { obscuredBetween, obscurers } from './obscure';
 
 /**
  * Lichtstufen nach D&D 5e, serverseitig je Punkt ausgewertet: hell, dämmrig (leicht verschleiert),
@@ -28,7 +29,7 @@ export function ambientLight(darkness: number): LightLevel {
 }
 
 type LightScene = Pick<Scene, 'id' | 'gridSize' | 'darkness' | 'walls' | 'doors'> &
-  Partial<Pick<Scene, 'darkZones' | 'lights'>>;
+  Partial<Pick<Scene, 'darkZones' | 'lights' | 'areas'>>;
 type LightToken = Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light' | 'elevation'>;
 
 /**
@@ -69,6 +70,7 @@ export function lightAt(
  * - Wahre Sicht sieht Unsichtbares und in jeder Dunkelheit wie bei hellem Licht.
  * - Magische Dunkelheit (Ziel oder Beobachter darin, Linie hindurch): Augen und Dunkelsicht sehen
  *   nichts, nur die Sinne oben.
+ * - Undurchsichtige Zauberflächen (Nebelwolke): ebenso, dort hilft auch Wahre Sicht nicht.
  */
 export type ViewQuality = 'clear' | 'obscured' | 'none';
 
@@ -130,6 +132,7 @@ export function viewOf(
   if (target.conditions.includes('invisible') && !truesight) return 'none';
   if (!truesight && darkZoneBetween(scene, observer.x, observer.y, target.x, target.y))
     return 'none';
+  if (obscuredBetween(obscurers(scene), observer, target, scene.gridSize)) return 'none';
   let level: LightLevel = truesight
     ? 'bright'
     : lightAt(scene, tokens, target.x, target.y, walls, target.elevation);

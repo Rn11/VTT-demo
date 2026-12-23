@@ -26,7 +26,7 @@ import {
   calendarForPlayer,
   clearReady,
   combineAdvantage,
-  areaCircle,
+  fixedCircle,
   circleRevealed,
   publicAreas,
   publicDarkZone,
@@ -260,7 +260,7 @@ export function visibleEntity<K extends EntityKind>(
         (a) =>
           (a.authorId !== 'gm' && seesThrough(a.authorId, eyesOf(viewer))) ||
           !fog ||
-          circleRevealed(fog, areaCircle(a, sc.gridSize), sc.gridSize),
+          circleRevealed(fog, fixedCircle(a, sc), sc.gridSize),
       );
       // Geheimtüren kommen als Wand an, Schlösser gar nicht.
       const walls = playerWalls(sc.walls, sc.doors);
