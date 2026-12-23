@@ -16,6 +16,7 @@ import { useGame } from '../lib/store';
 import { attackTargets, quickAttack, targetNames } from '../lib/attack';
 import { rollPercentAttack } from '../lib/percentAttack';
 import { mbAttackHint, rollMbAttack } from '../lib/mbAttack';
+import { healHint, rollHeal } from '../lib/heal';
 import { castSpellCheck } from '../lib/spellCheck';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { chargeText, slotLabel } from '../lib/uses';
@@ -70,6 +71,7 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
     useShallow((s) => (rolls.some((q) => quickSave(q)) ? saveTargets(s, speaker) : NONE)),
   );
   const mbHint = useGame((s) => (speaker ? mbAttackHint(s, speaker) : 'mbAttackPlain'));
+  const healText = useGame((s) => (speaker && rolls.some((q) => q.heal) ? healHint(s) : ''));
   const isSheet = useGame((s) => speaker !== null && speaker in s.characters);
   const spellNames = useGame((s) => targetNames(s, spellIds));
   const percent = useGame((s) => {
@@ -229,6 +231,34 @@ export function QuickRollButtons({ rolls, speaker, hidden, values, spent, onRoll
               <Icon name="dice" /> {q.label}
               {targets.length > 0 && ' 🎯'}
             </button>
+          );
+        if (q.heal && speaker)
+          return (
+            <Fragment key={key}>
+              <button
+                type="button"
+                className="small secondary"
+                data-testid="quick-heal"
+                {...drag}
+                disabled={empty}
+                title={empty ? emptyHint : healText}
+                onClick={() =>
+                  rollHeal(useGame.getState(), {
+                    expression,
+                    label,
+                    as: speaker,
+                    hidden,
+                    use,
+                    concentration: q.concentration,
+                    cost: q.cost,
+                  })
+                }
+              >
+                <Icon name="dice" /> {q.label} 💚{q.concentration && ' ◎'}
+                {recharging && ' ⏳'}
+              </button>
+              {select}
+            </Fragment>
           );
         const attack = upcastAttack(quickAttack(rolls, i, targets, cover), rolls[i + 1], slot, q);
         return (

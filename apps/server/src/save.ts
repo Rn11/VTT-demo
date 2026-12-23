@@ -8,6 +8,7 @@ import {
   type SaveEffect,
   type SaveResult,
   type SaveTarget,
+  type Token,
   dodging,
   parseDice,
   rollDice,
@@ -86,6 +87,12 @@ function visibilityOf(ctx: SaveCtx) {
   return {
     vis: visibilityContext(ctx.activeSceneId, scene, () => sceneTokens(ctx.db, ctx.advId, scene)),
   };
+}
+
+/** Sehen auch Spieler ohne eigene Sicht diese Figur? */
+export function seenByAll(ctx: SaveCtx): (t: Token) => boolean {
+  const { vis } = visibilityOf(ctx);
+  return (t) => visibleEntity(ANY_PLAYER, 'token', t, vis) !== null;
 }
 
 /**

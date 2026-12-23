@@ -82,7 +82,7 @@ Mit **Für alle zeigen** sehen die anderen dein Lineal mit.
 
 Über Figuren zeigen Balken die Lebenspunkte (bei eigenen Figuren immer, bei anderen nur, wenn die SL sie freigibt) und Symbole die Zustände. Ein Schloss heißt: Die Figur ist gesperrt und lässt sich gerade nicht ziehen.
 
-Eigene Figur anklicken: unten rechts **Betrag** eintippen, dann **Schaden**, **Halb** oder **Heilen**. Fremde Figur anklicken macht sie zum **Angriffsziel**: Angriffs-Schnellwürfe (🎯) prüfen dann, ob du triffst, und würfeln den Schaden mit, siehe [Kampf](Kampf.md#angriffe-mit-ziel).
+Eigene Figur anklicken: unten rechts **Betrag** eintippen, dann **Schaden**, **Halb** oder **Heilen**. Fremde Figur anklicken macht sie zum **Angriffsziel**: Angriffs-Schnellwürfe (🎯) prüfen dann, ob du triffst, und würfeln den Schaden mit, siehe [Kampf](Kampf.md#angriffe-mit-ziel). Heilzauber und Heiltränke (💚) heilen die ausgewählte Figur, ohne Auswahl dich selbst: würfeln, dann **Anwenden** im Protokoll, siehe [Kampf](Kampf.md#heilung-mit-ziel).
 
 ### Nebel
 

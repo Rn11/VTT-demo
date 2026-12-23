@@ -15,6 +15,7 @@ import {
   type CheckOutcome,
   type CheckResult,
   type ClientMessage,
+  type HealResult,
   type MbPowerResult,
   type Message,
   type RollResult,
@@ -26,7 +27,7 @@ import { sheetNumber, syncTokensFromSheet } from './hplink';
 import { mbAfterHp } from './mbBroken';
 import { getOne, toCharacter } from './repo';
 import { writeValues } from './sdDying';
-import { postEffect, type CastCtx } from './sdMagic';
+import { healNote, postEffect, type CastCtx } from './sdMagic';
 
 /**
  * Kräfte aus Schriftrollen (Mörk Borg): Präsenz gegen DR 12. Misslingt es, kostet das 1W2 TP und
@@ -42,6 +43,8 @@ export interface PowerNote {
   item: string;
   as: string;
   hidden?: true;
+  /** Heilende Kraft: wen sie bei Erfolg heilt. */
+  heal?: HealResult;
   /** Verlorene TP und Benommenheit davor. */
   loss: number;
   dizzy: boolean;
@@ -65,7 +68,7 @@ function settle(
   ctx: PowerCtx,
   c: Character,
   it: SheetItem,
-  note: Pick<PowerNote, 'as' | 'hidden'>,
+  note: Pick<PowerNote, 'as' | 'hidden' | 'heal'>,
   roll: RollResult,
   /** null = keine TP eingetragen: nichts zu verlieren. */
   hp: number | null,
@@ -78,7 +81,7 @@ function settle(
       outcome: 'success',
       power: { name: it.name, ...(crit ? { crit } : {}) },
       apply: () => {
-        if (it.roll) postEffect(ctx, it, note.as, crit, note.hidden === true);
+        if (it.roll) postEffect(ctx, it, note, crit, note.hidden === true);
       },
     };
   }
@@ -117,7 +120,12 @@ export function castPower(
   const roll = rollDice(applyAdvantage(mbTest(c, 'presence'), msg.advantage ?? 'normal'), ctx.rng);
   const hidden = Boolean(msg.hidden);
   const hp = sheetNumber(c.values['hp']);
-  const note = { item: it.name, as: msg.as, ...(hidden ? { hidden: true as const } : {}) };
+  const note = {
+    item: it.name,
+    as: msg.as,
+    ...(hidden ? { hidden: true as const } : {}),
+    ...healNote(ctx, msg, it),
+  };
   const { outcome, power, apply } = settle(ctx, c, it, note, roll, hp);
   const check: CheckResult = {
     templateId: c.templateId,

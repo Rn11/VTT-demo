@@ -1,6 +1,8 @@
 import type {
   PlayingLoop,
   Character,
+  HealResult,
+  HealTarget,
   HpLog,
   CheckResult,
   CheckTarget,
@@ -460,15 +462,29 @@ function visibleReactions(viewer: Extract<Viewer, { role: 'player' }>, m: Messag
 /** TP-Änderung: Spieler lesen nur Figuren, deren TP sie sehen; zurücknehmen nur eigene Einträge. */
 function visibleHp(
   viewer: Extract<Viewer, { role: 'player' }>,
-  { targets, source: _source, undo, ...log }: HpLog,
+  { targets, source, undo, ...log }: HpLog,
   mine: boolean,
 ): HpLog | null {
   const own = (owner: string | undefined) => owner === viewer.playerId && !viewer.spectator;
   const shown = targets
-    .filter((x) => mine || x.open || own(x.owner))
+    // Aus einem Heilwurf (`source`) können auch Verbündete stammen: Deren TP bleiben verdeckt.
+    .filter((x) => (mine && !source) || x.open || own(x.owner))
     .map(({ tokenId, name, delta }) => ({ tokenId, name, delta }));
   if (!shown.length) return null;
   return { ...log, targets: shown, ...(undo && mine ? { undo } : {}) };
+}
+
+/** Heilung: Spieler lesen nur Ziele, die sie sehen, und erfahren, wen sie selbst heilen dürfen. */
+function visibleHeal(viewer: PlayerViewer, heal: HealResult, mine: boolean): HealResult {
+  const may = ({ ally, owner }: HealTarget) =>
+    !viewer.spectator && ((mine && !!ally) || (!!owner && owner === viewer.playerId));
+  const targets = heal.targets
+    .filter((x) => mine || !x.secret || x.owner === viewer.playerId)
+    .map((x) => {
+      const { ally: _a, owner: _o, secret: _s, ...open } = x;
+      return { ...open, ...(may(x) && !x.done ? { may: true as const } : {}) };
+    });
+  return { targets };
 }
 
 /** `refs`: Verweise im Chat; ohne Angabe gelten alle Ziele als verborgen (Rechte prüfen, Statistik). */
@@ -636,6 +652,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     const own = !!offer.owner && offer.owner === viewer.playerId;
     return { ...m, save: { ...save, ...(own ? { empower: offer } : {}), targets } };
   }
+  if (m.heal) return { ...m, heal: visibleHeal(viewer, m.heal, mine) };
   if (m.check) return { ...m, check: visibleCheck(m.check) };
   if (m.hp) {
     const hp = visibleHp(viewer, m.hp, mine);

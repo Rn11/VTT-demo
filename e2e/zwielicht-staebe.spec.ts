@@ -49,10 +49,10 @@ test('Zauber eines Stabs und eine Schriftrolle wirken', async ({ browser, baseUR
   const staff = item(STAFF);
   const cure = staff.getByTestId('item-spell-Wunden heilen');
   // Erst nach der Einstimmung.
-  await expect(cure.getByTestId('quick-roll')).toBeDisabled();
+  await expect(cure.getByTestId('quick-heal')).toBeDisabled();
   await staff.getByRole('button', { name: /^Einstimmen/ }).click();
   await cure.getByLabel('Grad: Wunden heilen').selectOption('3');
-  await cure.getByTestId('quick-roll').click();
+  await cure.getByTestId('quick-heal').click();
   await expect(staff.getByLabel('Nutzungen übrig')).toHaveValue('7');
   await staff
     .getByTestId('item-spell-Schwache Genesung')
