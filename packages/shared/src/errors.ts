@@ -641,6 +641,7 @@ const TEXTS = {
   deckEmpty: ['Der Stapel ist leer. Bitte neu mischen.', 'The deck is empty. Please reshuffle.'],
   tooManyEffects: ['Zu viele Effekte.', 'Too many effects.'],
   healDone: ['{name} hat die Heilung schon.', '{name} has already received the healing.'],
+  healNoHp: ['{name} hat keine Lebenspunkte.', '{name} has no hit points.'],
   healDead: ['{name} ist tot, Heilung wirkt nicht mehr.', '{name} is dead; healing has no effect.'],
   buffTargets: [
     'Dieser Zauber wirkt auf höchstens {max} Ziele.',

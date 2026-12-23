@@ -22,7 +22,7 @@ import { setSheetCondition, type ConditionCtx } from './conditions';
 import { tx, type Db } from './db';
 import { sdAfterUndo } from './sdDying';
 import { mbAfterUndo } from './mbBroken';
-import { reopenHeal } from './heal';
+import { isAlly, reopenHeal } from './heal';
 import { mbNoteApplied } from './mbDamage';
 import { deathAfterHp, exhaustionDead, reviveAfterUndo, tracksDeathSaves } from './deathsave';
 import { linkedTokens, sheetNumber } from './hplink';
@@ -450,11 +450,11 @@ function dropLostConcentration(ctx: ConditionCtx, keys: readonly string[]): void
 function mayUndo(ctx: ConditionCtx, viewer: Viewer, m: Message, log: HpLog): boolean {
   if (viewer.role === 'gm') return true;
   if (m.authorId !== viewer.playerId) return false;
-  // Heilung aus dem eigenen Wurf: auch an Verbündeten.
-  if (log.source) return true;
   return log.targets.every(({ tokenId }) => {
     const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
     if (t?.ownerPlayerId === viewer.playerId) return true;
+    // Heilung aus dem eigenen Wurf: auch an Verbündeten.
+    if (t && log.source && isAlly(ctx, t)) return true;
     // Bogen ohne Figur steht mit seiner eigenen ID im Protokoll.
     const sheet = t ? t.characterId : tokenId;
     const c = sheet ? getOne(ctx.db, 'characters', toCharacter, sheet, ctx.advId) : null;

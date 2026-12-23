@@ -116,7 +116,7 @@ Heilendes Wort, Wunden heilen, Heiltrank und andere heilende Würfe tragen im Pr
 3. Spieler heilen damit **eigene Figuren, Mitspieler und verbündete Figuren** (Haltung „verbündet“) selbst; auch wem das Ziel gehört, darf anwenden. Alle anderen Figuren heilt die SL. Die LP fremder Figuren verrät das nicht.
 
 - Einzelzauber und Tränke wirken auf **eine** Figur, Massenzauber und Gebet der Heilung auf bis zu **sechs**. Tote heilt der Wurf nicht. Die Reichweite prüft der Server nicht.
-- **↶ Zurücknehmen** am Eintrag der Heilung macht sie rückgängig; am Wurf lässt sie sich dann neu anwenden.
+- **↶ Zurücknehmen** am Eintrag der Heilung macht sie rückgängig; am Wurf lässt sie sich dann neu anwenden. Bei Verbündeten mit verdeckten LP sieht den Eintrag nur die SL.
 - **Eigene Zauber und Tränke** zählen, wenn ihre Notiz es sagt, z. B. „heilt 1W6 TP“. Einträge mit Schadensart, Rettungswurf oder W20 sind nie Heilung.
 
 ## Angriffe mit Ziel

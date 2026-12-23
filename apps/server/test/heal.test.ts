@@ -238,4 +238,30 @@ describe('Heilung mit Ziel', () => {
       await t.run(t.a, { type: 'heal.apply', messageId: 'gibtsnicht', tokenIds: [t.held] }),
     ).toBe('notFound');
   });
+
+  it('seit dem Wurf verborgen, verfeindet oder ohne LP: Spieler kann nicht mehr heilen', async () => {
+    const t = await setup();
+    await t.drink([t.guard]);
+    await t.run(t.g, { type: 'token.update', id: t.guard, hidden: true });
+    expect(await t.apply(t.a, t.guard)).toBe('notFound');
+    await t.run(t.g, { type: 'token.update', id: t.guard, hidden: false, hp: null, hpMax: null });
+    expect(await t.apply(t.a, t.guard)).toBe('healNoHp');
+    await t.run(t.g, { type: 'token.update', id: t.guard, hp: 5, hpMax: 60 });
+    expect(await t.apply(t.a, t.guard)).toBeNull();
+    const { id } = hpLogs(t.g).at(-1)!;
+    await t.run(t.g, { type: 'token.update', id: t.guard, stance: 'foe' });
+    expect(await t.run(t.a, { type: 'hp.undo', messageId: id })).toBe('notFound');
+    expect(tokenOf(t.g, t.guard)!.hp).toBeGreaterThan(5);
+  });
+
+  it('nennt unbekannte Namen auch in Fehlern nicht', async () => {
+    const t = await setup();
+    await t.run(t.g, { type: 'knowledge.set', ids: [t.guard], knowledge: { name: false } });
+    expect(tokenOf(t.a, t.guard)!.name).not.toBe('Wache');
+    await t.drink([t.guard]);
+    await t.apply(t.a, t.guard);
+    const from = t.a.messages.length;
+    expect(await t.apply(t.a, t.guard)).toBe('healDone');
+    expect(JSON.stringify(t.a.messages.slice(from))).not.toContain('Wache');
+  });
 });

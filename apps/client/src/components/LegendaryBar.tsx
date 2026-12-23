@@ -17,6 +17,7 @@ import {
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { attackTargets, quickAttack } from '../lib/attack';
+import { healTargets } from '../lib/heal';
 import { castSpell, quickSave, saveTargets } from '../lib/save';
 import { t } from '../i18n';
 
@@ -71,6 +72,7 @@ function triggerOption(c: Combatant, sheet: Character, option: string, announce:
     hidden: c.hidden,
     as: sheet.id,
     attack: quickAttack(rolls, i, targets, s.attackCover),
+    ...(q.heal ? { heal: { targetIds: healTargets(s) } } : {}),
   });
 }
 

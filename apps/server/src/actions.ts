@@ -2379,10 +2379,13 @@ function runAction(
       undoHp({ ...undoCtx(), viewer: conn.viewer }, msg.messageId);
       return;
     case 'heal.apply':
-      applyHeal({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg, (ids, delta, source) =>
-        runAction(db, rooms, conn, { type: 'token.hpDelta', ids, delta, source }, groupScene, {
-          healing: true,
-        }),
+      applyHeal(
+        { ...conditionCtxOf(ctx), viewer: conn.viewer, activeSceneId: adv.activeSceneId },
+        msg,
+        (ids, delta, source) =>
+          runAction(db, rooms, conn, { type: 'token.hpDelta', ids, delta, source }, groupScene, {
+            healing: true,
+          }),
       );
       return;
     case 'token.delete':

@@ -33,6 +33,9 @@ export function isHealing({ name, note = '', roll = '', save, weapon, damageType
   return NAME.test(name) || TEXT.test(note);
 }
 
+/** Wirkt nur auf den Wirkenden selbst (Einhorn). */
+export const isSelfHealing = (name: string): boolean => /selbstheilung|self-healing/i.test(name);
+
 /** Wie viele Figuren der Zauber heilt. */
 export function healLimit(name: string, note = ''): number {
   if (EVERYONE.test(note)) return HEAL_MAX_TARGETS;

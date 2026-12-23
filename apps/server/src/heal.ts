@@ -1,5 +1,7 @@
 import {
   healLimit,
+  isSelfHealing,
+  UNKNOWN_NAME,
   type Character,
   type ClientMessage,
   type HealResult,
@@ -11,6 +13,7 @@ import { ActionError } from './actions';
 import { playerSide } from './attack';
 import type { ConditionCtx } from './conditions';
 import { linkedTokens } from './hplink';
+import { nameFor } from './knowledge';
 import { getOne, toCharacter, toMessage, toToken } from './repo';
 import { buffTargets, seenByAll } from './save';
 import { visibleMessage, type Viewer } from './visibility';
@@ -35,9 +38,10 @@ function selfToken(ctx: HealCtx, as: string): Token | null {
   return linkedTokens(ctx.db, ctx.advId, as).find((t) => t.sceneId === ctx.activeSceneId) ?? null;
 }
 
-const isAlly = (ctx: Store, t: Token): boolean => t.stance === 'friend' || playerSide(ctx, t);
+export const isAlly = (ctx: Store, t: Token): boolean =>
+  t.stance === 'friend' || playerSide(ctx, t);
 
-function ownerOf(ctx: Store, t: Token): string | null {
+export function ownerOf(ctx: Store, t: Token): string | null {
   if (t.ownerPlayerId || !t.characterId) return t.ownerPlayerId;
   return getOne(ctx.db, 'characters', toCharacter, t.characterId, ctx.advId)?.ownerPlayerId ?? null;
 }
@@ -54,7 +58,7 @@ export function planHeal(
   bonusTargets = 0,
 ): HealResult | null {
   // Spieler: nur sichtbare Figuren, alle anderen gelten als nicht vorhanden.
-  const picked = buffTargets(ctx, req.targetIds);
+  const picked = isSelfHealing(label) ? [] : buffTargets(ctx, req.targetIds);
   const self = picked.length ? null : selfToken(ctx, as);
   const ids = self ? [self.id] : picked;
   if (!ids.length) return null;
@@ -106,7 +110,7 @@ function saveTargets(
 
 /** Gewürfelte Punkte gutschreiben, je Ziel einmal. */
 export function applyHeal(
-  ctx: ConditionCtx & { viewer: Viewer },
+  ctx: ConditionCtx & HealCtx,
   msg: Extract<ClientMessage, { type: 'heal.apply' }>,
   give: (ids: string[], amount: number, source: string) => void,
 ): void {
@@ -120,13 +124,16 @@ export function applyHeal(
     const t = entry ? getOne(ctx.db, 'tokens', toToken, id, ctx.advId) : null;
     if (!entry || !t) throw new ActionError('notFound', { what: 'token' });
     // Frisch geprüft: Haltung und Besitzer können sich seit dem Wurf geändert haben.
-    const mayHeal =
-      viewer.role === 'gm' ||
-      ownerOf(ctx, t) === viewer.playerId ||
-      (m.authorId === viewer.playerId && isAlly(ctx, t));
-    if (!mayHeal) throw new ActionError('forbidden');
-    if (entry.done) throw new ActionError('healDone', { name: entry.name });
-    if (t.conditions.includes('dead')) throw new ActionError('healDead', { name: entry.name });
+    const own = viewer.role === 'gm' || ownerOf(ctx, t) === viewer.playerId;
+    if (!own) {
+      if (m.authorId !== viewer.playerId || !isAlly(ctx, t)) throw new ActionError('forbidden');
+      // Inzwischen verborgen oder auf einer anderen Szene: gilt als nicht vorhanden.
+      buffTargets(ctx, [id]);
+    }
+    const name = entry.unknown && viewer.role === 'player' ? UNKNOWN_NAME : nameFor(viewer, t);
+    if (entry.done) throw new ActionError('healDone', { name });
+    if (t.conditions.includes('dead')) throw new ActionError('healDead', { name });
+    if (t.hp === null && t.hpMax === null) throw new ActionError('healNoHp', { name });
   }
   give(ids, Math.max(0, m.roll.total), m.id);
   saveTargets(
