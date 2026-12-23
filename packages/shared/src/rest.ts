@@ -10,6 +10,7 @@ import { openPreparation } from './prepare';
 import { MAGE_ARMOR_KEY, computeAc } from './armor';
 import { DEATH_TIMER_KEY } from './sd-dying';
 import { restSpell } from './sd-magic';
+import { RAGE_KEY, clearedRage } from './rage';
 import { BARDIC_KEY, bardicOnShortRest, clearedBardic } from './bardic';
 
 /**
@@ -178,8 +179,11 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
       : it,
   );
   const dnd = HIT_DICE_TEMPLATES.has(c.templateId);
-  // Ein gehaltener Inspirationswürfel hält nur 10 Minuten.
-  const faded = c.values[BARDIC_KEY] ? clearedBardic : {};
+  // Ein gehaltener Inspirationswürfel hält nur 10 Minuten, der Kampfrausch eine.
+  const faded = {
+    ...(c.values[BARDIC_KEY] ? clearedBardic : {}),
+    ...(c.values[RAGE_KEY] ? clearedRage : {}),
+  };
   if (kind === 'short') {
     const pact = { ...(dnd ? pactRefill(c.values) : {}), ...faded };
     return { items, values: Object.keys(pact).length ? { ...c.values, ...pact } : c.values };

@@ -30,16 +30,18 @@ export interface BardicCtx extends ConditionCtx {
 
 const UNABLE = ['unconscious', 'paralyzed', 'stunned', 'petrified', 'incapacitated', 'dead'];
 
-function write(
+/** Bogenwerte und Einträge speichern und verteilen. */
+export function writeSheet(
   ctx: ConditionCtx,
   c: Character,
   next: Partial<Pick<Character, 'items' | 'values'>>,
-): void {
+): Character {
   const merged = { ...c, ...next };
   ctx.db
     .prepare('UPDATE characters SET data = ?, items = ? WHERE id = ?')
     .run(JSON.stringify(merged.values), JSON.stringify(merged.items), c.id);
   ctx.rooms.broadcastEntity(ctx.advId, 'character', merged);
+  return merged;
 }
 
 /** Stehen beide sichtbar auf derselben Karte, zählt die Entfernung; sonst entscheidet der Tisch. */
@@ -86,8 +88,8 @@ export function giveBardic(
   const pay = ctx.planBonus(giver.id);
 
   const die = bardicDieAt(level);
-  write(ctx, giver, { items: spendBardic(giver.items) });
-  write(ctx, target, {
+  writeSheet(ctx, giver, { items: spendBardic(giver.items) });
+  writeSheet(ctx, target, {
     values: { ...target.values, [BARDIC_KEY]: die, [BARDIC_LEFT_KEY]: BARDIC_SECONDS },
   });
   pay();
@@ -112,7 +114,7 @@ export function elapseBardic(ctx: ConditionCtx, seconds: number): void {
   for (const c of rows.map(toCharacter)) {
     if (!bardicDie(c)) continue;
     const left = (fieldNumber(c.values[BARDIC_LEFT_KEY]) ?? BARDIC_SECONDS) - seconds;
-    write(ctx, c, {
+    writeSheet(ctx, c, {
       values: { ...c.values, ...(left > 0 ? { [BARDIC_LEFT_KEY]: left } : clearedBardic) },
     });
   }

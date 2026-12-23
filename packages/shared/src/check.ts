@@ -2,6 +2,7 @@ import { isMb, mbAgilityPenalty, mbArmorTier, type MbPowerResult } from './mb-ru
 import { mbLoadPenalty } from './mb-load';
 import { applyAdvantage, type Advantage, type RollResult } from './dice';
 import { armorCheckDisadvantage } from './armor';
+import { rageMode } from './rage';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
 import { magicValues } from './magic';
 import { allowsTens, withTens } from './percent';
@@ -117,7 +118,12 @@ export function checkRoll(
   if (!kind) return { expression: base, target: null };
   // Rüstung mit Heimlichkeits-/Schwimm-Nachteil wirkt wie Erschöpfung (hebt Vorteil auf).
   const armorDis = armorCheckDisadvantage(c, key);
-  const effective = exhaustionMode(mode, exhaustionLevel(values), kind, armorDis);
+  const effective = exhaustionMode(
+    rageMode(mode, values, key),
+    exhaustionLevel(values),
+    kind,
+    armorDis,
+  );
   return { expression: applyAdvantage(base, effective), target: null };
 }
 

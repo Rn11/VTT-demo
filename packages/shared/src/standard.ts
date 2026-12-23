@@ -135,7 +135,7 @@ export function clearReady(c: Combatant): Combatant {
 
 /** Zugende: Rückzug und Überraschung enden. */
 export function endTurn(c: Combatant): Combatant {
-  if (!c.disengage && !c.surprised) return c;
-  const { disengage: _d, surprised: _s, ...rest } = c;
+  if (!c.disengage && !c.surprised && !c.surge) return c;
+  const { disengage: _d, surprised: _s, surge: _u, ...rest } = c;
   return rest;
 }

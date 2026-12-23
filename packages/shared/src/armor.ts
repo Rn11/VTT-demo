@@ -4,6 +4,7 @@ import { abilityModifier, fieldNumber } from './sheets';
 import { parseClasses, subclassOf } from './levelup';
 import { slotKey, spellSlots } from './uses';
 import { isReady } from './prep-flags';
+import { DEFENSE_STYLE_AC, hasStyle } from './fighting-styles';
 import { magicActive, magicEffects, magicOf, magicValues, type MagicSource } from './magic';
 
 /**
@@ -217,6 +218,8 @@ export interface AcBreakdown {
   swim: SwimPenalty | null;
   /** Shadowdark: RK-Bonus aus Talenten (Bogenfeld `acBonus`). */
   bonus: number;
+  /** Kampfstil „Verteidigung“: +1 RK in Rüstung (schon in `ac`). */
+  defenseStyle?: number;
   /** RK-Boni magischer Gegenstände (Schutzring, Schutzumhang, Armschienen). */
   magic: MagicSource[];
 }
@@ -298,9 +301,11 @@ export function computeAc(
   }
   const dex = dexPart(body.s.category, mod(c.values, 'dex'), tpl);
   const str = fieldNumber(c.values['str']) ?? DEFAULT_SCORE;
+  const style = !isSd(tpl) && hasStyle(sheet, 'defense') ? DEFENSE_STYLE_AC : 0;
   return {
     magic,
-    ac: body.s.base + dex + bonus,
+    ac: body.s.base + dex + bonus + style,
+    ...(style ? { defenseStyle: style } : {}),
     armor: { name: body.it.name, base: body.s.base, dex },
     shield,
     unarmored: null,

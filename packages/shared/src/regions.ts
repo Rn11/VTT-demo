@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { damageTypeSchema, type DamageType } from './damage';
 import { pointInPolygon } from './fog';
 import { HEIGHT_MAX } from './height';
+import { leverSchema, type LeverTarget } from './lever-target';
 import {
   SAVE_ABILITIES,
   SAVE_CONDITIONS,
@@ -14,10 +15,19 @@ import { doorDcSchema } from './walls';
 /**
  * Regionen: Bereiche auf der Karte mit Wirkung (wie Foundry Regions). Die SL zeichnet sie;
  * der Server wertet sie bei jeder Bewegung aus (schwieriges Gelände, Falle, Teleport), der
- * Client spielt Ton-Zonen ab. Durch eine Öffnung sieht man das Stockwerk darunter (openings.ts).
+ * Client spielt Ton-Zonen ab. Durch eine Öffnung sieht man das Stockwerk darunter (openings.ts),
+ * von einer Erhöhung stürzt man (ledges.ts), eine Druckplatte schaltet wie ein Hebel (levers.ts).
  */
 
-export const REGION_EFFECTS = ['difficult', 'trap', 'teleport', 'opening', 'sound'] as const;
+export const REGION_EFFECTS = [
+  'difficult',
+  'trap',
+  'plate',
+  'teleport',
+  'opening',
+  'ledge',
+  'sound',
+] as const;
 export type RegionEffect = (typeof REGION_EFFECTS)[number];
 
 export const REGIONS_MAX = 100;
@@ -75,6 +85,12 @@ export interface Region {
   fall?: number;
   /** Öffnung: solange verborgen eine Fallgrube; Spieler erfahren es nicht. */
   pit?: RegionPit;
+  /** Erhöhung (Mauer, Balkon, Dach): Höhe der Oberseite in Feldern. */
+  top?: number;
+  /** Druckplatte: was sie umschaltet, wenn jemand darauf tritt; Spieler erfahren es nicht. */
+  lever?: LeverTarget[];
+  /** Druckplatte: nur einmal, danach ruht sie; Spieler erfahren es nicht. */
+  once?: boolean;
   /** Ausgeschaltet (Hebel oder SL): wirkt nicht, Spieler sehen sie nicht. Fallen nutzen `armed`. */
   off?: boolean;
   /** Nur für Spieler: Diese gefundene Falle lässt sich entschärfen. */
@@ -101,6 +117,9 @@ export const DEFAULT_PIT: RegionPit = { ability: 'dex', dc: 13, findDc: 13 };
 const COORD_MAX = 100_000;
 const coord = z.number().finite().min(-COORD_MAX).max(COORD_MAX);
 const id = z.string().min(1).max(64);
+
+/** Niedrigste Erhöhung (Felder); darunter ist es ebener Boden. */
+export const LEDGE_TOP_MIN = 0.5;
 
 export const regionTrapSchema = z.object({
   ability: z.enum(SAVE_ABILITIES),
@@ -141,6 +160,9 @@ export const regionSchema = z.object({
   group: z.boolean().optional(),
   fall: z.number().finite().min(0).max(HEIGHT_MAX).optional(),
   pit: regionPitSchema.optional(),
+  top: z.number().finite().min(LEDGE_TOP_MIN).max(HEIGHT_MAX).optional(),
+  lever: leverSchema.optional(),
+  once: z.boolean().optional(),
   off: z.boolean().optional(),
   soundId: id.nullable(),
   volume: z.number().min(0).max(1),
@@ -182,9 +204,10 @@ export const isActive = (r: Pick<Region, 'off'>): boolean => r.off !== true;
 export const canDisarm = (r: Region): boolean =>
   r.effect === 'trap' && r.visible && !!r.trap?.armed && r.trap.disarmDc !== undefined;
 
-/** Was Spieler von einer Region erfahren (ohne Fallenwerte, Teleportziel, Fallhöhe und Fallgrube). */
+/** Was Spieler von einer Region erfahren (ohne Fallenwerte, Ziele, Fallhöhe und Fallgrube). */
 export function publicRegion(region: Region): Region {
-  const { group: _group, fall: _fall, pit: _pit, disarm: _disarm, ...r } = region;
+  const { group: _group, fall: _fall, pit: _pit, disarm: _disarm, ...rest } = region;
+  const { lever: _lever, once: _once, ...r } = rest;
   return { ...r, trap: null, targetId: null, ...(canDisarm(region) ? { disarm: true } : {}) };
 }
 
@@ -354,7 +377,7 @@ export function difficultExtra(
 
 /**
  * Regionen, die der Weg betritt: Ziel liegt darin (Teleport) bzw. der Weg führt hinein
- * (Falle, auch im Vorbeigehen), während der Start außerhalb liegt.
+ * (Falle und Druckplatte, auch im Vorbeigehen), während der Start außerhalb liegt.
  */
 export function enteredRegions(
   regions: readonly Region[],
@@ -369,7 +392,7 @@ export function enteredRegions(
   const parts = samples(path, gridSize).map((x) => x.p);
   return near.filter((r) => {
     if (inRegion(r, start.x, start.y)) return false;
-    if (r.effect === 'trap')
+    if (r.effect === 'trap' || r.effect === 'plate')
       return inRegion(r, end.x, end.y) || parts.some((p) => inRegion(r, p.x, p.y));
     return inRegion(r, end.x, end.y);
   });

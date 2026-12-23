@@ -6,12 +6,16 @@ import {
   MAX_REWARD_TOTAL,
   PARTY_TARGET,
   XP_FIELD,
+  revealGoods,
+  statsField,
   type RewardItem,
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { playerCharacters, type RewardDraft } from '../lib/rewards';
 import { lang, t } from '../i18n';
+import { GmUnidentified } from './Unidentified';
+import { maskDraft } from '../lib/unidentified';
 import { Modal } from './ui';
 import { Icon } from './Icon';
 
@@ -70,6 +74,7 @@ export function RewardDialog({ draft, onClose }: Props) {
         qty: l.qty,
         name: l.name.trim(),
         note: l.note.trim(),
+        ...statsField(l.stats),
       })),
       lang,
     });
@@ -181,6 +186,15 @@ export function RewardDialog({ draft, onClose }: Props) {
               >
                 ✕
               </button>
+              <GmUnidentified
+                goods={l}
+                noteMax={MAX_REWARD_NOTE}
+                onMask={(cover) => patchLoot(i, maskDraft(l, cover))}
+                onReveal={() => {
+                  const { name, note, stats } = revealGoods(l);
+                  patchLoot(i, { name, note: note.slice(0, MAX_REWARD_NOTE), stats });
+                }}
+              />
             </div>
           ))}
           {loot.length < MAX_REWARD_ITEMS && (

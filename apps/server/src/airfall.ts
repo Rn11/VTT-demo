@@ -1,12 +1,15 @@
 import {
   canHover,
+  closedPitAt,
   fallDamage,
   fallFrom,
   grapplerOf,
+  groundBelow,
   heightInUnits,
   heightOf,
   isAirborne,
   metersPerCell,
+  standsOnLedge,
   staysAloft,
   type Combat,
   type Scene,
@@ -17,13 +20,15 @@ import { setTokenCondition } from './conditions';
 import type { Db } from './db';
 import { linkedTokens } from './hplink';
 import { crash, fallThrough, plunge, touchDown, type PassageCtx } from './passages';
+import { landOnRegions } from './regions';
 import { allScenes, getAdventure, getOne, toCharacter, toScene, toToken } from './repo';
 
 /**
  * Absturz aus der Luft: Vor jeder Aktion merkt sich der Server, wen etwas oben hält (eigener Flug,
  * Träger, Griff eines Fliegenden). Fehlt der Halt danach, stürzt die Figur, egal wodurch: Absteigen,
  * Ende des Fliegens, K. o., Tod des Reittiers, gelöster Griff. Wer nur auf Höhe gestellt ist
- * (Balkon), wird nicht gehalten und fällt auch nicht; ebenso, wer dort vom Pferd steigt.
+ * (Balkon), wird nicht gehalten und fällt auch nicht; ebenso, wer dort vom Pferd steigt. Ist der
+ * Balkon als Erhöhung eingezeichnet, stürzt, wer seine Fläche verlässt (`stepOff`).
  */
 
 interface DbCtx {
@@ -111,7 +116,10 @@ export function heldAloft(ctx: DbCtx): Token[] {
   return combat ? rows.map(toToken).filter((t) => isHeld(ctx, combat, t)) : [];
 }
 
-/** Figur stürzt aus der Luft; eine offene Öffnung darunter verlängert den Fall. */
+/**
+ * Figur stürzt aus der Höhe: auf eine Erhöhung darunter oder den Boden; eine offene Öffnung dort
+ * verlängert den Fall.
+ */
 function fallDown(ctx: PassageCtx, scene: Scene, t: Token): void {
   // Wer auf der Figur sitzt, verliert den Halt und stürzt für sich.
   for (const r of ridersOn(ctx, t).filter((x) => x.carrier === t.id)) {
@@ -119,10 +127,12 @@ function fallDown(ctx: PassageCtx, scene: Scene, t: Token): void {
     ctx.rooms.broadcastEntity(ctx.advId, 'token', { ...r, carrier: undefined });
   }
   setTokenCondition({ ...ctx, post: () => undefined }, t.id, 'flying', false);
-  ctx.db.prepare('UPDATE tokens SET elevation = 0 WHERE id = ?').run(t.id);
+  const ground = groundBelow(scene, t, heightOf(t));
+  ctx.db.prepare('UPDATE tokens SET elevation = ? WHERE id = ?').run(ground, t.id);
   const now = tokenOf(ctx, t.id)!;
   ctx.rooms.broadcastEntity(ctx.advId, 'token', now);
-  const cells = heightOf(t);
+  const pit = ground > 0 ? undefined : closedPitAt(allScenes(ctx.db, ctx.advId), scene, now);
+  const cells = heightOf(t) - ground + (pit?.fall ?? 0);
   const meters = cells * metersPerCell(scene);
   const height = heightInUnits(cells, scene);
   const below = fallFrom(allScenes(ctx.db, ctx.advId), scene, now);
@@ -135,17 +145,55 @@ function fallDown(ctx: PassageCtx, scene: Scene, t: Token): void {
   if (fallDamage(meters)) crash(ctx, scene, now, { meters, height });
   // Bei 0 TP verschwindet Beschworenes.
   const landed = tokenOf(ctx, t.id);
-  if (landed) touchDown(ctx, scene, landed);
+  if (!landed || ground > 0) return;
+  // Der Grund der Grube ist schon mitgezählt.
+  if (pit)
+    landOnRegions(ctx, getOne(ctx.db, 'scenes', toScene, scene.id, ctx.advId) ?? scene, landed);
+  else touchDown(ctx, scene, landed);
 }
 
-/** Wer von `aloft` keinen Halt mehr hat, stürzt; `passage` liefert den frischen Stand dazu. */
+/** Hält die Figur sich oben, ohne auf etwas zu stehen (Flug, Reittier, Griff eines Fliegenden)? */
+const isBorne = (ctx: PassageCtx, t: Token): boolean => {
+  const combat = combatOf(ctx);
+  return !combat || onWings(ctx, t) || !!carrierFor(ctx, t) || isHeld(ctx, combat, t);
+};
+
+/**
+ * Stand die Figur bei `from` auf einer Erhöhung und jetzt nicht mehr, stürzt sie hinab. Ohne `from`
+ * ist die Erhöhung unter ihr verschwunden (Hebel). Liefert, ob sie gestürzt ist.
+ */
+export function stepOff(
+  ctx: PassageCtx,
+  scene: Scene,
+  id: string,
+  from?: { x: number; y: number },
+): boolean {
+  const t = tokenOf(ctx, id);
+  if (!t || t.sceneId !== scene.id || !isAirborne(t) || standsOnLedge(scene, t, t)) return false;
+  if (from && !standsOnLedge(scene, from, t)) return false;
+  if (isBorne(ctx, t)) return false;
+  const riders = ridersOn(ctx, t);
+  fallDown(ctx, scene, t);
+  // Aus dem Sattel gefallen: stürzt für sich, wenn ihn sonst nichts hält.
+  for (const r of riders) stepOff(ctx, scene, r.id);
+  return true;
+}
+
+/**
+ * Wer von `aloft` keinen Halt mehr hat, stürzt; `passage` liefert den frischen Stand dazu. `only`
+ * lässt aus, wer in dieser Aktion schon gefallen ist.
+ */
 export function dropFallers(
   ctx: DbCtx,
   aloft: readonly Token[],
   passage: (scene: Scene) => PassageCtx,
+  only?: ReadonlySet<string>,
 ): Fallen[] {
   const fallen = new Map<string, Fallen>();
+  /** Dicht über dem Boden zu Ende geflogen: ein weiterer Durchlauf wertet das nicht noch einmal aus. */
+  const grounded = new Set<string>();
   const drop = (before: Token): boolean => {
+    if (only && !only.has(before.id)) return false;
     const t = tokenOf(ctx, before.id);
     const combat = combatOf(ctx);
     if (!t || !combat || t.sceneId !== before.sceneId || fallen.has(t.id)) return false;
@@ -161,8 +209,10 @@ export function dropFallers(
       return true;
     }
     // Dicht über dem Boden zu Ende geflogen: Nur eine offene Öffnung darunter zählt.
-    if (before.conditions.includes('flying') && !t.conditions.includes('flying'))
-      fallThrough(passage(scene), scene, t.id);
+    if (before.conditions.includes('flying') && !t.conditions.includes('flying')) {
+      if (!grounded.has(t.id)) fallThrough(passage(scene), scene, t.id);
+      grounded.add(t.id);
+    }
     return false;
   };
   // Jeder Sturz kann den nächsten Halt kosten (Reiter, Gepackte): bis niemand mehr fällt.

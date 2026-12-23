@@ -13,12 +13,14 @@ import type {
   Handout,
   Me,
   Message,
+  PartyStash,
   Player,
   Scene,
   Snapshot,
   Token,
   AttackDuel,
   MbAttack,
+  AttackResult,
 } from '@vtt/shared';
 import {
   EMPTY_MOOD,
@@ -37,6 +39,8 @@ import {
   playerLoot,
   offersFor,
   playerShops,
+  publicGoods,
+  publicItem,
   playerQuests,
   type ItemOffer,
   liveProps,
@@ -402,7 +406,9 @@ export function visibleEntity<K extends EntityKind>(
       return null;
     case 'character': {
       const { folder: _folder, sort: _sort, ...sheet } = item as EntityMap['character'];
-      return sheet.ownerPlayerId ? (sheet as EntityMap[K]) : null;
+      return sheet.ownerPlayerId
+        ? ({ ...sheet, items: sheet.items.map(publicItem) } as EntityMap[K])
+        : null;
     }
     case 'asset':
       return null;
@@ -510,6 +516,20 @@ function visibleDuel(stored: AttackDuel, hideTarget: boolean): AttackDuel {
   };
 }
 
+/** Klassenmerkmale am Angriff: Möglichkeiten nur für den Angreifer, Abwehr des Ziels nie. */
+function visibleFeatures(
+  viewer: PlayerViewer,
+  { features, extras }: { [K in 'features' | 'extras']: AttackResult[K] | undefined },
+): Pick<AttackResult, 'features' | 'extras'> {
+  const mine = !!features?.owner && features.owner === viewer.playerId;
+  // Der Zug verriete, welche verdeckte Figur gerade handelt.
+  const { turn: _t, ...open } = features ?? { as: '', owner: null };
+  return {
+    ...(mine ? { features: open } : {}),
+    ...(extras ? { extras: extras.map(({ defense: _d, ...x }) => x) } : {}),
+  };
+}
+
 /** Angriff in Mörk Borg für Spieler: Bögen und Rüstung der SL-Figuren fehlen. */
 function visibleMb(stored: MbAttack): MbAttack {
   const { source: _s, owner: _o, attacker, defender, armor, shield, worn, ...mb } = stored;
@@ -576,7 +596,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     // Krit nur nach sichtbaren Zielen (Auto-Krit gegen ein verdecktes, gelähmtes Ziel bleibt geheim).
     const crit = hideTarget ? targets.some((x) => x.outcome === 'crit') : m.attack.crit;
     // Nah-/Fernkampf verrät den Abstand zu einem verdeckten Ziel.
-    const { advantage: _hidden, kind, duel, mb, ...attack } = m.attack;
+    const { advantage: _hidden, kind, duel, mb, features, extras, ...attack } = m.attack;
     return {
       ...m,
       // Fertigkeitswerte der SL bleiben geheim, das Ergebnis steht am Vergleich.
@@ -588,6 +608,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
         crit,
         ...(advantage ? { advantage } : {}),
         ...(kind && !hideTarget ? { kind } : {}),
+        ...visibleFeatures(viewer, { features, extras: damage ? extras : undefined }),
         ...(duel ? { duel: visibleDuel(duel, hideTarget) } : {}),
         // Schon DR und Ausgang verrieten das verdeckte Ziel.
         ...(mb && !hideTarget ? { mb: visibleMb(mb) } : {}),
@@ -850,8 +871,7 @@ export function buildSnapshot(
             viewer,
             ctx.refs,
           ),
-    // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.
-    party: data.adventure.party,
+    party: visibleParty(viewer, data.adventure.party),
     offers: visibleOffers(viewer, data.adventure.offers, data.characters),
     // Geschlossene Läden bereitet die SL vor: Spieler erfahren nichts davon.
     shops: viewer.role === 'gm' ? data.adventure.shops : playerShops(data.adventure.shops),
@@ -873,6 +893,10 @@ export function buildSnapshot(
   };
 }
 
+/** Gruppenkasse/-inventar gehört der ganzen Gruppe; nur Unerkanntes bleibt SL-Wissen. */
+export const visibleParty = (viewer: Pick<Viewer, 'role'>, party: PartyStash): PartyStash =>
+  viewer.role === 'gm' ? party : { ...party, items: party.items.map(publicGoods) };
+
 /** Angebote gehen nur Geber und Empfänger etwas an; die SL gibt direkt und braucht keine. */
 export function visibleOffers(
   viewer: Viewer,
@@ -883,7 +907,7 @@ export function visibleOffers(
   const owners = new Map(characters.map((c) => [c.id, c.ownerPlayerId]));
   // Fehlt einer der beiden (gelöscht, jetzt NSC), gilt das Angebot nicht mehr.
   const open = offers.filter((o) => owners.get(o.fromId) && owners.get(o.toId));
-  return offersFor(open, viewer.playerId, (id) => owners.get(id) ?? null);
+  return offersFor(open, viewer.playerId, (id) => owners.get(id) ?? null).map(publicGoods);
 }
 
 /** Beschwörung für Spieler: wer sie gewirkt hat, bleibt SL-Wissen. */

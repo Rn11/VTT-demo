@@ -27,7 +27,8 @@ export interface SituationSource {
     | 'help'
     | 'unseenTarget'
     | 'unseenAttacker'
-    | 'exhaustion';
+    | 'exhaustion'
+    | 'protection';
   effect: 'advantage' | 'disadvantage';
 }
 

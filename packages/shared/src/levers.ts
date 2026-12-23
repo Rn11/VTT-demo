@@ -1,33 +1,15 @@
-import { z } from 'zod';
 import { swingDoor, normalizeDoor } from './doors';
 import { heightOf } from './height';
+import type { LeverKind, LeverTarget } from './lever-target';
 import type { Region } from './regions';
 import type { Scene, Token } from './types';
 import { DOOR_REACH_CELLS, crossesWall, type Door, type Wall } from './walls';
 
 /**
  * Hebel und Schalter (Foundry Interactable Objects): Ein Objekt der Karte schaltet beim Bedienen
- * Türen, feste Lichter und Regionen derselben Szene um. Woran es hängt, weiß nur die SL.
+ * Türen, feste Lichter und Regionen derselben Szene um. Woran es hängt, weiß nur die SL. Eine
+ * Druckplatte (Region) tut dasselbe, sobald jemand darauf tritt.
  */
-export const LEVER_KINDS = ['door', 'light', 'region'] as const;
-export type LeverKind = (typeof LEVER_KINDS)[number];
-
-export interface LeverTarget {
-  kind: LeverKind;
-  id: string;
-}
-
-/** Höchstzahl Dinge an einem Hebel. */
-export const LEVER_MAX = 12;
-
-export const leverSchema = z
-  .array(
-    z.object({
-      kind: z.enum(LEVER_KINDS),
-      id: z.string().min(1).max(64),
-    }),
-  )
-  .max(LEVER_MAX);
 
 /** Was ein Hebel bewegen kann. */
 export type LeverStage = Pick<Scene, 'doors' | 'lights' | 'regions'>;
@@ -70,6 +52,10 @@ export function switchRegion(r: Region): Region {
   const { off, ...rest } = r;
   return off ? rest : { ...rest, off: true };
 }
+
+/** Woran die Druckplatte hängt, soweit es das noch gibt (nie an sich selbst). */
+export const plateTargets = (s: LeverStage, plate: Region): LeverTarget[] =>
+  liveTargets(s, plate.lever ?? []).filter((x) => x.kind !== 'region' || x.id !== plate.id);
 
 /** Hebel ziehen: neuer Stand der Szene. */
 export function pullLever(s: LeverStage, lever: readonly LeverTarget[]): LeverStage {

@@ -77,7 +77,7 @@ export function slotSpent(c: Combatant, slot: EconomySlot, perAction = 1): boole
   if (c.surprised) return true;
   if (slot === 'bonus') return !!c.bonus;
   if (slot === 'reaction') return !!c.reaction;
-  if (!c.action) return false;
+  if (!c.action || c.surge === 'ready') return false;
   return c.action !== 'attack' || (c.attacks ?? 1) >= perAction;
 }
 
@@ -116,6 +116,17 @@ export function spend(
     };
   if (cost === 'attack' && c.action === 'attack' && (c.attacks ?? 1) < perAction)
     return { combatant: { ...c, attacks: (c.attacks ?? 1) + 1 }, over: null };
+  // Tatendrang: noch eine volle Aktion in diesem Zug.
+  if (c.action && c.surge === 'ready' && !(buffs.slowed && c.bonus))
+    return {
+      combatant: {
+        ...c,
+        action: cost === 'attack' ? 'attack' : 'other',
+        attacks: cost === 'attack' ? 1 : 0,
+        surge: 'used',
+      },
+      over: null,
+    };
   // Hast: eine Zusatzaktion je Zug, wenn die Aktion schon verbraucht ist.
   if (c.action && buffs.extraAction && !c.hasteAction)
     return { combatant: { ...c, hasteAction: true }, over: null };
@@ -134,7 +145,10 @@ export function spend(
 /** Kontingent von Hand setzen (SL bzw. Besitzer): verbraucht oder wieder frei. */
 export function setSlot(c: Combatant, slot: EconomySlot, used: boolean): Combatant {
   if (slot !== 'action') return { ...c, [slot]: used };
-  return used ? { ...c, action: c.action ?? 'other', attacks: c.attacks ?? 0 } : resetAction(c);
+  if (!used) return resetAction(c);
+  // Mit Tatendrang nimmt der erste Klick die Zusatzaktion.
+  if (c.action && c.surge === 'ready') return { ...c, surge: 'used' };
+  return { ...c, action: c.action ?? 'other', attacks: c.attacks ?? 0 };
 }
 
 function resetAction(c: Combatant): Combatant {
@@ -157,6 +171,7 @@ export function freshTurn(c: Combatant): Combatant {
     shield: _s,
     defended: _w,
     hasteAction: _x,
+    surge: _u,
     ...rest
   } = c;
   return rest;

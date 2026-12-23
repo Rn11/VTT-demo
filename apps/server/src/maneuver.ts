@@ -211,12 +211,23 @@ function grappledToken(ctx: CombatCtx, combat: Combat, c: Combatant): string | u
   return ids.find((id) => grapplerOf(combat, id));
 }
 
-/** Manöver ausführen; liefert den neuen Kampfstand (Aufrufer speichert). */
+/** Weggestoßene Figur und wo sie vorher stand. */
+export interface Push {
+  sceneId: string;
+  tokenId: string;
+  from: { x: number; y: number };
+}
+
+/**
+ * Manöver ausführen; liefert den neuen Kampfstand (Aufrufer speichert). `onPush` meldet eine
+ * versetzte Figur: Fallen, Gruben und Kanten wertet der Aufrufer nach dem Speichern aus.
+ */
 export function maneuver(
   base: CombatCtx,
   combat: Combat,
   cur: Combatant,
   msg: ManeuverMessage,
+  onPush: (push: Push) => void,
 ): Combat {
   // Alle Zeilen dieses Manövers gehören auf die Szene des Handelnden.
   const near = msg.maneuver === 'escape' ? grappledToken(base, combat, cur) : msg.targetId;
@@ -280,6 +291,7 @@ export function maneuver(
     return spent;
   }
   moveToken(ctx, target, to);
+  onPush({ sceneId: scene.id, tokenId: target.id, from: { x: target.x, y: target.y } });
   log(ctx, 'pushOk', params, secret, who);
   // Wer nicht mehr daneben steht, ist frei.
   const holder = grapplerOf(spent, target.id);

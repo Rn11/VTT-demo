@@ -38,13 +38,14 @@ import { tickDying } from './sdDying';
 import { mbFightStart } from './mbGifts';
 import { mbTurnEnd } from './mbBroken';
 import { endBouts, tickBouts } from './madness';
+import { elapseRage, rageTurnEnd, rageTurnStart } from './classFeatures';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
 import type { Conn, Rooms } from './rooms';
 import { ActionError, type NewMessage } from './actions';
 import { expireInitiative, lapseOffers, offerReroll } from './reroll';
-import { combatantSheet, setEconomy, spendFor } from './economy';
+import { combatantSheet, setEconomy, spendFor, unsneaked } from './economy';
 import { standardAction } from './standard';
-import { maneuver, releaseAll } from './maneuver';
+import { maneuver, releaseAll, type Push } from './maneuver';
 import { sweepClouds } from './wind';
 import { ageAreas, driftAreas, endCombatAreas } from './areas';
 import { endConcentration, endConcentrationFor, endReadied, focusTurn } from './concentration';
@@ -64,6 +65,8 @@ export interface CombatCtx {
   post: (m: NewMessage, asGm?: boolean) => Message | undefined;
   /** Zugende: Zauberflächen auslösen; liefert den Kampfstand danach. */
   endTurnAreas: (combat: Combat) => Combat;
+  /** Figur weggestoßen: Fallen, Gruben und Kanten am neuen Platz (liest den gespeicherten Kampf). */
+  pushed: (push: Push) => void;
   /** Fällige Verstärkung setzen; liefert den Kampfstand danach. */
   reinforce: (combat: Combat, round: number) => Combat;
 }
@@ -141,7 +144,7 @@ function passTurn(
   );
   const expired: Expired[] = [];
   const acting: Combatant[] = [];
-  const combatants = combat.combatants.map((c) => {
+  const combatants = combat.combatants.map(unsneaked).map((c) => {
     const ended = leaving.has(c.id) ? endTurn(c) : c;
     // Verschobene Züge gelten nur in ihrer Runde.
     const left = c.delayed && (wraps || leaving.has(c.id)) ? undelayed(ended) : ended;
@@ -525,6 +528,7 @@ function beginTurn(ctx: CombatCtx, before: Combat, advanced: Advanced, round: nu
   save(ctx, next);
   announceExpired(ctx, next, expired);
   startActing(ctx, acting);
+  for (const c of acting) rageTurnStart(conditionCtx(ctx), c.characterId ?? c.tokenId);
   if (next.round > round) tickIdleAreas(ctx, next);
   // Eigener Zug beginnt: nicht ausgelöster, bereitgehaltener Zauber verfällt.
   const started = new Set(acting.map((c) => c.id));
@@ -565,6 +569,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
       endCombatSummons(conditionCtx(ctx));
       endBouts(conditionCtx(ctx));
+      elapseRage(conditionCtx(ctx));
       for (const castId of endCombatAreas(conditionCtx(ctx)))
         endConcentrationFor(conditionCtx(ctx), castId, 'expired');
       // Abgelaufene Runden zählen als Spielzeit (6 s je Runde).
@@ -635,6 +640,8 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       rollDying(conditionCtx(ctx), combat, rng);
       tickDying(conditionCtx(ctx), combat, rng);
       mbTurnEnd(conditionCtx(ctx), combat, rng);
+      for (const c of turnMembers(combat))
+        rageTurnEnd(conditionCtx(ctx), c.characterId ?? c.tokenId);
       tickBouts(conditionCtx(ctx), combat);
       const afterSaves = ctx.endTurnAreas(endTurnSaves(conditionCtx(ctx), combat, rng));
       // Beginnt gleich eine Runde, trifft vorher fällige Verstärkung ein; sie handelt erst in ihr.
@@ -714,7 +721,12 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
           what: 'combatant',
         });
       if (v.role === 'player' && (cur.hidden || !ownedBy(ctx, cur, v.playerId))) deny();
-      save(ctx, maneuver(ctx, combat, cur, msg));
+      const pushes: Push[] = [];
+      save(
+        ctx,
+        maneuver(ctx, combat, cur, msg, (p) => pushes.push(p)),
+      );
+      pushes.forEach(ctx.pushed);
       return;
     }
     case 'combat.economy': {

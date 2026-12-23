@@ -5,6 +5,7 @@ import type { QuickRoll } from './types';
 import type { AttackKind } from './range';
 import type { AttackDuel } from './percentDuel';
 import type { MbAttack } from './mb-attack';
+import type { AttackExtra, AttackFeatures } from './class-features';
 import { parseDamageTypes, type DamageType, type Defense } from './damage';
 
 /** Ergebnis eines Angriffswurfs gegen ein Ziel. `unknown` = Ziel ohne Rüstungsklasse. */
@@ -48,6 +49,10 @@ export interface AttackResult {
   duel?: AttackDuel;
   /** Angriff in Mörk Borg, siehe mb-attack.ts. */
   mb?: MbAttack;
+  /** Hinterhältiger Angriff, Niederstrecken: was noch möglich ist (nur Angreifer und SL) … */
+  features?: AttackFeatures;
+  /** … und was eingesetzt wurde. */
+  extras?: AttackExtra[];
 }
 
 /** Trifft der Wurf? Natürliche 20 trifft immer kritisch, natürliche 1 nie. */
@@ -92,6 +97,17 @@ export function critExpression(input: string): string {
       if (t.type === 'number') return formatTerm(t, i === 0);
       const keep = t.keep && { ...t.keep, count: t.keep.count * 2 };
       return formatTerm({ ...t, count: t.count * 2, keep }, i === 0);
+    })
+    .join('');
+}
+
+/** Kritischen Schaden zurückrechnen: alle Würfel halb (`2d8+3` → `1d8+3`). */
+export function uncritExpression(input: string): string {
+  return parseDice(input)
+    .map((t, i) => {
+      if (t.type === 'number' || t.count % 2) return formatTerm(t, i === 0);
+      const keep = t.keep && { ...t.keep, count: Math.max(1, t.keep.count / 2) };
+      return formatTerm({ ...t, count: t.count / 2, keep }, i === 0);
     })
     .join('');
 }

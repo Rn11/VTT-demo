@@ -113,7 +113,9 @@ function copySceneRow(db: Db, advId: string, copy: RowCopy): string {
     light: new Map(lights.map((l, i) => [l.id, newLights[i]!.id])),
     region: regionIds,
   };
-  const props = remapLevers(json<SceneProp[]>(row.props, []), (kind, id) => ids[kind].get(id));
+  const idOf = (kind: LeverKind, id: string) => ids[kind].get(id);
+  const props = remapLevers(json<SceneProp[]>(row.props, []), idOf);
+  const regions = remapLevers(json<Region[]>(row.regions, []), idOf);
   return insertCopy(db, 'scenes', {
     ...row,
     name,
@@ -121,9 +123,7 @@ function copySceneRow(db: Db, advId: string, copy: RowCopy): string {
     building,
     floor: building ? row.floor! : 0,
     doors: JSON.stringify(newDoors),
-    regions: JSON.stringify(
-      copyRegions(json<Region[]>(row.regions, []), regionIds, outsideRegions(db, advId, row)),
-    ),
+    regions: JSON.stringify(copyRegions(regions, regionIds, outsideRegions(db, advId, row))),
     pins: JSON.stringify(withNewIds(json<Pin[]>(row.pins, []))),
     loot: JSON.stringify(withNewIds(json<LootPile[]>(row.loot, []))),
     props: JSON.stringify(withNewIds(props)),

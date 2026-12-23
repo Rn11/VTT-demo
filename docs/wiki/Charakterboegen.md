@@ -374,6 +374,16 @@ Gegenstände aus dem [Kompendium](Kompendium.md) bringen ihre Magie mit; eigene 
 - **Ladungen:** stehen neben der Anzahl (übrig / höchstens). **−** setzt den Gegenstand ein und zieht die Kosten ab (Stab des Feuers: 3 je Feuerball), **↺** füllt auf, 🌅 heißt: lädt bei Morgendämmerung der [Spielzeit](Spielleitung.md) von selbst. Würfeln und **Wirken** verbrauchen Ladungen ebenso.
 - **Rettungswurf mit eigenem SG** (Zauberstab der Feuerbälle: SG 15): Zeile mit **Wirken** wie bei Zaubern. Leeres SG-Feld = Zauber-SG des Trägers.
 
+### Unerkannte Gegenstände
+
+Die Spielleitung gibt Magisches mit Decknamen aus. Spieler sehen dann nur diesen und die Beschreibung dazu, markiert mit **❔ unerkannt**; Name, Text, Ladungen und Boni kennt nur der Server.
+
+- **Verdecken (SL):** **❔ Verdecken** unter dem Gegenstand, im Bogen, in Beute, Belohnung, Gruppeninventar und Laden. Der Deckname ist vorgeschlagen („Langschwert +1“ → „Langschwert“). Danach steht dort „Eigentlich: …“ mit **Erkannt** und **Deckname ändern**.
+- **Solange unerkannt:** Waffen und Rüstungen taugen wie gewöhnliche, der Bonus zählt noch nicht. Einstimmen, Ladungen und Zauber gehen nicht. Spieler dürfen notieren, anlegen, weitergeben und ablegen, aber nicht umbenennen. Unerkanntes stapelt nicht.
+- **Erkennen (D&D 5e):** Wer „Identifizieren“ im Bogen hat, bekommt am Gegenstand **Identifizieren** (kostet einen Zauberplatz) und **Als Ritual** (11 Minuten, kein Platz). Nach einer kurzen Rast bestimmt **Rast nutzen** einen Gegenstand, auch ohne Zauber. Das geht auch für Gegenstände anderer Spielercharaktere und der Gruppe.
+- **In allen Systemen:** Die SL klickt auf **Erkannt**. Das Protokoll nennt Decknamen und Gegenstand, bei NSC nur verdeckt, im Laden gar nicht.
+- Händler kaufen Unerkanntes nur, wenn sie genau dieses Stück führen. Sichert ein Spieler seinen Charakter als Datei, geht nur der Deckname mit.
+
 ## Zusatzfelder
 
 Unter „Eigene Felder“ am Ende jedes Bogens:

@@ -7,6 +7,7 @@ import {
   restSheet,
   spendHitDie,
   spendUse,
+  studyAfterRest,
   UseError,
   type Character,
   type ItemUse,
@@ -16,6 +17,7 @@ import {
 import type { Db } from './db';
 import { getOne, toCharacter, toToken } from './repo';
 import type { Viewer } from './visibility';
+import { loadParty } from './party';
 import { updateSavedItems } from './forms';
 import { ActionError, SHEET_MAX_CHARS } from './actions';
 
@@ -90,7 +92,12 @@ function ownSheet(ctx: UsesCtx, id: string): Character {
 /** Rast eines Bogens (SL alle, Spieler eigene); gibt den Bogen vor der Rast zurück. */
 export function restCharacter(ctx: UsesCtx, id: string, kind: RestKind): Character {
   const c = ownSheet(ctx, id);
-  const { items, values } = restSheet(c, kind);
+  const { items, values: rested } = restSheet(c, kind);
+  // Unerkanntes im eigenen Bogen oder bei der Gruppe lässt sich bei der kurzen Rast untersuchen.
+  const unknown = () =>
+    c.items.some((it) => it.secret) ||
+    loadParty(ctx.db, ctx.advId).items.some((it) => it.stats?.secret);
+  const values = studyAfterRest(c, rested, kind === 'short' && unknown());
   save(ctx, c, items, values);
   updateSavedItems(ctx.db, c.id, (list) => restSheet({ ...c, items: list }, kind).items);
   return c;
