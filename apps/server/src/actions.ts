@@ -135,7 +135,7 @@ import { handlePrefab, type PrefabMessage } from './prefabs';
 import { dropFallenSummons, handleSummon, removeSummon } from './summons';
 import { dressToken, handleForm, revertForm, undressToken, type FormCtx } from './forms';
 import { handleReward, type RewardMessage } from './rewards';
-import { renameFolder } from './folders';
+import { placeEntry, renameFolder } from './folders';
 import { handleJournal, type JournalMessage } from './journal';
 import {
   linkedTokens,
@@ -1919,6 +1919,9 @@ function runAction(
     }
     case 'folder.rename':
       renameFolder({ db, rooms, advId }, msg);
+      return;
+    case 'folder.place':
+      placeEntry({ db, rooms, advId }, msg);
       return;
 
     case 'character.create': {

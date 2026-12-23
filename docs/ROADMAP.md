@@ -598,8 +598,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Punkten, Strichen, Zacken. Offen: Besitzerfarben der Spieler ohne Muster, Lineal- und Flächenbeschriftung wächst nicht mit.
 158. **[+] Eigenes Fenster:** Bogen, Protokoll oder Handout in ein zweites Browserfenster ziehen, z. B. auf den zweiten Bildschirm.
      (Foundry v14 Pop-out) `OB`
-159. **[+] Ordner für Szenen und Bögen:** wie bei Handouts (#110), dazu Sortieren per Ziehen; ganzes Gebäude mit allen Stockwerken
+159. ✓ **[+] Ordner für Szenen und Bögen:** wie bei Handouts (#110), dazu Sortieren per Ziehen; ganzes Gebäude mit allen Stockwerken
      kopieren. (offen aus #107, #110) `SZ` `BO`
+     Umgesetzt: Feld „Ordner“ an Szene und Bogen, Griff ⠿ zum Ziehen (auch am Handy) oder Pfeiltasten; „Ganzes Gebäude kopieren“
+     mit Treppen zwischen den Kopien. Offen: Handouts und Notizen von Hand sortieren, Unterordner, mehrere Einträge auf einmal.
 160. ✓ **[+] Zeigestock und volles Kartenmenü:** Taste oder Finger halten zeigt den eigenen Zeiger live in Spielerfarbe; Kontextmenü
      bekommt Bearbeiten, Verstecken, Löschen. (Roll20 Pointer Tool, offen aus #113) `KA`
      Umgesetzt: Z halten, Werkzeug „Zeigestock“ oder am Handy lange drücken und weiterziehen; Recht wie Signal. Menüeinträge

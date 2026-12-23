@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
+  compareSheets,
   DAMAGE_TYPE_TEMPLATE,
   germanExpression,
   hasD20,
@@ -31,6 +32,9 @@ import { checkMacro } from '../lib/macros';
 import { useReveal } from '../lib/reveal';
 import { sheetText, t } from '../i18n';
 import { Modal, Section, confirmDelete } from './ui';
+import { FolderField, FolderList } from './Folders';
+import { SortHandle } from './SortHandle';
+import { sortRow } from '../lib/sortDrag';
 import { Icon } from './Icon';
 import { PortraitThumb, SheetPortrait } from './SheetPortrait';
 import { CharacterLoad, SheetTransfer } from './SheetTransfer';
@@ -287,6 +291,16 @@ function Sheet({ c }: { c: Character }) {
               ))}
             </select>
           </label>
+        )}
+        {isGm && (
+          <FolderField
+            kind="character"
+            value={c.folder ?? ''}
+            onChange={(folder) =>
+              send({ type: 'folder.place', kind: 'character', id: c.id, folder })
+            }
+            commitOnBlur
+          />
         )}
         <span className="muted">{sheetText(template.name)}</span>
         {editable && activeSceneId && !placed && (
@@ -579,7 +593,7 @@ export function CharactersPanel() {
 
   const mine = (c: Character) => c.ownerPlayerId !== null && c.ownerPlayerId === me?.playerId;
   const sorted = [...characters].sort(
-    (a, b) => Number(mine(b)) - Number(mine(a)) || a.name.localeCompare(b.name),
+    (a, b) => Number(mine(b)) - Number(mine(a)) || compareSheets(a, b),
   );
 
   return (
@@ -623,14 +637,16 @@ export function CharactersPanel() {
         }
       >
         {characters.length === 0 && <p className="empty">{t('noCharacters')}</p>}
-        <ul className="cards">
-          {sorted.map((c) => (
+        <FolderList kind="character" items={sorted}>
+          {(c) => (
             <li
               key={c.id}
               className="card clickable"
               onClick={() => setOpenId(c.id)}
               data-testid="character"
+              {...sortRow('character', c)}
             >
+              {isGm && characters.length > 1 && <SortHandle kind="character" item={c} />}
               <PortraitThumb c={c} />
               <div className="grow">
                 <strong>{c.name}</strong>
@@ -652,8 +668,8 @@ export function CharactersPanel() {
                 </button>
               )}
             </li>
-          ))}
-        </ul>
+          )}
+        </FolderList>
       </Section>
       {creating === 'simple' && (
         <Modal title={t('newCharacter')} onClose={() => setCreating(false)}>

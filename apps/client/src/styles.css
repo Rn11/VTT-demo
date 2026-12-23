@@ -2202,11 +2202,26 @@ select.slot-pick {
 }
 .scene-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 3px 4px;
   border-radius: 4px;
   border: 1px solid transparent;
+}
+/* Bleiben zusammen; reicht der Platz neben dem Namen nicht, stehen sie darunter. */
+.scene-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+/* Lange Namen umbrechen statt unter den Knöpfen zu verschwinden. */
+.scene-list li > .link {
+  flex: 1 1 88px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .scene-list li.selected {
   background: rgba(201, 162, 74, 0.08);
@@ -5261,6 +5276,31 @@ button {
 }
 .folder[open] > summary::after {
   content: '▾';
+}
+.folder-out {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+}
+.sort-handle {
+  /* Finger zieht den Griff, statt die Liste zu rollen. */
+  touch-action: none;
+  cursor: grab;
+  color: var(--muted);
+}
+.sorting {
+  opacity: 0.5;
+}
+.drop-before {
+  box-shadow: 0 -2px 0 0 var(--gold);
+}
+.drop-after {
+  box-shadow: 0 2px 0 0 var(--gold);
+}
+.drop-into {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
 }
 .folder-tools {
   margin-bottom: 6px;

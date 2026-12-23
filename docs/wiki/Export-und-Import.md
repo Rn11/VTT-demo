@@ -35,13 +35,13 @@ Ein Abenteuer lässt sich als ZIP sichern und in einen anderen Spieltisch laden.
 
 - `adventure.json` (Format `vtt-adventure`, Version 1):
   - Name und aktive Szene
-  - Szenen: Karte, Größe, Raster, Maßstab und Einheit, Nebel, Reihenfolge
+  - Szenen: Karte, Größe, Raster, Maßstab und Einheit, Nebel, Reihenfolge, Ordner
   - Spielfiguren (inkl. verdeckter)
   - Bausteine
   - Handouts (Titel, Text, Bild, Sichtbarkeit, Ordner)
   - Zufallstabellen
   - Notizen
-  - Charaktere (Werte, eigene Felder, Schnellwürfe)
+  - Charaktere (Werte, eigene Felder, Schnellwürfe, Ordner, Reihenfolge)
   - Makroleiste der Spielleitung
   - Laufende Zauberflächen und Auren mit Restdauer, samt der Konzentration, an der sie hängen
 - `files/`: Bilder und Audiodateien des Abenteuers.

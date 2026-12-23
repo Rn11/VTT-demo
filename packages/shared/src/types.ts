@@ -109,6 +109,8 @@ export interface Scene {
   gridDistance: number;
   gridUnit: string;
   sort: number;
+  /** Ordner in der Szenenliste (fehlt = keiner); Spieler sehen ihn nicht. */
+  folder?: string;
   fog: Fog;
   /** Dunkelheit 0 (hell) bis 1 (stockfinster); Lichtquellen der Figuren hellen auf. */
   darkness: number;
@@ -407,6 +409,10 @@ export interface Character {
   form?: CharacterForm;
   /** Eigenes Porträt (Bild-ID); fehlt = keins. */
   portrait?: string;
+  /** Ordner in der Bogenliste (fehlt = keiner); Spieler sehen ihn nicht. */
+  folder?: string;
+  /** Platz im Ordner, von Hand sortiert (fehlt = nach Namen); Spieler sehen ihn nicht. */
+  sort?: number;
 }
 
 /** Eigenes Porträt: Kantenlänge nach dem Umwandeln, Grenzen der hochgeladenen Datei. */

@@ -104,7 +104,8 @@ Das Kopiersymbol in der Szenenliste legt eine zweite Fassung der Szene an, z. B.
 
 - **NSC und Begegnungen mitkopieren:** NSC bekommen einen eigenen Bogen, Schaden in der Kopie trifft also nicht das Original.
 - Nicht kopiert werden Figuren und Zeichnungen der Spieler, Begleiter, Beschworenes, laufende Zauber und der erkundete Nebel.
-- War die Szene ein Stockwerk, steht die Kopie für sich; Treppen auf andere Stockwerke verlieren ihr Ziel. Übergänge in andere Szenen bleiben.
+- **Ganzes Gebäude kopieren** (nur bei Stockwerken): kopiert alle Stockwerke als neues Gebäude, die Treppen führen in die Kopie. Der Name gilt für das Gebäude, „Turm – 1. OG“ wird passend mitbenannt.
+- Ohne diesen Haken steht die Kopie eines Stockwerks für sich; Treppen auf andere Stockwerke verlieren ihr Ziel. Übergänge in andere Szenen bleiben.
 - Die aktive Szene bleibt, Spieler bemerken nichts.
 
 ### Aktive Szene und Vorbereiten
@@ -639,9 +640,13 @@ anpassen.
 
 ### Ordner
 
-Handouts (unter **Bearbeiten**) und Notizen haben ein Feld **Ordner**: vorhandenen wählen oder neuen Namen eintippen,
+Handouts (unter **Bearbeiten**), Notizen, Szenen (im Abschnitt „Karte: …“) und Bögen haben ein Feld **Ordner**: vorhandenen wählen oder neuen Namen eintippen,
 leer = kein Ordner. Ordner lassen sich auf- und zuklappen (merkt sich das Gerät), umbenennen und auflösen; die Einträge
 bleiben dabei erhalten. Ein schon vorhandener Name legt beide Ordner zusammen. Spieler sehen Ordnernamen nie.
+
+**Szenen und Bögen sortieren:** Am Griff **⠿** ziehen, mit Maus oder Finger, auch in einen anderen Ordner oder auf dessen
+Kopfzeile. Mit der Tastatur: Griff ansteuern, **↑**/**↓**. Bögen stehen nach Namen, bis du sie in ihrem Ordner sortierst; neue
+kommen dann ans Ende. Die Reihenfolge der Szenen gilt auch in Auswahllisten.
 
 ## Suche
 

@@ -232,7 +232,13 @@ export function visibleEntity<K extends EntityKind>(
     case 'scene': {
       // Dass es weitere Stockwerke gibt (Keller!), bleibt SL-Wissen.
       // Ebenso, ob das Licht der (womöglich verdeckten) Spielzeit folgt.
-      const { level: _level, daylight: _daylight, ...sc } = item as EntityMap['scene'];
+      // Der Ordner ebenso (Name kann die Handlung verraten).
+      const {
+        level: _level,
+        daylight: _daylight,
+        folder: _folder,
+        ...sc
+      } = item as EntityMap['scene'];
       if (sc.id !== ctx.sceneOf(viewer.playerId)) return null;
       // Wände/Türen verraten den Grundriss: nur, was der Spieler sieht oder ertastet.
       // Magische Dunkelheit sieht jeder; an wessen Konzentration sie hängt, nur die SL.
@@ -327,8 +333,10 @@ export function visibleEntity<K extends EntityKind>(
     }
     case 'note':
       return null;
-    case 'character':
-      return (item as EntityMap['character']).ownerPlayerId ? item : null;
+    case 'character': {
+      const { folder: _folder, sort: _sort, ...sheet } = item as EntityMap['character'];
+      return sheet.ownerPlayerId ? (sheet as EntityMap[K]) : null;
+    }
     case 'asset':
       return null;
     case 'rollTable':

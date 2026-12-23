@@ -1,15 +1,35 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { FOLDER_MAX, groupByFolder, type FolderGroup, type FolderKind } from '@vtt/shared';
+import {
+  FOLDER_MAX,
+  groupByFolder,
+  SORTED_KINDS,
+  type FolderGroup,
+  type FolderKind,
+  type SortedKind,
+} from '@vtt/shared';
 import { closedFolders, setFolderClosed } from '../lib/folders';
 import { send } from '../lib/socket';
+import { folderDrop } from '../lib/sortDrag';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 
+const STORE_KEYS = {
+  handout: 'handouts',
+  note: 'notes',
+  scene: 'scenes',
+  character: 'characters',
+} as const satisfies Record<FolderKind, string>;
+
+const sortedKind = (kind: FolderKind): SortedKind | null =>
+  SORTED_KINDS.find((k) => k === kind) ?? null;
+
 /** Vorhandene Ordnernamen als Vorschläge. */
 function useFolderNames(kind: FolderKind): string[] {
-  const items = useGame((s) => (kind === 'handout' ? s.handouts : s.notes));
-  return groupByFolder(Object.values(items)).flatMap((g) => (g.name ? [g.name] : []));
+  const items = useGame((s) => s[STORE_KEYS[kind]]);
+  return groupByFolder<{ folder?: string }>(Object.values(items)).flatMap((g) =>
+    g.name ? [g.name] : [],
+  );
 }
 
 /** Ordner wählen oder neu benennen (leer = kein Ordner). */
@@ -102,16 +122,20 @@ interface FolderListProps<T> {
   kind: FolderKind;
   items: T[];
   children: (item: T) => ReactNode;
+  listClass?: string;
 }
 
 /** Kartenliste nach Ordnern; auf- und zugeklappt merkt sich das Gerät. */
-export function FolderList<T extends { folder: string }>({
+export function FolderList<T extends { folder?: string }>({
   kind,
   items,
   children,
+  listClass = 'cards',
 }: FolderListProps<T>) {
   const advId = useGame((s) => s.adventure?.id ?? '');
   const [closed] = useState(() => closedFolders(advId, kind));
+  const sorted = sortedKind(kind);
+  const groups = groupByFolder(items);
   const folder = (g: FolderGroup<T>) => (
     <details
       key={`f:${g.name}`}
@@ -121,24 +145,29 @@ export function FolderList<T extends { folder: string }>({
       open={!closed.includes(g.name)}
       onToggle={(e) => setFolderClosed(advId, kind, g.name, !e.currentTarget.open)}
     >
-      <summary>
+      <summary {...(sorted && folderDrop(sorted, g.name))}>
         <Icon name="folder" /> <span className="grow">{g.name}</span>
         <span className="muted small">{g.items.length}</span>
       </summary>
       <FolderTools kind={kind} name={g.name} />
-      <ul className="cards">{g.items.map(children)}</ul>
+      <ul className={listClass}>{g.items.map(children)}</ul>
     </details>
   );
   return (
     <div className="folders">
-      {groupByFolder(items).map((g) =>
+      {groups.map((g) =>
         g.name ? (
           folder(g)
         ) : (
-          <ul key="none" className="cards">
+          <ul key="none" className={listClass}>
             {g.items.map(children)}
           </ul>
         ),
+      )}
+      {sorted && groups.length > 0 && groups.every((g) => g.name) && (
+        <p className="folder-out muted small" {...folderDrop(sorted, '')}>
+          {t('folderOut')}
+        </p>
       )}
     </div>
   );

@@ -244,6 +244,7 @@ const exportSchema = z.object({
         lights: z.array(lightSchema).max(SCENE_LIGHTS_MAX).optional(),
         level: z.object({ building: idS, floor: z.number().int().min(-1000).max(1000) }).optional(),
         sort: z.number().int(),
+        folder: folderName.default(''),
         layout: mapLayoutSchema.nullable().optional(),
         fog: z
           .object({
@@ -383,7 +384,15 @@ const exportSchema = z.object({
       }),
     )
     .max(5000),
-  characters: z.array(exportCharacter.extend({ id: idS })).max(5000),
+  characters: z
+    .array(
+      exportCharacter.extend({
+        id: idS,
+        folder: folderName.default(''),
+        sort: z.number().int().optional(),
+      }),
+    )
+    .max(5000),
   /** Makroleiste der SL (ältere Exporte ohne). */
   macros: macrosExport,
   /** Konzentration auf laufende Flächen (ältere Exporte ohne). */
@@ -500,7 +509,11 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
       soundboard: data.adventure.soundboard,
     },
     assets: [],
-    scenes: data.scenes.map((sc) => ({ ...sc, layout: sceneLayout(db, adventureId, sc.id) })),
+    scenes: data.scenes.map((sc) => ({
+      ...sc,
+      folder: sc.folder ?? '',
+      layout: sceneLayout(db, adventureId, sc.id),
+    })),
     tokens: data.tokens.map(({ ownerPlayerId: _o, ...t }) => t),
     handouts: data.handouts.map((h) => ({
       id: h.id,
@@ -537,7 +550,10 @@ export function adventureJson(db: Db, adventureId: string): ExportData | null {
         playersCanDraw: deck.playersCanDraw,
       })),
     drawings: data.drawings.map(({ authorId: _a, ...d }) => d),
-    characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => c),
+    characters: data.characters.map(({ ownerPlayerId: _o, ...c }) => ({
+      ...c,
+      folder: c.folder ?? '',
+    })),
     macros: exportMacros(db, adventureId),
     concentration: exportConcentration(db, adventureId, data),
   };
@@ -752,7 +768,7 @@ export function insertAdventure(
     const handoutOf = (old: string | null) => (old && handoutIds.has(old) ? remap(old) : null);
     for (const s of parsed.scenes) {
       db.prepare(
-        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO scenes (id, adventure_id, name, map_asset_id, map_width, map_height, grid_size, grid_offset_x, grid_offset_y, grid_visible, grid_type, grid_distance, grid_unit, sort, fog, darkness, daylight, weather, particles, walls, doors, dark_zones, regions, pins, loot, props, lights, mood, layout, building, floor, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(s.id),
         advId,
@@ -808,6 +824,7 @@ export function insertAdventure(
         s.layout ? JSON.stringify(s.layout) : null,
         s.level ? buildingId(s.level.building) : null,
         s.level?.floor ?? 0,
+        s.folder,
       );
     }
     for (const t of parsed.tokens) {
@@ -935,7 +952,7 @@ export function insertAdventure(
     }
     for (const c of parsed.characters) {
       db.prepare(
-        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO characters (id, adventure_id, name, template_id, data, custom, quick_rolls, items, conditions, portrait, folder, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       ).run(
         fresh(c.id),
         advId,
@@ -947,6 +964,8 @@ export function insertAdventure(
         JSON.stringify(c.items),
         JSON.stringify(c.conditions),
         remap(c.portrait ?? null),
+        c.folder,
+        c.sort ?? null,
       );
     }
     // Verknüpfungen erst jetzt: Charaktere haben neue IDs.

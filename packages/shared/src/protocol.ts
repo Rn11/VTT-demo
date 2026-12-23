@@ -71,7 +71,7 @@ import { offerMessages } from './offers';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
 import { heightMessages } from './height';
-import { floorMessages } from './floors';
+import { FLOOR_MAX, FLOOR_MIN, floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
 import { sessionPollMessages } from './sessionPoll';
 import { macroMessages } from './macros';
@@ -140,8 +140,20 @@ export const clientMessage = z.discriminatedUnion('type', [
     particles: z.enum(SCENE_PARTICLES).optional(),
     mood: sceneMoodSchema.optional(),
   }),
-  /** Szene kopieren; `npcs`: auch NSC mit eigenem Bogen und Begegnungen (SL). */
-  z.object({ type: z.literal('scene.copy'), id, name: shortText.min(1), npcs: z.boolean() }),
+  /**
+   * Szene kopieren (SL); `npcs`: auch NSC mit eigenem Bogen und Begegnungen. `floors`: weitere
+   * Stockwerke desselben Gebäudes, die mit ihren Treppen als neues Gebäude mitkommen.
+   */
+  z.object({
+    type: z.literal('scene.copy'),
+    id,
+    name: shortText.min(1),
+    npcs: z.boolean(),
+    floors: z
+      .array(z.object({ id, name: shortText.min(1) }))
+      .max(FLOOR_MAX - FLOOR_MIN)
+      .optional(),
+  }),
   z.object({ type: z.literal('scene.delete'), id }),
   /** Erkundeten Nebel aller Spieler auf der Szene vergessen (SL). */
   z.object({ type: z.literal('explored.reset'), sceneId: id }),

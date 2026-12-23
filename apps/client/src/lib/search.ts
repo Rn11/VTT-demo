@@ -117,7 +117,7 @@ function ownDocs(s: SearchState): Doc[] {
       title: sc.name,
       label: 'tabScene',
       icon: 'map',
-      extra: '',
+      extra: sc.folder ?? '',
       body: '',
     })),
     ...Object.values(s.characters).map((c): Doc => ({
@@ -129,6 +129,7 @@ function ownDocs(s: SearchState): Doc[] {
       extra: [
         sheetText(getTemplate(c.templateId).name),
         c.ownerPlayerId ? (s.players[c.ownerPlayerId]?.name ?? '') : '',
+        c.folder ?? '',
       ]
         .filter(Boolean)
         .join(' · '),
