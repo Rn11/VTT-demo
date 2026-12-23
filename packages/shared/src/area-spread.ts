@@ -14,7 +14,7 @@ const JOINT = 0.06;
 const CORNER_GAP = 0.1;
 /** Kürzere Reste (Anteil eines Felds) lohnen keine weitere Ecke. */
 const MIN_REST = 0.1;
-const MAX_CORNERS = 48;
+const MAX_CORNERS = 32;
 
 const dist = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
