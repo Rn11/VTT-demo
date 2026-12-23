@@ -82,6 +82,8 @@ const DRAW = { chest, sack, body };
 
 /** Beute auf der Karte: verborgene (nur SL) und leere blasser, verschlossene mit Schloss. */
 export class LootLayer extends MarkerLayer<LootPile> {
+  protected override readonly iconY = -0.3;
+
   protected look(p: LootPile): string {
     return `${p.icon}:${p.state}:${lootIsEmpty(p)}:${p.title}`;
   }

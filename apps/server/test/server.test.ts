@@ -1988,7 +1988,7 @@ describe('Figur zum Bogen', () => {
       (m) => m.type === 'upsert' && m.kind === 'scene',
     );
 
-    // Spieler setzt eigene Figur: Name, Besitzer, LP aus dem Bogen; Verknüpfung für ihn verborgen.
+    // Spieler setzt eigene Figur: Name, Besitzer, LP und Verknüpfung aus dem eigenen Bogen.
     const mine = tokOf(
       await a.act(
         { type: 'character.place', id: c.id, x: 80, y: 80 },
@@ -2001,7 +2001,7 @@ describe('Figur zum Bogen', () => {
       hpMax: 10,
       x: 80,
       y: 80,
-      characterId: null,
+      characterId: c.id,
     });
 
     // Mit Wänden: nur in gerader Linie von eigener Figur aus, nicht dahinter.
@@ -2037,7 +2037,7 @@ describe('Figur zum Bogen', () => {
 });
 
 describe('Lebenspunkte mit Bogen verknüpfen', () => {
-  it('überträgt LP zwischen Figur und Bogen und verrät Spielern keine Verknüpfung', async () => {
+  it('überträgt LP zwischen Figur und Bogen und verrät Spielern keine fremde Verknüpfung', async () => {
     const gm = await setupGm(srv.base);
     const adv = await createAdventure(gm, true);
     const alex = await joinPlayer(srv.base, adv.inviteToken, 'Alex');
@@ -2085,11 +2085,35 @@ describe('Lebenspunkte mit Bogen verknüpfen', () => {
     )!;
     expect(linked).toMatchObject({ hp: 9, hpMax: 12, characterId: c.id });
 
-    // Spieler ändert eigenen Bogen → Figur folgt; Verknüpfung bleibt für ihn verborgen.
+    // Spieler ändert eigenen Bogen → Figur folgt; die Verknüpfung zum eigenen Bogen kennt er.
     const seen = a.next((m) => tokOf(m)?.hp === 4);
     await a.act({ type: 'character.update', id: c.id, values: { hp: '4' } }, isChar);
-    expect(tokOf(await seen)?.characterId).toBeNull();
-    expect(JSON.stringify(a.state.tokens)).not.toContain(c.id);
+    expect(tokOf(await seen)?.characterId).toBe(c.id);
+
+    // Fremder Bogen an der eigenen Figur: Die Verknüpfung bleibt verborgen.
+    const npc = charOf(
+      await g.act(
+        {
+          type: 'character.create',
+          name: 'Doppelgänger',
+          templateId: 'dnd5e',
+          ownerPlayerId: null,
+        },
+        isChar,
+      ),
+    )!;
+    const hidden = a.next((m) => tokOf(m) !== null);
+    await g.act({ type: 'token.update', id: tok.id, characterId: npc.id }, isTok);
+    expect(tokOf(await hidden)?.characterId).toBeNull();
+    await g.act({ type: 'token.update', id: tok.id, characterId: c.id }, isTok);
+
+    // Bogen entzogen und zurückgegeben: Die Figur folgt sofort.
+    const taken = a.next((m) => tokOf(m)?.characterId === null);
+    await g.act({ type: 'character.update', id: c.id, ownerPlayerId: null }, isChar);
+    expect(tokOf(await taken)?.id).toBe(tok.id);
+    const given = a.next((m) => tokOf(m)?.characterId === c.id);
+    await g.act({ type: 'character.update', id: c.id, ownerPlayerId: alexId }, isChar);
+    expect(tokOf(await given)?.id).toBe(tok.id);
 
     // SL ändert LP an der Figur → Bogen folgt.
     const sheet = a.next((m) => charOf(m)?.values['hp'] === 2);

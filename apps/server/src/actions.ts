@@ -2488,6 +2488,8 @@ function runAction(
       if (c.ownerPlayerId !== after.ownerPlayerId) {
         handOverTokens({ db, rooms, advId }, c, after.ownerPlayerId);
         refreshOffers({ db, rooms, advId });
+        // Spieler kennen die Verknüpfung nur beim eigenen Bogen: Figuren neu verteilen.
+        for (const t of linkedTokens(db, advId, c.id)) rooms.broadcastChanged(advId, 'token', t, t);
       }
       announceLuck(conditionCtxOf(ctx), c, after);
       if (after.values['hp'] !== c.values['hp']) lapseDying(c.id);
