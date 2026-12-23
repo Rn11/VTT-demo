@@ -9,6 +9,7 @@ import {
   PARTY_COINS_MAX,
   type PartyItem,
 } from './party';
+import { publicGoods } from './unidentified';
 import { SHEET_ITEMS_MAX, itemStats, itemStatsSchema, sameStats, statsField } from './sheet-item';
 
 /**
@@ -149,8 +150,9 @@ export function normalizeShops(raw: unknown): Shop[] {
     .slice(0, SHOPS_MAX);
 }
 
-/** Spieler kennen nur offene Läden. */
-export const playerShops = (shops: readonly Shop[]): Shop[] => shops.filter((s) => s.open);
+/** Spieler kennen nur offene Läden und von Unerkanntem nur den Decknamen. */
+export const playerShops = (shops: readonly Shop[]): Shop[] =>
+  shops.filter((s) => s.open).map((s) => ({ ...s, wares: s.wares.map(publicGoods) }));
 
 /** Grundpreis × Anzahl × Prozent in Zehntausendstel Münzen (ganzzahlig, ohne Rundungsfehler). */
 const raw = (price: number, percent: number, n: number): number =>
@@ -196,7 +198,11 @@ export function basePriceOf(
   templateId: string | null,
 ): number | null {
   if (isUsedUp(item.stats)) return null;
-  const magic = (s: Sellable) => (s.stats?.magic ? { magic: s.stats.magic } : {});
+  // Unerkanntes kennt der Händler nur, wenn er genau dieses Stück führt.
+  const magic = ({ stats }: Sellable) => ({
+    ...(stats?.magic ? { magic: stats.magic } : {}),
+    ...(stats?.secret ? { secret: stats.secret } : {}),
+  });
   const known = shop.wares.filter(
     (w) => fold(w.name) === fold(item.name) && sameStats(magic(w), magic(item)),
   );
@@ -204,7 +210,9 @@ export function basePriceOf(
     return (
       (known.find((w) => sameWare(w, item)) ?? known.find((w) => w.price !== null))?.price ?? null
     );
-  return templateId === 'dnd5e' && !item.stats?.magic ? srdPriceByName(item.name) : null;
+  return templateId === 'dnd5e' && !item.stats?.magic && !item.stats?.secret
+    ? srdPriceByName(item.name)
+    : null;
 }
 
 /** Preise aus dem SRD 5.1 in Goldmünzen (CC BY 4.0). Magisches hat dort keinen Preis. */

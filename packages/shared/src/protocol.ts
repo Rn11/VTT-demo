@@ -80,6 +80,7 @@ import { mbMessages } from './mb-attack';
 import { percentDuelMessages } from './percentDuel';
 import { percentAttackSchema } from './percentWeapons';
 import { offerMessages } from './offers';
+import { unidentifiedMessages } from './unidentified';
 import { shopMessages } from './shops';
 import { planMessages } from './sessionPlan';
 import { safetyMessages } from './safety';
@@ -736,6 +737,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...partyMessages,
   // Gegenstände weitergeben (siehe offers.ts)
   ...offerMessages,
+  // Unerkannte Gegenstände: verdecken nur SL, erkennen alle (siehe unidentified.ts)
+  ...unidentifiedMessages,
   // Händler: anlegen und bestücken nur SL, handeln alle (siehe shops.ts)
   ...shopMessages,
   // Ablaufplan und Aufgaben (nur SL, siehe sessionPlan.ts)
@@ -855,6 +858,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'item.give',
   'item.accept',
   'item.decline',
+  'item.identify',
   'shop.buy',
   'shop.sell',
   'schedule.answer',

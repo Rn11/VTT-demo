@@ -75,6 +75,7 @@ import {
   visibleEntity,
   visibleMessage,
   visibleOffers,
+  visibleParty,
   playerSceneOf,
   splitVisibilityContext,
   type Viewer,
@@ -771,9 +772,11 @@ export class Rooms {
       });
   }
 
-  /** Gruppenkasse/-inventar: alle am Tisch sehen dasselbe. */
+  /** Gruppenkasse/-inventar: Unerkanntes für Spieler nur mit Decknamen. */
   broadcastParty(adventureId: string, party: PartyStash): void {
-    for (const c of this.connections(adventureId)) this.send(c, { type: 'party', state: party });
+    const forPlayers = visibleParty({ role: 'player' }, party);
+    for (const c of this.connections(adventureId))
+      this.send(c, { type: 'party', state: c.viewer.role === 'gm' ? party : forPlayers });
   }
 
   /** Händler: Spieler nur offene Läden. */

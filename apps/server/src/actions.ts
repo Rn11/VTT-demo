@@ -104,6 +104,8 @@ import {
   buffRollTerm,
   REST_SECONDS,
   keepPrepared,
+  hasStaleSecret,
+  keepSecrets,
   withoutPrepKeys,
 } from '@vtt/shared';
 import {
@@ -223,6 +225,7 @@ import { handlePin, type PinMessage } from './pins';
 import { unlinkHandout } from './pinHandouts';
 import { dropAnswer, handleSchedule, type ScheduleMessage } from './schedule';
 import { moveMany, pasteTokens } from './tokenGroup';
+import { handleUnidentified } from './unidentified';
 import { handleParty, type PartyMessage } from './party';
 import {
   handleRegion,
@@ -847,7 +850,8 @@ function nextDoors(doors: Door[], msg: Extract<ClientMessage, { type: 'walls.upd
 /** Würfe an Inventar/Fähigkeiten prüfen (Fehler wie bei Schnellwürfen). */
 export function checkItemRolls(list: SheetItem[]): SheetItem[] {
   if (attunedCount(list) > ATTUNE_MAX) throw new ActionError('attuneLimit', { max: ATTUNE_MAX });
-  checkQuickRolls(list.filter((i) => i.roll).map((i) => ({ label: i.name, expression: i.roll })));
+  const rolls = list.flatMap((i) => [i.roll, i.secret?.real?.stats?.roll].map((r) => [i.name, r]));
+  checkQuickRolls(rolls.flatMap(([label, r]) => (r ? [{ label: label!, expression: r }] : [])));
   return list;
 }
 
@@ -1316,6 +1320,12 @@ function runAction(
   if (msg.type.startsWith('loot.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleLoot({ db, rooms, advId, viewer: conn.viewer, post }, msg as LootMessage);
+    return;
+  }
+
+  if (msg.type === 'item.mask' || msg.type === 'item.identify') {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleUnidentified({ db, rooms, advId, viewer: conn.viewer, post }, msg);
     return;
   }
 
@@ -2449,7 +2459,12 @@ function runAction(
       let data: string | undefined;
       const sentItems = msg.items ? checkItemRolls(msg.items) : undefined;
       // Vorbereitete Zauber setzt nur `character.prepare` (Spieler); die SL darf direkt.
-      const items = sentItems && !isGm ? keepPrepared(c.items, sentItems) : sentItems;
+      // Inzwischen erkannt: Der alte Stand überschriebe die Wahrheit mit dem Decknamen.
+      if (sentItems && !isGm && hasStaleSecret(c.items, sentItems))
+        throw new ActionError('itemGone');
+      // Ebenso kennen Spieler von Unerkanntem nur den Decknamen: Die Wahrheit kommt aus dem Bogen.
+      const items =
+        sentItems && !isGm ? keepSecrets(c.items, keepPrepared(c.items, sentItems)) : sentItems;
       // Sinne steuern Sicht und Regeln: nur die SL setzt sie (wie an der Figur).
       const allowed = msg.values
         ? isGm

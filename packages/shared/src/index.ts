@@ -110,6 +110,7 @@ export * from './prepare';
 export * from './domain-spells';
 export * from './party';
 export * from './sheet-item';
+export * from './unidentified';
 export * from './offers';
 export * from './shops';
 export * from './sessionPlan';

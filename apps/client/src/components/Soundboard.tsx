@@ -12,6 +12,7 @@ import { playTile } from '../lib/soundboard';
 import { useRunningSounds } from '../lib/soundPlayer';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
+import { newLocalId } from '../lib/localId';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { Modal, Section } from './ui';
@@ -19,12 +20,8 @@ import { Modal, Section } from './ui';
 const KEYS = [...'abcdefghijklmnopqrstuvwxyz'];
 const DEFAULT_VOLUME = 0.8;
 
-/** Neue ID; `crypto.randomUUID` fehlt ohne HTTPS (Spieltisch im Heimnetz). */
-const newTileId = (): string =>
-  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-
 const newTile = (track: Asset, count: number): SoundTile => ({
-  id: newTileId(),
+  id: newLocalId(),
   assetId: track.id,
   label: track.name.trim().slice(0, SOUND_LABEL_MAX).trim() || '?',
   color: PLAYER_COLORS[count % PLAYER_COLORS.length]!,
