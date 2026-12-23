@@ -43,7 +43,6 @@ import {
   attackD20,
   saveDamage,
   TOKEN_HP_MAX,
-  isTemplateId,
   parseDice,
   rollDice,
   EMPTY_FOG,
@@ -191,6 +190,7 @@ import { handleLoot, type LootMessage } from './loot';
 import { handleOffer, refreshOffers, type OfferMessage } from './offers';
 import { handleShop, type ShopMessage } from './shops';
 import { handleSafety, type SafetyMessage } from './safety';
+import { handleSheetTemplate, knownTemplate, type SheetTemplateMessage } from './sheetTemplates';
 import { handlePlan, handleQuest, runStep, type PlanMessage, type QuestMessage } from './plan';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
@@ -229,6 +229,7 @@ import {
   revertChanges,
   undoHp,
 } from './hpUndo';
+import { sheetHpChange, tokenHpChange, trackTypedHp, type TypedHpCtx } from './typedHp';
 import {
   announceLuck,
   luckHolder,
@@ -754,8 +755,10 @@ function nextFog(
 function nextWalls(walls: Wall[], msg: Extract<ClientMessage, { type: 'walls.update' }>): Wall[] {
   let out = msg.clear ? [] : walls;
   if (msg.undo) out = out.slice(0, Math.max(0, out.length - msg.undo));
-  if (msg.add) {
-    const added = wallsFromPolyline(msg.add, msg.top);
+  if (msg.add || msg.addWalls) {
+    const added = [...(msg.add ? [msg.add] : []), ...(msg.addWalls ?? [])].flatMap((line) =>
+      wallsFromPolyline(line, msg.top),
+    );
     if (out.length + added.length > MAX_WALLS) throw new ActionError('tooManyWalls');
     out = [...out, ...added];
   }
@@ -1031,6 +1034,16 @@ function runAction(
       target: null,
     });
   };
+  const deleteToken = (doomed: Token) => {
+    // Beschworene Figur: erzeugter Bogen und Kampfeintrag gehen mit.
+    if (doomed.summon) {
+      removeSummon(conditionCtxOf(ctx), doomed);
+      return;
+    }
+    keepUnknown(db, advId, [doomed.id]);
+    db.prepare('DELETE FROM tokens WHERE id = ?').run(doomed.id);
+    rooms.broadcastRemove(advId, 'token', doomed.id);
+  };
   const syncTokensFromSheet = (charId: string, touchedId?: string) =>
     syncSheetTokens({ db, rooms, advId }, charId, touchedId);
 
@@ -1075,6 +1088,12 @@ function runAction(
     rooms.resyncPlayers(advId);
   };
 
+  const typedHpCtx = (): TypedHpCtx => ({
+    ...conditionCtxOf(ctx),
+    post: (m) => addMessage(ctx, m),
+    authorId: playerId ?? 'gm',
+    activeSceneId: adv.activeSceneId,
+  });
   const undoCtx = () => ({ ...conditionCtxOf(ctx), sync: syncTokensFromSheet });
   /** Kampfstand immer frisch (frühere Schritte dieser Aktion können ihn geändert haben). */
   const reactionCtx = () => ({
@@ -1198,6 +1217,11 @@ function runAction(
 
   if (msg.type.startsWith('safety.')) {
     handleSafety({ db, rooms, conn, adv }, msg as SafetyMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('sheetTemplate.')) {
+    handleSheetTemplate({ db, rooms, advId, viewer: conn.viewer }, msg as SheetTemplateMessage);
     return;
   }
 
@@ -1503,7 +1527,8 @@ function runAction(
     case 'walls.update': {
       const s = scene(msg.sceneId);
       const doorChange = msg.addDoor !== undefined || msg.removeDoor !== undefined;
-      if (!msg.add && !msg.undo && !msg.clear && !msg.setTop && !doorChange) return;
+      if (!msg.add && !msg.addWalls && !msg.undo && !msg.clear && !msg.setTop && !doorChange)
+        return;
       const walls = nextWalls(s.walls ?? [], msg);
       const doors = nextDoors(s.doors ?? [], msg);
       if (walls === s.walls && doors.length === (s.doors ?? []).length && !msg.addDoor) return;
@@ -1641,6 +1666,11 @@ function runAction(
     }
     case 'token.update': {
       const before = token(msg.id);
+      const relinked = msg.characterId !== undefined && msg.characterId !== before.characterId;
+      const typed = trackTypedHp(
+        typedHpCtx(),
+        relinked ? null : tokenHpChange(conditionCtxOf(ctx), before, msg.hp),
+      );
       if (msg.assetId) requireAsset(ctx, msg.assetId, 'image');
       if (msg.characterId) character(msg.characterId);
       if (msg.ownerPlayerId !== undefined) requirePlayer(ctx, msg.ownerPlayerId);
@@ -1698,9 +1728,11 @@ function runAction(
       // Träger versteckt oder gezeigt: Ob Spieler erfahren, worauf jemand sitzt, ändert sich mit.
       if (msg.hidden !== undefined && msg.hidden !== before.hidden)
         for (const r of ridersOn({ db, advId }, after)) rooms.broadcastEntity(advId, 'token', r);
+      typed.log();
       const own = endFormAtZero(before.characterId, msg.hp) ? token(msg.id).hp : undefined;
       tokenConcentration(ctx, before, msg, own);
       dropFallenSummons(conditionCtxOf(ctx));
+      typed.done();
       return;
     }
     case 'token.move': {
@@ -1977,16 +2009,17 @@ function runAction(
     case 'hp.undo':
       undoHp({ ...undoCtx(), viewer: conn.viewer }, msg.messageId);
       return;
-    case 'token.delete': {
-      const doomed = token(msg.id);
-      // Beschworene Figur: erzeugter Bogen und Kampfeintrag gehen mit.
-      if (doomed.summon) {
-        removeSummon(conditionCtxOf(ctx), doomed);
-        return;
+    case 'token.delete':
+      deleteToken(token(msg.id));
+      return;
+    case 'token.deleteMany': {
+      const find = (id: string) => getOne(db, 'tokens', toToken, id, advId);
+      const sceneId = msg.ids.map(find).find((t) => t !== null)?.sceneId ?? notFound('token');
+      for (const id of new Set(msg.ids)) {
+        // Frisch lesen: Mit einer Beschwörung kann eine weitere schon verschwunden sein.
+        const t = find(id);
+        if (t?.sceneId === sceneId) deleteToken(t);
       }
-      keepUnknown(db, advId, [msg.id]);
-      db.prepare('DELETE FROM tokens WHERE id = ?').run(msg.id);
-      rooms.broadcastRemove(advId, 'token', msg.id);
       return;
     }
 
@@ -2074,7 +2107,7 @@ function runAction(
       return;
 
     case 'character.create': {
-      if (!isTemplateId(msg.templateId)) throw new ActionError('unknownTemplate');
+      if (!knownTemplate(advId, msg.templateId)) throw new ActionError('unknownTemplate');
       insertCharacter(msg.name, msg.templateId, msg.ownerPlayerId);
       return;
     }
@@ -2210,6 +2243,7 @@ function runAction(
         data = JSON.stringify(merged);
         if (data.length > SHEET_MAX_CHARS) throw new ActionError('sheetTooLarge');
       }
+      const typed = trackTypedHp(typedHpCtx(), sheetHpChange(typedHpCtx(), c, msg.values?.['hp']));
       update(db, 'characters', msg.id, {
         name: msg.name,
         data,
@@ -2229,12 +2263,14 @@ function runAction(
           ['hp', 'hpMax', 'hpTemp', 'exhaustion', ...SENSES].some((k) => k in msg.values!))
       )
         syncTokensFromSheet(msg.id);
+      typed.log();
       exhaustionDeath(c, after);
       const own = endFormAtZero(msg.id, msg.values?.['hp'])
         ? sheetNumber(character(msg.id).values['hp'])
         : undefined;
       sheetConcentration(ctx, c, msg.values?.['hp'], Boolean(msg.conditions), own);
       if (msg.values?.['hp'] !== undefined) dropFallenSummons(conditionCtxOf(ctx));
+      typed.done();
       // Wird ein Spieler-Charakter zum NSC, verschwindet er bei den Spielern (visibleEntity liefert null).
       return;
     }

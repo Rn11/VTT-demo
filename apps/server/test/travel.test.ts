@@ -231,4 +231,129 @@ describe('Reisen auf der Überlandkarte', () => {
     expect(data.scenes[0]!.travel!.tables.road).toBe(data.rollTables[0]!.id);
     expect(data.rollTables[0]!.id).not.toBe(id);
   });
+
+  it('Rückgängig stellt die Uhr zurück samt Fackel, Zauber und Beschwörung; Wiederholen lässt sie neu vergehen', async () => {
+    const { g, adv, sceneId, at, token, now } = await setup();
+    const lead = await token('Alrik', at(1));
+    const made = await g.act(
+      { type: 'character.create', name: 'Wolf', templateId: 'dnd5e', ownerPlayerId: null },
+      (m) => m.type === 'upsert' && m.kind === 'character',
+    );
+    const sheet = (made as unknown as { item: { id: string } }).item.id;
+    const wolf = await token('Wolf', at(1));
+    const burn = { source: 'torch', clock: 'game', left: HOUR, lit: true };
+    const buffs = [{ key: 'bless', rounds: 10, caster: lead.id }];
+    const set = (id: string, cols: Record<string, string | number>) => {
+      const names = Object.keys(cols);
+      srv.db
+        .prepare(`UPDATE tokens SET ${names.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+        .run(...Object.values(cols), id);
+    };
+    set(lead.id, { burn: JSON.stringify(burn), light: 4, buffs: JSON.stringify(buffs) });
+    set(wolf.id, {
+      summon: JSON.stringify({ key: 'conjureAnimals', caster: lead.id, rounds: 600 }),
+      character_id: sheet,
+    });
+    srv.db.prepare('UPDATE adventures SET concentration = ? WHERE id = ?').run(
+      JSON.stringify({
+        [lead.id]: {
+          spell: 'Segnen',
+          messageId: null,
+          hidden: false,
+          effectName: 'Segnen',
+          effects: [],
+        },
+      }),
+      adv.id,
+    );
+    const row = (id: string) =>
+      srv.db.prepare('SELECT * FROM tokens WHERE id = ?').get(id) as
+        Record<string, unknown> | undefined;
+    const sheets = () =>
+      Number((srv.db.prepare('SELECT COUNT(*) AS n FROM characters').get() as { n: number }).n);
+    const step = async (type: 'history.undo' | 'history.redo') => {
+      const since = g.messages.length;
+      g.send({ type });
+      const seen = await g.settle(since);
+      expect(seen.filter((m) => m.type === 'error')).toEqual([]);
+    };
+    const gone = () => {
+      expect(now().seconds).toBe(START + 2 * HOUR);
+      expect(row(lead.id)).toMatchObject({ burn: null, light: 0, buffs: '[]' });
+      expect(row(wolf.id)).toBeUndefined();
+      expect(sheets()).toBe(0);
+    };
+    const back = () => {
+      expect(now().seconds).toBe(START);
+      expect(row(lead.id)).toMatchObject({ x: lead.x, light: 4 });
+      expect(JSON.parse(String(row(lead.id)!['burn']))).toEqual(burn);
+      expect(JSON.parse(String(row(lead.id)!['buffs']))).toEqual(buffs);
+      expect(row(wolf.id)).toMatchObject({ x: wolf.x, character_id: sheet });
+      expect(sheets()).toBe(1);
+    };
+    const since = g.messages.length;
+    g.send({ type: 'travel.go', sceneId, ids: [lead.id, wolf.id], to: at(2) });
+    await g.settle(since);
+    gone();
+    for (let i = 0; i < 2; i++) {
+      await step('history.undo');
+      back();
+      await step('history.redo');
+      gone();
+    }
+  });
+
+  it('neuer Zauber seit der Reise: abgelaufene Beschwörung kommt nicht als leere Figur zurück', async () => {
+    const { g, adv, sceneId, at, token, now } = await setup();
+    const lead = await token('Alrik', at(1));
+    const wolf = await token('Wolf', at(1));
+    const hold = (spell: string) =>
+      srv.db.prepare('UPDATE adventures SET concentration = ? WHERE id = ?').run(
+        JSON.stringify({
+          [lead.id]: { spell, messageId: null, hidden: false, effectName: spell, effects: [] },
+        }),
+        adv.id,
+      );
+    hold('Tiere beschwören');
+    srv.db
+      .prepare('UPDATE tokens SET summon = ? WHERE id = ?')
+      .run(JSON.stringify({ key: 'conjureAnimals', caster: lead.id, rounds: 600 }), wolf.id);
+    const act = async (msg: ClientMessage) => {
+      const since = g.messages.length;
+      g.send(msg);
+      await g.settle(since);
+    };
+    await act({ type: 'travel.go', sceneId, ids: [lead.id, wolf.id], to: at(2) });
+    expect(now().token(wolf.id)).toBeUndefined();
+    hold('Segnen');
+    await act({ type: 'history.undo' });
+    expect(now().seconds).toBe(START);
+    expect(now().token(lead.id).x).toBe(lead.x);
+    expect(now().token(wolf.id)).toBeUndefined();
+  });
+
+  it('spätere Zeit und neues Licht bleiben beim Zurücknehmen', async () => {
+    const { g, sceneId, at, token, now } = await setup();
+    const lead = await token('Alrik', at(1));
+    const mate = await token('Bela', at(1));
+    const lit = (left: number) =>
+      JSON.stringify({ source: 'lantern', clock: 'game', left, lit: true });
+    const write = (id: string, burn: string) =>
+      srv.db.prepare('UPDATE tokens SET burn = ?, light = 6 WHERE id = ?').run(burn, id);
+    write(lead.id, lit(6 * HOUR));
+    write(mate.id, lit(HOUR));
+    const act = async (msg: ClientMessage) => {
+      const since = g.messages.length;
+      g.send(msg);
+      await g.settle(since);
+    };
+    await act({ type: 'travel.go', sceneId, ids: [lead.id], to: at(2) });
+    expect(now().token(mate.id).burn).toBeUndefined();
+    write(mate.id, lit(5 * HOUR));
+    await act({ type: 'time.advance', seconds: HOUR });
+    await act({ type: 'history.undo' });
+    expect(now().seconds).toBe(START + HOUR);
+    expect(now().token(lead.id).burn!.left).toBe(5 * HOUR);
+    expect(now().token(mate.id).burn!.left).toBe(4 * HOUR);
+  });
 });

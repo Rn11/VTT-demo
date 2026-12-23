@@ -408,6 +408,21 @@ Wände halten das Licht der Figuren auf. Dahinter bleibt es dunkel.
 
 Du siehst die Wände als goldene Linien, sobald die Szene dunkel ist oder das Werkzeug aktiv ist. Spieler sehen die Linien nicht, nur ihre Wirkung.
 
+### Wände aus dem Kartenbild vorschlagen
+
+Für hochgeladene Karten: **Wand zeichnen → Aus dem Bild vorschlagen** (auch unter **Raster ausrichten**). Gerechnet wird in deinem Browser, das Bild geht an keinen fremden Dienst. Bis du übernimmst, sieht niemand sonst den Vorschlag.
+
+1. **Raster:** Ist eins im Bild, steht die Feldgröße zur Auswahl (rosa Linien), oft samt halber oder doppelter Größe. **Raster übernehmen** setzt Größe und Versatz. Bei Sechsecken gibt es nur Wände.
+2. **Wände:** Die hellblauen Linien sind der Vorschlag. Schmale Mauern werden zur Mittellinie, Fels bekommt einen Umriss knapp hinter der Kante. Die **Empfindlichkeit** ist passend zum Bild voreingestellt: niedriger nimmt nur das Dunkelste, höher auch Mittleres.
+3. **Falsches löschen:** Linie anklicken (kleine Umrisse wie Tische verschwinden ganz) oder einen Rahmen darum ziehen. **Gelöschtes zurückholen** nimmt den letzten Schritt zurück.
+4. **Wände übernehmen.** Rückgängig nimmt alle auf einmal zurück. Türen setzt du danach selbst.
+
+- **Dünne Striche sind Wände:** für gezeichnete Pläne. Ohne Haken gelten dünne Linien als Raster oder Fugen.
+- **Wände sind hell:** für Blaupausen und Pläne mit hellen Mauern auf dunklem Grund.
+- Klappt am besten, wenn Mauern oder Fels deutlich dunkler sind als der Boden. Bei Wald und Wiese ist Zeichnen von Hand oft schneller.
+- Wo schon eine Wand oder Tür steht, schlägt das Werkzeug nichts vor. Eine Szene fasst 1000 Wandstücke.
+- Am Handy stecken Raster und Regler unter **Raster und Einstellungen**, damit die Karte frei bleibt.
+
 ### Niedrige Wände
 
 Mauer, Hecke, Palisade: Im Werkzeug **Wand zeichnen** (und **Tür setzen**) steht das Feld **Höhe**. Leer = bis zur Decke. Mit Höhe gilt die Wand nur für alle, die niedriger sind:
@@ -552,7 +567,7 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 
 **Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
 
-Rasten zählt die Reise nicht mit. Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren und Nebel zurück, die Uhr stellst du selbst zurück.
+Rasten zählt die Reise nicht mit. Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren, Nebel und Uhr zurück, dazu alles, was unterwegs ablief: Zauber, Fackeln, Beschwörungen, Gestalten und aufgeladene Gegenstände. Hat der Wirker seither neu gezaubert, bleiben die Zauber, wie sie jetzt sind. Protokolleinträge bleiben stehen.
 
 ## Uhren und Kartenstapel
 
@@ -600,9 +615,9 @@ Grenzen: 200 Zeichnungen pro Spieler und 2000 pro Szene.
 
 **Strg+Z** nimmt deinen letzten Schritt auf der Karte zurück, **Strg+Y** (oder Strg+Umschalt+Z) holt ihn wieder. Die
 beiden Pfeil-Knöpfe unten in der Werkzeugleiste tun dasselbe. Zurücknehmen lassen sich: Figuren anlegen, ziehen,
-ändern und löschen, Zeichnungen, Nebel, Wände, Türen, Regionen, Kartennotizen und Szenen-Einstellungen (Karte, Raster, Dunkelheit, Wetter).
+ändern und löschen, Zeichnungen, Nebel, Wände, Türen, Regionen, Kartennotizen, Reisen samt Uhr und Szenen-Einstellungen (Karte, Raster, Dunkelheit, Wetter).
 Eine zurückgenommene Bewegung gibt im Kampf die gezählte Strecke zurück. Der Tisch merkt sich die letzten 50 Schritte, bis der Server neu startet. Lebenspunkte und Zustände gehören zum
-Bogen und Kampf und bleiben außen vor.
+Bogen und Kampf und bleiben außen vor; Lebenspunkte nimmst du im [Protokoll](Kampf) zurück, auch von Hand eingetippte.
 
 ## Signal (Ping)
 
@@ -614,7 +629,7 @@ Bogen und Kampf und bleiben außen vor.
 
 ## Menü der Karte
 
-Rechtsklick oder langes Drücken auf eine Figur: **Bearbeiten** (Reiter Szene), **Vor Spielern verstecken** bzw. **Den Spielern zeigen**, **Kopieren**, **Löschen** (mit Nachfrage). Gehört die Figur zu einer Auswahl, gelten Verstecken, Kopieren und Löschen für alle ausgewählten; die Zahl steht am Eintrag. **Strg+Z** holt Gelöschtes zurück, Figur für Figur.
+Rechtsklick oder langes Drücken auf eine Figur: **Bearbeiten** (Reiter Szene), **Vor Spielern verstecken** bzw. **Den Spielern zeigen**, **Kopieren**, **Löschen** (mit Nachfrage). Gehört die Figur zu einer Auswahl, gelten Verstecken, Kopieren und Löschen für alle ausgewählten; die Zahl steht am Eintrag. **Strg+Z** holt die ganze Gruppe auf einmal zurück (Beschworene nicht).
 
 ## Notizen
 

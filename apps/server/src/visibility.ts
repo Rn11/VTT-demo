@@ -45,6 +45,7 @@ import {
   stripMonsterState,
   nameUnknown,
   UNKNOWN_NAME,
+  templatesOf,
 } from '@vtt/shared';
 import { hideUnknown, knownToken } from './knowledge';
 import type { AdventureData } from './repo';
@@ -713,6 +714,8 @@ export function buildSnapshot(
     ...(viewer.role === 'gm' ? { plan: data.adventure.plan } : {}),
     // Ohne Verfasser gespeichert: alle sehen dieselbe Liste. Die X-Karte kommt nur an die SL (rooms.ts).
     boundaries: data.adventure.boundaries,
+    // Nur der Aufbau: Spieler brauchen ihn für ihre Bögen und zum Anlegen.
+    sheetTemplates: [...templatesOf(data.adventure.id)],
     // Termin und Antworten: alle am Tisch sehen dasselbe.
     schedule: data.adventure.schedule,
     sessionPoll: data.adventure.sessionPoll,

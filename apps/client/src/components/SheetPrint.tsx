@@ -53,8 +53,8 @@ export function SheetPrint({ c, request }: { c: Character; request: number }) {
           <p>{sheetText(getTemplate(c.templateId).name)}</p>
         </div>
       </header>
-      {printSections(c).map((sec) => (
-        <section key={sec.title}>
+      {printSections(c).map((sec, i) => (
+        <section key={i}>
           <h2>{sheetText(sec.title)}</h2>
           <dl>
             {sec.fields.map((f) => (

@@ -29,6 +29,20 @@ const key = (x: unknown): string => idOf(x)!;
 const isSet = (v: unknown): v is unknown[] =>
   Array.isArray(v) && v.every((x) => typeof x !== 'object') && new Set(v).size === v.length;
 
+/** Zwei Änderungen desselben Werts nacheinander als eine; null = verschiedene Stellen oder dazwischen geändert. */
+export function chainPatch(first: Patch, then: Patch): Patch | null {
+  if (first.t === 'value' && then.t === 'value')
+    return isDeepStrictEqual(first.a, then.b) ? { t: 'value', b: first.b, a: then.a } : null;
+  if (first.t !== 'object' || then.t !== 'object') return null;
+  const names = Object.keys(first.keys);
+  if (names.length !== Object.keys(then.keys).length) return null;
+  const keys = names.flatMap((k): [string, Patch][] => {
+    const next = Object.hasOwn(then.keys, k) ? chainPatch(first.keys[k]!, then.keys[k]!) : null;
+    return next ? [[k, next]] : [];
+  });
+  return keys.length === names.length ? { t: 'object', keys: Object.fromEntries(keys) } : null;
+}
+
 /** Änderung von `b` nach `a`; null = gleich. */
 export function diffJson(b: unknown, a: unknown): Patch | null {
   if (isDeepStrictEqual(b, a)) return null;
@@ -69,6 +83,18 @@ export function diffJson(b: unknown, a: unknown): Patch | null {
   return { t: 'value', b, a };
 }
 
+/** Restzeiten (Runden, Sekunden): laufen auch nach der Änderung weiter. */
+const COUNTDOWNS: ReadonlySet<string> = new Set(['rounds', 'left']);
+
+/** Restzeit zurückrechnen; ist sie seither gestiegen, wurde sie erneuert und bleibt. */
+function revertCountdown(p: Patch, now: unknown): unknown {
+  if (p.t !== 'value') return revertJson(p, now);
+  const { b, a } = p;
+  if (typeof b !== 'number' || typeof a !== 'number' || typeof now !== 'number')
+    return revertJson(p, now);
+  return now <= a ? now + b - a : now;
+}
+
 /** Änderung aus dem jetzigen Wert herausrechnen. */
 export function revertJson(p: Patch, now: unknown): unknown {
   switch (p.t) {
@@ -80,7 +106,8 @@ export function revertJson(p: Patch, now: unknown): unknown {
       return Object.fromEntries(
         names.flatMap((k) => {
           const cur = Object.hasOwn(now, k) ? now[k] : undefined;
-          const v = Object.hasOwn(p.keys, k) ? revertJson(p.keys[k]!, cur) : cur;
+          const revert = COUNTDOWNS.has(k) ? revertCountdown : revertJson;
+          const v = Object.hasOwn(p.keys, k) ? revert(p.keys[k]!, cur) : cur;
           return v === undefined ? [] : [[k, v]];
         }),
       );

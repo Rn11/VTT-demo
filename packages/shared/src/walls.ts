@@ -91,6 +91,12 @@ export const wallMessages = [
       .max(WALL_MAX_POINTS * 2)
       .refine((p) => p.length % 2 === 0)
       .optional(),
+    /** Einzelne Wandstücke auf einmal (Vorschlag aus dem Kartenbild). */
+    addWalls: z
+      .array(z.tuple([coord, coord, coord, coord]))
+      .min(1)
+      .max(MAX_WALLS)
+      .optional(),
     /** Oberkante des neuen Wandzugs bzw. der neuen Tür (Felder); fehlt = bis zur Decke. */
     top: wallTopSchema.optional(),
     /** Oberkante dieses vorhandenen Wandstücks ändern (null = bis zur Decke). */

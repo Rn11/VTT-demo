@@ -14,6 +14,7 @@ export function HpLog({ messageId, hp }: { messageId: string; hp: HpLogData }) {
           </li>
         ))}
       </ul>
+      {hp.typed && <span className="muted small">{t('hpTyped')}</span>}
       {hp.undone && (
         <span className="muted small" data-testid="hp-undone">
           {t('hpUndone')}

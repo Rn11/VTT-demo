@@ -9,6 +9,7 @@ import {
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { t } from '../../i18n';
+import { Icon } from '../Icon';
 import { NumField } from '../NumField';
 
 /** Felder je Seite im aufgezogenen Rahmen. */
@@ -64,6 +65,7 @@ function Stepper({
 export function GridAlign({ scene }: { scene: Scene }) {
   const cells = useGame((s) => s.alignCells);
   const setCells = useGame((s) => s.setAlignCells);
+  const setTool = useGame((s) => s.setMapTool);
   const hex = scene.gridType === 'hex';
 
   // Nur geänderte Werte senden: schnelle Schritte überschreiben sich sonst mit altem Stand.
@@ -107,6 +109,11 @@ export function GridAlign({ scene }: { scene: Scene }) {
       >
         {t('gridAlignReset')}
       </button>
+      {!hex && scene.mapAssetId && (
+        <button type="button" className="secondary" onClick={() => setTool('map-scan')}>
+          <Icon name="search" /> {t('mapScan')}
+        </button>
+      )}
     </>
   );
 }

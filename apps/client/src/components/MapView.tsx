@@ -101,6 +101,8 @@ import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
 import { TokenView } from './map/TokenView';
 import { drawGrid } from './map/grid';
+import { ScanLayer } from './map/ScanLayer';
+import { useMapScan } from '../lib/mapScan/tool';
 import { GridAlignLayer } from './map/GridAlignLayer';
 import { FloorGhost } from './map/FloorGhost';
 import { BelowLayer } from './map/BelowLayer';
@@ -280,6 +282,7 @@ class MapRenderer {
   private lasso = new LassoLayer();
   private prefab = new PrefabTool();
   private align = new GridAlignLayer();
+  private scan = new ScanLayer();
   private longPress = new LongPress((press) => this.openMenu(press));
   /** Letzte Zeigerstelle auf der Karte (Einfügen kopierter Figuren). */
   private pointer: { x: number; y: number } | null = null;
@@ -360,6 +363,7 @@ class MapRenderer {
       this.pins.root,
       this.lasso.root,
       this.prefab.root,
+      this.scan.root,
       this.align.root,
     );
     this.fog.root.eventMode = 'none';
@@ -620,6 +624,8 @@ class MapRenderer {
       selectedId: editing ? useDoorTool.getState().selectedId : null,
     });
     if (!walling && this.walls.active) this.walls.cancel();
+    const scanning = isGm && s.mapTool === 'map-scan';
+    this.scan.sync(scanning ? scene : null, zoom);
     const drawing = isFogTool(s.mapTool);
     const blocking =
       drawing ||
@@ -629,6 +635,7 @@ class MapRenderer {
       s.mapTool === 'pointer' ||
       s.mapTool === 'area-place' ||
       s.mapTool === 'grid-align' ||
+      s.mapTool === 'map-scan' ||
       s.mapTool === 'prop' ||
       s.mapTool === 'light' ||
       isPrefabTool(s.mapTool) ||
@@ -733,6 +740,7 @@ class MapRenderer {
     this.lasso.cancel();
     this.prefab.sync(null, null);
     this.align.cancel();
+    this.scan.sync(null, 1);
   }
 
   private drawScene(scene: Scene, url: string | null, aligning: boolean): void {
@@ -970,6 +978,10 @@ class MapRenderer {
       this.align.down(this.world.toLocal(e.global));
       return;
     }
+    if (e.button === 0 && tool === 'map-scan') {
+      this.scan.down(this.world.toLocal(e.global));
+      return;
+    }
     if (e.button === 0 && this.prefab.down(this.world.toLocal(e.global), this.world.scale.x))
       return;
     if (e.button === 0 && tool === 'area-place') {
@@ -1108,6 +1120,7 @@ class MapRenderer {
     if (this.propTool.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.lightTool.move(this.world.toLocal(e.global), this.world.scale.x, e.global)) return;
     if (this.alignMove(this.world.toLocal(e.global))) return;
+    if (this.scan.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.lasso.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.prefab.move(this.world.toLocal(e.global), this.world.scale.x)) return;
     if (this.drag) {
@@ -1411,6 +1424,7 @@ class MapRenderer {
     this.lightTool.up();
     this.finishPropTap();
     this.finishAlign();
+    this.scan.up(this.world.scale.x);
     this.finishArea();
     const d = this.drag;
     this.drag = null;
@@ -1667,6 +1681,7 @@ class MapRenderer {
       tool === 'loot' ||
       tool === 'area-place' ||
       tool === 'grid-align' ||
+      tool === 'map-scan' ||
       isPrefabTool(tool)
     ) {
       if (e.key === 'Escape') useGame.getState().setMapTool('pan');
@@ -1731,6 +1746,7 @@ class MapRenderer {
     this.propTool.cancel();
     this.lightTool.cancel();
     this.propTap = null;
+    this.scan.cancel();
     this.align.cancel();
     this.placer.reset();
     if (!this.drag?.moved) this.drag = null; // kein Klick: Auswahl behalten
@@ -1898,6 +1914,7 @@ class MapRenderer {
     this.lasso.destroy();
     this.prefab.destroy();
     this.align.destroy();
+    this.scan.destroy();
     this.measureLayer.destroy();
     this.draw.destroy();
     this.pings.destroy();
@@ -1999,6 +2016,7 @@ function hintFor(
   if (tool === 'prop') return t('propHint');
   if (tool === 'light') return t('lightHint');
   if (tool === 'grid-align') return t('gridAlignHint');
+  if (tool === 'map-scan') return t('mapScanHint');
   if (tool === 'prefab-frame') return t('prefabFrameHint');
   if (tool === 'prefab-place') return t('prefabPlaceHint');
   if (moving) return moving;
@@ -2066,6 +2084,10 @@ export function MapView() {
           loop?.wake();
           renderer?.render(useGame.getState());
         });
+        const unsubScan = useMapScan.subscribe(() => {
+          loop?.wake();
+          renderer?.render(useGame.getState());
+        });
         const unsubTravel = useTravelTool.subscribe(() => {
           loop?.wake();
           renderer?.render(useGame.getState());
@@ -2085,6 +2107,7 @@ export function MapView() {
           sized.disconnect();
           unsubGame();
           unsubDoors();
+          unsubScan();
           unsubTravel();
           unsubReadability();
           unsubQuality();
