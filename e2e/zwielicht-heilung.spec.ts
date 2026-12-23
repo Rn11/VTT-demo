@@ -4,10 +4,13 @@ import { loginGm } from './gm-login';
 
 /*
  * Läuft nach table.spec (Dateiname), das das Konto einrichtet. Heilung mit Ziel (#202): Trank auf
- * die ausgewählte Mitspielerfigur würfeln und am Handy (390 px) mit einem Klick anwenden.
+ * die ausgewählte Mitspielerfigur würfeln und am Handy (390 px) mit einem Klick anwenden. Danach
+ * „Heilung“ mit festem Wert auf dieselbe, zu weit entfernte Figur: Hinweis, aber keine Sperre.
  */
 
 const PHONE = { width: 390, height: 844 };
+/** Mehr als jede Feldgröße neuer Szenen: 20 Felder liegen sicher außerhalb von 18 m. */
+const GRID = 70;
 
 type View = {
   tokens: Record<string, { hp: number | null }>;
@@ -58,7 +61,14 @@ test('Heiltrank auf eine andere Figur anwenden', async ({ browser, baseURL }) =>
     usesMax: null,
   };
   const { id: ada } = made.item as { id: string };
-  await act({ type: 'character.update', id: ada, items: [potion] }, upsert('character'));
+  const heal = {
+    ...potion,
+    kind: 'ability',
+    name: 'Heilung',
+    note: 'Grad 6 · Hervorrufung · 18 m – Heilt 30 TP (+10 je höherem Grad).',
+    roll: '',
+  };
+  await act({ type: 'character.update', id: ada, items: [potion, heal] }, upsert('character'));
   const token = await act(
     {
       type: 'token.create',
@@ -75,6 +85,23 @@ test('Heiltrank auf eine andere Figur anwenden', async ({ browser, baseURL }) =>
     upsert('token'),
   );
   const { id: bo } = token.item as { id: string };
+  const own = await act(
+    {
+      type: 'token.create',
+      sceneId,
+      name: 'Ada',
+      assetId: null,
+      color: '#aa5533',
+      x: 250 + 20 * GRID,
+      y: 200,
+      size: 1,
+      hidden: false,
+      ownerPlayerId: player('Alex'),
+    },
+    upsert('token'),
+  );
+  const { id: adaToken } = own.item as { id: string };
+  await act({ type: 'token.update', id: adaToken, characterId: ada }, upsert('token'));
   await act({ type: 'token.update', id: bo, hp: 5, hpMax: 40, hpVisible: true }, upsert('token'));
 
   const alex = await pCtx.newPage();
@@ -82,7 +109,7 @@ test('Heiltrank auf eine andere Figur anwenden', async ({ browser, baseURL }) =>
   await expect.poll(() => hpOf(alex, bo)).toBe(5);
   await alex.getByRole('tab', { name: 'Protokoll' }).click();
   await select(alex, bo);
-  const potionButton = alex.getByTestId('quick-heal');
+  const potionButton = alex.getByTestId('quick-heal').filter({ hasText: 'Heiltrank' });
   await expect(potionButton).toHaveAttribute('title', /Heilt Bo/);
   await potionButton.click();
 
@@ -100,6 +127,14 @@ test('Heiltrank auf eine andere Figur anwenden', async ({ browser, baseURL }) =>
   await expect(apply).toHaveCount(0);
   await expect.poll(() => hpOf(alex, bo)).toBe(5 + amount);
   if (process.env.SHOT) await alex.screenshot({ path: `${process.env.SHOT}-geheilt.png` });
+
+  await act({ type: 'token.update', id: bo, hp: 5 }, upsert('token'));
+  await alex.getByTestId('quick-heal').filter({ hasText: 'Heilung' }).click();
+  await expect(alex.getByTestId('heal-far').last()).toContainText('reicht 18 m');
+  await expect(apply).toHaveText('Anwenden +30');
+  if (process.env.SHOT) await alex.screenshot({ path: `${process.env.SHOT}-fest.png` });
+  await apply.click();
+  await expect.poll(() => hpOf(alex, bo)).toBe(35);
 
   ws.close();
   await gmCtx.close();

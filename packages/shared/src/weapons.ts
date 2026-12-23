@@ -1,4 +1,4 @@
-import { isHealing } from './heal';
+import { isHealing, withFixedHeal } from './heal';
 import { parseDice } from './dice';
 import { abilityModifier, signed } from './sheets';
 import { SAVE_TEMPLATES, itemSaveDc, spellDc } from './save';
@@ -197,8 +197,9 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
           ...concOf(it),
         },
       ];
+    const dosed = withFixedHeal(it);
     const dice = hasDice(it.roll);
-    const expression = spellRoll(c, it);
+    const expression = spellRoll(c, dosed);
     if (isSpellAttack(c, it)) return spellAttackRolls(c, it, dice ? expression : '');
     if (it.save && SAVE_TEMPLATES.has(c.templateId))
       return [
@@ -213,14 +214,14 @@ export function itemQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'ite
           ...typeOf(it),
         },
       ];
-    return dice
+    return dice || isHealing(it)
       ? [
           {
             label: it.name,
             expression,
             ...costOf(it),
             ...useOf(c, it),
-            ...upcastOf(it),
+            ...upcastOf(dosed),
             ...concOf(it),
             ...healOf(it),
             ...typeOf(it),
@@ -292,10 +293,10 @@ export function itemSpellRolls(
   s: ItemSpell,
   level?: number,
 ): QuickRoll[] {
-  const entry = itemSpellEntry(it, s);
+  const entry = withFixedHeal(itemSpellEntry(it, s));
   const at = level ?? itemSpellLevel(s);
   const casts = itemCasts(it, s).filter((x) => level === undefined || x.level === level);
-  const dice = hasDice(s.roll) ? spellRoll(c, entry, at) : '';
+  const dice = hasDice(s.roll) || isHealing(entry) ? spellRoll(c, entry, at) : '';
   const cast = {
     cost: castingCost(s.note),
     use: itemSpellUse(it, s, at),
@@ -340,7 +341,9 @@ function itemSpellQuickRolls(c: Pick<Character, 'templateId' | 'values' | 'items
 
 /** Zauber ab Grad 1 mit Skalierung: Würfel je höherem Platz (Knopf wählt den Grad). */
 const upcastOf = (it: SheetItem): Pick<QuickRoll, 'scale'> =>
-  it.scale && (it.level ?? 0) >= 1 && hasDice(it.roll) ? { scale: it.scale } : {};
+  it.scale && (it.level ?? 0) >= 1 && (hasDice(it.roll) || isHealing(it))
+    ? { scale: it.scale }
+    : {};
 
 /** Schadensart des Eintrags. */
 const typeOf = (it: SheetItem): Pick<QuickRoll, 'damageType'> =>

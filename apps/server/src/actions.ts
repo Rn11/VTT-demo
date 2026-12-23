@@ -2987,7 +2987,7 @@ function runAction(
         const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
         const heal =
           msg.heal && msg.as && !msg.attack
-            ? planHeal(attackCtx, msg.as, msg.label ?? '', msg.heal, extras.twinned ? 1 : 0)
+            ? planHeal(attackCtx, msg.as, msg.label ?? '', msg.heal, extras)
             : null;
         const cost = extras.free ? undefined : (msg.cost ?? (msg.attack ? 'attack' : undefined));
         const spent = release?.combat ?? planSpend(econ, msg.as, cost);

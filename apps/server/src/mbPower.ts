@@ -81,7 +81,7 @@ function settle(
       outcome: 'success',
       power: { name: it.name, ...(crit ? { crit } : {}) },
       apply: () => {
-        if (it.roll) postEffect(ctx, it, note, crit, note.hidden === true);
+        postEffect(ctx, it, note, crit, note.hidden === true);
       },
     };
   }

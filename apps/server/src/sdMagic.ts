@@ -10,6 +10,7 @@ import {
   markSpell,
   resolveSpellCheck,
   rollDice,
+  withFixedHeal,
   sdCastExpression,
   sdSpellDc,
   type Advantage,
@@ -120,7 +121,7 @@ function settle(
     if (!ok) return;
     if (it.concentration) startConcentration(ctx, note.as, it.name, messageId, hidden);
     shine();
-    if (it.roll) postEffect(ctx, it, note, !!result.crit, hidden);
+    postEffect(ctx, it, note, !!result.crit, hidden);
   };
   return { outcome: ok ? 'success' : 'fail', spell: result, apply };
 }
@@ -128,11 +129,13 @@ function settle(
 /** Schaden bzw. Heilung des Zaubers; natürliche 20 verdoppelt die Würfel. */
 export function postEffect(
   ctx: Pick<CastCtx, 'post' | 'rng' | 'speaker' | 'activeSceneId'>,
-  it: SheetItem,
+  entry: SheetItem,
   { as, heal }: { as: string; heal?: HealResult },
   crit: boolean,
   hidden: boolean,
 ): void {
+  const it = withFixedHeal(entry);
+  if (!it.roll) return;
   ctx.post({
     kind: 'roll',
     text: it.name,

@@ -49,6 +49,8 @@ export interface CastExtras {
   durationFactor?: number;
   /** Erlaubt ein Ziel mehr als der Zauber sonst. */
   twinned?: boolean;
+  /** Weitreichender Zauber: Heilung reicht weiter (Angriffe tragen ihre Reichweite selbst). */
+  distant?: boolean;
   /** Heilung eines Wurfs, schon geprüft (heal.ts): gilt auch für verbündete Figuren. */
   healing?: boolean;
 }
@@ -194,6 +196,7 @@ export function planMeta(
           msg.type === 'dice.roll' && msg.attack?.range
             ? { ...msg, attack: { ...msg.attack, range: doubled(msg.attack.range) } }
             : msg,
+          { distant: true },
         );
     }
   };

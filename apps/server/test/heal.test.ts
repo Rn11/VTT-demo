@@ -25,6 +25,13 @@ const item = (it: Partial<SheetItem> & { name: string }): SheetItem => ({
 const POTION = item({ name: 'Heiltrank', note: 'Heilt 2W4+2 TP.', roll: '2d4+2' });
 const MASS = item({ kind: 'ability', name: 'Massen-Wunden heilen', roll: '3d8', level: 5 });
 
+const HEAL = item({
+  kind: 'ability',
+  name: 'Heilung',
+  level: 5,
+  note: 'Grad 5 · Hervorrufung · 18 m – Heilt 40 TP (+10 je höherem Grad).',
+});
+
 const upserts = (c: Client, kind: string) =>
   c.messages.flatMap((m) => (m.type === 'upsert' && m.kind === kind ? [m.item] : []));
 const tokenOf = (c: Client, id: string) =>
@@ -84,8 +91,8 @@ async function setup() {
     (m) => m.type === 'upsert' && m.kind === 'character' && m.item.name === 'Held',
   );
   const sheet = (made as { item: Character }).item.id;
-  const values = { hp: 10, hpMax: 60, slots5: 2, slots5Max: 2 };
-  g.send({ type: 'character.update', id: sheet, values, items: [POTION, MASS] });
+  const values = { hp: 10, hpMax: 60, slot5: 2, slotMax5: 2 };
+  g.send({ type: 'character.update', id: sheet, values, items: [POTION, MASS, HEAL] });
   const held = await figure('Held', a.state.me.playerId!, { characterId: sheet, hp: 10 });
   const friend = await figure('Freund', b.state.me.playerId!);
   const guard = await figure('Wache', null, { stance: 'friend' });
@@ -165,7 +172,8 @@ describe('Heilung mit Ziel', () => {
   it('verbündete NSC heilt der Spieler, neutrale nur die SL', async () => {
     const t = await setup();
     await t.drink([t.citizen]);
-    expect(healOf(t.a).heal!.targets).toEqual([{ tokenId: t.citizen, name: 'Bürger' }]);
+    const far = { dist: 4.5, max: 1.5 };
+    expect(healOf(t.a).heal!.targets).toEqual([{ tokenId: t.citizen, name: 'Bürger', far }]);
     expect(await t.apply(t.a, t.citizen)).toBe('forbidden');
     expect(await t.apply(t.g, t.citizen)).toBeNull();
     await t.drink([t.guard]);
@@ -263,5 +271,56 @@ describe('Heilung mit Ziel', () => {
     const from = t.a.messages.length;
     expect(await t.apply(t.a, t.guard)).toBe('healDone');
     expect(JSON.stringify(t.a.messages.slice(from))).not.toContain('Wache');
+  });
+
+  describe('fester Wert und Reichweite', () => {
+    const cast = (t: Awaited<ReturnType<typeof setup>>, target: string) =>
+      t.run(t.a, {
+        type: 'dice.roll',
+        expression: '40',
+        label: 'Heilung (Grad 5)',
+        as: t.sheet,
+        use: { item: 'Heilung', slot: 5 },
+        heal: { targetIds: [target] },
+      });
+    /** Freund `cells` Felder rechts vom Helden. */
+    const place = async (t: Awaited<ReturnType<typeof setup>>, cells: number) => {
+      const held = tokenOf(t.g, t.held)!;
+      const cell = t.g.state.scenes.find((s) => s.id === held.sceneId)!.gridSize;
+      const at = { x: held.x + cells * cell, y: held.y };
+      await t.run(t.g, { type: 'token.move', id: t.friend, ...at });
+    };
+
+    it('heilt ohne Würfel und verbraucht den Zauberplatz', async () => {
+      const t = await setup();
+      expect(await cast(t, t.friend)).toBeNull();
+      expect(healOf(t.a).roll!.total).toBe(40);
+      expect(healOf(t.a).heal!.targets[0]!.far).toBeUndefined();
+      expect(await t.apply(t.a, t.friend)).toBeNull();
+      expect(tokenOf(t.g, t.friend)!.hp).toBe(45);
+      const sheet = (upserts(t.g, 'character') as Character[]).filter((c) => c.id === t.sheet);
+      expect(sheet.at(-1)!.values['slot5']).toBe(1);
+    });
+
+    it('weist auf die Entfernung hin, sperrt aber nicht; andere lesen sie nicht', async () => {
+      const t = await setup();
+      await place(t, 14);
+      expect(await cast(t, t.friend)).toBeNull();
+      const far = { dist: 21, max: 18 };
+      expect(healOf(t.a).heal!.targets[0]!.far).toEqual(far);
+      expect(healOf(t.g).heal!.targets[0]!.far).toEqual(far);
+      expect(healOf(t.b).heal!.targets[0]!.far).toBeUndefined();
+      expect(await t.apply(t.a, t.friend)).toBeNull();
+    });
+
+    it('ein Trank reicht nur zum Nachbarn', async () => {
+      const t = await setup();
+      await place(t, 1);
+      await t.drink([t.friend]);
+      expect(healOf(t.a).heal!.targets[0]!.far).toBeUndefined();
+      await place(t, 3);
+      await t.drink([t.friend]);
+      expect(healOf(t.a).heal!.targets[0]!.far).toEqual({ dist: 4.5, max: 1.5 });
+    });
   });
 });

@@ -1332,6 +1332,8 @@ export const en: Dict = {
   healApplyAll: 'All +{n}',
   healApplyHint: '{name}: heal {n} HP, up to the maximum',
   healApplied: 'healed',
+  healFar: '{dist} m away, reaches {max} m',
+  healFarHint: 'Out of range. Just a note: you can still apply it.',
   attackTarget: 'Target: {names}',
   attackPick: 'Click a target on the map to attack it (Shift+click: several).',
   attackHint: 'Attack against the AC of {names}; damage is rolled on a hit.',

@@ -1342,6 +1342,8 @@ export const de = {
   healApplyAll: 'Alle +{n}',
   healApplyHint: '{name}: {n} LP heilen, höchstens bis zum Maximum',
   healApplied: 'geheilt',
+  healFar: '{dist} m entfernt, reicht {max} m',
+  healFarHint: 'Außer Reichweite. Nur ein Hinweis: Anwenden geht trotzdem.',
   attackTarget: 'Ziel: {names}',
   attackPick: 'Für Angriffe Ziel auf der Karte anklicken (Umschalt+Klick: mehrere).',
   attackHint: 'Angriff gegen die RK von {names}; bei Treffer wird Schaden gewürfelt.',

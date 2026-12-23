@@ -866,7 +866,9 @@ mehr als eine Korrektur braucht. Reihenfolge = Nutzen am Tisch. Je Punkt ein kur
      SL trägt die Punkte von Hand ein. Stattdessen merkt sich der Wurf das Ziel und bietet „Anwenden“ an wie beim Schaden, auch für
      Heiltränke; eigene und verbündete Figuren heilt der Spieler selbst. `AN` `PR`
      Umgesetzt: gilt in allen Systemen, erkannt am Namen oder am Text („heilt 1W6“); ohne Auswahl heilt man sich selbst, Massenzauber bis zu
-     sechs. „Zurücknehmen“ öffnet den Wurf wieder. Offen: feste Heilung ohne Würfel (Heilung, Gute Beeren), Reichweite prüft niemand.
+     sechs. „Zurücknehmen“ öffnet den Wurf wieder. Feste
+     Heilung ohne Würfel (Heilung, Gute Beeren) läuft über denselben Knopf; zu weit entfernte Ziele meldet ein Hinweis ohne Sperre.
+     Offen: Massen-Heilung (700 TP frei verteilen).
 203. **[+] Kampf am Handy:** Der eigene Wurf aus dem Reiter Kampf erscheint kurz über der Karte statt nur im Protokoll; ein Knopf springt zur
      eigenen Figur, beim Betreten einer Szene geschieht das von selbst. `KA` `OB`
 204. **[+] Freie Sicht für die SL im Kampf:** Am Laptop verdeckt das Fenster des Gegnerzugs die Gegner und die Zugleiste die Fortschrittsuhr;
