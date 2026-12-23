@@ -121,6 +121,7 @@ it('Restbewegung: eigene Rate und die des Reittiers getrennt', () => {
     ],
     {
       characters: { c1: { values: { speed: 9 } }, c2: { values: { speed: 18 } } },
+      combat: { combatants: [] },
     },
   );
   const c = {
@@ -141,4 +142,22 @@ it('Restbewegung: eigene Rate und die des Reittiers getrennt', () => {
     rode: 6,
     rideLimit: 18,
   });
+});
+
+it('Restbewegung: Reittier der SL über die mitgeschickte Rate, Gepackte bremsen', () => {
+  const orc = { ...ada, id: 'orc', size: 1, ownerPlayerId: null };
+  const c = {
+    ...{ id: 'x', name: 'Ada', tokenId: 'ada', characterId: null, initiative: 1 },
+    ...{ hidden: false, effects: [], rode: 6, grapples: ['orc'] },
+  };
+  const budget = (grapples: string[]) =>
+    moveBudget(
+      state('player', [{ ...ada, carrier: 'horse' }, { ...horse, rideSpeed: 24 }, orc], {
+        characters: {},
+        combat: { combatants: [{ ...c, grapples }] },
+      }),
+      { ...c, grapples },
+    ).rideLimit;
+  expect(budget([])).toBe(24);
+  expect(budget(['orc'])).toBe(12);
 });

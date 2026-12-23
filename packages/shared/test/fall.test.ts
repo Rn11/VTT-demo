@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canHover,
   defaultFall,
   fallDamage,
   fallFrom,
   newRegionInput,
   publicRegion,
+  staysAloft,
   type Region,
   type Scene,
   type Token,
@@ -94,4 +96,24 @@ it('Spieler erfahren weder Fallhöhe noch Gruppenschalter', () => {
   const shown = publicRegion(pit({ group: true }));
   expect(shown).not.toHaveProperty('fall');
   expect(shown).not.toHaveProperty('group');
+});
+
+describe('Halt in der Luft', () => {
+  const flyer = (conditions: Token['conditions'], hp: number | null = 10) => ({ conditions, hp });
+
+  it('fliegt nur, wer sich rühren kann; Schweben hält länger', () => {
+    expect(staysAloft(flyer(['flying']), false)).toBe(true);
+    expect(staysAloft(flyer([]), true)).toBe(false);
+    expect(staysAloft(flyer(['flying', 'prone']), false)).toBe(false);
+    expect(staysAloft(flyer(['flying', 'prone']), true)).toBe(true);
+    expect(staysAloft(flyer(['flying', 'dead']), true)).toBe(false);
+    expect(staysAloft(flyer(['flying'], 0), true)).toBe(false);
+  });
+
+  it('erkennt Schweben am Bogen', () => {
+    expect(canHover({ skills: 'Fliegen 15 m (schwebt)' })).toBe(true);
+    expect(canHover({ skills: 'fly 50 ft (hover)' })).toBe(true);
+    expect(canHover({ skills: 'Fliegen 15 m' })).toBe(false);
+    expect(canHover(undefined)).toBe(false);
+  });
 });

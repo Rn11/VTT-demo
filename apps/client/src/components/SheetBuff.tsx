@@ -42,7 +42,7 @@ export function SheetBuff({ c, it, editable, use, usable = true }: Props) {
       buff: key,
       targetIds: targets,
       use,
-      cost: def.bonus ? 'bonus' : 'action',
+      cost: def.reaction ? 'reaction' : def.bonus ? 'bonus' : 'action',
     });
   const hint = !usable
     ? t(use?.slot ? 'noSlotLeft' : 'useEmpty')

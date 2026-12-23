@@ -85,7 +85,24 @@ function buffedTokens(ctx: DbCtx): Token[] {
 export function clearBuffs(ctx: ConditionCtx, caster: string): void {
   for (const tok of buffedTokens(ctx)) {
     const list = tok.buffs ?? [];
-    const kept = list.filter((b) => b.caster !== caster);
+    const kept = list.filter((b) => b.caster !== caster || BUFFS[b.key].free);
+    if (kept.length !== list.length) write(ctx, tok, kept);
+  }
+}
+
+/** Eine Wirkung von einer Figur nehmen (Federfall nach der Landung). */
+export function endBuff(ctx: ConditionCtx, tokenId: string, key: BuffKey): void {
+  const tok = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
+  const kept = (tok?.buffs ?? []).filter((b) => b.key !== key);
+  if (tok && kept.length !== (tok.buffs ?? []).length) write(ctx, tok, kept);
+}
+
+/** Kampfende: kurze Wirkungen ohne Konzentration (Federfall) enden für sich. */
+export function endFreeBuffs(ctx: ConditionCtx): void {
+  const over = ({ key }: TokenBuff) => BUFFS[key].free && BUFFS[key].rounds <= COMBAT_ROUNDS;
+  for (const tok of buffedTokens(ctx)) {
+    const list = tok.buffs ?? [];
+    const kept = list.filter((b) => !over(b));
     if (kept.length !== list.length) write(ctx, tok, kept);
   }
 }
@@ -121,7 +138,7 @@ const COMBAT_ROUNDS = 10;
 export function combatBuffCasters(ctx: DbCtx): string[] {
   const casters = buffedTokens(ctx).flatMap((t) =>
     (t.buffs ?? [])
-      .filter((b) => b.caster && BUFFS[b.key].rounds <= COMBAT_ROUNDS)
+      .filter((b) => b.caster && !BUFFS[b.key].free && BUFFS[b.key].rounds <= COMBAT_ROUNDS)
       .map((b) => b.caster!),
   );
   return [...new Set(casters)];

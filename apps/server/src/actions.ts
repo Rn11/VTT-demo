@@ -91,6 +91,7 @@ import {
   acAfterUpdate,
   ATTUNE_MAX,
   attunedCount,
+  BUFFS,
   buffMaxTargets,
   buffRollTerm,
   REST_SECONDS,
@@ -140,9 +141,10 @@ import {
 import { planSpend, type EconomyCtx } from './economy';
 import { spokenLanguage } from './languages';
 import { planRelease } from './standard';
-import { dragGrappled } from './maneuver';
+import { dragAlong, liftGrappled } from './maneuver';
 import {
   carrierFor,
+  announceCarriers,
   carryAlong,
   dismount,
   leaveCarrier,
@@ -282,6 +284,8 @@ import type { AttemptCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { giveBardic } from './bardic';
+import { catchFall, mayCatch } from './featherfall';
+import { dropFallers, heightIsBorne, heldAloft, type Fallen } from './airfall';
 import { markRecharge, spendResist } from './legendary';
 import { castReaction, reactionsFor } from './reactions';
 import {
@@ -929,8 +933,15 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   const climbers = climber ? [climber, ...ridersOn({ db, advId: conn.adventureId }, climber)] : [];
-  followRenames({ db, rooms, advId: conn.adventureId, viewer: conn.viewer }, msg, () =>
-    withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg)),
+  const advId = conn.adventureId;
+  const aloft = NO_FALLS.has(msg.type) ? [] : heldAloft({ db, advId });
+  const drop = () => dropUnheld(db, rooms, conn, aloft);
+  const falls: Fallen[] = [];
+  followRenames({ db, rooms, advId, viewer: conn.viewer }, msg, () =>
+    withHistory(db, rooms, conn, msg, () => {
+      runAction(db, rooms, conn, msg);
+      falls.push(...drop());
+    }),
   );
   if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
@@ -941,6 +952,27 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   for (const { id, sceneId, path } of moves)
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   for (const t of climbers) triggerAreas(db, rooms, conn, (c) => climbHits(c, t.id, heightOf(t)));
+  // Fallen und Zauberflächen können Fliegende vom Himmel holen.
+  falls.push(...drop());
+  for (const f of falls)
+    if (!moves.some((m) => m.id === f.id))
+      triggerAreas(db, rooms, conn, (c) => climbHits(c, f.id, f.from));
+}
+
+/** Zurücknehmen stellt einen früheren Stand her: Dabei stürzt niemand. */
+const NO_FALLS: ReadonlySet<string> = new Set([
+  'token.undoMove',
+  'hp.undo',
+  'history.undo',
+  'history.redo',
+]);
+
+/** Wen seit `aloft` nichts mehr in der Luft hält, der stürzt (Meldungen und Schaden als SL). */
+function dropUnheld(db: Db, rooms: Rooms, conn: Conn, aloft: readonly Token[]): Fallen[] {
+  return dropFallers({ db, advId: conn.adventureId }, aloft, (sc) => {
+    const adv = getAdventure(db, conn.adventureId) ?? notFound('adventure');
+    return passageCtx({ db, rooms, conn, adv }, sc);
+  });
 }
 
 /** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */
@@ -1902,9 +1934,10 @@ function runAction(
       const points = dedupePath([plan?.start ?? { x: t.x, y: t.y }, ...waypoints, to]);
       if (!msg.drag && points.length > 1) rooms.broadcastTokenPath(advId, moved, points, false);
       rooms.broadcastEntity(advId, 'token', moved);
+      const crew = [t, ...ridersOn(carry, t)];
       carryAlong(carry, t, to, sc);
-      // Gepackte Figuren ziehen mit (im Kampf).
-      const dragged = adv.combat.active ? dragGrappled(ctx, adv.combat, t, to, sc) : adv.combat;
+      // Gepackte Figuren ziehen mit (im Kampf), auch wenn der Packende nur mitreitet.
+      const dragged = adv.combat.active ? dragAlong(ctx, adv.combat, crew, sc) : adv.combat;
       const counted = plan && countMove(dragged, plan);
       if (!msg.drag && points.length > 1)
         recordMove(advId, t.id, {
@@ -1933,6 +1966,8 @@ function runAction(
       const t = token(msg.id);
       if (!isGm && (!mayMove(t) || t.sceneId !== adv.activeSceneId)) deny();
       if (msg.elevation === heightOf(t)) return;
+      // Sonst sänke sich ein Reiter allein zu Boden und umginge den Sturz.
+      if (!isGm && heightIsBorne({ db, advId }, adv.combat, t)) deny();
       const sc = scene(t.sceneId);
       // Im Kampf kosten Steigen und Sinken Bewegung wie eine waagerechte Strecke.
       const mctx = { db, rooms, advId, combat: adv.combat, isGm };
@@ -1942,12 +1977,19 @@ function runAction(
       update(db, 'tokens', t.id, { elevation: msg.elevation });
       const after = token(t.id);
       rooms.broadcastEntity(advId, 'token', after);
-      liftAlong(carry, after, heightOf(after) - heightOf(t));
+      const by = heightOf(after) - heightOf(t);
+      liftAlong(carry, after, by);
+      const lifted = adv.combat.active
+        ? liftGrappled(carry, adv.combat, [after, ...ridersOn(carry, after)], by)
+        : [];
       const counted = plan && countMove(adv.combat, plan);
       if (counted) commitCombat(counted);
       if (isAirborne(t) && !isAirborne(after) && !carrierFor(carry, after)) {
         touchDown(passageCtx(ctx, sc), sc, after);
       }
+      for (const g of lifted)
+        if (isAirborne(g.before) && !isAirborne(g.after))
+          touchDown(passageCtx(ctx, sc), sc, g.after);
       if (!plan || !counted) return;
       if (plan.combatant.disengage) return;
       // Aus der Reichweite aufsteigen provoziert wie Weglaufen.
@@ -2017,7 +2059,13 @@ function runAction(
       const seat = seatId ? getOne(db, 'tokens', toToken, seatId, advId) : null;
       const fits = seat && mountable(home, seat, ridersOn(carry, home));
       if (fits && onCarrier(seat, home, sc.gridSize)) home.carrier = seat.id;
-      update(db, 'tokens', t.id, { x: home.x, y: home.y, carrier: home.carrier ?? null });
+      // Wieder oben im Sattel bzw. zurück am Boden, von dem die Figur aufgestiegen ist.
+      if (home.carrier) home.elevation = heightOf(seat!);
+      else if (t.carrier && !t.conditions.includes('flying')) home.elevation = 0;
+      const { x, y, elevation = 0 } = home;
+      update(db, 'tokens', t.id, { x, y, elevation, carrier: home.carrier ?? null });
+      liftAlong(carry, home, elevation - heightOf(t));
+      announceCarriers(carry, home);
       rooms.broadcastTokenPath(advId, home, back, true);
       rooms.broadcastEntity(advId, 'token', home);
       carryAlong(carry, t, home, sc);
@@ -2837,10 +2885,17 @@ function runAction(
         target: null,
         sceneId: adv.activeSceneId,
       });
-      // Alle Dauerwirkungen sind Konzentrationszauber: alte Konzentration endet, neue hält sie.
+      // Konzentrationszauber: alte Konzentration endet, neue hält die Wirkung.
       const cc = conditionCtxOf(ctx);
-      startConcentration(cc, msg.as, msg.label, sent.id, hidden);
-      applyBuff(cc, casterKeyOf({ db, advId }, msg.as), msg.buff, targets, hidden);
+      if (!BUFFS[msg.buff].free) startConcentration(cc, msg.as, msg.label, sent.id, hidden);
+      // Federfall ist eine Reaktion: Ein eben passierter Sturz zählt noch, damit ist er verbraucht.
+      const open =
+        msg.buff === 'featherFall'
+          ? targets.filter(
+              (id) => !((isGm || mayCatch(cc, msg.as, id)) && catchFall(undoCtx(), id)),
+            )
+          : targets;
+      applyBuff(cc, casterKeyOf({ db, advId }, msg.as), msg.buff, open, hidden);
       return;
     }
     case 'spell.light': {

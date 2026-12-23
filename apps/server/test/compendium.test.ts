@@ -307,6 +307,7 @@ describe('Kompendium-Sichtbarkeit', () => {
       fogOf: () => null,
       sight: () => null,
       token: () => null,
+      riders: () => [],
       handout: () => null,
       sheet: () => null,
       refs: NO_REFS,

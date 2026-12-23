@@ -39,6 +39,7 @@ import {
 } from '@vtt/shared';
 import { belowFor, type BelowSource } from './below';
 import { newId, type Db } from './db';
+import { ridersOn } from './carry';
 import { coGmKey } from './coGm';
 import { exploreScene, loadExplored } from './explored';
 import { linkedTokens } from './hplink';
@@ -634,10 +635,12 @@ export class Rooms {
     this.afterChange(adventureId, kind);
   }
 
-  /** Bogen geändert: freigegebene RK und Abwehr seiner Figuren bei den Spielern nachziehen. */
+  /** Bogen geändert: freigegebene RK, Abwehr und Reitrate seiner Figuren bei den Spielern nachziehen. */
   private refreshKnown(adventureId: string, characterId: string, ctx: VisibilityContext): void {
     const tokens = linkedTokens(this.db, adventureId, characterId).filter(
-      (t) => t.ownerPlayerId === null && (t.knowledge?.ac || t.knowledge?.defense),
+      (t) =>
+        (t.ownerPlayerId === null && (t.knowledge?.ac || t.knowledge?.defense)) ||
+        ridersOn({ db: this.db, advId: adventureId }, t).length > 0,
     );
     for (const t of tokens)
       for (const c of this.connections(adventureId)) {

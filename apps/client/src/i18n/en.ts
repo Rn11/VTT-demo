@@ -532,6 +532,7 @@ export const en: Dict = {
   logTrap: 'Trap triggered: {name} ({token})',
   logPit: 'The floor gives way: {name} ({token})',
   logFall: '{token} falls into the depths ({height})',
+  logFeatherFall: '{token} floats gently to the ground ({height}, Feather Fall)',
   opportunityAttack: 'Opportunity attack',
   opportunityNoWeapon: 'No melee attack on the sheet.',
   opportunityReactionUsed: 'Reaction already used.',
@@ -629,6 +630,8 @@ export const en: Dict = {
   buffEffect_slow: 'AC −2, speed ½, DEX saves −2, no reactions',
   buffEffect_huntersMark: '+1d6 damage on your hits',
   buffEffect_hex: '+1d6 damage on your hits',
+  buffEffect_featherFall:
+    'No damage from the next fall; cast right after a fall, the damage is taken back',
   logSummonGone: '{name} vanishes.',
   summonEffect_findFamiliar: 'Familiar with its own initiative',
   summonEffect_conjureAnimals: 'Beasts with their own initiative, concentration',

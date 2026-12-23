@@ -3,7 +3,8 @@ import { isFlying } from './lighting';
 import { floorBelow, openingsOf, transferDown } from './openings';
 import { metersPerCell } from './range';
 import { inRegion, type Region } from './regions';
-import type { Scene, Token } from './types';
+import { magicActive } from './magic';
+import type { Condition, Scene, SheetItem, Token } from './types';
 
 /**
  * Sturz durch eine Öffnung im Boden: 1W6 Wuchtschaden je volle 3 m, höchstens 20W6, danach
@@ -24,6 +25,33 @@ export function fallDamage(meters: number): string | null {
 /** Voreinstellung neuer Öffnungen: ein Würfel Schaden, in ganzen Feldern. */
 export const defaultFall = (scene: Pick<Scene, 'gridDistance' | 'gridUnit'>): number =>
   Math.max(1, Math.round(METERS_PER_DIE / metersPerCell(scene)));
+
+/** Mit diesen Zuständen hält sich niemand aus eigener Kraft in der Luft. */
+const GROUNDING: readonly Condition[] = [
+  'prone',
+  'restrained',
+  'paralyzed',
+  'stunned',
+  'unconscious',
+  'dead',
+];
+
+/** Kann das Wesen schweben? Steht im Bogen bei den Bewegungsarten („Fliegen 15 m (schwebt)“). */
+export const canHover = (values: Readonly<Record<string, unknown>> | undefined): boolean =>
+  /\((?:schwebt|hover)\)/i.test(String(values?.['skills'] ?? ''));
+
+/** Fliegt die Figur und hält sich dabei oben? Wer schwebt, stürzt erst tot oder bei 0 TP. */
+export function staysAloft(t: Pick<Token, 'conditions' | 'hp'>, hover: boolean): boolean {
+  if (!t.conditions.includes('flying') || t.hp === 0) return false;
+  return !t.conditions.some((c) => (hover ? c === 'dead' : GROUNDING.includes(c)));
+}
+
+/** Ring des Federfalls, eingestimmt: kein Sturzschaden. */
+export const wearsFeatherFall = (items: readonly SheetItem[] | undefined): boolean =>
+  !!items?.some(
+    (it) =>
+      magicActive(it) && /^(ring des federfalls|ring of feather falling)$/i.test(it.name.trim()),
+  );
 
 type Point = { x: number; y: number };
 

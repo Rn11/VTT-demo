@@ -47,7 +47,7 @@ import { maneuver, releaseAll } from './maneuver';
 import { sweepClouds } from './wind';
 import { ageAreas, driftAreas, endCombatAreas } from './areas';
 import { endConcentration, endConcentrationFor, endReadied } from './concentration';
-import { casterKeyOf, combatBuffCasters, tickBuffs } from './buffs';
+import { casterKeyOf, combatBuffCasters, endFreeBuffs, tickBuffs } from './buffs';
 import { endCombatSummons, tickSummons } from './summons';
 import { monsterTurnStart, useLair, useLegendary } from './legendary';
 import { advanceCombatTime } from './gametime';
@@ -537,6 +537,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       // 1-Minuten-Zauber (Segnen, Hast …) enden mit dem Kampf.
       for (const key of combatBuffCasters({ db: ctx.db, advId: ctx.adv.id }))
         endConcentration(conditionCtx(ctx), key, 'expired');
+      endFreeBuffs(conditionCtx(ctx));
       // Beschwörungen von höchstens 1 Minute (Spirituelle Waffe) ebenso.
       endCombatSummons(conditionCtx(ctx));
       endBouts(conditionCtx(ctx));

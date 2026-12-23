@@ -241,7 +241,9 @@ Eine Figur kann auf einer anderen sitzen und zieht dann mit: Reiter, Bootsfahrt,
 2. **Absteigen** im selben Menü setzt sie daneben ab; an der tragenden Figur steigen alle ab. Herunterziehen geht auch, Verschieben auf dem Boot bleibt an Bord.
 
 - Spieler steigen auf Figuren der Gruppe und auf deine, wenn du bei der Figur **Reittier/Fahrzeug** anhakst. Wer darauf sitzt, darf sie ziehen. Bewusstlose Mitspieler können sie **aufheben und tragen**.
-- Im Kampf zählt die Bewegungsrate der tragenden Figur, getrennt von der eigenen (🐎 neben 👣). Auf- und Absteigen kostet im eigenen Zug die halbe eigene Rate. Wer jemanden trägt, der nicht kleiner ist, kommt halb so schnell voran.
+- Im Kampf zählt die Bewegungsrate der tragenden Figur, getrennt von der eigenen (🐎 neben 👣). Auf- und Absteigen kostet im eigenen Zug die halbe eigene Rate. Wer jemanden trägt, der nicht kleiner ist, kommt halb so schnell voran. Spieler sehen die Restbewegung ihres Reittiers, auch wenn es dir gehört.
+- Hält ein Reiter jemanden gepackt, zieht und steigt der Gepackte mit; das Reittier ist dabei so gebremst wie jeder Packende.
+- Absteigen in der Luft heißt Sturz, siehe [Absturz](Kampf#absturz).
 - Treppen, Höhe und Stürze gelten für alle an Bord. Fallen am Boden treffen nur die tragende Figur, Zauberflächen alle.
 - Wer in der Luft absteigt und nicht selbst fliegt, landet ohne Schaden am Boden.
 
