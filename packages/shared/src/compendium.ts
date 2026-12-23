@@ -302,7 +302,8 @@ export function monsterQuickRolls(m: MonsterStats): QuickRoll[] {
     const save = a.hit === null ? parseSave(a.text) : null;
     const damageType = parseDamageType(a.text);
     out.push({
-      label: `${a.name.slice(0, 30)} ⚔`,
+      // Platz für „(Aufladung 5–6)“ am Ende: ohne sie ginge die Aufladung verloren.
+      label: `${a.name.slice(0, 38)} ⚔`,
       expression: a.damage,
       ...(save?.dc ? { save, cost: 'action' as const } : {}),
       ...(damageType ? { damageType } : {}),

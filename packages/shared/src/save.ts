@@ -115,6 +115,10 @@ const DE_ABILITY: Record<string, SaveAbility> = {
   ch: 'cha',
 };
 
+/** Halber Schaden bei Erfolg; nicht „innerhalb“ und nicht „bis zur halben Bewegungsrate“. */
+const HALF =
+  /(?<!andert|einein|inner|außer|ober|unter|des|wes)halb(?!\p{L}*\s+(?:bewegung|geschwindigkeit|flug|deckung))|half(?!\s+(?:(?:its|their|your|his|her)\s+)?(?:\p{L}+\s+)?(?:speed|cover))|die hälfte(?! (?:der|ihrer|seiner) (?:bewegung|geschwindigkeit|flug))/iu;
+
 /**
  * Rettungswurf aus einem Regeltext lesen („GE-Rettungswurf SG 14 … (halb bei Erfolg)“ bzw.
  * „Dexterity saving throw … DC 14 … half“); null = kein Rettungswurf.
@@ -129,7 +133,7 @@ export function parseSave(text: string): SpellSave | null {
       : undefined;
   if (!ability) return null;
   const dcMatch = /\b(?:SG|DC)\s*(\d{1,2})\b/.exec(text);
-  const half = /halb|half/i.test(text);
+  const half = HALF.test(text);
   return {
     ability,
     half,
@@ -151,6 +155,10 @@ const CONDITION_WORDS: readonly [RegExp, SaveCondition][] = [
   [/liegend|\bprone/i, 'prone'],
 ];
 
+/** Neue Rettung am Ende jedes Zugs, auch ausgeschrieben wie in Büchern. */
+const REPEAT =
+  /Wiederholung am Zugende|repeat[^.;]{0,80}end of[^.;]{0,60}turn|wiederhol[^.;]{0,80}Ende[^.;]{0,60}Z[uü]g|Ende[^.;]{0,60}Z[uü]g[^.;]{0,80}wiederhol/i;
+
 /**
  * Zustand bei Misserfolg aus einem Regeltext: „… oder 1 Minute gelähmt; Wiederholung am
  * Zugende“ bzw. „… or paralyzed for 1 minute; repeats the save at the end of each turn“.
@@ -162,7 +170,7 @@ export function parseSaveEffect(text: string): SaveEffect {
     if (m && (!found || m.index < found.at)) found = { at: m.index, condition };
   }
   if (!found) return {};
-  const repeat = /Wiederholung am Zugende|repeat[^.;]*end of[^.;]*turn/i.test(text);
+  const repeat = REPEAT.test(text);
   const minutes = /(\d{1,2})\s*(?:Minuten?|minutes?)\b/i.exec(text);
   const rounds = /(\d{1,2})\s*(?:Runden?|rounds?)\b/i.exec(text);
   const n = minutes
