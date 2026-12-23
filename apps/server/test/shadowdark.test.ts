@@ -260,6 +260,35 @@ describe('Shadowdark: Sterbeuhr', () => {
     expect(errors((await pass()).alex)).toEqual(['notDying']);
   });
 
+  it('Glücksmarke: eine natürliche 20 rettet, auch wenn die Uhr gerade ablief', async () => {
+    const t = await setup();
+    const luck = () =>
+      t.run(t.g, { type: 'character.update', id: t.ada.id, values: { luck: true } });
+    const pass = () => t.run(t.a, { type: 'death.save', as: t.ada.id });
+    const spend = async (list: ServerMessage[]) => {
+      const m = messages(list).findLast((x) => x.reroll)!;
+      return (await t.run(t.a, { type: 'luck.spend', messageId: m.id, characterId: t.ada.id }))
+        .alex;
+    };
+    await luck();
+    await t.hit(t.ada.token, -5);
+    dice.push(1);
+    expect(messages((await pass()).alex).some((m) => m.reroll)).toBe(false);
+    dice.push(10);
+    const tick = (await pass()).alex;
+    dice.push(5);
+    expect(keys(await spend(tick))).toEqual(['sdDeathTick']);
+    expect(t.sheet(t.ada.id).values).toMatchObject({ luck: false, deathTimer: 2 });
+    await t.hit(t.ada.token, -1);
+    await luck();
+    dice.push(10);
+    const dead = (await pass()).alex;
+    expect(t.sheet(t.ada.id).conditions).toContain('dead');
+    dice.push(20);
+    expect(keys(await spend(dead))).toEqual(['sdDeathRise']);
+    expect(t.token(t.ada.token)).toMatchObject({ hp: 1, conditions: [] });
+  });
+
   it('natürliche 20 und Heilung wecken auf', async () => {
     const t = await setup();
     const pass = () => t.run(t.a, { type: 'death.save', as: t.ada.id });

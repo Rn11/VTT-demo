@@ -24,6 +24,7 @@ import {
   type Token,
 } from '@vtt/shared';
 import { ActionError, type NewMessage } from './actions';
+import { lapseOffers, offerReroll } from './reroll';
 import { setSheetCondition, type ConditionCtx } from './conditions';
 import { linkedTokens, sheetNumber, syncTokensFromSheet } from './hplink';
 import { nameFor } from './knowledge';
@@ -74,8 +75,8 @@ function postRoll(
   key: string,
   text: string,
   n?: number,
-): void {
-  ctx.post({
+): Message | undefined {
+  return ctx.post({
     ...base(c),
     kind: 'roll',
     text,
@@ -100,6 +101,12 @@ function stopDying(ctx: ConditionCtx, id: string, awake: boolean): void {
   if (awake) setSheetCondition(ctx, id, 'unconscious', false);
 }
 
+/** Stabilisiert: bewusstlos ohne Uhr, ihr letzter Wurf zählt nicht mehr. */
+function steady(ctx: ConditionCtx, id: string): void {
+  stopDying(ctx, id, false);
+  lapseOffers(ctx, ['clock'], id);
+}
+
 function die(ctx: ConditionCtx, id: string): void {
   stopDying(ctx, id, false);
   setSheetCondition(ctx, id, 'dead', true);
@@ -116,7 +123,9 @@ export function sdAfterHp(
   const c = load(ctx, charId);
   if (c?.templateId !== SYSTEM || !c.ownerPlayerId || before === null) return;
   const after = sheetNumber(c.values['hp']);
-  if (after === null || c.conditions.includes('dead')) return;
+  if (after === null) return;
+  if (after !== before || damage > 0) lapseOffers(ctx, ['clock'], charId);
+  if (c.conditions.includes('dead')) return;
   if (after > 0) {
     if (before <= 0 || sdDying(c)) stopDying(ctx, c.id, true);
     return;
@@ -165,25 +174,47 @@ function dyingRound(ctx: ConditionCtx, c: Character, rng: Rng): void {
   }
   const roll = rollDice('1d20', rng);
   if (roll.total === 20) {
-    writeValues(ctx, c.id, { hp: 1 });
-    stopDying(ctx, c.id, true);
-    syncTokensFromSheet(ctx, c.id);
-    postRoll(
-      ctx,
-      c,
-      roll,
-      'sdDeathRise',
-      'Sterbeuhr – natürliche 20, wieder auf den Beinen mit 1 TP!',
-    );
+    rise(ctx, c.id);
+    postRoll(ctx, c, roll, RISE.i18n.key, RISE.text);
     return;
   }
-  if (left > 1) {
-    writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: left - 1 });
-    postRoll(ctx, c, roll, 'sdDeathTick', `Sterbeuhr – noch ${left - 1} Runden`, left - 1);
-    return;
-  }
-  die(ctx, c.id);
-  postRoll(ctx, c, roll, 'sdDeathDead', 'Sterbeuhr – abgelaufen, tot.');
+  const rest = left - 1;
+  if (rest > 0) writeValues(ctx, c.id, { [DEATH_TIMER_KEY]: rest });
+  else die(ctx, c.id);
+  const sent = rest
+    ? postRoll(ctx, c, roll, 'sdDeathTick', `Sterbeuhr – noch ${rest} Runden`, rest)
+    : postRoll(ctx, c, roll, 'sdDeathDead', 'Sterbeuhr – abgelaufen, tot.');
+  offerReroll(ctx, sent, c.id, roll, { clock: rest });
+}
+
+const RISE = {
+  text: 'Sterbeuhr – natürliche 20, wieder auf den Beinen mit 1 TP!',
+  i18n: { key: 'sdDeathRise', params: {} },
+};
+
+function rise(ctx: ConditionCtx, id: string): void {
+  writeValues(ctx, id, { hp: 1 });
+  stopDying(ctx, id, true);
+  syncTokensFromSheet(ctx, id);
+}
+
+/**
+ * Glücksmarke auf den Wurf der Sterbeuhr: Nur eine natürliche 20 ändert etwas (null = nichts).
+ * `rest`: Stand der Uhr nach dem alten Wurf, 0 = daran gestorben.
+ */
+export function resettleClock(
+  ctx: ConditionCtx,
+  charId: string,
+  rest: number,
+  total: number,
+): Pick<NewMessage, 'text' | 'i18n'> | null {
+  const c = load(ctx, charId);
+  const same = c && (rest ? sdDying(c) && deathTimer(c) === rest : c.conditions.includes('dead'));
+  if (!same || (sheetNumber(c.values['hp']) ?? 0) > 0) throw new ActionError('rerollGone');
+  if (total !== 20) return null;
+  setSheetCondition(ctx, charId, 'dead', false);
+  rise(ctx, charId);
+  return RISE;
 }
 
 const sheetIdOf = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, c: Combatant): string | null =>
@@ -294,7 +325,7 @@ export function stabilize(
     about: [target.id, helper.id],
   });
   payAction();
-  if (outcome === 'success') stopDying(ctx, dying.id, false);
+  if (outcome === 'success') steady(ctx, dying.id);
   else ctx.noteFailure(sent, helper.id, dying.id);
 }
 
@@ -303,6 +334,6 @@ export function resettleAid(ctx: ConditionCtx, targetSheetId: string, total: num
   const dying = load(ctx, targetSheetId);
   if (!dying || !sdDying(dying)) throw new ActionError('rerollGone');
   const outcome = checkOutcome(total, STABILIZE_DC, null);
-  if (outcome === 'success') stopDying(ctx, dying.id, false);
+  if (outcome === 'success') steady(ctx, dying.id);
   return outcome;
 }
