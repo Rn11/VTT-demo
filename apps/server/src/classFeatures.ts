@@ -63,6 +63,8 @@ export interface FeatureCtx extends ConditionCtx {
   viewer: Viewer;
   combat: Combat;
   commitCombat: (next: Combat) => void;
+  /** Kampfstand nach schon gebuchten Kosten. */
+  currentCombat: () => Combat;
   /** Kosten prüfen (wirft, wenn verbraucht); das Ergebnis bucht sie ab. */
   plan: (as: string, cost: ActionCost) => () => void;
   /** TP heilen, mit Protokoll und Folgen (wach werden). */
@@ -71,7 +73,7 @@ export interface FeatureCtx extends ConditionCtx {
   rng: Rng;
 }
 
-const UNABLE = ['unconscious', 'paralyzed', 'stunned', 'petrified', 'incapacitated', 'dead'];
+export const UNABLE = ['unconscious', 'paralyzed', 'stunned', 'petrified', 'incapacitated', 'dead'];
 
 const sheetOf = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, id: string | null): Character | null => {
   if (!id) return null;
@@ -79,7 +81,7 @@ const sheetOf = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, id: string | null): Ch
   return getOne(ctx.db, 'characters', toCharacter, sheetId, ctx.advId) ?? null;
 };
 
-function say(
+export function say(
   ctx: ConditionCtx,
   c: Character,
   text: string,
@@ -330,11 +332,16 @@ export function useFeature(
 export const turnKey = (combat: Combat | undefined): string | undefined =>
   combat?.active ? combatTurnKey(combat) : undefined;
 
-const gone = (): never => {
+export const gone = (): never => {
   throw new ActionError('featureGone');
 };
 
-function loadStrike(ctx: FeatureCtx, messageId: string): { msg: Message; attack: AttackResult } {
+export function loadStrike(
+  ctx: FeatureCtx,
+  messageId: string,
+  /** Betäubender Schlag geht auch, wenn der Schaden schon verteilt ist. */
+  afterDamage = false,
+): { msg: Message; attack: AttackResult } {
   const row = ctx.db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
     .get(messageId, ctx.advId) as Record<string, unknown> | undefined;
@@ -350,7 +357,7 @@ function loadStrike(ctx: FeatureCtx, messageId: string): { msg: Message; attack:
     gone();
   // Nur im Zug des Angriffs; die SL darf nachtragen.
   if (!isGm && f.turn !== turnKey(ctx.combat)) gone();
-  if (appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
+  if (!afterDamage && appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
   return { msg, attack: msg.attack };
 }
 

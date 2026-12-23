@@ -568,6 +568,22 @@ In der Kopfleiste steht die Uhr der Spielwelt (**Tag 1 · 08:00** bei neuen Aben
 - **Kampfende** zählt die gespielten Runden mit 6 Sekunden je Runde.
 - **Zauber mit Dauer** (z. B. Schild des Glaubens, Mal des Jägers, Beschwörungen) laufen beim Vorstellen ab; die Konzentration endet dann. Direktes Setzen lässt Wirkungen unberührt.
 
+### Vorräte und Hunger
+
+Das Brot 🍞 neben der Uhr schaltet ein, dass jeder Tageswechsel die Charaktere der Spieler eine Ration kostet, aus dem Bogen oder dem Gruppeninventar. Auf Reisen gilt das dann auch ohne den Haken **Vorräte verbrauchen**; kein Tag zählt doppelt. Springst du mehr als 7 Tage vor, gilt das als Zwischenzeit: Die Vorräte bleiben unangetastet und niemand hungert.
+
+Wer nichts isst, hat **Hunger**. Bogen und Gruppenübersicht zeigen die Tage ohne Essen, eine Mahlzeit setzt sie zurück:
+
+| System                       | Folgen                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| D&D 5e                       | nach 3 + KO-Modifikator Tagen (mindestens 1) je Tag eine Stufe Erschöpfung; Rasten baut keine ab |
+| Mörk Borg                    | Rasten heilt nicht; ab dem dritten Tag 1W4 TP je Tag                                             |
+| Shadowdark                   | die lange Rast bringt nichts                                                                     |
+| Call of Cthulhu, Delta Green | Hausregel: ab dem vierten Tag je Tag eine Konstitutionsprobe, bei Misserfolg 1W3 TP              |
+| eigene Vorlagen              | nur die Meldung im Protokoll                                                                     |
+
+**Essen** im Bogen verbraucht eine Ration und beendet den Hunger. Bei dir geht das auch ohne Ration, etwa nach einem Festmahl. Verwandelte Charaktere (z. B. Tiergestalt) versorgen sich selbst. **Rückgängig** nimmt Mahlzeiten nur zusammen mit einer Reise oder Erkundungsrunde zurück, nicht nach dem Vorstellen der Uhr von Hand oder einer Rast.
+
 ### Kalender der Spielwelt
 
 Uhr anklicken, dann **📅 Kalender**. Statt Tage zu zählen, zeigt die Spielzeit danach ein Datum (z. B. **12. Januar · 14:30**).
@@ -614,14 +630,16 @@ Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur 
 **Tagesmarsch** (Vorgabe: nicht zählen):
 
 - **Zauberflächen am Weg:** Führt der Weg durch eine Fläche oder fremde Aura, trifft sie jeden Reisenden einmal. Flächen, deren Dauer bis dahin abgelaufen ist, und Auren von Mitreisenden zählen nicht. Die Reise geht danach weiter.
-- **Nachtlager:** Nach 8 Stunden Weg lagert die Gruppe 16 Stunden bis zum Aufbruch am nächsten Tag. Mehrere Reisen am selben Tag zählen zusammen, nach 8 Stunden Pause beginnt der Marsch neu. Die Bögen frischt das Lager nicht auf: Dafür gibst du der Gruppe selbst eine lange Rast.
+- **Nachtlager:** Nach 8 Stunden Weg lagert die Gruppe 16 Stunden bis zum Aufbruch am nächsten Tag. Mehrere Reisen am selben Tag zählen zusammen, auch über mehrere Überlandkarten hinweg, nach 8 Stunden Pause beginnt der Marsch neu. Die Bögen frischt das Lager nicht auf: Dafür gibst du der Gruppe selbst eine lange Rast.
 - **Gewaltmarsch:** Die Gruppe zieht durch, höchstens 24 Stunden am Stück. Für jede volle Stunde über 8 würfelt der Server bei D&D 5e eine KO-Rettung gegen SG 10 + Stunden über 8, Misserfolg bringt eine Stufe Erschöpfung. Wer reitet oder mitfährt, würfelt nicht. In anderen Systemen erinnert dich das Protokoll daran.
 
-**Vorräte verbrauchen:** Jeder Charakter der Spieler isst je Reisetag eine Ration aus seinem Bogen, auch an angebrochenen Tagen. Es zählen Gegenstände, deren Name mit „Rationen“, „Proviant“ oder „Verpflegung“ beginnt, „(3 Tage)“ im Namen reicht drei Tage. Schon vor dem Losziehen siehst du, wem etwas fehlt. Folgen des Hungers legst du fest, das Gruppeninventar zählt nicht mit.
+**Vorräte verbrauchen:** Jeder Charakter der Spieler isst je Reisetag eine Ration, auch an angebrochenen Tagen: erst unterwegs Gejagtes, dann aus dem eigenen Bogen, dann reihum aus dem Gruppeninventar. Es zählen Gegenstände, deren Name mit „Rationen“, „Proviant“ oder „Verpflegung“ beginnt, „(3 Tage)“ im Namen reicht drei Tage. Schon vor dem Losziehen siehst du, wem etwas fehlt. Was ein Tag ohne Essen bewirkt, steht unter [Hunger](#vorräte-und-hunger).
+
+**Jagen und Sammeln** (Feld **Jagen**, sobald Vorräte zählen): Mit einem SG über 0 würfelt je Reisetag ohne Mahlzeit, wer es am besten kann (D&D 5e Überlebenskunst, Shadowdark Weisheit, Mörk Borg Präsenz, Call of Cthulhu und Delta Green Überleben). Wer die Gruppe führt, jagt nur, wenn es sonst niemand kann. Ein Erfolg bringt 1W6 Tagesrationen, Übriges landet im Gruppeninventar. Führt der Weg vor allem durch Gebirge oder Wüste, ist der SG um 5 höher; im schnellen Tempo jagt niemand. Spieler lesen nur, wie viel gefunden wurde.
 
 **Verirren:** Mit einem SG über 0 würfelt je 8 Stunden Weg verdeckt, wer sich am besten auskennt (D&D 5e Überlebenskunst, Shadowdark Weisheit, Mörk Borg Präsenz, Call of Cthulhu und Delta Green Orientierung). Der SG gilt für schwieriges Gelände, in Ebene und auf Wasser ist er um 5 niedriger, auf Straßen verirrt sich niemand. Bei Misserfolg endet die Reise in einem falschen Nachbarfeld. Nur du erfährst davon aus dem Protokoll.
 
-Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren, Nebel, Uhr, Rationen und Erschöpfung zurück, dazu alles, was unterwegs ablief: Zauber, Fackeln, Beschwörungen, Gestalten und aufgeladene Gegenstände. Hat der Wirker seither neu gezaubert, bleiben die Zauber, wie sie jetzt sind. Protokolleinträge bleiben stehen.
+Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren, Nebel, Uhr, Rationen (auch die der Gruppe), Hunger und Erschöpfung zurück, dazu alles, was unterwegs ablief: Zauber, Fackeln, Beschwörungen, Gestalten und aufgeladene Gegenstände. Hat der Wirker seither neu gezaubert, bleiben die Zauber, wie sie jetzt sind. Protokolleinträge bleiben stehen.
 
 ## Uhren und Kartenstapel
 

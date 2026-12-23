@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { attackD20 } from './attack';
 import type { RollResult } from './dice';
 import { coverChoiceSchema } from './cover';
-import { MB_FIELDS, mbNumber } from './mb-rules';
+import { MB_FIELDS, isMb, mbNumber, type MbBreak } from './mb-rules';
+import { mbGiftsWith, mbSureGifts } from './mb-gifts';
 import { maxOf } from './percentDuel';
-import type { Character, Message } from './types';
+import type { Character, Message, SheetItem } from './types';
 
 /**
  * Kampf in Mörk Borg: Es würfeln nur die Spieler. Greifen sie an, würfeln sie gegen die DR des
@@ -18,6 +19,7 @@ export type MbOmenUse = (typeof MB_OMEN_USES)[number];
 export const MB_EASE = 4;
 
 const id = z.string().min(1).max(64);
+const itemName = z.string().min(1).max(80);
 export const mbMessages = [
   /** Angriff mit einer Waffe (Schnellwurf `label`) des eigenen Bogens auf eine Figur. */
   z.object({
@@ -38,6 +40,16 @@ export const mbMessages = [
     messageId: id,
     characterId: id,
     use: z.enum(MB_OMEN_USES),
+  }),
+  /** Gabe am Treffer: mehr Schaden (Angreifer) oder nur 1 Schaden (Getroffener). */
+  z.object({ type: z.literal('mb.strike'), messageId: id, characterId: id, item: itemName }),
+  /** Gabe oder Heilmittel anwenden, auf sich oder die Figur `targetId` direkt daneben. */
+  z.object({ type: z.literal('mb.use'), as: id, item: itemName, targetId: id.optional() }),
+  /** Verbessern nach dem Abenteuer (SL): ein Bogen oder alle Spielercharaktere. */
+  z.object({
+    type: z.literal('mb.improve'),
+    characterId: id.optional(),
+    lang: z.enum(['de', 'en']).optional(),
   }),
   /** Moral prüfen (SL): ein Gegner oder alle im Kampf. */
   z.object({ type: z.literal('mb.morale'), characterId: id.optional() }),
@@ -77,8 +89,11 @@ export interface MbAttack {
   eased?: true;
   maxed?: true;
   less?: number;
+  /** Zusatzschaden und „nur 1 Schaden“ aus Gaben. */
+  extra?: number;
+  thick?: true;
   /** Angaben zum Auflösen (nur Server). */
-  source?: { as: string; label: string; damage: string };
+  source?: { as: string; label: string; damage: string; broke?: MbBreak };
 }
 
 export interface MbVerdict {
@@ -136,11 +151,16 @@ export function mbOmenUses(
   const natural = attackD20(roll);
   const free = !mb.helpless;
   return [
-    ...(isAttacker && hit && attack.damage && !mb.maxed && attack.damage.total < max
+    ...(isAttacker &&
+    hit &&
+    attack.damage &&
+    !mb.maxed &&
+    !mb.thick &&
+    attack.damage.total - (mb.extra ?? 0) < max
       ? (['max'] as const)
       : []),
     ...(rolled && free ? (['reroll'] as const) : []),
-    ...(isDefender && hit && attack.damage ? (['less'] as const) : []),
+    ...(isDefender && hit && attack.damage && !mb.thick ? (['less'] as const) : []),
     ...(free && (mb.crit || mb.fumble) ? (['calm'] as const) : []),
     ...(rolled &&
     free &&
@@ -161,3 +181,60 @@ export const mbCanSacrifice = ({ attack }: Attacked): boolean =>
   !attack.mb.applied &&
   !!attack.damage &&
   attack.targets.some((x) => x.outcome !== 'miss');
+
+/** Gaben, die dieser Bogen am Treffer einsetzen kann: je Angriff eine auf jeder Seite. */
+export function mbStrikeGifts(
+  c: Pick<Character, 'id' | 'templateId' | 'items'>,
+  { attack }: Attacked,
+): SheetItem[] {
+  const mb = attack?.mb;
+  if (!mb || !attack?.damage || mb.open || mb.sacrificed || mb.applied) return [];
+  if (attack.targets.every((x) => x.outcome === 'miss')) return [];
+  if (mb.attacker === c.id && !mb.extra) return mbGiftsWith(c, 'boost');
+  // Dämpfen Rüstung und Schild schon auf 1, brächte die Gabe nichts.
+  const taken = attack.damage.total - (attack.targets[0]?.armor ?? 0);
+  return mb.defender === c.id && !mb.thick && taken > 1 ? mbGiftsWith(c, 'thick') : [];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Freie Proben und Kräfte
+
+type Rolled = Partial<Pick<Message, 'roll' | 'attack' | 'save' | 'check'>>;
+
+/** Misslungene Probe dieses Bogens; `roll` fehlt nicht mehr. */
+function failedCheck({ check }: Rolled, characterId: string) {
+  const x = check?.targets.find((t) => t.characterId === characterId);
+  return check && x?.roll && x.outcome === 'fail' ? { check, roll: x.roll } : null;
+}
+
+/**
+ * Kann ein Omen diesen Wurf erleichtern (DR −4)? Nur, wenn es den Fehlschlag rettet; bei
+ * verdeckter DR immer, sonst verriete das Angebot sie. Wurf ohne DR: immer, der Tisch entscheidet.
+ */
+export function mbMayEase(c: Pick<Character, 'id' | 'templateId'>, m: Rolled): boolean {
+  if (!isMb(c)) return false;
+  if (!m.check) return !!m.roll && !m.attack && !m.save && attackD20(m.roll) !== null;
+  const failed = failedCheck(m, c.id);
+  if (!failed) return false;
+  const { check, roll } = failed;
+  if (check.power && attackD20(roll) === 1) return false;
+  return check.dc === undefined || check.dcHidden === true || roll.total + MB_EASE >= check.dc;
+}
+
+/** Gleichwertig zu „DR −4“: 4 mehr auf den Wurf. */
+export const mbEased = (roll: RollResult): RollResult => ({
+  ...roll,
+  expression: `${roll.expression}+${MB_EASE}`,
+  terms: [...roll.terms, { type: 'number', sign: 1, value: MB_EASE }],
+  total: roll.total + MB_EASE,
+  luck: 'omens',
+});
+
+/** Gaben, mit denen diese misslungene Probe doch gelingt (nicht bei Kräften, Schlössern, Fallen). */
+export function mbRescues(
+  c: Pick<Character, 'id' | 'templateId' | 'items'>,
+  m: Rolled,
+): SheetItem[] {
+  const check = failedCheck(m, c.id)?.check;
+  return check && !check.power && !check.deed && !check.spell ? mbSureGifts(c, check.field) : [];
+}

@@ -1,0 +1,439 @@
+import {
+  CREATED_SLOT_MAX,
+  SLOT_COST,
+  STUN_ROUNDS,
+  TURN_RANGE_M,
+  TURN_ROUNDS,
+  UNARMED_RANGE,
+  canRecover,
+  changePool,
+  damagedTargets,
+  destroyCr,
+  fieldNumber,
+  kiDc,
+  kindOfSheet,
+  monkLevel,
+  KI_LEVEL,
+  poolLeft,
+  poolMax,
+  recoveryBudget,
+  resistsTurning,
+  sheetCr,
+  slotKey,
+  spellSlots,
+  turnedKinds,
+  unarmedName,
+  unarmedStrike,
+  type AttackResult,
+  type Character,
+  type ClientMessage,
+  type Combat,
+  type Combatant,
+  type KiAction,
+  type Message,
+  type SaveCondition,
+  type SaveResult,
+  type Token,
+  type Turning,
+} from '@vtt/shared';
+import { ActionError, type NewMessage } from './actions';
+import { onTurn } from './attack';
+import { writeSheet } from './bardic';
+import { UNABLE, gone, loadStrike, say, turnKey, type FeatureCtx } from './classFeatures';
+import { setTokenCondition, type ConditionCtx } from './conditions';
+import { speakerCombatant } from './economy';
+import { linkedTokens } from './hplink';
+import { empower, ownSheet, requirePool } from './metamagic';
+import { getOne, toCharacter, toMessage, toScene, toToken } from './repo';
+import { metersBetween } from './reactions';
+import { appliedDamage } from './reroll';
+import { GM_SERVER, castSpell, npcTargets, rollSaves, type RolledSaves } from './save';
+import { sceneTokens, visibilityContext, visibleEntity, visibleMessage } from './visibility';
+
+/**
+ * Klassenmerkmale der Zauberwirkenden (Regeln: shared/caster-features.ts, monk.ts): Ki-Aktionen,
+ * Betäubender Schlag, Untote vertreiben, Zauberpunkte und Plätze, Arkane Erholung. Metamagie beim
+ * Wirken steht in metamagic.ts.
+ */
+
+type DiceRoll = Extract<ClientMessage, { type: 'dice.roll' }>;
+type UseMessage = Extract<ClientMessage, { type: 'caster.use' }>;
+
+export interface CasterCtx extends FeatureCtx {
+  /** Eintrag ins Protokoll, dessen Kennung gebraucht wird. */
+  send: (m: NewMessage) => Message;
+  finishSaves: (u: RolledSaves) => void;
+  /** Angriff prüfen, ohne ihn auszuführen (wirft wie der echte). */
+  tryAttack: (msg: DiceRoll) => void;
+  /** Angriff, dessen Aktion schon bezahlt ist. */
+  attack: (msg: DiceRoll) => void;
+}
+
+const load = (ctx: Pick<ConditionCtx, 'db' | 'advId'>, id: string | null): Character | null =>
+  id ? (getOne(ctx.db, 'characters', toCharacter, id, ctx.advId) ?? null) : null;
+
+// ---- Rettungswurf eines Merkmals ----
+
+interface FeatureSave {
+  text: string;
+  i18n: NewMessage['i18n'];
+  hidden: boolean;
+  targetIds: string[];
+  ability: 'con' | 'wis';
+  dc: number;
+  condition: SaveCondition;
+  rounds: number;
+  destroy?: number;
+  /** Ziele mit Vorteil auf den Wurf. */
+  favored?: readonly string[];
+}
+
+/** Ziele zum Rettungswurf bitten; NSC würfeln sofort, wenn die SL das Merkmal einsetzt. */
+function postSave(ctx: CasterCtx, c: Character, req: FeatureSave): void {
+  const token = getOne(ctx.db, 'tokens', toToken, req.targetIds[0]!, ctx.advId);
+  const saveCtx = {
+    db: ctx.db,
+    advId: ctx.advId,
+    activeSceneId: ctx.viewer.role === 'gm' ? (token?.sceneId ?? null) : ctx.activeSceneId,
+    viewer: ctx.viewer,
+    combat: ctx.combat,
+  };
+  const { ability, dc, condition, rounds, targetIds } = req;
+  const cast = castSpell(
+    saveCtx,
+    { targetIds, ability, dc, half: false, condition, rounds },
+    ctx.rng,
+  );
+  const save: SaveResult = {
+    ...cast.save,
+    ...(req.destroy !== undefined ? { destroy: req.destroy } : {}),
+    targets: cast.save.targets.map((x) =>
+      req.favored?.includes(x.tokenId) ? { ...x, mode: 'advantage' as const } : x,
+    ),
+  };
+  const msg = ctx.send({
+    kind: 'chat',
+    text: req.text,
+    i18n: req.i18n ?? null,
+    roll: null,
+    save,
+    hidden: req.hidden,
+    characterName: c.name,
+    who: { speaker: c.id },
+    sceneId: saveCtx.activeSceneId,
+    about: targetIds,
+    target: null,
+  });
+  if (ctx.viewer.role !== 'gm') return;
+  const npcs = npcTargets(saveCtx, save.targets);
+  const rolled = npcs.length
+    ? rollSaves({ ...saveCtx, viewer: GM_SERVER }, msg.id, npcs, ctx.rng)
+    : null;
+  if (rolled) ctx.finishSaves(rolled);
+}
+
+/** Bleibt das Merkmal eines SL-Bogens geheim? Ja, solange keine Figur davon zu sehen ist. */
+const unseen = (ctx: ConditionCtx, c: Character): boolean =>
+  c.ownerPlayerId === null && linkedTokens(ctx.db, ctx.advId, c.id).every((t) => t.hidden);
+
+// ---- Ki ----
+
+/** Vorrat bezahlen und die Aktion abbuchen; erst danach wirkt das Merkmal. */
+function payKi(ctx: CasterCtx, c: Character, lang: 'de' | 'en' | undefined): void {
+  const pay = ctx.plan(c.id, 'bonus');
+  writeSheet(ctx, c, { items: changePool(c, 'ki', -1, lang) });
+  pay();
+}
+
+function flurry(ctx: CasterCtx, c: Character, msg: UseMessage): void {
+  const isGm = ctx.viewer.role === 'gm';
+  const self = ctx.combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
+  if (self && self.action !== 'attack' && !isGm) throw new ActionError('flurryFirst');
+  const targets = [...new Set(msg.targetIds)];
+  const strike = unarmedStrike(c);
+  if (!targets.length || !strike) throw new ActionError('flurryTarget');
+  const blow = (id: string): DiceRoll => ({
+    type: 'dice.roll',
+    expression: strike.attack,
+    label: unarmedName(c),
+    as: c.id,
+    attack: {
+      targetIds: [id],
+      damage: strike.damage,
+      damageType: 'bludgeoning',
+      range: UNARMED_RANGE,
+    },
+  });
+  const blows = [targets[0]!, targets[1] ?? targets[0]!].map(blow);
+  // Beide Schläge vorab prüfen: Danach ist bezahlt.
+  blows.forEach(ctx.tryAttack);
+  payKi(ctx, c, msg.lang);
+  say(ctx, c, `${c.name}: Schlaghagel (1 Ki).`, 'logKi_flurry', { name: c.name });
+  blows.forEach(ctx.attack);
+}
+
+const STEPS: Readonly<
+  Record<Exclude<KiAction, 'flurry'>, { effect: Partial<Combatant>; text: string }>
+> = {
+  patientDefense: { effect: { dodge: true }, text: 'Geduldige Verteidigung, weicht aus' },
+  stepDash: { effect: { dash: true }, text: 'Schritt des Windes, Spurt' },
+  stepDisengage: { effect: { disengage: true }, text: 'Schritt des Windes, löst sich' },
+};
+
+function kiStep(ctx: CasterCtx, c: Character, action: keyof typeof STEPS, msg: UseMessage): void {
+  const isGm = ctx.viewer.role === 'gm';
+  const self = ctx.combat.active ? speakerCombatant({ ...ctx, isGm }, c.id) : undefined;
+  if (!self) throw new ActionError('featureTurn');
+  payKi(ctx, c, msg.lang);
+  const combat = ctx.currentCombat();
+  const { effect, text } = STEPS[action];
+  ctx.commitCombat({
+    ...combat,
+    combatants: combat.combatants.map((x) => (x.id === self.id ? { ...x, ...effect } : x)),
+  });
+  say(ctx, c, `${c.name}: ${text} (1 Ki).`, `logKi_${action}`, { name: c.name });
+}
+
+function useKi(ctx: CasterCtx, c: Character, action: KiAction, msg: UseMessage): void {
+  if (monkLevel(c) < KI_LEVEL) throw new ActionError('featureMissing');
+  requirePool(c, 'ki', 1, 'Ki');
+  if (action === 'flurry') flurry(ctx, c, msg);
+  else kiStep(ctx, c, action, msg);
+}
+
+// ---- Göttliche Macht ----
+
+const TURN_TEXT: Readonly<Record<Turning, readonly [string, string]>> = {
+  turnUndead: ['Untote vertreiben', 'Turn Undead'],
+  turnUnholy: ['Unheilige vertreiben', 'Turn the Unholy'],
+};
+
+/** Sichtbare Figuren der passenden Art in Reichweite; ohne eigene Figur zählt die ganze Szene. */
+function turnTargets(ctx: CasterCtx, c: Character, turning: Turning): Token[] {
+  const scene = ctx.activeSceneId
+    ? getOne(ctx.db, 'scenes', toScene, ctx.activeSceneId, ctx.advId)
+    : null;
+  if (!scene) return [];
+  const all = sceneTokens(ctx.db, ctx.advId, scene);
+  const vis = visibilityContext(ctx.activeSceneId, scene, () => all);
+  const mine = all.filter((t) => t.characterId === c.id);
+  const kinds = turnedKinds(c, turning);
+  const dist = metersBetween(scene);
+  return all.filter((t) => {
+    if (t.characterId === c.id || t.hp === 0 || t.conditions.includes('dead')) return false;
+    const kind = kindOfSheet(load(ctx, t.characterId));
+    if (!kind || !kinds.includes(kind) || !visibleEntity(ctx.viewer, 'token', t, vis)) return false;
+    return !mine.length || mine.some((m) => dist(m, t) <= TURN_RANGE_M);
+  });
+}
+
+function turnAway(ctx: CasterCtx, c: Character, turning: Turning, msg: UseMessage): void {
+  if (!turnedKinds(c, turning).length) throw new ActionError('featureMissing');
+  requirePool(c, 'channel', 1, 'Göttliche Macht');
+  const pay = ctx.plan(c.id, 'action');
+  writeSheet(ctx, c, { items: changePool(c, 'channel', -1, msg.lang) });
+  pay();
+  const targets = turnTargets(ctx, c, turning);
+  const [de, en] = TURN_TEXT[turning];
+  if (!targets.length) {
+    const text = `${c.name}: ${de}, keine Wirkung.`;
+    say(ctx, c, text, `logTurnNone_${turning}`, { name: c.name });
+    return;
+  }
+  const destroy = turning === 'turnUndead' ? destroyCr(c) : null;
+  const wis = Math.floor(((fieldNumber(c.values['wis']) ?? 10) - 10) / 2);
+  postSave(ctx, c, {
+    text: msg.lang === 'en' ? en : de,
+    i18n: { key: `turn_${turning}`, params: {} },
+    hidden: unseen(ctx, c),
+    targetIds: targets.map((t) => t.id),
+    ability: 'wis',
+    dc: fieldNumber(c.values['spellDc']) || 8 + (fieldNumber(c.values['prof']) ?? 2) + wis,
+    condition: 'turned',
+    rounds: TURN_ROUNDS,
+    ...(destroy !== null ? { destroy } : {}),
+    favored: targets.filter((t) => resistsTurning(load(ctx, t.characterId))).map((t) => t.id),
+  });
+}
+
+/** Untote zerstören: Wer gescheitert ist und höchstens den HG hat, vergeht statt zu fliehen. */
+export function destroyedTargets(
+  ctx: Pick<ConditionCtx, 'db' | 'advId'>,
+  save: SaveResult,
+  failed: readonly string[],
+): Token[] {
+  const { destroy } = save;
+  if (destroy === undefined) return [];
+  return failed.flatMap((id) => {
+    const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
+    const cr = t && sheetCr(load(ctx, t.characterId));
+    return t && typeof cr === 'number' && cr <= destroy ? [t] : [];
+  });
+}
+
+/** Schaden beendet das Vertreiben; liefert den Kampfstand, falls er sich ändert. */
+export function breakTurning(ctx: ConditionCtx, combat: Combat, id: string): Combat | null {
+  const token = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
+  const tokens = token ? [token] : linkedTokens(ctx.db, ctx.advId, id);
+  const sheet = load(ctx, token ? token.characterId : id);
+  const turned = [...tokens, ...(sheet ? [sheet] : [])].some((x) =>
+    x.conditions.includes('turned'),
+  );
+  if (!turned) return null;
+  tokens.forEach((t) => setTokenCondition(ctx, t.id, 'turned', false));
+  const hit = (c: Combatant) =>
+    (!!sheet && c.characterId === sheet.id) || tokens.some((t) => t.id === c.tokenId);
+  if (!combat.combatants.some((c) => hit(c) && c.effects.some((e) => e.condition === 'turned')))
+    return null;
+  return {
+    ...combat,
+    combatants: combat.combatants.map((c) =>
+      hit(c) ? { ...c, effects: c.effects.filter((e) => e.condition !== 'turned') } : c,
+    ),
+  };
+}
+
+// ---- Zauberpunkte, Zauberplätze ----
+
+function convert(ctx: CasterCtx, c: Character, msg: UseMessage): void {
+  const level = msg.slots?.[0];
+  if (poolMax(c, 'sorcery') <= 0) throw new ActionError('featureMissing');
+  const slot = spellSlots(c.values).find((s) => s.level === level);
+  const toPoints = msg.action === 'slotToPoints';
+  if (!slot) throw new ActionError(toPoints ? 'noSpellSlot' : 'slotFull');
+  if (toPoints && slot.left <= 0) throw new ActionError('noSpellSlot');
+  if (toPoints && poolLeft(c, 'sorcery') >= poolMax(c, 'sorcery'))
+    throw new ActionError('poolFull');
+  if (!toPoints && (slot.level > CREATED_SLOT_MAX || slot.left >= slot.max))
+    throw new ActionError('slotFull');
+  // Über das Höchste hinaus verfällt der Rest.
+  const room = poolMax(c, 'sorcery') - poolLeft(c, 'sorcery');
+  const points = toPoints ? Math.min(slot.level, room) : SLOT_COST[slot.level - 1]!;
+  if (!toPoints) requirePool(c, 'sorcery', points, 'Zauberpunkte');
+  const pay = ctx.plan(c.id, 'bonus');
+  writeSheet(ctx, c, {
+    items: changePool(c, 'sorcery', toPoints ? points : -points, msg.lang),
+    values: { ...c.values, [slotKey(slot.level)]: slot.left + (toPoints ? -1 : 1) },
+  });
+  pay();
+  const text = toPoints
+    ? `${c.name} wandelt einen Zauberplatz (Grad ${slot.level}) in ${points} Zauberpunkte um.`
+    : `${c.name} schafft für ${points} Zauberpunkte einen Zauberplatz (Grad ${slot.level}).`;
+  const params = { name: c.name, level: slot.level, n: points };
+  say(ctx, c, text, toPoints ? 'logSlotToPoints' : 'logPointsToSlot', params);
+}
+
+function recover(ctx: CasterCtx, c: Character, msg: UseMessage): void {
+  if (poolMax(c, 'recovery') <= 0) throw new ActionError('featureMissing');
+  if (ctx.combat.active && speakerCombatant({ ...ctx, isGm: true }, c.id))
+    throw new ActionError('recoveryCombat');
+  if (poolLeft(c, 'recovery') <= 0) throw new ActionError('noUses');
+  const levels = msg.slots ?? [];
+  if (!canRecover(c, levels)) throw new ActionError('recoverySlots', { n: recoveryBudget(c) });
+  const back = (level: number) => levels.filter((l) => l === level).length;
+  const slots = spellSlots(c.values).map((s) => [slotKey(s.level), s.left + back(s.level)]);
+  writeSheet(ctx, c, {
+    items: changePool(c, 'recovery', -1, msg.lang),
+    values: { ...c.values, ...Object.fromEntries(slots) },
+  });
+  const list = [...levels].sort((a, b) => a - b).join(', ');
+  const text = `${c.name}: Arkane Erholung, Zauberplätze zurück (Grad ${list}).`;
+  say(ctx, c, text, 'logRecovery', { name: c.name, list });
+}
+
+// ---- Einstieg ----
+
+export function useCaster(ctx: CasterCtx, msg: UseMessage): void {
+  const c = ownSheet(ctx, msg.as);
+  if (c.form) throw new ActionError('formActive');
+  if (c.conditions.some((x) => UNABLE.includes(x))) throw new ActionError('forbidden');
+  if (msg.action === 'recovery') return recover(ctx, c, msg);
+  if (ctx.viewer.role !== 'gm' && ctx.combat.active && !onTurn(ctx, ctx.combat, c.id))
+    throw new ActionError('featureTurn');
+  switch (msg.action) {
+    case 'turnUndead':
+    case 'turnUnholy':
+      return turnAway(ctx, c, msg.action, msg);
+    case 'slotToPoints':
+    case 'pointsToSlot':
+      return convert(ctx, c, msg);
+    default:
+      return useKi(ctx, c, msg.action, msg);
+  }
+}
+
+// ---- Merkmale an einer Nachricht ----
+
+function saveAttack(ctx: CasterCtx, msg: Message, attack: AttackResult): void {
+  ctx.db.prepare('UPDATE messages SET attack = ? WHERE id = ?').run(JSON.stringify(attack), msg.id);
+  ctx.rooms.broadcastMessage(ctx.advId, { ...msg, attack });
+}
+
+/** Betäubender Schlag: Treffer kostet 1 Ki, das Ziel rettet auf Konstitution. */
+function stun(ctx: CasterCtx, messageId: string, lang: 'de' | 'en' | undefined): void {
+  const { msg, attack } = loadStrike(ctx, messageId, true);
+  if (!attack.features?.stun) return gone();
+  const c = load(ctx, attack.features.as);
+  if (!c) return gone();
+  requirePool(c, 'ki', 1, 'Ki');
+  const targetIds = damagedTargets(attack).map((x) => x.tokenId);
+  // Erst eintragen: Ist das Ziel nicht mehr da, kostet der Versuch nichts.
+  postSave(ctx, c, {
+    text: lang === 'en' ? 'Stunning Strike' : 'Betäubender Schlag',
+    i18n: { key: 'stunningStrike', params: {} },
+    hidden: msg.hidden,
+    targetIds,
+    ability: 'con',
+    dc: kiDc(c),
+    condition: 'stunned',
+    rounds: STUN_ROUNDS,
+  });
+  writeSheet(ctx, c, { items: changePool(c, 'ki', -1, lang) });
+  const { stun: _s, ...features } = attack.features;
+  saveAttack(ctx, msg, { ...attack, features });
+}
+
+function loadCast(ctx: CasterCtx, id: string): Message {
+  const row = ctx.db
+    .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
+    .get(id, ctx.advId) as Record<string, unknown> | undefined;
+  const msg = row ? toMessage(row) : null;
+  if (!msg || !visibleMessage(ctx.viewer, msg))
+    throw new ActionError('notFound', { what: 'message' });
+  return msg;
+}
+
+/** Schaden eines Zaubers mit Rettungswurf verstärken, solange er noch nicht verteilt ist. */
+function empowerSave(ctx: CasterCtx, msg: Message): void {
+  const offer = msg.save?.empower;
+  if (!msg.save || !offer || !msg.roll) return gone();
+  const isGm = ctx.viewer.role === 'gm';
+  if (ctx.viewer.role !== 'gm' && offer.owner !== ctx.viewer.playerId)
+    throw new ActionError('forbidden');
+  if (msg.reactions?.countered?.ok || (!isGm && offer.turn !== turnKey(ctx.combat))) gone();
+  if (appliedDamage(ctx, msg.id).length) throw new ActionError('featureDamage');
+  const c = load(ctx, offer.as);
+  if (!c) return gone();
+  const roll = empower(ctx, c, msg.roll, msg.hidden);
+  const { empower: _e, ...save } = msg.save;
+  ctx.db
+    .prepare('UPDATE messages SET roll = ?, save = ? WHERE id = ?')
+    .run(JSON.stringify(roll), JSON.stringify(save), msg.id);
+  ctx.rooms.broadcastMessage(ctx.advId, { ...msg, roll, save });
+}
+
+function empowerAttack(ctx: CasterCtx, messageId: string): void {
+  const { msg, attack } = loadStrike(ctx, messageId);
+  if (!attack.features?.empower || !attack.damage) return gone();
+  const c = load(ctx, attack.features.as);
+  if (!c) return gone();
+  const damage = empower(ctx, c, attack.damage, msg.hidden);
+  const { empower: _e, ...features } = attack.features;
+  saveAttack(ctx, msg, { ...attack, damage, features });
+}
+
+export function boost(ctx: CasterCtx, req: Extract<ClientMessage, { type: 'caster.boost' }>): void {
+  if (req.boost === 'stun') return stun(ctx, req.messageId, req.lang);
+  const msg = loadCast(ctx, req.messageId);
+  return msg.save ? empowerSave(ctx, msg) : empowerAttack(ctx, msg.id);
+}

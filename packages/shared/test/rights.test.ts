@@ -42,6 +42,9 @@ describe('Rechte der Spieler', () => {
     expect(requiredRight({ type: 'drawing.create' })).toBe('draw');
     expect(requiredRight({ type: 'area.cast' })).toBe('draw');
     expect(requiredRight({ type: 'dice.roll' })).toBe('dice');
+    expect(requiredRight({ type: 'caster.boost' })).toBe('dice');
+    expect(requiredRight({ type: 'caster.use', action: 'flurry' })).toBe('dice');
+    expect(requiredRight({ type: 'caster.use', action: 'recovery' })).toBeNull();
     expect(requiredRight({ type: 'area.remove' })).toBeNull();
     expect(requiredRight({ type: 'map.ruler', line: { ax: 0 } })).toBe('ruler');
     // Beenden geht immer, ebenso von der SL verlangte Würfe.

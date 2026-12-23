@@ -259,6 +259,7 @@ export const CONDITIONS = [
   'hidden',
   'flying',
   'dying',
+  'turned',
 ] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
@@ -396,6 +397,8 @@ export interface ItemUse {
   item: string;
   /** Zauber: gewählter Grad bzw. (im Schnellwurf) Mindestgrad. */
   slot?: number;
+  /** So oft auf einmal (Schüsse); setzt nur der Server. */
+  times?: number;
 }
 
 /** Attribut eines Waffenangriffs. */

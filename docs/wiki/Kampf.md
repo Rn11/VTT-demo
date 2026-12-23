@@ -204,7 +204,7 @@ Angegriffen wird mit W100 gegen die eigene **Fertigkeit**, nicht gegen eine Rüs
 
 1. **Genau ein Ziel** auf der Karte wählen, dann den Angriff auslösen: Waffe im Bogen, Schnellwurf oder Makro. Ohne Ziel wird nur eine Probe auf die Fertigkeit gewürfelt.
 2. **Nahkampf:** Der Angriff steht als Ansage im Protokoll. Das Ziel (Besitzer der Figur oder die SL) wählt **💨 Ausweichen**, **⚔ Zurückschlagen** (mit einer Nahkampfwaffe des Bogens, sonst waffenlos) oder **Nicht wehren**. Erst dann würfelt der Server beide Seiten. Spieler bekommen dazu einen Hinweis. Bewusstlose, gelähmte und andere wehrlose Ziele werden nicht gefragt, ebenso Figuren ohne passenden Bogen.
-3. **Fernkampf** wird sofort ausgewürfelt.
+3. **Fernkampf** wird außerhalb eines Kampfes sofort ausgewürfelt. Im Kampf darf sich das Ziel vorher **🧱 In Deckung werfen**, siehe unten.
 4. Die SL wendet den Schaden mit den Knöpfen unter dem Wurf an; **Panzerung** (Feld im Bogen) ist dort schon abgezogen.
 
 |                                            | Call of Cthulhu                                                                                             | Delta Green                                                                                          |
@@ -216,7 +216,33 @@ Angegriffen wird mit W100 gegen die eigene **Fertigkeit**, nicht gegen eine Rüs
 | Besonders guter Treffer                    | Extremerfolg: höchster Schaden, bei Stich- und Schusswaffen dazu ein Waffenwurf (nicht beim Zurückschlagen) | kritisch: doppelter Schaden                                                                          |
 | Tödlichkeit                                | –                                                                                                           | W100 höchstens so hoch wie der Wert: tödlich (SL: **Auf 0 TP**), sonst Summe der Ziffern als Schaden |
 
+**Liegende Ziele** trifft man aus der Ferne schwerer (1 Strafwürfel bzw. −20 %, in Cthulhu nicht aus nächster Nähe) und in Call of Cthulhu im Nahkampf leichter (1 Bonuswürfel).
+
 Volle Deckung und mehr als die vierfache Grundreichweite verhindern den Schuss. Spieler treffen im Nahkampf nur benachbarte Figuren, die SL ist frei (Tentakel).
+
+**Zielen 🎯** (Knopf der Figur am Zug): Der nächste Schuss im folgenden Zug bekommt 1 Bonuswürfel, in Delta Green jeder Angriff +20 %. Wer sich bewegt, Schaden nimmt oder sich wehrt, verliert den Vorteil; ungenutzt verfällt er nach diesem Zug.
+
+**Mehrere Schüsse und Feuerstöße:** Kann die Waffe mehr als einen Schuss, steht neben den Umständen die **Feuerart**. Sie gilt für den nächsten Angriff.
+
+| Feuerart                    | Call of Cthulhu                                                                                    | Delta Green                                                            |
+| --------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 2 oder 3 Schüsse            | je ein eigener Wurf mit 1 Strafwürfel                                                              | –                                                                      |
+| Feuerstoß (3 Kugeln)        | ein Wurf; die Hälfte der Kugeln trifft (abgerundet, mindestens eine), bei einem Extremerfolg alle  | Tödlichkeit 10 % statt Schaden, außer die Waffe hat einen höheren Wert |
+| Langer Feuerstoß (5 Kugeln) | –                                                                                                  | wie Feuerstoß                                                          |
+| Dauerfeuer, 1 bis 3 Salven  | je Salve ein Zehntel der Fertigkeit an Kugeln (mindestens 3), ab der zweiten je 1 Strafwürfel mehr | –                                                                      |
+
+Hat die Waffe Ladungen, kostet jede Kugel eine; reicht das Magazin nicht, fällt kein Schuss. **Nachladen** füllt es im Bogen wieder auf. Panzerung zählt gegen jede treffende Kugel. Alle Kugeln gelten demselben Ziel.
+
+**In Deckung werfen 🧱:** Wird im Kampf auf eine Figur geschossen, wählt ihr Besitzer oder die SL **In Deckung werfen** oder **Nicht wehren**. Gelingt die Ausweichen-Probe, hat der Schütze 1 Strafwürfel bzw. −20 %. Die Deckung gilt gegen alle Schützen bis zum eigenen Zug. In diesem Zug kann die Figur nicht angreifen, auch wenn die Probe misslang. Nicht gefragt werden Überraschte, Wehrlose, wer schon gesprungen ist, und wer den Schützen nicht sieht.
+
+**Manöver** (Knöpfe der Figur am Zug, Ziel vorher auswählen): eine Nahkampfprobe statt eines Angriffs. Das Ziel weicht aus oder schlägt zurück; ein Gegenschlag richtet Schaden an.
+
+- **⤵ Umwerfen:** Das Ziel liegt.
+- **🫳 Entwaffnen:** Die zuletzt benutzte Waffe des Ziels (sonst die erste im Inventar) liegt als offene Beute neben ihm. Teilen sich mehrere NSC einen Bogen, behalten die anderen ihre. Waffen, die nur als Angriff im Bogen einer Kreatur stehen, regelt die SL.
+- **🤼 Festhalten:** Das Ziel kommt nicht weg. In Call of Cthulhu hat es 1 Strafwürfel auf Angriffe und Abwehr, in Delta Green kann es weder angreifen noch sich wehren. Loslassen mit ✋.
+- **🔓 Losreißen:** Nahkampfprobe gegen den, der festhält, ohne Schaden und ohne Strafwürfel.
+
+In Call of Cthulhu zählt die **Statur** (aus Stärke und Größe): je Stufe, die das Ziel kräftiger ist, 1 Strafwürfel, ab drei Stufen geht es nicht.
 
 **Wunden** (automatisch, sobald TP sinken; über **↶ Zurücknehmen** rückgängig):
 
@@ -232,12 +258,14 @@ Es würfeln nur die Spieler; der Server liest alle Werte aus den Bögen.
 1. **Spieler greift an:** ein Ziel wählen, Waffe im Bogen, Schnellwurf oder Makro auslösen. `W20` + Stärke (Nahkampf) bzw. Präsenz (Fernkampf) gegen DR 12 oder die eigene DR des Gegners.
 2. **Gegner greift an:** Die SL wählt das Ziel und löst den Angriff aus. Der Spieler klickt im Protokoll auf **🎲 Abwehr würfeln** (`W20` + Gewandtheit gegen DR 12, schwere Rüstung macht es schwerer). Misslingt es, trifft der Angriff. Wehrlose trifft er immer.
 3. **Schaden:** Rüstung zieht W2, W4 oder W6 ab, ein Schild 1. Die SL wendet den Rest mit den Knöpfen unter dem Wurf an. Die Rüstung ihrer Figuren sieht nur sie, die DR sehen alle.
-4. **Natürliche 20 im Angriff, natürliche 1 in der Abwehr:** doppelter Schaden, und die Rüstung des Getroffenen verliert eine Stufe, sobald der Schaden angewendet ist. Zerbrochene Waffe und freier Gegenangriff stehen als Hinweis im Protokoll.
+4. **Natürliche 20 im Angriff, natürliche 1 in der Abwehr:** doppelter Schaden, und die Rüstung des Getroffenen verliert eine Stufe, sobald der Schaden angewendet ist. Der freie Gegenangriff steht als Hinweis im Protokoll.
+5. **Natürliche 1 im Angriff eines Spielercharakters:** Die Waffe zerbricht. Hebt ein Omen den Patzer auf oder ist der neue Wurf besser, ist sie wieder ganz. Bei verdeckten Würfen der SL bleibt sie heil.
 
 Solange der Schaden nicht angewendet ist, stehen unter dem letzten Angriff:
 
 - **🛡 Schild opfern:** Der Schild ist weg, der Treffer richtet keinen Schaden an.
-- **✨ Omen:** höchster Schaden, neu würfeln, 1W6 Schaden weniger, Krit oder Patzer aufheben, DR −4. Es erscheinen nur die Möglichkeiten, die gerade etwas bringen. Omen gehen auch auf misslungene Proben und Kräfte (neu würfeln).
+- **✨ Omen:** höchster Schaden, neu würfeln, 1W6 Schaden weniger, Krit oder Patzer aufheben, DR −4. Es erscheinen nur die Möglichkeiten, die gerade etwas bringen. Omen gehen auch auf Proben und Kräfte (neu würfeln oder DR −4).
+- **🎁 Gaben:** mehr Schaden oder nur 1 Schaden, siehe [Charakterbögen](Charakterboegen.md#mörk-borg).
 
 **0 TP** (nur Spielercharaktere, automatisch; **↶ Zurücknehmen** macht es rückgängig):
 
@@ -292,6 +320,30 @@ Wer was kann, steht in „Klasse & Stufe“ (auch mehrere Klassen: `Barbar 3 / S
 | Kampf mit zwei Waffen   | Attributsbonus auch beim Schaden der zweiten Waffe                                                          |
 
 Wer zwei leichte Nahkampfwaffen trägt, hat dafür den Angriff **„… (BA)“** als Bonusaktion.
+
+### Merkmale der Zauberwirkenden (D&D 5e)
+
+Knöpfe stehen wie bei den Klassenmerkmalen im Bogen und im eigenen Zug. Den Vorrat zählt der gleichnamige Eintrag im Bogen (**Zauberpunkte**, **Ki**, **Göttliche Macht fokussieren**, **Arkane Erholung**); fehlt er, legt ihn der erste Einsatz oder der Stufenaufstieg an. Rasten füllen ihn auf.
+
+- **Mönch:** „Waffenloser Schlag“ mit Kampfkunstwürfel steht bei den Schnellwürfen, dazu „… (BA)“ als Bonusaktion. Für 1 Ki und die Bonusaktion: **Schlaghagel** (nach einem Angriff; zwei Schläge auf ein oder zwei ausgewählte Ziele), **Geduldige Verteidigung** (ausweichen), **Schritt des Windes** (Spurt oder Lösen). Ab Stufe 5 steht **✊ Betäubender Schlag** am eigenen Nahkampftreffer: 1 Ki, Rettungswurf auf Konstitution oder für den ganzen nächsten Zug des Ziels betäubt.
+- **☀ Untote vertreiben** (Kleriker ab 2) und **Unheilige vertreiben** (Paladin ab 3 mit Eid der Hingabe): Aktion. Alle sichtbaren Untoten (Paladin: auch Unholde) in 9 m würfeln auf Weisheit; wer scheitert, ist 1 Minute **vertrieben**, bis er Schaden nimmt. Ab Klerikerstufe 5 vergehen schwache Untote sofort (Herausforderungsgrad aus dem Monsterbogen). Vorteil gegen Vertreiben im Bogen des Untoten zählt mit.
+- **Zauberpunkte** (Zauberer ab 2): **Umwandeln** macht aus einem Zauberplatz Punkte oder aus Punkten einen verbrauchten Platz (Grad 1–5 für 2, 3, 5, 6, 7 Punkte), Bonusaktion.
+- **Metamagie** (ab 3): die Arten im Bogen wählen. Vor dem Zauber antippen, dann wirken; bezahlt wird erst, wenn der Zauber gewirkt ist.
+
+| Metamagie    | Punkte   | Wirkung                                                                                 |
+| ------------ | -------- | --------------------------------------------------------------------------------------- |
+| Behutsam     | 1        | Verbündete unter den Zielen bestehen den Rettungswurf (so viele wie der CH-Modifikator) |
+| Weitreichend | 1        | doppelte Reichweite, Berührung 9 m                                                      |
+| Verlängert   | 1        | doppelte Dauer ab 1 Minute                                                              |
+| Gesteigert   | 3        | das zuerst gewählte Ziel würfelt mit Nachteil                                           |
+| Beschleunigt | 2        | Bonusaktion statt Aktion                                                                |
+| Subtil       | 1        | kein Gegenzauber möglich                                                                |
+| Zwilling     | Grad (1) | zwei Ziele auswählen, der Zauber trifft beide                                           |
+| Verstärkt    | 1        | Knopf am Schaden im Protokoll: niedrige Würfel neu, solange er nicht angewendet ist     |
+
+- **Arkane Erholung** (Magier): im Bogen außerhalb des Kampfs verbrauchte Plätze antippen und **Zurückholen**, zusammen höchstens halb so viele Grade wie die Magierstufe (aufgerundet).
+
+Darauf achtet der Tisch: nur ein Zaubertrick neben einem beschleunigten Zauber, Kampfkunst mit Mönchswaffen, Plätze über das Höchste hinaus.
 
 ## Todesrettungswürfe (D&D 5e)
 

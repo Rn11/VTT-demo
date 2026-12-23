@@ -150,21 +150,22 @@ export function spendUse(c: Sheet, use: ItemUse): Spent {
   const idx = findItem(c.items, use.item);
   if (idx < 0) throw new UseError('noUses');
   const it = c.items[idx]!;
+  const times = use.times ?? 1;
   const cost = useCost(c, it);
   const set = (i: number, p: Partial<SheetItem>) =>
     c.items.map((x, j) => (j === i ? { ...x, ...p } : x));
   if (!cost) return { items: c.items, values: c.values };
   switch (cost.kind) {
     case 'uses':
-      if ((it.uses ?? 0) < cost.n) throw new UseError('noUses');
-      return { items: set(idx, { uses: it.uses! - cost.n }), values: c.values };
+      if ((it.uses ?? 0) < cost.n * times) throw new UseError('noUses');
+      return { items: set(idx, { uses: it.uses! - cost.n * times }), values: c.values };
     case 'qty':
-      if (it.qty <= 0) throw new UseError('noUses');
-      return { items: set(idx, { qty: it.qty - 1 }), values: c.values };
+      if (it.qty < times) throw new UseError('noUses');
+      return { items: set(idx, { qty: it.qty - times }), values: c.values };
     case 'ammo': {
       const ammo = c.items[cost.index]!;
-      if (ammo.qty <= 0) throw new UseError('noAmmo');
-      return { items: set(cost.index, { qty: ammo.qty - 1 }), values: c.values };
+      if (ammo.qty < times) throw new UseError('noAmmo');
+      return { items: set(cost.index, { qty: ammo.qty - times }), values: c.values };
     }
     case 'slot': {
       const free = freeSlots(c.values, cost.min);

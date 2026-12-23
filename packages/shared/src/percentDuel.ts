@@ -7,6 +7,8 @@ import {
   type Rng,
   type RollResult,
 } from './dice';
+import { bulletsHit, fireModeSchema, repeatedDamage, type FireMode } from './percentFire';
+import { percentManeuverMessage, type PercentManeuver } from './percentManeuver';
 import { fieldNumber } from './sheets';
 import { tensSchema } from './percent';
 import { percentSystem, type PercentSystem } from './percentWeapons';
@@ -20,7 +22,7 @@ import type { Character } from './types';
  */
 
 const id = z.string().min(1).max(64);
-export const DEFENSE_CHOICES = ['dodge', 'fight', 'none'] as const;
+export const DEFENSE_CHOICES = ['dodge', 'fight', 'dive', 'none'] as const;
 export type DefenseChoice = (typeof DEFENSE_CHOICES)[number];
 
 export const percentDuelMessages = [
@@ -34,7 +36,11 @@ export const percentDuelMessages = [
     tens: tensSchema.optional(),
     hidden: z.boolean().optional(),
     cover: coverChoiceSchema.optional(),
+    /** Mehrere Schüsse, Feuerstoß, Dauerfeuer; fehlt = ein Schuss. */
+    fire: fireModeSchema.optional(),
   }),
+  /** Manöver der Figur am Zug: Umwerfen, Entwaffnen, Festhalten, Losreißen. */
+  percentManeuverMessage,
   /** Verteidigung des Ziels wählen; danach würfelt der Server beide Seiten. */
   z.object({
     type: z.literal('percent.defend'),
@@ -51,7 +57,18 @@ const CRITICAL: DuelLevel = 4;
 const EXTREME: DuelLevel = 3;
 
 /** Warum der Angriff leichter oder schwerer wurde. */
-export type DuelReason = 'outnumbered' | 'pointBlank' | 'cover' | 'far' | 'veryFar';
+export type DuelReason =
+  | 'outnumbered'
+  | 'pointBlank'
+  | 'cover'
+  | 'far'
+  | 'veryFar'
+  | 'aimed'
+  | 'held'
+  | 'prone'
+  | 'dive'
+  | 'stronger'
+  | 'shots';
 
 export interface DuelDefense {
   choice: DefenseChoice;
@@ -69,6 +86,16 @@ export interface LethalityResult {
   kill: boolean;
 }
 
+/** Feuerart eines Angriffs: Kugeln je Wurf, welcher Wurf von wie vielen, treffende Kugeln. */
+export interface DuelFire {
+  mode: FireMode;
+  /** Fehlt Spielern bei Salven der SL: verriete die Fertigkeit. */
+  rounds?: number;
+  shot?: number;
+  of?: number;
+  hits?: number;
+}
+
 export interface AttackDuel {
   system: PercentSystem;
   /** Wartet auf die Verteidigung. */
@@ -82,6 +109,11 @@ export interface AttackDuel {
   reasons?: DuelReason[];
   level?: DuelLevel;
   defense?: DuelDefense;
+  /** Manöver statt Schaden; gelungen, wenn das Ziel getroffen ist. */
+  maneuver?: PercentManeuver;
+  /** Entwaffnet: Was fallen gelassen wurde. */
+  dropped?: string;
+  fire?: DuelFire;
   /** Der Verteidiger hat getroffen: Schaden gilt dem Angreifer. */
   counter?: true;
   /** Call of Cthulhu: Extremerfolg mit höchstem Schaden. */
@@ -90,7 +122,7 @@ export interface AttackDuel {
   /** Spieler, dem das Ziel gehört (nur Server): Er sieht den Angriff auch im Dunkeln. */
   owner?: string;
   /** Angaben zum Auflösen (nur Server). */
-  pending?: { as: string; label: string; tens: number };
+  pending?: { as: string; label: string; tens: number; fire?: FireMode };
   /** Angreifer bzw. Verteidiger führt die SL: Spieler sehen Ergebnis statt Werten. */
   gmAttacker?: true;
   gmDefender?: true;
@@ -127,7 +159,9 @@ export function duelWinner(
   defender: DuelSide | null,
   choice: DefenseChoice,
 ): 'attacker' | 'defender' | null {
-  if (!defender || choice === 'none') return attacker.level > 0 ? 'attacker' : null;
+  // In Deckung geworfen erschwert nur den Schuss.
+  if (!defender || choice === 'none' || choice === 'dive')
+    return attacker.level > 0 ? 'attacker' : null;
   const counter = choice === 'fight' && defender.level > 0 ? 'defender' : null;
   if (attacker.level === 0) return counter;
   if (defender.level === 0 || attacker.level > defender.level) return 'attacker';
@@ -187,9 +221,9 @@ const digit = (n: number): number => (n === 0 ? DIGIT_ZERO : n);
 export function duelDamage(
   system: PercentSystem,
   src: DamageSource,
-  hit: { level: DuelLevel; need?: AttackDuel['need']; initiated: boolean },
+  hit: { level: DuelLevel; need?: AttackDuel['need']; initiated: boolean; rounds?: number },
   rng: Rng,
-): { damage: RollResult | null; extreme?: true; lethality?: LethalityResult } {
+): { damage: RollResult | null; extreme?: true; lethality?: LethalityResult; hits?: number } {
   const critical = hit.level === CRITICAL;
   if (system === 'deltagreen' && src.lethality) {
     const rating = src.lethality * (critical ? 2 : 1);
@@ -208,12 +242,14 @@ export function duelDamage(
   if (system === 'deltagreen') return { damage: roll(critical ? doubled(src.damage) : src.damage) };
   // Auf äußerste Entfernung zählt nur ein kritischer Erfolg als Extremerfolg.
   const extreme = hit.initiated && hit.level >= (hit.need === 'extreme' ? CRITICAL : EXTREME);
-  if (!extreme) return { damage: roll(src.damage) };
-  const max = Math.max(0, maxOf(src.damage));
-  return {
-    damage: roll(src.impale ? `${max}+${src.dice ?? src.damage}` : `${max}`),
-    extreme: true,
-  };
+  const rounds = hit.rounds ?? 1;
+  const bullets = bulletsHit(rounds, extreme);
+  const hits = rounds > 1 ? { hits: bullets } : {};
+  if (!extreme) return { damage: roll(repeatedDamage(src.damage, bullets)), ...hits };
+  const max = Math.max(0, maxOf(src.damage)) * bullets;
+  // Von mehreren Kugeln durchbohrt die Hälfte.
+  const pierced = repeatedDamage(src.dice ?? src.damage, Math.max(1, Math.floor(bullets / 2)));
+  return { damage: roll(src.impale ? `${max}+${pierced}` : `${max}`), extreme: true, ...hits };
 }
 
 // ---------------------------------------------------------------------------------------------

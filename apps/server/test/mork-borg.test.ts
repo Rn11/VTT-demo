@@ -546,3 +546,300 @@ describe('Mörk Borg: Moral', () => {
     expect(rolls.map((m) => m.characterName)).toEqual(['Ghul']);
   });
 });
+
+const entry = (name: string, extra: Partial<Character['items'][number]> = {}) => ({
+  kind: 'item' as const,
+  name,
+  qty: 1,
+  note: '',
+  roll: '',
+  uses: null,
+  usesMax: null,
+  ...extra,
+});
+
+describe('Mörk Borg: Waffenbruch, Zweihänder, Last', () => {
+  it('Patzer zerbricht die Waffe im Feld; ein aufgehobener Patzer flickt sie', async () => {
+    const t = await setup();
+    dice.push(1);
+    const m = last((await t.swing()).gm);
+    expect(t.sheet(t.grim.id).values['weapon']).toBe('✗ Flegel W8');
+    expect(errors((await t.swing()).alex)).toEqual(['percentNoAttack']);
+    await t.omen(m.id, 'calm');
+    expect(t.sheet(t.grim.id).values).toMatchObject({ weapon: 'Flegel W8', omens: 1 });
+  });
+
+  it('Waffe im Inventar: ein Stück weniger; neu gewürfelt bleibt es beim zweiten Patzer so', async () => {
+    const t = await setup({ weapon: '' });
+    const axe = entry('Wurfbeil', { qty: 2, roll: '1d6', weapon: 'str' });
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, items: [axe] });
+    const qty = () => t.sheet(t.grim.id).items[0]!.qty;
+    dice.push(1);
+    const r = await t.run(t.a, {
+      type: 'mb.attack',
+      as: t.grim.id,
+      label: 'Wurfbeil',
+      targetId: t.ghoul.token,
+    });
+    expect(qty()).toBe(1);
+    // Was zerbrach, steht nur beim Server.
+    expect(last(r.bea).attack!.mb).not.toHaveProperty('source');
+    const { id } = last(r.gm);
+    dice.push(1);
+    await t.omen(id, 'reroll');
+    expect(qty()).toBe(1);
+    dice.push(15, 3, 1);
+    await t.omen(id, 'reroll');
+    expect(qty()).toBe(2);
+  });
+
+  it('verdeckter Patzer der SL mit dem Bogen eines Spielers bleibt geheim', async () => {
+    const t = await setup();
+    dice.push(1);
+    const r = await t.run(t.g, {
+      type: 'mb.attack',
+      as: t.grim.id,
+      label: 'Flegel',
+      targetId: t.ghoul.token,
+      hidden: true,
+    });
+    expect(last(r.gm).attack!.mb).toMatchObject({ fumble: true });
+    expect(messages(r.alex)).toEqual([]);
+    expect(t.sheet(t.grim.id).values['weapon']).toBe('Flegel W8');
+  });
+
+  it('Patzer eines Gegners der SL zerbricht nichts', async () => {
+    const t = await setup({}, { weapon: 'Keule W6' });
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, conditions: [] });
+    dice.push(1);
+    await t.run(t.g, {
+      type: 'mb.attack',
+      as: t.ghoul.id,
+      label: 'Keule',
+      targetId: t.ghoul.token,
+    });
+    expect(t.sheet(t.ghoul.id).values['weapon']).toBe('Keule W6');
+  });
+
+  it('Zweihänder sperrt Kräfte, weggesteckt nicht; ein Angriff zieht ihn', async () => {
+    const t = await setup({ powersLeft: 3, presence: 0 });
+    const blade = entry('Klinge', { roll: '1d10', weapon: 'str', note: 'Braucht beide Hände.' });
+    const cast = () => t.run(t.a, { type: 'spell.check', as: t.grim.id, item: 'Schwarze Flamme' });
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, items: [POWER, blade] });
+    expect(errors((await cast()).alex)).toEqual(['mbPowerHands']);
+    const items = [POWER, { ...blade, equipped: false }];
+    await t.run(t.a, { type: 'character.update', id: t.grim.id, items });
+    dice.push(15);
+    expect(errors((await cast()).alex)).toEqual([]);
+    dice.push(2);
+    await t.run(t.a, {
+      type: 'mb.attack',
+      as: t.grim.id,
+      label: 'Klinge',
+      targetId: t.ghoul.token,
+    });
+    expect(errors((await cast()).alex)).toEqual(['mbPowerHands']);
+  });
+
+  it('Überladen: Nahkampf und Abwehr gegen DR 14', async () => {
+    const t = await setup();
+    const items = [entry('Steine', { qty: 10 })];
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, items });
+    expect(last((await t.swing()).gm).attack!.mb!.dr).toBe(14);
+    expect(last((await t.bite()).alex).attack!.mb!.dr).toBe(14);
+  });
+});
+
+describe('Mörk Borg: Omen und Gaben an Proben', () => {
+  const ask = async (t: Awaited<ReturnType<typeof setup>>, field: string, dcHidden = false) => {
+    const r = await t.run(t.g, {
+      type: 'check.request',
+      characterIds: [t.grim.id],
+      field,
+      dc: 12,
+      dcHidden,
+    });
+    return messages(r.gm).find((m) => m.check)!.id;
+  };
+  const roll = (t: Awaited<ReturnType<typeof setup>>, messageId: string) =>
+    t.run(t.a, { type: 'check.roll', messageId, characterIds: [t.grim.id] });
+  const checkOf = (list: ServerMessage[]) => messages(list).findLast((m) => m.check)!;
+
+  it('DR −4 rettet, was knapp danebenging, sonst kostet es nichts', async () => {
+    const t = await setup();
+    const spend = (messageId: string) =>
+      t.run(t.a, { type: 'luck.spend', messageId, characterId: t.grim.id, ease: true });
+    const far = await ask(t, 'agility');
+    dice.push(7);
+    await roll(t, far);
+    expect(errors((await spend(far)).alex)).toEqual(['mbOmenGone']);
+    const near = await ask(t, 'agility');
+    dice.push(8);
+    await roll(t, near);
+    const target = checkOf((await spend(near)).alex).check!.targets[0]!;
+    expect(target).toMatchObject({ outcome: 'success', roll: { total: 12, luck: 'omens' } });
+    expect(t.sheet(t.grim.id).values['omens']).toBe(1);
+  });
+
+  it('DR −4 lässt eine misslungene Kraft doch wirken', async () => {
+    const t = await setup({ powersLeft: 2, presence: 0 });
+    dice.push(8, 2);
+    const r = await t.run(t.a, { type: 'spell.check', as: t.grim.id, item: 'Schwarze Flamme' });
+    expect(t.sheet(t.grim.id).values['hp']).toBe(4);
+    dice.push(5);
+    await t.run(t.a, {
+      type: 'luck.spend',
+      messageId: checkOf(r.alex).id,
+      characterId: t.grim.id,
+      ease: true,
+    });
+    expect(t.sheet(t.grim.id).values).toMatchObject({ hp: 6, dizzy: false, omens: 1 });
+  });
+
+  it('Gabe: Die Probe gelingt ohne Omen, verrät aber die verdeckte DR nicht', async () => {
+    const t = await setup({ omens: 0 });
+    const vow = entry('Schweigegelübde', { kind: 'ability', uses: 1, usesMax: 1 });
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, items: [vow] });
+    const gift = (messageId: string) =>
+      t.run(t.a, {
+        type: 'luck.spend',
+        messageId,
+        characterId: t.grim.id,
+        gift: 'Schweigegelübde',
+      });
+    const wrong = await ask(t, 'agility');
+    dice.push(3);
+    await roll(t, wrong);
+    expect(errors((await gift(wrong)).alex)).toEqual(['mbGiftGone']);
+    const right = await ask(t, 'presence', true);
+    dice.push(3);
+    await roll(t, right);
+    const { check } = checkOf((await gift(right)).alex);
+    expect(check).not.toHaveProperty('dc');
+    expect(check!.targets[0]).toMatchObject({ outcome: 'success', roll: { total: 3 } });
+    expect(t.sheet(t.grim.id).items[0]!.uses).toBe(0);
+  });
+});
+
+describe('Mörk Borg: Gaben im Kampf', () => {
+  it('mehr Schaden je Treffer einmal; höchster Schaden rechnet ihn nicht mit', async () => {
+    const t = await setup();
+    const slime = entry('Krötenschleim', { roll: '1d6', uses: 3, usesMax: 3 });
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, items: [slime] });
+    dice.push(15, 3, 1);
+    const { id: messageId } = last((await t.swing()).gm);
+    const smear = (c = t.a) =>
+      t.run(c, { type: 'mb.strike', messageId, characterId: t.grim.id, item: 'Krötenschleim' });
+    expect(errors((await smear(t.b)).bea)).toEqual(['forbidden']);
+    dice.push(4);
+    expect(last((await smear()).gm).attack).toMatchObject({ damage: { total: 7 } });
+    expect(errors((await smear()).alex)).toEqual(['mbGiftGone']);
+    expect(last((await t.omen(messageId, 'max')).gm).attack).toMatchObject({
+      damage: { total: 12 },
+    });
+    expect(t.sheet(t.grim.id).items[0]!.uses).toBe(2);
+    // Daneben und wieder getroffen: Die Gabe ist nicht verloren.
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, values: { omens: 2 } });
+    dice.push(2);
+    expect(last((await t.omen(messageId, 'reroll')).gm).attack!.damage).toBeNull();
+    dice.push(15, 3);
+    expect(last((await t.omen(messageId, 'reroll')).gm).attack).toMatchObject({
+      damage: { total: 7 },
+    });
+  });
+
+  it('Dicke Haut: nur 1 Schaden, mit dem nächsten Kampf wieder da', async () => {
+    const t = await setup();
+    const hide = entry('Dicke Haut', { kind: 'ability', uses: 1, usesMax: 1 });
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, items: [hide] });
+    const { id } = last((await t.bite()).alex);
+    dice.push(1, 6);
+    const m = last((await t.run(t.a, { type: 'mb.defend', messageId: id })).alex);
+    const r = await t.run(t.a, {
+      type: 'mb.strike',
+      messageId: m.id,
+      characterId: t.grim.id,
+      item: 'Dicke Haut',
+    });
+    expect(last(r.alex).attack).toMatchObject({ damage: { total: 12 }, targets: [{ armor: 11 }] });
+    expect(t.sheet(t.grim.id).items[0]!.uses).toBe(0);
+    await t.run(t.g, {
+      type: 'combat.add',
+      entries: [{ name: 'Grim', tokenId: t.grim.token, characterId: t.grim.id, hidden: false }],
+    });
+    await t.run(t.g, { type: 'combat.start' });
+    expect(t.sheet(t.grim.id).items[0]!.uses).toBe(1);
+  });
+
+  it('Heilmittel: Gefährte daneben, stoppt Entzündung; nicht aus der Ferne', async () => {
+    const t = await setup();
+    const salve = entry('Wundsalbe', { roll: '1d6', uses: 2, usesMax: 2 });
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, items: [salve] });
+    const pal = await t.make(
+      'Bea',
+      t.b.state.me.playerId!,
+      1,
+      { hp: 1, hpMax: 5, infected: true },
+      {},
+    );
+    const use = (targetId: string, c = t.a) =>
+      t.run(c, { type: 'mb.use', as: t.grim.id, item: 'Wundsalbe', targetId });
+    expect(errors((await use(pal.token, t.b)).bea)).toHaveLength(1);
+    expect(errors((await use(t.ghoul.token)).alex)).toEqual(['mbGiftGone']);
+    dice.push(6);
+    expect(keys((await use(pal.token)).bea)).toContain('mbHealed');
+    expect(t.sheet(pal.id).values).toMatchObject({ hp: 5, infected: false });
+    expect(t.token(pal.token).hp).toBe(5);
+    const at = t.token(pal.token);
+    await t.run(t.g, { type: 'token.move', id: at.id, x: at.x - 500, y: at.y });
+    expect(errors((await use(pal.token)).alex)).toHaveLength(1);
+    const self = await t.run(t.a, { type: 'mb.use', as: t.grim.id, item: 'Wundsalbe' });
+    expect(errors(self.alex)).toEqual(['hpFull']);
+    expect(t.sheet(t.grim.id).items[0]!.uses).toBe(1);
+  });
+
+  it('Predigt nimmt den Gegnern beim nächsten Moralwurf den Mut, ohne sie zu verraten', async () => {
+    const t = await setup();
+    const book = entry('Brandbibel', { uses: 1, usesMax: 1 });
+    await t.run(t.g, { type: 'character.update', id: t.grim.id, items: [book] });
+    const early = await t.run(t.a, { type: 'mb.use', as: t.grim.id, item: 'Brandbibel' });
+    expect(errors(early.alex)).toEqual(['mbNoFight']);
+    await t.run(t.g, {
+      type: 'combat.add',
+      entries: [{ name: 'Ghul', tokenId: t.ghoul.token, characterId: t.ghoul.id, hidden: false }],
+    });
+    await t.run(t.g, { type: 'combat.start' });
+    const r = await t.run(t.a, { type: 'mb.use', as: t.grim.id, item: 'Brandbibel' });
+    expect(keys(r.alex)).toEqual(['mbSermon']);
+    const morale = async () =>
+      messages((await t.run(t.g, { type: 'mb.morale', characterId: t.ghoul.id })).gm).at(-1)!.i18n;
+    dice.push(3, 3, 1);
+    expect(await morale()).toEqual({ key: 'mbMoraleFlees', params: { n: 5 } });
+    dice.push(3, 3);
+    expect(await morale()).toEqual({ key: 'mbMoraleHolds', params: { n: 7 } });
+  });
+});
+
+describe('Mörk Borg: Verbessern', () => {
+  it('nur die SL; Werte steigen und sinken, Schriftrolle kommt in den Bogen', async () => {
+    const t = await setup({ strength: 3, toughness: 0, presence: 0 });
+    expect(errors((await t.run(t.a, { type: 'mb.improve' })).alex)).toEqual(['forbidden']);
+    // 6W10 ≥ 6, +4 TP; Stärke 2 < 3, Rest besser; Fund 6 = weiße Rolle.
+    dice.push(1, 1, 1, 1, 1, 1, 4, 2, 2, 2, 2, 6, 1);
+    const r = await t.run(t.g, { type: 'mb.improve', characterId: t.grim.id });
+    expect(keys(r.bea)).toEqual(['mbImproved', 'mbFindScroll']);
+    const c = t.sheet(t.grim.id);
+    expect(c.values).toMatchObject({
+      hpMax: 10,
+      hp: 6,
+      strength: 2,
+      agility: 1,
+      presence: 1,
+      toughness: 1,
+    });
+    expect(c.items.map((x) => x.name)).toEqual(['Schwarze Flamme', 'Geliehener Atem']);
+    expect(errors((await t.run(t.g, { type: 'mb.improve', characterId: t.ghoul.id })).gm)).toEqual([
+      'mbNobody',
+    ]);
+  });
+});

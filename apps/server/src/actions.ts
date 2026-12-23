@@ -38,7 +38,9 @@ import {
   type AssetKind,
   WHISPER_GM,
   type ErrorEntity,
+  loseAim,
   type Combat,
+  type Combatant,
   DiceError,
   PLAYER_ACTIONS,
   requiredRight,
@@ -112,6 +114,7 @@ import {
   ragedExpression,
   rageTerm,
   weaponByLabel,
+  type SaveResult,
 } from '@vtt/shared';
 import {
   audioAssets,
@@ -184,6 +187,7 @@ import { lastMove, popMove, recordMove, refundMove } from './moveHistory';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
 import { advanceTime, handleTime, type TimeMessage } from './gametime';
+import { handleFood } from './meals';
 import { carryTorch, handleTorch, planLight, type TorchMessage } from './torches';
 import { handleDeck, type DeckMessage } from './decks';
 import { arriveDue, handleEncounter, type EncounterCtx, type EncounterMessage } from './encounters';
@@ -276,12 +280,14 @@ import {
 } from './reroll';
 import { changePercent, improveParty, percentRolled, planPercent } from './percent';
 import { declareAttack, defendAttack, type DuelCtx } from './percentCombat';
+import { declareManeuver } from './percentManeuver';
 import { woundAfterHp } from './wounds';
 import { afterSanityLoss, handleMadness } from './madness';
 import { handleBond } from './bonds';
 import { passDyingRound, resettleAid, sdAfterHp, sdAfterTyped, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
-import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
+import { mbAttack, mbDefend, mbOmen, mbSacrifice, mbStrike } from './mbCombat';
+import { mbImproveParty, mbUse } from './mbGifts';
 import {
   checkMorale,
   mbAfterHp,
@@ -302,6 +308,8 @@ import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSa
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { giveBardic } from './bardic';
 import { feedRage, rageAfterHp, strike, useFeature, type FeatureCtx } from './classFeatures';
+import { boost, breakTurning, destroyedTargets, useCaster, type CasterCtx } from './casterFeatures';
+import { empowerOffer, planMeta, type CastExtras, type MetaMessage } from './metamagic';
 import { catchFall, mayCatch } from './featherfall';
 import { dropFallers, heightIsBorne, heldAloft, stepOff, type Fallen } from './airfall';
 import { markRecharge, spendResist } from './legendary';
@@ -537,8 +545,9 @@ function tokenConcentration(
 ): void {
   const cc = conditionCtxOf(ctx);
   if (msg.conditions) syncConcentration(cc, before.characterId ?? before.id);
-  if (typeof msg.hp === 'number' && before.hp !== null && msg.hp < before.hp)
-    concentrationDamage(cc, before.id, before.hp - msg.hp, own ?? msg.hp, serverRng);
+  if (typeof msg.hp !== 'number' || before.hp === null || msg.hp >= before.hp) return;
+  concentrationDamage(cc, before.id, before.hp - msg.hp, own ?? msg.hp, serverRng);
+  endTurning(ctx, before.id);
 }
 
 /** Bogen bearbeitet: gesunkene TP = Schaden (Konzentrationswurf), Zustände abgleichen. */
@@ -556,6 +565,7 @@ function sheetConcentration(
   const now = sheetNumber(hp);
   if (old === null || now === null || now >= old) return;
   concentrationDamage(cc, before.id, old - now, own ?? now, serverRng);
+  endTurning(ctx, before.id);
 }
 
 function finishSaves(ctx: Ctx, updated: RolledSaves): void {
@@ -655,6 +665,33 @@ function endTurnAreas(ctx: Ctx, combat: Combat): Combat {
   return getAdventure(db, adv.id)?.combat ?? combat;
 }
 
+/** Untote zerstören: Figuren auf 0 TP (ohne TP: Zustand „tot“); liefert ihre IDs. */
+function destroyFailed(ctx: Ctx, source: string, save: SaveResult, failed: string[]): string[] {
+  const doomed = destroyedTargets({ db: ctx.db, advId: ctx.adv.id }, save, failed);
+  for (const t of doomed) {
+    if (t.hp === null) {
+      setTokenCondition(conditionCtxOf(ctx), t.id, 'dead', true);
+      continue;
+    }
+    const conn = { ...ctx.conn, viewer: SERVER_GM };
+    const delta = -Math.min(t.hp + (t.hpTemp ?? 0), TOKEN_HP_MAX);
+    runAction(ctx.db, ctx.rooms, conn, { type: 'token.hpDelta', ids: [t.id], delta, source });
+  }
+  // Der Tod kann Konzentration und damit den Kampfstand geändert haben.
+  const fresh = doomed.length ? getAdventure(ctx.db, ctx.adv.id) : null;
+  if (fresh) ctx.adv = { ...ctx.adv, combat: fresh.combat };
+  return doomed.map((t) => t.id);
+}
+
+/** Verletzt: Wer vertrieben war, flieht nicht länger. */
+function endTurning(ctx: Ctx, id: string): void {
+  const combat = getAdventure(ctx.db, ctx.adv.id)?.combat ?? ctx.adv.combat;
+  const next = breakTurning(conditionCtxOf(ctx), combat, id);
+  if (!next) return;
+  saveCombat(ctx.db, ctx.rooms, ctx.adv.id, next);
+  ctx.adv = { ...ctx.adv, combat: next };
+}
+
 function settleSaves(ctx: Ctx, updated: RolledSaves): void {
   const { db, rooms, adv } = ctx;
   rooms.broadcastMessage(adv.id, updated.message);
@@ -669,17 +706,19 @@ function settleSaves(ctx: Ctx, updated: RolledSaves): void {
     // Verderben/Verlangsamen: Wirkung an misslungene Ziele, Wirker = Konzentration des Zaubers.
     const cc = conditionCtxOf(ctx);
     const caster = concentrationKeyFor(cc, updated.message.id);
-    applyBuff(cc, caster, result.buff, updated.failed, updated.message.hidden);
+    applyBuff(cc, caster, result.buff, updated.failed, updated.message.hidden, result.buffFactor);
   }
   if (!result?.condition || updated.failed.length === 0) return;
   const condCtx = conditionCtxOf(ctx);
+  const destroyed = destroyFailed(ctx, updated.message.id, result, updated.failed);
+  const failed = updated.failed.filter((id) => !destroyed.includes(id));
   // Verdeckter Wurf: Zauber-/Angriffsname bleibt SL-Wissen, Effekt heißt neutral.
   // Zauberflächen bringen ihren Namen schon passend mit (muss zur Konzentration passen).
   const label = updated.message.hidden && !result.source ? '?' : updated.message.text;
   const before = ctx.adv.combat;
-  const combat = applyFailedSaves(condCtx, before, result, label, updated.failed);
+  const combat = applyFailedSaves(condCtx, before, result, label, failed);
   const castId = result.source ?? updated.message.id;
-  noteConcentrationEffects(condCtx, castId, result.condition, updated.failed);
+  noteConcentrationEffects(condCtx, castId, result.condition, failed);
   if (combat === before) return;
   ctx.adv = { ...ctx.adv, combat };
   db.prepare('UPDATE adventures SET combat = ? WHERE id = ?').run(JSON.stringify(combat), adv.id);
@@ -1077,6 +1116,8 @@ function runAction(
   conn: Conn,
   msg: ClientMessage,
   groupScene?: string | null,
+  /** Vom Server selbst gesetzt (Metamagie, Schlaghagel), nie vom Client. */
+  extras: CastExtras = {},
 ): void {
   const stored = getAdventure(db, conn.adventureId);
   if (!stored) return notFound('adventure');
@@ -1255,6 +1296,9 @@ function runAction(
     broadcastCharacter: (id: string) => rooms.broadcastEntity(advId, 'character', character(id)),
   };
 
+  /** Subtiler Zauber: Gegenzauber findet keinen Ansatz. */
+  const open = (slot: number | null) => (extras.subtle ? null : slot);
+
   /** Bogen des Sprechers (Bogen- oder Figur-ID). */
   const sheetOfSpeaker = (as: string | null | undefined): Character | null => {
     if (!as) return null;
@@ -1266,6 +1310,7 @@ function runAction(
     viewer: conn.viewer,
     combat: ctx.adv.combat,
     commitCombat,
+    currentCombat: () => ctx.adv.combat,
     plan: (as, cost) => {
       const spent = planSpend(econ, as, cost);
       return () => spent && commitCombat(spent);
@@ -1307,6 +1352,39 @@ function runAction(
     combat: () => (getAdventure(db, advId) ?? adv).combat,
     post: (m) => addMessage({ ...ctx, conn: { ...conn, viewer: asGm } }, m),
   });
+
+  /** Angriff prüfen, ohne ihn auszuführen (wirft wie der echte). */
+  const tryAttack = (m: Extract<ClientMessage, { type: 'dice.roll' }>) => {
+    if (!m.attack) return;
+    const { combat, activeSceneId } = ctx.adv;
+    const attackCtx = { db, advId, activeSceneId, viewer: conn.viewer, combat };
+    resolveAttack(attackCtx, m.expression, m.as, { ...m.attack, label: m.label }, () => 1);
+  };
+  const casterCtx = (): CasterCtx => ({
+    ...featureCtx(),
+    send: (m) => addMessage(ctx, m),
+    finishSaves: (u) => finishSaves(ctx, u),
+    tryAttack,
+    attack: (m) => runAction(db, rooms, conn, m, groupScene, { free: true }),
+  });
+  /** Metamagie: Zauber angepasst wirken, danach Zauberpunkte abziehen. */
+  const castMeta = (m: MetaMessage & { meta: NonNullable<MetaMessage['meta']> }) => {
+    const plan = planMeta(
+      { ...conditionCtxOf(ctx), viewer: conn.viewer, activeSceneId: adv.activeSceneId },
+      m,
+    );
+    // Alle Ziele vorab prüfen: Nach dem ersten Wurf darf nichts mehr scheitern.
+    if (plan.casts.length > 1)
+      plan.casts.forEach((x) => x.msg.type === 'dice.roll' && tryAttack(x.msg));
+    plan.casts.forEach((x, i) => {
+      runAction(db, rooms, conn, x.msg, groupScene, x.extras);
+      if (i === 0) plan.pay();
+    });
+  };
+  if ('meta' in msg && msg.meta) {
+    castMeta({ ...msg, meta: msg.meta });
+    return;
+  }
 
   if (isAudioMessage(msg)) {
     for (const a of audioAssets(msg)) requireAsset(ctx, a, 'audio');
@@ -2259,6 +2337,19 @@ function runAction(
         struck.push({ id: t.characterId, before, damage });
         syncTokensFromSheet(t.characterId);
       }
+      // Verletzt: Wer gezielt hat, verliert das Ziel aus den Augen.
+      const hurt = new Set(struck.filter((x) => x.damage > 0).map((x) => x.id));
+      const aiming = (c: Combatant) => {
+        const sheetId =
+          c.characterId ??
+          (c.tokenId && getOne(db, 'tokens', toToken, c.tokenId, advId)?.characterId);
+        return !!c.aim && !!sheetId && hurt.has(sheetId);
+      };
+      if (ctx.adv.combat.combatants.some(aiming))
+        commitCombat({
+          ...ctx.adv.combat,
+          combatants: ctx.adv.combat.combatants.map((c) => (aiming(c) ? loseAim(c) : c)),
+        });
       mbMoraleAfter(asGmCtx(ctx), struck, serverRng, ctx.adv.combat);
       // Schaden (auch auf temporäre LP) verlangt Konzentrationswurf; je Bogen einmal.
       if (msg.delta < 0) {
@@ -2269,6 +2360,7 @@ function runAction(
           if (t.hp === null || taken <= 0 || seen.has(key)) continue;
           seen.add(key);
           concentrationDamage(conditionCtxOf(ctx), t.id, taken, token(t.id).hp, serverRng);
+          endTurning(ctx, t.id);
         }
         dropFallenSummons(conditionCtxOf(ctx));
       }
@@ -2870,9 +2962,8 @@ function runAction(
         // Aktionsökonomie: Angriffe zählen auch ohne Angabe (Mehrfachangriff beachtet).
         // Bereitgehaltene Aktion: kostet die Reaktion, Zauberplatz ist schon verbraucht.
         const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
-        const spent =
-          release?.combat ??
-          planSpend(econ, msg.as, msg.cost ?? (msg.attack ? 'attack' : undefined));
+        const cost = extras.free ? undefined : (msg.cost ?? (msg.attack ? 'attack' : undefined));
+        const spent = release?.combat ?? planSpend(econ, msg.as, cost);
         // Prozentwurf vom Bogen: Wert und Ausdruck rechnet der Server.
         const percent = msg.attack ? null : planPercent({ db, advId }, msg);
         const { roll, attack, used, autoCrit, damage } = msg.attack
@@ -2915,7 +3006,7 @@ function runAction(
           ...(msg.attack
             ? { sceneId: adv.activeSceneId, about: msg.attack.targetIds }
             : { about: msg.as }),
-          reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, slot),
+          reactions: reactionsFor(reactionCtx(), { attack, roll, hidden }, msg.as, open(slot)),
         });
         if (msg.attack?.onHit) applyRider(ctx, sent, msg.attack.onHit, rng);
         // Auch ohne gewähltes Ziel: ein Waffenwurf vom Bogen ist ein Angriff.
@@ -2950,11 +3041,25 @@ function runAction(
     case 'spell.cast': {
       const characterName = speakerName(ctx, msg.as);
       const rng = (sides: number) => randomInt(1, sides + 1);
+      const cc = conditionCtxOf(ctx);
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
       try {
         const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
         const spent = release?.combat ?? planSpend(econ, msg.as, msg.cost ?? 'action');
-        const { roll, save } = castSpell(saveCtx, msg, rng);
+        const { hampered, spared } = extras;
+        const cast = castSpell(
+          saveCtx,
+          { ...msg, ...(hampered ? { hampered } : {}), ...(spared ? { spared } : {}) },
+          rng,
+        );
+        const { roll } = cast;
+        const offer = roll && empowerOffer(cc, msg.as, msg.label, adv.combat);
+        const { durationFactor } = extras;
+        const save = {
+          ...cast.save,
+          ...(offer ? { empower: offer } : {}),
+          ...(msg.buff && durationFactor ? { buffFactor: durationFactor } : {}),
+        };
         const slot = release?.readied.spell
           ? (release.readied.slot ?? null)
           : spendForRoll(usesCtx, msg.as, msg.use);
@@ -2972,7 +3077,7 @@ function runAction(
           target: null,
           sceneId: adv.activeSceneId,
           about: msg.targetIds,
-          reactions: reactionsFor(reactionCtx(), { roll, hidden }, msg.as, slot),
+          reactions: reactionsFor(reactionCtx(), { roll, hidden }, msg.as, open(slot)),
         });
         if (release) endReadied(conditionCtxOf(ctx), msg.as, 'released');
         // Dauerwirkungen (Verderben, Verlangsamen) sind immer Konzentration.
@@ -3031,7 +3136,7 @@ function runAction(
       const characterName = speakerName(ctx, msg.as);
       const saveCtx = { db, advId, activeSceneId: adv.activeSceneId, viewer: conn.viewer };
       const targets = buffTargets(saveCtx, msg.targetIds);
-      const max = buffMaxTargets(msg.buff, msg.use?.slot);
+      const max = buffMaxTargets(msg.buff, msg.use?.slot) + (extras.twinned ? 1 : 0);
       if (targets.length > max) throw new ActionError('buffTargets', { max });
       const spent = planSpend(econ, msg.as, msg.cost ?? 'action');
       spendForRoll(usesCtx, msg.as, msg.use);
@@ -3051,13 +3156,14 @@ function runAction(
       const cc = conditionCtxOf(ctx);
       if (!BUFFS[msg.buff].free) startConcentration(cc, msg.as, msg.label, sent.id, hidden);
       // Federfall ist eine Reaktion: Ein eben passierter Sturz zählt noch, damit ist er verbraucht.
-      const open =
+      const caught =
         msg.buff === 'featherFall'
           ? targets.filter(
               (id) => !((isGm || mayCatch(cc, msg.as, id)) && catchFall(undoCtx(), id)),
             )
           : targets;
-      applyBuff(cc, casterKeyOf({ db, advId }, msg.as), msg.buff, open, hidden);
+      const caster = casterKeyOf({ db, advId }, msg.as);
+      applyBuff(cc, caster, msg.buff, caught, hidden, extras.durationFactor);
       return;
     }
     case 'spell.light': {
@@ -3106,7 +3212,7 @@ function runAction(
           who: { speaker: msg.as },
           target: null,
           sceneId: adv.activeSceneId,
-          reactions: reactionsFor(reactionCtx(), { roll: null, hidden }, msg.as, slot),
+          reactions: reactionsFor(reactionCtx(), { roll: null, hidden }, msg.as, open(slot)),
         });
         if (msg.concentration) startConcentration(cc, msg.as, msg.label, sent.id, hidden);
         plan.place(sent.id);
@@ -3243,6 +3349,9 @@ function runAction(
     case 'madness.bout':
       handleMadness(conditionCtxOf(ctx), msg, ctx.adv.combat, serverRng);
       return;
+    case 'food.eat':
+      handleFood({ ...conditionCtxOf(ctx), viewer: conn.viewer }, msg);
+      return;
     case 'bond.project':
     case 'disorder.roll':
     case 'downtime.open':
@@ -3285,6 +3394,14 @@ function runAction(
       }
       return;
     }
+    case 'mb.improve': {
+      if (!isGm) deny();
+      mbImproveParty(conditionCtxOf(ctx), msg, serverRng);
+      return;
+    }
+    case 'mb.use':
+      mbUse({ ...castCtx(), combat: ctx.adv.combat, noteFailure: () => {} }, msg);
+      return;
     case 'mb.morale': {
       if (!isGm) deny();
       checkMorale(conditionCtxOf(ctx), msg.characterId, ctx.adv.combat, serverRng);
@@ -3294,7 +3411,9 @@ function runAction(
     case 'mb.defend':
     case 'mb.shield':
     case 'mb.omen':
+    case 'mb.strike':
     case 'percent.attack':
+    case 'percent.maneuver':
     case 'percent.defend': {
       const duelCtx: DuelCtx = {
         db,
@@ -3330,8 +3449,14 @@ function runAction(
         case 'mb.omen':
           mbOmen(duelCtx, msg);
           return;
+        case 'mb.strike':
+          mbStrike(duelCtx, msg);
+          return;
         case 'percent.attack':
           declareAttack(duelCtx, msg);
+          return;
+        case 'percent.maneuver':
+          declareManeuver(duelCtx, msg);
           return;
         case 'percent.defend':
           defendAttack(duelCtx, msg);
@@ -3365,6 +3490,12 @@ function runAction(
       return;
     case 'feature.strike':
       strike(featureCtx(), msg);
+      return;
+    case 'caster.use':
+      useCaster(casterCtx(), msg);
+      return;
+    case 'caster.boost':
+      boost(casterCtx(), msg);
       return;
     case 'luck.spend': {
       spendLuck(

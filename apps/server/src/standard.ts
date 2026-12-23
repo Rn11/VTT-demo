@@ -11,6 +11,7 @@ import {
   clearReady,
   DIM_PASSIVE_PENALTY,
   hideOutcome,
+  percentSystem,
   passivePerception,
   type Readied,
   type Scene,
@@ -54,6 +55,7 @@ const LOG_TEXT = {
   help: '{name} hilft gegen {target}: nächster Angriff eines Verbündeten mit Vorteil.',
   hide: '{name} versucht sich zu verstecken.',
   ready: '{name} hält eine Aktion bereit: {trigger}',
+  aim: '{name} zielt sorgfältig.',
 } as const;
 const READY_WHAT = '{name} hält bereit: {what} – Auslöser: {trigger}';
 
@@ -63,6 +65,7 @@ const LOG_KEY = {
   help: 'logHelp',
   hide: 'logHide',
   ready: 'logReady',
+  aim: 'logAim',
 } as const;
 
 const fill = (text: string, params: Record<string, string>): string =>
@@ -167,6 +170,8 @@ export function standardAction(
   if (msg.bonus && !bonus) throw new ActionError('forbidden');
   if (bonus && !isGm && !hasCunningAction(sheet?.values))
     throw new ActionError('noCunningAction', { name: cur.name });
+  if (msg.action === 'aim' && !percentSystem(sheet?.templateId ?? ''))
+    throw new ActionError('forbidden');
   const target = msg.action === 'help' ? helpTarget(ctx, cur, msg.targetId) : undefined;
   const spent = spendFor(ectx, cur, bonus ? 'bonus' : 'action', sheet) ?? combat;
   const counted = spent !== combat && !bonus && !cur.action;
@@ -179,11 +184,13 @@ export function standardAction(
       ? { disengage: true }
       : msg.action === 'dodge'
         ? { dodge: true }
-        : readied
-          ? { ready: true, readied }
-          : target
-            ? { help: target.id }
-            : {};
+        : msg.action === 'aim'
+          ? { aim: 'set' }
+          : readied
+            ? { ready: true, readied }
+            : target
+              ? { help: target.id }
+              : {};
   const next: Combat = {
     ...spent,
     combatants: spent.combatants.map((c) =>

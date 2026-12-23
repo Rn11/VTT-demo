@@ -25,6 +25,7 @@ import {
   spellRoll,
   weaponAttack,
 } from '@vtt/shared';
+import { withMeta } from '../lib/metamagic';
 import { send } from '../lib/socket';
 import { useAllowed } from '../lib/rights';
 import { useGame } from '../lib/store';
@@ -118,14 +119,16 @@ export function SheetItems({ c, kind, editable }: Props) {
   const roll = (it: SheetItem) => {
     const w = weaponAttack(c, it) ?? percentWeaponAttack(c, it);
     const use = w ? undefined : sheetUse(c, it);
-    send({
-      type: 'dice.roll',
-      expression: w ? w.damage : spellRoll(c, it, use?.slot),
-      label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
-      as: c.id,
-      use,
-      concentration: !w && it.concentration ? true : undefined,
-    });
+    send(
+      withMeta({
+        type: 'dice.roll' as const,
+        expression: w ? w.damage : spellRoll(c, it, use?.slot),
+        label: w ? `${it.name} ⚔` : slotLabel(it.name, use?.slot),
+        as: c.id,
+        use,
+        concentration: !w && it.concentration ? true : undefined,
+      }),
+    );
   };
   const withSlots = kind === 'ability' && SLOT_TEMPLATES.has(c.templateId);
   // Shadowdark: Stufe und Konzentration gehören auch zum Zauber, Plätze gibt es nicht.
@@ -338,6 +341,7 @@ export function SheetItems({ c, kind, editable }: Props) {
               system={percent}
               editable={mayEdit(it)}
               onChange={(value) => patch(index, { percent: value })}
+              onReload={(uses) => patch(index, { uses })}
             />
           )}
           {weaponAttack(c, it) && (

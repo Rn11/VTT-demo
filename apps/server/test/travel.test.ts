@@ -468,16 +468,15 @@ describe('Reise über mehrere Tage', () => {
     const done = () => {
       expect(now().seconds).toBe(START + DAY + 2 * HOUR);
       expect(sheet(ada.sheetId).items[0]!.qty).toBe(0);
-      expect(now().scene.travel!.log![ada.tokenId]).toEqual({
+      expect(now().scene.travel!.log![ada.sheetId]).toEqual({
         at: START + DAY + 2 * HOUR,
         marched: 2 * HOUR,
-        fed: 2,
       });
     };
     done();
-    expect(keysOf(seen)).toContain('logTravelHungry');
+    expect(keysOf(seen)).toContain('logHungry');
     const got = JSON.stringify(await a.settle(since));
-    expect(got).toContain('logTravelHungry');
+    expect(got).toContain('logHungry');
     expect(got).not.toContain('"marched"');
     await act({ type: 'history.undo' });
     expect(now().seconds).toBe(START);
@@ -488,7 +487,7 @@ describe('Reise über mehrere Tage', () => {
     // Am selben Tag weiter: keine zweite Mahlzeit.
     expect(
       keysOf(await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(7)] })),
-    ).not.toContain('logTravelHungry');
+    ).not.toContain('logHungry');
   });
 
   it('Gewaltmarsch erschöpft, wer die Rettung verfehlt; Rückgängig und Wiederholen stimmen', async () => {
@@ -599,5 +598,174 @@ describe('Reise über mehrere Tage', () => {
     expect(now().token(ada.tokenId).x).toBe(Math.round(at(3).x));
     await act({ type: 'travel.update', sceneId, base: 'road' });
     expect(keysOf(await go(4))).not.toContain('logTravelGuide');
+  });
+
+  const party = () =>
+    JSON.parse(
+      (srv.db.prepare('SELECT party FROM adventures').get() as { party: string }).party,
+    ) as { items?: { name: string; qty: number }[] };
+  const stock = (qty: number) =>
+    srv.db
+      .prepare('UPDATE adventures SET party = ?')
+      .run(
+        JSON.stringify({ coins: 0, items: [{ id: 'r', name: 'Rationen (1 Tag)', qty, note: '' }] }),
+      );
+
+  it('isst aus dem Gruppeninventar, hungert danach; Rückgängig und Wiederholen stimmen', async () => {
+    const { sceneId, at, hero, sheet, act } = await setup();
+    const ada = await hero('Ada', { hp: 10, hpMax: 10, con: 1 }, [ration(1)]);
+    stock(1);
+    await act({ type: 'travel.update', sceneId, march: 'camp', supplies: true });
+    // 17 Felder = 34 Std. Weg: Tag 1 bis 5, zwei Rationen, drei Tage Hunger (einer geht ohne Folgen).
+    const seen = await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(18)] });
+    expect(keysOf(seen)).toEqual(
+      expect.arrayContaining(['logMealsShared', 'logHungry', 'logHungerTired']),
+    );
+    const after = () => {
+      expect(party().items).toEqual([]);
+      expect(sheet(ada.sheetId).values).toMatchObject({
+        hungerDays: 3,
+        mealDay: 5,
+        exhaustion: 2,
+      });
+    };
+    after();
+    await act({ type: 'history.undo' });
+    expect(party().items).toMatchObject([{ name: 'Rationen (1 Tag)', qty: 1 }]);
+    expect(sheet(ada.sheetId).values).toEqual({ hp: 10, hpMax: 10, con: 1 });
+    expect(sheet(ada.sheetId).items[0]!.qty).toBe(1);
+    await act({ type: 'history.redo' });
+    after();
+  });
+
+  it('jagt unterwegs: Übriges landet bei der Gruppe, SG und Würfe liest nur die SL', async () => {
+    const { a, sceneId, at, hero, sheet, act } = await setup();
+    const ada = await hero('Ada', { survival: 40 });
+    await act({ type: 'travel.update', sceneId, supplies: true, forageDc: 15 });
+    const since = a.messages.length;
+    const go = (x: number) =>
+      act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(x)] });
+    expect(keysOf(await go(2))).toEqual(expect.arrayContaining(['logForage', 'logForageFound']));
+    expect(sheet(ada.sheetId).values.hungerDays).toBeUndefined();
+    const left = party().items?.[0]?.qty ?? 0;
+    expect(left).toBeLessThanOrEqual(5);
+    const got = JSON.stringify(await a.settle(since));
+    expect(got).toContain('logForageFound');
+    expect(got).not.toContain('"logForage"');
+    expect(got).not.toContain('forageDc');
+    // Heute ist schon gegessen: kein zweiter Versuch.
+    expect(keysOf(await go(3))).not.toContain('logForage');
+    await act({ type: 'history.undo' });
+    await act({ type: 'history.undo' });
+    expect(party().items ?? []).toEqual([]);
+  });
+
+  it('der Tagesmarsch geht auf der nächsten Überlandkarte weiter', async () => {
+    const { g, sceneId, at, now, hero, act } = await setup();
+    const ada = await hero('Ada', { hp: 10, hpMax: 10 });
+    await act({ type: 'travel.update', sceneId, march: 'camp' });
+    await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(4)] });
+    expect(now().seconds).toBe(START + 6 * HOUR);
+    const next = sceneOf(
+      await g.act({ type: 'scene.create', name: 'Norden' }, (m) => sceneOf(m)?.name === 'Norden'),
+    )!.id;
+    await act({
+      type: 'scene.update',
+      id: next,
+      gridType: 'hex',
+      gridSize: 100,
+      gridDistance: 9,
+      gridUnit: 'km',
+    });
+    await act({ type: 'travel.update', sceneId: next, march: 'camp' });
+    // Neue Figur desselben Bogens auf der anderen Karte.
+    srv.db
+      .prepare('UPDATE tokens SET scene_id = ?, id = ? WHERE id = ?')
+      .run(next, 'nord', ada.tokenId);
+    srv.db.prepare('UPDATE tokens SET x = ?, y = ?').run(Math.round(at(1).x), Math.round(at(1).y));
+    await act({ type: 'travel.go', sceneId: next, ids: ['nord'], stops: [at(3)] });
+    // 4 Std. Weg, nach 2 Std. ist der Tag um: Nachtlager.
+    expect(now().seconds).toBe(START + 6 * HOUR + 4 * HOUR + 16 * HOUR);
+  });
+});
+
+describe('Vorräte beim Tageswechsel', () => {
+  it('kostet je Tag eine Ration, nur mit Schalter; Reise und Uhr zählen denselben Tag nicht doppelt', async () => {
+    const { a, sceneId, at, hero, sheet, act } = await setup();
+    const ada = await hero('Ada', { hp: 10, hpMax: 10 }, [ration(5)]);
+    const left = () => sheet(ada.sheetId).items[0]!.qty;
+    await act({ type: 'time.advance', seconds: DAY });
+    expect(left()).toBe(5);
+    const since = a.messages.length;
+    await act({ type: 'time.meals', on: true });
+    await act({ type: 'time.show', shown: true });
+    expect(JSON.stringify(await a.settle(since))).not.toContain('"meals"');
+    await act({ type: 'time.advance', seconds: HOUR });
+    expect(left()).toBe(5);
+    await act({ type: 'time.advance', seconds: DAY });
+    expect(left()).toBe(4);
+    // Reise ohne eigenen Haken: Der Schalter an der Uhr gilt auch hier.
+    await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(2)] });
+    expect(left()).toBe(3);
+    await act({ type: 'time.advance', seconds: DAY });
+    expect(left()).toBe(3);
+    await act({ type: 'time.advance', seconds: DAY });
+    expect(left()).toBe(2);
+    // Lange Zwischenzeit zählt niemand mit.
+    expect(keysOf(await act({ type: 'time.advance', seconds: 30 * DAY }))).toContain(
+      'logMealsSkipped',
+    );
+    expect(left()).toBe(2);
+  });
+
+  it('Reisende und Daheimgebliebene teilen das Gruppeninventar; ein voller Bogen hält niemanden auf', async () => {
+    const { sceneId, at, hero, sheet, act } = await setup();
+    const ada = await hero('Ada', {});
+    const bela = await hero('Bela', { notes: 'x'.repeat(63_985) });
+    const items = [{ id: 'r', name: 'Rationen (1 Tag)', qty: 2, note: '' }];
+    srv.db.prepare('UPDATE adventures SET party = ?').run(JSON.stringify({ coins: 0, items }));
+    await act({ type: 'time.meals', on: true });
+    // 10 Std. Weg ab 16 Uhr: Ada braucht zwei Tage, Bela einen.
+    await act({ type: 'time.advance', seconds: 8 * HOUR });
+    await act({ type: 'travel.go', sceneId, ids: [ada.tokenId], stops: [at(6)] });
+    expect(sheet(ada.sheetId).values).toMatchObject({ hungerDays: 1, mealDay: 2 });
+    expect(sheet(bela.sheetId).values).toMatchObject({ mealDay: 1 });
+    expect(sheet(bela.sheetId).values.hungerDays).toBeUndefined();
+  });
+
+  it('Mörk Borg: Hunger kostet TP und lässt zusammenbrechen; Tote essen nicht', async () => {
+    const { hero, sheet, act } = await setup();
+    const ada = await hero('Ada', { hp: 1, hpMax: 6, hungerDays: 2 }, [], 'morkborg');
+    await act({ type: 'time.meals', on: true });
+    expect(keysOf(await act({ type: 'time.advance', seconds: DAY }))).toContain('logHungerHurt');
+    const { values, conditions } = sheet(ada.sheetId);
+    expect(values.hp).toBe(0);
+    expect(conditions.length).toBeGreaterThan(0);
+  });
+
+  it('Spieler essen sich selbst satt, können Hunger aber nicht wegschreiben', async () => {
+    const { g, a, hero, sheet, act } = await setup();
+    const ada = await hero('Ada', { hungerDays: 2 });
+    const eat = { type: 'food.eat', characterId: ada.sheetId } as const;
+    expect(await a.act(eat, (m) => m.type === 'error')).toMatchObject({ code: 'noRations' });
+    a.send({ type: 'character.update', id: ada.sheetId, values: { hungerDays: 0, hp: 3 } });
+    await a.settle(a.messages.length);
+    expect(sheet(ada.sheetId).values).toMatchObject({ hungerDays: 2, hp: 3 });
+    srv.db.prepare('UPDATE characters SET items = ?').run(JSON.stringify([ration(1)]));
+    a.send(eat);
+    await a.settle(a.messages.length);
+    expect(sheet(ada.sheetId).values.hungerDays).toBeUndefined();
+    expect(sheet(ada.sheetId).items[0]!.qty).toBe(0);
+    expect(await a.act(eat, (m) => m.type === 'error')).toMatchObject({ code: 'notHungry' });
+    // Fremder Bogen meldet sich wie ein unbekannter; die SL macht auch ohne Ration satt.
+    const owner = a.state.me.playerId!;
+    srv.db
+      .prepare('UPDATE characters SET owner_player_id = NULL, data = ?')
+      .run(JSON.stringify({ hungerDays: 1 }));
+    expect(await a.act(eat, (m) => m.type === 'error')).toMatchObject({ code: 'notFound' });
+    srv.db.prepare('UPDATE characters SET owner_player_id = ?').run(owner);
+    await act(eat);
+    expect(g.messages.at(-1)?.type).not.toBe('error');
+    expect(sheet(ada.sheetId).values.hungerDays).toBeUndefined();
   });
 });

@@ -6,6 +6,7 @@ import {
   exhaustionLevel,
   fieldNumber,
   hitDicePools,
+  hungerDays,
   SPELL_LEVEL_MAX,
   slotKey,
   slotMaxKey,
@@ -15,6 +16,7 @@ import {
 } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { t, type TextKey } from '../i18n';
+import { HungerNote } from './HungerNote';
 
 const EFFECT_TEXT: Record<ReturnType<typeof exhaustionEffects>[number], TextKey> = {
   checks: 'exhaustionChecks',
@@ -53,7 +55,8 @@ export function SheetResources({ c, editable }: { c: Character; editable: boolea
   const hasSlots = SLOT_TEMPLATES.has(c.templateId);
   const slots = spellSlots(c.values);
   const exhaustion = exhaustionLevel(c.values);
-  if (!editable && slots.length === 0 && exhaustion === 0) return null;
+  if (!editable && slots.length === 0 && exhaustion === 0 && hungerDays(c.values) === 0)
+    return null;
   const set = (values: Character['values']) => send({ type: 'character.update', id: c.id, values });
   const rest = (kind: RestKind) => send({ type: 'character.rest', id: c.id, kind });
   const shown = editable ? LEVELS : slots.map((s) => s.level);
@@ -65,6 +68,7 @@ export function SheetResources({ c, editable }: { c: Character; editable: boolea
     <fieldset className="sheet-resources" data-testid="sheet-resources">
       <legend>{hasSlots ? t('spellSlots') : t('rest')}</legend>
       <ExhaustionNote level={exhaustion} />
+      <HungerNote c={c} editable={editable} />
       {hasSlots && (
         <div className="slot-grid" role="group" aria-label={t('spellSlots')}>
           {shown.map((level) => {

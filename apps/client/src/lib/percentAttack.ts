@@ -19,7 +19,7 @@ function resetWhenAccepted(before: GameState): void {
     const accepted = s.messages !== before.messages && !!s.messages.at(-1)?.attack?.duel;
     if (!accepted && s.errors === before.errors) return;
     off();
-    if (accepted) useGame.setState({ attackSteps: 0 });
+    if (accepted) useGame.setState({ attackSteps: 0, attackFire: null });
   });
 }
 
@@ -45,7 +45,9 @@ export function rollPercentAttack(q: QuickRoll, sheetId: string, hidden: boolean
       target: q.percent?.value,
       use: q.use,
     });
-  const { attackSteps, attackCover } = s;
+  const { attackSteps, attackCover, attackFire } = s;
+  // Die Auswahl gilt für die Waffe, die so schießen kann; alle anderen schießen einmal.
+  const fire = attackFire && q.percent?.fire?.includes(attackFire) ? attackFire : null;
   const sent = send({
     type: 'percent.attack',
     as: sheetId,
@@ -53,9 +55,10 @@ export function rollPercentAttack(q: QuickRoll, sheetId: string, hidden: boolean
     targetId,
     hidden,
     ...(attackSteps ? { tens: attackSteps } : {}),
+    ...(fire ? { fire } : {}),
     ...(attackCover !== 'auto' ? { cover: attackCover } : {}),
   });
-  if (sent && attackSteps) resetWhenAccepted(s);
+  if (sent && (attackSteps || fire)) resetWhenAccepted(s);
   return sent;
 }
 

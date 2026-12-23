@@ -57,6 +57,14 @@ export interface Combatant {
   shield?: boolean;
   /** Hat sich seit dem eigenen Zug gegen einen Nahkampfangriff gewehrt (Call of Cthulhu). */
   defended?: boolean;
+  /** Zielt (Call of Cthulhu, Delta Green): `set` in diesem Zug, `ready` wirkt auf den Angriff. */
+  aim?: 'set' | 'ready';
+  /** Hat sich seit dem eigenen Zug in Deckung geworfen: geschafft oder nicht. */
+  dive?: 'ok' | 'fail';
+  /** Lag in Deckung: kein Angriff in diesem Zug. */
+  dove?: boolean;
+  /** Zuletzt benutzte Waffe (Schnellwurf), fällt beim Entwaffnen. Nur SL. */
+  wields?: string;
   /** Hast: Zusatzaktion in diesem Zug verbraucht. */
   hasteAction?: boolean;
   /** Tatendrang (D&D 5e) in diesem Zug: Zusatzaktion offen bzw. verbraucht. */

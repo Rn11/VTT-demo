@@ -1,4 +1,4 @@
-import type { Combatant, Maneuver, ShoveMode } from '@vtt/shared';
+import type { Combatant, Maneuver, PercentManeuver, ShoveMode } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useGame, type GameState } from '../lib/store';
 import { t, type TextKey } from '../i18n';
@@ -19,6 +19,54 @@ const BUTTONS: Button[] = [
   { maneuver: 'shove', mode: 'push', icon: '⇥', label: 'manPush', hint: 'manPushHint' },
 ];
 
+/** Call of Cthulhu, Delta Green: vergleichende Nahkampfprobe. */
+const PERCENT_BUTTONS: {
+  maneuver: PercentManeuver;
+  icon: string;
+  label: TextKey;
+  hint: TextKey;
+}[] = [
+  { maneuver: 'prone', icon: '⤵', label: 'logPmProne', hint: 'pmProneHint' },
+  { maneuver: 'disarm', icon: '🫳', label: 'logPmDisarm', hint: 'pmDisarmHint' },
+  { maneuver: 'hold', icon: '🤼', label: 'logPmHold', hint: 'pmHoldHint' },
+];
+
+function PercentManeuverButtons({ target, held }: { target: string | null; held: boolean }) {
+  return (
+    <>
+      {PERCENT_BUTTONS.map((b) => (
+        <button
+          key={b.maneuver}
+          type="button"
+          className={`icon std maneuver ${b.maneuver}`}
+          data-testid={`pm-${b.maneuver}`}
+          aria-label={t(b.label)}
+          title={`${t(b.label)}: ${t(target ? b.hint : 'manPick')}`}
+          onClick={() =>
+            target
+              ? send({ type: 'percent.maneuver', maneuver: b.maneuver, targetId: target })
+              : useGame.getState().pushError(`${t(b.label)}: ${t('manPick')}`)
+          }
+        >
+          {b.icon}
+        </button>
+      ))}
+      {held && (
+        <button
+          type="button"
+          className="icon std maneuver escape"
+          data-testid="pm-escape"
+          aria-label={t('logPmEscape')}
+          title={`${t('logPmEscape')}: ${t('pmEscapeHint')}`}
+          onClick={() => send({ type: 'percent.maneuver', maneuver: 'escape' })}
+        >
+          🔓
+        </button>
+      )}
+    </>
+  );
+}
+
 /** Ist eine Figur des Teilnehmers gepackt? */
 function grappled(s: GameState, c: Combatant): boolean {
   return Object.values(s.tokens).some(
@@ -28,9 +76,10 @@ function grappled(s: GameState, c: Combatant): boolean {
   );
 }
 
-/** Packen, Stoßen, Befreien (D&D 5e) für die Figur am Zug. */
-export function ManeuverButtons({ c, target }: Props) {
+/** Packen, Stoßen, Befreien (D&D 5e) bzw. Manöver nach Prozentwerten für die Figur am Zug. */
+export function ManeuverButtons({ c, target, percent }: Props & { percent: boolean }) {
   const held = useGame((s) => grappled(s, c));
+  if (percent) return <PercentManeuverButtons target={target} held={held} />;
   return (
     <>
       {BUTTONS.map((b) => (

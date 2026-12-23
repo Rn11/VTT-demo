@@ -6,6 +6,7 @@ import {
   SHEET_ITEMS_MAX,
   planLevelUp,
   levelFeatureItems,
+  levelCasterItems,
   levelUpItems,
   withHp,
   openPreparation,
@@ -79,12 +80,10 @@ export function handleLevelUp(ctx: LevelUpCtx, msg: LevelUpMessage): Character {
   const next = { ...values, ...withHp(values, gain) };
   const withAc = { ...next, ...acAfterUpdate(c, { ...c, values: next }) };
   const data = JSON.stringify(withAc);
-  const items = levelFeatureItems(
-    levelUpItems(c.items, plan),
-    c,
-    { ...c, values: withAc },
-    msg.lang ?? 'de',
-  );
+  const after = { ...c, values: withAc };
+  const lang = msg.lang ?? 'de';
+  const counted = levelFeatureItems(levelUpItems(c.items, plan), c, after, lang);
+  const items = levelCasterItems(counted, c, after, lang);
   if (data.length > SHEET_MAX_CHARS || items.length > SHEET_ITEMS_MAX)
     throw new ActionError('sheetTooLarge');
   ctx.db

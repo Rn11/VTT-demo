@@ -15,6 +15,7 @@ import { CONDITION_ICONS } from './map/conditions';
 import { t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { LuckTag } from './LuckReroll';
+import { BoostButton } from './StrikeFeatures';
 import { DefenseTag, damageTypeName } from './DamageType';
 
 const OUTCOME: Record<SaveOutcome, { key: TextKey; cls: string }> = {
@@ -80,6 +81,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
     setSent({ ...sent, ...(Object.fromEntries(counts) as Record<string, number>) });
   };
   const open = save.targets.filter(applicable);
+  const anyApplied = save.targets.some((x) => (applied[x.tokenId]?.open ?? 0) > 0);
 
   return (
     <div className="attack-log save-log" data-testid="save-log">
@@ -94,6 +96,18 @@ export function SaveLog({ messageId, save, damage }: Props) {
             {' · '}
             {saveEffectText(save, `${CONDITION_ICONS[save.condition]} `)}
           </span>
+        )}
+        {save.destroy !== undefined && (
+          <span data-testid="save-destroy">
+            {' · '}
+            {t('saveDestroy', { cr: save.destroy === 0.5 ? '1/2' : save.destroy })}
+          </span>
+        )}
+        {save.empower && damage !== null && !anyApplied && (
+          <>
+            {' '}
+            <BoostButton messageId={messageId} boost="empower" offer={save.empower} />
+          </>
         )}
       </div>
       <ul className="attack-targets">
@@ -115,7 +129,7 @@ export function SaveLog({ messageId, save, damage }: Props) {
                 </>
               )}
               <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="save-outcome">
-                {t(OUTCOME[x.outcome].key)}
+                {t(x.spared ? 'saveSpared' : OUTCOME[x.outcome].key)}
                 {x.legendary && (
                   <span title={t('legendaryResistUsed')} data-testid="save-legendary">
                     {' '}

@@ -1,10 +1,18 @@
 import { useState } from 'react';
-import type { AttackDuel, AttackResult, DuelReason, Message } from '@vtt/shared';
+import type {
+  AttackDuel,
+  AttackResult,
+  DefenseChoice,
+  DuelFire,
+  DuelReason,
+  Message,
+  PercentManeuver,
+} from '@vtt/shared';
 import { useShallow } from 'zustand/react/shallow';
 import { counterAttacks, defending, levelKey } from '../lib/percentAttack';
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
-import { t, type TextKey } from '../i18n';
+import { messageText, t, type TextKey } from '../i18n';
 import { applyHp } from './HpQuick';
 import { MbDefend } from './MbLog';
 
@@ -14,7 +22,44 @@ const REASON: Record<DuelReason, TextKey> = {
   cover: 'duelCover',
   far: 'duelFar',
   veryFar: 'duelVeryFar',
+  aimed: 'duelAimed',
+  held: 'duelHeld',
+  prone: 'duelProne',
+  dive: 'duelDived',
+  stronger: 'duelStronger',
+  shots: 'duelShots',
 };
+
+const DEFENSE: Record<DefenseChoice, { icon: string; label: TextKey }> = {
+  dodge: { icon: '💨', label: 'duelDodge' },
+  fight: { icon: '⚔', label: 'duelFight' },
+  dive: { icon: '🧱', label: 'duelDive' },
+  none: { icon: '', label: 'duelNone' },
+};
+
+const DONE: Record<PercentManeuver, TextKey> = {
+  prone: 'pmProneDone',
+  disarm: 'pmDisarmDone',
+  hold: 'pmHoldDone',
+  escape: 'pmEscapeDone',
+};
+
+/** „Feuerstoß: 3 Kugeln, 1 trifft“ bzw. „Schuss 2 von 3“. */
+function fireText(fire: DuelFire): string {
+  const parts = [
+    ...(fire.of
+      ? [
+          t(fire.mode.startsWith('auto') ? 'fireVolley' : 'fireShot', {
+            n: fire.shot!,
+            of: fire.of,
+          }),
+        ]
+      : []),
+    ...((fire.rounds ?? 1) > 1 ? [t('fireRounds', { n: fire.rounds! })] : []),
+    ...(fire.hits ? [t('fireHits', { n: fire.hits })] : []),
+  ];
+  return parts.join(' · ');
+}
 
 /** Knöpfe des Angegriffenen (Besitzer oder SL): ausweichen, zurückschlagen, nichts tun. */
 function DefenseButtons({ m }: { m: Message }) {
@@ -23,13 +68,39 @@ function DefenseButtons({ m }: { m: Message }) {
   const [picked, setPicked] = useState('');
   if (!mayDefend) return null;
   const label = weapons.includes(picked) ? picked : weapons[0];
-  const defend = (choice: 'dodge' | 'fight' | 'none') => () =>
+  const defend = (choice: DefenseChoice) => () =>
     send({
       type: 'percent.defend',
       messageId: m.id,
       choice,
       ...(choice === 'fight' && label ? { label } : {}),
     });
+  const none = (
+    <button
+      type="button"
+      className="small secondary"
+      title={t('duelNoneHint')}
+      data-testid="duel-none"
+      onClick={defend('none')}
+    >
+      {t('duelNone')}
+    </button>
+  );
+  if (!m.attack?.duel?.melee)
+    return (
+      <div className="reaction-offers" role="group" aria-label={t('duelDefend')}>
+        <button
+          type="button"
+          className="small"
+          title={t('duelDiveHint')}
+          data-testid="duel-dive"
+          onClick={defend('dive')}
+        >
+          🧱 {t('duelDive')}
+        </button>
+        {none}
+      </div>
+    );
   return (
     <div className="reaction-offers" role="group" aria-label={t('duelDefend')}>
       <button
@@ -64,15 +135,7 @@ function DefenseButtons({ m }: { m: Message }) {
           ))}
         </select>
       )}
-      <button
-        type="button"
-        className="small secondary"
-        title={t('duelNoneHint')}
-        data-testid="duel-none"
-        onClick={defend('none')}
-      >
-        {t('duelNone')}
-      </button>
+      {none}
     </div>
   );
 }
@@ -83,7 +146,7 @@ export function DuelOpen({ m }: { m: Message }) {
   return (
     <div className="attack-log" data-testid="duel-open">
       <div>
-        ⚔ <strong>{m.text}</strong>
+        {m.attack?.duel?.melee === false ? '🔫' : '⚔'} <strong>{messageText(m)}</strong>
         {name && <> 🎯 {name}</>}
       </div>
       {(m.attack?.duel?.open || m.attack?.mb?.open) && (
@@ -107,14 +170,15 @@ export function DuelLevel({ duel }: { duel: AttackDuel }) {
 }
 
 /** Umstände und Verteidigung unter dem Angriffswurf. */
-export function DuelNotes({ duel }: { duel: AttackDuel }) {
+export function DuelNotes({ duel, won }: { duel: AttackDuel; won: boolean }) {
+  const done = won && duel.maneuver ? DONE[duel.maneuver] : null;
   const { reasons = [], need, defense } = duel;
   const notes = [
     ...reasons.map((r) => t(REASON[r])),
     ...(need ? [t(need === 'hard' ? 'duelNeedHard' : 'duelNeedExtreme')] : []),
   ];
   const parts = defense && [
-    t(defense.choice === 'fight' ? 'duelFight' : 'duelDodge'),
+    t(DEFENSE[defense.choice].label),
     ...(defense.weapon ? [`(${defense.weapon})`] : []),
   ];
   return (
@@ -126,7 +190,7 @@ export function DuelNotes({ duel }: { duel: AttackDuel }) {
       )}
       {defense && parts && (
         <div data-testid="duel-defense">
-          {defense.choice === 'fight' ? '⚔' : '💨'} {parts.join(' ')}:{' '}
+          {DEFENSE[defense.choice].icon} {parts.join(' ')}:{' '}
           {defense.roll && <strong>{defense.roll.total}</strong>}{' '}
           {defense.target !== null && (
             <span className="muted">{t('against', { target: defense.target })}</span>
@@ -134,6 +198,17 @@ export function DuelNotes({ duel }: { duel: AttackDuel }) {
           <span className={`outcome ${defense.level ? 'success' : 'failure'}`}>
             {t(levelKey(defense.level))}
           </span>
+        </div>
+      )}
+      {duel.fire && (
+        <div className="roll-note" data-testid="duel-fire">
+          {fireText(duel.fire)}
+        </div>
+      )}
+      {done && (
+        <div className="roll-note" data-testid="duel-maneuver">
+          {t(done)}
+          {duel.dropped && ` ${t('pmDropped', { item: duel.dropped })}`}
         </div>
       )}
       {duel.counter && <div className="roll-note">{t('duelCounter')}</div>}

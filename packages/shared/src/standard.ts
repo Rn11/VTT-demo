@@ -11,9 +11,10 @@ import { SPELL_LEVEL_MAX } from './uses';
  * Ausweichen (Angriffe gegen die Figur mit Nachteil, GE-Rettungswürfe mit Vorteil bis zum
  * nächsten eigenen Zug), Helfen (nächster Angriff eines Verbündeten auf das Ziel mit Vorteil),
  * Verstecken (Heimlichkeitswurf, Zustand „versteckt“: Vorteil auf den nächsten Angriff),
- * Bereithalten (Auslöser ansagen, später per Reaktion). Spurt: eigener Schalter (`combat.dash`).
+ * Bereithalten (Auslöser ansagen, später per Reaktion). Zielen nur in Call of Cthulhu und Delta
+ * Green (percentManeuver.ts). Spurt: eigener Schalter (`combat.dash`).
  */
-export const STANDARD_ACTIONS = ['disengage', 'dodge', 'help', 'hide', 'ready'] as const;
+export const STANDARD_ACTIONS = ['disengage', 'dodge', 'help', 'hide', 'ready', 'aim'] as const;
 export type StandardAction = (typeof STANDARD_ACTIONS)[number];
 
 /** Raffinierte Aktion (Schurke): Rückzug und Verstecken auch als Bonusaktion. */

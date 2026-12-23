@@ -58,12 +58,14 @@ export function applyBuff(
   key: BuffKey,
   tokenIds: readonly string[],
   hidden: boolean,
+  /** Verlängerter Zauber: doppelte Dauer. */
+  factor = 1,
 ): void {
   // Ohne Wirker könnte die Wirkung nie enden (keine Konzentration, kein Countdown).
   if (!caster) return;
   const buff: TokenBuff = {
     key,
-    rounds: BUFFS[key].rounds,
+    rounds: BUFFS[key].rounds * factor,
     caster,
     ...(hidden ? { hidden: true } : {}),
   };

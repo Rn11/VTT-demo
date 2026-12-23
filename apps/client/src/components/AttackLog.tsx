@@ -112,10 +112,10 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
         </div>
       )}
       {attack.advantage && <AdvantageNote adv={attack.advantage} />}
-      {attack.duel && <DuelNotes duel={attack.duel} />}
-      {attack.mb && <MbNotes mb={attack.mb} />}
+      {attack.duel && <DuelNotes duel={attack.duel} won={attack.targets[0]?.outcome === 'hit'} />}
+      {attack.mb && <MbNotes mb={attack.mb} hit={!!attack.damage} />}
       <ul className="attack-targets">
-        {attack.targets.map((x) => (
+        {attack.targets.map((x, i) => (
           <li key={x.tokenId}>
             🎯 {x.name}
             {x.ac !== null && <span className="muted"> ({t('attackAc', { ac: x.ac })})</span>}
@@ -133,7 +133,13 @@ export function AttackLog({ messageId, attack }: { messageId: string; attack: At
             )}{' '}
             {!announced && (
               <span className={`outcome ${OUTCOME[x.outcome].cls}`} data-testid="attack-outcome">
-                {t(OUTCOME[x.outcome].key)}
+                {t(
+                  attack.duel?.maneuver && i === 0
+                    ? x.outcome === 'miss'
+                      ? 'maneuverFailed'
+                      : 'maneuverDone'
+                    : OUTCOME[x.outcome].key,
+                )}
               </span>
             )}
             {!!x.armor && (

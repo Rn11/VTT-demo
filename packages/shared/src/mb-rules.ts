@@ -1,4 +1,6 @@
 import { parseDice } from './dice';
+import { mbGiftRule } from './mb-gifts';
+import { restsHungry } from './hunger';
 import { RANGED_WORDS } from './percentWeapons';
 import { fieldNumber, signed } from './sheets';
 import type { Character, QuickRoll, SheetItem } from './types';
@@ -30,6 +32,8 @@ export const MB_FIELDS = {
   dizzyUntil: 'dizzyUntil',
   /** Ohne Feld in der Vorlage: Spielzeit (Sekunden), zu der die Figur verblutet ist. */
   bleedUntil: 'bleedUntil',
+  /** Ohne Feld in der Vorlage: Abzug auf den Moralwert beim nächsten Moralwurf. */
+  cowed: 'cowed',
 } as const;
 
 type Sheet = Pick<Character, 'templateId' | 'values'>;
@@ -130,12 +134,14 @@ function weaponPair(
   ];
 }
 
+/** Vor dem Text im Waffenfeld: zerbrochen. */
+const BROKEN_MARK = '✗';
 const FIELD_DAMAGE = /(\d*)\s*[wd]\s*(\d+)(?:\s*([+-])\s*(\d+))?/i;
 
 /** Waffe aus dem Textfeld des Bogens („Flegel W8“). */
 function fieldWeapon(c: Sheet): { name: string; damage: string } | null {
   const text = String(c.values[MB_FIELDS.weapon] ?? '');
-  const m = FIELD_DAMAGE.exec(text);
+  const m = text.startsWith(BROKEN_MARK) ? null : FIELD_DAMAGE.exec(text);
   if (!m) return null;
   const damage = `${m[1] || 1}d${m[2]}${m[3] ? `${m[3]}${m[4]}` : ''}`;
   if (!hasDice(damage)) return null;
@@ -159,6 +165,62 @@ export function mbWeaponRolls(
   const field = fieldWeapon(c);
   if (!field || own.some((q) => q.label === field.name)) return own;
   return [...weaponPair(c, field.name, !RANGED_WORDS.test(field.name), field.damage), ...own];
+}
+
+const TWO_HANDS = /zweih[aä]nd|(?:beide|zwei) hände|two[- ]hand|both hands/i;
+
+/** Waffe für beide Hände? */
+export const mbTwoHanded = (
+  c: Pick<Character, 'templateId'>,
+  it: Pick<SheetItem, 'kind' | 'roll' | 'weapon' | 'note' | 'name'>,
+): boolean => TWO_HANDS.test(`${it.name} ${it.note}`) && mbWeaponOf(c, it) !== null;
+
+/**
+ * Hält die Figur einen Zweihänder? Im Inventar gilt er als gezogen, bis man ihn wegsteckt; das
+ * Waffenfeld nennt immer die gezogene Waffe, außer sie steht auch im Inventar.
+ */
+export function mbHandsFull(c: Pick<Character, 'templateId' | 'values' | 'items'>): boolean {
+  if (!isMb(c)) return false;
+  if (c.items.some((it) => it.qty > 0 && it.equipped !== false && mbTwoHanded(c, it))) return true;
+  const field = fieldWeapon(c);
+  return (
+    field !== null &&
+    TWO_HANDS.test(String(c.values[MB_FIELDS.weapon])) &&
+    !c.items.some((it) => it.name === field.name && mbTwoHanded(c, it))
+  );
+}
+
+/** Was beim Patzer zerbrach: verbliebene Stücke im Inventar bzw. das Waffenfeld. */
+export type MbBreak = { qty: number } | { field: true };
+type Armed = Pick<Character, 'templateId' | 'values' | 'items'>;
+type Rearmed = Partial<Pick<Character, 'values' | 'items'>>;
+
+const setQty = (c: Armed, at: number, qty: number): Rearmed => ({
+  items: c.items.map((it, i) => (i === at ? { ...it, qty } : it)),
+});
+
+/** Waffe eines Angriffs zerbrechen; null = nichts, was zerbrechen kann (Klauen, Fäuste). */
+export function mbBreakWeapon(c: Armed, label: string): (Rearmed & { broke: MbBreak }) | null {
+  const at = c.items.findIndex((it) => it.name === label && it.qty > 0 && mbWeaponOf(c, it));
+  if (at >= 0) {
+    const qty = c.items[at]!.qty - 1;
+    return { ...setQty(c, at, qty), broke: { qty } };
+  }
+  if (fieldWeapon(c)?.name !== label) return null;
+  const text = `${BROKEN_MARK} ${String(c.values[MB_FIELDS.weapon])}`;
+  return { values: { ...c.values, [MB_FIELDS.weapon]: text }, broke: { field: true } };
+}
+
+/** Patzer aufgehoben: Die Waffe ist wieder ganz, falls sie seither niemand ersetzt hat. */
+export function mbMendWeapon(c: Armed, label: string, broke: MbBreak): Rearmed | null {
+  if ('field' in broke) {
+    const text = String(c.values[MB_FIELDS.weapon] ?? '');
+    if (!text.startsWith(BROKEN_MARK)) return null;
+    const whole = text.slice(BROKEN_MARK.length).trimStart();
+    return { values: { ...c.values, [MB_FIELDS.weapon]: whole } };
+  }
+  const at = c.items.findIndex((it) => it.name === label && it.qty === broke.qty);
+  return at < 0 ? null : setQty(c, at, broke.qty + 1);
 }
 
 /** Kreaturbögen legen nur den Schaden ab („Biss ⚔“): Der Angriff dazu kommt hier. */
@@ -189,8 +251,11 @@ export const isMbPower = (
   (it.level !== undefined || POWER_WORDS.test(`${it.name} ${it.note}`));
 
 /** Warum gerade keine Kraft wirkt; null = geht. */
-export function mbPowerBlock(c: Sheet): 'armor' | 'spent' | null {
+export function mbPowerBlock(
+  c: Pick<Character, 'templateId' | 'values' | 'items'>,
+): 'armor' | 'hands' | 'spent' | null {
   if (mbArmorTier(c) > POWER_TIER_MAX) return 'armor';
+  if (mbHandsFull(c)) return 'hands';
   return mbNumber(c, MB_FIELDS.powersLeft) > 0 ? null : 'spent';
 }
 
@@ -301,13 +366,20 @@ export interface MbRest {
  * Durchatmen heilt 1W4, eine Nacht 1W6. Nach der Nacht neue Kräfte (Präsenz + 1W4) und, wenn alle
  * Omen verbraucht sind, neue Omen. Mit Entzündung heilt nichts, die Nacht kostet 1W6 TP.
  */
-export function mbRest(c: Sheet, kind: 'short' | 'long', rng: Roll): MbRest {
+export function mbRest(
+  c: Pick<Character, 'templateId' | 'values' | 'items'>,
+  kind: 'short' | 'long',
+  rng: Roll,
+): MbRest {
   const hp = mbNumber(c, 'hp');
   const max = fieldNumber(c.values['hpMax']);
   const roll = rng(REST_DIE[kind]);
-  const infected = c.values[MB_FIELDS.infected] === true;
+  const infected =
+    c.values[MB_FIELDS.infected] === true && !c.items.some((it) => mbGiftRule(c, it).immune);
   const healed = max !== null && max > 0 ? Math.max(0, Math.min(max - hp, roll)) : roll;
-  const gain = infected ? (kind === 'long' ? -Math.min(roll, hp) : 0) : healed;
+  // Hungrig bringt die Rast keine TP.
+  const rested = restsHungry(c) ? 0 : healed;
+  const gain = infected ? (kind === 'long' ? -Math.min(roll, hp) : 0) : rested;
   const values: Values = { ...c.values, hp: hp + gain };
   if (kind === 'short') return { values, hp: gain };
   const powers = Math.max(0, mbNumber(c, 'presence') + rng(POWER_DIE));

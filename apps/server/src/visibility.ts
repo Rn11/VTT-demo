@@ -506,9 +506,12 @@ function visibleDuel(stored: AttackDuel, hideTarget: boolean): AttackDuel {
       ...(gmAttacker ? { gmAttacker } : {}),
     };
   }
+  // Die Größe einer Salve ist ein Zehntel der Fertigkeit.
+  const secretVolley = duel.gmAttacker && !!duel.fire?.mode.startsWith('auto');
   const shown = defense && duel.gmDefender ? { ...defense, roll: null, target: null } : defense;
   return {
     ...duel,
+    ...(duel.fire && secretVolley ? { fire: { ...duel.fire, rounds: undefined } } : {}),
     ...(need ? { need } : {}),
     ...(reasons ? { reasons } : {}),
     ...(shown ? { defense: shown } : {}),
@@ -569,8 +572,10 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
       (m.attack.duel?.owner === viewer.playerId || m.attack.mb?.owner === viewer.playerId);
     // Die Rüstung eines Spielercharakters ist kein Geheimnis.
     const openArmor = !!m.attack.mb && !m.attack.mb.gmDefender;
+    // Sein Ziel kennt der Werfer selbst; wer ihn aus dem Dunkeln festhält, bleibt geheim.
+    const chosen = mine && m.attack.duel?.maneuver !== 'escape';
     const targets = m.attack.targets
-      .filter((x, i) => mine || !x.secret || (attacked && i === 0))
+      .filter((x, i) => chosen || !x.secret || (attacked && i === 0))
       .map(({ defense: _d, armor, ...x }) => ({
         ...x,
         ac: null,
@@ -580,7 +585,7 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
     const damage = targets.some((x) => x.outcome !== 'miss') ? m.attack.damage : null;
     // Zustände eines verdeckten Ziels bleiben SL-Wissen.
     const adv = m.attack.advantage;
-    const hideTarget = !mine && !attacked && m.attack.targets.some((x) => x.secret);
+    const hideTarget = !chosen && !attacked && m.attack.targets.some((x) => x.secret);
     const shown =
       adv && hideTarget
         ? adv.sources.filter((x) =>
@@ -619,8 +624,12 @@ function playerMessage(viewer: PlayerViewer, stored: Message): Message | null {
   if (m.save) {
     const targets = m.save.targets
       .filter((x) => mine || !x.secret)
-      .map(({ defense: _d, ...x }) => (x.byGm ? { ...x, roll: null } : x));
-    return { ...m, save: { ...m.save, targets } };
+      .map(({ defense: _d, mode: _m, ...x }) => (x.byGm ? { ...x, roll: null } : x));
+    const { empower, ...save } = m.save;
+    // Angebot nur für den Wirker; der Zug verriete, welche verdeckte Figur gerade handelt.
+    const { turn: _t, ...offer } = empower ?? { as: '', owner: null };
+    const own = !!offer.owner && offer.owner === viewer.playerId;
+    return { ...m, save: { ...save, ...(own ? { empower: offer } : {}), targets } };
   }
   if (m.check) return { ...m, check: visibleCheck(m.check) };
   if (m.hp) {
@@ -653,6 +662,8 @@ export function visibleCombat(
     .map(stripMonsterState)
     // Wem ein Eintrag folgt, verrät NSC-IDs: Reihenfolge reicht.
     .map(({ follows: _f, ...c }) => c)
+    // Womit jemand kämpft, steht höchstens im Protokoll.
+    .map(({ wields: _w, ...c }) => c)
     // Bereithalten eines NSC bleibt SL-Wissen (ob und was).
     .map((c) => (c.readied?.secret ? clearReady(c) : c))
     // Gepackte Figuren, die der Spieler nicht sieht, bleiben beim SL.

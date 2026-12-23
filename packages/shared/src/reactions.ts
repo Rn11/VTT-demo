@@ -35,7 +35,13 @@ export function reactionSpellItem(
 }
 
 /** Wer so daliegt, kann nicht reagieren. */
-export const NO_REACTION: readonly Condition[] = ['unconscious', 'paralyzed', 'stunned', 'dead'];
+export const NO_REACTION: readonly Condition[] = [
+  'unconscious',
+  'paralyzed',
+  'stunned',
+  'turned',
+  'dead',
+];
 
 export interface ReactionOffer {
   spell: ReactionSpell;

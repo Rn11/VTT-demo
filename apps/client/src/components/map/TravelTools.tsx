@@ -117,6 +117,9 @@ function JourneyPlan({ scene }: { scene: Scene }) {
   const set = useTravelTool((s) => s.set);
   const tokens = useGame((s) => s.tokens);
   const characters = useGame((s) => s.characters);
+  const scenes = useGame((s) => s.scenes);
+  const stash = useGame((s) => s.party.items);
+  const meals = useGame((s) => s.time?.meals === true);
   const selectedTokenIds = useGame((s) => s.selectedTokenIds);
   const fighting = useGame((s) => !!s.combat?.active);
   const now = useGame((s) => s.time?.seconds ?? 0);
@@ -124,7 +127,13 @@ function JourneyPlan({ scene }: { scene: Scene }) {
   if (group.length === 0) return <p className="flyout-note">{t('travelNoGroup')}</p>;
   const names = group.map((x) => x.name).join(', ');
   const stops = stopsOn(route, scene);
-  const preview = previewTravel({ tokens, characters }, scene, group, stops, now);
+  const preview = previewTravel(
+    { tokens, characters, scenes, stash, meals },
+    scene,
+    group,
+    stops,
+    now,
+  );
   const go = () => {
     if (send({ type: 'travel.go', sceneId: scene.id, ids: group.map((x) => x.id), stops }))
       set({ route: null });
@@ -162,6 +171,7 @@ function JourneyPlan({ scene }: { scene: Scene }) {
 
 /** Tagesmarsch, Vorräte und Verirren. */
 function MarchSettings({ scene, save }: { scene: Scene; save: (patch: Patch) => void }) {
+  const meals = useGame((st) => st.time?.meals === true);
   const travel = travelOf(scene);
   return (
     <>
@@ -192,6 +202,17 @@ function MarchSettings({ scene, save }: { scene: Scene; save: (patch: Patch) => 
         />
         {t('travelSupplies')}
       </label>
+      {(travel.supplies || meals) && (
+        <label className="travel-field" title={t('travelForageHint')}>
+          {t('travelForage')}
+          <NumField
+            value={travel.forageDc}
+            min={0}
+            max={LOST_MAX_DC}
+            onCommit={(v) => v !== null && v !== travel.forageDc && save({ forageDc: v })}
+          />
+        </label>
+      )}
     </>
   );
 }

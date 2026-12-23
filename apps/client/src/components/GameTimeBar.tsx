@@ -227,6 +227,16 @@ export function GameTimeBar() {
           <button
             type="button"
             className="icon"
+            title={t(time.meals ? 'mealsOff' : 'mealsOn')}
+            aria-label={t('mealsDaily')}
+            aria-pressed={time.meals === true}
+            onClick={() => send({ type: 'time.meals', on: !time.meals })}
+          >
+            <span aria-hidden="true">🍞</span>
+          </button>
+          <button
+            type="button"
+            className="icon"
             title={time.shown ? t('timeHide') : t('timeShow')}
             aria-label={t('timeVisible')}
             aria-pressed={time.shown}

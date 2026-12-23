@@ -781,8 +781,10 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      Treffer; Handauflegen aus dem Vorrat; Durchatmen, Tatendrang und die Kampfstile wirken. (Foundry Midi-QOL) `AN` `BO`
      Umgesetzt: Klasse und Stufe kommen aus dem Bogen, Kampfstil „Schutz“ als Reaktion, Stufenaufstieg passt Vorrat und Würfel an. Offen:
      Zauberverbot im Kampfrausch, Rücksichtsloser Angriff, Brutaler kritischer Treffer, Verbessertes Niederstrecken.
-188. **[+] Kampf in Call of Cthulhu und Delta Green vervollständigen:** Manöver (Umwerfen, Entwaffnen, Festhalten) als vergleichende Probe,
+188. ✓ **[+] Kampf in Call of Cthulhu und Delta Green vervollständigen:** Manöver (Umwerfen, Entwaffnen, Festhalten) als vergleichende Probe,
      Zielen für die nächste Runde, mehrere Schüsse und Feuerstöße mit Munition, in Deckung werfen. (offen aus #167) `AN` `KF`
+     Umgesetzt: dazu Losreißen und Nachladen; Entwaffnetes liegt als Beute auf der Karte, Magazin = Ladungen der Waffe. Offen: Sprühfeuer auf
+     mehrere Ziele, Zielstellen, Bereithalten von Prozentangriffen.
 189. **[+] Erste Hilfe und Behandlung:** Knopf am Verletzten: Erste Hilfe und Medizin stoppen in Call of Cthulhu das Sterben und heilen, in
      Delta Green heilen sie, in D&D 5e stabilisieren Heilkunde-Probe oder Heilerausrüstung; dazu Behandlung und Realitätsprüfung bei Wahnsinn,
      Gewöhnung in Delta Green. Nach #188. (offen aus #167, #183) `AN` `ZT`
@@ -793,18 +795,22 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
      wirkt wie gewöhnliche Ausrüstung. Zusatzwürfel einer verdeckten Waffe nimmt die SL selbst heraus.
 191. **[+] Stäbe mit mehreren Zaubern:** jeder Zauber eines Stabs bekommt eigenen Knopf und eigene Kosten in Ladungen; jeder Zauber aus dem
      Kompendium lässt sich als Schriftrolle in den Bogen legen. Nach #187 und #190. (offen aus #173) `BO` `KO`
-192. **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
+192. ✓ **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
      D&D 5e, Folgen je System); Jagen und Sammeln per Probe unterwegs; der Tagesmarsch zählt über mehrere Überlandkarten. Nach #190.
      (offen aus #170, #177) `ZT` `GR`
-193. **[+] Mörk Borg vervollständigen:** Verbessern nach dem Abenteuer, Zweihänder sperrt Kräfte, Waffenbruch, Tragkraft, leichtere freie Proben
+     Umgesetzt: Schalter 🍞 an der Spielzeit (Vorgabe aus), Hunger steht im Bogen und in der Gruppenübersicht, „Essen“ beendet ihn; ein
+     Jagdversuch je Reisetag. Zeitsprünge über 7 Tage zählen als Zwischenzeit. Offen: Mahlzeiten bei Uhr von Hand und Gruppenrast im Verlauf.
+193. ✓ **[+] Mörk Borg vervollständigen:** Verbessern nach dem Abenteuer, Zweihänder sperrt Kräfte, Waffenbruch, Tragkraft, leichtere freie Proben
      durch Omen, Gaben der Klassen mit Wirkung, wo sie sich rechnen lässt. (offen aus #170, #181) `BO` `CH`
 194. ✓ **[+] Gruben, Mauern und Auslöser:** Wegstoßen in Gruben und Fallen, Sturz in offene Gruben ohne Stockwerk darunter und von Mauern und
      Balkonen, Truhe mit eingebauter Falle, Druckplatte (Region löst Hebelziele aus). (offen aus #174, #175, #184) `RE` `KA` `FI`
      Umgesetzt: Wegstoßen löst Fallen, Platten, Gruben und Kanten aus; Sturz auf den Grund offener Gruben; Region „Erhöhung“ mit Höhe,
      von der stürzt, wer sie verlässt; eingebaute Falle an Beute (suchen, entschärfen, löst beim Öffnen aus); Region „Druckplatte“ mit
      denselben Zielen wie ein Hebel. Offen: Ankunft per Treppe auf einer verborgenen Grube.
-195. **[+] Klassenmerkmale der Zauberwirkenden (D&D 5e):** Metamagie mit Zauberpunkten, Göttliche Macht (Untote vertreiben), Ki-Aktionen des
+195. ✓ **[+] Klassenmerkmale der Zauberwirkenden (D&D 5e):** Metamagie mit Zauberpunkten, Göttliche Macht (Untote vertreiben), Ki-Aktionen des
      Mönchs, Arkane Erholung. Nach #187. (Foundry Midi-QOL) `AN` `KF`
+     Umgesetzt: Vorräte zählt der gleichnamige Bogeneintrag, neuer Zustand „vertrieben“, alle acht Metamagie-Arten. Offen: Leben bewahren,
+     Geheiligte Waffe, Erholung der Druiden, Merkmale der Stufe 20, Kampfkunst mit Mönchswaffen, Gegenzauber gegen den zweiten Wurf des Zwillings.
 196. **[+] Weitere Fertigkeiten der Ermittler:** Textzeilen „Name 40 %“ bekommen Haken, Steigerung, Forcieren und Glück wie die festen
      Fertigkeiten; Altersfolgen in der Erstellung für Call of Cthulhu. (offen aus #146, #163) `WÜ` `BO` `CH`
 197. ✓ **[+] Shadowdark-Konzentration:** Probe zu Beginn jedes eigenen Zugs, Fehlschlag beendet den Zauber; von Hand eingetragene Heilung weckt
