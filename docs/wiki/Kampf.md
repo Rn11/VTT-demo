@@ -369,7 +369,7 @@ Am Verletzten im Reiter **Gruppe** (🩹) wählt man, wer hilft und womit. Für 
 | Delta Green     | Erste Hilfe      | +1W4 TP, einmal je Wunde                                                                                                                                        |
 | Delta Green     | Medizin          | +1W4 TP, einmal je sieben Tage Spielzeit, nicht im Kampf                                                                                                        |
 
-In Delta Green heilt ein kritischer Erfolg doppelt, ein Patzer kostet 1W4 TP. Neuer Schaden zählt als neue Wunde und bringt Versorgte bei 0 TP wieder ins Sterben. Forcieren, Glück und Inspiration gelten auch hier.
+In Delta Green heilt ein kritischer Erfolg doppelt, ein Patzer kostet 1W4 TP. Bei 0 TP entscheidet die SL: Nimmt sie den Zustand **tot** ab, kann Erste Hilfe noch retten. Neuer Schaden zählt als neue Wunde und bringt Versorgte bei 0 TP wieder ins Sterben. Forcieren, Glück und Inspiration gelten auch hier.
 
 ## Sterbeuhr (Shadowdark)
 

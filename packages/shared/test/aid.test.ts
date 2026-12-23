@@ -44,7 +44,9 @@ describe('Erste Hilfe: was geht', () => {
     expect(aidProblem(sheet('coc7'), { ...hurt, conditions: ['dead'] }, 'firstAid')).toBe(
       'aidNone',
     );
-    expect(aidChoices(sheet('deltagreen'), sheet('deltagreen', { hp: 0, hpMax: 9 }))).toEqual([]);
+    const fallen = sheet('deltagreen', { hp: 0, hpMax: 9 });
+    expect(aidChoices(sheet('deltagreen'), { ...fallen, conditions: ['dead'] })).toEqual([]);
+    expect(aidChoices(sheet('deltagreen'), fallen)).toEqual(['firstAid']);
   });
 
   it('D&D 5e: Heilerausrüstung nur mit Anwendungen', () => {
