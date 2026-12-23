@@ -569,8 +569,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Geheimtür per Suchen-Probe finden; Fenster öffnen oder einschlagen. (offen aus #108) `KA`
      Umgesetzt: SG je Tür im Tür-Werkzeug (leer = nur die SL), Knöpfe an der Tür und „Suchen“ an der eigenen Figur; Aufgebrochenes
      bleibt offen, im Kampf kostet der Versuch die Aktion. Offen: Truhen knacken, Fallen entschärfen, Diebeswerkzeug wird nicht verlangt.
-151. **[+] Gemeinsam über die Treppe:** Übergang nimmt auf Wunsch die ganze Gruppe mit; Sturz durch eine Öffnung im Boden landet im
+151. ✓ **[+] Gemeinsam über die Treppe:** Übergang nimmt auf Wunsch die ganze Gruppe mit; Sturz durch eine Öffnung im Boden landet im
      Stockwerk darunter samt Sturzschaden. Nach #127. (offen aus #120, #127) `RE` `FI`
+     Umgesetzt: Schalter „Nimmt die ganze Gruppe mit“ am Übergang (nur außerhalb des Kampfes), „Figuren stürzen hinein“ mit
+     Fallhöhe an der Öffnung, 1W6 je 3 m und liegend, auch durch mehrere Stockwerke. Offen: verborgene Fallgrube, Rettungswurf am
+     Rand, Sturz beim Öffnen der Falltür unter der Figur, Federfall.
 152. ✓ **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf
      einen Klick) und Beutetabellen; Einträge abhaken = Ziehen ohne Zurücklegen. (offen aus #115, #121, Owlbear Tables+) `TA`
      Umgesetzt: „Fertige Tabellen“ und Knopf „NSC“ im Reiter Tabellen, Schalter „ohne Zurücklegen“, „Aus Tabelle würfeln“ im

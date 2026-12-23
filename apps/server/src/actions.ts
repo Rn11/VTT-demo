@@ -123,6 +123,7 @@ import {
 import { planSpend, type EconomyCtx } from './economy';
 import { planRelease } from './standard';
 import { dragGrappled } from './maneuver';
+import { fallThrough, takePassage, type PassageCtx } from './passages';
 import { lastMove, popMove, recordMove, refundMove } from './moveHistory';
 import { handleTable, type TableMessage } from './tables';
 import { handleClock, type ClockMessage } from './clocks';
@@ -179,7 +180,7 @@ import {
   type TriggerCtx,
 } from './regions';
 import { handleSceneCopy } from './sceneCopy';
-import { dissolveSingleFloor, handleFloor, moveToFloor, type FloorMessage } from './floors';
+import { dissolveSingleFloor, handleFloor, type FloorMessage } from './floors';
 import { deleteMacros, handleMacro, type MacroMessage } from './macros';
 import { handlePointer, type PointerMessage } from './pointers';
 import { buildStage, turnStagePage } from './stage';
@@ -639,23 +640,35 @@ function regionTriggers(ctx: Ctx, sc: Scene): TriggerCtx {
   };
 }
 
-/** Regionen auf dem Weg auslösen (Falle, Teleport); ein Teleport versetzt die Figur. */
+/** Treppen und Stürze: Regionen auslösen, Schaden zieht die Spielleitung ab. */
+function passageCtx(ctx: Ctx, sc: Scene): PassageCtx {
+  return {
+    ...regionTriggers(ctx, sc),
+    hurt: (id, amount, source) => {
+      runAction(
+        ctx.db,
+        ctx.rooms,
+        { ...ctx.conn, viewer: SERVER_GM },
+        { type: 'token.hpDelta', ids: [id], delta: -amount, source, damageType: 'bludgeoning' },
+      );
+      // Schaden kann den Kampfstand ändern (Konzentration); Fallen am Grund bauen darauf auf.
+      const combat = getAdventure(ctx.db, ctx.adv.id)?.combat;
+      if (combat) ctx.adv = { ...ctx.adv, combat };
+    },
+  };
+}
+
+/** Regionen auf dem Weg auslösen (Falle, Teleport); ein Teleport versetzt die Figur, sonst droht der Sturz. */
 function enterRegions(
   ctx: Ctx,
   sc: Scene,
   t: Token,
   path: readonly { x: number; y: number }[],
 ): void {
-  const { db, rooms, adv } = ctx;
-  const jump = triggerRegions(regionTriggers(ctx, sc), sc, t, path);
-  // Eine Falle kann TP, Zustände oder die Figur selbst (Beschwörung) genommen haben.
-  const now = jump && getOne(db, 'tokens', toToken, t.id, adv.id);
-  if (!jump || !now) return;
-  const at = { x: jump.x, y: jump.y };
-  if (jump.scene.id !== sc.id)
-    return moveToFloor({ db, rooms, advId: adv.id }, now, jump.scene, at);
-  update(db, 'tokens', t.id, at);
-  rooms.broadcastEntity(adv.id, 'token', { ...now, ...at });
+  const passage = passageCtx(ctx, sc);
+  const way = triggerRegions(passage, sc, t, path);
+  if (way) takePassage(passage, sc, t, way);
+  else fallThrough(passage, sc, t.id);
 }
 
 /** So viele Protokolleinträge pro Abenteuer bleiben gespeichert (älteste fallen weg). */
@@ -1643,7 +1656,10 @@ function runAction(
       rooms.broadcastEntity(advId, 'token', after);
       const counted = plan && countMove(adv.combat, plan);
       if (counted) commitCombat(counted);
-      if (isAirborne(t) && !isAirborne(after)) landOnRegions(regionTriggers(ctx, sc), sc, after);
+      if (isAirborne(t) && !isAirborne(after)) {
+        landOnRegions(regionTriggers(ctx, sc), sc, after);
+        fallThrough(passageCtx(ctx, sc), sc, t.id);
+      }
       if (!plan || !counted) return;
       if (plan.combatant.disengage) return;
       // Aus der Reichweite aufsteigen provoziert wie Weglaufen.

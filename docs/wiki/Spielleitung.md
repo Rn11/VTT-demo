@@ -151,7 +151,15 @@ Loch, Galerie oder Schacht: auf dem oberen Stockwerk eine [Region](#regionen) ze
 - Spieler sehen nur, was in der Öffnung liegt und unten aufgedeckt und beleuchtet ist. Versteckte und unsichtbare Figuren fehlen. Dunkelsicht reicht nicht hinab.
 - Oben gelten Nebel, Dunkelheit und Wände: Wer die Öffnung nicht sieht, sieht auch nicht hindurch.
 - **Für Spieler sichtbar** aus: Nur du siehst hindurch (z. B. eine noch verschlossene Falltür).
-- Zeichnungen, Objekte, Beute, Flächen und Türen des unteren Stockwerks sind nicht zu sehen. Die Figuren lassen sich von oben nicht anwählen, und niemand fällt von selbst hinein.
+- Zeichnungen, Objekte, Beute, Flächen und Türen des unteren Stockwerks sind nicht zu sehen. Die Figuren lassen sich von oben nicht anwählen.
+
+**Sturz:** Mit **Figuren stürzen hinein** (bei neuen Öffnungen an) landet im Stockwerk darunter, wer in der Öffnung stehen bleibt, auf demselben oder dem nächsten freien Feld. Der Server zieht 1W6 Wuchtschaden je volle 3 m **Fallhöhe** ab (höchstens 20W6, im Protokoll zurücknehmbar) und setzt „liegend“; unter 3 m passiert nichts weiter.
+
+- Wer fliegt (Zustand oder Höhe), fällt nicht; wer in der Öffnung landet, schon. Wer die Figur in einem Zug darüber hinwegzieht, springt.
+- Liegen Öffnungen übereinander, geht es weiter hinab, die Höhen zählen zusammen.
+- Ist die Öffnung für Spieler verborgen, gilt sie als geschlossen: niemand fällt. Nach dem Öffnen fällt, wer sich das nächste Mal darin bewegt.
+- Eine Falle am Grund (Speergrube) löst beim Aufprall aus.
+- Für Galerien und Fenster im Boden den Schalter ausschalten.
 
 ## Figuren (Tokens)
 
@@ -431,11 +439,11 @@ Wirkungen:
 
 - **Schwieriges Gelände:** Bewegung darin kostet im Kampf doppelt (jedes betretene Feld zählt zweimal).
 - **Falle:** Betritt eine Figur den Bereich (auch im Vorbeigehen), kommt ein Rettungswurf mit SG und Schaden ins Protokoll, wie bei einem Zauber. NSC würfeln sofort, Spieler selbst. **Zustand bei Misserfolg** setzt z. B. vergiftet oder festgesetzt, im Kampf mit Dauer in Runden und auf Wunsch neuer Rettung am Zugende; außerhalb des Kampfs bleibt der Zustand, bis du ihn entfernst. **Auslösen:** einmalig (danach entschärft), bei jedem Betreten, oder wiederkehrend: dann trifft sie im Kampf auch jeden, der zu Beginn seines Zugs darin steht (höchstens einmal je Zug, z. B. Giftgas, Flammen). **Schaden automatisch abziehen:** Der Server zieht den Schaden nach dem Rettungswurf selbst ab (im Protokoll zurücknehmbar). Ausgelöste Fallen werden für alle sichtbar. Neue Fallen sind verborgen.
-- **Teleport/Treppe/Übergang:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region oder auf das nächste freie Feld daneben. Das Ziel liegt auf derselben Karte, einem anderen [Stockwerk](#stockwerke) oder in einer anderen Szene (Stadttor → Wald). Der Spieler folgt seiner Figur, die übrigen bleiben, wo sie sind. Für den Rückweg die Ziel-Region ebenso verknüpfen.
-- **Öffnung im Boden:** zeigt das Stockwerk darunter, siehe [Blick hinab](#blick-hinab).
+- **Teleport/Treppe/Übergang:** Endet eine Bewegung darin, springt die Figur in die Mitte der Ziel-Region oder auf das nächste freie Feld daneben. Das Ziel liegt auf derselben Karte, einem anderen [Stockwerk](#stockwerke) oder in einer anderen Szene (Stadttor → Wald). Der Spieler folgt seiner Figur, die übrigen bleiben, wo sie sind. Mit **Nimmt die ganze Gruppe mit** gehen alle Spielerfiguren dieser Szene mit, sobald eine von ihnen den Bereich betritt; verborgene und gesperrte bleiben zurück, im Kampf geht jede für sich. Für den Rückweg die Ziel-Region ebenso verknüpfen.
+- **Öffnung im Boden:** zeigt das Stockwerk darunter, auf Wunsch stürzen Figuren hinein, siehe [Blick hinab](#blick-hinab).
 - **Ton-Zone:** Spielt eine Audio-Datei in Schleife bei jedem, dessen Figur darin steht (du hörst sie mit einer ausgewählten Figur).
 
-Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie.
+Verborgene Regionen, Fallenwerte und Teleportziele bleiben auf dem Server und erreichen Spieler nie. Die Fallhöhe steht erst beim Sturz im Protokoll.
 
 ### Kartennotizen (Pins)
 

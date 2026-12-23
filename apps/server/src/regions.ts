@@ -235,37 +235,50 @@ export function landOnRegions(ctx: TriggerCtx, scene: Scene, t: Token): void {
   );
 }
 
+/** Was der Ankunft im Weg steht. Verborgene Figuren zählen nicht: ein ausgewichener Platz verriete sie. */
+export function obstaclesOn(
+  ctx: RegionCtx,
+  scene: Scene,
+  t: Token,
+): { others: Token[]; reachable: (from: Point, to: Point) => boolean } {
+  const { mapWidth, mapHeight, walls, doors } = scene;
+  const blockers = movementWalls(walls, doors);
+  return {
+    others: sceneTokens(ctx.db, ctx.advId, scene).filter((x) => x.id !== t.id && !x.hidden),
+    reachable: (from, to) =>
+      to.x >= 0 &&
+      to.y >= 0 &&
+      to.x <= mapWidth &&
+      to.y <= mapHeight &&
+      !pathCrossesWall([from, to], blockers),
+  };
+}
+
+/** Platz für die Figur in der Ziel-Region. */
+export function arrivalAt(
+  ctx: RegionCtx,
+  target: { scene: Scene; region: Region },
+  t: Token,
+): Point {
+  const { others, reachable } = obstaclesOn(ctx, target.scene, t);
+  return arrivalSpot(target.region, target.scene.gridSize, t.size, others, reachable);
+}
+
 /**
  * Wirkungen der Regionen, die die Figur auf dem Weg `path` betritt. Fallen lösen aus (einmalige
- * werden danach entschärft und sichtbar), ein Teleport setzt die Figur in die Ziel-Region.
- * Liefert Stelle und Szene nach einem Teleport, sonst null. Bodenfallen treffen nicht, was darüber fliegt.
+ * werden danach entschärft und sichtbar). Liefert das Ziel eines Teleports und ob die Gruppe
+ * mitkommt, sonst null. Bodenfallen treffen nicht, was darüber fliegt.
  */
 export function triggerRegions(
   ctx: TriggerCtx,
   scene: Scene,
   t: Token,
   path: readonly Point[],
-): (Point & { scene: Scene }) | null {
+): { target: { scene: Scene; region: Region }; group: boolean } | null {
   const entered = enteredRegions(scene.regions ?? [], path, scene.gridSize);
   if (entered.length === 0) return null;
   const regions = isAirborne(t) ? scene.regions : springTraps(ctx, scene, t, entered);
   const portal = entered.find((r) => r.effect === 'teleport' && r.targetId);
   const target = portal?.targetId ? findRegion(ctx, scene, regions, portal.targetId) : null;
-  if (!target) return null;
-  // Verborgene Figuren zählen nicht als Hindernis: ein ausgewichener Platz verriete sie.
-  const others = sceneTokens(ctx.db, ctx.advId, target.scene).filter(
-    (x) => x.id !== t.id && !x.hidden,
-  );
-  const { gridSize, mapWidth, mapHeight, walls, doors } = target.scene;
-  const blockers = movementWalls(walls, doors);
-  const reachable = (from: Point, to: Point) =>
-    to.x >= 0 &&
-    to.y >= 0 &&
-    to.x <= mapWidth &&
-    to.y <= mapHeight &&
-    !pathCrossesWall([from, to], blockers);
-  return {
-    ...arrivalSpot(target.region, gridSize, t.size, others, reachable),
-    scene: target.scene,
-  };
+  return target && { target, group: portal?.group ?? false };
 }

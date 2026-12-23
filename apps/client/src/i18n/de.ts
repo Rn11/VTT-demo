@@ -510,6 +510,7 @@ export const de = {
   saveAuto: 'abgezogen',
   logArea: '{name}: {token}',
   logTrap: 'Falle ausgelöst: {name} ({token})',
+  logFall: '{token} stürzt in die Tiefe ({height})',
   opportunityAttack: 'Gelegenheitsangriff',
   opportunityNoWeapon: 'Kein Nahkampfangriff im Bogen.',
   opportunityReactionUsed: 'Reaktion schon verbraucht.',
@@ -1425,6 +1426,13 @@ export const de = {
   wallTopEdit: 'Vorhandene Wände ändern',
   wallTopEditNote: 'Wand anklicken: Sie bekommt die Höhe von oben. Blau = niedrig.',
   wallTopNote: 'Gilt für neue Wände und Türen. Über niedrige (blau) sehen und ziehen Fliegende.',
+  regionGroup: 'Nimmt die ganze Gruppe mit',
+  regionGroupHint:
+    'Betritt eine Figur der Gruppe den Bereich, gehen alle Spielerfiguren dieser Szene mit. Im Kampf geht jede für sich.',
+  regionFall: 'Figuren stürzen hinein',
+  regionFallHint:
+    'Wer hier stehen bleibt und nicht fliegt, landet im Stockwerk darunter: 1W6 Schaden je 3 m, danach liegend. Nur solange die Öffnung für Spieler sichtbar ist.',
+  regionFallHeight: 'Fallhöhe',
   regionOpening: 'Öffnung im Boden',
   regionOpeningHint:
     'Gibt den Blick frei auf: {name}. Spieler sehen dort nur Aufgedecktes und Beleuchtetes.',
