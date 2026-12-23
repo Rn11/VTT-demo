@@ -1,3 +1,4 @@
+import { hasRoomForRollForm } from '../lib/combatView';
 import { useAllowed, useSpectator } from '../lib/rights';
 import { useRef, useState, type FormEvent } from 'react';
 import {
@@ -454,10 +455,6 @@ const chatPlaceholder = (whisper: string, language: string): string => {
   if (language) return t('languagePlaceholder', { language: spokenName(language) });
   return whisper ? t('whisperPlaceholder') : t('chatPlaceholder');
 };
-
-/** Auf flachen Bildschirmen (Laptop) braucht das Protokoll den Platz der freien Eingabe. */
-const LOW_SCREEN = '(min-width: 901px) and (max-height: 820px)';
-const hasRoomForRollForm = (): boolean => !window.matchMedia(LOW_SCREEN).matches;
 
 /** `windowed`: steht schon in einem eigenen Fenster. */
 export function LogPanel({ windowed = false }: { windowed?: boolean }) {

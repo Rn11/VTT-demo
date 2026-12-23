@@ -3543,6 +3543,74 @@ button {
   }
 }
 
+/* Rechner und Tablet: Uhren und ihre Knöpfe in einer Zeile, Zugleiste und Felder rücken darunter
+   (`--clocks-height`, `--turnbar-height`, `--chip-height`: lib/panelHeight.ts). */
+@media (min-width: 701px) {
+  .clocks-bar {
+    flex-flow: row wrap;
+    max-width: calc(100% - 20px);
+  }
+  .table-main:has(.clocks-bar li) .map-top {
+    top: calc(var(--clocks-height, 32px) + 16px);
+  }
+  .table-main:has(.clocks-bar li):has(.initiative-bar) .pin-panel {
+    top: calc(var(--clocks-height, 32px) + var(--turnbar-height, 40px) + 24px);
+    max-height: calc(100% - var(--clocks-height, 32px) - var(--turnbar-height, 40px) - 100px);
+  }
+  /* Gegnerzug am rechten Rand statt mitten auf den Gegnern; Langes rollt über der Figurenkarte. */
+  .map-top {
+    bottom: calc(var(--chip-height, 0px) + 44px);
+  }
+  .map-top > * {
+    flex: none;
+  }
+  .map-top > .monster-turn {
+    flex: 0 1 auto;
+    align-self: flex-end;
+    width: min(380px, 100%);
+    min-height: min(120px, 100%);
+    overflow-y: auto;
+  }
+  .map-top > .monster-turn.collapsed {
+    min-height: 0;
+    width: auto;
+    padding: 2px 4px 2px 12px;
+  }
+  /* Notiz, Beute und Tür öffnen sich rechts, die Stockwerke stehen dort: Der Gegnerzug weicht aus. */
+  .map:has(.floor-bar) .monster-turn {
+    margin-right: 72px;
+  }
+  .map:has(.pin-panel) .monster-turn {
+    align-self: flex-start;
+    /* neben der Werkzeugleiste */
+    margin: 0 0 0 calc(8px + var(--rail-cols, 2) * 42px);
+  }
+}
+@media (min-width: 901px) {
+  /* Die Uhren bleiben über der Karte, daneben liegt die Seitenleiste (420px). */
+  .clocks-bar {
+    max-width: calc(100% - 440px);
+  }
+}
+.initiative-bar li.round > button.icon {
+  margin-left: -6px;
+  padding: 0 4px;
+}
+.monster-turn footer {
+  flex-wrap: wrap;
+}
+.monster-dice select {
+  width: auto;
+}
+
+/* Angriff und „nur Schaden“ derselben Waffe bleiben zusammen. */
+.quick-pair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 100%;
+}
+
 /* ---------- Kritisch / Patzer ---------- */
 
 .crit-flash {

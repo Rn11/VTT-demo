@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { BUFFS, SUMMONS, turnUnits, type Combatant } from '@vtt/shared';
 import { send } from '../lib/socket';
 import { useNarrow } from '../lib/narrow';
+import { usePanelHeight } from '../lib/panelHeight';
+import { useTurnBarFolded } from '../lib/combatView';
 import { useGame } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { Icon } from './Icon';
@@ -109,6 +111,14 @@ function BarUnit({ unit, compact }: BarUnitProps) {
   );
 }
 
+/** Verkürzte Leiste: nur, wer am Zug ist. */
+function CurrentUnit() {
+  const combat = useGame((s) => s.combat);
+  const unit = turnUnits(combat.combatants).find((u) => u.some((c) => c.id === combat.currentId));
+  if (!unit) return <li className="current">{t('combatHiddenTurn')}</li>;
+  return <BarUnit unit={unit} compact />;
+}
+
 /** Reihenfolge des Kampfs; ein verdeckter Zug steht als eigener Eintrag vorn. */
 function OrderUnits({ compact }: { compact: boolean }) {
   const combat = useGame((s) => s.combat);
@@ -144,18 +154,36 @@ export function InitiativeBar() {
   const combat = useGame((s) => s.combat);
   const isGm = useGame((s) => s.me?.role === 'gm');
   const compact = useNarrow();
+  const { on, set: setFolded } = useTurnBarFolded();
+  const folded = on && !compact;
   const current = combat.combatants.find((c) => c.id === combat.currentId);
   const ownTurn = useGame((s) => Boolean(current && isOwn(s, current)));
-  if (!combat.active || combat.combatants.length === 0) return null;
+  const shown = combat.active && combat.combatants.length > 0;
+  const barRef = useRef<HTMLOListElement>(null);
+  usePanelHeight(barRef, '--turnbar-height', '.map', shown);
+  if (!shown) return null;
   return (
     <ol
+      ref={barRef}
       className={`initiative-bar${compact ? ' compact' : ''}`}
       aria-label={t('combatRound', { n: combat.round })}
     >
       <li className="round">
+        {!compact && (
+          <button
+            type="button"
+            className="icon"
+            aria-expanded={!folded}
+            aria-label={t(folded ? 'combatBarUnfold' : 'combatBarFold')}
+            title={t(folded ? 'combatBarUnfold' : 'combatBarFold')}
+            onClick={() => setFolded(!folded)}
+          >
+            {folded ? '▾' : '▴'}
+          </button>
+        )}
         {t('combatRound', { n: combat.round })} <TurnTimer />
       </li>
-      {compact ? <OrderStrip /> : <OrderUnits compact={false} />}
+      {compact ? <OrderStrip /> : folded ? <CurrentUnit /> : <OrderUnits compact={false} />}
       {(isGm || ownTurn) && (
         <li className="next">
           <button

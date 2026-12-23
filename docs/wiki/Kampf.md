@@ -87,7 +87,7 @@ Nur Spielleitung, unter **Gruppen, Timer, Hort, Überraschung**: **Hortaktion be
 - Nach dem letzten Eintrag beginnt die nächste **Runde** (Anzeige „Runde {n}“ als Titel des Abschnitts und in der Leiste). Die Runde zählt hoch, wenn die Reihenfolge von vorn beginnt.
 - **Zug zurück** wechselt zum Vorgänger, bei Beginn einer Runde in die vorige Runde (nicht unter Runde 1). Effekte werden dabei **nicht** zurückgezählt.
 - Ohne laufenden Kampf lehnt der Server Zugwechsel ab („Es läuft kein Kampf.“).
-- **Würfe von {Name}:** Unter der Zugzeile zeigt der Reiter die Angriffe, Zauber und Würfe der Figur am Zug (Spielleitung: jede Figur mit Bogen, Spieler: nur die eigene). Dieselben Knöpfe stehen in der **Monster-Zug-Box** auf der Karte. Sie kommen direkt aus dem Bogen: Waffen als ⚔-Paar, Zauber mit Rettungswurf als 🛡 (SG vom Bogen), übrige Inventarzeilen mit Würfeln (Heiltrank, Messer in CoC) als einfacher Wurf. Was aus dem Kompendium in den Bogen gelegt oder gezogen wird, steht sofort dort, ohne Bogen öffnen oder Nachtragen. Würfe verbrauchen Munition, Ladungen, Tränke und Zauberplätze; leer = gesperrt, siehe [Charakterbögen](Charakterboegen.md#verbrauch-und-rast).
+- **Würfe von {Name}:** Unter der Zugzeile zeigt der Reiter die Angriffe, Zauber und Würfe der Figur am Zug (Spielleitung: jede Figur mit Bogen, Spieler: nur die eigene). Dieselben Knöpfe stehen in der **Monster-Zug-Box** auf der Karte. Sie kommen direkt aus dem Bogen: Waffen als Paar (**Krummsäbel** würfelt den Angriff, mit gewähltem Ziel steht „🎯 Angriff“ dabei; **⚔ nur Schaden** daneben würfelt nur den Schaden), Zauber mit Rettungswurf als 🛡 (SG vom Bogen), übrige Inventarzeilen mit Würfeln (Heiltrank, Messer in CoC) als einfacher Wurf. Was aus dem Kompendium in den Bogen gelegt oder gezogen wird, steht sofort dort, ohne Bogen öffnen oder Nachtragen. Würfe verbrauchen Munition, Ladungen, Tränke und Zauberplätze; leer = gesperrt, siehe [Charakterbögen](Charakterboegen.md#verbrauch-und-rast).
 
 ## Verdeckte Gegner
 
@@ -515,7 +515,7 @@ Beschwörungszauber setzen beim Wirken Figuren neben die Figur des Wirkers (akti
 
 Liest der Server aus dem Bogentext (Merkmale/Angriffe); SRD-Monster bringen alles mit, z. B. der **Ausgewachsene Rote Drache**. Eigene Monster: gleiche Schreibweise im Merkmal bzw. Aktionsnamen (Deutsch oder Englisch).
 
-- **Mehrfachangriff** („Mehrfachangriff: Ein Biss und zwei Klauenangriffe“): In der Monster-Zug-Box würfelt **⚔ Mehrfachangriff ×3** alle Angriffe nacheinander gegen die gewählten Ziele (jeder mit Treffer, Schaden und Zusatzwirkung wie einzeln). Die Aktionsökonomie zählt die Angriffe mit.
+- **Mehrfachangriff** („Mehrfachangriff: Ein Biss und zwei Klauenangriffe“): In der Monster-Zug-Box würfelt **Mehrfachangriff ×3** alle Angriffe nacheinander gegen die gewählten Ziele (jeder mit Treffer, Schaden und Zusatzwirkung wie einzeln). Die Aktionsökonomie zählt die Angriffe mit.
 - **Aufladung** („Feuerodem (Aufladung 5–6)“, „Recharge 6“): Nach dem Einsatz ist der Knopf gesperrt (⏳). Zu Beginn jedes eigenen Zugs würfelt der Server W6; ab dem Mindestwert ist die Fähigkeit wieder bereit. Den Wurf sieht nur die SL.
 - **Flächenangriffe** (Odem, Flügelangriff): Rettungswurf, SG und Schaden kommen aus dem Text. Ohne gewählte Ziele schaltet der Knopf auf die passende Schablone (**Kegel** bzw. **Explosion**, aus „Kegel 9 m“/„Kugel 3 m Radius“); aufziehen wählt alle Figuren darin, dann erneut klicken. Weiter wie bei [Zaubern mit Rettungswurf](#zauber-mit-rettungswurf).
 - **Legendäre Aktionen** (Merkmal „Legendäre Aktionen (3): Entdecken; Schwanzangriff; Flügelangriff (kostet 2 Aktionen).“): Im Kampf erscheint für die SL unten links die Leiste **Legendäre Aktionen** mit Vorrat (◆ übrig, ◇ verbraucht) und einem Knopf je Option. Nur außerhalb des eigenen Zugs (gedacht: am Ende eines fremden Zugs); zu Beginn des eigenen Zugs frischt der Vorrat auf. Passt die Option zu einem Angriff oder einer Fähigkeit des Bogens („Schwanzangriff“ → „Schwanz“), wird sie gleich gewürfelt; Spieler sehen die Ankündigung im Protokoll.
@@ -534,6 +534,11 @@ Schmale Leiste über der Karte, nur während eines Kampfs:
 - aktueller Zug hervorgehoben
 - Effekte erscheinen als ✦ mit Anzahl; im Tooltip stehen Name und Restdauer
 - beim Eintrag am Zug: 👣 **Restbewegung** (siehe unten)
+- **▴** vor „Runde {n}“ verkürzt die Leiste auf die Figur am Zug und **Nächster Zug**, **▾** zeigt wieder alle (am Handy ist sie immer schmal)
+
+Laufen Fortschrittsuhren, rückt die Leiste darunter.
+
+**Freie Sicht für die SL:** Die Monster-Zug-Box steht am Rechner rechts am Rand; öffnet sich dort eine Notiz oder Beute, rückt sie nach links. **▴** klappt sie auf eine Zeile ein. Einzelne Würfel und freie Eingabe liegen auf Laptops hinter **Formel**. Was eingeklappt ist, bleibt es auf diesem Gerät, auch in der nächsten Runde und nach dem Neuladen.
 
 ## Bewegung im Kampf (D&D 5e)
 
