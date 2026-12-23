@@ -33,6 +33,7 @@ import {
   playerRegions,
   playerLoot,
   offersFor,
+  playerShops,
   type ItemOffer,
   playerProps,
   playerLights,
@@ -627,6 +628,8 @@ export function buildSnapshot(
     // Gruppenkasse/-inventar: gehört der ganzen Gruppe, keine SL-Geheimnisse.
     party: data.adventure.party,
     offers: visibleOffers(viewer, data.adventure.offers, data.characters),
+    // Geschlossene Läden bereitet die SL vor: Spieler erfahren nichts davon.
+    shops: viewer.role === 'gm' ? data.adventure.shops : playerShops(data.adventure.shops),
     // Termin und Antworten: alle am Tisch sehen dasselbe.
     schedule: data.adventure.schedule,
     sessionPoll: data.adventure.sessionPoll,

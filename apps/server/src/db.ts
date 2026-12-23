@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS adventures (
   calendar TEXT NOT NULL DEFAULT '{}',
   party TEXT NOT NULL DEFAULT '{}',
   item_offers TEXT NOT NULL DEFAULT '[]',
+  shops TEXT NOT NULL DEFAULT '[]',
   schedule TEXT NOT NULL DEFAULT 'null',
   session_poll TEXT NOT NULL DEFAULT 'null',
   created_at INTEGER NOT NULL
@@ -333,6 +334,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'adventures', 'party', "party TEXT NOT NULL DEFAULT '{}'");
   // Offene Angebote zwischen Charakteren (offers.ts).
   ensureColumn(db, 'adventures', 'item_offers', "item_offers TEXT NOT NULL DEFAULT '[]'");
+  // Händler samt Sortiment (shops.ts).
+  ensureColumn(db, 'adventures', 'shops', "shops TEXT NOT NULL DEFAULT '[]'");
   ensureColumn(db, 'adventures', 'schedule', "schedule TEXT NOT NULL DEFAULT 'null'");
   ensureColumn(db, 'adventures', 'session_poll', "session_poll TEXT NOT NULL DEFAULT 'null'");
   // Rechte der Spieler und Zuschauer (rights.ts).

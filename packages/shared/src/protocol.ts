@@ -68,6 +68,7 @@ import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
 import { percentMessages, tensSchema } from './percent';
 import { offerMessages } from './offers';
+import { shopMessages } from './shops';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
 import { scheduleMessages } from './schedule';
@@ -658,6 +659,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...partyMessages,
   // Gegenstände weitergeben (siehe offers.ts)
   ...offerMessages,
+  // Händler: anlegen und bestücken nur SL, handeln alle (siehe shops.ts)
+  ...shopMessages,
   // Figurenhöhe (siehe height.ts) und Stockwerke (nur Spielleitung, siehe floors.ts)
   ...heightMessages,
   ...floorMessages,
@@ -745,6 +748,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'item.give',
   'item.accept',
   'item.decline',
+  'shop.buy',
+  'shop.sell',
   'schedule.answer',
   'schedule.poll.vote',
   'macro.set',

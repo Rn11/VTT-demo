@@ -4629,6 +4629,81 @@ button {
   }
 }
 
+/* Händler (#149) */
+.shop-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.shop-tabs button {
+  flex: 1;
+  min-width: 0;
+}
+.shop-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.shop-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.shop-list .shop-name {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shop-note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.shop-act {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+}
+.shop-act label,
+.shop-pane label.row {
+  display: flex;
+  flex-flow: row nowrap;
+  gap: 6px;
+  align-items: center;
+}
+.shop-list .shop-act input[type],
+.shop-list .shop-act input[inputmode] {
+  flex: none;
+  width: 72px;
+  min-width: 0;
+}
+.shop-act button {
+  white-space: nowrap;
+}
+.shop-pct {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.shop-pct label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
 /* Bühne: SL zeigt ein Bild bildschirmfüllend, sanft eingeblendet; Klick schließt. */
 .stage {
   position: fixed;

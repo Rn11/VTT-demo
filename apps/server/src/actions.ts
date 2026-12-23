@@ -161,6 +161,7 @@ import {
 } from './areas';
 import { handleLoot, type LootMessage } from './loot';
 import { handleOffer, refreshOffers, type OfferMessage } from './offers';
+import { handleShop, type ShopMessage } from './shops';
 import { handleProp, type PropMessage } from './props';
 import { handleLight, type LightMessage } from './lights';
 import { handleCalendar, type CalendarMessage } from './calendar';
@@ -1112,6 +1113,12 @@ function runAction(
   if (msg.type.startsWith('item.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
     handleOffer({ db, rooms, advId, viewer: conn.viewer, post }, msg as OfferMessage);
+    return;
+  }
+
+  if (msg.type.startsWith('shop.')) {
+    const post = (m: NewMessage) => addMessage(ctx, m);
+    handleShop({ db, rooms, advId, viewer: conn.viewer, post }, msg as ShopMessage);
     return;
   }
 
