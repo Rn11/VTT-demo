@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BOUNDARIES_MAX,
   BOUNDARY_KINDS,
@@ -38,7 +39,7 @@ function BoundaryEditor({ entry }: { entry: Boundary }) {
         aria-label={`${t(KIND_LABEL[entry.kind])}: ${entry.text}`}
         onChange={(e) => setText(e.target.value)}
         onBlur={save}
-        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
       />
       <button
         type="button"
@@ -94,7 +95,7 @@ function BoundaryLists() {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const spectator = useSpectator();
   return (
-    <div className="stack" data-testid="boundaries">
+    <div className="stack boundaries" data-testid="boundaries">
       {BOUNDARY_KINDS.map((kind) => {
         const list = entries.filter((b) => b.kind === kind);
         return (
@@ -133,14 +134,19 @@ function CardForm() {
   const [pause, setPause] = useState(false);
   const sent = useGame((s) => s.safetySent);
   const gmHere = useGame((s) => s.online.includes('gm'));
+  const show = () => {
+    // Jede Quittung neu melden, auch beim zweiten Mal.
+    useGame.setState({ safetySent: false });
+    send({ type: 'safety.card', pause });
+  };
   return (
     <div className="stack">
       <p>{t('safetyCardHint')}</p>
-      <label className="check">
+      <label className="check safety-pause">
         <input type="checkbox" checked={pause} onChange={(e) => setPause(e.target.checked)} />{' '}
         {t('safetyCardPause')}
       </label>
-      <button type="button" onClick={() => send({ type: 'safety.card', pause })}>
+      <button type="button" onClick={show}>
         <Icon name="xcard" /> {t('safetyCardShow')}
       </button>
       <p role="status" className="safety-sent">
@@ -178,7 +184,8 @@ export function SafetyButton() {
       >
         <Icon name="xcard" size={20} />
       </button>
-      {open && <SafetyDialog onClose={() => setOpen(false)} />}
+      {/* Aus der Kopfzeile heraus: Sonst lägen Pause und Kartenknöpfe über dem Dialog. */}
+      {open && createPortal(<SafetyDialog onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
@@ -187,12 +194,14 @@ export function SafetyButton() {
 export function SafetyBar() {
   const card = useGame((s) => s.safetyCard);
   const preview = useGame((s) => Boolean(s.me?.preview));
+  const paused = useGame((s) => s.adventure?.paused === true);
   if (!card) return null;
   return (
-    <div className="safety-bar" role="alert" data-testid="safety-bar">
+    // Neuer Schlüssel je Karte: Vorleseprogramme melden auch die zweite.
+    <div key={card.at} className="safety-bar" role="alert" data-testid="safety-bar">
       <Icon name="xcard" />
       <strong>{t('safetyBarTitle')}</strong>
-      <span>{t(card.pause ? 'safetyBarPaused' : 'safetyBarHint')}</span>
+      <span>{t(card.pause && paused ? 'safetyBarPaused' : 'safetyBarHint')}</span>
       {!preview && (
         <button type="button" className="small" onClick={() => send({ type: 'safety.clear' })}>
           {t('safetyBarDone')}

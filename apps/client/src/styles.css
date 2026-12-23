@@ -4981,7 +4981,11 @@ button {
   min-height: 1.4em;
   margin: 0;
 }
-.boundary-title {
+.safety-pause {
+  white-space: normal;
+}
+.boundary-title,
+.boundaries p {
   margin: 0;
 }
 .boundary-list {

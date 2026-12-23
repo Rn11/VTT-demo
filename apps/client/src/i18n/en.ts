@@ -1547,7 +1547,7 @@ export const en: Dict = {
   safetyCardShow: 'Show the X-card',
   safetyCardSent: 'The GM has received your X-card, without your name.',
   safetyCardWaiting:
-    'Your X-card is waiting. The GM is not at the table right now and will see it on returning.',
+    'Your X-card is waiting. The GM is not at the table right now and will see it on returning. The game is not paused until then: that would reveal that someone showed the card.',
   safetyBarTitle: 'X-card',
   safetyBarHint:
     'This is going too far for someone. Skip ahead or change course without asking why.',

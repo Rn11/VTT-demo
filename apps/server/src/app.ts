@@ -1228,13 +1228,14 @@ export async function buildApp(config: Config) {
       }
       const parsed = clientMessage.safeParse(data);
       if (!parsed.success) {
-        app.log.debug(
-          {
-            ...who,
-            issues: parsed.error.issues.slice(0, 3).map((i) => ({ path: i.path, code: i.code })),
-          },
-          'ws ungültig',
-        );
+        if (!isAnonymous(data))
+          app.log.debug(
+            {
+              ...who,
+              issues: parsed.error.issues.slice(0, 3).map((i) => ({ path: i.path, code: i.code })),
+            },
+            'ws ungültig',
+          );
         return rooms.send(conn, wsError(new CodedError('invalidInput')));
       }
       const started = performance.now();

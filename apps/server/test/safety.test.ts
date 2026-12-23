@@ -74,14 +74,28 @@ describe('X-Karte', () => {
     expect(cardOf(g.messages)).toMatchObject({ pause: true });
   });
 
+  it('schlägt bei Wiederholung nicht erneut Alarm, der Wunsch nach Pause zählt aber', async () => {
+    const { g, a, k } = await setup();
+    const from = g.messages.length;
+    const cards = async () => (await g.settle(from)).filter(isCard).length;
+    await a.act({ type: 'safety.card', pause: false }, isSent);
+    await a.act({ type: 'safety.card', pause: false }, isSent);
+    expect(await cards()).toBe(1);
+    await k.act({ type: 'safety.card', pause: true }, isSent);
+    expect(await cards()).toBe(2);
+  });
+
   it('wartet auf eine abwesende SL, bis sie die Karte wegräumt', async () => {
     const { gm, g, a, connect } = await setup();
     g.close();
     await g.closed;
-    await a.act({ type: 'safety.card', pause: false }, isSent);
+    await a.settle(0);
+    // Eine Pause ohne SL am Tisch verriete die Karte.
+    await a.act({ type: 'safety.card', pause: true }, isSent);
     const back = await connect(gm);
     await back.settle(0);
     expect(cardOf(back.messages)).toMatchObject({ pause: false });
+    expect(back.state.adventure.paused).toBe(false);
     const cleared = await back.act({ type: 'safety.clear' }, isCard);
     expect(cleared).toEqual({ type: 'safety.card', card: null });
   });
@@ -117,7 +131,9 @@ describe('X-Karte', () => {
     await a.act({ type: 'chat.send', text: 'Hallo' }, (m) => m.type === 'message');
     await a.act({ type: 'safety.card', pause: true }, isSent);
     expect(await fails(a, { type: 'safety.clear' })).toBe('forbidden');
+    expect(await fails(a, { type: 'safety.add', kind: 'line', text: ' ' })).toBe('invalidInput');
     await a.settle(0);
+    expect(lines).toHaveLength(1);
     expect(JSON.stringify(lines)).toContain('chat.send');
     expect(JSON.stringify(lines)).not.toContain('safety');
   });

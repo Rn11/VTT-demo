@@ -1584,7 +1584,7 @@ export const de = {
   safetyCardShow: 'X-Karte zeigen',
   safetyCardSent: 'Die Spielleitung hat deine X-Karte bekommen, ohne deinen Namen.',
   safetyCardWaiting:
-    'Die X-Karte liegt bereit. Die Spielleitung ist gerade nicht am Tisch und sieht sie, sobald sie zurück ist.',
+    'Die X-Karte liegt bereit. Die Spielleitung ist gerade nicht am Tisch und sieht sie, sobald sie zurück ist. Eine Pause gibt es bis dahin nicht: Sie würde verraten, dass jemand die Karte gezeigt hat.',
   safetyBarTitle: 'X-Karte',
   safetyBarHint: 'Jemandem geht das gerade zu weit. Überspringen oder umlenken, ohne nachzufragen.',
   safetyBarPaused:

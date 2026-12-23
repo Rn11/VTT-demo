@@ -41,7 +41,10 @@ export const safetyMessages = [
 ] as const;
 
 /** Aktionen, deren Absender auch im Serverprotokoll nicht stehen darf. */
-export const isAnonymous = (msg: { type: string }): boolean => msg.type.startsWith('safety.');
+export function isAnonymous(msg: unknown): boolean {
+  if (typeof msg !== 'object' || msg === null || !('type' in msg)) return false;
+  return typeof msg.type === 'string' && msg.type.startsWith('safety.');
+}
 
 /** Gespeicherte Liste lesen; Unbrauchbares fällt weg. */
 export function normalizeBoundaries(raw: unknown): Boundary[] {

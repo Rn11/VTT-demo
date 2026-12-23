@@ -28,18 +28,27 @@ function saveBoundaries({ db, rooms, adv }: SafetyCtx, list: Boundary[]): void {
   rooms.broadcastBoundaries(adv.id, list);
 }
 
+/** So lange gilt eine weitere X-Karte als dieselbe: kein neuer Alarm. Bewusst nicht je Spieler gezählt. */
+const SAME_CARD_MS = 10_000;
+
 /** Hält auf Wunsch an. Die Pause sieht aus wie jede andere: Die Mitspieler erfahren nichts von der Karte. */
-function showCard(ctx: SafetyCtx, pause: boolean): void {
+function showCard(ctx: SafetyCtx, wantsPause: boolean): void {
   const { db, rooms, conn } = ctx;
   // Frisch lesen: `ctx.adv` trägt bei geteilter Gruppe die Szene des Spielers.
   const stored = getAdventure(db, ctx.adv.id);
   if (!stored) return;
-  if (pause && !stored.paused) {
-    db.prepare('UPDATE adventures SET paused = 1 WHERE id = ?').run(stored.id);
-    rooms.broadcastEntity(stored.id, 'adventure', toAdventure({ ...stored, paused: true }));
+  const before = stored.safetyCard;
+  const now = Date.now();
+  // Ohne SL am Tisch könnte eine Pause nur von der Karte kommen und verriete sie.
+  const pause = wantsPause && rooms.online(stored.id).includes('gm');
+  const repeated = before !== null && now - before.at < SAME_CARD_MS && (before.pause || !pause);
+  if (!repeated) {
+    if (pause && !stored.paused) {
+      db.prepare('UPDATE adventures SET paused = 1 WHERE id = ?').run(stored.id);
+      rooms.broadcastEntity(stored.id, 'adventure', toAdventure({ ...stored, paused: true }));
+    }
+    saveCard(ctx, { at: now, pause: pause || before?.pause === true });
   }
-  // Noch offene Karte: bleibt eine einzige, ein früherer Wunsch nach Pause bleibt stehen.
-  saveCard(ctx, { at: Date.now(), pause: pause || stored.safetyCard?.pause === true });
   rooms.send(conn, { type: 'safety.sent' });
 }
 
