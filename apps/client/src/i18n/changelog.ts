@@ -72,6 +72,14 @@ export const RELEASES: readonly Release[] = [
             'Am Handy bleiben alle Werkzeuge der Spielleitung erreichbar, auch wenn eine Fortschrittsuhr läuft.',
             'On the phone, every game master tool stays within reach even while a progress clock is running.',
           ],
+          [
+            'Eine vorbereitete Begegnung nimmt die Helden gleich mit in den Kampf; wer am Boden liegt, ist für alle zu sehen.',
+            'A prepared encounter brings the heroes into the fight right away; everyone can see who is down.',
+          ],
+          [
+            'Mehr Platz für das Protokoll auf Laptops, die Karte passt neben die Werkzeuge, und Hinweise zeigen Szenenwechsel der Gruppe, Verbindung und neue Version.',
+            'More room for the log on laptops, the map fits beside the tools, and notices show the party changing scenes, connection loss and a new version.',
+          ],
         ],
       },
     ],

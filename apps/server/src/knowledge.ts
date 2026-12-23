@@ -83,8 +83,11 @@ export function knownToken(
   sheetOf: (characterId: string) => Character | null,
 ): Token {
   const { knowledge, ...open } = shown;
-  if (!knowledge || t.ownerPlayerId !== null) return open;
-  const health = knowledge.health && !t.hpVisible ? healthOf(t) : null;
+  // Dass jemand am Boden liegt, sieht jeder, der die Figur sieht; Zahlen bleiben verborgen.
+  const state = t.hpVisible ? null : healthOf(t);
+  const down = state === 'down' ? { health: state } : {};
+  if (!knowledge || t.ownerPlayerId !== null) return { ...open, ...down };
+  const health = knowledge.health ? state : null;
   const sheet =
     (knowledge.ac || knowledge.defense) && t.characterId ? sheetOf(t.characterId) : null;
   const ac = knowledge.ac && sheet ? acFromValues(sheet.values) : null;
@@ -93,6 +96,7 @@ export function knownToken(
     ...open,
     ...(knowledge.name ? {} : { name: UNKNOWN_NAME }),
     ...(knowledge.image ? {} : { assetId: null }),
+    ...down,
     ...(health ? { health } : {}),
     ...(ac === null ? {} : { ac: ac + buffAc(open.buffs) }),
     ...(defenses ? { defenses } : {}),

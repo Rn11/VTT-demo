@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { alertsTouched, openAlerts, type Alert } from './alerts';
+import { alertsTouched, groupMoved, openAlerts, type Alert } from './alerts';
 import { deviceSwitch } from './deviceSetting';
 import { clearAlerts, showAlert } from './notify';
 import { sound } from './sfx';
@@ -39,6 +39,18 @@ function announce(fresh: readonly Alert[], path: string): void {
   for (const a of fresh) showAlert(a, path, vibrate).catch(ignoreRefusal);
 }
 
+/** Höchstens ein Szenenhinweis; er verschwindet, sobald die SL dort ist. */
+function followGroup(prev: GameState, s: GameState): void {
+  const moved = groupMoved(prev, s);
+  useAlertToasts.setState((x) => {
+    const rest = x.items.filter(
+      (a) => a.kind !== 'scene' || (!moved && a.sceneId !== s.viewSceneId),
+    );
+    if (!moved) return rest.length === x.items.length ? x : { items: rest };
+    return { items: [...rest, moved].slice(-MAX_TOASTS) };
+  });
+}
+
 /** Einmal beim Betreten des Spieltischs aufrufen; liefert das Aufräumen. */
 export function startAlerts(): () => void {
   const path = location.pathname;
@@ -54,7 +66,9 @@ export function startAlerts(): () => void {
     known = keys;
     if (!before) return;
     if ([...before].some((k) => !keys.has(k))) {
-      useAlertToasts.setState((x) => ({ items: x.items.filter((a) => keys.has(a.key)) }));
+      useAlertToasts.setState((x) => ({
+        items: x.items.filter((a) => a.kind === 'scene' || keys.has(a.key)),
+      }));
       tidy(keys);
     }
     announce(
@@ -69,6 +83,12 @@ export function startAlerts(): () => void {
   update(useGame.getState());
   const unsub = useGame.subscribe((s, prev) => {
     if (alertsTouched(prev, s)) update(s);
+    if (
+      s.viewSceneId !== prev.viewSceneId ||
+      s.adventure !== prev.adventure ||
+      s.players !== prev.players
+    )
+      followGroup(prev, s);
   });
   document.addEventListener('visibilitychange', onVisible);
   return () => {

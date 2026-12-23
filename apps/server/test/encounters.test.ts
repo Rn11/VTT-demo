@@ -123,6 +123,57 @@ describe('Begegnungen', () => {
     expect(pc?.type === 'combat' && pc.state.combatants).toHaveLength(2);
   });
 
+  it('nimmt die Gruppe mit in den Kampf: nur sichtbare eigene Figuren dieser Szene, jede einmal', async () => {
+    const { g, a, sceneId } = await setup();
+    const token = async (name: string, over: object) => {
+      const m = await g.act(
+        {
+          type: 'token.create',
+          sceneId,
+          name,
+          assetId: null,
+          color: '#00aa00',
+          x: 100,
+          y: 100,
+          size: 1,
+          hidden: false,
+          ownerPlayerId: null,
+          ...over,
+        },
+        (x) => x.type === 'upsert' && x.kind === 'token' && x.item.name === name,
+      );
+      return m.type === 'upsert' ? m.item.id : '';
+    };
+    const ownerPlayerId = a.state.me.playerId!;
+    await token('Mira', { ownerPlayerId });
+    const early = await token('Hadrik', { ownerPlayerId });
+    await token('Verborgen', { ownerPlayerId, hidden: true });
+    await token('Wirtin', {});
+    await g.act(
+      {
+        type: 'combat.add',
+        entries: [
+          { name: 'Hadrik', tokenId: early, characterId: null, hidden: false, initiative: 12 },
+        ],
+      },
+      (m) => m.type === 'combat',
+    );
+    const enc = encounterOf(
+      await g.act(
+        { type: 'encounter.create', sceneId, name: 'A', groups: [goblins(1, false)] },
+        isEncounter,
+      ),
+    );
+    const started = await g.act(
+      { type: 'encounter.start', id: enc.id },
+      (m) => m.type === 'combat' && m.state.active,
+    );
+    const list = started.type === 'combat' ? started.state.combatants : [];
+    expect(list.map((c) => c.name).toSorted()).toEqual(['Goblin', 'Hadrik', 'Mira']);
+    expect(list.every((c) => c.initiative !== null)).toBe(true);
+    expect(list.find((c) => c.name === 'Hadrik')?.initiative).toBe(12);
+  });
+
   it('Verstärkung übernimmt die Initiative ihrer Gruppe ohne neuen Wurf', async () => {
     const { g, sceneId } = await setup();
     await g.act({ type: 'combat.settings', groupNpcs: true }, (m) => m.type === 'combat');

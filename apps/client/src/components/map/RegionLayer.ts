@@ -71,8 +71,8 @@ export class RegionLayer {
     g.poly(r.points, true)
       .fill({ color, alpha: (selected ? SELECTED_FILL_ALPHA : FILL_ALPHA) * alpha })
       .stroke({ color, width: selected ? 3 : 2, alpha: 0.75 * alpha });
-    if (r.effect === 'difficult') this.hatch(g, r, color, gridSize, alpha);
     this.root.addChild(g);
+    if (r.effect === 'difficult') this.hatch(r, color, gridSize, alpha);
     if (!isGm || !r.name) return;
     const label = new Text({
       text: r.name,
@@ -85,7 +85,7 @@ export class RegionLayer {
   }
 
   /** Diagonale Schraffur, auf die Form zugeschnitten. */
-  private hatch(g: Graphics, r: Region, color: number, gridSize: number, alpha: number): void {
+  private hatch(r: Region, color: number, gridSize: number, alpha: number): void {
     const xs = r.points.filter((_, i) => i % 2 === 0);
     const ys = r.points.filter((_, i) => i % 2 === 1);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -97,7 +97,7 @@ export class RegionLayer {
     lines.stroke({ color, width: 1.5, alpha: 0.35 * alpha });
     const mask = new Graphics().poly(r.points, true).fill(0xffffff);
     lines.mask = mask;
-    g.addChild(lines, mask);
+    this.root.addChild(lines, mask);
   }
 
   clear(): void {

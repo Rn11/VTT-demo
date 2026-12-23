@@ -85,6 +85,7 @@ import { PinBulkBar } from './map/PinBulkBar';
 import { PinPanel } from './map/PinPanel';
 import { openPin } from '../lib/pins';
 import { DoorLayer } from './map/DoorLayer';
+import { fitMap, toolbarBox } from './map/fitMap';
 import { DoorPanel } from './map/DoorPanel';
 import { AreaLayer } from './map/AreaLayer';
 import { AreaPlacer, movedArea, type AreaSpot } from './map/AreaPlacer';
@@ -644,6 +645,7 @@ class MapRenderer {
       reduced: useMotion.getState().reduced,
       editing,
       selectedId: editing ? useDoorTool.getState().selectedId : null,
+      taken: (x, y) => !editing && this.coveredByOwn(x, y),
     });
     if (!walling && this.walls.active) this.walls.cancel();
     const scanning = isGm && s.mapTool === 'map-scan';
@@ -849,13 +851,16 @@ class MapRenderer {
           : null;
       if (carrier && (ridePath || settling || !this.pathsSeen.has(rideKey)))
         this.pathsSeen.set(rideKey, ride?.n ?? 0);
-      if (this.dragging(tok.id)) {
+      if (added) {
+        // Neu auf dieser Karte (auch gleich nach dem eigenen Zug durch einen Übergang).
+        view.moveTo(tok.x, tok.y, false);
+      } else if (this.dragging(tok.id)) {
         // eigener Zieh-Vorgang: Figur folgt dem Zeiger
-      } else if (fresh && !settling && !added) {
+      } else if (fresh && !settling) {
         view.moveAlong(path.points, animate, scene.gridSize);
       } else if (!settling && ridePath) {
         view.moveAlong(ridePath, animate, scene.gridSize);
-      } else if (!settling) view.moveTo(tok.x, tok.y, animate && !added);
+      } else if (!settling) view.moveTo(tok.x, tok.y, animate);
       if (added && animate) view.appear();
     }
     for (const [id, view] of this.tokens) {
@@ -881,11 +886,9 @@ class MapRenderer {
   }
 
   fit(scene: Scene): void {
-    const { width, height } = this.app.screen;
-    const scale = Math.min(width / scene.mapWidth, height / scene.mapHeight) * 0.95;
-    const sc = Math.max(0.05, Math.min(4, scale || 1));
-    this.world.scale.set(sc);
-    this.world.position.set((width - scene.mapWidth * sc) / 2, (height - scene.mapHeight * sc) / 2);
+    const { scale, x, y } = fitMap(this.app.screen, toolbarBox(this.app.canvas), scene);
+    this.world.scale.set(scale);
+    this.world.position.set(x, y);
   }
 
   /* --- Eingaben --- */
@@ -900,6 +903,17 @@ class MapRenderer {
     return (
       !s.adventure?.paused && !!me && playerMoves(tok, me, grid, () => Object.values(s.tokens))
     );
+  }
+
+  /**
+   * Steht hier (auf halben Radius genau) eine Figur, die der Betrachter ziehen darf? Figuren im
+   * Nachbarfeld berühren den Punkt nur mit dem Rand und zählen nicht.
+   */
+  private coveredByOwn(x: number, y: number): boolean {
+    for (const [id, { root }] of this.tokens)
+      if (root.hitArea?.contains(2 * (x - root.x), 2 * (y - root.y)) && this.canDrag(id))
+        return true;
+    return false;
   }
 
   /** Wird die Figur gerade gezogen (allein oder in der Gruppe)? */

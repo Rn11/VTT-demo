@@ -24,6 +24,8 @@ export interface DoorMode {
   /** SL mit Tür-Werkzeug: Klick wählt aus, auch feste Fenster haben einen Griff. */
   editing: boolean;
   selectedId: string | null;
+  /** Steht in der Tür (Mitte x, y) eine eigene Figur? Ziehen geht vor, sonst steckt sie fest. */
+  taken(x: number, y: number): boolean;
 }
 
 function doorColor(d: Door): string {
@@ -70,12 +72,14 @@ export class DoorLayer {
   private shownDoors: readonly Door[] | null = null;
   private key = '';
   private reduced = false;
+  private taken: DoorMode['taken'] = () => false;
 
   constructor() {
     this.root.eventMode = 'passive';
   }
 
-  sync(scene: Scene, { scale, reduced, editing, selectedId }: DoorMode): void {
+  sync(scene: Scene, { scale, reduced, editing, selectedId, taken }: DoorMode): void {
+    this.taken = taken;
     this.reduced = reduced;
     const r = Math.max(HANDLE_RADIUS, HANDLE_RADIUS / scale);
     const key = `${scene.id}|${editing}|${selectedId}|${r.toFixed(1)}`;
@@ -147,6 +151,9 @@ export class DoorLayer {
       });
     leaf.position.set(d.x1, d.y1);
     leaf.rotation = base + SWING * shown;
+    // Sonst fängt Pixi Klicks hier ab: Die Figur darunter wäre nicht zu greifen.
+    frame.eventMode = 'none';
+    leaf.eventMode = 'none';
     root.addChild(frame, leaf);
     const target = d.open ? 1 : 0;
     const view = { root, leaf, shown, from: shown, to: target, start: 0, base };
@@ -161,7 +168,10 @@ export class DoorLayer {
     drawGlyph(handle, d, mx, my, r, color);
     handle.eventMode = 'static';
     handle.cursor = 'pointer';
-    handle.hitArea = { contains: (x: number, y: number) => Math.hypot(x - mx, y - my) <= r * 1.3 };
+    handle.hitArea = {
+      contains: (x: number, y: number) =>
+        Math.hypot(x - mx, y - my) <= r * 1.3 && !this.taken(mx, my),
+    };
     handle.on('pointerdown', (e: FederatedPointerEvent) => {
       if (e.button !== 0) return;
       e.stopPropagation();

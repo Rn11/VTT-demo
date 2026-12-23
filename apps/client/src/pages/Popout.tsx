@@ -1,3 +1,4 @@
+import { TableNotes } from '../components/TableNotes';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { PopoutTarget } from '../lib/popout';
 import { startPopoutGuest } from '../lib/popoutLink';
@@ -57,7 +58,6 @@ function useContent(target: PopoutTarget): { title: string; body: ReactNode } | 
 /** Bogen, Protokoll oder Handout allein in einem Browserfenster. */
 export function PopoutPage({ adventureId, target }: { adventureId: string; target: PopoutTarget }) {
   const waiting = useTableSession(adventureId, startServices);
-  const offline = useGame((s) => s.status === 'offline');
   const adventure = useGame((s) => s.adventure?.name);
   const content = useContent(target);
   const title = content?.title;
@@ -74,7 +74,6 @@ export function PopoutPage({ adventureId, target }: { adventureId: string; targe
           <header className="popout-head">
             <h1>{content.title}</h1>
             <TakenNotice />
-            {offline && <span className="badge warn">{t('offline')}</span>}
           </header>
           <main className="popout-body">{content.body}</main>
         </>
@@ -84,6 +83,7 @@ export function PopoutPage({ adventureId, target }: { adventureId: string; targe
         </main>
       )}
       <RulesDialog />
+      <TableNotes />
       <Errors />
     </div>
   );

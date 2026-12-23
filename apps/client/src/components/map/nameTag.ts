@@ -14,6 +14,9 @@ export function labelBoost(fontSize: number, zoom: number, scale = 1): number {
 /** Namensschild höchstens so breit (Anteil am Rasterfeld), damit Nachbarn sich nicht überdecken. */
 export const LABEL_MAX_CELLS = 0.96;
 
+/** Ein gekürzter Name mit weniger Buchstaben sagt nichts mehr. */
+export const MIN_NAME_LETTERS = 3;
+
 /**
  * Kürzt einen Namen mit „…“, bis `measure` höchstens `maxWidth` liefert (binäre Suche).
  * Mindestens ein Zeichen bleibt stehen.

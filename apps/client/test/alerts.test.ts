@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_COMBAT, type Combat, type Combatant, type Message } from '@vtt/shared';
-import { openAlerts } from '../src/lib/alerts';
+import { groupMoved, openAlerts } from '../src/lib/alerts';
 import type { GameState } from '../src/lib/store';
 
 const HERO = { id: 'hero', ownerPlayerId: 'p1' };
@@ -104,5 +104,37 @@ describe('openAlerts', () => {
       { role: 'player', playerId: 'p1', preview: 'p1' },
     ])
       expect(keys(state({ ...busy, me }))).toEqual([]);
+  });
+});
+
+describe('groupMoved', () => {
+  const at = (viewSceneId: string, mira: string | null, ben: string | null, role = 'gm') =>
+    state({
+      me: { role },
+      adventure: { id: 'a', activeSceneId: 's1' },
+      viewSceneId,
+      players: {
+        p1: { id: 'p1', name: 'Mira', sceneId: mira },
+        p2: { id: 'p2', name: 'Ben', sceneId: ben },
+        p3: { id: 'p3', name: 'Fernseher', spectator: true },
+      },
+      scenes: { s1: { name: 'Mühle' }, s2: { name: 'Keller' } },
+    });
+
+  it('sagt der SL, wohin die Gruppe oder ein Teil gegangen ist', () => {
+    expect(groupMoved(at('s1', 's2', null), at('s1', 's2', 's2'))).toMatchObject({
+      kind: 'scene',
+      sceneId: 's2',
+      text: 'Die Gruppe ist jetzt in „Keller“. Hingehen',
+    });
+    expect(groupMoved(at('s1', null, null), at('s1', 's2', null))?.text).toBe(
+      'Mira: jetzt in „Keller“. Hingehen',
+    );
+  });
+
+  it('schweigt, wenn die SL schon dort ist, nur blättert oder jemand mitspielt', () => {
+    expect(groupMoved(at('s2', null, null), at('s2', 's2', 's2'))).toBeNull();
+    expect(groupMoved(at('s1', null, null), at('s2', null, null))).toBeNull();
+    expect(groupMoved(at('s1', null, null, 'player'), at('s1', 's2', 's2', 'player'))).toBeNull();
   });
 });

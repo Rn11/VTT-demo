@@ -690,6 +690,8 @@ export interface Snapshot {
   /** Laufende Terminabstimmung. */
   sessionPoll: SessionPoll | null;
   online: string[];
+  /** Version des Servers: Weicht der offene Tab ab, bietet er das Neuladen an. */
+  version?: string;
   serverTime: number;
   /** Erkundeter Nebel der aktiven Szene (nur Spieler, nur eigener). */
   explored?: Explored | null;

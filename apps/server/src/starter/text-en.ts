@@ -97,7 +97,7 @@ Continue with [[At the inn]].`,
 
 - **Marta Krug**, innkeeper, pays each of them 10 gp if Jorun comes home. She sells torches and healing potions: open the shop *Marta’s stores* in the *Party* tab.
 - **Vester Krahl**, grain merchant, sits alone in the corner and listens. He claims Jorun ran from his debts. [[1d20+2|Krahl lies (Deception)]] against Insight.
-- Anyone asking around picks up a rumour: [[Rumours at the inn]].
+- Anyone asking around picks up a rumour: [[Rumours at the inn]]. Only two are false: there never was a fire, and the smith is sitting at the next table. The knocking is Jorun.
 
 Krahl has sent three thugs to the mill. If the group presses him, he turns pale and leaves.
 
@@ -149,12 +149,12 @@ Before that, **The Drowned** stand in the way. Two zombies at once, joined by a 
     rumours: {
       name: 'Rumours at the inn',
       rows: [
-        '“Jorun suddenly had silver. Him, who usually pays in flour.” (true)',
-        '“My grandmother poured milk into the brook every new moon. For the Mother, she said.” (true)',
-        '“Krahl hired strangers. Three fellows, not one says hello.” (true)',
-        '“The mill has been haunted since the fire.” (false, there never was a fire)',
-        '“At night you can hear knocking under the mill.” (true: that is Jorun)',
-        '“The miller ran off with the smith.” (false, she is sitting at the next table)',
+        '“Jorun suddenly had silver. Him, who usually pays in flour.”',
+        '“My grandmother poured milk into the brook every new moon. For the Mother, she said.”',
+        '“Krahl hired strangers. Three fellows, not one says hello.”',
+        '“The mill has been haunted since the fire.”',
+        '“At night you can hear knocking under the mill.”',
+        '“The miller ran off with the smith.”',
       ],
     },
     unrest: {

@@ -63,6 +63,7 @@ import {
   prefabTurnStep,
   registerTemplates,
   snapTurn,
+  APP_VERSION,
   type Session,
   type SessionPoll,
 } from '@vtt/shared';
@@ -242,6 +243,8 @@ export interface GameState {
   history: HistoryState;
   /** serverzeit − lokale Zeit in ms */
   serverOffset: number;
+  /** Der Server läuft in anderer Version als dieser Tab. */
+  outdated: boolean;
   errors: { id: number; text: string }[];
   /** Handouts, die seit dem letzten Öffnen des Reiters neu sichtbar wurden. */
   unseenHandouts: string[];
@@ -453,6 +456,7 @@ const empty = {
   online: [],
   history: { undo: 0, redo: 0 },
   serverOffset: 0,
+  outdated: false,
   errors: [],
   unseenHandouts: [],
   tableResult: null,
@@ -597,6 +601,7 @@ export const useGame = create<GameState>((set, get) => ({
           explored: s.explored ?? null,
           below: s.below ?? null,
           online: s.online,
+          outdated: s.version !== undefined && s.version !== APP_VERSION,
           serverOffset: s.serverTime - Date.now(),
           viewSceneId,
           rulers: {},

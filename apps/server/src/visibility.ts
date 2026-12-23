@@ -62,6 +62,7 @@ import {
   ridersOf,
   speedFromValues,
   turnSpeed,
+  APP_VERSION,
 } from '@vtt/shared';
 import { hideUnknown, knownToken } from './knowledge';
 import type { AdventureData } from './repo';
@@ -900,6 +901,7 @@ export function buildSnapshot(
     schedule: data.adventure.schedule,
     sessionPoll: data.adventure.sessionPoll,
     online,
+    version: APP_VERSION,
     serverTime: now,
   };
 }

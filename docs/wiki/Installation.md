@@ -54,6 +54,31 @@ Der Spieltisch läuft dann auf <http://localhost:3000>. `npm run demo` macht Bau
 5. Im Browser <http://localhost:3000> öffnen.
 6. Beenden mit Strg+C in der Eingabeaufforderung. Beim nächsten Mal reicht `npm start`.
 
+## Mitspieler im selben WLAN
+
+`npm start` und Docker sind im ganzen Heimnetz erreichbar, der Entwicklungsmodus nicht.
+
+1. Beim Start steht im Terminal „Im selben WLAN: http://192.168.…:3000“. Diese Adresse auch selbst im Browser öffnen, nicht `localhost`. (Mit Docker die Adresse des Rechners selbst nachsehen, Windows: `ipconfig`.)
+2. Einladungslink dort kopieren und verschicken. Links mit `localhost` gehen nur auf dem eigenen Rechner.
+3. Kommt niemand durch, blockt meist die Firewall: Port 3000 für private Netzwerke zulassen.
+
+Über das Internet: [Hosting](Hosting.md).
+
+## Neue Version einspielen (ohne Docker)
+
+1. Spieltisch mit Strg+C beenden und den Ordner `data/` als Sicherung kopieren.
+2. Neuen Code holen:
+   - mit Git: `git pull`
+   - mit ZIP: neue ZIP in einen neuen Ordner entpacken und den alten Ordner `data/` hineinkopieren
+3. Bauen und starten:
+   ```bash
+   npm install
+   npm run demo
+   ```
+4. Offene Browserfenster melden „Der Spieltisch wurde aktualisiert“: **Neu laden** klicken.
+
+Mit Docker: `git pull`, dann `docker compose up -d --build`. Auf einem Server: [Updates einspielen](Hosting.md#updates-einspielen).
+
 ## Mit Docker
 
 1. Im Projektordner:

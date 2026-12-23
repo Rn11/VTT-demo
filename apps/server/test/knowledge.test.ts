@@ -87,6 +87,19 @@ describe('Was Spieler über Gegner wissen', () => {
     for (const k of ['knowledge', 'health', 'ac', 'defenses']) expect(v).not.toHaveProperty(k);
   });
 
+  it('zeigt auch ohne Freigabe, wer am Boden liegt, aber nie Zahlen', async () => {
+    const s = await setup();
+    const foe = await s.token('Goblin');
+    const cem = await s.connect(await joinPlayer(srv.base, s.adv.inviteToken, 'Cem'));
+    const hero = await s.token('Cem', { ownerPlayerId: cem.state.me.playerId });
+    for (const t of [foe, hero]) {
+      await s.g.act({ type: 'token.update', id: t.id, hp: 0, hpMax: 10 }, up('token'));
+      expect(await s.seen(t.id)).toMatchObject({ health: 'down', hp: null, hpMax: null });
+      await s.g.act({ type: 'token.update', id: t.id, hp: 1, hpMax: 10 }, up('token'));
+      expect(await s.seen(t.id)).not.toHaveProperty('health');
+    }
+  });
+
   it('zeigt nur den Zustand statt der LP', async () => {
     const s = await setup();
     const t = await s.token('Oger');
