@@ -10,6 +10,7 @@ import {
   type ItemUse,
   type ActionCost,
   type BuffKey,
+  type SpellLight,
   type Token,
 } from '@vtt/shared';
 import { send } from './socket';
@@ -93,6 +94,16 @@ export interface BuffOptions {
 /** Zauber mit Dauerwirkung ohne Rettungswurf (Segnen, Hast …): Server hängt ihn an die Ziele. */
 export function castBuff(o: BuffOptions): boolean {
   return send({ type: 'spell.buff', ...o });
+}
+
+/** Licht-Zauber: Die Figur leuchtet, bis die Dauer abläuft. */
+export function castLight(
+  o: Omit<BuffOptions, 'buff' | 'targetIds'> & {
+    light: SpellLight;
+    targetId: string;
+  },
+): boolean {
+  return send({ type: 'spell.light', ...o });
 }
 
 /** Schnellwurf mit Rettungswurf (Odem, Feuerball eines Monsters), sonst null. */

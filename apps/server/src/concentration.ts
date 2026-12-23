@@ -16,6 +16,7 @@ import { getOne, parseJson, toCharacter, toScene, toToken } from './repo';
 import { linkedTokens } from './hplink';
 import { buffsOf, clearBuffs } from './buffs';
 import { clearConcentrationSummons } from './summons';
+import { clearForms, holdsForm } from './forms';
 import { auraSaveTerm, dropAreas } from './areas';
 import { setSheetCondition, setTokenCondition, type ConditionCtx } from './conditions';
 
@@ -122,7 +123,8 @@ export function startConcentration(
   ctx: ConditionCtx,
   as: string | null | undefined,
   spell: string,
-  messageId: string,
+  /** null = ohne Nachricht des Wirkens (Verwandlung aus dem Bogen). */
+  messageId: string | null,
   hidden: boolean,
   held = false,
 ): void {
@@ -140,6 +142,25 @@ export function startConcentration(
   };
   store(ctx, { ...load(ctx), [caster.key]: rec });
   setConcentrating(ctx, caster, true);
+}
+
+/**
+ * Zauber ohne eigene Wirk-Nachricht hält die Konzentration: Wurde er gerade gewirkt (`matches`),
+ * läuft diese weiter, sonst beginnt eine neue. Liefert den Schlüssel des Wirkers.
+ */
+export function holdConcentration(
+  ctx: ConditionCtx,
+  as: string,
+  spell: string,
+  matches: (spell: string) => boolean,
+): string | null {
+  const caster = casterOf(ctx, as);
+  if (!caster) return null;
+  const rec = load(ctx)[caster.key];
+  // Hält sie schon jemanden, ist das ein neuer Zauber: der alte endet.
+  const fresh = rec && !rec.held && matches(rec.spell) && !holdsForm(ctx, caster.key);
+  if (!fresh) startConcentration(ctx, as, spell, null, false);
+  return caster.key;
 }
 
 /** Zustände aus Rettungswürfen eines Konzentrationszaubers merken (enden mit ihm). */
@@ -229,7 +250,10 @@ export function endConcentration(
   const s = load(ctx);
   const rec = s[key];
   const caster = casterOf(ctx, key);
-  if (!rec) clearBuffs(ctx, key);
+  if (!rec) {
+    clearBuffs(ctx, key);
+    clearForms(ctx, key);
+  }
   if (rec) {
     const { [key]: _gone, ...rest } = s;
     store(ctx, rest);
@@ -237,6 +261,7 @@ export function endConcentration(
     if (rec.messageId) dropAreas(ctx, rec.messageId);
     clearBuffs(ctx, key);
     clearConcentrationSummons(ctx, key);
+    clearForms(ctx, key);
     const kept = dropCombatEffects(ctx, rec);
     for (const e of rec.effects)
       if (!kept.has(`${e.tokenId}:${e.condition}`))

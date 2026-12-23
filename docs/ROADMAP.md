@@ -551,8 +551,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
 146. ✓ **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel (`W100b1`, `W100p1`, am Bogen und bei Proben), forcierter Wurf, Glück
      ausgeben, Steigerungsphase nach der Sitzung (Haken setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag.
      (Foundry CoC7) `WÜ` `BO`
-147. **[+] Zauber enden vollständig:** Verwandlung endet mit Dauer oder Konzentration des Wirkers, der Betroffene bekommt seine Werte
+147. ✓ **[+] Zauber enden vollständig:** Verwandlung endet mit Dauer oder Konzentration des Wirkers, der Betroffene bekommt seine Werte
      zurück; Licht-Zauber leuchten und erlöschen nach Dauer. (offen aus #124, #116) `FI` `BO`
+     Umgesetzt: Restdauer im Bogen, Wirker wählt die SL; „Leuchten lassen“ für Licht, Tageslicht, Dauerhafte Flamme, Flamme
+     erzeugen, Feuerschild. Offen: Spieler verwandeln andere selbst, Tanzende Lichter, Flammenklinge, Tageslicht hebt magische
+     Dunkelheit nicht auf.
 148. ✓ **[+] Tageslicht:** Außenszenen folgen der Spielzeit (Morgen, Tag, Dämmerung, Nacht), Mondphase und Jahreszeit wirken auf
      Helligkeit und Wettervorschlag; je Szene abschaltbar. (offen aus #128, Foundry-Kalendermodule) `ZT` `SZ`
      Umgesetzt: Dunkelheit „Folgt der Spielzeit“ je Szene; Neumondnacht schwarz, Vollmond dämmrig, längere Sommertage,

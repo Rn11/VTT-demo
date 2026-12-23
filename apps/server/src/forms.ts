@@ -1,12 +1,16 @@
 import {
   SENSES,
   FORM_TEMPLATE,
+  POLYMORPH_SECONDS,
   endForm,
   entryPortrait,
+  isPolymorph,
   localizeEntry,
   mayTakeForm,
+  polymorphSpell,
   takeForm,
   wildShapeItem,
+  wildShapeSeconds,
   type Character,
   type CharacterForm,
   type ClientMessage,
@@ -21,7 +25,8 @@ import { publicAsset } from './assets';
 import { findEntry, validImageOf } from './compendium';
 import type { ConditionCtx } from './conditions';
 import { dataDirOf, tx, type Db } from './db';
-import { hpFromSheet, linkedTokens } from './hplink';
+import { concentrationKeyOf, endConcentration, holdConcentration } from './concentration';
+import { hpFromSheet, linkedTokens, syncTokensFromSheet } from './hplink';
 import { getOne, parseJson, toCharacter, toToken } from './repo';
 import { ensurePortrait } from './samples';
 import type { Viewer } from './visibility';
@@ -35,17 +40,17 @@ export type FormMessage = Extract<ClientMessage, { type: `form.${string}` }>;
 
 export interface FormCtx extends ConditionCtx {
   viewer: Viewer;
-  /** Verknüpfte Figuren auf den Stand des Bogens bringen. */
-  syncTokens: (characterId: string) => void;
   /** Tiergestalt: Aktion und Nutzung verbuchen (nach allen Prüfungen). */
   spend: (characterId: string, item: string | null) => void;
 }
 
-interface StoredForm extends Omit<CharacterForm, 'hp' | 'hpMax'> {
+interface StoredForm extends Omit<CharacterForm, 'hp' | 'hpMax' | 'foreign'> {
   size: number;
   /** Bild der Gestalt; null = noch keins. */
   assetId: string | null;
   saved: SavedSheet;
+  /** Verwandlung: Bogen- bzw. Figuren-ID, deren Konzentration sie hält. */
+  caster?: string;
 }
 
 /** Aussehen einer Figur vor dem Verwandeln. */
@@ -166,14 +171,19 @@ function writeSheet(
   );
 }
 
-function announce(ctx: FormCtx, c: Character, key: 'logFormTaken' | 'logFormEnded', form: string) {
+function announce(
+  ctx: ConditionCtx,
+  c: Character,
+  key: 'logFormTaken' | 'logFormEnded',
+  form: string,
+) {
   ctx.rooms.broadcastEntity(
     ctx.advId,
     'character',
     getOne(ctx.db, 'characters', toCharacter, c.id, ctx.advId)!,
   );
   // Ohne TP und Sinne im Bogen gleicht der Abgleich nichts ab: jede Figur sicher verteilen.
-  ctx.syncTokens(c.id);
+  syncTokensFromSheet(ctx, c.id);
   for (const t of linkedTokens(ctx.db, ctx.advId, c.id))
     ctx.rooms.broadcastEntity(ctx.advId, 'token', t);
   ctx.post({
@@ -213,6 +223,22 @@ async function paintForm(ctx: FormCtx, charId: string, entry: CompendiumEntry): 
   for (const t of linkedTokens(db, advId, charId)) rooms.broadcastEntity(advId, 'token', t);
 }
 
+const SPELL_NAME = { de: 'Verwandlung', en: 'Polymorph' } as const;
+
+/** Wer hält die Verwandlung? Spieler wirken selbst, die SL wählt (null = niemand, ohne Dauer). */
+function formCaster(
+  ctx: FormCtx,
+  c: Character,
+  picked: string | undefined,
+): { id: string; spell: string | undefined } | null {
+  const id = ctx.viewer.role === 'gm' ? picked : c.id;
+  if (!id) return null;
+  const sheet = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
+  if (!sheet && !getOne(ctx.db, 'tokens', toToken, id, ctx.advId))
+    throw new ActionError('notFound', { what: 'character' });
+  return { id, spell: sheet ? polymorphSpell(sheet.items) : undefined };
+}
+
 function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'form.take' }>): void {
   const { db, advId } = ctx;
   const found = findEntry(db, advId, msg.entryId);
@@ -231,7 +257,11 @@ function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'for
   // Vor dem Verbuchen prüfen: sonst wäre die Nutzung weg, ohne dass die Gestalt gelingt.
   if (JSON.stringify(takeForm(c, entry.monster!, msg.mode, lang).values).length > SHEET_MAX_CHARS)
     throw new ActionError('sheetTooLarge');
+  const caster = msg.mode === 'polymorph' ? formCaster(ctx, c, msg.caster) : null;
   if (msg.mode === 'wild') ctx.spend(c.id, wildShapeItem(c.items)?.name ?? null);
+  const casterKey =
+    caster && holdConcentration(ctx, caster.id, caster.spell ?? SPELL_NAME[lang], isPolymorph);
+  const left = msg.mode === 'wild' ? wildShapeSeconds(c.values) : casterKey && POLYMORPH_SECONDS;
   // Verbrauchte Nutzung steht schon im Bogen.
   const fresh = getOne(db, 'characters', toCharacter, c.id, advId)!;
   const { saved, size, ...sheet } = takeForm(fresh, entry.monster!, msg.mode, lang);
@@ -242,6 +272,8 @@ function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'for
     size,
     assetId: validImageOf(db, advId, entry.assetId),
     saved,
+    ...(left ? { left } : {}),
+    ...(casterKey ? { caster: casterKey } : {}),
   };
   tx(db, () => {
     writeSheet(db, c.id, sheet, form);
@@ -259,7 +291,7 @@ function take(ctx: FormCtx, c: Character, msg: Extract<FormMessage, { type: 'for
  * (null = Bogen ohne TP) oder undefined, wenn keine Gestalt lief.
  */
 export function revertForm(
-  ctx: FormCtx,
+  ctx: ConditionCtx,
   characterId: string,
   excess = 0,
 ): number | null | undefined {
@@ -272,7 +304,51 @@ export function revertForm(
     for (const t of linkedTokens(db, advId, c.id)) undressToken(db, t.id, c.portrait ?? null);
   });
   announce(ctx, c, 'logFormEnded', form.name);
+  // Der Zauber ist vorbei: Der Wirker konzentriert sich nicht mehr.
+  if (form.caster && concentrationKeyOf(ctx, form.caster))
+    endConcentration(ctx, form.caster, 'released');
   return c.form?.hp ?? null;
+}
+
+/** Bögen in Gestalt samt gespeichertem Stand. */
+function shaped(ctx: ConditionCtx): { id: string; form: StoredForm }[] {
+  const rows = ctx.db
+    .prepare('SELECT id, form FROM characters WHERE adventure_id = ? AND form IS NOT NULL')
+    .all(ctx.advId) as { id: string; form: string }[];
+  return rows.flatMap(({ id, form }) => {
+    const parsed = parseJson<StoredForm | null>(form, null);
+    return parsed ? [{ id, form: parsed }] : [];
+  });
+}
+
+/** Hält dieser Wirker gerade jemanden in einer anderen Gestalt? */
+export const holdsForm = (ctx: ConditionCtx, caster: string): boolean =>
+  shaped(ctx).some(({ form }) => form.caster === caster);
+
+/** Konzentration endet: Verwandlungen dieses Wirkers enden mit. */
+export function clearForms(ctx: ConditionCtx, caster: string): void {
+  for (const { id, form } of shaped(ctx)) if (form.caster === caster) revertForm(ctx, id);
+}
+
+/** Spielzeit vergeht: Gestalten laufen ab, der Betroffene bekommt seine Werte zurück. */
+export function elapseForms(ctx: ConditionCtx, seconds: number): void {
+  if (seconds <= 0) return;
+  for (const { id, form } of shaped(ctx)) {
+    if (form.left === undefined) continue;
+    const left = form.left - seconds;
+    if (left > 0) {
+      ctx.db
+        .prepare('UPDATE characters SET form = ? WHERE id = ?')
+        .run(JSON.stringify({ ...form, left }), id);
+      const c = getOne(ctx.db, 'characters', toCharacter, id, ctx.advId);
+      if (c) ctx.rooms.broadcastEntity(ctx.advId, 'character', c);
+      continue;
+    }
+    // Beendet über clearForms auch die Gestalt; ohne laufende Konzentration unten direkt.
+    if (form.caster && concentrationKeyOf(ctx, form.caster))
+      endConcentration(ctx, form.caster, 'expired');
+    revertForm(ctx, id);
+  }
 }
 
 /** Abgelegte Einträge (Zauber, Ausrüstung) mitführen: Kurzrast, Morgendämmerung. */
@@ -317,5 +393,6 @@ export function handleForm(ctx: FormCtx, msg: FormMessage): void {
   if (!c || (ctx.viewer.role !== 'gm' && c.ownerPlayerId !== ctx.viewer.playerId))
     throw new ActionError('notFound', { what: 'character' });
   if (msg.type === 'form.take') return take(ctx, c, msg);
+  if (c.form?.foreign && ctx.viewer.role !== 'gm') throw new ActionError('formForeign');
   if (revertForm(ctx, c.id) === undefined) throw new ActionError('formNone');
 }

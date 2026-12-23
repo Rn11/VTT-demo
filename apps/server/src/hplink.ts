@@ -13,7 +13,8 @@ import {
   type Token,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { toToken } from './repo';
+import { getOne, toCharacter, toScene, toToken } from './repo';
+import type { Rooms } from './rooms';
 
 /** Bogenwert als ganze Zahl im erlaubten LP-Bereich (Text „12“ zählt), sonst null. */
 export function sheetNumber(v: unknown, min = TOKEN_HP_MIN, max = TOKEN_HP_MAX): number | null {
@@ -85,4 +86,34 @@ export function linkedTokens(db: Db, adventureId: string, characterId: string): 
       .prepare('SELECT * FROM tokens WHERE adventure_id = ? AND character_id = ?')
       .all(adventureId, characterId) as Record<string, unknown>[]
   ).map(toToken);
+}
+
+/** Verknüpfte Figuren auf den Stand des Bogens bringen; `touchedId` wird immer verteilt. */
+export function syncTokensFromSheet(
+  ctx: { db: Db; rooms: Rooms; advId: string },
+  charId: string,
+  touchedId?: string,
+): void {
+  const { db, rooms, advId } = ctx;
+  const c = getOne(db, 'characters', toCharacter, charId, advId);
+  if (!c) return;
+  for (const t of linkedTokens(db, advId, charId)) {
+    const { hp, hpMax, hpTemp } = hpFromSheet(c, t);
+    const conds = JSON.stringify(c.conditions);
+    const scene = getOne(db, 'scenes', toScene, t.sceneId, advId);
+    const senses = sensesFromSheet(c, scene ?? undefined, t);
+    const same =
+      hp === t.hp &&
+      hpMax === t.hpMax &&
+      hpTemp === t.hpTemp &&
+      SENSES.every((k) => senses[k] === t[k]) &&
+      conds === JSON.stringify(t.conditions);
+    if (same && t.id !== touchedId) continue;
+    if (!same)
+      db.prepare(
+        `UPDATE tokens SET hp = ?, hp_max = ?, hp_temp = ?, conditions = ?,
+         ${SENSES.map((s) => `${s} = ?`).join(', ')} WHERE id = ?`,
+      ).run(hp, hpMax, hpTemp, conds, ...SENSES.map((s) => senses[s]), t.id);
+    rooms.broadcastEntity(advId, 'token', getOne(db, 'tokens', toToken, t.id, advId)!);
+  }
 }

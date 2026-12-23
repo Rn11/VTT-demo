@@ -21,6 +21,7 @@ import { endConcentration, endConcentrationFor } from './concentration';
 import { rechargeDawn } from './recharge';
 import { followDaylight } from './daylight';
 import { burnDown } from './torches';
+import { elapseForms } from './forms';
 
 /**
  * Spielzeit auf dem Server (shared/gametime.ts): gespeichert in `adventures.game_time`.
@@ -107,6 +108,7 @@ export function advanceTime(ctx: ConditionCtx, seconds: number, combatRounds?: n
   rechargeDawn(ctx, dawnsBetween(before.seconds, next.seconds));
   // Lichter brennen auch für die Kampfrunden ab (im Kampf selbst zählt sie niemand).
   burnDown(ctx, 'game', next.seconds - before.seconds);
+  elapseForms(ctx, next.seconds - before.seconds);
   if (combatRounds === undefined && seconds > 0) elapse(ctx, next.seconds - before.seconds);
   // Erst jetzt: Eine inzwischen erloschene Fackel darf in der neuen Nacht nichts mehr zeigen.
   followDaylight(ctx);
