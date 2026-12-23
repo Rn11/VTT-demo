@@ -71,6 +71,7 @@ import { PinBulkBar } from './map/PinBulkBar';
 import { PinPanel } from './map/PinPanel';
 import { openPin } from '../lib/pins';
 import { DoorLayer } from './map/DoorLayer';
+import { DoorPanel } from './map/DoorPanel';
 import { AreaLayer } from './map/AreaLayer';
 import { AreaPlacer, movedArea, type AreaSpot } from './map/AreaPlacer';
 import { DarkZoneLayer } from './map/DarkZoneLayer';
@@ -1934,6 +1935,7 @@ export function MapView() {
       {scene && isGm && <PinBulkBar scene={scene} />}
       {scene && <PinPanel scene={scene} isGm={isGm} />}
       {scene && <LootPanel scene={scene} isGm={isGm} />}
+      {scene && <DoorPanel scene={scene} />}
       <Dice3DOverlay />
       <CritFlash />
       <SceneCurtain />

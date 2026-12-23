@@ -3,6 +3,7 @@ import { armorCheckDisadvantage } from './armor';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
 import { magicValues } from './magic';
 import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
+import type { DoorDeed } from './doors';
 import type { SanityApplied, SanityLoss } from './sanity';
 import type { Character } from './types';
 
@@ -48,6 +49,8 @@ export interface CheckResult {
   group?: boolean;
   /** Stabilitätswurf (CoC, Delta Green): Verlust bei Erfolg/Misserfolg. */
   sanity?: SanityLoss;
+  /** Probe an einer Tür (doors.ts); beim Suchen heißt Erfolg „etwas gefunden“. */
+  deed?: DoorDeed;
   targets: CheckTarget[];
 }
 

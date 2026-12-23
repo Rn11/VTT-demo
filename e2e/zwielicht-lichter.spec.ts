@@ -37,7 +37,10 @@ test('Feste Lichter: Baukasten-Fackel, setzen, ziehen, ausschalten, Handy', asyn
   browser,
   baseURL,
 }) => {
-  const ctx = await browser.newContext();
+  // Ohne Flackern: Sonst zeichnen beide Karten dauernd neu, und jede Mausbewegung wartet am
+  // CI-Rechner (Software-WebGL) rund eine Sekunde darauf.
+  const calm = { reducedMotion: 'reduce' } as const;
+  const ctx = await browser.newContext(calm);
   expect(await loginGm(ctx)).toBe(true);
   const { adventure: adv } = (await (
     await ctx.request.post('/api/adventures', { data: { name: 'Lichter', samples: false } })
@@ -61,7 +64,7 @@ test('Feste Lichter: Baukasten-Fackel, setzen, ziehen, ausschalten, Handy', asyn
   const upsert = (m: { type: string }) => m.type === 'upsert';
   await act({ type: 'scene.activate', id: sceneId }, upsert);
   await act({ type: 'scene.update', id: sceneId, darkness: 1 }, upsert);
-  const playerCtx = await browser.newContext();
+  const playerCtx = await browser.newContext(calm);
   await playerCtx.request.post(`/api/join/${adv.inviteToken}`, { data: { name: 'Alex' } });
 
   const gm = await ctx.newPage();

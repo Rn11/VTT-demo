@@ -91,6 +91,7 @@ Wichtige Folgen:
 - `token.move` schickt `upsert` je Empfänger; zieht die SL eine Figur in den Nebel, kommt beim Spieler ein `remove`.
 - Wird eine Datei gelöscht, werden Verweise entfernt und alle bekommen einen frischen Snapshot (`app.ts`).
 - Verdeckte Würfe zeigt `visibleMessage` auch dem werfenden Spieler selbst.
+- Türen: SG nie; dass eine Tür verschlossen ist und was dagegen hilft (`ways`), erst nach dem ersten Versuch; Geheimtüren als Wandstück
 - Angeforderte Proben (`check`): NSC-Bögen fallen weg, geheimer SG fehlt, bei verdeckter Probe kein Wurf/Ergebnis
   (nur `rolled`), auch nicht für den Werfenden; dort fehlt auch der Stabilitätsverlust (`sanity`).
 

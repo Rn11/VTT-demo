@@ -18,6 +18,9 @@ export async function startServer(env: NodeJS.ProcessEnv = {}) {
     dataDir,
     base: `http://127.0.0.1:${port}`,
     async close() {
+      // Ist eine Antwort noch unterwegs (Rumpf im Test nicht gelesen), hielte ihre Verbindung den
+      // Server bis zum Keep-Alive-Ende offen: Das Aufräumen risse die 10-s-Grenze.
+      built.app.server.closeAllConnections();
       await built.app.close();
       fs.rmSync(dataDir, { recursive: true, force: true });
     },
