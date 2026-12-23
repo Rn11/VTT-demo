@@ -418,7 +418,17 @@ function visibleHp(
 export function visibleMessage(viewer: Viewer, stored: Message): Message | null {
   if (viewer.role === 'gm') return stored;
   const m = playerMessage(viewer, stored);
-  return m && hideUnknown(m);
+  return m && hideForeign(viewer, hideUnknown(m));
+}
+
+/** Fremde Sprache: Wer sie nicht versteht, erfährt nur, welche gesprochen wurde. */
+function hideForeign(viewer: PlayerViewer, m: Message): Message {
+  if (!m.language) return m;
+  const { name, readers } = m.language;
+  // Wer mitliest, verriete fremde Bögen: Die Liste bleibt bei der SL.
+  if (m.authorId === viewer.playerId || readers?.includes(viewer.playerId))
+    return { ...m, language: { name } };
+  return { ...m, text: '', language: { name, unknown: true } };
 }
 
 /** Nachricht für Spieler, noch mit den echten Namen. */

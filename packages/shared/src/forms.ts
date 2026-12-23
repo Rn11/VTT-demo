@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { characterLanguages, LANGUAGE_FIELD } from './languages';
 import { crValue, monsterQuickRolls, monsterSheetValues, monsterSize } from './compendium';
 import type { CompendiumEntry, MonsterStats } from './compendium';
 import { exhaustionHpClamp } from './exhaustion';
@@ -198,6 +199,9 @@ export function takeForm(
   for (const key of FORM_FIELDS) taken[key] = from[key] ?? (EMPTY_NUMBERS.has(key) ? 0 : '');
   if (mode === 'wild' && c.values['features'])
     taken['features'] = [from['features'], c.values['features']].filter(Boolean).join('\n\n');
+  // Verstehen bleibt: Ältere Bögen führen die Sprachen in einem Feld, das die Gestalt ersetzt.
+  const spoken = characterLanguages({ values: c.values, custom: [] });
+  if (spoken.length) taken[LANGUAGE_FIELD] = spoken.join(', ');
   const shaped = { ...c.values, ...taken };
   for (const { key, base } of bonusFields())
     taken[key] =

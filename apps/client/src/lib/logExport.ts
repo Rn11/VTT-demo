@@ -1,6 +1,7 @@
 import { countsSuccesses, WHISPER_GM, type Message, type Player } from '@vtt/shared';
 import { diceExpr, messageText, t } from '../i18n';
 import { hpLogText } from './hpLog';
+import { languageNote } from './languages';
 
 /** Zeilenumbrüche einrücken, damit Mehrzeiliges in der Markdown-Liste bleibt. */
 const indent = (s: string) => s.replace(/\r?\n/g, '\n  ');
@@ -36,6 +37,7 @@ function extras(m: Message, players: Record<string, Player>): string {
     );
     notes.push(`🤫 ${t('whisperedTo', { names: names.join(', ') })}`);
   }
+  if (m.language && !m.language.unknown) notes.push(`🗣 ${escapeMd(languageNote(m, players))}`);
   if (m.hidden) notes.push(`🔒 ${t('logHidden')}`);
   return notes.length ? ` _(${notes.join('; ')})_` : '';
 }

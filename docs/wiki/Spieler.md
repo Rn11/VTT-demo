@@ -139,17 +139,26 @@ Im Reiter **Protokoll**:
 
 ### Chat-Befehle
 
-| Befehl             | Wirkung                                    |
-| ------------------ | ------------------------------------------ |
-| `/r 2W6+3 Angriff` | würfeln, Text dahinter ist die Bezeichnung |
-| `/gr W20`          | verdeckt würfeln (nur du und die SL)       |
-| `/w Name Text`     | an einen Spieler flüstern                  |
-| `/gm Text`         | an die SL flüstern                         |
-| `/pause`           | Spiel anhalten oder fortsetzen (nur SL)    |
-| `/?`               | alle Befehle anzeigen                      |
-| `//Text`           | Text mit Schrägstrich wörtlich senden      |
+| Befehl                  | Wirkung                                    |
+| ----------------------- | ------------------------------------------ |
+| `/r 2W6+3 Angriff`      | würfeln, Text dahinter ist die Bezeichnung |
+| `/gr W20`               | verdeckt würfeln (nur du und die SL)       |
+| `/w Name Text`          | an einen Spieler flüstern                  |
+| `/gm Text`              | an die SL flüstern                         |
+| `/sprache Elfisch Text` | in einer Sprache sprechen                  |
+| `/pause`                | Spiel anhalten oder fortsetzen (nur SL)    |
+| `/?`                    | alle Befehle anzeigen                      |
+| `//Text`                | Text mit Schrägstrich wörtlich senden      |
 
-Langformen gehen auch: `/roll`, `/gmroll`, `/whisper`, `/help` (oder `/hilfe`).
+Langformen gehen auch: `/roll`, `/gmroll`, `/whisper`, `/language`, `/help` (oder `/hilfe`).
+
+### Sprachen
+
+- Auf dem Bogen stehen im Feld **Sprachen** die Sprachen deines Charakters, durch Komma getrennt. Ältere Bögen mit einer Zeile „Sprachen: …“ gelten weiter.
+- Im Protokoll wählst du neben „Ich spiele als“ die **Sprache** oder schreibst `/sprache Elfisch Wer da?`. Namen aus mehreren Wörtern gehen in Anführungszeichen: `/sprache "Alte Zunge" Wer da?`.
+- Den Text bekommt nur, wer die Sprache in diesem Moment laut Bogen kann. Alle anderen sehen nur „spricht Elfisch“.
+- Du kannst nur Sprachen sprechen, die dein Charakter kann. Die SL spricht alle, liest alles mit und sieht, wer es verstanden hat.
+- Deutsche und englische Namen gelten gleich („Elfisch“ und „Elvish“).
 
 ## Tagebuch
 
