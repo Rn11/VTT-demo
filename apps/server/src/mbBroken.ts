@@ -207,7 +207,10 @@ const MORALE = {
 
 /** 2W6 gegen den Moralwert, nur für die SL. */
 function rollMorale(ctx: ConditionCtx, c: Character, rng: Rng): void {
-  const morale = mbNumber(c, MB_FIELDS.morale);
+  // Eine Predigt nimmt einmal den Mut.
+  const cowed = mbNumber(c, MB_FIELDS.cowed);
+  const morale = Math.max(0, mbNumber(c, MB_FIELDS.morale) - cowed);
+  if (cowed) writeValues(ctx, c.id, { [MB_FIELDS.cowed]: '' });
   const roll = rollDice('2d6', rng);
   const [key, text] = MORALE[mbMoraleOutcome(roll.total, morale, rng)];
   ctx.post({
@@ -223,7 +226,10 @@ function rollMorale(ctx: ConditionCtx, c: Character, rng: Rng): void {
 }
 
 /** Gegner im Kampf, die einen Moralwert haben. */
-function brave(ctx: ConditionCtx, combat: Combat): { all: Character[]; standing: Character[] } {
+export function brave(
+  ctx: ConditionCtx,
+  combat: Combat,
+): { all: Character[]; standing: Character[] } {
   const ids = new Set(
     combat.active ? combat.combatants.flatMap((x) => sheetIdOf(ctx, x) ?? []) : [],
   );

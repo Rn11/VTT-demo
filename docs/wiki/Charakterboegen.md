@@ -59,7 +59,7 @@ Alle Texte und Tabellen sind **selbst geschrieben** (inoffiziell, keine Verlagst
   4. **Ausrüstung**: Behälter, Werkzeug, Kurioses, Waffe, Rüstung. Wie gut Waffe und Rüstung sein dürfen, hängt an der Klasse; mit einer Schriftrolle höchstens W6 und Stufe 1.
   5. **Übersicht** → **Charakter erstellen**. TP (Klassenwürfel + Zähigkeit, mindestens 1), Omen, Silber, Proviant und Kräfte würfelt der Server; das Ergebnis steht im Protokoll (bei NSC nur für die SL).
 
-Der Bogen ist sofort spielbereit: Omen, Omen-Würfel, Kräfte übrig, Rüstungsstufe und Schild sind gesetzt, Waffen und Kräfte haben ihre Knöpfe. Gaben mit Zahlenwirkung setzt ihr selbst um.
+Der Bogen ist sofort spielbereit: Omen, Omen-Würfel, Kräfte übrig, Rüstungsstufe und Schild sind gesetzt, Waffen und Kräfte haben ihre Knöpfe. Gaben, die sich rechnen lassen, haben Knöpfe ([Gaben](#mörk-borg)); den Rest spielt ihr aus.
 Klassen, Listen und Texte sind **selbst geschrieben** (inoffiziell); nicht mit Ockult Örtmästare Games oder Stockholm Kartell verbunden.
 
 ### Geführt erstellen (Call of Cthulhu und Delta Green)
@@ -216,17 +216,34 @@ Unter jedem Gegenstand im Inventar wählt man die **Fertigkeit**, mit der er ang
 - **Ausrüstung**: Waffe, Rüstung, Rüstungsstufe (0–3), Schild, Ausrüstung, Schriftrollen & Kräfte
 - **Als Gegner** (nur für Figuren der SL nötig): Moral, DR, um zu treffen, DR der Abwehr (leer = 12)
 
-**Waffen:** Das Feld **Waffe** („Flegel W8“) ergibt Angriff und Schaden. Weitere Waffen kommen ins Inventar: Wurf eintragen und Nahkampf (Stärke) oder Fernkampf (Präsenz) wählen. Ablauf siehe [Kampf](Kampf.md#angriffe-in-mörk-borg).
+**Waffen:** Das Feld **Waffe** („Flegel W8“) ergibt Angriff und Schaden. Weitere Waffen kommen ins Inventar: Wurf eintragen und Nahkampf (Stärke) oder Fernkampf (Präsenz) wählen. Ablauf siehe [Kampf](Kampf.md#angriffe-in-mörk-borg). Zerbricht eine Waffe, sinkt ihre Anzahl um eins; im Feld **Waffe** steht dann ein `✗` davor. Wer sie repariert, erhöht die Anzahl bzw. löscht das Zeichen.
+
+**Zweihänder** erkennt der Bogen an Name oder Notiz („Zweihänder“, „beide Hände“, „two-handed“). Solange der Haken **in den Händen** sitzt, wirken keine Kräfte. Wer damit angreift, hat ihn danach wieder in den Händen. Ein Zweihänder nur im Feld **Waffe** gilt immer als gezogen; zum Wegstecken gehört er ins Inventar.
+
+**Last:** Über dem Inventar steht, wie viel die Figur trägt. Stärke + 8 Dinge gehen, darüber werden Stärke, Gewandtheit, Nahkampf und Abwehr um 2 schwerer; mehr als das Doppelte trägt niemand (nur Hinweis). Kleinkram stapelt sich: 20 Pfeile, 4 Fackeln oder 4 Rationen zählen als ein Ding. Sack, Rucksack, Kiepe sowie getragene Rüstung zählen nicht, Esel und Schubkarre nehmen zehn Dinge ab, der Treue Knappe acht.
 
 **Rüstung:** Stufe 1, 2, 3 zieht W2, W4, W6 vom Schaden ab. Ohne Stufe liest der Bogen sie aus dem Text („Kette −W4“). Ab Stufe 2 wird die Abwehr um 2 schwerer und Gewandtheitsproben um 2 bzw. 4.
 
-**Kräfte:** Eintrag unter den Fähigkeiten mit dem Haken **Kraft (Schriftrolle)**; der Knopf würfelt `W20` + Präsenz gegen DR 12 und verbraucht eine Kraft des Tages. In mittlerer und schwerer Rüstung geht es nicht.
+**Kräfte:** Eintrag unter den Fähigkeiten mit dem Haken **Kraft (Schriftrolle)**; der Knopf würfelt `W20` + Präsenz gegen DR 12 und verbraucht eine Kraft des Tages. In mittlerer und schwerer Rüstung oder mit einem Zweihänder in den Händen geht es nicht.
 
 - **Gelungen:** Der Wirkungswurf folgt von selbst, die natürliche 20 verdoppelt die Würfel.
 - **Misslungen:** 1W2 TP weg und eine Stunde Spielzeit benommen. Natürliche 1 oder ein weiterer Fehlschlag, solange man benommen ist: **Katastrophe** aus einer eigenen Tabelle (W10), was sie bedeutet, setzt die SL um.
-- **Omen** auf die misslungene Probe würfelt neu und nimmt die Folgen zurück.
+- **Omen** auf die misslungene Probe würfelt neu und nimmt die Folgen zurück. **DR −4** (zählt als +4 auf den Wurf) erscheint, wenn es den Fehlschlag rettet, bei verdeckter DR und bei Würfen ohne DR immer. Das gilt für jede Probe, nicht nur für Kräfte.
+
+**Gaben** der Klassen, erkannt am Namen des Eintrags:
+
+| Gabe                                                       | Wirkung                                                                                                                 |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Der gerissene Strick, Schweigegelübde, Haltung bewahren    | Knopf an der misslungenen Probe (Stärke/Gewandtheit, Präsenz, Präsenz/Zähigkeit): gelingt. Ob es passt, sagt der Tisch. |
+| Aus dem Rücken, Krötenschleim                              | Knopf am eigenen Treffer: 1W6 Schaden mehr, einmal je Angriff                                                           |
+| Dicke Haut                                                 | Knopf am erlittenen Treffer: nur 1 Schaden; mit dem nächsten Kampf wieder da (ebenso Blutrausch, sonst nur Text)        |
+| Glas mit Grabmaden, Namenlose Wurst, Bitterwurz, Wundsalbe | **Anwenden** im Bogen: heilt dich oder den ausgewählten Gefährten daneben. Eine Nacht füllt den Vorrat nicht auf.       |
+| Brandbibel                                                 | **Anwenden** im Kampf: nächster Moralwurf jedes Gegners mit 2 weniger                                                   |
+| Seuchenfest, Treuer Knappe                                 | wirken von selbst (keine Entzündung, mehr Last)                                                                         |
 
 **Rast:** kurz heilt 1W4, lang 1W6 TP. Nach der langen Rast gibt es neue Kräfte (Präsenz + 1W4) und, wenn alle Omen verbraucht sind, neue Omen. Ein von Hand angelegter Bogen hat erst danach Kräfte (die geführte Erstellung würfelt sie gleich), sonst **Kräfte übrig** von Hand eintragen. Mit entzündeter Wunde heilt nichts, die Nacht kostet 1W6 TP.
+
+**Verbessern** (nur die SL, nach dem Abenteuer): **📈 Verbessern** in der Charakterliste für alle lebenden Spielercharaktere oder im Bogen für einen. Der Server würfelt 6W10 gegen die höchsten TP (mindestens so viel: +1W6) und je Fähigkeit 1W6: Bis +1 misslingt nur die 1, darüber muss der Wurf den Wert erreichen; sonst sinkt sie um 1. Dazu ein Fund: nichts, 3W10 Silber oder eine Schriftrolle, die gleich im Bogen steht. Zurücknehmen geht nur von Hand.
 
 ### Eigene Vorlagen
 

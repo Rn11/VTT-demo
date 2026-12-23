@@ -101,6 +101,7 @@ export function requiredRight(msg: {
     case 'percent.attack':
     case 'percent.maneuver':
     case 'mb.attack':
+    case 'mb.use':
     case 'spell.cast':
     case 'spell.check':
       return 'dice';

@@ -619,6 +619,10 @@ export const clientMessage = z.discriminatedUnion('type', [
     messageId: id,
     characterId: id,
     bardic: z.boolean().optional(),
+    /** Mörk Borg: Omen für DR −4 statt eines neuen Wurfs. */
+    ease: z.boolean().optional(),
+    /** Mörk Borg: Gabe, mit der die Probe von selbst gelingt. */
+    gift: z.string().min(1).max(80).optional(),
   }),
   ...bardicMessages,
   ...classFeatureMessages,
@@ -830,6 +834,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'mb.defend',
   'mb.shield',
   'mb.omen',
+  'mb.strike',
+  'mb.use',
   'bond.project',
   'disorder.roll',
   'downtime.spend',

@@ -35,6 +35,7 @@ import type { Db } from './db';
 import { newId } from './db';
 import { rollDying } from './wounds';
 import { tickDying } from './sdDying';
+import { mbFightStart } from './mbGifts';
 import { mbTurnEnd } from './mbBroken';
 import { endBouts, tickBouts } from './madness';
 import { elapseRage, rageTurnEnd, rageTurnStart } from './classFeatures';
@@ -541,6 +542,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
 
   switch (msg.type) {
     case 'combat.start': {
+      if (!combat.active) mbFightStart(conditionCtx(ctx), combat);
       const combatants = combat.combatants.map(undelayed);
       const started: Combat = { ...combat, combatants, active: true, round: 0, currentId: null };
       const { combat: next, expired, acting } = advance(started);
@@ -596,6 +598,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
       const all = [...combat.combatants, ...added];
       const list = combat.groupNpcs ? groupAlike(ctx, all, new Set(added.map((c) => c.id))) : all;
       save(ctx, { ...combat, combatants: sortCombatants(list) });
+      if (combat.active) mbFightStart(conditionCtx(ctx), { combatants: added });
       return;
     }
     case 'combat.update': {

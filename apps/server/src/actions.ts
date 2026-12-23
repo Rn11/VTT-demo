@@ -284,7 +284,8 @@ import { afterSanityLoss, handleMadness } from './madness';
 import { handleBond } from './bonds';
 import { passDyingRound, resettleAid, sdAfterHp, sdAfterTyped, stabilize } from './sdDying';
 import { castSpellCheck, recast, type CastCtx } from './sdMagic';
-import { mbAttack, mbDefend, mbOmen, mbSacrifice } from './mbCombat';
+import { mbAttack, mbDefend, mbOmen, mbSacrifice, mbStrike } from './mbCombat';
+import { mbImproveParty, mbUse } from './mbGifts';
 import {
   checkMorale,
   mbAfterHp,
@@ -3301,6 +3302,14 @@ function runAction(
       }
       return;
     }
+    case 'mb.improve': {
+      if (!isGm) deny();
+      mbImproveParty(conditionCtxOf(ctx), msg, serverRng);
+      return;
+    }
+    case 'mb.use':
+      mbUse({ ...castCtx(), combat: ctx.adv.combat, noteFailure: () => {} }, msg);
+      return;
     case 'mb.morale': {
       if (!isGm) deny();
       checkMorale(conditionCtxOf(ctx), msg.characterId, ctx.adv.combat, serverRng);
@@ -3310,6 +3319,7 @@ function runAction(
     case 'mb.defend':
     case 'mb.shield':
     case 'mb.omen':
+    case 'mb.strike':
     case 'percent.attack':
     case 'percent.maneuver':
     case 'percent.defend': {
@@ -3346,6 +3356,9 @@ function runAction(
           return;
         case 'mb.omen':
           mbOmen(duelCtx, msg);
+          return;
+        case 'mb.strike':
+          mbStrike(duelCtx, msg);
           return;
         case 'percent.attack':
           declareAttack(duelCtx, msg);

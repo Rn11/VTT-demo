@@ -11,6 +11,7 @@ import {
   allowsTens,
   hasImprovement,
   holdsLuck,
+  isMb,
   isImprovable,
   tickKey,
   luckOf,
@@ -46,7 +47,7 @@ import { SheetBar } from './SheetBar';
 import { SheetForm } from './SheetForm';
 import { TemplateDialog } from './templates/TemplateDialog';
 import { SheetPrepare } from './SheetPrepare';
-import { MbStatus } from './MbSheet';
+import { MbImprove, MbStatus } from './MbSheet';
 import { SheetClassFeatures } from './ClassFeatures';
 import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
@@ -717,6 +718,7 @@ export function CharactersPanel() {
               characters.some((c) => c.ownerPlayerId !== null && hasImprovement(c.templateId)) && (
                 <ImproveButton />
               )}
+            {isGm && characters.some((c) => c.ownerPlayerId !== null && isMb(c)) && <MbImprove />}
             {isGm &&
               characters.some((c) => c.ownerPlayerId !== null && c.templateId === 'deltagreen') && (
                 <DowntimeButton />
