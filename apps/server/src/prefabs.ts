@@ -13,6 +13,8 @@ import {
   prefabToken,
   propBounds,
   remapProps,
+  remapLevers,
+  type LeverKind,
   tokenBounds,
   unionBounds,
   validDrawingShape,
@@ -283,17 +285,19 @@ function placeDrawings({ db, advId }: PrefabCtx, spot: Spot, data: PrefabData): 
     );
 }
 
-function placeRegions(ctx: PrefabCtx, spot: Spot, data: PrefabData): void {
+/** Neue IDs dessen, woran Hebel im Baustein hängen können. */
+type PlacedIds = Partial<Record<LeverKind, ReadonlyMap<string, string>>>;
+
+function placeRegions(ctx: PrefabCtx, spot: Spot, data: PrefabData, placed: PlacedIds): void {
   if (!data.regions.length) return;
   const { scene } = spot;
   if (scene.regions.length + data.regions.length > REGIONS_MAX)
     throw new ActionError('tooManyRegions');
-  const ids = new Map(data.regions.map((r) => [r.id, newId()]));
   const added = data.regions.map((r): Region => ({
     ...r,
-    id: ids.get(r.id)!,
+    id: placed.region?.get(r.id) ?? newId(),
     points: mapPoints(spot, r.points),
-    targetId: (r.targetId && ids.get(r.targetId)) || null,
+    targetId: (r.targetId && placed.region?.get(r.targetId)) || null,
     soundId: liveAsset(ctx, r.soundId, 'audio'),
   }));
   ctx.db
@@ -301,11 +305,12 @@ function placeRegions(ctx: PrefabCtx, spot: Spot, data: PrefabData): void {
     .run(JSON.stringify([...scene.regions, ...added]), scene.id);
 }
 
-function placeProps(ctx: PrefabCtx, spot: Spot, data: PrefabData): void {
+function placeProps(ctx: PrefabCtx, spot: Spot, data: PrefabData, placed: PlacedIds): void {
   if (!data.props.length) return;
   const { scene } = spot;
   if (scene.props.length + data.props.length > PROPS_MAX) throw new ActionError('tooManyProps');
-  const added = remapProps(data.props, (id) => liveAsset(ctx, id, 'image')).map((p): SceneProp => ({
+  const images = remapProps(data.props, (id) => liveAsset(ctx, id, 'image'));
+  const added = remapLevers(images, (kind, id) => placed[kind]?.get(id)).map((p): SceneProp => ({
     ...p,
     id: newId(),
     x: spot.x(p.x),
@@ -318,14 +323,14 @@ function placeProps(ctx: PrefabCtx, spot: Spot, data: PrefabData): void {
     .run(JSON.stringify([...scene.props, ...added]), scene.id);
 }
 
-function placeLights(ctx: PrefabCtx, spot: Spot, data: PrefabData): void {
+function placeLights(ctx: PrefabCtx, spot: Spot, data: PrefabData, placed: PlacedIds): void {
   if (!data.lights.length) return;
   const { scene } = spot;
   if (scene.lights.length + data.lights.length > SCENE_LIGHTS_MAX)
     throw new ActionError('tooManySceneLights');
   const added = data.lights.map((l): SceneLight => ({
     ...l,
-    id: newId(),
+    id: placed.light?.get(l.id) ?? newId(),
     x: spot.x(l.x),
     y: spot.y(l.y),
   }));
@@ -348,9 +353,11 @@ function place(ctx: PrefabCtx, msg: PlaceMessage): void {
   const placed = tx(db, () => {
     const { tokenIds, sheetIds } = placeTokens(ctx, spot, data);
     const drawingIds = placeDrawings(ctx, spot, data);
-    placeRegions(ctx, spot, data);
-    placeProps(ctx, spot, data);
-    placeLights(ctx, spot, data);
+    const fresh = (list: readonly { id: string }[]) => new Map(list.map((x) => [x.id, newId()]));
+    const ids: PlacedIds = { region: fresh(data.regions), light: fresh(data.lights) };
+    placeRegions(ctx, spot, data, ids);
+    placeProps(ctx, spot, data, ids);
+    placeLights(ctx, spot, data, ids);
     return { tokenIds, sheetIds, drawingIds };
   });
   // Nur wer es sieht, erfährt davon (verdeckte Figuren, SL-Zeichnungen, vorbereitete Szenen).

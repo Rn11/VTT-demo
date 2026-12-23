@@ -694,9 +694,11 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Umgesetzt: SG an verschlossener Beute (knacken, aufbrechen) und an Fallen (finden, entschärfen), „Suchen“ findet auch Fallen und
      Fallgruben, Haken „Verborgene Fallgrube“ an der Öffnung, Sturz auch ohne Stockwerk darunter. Offen: Truhe mit eingebauter Falle,
      Sturz in eine schon offene Grube ohne Stockwerk, Wegstoßen in Fallen und Gruben.
-175. **[+] Karte zum Anfassen:** Schalter und Hebel auf der Karte: Klick wechselt Objektbild, Tür, Licht oder Region; SL gibt je Ding
+175. ✓ **[+] Karte zum Anfassen:** Schalter und Hebel auf der Karte: Klick wechselt Objektbild, Tür, Licht oder Region; SL gibt je Ding
      frei, ob Spieler es bedienen. Spieler löschen und entzünden freigegebene Lichter selbst. Nach #174. (Foundry v15 Interactable
      Objects, offen aus #135, #139) `KA`
+     Umgesetzt: Objekte als Hebel („Auf der Karte verbinden“) für Türen, Lichter und Regionen, Freigabe je Objekt und Licht, Regionen
+     abschaltbar, Falltür lässt fallen. Offen: Verzögerung und Klang am Hebel, Druckplatte (Region als Auslöser), Ziele in anderen Szenen.
 176. ✓ **[+] Erkundungsrunden:** Zugfolge ohne Kampf: jeder kommt einmal dran, danach rückt die Spielzeit vor (z. B. 10 Minuten), der
      Server prüft auf Zufallsbegegnung aus der Tabelle der Szene; Übergang in den Kampf und zurück. (Shadowdark Crawl Helper,
      Owlbear Shadow Crawler) `KF` `ZT`
