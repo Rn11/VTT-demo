@@ -12,6 +12,8 @@ import {
 import {
   animationFormat,
   seesThrough,
+  sightEyes,
+  GROUP_EYES,
   gridFromFrame,
   GRID_SIZE_MAX,
   GRID_SIZE_MIN,
@@ -178,8 +180,9 @@ function mapUrl(s: GameState, scene: Scene): string | null {
   const params = new URLSearchParams();
   // Spieler: Nebel und tiefe Dunkelheit brennt der Server ein; der Schlüssel lädt bei Änderung neu.
   if (s.me?.role === 'player') {
+    const tokens = Object.values(s.tokens);
     const dark = isDarkBurned(scene)
-      ? darkKey(scene, darkView(scene, Object.values(s.tokens), s.me.playerId ?? ''))
+      ? darkKey(scene, darkView(scene, tokens, sightEyes(scene, tokens, s.me.playerId ?? '')))
       : '';
     const explored = dark ? exploredKey(sceneExplored(s, scene)) : '';
     const key = [scene.fog.enabled ? fogKey(scene.fog) : '', dark, explored]
@@ -508,8 +511,11 @@ class MapRenderer {
     const reduced = useMotion.getState().reduced;
     let fading = false;
     const shown = new Map<string, number>();
-    // Sichtlinien: Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen.
-    const me = s.me?.role === 'player' ? s.me.playerId : null;
+    // Sichtlinien: Spieler sehen im Dunkeln nur, was ihre eigenen Figuren sehen (ohne: die der Gruppe).
+    const me =
+      s.me?.role === 'player'
+        ? sightEyes(scene, Object.values(s.tokens), s.me.playerId ?? '')
+        : null;
     if (scene.darkness > 0)
       for (const [id, view] of this.tokens) {
         const tok = s.tokens[id];
@@ -560,10 +566,12 @@ class MapRenderer {
             y: view.root.y,
             up: Math.max(0, heightOf(s.tokens[id] ?? {})),
           });
+    // Keine Figur der Gruppe da: Die Karte bleibt dunkel (wie `blind` in darkView).
+    const blind = me === GROUP_EYES && !viewers.length && isDarkBurned(scene);
     const q = qualityParams();
     this.lighting.update(
       scene,
-      lights,
+      blind ? [] : lights,
       s.me?.role === 'gm',
       now,
       !reduced,

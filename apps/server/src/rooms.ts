@@ -23,6 +23,7 @@ import type {
   SoundTile,
 } from '@vtt/shared';
 import {
+  GROUP_EYES,
   playerAudio,
   playerShops,
   playerQuests,
@@ -340,14 +341,14 @@ export class Rooms {
     const sceneOf = this.sceneResolver(adventureId);
     const watching = (
       this.db
-        .prepare('SELECT id FROM players WHERE adventure_id = ? AND spectator = 1')
-        .all(adventureId) as { id: string }[]
-    ).map((r) => String(r.id));
+        .prepare('SELECT id, spectator FROM players WHERE adventure_id = ?')
+        .all(adventureId) as { id: string; spectator: number }[]
+    ).map((r) => ({ id: String(r.id), eyes: r.spectator ? GROUP_EYES : String(r.id) }));
     for (const scene of this.playerScenes(adventureId)) {
       if (scene.darkness <= 0) continue;
       const tokens = this.sceneTokens(adventureId, scene.id);
-      const here = (playerId: string) => sceneOf(playerId) === scene.id;
-      const changed = exploreScene(this.db, scene, tokens, here, watching.filter(here));
+      const here = watching.filter((w) => sceneOf(w.id) === scene.id);
+      const changed = exploreScene(this.db, scene, tokens, here);
       for (const [playerId, e] of changed) this.sendExplored(adventureId, playerId, scene.id, e);
     }
   }
@@ -481,7 +482,8 @@ export class Rooms {
   private afterChange(adventureId: string, kind: EntityKind): void {
     if (REF_KINDS.has(kind) || (kind === 'scene' && this.pinsChanged(adventureId)))
       this.refreshRefs(adventureId);
-    if (kind === 'scene' || kind === 'token' || kind === 'adventure')
+    // Auch neue Spieler: Ohne Figur erkunden sie mit den Augen der Gruppe.
+    if (kind === 'scene' || kind === 'token' || kind === 'adventure' || kind === 'player')
       this.exploreActive(adventureId);
     if (kind === 'scene' || kind === 'token' || kind === 'adventure') {
       this.refreshCombat(adventureId);

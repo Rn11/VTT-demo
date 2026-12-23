@@ -71,7 +71,10 @@ import { toAdventure, toToken } from './repo';
 import { calendarRefs, questRefs, NO_REFS, refFilter, refNames, type RefFilter } from './refs';
 import { playerSight, tokenUnderFogVisible, type PlayerSight } from './sight';
 
-/** Fremde Figuren: besondere Sinne bleiben SL-Wissen. */
+/**
+ * Figuren der SL: besondere Sinne bleiben ihr Wissen. Die der Spielerfiguren kennen alle am Tisch
+ * (ihre Bögen auch): Wer mit den Augen der Gruppe sieht, braucht sie für sein Dunkelbild.
+ */
 const NO_SENSES = { darkvision: 0, blindsight: 0, tremorsense: 0, truesight: 0 } as const;
 
 /**
@@ -234,11 +237,12 @@ export const seesHandout = (
 
 /** Sieht dieser Spieler die Figur (Nebel, Dunkelheit, verborgen)? Eigene bleiben sichtbar. */
 function seesToken(viewer: PlayerViewer, t: Token, ctx: VisibilityContext): boolean {
-  const eyes = eyesOf(viewer);
+  const sight = ctx.sight(viewer.playerId, eyesOf(viewer));
+  const eyes = sight?.eyes ?? eyesOf(viewer);
   const sceneId = ctx.sceneOf(viewer.playerId);
   if (!tokenUnderFogVisible(t, eyes, sceneId, ctx.fogOf(viewer.playerId))) return false;
   if (seesThrough(t.ownerPlayerId, eyes)) return true;
-  return ctx.sight(viewer.playerId, eyes)?.seesToken(t) !== false;
+  return sight?.seesToken(t) !== false;
 }
 
 /** Ungesehene Träger verraten sich nicht über den, den sie tragen. */
@@ -383,7 +387,7 @@ export function visibleEntity<K extends EntityKind>(
         ...publicCarrier(viewer, publicBurn(publicAuras(publicSummon(publicBuffs(t)))), ctx),
         characterId: sheetId,
         ...rideSpeed(viewer, t, ctx),
-        ...(own ? {} : NO_SENSES),
+        ...(t.ownerPlayerId ? {} : NO_SENSES),
       };
       const open =
         (own && !viewer.spectator) || t.hpVisible

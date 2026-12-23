@@ -853,9 +853,10 @@ Mühlrad“ von der Einladung bis zur langen Rast, mit Serverabsturz, Neuladen u
 Sicherung nach Anleitung. Klare Fehler sind behoben (`docs/QA.md` 74–90). Aufgenommen ist nur, was an diesem Abend wirklich gestört hat und
 mehr als eine Korrektur braucht. Reihenfolge = Nutzen am Tisch. Je Punkt ein kurzer Thread und eine PR, am Ende die Bereiche (Kürzel).
 
-200. **[+] Mit den Augen der Gruppe:** Wer keine Figur auf der Szene hat (zu spät gekommen, Figur noch nicht gesetzt), sieht in dunklen Szenen
+200. ✓ **[+] Mit den Augen der Gruppe:** Wer keine Figur auf der Szene hat (zu spät gekommen, Figur noch nicht gesetzt), sieht in dunklen Szenen
      alle beleuchteten Räume samt Geheimraum. Stattdessen gilt die gemeinsame Sicht der Gruppe wie beim Zuschauer; ohne Figuren der Gruppe
      bleibt die Karte dunkel. Server, Client und erkundeter Nebel müssen gleich rechnen. `SI` `KA`
+     Umgesetzt: gilt ab tiefer Dunkelheit, auch für versteckte eigene Figuren. Wer so mitgesehen hat, behält die erkundete Karte.
 201. **[+] Zurück an den Tisch:** Wer mit neuem Gerät oder gelöschten Cookies den Einladungslink öffnet und seinen Namen eingibt, wird zu
      „Cem 2“ ohne Charakter. Stattdessen „Bist du Cem?“ wählen, die SL bestätigt mit einem Klick, dann sind Charakter und Rechte wieder da.
      Ohne Bestätigung verrät der Beitritt nichts über den Platz. `SP`

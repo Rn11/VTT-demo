@@ -6,8 +6,11 @@ import {
   darkView,
   isDarkBurned,
   litCircles,
+  inSightLine,
   seesInDark,
+  sightEyes,
 } from '../src/darkness';
+import { GROUP_EYES } from '../src/rights';
 import type { Door, Wall } from '../src/walls';
 
 const scene = {
@@ -67,6 +70,31 @@ describe('Dunkelheit einbrennen', () => {
     expect(darkView(scene, [elf], 'p1').lights).toEqual([{ x: 200, y: 100, r: 225 }]);
     expect(darkView(scene, [elf], 'p2').lights).toEqual([]);
     expect(darkView(scene, [{ ...elf, sceneId: 'andere' }], 'p1').lights).toEqual([]);
+  });
+});
+
+describe('Augen der Gruppe', () => {
+  const at = (ownerPlayerId: string | null, over = {}) => ({
+    ...tok(100, 1, 's1', ownerPlayerId),
+    hidden: false,
+    ...over,
+  });
+
+  it('gelten im Dunkeln für alle ohne eigene Figur auf der Szene', () => {
+    expect(sightEyes(scene, [at('p1'), at('p2')], 'p1')).toBe('p1');
+    expect(sightEyes(scene, [at('p2')], 'p1')).toBe(GROUP_EYES);
+    expect(sightEyes(scene, [at('p1', { hidden: true })], 'p1')).toBe(GROUP_EYES);
+    expect(sightEyes(scene, [at('p1', { sceneId: 's2' })], 'p1')).toBe(GROUP_EYES);
+    expect(sightEyes(scene, [at('p2')], '')).toBe('');
+    expect(sightEyes({ ...scene, darkness: 0.5 }, [at('p2')], 'p1')).toBe('p1');
+  });
+
+  it('sehen ohne Figuren der Gruppe nichts, auch ohne Wände', () => {
+    const view = darkView(scene, [at(null)], GROUP_EYES);
+    expect(view).toMatchObject({ lights: [], blind: true });
+    const sight = darkSight(view, 2000);
+    expect(seesInDark(sight, 100, 100, 50)).toBe(false);
+    expect(inSightLine(sight, 100, 100, 50)).toBe(false);
   });
 });
 

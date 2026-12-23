@@ -26,6 +26,7 @@ import {
   isDarkBurned,
   obscuredBetween,
   obscurers,
+  sightEyes,
   sightHeight,
   withTop,
   isRevealed,
@@ -38,7 +39,8 @@ import {
 
 /*
  * Was ein Spieler auf der aktiven Szene wahrnimmt – serverseitig, damit nichts aus der Dunkelheit
- * oder unter dem Nebel im WebSocket-Verkehr landet. `playerId` darf `GROUP_EYES` sein (Zuschauer). Gleiche Geometrie wie das eingebrannte Kartenbild.
+ * oder unter dem Nebel im WebSocket-Verkehr landet. `playerId` darf `GROUP_EYES` sein (Zuschauer);
+ * wer im Dunkeln keine Figur hat, sieht ebenso (`sightEyes`). Gleiche Geometrie wie das eingebrannte Kartenbild.
  */
 
 /** Spieler ertasten Wände und Türen bis zu so vielen Feldern um eigene Figuren (auch im Dunkeln). */
@@ -149,20 +151,23 @@ export function playerDarkView(
   playerId: string,
   height?: number,
 ): DarkView {
-  const own = ownTokens(scene, tokens, playerId);
+  const eyes = sightEyes(scene, tokens, playerId);
+  const own = ownTokens(scene, tokens, eyes);
   const senses = senseCheck(scene, own);
   const fogged = fogCheck(scene, own, senses);
   // Auch das Licht einer SL-Figur, die eine Nebelwolke verbirgt, bleibt weg: Es verriete sie.
   const seen = tokens.filter(
     (t) =>
-      tokenUnderFogVisible(t, playerId, scene.id, scene.fog) &&
+      tokenUnderFogVisible(t, eyes, scene.id, scene.fog) &&
       !unperceived(t, senses) &&
       (t.ownerPlayerId !== null || !fogged(t)),
   );
-  return darkView(withRevealedLights(scene), seen, playerId, height);
+  return darkView(withRevealedLights(scene), seen, eyes, height);
 }
 
 export interface PlayerSight {
+  /** Wessen Figuren zählen: die eigenen oder die der ganzen Gruppe (`sightEyes`). */
+  eyes: string;
   /**
    * Sieht der Spieler diese (fremde, nicht versteckte, nicht vernebelte) Figur? Dunkelheit und
    * Unsichtbarkeit (nur SL-Figuren; Gefährten bleiben sichtbar) zählen, besondere Sinne helfen.
@@ -179,9 +184,10 @@ export interface PlayerSight {
 
 /** Sicht eines Spielers auf der Szene (Figuren: alle der Szene, auch für ihn unsichtbare). */
 export function playerSight(scene: Scene, tokens: readonly Token[], playerId: string): PlayerSight {
+  const eyes = sightEyes(scene, tokens, playerId);
   const burned = isDarkBurned(scene);
   const dark: DarkSight | null = burned
-    ? darkSight(playerDarkView(scene, tokens, playerId), sightReach(scene))
+    ? darkSight(playerDarkView(scene, tokens, eyes), sightReach(scene))
     : null;
   // Figuren in der Luft: Licht und Dunkelsicht reichen als Kugel, je Zielhöhe einmal berechnet.
   const flat = tokens.every((t) => heightOf(t) === 0);
@@ -190,12 +196,12 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
     if (flat && height === 0) return ground;
     let d = byHeight.get(height);
     if (!d) {
-      d = darkSight(playerDarkView(scene, tokens, playerId, height), sightReach(scene));
+      d = darkSight(playerDarkView(scene, tokens, eyes, height), sightReach(scene));
       byHeight.set(height, d);
     }
     return d;
   };
-  const own = ownTokens(scene, tokens, playerId);
+  const own = ownTokens(scene, tokens, eyes);
   const grid = scene.gridSize;
   const pad = grid / 2;
   const senses = senseCheck(scene, own);
@@ -251,6 +257,7 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   const everything = !dark && !scene.fog.enabled;
 
   return {
+    eyes,
     // Lichtquellen sieht man von weitem, aber nur in Sichtlinie (nicht durch Wände).
     seesToken: (t) => {
       if (unperceived(t, senses)) return false;

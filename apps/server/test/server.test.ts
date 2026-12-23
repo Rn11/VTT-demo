@@ -905,6 +905,9 @@ describe('Dunkelheit im Kartenbild', () => {
     const isUp = (m: ServerMessage) => m.type === 'upsert';
     for (const t of g.state.tokens)
       await g.act({ type: 'token.update', id: t.id, light: t.id === torch.id ? 1 : 0 }, isUp);
+    // Ohne Figur der Gruppe bliebe alles schwarz (`sightEyes`).
+    const ownerPlayerId = g.state.players.find((p) => p.name === 'Alex')!.id;
+    await g.act({ type: 'token.update', id: torch.id, ownerPlayerId }, isUp);
     await g.act({ type: 'scene.update', id: scene.id, darkness: 1 }, isUp);
 
     const res = await alex.get(`/api/assets/${mapId}`);
@@ -928,6 +931,9 @@ describe('Dunkelheit im Kartenbild', () => {
       { type: 'walls.update', sceneId: scene.id, add: [wx, torch.y - 400, wx, torch.y + 400] },
       isUp,
     );
+    // Schon Erkundetes bliebe sichtbar: vergessen, dann zählt nur die Sicht von jetzt.
+    g.send({ type: 'explored.reset', sceneId: scene.id });
+    await g.settle(g.messages.length);
     const walled = await alex.get(`/api/assets/${mapId}?d=w1`);
     expect(await pixelAt(walled, behind, torch.y)).toEqual([0, 0, 0]);
     await g.act({ type: 'walls.update', sceneId: scene.id, clear: true }, isUp);

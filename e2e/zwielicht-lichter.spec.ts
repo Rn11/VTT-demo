@@ -60,7 +60,10 @@ test('Feste Lichter: Baukasten-Fackel, setzen, ziehen, ausschalten, Handy', asyn
     },
   });
   const { sceneId } = (await built.json()) as { sceneId: string };
-  const { ws, act } = await gmSocket(ctx, baseURL!, adv.id);
+  const miaCtx = await browser.newContext(calm);
+  await miaCtx.request.post(`/api/join/${adv.inviteToken}`, { data: { name: 'Mia' } });
+  await miaCtx.close();
+  const { ws, act, snapshot } = await gmSocket(ctx, baseURL!, adv.id);
   const upsert = (m: { type: string }) => m.type === 'upsert';
   await act({ type: 'scene.activate', id: sceneId }, upsert);
   await act({ type: 'scene.update', id: sceneId, darkness: 1 }, upsert);
@@ -79,6 +82,25 @@ test('Feste Lichter: Baukasten-Fackel, setzen, ziehen, ausschalten, Handy', asyn
   // Fackel aus dem Baukasten leuchtet, der Rest der Halle ist schwarz.
   const torch = { x: 3.5 * CELL, y: 3.5 * CELL };
   const spot = { x: 14.5 * CELL, y: 7.5 * CELL };
+  // Ohne Figur der Gruppe sieht niemand etwas.
+  await expect.poll(() => brightness(player, torch.x + CELL, torch.y + CELL)).toBeLessThan(25);
+  // Mit einer Figur der Gruppe (Mia) sieht auch Alex ohne eigene Figur ihren Teil.
+  const mia = snapshot.players.find((p) => p.name === 'Mia')!.id;
+  await act(
+    {
+      type: 'token.create',
+      sceneId,
+      name: 'Bo',
+      assetId: null,
+      color: '#aa3333',
+      x: 1.5 * CELL,
+      y: 12.5 * CELL,
+      size: 1,
+      hidden: false,
+      ownerPlayerId: mia,
+    },
+    upsert,
+  );
   await expect.poll(() => brightness(player, torch.x + CELL, torch.y + CELL)).toBeGreaterThan(40);
   expect(await brightness(player, spot.x + CELL, spot.y + CELL)).toBeLessThan(25);
 
@@ -117,6 +139,8 @@ test('Feste Lichter: Baukasten-Fackel, setzen, ziehen, ausschalten, Handy', asyn
   // Ausschalten: beim Spieler dunkel und aus den Daten verschwunden.
   await tools.getByLabel('Brennt').click();
   await expect.poll(async () => (await state(player)).scenes[sceneId]!.lights.length).toBe(1);
+  // Erkundetes bliebe gedimmt sichtbar.
+  ws.send(JSON.stringify({ type: 'explored.reset', sceneId }));
   await expect.poll(() => brightness(player, spot.x + 3 * CELL, spot.y + CELL)).toBeLessThan(25);
 
   // Handy: Feld passt in die Breite, lässt die obere Kartenhälfte frei, alles ist erreichbar.
