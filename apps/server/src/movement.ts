@@ -23,11 +23,12 @@ import {
   type Token,
 } from '@vtt/shared';
 import type { Db } from './db';
-import { getOne, toCharacter, toToken } from './repo';
+import { getOne, toCharacter } from './repo';
 import type { Rooms } from './rooms';
 import { sceneTokens } from './visibility';
 import { areaRegions } from './areas';
 import { ridersOn } from './carry';
+import { heldBy } from './maneuver';
 import type { NewMessage } from './actions';
 
 /**
@@ -106,11 +107,10 @@ export function moveLimit(ctx: MoveCtx, t: Token, c: Combatant, ride = false): n
   const base = baseSpeed(ctx, t, c, ride);
   if (base === null) return null;
   // Wer jemanden gepackt hält, bewegt sich halb so schnell (außer bei viel kleineren Zielen).
-  const held = (ride ? [] : (c.grapples ?? []))
-    .map((id) => getOne(ctx.db, 'tokens', toToken, id, ctx.advId))
-    .filter((x): x is Token => !!x && x.conditions.includes('grappled'))
-    .map((x) => x.size);
-  const carried = ridersOn(ctx, t).filter((r) => r.carrier === t.id);
+  // Auch das Reittier zieht mit, wen seine Reiter gepackt halten.
+  const aboard = ridersOn(ctx, t);
+  const held = heldBy(ctx, ctx.combat, [t, ...aboard]).map((x) => x.size);
+  const carried = aboard.filter((r) => r.carrier === t.id);
   const load = loadFactor(
     t.size,
     carried.map((r) => r.size),

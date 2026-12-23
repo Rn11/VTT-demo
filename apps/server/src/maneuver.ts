@@ -23,7 +23,7 @@ import {
   type Scene,
   type Token,
 } from '@vtt/shared';
-import { carryAlong } from './carry';
+import { carryAlong, liftAlong, setCarrier, type CarryCtx } from './carry';
 import { getOne, toCharacter, toScene, toToken } from './repo';
 import { ActionError, type NewMessage } from './actions';
 import type { FigureRef } from './audience';
@@ -335,6 +335,67 @@ function escape(
   return releaseGrapple(spent, held.id);
 }
 
+/** Teilnehmer dieser Figur, wenn er jemanden gepackt hält. */
+const holderFor = (combat: Combat, t: Token): Combatant | undefined =>
+  combat.combatants.find(
+    (c) =>
+      c.grapples?.length &&
+      (c.tokenId === t.id || (t.characterId !== null && c.characterId === t.characterId)),
+  );
+
+type DragCtx = Pick<CombatCtx, 'db' | 'rooms' | 'adv'>;
+
+/** Figur und alle auf ihr sind gezogen: Wen einer von ihnen gepackt hält, der zieht mit. */
+export function dragAlong(
+  ctx: DragCtx,
+  combat: Combat,
+  before: readonly Token[],
+  scene: Scene,
+): Combat {
+  // Gepackte, die selbst mit aufsitzen (oder tragen), sind schon mitgekommen.
+  const aboard = new Set(before.map((t) => t.id));
+  return before.reduce((next, t) => {
+    const now = getOne(ctx.db, 'tokens', toToken, t.id, ctx.adv.id);
+    return now ? dragGrappled(ctx, next, t, now, scene, aboard) : next;
+  }, combat);
+}
+
+/** Figuren, die einer von `holders` gepackt hält (gleiche Szene, nicht selbst dabei). */
+export function heldBy(
+  ctx: { db: CombatCtx['db']; advId: string },
+  combat: Combat,
+  holders: readonly Token[],
+): Token[] {
+  const ids = holders.flatMap((h) => holderFor(combat, h)?.grapples ?? []);
+  return [...new Set(ids)]
+    .filter((id) => !holders.some((h) => h.id === id))
+    .map((id) => getOne(ctx.db, 'tokens', toToken, id, ctx.advId))
+    .filter(
+      (t): t is Token =>
+        !!t && t.sceneId === holders[0]?.sceneId && t.conditions.includes('grappled'),
+    );
+}
+
+/** Packende steigen oder sinken um `by` Felder: Gepackte ebenso, aber nicht unter den Boden. */
+export function liftGrappled(
+  ctx: CarryCtx,
+  combat: Combat,
+  holders: readonly Token[],
+  by: number,
+): { before: Token; after: Token }[] {
+  return heldBy(ctx, combat, holders).map((t) => {
+    const elevation = Math.max(Math.min(0, heightOf(t)), heightOf(t) + by);
+    // Vom Reittier gehoben: sitzt danach nicht mehr darauf.
+    if (t.carrier) setCarrier(ctx, t.id, null);
+    ctx.db.prepare('UPDATE tokens SET elevation = ? WHERE id = ?').run(elevation, t.id);
+    const { carrier: _off, ...free } = t;
+    const after = { ...free, elevation };
+    ctx.rooms.broadcastEntity(ctx.advId, 'token', after);
+    liftAlong(ctx, after, elevation - heightOf(t));
+    return { before: t, after };
+  });
+}
+
 /**
  * Packender bewegt sich: Gepackte ziehen um dieselbe Strecke mit (Wand: Griff löst sich).
  * Liefert den Kampfstand ohne gelöste Griffe.
@@ -345,13 +406,9 @@ export function dragGrappled(
   mover: Token,
   to: { x: number; y: number },
   scene: Scene,
+  aboard: ReadonlySet<string> = new Set(),
 ): Combat {
-  const holder = combat.combatants.find(
-    (c) =>
-      c.grapples?.length &&
-      (c.tokenId === mover.id ||
-        (mover.characterId !== null && c.characterId === mover.characterId)),
-  );
+  const holder = holderFor(combat, mover);
   if (!holder?.grapples) return combat;
   const dx = to.x - mover.x;
   const dy = to.y - mover.y;
@@ -374,7 +431,7 @@ export function dragGrappled(
       continue;
     }
     // Sitzt der Gepackte auf dem Packenden (Schulter), zieht er schon als Getragener mit.
-    if (t.carrier === mover.id) continue;
+    if (t.carrier === mover.id || aboard.has(t.id)) continue;
     const dest = { x: t.x + dx, y: t.y + dy };
     if (crossesWall(t.x, t.y, dest.x, dest.y, walls, heightOf(t))) {
       if (!adjacent({ ...mover, ...to }, t, scene.gridSize)) {

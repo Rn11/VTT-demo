@@ -217,6 +217,11 @@ export interface Token {
   carrier?: string;
   /** Reittier oder Fahrzeug: Spieler dürfen aufsteigen und es dann lenken. */
   rideable?: boolean;
+  /**
+   * Nur an Spieler, deren Figur darauf sitzt: Bewegungsrate dieses Zugs in Metern samt Zuständen und
+   * Zaubern, ohne Spurt und Last (der Bogen des Reittiers bleibt SL-Sache).
+   */
+  rideSpeed?: number;
   /** Verknüpfter Charakterbogen: Lebenspunkte laufen in beide Richtungen mit. Spieler sehen null. */
   characterId: string | null;
   /** Lichtradius in Rasterfeldern (helles Licht; dämmriges reicht doppelt so weit). 0 = kein Licht. */

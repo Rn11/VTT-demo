@@ -1,6 +1,8 @@
 import {
   armorSpeedPenalty,
+  dragFactor,
   loadFactor,
+  ridersOf,
   buffSpeedFactor,
   speedFromValues,
   turnSpeed,
@@ -30,6 +32,25 @@ function combatantToken(s: GameState, c: Combatant): Token | undefined {
     : undefined;
 }
 
+/** Faktor durch Getragene und Gepackte, auch solche der Reiter (gleiche Regeln wie der Server). */
+function loadOf(s: GameState, tok: Token | undefined, c: Combatant): number {
+  if (!tok) return 1;
+  const aboard = ridersOf(Object.values(s.tokens), tok);
+  const crew = [tok, ...aboard];
+  const holders = s.combat.combatants.filter(
+    (x) => x.id === c.id || crew.some((t) => t.id === x.tokenId),
+  );
+  const held = holders
+    .flatMap((x) => x.grapples ?? [])
+    .flatMap((id) => (crew.some((t) => t.id === id) ? [] : (s.tokens[id] ?? [])))
+    .filter((t) => t.sceneId === tok.sceneId);
+  const sizes = (list: readonly Token[]) => list.map((t) => t.size);
+  return Math.min(
+    dragFactor(tok.size, sizes(held)),
+    loadFactor(tok.size, sizes(aboard.filter((r) => r.carrier === tok.id))),
+  );
+}
+
 /** Bewegungsrate einer Figur in diesem Zug (gleiche Regeln wie der Server). */
 function limitOf(
   s: GameState,
@@ -38,17 +59,13 @@ function limitOf(
   c: Combatant,
 ): number | null {
   if (c.surprised) return 0;
+  const load = loadOf(s, tok, c);
+  // Reittier der SL: Der Server nennt dem Reiter die Rate, der Bogen bleibt verborgen.
+  if (tok?.rideSpeed !== undefined) return tok.rideSpeed * (c.dash ? 2 : 1) * load;
   const sheet = charId ? s.characters[charId] : undefined;
   const conditions = tok?.conditions ?? [];
   const raw = speedFromValues(sheet?.values, conditions, armorSpeedPenalty(sheet));
   if (raw === null) return null;
-  const carried = Object.values(s.tokens).filter(
-    (r) => !!tok && r.carrier === tok.id && r.sceneId === tok.sceneId,
-  );
-  const load = loadFactor(
-    tok?.size ?? 1,
-    carried.map((r) => r.size),
-  );
   return turnSpeed(raw * buffSpeedFactor(tok?.buffs), conditions, c.dash ?? false) * load;
 }
 

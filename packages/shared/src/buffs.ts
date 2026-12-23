@@ -4,7 +4,7 @@ import type { SaveAbility } from './save';
  * Zauber mit Dauerwirkung (D&D 5e): Segnen, Verderben, Hast, Schild des Glaubens, Verlangsamen,
  * Mal des Jägers, Verhexen. Der Server hängt sie als `TokenBuff` an die Ziel-Figuren, rechnet sie
  * in Angriff, RK, Rettungswürfe, Bewegung und Aktionen ein und zählt die Runden zu Beginn des
- * Wirker-Zugs herunter. Alle sind Konzentrationszauber: endet die Konzentration, enden sie.
+ * Wirker-Zugs herunter. Konzentrationszauber enden mit der Konzentration; `free` (Federfall) nicht.
  */
 
 export const BUFF_KEYS = [
@@ -15,6 +15,7 @@ export const BUFF_KEYS = [
   'slow',
   'huntersMark',
   'hex',
+  'featherFall',
 ] as const;
 export type BuffKey = (typeof BUFF_KEYS)[number];
 
@@ -44,6 +45,10 @@ export interface BuffDef {
   mark?: string;
   /** Wirkzeit Bonusaktion (sonst Aktion). */
   bonus?: boolean;
+  /** Wirkzeit Reaktion (sonst Aktion). */
+  reaction?: boolean;
+  /** Ohne Konzentration: Ablauf und Ende betreffen nur diese Wirkung. */
+  free?: boolean;
   /** Symbol am Token. */
   icon: string;
   /** Erkennung am Zaubernamen (deutsch/englisch). */
@@ -113,6 +118,16 @@ export const BUFFS: Readonly<Record<BuffKey, BuffDef>> = {
     bonus: true,
     icon: '🔮',
     name: /^(verhexen|hexenfluch|hex)$/,
+  },
+  featherFall: {
+    rounds: 10,
+    level: 1,
+    targets: 5,
+    targetsPerLevel: 0,
+    reaction: true,
+    free: true,
+    icon: '🪶',
+    name: /^(federfall|feather fall)$/,
   },
 };
 
@@ -204,7 +219,7 @@ export function withBuff(list: readonly TokenBuff[] | undefined, b: TokenBuff): 
   return [...(list ?? []).filter((x) => !(x.key === b.key && x.caster === b.caster)), b];
 }
 
-/** Wirkungen eines Wirkers um eine Runde verkürzen; `expired` = mindestens eine lief ab. */
+/** Wirkungen eines Wirkers um eine Runde verkürzen; `expired` = eine mit Konzentration lief ab. */
 export function tickBuffList(
   list: readonly TokenBuff[],
   caster: string,
@@ -214,7 +229,7 @@ export function tickBuffList(
     if (b.caster !== caster) return [b];
     const rounds = b.rounds - 1;
     if (rounds > 0) return [{ ...b, rounds }];
-    expired = true;
+    expired ||= !BUFFS[b.key].free;
     return [];
   });
   return { buffs, expired };

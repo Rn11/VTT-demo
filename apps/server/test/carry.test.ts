@@ -201,12 +201,12 @@ describe('Aufsteigen und mitziehen', () => {
     expect(steer.error).toBe('forbidden');
   });
 
-  it('Absteigen in der Luft endet am Boden', async () => {
+  it('Absteigen auf dem Balkon bleibt auf dem Balkon', async () => {
     const { g, ada, horse, run, mount, state } = await setup();
     await mount(g, [ada.id], horse.id);
     await run(g, { type: 'token.elevate', id: horse.id, elevation: 4 });
     await mount(g, [ada.id], null);
-    expect((await state()).Ada!.elevation).toBeUndefined();
+    expect((await state()).Ada).toMatchObject({ elevation: 4, conditions: [] });
   });
 
   it('abgelehnter Zug schickt auch den Reiter zurück', async () => {

@@ -132,7 +132,14 @@ Der Server bestimmt für jede Figur die **Lichtstufe** an ihrem Feld: **hell**, 
 
 ### Fliegen
 
-Der Zustand **fliegend** (⇡) markiert Figuren in der Luft. Im Kampf zählt dann die Flugbewegung (D&D-Bogen: „Fliegen (m)“; Monster aus dem Kompendium bringen sie mit), sonst die normale Bewegungsrate. Erschütterungssinn spürt fliegende Figuren nicht. Bekommt eine fliegende Figur zusätzlich **liegend**, zeigt ihr Menü einen Hinweis: Sie stürzt ab (1W6 Wucht je 3 m Fallhöhe), außer sie kann schweben. Den Sturz würfelt die SL selbst.
+Der Zustand **fliegend** (⇡) markiert Figuren in der Luft. Im Kampf zählt dann die Flugbewegung (D&D-Bogen: „Fliegen (m)“; Monster aus dem Kompendium bringen sie mit), sonst die normale Bewegungsrate. Erschütterungssinn spürt fliegende Figuren nicht. Steht eine fliegende Figur auf einer **Höhe** und kann sich nicht mehr halten (Zustand entfernt, liegend, festgesetzt, gelähmt, betäubt, bewusstlos, 0 TP), stürzt sie sofort ab, siehe [Absturz](#absturz). Ohne eingestellte Höhe erinnert bei **liegend** nur ein Hinweis im Menü an den Sturz.
+
+### Absturz
+
+- Der Server zieht 1W6 Wucht je volle 3 m ab (höchstens 20W6, im Protokoll zurücknehmbar), setzt „liegend“ und beendet das Fliegen. Unter 3 m landet die Figur einfach.
+- Das gilt auch beim Absteigen in der Luft, wenn das Reittier abstürzt oder verschwindet und wenn ein Fliegender seinen Griff löst.
+- Wer schweben kann (Monsterbogen: „schwebt“), fällt erst bei 0 TP oder tot. Figuren, die ohne „fliegend“ nur auf eine Höhe gestellt sind (Balkon), fallen nicht, auch nicht beim Absteigen vom Pferd. Reittiere mit Flugbewegung im Bogen gelten auf einer Höhe immer als fliegend.
+- **Federfall** (🪶, Reaktion, bis zu 5 Ziele, ohne Konzentration) fängt den nächsten Sturz auf. Bis zwei Minuten nach einem Sturz gewirkt, gibt er dessen Schaden zurück, und die Figur steht wieder. Ein eingestimmter Ring des Federfalls wirkt immer.
 
 ### Vorteil und Nachteil aus Zuständen (D&D 5e)
 

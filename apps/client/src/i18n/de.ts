@@ -544,6 +544,7 @@ export const de = {
   logTrap: 'Falle ausgelöst: {name} ({token})',
   logPit: 'Der Boden gibt nach: {name} ({token})',
   logFall: '{token} stürzt in die Tiefe ({height})',
+  logFeatherFall: '{token} schwebt sanft zu Boden ({height}, Federfall)',
   opportunityAttack: 'Gelegenheitsangriff',
   opportunityNoWeapon: 'Kein Nahkampfangriff im Bogen.',
   opportunityReactionUsed: 'Reaktion schon verbraucht.',
@@ -642,6 +643,8 @@ export const de = {
   buffEffect_slow: 'RK −2, Bewegung ½, GE-Rettung −2, keine Reaktion',
   buffEffect_huntersMark: '+1W6 Schaden bei deinen Treffern',
   buffEffect_hex: '+1W6 Schaden bei deinen Treffern',
+  buffEffect_featherFall:
+    'Kein Schaden beim nächsten Sturz; kurz nach einem Sturz gewirkt, kommt der Schaden zurück',
   logSummonGone: '{name} verschwindet.',
   summonEffect_findFamiliar: 'Vertrauter mit eigener Initiative',
   summonEffect_conjureAnimals: 'Tiere mit eigener Initiative, Konzentration',
