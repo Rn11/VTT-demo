@@ -276,6 +276,17 @@ Möbel, Wagen oder eine eingestürzte Decke liegen als Bild unter den Figuren.
 - **Für Spieler sichtbar** aus: nur du siehst es (blass). Im Nebel oder Dunkeln sehen Spieler ein Objekt erst, wenn sie einen Teil davon sehen. Name und zweites Bild erfahren sie nie.
 - **Gesperrt** schützt vor versehentlichem Ziehen. Entf löscht, Esc hebt die Auswahl auf, Rückgängig gilt auch hier.
 - Objekte sind nur Bild: Sie halten weder Licht noch Figuren auf. Höchstens 200 je Szene.
+- **Spieler dürfen es bedienen:** Spieler wechseln das Bild selbst mit einem Klick, wenn ihre Figur daneben steht (1,5 Felder, keine Wand dazwischen). Ein goldener Punkt zeigt, was sich anklicken lässt.
+
+**Hebel und Schalter:** Ein Objekt kann Türen, feste Lichter und Regionen derselben Szene umschalten.
+
+1. Objekt wählen, **Auf der Karte verbinden** drücken, dann Tür, Licht oder Region antippen. Linien zeigen, was dranhängt; nochmal antippen löst. Höchstens 12 Ziele.
+2. **Fertig verbunden**, bei Bedarf **Spieler dürfen es bedienen** einschalten. Du selbst ziehst den Hebel jederzeit mit einem Klick bei freier Hand.
+
+- Jedes Ziel wechselt seinen Zustand: Tür auf / zu, Licht an / aus, Falle scharf / entschärft, Fallgrube offen / verborgen, andere Regionen wirken / ruhen (Schalter **Wirkt gerade** an der Region).
+- Verschlossene Türen und Geheimtüren gehen mit auf. War die Tür verschlossen, verriegelt der Hebel sie beim Schließen wieder. Aufgebrochene bleiben offen.
+- Wer beim Öffnen auf einer Falltür steht, stürzt ohne Rettungswurf ins Stockwerk darunter, bei einer Fallgrube ohne Stockwerk auf den Grund.
+- Spieler erfahren nicht, woran ein Hebel hängt. Rückgängig nimmt deinen Zug am Hebel in einem Schritt zurück (einen Sturzschaden nicht).
 
 ### Feste Lichter
 
@@ -286,7 +297,8 @@ Kerze, Wandfackel, Laterne, Kamin, Mondstrahl oder magisches Licht leuchten ohne
 3. Ein Licht anklicken wählt es: ziehen, ändern, mit **Brennt** löschen oder anzünden, Entf entfernt es.
 
 - Es gelten dieselben Regeln wie für Licht von Figuren: hell bis zum Radius, dämmrig doppelt so weit; Wände, geschlossene Türen und magische Dunkelheit halten es auf. Angriffe, Verstecken und Wahrnehmung rechnen damit.
-- Spieler sehen nur den Schein, nie die Marke. Lichter unter Nebel oder hinter Wänden kennen sie nicht.
+- **Spieler dürfen es löschen und anzünden:** Klick auf die Flamme, wenn die eigene Figur daneben steht. Freigegebene Lichter zeigen allen eine kleine Flamme; gelöschte finden Spieler im Dunkeln nur in Griffweite.
+- Sonst sehen Spieler nur den Schein, nie die Marke. Lichter unter Nebel oder hinter Wänden kennen sie nicht.
 - Höchstens 200 je Szene. Fackeln aus dem Karten-Baukasten und Lichter aus Dungeondraft-Karten kommen von selbst dazu.
 
 ### Bausteine

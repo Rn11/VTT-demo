@@ -1,4 +1,4 @@
-import { inRegion, seesThrough, type Region, type Token } from '@vtt/shared';
+import { inRegion, isActive, seesThrough, type Region, type Token } from '@vtt/shared';
 import { assetUrl } from './api';
 import { useSound } from './audio';
 import { useGame, type GameState } from './store';
@@ -34,7 +34,8 @@ export function audibleRegions(s: GameState): Region[] {
   if (!scene) return [];
   const who = listeners(s, scene.id);
   return (scene.regions ?? []).filter(
-    (r) => r.effect === 'sound' && r.soundId && who.some((t) => inRegion(r, t.x, t.y)),
+    (r) =>
+      r.effect === 'sound' && isActive(r) && r.soundId && who.some((t) => inRegion(r, t.x, t.y)),
   );
 }
 

@@ -31,6 +31,8 @@ export interface SceneLight extends LightLook {
   x: number;
   y: number;
   on: boolean;
+  /** Spieler dürfen es mit einer Figur daneben löschen und anzünden. */
+  usable?: boolean;
   /** Platz im Karten-Baukasten: Daran erkennt ein Neubau das Licht wieder, auch verschoben (nur SL). */
   built?: { x: number; y: number };
 }
@@ -58,19 +60,29 @@ const look = {
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   flicker: z.boolean(),
 };
-const stored = { ...look, id, on: z.boolean(), built: z.object({ x: coord, y: coord }).optional() };
+const stored = {
+  ...look,
+  id,
+  on: z.boolean(),
+  usable: z.boolean().optional(),
+  built: z.object({ x: coord, y: coord }).optional(),
+};
 
 export const lightSchema = z.object({ ...stored, x: coord, y: coord });
 export const prefabLightSchema = z.object({ ...stored, x: cells, y: cells });
 
-const patchSchema = z.object({ ...look, x: coord, y: coord, on: z.boolean() }).partial();
+const patchSchema = z
+  .object({ ...look, x: coord, y: coord, on: z.boolean(), usable: z.boolean() })
+  .partial();
 export type LightPatch = z.infer<typeof patchSchema>;
 
-/** Alle nur für die Spielleitung. */
+/** Alle nur für die Spielleitung, außer `light.use`. */
 export const lightMessages = [
   z.object({ type: z.literal('light.add'), sceneId: id, x: coord, y: coord, look: z.object(look) }),
   z.object({ type: z.literal('light.update'), sceneId: id, id, patch: patchSchema }),
   z.object({ type: z.literal('light.remove'), sceneId: id, id }),
+  /** Löschen oder anzünden: SL immer, Spieler an freigegebenen Lichtern neben ihrer Figur. */
+  z.object({ type: z.literal('light.use'), sceneId: id, id, on: z.boolean() }),
 ] as const;
 
 type LightBody = Pick<Token, 'sceneId' | 'x' | 'y' | 'size' | 'light' | 'elevation'>;
@@ -90,14 +102,17 @@ export const lightBodies = (
       elevation: 0,
     }));
 
-/** Lichter für Spieler: ausgeschaltete fehlen, die Herkunft bleibt SL-Wissen. */
+/** Licht, das Spieler sehen oder ertasten dürfen: brennt oder ist zum Anzünden freigegeben. */
+const isKnownLight = (l: SceneLight): boolean => l.on || l.usable === true;
+
+/** Lichter für Spieler: ausgeschaltete fehlen (außer freigegebene), die Herkunft bleibt SL-Wissen. */
 export function playerLights(
   lights: readonly SceneLight[],
   sees: (l: SceneLight) => boolean,
 ): SceneLight[] {
   return lights
-    .filter((l) => l.on && sees(l))
-    .map(({ id, x, y, kind, radius, color, flicker }) => ({
+    .filter((l) => isKnownLight(l) && sees(l))
+    .map(({ id, x, y, kind, radius, color, flicker, on, usable }) => ({
       id,
       x,
       y,
@@ -105,7 +120,8 @@ export function playerLights(
       radius,
       color,
       flicker,
-      on: true,
+      on,
+      ...(usable ? { usable } : {}),
     }));
 }
 

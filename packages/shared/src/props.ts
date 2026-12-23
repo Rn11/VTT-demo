@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { snapToGrid, type Grid } from './grid';
+import { leverSchema, type LeverTarget } from './levers';
 import type { Bounds } from './prefabs';
 
 /**
@@ -27,6 +28,10 @@ export interface SceneProp {
   visible: boolean;
   /** Gegen versehentliches Verschieben (nur Bedienung der SL). */
   locked: boolean;
+  /** Spieler dürfen es mit einer Figur daneben bedienen. */
+  usable?: boolean;
+  /** Schalter: Das hier legt ein Klick um (nur SL, siehe levers.ts). */
+  lever?: LeverTarget[];
 }
 
 /** Höchstzahl je Szene. */
@@ -54,6 +59,8 @@ const look = {
   swapped: z.boolean(),
   visible: z.boolean(),
   locked: z.boolean(),
+  usable: z.boolean().optional(),
+  lever: leverSchema.optional(),
 };
 
 export const propSchema = z.object({ id, x: coord, y: coord, w: edge, h: edge, ...look });
@@ -71,7 +78,7 @@ export const prefabPropSchema = z.object({
 const patchSchema = propSchema.omit({ id: true }).partial();
 export type PropPatch = z.infer<typeof patchSchema>;
 
-/** Alle nur für die Spielleitung. */
+/** Alle nur für die Spielleitung, außer `prop.use`. */
 export const propMessages = [
   /** Neues Objekt; Größe nach dem Seitenverhältnis des Bilds. */
   z.object({ type: z.literal('prop.add'), sceneId: id, assetId: id, x: coord, y: coord }),
@@ -80,6 +87,8 @@ export const propMessages = [
   /** Im Stapel ganz nach vorn oder hinten. */
   z.object({ type: z.literal('prop.order'), sceneId: id, id, to: z.enum(['front', 'back']) }),
   z.object({ type: z.literal('prop.remove'), sceneId: id, id }),
+  /** Bedienen: SL immer, Spieler an freigegebenen Objekten neben ihrer Figur. */
+  z.object({ type: z.literal('prop.use'), sceneId: id, id }),
 ] as const;
 
 type Point = { x: number; y: number };
@@ -135,6 +144,24 @@ export function inProp(p: Point, o: PropBox, pad = 0): boolean {
 export function propAt<T extends PropBox>(props: readonly T[], p: Point): T | null {
   return props.findLast((o) => inProp(p, o)) ?? null;
 }
+
+/** Nächste Stelle des Objekts (steht der Punkt darin, er selbst). */
+export function nearestOnProp(p: Point, o: PropBox): Point {
+  const q = toPropSpace(p, o);
+  const within = (v: number, half: number) => Math.min(half, Math.max(-half, v));
+  return fromPropSpace({ x: within(q.x, o.w / 2), y: within(q.y, o.h / 2) }, o);
+}
+
+/** Tut sich etwas, wenn man es bedient (zweites Bild oder Schalter)? */
+export const hasUse = (p: Pick<SceneProp, 'altId' | 'lever'>): boolean =>
+  p.altId !== null || !!p.lever?.length;
+
+/** Oberstes bedienbares Objekt unter einem Punkt; `isGm` = auch ohne Freigabe für Spieler. */
+export const usablePropAt = (
+  props: readonly SceneProp[],
+  p: Point,
+  isGm: boolean,
+): SceneProp | null => propAt(isGm ? props.filter(hasUse) : props.filter((o) => o.usable), p);
 
 /** Umschließendes Rechteck des gedrehten Objekts. */
 export function propBounds(o: PropBox): Bounds {
@@ -212,21 +239,25 @@ export function propSeen(
 export const propImage = (p: Pick<SceneProp, 'assetId' | 'altId' | 'swapped'>): string =>
   (p.swapped && p.altId) || p.assetId;
 
-/** Objekte für Spieler: verborgene fehlen, Name und zweites Bild bleiben SL-Wissen. */
+/** Objekte für Spieler: verborgene fehlen; Name, zweites Bild und woran ein Schalter hängt, bleiben SL-Wissen. */
 export function playerProps(
   props: readonly SceneProp[],
   sees: (p: SceneProp) => boolean = () => true,
 ): SceneProp[] {
   return props
     .filter((p) => p.visible && sees(p))
-    .map((p) => ({
-      ...p,
-      name: '',
-      assetId: propImage(p),
-      altId: null,
-      swapped: false,
-      locked: true,
-    }));
+    .map((p) => {
+      const { usable, lever: _lever, ...shown } = p;
+      return {
+        ...shown,
+        name: '',
+        assetId: propImage(p),
+        altId: null,
+        swapped: false,
+        locked: true,
+        ...(usable && hasUse(p) ? { usable } : {}),
+      };
+    });
 }
 
 /**
