@@ -34,7 +34,7 @@ export class PlateLink {
     const { tap } = this;
     this.tap = null;
     // Esc bei gedrückter Taste beendet das Werkzeug: Dann verbindet das Loslassen nichts mehr.
-    if (useGame.getState().mapTool !== 'region-link') return;
+    if (useGame.getState().mapTool !== 'plate-link') return;
     const plate = scene && this.plate(scene);
     if (tap && plate) togglePlateTarget(scene, plate, tap.target);
   }

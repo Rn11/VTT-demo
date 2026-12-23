@@ -208,12 +208,12 @@ function LedgeFields({ scene, region, save }: FieldsProps) {
 
 /** Druckplatte: was sie umschaltet und ob sie danach ruht. */
 function PlateFields({ scene, region, save }: FieldsProps) {
-  const linking = useGame((s) => s.mapTool === 'region-link');
+  const linking = useGame((s) => s.mapTool === 'plate-link');
   const { setMapTool } = useGame.getState();
   // Andere Region gewählt oder Feld zu: Antippen soll nichts mehr verbinden.
   useEffect(
     () => () => {
-      if (useGame.getState().mapTool === 'region-link') setMapTool('pan');
+      if (useGame.getState().mapTool === 'plate-link') setMapTool('pan');
     },
     [setMapTool],
   );
@@ -242,7 +242,7 @@ function PlateFields({ scene, region, save }: FieldsProps) {
           type="button"
           className="secondary"
           aria-pressed={linking}
-          onClick={() => setMapTool(linking ? 'pan' : 'region-link')}
+          onClick={() => setMapTool(linking ? 'pan' : 'plate-link')}
         >
           {t(linking ? 'leverDone' : 'leverLink')}
         </button>

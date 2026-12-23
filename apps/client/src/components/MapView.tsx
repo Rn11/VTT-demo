@@ -660,7 +660,7 @@ class MapRenderer {
       s.mapTool === 'map-scan' ||
       s.mapTool === 'prop' ||
       s.mapTool === 'light' ||
-      s.mapTool === 'region-link' ||
+      s.mapTool === 'plate-link' ||
       isPrefabTool(s.mapTool) ||
       isDrawTool(s.mapTool);
     const passive = blocking || s.mapTool === 'pin' || s.mapTool === 'loot' ? 'none' : 'passive';
@@ -1001,7 +1001,7 @@ class MapRenderer {
       this.lightTool.down(this.world.toLocal(e.global), this.world.scale.x, e.global)
     )
       return;
-    const shown = tool === 'region-link' && e.button === 0 ? this.shownScene() : null;
+    const shown = tool === 'plate-link' && e.button === 0 ? this.shownScene() : null;
     // Ohne Rücksprung: Ziehen verschiebt dabei weiter die Karte.
     if (shown)
       this.plateLink.down(shown, this.world.toLocal(e.global), this.world.scale.x, e.global);
@@ -1721,7 +1721,7 @@ class MapRenderer {
     if (
       tool === 'pin' ||
       tool === 'loot' ||
-      tool === 'region-link' ||
+      tool === 'plate-link' ||
       tool === 'area-place' ||
       tool === 'grid-align' ||
       tool === 'map-scan' ||
