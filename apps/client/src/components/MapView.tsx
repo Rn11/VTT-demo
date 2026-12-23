@@ -39,7 +39,9 @@ import {
   floorsOf,
   isDirected,
   placedAreas,
-  shapeCircle,
+  circleOutline,
+  fixedCircle,
+  heatCircle,
   newLootInput,
   propAt,
   burnLabel,
@@ -576,7 +578,7 @@ class MapRenderer {
     this.syncTokens(s, scene);
     this.draw.sync(s, scene.id);
     this.prefab.sync(s, scene);
-    this.areas.sync(scene, Object.values(s.tokens));
+    this.areas.sync(scene, Object.values(s.tokens), s.me?.role === 'gm');
     const { areaDraft: draft, areaMoveId: moveId } = s;
     const { placing } = this;
     if (placing?.draft !== draft || placing.moveId !== moveId || placing.sceneId !== scene.id) {
@@ -1141,8 +1143,9 @@ class MapRenderer {
     const scene = this.shownScene();
     if (moved && scene)
       this.areas.showPreview(
-        shapeCircle(moved.area, scene.gridSize),
+        fixedCircle(moved.area, scene),
         moved.ok ? moved.area.color : AREA_BLOCKED_COLOR,
+        moved.area.heat && heatCircle(moved.area, moved.area.heat, scene.gridSize),
       );
   }
 
@@ -1161,7 +1164,7 @@ class MapRenderer {
     useGame.getState().setMapTool('pan');
   }
 
-  /** Kegel oder Linie losgelassen: steht die Richtung, wird gewirkt. */
+  /** Kegel, Linie oder Würfel losgelassen: steht die Richtung, wird gewirkt. */
   private finishArea(): void {
     const { areaDraft } = useGame.getState();
     const scene = this.shownScene();
@@ -1171,11 +1174,13 @@ class MapRenderer {
   private previewArea(): void {
     const { areaDraft } = useGame.getState();
     const scene = this.shownScene();
-    if (areaDraft && scene)
-      this.areas.showPreview(
-        shapeCircle(this.placer.preview(areaDraft, scene), scene.gridSize),
-        areaDraft.color,
-      );
+    if (!areaDraft || !scene) return;
+    const shape = this.placer.preview(areaDraft, scene);
+    this.areas.showPreview(
+      fixedCircle(shape, scene),
+      areaDraft.color,
+      areaDraft.heat && heatCircle(shape, areaDraft.heat, scene.gridSize),
+    );
   }
 
   private showMeasure(ax: number, ay: number, bx: number, by: number, share = false): void {
@@ -1244,7 +1249,10 @@ class MapRenderer {
     const { carrierId } = placed;
     const color = cue.kind === 'plain' ? placed.area.color : undefined;
     const spot = {
-      circle: placed.circle,
+      circle:
+        placed.circle.clip || placed.circle.inner
+          ? { ...placed.circle, poly: circleOutline(placed.circle) }
+          : placed.circle,
       unit: scene.gridSize / 2,
       ...(carrierId ? { follow: () => this.tokens.get(carrierId)?.root } : {}),
     };
@@ -1900,7 +1908,7 @@ function hintFor(
   isGm: boolean,
   mayPing: boolean,
   readOnly: boolean,
-  aiming: boolean,
+  aiming: 'areaAiming' | 'areaTurning' | 'areaPlacing',
   moving: string | null,
 ): string {
   if (tool === 'ruler') return t('rulerHint');
@@ -1922,7 +1930,7 @@ function hintFor(
   if (tool === 'prefab-frame') return t('prefabFrameHint');
   if (tool === 'prefab-place') return t('prefabPlaceHint');
   if (moving) return moving;
-  if (tool === 'area-place') return t(aiming ? 'areaAiming' : 'areaPlacing');
+  if (tool === 'area-place') return t(aiming);
   if (isCoarsePointer())
     return readOnly
       ? t('mapHintTouch')
@@ -2024,7 +2032,11 @@ export function MapView() {
   const isGm = useGame((s) => s.me?.role === 'gm');
   const mayPing = useAllowed('ping');
   const tool = useGame((s) => s.mapTool);
-  const aiming = useGame((s) => isDirected(s.areaDraft?.shape));
+  const aiming = useGame((s) => {
+    const shape = s.areaDraft?.shape;
+    if (shape === 'cube') return 'areaTurning';
+    return isDirected(shape) ? 'areaAiming' : 'areaPlacing';
+  });
   const moving = useGame((s) => movingHint(s));
   const hint = hintFor(tool, isGm, mayPing, spectator, aiming, moving);
 

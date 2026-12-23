@@ -5,6 +5,8 @@ import {
   darkView,
   floorBelow,
   inDarkZone,
+  inObscurer,
+  obscurers,
   inSightLine,
   isDarkBurned,
   isRevealed,
@@ -97,6 +99,7 @@ type Look = NonNullable<ReturnType<typeof look>>;
 function visibleTokens({ scene, floor, openings, tokens, upper, lower, isGm }: Look) {
   const above = upper && darkSight({ ...upper, lights: [] }, sightReach(scene));
   const light = lower && isDarkBurned(floor) ? darkSight(lower, sightReach(floor)) : null;
+  const fogs = isGm ? null : { above: obscurers(scene), below: obscurers(floor) };
   // Unbekannte Gegner bleiben auch von oben unbekannt.
   const known = isGm ? tokens : tokens.map((t) => knownToken(t, t, () => null));
   return tokensBelow(openings, scene, floor, known, (t, at) => {
@@ -104,6 +107,11 @@ function visibleTokens({ scene, floor, openings, tokens, upper, lower, isGm }: L
     if (!plain(t) || !isRevealed(scene.fog, at.x, at.y) || !isRevealed(floor.fog, t.x, t.y))
       return false;
     if (inDarkZone(scene, at.x, at.y) || inDarkZone(floor, t.x, t.y)) return false;
+    if (
+      fogs &&
+      (inObscurer(fogs.above, at, scene.gridSize) || inObscurer(fogs.below, t, floor.gridSize))
+    )
+      return false;
     if (above && !inSightLine(above, at.x, at.y)) return false;
     return !light || t.light > 0 || seesInDark(light, t.x, t.y, (t.size * floor.gridSize) / 2);
   });

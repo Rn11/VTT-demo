@@ -3,12 +3,18 @@ import {
   AREA_SHAPES,
   AREA_WIDTH_MAX,
   AREA_WIDTH_MIN,
+  HEAT_SIDES,
   cellOffsets,
-  crossesConvex,
+  circleOutline,
+  crossesCircle,
+  heatCircle,
+  inCircle,
+  isWallShape,
   samplePoints,
   shapeCircle,
   shapeHeight,
   type AreaGeometry,
+  type AreaHeat,
   type AreaShape,
   type Circle,
 } from './area-shapes';
@@ -26,6 +32,13 @@ import {
   type SaveCondition,
 } from './save';
 import type { Fog, Scene, Token } from './types';
+import {
+  crossesWall,
+  distanceToSegment,
+  movementWalls,
+  visibilityPolygon,
+  wallsAbove,
+} from './walls';
 
 /**
  * Bleibende Zauberflächen (Wolke des Todes, Netz) und Auren (Geistige Wächter, Aura des
@@ -93,6 +106,10 @@ export interface SpellArea extends AreaGeometry {
   protect: boolean;
   /** Wirkung zu Zugbeginn oder Zugende und beim Betreten; Spieler sehen null. */
   effect: AreaEffect | null;
+  /** Undurchsichtig (Nebelwolke, Feuerwand): Augen sehen weder hinein noch hindurch (obscure.ts). */
+  obscures?: boolean;
+  /** Hitzeseite einer Wand: trifft zum Auslöser auch daneben, Betreten zählt dort nicht. */
+  heat?: AreaHeat;
   /** Fehlt = bleibt liegen; Spieler sehen sie nur bei Flächen von Spielern. */
   motion?: AreaMotion;
   /** Verbleibende Runden (zählen zu Beginn des Wirker-Zugs); null = unbegrenzt. */
@@ -129,6 +146,11 @@ const motionSchema = z.object({
   cells: z.number().int().min(1).max(AREA_CELLS_MAX),
 });
 
+const heatSchema = z.object({
+  side: z.enum(HEAT_SIDES),
+  cells: z.number().min(AREA_WIDTH_MIN).max(AREA_WIDTH_MAX),
+});
+
 /** Gespeicherte Fläche bzw. Aura aus einer Exportdatei; `satisfies` verlangt jedes Feld von `SpellArea`. */
 export const spellAreaSchema: z.ZodType<SpellArea> = z.object({
   id,
@@ -145,6 +167,8 @@ export const spellAreaSchema: z.ZodType<SpellArea> = z.object({
   difficult: z.boolean(),
   protect: z.boolean(),
   effect: areaEffectSchema.nullable(),
+  obscures: z.boolean().optional(),
+  heat: heatSchema.optional(),
   motion: motionSchema.optional(),
   rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
   authorId: id,
@@ -171,7 +195,9 @@ export const areaCastShape = {
   difficult: z.boolean().optional(),
   protect: z.boolean().optional(),
   effect: areaEffectSchema.nullable(),
-  /** Nur für Flächen; Auren wandern mit ihrer Figur. */
+  /** Nur für Flächen: Sichtsperre, Hitzeseite einer Wand und Bewegung (Auren wandern mit ihrer Figur). */
+  obscures: z.boolean().optional(),
+  heat: heatSchema.optional(),
   motion: motionSchema.optional(),
   rounds: z.number().int().min(1).max(AREA_MAX_ROUNDS).nullable(),
   concentration: z.boolean().optional(),
@@ -204,6 +230,13 @@ export interface AreaPreset {
   onceOnly?: boolean;
   trigger?: AreaTrigger;
   motion?: AreaMotion;
+  obscures?: boolean;
+  /** Tiefe der Hitzeseite in Feldern. */
+  heat?: number;
+  /** Radius als Ringwand. */
+  ring?: number;
+  /** Zusätzliche Felder je höherem Grad. */
+  cellsPerSlot?: number;
   save?: { ability: SaveAbility; half: boolean; condition?: SaveCondition };
   damage?: { count: number; sides: number; type: DamageType };
   name: RegExp;
@@ -234,6 +267,7 @@ export const AREA_PRESETS = {
     save: { ability: 'con', half: true },
     damage: { count: 5, sides: 8, type: 'poison' },
     motion: { kind: 'drift', cells: 2 },
+    obscures: true,
     name: /^(wolke des todes|todeswolke|cloudkill)$/,
   },
   web: {
@@ -274,6 +308,9 @@ export const AREA_PRESETS = {
     save: { ability: 'dex', half: true },
     damage: { count: 5, sides: 8, type: 'fire' },
     trigger: 'end',
+    obscures: true,
+    heat: 2,
+    ring: 2,
     name: /^(feuerwand|flammenwand|wall of fire)$/,
   },
   windWall: {
@@ -300,7 +337,45 @@ export const AREA_PRESETS = {
     level: 6,
     save: { ability: 'dex', half: true },
     damage: { count: 6, sides: 10, type: 'slashing' },
+    ring: 6,
     name: /^(klingenbarriere|klingenwand|blade barrier)$/,
+  },
+  fogCloud: {
+    aura: false,
+    cells: 4,
+    affects: 'all',
+    rounds: 600,
+    concentration: true,
+    color: '#c3ccd6',
+    level: 1,
+    obscures: true,
+    cellsPerSlot: 4,
+    name: /^(nebelwolke|fog cloud)$/,
+  },
+  stinkingCloud: {
+    aura: false,
+    cells: 4,
+    affects: 'all',
+    rounds: 10,
+    concentration: true,
+    color: '#b5b04a',
+    level: 3,
+    obscures: true,
+    save: { ability: 'con', half: false },
+    name: /^(stinkende wolke|stinking cloud)$/,
+  },
+  sleetStorm: {
+    aura: false,
+    cells: 8,
+    affects: 'all',
+    rounds: 10,
+    concentration: true,
+    color: '#cfe6f2',
+    difficult: true,
+    level: 3,
+    obscures: true,
+    save: { ability: 'dex', half: false, condition: 'prone' },
+    name: /^(schneesturm|graupelsturm|sleet storm)$/,
   },
   protection: {
     aura: true,
@@ -328,7 +403,36 @@ export function areaPresetDamage(p: AreaPreset, slot?: number | null): string | 
   return `${p.damage.count + extra}d${p.damage.sides}`;
 }
 
-/** Kreis bzw. Umriss einer Fläche; mit Träger (Aura) ein Kreis ab dem Rand der Figur. */
+/** Größe der Voreinstellung auf Platz `slot` (Nebelwolke wächst je höherem Grad). */
+export function areaPresetCells(p: AreaPreset, slot?: number | null): number {
+  const extra = Math.max(0, (slot ?? 0) - (p.level ?? 0)) * (p.cellsPerSlot ?? 0);
+  return Math.min(AREA_CELLS_MAX, p.cells + extra);
+}
+
+type WalledScene = Pick<Scene, 'gridSize'> & Partial<Pick<Scene, 'walls' | 'doors'>>;
+
+/** Spielraum, damit der Umriss der Fläche und nicht der Sichtkreis den Rand bestimmt. */
+const CLIP_SLACK = 1.1;
+
+/**
+ * Lage einer festen Fläche samt Wänden: Wolken, Würfel und Kegel breiten sich von ihrem Ausgangspunkt
+ * nur so weit aus, wie keine Wand, geschlossene Tür oder kein Fenster im Weg ist. Wände, die niedriger
+ * sind als die Fläche, halten sie nicht auf; Zauberwände stehen, wo sie gesetzt wurden.
+ */
+export function fixedCircle(a: AreaGeometry, scene: WalledScene): Circle {
+  const c = shapeCircle(a, scene.gridSize);
+  if (isWallShape(a.shape)) return c;
+  const all = movementWalls(scene.walls ?? [], scene.doors ?? []);
+  const reach = (Math.hypot(c.x - a.x, c.y - a.y) + c.r) * CLIP_SLACK;
+  const walls = wallsAbove(all, shapeHeight(a)).filter(
+    (w) => distanceToSegment(a.x, a.y, w) <= reach,
+  );
+  // Genau auf einer Wand gesetzt: Es gibt keine Seite, auf der sie bleiben könnte.
+  if (!walls.length || walls.some((w) => distanceToSegment(a.x, a.y, w) < 1)) return c;
+  return { ...c, clip: visibilityPolygon(a.x, a.y, reach, walls) };
+}
+
+/** Kreis bzw. Umriss einer Fläche ohne Wände; mit Träger (Aura) ein Kreis ab dem Rand der Figur. */
 export function areaCircle(
   a: AreaGeometry,
   gridSize: number,
@@ -368,16 +472,35 @@ export function driftFrom(
   return { x: Math.round(a.x + dx * k), y: Math.round(a.y + dy * k) };
 }
 
+/** Weg einer wandernden Fläche: Vor der ersten Wand bleibt ihre Mitte ein halbes Feld entfernt stehen. */
+export function stopAtWall(a: AreaGeometry, to: Point, scene: WalledScene): Point {
+  const walls = wallsAbove(movementWalls(scene.walls ?? [], scene.doors ?? []), shapeHeight(a));
+  const len = Math.hypot(to.x - a.x, to.y - a.y);
+  const step = scene.gridSize / 4;
+  const at = (d: number): Point => ({
+    x: a.x + ((to.x - a.x) * d) / len,
+    y: a.y + ((to.y - a.y) * d) / len,
+  });
+  const free = (d: number) => {
+    const p = at(d);
+    return !crossesWall(a.x, a.y, p.x, p.y, walls);
+  };
+  if (len < 1 || free(len + 2 * step)) return to;
+  let d = 0;
+  while (d + step <= len && free(d + 3 * step)) d += step;
+  const p = at(d);
+  return { x: Math.round(p.x), y: Math.round(p.y) };
+}
+
 /** Randpunkte, an denen geprüft wird, ob ein Kreis aus dem Nebel ragt. */
 const RIM_POINTS = 8;
 
 /** Liegt die Mitte oder ein Teil des Randes im aufgedeckten Bereich? */
 export function circleRevealed(fog: Fog, c: Circle, gridSize: number): boolean {
+  // Eckige, ringförmige und von Wänden begrenzte Flächen: Die Mitte des Umkreises zählt nicht.
+  if (c.poly || c.inner !== undefined || c.clip)
+    return samplePoints(c, gridSize / 2).some((p) => isRevealed(fog, p.x, p.y));
   if (isRevealed(fog, c.x, c.y)) return true;
-  if (c.poly)
-    return samplePoints({ ...c, poly: c.poly }, gridSize / 2).some((p) =>
-      isRevealed(fog, p.x, p.y),
-    );
   return Array.from({ length: RIM_POINTS }, (_, i) => (2 * Math.PI * i) / RIM_POINTS).some((a) =>
     isRevealed(fog, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r),
   );
@@ -387,6 +510,8 @@ export function circleRevealed(fog: Fog, c: Circle, gridSize: number): boolean {
 export interface PlacedArea {
   area: SpellArea;
   circle: Circle;
+  /** Streifen auf der Hitzeseite einer Wand. */
+  heat?: Circle;
   /** Höhe der Mitte in Feldern: Flächen liegen am Boden, Auren schweben mit ihrem Träger. */
   elevation: number;
   /** Träger der Aura; null = feste Fläche. */
@@ -395,15 +520,19 @@ export interface PlacedArea {
 
 /** Alle Flächen und Auren einer Szene. */
 export function placedAreas(
-  scene: Pick<Scene, 'id' | 'gridSize' | 'areas'>,
+  scene: Pick<Scene, 'id' | 'areas'> & WalledScene,
   tokens: readonly Token[],
 ): PlacedArea[] {
-  const fixed = (scene.areas ?? []).map((area) => ({
-    area,
-    circle: areaCircle(area, scene.gridSize),
-    elevation: 0,
-    carrierId: null,
-  }));
+  const fixed = (scene.areas ?? []).map((area): PlacedArea => {
+    const heat = area.heat && heatCircle(area, area.heat, scene.gridSize);
+    return {
+      area,
+      circle: fixedCircle(area, scene),
+      ...(heat ? { heat } : {}),
+      elevation: 0,
+      carrierId: null,
+    };
+  });
   const auras = tokens
     .filter((t) => t.sceneId === scene.id)
     .flatMap((t) =>
@@ -430,28 +559,27 @@ type Point = { x: number; y: number };
 const reach = (c: Circle, size: number, gridSize: number) =>
   c.r + (Math.max(0, size - 1) / 2) * gridSize + 1e-6;
 
-/** Berührt die Mitte eines Figurenfelds auf dem Weg a–b den Umriss? */
-const crossesCells = (
-  poly: readonly number[],
-  a: Point,
-  b: Point,
-  size: number,
-  gridSize: number,
-): boolean =>
+/** Zählt je Figurenfeld statt nach dem Abstand zur Mitte? */
+const byCells = (c: Circle): boolean => !!c.poly || c.inner !== undefined || !!c.clip;
+
+/** Berührt die Mitte eines Figurenfelds auf dem Weg a–b die Fläche? */
+const crossesCells = (c: Circle, a: Point, b: Point, size: number, gridSize: number): boolean =>
   cellOffsets(size, gridSize).some((o) =>
-    crossesConvex(poly, { x: a.x + o.x, y: a.y + o.y }, { x: b.x + o.x, y: b.y + o.y }),
+    crossesCircle(c, { x: a.x + o.x, y: a.y + o.y }, { x: b.x + o.x, y: b.y + o.y }, gridSize),
   );
 
 /** Steht die Figur in der Fläche (Mittelpunkt, große Figuren ab ihrem Randfeld)? */
 export function insideArea(c: Circle, at: Point, size: number, gridSize: number): boolean {
-  if (c.poly) return crossesCells(c.poly, at, at, size, gridSize);
+  if (byCells(c))
+    return cellOffsets(size, gridSize).some((o) => inCircle(c, { x: at.x + o.x, y: at.y + o.y }));
   return Math.hypot(at.x - c.x, at.y - c.y) <= reach(c, size, gridSize);
 }
 
-/** Schnitt der Fläche (Kugel; eckige Formen gerade nach oben) in Höhe einer Figur; null = sie ist darüber oder darunter. */
+/** Schnitt der Fläche (Kugel; eckige Formen und Wände gerade nach oben) in Höhe einer Figur; null = sie ist darüber oder darunter. */
 export function circleAtHeight(p: PlacedArea, at: Elevated, gridSize: number): Circle | null {
   const gap = Math.abs(p.elevation - heightOf(at));
-  if (p.circle.poly) return gap < shapeHeight(p.area) ? p.circle : null;
+  if (p.circle.poly || isWallShape(p.area.shape))
+    return gap < shapeHeight(p.area) ? p.circle : null;
   const r = radiusAtHeight(p.circle.r, gap, gridSize);
   return r > 0 ? { ...p.circle, r } : null;
 }
@@ -466,6 +594,13 @@ export function reachesToken(
   return !!c && insideArea(c, t, t.size, gridSize);
 }
 
+/** Steht die Figur auf der Hitzeseite einer Wand? */
+export const inHeat = (
+  p: PlacedArea,
+  t: Pick<Token, 'x' | 'y' | 'size' | 'elevation'>,
+  gridSize: number,
+): boolean => !!p.heat && reachesToken({ ...p, circle: p.heat }, t, gridSize);
+
 /** Führt der Weg von außen in die Fläche (auch nur im Vorbeigehen)? */
 export function entersArea(
   c: Circle,
@@ -475,8 +610,7 @@ export function entersArea(
 ): boolean {
   const start = path[0];
   if (!start || insideArea(c, start, size, gridSize)) return false;
-  const { poly } = c;
-  if (poly) return path.slice(1).some((b, i) => crossesCells(poly, path[i]!, b, size, gridSize));
+  if (byCells(c)) return path.slice(1).some((b, i) => crossesCells(c, path[i]!, b, size, gridSize));
   const r = reach(c, size, gridSize);
   return path.slice(1).some((b, i) => {
     const a = path[i]!;
@@ -488,15 +622,6 @@ export function entersArea(
   });
 }
 
-/** Ecken, mit denen ein Kreis als Region angenähert wird. */
-const CIRCLE_POINTS = 24;
-
-const roundPoints = (c: Circle): number[] =>
-  Array.from({ length: CIRCLE_POINTS }, (_, i) => {
-    const a = (2 * Math.PI * i) / CIRCLE_POINTS;
-    return [c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r];
-  }).flat();
-
 /** Schwieriges Gelände aus Flächen für eine Figur, als Regionen für `difficultExtra`. */
 export function areaTerrain(placed: readonly PlacedArea[], tokenId: string, side: Side): Region[] {
   return placed
@@ -504,7 +629,7 @@ export function areaTerrain(placed: readonly PlacedArea[], tokenId: string, side
     .map(({ area, circle }) => ({
       id: area.id,
       name: area.name,
-      points: circle.poly ? [...circle.poly] : roundPoints(circle),
+      points: circleOutline(circle),
       effect: 'difficult',
       visible: true,
       trap: null,

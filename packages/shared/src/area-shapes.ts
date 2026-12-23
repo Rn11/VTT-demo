@@ -1,12 +1,14 @@
+import { pointInPolygon } from './fog';
+
 /**
- * Formen bleibender Zauberflächen: Kreis, Kegel, Linie (Wand) und Würfel. Alle Umrisse außer dem
- * Kreis sind konvexe Polygone [x, y, …] in Kartenpixeln; getroffen wird je Feld (Feldmitte darin).
+ * Formen bleibender Zauberflächen: Kreis, Kegel, Linie (Wand), Ringwand und Würfel. Kegel, Linie und
+ * Würfel sind konvexe Polygone [x, y, …] in Kartenpixeln; getroffen wird je Feld (Feldmitte darin).
  */
 
-export const AREA_SHAPES = ['circle', 'cone', 'line', 'cube'] as const;
+export const AREA_SHAPES = ['circle', 'cone', 'line', 'ring', 'cube'] as const;
 export type AreaShape = (typeof AREA_SHAPES)[number];
 
-/** Breite einer Linie in Feldern. */
+/** Breite einer Linie bzw. Dicke einer Ringwand in Feldern. */
 export const AREA_WIDTH_MIN = 0.5;
 export const AREA_WIDTH_MAX = 10;
 export const AREA_WIDTH_DEFAULT = 1;
@@ -17,17 +19,21 @@ const LINE_HEIGHT = 4;
 export const isDirected = (shape: AreaShape | undefined): boolean =>
   shape === 'cone' || shape === 'line';
 
+/** Wände: Linie und Ring. Sie sind gleich hoch und können eine Hitzeseite haben. */
+export const isWallShape = (shape: AreaShape | undefined): shape is 'line' | 'ring' =>
+  shape === 'line' || shape === 'ring';
+
 /** Lage und Maße einer Fläche; fehlende Form = Kreis. */
 export interface AreaGeometry {
   shape?: AreaShape;
-  /** Kreis und Würfel: Mitte; Kegel: Spitze; Linie: Mitte des ersten Feldes. */
+  /** Kreis, Ring und Würfel: Mitte; Kegel: Spitze; Linie: Mitte des ersten Feldes. */
   x: number;
   y: number;
-  /** Radius, Länge (Kegel, Linie) bzw. Kantenlänge in Feldern. */
+  /** Radius (Ring: außen), Länge (Kegel, Linie) bzw. Kantenlänge in Feldern. */
   cells: number;
-  /** Richtung in Grad (0 = rechts, im Uhrzeigersinn). */
+  /** Richtung bzw. Drehung des Würfels in Grad (0 = rechts, im Uhrzeigersinn). */
   angle?: number;
-  /** Breite der Linie in Feldern. */
+  /** Breite der Linie bzw. Dicke des Rings in Feldern. */
   width?: number;
 }
 
@@ -37,6 +43,10 @@ type Point = { x: number; y: number };
 export interface Circle extends Point {
   r: number;
   poly?: readonly number[];
+  /** Ringwand: innerer Radius; das Innere gehört nicht zur Fläche. */
+  inner?: number;
+  /** Von Wänden begrenzt: nur, was auch in diesem Polygon liegt. */
+  clip?: readonly number[];
 }
 
 /** Halber Öffnungswinkel eines Kegels: Breite am Ende = Länge (wie D&D 5e, ~53°). */
@@ -65,13 +75,14 @@ function strip(from: Point, dir: Point, len: number, half: number): number[] {
   return [at(0, -half), at(len, -half), at(len, half), at(0, half)].flat();
 }
 
-/** Umriss der Fläche; null = Kreis. */
+/** Umriss der Fläche; null = Kreis oder Ring. */
 function outline(a: AreaGeometry, gridSize: number): number[] | null {
   const size = a.cells * gridSize;
   const rad = ((a.angle ?? 0) * Math.PI) / 180;
   const dir = { x: Math.cos(rad), y: Math.sin(rad) };
   switch (a.shape ?? 'circle') {
     case 'circle':
+    case 'ring':
       return null;
     case 'cone':
       return conePolygon([a.x, a.y, a.x + dir.x * size, a.y + dir.y * size]);
@@ -88,8 +99,50 @@ function outline(a: AreaGeometry, gridSize: number): number[] | null {
       return strip(from, dir, size, (width * gridSize) / 2);
     }
     case 'cube':
-      return strip({ x: a.x - size / 2, y: a.y }, { x: 1, y: 0 }, size, size / 2);
+      return strip(
+        { x: a.x - (dir.x * size) / 2, y: a.y - (dir.y * size) / 2 },
+        dir,
+        size,
+        size / 2,
+      );
   }
+}
+
+/** Seite einer Wand in ihrer Richtung gesehen; Ring (im Uhrzeigersinn): links = außen, rechts = innen. */
+export const HEAT_SIDES = ['left', 'right'] as const;
+export type HeatSide = (typeof HEAT_SIDES)[number];
+
+/** Hitzeseite einer Wand (Feuerwand): Streifen daneben, in dem sie zum Auslöser ebenfalls trifft. */
+export interface AreaHeat {
+  side: HeatSide;
+  /** Tiefe in Feldern. */
+  cells: number;
+}
+
+/** Streifen auf der Hitzeseite einer Linie oder Ringwand; null = andere Form. */
+export function heatCircle(a: AreaGeometry, heat: AreaHeat, gridSize: number): Circle | null {
+  const width = a.width ?? AREA_WIDTH_DEFAULT;
+  if (a.shape === 'ring') {
+    const outer = a.cells * gridSize;
+    const inner = Math.max(0, outer - width * gridSize);
+    const depth = heat.cells * gridSize;
+    return heat.side === 'left'
+      ? { x: a.x, y: a.y, r: outer + depth, inner: outer }
+      : { x: a.x, y: a.y, r: inner, inner: Math.max(0, inner - depth) };
+  }
+  if (a.shape !== 'line') return null;
+  const poly = outline(a, gridSize)!;
+  // Ecken der Linie: 0/1 links (Anfang, Ende), 3/2 rechts.
+  const [near, far, sign] = heat.side === 'left' ? [0, 1, -1] : [3, 2, 1];
+  const rad = ((a.angle ?? 0) * Math.PI) / 180;
+  const depth = heat.cells * gridSize * sign;
+  const out = { x: -Math.sin(rad) * depth, y: Math.cos(rad) * depth };
+  const p = { x: poly[2 * near]!, y: poly[2 * near + 1]! };
+  const q = { x: poly[2 * far]!, y: poly[2 * far + 1]! };
+  const strip4 = [p, q, { x: q.x + out.x, y: q.y + out.y }, { x: p.x + out.x, y: p.y + out.y }];
+  // Umlaufsinn wie `outline`: links liegt der Streifen gespiegelt.
+  const ordered = heat.side === 'left' ? [...strip4].reverse() : strip4;
+  return boundingCircle(ordered.flatMap((v) => [v.x, v.y]));
 }
 
 const vertices = (poly: readonly number[]): Point[] =>
@@ -98,7 +151,13 @@ const vertices = (poly: readonly number[]): Point[] =>
 /** Fläche als Kreis bzw. Umriss samt Umkreis. */
 export function shapeCircle(a: AreaGeometry, gridSize: number): Circle {
   const poly = outline(a, gridSize);
-  if (!poly) return { x: a.x, y: a.y, r: a.cells * gridSize };
+  if (poly) return boundingCircle(poly);
+  const round = { x: a.x, y: a.y, r: a.cells * gridSize };
+  if (a.shape !== 'ring') return round;
+  return { ...round, inner: Math.max(0, a.cells - (a.width ?? AREA_WIDTH_DEFAULT)) * gridSize };
+}
+
+function boundingCircle(poly: readonly number[]): Circle {
   const pts = vertices(poly);
   const xs = pts.map((p) => p.x);
   const ys = pts.map((p) => p.y);
@@ -107,9 +166,9 @@ export function shapeCircle(a: AreaGeometry, gridSize: number): Circle {
   return { x, y, r: Math.max(...pts.map((p) => Math.hypot(p.x - x, p.y - y))), poly };
 }
 
-/** So hoch (in Feldern) reicht eine eckige Fläche über den Boden. */
+/** So hoch (in Feldern) reicht eine Fläche über den Boden. */
 export function shapeHeight(a: Pick<AreaGeometry, 'shape' | 'cells'>): number {
-  if (a.shape === 'line') return LINE_HEIGHT;
+  if (isWallShape(a.shape)) return LINE_HEIGHT;
   return a.shape === 'cone' ? a.cells / 2 : a.cells;
 }
 
@@ -136,9 +195,93 @@ export function crossesConvex(poly: readonly number[], a: Point, b: Point): bool
   return true;
 }
 
-/** Liegt der Punkt in der Fläche (Kreis oder Umriss)? */
-export const inCircle = (c: Circle, at: Point): boolean =>
-  c.poly ? crossesConvex(c.poly, at, at) : Math.hypot(at.x - c.x, at.y - c.y) <= c.r;
+/** Liegt der Punkt in der Fläche (Kreis, Ring oder Umriss, soweit Wände sie nicht aufhalten)? */
+export function inCircle(c: Circle, at: Point): boolean {
+  if (c.clip && !pointInPolygon(c.clip, at.x, at.y)) return false;
+  if (c.poly) return crossesConvex(c.poly, at, at);
+  const d = Math.hypot(at.x - c.x, at.y - c.y);
+  return d <= c.r + EPS && d >= (c.inner ?? 0) - EPS;
+}
+
+/** Abstand des Punkts zur Strecke a–b. */
+function segmentDistance(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const k = len2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+  return Math.hypot(p.x - (a.x + k * dx), p.y - (a.y + k * dy));
+}
+
+/** Höchstzahl Prüfpunkte je Strecke. */
+const MAX_STEPS = 2000;
+
+/** Punkte der Strecke a–b im Umkreis der Fläche als Anteile 0…1, höchstens `step` Pixel auseinander. */
+export function stepsNear(c: Circle, a: Point, b: Point, step: number): number[] {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  if (segmentDistance(c, a, b) > c.r) return [];
+  if (len < EPS) return [0];
+  const mid = ((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y)) / (len * len);
+  const from = Math.max(0, mid - c.r / len);
+  const to = Math.min(1, mid + c.r / len);
+  const n = Math.min(MAX_STEPS, Math.max(1, Math.ceil(((to - from) * len) / step)));
+  return Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
+}
+
+/** Berührt die Strecke a–b die Fläche? */
+export function crossesCircle(c: Circle, a: Point, b: Point, gridSize: number): boolean {
+  if (c.clip)
+    return stepsNear(c, a, b, gridSize / 8).some((k) =>
+      inCircle(c, { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }),
+    );
+  if (c.poly) return crossesConvex(c.poly, a, b);
+  // Der Abstand ändert sich stetig: nächster und fernster Punkt entscheiden auch beim Ring.
+  const far = Math.max(Math.hypot(a.x - c.x, a.y - c.y), Math.hypot(b.x - c.x, b.y - c.y));
+  return segmentDistance(c, a, b) <= c.r + EPS && far >= (c.inner ?? 0) - EPS;
+}
+
+/** Ecken, mit denen ein Kreis als Polygon angenähert wird. */
+const CIRCLE_POINTS = 48;
+
+const roundPoints = (c: Point, r: number): number[] =>
+  Array.from({ length: CIRCLE_POINTS }, (_, i) => {
+    const a = (2 * Math.PI * i) / CIRCLE_POINTS;
+    return [c.x + Math.cos(a) * r, c.y + Math.sin(a) * r];
+  }).flat();
+
+/** Schnitt eines beliebigen Polygons mit einem konvexen (Umlaufsinn wie `outline`). */
+function clipConvex(subject: readonly number[], convex: readonly number[]): number[] {
+  const edges = vertices(convex);
+  return edges
+    .reduce<Point[]>((pts, p, i) => {
+      const q = edges[(i + 1) % edges.length]!;
+      const side = (s: Point) => (q.x - p.x) * (s.y - p.y) - (q.y - p.y) * (s.x - p.x);
+      return pts.flatMap((s, k) => {
+        const e = pts[(k + 1) % pts.length]!;
+        const [ds, de] = [side(s), side(e)];
+        const cut =
+          ds >= 0 === de >= 0
+            ? []
+            : [
+                {
+                  x: s.x + ((e.x - s.x) * ds) / (ds - de),
+                  y: s.y + ((e.y - s.y) * ds) / (ds - de),
+                },
+              ];
+        return ds >= 0 ? [s, ...cut] : cut;
+      });
+    }, vertices(subject))
+    .flatMap((p) => [p.x, p.y]);
+}
+
+/** Umriss als ein Polygon [x, y, …]; der Ring ist an einer Naht aufgeschnitten. */
+export function circleOutline(c: Circle): number[] {
+  const base = c.poly ?? roundPoints(c, c.r);
+  if (c.clip) return clipConvex(c.clip, base);
+  if (!c.inner) return [...base];
+  const hole = vertices(roundPoints(c, c.inner));
+  const back = [hole[0]!, ...hole.slice(1).reverse(), hole[0]!];
+  return [...base, base[0]!, base[1]!, ...back.flatMap((p) => [p.x, p.y])];
+}
 
 /** Mitten der Felder, die eine Figur belegt, relativ zu ihrer Mitte. */
 export function cellOffsets(size: number, gridSize: number): Point[] {
@@ -148,11 +291,12 @@ export function cellOffsets(size: number, gridSize: number): Point[] {
 }
 
 /** Punkte auf dem Umriss und darin, höchstens etwa `step` Pixel auseinander. */
-export function samplePoints(c: Circle & { poly: readonly number[] }, step: number): Point[] {
+export function samplePoints(c: Circle, step: number): Point[] {
   const n = Math.ceil(c.r / step);
   const row = Array.from({ length: 2 * n + 1 }, (_, i) => (i - n) * step);
   const inner = row.flatMap((dy) => row.map((dx) => ({ x: c.x + dx, y: c.y + dy })));
-  return [...outlinePoints(c.poly, step), ...inner.filter((p) => inCircle(c, p))];
+  const rim = outlinePoints(c.poly ?? roundPoints(c, c.r), step);
+  return [...rim, ...inner].filter((p) => inCircle(c, p));
 }
 
 function outlinePoints(poly: readonly number[], step: number): Point[] {

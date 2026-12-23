@@ -154,6 +154,16 @@ async function setup() {
 }
 
 const auraOn = (id: string) => (m: ServerMessage) => tokOf(m)?.id === id && !!tokOf(m)!.areas;
+const beam = {
+  label: 'Mondstrahl',
+  at: { x: 500, y: 100 },
+  cells: 1,
+  affects: 'all',
+  motion: { kind: 'action', cells: 12 },
+} as const;
+const zoneAt = (x: number) => (m: ServerMessage) => sceneOf(m)?.areas?.[0]?.x === x;
+const errorOf = (m: ServerMessage) => (m.type === 'error' ? m.code : null);
+const isError = (m: ServerMessage) => m.type === 'error';
 
 describe('Auren und Zauberflächen', () => {
   it('Aura: Gegner nimmt beim Betreten und zu Zugbeginn Schaden, je Zug nur einmal', async () => {
@@ -457,17 +467,6 @@ describe('Auren und Zauberflächen', () => {
     expect(await latest(orc.id)).toMatchObject({ sceneId: og.id, hp });
   });
 
-  const beam = {
-    label: 'Mondstrahl',
-    at: { x: 500, y: 100 },
-    cells: 1,
-    affects: 'all',
-    motion: { kind: 'action', cells: 12 },
-  } as const;
-  const zoneAt = (x: number) => (m: ServerMessage) => sceneOf(m)?.areas?.[0]?.x === x;
-  const errorOf = (m: ServerMessage) => (m.type === 'error' ? m.code : null);
-  const isError = (m: ServerMessage) => m.type === 'error';
-
   it('Versetzen: kostet die Aktion, trifft erst zu Zugbeginn, nur im eigenen Zug und in Reichweite', async () => {
     const { a, g, orc, fight, cast, latest, sceneAreas } = await setup();
     await a.act(cast(beam), zoneAt(500));
@@ -575,6 +574,106 @@ describe('Auren und Zauberflächen', () => {
     g.send({ type: 'game.pause', paused: true });
     await g.settle(g.messages.length);
     expect(errorOf(await a.act(move, isError))).toBe('gamePaused');
+  });
+});
+
+describe('Zauberflächen: Sichtsperre, Hitzeseite, Wände', () => {
+  const fog = { ...beam, motion: undefined, effect: null, cells: 2, obscures: true } as const;
+  /** Kennt der Spieler die Figur nach dem letzten Stand? */
+  const knows = async (c: Client, id: string) => {
+    await c.settle(c.messages.length);
+    const last = c.messages
+      .filter((m) => tokOf(m)?.id === id || (m.type === 'remove' && m.id === id))
+      .at(-1);
+    return last?.type === 'upsert';
+  };
+
+  it('Nebelwolke verbirgt Figuren darin und dahinter; Blindsicht sieht hinein', async () => {
+    const { a, g, adaTok, orc, cast, move, sceneAreas } = await setup();
+    expect(await knows(a, orc.id)).toBe(true);
+    await a.act(cast({ ...fog, label: 'Netz' }), zoneAt(500));
+    // Dahinter (Ada 100, Wolke 400–600, Ork 1000).
+    expect(await knows(a, orc.id)).toBe(false);
+    await move(orc.id, 500);
+    expect(await knows(a, orc.id)).toBe(false);
+    await g.act(
+      { type: 'token.update', id: adaTok.id, blindsight: 20 },
+      (m) => tokOf(m)?.blindsight === 20,
+    );
+    expect(await knows(a, orc.id)).toBe(true);
+    await g.act(
+      { type: 'token.update', id: adaTok.id, blindsight: 0 },
+      (m) => tokOf(m)?.blindsight === 0,
+    );
+    expect(await knows(a, orc.id)).toBe(false);
+    // Davor wieder zu sehen, auch ohne dass Ada sich bewegt.
+    await move(orc.id, 300);
+    expect(await knows(a, orc.id)).toBe(true);
+    await move(orc.id, 500);
+    await a.act({ type: 'area.remove', id: sceneAreas()[0]!.id }, (m) => !!sceneOf(m));
+    expect(await knows(a, orc.id)).toBe(true);
+  });
+
+  it('verdeckte Sichtsperre der SL verrät sich nicht', async () => {
+    const { a, g, orc, cast } = await setup();
+    await g.act(cast({ ...fog, hidden: true }), zoneAt(500));
+    expect(await knows(a, orc.id)).toBe(true);
+  });
+
+  it('Hitzeseite trifft am Zugende, Betreten der Hitze nicht, die andere Seite nie', async () => {
+    const { a, g, orc, fight, cast, move, latest, sceneAreas } = await setup();
+    await fight();
+    const effect = { ability: 'dex', dc: 40, half: true, damage: '5', trigger: 'end' } as const;
+    // Wand senkrecht bei x = 525, Hitze rechts der Richtung (nach unten) = kleinere x.
+    const wall = {
+      label: 'Feuerwand',
+      at: { x: 525, y: 25 },
+      shape: 'line',
+      cells: 4,
+      width: 1,
+      angle: 90,
+      heat: { side: 'right', cells: 2 },
+      effect,
+    } as const;
+    await a.act(cast({ ...wall }), zoneAt(525));
+    expect(sceneAreas()[0]).toMatchObject({ heat: { side: 'right', cells: 2 } });
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    await move(orc.id, 575);
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    expect((await latest(orc.id)).hp).toBe(30);
+    // Teleport der SL auf die heiße Seite: Betreten der Wand zählt im Vorbeigehen einmal.
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    await move(orc.id, 425);
+    expect((await latest(orc.id)).hp).toBe(25);
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    expect((await latest(orc.id)).hp).toBe(25);
+    // Nächste Runde: Er bleibt nur in der Hitze stehen.
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    expect((await latest(orc.id)).hp).toBe(25);
+    await g.act({ type: 'combat.next' }, areaMsg);
+    expect((await latest(orc.id)).hp).toBe(20);
+  });
+
+  it('Wand hält die Wolke auf: dahinter kein Treffer, und sie wandert nicht hindurch', async () => {
+    const { a, g, sceneId, orc, fight, cast, latest, move, sceneAreas } = await setup();
+    await move(orc.id, 625);
+    await g.act(
+      { type: 'walls.update', sceneId, add: [600, 0, 600, 2000] },
+      (m) => (sceneOf(m)?.walls.length ?? 0) > 0,
+    );
+    await fight();
+    const cloud = {
+      ...beam,
+      cells: 4,
+      label: 'Wolke des Todes',
+      motion: { kind: 'drift', cells: 4 },
+    } as const;
+    await a.act(cast(cloud), zoneAt(500));
+    await g.act({ type: 'combat.next' }, (m) => m.type === 'combat');
+    expect((await latest(orc.id)).hp).toBe(30);
+    await g.act({ type: 'combat.next' }, (m) => !!sceneOf(m)?.areas?.length);
+    expect(sceneAreas()[0]!.x).toBeGreaterThan(500);
+    expect(sceneAreas()[0]!.x).toBeLessThan(600);
   });
 });
 

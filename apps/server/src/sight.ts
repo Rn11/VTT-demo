@@ -18,9 +18,12 @@ import {
   distance3d,
   heightOf,
   inDarkZone,
+  inObscurer,
   inSightLine,
   isFlying,
   isDarkBurned,
+  obscuredBetween,
+  obscurers,
   sightHeight,
   withTop,
   isRevealed,
@@ -98,6 +101,27 @@ function senseCheck(scene: Scene, own: readonly Token[]): SenseCheck {
     );
 }
 
+/** Sinne, die in und durch Nebelwolken reichen (Wahre Sicht nicht). */
+const SEE_IN_FOG: readonly Sense[] = ['blindsight', 'tremorsense'];
+
+/**
+ * Verbirgt eine undurchsichtige Zauberfläche (Nebelwolke, Feuerwand) die Figur vor allen eigenen
+ * Figuren? Ohne eigene Figur auf der Karte nur, wenn sie darin steht.
+ */
+function fogCheck(
+  scene: Scene,
+  own: readonly Token[],
+  senses: SenseCheck,
+): (t: SeenToken) => boolean {
+  const list = obscurers(scene);
+  const grid = scene.gridSize;
+  return (t) =>
+    list.length > 0 &&
+    (inObscurer(list, t, grid) ||
+      (own.length > 0 && own.every((o) => obscuredBetween(list, o, t, grid)))) &&
+    !senses(t, SEE_IN_FOG);
+}
+
 /** Unsichtbare SL-Figur, die der Spieler mit keinem Sinn wahrnimmt (auch ihr Licht bleibt weg)? */
 const unperceived = (t: SeenToken, senses: SenseCheck): boolean =>
   t.conditions.includes('invisible') && !t.ownerPlayerId && !senses(t, SEE_INVISIBLE);
@@ -118,9 +142,15 @@ export function playerDarkView(
   playerId: string,
   height?: number,
 ): DarkView {
-  const senses = senseCheck(scene, ownTokens(scene, tokens, playerId));
+  const own = ownTokens(scene, tokens, playerId);
+  const senses = senseCheck(scene, own);
+  const fogged = fogCheck(scene, own, senses);
+  // Auch das Licht einer Figur, die eine Nebelwolke verbirgt, bleibt weg: Es verriete sie.
   const seen = tokens.filter(
-    (t) => tokenUnderFogVisible(t, playerId, scene.id, scene.fog) && !unperceived(t, senses),
+    (t) =>
+      tokenUnderFogVisible(t, playerId, scene.id, scene.fog) &&
+      !unperceived(t, senses) &&
+      (seesThrough(t.ownerPlayerId, playerId) || !fogged(t)),
   );
   return darkView(withRevealedLights(scene), seen, playerId, height);
 }
@@ -162,6 +192,7 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
   const grid = scene.gridSize;
   const pad = grid / 2;
   const senses = senseCheck(scene, own);
+  const fogged = fogCheck(scene, own, senses);
 
   const revealed = (x: number, y: number): boolean => {
     const fog = scene.fog;
@@ -211,6 +242,7 @@ export function playerSight(scene: Scene, tokens: readonly Token[], playerId: st
       if (unperceived(t, senses)) return false;
       // In magischer Dunkelheit (Mitte der Figur) nur mit Blindsicht, Erschütterungssinn, Wahrer Sicht.
       if (inDarkZone(scene, t.x, t.y)) return senses(t, SEE_IN_MAGIC_DARK);
+      if (fogged(t)) return false;
       if (!dark) return true;
       // Erschütterungssinn zeigt Figuren, aber keine Karte (Blindsicht/Wahre Sicht: Lichtkreise).
       if (senses(t, ['tremorsense'])) return true;

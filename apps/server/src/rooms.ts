@@ -28,6 +28,7 @@ import {
   calendarForPlayer,
   gameTimeForPlayer,
   hasRefs,
+  hasObscurers,
   isDarkBurned,
   openingsOf,
 } from '@vtt/shared';
@@ -453,6 +454,7 @@ export class Rooms {
       (sc) =>
         isDarkBurned(sc) ||
         sc.darkZones.length > 0 ||
+        hasObscurers(sc) ||
         openingsOf(sc, false).length > 0 ||
         this.hasInvisibleNpc(adventureId, sc.id),
     );
