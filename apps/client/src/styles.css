@@ -2536,6 +2536,14 @@ select.slot-pick {
     overflow-y: auto;
   }
 }
+.travel-settings[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.travel-settings[open]::details-content {
+  display: contents;
+}
 .terrain-swatch {
   flex: none;
   width: 14px;
@@ -3213,6 +3221,19 @@ button {
   }
 }
 
+/* Im Kampf beginnt die Karte tiefer: Bis zu dieser Höhe passt die einspaltige Leiste der SL nicht
+   mehr unter die Kampfleiste (die oberen Knöpfe wären verdeckt). */
+@media (min-width: 901px) and (min-height: 761px) and (max-height: 1000px) {
+  .table-main:has(.initiative-bar) .map-rail:has(> .rail-btn:nth-of-type(7)) {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  .table-main:has(.initiative-bar) .map-rail:has(> .rail-btn:nth-of-type(7)) > .rail-sep {
+    display: none;
+  }
+}
+
 /* Handy: Werkzeuge kompakt, Initiative-Leiste unter dem Uhr-Knopf statt darüber */
 @media (max-width: 700px) {
   .rail-btn {
@@ -3224,6 +3245,31 @@ button {
     max-width: calc(100vw - 80px);
     max-height: calc(55vh - 46px); /* Karte ist mindestens 55vh hoch */
     overflow-y: auto;
+  }
+  /* Im Kampf ist das Feld schmal: Knöpfe und Auswahlfelder untereinander statt abgeschnitten. */
+  .map-flyout .flyout-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+  }
+  .map-flyout .flyout-grid button {
+    white-space: normal;
+  }
+  /* Gelände in einer wischbaren Zeile: Die Karte zum Malen bleibt frei. */
+  .map-flyout .terrain-row {
+    flex: none;
+    display: flex;
+    overflow-x: auto;
+  }
+  .map-flyout .terrain-row button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .travel-field {
+    flex-wrap: wrap;
+  }
+  .travel-field select,
+  .travel-field input {
+    flex: 1 1 96px;
+    max-width: 100%;
   }
   /* Die offene Makroleiste sitzt am Handy ganz unten (ohne Hinweiszeile). */
   .map:has(.macro-slots) .map-tools:has(.rail-btn:nth-of-type(7)) {
@@ -3972,6 +4018,10 @@ button {
   display: flex;
   gap: 6px;
   align-items: center;
+  flex-wrap: wrap;
+}
+/* Viele Angaben in einer Zeile (bleibende Fläche): umbrechen statt über den Bogen zu ragen. */
+.sheet-item .sheet-weapon {
   flex-wrap: wrap;
 }
 .attack-damage {
@@ -5083,9 +5133,10 @@ button {
 }
 .safety-sent {
   min-height: 1.4em;
-  margin: 0;
+  margin: 0 0 12px;
 }
-label.check.safety-pause {
+label.check.safety-pause,
+.scene-copy label.check {
   white-space: normal;
 }
 .boundary-title,
