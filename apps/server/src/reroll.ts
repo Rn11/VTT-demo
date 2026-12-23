@@ -31,14 +31,14 @@ import { visibleMessage, type Viewer } from './visibility';
 
 type Row = Record<string, unknown>;
 
-interface RerollNote extends Partial<AttackNote> {
+export interface RerollNote extends Partial<AttackNote> {
   /** Zusatzwirkung des Angriffs, falls er erst jetzt trifft. */
   onHit?: AttackRider;
   /** Rettungswurf: Figur und Folgen des Ergebnisses. */
   tokenId?: string;
   undo?: HpUndo;
 }
-type RerollNotes = Record<string, RerollNote>;
+export type RerollNotes = Record<string, RerollNote>;
 
 /** Spielerbogen mit Marke hinter Bogen- oder Figur-ID, sonst null. */
 export function luckHolder(
@@ -59,9 +59,10 @@ export const ownerSees = (c: Character, m: Message): boolean =>
   !!c.ownerPlayerId &&
   visibleMessage({ role: 'player', playerId: c.ownerPlayerId, name: '' }, m) !== null;
 
-const notesOf = (raw: unknown): RerollNotes => parseJson<RerollNotes | null>(raw, null) ?? {};
+export const notesOf = (raw: unknown): RerollNotes =>
+  parseJson<RerollNotes | null>(raw, null) ?? {};
 
-function saveNotes(db: Db, messageId: string, notes: RerollNotes): string[] {
+export function saveNotes(db: Db, messageId: string, notes: RerollNotes): string[] {
   const ids = Object.keys(notes);
   db.prepare('UPDATE messages SET reroll = ? WHERE id = ?').run(
     ids.length ? JSON.stringify(notes) : null,
@@ -70,7 +71,7 @@ function saveNotes(db: Db, messageId: string, notes: RerollNotes): string[] {
   return ids;
 }
 
-const without = (notes: RerollNotes, characterId: string): RerollNotes =>
+export const without = (notes: RerollNotes, characterId: string): RerollNotes =>
   Object.fromEntries(Object.entries(notes).filter(([id]) => id !== characterId));
 
 /**
@@ -97,7 +98,7 @@ export function noteReroll(
   return saveNotes(db, messageId, { ...notesOf(own?.['reroll']), [characterId]: note });
 }
 
-function withReroll({ reroll: _old, ...m }: Message, reroll: string[]): Message {
+export function withReroll({ reroll: _old, ...m }: Message, reroll: string[]): Message {
   return reroll.length ? { ...m, reroll } : m;
 }
 
@@ -145,13 +146,16 @@ const gone = (): never => {
   throw new ActionError('rerollGone');
 };
 
-/** Marke einsetzen: W20 neu würfeln und Angriff, Probe oder Rettung neu bewerten. */
-export function spendLuck(
-  ctx: LuckCtx,
-  req: { messageId: string; characterId: string },
-  rng: Rng,
-): void {
-  const { db, advId, viewer } = ctx;
+interface RollRequest {
+  messageId: string;
+  characterId: string;
+}
+
+/** Wurf mit Angebot für diesen Bogen laden: sichtbar, eigener Bogen, noch offen. */
+export function openOffer(
+  { db, advId, viewer }: { db: Db; advId: string; viewer: Viewer },
+  req: RollRequest,
+): { msg: Message; sheet: Character; notes: RerollNotes; note: RerollNote | null } {
   const row = db
     .prepare('SELECT * FROM messages WHERE id = ? AND adventure_id = ?')
     .get(req.messageId, advId) as Row | undefined;
@@ -163,7 +167,15 @@ export function spendLuck(
   if (viewer.role !== 'gm' && sheet.ownerPlayerId !== viewer.playerId)
     throw new ActionError('forbidden');
   const notes = notesOf(row['reroll']);
-  const note = Object.hasOwn(notes, sheet.id) ? notes[sheet.id]! : gone();
+  return { msg, sheet, notes, note: Object.hasOwn(notes, sheet.id) ? notes[sheet.id]! : null };
+}
+
+/** Marke einsetzen: W20 neu würfeln und Angriff, Probe oder Rettung neu bewerten. */
+export function spendLuck(ctx: LuckCtx, req: RollRequest, rng: Rng): void {
+  const { db } = ctx;
+  const offer = openOffer(ctx, req);
+  const { msg, sheet, notes } = offer;
+  const note = offer.note ?? gone();
   // Per Gegenzauber unterbrochen: da gibt es nichts mehr zu treffen.
   if (msg.reactions?.countered?.ok) gone();
   const kind = luckOf(sheet.templateId);

@@ -170,7 +170,8 @@ function runCheck(s: GameState, c: Character, key: string): boolean {
     hidden: isSecretSheet(s, c),
     as: c.id,
     ...(target !== null ? { target } : {}),
-    ...(rollKind ? { rollKind, field: key } : {}),
+    ...(rollKind ? { rollKind } : {}),
+    ...(rollKind || target !== null ? { field: key } : {}),
   });
 }
 

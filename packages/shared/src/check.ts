@@ -2,6 +2,7 @@ import { applyAdvantage, type Advantage, type RollResult } from './dice';
 import { armorCheckDisadvantage } from './armor';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
 import { magicValues } from './magic';
+import { allowsTens, withTens } from './percent';
 import { fieldRollExpression, fieldRollTarget, getTemplate, type SheetField } from './sheets';
 import type { SanityApplied, SanityLoss } from './sanity';
 import type { Character } from './types';
@@ -46,6 +47,8 @@ export interface CheckResult {
   blind?: boolean;
   /** Gruppenprobe (D&D 5e): Erfolg, wenn mindestens die Hälfte besteht. */
   group?: boolean;
+  /** Bonus- (positiv) bzw. Strafwürfel (Call of Cthulhu). */
+  tens?: number;
   /** Stabilitätswurf (CoC, Delta Green): Verlust bei Erfolg/Misserfolg. */
   sanity?: SanityLoss;
   targets: CheckTarget[];
@@ -76,19 +79,21 @@ export interface CheckRoll {
 
 /**
  * Würfelausdruck einer Probe aus dem Bogen (mit magischen Werten und Erschöpfung).
- * Vorteil/Nachteil wirkt nur auf W20-Würfe. null = Feld gibt es in dieser Vorlage nicht.
+ * Vorteil/Nachteil wirkt nur auf W20-Würfe, `tens` nur auf Prozentwürfe (Call of Cthulhu). null = Feld gibt es in dieser Vorlage nicht.
  */
 export function checkRoll(
   c: Pick<Character, 'templateId' | 'values' | 'items'>,
   key: string,
   mode: Advantage = 'normal',
+  tens = 0,
 ): CheckRoll | null {
   const field = checkField(c.templateId, key);
   if (!field) return null;
   const values = magicValues(c);
   const base = fieldRollExpression(field, values[key], values) ?? field.roll!;
   const target = fieldRollTarget(field, values[key]);
-  if (target !== null) return { expression: base, target };
+  if (target !== null)
+    return { expression: withTens(base, allowsTens(c.templateId, key) ? tens : 0), target };
   const kind = sheetRollKind(field);
   // Kein W20 (z. B. Mörk Borg W20+Wert zählt, freie Würfel nicht): Ausdruck bleibt.
   if (!kind) return { expression: base, target: null };

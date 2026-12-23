@@ -6,19 +6,20 @@ Gewürfelt wird im Reiter **Protokoll**. Alle Würfe werden **auf dem Server** a
 
 Statt `d` kann man `W` schreiben (Groß-/Kleinschreibung egal, Leerzeichen werden ignoriert). Im Protokoll steht immer die deutsche Schreibweise (`W`).
 
-| Eingabe      | Bedeutung                                           |
-| ------------ | --------------------------------------------------- |
-| `W20`        | ein W20                                             |
-| `2W6+3`      | zwei W6, dazu 3                                     |
-| `W100`, `d%` | Prozentwurf (`d%` wird als W100 angezeigt)          |
-| `4W6kh3`     | vier W6, die 3 höchsten zählen (`kh` = keep high)   |
-| `2W20kl1`    | zwei W20, der niedrigste zählt (`kl` = keep low)    |
-| `4W6k3`      | `k` allein wirkt wie `kh`                           |
-| `W8+W6-1`    | mehrere Terme, auch mit Minus                       |
-| `3W6!`       | explodierend: jede 6 würfelt einen W6 dazu          |
-| `2W6r1`      | Wiederwurf: jede 1 einmal neu (`r2`: 1 und 2)       |
-| `6W10>=8`    | Erfolge zählen: Würfel ab 8 (auch `>` `<=` `<` `=`) |
-| `(W8+3)*2`   | Klammern, Malnehmen mit einer festen Zahl           |
+| Eingabe      | Bedeutung                                             |
+| ------------ | ----------------------------------------------------- |
+| `W20`        | ein W20                                               |
+| `2W6+3`      | zwei W6, dazu 3                                       |
+| `W100`, `d%` | Prozentwurf (`d%` wird als W100 angezeigt)            |
+| `4W6kh3`     | vier W6, die 3 höchsten zählen (`kh` = keep high)     |
+| `2W20kl1`    | zwei W20, der niedrigste zählt (`kl` = keep low)      |
+| `4W6k3`      | `k` allein wirkt wie `kh`                             |
+| `W8+W6-1`    | mehrere Terme, auch mit Minus                         |
+| `3W6!`       | explodierend: jede 6 würfelt einen W6 dazu            |
+| `2W6r1`      | Wiederwurf: jede 1 einmal neu (`r2`: 1 und 2)         |
+| `6W10>=8`    | Erfolge zählen: Würfel ab 8 (auch `>` `<=` `<` `=`)   |
+| `W100b1`     | ein Bonuswürfel (`b2`: zwei; Strafwürfel: `p1`, `p2`) |
+| `(W8+3)*2`   | Klammern, Malnehmen mit einer festen Zahl             |
 
 Regeln lassen sich verbinden, z. B. `6W10!>=8` oder `4W6r1kh3`. Sie wirken immer in dieser Folge: Wiederwurf, Explodieren, Behalten, Erfolge zählen. Unter dem Würfelfeld zeigt **Würfel-Schreibweise** die Beispiele; ein Klick übernimmt sie.
 
@@ -120,6 +121,32 @@ Die SL fordert über **🎯 Probe anfordern** (über dem Würfelbereich im Proto
 - Im Protokoll erscheint eine Karte; jeder Spieler würfelt seine Charaktere per **🎲 Würfeln** (▲ Vorteil, ▼ Nachteil).
   Der Server rechnet den Wert vom aktuellen Bogen (magische Gegenstände, Erschöpfung inklusive). NSC-Bögen sieht nur
   die SL; sie würfelt mit **Alle offenen würfeln** gesammelt.
+
+### Bonuswürfel, Forcieren, Glück (Call of Cthulhu)
+
+- **Bonus-/Strafwürfel:** im Bogen über den Feldern für den nächsten Wurf wählen, bei angeforderten Proben setzt sie
+  die SL. Der niedrigste (Bonus) bzw. höchste Zehner (Strafe) zählt. Nicht für Stabilität.
+- Am letzten eigenen Prozentwurf aus Bogen oder Probe stehen danach Knöpfe (auch für die SL):
+  - **⚠ Forcieren:** misslungenen Wurf einmal wiederholen. Nicht bei Kampf, Stabilität, Glück und Patzern.
+  - **🍀 Erfolg / Schwieriger / Extremer Erfolg: −n Glück:** Glück 1:1 ausgeben, bis der Grad erreicht ist. Nicht bei
+    Stabilität, Glück und Patzern, und nicht zusammen mit Forcieren.
+- Verdeckte Proben und verdeckte Würfe der SL bieten nichts an und setzen keinen Haken (das verriete das Ergebnis).
+
+### Steigerung (Call of Cthulhu, Delta Green)
+
+Neben jeder Fertigkeit im Bogen steht ein **Steigerungshaken**. Der Server setzt ihn bei Würfen aus Bogen oder Probe; von Hand
+ändern geht immer.
+
+- **CoC:** nach einem Erfolg ohne Bonuswürfel und ohne ausgegebenes Glück.
+- **Delta Green:** nach einem Fehlschlag.
+
+Nach der Sitzung klickt die SL im Reiter **Charaktere** auf **📈 Steigerungsphase**. Sie gilt für alle Spielercharaktere:
+
+- **CoC:** W100 je Haken; über dem Wert oder über 95 gibt es 1W10 dazu. Erreicht eine Fertigkeit 90, kommen 2W6
+  Stabilität zurück. Glück: W100 über dem Glückswert gibt 1W10.
+- **Delta Green:** 1W4 je Haken.
+
+Werte enden bei 99, die Haken werden gelöscht, das Protokoll zeigt alles. „Weitere Fertigkeiten“ (Freitext) steigert man von Hand.
 
 ### Stabilitätswürfe (Call of Cthulhu, Delta Green)
 

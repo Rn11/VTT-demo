@@ -4,6 +4,7 @@ import {
   CHECK_MAX_DC,
   CHECK_MAX_TARGETS,
   SANITY_LOSS_MAX_LENGTH,
+  allowsTens,
   checkField,
   getTemplate,
   isSanityCheck,
@@ -15,6 +16,7 @@ import { useGame } from '../lib/store';
 import { checkSheets, requestCheck } from '../lib/check';
 import { macroDragProps } from '../lib/macroDrag';
 import { sheetText, t } from '../i18n';
+import { TensSelect } from './PercentRoll';
 
 /** Standardfeld je Vorlage (Wahrnehmung in D&D, sonst erstes Würfelfeld). */
 const DEFAULT_FIELD: Record<string, string> = { dnd5e: 'perception' };
@@ -39,6 +41,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
   const [dcHidden, setDcHidden] = useState(false);
   const [blind, setBlind] = useState(false);
   const [group, setGroup] = useState(false);
+  const [tens, setTens] = useState(0);
   const [lossOk, setLossOk] = useState('0');
   const [lossFail, setLossFail] = useState('1W6');
 
@@ -78,6 +81,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
     dcHidden: dcValue !== undefined && dcHidden,
     blind,
     group: group && !hasNpc,
+    ...(tens && allowsTens(templateId, field) ? { tens } : {}),
     ...(sanity ? { sanity: { success: lossOk.trim(), fail: lossFail.trim() } } : {}),
   };
   const submit = (e: FormEvent) => {
@@ -146,6 +150,7 @@ export function CheckRequest({ onDone }: { onDone: () => void }) {
           />
         )}
       </div>
+      {allowsTens(templateId, field) && <TensSelect value={tens} onChange={setTens} />}
       {sanity && (
         <div className="row check-sanity" title={t('sanityLossHint')}>
           <span className="small muted">{t('sanityLoss')}</span>

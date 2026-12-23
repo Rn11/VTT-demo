@@ -7,6 +7,7 @@ import {
   type Character,
   type SanityApplied,
   type SanityLoss,
+  allowsTens,
   applySanity,
   checkField,
   checkOutcome,
@@ -36,6 +37,7 @@ export interface CheckRequest {
   dcHidden?: boolean;
   blind?: boolean;
   group?: boolean;
+  tens?: number;
   sanity?: SanityLoss;
 }
 
@@ -89,6 +91,7 @@ export function requestCheck(
     ...(req.dcHidden && req.dc !== undefined && !percent ? { dcHidden: true } : {}),
     ...(req.blind ? { blind: true } : {}),
     ...(req.group ? { group: true } : {}),
+    ...(req.tens && allowsTens(templateId, field.key) ? { tens: req.tens } : {}),
     ...(sanity ? { sanity: { success: sanity.success, fail: sanity.fail } } : {}),
     targets,
   };
@@ -131,9 +134,11 @@ export function rollChecks(
     if (!wanted.has(x.characterId) || x.outcome !== 'pending') return x;
     const c = getOne(ctx.db, 'characters', toCharacter, x.characterId, ctx.advId);
     // Bogen inzwischen gelöscht oder umgestellt: Eintrag bleibt offen.
-    const plan = c && c.templateId === check.templateId ? checkRoll(c, check.field, mode) : null;
+    const plan =
+      c && c.templateId === check.templateId ? checkRoll(c, check.field, mode, check.tens) : null;
     if (!plan) return x;
-    const roll = rollDice(plan.expression, rng);
+    const thrown = rollDice(plan.expression, rng);
+    const roll = plan.target === null ? thrown : { ...thrown, percent: { field: check.field } };
     const sanity =
       check.sanity && plan.target !== null
         ? loseSanity(ctx, c!, check.sanity, roll.total, plan.target, rng)

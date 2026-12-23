@@ -1,8 +1,10 @@
 import { CodedError } from './errors';
 import type { LuckKind } from './luck';
+import type { PercentMark } from './percent';
 
 /**
- * Würfel-Parser für Ausdrücke wie `2d6+3`, `W20`, `d%`, `4d6kh3`, `3d6!`, `2d6r1`, `6d10>=8`, `(d8+3)*2`.
+ * Würfel-Parser für Ausdrücke wie `2d6+3`, `W20`, `d%`, `4d6kh3`, `3d6!`, `2d6r1`, `6d10>=8`, `(d8+3)*2`,
+ * `d100b1` (Bonuswürfel), `d100p2` (Strafwürfel).
  * "w" wird wie "d" behandelt (deutsche Schreibweise). Regeln eines Würfels wirken immer in der
  * Folge Wiederwurf, Explodieren, Behalten, Erfolge zählen, egal wie sie geschrieben sind.
  */
@@ -12,6 +14,8 @@ export const MAX_SIDES = 1000;
 export const MAX_TERMS = 20;
 /** Höchstens so viele Zusatzwürfel durch Explodieren je Wurf. */
 export const MAX_EXPLOSIONS = 100;
+/** Höchstzahl Bonus- bzw. Strafwürfel (Call of Cthulhu). */
+export const TENS_MAX = 2;
 const MAX_NUMBER = 1_000_000;
 
 export type Keep = { mode: 'high' | 'low'; count: number } | null;
@@ -22,6 +26,12 @@ export type CompareOp = '>=' | '<=' | '>' | '<' | '=';
 export interface SuccessRule {
   op: CompareOp;
   value: number;
+}
+
+/** Zusätzliche Zehnerwürfel beim W100: Bonus = niedrigstes, Strafe = höchstes Ergebnis zählt. */
+export interface TensRule {
+  mode: 'bonus' | 'penalty';
+  count: number;
 }
 
 export interface DiceTerm {
@@ -35,6 +45,7 @@ export interface DiceTerm {
   /** Augen bis zu diesem Wert werden einmal neu gewürfelt. */
   reroll?: number;
   success?: SuccessRule;
+  tens?: TensRule;
   /** Malnehmen (`2d6*2`, aufgelöste Klammern); fehlt = 1. */
   factor?: number;
 }
@@ -72,6 +83,8 @@ export interface RollResult {
   total: number;
   /** W20 mit Inspiration bzw. Glücksmarke neu gewürfelt. */
   luck?: LuckKind;
+  /** Prozentwurf vom Bogen (Call of Cthulhu, Delta Green). */
+  percent?: PercentMark;
 }
 
 export class DiceError extends CodedError {}
@@ -80,7 +93,7 @@ export class DiceError extends CodedError {}
 export type Rng = (sides: number) => number;
 
 const HEAD_RE = /^(\d*)[dw](\d+|%)/;
-const RULE_RE = /(!)|r(\d+)|(kh|kl|k)(\d+)|(>=|<=|>|<|=)(\d+)/y;
+const RULE_RE = /(!)|r(\d+)|(kh|kl|k)(\d+)|(>=|<=|>|<|=)(\d+)|([bp])(\d+)/y;
 
 export function normalizeExpression(input: string): string {
   return input
@@ -96,7 +109,7 @@ export function normalizeExpression(input: string): string {
     .replace(/\+\+/g, '+');
 }
 
-type Rules = Pick<DiceTerm, 'keep' | 'explode' | 'reroll' | 'success'>;
+type Rules = Pick<DiceTerm, 'keep' | 'explode' | 'reroll' | 'success' | 'tens'>;
 
 /** Regeln hinter dem Würfel (`r1!kh3>=5`), jede höchstens einmal. */
 function parseRules(text: string, part: string, count: number, sides: number): Rules {
@@ -121,6 +134,12 @@ function parseRules(text: string, part: string, count: number, sides: number): R
       if (rules.keep) throw unknown();
       if (n < 1 || n > count) throw new DiceError('diceKeep');
       rules = { ...rules, keep: { mode: m[3] === 'kl' ? 'low' : 'high', count: n } };
+    } else if (m[7]) {
+      const n = Number(m[8]);
+      // Nur am einzelnen W100 und ohne weitere Regeln.
+      if (count !== 1 || sides !== 100 || m[0].length !== text.length || n < 1 || n > TENS_MAX)
+        throw new DiceError('diceTens', { max: TENS_MAX });
+      rules = { ...rules, tens: { mode: m[7] === 'b' ? 'bonus' : 'penalty', count: n } };
     } else {
       const value = Number(m[6]);
       if (rules.success) throw unknown();
@@ -221,7 +240,7 @@ function parseTerms(expr: string): Term[] {
 export function parseDice(input: string): Term[] {
   const expr = normalizeExpression(input);
   if (!expr) throw new DiceError('diceEmpty');
-  if (!/^[0-9dwkhlr%!<>=*()+-]+$/.test(expr)) throw new DiceError('diceBadChars');
+  if (!/^[0-9dwkhlrbp%!<>=*()+-]+$/.test(expr)) throw new DiceError('diceBadChars');
   const terms = parseTerms(expr);
   if (terms.length > MAX_TERMS) throw new DiceError('diceTooManyTerms', { max: MAX_TERMS });
   const dice = terms.reduce((n, t) => n + (t.type === 'dice' ? t.count : 0), 0);
@@ -237,12 +256,18 @@ export function formatTerm(t: Term, first: boolean): string {
   const keep = t.keep ? `k${t.keep.mode === 'high' ? 'h' : 'l'}${t.keep.count}` : '';
   const success = t.success ? `${t.success.op}${t.success.value}` : '';
   const factor = t.factor === undefined ? '' : `*${t.factor}`;
-  return `${sign}${t.count}d${t.sides}${reroll}${t.explode ? '!' : ''}${keep}${success}${factor}`;
+  const tens = t.tens ? `${t.tens.mode === 'bonus' ? 'b' : 'p'}${t.tens.count}` : '';
+  return `${sign}${t.count}d${t.sides}${tens}${reroll}${t.explode ? '!' : ''}${keep}${success}${factor}`;
 }
 
 /** Würfel ohne jede Zusatzregel (nur Anzahl und Seiten)? */
 export const isPlainDice = (t: DiceTerm): boolean =>
-  !t.keep && !t.explode && t.reroll === undefined && !t.success && t.factor === undefined;
+  !t.keep &&
+  !t.explode &&
+  t.reroll === undefined &&
+  !t.success &&
+  !t.tens &&
+  t.factor === undefined;
 
 function meets(value: number, { op, value: goal }: SuccessRule): boolean {
   switch (op) {
@@ -288,8 +313,21 @@ function applyKeep(groups: readonly RolledDie[][], keep: Keep): RolledDie[] {
   return groups.flatMap((g, i) => (kept.has(i) ? g : g.map((d) => ({ ...d, kept: false }))));
 }
 
+/** W100 mit zusätzlichen Zehnerwürfeln: jedes Ergebnis mit demselben Einer, eins zählt. */
+function throwTens({ mode, count }: TensRule, rng: Rng): RolledDie[] {
+  const unit = rng(10) % 10;
+  // 00 und 0 ergeben 100.
+  const values = Array.from({ length: count + 1 }, () => (rng(10) % 10) * 10 + unit || 100);
+  const best = values.indexOf(mode === 'bonus' ? Math.min(...values) : Math.max(...values));
+  return values.map((value, i) => ({ value, kept: i === best }));
+}
+
 /** Würfelt einen Term; `mayExplode` gibt die noch erlaubten Zusatzwürfel frei. */
 function rollTerm(t: DiceTerm, rng: Rng, mayExplode: () => boolean): RolledDiceTerm {
+  if (t.tens) {
+    const rolls = throwTens(t.tens, rng);
+    return { ...t, rolls, subtotal: sumKept(rolls) };
+  }
   const groups = Array.from({ length: t.count }, () => throwDie(t, rng, mayExplode));
   const { success } = t;
   const kept = applyKeep(groups, t.keep);
@@ -373,6 +411,13 @@ export function describeTerm(t: DiceTerm): string {
     parts.push(n === 1 ? `${one} zählt` : `die ${n} ${many} zählen`);
   }
   if (t.success) parts.push(`Erfolg ${SUCCESS_DE[t.success.op]} ${t.success.value}`);
+  if (t.tens) {
+    const n = t.tens.count;
+    const kind = t.tens.mode === 'bonus' ? 'Bonuswürfel' : 'Strafwürfel';
+    parts.push(
+      `${n} ${kind}, ${t.tens.mode === 'bonus' ? 'niedrigster' : 'höchster'} Zehner zählt`,
+    );
+  }
   if (t.factor !== undefined) parts.push(`mal ${t.factor}`);
   return parts.join(', ');
 }

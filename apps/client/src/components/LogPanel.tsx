@@ -15,7 +15,6 @@ import {
   naturalD20,
   percentileOutcome,
   type RolledDiceTerm,
-  type SuccessLevel,
 } from '@vtt/shared/dice';
 import { api, asViewer } from '../lib/api';
 import { downloadText, logToMarkdown, safeFileName } from '../lib/logExport';
@@ -41,6 +40,7 @@ import { logEntryId } from '../lib/alerts';
 import { SaveLog } from './SaveLog';
 import { HpLog } from './HpLog';
 import { LuckReroll, LuckTag } from './LuckReroll';
+import { PercentActions, PercentTag, SUCCESS_LEVEL } from './PercentRoll';
 import { StatsDialog } from './StatsDialog';
 import { CheckLog } from './CheckLog';
 import { CheckRequest } from './CheckRequest';
@@ -72,14 +72,6 @@ function reroll(m: Message): void {
     ...(m.target !== null ? { target: m.target } : {}),
   });
 }
-
-const OUTCOME: Record<SuccessLevel, { key: TextKey; cls: string }> = {
-  extreme: { key: 'outcomeExtreme', cls: 'success' },
-  hard: { key: 'outcomeHard', cls: 'success' },
-  regular: { key: 'outcomeRegular', cls: 'success' },
-  failure: { key: 'outcomeFailure', cls: 'failure' },
-  fumble: { key: 'outcomeFumble', cls: 'failure' },
-};
 
 /** Ein Teil der Rechnung: Würfel mit Augen oder eine feste Zahl. */
 function Term({ term, first }: { term: RolledTerm; first: boolean }) {
@@ -140,14 +132,15 @@ function RollBody({ m }: { m: Message }) {
         </span>
         {successes && <span className="muted">{t('rollSuccesses')}</span>}
         <LuckTag roll={r} />
+        <PercentTag roll={r} />
       </div>
       {(outcome || nat) && (
         <div className="roll-outcome">
           {outcome && (
             <>
               <span className="muted">{t('against', { target: m.target! })}</span>{' '}
-              <span className={`outcome ${OUTCOME[outcome].cls}`} data-testid="roll-outcome">
-                {t(OUTCOME[outcome].key)}
+              <span className={`outcome ${SUCCESS_LEVEL[outcome].cls}`} data-testid="roll-outcome">
+                {t(SUCCESS_LEVEL[outcome].key)}
               </span>
             </>
           )}
@@ -263,6 +256,7 @@ function MessageItem({ m, color }: { m: Message; color: string | undefined }) {
         <SaveLog messageId={m.id} save={m.save} damage={m.roll?.total ?? null} />
       )}
       {!m.reactions?.countered?.ok && <LuckReroll m={m} />}
+      <PercentActions m={m} />
       <ReactionOffers m={m} />
       {m.whisperTo && <WhisperNote to={m.whisperTo} />}
       {m.hidden && (

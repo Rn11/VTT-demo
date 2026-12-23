@@ -542,8 +542,9 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Tipp auf einen Zustand erklärt ihn. Eigene Texte bzw. SRD. (Owlbear DM Screen) `LI`
 145. **[+] Verweise in Texten:** `[[Name]]` springt zu Szene, Handout, Bogen, Tabelle oder Kompendium, `[[2W6+3]]` wird zum
      Würfelknopf. Server schickt Ziele nur, wenn der Leser sie sehen darf. (Foundry-Verknüpfungen, D&D Beyond) `LI`
-146. **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel, forcierter Wurf, Glück ausgeben, Steigerungsphase nach der Sitzung (Haken
-     setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag. (Foundry CoC7) `WÜ` `BO`
+146. ✓ **[+] Cthulhu-Regeln:** Bonus- und Strafwürfel (`W100b1`, `W100p1`, am Bogen und bei Proben), forcierter Wurf, Glück
+     ausgeben, Steigerungsphase nach der Sitzung (Haken setzt der Erfolg); Delta Green: Steigerung nach Fehlschlag.
+     (Foundry CoC7) `WÜ` `BO`
 147. **[+] Zauber enden vollständig:** Verwandlung endet mit Dauer oder Konzentration des Wirkers, der Betroffene bekommt seine Werte
      zurück; Licht-Zauber leuchten und erlöschen nach Dauer. (offen aus #124, #116) `FI` `BO`
 148. **[+] Tageslicht:** Außenszenen folgen der Spielzeit (Morgen, Tag, Dämmerung, Nacht), Mondphase und Jahreszeit wirken auf

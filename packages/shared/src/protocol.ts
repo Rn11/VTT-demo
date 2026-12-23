@@ -65,6 +65,7 @@ import { rightsMessages } from './rights';
 import { pauseMessages } from './pause';
 import { MOVE_WAYPOINTS_MAX, tokenGroupMessages } from './tokenGroup';
 import { partyMessages } from './party';
+import { percentMessages, tensSchema } from './percent';
 import { offerMessages } from './offers';
 import { heightMessages } from './height';
 import { floorMessages } from './floors';
@@ -403,6 +404,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     rollKind: z.enum(['check', 'attack', 'save']).optional(),
     /** Bogenfeld des Wurfs (z. B. `stealth`: Server baut Rüstungs-Nachteil ein). */
     field: z.string().max(60).optional(),
+    /** Prozentwurf vom Bogen (mit `field`): Bonus- bzw. Strafwürfel (Call of Cthulhu). */
+    tens: tensSchema.optional(),
     /** Angriff: Wurf gegen die RK der Ziele prüfen, bei Treffer `damage` würfeln (Krit doppelt). */
     attack: z
       .object({
@@ -513,6 +516,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     dcHidden: z.boolean().optional(),
     blind: z.boolean().optional(),
     group: z.boolean().optional(),
+    /** Bonus- bzw. Strafwürfel (Call of Cthulhu). */
+    tens: tensSchema.optional(),
     /** Stabilitätswurf: Verlust bei Erfolg/Misserfolg (Würfelausdruck, Server prüft). */
     sanity: z
       .object({
@@ -531,6 +536,9 @@ export const clientMessage = z.discriminatedUnion('type', [
 
   /** Inspiration bzw. Glücksmarke einsetzen: letzten W20-Wurf dieses Bogens neu würfeln. */
   z.object({ type: z.literal('luck.spend'), messageId: id, characterId: id }),
+
+  // Forcierter Wurf, Glück ausgeben, Steigerungsphase (siehe percent.ts)
+  ...percentMessages,
 
   /** Reaktionszauber aus einem Angebot im Protokoll (Schild, Gegenzauber). `slot`: gewählter Grad. */
   z.object({
@@ -697,6 +705,8 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'save.roll',
   'check.roll',
   'luck.spend',
+  'percent.push',
+  'percent.luck',
   'death.save',
   'reaction.cast',
   'combat.roll',
