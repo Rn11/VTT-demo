@@ -365,6 +365,8 @@ function migrate(db: Db): void {
   ensureColumn(db, 'tokens', 'knowledge', "knowledge TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'foe_knowledge', "foe_knowledge TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'messages', 'masked', 'masked TEXT');
+  // Gesprochene Sprache und wer sie verstand (languages.ts).
+  ensureColumn(db, 'messages', 'language', 'language TEXT');
   // Spiel angehalten (pause.ts).
   ensureColumn(db, 'adventures', 'scene_audio', "scene_audio TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, 'adventures', 'soundboard', "soundboard TEXT NOT NULL DEFAULT '[]'");

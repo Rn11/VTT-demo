@@ -244,7 +244,6 @@ export function buildShadowdark(c: SdChoice, rolls: SdRolls, lang: Lang = 'de'):
   const talentAc = talents.reduce((s, t) => s + (t.ac ?? 0), 0);
   const hp = Math.max(1, rolls.hp + mod('con')) + (anc.hpBonus ?? 0) + talentHp;
   const lines = talentLines(talents, rolls.talents, lang);
-  const languages = `${lang === 'en' ? 'Languages' : 'Sprachen'}: ${tr(anc.languages, lang)}`;
   const bg = backgroundLabel(c, lang);
 
   const values: Values = {
@@ -261,14 +260,10 @@ export function buildShadowdark(c: SdChoice, rolls: SdRolls, lang: Lang = 'de'):
     ...(talentAc ? { acBonus: talentAc } : {}),
     hpMax: hp,
     hp,
+    languages: tr(anc.languages, lang),
     luck: false,
     gold: rolls.gold,
-    talents: [
-      tr(anc.trait, lang),
-      ...cls.features.map((f) => tr(f, lang)),
-      ...lines,
-      languages,
-    ].join('\n'),
+    talents: [tr(anc.trait, lang), ...cls.features.map((f) => tr(f, lang)), ...lines].join('\n'),
   };
   const gear = [...cls.gear, ...SD_KIT].map(([k, n]) => gearItem(k, n, lang));
   return {

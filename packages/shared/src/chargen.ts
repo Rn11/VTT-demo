@@ -404,9 +404,6 @@ function featuresText(c: ChargenChoice, lang: Lang): string {
 }
 
 function proficiencyText(c: ChargenChoice, skills: readonly SkillKey[], lang: Lang): string {
-  const sp = SPECIES[c.species];
-  const bg = BACKGROUNDS[c.background];
-  const lang2 = [tr(sp.languages, lang), ...(bg.languages ? [tr(bg.languages, lang)] : [])];
   const exp = c.expertise ?? [];
   const skillNames = skills.map(
     (s) => tr(SKILL_NAMES[s], lang) + (exp.includes(s) ? ' (Expertise)' : ''),
@@ -414,7 +411,6 @@ function proficiencyText(c: ChargenChoice, skills: readonly SkillKey[], lang: La
   return [
     tr(CHARGEN_CLASSES[c.cls].profs, lang),
     `${lang === 'en' ? 'Skills' : 'Fertigkeiten'}: ${skillNames.join(', ')}`,
-    `${lang === 'en' ? 'Languages' : 'Sprachen'}: ${lang2.join(', ')}`,
   ].join('\n');
 }
 
@@ -475,6 +471,9 @@ export function buildCharacter(c: ChargenChoice, lang: Lang = 'de'): BuiltCharac
     prof: PROF,
     ...(resist ? { dmgResist: DAMAGE_TYPE_NAMES[lang][resist] } : {}),
     skills: proficiencyText(c, skills, lang),
+    languages: [sp.languages, ...(bg.languages ? [bg.languages] : [])]
+      .map((l) => tr(l, lang))
+      .join(', '),
     features: featuresText(c, lang),
     gold: bg.gold,
     ...slotValues(classText),

@@ -108,7 +108,7 @@ const DEED_FIELDS: Record<string, Record<DoorDeed, string>> = {
 export const deedField = (templateId: string, deed: DoorDeed): string =>
   DEED_FIELDS[templateId]?.[deed] ?? '';
 
-/** Geübt mit Diebeswerkzeug (D&D 5e, Feld „Übungen & Sprachen“)? */
+/** Geübt mit Diebeswerkzeug (D&D 5e, Feld „Übungen“)? */
 const THIEVES_TOOLS = /diebeswerkzeug|thieves['’]? tools/i;
 
 /** Wurf für die Tat: Wert vom Bogen, beim Schlossknacken mit Übungsbonus für Diebeswerkzeug. */

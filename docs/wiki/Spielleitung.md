@@ -436,7 +436,7 @@ Geschlossene Türen halten Licht und Sicht auf wie Wände, offene nicht. Spieler
 
 Mit einem SG können Spieler es selbst versuchen; ein leeres Feld heißt: nur du.
 
-- **Schloss knacken** (Geschicklichkeit; bei D&D 5e mit Übungsbonus, wenn „Diebeswerkzeug“ unter „Übungen & Sprachen“ steht) und **Aufbrechen** (Stärke): Die Knöpfe bekommen Spieler, sobald jemand an der Tür gerüttelt hat. Aufgebrochenes bleibt offen, bis du es schließt.
+- **Schloss knacken** (Geschicklichkeit; bei D&D 5e mit Übungsbonus, wenn „Diebeswerkzeug“ unter „Übungen“ steht) und **Aufbrechen** (Stärke): Die Knöpfe bekommen Spieler, sobald jemand an der Tür gerüttelt hat. Aufgebrochenes bleibt offen, bis du es schließt.
 - **Finden durch Suchen**: Spieler suchen über ihre Figur im Umkreis von 3 Feldern, nicht durch andere Wände.
 - **Fenster**: „Spieler können es öffnen“ oder **Einschlagen** mit SG.
 

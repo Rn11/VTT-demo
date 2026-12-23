@@ -1,3 +1,4 @@
+import { characterLanguages } from '@vtt/shared';
 import { t } from '../i18n';
 import { parseChatCommand } from './chatCommands';
 import { sendRoll } from './rollMode';
@@ -7,18 +8,20 @@ import { useGame } from './store';
 /**
  * Chat-Eingabe ausführen: Nachricht, Wurf (`/r`), Flüstern … oder Hinweis bei falschem Befehl.
  * `useMode`: Würfe nehmen das gewählte Vorteil/Nachteil mit (Makros).
- * `whisper` = im Chatfeld gewählter Empfänger. Rückgabe: erledigt (Eingabefeld darf leer werden).
+ * `whisper` = im Chatfeld gewählter Empfänger, `language` = dort gewählte Sprache. Rückgabe: erledigt (Eingabefeld darf leer werden).
  */
 export function sendChatInput(
   input: string,
   speaker: string | null,
   whisper = '',
   useMode = false,
+  language = '',
 ): boolean {
-  const { players, me, adventure, pushError } = useGame.getState();
+  const { players, me, adventure, characters, pushError } = useGame.getState();
   const cmd = parseChatCommand(
     input,
     Object.values(players).filter((p) => p.id !== me?.playerId),
+    Object.values(characters).flatMap(characterLanguages),
   );
   if (cmd.kind === 'notice') {
     pushError(t(cmd.key, cmd.params));
@@ -39,5 +42,7 @@ export function sendChatInput(
     text: cmd.text,
     as: speaker,
     to: cmd.to ?? (whisper ? [whisper] : undefined),
+    // Wie der Empfänger gilt auch die gewählte Sprache nur für gewöhnlichen Text.
+    language: cmd.language ?? (cmd.to ? undefined : language || undefined),
   });
 }

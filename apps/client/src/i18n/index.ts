@@ -6,6 +6,7 @@ import {
   unpackImprovements,
   type Message,
   type MessageI18n,
+  languageName,
 } from '@vtt/shared';
 import { de, type Dict } from './de';
 import { en } from './en';
@@ -100,8 +101,12 @@ function improvementText({ templateId, list }: MessageI18n['params']): string {
     .join(', ');
 }
 
+/** Sprache der Spielwelt („Elfisch“/„Elvish“) in der aktuellen Sprache. */
+export const spokenName = (name: string): string => languageName(name, lang);
+
 /** Protokolltext: Systemmeldungen mit Textschlüssel übersetzen, sonst gespeicherter Text. */
-export function messageText(m: Pick<Message, 'text' | 'i18n'>): string {
+export function messageText(m: Pick<Message, 'text' | 'i18n' | 'language'>): string {
+  if (m.language?.unknown) return t('languageSpeaks', { language: spokenName(m.language.name) });
   const key = m.i18n?.key;
   if (!key || !Object.hasOwn(dict, key)) return m.text;
   const { params } = m.i18n!;
