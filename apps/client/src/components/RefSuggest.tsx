@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { suggestRefs } from '../lib/refs';
-import type { SearchHit } from '../lib/search';
+import { searchState, type SearchHit } from '../lib/search';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { Icon } from './Icon';
@@ -17,20 +17,7 @@ export function RefSuggest({
   shared: boolean;
   onPick: (hit: SearchHit) => void;
 }) {
-  const known = useGame(
-    useShallow((s) => ({
-      me: s.me,
-      adventure: s.adventure,
-      players: s.players,
-      scenes: s.scenes,
-      characters: s.characters,
-      handouts: s.handouts,
-      notes: s.notes,
-      journal: s.journal,
-      rollTables: s.rollTables,
-      compendium: s.compendium,
-    })),
-  );
+  const known = useGame(useShallow(searchState));
   const hits = useMemo(() => suggestRefs(known, query, shared), [known, query, shared]);
   if (hits.length === 0) return null;
   return (

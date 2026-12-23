@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { search, type SearchHit } from '../lib/search';
+import { search, searchState, type SearchHit } from '../lib/search';
 import { openHit } from '../lib/searchJump';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
@@ -9,20 +9,7 @@ import { Modal } from './ui';
 
 /** Ein Suchfeld über alles, was dieser Client kennt; Enter springt zum Treffer. */
 export function SearchDialog({ onClose, onOpen }: { onClose: () => void; onOpen: () => void }) {
-  const known = useGame(
-    useShallow((s) => ({
-      me: s.me,
-      adventure: s.adventure,
-      players: s.players,
-      scenes: s.scenes,
-      characters: s.characters,
-      handouts: s.handouts,
-      notes: s.notes,
-      journal: s.journal,
-      rollTables: s.rollTables,
-      compendium: s.compendium,
-    })),
-  );
+  const known = useGame(useShallow(searchState));
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(0);
   const wanted = useDeferredValue(query);

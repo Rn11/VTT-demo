@@ -68,8 +68,14 @@ function chosenSystem(adventureId: string | undefined): CompendiumSystem | null 
   }
 }
 
+let choices = 0;
+
+/** Zählt die Wechsel des Systems: Wer Einträge zwischenspeichert, merkt daran, dass sie veralten. */
+export const rulesVersion = (): number => choices;
+
 /** Auf diesem Gerät gewähltes System merken. */
 export function chooseSystem(adventureId: string, system: CompendiumSystem): void {
+  choices += 1;
   try {
     localStorage.setItem(storageKey(adventureId), system);
   } catch {

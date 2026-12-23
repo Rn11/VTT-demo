@@ -150,6 +150,7 @@ import {
   resendRiders,
   ridersOn,
 } from './carry';
+import { followRenames } from './refRename';
 import {
   enterPit,
   fallThrough,
@@ -892,7 +893,9 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const climber =
     msg.type === 'token.elevate' ? getOne(db, 'tokens', toToken, msg.id, conn.adventureId) : null;
   const climbers = climber ? [climber, ...ridersOn({ db, advId: conn.adventureId }, climber)] : [];
-  withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg));
+  followRenames({ db, rooms, advId: conn.adventureId, viewer: conn.viewer }, msg, () =>
+    withHistory(db, rooms, conn, msg, () => runAction(db, rooms, conn, msg)),
+  );
   if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);

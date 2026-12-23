@@ -723,8 +723,10 @@ Effekte dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw
      Verlust auf eine Bindung abwälzen, Störungen, Zeit zwischen den Einsätzen. Nach #167. (Foundry CoC7) `BO`
 184. **[+] Absturz und Sattel:** Sturzschaden beim Absteigen in der Luft und beim Ende des Fliegens, Federfall, restliche Bewegung des
      Reittiers beim Spieler, Gepackte ziehen beim Reiten mit. (offen aus #151, #156) `FI`
-185. **[+] Verweise und Suche runden:** Umbenennen zieht `[[Name]]` nach; Verweise im Chat; Aufgaben, Kartennotizen und Regelhilfe als Ziel
+185. ✓ **[+] Verweise und Suche runden:** Umbenennen zieht `[[Name]]` nach; Verweise im Chat; Aufgaben, Kartennotizen und Regelhilfe als Ziel
      und in Strg+K. (offen aus #145, #153) `LI` `PR`
+     Umgesetzt: Umbenennen auch über Rückgängig, neue Namen verborgener Ziele bleiben geheim; Vorschläge im Chatfeld. Offen:
+     gezeigte Bühne und Bausteine folgen beim Umbenennen nicht, alte Chatzeilen verlinken frisch Aufgedecktes erst nach Neuladen.
 186. **[+] Version 1.0:** Versionsnummer in der Oberfläche, Änderungsliste, Sicherung der Datenbank vor jedem Umbau beim Aktualisieren,
      Wiki auf Stand, Durchgang aller fünf Systeme an Rechner und Handy. Als Letztes. `OB`
 

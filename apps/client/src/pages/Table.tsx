@@ -31,7 +31,7 @@ import { useGame, type SidebarTab } from '../lib/store';
 import { t, type TextKey } from '../i18n';
 import { MapView } from '../components/MapView';
 import { LanguageToggle, Modal } from '../components/ui';
-import { CHAT_INPUT_ID } from '../components/LogPanel';
+import { CHAT_INPUT_ID } from '../components/ChatText';
 import { SearchDialog } from '../components/SearchDialog';
 import { Welcome } from '../components/Welcome';
 import {

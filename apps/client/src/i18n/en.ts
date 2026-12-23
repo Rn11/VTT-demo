@@ -765,6 +765,7 @@ export const en: Dict = {
   searchHandout: 'Handout',
   searchNote: 'Note',
   searchTable: 'Table',
+  searchQuest: 'Quest',
   rulesTitle: 'Rules reference',
   rulesScreen: 'GM screen',
   rulesSystem: 'Game system',
