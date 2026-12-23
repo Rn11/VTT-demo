@@ -19,8 +19,8 @@ import type { Character } from './types';
 
 /** Art der Marke, zugleich Schlüssel des Bogenfelds. */
 export type LuckKind = 'inspiration' | 'luck' | 'omens';
-/** Womit ein Wurf nachträglich geändert wurde: Marke oder Würfel eines Barden (bardic.ts). */
-export type LuckUse = LuckKind | 'bardic';
+/** Womit ein Wurf nachträglich geändert wurde: Marke, Würfel eines Barden (bardic.ts) oder Gabe (mb-gifts.ts). */
+export type LuckUse = LuckKind | 'bardic' | 'gift';
 
 const LUCK_BY_TEMPLATE: Readonly<Record<string, LuckKind>> = {
   dnd5e: 'inspiration',

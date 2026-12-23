@@ -4,6 +4,7 @@ import {
   mbNumber,
   mbOmenUses,
   mbShield,
+  mbStrikeGifts,
   type Character,
   type MbAttack,
   type MbOmenUse,
@@ -59,6 +60,8 @@ export function MbNotes({ mb }: { mb: MbAttack }) {
     ...flag(fumble, attacking ? 'mbFumbleAttack' : 'mbFumbleDefense'),
     ...flag(mb.worn, 'mbWorn'),
     ...flag(mb.sacrificed, 'mbSacrificed'),
+    ...flag(mb.extra, 'mbExtra', { n: mb.extra ?? 0 }),
+    ...flag(mb.thick, 'mbThick'),
   ];
   const omens = [
     ...flag(mb.maxed, 'mbOmenMax'),
@@ -90,7 +93,8 @@ export function MbActions({ m }: { m: Message }) {
     .filter((c) => isLatestAttack(messages, m, c.id))
     .flatMap((c) => mbOmenUses(c, m).map((use) => ({ c, use })));
   const shield = defender && mbShield(defender) && mbCanSacrifice(m);
-  if (!shield && !omens.length) return null;
+  const gifts = sheets.flatMap((c) => mbStrikeGifts(c, m).map((it) => ({ c, it })));
+  if (!shield && !omens.length && !gifts.length) return null;
   const left = (c: Character) => mbNumber(c, MB_FIELDS.omens);
   return (
     <div className="luck-actions" data-testid="mb-actions">
@@ -116,6 +120,21 @@ export function MbActions({ m }: { m: Message }) {
         >
           ✨ {sheets.length > 1 && `${c.name}: `}
           {t(OMEN[use])}
+        </button>
+      ))}
+      {gifts.map(({ c, it }) => (
+        <button
+          key={`${c.id}-${it.name}`}
+          type="button"
+          className="small secondary"
+          title={it.note || t('mbGiftHint')}
+          data-testid="mb-strike"
+          onClick={() =>
+            send({ type: 'mb.strike', messageId: m.id, characterId: c.id, item: it.name })
+          }
+        >
+          🎁 {sheets.length > 1 && `${c.name}: `}
+          {it.name}
         </button>
       ))}
       {[...new Set(omens.map(({ c }) => c))].map((c) => (

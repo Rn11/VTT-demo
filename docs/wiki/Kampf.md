@@ -232,12 +232,14 @@ Es würfeln nur die Spieler; der Server liest alle Werte aus den Bögen.
 1. **Spieler greift an:** ein Ziel wählen, Waffe im Bogen, Schnellwurf oder Makro auslösen. `W20` + Stärke (Nahkampf) bzw. Präsenz (Fernkampf) gegen DR 12 oder die eigene DR des Gegners.
 2. **Gegner greift an:** Die SL wählt das Ziel und löst den Angriff aus. Der Spieler klickt im Protokoll auf **🎲 Abwehr würfeln** (`W20` + Gewandtheit gegen DR 12, schwere Rüstung macht es schwerer). Misslingt es, trifft der Angriff. Wehrlose trifft er immer.
 3. **Schaden:** Rüstung zieht W2, W4 oder W6 ab, ein Schild 1. Die SL wendet den Rest mit den Knöpfen unter dem Wurf an. Die Rüstung ihrer Figuren sieht nur sie, die DR sehen alle.
-4. **Natürliche 20 im Angriff, natürliche 1 in der Abwehr:** doppelter Schaden, und die Rüstung des Getroffenen verliert eine Stufe, sobald der Schaden angewendet ist. Zerbrochene Waffe und freier Gegenangriff stehen als Hinweis im Protokoll.
+4. **Natürliche 20 im Angriff, natürliche 1 in der Abwehr:** doppelter Schaden, und die Rüstung des Getroffenen verliert eine Stufe, sobald der Schaden angewendet ist. Der freie Gegenangriff steht als Hinweis im Protokoll.
+5. **Natürliche 1 im Angriff eines Spielercharakters:** Die Waffe zerbricht. Hebt ein Omen den Patzer auf oder ist der neue Wurf besser, ist sie wieder ganz.
 
 Solange der Schaden nicht angewendet ist, stehen unter dem letzten Angriff:
 
 - **🛡 Schild opfern:** Der Schild ist weg, der Treffer richtet keinen Schaden an.
-- **✨ Omen:** höchster Schaden, neu würfeln, 1W6 Schaden weniger, Krit oder Patzer aufheben, DR −4. Es erscheinen nur die Möglichkeiten, die gerade etwas bringen. Omen gehen auch auf misslungene Proben und Kräfte (neu würfeln).
+- **✨ Omen:** höchster Schaden, neu würfeln, 1W6 Schaden weniger, Krit oder Patzer aufheben, DR −4. Es erscheinen nur die Möglichkeiten, die gerade etwas bringen. Omen gehen auch auf Proben und Kräfte (neu würfeln oder DR −4).
+- **🎁 Gaben:** mehr Schaden oder nur 1 Schaden, siehe [Charakterbögen](Charakterboegen.md#mörk-borg).
 
 **0 TP** (nur Spielercharaktere, automatisch; **↶ Zurücknehmen** macht es rückgängig):
 

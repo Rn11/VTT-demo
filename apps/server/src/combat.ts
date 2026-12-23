@@ -35,6 +35,7 @@ import type { Db } from './db';
 import { newId } from './db';
 import { rollDying } from './wounds';
 import { tickDying } from './sdDying';
+import { mbFightStart } from './mbGifts';
 import { mbTurnEnd } from './mbBroken';
 import { endBouts, tickBouts } from './madness';
 import { getOne, toCharacter, toToken, type AdventureRow } from './repo';
@@ -537,6 +538,7 @@ export function handleCombat(ctx: CombatCtx, msg: CombatMessage): void {
 
   switch (msg.type) {
     case 'combat.start': {
+      if (!combat.active) mbFightStart(conditionCtx(ctx), combat);
       const combatants = combat.combatants.map(undelayed);
       const started: Combat = { ...combat, combatants, active: true, round: 0, currentId: null };
       const { combat: next, expired, acting } = advance(started);

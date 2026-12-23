@@ -4,6 +4,8 @@ import {
   bardicDie,
   holdsLuck,
   luckOf,
+  mbMayEase,
+  mbRescues,
   type LuckKind,
   type LuckUse,
   type Message,
@@ -19,12 +21,14 @@ export const LUCK_NAME: Record<LuckUse, TextKey> = {
   luck: 'luck',
   omens: 'omens',
   bardic: 'bardic',
+  gift: 'mbGift',
 };
 const LUCK_HINT: Record<LuckUse, TextKey> = {
   inspiration: 'inspirationHint',
   luck: 'luckHint',
   omens: 'luckHint',
   bardic: 'bardicHint',
+  gift: 'mbGiftHint',
 };
 
 const ICON: Record<LuckUse, string> = {
@@ -32,6 +36,7 @@ const ICON: Record<LuckUse, string> = {
   luck: '✨',
   omens: '✨',
   bardic: '🎵',
+  gift: '🎁',
 };
 
 /** Hinweis am Wurf: Inspiration, Glücksmarke oder Bardische Inspiration wurde eingesetzt. */
@@ -56,7 +61,7 @@ export function LuckReroll({ m }: { m: Message }) {
       return (m.reroll ?? []).flatMap((id) => {
         const c = s.characters[id];
         const mine = isGm || (!!me && c?.ownerPlayerId === me);
-        return c && mine && (holdsLuck(c) || bardicDie(c)) ? [c] : [];
+        return c && mine && (holdsLuck(c) || bardicDie(c) || mbRescues(c, m).length) ? [c] : [];
       });
     }),
   );
@@ -82,6 +87,31 @@ export function LuckReroll({ m }: { m: Message }) {
                 {t('luckReroll', { luck: t(LUCK_NAME[kind]) })}
               </button>
             )}
+            {kind === 'omens' && mbMayEase(c, m) && (
+              <button
+                type="button"
+                className="small secondary"
+                data-testid="omen-ease"
+                title={t('mbEaseHint')}
+                onClick={() => send({ ...spend, ease: true })}
+              >
+                {ICON.omens} {who(c.name)}
+                {t('mbOmenEase')}
+              </button>
+            )}
+            {mbRescues(c, m).map((it) => (
+              <button
+                key={it.name}
+                type="button"
+                className="small secondary"
+                data-testid="gift-rescue"
+                title={it.note || t('mbGiftHint')}
+                onClick={() => send({ ...spend, gift: it.name })}
+              >
+                {ICON.gift} {who(c.name)}
+                {t('mbGiftRescue', { item: it.name })}
+              </button>
+            ))}
             {die && (
               <button
                 type="button"

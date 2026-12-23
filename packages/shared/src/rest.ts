@@ -1,3 +1,4 @@
+import { mbGiftRule } from './mb-gifts';
 import type { Character, SheetItem } from './types';
 import { abilityModifier, fieldNumber } from './sheets';
 import { slotKey, spellSlots } from './uses';
@@ -171,6 +172,7 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
     it.usesMax !== null &&
     it.uses !== it.usesMax &&
     !dawnRecharge(it) &&
+    !mbGiftRule(c, it).consumable &&
     (kind === 'long' || refreshesOnShortRest(it) || bardicOnShortRest(c, it))
       ? { ...it, uses: it.usesMax }
       : it,

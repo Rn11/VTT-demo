@@ -5,6 +5,13 @@ import {
   isMb,
   mbArmorDie,
   mbArmorTier,
+  mbBreakWeapon,
+  mbGiftsWith,
+  mbLoadPenalty,
+  mbMendWeapon,
+  mbStrikeGifts,
+  mbTwoHanded,
+  spendMbGift,
   mbAttackDr,
   mbCanSacrifice,
   mbDefenseDr,
@@ -34,6 +41,7 @@ import { HELPLESS, attacker, distance, targetCovers } from './attack';
 import { nameFor } from './knowledge';
 import { sheetOf } from './percent';
 import type { DuelCtx } from './percentCombat';
+import { writeSheet } from './mbGifts';
 import { getOne, toMessage, toScene, toToken } from './repo';
 import { appliedDamage, expireOffers } from './reroll';
 import { writeValues } from './sdDying';
@@ -104,6 +112,38 @@ function requireReach(
 
 type Source = NonNullable<MbAttack['source']>;
 
+const plus = (roll: RollResult, n: number): RollResult =>
+  n ? { ...roll, total: roll.total + n } : roll;
+
+/** Patzer eines Spielercharakters: Die Waffe zerbricht; hebt ein Omen ihn auf, ist sie wieder ganz. */
+function wearWeapon(ctx: DuelCtx, mb: MbAttack, source: Source): MbAttack {
+  const breaks = mb.side === 'attack' && !!mb.fumble && !mb.gmAttacker;
+  const c = breaks === !!source.broke ? null : mbSheet(ctx, mb.attacker);
+  if (!c) return mb;
+  const { broke, ...whole } = source;
+  if (broke) {
+    const mended = mbMendWeapon(c, source.label, broke);
+    if (mended) writeSheet(ctx, c, mended);
+    return { ...mb, source: whole };
+  }
+  const broken = mbBreakWeapon(c, source.label);
+  if (!broken) return mb;
+  const { broke: lost, ...next } = broken;
+  writeSheet(ctx, c, next);
+  return { ...mb, source: { ...whole, broke: lost } };
+}
+
+/** Wer mit einem weggesteckten Zweihänder zuschlägt, hat ihn danach in den Händen. */
+function drawWeapon(ctx: DuelCtx, id: string, label: string): void {
+  const c = mbSheet(ctx, id);
+  const at = c?.items.findIndex(
+    (it) => it.name === label && it.equipped === false && mbTwoHanded(c, it),
+  );
+  if (!c || at === undefined || at < 0) return;
+  const items = c.items.map((it, i) => (i === at ? { ...it, equipped: true } : it));
+  writeSheet(ctx, c, { items });
+}
+
 /**
  * Ergebnis aus Wurf und eingesetzten Omen. `prev` = bisheriger Stand: Schaden und Rüstungswurf
  * bleiben liegen, solange der Angriff weiter trifft. `worn`: Die Rüstung leidet erst, wenn die SL
@@ -129,7 +169,7 @@ function settle(
   };
   const { armor: _old, ...plain } = target;
   if (!v.hit) {
-    const { less: _l, maxed: _m, ...missed } = kept;
+    const { less: _l, maxed: _m, extra: _e, thick: _t, ...missed } = kept;
     return {
       targets: [{ ...plain, outcome: 'miss' }],
       damage: null,
@@ -137,17 +177,21 @@ function settle(
       mb: { ...missed, ...flags },
     };
   }
-  const old = prev?.damage ? (mb.doubled ? mbDouble(prev.damage, false) : prev.damage) : null;
+  // Ohne Zusatzschaden und Verdopplung, beides kommt unten neu dazu.
+  const dealt = prev?.damage && plus(prev.damage, -(prev.mb?.extra ?? 0));
+  const old = dealt ? (mb.doubled ? mbDouble(dealt, false) : dealt) : null;
   const rolled = old ?? rollDice(source.damage, ctx.rng);
   const total = mb.maxed ? mbMaxDamage(source.damage) : Math.max(0, rolled.total);
   const base = { ...rolled, total };
   const die = mbArmorDie(tier);
   const armor = mb.armor ?? (die ? { die, value: ctx.rng(die) } : undefined);
   const shield = mb.shield ?? (sheet && mbShield(sheet) ? (true as const) : undefined);
-  const soak = (armor?.value ?? 0) + (shield ? 1 : 0) + (mb.less ?? 0);
+  const damage = plus(v.doubled ? mbDouble(base, true) : base, mb.extra ?? 0);
+  const caught = (armor?.value ?? 0) + (shield ? 1 : 0) + (mb.less ?? 0);
+  const soak = mb.thick ? Math.max(caught, damage.total - 1) : caught;
   return {
     targets: [{ ...plain, outcome: v.doubled ? 'crit' : 'hit', ...(soak ? { armor: soak } : {}) }],
-    damage: v.doubled ? mbDouble(base, true) : base,
+    damage,
     crit: v.doubled,
     mb: {
       ...kept,
@@ -225,7 +269,9 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
   const source: Source = { as: msg.as, label: msg.label, damage: weapon.damage };
   const mb: MbAttack = {
     side: defends ? 'defense' : 'attack',
-    dr: defends ? mbDefenseDr(sheet, defender) : mbAttackDr(defender),
+    dr: defends
+      ? mbDefenseDr(sheet, defender) + mbLoadPenalty(defender)
+      : mbAttackDr(defender) + (weapon.melee ? mbLoadPenalty(sheet) : 0),
     attacker: sheet.id,
     ...(defender ? { defender: defender.id } : {}),
     ...(sheet.ownerPlayerId ? {} : { gmAttacker: true as const }),
@@ -242,6 +288,7 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
   const who = { id: msg.as, name, hidden: Boolean(msg.hidden) };
   ctx.pay(msg.as, 'attack', weapon.use);
   ctx.reveal(msg.as);
+  drawWeapon(ctx, sheet.id, msg.label);
   if (defends && !mb.helpless) {
     const attack: AttackResult = {
       targets: [entry(at)],
@@ -254,7 +301,8 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
     return;
   }
   const roll = rollDice(weapon.expression, ctx.rng);
-  const attack: AttackResult = { ...settle(ctx, mb, source, roll, entry(at)), kind };
+  const result = settle(ctx, mb, source, roll, entry(at));
+  const attack: AttackResult = { ...result, kind, mb: wearWeapon(ctx, result.mb!, source) };
   const sent = post(ctx, who, msg.label, at, attack, roll, msg.as);
   // Ein neuer Wurf: Ältere Angebote (Probe, Kraft) verfallen.
   expireOffers(ctx, ctx.advId, sheet.id, sent.id);
@@ -306,7 +354,7 @@ export function mbDefend(ctx: DuelCtx, msg: Msg<'mb.defend'>): void {
   // Rüstung und Zustand können sich seit der Ansage geändert haben.
   const now: MbAttack = {
     ...closed,
-    dr: mbDefenseDr(mbSheet(ctx, mb.attacker), me),
+    dr: mbDefenseDr(mbSheet(ctx, mb.attacker), me) + mbLoadPenalty(me),
     ...(helpless(token) ? { helpless: true } : {}),
   };
   const roll = rollDice(mbTest(me, 'agility'), ctx.rng);
@@ -356,6 +404,8 @@ function dropShield(ctx: DuelCtx, defender: string, except: string): void {
   for (const m of rows.map(toMessage)) {
     const { attack } = m;
     if (attack?.mb?.defender !== defender || attack.mb.applied || attack.mb.sacrificed) continue;
+    // „Nur 1 Schaden“ gilt auch ohne Schild.
+    if (attack.mb.thick) continue;
     const { shield: _s, ...mb } = attack.mb;
     const targets = attack.targets.map(({ armor = 0, ...x }): AttackTarget => ({
       ...x,
@@ -401,5 +451,20 @@ export function mbOmen(ctx: DuelCtx, msg: Msg<'mb.omen'>): void {
   };
   const result = settle(ctx, next[msg.use](), source, roll, target, attack);
   writeValues(ctx, me.id, { [MB_FIELDS.omens]: mbNumber(me, MB_FIELDS.omens) - 1 });
-  save(ctx, m, { ...attack, ...result }, roll);
+  save(ctx, m, { ...attack, ...result, mb: wearWeapon(ctx, result.mb!, source) }, roll);
+}
+
+/** Gabe am Treffer: Zusatzschaden des Angreifers oder „nur 1 Schaden“ des Getroffenen. */
+export function mbStrike(ctx: DuelCtx, msg: Msg<'mb.strike'>): void {
+  const { m, attack, mb, source, target } = load(ctx, msg.messageId);
+  const me = requireOwn(ctx, mbSheet(ctx, msg.characterId));
+  requirePending(ctx, m);
+  const it = mbStrikeGifts(me, m).find((x) => x.name === msg.item);
+  if (!m.roll || !it) throw new ActionError('mbGiftGone');
+  const boost = mbGiftsWith(me, 'boost').includes(it);
+  const extra = boost ? Math.max(1, rollDice(it.roll, ctx.rng).total) : 0;
+  const next: MbAttack = boost ? { ...mb, extra } : { ...mb, thick: true };
+  const result = settle(ctx, next, source, m.roll, target, attack);
+  writeSheet(ctx, me, { items: spendMbGift(me.items, it.name) });
+  save(ctx, m, { ...attack, ...result }, m.roll);
 }

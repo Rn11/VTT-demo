@@ -792,7 +792,7 @@ Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am E
 192. **[+] Hunger und Vorräte:** Reisen und Tageswechsel nehmen Rationen auch aus dem Gruppeninventar; wer nichts isst, spürt es (Erschöpfung in
      D&D 5e, Folgen je System); Jagen und Sammeln per Probe unterwegs; der Tagesmarsch zählt über mehrere Überlandkarten. Nach #190.
      (offen aus #170, #177) `ZT` `GR`
-193. **[+] Mörk Borg vervollständigen:** Verbessern nach dem Abenteuer, Zweihänder sperrt Kräfte, Waffenbruch, Tragkraft, leichtere freie Proben
+193. ✓ **[+] Mörk Borg vervollständigen:** Verbessern nach dem Abenteuer, Zweihänder sperrt Kräfte, Waffenbruch, Tragkraft, leichtere freie Proben
      durch Omen, Gaben der Klassen mit Wirkung, wo sie sich rechnen lässt. (offen aus #170, #181) `BO` `CH`
 194. **[+] Gruben, Mauern und Auslöser:** Wegstoßen in Gruben und Fallen, Sturz in offene Gruben ohne Stockwerk darunter und von Mauern und
      Balkonen, Truhe mit eingebauter Falle, Druckplatte (Region löst Hebelziele aus). (offen aus #174, #175, #184) `RE` `KA` `FI`

@@ -267,10 +267,10 @@ export interface AidCtx extends Omit<ConditionCtx, 'post'> {
   noteFailure: (m: Message, characterId: string, targetSheetId: string) => void;
 }
 
-const UNABLE = ['unconscious', 'paralyzed', 'stunned', 'dead', 'dying'] as const;
+export const UNABLE = ['unconscious', 'paralyzed', 'stunned', 'dead', 'dying'] as const;
 
 /** Steht eine Figur des Helfers direkt neben dem Sterbenden? */
-function requireBeside(ctx: AidCtx, helper: Character, target: Token): void {
+export function requireBeside(ctx: AidCtx, helper: Character, target: Token): void {
   if (ctx.viewer.role === 'gm') return;
   const scene = getOne(ctx.db, 'scenes', toScene, target.sceneId, ctx.advId);
   const here = linkedTokens(ctx.db, ctx.advId, helper.id).filter(

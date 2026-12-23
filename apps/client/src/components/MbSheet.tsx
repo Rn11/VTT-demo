@@ -11,9 +11,12 @@ import {
   mbArmorDie,
   mbArmorTier,
   mbDefensePenalty,
+  mbGiftReady,
+  mbGiftRule,
   mbNumber,
   mbPowerBlock,
   mbTest,
+  mbTwoHanded,
   mbWeaponOf,
   type Character,
   type SheetItem,
@@ -26,7 +29,7 @@ import { useAllowed } from '../lib/rights';
 import { send } from '../lib/socket';
 import { castSpellCheck } from '../lib/spellCheck';
 import { useGame } from '../lib/store';
-import { t } from '../i18n';
+import { lang, t, type TextKey } from '../i18n';
 import { RollButtons } from './RollButtons';
 
 /** Zerbrochene Figur: Runden am Boden bzw. Verbluten; außerhalb des Kampfs per Knopf weiter. */
@@ -65,7 +68,8 @@ export function MbStatus({ c }: { c: Character }) {
   const tier = mbArmorTier(c);
   const agility = mbAgilityPenalty(tier);
   const morale = isGm && mayFlee(c);
-  if (!tier && !morale) return null;
+  const improve = isGm && !!c.ownerPlayerId && !c.conditions.includes('dead');
+  if (!tier && !morale && !improve) return null;
   return (
     <div className="row wrap" data-testid="mb-status">
       {tier > 0 && (
@@ -85,7 +89,28 @@ export function MbStatus({ c }: { c: Character }) {
           🏳 {t('mbMorale')}
         </button>
       )}
+      {improve && <MbImprove c={c} />}
     </div>
+  );
+}
+
+/** SL: Verbessern nach dem Abenteuer, ein Bogen oder (ohne `c`) die ganze Gruppe. */
+export function MbImprove({ c }: { c?: Character }) {
+  const improve = () => {
+    const question = c ? t('mbImproveOne', { name: c.name }) : t('mbImproveAll');
+    if (window.confirm(question))
+      send({ type: 'mb.improve', lang, ...(c ? { characterId: c.id } : {}) });
+  };
+  return (
+    <button
+      type="button"
+      className="small secondary"
+      title={t('mbImproveHint')}
+      data-testid={c ? 'mb-improve' : 'mb-improve-all'}
+      onClick={improve}
+    >
+      📈 {t('mbImprove')}
+    </button>
   );
 }
 
@@ -152,6 +177,18 @@ function MbWeapon({ c, it, editable, onChange }: ItemProps) {
           ⚔ {germanExpression(expression)} · {germanExpression(it.roll)}
         </span>
       )}
+      {weapon && mbTwoHanded(c, it) && (
+        <label className="check small" title={t('mbInHandHint')}>
+          <input
+            type="checkbox"
+            aria-label={`${t('mbInHand')}: ${it.name}`}
+            checked={it.equipped !== false}
+            disabled={!editable}
+            onChange={(e) => onChange({ equipped: e.target.checked })}
+          />{' '}
+          {t('mbInHand')}
+        </label>
+      )}
       {expression && weapon && editable && mayRoll && (
         <button
           type="button"
@@ -170,6 +207,46 @@ function MbWeapon({ c, it, editable, onChange }: ItemProps) {
           {targets > 0 && ' 🎯'}
         </button>
       )}
+    </div>
+  );
+}
+
+const BLOCKED = {
+  armor: 'mbPowerArmor',
+  hands: 'mbPowerHands',
+  spent: 'mbPowerSpent',
+} as const satisfies Record<string, TextKey>;
+
+/** Heilmittel und Predigt: anwenden, Heilmittel auch auf den ausgewählten Gefährten. */
+function MbGiftUse({ c, it, editable }: ItemProps) {
+  const mayRoll = useAllowed('dice');
+  const { heal, sermon } = mbGiftRule(c, it);
+  const patient = useGame((s) => {
+    const [only, more] = heal ? attackTargets(s, c.id) : [];
+    const sheet = only && !more ? s.tokens[only]?.characterId : null;
+    return sheet && s.characters[sheet]?.ownerPlayerId ? only : undefined;
+  });
+  const name = useGame((s) => (patient ? s.tokens[patient]?.name : undefined));
+  if ((!heal && !sermon) || !editable || !mayRoll) return null;
+  return (
+    <div className="row wrap sheet-weapon">
+      <button
+        type="button"
+        className="small"
+        disabled={!mbGiftReady(c, it)}
+        title={t(mbGiftReady(c, it) ? (heal ? 'mbUseHint' : 'mbGiftHint') : 'useEmpty')}
+        data-testid={`mb-use-${it.name}`}
+        onClick={() =>
+          send({
+            type: 'mb.use',
+            as: c.id,
+            item: it.name,
+            ...(patient ? { targetId: patient } : {}),
+          })
+        }
+      >
+        {heal ? '🩹' : '📖'} {name ? t('mbUseOn', { name }) : t('mbUse')}
+      </button>
     </div>
   );
 }
@@ -202,7 +279,7 @@ function MbPower({ c, it, editable, onChange }: ItemProps) {
       )}
       {power && block && (
         <span className="small muted" data-testid="mb-power-block">
-          {t(block === 'armor' ? 'mbPowerArmor' : 'mbPowerSpent')}
+          {t(BLOCKED[block])}
         </span>
       )}
       {power && !block && editable && mayRoll && (
@@ -219,5 +296,10 @@ function MbPower({ c, it, editable, onChange }: ItemProps) {
 /** Mörk-Borg-Zeile unter einem Eintrag des Bogens. */
 export function MbItem(p: ItemProps) {
   if (!isMb(p.c)) return null;
-  return p.it.kind === 'item' ? <MbWeapon {...p} /> : <MbPower {...p} />;
+  return (
+    <>
+      {p.it.kind === 'item' ? <MbWeapon {...p} /> : <MbPower {...p} />}
+      <MbGiftUse {...p} />
+    </>
+  );
 }

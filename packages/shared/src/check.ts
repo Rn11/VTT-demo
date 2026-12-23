@@ -1,4 +1,5 @@
 import { isMb, mbAgilityPenalty, mbArmorTier, type MbPowerResult } from './mb-rules';
+import { mbLoadPenalty } from './mb-load';
 import { applyAdvantage, type Advantage, type RollResult } from './dice';
 import { armorCheckDisadvantage } from './armor';
 import { exhaustionLevel, exhaustionMode, sheetRollKind } from './exhaustion';
@@ -101,8 +102,11 @@ export function checkRoll(
   const field = checkField(c.templateId, key);
   if (!field) return null;
   const values = magicValues(c);
-  // Mörk Borg: Schwere Rüstung erhöht die DR auf Gewandtheit; hier als Abzug vom Wurf.
-  const stiff = isMb(c) && key === 'agility' ? mbAgilityPenalty(mbArmorTier(c)) : 0;
+  // Mörk Borg: Schwere Rüstung und Überlast erhöhen die DR; hier als Abzug vom Wurf.
+  const stiff = isMb(c)
+    ? (key === 'agility' ? mbAgilityPenalty(mbArmorTier(c)) : 0) +
+      (key === 'agility' || key === 'strength' ? mbLoadPenalty(c) : 0)
+    : 0;
   const plain = fieldRollExpression(field, values[key], values) ?? field.roll!;
   const base = stiff ? `${plain}-${stiff}` : plain;
   const target = fieldRollTarget(field, values[key]);
