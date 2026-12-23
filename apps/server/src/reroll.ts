@@ -27,7 +27,7 @@ import { announceRefocus, requireRefocus, type FocusNote } from './concentration
 import type { ConditionCtx } from './conditions';
 import type { Db } from './db';
 import { resettleDeath, type DeathNote } from './deathsave';
-import type { AttemptNote } from './attempt';
+import type { AttemptNote, ChestTrapCtx } from './attempt';
 import { resettleDoor } from './doors';
 import type { CastNote, recast } from './sdMagic';
 import type { PowerNote, retryPower } from './mbPower';
@@ -250,6 +250,8 @@ export interface LuckCtx extends ConditionCtx {
   ) => ReturnType<typeof retryPower>;
   /** Stabilisieren neu bewerten. */
   aid: (targetSheetId: string, total: number) => CheckOutcome;
+  /** Eingebaute Falle der Truhe, die der neue Wurf öffnet. */
+  springChest: ChestTrapCtx['springChest'];
 }
 
 const gone = (): never => {

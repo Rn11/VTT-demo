@@ -542,6 +542,7 @@ export const de = {
   logArea: '{name}: {token}',
   logWind: 'Wind löst {name} auf.',
   logTrap: 'Falle ausgelöst: {name} ({token})',
+  logPlate: 'Druckplatte ausgelöst: {name} ({token})',
   logPit: 'Der Boden gibt nach: {name} ({token})',
   logFall: '{token} stürzt in die Tiefe ({height})',
   logFeatherFall: '{token} schwebt sanft zu Boden ({height}, Federfall)',
@@ -1728,6 +1729,11 @@ export const de = {
   lootStale: 'Inhalt hat sich geändert.',
   lootReload: 'Neu laden',
   lootLocked: 'Noch verschlossen.',
+  lootTrapped: 'Hier ist eine Falle eingebaut.',
+  lootTrap: 'Eingebaute Falle',
+  lootTrapHint:
+    'Trifft, wer die verschlossene Beute knackt, aufbricht oder beim Entschärfen scheitert. Öffnest du sie, passiert nichts.',
+  lootTrapFound: 'Spieler kennen die Falle',
   lootDcHint:
     'Gilt, solange die Beute verschlossen ist. Leer = nur du öffnest sie. Bei Prozentwürfen zählt der Wert im Bogen.',
   lootEmpty: 'Leer.',
@@ -1866,6 +1872,14 @@ export const de = {
   regionDifficult: 'Schwieriges Gelände',
   regionTrap: 'Falle',
   regionTeleport: 'Teleport/Treppe/Übergang',
+  regionPlate: 'Druckplatte',
+  regionPlateOnce: 'Nur einmal, danach ruht sie',
+  regionPlateHint:
+    'Schaltet um, sobald eine Figur sie betritt oder darüber läuft, wie ein Hebel. Wer fliegt, löst nichts aus.',
+  regionLedge: 'Erhöhung (Mauer, Balkon, Dach)',
+  regionLedgeTop: 'Höhe',
+  regionLedgeHint:
+    'Wer mit dieser Höhe darauf steht, stürzt beim Verlassen der Fläche, auch weggestoßen. Hinab ohne Sturz: vorher die Höhe der Figur senken. Figuren am Boden gehen darunter hindurch.',
   regionSound: 'Ton-Zone',
   regionName: 'Name',
   regionEffect: 'Wirkung',
@@ -1901,7 +1915,7 @@ export const de = {
     'Betritt eine Figur der Gruppe den Bereich, gehen alle Spielerfiguren dieser Szene mit. Im Kampf geht jede für sich.',
   regionFall: 'Figuren stürzen hinein',
   regionFallHint:
-    'Wer hier stehen bleibt und nicht fliegt, landet im Stockwerk darunter: 1W6 Schaden je 3 m, danach liegend. Nur solange die Öffnung für Spieler sichtbar ist.',
+    'Wer hier stehen bleibt und nicht fliegt, landet im Stockwerk darunter oder, wenn es keins gibt, auf dem Grund: 1W6 Schaden je 3 m, danach liegend. Nur solange die Öffnung für Spieler sichtbar ist.',
   regionFallHeight: 'Fallhöhe',
   regionPit: 'Verborgene Fallgrube',
   regionPitHint:
@@ -1914,7 +1928,8 @@ export const de = {
   regionOpening: 'Öffnung im Boden',
   regionOpeningHint:
     'Gibt den Blick frei auf: {name}. Spieler sehen dort nur Aufgedecktes und Beleuchtetes.',
-  regionOpeningNone: 'Darunter liegt noch kein Stockwerk (Szene › Stockwerke).',
+  regionOpeningNone:
+    'Darunter liegt noch kein Stockwerk (Szene › Stockwerke): Wer hineinstürzt, landet auf dem Grund der Grube.',
   wallUndo: 'Letzte Wand weg',
   wallClear: 'Alle Wände und Türen löschen',
   wallClearTarget: 'alle Wände und Türen dieser Szene',

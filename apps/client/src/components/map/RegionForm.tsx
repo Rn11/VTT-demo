@@ -3,32 +3,29 @@ import {
   DEFAULT_PIT,
   DEFAULT_TRAP,
   HEIGHT_MAX,
+  LEDGE_TOP_MIN,
   REGION_EFFECTS,
   REGION_NAME_MAX,
-  SAVE_ABILITIES,
   defaultFall,
   floorBelow,
   floorsOf,
   heightInUnits,
+  plateTargets,
   type Region,
   type RegionEffect,
   type RegionPit,
-  type RegionTrap,
-  type SaveAbility,
   type Scene,
 } from '@vtt/shared';
-import { REGION_KEY } from '../../lib/levers';
+import { REGION_KEY, targetLabel, togglePlateTarget } from '../../lib/levers';
 import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { floorLabel } from '../../lib/floors';
-import { SAVE_ABILITY_KEY } from '../../lib/save';
 import { t } from '../../i18n';
-import { DamageTypeSelect } from '../DamageType';
-import { SpellCondition } from '../SheetSpell';
 import { NumField } from '../NumField';
 import { confirmDelete, useAssets } from '../ui';
 import { Icon } from '../Icon';
 import { DcField } from './DcField';
+import { SaveRow, TrapFields } from './TrapFields';
 
 /**
  * Regionen der Szene auswählen und bearbeiten (nur SL): Name, Wirkung, Sichtbarkeit und die
@@ -77,6 +74,9 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
       ...(effect === 'trap' ? { trap: region.trap ?? DEFAULT_TRAP, visible: false } : {}),
       // In neue Öffnungen stürzt man; reine Ausblicke (Galerie) schaltet die SL um.
       ...(effect === 'opening' ? { fall: defaultFall(scene) } : {}),
+      ...(effect === 'ledge' ? { top: region.top ?? defaultFall(scene) } : {}),
+      // Druckplatten entdeckt man erst, wenn jemand darauf tritt.
+      ...(effect === 'plate' ? { visible: false } : {}),
     });
   const remove = () => {
     if (!confirmDelete(region.name || t('regionDefaultName'))) return;
@@ -151,6 +151,8 @@ function RegionFields({ scene, region }: { scene: Scene; region: Region }) {
           <FallFields scene={scene} region={region} save={save} />
         </>
       )}
+      {region.effect === 'ledge' && <LedgeFields scene={scene} region={region} save={save} />}
+      {region.effect === 'plate' && <PlateFields scene={scene} region={region} save={save} />}
       <button type="button" className="secondary danger-soft" onClick={remove}>
         <Icon name="trash" /> {t('regionDelete')}
       </button>
@@ -169,16 +171,96 @@ function OpeningNote({ scene }: { scene: Scene }) {
   );
 }
 
-/** Öffnung: stürzen Figuren hinein, und wie tief (Eingabe in Szeneneinheiten)? */
-function FallFields({
-  scene,
-  region,
-  save,
-}: {
+interface FieldsProps {
   scene: Scene;
   region: Region;
   save: (p: Partial<Region>) => void;
-}) {
+}
+
+/** Erhöhung: Höhe der Oberseite in Szeneneinheiten. */
+function LedgeFields({ scene, region, save }: FieldsProps) {
+  const label = `${t('regionLedgeTop')} (${scene.gridUnit})`;
+  const shown = heightInUnits(region.top ?? 0, scene);
+  return (
+    <>
+      <label className="flyout-check">
+        {label}
+        <NumField
+          className="num-small"
+          data-testid="region-ledge-top"
+          aria-label={label}
+          value={shown}
+          decimal
+          min={heightInUnits(LEDGE_TOP_MIN, scene)}
+          max={heightInUnits(HEIGHT_MAX, scene)}
+          onCommit={(v) => {
+            if (v === null || v === shown) return;
+            save({ top: Math.min(HEIGHT_MAX, Math.max(LEDGE_TOP_MIN, v / scene.gridDistance)) });
+          }}
+        />
+      </label>
+      <p className="flyout-note">{t('regionLedgeHint')}</p>
+    </>
+  );
+}
+
+/** Druckplatte: was sie umschaltet und ob sie danach ruht. */
+function PlateFields({ scene, region, save }: FieldsProps) {
+  const linking = useGame((s) => s.mapTool === 'region-link');
+  const { setMapTool } = useGame.getState();
+  // Andere Region gewählt oder Feld zu: Antippen soll nichts mehr verbinden.
+  useEffect(
+    () => () => {
+      if (useGame.getState().mapTool === 'region-link') setMapTool('pan');
+    },
+    [setMapTool],
+  );
+  return (
+    <>
+      <div className="prop-field" data-testid="region-lever">
+        <span>{t('leverTitle')}</span>
+        {plateTargets(scene, region).map((x) => {
+          const label = targetLabel(scene, x);
+          return (
+            <div key={`${x.kind}:${x.id}`} className="flyout-row">
+              <span className="grow">{label}</span>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t('leverRemove', { name: label })}
+                title={t('leverRemove', { name: label })}
+                onClick={() => togglePlateTarget(scene, region, x)}
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          className="secondary"
+          aria-pressed={linking}
+          onClick={() => setMapTool(linking ? 'pan' : 'region-link')}
+        >
+          {t(linking ? 'leverDone' : 'leverLink')}
+        </button>
+      </div>
+      <label className="flyout-check">
+        <input
+          type="checkbox"
+          data-testid="region-plate-once"
+          checked={region.once ?? false}
+          onChange={(e) => save({ once: e.target.checked })}
+        />
+        {t('regionPlateOnce')}
+      </label>
+      <p className="flyout-note">{t(linking ? 'leverLinking' : 'regionPlateHint')}</p>
+    </>
+  );
+}
+
+/** Öffnung: stürzen Figuren hinein, und wie tief (Eingabe in Szeneneinheiten)? */
+function FallFields({ scene, region, save }: FieldsProps) {
   const { fall } = region;
   const shown = heightInUnits(fall ?? 0, scene);
   return (
@@ -254,41 +336,6 @@ function PitFields({ region, save }: { region: Region; save: (p: Partial<Region>
   );
 }
 
-/** Attribut und SG eines Rettungswurfs. */
-function SaveRow(props: {
-  ability: SaveAbility;
-  dc: number;
-  onChange(patch: { ability?: SaveAbility; dc?: number }): void;
-}) {
-  const { ability, dc, onChange } = props;
-  return (
-    <div className="flyout-row">
-      <select
-        aria-label={t('regionTrapSave')}
-        value={ability}
-        onChange={(e) => onChange({ ability: e.target.value as SaveAbility })}
-      >
-        {SAVE_ABILITIES.map((a) => (
-          <option key={a} value={a}>
-            {t(SAVE_ABILITY_KEY[a])}
-          </option>
-        ))}
-      </select>
-      <label className="flyout-check">
-        {t('regionTrapDc')}
-        <NumField
-          className="num-small"
-          aria-label={t('regionTrapDc')}
-          value={dc}
-          min={1}
-          max={40}
-          onCommit={(v) => v !== null && onChange({ dc: v })}
-        />
-      </label>
-    </div>
-  );
-}
-
 /** Ziel: Region dieser Szene, eines anderen Stockwerks (Treppe) oder einer anderen Szene (Übergang). */
 function TargetSelect({
   scene,
@@ -333,95 +380,6 @@ function TargetSelect({
         </optgroup>
       ))}
     </select>
-  );
-}
-
-type TrapMode = 'once' | 'enter' | 'turn';
-const TRAP_MODES: Record<TrapMode, Pick<RegionTrap, 'once' | 'everyTurn'>> = {
-  once: { once: true, everyTurn: false },
-  enter: { once: false, everyTurn: false },
-  turn: { once: false, everyTurn: true },
-};
-const trapMode = (trap: RegionTrap): TrapMode =>
-  trap.once ? 'once' : trap.everyTurn ? 'turn' : 'enter';
-
-function TrapFields({ trap, onChange }: { trap: RegionTrap; onChange: (t: RegionTrap) => void }) {
-  const set = (patch: Partial<RegionTrap>) => onChange({ ...trap, ...patch });
-  return (
-    <>
-      <SaveRow ability={trap.ability} dc={trap.dc} onChange={set} />
-      <div className="flyout-row">
-        <input
-          key={`dmg:${trap.damage}`}
-          className="num-small"
-          aria-label={t('regionTrapDamage')}
-          placeholder={t('regionTrapDamage')}
-          defaultValue={trap.damage}
-          maxLength={60}
-          onBlur={(e) =>
-            e.target.value.trim() !== trap.damage && set({ damage: e.target.value.trim() })
-          }
-        />
-        <DamageTypeSelect
-          value={trap.damageType ?? undefined}
-          label={t('regionTrap')}
-          onChange={(damageType) => set({ damageType: damageType ?? null })}
-        />
-      </div>
-      <label className="flyout-check">
-        <input
-          type="checkbox"
-          checked={trap.half}
-          onChange={(e) => set({ half: e.target.checked })}
-        />
-        {t('regionTrapHalf')}
-      </label>
-      {trap.damage && (
-        <label className="flyout-check" title={t('regionTrapAutoHint')}>
-          <input
-            type="checkbox"
-            data-testid="region-trap-auto"
-            checked={trap.auto ?? false}
-            onChange={(e) => set({ auto: e.target.checked })}
-          />
-          {t('regionTrapAuto')}
-        </label>
-      )}
-      <div className="flyout-row region-condition">
-        <SpellCondition save={trap} set={set} name={t('regionTrap')} />
-      </div>
-      <select
-        aria-label={t('regionTrapMode')}
-        title={t('regionTrapMode')}
-        data-testid="region-trap-mode"
-        value={trapMode(trap)}
-        onChange={(e) => set(TRAP_MODES[e.target.value as TrapMode])}
-      >
-        <option value="once">{t('regionTrapOnce')}</option>
-        <option value="enter">{t('regionTrapEnter')}</option>
-        <option value="turn">{t('regionTrapTurn')}</option>
-      </select>
-      <label className="flyout-check">
-        <input
-          type="checkbox"
-          checked={trap.armed}
-          onChange={(e) => set({ armed: e.target.checked })}
-        />
-        {t('regionTrapArmed')}
-      </label>
-      <DcField
-        label={t('doorFindDc')}
-        hint={t('regionFindHint')}
-        value={trap.findDc ?? null}
-        onCommit={(v) => set({ findDc: v ?? undefined })}
-      />
-      <DcField
-        label={t('regionDisarmDc')}
-        hint={t('regionDisarmHint')}
-        value={trap.disarmDc ?? null}
-        onCommit={(v) => set({ disarmDc: v ?? undefined })}
-      />
-    </>
   );
 }
 

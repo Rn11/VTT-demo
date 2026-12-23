@@ -163,7 +163,8 @@ function placeRegions(ctx: PrefabCtx, spot: Spot, data: PrefabData, placed: Plac
   const { scene } = spot;
   if (scene.regions.length + data.regions.length > REGIONS_MAX)
     throw new ActionError('tooManyRegions');
-  const added = data.regions.map((r): Region => ({
+  const linked = remapLevers(data.regions, (kind, id) => placed[kind]?.get(id));
+  const added = linked.map((r): Region => ({
     ...r,
     id: placed.region?.get(r.id) ?? newId(),
     points: mapPoints(spot, r.points),

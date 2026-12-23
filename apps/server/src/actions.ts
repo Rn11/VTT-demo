@@ -22,6 +22,7 @@ import {
   COC_STATS,
   DG_STATS,
   buildInvestigator,
+  enteredRegions,
   buildMorkBorg,
   rollInvLuck,
   rollMbName,
@@ -93,6 +94,7 @@ import {
   consumeHelp,
   heightOf,
   isAirborne,
+  isFlying,
   mountable,
   onCarrier,
   playerMoves,
@@ -164,11 +166,11 @@ import {
 } from './carry';
 import { followRenames } from './refRename';
 import {
+  arrive,
   enterPit,
-  dropInto,
-  fallThrough,
   pitStop,
   takePassage,
+  thrust,
   touchDown,
   type PassageCtx,
   type PitStop,
@@ -227,6 +229,7 @@ import { handleParty, type PartyMessage } from './party';
 import {
   handleRegion,
   moveOrigin,
+  springTrap,
   springTraps,
   triggerRegions,
   turnOnRegions,
@@ -287,8 +290,8 @@ import { castPower, retryPower, type PowerCtx } from './mbPower';
 import { requestCheck, rollChecks } from './checks';
 import { handleDoor } from './doors';
 import { handleGadget } from './gadgets';
-import { handleUse } from './levers';
-import type { AttemptCtx } from './attempt';
+import { handleUse, pressPlates } from './levers';
+import type { AttemptCtx, ChestTrapCtx } from './attempt';
 import { buffTargets, castSpell, GM_SERVER, npcTargets, rollSaves, type RolledSaves } from './save';
 import { applyBuff, buffsOf, casterKeyOf } from './buffs';
 import { giveBardic } from './bardic';
@@ -758,8 +761,9 @@ function enterRegions(
   const passage = passageCtx(ctx, sc);
   if (pit) return enterPit(passage, sc, t, pit);
   const way = triggerRegions(passage, sc, t, path);
-  if (way) takePassage(passage, sc, t, way);
-  else fallThrough(passage, sc, t.id);
+  const entered = enteredRegions(sc.regions, path, sc.gridSize);
+  if (!way) return arrive(passage, sc.id, t, { entered, from: path[0]! });
+  if (!pressPlates(passage, sc.id, t, entered)) takePassage(passage, sc, t, way);
 }
 
 /** So viele Protokolleinträge pro Abenteuer bleiben gespeichert (älteste fallen weg). */
@@ -943,14 +947,20 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
   const climbers = climber ? [climber, ...ridersOn({ db, advId: conn.adventureId }, climber)] : [];
   const advId = conn.adventureId;
   const aloft = NO_FALLS.has(msg.type) ? [] : heldAloft({ db, advId });
-  const drop = () => dropUnheld(db, rooms, conn, aloft);
   const falls: Fallen[] = [];
+  const drop = (only?: ReadonlySet<string>) => dropUnheld(db, rooms, conn, aloft, only);
+  /** Wer gerade gestürzt oder gelandet ist, fällt nicht noch einmal. */
+  const isStillUp = ({ id }: Token): boolean => {
+    const now = getOne(db, 'tokens', toToken, id, advId);
+    return !!now && isFlying(now) && !falls.some((f) => f.id === id);
+  };
   followRenames({ db, rooms, advId, viewer: conn.viewer }, msg, () =>
     withHistory(db, rooms, conn, msg, () => {
       runAction(db, rooms, conn, msg);
       falls.push(...drop());
     }),
   );
+  const stillUp = new Set(aloft.filter(isStillUp).map((t) => t.id));
   if (TURN_CHANGES.has(msg.type) && !turnResumed(db, conn.adventureId)) {
     triggerAreas(db, rooms, conn, (c) => turnHitsAt(c, 'start'));
     triggerTurnTraps(db, rooms, conn);
@@ -961,7 +971,7 @@ export function handleAction(db: Db, rooms: Rooms, conn: Conn, msg: ClientMessag
     triggerAreas(db, rooms, conn, (c) => moveHits(c, id, sceneId, path));
   for (const t of climbers) triggerAreas(db, rooms, conn, (c) => climbHits(c, t.id, heightOf(t)));
   // Fallen und Zauberflächen können Fliegende vom Himmel holen.
-  falls.push(...drop());
+  falls.push(...drop(stillUp));
   for (const f of falls)
     if (!moves.some((m) => m.id === f.id))
       triggerAreas(db, rooms, conn, (c) => climbHits(c, f.id, f.from));
@@ -976,11 +986,18 @@ const NO_FALLS: ReadonlySet<string> = new Set([
 ]);
 
 /** Wen seit `aloft` nichts mehr in der Luft hält, der stürzt (Meldungen und Schaden als SL). */
-function dropUnheld(db: Db, rooms: Rooms, conn: Conn, aloft: readonly Token[]): Fallen[] {
-  return dropFallers({ db, advId: conn.adventureId }, aloft, (sc) => {
+function dropUnheld(
+  db: Db,
+  rooms: Rooms,
+  conn: Conn,
+  aloft: readonly Token[],
+  only?: ReadonlySet<string>,
+): Fallen[] {
+  const passage = (sc: Scene) => {
     const adv = getAdventure(db, conn.adventureId) ?? notFound('adventure');
     return passageCtx({ db, rooms, conn, adv }, sc);
-  });
+  };
+  return dropFallers({ db, advId: conn.adventureId }, aloft, passage, only);
 }
 
 /** Automatische Wirkungen (Zauberflächen) laufen im Namen der Spielleitung. */
@@ -1263,6 +1280,11 @@ function runAction(
         ...ctx,
         post: (m, asGm) => addMessage(ctx, m, asGm),
         endTurnAreas: (combat) => endTurnAreas(ctx, combat),
+        pushed: ({ sceneId, tokenId, from }) => {
+          ctx.adv = getAdventure(db, advId) ?? ctx.adv;
+          const sc = scene(sceneId);
+          thrust(passageCtx(ctx, sc), sc, tokenId, from);
+        },
         reinforce: (combat, round) => {
           if (!combat.reinforcements?.length) return combat;
           // Die Schritte lesen den gespeicherten Stand.
@@ -1562,6 +1584,9 @@ function runAction(
     ).run(id, advId, name, templateId, owner, data, items);
     rooms.broadcastEntity(advId, 'character', character(id));
   };
+  /** Eingebaute Falle einer Truhe trifft die Figur, die sich daran zu schaffen macht. */
+  const springChest: ChestTrapCtx['springChest'] = (sc, pile, t) =>
+    springTrap(regionTriggers(ctx, sc), { name: pile.title, trap: pile.trap ?? null }, t);
   /** Versuch eines Spielers an Tür, Truhe oder Falle. */
   const attemptCtx = (): AttemptCtx => ({
     db,
@@ -1574,6 +1599,7 @@ function runAction(
     planAction,
     noteFailure: (m, characterId, door) => noteFailedCheck(m, characterId, { door }),
     springTrap: (sc, region, t) => void springTraps(regionTriggers(ctx, sc), sc, t, [region]),
+    springChest,
   });
   switch (msg.type) {
     case 'scene.create': {
@@ -1719,10 +1745,7 @@ function runAction(
       return;
     case 'prop.use':
     case 'light.use':
-      handleUse(
-        { ...attemptCtx(), drop: (sc, id, hatch) => dropInto(passageCtx(ctx, sc), sc, id, hatch) },
-        msg,
-      );
+      handleUse({ ...attemptCtx(), passage: (sc) => passageCtx(ctx, sc) }, msg);
       return;
     case 'scene.activate': {
       const { mood } = scene(msg.id);
@@ -2025,7 +2048,9 @@ function runAction(
           continue;
         }
         const t = dismount(carry, sc, r);
-        if (!isAirborne(t)) touchDown(passageCtx(ctx, sc), sc, t);
+        // Sein Träger stand schon hier am Boden: derselbe Grund, kein neuer Sturz.
+        const from = isAirborne(r) ? undefined : { x: r.x, y: r.y };
+        if (!isAirborne(t)) touchDown(passageCtx(ctx, sc), sc, t, from);
       }
       return;
     }
@@ -3272,6 +3297,7 @@ function runAction(
           recast: (id, note, roll) => recast(castCtx(), id, note, roll),
           retryPower: (id, note, roll) => retryPower(powerCtx(), id, note, roll),
           aid: (id, total) => resettleAid(conditionCtxOf(ctx), id, total),
+          springChest,
         },
         msg,
         serverRng,

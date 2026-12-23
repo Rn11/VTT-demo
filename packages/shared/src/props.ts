@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { snapToGrid, type Grid } from './grid';
-import { leverSchema, type LeverTarget } from './levers';
+import { leverSchema, type LeverTarget } from './lever-target';
 import type { Bounds } from './prefabs';
 
 /**

@@ -1,11 +1,14 @@
 import {
   allowedLanding,
+  closedPitAt,
   enteredRegions,
   fallDamage,
   fallFrom,
   freeSpot,
   heightInUnits,
   inRegion,
+  isActive,
+  isAirborne,
   isFlying,
   isHiddenPit,
   metersPerCell,
@@ -18,11 +21,13 @@ import {
   type Scene,
   type Token,
 } from '@vtt/shared';
+import { stepOff } from './airfall';
 import { playerSide } from './attack';
 import { setTokenCondition } from './conditions';
 import { carryAlong, leaveCarrier, ridersOn, setCarrier } from './carry';
 import { landsSoftly } from './featherfall';
 import { moveToFloor } from './floors';
+import { pressPlates } from './levers';
 import {
   arrivalAt,
   landOnRegions,
@@ -44,6 +49,8 @@ export interface PassageCtx extends TriggerCtx {
   /** Schaden über den üblichen Weg abziehen (Abwehr, Konzentration, Protokoll, Rücknahme). */
   hurt(tokenId: string, amount: number, source: string): void;
 }
+
+type Point = { x: number; y: number };
 
 /** Figuren der Gruppe auf der Szene, die mitgehen können: sichtbar und nicht festgesetzt (Schloss). */
 function companyOf(ctx: PassageCtx, scene: Scene, mover: Token): string[] {
@@ -93,12 +100,19 @@ export function takePassage(
 /**
  * Steht die Figur über einer offenen Öffnung und fliegt nicht, stürzt sie auf das Stockwerk
  * darunter: Schaden und „liegend“ je nach Höhe, dann die Landung auf dem nächsten freien Feld.
+ * Liegt darunter kein Stockwerk, schlägt sie auf dem Grund der Grube auf; wer bei `from` schon dort
+ * stand, bewegt sich nur darin.
  */
-export function fallThrough(ctx: PassageCtx, scene: Scene, tokenId: string): void {
+export function fallThrough(ctx: PassageCtx, scene: Scene, tokenId: string, from?: Point): void {
   const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
   if (!t || t.sceneId !== scene.id) return;
-  const fall = fallFrom(allScenes(ctx.db, ctx.advId), scene, t);
-  if (!fall) return;
+  const scenes = allScenes(ctx.db, ctx.advId);
+  const fall = fallFrom(scenes, scene, t);
+  if (!fall) {
+    const pit = isFlying(t) ? undefined : closedPitAt(scenes, scene, t);
+    if (pit && !(from && inRegion(pit, from.x, from.y))) hitBottom(ctx, scene, t, pit.fall ?? 0);
+    return;
+  }
   // Wer auf der Figur sitzt, verliert den Halt und stürzt für sich.
   const aboard = ridersOn(ctx, t);
   for (const r of aboard) setCarrier(ctx, r.id, null);
@@ -175,8 +189,6 @@ export function plunge(ctx: PassageCtx, scene: Scene, t: Token, fall: Fall): voi
   const landed = getOne(ctx.db, 'tokens', toToken, t.id, ctx.advId);
   if (landed) touchDown({ ...ctx, activeSceneId: fall.scene.id }, fall.scene, landed);
 }
-
-type Point = { x: number; y: number };
 
 /** Figur auf dieselbe Szene versetzen, wer auf ihr sitzt, kommt mit. */
 function putAt(ctx: PassageCtx, scene: Scene, t: Token, at: Point): Token {
@@ -266,22 +278,15 @@ function breakPit(ctx: PassageCtx, before: Scene, t: Token, hit: PitHit): void {
   else hitBottom(ctx, scene, fallen, region.fall ?? 0);
 }
 
-/**
- * Der Boden öffnet sich unter der stehenden Figur (Hebel): Sie stürzt ohne Rettungswurf, bei einer
- * Fallgrube ohne Stockwerk darunter auf deren Grund.
- */
-export function dropInto(ctx: PassageCtx, scene: Scene, tokenId: string, hatch: Region): void {
-  const t = getOne(ctx.db, 'tokens', toToken, tokenId, ctx.advId);
-  if (!t || t.sceneId !== scene.id || isFlying(t)) return;
-  if (fallFrom(allScenes(ctx.db, ctx.advId), scene, t)) fallThrough(ctx, scene, t.id);
-  else if (hatch.pit) hitBottom(ctx, scene, t, hatch.fall ?? 0);
-}
-
 /** Szene und Figur neu gelesen; null = fort, fliegt oder versteckt (verriete die Grube). */
-function pitVictim(ctx: PassageCtx, scene: Scene, id: string): { scene: Scene; t: Token } | null {
+function pitVictim(
+  ctx: PassageCtx,
+  sceneId: string,
+  id: string,
+): { scene: Scene; t: Token } | null {
   const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
-  const now = getOne(ctx.db, 'scenes', toScene, scene.id, ctx.advId);
-  if (!t || !now || t.sceneId !== scene.id || t.hidden || isFlying(t)) return null;
+  const now = getOne(ctx.db, 'scenes', toScene, sceneId, ctx.advId);
+  if (!t || !now || t.sceneId !== sceneId || t.hidden || isFlying(t)) return null;
   return { scene: now, t };
 }
 
@@ -301,20 +306,59 @@ export function pitStop(
   return hit && { ...hit, rim: rimSpot(ctx, scene, t, hit) ?? hit.walked.at(-1)! };
 }
 
-/** Die Figur steht am Rand: Fallen auf dem Weg dorthin lösen noch aus, dann bricht der Boden. */
-export function enterPit(ctx: PassageCtx, scene: Scene, t: Token, stop: PitStop): void {
-  springTraps(ctx, scene, t, enteredRegions(scene.regions, stop.walked, scene.gridSize));
-  const victim = pitVictim(ctx, scene, t.id);
-  if (victim) breakPit(ctx, victim.scene, victim.t, stop);
+/** Womit eine Figur ihren neuen Platz erreicht hat. */
+interface Step {
+  /** Regionen, die sie dabei betreten hat. */
+  entered: readonly Region[];
+  /** Wo sie vorher stand (fehlt bei Landung aus der Luft). */
+  from?: Point;
+  /** Verborgene Fallgrube auf dem Weg. */
+  hit?: PitHit | null;
 }
 
-/** Figur setzt auf (Landung, Absteigen, Sturz): Fallen und offene wie verborgene Gruben dort. */
-export function touchDown(ctx: PassageCtx, scene: Scene, t: Token): void {
+/** Figur steht neu da: Druckplatten, dann bricht der Boden, oder sie verliert den Halt. */
+export function arrive(ctx: PassageCtx, sceneId: string, t: Token, step: Step): void {
+  const { entered, from, hit } = step;
+  // Die Platte hat ihr den Boden genommen: Der Sturz ist schon ausgewertet.
+  if (pressPlates(ctx, sceneId, t, entered)) return;
+  const victim = hit ? pitVictim(ctx, sceneId, t.id) : null;
+  // Eine Platte kann die Grube inzwischen geöffnet haben.
+  const isShut = victim?.scene.regions.some((r) => r.id === hit?.region.id && isHiddenPit(r));
+  if (victim && hit && isShut) return breakPit(ctx, victim.scene, victim.t, hit);
+  const scene = getOne(ctx.db, 'scenes', toScene, sceneId, ctx.advId);
+  if (!scene) return;
+  if (from && stepOff(ctx, scene, t.id, from)) return;
+  fallThrough(ctx, scene, t.id, from);
+}
+
+/** Die Figur steht am Rand: Fallen auf dem Weg dorthin lösen noch aus, dann bricht der Boden. */
+export function enterPit(ctx: PassageCtx, scene: Scene, t: Token, stop: PitStop): void {
+  const entered = enteredRegions(scene.regions, stop.walked, scene.gridSize);
+  springTraps(ctx, scene, t, entered);
+  arrive(ctx, scene.id, t, { entered, from: stop.walked[0]!, hit: stop });
+}
+
+/** Weggestoßene Figur: Fallen, Platten, Gruben und Kanten wirken, Treppen und Teleporte nicht. */
+export function thrust(ctx: PassageCtx, scene: Scene, id: string, from: Point): void {
+  const t = getOne(ctx.db, 'tokens', toToken, id, ctx.advId);
+  if (!t || t.sceneId !== scene.id) return;
+  const path = [from, { x: t.x, y: t.y }];
+  const hit = t.hidden || isFlying(t) ? null : pitOnPath(scene.regions, path, scene.gridSize);
+  const entered = enteredRegions(scene.regions, hit?.walked ?? path, scene.gridSize);
+  if (!isAirborne(t)) springTraps(ctx, scene, t, entered);
+  arrive(ctx, scene.id, t, { entered, from, hit });
+}
+
+/**
+ * Figur setzt auf (Landung, Absteigen, Sturz): Fallen, Druckplatten und offene wie verborgene Gruben
+ * dort. `from`: Wer schon am Boden getragen wurde, drückt keine Platte neu und stürzt nicht erneut.
+ */
+export function touchDown(ctx: PassageCtx, scene: Scene, t: Token, from?: Point): void {
   landOnRegions(ctx, scene, t);
-  const victim = pitVictim(ctx, scene, t.id);
-  const region = victim?.scene.regions.find((r) => isHiddenPit(r) && inRegion(r, t.x, t.y));
   const here = { x: t.x, y: t.y };
-  if (victim && region)
-    breakPit(ctx, victim.scene, victim.t, { region, walked: [here], inside: here, passed: 0 });
-  else fallThrough(ctx, scene, t.id);
+  const under = scene.regions.filter((r) => isActive(r) && inRegion(r, t.x, t.y));
+  const region = under.find(isHiddenPit);
+  const hit = region && { region, walked: [here], inside: here, passed: 0 };
+  const entered = from ? under.filter((r) => !inRegion(r, from.x, from.y)) : under;
+  arrive(ctx, scene.id, t, { entered, ...(from ? { from } : {}), ...(hit ? { hit } : {}) });
 }

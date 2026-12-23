@@ -5,6 +5,7 @@ import {
   inRegion,
   lightNear,
   liveTargets,
+  plateTargets,
   sameTarget,
   type LeverTarget,
   type Region,
@@ -19,8 +20,10 @@ import { send } from './socket';
 export const REGION_KEY: Record<RegionEffect, TextKey> = {
   difficult: 'regionDifficult',
   trap: 'regionTrap',
+  plate: 'regionPlate',
   teleport: 'regionTeleport',
   opening: 'regionOpening',
+  ledge: 'regionLedge',
   sound: 'regionSound',
 };
 
@@ -36,13 +39,24 @@ export function leverTargetAt(scene: Scene, p: Point, reach: number): LeverTarge
   return region ? { kind: 'region', id: region.id } : null;
 }
 
+/** Ziele nach dem Antippen; null = schon so viele, wie an einen Hebel passen. */
+function toggled(now: readonly LeverTarget[], target: LeverTarget): LeverTarget[] | null {
+  const rest = now.filter((x) => !sameTarget(x, target));
+  if (rest.length < now.length) return rest;
+  return now.length < LEVER_MAX ? [...now, target] : null;
+}
+
 /** Ziel an den Hebel hängen oder wieder lösen. */
 export function toggleTarget(scene: Scene, prop: SceneProp, target: LeverTarget): void {
-  const now = liveTargets(scene, prop.lever ?? []);
-  const rest = now.filter((x) => !sameTarget(x, target));
-  const lever = rest.length < now.length ? rest : [...now, target];
-  if (lever.length > LEVER_MAX) return;
-  send({ type: 'prop.update', sceneId: scene.id, id: prop.id, patch: { lever } });
+  const lever = toggled(liveTargets(scene, prop.lever ?? []), target);
+  if (lever) send({ type: 'prop.update', sceneId: scene.id, id: prop.id, patch: { lever } });
+}
+
+/** Ziel an die Druckplatte hängen oder wieder lösen (nie an sich selbst). */
+export function togglePlateTarget(scene: Scene, plate: Region, target: LeverTarget): void {
+  if (target.kind === 'region' && target.id === plate.id) return;
+  const lever = toggled(plateTargets(scene, plate), target);
+  if (lever) send({ type: 'region.save', sceneId: scene.id, region: { ...plate, lever } });
 }
 
 const nameOfRegion = (r: Region): string => r.name || t(REGION_KEY[r.effect]);
