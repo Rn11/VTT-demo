@@ -1,13 +1,17 @@
 /**
  * Kleine Markdown-Teilmenge für Handouts, Notizen, Kartennotizen und Tagebuch. Liefert einen Baum,
- * den `components/FormattedText.tsx` als React-Elemente zeichnet: kein HTML, keine Links oder Bilder.
+ * den `components/FormattedText.tsx` als React-Elemente zeichnet: kein HTML, keine Links ins Netz, keine
+ * Bilder. `[[…]]` verweist auf Eigenes am Tisch oder würfelt (shared/refs.ts).
  * Zeilenumbrüche bleiben erhalten, damit ältere Texte ohne Formatierung aussehen wie bisher.
  */
+
+import { germanExpression, refAt, type TextRef } from '@vtt/shared';
 
 export type Inline =
   | { type: 'text'; text: string }
   | { type: 'strong'; children: Inline[] }
-  | { type: 'em'; children: Inline[] };
+  | { type: 'em'; children: Inline[] }
+  | { type: 'ref'; ref: TextRef };
 
 export interface ListItem {
   children: Inline[];
@@ -44,7 +48,7 @@ const QUOTE = /^ {0,3}>[ \t]?/;
 const LIST_ITEM = /^([ \t]*)(?:([-*•])|(\d{1,4})[.)])[ \t]+(\S.*)$/;
 const DIVIDER_CELL = /^:?-+:?$/;
 const WORD = /[\p{L}\p{N}]/u;
-const ESCAPABLE = '\\*_#>|-.)';
+const ESCAPABLE = '\\*_#>|-.)[';
 
 // ---------- Text in der Zeile ----------
 
@@ -62,6 +66,11 @@ function findClose(s: string, from: number, char: string, size: 1 | 2): number {
   for (let i = from; i < s.length; i++) {
     if (isEscape(s, i)) {
       i++;
+      continue;
+    }
+    const ref = refAt(s, i);
+    if (ref) {
+      i += ref.length - 1;
       continue;
     }
     if (s[i] !== char) continue;
@@ -88,6 +97,13 @@ export function parseInline(s: string, depth = 0): Inline[] {
     if (isEscape(s, i)) {
       text += s[i + 1];
       i += 2;
+      continue;
+    }
+    const ref = refAt(s, i);
+    if (ref) {
+      flush();
+      out.push({ type: 'ref', ref });
+      i += ref.length;
       continue;
     }
     const char = s[i]!;
@@ -125,13 +141,17 @@ export function parseInline(s: string, depth = 0): Inline[] {
 
 // ---------- Blöcke ----------
 
-/** Zellen einer Tabellenzeile; `\|` trennt nicht. */
+/** Zellen einer Tabellenzeile; `\|` und der Strich in einem Verweis trennen nicht. */
 function cells(line: string): string[] {
   const inner = line.trim().replace(/^\|/, '');
   const out: string[] = [];
   let cell = '';
   for (let i = 0; i < inner.length; i++) {
-    if (isEscape(inner, i)) {
+    const ref = refAt(inner, i);
+    if (ref) {
+      cell += inner.slice(i, i + ref.length);
+      i += ref.length - 1;
+    } else if (isEscape(inner, i)) {
       cell += inner[i]! + inner[i + 1]!;
       i++;
     } else if (inner[i] === '|') {
@@ -289,8 +309,16 @@ export const parseMarkdown = (source: string): Block[] => parseLines(source.spli
 
 // ---------- Nur Text (Vorschau in Listen, Suchtreffer) ----------
 
+const refText = (ref: TextRef): string =>
+  ref.label ?? (ref.kind === 'link' ? ref.name : germanExpression(ref.expression));
+
 const inlineText = (nodes: Inline[]): string =>
-  nodes.map((n) => (n.type === 'text' ? n.text : inlineText(n.children))).join('');
+  nodes
+    .map((n) => {
+      if (n.type === 'text') return n.text;
+      return n.type === 'ref' ? refText(n.ref) : inlineText(n.children);
+    })
+    .join('');
 
 const listLines = (list: ListBlock): string[] =>
   list.items.flatMap((item) => [inlineText(item.children), ...item.sub.flatMap(listLines)]);

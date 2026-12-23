@@ -1,5 +1,6 @@
 import { Fragment, memo, useMemo } from 'react';
 import { parseMarkdown, type Block, type Inline, type ListBlock } from '../lib/markdown';
+import { TextRefView } from './TextRef';
 
 /** Überschriften im Text liegen unter den Titeln der Reiter und Dialoge (h2). */
 const HEADING_TAG = { 1: 'h3', 2: 'h4', 3: 'h5' } as const;
@@ -7,6 +8,7 @@ const HEADING_TAG = { 1: 'h3', 2: 'h4', 3: 'h5' } as const;
 function Inlines({ nodes }: { nodes: Inline[] }) {
   return nodes.map((n, i) => {
     if (n.type === 'text') return <Fragment key={i}>{n.text}</Fragment>;
+    if (n.type === 'ref') return <TextRefView key={i} textRef={n.ref} />;
     const Tag = n.type;
     return (
       <Tag key={i}>

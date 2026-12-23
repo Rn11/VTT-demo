@@ -30,6 +30,8 @@ export interface SearchHit {
 }
 
 interface Doc extends Omit<SearchHit, 'detail'> {
+  /** Name in der anderen Sprache (Kompendium). */
+  otherName?: string;
   /** Weitere Suchwörter (Ordner, Besitzer, englischer Name …). */
   extra: string;
   body: string;
@@ -61,6 +63,7 @@ const compendiumDoc = (e: CompendiumEntry): Doc => ({
   kind: 'compendium',
   id: e.id,
   title: lang === 'en' && e.nameEn ? e.nameEn : e.name,
+  otherName: lang === 'en' ? e.name : e.nameEn,
   label: COMPENDIUM_LABEL[e.kind],
   icon: 'books',
   extra: [e.name, e.nameEn, e.meta].join(' '),
@@ -192,6 +195,10 @@ function ownDocs(s: SearchState): Doc[] {
   ];
 }
 
+/** Zuschauer und Spieleransicht der SL haben keinen Kompendium-Reiter. */
+const cannotOpenBooks = (s: SearchState): boolean =>
+  s.me?.spectator === true || s.me?.preview !== undefined;
+
 /** 0 = Titel beginnt so, 1 = ein Wort im Titel beginnt so, 2 = im Titel, 3 = nur im Text. */
 function score(p: Prepared, query: string, words: string[]): number {
   if (p.title.startsWith(query)) return 0;
@@ -212,14 +219,46 @@ function detailOf(doc: Doc, words: string[]): string {
   return `${at > 0 ? '…' : ''}${cut}${at + SNIPPET_LENGTH < text.length ? '…' : ''}`;
 }
 
+function hitOf(doc: Doc): SearchHit {
+  const { extra: _extra, body: _body, otherName: _other, ...hit } = doc;
+  return { ...hit, detail: '' };
+}
+
+/** Ein Ziel für Verweise in Texten (`lib/refs.ts`) mit allen Namen, unter denen es zu finden ist. */
+export interface LinkTarget {
+  hit: SearchHit;
+  names: string[];
+}
+
+const linkTarget = (doc: Doc): LinkTarget => ({
+  hit: hitOf(doc),
+  names: [doc.title, doc.otherName ?? ''].filter((n) => n.trim() !== ''),
+});
+
+let builtinLinks: { monster: boolean; target: LinkTarget }[] | null = null;
+
+/** Mögliche Ziele, Eigenes vor Kompendium. Kartennotizen und Regelhilfe zählen nicht dazu. */
+export function linkTargets(s: SearchState): LinkTarget[] {
+  const isGm = s.me?.role === 'gm';
+  const own = ownDocs(s).filter((d) => d.kind !== 'pin' && d.kind !== 'rule');
+  if (cannotOpenBooks(s)) return own.filter((d) => d.kind !== 'compendium').map(linkTarget);
+  builtinLinks ??= builtinDocs().map((b) => ({
+    monster: b.monster,
+    target: linkTarget(b.prepared.doc),
+  }));
+  return [
+    ...own.map(linkTarget),
+    ...builtinLinks.flatMap((b) => (b.monster && !isGm ? [] : [b.target])),
+  ];
+}
+
 /** Suche über alles, was dieser Client kennt. Alle Wörter müssen vorkommen. */
 export function search(s: SearchState, input: string): SearchHit[] {
   const query = fold(input).trim().replace(/\s+/g, ' ');
   if (!query) return [];
   const words = query.split(' ');
   const isGm = s.me?.role === 'gm';
-  // Zuschauer und Spieleransicht der SL haben keinen Kompendium-Reiter.
-  const watching = s.me?.spectator === true || s.me?.preview !== undefined;
+  const watching = cannotOpenBooks(s);
   const books = watching
     ? []
     : builtinDocs().flatMap((b) => (b.monster && !isGm ? [] : [b.prepared]));
@@ -244,7 +283,6 @@ export function search(s: SearchState, input: string): SearchHit[] {
     })
     .slice(0, HIT_LIMIT)
     .map(({ doc }) => {
-      const { extra: _extra, body: _body, ...hit } = doc;
-      return { ...hit, detail: detailOf(doc, words) };
+      return { ...hitOf(doc), detail: detailOf(doc, words) };
     });
 }

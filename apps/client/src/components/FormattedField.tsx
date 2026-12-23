@@ -1,7 +1,14 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { applyFormat, type FormatKind } from '../lib/formatEdit';
+import {
+  applyFormat,
+  completeRef,
+  openRef,
+  type FormatKind,
+  type TextEdit,
+} from '../lib/formatEdit';
 import { t, type TextKey } from '../i18n';
 import { FormattedText } from './FormattedText';
+import { RefSuggest } from './RefSuggest';
 
 const TOOLS: { kind: FormatKind; label: TextKey; sign: ReactNode }[] = [
   { kind: 'bold', label: 'formatBold', sign: <strong>{t('formatBold')[0]}</strong> },
@@ -10,6 +17,7 @@ const TOOLS: { kind: FormatKind; label: TextKey; sign: ReactNode }[] = [
   { kind: 'list', label: 'formatList', sign: '•' },
   { kind: 'table', label: 'formatTable', sign: '▦' },
   { kind: 'readAloud', label: 'formatReadAloud', sign: '❝' },
+  { kind: 'ref', label: 'formatRef', sign: '[[ ]]' },
 ];
 
 /**
@@ -25,6 +33,7 @@ export function FormattedField({
   maxLength,
   placeholder,
   startEditing = false,
+  sharedRefs = false,
 }: {
   value: string;
   label: string;
@@ -34,6 +43,8 @@ export function FormattedField({
   maxLength?: number;
   placeholder?: string;
   startEditing?: boolean;
+  /** Verweise nur auf das vorschlagen, was auch die Spieler sehen. */
+  sharedRefs?: boolean;
 }) {
   const [editing, setEditing] = useState(startEditing);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -41,6 +52,9 @@ export function FormattedField({
   /** Nach dem nächsten Zeichnen: Auswahl setzen bzw. Fokus nach dem Umschalten mitnehmen. */
   const pending = useRef<{ start: number; end: number } | 'edit' | 'read' | null>(null);
   const writing = editing || !value.trim();
+  /** Schreibmarke im Textfeld (null = Fokus woanders), für Vorschläge zu `[[…`. */
+  const [caret, setCaret] = useState<number | null>(null);
+  const typing = caret === null ? null : openRef(value, caret);
 
   useLayoutEffect(() => {
     const next = pending.current;
@@ -51,6 +65,14 @@ export function FormattedField({
     if (typeof next === 'object') area.current?.setSelectionRange(next.start, next.end);
   });
 
+  const put = (edit: TextEdit) => {
+    if (maxLength !== undefined && edit.text.length > maxLength) return;
+    pending.current = { start: edit.start, end: edit.end };
+    setEditing(true);
+    setCaret(edit.end);
+    onChange(edit.text);
+  };
+
   const format = (kind: FormatKind) => {
     const el = area.current;
     if (!el) return;
@@ -59,10 +81,7 @@ export function FormattedField({
       kind,
       t('formatColumn'),
     );
-    if (maxLength !== undefined && edit.text.length > maxLength) return;
-    pending.current = { start: edit.start, end: edit.end };
-    setEditing(true);
-    onChange(edit.text);
+    put(edit);
   };
 
   if (!writing) {
@@ -85,7 +104,20 @@ export function FormattedField({
     );
   }
   return (
-    <div className="md-field">
+    <div
+      className="md-field"
+      onKeyDown={(e) => {
+        // Esc schließt nur die Vorschläge, nicht das Fenster mit dem Entwurf darunter.
+        if (e.key !== 'Escape' || !typing) return;
+        e.stopPropagation();
+        setCaret(null);
+        area.current?.focus();
+      }}
+      onBlur={(e) => {
+        // Vorschläge bleiben, solange der Fokus im Feld samt Knöpfen liegt.
+        if (!e.currentTarget.contains(e.relatedTarget)) setCaret(null);
+      }}
+    >
       <div className="md-tools" role="group" aria-label={t('formatTools')}>
         {TOOLS.map(({ kind, label: name, sign }) => (
           <button
@@ -123,9 +155,20 @@ export function FormattedField({
         aria-label={label}
         // Wer schreibt, bleibt im Feld, auch wenn der Text nicht mehr leer ist.
         onFocus={() => setEditing(true)}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          setCaret(e.target.selectionEnd);
+          onChange(e.target.value);
+        }}
+        onSelect={(e) => setCaret(e.currentTarget.selectionEnd)}
         onBlur={onBlur}
       />
+      {typing && (
+        <RefSuggest
+          query={typing.query}
+          shared={sharedRefs}
+          onPick={(hit) => put(completeRef(value, caret!, typing.from, hit.title))}
+        />
+      )}
     </div>
   );
 }

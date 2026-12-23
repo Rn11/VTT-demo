@@ -494,6 +494,11 @@ export function TablePage({ adventureId }: { adventureId: string }) {
   const [wide, setWide] = useState(false);
   const [searching, setSearching] = useState(false);
   const openSearch = useCallback(() => setSearching(true), []);
+  // Verweis im Text angeklickt: Das Ziel liegt in der Seitenleiste.
+  const revealing = useGame((s) => s.reveal !== null);
+  useEffect(() => {
+    if (revealing) setWide(false);
+  }, [revealing]);
   const online = access === 'ok' && (status === 'online' || status === 'offline');
   const endTour = useCallback(() => setTour(false), []);
 

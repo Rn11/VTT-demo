@@ -3,6 +3,7 @@ import type { Db } from './db';
 import { getAssetRow, getOne, toHandout } from './repo';
 import type { Viewer } from './visibility';
 import { ActionError } from './actions';
+import { NO_REFS, type RefFilter } from './refs';
 
 export type StageMessage = Extract<ClientMessage, { type: `stage.${string}` }>;
 
@@ -10,11 +11,15 @@ export type StageMessage = Extract<ClientMessage, { type: `stage.${string}` }>;
 let seq = Date.now();
 
 /** Was ein Empfänger von der Bühne sieht: nur, wenn er gemeint ist; ohne Empfängerliste. */
-export function stageFor(viewer: Viewer, stage: Stage | null): Stage | null {
+export function stageFor(
+  viewer: Viewer,
+  stage: Stage | null,
+  refs: RefFilter = NO_REFS,
+): Stage | null {
   if (!stage || viewer.role === 'gm') return stage;
   if (stage.playerIds && !stage.playerIds.includes(viewer.playerId)) return null;
   // Handout-ID verriete ein verdecktes Handout.
-  return { ...stage, playerIds: null, handoutId: null };
+  return { ...stage, body: refs(viewer, stage.body), playerIds: null, handoutId: null };
 }
 
 function requirePlayers(db: Db, advId: string, ids: string[]): string[] {

@@ -16,6 +16,7 @@ import { openHandout } from '../../lib/pins';
 import { confirmDelete } from '../ui';
 import { FormattedField } from '../FormattedField';
 import { FormattedText } from '../FormattedText';
+import { TextRefContext } from '../TextRef';
 import { Icon } from '../Icon';
 import { PinHandoutField } from './PinHandoutField';
 
@@ -86,7 +87,13 @@ function CloseButton() {
 
 function PinEditor({ sceneId, pin }: { sceneId: string; pin: PinInput }) {
   const [draft, setDraft] = useState<PinInput>(pin);
-  const set = (patch: Partial<PinInput>) => setDraft((d) => ({ ...d, ...patch }));
+  /** Vorbereitete Szene: Was hier steht, kennen die Spieler noch nicht. */
+  const onStage = useGame((s) => s.adventure?.activeSceneId === sceneId);
+  const [dirty, setDirty] = useState(false);
+  const set = (patch: Partial<PinInput>) => {
+    setDraft((d) => ({ ...d, ...patch }));
+    setDirty(true);
+  };
   const save = () => {
     // Stelle vom aktuellen Stand (SL kann die Nadel bei offenem Feld verschoben haben).
     const now = pin.id
@@ -120,14 +127,17 @@ function PinEditor({ sceneId, pin }: { sceneId: string; pin: PinInput }) {
         />
         <CloseButton />
       </header>
-      <FormattedField
-        label={t('pinText')}
-        placeholder={t('pinText')}
-        maxLength={PIN_TEXT_MAX}
-        rows={5}
-        value={draft.text}
-        onChange={(text) => set({ text })}
-      />
+      {/* Ein Sprung kann die Szene wechseln und schließt dann die Notiz: nicht mit offenen Änderungen. */}
+      <TextRefContext value={{ secret: !pin.visible || !onStage, inert: dirty }}>
+        <FormattedField
+          label={t('pinText')}
+          placeholder={t('pinText')}
+          maxLength={PIN_TEXT_MAX}
+          rows={5}
+          value={draft.text}
+          onChange={(text) => set({ text })}
+        />
+      </TextRefContext>
       <div className="row">
         <select
           aria-label={t('pinIcon')}

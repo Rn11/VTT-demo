@@ -1,6 +1,6 @@
 /** Knöpfe über dem Textfeld: fügen die Zeichen für die Formatierung ein (siehe `markdown.ts`). */
 
-export type FormatKind = 'bold' | 'italic' | 'heading' | 'list' | 'table' | 'readAloud';
+export type FormatKind = 'bold' | 'italic' | 'heading' | 'list' | 'table' | 'readAloud' | 'ref';
 
 export interface TextEdit {
   text: string;
@@ -84,7 +84,37 @@ function insertTable({ text, end }: TextEdit, columnName: string): TextEdit {
   return { text: before + gap + table + text.slice(end), start, end: start + columnName.length };
 }
 
+/** Auswahl zum Verweis machen; ohne Auswahl steht die Schreibmarke zwischen den Klammern. */
+function insertRef({ text, start, end }: TextEdit): TextEdit {
+  const picked = text.slice(start, end);
+  const name = /[[\]\n]/.test(picked) ? '' : picked.trim();
+  // Unbrauchbare Auswahl (Umbruch, Klammern) bleibt stehen, der Verweis kommt dahinter.
+  const from = name ? start + picked.indexOf(name) : end;
+  const caret = from + 2 + name.length;
+  return {
+    text: `${text.slice(0, from)}[[${name}]]${text.slice(from + name.length)}`,
+    start: caret,
+    end: caret,
+  };
+}
+
+/** Angefangener Verweis links der Schreibmarke: Suchwort und Beginn hinter `[[`. */
+export function openRef(text: string, caret: number): { from: number; query: string } | null {
+  const m = /\[\[([^[\]|\n]{1,120})$/.exec(text.slice(Math.max(0, caret - 122), caret));
+  return m && m[1]!.trim() ? { from: caret - m[1]!.length, query: m[1]!.trim() } : null;
+}
+
+/** Vorschlag einsetzen; angezeigter Text und schließende Klammern bleiben, falls schon da. */
+export function completeRef(text: string, caret: number, from: number, name: string): TextEdit {
+  // Ein Strich ohne folgende Klammern gehört zu einer Tabelle.
+  const rest = /^[^[\]|\n]*(?=\|[^[\]|\n]*\]\]|\]\])/.exec(text.slice(caret));
+  const tail = rest ? text.slice(caret + rest[0].length) : `]]${text.slice(caret)}`;
+  const at = from + name.length + tail.indexOf(']]') + 2;
+  return { text: text.slice(0, from) + name + tail, start: at, end: at };
+}
+
 export function applyFormat(edit: TextEdit, kind: FormatKind, columnName: string): TextEdit {
+  if (kind === 'ref') return insertRef(edit);
   const mark = WRAP[kind];
   if (mark) return wrap(edit, mark);
   const prefix = PREFIX[kind];

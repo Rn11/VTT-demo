@@ -101,3 +101,4 @@ export * from './macros';
 export * from './grid';
 export * from './creature-kind';
 export * from './knowledge';
+export * from './refs';

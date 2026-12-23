@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CompendiumData, ServerMessage } from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
+import { NO_REFS } from '../src/refs';
 
 let srv: Server;
 const open: Client[] = [];
@@ -303,6 +304,7 @@ describe('Kompendium-Sichtbarkeit', () => {
       sight: () => null,
       handout: () => null,
       sheet: () => null,
+      refs: NO_REFS,
     };
     expect(visibleEntity(viewer, 'compendium', entry, ctx)?.monster).toBeNull();
     expect(visibleEntity(viewer, 'compendium', { ...entry, kind: 'monster' }, ctx)).toBeNull();

@@ -4,9 +4,13 @@ import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { FormattedField } from './FormattedField';
+import { TextRefContext } from './TextRef';
 import { FolderField, FolderList } from './Folders';
 import { useReveal, scrollToItem } from '../lib/reveal';
 import { Section, confirmDelete } from './ui';
+
+/** Notizen kennt nur die SL: Würfe daraus sind verdeckt. */
+const SECRET = { secret: true };
 
 function NoteEditor({ note, onMove }: { note: Note; onMove: (folder: string) => void }) {
   const scenes = Object.values(useGame((s) => s.scenes)).sort((a, b) => a.sort - b.sort);
@@ -109,9 +113,11 @@ export function NotesPanel() {
         }
       >
         {notes.length === 0 && <p className="empty">{t('noNotes')}</p>}
-        <FolderList kind="note" items={sorted}>
-          {(n) => <NoteEditor key={n.id} note={n} onMove={(folder) => move(n.id, folder)} />}
-        </FolderList>
+        <TextRefContext value={SECRET}>
+          <FolderList kind="note" items={sorted}>
+            {(n) => <NoteEditor key={n.id} note={n} onMove={(folder) => move(n.id, folder)} />}
+          </FolderList>
+        </TextRefContext>
       </Section>
     </div>
   );

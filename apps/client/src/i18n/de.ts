@@ -112,6 +112,13 @@ export const de = {
   formatReadAloud: 'Vorlesekasten',
   formatPreview: 'Vorschau',
   formatColumn: 'Spalte',
+  formatRef: 'Verweis oder Würfelknopf',
+  // Verweise in Texten (#145)
+  refSuggest: 'Vorschläge für den Verweis',
+  refMissing: 'Kein Eintrag namens „{name}“',
+  refGmOnly: 'Spieler sehen nur den Text',
+  refRoll: '{dice} würfeln',
+  refRollHidden: '{dice} verdeckt würfeln',
 
   journalNew: 'Neuer Eintrag',
   journalHint:

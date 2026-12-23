@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useContext, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CALENDAR_EVENT_TEXT_MAX,
@@ -23,6 +23,7 @@ import { useGame } from '../lib/store';
 import { t } from '../i18n';
 import { CalendarEditor, CalendarPresets } from './CalendarEditor';
 import { FormattedText } from './FormattedText';
+import { TextRefContext } from './TextRef';
 import { Icon } from './Icon';
 import { Modal, confirmDelete } from './ui';
 
@@ -106,6 +107,8 @@ function EventItem({
   isGm: boolean;
   onEdit: () => void;
 }) {
+  const scope = useContext(TextRefContext);
+  const timeShown = useGame((s) => s.time?.shown === true);
   return (
     <li data-testid="cal-event">
       <div className="row">
@@ -138,7 +141,11 @@ function EventItem({
           </>
         )}
       </div>
-      {event.text && <FormattedText text={event.text} />}
+      {event.text && (
+        <TextRefContext value={{ ...scope, secret: !event.shown || !timeShown }}>
+          <FormattedText text={event.text} />
+        </TextRefContext>
+      )}
     </li>
   );
 }
@@ -437,7 +444,7 @@ export function CalendarDialog({ onClose }: { onClose: () => void }) {
   };
   return createPortal(
     <Modal title={t('calendar')} onClose={onClose}>
-      {body()}
+      <TextRefContext value={{ onFollow: onClose }}>{body()}</TextRefContext>
     </Modal>,
     document.body,
   );

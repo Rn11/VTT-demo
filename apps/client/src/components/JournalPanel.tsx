@@ -87,6 +87,7 @@ function EntryEditor({ entry }: { entry: JournalEntry }) {
           maxLength={JOURNAL_BODY_MAX}
           onChange={(body) => edit({ body })}
           onBlur={flush}
+          sharedRefs
           label={`${t('text')}: ${entry.title}`}
         />
         <div className="row">

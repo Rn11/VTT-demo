@@ -22,6 +22,7 @@ import {
   playerAudio,
   calendarForPlayer,
   gameTimeForPlayer,
+  hasRefs,
   isDarkBurned,
   openingsOf,
 } from '@vtt/shared';
@@ -42,6 +43,7 @@ import {
   toScene,
   toToken,
 } from './repo';
+import { calendarRefs, loadRefNames, refFilter, refSignature, type RefFilter } from './refs';
 import { stageFor } from './stage';
 import {
   buildSnapshot,
@@ -70,6 +72,14 @@ export const viewerKey = (v: Viewer): string => {
   if (!v.preview) return v.playerId;
   return v.coGmId ? `preview:${v.coGmId}:${v.playerId}` : `preview:${v.playerId}`;
 };
+
+/** Arten, die für Spieler Ziel eines Verweises sein können (refs.ts). */
+const REF_KINDS: ReadonlySet<EntityKind> = new Set([
+  'handout',
+  'character',
+  'journal',
+  'compendium',
+]);
 
 const isPreview = (v: Viewer): boolean => v.role === 'player' && v.preview === true;
 
@@ -178,6 +188,10 @@ export class Rooms {
   private sentViews = new WeakMap<Conn, Map<string, string>>();
   /** Zuletzt gesendeter Blick durch Öffnungen je Verbindung. */
   private sentBelow = new WeakMap<Conn, string>();
+  /** Zuletzt gesendete Handout-Texte (nur mit Verweisen neu verteilt, siehe refreshRefs). */
+  private sentHandouts = new WeakMap<Conn, Map<string, string>>();
+  /** Zuletzt gesendeter (gefilterter) Kalender je Verbindung. */
+  private sentCalendar = new WeakMap<Conn, string>();
   /** Zuletzt gesendete (gefilterte) Kampfleiste je Verbindung. */
   private sentCombat = new WeakMap<Conn, string>();
 
@@ -188,10 +202,17 @@ export class Rooms {
       this.sentViews.set(conn, new Map(msg.state.scenes.map((sc) => [sc.id, viewKey(sc)])));
       this.sentCombat.set(conn, JSON.stringify(msg.state.combat));
       this.sentBelow.set(conn, JSON.stringify(msg.state.below ?? null));
+      this.sentHandouts.set(conn, new Map(msg.state.handouts.map((h) => [h.id, h.body])));
+      this.sentCalendar.set(conn, JSON.stringify(msg.state.calendar));
     } else if (msg.type === 'combat') {
       this.sentCombat.set(conn, JSON.stringify(msg.state));
     } else if (msg.type === 'below') {
       this.sentBelow.set(conn, JSON.stringify(msg.below));
+    } else if (msg.type === 'calendar') {
+      this.sentCalendar.set(conn, JSON.stringify(msg.state));
+    } else if (msg.type === 'upsert' && msg.kind === 'handout') {
+      const h = msg.item as EntityMap['handout'];
+      this.sentHandouts.get(conn)?.set(h.id, h.body);
     } else if (msg.type === 'upsert' && msg.kind === 'scene') {
       const sc = msg.item as EntityMap['scene'];
       let m = this.sentViews.get(conn);
@@ -222,7 +243,11 @@ export class Rooms {
     state.macros = loadMacros(this.db, conn.adventureId, conn.viewer);
     this.send(conn, { type: 'snapshot', state });
     // Bühne ist flüchtig (nicht im Zustand); Client leert sie beim Snapshot.
-    const stage = stageFor(conn.viewer, this.stages.get(conn.adventureId) ?? null);
+    const stage = stageFor(
+      conn.viewer,
+      this.stages.get(conn.adventureId) ?? null,
+      this.refs(conn.adventureId),
+    );
     if (stage) this.send(conn, { type: 'stage', stage });
   }
 
@@ -238,8 +263,9 @@ export class Rooms {
     const before = this.stages.get(adventureId) ?? null;
     if (stage) this.stages.set(adventureId, stage);
     else this.stages.delete(adventureId);
+    const refs = this.refs(adventureId);
     for (const c of this.connections(adventureId)) {
-      const next = stageFor(c.viewer, stage);
+      const next = stageFor(c.viewer, stage, refs);
       // Wer weder vorher noch jetzt etwas sah, erfährt nichts von der Bühne.
       if (!next && !stageFor(c.viewer, before)) continue;
       this.send(c, { type: 'stage', stage: next });
@@ -393,6 +419,7 @@ export class Rooms {
 
   /** Nach Änderungen an Figuren/Szenen: Sicht der Spieler nachziehen, wo sie davon abhängt. */
   private afterChange(adventureId: string, kind: EntityKind): void {
+    if (REF_KINDS.has(kind)) this.refreshRefs(adventureId);
     if (kind === 'scene' || kind === 'token' || kind === 'adventure')
       this.exploreActive(adventureId);
     if (kind === 'scene' || kind === 'token' || kind === 'adventure')
@@ -428,7 +455,53 @@ export class Rooms {
       (scene) => this.sceneTokens(adventureId, scene.id),
       (id) => getOne(this.db, 'handouts', toHandout, id, adventureId),
       (id) => getOne(this.db, 'characters', toCharacter, id, adventureId),
+      this.refs(adventureId),
     );
+  }
+
+  /** Filter für Verweise in Texten; gilt für eine Verteilung (Namen werden einmal geladen). */
+  private refs(adventureId: string): RefFilter {
+    return refFilter(() => loadRefNames(this.db, adventureId));
+  }
+
+  /** Stand der möglichen Verweisziele bei der letzten Verteilung je Abenteuer. */
+  private refState = new Map<string, string>();
+
+  /**
+   * Name oder Freigabe eines Verweisziels geändert: Texte mit Verweisen neu an die Spieler. Sonst
+   * bliebe ein Verweis auf ein gerade aufgedecktes Handout bis zum Neuladen bloßer Text. Wer
+   * dadurch nichts Neues liest, bekommt nichts (verrät keine Freigabe an andere).
+   */
+  private refreshRefs(adventureId: string): void {
+    const names = loadRefNames(this.db, adventureId);
+    const state = refSignature(names);
+    if (this.refState.get(adventureId) === state) return;
+    this.refState.set(adventureId, state);
+    const players = this.connections(adventureId).filter((c) => c.viewer.role === 'player');
+    if (players.length === 0) return;
+    const ctx = this.visibilityContext(adventureId);
+    const linked = (
+      this.db
+        .prepare("SELECT * FROM handouts WHERE adventure_id = ? AND body LIKE '%[[%'")
+        .all(adventureId) as Record<string, unknown>[]
+    ).map(toHandout);
+    for (const c of players)
+      for (const h of linked) {
+        const item = visibleEntity(c.viewer, 'handout', h, ctx);
+        if (item && this.sentHandouts.get(c)?.get(h.id) !== item.body)
+          this.send(c, { type: 'upsert', kind: 'handout', item });
+      }
+    const adv = getAdventure(this.db, adventureId);
+    if (adv?.calendar.events.some((e) => e.shown && hasRefs(e.text))) {
+      const forPlayers = calendarForPlayer(adv.calendar, adv.time.shown);
+      for (const c of players) {
+        if (c.viewer.role !== 'player') continue;
+        const state = calendarRefs(forPlayers, c.viewer, ctx.refs);
+        if (this.sentCalendar.get(c) !== JSON.stringify(state))
+          this.send(c, { type: 'calendar', state });
+      }
+    }
+    this.refreshPlayerViews(adventureId);
   }
 
   /** Aktuelle (gefilterte) Fassung an eine Verbindung, z. B. nach abgelehnter Bewegung. */
@@ -582,8 +655,12 @@ export class Rooms {
   /** Kalender: Spieler nur mit eingeblendeter Spielzeit, ohne verdeckte Einträge. */
   broadcastCalendar(adventureId: string, data: CalendarData, timeShown: boolean): void {
     const forPlayers = calendarForPlayer(data, timeShown);
+    const refs = this.refs(adventureId);
     for (const c of this.connections(adventureId))
-      this.send(c, { type: 'calendar', state: c.viewer.role === 'gm' ? data : forPlayers });
+      this.send(c, {
+        type: 'calendar',
+        state: c.viewer.role === 'gm' ? data : calendarRefs(forPlayers, c.viewer, refs),
+      });
   }
 
   /** Gruppenkasse/-inventar: alle am Tisch sehen dasselbe. */
