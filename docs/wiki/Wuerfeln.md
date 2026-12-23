@@ -154,10 +154,43 @@ Wählt die SL als Probe **Stabilität**, erscheint **Stabilitätsverlust** „Er
 Nach dem Prozentwurf würfelt der Server den passenden Verlust und zieht ihn vom Bogen ab; das Protokoll zeigt
 „−n STA → neuer Wert“.
 
-- **CoC:** Patzer = höchster Verlust. Ab 5 Punkten auf einmal: Hinweis „vorübergehender Wahnsinn? (IN-Probe)“.
-- **Delta Green:** sinkt STA auf oder unter den Bruchpunkt, setzt der Server den neuen Bruchpunkt = STA − Willenskraft.
+- **CoC:** Patzer = höchster Verlust. Alles Weitere unter [Wahnsinn](#wahnsinn-call-of-cthulhu).
+- **Delta Green:** sinkt STA auf oder unter den Bruchpunkt, setzt der Server den neuen Bruchpunkt = STA − Willenskraft. Ab 5 Punkten auf einmal: Kurzschluss (fliehen, erstarren, um sich schlagen).
 - **0 STA:** Hinweis „dauerhaft wahnsinnig“.
-- Verdeckt angefordert: Spieler sehen den Verlust nicht im Protokoll (der eigene Bogen zeigt die neue STA).
+- Verdeckt angefordert: Spieler sehen den Verlust nicht im Protokoll (der Bogen zeigt die neue STA und einen Wahnsinn trotzdem).
+
+### Wahnsinn (Call of Cthulhu)
+
+Nach dem Verlust geht es ohne Zutun weiter:
+
+- **5 oder mehr auf einmal:** Der Server würfelt gegen Intelligenz. Gelingt die Probe, ist der Charakter **vorübergehend wahnsinnig**, 1W10 Stunden Spielzeit.
+- **Ein Fünftel der Stabilität an einem Spieltag:** wahnsinnig **auf unbestimmte Zeit**, dazu eine bleibende Angst oder ein Zwang. Nur die SL beendet das.
+- **Anfall:** Jeder neue Wahnsinn und jeder weitere Verlust währenddessen löst einen aus. Im Kampf dauert er 1W10 eigene Züge, sonst sind 1W10 Stunden verloren (die Uhr stellt die SL).
+
+Der Bogen zeigt alles unter **Geisteszustand**. Dort kann die SL Wahnsinn auslösen und beenden, einen neuen Anfall würfeln und Folgen ergänzen oder streichen. Der Tagesverlust zählt nur Stabilitätswürfe, keine von Hand geänderten Werte.
+
+### Bindungen und Störungen (Delta Green)
+
+Bindungen stehen im Bogen je Zeile als `Anna: 12`. Nach einem Verlust hat der Spieler im Protokoll zwei Möglichkeiten:
+
+- **Abwälzen auf …:** 1W4. Verlust, Willenskraftpunkte und Bindung sinken um so viel; ein dadurch vermiedener Bruchpunkt gilt nicht. Einmal je Wurf und nur, solange sich am Bogen nichts geändert hat.
+- **Störung auswürfeln:** am Bruchpunkt. Danach lässt sich der Verlust nicht mehr abwälzen.
+
+### Zwischen den Einsätzen (Delta Green)
+
+Die SL klickt im Reiter Charaktere **Zwischen den Einsätzen** und wählt, wie viele Tage vergehen. Jeder Agent wählt dann am Bogen eine Beschäftigung:
+
+| Beschäftigung        | Wurf                 | Folge                                              |
+| -------------------- | -------------------- | -------------------------------------------------- |
+| Für andere da sein   | STA                  | Bindung +1W6, höchstens bis Charisma               |
+| Raus in die Natur    | STA                  | STA +1W4                                           |
+| Neue Bindung knüpfen | Charisma × 5         | neue Bindung mit halbem Charisma, eine andere −1W4 |
+| Therapie             | 50 %                 | STA +1W4, kritisch klingt eine Störung ab          |
+| Üben                 | Wert oder Fertigkeit | bei Misserfolg Fertigkeit +1W10 oder Wert +1       |
+| Eigener Antrieb      | STA                  | STA +1, kritisch +1W4                              |
+| Am Fall dranbleiben  | keiner               | STA +1W6−3, Hinweise gibt die SL                   |
+
+Außer bei den Zeilen mit eigener Angabe sinkt eine Bindung um 1. STA steigt höchstens bis Willenskraft × 5, Willenskraftpunkte sind danach voll. Alle Tabellen sind selbst geschrieben.
 
 ## 3D-Würfel
 

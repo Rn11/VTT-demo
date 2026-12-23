@@ -3,6 +3,10 @@ import {
   germanExpression,
   type CompareOp,
   type DiceTerm,
+  PURSUITS,
+  boutText,
+  mindTable,
+  unpackEffects,
   unpackImprovements,
   type Message,
   type MessageI18n,
@@ -87,6 +91,9 @@ export function describeDice(term: DiceTerm): string {
   return parts.join(', ');
 }
 
+/** Text aus einer zweisprachigen Tabelle [deutsch, englisch]. */
+export const pick = (text: readonly [string, string]): string => text[lang === 'de' ? 0 : 1];
+
 /** Text einer Bogenvorlage (Name, Abschnitt, Feld) in der aktuellen Sprache. */
 export function sheetText(german: string): string {
   return lang === 'de' ? german : Object.hasOwn(SHEET_EN, german) ? SHEET_EN[german]! : german;
@@ -101,6 +108,50 @@ function improvementText({ templateId, list }: MessageI18n['params']): string {
     .join(', ');
 }
 
+const EFFECT: Record<string, TextKey> = {
+  san: 'effectSan',
+  bond: 'effectBond',
+  newBond: 'effectNewBond',
+  trained: 'effectTrained',
+  cured: 'effectCured',
+};
+
+/** Folgen einer Beschäftigung zwischen den Einsätzen (Delta Green). */
+function effectsText(packed: string): string {
+  const parts = unpackEffects(packed).flatMap(({ key, n }) =>
+    Object.hasOwn(EFFECT, key) ? [t(EFFECT[key]!, { n: n > 0 ? `+${n}` : `−${-n}` })] : [],
+  );
+  return parts.join(', ') || t('effectNone');
+}
+
+/** Meldungen mit Schlüsseln statt fertigem Text (Tabellen, Listen) übersetzen. */
+function codedParams(key: string, params: MessageI18n['params']): MessageI18n['params'] {
+  switch (key) {
+    case 'logImprove':
+      return { list: improvementText(params) };
+    case 'logBoutNow':
+    case 'logBoutLater': {
+      const bout = String(params['bout']);
+      const part = key === 'logBoutNow' ? 'now' : 'later';
+      return { bout: pick(boutText(bout, 'name')), text: pick(boutText(bout, part)) };
+    }
+    case 'logMindTrait': {
+      const trait = mindTable(String(params['templateId']))?.[String(params['trait'])];
+      return trait ? { trait: pick(trait.name), text: pick(trait.text) } : { text: '' };
+    }
+    case 'logDowntime':
+    case 'logDowntimeFor': {
+      const pursuit = PURSUITS.find((p) => p === params['pursuit']);
+      return {
+        list: effectsText(String(params['list'])),
+        ...(pursuit ? { pursuit: t(`pursuit_${pursuit}`) } : {}),
+      };
+    }
+    default:
+      return {};
+  }
+}
+
 /** Sprache der Spielwelt („Elfisch“/„Elvish“) in der aktuellen Sprache. */
 export const spokenName = (name: string): string => languageName(name, lang);
 
@@ -110,6 +161,5 @@ export function messageText(m: Pick<Message, 'text' | 'i18n' | 'language'>): str
   const key = m.i18n?.key;
   if (!key || !Object.hasOwn(dict, key)) return m.text;
   const { params } = m.i18n!;
-  if (key !== 'logImprove') return t(key as TextKey, params);
-  return t(key, { ...params, list: improvementText(params) });
+  return t(key as TextKey, { ...params, ...codedParams(key, params) });
 }

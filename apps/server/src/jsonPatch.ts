@@ -86,7 +86,7 @@ export function diffJson(b: unknown, a: unknown): Patch | null {
 }
 
 /** Restzeiten (Runden, Sekunden): laufen auch nach der Änderung weiter. */
-const COUNTDOWNS: ReadonlySet<string> = new Set(['rounds', 'left']);
+const COUNTDOWNS: ReadonlySet<string> = new Set(['rounds', 'left', 'madLeft']);
 
 /** Restzeit zurückrechnen; ist sie seither gestiegen, wurde sie erneuert und bleibt. */
 function revertCountdown(p: Patch, now: unknown): unknown {

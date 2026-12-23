@@ -4753,6 +4753,15 @@ button {
   margin-left: 6px;
 }
 
+.sanity-choices {
+  gap: 4px 6px;
+  margin-top: 4px;
+}
+.mind-traits {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+}
+
 /* Bonus-/Strafwürfel, Steigerungshaken */
 .tens-select {
   align-self: flex-start;

@@ -5,8 +5,10 @@ import type { Character } from './types';
 /**
  * Stabilitätswürfe (Call of Cthulhu 7e, Delta Green): Prozentwurf gegen die aktuelle Stabilität
  * (STA/SAN). Verlust „Erfolg/Misserfolg“ (z. B. 0/1W6) würfelt der Server und zieht ihn vom Bogen ab.
- * CoC: Patzer = höchster Verlust; ≥ 5 auf einmal = vorübergehender Wahnsinn möglich (IN-Probe).
- * Delta Green: STA ≤ Bruchpunkt = Störung, neuer Bruchpunkt = STA − WIL.
+ * CoC: Patzer = höchster Verlust; ≥ 5 auf einmal = vorübergehender Wahnsinn möglich (IN-Probe,
+ * weiter in madness.ts).
+ * Delta Green: STA ≤ Bruchpunkt = Störung, neuer Bruchpunkt = STA − WIL; ≥ 5 auf einmal =
+ * Kurzschluss (fliehen, erstarren, um sich schlagen). Abwälzen auf Bindungen: bonds.ts.
  * 0 STA = dauerhaft wahnsinnig.
  */
 
@@ -26,7 +28,7 @@ export interface SanityLoss {
 }
 
 /** Hinweise nach einem Verlust. */
-export type SanityNote = 'temporary' | 'breakingPoint' | 'insane';
+export type SanityNote = 'temporary' | 'acute' | 'breakingPoint' | 'insane';
 
 export interface SanityApplied {
   roll: RollResult;
@@ -35,6 +37,37 @@ export interface SanityApplied {
   notes: SanityNote[];
   /** Neuer Bruchpunkt (Delta Green), sonst undefined. */
   breakingPoint?: number;
+  /** Bruchpunkt vor dem Wurf (Delta Green): gilt wieder, wenn Abwälzen den Verlust genug senkt. */
+  bpBefore?: number;
+  /** Stand vor dem Wurf (Delta Green): Der Verlust kann größer gewesen sein. */
+  sanBefore?: number;
+  /** Auf eine Bindung abgewälzt (schon vom Verlust abgezogen). */
+  bonded?: number;
+  /** Ausgewürfelte Störung (madness-data.ts). */
+  disorder?: string;
+}
+
+type SanityOutcome = Pick<SanityApplied, 'sanAfter' | 'notes' | 'breakingPoint'>;
+
+/** Folgen eines Verlusts in Delta Green. */
+export function dgSanity(before: number, loss: number, bp: number, pow: number): SanityOutcome {
+  const sanAfter = Math.max(0, before - loss);
+  if (sanAfter === 0) return { sanAfter, notes: loss > 0 ? ['insane'] : [] };
+  const broken = loss > 0 && bp > 0 && sanAfter <= bp;
+  return {
+    sanAfter,
+    notes: [
+      ...(loss >= SANITY_TEMP_LOSS ? (['acute'] as const) : []),
+      ...(broken ? (['breakingPoint'] as const) : []),
+    ],
+    ...(broken ? { breakingPoint: Math.max(0, sanAfter - pow) } : {}),
+  };
+}
+
+function cocSanity(before: number, loss: number): SanityOutcome {
+  const sanAfter = Math.max(0, before - loss);
+  if (sanAfter === 0) return { sanAfter, notes: loss > 0 ? ['insane'] : [] };
+  return { sanAfter, notes: loss >= SANITY_TEMP_LOSS ? ['temporary'] : [] };
 }
 
 /** Ist das Feld die Stabilität dieser Vorlage? */
@@ -78,18 +111,11 @@ export function applySanity(
   const fumble = c.templateId === 'coc7' && percentileOutcome(total, target) === 'fumble';
   const roll = fumble ? maxRoll(expr) : rollDice(expr, rng);
   const lost = Math.max(0, roll.total);
-  const sanAfter = Math.max(0, target - lost);
-  const notes: SanityNote[] = [];
-  let breakingPoint: number | undefined;
-  if (c.templateId === 'coc7' && lost >= SANITY_TEMP_LOSS && sanAfter > 0) notes.push('temporary');
-  if (c.templateId === 'deltagreen' && sanAfter > 0) {
-    const bp = sheetCount(c.values['bp']);
-    if (bp > 0 && sanAfter <= bp) {
-      notes.push('breakingPoint');
-      breakingPoint = Math.max(0, sanAfter - sheetCount(c.values['pow']));
-    }
-  }
-  if (sanAfter === 0 && lost > 0) notes.push('insane');
+  const dg = c.templateId === 'deltagreen';
+  const bpBefore = sheetCount(c.values['bp']);
+  const { sanAfter, notes, breakingPoint } = dg
+    ? dgSanity(target, lost, bpBefore, sheetCount(c.values['pow']))
+    : cocSanity(target, lost);
   const field = SANITY_FIELD[c.templateId] ?? 'san';
   const values = {
     ...c.values,
@@ -104,6 +130,7 @@ export function applySanity(
       sanAfter,
       notes,
       ...(breakingPoint !== undefined ? { breakingPoint } : {}),
+      ...(dg ? { bpBefore, sanBefore: target } : {}),
     },
   };
 }

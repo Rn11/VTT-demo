@@ -6,7 +6,6 @@ import {
   type CheckResult,
   type CheckTarget,
   type DoorDeed,
-  type SanityNote,
   type SpellCheck,
   mishapText,
   mbCatastropheText,
@@ -19,6 +18,7 @@ import { lang, sheetText, t, type TextKey } from '../i18n';
 import { RolledDie } from './DieIcon';
 import { LuckTag } from './LuckReroll';
 import { RollButtons } from './RollButtons';
+import { SanityLine } from './SanityLine';
 import { PercentTag, tensText } from './PercentRoll';
 
 const OUTCOME: Record<CheckOutcome, { key: TextKey; cls: string }> = {
@@ -39,28 +39,6 @@ const FOUND: Partial<Record<CheckOutcome, TextKey>> = {
   success: 'deedFound',
   fail: 'deedFoundNothing',
 };
-
-const NOTE: Record<SanityNote, TextKey> = {
-  temporary: 'sanityTemporary',
-  breakingPoint: 'sanityBreakingPoint',
-  insane: 'sanityInsane',
-};
-
-/** Stabilitätsverlust eines Eintrags: −Verlust → neue STA, Hinweise. */
-function SanityLine({ x }: { x: CheckTarget }) {
-  const s = x.sanity;
-  if (!s) return null;
-  return (
-    <span className="sanity-line" data-testid="sanity-result">
-      <span title={s.roll.expression}>{t('sanityLost', { n: s.loss, san: s.sanAfter })}</span>
-      {s.notes.map((n) => (
-        <span key={n} className="outcome failure">
-          {t(NOTE[n], { bp: s.breakingPoint ?? 0 })}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 /** Folgen einer Zauberprobe: verdoppelt, bis zur Rast weg, Missgeschick. */
 function SpellResult({ spell }: { spell: SpellCheck }) {
@@ -178,7 +156,7 @@ export function CheckLog({ messageId, check, label }: Props) {
             </span>
             <LuckTag roll={x.roll} />
             <PercentTag roll={x.roll} />
-            <SanityLine x={x} />
+            <SanityLine messageId={messageId} templateId={check.templateId} x={x} />
             {mayRoll.includes(x.characterId) && (
               <RollButtons
                 label={t('checkRoll')}
