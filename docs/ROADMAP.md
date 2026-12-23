@@ -925,7 +925,7 @@ ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkunft, am Ende die B
      Dazu „heute nicht dabei“: Proben an alle, Gruppeninitiative und Rast übergehen den Charakter, die Belohnung fragt nach. Geflüstertes
      und Handouts des Besitzers bleiben ihm. Mit `security-reviewer`. (eigener Vorschlag) `SP` `SI`
      Gilt je Spieler (alle seine Charaktere und Figuren), Auswahl „Heute“ auf seiner Karte. Kasse aufteilen und Steigerungsphase zählen ihn weiter mit.
-     Offen: Wechselt nur die Figur des Vertreters das Stockwerk, bleibt die vertretene zurück; endet nicht von selbst mit dem Abend.
+     Der Vertreter folgt aufs nächste Stockwerk, sobald alle von ihm geführten Figuren dort sind. Offen: endet nicht von selbst mit dem Abend.
 210. **[+] NSC im Gespräch:** Spricht eine Figur, erscheint der Text kurz als Sprechblase über ihr; auf Knopfdruck zeigt die SL ihn stattdessen groß
      mit Porträt und Namen unten im Bild. Schnellwechsel zwischen den NSC der Szene. Der Knopf „NSC“ in den Tabellen legt auf Wunsch gleich
      Bogen und Figur an. Verborgene Figuren, Decknamen, Sprachen und Teilgruppen gelten wie im Protokoll; je Gerät abschaltbar.

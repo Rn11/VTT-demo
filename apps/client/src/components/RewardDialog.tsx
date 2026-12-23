@@ -127,7 +127,11 @@ export function RewardDialog({ draft, onClose }: Props) {
                 type="button"
                 className="secondary small"
                 disabled={picked.length + left.length > MAX_REWARD_RECIPIENTS}
-                onClick={() => setPicked((p) => [...p, ...left.map((c) => c.id)])}
+                onClick={(e) => {
+                  // Der Knopf verschwindet: Fokus bleibt in der Auswahl.
+                  e.currentTarget.closest('fieldset')?.querySelector('input')?.focus();
+                  setPicked((p) => [...p, ...left.map((c) => c.id)]);
+                }}
               >
                 {t('rewardAbsentYes')}
               </button>

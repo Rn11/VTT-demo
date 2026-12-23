@@ -11,6 +11,7 @@ import {
 import { send } from '../lib/socket';
 import { useGame } from '../lib/store';
 import { t } from '../i18n';
+import { realOwner } from '../lib/standIn';
 
 const CLOCK_HINT = {
   game: 'torchGameHint',
@@ -53,7 +54,10 @@ export function TorchControl({ token }: { token: Token }) {
       </div>
     );
   const own = Object.values(characters).filter(
-    (c) => c.ownerPlayerId !== null && c.ownerPlayerId === me?.playerId,
+    (c) =>
+      c.ownerPlayerId !== null &&
+      c.ownerPlayerId === me?.playerId &&
+      realOwner(c) === realOwner(token),
   );
   const sources = sourcesFor(token, me?.role === 'gm', own);
   if (sources.length === 0) return null;

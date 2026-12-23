@@ -10,7 +10,7 @@ import type { Viewer } from './visibility';
 import { ActionError } from './actions';
 import type { ConditionCtx } from './conditions';
 import { concentrationKeyOf } from './concentration';
-import { owns } from './standIn';
+import { authorFor, owns } from './standIn';
 
 /**
  * Magische Dunkelheit setzen und entfernen. SL überall, Spieler nur in der laufenden Szene und
@@ -42,7 +42,6 @@ function boundTo(ctx: DarkZoneCtx, as: string | null | undefined): string | null
 export function handleDarkZone(ctx: DarkZoneCtx, msg: DarkZoneMessage): void {
   const { db, rooms, advId, viewer } = ctx;
   const isGm = viewer.role === 'gm';
-  const author = viewer.role === 'gm' ? 'gm' : viewer.playerId;
   const s = getOne(db, 'scenes', toScene, msg.sceneId, advId);
   if (!s) throw new ActionError('notFound', { what: 'scene' });
   if (!isGm && s.id !== ctx.activeSceneId) deny();
@@ -50,6 +49,8 @@ export function handleDarkZone(ctx: DarkZoneCtx, msg: DarkZoneMessage): void {
   let darkZones: DarkZone[];
   if (msg.type === 'darkzone.add') {
     if (s.darkZones.length >= DARK_ZONES_MAX) throw new ActionError('tooManyDarkZones');
+    const sheet = msg.as && getOne(db, 'characters', toCharacter, msg.as, advId);
+    const author = authorFor(viewer, sheet ? sheet.ownerPlayerId : null);
     const own = s.darkZones.filter((z) => z.authorId === author).length;
     if (!isGm && own >= DARK_ZONES_PER_PLAYER) throw new ActionError('tooManyDarkZones');
     const zone: DarkZone = {
@@ -64,7 +65,7 @@ export function handleDarkZone(ctx: DarkZoneCtx, msg: DarkZoneMessage): void {
   } else {
     const zone = s.darkZones.find((z) => z.id === msg.id);
     if (!zone) throw new ActionError('notFound', { what: 'darkZone' });
-    if (!isGm && zone.authorId !== author) deny();
+    if (!isGm && !owns(viewer, zone.authorId)) deny();
     darkZones = s.darkZones.filter((z) => z.id !== msg.id);
   }
   db.prepare('UPDATE scenes SET dark_zones = ? WHERE id = ?').run(JSON.stringify(darkZones), s.id);

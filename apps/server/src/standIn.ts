@@ -44,6 +44,13 @@ export function asOwn<T extends { ownerPlayerId: string | null; standInFor?: str
     : item;
 }
 
+/**
+ * Unter wessen Namen etwas Bleibendes (Zauberfläche, magische Dunkelheit) auf der Karte liegt: Was ein
+ * Vertreter mit einem Bogen wirkt, gehört dessen Besitzer und geht nach der Vertretung an ihn zurück.
+ */
+export const authorFor = (v: Viewer, sheetOwner: string | null | undefined): string =>
+  v.role === 'gm' ? 'gm' : sheetOwner && owns(v, sheetOwner) ? sheetOwner : v.playerId;
+
 /** Spieler, die `playerId` gerade vertritt (Feld für den Betrachter, leer = fehlt). */
 export function standsForField(
   db: Db,

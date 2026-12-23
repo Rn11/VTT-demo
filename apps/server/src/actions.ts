@@ -3069,7 +3069,7 @@ function runAction(
           if (reroll) rooms.broadcastMessage(advId, { ...sent, reroll });
         }
         const holder = msg.target === undefined ? luckHolder({ db, advId }, msg.as) : null;
-        if (holder && msg.as && attackD20(roll) !== null && ownerSees(holder, sent)) {
+        if (holder && msg.as && attackD20(roll) !== null && ownerSees(db, advId, holder, sent)) {
           const { onHit } = msg.attack ?? {};
           const reroll = noteReroll(ctx, advId, sent.id, holder.id, {
             as: msg.as,
@@ -3479,7 +3479,13 @@ function runAction(
         const updated = rollSaves(saveCtx(), msg.messageId, list, rng);
         if (!updated) continue;
         const [target] = updated.rolled;
-        if (!holder || !before || !target || target.secret || !ownerSees(holder, updated.message)) {
+        if (
+          !holder ||
+          !before ||
+          !target ||
+          target.secret ||
+          !ownerSees(db, advId, holder, updated.message)
+        ) {
           finishSaves(ctx, updated);
           continue;
         }

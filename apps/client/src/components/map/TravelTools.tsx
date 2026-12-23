@@ -121,6 +121,7 @@ function JourneyPlan({ scene }: { scene: Scene }) {
   const tokens = useGame((s) => s.tokens);
   const characters = useGame((s) => s.characters);
   const scenes = useGame((s) => s.scenes);
+  const players = useGame((s) => s.players);
   const stash = useGame((s) => s.party.items);
   const meals = useGame((s) => s.time?.meals === true);
   const selectedTokenIds = useGame((s) => s.selectedTokenIds);
@@ -131,7 +132,7 @@ function JourneyPlan({ scene }: { scene: Scene }) {
   const names = group.map((x) => x.name).join(', ');
   const stops = stopsOn(route, scene);
   const preview = previewTravel(
-    { tokens, characters, scenes, stash, meals },
+    { tokens, characters, scenes, players, stash, meals },
     scene,
     group,
     stops,

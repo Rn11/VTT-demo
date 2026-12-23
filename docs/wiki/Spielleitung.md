@@ -860,7 +860,8 @@ Fehlt jemand, wählst du auf seiner Karte unter **Heute**:
 - **… vertritt:** Ein Mitspieler führt Bogen und Figuren zusätzlich zu seinen eigenen: ziehen, würfeln, bearbeiten, durch ihre Augen sehen.
   Vertreten kann nur, wer selbst da ist und nicht bloß zuschaut.
 
-Der Platz bleibt beim Besitzer; kommt er dazu, können beide handeln. Geflüstertes, Handouts und verdeckte Würfe des Besitzers
+Der Platz bleibt beim Besitzer; kommt er dazu, können beide handeln. Der Vertreter darf auch Gegenstände und Münzen des Charakters
+weitergeben, selbst an den eigenen; das Protokoll nennt jede Übergabe. Geflüstertes, Handouts und verdeckte Würfe des Besitzers
 bekommt der Vertreter nicht. **Ist da** beendet es, ebenso **Ich bin wieder da** beim Besitzer; der Vertreter kann im Bogen
 **Vertretung abgeben**. Alle lesen im Protokoll, wer für wen spielt.
 

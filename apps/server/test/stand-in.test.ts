@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Character, Player, ServerMessage, Token } from '@vtt/shared';
+import { moveToFloor } from '../src/floors';
+import { getOne, toScene, toToken } from '../src/repo';
 import {
   Client,
   createAdventure,
@@ -301,6 +303,57 @@ describe('Vertretung', () => {
     const taken = a.next((m) => up('character')(m) && itemOf<Character>(m).id === s.hero);
     a.send({ type: 'item.accept', id: state[0]!.id });
     expect(itemOf<Character>(await taken).items).toMatchObject([{ name: 'Seil' }]);
+  });
+});
+
+describe('Vertretung hinterlässt nichts', () => {
+  it('gibt magische Dunkelheit des Vertreters an den Besitzer zurück', async () => {
+    const s = await setup();
+    const a = await standIn(s);
+    const zones = () =>
+      JSON.parse(
+        (
+          srv.db.prepare('SELECT dark_zones AS z FROM scenes WHERE id = ?').get(s.sceneId) as {
+            z: string;
+          }
+        ).z,
+      ) as { id: string; authorId: string }[];
+    await a.act(
+      { type: 'darkzone.add', sceneId: s.sceneId, x: 100, y: 100, r: 50, as: s.hero },
+      (m) => up('scene')(m) || isError(m),
+    );
+    const [zone] = zones();
+    expect(zone?.authorId).toBe(s.pid('Ben'));
+    await s.absence(s.pid('Ben'), null);
+    const remove = { type: 'darkzone.remove', sceneId: s.sceneId, id: zone!.id } as const;
+    expect(code(await a.act(remove, isError))).toBe('forbidden');
+    const b = await s.connect(s.agents['Ben']!);
+    await b.act(remove, up('scene'));
+    expect(zones()).toEqual([]);
+  });
+
+  it('zieht den Vertreter erst aufs nächste Stockwerk, wenn alle seine Figuren dort sind', async () => {
+    const s = await setup();
+    const own = await s.token('Alrik', 100, s.pid('Alex'));
+    await standIn(s);
+    const cellar = itemOf<{ id: string }>(
+      await s.g.act({ type: 'scene.create', name: 'Keller' }, up('scene')),
+    ).id;
+    const sceneOf = (name: string) =>
+      (
+        srv.db.prepare('SELECT scene_id AS i FROM players WHERE id = ?').get(s.pid(name)) as {
+          i: string | null;
+        }
+      ).i;
+    const move = (id: string) => {
+      const t = getOne(srv.db, 'tokens', toToken, id, s.adv.id)!;
+      const target = getOne(srv.db, 'scenes', toScene, cellar, s.adv.id)!;
+      moveToFloor({ db: srv.db, rooms: srv.rooms, advId: s.adv.id }, t, target, { x: 50, y: 50 });
+    };
+    move(own);
+    expect(sceneOf('Alex')).toBeNull();
+    move(s.heroToken);
+    expect([sceneOf('Alex'), sceneOf('Ben')]).toEqual([cellar, cellar]);
   });
 });
 
