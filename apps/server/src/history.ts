@@ -53,6 +53,7 @@ const SCENE_COLUMNS = [
   'props',
   'lights',
   'mood',
+  'travel',
 ] as const;
 
 /** Ein Schritt: Stand vor der Änderung (null = Zeile gab es noch nicht). */
@@ -192,6 +193,9 @@ function sceneOf(db: Db, advId: string, msg: ClientMessage): string | null {
     case 'light.remove':
     case 'token.paste':
     case 'prefab.place':
+    case 'travel.update':
+    case 'travel.paint':
+    case 'travel.go':
       return msg.sceneId;
     case 'knowledge.set':
       return msg.ids.map(tokenScene).find((s) => s !== null) ?? null;

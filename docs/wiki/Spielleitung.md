@@ -322,6 +322,8 @@ Erst wenn der Nebel an ist, erscheinen die Knöpfe:
 | Zudecken ⬠      | Polygon zudecken                                  |
 | Aufdecken 🖌     | Mit dem Pinsel aufdecken                          |
 | Zudecken 🖌      | Mit dem Pinsel zudecken                           |
+| Aufdecken ⬡     | Einzelne Rasterfelder aufdecken                   |
+| Zudecken ⬡      | Einzelne Rasterfelder zudecken                    |
 | Alles aufdecken | Gesamten Nebel entfernen                          |
 | Alles zudecken  | Alles wieder zudecken                             |
 
@@ -532,6 +534,25 @@ Uhr anklicken, dann **📅 Kalender**. Statt Tage zu zählen, zeigt die Spielzei
 - Stellst du die Zeit vor, meldet der Chat die erreichten Einträge. Verdeckte liest nur die SL.
 - Einträge hängen am Spieltag. Änderst du Monate oder Startdatum, bleiben sie dort und bekommen ein neues Datum.
 - Export, Import und Kopie nehmen Kalender und Einträge mit.
+
+### Reisen auf der Überlandkarte
+
+Für Landkarten mit Hex- oder Quadratraster. Das Kartenwerkzeug **Reisen** (nur für dich) zeigt Gelände und Weg.
+
+1. **Maßstab:** Misst die Szene noch in Metern, stellt ein Knopf sie auf 10 km je Feld. Andere Werte setzt du im Reiter **Szene**.
+2. **Gelände malen:** Gelände wählen, dann Felder anklicken oder überstreichen. Alles Unbemalte hat das **übliche Gelände**.
+3. **Ziel wählen:** Feld anklicken. Du siehst Strecke und Dauer. Es reisen die ausgewählten Figuren, sonst alle sichtbaren Figuren der Spieler.
+4. **Losziehen:** Die Figuren ziehen geradeaus ins Zielfeld, die [Uhr](#spielzeit) geht vor. Mit Nebel deckt die Reise die Felder am Weg auf, so weit wie unter **Sicht in Feldern** eingestellt.
+
+| Tempo   | Straße, Ebene, Wasser | Wald, Hügel, Gebirge, Sumpf, Wüste |
+| ------- | --------------------- | ---------------------------------- |
+| langsam | 3 km/h                | 1,5 km/h                           |
+| normal  | 4,5 km/h              | 2,25 km/h                          |
+| schnell | 6 km/h                | 3 km/h                             |
+
+**Begegnungen:** Wähle je Gelände eine [Zufallstabelle](Zufallstabellen). Für jedes betretene Feld wird mit der eingestellten Chance gewürfelt. Kommt etwas dazwischen, hält die Gruppe in diesem Feld an und du siehst das Ergebnis zum Übernehmen. Spieler erfahren vom Gelände, von den Tabellen und vom Wurf nichts.
+
+Rasten zählt die Reise nicht mit. Während eines Kampfes wird nicht gereist. **Rückgängig** holt Figuren und Nebel zurück, die Uhr stellst du selbst zurück.
 
 ## Uhren und Kartenstapel
 

@@ -4,7 +4,7 @@
  */
 const SQRT3 = Math.sqrt(3);
 
-interface Axial {
+export interface Axial {
   q: number;
   r: number;
 }
@@ -30,9 +30,16 @@ function roundAxial({ q, r }: Axial): Axial {
   return { q: rq, r: rr };
 }
 
+/** Feld, in dem der Punkt liegt. */
+export const hexCell = (x: number, y: number, size: number): Axial =>
+  roundAxial(toAxial(x, y, size));
+
 /** Mittelpunkt des Feldes, in dem der Punkt liegt. */
-export function hexCenter(x: number, y: number, size: number): { x: number; y: number } {
-  const { q, r } = roundAxial(toAxial(x, y, size));
+export const hexCenter = (x: number, y: number, size: number): { x: number; y: number } =>
+  hexCellCenter(hexCell(x, y, size), size);
+
+/** Mittelpunkt eines Feldes. */
+export function hexCellCenter({ q, r }: Axial, size: number): { x: number; y: number } {
   const R = hexRadius(size);
   return { x: R * SQRT3 * (q + r / 2), y: R * 1.5 * r };
 }
