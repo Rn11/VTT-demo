@@ -207,20 +207,39 @@ function placeDoors({ g, paths, rooms, boss, dc, hide }: DoorPlan) {
 
 type Spot<K> = Extract<DungeonSpot, { kind: K }>;
 
-function placeTraps(g: Grid, paths: Paths, count: number, o: DungeonOptions): Spot<'trap'>[] {
+interface TrapPlan {
+  g: Grid;
+  paths: Paths;
+  count: number;
+  /** Felder der Räume außer dem Eingang. */
+  roomCells: readonly number[];
+  /** Schon belegt (Truhen, Begegnungen). */
+  taken: readonly DungeonSpot[];
+}
+
+function placeTraps(
+  { g, paths, count, roomCells, taken }: TrapPlan,
+  o: DungeonOptions,
+): Spot<'trap'>[] {
   const tier = tierOf(o.level);
   const damage = (o.system === 'dnd5e' ? TRAP_DICE_5E : TRAP_DICE_OTHER)[tier]!;
-  const free = g
-    .shuffle([...paths.corridor])
-    .map((c) => ({ x: c % g.w, y: Math.floor(c / g.w) }))
-    .filter(({ x, y }) => g.free(x, y) && !g.nearDoor(x, y));
-  const chosen = free.reduce<{ x: number; y: number }[]>(
+  const free = (cells: readonly number[]) =>
+    g
+      .shuffle(cells)
+      .map((c) => ({ x: c % g.w, y: Math.floor(c / g.w) }))
+      .filter(
+        ({ x, y }) =>
+          g.free(x, y) && !g.nearDoor(x, y) && !taken.some((t) => t.x === x && t.y === y),
+      );
+  const spread = free([...paths.corridor]).reduce<{ x: number; y: number }[]>(
     (list, p) =>
       list.length < count && list.every((q) => Math.hypot(p.x - q.x, p.y - q.y) > 4)
         ? [...list, p]
         : list,
     [],
   );
+  // Kurze Gänge bestehen nur aus Türen: dann liegt die Falle in einem Raum.
+  const chosen = spread.length > 0 ? spread : free(roomCells).slice(0, 1);
   return chosen.map((p) => {
     const trap = g.pick(TRAP_KINDS);
     const effect = { ...TRAP_EFFECTS[trap], dc: BASE_DC + 2 * tier, damage };
@@ -240,7 +259,11 @@ function chestLoot(g: Grid, r: Rect, tier: LootTier): Spot<'loot'>[] {
 /** Truhe dazustellen, wenn die Einrichtung keine mitbringt. */
 function ensureChest(g: Grid, r: Rect): void {
   if (chestLoot(g, r, 'small').length > 0) return;
-  g.scatter('chest', 1, (x, y) => g.free(x, y) && !g.nearDoor(x, y), r);
+  // Die Mitte gehört der Begegnung.
+  const mid = middle(r);
+  const ok = (x: number, y: number) =>
+    g.free(x, y) && !g.nearDoor(x, y) && (x !== mid.x || y !== mid.y);
+  g.scatter('chest', 1, ok, r);
 }
 
 export function generateDungeon(o: DungeonOptions, monsters: readonly CompendiumEntry[]): Dungeon {
@@ -283,7 +306,16 @@ export function generateDungeon(o: DungeonOptions, monsters: readonly Compendium
       ...(o.loot ? chestLoot(g, r, isBoss || secret ? rich : 'small') : []),
     ];
   });
-  const traps = o.traps ? placeTraps(g, paths, Math.ceil(rooms.length / 3), o) : [];
+  const roomCells = rooms
+    .slice(1)
+    .flatMap((r) =>
+      Array.from(
+        { length: r.w * r.h },
+        (_, i) => (r.y + Math.floor(i / r.w)) * g.w + r.x + (i % r.w),
+      ),
+    );
+  const count = Math.ceil(rooms.length / 3);
+  const traps = o.traps ? placeTraps({ g, paths, count, roomCells, taken: spots }, o) : [];
   g.scatter('rubble', 3, (x, y) => paths.corridor.has(y * g.w + x) && !g.nearDoor(x, y));
   g.webs(3, (x, y) => g.is(x, y, 'stone'));
   return { layout: { ...g.toLayout(), doors }, spots: [...traps, ...spots] };

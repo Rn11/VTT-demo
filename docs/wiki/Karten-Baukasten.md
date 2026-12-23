@@ -40,7 +40,7 @@ und System stehen schon auf der Gruppe am Tisch. Was du nicht brauchst, hakst du
   verschlossener Tür. Alle anderen Begegnungen sind leicht bis mittel. Die Monster kommen aus dem Kompendium des Systems
   (auch eigene); für Mörk Borg gibt es nur eigene.
 - **Geheimtüren** verstecken Sackgassen mit Schatz, nie den Weg zum Endgegner. Im Kartenbild sieht die Stelle aus wie Fels.
-- **Fallen** liegen in den Gängen; SG und Schaden wachsen mit der Stufe.
+- **Fallen** liegen in den Gängen (bei sehr kurzen Gängen im Raum); SG und Schaden wachsen mit der Stufe.
 - **Truhen** sind schon gefüllt (aus den fertigen Beutetabellen).
 - **Überarbeiten:** Werkzeug **Inhalt** (I) zeigt alles als Liste und auf der Karte. Antippen wählt aus, Ziehen verschiebt,
   links änderst du Name, SG, Schaden, Münzen, Gegenstände und Anzahl. **🎲 Neu würfeln** baut mit denselben Vorgaben ein

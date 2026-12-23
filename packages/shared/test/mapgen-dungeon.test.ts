@@ -136,6 +136,17 @@ describe('Zufallsverlies', () => {
         }
   });
 
+  it('legt immer mindestens eine Falle, nie auf anderen Inhalt', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const { spots } = dungeon({ seed, extent: 'small', rooms: 3 + (seed % 3) });
+      expect(
+        spots.some((s) => s.kind === 'trap'),
+        `Samen ${seed}`,
+      ).toBe(true);
+      expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(spots.length);
+    }
+  });
+
   it('Fallen werden mit der Stufe gefährlicher', () => {
     const trap = (o: Partial<DungeonOptions>) =>
       dungeon(o).spots.find((s) => s.kind === 'trap')!.effect;
