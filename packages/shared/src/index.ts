@@ -118,3 +118,4 @@ export * from './knowledge';
 export * from './refs';
 export * from './languages';
 export * from './library';
+export * from './catalog';

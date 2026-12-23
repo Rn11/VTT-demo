@@ -41,7 +41,7 @@ und System stehen schon auf der Gruppe am Tisch. Was du nicht brauchst, hakst du
   (auch eigene); für Mörk Borg gibt es nur eigene.
 - **Geheimtüren** verstecken Sackgassen mit Schatz, nie den Weg zum Endgegner. Im Kartenbild sieht die Stelle aus wie Fels.
 - **Fallen** liegen in den Gängen (bei sehr kurzen Gängen im Raum); SG und Schaden wachsen mit der Stufe.
-- **Truhen** sind schon gefüllt (aus den fertigen Beutetabellen).
+- **Truhen** sind schon gefüllt (aus den fertigen Beutetabellen, magische Gegenstände samt Werten).
 - **Überarbeiten:** Werkzeug **Inhalt** (I) zeigt alles als Liste und auf der Karte. Antippen wählt aus, Ziehen verschiebt,
   links änderst du Name, SG, Schaden, Münzen, Gegenstände und Anzahl. **🎲 Neu würfeln** baut mit denselben Vorgaben ein
   anderes Verlies (Strg+Z holt das alte zurück).

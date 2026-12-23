@@ -27,8 +27,8 @@ export type LootState = (typeof LOOT_STATES)[number];
 export const LOOT_MAX = 100;
 export const LOOT_ITEMS_MAX = 50;
 export const LOOT_TITLE_MAX = 60;
-/** Kürzer als im Bogen: Die ganze Beute muss in eine Nachricht passen. */
-export const LOOT_NOTE_MAX = 300;
+/** Kürzer als im Bogen (ganze Beute in einer Nachricht), lang genug für jeden SRD-Gegenstand. */
+export const LOOT_NOTE_MAX = 600;
 
 export interface LootPile {
   id: string;

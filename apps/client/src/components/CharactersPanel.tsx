@@ -201,8 +201,9 @@ function magicBoost(c: Character, f: SheetField): { boost?: number; boostFrom?: 
   const sets = Object.entries(fx.set)
     .filter(([ab]) => ab === f.key || ab === f.base)
     .map(([, s]) => s.name);
+  const adds = fx.add.filter((s) => s.ability === f.key || s.ability === f.base).map((s) => s.name);
   const saves = f.key.startsWith('save') ? fx.saves.map((s) => s.name) : [];
-  return { boost, boostFrom: [...new Set([...sets, ...saves])].join(', ') };
+  return { boost, boostFrom: [...new Set([...sets, ...adds, ...saves])].join(', ') };
 }
 
 export function Sheet({ c }: { c: Character }) {

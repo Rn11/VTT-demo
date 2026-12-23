@@ -1,4 +1,5 @@
 import { SRD_MONSTER_ROWS, monsterEnFromRow } from './srd-monsters';
+import { SRD_ITEM_ROWS, itemMeta } from './srd-items';
 import { SRD_SPELL_ROWS, spellMetaEn } from './srd-spells';
 import type { EntryEn } from './compendium-i18n';
 
@@ -987,6 +988,10 @@ export const SRD_EN: ReadonlyMap<string, EntryEn> = new Map<string, EntryEn>([
   ...Object.entries(ITEMS).map(([k, [meta, text]]): [string, EntryEn] => [
     `srd-i-${k}`,
     { meta, text },
+  ]),
+  ...SRD_ITEM_ROWS.map((r): [string, EntryEn] => [
+    `srd-i-${r.key}`,
+    { meta: itemMeta(r, 1), text: r.text[1] },
   ]),
   ...Object.entries(SPELLS).map(([k, [meta, text]]): [string, EntryEn] => [
     `srd-s-${k}`,

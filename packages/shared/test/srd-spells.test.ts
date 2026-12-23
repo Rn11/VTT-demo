@@ -34,10 +34,12 @@ const mechanics = (e: CompendiumEntry) => {
   };
 };
 
-describe('SRD-Zauber Grad 0–5', () => {
+describe('SRD-Zauber Grad 0–9', () => {
   it('sind vollständig (Anzahl je Grad nach SRD 5.1) und eindeutig benannt', () => {
-    const perLevel = [0, 1, 2, 3, 4, 5].map((l) => SPELLS.filter((e) => e.level === l).length);
-    expect(perLevel).toEqual([24, 49, 54, 42, 31, 37]);
+    const perLevel = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+      (l) => SPELLS.filter((e) => e.level === l).length,
+    );
+    expect(perLevel).toEqual([24, 49, 54, 42, 31, 37, 31, 20, 16, 15]);
     expect(new Set(SPELLS.map((e) => e.name)).size).toBe(SPELLS.length);
     expect(new Set(SPELLS.map((e) => e.nameEn)).size).toBe(SPELLS.length);
   });

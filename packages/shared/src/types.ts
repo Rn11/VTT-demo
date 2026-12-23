@@ -344,11 +344,13 @@ export interface SheetItem {
   /** Verbleibende / maximale Nutzungen (Zauberplätze, Ladungen); null = unbegrenzt. */
   uses: number | null;
   usesMax: number | null;
+  /** Ladungen je Einsatz (Stab des Feuers: Feuerball kostet 3); fehlt = 1. */
+  usesCost?: number;
   /** Waffe: Angriffsattribut (`finesse` = besseres von ST/GE); fehlt = keine Waffe. */
   weapon?: WeaponAbility;
   /** Waffe in Call of Cthulhu/Delta Green; fehlt = aus der Kurzinfo gelesen. */
   percent?: PercentWeapon;
-  /** Zauber mit Rettungswurf (SG vom Bogen); fehlt = ohne Rettungswurf. */
+  /** Zauber oder magischer Gegenstand mit Rettungswurf; ohne `dc` gilt der SG vom Bogen. */
   save?: SpellSave;
   /** Waffe: Zusatzwirkung bei Treffer (Gift, Lähmung …). */
   onHit?: AttackRider;

@@ -1,0 +1,197 @@
+import type { SrdSpellRow } from './types';
+
+/** Zauber Grad 9 (SRD 5.1, CC BY 4.0; Nennung siehe srd.ts), nach englischem Namen. */
+export const SPELLS_GRADE_9: readonly SrdSpellRow[] = [
+  {
+    key: 'astral-projection',
+    name: 'Astrale Projektion',
+    nameEn: 'Astral Projection',
+    level: 9,
+    school: 'nec',
+    info: ['Zeitaufwand 1 Stunde, 3 m', 'casting time 1 hour, 10 ft'],
+    text: [
+      'Du und bis zu acht Willige reist als Astralkörper; eure Körper bleiben leblos zurück, verbunden durch eine silberne Schnur. Reißt sie, sterbt ihr (je Person Hyazinth 1.000 GM und Silberbarren 100 GM, verbraucht).',
+      'You and up to eight willing creatures travel as astral bodies; your bodies stay behind in suspended animation, linked by a silver cord. If it is cut, you die (per person a jacinth worth 1,000 gp and a silver bar worth 100 gp, consumed).',
+    ],
+  },
+  {
+    key: 'foresight',
+    name: 'Voraussicht',
+    nameEn: 'Foresight',
+    level: 9,
+    school: 'div',
+    info: ['Zeitaufwand 1 Minute, Berührung, 8 Stunden', 'casting time 1 minute, touch, 8 hours'],
+    text: [
+      'Das Ziel kann nicht überrascht werden, hat Vorteil auf Angriffe, Proben und Rettungswürfe; Angriffe gegen es haben Nachteil.',
+      "The target can't be surprised and has advantage on attacks, checks and saving throws; attacks against it have disadvantage.",
+    ],
+  },
+  {
+    key: 'gate',
+    name: 'Tor',
+    nameEn: 'Gate',
+    level: 9,
+    school: 'con',
+    info: ['18 m, Konzentration, 1 Minute', '60 ft, concentration, 1 minute'],
+    text: [
+      'Portal (1,5 bis 6 m) zu einem genauen Ort auf einer anderen Ebene. Nennst du den wahren Namen eines Wesens von dort, wird es hindurchgezogen, ohne dir zu gehorchen (Diamant, 5.000 GM).',
+      'Portal (5 to 20 ft) to a precise place on another plane. Speak the true name of a creature there and it is drawn through, without having to obey you (diamond worth 5,000 gp).',
+    ],
+  },
+  {
+    key: 'imprisonment',
+    name: 'Einkerkerung',
+    nameEn: 'Imprisonment',
+    level: 9,
+    school: 'abj',
+    info: [
+      'Zeitaufwand 1 Minute, 9 m, bis gebannt',
+      'casting time 1 minute, 30 ft, until dispelled',
+    ],
+    text: [
+      'Rettungswurf auf WE, sonst gefangen: begraben, angekettet, eigener Kerker, im Edelstein geschrumpft oder im Schlummer. Altert nicht, unauffindbar für Erkenntniszauber. Du legst eine Bedingung zur Befreiung fest (500 GM je Trefferwürfel).',
+      "Saving throw with Wis, or imprisoned: buried, chained, own prison, shrunk in a gem or slumbering. Doesn't age, hidden from divination. You set a condition for release (500 gp per Hit Die).",
+    ],
+  },
+  {
+    key: 'mass-heal',
+    name: 'Massen-Heilung',
+    nameEn: 'Mass Heal',
+    level: 9,
+    school: 'evo',
+    info: ['18 m', '60 ft'],
+    text: [
+      'Verteilt bis zu 700 TP auf beliebig viele Kreaturen und beendet Krankheiten, Blindheit und Taubheit. Nicht bei Untoten und Konstrukten.',
+      'Distributes up to 700 HP among any number of creatures and ends diseases, blindness and deafness. No effect on undead and constructs.',
+    ],
+  },
+  {
+    key: 'meteor-swarm',
+    name: 'Meteoritenschwarm',
+    nameEn: 'Meteor Swarm',
+    level: 9,
+    school: 'evo',
+    info: ['1,6 km, vier Punkte, je Radius 12 m', '1 mile, four points, 40-ft radius each'],
+    roll: '40d6',
+    text: [
+      'GE-Rettungswurf oder 20W6 Feuer und 20W6 Wucht (halb bei Erfolg). Wer in mehreren Flächen steht, wird nur einmal getroffen.',
+      'Dex save or 20d6 fire and 20d6 bludgeoning (half on success). A creature in more than one area is affected only once.',
+    ],
+  },
+  {
+    key: 'power-word-kill',
+    name: 'Wort der Macht: Tod',
+    nameEn: 'Power Word Kill',
+    level: 9,
+    school: 'enc',
+    info: ['18 m', '60 ft'],
+    text: [
+      'Ein Ziel mit höchstens 100 TP stirbt sofort, ohne Rettungswurf.',
+      'A target with 100 HP or fewer dies instantly, without a saving throw.',
+    ],
+  },
+  {
+    key: 'prismatic-wall',
+    name: 'Regenbogenwand',
+    nameEn: 'Prismatic Wall',
+    level: 9,
+    school: 'abj',
+    info: ['18 m, 10 Minuten', '60 ft, 10 minutes'],
+    text: [
+      'Wand bis 27 × 9 m oder Kugel mit 9 m Durchmesser aus sieben Schichten. Nähe (6 m): Rettungswurf auf KO oder 1 Minute blind. Durchqueren: je Schicht Rettungswurf auf GE; fünf Schichten je 10W6 (Feuer, Säure, Blitz, Gift, Kälte), dann Versteinerung und Verbannung.',
+      'Wall up to 90 × 30 ft or a sphere 30 ft across with seven layers. Nearby (20 ft): saving throw with Con or blinded for 1 minute. Passing through: a saving throw with Dex per layer; five layers of 10d6 each (fire, acid, lightning, poison, cold), then petrification and banishment.',
+    ],
+  },
+  {
+    key: 'shapechange',
+    name: 'Gestaltwandel',
+    nameEn: 'Shapechange',
+    level: 9,
+    school: 'tra',
+    info: ['Selbst, Konzentration, 1 Stunde', 'self, concentration, 1 hour'],
+    text: [
+      'Du wirst zu einer Kreatur, die du schon gesehen hast, bis HG gleich deiner Stufe (keine Konstrukte, keine Untoten), und behältst Geist und Fertigkeiten. Als Aktion neue Gestalt (Jadereif, 1.500 GM).',
+      'You become a creature you have seen of CR up to your level (no constructs, no undead), keeping your mind and skills. New form as an action (jade circlet worth 1,500 gp).',
+    ],
+  },
+  {
+    key: 'storm-of-vengeance',
+    name: 'Sturm der Vergeltung',
+    nameEn: 'Storm of Vengeance',
+    level: 9,
+    school: 'con',
+    info: [
+      'Sicht, Radius 108 m, Konzentration, 1 Minute',
+      'sight, 360-ft radius, concentration, 1 minute',
+    ],
+    roll: '2d6',
+    text: [
+      'KO-Rettungswurf oder 2W6 Schall und 5 Minuten taub. Folgende Runden: 2) Säureregen 1W6; 3) sechs Blitze, je 10W6; 4) Hagel 2W6 Wucht; 5–10) Sturm und Kälte 1W6, schwieriges Gelände, kein Fernkampf.',
+      'Con save or 2d6 thunder and deafened for 5 minutes. Following rounds: 2) acid rain 1d6; 3) six bolts, 10d6 each; 4) hail 2d6 bludgeoning; 5–10) gales and cold 1d6, difficult terrain, no ranged attacks.',
+    ],
+  },
+  {
+    key: 'time-stop',
+    name: 'Zeitstopp',
+    nameEn: 'Time Stop',
+    level: 9,
+    school: 'tra',
+    info: ['Selbst', 'self'],
+    roll: '1d4+1',
+    text: [
+      'Du hast 1W4+1 Züge hintereinander, während für alle anderen die Zeit steht. Endet, sobald du andere beeinflusst oder dich über 300 m entfernst.',
+      'You take 1d4+1 turns in a row while time stands still for everyone else. Ends as soon as you affect others or move more than 1,000 ft away.',
+    ],
+  },
+  {
+    key: 'true-polymorph',
+    name: 'Wahre Verwandlung',
+    nameEn: 'True Polymorph',
+    level: 9,
+    school: 'tra',
+    info: ['9 m, Konzentration, 1 Stunde', '30 ft, concentration, 1 hour'],
+    text: [
+      'Verwandelt Kreatur in Kreatur (HG bis zu ihrem HG oder ihrer Stufe), Gegenstand in Kreatur (bis HG 9) oder Kreatur in Gegenstand. Unwillige: Rettungswurf auf WE. Volle Dauer gehalten: bis gebannt.',
+      'Turns creature into creature (CR up to its CR or level), object into creature (up to CR 9) or creature into object. Unwilling: a saving throw with Wis. Held for the full duration: until dispelled.',
+    ],
+  },
+  {
+    key: 'true-resurrection',
+    name: 'Wahre Auferstehung',
+    nameEn: 'True Resurrection',
+    level: 9,
+    school: 'nec',
+    info: ['Zeitaufwand 1 Stunde, Berührung', 'casting time 1 hour, touch'],
+    text: [
+      'Belebt eine bis zu 200 Jahre tote Kreatur mit allen TP, heilt alles, ersetzt fehlende Glieder und notfalls den ganzen Körper (Diamanten, 25.000 GM, verbraucht).',
+      'Revives a creature dead for up to 200 years with all HP, cures everything, replaces missing limbs and if needed the whole body (diamonds worth 25,000 gp, consumed).',
+    ],
+  },
+  {
+    key: 'weird',
+    name: 'Unheimliches Schicksal',
+    nameEn: 'Weird',
+    level: 9,
+    school: 'ill',
+    info: [
+      '36 m, Radius 9 m, Konzentration, 1 Minute',
+      '120 ft, 30-ft radius, concentration, 1 minute',
+    ],
+    text: [
+      'WE-Rettungswurf oder 1 Minute verängstigt; Wiederholung am Zugende, dabei je Misserfolg 4W10 psychisch.',
+      'Wis save or frightened for 1 minute; repeats the save at the end of each turn, taking 4d10 psychic on each failure.',
+    ],
+  },
+  {
+    key: 'wish',
+    name: 'Wunsch',
+    nameEn: 'Wish',
+    level: 9,
+    school: 'con',
+    info: ['Selbst', 'self'],
+    text: [
+      'Wirkt jeden Zauber bis Grad 8 ohne Material oder erfüllt einen Wunsch: z. B. Gegenstand bis 25.000 GM, bis zu 20 Kreaturen voll heilen, Resistenz oder Wurf ungeschehen machen. Danach je Zauber 1W10 nekrotisch je Grad bis zur langen Rast, ST 3 für 2W4 Tage, und 33 % Risiko, nie wieder Wunsch wirken zu können.',
+      'Duplicates any spell of 8th level or lower without components, or grants a wish: e.g. an object worth up to 25,000 gp, fully heal up to 20 creatures, resistance, or undo a roll. Afterwards 1d10 necrotic per level for each spell until a long rest, Str 3 for 2d4 days, and a 33% risk of never casting wish again.',
+    ],
+  },
+];
