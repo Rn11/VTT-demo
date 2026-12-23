@@ -32,6 +32,7 @@ Nur Spielleitung. Nach **Kampf beenden** öffnet sich **Belohnung verteilen** (m
 
 - **Wer bekommt etwas?** Vorausgewählt sind die Spielercharaktere, die im Kampf waren (sonst alle). NSC bekommen nichts, der Server lehnt sie ab.
 - **EP gesamt:** Vorschlag = Summe der EP aller Monster im Kampf nach Herausforderungsgrad (D&D 5e, Bogenfeld Klasse „HG 1/4“). Frei änderbar. Gleichmäßig auf alle Gewählten mit EP-Feld (D&D 5e, Shadowdark) verteilt, abgerundet.
+- **Stabilität je Kopf:** erscheint, wenn ein Bogen Call of Cthulhu oder Delta Green nutzt (ohne EP-Bögen anstelle der EP). Zahl oder Würfel wie `1W6`; der Server würfelt für jeden einzeln, höchstens bis zum Höchstwert (Cthulhu 99 − Mythos-Wissen, Delta Green EN × 5).
 - **Münzen gesamt:** gleichmäßig verteilt, Rest an die ersten. Ziel: Feld **Gold** (D&D 5e, Shadowdark) bzw. **Silber** (Mörk Borg); andere Bögen bekommen die Zeile „Münzen“ im Inventar.
 - **Münzen in die Gruppenkasse:** legt sie ungeteilt in die Kasse (Reiter **Gruppe**).
 - **Beute:** je Zeile Gegenstand, Anzahl, Empfänger (Charakter oder **Gruppe**), Notiz. Landet im Inventar; gleichnamige Gegenstände (keine Waffen) werden aufgestockt.

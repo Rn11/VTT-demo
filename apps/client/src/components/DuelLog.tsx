@@ -169,6 +169,21 @@ export function DuelLevel({ duel }: { duel: AttackDuel }) {
   );
 }
 
+/** Eigene Verteidigung in Kurzform: Art und Erfolgsgrad (ohne Gegenwehr nur die Art). */
+export function DefenseLevel({ defense }: { defense: NonNullable<AttackDuel['defense']> }) {
+  const { icon, label } = DEFENSE[defense.choice];
+  return (
+    <span>
+      {icon} {t(label)}{' '}
+      {defense.choice !== 'none' && (
+        <strong className={`outcome ${defense.level ? 'success' : 'failure'}`}>
+          {t(levelKey(defense.level))}
+        </strong>
+      )}
+    </span>
+  );
+}
+
 /** Umstände und Verteidigung unter dem Angriffswurf. */
 export function DuelNotes({ duel, won }: { duel: AttackDuel; won: boolean }) {
   const done = won && duel.maneuver ? DONE[duel.maneuver] : null;

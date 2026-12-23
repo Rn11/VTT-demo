@@ -3107,6 +3107,9 @@ export const de = {
   rewardFromCombat: 'Aus dem Kampf: {xp} EP ({n} Monster).',
   rewardEach: 'Je Kopf: {xp} EP.',
   rewardNoXpField: 'Keiner der Bögen kennt EP.',
+  rewardSanity: 'Stabilität je Kopf',
+  rewardSanityHint:
+    'Zahl oder Würfel, zum Beispiel 1W6. Jeder würfelt für sich, höchstens bis zum Höchstwert.',
   rewardLoot: 'Beute',
   rewardItemName: 'Gegenstand',
   rewardItemTo: 'Für',
@@ -3117,6 +3120,7 @@ export const de = {
   rewardSkip: 'Überspringen',
   rewardNoPlayers: 'Noch keine Spielercharaktere.',
   logRewardXp: 'EP: {xp} für {names} ({each} je Kopf).',
+  logRewardSanity: 'Stabilität: +{n} für {name}, jetzt {san}.',
   logRewardCoins: 'Münzen: {coins} für {names}.',
   logRewardLoot: '{name} erhält {qty}× {item}.',
   logLevelUp: '{name} hat genug EP für Stufe {level}.',

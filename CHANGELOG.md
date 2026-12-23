@@ -2,6 +2,28 @@
 
 Dieselbe Liste steht im Spieltisch unter „Was ist neu?“ (`apps/client/src/i18n/changelog.ts`). Was im Einzelnen gebaut wurde: [Fahrplan](docs/ROADMAP.md).
 
+## 1.2.0 (2026-12-23)
+
+Ein zweiter Probeabend: Heilung mit Ziel, Kampf am Handy und freie Sicht für die Spielleitung.
+
+### Regeln
+
+- Heilzauber und Tränke merken sich ihre Ziele; ein Klick schreibt die Punkte gut, der Zaubermodifikator zählt von selbst mit.
+- Call of Cthulhu und Delta Green: Die Belohnung verteilt Stabilität, je Kopf gewürfelt.
+
+### Karte
+
+- In dunklen Szenen sehen Spieler ohne eigene Figur nur, was die Gruppe sieht.
+- Die Karte lädt bei wackliger Verbindung von selbst nach und bleibt nicht mehr leer.
+- Nach einem Übergang steht die Gruppe genau auf den Feldern.
+
+### Am Tisch
+
+- Am Handy erscheint der eigene Wurf kurz über der Karte, auch die eigene Abwehr und jeder Schuss einer Salve; ein Knopf springt zur eigenen Figur.
+- Neues Gerät oder Browserdaten gelöscht? „Ich war schon dabei“ führt nach Bestätigung der Spielleitung zurück an den eigenen Platz.
+- Zugleiste und Gegnerzug weichen am Laptop aus und klappen ein.
+- Hinweise zum Szenenwechsel nennen die richtige Szene.
+
 ## 1.1.0 (2026-12-23)
 
 Regeln, die am Tisch noch Handarbeit waren, und ein zweites fertiges Abenteuer.

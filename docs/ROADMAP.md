@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 2026-12-23, Version 1.1 (Phasen 1–10 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
+Stand: 2026-12-23, Version 1.2 (Phasen 1–11 umgesetzt). Max hat alle vier großen Punkte freigegeben (Hosting, Nebel, Initiative + Lineal, Zeichnen)
 und weitere Features nach Ermessen. three.js erlaubt für Effekte/Animationen, aber sparsam. Reihenfolge = Umsetzung, je Block ein PR.
 
 Legende: **[F]** von Max freigegeben · **[+]** eigene Ergänzung
@@ -875,13 +875,16 @@ mehr als eine Korrektur braucht. Reihenfolge = Nutzen am Tisch. Je Punkt ein kur
      Umgesetzt: Hinweis mit Summe, Ziel, Treffer und Schaden, auch wenn die Karte weggerollt ist; Antippen führt zum Protokoll, und steht der
      Eintrag schon sichtbar da, bleibt er aus. Knopf „Zu meiner Figur“ für Spieler auf jedem Gerät, bei mehreren Figuren reihum (zuerst wer am
      Zug ist); auch „Du bist am Zug!“ führt dorthin. Von selbst nur am Handy und nur, wenn die Karte sonst zu klein wäre.
-     Offen: Bei mehreren Schüssen auf einmal zeigt der Hinweis nur den letzten; die eigene Abwehr bei Cthulhu und Delta Green steht nur im Protokoll.
+     Mehrere Schüsse auf einmal, die eigene Abwehr bei Cthulhu und Delta Green und angesagte Angriffe zeigt der Hinweis seit #205.
 204. ✓ **[+] Freie Sicht für die SL im Kampf:** Am Laptop verdeckt das Fenster des Gegnerzugs die Gegner und die Zugleiste die Fortschrittsuhr;
      beide lassen sich einklappen oder weichen aus. „⚔“ (nur Schaden) und „🎯“ (Angriff auf das Ziel) sind klar beschriftet. `KF` `OB`
      Umgesetzt: Zugleiste rückt unter die Uhren, Gegnerzug steht rechts am Rand und weicht Notiz und Beute aus; beide klappen ein, je Gerät
      gemerkt. Würfel und freie Eingabe am Laptop hinter „Formel“. Am Handy bleibt die Anordnung für #203.
-205. **[+] Version 1.2:** zweiter Probeabend mit „Die Glocke unter dem Watt“ bis zum Ende, dazu der Schluss im Mühlrad und der Weg über
+205. ✓ **[+] Version 1.2:** zweiter Probeabend mit „Die Glocke unter dem Watt“ bis zum Ende, dazu der Schluss im Mühlrad und der Weg über
      Caddy mit HTTPS (beides am ersten Abend nicht erreicht); Funde beheben, Änderungsliste, Wiki. Als Letztes. `OB`
+     Umgesetzt: Beide Abenteuer am echten Server über Caddy mit HTTPS gespielt, SL am Laptop, Spieler am Laptop und am Handy; tägliche
+     Sicherung von Hand zurückgespielt. 14 Funde behoben (`docs/QA.md`, 91–104), darunter die Reste aus #203. Größeres blieb nicht
+     liegen, darum gibt es noch keine Phase 12.
 
 ### Parallel bauen (Phase 11)
 

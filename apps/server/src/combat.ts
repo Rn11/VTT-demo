@@ -29,6 +29,7 @@ import {
   turnUnits,
   withoutCombatant,
   sdDying,
+  INITIATIVE_LABEL,
 } from '@vtt/shared';
 import { clearEffectConditions, endTurnSaves, type ConditionCtx } from './conditions';
 import type { Db } from './db';
@@ -408,7 +409,7 @@ function rollInitiative(ctx: CombatCtx, combat: Combat, ids: string[]): Combat {
     for (const c of unit) next = patch(next, c.id, (x) => ({ ...x, initiative: roll.total }));
     const sent = ctx.post({
       kind: 'roll',
-      text: 'Initiative',
+      text: INITIATIVE_LABEL,
       roll,
       hidden: secret(shown),
       about: shown.tokenId ?? shown.characterId,

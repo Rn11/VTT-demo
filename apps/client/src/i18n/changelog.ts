@@ -12,6 +12,67 @@ export interface Release {
 /** Änderungsliste, neueste Ausgabe zuerst. Die deutsche Fassung steht auch in `CHANGELOG.md` (Test). */
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.2.0',
+    date: '2026-12-23',
+    intro: [
+      'Ein zweiter Probeabend: Heilung mit Ziel, Kampf am Handy und freie Sicht für die Spielleitung.',
+      'A second test evening: healing with targets, combat on the phone and a clear view for the game master.',
+    ],
+    sections: [
+      {
+        title: ['Regeln', 'Rules'],
+        items: [
+          [
+            'Heilzauber und Tränke merken sich ihre Ziele; ein Klick schreibt die Punkte gut, der Zaubermodifikator zählt von selbst mit.',
+            'Healing spells and potions remember their targets; one click applies the points, and the spellcasting modifier is added automatically.',
+          ],
+          [
+            'Call of Cthulhu und Delta Green: Die Belohnung verteilt Stabilität, je Kopf gewürfelt.',
+            'Call of Cthulhu and Delta Green: rewards hand out Sanity, rolled for each character.',
+          ],
+        ],
+      },
+      {
+        title: ['Karte', 'Map'],
+        items: [
+          [
+            'In dunklen Szenen sehen Spieler ohne eigene Figur nur, was die Gruppe sieht.',
+            'In dark scenes, players without a token of their own see only what the group sees.',
+          ],
+          [
+            'Die Karte lädt bei wackliger Verbindung von selbst nach und bleibt nicht mehr leer.',
+            'The map loads again by itself on a shaky connection and no longer stays blank.',
+          ],
+          [
+            'Nach einem Übergang steht die Gruppe genau auf den Feldern.',
+            'After a passage the group stands exactly on the grid cells.',
+          ],
+        ],
+      },
+      {
+        title: ['Am Tisch', 'At the table'],
+        items: [
+          [
+            'Am Handy erscheint der eigene Wurf kurz über der Karte, auch die eigene Abwehr und jeder Schuss einer Salve; ein Knopf springt zur eigenen Figur.',
+            'On the phone your own roll appears briefly above the map, including your own defense and every shot of a series; a button jumps to your token.',
+          ],
+          [
+            'Neues Gerät oder Browserdaten gelöscht? „Ich war schon dabei“ führt nach Bestätigung der Spielleitung zurück an den eigenen Platz.',
+            'New device or cleared browser data? “I was here before” brings you back to your seat once the game master confirms.',
+          ],
+          [
+            'Zugleiste und Gegnerzug weichen am Laptop aus und klappen ein.',
+            'On laptops the turn order and the enemy’s turn make room and can be collapsed.',
+          ],
+          [
+            'Hinweise zum Szenenwechsel nennen die richtige Szene.',
+            'Notices about scene changes name the right scene.',
+          ],
+        ],
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-23',
     intro: [

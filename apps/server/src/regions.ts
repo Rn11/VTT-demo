@@ -12,6 +12,7 @@ import {
   movementWalls,
   pathCrossesWall,
   saveEffectOf,
+  snapToGrid,
   type ClientMessage,
   type Combat,
   type Message,
@@ -283,7 +284,8 @@ export function arrivalAt(
 ): Point {
   const { others, reachable } = obstaclesOn(ctx, target.scene, t);
   const beside = allowedLanding(target.scene, () => true);
-  return arrivalSpot(target.region, target.scene.gridSize, t.size, others, reachable, beside);
+  const snap = (p: Point) => snapToGrid(p, t.size, target.scene);
+  return arrivalSpot(target.region, target.scene.gridSize, t.size, others, reachable, beside, snap);
 }
 
 /**

@@ -107,6 +107,7 @@ import { SpellFxLayer, type FxSpot } from './map/SpellFxLayer';
 import { ParticleLayer } from './map/ParticleLayer';
 import { TrailLayer, printSize } from './map/TrailLayer';
 import { dropTexture, loadTexture, mapTextureLimit } from './map/textures';
+import { retryWhile } from '../lib/retry';
 import { TokenView } from './map/TokenView';
 import { drawGrid } from './map/grid';
 import { ScanLayer } from './map/ScanLayer';
@@ -275,6 +276,8 @@ class MapRenderer {
   private sceneKey = '';
   private sceneId: string | null = null;
   private mapAsset: string | null = null;
+  /** Zählt Ladevorgänge: Kommt ein altes Bild derselben Adresse spät an, verfällt es. */
+  private mapLoad = 0;
   /** Gezeigtes Kartenbild und sein Standbild (animierte Karten tauschen die Textur). */
   private mapSprite: { sprite: Sprite; still: Texture } | null = null;
   private animations = new AnimationPool();
@@ -799,12 +802,15 @@ class MapRenderer {
         this.mapLayer.addChild(new Graphics().rect(0, 0, w, h).fill('#3a332b'));
       }
       if (url) {
-        void loadTexture(url).then((tex) => {
-          if (this.mapAsset !== url || this.destroyed) return;
+        const load = ++this.mapLoad;
+        const wanted = () => load === this.mapLoad && this.mapAsset === url && !this.destroyed;
+        void retryWhile(() => loadTexture(url), wanted).then((tex) => {
+          if (!tex || !wanted()) return;
           const sprite = new Sprite(tex);
           sprite.width = w;
           sprite.height = h;
-          if (sameImage) this.mapLayer.removeChildren(1).forEach((c) => c.destroy());
+          // Nicht `removeChildren(1)`: Das wirft, solange nur der Grund daliegt, und die Karte bliebe leer.
+          if (sameImage) this.mapLayer.children.slice(1).forEach((c) => c.destroy());
           this.mapLayer.addChild(sprite);
           this.mapSprite = { sprite, still: tex };
           if (previous && previous !== url && previous.includes('?f=')) dropTexture(previous);

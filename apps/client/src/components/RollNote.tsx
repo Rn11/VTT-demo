@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { targetOutcome, type Message } from '@vtt/shared';
+import { useShallow } from 'zustand/react/shallow';
+import { targetOutcome, type DuelDefense, type Message } from '@vtt/shared';
 import { diceExpr, messageText, t } from '../i18n';
 import { logEntryId } from '../lib/alerts';
 import { useNarrow } from '../lib/narrow';
-import { newOwnRoll } from '../lib/ownRoll';
+import { defendedByMe, newOwnRoll, shotSeries, waitsForDefense } from '../lib/ownRoll';
 import { AFTER_DICE_MS, rollDrama } from '../lib/rollDrama';
 import { useGame } from '../lib/store';
 import { damageSum, OUTCOME } from './AttackLog';
 import { useDice3D } from './Dice3D';
-import { DuelLevel } from './DuelLog';
+import { DefenseLevel, DuelLevel } from './DuelLog';
 import { SUCCESS_LEVEL } from './PercentRoll';
 
 const SHOW_MS = 5000;
@@ -43,10 +44,90 @@ function Outcome({ m }: { m: Message }) {
   return <strong className={`outcome ${level.cls}`}>{t(level.key)}</strong>;
 }
 
-function Note({ m, onClose }: { m: Message; onClose: () => void }) {
-  const roll = m.roll!;
+const labelOf = (m: Message): string =>
+  (m.i18n ? messageText(m) : m.text) || (m.roll ? diceExpr(m.roll.expression) : '');
+
+function Damage({ m }: { m: Message }) {
   const damage = m.attack ? damageSum(m.attack) : null;
-  const drama = rollDrama(m);
+  if (damage === null) return null;
+  return (
+    <span>
+      {t('attackDamage')} <strong>{damage}</strong>
+    </span>
+  );
+}
+
+/** Ein einzelner Wurf: Ausgang, geheilte Figuren, Schaden. */
+function Single({ m }: { m: Message }) {
+  return (
+    <>
+      <span>{labelOf(m)}</span>
+      <Outcome m={m} />
+      {m.heal?.targets.map((x) => (
+        <span key={x.tokenId}>💚 {x.name}</span>
+      ))}
+      <Damage m={m} />
+    </>
+  );
+}
+
+/** Mehrere Schüsse: je Schuss eine Zeile. */
+function Shots({ shots, mine }: { shots: readonly Message[]; mine: boolean }) {
+  // Die Verteidigung gilt der ganzen Salve und steht nur am ersten Schuss.
+  const defense = mine ? shots[0]!.attack?.duel?.defense : undefined;
+  return (
+    <>
+      {defense && <DefenseLevel defense={defense} />}
+      <span>{labelOf(shots[0]!)}</span>
+      {shots.map((m) => (
+        <span key={m.id} data-testid="roll-note-shot">
+          <strong>{m.roll?.total}</strong> <Outcome m={m} /> <Damage m={m} />
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Eigene Abwehr (Cthulhu, Delta Green), darunter der Angriff. */
+function Defended({ m, defense }: { m: Message; defense: DuelDefense }) {
+  return (
+    <>
+      <DefenseLevel defense={defense} />
+      <Single m={m} />
+      {m.attack?.duel?.counter && <span>{t('duelCounter')}</span>}
+    </>
+  );
+}
+
+/** Angesagt: Das Ziel wählt noch seine Verteidigung. */
+function Announced({ m }: { m: Message }) {
+  const target = m.attack?.targets[0]?.name;
+  return (
+    <>
+      <span>
+        {labelOf(m)}
+        {target && ` 🎯 ${target}`}
+      </span>
+      <span>{t('duelWaiting')}</span>
+    </>
+  );
+}
+
+/** Was der Hinweis groß zeigt und was daneben steht. */
+function noteParts(m: Message, shots: readonly Message[], mine: boolean) {
+  const defense = mine ? m.attack?.duel?.defense : undefined;
+  if (!m.roll) return { total: null, text: <Announced m={m} /> };
+  if (shots.length > 1) return { total: null, text: <Shots shots={shots} mine={mine} /> };
+  if (defense)
+    return { total: defense.roll?.total ?? null, text: <Defended m={m} defense={defense} /> };
+  return { total: m.roll.total, text: <Single m={m} /> };
+}
+
+function Note({ m, onClose }: { m: Message; onClose: () => void }) {
+  const shots = useGame(useShallow((s) => shotSeries(s.messages, m)));
+  const mine = useGame((s) => defendedByMe(s.me, m));
+  const drama = m.roll ? rollDrama(m) : null;
+  const { total, text } = noteParts(m, shots, mine);
   const open = () => {
     onClose();
     // Über einem offenen Fenster (Bogen) nur wegtippen, das Protokoll läge darunter.
@@ -63,16 +144,8 @@ function Note({ m, onClose }: { m: Message; onClose: () => void }) {
       title={t('rollNoteHint')}
       onClick={open}
     >
-      <span className="roll-toast-total">{roll.total}</span>
-      <span className="roll-toast-text">
-        <span>{(m.i18n ? messageText(m) : m.text) || diceExpr(roll.expression)}</span>
-        <Outcome m={m} />
-        {damage !== null && (
-          <span>
-            {t('attackDamage')} <strong>{damage}</strong>
-          </span>
-        )}
-      </span>
+      {total !== null && <span className="roll-toast-total">{total}</span>}
+      <span className="roll-toast-text">{text}</span>
     </button>
   );
 }
@@ -117,7 +190,7 @@ export function RollNote() {
       role="status"
       data-testid="roll-note"
     >
-      {m?.roll && <Note m={m} onClose={() => setId(null)} />}
+      {m && (m.roll || waitsForDefense(m)) && <Note m={m} onClose={() => setId(null)} />}
     </div>
   );
 }

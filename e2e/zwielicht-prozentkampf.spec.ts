@@ -103,6 +103,10 @@ test('Angriff, Ausweichen und Zurückschlagen', async ({ browser, baseURL }) => 
   await weapon.scrollIntoViewIfNeeded();
   await shot(player, 'bogen');
   await weapon.getByRole('button', { name: /Angriff/ }).click();
+  // Am Handy steht der angesagte Angriff kurz als Hinweis da, auch über dem offenen Bogen.
+  const note = player.getByTestId('roll-note').getByRole('button');
+  await expect(note).toContainText('Wartet auf die Verteidigung');
+  await expect(note).toContainText('Schläger');
   await player.keyboard.press('Escape');
   await player.getByRole('tab', { name: 'Protokoll' }).click();
   await expect(player.getByTestId('duel-open')).toContainText('Wartet auf die Verteidigung');
@@ -158,6 +162,8 @@ test('Angriff, Ausweichen und Zurückschlagen', async ({ browser, baseURL }) => 
   await gm.getByTestId('duel-dive').scrollIntoViewIfNeeded();
   await shot(gm, 'deckung');
   await gm.getByTestId('duel-dive').click();
+  await expect(note.getByTestId('roll-note-shot')).toHaveCount(2);
+  await shot(player, 'schuesse');
   await expect(gm.getByTestId('duel-fire').last()).toContainText('Schuss 2 von 2');
   await expect(gm.getByTestId('duel-defense').last()).toContainText('In Deckung werfen');
 
@@ -179,6 +185,15 @@ test('Angriff, Ausweichen und Zurückschlagen', async ({ browser, baseURL }) => 
   await expect(gm.getByTestId('duel-maneuver').last()).toContainText('Liegt am Boden');
   await gm.getByTestId('attack-log').last().scrollIntoViewIfNeeded();
   await shot(gm, 'umwerfen');
+
+  // Belohnung: Cthulhu kennt keine EP, dafür Stabilität.
+  await gm.getByRole('tab', { name: 'Kampf' }).click();
+  await gm.getByRole('button', { name: 'Belohnung verteilen' }).click();
+  await gm.getByTestId('reward-sanity').fill('1W6');
+  await shot(gm, 'belohnung');
+  await gm.getByRole('button', { name: 'Verteilen', exact: true }).click();
+  await gm.getByRole('tab', { name: 'Protokoll' }).click();
+  await expect(gm.getByTestId('log-entry').last()).toContainText('Stabilität: +');
 
   ws.close();
   await gmCtx.close();

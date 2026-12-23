@@ -274,6 +274,7 @@ export function freeSpot(
  * innerhalb der Region (sonst stünde eine ganze Gruppe aufeinander). `reachable` schließt Plätze
  * hinter Wänden oder außerhalb der Karte aus. Ist die Region voll (schmale Treppe), geht es auf
  * das nächste freie Feld daneben, das `beside` erlaubt; ohne ein solches in die Mitte.
+ * `snap` rückt die Mitte auf ein Feld (bei zwei Feldern Breite läge sie auf der Linie dazwischen).
  */
 export function arrivalSpot(
   r: Pick<Region, 'points'>,
@@ -282,8 +283,11 @@ export function arrivalSpot(
   others: readonly (Point & { size: number })[],
   reachable: (from: Point, to: Point) => boolean = () => true,
   beside: (p: Point) => boolean = () => false,
+  snap: (p: Point) => Point = (p) => p,
 ): Point {
-  const center = regionCenter(r);
+  const middle = regionCenter(r);
+  const snapped = snap(middle);
+  const center = inRegion(r, snapped.x, snapped.y) && reachable(middle, snapped) ? snapped : middle;
   const spot = (allowed: (p: Point) => boolean) =>
     freeSpot(center, gridSize, size, others, (p) => allowed(p) && reachable(center, p));
   return spot((p) => inRegion(r, p.x, p.y)) ?? spot(beside) ?? center;

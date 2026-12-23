@@ -520,6 +520,10 @@ const TEXTS = {
     'Rewards can only go to player characters.',
   ],
   rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
+  rewardSanity: [
+    'Stabilität bitte als Zahl oder Würfel angeben, zum Beispiel 1W6.',
+    'Please enter Sanity as a number or dice, for example 1d6.',
+  ],
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
   itemGone: ['Der Gegenstand ist nicht mehr da.', 'That item is no longer there.'],
   notUnidentified: ['Der Gegenstand ist schon erkannt.', 'That item is already identified.'],

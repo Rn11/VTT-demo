@@ -13,6 +13,7 @@ import {
   type Rng,
   type Scene,
   type Token,
+  INITIATIVE_LABEL,
 } from '@vtt/shared';
 import { ActionError } from './actions';
 import { initiativeExpression } from './combat';
@@ -144,7 +145,7 @@ function rollOrder(ctx: CrawlCtx): void {
     const roll = rollDice(initiativeExpression(ctx, token), ctx.rng);
     ctx.post({
       kind: 'roll',
-      text: 'Initiative',
+      text: INITIATIVE_LABEL,
       roll,
       hidden: ctx.rooms.combatantSecret(ctx.advId, { hidden: token.hidden, tokenId: id }),
       about: id,

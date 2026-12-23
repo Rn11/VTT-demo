@@ -58,6 +58,21 @@ async function setup() {
 }
 
 describe('Gruppe aufteilen', () => {
+  it('meldet der SL beim Zeigen erst die Szene, dann die Spieler', async () => {
+    const { g, pid, crypt } = await setup();
+    for (const name of ['Alex', 'Bea'])
+      await g.act(
+        { type: 'player.scene', id: pid(name), sceneId: crypt },
+        (m) => m.type === 'upsert' && m.kind === 'player',
+      );
+    const since = g.messages.length;
+    g.send({ type: 'scene.activate', id: crypt });
+    const kinds = (await g.settle(since)).flatMap((m) =>
+      m.type === 'upsert' && (m.kind === 'player' || m.kind === 'adventure') ? [m.kind] : [],
+    );
+    expect(kinds).toEqual(['adventure', 'player', 'player']);
+  });
+
   it('schickt einen Spieler in eine andere Szene; nur er sieht deren Inhalt', async () => {
     const { g, a, b, pid, tavern, crypt, ghoul } = await setup();
     const sinceB = b.messages.length;

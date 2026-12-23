@@ -18,6 +18,7 @@ import {
   type Token,
   type TokenSummon,
   nameUnknown,
+  INITIATIVE_LABEL,
 } from '@vtt/shared';
 import { newTokenKnowledge } from './knowledge';
 import { newId } from './db';
@@ -149,7 +150,7 @@ function groupInitiative(
   const roll = rollDice(`1d20${mod < 0 ? mod : `+${mod}`}`, ctx.rng);
   ctx.post({
     kind: 'roll',
-    text: 'Initiative',
+    text: INITIATIVE_LABEL,
     roll,
     hidden,
     sceneId: ctx.activeSceneId,

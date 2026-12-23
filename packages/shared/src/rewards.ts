@@ -6,7 +6,8 @@ import { hasCharges, itemStats, itemStatsSchema, sameStats, type ItemStats } fro
 
 /**
  * Belohnung nach dem Kampf: Die Spielleitung verteilt Erfahrungspunkte und Münzen gleichmäßig
- * auf beteiligte Spielercharaktere und gibt Beutestücke gezielt einzelnen Charakteren.
+ * auf beteiligte Spielercharaktere und gibt Beutestücke gezielt einzelnen Charakteren. Cthulhu und
+ * Delta Green kennen keine EP: Dort gewinnt jeder Stabilität (sanity.ts).
  */
 
 export const MAX_REWARD_RECIPIENTS = 20;
@@ -15,6 +16,8 @@ export const MAX_REWARD_TOTAL = 10_000_000;
 export const MAX_REWARD_NOTE = 300;
 /** Ziel „Gruppe“ statt eines Charakters: Gruppenkasse bzw. Gruppeninventar (siehe party.ts). */
 export const PARTY_TARGET = 'party';
+/** Längster Ausdruck für gewonnene Stabilität. */
+export const SANITY_GAIN_MAX_LENGTH = 20;
 const MAX_ITEM_QTY = 99_999;
 
 /** EP-Feld je Bogenvorlage (Systeme ohne EP fehlen). */
@@ -51,6 +54,8 @@ export const rewardMessages = [
     xp: total,
     coins: total,
     coinsToParty: z.boolean().optional(),
+    /** Gewonnene Stabilität je Kopf („1W6“), nur für Bögen mit Stabilität. */
+    sanity: z.string().trim().max(SANITY_GAIN_MAX_LENGTH).optional(),
     items: z.array(rewardItemSchema).max(MAX_REWARD_ITEMS),
     lang: z.enum(['de', 'en']).optional(),
   }),

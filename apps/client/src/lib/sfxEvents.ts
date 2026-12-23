@@ -38,13 +38,19 @@ export interface SfxView {
   drawings?: Readonly<Record<string, Pick<Drawing, 'kind'>>>;
 }
 
-/** Neu angehängter Würfelwurf, sonst null. */
-export function newRoll(prev: SfxView, next: SfxView): Message | null {
+/** Neu angehängte Nachricht, sonst null. */
+export function newMessage(prev: SfxView, next: SfxView): Message | null {
   if (next.messages === prev.messages) return null;
   const m = next.messages[next.messages.length - 1];
   const appended =
     prev.messages[prev.messages.length - 1] === next.messages[next.messages.length - 2];
-  return m && appended && m.kind === 'roll' ? m : null;
+  return m && appended ? m : null;
+}
+
+/** Neu angehängter Würfelwurf, sonst null. */
+export function newRoll(prev: SfxView, next: SfxView): Message | null {
+  const m = newMessage(prev, next);
+  return m?.kind === 'roll' ? m : null;
 }
 
 function hpSounds(prev: SfxView, next: SfxView): SfxKind[] {

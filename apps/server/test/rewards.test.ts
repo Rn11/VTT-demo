@@ -87,6 +87,38 @@ describe('Belohnung nach dem Kampf', () => {
     expect(after.items).toEqual([expect.objectContaining({ name: 'Heiltrank', qty: 3 })]);
   });
 
+  it('würfelt Stabilität je Kopf, höchstens bis zum Höchstwert', async () => {
+    const { g, a, alexId, make } = await setup();
+    const ivy = await make('Ivy', 'coc7', alexId);
+    const max = await make('Max', 'coc7', alexId);
+    const ada = await make('Ada', 'dnd5e', alexId);
+    const update = (id: string, values: Character['values']) =>
+      g.act({ type: 'character.update', id, values }, (m) => charOf(m)?.id === id);
+    await update(ivy.id, { san: 40 });
+    await update(max.id, { san: 88, otherSkills: 'Cthulhu-Mythos 10 %' });
+    const since = a.messages.length;
+    const base = { type: 'reward.grant' as const, xp: 0, coins: 0, items: [] };
+    const recipients = [ivy.id, max.id, ada.id];
+    g.send({ ...base, recipients, sanity: '1W3+1' });
+    const frames = await a.settle(since);
+    const san = (id: string) =>
+      frames
+        .map(charOf)
+        .filter((c) => c?.id === id)
+        .at(-1)?.values['san'];
+    expect(Number(san(ivy.id))).toBeGreaterThanOrEqual(42);
+    expect(Number(san(ivy.id))).toBeLessThanOrEqual(44);
+    expect(san(max.id)).toBe(89);
+    expect(san(ada.id)).toBeUndefined();
+    const logs = frames.map(msgOf).filter((m) => m?.i18n?.key === 'logRewardSanity');
+    expect(logs).toHaveLength(2);
+
+    const bad = await g.act({ ...base, recipients, sanity: 'viel' }, isError);
+    expect(errCode(bad)).toBe('rewardSanity');
+    const nobody = await g.act({ ...base, recipients: [ada.id], sanity: '1W6' }, isError);
+    expect(errCode(nobody)).toBe('rewardEmpty');
+  });
+
   it('nur SL, nur an Spielercharaktere, nichts Leeres', async () => {
     const { g, a, alexId, make } = await setup();
     const ada = await make('Ada', 'dnd5e', alexId);

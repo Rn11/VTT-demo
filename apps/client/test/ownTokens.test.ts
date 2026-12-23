@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Message, Token } from '@vtt/shared';
 import { damageSum } from '../src/components/AttackLog';
-import { newOwnRoll } from '../src/lib/ownRoll';
+import { newOwnRoll, shotSeries } from '../src/lib/ownRoll';
 import { jumpScale, jumpTarget, ownTokens } from '../src/lib/ownTokens';
 
 const tok = (id: string, over: Partial<Token> = {}): Token =>
@@ -107,5 +107,46 @@ describe('newOwnRoll', () => {
   it('meldet weder Chat noch Würfe in der Spieleransicht', () => {
     expect(added(player, roll('p', 'chat'))).toBeNull();
     expect(added({ ...player, preview: 'p' }, roll('p'))).toBeNull();
+  });
+
+  it('meldet die eigene Abwehr in Cthulhu und Delta Green, fremde nicht', () => {
+    const attack = { targets: [], duel: { owner: 'p', defense: { choice: 'dodge' } } };
+    const m = { ...roll('gm'), attack } as unknown as Message;
+    expect(added(player, m)?.id).toBe('m');
+    expect(added({ ...player, playerId: 'q' }, m)).toBeNull();
+  });
+
+  it('meldet den eigenen angesagten Angriff, bis das Ziel sich entschieden hat', () => {
+    const chat = (authorId: string, duel: object) =>
+      ({ id: 'm', kind: 'chat', authorId, attack: { targets: [], duel } }) as unknown as Message;
+    expect(added(player, chat('p', { open: true }))?.id).toBe('m');
+    expect(added(player, chat('gm', { open: true, owner: 'p' }))).toBeNull();
+    expect(added(player, chat('p', {}))).toBeNull();
+  });
+});
+
+describe('shotSeries', () => {
+  const shot = (n: number, over: object = {}) =>
+    ({
+      id: `s${n}`,
+      kind: 'roll',
+      authorId: 'p',
+      text: 'Revolver',
+      attack: { duel: { fire: { mode: 'multi', shot: n, of: 3 } } },
+      ...over,
+    }) as unknown as Message;
+  const names = (list: Message[]) => list.map((m) => m.id);
+
+  it('sammelt alle Schüsse eines Angriffs', () => {
+    const all = [shot(9, { attack: undefined }), shot(1), shot(2), shot(3)];
+    expect(names(shotSeries(all, all[3]!))).toEqual(['s1', 's2', 's3']);
+    expect(names(shotSeries(all, all[2]!))).toEqual(['s1', 's2']);
+  });
+
+  it('bleibt beim einzelnen Wurf ohne Serie oder mit Lücke', () => {
+    const single = shot(1, { attack: undefined });
+    expect(names(shotSeries([single], single))).toEqual(['s1']);
+    const gap = [shot(1, { authorId: 'q' }), shot(2), shot(3)];
+    expect(names(shotSeries(gap, gap[2]!))).toEqual(['s3']);
   });
 });

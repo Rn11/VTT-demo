@@ -1275,10 +1275,11 @@ function runAction(
       .all(advId) as Record<string, unknown>[];
     db.prepare('UPDATE players SET scene_id = NULL WHERE adventure_id = ?').run(advId);
     refreshSceneAudio({ db, rooms, advId });
-    for (const r of split)
-      rooms.broadcastEntity(advId, 'player', { ...toPlayer(r), sceneId: null });
+    // Erst die Szene, dann die Spieler: sonst stünden sie bei der SL kurz wieder in der alten.
     const updated = getAdventure(db, advId)!;
     rooms.broadcastEntity(advId, 'adventure', toAdventure(updated));
+    for (const r of split)
+      rooms.broadcastEntity(advId, 'player', { ...toPlayer(r), sceneId: null });
     rooms.resyncPlayers(advId);
   };
 
@@ -1631,7 +1632,7 @@ function runAction(
 
   if (msg.type.startsWith('reward.')) {
     const post = (m: NewMessage) => addMessage(ctx, m);
-    handleReward({ ...usesCtx, rooms, post }, msg as RewardMessage);
+    handleReward({ ...usesCtx, rooms, post, rng: serverRng }, msg as RewardMessage);
     return;
   }
 
