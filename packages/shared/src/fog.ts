@@ -71,7 +71,9 @@ export function pointInStroke(points: readonly number[], radius: number, x: numb
 
 /** Gerade Koordinatenzahl; Polygon ab drei Ecken, Pinsel und Felder ab einem Punkt. */
 export function validFogShape(s: Pick<FogShape, 'points' | 'brush' | 'cell'>): boolean {
-  return s.points.length % 2 === 0 && s.points.length >= (s.brush || s.cell ? 2 : 6);
+  const n = s.points.length;
+  const max = (s.cell ? FOG_MAX_CELLS : FOG_MAX_POINTS) * 2;
+  return n % 2 === 0 && n >= (s.brush || s.cell ? 2 : 6) && n <= max;
 }
 
 type Point = { x: number; y: number };
@@ -89,9 +91,27 @@ export const fogCellPolygons = (s: FogShape): number[][] =>
 /** Umkreis eines Punkts, den die Form dort höchstens abdeckt (Pinselradius, Feldgröße). */
 export const fogShapeReach = (s: FogShape): number => s.brush ?? s.cell?.size ?? 0;
 
+/** So viele Feld-Bereiche am Ende der Liste bleiben einzeln (je ein Schritt zurück). */
+const CELL_STEPS_KEPT = 25;
+
+/** Feld-Bereiche desselben Rasters zusammenfassen: je Feld gilt nur noch der letzte Stand. */
+function mergeCells(run: readonly FogShape[], cell: CellSpec): FogShape[] {
+  const state = new Map<string, { p: Point; op: FogShape['op'] }>();
+  for (const s of run) for (const p of centersOf(s)) state.set(`${p.x},${p.y}`, { p, op: s.op });
+  return (['reveal', 'hide'] as const).flatMap((op) => {
+    const points = [...state.values()].flatMap((x) => (x.op === op ? [x.p.x, x.p.y] : []));
+    const size = FOG_MAX_CELLS * 2;
+    return Array.from({ length: Math.ceil(points.length / size) }, (_, i) => ({
+      op,
+      points: points.slice(i * size, (i + 1) * size),
+      cell,
+    }));
+  });
+}
+
 /**
- * Felder auf- oder zudecken. Bereiche desselben Rasters am Ende der Liste bleiben überschneidungsfrei
- * und werden zusammengefasst: So wächst die Liste nicht mit jedem Feld.
+ * Felder auf- oder zudecken: ein neuer Bereich je Strich oder Reise, damit sich jeder einzeln
+ * zurücknehmen lässt. Ältere am Ende der Liste werden zusammengefasst, sonst liefe sie voll.
  */
 export function withFogCells(
   shapes: readonly FogShape[],
@@ -99,32 +119,17 @@ export function withFogCells(
   cell: CellSpec,
   centers: readonly Point[],
 ): FogShape[] {
+  const fresh = mergeCells([{ op, points: centers.flatMap((p) => [p.x, p.y]), cell }], cell);
   let split = shapes.length;
   while (split > 0 && shapes[split - 1]!.cell && sameSpec(shapes[split - 1]!.cell!, cell)) split--;
-  const key = (p: Point) => `${p.x},${p.y}`;
-  const fresh = new Map(centers.map((p) => [key(p), p]));
-  const tail = shapes.slice(split);
-  const kept = (of: FogShape['op']) =>
-    tail
-      .filter((s) => s.op === of)
-      .flatMap(centersOf)
-      .filter((p) => !fresh.has(key(p)));
-  const other = op === 'reveal' ? 'hide' : 'reveal';
-  const shape = (of: FogShape['op'], list: readonly Point[]): FogShape[] =>
-    list.length ? [{ op: of, points: list.flatMap((p) => [p.x, p.y]), cell }] : [];
+  const run = shapes.slice(split);
+  if (run.length < 2 * CELL_STEPS_KEPT) return [...shapes, ...fresh];
   return [
     ...shapes.slice(0, split),
-    ...shape(other, kept(other)),
-    ...shape(op, [...kept(op), ...fresh.values()]),
+    ...mergeCells(run.slice(0, -CELL_STEPS_KEPT), cell),
+    ...run.slice(-CELL_STEPS_KEPT),
+    ...fresh,
   ];
-}
-
-/** Letzten Bereich zurücknehmen; bei Feldern nur das zuletzt gesetzte. */
-export function undoFogShape(shapes: readonly FogShape[]): FogShape[] {
-  const last = shapes.at(-1);
-  const rest = shapes.slice(0, -1);
-  if (!last?.cell || last.points.length <= 2) return rest;
-  return [...rest, { ...last, points: last.points.slice(0, -2) }];
 }
 
 /** Liegt der Punkt in einem Nebelbereich (Polygon oder Pinselstrich)? */

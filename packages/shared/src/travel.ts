@@ -2,10 +2,13 @@ import { z } from 'zod';
 import {
   CELL_MAX,
   cellAt,
+  cellCenter,
   cellKey,
   cellLine,
   cellSpec,
   parseCellKey,
+  sameSpec,
+  type CellSpec,
   type Cell,
   type CellGrid,
 } from './cells';
@@ -140,6 +143,18 @@ export function paintTerrain(t: Travel, cells: readonly Cell[], paint: Terrain |
     else next[cellKey(c)] = paint;
   }
   return { ...t, cells: next };
+}
+
+/** Raster verschoben oder geändert: Gelände bleibt an seiner Stelle auf der Karte. */
+export function regridTerrain(t: Travel, from: CellSpec, to: CellSpec): Travel {
+  if (sameSpec(from, to)) return t;
+  const cells = Object.fromEntries(
+    Object.entries(t.cells).flatMap(([key, terrain]) => {
+      const cell = parseCellKey(key);
+      return cell ? [[cellKey(cellAt(cellCenter(cell, from), to)), terrain] as const] : [];
+    }),
+  );
+  return { ...t, cells };
 }
 
 const KM_PER_MILE = 1.609344;

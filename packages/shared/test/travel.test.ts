@@ -18,7 +18,9 @@ import {
   pointInCell,
   travelSeconds,
   travelTooFar,
-  undoFogShape,
+  fullRect,
+  regridTerrain,
+  validFogShape,
   withFogCells,
   type CellSpec,
 } from '../src';
@@ -95,8 +97,13 @@ describe('Nebel feldweise', () => {
       shapes = withFogCells(shapes, 'reveal', HEX, [at(1, 1)]);
       expect(shown(shapes, 1, 1)).toBe(true);
     }
-    expect(shapes).toHaveLength(1);
-    expect(shapes[0]!.points).toHaveLength(4);
+    for (let i = 0; i < 200; i++) shapes = withFogCells(shapes, 'hide', HEX, [at(3, 1)]);
+    expect(shapes.length).toBeLessThan(60);
+    expect([shown(shapes, 1, 1), shown(shapes, 2, 1), shown(shapes, 3, 1)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
   });
 
   it('spätere Formen gehen vor; ein anderes Raster wird nicht vermischt', () => {
@@ -108,10 +115,18 @@ describe('Nebel feldweise', () => {
     expect(withFogCells(first, 'reveal', { ...HEX, size: 61 }, [at(1, 1)])).toHaveLength(2);
   });
 
-  it('Rücknahme nimmt nur das letzte Feld', () => {
-    const shapes = undoFogShape(withFogCells([], 'reveal', HEX, [at(1, 1), at(2, 1)]));
-    expect([shown(shapes, 1, 1), shown(shapes, 2, 1)]).toEqual([true, false]);
-    expect(undoFogShape(shapes)).toEqual([]);
+  it('ein Schritt zurück stellt den Stand davor her', () => {
+    const all = [fullRect('reveal')];
+    const hidden = withFogCells(all, 'hide', HEX, [at(1, 1)]);
+    const again = withFogCells(hidden, 'reveal', HEX, [at(1, 1), at(2, 1)]);
+    expect(shown(again, 1, 1)).toBe(true);
+    expect(shown(again.slice(0, -1), 1, 1)).toBe(false);
+  });
+
+  it('nur Feld-Bereiche dürfen sehr viele Punkte haben', () => {
+    const points = Array.from({ length: 1000 }, () => 1);
+    expect(validFogShape({ points, cell: HEX })).toBe(true);
+    expect(validFogShape({ points })).toBe(false);
   });
 });
 
@@ -136,6 +151,14 @@ describe('Reisen', () => {
     expect(t.cells).toEqual({ '1,0': 'swamp' });
     expect(paintTerrain(t, [{ a: 1, b: 0 }], 'plain').cells).toEqual({});
     expect(paintTerrain(t, [{ a: 1, b: 0 }], null).cells).toEqual({});
+  });
+
+  it('Gelände bleibt beim Verschieben des Rasters an seiner Stelle', () => {
+    const t = paintTerrain(DEFAULT_TRAVEL, [{ a: 4, b: 3 }], 'swamp');
+    // Versatz 10 → −1, gespeichert als 49: alle Spalten verschieben sich um eins.
+    const moved = regridTerrain(t, SQUARE, { ...SQUARE, x: 49 });
+    expect(moved.cells).toEqual({ '3,3': 'swamp' });
+    expect(regridTerrain(t, SQUARE, SQUARE)).toBe(t);
   });
 
   it('rechnet Einheiten um', () => {

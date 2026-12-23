@@ -1,7 +1,6 @@
 import {
   DEFAULT_TRAVEL,
   EMPTY_FOG,
-  FOG_MAX_CELLS,
   FOG_MAX_SHAPES,
   TRAVEL_MAX_CELLS,
   cellAt,
@@ -49,10 +48,9 @@ export interface TravelCtx extends ConditionCtx {
 
 const PERCENT = 100;
 
-/** Grenzen für gespeicherten Nebel (Bereiche und einzelne Felder). */
+/** Grenzen für gespeicherten Nebel. */
 export function checkFogSize(shapes: FogShape[]): FogShape[] {
-  const tooBig = shapes.some((s) => s.cell && s.points.length > FOG_MAX_CELLS * 2);
-  if (tooBig || shapes.length > FOG_MAX_SHAPES) throw new ActionError('tooManyFogShapes');
+  if (shapes.length > FOG_MAX_SHAPES) throw new ActionError('tooManyFogShapes');
   return shapes;
 }
 

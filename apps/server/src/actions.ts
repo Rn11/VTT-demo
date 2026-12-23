@@ -44,7 +44,7 @@ import {
   EMPTY_FOG,
   FOG_MAX_SHAPES,
   fullRect,
-  undoFogShape,
+  regridTerrain,
   withFogCells,
   cellSpec,
   cellCenter,
@@ -729,7 +729,7 @@ function nextFog(
 ): Fog {
   let shapes = fog.shapes;
   if (msg.reset) shapes = msg.reset === 'reveal' ? [fullRect('reveal')] : [];
-  if (msg.undo) shapes = undoFogShape(shapes);
+  if (msg.undo) shapes = shapes.slice(0, -1);
   if (msg.cells) {
     const spec = cellSpec(grid);
     const centers = cellsOfPairs(msg.cells.at).map((c) => cellCenter(c, spec));
@@ -1418,7 +1418,12 @@ function runAction(
           fields.map_height = a.height ?? 1400;
         }
       }
+      const old = scene(msg.id);
       update(db, 'scenes', msg.id, fields);
+      if (old.travel) {
+        const travel = regridTerrain(old.travel, cellSpec(old), cellSpec(scene(msg.id)));
+        if (travel !== old.travel) update(db, 'scenes', msg.id, { travel: JSON.stringify(travel) });
+      }
       if (msg.daylight) settleDaylight(db, advId);
       rooms.broadcastEntity(advId, 'scene', scene(msg.id));
       return;
