@@ -71,4 +71,8 @@ export const COMMON_CONDITIONS: ConditionTexts = {
     'In der Luft und im Nahkampf nur schwer zu erreichen. Wer die Kontrolle verliert, stürzt ab.',
     'Airborne and hard to reach in melee. Losing control means falling.',
   ],
+  dying: [
+    'Bei 0 TP und ohne Hilfe bald tot. Andere können die Figur stabilisieren oder heilen.',
+    'At 0 HP and soon dead without help. Others can stabilize or heal this character.',
+  ],
 };

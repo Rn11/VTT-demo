@@ -1,6 +1,9 @@
 import {
   EMPTY_COMBAT,
   concentrationDc,
+  findSdSpell,
+  sdCastExpression,
+  sdSpellDc,
   rollDice,
   saveExpression,
   type Combat,
@@ -322,18 +325,27 @@ export function concentrationDamage(
     return;
   }
   const ch = caster.sheet ? getOne(ctx.db, 'characters', toCharacter, caster.key, ctx.advId) : null;
-  const dc = concentrationDc(damage);
+  // Shadowdark: Der Zauber hält nur mit einer neuen Zauberprobe.
+  const spell = ch && findSdSpell(ch, load(ctx)[caster.key]?.spell ?? '');
+  const dc = spell ? sdSpellDc(spell.level!) : concentrationDc(damage);
   // Segnen/Verderben zählen auch beim Konzentrationswurf.
   const buffs = buffsOf(ctx, caster.key);
   const roll = rollDice(
-    saveExpression(ch, 'con') + buffSaveTerm(buffs, 'con') + auraSaveTerm(ctx, caster.key),
+    ch && spell
+      ? sdCastExpression(ch)
+      : saveExpression(ch, 'con') + buffSaveTerm(buffs, 'con') + auraSaveTerm(ctx, caster.key),
     rng,
   );
   const ok = roll.total >= dc;
   ctx.post({
     kind: 'roll',
-    text: `${caster.name}: Konzentrationswurf (KO-Rettung, SG ${dc}).`,
-    i18n: { key: ok ? 'logConcSaveOk' : 'logConcSaveFail', params: { name: caster.name, dc } },
+    text: spell
+      ? `${caster.name}: Zauberprobe zum Halten (SG ${dc}).`
+      : `${caster.name}: Konzentrationswurf (KO-Rettung, SG ${dc}).`,
+    i18n: {
+      key: spell ? (ok ? 'logFocusOk' : 'logFocusFail') : ok ? 'logConcSaveOk' : 'logConcSaveFail',
+      params: { name: caster.name, dc },
+    },
     roll,
     hidden: caster.secret,
     about: targetId,

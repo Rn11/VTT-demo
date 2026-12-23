@@ -1,5 +1,7 @@
 import type { CompendiumEntry, CreatureAttack, CreatureStats, Portrait } from './compendium';
 import type { EntryEn } from './compendium-i18n';
+import { SD_HIGHER_SPELLS } from './sd-spells';
+import { sdSpellDc } from './sd-magic';
 import { CREATURE_ATTACK_FIELD, CREATURE_LAYOUT, type CreatureSystem } from './creature-edit';
 
 /**
@@ -115,7 +117,13 @@ function spell(
   roll: string,
   text: Bi,
 ): void {
-  entries.push({ ...base(system, 'spell', key, name, meta, text), roll, level });
+  entries.push({
+    ...base(system, 'spell', key, name, meta, text),
+    roll,
+    level,
+    // Auch mit englischer Kurzinfo („focus“) erkennbar.
+    ...(/Konzentration/.test(meta[0]) ? { concentration: true } : {}),
+  });
 }
 
 /* ---------------- Call of Cthulhu (1920er) ---------------- */
@@ -1121,6 +1129,14 @@ spell(
     'You sense when a nearby creature knowingly lies. Spellcasting check DC 11.',
   ],
 );
+
+for (const s of SD_HIGHER_SPELLS) {
+  const dc = sdSpellDc(s.tier);
+  spell('shadowdark', s.key, [...s.name], s.tier, tier(s.tier, [...s.meta]), s.roll ?? '', [
+    `${s.text[0]} Zauberprobe SG ${dc}.`,
+    `${s.text[1]} Spellcasting check DC ${dc}.`,
+  ]);
+}
 
 /** Eingebaute Einträge für CoC, Delta Green und Shadowdark. */
 export const SYSTEM_ENTRIES: readonly CompendiumEntry[] = entries;

@@ -7,6 +7,8 @@ import { parseClasses } from './levelup';
 import { EXHAUSTION_MAX, effectiveHpMax } from './exhaustion';
 import { openPreparation } from './prepare';
 import { MAGE_ARMOR_KEY, computeAc } from './armor';
+import { DEATH_TIMER_KEY } from './sd-dying';
+import { restSpell } from './sd-magic';
 
 /**
  * Rast (kurz/lang) und Trefferwürfel (D&D 5e, SRD 5.1).
@@ -178,6 +180,7 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
     return { items, values: Object.keys(pact).length ? { ...c.values, ...pact } : c.values };
   }
   const values: Values = { ...c.values };
+  const rested = items.map(restSpell);
   for (const s of spellSlots(c.values)) values[slotKey(s.level)] = s.max;
   if (dnd) {
     Object.assign(values, regainHitDice(c));
@@ -185,17 +188,18 @@ export function restSheet(c: Sheet, kind: RestKind): { items: SheetItem[]; value
     if (ex > 0) values['exhaustion'] = Math.min(EXHAUSTION_MAX, ex) - 1;
     if (nonNeg(c.values['deathSuccess'])) values['deathSuccess'] = 0;
     if (nonNeg(c.values['deathFail'])) values['deathFail'] = 0;
-    // Magierrüstung hält 8 Stunden: nach der langen Rast ist sie verflogen.
-    if (values[MAGE_ARMOR_KEY] === true) {
-      values[MAGE_ARMOR_KEY] = false;
-      if (values['acAuto'] === true) values['ac'] = computeAc({ ...c, values }).ac;
-    }
   }
+  // Magierrüstung und Arkane Haut halten höchstens 8 Stunden: nach der langen Rast sind sie verflogen.
+  if (values[MAGE_ARMOR_KEY] === true) {
+    values[MAGE_ARMOR_KEY] = false;
+    if (values['acAuto'] === true) values['ac'] = computeAc({ ...c, values }).ac;
+  }
+  if (values[DEATH_TIMER_KEY]) values[DEATH_TIMER_KEY] = '';
   if (REST_HEAL_TEMPLATES.has(c.templateId)) {
     // Nach dem Abbau der Erschöpfung: TP bis zum dann wirksamen Maximum.
     const hpMax = effectiveHpMax(values);
     if (hpMax !== null && hpMax > 0) values['hp'] = hpMax;
     if (nonNeg(c.values['hpTemp'])) values['hpTemp'] = 0;
   }
-  return { items, values: dnd ? openPreparation(c, values) : values };
+  return { items: rested, values: dnd ? openPreparation(c, values) : values };
 }
