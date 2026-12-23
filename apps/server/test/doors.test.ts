@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ClientMessage, DoorSettings, Scene, ServerMessage, Token } from '@vtt/shared';
+import {
+  MAX_WALLS,
+  type ClientMessage,
+  type DoorSettings,
+  type Scene,
+  type ServerMessage,
+  type Token,
+} from '@vtt/shared';
 import { Client, createAdventure, joinPlayer, setupGm, startServer, type Server } from './helpers';
 
 let srv: Server;
@@ -153,4 +160,40 @@ it('Export und Import behalten Art und Schloss', async () => {
     { kind: 'window' },
     { kind: 'secret', locked: true, pickDc: 12, findDc: 18 },
   ]);
+});
+
+describe('Wände aus dem Kartenbild', () => {
+  it('kommen in einem Schritt dazu und gehen in einem Schritt zurück', async () => {
+    const { a, sceneId, run } = await setup();
+    await run({ type: 'walls.update', sceneId, add: [0, 0, 100, 0] });
+    const addWalls: [number, number, number, number][] = [
+      [0, 0, 0, 100],
+      [5, 5, 5, 5],
+      [0, 100, 100, 100],
+    ];
+    const made = await run({ type: 'walls.update', sceneId, addWalls });
+    // Strecken ohne Länge fallen weg.
+    const walls = [[0, 0, 100, 0], addWalls[0], addWalls[2]];
+    expect(made.gm.walls).toEqual(walls);
+    // Reihenfolge verrät Spielern nichts, sie ist für sie eine andere.
+    expect(made.player.walls).toHaveLength(3);
+    const back = await run({ type: 'history.undo' });
+    expect(back.gm.walls).toEqual([[0, 0, 100, 0]]);
+    a.send({ type: 'walls.update', sceneId, addWalls });
+    expect(await a.next(isError)).toMatchObject({ type: 'error' });
+  });
+
+  it('nur bis zur Höchstzahl der Szene', async () => {
+    const { g, sceneId, run } = await setup();
+    const many = Array.from({ length: MAX_WALLS }, (_, i): [number, number, number, number] => [
+      i,
+      0,
+      i,
+      9,
+    ]);
+    const full = await run({ type: 'walls.update', sceneId, addWalls: many });
+    expect(full.gm.walls).toHaveLength(MAX_WALLS);
+    const m = await g.act({ type: 'walls.update', sceneId, addWalls: [[0, 0, 9, 9]] }, isError);
+    expect(m.type === 'error' && m.code).toBe('tooManyWalls');
+  });
 });

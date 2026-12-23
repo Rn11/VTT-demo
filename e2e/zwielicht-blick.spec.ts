@@ -114,7 +114,8 @@ test('niedrige Wand überfliegen und durch eine Öffnung hinabsehen', async ({
   await gm.getByTestId('wall-top').fill('3');
   await gm.getByTestId('wall-top').press('Enter');
   const w0 = await toPage(gm, 420, 150);
-  const w1 = await toPage(gm, 420, 800);
+  // Nicht tiefer: Dort liegt das Werkzeugfeld über der Karte.
+  const w1 = await toPage(gm, 420, 700);
   await gm.mouse.click(w0.x, w0.y);
   await gm.mouse.click(w1.x, w1.y);
   await gm.keyboard.press('Enter');

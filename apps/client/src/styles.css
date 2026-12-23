@@ -2517,6 +2517,17 @@ select.slot-pick {
   border: none;
   background: none;
 }
+.map-scan-options[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.map-scan-options summary {
+  cursor: pointer;
+}
+.map-scan-options[open]::details-content {
+  display: contents;
+}
 .travel-field {
   display: flex;
   flex-direction: row;
