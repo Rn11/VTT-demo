@@ -206,6 +206,72 @@
   image-rendering: pixelated;
   background: #000;
 }
+.builder-start .check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.dungeon-content {
+  margin-top: 10px;
+}
+.builder-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+}
+.builder-item .row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.builder-item .narrow {
+  width: 72px;
+}
+.builder-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.builder-loot {
+  display: grid;
+  grid-template-columns: 1fr 48px auto;
+  gap: 4px;
+}
+.builder-loot .note {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+}
+.builder-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.builder-items li {
+  min-width: 0;
+}
+.builder-items button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  background: var(--leather);
+  border: 1px solid var(--line-soft);
+  color: var(--ink);
+}
+.builder-items button.active {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+}
 @media (max-width: 700px) {
   .builder-body {
     flex-direction: column;

@@ -74,9 +74,13 @@ export const rightsMessages = [
 /**
  * Welches Recht braucht diese Aktion eines Spielers? Von der SL oder den Regeln verlangte Würfe
  * (Proben, Rettungen, Initiative, Todesrettung) bleiben ohne „Würfeln“ möglich, ebenso das
- * Löschen eigener Zeichnungen und das Beenden eines geteilten Lineals.
+ * Löschen eigener Zeichnungen und das Beenden von Lineal und Zeigestock.
  */
-export function requiredRight(msg: { type: string; line?: unknown }): PlayerRight | null {
+export function requiredRight(msg: {
+  type: string;
+  line?: unknown;
+  at?: unknown;
+}): PlayerRight | null {
   switch (msg.type) {
     case 'drawing.create':
     case 'darkzone.add':
@@ -87,6 +91,8 @@ export function requiredRight(msg: { type: string; line?: unknown }): PlayerRigh
       return msg.line ? 'ruler' : null;
     case 'map.ping':
       return 'ping';
+    case 'map.pointer':
+      return msg.at ? 'ping' : null;
     case 'journal.create':
     case 'journal.update':
     case 'journal.delete':

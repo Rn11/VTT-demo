@@ -2,15 +2,24 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { t, type TextKey } from '../../i18n';
 import { useMapMenu, type MapMenu as Menu, type MapMenuAction } from '../../lib/mapMenu';
 import { conditionKey } from '../../lib/rules';
+import { send } from '../../lib/socket';
 import { useGame } from '../../lib/store';
 import { copyTokens } from '../../lib/tokenClipboard';
 import { Icon, type IconName } from '../Icon';
+import { confirmDelete } from '../ui';
 
 /** Abstand zum Rand des Kartenfelds und (Touch) zum Finger. */
 const EDGE_PX = 6;
 const FINGER_PX = 14;
 
+/** Wirken auf die ganze Auswahl: Anzahl steht am Eintrag. */
+const GROUP_ACTIONS: ReadonlySet<MapMenuAction> = new Set(['copy', 'hide', 'show', 'delete']);
+
 const ENTRIES: Record<MapMenuAction, { label: TextKey; icon: IconName }> = {
+  edit: { label: 'editToken', icon: 'pencil' },
+  hide: { label: 'mapMenuHide', icon: 'eyeOff' },
+  show: { label: 'mapMenuShow', icon: 'eye' },
+  delete: { label: 'delete', icon: 'trash' },
   copy: { label: 'copy', icon: 'copy' },
   paste: { label: 'mapMenuPaste', icon: 'pin' },
   add: { label: 'mapMenuAdd', icon: 'select' },
@@ -25,12 +34,29 @@ export interface MapMenuHandlers {
   ping(menu: Menu): void;
 }
 
+/** Alle ausgewählten Figuren für Spieler verstecken oder zeigen. */
+function setHidden(hidden: boolean): void {
+  const { selectedTokenIds, tokens } = useGame.getState();
+  for (const id of selectedTokenIds)
+    if (tokens[id] && tokens[id].hidden !== hidden) send({ type: 'token.update', id, hidden });
+}
+
+function deleteSelected(): void {
+  const { selectedTokenIds, tokens } = useGame.getState();
+  const doomed = selectedTokenIds.flatMap((id) => tokens[id] ?? []);
+  if (!doomed.length || !confirmDelete(doomed.map((tok) => tok.name || '?').join(', '))) return;
+  for (const { id } of doomed) send({ type: 'token.delete', id });
+}
+
 function run(action: MapMenuAction, menu: Menu, map: MapMenuHandlers): void {
-  const { selectTokens, tokens, openRules } = useGame.getState();
+  const { selectTokens, setSidebarTab, tokens, openRules } = useGame.getState();
   // Inzwischen gelöschte Figuren nicht wieder auswählen.
   const select = (ids: readonly (string | null)[]) =>
     selectTokens(ids.filter((id): id is string => id !== null && !!tokens[id]));
   if (action === 'copy') copyTokens();
+  else if (action === 'edit') setSidebarTab('scene');
+  else if (action === 'hide' || action === 'show') setHidden(action === 'hide');
+  else if (action === 'delete') deleteSelected();
   else if (action === 'paste') map.paste(menu);
   else if (action === 'add') select([...menu.before, menu.tokenId]);
   else if (action === 'remove') select(menu.before.filter((id) => id !== menu.tokenId));
@@ -128,7 +154,7 @@ function OpenMenu({ menu, handlers }: { menu: Menu; handlers: MapMenuHandlers })
           }}
         >
           <Icon name={ENTRIES[action].icon} /> {t(ENTRIES[action].label)}
-          {action === 'copy' && count > 1 && ` (${count})`}
+          {GROUP_ACTIONS.has(action) && count > 1 && ` (${count})`}
         </button>
       ))}
     </div>

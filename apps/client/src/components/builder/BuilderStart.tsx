@@ -10,12 +10,16 @@ import {
   type TileKind,
 } from '@vtt/shared/mapgen';
 import { lang, t } from '../../i18n';
+import type { DungeonForm } from '../../lib/dungeon';
+import { DungeonOptions } from './DungeonOptions';
+import { newSeed } from './seed';
 import { TILE_COLOR, TILE_LABEL } from './palette';
 
 type Props = {
   /** Bauplan der gerade angezeigten Szene, falls sie im Baukasten entstanden ist. */
   current: { name: string; layout: MapLayout } | null;
   onPick: (layout: MapLayout, name: string, editCurrent: boolean) => void;
+  onDungeon: (layout: MapLayout, form: DungeonForm) => void;
 };
 
 /** Kleines Vorschaubild: ein Pixel-Block je Feld in der Grundfarbe. */
@@ -32,8 +36,6 @@ function Thumb({ layout }: { layout: MapLayout }) {
   }, [layout]);
   return <canvas ref={ref} width={layout.w} height={layout.h} className="builder-thumb" />;
 }
-
-const newSeed = () => Math.floor(Math.random() * 2 ** 30);
 
 function SampleCard({ sample, onPick }: { sample: SampleMap; onPick: Props['onPick'] }) {
   const [seed, setSeed] = useState(1);
@@ -65,7 +67,7 @@ function SampleCard({ sample, onPick }: { sample: SampleMap; onPick: Props['onPi
 }
 
 /** Startseite des Baukastens: leere Karte, Vorlage oder die aktuelle Szene. */
-export function BuilderStart({ current, onPick }: Props) {
+export function BuilderStart({ current, onPick, onDungeon }: Props) {
   const [w, setW] = useState(24);
   const [h, setH] = useState(18);
   const [fill, setFill] = useState<TileKind>('rock');
@@ -125,6 +127,7 @@ export function BuilderStart({ current, onPick }: Props) {
           </button>
         </div>
       </section>
+      <DungeonOptions onBuild={onDungeon} />
       <section>
         <h3>{t('builderTemplates')}</h3>
         <ul className="builder-cards">

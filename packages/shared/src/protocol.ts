@@ -268,6 +268,12 @@ export const clientMessage = z.discriminatedUnion('type', [
     sceneId: id,
     line: z.object({ ax: coord, ay: coord, bx: coord, by: coord }).nullable(),
   }),
+  /** Zeigestock: eigener Zeiger live auf der Karte (null = weggenommen). */
+  z.object({
+    type: z.literal('map.pointer'),
+    sceneId: id,
+    at: z.object({ x: coord, y: coord }).nullable(),
+  }),
 
   // Zeichnen (Spieler dürfen eigene Zeichnungen anlegen und löschen)
   z.object({
@@ -714,6 +720,7 @@ export const PLAYER_ACTIONS: ReadonlySet<ClientMessageType> = new Set<ClientMess
   'token.elevate',
   'map.ping',
   'map.ruler',
+  'map.pointer',
   'drawing.create',
   'drawing.delete',
   'character.create',

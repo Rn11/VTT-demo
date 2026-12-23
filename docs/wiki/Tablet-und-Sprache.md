@@ -5,7 +5,7 @@
 <img src="bilder/handy.webp" width="300" alt="Spieltisch am Handy (Spielersicht)">
 
 - Ein Finger: Karte verschieben. Zwei Finger: zoomen (Hinweis „Ein Finger: Karte verschieben · Zwei Finger: zoomen“).
-- **Lange drücken** (halbe Sekunde, Finger still) öffnet auf Karte oder Figur das Menü: **Kopieren** und **Hier einfügen** (nur Spielleitung), **Zur Auswahl hinzufügen** bzw. **Aus der Auswahl nehmen**, **Signal setzen**. Mehrere Figuren wählen: erste antippen, jede weitere lange drücken und hinzufügen. Mit der Maus öffnet ein Rechtsklick dasselbe Menü.
+- **Lange drücken** (halbe Sekunde, Finger still) öffnet auf Karte oder Figur das Menü: **Bearbeiten**, **Vor Spielern verstecken**, **Löschen**, **Kopieren** und **Hier einfügen** (nur Spielleitung), **Zur Auswahl hinzufügen** bzw. **Aus der Auswahl nehmen**, **Signal setzen**. Finger liegen lassen und weiterziehen: Das Menü schließt, der Finger wird zum **Zeigestock**. Mehrere Figuren wählen: erste antippen, jede weitere lange drücken und hinzufügen. Mit der Maus öffnet ein Rechtsklick dasselbe Menü.
 - Zoom (`apps/client/src/lib/pinch.ts`): Der Punkt unter der Fingermitte bleibt stehen. Maßstab zwischen 0,05 und 5.
 - Ton: Knopf **Ton an** per Tipp.
 - Würfel-Anzeige **3D** gilt nur auf diesem Gerät.
@@ -19,6 +19,10 @@ Unter **Mehr** (drei Punkte in der Kopfzeile), gilt nur für dieses Gerät:
 - **Schriftgröße**: Normal, Groß (115 %), Sehr groß (130 %). Wirkt auf die ganze Oberfläche und die Namensschilder auf der Karte.
 - **Hoher Kontrast**: schwarzer Grund, hellere Schrift, deutlicher Rahmen um das gewählte Feld. Ohne eigene Wahl folgt der Schalter dem Betriebssystem.
 - **Muster statt nur Farben**: Der Ring zeigt die Haltung als Form (Freund Punkte, neutral Striche, Feind Zacken). LP-Balken werden blau, gelb, orangerot und sind ab der Hälfte gestreift, ab einem Viertel dicht gestreift; temporäre LP sind weiß.
+
+## Figur antippen am Handy
+
+Die gewählte Figur steht in einer schmalen Zeile über der Karte. **▴** klappt LP, Höhe, Licht, Stockwerk und „Bewegung zurück“ auf, **▾** wieder zu. Das Feld bleibt beim Wechsel der Figur offen, nimmt höchstens die halbe Karte ein und lässt sich rollen.
 
 ## Als App auf dem Handy
 

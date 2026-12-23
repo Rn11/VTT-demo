@@ -95,6 +95,31 @@ describe('Gruppe aufteilen', () => {
     expect((await b.settle(sinceB2)).some((m) => m.type === 'ping')).toBe(false);
   });
 
+  it('Zeigestock: nur wer auf derselben Szene ist, sieht ihn; fremde Szene still verworfen', async () => {
+    const { g, a, b, pid, tavern, crypt } = await setup();
+    const moved = a.next((m) => !!snap(m));
+    g.send({ type: 'player.scene', id: pid('Alex'), sceneId: crypt });
+    await moved;
+    const isPointer = (m: { type: string }) => m.type === 'pointer';
+    const [sinceA, sinceB] = [a.messages.length, b.messages.length];
+    a.send({ type: 'map.pointer', sceneId: tavern, at: { x: 9, y: 9 } });
+    const seen = g.next(isPointer);
+    a.send({ type: 'map.pointer', sceneId: crypt, at: { x: 1, y: 2 } });
+    expect(await seen).toEqual({
+      type: 'pointer',
+      from: pid('Alex'),
+      sceneId: crypt,
+      at: { x: 1, y: 2 },
+    });
+    // Wegnehmen kommt trotz Drosselung sofort durch.
+    const gone = g.next((m) => m.type === 'pointer' && m.at === null);
+    a.send({ type: 'map.pointer', sceneId: crypt, at: null });
+    await gone;
+    expect((await b.settle(sinceB)).some(isPointer)).toBe(false);
+    // Kein Echo und keine Fehlermeldung an den Absender.
+    expect((await a.settle(sinceA)).some((m) => isPointer(m) || m.type === 'error')).toBe(false);
+  });
+
   it('Spieler dürfen nur auf ihrer eigenen Szene handeln', async () => {
     const { g, a, b, pid, tavern, crypt } = await setup();
     const moved = a.next((m) => !!snap(m));

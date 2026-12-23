@@ -35,15 +35,16 @@ Die Reiter Szene, Notizen, Tabellen und Spieler gibt es nur für die SL.
 
 ## Die Karte bedienen
 
-| Aktion               | Maus                       | Touch             |
-| -------------------- | -------------------------- | ----------------- |
-| Karte verschieben    | Ziehen                     | ein Finger ziehen |
-| Zoomen               | Mausrad                    | zwei Finger       |
-| Eigene Figur bewegen | Figur ziehen               | Figur ziehen      |
-| Signal setzen        | Doppelklick oder Alt+Klick | lange drücken     |
-| Menü der Karte       | Rechtsklick                | lange drücken     |
-| Kartennotiz lesen    | Stecknadel anklicken       | antippen          |
-| Beute öffnen         | Truhe anklicken            | antippen          |
+| Aktion               | Maus                       | Touch                      |
+| -------------------- | -------------------------- | -------------------------- |
+| Karte verschieben    | Ziehen                     | ein Finger ziehen          |
+| Zoomen               | Mausrad                    | zwei Finger                |
+| Eigene Figur bewegen | Figur ziehen               | Figur ziehen               |
+| Signal setzen        | Doppelklick oder Alt+Klick | lange drücken              |
+| Zeigen (Zeigestock)  | Z halten                   | lange drücken, dann ziehen |
+| Menü der Karte       | Rechtsklick                | lange drücken              |
+| Kartennotiz lesen    | Stecknadel anklicken       | antippen                   |
+| Beute öffnen         | Truhe anklicken            | antippen                   |
 
 Unter der Karte steht jeweils ein Hinweis, z. B. „Ziehen: Karte verschieben · Mausrad: zoomen“.
 
@@ -53,7 +54,7 @@ Du kannst nur Figuren ziehen, die dir die SL zugewiesen hat. Hat das Raster an, 
 
 Siehst du keine eigene Figur, bitte die SL, dir eine zuzuweisen.
 
-Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **Höhe** ein. Im Kampf kostet das Bewegung. Läufst du auf eine Treppe, wechselt deine Ansicht mit auf das andere Stockwerk. Über niedrige Mauern kommst und siehst du nur, wenn du hoch genug bist. Durch Öffnungen im Boden siehst du, was darunter beleuchtet ist.
+Fliegt oder klettert deine Figur, klicke sie an und stelle unten rechts die **Höhe** ein. Im Kampf kostet das Bewegung. Läufst du auf eine Treppe, wechselt deine Ansicht mit auf das andere Stockwerk; manche Treppen nehmen die ganze Gruppe mit. Bleibst du über einem offenen Loch stehen, ohne zu fliegen, stürzt deine Figur hinab. Über niedrige Mauern kommst und siehst du nur, wenn du hoch genug bist. Durch Öffnungen im Boden siehst du, was darunter beleuchtet ist.
 
 Mehrere eigene Figuren (z. B. mit Begleiter): **Umschalt+Ziehen** auf freier Fläche zieht einen Rahmen, dann eine davon ziehen; alle bewegen sich gemeinsam.
 

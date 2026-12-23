@@ -323,10 +323,12 @@ export class Rooms {
     for (const c of this.connections(adventureId))
       if (c.viewer.role === 'player' && c.viewer.playerId === playerId)
         c.viewer = { ...c.viewer, spectator };
-    // Ein geteiltes Lineal könnte er als Zuschauer nicht mehr beenden.
+    // Lineal und Zeigestock könnte er als Zuschauer nicht mehr beenden.
     if (spectator)
-      for (const c of this.connections(adventureId))
+      for (const c of this.connections(adventureId)) {
         this.send(c, { type: 'ruler', from: playerId, sceneId: '', line: null });
+        this.send(c, { type: 'pointer', from: playerId, sceneId: '', at: null });
+      }
     this.exploreActive(adventureId);
     this.resyncPlayer(adventureId, playerId);
   }

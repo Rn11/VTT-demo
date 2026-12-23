@@ -9,7 +9,7 @@ Ein schlanker Online-Spieltisch für Rollenspielrunden (D&D 5e, Call of Cthulhu,
 - **Licht, Wände und Sicht:** Dunkelheit pro Szene, Figuren mit Fackel oder Laterne, Dunkelsicht für Spielerfiguren, Wände und Türen halten Licht auf; Spieler sehen im Dunkeln nur, was ihre Figuren sehen. Dazu Wetter (Regen, Schnee, Nebelschwaden).
 - **Lineal:** alle messen in Feldern und Metern/Fuß (Maßstab pro Szene); beim Ziehen einer Figur erscheint die Strecke.
 - **Zeichnen:** Freihand, Linie, Rechteck, Kreis, Text mit Farbe und Stärke; Spieler radieren eigene Zeichnungen, die Spielleitung alle. Zeichnungen „nur für mich“ sieht nur die Spielleitung.
-- **Signal und geteiltes Lineal:** Doppelklick oder Alt+Klick setzt ein kurzes Signal für alle; die Spielleitung kann mit Umschalt alle Ansichten dorthin ziehen. Das Lineal lässt sich für alle sichtbar machen.
+- **Signal und geteiltes Lineal:** Doppelklick oder Alt+Klick setzt ein kurzes Signal für alle; die Spielleitung kann mit Umschalt alle Ansichten dorthin ziehen. Das Lineal lässt sich für alle sichtbar machen. Zeigestock: Z halten zeigt den eigenen Zeiger live.
 - **Figuren-Extras:** Lebenspunkte-Balken (für Spieler optional), Zustandssymbole, Figuren sperren, Hex-Raster.
 - **Geheimnisse der Spielleitung:** versteckte Figuren, private Notizen und noch nicht aufgedeckte Handouts verlassen den Server nie in Richtung der Spieler.
 - **Würfeln:** `2W6+3`, `W20`, `W100`/`d%`, `4W6kh3`, `2W20kl1`, `3W6!`, `2W6r1`, `6W10>=8`, `(W8+3)*2`, mehrere Terme; offen oder verdeckt. Gewürfelt wird auf dem Server.

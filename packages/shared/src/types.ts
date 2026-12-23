@@ -652,6 +652,7 @@ export type ServerMessage =
       zoom: number | null;
     }
   | { type: 'ruler'; from: string; sceneId: string; line: RulerLine | null }
+  | { type: 'pointer'; from: string; sceneId: string; at: { x: number; y: number } | null }
   | { type: 'combat'; state: Combat }
   /** Abgeschlossene Bewegung: Figur gleitet die Punkte ab (Start bis Ziel; undo = Rücknahme). */
   | { type: 'tokenPath'; id: string; points: { x: number; y: number }[]; undo: boolean }

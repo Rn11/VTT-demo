@@ -569,8 +569,11 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Geheimtür per Suchen-Probe finden; Fenster öffnen oder einschlagen. (offen aus #108) `KA`
      Umgesetzt: SG je Tür im Tür-Werkzeug (leer = nur die SL), Knöpfe an der Tür und „Suchen“ an der eigenen Figur; Aufgebrochenes
      bleibt offen, im Kampf kostet der Versuch die Aktion. Offen: Truhen knacken, Fallen entschärfen, Diebeswerkzeug wird nicht verlangt.
-151. **[+] Gemeinsam über die Treppe:** Übergang nimmt auf Wunsch die ganze Gruppe mit; Sturz durch eine Öffnung im Boden landet im
+151. ✓ **[+] Gemeinsam über die Treppe:** Übergang nimmt auf Wunsch die ganze Gruppe mit; Sturz durch eine Öffnung im Boden landet im
      Stockwerk darunter samt Sturzschaden. Nach #127. (offen aus #120, #127) `RE` `FI`
+     Umgesetzt: Schalter „Nimmt die ganze Gruppe mit“ am Übergang (nur außerhalb des Kampfes), „Figuren stürzen hinein“ mit
+     Fallhöhe an der Öffnung, 1W6 je 3 m und liegend, auch durch mehrere Stockwerke. Offen: verborgene Fallgrube, Rettungswurf am
+     Rand, Sturz beim Öffnen der Falltür unter der Figur, Federfall.
 152. ✓ **[+] Fertige Tabellen:** mitgelieferte, selbst geschriebene Tabellen (Namen, Tavernen, Gerüchte, Wetter, Fundstücke, NSC auf
      einen Klick) und Beutetabellen; Einträge abhaken = Ziehen ohne Zurücklegen. (offen aus #115, #121, Owlbear Tables+) `TA`
      Umgesetzt: „Fertige Tabellen“ und Knopf „NSC“ im Reiter Tabellen, Schalter „ohne Zurücklegen“, „Aus Tabelle würfeln“ im
@@ -583,8 +586,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      Bibliothek. (Owlbear Storage Saver) `BI`
      Umgesetzt: „Dateien und Speicher“ in den Reitern Szene und Musik, Größe je Abenteuer auf der Startseite, Suche nach Name und
      Schlagwort auch in „Aus anderen Abenteuern“. Offen: Schlagworte für mehrere Dateien auf einmal, Suche in der Bildauswahl.
-155. **[+] Zufallsverlies mit Inhalt:** Größe, Raumzahl und Stufe wählen; Baukasten legt Räume, Türen, Geheimtüren, Fallen, Beute und
+155. ✓ **[+] Zufallsverlies mit Inhalt:** Größe, Raumzahl und Stufe wählen; Baukasten legt Räume, Türen, Geheimtüren, Fallen, Beute und
      Begegnungen an, SL überarbeitet vor dem Speichern. (Roll20 Generate Random, Owlbear Crawl!) `KB` `KF`
+     Umgesetzt: „Zufallsverlies mit Inhalt“ im Karten-Baukasten, neues Werkzeug „Inhalt“, Türarten (verschlossen, geheim) beim
+     Malen, Endgegner im entferntesten Raum. Offen: Inhalt von Hand im Baukasten ergänzen, Höhlen statt Räume.
 156. **[+] Reiten, Tragen, Fahrzeuge:** Figur an eine andere hängen, sie bewegt sich mit (Reittier, Boot, getragener Verletzter);
      Absteigen setzt sie daneben, im Kampf zählt die Bewegung des Trägers. (Owlbear Flip!, Foundry Rideable) `FI` `KA`
 157. ✓ **[+] Lesbarkeit:** Schriftgröße, hoher Kontrast, farbenblind-taugliche Ringe und Balken (zusätzlich Muster oder Zeichen), je
@@ -597,8 +602,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      kopieren. (offen aus #107, #110) `SZ` `BO`
      Umgesetzt: Feld „Ordner“ an Szene und Bogen, Griff ⠿ zum Ziehen (auch am Handy) oder Pfeiltasten; „Ganzes Gebäude kopieren“
      mit Treppen zwischen den Kopien. Offen: Handouts und Notizen von Hand sortieren, Unterordner, mehrere Einträge auf einmal.
-160. **[+] Zeigestock und volles Kartenmenü:** Taste oder Finger halten zeigt den eigenen Zeiger live in Spielerfarbe; Kontextmenü
+160. ✓ **[+] Zeigestock und volles Kartenmenü:** Taste oder Finger halten zeigt den eigenen Zeiger live in Spielerfarbe; Kontextmenü
      bekommt Bearbeiten, Verstecken, Löschen. (Roll20 Pointer Tool, offen aus #113) `KA`
+     Umgesetzt: Z halten, Werkzeug „Zeigestock“ oder am Handy lange drücken und weiterziehen; Recht wie Signal. Menüeinträge
+     gelten für die Auswahl. Offen: Gruppe löschen ist je Figur ein Rückgängig-Schritt, Menü für Objekte, Lichter und Türen.
 161. **[+] Reisen auf der Überlandkarte:** Hexfelder einzeln aufdecken, Reisetempo und Gelände stellen die Spielzeit vor, Tabelle für
      Begegnungen je Gelände. Nach #148. (Foundry-Hexcrawl-Module) `SZ` `ZT`
 162. **[+] Zauberflächen fertigstellen:** Ringwand, gedrehte Würfel, Hitzeseite der Feuerwand, Nebelwolke als Sichtsperre; Wände
