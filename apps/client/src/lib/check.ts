@@ -34,6 +34,7 @@ export interface CheckRequestOptions {
   dcHidden?: boolean;
   blind?: boolean;
   group?: boolean;
+  tens?: number;
   sanity?: SanityLoss;
 }
 
@@ -47,6 +48,7 @@ export function requestCheck(o: CheckRequestOptions): boolean {
     ...(o.dcHidden ? { dcHidden: true } : {}),
     ...(o.blind ? { blind: true } : {}),
     ...(o.group ? { group: true } : {}),
+    ...(o.tens ? { tens: o.tens } : {}),
     ...(o.sanity ? { sanity: o.sanity } : {}),
   });
 }

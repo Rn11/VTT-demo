@@ -116,7 +116,8 @@ const NO_DICE: DieStats = { count: 0, sum: 0, crits: 0, fumbles: 0 };
 function addDice(s: DieStats, roll: RollResult, sides: number, crit: boolean, fumble: boolean) {
   const values = roll.terms
     .filter((x): x is RolledDiceTerm => x.type === 'dice' && x.sides === sides)
-    .flatMap((x) => x.rolls.map((d) => d.value));
+    // Bonus-/Strafwürfel sind nur zusätzliche Zehner, kein weiterer W100.
+    .flatMap((x) => x.rolls.filter((d) => !x.tens || d.kept).map((d) => d.value));
   return {
     count: s.count + values.length,
     sum: s.sum + values.reduce((a, b) => a + b, 0),

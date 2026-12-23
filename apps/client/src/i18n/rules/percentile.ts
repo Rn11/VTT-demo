@@ -34,6 +34,24 @@ export const COC7: RuleBook = {
       ],
     },
     {
+      key: 'luck',
+      group: 'checks',
+      title: ['Glück ausgeben', 'Spending Luck'],
+      text: [
+        'Nach einer Probe 1:1 Glück ausgeben, um das Ergebnis zu senken. Nicht bei Stabilität, Glück, Patzern und forcierten Würfen. Gibt keinen Steigerungshaken.',
+        'After a roll spend Luck 1:1 to lower the result. Not for Sanity, Luck, fumbles and pushed rolls. Earns no improvement tick.',
+      ],
+    },
+    {
+      key: 'improve',
+      group: 'checks',
+      title: ['Steigerungsphase', 'Improvement phase'],
+      text: [
+        '- Haken: Fertigkeit gelungen, ohne Bonuswürfel und ohne Glück.\n- Nach der Sitzung W100 je Haken: über dem Wert oder über 95 gibt es 1W10 dazu.\n- Erreicht eine Fertigkeit 90: 2W6 Stabilität zurück.\n- Glück: W100 über dem Glückswert gibt 1W10.',
+        '- Tick: skill succeeded without a bonus die and without Luck.\n- After the session d100 per tick: above the value or above 95 adds 1d10.\n- A skill reaching 90 restores 2d6 Sanity.\n- Luck: d100 above current Luck adds 1d10.',
+      ],
+    },
+    {
       key: 'opposed',
       group: 'checks',
       title: ['Vergleichende Probe', 'Opposed roll'],
@@ -119,6 +137,15 @@ export const DELTA_GREEN: RuleBook = {
       text: [
         '| Umstände | Wert |\n| --- | --- |\n| Sehr günstig | +40 % |\n| Günstig | +20 % |\n| Ungünstig | −20 % |\n| Sehr ungünstig | −40 % |',
         '| Circumstances | Value |\n| --- | --- |\n| Very favorable | +40% |\n| Favorable | +20% |\n| Unfavorable | −20% |\n| Very unfavorable | −40% |',
+      ],
+    },
+    {
+      key: 'improve',
+      group: 'checks',
+      title: ['Steigerungsphase', 'Improvement phase'],
+      text: [
+        'Misslungene Fertigkeiten bekommen einen Haken. Nach der Sitzung steigt jede davon um 1W4.',
+        'Failed skills get a tick. After the session each of them rises by 1d4.',
       ],
     },
     {

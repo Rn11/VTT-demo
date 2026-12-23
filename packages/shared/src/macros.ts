@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CHECK_MAX_DC, CHECK_MAX_TARGETS } from './check';
+import { tensSchema } from './percent';
 import { SANITY_LOSS_MAX_LENGTH } from './sanity';
 
 /**
@@ -55,6 +56,7 @@ export const macroSchema = z.discriminatedUnion('kind', [
     dcHidden: z.boolean().optional(),
     blind: z.boolean().optional(),
     group: z.boolean().optional(),
+    tens: tensSchema.optional(),
     sanity: z.object({ success: loss, fail: loss }).optional(),
   }),
 ]);
