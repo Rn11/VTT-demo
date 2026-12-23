@@ -1053,16 +1053,6 @@ function runAction(
     db.prepare('DELETE FROM tokens WHERE id = ?').run(doomed.id);
     rooms.broadcastRemove(advId, 'token', doomed.id);
   };
-  const deleteToken = (doomed: Token) => {
-    // Beschworene Figur: erzeugter Bogen und Kampfeintrag gehen mit.
-    if (doomed.summon) {
-      removeSummon(conditionCtxOf(ctx), doomed);
-      return;
-    }
-    keepUnknown(db, advId, [doomed.id]);
-    db.prepare('DELETE FROM tokens WHERE id = ?').run(doomed.id);
-    rooms.broadcastRemove(advId, 'token', doomed.id);
-  };
   const syncTokensFromSheet = (charId: string, touchedId?: string) =>
     syncSheetTokens({ db, rooms, advId }, charId, touchedId);
 
