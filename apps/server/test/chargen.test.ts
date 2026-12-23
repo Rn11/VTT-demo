@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   ABILITY_ROLL_EXPRESSION,
+  COC_STATS,
   SD_ABILITY_ROLL_EXPRESSION,
   sdScoresFromValues,
   scoresFromRoll,
   suggestScores,
   type Character,
   type ChargenChoice,
+  type CocChoice,
+  type CocScores,
+  type DgChoice,
   type SdChoice,
   type ServerMessage,
 } from '@vtt/shared';
@@ -247,5 +251,103 @@ describe('Geführte Erstellung Shadowdark', () => {
     const seen = await a.settle(since);
     expect(seen.some((m) => charOf(m)?.id === c.id)).toBe(false);
     expect(seen.some((m) => m.type === 'message' && m.item.i18n?.key === 'logSdBuilt')).toBe(false);
+  });
+});
+
+describe('Geführte Erstellung Call of Cthulhu und Delta Green', () => {
+  const standard = { str: 50, con: 60, dex: 70, app: 50, pow: 60, siz: 50, int: 80, edu: 40 };
+  const coc = (scores: CocScores, method: CocChoice['method']): CocChoice => ({
+    system: 'coc7',
+    method,
+    scores,
+    age: 30,
+    occupation: 'journalist',
+    work: { credit: 10, library: 20 },
+    hobby: { swim: 10 },
+  });
+  const build = (c: Client, name: string, choice: CocChoice | DgChoice) =>
+    c.act(
+      { type: 'character.buildInvestigator', name, ownerPlayerId: null, choice },
+      (m) => errCode(m) !== null || charOf(m)?.name === name,
+    );
+  const luckLog = (ms: ServerMessage[]) =>
+    ms.filter((m) => m.type === 'message' && m.item.i18n?.key === 'logInvLuck');
+
+  it('Spieler: gewürfelte Werte nur aus eigenem Wurf, einmal, Glück öffentlich', async () => {
+    const { a, alexId } = await setup();
+    expect(errCode(await build(a, 'Ivy', coc(standard, 'roll')))).toBe('chargenScores');
+    const rolled = await a.act(
+      { type: 'dice.roll', expression: COC_STATS.rollExpression },
+      (m) => m.type === 'message' && m.item.roll?.expression === COC_STATS.rollExpression,
+    );
+    const values = COC_STATS.fromRoll(
+      scoresFromRoll((rolled as Extract<ServerMessage, { type: 'message' }>).item.roll!),
+    );
+    const scores = Object.fromEntries(COC_STATS.keys.map((k, i) => [k, values[i]!])) as CocScores;
+    const since = a.messages.length;
+    const c = charOf(await build(a, 'Ivy', coc(scores, 'roll')))!;
+    expect(c).toMatchObject({ ownerPlayerId: alexId, templateId: 'coc7' });
+    expect(c.values).toMatchObject({ ...scores, occupation: 'Journalist', library: 40 });
+    const luck = Number(c.values['luck']);
+    expect(luck % 5).toBe(0);
+    expect(luck).toBeGreaterThanOrEqual(15);
+    expect(luck).toBeLessThanOrEqual(90);
+    expect(luckLog(await a.settle(since))).toHaveLength(1);
+    expect(errCode(await build(a, 'Ivy', coc(scores, 'roll')))).toBe('chargenScores');
+  });
+
+  it('NSC der SL bleibt samt Glückswurf verborgen; zu viele Punkte abgelehnt', async () => {
+    const { g, a } = await setup();
+    const choice = coc(standard, 'standard');
+    expect(errCode(await build(g, 'X', { ...choice, work: { credit: 10, library: 200 } }))).toBe(
+      'chargenPoints',
+    );
+    const since = a.messages.length;
+    const c = charOf(await build(g, 'Kultist', choice))!;
+    expect(c.ownerPlayerId).toBeNull();
+    const seen = await a.settle(since);
+    expect(seen.some((m) => charOf(m)?.id === c.id)).toBe(false);
+    expect(luckLog(seen)).toEqual([]);
+  });
+
+  it('SL darf verdeckt würfeln, Spieler nicht', async () => {
+    const { g, a } = await setup();
+    for (const c of [g, a]) {
+      const since = a.messages.length;
+      const rolled = await c.act(
+        { type: 'dice.roll', expression: COC_STATS.rollExpression, hidden: true },
+        (m) => m.type === 'message' && m.item.roll?.expression === COC_STATS.rollExpression,
+      );
+      const values = COC_STATS.fromRoll(
+        scoresFromRoll((rolled as Extract<ServerMessage, { type: 'message' }>).item.roll!),
+      );
+      const scores = Object.fromEntries(COC_STATS.keys.map((k, i) => [k, values[i]!])) as CocScores;
+      const got = await build(c, 'Schatten', coc(scores, 'roll'));
+      if (c === a) expect(errCode(got)).toBe('chargenScores');
+      else {
+        expect(charOf(got)?.name).toBe('Schatten');
+        expect((await a.settle(since)).some((m) => m.type === 'message')).toBe(false);
+      }
+    }
+  });
+
+  it('Delta Green: Bogen ohne Glückswurf', async () => {
+    const { a } = await setup();
+    const since = a.messages.length;
+    const c = charOf(
+      await build(a, 'Cole', {
+        system: 'deltagreen',
+        method: 'points',
+        scores: { str: 12, con: 12, dex: 12, int: 12, pow: 12, cha: 12 },
+        age: 35,
+        profession: 'soldier',
+        picks: [],
+        bonus: Array.from({ length: 8 }, (_, i) => (i % 2 ? 'search' : 'swim')),
+        bonds: ['Tochter'],
+      }),
+    )!;
+    expect(c.templateId).toBe('deltagreen');
+    expect(c.values).toMatchObject({ san: 60, bp: 48, search: 80, bonds: 'Tochter: 12' });
+    expect(luckLog(await a.settle(since))).toEqual([]);
   });
 });

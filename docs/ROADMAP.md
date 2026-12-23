@@ -618,8 +618,10 @@ dezent. Je Punkt ein kurzer Thread und eine PR. In Klammern: Vorbild bzw. Herkun
      halten Wolken auf. Nach #127. (offen aus #106, #111) `RE` `SI`
      Umgesetzt: dazu Sichtsperre für jede Fläche per Haken, neu voreingestellt Nebelwolke, Stinkende Wolke, Schneesturm. Offen:
      Wolken ziehen nicht um Ecken, Wind löst Nebel nicht auf.
-163. **[+] Geführte Erstellung für Call of Cthulhu und Delta Green:** Attribute würfeln oder verteilen, Beruf, Fertigkeitspunkte,
+163. ✓ **[+] Geführte Erstellung für Call of Cthulhu und Delta Green:** Attribute würfeln oder verteilen, Beruf, Fertigkeitspunkte,
      Ausrüstung; nur selbst geschriebene Texte und Berufe. Nach #146. (Foundry CoC7) `CH`
+     Umgesetzt: zwei Assistenten (würfeln, feste Werte, Punkte), elf bzw. acht Berufe und ein eigener, Glück würfelt der Server;
+     Zeilen „Name 40 %“ in „Weitere Fertigkeiten“ sind würfelbar. Offen: Altersfolgen außer Bewegung, Haken für weitere Fertigkeiten.
 164. ✓ **[+] Sicherheitswerkzeuge:** X-Karte für alle Spieler (anonym an die SL, hält auf Wunsch das Spiel an), Liste „Linien und
      Schleier“ je Abenteuer. (Owlbear Rumble!) `SP`
      Umgesetzt: X-Knopf in der Kopfzeile der Spieler, Leiste bei der SL; Absender steht nirgends, auch nicht im Serverprotokoll.

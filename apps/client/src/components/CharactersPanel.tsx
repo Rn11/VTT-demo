@@ -48,6 +48,9 @@ import { SheetResources } from './SheetResources';
 import { LevelUpPanel } from './LevelUpPanel';
 import { CharacterWizard } from './chargen/CharacterWizard';
 import { SdWizard } from './chargen/SdWizard';
+import { CocWizard } from './chargen/CocWizard';
+import { DgWizard } from './chargen/DgWizard';
+import { OTHER_SKILLS, SkillLines } from './SkillLines';
 import { QuickRange } from './QuickRange';
 import { SheetRider } from './SheetRider';
 import { DamageTypeSelect } from './DamageType';
@@ -347,6 +350,9 @@ export function Sheet({ c }: { c: Character }) {
               />
             ))}
           </div>
+          {editable && mayRoll && sec.fields.some((f) => f.key === OTHER_SKILLS) && (
+            <SkillLines c={c} tens={tens} onRolled={() => setTens(0)} />
+          )}
         </fieldset>
       ))}
       <SheetConditions c={c} editable={editable} />
@@ -493,7 +499,7 @@ export function Sheet({ c }: { c: Character }) {
   );
 }
 
-type Guided = 'guided' | 'guidedSd';
+type Guided = 'guided' | 'guidedSd' | 'guidedCoc' | 'guidedDg';
 
 function NewCharacter({
   onDone,
@@ -568,6 +574,24 @@ function NewCharacter({
         >
           {t('chargenSdOpen')}
         </button>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => onGuided('guidedCoc')}
+          data-testid="chargen-open-coc"
+        >
+          {t('chargenCocOpen')}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => onGuided('guidedDg')}
+          data-testid="chargen-open-dg"
+        >
+          {t('chargenDgOpen')}
+        </button>
+      </div>
+      <div className="row end">
         <button type="button" className="secondary" onClick={onDone}>
           {t('cancel')}
         </button>
@@ -692,6 +716,16 @@ export function CharactersPanel() {
       {creating === 'guidedSd' && (
         <Modal title={t('chargenSdTitle')} onClose={() => setCreating(false)}>
           <SdWizard onDone={() => setCreating(false)} />
+        </Modal>
+      )}
+      {creating === 'guidedCoc' && (
+        <Modal title={t('chargenCocTitle')} onClose={() => setCreating(false)}>
+          <CocWizard onDone={() => setCreating(false)} />
+        </Modal>
+      )}
+      {creating === 'guidedDg' && (
+        <Modal title={t('chargenDgTitle')} onClose={() => setCreating(false)}>
+          <DgWizard onDone={() => setCreating(false)} />
         </Modal>
       )}
       {open && (

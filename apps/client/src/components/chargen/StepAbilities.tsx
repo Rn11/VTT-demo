@@ -26,7 +26,6 @@ const METHODS: readonly [AbilityMethod, Parameters<typeof t>[0]][] = [
   ['pointBuy', 'chargenMethodPointBuy'],
   ['roll', 'chargenMethodRoll'],
 ];
-const ROLL_GROUPS = 6;
 const ROLL_TIMEOUT_MS = 8000;
 
 /**
@@ -54,7 +53,7 @@ export function useAbilityRoll(
     );
     if (!hit?.roll) return;
     const values = scoresFromRoll(hit.roll);
-    if (values.length !== ROLL_GROUPS) return;
+    if (values.length !== expression.split('+').length) return;
     before.current = null;
     setWaiting(false);
     handler.current(values);
@@ -73,7 +72,8 @@ export function useAbilityRoll(
   const roll = () => {
     before.current = new Set(messages.map((m) => m.id));
     setWaiting(true);
-    send({ type: 'dice.roll', expression, label });
+    // Die SL würfelt verdeckt, sonst sähen Spieler die Werte ihrer NSC.
+    send({ type: 'dice.roll', expression, label, ...(me?.role === 'gm' ? { hidden: true } : {}) });
   };
   return { roll, waiting };
 }
