@@ -4961,6 +4961,42 @@ button {
   flex: 1 1 10rem;
   min-width: 0;
 }
+/* Unerkannte Gegenstände (#190) */
+.unidentified {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.cover-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cover-form input {
+  width: 100%;
+  min-width: 0;
+}
+.cover-form p {
+  margin: 0;
+}
+.mask-item {
+  justify-self: start;
+  align-self: flex-start;
+}
+.loot-row > .unidentified,
+.loot-row > .cover-form,
+.loot-row > .mask-item,
+.reward-loot > .unidentified,
+.reward-loot > .cover-form,
+.reward-loot > .mask-item,
+.shop-list > li > .unidentified,
+.shop-list > li > .cover-form,
+.shop-list > li > .mask-item {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+}
 .party-head {
   display: flex;
   justify-content: space-between;

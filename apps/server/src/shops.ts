@@ -90,6 +90,21 @@ function setShop(ctx: PartyCtx, shops: readonly Shop[], shop: Shop, msg: SetMess
     ctx.post(partyLog(`Laden geöffnet: ${next.name}.`, 'logShopOpen', { shop: next.name }));
 }
 
+/** Eine Ware ersetzen (Unerkanntes verdecken bzw. erkennen); nur für die SL aufrufen. */
+export function changeWare(
+  ctx: PartyCtx,
+  shopId: string,
+  wareId: string,
+  change: (w: ShopWare) => ShopWare,
+): void {
+  const shops = loadShops(ctx);
+  const shop = shops.find((s) => s.id === shopId);
+  if (!shop) throw new ActionError('notFound', { what: 'shop' });
+  if (!shop.wares.some((w) => w.id === wareId)) throw new ActionError('notFound', { what: 'ware' });
+  const wares = shop.wares.map((w) => (w.id === wareId ? change(w) : w));
+  saveShops(ctx, swap(shops, { ...shop, wares }));
+}
+
 function edit(ctx: PartyCtx, msg: EditMessage): void {
   if (ctx.viewer.role !== 'gm') throw new ActionError('forbidden');
   const shops = loadShops(ctx);

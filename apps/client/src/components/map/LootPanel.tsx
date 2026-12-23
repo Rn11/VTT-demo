@@ -11,6 +11,7 @@ import {
   PARTY_TARGET,
   lootIsEmpty,
   partyMembers,
+  revealGoods,
   type LootIcon,
   type LootInput,
   type LootPile,
@@ -28,6 +29,9 @@ import { Icon } from '../Icon';
 import { RollButtons } from '../RollButtons';
 import { DcField } from './DcField';
 import { useOwnToken, usePercent, wayLabel } from './DoorPanel';
+import { GmUnidentified } from '../Unidentified';
+import { maskDraft } from '../../lib/unidentified';
+import { statsText } from '../../lib/itemText';
 import { LootFromTable } from './LootFromTable';
 
 const ICON_KEY: Record<LootIcon, TextKey> = {
@@ -192,6 +196,7 @@ function LootTaker({ sceneId, pile, isGm }: { sceneId: string; pile: LootPile; i
             <span className="grow">
               {it.qty > 1 && `${it.qty}× `}
               <strong>{it.name}</strong>
+              {it.stats?.secret && <span className="muted small"> {statsText(it)}</span>}
               {it.note && <span className="muted small"> – {it.note}</span>}
             </span>
             {!spectator && it.qty > 1 && (
@@ -380,6 +385,11 @@ function LootEditor({ sceneId, pile, stale = false, onEdit }: EditorProps) {
             maxLength={LOOT_NOTE_MAX}
             value={r.note}
             onChange={(e) => patchRow(r.key, { note: e.target.value })}
+          />
+          <GmUnidentified
+            goods={r}
+            onMask={(cover) => patchRow(r.key, maskDraft(r, cover))}
+            onReveal={() => patchRow(r.key, { stats: undefined, ...revealGoods(r) })}
           />
         </div>
       ))}

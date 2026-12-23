@@ -534,6 +534,7 @@ Truhen, Säcke und Besiegte mit Münzen und Gegenständen, aus denen die Spieler
    Figur daneben. Den SG sehen sie nicht. Im Kampf kostet jeder Versuch die Aktion.
 
 Werte aus dem Bogen (Waffe, Rüstung, Magie, Zauber) bleiben an der Beute und landen beim Finder.
+Mit **❔ Verdecken** bekommt ein Fund einen Decknamen, siehe [Unerkannte Gegenstände](Charakterboegen.md#unerkannte-gegenstände).
 
 Mit 🎁 im Bogen gibst du Gegenstände direkt an Charaktere oder die Gruppe, auch von einem NSC (sein Name bleibt geheim).
 

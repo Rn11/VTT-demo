@@ -273,10 +273,12 @@ function saveItem(
   const known = input.id ? party.items.find((it) => it.id === input.id) : undefined;
   if (input.id && !known) throw new ActionError('notFound', { what: 'partyItem' });
   if (!known && party.items.length >= PARTY_ITEMS_MAX) throw new ActionError('partyFull');
+  const secret = known?.stats?.secret;
   const item: PartyItem = {
-    name: input.name,
-    // Ladungen gehören zum Stück: Stückzahl erhöhen würde sie vermehren.
-    qty: known && hasCharges(known.stats) ? Math.min(input.qty, known.qty) : input.qty,
+    // Den Decknamen vergibt die SL.
+    name: secret ? known.name : input.name,
+    // Ladungen gehören zum Stück: Stückzahl erhöhen würde sie vermehren. Unerkanntes ebenso.
+    qty: known && (secret || hasCharges(known.stats)) ? Math.min(input.qty, known.qty) : input.qty,
     note: input.note,
     id: known?.id ?? newId(),
     // Werte kommen nur aus Bögen und Beute, nicht aus dem Formular.

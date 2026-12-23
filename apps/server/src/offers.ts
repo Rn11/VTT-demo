@@ -22,7 +22,10 @@ import { commitParty, loadParty, partyLog, stackItem, stashInParty, type PartyCt
  * So geht nichts verloren, wenn ein Angebot liegen bleibt oder ein Bogen gelöscht wird.
  */
 
-export type OfferMessage = Extract<ClientMessage, { type: `item.${string}` }>;
+export type OfferMessage = Extract<
+  ClientMessage,
+  { type: 'item.give' | 'item.accept' | 'item.decline' }
+>;
 type GiveMessage = Extract<OfferMessage, { type: 'item.give' }>;
 
 const sheet = (ctx: PartyCtx, id: string): Character | null =>

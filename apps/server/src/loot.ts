@@ -49,7 +49,8 @@ export const swapPile = (loot: readonly LootPile[], pile: LootPile): LootPile[] 
 
 /** Würfe an Gegenständen müssen gültig sein, sonst nimmt der Bogen sie später nicht. */
 export function checkStats(label: string, stats: PartyItem['stats']): void {
-  if (stats?.roll) checkQuickRolls([{ label, expression: stats.roll }]);
+  for (const roll of [stats?.roll, stats?.secret?.real?.stats?.roll])
+    if (roll) checkQuickRolls([{ label, expression: roll }]);
 }
 
 function savePile(ctx: PartyCtx, s: Scene, input: SaveMessage['pile']): void {

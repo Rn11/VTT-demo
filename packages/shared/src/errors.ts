@@ -422,6 +422,15 @@ const TEXTS = {
   rewardEmpty: ['Die Belohnung ist leer.', 'The reward is empty.'],
   partyCoinsShort: ['So viele Münzen sind nicht da.', 'There are not that many coins.'],
   itemGone: ['Der Gegenstand ist nicht mehr da.', 'That item is no longer there.'],
+  notUnidentified: ['Der Gegenstand ist schon erkannt.', 'That item is already identified.'],
+  noIdentifySpell: [
+    'Dieser Charakter kann „Identifizieren“ nicht wirken.',
+    'This character cannot cast Identify.',
+  ],
+  noStudyRest: [
+    'Erst nach einer kurzen Rast lässt sich ein Gegenstand untersuchen, einer je Rast.',
+    'An item can only be studied after a short rest, one per rest.',
+  ],
   offerGone: ['Das Angebot gilt nicht mehr.', 'That offer is no longer valid.'],
   tooManyOffers: ['Zu viele offene Angebote.', 'Too many open offers.'],
   shopClosed: ['Der Laden ist geschlossen.', 'The shop is closed.'],

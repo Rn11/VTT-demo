@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Character, SheetItem } from './types';
 import { crXp } from './encounters';
 import { characterLevel } from './upcast';
-import { hasCharges, itemStats, sameStats, type ItemStats } from './sheet-item';
+import { hasCharges, itemStats, itemStatsSchema, sameStats, type ItemStats } from './sheet-item';
 
 /**
  * Belohnung nach dem Kampf: Die Spielleitung verteilt Erfahrungspunkte und Münzen gleichmäßig
@@ -35,6 +35,8 @@ export const rewardItemSchema = z.object({
   name: z.string().trim().min(1).max(80),
   qty: z.number().int().min(1).max(MAX_ITEM_QTY),
   note: z.string().trim().max(MAX_REWARD_NOTE),
+  /** Werte, auch unerkannter Gegenstände (unidentified.ts). */
+  stats: itemStatsSchema.optional(),
 });
 export type RewardItem = z.infer<typeof rewardItemSchema>;
 
@@ -112,7 +114,9 @@ export function stackIndex(
   return items.findIndex(
     (it) =>
       it.kind === 'item' &&
-      (stats ? !it.equipped && !it.attuned && sameStats(itemStats(it), stats) : !it.weapon) &&
+      (stats
+        ? !it.equipped && !it.attuned && sameStats(itemStats(it), stats)
+        : !it.weapon && !it.secret) &&
       it.name.toLocaleLowerCase() === key &&
       ((loot.note === '' && !stats) || it.note === loot.note),
   );

@@ -10,6 +10,7 @@ import {
 } from './party';
 import { sheetCount } from './rewards';
 import { itemStats, statsField } from './sheet-item';
+import { publicGoods } from './unidentified';
 import { DOOR_WAYS, doorDcSchema, type DoorWay } from './walls';
 
 /**
@@ -160,7 +161,7 @@ export function playerLoot(piles: readonly LootPile[]): LootPile[] {
     .filter((p) => p.state !== 'hidden')
     .map((pile) => {
       const { pickDc: _pick, forceDc: _force, ways: _ways, ...p } = pile;
-      if (p.state !== 'closed') return p;
+      if (p.state !== 'closed') return { ...p, items: p.items.map(publicGoods) };
       const ways = lootWays(pile);
       return { ...p, coins: 0, items: [], rev: 0, ...(ways.length ? { ways } : {}) };
     });
