@@ -340,6 +340,7 @@ import {
   partyCharacterIds,
   prepareCharacter,
   restCharacter,
+  planUse,
   spendForRoll,
 } from './uses';
 import { handleLevelUp } from './levelup';
@@ -3008,6 +3009,8 @@ function runAction(
             : null;
         const cost = extras.free ? undefined : (msg.cost ?? (msg.attack ? 'attack' : undefined));
         const spent = release?.combat ?? planSpend(econ, msg.as, cost);
+        // Nach den Augen erst fragen, wenn der Vorrat reicht.
+        if (hand && !release?.readied.spell) planUse(usesCtx, msg.as, msg.use);
         // Prozentwurf vom Bogen: Wert und Ausdruck rechnet der Server.
         const percent = msg.attack ? null : planPercent({ db, advId }, msg);
         const { roll, attack, used, autoCrit, damage } = msg.attack
@@ -3094,6 +3097,7 @@ function runAction(
       try {
         const release = msg.readied ? planReleaseChecked(ctx, econ, msg.as, msg.label) : undefined;
         const spent = release?.combat ?? planSpend(econ, msg.as, msg.cost ?? 'action');
+        if (hand && !release?.readied.spell) planUse(usesCtx, msg.as, msg.use);
         const { hampered, spared } = extras;
         const cast = castSpell(
           saveCtx,
@@ -3526,6 +3530,10 @@ function runAction(
         combat: () => ctx.adv.combat,
         commitCombat,
         speaker: (as) => speakerName(ctx, as),
+        payable: (as, cost, use) => {
+          planSpend(econ, as, cost);
+          planUse(usesCtx, as, use);
+        },
         pay: (as, cost, use) => {
           const spent = planSpend(econ, as, cost);
           spendForRoll(usesCtx, as, use);

@@ -63,77 +63,84 @@ function AskForm({ ask }: { ask: DiceAsk }) {
   const crit = damageDice(dice) > damageDice(handForm(ask.parts, {}).dice);
 
   return (
-    <Modal title={askTitle(ask)} onClose={() => closeAsk(ask)}>
-      <form className="stack hand-dice" onSubmit={submit} data-testid="hand-dice">
-        <p className="muted small">{t('handHint')}</p>
-        {ask.parts.map(({ part, expression }, p) => (
-          <fieldset key={part}>
-            <legend>
-              {t(PART[part])} <span className="expr">{diceExpr(expression)}</span>
-            </legend>
-            {part === 'damage' && (
-              <p className="muted small" role="status">
-                {t(crit ? 'handCrit' : 'handDamageHint')}
-              </p>
-            )}
-            <div className="hand-row">
-              {dice
-                .filter((d) => d.die.part === part)
-                .map(({ die, value }, i) => {
-                  const text = input[die.key] ?? '';
-                  const { min, max, step } = dieRange(die);
-                  return (
-                    <label key={die.key} className="hand-die">
-                      <span className="hand-sides" aria-hidden="true">
-                        <DieIcon sides={die.digit ? 10 : die.sides} size={18} />
-                        {die.digit
-                          ? t(die.digit === 'unit' ? 'handUnit' : 'handTens')
-                          : diceExpr(`d${die.sides}`)}
-                        {die.extra &&
-                          ` ${t(die.extra === 'reroll' ? 'handReroll' : 'handExplode')}`}
-                      </span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={min}
-                        max={max}
-                        step={step}
-                        placeholder={`${min}–${max}`}
-                        value={text}
-                        autoFocus={p === 0 && i === 0}
-                        aria-label={t('handDie', {
-                          part: t(PART[part]),
-                          n: i + 1,
-                          sides: die.sides,
-                        })}
-                        aria-invalid={text !== '' && value === undefined}
-                        onChange={(e) => setInput({ ...input, [die.key]: e.target.value })}
-                      />
-                    </label>
-                  );
-                })}
-            </div>
-          </fieldset>
-        ))}
-        <div className="row">
-          <button type="submit" disabled={!values}>
-            {t('handSubmit')}
-          </button>
-          <button type="button" className="secondary" onClick={() => reply('server')}>
-            {t('handServer')}
-          </button>
-          <button type="button" className="secondary" onClick={() => closeAsk(ask)}>
-            {t('handCancel')}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <form className="stack hand-dice" onSubmit={submit} data-testid="hand-dice">
+      <p className="muted small">{t('handHint')}</p>
+      {ask.parts.map(({ part, expression }, p) => (
+        <fieldset key={part}>
+          <legend>
+            {t(PART[part])} <span className="expr">{diceExpr(expression)}</span>
+          </legend>
+          {part === 'damage' && (
+            <p className="muted small" role="status">
+              {t(crit ? 'handCrit' : 'handDamageHint')}
+            </p>
+          )}
+          <div className="hand-row">
+            {dice
+              .filter((d) => d.die.part === part)
+              .map(({ die, value }, i) => {
+                const text = input[die.key] ?? '';
+                const { min, max, step } = dieRange(die);
+                const kind = [
+                  die.digit
+                    ? t(die.digit === 'unit' ? 'handUnit' : 'handTens')
+                    : diceExpr(`d${die.sides}`),
+                  die.extra && t(die.extra === 'reroll' ? 'handReroll' : 'handExplode'),
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <label key={die.key} className="hand-die">
+                    <span className="hand-sides" aria-hidden="true">
+                      <DieIcon sides={die.digit ? 10 : die.sides} size={18} />
+                      {kind}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={min}
+                      max={max}
+                      step={step}
+                      placeholder={`${min}–${max}`}
+                      value={text}
+                      autoFocus={p === 0 && i === 0}
+                      aria-label={t('handDie', {
+                        part: t(PART[part]),
+                        n: i + 1,
+                        kind,
+                      })}
+                      aria-invalid={text !== '' && value === undefined}
+                      onChange={(e) => setInput({ ...input, [die.key]: e.target.value })}
+                    />
+                  </label>
+                );
+              })}
+          </div>
+        </fieldset>
+      ))}
+      <div className="row">
+        <button type="submit" disabled={!values}>
+          {t('handSubmit')}
+        </button>
+        <button type="button" className="secondary" onClick={() => reply('server')}>
+          {t('handServer')}
+        </button>
+        <button type="button" className="secondary" onClick={() => closeAsk(ask)}>
+          {t('handCancel')}
+        </button>
+      </div>
+    </form>
   );
 }
 
 /** Fragt nacheinander nach den Augen der eigenen Würfe (Recht „Echte Würfel“). */
 export function HandDiceDialog() {
   const ask = useGame((s) => s.handAsks[0]);
-  // Neuer Wurf = leere Felder; weitere Fragen dahinter lassen die Eingabe stehen.
-  return ask ? <AskForm key={JSON.stringify(ask.msg)} ask={ask} /> : null;
+  if (!ask) return null;
+  // Ein Fenster für alle Fragen (Fokus bleibt darin); neuer Wurf = leere Felder.
+  return (
+    <Modal title={askTitle(ask)} onClose={() => closeAsk(ask)}>
+      <AskForm key={JSON.stringify(ask.msg)} ask={ask} />
+    </Modal>
+  );
 }

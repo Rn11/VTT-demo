@@ -2272,7 +2272,7 @@ export const en: Dict = {
   handDamage: 'Damage',
   handDamageHint: 'Roll it along with the attack; it only counts on a hit.',
   handCrit: 'Natural 20: damage dice doubled.',
-  handDie: '{part}: die {n}, d{sides}',
+  handDie: '{part}: die {n}, {kind}',
   handUnit: 'Ones',
   handTens: 'Tens',
   handReroll: 'reroll',

@@ -122,6 +122,8 @@ export function handSteps(
     if (Array.isArray(msg.hand)) throw new ActionError('rightDisabled');
     return [{ msg }];
   }
+  // Der Server würfelt: wie ohne echte Würfel alles auf einmal prüfen, dann werfen.
+  if (msg.hand === 'server') return [{ msg }];
   const steps = perFigure(msg, adv.combat);
   // Augen gehören zu genau einem Wurf.
   if (Array.isArray(msg.hand) && steps.length > 1) throw new ActionError('handDice');

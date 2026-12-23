@@ -2321,7 +2321,7 @@ export const de = {
   handDamage: 'Schaden',
   handDamageHint: 'Gleich mitwürfeln, zählt nur bei einem Treffer.',
   handCrit: 'Natürliche 20: Schadenswürfel verdoppelt.',
-  handDie: '{part}: Würfel {n}, W{sides}',
+  handDie: '{part}: Würfel {n}, {kind}',
   handUnit: 'Einer',
   handTens: 'Zehner',
   handReroll: 'neu',

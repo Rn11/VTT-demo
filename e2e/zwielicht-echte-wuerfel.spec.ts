@@ -42,7 +42,7 @@ test('Augen echter Würfel eintragen', async ({ browser, baseURL }) => {
     await chat.press('Enter');
     return player.getByTestId('hand-dice');
   };
-  const form = await throwIt('/w 2d6!+3');
+  const form = await throwIt('/r 2d6!+3');
   const enter = form.getByRole('button', { name: 'Eintragen' });
   const field = (n: number) => form.getByLabel(`Wurf: Würfel ${n}, W6`);
   await expect(field(1)).toBeFocused();
@@ -61,10 +61,10 @@ test('Augen echter Würfel eintragen', async ({ browser, baseURL }) => {
   await expect(gm.getByTestId('hand-tag')).toHaveCount(1);
 
   // Der Server darf weiter würfeln, Abbrechen verwirft den Wurf.
-  await (await throwIt('/w d20')).getByRole('button', { name: 'Server würfelt' }).click();
+  await (await throwIt('/r d20')).getByRole('button', { name: 'Server würfelt' }).click();
   await expect(gm.getByTestId('roll-total')).toHaveCount(2);
   await expect(gm.getByTestId('hand-tag')).toHaveCount(1);
-  await (await throwIt('/w d20')).getByRole('button', { name: 'Abbrechen' }).click();
+  await (await throwIt('/r d20')).getByRole('button', { name: 'Abbrechen' }).click();
   await expect(form).toHaveCount(0);
   await expect(gm.getByTestId('roll-total')).toHaveCount(2);
 });

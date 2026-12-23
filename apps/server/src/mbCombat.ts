@@ -294,6 +294,7 @@ export function mbAttack(ctx: DuelCtx, msg: Msg<'mb.attack'>): void {
   const kind = weapon.melee ? 'melee' : 'ranged';
   const who = { id: msg.as, name, hidden: Boolean(msg.hidden) };
   const open = defends && !mb.helpless;
+  if (ctx.hand) ctx.payable(msg.as, 'attack', weapon.use);
   // Fragt nach den Augen, bevor Aktion und Munition verbraucht sind.
   const dice = open
     ? null

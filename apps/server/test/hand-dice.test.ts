@@ -218,6 +218,16 @@ describe('Echte Würfel: verlangte Würfe', () => {
     expect(errors((await t.run(t.a, { type: 'combat.roll', ids, hand: [3] })).alex)).toEqual([
       'handDice',
     ]);
+    // „Server würfelt“ mit fremder Figur: alles oder nichts, wie ohne echte Würfel.
+    const orc = await t.run(t.g, {
+      type: 'combat.add',
+      entries: [{ tokenId: t.orc.token, characterId: t.orc.id, name: 'Ork', hidden: false }],
+    });
+    const all = combats(orc.gm)
+      .at(-1)!
+      .combatants.map((c) => c.id);
+    const mixed = await t.run(t.a, { type: 'combat.roll', ids: all, hand: 'server' });
+    expect([errors(mixed.alex), messages(mixed.gm)]).toEqual([['forbidden'], []]);
     const first = asked[0]!.msg;
     const rolled = await t.run(t.a, { ...first, hand: [15] });
     const total = combats(rolled.gm)
@@ -341,5 +351,10 @@ describe('Echte Würfel: Kosten', () => {
     expect(t.sheet(t.ada.id).items[0]!.qty).toBe(2);
     await t.run(t.a, { ...asked.msg, hand: [4, 1] });
     expect(t.sheet(t.ada.id).items[0]!.qty).toBe(1);
+    // Ohne Vorrat fragt niemand erst nach den Augen.
+    await t.run(t.a, { ...asked.msg, hand: [4, 1] });
+    const empty = await t.run(t.a, drink);
+    expect(asks(empty.alex)).toEqual([]);
+    expect(errors(empty.alex)).toHaveLength(1);
   });
 });

@@ -81,6 +81,8 @@ export interface DuelCtx {
   /** Sprecher prüfen (Spieler nur eigene) und benennen. */
   speaker: (as: string) => string | null;
   /** Kosten im Kampf und Vorrat; wirft, wenn etwas fehlt. */
+  /** Reichen Aktion und Vorrat? Wirft sonst, bucht nichts. */
+  payable: (as: string, cost: ActionCost, use: ItemUse | undefined) => void;
   pay: (as: string, cost: ActionCost, use: ItemUse | undefined) => void;
   /** Angriff verrät den Versteckten. */
   reveal: (as: string) => void;

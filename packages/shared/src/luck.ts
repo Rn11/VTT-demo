@@ -75,5 +75,8 @@ export function imposeDisadvantage(roll: RollResult, rng: Rng): RollResult | nul
     subtotal: chosen.value,
   };
   const terms = roll.terms.map((t) => (t === old ? next : t));
-  return { ...roll, terms, total: sumTerms(terms) };
+  // Gilt jetzt der W20 des Servers, ist der Wurf nicht mehr von Hand.
+  const { hand, ...rest } = roll;
+  const own = hand && chosen.i < old.rolls.length ? { hand } : {};
+  return { ...rest, ...own, terms, total: sumTerms(terms) };
 }
