@@ -14,8 +14,9 @@ function Member({ m, current }: { m: CrawlMember; current: boolean }) {
     .join(' ');
   return (
     <li className={cls} aria-current={current ? 'step' : undefined}>
-      {m.done && <span aria-label={t('crawlDone')}>✓ </span>}
+      {m.done && <span aria-hidden>✓ </span>}
       {m.name}
+      {m.done && <span className="sr-only">, {t('crawlDone')}</span>}
     </li>
   );
 }
@@ -61,7 +62,7 @@ export function CrawlBar() {
           <button
             type="button"
             className={own && !isGm ? 'small attention' : 'small'}
-            onClick={() => send({ type: 'crawl.next', from: crawl.currentId })}
+            onClick={() => send({ type: 'crawl.next', round: crawl.round, from: crawl.currentId })}
           >
             {isGm ? t('combatNext') : t('combatPass')} ▶
           </button>
